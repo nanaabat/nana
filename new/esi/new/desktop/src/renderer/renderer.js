@@ -3150,7 +3150,7 @@ function renderRailVaultChildren(childrenEl, projectId) {
     btn.title = sheet.path;
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
-      selectWebProject(projectId);
+      openSheetWorkspace(projectId, sheet);
     });
     childrenEl.appendChild(btn);
   }
@@ -3342,6 +3342,14 @@ function selectWebProject(projectId) {
   renderWelcomeRecent();
   setStatusDraftFromFolder();
   renderLayoutSidebarProjects();
+  // Vault row (not a sheet): leave sheet workspace and show vault Design surface.
+  const ui = getProjectArtifactUi(projectId);
+  if (ui.sheetSurface) {
+    ui.sheetSurface = false;
+    ui.activeSheetPath = null;
+    ui.activeSheetName = null;
+    setSheetComposerDock(false);
+  }
   // Center stage: keep Home available, open a vault tab when clicked (Cursor-like).
   ensureProjectTab(projectId);
   setActiveProject(projectId);
@@ -4877,6 +4885,11 @@ function getProjectArtifactUi(projectId) {
       vaultHubTab: "code",
       /** Settings pane: general | collaborators | branches */
       settingsPane: "general",
+      /** Cursor-like sheet workspace (chronicle + right rail). */
+      sheetSurface: false,
+      activeSheetPath: null,
+      activeSheetName: null,
+      sheetRailTab: "changes",
     };
   }
   const u = projectArtifactUiByProjectId[projectId];
@@ -4888,7 +4901,351 @@ function getProjectArtifactUi(projectId) {
   if (u.workingBranch === undefined) u.workingBranch = "main";
   if (u.vaultHubTab === undefined) u.vaultHubTab = "code";
   if (u.settingsPane === undefined) u.settingsPane = "general";
+  if (u.sheetSurface === undefined) u.sheetSurface = false;
+  if (u.activeSheetPath === undefined) u.activeSheetPath = null;
+  if (u.activeSheetName === undefined) u.activeSheetName = null;
+  if (u.sheetRailTab === undefined) u.sheetRailTab = "changes";
   return u;
+}
+
+/** Open sheet tabs per vault (Cursor-like Open tabs rail). */
+const sheetOpenTabsByProjectId = Object.create(null);
+let sheetChronicleGen = 0;
+
+function rememberSheetOpenTab(projectId, sheet) {
+  const path = String(sheet?.path || "").trim();
+  if (!projectId || !path) return;
+  const name = String(sheet?.name || path.split("/").pop() || path).trim();
+  const list = Array.isArray(sheetOpenTabsByProjectId[projectId])
+    ? sheetOpenTabsByProjectId[projectId]
+    : [];
+  const next = [{ path, name }, ...list.filter((t) => t.path !== path)].slice(0, 12);
+  sheetOpenTabsByProjectId[projectId] = next;
+}
+
+function setSheetComposerDock(active) {
+  const main = $("workspaceMain");
+  if (!main) return;
+  main.classList.toggle("sheet-composer-dock", Boolean(active));
+}
+
+function openSheetWorkspace(projectId, sheet) {
+  const pid = projectId || centerStage.activeProjectId;
+  if (!pid) return;
+  const path = String(sheet?.path || "").trim();
+  const name = String(sheet?.name || path.split("/").pop() || "Sheet").trim();
+  const ui = getProjectArtifactUi(pid);
+  ui.preferSetup = false;
+  ui.shellPage = "contents";
+  ui.sheetSurface = true;
+  ui.activeSheetPath = path || null;
+  ui.activeSheetName = name || null;
+  ui.sheetRailTab = ui.sheetRailTab || "changes";
+  if (path) {
+    vaultSelectionByProjectId[pid] = path;
+    rememberSheetOpenTab(pid, { path, name });
+  }
+  ensureProjectTab(pid);
+  setActiveProject(pid);
+  openCommitPanel(false);
+  setSheetComposerDock(true);
+  const body = $("composerBody");
+  if (body && !String(body.value || "").trim()) {
+    body.placeholder = name
+      ? `Commit note for ${name} — attach BTS stills/video with +, pick an OOO model…`
+      : "Write a commit message for this sheet…";
+  }
+  requestAnimationFrame(() => {
+    syncSheetWorkspaceUi(pid);
+    void refreshSheetChronicle(pid);
+    void renderSheetRailPanel(pid);
+  });
+}
+
+function closeSheetWorkspace(projectId) {
+  const pid = projectId || centerStage.activeProjectId;
+  if (!pid) return;
+  const ui = getProjectArtifactUi(pid);
+  ui.sheetSurface = false;
+  ui.activeSheetPath = null;
+  ui.activeSheetName = null;
+  setSheetComposerDock(false);
+  const body = $("composerBody");
+  if (body) body.placeholder = "Write a commit message for this vault…";
+  syncSheetWorkspaceUi(pid);
+  renderProjectTab(pid);
+}
+
+function syncSheetWorkspaceUi(projectId) {
+  const pid = projectId || centerStage.activeProjectId;
+  const workspace = $("sheetWorkspace");
+  const layout = $("contentsPageLayout");
+  if (!pid || !workspace) return;
+  const ui = getProjectArtifactUi(pid);
+  const open = Boolean(ui.sheetSurface) && resolveVaultShellPage(pid) === "contents";
+  workspace.classList.toggle("hidden", !open);
+  if (layout) layout.classList.toggle("hidden", open);
+  setSheetComposerDock(open);
+  if (!open) return;
+
+  const title = $("sheetWorkspaceTitle");
+  const sub = $("sheetWorkspaceSub");
+  const onLabel = $("sheetOnVaultLabel");
+  const p = state.projects.find((x) => x.id === pid);
+  const sheetName = ui.activeSheetName || "Sheet";
+  if (title) title.textContent = sheetName;
+  if (sub) {
+    sub.textContent = ui.activeSheetPath
+      ? `${ui.activeSheetPath} · Chronicle`
+      : "Chronicle for this sheet";
+  }
+  if (onLabel) onLabel.textContent = `On ${p?.title || "vault"}`;
+  renderSheetOpenTabs(pid);
+  const rail = ui.sheetRailTab || "changes";
+  $("sheetOnVaultList")?.querySelectorAll("[data-sheet-rail]")?.forEach((btn) => {
+    const active = btn.getAttribute("data-sheet-rail") === rail;
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-selected", active ? "true" : "false");
+  });
+}
+
+function renderSheetOpenTabs(projectId) {
+  const mount = $("sheetOpenTabsList");
+  if (!mount) return;
+  const ui = getProjectArtifactUi(projectId);
+  const tabs = Array.isArray(sheetOpenTabsByProjectId[projectId])
+    ? sheetOpenTabsByProjectId[projectId]
+    : [];
+  if (!tabs.length && ui.activeSheetPath) {
+    tabs.push({ path: ui.activeSheetPath, name: ui.activeSheetName || "Sheet" });
+  }
+  if (!tabs.length) {
+    mount.innerHTML = `<p class="sheet-chronicle-empty">No open sheets yet.</p>`;
+    return;
+  }
+  mount.innerHTML = tabs
+    .map((t) => {
+      const active = t.path === ui.activeSheetPath;
+      return `<button type="button" class="sheet-rail-item${active ? " is-active" : ""}" data-sheet-open-tab="${escapeHtml(t.path)}">
+        <span class="sheet-rail-item__ico" aria-hidden="true">◌</span>
+        <span class="sheet-rail-item__label">${escapeHtml(t.name || t.path)}</span>
+      </button>`;
+    })
+    .join("");
+}
+
+async function refreshSheetChronicle(projectId) {
+  const mount = $("sheetChronicleBody");
+  if (!mount) return;
+  const pid = projectId || centerStage.activeProjectId;
+  if (!pid) return;
+  const ui = getProjectArtifactUi(pid);
+  if (!ui.sheetSurface) return;
+  const gen = ++sheetChronicleGen;
+  const sheetName = ui.activeSheetName || "this sheet";
+  const sheetPath = ui.activeSheetPath || "";
+
+  mount.innerHTML = `
+    <div class="sheet-chronicle-user">${escapeHtml(
+      sheetPath
+        ? `Working on ${sheetName} (${sheetPath}). Chronicle updates for this vault appear below.`
+        : `Working on ${sheetName}. Chronicle updates for this vault appear below.`
+    )}</div>
+    <div class="sheet-chronicle-feed"><p class="sheet-chronicle-empty">Loading chronicle…</p></div>`;
+
+  if (!state.token) {
+    mount.querySelector(".sheet-chronicle-feed").innerHTML =
+      `<p class="sheet-chronicle-empty">Sign in to load Chronicle for this sheet.</p>`;
+    return;
+  }
+
+  try {
+    let events = [];
+    try {
+      const json = await apiJson(`/api/projects/${pid}/replay/events?limit=24`, { method: "GET" });
+      if (gen !== sheetChronicleGen) return;
+      events = Array.isArray(json?.events) ? json.events : [];
+    } catch (firstErr) {
+      const msg = firstErr instanceof Error ? firstErr.message : String(firstErr || "");
+      if (!/404|not found|Request failed \(404\)/i.test(msg)) throw firstErr;
+    }
+
+    let rowsHtml = "";
+    if (events.length) {
+      const filtered = sheetPath
+        ? events.filter((ev) => {
+            const blob = JSON.stringify(ev || {}).toLowerCase();
+            return blob.includes(sheetPath.toLowerCase()) || blob.includes(String(sheetName).toLowerCase());
+          })
+        : events;
+      const use = (filtered.length ? filtered : events).slice(0, 20);
+      rowsHtml = use
+        .map((ev) => {
+          const when = formatVaultActivityWhen(ev?.happened_at);
+          const title = vaultActivityEventTitle(ev);
+          return `<div class="sheet-chronicle-item"><strong>${escapeHtml(title)}</strong><div class="sheet-chronicle-meta">${escapeHtml(when)}</div></div>`;
+        })
+        .join("");
+    } else {
+      const mj = await apiJson(`/api/projects/${pid}/replay/moments?limit=24`, { method: "GET" });
+      if (gen !== sheetChronicleGen) return;
+      const moments = Array.isArray(mj?.moments) ? mj.moments : [];
+      rowsHtml = moments.length
+        ? moments
+            .slice(0, 20)
+            .map((m) => {
+              const when = formatVaultActivityWhen(m?.created_at);
+              const title = vaultActivityMomentTitle(m);
+              return `<div class="sheet-chronicle-item"><strong>${escapeHtml(title)}</strong><div class="sheet-chronicle-meta">${escapeHtml(when)}</div></div>`;
+            })
+            .join("")
+        : "";
+    }
+
+    if (gen !== sheetChronicleGen) return;
+    const feed = mount.querySelector(".sheet-chronicle-feed");
+    if (feed) {
+      feed.innerHTML = rowsHtml
+        ? rowsHtml
+        : `<p class="sheet-chronicle-empty">No Chronicle moments yet for this sheet. Use the composer below to commit or Seal — OOO models, images, and BTS video attach with +.</p>`;
+    }
+  } catch (e) {
+    if (gen !== sheetChronicleGen) return;
+    const feed = mount.querySelector(".sheet-chronicle-feed");
+    const msg = e instanceof Error ? e.message : "Failed to load chronicle";
+    if (feed) feed.innerHTML = `<p class="sheet-chronicle-empty">${escapeHtml(msg)}</p>`;
+  }
+}
+
+async function renderSheetRailPanel(projectId) {
+  const mount = $("sheetRailPanel");
+  if (!mount) return;
+  const pid = projectId || centerStage.activeProjectId;
+  if (!pid) return;
+  const ui = getProjectArtifactUi(pid);
+  const tab = ui.sheetRailTab || "changes";
+  const p = state.projects.find((x) => x.id === pid) || null;
+
+  if (tab === "changes") {
+    const files = typeof getIntentFilesForActiveTab === "function" ? getIntentFilesForActiveTab() : {};
+    const primary = files?.primaryFile?.name || null;
+    const preview = files?.previewFile?.name || null;
+    const staged = [];
+    if (ui.activeSheetPath) staged.push(ui.activeSheetPath);
+    if (primary) staged.push(String(primary.name || primary));
+    if (preview) staged.push(String(preview.name || preview));
+    const uniq = [...new Set(staged.filter(Boolean))];
+    mount.innerHTML = `<h4>Changes</h4>
+      <p class="cp-hint">Files and sheet context for the next commit / Seal.</p>
+      ${
+        uniq.length
+          ? `<ul class="contents-meta-list">${uniq
+              .map((f) => `<li>${escapeHtml(f)}</li>`)
+              .join("")}</ul>`
+          : `<p class="cp-hint">No staged files yet. Attach with + in the composer, or Seal from the linked folder.</p>`
+      }`;
+    return;
+  }
+
+  if (tab === "details") {
+    const vis = vaultVisibilityLabel(p?.visibility);
+    const states = typeof p?.state_count === "number" ? p.state_count : 0;
+    mount.innerHTML = `<h4>Vault details</h4>
+      <ul class="contents-meta-list contents-meta-list--about">
+        <li><strong>${escapeHtml(p?.title || "Vault")}</strong> · ${escapeHtml(vis)}</li>
+        <li>ID ${escapeHtml(String(p?.id || pid).slice(0, 8))}…</li>
+        <li>${escapeHtml(String(states))} Chronicle states</li>
+        <li>Sheet ${escapeHtml(ui.activeSheetName || "—")}</li>
+      </ul>
+      <p class="cp-hint" style="margin-top:10px"><button type="button" class="btn-ghost btn-ghost--compact" id="sheetRailOpenFullDetails">Open full vault details</button></p>`;
+    $("sheetRailOpenFullDetails")?.addEventListener("click", () => {
+      closeSheetWorkspace(pid);
+    });
+    return;
+  }
+
+  if (tab === "messages") {
+    mount.innerHTML = `<h4>Team messages</h4><p class="cp-hint">Loading…</p>`;
+    try {
+      if (!canUseDeskVaultCollaboration(state.plan)) {
+        mount.innerHTML = `<h4>Team messages</h4><p class="cp-hint">Collaboration seats required for vault team chat.</p>`;
+        return;
+      }
+      const json = await apiJson(`/api/projects/${pid}/chat`, { method: "GET" });
+      const messages = Array.isArray(json?.messages) ? json.messages : [];
+      const rows = messages
+        .slice(-12)
+        .map((m) => {
+          const name = escapeHtml(m.author_display_name || "Member");
+          const body = escapeHtml(m.body || "");
+          return `<div class="sheet-chronicle-item"><strong>${name}</strong><div>${body}</div></div>`;
+        })
+        .join("");
+      mount.innerHTML = `<h4>Team messages</h4>
+        <div class="sheet-chronicle-feed" style="gap:8px;margin-bottom:10px">${
+          rows || `<p class="cp-hint">No messages yet.</p>`
+        }</div>
+        <button type="button" class="btn-secondary" id="sheetRailOpenTeamChat">Open team chat</button>`;
+      $("sheetRailOpenTeamChat")?.addEventListener("click", () => {
+        void openVaultTeamChat(pid);
+      });
+    } catch (e) {
+      mount.innerHTML = `<h4>Team messages</h4><p class="cp-hint">${escapeHtml(
+        e instanceof Error ? e.message : "Failed to load chat"
+      )}</p>`;
+    }
+    return;
+  }
+
+  if (tab === "reviewers") {
+    mount.innerHTML = `<h4>Reviewers</h4><p class="cp-hint">Loading…</p>`;
+    try {
+      const json = await apiJson(`/api/projects/${pid}/pull-requests`, { method: "GET" });
+      const prs = Array.isArray(json?.pull_requests)
+        ? json.pull_requests
+        : Array.isArray(json)
+          ? json
+          : [];
+      const open = prs.filter((pr) => String(pr.status || pr.state || "open") !== "closed").slice(0, 8);
+      mount.innerHTML = `<h4>Reviewers</h4>
+        <p class="cp-hint">Critic / reviewer statements land on Reviews for this vault.</p>
+        ${
+          open.length
+            ? `<ul class="contents-meta-list">${open
+                .map(
+                  (pr) =>
+                    `<li>#${escapeHtml(String(pr.number || pr.id || ""))} ${escapeHtml(
+                      pr.title || "Review"
+                    )}</li>`
+                )
+                .join("")}</ul>`
+            : `<p class="cp-hint">No open reviews yet.</p>`
+        }
+        <p style="margin-top:10px"><button type="button" class="btn-ghost btn-ghost--compact" id="sheetRailOpenReviews">Open Reviews hub</button></p>`;
+      $("sheetRailOpenReviews")?.addEventListener("click", () => {
+        closeSheetWorkspace(pid);
+        const u = getProjectArtifactUi(pid);
+        u.vaultHubTab = "pull_requests";
+        renderProjectTab(pid);
+      });
+    } catch (e) {
+      mount.innerHTML = `<h4>Reviewers</h4><p class="cp-hint">${escapeHtml(
+        e instanceof Error ? e.message : "Failed to load reviews"
+      )}</p>
+      <p style="margin-top:10px"><button type="button" class="btn-ghost btn-ghost--compact" id="sheetRailOpenReviews">Open Reviews hub</button></p>`;
+      $("sheetRailOpenReviews")?.addEventListener("click", () => {
+        closeSheetWorkspace(pid);
+        getProjectArtifactUi(pid).vaultHubTab = "pull_requests";
+        renderProjectTab(pid);
+      });
+    }
+    return;
+  }
+
+  // updates
+  mount.innerHTML = `<h4>Updates needed</h4>
+    <p class="cp-hint">Sheet-level update asks from reviewers and collaborators will show here.</p>
+    <p class="cp-hint">Nothing requested on <strong>${escapeHtml(ui.activeSheetName || "this sheet")}</strong> yet.</p>`;
 }
 
 const VAULT_HUB_TAB_KEYS = [
@@ -8558,6 +8915,11 @@ function renderProjectTab(projectId, opts = {}) {
   if (setupSection) setupSection.classList.toggle("hidden", shellPage !== "setup");
   if (contentsSection) contentsSection.classList.toggle("hidden", shellPage !== "contents");
   syncVaultHubUi(projectId, shellPage);
+  syncSheetWorkspaceUi(projectId);
+  if (getProjectArtifactUi(projectId).sheetSurface && shellPage === "contents") {
+    void refreshSheetChronicle(projectId);
+    void renderSheetRailPanel(projectId);
+  }
   if (splitStage) splitStage.classList.add("hidden");
   if (mapPane) mapPane.classList.toggle("hidden", artifactUi.tab !== "map");
   if (drawingsPane) drawingsPane.classList.toggle("hidden", artifactUi.tab !== "drawings");
@@ -14836,6 +15198,31 @@ function bindUi() {
     if (state.token) resetToSignIn();
     closeSettingsTab();
   });
+  $("sheetWorkspaceBackBtn")?.addEventListener("click", () => {
+    closeSheetWorkspace(centerStage.activeProjectId);
+  });
+  $("sheetOnVaultList")?.addEventListener("click", (e) => {
+    const btn = e.target?.closest?.("[data-sheet-rail]");
+    if (!btn) return;
+    const pid = centerStage.activeProjectId;
+    if (!pid) return;
+    const tab = String(btn.getAttribute("data-sheet-rail") || "changes");
+    getProjectArtifactUi(pid).sheetRailTab = tab;
+    syncSheetWorkspaceUi(pid);
+    void renderSheetRailPanel(pid);
+  });
+  $("sheetOpenTabsList")?.addEventListener("click", (e) => {
+    const btn = e.target?.closest?.("[data-sheet-open-tab]");
+    if (!btn) return;
+    const pid = centerStage.activeProjectId;
+    if (!pid) return;
+    const path = String(btn.getAttribute("data-sheet-open-tab") || "").trim();
+    if (!path) return;
+    const tabs = sheetOpenTabsByProjectId[pid] || [];
+    const hit = tabs.find((t) => t.path === path) || { path, name: path.split("/").pop() || path };
+    openSheetWorkspace(pid, hit);
+  });
+
   $("vaultSettingsRefreshCollaboratorsBtn")?.addEventListener("click", async () => {
     if (!centerStage.activeProjectId) return;
     vaultCollaboratorsByProjectId[centerStage.activeProjectId] = null;
