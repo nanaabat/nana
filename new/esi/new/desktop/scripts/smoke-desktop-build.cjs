@@ -88,6 +88,8 @@ mustContain("src/renderer/index.html", [
   "vaultTeamChatPanel",
   "btnTitlebarInvite",
   "btnTitlebarTeamChat",
+  "deskUpdateModalFeatures",
+  'id="sheetWorkspaceTitle">Chronicle',
 ]);
 mustContain("src/renderer/renderer.js", [
   "EsiGos",
@@ -102,6 +104,7 @@ mustContain("src/renderer/renderer.js", [
   "DESK_PACKAGE_VERSION",
   "handleTitlebarInvite",
   "handleTitlebarTeamChat",
+  'title.textContent = "Chronicle"',
 ]);
 
 if (failures.length) {
