@@ -5,9 +5,11 @@ import type { PlanSlug } from "@/types/user";
 
 export {
   canAddProject,
+  canUseVaultCollaboration,
   isUnlimitedPlan,
   projectLimitMessage,
   totalProjectStorage,
+  vaultCollaborationLimitMessage,
 } from "@/lib/billing/plan-gates";
 
 /** Effective plan for vault/state limits (not Stripe SKU slug). */
