@@ -7758,7 +7758,7 @@
         align-items: start;
       }
 
-      /* Sheet workspace: Chronicle page + Open tabs page as separate panes. */
+      /* Sheet workspace: Chronicle stage + On-vault context rail (open tabs = top strip). */
       .center-stage-views > .view.view-project:has(.project-tab-shell--sheet) {
         overflow: hidden;
         display: flex;
@@ -7790,7 +7790,7 @@
       }
       /* Cursor agent-style Chronicle: centered stage + overlay right rail + floating composer */
       .sheet-workspace {
-        --sheet-right-rail-w: 260px;
+        --sheet-right-rail-w: 248px;
         position: relative;
         display: flex;
         flex-direction: column;
@@ -7818,7 +7818,7 @@
         align-items: center;
         justify-content: stretch;
         border: 0;
-        padding: 10px calc(20px + var(--sheet-right-rail-w, 260px)) 0 20px;
+        padding: 10px calc(20px + var(--sheet-right-rail-w, 248px)) 0 20px;
         box-sizing: border-box;
         overflow: hidden;
       }
@@ -7843,22 +7843,22 @@
       }
       .sheet-workspace__title {
         margin: 0;
-        font-family: var(--font-sans);
-        font-size: 14px;
+        font-family: var(--desk-tm-display);
+        font-size: 15px;
         font-weight: 600;
         color: var(--text);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-        letter-spacing: -0.015em;
+        letter-spacing: -0.03em;
         line-height: 1.25;
       }
       .sheet-workspace__sub {
         display: block;
         margin: 0;
-        font-size: 12.5px;
-        font-weight: 400;
-        color: var(--muted);
+        font-size: 12px;
+        font-weight: 450;
+        color: var(--dim);
         letter-spacing: -0.01em;
         white-space: nowrap;
         overflow: hidden;
@@ -7929,10 +7929,11 @@
         display: flex;
         flex-direction: column;
         gap: 0;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 14px;
-        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.025);
         padding: 12px 12px 14px;
+        box-shadow: 0 10px 36px rgba(0, 0, 0, 0.22);
       }
       .desk-tm-machine__bezel {
         display: flex;
@@ -8322,7 +8323,7 @@
         top: 0;
         right: 0;
         bottom: 0;
-        width: var(--sheet-right-rail-w, 260px);
+        width: var(--sheet-right-rail-w, 248px);
         min-width: 0;
         min-height: 0;
         height: auto;
@@ -8423,23 +8424,23 @@
       .sheet-rail-panel .cp-hint {
         margin: 0 0 8px;
       }
-      /* Floating commit text box lives inside Chronicle column (not the side panel). */
+      /* Cute floating commit box under Chronicle — grows with the message. */
       .sheet-composer-host {
         flex-shrink: 0;
         width: var(--desk-tm-col, min(40rem, 100%));
         max-width: 100%;
         box-sizing: border-box;
-        padding: 0 2px 14px;
+        padding: 0 2px 16px;
         position: sticky;
         bottom: 0;
         z-index: 6;
-        background: linear-gradient(180deg, rgba(14, 14, 14, 0) 0%, rgba(14, 14, 14, 0.92) 28%, rgba(14, 14, 14, 0.98) 100%);
+        background: linear-gradient(180deg, rgba(30, 30, 30, 0) 0%, rgba(30, 30, 30, 0.88) 34%, rgba(30, 30, 30, 0.98) 100%);
       }
       .sheet-composer-host:empty {
         display: none;
       }
       #workspaceMain.sheet-composer-dock {
-        --sheet-right-rail-w: 260px;
+        --sheet-right-rail-w: 248px;
         --desk-tm-col-w: 40rem;
       }
       #workspaceMain.sheet-composer-dock #commitSidePanel,
@@ -8453,10 +8454,55 @@
         box-shadow: none;
       }
       #workspaceMain.sheet-composer-dock #sheetComposerHost #commitChrome .composer-ref-card {
-        border-radius: 16px;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        background: rgba(28, 28, 28, 0.98);
-        box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45);
+        border-radius: 22px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(36, 36, 36, 0.96);
+        box-shadow:
+          0 1px 0 rgba(255, 255, 255, 0.04) inset,
+          0 10px 28px rgba(0, 0, 0, 0.38);
+        padding: 10px 12px 8px;
+        transition:
+          border-color 0.18s ease,
+          box-shadow 0.18s ease,
+          background 0.18s ease;
+      }
+      #workspaceMain.sheet-composer-dock #sheetComposerHost #commitChrome .composer-ref-card:focus-within {
+        border-color: rgba(255, 255, 255, 0.2);
+        background: rgba(40, 40, 40, 0.98);
+        box-shadow:
+          0 1px 0 rgba(255, 255, 255, 0.05) inset,
+          0 14px 36px rgba(0, 0, 0, 0.48);
+      }
+      #workspaceMain.sheet-composer-dock #sheetComposerHost #commitChrome textarea.composer-text {
+        min-height: 40px !important;
+        max-height: none !important;
+        padding: 2px 4px 8px !important;
+        font-size: 13.5px !important;
+        line-height: 1.45 !important;
+        letter-spacing: -0.012em;
+        color: #ececec !important;
+        background: transparent !important;
+        transition: height 0.12s ease;
+      }
+      #workspaceMain.sheet-composer-dock #sheetComposerHost #commitChrome textarea.composer-text::placeholder {
+        color: #7a7a7a !important;
+      }
+      #workspaceMain.sheet-composer-dock #sheetComposerHost #commitChrome .composer-ref-footer.composer-bottom-bar {
+        padding: 2px 2px 2px !important;
+        background: transparent !important;
+        gap: 6px !important;
+      }
+      #workspaceMain.sheet-composer-dock #sheetComposerHost #commitChrome .composer-ref-tools .btn-commit.composer-ref-send {
+        width: 28px !important;
+        height: 28px !important;
+        border-radius: 999px !important;
+        background: #f2f2f2 !important;
+        color: #1a1a1a !important;
+        border: 0 !important;
+      }
+      #workspaceMain.sheet-composer-dock #sheetComposerHost #commitChrome .composer-ref-tools .btn-commit.composer-ref-send:hover:not(:disabled) {
+        background: #ffffff !important;
+        filter: none !important;
       }
       #workspaceMain.sheet-composer-dock #sheetComposerHost #commitChrome .composer-ref-top,
       #workspaceMain.sheet-composer-dock #sheetComposerHost #composerUsageStrip,
@@ -8468,18 +8514,28 @@
       #workspaceMain.sheet-composer-dock .center-stage {
         padding-bottom: 0;
       }
-      /* When Chat/Critics/Vault aux opens, shrink the chronicle column so everything fits. */
+      /* Chat/Critics/Vault take the right side — hide On-vault rail while aux is open. */
+      #workspaceMain.desk-aux-open .sheet-right-rail {
+        display: none !important;
+      }
       #workspaceMain.desk-aux-open.sheet-composer-dock {
-        --desk-tm-col-w: min(36rem, 100%);
-        --sheet-right-rail-w: 220px;
+        --desk-tm-col-w: min(40rem, 100%);
+        --sheet-right-rail-w: 0px;
       }
       #workspaceMain.desk-aux-open .sheet-workspace {
-        --sheet-right-rail-w: 220px;
+        --sheet-right-rail-w: 0px;
       }
       #workspaceMain.desk-aux-open .sheet-workspace__main {
-        --desk-tm-col: min(36rem, 100%);
-        padding-left: 12px;
-        padding-right: 12px;
+        --desk-tm-col: min(40rem, 100%);
+        padding-left: 20px;
+        padding-right: 20px;
+      }
+      /* Aux opens focused on one pane; sibling tabs stay quiet until pulled. */
+      .desk-aux-panel.desk-aux-panel--focused .desk-aux-panel__tab:not(.is-active) {
+        opacity: 0.42;
+      }
+      .desk-aux-panel.desk-aux-panel--focused .desk-aux-panel__tab:not(.is-active):hover {
+        opacity: 0.85;
       }
       @media (max-width: 1100px) {
         .sheet-workspace {
@@ -13450,11 +13506,7 @@
                     </div>
                     <div id="sheetComposerHost" class="sheet-composer-host" aria-label="Commit message"></div>
                   </div>
-                  <aside class="sheet-right-rail" id="sheetRightRail" aria-label="Sheet context">
-                    <div>
-                      <p class="sheet-rail-label">Open tabs</p>
-                      <div class="sheet-rail-list" id="sheetOpenTabsList"></div>
-                    </div>
+                  <aside class="sheet-right-rail" id="sheetRightRail" aria-label="Vault context">
                     <div>
                       <p class="sheet-rail-label" id="sheetOnVaultLabel">On vault</p>
                       <div class="sheet-rail-list" id="sheetOnVaultList" role="tablist">

@@ -2003,7 +2003,7 @@ let vaultQuickAddrMode = "name";
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
 /** Keep in sync with package.json — fallback when IPC version is unavailable. */
-const DESK_PACKAGE_VERSION = "0.7.74";
+const DESK_PACKAGE_VERSION = "0.7.75";
 const LS_DESK_WHATS_NEW = "esi.desk.whatsNewSeenVersion";
 /** @type {"update"|"whatsnew"|null} */
 let deskAnnounceMode = null;
@@ -3561,19 +3561,24 @@ function saveDomToActiveTab() {
   persistState();
 }
 
-/** Commit composer: initial height matches home-scale text (11px / 1.5); grows with content up to max. */
+/** Commit composer: side panel stays roomy; Chronicle float starts cute and grows. */
 const COMPOSER_TEXT_MIN_PX = 66;
 const COMPOSER_TEXT_MAX_PX = 320;
+const COMPOSER_SHEET_MIN_PX = 40;
+const COMPOSER_SHEET_MAX_PX = 220;
 
 function syncComposerTextareaHeight() {
   const ta = $("composerBody");
   const chrome = $("commitChrome");
   if (!ta || !chrome?.classList.contains("commit-panel-composer")) return;
+  const inSheet = Boolean(chrome.closest("#sheetComposerHost"));
+  const minPx = inSheet ? COMPOSER_SHEET_MIN_PX : COMPOSER_TEXT_MIN_PX;
+  const maxPx = inSheet ? COMPOSER_SHEET_MAX_PX : COMPOSER_TEXT_MAX_PX;
   ta.style.height = "auto";
   const sh = ta.scrollHeight;
-  const h = Math.min(COMPOSER_TEXT_MAX_PX, Math.max(COMPOSER_TEXT_MIN_PX, sh));
+  const h = Math.min(maxPx, Math.max(minPx, sh));
   ta.style.height = `${h}px`;
-  ta.style.overflowY = sh > COMPOSER_TEXT_MAX_PX ? "auto" : "hidden";
+  ta.style.overflowY = sh > maxPx ? "auto" : "hidden";
 }
 
 /** Server snapshot for vault “context pressure” (GET /api/projects/:id/composer-context). */
@@ -4312,11 +4317,13 @@ function setDeskAuxTab(tab) {
   deskAuxTab = next;
   const panel = $("deskAuxPanel");
   if (!panel) return;
+  panel.classList.add("desk-aux-panel--focused");
   panel.querySelectorAll("[data-desk-aux-tab]").forEach((btn) => {
     const active = btn.getAttribute("data-desk-aux-tab") === next;
     btn.classList.toggle("is-active", active);
     btn.setAttribute("aria-selected", active ? "true" : "false");
   });
+  // Only the pulled pane is visible — siblings stay closed until their tab is pulled.
   panel.querySelectorAll("[data-desk-aux-pane]").forEach((pane) => {
     const show = pane.getAttribute("data-desk-aux-pane") === next;
     pane.hidden = !show;
@@ -4335,6 +4342,7 @@ function setDeskAuxOpen(open, tab) {
   panel.hidden = !wantOpen;
   main?.classList.toggle("desk-aux-open", wantOpen);
   if (!wantOpen) {
+    panel.classList.remove("desk-aux-panel--focused");
     if (vaultTeamChatPollTimer) {
       clearInterval(vaultTeamChatPollTimer);
       vaultTeamChatPollTimer = null;
@@ -5256,7 +5264,7 @@ function getProjectArtifactUi(projectId) {
   return u;
 }
 
-/** Open sheet tabs per vault (Cursor-like Open tabs rail). */
+/** Sheet MRU per vault (kept for sheet switching from the vault tree; not a duplicate rail). */
 const sheetOpenTabsByProjectId = Object.create(null);
 let sheetChronicleGen = 0;
 /** @type {Record<string, { frames: any[]; branches: string[]; branch: string; index: number }>} */
@@ -5643,7 +5651,7 @@ function openSheetWorkspace(projectId, sheet) {
   // Compact Chronicle + floating Cursor-style commit text box (in-column host).
   setSheetComposerDock(true);
   const body = $("composerBody");
-  if (body) body.placeholder = "Commit message for this vault…";
+  if (body) body.placeholder = "Message this vault…";
   // Sync immediately (not only rAF) so the Chronicle shell is visible on first click.
   syncSheetWorkspaceUi(pid);
   // Paint card synchronously (cached/empty) so the stage is never blank while history loads.
@@ -5744,7 +5752,7 @@ function syncSheetWorkspaceUi(projectId) {
     sub.textContent = "Chronicle";
   }
   if (onLabel) onLabel.textContent = `On ${vaultTitle}`;
-  renderSheetOpenTabs(pid);
+  // Open tabs live in the top center-stage strip (Cursor-style) — not duplicated here.
   const rail = ui.sheetRailTab || "changes";
   $("sheetOnVaultList")?.querySelectorAll("[data-sheet-rail]")?.forEach((btn) => {
     const active = btn.getAttribute("data-sheet-rail") === rail;
@@ -5758,31 +5766,12 @@ function syncSheetWorkspaceUi(projectId) {
   }
   // Ensure the floating commit box is parked under Chronicle.
   relocateCommitChromeForSheet(true);
+  syncComposerTextareaHeight();
 }
 
-function renderSheetOpenTabs(projectId) {
-  const mount = $("sheetOpenTabsList");
-  if (!mount) return;
-  const ui = getProjectArtifactUi(projectId);
-  const tabs = Array.isArray(sheetOpenTabsByProjectId[projectId])
-    ? sheetOpenTabsByProjectId[projectId]
-    : [];
-  if (!tabs.length && ui.activeSheetPath) {
-    tabs.push({ path: ui.activeSheetPath, name: ui.activeSheetName || "Sheet" });
-  }
-  if (!tabs.length) {
-    mount.innerHTML = `<p class="sheet-chronicle-empty">No open sheets yet.</p>`;
-    return;
-  }
-  mount.innerHTML = tabs
-    .map((t) => {
-      const active = t.path === ui.activeSheetPath;
-      return `<button type="button" class="sheet-rail-item${active ? " is-active" : ""}" data-sheet-open-tab="${escapeHtml(t.path)}">
-        <span class="sheet-rail-item__ico" aria-hidden="true">◌</span>
-        <span class="sheet-rail-item__label">${escapeHtml(t.name || t.path)}</span>
-      </button>`;
-    })
-    .join("");
+/** @deprecated Open tabs rail removed — top center-stage tabs are the open tabs. */
+function renderSheetOpenTabs(_projectId) {
+  /* no-op: Cursor-style open tabs are `#centerStageTabs` */
 }
 
 async function refreshSheetChronicle(projectId, options = {}) {
@@ -16200,18 +16189,6 @@ function bindUi() {
     syncSheetWorkspaceUi(pid);
     void renderSheetRailPanel(pid);
   });
-  $("sheetOpenTabsList")?.addEventListener("click", (e) => {
-    const btn = e.target?.closest?.("[data-sheet-open-tab]");
-    if (!btn) return;
-    const pid = centerStage.activeProjectId;
-    if (!pid) return;
-    const path = String(btn.getAttribute("data-sheet-open-tab") || "").trim();
-    if (!path) return;
-    const tabs = sheetOpenTabsByProjectId[pid] || [];
-    const hit = tabs.find((t) => t.path === path) || { path, name: path.split("/").pop() || path };
-    openSheetWorkspace(pid, hit);
-  });
-
   $("vaultSettingsRefreshCollaboratorsBtn")?.addEventListener("click", async () => {
     if (!centerStage.activeProjectId) return;
     vaultCollaboratorsByProjectId[centerStage.activeProjectId] = null;
