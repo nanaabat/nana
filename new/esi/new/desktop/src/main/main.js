@@ -900,7 +900,7 @@ async function setupAutoUpdates() {
       if (Notification.isSupported()) {
         const n = new Notification({
           title: "Desk update ready",
-          body: `Desk ${version || "update"} is ready. Restart to apply (no reinstall).`,
+          body: `Desk ${version || "update"} finished downloading. Restart to apply — same install, not a website reinstall.`,
         });
         n.on("click", () => {
           if (mainWindow && !mainWindow.isDestroyed()) {

@@ -12972,8 +12972,10 @@ function renderDeskUpdateUi(state) {
   const modalSnoozed = deskUpdateModalSnoozedFor === vKey;
   const toastDismissed = deskUpdateToastDismissedFor === vKey;
 
-  // Top strip: downloading always; ready unless user snoozed (toast covers that).
-  const showBanner = downloading || (ready && !modalSnoozed);
+  // Download is silent (status bar only). Surface UI only when ready.
+  // Banner is a secondary strip after Later; modal is the primary ready popup.
+  const showModal = ready && !modalSnoozed;
+  const showBanner = ready && modalSnoozed && toastDismissed;
   if (banner) {
     banner.hidden = !showBanner;
     banner.classList.toggle("is-visible", showBanner);
@@ -12981,24 +12983,18 @@ function renderDeskUpdateUi(state) {
   if (title) {
     title.textContent = ready
       ? `Desk${s.version ? ` ${s.version}` : ""} is ready`
-      : downloading
-        ? `Desk${s.version ? ` ${s.version}` : ""} update downloading…`
-        : "Desk update";
+      : "Desk update";
   }
   if (meta) {
     meta.textContent = ready
-      ? "Restart Desk to apply. No website redownload needed."
-      : downloading
-        ? "Downloading in the background. You will get a popup when it is ready."
-        : s.error
-          ? String(s.error)
-          : "Desk checks for updates on launch and when you return to the app.";
+      ? "Restart applies the update already on this machine. Not a website reinstall."
+      : s.error
+        ? String(s.error)
+        : "Desk checks for updates on launch and when you return to the app.";
   }
   if (restartBtn) restartBtn.style.display = ready ? "" : "none";
   if (laterBtn) laterBtn.style.display = ready && showBanner ? "" : "none";
 
-  // Cursor-like modal when ready (once per version until Later).
-  const showModal = ready && !modalSnoozed;
   if (modal) {
     modal.hidden = !showModal;
     if (showModal && deskUpdateModalShownFor !== vKey) {
@@ -13010,8 +13006,8 @@ function renderDeskUpdateUi(state) {
   }
   if (modalBody) {
     modalBody.textContent = s.version
-      ? `Desk ${s.version} downloaded. Restart to apply. No website redownload needed.`
-      : "A new Desk build downloaded. Restart to apply. No website redownload needed.";
+      ? `Desk ${s.version} finished downloading in the background. Restart to apply — same install, no website redownload.`
+      : "Update finished downloading in the background. Restart to apply — same install, no website redownload.";
   }
 
   // Persistent toast after Later (until Restart or dismiss for this version).
@@ -13019,8 +13015,8 @@ function renderDeskUpdateUi(state) {
   if (toast) toast.hidden = !showToast;
   if (toastText) {
     toastText.innerHTML = s.version
-      ? `<strong>Desk ${escapeHtml(s.version)} ready</strong> Restart to apply.`
-      : `<strong>Update ready</strong> Restart Desk to apply.`;
+      ? `<strong>Desk ${escapeHtml(s.version)} ready</strong> Restart to apply (OTA).`
+      : `<strong>Update ready</strong> Restart Desk to apply (OTA).`;
   }
 
   if (statusBtn) {
@@ -13037,10 +13033,10 @@ function renderDeskUpdateUi(state) {
 
   if (settingsLine) {
     if (s.status === "ready") {
-      settingsLine.textContent = `Update ${s.version || ""} downloaded. Restart Desk to apply (no redownload).`;
+      settingsLine.textContent = `Update ${s.version || ""} ready on this machine. Restart to apply (OTA — not a website reinstall).`;
     } else if (s.status === "downloading") {
       const pct = typeof s.percent === "number" ? ` (${Math.round(s.percent)}%)` : "";
-      settingsLine.textContent = `Downloading ${s.version || "update"}${pct}…`;
+      settingsLine.textContent = `Downloading ${s.version || "update"} in the background${pct}… popup when ready.`;
     } else if (s.status === "checking") {
       settingsLine.textContent = "Checking for updates…";
     } else if (s.status === "unsupported") {
