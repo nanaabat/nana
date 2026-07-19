@@ -2003,7 +2003,7 @@ let vaultQuickAddrMode = "name";
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
 /** Keep in sync with package.json — fallback when IPC version is unavailable. */
-const DESK_PACKAGE_VERSION = "0.7.73";
+const DESK_PACKAGE_VERSION = "0.7.74";
 const LS_DESK_WHATS_NEW = "esi.desk.whatsNewSeenVersion";
 /** @type {"update"|"whatsnew"|null} */
 let deskAnnounceMode = null;
@@ -5592,10 +5592,26 @@ function renderSheetChronicleMachine(projectId) {
   }
 }
 
+/** Move #commitChrome into the Chronicle column host (or restore to the side panel). */
+function relocateCommitChromeForSheet(active) {
+  const chrome = $("commitChrome");
+  const host = $("sheetComposerHost");
+  const editor = document.querySelector("#commitSidePanel .commit-editor-area");
+  if (!chrome || !host || !editor) return;
+  if (active) {
+    if (chrome.parentElement !== host) host.appendChild(chrome);
+    return;
+  }
+  if (chrome.parentElement !== editor) editor.appendChild(chrome);
+}
+
 function setSheetComposerDock(active) {
   const main = $("workspaceMain");
   if (!main) return;
-  main.classList.toggle("sheet-composer-dock", Boolean(active));
+  const on = Boolean(active);
+  if (on) relocateCommitChromeForSheet(true);
+  main.classList.toggle("sheet-composer-dock", on);
+  if (!on) relocateCommitChromeForSheet(false);
 }
 
 function openSheetWorkspace(projectId, sheet) {
@@ -5624,13 +5640,8 @@ function openSheetWorkspace(projectId, sheet) {
   updateCommitChromeEnabled();
   ensureProjectTab(pid);
   setActiveProject(pid);
-  // Compact Chronicle + floating Cursor-style commit text box.
+  // Compact Chronicle + floating Cursor-style commit text box (in-column host).
   setSheetComposerDock(true);
-  try {
-    openCommitPanel(false);
-  } catch {
-    /* panel chrome must not block Chronicle paint */
-  }
   const body = $("composerBody");
   if (body) body.placeholder = "Commit message for this vault…";
   // Sync immediately (not only rAF) so the Chronicle shell is visible on first click.
@@ -5641,11 +5652,6 @@ function openSheetWorkspace(projectId, sheet) {
   void renderSheetRailPanel(pid);
   requestAnimationFrame(() => {
     setSheetComposerDock(true);
-    try {
-      openCommitPanel(false);
-    } catch {
-      /* ignore */
-    }
     syncSheetWorkspaceUi(pid);
     renderSheetChronicleMachine(pid);
     void refreshSheetChronicle(pid);
@@ -5725,13 +5731,6 @@ function syncSheetWorkspaceUi(projectId) {
     }
   }
   setSheetComposerDock(open);
-  if (open) {
-    try {
-      openCommitPanel(false);
-    } catch {
-      /* ignore */
-    }
-  }
   if (!open) return;
 
   const title = $("sheetWorkspaceTitle");
@@ -5757,6 +5756,8 @@ function syncSheetWorkspaceUi(projectId) {
   if (mount && !mount.querySelector(".desk-tm-machine")) {
     renderSheetChronicleMachine(pid);
   }
+  // Ensure the floating commit box is parked under Chronicle.
+  relocateCommitChromeForSheet(true);
 }
 
 function renderSheetOpenTabs(projectId) {
