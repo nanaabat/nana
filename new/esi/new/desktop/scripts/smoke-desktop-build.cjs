@@ -98,6 +98,10 @@ mustContain("src/renderer/renderer.js", [
   "canUseDeskVaultCollaboration",
   "setDeskAuxOpen",
   "deskAuxPanel",
+  "ensureDesktopAppVersion",
+  "DESK_PACKAGE_VERSION",
+  "handleTitlebarInvite",
+  "handleTitlebarTeamChat",
 ]);
 
 if (failures.length) {
