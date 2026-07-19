@@ -7418,13 +7418,13 @@
       }
       .sheet-workspace__title {
         margin: 0;
-        font-size: 15px;
-        font-weight: 550;
+        font-size: 22px;
+        font-weight: 600;
         color: var(--text);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-        letter-spacing: -0.01em;
+        letter-spacing: -0.02em;
       }
       .sheet-workspace__sub {
         display: none;
@@ -7447,46 +7447,341 @@
         overflow: auto;
         padding: 0 0 24px;
       }
-      .sheet-chronicle-user {
-        border: 0;
-        background: transparent;
-        border-radius: 0;
-        padding: 0 0 18px;
-        margin: 0 0 4px;
-        font-size: 14px;
-        line-height: 1.55;
-        color: var(--text);
-        max-width: 46rem;
-      }
-      .sheet-chronicle-feed {
-        display: flex;
-        flex-direction: column;
-        gap: 14px;
-        max-width: 46rem;
-      }
-      .sheet-chronicle-item {
-        font-size: 13.5px;
-        color: var(--text);
-        line-height: 1.55;
-        border: 0;
-        background: transparent;
-        padding: 0;
-      }
-      .sheet-chronicle-item strong {
-        color: var(--text);
-        font-weight: 550;
-      }
-      .sheet-chronicle-meta {
-        margin-top: 3px;
-        font-size: 12px;
-        color: var(--muted);
-      }
       .sheet-chronicle-empty {
         margin: 0;
         color: var(--muted);
         font-size: 13.5px;
         line-height: 1.55;
         max-width: 40rem;
+      }
+      .desk-tm {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        max-width: 56rem;
+      }
+      .desk-tm__lede {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--muted);
+        max-width: 40rem;
+      }
+      .desk-tm__vault-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .desk-tm__vault-tab {
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font-size: 12px;
+        padding: 4px 2px;
+        cursor: pointer;
+      }
+      .desk-tm__vault-tab span {
+        margin-left: 6px;
+        opacity: 0.7;
+        font-variant-numeric: tabular-nums;
+      }
+      .desk-tm__vault-tab.is-active,
+      .desk-tm__vault-tab:hover {
+        color: var(--text);
+      }
+      .desk-tm-machine {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+        border: 0;
+        background: transparent;
+      }
+      .desk-tm-machine__bezel {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 2px 0 12px;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .desk-tm-machine__bezel-left {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        min-width: 0;
+      }
+      .desk-tm-machine__bezel-vault {
+        color: var(--text);
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        text-transform: none;
+        font-size: 13px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .desk-tm-machine__bezel-right {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+        font-variant-numeric: tabular-nums;
+      }
+      .desk-tm-machine__bezel-ver {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .desk-tm-machine__bezel-now {
+        margin-left: 4px;
+        color: var(--text);
+        font-weight: 600;
+      }
+      .desk-tm-machine__branch-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 0 0 10px;
+      }
+      .desk-tm-machine__branch-tab {
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font-size: 11px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        padding: 2px 0;
+        cursor: pointer;
+      }
+      .desk-tm-machine__branch-tab.is-active,
+      .desk-tm-machine__branch-tab:hover {
+        color: var(--text);
+      }
+      .desk-tm-machine__viewport {
+        position: relative;
+        margin: 0;
+      }
+      .desk-tm-machine__corner {
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        border-color: rgba(255, 255, 255, 0.45);
+        border-style: solid;
+        pointer-events: none;
+        z-index: 2;
+      }
+      .desk-tm-machine__corner--tl { top: 0; left: 0; border-width: 1.5px 0 0 1.5px; }
+      .desk-tm-machine__corner--tr { top: 0; right: 0; border-width: 1.5px 1.5px 0 0; }
+      .desk-tm-machine__corner--bl { bottom: 2.6rem; left: 0; border-width: 0 0 1.5px 1.5px; }
+      .desk-tm-machine__corner--br { bottom: 2.6rem; right: 0; border-width: 0 1.5px 1.5px 0; }
+      .desk-tm-machine__screen {
+        position: relative;
+        aspect-ratio: 16 / 10;
+        min-height: 220px;
+        max-height: min(46vh, 360px);
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.02);
+        overflow: hidden;
+      }
+      .desk-tm-machine__project-img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        background: #0a0a0a;
+        animation: desk-tm-viewport-in 0.32s ease both;
+      }
+      .desk-tm-machine__project-file {
+        display: grid;
+        place-content: center;
+        gap: 6px;
+        height: 100%;
+        padding: 24px;
+        text-align: center;
+        animation: desk-tm-viewport-in 0.32s ease both;
+      }
+      .desk-tm-machine__file-kind {
+        margin: 0;
+        font-size: 11px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .desk-tm-machine__file-name {
+        margin: 0;
+        font-size: 15px;
+        color: var(--text);
+        word-break: break-word;
+      }
+      .desk-tm-machine__file-ver {
+        margin: 0;
+        font-size: 11px;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      @keyframes desk-tm-viewport-in {
+        from { opacity: 0; transform: scale(0.985); }
+        to { opacity: 1; transform: scale(1); }
+      }
+      .desk-tm-machine__screen-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 10px;
+      }
+      .desk-tm-machine__moment-title {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 550;
+        color: var(--text);
+      }
+      .desk-tm-machine__moment-time {
+        margin: 0;
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .desk-tm-machine__filmstrip {
+        display: flex;
+        gap: 8px;
+        margin-top: 14px;
+        padding: 2px 0 4px;
+        overflow-x: auto;
+        scrollbar-width: thin;
+      }
+      .desk-tm-machine__frame {
+        position: relative;
+        flex-shrink: 0;
+        width: 72px;
+        height: 52px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.02);
+        overflow: hidden;
+        cursor: pointer;
+        padding: 0;
+      }
+      .desk-tm-machine__frame.is-active {
+        border-color: rgba(255, 255, 255, 0.45);
+      }
+      .desk-tm-machine__frame-ver {
+        position: absolute;
+        top: 3px;
+        left: 4px;
+        z-index: 1;
+        font-size: 9px;
+        letter-spacing: 0.08em;
+        color: #fff;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+      }
+      .desk-tm-machine__frame-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .desk-tm-machine__frame-fallback {
+        display: grid;
+        place-items: center;
+        width: 100%;
+        height: 100%;
+        font-size: 10px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .desk-tm-scrub {
+        margin-top: 12px;
+      }
+      .desk-tm-scrub__labels {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 8px;
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .desk-tm-scrub__now {
+        color: var(--text);
+      }
+      .desk-tm-scrub__track {
+        position: relative;
+        height: 36px;
+        touch-action: none;
+        cursor: ew-resize;
+      }
+      .desk-tm-scrub__rail {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        height: 2px;
+        transform: translateY(-50%);
+        background: var(--border);
+      }
+      .desk-tm-scrub__fill {
+        position: absolute;
+        left: 0;
+        top: 50%;
+        height: 2px;
+        transform: translateY(-50%);
+        background: rgba(255, 255, 255, 0.7);
+        pointer-events: none;
+      }
+      .desk-tm-scrub__node {
+        position: absolute;
+        top: 50%;
+        z-index: 2;
+        display: grid;
+        place-items: center;
+        width: 18px;
+        height: 18px;
+        border: 0;
+        background: transparent;
+        transform: translate(-50%, -50%);
+        cursor: pointer;
+        padding: 0;
+      }
+      .desk-tm-scrub__node-core {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.28);
+      }
+      .desk-tm-scrub__node.is-active .desk-tm-scrub__node-core,
+      .desk-tm-scrub__node:hover .desk-tm-scrub__node-core {
+        background: #fff;
+        transform: scale(1.25);
+      }
+      .desk-tm-scrub__thumb {
+        position: absolute;
+        top: 50%;
+        z-index: 3;
+        width: 12px;
+        height: 12px;
+        border-radius: 999px;
+        background: #fff;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+      }
+      .desk-tm__footer {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        margin-top: 4px;
+      }
+      .desk-tm__link {
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font-size: 12px;
+        padding: 0;
+        cursor: pointer;
+      }
+      .desk-tm__link:hover {
+        color: var(--text);
       }
       .sheet-right-rail {
         min-width: 0;
@@ -12510,7 +12805,7 @@
                 <div id="sheetWorkspace" class="sheet-workspace hidden" aria-label="Sheet workspace">
                   <div class="sheet-workspace__main">
                     <header class="sheet-workspace__head">
-                      <h3 class="sheet-workspace__title" id="sheetWorkspaceTitle">Vault</h3>
+                      <h3 class="sheet-workspace__title" id="sheetWorkspaceTitle">Your time machine</h3>
                       <p class="sheet-workspace__sub" id="sheetWorkspaceSub" hidden>Chronicle</p>
                       <button type="button" class="sheet-workspace__back" id="sheetWorkspaceBackBtn">Design map</button>
                     </header>
