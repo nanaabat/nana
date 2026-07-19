@@ -7377,6 +7377,199 @@
         gap: 16px;
         align-items: start;
       }
+
+      /* Sheet workspace: Cursor-like chronicle body + right rail (Open tabs / On vault). */
+      .sheet-workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(260px, 300px);
+        gap: 0;
+        min-height: min(70vh, 720px);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
+        overflow: hidden;
+        background: rgba(255, 255, 255, 0.015);
+      }
+      .sheet-workspace.hidden {
+        display: none;
+      }
+      .sheet-workspace__main {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        border-right: 1px solid rgba(255, 255, 255, 0.08);
+        padding-bottom: 12px;
+      }
+      .sheet-workspace__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 14px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      }
+      .sheet-workspace__title {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .sheet-workspace__sub {
+        margin: 2px 0 0;
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .sheet-chronicle {
+        flex: 1;
+        min-height: 240px;
+        max-height: min(52vh, 560px);
+        overflow: auto;
+        padding: 14px 16px 20px;
+      }
+      .sheet-chronicle-user {
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 12px;
+        padding: 12px 14px;
+        margin-bottom: 14px;
+        font-size: 13px;
+        line-height: 1.45;
+        color: var(--text);
+      }
+      .sheet-chronicle-feed {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .sheet-chronicle-item {
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.45;
+      }
+      .sheet-chronicle-item strong {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .sheet-chronicle-meta {
+        font-size: 11px;
+        color: rgba(255, 255, 255, 0.38);
+      }
+      .sheet-chronicle-empty {
+        margin: 0;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .sheet-right-rail {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        background: rgba(0, 0, 0, 0.18);
+        padding: 12px 10px 14px;
+        gap: 14px;
+      }
+      .sheet-rail-label {
+        margin: 0 0 6px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        color: rgba(255, 255, 255, 0.45);
+        text-transform: none;
+      }
+      .sheet-rail-list {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .sheet-rail-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        text-align: left;
+        border: 0;
+        background: transparent;
+        color: var(--text);
+        font-size: 12px;
+        padding: 7px 8px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      .sheet-rail-item:hover {
+        background: rgba(255, 255, 255, 0.05);
+      }
+      .sheet-rail-item.is-active {
+        background: rgba(255, 255, 255, 0.08);
+      }
+      .sheet-rail-item__ico {
+        width: 14px;
+        opacity: 0.7;
+        flex-shrink: 0;
+      }
+      .sheet-rail-item__label {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .sheet-rail-panel {
+        flex: 1;
+        min-height: 120px;
+        max-height: min(40vh, 360px);
+        overflow: auto;
+        border-top: 1px solid rgba(255, 255, 255, 0.07);
+        padding-top: 10px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .sheet-rail-panel h4 {
+        margin: 0 0 8px;
+        font-size: 12px;
+        color: var(--text);
+      }
+      .sheet-rail-panel .cp-hint {
+        margin: 0 0 8px;
+      }
+      #workspaceMain.sheet-composer-dock #commitSidePanel.open {
+        position: absolute;
+        left: 16px;
+        right: 316px;
+        bottom: 10px;
+        top: auto;
+        width: auto;
+        max-width: none;
+        height: auto;
+        max-height: min(42vh, 420px);
+        z-index: 45;
+        border-radius: 14px;
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(20, 20, 20, 0.96);
+      }
+      #workspaceMain.sheet-composer-dock #commitSidePanel.open .commit-side-panel-inner {
+        max-height: min(42vh, 420px);
+        overflow: auto;
+      }
+      #workspaceMain.sheet-composer-dock .center-stage {
+        padding-bottom: min(38vh, 380px);
+      }
+      #workspaceMain.sheet-composer-dock.commit-dock-right #commitSidePanel.open {
+        left: 16px;
+        right: 316px;
+      }
+      @media (max-width: 1100px) {
+        .sheet-workspace {
+          grid-template-columns: 1fr;
+        }
+        .sheet-workspace__main {
+          border-right: 0;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        #workspaceMain.sheet-composer-dock #commitSidePanel.open {
+          right: 16px;
+        }
+      }
       .contents-main-column {
         min-width: 0;
       }
@@ -10910,8 +11103,8 @@
                         </button>
                         <button type="button" class="composer-ico-btn icon-btn icon-btn--file" id="btnPickPrimary" title="Primary file" aria-label="Primary file"></button>
                         <button type="button" class="composer-ico-btn icon-btn icon-btn--image" id="btnPickPreview" title="Preview image" aria-label="Preview image"></button>
-                        <input id="primaryFile" type="file" accept=".3dm,.ai,.psd,.indd,.pdf,.png,.jpg,.jpeg" />
-                        <input id="previewFile" type="file" accept=".png,.jpg,.jpeg,.pdf" />
+                        <input id="primaryFile" type="file" accept=".3dm,.ai,.psd,.indd,.pdf,.png,.jpg,.jpeg,.webp,.gif,.mp4,.mov,.webm,.tiff,.tif" />
+                        <input id="previewFile" type="file" accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.mp4,.mov,.webm" />
                         <button type="button" class="composer-mic-btn" id="btnMicStub" title="Voice input (soon)" aria-label="Voice input">
                           <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
                             <path
@@ -12238,6 +12431,50 @@
                   </div>
                 </div>
                 <div id="projectTabContentsSection" class="project-shell-page hidden">
+                <div id="sheetWorkspace" class="sheet-workspace hidden" aria-label="Sheet workspace">
+                  <div class="sheet-workspace__main">
+                    <header class="sheet-workspace__head">
+                      <div style="min-width:0">
+                        <h3 class="sheet-workspace__title" id="sheetWorkspaceTitle">Sheet</h3>
+                        <p class="sheet-workspace__sub" id="sheetWorkspaceSub">Chronicle for this sheet</p>
+                      </div>
+                      <button type="button" class="btn-ghost btn-ghost--compact" id="sheetWorkspaceBackBtn">Back to vault</button>
+                    </header>
+                    <div id="sheetChronicleBody" class="sheet-chronicle" aria-live="polite"></div>
+                  </div>
+                  <aside class="sheet-right-rail" id="sheetRightRail" aria-label="Sheet context">
+                    <div>
+                      <p class="sheet-rail-label">Open tabs</p>
+                      <div class="sheet-rail-list" id="sheetOpenTabsList"></div>
+                    </div>
+                    <div>
+                      <p class="sheet-rail-label" id="sheetOnVaultLabel">On vault</p>
+                      <div class="sheet-rail-list" id="sheetOnVaultList" role="tablist">
+                        <button type="button" class="sheet-rail-item is-active" data-sheet-rail="changes" role="tab" aria-selected="true">
+                          <span class="sheet-rail-item__ico" aria-hidden="true">⑂</span>
+                          <span class="sheet-rail-item__label">Changes</span>
+                        </button>
+                        <button type="button" class="sheet-rail-item" data-sheet-rail="details" role="tab" aria-selected="false">
+                          <span class="sheet-rail-item__ico" aria-hidden="true">▣</span>
+                          <span class="sheet-rail-item__label">Vault details</span>
+                        </button>
+                        <button type="button" class="sheet-rail-item" data-sheet-rail="messages" role="tab" aria-selected="false">
+                          <span class="sheet-rail-item__ico" aria-hidden="true">◇</span>
+                          <span class="sheet-rail-item__label">Team messages</span>
+                        </button>
+                        <button type="button" class="sheet-rail-item" data-sheet-rail="reviewers" role="tab" aria-selected="false">
+                          <span class="sheet-rail-item__ico" aria-hidden="true">◎</span>
+                          <span class="sheet-rail-item__label">Reviewers</span>
+                        </button>
+                        <button type="button" class="sheet-rail-item" data-sheet-rail="updates" role="tab" aria-selected="false">
+                          <span class="sheet-rail-item__ico" aria-hidden="true">↻</span>
+                          <span class="sheet-rail-item__label">Updates needed</span>
+                        </button>
+                      </div>
+                    </div>
+                    <div class="sheet-rail-panel" id="sheetRailPanel"></div>
+                  </aside>
+                </div>
                 <div class="contents-page-layout" id="contentsPageLayout">
                 <div class="contents-main-column" id="contentsMainColumn">
                 <nav class="vault-hub-nav" id="vaultHubNav" aria-label="OOO vault navigation">
