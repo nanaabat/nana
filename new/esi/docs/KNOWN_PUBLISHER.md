@@ -18,7 +18,7 @@ Web downloads are served over **HTTPS** from `tryesi.com` with safe headers; tha
 
 ## Step 1 Buy a code-signing certificate
 
-1. Legal entity on cert should match **`Aba, Inc`** (see `new/desktop/electron-builder.config.cjs` → `publisherName`).
+1. Legal entity on cert should match **`Aba, Inc`** (set as `publisherName` only when `WIN_CSC_LINK` / `CSC_LINK` is present; see `new/desktop/electron-builder.config.cjs`).
 2. **OV** (~$200-400/yr) minimum for "Verified publisher" in UAC.
 3. **EV** (~$400-700/yr) faster SmartScreen reputation; requires hardware token (YubiKey).
 

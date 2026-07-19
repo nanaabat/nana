@@ -65,7 +65,8 @@ jobs:
         run: |
           if ([string]::IsNullOrWhiteSpace($env:ESI_WIN_SIGN_CERT_BASE64)) {
             Write-Host "No signing certificate configured. Building unsigned desktop artifact."
-            Write-Host "For production trust/SmartScreen reputation, set ESI_WIN_SIGN_CERT_BASE64 + ESI_WIN_SIGN_CERT_PASSWORD secrets."
+            Write-Host "electron-builder will omit publisherName so OTA does not require Authenticode."
+            Write-Host "For Verified publisher / SmartScreen, set ESI_WIN_SIGN_CERT_BASE64 + ESI_WIN_SIGN_CERT_PASSWORD on this environment."
             exit 0
           }
 
@@ -176,6 +177,7 @@ jobs:
         run: |
           if ([string]::IsNullOrWhiteSpace($env:ESI_WIN_SIGN_CERT_BASE64)) {
             Write-Host "No signing certificate configured. Building unsigned desktop artifact."
+            Write-Host "electron-builder will omit publisherName so OTA does not require Authenticode."
             exit 0
           }
 
