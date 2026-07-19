@@ -2003,7 +2003,10 @@ let vaultQuickAddrMode = "name";
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
 /** Keep in sync with package.json — fallback when IPC version is unavailable. */
-const DESK_PACKAGE_VERSION = "0.7.69";
+const DESK_PACKAGE_VERSION = "0.7.70";
+const LS_DESK_WHATS_NEW = "esi.desk.whatsNewSeenVersion";
+/** @type {"update"|"whatsnew"|null} */
+let deskAnnounceMode = null;
 let desktopAppVersion = null;
 let authRecoveryInFlight = false;
 let authRefreshInFlight = null;
@@ -13248,7 +13251,8 @@ function renderDeskUpdateUi(state) {
 
   // Download is silent (status bar only). Surface UI only when ready.
   // Banner is a secondary strip after Later; modal is the primary ready popup.
-  const showModal = ready && !modalSnoozed;
+  // What's New (post-update) uses the same card when OTA is not ready.
+  const showUpdateModal = ready && !modalSnoozed;
   const showBanner = ready && modalSnoozed && toastDismissed;
   if (banner) {
     banner.hidden = !showBanner;
@@ -13269,26 +13273,43 @@ function renderDeskUpdateUi(state) {
   if (restartBtn) restartBtn.style.display = ready ? "" : "none";
   if (laterBtn) laterBtn.style.display = ready && showBanner ? "" : "none";
 
-  if (modal) {
-    modal.hidden = !showModal;
-    if (showModal && deskUpdateModalShownFor !== vKey) {
-      deskUpdateModalShownFor = vKey;
+  if (showUpdateModal) {
+    deskAnnounceMode = "update";
+    if (modal) {
+      modal.hidden = false;
+      modal.dataset.announce = "update";
+      if (deskUpdateModalShownFor !== vKey) deskUpdateModalShownFor = vKey;
     }
+    fillDeskAnnounceCard({
+      kicker: "Now available",
+      title: s.version ? `Desk ${s.version}` : "Desk update",
+      heroTitle: "Chronicle",
+      cta: "Restart to update",
+      features: [
+        {
+          ico: "◇",
+          title: "Scrub vault history",
+          copy: "Browse sealed states the same way Rhino History works — scrub, compare, continue.",
+        },
+        {
+          ico: "▸",
+          title: "Restart applies the download",
+          copy: "Same install on this machine — not a website reinstall.",
+        },
+      ],
+    });
+  } else if (deskAnnounceMode === "whatsnew") {
+    // Keep What's New visible while OTA is idle / downloading.
+    if (modal) modal.hidden = false;
+  } else if (modal && modal.dataset.announce === "update") {
+    modal.hidden = true;
+    delete modal.dataset.announce;
   }
-  const kicker = $("deskUpdateModalKicker");
-  const heroTitle = $("deskUpdateModalHeroTitle");
-  if (modalTitle) {
-    modalTitle.textContent = s.version ? `Desk ${s.version}` : "Desk update";
-  }
-  if (kicker) kicker.textContent = "Now available";
-  if (heroTitle) heroTitle.textContent = "Chronicle";
   if (modalBody) {
     modalBody.textContent = s.version
       ? `Desk ${s.version} finished downloading in the background. Restart to apply — same install, no website redownload.`
       : "Update finished downloading in the background. Restart to apply — same install, no website redownload.";
   }
-  const restartModalBtn = $("deskUpdateModalRestart");
-  if (restartModalBtn) restartModalBtn.textContent = "Restart to update";
 
   // Persistent toast after Later (until Restart or dismiss for this version).
   const showToast = ready && modalSnoozed && !toastDismissed;
@@ -13336,6 +13357,10 @@ function renderDeskUpdateUi(state) {
 }
 
 function snoozeDeskUpdateModal() {
+  if (deskAnnounceMode === "whatsnew") {
+    dismissDeskWhatsNew();
+    return;
+  }
   const s = deskUpdateState || {};
   deskUpdateModalSnoozedFor = deskUpdateVersionKey(s);
   deskUpdateToastDismissedFor = null;
@@ -13346,6 +13371,112 @@ function dismissDeskUpdateToast() {
   const s = deskUpdateState || {};
   deskUpdateToastDismissedFor = deskUpdateVersionKey(s);
   renderDeskUpdateUi(deskUpdateState);
+}
+
+function readWhatsNewSeenVersion() {
+  try {
+    return String(localStorage.getItem(LS_DESK_WHATS_NEW) || "").trim();
+  } catch {
+    return "";
+  }
+}
+
+function markWhatsNewSeen(version) {
+  const v = String(version || desktopAppVersion || DESK_PACKAGE_VERSION || "").trim();
+  if (!v) return;
+  try {
+    localStorage.setItem(LS_DESK_WHATS_NEW, v);
+  } catch {
+    /* ignore */
+  }
+}
+
+function fillDeskAnnounceCard({ kicker, title, heroTitle, features, cta }) {
+  const kickerEl = $("deskUpdateModalKicker");
+  const titleEl = $("deskUpdateModalTitle");
+  const heroEl = $("deskUpdateModalHeroTitle");
+  const list = $("deskUpdateModalFeatures");
+  const ctaBtn = $("deskUpdateModalRestart");
+  if (kickerEl) kickerEl.textContent = kicker;
+  if (titleEl) titleEl.textContent = title;
+  if (heroEl) heroEl.textContent = heroTitle || title;
+  if (ctaBtn) ctaBtn.textContent = cta;
+  if (list && Array.isArray(features) && features.length) {
+    list.innerHTML = features
+      .map(
+        (f) => `<li class="desk-update-modal__feature">
+          <span class="desk-update-modal__feature-ico" aria-hidden="true">${escapeHtml(f.ico || "◇")}</span>
+          <div>
+            <p class="desk-update-modal__feature-title">${escapeHtml(f.title || "")}</p>
+            <p class="desk-update-modal__feature-copy">${escapeHtml(f.copy || "")}</p>
+          </div>
+        </li>`
+      )
+      .join("");
+  }
+}
+
+function showDeskWhatsNewAnnounce({ force = false } = {}) {
+  const modal = $("deskUpdateModal");
+  if (!modal) return false;
+  // OTA restart prompt always wins.
+  if (deskUpdateState?.status === "ready" && deskAnnounceMode !== "whatsnew") return false;
+  const ver = String(desktopAppVersion || DESK_PACKAGE_VERSION || "").trim();
+  if (!ver) return false;
+  if (!force && readWhatsNewSeenVersion() === ver) return false;
+  deskAnnounceMode = "whatsnew";
+  fillDeskAnnounceCard({
+    kicker: "Now available",
+    title: "Chronicle",
+    heroTitle: "Chronicle",
+    cta: "Try now",
+    features: [
+      {
+        ico: "◇",
+        title: "Scrub vault history",
+        copy: "Browse sealed states the same way Rhino History works — scrub, compare, continue.",
+      },
+      {
+        ico: "▸",
+        title: "Chat, Critics, Vault beside it",
+        copy: "Open the side panel from the titlebar while Chronicle stays centered.",
+      },
+    ],
+  });
+  modal.hidden = false;
+  modal.dataset.announce = "whatsnew";
+  return true;
+}
+
+function dismissDeskWhatsNew() {
+  markWhatsNewSeen(desktopAppVersion || DESK_PACKAGE_VERSION);
+  deskAnnounceMode = null;
+  const modal = $("deskUpdateModal");
+  if (modal) {
+    modal.hidden = true;
+    delete modal.dataset.announce;
+  }
+}
+
+function tryOpenChronicleFromAnnounce() {
+  const pid =
+    centerStage.activeProjectId ||
+    state.projectId ||
+    (Array.isArray(state.projects) && state.projects[0] && state.projects[0].id) ||
+    "";
+  if (pid) {
+    void openVaultSheetSurface(pid);
+    return;
+  }
+  setAccountSidebar(true);
+}
+
+async function maybeShowDeskWhatsNew() {
+  await ensureDesktopAppVersion();
+  // Give the shell a beat so the modal paints above home chrome.
+  await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 280)));
+  if (deskUpdateState?.status === "ready") return;
+  showDeskWhatsNewAnnounce({ force: false });
 }
 
 function requestDeskUpdateCheckOnFocus() {
@@ -13374,7 +13505,14 @@ async function installDeskUpdateAndRestart() {
 function bindDeskUpdateUi() {
   $("deskUpdateBannerRestart")?.addEventListener("click", () => void installDeskUpdateAndRestart());
   $("deskUpdateBannerLater")?.addEventListener("click", () => snoozeDeskUpdateModal());
-  $("deskUpdateModalRestart")?.addEventListener("click", () => void installDeskUpdateAndRestart());
+  $("deskUpdateModalRestart")?.addEventListener("click", () => {
+    if (deskAnnounceMode === "whatsnew") {
+      dismissDeskWhatsNew();
+      tryOpenChronicleFromAnnounce();
+      return;
+    }
+    void installDeskUpdateAndRestart();
+  });
   $("deskUpdateModalLater")?.addEventListener("click", () => snoozeDeskUpdateModal());
   $("deskUpdateToastRestart")?.addEventListener("click", () => void installDeskUpdateAndRestart());
   $("deskUpdateToastDismiss")?.addEventListener("click", () => dismissDeskUpdateToast());
@@ -13667,7 +13805,7 @@ function dispatchAppMenuAction(action, el) {
       break;
     case "help-whats-new":
       closeAllAppMenus();
-      openProjectOnWeb("/changelog");
+      showDeskWhatsNewAnnounce({ force: true });
       break;
     case "help-issue":
       closeAllAppMenus();
@@ -16836,6 +16974,8 @@ void (async () => {
     el.textContent = v ? `UI ${v} · chat-style composer` : "chat-style composer";
   }
   updateCollabTitlebarChrome();
+  // Cursor-style “Now available” card once per Desk version (not only when OTA is ready).
+  void maybeShowDeskWhatsNew();
 })();
 applyCommitDockSide();
 applyCommitPanelWidthFromStorage();
