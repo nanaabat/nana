@@ -80,8 +80,22 @@ try {
 mustContain("src/renderer/gos-client.js", ["EsiGos", "sealSheet", "pullSheet", "/api/gos/"]);
 mustContain("src/renderer/preload.js", ["writeBinaryFileInFolder", "installUpdateAndRestart", "onUpdateStatus"]);
 mustContain("src/main/main.js", ["esiDesktop.writeBinaryFileInFolder", "installUpdateAndRestart", "autoInstallOnAppQuit"]);
-mustContain("src/renderer/index.html", ["gos-client.js", "deskUpdateBanner", "Restart to update"]);
-mustContain("src/renderer/renderer.js", ["EsiGos", "writeBinaryFileInFolder", "bindDeskUpdateUi"]);
+mustContain("src/renderer/index.html", [
+  "gos-client.js",
+  "deskUpdateBanner",
+  "Restart to update",
+  "vaultTeamChatPanel",
+  "btnTitlebarInvite",
+  "btnTitlebarTeamChat",
+]);
+mustContain("src/renderer/renderer.js", [
+  "EsiGos",
+  "writeBinaryFileInFolder",
+  "bindDeskUpdateUi",
+  "bindVaultTeamChatUi",
+  "openVaultCollaboratorsInvite",
+  "canUseDeskVaultCollaboration",
+]);
 
 if (failures.length) {
   process.stderr.write(`\nDesk smoke failed (${failures.length}):\n${failures.map((f) => ` - ${f}`).join("\n")}\n`);
