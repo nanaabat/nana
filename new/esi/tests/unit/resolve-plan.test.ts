@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { canAddProject, totalProjectStorage } from "@/lib/billing/plan-gates";
+import {
+  canAddProject,
+  canUseVaultCollaboration,
+  totalProjectStorage,
+} from "@/lib/billing/plan-gates";
 import { planLimits, planStorageBytes } from "@/lib/constants/plans";
 import type { ProjectWithMeta } from "@/types/project";
 
@@ -55,5 +59,13 @@ describe("resolve-plan limits", () => {
     const existing = [mockProject(cap)];
     expect(canAddProject("free", existing)).toBe(false);
     expect(totalProjectStorage(existing)).toBe(cap);
+  });
+
+  it("gates vault collaboration off Free and on for paid/staff", () => {
+    expect(canUseVaultCollaboration("free")).toBe(false);
+    expect(canUseVaultCollaboration("plus")).toBe(true);
+    expect(canUseVaultCollaboration("pro")).toBe(true);
+    expect(canUseVaultCollaboration("beta")).toBe(true);
+    expect(canUseVaultCollaboration("staff")).toBe(true);
   });
 });
