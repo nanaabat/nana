@@ -2003,7 +2003,7 @@ let vaultQuickAddrMode = "name";
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
 /** Keep in sync with package.json — fallback when IPC version is unavailable. */
-const DESK_PACKAGE_VERSION = "0.7.71";
+const DESK_PACKAGE_VERSION = "0.7.72";
 const LS_DESK_WHATS_NEW = "esi.desk.whatsNewSeenVersion";
 /** @type {"update"|"whatsnew"|null} */
 let deskAnnounceMode = null;
@@ -5624,9 +5624,11 @@ function openSheetWorkspace(projectId, sheet) {
   updateCommitChromeEnabled();
   ensureProjectTab(pid);
   setActiveProject(pid);
-  // Chronicle page — no commit textbox overlay.
+  // Compact Chronicle + floating Cursor-style commit text box.
+  setSheetComposerDock(true);
   openCommitPanel(false);
-  setSheetComposerDock(false);
+  const body = $("composerBody");
+  if (body) body.placeholder = "Commit message for this vault…";
   // Sync immediately (not only rAF) so the Chronicle shell is visible on first click.
   syncSheetWorkspaceUi(pid);
   void refreshSheetChronicle(pid);
@@ -5709,8 +5711,7 @@ function syncSheetWorkspaceUi(projectId) {
       viewHome?.classList.add("hidden");
     }
   }
-  // No commit composer under Chronicle — keep the stage clean.
-  setSheetComposerDock(false);
+  setSheetComposerDock(open);
   if (open) openCommitPanel(false);
   if (!open) return;
 
@@ -5719,10 +5720,10 @@ function syncSheetWorkspaceUi(projectId) {
   const onLabel = $("sheetOnVaultLabel");
   const p = state.projects.find((x) => x.id === pid);
   const vaultTitle = p?.title || "Vault";
-  if (title) title.textContent = "Chronicle";
+  if (title) title.textContent = vaultTitle;
   if (sub) {
     sub.hidden = false;
-    sub.textContent = ui.activeSheetName || ui.activeSheetPath || vaultTitle;
+    sub.textContent = "Chronicle";
   }
   if (onLabel) onLabel.textContent = `On ${vaultTitle}`;
   renderSheetOpenTabs(pid);
@@ -13598,13 +13599,13 @@ function showDeskWhatsNewAnnounce({ force = false } = {}) {
     features: [
       {
         ico: "◇",
-        title: "Scrub vault history",
-        copy: "Browse sealed states the same way Rhino History works — scrub, compare, continue.",
+        title: "Compact Chronicle",
+        copy: "Preview, filmstrip, and scrub in a small card — with a floating commit box underneath.",
       },
       {
         ico: "▸",
         title: "Chat, Critics, Vault beside it",
-        copy: "Open the side panel from the titlebar while Chronicle stays centered.",
+        copy: "Open the side panel from the titlebar while Chronicle stays in view.",
       },
     ],
   });
