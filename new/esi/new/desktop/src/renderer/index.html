@@ -1798,6 +1798,11 @@
 
       #workspaceMain {
         --commit-panel-width: min(420px, 40vw);
+        --desk-aux-panel-width: 360px;
+        --desk-aux-panel-occupied: 0px;
+      }
+      #workspaceMain.desk-aux-open {
+        --desk-aux-panel-occupied: var(--desk-aux-panel-width, 360px);
       }
       .workspace-main {
         flex: 1;
@@ -6719,42 +6724,130 @@
         padding: 8px 14px;
         font-weight: 600;
       }
-      /* Vault team chat drawer (titlebar) */
-      .vault-team-chat-panel {
-        position: fixed;
-        top: var(--titlebar-h);
-        right: 0;
-        bottom: 0;
-        z-index: 180;
-        width: min(380px, 100vw);
+      /* Cursor-like docked aux panel (Chat / Critics / Vault) */
+      .desk-aux-panel {
+        position: relative;
+        z-index: 6;
+        flex: 0 0 var(--desk-aux-panel-width, 360px);
+        width: var(--desk-aux-panel-width, 360px);
+        min-width: 280px;
+        max-width: min(720px, 52vw);
+        height: 100%;
+        min-height: 0;
         display: flex;
         flex-direction: column;
         border-left: 1px solid var(--border-strong);
-        background: var(--bg-elevated);
-        box-shadow: var(--shadow-float);
+        background: var(--bg-panel);
         color: var(--text);
       }
-      .vault-team-chat-panel[hidden] {
+      .desk-aux-panel[hidden] {
         display: none !important;
       }
-      .vault-team-chat-panel__head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        padding: 12px 14px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      .desk-aux-panel__resize {
+        position: absolute;
+        left: -2px;
+        top: 0;
+        bottom: 0;
+        width: 5px;
+        cursor: ew-resize;
+        z-index: 3;
       }
-      .vault-team-chat-panel__title {
+      .desk-aux-panel__resize:hover,
+      body.is-resizing-desk-aux .desk-aux-panel__resize {
+        background: rgba(255, 255, 255, 0.12);
+      }
+      .desk-aux-panel__tabs {
+        flex-shrink: 0;
+        display: flex;
+        align-items: stretch;
+        gap: 0;
+        min-height: 35px;
+        border-bottom: 1px solid #252526;
+        background: var(--editor-tab-bg);
+        padding-right: 4px;
+      }
+      .desk-aux-panel__tab {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: var(--editor-tab-fg);
+        font: inherit;
+        font-size: 12px;
+        padding: 0 12px;
+        cursor: pointer;
+        border-right: 1px solid rgba(255, 255, 255, 0.04);
+      }
+      .desk-aux-panel__tab:hover {
+        color: var(--editor-tab-fg-active);
+        background: rgba(255, 255, 255, 0.03);
+      }
+      .desk-aux-panel__tab.is-active {
+        color: var(--editor-tab-fg-active);
+        background: var(--editor-tab-bg-active);
+        box-shadow: inset 0 1px 0 var(--editor-tab-accent-top);
+      }
+      .desk-aux-panel__tab-spacer {
+        flex: 1;
+        min-width: 8px;
+      }
+      .desk-aux-panel__close {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font-size: 16px;
+        line-height: 1;
+        width: 32px;
+        cursor: pointer;
+      }
+      .desk-aux-panel__close:hover {
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.06);
+      }
+      .desk-aux-panel__body {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .desk-aux-pane {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .desk-aux-pane[hidden] {
+        display: none !important;
+      }
+      .desk-aux-pane__head {
+        flex-shrink: 0;
+        padding: 12px 14px 8px;
+      }
+      .desk-aux-pane__title {
         margin: 0;
         font-size: 13px;
-        font-weight: 650;
+        font-weight: 600;
         letter-spacing: -0.01em;
       }
-      .vault-team-chat-panel__sub {
-        margin: 2px 0 0;
+      .desk-aux-pane__sub {
+        margin: 3px 0 0;
         font-size: 11px;
         color: var(--dim);
+      }
+      .desk-aux-pane__scroll {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        padding: 8px 14px 14px;
+        scrollbar-width: thin;
+      }
+      .desk-aux-pane__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 12px;
       }
       .vault-team-chat-panel__messages {
         flex: 1;
@@ -6789,14 +6882,12 @@
         white-space: pre-wrap;
         word-break: break-word;
       }
-      .vault-team-chat-msg--mine .vault-team-chat-msg__body {
-        color: var(--text);
-      }
       .vault-team-chat-panel__compose {
         display: flex;
         gap: 8px;
         padding: 12px 14px;
         border-top: 1px solid rgba(255, 255, 255, 0.06);
+        flex-shrink: 0;
       }
       .vault-team-chat-panel__compose textarea {
         flex: 1;
@@ -8033,10 +8124,10 @@
       #workspaceMain.sheet-composer-dock #commitSidePanel.open {
         position: absolute;
         left: 24px;
-        right: 280px;
+        right: calc(24px + var(--desk-aux-panel-occupied, 0px));
         bottom: 14px;
         top: auto;
-        width: min(54rem, calc(100% - 48px - 260px));
+        width: min(54rem, calc(100% - 48px - var(--desk-aux-panel-occupied, 0px)));
         max-width: 54rem;
         margin: 0 auto;
         height: auto;
@@ -8087,7 +8178,7 @@
       }
       #workspaceMain.sheet-composer-dock.commit-dock-right #commitSidePanel.open {
         left: 24px;
-        right: 280px;
+        right: calc(24px + var(--desk-aux-panel-occupied, 0px));
       }
       @media (max-width: 1100px) {
         .sheet-workspace {
@@ -11239,8 +11330,8 @@
           type="button"
           class="tb-icon tb-collab-muted"
           id="btnTitlebarTeamChat"
-          title="Team chat"
-          aria-label="Team chat"
+          title="Chat, Critics, Vault panel"
+          aria-label="Open Chat, Critics, Vault panel"
           aria-pressed="false"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -14138,6 +14229,64 @@
             </div>
           </div>
         </div>
+
+        <aside id="deskAuxPanel" class="desk-aux-panel no-drag" hidden aria-label="Vault side panel">
+          <div
+            class="desk-aux-panel__resize"
+            id="deskAuxPanelResize"
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize side panel"
+          ></div>
+          <div class="desk-aux-panel__tabs" role="tablist" aria-label="Side panel">
+            <button type="button" class="desk-aux-panel__tab is-active" role="tab" data-desk-aux-tab="chat" aria-selected="true">
+              Chat
+            </button>
+            <button type="button" class="desk-aux-panel__tab" role="tab" data-desk-aux-tab="critics" aria-selected="false">
+              Critics
+            </button>
+            <button type="button" class="desk-aux-panel__tab" role="tab" data-desk-aux-tab="vault" aria-selected="false">
+              Vault
+            </button>
+            <span class="desk-aux-panel__tab-spacer" aria-hidden="true"></span>
+            <button type="button" class="desk-aux-panel__close" id="btnDeskAuxClose" title="Close panel" aria-label="Close panel">
+              ×
+            </button>
+          </div>
+          <div class="desk-aux-panel__body">
+            <div class="desk-aux-pane" id="vaultTeamChatPanel" data-desk-aux-pane="chat" role="tabpanel">
+              <div class="desk-aux-pane__head">
+                <h2 class="desk-aux-pane__title" id="vaultTeamChatTitle">Team chat</h2>
+                <p class="desk-aux-pane__sub" id="vaultTeamChatSub">Vault collaboration</p>
+              </div>
+              <div class="vault-team-chat-panel__messages" id="vaultTeamChatMessages" aria-live="polite">
+                <p class="vault-team-chat-empty">Open a vault to chat with collaborators.</p>
+              </div>
+              <form class="vault-team-chat-panel__compose" id="vaultTeamChatForm">
+                <textarea id="vaultTeamChatInput" rows="2" placeholder="Message this vault…" maxlength="4000"></textarea>
+                <button type="submit" class="btn-primary" id="vaultTeamChatSend">Send</button>
+              </form>
+            </div>
+            <div class="desk-aux-pane" data-desk-aux-pane="critics" role="tabpanel" hidden>
+              <div class="desk-aux-pane__head">
+                <h2 class="desk-aux-pane__title">Critics Studio</h2>
+                <p class="desk-aux-pane__sub" id="deskAuxCriticsSub">Reviews for this vault</p>
+              </div>
+              <div class="desk-aux-pane__scroll" id="deskAuxCriticsBody">
+                <p class="vault-team-chat-empty">Open a vault to load reviews.</p>
+              </div>
+            </div>
+            <div class="desk-aux-pane" data-desk-aux-pane="vault" role="tabpanel" hidden>
+              <div class="desk-aux-pane__head">
+                <h2 class="desk-aux-pane__title" id="deskAuxVaultTitle">Vault</h2>
+                <p class="desk-aux-pane__sub" id="deskAuxVaultSub">Quick vault context</p>
+              </div>
+              <div class="desk-aux-pane__scroll" id="deskAuxVaultBody">
+                <p class="vault-team-chat-empty">Open a vault to see details.</p>
+              </div>
+            </div>
+          </div>
+        </aside>
       </div>
     </div>
 
@@ -14329,23 +14478,6 @@
         <button type="button" class="btn-ghost" id="btnSignOut">Sign out</button>
       </div>
     </footer>
-
-    <aside id="vaultTeamChatPanel" class="vault-team-chat-panel no-drag" hidden aria-label="Vault team chat">
-      <div class="vault-team-chat-panel__head">
-        <div>
-          <h2 class="vault-team-chat-panel__title" id="vaultTeamChatTitle">Team chat</h2>
-          <p class="vault-team-chat-panel__sub" id="vaultTeamChatSub">Vault collaboration</p>
-        </div>
-        <button type="button" class="tb-icon" id="btnVaultTeamChatClose" title="Close team chat" aria-label="Close team chat">×</button>
-      </div>
-      <div class="vault-team-chat-panel__messages" id="vaultTeamChatMessages" aria-live="polite">
-        <p class="vault-team-chat-empty">Open a vault to chat with collaborators.</p>
-      </div>
-      <form class="vault-team-chat-panel__compose" id="vaultTeamChatForm">
-        <textarea id="vaultTeamChatInput" rows="2" placeholder="Message this vault…" maxlength="4000"></textarea>
-        <button type="submit" class="btn-primary" id="vaultTeamChatSend">Send</button>
-      </form>
-    </aside>
 
     <div id="modalDeleteVault" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="deleteVaultTitle">
       <div class="modal-card no-drag" style="max-width: 420px">
