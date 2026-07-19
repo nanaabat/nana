@@ -251,6 +251,49 @@ export async function deleteProject(projectId: string, ownerId: string): Promise
   return !error;
 }
 
+async function enrichListedProjects(
+  supabase: SupabaseClient,
+  projects: ProjectWithMeta[],
+  userId: string
+): Promise<ProjectWithMeta[]> {
+  if (projects.length === 0) return [];
+  const ids = projects.map((p) => p.id);
+  const { data: starRows } = await supabase
+    .from("project_stars")
+    .select("project_id")
+    .eq("user_id", userId)
+    .in("project_id", ids);
+  const starred = new Set(
+    (starRows ?? []).map((r) => String((r as { project_id: string }).project_id))
+  );
+  const { data: watchRows } = await supabase
+    .from("project_watch_subscriptions")
+    .select("project_id, level, custom_events")
+    .eq("user_id", userId)
+    .in("project_id", ids);
+  const watchMap = new Map<
+    string,
+    { level: WatchLevel; custom_events: string[] }
+  >();
+  for (const r of watchRows ?? []) {
+    const row = r as { project_id: string; level: string; custom_events: unknown };
+    watchMap.set(row.project_id, {
+      level: parseWatchLevel(row.level),
+      custom_events: normalizeWatchCustomEvents(row.custom_events),
+    });
+  }
+  return projects.map((p) => {
+    const w = watchMap.get(p.id);
+    return {
+      ...p,
+      starred_by_me: starred.has(p.id),
+      ...(w
+        ? { watch_level: w.level, watch_custom_events: w.custom_events }
+        : {}),
+    };
+  });
+}
+
 export async function listProjectsForUser(ownerId: string): Promise<ProjectWithMeta[]> {
   const supabase = await createSupabaseServerClient();
   const primary = await supabase
@@ -277,42 +320,62 @@ export async function listProjectsForUser(ownerId: string): Promise<ProjectWithM
 
   const rows = (data ?? []) as unknown as Record<string, unknown>[];
   const projects = rows.map(normalizeProjectWithMetaRow);
-  if (projects.length === 0) return [];
-  const ids = projects.map((p) => p.id);
-  const { data: starRows } = await supabase
-    .from("project_stars")
-    .select("project_id")
-    .eq("user_id", ownerId)
-    .in("project_id", ids);
-  const starred = new Set(
-    (starRows ?? []).map((r) => String((r as { project_id: string }).project_id))
-  );
-  const { data: watchRows } = await supabase
-    .from("project_watch_subscriptions")
-    .select("project_id, level, custom_events")
-    .eq("user_id", ownerId)
-    .in("project_id", ids);
-  const watchMap = new Map<
-    string,
-    { level: WatchLevel; custom_events: string[] }
-  >();
-  for (const r of watchRows ?? []) {
-    const row = r as { project_id: string; level: string; custom_events: unknown };
-    watchMap.set(row.project_id, {
-      level: parseWatchLevel(row.level),
-      custom_events: normalizeWatchCustomEvents(row.custom_events),
-    });
+  return enrichListedProjects(supabase, projects, ownerId);
+}
+
+/**
+ * Owned vaults plus vaults where the user is a project_collaborator.
+ * Used by Desk/web so invitees see shared vaults after accept.
+ */
+export async function listAccessibleProjectsForUser(userId: string): Promise<ProjectWithMeta[]> {
+  const supabase = await createSupabaseServerClient();
+  const byId = new Map<string, ProjectWithMeta>();
+
+  const owned = await listProjectsForUser(userId);
+  for (const p of owned) byId.set(p.id, { ...p, membership_role: "owner" });
+
+  const { data: collabRows, error: collabErr } = await supabase
+    .from("project_collaborators")
+    .select("project_id, role")
+    .eq("user_id", userId);
+  if (collabErr) {
+    throw new Error(`Failed to list collaborator vaults: ${collabErr.message}`);
   }
-  return projects.map((p) => {
-    const w = watchMap.get(p.id);
-    return {
-      ...p,
-      starred_by_me: starred.has(p.id),
-      ...(w
-        ? { watch_level: w.level, watch_custom_events: w.custom_events }
-        : {}),
-    };
-  });
+
+  const missingIds = (collabRows ?? [])
+    .map((r) => ({
+      id: String((r as { project_id: string }).project_id || "").trim(),
+      role: String((r as { role?: string }).role || "viewer"),
+    }))
+    .filter((r) => r.id && !byId.has(r.id));
+
+  if (missingIds.length > 0) {
+    const ids = missingIds.map((r) => r.id);
+    const primary = await supabase.from("projects").select(PROJECT_SELECT).in("id", ids);
+    const fallback =
+      primary.error && isMissingForkPackageColumn(primary.error.message)
+        ? await supabase.from("projects").select(PROJECT_SELECT_CORE).in("id", ids)
+        : null;
+    const error = fallback?.error ?? primary.error;
+    const data = fallback?.data ?? primary.data;
+    if (error) {
+      throw new Error(`Failed to list shared projects: ${error.message}`);
+    }
+    const roleById = new Map(missingIds.map((r) => [r.id, r.role]));
+    const shared = ((data ?? []) as unknown as Record<string, unknown>[]).map((row) => {
+      const p = normalizeProjectWithMetaRow(row);
+      return {
+        ...p,
+        membership_role: roleById.get(p.id) || "viewer",
+      };
+    });
+    const enriched = await enrichListedProjects(supabase, shared, userId);
+    for (const p of enriched) byId.set(p.id, p);
+  }
+
+  return [...byId.values()].sort((a, b) =>
+    (b.updated_at || "").localeCompare(a.updated_at || "")
+  );
 }
 
 /** Vaults the user may fork: own, public/unlisted, or private as collaborator. */
