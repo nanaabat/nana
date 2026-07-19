@@ -7378,42 +7378,68 @@
         align-items: start;
       }
 
-      /* Sheet workspace: Cursor-like open page — words + text box, no boundary boxes. */
+      /* Sheet workspace: Chronicle page + Open tabs page as separate panes. */
+      .center-stage-views > .view.view-project:has(.project-tab-shell--sheet) {
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
       .view-project-shell.project-tab-shell--sheet {
         margin: 0;
         padding: 0;
         max-width: none;
+        flex: 1;
+        min-height: 0;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
       }
       .view-project-shell.project-tab-shell--sheet > .project-tab-heading-row,
       .view-project-shell.project-tab-shell--sheet > .cp-lead {
         display: none !important;
       }
+      .view-project-shell.project-tab-shell--sheet > #projectTabContentsSection {
+        flex: 1;
+        min-height: 0;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
       .sheet-workspace {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(220px, 260px);
         gap: 0;
-        min-height: calc(100vh - 120px);
+        flex: 1;
+        min-height: 0;
+        height: 100%;
         border: 0;
         border-radius: 0;
-        overflow: visible;
+        overflow: hidden;
         background: transparent;
+        align-items: stretch;
       }
       .sheet-workspace.hidden {
         display: none;
       }
       .sheet-workspace__main {
         min-width: 0;
+        min-height: 0;
+        height: 100%;
         display: flex;
         flex-direction: column;
         border: 0;
-        padding: 8px 28px 180px 8px;
+        padding: 8px 20px 12px 8px;
+        overflow: hidden;
       }
       .sheet-workspace__head {
+        flex-shrink: 0;
         display: flex;
         align-items: baseline;
         justify-content: space-between;
         gap: 12px;
-        padding: 4px 0 18px;
+        padding: 4px 0 14px;
         border: 0;
       }
       .sheet-workspace__title {
@@ -7443,9 +7469,17 @@
       .sheet-chronicle {
         flex: 1;
         min-height: 0;
-        max-height: none;
-        overflow: auto;
-        padding: 0 0 24px;
+        overflow-x: hidden;
+        overflow-y: auto;
+        padding: 0 4px 168px 0;
+        overscroll-behavior: contain;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+      }
+      .sheet-chronicle::-webkit-scrollbar {
+        width: 0;
+        height: 0;
+        display: none;
       }
       .sheet-chronicle-empty {
         margin: 0;
@@ -7785,12 +7819,24 @@
       }
       .sheet-right-rail {
         min-width: 0;
+        min-height: 0;
+        height: 100%;
         display: flex;
         flex-direction: column;
         background: transparent;
         border: 0;
         padding: 10px 4px 24px 12px;
         gap: 18px;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+      }
+      .sheet-right-rail::-webkit-scrollbar {
+        width: 0;
+        height: 0;
+        display: none;
       }
       .sheet-rail-label {
         margin: 0 0 4px;
@@ -7841,8 +7887,7 @@
       .sheet-rail-panel {
         flex: 1;
         min-height: 0;
-        max-height: none;
-        overflow: auto;
+        overflow: visible;
         border: 0;
         padding: 4px 8px 0;
         font-size: 12px;
@@ -7918,8 +7963,9 @@
       #workspaceMain.sheet-composer-dock #commitSidePanel.open #commitChrome .composer-ref-top {
         display: none;
       }
+      /* Composer overlays the chronicle pane; do not grow the whole stage. */
       #workspaceMain.sheet-composer-dock .center-stage {
-        padding-bottom: min(34vh, 320px);
+        padding-bottom: 0;
       }
       #workspaceMain.sheet-composer-dock.commit-dock-right #commitSidePanel.open {
         left: 24px;
@@ -7928,13 +7974,18 @@
       @media (max-width: 1100px) {
         .sheet-workspace {
           grid-template-columns: 1fr;
+          grid-template-rows: minmax(0, 1fr) auto;
+          overflow-y: hidden;
         }
         .sheet-workspace__main {
           border: 0;
           padding-right: 8px;
+          min-height: 0;
         }
         .sheet-right-rail {
           padding-left: 4px;
+          height: auto;
+          max-height: 40vh;
         }
         #workspaceMain.sheet-composer-dock #commitSidePanel.open {
           right: 16px;
