@@ -2003,7 +2003,7 @@ let vaultQuickAddrMode = "name";
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
 /** Keep in sync with package.json — fallback when IPC version is unavailable. */
-const DESK_PACKAGE_VERSION = "0.7.67";
+const DESK_PACKAGE_VERSION = "0.7.68";
 let desktopAppVersion = null;
 let authRecoveryInFlight = false;
 let authRefreshInFlight = null;
@@ -2990,7 +2990,7 @@ function renderWelcomeRecent() {
   if (recent.length === 0) {
     const div = document.createElement("div");
     div.className = "welcome-recent-empty";
-    div.textContent = "No recent vaults on Home. Open one from TIME MACHINE in the sidebar.";
+    div.textContent = "No recent vaults on Home. Open one from Chronicle in the sidebar.";
     list.appendChild(div);
     return;
   }
@@ -3999,7 +3999,7 @@ function updateCommitChromeEnabled() {
   $("btnCreateCommit").disabled = !ok;
   if (!ok) {
     commitStatus.textContent = state.token
-      ? "Select a vault in TIME MACHINE or claim a pairing code."
+      ? "Select a vault in Chronicle or claim a pairing code."
       : "";
     composerContextServer = null;
     syncComposerContextRingVisual();
@@ -4294,7 +4294,7 @@ async function refreshDeskAuxVault(projectId) {
     <div class="desk-aux-pane__actions">
       <button type="button" class="btn-secondary" id="deskAuxInvite">Invite collaborator</button>
       <button type="button" class="btn-ghost" id="deskAuxOpenVaultSettings">Vault settings</button>
-      <button type="button" class="btn-ghost" id="deskAuxOpenChronicle">Time machine</button>
+      <button type="button" class="btn-ghost" id="deskAuxOpenChronicle">Chronicle</button>
     </div>`;
   $("deskAuxInvite")?.addEventListener("click", () => openVaultCollaboratorsInvite(pid));
   $("deskAuxOpenVaultSettings")?.addEventListener("click", () => {
@@ -5320,8 +5320,7 @@ function renderSheetChronicleMachine(projectId) {
 
   const machineShell = (inner) => `
     <div class="desk-tm">
-      <p class="desk-tm__kicker">Chronicle · same History as Rhino</p>
-      <div class="desk-tm-machine" aria-label="OOO History for ${escapeHtml(vaultTitle)}">
+      <div class="desk-tm-machine" aria-label="Chronicle for ${escapeHtml(vaultTitle)}">
         ${inner}
       </div>
     </div>`;
@@ -5342,14 +5341,10 @@ function renderSheetChronicleMachine(projectId) {
 
   if (!count || !frame) {
     mount.innerHTML = machineShell(`
-      ${bezelHtml("v00", "v00", false)}
+      ${bezelHtml("—", "—", false)}
       <div class="desk-tm-machine__viewport desk-tm-machine__viewport--solo">
-        <span class="desk-tm-machine__corner desk-tm-machine__corner--tl" aria-hidden="true"></span>
-        <span class="desk-tm-machine__corner desk-tm-machine__corner--tr" aria-hidden="true"></span>
-        <span class="desk-tm-machine__corner desk-tm-machine__corner--bl" aria-hidden="true"></span>
-        <span class="desk-tm-machine__corner desk-tm-machine__corner--br" aria-hidden="true"></span>
         <div class="desk-tm-machine__screen desk-tm-machine__screen--empty">
-          <p class="desk-tm-machine__empty-copy">Waiting for first History sync. Run OooConnect in Rhino, or Seal from the linked folder.</p>
+          <p class="desk-tm-machine__empty-copy">No Chronicle states yet. Seal from the linked folder, or sync History from Rhino with OooConnect.</p>
         </div>
       </div>
       <div class="desk-tm__footer">
@@ -5414,10 +5409,6 @@ function renderSheetChronicleMachine(projectId) {
     ${bezelHtml(versionLabel, totalLabel, Boolean(frame.isLatest))}
     ${branchRow}
     <div class="desk-tm-machine__viewport">
-      <span class="desk-tm-machine__corner desk-tm-machine__corner--tl" aria-hidden="true"></span>
-      <span class="desk-tm-machine__corner desk-tm-machine__corner--tr" aria-hidden="true"></span>
-      <span class="desk-tm-machine__corner desk-tm-machine__corner--bl" aria-hidden="true"></span>
-      <span class="desk-tm-machine__corner desk-tm-machine__corner--br" aria-hidden="true"></span>
       <div class="desk-tm-machine__screen">${sheetChronicleViewportHtml(frame, versionLabel)}</div>
       <div class="desk-tm-machine__screen-meta">
         <p class="desk-tm-machine__moment-title">${escapeHtml(momentTitle)}</p>
@@ -5483,7 +5474,7 @@ function openSheetWorkspace(projectId, sheet) {
   updateCommitChromeEnabled();
   ensureProjectTab(pid);
   setActiveProject(pid);
-  // Chronicle is a Time Machine page — no commit textbox overlay.
+  // Chronicle page — no commit textbox overlay.
   openCommitPanel(false);
   setSheetComposerDock(false);
   // Sync immediately (not only rAF) so the Chronicle shell is visible on first click.
@@ -5563,11 +5554,10 @@ function syncSheetWorkspaceUi(projectId) {
   const onLabel = $("sheetOnVaultLabel");
   const p = state.projects.find((x) => x.id === pid);
   const vaultTitle = p?.title || "Vault";
-  // Page title = Time Machine; vault name lives on the machine bezel.
-  if (title) title.textContent = "Your time machine";
+  if (title) title.textContent = "Chronicle";
   if (sub) {
-    sub.hidden = true;
-    sub.textContent = ui.activeSheetPath || vaultTitle;
+    sub.hidden = false;
+    sub.textContent = ui.activeSheetName || ui.activeSheetPath || vaultTitle;
   }
   if (onLabel) onLabel.textContent = `On ${vaultTitle}`;
   renderSheetOpenTabs(pid);
@@ -5620,7 +5610,7 @@ async function refreshSheetChronicle(projectId, options = {}) {
   mount.innerHTML = `<div class="desk-tm"><p class="sheet-chronicle-empty">Loading OOO History…</p></div>`;
 
   if (!state.token) {
-    mount.innerHTML = `<div class="desk-tm"><p class="sheet-chronicle-empty">Sign in to load this vault's Time Machine.</p></div>`;
+    mount.innerHTML = `<div class="desk-tm"><p class="sheet-chronicle-empty">Sign in to load this vault's Chronicle.</p></div>`;
     return;
   }
 
@@ -5647,7 +5637,7 @@ async function refreshSheetChronicle(projectId, options = {}) {
     const msg = e instanceof Error ? e.message : "Failed to load chronicle";
     mount.innerHTML = `<div class="desk-tm"><p class="sheet-chronicle-empty">${escapeHtml(msg)}</p>
       <div class="desk-tm__footer">
-        <button type="button" class="desk-tm__link" data-desk-tm-open-studio="${escapeHtml(pid)}">Open full Time Machine</button>
+        <button type="button" class="desk-tm__link" data-desk-tm-open-studio="${escapeHtml(pid)}">Open Chronicle on web</button>
       </div></div>`;
   }
 }
@@ -12409,7 +12399,7 @@ function applyLayoutSidebarMode(mode) {
   if (!elLayoutSidebar) return;
   elLayoutSidebar.dataset.mode = mode;
   const title = $("layoutSidebarTitle");
-  if (title) title.textContent = mode === "explorer" ? "Explorer" : "Time machine";
+  if (title) title.textContent = mode === "explorer" ? "Explorer" : "Chronicle";
   $("layoutSidebarPanelTimeline")?.classList.toggle("hidden", mode !== "timeline");
   $("layoutSidebarPanelExplorer")?.classList.toggle("hidden", mode !== "explorer");
   updateExplorerHeadNavVisibility();
@@ -13201,7 +13191,7 @@ async function showAboutDesktop() {
         ? `\n\nDownloading Desk ${deskUpdateState.version || "update"}…`
         : "";
   window.alert(
-    `Desk ${v}\n\n2D/3D time machine versioning for design.\n\nAccount and team settings live on the web app.${updateHint}`
+    `Desk ${v}\n\nChronicle versioning for design.\n\nAccount and team settings live on the web app.${updateHint}`
   );
 }
 
@@ -13285,14 +13275,20 @@ function renderDeskUpdateUi(state) {
       deskUpdateModalShownFor = vKey;
     }
   }
+  const kicker = $("deskUpdateModalKicker");
+  const heroTitle = $("deskUpdateModalHeroTitle");
   if (modalTitle) {
-    modalTitle.textContent = s.version ? `Desk ${s.version} is ready` : "Desk update ready";
+    modalTitle.textContent = s.version ? `Desk ${s.version}` : "Desk update";
   }
+  if (kicker) kicker.textContent = "Now available";
+  if (heroTitle) heroTitle.textContent = "Chronicle";
   if (modalBody) {
     modalBody.textContent = s.version
       ? `Desk ${s.version} finished downloading in the background. Restart to apply — same install, no website redownload.`
       : "Update finished downloading in the background. Restart to apply — same install, no website redownload.";
   }
+  const restartModalBtn = $("deskUpdateModalRestart");
+  if (restartModalBtn) restartModalBtn.textContent = "Restart to update";
 
   // Persistent toast after Later (until Restart or dismiss for this version).
   const showToast = ready && modalSnoozed && !toastDismissed;
