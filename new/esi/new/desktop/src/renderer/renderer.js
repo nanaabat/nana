@@ -4113,12 +4113,19 @@ function openVaultCollaboratorsInvite(projectId) {
   const ui = getProjectArtifactUi(pid);
   ui.preferSetup = false;
   ui.shellPage = "contents";
+  // Chronicle (sheet workspace) covers vault Settings — leave it so invite UI is visible.
+  if (ui.sheetSurface) {
+    ui.sheetSurface = false;
+    setSheetComposerDock(false);
+  }
   ui.vaultHubTab = "settings";
   ui.settingsPane = "collaborators";
   ensureProjectTab(pid);
   setActiveProject(pid);
   requestAnimationFrame(() => {
+    setVaultSettingsPane(pid, "collaborators");
     $("vaultSettingsAddPeoplePanel")?.classList.remove("hidden");
+    $("vaultHubPanelSettings")?.scrollIntoView?.({ block: "nearest" });
     $("vaultSettingsCollaboratorQuery")?.focus?.();
   });
 }
@@ -5542,6 +5549,19 @@ async function renderSheetRailPanel(projectId) {
 
   if (tab === "reviewers") {
     mount.innerHTML = `<h4>Reviewers</h4><p class="cp-hint">Loading…</p>`;
+    const inviteBtnHtml = `<p style="margin-top:10px"><button type="button" class="btn-secondary" id="sheetRailInviteCollaborator">Invite collaborator</button></p>
+      <p style="margin-top:6px"><button type="button" class="btn-ghost btn-ghost--compact" id="sheetRailOpenReviews">Open Reviews hub</button></p>`;
+    const bindReviewerActions = () => {
+      $("sheetRailInviteCollaborator")?.addEventListener("click", () => {
+        openVaultCollaboratorsInvite(pid);
+      });
+      $("sheetRailOpenReviews")?.addEventListener("click", () => {
+        closeSheetWorkspace(pid);
+        const u = getProjectArtifactUi(pid);
+        u.vaultHubTab = "pull_requests";
+        renderProjectTab(pid);
+      });
+    };
     try {
       const json = await apiJson(`/api/projects/${pid}/pull-requests`, { method: "GET" });
       const prs = Array.isArray(json?.pull_requests)
@@ -5551,7 +5571,7 @@ async function renderSheetRailPanel(projectId) {
           : [];
       const open = prs.filter((pr) => String(pr.status || pr.state || "open") !== "closed").slice(0, 8);
       mount.innerHTML = `<h4>Reviewers</h4>
-        <p class="cp-hint">Critic / reviewer statements land on Reviews for this vault.</p>
+        <p class="cp-hint">Invite people to this vault, then Reviews for critic statements.</p>
         ${
           open.length
             ? `<ul class="contents-meta-list">${open
@@ -5564,23 +5584,14 @@ async function renderSheetRailPanel(projectId) {
                 .join("")}</ul>`
             : `<p class="cp-hint">No open reviews yet.</p>`
         }
-        <p style="margin-top:10px"><button type="button" class="btn-ghost btn-ghost--compact" id="sheetRailOpenReviews">Open Reviews hub</button></p>`;
-      $("sheetRailOpenReviews")?.addEventListener("click", () => {
-        closeSheetWorkspace(pid);
-        const u = getProjectArtifactUi(pid);
-        u.vaultHubTab = "pull_requests";
-        renderProjectTab(pid);
-      });
+        ${inviteBtnHtml}`;
+      bindReviewerActions();
     } catch (e) {
       mount.innerHTML = `<h4>Reviewers</h4><p class="cp-hint">${escapeHtml(
         e instanceof Error ? e.message : "Failed to load reviews"
       )}</p>
-      <p style="margin-top:10px"><button type="button" class="btn-ghost btn-ghost--compact" id="sheetRailOpenReviews">Open Reviews hub</button></p>`;
-      $("sheetRailOpenReviews")?.addEventListener("click", () => {
-        closeSheetWorkspace(pid);
-        getProjectArtifactUi(pid).vaultHubTab = "pull_requests";
-        renderProjectTab(pid);
-      });
+      ${inviteBtnHtml}`;
+      bindReviewerActions();
     }
     return;
   }
