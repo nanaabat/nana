@@ -12966,7 +12966,7 @@ function dispatchAppMenuAction(action, el) {
     case "menu-pick-project": {
       const id = el?.dataset?.projectId;
       if (id) {
-        selectWebProject(id);
+        void openVaultSheetSurface(id);
         closeAllAppMenus();
         setAccountSidebar(false);
       }
