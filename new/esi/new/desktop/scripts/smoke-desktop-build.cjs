@@ -105,6 +105,9 @@ mustContain("src/renderer/renderer.js", [
   "handleTitlebarInvite",
   "handleTitlebarTeamChat",
   'title.textContent = "Chronicle"',
+  "maybeShowDeskWhatsNew",
+  "showDeskWhatsNewAnnounce",
+  "LS_DESK_WHATS_NEW",
 ]);
 
 if (failures.length) {
