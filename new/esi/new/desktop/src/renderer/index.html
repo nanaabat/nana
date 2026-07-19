@@ -6691,59 +6691,179 @@
         font-size: 12px;
         padding: 7px 14px;
       }
-      /* Cursor-like modal when an update is ready */
+      /* Cursor-style feature announcement when an update is ready */
       .desk-update-modal {
         position: fixed;
         inset: 0;
         z-index: 240;
         display: flex;
-        align-items: flex-end;
-        justify-content: flex-end;
-        padding: 20px 22px 28px;
-        background: rgba(0, 0, 0, 0.35);
-        backdrop-filter: blur(4px);
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: rgba(0, 0, 0, 0.55);
+        backdrop-filter: blur(6px);
       }
       .desk-update-modal[hidden] {
         display: none !important;
       }
       .desk-update-modal__card {
-        width: min(380px, calc(100vw - 32px));
-        padding: 18px 18px 16px;
-        border-radius: 12px;
-        border: 1px solid var(--border-strong);
-        background: var(--bg-elevated);
-        box-shadow: var(--shadow-float);
-        color: var(--text);
+        position: relative;
+        width: min(420px, calc(100vw - 40px));
+        padding: 0;
+        border-radius: 18px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: #f4f4f5;
+        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+        color: #111;
+        overflow: hidden;
       }
-      .desk-update-modal__kicker {
-        margin: 0 0 6px;
-        font-size: 11px;
-        font-weight: 600;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-        color: var(--muted);
-      }
-      .desk-update-modal__title {
-        margin: 0 0 8px;
+      .desk-update-modal__close {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        z-index: 2;
+        width: 28px;
+        height: 28px;
+        border: 0;
+        border-radius: 999px;
+        background: rgba(0, 0, 0, 0.08);
+        color: #333;
         font-size: 16px;
-        font-weight: 650;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .desk-update-modal__close:hover {
+        background: rgba(0, 0, 0, 0.14);
+      }
+      .desk-update-modal__hero {
+        position: relative;
+        padding: 28px 22px 18px;
+        background:
+          radial-gradient(ellipse 80% 70% at 50% 0%, rgba(255, 255, 255, 0.55), transparent 70%),
+          linear-gradient(165deg, #d7dbe3 0%, #c3c8d2 48%, #b7bcc8 100%);
+        min-height: 148px;
+      }
+      .desk-update-modal__hero-card {
+        margin: 0 auto;
+        width: min(300px, 100%);
+        border-radius: 12px;
+        background: #1e1e1e;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+        padding: 12px 12px 10px;
+        color: #ececec;
+      }
+      .desk-update-modal__hero-title {
+        margin: 0 0 8px;
+        font-size: 13px;
+        font-weight: 600;
         letter-spacing: -0.02em;
       }
+      .desk-update-modal__hero-row {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 8px;
+      }
+      .desk-update-modal__hero-pill {
+        height: 8px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.12);
+        flex: 1;
+      }
+      .desk-update-modal__hero-pill.is-on {
+        background: rgba(255, 255, 255, 0.35);
+      }
+      .desk-update-modal__hero-stage {
+        height: 54px;
+        border-radius: 8px;
+        background: linear-gradient(180deg, #262626, #141414);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+      }
+      .desk-update-modal__content {
+        padding: 22px 22px 8px;
+        background: #fff;
+      }
+      .desk-update-modal__kicker {
+        margin: 0 0 8px;
+        font-size: 12px;
+        font-weight: 500;
+        letter-spacing: 0;
+        text-transform: none;
+        color: #6b6b6b;
+      }
+      .desk-update-modal__title {
+        margin: 0 0 14px;
+        font-size: 26px;
+        font-weight: 700;
+        letter-spacing: -0.035em;
+        color: #111;
+        line-height: 1.15;
+      }
       .desk-update-modal__body {
-        margin: 0 0 16px;
+        display: none;
+      }
+      .desk-update-modal__features {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .desk-update-modal__feature {
+        display: grid;
+        grid-template-columns: 22px 1fr;
+        gap: 10px;
+        align-items: start;
+      }
+      .desk-update-modal__feature-ico {
+        width: 22px;
+        height: 22px;
+        margin-top: 1px;
+        border-radius: 999px;
+        border: 1.5px solid #cfcfcf;
+        display: grid;
+        place-items: center;
+        color: #444;
+        font-size: 11px;
+        line-height: 1;
+      }
+      .desk-update-modal__feature-title {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 650;
+        color: #111;
+        letter-spacing: -0.01em;
+      }
+      .desk-update-modal__feature-copy {
+        margin: 2px 0 0;
         font-size: 13px;
-        line-height: 1.45;
-        color: var(--muted);
+        line-height: 1.4;
+        color: #666;
       }
       .desk-update-modal__actions {
         display: flex;
-        justify-content: flex-end;
-        gap: 8px;
+        flex-direction: column;
+        gap: 0;
+        padding: 16px 22px 20px;
+        background: #fff;
+        border-top: 1px solid #ececec;
       }
       .desk-update-modal__actions .btn-primary {
-        font-size: 13px;
-        padding: 8px 14px;
+        width: 100%;
+        font-size: 14px;
+        padding: 12px 16px;
         font-weight: 600;
+        border-radius: 999px;
+        background: #111;
+        color: #fff;
+        border: 0;
+      }
+      .desk-update-modal__actions .btn-primary:hover {
+        background: #222;
+      }
+      .desk-update-modal__actions .btn-ghost {
+        display: none;
       }
       /* Cursor-like docked aux panel (Chat / Critics / Vault) — fits beside chronicle. */
       .desk-aux-panel {
@@ -7535,14 +7655,11 @@
         background: transparent;
         align-items: stretch;
       }
-      .sheet-workspace__main + .sheet-right-rail {
-        border-left: 1px solid rgba(255, 255, 255, 0.08);
-      }
       .sheet-workspace.hidden {
         display: none;
       }
       .sheet-workspace__main {
-        --desk-tm-col: min(48rem, 100%);
+        --desk-tm-col: min(46rem, 100%);
         min-width: 0;
         min-height: 0;
         height: 100%;
@@ -7550,7 +7667,7 @@
         flex-direction: column;
         align-items: center;
         border: 0;
-        padding: 8px 20px 8px;
+        padding: 16px 24px 12px;
         overflow: hidden;
       }
       .sheet-workspace__head {
@@ -7558,35 +7675,54 @@
         width: var(--desk-tm-col);
         max-width: 100%;
         display: flex;
-        align-items: baseline;
+        align-items: flex-start;
         justify-content: space-between;
-        gap: 12px;
-        padding: 4px 0 14px;
+        gap: 16px;
+        padding: 0 0 18px;
         border: 0;
         box-sizing: border-box;
+      }
+      .sheet-workspace__head-text {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
       }
       .sheet-workspace__title {
         margin: 0;
         font-family: var(--desk-tm-display);
-        font-size: clamp(26px, 3.2vw, 34px);
+        font-size: clamp(28px, 3.4vw, 36px);
         font-weight: 600;
         color: var(--text);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-        letter-spacing: -0.035em;
-        line-height: 1.15;
+        letter-spacing: -0.04em;
+        line-height: 1.1;
       }
       .sheet-workspace__sub {
-        display: none;
+        display: block;
+        margin: 0;
+        font-size: 13px;
+        font-weight: 400;
+        color: var(--muted);
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .sheet-workspace__sub[hidden] {
+        display: none !important;
       }
       .sheet-workspace__back {
         border: 0 !important;
         background: transparent !important;
         color: var(--muted) !important;
-        font-size: 12px;
-        padding: 0 !important;
+        font-size: 12.5px;
+        padding: 4px 0 !important;
         box-shadow: none !important;
+        flex-shrink: 0;
+        margin-top: 6px;
       }
       .sheet-workspace__back:hover {
         color: var(--text) !important;
@@ -7618,27 +7754,22 @@
         max-width: 36rem;
       }
       .desk-tm {
-        --desk-tm-ink: #f2efe8;
-        --desk-tm-mute: rgba(242, 239, 232, 0.55);
-        --desk-tm-dim: rgba(242, 239, 232, 0.32);
-        --desk-tm-line: rgba(242, 239, 232, 0.12);
-        --desk-tm-stage: #141311;
+        --desk-tm-ink: #ececec;
+        --desk-tm-mute: rgba(236, 236, 236, 0.58);
+        --desk-tm-dim: rgba(236, 236, 236, 0.34);
+        --desk-tm-line: rgba(255, 255, 255, 0.1);
+        --desk-tm-stage: #161616;
         display: flex;
         flex-direction: column;
         gap: 0;
-        width: var(--desk-tm-col, min(54rem, 100%));
+        width: var(--desk-tm-col, min(46rem, 100%));
         max-width: 100%;
         margin: 0 auto;
         font-family: var(--desk-tm-display);
         color: var(--desk-tm-ink);
       }
       .desk-tm__kicker {
-        margin: 0 0 18px;
-        font-family: var(--desk-tm-mono);
-        font-size: 11px;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--desk-tm-mute);
+        display: none;
       }
       .desk-tm-machine {
         display: flex;
@@ -7649,33 +7780,29 @@
       }
       .desk-tm-machine__bezel {
         display: flex;
-        align-items: baseline;
+        align-items: center;
         justify-content: space-between;
         gap: 16px;
-        padding: 0 0 14px;
-        font-family: var(--desk-tm-mono);
-        font-size: 11px;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
+        padding: 0 0 12px;
+        font-size: 12px;
         color: var(--desk-tm-mute);
       }
       .desk-tm-machine__bezel-left {
         display: flex;
-        align-items: baseline;
-        gap: 10px;
+        align-items: center;
+        gap: 8px;
         min-width: 0;
       }
       .desk-tm-machine__bezel-label {
-        color: var(--desk-tm-dim);
-        flex-shrink: 0;
+        display: none;
       }
       .desk-tm-machine__bezel-vault {
         font-family: var(--desk-tm-display);
         color: var(--desk-tm-ink);
-        font-weight: 600;
+        font-weight: 500;
         letter-spacing: -0.02em;
         text-transform: none;
-        font-size: 15px;
+        font-size: 14px;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -7751,40 +7878,36 @@
         margin: 0;
       }
       .desk-tm-machine__corner {
-        position: absolute;
-        width: 18px;
-        height: 18px;
-        border-color: rgba(242, 239, 232, 0.5);
-        border-style: solid;
-        pointer-events: none;
-        z-index: 2;
+        display: none;
       }
-      .desk-tm-machine__corner--tl { top: 0; left: 0; border-width: 1.5px 0 0 1.5px; }
-      .desk-tm-machine__corner--tr { top: 0; right: 0; border-width: 1.5px 1.5px 0 0; }
-      .desk-tm-machine__corner--bl { bottom: 2.75rem; left: 0; border-width: 0 0 1.5px 1.5px; }
-      .desk-tm-machine__corner--br { bottom: 2.75rem; right: 0; border-width: 0 1.5px 1.5px 0; }
       .desk-tm-machine__screen {
         position: relative;
         aspect-ratio: 16 / 9;
-        min-height: 260px;
-        max-height: min(52vh, 420px);
-        border: 1px solid var(--desk-tm-line);
+        min-height: 240px;
+        max-height: min(48vh, 400px);
+        border: 0;
+        border-radius: 12px;
         background:
-          radial-gradient(ellipse 70% 55% at 50% 42%, rgba(242, 239, 232, 0.05), transparent 70%),
-          linear-gradient(180deg, #1a1916 0%, var(--desk-tm-stage) 55%, #0f0e0c 100%);
+          radial-gradient(ellipse 70% 55% at 50% 42%, rgba(255, 255, 255, 0.04), transparent 70%),
+          linear-gradient(180deg, #1c1c1c 0%, var(--desk-tm-stage) 55%, #121212 100%);
         overflow: hidden;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
       }
       .desk-tm-machine__screen::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        pointer-events: none;
-        opacity: 0.22;
-        background-image:
-          linear-gradient(rgba(242, 239, 232, 0.05) 1px, transparent 1px),
-          linear-gradient(90deg, rgba(242, 239, 232, 0.05) 1px, transparent 1px);
-        background-size: 28px 28px;
-        mask-image: radial-gradient(ellipse 80% 70% at 50% 45%, #000 20%, transparent 75%);
+        display: none;
+      }
+      .desk-tm-machine__screen--empty {
+        display: grid;
+        place-content: center;
+        padding: 32px 28px;
+      }
+      .desk-tm-machine__empty-copy {
+        margin: 0;
+        max-width: 28rem;
+        text-align: center;
+        font-size: 14px;
+        line-height: 1.55;
+        color: var(--desk-tm-mute);
       }
       .desk-tm-machine__project-img {
         position: relative;
@@ -7892,6 +8015,7 @@
         width: 78px;
         height: 54px;
         border: 1px solid var(--desk-tm-line);
+        border-radius: 8px;
         background: rgba(20, 19, 17, 0.9);
         overflow: hidden;
         cursor: pointer;
@@ -8035,22 +8159,7 @@
       .desk-tm-machine__viewport--solo .desk-tm-machine__corner--br {
         bottom: 0;
       }
-      .desk-tm-machine__screen--empty {
-        display: grid;
-        place-items: center;
-      }
-      .desk-tm-machine__empty-copy {
-        position: relative;
-        z-index: 1;
-        margin: 0;
-        max-width: 28rem;
-        padding: 0 24px;
-        text-align: center;
-        font-size: 14px;
-        line-height: 1.55;
-        color: var(--desk-tm-mute);
-      }
-      /* Cursor agent-panel style: airy list, no section rules. */
+      /* Cursor agent-panel style: airy list, no section rules, no pane divider. */
       .sheet-right-rail {
         min-width: 0;
         min-height: 0;
@@ -8058,10 +8167,10 @@
         display: flex;
         flex-direction: column;
         background: transparent;
-        border: 0;
-        border-left: 0;
-        padding: 14px 10px 28px 8px;
-        gap: 22px;
+        border: 0 !important;
+        border-left: 0 !important;
+        padding: 18px 12px 28px 4px;
+        gap: 24px;
         overflow-x: hidden;
         overflow-y: auto;
         overscroll-behavior: contain;
@@ -8177,14 +8286,11 @@
           padding-right: 16px;
           min-height: 0;
         }
-        .sheet-workspace__main + .sheet-right-rail {
-          border-left: 0;
-          border-top: 1px solid rgba(255, 255, 255, 0.08);
-        }
         .sheet-right-rail {
           padding-left: 4px;
           height: auto;
           max-height: 36vh;
+          border: 0 !important;
         }
       }
       .contents-main-column {
@@ -11373,13 +11479,41 @@
 
     <div id="deskUpdateModal" class="desk-update-modal no-drag" role="dialog" aria-modal="true" aria-labelledby="deskUpdateModalTitle" hidden>
       <div class="desk-update-modal__card">
-        <p class="desk-update-modal__kicker">Desk</p>
-        <h2 class="desk-update-modal__title" id="deskUpdateModalTitle">Update ready</h2>
-        <p class="desk-update-modal__body" id="deskUpdateModalBody">
-          Update finished downloading in the background. Restart to apply — same install, no website redownload.
-        </p>
+        <button type="button" class="desk-update-modal__close" id="deskUpdateModalLater" title="Later" aria-label="Dismiss update">×</button>
+        <div class="desk-update-modal__hero" aria-hidden="true">
+          <div class="desk-update-modal__hero-card">
+            <p class="desk-update-modal__hero-title" id="deskUpdateModalHeroTitle">Chronicle</p>
+            <div class="desk-update-modal__hero-row">
+              <span class="desk-update-modal__hero-pill is-on"></span>
+              <span class="desk-update-modal__hero-pill"></span>
+              <span class="desk-update-modal__hero-pill"></span>
+              <span class="desk-update-modal__hero-pill"></span>
+            </div>
+            <div class="desk-update-modal__hero-stage"></div>
+          </div>
+        </div>
+        <div class="desk-update-modal__content">
+          <p class="desk-update-modal__kicker" id="deskUpdateModalKicker">Now available</p>
+          <h2 class="desk-update-modal__title" id="deskUpdateModalTitle">Chronicle</h2>
+          <p class="desk-update-modal__body" id="deskUpdateModalBody" hidden></p>
+          <ul class="desk-update-modal__features" id="deskUpdateModalFeatures">
+            <li class="desk-update-modal__feature">
+              <span class="desk-update-modal__feature-ico" aria-hidden="true">◇</span>
+              <div>
+                <p class="desk-update-modal__feature-title">Scrub vault history</p>
+                <p class="desk-update-modal__feature-copy">Browse sealed states like Rhino History — no “time machine” framing.</p>
+              </div>
+            </li>
+            <li class="desk-update-modal__feature">
+              <span class="desk-update-modal__feature-ico" aria-hidden="true">▸</span>
+              <div>
+                <p class="desk-update-modal__feature-title">Chat, Critics, Vault beside it</p>
+                <p class="desk-update-modal__feature-copy">Open the side panel from the titlebar while Chronicle stays centered.</p>
+              </div>
+            </li>
+          </ul>
+        </div>
         <div class="desk-update-modal__actions">
-          <button type="button" class="btn-ghost" id="deskUpdateModalLater">Later</button>
           <button type="button" class="btn-primary" id="deskUpdateModalRestart">Restart to update</button>
         </div>
       </div>
@@ -13041,11 +13175,13 @@
                   </div>
                 </div>
                 <div id="projectTabContentsSection" class="project-shell-page hidden">
-                <div id="sheetWorkspace" class="sheet-workspace hidden" aria-label="Sheet workspace">
+                <div id="sheetWorkspace" class="sheet-workspace hidden" aria-label="Chronicle">
                   <div class="sheet-workspace__main">
                     <header class="sheet-workspace__head">
-                      <h3 class="sheet-workspace__title" id="sheetWorkspaceTitle">Your time machine</h3>
-                      <p class="sheet-workspace__sub" id="sheetWorkspaceSub" hidden>Chronicle</p>
+                      <div class="sheet-workspace__head-text">
+                        <h3 class="sheet-workspace__title" id="sheetWorkspaceTitle">Chronicle</h3>
+                        <p class="sheet-workspace__sub" id="sheetWorkspaceSub">Vault</p>
+                      </div>
                       <button type="button" class="sheet-workspace__back" id="sheetWorkspaceBackBtn">Design map</button>
                     </header>
                     <div id="sheetChronicleBody" class="sheet-chronicle" aria-live="polite"></div>
@@ -13536,7 +13672,7 @@
                 <div id="vaultHubPanelInsights" class="vault-hub-panel vault-hub-panel--placeholder hidden" role="tabpanel" aria-hidden="true" data-vault-hub-panel="insights">
                   <div class="cp-card" style="margin-top: 0">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-                      <p class="cp-label" style="margin:0">Time Machine replay</p>
+                      <p class="cp-label" style="margin:0">Chronicle replay</p>
                       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
                         <select id="replayModeSelect" class="cp-input" style="max-width:180px">
                           <option value="moments">Moments</option>
@@ -14301,7 +14437,7 @@
       <div class="layout-sidebar-inner">
         <div class="layout-sidebar-head">
           <div class="layout-sidebar-head-row">
-            <div class="layout-sidebar-title" id="layoutSidebarTitle">Time machine</div>
+            <div class="layout-sidebar-title" id="layoutSidebarTitle">Chronicle</div>
             <div class="layout-sidebar-head-right">
               <div id="explorerSubviewNav" class="explorer-subview-nav hidden" role="toolbar" aria-label="Explorer pages">
                 <button type="button" class="explorer-sub-arrow no-drag" id="btnExplorerSubviewPrev" title="No folder only" aria-label="Simpler explorer (no folder)">‹</button>
@@ -14555,7 +14691,7 @@
           <span>Copy full OOO History into the new vault (states, chronicle events, Rhino moments).</span>
         </label>
         <p class="vault-fork-hint" style="margin-top: 8px">
-          Zip (rejoin to parent) ships later. Fork from a scrubbed moment on Time Machine / Rhino History to cut history at a point.
+          Zip (rejoin to parent) ships later. Fork from a scrubbed moment on Chronicle / Rhino History to cut history at a point.
         </p>
         <div class="vault-fork-actions">
           <button type="button" class="btn-ghost" id="vaultForkCancelBtn">Cancel</button>

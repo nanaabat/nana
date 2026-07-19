@@ -42,11 +42,11 @@
       ],
     },
     {
-      keys: ["vault", "project", "pick", "choose", "switch", "time machine", "which vault"],
+      keys: ["vault", "project", "pick", "choose", "switch", "chronicle", "time machine", "which vault"],
       title: "Pick a vault",
       lines: [
-        "Open **Time machine** in the left sidebar.",
-        "Under **VAULTS**, click the project you want the center area switches to that vault.",
+        "Open **Chronicle** (vault list) in the left sidebar.",
+        "Under **Vaults**, click the project you want — the center area switches to that vault.",
         "Use the search box above the list if you have many vaults.",
       ],
     },
@@ -81,7 +81,7 @@
       keys: ["compare", "comparison", "diff", "past", "present", "before", "after", "two version"],
       title: "Compare past vs present (desktop)",
       lines: [
-        "Open **Time machine**, pick your vault, then stay on **Design**.",
+        "Open **Chronicle**, pick your vault, then stay on **Design**.",
         "In **Vault map**, click any file row. The right panel titled **Selection** is the inspector.",
         "Inside that panel, scroll to **OOO Chronicle compare**. You’ll see Past, Present, and Difference when Chronicle has two commits for that path with image previews.",
         "For full web compare (PDF, more views), use **Chronicle & compare (web)** or open the project on the web.",
@@ -126,7 +126,7 @@
       title: "Pairing",
       lines: [
         "If you have a pairing code from the web project, enter it where the app asks to attach this desktop to a vault.",
-        "After pairing, pick the vault from **Time machine** as usual.",
+        "After pairing, pick the vault from **Chronicle** as usual.",
       ],
     },
     {
@@ -140,7 +140,7 @@
   ];
 
   var DEFAULT_HELP = [
-    "Quick tour: Time machine (left) lists vaults; center holds Home, New commit, and vault tabs.",
+    "Quick tour: Chronicle (left) lists vaults; center holds Home, New commit, and vault tabs.",
     "Composer at bottom: Commit records a state; Ask shows this help.",
     "Link a folder from the info strip, then commit with a lane and primary file.",
     "Vault Map + Inspector for desktop compare hints; use the web for full Chronicle.",
