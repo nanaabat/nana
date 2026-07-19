@@ -95,7 +95,9 @@ mustContain("src/renderer/index.html", [
   "deskInviteQuery",
   "deskInviteSend",
   "Loading Chronicle…",
-  "min-height: min(52vh, 420px)",
+  'id="sheetComposerHost"',
+  "sheet-composer-host",
+  "justify-content: center",
 ]);
 mustContain("src/renderer/renderer.js", [
   "EsiGos",
@@ -112,6 +114,7 @@ mustContain("src/renderer/renderer.js", [
   "handleTitlebarTeamChat",
   'title.textContent = vaultTitle',
   "setSheetComposerDock(true)",
+  "relocateCommitChromeForSheet",
   "renderSheetChronicleMachine(pid)",
   "maybeShowDeskWhatsNew",
   "showDeskWhatsNewAnnounce",
