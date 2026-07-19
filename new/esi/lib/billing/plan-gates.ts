@@ -36,3 +36,15 @@ export function projectLimitMessage(plan: PlanSlug): string {
   const storageGb = Math.round(planStorageBytes[plan] / (1024 * 1024 * 1024));
   return `Project limit reached (${limits.projects} vaults or ${storageGb} GB storage on ${planLabels[plan]}) upgrade or remove a vault before linking Rhino`;
 }
+
+/** Vault collaborators + vault team chat (Free has 0 seats). */
+export function canUseVaultCollaboration(plan: PlanSlug): boolean {
+  return planLimits[plan].maxCollaborators > 0;
+}
+
+export function vaultCollaborationLimitMessage(plan: PlanSlug): string {
+  if (canUseVaultCollaboration(plan)) {
+    return `${planLabels[plan]} includes vault collaborators and team chat.`;
+  }
+  return "Your plan does not include vault collaborators or team chat. Upgrade to invite teammates.";
+}
