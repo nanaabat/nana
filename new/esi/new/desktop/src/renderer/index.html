@@ -6717,6 +6717,111 @@
         padding: 8px 14px;
         font-weight: 600;
       }
+      /* Vault team chat drawer (titlebar) */
+      .vault-team-chat-panel {
+        position: fixed;
+        top: var(--titlebar-h);
+        right: 0;
+        bottom: 0;
+        z-index: 180;
+        width: min(380px, 100vw);
+        display: flex;
+        flex-direction: column;
+        border-left: 1px solid var(--border-strong);
+        background: var(--bg-elevated);
+        box-shadow: var(--shadow-float);
+        color: var(--text);
+      }
+      .vault-team-chat-panel[hidden] {
+        display: none !important;
+      }
+      .vault-team-chat-panel__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 14px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      .vault-team-chat-panel__title {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+      }
+      .vault-team-chat-panel__sub {
+        margin: 2px 0 0;
+        font-size: 11px;
+        color: var(--dim);
+      }
+      .vault-team-chat-panel__messages {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .vault-team-chat-empty {
+        margin: auto 0;
+        text-align: center;
+        font-size: 12px;
+        line-height: 1.45;
+        color: var(--dim);
+      }
+      .vault-team-chat-msg {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        max-width: 100%;
+      }
+      .vault-team-chat-msg__meta {
+        font-size: 10px;
+        color: var(--dim);
+      }
+      .vault-team-chat-msg__body {
+        font-size: 12px;
+        line-height: 1.45;
+        color: var(--text);
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .vault-team-chat-msg--mine .vault-team-chat-msg__body {
+        color: var(--text);
+      }
+      .vault-team-chat-panel__compose {
+        display: flex;
+        gap: 8px;
+        padding: 12px 14px;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      .vault-team-chat-panel__compose textarea {
+        flex: 1;
+        min-height: 40px;
+        max-height: 120px;
+        resize: vertical;
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--bg-deep);
+        color: var(--text);
+        font: inherit;
+        font-size: 12px;
+      }
+      .vault-team-chat-panel__compose textarea:focus {
+        outline: none;
+        border-color: var(--border-focus);
+      }
+      .vault-team-chat-panel__compose .btn-primary {
+        align-self: flex-end;
+        font-size: 12px;
+        padding: 8px 12px;
+      }
+      #btnTitlebarTeamChat.tb-icon.active {
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.08);
+      }
       /* Compact toast after "Later" so updates stay visible */
       .desk-update-toast {
         position: fixed;
@@ -10384,7 +10489,7 @@
           type="button"
           class="tb-icon tb-collab-muted"
           id="btnTitlebarInvite"
-          title="Invite collaborators — sign in and update to use this"
+          title="Invite collaborators"
           aria-label="Invite collaborators"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -10398,8 +10503,9 @@
           type="button"
           class="tb-icon tb-collab-muted"
           id="btnTitlebarTeamChat"
-          title="Team chat — sign in and update to use this"
+          title="Team chat"
           aria-label="Team chat"
+          aria-pressed="false"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path
@@ -13438,6 +13544,23 @@
         <button type="button" class="btn-ghost" id="btnSignOut">Sign out</button>
       </div>
     </footer>
+
+    <aside id="vaultTeamChatPanel" class="vault-team-chat-panel no-drag" hidden aria-label="Vault team chat">
+      <div class="vault-team-chat-panel__head">
+        <div>
+          <h2 class="vault-team-chat-panel__title" id="vaultTeamChatTitle">Team chat</h2>
+          <p class="vault-team-chat-panel__sub" id="vaultTeamChatSub">Vault collaboration</p>
+        </div>
+        <button type="button" class="tb-icon" id="btnVaultTeamChatClose" title="Close team chat" aria-label="Close team chat">×</button>
+      </div>
+      <div class="vault-team-chat-panel__messages" id="vaultTeamChatMessages" aria-live="polite">
+        <p class="vault-team-chat-empty">Open a vault to chat with collaborators.</p>
+      </div>
+      <form class="vault-team-chat-panel__compose" id="vaultTeamChatForm">
+        <textarea id="vaultTeamChatInput" rows="2" placeholder="Message this vault…" maxlength="4000"></textarea>
+        <button type="submit" class="btn-primary" id="vaultTeamChatSend">Send</button>
+      </form>
+    </aside>
 
     <div id="modalDeleteVault" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="deleteVaultTitle">
       <div class="modal-card no-drag" style="max-width: 420px">
