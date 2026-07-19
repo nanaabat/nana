@@ -4106,7 +4106,7 @@ function openVaultCollaboratorsInvite(projectId) {
   setActiveProject(pid);
   requestAnimationFrame(() => {
     $("vaultSettingsAddPeoplePanel")?.classList.remove("hidden");
-    $("vaultSettingsCollaboratorUserId")?.focus?.();
+    $("vaultSettingsCollaboratorQuery")?.focus?.();
   });
 }
 
@@ -4856,6 +4856,7 @@ const replayCapabilitiesByProjectId = Object.create(null);
 const replayReadinessByProjectId = Object.create(null);
 const vaultSettingsByProjectId = Object.create(null);
 const vaultCollaboratorsByProjectId = Object.create(null);
+const vaultPendingInvitesByProjectId = Object.create(null);
 
 function getProjectArtifactUi(projectId) {
   if (!projectArtifactUiByProjectId[projectId]) {
@@ -5023,11 +5024,14 @@ function setVaultSettingsPane(projectId, pane) {
 }
 
 async function fetchVaultCollaborators(projectId) {
-  if (!projectId || !state.token) return { role: "none", collaborators: [] };
+  if (!projectId || !state.token) {
+    return { role: "none", collaborators: [], pending_invites: [] };
+  }
   const json = await apiJson(`/api/projects/${projectId}/collaborators`, { method: "GET" });
   return {
     role: String(json?.role || "none"),
     collaborators: Array.isArray(json?.collaborators) ? json.collaborators : [],
+    pending_invites: Array.isArray(json?.pending_invites) ? json.pending_invites : [],
   };
 }
 
@@ -5037,6 +5041,60 @@ function collaboratorInitials(userId) {
   const parts = t.split(/[-_\s]+/).filter(Boolean);
   if (parts.length >= 2) return `${parts[0][0] || ""}${parts[1][0] || ""}`.toUpperCase();
   return t.slice(0, 2).toUpperCase();
+}
+
+function collaboratorLabel(c) {
+  const handle = String(c?.handle || "").trim();
+  if (handle) return `@${handle.replace(/^@+/, "")}`;
+  const name = String(c?.display_name || "").trim();
+  if (name) return name;
+  return String(c?.user_id || "").trim() || "Collaborator";
+}
+
+let vaultCollabSuggestTimer = null;
+let vaultCollabSuggestSeq = 0;
+
+function hideVaultCollaboratorSuggestions() {
+  const box = $("vaultSettingsCollaboratorSuggestions");
+  if (box) {
+    box.classList.add("hidden");
+    box.innerHTML = "";
+  }
+}
+
+async function refreshVaultCollaboratorSuggestions(query) {
+  const box = $("vaultSettingsCollaboratorSuggestions");
+  if (!box || !state.token) return;
+  const q = String(query || "").trim().replace(/^@+/, "");
+  if (!q || q.includes("@") || q.length < 1) {
+    hideVaultCollaboratorSuggestions();
+    return;
+  }
+  const seq = ++vaultCollabSuggestSeq;
+  try {
+    const json = await apiJson(`/api/users/search?q=${encodeURIComponent(q)}`, { method: "GET" });
+    if (seq !== vaultCollabSuggestSeq) return;
+    const users = Array.isArray(json?.users) ? json.users : [];
+    if (!users.length) {
+      box.innerHTML = `<p class="cp-hint" style="margin:0;padding:8px 10px">No matching usernames.</p>`;
+      box.classList.remove("hidden");
+      return;
+    }
+    box.innerHTML = users
+      .map((u) => {
+        const handle = String(u.handle || "").replace(/^@+/, "");
+        const name = String(u.display_name || "").trim();
+        const uid = String(u.user_id || "");
+        return `<button type="button" class="btn-ghost" data-collab-suggest-user="${escapeHtml(uid)}" data-collab-suggest-handle="${escapeHtml(handle)}" style="display:block;width:100%;text-align:left;padding:8px 10px;border:0;border-radius:0">
+          <span class="cp-label" style="margin:0">@${escapeHtml(handle)}</span>
+          ${name ? `<span class="cp-hint" style="margin:0 0 0 8px">${escapeHtml(name)}</span>` : ""}
+        </button>`;
+      })
+      .join("");
+    box.classList.remove("hidden");
+  } catch {
+    if (seq === vaultCollabSuggestSeq) hideVaultCollaboratorSuggestions();
+  }
 }
 
 function normalizeCollaboratorRole(role) {
@@ -5399,11 +5457,15 @@ async function renderVaultSettingsPanel(projectId) {
     const q = String($("vaultSettingsCollaboratorSearch")?.value || "").trim().toLowerCase();
     const typeFilter = String($("vaultSettingsCollaboratorTypeFilter")?.value || "all").trim().toLowerCase();
     if (mount) {
-      if (!Array.isArray(vaultCollaboratorsByProjectId[projectId])) {
+      if (
+        !Array.isArray(vaultCollaboratorsByProjectId[projectId]) ||
+        !Array.isArray(vaultPendingInvitesByProjectId[projectId])
+      ) {
         mount.innerHTML = `<p class="cp-hint">Loading collaborators…</p>`;
         try {
           const data = await fetchVaultCollaborators(projectId);
           vaultCollaboratorsByProjectId[projectId] = data.collaborators || [];
+          vaultPendingInvitesByProjectId[projectId] = data.pending_invites || [];
         } catch (e) {
           mount.innerHTML = `<p class="cp-hint">${escapeHtml(e instanceof Error ? e.message : "Failed to load collaborators.")}</p>`;
           if (sum) sum.textContent = "Failed to load direct access.";
@@ -5411,26 +5473,35 @@ async function renderVaultSettingsPanel(projectId) {
         }
       }
       const all = Array.isArray(vaultCollaboratorsByProjectId[projectId]) ? vaultCollaboratorsByProjectId[projectId] : [];
+      const pending = Array.isArray(vaultPendingInvitesByProjectId[projectId])
+        ? vaultPendingInvitesByProjectId[projectId]
+        : [];
       const rowsData = all.filter((c) => {
         const uid = String(c?.user_id || "").toLowerCase();
+        const label = collaboratorLabel(c).toLowerCase();
         const role = normalizeCollaboratorRole(c?.role);
         const passType = typeFilter === "all" ? true : role === typeFilter;
-        const passSearch = !q ? true : uid.includes(q) || role.includes(q);
+        const passSearch = !q ? true : uid.includes(q) || role.includes(q) || label.includes(q);
         return passType && passSearch;
       });
       if (sum) {
         const total = all.length;
-        sum.textContent = `${total} collaborator${total === 1 ? "" : "s"} with direct access.`;
+        const pendingN = pending.length;
+        sum.textContent =
+          `${total} collaborator${total === 1 ? "" : "s"} with direct access` +
+          (pendingN ? ` · ${pendingN} pending invite${pendingN === 1 ? "" : "s"}` : "") +
+          ".";
       }
-      const rows = rowsData.map((c) => {
+      const memberRows = rowsData.map((c) => {
         const uid = String(c.user_id || "");
         const role = normalizeCollaboratorRole(c.role);
-        const initials = collaboratorInitials(uid);
+        const label = collaboratorLabel(c);
+        const initials = collaboratorInitials(label);
         return `<div class="cp-row" style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)">
           <div style="display:flex;align-items:center;gap:8px;min-width:0">
             <span style="width:24px;height:24px;border-radius:999px;background:var(--bg-surface);display:inline-flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted)">${escapeHtml(initials)}</span>
             <div style="min-width:0">
-              <div class="cp-label" style="margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:360px">${escapeHtml(uid)}</div>
+              <div class="cp-label" style="margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:360px">${escapeHtml(label)}</div>
               <div class="cp-hint" style="margin:0">${escapeHtml(role)}</div>
             </div>
           </div>
@@ -5445,6 +5516,19 @@ async function renderVaultSettingsPanel(projectId) {
           </div>
         </div>`;
       });
+      const pendingRows = pending.map((inv) => {
+        const email = String(inv.email || "");
+        const role = normalizeCollaboratorRole(inv.role);
+        const id = String(inv.id || "");
+        return `<div class="cp-row" style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)">
+          <div style="min-width:0">
+            <div class="cp-label" style="margin:0">${escapeHtml(email)}</div>
+            <div class="cp-hint" style="margin:0">Pending invite · ${escapeHtml(role)}</div>
+          </div>
+          <button type="button" class="btn-ghost btn-ghost--compact" data-settings-revoke-invite="${escapeHtml(id)}">Revoke</button>
+        </div>`;
+      });
+      const rows = [...memberRows, ...pendingRows];
       mount.innerHTML = rows.length ? rows.join("") : `<p class="cp-hint">No collaborators match current filters.</p>`;
     }
   }
@@ -14755,12 +14839,18 @@ function bindUi() {
   $("vaultSettingsRefreshCollaboratorsBtn")?.addEventListener("click", async () => {
     if (!centerStage.activeProjectId) return;
     vaultCollaboratorsByProjectId[centerStage.activeProjectId] = null;
+    vaultPendingInvitesByProjectId[centerStage.activeProjectId] = null;
     await renderVaultSettingsPanel(centerStage.activeProjectId);
   });
   $("vaultSettingsAddPeopleToggleBtn")?.addEventListener("click", () => {
     const panel = $("vaultSettingsAddPeoplePanel");
     if (!panel) return;
     panel.classList.toggle("hidden");
+    if (!panel.classList.contains("hidden")) {
+      $("vaultSettingsCollaboratorQuery")?.focus?.();
+    } else {
+      hideVaultCollaboratorSuggestions();
+    }
   });
   $("vaultSettingsCollaboratorSearch")?.addEventListener("input", () => {
     if (!centerStage.activeProjectId) return;
@@ -14770,25 +14860,67 @@ function bindUi() {
     if (!centerStage.activeProjectId) return;
     void renderVaultSettingsPanel(centerStage.activeProjectId);
   });
+  $("vaultSettingsCollaboratorQuery")?.addEventListener("input", () => {
+    const input = $("vaultSettingsCollaboratorQuery");
+    const hidden = $("vaultSettingsCollaboratorUserId");
+    if (hidden) hidden.value = "";
+    const q = String(input?.value || "");
+    if (vaultCollabSuggestTimer) clearTimeout(vaultCollabSuggestTimer);
+    vaultCollabSuggestTimer = setTimeout(() => {
+      void refreshVaultCollaboratorSuggestions(q);
+    }, 180);
+  });
+  $("vaultSettingsCollaboratorQuery")?.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") hideVaultCollaboratorSuggestions();
+  });
+  $("vaultSettingsCollaboratorSuggestions")?.addEventListener("click", (e) => {
+    const btn = e.target?.closest?.("[data-collab-suggest-user]");
+    if (!btn) return;
+    const uid = String(btn.getAttribute("data-collab-suggest-user") || "").trim();
+    const handle = String(btn.getAttribute("data-collab-suggest-handle") || "").trim();
+    const query = $("vaultSettingsCollaboratorQuery");
+    const hidden = $("vaultSettingsCollaboratorUserId");
+    if (query) query.value = handle ? `@${handle}` : uid;
+    if (hidden) hidden.value = uid;
+    hideVaultCollaboratorSuggestions();
+  });
+  document.addEventListener("click", (e) => {
+    const panel = $("vaultSettingsAddPeoplePanel");
+    if (!panel || panel.classList.contains("hidden")) return;
+    if (e.target?.closest?.("#vaultSettingsAddPeoplePanel")) return;
+    hideVaultCollaboratorSuggestions();
+  });
   $("vaultSettingsAddCollaboratorBtn")?.addEventListener("click", async () => {
     const projectId = centerStage.activeProjectId;
     if (!projectId) return;
     const msgEl = $("vaultSettingsMsg");
     const userId = String($("vaultSettingsCollaboratorUserId")?.value || "").trim();
+    const query = String($("vaultSettingsCollaboratorQuery")?.value || "").trim();
     const role = String($("vaultSettingsCollaboratorRole")?.value || "viewer").trim();
-    if (!userId) {
-      if (msgEl) msgEl.textContent = "Enter collaborator user ID.";
+    if (!userId && !query) {
+      if (msgEl) msgEl.textContent = "Enter a username or email.";
       return;
     }
     try {
-      await apiJson(`/api/projects/${projectId}/collaborators`, {
+      const body = userId
+        ? { user_id: userId, role }
+        : { query, role };
+      const json = await apiJson(`/api/projects/${projectId}/collaborators`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ user_id: userId, role }),
+        body: JSON.stringify(body),
       });
       vaultCollaboratorsByProjectId[projectId] = null;
-      if (msgEl) msgEl.textContent = "Collaborator updated.";
+      vaultPendingInvitesByProjectId[projectId] = null;
+      if (msgEl) {
+        msgEl.textContent =
+          json?.mode === "invited"
+            ? `Invite sent to ${String(json?.invite?.email || query)}.`
+            : `Added ${String(json?.collaborator?.handle ? `@${json.collaborator.handle}` : query)}.`;
+      }
+      if ($("vaultSettingsCollaboratorQuery")) $("vaultSettingsCollaboratorQuery").value = "";
       if ($("vaultSettingsCollaboratorUserId")) $("vaultSettingsCollaboratorUserId").value = "";
+      hideVaultCollaboratorSuggestions();
       await renderVaultSettingsPanel(projectId);
     } catch (e) {
       if (msgEl) msgEl.textContent = e instanceof Error ? e.message : "Failed to update collaborator.";
@@ -14797,6 +14929,25 @@ function bindUi() {
   $("vaultSettingsCollaboratorsList")?.addEventListener("click", async (e) => {
     const projectId = centerStage.activeProjectId;
     if (!projectId) return;
+    const revokeBtn = e.target?.closest?.("[data-settings-revoke-invite]");
+    if (revokeBtn) {
+      const inviteId = String(revokeBtn.getAttribute("data-settings-revoke-invite") || "").trim();
+      if (!inviteId) return;
+      const msgEl = $("vaultSettingsMsg");
+      try {
+        await apiJson(
+          `/api/projects/${projectId}/collaborators/invites/${encodeURIComponent(inviteId)}`,
+          { method: "DELETE" }
+        );
+        vaultCollaboratorsByProjectId[projectId] = null;
+        vaultPendingInvitesByProjectId[projectId] = null;
+        if (msgEl) msgEl.textContent = "Invite revoked.";
+        await renderVaultSettingsPanel(projectId);
+      } catch (err) {
+        if (msgEl) msgEl.textContent = err instanceof Error ? err.message : "Failed to revoke invite.";
+      }
+      return;
+    }
     const btn = e.target?.closest?.("[data-settings-remove-collab]");
     if (!btn) return;
     const userId = String(btn.getAttribute("data-settings-remove-collab") || "").trim();
@@ -14805,6 +14956,7 @@ function bindUi() {
     try {
       await apiJson(`/api/projects/${projectId}/collaborators/${encodeURIComponent(userId)}`, { method: "DELETE" });
       vaultCollaboratorsByProjectId[projectId] = null;
+      vaultPendingInvitesByProjectId[projectId] = null;
       if (msgEl) msgEl.textContent = "Collaborator removed.";
       await renderVaultSettingsPanel(projectId);
     } catch (err) {
@@ -14827,7 +14979,8 @@ function bindUi() {
         body: JSON.stringify({ user_id: userId, role }),
       });
       vaultCollaboratorsByProjectId[projectId] = null;
-      if (msgEl) msgEl.textContent = `Role updated for ${userId}.`;
+      vaultPendingInvitesByProjectId[projectId] = null;
+      if (msgEl) msgEl.textContent = "Role updated.";
       await renderVaultSettingsPanel(projectId);
     } catch (err) {
       if (msgEl) msgEl.textContent = err instanceof Error ? err.message : "Failed to update collaborator role.";

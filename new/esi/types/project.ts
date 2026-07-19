@@ -43,4 +43,6 @@ export interface ProjectWithMeta extends Project {
   watch_level?: WatchLevel;
   /** When watch_level is custom, which notification channels are enabled. */
   watch_custom_events?: string[];
+  /** Owner or collaborator role when listed via accessible vaults APIs. */
+  membership_role?: string;
 }

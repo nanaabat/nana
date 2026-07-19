@@ -275,6 +275,49 @@ export async function getProfileByHandleAny(handle: string): Promise<ProfileRow 
   return data ? mapRow(data as Record<string, unknown>) : null;
 }
 
+export type ProfileHandleSearchHit = {
+  user_id: string;
+  handle: string;
+  display_name: string;
+  avatar_url: string | null;
+};
+
+/** Prefix typeahead for vault collaborator invite (onboarded profiles only). */
+export async function searchProfilesByHandlePrefix(
+  query: string,
+  limit = 8
+): Promise<ProfileHandleSearchHit[]> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [];
+
+  const q = normalizeProfileHandle(query);
+  if (q.length < 1) return [];
+
+  const take = Math.min(Math.max(limit, 1), 20);
+  const { data, error } = await admin
+    .from("esi_profiles")
+    .select("user_id, handle, display_name, avatar_url")
+    .eq("onboarding_complete", true)
+    .ilike("handle", `${q}%`)
+    .order("handle", { ascending: true })
+    .limit(take);
+
+  if (error) {
+    if (isMissingTable(error.message)) return [];
+    throw new Error(error.message);
+  }
+
+  return (data ?? []).map((row) => ({
+    user_id: String((row as { user_id: string }).user_id),
+    handle: String((row as { handle: string }).handle),
+    display_name: String((row as { display_name: string }).display_name || ""),
+    avatar_url:
+      (row as { avatar_url?: string | null }).avatar_url != null
+        ? String((row as { avatar_url: string }).avatar_url)
+        : null,
+  }));
+}
+
 export async function updateProfileForUser(
   userId: string,
   patch: Partial<{
