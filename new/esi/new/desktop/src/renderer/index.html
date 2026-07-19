@@ -7788,11 +7788,12 @@
         flex-direction: column;
         overflow: hidden;
       }
-      /* Cursor agent-style Chronicle: compact feed + right rail + floating composer */
+      /* Cursor agent-style Chronicle: centered stage + overlay right rail + floating composer */
       .sheet-workspace {
         --sheet-right-rail-w: 260px;
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) var(--sheet-right-rail-w);
+        position: relative;
+        display: flex;
+        flex-direction: column;
         gap: 0;
         flex: 1;
         min-height: 0;
@@ -7810,15 +7811,16 @@
         --desk-tm-col: min(40rem, 100%);
         min-width: 0;
         min-height: 0;
+        flex: 1;
         height: 100%;
         display: flex;
         flex-direction: column;
         align-items: center;
+        justify-content: stretch;
         border: 0;
-        padding: 10px 20px 8px;
-        /* Auto — never clip the Chronicle card / filmstrip to a zero-height flex child. */
-        overflow-x: hidden;
-        overflow-y: auto;
+        padding: 10px calc(20px + var(--sheet-right-rail-w, 260px)) 0 20px;
+        box-sizing: border-box;
+        overflow: hidden;
       }
       .sheet-workspace__head {
         flex-shrink: 0;
@@ -7880,15 +7882,15 @@
       }
       .sheet-chronicle {
         flex: 1 1 auto;
-        /* Prefer content over collapse — blank Chronicle was min-height:0 clipping the card. */
-        min-height: min(52vh, 420px);
+        min-height: 0;
         width: 100%;
         display: flex;
         flex-direction: column;
         align-items: center;
+        justify-content: center;
         overflow-x: hidden;
         overflow-y: auto;
-        padding: 0 0 148px;
+        padding: 8px 0 16px;
         overscroll-behavior: contain;
         scrollbar-width: none;
         -ms-overflow-style: none;
@@ -8314,11 +8316,16 @@
       .desk-tm-machine__viewport--solo .desk-tm-machine__corner--br {
         bottom: 0;
       }
-      /* Cursor agent-panel style: airy list, no section rules, no pane divider. */
+      /* Cursor agent-panel style: overlay rail so Chronicle stays visually centered. */
       .sheet-right-rail {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: var(--sheet-right-rail-w, 260px);
         min-width: 0;
         min-height: 0;
-        height: 100%;
+        height: auto;
         display: flex;
         flex-direction: column;
         background: transparent;
@@ -8331,6 +8338,8 @@
         overscroll-behavior: contain;
         scrollbar-width: none;
         -ms-overflow-style: none;
+        z-index: 4;
+        box-sizing: border-box;
       }
       .sheet-right-rail::-webkit-scrollbar {
         width: 0;
@@ -8414,77 +8423,50 @@
       .sheet-rail-panel .cp-hint {
         margin: 0 0 8px;
       }
-      /* Floating commit text box under Chronicle (Cursor follow-up bar). */
+      /* Floating commit text box lives inside Chronicle column (not the side panel). */
+      .sheet-composer-host {
+        flex-shrink: 0;
+        width: var(--desk-tm-col, min(40rem, 100%));
+        max-width: 100%;
+        box-sizing: border-box;
+        padding: 0 2px 14px;
+        position: sticky;
+        bottom: 0;
+        z-index: 6;
+        background: linear-gradient(180deg, rgba(14, 14, 14, 0) 0%, rgba(14, 14, 14, 0.92) 28%, rgba(14, 14, 14, 0.98) 100%);
+      }
+      .sheet-composer-host:empty {
+        display: none;
+      }
       #workspaceMain.sheet-composer-dock {
         --sheet-right-rail-w: 260px;
         --desk-tm-col-w: 40rem;
-        position: relative;
       }
+      #workspaceMain.sheet-composer-dock #commitSidePanel,
       #workspaceMain.sheet-composer-dock #commitSideResizeHandle {
         display: none !important;
       }
-      #workspaceMain.sheet-composer-dock #commitSidePanel.open {
-        position: absolute !important;
-        left: 20px;
-        right: calc(12px + var(--desk-aux-panel-occupied, 0px) + var(--sheet-right-rail-w, 260px));
-        bottom: 14px;
-        top: auto !important;
-        width: auto !important;
-        min-width: 0 !important;
-        max-width: var(--desk-tm-col-w, 40rem);
-        margin: 0 auto;
-        height: auto !important;
-        max-height: min(32vh, 280px);
-        z-index: 60;
-        border-radius: 0;
-        box-shadow: none;
-        border: 0 !important;
-        background: transparent !important;
-        overflow: visible !important;
-        pointer-events: none;
-      }
-      #workspaceMain.sheet-composer-dock #commitSidePanel.open .commit-side-panel-inner {
-        height: auto !important;
-        max-height: min(32vh, 280px);
-        overflow: visible !important;
-        background: transparent !important;
-        border: 0;
-        box-shadow: none;
-        pointer-events: auto;
-      }
-      #workspaceMain.sheet-composer-dock #commitSidePanel.open .commit-panel-header,
-      #workspaceMain.sheet-composer-dock #commitSidePanel.open .commit-tabs-bar,
-      #workspaceMain.sheet-composer-dock #commitSidePanel.open #composerChatStatus {
-        display: none !important;
-      }
-      #workspaceMain.sheet-composer-dock #commitSidePanel.open .commit-panel-body,
-      #workspaceMain.sheet-composer-dock #commitSidePanel.open .commit-editor-area,
-      #workspaceMain.sheet-composer-dock #commitSidePanel.open .commit-dock {
-        background: transparent !important;
-        border: 0 !important;
-        box-shadow: none !important;
-        padding: 0 !important;
-      }
-      #workspaceMain.sheet-composer-dock #commitSidePanel.open #commitChrome.commit-panel-composer {
+      #workspaceMain.sheet-composer-dock #sheetComposerHost #commitChrome.commit-panel-composer {
+        margin-top: 0;
         background: transparent;
         border: 0;
         box-shadow: none;
       }
-      #workspaceMain.sheet-composer-dock #commitSidePanel.open #commitChrome .composer-ref-card {
+      #workspaceMain.sheet-composer-dock #sheetComposerHost #commitChrome .composer-ref-card {
         border-radius: 16px;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        background: rgba(28, 28, 28, 0.96);
-        box-shadow: 0 10px 32px rgba(0, 0, 0, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(28, 28, 28, 0.98);
+        box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45);
       }
-      #workspaceMain.sheet-composer-dock #commitSidePanel.open #commitChrome .composer-ref-top {
-        display: none;
+      #workspaceMain.sheet-composer-dock #sheetComposerHost #commitChrome .composer-ref-top,
+      #workspaceMain.sheet-composer-dock #sheetComposerHost #composerUsageStrip,
+      #workspaceMain.sheet-composer-dock #sheetComposerHost #composerMetaStrip,
+      #workspaceMain.sheet-composer-dock #sheetComposerHost #composerBuildStamp,
+      #workspaceMain.sheet-composer-dock #sheetComposerHost #composerFilesDrawer {
+        display: none !important;
       }
       #workspaceMain.sheet-composer-dock .center-stage {
         padding-bottom: 0;
-      }
-      #workspaceMain.sheet-composer-dock.commit-dock-right #commitSidePanel.open {
-        left: 20px;
-        right: calc(12px + var(--desk-aux-panel-occupied, 0px) + var(--sheet-right-rail-w, 260px));
       }
       /* When Chat/Critics/Vault aux opens, shrink the chronicle column so everything fits. */
       #workspaceMain.desk-aux-open.sheet-composer-dock {
@@ -8502,8 +8484,6 @@
       @media (max-width: 1100px) {
         .sheet-workspace {
           --sheet-right-rail-w: 0px;
-          grid-template-columns: 1fr;
-          grid-template-rows: minmax(0, 1fr) auto;
           overflow-y: auto;
         }
         #workspaceMain.sheet-composer-dock {
@@ -8511,22 +8491,16 @@
         }
         .sheet-workspace__main {
           border: 0;
-          padding-left: 16px;
-          padding-right: 16px;
+          padding: 10px 16px 0;
           min-height: 0;
         }
         .sheet-right-rail {
+          position: static;
+          width: 100%;
           padding-left: 4px;
           height: auto;
           max-height: 36vh;
           border: 0 !important;
-        }
-        #workspaceMain.sheet-composer-dock #commitSidePanel.open,
-        #workspaceMain.sheet-composer-dock.commit-dock-right #commitSidePanel.open {
-          left: 16px;
-          right: calc(16px + var(--desk-aux-panel-occupied, 0px));
-          width: auto !important;
-          max-width: none;
         }
       }
       .contents-main-column {
@@ -13474,6 +13448,7 @@
                         </div>
                       </div>
                     </div>
+                    <div id="sheetComposerHost" class="sheet-composer-host" aria-label="Commit message"></div>
                   </div>
                   <aside class="sheet-right-rail" id="sheetRightRail" aria-label="Sheet context">
                     <div>
