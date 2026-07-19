@@ -719,6 +719,58 @@ function setDeskUpdateState(patch) {
   broadcastDeskUpdateState();
 }
 
+/** Human-readable OTA errors (signature mismatch is common while CI ships unsigned). */
+function formatDeskUpdateError(err) {
+  const msg = err?.message ?? String(err ?? "Update failed");
+  if (/not signed by the application owner|not digitally signed|ERR_UPDATER_INVALID_SIGNATURE/i.test(msg)) {
+    return (
+      "Update blocked: the feed installer is not Authenticode-signed, but this Desk build requires publisher Aba, Inc. " +
+      "Install the latest Desk Setup from the web host once (Settings → Web host → Open), or set ESI_WIN_SIGN_* secrets and republish a signed build."
+    );
+  }
+  return msg;
+}
+
+/** True when the running Esi.exe has a Valid Authenticode signature. */
+function isCurrentWindowsAppSigned() {
+  if (process.platform !== "win32" || !app.isPackaged) return false;
+  try {
+    const { execFileSync } = require("child_process");
+    const exe = String(process.execPath || "").replace(/'/g, "''");
+    if (!exe) return false;
+    const status = execFileSync(
+      "powershell.exe",
+      ["-NoProfile", "-NonInteractive", "-Command", `(Get-AuthenticodeSignature -LiteralPath '${exe}').Status`],
+      { encoding: "utf8", timeout: 20000, windowsHide: true }
+    )
+      .trim()
+      .replace(/\r/g, "");
+    return status === "Valid";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Match OTA Authenticode policy to this install:
+ * signed Desk → require publisher match; unsigned Desk → skip (sha512 feed still enforced).
+ * Needed while CI can publish unsigned Setup.exe without ESI_WIN_SIGN_* secrets.
+ */
+function configureUpdateSignaturePolicy() {
+  if (process.platform !== "win32") return;
+  try {
+    const requireSig = isCurrentWindowsAppSigned();
+    autoUpdater.verifyUpdateCodeSignature = requireSig;
+    mainLog(
+      `[autoUpdater] verifyUpdateCodeSignature=${requireSig} (installed Esi.exe ${
+        requireSig ? "signed" : "unsigned"
+      })`
+    );
+  } catch (e) {
+    mainWarn("[autoUpdater] could not set verifyUpdateCodeSignature:", e?.message ?? e);
+  }
+}
+
 async function runDeskUpdateCheck({ silent = true } = {}) {
   if (!app.isPackaged) {
     setDeskUpdateState({
@@ -738,7 +790,7 @@ async function runDeskUpdateCheck({ silent = true } = {}) {
     const result = await autoUpdater.checkForUpdates();
     return { ok: true, result: result?.updateInfo?.version || null };
   } catch (e) {
-    const msg = e?.message ?? String(e);
+    const msg = formatDeskUpdateError(e);
     mainWarn("[autoUpdater] checkForUpdates failed:", msg);
     if (!silent) {
       setDeskUpdateState({ status: "error", error: msg });
@@ -785,6 +837,7 @@ async function setupAutoUpdates() {
     warn: (...a) => mainWarn(...a),
     error: (...a) => mainError(...a),
   };
+  configureUpdateSignaturePolicy();
   // Download in the background; apply only when the user restarts (or quits).
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
@@ -797,7 +850,7 @@ async function setupAutoUpdates() {
     mainError("[autoUpdater] error", err);
     setDeskUpdateState({
       status: "error",
-      error: err?.message ?? String(err),
+      error: formatDeskUpdateError(err),
     });
   });
 

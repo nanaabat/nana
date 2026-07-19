@@ -49,8 +49,9 @@ What you see in **User Account Control** has two parts:
 
 ### Publisher string vs certificate
 
-- `publisherName` in the config is **`["Aba, Inc"]`** by default (override with env **`ESI_DESKTOP_PUBLISHER_NAME`**).
-- Windows shows **Verified publisher** when the signature’s subject matches a trusted chain. Your **OV/EV code-signing certificate** must be issued to the legal entity you want displayed (e.g. **Aba, Inc**).
+- `publisherName` is set to **`["Aba, Inc"]`** only when CI/local signing is configured (`WIN_CSC_LINK` / `CSC_LINK`). Override with **`ESI_DESKTOP_PUBLISHER_NAME`**.
+- Unsigned builds omit `publisherName` and set `verifyUpdateCodeSignature: false` so OTA does not require Authenticode. Baking `publisherName` without a signature breaks Desk updates (`not signed by the application owner`).
+- Windows shows **Verified publisher** when the signature's subject matches a trusted chain. Your **OV/EV code-signing certificate** must be issued to the legal entity you want displayed (e.g. **Aba, Inc**).
 
 ### Signing in CI / locally (typical env vars)
 

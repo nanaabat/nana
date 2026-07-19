@@ -26,13 +26,29 @@ function archFolder(arch) {
 }
 
 const publishUrl = resolvePublishUrl();
-/** Shown as "Verified publisher" in UAC once the installer is Authenticode-signed. */
+/**
+ * Authenticode is optional in CI (ESI_WIN_SIGN_* secrets).
+ * Never bake publisherName / verifyUpdateCodeSignature unless we are actually signing:
+ * otherwise electron-updater rejects OTA downloads of unsigned Setup.exe
+ * ("not signed by the application owner: publisherNames: Aba, Inc").
+ */
+const winSigningConfigured = Boolean(
+  (process.env.WIN_CSC_LINK && String(process.env.WIN_CSC_LINK).trim()) ||
+    (process.env.CSC_LINK && String(process.env.CSC_LINK).trim())
+);
 const publisherFromEnv = process.env.ESI_DESKTOP_PUBLISHER_NAME;
-const publisherName =
-  publisherFromEnv && String(publisherFromEnv).trim()
+const publisherName = winSigningConfigured
+  ? publisherFromEnv && String(publisherFromEnv).trim()
     ? [String(publisherFromEnv).trim()]
-    : ["Aba, Inc"];
+    : ["Aba, Inc"]
+  : undefined;
 const timestampServer = process.env.ESI_WIN_SIGN_TIMESTAMP_URL || "http://timestamp.digicert.com";
+
+if (!winSigningConfigured) {
+  console.log(
+    "[electron-builder] Unsigned Windows build: omitting publisherName and disabling update signature verification."
+  );
+}
 
 module.exports = {
   appId: "com.esi.desktop",
@@ -77,7 +93,9 @@ module.exports = {
     icon: path.join(__dirname, "build", "icon.ico"),
     /** Actual .exe name in Program Files (no spaces). */
     executableName: "Esi",
-    publisherName,
+    ...(publisherName ? { publisherName } : {}),
+    /** Only enforce Authenticode on OTA when this build is signed. */
+    verifyUpdateCodeSignature: winSigningConfigured,
     timeStampServer: timestampServer,
     rfc3161TimeStampServer: timestampServer,
     /**
