@@ -3004,7 +3004,7 @@ function renderWelcomeRecent() {
     row.innerHTML = `<span class="wrp-name">${escapeHtml(title)}</span><span class="wrp-meta">${escapeHtml(meta)}</span><button type="button" class="wrp-dismiss" title="Remove from Recent" aria-label="Remove from Recent">×</button>`;
     row.addEventListener("click", (e) => {
       if (e.target.closest(".wrp-dismiss")) return;
-      selectWebProject(p.id);
+      void openVaultSheetSurface(p.id);
     });
     row.querySelector(".wrp-dismiss")?.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -3136,7 +3136,10 @@ function renderRailVaultChildren(childrenEl, projectId) {
     btn.title = folder.path || folder.name;
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
-      selectWebProject(projectId);
+      void openVaultSheetSurface(projectId, {
+        name: folder.name,
+        path: folder.path || folder.name,
+      });
     });
     childrenEl.appendChild(btn);
   }
@@ -3150,7 +3153,7 @@ function renderRailVaultChildren(childrenEl, projectId) {
     btn.title = sheet.path;
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
-      openSheetWorkspace(projectId, sheet);
+      void openVaultSheetSurface(projectId, sheet);
     });
     childrenEl.appendChild(btn);
   }
@@ -3224,7 +3227,9 @@ function createRailVaultNode(p, { showInPinned = false } = {}) {
   const children = document.createElement("div");
   children.className = "tm-vault-children";
 
-  const openVault = () => selectWebProject(id);
+  const openVault = () => {
+    void openVaultSheetSurface(id);
+  };
   const toggleExpand = () => {
     const set = readRailExpandedVaultIds();
     if (set.has(id)) set.delete(id);
@@ -4941,25 +4946,64 @@ function openSheetWorkspace(projectId, sheet) {
   ui.activeSheetPath = path || null;
   ui.activeSheetName = name || null;
   ui.sheetRailTab = ui.sheetRailTab || "changes";
+  ui.vaultHubTab = "code";
   if (path) {
     vaultSelectionByProjectId[pid] = path;
     rememberSheetOpenTab(pid, { path, name });
+  } else {
+    rememberSheetOpenTab(pid, { path: name, name });
   }
+  // Match selectWebProject side effects without clearing sheetSurface.
+  state.projectId = pid;
+  persistState();
+  updatePairingVisibility();
+  updateCommitChromeEnabled();
   ensureProjectTab(pid);
   setActiveProject(pid);
   openCommitPanel(false);
   setSheetComposerDock(true);
   const body = $("composerBody");
-  if (body && !String(body.value || "").trim()) {
+  if (body) {
     body.placeholder = name
       ? `Commit note for ${name} — attach BTS stills/video with +, pick an OOO model…`
       : "Write a commit message for this sheet…";
   }
+  // Sync immediately (not only rAF) so the Chronicle shell is visible on first click.
+  syncSheetWorkspaceUi(pid);
+  void refreshSheetChronicle(pid);
+  void renderSheetRailPanel(pid);
   requestAnimationFrame(() => {
     syncSheetWorkspaceUi(pid);
     void refreshSheetChronicle(pid);
     void renderSheetRailPanel(pid);
+    $("composerBody")?.focus?.();
+    syncComposerTextareaHeight?.();
   });
+}
+
+/** Open Cursor-like sheet workspace for a vault (default to first sealed sheet when available). */
+async function openVaultSheetSurface(projectId, sheetHint) {
+  const pid = String(projectId || "").trim();
+  if (!pid) return;
+  let sheet = sheetHint && typeof sheetHint === "object" ? sheetHint : null;
+  const hintPath = String(sheet?.path || "").trim();
+  if (!hintPath) {
+    try {
+      await ensureRailVaultChildren(pid);
+    } catch {
+      /* ignore — still open vault-level workspace */
+    }
+    const data = railVaultChildrenById[pid];
+    const firstSheet = Array.isArray(data?.sheets) && data.sheets.length ? data.sheets[0] : null;
+    if (firstSheet) {
+      sheet = firstSheet;
+    } else {
+      const p = state.projects.find((x) => x.id === pid);
+      const title = String(p?.title || "Vault").trim() || "Vault";
+      sheet = { name: title, path: "", age: "" };
+    }
+  }
+  openSheetWorkspace(pid, sheet);
 }
 
 function closeSheetWorkspace(projectId) {
@@ -4982,7 +5026,11 @@ function syncSheetWorkspaceUi(projectId) {
   const layout = $("contentsPageLayout");
   if (!pid || !workspace) return;
   const ui = getProjectArtifactUi(pid);
-  const open = Boolean(ui.sheetSurface) && resolveVaultShellPage(pid) === "contents";
+  if (ui.sheetSurface) {
+    ui.preferSetup = false;
+    ui.shellPage = "contents";
+  }
+  const open = Boolean(ui.sheetSurface);
   workspace.classList.toggle("hidden", !open);
   if (layout) layout.classList.toggle("hidden", open);
   setSheetComposerDock(open);
@@ -6580,6 +6628,12 @@ function getActiveScanFolderPath(projectId) {
 /** Single source of truth for setup vs vault contents (linked folder + optional setup override). */
 function resolveVaultShellPage(projectId) {
   const ui = getProjectArtifactUi(projectId);
+  // Sheet workspace must win over setup dialog — otherwise Chronicle shell stays hidden.
+  if (ui.sheetSurface) {
+    ui.preferSetup = false;
+    ui.shellPage = "contents";
+    return "contents";
+  }
   const hasLinkedFolder = Boolean(getVaultLinkedPath(projectId));
   if (ui.mapContentSplit) {
     ui.preferSetup = false;
@@ -12425,7 +12479,7 @@ function renderLayoutSidebarProjects() {
     div.appendChild(main);
     div.appendChild(del);
     div.addEventListener("click", () => {
-      selectWebProject(p.id);
+      void openVaultSheetSurface(p.id);
       setLayoutSidebarOpen(false);
     });
     list.appendChild(div);
@@ -12912,7 +12966,7 @@ function dispatchAppMenuAction(action, el) {
     case "menu-pick-project": {
       const id = el?.dataset?.projectId;
       if (id) {
-        selectWebProject(id);
+        void openVaultSheetSurface(id);
         closeAllAppMenus();
         setAccountSidebar(false);
       }
@@ -14228,9 +14282,8 @@ function bindUi() {
     if (!p) return;
     const pid = centerStage.activeProjectId;
     vaultSelectionByProjectId[pid] = p;
-    const ui = getProjectArtifactUi(pid);
-    if (ui.mapContentSplit) ui.tab = "content";
-    rerenderActiveProjectMap();
+    const base = String(p).replace(/\\/g, "/").split("/").pop() || p;
+    void openVaultSheetSurface(pid, { name: base, path: p });
   });
   $("projectTabInspector")?.addEventListener("click", (e) => {
     const chron = e.target?.closest?.("[data-vault-open-chronicle]");
@@ -15706,7 +15759,8 @@ function bindUi() {
     const p = btn.dataset?.drawingPath || "";
     if (!p) return;
     getProjectArtifactUi(centerStage.activeProjectId).selectedDrawing = p;
-    rerenderActiveProjectMap();
+    const base = String(p).replace(/\\/g, "/").split("/").pop() || p;
+    void openVaultSheetSurface(centerStage.activeProjectId, { name: base, path: p });
   });
   $("projectContentList")?.addEventListener("click", (e) => {
     const btn = e.target?.closest?.("[data-content-path]");
@@ -15714,7 +15768,8 @@ function bindUi() {
     const p = btn.dataset?.contentPath || "";
     if (!p) return;
     vaultSelectionByProjectId[centerStage.activeProjectId] = p;
-    rerenderActiveProjectMap();
+    const base = String(p).replace(/\\/g, "/").split("/").pop() || p;
+    void openVaultSheetSurface(centerStage.activeProjectId, { name: base, path: p });
   });
   $("btnProjectTabOpenWeb")?.addEventListener("click", () => {
     if (!centerStage.activeProjectId) return;

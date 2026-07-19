@@ -1,7 +1,7 @@
 # Esi Desktop current UI/UX (living doc)
 
 **App path:** `new/desktop/`  
-**Last updated:** 2026-07-19 (**0.7.55** sheet workspace: Chronicle body + Cursor-like composer dock + right rail tabs)
+**Last updated:** 2026-07-19 (**0.7.57** sheet workspace opens from vault/sheet clicks; Chronicle + composer + right rail)
 
 Update this file whenever desktop chrome, flows, or renderer behavior changes.
 
