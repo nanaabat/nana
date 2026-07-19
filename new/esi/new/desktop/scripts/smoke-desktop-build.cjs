@@ -90,6 +90,9 @@ mustContain("src/renderer/index.html", [
   "btnTitlebarTeamChat",
   "deskUpdateModalFeatures",
   'id="sheetWorkspaceTitle">Chronicle',
+  "deskInvitePopover",
+  "deskInviteQuery",
+  "deskInviteSend",
 ]);
 mustContain("src/renderer/renderer.js", [
   "EsiGos",
@@ -108,6 +111,9 @@ mustContain("src/renderer/renderer.js", [
   "maybeShowDeskWhatsNew",
   "showDeskWhatsNewAnnounce",
   "LS_DESK_WHATS_NEW",
+  "openDeskInvitePopover",
+  "openVaultSheetSurface",
+  "bindDeskInvitePopoverUi",
 ]);
 
 if (failures.length) {

@@ -2003,7 +2003,7 @@ let vaultQuickAddrMode = "name";
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
 /** Keep in sync with package.json — fallback when IPC version is unavailable. */
-const DESK_PACKAGE_VERSION = "0.7.70";
+const DESK_PACKAGE_VERSION = "0.7.71";
 const LS_DESK_WHATS_NEW = "esi.desk.whatsNewSeenVersion";
 /** @type {"update"|"whatsnew"|null} */
 let deskAnnounceMode = null;
@@ -4138,28 +4138,169 @@ function updateCollabTitlebarChrome() {
 }
 
 function openVaultCollaboratorsInvite(projectId) {
-  const pid = projectId || centerStage.activeProjectId;
+  // Titlebar / aux invite: stay put — side popover with email/@ search.
+  openDeskInvitePopover(projectId);
+}
+
+function closeDeskInvitePopover() {
+  const pop = $("deskInvitePopover");
+  if (pop) pop.hidden = true;
+  hideDeskInviteSuggestions();
+  const btn = $("btnTitlebarInvite");
+  btn?.classList.remove("active");
+  btn?.setAttribute("aria-expanded", "false");
+}
+
+function hideDeskInviteSuggestions() {
+  const box = $("deskInviteSuggestions");
+  if (box) {
+    box.classList.add("hidden");
+    box.innerHTML = "";
+  }
+}
+
+async function refreshDeskInviteSuggestions(query) {
+  const box = $("deskInviteSuggestions");
+  if (!box || !state.token) return;
+  const q = String(query || "").trim().replace(/^@+/, "");
+  if (!q || q.includes("@") || q.length < 1) {
+    hideDeskInviteSuggestions();
+    return;
+  }
+  const seq = ++vaultCollabSuggestSeq;
+  try {
+    const json = await apiJson(`/api/users/search?q=${encodeURIComponent(q)}`, { method: "GET" });
+    if (seq !== vaultCollabSuggestSeq) return;
+    const users = Array.isArray(json?.users) ? json.users : [];
+    if (!users.length) {
+      box.innerHTML = `<p class="desk-invite-popover__empty">No matching usernames.</p>`;
+      box.classList.remove("hidden");
+      return;
+    }
+    box.innerHTML = users
+      .map((u) => {
+        const handle = String(u.handle || "").replace(/^@+/, "");
+        const name = String(u.display_name || "").trim();
+        const uid = String(u.user_id || "");
+        return `<button type="button" class="desk-invite-popover__suggest" data-desk-invite-user="${escapeHtml(uid)}" data-desk-invite-handle="${escapeHtml(handle)}">
+          <span class="desk-invite-popover__suggest-handle">@${escapeHtml(handle)}</span>
+          ${name ? `<span class="desk-invite-popover__suggest-name">${escapeHtml(name)}</span>` : ""}
+        </button>`;
+      })
+      .join("");
+    box.classList.remove("hidden");
+  } catch {
+    if (seq === vaultCollabSuggestSeq) hideDeskInviteSuggestions();
+  }
+}
+
+function openDeskInvitePopover(projectId) {
+  const pid = projectId || centerStage.activeProjectId || state.projectId;
+  const pop = $("deskInvitePopover");
+  if (!pop) return;
   if (!pid) {
     window.alert("Open a vault first, then invite collaborators.");
     return;
   }
-  const ui = getProjectArtifactUi(pid);
-  ui.preferSetup = false;
-  ui.shellPage = "contents";
-  // Chronicle (sheet workspace) covers vault Settings — leave it so invite UI is visible.
-  if (ui.sheetSurface) {
-    ui.sheetSurface = false;
-    setSheetComposerDock(false);
+  if (!state.token) {
+    window.alert("Sign in to invite collaborators.");
+    return;
   }
-  ui.vaultHubTab = "settings";
-  ui.settingsPane = "collaborators";
-  ensureProjectTab(pid);
-  setActiveProject(pid);
-  requestAnimationFrame(() => {
-    setVaultSettingsPane(pid, "collaborators");
-    $("vaultSettingsAddPeoplePanel")?.classList.remove("hidden");
-    $("vaultHubPanelSettings")?.scrollIntoView?.({ block: "nearest" });
-    $("vaultSettingsCollaboratorQuery")?.focus?.();
+  const p = state.projects.find((x) => x.id === pid);
+  const vaultLabel = $("deskInviteVaultLabel");
+  if (vaultLabel) vaultLabel.textContent = p?.title || "Vault";
+  pop.dataset.projectId = pid;
+  const query = $("deskInviteQuery");
+  const userId = $("deskInviteUserId");
+  const msg = $("deskInviteMsg");
+  if (query) query.value = "";
+  if (userId) userId.value = "";
+  if (msg) msg.textContent = "";
+  hideDeskInviteSuggestions();
+  pop.hidden = false;
+  const btn = $("btnTitlebarInvite");
+  btn?.classList.add("active");
+  btn?.setAttribute("aria-expanded", "true");
+  requestAnimationFrame(() => query?.focus?.());
+}
+
+async function sendDeskInviteFromPopover() {
+  const pop = $("deskInvitePopover");
+  const projectId = String(pop?.dataset?.projectId || centerStage.activeProjectId || "").trim();
+  const msgEl = $("deskInviteMsg");
+  if (!projectId) {
+    if (msgEl) msgEl.textContent = "Open a vault first.";
+    return;
+  }
+  const userId = String($("deskInviteUserId")?.value || "").trim();
+  const query = String($("deskInviteQuery")?.value || "").trim();
+  const role = String($("deskInviteRole")?.value || "viewer").trim();
+  if (!userId && !query) {
+    if (msgEl) msgEl.textContent = "Enter a username or email.";
+    return;
+  }
+  if (msgEl) msgEl.textContent = "Sending…";
+  try {
+    const body = userId ? { user_id: userId, role } : { query, role };
+    const json = await apiJson(`/api/projects/${projectId}/collaborators`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    vaultCollaboratorsByProjectId[projectId] = null;
+    vaultPendingInvitesByProjectId[projectId] = null;
+    if (msgEl) {
+      msgEl.textContent =
+        json?.mode === "invited"
+          ? `Invite sent to ${String(json?.invite?.email || query)}.`
+          : `Added ${String(json?.collaborator?.handle ? `@${json.collaborator.handle}` : query)}.`;
+    }
+    if ($("deskInviteQuery")) $("deskInviteQuery").value = "";
+    if ($("deskInviteUserId")) $("deskInviteUserId").value = "";
+    hideDeskInviteSuggestions();
+  } catch (e) {
+    if (msgEl) msgEl.textContent = e instanceof Error ? e.message : "Failed to invite.";
+  }
+}
+
+function bindDeskInvitePopoverUi() {
+  $("deskInviteClose")?.addEventListener("click", () => closeDeskInvitePopover());
+  $("deskInviteSend")?.addEventListener("click", () => void sendDeskInviteFromPopover());
+  $("deskInviteQuery")?.addEventListener("input", () => {
+    const hidden = $("deskInviteUserId");
+    if (hidden) hidden.value = "";
+    const q = String($("deskInviteQuery")?.value || "");
+    if (vaultCollabSuggestTimer) clearTimeout(vaultCollabSuggestTimer);
+    vaultCollabSuggestTimer = setTimeout(() => {
+      void refreshDeskInviteSuggestions(q);
+    }, 180);
+  });
+  $("deskInviteQuery")?.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      hideDeskInviteSuggestions();
+      closeDeskInvitePopover();
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      void sendDeskInviteFromPopover();
+    }
+  });
+  $("deskInviteSuggestions")?.addEventListener("click", (e) => {
+    const btn = e.target?.closest?.("[data-desk-invite-user]");
+    if (!btn) return;
+    const uid = String(btn.getAttribute("data-desk-invite-user") || "").trim();
+    const handle = String(btn.getAttribute("data-desk-invite-handle") || "").trim();
+    const query = $("deskInviteQuery");
+    const hidden = $("deskInviteUserId");
+    if (query) query.value = handle ? `@${handle}` : uid;
+    if (hidden) hidden.value = uid;
+    hideDeskInviteSuggestions();
+  });
+  document.addEventListener("mousedown", (e) => {
+    const pop = $("deskInvitePopover");
+    if (!pop || pop.hidden) return;
+    if (e.target?.closest?.("#deskInvitePopover")) return;
+    if (e.target?.closest?.("#btnTitlebarInvite")) return;
+    closeDeskInvitePopover();
   });
 }
 
@@ -4400,6 +4541,11 @@ async function handleTitlebarInvite() {
   const ver = await ensureDesktopAppVersion();
   const versionOk = Boolean(ver && semverGte(ver, COLLAB_MIN_VERSION));
   updateCollabTitlebarChrome();
+  const pop = $("deskInvitePopover");
+  if (pop && !pop.hidden) {
+    closeDeskInvitePopover();
+    return;
+  }
   if (!signedIn) {
     window.alert(
       `Sign in to invite collaborators.\n\nUse Desk ${COLLAB_MIN_VERSION} or newer.`
@@ -4424,11 +4570,12 @@ async function handleTitlebarInvite() {
     void openProjectOnWeb("/pricing");
     return;
   }
-  if (!centerStage.activeProjectId) {
+  const pid = centerStage.activeProjectId || state.projectId;
+  if (!pid) {
     window.alert("Open a vault first, then invite collaborators.");
     return;
   }
-  openVaultCollaboratorsInvite(centerStage.activeProjectId);
+  openDeskInvitePopover(pid);
 }
 
 async function handleTitlebarTeamChat() {
@@ -5499,21 +5646,23 @@ async function openVaultSheetSurface(projectId, sheetHint) {
   if (!pid) return;
   let sheet = sheetHint && typeof sheetHint === "object" ? sheetHint : null;
   const hintPath = String(sheet?.path || "").trim();
+  const p = state.projects.find((x) => x.id === pid);
+  const fallbackTitle = String(p?.title || sheet?.name || "Vault").trim() || "Vault";
+
+  // Activate Chronicle immediately so Home cannot linger while sheet list loads.
   if (!hintPath) {
+    openSheetWorkspace(pid, sheet || { name: fallbackTitle, path: "", age: "" });
     try {
       await ensureRailVaultChildren(pid);
     } catch {
-      /* ignore — still open vault-level workspace */
+      /* ignore — vault-level Chronicle already open */
     }
+    if (centerStage.active !== "project" || centerStage.activeProjectId !== pid) return;
+    if (!getProjectArtifactUi(pid).sheetSurface) return;
     const data = railVaultChildrenById[pid];
     const firstSheet = Array.isArray(data?.sheets) && data.sheets.length ? data.sheets[0] : null;
-    if (firstSheet) {
-      sheet = firstSheet;
-    } else {
-      const p = state.projects.find((x) => x.id === pid);
-      const title = String(p?.title || "Vault").trim() || "Vault";
-      sheet = { name: title, path: "", age: "" };
-    }
+    if (firstSheet) openSheetWorkspace(pid, firstSheet);
+    return;
   }
   openSheetWorkspace(pid, sheet);
 }
@@ -5537,6 +5686,8 @@ function syncSheetWorkspaceUi(projectId) {
   const workspace = $("sheetWorkspace");
   const layout = $("contentsPageLayout");
   const shell = $("projectTabShell");
+  const setupSection = $("projectTabSetupSection");
+  const contentsSection = $("projectTabContentsSection");
   if (!pid || !workspace) return;
   const ui = getProjectArtifactUi(pid);
   if (ui.sheetSurface) {
@@ -5547,6 +5698,17 @@ function syncSheetWorkspaceUi(projectId) {
   workspace.classList.toggle("hidden", !open);
   if (layout) layout.classList.toggle("hidden", open);
   shell?.classList.toggle("project-tab-shell--sheet", open);
+  // Harden visibility: Chronicle must win even if renderProjectTab hasn't run yet.
+  if (open) {
+    setupSection?.classList.add("hidden");
+    contentsSection?.classList.remove("hidden");
+    const viewProj = $("viewProject");
+    const viewHome = $("viewHome");
+    if (centerStage.active === "project" && centerStage.activeProjectId === pid) {
+      viewProj?.classList.remove("hidden");
+      viewHome?.classList.add("hidden");
+    }
+  }
   // No commit composer under Chronicle — keep the stage clean.
   setSheetComposerDock(false);
   if (open) openCommitPanel(false);
@@ -10359,7 +10521,10 @@ function renderCenterStageTabs() {
         icon: "vault",
         statusLetter,
         active: isActive,
-        onClick: () => setActiveProject(pid),
+        onClick: () => {
+          // Vault tabs should open Chronicle, not leave Home / Design shell stuck.
+          void openVaultSheetSurface(pid);
+        },
         closable: () => closeProjectTab(pid),
       })
     );
@@ -13516,9 +13681,6 @@ function bindDeskUpdateUi() {
   $("deskUpdateModalLater")?.addEventListener("click", () => snoozeDeskUpdateModal());
   $("deskUpdateToastRestart")?.addEventListener("click", () => void installDeskUpdateAndRestart());
   $("deskUpdateToastDismiss")?.addEventListener("click", () => dismissDeskUpdateToast());
-  $("deskUpdateModal")?.addEventListener("click", (e) => {
-    if (e.target === $("deskUpdateModal")) snoozeDeskUpdateModal();
-  });
   $("deskUpdateStatusBtn")?.addEventListener("click", () => {
     if (deskUpdateState?.status === "ready") {
       void installDeskUpdateAndRestart();
@@ -14865,6 +15027,7 @@ function bindUi() {
   bindWelcomeHomeActions();
   bindVaultRepoChromeUi();
   bindDeskUpdateUi();
+  bindDeskInvitePopoverUi();
 
   $("btnProjectTabBindFolder")?.addEventListener("click", () => void triggerFolderPicker());
   $("btnProjectTabImportFolder")?.addEventListener("click", () => void runImportFolderScanAndStage());
