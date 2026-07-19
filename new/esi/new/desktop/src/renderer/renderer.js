@@ -5484,7 +5484,7 @@ function openSheetWorkspace(projectId, sheet) {
   setSheetComposerDock(true);
   const body = $("composerBody");
   if (body) {
-    body.placeholder = "Commit message, or note for this vault…";
+    body.placeholder = "Commit message for this vault…";
   }
   // Sync immediately (not only rAF) so the Chronicle shell is visible on first click.
   syncSheetWorkspaceUi(pid);
@@ -10516,30 +10516,18 @@ function renderCenterStage(opts = {}) {
   const showChrome = centerStage.active !== "home";
   setCenterStageChromeVisible(showChrome);
   renderCenterStageTabs();
+  // Split view chrome removed — always keep a unified single layout.
   if (elCenterStageSplitToggle) {
-    const isProject = centerStage.active === "project" && Boolean(centerStage.activeProjectId);
-    const ui = isProject ? getProjectArtifactUi(centerStage.activeProjectId) : null;
-    const onVaultContentsPage =
-      isProject &&
-      resolveVaultShellPage(centerStage.activeProjectId) === "contents" &&
-      normalizeVaultHubTab(ui?.vaultHubTab) === "code";
-    elCenterStageSplitToggle.classList.toggle("hidden", !onVaultContentsPage);
-    elCenterStageSplitToggle.classList.toggle("is-active", Boolean(ui?.mapContentSplit));
-    elCenterStageSplitToggle.setAttribute("aria-pressed", ui?.mapContentSplit ? "true" : "false");
-    elCenterStageSplitToggle.textContent = ui?.mapContentSplit ? "Single view" : "Split view";
-    elCenterStageSplitToggle.title = ui?.mapContentSplit
-      ? "Return to single project view"
-      : "Split project tab into map + content";
+    elCenterStageSplitToggle.classList.add("hidden");
+    elCenterStageSplitToggle.classList.remove("is-active");
+    elCenterStageSplitToggle.setAttribute("aria-pressed", "false");
   }
   if (elCenterStageSplitState) {
-    const isProject = centerStage.active === "project" && Boolean(centerStage.activeProjectId);
-    const ui = isProject ? getProjectArtifactUi(centerStage.activeProjectId) : null;
-    const onVaultContentsPage =
-      isProject &&
-      resolveVaultShellPage(centerStage.activeProjectId) === "contents" &&
-      normalizeVaultHubTab(ui?.vaultHubTab) === "code";
-    elCenterStageSplitState.classList.toggle("hidden", !onVaultContentsPage);
-    elCenterStageSplitState.textContent = ui?.mapContentSplit ? "Mode: split map/content" : "Mode: single";
+    elCenterStageSplitState.classList.add("hidden");
+  }
+  if (centerStage.active === "project" && centerStage.activeProjectId) {
+    const ui = getProjectArtifactUi(centerStage.activeProjectId);
+    if (ui?.mapContentSplit) ui.mapContentSplit = false;
   }
   renderCenterStageViews(opts);
 }
@@ -16303,39 +16291,25 @@ function bindUi() {
       renderProjectTab(pid);
     }
   });
-  $("projectTabSplitMapContent")?.addEventListener("click", () => {
-    if (!centerStage.activeProjectId) return;
-    const ui = getProjectArtifactUi(centerStage.activeProjectId);
-    ui.mapContentSplit = !ui.mapContentSplit;
-    // When split is enabled, we're viewing both; keep Content as the current tab
-    // so unsplitting behaves predictably.
-    if (ui.mapContentSplit) {
-      ui.tab = "content";
-      ui.contentSplit = false;
-    }
-    rerenderActiveProjectMap();
+  $("projectTabSplitMapContent")?.addEventListener("click", (e) => {
+    e?.preventDefault?.();
+    // Split view removed — keep unified single layout.
   });
-  elCenterStageSplitToggle?.addEventListener("click", () => {
-    if (!centerStage.activeProjectId) return;
-    const ui = getProjectArtifactUi(centerStage.activeProjectId);
-    ui.mapContentSplit = !ui.mapContentSplit;
-    if (ui.mapContentSplit) {
-      ui.tab = "content";
-      ui.contentSplit = false;
-    }
-    rerenderActiveProjectMap();
+  elCenterStageSplitToggle?.addEventListener("click", (e) => {
+    e?.preventDefault?.();
+    // Split view removed — keep unified single layout.
   });
   $("projectSplitLeftNavMap")?.addEventListener("click", () => {
     if (!centerStage.activeProjectId) return;
     const ui = getProjectArtifactUi(centerStage.activeProjectId);
-    ui.mapContentSplit = true;
+    ui.mapContentSplit = false;
     ui.tab = "map";
     rerenderActiveProjectMap();
   });
   $("projectSplitRightNavContent")?.addEventListener("click", () => {
     if (!centerStage.activeProjectId) return;
     const ui = getProjectArtifactUi(centerStage.activeProjectId);
-    ui.mapContentSplit = true;
+    ui.mapContentSplit = false;
     ui.tab = "content";
     rerenderActiveProjectMap();
   });

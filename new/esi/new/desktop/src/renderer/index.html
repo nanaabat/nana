@@ -1062,19 +1062,19 @@
         min-height: 0;
       }
       /* `.account-open` mirrors ESI rail open state; workspace (commit + vault center) stays visible beside the rail. */
+      /* Cursor folder-tab rail: no divider lines, dense list typography. */
       .account-sidebar {
         width: 0;
         transition: width 0.18s ease;
         overflow: hidden;
         flex-shrink: 0;
-        border-right: 1px solid transparent;
+        border-right: 0;
       }
       .account-sidebar.open {
-        width: 280px;
-        border-right-color: var(--border);
+        width: 260px;
       }
       .account-sidebar-inner {
-        width: 280px;
+        width: 260px;
         height: 100%;
         background: var(--bg-app);
         display: flex;
@@ -1085,8 +1085,8 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 10px 12px;
-        border-bottom: 1px solid var(--border);
+        padding: 8px 10px 4px;
+        border-bottom: 0;
         background: var(--bg-app);
       }
       .account-close-btn {
@@ -1111,25 +1111,26 @@
       .account-nav-stack {
         display: flex;
         flex-direction: column;
-        gap: 1px;
-        padding: 6px 8px 2px;
+        gap: 0;
+        padding: 2px 8px 4px;
       }
       .account-nav-btn {
         display: flex;
         align-items: center;
         gap: 8px;
         width: 100%;
-        padding: 6px 8px;
+        padding: 5px 8px;
         border: none;
         border-radius: 6px;
         background: transparent;
         color: var(--text);
-        font-size: 12px;
-        font-weight: 500;
+        font-size: 13px;
+        font-weight: 400;
         font-family: inherit;
         cursor: pointer;
         transition: background 0.12s ease;
         text-align: left;
+        line-height: 1.35;
       }
       .account-nav-btn:hover {
         background: var(--bg-hover);
@@ -1156,7 +1157,7 @@
         display: none !important;
       }
       .account-rail-section {
-        margin-bottom: 4px;
+        margin-bottom: 2px;
       }
       .account-tm-tools {
         display: inline-flex;
@@ -1166,17 +1167,17 @@
       .tm-list--rail {
         display: flex;
         flex-direction: column;
-        gap: 2px;
+        gap: 0;
       }
       .tm-vault {
-        border-radius: var(--radius-sm);
+        border-radius: 6px;
       }
       .tm-vault-row {
         display: flex;
         align-items: center;
         gap: 6px;
         width: 100%;
-        padding: 5px 6px;
+        padding: 4px 6px;
         border: none;
         border-radius: 6px;
         background: transparent;
@@ -1184,18 +1185,19 @@
         font: inherit;
         text-align: left;
         cursor: pointer;
+        min-height: 26px;
       }
       .tm-vault-row:hover {
-        background: var(--bg-hover);
+        background: rgba(255, 255, 255, 0.04);
       }
       .tm-vault.is-active > .tm-vault-row {
-        background: var(--bg-surface);
+        background: rgba(255, 255, 255, 0.08);
       }
       .tm-vault-chev {
-        width: 14px;
+        width: 12px;
         color: var(--dim);
         flex-shrink: 0;
-        font-size: 10px;
+        font-size: 9px;
         line-height: 1;
       }
       .tm-vault-ico {
@@ -1211,9 +1213,10 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        font-size: 12px;
-        font-weight: 500;
+        font-size: 13px;
+        font-weight: 400;
         letter-spacing: -0.01em;
+        line-height: 1.35;
       }
       .tm-vault-age {
         flex-shrink: 0;
@@ -1252,9 +1255,11 @@
       }
       .tm-vault-children {
         display: none;
-        padding: 2px 0 6px 18px;
+        padding: 0 0 2px 14px;
         flex-direction: column;
-        gap: 1px;
+        gap: 0;
+        border: 0;
+        box-shadow: none;
       }
       .tm-vault.is-open > .tm-vault-children {
         display: flex;
@@ -1262,20 +1267,23 @@
       .tm-child {
         display: flex;
         align-items: center;
-        gap: 8px;
-        padding: 5px 8px;
-        border-radius: var(--radius-sm);
+        gap: 6px;
+        padding: 3px 6px;
+        border-radius: 6px;
         color: var(--muted);
-        font-size: 12px;
+        font-size: 12.5px;
+        font-weight: 400;
         cursor: pointer;
         border: none;
         background: transparent;
         width: 100%;
         text-align: left;
         font-family: inherit;
+        min-height: 24px;
+        line-height: 1.35;
       }
       .tm-child:hover {
-        background: var(--bg-hover);
+        background: rgba(255, 255, 255, 0.04);
         color: var(--text);
       }
       .tm-child-ico {
@@ -1316,12 +1324,12 @@
       }
       .account-search-input {
         width: 100%;
-        padding: 6px 10px 6px 28px;
-        border: 1px solid var(--border);
+        padding: 5px 10px 5px 28px;
+        border: 0;
         border-radius: 6px;
-        background: var(--bg-app);
+        background: rgba(255, 255, 255, 0.04);
         color: var(--text);
-        font-size: 12px;
+        font-size: 12.5px;
         font-family: inherit;
       }
       .account-search-input::placeholder {
@@ -1329,7 +1337,8 @@
       }
       .account-search-input:focus {
         outline: none;
-        border-color: var(--border-focus);
+        background: rgba(255, 255, 255, 0.06);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
       }
       .account-brand {
         display: inline-flex;
@@ -1381,11 +1390,18 @@
       .account-scroll {
         flex: 1;
         overflow: auto;
-        padding: 6px 8px 8px;
+        padding: 2px 8px 8px;
         display: flex;
         flex-direction: column;
-        gap: 10px;
+        gap: 8px;
         min-height: 0;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+      }
+      .account-scroll::-webkit-scrollbar {
+        width: 0;
+        height: 0;
+        display: none;
       }
       .btn-new-commit {
         width: 100%;
@@ -1546,16 +1562,16 @@
       }
       .tm-label {
         font-size: 11px;
-        font-weight: 550;
-        letter-spacing: 0.01em;
+        font-weight: 500;
+        letter-spacing: 0;
         color: var(--dim);
-        margin-bottom: 4px;
+        margin: 2px 6px 4px;
         text-transform: none;
       }
       .tm-list {
-        font-size: 12px;
+        font-size: 13px;
         color: var(--muted);
-        line-height: 1.45;
+        line-height: 1.35;
       }
       .tm-item {
         padding: 10px 12px;
@@ -1635,8 +1651,8 @@
       }
       .account-foot {
         position: relative;
-        border-top: 1px solid var(--border);
-        padding: 8px;
+        border-top: 0;
+        padding: 6px 8px 8px;
         background: var(--bg-app);
       }
       .account-rail-dock {
@@ -1852,12 +1868,16 @@
         scrollbar-width: thin;
         flex: 1;
       }
+      /* Split view chrome removed — unified single layout only. */
       .center-stage-actions {
-        display: flex;
-        align-items: center;
-        padding: 0 8px 0 10px;
-        gap: 8px;
-        border-left: 1px solid rgba(255, 255, 255, 0.06);
+        display: none !important;
+      }
+      #centerStageSplitState,
+      #centerStageSplitToggle,
+      #centerStageEditorSplit,
+      #projectTabSplitMapContent,
+      #projectTabSplitStage {
+        display: none !important;
       }
       .center-stage-action-btn {
         min-width: 88px;
@@ -6724,20 +6744,20 @@
         padding: 8px 14px;
         font-weight: 600;
       }
-      /* Cursor-like docked aux panel (Chat / Critics / Vault) */
+      /* Cursor-like docked aux panel (Chat / Critics / Vault) — fits beside chronicle. */
       .desk-aux-panel {
         position: relative;
         z-index: 6;
         flex: 0 0 var(--desk-aux-panel-width, 360px);
         width: var(--desk-aux-panel-width, 360px);
         min-width: 280px;
-        max-width: min(720px, 52vw);
+        max-width: min(640px, 46vw);
         height: 100%;
         min-height: 0;
         display: flex;
         flex-direction: column;
-        border-left: 1px solid var(--border-strong);
-        background: var(--bg-panel);
+        border-left: 1px solid rgba(255, 255, 255, 0.06);
+        background: var(--bg-app);
         color: var(--text);
       }
       .desk-aux-panel[hidden] {
@@ -7501,8 +7521,9 @@
         overflow: hidden;
       }
       .sheet-workspace {
+        --sheet-right-rail-w: 248px;
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(220px, 260px);
+        grid-template-columns: minmax(0, 1fr) var(--sheet-right-rail-w);
         gap: 0;
         flex: 1;
         min-height: 0;
@@ -7517,7 +7538,7 @@
         display: none;
       }
       .sheet-workspace__main {
-        --desk-tm-col: min(54rem, 100%);
+        --desk-tm-col: min(48rem, 100%);
         min-width: 0;
         min-height: 0;
         height: 100%;
@@ -7525,7 +7546,7 @@
         flex-direction: column;
         align-items: center;
         border: 0;
-        padding: 10px 28px 12px;
+        padding: 8px 20px 8px;
         overflow: hidden;
       }
       .sheet-workspace__head {
@@ -7575,7 +7596,7 @@
         align-items: center;
         overflow-x: hidden;
         overflow-y: auto;
-        padding: 0 0 168px;
+        padding: 0 0 132px;
         overscroll-behavior: contain;
         scrollbar-width: none;
         -ms-overflow-style: none;
@@ -8025,6 +8046,7 @@
         line-height: 1.55;
         color: var(--desk-tm-mute);
       }
+      /* Cursor agent-panel style: airy list, no section rules. */
       .sheet-right-rail {
         min-width: 0;
         min-height: 0;
@@ -8033,8 +8055,9 @@
         flex-direction: column;
         background: transparent;
         border: 0;
-        padding: 10px 4px 24px 12px;
-        gap: 18px;
+        border-left: 0;
+        padding: 14px 10px 28px 8px;
+        gap: 22px;
         overflow-x: hidden;
         overflow-y: auto;
         overscroll-behavior: contain;
@@ -8047,44 +8070,47 @@
         display: none;
       }
       .sheet-rail-label {
-        margin: 0 0 4px;
-        padding: 0 8px;
+        margin: 0 0 8px;
+        padding: 0 10px;
         font-size: 11px;
         font-weight: 500;
         letter-spacing: 0;
-        color: var(--muted);
+        color: var(--dim);
         text-transform: none;
       }
       .sheet-rail-list {
         display: flex;
         flex-direction: column;
-        gap: 1px;
+        gap: 2px;
       }
       .sheet-rail-item {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 10px;
         width: 100%;
         text-align: left;
         border: 0;
         background: transparent;
         color: var(--text);
-        font-size: 12.5px;
-        padding: 6px 8px;
-        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 400;
+        padding: 8px 10px;
+        border-radius: 8px;
         cursor: pointer;
+        line-height: 1.35;
+        min-height: 32px;
       }
       .sheet-rail-item:hover {
         background: rgba(255, 255, 255, 0.04);
       }
       .sheet-rail-item.is-active {
-        background: rgba(255, 255, 255, 0.06);
+        background: rgba(255, 255, 255, 0.07);
       }
       .sheet-rail-item__ico {
         width: 14px;
         opacity: 0.55;
         flex-shrink: 0;
-        font-size: 11px;
+        font-size: 12px;
       }
       .sheet-rail-item__label {
         min-width: 0;
@@ -8097,8 +8123,8 @@
         min-height: 0;
         overflow: visible;
         border: 0;
-        padding: 4px 8px 0;
-        font-size: 12px;
+        padding: 2px 10px 0;
+        font-size: 12.5px;
         color: var(--muted);
         line-height: 1.45;
       }
@@ -8120,18 +8146,22 @@
       .sheet-rail-panel .cp-hint {
         margin: 0 0 8px;
       }
-      /* Composer = the text box only (Cursor follow-up bar), not a side panel chrome. */
+      /* Composer = commit text box under Chronicle (Cursor follow-up bar). */
+      #workspaceMain.sheet-composer-dock {
+        --sheet-right-rail-w: 248px;
+        --desk-tm-col-w: 48rem;
+      }
       #workspaceMain.sheet-composer-dock #commitSidePanel.open {
         position: absolute;
-        left: 24px;
-        right: calc(24px + var(--desk-aux-panel-occupied, 0px));
-        bottom: 14px;
+        left: 20px;
+        right: calc(12px + var(--desk-aux-panel-occupied, 0px) + var(--sheet-right-rail-w, 248px));
+        bottom: 12px;
         top: auto;
-        width: min(54rem, calc(100% - 48px - var(--desk-aux-panel-occupied, 0px)));
-        max-width: 54rem;
+        width: auto;
+        max-width: var(--desk-tm-col-w, 48rem);
         margin: 0 auto;
         height: auto;
-        max-height: min(38vh, 360px);
+        max-height: min(34vh, 320px);
         z-index: 45;
         border-radius: 0;
         box-shadow: none;
@@ -8139,7 +8169,7 @@
         background: transparent;
       }
       #workspaceMain.sheet-composer-dock #commitSidePanel.open .commit-side-panel-inner {
-        max-height: min(38vh, 360px);
+        max-height: min(34vh, 320px);
         overflow: visible;
         background: transparent;
         border: 0;
@@ -8164,27 +8194,44 @@
         box-shadow: none;
       }
       #workspaceMain.sheet-composer-dock #commitSidePanel.open #commitChrome .composer-ref-card {
-        border-radius: 999px;
+        border-radius: 14px;
         border: 1px solid rgba(255, 255, 255, 0.12);
-        background: rgba(28, 28, 28, 0.92);
-        box-shadow: none;
+        background: rgba(28, 28, 28, 0.96);
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
       }
       #workspaceMain.sheet-composer-dock #commitSidePanel.open #commitChrome .composer-ref-top {
         display: none;
       }
-      /* Composer overlays the chronicle pane; do not grow the whole stage. */
+      /* Composer overlays the chronicle column only; do not grow the whole stage. */
       #workspaceMain.sheet-composer-dock .center-stage {
         padding-bottom: 0;
       }
       #workspaceMain.sheet-composer-dock.commit-dock-right #commitSidePanel.open {
-        left: 24px;
-        right: calc(24px + var(--desk-aux-panel-occupied, 0px));
+        left: 20px;
+        right: calc(12px + var(--desk-aux-panel-occupied, 0px) + var(--sheet-right-rail-w, 248px));
+      }
+      /* When Chat/Critics/Vault aux opens, shrink the chronicle column so everything fits. */
+      #workspaceMain.desk-aux-open.sheet-composer-dock {
+        --desk-tm-col-w: min(42rem, 100%);
+        --sheet-right-rail-w: 220px;
+      }
+      #workspaceMain.desk-aux-open .sheet-workspace {
+        --sheet-right-rail-w: 220px;
+      }
+      #workspaceMain.desk-aux-open .sheet-workspace__main {
+        --desk-tm-col: min(42rem, 100%);
+        padding-left: 12px;
+        padding-right: 12px;
       }
       @media (max-width: 1100px) {
         .sheet-workspace {
+          --sheet-right-rail-w: 0px;
           grid-template-columns: 1fr;
           grid-template-rows: minmax(0, 1fr) auto;
           overflow-y: hidden;
+        }
+        #workspaceMain.sheet-composer-dock {
+          --sheet-right-rail-w: 0px;
         }
         .sheet-workspace__main {
           border: 0;
@@ -8195,12 +8242,13 @@
         .sheet-right-rail {
           padding-left: 4px;
           height: auto;
-          max-height: 40vh;
+          max-height: 36vh;
         }
-        #workspaceMain.sheet-composer-dock #commitSidePanel.open {
+        #workspaceMain.sheet-composer-dock #commitSidePanel.open,
+        #workspaceMain.sheet-composer-dock.commit-dock-right #commitSidePanel.open {
           left: 16px;
-          right: 16px;
-          width: min(54rem, calc(100% - 32px));
+          right: calc(16px + var(--desk-aux-panel-occupied, 0px));
+          width: auto;
           max-width: none;
         }
       }
@@ -10164,9 +10212,9 @@
         display: flex;
         flex-direction: column;
         gap: 8px;
-        padding: 0 8px 8px 18px;
-        border-left: 1px solid var(--border);
-        margin-left: 20px;
+        padding: 0 8px 8px 14px;
+        border-left: 0;
+        margin-left: 12px;
       }
       .vault-lane-details {
         border: 1px solid rgba(255, 255, 255, 0.08);
@@ -10341,10 +10389,10 @@
       }
       .tm-tree-item--dir > .tm-tree-list {
         margin-left: 0;
-        padding-left: 10px;
-        border-left: 1px solid rgba(255, 255, 255, 0.07);
-        margin-top: 2px;
-        margin-bottom: 4px;
+        padding-left: 12px;
+        border-left: 0;
+        margin-top: 1px;
+        margin-bottom: 2px;
       }
       .tm-tree-row {
         display: flex;
@@ -10363,14 +10411,7 @@
         cursor: pointer;
       }
       .tm-tree-rail {
-        width: 10px;
-        height: 10px;
-        flex-shrink: 0;
-        border-left: 2px solid rgba(121, 192, 255, 0.35);
-        border-bottom: 2px solid rgba(121, 192, 255, 0.25);
-        border-radius: 0 0 0 3px;
-        margin-right: 2px;
-        opacity: 0.85;
+        display: none;
       }
       .tm-tree-folder {
         color: #b8d4f0;
