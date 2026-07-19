@@ -6691,31 +6691,176 @@
         font-size: 12px;
         padding: 7px 14px;
       }
-      /* Cursor-style feature announcement when an update is ready */
+      /* Side announcement — no full-screen blur / modal trap */
       .desk-update-modal {
         position: fixed;
-        inset: 0;
+        top: auto;
+        left: auto;
+        right: 18px;
+        bottom: 18px;
         z-index: 240;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 24px;
-        background: rgba(0, 0, 0, 0.55);
-        backdrop-filter: blur(6px);
+        display: block;
+        padding: 0;
+        width: auto;
+        height: auto;
+        background: transparent;
+        backdrop-filter: none;
+        pointer-events: none;
       }
       .desk-update-modal[hidden] {
         display: none !important;
       }
       .desk-update-modal__card {
         position: relative;
-        width: min(420px, calc(100vw - 40px));
+        pointer-events: auto;
+        width: min(360px, calc(100vw - 36px));
         padding: 0;
-        border-radius: 18px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
         background: #f4f4f5;
-        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+        box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
         color: #111;
         overflow: hidden;
+      }
+      /* Titlebar invite: compact side popover (email / @ search) */
+      .desk-invite-popover {
+        position: fixed;
+        top: calc(var(--titlebar-h) + 6px);
+        right: 72px;
+        z-index: 260;
+        width: min(340px, calc(100vw - 24px));
+        padding: 12px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: var(--bg-elevated);
+        box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+        color: var(--text);
+      }
+      .desk-invite-popover[hidden] {
+        display: none !important;
+      }
+      .desk-invite-popover__head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+      .desk-invite-popover__title {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+      .desk-invite-popover__vault {
+        margin: 2px 0 0;
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .desk-invite-popover__close {
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        width: 28px;
+        height: 28px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 16px;
+        line-height: 1;
+      }
+      .desk-invite-popover__close:hover {
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--text);
+      }
+      .desk-invite-popover__row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .desk-invite-popover__field {
+        position: relative;
+        flex: 1;
+        min-width: 0;
+      }
+      .desk-invite-popover__input,
+      .desk-invite-popover__select {
+        width: 100%;
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: var(--bg-app);
+        color: var(--text);
+        font: inherit;
+        font-size: 13px;
+      }
+      .desk-invite-popover__select {
+        max-width: 120px;
+        flex-shrink: 0;
+      }
+      .desk-invite-popover__input:focus,
+      .desk-invite-popover__select:focus {
+        outline: none;
+        border-color: rgba(255, 255, 255, 0.28);
+      }
+      .desk-invite-popover__suggestions {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: calc(100% + 4px);
+        z-index: 3;
+        max-height: 180px;
+        overflow: auto;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: var(--bg-elevated);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+      }
+      .desk-invite-popover__suggestions.hidden {
+        display: none !important;
+      }
+      .desk-invite-popover__suggest {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        width: 100%;
+        text-align: left;
+        border: 0;
+        background: transparent;
+        color: var(--text);
+        padding: 8px 10px;
+        cursor: pointer;
+        font: inherit;
+        font-size: 12.5px;
+      }
+      .desk-invite-popover__suggest:hover {
+        background: rgba(255, 255, 255, 0.06);
+      }
+      .desk-invite-popover__suggest-handle {
+        font-weight: 600;
+      }
+      .desk-invite-popover__suggest-name,
+      .desk-invite-popover__empty {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .desk-invite-popover__empty {
+        margin: 0;
+        padding: 8px 10px;
+      }
+      .desk-invite-popover__actions {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 10px;
+      }
+      .desk-invite-popover__actions .btn-primary {
+        font-size: 12.5px;
+        padding: 7px 12px;
+      }
+      .desk-invite-popover__msg {
+        margin: 8px 0 0;
+        min-height: 1.2em;
+        font-size: 12px;
+        color: var(--muted);
       }
       .desk-update-modal__close {
         position: absolute;
@@ -6737,11 +6882,11 @@
       }
       .desk-update-modal__hero {
         position: relative;
-        padding: 28px 22px 18px;
+        padding: 20px 18px 14px;
         background:
           radial-gradient(ellipse 80% 70% at 50% 0%, rgba(255, 255, 255, 0.55), transparent 70%),
           linear-gradient(165deg, #d7dbe3 0%, #c3c8d2 48%, #b7bcc8 100%);
-        min-height: 148px;
+        min-height: 118px;
       }
       .desk-update-modal__hero-card {
         margin: 0 auto;
@@ -11400,6 +11545,9 @@
           id="btnTitlebarInvite"
           title="Invite collaborators"
           aria-label="Invite collaborators"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-controls="deskInvitePopover"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="9" cy="8" r="3" />
@@ -11477,7 +11625,7 @@
       </div>
     </div>
 
-    <div id="deskUpdateModal" class="desk-update-modal no-drag" role="dialog" aria-modal="true" aria-labelledby="deskUpdateModalTitle" hidden>
+    <div id="deskUpdateModal" class="desk-update-modal no-drag" role="dialog" aria-modal="false" aria-labelledby="deskUpdateModalTitle" hidden>
       <div class="desk-update-modal__card">
         <button type="button" class="desk-update-modal__close" id="deskUpdateModalLater" title="Later" aria-label="Dismiss update">×</button>
         <div class="desk-update-modal__hero" aria-hidden="true">
@@ -11517,6 +11665,46 @@
           <button type="button" class="btn-primary" id="deskUpdateModalRestart">Restart to update</button>
         </div>
       </div>
+    </div>
+
+    <div
+      id="deskInvitePopover"
+      class="desk-invite-popover no-drag"
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby="deskInviteTitle"
+      hidden
+    >
+      <div class="desk-invite-popover__head">
+        <div>
+          <p class="desk-invite-popover__title" id="deskInviteTitle">Invite collaborator</p>
+          <p class="desk-invite-popover__vault" id="deskInviteVaultLabel">Vault</p>
+        </div>
+        <button type="button" class="desk-invite-popover__close" id="deskInviteClose" aria-label="Close invite">×</button>
+      </div>
+      <div class="desk-invite-popover__row">
+        <div class="desk-invite-popover__field">
+          <input
+            id="deskInviteQuery"
+            class="desk-invite-popover__input"
+            type="text"
+            placeholder="@username or email"
+            autocomplete="off"
+          />
+          <div id="deskInviteSuggestions" class="desk-invite-popover__suggestions hidden"></div>
+          <input type="hidden" id="deskInviteUserId" value="" />
+        </div>
+        <select id="deskInviteRole" class="desk-invite-popover__select" aria-label="Role">
+          <option value="viewer">Viewer</option>
+          <option value="contributor">Contributor</option>
+          <option value="reviewer">Reviewer</option>
+          <option value="maintainer">Maintainer</option>
+        </select>
+      </div>
+      <div class="desk-invite-popover__actions">
+        <button type="button" class="btn-primary" id="deskInviteSend">Send invite</button>
+      </div>
+      <p class="desk-invite-popover__msg" id="deskInviteMsg" aria-live="polite"></p>
     </div>
 
     <div id="deskUpdateToast" class="desk-update-toast no-drag" role="status" aria-live="polite" hidden>
