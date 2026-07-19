@@ -1,7 +1,7 @@
 # Esi Desktop current UI/UX (living doc)
 
 **App path:** `new/desktop/`  
-**Last updated:** 2026-03-22 (**0.6.4** command registry for 2D/3D Explorer + `/` slash commands; **Layer** + **OOO**)
+**Last updated:** 2026-07-19 (**0.7.55** sheet workspace: Chronicle body + Cursor-like composer dock + right rail tabs)
 
 Update this file whenever desktop chrome, flows, or renderer behavior changes.
 
