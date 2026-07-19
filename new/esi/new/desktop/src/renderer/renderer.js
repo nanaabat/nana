@@ -2002,6 +2002,8 @@ let vaultQuickAddrMode = "name";
 
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
+/** Keep in sync with package.json — fallback when IPC version is unavailable. */
+const DESK_PACKAGE_VERSION = "0.7.67";
 let desktopAppVersion = null;
 let authRecoveryInFlight = false;
 let authRefreshInFlight = null;
@@ -4103,8 +4105,10 @@ function updateCollabTitlebarChrome() {
   const btnChat = $("btnTitlebarTeamChat");
   if (!btnInvite || !btnChat) return;
   const signedIn = Boolean(state.token);
-  const ver = desktopAppVersion;
-  const versionOk = ver && semverGte(ver, COLLAB_MIN_VERSION);
+  const ver =
+    desktopAppVersion ||
+    (typeof window.esiDesktopApi === "object" && window.esiDesktopApi ? DESK_PACKAGE_VERSION : null);
+  const versionOk = Boolean(ver && semverGte(ver, COLLAB_MIN_VERSION));
   const collabOk = canUseDeskVaultCollaboration(state.plan);
   const ready = signedIn && versionOk;
   for (const btn of [btnInvite, btnChat]) {
@@ -4388,10 +4392,11 @@ async function openDeskAuxPanel(tab = "chat", projectId) {
   setDeskAuxOpen(true, tab);
 }
 
-function handleTitlebarInvite() {
+async function handleTitlebarInvite() {
   const signedIn = Boolean(state.token);
-  const ver = desktopAppVersion;
-  const versionOk = ver && semverGte(ver, COLLAB_MIN_VERSION);
+  const ver = await ensureDesktopAppVersion();
+  const versionOk = Boolean(ver && semverGte(ver, COLLAB_MIN_VERSION));
+  updateCollabTitlebarChrome();
   if (!signedIn) {
     window.alert(
       `Sign in to invite collaborators.\n\nUse Desk ${COLLAB_MIN_VERSION} or newer.`
@@ -4423,10 +4428,11 @@ function handleTitlebarInvite() {
   openVaultCollaboratorsInvite(centerStage.activeProjectId);
 }
 
-function handleTitlebarTeamChat() {
+async function handleTitlebarTeamChat() {
   const signedIn = Boolean(state.token);
-  const ver = desktopAppVersion;
-  const versionOk = ver && semverGte(ver, COLLAB_MIN_VERSION);
+  const ver = await ensureDesktopAppVersion();
+  const versionOk = Boolean(ver && semverGte(ver, COLLAB_MIN_VERSION));
+  updateCollabTitlebarChrome();
   if (!signedIn) {
     window.alert(`Sign in to use team chat.\n\nUse Desk ${COLLAB_MIN_VERSION} or newer.`);
     return;
@@ -4448,20 +4454,17 @@ function handleTitlebarTeamChat() {
   // Free owners cannot chat; Free collaborators on a paid vault still can (API enforces owner plan).
   // Critics / Vault tabs still open for context; Chat send is gated by the API.
   if (!canUseDeskVaultCollaboration(state.plan)) {
-    void (async () => {
-      try {
-        const info = await fetchVaultCollaborators(centerStage.activeProjectId);
-        if (info.role === "owner" || info.role === "none") {
-          // Still open Critics/Vault; Chat will show API error if they send.
-          void openDeskAuxPanel("vault", centerStage.activeProjectId);
-          return;
-        }
-      } catch {
+    try {
+      const info = await fetchVaultCollaborators(centerStage.activeProjectId);
+      if (info.role === "owner" || info.role === "none") {
         void openDeskAuxPanel("vault", centerStage.activeProjectId);
         return;
       }
-      void openVaultTeamChat(centerStage.activeProjectId);
-    })();
+    } catch {
+      void openDeskAuxPanel("vault", centerStage.activeProjectId);
+      return;
+    }
+    void openVaultTeamChat(centerStage.activeProjectId);
     return;
   }
   void openVaultTeamChat(centerStage.activeProjectId);
@@ -5346,7 +5349,7 @@ function renderSheetChronicleMachine(projectId) {
         <span class="desk-tm-machine__corner desk-tm-machine__corner--bl" aria-hidden="true"></span>
         <span class="desk-tm-machine__corner desk-tm-machine__corner--br" aria-hidden="true"></span>
         <div class="desk-tm-machine__screen desk-tm-machine__screen--empty">
-          <p class="desk-tm-machine__empty-copy">Waiting for first History sync. Run OooConnect in Rhino, or Seal a note below.</p>
+          <p class="desk-tm-machine__empty-copy">Waiting for first History sync. Run OooConnect in Rhino, or Seal from the linked folder.</p>
         </div>
       </div>
       <div class="desk-tm__footer">
@@ -5480,12 +5483,9 @@ function openSheetWorkspace(projectId, sheet) {
   updateCommitChromeEnabled();
   ensureProjectTab(pid);
   setActiveProject(pid);
+  // Chronicle is a Time Machine page — no commit textbox overlay.
   openCommitPanel(false);
-  setSheetComposerDock(true);
-  const body = $("composerBody");
-  if (body) {
-    body.placeholder = "Commit message for this vault…";
-  }
+  setSheetComposerDock(false);
   // Sync immediately (not only rAF) so the Chronicle shell is visible on first click.
   syncSheetWorkspaceUi(pid);
   void refreshSheetChronicle(pid);
@@ -5553,7 +5553,9 @@ function syncSheetWorkspaceUi(projectId) {
   workspace.classList.toggle("hidden", !open);
   if (layout) layout.classList.toggle("hidden", open);
   shell?.classList.toggle("project-tab-shell--sheet", open);
-  setSheetComposerDock(open);
+  // No commit composer under Chronicle — keep the stage clean.
+  setSheetComposerDock(false);
+  if (open) openCommitPanel(false);
   if (!open) return;
 
   const title = $("sheetWorkspaceTitle");
@@ -8402,14 +8404,23 @@ function compareSemver(a, b) {
 
 async function ensureDesktopAppVersion() {
   if (desktopAppVersion) return String(desktopAppVersion);
-  if (typeof window.esiDesktopApi?.getAppVersion !== "function") return "";
-  try {
-    const v = String((await window.esiDesktopApi.getAppVersion()) || "").trim();
-    if (v) desktopAppVersion = v;
-    return v;
-  } catch {
-    return "";
+  if (typeof window.esiDesktopApi?.getAppVersion === "function") {
+    try {
+      const v = String((await window.esiDesktopApi.getAppVersion()) || "").trim();
+      if (v) {
+        desktopAppVersion = v;
+        return v;
+      }
+    } catch {
+      /* fall through to package fallback */
+    }
   }
+  // Electron Desk builds should never get stuck on "unknown" and block invite/chat.
+  if (typeof window.esiDesktopApi === "object" && window.esiDesktopApi) {
+    desktopAppVersion = DESK_PACKAGE_VERSION;
+    return DESK_PACKAGE_VERSION;
+  }
+  return "";
 }
 
 async function fetchDeskFeedLatestVersion() {
@@ -16824,17 +16835,9 @@ setCenterStageView("home");
 setCommitPanelOpen(false);
 void (async () => {
   const el = $("composerBuildStamp");
-  if (typeof window.esiDesktopApi?.getAppVersion !== "function") {
-    updateCollabTitlebarChrome();
-    return;
-  }
-  try {
-    const v = await window.esiDesktopApi.getAppVersion();
-    desktopAppVersion = v;
-    if (el) el.textContent = `UI ${v} · chat-style composer`;
-  } catch {
-    desktopAppVersion = null;
-    if (el) el.textContent = "chat-style composer";
+  const v = await ensureDesktopAppVersion();
+  if (el) {
+    el.textContent = v ? `UI ${v} · chat-style composer` : "chat-style composer";
   }
   updateCollabTitlebarChrome();
 })();

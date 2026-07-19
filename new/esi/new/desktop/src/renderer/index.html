@@ -1062,16 +1062,17 @@
         min-height: 0;
       }
       /* `.account-open` mirrors ESI rail open state; workspace (commit + vault center) stays visible beside the rail. */
-      /* Cursor folder-tab rail: no divider lines, dense list typography. */
+      /* Cursor folder-tab rail: no item rules; one soft line separates rail from main. */
       .account-sidebar {
         width: 0;
         transition: width 0.18s ease;
         overflow: hidden;
         flex-shrink: 0;
-        border-right: 0;
+        border-right: 1px solid transparent;
       }
       .account-sidebar.open {
         width: 260px;
+        border-right-color: rgba(255, 255, 255, 0.08);
       }
       .account-sidebar-inner {
         width: 260px;
@@ -7534,6 +7535,9 @@
         background: transparent;
         align-items: stretch;
       }
+      .sheet-workspace__main + .sheet-right-rail {
+        border-left: 1px solid rgba(255, 255, 255, 0.08);
+      }
       .sheet-workspace.hidden {
         display: none;
       }
@@ -7596,7 +7600,7 @@
         align-items: center;
         overflow-x: hidden;
         overflow-y: auto;
-        padding: 0 0 132px;
+        padding: 0 0 28px;
         overscroll-behavior: contain;
         scrollbar-width: none;
         -ms-overflow-style: none;
@@ -8146,75 +8150,12 @@
       .sheet-rail-panel .cp-hint {
         margin: 0 0 8px;
       }
-      /* Composer = commit text box under Chronicle (Cursor follow-up bar). */
-      #workspaceMain.sheet-composer-dock {
-        --sheet-right-rail-w: 248px;
-        --desk-tm-col-w: 48rem;
-      }
-      #workspaceMain.sheet-composer-dock #commitSidePanel.open {
-        position: absolute;
-        left: 20px;
-        right: calc(12px + var(--desk-aux-panel-occupied, 0px) + var(--sheet-right-rail-w, 248px));
-        bottom: 12px;
-        top: auto;
-        width: auto;
-        max-width: var(--desk-tm-col-w, 48rem);
-        margin: 0 auto;
-        height: auto;
-        max-height: min(34vh, 320px);
-        z-index: 45;
-        border-radius: 0;
-        box-shadow: none;
-        border: 0;
-        background: transparent;
-      }
-      #workspaceMain.sheet-composer-dock #commitSidePanel.open .commit-side-panel-inner {
-        max-height: min(34vh, 320px);
-        overflow: visible;
-        background: transparent;
-        border: 0;
-        box-shadow: none;
-      }
-      #workspaceMain.sheet-composer-dock #commitSidePanel.open .commit-panel-header,
-      #workspaceMain.sheet-composer-dock #commitSidePanel.open .commit-tabs-bar,
-      #workspaceMain.sheet-composer-dock #commitSidePanel.open #composerChatStatus {
+      /* Chronicle page: no commit textbox — hide composer while Time Machine is open. */
+      #workspaceMain:has(.project-tab-shell--sheet) #commitSidePanel,
+      #workspaceMain:has(.project-tab-shell--sheet) #commitSideResizeHandle {
         display: none !important;
       }
-      #workspaceMain.sheet-composer-dock #commitSidePanel.open .commit-panel-body,
-      #workspaceMain.sheet-composer-dock #commitSidePanel.open .commit-editor-area,
-      #workspaceMain.sheet-composer-dock #commitSidePanel.open .commit-dock {
-        background: transparent !important;
-        border: 0 !important;
-        box-shadow: none !important;
-        padding: 0 !important;
-      }
-      #workspaceMain.sheet-composer-dock #commitSidePanel.open #commitChrome.commit-panel-composer {
-        background: transparent;
-        border: 0;
-        box-shadow: none;
-      }
-      #workspaceMain.sheet-composer-dock #commitSidePanel.open #commitChrome .composer-ref-card {
-        border-radius: 14px;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        background: rgba(28, 28, 28, 0.96);
-        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
-      }
-      #workspaceMain.sheet-composer-dock #commitSidePanel.open #commitChrome .composer-ref-top {
-        display: none;
-      }
-      /* Composer overlays the chronicle column only; do not grow the whole stage. */
-      #workspaceMain.sheet-composer-dock .center-stage {
-        padding-bottom: 0;
-      }
-      #workspaceMain.sheet-composer-dock.commit-dock-right #commitSidePanel.open {
-        left: 20px;
-        right: calc(12px + var(--desk-aux-panel-occupied, 0px) + var(--sheet-right-rail-w, 248px));
-      }
       /* When Chat/Critics/Vault aux opens, shrink the chronicle column so everything fits. */
-      #workspaceMain.desk-aux-open.sheet-composer-dock {
-        --desk-tm-col-w: min(42rem, 100%);
-        --sheet-right-rail-w: 220px;
-      }
       #workspaceMain.desk-aux-open .sheet-workspace {
         --sheet-right-rail-w: 220px;
       }
@@ -8230,26 +8171,20 @@
           grid-template-rows: minmax(0, 1fr) auto;
           overflow-y: hidden;
         }
-        #workspaceMain.sheet-composer-dock {
-          --sheet-right-rail-w: 0px;
-        }
         .sheet-workspace__main {
           border: 0;
           padding-left: 16px;
           padding-right: 16px;
           min-height: 0;
         }
+        .sheet-workspace__main + .sheet-right-rail {
+          border-left: 0;
+          border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
         .sheet-right-rail {
           padding-left: 4px;
           height: auto;
           max-height: 36vh;
-        }
-        #workspaceMain.sheet-composer-dock #commitSidePanel.open,
-        #workspaceMain.sheet-composer-dock.commit-dock-right #commitSidePanel.open {
-          left: 16px;
-          right: calc(16px + var(--desk-aux-panel-occupied, 0px));
-          width: auto;
-          max-width: none;
         }
       }
       .contents-main-column {
