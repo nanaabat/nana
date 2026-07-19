@@ -94,6 +94,8 @@ mustContain("src/renderer/index.html", [
   "deskInvitePopover",
   "deskInviteQuery",
   "deskInviteSend",
+  "Loading Chronicle…",
+  "min-height: min(52vh, 420px)",
 ]);
 mustContain("src/renderer/renderer.js", [
   "EsiGos",
@@ -110,6 +112,7 @@ mustContain("src/renderer/renderer.js", [
   "handleTitlebarTeamChat",
   'title.textContent = vaultTitle',
   "setSheetComposerDock(true)",
+  "renderSheetChronicleMachine(pid)",
   "maybeShowDeskWhatsNew",
   "showDeskWhatsNewAnnounce",
   "LS_DESK_WHATS_NEW",
