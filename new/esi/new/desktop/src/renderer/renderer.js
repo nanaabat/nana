@@ -5044,6 +5044,38 @@ function patchSheetChronicleMachine(projectId) {
   });
 }
 
+function sheetChronicleCommandParts(label) {
+  const raw = String(label || "Action").trim();
+  const colon = raw.indexOf(":");
+  if (colon === -1) return { command: raw, detail: "" };
+  return {
+    command: raw.slice(0, colon).trim() || raw,
+    detail: raw.slice(colon + 1).trim(),
+  };
+}
+
+function shortChronicleBranchLabel(branch) {
+  const raw = String(branch || "main").trim() || "main";
+  // Collapse noisy fork labels like "main · child (from GumballTransform…)"
+  const cleaned = raw
+    .replace(/\s+/g, " ")
+    .replace(/\(from[^)]*\)/gi, "")
+    .replace(/\s*[·|—-]\s*/g, " · ")
+    .trim();
+  if (cleaned.length <= 22) return cleaned;
+  return `${cleaned.slice(0, 20)}…`;
+}
+
+function sheetChronicleFrameChip(frame) {
+  if (frame?.eventKind === "action") {
+    const cmd = sheetChronicleCommandParts(frame.label).command;
+    const token = cmd.split(/\s+/)[0] || "CMD";
+    return token.length > 8 ? `${token.slice(0, 7)}…` : token;
+  }
+  const ext = String(frame?.ext || "file").replace(/^\./, "");
+  return ext.toUpperCase().slice(0, 6);
+}
+
 function sheetChronicleViewportHtml(frame, versionLabel) {
   if (frame?.previewUrl && frame.previewKind === "video") {
     return `<video src="${escapeHtml(frame.previewUrl)}" class="desk-tm-machine__project-img" muted playsinline autoplay loop></video>`;
@@ -5056,11 +5088,14 @@ function sheetChronicleViewportHtml(frame, versionLabel) {
     frame?.fileKind ||
     (frame?.eventKind === "action" ? "Rhino command" : "Design file");
   if (!frame?.previewUrl && frame?.eventKind === "action") {
+    const parts = sheetChronicleCommandParts(frame.label);
     return `<div class="desk-tm-machine__project-file">
       <p class="desk-tm-machine__file-kind">OOO History</p>
-      <p class="desk-tm-machine__file-name">${escapeHtml(frame.label || "Action")}</p>
-      ${frame.actorLabel ? `<p class="desk-tm-machine__file-ver">${escapeHtml(frame.actorLabel)}</p>` : ""}
-      <p class="desk-tm-machine__file-ver">${escapeHtml(versionLabel)}</p>
+      <p class="desk-tm-machine__file-name">${escapeHtml(parts.command)}</p>
+      ${parts.detail ? `<p class="desk-tm-machine__file-detail">${escapeHtml(parts.detail)}</p>` : ""}
+      <p class="desk-tm-machine__file-ver">${escapeHtml(
+        [frame.actorLabel, versionLabel].filter(Boolean).join(" · "),
+      )}</p>
     </div>`;
   }
   return `<div class="desk-tm-machine__project-file">
@@ -5090,53 +5125,61 @@ function renderSheetChronicleMachine(projectId) {
   const scrubNowLabel = count && index === latestIdx ? "NOW" : versionLabel;
   const progress = count <= 1 ? 0 : index / (count - 1);
 
-  const vaultTabs = (Array.isArray(state.projects) ? state.projects : [])
-    .slice(0, 12)
-    .map((proj) => {
-      const active = proj.id === pid;
-      const n =
-        sheetChronicleByProjectId[proj.id]?.frames?.length ||
-        proj.event_count ||
-        proj.state_count ||
-        "";
-      return `<button type="button" class="desk-tm__vault-tab${active ? " is-active" : ""}" data-desk-tm-vault="${escapeHtml(proj.id)}">${escapeHtml(proj.title || "Vault")}${n ? `<span>${escapeHtml(String(n))}</span>` : ""}</button>`;
-    })
-    .join("");
+  const machineShell = (inner) => `
+    <div class="desk-tm">
+      <p class="desk-tm__kicker">Chronicle · same History as Rhino</p>
+      <div class="desk-tm-machine" aria-label="OOO History for ${escapeHtml(vaultTitle)}">
+        ${inner}
+      </div>
+    </div>`;
+
+  const bezelHtml = (ver, total, showNow) => `
+    <div class="desk-tm-machine__bezel">
+      <div class="desk-tm-machine__bezel-left">
+        <span class="desk-tm-machine__bezel-label">Vault</span>
+        <span class="desk-tm-machine__bezel-vault">${escapeHtml(vaultTitle)}</span>
+      </div>
+      <div class="desk-tm-machine__bezel-right">
+        <span class="desk-tm-machine__bezel-ver">${escapeHtml(ver)}</span>
+        <span class="desk-tm-machine__bezel-sep">/</span>
+        <span>${escapeHtml(total)}</span>
+        ${showNow ? `<span class="desk-tm-machine__bezel-now">NOW</span>` : ""}
+      </div>
+    </div>`;
 
   if (!count || !frame) {
-    mount.innerHTML = `
-      <div class="desk-tm">
-        <p class="desk-tm__lede">Each vault is a folder. Trace files inside connect to OOO and scrub the same History on web and Rhino.</p>
-        ${vaultTabs ? `<div class="desk-tm__vault-tabs" role="tablist" aria-label="Vaults">${vaultTabs}</div>` : ""}
-        <div class="desk-tm-machine desk-tm-machine--empty">
-          <div class="desk-tm-machine__bezel">
-            <div class="desk-tm-machine__bezel-left">
-              <span>Vault</span>
-              <span class="desk-tm-machine__bezel-vault">${escapeHtml(vaultTitle)}</span>
-            </div>
-            <div class="desk-tm-machine__bezel-right">
-              <span class="desk-tm-machine__bezel-ver">v00</span>
-              <span>/</span>
-              <span>v00</span>
-            </div>
-          </div>
-          <p class="sheet-chronicle-empty">Waiting for first History sync — run OooConnect in Rhino, or write a commit note below and Seal.</p>
-          <div class="desk-tm__footer">
-            <button type="button" class="desk-tm__link" data-desk-tm-open-studio="${escapeHtml(pid)}">Open full Time Machine</button>
-          </div>
+    mount.innerHTML = machineShell(`
+      ${bezelHtml("v00", "v00", false)}
+      <div class="desk-tm-machine__viewport desk-tm-machine__viewport--solo">
+        <span class="desk-tm-machine__corner desk-tm-machine__corner--tl" aria-hidden="true"></span>
+        <span class="desk-tm-machine__corner desk-tm-machine__corner--tr" aria-hidden="true"></span>
+        <span class="desk-tm-machine__corner desk-tm-machine__corner--bl" aria-hidden="true"></span>
+        <span class="desk-tm-machine__corner desk-tm-machine__corner--br" aria-hidden="true"></span>
+        <div class="desk-tm-machine__screen desk-tm-machine__screen--empty">
+          <p class="desk-tm-machine__empty-copy">Waiting for first History sync. Run OooConnect in Rhino, or Seal a note below.</p>
         </div>
-      </div>`;
+      </div>
+      <div class="desk-tm__footer">
+        <button type="button" class="desk-tm__link" data-desk-tm-open-studio="${escapeHtml(pid)}">Open on web</button>
+      </div>`);
     return;
   }
 
-  const branchTabs =
+  const branchRow =
     Array.isArray(st.branches) && st.branches.length > 1
-      ? `<div class="desk-tm-machine__branch-tabs" role="tablist" aria-label="History branches">${st.branches
-          .map(
-            (b) =>
-              `<button type="button" role="tab" class="desk-tm-machine__branch-tab${b === st.branch ? " is-active" : ""}" data-desk-tm-branch="${escapeHtml(b)}" aria-selected="${b === st.branch ? "true" : "false"}">${escapeHtml(b)}</button>`,
-          )
-          .join("")}</div>`
+      ? `<div class="desk-tm-machine__branch">
+          <span class="desk-tm-machine__branch-label">Branch</span>
+          <div class="desk-tm-machine__branch-tabs" role="tablist" aria-label="History branches">${st.branches
+            .map((b) => {
+              const label = shortChronicleBranchLabel(b);
+              return `<button type="button" role="tab" class="desk-tm-machine__branch-tab${
+                b === st.branch ? " is-active" : ""
+              }" data-desk-tm-branch="${escapeHtml(b)}" title="${escapeHtml(b)}" aria-selected="${
+                b === st.branch ? "true" : "false"
+              }">${escapeHtml(label)}</button>`;
+            })
+            .join("")}</div>
+        </div>`
       : "";
 
   const filmstrip = frames
@@ -5146,10 +5189,10 @@ function renderSheetChronicleMachine(projectId) {
       const thumb =
         f.previewUrl && f.previewKind === "image"
           ? `<img src="${escapeHtml(f.previewUrl)}" alt="" class="desk-tm-machine__frame-img" />`
-          : `<span class="desk-tm-machine__frame-fallback">${escapeHtml(
-              f.eventKind === "action" ? "CMD" : String(f.ext || "file").toUpperCase(),
-            )}</span>`;
-      return `<button type="button" class="desk-tm-machine__frame${active ? " is-active" : ""}${f.isLatest ? " is-current" : ""}" data-desk-tm-index="${i}" title="${escapeHtml(f.label || ver)}">
+          : `<span class="desk-tm-machine__frame-fallback">${escapeHtml(sheetChronicleFrameChip(f))}</span>`;
+      return `<button type="button" class="desk-tm-machine__frame${active ? " is-active" : ""}${
+        f.isLatest ? " is-current" : ""
+      }" data-desk-tm-index="${i}" title="${escapeHtml(f.label || ver)}">
         <span class="desk-tm-machine__frame-ver">${ver}</span>
         ${thumb}
       </button>`;
@@ -5159,61 +5202,54 @@ function renderSheetChronicleMachine(projectId) {
   const scrubNodes = frames
     .map((f, i) => {
       const left = count <= 1 ? 50 : (i / (count - 1)) * 100;
-      return `<button type="button" class="desk-tm-scrub__node${i === index ? " is-active" : ""}${f.isLatest ? " is-current" : ""}" style="left:${left}%" data-desk-tm-index="${i}" title="${escapeHtml(f.label || "")}"><span class="desk-tm-scrub__node-core" aria-hidden="true"></span></button>`;
+      return `<button type="button" class="desk-tm-scrub__node${i === index ? " is-active" : ""}${
+        f.isLatest ? " is-current" : ""
+      }" style="left:${left}%" data-desk-tm-index="${i}" title="${escapeHtml(
+        f.label || "",
+      )}"><span class="desk-tm-scrub__node-core" aria-hidden="true"></span></button>`;
     })
     .join("");
 
   const when = formatChronicleRelative(frame.createdAt);
-  const metaRight = [frame.actorLabel, when].filter(Boolean).join(" · ");
+  const metaRight = [frame.actorLabel || "Owner", when].filter(Boolean).join(" · ");
+  const momentTitle =
+    frame.eventKind === "action"
+      ? sheetChronicleCommandParts(frame.label).command
+      : frame.label || versionLabel;
 
-  mount.innerHTML = `
-    <div class="desk-tm">
-      <p class="desk-tm__lede">Each vault is a folder. Trace files inside connect to OOO and scrub the same History on web and Rhino.</p>
-      ${vaultTabs ? `<div class="desk-tm__vault-tabs" role="tablist" aria-label="Vaults">${vaultTabs}</div>` : ""}
-      <div class="desk-tm-machine" aria-label="OOO History for ${escapeHtml(vaultTitle)}">
-        <div class="desk-tm-machine__bezel">
-          <div class="desk-tm-machine__bezel-left">
-            <span>Vault</span>
-            <span class="desk-tm-machine__bezel-vault">${escapeHtml(vaultTitle)}</span>
-          </div>
-          <div class="desk-tm-machine__bezel-right">
-            <span class="desk-tm-machine__bezel-ver">${versionLabel}</span>
-            <span>/</span>
-            <span>${totalLabel}</span>
-            ${frame.isLatest ? `<span class="desk-tm-machine__bezel-now">NOW</span>` : ""}
-          </div>
-        </div>
-        ${branchTabs}
-        <div class="desk-tm-machine__viewport">
-          <span class="desk-tm-machine__corner desk-tm-machine__corner--tl" aria-hidden="true"></span>
-          <span class="desk-tm-machine__corner desk-tm-machine__corner--tr" aria-hidden="true"></span>
-          <span class="desk-tm-machine__corner desk-tm-machine__corner--bl" aria-hidden="true"></span>
-          <span class="desk-tm-machine__corner desk-tm-machine__corner--br" aria-hidden="true"></span>
-          <div class="desk-tm-machine__screen">${sheetChronicleViewportHtml(frame, versionLabel)}</div>
-          <div class="desk-tm-machine__screen-meta">
-            <p class="desk-tm-machine__moment-title">${escapeHtml(frame.label || versionLabel)}</p>
-            <p class="desk-tm-machine__moment-time">${escapeHtml(metaRight || "Owner")}</p>
-          </div>
-        </div>
-        <div class="desk-tm-machine__filmstrip" role="list" aria-label="OOO History steps">${filmstrip}</div>
-        <div class="desk-tm-scrub">
-          <div class="desk-tm-scrub__labels">
-            <span>v01</span>
-            <span class="desk-tm-scrub__now">${escapeHtml(scrubNowLabel)}</span>
-            <span>${totalLabel}</span>
-          </div>
-          <div class="desk-tm-scrub__track" role="slider" aria-label="Scrub Chronicle" aria-valuemin="0" aria-valuemax="${count - 1}" aria-valuenow="${index}" data-desk-tm-scrub="${escapeHtml(pid)}">
-            <div class="desk-tm-scrub__rail" aria-hidden="true"></div>
-            <div class="desk-tm-scrub__fill" style="width:${progress * 100}%" aria-hidden="true"></div>
-            ${scrubNodes}
-            <div class="desk-tm-scrub__thumb" style="left:${progress * 100}%" aria-hidden="true"></div>
-          </div>
-        </div>
-        <div class="desk-tm__footer">
-          <button type="button" class="desk-tm__link" data-desk-tm-open-studio="${escapeHtml(pid)}">Open full Time Machine</button>
-        </div>
+  mount.innerHTML = machineShell(`
+    ${bezelHtml(versionLabel, totalLabel, Boolean(frame.isLatest))}
+    ${branchRow}
+    <div class="desk-tm-machine__viewport">
+      <span class="desk-tm-machine__corner desk-tm-machine__corner--tl" aria-hidden="true"></span>
+      <span class="desk-tm-machine__corner desk-tm-machine__corner--tr" aria-hidden="true"></span>
+      <span class="desk-tm-machine__corner desk-tm-machine__corner--bl" aria-hidden="true"></span>
+      <span class="desk-tm-machine__corner desk-tm-machine__corner--br" aria-hidden="true"></span>
+      <div class="desk-tm-machine__screen">${sheetChronicleViewportHtml(frame, versionLabel)}</div>
+      <div class="desk-tm-machine__screen-meta">
+        <p class="desk-tm-machine__moment-title">${escapeHtml(momentTitle)}</p>
+        <p class="desk-tm-machine__moment-time">${escapeHtml(metaRight)}</p>
       </div>
-    </div>`;
+    </div>
+    <div class="desk-tm-machine__filmstrip" role="list" aria-label="OOO History steps">${filmstrip}</div>
+    <div class="desk-tm-scrub">
+      <div class="desk-tm-scrub__labels">
+        <span>v01</span>
+        <span class="desk-tm-scrub__now">${escapeHtml(scrubNowLabel)}</span>
+        <span>${totalLabel}</span>
+      </div>
+      <div class="desk-tm-scrub__track" role="slider" aria-label="Scrub Chronicle" aria-valuemin="0" aria-valuemax="${
+        count - 1
+      }" aria-valuenow="${index}" data-desk-tm-scrub="${escapeHtml(pid)}">
+        <div class="desk-tm-scrub__rail" aria-hidden="true"></div>
+        <div class="desk-tm-scrub__fill" style="width:${progress * 100}%" aria-hidden="true"></div>
+        ${scrubNodes}
+        <div class="desk-tm-scrub__thumb" style="left:${progress * 100}%" aria-hidden="true"></div>
+      </div>
+    </div>
+    <div class="desk-tm__footer">
+      <button type="button" class="desk-tm__link" data-desk-tm-open-studio="${escapeHtml(pid)}">Open on web</button>
+    </div>`);
 
   const strip = mount.querySelector(".desk-tm-machine__filmstrip");
   const activeFrame = strip?.querySelector(".desk-tm-machine__frame.is-active");
