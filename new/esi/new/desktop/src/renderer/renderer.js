@@ -4072,6 +4072,32 @@ function canUseDeskVaultCollaboration(plan = state.plan) {
   return desktopMaxCollaborators(plan) > 0;
 }
 
+const LS_DESK_AUX_WIDTH_PX = "esi.desk.auxPanelWidthPx";
+const DESK_AUX_W_MIN = 280;
+const DESK_AUX_W_MAX = 720;
+let deskAuxTab = "chat";
+
+function isDeskAuxOpen() {
+  const panel = $("deskAuxPanel");
+  return Boolean(panel && !panel.hidden);
+}
+
+function applyDeskAuxWidth(px) {
+  const main = $("workspaceMain");
+  if (!main) return;
+  const w = Math.max(DESK_AUX_W_MIN, Math.min(DESK_AUX_W_MAX, Math.round(Number(px) || 360)));
+  main.style.setProperty("--desk-aux-panel-width", `${w}px`);
+}
+
+function restoreDeskAuxWidth() {
+  try {
+    const raw = localStorage.getItem(LS_DESK_AUX_WIDTH_PX);
+    if (raw) applyDeskAuxWidth(Number(raw));
+  } catch {
+    /* ignore */
+  }
+}
+
 function updateCollabTitlebarChrome() {
   const btnInvite = $("btnTitlebarInvite");
   const btnChat = $("btnTitlebarTeamChat");
@@ -4085,22 +4111,22 @@ function updateCollabTitlebarChrome() {
     btn.classList.toggle("tb-collab-muted", !ready);
     btn.classList.toggle("tb-collab-ready", ready);
   }
-  const chatOpen = !$("vaultTeamChatPanel")?.hidden;
-  btnChat.classList.toggle("active", Boolean(chatOpen));
-  btnChat.setAttribute("aria-pressed", chatOpen ? "true" : "false");
+  const auxOpen = isDeskAuxOpen();
+  btnChat.classList.toggle("active", auxOpen);
+  btnChat.setAttribute("aria-pressed", auxOpen ? "true" : "false");
   if (!signedIn) {
     btnInvite.title = `Invite collaborators: sign in and use Desk ${COLLAB_MIN_VERSION}+`;
-    btnChat.title = `Team chat: sign in and use Desk ${COLLAB_MIN_VERSION}+`;
+    btnChat.title = `Side panel: sign in and use Desk ${COLLAB_MIN_VERSION}+`;
   } else if (!versionOk) {
     const v = ver || "unknown";
     btnInvite.title = `Invite requires Desk ${COLLAB_MIN_VERSION}+ (you have ${v}).`;
-    btnChat.title = `Team chat requires Desk ${COLLAB_MIN_VERSION}+ (you have ${v}).`;
+    btnChat.title = `Side panel requires Desk ${COLLAB_MIN_VERSION}+ (you have ${v}).`;
   } else if (!collabOk) {
     btnInvite.title = "Invite collaborators: upgrade to a plan with collaboration seats";
-    btnChat.title = "Team chat: upgrade to a plan with collaboration seats";
+    btnChat.title = "Side panel: Chat / Critics / Vault";
   } else {
     btnInvite.title = "Invite collaborators to this vault";
-    btnChat.title = chatOpen ? "Close team chat" : "Team chat for this vault";
+    btnChat.title = auxOpen ? "Close side panel" : "Open Chat, Critics, Vault panel";
   }
 }
 
@@ -4133,17 +4159,146 @@ function openVaultCollaboratorsInvite(projectId) {
 let vaultTeamChatProjectId = null;
 let vaultTeamChatPollTimer = null;
 
-function setVaultTeamChatOpen(open) {
-  const panel = $("vaultTeamChatPanel");
+function setDeskAuxTab(tab) {
+  const next = ["chat", "critics", "vault"].includes(tab) ? tab : "chat";
+  deskAuxTab = next;
+  const panel = $("deskAuxPanel");
   if (!panel) return;
-  panel.hidden = !open;
-  if (!open) {
+  panel.querySelectorAll("[data-desk-aux-tab]").forEach((btn) => {
+    const active = btn.getAttribute("data-desk-aux-tab") === next;
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-selected", active ? "true" : "false");
+  });
+  panel.querySelectorAll("[data-desk-aux-pane]").forEach((pane) => {
+    const show = pane.getAttribute("data-desk-aux-pane") === next;
+    pane.hidden = !show;
+  });
+  const pid = centerStage.activeProjectId || vaultTeamChatProjectId;
+  if (next === "chat" && pid) void refreshVaultTeamChat(pid);
+  if (next === "critics" && pid) void refreshDeskAuxCritics(pid);
+  if (next === "vault" && pid) void refreshDeskAuxVault(pid);
+}
+
+function setDeskAuxOpen(open, tab) {
+  const panel = $("deskAuxPanel");
+  const main = $("workspaceMain");
+  if (!panel) return;
+  const wantOpen = Boolean(open);
+  panel.hidden = !wantOpen;
+  main?.classList.toggle("desk-aux-open", wantOpen);
+  if (!wantOpen) {
     if (vaultTeamChatPollTimer) {
       clearInterval(vaultTeamChatPollTimer);
       vaultTeamChatPollTimer = null;
     }
+  } else {
+    restoreDeskAuxWidth();
+    if (tab) setDeskAuxTab(tab);
+    else setDeskAuxTab(deskAuxTab || "chat");
   }
   updateCollabTitlebarChrome();
+}
+
+function setVaultTeamChatOpen(open) {
+  setDeskAuxOpen(open, open ? "chat" : deskAuxTab);
+}
+
+async function refreshDeskAuxCritics(projectId) {
+  const mount = $("deskAuxCriticsBody");
+  const sub = $("deskAuxCriticsSub");
+  if (!mount) return;
+  const pid = projectId || centerStage.activeProjectId;
+  const p = (state.projects || []).find((x) => x.id === pid);
+  if (sub) sub.textContent = p?.title ? `Reviews · ${p.title}` : "Reviews for this vault";
+  if (!pid || !state.token) {
+    mount.innerHTML = `<p class="vault-team-chat-empty">Open a vault to load reviews.</p>`;
+    return;
+  }
+  mount.innerHTML = `<p class="cp-hint">Loading…</p>`;
+  try {
+    const json = await apiJson(`/api/projects/${pid}/pull-requests`, { method: "GET" });
+    const prs = Array.isArray(json?.pull_requests)
+      ? json.pull_requests
+      : Array.isArray(json)
+        ? json
+        : [];
+    const open = prs.filter((pr) => String(pr.status || pr.state || "open") !== "closed").slice(0, 12);
+    const rows = open.length
+      ? `<ul class="contents-meta-list">${open
+          .map(
+            (pr) =>
+              `<li>#${escapeHtml(String(pr.number || pr.id || ""))} ${escapeHtml(pr.title || "Review")}</li>`,
+          )
+          .join("")}</ul>`
+      : `<p class="cp-hint">No open reviews yet.</p>`;
+    mount.innerHTML = `${rows}
+      <div class="desk-aux-pane__actions">
+        <button type="button" class="btn-secondary" id="deskAuxOpenCriticsHub">Open Critics Studio</button>
+      </div>`;
+    $("deskAuxOpenCriticsHub")?.addEventListener("click", () => {
+      if (!pid) return;
+      closeSheetWorkspace(pid);
+      const ui = getProjectArtifactUi(pid);
+      ui.vaultHubTab = "pull_requests";
+      ui.shellPage = "contents";
+      renderProjectTab(pid);
+    });
+  } catch (e) {
+    mount.innerHTML = `<p class="cp-hint">${escapeHtml(e instanceof Error ? e.message : "Failed to load reviews")}</p>
+      <div class="desk-aux-pane__actions">
+        <button type="button" class="btn-secondary" id="deskAuxOpenCriticsHub">Open Critics Studio</button>
+      </div>`;
+    $("deskAuxOpenCriticsHub")?.addEventListener("click", () => {
+      if (!pid) return;
+      closeSheetWorkspace(pid);
+      getProjectArtifactUi(pid).vaultHubTab = "pull_requests";
+      renderProjectTab(pid);
+    });
+  }
+}
+
+async function refreshDeskAuxVault(projectId) {
+  const mount = $("deskAuxVaultBody");
+  const titleEl = $("deskAuxVaultTitle");
+  const sub = $("deskAuxVaultSub");
+  if (!mount) return;
+  const pid = projectId || centerStage.activeProjectId;
+  const p = (state.projects || []).find((x) => x.id === pid);
+  const title = p?.title || "Vault";
+  if (titleEl) titleEl.textContent = title;
+  if (sub) sub.textContent = pid ? `ID ${String(pid).slice(0, 8)}…` : "Quick vault context";
+  if (!pid) {
+    mount.innerHTML = `<p class="vault-team-chat-empty">Open a vault to see details.</p>`;
+    return;
+  }
+  const vis = vaultVisibilityLabel(p?.visibility);
+  const states = typeof p?.state_count === "number" ? p.state_count : 0;
+  let collabLine = "Collaborators —";
+  try {
+    const info = await fetchVaultCollaborators(pid);
+    const n = (info.collaborators || []).length;
+    const pending = (info.pending_invites || []).length;
+    collabLine = `${n} collaborator${n === 1 ? "" : "s"}${pending ? ` · ${pending} pending` : ""}`;
+  } catch {
+    /* keep placeholder */
+  }
+  mount.innerHTML = `<ul class="contents-meta-list contents-meta-list--about">
+      <li><strong>${escapeHtml(title)}</strong> · ${escapeHtml(vis)}</li>
+      <li>${escapeHtml(String(states))} Chronicle states</li>
+      <li>${escapeHtml(collabLine)}</li>
+    </ul>
+    <div class="desk-aux-pane__actions">
+      <button type="button" class="btn-secondary" id="deskAuxInvite">Invite collaborator</button>
+      <button type="button" class="btn-ghost" id="deskAuxOpenVaultSettings">Vault settings</button>
+      <button type="button" class="btn-ghost" id="deskAuxOpenChronicle">Time machine</button>
+    </div>`;
+  $("deskAuxInvite")?.addEventListener("click", () => openVaultCollaboratorsInvite(pid));
+  $("deskAuxOpenVaultSettings")?.addEventListener("click", () => {
+    openVaultCollaboratorsInvite(pid);
+  });
+  $("deskAuxOpenChronicle")?.addEventListener("click", () => {
+    void openVaultSheetSurface(pid);
+  });
 }
 
 function escapeChatHtml(s) {
@@ -4206,14 +4361,31 @@ async function openVaultTeamChat(projectId) {
   if (heading) heading.textContent = "Team chat";
   if (sub) sub.textContent = title;
   vaultTeamChatProjectId = pid;
-  setVaultTeamChatOpen(true);
+  setDeskAuxOpen(true, "chat");
   await refreshVaultTeamChat(pid);
   if (vaultTeamChatPollTimer) clearInterval(vaultTeamChatPollTimer);
   vaultTeamChatPollTimer = setInterval(() => {
-    if ($("vaultTeamChatPanel")?.hidden) return;
+    if (!isDeskAuxOpen() || deskAuxTab !== "chat") return;
     void refreshVaultTeamChat(pid);
   }, 12000);
   $("vaultTeamChatInput")?.focus?.();
+}
+
+async function openDeskAuxPanel(tab = "chat", projectId) {
+  const pid = projectId || centerStage.activeProjectId;
+  if (!pid) {
+    window.alert("Open a vault first.");
+    return;
+  }
+  if (tab === "chat") {
+    await openVaultTeamChat(pid);
+    return;
+  }
+  vaultTeamChatProjectId = pid;
+  const p = (state.projects || []).find((x) => x.id === pid);
+  const sub = $("vaultTeamChatSub");
+  if (sub) sub.textContent = p?.title || "Vault";
+  setDeskAuxOpen(true, tab);
 }
 
 function handleTitlebarInvite() {
@@ -4265,34 +4437,27 @@ function handleTitlebarTeamChat() {
     );
     return;
   }
-  const panel = $("vaultTeamChatPanel");
-  if (panel && !panel.hidden) {
-    setVaultTeamChatOpen(false);
+  if (isDeskAuxOpen()) {
+    setDeskAuxOpen(false);
     return;
   }
   if (!centerStage.activeProjectId) {
-    window.alert("Open a vault first to use team chat.");
+    window.alert("Open a vault first.");
     return;
   }
   // Free owners cannot chat; Free collaborators on a paid vault still can (API enforces owner plan).
+  // Critics / Vault tabs still open for context; Chat send is gated by the API.
   if (!canUseDeskVaultCollaboration(state.plan)) {
     void (async () => {
       try {
         const info = await fetchVaultCollaborators(centerStage.activeProjectId);
         if (info.role === "owner" || info.role === "none") {
-          window.alert(
-            [
-              "Team chat is not on the Free plan.",
-              "",
-              "Staff, Beta, Plus, and Pro include vault team chat.",
-            ].join("\n")
-          );
-          void openProjectOnWeb("/pricing");
+          // Still open Critics/Vault; Chat will show API error if they send.
+          void openDeskAuxPanel("vault", centerStage.activeProjectId);
           return;
         }
       } catch {
-        window.alert("Team chat is not on the Free plan. Upgrade on the web to collaborate.");
-        void openProjectOnWeb("/pricing");
+        void openDeskAuxPanel("vault", centerStage.activeProjectId);
         return;
       }
       void openVaultTeamChat(centerStage.activeProjectId);
@@ -4303,7 +4468,24 @@ function handleTitlebarTeamChat() {
 }
 
 function bindVaultTeamChatUi() {
-  $("btnVaultTeamChatClose")?.addEventListener("click", () => setVaultTeamChatOpen(false));
+  $("btnDeskAuxClose")?.addEventListener("click", () => setDeskAuxOpen(false));
+  $("deskAuxPanel")?.addEventListener("click", (e) => {
+    const tabBtn = e.target?.closest?.("[data-desk-aux-tab]");
+    if (!tabBtn) return;
+    const tab = String(tabBtn.getAttribute("data-desk-aux-tab") || "chat");
+    setDeskAuxTab(tab);
+    if (tab === "chat") {
+      const pid = vaultTeamChatProjectId || centerStage.activeProjectId;
+      if (pid) {
+        if (vaultTeamChatPollTimer) clearInterval(vaultTeamChatPollTimer);
+        vaultTeamChatPollTimer = setInterval(() => {
+          if (!isDeskAuxOpen() || deskAuxTab !== "chat") return;
+          void refreshVaultTeamChat(pid);
+        }, 12000);
+        $("vaultTeamChatInput")?.focus?.();
+      }
+    }
+  });
   $("vaultTeamChatForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
     void (async () => {
@@ -4324,6 +4506,7 @@ function bindVaultTeamChatUi() {
       }
     })();
   });
+  restoreDeskAuxWidth();
 }
 
 function syncDeskBottomChrome() {
@@ -12600,8 +12783,63 @@ function initPanelResizers() {
   const handle = $("commitSideResizeHandle");
   const dock = $("bottomTerminalDock");
   const termHandle = $("bottomTerminalResizeHandle");
+  const aux = $("deskAuxPanel");
+  const auxHandle = $("deskAuxPanelResize");
   /** Matches `--commit-splitter-w` / `.commit-workspace-splitter` when panel is open. */
   const COMMIT_SPLITTER_PX = 2;
+
+  if (auxHandle && main && aux) {
+    auxHandle.addEventListener(
+      "mousedown",
+      (e) => {
+        if (aux.hidden) return;
+        if (e.button !== 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const overlay = document.createElement("div");
+        overlay.className = "panel-resize-overlay";
+        overlay.style.cursor = "col-resize";
+        document.body.appendChild(overlay);
+        document.body.classList.add("is-resizing-desk-aux");
+        document.body.style.userSelect = "none";
+        let ended = false;
+        const onMove = (ev) => {
+          const rect = main.getBoundingClientRect();
+          let w = rect.right - ev.clientX;
+          w = Math.min(DESK_AUX_W_MAX, Math.max(DESK_AUX_W_MIN, w));
+          applyDeskAuxWidth(w);
+        };
+        const cleanup = () => {
+          if (ended) return;
+          ended = true;
+          if (overlay.parentNode) overlay.remove();
+          window.removeEventListener("mousemove", onMove, true);
+          window.removeEventListener("mouseup", onUp, true);
+          window.removeEventListener("blur", onBlur);
+          document.body.classList.remove("is-resizing-desk-aux");
+          document.body.style.userSelect = "";
+          try {
+            const w = aux.getBoundingClientRect().width;
+            if (w >= DESK_AUX_W_MIN && !aux.hidden) {
+              localStorage.setItem(LS_DESK_AUX_WIDTH_PX, String(Math.round(w)));
+            }
+          } catch {
+            /* ignore */
+          }
+        };
+        function onUp() {
+          cleanup();
+        }
+        function onBlur() {
+          cleanup();
+        }
+        window.addEventListener("mousemove", onMove, true);
+        window.addEventListener("mouseup", onUp, true);
+        window.addEventListener("blur", onBlur);
+      },
+      true,
+    );
+  }
 
   if (handle && main && panel) {
     handle.addEventListener(
