@@ -4916,6 +4916,8 @@ function getProjectArtifactUi(projectId) {
 /** Open sheet tabs per vault (Cursor-like Open tabs rail). */
 const sheetOpenTabsByProjectId = Object.create(null);
 let sheetChronicleGen = 0;
+/** @type {Record<string, { frames: any[]; branches: string[]; branch: string; index: number }>} */
+const sheetChronicleByProjectId = Object.create(null);
 
 function rememberSheetOpenTab(projectId, sheet) {
   const path = String(sheet?.path || "").trim();
@@ -4926,6 +4928,298 @@ function rememberSheetOpenTab(projectId, sheet) {
     : [];
   const next = [{ path, name }, ...list.filter((t) => t.path !== path)].slice(0, 12);
   sheetOpenTabsByProjectId[projectId] = next;
+}
+
+function padChronicleVer(n) {
+  return `v${String(Math.max(1, n)).padStart(2, "0")}`;
+}
+
+function formatChronicleRelative(iso) {
+  try {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    const diffMs = Date.now() - d.getTime();
+    const diffMins = Math.floor(diffMs / 60_000);
+    const diffHours = Math.floor(diffMs / 3_600_000);
+    const diffDays = Math.floor(diffMs / 86_400_000);
+    if (diffMins < 1) return "Just now";
+    if (diffMins < 60) return `${diffMins}m ago`;
+    if (diffHours < 24) return `${diffHours}h ago`;
+    if (diffDays < 7) return `${diffDays}d ago`;
+    return d.toLocaleDateString();
+  } catch {
+    return "";
+  }
+}
+
+function ensureSheetChronicleState(projectId) {
+  const pid = String(projectId || "").trim();
+  if (!pid) return null;
+  if (!sheetChronicleByProjectId[pid]) {
+    sheetChronicleByProjectId[pid] = {
+      frames: [],
+      branches: ["main"],
+      branch: "main",
+      index: 0,
+    };
+  }
+  return sheetChronicleByProjectId[pid];
+}
+
+function setSheetChronicleIndex(projectId, index, options = {}) {
+  const st = ensureSheetChronicleState(projectId);
+  if (!st || !st.frames.length) return;
+  const next = Math.max(0, Math.min(st.frames.length - 1, Number(index) || 0));
+  if (st.index === next) return;
+  st.index = next;
+  if (options.live) {
+    patchSheetChronicleMachine(projectId);
+    return;
+  }
+  renderSheetChronicleMachine(projectId);
+}
+
+/** Live update while scrubbing — avoid remounting the pointer-captured track. */
+function patchSheetChronicleMachine(projectId) {
+  const mount = $("sheetChronicleBody");
+  const st = ensureSheetChronicleState(projectId);
+  if (!mount || !st?.frames?.length) return;
+  const frames = st.frames;
+  const count = frames.length;
+  const index = Math.max(0, Math.min(count - 1, st.index || 0));
+  const frame = frames[index];
+  if (!frame) return;
+  const versionLabel = padChronicleVer(index + 1);
+  const latestIdx = frames.findIndex((f) => f?.isLatest);
+  const scrubNowLabel = index === latestIdx ? "NOW" : versionLabel;
+  const progress = count <= 1 ? 0 : index / (count - 1);
+
+  const verEl = mount.querySelector(".desk-tm-machine__bezel-ver");
+  if (verEl) verEl.textContent = versionLabel;
+  let nowEl = mount.querySelector(".desk-tm-machine__bezel-now");
+  const bezelRight = mount.querySelector(".desk-tm-machine__bezel-right");
+  if (frame.isLatest) {
+    if (!nowEl && bezelRight) {
+      nowEl = document.createElement("span");
+      nowEl.className = "desk-tm-machine__bezel-now";
+      nowEl.textContent = "NOW";
+      bezelRight.appendChild(nowEl);
+    }
+  } else if (nowEl) {
+    nowEl.remove();
+  }
+
+  const screen = mount.querySelector(".desk-tm-machine__screen");
+  if (screen) screen.innerHTML = sheetChronicleViewportHtml(frame, versionLabel);
+  const titleEl = mount.querySelector(".desk-tm-machine__moment-title");
+  if (titleEl) titleEl.textContent = frame.label || versionLabel;
+  const timeEl = mount.querySelector(".desk-tm-machine__moment-time");
+  if (timeEl) {
+    const when = formatChronicleRelative(frame.createdAt);
+    timeEl.textContent = [frame.actorLabel, when].filter(Boolean).join(" · ") || "Owner";
+  }
+
+  mount.querySelectorAll(".desk-tm-machine__frame").forEach((btn, i) => {
+    btn.classList.toggle("is-active", i === index);
+  });
+  const activeFrame = mount.querySelector(".desk-tm-machine__frame.is-active");
+  if (activeFrame instanceof HTMLElement) {
+    activeFrame.scrollIntoView({ behavior: "auto", block: "nearest", inline: "center" });
+  }
+
+  const nowLabel = mount.querySelector(".desk-tm-scrub__now");
+  if (nowLabel) nowLabel.textContent = scrubNowLabel;
+  const fill = mount.querySelector(".desk-tm-scrub__fill");
+  if (fill instanceof HTMLElement) fill.style.width = `${progress * 100}%`;
+  const thumb = mount.querySelector(".desk-tm-scrub__thumb");
+  if (thumb instanceof HTMLElement) thumb.style.left = `${progress * 100}%`;
+  const track = mount.querySelector("[data-desk-tm-scrub]");
+  if (track) {
+    track.setAttribute("aria-valuenow", String(index));
+    track.setAttribute("aria-valuetext", frame.label || versionLabel);
+  }
+  mount.querySelectorAll(".desk-tm-scrub__node").forEach((btn) => {
+    const i = Number(btn.getAttribute("data-desk-tm-index"));
+    btn.classList.toggle("is-active", i === index);
+  });
+}
+
+function sheetChronicleViewportHtml(frame, versionLabel) {
+  if (frame?.previewUrl && frame.previewKind === "video") {
+    return `<video src="${escapeHtml(frame.previewUrl)}" class="desk-tm-machine__project-img" muted playsinline autoplay loop></video>`;
+  }
+  if (frame?.previewUrl && frame.previewKind === "image") {
+    return `<img src="${escapeHtml(frame.previewUrl)}" alt="${escapeHtml(frame.label || "")}" class="desk-tm-machine__project-img" />`;
+  }
+  const ext = frame?.ext || "step";
+  const kind =
+    frame?.fileKind ||
+    (frame?.eventKind === "action" ? "Rhino command" : "Design file");
+  if (!frame?.previewUrl && frame?.eventKind === "action") {
+    return `<div class="desk-tm-machine__project-file">
+      <p class="desk-tm-machine__file-kind">OOO History</p>
+      <p class="desk-tm-machine__file-name">${escapeHtml(frame.label || "Action")}</p>
+      ${frame.actorLabel ? `<p class="desk-tm-machine__file-ver">${escapeHtml(frame.actorLabel)}</p>` : ""}
+      <p class="desk-tm-machine__file-ver">${escapeHtml(versionLabel)}</p>
+    </div>`;
+  }
+  return `<div class="desk-tm-machine__project-file">
+    <p class="desk-tm-machine__file-kind">${escapeHtml(kind)}</p>
+    <p class="desk-tm-machine__file-name">${escapeHtml(frame?.filename || frame?.label || `.${ext}`)}</p>
+    <p class="desk-tm-machine__file-ver">${escapeHtml(versionLabel)}</p>
+  </div>`;
+}
+
+function renderSheetChronicleMachine(projectId) {
+  const mount = $("sheetChronicleBody");
+  if (!mount) return;
+  const pid = String(projectId || "").trim();
+  if (!pid) return;
+  const st = ensureSheetChronicleState(pid);
+  if (!st) return;
+  const p = state.projects.find((x) => x.id === pid);
+  const vaultTitle = p?.title || "Vault";
+  const frames = Array.isArray(st.frames) ? st.frames : [];
+  const count = frames.length;
+  const index = Math.max(0, Math.min(count ? count - 1 : 0, st.index || 0));
+  st.index = index;
+  const frame = frames[index] || null;
+  const versionLabel = padChronicleVer(index + 1);
+  const totalLabel = padChronicleVer(Math.max(count, 1));
+  const latestIdx = frames.findIndex((f) => f?.isLatest);
+  const scrubNowLabel = count && index === latestIdx ? "NOW" : versionLabel;
+  const progress = count <= 1 ? 0 : index / (count - 1);
+
+  const vaultTabs = (Array.isArray(state.projects) ? state.projects : [])
+    .slice(0, 12)
+    .map((proj) => {
+      const active = proj.id === pid;
+      const n =
+        sheetChronicleByProjectId[proj.id]?.frames?.length ||
+        proj.event_count ||
+        proj.state_count ||
+        "";
+      return `<button type="button" class="desk-tm__vault-tab${active ? " is-active" : ""}" data-desk-tm-vault="${escapeHtml(proj.id)}">${escapeHtml(proj.title || "Vault")}${n ? `<span>${escapeHtml(String(n))}</span>` : ""}</button>`;
+    })
+    .join("");
+
+  if (!count || !frame) {
+    mount.innerHTML = `
+      <div class="desk-tm">
+        <p class="desk-tm__lede">Each vault is a folder. Trace files inside connect to OOO and scrub the same History on web and Rhino.</p>
+        ${vaultTabs ? `<div class="desk-tm__vault-tabs" role="tablist" aria-label="Vaults">${vaultTabs}</div>` : ""}
+        <div class="desk-tm-machine desk-tm-machine--empty">
+          <div class="desk-tm-machine__bezel">
+            <div class="desk-tm-machine__bezel-left">
+              <span>Vault</span>
+              <span class="desk-tm-machine__bezel-vault">${escapeHtml(vaultTitle)}</span>
+            </div>
+            <div class="desk-tm-machine__bezel-right">
+              <span class="desk-tm-machine__bezel-ver">v00</span>
+              <span>/</span>
+              <span>v00</span>
+            </div>
+          </div>
+          <p class="sheet-chronicle-empty">Waiting for first History sync — run OooConnect in Rhino, or write a commit note below and Seal.</p>
+          <div class="desk-tm__footer">
+            <button type="button" class="desk-tm__link" data-desk-tm-open-studio="${escapeHtml(pid)}">Open full Time Machine</button>
+          </div>
+        </div>
+      </div>`;
+    return;
+  }
+
+  const branchTabs =
+    Array.isArray(st.branches) && st.branches.length > 1
+      ? `<div class="desk-tm-machine__branch-tabs" role="tablist" aria-label="History branches">${st.branches
+          .map(
+            (b) =>
+              `<button type="button" role="tab" class="desk-tm-machine__branch-tab${b === st.branch ? " is-active" : ""}" data-desk-tm-branch="${escapeHtml(b)}" aria-selected="${b === st.branch ? "true" : "false"}">${escapeHtml(b)}</button>`,
+          )
+          .join("")}</div>`
+      : "";
+
+  const filmstrip = frames
+    .map((f, i) => {
+      const ver = padChronicleVer(i + 1);
+      const active = i === index;
+      const thumb =
+        f.previewUrl && f.previewKind === "image"
+          ? `<img src="${escapeHtml(f.previewUrl)}" alt="" class="desk-tm-machine__frame-img" />`
+          : `<span class="desk-tm-machine__frame-fallback">${escapeHtml(
+              f.eventKind === "action" ? "CMD" : String(f.ext || "file").toUpperCase(),
+            )}</span>`;
+      return `<button type="button" class="desk-tm-machine__frame${active ? " is-active" : ""}${f.isLatest ? " is-current" : ""}" data-desk-tm-index="${i}" title="${escapeHtml(f.label || ver)}">
+        <span class="desk-tm-machine__frame-ver">${ver}</span>
+        ${thumb}
+      </button>`;
+    })
+    .join("");
+
+  const scrubNodes = frames
+    .map((f, i) => {
+      const left = count <= 1 ? 50 : (i / (count - 1)) * 100;
+      return `<button type="button" class="desk-tm-scrub__node${i === index ? " is-active" : ""}${f.isLatest ? " is-current" : ""}" style="left:${left}%" data-desk-tm-index="${i}" title="${escapeHtml(f.label || "")}"><span class="desk-tm-scrub__node-core" aria-hidden="true"></span></button>`;
+    })
+    .join("");
+
+  const when = formatChronicleRelative(frame.createdAt);
+  const metaRight = [frame.actorLabel, when].filter(Boolean).join(" · ");
+
+  mount.innerHTML = `
+    <div class="desk-tm">
+      <p class="desk-tm__lede">Each vault is a folder. Trace files inside connect to OOO and scrub the same History on web and Rhino.</p>
+      ${vaultTabs ? `<div class="desk-tm__vault-tabs" role="tablist" aria-label="Vaults">${vaultTabs}</div>` : ""}
+      <div class="desk-tm-machine" aria-label="OOO History for ${escapeHtml(vaultTitle)}">
+        <div class="desk-tm-machine__bezel">
+          <div class="desk-tm-machine__bezel-left">
+            <span>Vault</span>
+            <span class="desk-tm-machine__bezel-vault">${escapeHtml(vaultTitle)}</span>
+          </div>
+          <div class="desk-tm-machine__bezel-right">
+            <span class="desk-tm-machine__bezel-ver">${versionLabel}</span>
+            <span>/</span>
+            <span>${totalLabel}</span>
+            ${frame.isLatest ? `<span class="desk-tm-machine__bezel-now">NOW</span>` : ""}
+          </div>
+        </div>
+        ${branchTabs}
+        <div class="desk-tm-machine__viewport">
+          <span class="desk-tm-machine__corner desk-tm-machine__corner--tl" aria-hidden="true"></span>
+          <span class="desk-tm-machine__corner desk-tm-machine__corner--tr" aria-hidden="true"></span>
+          <span class="desk-tm-machine__corner desk-tm-machine__corner--bl" aria-hidden="true"></span>
+          <span class="desk-tm-machine__corner desk-tm-machine__corner--br" aria-hidden="true"></span>
+          <div class="desk-tm-machine__screen">${sheetChronicleViewportHtml(frame, versionLabel)}</div>
+          <div class="desk-tm-machine__screen-meta">
+            <p class="desk-tm-machine__moment-title">${escapeHtml(frame.label || versionLabel)}</p>
+            <p class="desk-tm-machine__moment-time">${escapeHtml(metaRight || "Owner")}</p>
+          </div>
+        </div>
+        <div class="desk-tm-machine__filmstrip" role="list" aria-label="OOO History steps">${filmstrip}</div>
+        <div class="desk-tm-scrub">
+          <div class="desk-tm-scrub__labels">
+            <span>v01</span>
+            <span class="desk-tm-scrub__now">${escapeHtml(scrubNowLabel)}</span>
+            <span>${totalLabel}</span>
+          </div>
+          <div class="desk-tm-scrub__track" role="slider" aria-label="Scrub Chronicle" aria-valuemin="0" aria-valuemax="${count - 1}" aria-valuenow="${index}" data-desk-tm-scrub="${escapeHtml(pid)}">
+            <div class="desk-tm-scrub__rail" aria-hidden="true"></div>
+            <div class="desk-tm-scrub__fill" style="width:${progress * 100}%" aria-hidden="true"></div>
+            ${scrubNodes}
+            <div class="desk-tm-scrub__thumb" style="left:${progress * 100}%" aria-hidden="true"></div>
+          </div>
+        </div>
+        <div class="desk-tm__footer">
+          <button type="button" class="desk-tm__link" data-desk-tm-open-studio="${escapeHtml(pid)}">Open full Time Machine</button>
+        </div>
+      </div>
+    </div>`;
+
+  const strip = mount.querySelector(".desk-tm-machine__filmstrip");
+  const activeFrame = strip?.querySelector(".desk-tm-machine__frame.is-active");
+  if (activeFrame instanceof HTMLElement) {
+    activeFrame.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+  }
 }
 
 function setSheetComposerDock(active) {
@@ -5041,17 +5335,11 @@ function syncSheetWorkspaceUi(projectId) {
   const onLabel = $("sheetOnVaultLabel");
   const p = state.projects.find((x) => x.id === pid);
   const vaultTitle = p?.title || "Vault";
-  const sheetName = ui.activeSheetName || vaultTitle;
-  // Page title = vault chronicle; sheet name when a specific sheet is open.
-  if (title) {
-    title.textContent =
-      ui.activeSheetPath && sheetName && sheetName !== vaultTitle
-        ? `${vaultTitle} · ${sheetName}`
-        : vaultTitle;
-  }
+  // Page title = Time Machine; vault name lives on the machine bezel.
+  if (title) title.textContent = "Your time machine";
   if (sub) {
     sub.hidden = true;
-    sub.textContent = ui.activeSheetPath || "Chronicle";
+    sub.textContent = ui.activeSheetPath || vaultTitle;
   }
   if (onLabel) onLabel.textContent = `On ${vaultTitle}`;
   renderSheetOpenTabs(pid);
@@ -5088,7 +5376,7 @@ function renderSheetOpenTabs(projectId) {
     .join("");
 }
 
-async function refreshSheetChronicle(projectId) {
+async function refreshSheetChronicle(projectId, options = {}) {
   const mount = $("sheetChronicleBody");
   if (!mount) return;
   const pid = projectId || centerStage.activeProjectId;
@@ -5096,80 +5384,43 @@ async function refreshSheetChronicle(projectId) {
   const ui = getProjectArtifactUi(pid);
   if (!ui.sheetSurface) return;
   const gen = ++sheetChronicleGen;
-  const sheetName = ui.activeSheetName || "this sheet";
-  const sheetPath = ui.activeSheetPath || "";
+  const st = ensureSheetChronicleState(pid);
+  const preserveIndex = Boolean(options?.preserveIndex);
+  const branch = String(options?.branch || st?.branch || "main").trim() || "main";
+  if (st) st.branch = branch;
 
-  const p = state.projects.find((x) => x.id === pid);
-  const vaultTitle = p?.title || "Vault";
-  mount.innerHTML = `
-    <div class="sheet-chronicle-user">${escapeHtml(
-      sheetPath
-        ? `Chronicle for ${vaultTitle} — focusing ${sheetName}.`
-        : `Chronicle for ${vaultTitle}.`
-    )}</div>
-    <div class="sheet-chronicle-feed"><p class="sheet-chronicle-empty">Loading chronicle…</p></div>`;
+  mount.innerHTML = `<div class="desk-tm"><p class="sheet-chronicle-empty">Loading OOO History…</p></div>`;
 
   if (!state.token) {
-    mount.querySelector(".sheet-chronicle-feed").innerHTML =
-      `<p class="sheet-chronicle-empty">Sign in to load this vault's Chronicle.</p>`;
+    mount.innerHTML = `<div class="desk-tm"><p class="sheet-chronicle-empty">Sign in to load this vault's Time Machine.</p></div>`;
     return;
   }
 
   try {
-    let events = [];
-    try {
-      const json = await apiJson(`/api/projects/${pid}/replay/events?limit=24`, { method: "GET" });
-      if (gen !== sheetChronicleGen) return;
-      events = Array.isArray(json?.events) ? json.events : [];
-    } catch (firstErr) {
-      const msg = firstErr instanceof Error ? firstErr.message : String(firstErr || "");
-      if (!/404|not found|Request failed \(404\)/i.test(msg)) throw firstErr;
-    }
-
-    let rowsHtml = "";
-    if (events.length) {
-      const filtered = sheetPath
-        ? events.filter((ev) => {
-            const blob = JSON.stringify(ev || {}).toLowerCase();
-            return blob.includes(sheetPath.toLowerCase()) || blob.includes(String(sheetName).toLowerCase());
-          })
-        : events;
-      const use = (filtered.length ? filtered : events).slice(0, 20);
-      rowsHtml = use
-        .map((ev) => {
-          const when = formatVaultActivityWhen(ev?.happened_at);
-          const title = vaultActivityEventTitle(ev);
-          return `<div class="sheet-chronicle-item"><strong>${escapeHtml(title)}</strong><div class="sheet-chronicle-meta">${escapeHtml(when)}</div></div>`;
-        })
-        .join("");
-    } else {
-      const mj = await apiJson(`/api/projects/${pid}/replay/moments?limit=24`, { method: "GET" });
-      if (gen !== sheetChronicleGen) return;
-      const moments = Array.isArray(mj?.moments) ? mj.moments : [];
-      rowsHtml = moments.length
-        ? moments
-            .slice(0, 20)
-            .map((m) => {
-              const when = formatVaultActivityWhen(m?.created_at);
-              const title = vaultActivityMomentTitle(m);
-              return `<div class="sheet-chronicle-item"><strong>${escapeHtml(title)}</strong><div class="sheet-chronicle-meta">${escapeHtml(when)}</div></div>`;
-            })
-            .join("")
-        : "";
-    }
-
+    const qs = branch && branch !== "main" ? `?branch=${encodeURIComponent(branch)}` : "";
+    const json = await apiJson(`/api/projects/${pid}/chronicle${qs}`, { method: "GET" });
     if (gen !== sheetChronicleGen) return;
-    const feed = mount.querySelector(".sheet-chronicle-feed");
-    if (feed) {
-      feed.innerHTML = rowsHtml
-        ? rowsHtml
-        : `<p class="sheet-chronicle-empty">No Chronicle moments yet. Write a commit note below, attach files with +, pick an OOO model, then push or Seal.</p>`;
-    }
+    const frames = Array.isArray(json?.frames) ? json.frames : [];
+    const branches = Array.isArray(json?.branches) && json.branches.length ? json.branches : ["main"];
+    const prevIndex = st?.index ?? 0;
+    sheetChronicleByProjectId[pid] = {
+      frames,
+      branches,
+      branch,
+      index: frames.length
+        ? preserveIndex
+          ? Math.max(0, Math.min(frames.length - 1, prevIndex))
+          : frames.length - 1
+        : 0,
+    };
+    renderSheetChronicleMachine(pid);
   } catch (e) {
     if (gen !== sheetChronicleGen) return;
-    const feed = mount.querySelector(".sheet-chronicle-feed");
     const msg = e instanceof Error ? e.message : "Failed to load chronicle";
-    if (feed) feed.innerHTML = `<p class="sheet-chronicle-empty">${escapeHtml(msg)}</p>`;
+    mount.innerHTML = `<div class="desk-tm"><p class="sheet-chronicle-empty">${escapeHtml(msg)}</p>
+      <div class="desk-tm__footer">
+        <button type="button" class="desk-tm__link" data-desk-tm-open-studio="${escapeHtml(pid)}">Open full Time Machine</button>
+      </div></div>`;
   }
 }
 
@@ -15261,6 +15512,64 @@ function bindUi() {
   });
   $("sheetWorkspaceBackBtn")?.addEventListener("click", () => {
     closeSheetWorkspace(centerStage.activeProjectId);
+  });
+  $("sheetChronicleBody")?.addEventListener("click", (e) => {
+    const t = e.target;
+    if (!(t instanceof Element)) return;
+    const studioBtn = t.closest?.("[data-desk-tm-open-studio]");
+    if (studioBtn) {
+      const id = String(studioBtn.getAttribute("data-desk-tm-open-studio") || "").trim();
+      if (id) void openProjectOnWeb(`/studio?vault=${encodeURIComponent(id)}`);
+      return;
+    }
+    const vaultBtn = t.closest?.("[data-desk-tm-vault]");
+    if (vaultBtn) {
+      const id = String(vaultBtn.getAttribute("data-desk-tm-vault") || "").trim();
+      if (id && id !== centerStage.activeProjectId) void openVaultSheetSurface(id);
+      return;
+    }
+    const branchBtn = t.closest?.("[data-desk-tm-branch]");
+    if (branchBtn) {
+      const pid = centerStage.activeProjectId;
+      const branch = String(branchBtn.getAttribute("data-desk-tm-branch") || "main").trim() || "main";
+      if (pid) void refreshSheetChronicle(pid, { branch });
+      return;
+    }
+    const idxBtn = t.closest?.("[data-desk-tm-index]");
+    if (idxBtn) {
+      const pid = centerStage.activeProjectId;
+      const idx = Number(idxBtn.getAttribute("data-desk-tm-index"));
+      if (pid && Number.isFinite(idx)) setSheetChronicleIndex(pid, idx);
+    }
+  });
+  $("sheetChronicleBody")?.addEventListener("pointerdown", (e) => {
+    const track = e.target?.closest?.("[data-desk-tm-scrub]");
+    if (!track) return;
+    if (e.target?.closest?.("[data-desk-tm-index]")) return;
+    const pid = String(track.getAttribute("data-desk-tm-scrub") || centerStage.activeProjectId || "").trim();
+    const st = ensureSheetChronicleState(pid);
+    if (!st?.frames?.length) return;
+    const setFromX = (clientX, live) => {
+      const rect = track.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+      setSheetChronicleIndex(pid, Math.round(ratio * (st.frames.length - 1)), { live });
+    };
+    setFromX(e.clientX, true);
+    track.setPointerCapture?.(e.pointerId);
+    const onMove = (ev) => {
+      if (!track.hasPointerCapture?.(ev.pointerId)) return;
+      setFromX(ev.clientX, true);
+    };
+    const onUp = (ev) => {
+      track.releasePointerCapture?.(ev.pointerId);
+      track.removeEventListener("pointermove", onMove);
+      track.removeEventListener("pointerup", onUp);
+      track.removeEventListener("pointercancel", onUp);
+      renderSheetChronicleMachine(pid);
+    };
+    track.addEventListener("pointermove", onMove);
+    track.addEventListener("pointerup", onUp);
+    track.addEventListener("pointercancel", onUp);
   });
   $("sheetOnVaultList")?.addEventListener("click", (e) => {
     const btn = e.target?.closest?.("[data-sheet-rail]");
