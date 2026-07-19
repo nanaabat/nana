@@ -7767,6 +7767,7 @@
       .view-project-shell.project-tab-shell--sheet {
         margin: 0;
         padding: 0;
+        width: 100%;
         max-width: none;
         flex: 1;
         min-height: 0;
@@ -7815,7 +7816,9 @@
         align-items: center;
         border: 0;
         padding: 10px 20px 8px;
-        overflow: hidden;
+        /* Auto — never clip the Chronicle card / filmstrip to a zero-height flex child. */
+        overflow-x: hidden;
+        overflow-y: auto;
       }
       .sheet-workspace__head {
         flex-shrink: 0;
@@ -7876,8 +7879,9 @@
         color: var(--text) !important;
       }
       .sheet-chronicle {
-        flex: 1;
-        min-height: 0;
+        flex: 1 1 auto;
+        /* Prefer content over collapse — blank Chronicle was min-height:0 clipping the card. */
+        min-height: min(52vh, 420px);
         width: 100%;
         display: flex;
         flex-direction: column;
@@ -8414,33 +8418,39 @@
       #workspaceMain.sheet-composer-dock {
         --sheet-right-rail-w: 260px;
         --desk-tm-col-w: 40rem;
+        position: relative;
       }
       #workspaceMain.sheet-composer-dock #commitSideResizeHandle {
         display: none !important;
       }
       #workspaceMain.sheet-composer-dock #commitSidePanel.open {
-        position: absolute;
+        position: absolute !important;
         left: 20px;
         right: calc(12px + var(--desk-aux-panel-occupied, 0px) + var(--sheet-right-rail-w, 260px));
         bottom: 14px;
-        top: auto;
-        width: auto;
+        top: auto !important;
+        width: auto !important;
+        min-width: 0 !important;
         max-width: var(--desk-tm-col-w, 40rem);
         margin: 0 auto;
-        height: auto;
+        height: auto !important;
         max-height: min(32vh, 280px);
-        z-index: 45;
+        z-index: 60;
         border-radius: 0;
         box-shadow: none;
-        border: 0;
-        background: transparent;
+        border: 0 !important;
+        background: transparent !important;
+        overflow: visible !important;
+        pointer-events: none;
       }
       #workspaceMain.sheet-composer-dock #commitSidePanel.open .commit-side-panel-inner {
+        height: auto !important;
         max-height: min(32vh, 280px);
-        overflow: visible;
-        background: transparent;
+        overflow: visible !important;
+        background: transparent !important;
         border: 0;
         box-shadow: none;
+        pointer-events: auto;
       }
       #workspaceMain.sheet-composer-dock #commitSidePanel.open .commit-panel-header,
       #workspaceMain.sheet-composer-dock #commitSidePanel.open .commit-tabs-bar,
@@ -8494,7 +8504,7 @@
           --sheet-right-rail-w: 0px;
           grid-template-columns: 1fr;
           grid-template-rows: minmax(0, 1fr) auto;
-          overflow-y: hidden;
+          overflow-y: auto;
         }
         #workspaceMain.sheet-composer-dock {
           --sheet-right-rail-w: 0px;
@@ -8515,7 +8525,7 @@
         #workspaceMain.sheet-composer-dock.commit-dock-right #commitSidePanel.open {
           left: 16px;
           right: calc(16px + var(--desk-aux-panel-occupied, 0px));
-          width: auto;
+          width: auto !important;
           max-width: none;
         }
       }
@@ -13453,7 +13463,17 @@
                       </div>
                       <button type="button" class="sheet-workspace__back" id="sheetWorkspaceBackBtn">Design map</button>
                     </header>
-                    <div id="sheetChronicleBody" class="sheet-chronicle" aria-live="polite"></div>
+                    <div id="sheetChronicleBody" class="sheet-chronicle" aria-live="polite">
+                      <div class="desk-tm">
+                        <div class="desk-tm-machine" aria-label="Chronicle">
+                          <div class="desk-tm-machine__viewport desk-tm-machine__viewport--solo">
+                            <div class="desk-tm-machine__screen desk-tm-machine__screen--empty">
+                              <p class="desk-tm-machine__empty-copy">Loading Chronicle…</p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                   <aside class="sheet-right-rail" id="sheetRightRail" aria-label="Sheet context">
                     <div>
