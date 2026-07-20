@@ -12,9 +12,10 @@ public class OooMergeBranchCommand : Command
 
     protected override Result RunCommand(RhinoDoc doc, RunMode mode)
     {
-        if (!OooRhinoFeature.LandEnabled)
+        if (!OooRhinoFeature.EchoBranchEnabled)
         {
-            RhinoApp.WriteLine("OOO merge requires Land — set OOO_MVP1B=1.");
+            RhinoApp.WriteLine(
+                "OOO merge needs Echo History (Echo 1.5 Memory or any combo that includes Echo).");
             return Result.Nothing;
         }
 

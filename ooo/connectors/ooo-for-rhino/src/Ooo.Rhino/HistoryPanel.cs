@@ -74,7 +74,7 @@ public class HistoryPanel : Panel, IPanel
     private readonly Button _peekTip = new()
     {
         Text = "Peek tip",
-        ToolTip = "Preview the selected branch tip without changing your write branch (Mist).",
+        ToolTip = "Echo: preview another branch tip without changing your write branch.",
     };
     private readonly Button _promoteMain = new()
     {
@@ -2422,7 +2422,7 @@ public class HistoryPanel : Panel, IPanel
         {
             _suggestGrid.DataStore = Array.Empty<SuggestRow>();
             _suggestHint.Text = "ORWD CAD suggestions need Echo + ORWD (Pair) selected.";
-            _status.Text = message + " · Solo Echo (ORWD explore/suggest off).";
+            _status.Text = message + " · Solo Echo (branch/Zip/Merge on; ORWD CAD suggest off).";
         }
         else
             RefreshOrwdSuggestions();
@@ -2442,6 +2442,7 @@ public class HistoryPanel : Panel, IPanel
         _zip.Visible = echo;
         _seal.Visible = echo;
         _compare.Visible = echo;
+        _fork.Visible = echo;
         _refreshSuggest.Visible = forward;
         _suggestGrid.Visible = forward;
         _suggestHint.Visible = forward;
@@ -2489,7 +2490,8 @@ public class HistoryPanel : Panel, IPanel
         {
             _suggestGrid.DataStore = Array.Empty<SuggestRow>();
             _suggestHint.Text = "ORWD CAD suggestions need Echo + ORWD (Pair) selected.";
-            _status.Text = $"Host model: {label} ({HostModelSelection.ActiveModelId}) · Solo (ORWD off).";
+            _status.Text =
+                $"Host model: {label} ({HostModelSelection.ActiveModelId}) · Solo Echo (branch/Zip/Merge on; ORWD suggest off).";
         }
         else
         {

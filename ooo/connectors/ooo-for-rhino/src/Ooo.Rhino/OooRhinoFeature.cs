@@ -31,7 +31,9 @@ public static class OooRhinoFeature
     }
 
     /// <summary>
-    /// Timeline explore / Zip / Merge ↑. Echo Memory keeps this on; ORWD only adds CAD suggest.
+    /// Timeline explore / Zip / Merge ↑ / Return to main / rename.
+    /// On whenever the active model includes Echo Capture (Solo Echo, Pair, Trio, All).
+    /// ORWD only adds CAD next-move suggest; Mist only adds live canvas.
     /// </summary>
     public static bool EchoBranchEnabled => LandEnabled;
 
