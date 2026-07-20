@@ -85,16 +85,18 @@ export async function notifyEngagementRecipient(input: {
       actorProfile?.display_name?.trim() ||
       (actorProfile?.handle ? `@${actorProfile.handle}` : "Someone on ESI");
     const handle = recipientProfile?.handle?.trim();
+    const openComments =
+      input.kind === "comment" ||
+      input.kind === "comment_reply" ||
+      input.kind === "comment_like";
     const openPath =
       input.targetKind === "project"
         ? `/projects/${encodeURIComponent(input.targetId)}`
-        : input.targetKind === "comment"
-          ? handle
-            ? `/u/${encodeURIComponent(handle)}`
-            : "/explore/activity"
-          : handle
-            ? `/u/${encodeURIComponent(handle)}#ii1-post-${encodeURIComponent(input.targetId)}`
-            : "/explore/activity";
+        : handle
+          ? `/u/${encodeURIComponent(handle)}#ii1-post-${encodeURIComponent(input.targetId)}${
+              openComments ? ":comments" : ""
+            }`
+          : "/explore/activity";
 
     const contextLabel = KIND_LABEL[input.kind] ?? "engaged with your work on II.I";
 
