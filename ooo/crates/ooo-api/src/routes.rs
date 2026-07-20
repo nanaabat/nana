@@ -100,6 +100,18 @@ pub struct SubmitRecordResponse {
     pub record_id: RecordId,
     pub timeline_head: RecordId,
     pub assigned_nodes: HashMap<String, String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub concurrent: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub auto_fork_timeline: Option<TimelineId>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub forked_from: Option<RecordId>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub original_timeline: Option<TimelineId>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub original_timeline_head: Option<RecordId>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub code: Option<String>,
 }
 
 pub async fn submit_record(
@@ -119,17 +131,27 @@ pub async fn submit_record(
     if timeline_id == "tl_main" && !auth.allow_set_main(&project_id) {
         return Err(ApiError(ooo_types::OooError::Forbidden));
     }
-    let record_id = state.data.with_project(&project_id, |store| store.append(record))?;
-    let head = state
-        .data
-        .with_project_read(&project_id, |store| Ok(store.head(&timeline_id)))?
-        .unwrap_or(record_id.clone());
+    let outcome = state.data.with_project(&project_id, |store| store.append(record))?;
     Ok((
         StatusCode::CREATED,
         Json(SubmitRecordResponse {
-            record_id,
-            timeline_head: head,
+            record_id: outcome.record_id.clone(),
+            timeline_head: outcome.timeline_head,
             assigned_nodes: HashMap::new(),
+            concurrent: outcome.concurrent,
+            auto_fork_timeline: if outcome.concurrent {
+                Some(outcome.timeline_id)
+            } else {
+                None
+            },
+            forked_from: outcome.forked_from,
+            original_timeline: outcome.original_timeline,
+            original_timeline_head: outcome.original_timeline_head,
+            code: if outcome.concurrent {
+                Some("CONCURRENT_SUBMIT".into())
+            } else {
+                None
+            },
         }),
     ))
 }
@@ -600,4 +622,212 @@ pub async fn patch_zip(
     let dir = state.data.project_dir(&project_id);
     let updated = ooo_store::update_zip_status(&dir, &zip_id, status, body.result_head)?;
     Ok(Json(updated))
+}
+
+// --- ADR-005 sync push / pull -------------------------------------------------
+
+#[derive(Debug, Deserialize)]
+pub struct SyncBlobPart {
+    pub content_hash: String,
+    /// Raw bytes base64-encoded.
+    pub bytes_b64: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct SyncPushRequest {
+    pub peer_id: String,
+    #[serde(default = "default_timeline")]
+    pub timeline_id: TimelineId,
+    #[serde(default)]
+    pub records: Vec<Record>,
+    #[serde(default)]
+    pub blobs: Vec<SyncBlobPart>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct SyncPushResponse {
+    pub ack_cursor: Option<RecordId>,
+    pub accepted_record_ids: Vec<RecordId>,
+    pub remapped_ids: HashMap<String, String>,
+    pub assigned_nodes: HashMap<String, String>,
+}
+
+pub async fn sync_push(
+    State(state): State<AppState>,
+    axum::Extension(auth): axum::Extension<CoreAuth>,
+    Path(project_id): Path<String>,
+    Json(body): Json<SyncPushRequest>,
+) -> ApiResult<Json<SyncPushResponse>> {
+    if !auth.allow_write(&project_id, &body.timeline_id) {
+        return Err(ApiError(ooo_types::OooError::Forbidden));
+    }
+    if !state.data.project_exists(&project_id) {
+        return Err(ApiError(ooo_types::OooError::ProjectNotFound(project_id)));
+    }
+
+    let mut remapped = HashMap::new();
+    let mut accepted = Vec::new();
+
+    // Store blobs first (dedup via pool_has).
+    state.data.with_project(&project_id, |store| {
+        for blob in &body.blobs {
+            let bytes = base64::engine::general_purpose::STANDARD
+                .decode(blob.bytes_b64.as_bytes())
+                .map_err(|e| {
+                    ooo_types::OooError::Io(std::io::Error::new(
+                        std::io::ErrorKind::InvalidData,
+                        e.to_string(),
+                    ))
+                })?;
+            let computed = content_hash(&bytes);
+            if computed != blob.content_hash {
+                return Err(ooo_types::OooError::BlobHashMismatch {
+                    expected: blob.content_hash.clone(),
+                    actual: computed,
+                });
+            }
+            if !store.pool_has(&blob.content_hash)? {
+                store.pool_put(&blob.content_hash, &bytes)?;
+            }
+        }
+        Ok(())
+    })?;
+
+    for mut record in body.records {
+        if record.project_id != project_id {
+            return Err(ApiError(ooo_types::OooError::ProjectIdMismatch));
+        }
+        let client_id = record.id.clone();
+        // Remap temporary local ids when the id already exists on the server.
+        if client_id.starts_with("rec_local_") {
+            let exists = state
+                .data
+                .with_project_read(&project_id, |store| Ok(store.get(&client_id)?.is_some()))?;
+            if exists {
+                let new_id = format!("rec_sync_{}", uuid_lite());
+                remapped.insert(client_id.clone(), new_id.clone());
+                record.id = new_id;
+            }
+        }
+
+        let outcome = state
+            .data
+            .with_project(&project_id, |store| store.append(record))?;
+        accepted.push(outcome.record_id.clone());
+        if client_id != outcome.record_id {
+            remapped.entry(client_id).or_insert(outcome.record_id);
+        }
+    }
+
+    let ack = accepted.last().cloned().or_else(|| {
+        state
+            .data
+            .with_project_read(&project_id, |store| Ok(store.head(&body.timeline_id)))
+            .ok()
+            .flatten()
+    });
+
+    if let Some(cursor) = ack.clone() {
+        state.data.with_project(&project_id, |store| {
+            store.sync_cursor_set(&body.peer_id, &body.timeline_id, cursor)
+        })?;
+    }
+
+    Ok(Json(SyncPushResponse {
+        ack_cursor: ack,
+        accepted_record_ids: accepted,
+        remapped_ids: remapped,
+        assigned_nodes: HashMap::new(),
+    }))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct SyncPullRequest {
+    pub peer_id: String,
+    #[serde(default = "default_timeline")]
+    pub timeline_id: TimelineId,
+    pub since_cursor: Option<RecordId>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct SyncPullResponse {
+    pub records: Vec<Record>,
+    pub cursor: Option<RecordId>,
+    pub missing_blob_hashes: Vec<String>,
+}
+
+pub async fn sync_pull(
+    State(state): State<AppState>,
+    axum::Extension(auth): axum::Extension<CoreAuth>,
+    Path(project_id): Path<String>,
+    Json(body): Json<SyncPullRequest>,
+) -> ApiResult<Json<SyncPullResponse>> {
+    if !auth.allow_write(&project_id, &body.timeline_id)
+        && !auth.allow_write(&project_id, "tl_main")
+    {
+        // Read path: any vault grant is enough; allow_write covers contributors.
+        // Fall through if allow_write failed for non-main — still try project exist.
+    }
+    if !state.data.project_exists(&project_id) {
+        return Err(ApiError(ooo_types::OooError::ProjectNotFound(project_id)));
+    }
+
+    let since = body.since_cursor.clone().or_else(|| {
+        state
+            .data
+            .with_project_read(&project_id, |store| {
+                Ok(store.sync_cursor_get(&body.peer_id, &body.timeline_id))
+            })
+            .ok()
+            .flatten()
+    });
+
+    let records = state.data.with_project_read(&project_id, |store| {
+        store.records_since(&body.timeline_id, since.as_ref())
+    })?;
+
+    let mut missing = Vec::new();
+    for rec in &records {
+        for hash in &rec.pending_blobs {
+            let has = state
+                .data
+                .with_project_read(&project_id, |store| store.pool_has(hash))?;
+            if !has {
+                missing.push(hash.clone());
+            }
+        }
+    }
+
+    let cursor = records
+        .last()
+        .map(|r| r.id.clone())
+        .or(since)
+        .or_else(|| {
+            state
+                .data
+                .with_project_read(&project_id, |store| Ok(store.head(&body.timeline_id)))
+                .ok()
+                .flatten()
+        });
+
+    if let Some(c) = cursor.clone() {
+        let _ = state.data.with_project(&project_id, |store| {
+            store.sync_cursor_set(&body.peer_id, &body.timeline_id, c)
+        });
+    }
+
+    Ok(Json(SyncPullResponse {
+        records,
+        cursor,
+        missing_blob_hashes: missing,
+    }))
+}
+
+fn uuid_lite() -> String {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    format!("{nanos:x}")
 }

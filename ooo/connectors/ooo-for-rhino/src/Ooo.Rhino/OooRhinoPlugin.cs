@@ -96,6 +96,8 @@ public class OooRhinoPlugin : PlugIn
                 AccessRecheckService.Start();
                 HostModelLiveSyncService.Start();
                 CoreWatchService.Start();
+                EsiOutboxFlushService.Start();
+                CaptureJournalFlushService.Start();
             }
             else
             {
@@ -143,6 +145,9 @@ public class OooRhinoPlugin : PlugIn
         RhinoApp.Idle -= OnFirstIdleAfterLoad;
         AccessRecheckService.Stop();
         HostModelLiveSyncService.Stop();
+        EsiOutboxFlushService.Stop();
+        CaptureJournalFlushService.Stop();
+        CoreWatchService.Stop();
         RhinoDoc.EndOpenDocument -= OnEndOpenDocument;
         RhinoDoc.EndSaveDocument -= OnEndSaveDocument;
         RhinoDoc.CloseDocument -= OnCloseDocument;

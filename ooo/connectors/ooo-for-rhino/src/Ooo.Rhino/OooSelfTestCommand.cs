@@ -759,6 +759,14 @@ public class OooSelfTestCommand : Command
             results.Add(("branch naming: sanitize user input",
                 BranchNaming.Sanitize("  My alt path  ") == "My alt path",
                 BranchNaming.Sanitize("  My alt path  ") ?? "null"));
+
+            // ---- Offline queues (Wave 1 Esi outbox + Wave 2 capture journal) ----
+            results.Add(("esi outbox: disk round-trip",
+                EsiChronicleOutbox.SelfTestRoundTrip(),
+                EsiChronicleOutbox.RootDir));
+            results.Add(("capture journal: disk round-trip",
+                CaptureJournal.SelfTestRoundTrip(),
+                CaptureJournal.RootDir));
         }
         catch (Exception ex)
         {

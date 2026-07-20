@@ -380,6 +380,9 @@ public static class ConnectService
                 ClosedCleanly = false,
             });
 
+            CaptureJournalFlushService.RequestFlush("ooo_connect");
+            EsiOutboxFlushService.RequestFlush("ooo_connect");
+            CoreSyncService.RequestSync("ooo_connect");
             HistoryPanelHost.RefreshAll();
             return Result.Success;
         }

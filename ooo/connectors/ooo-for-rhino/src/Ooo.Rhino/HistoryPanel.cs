@@ -2222,6 +2222,12 @@ public class HistoryPanel : Panel, IPanel
                       ? $" ({history.Entries.Length} records, +{BranchHistory.BranchOnlyCount(history, session.TimelineId, branchEntry?.ForkRecordId)} on line)"
                       : "");
 
+            var outboxNote = EsiChronicleOutbox.StatusLine(session.ProjectId);
+            var journalNote = CaptureJournal.StatusLine(session.ProjectId);
+            var offlineNote = string.IsNullOrEmpty(outboxNote) && string.IsNullOrEmpty(journalNote)
+                ? ""
+                : " · " + string.Join(" · ", new[] { journalNote, outboxNote }.Where(s => !string.IsNullOrEmpty(s)));
+
             _status.Text = $"Sheet {session.ProjectId} — head: {history.TimelineHead ?? "—"}"
                 + branchNote
                 + savedNote
@@ -2230,7 +2236,8 @@ public class HistoryPanel : Panel, IPanel
                     : (viewing is not null
                         ? atLatest ? " — viewing: latest" : $" — preview: {viewing}"
                         : " — select a row to preview"))
-                + " · " + MistCollabService.FormatLiveStatus(session);
+                + " · " + MistCollabService.FormatLiveStatus(session)
+                + offlineNote;
             UpdateCompareChrome(session);
             UpdateKnifeChrome(session);
             if (!_analyticsPanelOpened)

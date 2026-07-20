@@ -332,3 +332,131 @@ async fn branch_pull_configuration_at_fork_inherits_main() {
     assert_eq!(json["entries"].as_array().unwrap().len(), 3);
     assert_eq!(json["timeline_head"], "rec_branch");
 }
+
+#[tokio::test]
+async fn adr005_sync_push_pull_and_adr006_concurrent() {
+    let dir = tempfile::tempdir().unwrap();
+    let data = DataRoot::new(dir.path()).unwrap();
+    let app = router(data);
+    let project_id = "proj_sync_01";
+
+    fn sync_rec(id: &str, timeline: &str, pred: &str, label: &str) -> Record {
+        let json = format!(
+            r#"{{
+              "id": "{id}",
+              "project_id": "proj_sync_01",
+              "timeline_id": "{timeline}",
+              "predecessors": ["{pred}"],
+              "timestamp": "2026-06-10T14:00:00Z",
+              "transaction": {{ "kind": "atomic", "label": "{label}" }},
+              "provenance": {{ "actor": "test", "tool": "rhino" }},
+              "status": "confirmed"
+            }}"#
+        );
+        serde_json::from_str(&json).unwrap()
+    }
+
+    let resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/v1/projects")
+                .header("content-type", "application/json")
+                .body(Body::from(format!(
+                    r#"{{"name":"sync","project_id":"{project_id}"}}"#
+                )))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::CREATED);
+
+    for record in [
+        sync_rec("rec_genesis", "tl_main", "rec_genesis", "genesis"),
+        sync_rec("rec_a", "tl_main", "rec_genesis", "a"),
+    ] {
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri(format!("/v1/projects/{project_id}/records"))
+                    .header("content-type", "application/json")
+                    .body(Body::from(serde_json::to_string(&record).unwrap()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::CREATED);
+    }
+
+    // Concurrent tip from stale predecessor rec_genesis while head is rec_a.
+    let race = sync_rec("rec_race", "tl_main", "rec_genesis", "race");
+    let resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri(format!("/v1/projects/{project_id}/records"))
+                .header("content-type", "application/json")
+                .body(Body::from(serde_json::to_string(&race).unwrap()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::CREATED);
+    let json = body_json(resp).await;
+    assert_eq!(json["concurrent"], true);
+    assert_eq!(json["code"], "CONCURRENT_SUBMIT");
+    assert!(json["auto_fork_timeline"]
+        .as_str()
+        .unwrap()
+        .starts_with("tl_concurrent_"));
+
+    // ADR-005 pull from empty cursor returns accepted main chain.
+    let pull_body = serde_json::json!({
+        "peer_id": "peer_test",
+        "timeline_id": "tl_main",
+        "since_cursor": null
+    });
+    let resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri(format!("/v1/projects/{project_id}/sync/pull"))
+                .header("content-type", "application/json")
+                .body(Body::from(pull_body.to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    let json = body_json(resp).await;
+    assert!(json["records"].as_array().unwrap().len() >= 2);
+    assert_eq!(json["cursor"], "rec_a");
+
+    let push_body = serde_json::json!({
+        "peer_id": "peer_test",
+        "timeline_id": "tl_main",
+        "records": [sync_rec("rec_b", "tl_main", "rec_a", "b")],
+        "blobs": []
+    });
+    let resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri(format!("/v1/projects/{project_id}/sync/push"))
+                .header("content-type", "application/json")
+                .body(Body::from(push_body.to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    let json = body_json(resp).await;
+    assert_eq!(json["ack_cursor"], "rec_b");
+    assert_eq!(json["accepted_record_ids"].as_array().unwrap().len(), 1);
+}

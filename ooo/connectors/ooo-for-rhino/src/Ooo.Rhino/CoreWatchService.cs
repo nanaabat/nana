@@ -64,12 +64,12 @@ public static class CoreWatchService
 
             if (!healthy)
             {
-                DocumentSession.PauseAllAccess("sync paused");
+                // Do not pause capture: Wave 2 journals locally and flushes when Core returns.
                 if (Interlocked.Exchange(ref _coreDown, 1) == 0)
                 {
                     SetInterval(DownInterval);
                     HistoryPanelHost.RefreshAll();
-                    OooLog.Debug($"OOO: Core unreachable at {endpoint} (silent pause; team alerted).");
+                    OooLog.Debug($"OOO: Core unreachable at {endpoint} (capture journals locally).");
                 }
 
                 // Page ESI team once per outage (deduped server-side). Never alarm the CAD user.
@@ -129,6 +129,8 @@ public static class CoreWatchService
                 DocumentSession.ClearAccessPause();
                 HistoryPanelHost.RefreshAll();
                 OooLog.Debug($"OOO: Core recovered at {endpoint}.");
+                CaptureJournalFlushService.RequestFlush("core_recovered");
+                EsiOutboxFlushService.RequestFlush("core_recovered");
             }
         }
         catch
