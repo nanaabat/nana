@@ -108,6 +108,10 @@ mustContain("src/renderer/index.html", [
   "composer-ref-card--slender",
   "btnComposerPlus",
   "composer-send-ico",
+  "composer-attach-preview",
+  "composerAttachPreview",
+  "btnComposerAttachClear",
+  "img-src 'self' data: blob:",
 ]);
 mustContain("src/renderer/renderer.js", [
   "centerTabSheet-",
@@ -137,6 +141,8 @@ mustContain("src/renderer/renderer.js", [
   "attachComposerPreviewImage",
   "pasteImageFromClipboardApi",
   "imageFileFromClipboardItems",
+  "clearComposerPreviewAttachment",
+  "composer-ref-card--has-attach",
   "desk-aux-panel--focused",
   "DESK_CHRONICLE_DND",
   "bindChronicleFrameDragSources",
