@@ -157,6 +157,7 @@ export function Ii1ProfileView({
   const [likedIds, setLikedIds] = useState<Set<string>>(() => new Set(initialLikedIds));
   const [repostedIds, setRepostedIds] = useState<Set<string>>(() => new Set());
   const [expandedPostId, setExpandedPostId] = useState<string | null>(null);
+  const [openCommentsPostId, setOpenCommentsPostId] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [liveCounts, setLiveCounts] = useState(socialCounts);
   const [liveFollowing, setLiveFollowing] = useState(viewerFollowing);
@@ -215,8 +216,13 @@ export function Ii1ProfileView({
     if (typeof window === "undefined") return;
     const hash = window.location.hash.replace(/^#/, "");
     if (hash.startsWith("ii1-post-")) {
-      setExpandedPostId(hash.slice("ii1-post-".length));
-      setTab("feed");
+      const rest = hash.slice("ii1-post-".length);
+      const [postId, flag] = rest.split(":");
+      if (postId) {
+        setExpandedPostId(postId);
+        setOpenCommentsPostId(flag === "comments" ? postId : null);
+        setTab("feed");
+      }
     }
   }, []);
 
@@ -801,7 +807,10 @@ export function Ii1ProfileView({
                 <button
                   type="button"
                   className="ii1-profile__btn"
-                  onClick={() => setExpandedPostId(null)}
+                  onClick={() => {
+                    setExpandedPostId(null);
+                    setOpenCommentsPostId(null);
+                  }}
                 >
                   Close
                 </button>
@@ -810,6 +819,7 @@ export function Ii1ProfileView({
                 post={expandedPost}
                 feedContext="profile"
                 profileHandle={profile.handle}
+                initialCommentsOpen={openCommentsPostId === expandedPost.id}
                 {...engagementProps(expandedPost.id)}
               />
             </div>
