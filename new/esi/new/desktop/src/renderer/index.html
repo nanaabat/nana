@@ -8792,15 +8792,15 @@
       }
       #workspaceMain.sheet-composer-dock #sheetComposerHost #commitChrome .composer-ref-card.composer-ref-card--has-attach {
         border-radius: 22px !important;
-        padding: 8px 8px 6px !important;
+        padding: 6px 7px 5px 6px !important;
       }
       #workspaceMain.sheet-composer-dock #sheetComposerHost #commitChrome .composer-ref-card:focus-within {
         border-color: rgba(255, 255, 255, 0.22) !important;
         background: rgba(48, 48, 48, 0.99) !important;
       }
       #workspaceMain.sheet-composer-dock #sheetComposerHost #commitChrome .composer-attach-preview-frame {
-        width: 64px !important;
-        height: 64px !important;
+        width: 48px !important;
+        height: 48px !important;
       }
       #workspaceMain.sheet-composer-dock #sheetComposerHost #commitChrome .composer-input-zone {
         padding: 0 4px !important;
@@ -11521,36 +11521,48 @@
       }
       #commitChrome.commit-panel-composer .composer-ref-card--slender.composer-ref-card--has-attach {
         border-radius: 22px;
-        padding: 8px 8px 6px;
-        gap: 8px;
+        padding: 6px 7px 5px 6px;
+        gap: 4px;
       }
       #commitChrome.commit-panel-composer .composer-ref-card--slender:focus-within {
         border-color: rgba(255, 255, 255, 0.2);
         background: #303030;
       }
+      /* Cursor-style attach chips: compact thumb row, not a full-width strip */
       #commitChrome.commit-panel-composer .composer-attach-preview {
         display: none;
-        align-items: center;
-        gap: 10px;
-        padding: 6px 8px 6px 6px;
-        border-radius: 14px;
-        background: rgba(0, 0, 0, 0.28);
-        border: 1px solid rgba(255, 255, 255, 0.08);
+        align-items: flex-start;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 2px 2px 0 28px;
+        align-self: flex-start;
+        width: auto;
+        max-width: 100%;
+        background: transparent;
+        border: none;
+        border-radius: 0;
       }
       #commitChrome.commit-panel-composer .composer-attach-preview:not([hidden]) {
         display: flex;
+      }
+      #commitChrome.commit-panel-composer .composer-attach-chip {
+        position: relative;
+        width: 48px;
+        height: 48px;
+        flex: 0 0 auto;
       }
       #commitChrome.commit-panel-composer .composer-attach-preview-frame,
       #commitChrome.commit-panel-composer .composer-context-thumb {
         position: static;
         display: block;
-        width: 72px;
-        height: 72px;
-        border-radius: 10px;
+        width: 48px;
+        height: 48px;
+        border-radius: 8px;
         flex-shrink: 0;
         margin: 0;
         overflow: hidden;
-        border: 1px solid rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.14);
         background: rgba(0, 0, 0, 0.35);
       }
       #commitChrome.commit-panel-composer .composer-attach-preview-frame img,
@@ -11561,40 +11573,30 @@
         display: block;
       }
       #commitChrome.commit-panel-composer .composer-attach-preview-copy {
-        flex: 1 1 auto;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-      }
-      #commitChrome.commit-panel-composer .composer-attach-preview-label {
-        font-size: 10.5px;
-        font-weight: 600;
-        letter-spacing: 0.02em;
-        text-transform: uppercase;
-        color: #9a9a9a;
-      }
-      #commitChrome.commit-panel-composer .composer-attach-preview-name {
-        font-size: 12.5px;
-        color: #f0f0f0;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        display: none;
       }
       #commitChrome.commit-panel-composer .composer-attach-preview-clear {
-        width: 28px;
-        height: 28px;
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        width: 18px;
+        height: 18px;
         border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        background: rgba(255, 255, 255, 0.06);
-        color: #ddd;
-        font-size: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: #2a2a2a;
+        color: #eee;
+        font-size: 12px;
         line-height: 1;
         cursor: pointer;
         flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        z-index: 2;
       }
       #commitChrome.commit-panel-composer .composer-attach-preview-clear:hover {
-        background: rgba(255, 255, 255, 0.12);
+        background: #3a3a3a;
         color: #fff;
       }
       #commitChrome.commit-panel-composer .composer-ref-mainrow {
@@ -12529,24 +12531,23 @@
                   </div>
                   <div class="composer-ref-card composer-ref-card--cursor composer-ref-card--slender">
                     <div class="composer-attach-preview" id="composerAttachPreview" hidden>
-                      <div
-                        class="composer-attach-preview-frame"
-                        id="composerContextThumb"
-                        title="Image context for this timestamp"
-                      ></div>
-                      <div class="composer-attach-preview-copy">
-                        <span class="composer-attach-preview-label">Attached image</span>
-                        <span class="composer-attach-preview-name" id="composerAttachPreviewName"></span>
+                      <div class="composer-attach-chip">
+                        <div
+                          class="composer-attach-preview-frame"
+                          id="composerContextThumb"
+                          title="Image context for this timestamp"
+                        ></div>
+                        <span class="composer-attach-preview-name" id="composerAttachPreviewName" hidden></span>
+                        <button
+                          type="button"
+                          class="composer-attach-preview-clear"
+                          id="btnComposerAttachClear"
+                          title="Remove image"
+                          aria-label="Remove image"
+                        >
+                          ×
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        class="composer-attach-preview-clear"
-                        id="btnComposerAttachClear"
-                        title="Remove image"
-                        aria-label="Remove image"
-                      >
-                        ×
-                      </button>
                     </div>
                     <div class="composer-ref-mainrow">
                     <button
