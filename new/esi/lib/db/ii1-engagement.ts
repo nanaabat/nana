@@ -1,3 +1,4 @@
+import { countCommentsForMoments } from "@/lib/db/ii1-comments";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { getMomentTarget, type PublicMomentTarget } from "@/lib/db/ii1-reposts";
 import type { ProfileMoment } from "@/types/profile";
@@ -197,8 +198,9 @@ export async function enrichMomentsWithEngagement(moments: ProfileMoment[]): Pro
   if (moments.length === 0) return moments;
 
   const ids = moments.map((m) => m.id);
-  const [counts, forkByProject] = await Promise.all([
+  const [counts, commentsMap, forkByProject] = await Promise.all([
     countEngagementForTargets(ids),
+    countCommentsForMoments(ids),
     forkCountsForProjects(moments.map((m) => m.projectId).filter((id): id is string => Boolean(id))),
   ]);
 
@@ -211,6 +213,7 @@ export async function enrichMomentsWithEngagement(moments: ProfileMoment[]): Pro
       saves: c.saves,
       reposts: c.reposts,
       forks,
+      comments: commentsMap.get(m.id) ?? 0,
     };
   });
 }

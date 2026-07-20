@@ -18,6 +18,9 @@ const KIND_TEXT: Record<string, string> = {
   repost: "reposted your process",
   fork: "forked your vault",
   message: "sent you a message",
+  comment: "commented on your process",
+  comment_reply: "replied to your comment",
+  comment_like: "loved your comment",
 };
 
 /** Portfolio Activity = same data as /explore/activity. */

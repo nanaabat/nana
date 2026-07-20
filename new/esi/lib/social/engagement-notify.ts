@@ -45,6 +45,9 @@ const KIND_LABEL: Record<SocialNotificationKind, string> = {
   repost: "reposted your process",
   fork: "forked your vault",
   message: "sent you a message",
+  comment: "commented on your process",
+  comment_reply: "replied to your comment",
+  comment_like: "loved your comment",
 };
 
 export async function notifyEngagementRecipient(input: {
@@ -85,9 +88,13 @@ export async function notifyEngagementRecipient(input: {
     const openPath =
       input.targetKind === "project"
         ? `/projects/${encodeURIComponent(input.targetId)}`
-        : handle
-          ? `/u/${encodeURIComponent(handle)}#ii1-post-${encodeURIComponent(input.targetId)}`
-          : "/explore/activity";
+        : input.targetKind === "comment"
+          ? handle
+            ? `/u/${encodeURIComponent(handle)}`
+            : "/explore/activity"
+          : handle
+            ? `/u/${encodeURIComponent(handle)}#ii1-post-${encodeURIComponent(input.targetId)}`
+            : "/explore/activity";
 
     const contextLabel = KIND_LABEL[input.kind] ?? "engaged with your work on II.I";
 

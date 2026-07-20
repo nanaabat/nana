@@ -69,6 +69,7 @@ export interface ProfileMoment {
   saves?: number;
   reposts?: number;
   forks?: number;
+  comments?: number;
 }
 
 export interface PublicProfile {

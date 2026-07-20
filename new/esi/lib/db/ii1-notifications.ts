@@ -4,8 +4,16 @@ function missing(message: string): boolean {
   return /esi_social_notifications|does not exist|relation/i.test(message);
 }
 
-export type SocialNotificationKind = "like" | "save" | "repost" | "fork" | "message";
-export type SocialNotificationTargetKind = "moment" | "project" | "dm_thread";
+export type SocialNotificationKind =
+  | "like"
+  | "save"
+  | "repost"
+  | "fork"
+  | "message"
+  | "comment"
+  | "comment_reply"
+  | "comment_like";
+export type SocialNotificationTargetKind = "moment" | "project" | "dm_thread" | "comment";
 
 export type SocialNotificationRow = {
   id: string;

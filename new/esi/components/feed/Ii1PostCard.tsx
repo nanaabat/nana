@@ -3,6 +3,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { FollowHandleButton } from "@/components/feed/FollowHandleButton";
+import { Ii1CommentsSheet } from "@/components/feed/Ii1CommentsSheet";
 import { Ii1PdfBookFlip } from "@/components/feed/Ii1PdfBookFlip";
 import { Ii1ShareMenu } from "@/components/feed/Ii1ShareMenu";
 import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
@@ -170,9 +171,11 @@ export function Ii1PostCard({
   const [likeCount, setLikeCount] = useState(post.likes ?? 0);
   const [saveCount, setSaveCount] = useState(post.saves ?? 0);
   const [repostCount, setRepostCount] = useState(post.reposts ?? 0);
+  const [commentCount, setCommentCount] = useState(post.comments ?? 0);
   const [forkCount] = useState(post.forks ?? 0);
   const [shareOpen, setShareOpen] = useState(false);
   const [forkOpen, setForkOpen] = useState(false);
+  const [commentsOpen, setCommentsOpen] = useState(false);
   /** Autoplay whole-process posts on Explore; scrub pauses. */
   const [playing, setPlaying] = useState(() => stamps.length > 1);
 
@@ -199,6 +202,10 @@ export function Ii1PostCard({
   useEffect(() => {
     setRepostCount(post.reposts ?? 0);
   }, [post.reposts]);
+
+  useEffect(() => {
+    setCommentCount(post.comments ?? 0);
+  }, [post.comments]);
 
   useEffect(() => {
     if (!playing || stamps.length < 2) return;
@@ -242,35 +249,12 @@ export function Ii1PostCard({
     setOptionIndex(Math.max(0, Math.min(options.length - 1, index)));
   }
 
-  async function leaveComment() {
-    const text =
-      typeof window !== "undefined"
-        ? window.prompt("Comment on this process")
-        : null;
-    if (!text?.trim()) return;
-    try {
-      const form = new FormData();
-      form.set("caption", `Re: ${post.caption.slice(0, 80)}\n\n${text.trim()}`);
-      form.set("visibility", "public");
-      form.set("kind", "behind");
-      const res = await fetch("/api/moments", {
-        method: "POST",
-        credentials: "include",
-        body: form,
-      });
-      if (res.status === 401) {
-        window.location.href = `/login?next=/u/${handle ?? ""}`;
-        return;
-      }
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        window.alert(data?.message || "Could not post comment");
-        return;
-      }
-      window.alert("Comment published to your process feed");
-    } catch {
-      window.alert("Could not post comment");
-    }
+  const commentTargetId = post.repostOf?.targetId ?? post.likedOf?.targetId ?? post.id;
+  const commentsEnabled = !commentTargetId.startsWith("ii1-demo-");
+
+  function openComments() {
+    if (!commentsEnabled) return;
+    setCommentsOpen(true);
   }
 
   const stageStyle = {
@@ -419,14 +403,19 @@ export function Ii1PostCard({
             </button>
             {likeCount > 0 ? <span className="ii1-post__count">{likeCount}</span> : null}
           </span>
-          <button
-            type="button"
-            className="ii1-post__action"
-            aria-label="Comment"
-            onClick={() => void leaveComment()}
-          >
-            <CommentIcon />
-          </button>
+          <span className="ii1-post__action-wrap">
+            <button
+              type="button"
+              className="ii1-post__action"
+              aria-label="Comment"
+              title="Comment"
+              disabled={!commentsEnabled}
+              onClick={openComments}
+            >
+              <CommentIcon />
+            </button>
+            {commentCount > 0 ? <span className="ii1-post__count">{commentCount}</span> : null}
+          </span>
           <span className="ii1-post__action-wrap">
             <button
               type="button"
@@ -544,6 +533,19 @@ export function Ii1PostCard({
           mediaUrl={post.main.url || undefined}
           open={shareOpen}
           onClose={() => setShareOpen(false)}
+        />
+      ) : null}
+
+      {commentsEnabled ? (
+        <Ii1CommentsSheet
+          open={commentsOpen}
+          onClose={() => setCommentsOpen(false)}
+          momentId={commentTargetId}
+          postAuthorHandle={handle}
+          viewerSignedIn={viewerSignedIn}
+          loginNext={handle ? `/u/${handle}` : "/explore"}
+          initialCount={commentCount}
+          onCountChange={setCommentCount}
         />
       ) : null}
 

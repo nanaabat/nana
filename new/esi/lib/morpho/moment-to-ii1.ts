@@ -148,6 +148,7 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
       saves: moment.saves,
       reposts: moment.reposts,
       forks: moment.forks,
+      comments: moment.comments,
       likedOf: moment.likedOfTargetId
         ? {
             targetId: moment.likedOfTargetId,
@@ -182,6 +183,7 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
     saves: moment.saves,
     reposts: moment.reposts,
     forks: moment.forks,
+    comments: moment.comments,
     likedOf: moment.likedOfTargetId
       ? {
           targetId: moment.likedOfTargetId,
