@@ -31,7 +31,10 @@ export async function getVaultLinkByVaultId(vaultId: string): Promise<OooVaultLi
 }
 
 export async function getVaultLinkByProjectId(projectId: string): Promise<OooVaultLink | null> {
-  const supabase = await createSupabaseServerClient();
+  // Prefer service role so Zip / fork of another account's vault can resolve the parent link
+  // (ooo_vault_links RLS is owner-only).
+  const admin = createSupabaseServiceRoleClient();
+  const supabase = admin ?? (await createSupabaseServerClient());
   const { data, error } = await supabase
     .from("ooo_vault_links")
     .select("vault_id, esi_project_id, owner_id, fork_parent_vault_id")

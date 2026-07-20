@@ -1,5 +1,5 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
-import { getProjectById } from "@/lib/db/projects";
+import { getProjectById, loadForkParentProject } from "@/lib/db/projects";
 import { getProjectRole } from "@/lib/db/project-access";
 import { getVaultLinkByProjectId } from "@/lib/db/ooo-vault-links";
 import { resolveOooCoreEndpoint } from "@/lib/ooo/session";
@@ -114,7 +114,9 @@ export async function proposeZip(opts: {
   if (!role || role === "none" || role === "viewer") return { error: "Forbidden" };
 
   const parentId = child.fork_parent_id;
-  const parent = await getProjectById(parentId, opts.userId);
+  // Parent is often another account's public vault after Explore fork.
+  // getProjectById is owner-scoped and would falsely return "Parent vault not found".
+  const parent = await loadForkParentProject(parentId);
   if (!parent) return { error: "Parent vault not found" };
 
   const admin = createSupabaseServiceRoleClient();
@@ -173,7 +175,7 @@ export async function listZipsForProject(
   role: "incoming" | "outgoing" | "both" = "both",
 ): Promise<ZipRequestRow[]> {
   const access = await getProjectRole(projectId, userId);
-  if (!access) return [];
+  if (!access || access === "none") return [];
 
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return [];
@@ -286,8 +288,17 @@ async function writeZipAcceptedTip(opts: {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return null;
 
-  const child = await getProjectById(opts.childProjectId, opts.userId);
-  const message = `Zip accepted · ${opts.title || child?.title || "fork"} rejoined`;
+  // Parent owner accepting a Zip does not own the child; load title via service role.
+  let childTitle: string | null = null;
+  const { data: childRow } = await admin
+    .from("projects")
+    .select("title")
+    .eq("id", opts.childProjectId)
+    .maybeSingle();
+  if (childRow && typeof (childRow as { title?: unknown }).title === "string") {
+    childTitle = String((childRow as { title: string }).title);
+  }
+  const message = `Zip accepted · ${opts.title || childTitle || "fork"} rejoined`;
 
   const { data: tip, error } = await admin
     .from("states")
