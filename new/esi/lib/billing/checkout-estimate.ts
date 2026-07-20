@@ -162,6 +162,11 @@ export function estimateCheckout(params: {
   complimentary?: boolean;
   monthlyUsd?: number;
   bufferPercent?: number;
+  /**
+   * When true, chargeable equals list price (no service fee, no Stripe gross-up).
+   * Used for Individual Pro / Pro Beta / Pro+ / Plus.
+   */
+  flat?: boolean;
 }): CheckoutEstimate {
   const subtotalUsd = subtotalForCycle(params.billingCycle, params.monthlyUsd);
   const periodLabel = params.billingCycle === "yearly" ? "per year" : "per month";
@@ -183,12 +188,28 @@ export function estimateCheckout(params: {
     };
   }
 
+  if (params.flat) {
+    const chargeableUsd = roundUsd(subtotalUsd);
+    return {
+      subtotalUsd,
+      bufferUsd: 0,
+      bufferPercent: 0,
+      stripeFeeUsd: 0,
+      taxUsd: 0,
+      taxRatePercent: 0,
+      taxLabel: "",
+      jurisdiction,
+      chargeableUsd,
+      totalUsd: chargeableUsd,
+      periodLabel,
+    };
+  }
+
   const bufferPercent = resolveBufferPercent(
     params.bufferPercent != null ? String(params.bufferPercent) : undefined
   );
   const { bufferUsd, bufferedSubtotalUsd } = applyPriceBuffer(subtotalUsd, bufferPercent);
   const { chargeableUsd, processingFeeUsd } = grossUpForStripeFee(bufferedSubtotalUsd);
-  // Beta pricing is all-in (fees baked into chargeableUsd) no separate sales tax.
   const totalUsd = chargeableUsd;
 
   return {

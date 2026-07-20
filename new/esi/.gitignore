@@ -39,6 +39,9 @@ yarn-error.log*
 /secrets/beta-invites/*
 !/secrets/beta-invites/.gitignore
 !/secrets/beta-invites/README.md
+/secrets/pro-beta-invites/*
+/secrets/pro-plus-invites/*
+/secrets/plus-invites/*
 
 # vercel
 .vercel

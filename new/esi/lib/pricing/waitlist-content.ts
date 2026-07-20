@@ -9,16 +9,16 @@ export type WaitlistVisual =
   | "org-chronicle";
 
 export const waitlistBetaBlock = {
-  kicker: "Beta Test",
-  line: "Public Beta Test includes GOS. Pay monthly at checkout. No invite code required.",
-  panelNote: "Beta Test is public monthly checkout with GOS.",
-  tryLabel: "Join beta test",
-  applyHref: "/checkout",
-  checkoutHref: "/checkout",
-  ctaLabel: "Join beta test",
-  hint: "Checkout confirms the monthly amount with tax. No invite code for GOS.",
+  kicker: "Pro Beta",
+  line: "Pro Beta includes GOS plus all models. Invite code required at checkout.",
+  panelNote: "Pro Beta is invite-gated monthly checkout with GOS + models.",
+  tryLabel: "Join Pro Beta",
+  applyHref: "/checkout?product=pro-beta",
+  checkoutHref: "/checkout?product=pro-beta",
+  ctaLabel: "Join Pro Beta",
+  hint: "Flat monthly price. Enter your beta invite code to continue.",
   haveCodeLabel: "Already have a code?",
-  successMessage: "Request received. We will email you if a beta spot opens and next steps are ready.",
+  successMessage: "Request received. We will email you if a Pro Beta spot opens and next steps are ready.",
 } as const;
 
 export const waitlistPageCopy = {
@@ -48,9 +48,6 @@ export type WaitlistTierContent = {
 };
 
 const WAITLIST_TIER_IDS = new Set<PricingTierId>([
-  "pro",
-  "pro-plus",
-  "plus",
   "teams-standard",
   "teams-premium",
   "enterprise-custom",
@@ -63,48 +60,9 @@ const WAITLIST_ALIASES: Record<string, PricingTierId> = {
 };
 
 export const waitlistByTier: Record<
-  "pro" | "pro-plus" | "plus" | "teams-standard" | "teams-premium" | "enterprise-custom",
+  "teams-standard" | "teams-premium" | "enterprise-custom",
   WaitlistTierContent
 > = {
-  pro: {
-    tierId: "pro",
-    kicker: "Pro · more vaults & collab",
-    hook: "Outgrow solo Beta Test.",
-    tagline: "More private vaults and collaboration when your timeline needs a crew.",
-    visual: "shared-branch",
-    perks: [
-      "More private vaults than Beta Test",
-      "Collaboration seats for small studio work",
-    ],
-    ctaLabel: "Join waitlist",
-    legalNote: "No charge. We email you if Pro opens.",
-  },
-  "pro-plus": {
-    tierId: "pro-plus",
-    kicker: "Pro+ · deeper Chronicle",
-    hook: "Stop losing history.",
-    tagline: "Big vault, long project. The rail shouldn't run out before you do.",
-    visual: "deep-chronicle",
-    perks: [
-      "Scrub years of saves, not just last week",
-      "Restore the assembly. Skip the zip archaeology",
-    ],
-    ctaLabel: "Join waitlist",
-    legalNote: "No charge. We email you if Pro+ opens.",
-  },
-  plus: {
-    tierId: "plus",
-    kicker: "Plus · shared timeline",
-    hook: "Stop the overwrite wars.",
-    tagline: "Branch the risky idea. Merge the winner. Keep the trunk readable.",
-    visual: "shared-branch",
-    perks: [
-      "Two designers, one rail. No more v3_final_FINAL",
-      "Compare moments side by side before you commit",
-    ],
-    ctaLabel: "Join waitlist",
-    legalNote: "No charge. We email you if Plus opens.",
-  },
   "teams-standard": {
     tierId: "teams-standard",
     kicker: "Teams · studio rail",
@@ -168,6 +126,23 @@ export function waitlistContentForTier(tierId: PricingTierId): WaitlistTierConte
 }
 
 export function buildWaitlistPath(tierId?: PricingTierId | null): string {
+  // Individual Pro ladder is live checkout (not waitlist).
+  if (
+    tierId === "pro" ||
+    tierId === "pro-beta" ||
+    tierId === "pro-plus" ||
+    tierId === "plus" ||
+    tierId === "gos" ||
+    tierId === "beta-test"
+  ) {
+    const product =
+      tierId === "gos" || tierId === "pro"
+        ? "pro"
+        : tierId === "beta-test" || tierId === "pro-beta"
+          ? "pro-beta"
+          : tierId;
+    return `/checkout?product=${encodeURIComponent(product)}`;
+  }
   const normalized = normalizeWaitlistTierId(tierId ?? null);
   if (normalized) {
     return `/waitlist?tier=${encodeURIComponent(normalized)}`;
@@ -178,7 +153,7 @@ export function buildWaitlistPath(tierId?: PricingTierId | null): string {
 export const CONTACT_SALES_GOS_PATH = CONTACT_SALES_PATH;
 
 export const waitlistTierOptions = (
-  ["pro", "pro-plus", "plus", "teams-standard", "teams-premium", "enterprise-custom"] as const
+  ["teams-standard", "teams-premium", "enterprise-custom"] as const
 ).map((id) => ({
   id,
   label:
@@ -186,8 +161,6 @@ export const waitlistTierOptions = (
       ? "Teams Standard"
       : id === "teams-premium"
         ? "Teams Premium"
-        : id === "enterprise-custom"
-          ? "Enterprise Custom"
-          : pricingTiers[id].label,
+        : "Enterprise Custom",
   path: buildWaitlistPath(id),
 }));

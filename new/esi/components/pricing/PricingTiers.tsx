@@ -63,7 +63,7 @@ export function PricingTiers({
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
   const [selected, setSelected] = useState<Record<PricingColumnId, PricingTierId>>({
     free: "free",
-    individual: "gos",
+    individual: "pro",
     teams: "teams-core",
     enterprise: "enterprise-core",
   });
@@ -81,17 +81,18 @@ export function PricingTiers({
           return { href: "/dashboard", label: "Open portfolio", primary: false };
         }
 
-        if (tierId === "beta-test") {
+        if (tierId === "pro-beta" || tierId === "beta-test") {
           if (billing.proActive) {
             return null;
           }
           const path =
-            checkoutPathForTier("beta-test", billingCycle) ??
+            checkoutPathForTier("pro-beta", billingCycle) ??
             buildCheckoutPath({
+              product: "pro-beta",
               cycle: billingCycle,
               invite: billing.initialInviteCode?.trim() || undefined,
             });
-          return { href: path, label: "Join beta test", primary: true };
+          return { href: path, label: "Join Pro Beta", primary: true };
         }
 
         if (tier.productCheckout) {
@@ -138,9 +139,11 @@ export function PricingTiers({
         if (tier.gosStart) {
           return { href: GOS_START_PATH, label, primary: true };
         }
-        if (tier.checkout) {
+        if (tier.checkout || tierId === "pro-beta") {
           return {
-            href: checkoutPathForTier("beta-test", billingCycle) ?? buildCheckoutPath({ cycle: billingCycle }),
+            href:
+              checkoutPathForTier("pro-beta", billingCycle) ??
+              buildCheckoutPath({ product: "pro-beta", cycle: billingCycle }),
             label,
             primary: true,
           };
@@ -155,7 +158,14 @@ export function PricingTiers({
       }
 
       const href = tierCtaHref(tierId, { cycle: billingCycle, isLoggedIn });
-      const primary = tier.gosStart || Boolean(tier.checkout) || Boolean(tier.productCheckout);
+      const primary =
+        tier.gosStart ||
+        Boolean(tier.checkout) ||
+        Boolean(tier.productCheckout) ||
+        tierId === "pro" ||
+        tierId === "pro-beta" ||
+        tierId === "pro-plus" ||
+        tierId === "plus";
       return { href, label, primary };
     },
     [billing, billingCycle, isBilling, isChoose, isLoggedIn, needsOnboarding, variant],
@@ -215,7 +225,12 @@ export function PricingTiers({
             billing &&
             billing.proActive &&
             column.id === "individual" &&
-            (tierId === "beta-test" || tierId === "gos");
+            (tierId === "pro" ||
+              tierId === "pro-beta" ||
+              tierId === "pro-plus" ||
+              tierId === "plus" ||
+              tierId === "beta-test" ||
+              tierId === "gos");
           const subline = tierPriceSubline(tier, billingCycle);
 
           return (

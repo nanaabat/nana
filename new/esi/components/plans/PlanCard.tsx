@@ -11,10 +11,11 @@ interface PlanCardProps {
 }
 
 const PLAN_TAGLINES: Record<PlanSlug, string> = {
-  free: "Get started · One project",
-  plus: "Growth · Students · Small teams",
-  pro: "Studios · Power users",
-  beta: "Beta / GOS · up to 200 vaults",
+  free: "Get started · Looking is free",
+  pro: "GOS · Seal, store, restore",
+  beta: "Pro Beta · GOS + all models",
+  pro_plus: "Pro+ · Higher model limits",
+  plus: "Plus · Ultra model limits",
   staff: "Admin · unlimited vaults",
 };
 

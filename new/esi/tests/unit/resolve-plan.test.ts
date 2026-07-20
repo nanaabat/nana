@@ -37,11 +37,12 @@ describe("resolve-plan limits", () => {
     expect(canAddProject("free", existing)).toBe(false);
   });
 
-  it("allows beta up to 200 vaults and blocks at the cap", () => {
-    expect(planLimits.beta.projects).toBe(200);
-    const under = Array.from({ length: 199 }, () => mockProject());
+  it("allows Pro Beta up to its vault cap and blocks at the cap", () => {
+    const cap = planLimits.beta.projects;
+    expect(cap).toBe(100);
+    const under = Array.from({ length: cap - 1 }, () => mockProject());
     expect(canAddProject("beta", under)).toBe(true);
-    const atCap = Array.from({ length: 200 }, () => mockProject());
+    const atCap = Array.from({ length: cap }, () => mockProject());
     expect(canAddProject("beta", atCap)).toBe(false);
   });
 
@@ -61,11 +62,12 @@ describe("resolve-plan limits", () => {
     expect(totalProjectStorage(existing)).toBe(cap);
   });
 
-  it("gates vault collaboration off Free and on for paid/staff", () => {
+  it("gates vault collaboration off Free/Pro and on for model tiers/staff", () => {
     expect(canUseVaultCollaboration("free")).toBe(false);
-    expect(canUseVaultCollaboration("plus")).toBe(true);
-    expect(canUseVaultCollaboration("pro")).toBe(true);
+    expect(canUseVaultCollaboration("pro")).toBe(false);
     expect(canUseVaultCollaboration("beta")).toBe(true);
+    expect(canUseVaultCollaboration("pro_plus")).toBe(true);
+    expect(canUseVaultCollaboration("plus")).toBe(true);
     expect(canUseVaultCollaboration("staff")).toBe(true);
   });
 });
