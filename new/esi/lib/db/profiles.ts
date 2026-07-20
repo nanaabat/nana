@@ -481,9 +481,10 @@ async function queryProfileProjects(
 ): Promise<PublicProjectSummary[]> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return [];
+  const db = admin;
 
   async function run(select: string) {
-    let q = admin
+    let q = db
       .from("projects")
       .select(select)
       .eq("owner_id", userId)
@@ -502,7 +503,7 @@ async function queryProfileProjects(
   }
   if (error) {
     // Last resort: classic public list without fork columns.
-    const fallback = await admin
+    const fallback = await db
       .from("projects")
       .select("id, title, slug, state_count, last_state_at")
       .eq("owner_id", userId)
@@ -518,7 +519,7 @@ async function queryProfileProjects(
     );
   }
 
-  return (data ?? []).map((row) => mapProfileProjectRow(row as ProfileProjectRow));
+  return (data ?? []).map((row) => mapProfileProjectRow(row as unknown as ProfileProjectRow));
 }
 
 /** Public vaults only (explore feed, visitor profiles). */
