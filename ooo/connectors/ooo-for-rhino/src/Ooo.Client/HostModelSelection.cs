@@ -26,6 +26,15 @@ public static class HostModelSelection
     private static IReadOnlyList<OooHostModelDto> _models = Array.Empty<OooHostModelDto>();
     private static OooModelUsageLimitDto? _usageLimit;
 
+    /// <summary>
+    /// CAD just chose this model; keep it until account PUT lands (or timeout).
+    /// Without this, SoftPoll / History refresh re-applies default <c>echo_orwd</c>
+    /// and snaps Solo Echo back to the Echo+ORWD Pair.
+    /// </summary>
+    private static string? _pendingAccountModelId;
+    private static DateTime _pendingAccountUtc = DateTime.MinValue;
+    private static readonly TimeSpan PendingAccountTtl = TimeSpan.FromMinutes(2);
+
     public static string ActiveModelId => _activeModelId ?? "echo";
 
     public static OooCapabilitiesDto Capabilities => _caps;
@@ -34,28 +43,51 @@ public static class HostModelSelection
 
     public static OooModelUsageLimitDto? UsageLimit => _usageLimit;
 
+    /// <summary>True while a local dropdown/command selection awaits account persistence.</summary>
+    public static bool HasPendingAccountSync =>
+        !string.IsNullOrWhiteSpace(_pendingAccountModelId)
+        && DateTime.UtcNow - _pendingAccountUtc < PendingAccountTtl;
+
+    public static string? PendingAccountModelId =>
+        HasPendingAccountSync ? _pendingAccountModelId : null;
+
     public static string PreferenceFilePath() =>
         Path.Combine(EsiPlatformClient.ConfigDir(), "host-model.json");
 
     /// <summary>
     /// Apply session host_models. Prefer server <c>active_host_model_id</c> (account pref),
     /// then local mirror, then default. Writes local file when the active id changes.
+    /// Honors an in-flight CAD selection so Solo Echo is not stomped by Pair default.
     /// </summary>
     public static void ApplyFromSession(EsiPlatformClient.OooSessionResponse session)
     {
         _models = session.HostModels ?? Array.Empty<OooHostModelDto>();
+
+        // Keep the model the user just picked in Rhino until the account PUT catches up.
+        if (HasPendingAccountSync)
+        {
+            var pending = FindEntitled(_pendingAccountModelId);
+            if (pending is not null)
+            {
+                if (string.Equals(session.ActiveHostModelId, pending.Id, StringComparison.OrdinalIgnoreCase))
+                    ClearPendingAccountSync();
+                SetActive(pending);
+                EnsureLocalPreference(pending.Id);
+                return;
+            }
+
+            ClearPendingAccountSync();
+        }
+
         var preferred = session.ActiveHostModelId
             ?? ReadLocalPreference()
             ?? session.DefaultHostModelId;
         if (string.IsNullOrWhiteSpace(preferred))
             preferred = session.DefaultHostModelId ?? "echo";
 
-        var model = _models.FirstOrDefault(m =>
-            string.Equals(m.Id, preferred, StringComparison.OrdinalIgnoreCase) && m.Entitled);
+        var model = FindEntitled(preferred);
         if (model is null)
-            model = _models.FirstOrDefault(m =>
-                string.Equals(m.Id, session.ActiveHostModelId, StringComparison.OrdinalIgnoreCase)
-                && m.Entitled);
+            model = FindEntitled(session.ActiveHostModelId);
         if (model is null)
             model = _models.FirstOrDefault(m => m.Entitled);
         if (model is null)
@@ -91,10 +123,43 @@ public static class HostModelSelection
         }
 
         SetActive(model);
+        MarkPendingAccountSync(model.Id);
         WriteLocalPreference(model.Id);
         EsiPlatformClient.PutHostModelFireAndForget(model.Id);
         message = $"Host model: {model.Label} ({model.Id})";
         return true;
+    }
+
+    public static void MarkAccountSyncAcked(string modelId)
+    {
+        if (string.IsNullOrWhiteSpace(modelId)) return;
+        if (string.Equals(_pendingAccountModelId, modelId, StringComparison.OrdinalIgnoreCase))
+            ClearPendingAccountSync();
+    }
+
+    public static void ClearPendingAccountSync()
+    {
+        _pendingAccountModelId = null;
+        _pendingAccountUtc = DateTime.MinValue;
+    }
+
+    private static void MarkPendingAccountSync(string modelId)
+    {
+        _pendingAccountModelId = modelId;
+        _pendingAccountUtc = DateTime.UtcNow;
+    }
+
+    private static OooHostModelDto? FindEntitled(string? modelId)
+    {
+        if (string.IsNullOrWhiteSpace(modelId)) return null;
+        return _models.FirstOrDefault(m =>
+            string.Equals(m.Id, modelId, StringComparison.OrdinalIgnoreCase) && m.Entitled);
+    }
+
+    private static void EnsureLocalPreference(string modelId)
+    {
+        if (!string.Equals(ReadLocalPreference(), modelId, StringComparison.OrdinalIgnoreCase))
+            WriteLocalPreference(modelId);
     }
 
     /// <summary>

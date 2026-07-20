@@ -135,19 +135,8 @@ public static class HostModelLiveSyncService
                 {
                     _lastAppliedId = HostModelSelection.ActiveModelId;
                     RhinoApp.InvokeOnUiThread(new Action(() => HistoryPanelHost.RefreshHostModelUi()));
-                    // Also pull account so Web→Desk→file stays consistent with server.
-                    _ = Task.Run(async () =>
-                    {
-                        try
-                        {
-                            await EsiPlatformClient.RefreshHostModelFromAccountAsync().ConfigureAwait(false);
-                            RhinoApp.InvokeOnUiThread(new Action(() => HistoryPanelHost.RefreshHostModelUi()));
-                        }
-                        catch
-                        {
-                            // ignore
-                        }
-                    });
+                    // Do not RefreshHostModelFromAccount immediately: that races the account PUT
+                    // and snaps Solo Echo back to default Echo+ORWD Pair. SoftPoll reconciles.
                     return;
                 }
             }
