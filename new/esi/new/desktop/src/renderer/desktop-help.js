@@ -46,7 +46,7 @@
       title: "Pick a vault",
       lines: [
         "Open **Chronicle** (vault list) in the left sidebar.",
-        "Under **Vaults**, click the project you want — the center area switches to that vault.",
+        "Under **Vaults**, click the project you want · the center area switches to that vault.",
         "Use the search box above the list if you have many vaults.",
       ],
     },
