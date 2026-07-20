@@ -2147,7 +2147,7 @@ let vaultQuickAddrMode = "name";
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
 /** Keep in sync with package.json · fallback when IPC version is unavailable. */
-const DESK_PACKAGE_VERSION = "0.7.84";
+const DESK_PACKAGE_VERSION = "0.7.85";
 const LS_DESK_WHATS_NEW = "esi.desk.whatsNewSeenVersion";
 /** @type {"update"|"whatsnew"|null} */
 let deskAnnounceMode = null;
@@ -3832,7 +3832,24 @@ function syncComposerTextareaHeight() {
   syncComposerSendChrome();
 }
 
-/** Cursor pattern: empty → mic primary; has text → white send arrow. */
+function composerAttachedImageFile() {
+  const files =
+    typeof getIntentFilesForActiveTab === "function" ? getIntentFilesForActiveTab() : null;
+  const previewFile = files?.previewFile;
+  const primaryFile = files?.primaryFile;
+  if (previewFile && String(previewFile.type || "").startsWith("image/")) return previewFile;
+  if (primaryFile && String(primaryFile.type || "").startsWith("image/")) return primaryFile;
+  return null;
+}
+
+/** Text or image attachment counts as sendable (Cursor-style ↑ visibility). */
+function composerHasSendableContent() {
+  const ta = $("composerBody");
+  if ((ta?.value || "").trim()) return true;
+  return Boolean(composerAttachedImageFile());
+}
+
+/** Cursor pattern: empty → mic primary; text or image → white send arrow. */
 function syncComposerSendChrome() {
   const chrome = $("commitChrome");
   const ta = $("composerBody");
@@ -3840,24 +3857,49 @@ function syncComposerSendChrome() {
   const plus = $("btnComposerPlus");
   if (!chrome || !ta) return;
   const hasText = Boolean((ta.value || "").trim());
-  chrome.classList.toggle("composer-has-text", hasText);
-  const { previewFile, primaryFile } = typeof getIntentFilesForActiveTab === "function"
-    ? getIntentFilesForActiveTab()
-    : {};
-  const hasImage = Boolean(
-    (previewFile && String(previewFile.type || "").startsWith("image/")) ||
-      (primaryFile && String(primaryFile.type || "").startsWith("image/"))
-  );
+  const hasImage = Boolean(composerAttachedImageFile());
+  const hasSendable = hasText || hasImage;
+  chrome.classList.toggle("composer-has-text", hasSendable);
   plus?.classList.toggle("has-image", hasImage);
   if (send) {
     const intent = $("composerIntent")?.value === "ask" ? "ask" : "commit";
-    send.title = hasText
+    send.title = hasSendable
       ? intent === "ask"
         ? "Ask Desk (Enter)"
         : "Send to Chronicle (Enter)"
       : "Send (Enter)";
     send.setAttribute("aria-label", send.title);
   }
+}
+
+/** Enter / Ctrl+Enter → primary composer action. Shift+Enter keeps newline. */
+function tryComposerSendFromKeyboard(e) {
+  if (!e || e.isComposing || e.keyCode === 229) return false;
+  const isEnter = e.key === "Enter" || e.code === "Enter" || e.code === "NumpadEnter";
+  if (!isEnter || e.altKey) return false;
+  const ta = $("composerBody");
+  if (!ta || document.activeElement !== ta) return false;
+
+  if (e.ctrlKey || e.metaKey) {
+    e.preventDefault();
+    if (!composerHasSendableContent()) {
+      if (commitStatus) commitStatus.textContent = "Add a note or attach an image first.";
+      return true;
+    }
+    void handleComposerPrimaryAction();
+    return true;
+  }
+
+  if (e.shiftKey) return false;
+
+  const slashHandled = handleComposerSlashEnter(e);
+  if (slashHandled) return true;
+
+  e.preventDefault();
+  if (!composerHasSendableContent()) return true;
+  // Do not gate on btn.disabled: primary action already validates vault/session and shows status.
+  void handleComposerPrimaryAction();
+  return true;
 }
 
 function defaultComposerPlaceholder() {
@@ -4202,6 +4244,7 @@ function updateComposerContextThumb() {
     thumb.appendChild(img);
   }
   if (nameEl) nameEl.textContent = String(pick.name || "image");
+  if (thumb) thumb.title = String(pick.name || "Attached image");
   if (preview) preview.hidden = false;
   card?.classList.add("composer-ref-card--has-attach");
 }
@@ -6555,6 +6598,106 @@ function chronicleFramesTipKey(frames) {
   return `${frames.length}:${String(tipId)}`;
 }
 
+/**
+ * Electron loads the UI from file:// and auth is Bearer-only. Relative cookie-auth
+ * viewport preview URLs break in <img>; fetch with apiFetch and use blob: URLs.
+ */
+/** @type {Record<string, Set<string>>} */
+const sheetChroniclePreviewBlobsByProject = Object.create(null);
+
+function revokeSheetChroniclePreviewBlobs(projectId) {
+  const pid = String(projectId || "").trim();
+  const set = sheetChroniclePreviewBlobsByProject[pid];
+  if (!set) return;
+  for (const url of set) {
+    try {
+      URL.revokeObjectURL(url);
+    } catch {
+      /* ignore */
+    }
+  }
+  delete sheetChroniclePreviewBlobsByProject[pid];
+}
+
+function chroniclePreviewNeedsAuthFetch(url) {
+  const raw = String(url || "").trim();
+  if (!raw || raw.startsWith("blob:") || raw.startsWith("data:")) return false;
+  if (raw.startsWith("/api/")) return true;
+  if (!/^https?:\/\//i.test(raw)) return raw.startsWith("/");
+  try {
+    const u = new URL(raw);
+    return u.pathname.includes("/api/projects/") && u.pathname.includes("/ooo/viewport/");
+  } catch {
+    return false;
+  }
+}
+
+function chroniclePreviewFetchPath(url) {
+  const raw = String(url || "").trim();
+  if (raw.startsWith("/")) return raw;
+  try {
+    const u = new URL(raw);
+    return `${u.pathname}${u.search}`;
+  } catch {
+    return raw;
+  }
+}
+
+async function hydrateSheetChronicleFrames(projectId, frames) {
+  const pid = String(projectId || "").trim();
+  if (!pid) return Array.isArray(frames) ? frames : [];
+  if (!Array.isArray(frames) || !frames.length) {
+    revokeSheetChroniclePreviewBlobs(pid);
+    return [];
+  }
+  revokeSheetChroniclePreviewBlobs(pid);
+  const blobSet = new Set();
+  sheetChroniclePreviewBlobsByProject[pid] = blobSet;
+  const base = String((await getWebBase().catch(() => "")) || "").replace(/\/+$/, "");
+  /** @type {Map<string, Promise<string|null>>} */
+  const fetchByPath = new Map();
+
+  const resolveAuthPreview = (src) => {
+    const path = chroniclePreviewFetchPath(src);
+    if (!fetchByPath.has(path)) {
+      fetchByPath.set(
+        path,
+        (async () => {
+          try {
+            const res = await apiFetch(path, { method: "GET" });
+            if (!res.ok) return null;
+            const blob = await res.blob();
+            if (!blob?.size) return null;
+            const blobUrl = URL.createObjectURL(blob);
+            blobSet.add(blobUrl);
+            return blobUrl;
+          } catch {
+            return null;
+          }
+        })()
+      );
+    }
+    return fetchByPath.get(path);
+  };
+
+  return Promise.all(
+    frames.map(async (frame) => {
+      const kind = String(frame?.previewKind || "");
+      const src = String(frame?.previewUrl || "").trim();
+      if (!src || (kind !== "image" && kind !== "video")) return frame;
+      if (!chroniclePreviewNeedsAuthFetch(src)) {
+        if (src.startsWith("/") && !src.startsWith("/api/") && base) {
+          return { ...frame, previewUrl: `${base}${src}` };
+        }
+        return frame;
+      }
+      const blobUrl = await resolveAuthPreview(src);
+      if (!blobUrl) return { ...frame, previewUrl: "", previewKind: "none" };
+      return { ...frame, previewUrl: blobUrl };
+    })
+  );
+}
+
 async function refreshSheetChronicle(projectId, options = {}) {
   const mount = $("sheetChronicleBody");
   if (!mount) return;
@@ -6605,8 +6748,10 @@ async function refreshSheetChronicle(projectId, options = {}) {
         index = frames.length - 1;
       }
     }
+    const hydratedFrames = await hydrateSheetChronicleFrames(pid, frames);
+    if (gen !== sheetChronicleGen) return;
     sheetChronicleByProjectId[pid] = {
-      frames,
+      frames: hydratedFrames,
       branches,
       branch,
       index,
@@ -6616,6 +6761,7 @@ async function refreshSheetChronicle(projectId, options = {}) {
     if (gen !== sheetChronicleGen) return;
     if (quiet && (st?.frames || []).length) return;
     const msg = e instanceof Error ? e.message : "Failed to load chronicle";
+    revokeSheetChroniclePreviewBlobs(pid);
     sheetChronicleByProjectId[pid] = {
       frames: [],
       branches: st?.branches?.length ? st.branches : ["main"],
@@ -18004,26 +18150,7 @@ function bindUi() {
   });
   $("composerBody")?.addEventListener("keydown", (e) => {
     // Enter = send. Shift+Enter = newline. Ctrl/⌘+Enter also sends.
-    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
-      const ta = $("composerBody");
-      if (!(ta?.value || "").trim()) return;
-      e.preventDefault();
-      const btn = $("btnCreateCommit");
-      if (btn && !btn.disabled) void handleComposerPrimaryAction();
-      return;
-    }
-    if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      const handled = handleComposerSlashEnter(e);
-      if (handled) return;
-      const ta = $("composerBody");
-      if (!(ta?.value || "").trim()) {
-        e.preventDefault();
-        return;
-      }
-      e.preventDefault();
-      const btn = $("btnCreateCommit");
-      if (btn && !btn.disabled) void handleComposerPrimaryAction();
-    }
+    tryComposerSendFromKeyboard(e);
   });
   syncComposerSendChrome();
   $("tbSearch")?.addEventListener("input", () => {
