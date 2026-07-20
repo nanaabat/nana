@@ -1016,6 +1016,71 @@
   gap: 0.5rem;
 }
 
+.esi-admin-plan-invite {
+  margin: 1.25rem 0 1.5rem;
+}
+
+.esi-admin-plan-invite__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+}
+
+.esi-admin-plan-invite__seed {
+  margin-top: 0.45rem;
+  padding: 0.3rem 0.55rem;
+  border-radius: 6px;
+  border: 1px solid var(--admin-border, rgba(255, 255, 255, 0.14));
+  background: transparent;
+  color: var(--admin-muted, var(--esi-text-muted));
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.esi-admin-plan-invite__seed:hover:not(:disabled) {
+  color: var(--admin-text, var(--esi-text));
+  border-color: var(--admin-text, var(--esi-text));
+}
+
+.esi-admin-plan-invite__seed:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.esi-admin-plan-invite__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-end;
+}
+
+.esi-admin-plan-invite__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 12rem;
+  flex: 1 1 12rem;
+  font-size: 0.8125rem;
+  color: var(--admin-muted, var(--esi-text-muted));
+}
+
+.esi-admin-plan-invite__field input,
+.esi-admin-plan-invite__field select {
+  width: 100%;
+  padding: 0.55rem 0.65rem;
+  border-radius: 6px;
+  border: 1px solid var(--admin-border, rgba(255, 255, 255, 0.14));
+  background: var(--admin-surface, var(--esi-surface));
+  color: var(--admin-text, var(--esi-text));
+  font: inherit;
+}
+
+.esi-admin-plan-invite__send {
+  flex: 0 0 auto;
+}
+
 .esi-landing-card__meta {
   display: flex;
   align-items: center;

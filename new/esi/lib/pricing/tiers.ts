@@ -1,18 +1,27 @@
 /**
  * Esi pricing tiers Cursor-style layout.
- * Live paths: Individual GOS (`/gos/start`), Individual Beta Test (Stripe checkout),
- * Teams Core (`/checkout?product=teams-core`), Enterprise Core (contact sales).
- * Everything else is waitlist.
+ * Live Individual: Pro (open), Pro Beta / Pro+ / Plus (invite-gated).
+ * Teams Core + Enterprise Core remain available.
  */
-import { GOS_CORE_MONTHLY_USD } from "@/lib/constants/gos";
 import { TEAMS_CORE_MONTHLY_USD } from "@/lib/constants/teams";
-import { BETA_PRICE_FOOTNOTE, BETA_PRICE_USD } from "@/types/billing";
+import {
+  PLUS_MONTHLY_USD,
+  PRO_BETA_MONTHLY_USD,
+  PRO_MONTHLY_USD,
+  PRO_PLUS_MONTHLY_USD,
+  individualPlans,
+} from "@/lib/pricing/individual-plans";
+import type { CheckoutProduct } from "@/lib/pricing/checkout-product";
+import { FLAT_PRICE_FOOTNOTE } from "@/types/billing";
+
+export type { CheckoutProduct } from "@/lib/pricing/checkout-product";
 
 export type PricingTierId =
   | "free"
   | "gos"
   | "beta-test"
   | "pro"
+  | "pro-beta"
   | "pro-plus"
   | "plus"
   | "teams-core"
@@ -25,16 +34,13 @@ export type PricingColumnId = "free" | "individual" | "teams" | "enterprise";
 
 export type BillingCycle = "monthly" | "yearly";
 
-/** Products that use `/checkout` (fee-aware Payment Element or Beta). */
-export type CheckoutProduct = "beta-test" | "gos" | "teams-core";
-
 /** Primary CTA kind for a tier. */
 export type PricingCtaKind = "get_started" | "join_beta" | "waitlist" | "contact_sales";
 
-/** Annual = 10 months (2 months free). */
+/** Annual = 10 months (2 months free) when yearly is offered. */
 export const YEARLY_BILLING_MONTHS = 10;
 
-/** Account + GOS Core checkout (no invite, not beta program). */
+/** Legacy GOS entry; routes to Pro checkout. */
 export const GOS_START_PATH = "/gos/start";
 
 /** Enterprise GOS / sales conversation. */
@@ -50,12 +56,14 @@ export type PricingTierOption = {
   /** Per-user suffix for Teams tiers. */
   perUser?: boolean;
   status: "available" | "coming_soon";
-  /** Live Stripe checkout only Beta Test. */
+  /** Fee-aware / flat Stripe checkout product. */
+  productCheckout?: CheckoutProduct;
+  /** Legacy flag: Individual Beta Test style. */
   checkout?: boolean;
-  /** GOS Core get-started path (`/gos/start`). */
+  /** Legacy GOS start path. */
   gosStart?: boolean;
-  /** Fee-aware custom checkout product (GOS / Teams Core). */
-  productCheckout?: Exclude<CheckoutProduct, "beta-test">;
+  /** Invite code required before payment. */
+  inviteRequired?: boolean;
   ctaKind: PricingCtaKind;
   includesLabel?: string;
   features: readonly string[];
@@ -125,11 +133,10 @@ export const pricingColumns: readonly PricingColumn[] = [
   {
     id: "individual",
     title: "Individual",
-    defaultOptionId: "gos",
+    defaultOptionId: "pro",
     options: [
-      { id: "gos", label: "GOS" },
-      { id: "beta-test", label: "Beta Test" },
       { id: "pro", label: "Pro" },
+      { id: "pro-beta", label: "Pro Beta" },
       { id: "pro-plus", label: "Pro+" },
       { id: "plus", label: "Plus" },
     ],
@@ -170,6 +177,11 @@ export const pricingColumns: readonly PricingColumn[] = [
   },
 ];
 
+const pro = individualPlans.pro;
+const proBeta = individualPlans["pro-beta"];
+const proPlus = individualPlans["pro-plus"];
+const plus = individualPlans.plus;
+
 export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
   free: {
     id: "free",
@@ -186,11 +198,13 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
       "No credit card required",
     ],
   },
+  /** Legacy alias: same SKU as Pro. */
   gos: {
     id: "gos",
-    label: "GOS",
-    monthlyUsd: GOS_CORE_MONTHLY_USD,
+    label: "Pro",
+    monthlyUsd: PRO_MONTHLY_USD,
     status: "available",
+    productCheckout: "pro",
     gosStart: true,
     ctaKind: "get_started",
     includesLabel: "Everything in Free Plan, plus:",
@@ -199,69 +213,93 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
       "No invite code required",
       "Private vaults for your own work",
       "Pay monthly for Geometry Object Store",
-      "Account + GOS checkout path",
+      "Account + Pro checkout path",
     ],
   },
+  /** Legacy alias: same SKU as Pro Beta. */
   "beta-test": {
     id: "beta-test",
-    label: "Beta Test",
-    monthlyUsd: BETA_PRICE_USD,
+    label: "Pro Beta",
+    monthlyUsd: PRO_BETA_MONTHLY_USD,
     status: "available",
+    productCheckout: "pro-beta",
     checkout: true,
+    inviteRequired: true,
     ctaKind: "join_beta",
-    includesLabel: "Everything in GOS, plus:",
+    includesLabel: "Everything in Pro, plus:",
     features: [
       "GOS included (Seal, store, restore CAD sheets)",
-      "No invite code required",
+      "All models with Pro Beta usage limits",
+      "Invite code required (beta code)",
       "Private vaults for your own work",
       "Web workspace & version timeline",
-      "Desktop app: pair a project folder",
-      "Pay monthly to join the public beta test",
     ],
   },
   pro: {
     id: "pro",
     label: "Pro",
-    monthlyUsd: 30,
-    status: "coming_soon",
-    ctaKind: "waitlist",
-    includesLabel: "Everything in Beta Test, plus:",
+    monthlyUsd: PRO_MONTHLY_USD,
+    status: "available",
+    productCheckout: "pro",
+    ctaKind: "get_started",
+    includesLabel: "Everything in Free Plan, plus:",
     features: [
-      "More private vaults",
-      "More collaboration seats",
-      "Echo for Rhino: design history in Rhino 7/8",
-      "Branch, compare & merge workflows",
-      "Higher vault storage & retention",
-      "Details finalize as beta expands",
+      "GOS included (Seal, store, restore CAD sheets)",
+      "No invite code required",
+      "Private vaults for your own work",
+      `Up to ${pro.vaults} vaults · ${Math.round(pro.storageBytes / (1024 ** 3))} GB storage`,
+      "Pay monthly. Flat price, no extra fees at checkout",
+    ],
+  },
+  "pro-beta": {
+    id: "pro-beta",
+    label: "Pro Beta",
+    monthlyUsd: PRO_BETA_MONTHLY_USD,
+    status: "available",
+    productCheckout: "pro-beta",
+    inviteRequired: true,
+    ctaKind: "join_beta",
+    includesLabel: "Everything in Pro, plus:",
+    features: [
+      "GOS included",
+      "All models (Echo, ORWD, Mist, Inum, Trace)",
+      `Model limits: ${proBeta.usageCaps!.monthly_suggest_calls} suggests / ${proBeta.usageCaps!.monthly_land_count} lands / mo`,
+      `Up to ${proBeta.vaults} vaults · ${Math.round(proBeta.storageBytes / (1024 ** 3))} GB storage`,
+      "Invite code required (beta code)",
     ],
   },
   "pro-plus": {
     id: "pro-plus",
     label: "Pro+",
-    monthlyUsd: 33.33,
-    status: "coming_soon",
-    ctaKind: "waitlist",
-    includesLabel: "Everything in Pro, plus:",
+    monthlyUsd: PRO_PLUS_MONTHLY_USD,
+    status: "available",
+    productCheckout: "pro-plus",
+    inviteRequired: true,
+    ctaKind: "get_started",
+    includesLabel: "Everything in Pro Beta, plus:",
     features: [
-      "Higher vault storage & retention",
-      "More private vaults",
-      "Priority sync & export queues",
-      "Early access to new connectors",
-      "Details finalize as beta expands",
+      "GOS included",
+      "All models with higher Pro+ limits",
+      `Model limits: ${proPlus.usageCaps!.monthly_suggest_calls} suggests / ${proPlus.usageCaps!.monthly_land_count} lands / mo`,
+      `Up to ${proPlus.vaults} vaults · ${Math.round(proPlus.storageBytes / (1024 ** 4))} TB storage`,
+      "Invite code required (pro code)",
     ],
   },
   plus: {
     id: "plus",
     label: "Plus",
-    monthlyUsd: 44.44,
-    status: "coming_soon",
-    ctaKind: "waitlist",
-    includesLabel: "Everything in Pro, plus:",
+    monthlyUsd: PLUS_MONTHLY_USD,
+    status: "available",
+    productCheckout: "plus",
+    inviteRequired: true,
+    ctaKind: "get_started",
+    includesLabel: "Everything in Pro+, plus:",
     features: [
-      "Expanded collaboration seats",
-      "More private vaults & shared vault workflows",
-      "Studio-ready handoff tools",
-      "Details finalize as beta expands",
+      "GOS included",
+      "All models with ultra Plus limits",
+      `Model limits: ${plus.usageCaps!.monthly_suggest_calls} suggests / ${plus.usageCaps!.monthly_land_count} lands / mo`,
+      `Up to ${plus.vaults} vaults · ${Math.round(plus.storageBytes / (1024 ** 4))} TB storage`,
+      "Invite code required (plus code)",
     ],
   },
   "teams-core": {
@@ -272,7 +310,7 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
     status: "available",
     productCheckout: "teams-core",
     ctaKind: "get_started",
-    includesLabel: "Everything in Individual GOS, plus:",
+    includesLabel: "Everything in Individual Pro, plus:",
     features: [
       "GOS for the studio",
       "Team collaboration on shared timelines",
@@ -350,15 +388,18 @@ export function getTier(id: PricingTierId): PricingTierOption {
 export function tierCtaLabel(tier: PricingTierOption, variant?: "auth" | "page" | "billing" | "choose"): string {
   if (variant === "choose") {
     if (tier.id === "free") return "Continue free";
-    if (tier.checkout) return "Continue with Beta Test";
-    if (tier.gosStart) return "Continue with GOS";
+    if (tier.id === "pro" || tier.productCheckout === "pro") return "Continue with Pro";
+    if (tier.id === "pro-beta" || tier.productCheckout === "pro-beta") return "Continue with Pro Beta";
+    if (tier.id === "pro-plus") return "Continue with Pro+";
+    if (tier.id === "plus" && tier.productCheckout === "plus") return "Continue with Plus";
+    if (tier.gosStart) return "Continue with Pro";
     if (tier.ctaKind === "contact_sales") return "Get started";
   }
   switch (tier.ctaKind) {
     case "get_started":
       return "Get started";
     case "join_beta":
-      return "Join beta test";
+      return "Join Pro Beta";
     case "contact_sales":
       return "Get started";
     case "waitlist":
@@ -374,21 +415,38 @@ export function buildCheckoutPath(params?: {
   product?: CheckoutProduct;
 }): string {
   const q = new URLSearchParams();
-  if (params?.product === "gos" || params?.product === "teams-core") {
-    q.set("product", params.product);
+  const product = params?.product;
+  if (
+    product === "pro" ||
+    product === "pro-beta" ||
+    product === "pro-plus" ||
+    product === "plus" ||
+    product === "gos" ||
+    product === "beta-test" ||
+    product === "teams-core"
+  ) {
+    q.set("product", product === "gos" ? "pro" : product === "beta-test" ? "pro-beta" : product);
   }
   if (params?.cycle === "yearly") q.set("cycle", "yearly");
   const invite = params?.invite?.trim();
   if (invite) q.set("invite", invite.toUpperCase());
   if (params?.canceled) q.set("canceled", "1");
   const suffix = q.toString();
-  return suffix ? `/checkout?${suffix}` : "/checkout";
+  return suffix ? `/checkout?${suffix}` : "/checkout?product=pro";
 }
 
 export function checkoutPathForTier(tierId: PricingTierId, cycle: BillingCycle = "monthly"): string | null {
-  if (tierId === "gos") return buildCheckoutPath({ product: "gos", cycle: "monthly" });
-  if (tierId === "teams-core") return buildCheckoutPath({ product: "teams-core", cycle: "monthly" });
-  if (tierId === "beta-test") return buildCheckoutPath({ cycle });
+  const tier = pricingTiers[tierId];
+  if (tier.productCheckout) {
+    return buildCheckoutPath({
+      product: tier.productCheckout,
+      cycle: tier.productCheckout === "teams-core" || tier.productCheckout === "pro" ? "monthly" : cycle,
+    });
+  }
+  if (tierId === "gos" || tier.gosStart) return buildCheckoutPath({ product: "pro", cycle: "monthly" });
+  if (tierId === "beta-test" || tier.checkout) {
+    return buildCheckoutPath({ product: "pro-beta", cycle });
+  }
   return null;
 }
 
@@ -403,13 +461,8 @@ export function tierCtaHref(
   if (tierId === "free") {
     return opts?.isLoggedIn ? "/workspace" : "/begin";
   }
-  if (tier.productCheckout) {
-    return buildCheckoutPath({ product: tier.productCheckout, cycle: "monthly" });
-  }
-  if (tierId === "gos" || tier.gosStart) {
-    return buildCheckoutPath({ product: "gos", cycle: "monthly" });
-  }
-  if (tier.checkout) return buildCheckoutPath({ cycle });
+  const path = checkoutPathForTier(tierId, cycle);
+  if (path) return path;
   if (tier.ctaKind === "contact_sales") return CONTACT_SALES_PATH;
   return `/waitlist?tier=${encodeURIComponent(tierId)}`;
 }
@@ -431,7 +484,7 @@ export const pricingFaq = [
   {
     id: "cost",
     question: "How much does it cost to use?",
-    answer: `Free Plan is $0 for an account and /explore. Individual GOS is $${GOS_CORE_MONTHLY_USD}/month + tax. Individual Beta Test is $${BETA_PRICE_USD}/month + tax. See pricing for Pro, Teams, and Enterprise tiers.`,
+    answer: `Free Plan is $0 for an account and /explore. Individual Pro is $${PRO_MONTHLY_USD}/month flat. Pro Beta is $${PRO_BETA_MONTHLY_USD}/month, Pro+ $${PRO_PLUS_MONTHLY_USD}/month, and Plus $${PLUS_MONTHLY_USD}/month (invite required for those three). See pricing for Teams and Enterprise.`,
   },
   {
     id: "desktop-free",
@@ -449,9 +502,9 @@ export const pricingFaq = [
     id: "teams",
     question: "Do you offer team or enterprise plans?",
     answer:
-      "Teams Core gets you started with GOS plus team collaboration and private vaults. Higher Teams tiers are on the waitlist. Enterprise Core starts with contact sales for GOS; Custom is on the waitlist. Individual GOS and Beta Test are available now.",
+      "Teams Core gets you started with GOS plus team collaboration and private vaults. Higher Teams tiers are on the waitlist. Enterprise Core starts with contact sales for GOS; Custom is on the waitlist. Individual Pro is available now; Pro Beta, Pro+, and Plus need an invite code.",
   },
 ] as const;
 
 /** Shown on checkout only not on pricing grid. */
-export const pricingCheckoutFootnote = BETA_PRICE_FOOTNOTE;
+export const pricingCheckoutFootnote = FLAT_PRICE_FOOTNOTE;

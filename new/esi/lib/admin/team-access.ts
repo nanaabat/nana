@@ -34,7 +34,7 @@ const CAPABILITY_LABELS: Record<AdminCapability, string> = {
   company_finance: "Company finance — Admin OS burn strip + ledger (/q8n4x2)",
   people_ops: "People Ops — employees, contractors, onboarding",
   beta_program: "July Beta program hub (leads, payouts, miniapps, access)",
-  beta_invites: "Beta invites accept/reject & email codes",
+  beta_invites: "Beta invites + send Pro Beta / Pro+ / Plus codes",
   beta_testers: "Beta testers roster, engagement, program windows",
   issue_care: "Issue Care bug queue + fix loop",
   changelog_publish: "Changelog publish to landing & /changelog",

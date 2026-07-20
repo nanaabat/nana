@@ -11,6 +11,7 @@ function mapRow(raw: Record<string, unknown>): UserSubscriptionRow {
     current_period_end: (raw.current_period_end as string | null) ?? null,
     invite_code_id: (raw.invite_code_id as string | null) ?? null,
     canceled_at: (raw.canceled_at as string | null) ?? null,
+    product: (raw.product as string | null) ?? null,
     created_at: String(raw.created_at),
     updated_at: String(raw.updated_at),
   };
@@ -44,6 +45,8 @@ export async function upsertUserSubscription(
     current_period_end?: string | null;
     invite_code_id?: string | null;
     canceled_at?: string | null;
+    /** Stripe metadata.product / esi_product (pro, pro_beta, pro_plus, plus, …). */
+    product?: string | null;
   }
 ): Promise<void> {
   const admin = createSupabaseServiceRoleClient();
@@ -51,19 +54,21 @@ export async function upsertUserSubscription(
     throw new Error("SUPABASE_SERVICE_ROLE_KEY required for subscription updates");
   }
 
-  const { error } = await admin.from("user_subscriptions").upsert(
-    {
-      user_id: input.user_id,
-      stripe_customer_id: input.stripe_customer_id ?? null,
-      stripe_subscription_id: input.stripe_subscription_id ?? null,
-      status: input.status,
-      current_period_end: input.current_period_end ?? null,
-      invite_code_id: input.invite_code_id ?? null,
-      canceled_at: input.canceled_at ?? null,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "user_id" }
-  );
+  const row: Record<string, unknown> = {
+    user_id: input.user_id,
+    stripe_customer_id: input.stripe_customer_id ?? null,
+    stripe_subscription_id: input.stripe_subscription_id ?? null,
+    status: input.status,
+    current_period_end: input.current_period_end ?? null,
+    invite_code_id: input.invite_code_id ?? null,
+    canceled_at: input.canceled_at ?? null,
+    updated_at: new Date().toISOString(),
+  };
+  if (input.product !== undefined) {
+    row.product = input.product;
+  }
+
+  const { error } = await admin.from("user_subscriptions").upsert(row, { onConflict: "user_id" });
 
   if (error) throw new Error(error.message);
 }
