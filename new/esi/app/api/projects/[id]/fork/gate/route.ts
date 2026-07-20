@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
-import { createSupabaseServerClient } from "@/lib/db/server";
 import { getProjectRole } from "@/lib/db/project-access";
+import { canUserForkProject, loadForkParentProject } from "@/lib/db/projects";
 import {
   licenseRequiresForkAccept,
   licenseSnapshotFromKey,
@@ -22,31 +22,14 @@ export async function GET(
     return NextResponse.json({ error: "Project ID required" }, { status: 400 });
   }
 
-  const supabase = await createSupabaseServerClient();
-  const { data: parent, error } = await supabase
-    .from("projects")
-    .select("id, owner_id, visibility, title, license")
-    .eq("id", id)
-    .maybeSingle();
-  if (error || !parent) {
+  const row = await loadForkParentProject(id);
+  if (!row) {
     return NextResponse.json({ error: "Vault not found" }, { status: 404 });
   }
 
-  const row = parent as {
-    id: string;
-    owner_id: string;
-    visibility: string;
-    title: string;
-    license: string | null;
-  };
-
   const role = await getProjectRole(id, user.id);
   const isOwner = row.owner_id === user.id;
-  const canFork =
-    isOwner ||
-    row.visibility === "public" ||
-    row.visibility === "unlisted" ||
-    role !== "none";
+  const canFork = canUserForkProject(row, user.id, role);
   if (!canFork) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }

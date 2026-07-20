@@ -62,16 +62,20 @@ export function ForkVaultModal({
           cache: "no-store",
           credentials: "include",
         });
-        if (!res.ok) return;
-        const data = (await res.json()) as {
+        const data = (await res.json().catch(() => ({}))) as {
+          error?: string;
           license?: string | null;
           is_foreign?: boolean;
           license_requires_accept?: boolean;
         };
+        if (!res.ok) {
+          setError(data.error || `Cannot fork this vault (${res.status})`);
+          return;
+        }
         setLicenseKey(data.license ?? null);
         setIsForeign(Boolean(data.license_requires_accept || data.is_foreign));
       } catch {
-        /* optional */
+        setError("Could not check fork access. Try again.");
       }
     })();
   }, [open, defaultTitle, parentTitle, hasPoint, parentProjectId]);
