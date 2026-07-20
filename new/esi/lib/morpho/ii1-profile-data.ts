@@ -24,18 +24,42 @@ export function projectsToPins(
         ]
       : projects;
 
-  return ordered.slice(0, 6).map((p) => ({
-    id: p.id,
-    name: p.slug || p.title.toLowerCase().replace(/\s+/g, "-"),
-    description:
+  return ordered.slice(0, 6).map((p) => {
+    const isFork = Boolean(p.forkParentId);
+    const visibility = p.visibility ?? "public";
+    const host = p.forkHostTool?.trim();
+    let description =
       p.state_count > 0
         ? `${p.state_count} moment${p.state_count === 1 ? "" : "s"} on the timeline`
-        : "Public vault on II.I",
-    kind: "Project",
-    accent: ACCENT,
-    meta: `${p.state_count} stamps`,
-    href: `/projects/${p.id}#chronicle`,
-  }));
+        : visibility === "public"
+          ? "Public vault on II.I"
+          : "Your fork (only you can see this until you make it public)";
+    if (isFork && host) {
+      description =
+        p.openExactReady
+          ? `Fork · open in ${host}${p.state_count > 0 ? ` · ${p.state_count} stamps` : ""}`
+          : `Fork · tip copy on file; open ${host} from the vault when ready`;
+    } else if (isFork) {
+      description =
+        p.state_count > 0
+          ? `Fork · ${p.state_count} moment${p.state_count === 1 ? "" : "s"} on the timeline`
+          : "Fork of another vault";
+    }
+
+    return {
+      id: p.id,
+      name: p.slug || p.title.toLowerCase().replace(/\s+/g, "-"),
+      description,
+      kind: isFork ? "Fork" : "Project",
+      accent: ACCENT,
+      meta: `${p.state_count} stamps`,
+      href: `/projects/${p.id}#chronicle`,
+      visibility,
+      isFork,
+      forkHostTool: p.forkHostTool ?? null,
+      openExactReady: Boolean(p.openExactReady),
+    };
+  });
 }
 
 function emptyHeatmap(): number[][] {

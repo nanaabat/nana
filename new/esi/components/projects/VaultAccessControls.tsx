@@ -38,9 +38,13 @@ export function VaultAccessControls({ project, onUpdated }: VaultAccessControlsP
         setError(data.error ?? "Could not update visibility");
         return;
       }
-      const data = (await res.json()) as ProjectWithMeta;
-      setVisibility(data.visibility);
-      onUpdated(data);
+      const data = (await res.json()) as {
+        project?: Pick<ProjectWithMeta, "id" | "title" | "visibility" | "updated_at">;
+        visibility?: Visibility;
+      };
+      const nextVis = (data.project?.visibility ?? data.visibility ?? next) as Visibility;
+      setVisibility(nextVis);
+      onUpdated({ ...project, visibility: nextVis });
       setMessage("Visibility updated");
     } catch {
       setError("Could not update visibility");
