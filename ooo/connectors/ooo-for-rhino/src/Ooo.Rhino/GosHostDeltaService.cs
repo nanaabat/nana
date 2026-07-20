@@ -307,7 +307,7 @@ public static class GosHostDeltaService
                 Error = string.IsNullOrWhiteSpace(momentId) ? "Zip response missing moment id" : null,
             };
         }
-        catch (InvalidOperationException ex) when (ex.Message.Contains("409", StringComparison.Ordinal))
+        catch (InvalidOperationException ex) when (ex.Message.IndexOf("409", StringComparison.Ordinal) >= 0)
         {
             return GosHostDeltaSealResult.Fail(
                 "ZIP_STALE_OURS: Land into-lane tip, re-apply Zip preview, then Accept again. " + ex.Message);
