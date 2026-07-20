@@ -51,6 +51,9 @@ export type Ii1Post = {
   projectId?: string;
   projectTitle?: string;
   likes?: number;
+  saves?: number;
+  reposts?: number;
+  forks?: number;
   comments?: number;
   /** When mediaKind is pdf: page images for book flip */
   pdfPages?: string[];
@@ -62,6 +65,11 @@ export type Ii1Post = {
   feedLens?: "counterview" | "devoted" | "circle" | null;
   /** When set, this card is a reshare of another public moment. */
   repostOf?: {
+    targetId: string;
+    originalHandle?: string;
+  };
+  /** When set, this card surfaces a like from someone you follow. */
+  likedOf?: {
     targetId: string;
     originalHandle?: string;
   };

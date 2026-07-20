@@ -46,3 +46,10 @@ export const FOLLOWER_EDGE_TYPES = ["following", "friend", "hater", "lover"] as 
 
 /** Stance kinds still used for relation-lens overlays (subset of FOLLOWER_EDGE_TYPES). */
 export const FOLLOWER_STANCE_TYPES = SOCIAL_STANCE_TYPES;
+
+export type EngagementReceivedCounts = {
+  likesReceived: number;
+  savesReceived: number;
+  repostsReceived: number;
+  forksReceived: number;
+};

@@ -26,7 +26,7 @@ import {
   profileProcessTabVisible,
   resolveViewerAuthorRelation,
 } from "@/lib/social/relationship-feed";
-import type { SocialCounts, SocialStanceType } from "@/lib/social/relationship-types";
+import type { EngagementReceivedCounts, SocialCounts, SocialStanceType } from "@/lib/social/relationship-types";
 import type { PrivateProfile, ProfileMoment, PublicProfile, PublicPulseSummary } from "@/types/profile";
 
 type Tab = "feed" | "process" | "saved" | "messages";
@@ -55,6 +55,7 @@ export type Ii1ProfileViewProps = {
    */
   layout?: "side" | "stacked";
   socialCounts?: SocialCounts;
+  engagementReceived?: EngagementReceivedCounts;
   viewerFollowing?: boolean;
   viewerStance?: SocialStanceType | null;
   /** Signed-in viewer who is not the owner can set edges. */
@@ -121,6 +122,7 @@ export function Ii1ProfileView({
   createHref = "/explore/create",
   layout = "stacked",
   socialCounts = { friends: 0, haters: 0, lovers: 0, followers: 0, following: 0 },
+  engagementReceived,
   viewerFollowing = false,
   viewerStance = null,
   canRelate = false,
@@ -875,6 +877,7 @@ export function Ii1ProfileView({
               {profile.handle ? (
                 <Ii1SocialGraph
                   handle={profile.handle}
+                  engagementReceived={engagementReceived}
                   counts={
                     demo
                       ? { friends: 12, haters: 3, lovers: 8, followers: 23, following: 24 }
