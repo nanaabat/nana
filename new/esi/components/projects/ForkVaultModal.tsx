@@ -40,6 +40,10 @@ export function ForkVaultModal({
   const [licenseKey, setLicenseKey] = useState<string | null>(null);
   const [isForeign, setIsForeign] = useState(false);
   const [licenseAccepted, setLicenseAccepted] = useState(false);
+  const [canFork, setCanFork] = useState(true);
+  const [tipHint, setTipHint] = useState<string | null>(null);
+  const [tipFilename, setTipFilename] = useState<string | null>(null);
+  const [tipReady, setTipReady] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -55,6 +59,10 @@ export function ForkVaultModal({
     setLicenseAccepted(false);
     setLicenseKey(null);
     setIsForeign(false);
+    setCanFork(true);
+    setTipHint(null);
+    setTipFilename(null);
+    setTipReady(false);
 
     void (async () => {
       try {
@@ -67,15 +75,28 @@ export function ForkVaultModal({
           license?: string | null;
           is_foreign?: boolean;
           license_requires_accept?: boolean;
+          can_fork?: boolean;
+          tip_ready?: boolean;
+          tip_filename?: string | null;
+          open_exact_hint?: string;
         };
         if (!res.ok) {
           setError(data.error || `Cannot fork this vault (${res.status})`);
+          setCanFork(false);
           return;
         }
         setLicenseKey(data.license ?? null);
         setIsForeign(Boolean(data.license_requires_accept || data.is_foreign));
+        setCanFork(data.can_fork !== false);
+        setTipReady(Boolean(data.tip_ready));
+        setTipFilename(data.tip_filename ?? null);
+        setTipHint(data.open_exact_hint ?? null);
+        if (data.can_fork === false && data.open_exact_hint) {
+          setError(data.open_exact_hint);
+        }
       } catch {
         setError("Could not check fork access. Try again.");
+        setCanFork(false);
       }
     })();
   }, [open, defaultTitle, parentTitle, hasPoint, parentProjectId]);
@@ -100,6 +121,10 @@ export function ForkVaultModal({
   async function submit() {
     if (titleError) {
       setError(titleError);
+      return;
+    }
+    if (!canFork) {
+      setError(tipHint || "This vault cannot be forked yet (tip CAD required).");
       return;
     }
     if (needsLicenseAccept && !licenseAccepted) {
@@ -129,6 +154,7 @@ export function ForkVaultModal({
       const json = (await res.json().catch(() => ({}))) as {
         error?: string;
         project?: { id: string };
+        fork?: { tip_state_id?: string | null };
       };
       if (!res.ok) {
         throw new Error(json.error || `Fork failed (${res.status})`);
@@ -137,7 +163,10 @@ export function ForkVaultModal({
       if (!newId) throw new Error("Fork succeeded but no project id returned");
       onClose();
       onForked?.(newId);
-      router.push(`/projects/${newId}`);
+      const tip = json.fork?.tip_state_id?.trim();
+      const q = new URLSearchParams({ forked: "1" });
+      if (tip) q.set("tip", tip);
+      router.push(`/projects/${newId}?${q.toString()}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Fork failed");
     } finally {
@@ -161,13 +190,29 @@ export function ForkVaultModal({
             Fork vault
           </h2>
           <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-            Creates your own vault with full History and tip files so you can open the same CAD host
-            (Rhino / Revit / etc.) via Open Exact. Private forks still appear on your profile for you
-            only; make them public anytime. Echo-linked tips need the host package (never hollow).
+            Creates your own vault with full History and tip CAD so you can open the same process on
+            web, Desktop, or Rhino (Open Exact). Private forks still appear on your profile for you
+            only.
           </p>
         </div>
 
         <div className="space-y-4 p-6">
+          {tipHint ? (
+            <div
+              className="rounded-lg border border-[var(--esi-border-subtle)] bg-[var(--esi-bg)] px-3 py-2 text-sm text-[var(--esi-text)]"
+              role="status"
+            >
+              {tipReady && tipFilename ? (
+                <p>
+                  Tip CAD: <span className="font-medium">{tipFilename}</span>. History + tip copy into
+                  your fork.
+                </p>
+              ) : (
+                <p>{tipHint}</p>
+              )}
+            </div>
+          ) : null}
+
           <div>
             <label className="mb-1 block text-sm text-[var(--esi-text-muted)]" htmlFor="fork-title">
               Name *
@@ -177,7 +222,7 @@ export function ForkVaultModal({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               maxLength={120}
-              disabled={loading}
+              disabled={loading || !canFork}
             />
           </div>
 
@@ -192,7 +237,7 @@ export function ForkVaultModal({
               onChange={(e) => setDescription(e.target.value)}
               maxLength={350}
               rows={3}
-              disabled={loading}
+              disabled={loading || !canFork}
               placeholder={parentTitle ? `Fork of ${parentTitle}` : "Optional"}
             />
           </div>
@@ -208,7 +253,7 @@ export function ForkVaultModal({
               onChange={(e) =>
                 setVisibility(e.target.value as "private" | "unlisted" | "public")
               }
-              disabled={loading}
+              disabled={loading || !canFork}
             >
               <option value="private">Private (you + your profile)</option>
               <option value="unlisted">Unlisted (link only)</option>
@@ -223,7 +268,7 @@ export function ForkVaultModal({
                 type="radio"
                 name="fork-scope"
                 checked={copyScope === "to_point"}
-                disabled={loading || !hasPoint}
+                disabled={loading || !hasPoint || !canFork}
                 onChange={() => setCopyScope("to_point")}
               />
               <span>Up to selected moment{!hasPoint ? " (select a moment first)" : ""}</span>
@@ -233,7 +278,7 @@ export function ForkVaultModal({
                 type="radio"
                 name="fork-scope"
                 checked={copyScope === "head"}
-                disabled={loading}
+                disabled={loading || !canFork}
                 onChange={() => setCopyScope("head")}
               />
               <span>Entire vault History</span>
@@ -245,7 +290,7 @@ export function ForkVaultModal({
               <input
                 type="checkbox"
                 checked={licenseAccepted}
-                disabled={loading}
+                disabled={loading || !canFork}
                 onChange={(e) => setLicenseAccepted(e.target.checked)}
                 className="mt-0.5"
               />
@@ -263,7 +308,11 @@ export function ForkVaultModal({
           <Button type="button" variant="ghost" disabled={loading} onClick={onClose}>
             Cancel
           </Button>
-          <Button type="button" disabled={loading || Boolean(titleError)} onClick={() => void submit()}>
+          <Button
+            type="button"
+            disabled={loading || Boolean(titleError) || !canFork}
+            onClick={() => void submit()}
+          >
             {loading ? "Forking…" : "Fork"}
           </Button>
         </div>

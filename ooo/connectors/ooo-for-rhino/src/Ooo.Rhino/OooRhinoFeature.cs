@@ -37,8 +37,9 @@ public static class OooRhinoFeature
             StringComparison.Ordinal);
 
     /// <summary>
-    /// ORWD forward travel (explore + suggest). Prefers orwd_* from active host model;
-    /// falls back to Esi configured (beta default) or ORWD setup file.
+    /// ORWD forward travel (explore + suggest). When host models are loaded, only the
+    /// active model wins (Solo Echo must not keep ORWD chrome because ORWD Setup set
+    /// OOO_FORWARD=1). Env / setup files are offline fallbacks only.
     /// </summary>
     public static bool ForwardEnabled
     {
@@ -48,17 +49,21 @@ public static class OooRhinoFeature
             if (string.Equals(v, "0", StringComparison.Ordinal)
                 || string.Equals(v, "false", StringComparison.OrdinalIgnoreCase))
                 return false;
-            if (string.Equals(v, "1", StringComparison.Ordinal)
-                || string.Equals(v, "true", StringComparison.OrdinalIgnoreCase))
-                return true;
+            // Selected host model is authoritative once the session list is loaded.
             if (HostModelSelection.Models.Count > 0)
                 return HostModelSelection.Capabilities.OrwdExplore
                     || HostModelSelection.Capabilities.OrwdSuggest;
+            if (string.Equals(v, "1", StringComparison.Ordinal)
+                || string.Equals(v, "true", StringComparison.OrdinalIgnoreCase))
+                return true;
             return EsiPlatformClient.IsConfigured || EsiPlatformClient.IsOrwdConfigured;
         }
     }
 
-    /// <summary>Mist collab surface (future UI). Requires mist_collab on active model.</summary>
+    /// <summary>
+    /// Mist collab surface. When host models are loaded, only the active model wins
+    /// (Solo Echo must not keep Mist chrome because Mist Setup set OOO_MIST=1).
+    /// </summary>
     public static bool MistEnabled
     {
         get
@@ -67,11 +72,11 @@ public static class OooRhinoFeature
             if (string.Equals(v, "0", StringComparison.Ordinal)
                 || string.Equals(v, "false", StringComparison.OrdinalIgnoreCase))
                 return false;
+            if (HostModelSelection.Models.Count > 0)
+                return HostModelSelection.Capabilities.MistCollab;
             if (string.Equals(v, "1", StringComparison.Ordinal)
                 || string.Equals(v, "true", StringComparison.OrdinalIgnoreCase))
                 return true;
-            if (HostModelSelection.Models.Count > 0)
-                return HostModelSelection.Capabilities.MistCollab;
             return EsiPlatformClient.IsMistConfigured;
         }
     }

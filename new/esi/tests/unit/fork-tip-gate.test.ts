@@ -53,7 +53,7 @@ describe("resolveForkTipGate", () => {
     const gate = await resolveForkTipGate({ parentProjectId: "parent-esi" });
     expect(gate.ok).toBe(false);
     if (!gate.ok) {
-      expect(gate.error).toMatch(/Rhino/i);
+      expect(gate.error).toMatch(/Open Exact|tip CAD|Rhino/i);
     }
   });
 });

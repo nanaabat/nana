@@ -80,8 +80,22 @@ public static class HostModelSelection
             // Unknown id only — do not clear just because entitle checks flickered.
         }
 
-        // Account SoT when nothing is pending. Pending (above) blocks Pair default
-        // until PUT acks Solo Echo / whatever the user just picked in Rhino.
+        // CAD local pick wins over account default Pair. SoftPoll re-PUTs until
+        // server matches. Web/Desk → Rhino must write ~/.esi/host-model.json
+        // (file watch) to change the model from outside Rhino.
+        var localModel = FindEntitled(ReadLocalPreference());
+        var serverModel = FindEntitled(session.ActiveHostModelId);
+        if (localModel is not null
+            && (serverModel is null
+                || !string.Equals(localModel.Id, serverModel.Id, StringComparison.OrdinalIgnoreCase)))
+        {
+            SetActive(localModel);
+            MarkPendingAccountSync(localModel.Id);
+            EnsureLocalPreference(localModel.Id);
+            EsiPlatformClient.PutHostModelFireAndForget(localModel.Id);
+            return;
+        }
+
         var preferred = session.ActiveHostModelId
             ?? ReadLocalPreference()
             ?? session.DefaultHostModelId;
@@ -95,9 +109,10 @@ public static class HostModelSelection
             model = _models.FirstOrDefault(m => m.Entitled);
         if (model is null)
         {
-            // Offline / legacy: map setup files to capabilities.
+            // Offline / legacy: map setup files to capabilities, narrowed by preferred id
+            // so Solo Echo does not inherit ORWD chrome from ORWD Setup files.
             _activeModelId = preferred ?? "echo";
-            _caps = LegacyCapabilitiesFromSetup();
+            _caps = NarrowLegacyCapabilities(preferred, LegacyCapabilitiesFromSetup());
             _usageLimit = null;
             return;
         }
@@ -183,7 +198,9 @@ public static class HostModelSelection
         }
 
         SetActive(model);
-        // Keep file as-is (Desk or peer already wrote it).
+        // External writer (Desk / Web mirror) is SoT; drop Rhino pending so SoftPoll
+        // does not PUT an older Solo Echo pick over a fresh Pair file write (or vice versa).
+        ClearPendingAccountSync();
         message = $"Host model: {model.Label} ({model.Id})";
         return true;
     }
@@ -218,6 +235,43 @@ public static class HostModelSelection
             InumMultihost = false,
             TraceOverlay = EsiPlatformClient.IsTraceConfigured,
         };
+    }
+
+    /// <summary>
+    /// When the session list is empty, do not let ORWD/Mist Setup files force Pair/Trio
+    /// chrome while the preferred id is Solo Echo (or another solo product).
+    /// </summary>
+    private static OooCapabilitiesDto NarrowLegacyCapabilities(
+        string? preferredId,
+        OooCapabilitiesDto setup)
+    {
+        var id = (preferredId ?? "echo").Trim();
+        if (string.Equals(id, "echo", StringComparison.OrdinalIgnoreCase))
+        {
+            return new OooCapabilitiesDto
+            {
+                EchoCapture = setup.EchoCapture,
+                EchoChronicle = setup.EchoChronicle,
+            };
+        }
+        if (string.Equals(id, "orwd", StringComparison.OrdinalIgnoreCase))
+        {
+            return new OooCapabilitiesDto
+            {
+                OrwdExplore = setup.OrwdExplore,
+                OrwdSuggest = setup.OrwdSuggest,
+                OrwdBrief = setup.OrwdBrief,
+            };
+        }
+        if (string.Equals(id, "mist", StringComparison.OrdinalIgnoreCase))
+        {
+            return new OooCapabilitiesDto { MistCollab = setup.MistCollab };
+        }
+        if (string.Equals(id, "trace", StringComparison.OrdinalIgnoreCase))
+        {
+            return new OooCapabilitiesDto { TraceOverlay = setup.TraceOverlay };
+        }
+        return setup;
     }
 
     private static string? ReadLocalPreference()

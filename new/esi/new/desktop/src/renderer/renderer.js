@@ -10192,38 +10192,127 @@ async function desktopToggleVaultStar(projectId) {
   }
 }
 
-function openVaultForkModal(parentProjectId) {
+async function openVaultForkModal(parentProjectId) {
   const modal = $("vaultForkModal");
   if (!modal) return;
   modal.dataset.parentProjectId = parentProjectId;
+  modal.dataset.canFork = "1";
   const p = state.projects.find((x) => x.id === parentProjectId) || null;
   const titleIn = $("vaultForkTitleInput");
   const descIn = $("vaultForkDescInput");
   const ownerEl = $("vaultForkOwnerDisplay");
   const visSel = $("vaultForkVisibilitySelect");
   const branchCb = $("vaultForkBranchOnly");
+  const tipHint = $("vaultForkTipHint");
+  const licenseRow = $("vaultForkLicenseRow");
+  const licenseCb = $("vaultForkLicenseAccept");
+  const licenseLabel = $("vaultForkLicenseLabel");
+  const submitBtn = $("vaultForkSubmitBtn");
   if (titleIn) titleIn.value = (p?.slug || p?.title || "copy").replace(/\s+/g, "-").slice(0, 80);
   if (descIn) descIn.value = "";
   if (ownerEl) ownerEl.textContent = state.userDisplayName || state.userEmail || "You";
   if (visSel) visSel.value = "private";
   if (branchCb) branchCb.checked = true;
+  if (licenseCb) licenseCb.checked = false;
+  if (licenseRow) {
+    licenseRow.classList.add("hidden");
+    licenseRow.style.display = "none";
+  }
+  if (tipHint) {
+    tipHint.textContent =
+      "Checking tip CAD + license… Fork copies History and tip so you can open the process here or in Rhino.";
+  }
+  if (submitBtn) submitBtn.disabled = true;
   modal.classList.remove("hidden");
+
+  try {
+    const gate = await apiJson(`/api/projects/${parentProjectId}/fork/gate`, { method: "GET" });
+    const can = gate?.can_fork !== false;
+    modal.dataset.canFork = can ? "1" : "0";
+    if (tipHint) {
+      tipHint.textContent =
+        gate?.open_exact_hint ||
+        (gate?.tip_filename
+          ? `Tip CAD ready (${gate.tip_filename}). Fork copies History + tip.`
+          : "Fork copies History when available.");
+    }
+    if (gate?.license_requires_accept) {
+      if (licenseRow) {
+        licenseRow.classList.remove("hidden");
+        licenseRow.style.display = "flex";
+      }
+      if (licenseLabel) {
+        licenseLabel.textContent = `I accept the parent vault license (${
+          gate.license_title || gate.license || "required"
+        }).`;
+      }
+    }
+    if (submitBtn) submitBtn.disabled = !can;
+    if (!can && commitStatus) {
+      commitStatus.textContent = gate?.open_exact_hint || "Cannot fork this vault yet.";
+    }
+  } catch (e) {
+    modal.dataset.canFork = "0";
+    if (tipHint) tipHint.textContent = e?.message || "Could not check fork gate.";
+    if (submitBtn) submitBtn.disabled = true;
+  }
 }
 
 function hideVaultForkModal() {
   $("vaultForkModal")?.classList.add("hidden");
 }
 
+async function openForkTipCad(projectId, tipStateId, filenameHint) {
+  if (!tipStateId || !window.esiDesktopApi?.writeBinaryFileInFolder) return false;
+  const folderPath = getVaultLinkedPath(projectId);
+  if (!folderPath) return false;
+  try {
+    const res = await apiFetch(`/api/states/${tipStateId}/download`, { method: "GET", redirect: "follow" });
+    if (!res.ok) return false;
+    const buf = new Uint8Array(await res.arrayBuffer());
+    if (!buf.byteLength) return false;
+    const name =
+      String(filenameHint || "").trim() ||
+      (String(res.url || "").toLowerCase().includes(".3dm") ? "fork-tip.3dm" : "fork-tip.bin");
+    const write = await window.esiDesktopApi.writeBinaryFileInFolder({
+      folderPath,
+      relativePath: name.replace(/^\/+/, ""),
+      base64: uint8ToBase64(buf),
+      overwrite: true,
+    });
+    if (!write?.ok) return false;
+    const full = write.filePath || write.fullPath || write.path || null;
+    if (full && window.esiDesktopApi?.openPathInShell) {
+      await window.esiDesktopApi.openPathInShell({ targetPath: full }).catch(() => null);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function submitVaultForkModal() {
   const modal = $("vaultForkModal");
   const parentId = modal?.dataset?.parentProjectId;
   if (!parentId) return;
+  if (modal.dataset.canFork === "0") {
+    if (commitStatus) commitStatus.textContent = "Cannot fork this vault yet (tip CAD required).";
+    return;
+  }
   const titleIn = $("vaultForkTitleInput");
   const descIn = $("vaultForkDescInput");
   const visSel = $("vaultForkVisibilitySelect");
+  const licenseRow = $("vaultForkLicenseRow");
+  const licenseCb = $("vaultForkLicenseAccept");
   const title = titleIn?.value?.trim() || "";
   if (title.length < 2) {
     if (commitStatus) commitStatus.textContent = "Enter a vault name (at least 2 characters).";
+    return;
+  }
+  const needsLicense =
+    licenseRow && !licenseRow.classList.contains("hidden") && licenseRow.style.display !== "none";
+  if (needsLicense && !licenseCb?.checked) {
+    if (commitStatus) commitStatus.textContent = "Accept the vault license to fork.";
     return;
   }
   try {
@@ -10233,6 +10322,7 @@ async function submitVaultForkModal() {
       visibility: visSel?.value || "private",
       // Desktop clone list forks at HEAD; scrubbed to_point is on Time Machine / Rhino.
       copy_scope: "head",
+      license_accepted: needsLicense ? true : undefined,
     };
     const json = await apiJson(`/api/projects/${parentId}/fork`, {
       method: "POST",
@@ -10246,11 +10336,25 @@ async function submitVaultForkModal() {
       copied && typeof copied.events_copied === "number"
         ? `${copied.events_copied} history steps`
         : "history";
-    if (commitStatus) commitStatus.textContent = `Vault forked with ${n}.`;
+    const tipId = copied?.tip_state_id || null;
+    if (commitStatus) {
+      commitStatus.textContent = tipId
+        ? `Vault forked with ${n}. Opening tip CAD when folder is linked…`
+        : `Vault forked with ${n}.`;
+    }
     await refreshProjectList();
     const newProjectId = json?.project?.id || null;
-    if (newProjectId) selectWebProject(newProjectId);
-    else renderCenterStage();
+    if (newProjectId) {
+      selectWebProject(newProjectId);
+      if (tipId) {
+        const opened = await openForkTipCad(newProjectId, tipId, null);
+        if (commitStatus) {
+          commitStatus.textContent = opened
+            ? `Vault forked with ${n}. Tip CAD opened from linked folder.`
+            : `Vault forked with ${n}. Link a folder, then download tip from Chronicle.`;
+        }
+      }
+    } else renderCenterStage();
   } catch (e) {
     if (commitStatus) commitStatus.textContent = e?.message ?? String(e);
   }
