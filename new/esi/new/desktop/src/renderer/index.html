@@ -16,9 +16,9 @@
     <title>Desk</title>
     <style>
       :root {
-        /* App chrome + home surface — single flat tone so there are no lighter bands. */
+        /* App chrome + home surface · single flat tone so there are no lighter bands. */
         --bg-app: #1e1e1e;
-        /* Commit side panel: charcoal (not pure black) — matches Cursor-style editor chrome */
+        /* Commit side panel: charcoal (not pure black) · matches Cursor-style editor chrome */
         --commit-panel-bg: #181818;
         /* Commit panel ↔ center splitter width (must match renderer COMMIT_SPLITTER_PX) */
         --commit-splitter-w: 2px;
@@ -97,7 +97,7 @@
       .drag-region {
         -webkit-app-region: drag;
       }
-      /* Full-window shim during panel sash drag (Cursor/VS Code pattern) — catches events above iframes/overlaps */
+      /* Full-window shim during panel sash drag (Cursor/VS Code pattern) · catches events above iframes/overlaps */
       .panel-resize-overlay {
         position: fixed;
         inset: 0;
@@ -121,7 +121,7 @@
         background-clip: padding-box;
       }
 
-      /* —— Title bar (Cursor-style) —— */
+      /* ·· Title bar (Cursor-style) ·· */
       .titlebar {
         height: var(--titlebar-h);
         flex-shrink: 0;
@@ -129,7 +129,7 @@
         align-items: stretch;
         position: relative;
         z-index: 10000;
-        /* Flat fill: match `.center-stage .view-home` (#1e1e1e) — no lighter top band */
+        /* Flat fill: match `.center-stage .view-home` (#1e1e1e) · no lighter top band */
         border-bottom: 1px solid rgba(255, 255, 255, 0.05);
         background: #1e1e1e;
         box-shadow: none;
@@ -151,7 +151,7 @@
         justify-content: center;
         -webkit-app-region: drag;
       }
-      /* Toolbar cluster (icons + search) — can shrink; window controls are siblings so search never covers them */
+      /* Toolbar cluster (icons + search) · can shrink; window controls are siblings so search never covers them */
       .titlebar-toolbar {
         display: flex;
         align-items: center;
@@ -234,7 +234,7 @@
         color: var(--text);
         font-weight: 600;
       }
-      /* —— App menu dropdowns (Cursor-style) —— */
+      /* ·· App menu dropdowns (Cursor-style) ·· */
       .titlebar-left {
         overflow: visible;
         position: relative;
@@ -298,7 +298,7 @@
         display: none !important;
       }
 
-      /* —— Layout sidebar toggle (placeholder) —— */
+      /* ·· Layout sidebar toggle (placeholder) ·· */
       .layout-sidebar-overlay {
         position: fixed;
         top: var(--titlebar-h);
@@ -579,7 +579,7 @@
       .tb-book-terminal.terminal-icon-flipped .tb-book-terminal-svg {
         transform: rotate(90deg);
       }
-      /* Bottom panel — Cursor-style terminal (stub; real shell later) */
+      /* Bottom panel · Cursor-style terminal (stub; real shell later) */
       #bottomTerminalDock {
         --bottom-terminal-height: min(260px, 42vh);
       }
@@ -1055,7 +1055,7 @@
         pointer-events: none;
       }
 
-      /* —— Content: account rail + main —— */
+      /* ·· Content: account rail + main ·· */
       .content-zone {
         flex: 1;
         display: flex;
@@ -1869,7 +1869,7 @@
         scrollbar-width: thin;
         flex: 1;
       }
-      /* Split view chrome removed — unified single layout only. */
+      /* Split view chrome removed · unified single layout only. */
       .center-stage-actions {
         display: none !important;
       }
@@ -2242,7 +2242,7 @@
       .view-project {
         padding-bottom: 12px;
       }
-      /* App / account Settings — not the vault (project) tab; distinct shell + padding */
+      /* App / account Settings · not the vault (project) tab; distinct shell + padding */
       .view-settings {
         padding: 18px 20px 28px;
         background: linear-gradient(180deg, rgba(14, 14, 18, 0.65) 0%, rgba(8, 8, 10, 0.35) 100%);
@@ -2409,7 +2409,7 @@
         white-space: pre-wrap;
       }
 
-      /* —— Docked commit panel (Cursor-style side chat) —— */
+      /* ·· Docked commit panel (Cursor-style side chat) ·· */
       .commit-side-panel {
         flex-shrink: 0;
         width: 0;
@@ -2452,7 +2452,7 @@
         position: relative;
         z-index: 200;
         transition: background 0.15s ease;
-        /* Thin divider only — no wide “padding” gutter; drag math uses --commit-splitter-w */
+        /* Thin divider only · no wide “padding” gutter; drag math uses --commit-splitter-w */
         box-sizing: border-box;
       }
       .commit-side-panel.open + .commit-workspace-splitter {
@@ -2548,7 +2548,7 @@
         height: 28px;
       }
 
-      /* —— Home (welcome only — no fake explorer rail) —— */
+      /* ·· Home (welcome only · no fake explorer rail) ·· */
       .view {
         flex: 1;
         display: flex;
@@ -2601,7 +2601,7 @@
         background: transparent;
       }
       .esi-settings-main {
-        /* Start content at the rail — centering in 1fr was leaving a wide dead band beside the nav */
+        /* Start content at the rail · centering in 1fr was leaving a wide dead band beside the nav */
         padding: 14px 16px 14px 16px;
         background: transparent;
         display: flex;
@@ -2679,7 +2679,7 @@
         background: var(--border);
         margin: 8px 4px;
       }
-      /* General pane — compact rows (home-scale type: 11–12px) */
+      /* General pane · compact rows (home-scale type: 11–12px) */
       .esi-settings-gen {
         font-size: 12px;
         line-height: 1.35;
@@ -2857,7 +2857,7 @@
         margin-top: 10px;
       }
 
-      /* Plan & Usage — compact two-column cards + meter */
+      /* Plan & Usage · compact two-column cards + meter */
       .esi-settings-plan {
         font-size: 12px;
         line-height: 1.35;
@@ -3027,7 +3027,7 @@
         padding-top: 1px;
       }
 
-      /* Agents — Cursor-style grouped blocks + colored section titles */
+      /* Agents · Cursor-style grouped blocks + colored section titles */
       .esi-settings-agent {
         font-size: 12px;
         line-height: 1.35;
@@ -3315,7 +3315,7 @@
         background: rgba(59, 130, 246, 1) !important;
       }
 
-      /* Plugins — marketplace grid */
+      /* Plugins · marketplace grid */
       .esi-settings-plugins {
         font-size: 12px;
       }
@@ -3539,7 +3539,7 @@
         background: linear-gradient(135deg, #3a3a3a, #555);
       }
 
-      /* Center tab: Marketplace — same tokens / density as Settings (esi-settings-shell) */
+      /* Center tab: Marketplace · same tokens / density as Settings (esi-settings-shell) */
       #viewMarketplace.esi-mp-view {
         display: flex;
         flex-direction: column;
@@ -4151,7 +4151,7 @@
         margin-right: auto;
       }
 
-      /* Network — stacked cards */
+      /* Network · stacked cards */
       .esi-settings-network {
         font-size: 12px;
         color: var(--text);
@@ -4686,7 +4686,7 @@
         font-weight: 500;
       }
 
-      /* —— Commit panel body —— */
+      /* ·· Commit panel body ·· */
       .commit-panel-body {
         flex: 1;
         display: flex;
@@ -5687,7 +5687,7 @@
         min-height: 82px;
         box-shadow: none;
       }
-      /* Commit / status line — match Ask/help readability (Image 1 reference) */
+      /* Commit / status line · match Ask/help readability (Image 1 reference) */
       .composer-chat-status {
         margin: 8px 10px 6px;
         padding: 0 2px 0 4px;
@@ -5811,7 +5811,7 @@
         resize: none;
         box-sizing: border-box;
       }
-      /* Reference: one gallery icon in the row — primary attach via “> N Files” click */
+      /* Reference: one gallery icon in the row · primary attach via “> N Files” click */
       .composer-ref-tools #btnPickPrimary {
         display: none;
       }
@@ -5940,7 +5940,7 @@
       .commit-dock {
         display: none;
       }
-      /* Only #commitChrome uses .commit-rail — scope so it never overrides .composer-shell--cursor */
+      /* Only #commitChrome uses .commit-rail · scope so it never overrides .composer-shell--cursor */
       #commitChrome.commit-rail {
         border: 1px solid var(--border);
         border-radius: 8px;
@@ -6456,7 +6456,7 @@
         word-break: break-word;
       }
 
-      /* —— Info strip + status —— */
+      /* ·· Info strip + status ·· */
       /* Moments strip removed: vault rail + vault hub carry that context. */
       .info-strip {
         display: none !important;
@@ -6691,7 +6691,7 @@
         font-size: 12px;
         padding: 7px 14px;
       }
-      /* Side announcement — no full-screen blur / modal trap */
+      /* Side announcement · no full-screen blur / modal trap */
       .desk-update-modal {
         position: fixed;
         top: auto;
@@ -7010,7 +7010,7 @@
       .desk-update-modal__actions .btn-ghost {
         display: none;
       }
-      /* Cursor-like docked aux panel (Chat / Critics / Vault) — fits beside chronicle. */
+      /* Cursor-like docked aux panel (Chat / Critics / Vault) · fits beside chronicle. */
       .desk-aux-panel {
         position: relative;
         z-index: 6;
@@ -7135,6 +7135,274 @@
         gap: 8px;
         margin-top: 12px;
       }
+      /* GitHub-style vault container in aux Vault tab */
+      .desk-gh-repo {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .desk-gh-repo__crumb {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+      }
+      .desk-gh-repo__owner {
+        color: #79b8ff;
+        font-size: 16px;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+      }
+      .desk-gh-repo__slash {
+        color: var(--dim);
+        font-size: 16px;
+      }
+      .desk-gh-repo__name {
+        color: #79b8ff;
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+      }
+      .desk-gh-repo__vis {
+        margin-left: 4px;
+        padding: 1px 8px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        font-size: 11px;
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .desk-gh-repo__desc {
+        margin: 0;
+        font-size: 12.5px;
+        line-height: 1.45;
+        color: var(--muted);
+      }
+      .desk-gh-repo__stats {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px 16px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .desk-gh-repo__stat strong {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .desk-gh-repo__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .desk-gh-repo__tabs {
+        display: flex;
+        gap: 2px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        margin-top: 2px;
+      }
+      .desk-gh-repo__tab {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: var(--dim);
+        font: inherit;
+        font-size: 12px;
+        font-weight: 500;
+        padding: 8px 10px;
+        cursor: pointer;
+        border-bottom: 2px solid transparent;
+        margin-bottom: -1px;
+      }
+      .desk-gh-repo__tab:hover {
+        color: var(--text);
+      }
+      .desk-gh-repo__tab.is-active {
+        color: var(--text);
+        border-bottom-color: #f78166;
+      }
+      .desk-gh-repo__meta {
+        margin: 0;
+        font-size: 11px;
+        color: var(--dim);
+        font-family: var(--font-mono);
+      }
+      /* Chronicle → Team/Critics drop + critique draft */
+      .desk-drop-zone {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        border-radius: 8px;
+      }
+      .desk-drop-zone.is-dragover {
+        outline: 1px dashed rgba(121, 184, 255, 0.65);
+        outline-offset: -4px;
+        background: rgba(121, 184, 255, 0.06);
+      }
+      .desk-drop-zone__hint {
+        display: none;
+        position: absolute;
+        inset: 12px;
+        z-index: 2;
+        place-items: center;
+        text-align: center;
+        pointer-events: none;
+        border-radius: 10px;
+        border: 1px dashed rgba(121, 184, 255, 0.45);
+        background: rgba(18, 18, 18, 0.88);
+        color: #cde4ff;
+        font-size: 12px;
+        padding: 16px;
+      }
+      .desk-drop-zone.is-dragover .desk-drop-zone__hint {
+        display: grid;
+      }
+      .desk-critique-draft {
+        flex-shrink: 0;
+        margin: 0 14px 10px;
+        padding: 10px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.03);
+      }
+      .desk-critique-draft[hidden] {
+        display: none !important;
+      }
+      .desk-critique-draft__top {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+      }
+      .desk-critique-draft__thumb {
+        width: 72px;
+        height: 54px;
+        object-fit: cover;
+        border-radius: 8px;
+        background: #111;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        flex-shrink: 0;
+      }
+      .desk-critique-draft__meta {
+        min-width: 0;
+        flex: 1;
+      }
+      .desk-critique-draft__ver {
+        margin: 0;
+        font-size: 11px;
+        font-family: var(--font-mono);
+        color: var(--dim);
+      }
+      .desk-critique-draft__label {
+        margin: 2px 0 0;
+        font-size: 12.5px;
+        font-weight: 550;
+        color: var(--text);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .desk-critique-draft__note {
+        width: 100%;
+        margin-top: 8px;
+        min-height: 56px;
+        resize: vertical;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(0, 0, 0, 0.25);
+        color: var(--text);
+        font: inherit;
+        font-size: 12.5px;
+        padding: 8px 10px;
+        box-sizing: border-box;
+      }
+      .desk-critique-draft__canvas-wrap {
+        margin-top: 8px;
+        border-radius: 8px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: #0f0f0f;
+      }
+      .desk-critique-draft__canvas {
+        display: block;
+        width: 100%;
+        height: 140px;
+        cursor: crosshair;
+        touch-action: none;
+      }
+      .desk-critique-draft__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .desk-critique-pin {
+        display: flex;
+        gap: 10px;
+        padding: 8px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      .desk-critique-pin__thumb {
+        width: 56px;
+        height: 42px;
+        object-fit: cover;
+        border-radius: 6px;
+        background: #111;
+        flex-shrink: 0;
+      }
+      .desk-critique-pin__body {
+        min-width: 0;
+        flex: 1;
+      }
+      .desk-critique-pin__ver {
+        margin: 0;
+        font-size: 10px;
+        font-family: var(--font-mono);
+        color: var(--dim);
+      }
+      .desk-critique-pin__note {
+        margin: 2px 0 0;
+        font-size: 12px;
+        color: var(--text);
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .vault-team-chat-msg__chronicle {
+        appearance: none;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        width: 100%;
+        text-align: left;
+        margin: 0 0 6px;
+        padding: 6px 8px;
+        border-radius: 8px;
+        border: 1px solid rgba(121, 184, 255, 0.22);
+        background: rgba(121, 184, 255, 0.06);
+        cursor: pointer;
+        color: inherit;
+        font: inherit;
+      }
+      .vault-team-chat-msg__chronicle:hover {
+        border-color: rgba(121, 184, 255, 0.4);
+        background: rgba(121, 184, 255, 0.1);
+      }
+      .vault-team-chat-msg__chronicle-thumb {
+        width: 40px;
+        height: 30px;
+        object-fit: cover;
+        border-radius: 4px;
+        background: #111;
+      }
+      .vault-team-chat-msg__chronicle-label {
+        font-size: 11px;
+        color: #cde4ff;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
       .vault-team-chat-panel__messages {
         flex: 1;
         min-height: 0;
@@ -7241,7 +7509,7 @@
         padding: 6px 10px;
       }
 
-      /* —— Modals —— */
+      /* ·· Modals ·· */
       .modal-overlay {
         position: fixed;
         inset: 0;
@@ -7333,7 +7601,7 @@
         outline: none;
         box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
       }
-      /* Create project modal — same structure / tone as web CreateProjectForm (esi-test) */
+      /* Create project modal · same structure / tone as web CreateProjectForm (esi-test) */
       .modal-card--wide {
         max-width: 640px;
         max-height: min(92vh, 900px);
@@ -7590,7 +7858,7 @@
         max-width: none;
         margin: 0 auto;
       }
-      /* Settings view uses .view-settings-inner — not .view-project-shell (vault tab). */
+      /* Settings view uses .view-settings-inner · not .view-project-shell (vault tab). */
       .view-settings-inner.esi-settings-shell {
         width: min(100%, var(--esi-settings-shell-max-width));
         max-width: var(--esi-settings-shell-max-width);
@@ -8424,7 +8692,7 @@
       .sheet-rail-panel .cp-hint {
         margin: 0 0 8px;
       }
-      /* Cute floating commit box under Chronicle — grows with the message. */
+      /* Cute floating commit box under Chronicle · grows with the message. */
       .sheet-composer-host {
         flex-shrink: 0;
         width: var(--desk-tm-col, min(40rem, 100%));
@@ -8514,7 +8782,7 @@
       #workspaceMain.sheet-composer-dock .center-stage {
         padding-bottom: 0;
       }
-      /* Chat/Critics/Vault take the right side — hide On-vault rail while aux is open. */
+      /* Chat/Critics/Vault take the right side · hide On-vault rail while aux is open. */
       #workspaceMain.desk-aux-open .sheet-right-rail {
         display: none !important;
       }
@@ -9712,7 +9980,7 @@
         flex-wrap: wrap;
         margin-bottom: 4px;
       }
-      /* Vault hub tabs (Code, Issues, …) — persistent on vault contents */
+      /* Vault hub tabs (Code, Issues, …) · persistent on vault contents */
       .vault-hub-nav {
         display: flex;
         flex-wrap: wrap;
@@ -11701,7 +11969,7 @@
             <rect x="13" y="4" width="6" height="16" rx="1.2" />
           </svg>
         </button>
-        <button type="button" class="tb-icon tb-book" id="tbBookExplorer" title="Explorer — use ‹ › in sidebar for folder vs outline/timeline" aria-label="Open explorer sidebar">
+        <button type="button" class="tb-icon tb-book" id="tbBookExplorer" title="Explorer · use ‹ › in sidebar for folder vs outline/timeline" aria-label="Open explorer sidebar">
           <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
             <path d="M4 3h5v16H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm7 1h7v14h-6a1 1 0 0 1-1-1V4z" opacity="0.88" />
           </svg>
@@ -11770,7 +12038,7 @@
               <span class="desk-update-modal__feature-ico" aria-hidden="true">◇</span>
               <div>
                 <p class="desk-update-modal__feature-title">Scrub vault history</p>
-                <p class="desk-update-modal__feature-copy">Browse sealed states the same way Rhino History works — scrub, compare, continue.</p>
+                <p class="desk-update-modal__feature-copy">Browse sealed states the same way Rhino History works · scrub, compare, continue.</p>
               </div>
             </li>
             <li class="desk-update-modal__feature">
@@ -12018,7 +12286,7 @@
                           <div
                             class="ooo-models-wrap composer-intent-wrap"
                             id="composerIntentWrap"
-                            title="Composer mode — Commit (default) or Ask"
+                            title="Composer mode · Commit (default) or Ask"
                           >
                             <select id="composerIntent" class="ooo-version-native" aria-label="Composer mode" tabindex="-1">
                               <option value="commit" selected>Commit</option>
@@ -12044,8 +12312,8 @@
                               >
                                 <div class="ooo-models-panel-title">Composer mode</div>
                                 <p class="ooo-models-panel-hint">
-                                  <strong>Commit</strong> — vault timeline note (default). <strong>Ask</strong> — short help
-                                  for using this desktop (what to click); works offline — not chat AI.
+                                  <strong>Commit</strong> · vault timeline note (default). <strong>Ask</strong> · short help
+                                  for using this desktop (what to click); works offline · not chat AI.
                                 </p>
                                 <div class="ooo-models-list" id="composerIntentList" role="listbox">
                                   <button type="button" class="ooo-models-row intent-mode-row" role="option" data-value="commit">
@@ -12065,7 +12333,7 @@
                           <div
                             class="ooo-models-wrap"
                             id="oooModelsWrap"
-                            title="OOO models — operator-orchestration options for this vault"
+                            title="OOO models · operator-orchestration options for this vault"
                           >
                             <select id="oooVersion" class="ooo-version-native" aria-label="OOO models" tabindex="-1">
                               <option value="auto">Auto</option>
@@ -12092,7 +12360,7 @@
                               >
                                 <div class="ooo-models-panel-title">OOO models</div>
                                 <p class="ooo-models-panel-hint">
-                                  Product host model for this machine — Echo, ORWD, Mist, Inum, and entitled combos.
+                                  Product host model for this machine · Echo, ORWD, Mist, Inum, and entitled combos.
                                   Selection syncs to Rhino via <strong>~/.esi/host-model.json</strong>.
                                 </p>
                                 <label class="ooo-models-search-label">
@@ -13095,7 +13363,7 @@
                           <div>
                             <h2 class="esi-settings-title">Plugins</h2>
                             <p class="esi-settings-plugins-sub">
-                              Skills, Rules, MCP servers, and packaged extensions for Esi — browse and install from one place when the catalog ships.
+                              Skills, Rules, MCP servers, and packaged extensions for Esi · browse and install from one place when the catalog ships.
                             </p>
                           </div>
                         </div>
@@ -13454,7 +13722,7 @@
                   <span id="projectTabHeadingText">Vault</span>
                   <span id="projectVaultVisBadge" class="vault-vis-badge" hidden>Private</span>
                 </h2>
-                <p class="cp-lead" id="projectTabMeta" style="margin-top: 0">—</p>
+                <p class="cp-lead" id="projectTabMeta" style="margin-top: 0">·</p>
                 <div id="projectTabSetupSection" class="project-shell-page vault-setup-stage" role="dialog" aria-modal="true" aria-labelledby="projectTabHeadingText">
                   <div class="vault-setup-dialog">
                     <p class="vault-setup-dialog__kicker">Link this vault</p>
@@ -13469,7 +13737,7 @@
                     <div class="vault-setup-dialog__addr vqs-addr">
                       <div class="vqs-addr-label">Remote address</div>
                       <div class="vqs-addr-row">
-                        <code id="projectTabAddr">—</code>
+                        <code id="projectTabAddr">·</code>
                         <button type="button" class="btn-secondary vault-setup-dialog__copy" id="btnProjectTabCopyAddr">
                           Copy
                         </button>
@@ -14618,7 +14886,7 @@
                     <button type="button" id="btnVaultQuickAddrId" data-addr="id">Vault ID</button>
                   </div>
                   <div class="vqs-addr-row">
-                    <code id="vaultQuickSetupAddrDisplay">—</code>
+                    <code id="vaultQuickSetupAddrDisplay">·</code>
                     <button type="button" class="btn-secondary" id="btnVaultQuickSetupCopyAddr" style="font-size: 11px; padding: 6px 12px">
                       Copy
                     </button>
@@ -14684,11 +14952,15 @@
           <div class="desk-aux-panel__body">
             <div class="desk-aux-pane" id="vaultTeamChatPanel" data-desk-aux-pane="chat" role="tabpanel">
               <div class="desk-aux-pane__head">
-                <h2 class="desk-aux-pane__title" id="vaultTeamChatTitle">Team chat</h2>
-                <p class="desk-aux-pane__sub" id="vaultTeamChatSub">Vault collaboration</p>
+                <h2 class="desk-aux-pane__title" id="vaultTeamChatTitle">Team</h2>
+                <p class="desk-aux-pane__sub" id="vaultTeamChatSub">Drop a Chronicle frame to comment</p>
               </div>
-              <div class="vault-team-chat-panel__messages" id="vaultTeamChatMessages" aria-live="polite">
-                <p class="vault-team-chat-empty">Open a vault to chat with collaborators.</p>
+              <div id="vaultTeamChatDraft" class="desk-critique-draft" hidden></div>
+              <div class="desk-drop-zone desk-drop-zone--chat" id="vaultTeamChatDrop" data-desk-drop="chat">
+                <div class="desk-drop-zone__hint">Drop Chronicle image to link a comment</div>
+                <div class="vault-team-chat-panel__messages" id="vaultTeamChatMessages" aria-live="polite">
+                  <p class="vault-team-chat-empty">Open a vault to chat with collaborators.</p>
+                </div>
               </div>
               <form class="vault-team-chat-panel__compose" id="vaultTeamChatForm">
                 <textarea id="vaultTeamChatInput" rows="2" placeholder="Message this vault…" maxlength="4000"></textarea>
@@ -14697,17 +14969,21 @@
             </div>
             <div class="desk-aux-pane" data-desk-aux-pane="critics" role="tabpanel" hidden>
               <div class="desk-aux-pane__head">
-                <h2 class="desk-aux-pane__title">Critics Studio</h2>
-                <p class="desk-aux-pane__sub" id="deskAuxCriticsSub">Reviews for this vault</p>
+                <h2 class="desk-aux-pane__title">Critics</h2>
+                <p class="desk-aux-pane__sub" id="deskAuxCriticsSub">Drop Chronicle frames to sketch or note</p>
               </div>
-              <div class="desk-aux-pane__scroll" id="deskAuxCriticsBody">
-                <p class="vault-team-chat-empty">Open a vault to load reviews.</p>
+              <div id="deskAuxCriticsDraft" class="desk-critique-draft" hidden></div>
+              <div class="desk-drop-zone desk-drop-zone--critics desk-aux-pane__scroll" id="deskAuxCriticsDrop" data-desk-drop="critics">
+                <div class="desk-drop-zone__hint">Drop Chronicle image to sketch or comment</div>
+                <div id="deskAuxCriticsBody">
+                  <p class="vault-team-chat-empty">Open a vault to load reviews.</p>
+                </div>
               </div>
             </div>
             <div class="desk-aux-pane" data-desk-aux-pane="vault" role="tabpanel" hidden>
-              <div class="desk-aux-pane__head">
+              <div class="desk-aux-pane__head" id="deskAuxVaultHead" hidden>
                 <h2 class="desk-aux-pane__title" id="deskAuxVaultTitle">Vault</h2>
-                <p class="desk-aux-pane__sub" id="deskAuxVaultSub">Quick vault context</p>
+                <p class="desk-aux-pane__sub" id="deskAuxVaultSub">Repository</p>
               </div>
               <div class="desk-aux-pane__scroll" id="deskAuxVaultBody">
                 <p class="vault-team-chat-empty">Open a vault to see details.</p>
@@ -14837,9 +15113,9 @@
                 <p class="explorer-muted">The active editor cannot provide outline information.</p>
                 <p class="explorer-muted">Versioning structure for 2D/3D design (lanes &amp; views).</p>
                 <ul class="explorer-cmd-list">
-                  <li data-explorer-cmd="lane">Set lane — model / drawings / presentation / other</li>
-                  <li data-explorer-cmd="2d">2D — sheet sets, layouts, revision clouds (link commits to sheets)</li>
-                  <li data-explorer-cmd="3d">3D — model checkpoints, layer visibility, clash sets (snapshot per state)</li>
+                  <li data-explorer-cmd="lane">Set lane · model / drawings / presentation / other</li>
+                  <li data-explorer-cmd="2d">2D · sheet sets, layouts, revision clouds (link commits to sheets)</li>
+                  <li data-explorer-cmd="3d">3D · model checkpoints, layer visibility, clash sets (snapshot per state)</li>
                   <li data-explorer-cmd="compare">Compare to previous state on web (soon)</li>
                 </ul>
               </div>
@@ -14866,7 +15142,7 @@
                 <ul class="explorer-cmd-list">
                   <li data-explorer-cmd="refresh">Pull latest states from web</li>
                   <li data-explorer-cmd="commit">Record a design commit (side panel)</li>
-                  <li data-explorer-cmd="history">Scrub Chronicle by lane (filter — soon)</li>
+                  <li data-explorer-cmd="history">Scrub Chronicle by lane (filter · soon)</li>
                 </ul>
               </div>
             </div>
@@ -14885,7 +15161,7 @@
     <!-- Slim optional footer (Settings → Status bar). Hidden while vault rail is open. -->
     <footer class="statusbar no-drag" id="deskStatusBar">
       <div class="statusbar-left" id="statusProjectContext">
-        <span class="status-accent" id="statusVaultLabel" title="Active vault">—</span>
+        <span class="status-accent" id="statusVaultLabel" title="Active vault">·</span>
         <span class="status-sep">|</span>
         <span class="status-accent" id="statusBranchLabel" title="Branch">main</span>
         <span class="status-sep">|</span>
@@ -14938,7 +15214,7 @@
     <div id="modalImportFolder" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="importFolderTitle">
       <div class="modal-card no-drag" style="max-width: 920px;">
         <h2 id="importFolderTitle">Import folder into vault</h2>
-        <p class="modal-muted">Map files to lanes, preview layout, then seal — same pipeline as the web after you have a vault.</p>
+        <p class="modal-muted">Map files to lanes, preview layout, then seal · same pipeline as the web after you have a vault.</p>
         <div id="importMappingWarnings" class="status-mini"></div>
         <div id="importMappingList" class="modal-signin-steps" style="max-height: 220px; overflow: auto;"></div>
         <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:10px;">
@@ -14983,7 +15259,7 @@
         <div class="vault-fork-field">
           <label>Owner *</label>
           <div class="vault-fork-owner-row">
-            <span id="vaultForkOwnerDisplay">—</span>
+            <span id="vaultForkOwnerDisplay">·</span>
             <span>/</span>
             <input type="text" id="vaultForkTitleInput" maxlength="120" placeholder="vault-name" autocomplete="off" />
           </div>

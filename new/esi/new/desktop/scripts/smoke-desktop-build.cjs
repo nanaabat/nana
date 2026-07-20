@@ -100,6 +100,9 @@ mustContain("src/renderer/index.html", [
   "justify-content: center",
   "desk-aux-panel--focused",
   "Message this vault",
+  "desk-gh-repo",
+  "desk-drop-zone",
+  "desk-critique-draft",
 ]);
 mustContain("src/renderer/renderer.js", [
   "EsiGos",
@@ -120,6 +123,9 @@ mustContain("src/renderer/renderer.js", [
   "renderSheetChronicleMachine(pid)",
   "COMPOSER_SHEET_MIN_PX",
   "desk-aux-panel--focused",
+  "DESK_CHRONICLE_DND",
+  "bindChronicleFrameDragSources",
+  "desk-gh-repo",
   "maybeShowDeskWhatsNew",
   "showDeskWhatsNewAnnounce",
   "LS_DESK_WHATS_NEW",
@@ -127,6 +133,20 @@ mustContain("src/renderer/renderer.js", [
   "openVaultSheetSurface",
   "bindDeskInvitePopoverUi",
 ]);
+
+// Strict: no em-dashes in Desk renderer UI sources.
+for (const rel of [
+  "src/renderer/index.html",
+  "src/renderer/renderer.js",
+  "src/renderer/desktop-help.js",
+  "src/renderer/commit-hud.html",
+]) {
+  const full = path.join(root, rel);
+  if (!fs.existsSync(full)) continue;
+  const text = fs.readFileSync(full, "utf8");
+  if (text.includes("—")) fail(`${rel} contains em-dash (—)`);
+  else ok(`${rel} has no em-dash`);
+}
 
 if (failures.length) {
   process.stderr.write(`\nDesk smoke failed (${failures.length}):\n${failures.map((f) => ` - ${f}`).join("\n")}\n`);
