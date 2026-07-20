@@ -5,12 +5,12 @@ import { buildCheckoutPath } from "@/lib/pricing/tiers";
 
 /**
  * GET /gos/start
- * Individual GOS get-started: account if needed, then same checkout UI as Beta Test
- * (fee breakdown + Payment Element) with GOS pricing. No invite code required.
+ * Legacy entry: routes to Individual Pro checkout (GOS features, flat $22.99).
+ * No invite code required.
  */
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const checkoutPath = buildCheckoutPath({ product: "gos", cycle: "monthly" });
+  const checkoutPath = buildCheckoutPath({ product: "pro", cycle: "monthly" });
 
   const user = await getCurrentUser();
   if (!user?.email) {
@@ -22,7 +22,7 @@ export async function GET(request: Request) {
   const billingEnv = assertBillingEnvForGosCheckout();
   if (!billingEnv.ok) {
     return NextResponse.redirect(
-      new URL("/account/plan?product=gos&billing=unavailable", url.origin)
+      new URL("/account/plan?product=pro&billing=unavailable", url.origin)
     );
   }
 

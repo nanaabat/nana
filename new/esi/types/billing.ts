@@ -17,6 +17,8 @@ export type UserSubscriptionRow = {
   current_period_end: string | null;
   invite_code_id: string | null;
   canceled_at: string | null;
+  /** Stripe product key (pro, pro_beta, pro_plus, plus, gos_core, …). */
+  product: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -43,10 +45,14 @@ export type SubscriptionSummary = {
   plan: "beta";
 };
 
-export const BETA_PRICE_USD = 20;
+/** @deprecated Use PRO_BETA_MONTHLY_USD from individual-plans. Kept for older imports. */
+export const BETA_PRICE_USD = 33.99;
 
-/** Shown wherever we quote the monthly price Stripe may add fees and tax. */
-export const BETA_PRICE_FOOTNOTE =
-  "Includes Stripe processing. Final amount confirmed at checkout.";
+/** Flat Individual checkout: charged amount equals list price. */
+export const FLAT_PRICE_FOOTNOTE =
+  "Flat monthly price. No service fee or processing add-on at checkout.";
+
+/** @deprecated Prefer FLAT_PRICE_FOOTNOTE. */
+export const BETA_PRICE_FOOTNOTE = FLAT_PRICE_FOOTNOTE;
 
 export const ACTIVE_SUBSCRIPTION_STATUSES: SubscriptionStatus[] = ["active", "trialing"];

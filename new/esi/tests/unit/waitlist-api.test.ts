@@ -64,7 +64,9 @@ describe("pricing waitlist API", () => {
     expect(nonObject.status).toBe(400);
     expect((await nonObject.json()).code).toBe("invalid_tier");
 
-    const response = await POST(request({ tier: "pro", email: "not-an-email" }));
+    const response = await POST(
+      request({ tier: "teams-standard", email: "not-an-email" })
+    );
     expect(response.status).toBe(400);
     expect((await response.json()).code).toBe("invalid_email");
     expect(mocks.insertWaitlistSignup).not.toHaveBeenCalled();
@@ -73,13 +75,15 @@ describe("pricing waitlist API", () => {
   it("normalizes email and returns duplicate signups as success", async () => {
     mocks.insertWaitlistSignup.mockResolvedValue({ ok: false, reason: "duplicate" });
 
-    const response = await POST(request({ tier: "pro-plus", email: "  PERSON@Example.COM " }));
+    const response = await POST(
+      request({ tier: "teams-premium", email: "  PERSON@Example.COM " })
+    );
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ ok: true, already_registered: true });
     expect(mocks.insertWaitlistSignup).toHaveBeenCalledWith({
       email: "person@example.com",
-      tier: "pro-plus",
+      tier: "teams-premium",
       userId: undefined,
     });
   });
@@ -97,7 +101,9 @@ describe("pricing waitlist API", () => {
   it("reports database failures without throwing", async () => {
     mocks.insertWaitlistSignup.mockResolvedValue({ ok: false, reason: "db_error" });
 
-    const response = await POST(request({ tier: "plus", email: "person@example.com" }));
+    const response = await POST(
+      request({ tier: "enterprise-custom", email: "person@example.com" })
+    );
 
     expect(response.status).toBe(502);
     expect((await response.json()).code).toBe("db_error");

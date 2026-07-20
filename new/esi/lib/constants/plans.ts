@@ -1,11 +1,15 @@
 /**
  * Plan limits. Single source of truth for API and UI.
- * See product spec: Free, Plus ($33.33), Pro ($111.11).
- * Beta / GOS: 200 vaults. Staff / admin: unlimited.
- * Mist collaborator caps: new/esi/docs/mist-beta-entitlements.md
+ * Individual: Pro / Pro Beta (beta) / Pro+ (pro_plus) / Plus.
  */
 
+import { individualPlans } from "@/lib/pricing/individual-plans";
 import type { PlanSlug } from "@/types/user";
+
+const pro = individualPlans.pro;
+const proBeta = individualPlans["pro-beta"];
+const proPlus = individualPlans["pro-plus"];
+const plus = individualPlans.plus;
 
 export const planLimits: Record<
   PlanSlug,
@@ -23,24 +27,30 @@ export const planLimits: Record<
     maxFileSizeBytes: 75 * 1024 * 1024,
     maxCollaborators: 0,
   },
-  plus: {
-    projects: 3,
-    statesPerProject: 60,
-    maxFileSizeBytes: 500 * 1024 * 1024,
-    maxCollaborators: 2,
-  },
   pro: {
-    projects: 10,
-    statesPerProject: 1000,
-    maxFileSizeBytes: 2 * 1024 * 1024 * 1024,
-    maxCollaborators: 5,
+    projects: pro.vaults,
+    statesPerProject: pro.statesPerProject,
+    maxFileSizeBytes: pro.maxFileSizeBytes,
+    maxCollaborators: pro.maxCollaborators,
   },
-  /** Paid beta / GOS: 200 vaults (Mist ADR-013 collaborators still apply). */
+  /** Pro Beta (invite). */
   beta: {
-    projects: 200,
-    statesPerProject: 1000,
-    maxFileSizeBytes: 2 * 1024 * 1024 * 1024,
-    maxCollaborators: 5,
+    projects: proBeta.vaults,
+    statesPerProject: proBeta.statesPerProject,
+    maxFileSizeBytes: proBeta.maxFileSizeBytes,
+    maxCollaborators: proBeta.maxCollaborators,
+  },
+  pro_plus: {
+    projects: proPlus.vaults,
+    statesPerProject: proPlus.statesPerProject,
+    maxFileSizeBytes: proPlus.maxFileSizeBytes,
+    maxCollaborators: proPlus.maxCollaborators,
+  },
+  plus: {
+    projects: plus.vaults,
+    statesPerProject: plus.statesPerProject,
+    maxFileSizeBytes: plus.maxFileSizeBytes,
+    maxCollaborators: plus.maxCollaborators,
   },
   /** Admin / staff: no vault cap (enforced via isUnlimitedPlan). */
   staff: {
@@ -56,17 +66,19 @@ export const MIST_LIVE_MUTATORS_MAX = 2;
 
 export const planPrices: Record<PlanSlug, string> = {
   free: "$0",
-  plus: "$33.33",
-  pro: "$111.11",
-  beta: "$111.11",
+  pro: `$${pro.monthlyUsd}`,
+  beta: `$${proBeta.monthlyUsd}`,
+  pro_plus: `$${proPlus.monthlyUsd}`,
+  plus: `$${plus.monthlyUsd}`,
   staff: "Included",
 };
 
 export const planLabels: Record<PlanSlug, string> = {
   free: "Free",
-  plus: "Plus",
   pro: "Pro",
-  beta: "Beta",
+  beta: "Pro Beta",
+  pro_plus: "Pro+",
+  plus: "Plus",
   staff: "Staff",
 };
 
@@ -82,8 +94,9 @@ export function vaultPlanLimitHint(plan: PlanSlug): string {
 /** Total storage quota per account (bytes) for desktop/web usage meter. */
 export const planStorageBytes: Record<PlanSlug, number> = {
   free: 5 * 1024 * 1024 * 1024, // 5 GB
-  plus: 100 * 1024 * 1024 * 1024, // 100 GB
-  pro: 1024 * 1024 * 1024 * 1024, // 1 TB
-  beta: 1024 * 1024 * 1024 * 1024, // 1 TB
+  pro: pro.storageBytes,
+  beta: proBeta.storageBytes,
+  pro_plus: proPlus.storageBytes,
+  plus: plus.storageBytes,
   staff: 1024 * 1024 * 1024 * 1024, // 1 TB (storage still metered; vault count unlimited)
 };

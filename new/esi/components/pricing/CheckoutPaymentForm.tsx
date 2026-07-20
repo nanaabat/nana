@@ -26,9 +26,10 @@ type CheckoutPaymentFormProps = {
 };
 
 function successPathForProduct(product: CheckoutProduct): string {
-  if (product === "gos") return "/account/plan?checkout=success&product=gos";
   if (product === "teams-core") return "/account/plan?checkout=success&product=teams-core";
-  return "/account/plan?checkout=success";
+  if (product === "gos") return "/account/plan?checkout=success&product=pro";
+  if (product === "beta-test") return "/account/plan?checkout=success&product=pro-beta";
+  return `/account/plan?checkout=success&product=${encodeURIComponent(product)}`;
 }
 
 function PaymentFormInner({
@@ -160,7 +161,7 @@ export function CheckoutPaymentForm({
   region,
   userEmail,
   termsAccepted = true,
-  product = "beta-test",
+  product = "pro",
   onError,
   onRequestHostedCheckout,
 }: CheckoutPaymentFormProps) {
