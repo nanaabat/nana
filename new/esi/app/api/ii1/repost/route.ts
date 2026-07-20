@@ -1,6 +1,19 @@
+import { after } from "next/server";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getCurrentUser } from "@/lib/auth/session";
-import { listRepostedIds, setRepost } from "@/lib/db/ii1-reposts";
+import { countEngagementForTargets } from "@/lib/db/ii1-engagement";
+import { getMomentTarget, listRepostedIds, setRepost } from "@/lib/db/ii1-reposts";
+import { notifyEngagementRecipient } from "@/lib/social/engagement-notify";
+
+export const maxDuration = 60;
+
+function isSyntheticTargetId(targetId: string): boolean {
+  return (
+    targetId.startsWith("ii1-demo-") ||
+    targetId.startsWith("repost:") ||
+    targetId.startsWith("like:")
+  );
+}
 
 export async function GET(request: Request) {
   const user = await getCurrentUser();
@@ -41,8 +54,7 @@ export async function POST(request: Request) {
     });
   }
 
-  // Demo / synthetic ids cannot be reposted into the graph
-  if (targetId.startsWith("ii1-demo-") || targetId.startsWith("repost:")) {
+  if (isSyntheticTargetId(targetId)) {
     return jsonError(request, 400, {
       code: "invalid_target",
       message: "Cannot repost this item",
@@ -51,7 +63,29 @@ export async function POST(request: Request) {
 
   try {
     const result = await setRepost(user.id, targetId, on);
-    return jsonOk(request, { targetId, ...result });
+
+    if (on) {
+      after(async () => {
+        try {
+          const moment = await getMomentTarget(targetId);
+          if (!moment?.userId) return;
+          await notifyEngagementRecipient({
+            recipientId: moment.userId,
+            actorId: user.id,
+            kind: "repost",
+            targetId,
+            targetKind: "moment",
+          });
+        } catch (err) {
+          console.error("[repost] notify failed", err);
+        }
+      });
+    }
+
+    const countsMap = await countEngagementForTargets([targetId]);
+    const counts = countsMap.get(targetId) ?? { likes: 0, saves: 0, reposts: 0, forks: 0 };
+
+    return jsonOk(request, { targetId, ...result, counts, notifications_queued: on });
   } catch (e) {
     const message = e instanceof Error ? e.message : "Could not repost";
     if (/own post|not public|not found/i.test(message)) {

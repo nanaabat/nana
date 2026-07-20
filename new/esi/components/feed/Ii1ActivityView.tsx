@@ -12,6 +12,8 @@ export type Ii1ActivityItem = {
 
 type Props = {
   items?: Ii1ActivityItem[];
+  /** When true, copy emphasizes inbound notifications (likes/reposts on your posts). */
+  inbound?: boolean;
 };
 
 function relativeWhen(iso: string): string {
@@ -25,15 +27,21 @@ function relativeWhen(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
-export function Ii1ActivityView({ items = [] }: Props) {
+export function Ii1ActivityView({ items = [], inbound = false }: Props) {
   return (
     <section className="ii1-activity" aria-label="Activity">
       <header className="ii1-activity__head">
         <h1>Activity</h1>
-        <p>Your publishes, saves, and likes on II.I.</p>
+        <p>
+          {inbound
+            ? "Likes, saves, reposts, and forks on your posts, plus your trail."
+            : "Your publishes, saves, and likes on II.I."}
+        </p>
       </header>
       {items.length === 0 ? (
-        <p className="ii1-search__empty">No activity yet. Publish or save a process to start the trail.</p>
+        <p className="ii1-search__empty">
+          No activity yet. When someone loves or reposts your process, it shows up here.
+        </p>
       ) : (
         <ul className="ii1-activity__list">
           {items.map((item) => (

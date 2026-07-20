@@ -56,7 +56,7 @@ function padIndex(i: number): string {
   return String(i + 1).padStart(2, "0");
 }
 
-function HeartIcon() {
+function HeartIcon({ filled = false }: { filled?: boolean }) {
   return (
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden>
       <path
@@ -64,6 +64,7 @@ function HeartIcon() {
         stroke="currentColor"
         strokeWidth="1.55"
         strokeLinejoin="round"
+        fill={filled ? "currentColor" : "none"}
       />
     </svg>
   );
@@ -117,7 +118,7 @@ function RepostIcon() {
   );
 }
 
-function SaveIcon() {
+function SaveIcon({ filled = false }: { filled?: boolean }) {
   return (
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden>
       <path
@@ -125,6 +126,7 @@ function SaveIcon() {
         stroke="currentColor"
         strokeWidth="1.55"
         strokeLinejoin="round"
+        fill={filled ? "currentColor" : "none"}
       />
     </svg>
   );
@@ -165,6 +167,10 @@ export function Ii1PostCard({
   const [liked, setLiked] = useState(Boolean(likedProp));
   const [saved, setSaved] = useState(Boolean(savedProp));
   const [reposted, setReposted] = useState(Boolean(repostedProp));
+  const [likeCount, setLikeCount] = useState(post.likes ?? 0);
+  const [saveCount, setSaveCount] = useState(post.saves ?? 0);
+  const [repostCount, setRepostCount] = useState(post.reposts ?? 0);
+  const [forkCount] = useState(post.forks ?? 0);
   const [shareOpen, setShareOpen] = useState(false);
   const [forkOpen, setForkOpen] = useState(false);
   /** Autoplay whole-process posts on Explore; scrub pauses. */
@@ -181,6 +187,18 @@ export function Ii1PostCard({
   useEffect(() => {
     if (repostedProp != null) setReposted(repostedProp);
   }, [repostedProp]);
+
+  useEffect(() => {
+    setLikeCount(post.likes ?? 0);
+  }, [post.likes]);
+
+  useEffect(() => {
+    setSaveCount(post.saves ?? 0);
+  }, [post.saves]);
+
+  useEffect(() => {
+    setRepostCount(post.reposts ?? 0);
+  }, [post.reposts]);
 
   useEffect(() => {
     if (!playing || stamps.length < 2) return;
@@ -383,20 +401,24 @@ export function Ii1PostCard({
 
       <div className="ii1-post__actions">
         <div className="ii1-post__actions-left">
-          <button
-            type="button"
-            className={`ii1-post__action${liked ? " is-on" : ""}`}
-            aria-pressed={liked}
-            aria-label="Love"
-            title="Love"
-            onClick={() => {
-              const next = !liked;
-              setLiked(next);
-              onLike?.(next);
-            }}
-          >
-            <HeartIcon />
-          </button>
+          <span className="ii1-post__action-wrap">
+            <button
+              type="button"
+              className={`ii1-post__action${liked ? " is-on" : ""}`}
+              aria-pressed={liked}
+              aria-label="Love"
+              title="Love"
+              onClick={() => {
+                const next = !liked;
+                setLiked(next);
+                setLikeCount((c) => Math.max(0, c + (next ? 1 : -1)));
+                onLike?.(next);
+              }}
+            >
+              <HeartIcon filled={liked} />
+            </button>
+            {likeCount > 0 ? <span className="ii1-post__count">{likeCount}</span> : null}
+          </span>
           <button
             type="button"
             className="ii1-post__action"
@@ -405,22 +427,26 @@ export function Ii1PostCard({
           >
             <CommentIcon />
           </button>
-          <button
-            type="button"
-            className={`ii1-post__action${reposted ? " is-on" : ""}`}
-            aria-pressed={reposted}
-            aria-label="Repost"
-            title="Repost"
-            disabled={Boolean(post.repostOf) || post.id.startsWith("ii1-demo-")}
-            onClick={() => {
-              if (post.repostOf || post.id.startsWith("ii1-demo-")) return;
-              const next = !reposted;
-              setReposted(next);
-              onRepost?.(next);
-            }}
-          >
-            <RepostIcon />
-          </button>
+          <span className="ii1-post__action-wrap">
+            <button
+              type="button"
+              className={`ii1-post__action${reposted ? " is-on" : ""}`}
+              aria-pressed={reposted}
+              aria-label="Repost"
+              title="Repost"
+              disabled={Boolean(post.repostOf || post.likedOf) || post.id.startsWith("ii1-demo-")}
+              onClick={() => {
+                if (post.repostOf || post.likedOf || post.id.startsWith("ii1-demo-")) return;
+                const next = !reposted;
+                setReposted(next);
+                setRepostCount((c) => Math.max(0, c + (next ? 1 : -1)));
+                onRepost?.(next);
+              }}
+            >
+              <RepostIcon />
+            </button>
+            {repostCount > 0 ? <span className="ii1-post__count">{repostCount}</span> : null}
+          </span>
           <button
             type="button"
             className="ii1-post__action"
@@ -431,15 +457,18 @@ export function Ii1PostCard({
             <ShareIcon />
           </button>
           {post.projectId && !post.id.startsWith("ii1-demo-") ? (
-            <button
-              type="button"
-              className="ii1-post__action"
-              aria-label="Fork vault"
-              title="Fork"
-              onClick={() => setForkOpen(true)}
-            >
-              <span style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.04em" }}>Fork</span>
-            </button>
+            <span className="ii1-post__action-wrap">
+              <button
+                type="button"
+                className="ii1-post__action"
+                aria-label="Fork vault"
+                title="Fork"
+                onClick={() => setForkOpen(true)}
+              >
+                <span style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.04em" }}>Fork</span>
+              </button>
+              {forkCount > 0 ? <span className="ii1-post__count">{forkCount}</span> : null}
+            </span>
           ) : null}
           <button
             type="button"
@@ -452,19 +481,23 @@ export function Ii1PostCard({
             <span style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.04em" }}>Zip</span>
           </button>
         </div>
-        <button
-          type="button"
-          className={`ii1-post__action${saved ? " is-on" : ""}`}
-          aria-pressed={saved}
-          aria-label="Save"
-          onClick={() => {
-            const next = !saved;
-            setSaved(next);
-            onSave?.(next);
-          }}
-        >
-          <SaveIcon />
-        </button>
+        <span className="ii1-post__action-wrap">
+          <button
+            type="button"
+            className={`ii1-post__action${saved ? " is-on" : ""}`}
+            aria-pressed={saved}
+            aria-label="Save"
+            onClick={() => {
+              const next = !saved;
+              setSaved(next);
+              setSaveCount((c) => Math.max(0, c + (next ? 1 : -1)));
+              onSave?.(next);
+            }}
+          >
+            <SaveIcon filled={saved} />
+          </button>
+          {saveCount > 0 ? <span className="ii1-post__count">{saveCount}</span> : null}
+        </span>
       </div>
 
       {post.repostOf ? (
@@ -476,6 +509,21 @@ export function Ii1PostCard({
               from{" "}
               <Link href={`/u/${post.repostOf.originalHandle}`}>
                 @{post.repostOf.originalHandle}
+              </Link>
+            </>
+          ) : null}
+        </p>
+      ) : null}
+
+      {post.likedOf ? (
+        <p className="ii1-post__repost-label ii1-post__liked-label">
+          Loved
+          {post.likedOf.originalHandle ? (
+            <>
+              {" "}
+              from{" "}
+              <Link href={`/u/${post.likedOf.originalHandle}`}>
+                @{post.likedOf.originalHandle}
               </Link>
             </>
           ) : null}
