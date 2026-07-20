@@ -144,6 +144,16 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
             originalHandle: moment.originalAuthorHandle,
           }
         : undefined,
+      likes: moment.likes,
+      saves: moment.saves,
+      reposts: moment.reposts,
+      forks: moment.forks,
+      likedOf: moment.likedOfTargetId
+        ? {
+            targetId: moment.likedOfTargetId,
+            originalHandle: moment.originalAuthorHandle,
+          }
+        : undefined,
     };
   }
 
@@ -165,6 +175,16 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
     repostOf: moment.repostOfTargetId
       ? {
           targetId: moment.repostOfTargetId,
+          originalHandle: moment.originalAuthorHandle,
+        }
+      : undefined,
+    likes: moment.likes,
+    saves: moment.saves,
+    reposts: moment.reposts,
+    forks: moment.forks,
+    likedOf: moment.likedOfTargetId
+      ? {
+          targetId: moment.likedOfTargetId,
           originalHandle: moment.originalAuthorHandle,
         }
       : undefined,

@@ -47,3 +47,21 @@ export function parseRepostFeedItemId(
   if (!reposterUserId || !targetId) return null;
   return { reposterUserId, targetId };
 }
+
+/** Synthetic feed id for a following-like edge so cards stay unique in lists. */
+export function likeFeedItemId(likerUserId: string, targetId: string): string {
+  return `like:${likerUserId}:${targetId}`;
+}
+
+export function parseLikeFeedItemId(
+  id: string,
+): { likerUserId: string; targetId: string } | null {
+  if (!id.startsWith("like:")) return null;
+  const rest = id.slice("like:".length);
+  const colon = rest.indexOf(":");
+  if (colon <= 0) return null;
+  const likerUserId = rest.slice(0, colon);
+  const targetId = rest.slice(colon + 1);
+  if (!likerUserId || !targetId) return null;
+  return { likerUserId, targetId };
+}

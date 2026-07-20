@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import type {
+  EngagementReceivedCounts,
   FollowerUser,
   FollowingUser,
   SocialCounts,
@@ -14,6 +15,7 @@ type Panel = "following" | "followers" | "private" | null;
 type Props = {
   handle: string;
   counts: SocialCounts;
+  engagementReceived?: EngagementReceivedCounts;
   isOwner?: boolean;
   /** Viewer's stance toward this profile (non-owner). Follow lives beside @handle. */
   viewerFollowing?: boolean;
@@ -26,6 +28,7 @@ type Props = {
 export function Ii1SocialGraph({
   handle,
   counts: initialCounts,
+  engagementReceived,
   isOwner = false,
   viewerStance = null,
   canRelate = false,
@@ -135,6 +138,13 @@ export function Ii1SocialGraph({
     }
   }
 
+  const received = engagementReceived ?? {
+    likesReceived: 0,
+    savesReceived: 0,
+    repostsReceived: 0,
+    forksReceived: 0,
+  };
+
   return (
     <div className="ii1-social">
       <div className="ii1-profile__stats ii1-social__counts" aria-label="Social graph">
@@ -153,6 +163,21 @@ export function Ii1SocialGraph({
         <button type="button" className="ii1-social__stat ii1-social__stat--open" onClick={() => void openFollowing()}>
           <strong>{counts.following}</strong> following
         </button>
+      </div>
+
+      <div className="ii1-social__engagement" aria-label="Engagement received">
+        <span className="ii1-social__stat">
+          <strong>{received.likesReceived}</strong> loves
+        </span>
+        <span className="ii1-social__stat">
+          <strong>{received.repostsReceived}</strong> reposts
+        </span>
+        <span className="ii1-social__stat">
+          <strong>{received.savesReceived}</strong> saves
+        </span>
+        <span className="ii1-social__stat">
+          <strong>{received.forksReceived}</strong> forks
+        </span>
       </div>
 
       {!isOwner && canRelate ? (

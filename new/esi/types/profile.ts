@@ -65,6 +65,10 @@ export interface ProfileMoment {
   mediaObjectPosition?: string;
   /** Structured process chain (empty/absent → single-stamp fallback). */
   processStamps?: ProcessStampRecord[];
+  likes?: number;
+  saves?: number;
+  reposts?: number;
+  forks?: number;
 }
 
 export interface PublicProfile {
