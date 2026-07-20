@@ -27,13 +27,11 @@ public static class HostModelSelection
     private static OooModelUsageLimitDto? _usageLimit;
 
     /// <summary>
-    /// CAD just chose this model; keep it until account PUT lands (or timeout).
-    /// Without this, SoftPoll / History refresh re-applies default <c>echo_orwd</c>
-    /// and snaps Solo Echo back to the Echo+ORWD Pair.
+    /// CAD just chose this model; keep it until account PUT acks.
+    /// No TTL: expiring used to snap Solo Echo back to default Echo+ORWD Pair.
+    /// SoftPoll retries the PUT until the server matches.
     /// </summary>
     private static string? _pendingAccountModelId;
-    private static DateTime _pendingAccountUtc = DateTime.MinValue;
-    private static readonly TimeSpan PendingAccountTtl = TimeSpan.FromMinutes(2);
 
     public static string ActiveModelId => _activeModelId ?? "echo";
 
@@ -45,8 +43,7 @@ public static class HostModelSelection
 
     /// <summary>True while a local dropdown/command selection awaits account persistence.</summary>
     public static bool HasPendingAccountSync =>
-        !string.IsNullOrWhiteSpace(_pendingAccountModelId)
-        && DateTime.UtcNow - _pendingAccountUtc < PendingAccountTtl;
+        !string.IsNullOrWhiteSpace(_pendingAccountModelId);
 
     public static string? PendingAccountModelId =>
         HasPendingAccountSync ? _pendingAccountModelId : null;
@@ -79,6 +76,8 @@ public static class HostModelSelection
             ClearPendingAccountSync();
         }
 
+        // Account SoT when nothing is pending. Pending (above) blocks Pair default
+        // until PUT acks Solo Echo / whatever the user just picked in Rhino.
         var preferred = session.ActiveHostModelId
             ?? ReadLocalPreference()
             ?? session.DefaultHostModelId;
@@ -140,13 +139,11 @@ public static class HostModelSelection
     public static void ClearPendingAccountSync()
     {
         _pendingAccountModelId = null;
-        _pendingAccountUtc = DateTime.MinValue;
     }
 
     private static void MarkPendingAccountSync(string modelId)
     {
         _pendingAccountModelId = modelId;
-        _pendingAccountUtc = DateTime.UtcNow;
     }
 
     private static OooHostModelDto? FindEntitled(string? modelId)
