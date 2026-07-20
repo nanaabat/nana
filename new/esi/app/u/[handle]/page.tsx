@@ -4,7 +4,6 @@ import { PublicProfileView } from "@/components/feed/PublicProfileView";
 import { getCurrentUser } from "@/lib/auth/session";
 import {
   enrichMomentsWithEngagement,
-  getProfileEngagementReceived,
   listLikedIds,
   listSavedIds,
 } from "@/lib/db/ii1-engagement";
@@ -48,16 +47,10 @@ export default async function PublicProfilePage({ params }: PageProps) {
 
   const isOwner = user?.id === row.user_id;
 
-  const [momentsRaw, publicProjects, socialCounts, engagementReceived] = await Promise.all([
+  const [momentsRaw, publicProjects, socialCounts] = await Promise.all([
     listPublicMomentsForUser(row.user_id),
     listPublicProjectsForUser(row.user_id),
     getSocialCountsForUser(row.user_id).catch(() => emptySocialCounts()),
-    getProfileEngagementReceived(row.user_id).catch(() => ({
-      likesReceived: 0,
-      savesReceived: 0,
-      repostsReceived: 0,
-      forksReceived: 0,
-    })),
   ]);
 
   let pulse = null;
@@ -131,7 +124,6 @@ export default async function PublicProfilePage({ params }: PageProps) {
       initialLikedIds={initialLikedIds}
       pinnedProjectIds={row.pinned_project_ids ?? []}
       socialCounts={socialCounts}
-      engagementReceived={engagementReceived}
       viewerFollowing={viewerFollowing}
       viewerStance={viewerStance}
       canRelate={Boolean(user) && !isOwner}

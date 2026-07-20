@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Ii1ProfileView } from "@/components/feed/Ii1ProfileView";
 import { getCurrentUser } from "@/lib/auth/session";
-import { listLikedIds, listSavedIds, enrichMomentsWithEngagement, getProfileEngagementReceived } from "@/lib/db/ii1-engagement";
+import { listLikedIds, listSavedIds, enrichMomentsWithEngagement } from "@/lib/db/ii1-engagement";
 import { getPublicPulseSummary } from "@/lib/db/public-pulse";
 import {
   ensureProfileForUser,
@@ -55,7 +55,7 @@ export default async function ExploreProfilePage() {
     );
   }
 
-  const [momentsRaw, publicProjects, pulse, initialSavedIds, initialLikedIds, socialCounts, engagementReceived] =
+  const [momentsRaw, publicProjects, pulse, initialSavedIds, initialLikedIds, socialCounts] =
     await Promise.all([
       listPublicMomentsForUser(row.user_id),
       listPublicProjectsForUser(row.user_id),
@@ -63,12 +63,6 @@ export default async function ExploreProfilePage() {
       listSavedIds(user.id).catch(() => [] as string[]),
       listLikedIds(user.id).catch(() => [] as string[]),
       getSocialCountsForUser(row.user_id).catch(() => emptySocialCounts()),
-      getProfileEngagementReceived(row.user_id).catch(() => ({
-        likesReceived: 0,
-        savesReceived: 0,
-        repostsReceived: 0,
-        forksReceived: 0,
-      })),
     ]);
 
   const moments = await enrichMomentsWithEngagement(momentsRaw);
@@ -100,7 +94,6 @@ export default async function ExploreProfilePage() {
         pinnedProjectIds={row.pinned_project_ids ?? []}
         createHref="/explore/create"
         socialCounts={socialCounts}
-        engagementReceived={engagementReceived}
         viewerSignedIn
       />
   );
