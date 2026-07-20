@@ -66,7 +66,11 @@ public class HistoryPanel : Panel, IPanel
     private readonly DropDown _branch = new() { ToolTip = "Active branch — switch futures or rename with the button beside it." };
 
     private readonly Button _renameBranch = new() { Text = "Rename", ToolTip = "Give this branch a creative name (or OooRenameBranch in the command line)." };
-    private readonly Button _mergeBranch = new() { Text = "Merge ↑", ToolTip = "Fold this branch into its parent (OooMergeBranch)." };
+    private readonly Button _mergeBranch = new()
+    {
+        Text = "Merge ↑",
+        ToolTip = "Echo: fold this explore/knife branch into its parent (same as Zip). OooMergeBranch.",
+    };
     private readonly Button _peekTip = new()
     {
         Text = "Peek tip",
@@ -75,7 +79,7 @@ public class HistoryPanel : Panel, IPanel
     private readonly Button _promoteMain = new()
     {
         Text = "Promote to main",
-        ToolTip = "Fold this branch onto main (owner/maintainer). Mist ACL.",
+        ToolTip = "Echo/Mist: fold this branch onto main (owner/maintainer). Same marriage as Zip onto main.",
     };
     private readonly Button _presence = new()
     {
@@ -132,11 +136,15 @@ public class HistoryPanel : Panel, IPanel
         Text = "Edit part",
         ToolTip = "Set which document (shell or linked part) canvas edits namespace into.",
     };
-    private readonly Button _newExplore = new() { Text = "New explore", ToolTip = "ORWD 2A — branch from main Now (OooNewExplore)." };
+    private readonly Button _newExplore = new()
+    {
+        Text = "New explore",
+        ToolTip = "Echo: branch from main Now. Then Zip or Merge ↑ to marry back (OooNewExplore).",
+    };
     private readonly Button _returnToMain = new()
     {
         Text = "Return to main",
-        ToolTip = "Exit explore and show main latest. Does not merge. Use Zip on the child sheet to marry work back (OooReturnToMain).",
+        ToolTip = "Show main latest only. Does NOT merge. Use Zip or Merge ↑ on the explore/knife sheet first (OooReturnToMain).",
     };
     private readonly Button _refreshSuggest = new() { Text = "CAD next moves", ToolTip = "ORWD 2E — preview-only suggestions from Echo patterns." };
     private readonly Button _seal = new()
@@ -227,6 +235,7 @@ public class HistoryPanel : Panel, IPanel
     private readonly StackLayout _traceRow;
     private readonly DropDown _hostModel = new() { ToolTip = "OOO model — Solo Trace, Echo, ORWD, Mist, Inum, or an explicit combo." };
     private readonly Label _hostModelLabel = new() { Text = "OOO model:" };
+    private StackLayout? _forwardRow;
     private readonly GridView _suggestGrid = new() { ShowHeader = true, AllowMultipleSelection = false, Visible = false, Height = 110 };
     private readonly Label _suggestHint = new()
     {
@@ -256,9 +265,10 @@ public class HistoryPanel : Panel, IPanel
 
         _land.Visible = OooRhinoFeature.LandEnabled;
         _landSaved.Visible = OooRhinoFeature.LandEnabled;
-        _knife.Visible = OooRhinoFeature.LandEnabled;
-        _newExplore.Visible = OooRhinoFeature.ForwardEnabled;
-        _returnToMain.Visible = OooRhinoFeature.ForwardEnabled;
+        _knife.Visible = OooRhinoFeature.EchoBranchEnabled;
+        _zip.Visible = OooRhinoFeature.EchoBranchEnabled;
+        _newExplore.Visible = OooRhinoFeature.EchoBranchEnabled;
+        _returnToMain.Visible = OooRhinoFeature.EchoBranchEnabled;
         _refreshSuggest.Visible = OooRhinoFeature.ForwardEnabled;
         _suggestGrid.Visible = OooRhinoFeature.ForwardEnabled;
         _suggestHint.Visible = OooRhinoFeature.ForwardEnabled;
@@ -405,12 +415,12 @@ public class HistoryPanel : Panel, IPanel
             },
         };
 
-        var forwardRow = new StackLayout
+        _forwardRow = new StackLayout
         {
             Orientation = Orientation.Horizontal,
             Spacing = 8,
             VerticalContentAlignment = VerticalAlignment.Center,
-            Visible = OooRhinoFeature.ForwardEnabled,
+            Visible = OooRhinoFeature.EchoBranchEnabled || OooRhinoFeature.ForwardEnabled,
             Items = { _newExplore, _returnToMain, _refreshSuggest },
         };
 
@@ -467,7 +477,7 @@ public class HistoryPanel : Panel, IPanel
                 hostModelRow,
                 branchRow,
                 mistRow,
-                forwardRow,
+                _forwardRow,
                 _traceRow,
                 _traceStatus,
                 _suggestHint,
@@ -519,15 +529,15 @@ public class HistoryPanel : Panel, IPanel
             return;
         }
 
-        // Already showing this moment: do not absolute-rebuild again (mesh storm / flicker).
-        // At head, preview clears LandedRecordId; still skip if viewing head and not in preview.
+        // Already showing this moment: skip rebuild unless last Land skipped geometry
+        // (pool miss) so a second click can recover from local mirror.
         var alreadyShowing =
             string.Equals(session.ViewingRecordId, row.RecordId, StringComparison.Ordinal)
             && (string.Equals(session.LandedRecordId, row.RecordId, StringComparison.Ordinal)
                 || (session.LandedRecordId is null
                     && !session.HistoryPreviewActive
                     && string.Equals(session.TimelineHead, row.RecordId, StringComparison.Ordinal)));
-        if (alreadyShowing)
+        if (alreadyShowing && session.LastLandSkipped == 0)
             return;
 
         if (session.CompareActive)
@@ -1146,10 +1156,13 @@ public class HistoryPanel : Panel, IPanel
             _peekTip.Enabled = tree.Count > 0;
             _promoteMain.Visible = tree.Count > 1;
             UpdatePromoteEnabled(session);
-            if (OooRhinoFeature.ForwardEnabled)
+            if (OooRhinoFeature.EchoBranchEnabled)
             {
-                _newExplore.Enabled = !string.IsNullOrEmpty(session.ProjectId);
+                _newExplore.Enabled = !string.IsNullOrEmpty(session.ProjectId)
+                                      && TimelineFamily.IsRoot(session.TimelineId);
                 _returnToMain.Enabled = !TimelineFamily.IsRoot(session.TimelineId);
+                _zip.Enabled = !TimelineFamily.IsRoot(session.TimelineId)
+                               && !BranchRegistry.IsMerged(session.ProjectId!, session.TimelineId);
             }
             _suppressBranch = false;
         }
@@ -1574,7 +1587,7 @@ public class HistoryPanel : Panel, IPanel
         var session = DocumentSession.ForDocument(_docSerial);
         var result = ExploreService.CreateFromCurrent(doc, session, plugin.Client, interactiveName: true);
         _status.Text = result.Ok
-            ? $"Explore \"{result.DisplayName}\" — edit here; main stays safe."
+            ? $"Explore \"{result.DisplayName}\" - edit here. Zip or Merge ↑ marries back; Return to main does not merge."
             : $"New explore failed: {result.Error}";
         if (result.Ok)
             RefreshHistory();
@@ -2419,16 +2432,24 @@ public class HistoryPanel : Panel, IPanel
 
     private void ApplyHostModelUi()
     {
+        var echo = OooRhinoFeature.EchoBranchEnabled;
         var forward = OooRhinoFeature.ForwardEnabled;
         var mist = OooRhinoFeature.MistEnabled;
-        _newExplore.Visible = forward;
-        _returnToMain.Visible = forward;
+        // Echo Memory keeps branch/merge; ORWD only adds CAD next-move suggest.
+        _newExplore.Visible = echo;
+        _returnToMain.Visible = echo;
+        _knife.Visible = echo;
+        _zip.Visible = echo;
+        _seal.Visible = echo;
+        _compare.Visible = echo;
         _refreshSuggest.Visible = forward;
         _suggestGrid.Visible = forward;
         _suggestHint.Visible = forward;
         _land.Visible = OooRhinoFeature.LandEnabled;
         _landSaved.Visible = OooRhinoFeature.LandEnabled;
         _land.Enabled = OooRhinoFeature.LandEnabled;
+        if (_forwardRow is not null)
+            _forwardRow.Visible = echo || forward;
 
         UpdateTraceChrome(DocumentSession.ForDocument(_docSerial), stack: null);
 
@@ -2443,6 +2464,17 @@ public class HistoryPanel : Panel, IPanel
         _liveCheckpoint.Visible = mist;
         _linkPart.Visible = mist;
         _editPart.Visible = mist;
+
+        var session = DocumentSession.ForDocument(_docSerial);
+        if (echo && !string.IsNullOrEmpty(session.ProjectId))
+        {
+            _newExplore.Enabled = TimelineFamily.IsRoot(session.TimelineId);
+            _returnToMain.Enabled = !TimelineFamily.IsRoot(session.TimelineId);
+            _zip.Enabled = !TimelineFamily.IsRoot(session.TimelineId)
+                           && !BranchRegistry.IsMerged(session.ProjectId!, session.TimelineId);
+            _mergeBranch.Enabled = !TimelineFamily.IsRoot(session.TimelineId)
+                                   && !BranchRegistry.IsMerged(session.ProjectId!, session.TimelineId);
+        }
     }
 
     /// <summary>Called by live sync — refresh model dropdown/gates without reloading history.</summary>

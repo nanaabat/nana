@@ -578,7 +578,8 @@ public static class CaptureService
             if (bytes is null || geo is null) return;
 
             var (hash, _) = OooHttpClient.PoolAddress(bytes);
-            client.PoolPutAsync(session.ProjectId!, bytes).GetAwaiter().GetResult();
+            // Best-effort: keep local mirror even when Core vault/pool returns 404.
+            client.PoolPutBestEffortAsync(session.ProjectId!, bytes).GetAwaiter().GetResult();
 
             var box = geo.GetBoundingBox(true);
             var min = box.IsValid ? new[] { box.Min.X, box.Min.Y, box.Min.Z } : new[] { 0.0, 0.0, 0.0 };
@@ -591,7 +592,8 @@ public static class CaptureService
         }
         catch (Exception ex)
         {
-            RhinoApp.WriteLine($"OOO: geometry-shape baseline skipped for {nodeId} ({ex.Message}).");
+            // Quiet: vault-missing 404s during Land preview were drowning the command line.
+            OooLog.Debug($"OOO: geometry-shape baseline skipped for {nodeId} ({ex.Message}).");
         }
     }
 

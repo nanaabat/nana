@@ -4,7 +4,7 @@ using Rhino.Commands;
 
 namespace Ooo.Rhino;
 
-/// <summary>ORWD 2A — proactive explore branch from main Now.</summary>
+/// <summary>Echo / ORWD — explore branch from main Now (Zip / Merge ↑ marries back).</summary>
 [Guid("A0B1C2D3-E4F5-4678-9012-3456789ABCDE")]
 public class OooNewExploreCommand : Command
 {
@@ -12,9 +12,10 @@ public class OooNewExploreCommand : Command
 
     protected override Result RunCommand(RhinoDoc doc, RunMode mode)
     {
-        if (!OooRhinoFeature.ForwardEnabled)
+        if (!OooRhinoFeature.EchoBranchEnabled)
         {
-            RhinoApp.WriteLine("OOO ORWD explore requires ORWD Setup (Esi → /echo Step 2) or OOO_FORWARD=1.");
+            RhinoApp.WriteLine(
+                "OOO explore needs Echo History (Echo 1.5 Memory or a combo with Echo). Select that host model, then OooConnect.");
             return Result.Nothing;
         }
 
