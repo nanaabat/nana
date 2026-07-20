@@ -34,7 +34,7 @@ Type `/` at the start of a line in the commit note, then **Enter** (not Shift+En
 | `/lane`   | Same as Explorer **lane**. |
 | `/2d` `/3d` | Same messages as Explorer **2d** / **3d**. |
 
-**Push** still uses **Ctrl+Enter** / **⌘+Enter** or **↑** (unchanged).
+**Push** uses **Enter**, **Ctrl+Enter** / **⌘+Enter**, or **↑**. **Shift+Enter** inserts a new line. Paste can attach an image as preview context.
 
 ## App menu
 

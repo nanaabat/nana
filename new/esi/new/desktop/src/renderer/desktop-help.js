@@ -65,7 +65,7 @@
       lines: [
         "In the composer, set the pill to **Commit** (not Ask).",
         "Write a short note, choose **lane** (model / drawings / presentation / other).",
-        "Attach a **primary** file; add **preview** if you want. Then **Ctrl+Enter** (or **Cmd+Enter**) or the **↑** button.",
+        "Attach a **primary** file; add **preview** if you want (or paste an image). Then **Enter**, **Ctrl+Enter** / **Cmd+Enter**, or the **↑** button. **Shift+Enter** adds a new line.",
         "If you linked a folder, the app can suggest a recently changed file when none is picked.",
       ],
     },
