@@ -3009,7 +3009,7 @@ function renderWelcomeRecent() {
     row.innerHTML = `<span class="wrp-name">${escapeHtml(title)}</span><span class="wrp-meta">${escapeHtml(meta)}</span><button type="button" class="wrp-dismiss" title="Remove from Recent" aria-label="Remove from Recent">×</button>`;
     row.addEventListener("click", (e) => {
       if (e.target.closest(".wrp-dismiss")) return;
-      void openVaultSheetSurface(p.id);
+      openVaultDesignSurface(p.id);
     });
     row.querySelector(".wrp-dismiss")?.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -3233,7 +3233,7 @@ function createRailVaultNode(p, { showInPinned = false } = {}) {
   children.className = "tm-vault-children";
 
   const openVault = () => {
-    void openVaultSheetSurface(id);
+    openVaultDesignSurface(id);
   };
   const toggleExpand = () => {
     const set = readRailExpandedVaultIds();
@@ -6067,6 +6067,39 @@ async function openVaultSheetSurface(projectId, sheetHint) {
     return;
   }
   openSheetWorkspace(pid, sheet);
+}
+
+/**
+ * Open a vault on the Design / contents map (GitHub-style repo page).
+ * Used when opening a vault from the rail, tabs, Home Recent, or menus.
+ * Sheet / Chronicle entry points keep openVaultSheetSurface.
+ */
+function openVaultDesignSurface(projectId) {
+  const pid = String(projectId || "").trim();
+  if (!pid) return;
+  const ui = getProjectArtifactUi(pid);
+  ui.preferSetup = false;
+  ui.shellPage = "contents";
+  ui.tab = "map";
+  ui.mapContentSplit = false;
+  ui.vaultHubTab = "code";
+  ui.sheetSurface = false;
+  ui.activeSheetPath = null;
+  ui.activeSheetName = null;
+  setSheetComposerDock(false);
+  const body = $("composerBody");
+  if (body) body.placeholder = "Write a commit message for this vault…";
+  state.projectId = pid;
+  persistState();
+  updatePairingVisibility();
+  updateCommitChromeEnabled();
+  ensureProjectTab(pid);
+  setActiveProject(pid);
+  syncSheetWorkspaceUi(pid);
+  renderProjectTab(pid);
+  renderProjectList();
+  renderWelcomeRecent();
+  renderLayoutSidebarProjects();
 }
 
 function closeSheetWorkspace(projectId) {
@@ -9989,12 +10022,27 @@ function renderProjectTab(projectId, opts = {}) {
   const skipMetaReadme = Boolean(opts.skipMetaReadme);
   const p = state.projects.find((x) => x.id === projectId) || null;
   const title = p?.title || "Vault";
+  const ownerLabel =
+    String(p?.owner_slug || state.userDisplayName || state.userEmail || "you")
+      .trim()
+      .replace(/\s+/g, "")
+      .slice(0, 32) || "you";
+  const slugLabel =
+    String(p?.slug || title || "vault")
+      .trim()
+      .replace(/\s+/g, "-")
+      .slice(0, 48) || "vault";
   const vaultSnap = vaultSnapshotByProjectId[projectId] || null;
-  const vaultCommitLine = vaultSnap?.commitCount > 0 ? ` · ${vaultSnap.commitCount} commits` : "";
-  const meta = p
-    ? `${p.id}${p.slug ? ` · ${p.slug}` : ""}${typeof p.state_count === "number" ? ` · ${p.state_count} states` : ""}${vaultCommitLine}`
-    : projectId;
+  const idShort = shortenUuidDisplay(projectId);
+  const statePart = typeof p?.state_count === "number" ? `${p.state_count} states` : "";
+  const commitPart =
+    vaultSnap?.commitCount > 0
+      ? `${vaultSnap.commitCount} commit${vaultSnap.commitCount === 1 ? "" : "s"}`
+      : "";
+  const metaParts = [idShort, ownerLabel, statePart, commitPart].filter(Boolean);
+  const meta = metaParts.length ? metaParts.join(" · ") : projectId;
   const headingText = $("projectTabHeadingText");
+  const ownerText = $("projectTabOwnerText");
   const headingVis = $("projectVaultVisBadge");
   const metaEl = $("projectTabMeta");
   const addr = $("projectTabAddr");
@@ -10011,7 +10059,8 @@ function renderProjectTab(projectId, opts = {}) {
   const tabDrawBtn = $("projectTabNavDrawings");
   const tabContentBtn = $("projectTabNavContent");
   const splitBtn = $("projectTabSplitMapContent");
-  if (headingText) headingText.textContent = title;
+  if (ownerText) ownerText.textContent = ownerLabel;
+  if (headingText) headingText.textContent = slugLabel;
   if (headingVis) {
     headingVis.textContent = vaultVisibilityLabel(p?.visibility);
     headingVis.className = vaultVisibilityBadgeClass(p?.visibility);
@@ -10926,8 +10975,8 @@ function renderCenterStageTabs() {
         statusLetter,
         active: isActive,
         onClick: () => {
-          // Vault tabs should open Chronicle, not leave Home / Design shell stuck.
-          void openVaultSheetSurface(pid);
+          // Vault tabs land on Design map (repo page), not Chronicle.
+          openVaultDesignSurface(pid);
         },
         closable: () => closeProjectTab(pid),
       })
@@ -11205,14 +11254,7 @@ function closeCreateProjectModal() {
 }
 
 function openProjectVaultContents(projectId) {
-  if (!projectId) return;
-  const ui = getProjectArtifactUi(projectId);
-  ui.preferSetup = false;
-  ui.shellPage = "contents";
-  ui.tab = "map";
-  ui.mapContentSplit = false;
-  ensureProjectTab(projectId);
-  setActiveProject(projectId);
+  openVaultDesignSurface(projectId);
 }
 
 function vaultQuickAddrDisplayText() {
@@ -13584,7 +13626,7 @@ function renderLayoutSidebarProjects() {
     div.appendChild(main);
     div.appendChild(del);
     div.addEventListener("click", () => {
-      void openVaultSheetSurface(p.id);
+      openVaultDesignSurface(p.id);
       setLayoutSidebarOpen(false);
     });
     list.appendChild(div);
@@ -14205,7 +14247,7 @@ function dispatchAppMenuAction(action, el) {
     case "menu-pick-project": {
       const id = el?.dataset?.projectId;
       if (id) {
-        void openVaultSheetSurface(id);
+        openVaultDesignSurface(id);
         closeAllAppMenus();
         setAccountSidebar(false);
       }
@@ -16506,7 +16548,7 @@ function bindUi() {
     const vaultBtn = t.closest?.("[data-desk-tm-vault]");
     if (vaultBtn) {
       const id = String(vaultBtn.getAttribute("data-desk-tm-vault") || "").trim();
-      if (id && id !== centerStage.activeProjectId) void openVaultSheetSurface(id);
+      if (id && id !== centerStage.activeProjectId) openVaultDesignSurface(id);
       return;
     }
     const branchBtn = t.closest?.("[data-desk-tm-branch]");
