@@ -133,7 +133,11 @@ public class HistoryPanel : Panel, IPanel
         ToolTip = "Set which document (shell or linked part) canvas edits namespace into.",
     };
     private readonly Button _newExplore = new() { Text = "New explore", ToolTip = "ORWD 2A — branch from main Now (OooNewExplore)." };
-    private readonly Button _returnToMain = new() { Text = "Return to main", ToolTip = "Exit explore — restore main latest (OooReturnToMain)." };
+    private readonly Button _returnToMain = new()
+    {
+        Text = "Return to main",
+        ToolTip = "Exit explore and show main latest. Does not merge. Use Zip on the child sheet to marry work back (OooReturnToMain).",
+    };
     private readonly Button _refreshSuggest = new() { Text = "CAD next moves", ToolTip = "ORWD 2E — preview-only suggestions from Echo patterns." };
     private readonly Button _seal = new()
     {
@@ -511,9 +515,20 @@ public class HistoryPanel : Panel, IPanel
         if (session.CommandCaptureDepth > 0)
         {
             session.ViewingRecordId = row.RecordId;
-            _status.Text = $"Selected {row.Label} — finish the active command, then click the row again to preview";
+            _status.Text = $"Selected {row.Label} - finish the active command, then click the row again to preview";
             return;
         }
+
+        // Already showing this moment: do not absolute-rebuild again (mesh storm / flicker).
+        // At head, preview clears LandedRecordId; still skip if viewing head and not in preview.
+        var alreadyShowing =
+            string.Equals(session.ViewingRecordId, row.RecordId, StringComparison.Ordinal)
+            && (string.Equals(session.LandedRecordId, row.RecordId, StringComparison.Ordinal)
+                || (session.LandedRecordId is null
+                    && !session.HistoryPreviewActive
+                    && string.Equals(session.TimelineHead, row.RecordId, StringComparison.Ordinal)));
+        if (alreadyShowing)
+            return;
 
         if (session.CompareActive)
         {
@@ -1340,12 +1355,20 @@ public class HistoryPanel : Panel, IPanel
         }
 
         var session = DocumentSession.ForDocument(_docSerial);
+        if (TimelineFamily.IsRoot(session.TimelineId))
+        {
+            _status.Text =
+                "Zip only works from a child explore or knifed sheet (not main). "
+                + "Use New explore / Knife, then Zip on that sheet. Return to main leaves branch work unmerged.";
+            return;
+        }
+
         var wasKnife = session.IsKnifedChild;
         var result = MergeBackService.TryMergeIntoParent(doc, session, plugin.Client);
         _status.Text = result.Ok
             ? (wasKnife
-                ? $"Zipped knife into {BranchLabel(session.ProjectId!, result.ParentTimeline ?? TimelineFamily.RootTimelineId)} — {result.MomentsFolded} moment(s). Soft link cleared."
-                : $"Married into {BranchLabel(session.ProjectId!, result.ParentTimeline ?? TimelineFamily.RootTimelineId)} — {result.MomentsFolded} moment(s)")
+                ? $"Zipped knife into {BranchLabel(session.ProjectId!, result.ParentTimeline ?? TimelineFamily.RootTimelineId)} - {result.MomentsFolded} moment(s). Soft link cleared."
+                : $"Married into {BranchLabel(session.ProjectId!, result.ParentTimeline ?? TimelineFamily.RootTimelineId)} - {result.MomentsFolded} moment(s)")
             : $"Zip failed: {result.Error}";
         if (result.Ok)
             RefreshHistory();
@@ -1530,7 +1553,7 @@ public class HistoryPanel : Panel, IPanel
         var session = DocumentSession.ForDocument(_docSerial);
         var result = ExploreService.ReturnToMain(doc, session, plugin.Client);
         _status.Text = result.Ok
-            ? "Returned to main timeline latest."
+            ? "Returned to main latest. Explore branch left on Core (not merged). Zip from the child sheet to marry work back."
             : $"Return to main failed: {result.Error}";
         if (result.Ok)
             RefreshHistory();
@@ -2206,50 +2229,51 @@ public class HistoryPanel : Panel, IPanel
                     ?.RecordId;
             }
 
-            _grid.DataStore = history.Entries
-                .Where(e => !SelfLearnService.IsInternalTimelineLabel(e.Label))
-                .Select(e =>
+            // Suppress for the whole grid rewrite: assigning DataStore fires SelectionChanged
+            // before HighlightRow, which used to preview-Land and re-enter PostRecordWork forever.
+            _suppressPreview = true;
+            try
             {
-                var label = string.IsNullOrWhiteSpace(e.Label) ? e.RecordId : e.Label!;
-                var isSaved = !string.IsNullOrEmpty(session.SyncedRecordId)
-                    && string.Equals(e.RecordId, session.SyncedRecordId, StringComparison.Ordinal);
-                if (isSaved)
-                    label = "[saved] " + label;
-
-                if (firstBranchRecordId is not null
-                    && string.Equals(e.RecordId, firstBranchRecordId, StringComparison.Ordinal))
-                    label = "[branch start] " + label;
-
-                if (!string.IsNullOrEmpty(forkRecordId)
-                    && string.Equals(e.RecordId, forkRecordId, StringComparison.Ordinal))
-                    label = "[fork] " + label;
-
-                var sealName = SealStore.NameFor(session.ProjectId!, e.RecordId);
-                if (!string.IsNullOrEmpty(sealName))
-                    label = $"◆ {sealName} · {label}";
-
-                return new HistoryRow
+                _grid.DataStore = history.Entries
+                    .Where(e => !SelfLearnService.IsInternalTimelineLabel(e.Label))
+                    .Select(e =>
                 {
-                    RecordId = e.RecordId,
-                    Time = e.Timestamp,
-                    Label = label,
-                    Actor = e.Actor,
-                };
-            }).ToList();
+                    var label = string.IsNullOrWhiteSpace(e.Label) ? e.RecordId : e.Label!;
+                    var isSaved = !string.IsNullOrEmpty(session.SyncedRecordId)
+                        && string.Equals(e.RecordId, session.SyncedRecordId, StringComparison.Ordinal);
+                    if (isSaved)
+                        label = "[saved] " + label;
 
-            if (OooRhinoFeature.ForwardEnabled)
-                RefreshOrwdSuggestions();
+                    if (firstBranchRecordId is not null
+                        && string.Equals(e.RecordId, firstBranchRecordId, StringComparison.Ordinal))
+                        label = "[branch start] " + label;
 
-            if (!string.IsNullOrEmpty(viewing))
+                    if (!string.IsNullOrEmpty(forkRecordId)
+                        && string.Equals(e.RecordId, forkRecordId, StringComparison.Ordinal))
+                        label = "[fork] " + label;
 
+                    var sealName = SealStore.NameFor(session.ProjectId!, e.RecordId);
+                    if (!string.IsNullOrEmpty(sealName))
+                        label = $"◆ {sealName} · {label}";
+
+                    return new HistoryRow
+                    {
+                        RecordId = e.RecordId,
+                        Time = e.Timestamp,
+                        Label = label,
+                        Actor = e.Actor,
+                    };
+                }).ToList();
+
+                if (OooRhinoFeature.ForwardEnabled)
+                    RefreshOrwdSuggestions();
+
+                if (!string.IsNullOrEmpty(viewing))
+                    HighlightRow(viewing);
+            }
+            finally
             {
-
-                _suppressPreview = true;
-
-                HighlightRow(viewing);
-
                 _suppressPreview = false;
-
             }
 
         }

@@ -5,7 +5,7 @@ using Rhino.Commands;
 namespace Ooo.Rhino;
 
 /// <summary>ORWD 2A — proactive explore branch from main Now.</summary>
-[Guid("A1B2C3D4-E5F6-4789-A012-3456789ABCDE")]
+[Guid("A0B1C2D3-E4F5-4678-9012-3456789ABCDE")]
 public class OooNewExploreCommand : Command
 {
     public override string EnglishName => "OooNewExplore";
