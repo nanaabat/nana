@@ -2003,7 +2003,7 @@ let vaultQuickAddrMode = "name";
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
 /** Keep in sync with package.json · fallback when IPC version is unavailable. */
-const DESK_PACKAGE_VERSION = "0.7.76";
+const DESK_PACKAGE_VERSION = "0.7.78";
 const LS_DESK_WHATS_NEW = "esi.desk.whatsNewSeenVersion";
 /** @type {"update"|"whatsnew"|null} */
 let deskAnnounceMode = null;
@@ -2826,17 +2826,19 @@ function buildRailChildrenFromStates(projectId, states) {
       .split("/")
       .filter(Boolean)
       .pop() || "Linked folder";
-    folders.push({ name: label, path: String(link.path || "") });
+    folders.push({ name: label, path: String(link.path || ""), kind: "linked" });
     folderSeen.add(label.toLowerCase());
   }
   const rows = Array.isArray(states) ? states : [];
   for (const row of rows) {
     if (!row || typeof row !== "object") continue;
-    if (String(row.state_type || "") !== "commit") continue;
+    // Commits + GOS/history seals both contribute sealed sheets.
+    const st = String(row.state_type || "").toLowerCase();
+    if (st && st !== "commit" && st !== "gos" && st !== "seal" && st !== "history") continue;
     const age = shortAgeFromIso(row.created_at);
     const files = Array.isArray(row.files) ? row.files : [];
     for (const f of files) {
-      const rel = String(f?.source_relative_path || "")
+      const rel = String(f?.source_relative_path || f?.sheet_key || "")
         .replace(/\\/g, "/")
         .replace(/^\/+/, "")
         .trim();
@@ -2853,7 +2855,7 @@ function buildRailChildrenFromStates(projectId, states) {
         const fk = top.toLowerCase();
         if (!folderSeen.has(fk)) {
           folderSeen.add(fk);
-          folders.push({ name: top, path: top });
+          folders.push({ name: top, path: top, kind: "lane" });
         }
       }
       const sk = path.toLowerCase();
@@ -2863,12 +2865,79 @@ function buildRailChildrenFromStates(projectId, states) {
         name: baseName || parts[parts.length - 1] || path,
         path,
         age,
+        source: "states",
       });
-      if (sheets.length >= 24) break;
+      if (sheets.length >= 48) break;
     }
-    if (sheets.length >= 24) break;
+    if (sheets.length >= 48) break;
   }
-  return { folders, sheets };
+  return { folders, sheets, folderSeen, sheetSeen };
+}
+
+/** Merge GOS tip sheets (models + drawings + presentation) into the rail list. */
+async function fetchGosTipSheets(projectId) {
+  const id = String(projectId || "").trim();
+  if (!id || !state.token || !window.EsiGos?.listTips) return [];
+  const lanes = ["main", "model", "drawings", "presentation", "other"];
+  const out = [];
+  const seen = new Set();
+  await Promise.all(
+    lanes.map(async (laneKey) => {
+      try {
+        const listed = await window.EsiGos.listTips({
+          apiJson,
+          vaultId: id,
+          laneKey,
+        });
+        const tips = Array.isArray(listed?.tips) ? listed.tips : [];
+        for (const tip of tips) {
+          const path = String(tip.sheet_key || "")
+            .replace(/\\/g, "/")
+            .replace(/^\/+/, "")
+            .trim();
+          if (!path) continue;
+          const key = path.toLowerCase();
+          if (seen.has(key)) continue;
+          seen.add(key);
+          out.push({
+            name: path.split("/").filter(Boolean).pop() || path,
+            path,
+            age: shortAgeFromIso(tip.created_at),
+            source: "gos",
+            laneKey,
+          });
+        }
+      } catch {
+        /* lane may be empty or unauthorized */
+      }
+    })
+  );
+  return out;
+}
+
+function mergeRailSheets(baseSheets, tipSheets, folderSeen) {
+  const sheets = Array.isArray(baseSheets) ? [...baseSheets] : [];
+  const sheetSeen = new Set(sheets.map((s) => String(s.path || "").toLowerCase()).filter(Boolean));
+  const foldersExtra = [];
+  for (const tip of tipSheets || []) {
+    const path = String(tip.path || "").trim();
+    if (!path) continue;
+    const key = path.toLowerCase();
+    if (sheetSeen.has(key)) continue;
+    sheetSeen.add(key);
+    sheets.push(tip);
+    const parts = path.split("/").filter(Boolean);
+    if (parts.length > 1) {
+      const top = parts[0];
+      const fk = top.toLowerCase();
+      if (!folderSeen.has(fk)) {
+        folderSeen.add(fk);
+        foldersExtra.push({ name: top, path: top, kind: "lane" });
+      }
+    }
+    if (sheets.length >= 48) break;
+  }
+  return { sheets, foldersExtra };
 }
 
 async function ensureRailVaultChildren(projectId) {
@@ -2890,30 +2959,38 @@ async function ensureRailVaultChildren(projectId) {
     const json = await res.json().catch(() => []);
     if (!res.ok) throw new Error(typeof json?.error === "string" ? json.error : `States ${res.status}`);
     const built = buildRailChildrenFromStates(id, Array.isArray(json) ? json : []);
+    const tipSheets = await fetchGosTipSheets(id);
+    const folderSeen = built.folderSeen || new Set(built.folders.map((f) => String(f.name || "").toLowerCase()));
+    const merged = mergeRailSheets(built.sheets, tipSheets, folderSeen);
     railVaultChildrenById[id] = {
       loading: false,
-      folders: built.folders,
-      sheets: built.sheets,
+      folders: [...built.folders, ...merged.foldersExtra],
+      sheets: merged.sheets,
       fetchedAt: Date.now(),
       error: null,
     };
   } catch (err) {
+    // States failed · still try GOS tips so model sheets remain discoverable.
+    const tipSheets = await fetchGosTipSheets(id).catch(() => []);
     const link = readVaultFolderMap()[id];
     const folders = [];
+    const folderSeen = new Set();
     if (link?.path || link?.label) {
       const label = String(link.label || link.path || "Linked folder")
         .replace(/\\/g, "/")
         .split("/")
         .filter(Boolean)
         .pop() || "Linked folder";
-      folders.push({ name: label, path: String(link.path || "") });
+      folders.push({ name: label, path: String(link.path || ""), kind: "linked" });
+      folderSeen.add(label.toLowerCase());
     }
+    const merged = mergeRailSheets([], tipSheets, folderSeen);
     railVaultChildrenById[id] = {
       loading: false,
-      folders,
-      sheets: [],
+      folders: [...folders, ...merged.foldersExtra],
+      sheets: merged.sheets,
       fetchedAt: Date.now(),
-      error: err?.message || "Could not load sheets",
+      error: merged.sheets.length ? null : err?.message || "Could not load sheets",
     };
   }
   return railVaultChildrenById[id];
@@ -3141,10 +3218,8 @@ function renderRailVaultChildren(childrenEl, projectId) {
     btn.title = folder.path || folder.name;
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
-      void openVaultSheetSurface(projectId, {
-        name: folder.name,
-        path: folder.path || folder.name,
-      });
+      // Folders open the Design map · only sealed sheet paths open Chronicle.
+      openVaultDesignSurface(projectId);
     });
     childrenEl.appendChild(btn);
   }
@@ -5644,7 +5719,8 @@ const sheetChronicleByProjectId = Object.create(null);
 
 function rememberSheetOpenTab(projectId, sheet) {
   const path = String(sheet?.path || "").trim();
-  if (!projectId || !path) return;
+  // Only real sealed sheet paths become open tabs (never vault title placeholders).
+  if (!projectId || !path || path.includes("\\") || /^[A-Za-z]:/.test(path)) return;
   const name = String(sheet?.name || path.split("/").pop() || path).trim();
   const list = Array.isArray(sheetOpenTabsByProjectId[projectId])
     ? sheetOpenTabsByProjectId[projectId]
@@ -5652,6 +5728,32 @@ function rememberSheetOpenTab(projectId, sheet) {
   const next = [{ path, name }, ...list.filter((t) => t.path !== path)].slice(0, 12);
   sheetOpenTabsByProjectId[projectId] = next;
 }
+
+function forgetSheetOpenTab(projectId, sheetPath) {
+  const pid = String(projectId || "").trim();
+  const path = String(sheetPath || "").trim();
+  if (!pid || !path) return;
+  const list = Array.isArray(sheetOpenTabsByProjectId[pid]) ? sheetOpenTabsByProjectId[pid] : [];
+  sheetOpenTabsByProjectId[pid] = list.filter((t) => t.path !== path);
+}
+
+function closeSheetOpenTab(projectId, sheetPath) {
+  const pid = String(projectId || "").trim();
+  const path = String(sheetPath || "").trim();
+  if (!pid || !path) return;
+  forgetSheetOpenTab(pid, path);
+  const ui = getProjectArtifactUi(pid);
+  const still = Array.isArray(sheetOpenTabsByProjectId[pid]) ? sheetOpenTabsByProjectId[pid] : [];
+  if (ui.sheetSurface && String(ui.activeSheetPath || "") === path) {
+    if (still[0]) void openVaultSheetSurface(pid, still[0]);
+    else openVaultDesignSurface(pid);
+    return;
+  }
+  renderCenterStageTabs();
+}
+
+/** Vaults currently resolving first sheet for Chronicle bootstrap. */
+const sheetOpenBootstraps = new Set();
 
 function padChronicleVer(n) {
   return `v${String(Math.max(1, n)).padStart(2, "0")}`;
@@ -6011,8 +6113,6 @@ function openSheetWorkspace(projectId, sheet) {
   if (path) {
     vaultSelectionByProjectId[pid] = path;
     rememberSheetOpenTab(pid, { path, name });
-  } else {
-    rememberSheetOpenTab(pid, { path: name, name });
   }
   // Match selectWebProject side effects without clearing sheetSurface.
   state.projectId = pid;
@@ -6037,6 +6137,7 @@ function openSheetWorkspace(projectId, sheet) {
     renderSheetChronicleMachine(pid);
     void refreshSheetChronicle(pid);
     void renderSheetRailPanel(pid);
+    renderCenterStageTabs();
     $("composerBody")?.focus?.();
     syncComposerTextareaHeight?.();
   });
@@ -6053,17 +6154,21 @@ async function openVaultSheetSurface(projectId, sheetHint) {
 
   // Activate Chronicle immediately so Home cannot linger while sheet list loads.
   if (!hintPath) {
+    sheetOpenBootstraps.add(pid);
     openSheetWorkspace(pid, sheet || { name: fallbackTitle, path: "", age: "" });
     try {
       await ensureRailVaultChildren(pid);
     } catch {
       /* ignore · vault-level Chronicle already open */
+    } finally {
+      sheetOpenBootstraps.delete(pid);
     }
     if (centerStage.active !== "project" || centerStage.activeProjectId !== pid) return;
     if (!getProjectArtifactUi(pid).sheetSurface) return;
     const data = railVaultChildrenById[pid];
     const firstSheet = Array.isArray(data?.sheets) && data.sheets.length ? data.sheets[0] : null;
     if (firstSheet) openSheetWorkspace(pid, firstSheet);
+    else renderCenterStageTabs();
     return;
   }
   openSheetWorkspace(pid, sheet);
@@ -6071,12 +6176,14 @@ async function openVaultSheetSurface(projectId, sheetHint) {
 
 /**
  * Open a vault on the Design / contents map (GitHub-style repo page).
- * Used when opening a vault from the rail, tabs, Home Recent, or menus.
- * Sheet / Chronicle entry points keep openVaultSheetSurface.
+ * Used when opening a vault from the rail, Home Recent, or menus.
+ * Open sheet tabs keep Chronicle via openVaultSheetSurface.
  */
 function openVaultDesignSurface(projectId) {
   const pid = String(projectId || "").trim();
   if (!pid) return;
+  // Don't kill a Chronicle bootstrap mid-flight (first visual open).
+  if (sheetOpenBootstraps.has(pid)) return;
   const ui = getProjectArtifactUi(pid);
   ui.preferSetup = false;
   ui.shellPage = "contents";
@@ -6100,6 +6207,30 @@ function openVaultDesignSurface(projectId) {
   renderProjectList();
   renderWelcomeRecent();
   renderLayoutSidebarProjects();
+}
+
+/** Activate vault tab: toggle Design ↔ last Chronicle sheet for seamless movement. */
+function activateVaultOpenTab(projectId) {
+  const pid = String(projectId || "").trim();
+  if (!pid) return;
+  const ui = getProjectArtifactUi(pid);
+  const sheets = Array.isArray(sheetOpenTabsByProjectId[pid]) ? sheetOpenTabsByProjectId[pid] : [];
+  const onThisVault = centerStage.active === "project" && centerStage.activeProjectId === pid;
+  // Already viewing this vault's Chronicle · vault container means Design map.
+  if (onThisVault && ui.sheetSurface) {
+    openVaultDesignSurface(pid);
+    return;
+  }
+  // Switching back (or toggle from Design): restore last sheet Chronicle when available.
+  const resume =
+    (ui.activeSheetPath && { path: ui.activeSheetPath, name: ui.activeSheetName || ui.activeSheetPath }) ||
+    sheets[0] ||
+    null;
+  if (resume?.path) {
+    void openVaultSheetSurface(pid, resume);
+    return;
+  }
+  openVaultDesignSurface(pid);
 }
 
 function closeSheetWorkspace(projectId) {
@@ -6175,9 +6306,9 @@ function syncSheetWorkspaceUi(projectId) {
   syncComposerTextareaHeight();
 }
 
-/** @deprecated Open tabs rail removed · top center-stage tabs are the open tabs. */
+/** Refresh Cursor-style open tabs (vault + sheet) in `#centerStageTabs`. */
 function renderSheetOpenTabs(_projectId) {
-  /* no-op: Cursor-style open tabs are `#centerStageTabs` */
+  renderCenterStageTabs();
 }
 
 async function refreshSheetChronicle(projectId, options = {}) {
@@ -8741,6 +8872,7 @@ async function refreshProjectVaultSnapshot(projectId, { force = false } = {}) {
 const CENTER_STAGE_TAB_ICONS = {
   home: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="M2 7.5L8 2l6 5.5V14a1 1 0 01-1 1h-4v-4H7v4H3a1 1 0 01-1-1V7.5z"/></svg>`,
   vault: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M2.5 4h4l1 1h7v9h-12V4z"/></svg>`,
+  sheet: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M4 2.5h5.5L13 6v7.5a1 1 0 01-1 1H4a1 1 0 01-1-1v-11a1 1 0 011-1z"/><path d="M9.5 2.5V6H13" opacity="0.7"/></svg>`,
   create: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M8 3v10M3 8h10"/></svg>`,
   /* Same gear as tryesi.com RailProfileDock / account dock. */
   settings: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
@@ -10839,11 +10971,16 @@ function ensureProjectTab(projectId) {
 function closeProjectTab(projectId) {
   const u = getProjectArtifactUi(projectId);
   u.readmeEditorOpen = false;
+  u.sheetSurface = false;
+  u.activeSheetPath = null;
+  u.activeSheetName = null;
+  delete sheetOpenTabsByProjectId[projectId];
   centerStage.projectTabIds = centerStage.projectTabIds.filter((x) => x !== projectId);
   persistCenterVaultTabs();
   if (centerStage.active === "project" && centerStage.activeProjectId === projectId) {
     centerStage.active = "home";
     centerStage.activeProjectId = null;
+    setSheetComposerDock(false);
   }
   syncReadmeEditorShell(projectId);
   renderCenterStage();
@@ -10964,7 +11101,9 @@ function renderCenterStageTabs() {
   for (const pid of centerStage.projectTabIds) {
     const p = state.projects.find((x) => x.id === pid);
     const label = p?.title || "Vault";
-    const isActive = centerStage.active === "project" && centerStage.activeProjectId === pid;
+    const vaultUi = getProjectArtifactUi(pid);
+    const onThisVault = centerStage.active === "project" && centerStage.activeProjectId === pid;
+    const vaultActive = onThisVault && !vaultUi.sheetSurface;
     const preview = projectFolderPreviewById[pid] || null;
     const statusLetter = preview?.vaultRootPath || preview?.folderPath ? null : "U";
     elCenterStageTabs.appendChild(
@@ -10973,14 +11112,37 @@ function renderCenterStageTabs() {
         label,
         icon: "vault",
         statusLetter,
-        active: isActive,
+        active: vaultActive,
         onClick: () => {
-          // Vault tabs land on Design map (repo page), not Chronicle.
-          openVaultDesignSurface(pid);
+          // Vault container tab: Design map, or restore Chronicle when leaving another vault.
+          activateVaultOpenTab(pid);
         },
         closable: () => closeProjectTab(pid),
       })
     );
+    // Sheet open tabs (visual Chronicle) sit beside the vault container · Cursor-style.
+    const openSheets = Array.isArray(sheetOpenTabsByProjectId[pid]) ? sheetOpenTabsByProjectId[pid] : [];
+    for (const sheet of openSheets) {
+      const sheetPath = String(sheet.path || "").trim();
+      if (!sheetPath) continue;
+      const sheetLabel = String(sheet.name || sheetPath.split("/").pop() || "Sheet").trim();
+      const sheetActive =
+        onThisVault &&
+        Boolean(vaultUi.sheetSurface) &&
+        String(vaultUi.activeSheetPath || "") === sheetPath;
+      elCenterStageTabs.appendChild(
+        makeTab({
+          id: `centerTabSheet-${pid}-${sheetPath}`,
+          label: sheetLabel,
+          icon: "sheet",
+          active: sheetActive,
+          onClick: () => {
+            void openVaultSheetSurface(pid, sheet);
+          },
+          closable: () => closeSheetOpenTab(pid, sheetPath),
+        })
+      );
+    }
   }
 
   if (centerStage.createVisible) {
