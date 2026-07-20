@@ -350,7 +350,7 @@ public class HistoryPanel : Panel, IPanel
         _newExplore.Click += (_, _) => OnNewExplore();
         _returnToMain.Click += (_, _) => OnReturnToMain();
         _refreshSuggest.Click += (_, _) => RefreshOrwdSuggestions();
-        _hostModel.SelectedKeyChanged += (_, _) => OnHostModelChanged();
+        _hostModel.SelectedKeyChanged += OnHostModelSelectedKeyChanged;
         _tracePad.Click += (_, _) => OnTracePad();
         _tracePush.Click += (_, _) => OnTracePush();
         _traceFlipOlder.Click += (_, _) => OnTraceFlip(-1);
@@ -2318,8 +2318,13 @@ public class HistoryPanel : Panel, IPanel
         }
     }
 
+    private void OnHostModelSelectedKeyChanged(object? sender, EventArgs e) => OnHostModelChanged();
+
     private void RefreshHostModelDropDown()
     {
+        // Unsubscribe so Eto does not fire SelectedKeyChanged after suppress clears
+        // (that race re-selected Echo+ORWD Pair right after Solo Echo).
+        _hostModel.SelectedKeyChanged -= OnHostModelSelectedKeyChanged;
         _suppressHostModel = true;
         try
         {
@@ -2348,14 +2353,16 @@ public class HistoryPanel : Panel, IPanel
             }
 
             var active = HostModelSelection.ActiveModelId;
-            if (_hostModel.Items.OfType<ListItem>().Any(i => i.Key == active))
-                _hostModel.SelectedKey = active;
-            else if (_hostModel.Items.Count > 0)
-                _hostModel.SelectedKey = ((ListItem)_hostModel.Items[0]).Key;
+            var match = _hostModel.Items.OfType<ListItem>()
+                .FirstOrDefault(i => string.Equals(i.Key, active, StringComparison.OrdinalIgnoreCase));
+            if (match is not null)
+                _hostModel.SelectedKey = match.Key;
+            // Do not fall back to Items[0] (often Echo+ORWD Pair) - that stomps Solo Echo.
         }
         finally
         {
             _suppressHostModel = false;
+            _hostModel.SelectedKeyChanged += OnHostModelSelectedKeyChanged;
         }
     }
 
@@ -2369,9 +2376,7 @@ public class HistoryPanel : Panel, IPanel
         if (model is { Entitled: false })
         {
             _status.Text = $"Model '{model.Label}' is locked on this account.";
-            _suppressHostModel = true;
-            try { _hostModel.SelectedKey = HostModelSelection.ActiveModelId; }
-            finally { _suppressHostModel = false; }
+            RefreshHostModelDropDown();
             return;
         }
 
@@ -2379,9 +2384,7 @@ public class HistoryPanel : Panel, IPanel
         if (!HostModelSelection.TrySelect(key, out var message))
         {
             _status.Text = message;
-            _suppressHostModel = true;
-            try { _hostModel.SelectedKey = HostModelSelection.ActiveModelId; }
-            finally { _suppressHostModel = false; }
+            RefreshHostModelDropDown();
             return;
         }
 
@@ -2398,6 +2401,7 @@ public class HistoryPanel : Panel, IPanel
             session.TraceFocusIndex = 0;
         }
 
+        RefreshHostModelDropDown();
         ApplyHostModelUi();
         _status.Text = message;
         // Solo Echo must hide ORWD chrome immediately; Pair re-shows it on select.
@@ -2405,6 +2409,7 @@ public class HistoryPanel : Panel, IPanel
         {
             _suggestGrid.DataStore = Array.Empty<SuggestRow>();
             _suggestHint.Text = "ORWD CAD suggestions need Echo + ORWD (Pair) selected.";
+            _status.Text = message + " · Solo Echo (ORWD explore/suggest off).";
         }
         else
             RefreshOrwdSuggestions();
