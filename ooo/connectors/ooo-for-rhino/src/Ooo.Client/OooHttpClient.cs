@@ -51,6 +51,15 @@ public sealed class OooHttpClient : IDisposable
     /// <summary>Current Bearer token if set (for WebSocket Authorization header).</summary>
     public string? BearerToken => _http.DefaultRequestHeaders.Authorization?.Parameter;
 
+    private static void EnsureOk(HttpResponseMessage resp, string operation)
+    {
+        if (resp.IsSuccessStatusCode) return;
+        var path = resp.RequestMessage?.RequestUri?.PathAndQuery;
+        var where = string.IsNullOrEmpty(path) ? operation : $"{operation} ({path})";
+        throw new HttpRequestException(
+            $"Response status code does not indicate success: {(int)resp.StatusCode} ({resp.ReasonPhrase}) for {where}.");
+    }
+
     public async Task<bool> HealthAsync(CancellationToken ct = default)
     {
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -88,7 +97,7 @@ public sealed class OooHttpClient : IDisposable
         var resp = await _http
             .PostAsJsonAsync($"v1/projects/{projectId}/records", record, JsonOptions, ct)
             .ConfigureAwait(false);
-        resp.EnsureSuccessStatusCode();
+        EnsureOk(resp, $"POST v1/projects/{projectId}/records");
         return (await resp.Content.ReadFromJsonAsync<SubmitRecordResponse>(JsonOptions, ct)
             .ConfigureAwait(false))!;
     }
@@ -184,7 +193,7 @@ public sealed class OooHttpClient : IDisposable
         var resp = await _http
             .PostAsJsonAsync($"v1/projects/{projectId}/nodes/resolve", body, JsonOptions, ct)
             .ConfigureAwait(false);
-        resp.EnsureSuccessStatusCode();
+        EnsureOk(resp, $"POST v1/projects/{projectId}/nodes/resolve");
         return (await resp.Content.ReadFromJsonAsync<ResolveNodeResponse>(JsonOptions, ct)
             .ConfigureAwait(false))!;
     }
@@ -257,6 +266,26 @@ public sealed class OooHttpClient : IDisposable
             .ConfigureAwait(false);
         resp.EnsureSuccessStatusCode();
         return contentHash;
+    }
+
+    /// <summary>
+    /// Pool upload that never fails the caller: keeps the local mirror hash when Core is down or 404s.
+    /// </summary>
+    public async Task<string> PoolPutBestEffortAsync(
+        string projectId,
+        byte[] bytes,
+        CancellationToken ct = default)
+    {
+        var (contentHash, _) = PoolAddress(bytes);
+        try
+        {
+            return await PoolPutAsync(projectId, bytes, ct).ConfigureAwait(false);
+        }
+        catch
+        {
+            try { LocalPoolPut?.Invoke(projectId, contentHash, bytes); } catch { /* best-effort */ }
+            return contentHash;
+        }
     }
 
     public async Task<byte[]> PoolGetAsync(string projectId, string contentHash, CancellationToken ct = default)

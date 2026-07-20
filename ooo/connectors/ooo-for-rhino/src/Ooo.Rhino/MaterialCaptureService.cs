@@ -223,7 +223,7 @@ public static class MaterialCaptureService
                     var bytes = MaterialAsset.Serialize(rm);
                     if (bytes is { Length: > 0 })
                     {
-                        var contentHash = client.PoolPutAsync(projectId, bytes).GetAwaiter().GetResult();
+                        var contentHash = client.PoolPutBestEffortAsync(projectId, bytes).GetAwaiter().GetResult();
                         var newJson = MaterialAsset.BlobJson(contentHash, rm.Name, fingerprint);
                         materials.Add(new RecordBuilder.MaterialChangePayload(node, "material", "null", newJson));
                         session.SetMaterialFingerprint(node, fingerprint);
@@ -329,7 +329,7 @@ public static class MaterialCaptureService
                     session.SetMaterialFingerprint(node, fingerprint);
                     continue;
                 }
-                var contentHash = client.PoolPutAsync(projectId, bytes).GetAwaiter().GetResult();
+                var contentHash = client.PoolPutBestEffortAsync(projectId, bytes).GetAwaiter().GetResult();
                 newJson = MaterialAsset.BlobJson(contentHash, rm.Name, fingerprint);
             }
 
@@ -396,7 +396,7 @@ public static class MaterialCaptureService
                 var bytes = MaterialAsset.Serialize(rm);
                 if (bytes is { Length: > 0 })
                 {
-                    var contentHash = client.PoolPutAsync(projectId, bytes).GetAwaiter().GetResult();
+                    var contentHash = client.PoolPutBestEffortAsync(projectId, bytes).GetAwaiter().GetResult();
                     materials.Add(new RecordBuilder.MaterialChangePayload(
                         layerNode, "material", "null", MaterialAsset.BlobJson(contentHash, rm.Name, matFp)));
                 }

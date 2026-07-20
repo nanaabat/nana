@@ -67,7 +67,7 @@ public static class AccessRecheckService
             {
                 plugin.Client.SetBearerToken(gate.CoreToken);
                 Interlocked.Exchange(ref _authPausedWarned, 0);
-                if (!CoreWatchService.IsCoreDown)
+                if (!CoreWatchService.IsCoreDown && !VaultReachability.IsVaultMissing)
                     DocumentSession.ClearAccessPause();
 
                 if (!string.IsNullOrWhiteSpace(gate.OooEndpoint)
@@ -91,7 +91,7 @@ public static class AccessRecheckService
                 {
                     plugin.Client.SetBearerToken(gate.CoreToken);
                     Interlocked.Exchange(ref _authPausedWarned, 0);
-                    if (!CoreWatchService.IsCoreDown)
+                    if (!CoreWatchService.IsCoreDown && !VaultReachability.IsVaultMissing)
                         DocumentSession.ClearAccessPause();
                     return;
                 }
