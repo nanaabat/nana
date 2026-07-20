@@ -87,6 +87,22 @@ public static class CoreWatchService
                 return;
             }
 
+            // Healthy transport — still verify bound vaults exist (Render wipe keeps /health green).
+            try
+            {
+                VaultReachability.WatchConnectedVaults(plugin.Client);
+            }
+            catch
+            {
+                // never crash Rhino from vault probe
+            }
+
+            if (VaultReachability.IsVaultMissing)
+            {
+                // Keep soft-pause; do not treat healthy /health as "all clear".
+                return;
+            }
+
             // Healthy
             var wasDown = Interlocked.Exchange(ref _coreDown, 0) == 1;
             if (wasDown || Interlocked.Exchange(ref _reportedDown, 0) == 1)
