@@ -1,6 +1,6 @@
 import { CheckoutClient } from "@/components/pricing/CheckoutClient";
 import { getCurrentUser } from "@/lib/auth/session";
-import type { CheckoutProduct } from "@/lib/pricing/tiers";
+import { parseCheckoutProduct, type CheckoutProduct } from "@/lib/pricing/checkout-product";
 
 type CheckoutPageProps = {
   searchParams: Promise<{
@@ -12,22 +12,10 @@ type CheckoutPageProps = {
   }>;
 };
 
-function parseProduct(raw: string | undefined): CheckoutProduct {
-  if (raw === "gos") return "gos";
-  if (raw === "teams-core") return "teams-core";
-  return "beta-test";
-}
-
 export default async function CheckoutPage({ searchParams }: CheckoutPageProps) {
   const params = await searchParams;
   const user = await getCurrentUser();
-  const product = parseProduct(params.product);
-  const billingCycle =
-    product === "gos" || product === "teams-core"
-      ? "monthly"
-      : params.cycle === "yearly"
-        ? "yearly"
-        : "monthly";
+  const product: CheckoutProduct = parseCheckoutProduct(params.product);
 
   return (
     <CheckoutClient
@@ -35,7 +23,7 @@ export default async function CheckoutPage({ searchParams }: CheckoutPageProps) 
       userEmail={user?.email}
       initialInviteCode={params.invite ?? ""}
       canceled={params.canceled === "1"}
-      billingCycle={billingCycle}
+      billingCycle="monthly"
       upgradeRequired={params.upgrade === "pro"}
       product={product}
     />

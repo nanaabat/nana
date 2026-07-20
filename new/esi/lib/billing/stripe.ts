@@ -32,7 +32,9 @@ import {
 let stripeClient: Stripe | null = null;
 
 export function isStripeConfigured(): boolean {
-  return Boolean(env.STRIPE_SECRET_KEY?.trim() && env.STRIPE_PRICE_BETA_MONTHLY?.trim());
+  // Individual flat checkouts resolve/create catalog products at runtime.
+  // Catalog Price IDs remain optional when price_data is used.
+  return Boolean(env.STRIPE_SECRET_KEY?.trim());
 }
 
 export function getStripe(): Stripe {
@@ -1046,6 +1048,7 @@ async function syncSubscriptionFromStripe(
     current_period_end,
     invite_code_id: subscription.metadata.invite_code_id ?? null,
     canceled_at,
+    product: subscription.metadata.product?.trim() || null,
   });
 }
 

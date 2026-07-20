@@ -12,7 +12,9 @@ import type { ProjectWithMeta } from "@/types/project";
 
 function normalizePlan(raw: unknown): PlanSlug {
   const t = String(raw || "free").trim().toLowerCase();
-  if (t === "plus" || t === "pro" || t === "beta" || t === "staff") return t;
+  if (t === "plus" || t === "pro" || t === "pro_plus" || t === "beta" || t === "staff") {
+    return t;
+  }
   return "free";
 }
 

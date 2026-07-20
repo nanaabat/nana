@@ -1,18 +1,20 @@
-import type { BillingCycle, CheckoutProduct } from "@/lib/pricing/tiers";
+import {
+  checkoutProductRequiresInvite,
+  isPayOnlyCheckoutProduct,
+  normalizeCheckoutProduct,
+  parseCheckoutProduct,
+  type CheckoutProduct,
+} from "@/lib/pricing/checkout-product";
+import type { BillingCycle } from "@/lib/pricing/tiers";
 
 export type StartProCheckoutResult =
   | { ok: true; type: "stripe"; url: string }
   | { ok: true; type: "complimentary" }
   | { ok: false; message: string; code?: string };
 
-function normalizeProduct(product?: CheckoutProduct): CheckoutProduct {
-  if (product === "gos" || product === "teams-core") return product;
-  return "beta-test";
-}
-
 /**
- * Start checkout for Beta Test, GOS, or Teams Core.
- * Invite codes are optional (Beta / GOS). Teams Core is pay-only.
+ * Start checkout for Individual Pro ladder or Teams Core.
+ * Pro is pay-only. Pro Beta / Pro+ / Plus require a valid invite code.
  */
 export async function startProCheckout(params: {
   inviteCode?: string | null;
@@ -20,17 +22,35 @@ export async function startProCheckout(params: {
   product?: CheckoutProduct;
 }): Promise<StartProCheckoutResult> {
   const inviteCode = params.inviteCode?.trim() ?? "";
-  const product = normalizeProduct(params.product);
-  const payOnly = product === "gos" || product === "teams-core";
+  const product = normalizeCheckoutProduct(parseCheckoutProduct(params.product));
+  const payOnly = isPayOnlyCheckoutProduct(product);
+  const requiresInvite = checkoutProductRequiresInvite(product);
+
+  if (requiresInvite && !inviteCode) {
+    return {
+      ok: false,
+      message: "Enter a valid invite code to continue",
+      code: "invite_missing",
+    };
+  }
 
   let complimentary = false;
   if (inviteCode && !payOnly) {
     try {
-      const res = await fetch(`/api/invite/validate?code=${encodeURIComponent(inviteCode)}`);
+      const res = await fetch(
+        `/api/invite/validate?code=${encodeURIComponent(inviteCode)}&product=${encodeURIComponent(product)}`
+      );
       const data = await res.json();
       complimentary = Boolean(data.valid && data.complimentary);
       if (!data.valid) {
-        return { ok: false, message: "This invite code is not valid", code: "invite_invalid" };
+        return {
+          ok: false,
+          message:
+            data.reason === "wrong_tier"
+              ? "This invite code is for a different plan"
+              : "This invite code is not valid",
+          code: "invite_invalid",
+        };
       }
     } catch {
       return { ok: false, message: "Could not validate invite code" };
@@ -40,7 +60,7 @@ export async function startProCheckout(params: {
   const endpoint = complimentary ? "/api/billing/activate-invite" : "/api/billing/checkout";
   const body = {
     invite_code: payOnly ? undefined : inviteCode || undefined,
-    billing_cycle: payOnly ? "monthly" : params.billingCycle ?? "monthly",
+    billing_cycle: "monthly" as const,
     product,
   };
 

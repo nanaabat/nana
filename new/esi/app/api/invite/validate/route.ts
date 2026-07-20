@@ -1,8 +1,16 @@
 import { jsonOk } from "@/lib/api/http-error";
-import { inspectInviteCode } from "@/lib/db/invite-codes";
+import { inspectInviteCode, inviteCohortMatchesProduct } from "@/lib/db/invite-codes";
+import { getIndividualPlan, isIndividualPlanId } from "@/lib/pricing/individual-plans";
+import {
+  checkoutProductRequiresInvite,
+  normalizeCheckoutProduct,
+  parseCheckoutProduct,
+} from "@/lib/pricing/checkout-product";
 
 export async function GET(request: Request) {
-  const code = new URL(request.url).searchParams.get("code")?.trim() ?? "";
+  const url = new URL(request.url);
+  const code = url.searchParams.get("code")?.trim() ?? "";
+  const product = normalizeCheckoutProduct(parseCheckoutProduct(url.searchParams.get("product")));
 
   if (!code) {
     return jsonOk(request, { valid: false, reason: "missing" });
@@ -17,9 +25,24 @@ export async function GET(request: Request) {
     });
   }
 
+  if (
+    checkoutProductRequiresInvite(product) &&
+    isIndividualPlanId(product) &&
+    inspection.source === "db"
+  ) {
+    const plan = getIndividualPlan(product);
+    if (
+      plan.inviteCohort &&
+      !inviteCohortMatchesProduct(inspection.invite.cohort_id, plan.inviteCohort)
+    ) {
+      return jsonOk(request, { valid: false, reason: "wrong_tier" });
+    }
+  }
+
   return jsonOk(request, {
     valid: true,
     complimentary: inspection.complimentary,
     reusable: inspection.reusable,
+    product,
   });
 }

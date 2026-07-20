@@ -58,18 +58,19 @@ const COLUMN_BLURBS: Record<PricingColumnId, string> = {
 /** Lounge-style rail hints short channel descriptions under each plan tab. */
 const COLUMN_RAIL_HINTS: Record<PricingColumnId, string> = {
   free: "Look only",
-  individual: "GOS + beta",
+  individual: "Pro ladder",
   teams: "Studio seats",
   enterprise: "Org GOS",
 };
 
 const TIER_BLURBS: Partial<Record<PricingTierId, string>> = {
   free: "Account + /explore. Looking is free.",
-  gos: "GOS Core: Seal, store, restore. Get started.",
-  "beta-test": "Public Beta Test: GOS included, pay monthly, no invite.",
-  pro: "More private vaults & collab. Waitlist.",
-  "pro-plus": "Higher limits & early connectors. Waitlist.",
-  plus: "Expanded collaboration. Waitlist.",
+  gos: "Pro: GOS Seal, store, restore. Flat monthly.",
+  "beta-test": "Pro Beta: GOS + all models. Invite required.",
+  pro: "Pro: GOS Seal, store, restore. Flat $22.99/mo.",
+  "pro-beta": "Pro Beta: GOS + all models. Invite required.",
+  "pro-plus": "Pro+: higher model limits. Invite required.",
+  plus: "Plus: ultra model limits. Invite required.",
   "teams-core": "Studio GOS, team collab & private vaults. Get started.",
   "teams-standard": "Shared vaults & team billing. Waitlist.",
   "teams-premium": "SSO, admin, priority. Waitlist.",
@@ -80,13 +81,14 @@ const TIER_BLURBS: Partial<Record<PricingTierId, string>> = {
 function initialSelection(product?: string): Record<PricingColumnId, PricingTierId> {
   const base: Record<PricingColumnId, PricingTierId> = {
     free: "free",
-    individual: "gos",
+    individual: "pro",
     teams: "teams-core",
     enterprise: "enterprise-core",
   };
-  if (product === "gos") {
-    base.individual = "gos";
-  }
+  if (product === "gos" || product === "pro") base.individual = "pro";
+  if (product === "pro-beta" || product === "beta-test") base.individual = "pro-beta";
+  if (product === "pro-plus") base.individual = "pro-plus";
+  if (product === "plus") base.individual = "plus";
   return base;
 }
 
@@ -105,7 +107,17 @@ export function BillingPlanGrid({
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
   const [columnId, setColumnId] = useState<PricingColumnId>(() => {
     if (initialProduct === "teams-core") return "teams";
-    if (subscription?.active || activated || initialProduct === "gos") return "individual";
+    if (
+      subscription?.active ||
+      activated ||
+      initialProduct === "gos" ||
+      initialProduct === "pro" ||
+      initialProduct === "pro-beta" ||
+      initialProduct === "pro-plus" ||
+      initialProduct === "plus"
+    ) {
+      return "individual";
+    }
     return "free";
   });
   const [selected, setSelected] = useState<Record<PricingColumnId, PricingTierId>>(() =>
@@ -128,9 +140,16 @@ export function BillingPlanGrid({
   const isCurrentFree = !proActive && columnId === "free";
   const isActivePaid =
     proActive &&
-    ((columnId === "individual" && (tierId === "beta-test" || tierId === "gos")) ||
+    ((columnId === "individual" &&
+      (tierId === "pro" ||
+        tierId === "pro-beta" ||
+        tierId === "pro-plus" ||
+        tierId === "plus" ||
+        tierId === "beta-test" ||
+        tierId === "gos")) ||
       (columnId === "teams" && tierId === "teams-core") ||
       initialProduct === "gos" ||
+      initialProduct === "pro" ||
       initialProduct === "teams-core");
   const cycleLabel = billingCycle === "yearly" ? "Yearly (2 months free)" : "Monthly";
 
@@ -149,11 +168,12 @@ export function BillingPlanGrid({
       return { href: "/dashboard", label: "Open portfolio", primary: false };
     }
 
-    if (tierId === "beta-test") {
+    if (tierId === "pro-beta" || tierId === "beta-test") {
       if (proActive) return null;
       const path =
-        checkoutPathForTier("beta-test", billingCycle) ??
+        checkoutPathForTier("pro-beta", billingCycle) ??
         buildCheckoutPath({
+          product: "pro-beta",
           cycle: billingCycle,
           invite: initialInviteCode.trim() || undefined,
         });

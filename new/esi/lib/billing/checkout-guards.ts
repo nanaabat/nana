@@ -33,9 +33,8 @@ export type BillingEnvGuardResult =
 export function assertBillingEnvForCheckout(): BillingEnvGuardResult {
   const secret = env.STRIPE_SECRET_KEY?.trim() ?? "";
   const publishable = env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim() ?? "";
-  const price = env.STRIPE_PRICE_BETA_MONTHLY?.trim() ?? "";
 
-  if (!secret || !publishable || !price) {
+  if (!secret || !publishable) {
     return {
       ok: false,
       code: "stripe_not_configured",
@@ -85,15 +84,15 @@ export function resolveGosMonthlyPriceId(): string {
  * Accepts STRIPE_PRICE_GOS_MONTHLY or beta monthly fallback.
  */
 export function assertBillingEnvForGosCheckout(): BillingEnvGuardResult {
+  // Pro / GOS flat checkout creates catalog products at runtime when Price IDs unset.
   const secret = env.STRIPE_SECRET_KEY?.trim() ?? "";
   const publishable = env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim() ?? "";
-  const price = resolveGosMonthlyPriceId();
 
-  if (!secret || !publishable || !price) {
+  if (!secret || !publishable) {
     return {
       ok: false,
       code: "stripe_gos_not_configured",
-      message: "GOS monthly billing is not configured yet",
+      message: "Pro monthly billing is not configured yet",
     };
   }
 

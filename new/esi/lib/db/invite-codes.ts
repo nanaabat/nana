@@ -9,10 +9,13 @@ export const DEFAULT_BETA_INVITE_COHORT = "beta-2026-06-27";
 export const ASSIGNED_INVITE_TTL_DAYS = 30;
 
 /**
- * Generated pool format: ESI-XXXXX-XXXXX-XXXXX (not legacy ESI-BETA-001 style).
- * Only these may be emailed on admin approve.
+ * Pool formats:
+ * - ESI-XXXXX-XXXXX-XXXXX (Pro Beta / legacy beta)
+ * - PRO-XXXXX-XXXXX-XXXXX (Pro+)
+ * - PLUS-XXXXX-XXXXX-XXXXX (Plus)
  */
-const POOL_INVITE_CODE_RE = /^ESI-[A-Z0-9]{5}-[A-Z0-9]{5}-[A-Z0-9]{5}$/;
+const POOL_INVITE_CODE_RE =
+  /^(ESI|PRO|PLUS)-[A-Z0-9]{5}-[A-Z0-9]{5}-[A-Z0-9]{5}$/;
 
 function normalizeCode(raw: string): string {
   return raw.trim().toUpperCase();
@@ -20,6 +23,23 @@ function normalizeCode(raw: string): string {
 
 export function isPoolInviteCode(code: string): boolean {
   return POOL_INVITE_CODE_RE.test(normalizeCode(code));
+}
+
+/** Cohort ids that unlock invite-gated Individual SKUs. */
+export const INDIVIDUAL_INVITE_COHORT_ALIASES: Record<string, readonly string[]> = {
+  "pro-beta": ["pro-beta", "beta-2026-06-27", "beta"],
+  "pro-plus": ["pro-plus", "pro"],
+  plus: ["plus"],
+};
+
+export function inviteCohortMatchesProduct(
+  cohortId: string | null | undefined,
+  productCohort: string
+): boolean {
+  const cohort = (cohortId ?? "").trim().toLowerCase();
+  if (!cohort) return false;
+  const aliases = INDIVIDUAL_INVITE_COHORT_ALIASES[productCohort] ?? [productCohort];
+  return aliases.some((a) => a.toLowerCase() === cohort);
 }
 
 function resolveInviteCohort(cohortId?: string | null): string {
@@ -326,6 +346,7 @@ export async function allocateUnusedInviteCode(cohortId?: string | null): Promis
       .eq("reusable", false)
       .is("redeemed_by", null)
       .is("revoked_at", null)
+      .is("assigned_email", null)
       .order("created_at", { ascending: true })
       .range(offset, offset + pageSize - 1);
 
@@ -369,7 +390,8 @@ export async function countAvailableInviteCodes(cohortId?: string | null): Promi
     .eq("complimentary", false)
     .eq("reusable", false)
     .is("redeemed_by", null)
-    .is("revoked_at", null);
+    .is("revoked_at", null)
+    .is("assigned_email", null);
 
   if (error) throw new Error(error.message);
 
@@ -404,13 +426,15 @@ function randomInviteSegment(length: number): string {
   return out;
 }
 
-export function generatePoolInviteCodeString(): string {
-  return `ESI-${randomInviteSegment(5)}-${randomInviteSegment(5)}-${randomInviteSegment(5)}`;
+export type InviteCodePrefix = "ESI" | "PRO" | "PLUS";
+
+export function generatePoolInviteCodeString(prefix: InviteCodePrefix = "ESI"): string {
+  return `${prefix}-${randomInviteSegment(5)}-${randomInviteSegment(5)}-${randomInviteSegment(5)}`;
 }
 
 /**
  * Insert unused single-use invite codes for a Head Lead (or other) cohort.
- * Codes use the same ESI-XXXXX-XXXXX-XXXXX format as the paid beta pool.
+ * Codes use ESI-XXXXX-XXXXX-XXXXX by default.
  */
 export async function seedInviteCodesForCohort(params: {
   cohortId: string;
@@ -420,10 +444,29 @@ export async function seedInviteCodesForCohort(params: {
   | { ok: true; codes: string[] }
   | { ok: false; detail: string }
 > {
+  return seedInviteCodesForCohortWithPrefix({
+    ...params,
+    prefix: "ESI",
+  });
+}
+
+/**
+ * Insert unused single-use invite codes with ESI / PRO / PLUS prefix.
+ * cohort_id is stored as provided (e.g. pro-plus, plus, pro-beta).
+ */
+export async function seedInviteCodesForCohortWithPrefix(params: {
+  cohortId: string;
+  prefix: InviteCodePrefix;
+  count: number;
+  note?: string | null;
+}): Promise<
+  | { ok: true; codes: string[] }
+  | { ok: false; detail: string }
+> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return { ok: false, detail: "not_configured" };
 
-  const cohort = params.cohortId.trim().toUpperCase();
+  const cohort = params.cohortId.trim();
   const count = Math.max(1, Math.min(500, Math.floor(params.count)));
   if (!cohort) return { ok: false, detail: "cohort_required" };
 
@@ -432,7 +475,7 @@ export async function seedInviteCodesForCohort(params: {
   let guard = 0;
   while (codes.length < count && guard < count * 40) {
     guard += 1;
-    const code = generatePoolInviteCodeString();
+    const code = generatePoolInviteCodeString(params.prefix);
     if (seen.has(code)) continue;
     seen.add(code);
     codes.push(code);
@@ -467,7 +510,7 @@ export async function seedInviteCodesForCohort(params: {
             .maybeSingle();
           if (oneErr) {
             // Generate a fresh code and retry once.
-            const alt = { ...row, code: generatePoolInviteCodeString() };
+            const alt = { ...row, code: generatePoolInviteCodeString(params.prefix) };
             const { data: altRow, error: altErr } = await admin
               .from("invite_codes")
               .insert(alt)
