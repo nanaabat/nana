@@ -4,7 +4,7 @@ using Rhino.Commands;
 
 namespace Ooo.Rhino;
 
-/// <summary>ORWD 2A — exit explore and restore main timeline latest.</summary>
+/// <summary>Echo: exit explore and show main latest (does not merge; use Zip / Merge ↑).</summary>
 [Guid("B2C3D4E5-F6A7-4890-B123-456789ABCDEF")]
 public class OooReturnToMainCommand : Command
 {
@@ -12,9 +12,10 @@ public class OooReturnToMainCommand : Command
 
     protected override Result RunCommand(RhinoDoc doc, RunMode mode)
     {
-        if (!OooRhinoFeature.ForwardEnabled)
+        if (!OooRhinoFeature.EchoBranchEnabled)
         {
-            RhinoApp.WriteLine("OOO ORWD requires ORWD Setup (Esi → /echo Step 2) or OOO_FORWARD=1.");
+            RhinoApp.WriteLine(
+                "OOO return to main needs Echo History (Echo 1.5 Memory or any combo that includes Echo).");
             return Result.Nothing;
         }
 
@@ -33,7 +34,9 @@ public class OooReturnToMainCommand : Command
             return Result.Nothing;
         }
 
-        RhinoApp.WriteLine("OOO: returned to main timeline latest.");
+        RhinoApp.WriteLine(
+            "OOO: returned to main latest. Explore left on Core (not merged). "
+            + "Zip or Merge ↑ from the child sheet to marry work back.");
         HistoryPanelHost.RefreshAll();
         return Result.Success;
     }

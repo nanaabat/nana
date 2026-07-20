@@ -13,6 +13,13 @@ public class OooRenameBranchCommand : Command
 
     protected override Result RunCommand(RhinoDoc doc, RunMode mode)
     {
+        if (!OooRhinoFeature.EchoBranchEnabled)
+        {
+            RhinoApp.WriteLine(
+                "OOO rename branch needs Echo History (Echo 1.5 Memory or any combo that includes Echo).");
+            return Result.Nothing;
+        }
+
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         if (string.IsNullOrEmpty(session.ProjectId))
         {
