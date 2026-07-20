@@ -2727,6 +2727,8 @@ async function refreshProjectList() {
 let projectsSyncIntervalId = null;
 let projectsSyncLastMs = 0;
 let folderSyncIntervalId = null;
+let sheetChronicleSyncIntervalId = null;
+let sheetChronicleSyncLastMs = 0;
 const folderSyncLastByProjectId = Object.create(null);
 const lastChangedRelativeByProjectId = Object.create(null);
 let liveWatchedFolderPath = "";
@@ -2747,6 +2749,42 @@ function startProjectsSyncLoop() {
     projectsSyncLastMs = now;
     void refreshProjectList();
   }, 15000);
+}
+
+/** Vault sheet currently open on Chronicle (new Desk Time Machine surface). */
+function activeSheetChronicleProjectId() {
+  const pid = centerStage.activeProjectId;
+  if (!pid || !state.token) return null;
+  if (centerStage.active !== "project") return null;
+  if (!getProjectArtifactUi(pid).sheetSurface) return null;
+  return pid;
+}
+
+/**
+ * Pull Chronicle while a vault sheet is open so web / Rhino captures land on Desk
+ * without reopening the sheet (mirrors Studio's ~12s poll).
+ */
+function startSheetChronicleSyncLoop() {
+  if (sheetChronicleSyncIntervalId) return;
+
+  const pull = () => {
+    const pid = activeSheetChronicleProjectId();
+    if (!pid) return;
+    const now = Date.now();
+    if (now - sheetChronicleSyncLastMs < 8000) return;
+    sheetChronicleSyncLastMs = now;
+    void refreshSheetChronicle(pid, { preserveIndex: true, quiet: true });
+  };
+
+  sheetChronicleSyncIntervalId = setInterval(() => {
+    if (document.hidden) return;
+    pull();
+  }, 12_000);
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") pull();
+  });
+  window.addEventListener("focus", () => pull());
 }
 
 function startFolderSyncLoop() {
@@ -6495,6 +6533,13 @@ function renderSheetOpenTabs(_projectId) {
   renderCenterStageTabs();
 }
 
+function chronicleFramesTipKey(frames) {
+  if (!Array.isArray(frames) || !frames.length) return "empty";
+  const tip = frames[frames.length - 1] || {};
+  const tipId = tip.stateId || tip.oooEventId || tip.id || tip.createdAt || "";
+  return `${frames.length}:${String(tipId)}`;
+}
+
 async function refreshSheetChronicle(projectId, options = {}) {
   const mount = $("sheetChronicleBody");
   if (!mount) return;
@@ -6505,11 +6550,12 @@ async function refreshSheetChronicle(projectId, options = {}) {
   const gen = ++sheetChronicleGen;
   const st = ensureSheetChronicleState(pid);
   const preserveIndex = Boolean(options?.preserveIndex);
+  const quiet = Boolean(options?.quiet);
   const branch = String(options?.branch || st?.branch || "main").trim() || "main";
   if (st) st.branch = branch;
 
   // Always show the machine card first (never a blank stage while fetching).
-  renderSheetChronicleMachine(pid);
+  if (!quiet) renderSheetChronicleMachine(pid);
   const emptyCopy = mount.querySelector(".desk-tm-machine__empty-copy");
   if (emptyCopy && !(st?.frames || []).length) {
     emptyCopy.textContent = state.token
@@ -6528,20 +6574,32 @@ async function refreshSheetChronicle(projectId, options = {}) {
     if (gen !== sheetChronicleGen) return;
     const frames = Array.isArray(json?.frames) ? json.frames : [];
     const branches = Array.isArray(json?.branches) && json.branches.length ? json.branches : ["main"];
+    const prevFrames = Array.isArray(st?.frames) ? st.frames : [];
     const prevIndex = st?.index ?? 0;
+    const wasAtHead = !prevFrames.length || prevIndex >= prevFrames.length - 1;
+    // Quiet poll: skip paint when tip unchanged (web capture not yet mirrored, or no new frames).
+    if (quiet && chronicleFramesTipKey(frames) === chronicleFramesTipKey(prevFrames)) {
+      return;
+    }
+    // Follow tip when at head so web/Rhino captures appear; keep scrub position otherwise.
+    let index = 0;
+    if (frames.length) {
+      if (preserveIndex && !wasAtHead) {
+        index = Math.max(0, Math.min(frames.length - 1, prevIndex));
+      } else {
+        index = frames.length - 1;
+      }
+    }
     sheetChronicleByProjectId[pid] = {
       frames,
       branches,
       branch,
-      index: frames.length
-        ? preserveIndex
-          ? Math.max(0, Math.min(frames.length - 1, prevIndex))
-          : frames.length - 1
-        : 0,
+      index,
     };
     renderSheetChronicleMachine(pid);
   } catch (e) {
     if (gen !== sheetChronicleGen) return;
+    if (quiet && (st?.frames || []).length) return;
     const msg = e instanceof Error ? e.message : "Failed to load chronicle";
     sheetChronicleByProjectId[pid] = {
       frames: [],
@@ -18094,6 +18152,7 @@ void (async () => {
   await loadOooHostModelsFromSession();
   startOooHostModelAccountSync();
   startProjectsSyncLoop();
+  startSheetChronicleSyncLoop();
   startFolderSyncLoop();
   await refreshOpenWebTooltips();
 })();

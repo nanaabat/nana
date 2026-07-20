@@ -1429,6 +1429,7 @@ public static class EsiPlatformClient
     /// <summary>
     /// Re-apply account host model from Esi session (no local header override).
     /// Call on History refresh / periodic sync so Web↔Desk↔Rhino stay aligned.
+    /// Retries a pending CAD selection PUT so Solo Echo is not lost to Pair default.
     /// </summary>
     public static async Task<bool> RefreshHostModelFromAccountAsync(CancellationToken ct = default)
     {
@@ -1444,6 +1445,10 @@ public static class EsiPlatformClient
 
         try
         {
+            var pending = HostModelSelection.PendingAccountModelId;
+            if (!string.IsNullOrWhiteSpace(pending))
+                await PutHostModelAsync(pending!, ct).ConfigureAwait(false);
+
             var sessionResult = await FetchSessionAsync(appUrl!, token!, ct).ConfigureAwait(false);
             if (!sessionResult.Ok || sessionResult.Session is null) return false;
             HostModelSelection.ApplyFromSession(sessionResult.Session);
@@ -1574,7 +1579,7 @@ public static class EsiPlatformClient
             }
             catch
             {
-                // preference file already written locally
+                // preference file already written locally; pending sync retries on SoftPoll
             }
         });
     }
@@ -1595,6 +1600,8 @@ public static class EsiPlatformClient
         var resp = await http
             .PutAsJsonAsync("api/ooo/host-model", new { model_id = modelId }, JsonOptions, ct)
             .ConfigureAwait(false);
+        if (resp.IsSuccessStatusCode)
+            HostModelSelection.MarkAccountSyncAcked(modelId);
         return resp.IsSuccessStatusCode;
     }
 

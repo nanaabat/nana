@@ -2394,7 +2394,13 @@ public class HistoryPanel : Panel, IPanel
 
         ApplyHostModelUi();
         _status.Text = message;
-        if (OooRhinoFeature.ForwardEnabled)
+        // Solo Echo must hide ORWD chrome immediately; Pair re-shows it on select.
+        if (!OooRhinoFeature.ForwardEnabled)
+        {
+            _suggestGrid.DataStore = Array.Empty<SuggestRow>();
+            _suggestHint.Text = "ORWD CAD suggestions need Echo + ORWD (Pair) selected.";
+        }
+        else
             RefreshOrwdSuggestions();
         if (OooRhinoFeature.TraceEnabled)
             _status.Text = message + " · Trace pad available (Trace is its own model until paired).";
