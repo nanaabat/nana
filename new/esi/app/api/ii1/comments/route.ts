@@ -109,8 +109,8 @@ export async function POST(request: Request) {
               recipientId: replyTarget,
               actorId: user.id,
               kind: "comment_reply",
-              targetId: comment.id,
-              targetKind: "comment",
+              targetId: momentId,
+              targetKind: "moment",
             });
           }
           if (moment.userId !== user.id && moment.userId !== replyTarget) {

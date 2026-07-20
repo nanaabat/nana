@@ -34,13 +34,13 @@ export function Ii1ActivityView({ items = [], inbound = false }: Props) {
         <h1>Activity</h1>
         <p>
           {inbound
-            ? "Likes, saves, reposts, forks, and private message alerts on your profile."
+            ? "Likes, comments, replies, forks, saves, reposts, and private message alerts on your profile."
             : "Your publishes, saves, and likes on II.I."}
         </p>
       </header>
       {items.length === 0 ? (
         <p className="ii1-search__empty">
-          No activity yet. When someone loves your process or sends you a message, it shows up here.
+          No activity yet. When someone loves, comments on, or forks your process, it shows up here.
         </p>
       ) : (
         <ul className="ii1-activity__list">

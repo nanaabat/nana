@@ -31,6 +31,8 @@ type Props = {
   onLike?: (on: boolean) => void;
   onSave?: (on: boolean) => void;
   onRepost?: (on: boolean) => void;
+  /** Open the comments sheet on mount (Activity deep links). */
+  initialCommentsOpen?: boolean;
 };
 
 function relativeWhen(iso: string): string {
@@ -161,6 +163,7 @@ export function Ii1PostCard({
   onLike,
   onSave,
   onRepost,
+  initialCommentsOpen = false,
 }: Props) {
   const stamps = post.process;
   const [stepIndex, setStepIndex] = useState(() => (stamps.length > 1 ? 0 : Math.max(0, stamps.length - 1)));
@@ -175,7 +178,7 @@ export function Ii1PostCard({
   const [forkCount] = useState(post.forks ?? 0);
   const [shareOpen, setShareOpen] = useState(false);
   const [forkOpen, setForkOpen] = useState(false);
-  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [commentsOpen, setCommentsOpen] = useState(Boolean(initialCommentsOpen));
   /** Autoplay whole-process posts on Explore; scrub pauses. */
   const [playing, setPlaying] = useState(() => stamps.length > 1);
 
