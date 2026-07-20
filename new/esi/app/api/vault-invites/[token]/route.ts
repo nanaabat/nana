@@ -4,6 +4,7 @@ import {
   acceptVaultInvite,
   getVaultInviteByToken,
 } from "@/lib/db/vault-collaborator-invites";
+import { getProfileByUserId } from "@/lib/db/profiles";
 
 export async function GET(
   _request: Request,
@@ -15,6 +16,8 @@ export async function GET(
     return NextResponse.json({ error: "Invite not found." }, { status: 404 });
   }
 
+  const inviterProfile = await getProfileByUserId(invite.invited_by).catch(() => null);
+
   return NextResponse.json({
     ok: true,
     invite: {
@@ -24,6 +27,13 @@ export async function GET(
       role: invite.role,
       status: invite.status,
       expires_at: invite.expires_at,
+      inviter: inviterProfile
+        ? {
+            handle: inviterProfile.handle,
+            display_name: inviterProfile.display_name,
+            avatar_url: inviterProfile.avatar_url,
+          }
+        : null,
     },
   });
 }
