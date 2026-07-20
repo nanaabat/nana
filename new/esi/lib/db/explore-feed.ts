@@ -5,6 +5,7 @@ import {
   listPublicProjectsForUser,
   filterMomentsForViewer,
 } from "@/lib/db/profiles";
+import { countCommentsForMoments } from "@/lib/db/ii1-comments";
 import { countEngagementForTargets, listRecentLikesFromFollowing } from "@/lib/db/ii1-engagement";
 import { listRecentPublicReposts } from "@/lib/db/ii1-reposts";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
@@ -39,8 +40,11 @@ export function realMomentId(feedId: string): string {
 async function attachEngagementCounts(items: ExploreFeedItem[]): Promise<ExploreFeedItem[]> {
   if (items.length === 0) return items;
 
-  const targetIds = items.map((item) => realMomentId(item.id));
-  const countsMap = await countEngagementForTargets([...new Set(targetIds)]);
+  const targetIds = [...new Set(items.map((item) => realMomentId(item.id)))];
+  const [countsMap, commentsMap] = await Promise.all([
+    countEngagementForTargets(targetIds),
+    countCommentsForMoments(targetIds),
+  ]);
 
   const admin = createSupabaseServiceRoleClient();
   const projectIds = [...new Set(items.map((i) => i.projectId).filter(Boolean))] as string[];
@@ -68,6 +72,7 @@ async function attachEngagementCounts(items: ExploreFeedItem[]): Promise<Explore
       saves: c.saves,
       reposts: c.reposts,
       forks,
+      comments: commentsMap.get(targetId) ?? 0,
     };
   });
 }

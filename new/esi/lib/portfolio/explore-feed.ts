@@ -24,6 +24,7 @@ export type ExploreFeedItem = ProfileMoment & {
   saves?: number;
   reposts?: number;
   forks?: number;
+  comments?: number;
 };
 
 export type PortfolioFeedMoment = ProfileMoment & {
@@ -38,4 +39,5 @@ export type PortfolioFeedMoment = ProfileMoment & {
   saves?: number;
   reposts?: number;
   forks?: number;
+  comments?: number;
 };
