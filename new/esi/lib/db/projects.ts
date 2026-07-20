@@ -174,9 +174,15 @@ export async function createProject(
   const template_key =
     input.template_key && input.template_key !== "none" ? input.template_key : null;
 
+  // Forks of another account's vault: write with service role so fork_parent_id
+  // FK is not blocked when the parent row is not visible under the forker's RLS.
+  const forkParentId = input.forkParentId?.trim() || null;
+  const admin = forkParentId ? createSupabaseServiceRoleClient() : null;
+  const writer = admin ?? supabase;
+
   for (let i = 0; i < 20; i++) {
     const slug = i === 0 ? baseSlug : `${baseSlug}-${i + 1}`;
-    const { data, error } = await supabase
+    const { data, error } = await writer
       .from("projects")
       .insert({
         owner_id: ownerId,
@@ -188,7 +194,7 @@ export async function createProject(
         license,
         readme,
         template_key,
-        fork_parent_id: input.forkParentId?.trim() || null,
+        fork_parent_id: forkParentId,
       })
       .select(PROJECT_SELECT_CORE)
       .single();
@@ -543,6 +549,62 @@ export async function listMyForksOfProject(
   return Promise.all(projects.map((p) => enrichProjectSessionMeta(supabase, p, ownerId)));
 }
 
+/** Parent row fields needed to authorize + credit a fork. */
+export type ForkParentProject = {
+  id: string;
+  owner_id: string;
+  visibility: string;
+  title: string;
+  license: string | null;
+  slug: string;
+  owner_slug: string;
+};
+
+const FORK_PARENT_SELECT =
+  "id, owner_id, visibility, title, license, slug, owner_slug";
+
+/**
+ * Load a fork parent by id. Prefer service role so Explore / public vaults are
+ * visible to a different account (user RLS alone can return empty and look like
+ * "Vault not found"). Permission is enforced by the caller.
+ */
+export async function loadForkParentProject(
+  parentProjectId: string
+): Promise<ForkParentProject | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (admin) {
+    const { data, error } = await admin
+      .from("projects")
+      .select(FORK_PARENT_SELECT)
+      .eq("id", parentProjectId)
+      .maybeSingle();
+    if (!error && data) return data as ForkParentProject;
+    if (!error && !data) return null;
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("projects")
+    .select(FORK_PARENT_SELECT)
+    .eq("id", parentProjectId)
+    .maybeSingle();
+  if (error || !data) return null;
+  return data as ForkParentProject;
+}
+
+export function canUserForkProject(
+  row: Pick<ForkParentProject, "owner_id" | "visibility">,
+  userId: string,
+  role: string
+): boolean {
+  return (
+    row.owner_id === userId ||
+    row.visibility === "public" ||
+    row.visibility === "unlisted" ||
+    role !== "none"
+  );
+}
+
 export async function createProjectFork(
   user: User,
   parentProjectId: string,
@@ -579,30 +641,13 @@ export async function createProjectFork(
   | { error: string }
 > {
   const supabase = await createSupabaseServerClient();
-  const { data: parent, error: pErr } = await supabase
-    .from("projects")
-    .select("id, owner_id, visibility, title, license, slug, owner_slug")
-    .eq("id", parentProjectId)
-    .maybeSingle();
-  if (pErr || !parent) return { error: "Vault not found" };
-  const row = parent as {
-    id: string;
-    owner_id: string;
-    visibility: string;
-    title: string;
-    license: string | null;
-    slug: string;
-    owner_slug: string;
-  };
+  const row = await loadForkParentProject(parentProjectId);
+  if (!row) return { error: "Vault not found" };
 
   const { getProjectRole } = await import("@/lib/db/project-access");
   const role = await getProjectRole(parentProjectId, user.id);
   const isOwner = row.owner_id === user.id;
-  const canFork =
-    isOwner ||
-    row.visibility === "public" ||
-    row.visibility === "unlisted" ||
-    role !== "none";
+  const canFork = canUserForkProject(row, user.id, role);
   if (!canFork) return { error: "You do not have permission to fork this vault" };
 
   const {
