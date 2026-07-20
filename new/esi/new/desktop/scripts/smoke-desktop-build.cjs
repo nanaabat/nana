@@ -106,6 +106,7 @@ mustContain("src/renderer/index.html", [
   "vault-repo-header",
 ]);
 mustContain("src/renderer/renderer.js", [
+  "centerTabSheet-",
   "EsiGos",
   "writeBinaryFileInFolder",
   "bindDeskUpdateUi",
@@ -128,6 +129,10 @@ mustContain("src/renderer/renderer.js", [
   "bindChronicleFrameDragSources",
   "desk-gh-repo",
   "openVaultDesignSurface",
+  "activateVaultOpenTab",
+  "fetchGosTipSheets",
+  "closeSheetOpenTab",
+  "sheetOpenBootstraps",
   "maybeShowDeskWhatsNew",
   "showDeskWhatsNewAnnounce",
   "LS_DESK_WHATS_NEW",
