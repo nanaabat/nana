@@ -401,6 +401,16 @@
   gap: 0.85rem;
 }
 
+.ii1-post__action-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.ii1-post__actions-left .ii1-post__count {
+  margin-right: 0.15rem;
+}
+
 .ii1-post__action {
   display: inline-flex;
   align-items: center;

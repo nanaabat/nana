@@ -1,13 +1,16 @@
-import { NextResponse } from "next/server";
+﻿import { after, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
-import { createProjectFork } from "@/lib/db/projects";
+import { createProjectFork, loadForkParentProject } from "@/lib/db/projects";
 import { oooConfigForProject } from "@/lib/ooo/chronicle-identity";
 import { env } from "@/config/env";
 import {
   isProjectsSchemaRelatedError,
   projectsSchemaErrorUserMessage,
 } from "@/lib/utils/db-setup";
+import { notifyEngagementRecipient } from "@/lib/social/engagement-notify";
 import type { ForkHostPackageInput } from "@/lib/ooo/fork-package";
+
+export const maxDuration = 60;
 
 export async function POST(
   request: Request,
@@ -81,6 +84,22 @@ export async function POST(
       );
     }
 
+    after(async () => {
+      try {
+        const parent = await loadForkParentProject(id);
+        if (!parent?.owner_id) return;
+        await notifyEngagementRecipient({
+          recipientId: parent.owner_id,
+          actorId: user.id,
+          kind: "fork",
+          targetId: id,
+          targetKind: "project",
+        });
+      } catch (err) {
+        console.error("[fork] notify failed", err);
+      }
+    });
+
     const ooo_config = oooConfigForProject({
       projectId: result.project.id,
       title: result.project.title,
@@ -92,6 +111,7 @@ export async function POST(
       project: result.project,
       fork: result.fork,
       ooo_config,
+      notifications_queued: true,
     });
   } catch (e) {
     const raw = e instanceof Error ? e.message : "Failed to create fork";
