@@ -104,9 +104,14 @@ mustContain("src/renderer/index.html", [
   "desk-drop-zone",
   "desk-critique-draft",
   "vault-repo-header",
+  "composer-ref-card--cursor",
+  "btnComposerPlus",
+  "composer-send-ico",
 ]);
 mustContain("src/renderer/renderer.js", [
   "centerTabSheet-",
+  "syncComposerSendChrome",
+  "btnComposerPlus",
   "EsiGos",
   "writeBinaryFileInFolder",
   "bindDeskUpdateUi",
