@@ -57,11 +57,12 @@ function syncIntentComposerChrome() {
   const intent = $("composerIntent");
   const mode = intent?.value === "commit" ? "commit" : "ask";
   if (body) {
-    body.placeholder =
-      mode === "commit"
-        ? "Write a commit message for this vault…"
-        : "Ask a question about this vault…";
+    const inSheet = Boolean($("commitChrome")?.closest("#sheetComposerHost"));
+    if (inSheet) body.placeholder = "Send follow-up";
+    else if (mode === "ask") body.placeholder = "Ask Desk anything…";
+    else body.placeholder = "Plan, @ for context, / for commands";
   }
+  syncComposerSendChrome();
 }
 
 /** Labels for the intent dropdown. */
@@ -2003,7 +2004,7 @@ let vaultQuickAddrMode = "name";
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
 /** Keep in sync with package.json · fallback when IPC version is unavailable. */
-const DESK_PACKAGE_VERSION = "0.7.79";
+const DESK_PACKAGE_VERSION = "0.7.80";
 const LS_DESK_WHATS_NEW = "esi.desk.whatsNewSeenVersion";
 /** @type {"update"|"whatsnew"|null} */
 let deskAnnounceMode = null;
@@ -3647,6 +3648,32 @@ function syncComposerTextareaHeight() {
   const h = Math.min(maxPx, Math.max(minPx, sh));
   ta.style.height = `${h}px`;
   ta.style.overflowY = sh > maxPx ? "auto" : "hidden";
+  syncComposerSendChrome();
+}
+
+/** Cursor pattern: empty → mic primary; has text → white send arrow. */
+function syncComposerSendChrome() {
+  const chrome = $("commitChrome");
+  const ta = $("composerBody");
+  const send = $("btnCreateCommit");
+  if (!chrome || !ta) return;
+  const hasText = Boolean((ta.value || "").trim());
+  chrome.classList.toggle("composer-has-text", hasText);
+  if (send) {
+    const intent = $("composerIntent")?.value === "ask" ? "ask" : "commit";
+    send.title = hasText
+      ? intent === "ask"
+        ? "Ask Desk"
+        : "Send to Chronicle"
+      : "Send";
+    send.setAttribute("aria-label", send.title);
+  }
+}
+
+function defaultComposerPlaceholder() {
+  const inSheet = Boolean($("commitChrome")?.closest("#sheetComposerHost"));
+  if (inSheet) return "Send follow-up";
+  return "Plan, @ for context, / for commands";
 }
 
 /** Server snapshot for vault “context pressure” (GET /api/projects/:id/composer-context). */
@@ -3744,6 +3771,7 @@ function loadActiveTabToDom() {
   syncComposerFilesFromActiveTab();
   requestAnimationFrame(() => {
     syncComposerTextareaHeight();
+    syncComposerSendChrome();
     syncComposerContextRingVisual();
   });
 }
@@ -4071,9 +4099,12 @@ function updatePairingVisibility() {
 
 function updateCommitChromeEnabled() {
   const ok = Boolean(state.token && state.projectId);
-  elCommitChrome.classList.toggle("chrome-disabled", !ok);
-  $("btnCreateCommit").disabled = !ok;
-  if (!ok) {
+  const askMode = $("composerIntent")?.value === "ask";
+  // Ask works without a vault; Commit needs signed-in vault.
+  elCommitChrome.classList.toggle("chrome-disabled", !ok && !askMode);
+  const btn = $("btnCreateCommit");
+  if (btn) btn.disabled = askMode ? false : !ok;
+  if (!ok && !askMode) {
     commitStatus.textContent = state.token
       ? "Select a vault in Chronicle or claim a pairing code."
       : "";
@@ -4082,6 +4113,7 @@ function updateCommitChromeEnabled() {
   } else {
     void refreshComposerContextGauge();
   }
+  syncComposerSendChrome();
 }
 
 function updateAccountChrome() {
@@ -6117,7 +6149,7 @@ function openSheetWorkspace(projectId, sheet) {
   // Compact Chronicle + floating Cursor-style commit text box (in-column host).
   setSheetComposerDock(true);
   const body = $("composerBody");
-  if (body) body.placeholder = "Message this vault…";
+  if (body) body.placeholder = "Send follow-up";
   // Sync immediately (not only rAF) so the Chronicle shell is visible on first click.
   syncSheetWorkspaceUi(pid);
   // Paint card synchronously (cached/empty) so the stage is never blank while history loads.
@@ -6197,7 +6229,7 @@ function openVaultDesignSurface(projectId) {
   ui.activeSheetName = null;
   setSheetComposerDock(false);
   const body = $("composerBody");
-  if (body) body.placeholder = "Write a commit message for this vault…";
+  if (body) body.placeholder = defaultComposerPlaceholder();
   state.projectId = pid;
   persistState();
   updatePairingVisibility();
@@ -17394,8 +17426,68 @@ function bindUi() {
   });
 
   $("btnLocalScope")?.addEventListener("click", () => triggerFolderPicker());
+  $("btnComposerPlus")?.addEventListener("click", () => {
+    // Cursor-style + · attach primary file (or open files drawer when already staged).
+    const files = typeof getIntentFilesForActiveTab === "function" ? getIntentFilesForActiveTab() : null;
+    if (files?.primaryFile || files?.previewFile) {
+      $("filesCountLabel")?.click?.();
+      return;
+    }
+    $("primaryFile")?.click?.();
+  });
+  let deskSpeechRec = null;
   $("btnMicStub")?.addEventListener("click", () => {
-    /* voice future */
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const mic = $("btnMicStub");
+    if (!SpeechRecognition) {
+      const el = $("commitStatus");
+      if (el) el.textContent = "Voice input needs a Chromium build with speech recognition.";
+      return;
+    }
+    if (deskSpeechRec) {
+      try {
+        deskSpeechRec.stop();
+      } catch {
+        /* ignore */
+      }
+      deskSpeechRec = null;
+      mic?.classList.remove("is-listening");
+      return;
+    }
+    const rec = new SpeechRecognition();
+    rec.continuous = false;
+    rec.interimResults = true;
+    rec.lang = "en-US";
+    deskSpeechRec = rec;
+    mic?.classList.add("is-listening");
+    rec.onresult = (ev) => {
+      const ta = $("composerBody");
+      if (!ta) return;
+      let chunk = "";
+      for (let i = ev.resultIndex; i < ev.results.length; i += 1) {
+        chunk += ev.results[i][0]?.transcript || "";
+      }
+      const base = (ta.value || "").replace(/\s+$/, "");
+      ta.value = `${base}${base && chunk ? " " : ""}${chunk}`.trimStart();
+      saveDomToActiveTab();
+      syncComposerTextareaHeight();
+      syncComposerSendChrome();
+    };
+    rec.onerror = () => {
+      deskSpeechRec = null;
+      mic?.classList.remove("is-listening");
+    };
+    rec.onend = () => {
+      deskSpeechRec = null;
+      mic?.classList.remove("is-listening");
+      syncComposerSendChrome();
+    };
+    try {
+      rec.start();
+    } catch {
+      deskSpeechRec = null;
+      mic?.classList.remove("is-listening");
+    }
   });
 
   // Echo dropdown removed from desktop composer UI (Vault/Branch live in status bar).
@@ -17586,10 +17678,13 @@ function bindUi() {
     syncComposerIntentPickerFromSelect();
     saveDomToActiveTab();
     syncComposerFilesFromActiveTab();
+    updateCommitChromeEnabled();
+    syncComposerSendChrome();
   });
   $("composerBody")?.addEventListener("input", () => {
     saveDomToActiveTab();
     syncComposerTextareaHeight();
+    syncComposerSendChrome();
     syncComposerContextRingVisual();
   });
   $("composerBody")?.addEventListener("keydown", (e) => {
@@ -17612,6 +17707,7 @@ function bindUi() {
       if (btn && !btn.disabled) void handleComposerPrimaryAction();
     }
   });
+  syncComposerSendChrome();
   $("tbSearch")?.addEventListener("input", () => {
     const q = ($("tbSearch").value || "").trim().toLowerCase();
     document.querySelectorAll("#welcomeRecentList .welcome-recent-row").forEach((row) => {

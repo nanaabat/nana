@@ -8780,13 +8780,13 @@
         box-shadow: none;
       }
       #workspaceMain.sheet-composer-dock #sheetComposerHost #commitChrome .composer-ref-card {
-        border-radius: 22px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        background: rgba(36, 36, 36, 0.96);
+        border-radius: 18px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(43, 43, 43, 0.98);
         box-shadow:
           0 1px 0 rgba(255, 255, 255, 0.04) inset,
-          0 10px 28px rgba(0, 0, 0, 0.38);
-        padding: 10px 12px 8px;
+          0 12px 32px rgba(0, 0, 0, 0.42);
+        padding: 0;
         transition:
           border-color 0.18s ease,
           box-shadow 0.18s ease,
@@ -8794,36 +8794,39 @@
       }
       #workspaceMain.sheet-composer-dock #sheetComposerHost #commitChrome .composer-ref-card:focus-within {
         border-color: rgba(255, 255, 255, 0.2);
-        background: rgba(40, 40, 40, 0.98);
+        background: rgba(48, 48, 48, 0.99);
         box-shadow:
           0 1px 0 rgba(255, 255, 255, 0.05) inset,
-          0 14px 36px rgba(0, 0, 0, 0.48);
+          0 16px 40px rgba(0, 0, 0, 0.5);
+      }
+      #workspaceMain.sheet-composer-dock #sheetComposerHost #commitChrome .composer-input-zone {
+        padding: 12px 14px 6px !important;
       }
       #workspaceMain.sheet-composer-dock #sheetComposerHost #commitChrome textarea.composer-text {
-        min-height: 40px !important;
+        min-height: 36px !important;
         max-height: none !important;
-        padding: 2px 4px 8px !important;
-        font-size: 13.5px !important;
+        padding: 2px 2px 6px !important;
+        font-size: 14px !important;
         line-height: 1.45 !important;
-        letter-spacing: -0.012em;
-        color: #ececec !important;
+        letter-spacing: -0.014em;
+        color: #f2f2f2 !important;
         background: transparent !important;
         transition: height 0.12s ease;
       }
       #workspaceMain.sheet-composer-dock #sheetComposerHost #commitChrome textarea.composer-text::placeholder {
-        color: #7a7a7a !important;
+        color: #8a8a8a !important;
       }
       #workspaceMain.sheet-composer-dock #sheetComposerHost #commitChrome .composer-ref-footer.composer-bottom-bar {
-        padding: 2px 2px 2px !important;
+        padding: 2px 8px 8px !important;
         background: transparent !important;
-        gap: 6px !important;
+        gap: 8px !important;
       }
       #workspaceMain.sheet-composer-dock #sheetComposerHost #commitChrome .composer-ref-tools .btn-commit.composer-ref-send {
         width: 28px !important;
         height: 28px !important;
         border-radius: 999px !important;
-        background: #f2f2f2 !important;
-        color: #1a1a1a !important;
+        background: #f4f4f4 !important;
+        color: #141414 !important;
         border: 0 !important;
       }
       #workspaceMain.sheet-composer-dock #sheetComposerHost #commitChrome .composer-ref-tools .btn-commit.composer-ref-send:hover:not(:disabled) {
@@ -11489,21 +11492,36 @@
         background: rgba(255, 255, 255, 0.1);
         border: 1px solid rgba(255, 255, 255, 0.1);
       }
-      /* Match Cursor-style composer reference: #1e1e1e card on darker shell, #333 edge */
-      #commitChrome.commit-panel-composer .composer-ref-card {
+      /* Cursor-style composer card (dark): tall radius, text on top, toolbar underneath */
+      #commitChrome.commit-panel-composer .composer-ref-card,
+      #commitChrome.commit-panel-composer .composer-ref-card--cursor {
         width: 100%;
         max-width: 100%;
         box-sizing: border-box;
-        background: #121212;
-        border: 1px solid #2a2a2a;
-        border-radius: 12px;
+        background: #2b2b2b;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 16px;
         min-height: 0;
         overflow: visible;
+        box-shadow:
+          0 1px 0 rgba(255, 255, 255, 0.04) inset,
+          0 10px 28px rgba(0, 0, 0, 0.35);
+        transition:
+          border-color 0.15s ease,
+          box-shadow 0.15s ease,
+          background 0.15s ease;
+      }
+      #commitChrome.commit-panel-composer .composer-ref-card--cursor:focus-within {
+        border-color: rgba(255, 255, 255, 0.18);
+        background: #303030;
+        box-shadow:
+          0 1px 0 rgba(255, 255, 255, 0.05) inset,
+          0 14px 34px rgba(0, 0, 0, 0.42);
       }
       #commitChrome.commit-panel-composer .composer-input-zone {
         flex: 0 0 auto;
         min-height: 0;
-        padding: 14px 16px 6px;
+        padding: 14px 14px 8px;
       }
       #commitChrome.commit-panel-composer textarea.composer-text {
         flex: none;
@@ -11514,14 +11532,13 @@
         min-height: 0;
         max-height: none;
         margin: 0;
-        padding: 2px 0 10px;
-        font-size: 11px;
-        line-height: 1.5;
-        letter-spacing: -0.011em;
-        color: #cccccc;
+        padding: 2px 2px 8px;
+        font-size: 14px;
+        line-height: 1.45;
+        letter-spacing: -0.014em;
+        color: #f2f2f2;
         font-family: var(--font-sans);
-        /* Drawer unroll should be hidden under the text box: keep this opaque. */
-        background: #121212 !important;
+        background: transparent !important;
         border: none !important;
         border-radius: 0;
         resize: none;
@@ -11529,61 +11546,128 @@
         overflow-y: hidden;
       }
       #commitChrome.commit-panel-composer textarea.composer-text::placeholder {
-        color: #666666;
+        color: #8a8a8a;
         opacity: 1;
       }
       #commitChrome.commit-panel-composer .composer-ref-footer.composer-bottom-bar {
-        padding: 4px 10px 6px;
+        padding: 4px 8px 8px;
         border-top: none;
-        background: #121212;
-        gap: 6px;
+        background: transparent;
+        gap: 8px;
+        align-items: center;
+      }
+      #commitChrome.commit-panel-composer .composer-plus-btn {
+        width: 28px;
+        height: 28px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.06);
+        color: #d8d8d8;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+        padding: 0;
+        transition:
+          background 0.12s ease,
+          border-color 0.12s ease,
+          color 0.12s ease;
+      }
+      #commitChrome.commit-panel-composer .composer-plus-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(255, 255, 255, 0.2);
+        color: #fff;
       }
       #commitChrome.commit-panel-composer .composer-pill {
-        height: 22px;
-        font-size: 11px;
-        border-color: rgba(255, 255, 255, 0.06);
-        background: rgba(255, 255, 255, 0.04);
+        height: 28px;
+        font-size: 12px;
+        border-color: rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.06);
         box-shadow: none;
+        color: #e4e4e4;
+        padding: 0 10px;
       }
       #commitChrome.commit-panel-composer .composer-pill:hover {
-        background: rgba(255, 255, 255, 0.065);
-        border-color: rgba(255, 255, 255, 0.09);
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(255, 255, 255, 0.16);
+      }
+      #commitChrome.commit-panel-composer .composer-ref-tools {
+        gap: 6px;
       }
       #commitChrome.commit-panel-composer .composer-ref-tools .btn-commit.composer-ref-send {
-        width: 26px;
-        height: 26px;
+        width: 28px;
+        height: 28px;
         border-radius: 50%;
-        border: 1px solid rgba(255, 255, 255, 0.14) !important;
-        background: #3d3d42 !important;
-        color: #f4f4f6 !important;
+        border: 0 !important;
+        background: #f4f4f4 !important;
+        color: #141414 !important;
         box-shadow: none !important;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
       }
       #commitChrome.commit-panel-composer .composer-ref-tools .btn-commit.composer-ref-send:hover:not(:disabled) {
-        background: #4a4a52 !important;
+        background: #ffffff !important;
         filter: none !important;
         transform: none !important;
+      }
+      #commitChrome.commit-panel-composer .composer-ref-tools .btn-commit.composer-ref-send:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+      }
+      #commitChrome.commit-panel-composer .composer-ref-tools .btn-commit.composer-ref-send .composer-send-ico {
+        display: block;
+      }
+      #commitChrome.commit-panel-composer.composer-has-text .composer-mic-btn {
+        display: none;
+      }
+      #commitChrome.commit-panel-composer:not(.composer-has-text) .composer-ref-send {
+        display: none !important;
+      }
+      #commitChrome.commit-panel-composer:not(.composer-has-text) .composer-mic-btn {
+        display: inline-flex;
+        background: #1a1a1a;
+        border-color: rgba(255, 255, 255, 0.14);
+        color: #f0f0f0;
       }
       #commitChrome.commit-panel-composer .composer-spinner-btn {
         display: inline-flex;
         opacity: 0.9;
-        width: 26px;
-        height: 26px;
+        width: 28px;
+        height: 28px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.04);
       }
       #commitChrome.commit-panel-composer .composer-mic-btn {
-        width: 26px;
-        height: 26px;
+        width: 28px;
+        height: 28px;
         border-radius: 50%;
         border: 1px solid rgba(255, 255, 255, 0.14);
-        background: #3c3c3c;
-        color: #e8e8e8;
+        background: #1a1a1a;
+        color: #f0f0f0;
         box-shadow: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+      }
+      #commitChrome.commit-panel-composer .composer-mic-btn:hover {
+        background: #242424;
+      }
+      #commitChrome.commit-panel-composer .composer-mic-btn.is-listening {
+        background: #e81123;
+        border-color: #e81123;
+        color: #fff;
       }
       #commitChrome.commit-panel-composer .composer-ico-btn.icon-btn {
-        width: 26px;
-        height: 26px;
-        border-radius: 8px;
+        width: 28px;
+        height: 28px;
+        border-radius: 999px;
         border: 1px solid rgba(255, 255, 255, 0.1);
-        background: rgba(255, 255, 255, 0.05);
+        background: rgba(255, 255, 255, 0.04);
       }
       #commitChrome.commit-panel-composer .composer-usage-strip {
         margin: 0;
@@ -11633,6 +11717,19 @@
       }
 
       /* Cursor-style pills: single label + custom chevron (native arrow hidden) */
+      #commitChrome.commit-panel-composer .composer-bottom-left {
+        gap: 8px;
+        align-items: center;
+      }
+      #commitChrome.commit-panel-composer .composer-engine-pills {
+        gap: 6px;
+      }
+      #commitChrome.commit-panel-composer .ooo-models-trigger {
+        height: 28px;
+        min-height: 28px;
+        font-size: 12px;
+        gap: 4px;
+      }
       #commitChrome.commit-panel-composer .composer-pill--cursor-dd {
         position: relative;
         padding-right: 18px;
@@ -12323,7 +12420,7 @@
                       <div class="composer-files-empty">No files selected yet.</div>
                     </div>
                   </div>
-                  <div class="composer-ref-card">
+                  <div class="composer-ref-card composer-ref-card--cursor">
                     <div class="composer-input-zone composer-input-zone--thumbSlot">
                       <div
                         class="composer-context-thumb"
@@ -12334,14 +12431,25 @@
                       <textarea
                         id="composerBody"
                         class="composer-text"
-                        placeholder="Write a commit message for this vault…"
-                        title="Ctrl+Enter (⌘+Enter on Mac) to push when ready"
+                        placeholder="Send follow-up"
+                        title="Enter to send · Shift+Enter for new line · Ctrl+Enter also sends"
                         spellcheck="true"
                         rows="1"
                       ></textarea>
                     </div>
                     <div class="composer-bottom-bar composer-ref-footer no-drag">
                       <div class="composer-bottom-left">
+                        <button
+                          type="button"
+                          class="composer-plus-btn"
+                          id="btnComposerPlus"
+                          title="Add file or preview"
+                          aria-label="Add file or preview"
+                        >
+                          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                            <path fill="currentColor" d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5z" />
+                          </svg>
+                        </button>
                         <div class="composer-engine-pills" aria-label="Composer mode">
                           <div
                             class="ooo-models-wrap composer-intent-wrap"
@@ -12486,7 +12594,7 @@
                         <button type="button" class="composer-ico-btn icon-btn icon-btn--image" id="btnPickPreview" title="Preview image" aria-label="Preview image"></button>
                         <input id="primaryFile" type="file" accept=".3dm,.ai,.psd,.indd,.pdf,.png,.jpg,.jpeg,.webp,.gif,.mp4,.mov,.webm,.tiff,.tif" />
                         <input id="previewFile" type="file" accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.mp4,.mov,.webm" />
-                        <button type="button" class="composer-mic-btn" id="btnMicStub" title="Voice input (soon)" aria-label="Voice input">
+                        <button type="button" class="composer-mic-btn" id="btnMicStub" title="Voice input" aria-label="Voice input">
                           <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
                             <path
                               fill="currentColor"
@@ -12494,7 +12602,24 @@
                             />
                           </svg>
                         </button>
-                        <button type="button" class="btn-commit composer-ref-send" id="btnCreateCommit" title="Push to timeline">↑</button>
+                        <button
+                          type="button"
+                          class="btn-commit composer-ref-send"
+                          id="btnCreateCommit"
+                          title="Send"
+                          aria-label="Send"
+                        >
+                          <svg class="composer-send-ico" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                            <path
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="2.4"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              d="M12 19V5M6.5 10.5 12 5l5.5 5.5"
+                            />
+                          </svg>
+                        </button>
                       </div>
                     </div>
                   </div>
