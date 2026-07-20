@@ -1,5 +1,6 @@
 import { isResendConfigured } from "@/lib/email/resend";
 import { chatOpenUrl, sendChatEmailNotify } from "@/lib/email/send-chat-notify";
+import { createSocialNotification } from "@/lib/db/ii1-notifications";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { getProfileByUserId } from "@/lib/db/profiles";
 
@@ -53,19 +54,26 @@ async function peerUserIdForThread(threadId: string, senderId: string): Promise<
 }
 
 /**
- * Email the DM peer after a durable insert. Safe to call from `after()`.
- * Does not throw to the caller — failures are logged.
+ * Notify the DM peer after a durable insert: private in-app activity row + opaque email.
+ * Never includes message body. Safe to call from `after()`.
  */
 export async function notifyPlatformDmRecipient(input: {
   threadId: string;
   senderId: string;
-  body: string;
 }): Promise<void> {
   try {
-    if (!isResendConfigured()) return;
-
     const peerId = await peerUserIdForThread(input.threadId, input.senderId);
     if (!peerId || peerId === input.senderId) return;
+
+    await createSocialNotification({
+      recipientId: peerId,
+      actorId: input.senderId,
+      kind: "message",
+      targetId: input.threadId,
+      targetKind: "dm_thread",
+    });
+
+    if (!isResendConfigured()) return;
 
     const allowed = await recipientAllowsSystemNotifications(peerId);
     if (!allowed) return;
@@ -86,10 +94,10 @@ export async function notifyPlatformDmRecipient(input: {
 
     await sendChatEmailNotify({
       to: peerEmail,
-      subject: `New message from ${senderName} on ESI`,
+      subject: `You have a new message on ESI`,
       sender_name: senderName,
-      context_label: "sent you a direct message on II.I",
-      body: input.body,
+      context_label: "sent you a message on II.I",
+      body: "Open Messages to read it. Message content stays private.",
       open_url: chatOpenUrl(openPath),
       open_label: "Open messages",
     });

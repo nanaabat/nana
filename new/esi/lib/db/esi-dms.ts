@@ -1,3 +1,4 @@
+import { decryptDmBody, encryptDmBody } from "@/lib/chat/dm-crypto";
 import { sanitizeChatMessageBody } from "@/lib/chat/message-security";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { getProfileByHandle, getProfileByUserId } from "@/lib/db/profiles";
@@ -70,7 +71,7 @@ export async function listDmThreadsForUser(userId: string): Promise<EsiDmThreadS
       peerDisplayName: peer.display_name,
       peerAvatarUrl: peer.avatar_url ?? undefined,
       updatedAt: String(t.updated_at),
-      lastBody: last ? String(last.body) : undefined,
+      lastBody: last ? decryptDmBody(String(last.body)) : undefined,
       lastAt: last ? String(last.created_at) : undefined,
     });
   }
@@ -165,7 +166,7 @@ export async function listDmMessages(
     id: String(row.id),
     threadId: String(row.thread_id),
     senderId: String(row.sender_id),
-    body: String(row.body),
+    body: decryptDmBody(String(row.body)),
     createdAt: String(row.created_at),
   }));
 }
@@ -178,7 +179,8 @@ export async function sendDmMessage(opts: {
   if (!(await assertThreadParticipant(opts.threadId, opts.senderId))) {
     throw new Error("Forbidden");
   }
-  const body = sanitizeChatMessageBody(opts.body, 4000);
+  const plaintext = sanitizeChatMessageBody(opts.body, 4000);
+  const storedBody = encryptDmBody(plaintext);
   const admin = createSupabaseServiceRoleClient();
   if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
 
@@ -187,7 +189,7 @@ export async function sendDmMessage(opts: {
     .insert({
       thread_id: opts.threadId,
       sender_id: opts.senderId,
-      body,
+      body: storedBody,
     })
     .select("id, thread_id, sender_id, body, created_at")
     .single();
@@ -206,7 +208,7 @@ export async function sendDmMessage(opts: {
     id: String(data.id),
     threadId: String(data.thread_id),
     senderId: String(data.sender_id),
-    body: String(data.body),
+    body: plaintext,
     createdAt: String(data.created_at),
   };
 }

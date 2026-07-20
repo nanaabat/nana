@@ -44,6 +44,7 @@ const KIND_LABEL: Record<SocialNotificationKind, string> = {
   save: "saved your process",
   repost: "reposted your process",
   fork: "forked your vault",
+  message: "sent you a message",
 };
 
 export async function notifyEngagementRecipient(input: {

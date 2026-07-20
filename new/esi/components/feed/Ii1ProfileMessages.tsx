@@ -133,10 +133,10 @@ export function Ii1ProfileMessages({
               peerHandle ||
               "someone";
             showBrowserChatNotification({
-              title: `Message from @${peer}`,
-              body: m.body,
+              title: `New message from @${peer}`,
+              body: "Open Messages to read it.",
               tag: `esi-dm-${m.id}`,
-              href: "/explore/profile",
+              href: "/explore/profile?messages=1",
             });
           }
         }

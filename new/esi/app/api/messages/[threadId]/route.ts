@@ -62,7 +62,6 @@ export async function POST(request: Request, context: RouteContext) {
         await notifyPlatformDmRecipient({
           threadId,
           senderId: user.id,
-          body: message.body,
         });
       } catch (err) {
         console.error("[messages] background notify failed", err);

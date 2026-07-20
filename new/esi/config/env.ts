@@ -160,4 +160,9 @@ export const env = {
    * "1" allows training/fine-tune ingest of user content. Keep unset; requires AI enabled + consent.
    */
   ESI_CHRONICLE_TRAINING_INGEST: getEnv("ESI_CHRONICLE_TRAINING_INGEST"),
+  /**
+   * Optional 32-byte key for platform DM at-rest encryption (64 hex chars, or base64 of 32 bytes).
+   * When unset, a key is derived from SUPABASE_SERVICE_ROLE_KEY so DMs still encrypt in deploy envs.
+   */
+  ESI_DM_ENCRYPTION_KEY: getEnv("ESI_DM_ENCRYPTION_KEY"),
 };
