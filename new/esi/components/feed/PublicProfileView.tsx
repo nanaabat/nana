@@ -1,7 +1,7 @@
 import { Ii1DesktopShell } from "@/components/feed/Ii1DesktopShell";
 import { Ii1ProfileView } from "@/components/feed/Ii1ProfileView";
 import type { PublicProjectSummary } from "@/lib/portfolio/build-public-feed";
-import type { SocialCounts, SocialStanceType } from "@/lib/social/relationship-types";
+import type { EngagementReceivedCounts, SocialCounts, SocialStanceType } from "@/lib/social/relationship-types";
 import type { PrivateProfile, ProfileMoment, PublicProfile, PublicPulseSummary } from "@/types/profile";
 
 type PublicProfileViewProps = {
@@ -17,13 +17,14 @@ type PublicProfileViewProps = {
   initialLikedIds?: string[];
   pinnedProjectIds?: string[];
   socialCounts?: SocialCounts;
+  engagementReceived?: EngagementReceivedCounts;
   viewerFollowing?: boolean;
   viewerStance?: SocialStanceType | null;
   canRelate?: boolean;
   viewerSignedIn?: boolean;
 };
 
-/** Every account (free or paid) gets the GitHub × Instagram hybrid profile. */
+/** Every account (free or paid) gets the GitHub x Instagram hybrid profile. */
 export function PublicProfileView({
   profile,
   privateProfile,
@@ -36,6 +37,7 @@ export function PublicProfileView({
   initialLikedIds,
   pinnedProjectIds,
   socialCounts,
+  engagementReceived,
   viewerFollowing,
   viewerStance,
   canRelate,
@@ -56,6 +58,7 @@ export function PublicProfileView({
         initialLikedIds={initialLikedIds}
         pinnedProjectIds={pinnedProjectIds}
         socialCounts={socialCounts}
+        engagementReceived={engagementReceived}
         viewerFollowing={viewerFollowing}
         viewerStance={viewerStance}
         canRelate={canRelate}
