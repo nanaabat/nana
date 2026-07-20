@@ -9,7 +9,7 @@ import {
   ensureProfileForUser,
   getProfileByUserId,
   listPublicMomentsForUser,
-  listPublicProjectsForUser,
+  listProfileProjectsForViewer,
   profileNeedsOnboarding,
 } from "@/lib/db/profiles";
 import { emptySocialCounts, getSocialCountsForUser } from "@/lib/db/social-edges";
@@ -50,7 +50,7 @@ export default async function PortfolioProfilePage() {
   const [momentsRaw, publicProjects, pulse, initialSavedIds, initialLikedIds, socialCounts] =
     await Promise.all([
       listPublicMomentsForUser(row.user_id),
-      listPublicProjectsForUser(row.user_id),
+      listProfileProjectsForViewer(row.user_id, { viewerIsOwner: true }),
       getPublicPulseSummary(row.user_id).catch(() => null),
       listSavedIds(user.id).catch(() => [] as string[]),
       listLikedIds(user.id).catch(() => [] as string[]),

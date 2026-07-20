@@ -161,8 +161,9 @@ export function ForkVaultModal({
             Fork vault
           </h2>
           <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-            Creates your own vault with History copied in. Never hollow: Echo-linked tips need Open
-            Exact from Rhino. Zip rejoins to the parent later.
+            Creates your own vault with full History and tip files so you can open the same CAD host
+            (Rhino / Revit / etc.) via Open Exact. Private forks still appear on your profile for you
+            only; make them public anytime. Echo-linked tips need the host package (never hollow).
           </p>
         </div>
 
@@ -209,9 +210,9 @@ export function ForkVaultModal({
               }
               disabled={loading}
             >
-              <option value="private">Private</option>
-              <option value="unlisted">Unlisted</option>
-              <option value="public">Public</option>
+              <option value="private">Private (you + your profile)</option>
+              <option value="unlisted">Unlisted (link only)</option>
+              <option value="public">Public (everyone on your profile)</option>
             </select>
           </div>
 
