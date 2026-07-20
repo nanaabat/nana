@@ -9,6 +9,10 @@ import {
   markSocialNotificationsRead,
 } from "@/lib/db/ii1-notifications";
 import { ensureProfileForUser, getProfileByUserId, listMomentsForUser } from "@/lib/db/profiles";
+import {
+  activityHrefForNotification,
+  resolveMomentIdsForNotifications,
+} from "@/lib/social/activity-href";
 
 export const dynamic = "force-dynamic";
 
@@ -40,16 +44,19 @@ export default async function PortfolioActivityPage() {
   ]);
 
   const items: Ii1ActivityItem[] = [];
+  const momentByCommentId = await resolveMomentIdsForNotifications(notifications);
 
   for (const n of notifications) {
     const who = n.actorHandle ?? "someone";
     const verb = KIND_TEXT[n.kind] ?? "engaged with your work";
-    const href =
-      n.kind === "message"
-        ? `/explore/profile?messages=1&with=${encodeURIComponent(who)}`
-        : n.targetKind === "project"
-          ? `/projects/${n.targetId}`
-          : `/u/${handle}#ii1-post-${n.targetId}`;
+    const href = activityHrefForNotification({
+      kind: n.kind,
+      targetId: n.targetId,
+      targetKind: n.targetKind,
+      recipientHandle: handle,
+      actorHandle: n.actorHandle,
+      momentId: momentByCommentId.get(n.targetId) ?? null,
+    });
     items.push({
       id: `notif-${n.id}`,
       who,

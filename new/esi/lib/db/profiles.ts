@@ -284,6 +284,10 @@ export type ProfileHandleSearchHit = {
   avatar_url: string | null;
 };
 
+export type ExploreProfileSearchHit = ProfileHandleSearchHit & {
+  tagline: string;
+};
+
 /** Prefix typeahead for vault collaborator invite (onboarded profiles only). */
 export async function searchProfilesByHandlePrefix(
   query: string,
@@ -318,6 +322,76 @@ export async function searchProfilesByHandlePrefix(
         ? String((row as { avatar_url: string }).avatar_url)
         : null,
   }));
+}
+
+/**
+ * Public explore search: handle prefix/contains + display name contains.
+ * Used by II.I Search (Instagram / TikTok / Snapchat result layouts).
+ */
+export async function searchExploreProfiles(
+  query: string,
+  limit = 12
+): Promise<ExploreProfileSearchHit[]> {
+  const adminOrNull = createSupabaseServiceRoleClient();
+  if (!adminOrNull) return [];
+  const db = adminOrNull;
+
+  const raw = query.replace(/^@+/, "").trim();
+  if (raw.length < 1) return [];
+
+  const take = Math.min(Math.max(limit, 1), 20);
+  const handleQ = normalizeProfileHandle(raw);
+  const safeContains = raw.replace(/[%_,]/g, "").slice(0, 40);
+  const byId = new Map<string, ExploreProfileSearchHit>();
+
+  function mapRow(row: Record<string, unknown>): ExploreProfileSearchHit {
+    return {
+      user_id: String(row.user_id),
+      handle: String(row.handle),
+      display_name: String(row.display_name || ""),
+      avatar_url: row.avatar_url != null ? String(row.avatar_url) : null,
+      tagline: String(row.tagline || ""),
+    };
+  }
+
+  async function pull(filter: {
+    column: "handle" | "display_name";
+    pattern: string;
+  }) {
+    const { data, error } = await db
+      .from("esi_profiles")
+      .select("user_id, handle, display_name, avatar_url, tagline")
+      .eq("onboarding_complete", true)
+      .ilike(filter.column, filter.pattern)
+      .order("handle", { ascending: true })
+      .limit(take);
+
+    if (error) {
+      if (isMissingTable(error.message)) return;
+      throw new Error(error.message);
+    }
+    for (const row of data ?? []) {
+      const hit = mapRow(row as Record<string, unknown>);
+      if (!byId.has(hit.user_id)) byId.set(hit.user_id, hit);
+    }
+  }
+
+  try {
+    if (handleQ.length >= 1) {
+      await pull({ column: "handle", pattern: `${handleQ}%` });
+      if (byId.size < take) {
+        await pull({ column: "handle", pattern: `%${handleQ}%` });
+      }
+    }
+    if (safeContains.length >= 1 && byId.size < take) {
+      await pull({ column: "display_name", pattern: `%${safeContains}%` });
+    }
+  } catch (e) {
+    if (e instanceof Error && isMissingTable(e.message)) return [];
+    throw e;
+  }
+
+  return Array.from(byId.values()).slice(0, take);
 }
 
 export async function updateProfileForUser(

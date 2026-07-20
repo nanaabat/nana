@@ -8,6 +8,10 @@ import {
   markSocialNotificationsRead,
 } from "@/lib/db/ii1-notifications";
 import { ensureProfileForUser, getProfileByUserId, listMomentsForUser } from "@/lib/db/profiles";
+import {
+  activityHrefForNotification,
+  resolveMomentIdsForNotifications,
+} from "@/lib/social/activity-href";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +33,7 @@ export default async function ExploreActivityPage() {
       <div className="ii1-profile ii1-profile--setup">
         <h1 className="ii1-profile__setup-title">Activity</h1>
         <p className="ii1-profile__setup-lede">
-          Sign in to see likes, saves, message alerts, and publishes without leaving Explore.
+          Sign in to see likes, comments, forks, message alerts, and publishes without leaving Explore.
         </p>
         <Link
           href="/login?next=/explore/activity"
@@ -53,16 +57,19 @@ export default async function ExploreActivityPage() {
   ]);
 
   const items: Ii1ActivityItem[] = [];
+  const momentByCommentId = await resolveMomentIdsForNotifications(notifications);
 
   for (const n of notifications) {
     const who = n.actorHandle ?? "someone";
     const verb = KIND_TEXT[n.kind] ?? "engaged with your work";
-    const href =
-      n.kind === "message"
-        ? `/explore/profile?messages=1&with=${encodeURIComponent(who)}`
-        : n.targetKind === "project"
-          ? `/projects/${n.targetId}`
-          : `/u/${handle}#ii1-post-${n.targetId}`;
+    const href = activityHrefForNotification({
+      kind: n.kind,
+      targetId: n.targetId,
+      targetKind: n.targetKind,
+      recipientHandle: handle,
+      actorHandle: n.actorHandle,
+      momentId: momentByCommentId.get(n.targetId) ?? null,
+    });
     items.push({
       id: `notif-${n.id}`,
       who,

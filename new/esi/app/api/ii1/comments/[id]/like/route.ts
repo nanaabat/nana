@@ -46,8 +46,8 @@ export async function POST(
             recipientId: result.commentAuthorId,
             actorId: user.id,
             kind: "comment_like",
-            targetId: commentId,
-            targetKind: "comment",
+            targetId: result.momentId,
+            targetKind: "moment",
           });
         } catch (err) {
           console.error("[comment-like] notify failed", err);
