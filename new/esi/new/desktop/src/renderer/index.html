@@ -5701,7 +5701,7 @@
         border-radius: 8px;
         border: 1px solid rgba(255, 255, 255, 0.1);
         background: #1e1e1e;
-        overflow: hidden;
+        overflow: visible;
         display: flex;
         flex-direction: column;
         flex: 0 0 auto;
@@ -8779,6 +8779,10 @@
         border: 0;
         box-shadow: none;
       }
+      #workspaceMain.sheet-composer-dock #sheetComposerHost {
+        overflow: visible;
+        z-index: 40;
+      }
       #workspaceMain.sheet-composer-dock #sheetComposerHost #commitChrome .composer-ref-card {
         border-radius: 999px !important;
         border: 1px solid rgba(255, 255, 255, 0.14) !important;
@@ -8789,6 +8793,7 @@
         max-height: 300px !important;
         flex-direction: column !important;
         align-items: stretch !important;
+        overflow: visible !important;
       }
       #workspaceMain.sheet-composer-dock #sheetComposerHost #commitChrome .composer-ref-card.composer-ref-card--has-attach {
         border-radius: 22px !important;
@@ -11510,7 +11515,8 @@
         border-radius: 999px;
         min-height: 44px;
         max-height: 320px;
-        overflow: hidden;
+        /* visible so Seal/Ask + OOO model menus are not clipped above the pill */
+        overflow: visible;
         padding: 5px 7px 5px 6px;
         box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
         transition:
@@ -11897,6 +11903,27 @@
         align-items: center;
         z-index: 20;
       }
+      #commitChrome.commit-panel-composer.composer-picker-open,
+      #commitChrome.commit-panel-composer.composer-picker-open .composer-ref-card,
+      #commitChrome.commit-panel-composer.composer-picker-open .ooo-models-wrap {
+        overflow: visible !important;
+        z-index: 80;
+      }
+      #sheetComposerHost:has(#commitChrome.composer-picker-open) {
+        z-index: 90;
+        overflow: visible;
+      }
+      .composer-inline-status {
+        margin: 0 0 6px;
+        padding: 4px 10px;
+        font-size: 12px;
+        line-height: 1.35;
+        color: #e8e8e8;
+        text-align: center;
+      }
+      .composer-inline-status.hidden {
+        display: none !important;
+      }
       .ooo-models-pill {
         position: relative;
         padding-right: 18px;
@@ -11956,7 +11983,7 @@
         border: 1px solid rgba(255, 255, 255, 0.08);
         background: #121212;
         box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65);
-        z-index: 50;
+        z-index: 120;
       }
       .ooo-models-panel-title {
         font-size: 12px;
@@ -12499,6 +12526,7 @@
             <div class="commit-panel-body">
               <div class="commit-editor-area">
                 <div id="commitChrome" class="commit-panel-composer">
+                  <div id="composerInlineStatus" class="composer-inline-status hidden no-drag" aria-live="polite"></div>
                   <!-- Cursor-style: file row above the main rounded input -->
                   <div class="composer-ref-top no-drag">
                     <div class="composer-ref-top-left">
@@ -12577,10 +12605,10 @@
                           <div
                             class="ooo-models-wrap composer-intent-wrap"
                             id="composerIntentWrap"
-                            title="Composer mode · Commit (default) or Ask"
+                            title="Composer mode · Seal (default) or Ask"
                           >
                             <select id="composerIntent" class="ooo-version-native" aria-label="Composer mode" tabindex="-1">
-                              <option value="commit" selected>Commit</option>
+                              <option value="commit" selected>Seal</option>
                               <option value="ask">Ask</option>
                             </select>
                             <div class="composer-pill composer-pill--intent composer-pill--cursor-dd ooo-models-pill intent-models-pill">
@@ -12592,7 +12620,7 @@
                                 aria-haspopup="listbox"
                                 aria-controls="composerIntentPanel"
                               >
-                                <span id="composerIntentTriggerLabel">Commit</span>
+                                <span id="composerIntentTriggerLabel">Seal</span>
                                 <span class="composer-pill-chev composer-pill-chev--arrow" aria-hidden="true"></span>
                               </button>
                               <div
@@ -12603,13 +12631,13 @@
                               >
                                 <div class="ooo-models-panel-title">Composer mode</div>
                                 <p class="ooo-models-panel-hint">
-                                  <strong>Commit</strong> · vault timeline note (default). <strong>Ask</strong> · short help
+                                  <strong>Seal</strong> · stamp the open file into Chronicle (default). <strong>Ask</strong> · short help
                                   for using this desktop (what to click); works offline · not chat AI.
                                 </p>
                                 <div class="ooo-models-list" id="composerIntentList" role="listbox">
                                   <button type="button" class="ooo-models-row intent-mode-row" role="option" data-value="commit">
-                                    <span class="ooo-models-row-main">Commit</span>
-                                    <span class="ooo-models-row-sub">Vault timeline note</span>
+                                    <span class="ooo-models-row-main">Seal</span>
+                                    <span class="ooo-models-row-sub">Seal open file to Chronicle</span>
                                     <span class="ooo-models-check" aria-hidden="true">✓</span>
                                   </button>
                                   <button type="button" class="ooo-models-row intent-mode-row" role="option" data-value="ask">

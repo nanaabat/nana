@@ -52,13 +52,18 @@ const PUSH_HISTORY_CAP = 80;
 /** Hosted Esi web app docs entry (Next `app/docs`; welcome is the default landing). */
 const ESI_WEB_DOCS_PATH = "/docs/get-started/welcome";
 
+function composerIsSheetDocked() {
+  return Boolean($("commitChrome")?.closest("#sheetComposerHost"));
+}
+
 function syncIntentComposerChrome() {
   const body = $("composerBody");
   const intent = $("composerIntent");
   const mode = intent?.value === "commit" ? "commit" : "ask";
   if (body) {
-    const inSheet = Boolean($("commitChrome")?.closest("#sheetComposerHost"));
-    if (inSheet) body.placeholder = "Send follow-up";
+    const inSheet = composerIsSheetDocked();
+    if (inSheet && mode !== "ask") body.placeholder = "Seal note (optional) · Enter to Seal";
+    else if (inSheet) body.placeholder = "Ask about this file…";
     else if (mode === "ask") body.placeholder = "Ask Desk anything…";
     else body.placeholder = "Plan, @ for context, / for commands";
   }
@@ -67,9 +72,28 @@ function syncIntentComposerChrome() {
 
 /** Labels for the intent dropdown. */
 const INTENT_PICKER_META = {
-  commit: { main: "Commit", sub: "Vault timeline note" },
+  commit: { main: "Seal", sub: "Seal open file to Chronicle" },
   ask: { main: "Ask", sub: "Question-first" },
 };
+
+/** Status visible in sheet dock (side panel status is hidden there). */
+function setComposerSurfaceStatus(msg) {
+  const text = String(msg || "").trim();
+  const inline = $("composerInlineStatus");
+  if (inline) {
+    inline.textContent = text;
+    inline.classList.toggle("hidden", !text);
+  }
+  const side = $("commitStatus");
+  if (side && text) side.textContent = text;
+  if (text && typeof setComposerChat === "function") {
+    try {
+      setComposerChat(text, 8000);
+    } catch {
+      /* setComposerChat may be unavailable during early boot */
+    }
+  }
+}
 
 function syncComposerIntentPickerFromSelect() {
   const sel = $("composerIntent");
@@ -89,6 +113,13 @@ function syncComposerIntentPickerFromSelect() {
 function closeComposerIntentPanel() {
   $("composerIntentPanel")?.classList.add("hidden");
   $("composerIntentTrigger")?.setAttribute("aria-expanded", "false");
+  if ($("oooModelsPanel")?.classList.contains("hidden") !== false) {
+    setComposerPickerOpen(false);
+  }
+}
+
+function setComposerPickerOpen(open) {
+  $("commitChrome")?.classList.toggle("composer-picker-open", Boolean(open));
 }
 
 function openComposerIntentPanel() {
@@ -97,6 +128,7 @@ function openComposerIntentPanel() {
   closeOooModelsPanel();
   p.classList.remove("hidden");
   $("composerIntentTrigger")?.setAttribute("aria-expanded", "true");
+  setComposerPickerOpen(true);
 }
 
 function bindComposerIntentPicker() {
@@ -217,8 +249,10 @@ function openOooModelsPanel() {
   p.classList.remove("hidden");
   $("oooVersionTrigger")?.setAttribute("aria-expanded", "true");
   oooHostModelPanelOpen = true;
+  setComposerPickerOpen(true);
   restartOooHostModelPollTimer();
-  void loadOooHostModelsFromSession();
+  // Refresh list quietly; prefer local selection so the menu does not snap back.
+  void loadOooHostModelsFromSession({ quiet: true, preferLocal: true });
   const s = $("oooModelsSearch");
   if (s) {
     s.value = "";
@@ -232,6 +266,9 @@ function closeOooModelsPanel() {
   const t = $("oooVersionTrigger");
   if (t) t.setAttribute("aria-expanded", "false");
   oooHostModelPanelOpen = false;
+  if ($("composerIntentPanel")?.classList.contains("hidden") !== false) {
+    setComposerPickerOpen(false);
+  }
   if (oooHostModelSyncTimer) restartOooHostModelPollTimer();
 }
 
@@ -351,6 +388,7 @@ async function selectOooHostModel(modelId) {
 async function loadOooHostModelsFromSession(opts = {}) {
   if (!state.token) return;
   const quiet = Boolean(opts.quiet);
+  const preferLocal = Boolean(opts.preferLocal);
   try {
     const path = quiet ? "/api/ooo/host-model" : "/api/ooo/session";
     const res = await apiFetch(path, {
@@ -364,7 +402,12 @@ async function loadOooHostModelsFromSession(opts = {}) {
       : oooHostModelsState.models;
     if (Array.isArray(data.host_models)) oooHostModelsState.models = data.host_models;
     if (data.versions) oooHostModelsState.versions = data.versions || null;
+    const localId = String(readLocalHostModelId() || oooHostModelsState.activeId || "").trim();
     const pick =
+      (preferLocal && localId && list.find((m) => m.id === localId && m.entitled)?.id) ||
+      (localId &&
+        oooHostModelPanelOpen &&
+        list.find((m) => m.id === localId && m.entitled)?.id) ||
       (data.active_host_model_id &&
         list.find((m) => m.id === data.active_host_model_id && m.entitled)?.id) ||
       data.default_host_model_id ||
@@ -1510,23 +1553,73 @@ function gosMomentIdFromFrame(frame) {
  * GOS Seal: store the composer primary CAD sheet as content-addressed pieces,
  * then stamp Chronicle (+ optional image) so any point can be pulled exactly.
  */
+async function ensurePrimaryFromActiveSheet() {
+  if (!state.projectId) return { ok: false, reason: "no_project" };
+  const files = getIntentFilesForActiveTab();
+  if (!files) return { ok: false, reason: "no_files_slot" };
+  if (files.primaryFile) {
+    return {
+      ok: true,
+      relativePath:
+        String(files.primaryFile.__relativePath || files.primaryFile.name || "").replace(/\\/g, "/") ||
+        "sheet.bin",
+    };
+  }
+  const ui = getProjectArtifactUi(state.projectId);
+  const relativePath = String(ui?.activeSheetPath || "")
+    .replace(/\\/g, "/")
+    .replace(/^\/+/, "")
+    .trim();
+  if (!relativePath || relativePath.includes("..")) {
+    return autoAttachPrimaryFromLinkedVault();
+  }
+  const root = getVaultLinkedPath(state.projectId);
+  if (!root) return { ok: false, reason: "no_linked_folder" };
+  const api = window.esiDesktopApi;
+  if (!api?.readBinaryFileInFolder) return { ok: false, reason: "api_unavailable" };
+  const raw = await api.readBinaryFileInFolder({ folderPath: root, relativePath }).catch(() => null);
+  if (!raw?.ok || !raw.base64) return { ok: false, reason: "read_failed" };
+  const bytes = decodeBase64ToUint8Array(raw.base64);
+  const filename = String(raw.filename || relativePath.split("/").pop() || "sheet.bin");
+  const type = String(raw.mime || "application/octet-stream");
+  const mtime = Number(raw.mtimeMs || Date.now());
+  const file = new File([bytes], filename, { type, lastModified: mtime });
+  file.__relativePath = relativePath;
+  files.primaryFile = file;
+  updateFilesCountLabel();
+  return { ok: true, relativePath };
+}
+
 async function handleGosSeal() {
-  const el = $("commitStatus");
   if (!window.EsiGos?.sealSheet) {
-    if (el) el.textContent = "GOS client not loaded.";
+    setComposerSurfaceStatus("GOS client not loaded.");
     return;
   }
   if (!state.token) {
-    if (el) el.textContent = "Sign in to use GOS Seal.";
+    setComposerSurfaceStatus("Sign in to use Seal.");
     return;
   }
   if (!state.projectId) {
-    if (el) el.textContent = "Select a vault first.";
+    setComposerSurfaceStatus("Select a vault first.");
     return;
   }
-  const { primaryFile, previewFile } = getIntentFilesForActiveTab();
+  let { primaryFile, previewFile } = getIntentFilesForActiveTab();
   if (!primaryFile) {
-    if (el) el.textContent = "Attach a primary CAD file, then GOS Seal.";
+    const attach = await ensurePrimaryFromActiveSheet();
+    if (!attach.ok) {
+      setComposerSurfaceStatus(
+        attach.reason === "no_linked_folder"
+          ? "Link a local folder to this vault, then Seal."
+          : attach.reason === "read_failed"
+            ? "Could not read the open file. Re-open it from the vault tree."
+            : "Open a file in this vault, then press Enter to Seal."
+      );
+      return;
+    }
+    ({ primaryFile, previewFile } = getIntentFilesForActiveTab());
+  }
+  if (!primaryFile) {
+    setComposerSurfaceStatus("Open a file in this vault, then press Enter to Seal.");
     return;
   }
   const label =
@@ -1534,9 +1627,9 @@ async function handleGosSeal() {
     `Seal ${primaryFile.name || "sheet"}`;
   const sheetKey =
     relativePathForCommittedFile(primaryFile) ||
-    String(primaryFile.name || "sheet.bin").replace(/\\/g, "/");
+    String(primaryFile.__relativePath || primaryFile.name || "sheet.bin").replace(/\\/g, "/");
 
-  if (el) el.textContent = "GOS Seal: hashing and uploading pieces…";
+  setComposerSurfaceStatus("Sealing… hashing and uploading pieces.");
   appendCommitActivityLine(`GOS Seal started: ${sheetKey}`);
   try {
     const buf = await primaryFile.arrayBuffer();
@@ -1548,7 +1641,7 @@ async function handleGosSeal() {
       sheetKey,
       label,
     });
-    let msg = `GOS Sealed ${sheetKey} (uploaded ${result.uploaded_bytes} B, reused ${result.reused_bytes} B) · moment ${String(result.moment_id || "").slice(0, 8)}`;
+    let msg = `Sealed ${sheetKey} (uploaded ${result.uploaded_bytes} B, reused ${result.reused_bytes} B) · moment ${String(result.moment_id || "").slice(0, 8)}`;
     if (result.concurrent) {
       msg += ` · concurrent lane ${result.lane_key || ""}`;
       if (result.concurrent_message) msg += ` · ${result.concurrent_message}`;
@@ -1571,16 +1664,17 @@ async function handleGosSeal() {
         previewFile: imageCtx,
       });
       msg += imageCtx ? " · Chronicle + image stamped" : " · Chronicle stamped";
+      if (state.projectId) void refreshSheetChronicle(state.projectId, { preserveIndex: false }).catch(() => null);
     } catch (bridgeErr) {
       const be = bridgeErr?.message || String(bridgeErr);
       msg += ` · Chronicle stamp failed: ${be}`;
       appendCommitActivityLine(`GOS Seal Chronicle stamp failed: ${be}`);
     }
-    if (el) el.textContent = msg;
+    setComposerSurfaceStatus(msg);
     appendCommitActivityLine(msg);
   } catch (e) {
     const err = e?.message || String(e);
-    if (el) el.textContent = `GOS Seal failed: ${err}`;
+    setComposerSurfaceStatus(`Seal failed: ${err}`);
     appendCommitActivityLine(`GOS Seal failed: ${err}`);
   }
 }
@@ -2147,7 +2241,7 @@ let vaultQuickAddrMode = "name";
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
 /** Keep in sync with package.json · fallback when IPC version is unavailable. */
-const DESK_PACKAGE_VERSION = "0.7.85";
+const DESK_PACKAGE_VERSION = "0.7.86";
 const LS_DESK_WHATS_NEW = "esi.desk.whatsNewSeenVersion";
 /** @type {"update"|"whatsnew"|null} */
 let deskAnnounceMode = null;
@@ -3842,32 +3936,44 @@ function composerAttachedImageFile() {
   return null;
 }
 
-/** Text or image attachment counts as sendable (Cursor-style ↑ visibility). */
+function composerHasOpenSheetFile() {
+  if (!state.projectId) return false;
+  const files = typeof getIntentFilesForActiveTab === "function" ? getIntentFilesForActiveTab() : null;
+  if (files?.primaryFile) return true;
+  const ui = typeof getProjectArtifactUi === "function" ? getProjectArtifactUi(state.projectId) : null;
+  return Boolean(String(ui?.activeSheetPath || "").trim());
+}
+
+/** Text, image, or (on sheet) open file counts as sendable. */
 function composerHasSendableContent() {
   const ta = $("composerBody");
   if ((ta?.value || "").trim()) return true;
-  return Boolean(composerAttachedImageFile());
+  if (composerAttachedImageFile()) return true;
+  if (composerIsSheetDocked() && composerHasOpenSheetFile()) return true;
+  return false;
 }
 
-/** Cursor pattern: empty → mic primary; text or image → white send arrow. */
+/** Cursor pattern: empty → mic primary; text / image / open sheet → white send arrow. */
 function syncComposerSendChrome() {
   const chrome = $("commitChrome");
   const ta = $("composerBody");
   const send = $("btnCreateCommit");
   const plus = $("btnComposerPlus");
   if (!chrome || !ta) return;
-  const hasText = Boolean((ta.value || "").trim());
   const hasImage = Boolean(composerAttachedImageFile());
-  const hasSendable = hasText || hasImage;
+  const hasSendable = composerHasSendableContent();
   chrome.classList.toggle("composer-has-text", hasSendable);
   plus?.classList.toggle("has-image", hasImage);
   if (send) {
     const intent = $("composerIntent")?.value === "ask" ? "ask" : "commit";
+    const inSheet = composerIsSheetDocked();
     send.title = hasSendable
       ? intent === "ask"
         ? "Ask Desk (Enter)"
-        : "Send to Chronicle (Enter)"
-      : "Send (Enter)";
+        : inSheet
+          ? "Seal open file (Enter)"
+          : "Seal to Chronicle (Enter)"
+      : "Seal (Enter)";
     send.setAttribute("aria-label", send.title);
   }
 }
@@ -3877,13 +3983,16 @@ function tryComposerSendFromKeyboard(e) {
   if (!e || e.isComposing || e.keyCode === 229) return false;
   const isEnter = e.key === "Enter" || e.code === "Enter" || e.code === "NumpadEnter";
   if (!isEnter || e.altKey) return false;
-  const ta = $("composerBody");
-  if (!ta || document.activeElement !== ta) return false;
+  // Bound on #composerBody keydown. Do not re-check activeElement (IME/UI races).
 
   if (e.ctrlKey || e.metaKey) {
     e.preventDefault();
     if (!composerHasSendableContent()) {
-      if (commitStatus) commitStatus.textContent = "Add a note or attach an image first.";
+      setComposerSurfaceStatus(
+        composerIsSheetDocked()
+          ? "Open a file in this vault, then press Enter to Seal."
+          : "Add a note or attach an image first."
+      );
       return true;
     }
     void handleComposerPrimaryAction();
@@ -3896,15 +4005,20 @@ function tryComposerSendFromKeyboard(e) {
   if (slashHandled) return true;
 
   e.preventDefault();
-  if (!composerHasSendableContent()) return true;
-  // Do not gate on btn.disabled: primary action already validates vault/session and shows status.
+  if (!composerHasSendableContent()) {
+    setComposerSurfaceStatus(
+      composerIsSheetDocked()
+        ? "Open a file in this vault, then press Enter to Seal."
+        : "Add a Seal note or attach an image first."
+    );
+    return true;
+  }
   void handleComposerPrimaryAction();
   return true;
 }
 
 function defaultComposerPlaceholder() {
-  const inSheet = Boolean($("commitChrome")?.closest("#sheetComposerHost"));
-  if (inSheet) return "Send follow-up";
+  if (composerIsSheetDocked()) return "Seal note (optional) · Enter to Seal";
   return "Plan, @ for context, / for commands";
 }
 
@@ -6407,7 +6521,9 @@ function openSheetWorkspace(projectId, sheet) {
   // Compact Chronicle + floating Cursor-style commit text box (in-column host).
   setSheetComposerDock(true);
   const body = $("composerBody");
-  if (body) body.placeholder = "Send follow-up";
+  if (body) body.placeholder = defaultComposerPlaceholder();
+  syncComposerIntentPickerFromSelect();
+  syncComposerSendChrome();
   // Sync immediately (not only rAF) so the Chronicle shell is visible on first click.
   syncSheetWorkspaceUi(pid);
   // Paint card synchronously (cached/empty) so the stage is never blank while history loads.
@@ -12824,9 +12940,25 @@ async function handleComposerPrimaryAction() {
   saveDomToActiveTab();
   if (intentKeyForActiveTab() === "ask") {
     await handleComposerAsk();
-  } else {
-    await handleCreateCommit();
+    return;
   }
+  // On a vault file / Chronicle sheet: Enter and ↑ Seal that file (not legacy commit).
+  if (composerIsSheetDocked()) {
+    const attach = await ensurePrimaryFromActiveSheet();
+    if (!attach.ok) {
+      setComposerSurfaceStatus(
+        attach.reason === "no_linked_folder"
+          ? "Link a local folder to this vault, then Seal."
+          : attach.reason === "read_failed"
+            ? "Could not read the open file. Re-open it from the vault tree."
+            : "Open a file in this vault, then press Enter to Seal."
+      );
+      return;
+    }
+    await handleGosSeal();
+    return;
+  }
+  await handleCreateCommit();
 }
 
 async function handleCreateCommit() {
