@@ -11,6 +11,8 @@ type RailProfileDockProps = {
   userEmail: string;
   planLabel: string;
   isAdmin?: boolean;
+  /** Public profile photo from esi_profiles.avatar_url */
+  avatarUrl?: string | null;
 };
 
 function initialFor(name: string, email: string): string {
@@ -61,6 +63,7 @@ export function RailProfileDock({
   userEmail,
   planLabel,
   isAdmin = false,
+  avatarUrl: avatarUrlProp = null,
 }: RailProfileDockProps) {
   const router = useRouter();
   const nameMenuId = useId();
@@ -69,6 +72,7 @@ export function RailProfileDock({
   const [nameOpen, setNameOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
   const [canSignOut, setCanSignOut] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(avatarUrlProp);
 
   const displayName = userName || userEmail;
   const initial = initialFor(userName, userEmail);
@@ -78,6 +82,30 @@ export function RailProfileDock({
   useEffect(() => {
     setCanSignOut(isSupabaseConfigured());
   }, []);
+
+  useEffect(() => {
+    setAvatarUrl(avatarUrlProp);
+  }, [avatarUrlProp]);
+
+  useEffect(() => {
+    if (avatarUrlProp) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/me", { credentials: "include" });
+        if (!res.ok) return;
+        const json = (await res.json()) as { avatarUrl?: string | null };
+        if (!cancelled && typeof json.avatarUrl === "string" && json.avatarUrl.trim()) {
+          setAvatarUrl(json.avatarUrl.trim());
+        }
+      } catch {
+        /* keep initials */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [avatarUrlProp]);
 
   useEffect(() => {
     if (!nameOpen && !planOpen) return;
@@ -116,7 +144,12 @@ export function RailProfileDock({
     <div className="esi-rail-dock" ref={rootRef}>
       <div className="esi-rail-dock__row">
         <span className="esi-workspace__rail-avatar" aria-hidden>
-          {initial}
+          {avatarUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={avatarUrl} alt="" className="esi-workspace__rail-avatar-img" />
+          ) : (
+            initial
+          )}
         </span>
         <div className="esi-rail-dock__text">
           <button
