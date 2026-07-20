@@ -2208,6 +2208,8 @@ const state = {
   webAppReleaseDate: null,
   userDisplayName: null,
   userEmail: null,
+  /** From GET /api/me · esi_profiles.avatar_url */
+  userAvatarUrl: null,
   /** TIME MACHINE / GET /api/projects */
   projectsLoading: false,
   projectsError: null,
@@ -2308,10 +2310,13 @@ function loadPersistedProfile() {
       state.userDisplayName =
         typeof j.displayName === "string" && j.displayName.trim() ? j.displayName.trim() : null;
       state.userEmail = typeof j.email === "string" && j.email.trim() ? j.email.trim() : null;
+      // Avatars stay in-memory from /api/me (data URLs are too large for localStorage).
+      state.userAvatarUrl = null;
     }
   } catch {
     state.userDisplayName = null;
     state.userEmail = null;
+    state.userAvatarUrl = null;
   }
 }
 
@@ -2362,6 +2367,7 @@ async function refreshWebProfile() {
   if (!state.token) {
     state.userDisplayName = null;
     state.userEmail = null;
+    state.userAvatarUrl = null;
     state.oooEntitlements = null;
     state.usage = null;
     state.plan = null;
@@ -2383,6 +2389,8 @@ async function refreshWebProfile() {
         (typeof body.name === "string" && body.name.trim()) ||
         null;
       state.userEmail = typeof body.email === "string" ? body.email.trim() || null : null;
+      state.userAvatarUrl =
+        typeof body.avatarUrl === "string" && body.avatarUrl.trim() ? body.avatarUrl.trim() : null;
       state.usage =
         body.usage && typeof body.usage === "object"
           ? {
@@ -4489,8 +4497,18 @@ function updateAccountChrome() {
   const signedIn = Boolean(state.token);
 
   if (elAccountAvatar) {
-    elAccountAvatar.textContent = signedIn ? accountInitials() : "E";
     elAccountAvatar.classList.remove("hidden");
+    const avatarUrl = signedIn && state.userAvatarUrl ? String(state.userAvatarUrl) : "";
+    if (avatarUrl) {
+      elAccountAvatar.replaceChildren();
+      const img = document.createElement("img");
+      img.src = avatarUrl;
+      img.alt = "";
+      img.className = "account-avatar__img";
+      elAccountAvatar.appendChild(img);
+    } else {
+      elAccountAvatar.textContent = signedIn ? accountInitials() : "E";
+    }
   }
   if (nameBtn) {
     nameBtn.textContent = label;
@@ -7635,9 +7653,13 @@ async function renderVaultSettingsPanel(projectId) {
         const role = normalizeCollaboratorRole(c.role);
         const label = collaboratorLabel(c);
         const initials = collaboratorInitials(label);
+        const avatarUrl = typeof c.avatar_url === "string" && c.avatar_url.trim() ? c.avatar_url.trim() : "";
+        const avatarHtml = avatarUrl
+          ? `<img class="cp-collab-avatar" src="${escapeHtml(avatarUrl)}" alt="" width="24" height="24" />`
+          : `<span class="cp-collab-avatar cp-collab-avatar--initials">${escapeHtml(initials)}</span>`;
         return `<div class="cp-row" style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)">
           <div style="display:flex;align-items:center;gap:8px;min-width:0">
-            <span style="width:24px;height:24px;border-radius:999px;background:var(--bg-surface);display:inline-flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted)">${escapeHtml(initials)}</span>
+            ${avatarHtml}
             <div style="min-width:0">
               <div class="cp-label" style="margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:360px">${escapeHtml(label)}</div>
               <div class="cp-hint" style="margin:0">${escapeHtml(role)}</div>
@@ -12780,6 +12802,7 @@ function resetToSignIn() {
   state.userId = null;
   state.userDisplayName = null;
   state.userEmail = null;
+  state.userAvatarUrl = null;
   state.oooEntitlements = null;
   state.projectId = null;
   state.folderLabel = null;

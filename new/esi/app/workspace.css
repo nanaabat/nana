@@ -537,6 +537,14 @@ html:has(.esi-workspace) {
   color: var(--esi-text);
   font-size: 0.75rem;
   font-weight: 650;
+  overflow: hidden;
+}
+
+.esi-workspace__rail-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .esi-workspace__rail-user {
