@@ -1549,6 +1549,117 @@ function gosMomentIdFromFrame(frame) {
   return "";
 }
 
+function gosReadFailureStatus(attach) {
+  const reason = String(attach?.reason || "");
+  const detail = String(attach?.detail || "").trim();
+  if (reason === "no_linked_folder") return "Link a local folder to this vault, then Seal.";
+  if (reason === "folder_not_found") return "Linked folder is missing. Rebind the vault folder, then Seal.";
+  if (reason === "ambiguous_basename") {
+    return detail || "Multiple files share that name. Open the exact sheet from the vault tree.";
+  }
+  if (reason === "not_found" || reason === "invalid_relative_path") {
+    return detail
+      ? detail
+      : "That sheet is not inside the linked folder. Open it from the vault tree, or rebind to the folder that contains the file.";
+  }
+  if (reason === "EBUSY" || reason === "EPERM" || reason === "EACCES" || /busy|locked|sharing/i.test(detail)) {
+    return "File is locked (close it in InDesign/CAD), then Seal again.";
+  }
+  if (reason === "read_failed") {
+    return detail
+      ? `Could not read the open file (${detail}). Re-open it from the vault tree.`
+      : "Could not read the open file. Re-open it from the vault tree.";
+  }
+  if (reason === "api_unavailable") return "Desktop file API unavailable. Restart Desktop, then Seal.";
+  return "Open a file in this vault, then press Enter to Seal.";
+}
+
+/**
+ * Map Chronicle sheet_key (often just a filename) onto a real file under the Bind root.
+ * Also finds siblings one folder up when Bind points at a subfolder.
+ */
+async function resolveAndReadActiveSheet(relativePathHint) {
+  const api = window.esiDesktopApi;
+  if (!api?.readBinaryFileInFolder) return { ok: false, reason: "api_unavailable" };
+  const hint = String(relativePathHint || "")
+    .replace(/\\/g, "/")
+    .replace(/^\/+/, "")
+    .trim();
+  if (!hint || hint.includes("..")) return { ok: false, reason: "invalid_relative_path" };
+
+  const bindRoot = getVaultLinkedPath(state.projectId);
+  const scanRoot = getActiveScanFolderPath(state.projectId);
+  const roots = [...new Set([bindRoot, scanRoot].map((p) => String(p || "").trim()).filter(Boolean))];
+  if (!roots.length) return { ok: false, reason: "no_linked_folder" };
+
+  // Prefer an exact/relative match from the local vault scan first.
+  const preview = projectFolderPreviewById[state.projectId] || null;
+  const scanned = Array.isArray(preview?.files) ? preview.files : [];
+  const hintBase = hint.split("/").pop() || hint;
+  const scanHits = scanned
+    .map((f) =>
+      String(f.relative_path || f.relativePath || f.path || f.filename || "")
+        .replace(/\\/g, "/")
+        .replace(/^\/+/, "")
+    )
+    .filter(Boolean)
+    .filter((rel) => rel === hint || rel.toLowerCase() === hint.toLowerCase() || (rel.split("/").pop() || "").toLowerCase() === hintBase.toLowerCase());
+
+  const tryRead = async (folderPath, relativePath) => {
+    const raw = await api.readBinaryFileInFolder({ folderPath, relativePath }).catch((e) => ({
+      ok: false,
+      error: "read_failed",
+      message: e?.message || String(e),
+    }));
+    if (!raw?.ok || !raw.base64) {
+      return {
+        ok: false,
+        reason: String(raw?.error || "read_failed"),
+        detail: String(raw?.message || raw?.error || "").trim(),
+      };
+    }
+    return {
+      ok: true,
+      folderPath,
+      relativePath,
+      raw,
+    };
+  };
+
+  for (const rel of scanHits.length ? scanHits : [hint]) {
+    for (const root of roots) {
+      const got = await tryRead(root, rel);
+      if (got.ok) return got;
+    }
+  }
+
+  if (typeof api.resolveSheetInFolder === "function") {
+    for (const root of roots) {
+      const resolved = await api.resolveSheetInFolder({ folderPath: root, relativePath: hint }).catch(() => null);
+      if (resolved?.ok && resolved.relativePath && resolved.folderPath) {
+        const got = await tryRead(resolved.folderPath, resolved.relativePath);
+        if (got.ok) {
+          got.where = resolved.where || "";
+          return got;
+        }
+      }
+      if (resolved && !resolved.ok && resolved.error === "ambiguous_basename") {
+        return {
+          ok: false,
+          reason: "ambiguous_basename",
+          detail: String(resolved.message || "").trim(),
+        };
+      }
+    }
+  }
+
+  return {
+    ok: false,
+    reason: "not_found",
+    detail: `"${hintBase}" was not found under the linked folder. Open it from the vault tree, or rebind to the folder that contains the file.`,
+  };
+}
+
 /**
  * GOS Seal: store the composer primary CAD sheet as content-addressed pieces,
  * then stamp Chronicle (+ optional image) so any point can be pulled exactly.
@@ -1573,21 +1684,19 @@ async function ensurePrimaryFromActiveSheet() {
   if (!relativePath || relativePath.includes("..")) {
     return autoAttachPrimaryFromLinkedVault();
   }
-  const root = getVaultLinkedPath(state.projectId);
-  if (!root) return { ok: false, reason: "no_linked_folder" };
-  const api = window.esiDesktopApi;
-  if (!api?.readBinaryFileInFolder) return { ok: false, reason: "api_unavailable" };
-  const raw = await api.readBinaryFileInFolder({ folderPath: root, relativePath }).catch(() => null);
-  if (!raw?.ok || !raw.base64) return { ok: false, reason: "read_failed" };
-  const bytes = decodeBase64ToUint8Array(raw.base64);
-  const filename = String(raw.filename || relativePath.split("/").pop() || "sheet.bin");
-  const type = String(raw.mime || "application/octet-stream");
-  const mtime = Number(raw.mtimeMs || Date.now());
+  const read = await resolveAndReadActiveSheet(relativePath);
+  if (!read.ok) return read;
+  const bytes = decodeBase64ToUint8Array(read.raw.base64);
+  const filename = String(read.raw.filename || read.relativePath.split("/").pop() || "sheet.bin");
+  const type = String(read.raw.mime || "application/octet-stream");
+  const mtime = Number(read.raw.mtimeMs || Date.now());
   const file = new File([bytes], filename, { type, lastModified: mtime });
-  file.__relativePath = relativePath;
+  const sheetRel = String(read.relativePath || relativePath).replace(/\\/g, "/");
+  file.__relativePath = sheetRel;
   files.primaryFile = file;
+  ui.activeSheetPath = sheetRel;
   updateFilesCountLabel();
-  return { ok: true, relativePath };
+  return { ok: true, relativePath: sheetRel, where: read.where || "" };
 }
 
 async function handleGosSeal() {
@@ -1607,13 +1716,7 @@ async function handleGosSeal() {
   if (!primaryFile) {
     const attach = await ensurePrimaryFromActiveSheet();
     if (!attach.ok) {
-      setComposerSurfaceStatus(
-        attach.reason === "no_linked_folder"
-          ? "Link a local folder to this vault, then Seal."
-          : attach.reason === "read_failed"
-            ? "Could not read the open file. Re-open it from the vault tree."
-            : "Open a file in this vault, then press Enter to Seal."
-      );
+      setComposerSurfaceStatus(gosReadFailureStatus(attach));
       return;
     }
     ({ primaryFile, previewFile } = getIntentFilesForActiveTab());
@@ -1653,6 +1756,11 @@ async function handleGosSeal() {
           : primaryFile.type.startsWith("image/")
             ? primaryFile
             : null;
+      const previewSkippedPdf =
+        previewFile &&
+        !imageCtx &&
+        (/pdf/i.test(String(previewFile.type || "")) ||
+          /\.pdf$/i.test(String(previewFile.name || "")));
       await mirrorGosSealToChronicle({
         projectId: state.projectId,
         momentId: result.moment_id,
@@ -1664,12 +1772,17 @@ async function handleGosSeal() {
         previewFile: imageCtx,
       });
       msg += imageCtx ? " · Chronicle + image stamped" : " · Chronicle stamped";
+      if (previewSkippedPdf) {
+        msg += " · PDF attach is local-only (use PNG/JPG for Chronicle preview)";
+      }
       if (state.projectId) void refreshSheetChronicle(state.projectId, { preserveIndex: false }).catch(() => null);
     } catch (bridgeErr) {
       const be = bridgeErr?.message || String(bridgeErr);
       msg += ` · Chronicle stamp failed: ${be}`;
       appendCommitActivityLine(`GOS Seal Chronicle stamp failed: ${be}`);
     }
+    await refreshProjectVaultSnapshot(state.projectId, { force: true }).catch(() => null);
+    if (typeof rerenderActiveProjectMap === "function") rerenderActiveProjectMap();
     setComposerSurfaceStatus(msg);
     appendCommitActivityLine(msg);
   } catch (e) {
@@ -2243,7 +2356,7 @@ let vaultQuickAddrMode = "name";
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
 /** Keep in sync with package.json · fallback when IPC version is unavailable. */
-const DESK_PACKAGE_VERSION = "0.7.86";
+const DESK_PACKAGE_VERSION = "0.7.88";
 const LS_DESK_WHATS_NEW = "esi.desk.whatsNewSeenVersion";
 /** @type {"update"|"whatsnew"|null} */
 let deskAnnounceMode = null;
@@ -8560,10 +8673,46 @@ function buildOooFileMetaFromStates(states) {
       const key = normRelPath(rel || baseName);
       if (!key) continue;
       if (fileMeta[key]) continue;
-      fileMeta[key] = { epoch, message: msg, time };
+      fileMeta[key] = { epoch, message: msg, time, source: "states" };
     }
   }
   return fileMeta;
+}
+
+/** Latest GOS tip label per sheet_key (from GET /api/gos/tips). Prefer over legacy states. */
+function buildGosFileMetaFromTips(tips) {
+  const fileMeta = Object.create(null);
+  if (!Array.isArray(tips)) return fileMeta;
+  for (const tip of tips) {
+    if (!tip || typeof tip !== "object") continue;
+    const key = normRelPath(
+      String(tip.sheet_key || "")
+        .replace(/\\/g, "/")
+        .replace(/^\/+/, "")
+        .trim()
+    );
+    if (!key) continue;
+    const epoch = Math.floor((Date.parse(String(tip.created_at || "")) || 0) / 1000);
+    const message = String(tip.label || "").trim() || "Sealed";
+    const time = epoch ? ageLabelFromMs(epoch * 1000) : "";
+    const prev = fileMeta[key];
+    if (prev && Number(prev.epoch || 0) >= epoch) continue;
+    fileMeta[key] = {
+      epoch,
+      message,
+      time,
+      source: "gos",
+      moment_id: String(tip.moment_id || "").trim() || null,
+    };
+  }
+  return fileMeta;
+}
+
+function mergeVaultFileMeta(statesMeta, gosMeta) {
+  const out = Object.create(null);
+  for (const key of Object.keys(statesMeta || {})) out[key] = statesMeta[key];
+  for (const key of Object.keys(gosMeta || {})) out[key] = gosMeta[key];
+  return out;
 }
 
 /**
@@ -9359,17 +9508,30 @@ async function refreshProjectVaultSnapshot(projectId, { force = false } = {}) {
 
   const req = (async () => {
     let statesJson = [];
+    let gosTips = [];
     if (state.token) {
-      const statesRes = await apiFetch(`/api/projects/${projectId}/states`, { method: "GET" }).catch(() => null);
+      const [statesRes, tipsRes] = await Promise.all([
+        apiFetch(`/api/projects/${projectId}/states`, { method: "GET" }).catch(() => null),
+        apiFetch(`/api/gos/tips?vault_id=${encodeURIComponent(projectId)}&lane_key=main`, {
+          method: "GET",
+        }).catch(() => null),
+      ]);
       if (statesRes?.ok) {
         const raw = await statesRes.json().catch(() => []);
         statesJson = Array.isArray(raw) ? raw : [];
       }
+      if (tipsRes?.ok) {
+        const tipsJson = await tipsRes.json().catch(() => ({}));
+        gosTips = Array.isArray(tipsJson?.tips) ? tipsJson.tips : [];
+      }
     }
 
-    const oooFileMeta = buildOooFileMetaFromStates(statesJson);
+    const statesFileMeta = buildOooFileMetaFromStates(statesJson);
+    const gosFileMeta = buildGosFileMetaFromTips(gosTips);
+    const oooFileMeta = mergeVaultFileMeta(statesFileMeta, gosFileMeta);
     const laneLatestChronicle = buildOooLaneLatestByLane(statesJson);
     const oooCommitCount = statesJson.filter((s) => String(s?.state_type || "") === "commit").length;
+    const gosTipCount = Object.keys(gosFileMeta).length;
     let oooLatest = null;
     for (const row of statesJson) {
       if (String(row?.state_type || "") !== "commit") continue;
@@ -9380,14 +9542,25 @@ async function refreshProjectVaultSnapshot(projectId, { force = false } = {}) {
         break;
       }
     }
+    for (const key of Object.keys(gosFileMeta)) {
+      const tip = gosFileMeta[key];
+      if (!tip?.epoch) continue;
+      if (!oooLatest || tip.epoch > oooLatest.epoch) {
+        oooLatest = { epoch: tip.epoch, message: tip.message, time: tip.time };
+      }
+    }
 
     const next = {
-      commitCount: oooCommitCount,
+      commitCount: Math.max(oooCommitCount, gosTipCount),
       latest: oooLatest,
       fileMeta: oooFileMeta,
       laneLatestChronicle,
       fetchedAt: Date.now(),
-      sources: { ooo: Object.keys(oooFileMeta).length > 0 },
+      sources: {
+        ooo: Object.keys(statesFileMeta).length > 0,
+        gos: gosTipCount > 0,
+      },
+      gosTips,
       /** Raw rows from `GET /api/projects/:id/states` used for vault inspector OOO past vs present compare. */
       statesRows: statesJson,
     };
@@ -13073,13 +13246,7 @@ async function handleComposerPrimaryAction() {
   if (composerIsSheetDocked()) {
     const attach = await ensurePrimaryFromActiveSheet();
     if (!attach.ok) {
-      setComposerSurfaceStatus(
-        attach.reason === "no_linked_folder"
-          ? "Link a local folder to this vault, then Seal."
-          : attach.reason === "read_failed"
-            ? "Could not read the open file. Re-open it from the vault tree."
-            : "Open a file in this vault, then press Enter to Seal."
-      );
+      setComposerSurfaceStatus(gosReadFailureStatus(attach));
       return;
     }
     await handleGosSeal();

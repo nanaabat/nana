@@ -1876,6 +1876,98 @@ ipcMain.handle("esiDesktop.readTextFileInFolder", async (_event, payload = {}) =
 });
 
 /** Read a binary file under folderPath and return base64 + metadata for renderer uploads. */
+/**
+ * Find a file by relative path or basename under folderPath.
+ * Also checks one parent level when the sheet is a sibling of the bound subfolder
+ * (common: Bind "plimpton 2026" but Chronicle sheet is "plimpton (2).indd" in parent).
+ */
+ipcMain.handle("esiDesktop.resolveSheetInFolder", async (_event, payload = {}) => {
+  const root = typeof payload.folderPath === "string" ? payload.folderPath.trim() : "";
+  if (!root) return { ok: false, error: "folderPath_required" };
+  if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
+    return { ok: false, error: "folder_not_found" };
+  }
+  const rootAbs = path.resolve(root);
+  const relRaw = String(payload.relativePath || "")
+    .replace(/\\/g, "/")
+    .replace(/^\/+/, "")
+    .trim();
+  if (!relRaw || relRaw.includes("..")) return { ok: false, error: "invalid_relative_path" };
+
+  const direct = resolvePathUnderRoot(rootAbs, relRaw);
+  if (direct) {
+    return {
+      ok: true,
+      folderPath: rootAbs,
+      relativePath: path.relative(rootAbs, direct).replace(/\\/g, "/"),
+      filePath: direct,
+      where: "exact",
+    };
+  }
+
+  const base = path.basename(relRaw);
+  const maxHits = 40;
+  const hits = [];
+  function walk(dir) {
+    if (hits.length >= maxHits) return;
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of entries) {
+      if (hits.length >= maxHits) break;
+      const full = path.join(dir, e.name);
+      if (e.isDirectory()) {
+        if (e.name === ".gos" || e.name === ".ooo" || e.name === ".git" || e.name === "node_modules") continue;
+        walk(full);
+        continue;
+      }
+      if (!e.isFile()) continue;
+      if (e.name.toLowerCase() === base.toLowerCase()) {
+        hits.push(full);
+      }
+    }
+  }
+  walk(rootAbs);
+  if (hits.length === 1) {
+    const filePath = hits[0];
+    return {
+      ok: true,
+      folderPath: rootAbs,
+      relativePath: path.relative(rootAbs, filePath).replace(/\\/g, "/"),
+      filePath,
+      where: "basename_under_bind",
+    };
+  }
+  if (hits.length > 1) {
+    return {
+      ok: false,
+      error: "ambiguous_basename",
+      message: `Multiple files named ${base} under the linked folder. Open the exact sheet from the vault tree.`,
+      matches: hits.slice(0, 8).map((p) => path.relative(rootAbs, p).replace(/\\/g, "/")),
+    };
+  }
+
+  // Sibling of bound subfolder: …/plimpton/file.indd when bind is …/plimpton/plimpton 2026
+  const parentAbs = path.resolve(rootAbs, "..");
+  if (parentAbs && parentAbs !== rootAbs) {
+    const sibling = resolvePathUnderRoot(parentAbs, base);
+    if (sibling) {
+      return {
+        ok: true,
+        folderPath: parentAbs,
+        relativePath: path.basename(sibling),
+        filePath: sibling,
+        where: "parent_sibling",
+      };
+    }
+  }
+
+  return { ok: false, error: "not_found", message: `${base} was not found under the linked folder.` };
+});
+
 ipcMain.handle("esiDesktop.readBinaryFileInFolder", async (_event, payload = {}) => {
   const root = typeof payload.folderPath === "string" ? payload.folderPath.trim() : "";
   if (!root) return { ok: false, error: "folderPath_required" };
