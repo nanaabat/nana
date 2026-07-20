@@ -13,7 +13,7 @@ namespace Ooo.Rhino;
 /// Firewalled Mist smoke: presence, live session, ops (spatial/geometry/node), WS-ready poll.
 /// Uses a sandbox Core project only; does not touch the active document vault.
 /// </summary>
-[Guid("A1B2C3D4-E5F6-4789-A012-3456789ABCDE")]
+[Guid("F6A7B8C9-D0E1-4F2A-9B3C-4D5E6F708192")]
 public class OooMistSelfTestCommand : Command
 {
     public override string EnglishName => "OooMistSelfTest";
