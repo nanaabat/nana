@@ -4,8 +4,8 @@ function missing(message: string): boolean {
   return /esi_social_notifications|does not exist|relation/i.test(message);
 }
 
-export type SocialNotificationKind = "like" | "save" | "repost" | "fork";
-export type SocialNotificationTargetKind = "moment" | "project";
+export type SocialNotificationKind = "like" | "save" | "repost" | "fork" | "message";
+export type SocialNotificationTargetKind = "moment" | "project" | "dm_thread";
 
 export type SocialNotificationRow = {
   id: string;
@@ -36,14 +36,15 @@ export async function createSocialNotification(input: {
 
   const targetKind = input.targetKind ?? "moment";
 
+  // Replace any prior row for this actor/kind/target (including read) so the unique
+  // constraint acts as an upsert and new DMs can re-alert after the last one was seen.
   await admin
     .from("esi_social_notifications")
     .delete()
     .eq("recipient_id", input.recipientId)
     .eq("actor_id", input.actorId)
     .eq("kind", input.kind)
-    .eq("target_id", input.targetId)
-    .is("read_at", null);
+    .eq("target_id", input.targetId);
 
   const { error } = await admin.from("esi_social_notifications").insert({
     recipient_id: input.recipientId,

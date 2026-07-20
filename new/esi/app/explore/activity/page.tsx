@@ -16,6 +16,7 @@ const KIND_TEXT: Record<string, string> = {
   save: "saved your process",
   repost: "reposted your process",
   fork: "forked your vault",
+  message: "sent you a message",
 };
 
 export default async function ExploreActivityPage() {
@@ -25,7 +26,7 @@ export default async function ExploreActivityPage() {
       <div className="ii1-profile ii1-profile--setup">
         <h1 className="ii1-profile__setup-title">Activity</h1>
         <p className="ii1-profile__setup-lede">
-          Sign in to see likes, saves, reposts, and publishes without leaving Explore.
+          Sign in to see likes, saves, message alerts, and publishes without leaving Explore.
         </p>
         <Link
           href="/login?next=/explore/activity"
@@ -54,9 +55,11 @@ export default async function ExploreActivityPage() {
     const who = n.actorHandle ?? "someone";
     const verb = KIND_TEXT[n.kind] ?? "engaged with your work";
     const href =
-      n.targetKind === "project"
-        ? `/projects/${n.targetId}`
-        : `/u/${handle}#ii1-post-${n.targetId}`;
+      n.kind === "message"
+        ? `/explore/profile?messages=1&with=${encodeURIComponent(who)}`
+        : n.targetKind === "project"
+          ? `/projects/${n.targetId}`
+          : `/u/${handle}#ii1-post-${n.targetId}`;
     items.push({
       id: `notif-${n.id}`,
       who,

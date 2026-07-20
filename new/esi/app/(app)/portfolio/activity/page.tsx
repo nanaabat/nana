@@ -17,6 +17,7 @@ const KIND_TEXT: Record<string, string> = {
   save: "saved your process",
   repost: "reposted your process",
   fork: "forked your vault",
+  message: "sent you a message",
 };
 
 /** Portfolio Activity = same data as /explore/activity. */
@@ -41,9 +42,11 @@ export default async function PortfolioActivityPage() {
     const who = n.actorHandle ?? "someone";
     const verb = KIND_TEXT[n.kind] ?? "engaged with your work";
     const href =
-      n.targetKind === "project"
-        ? `/projects/${n.targetId}`
-        : `/u/${handle}#ii1-post-${n.targetId}`;
+      n.kind === "message"
+        ? `/explore/profile?messages=1&with=${encodeURIComponent(who)}`
+        : n.targetKind === "project"
+          ? `/projects/${n.targetId}`
+          : `/u/${handle}#ii1-post-${n.targetId}`;
     items.push({
       id: `notif-${n.id}`,
       who,
