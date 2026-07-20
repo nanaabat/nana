@@ -2450,8 +2450,20 @@ public class HistoryPanel : Panel, IPanel
     {
         RefreshHostModelDropDown();
         ApplyHostModelUi();
-        if (OooRhinoFeature.ForwardEnabled)
+        var active = HostModelSelection.Models.FirstOrDefault(m =>
+            string.Equals(m.Id, HostModelSelection.ActiveModelId, StringComparison.OrdinalIgnoreCase));
+        var label = active?.Label ?? HostModelSelection.ActiveModelId;
+        if (!OooRhinoFeature.ForwardEnabled)
+        {
+            _suggestGrid.DataStore = Array.Empty<SuggestRow>();
+            _suggestHint.Text = "ORWD CAD suggestions need Echo + ORWD (Pair) selected.";
+            _status.Text = $"Host model: {label} ({HostModelSelection.ActiveModelId}) · Solo (ORWD off).";
+        }
+        else
+        {
+            _status.Text = $"Host model: {label} ({HostModelSelection.ActiveModelId})";
             RefreshOrwdSuggestions();
+        }
     }
 
     private void OnSuggestSelected()

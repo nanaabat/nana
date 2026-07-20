@@ -1600,9 +1600,35 @@ public static class EsiPlatformClient
         var resp = await http
             .PutAsJsonAsync("api/ooo/host-model", new { model_id = modelId }, JsonOptions, ct)
             .ConfigureAwait(false);
-        if (resp.IsSuccessStatusCode)
-            HostModelSelection.MarkAccountSyncAcked(modelId);
-        return resp.IsSuccessStatusCode;
+        if (!resp.IsSuccessStatusCode)
+            return false;
+
+        // Only clear pending when the account actually persisted this id (not Pair default).
+        try
+        {
+            var body = await resp.Content
+                .ReadFromJsonAsync<HostModelPutResponse>(JsonOptions, ct)
+                .ConfigureAwait(false);
+            var active = body?.ActiveHostModelId?.Trim();
+            if (!string.IsNullOrWhiteSpace(active)
+                && string.Equals(active, modelId, StringComparison.OrdinalIgnoreCase))
+            {
+                HostModelSelection.MarkAccountSyncAcked(modelId);
+                return true;
+            }
+        }
+        catch
+        {
+            // fall through — keep pending so SoftPoll retries
+        }
+
+        return false;
+    }
+
+    private sealed class HostModelPutResponse
+    {
+        [JsonPropertyName("active_host_model_id")]
+        public string? ActiveHostModelId { get; set; }
     }
 
     private static string? NormalizeBaseUrl(string? url)

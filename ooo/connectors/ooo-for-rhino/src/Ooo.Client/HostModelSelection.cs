@@ -63,17 +63,21 @@ public static class HostModelSelection
         // Keep the model the user just picked in Rhino until the account PUT catches up.
         if (HasPendingAccountSync)
         {
-            var pending = FindEntitled(_pendingAccountModelId);
+            var pending = FindEntitled(_pendingAccountModelId)
+                // Keep pending even if a flaky local-products header briefly de-entitled it.
+                ?? _models.FirstOrDefault(m =>
+                    string.Equals(m.Id, _pendingAccountModelId, StringComparison.OrdinalIgnoreCase));
             if (pending is not null)
             {
-                if (string.Equals(session.ActiveHostModelId, pending.Id, StringComparison.OrdinalIgnoreCase))
+                if (pending.Entitled
+                    && string.Equals(session.ActiveHostModelId, pending.Id, StringComparison.OrdinalIgnoreCase))
                     ClearPendingAccountSync();
                 SetActive(pending);
                 EnsureLocalPreference(pending.Id);
                 return;
             }
 
-            ClearPendingAccountSync();
+            // Unknown id only — do not clear just because entitle checks flickered.
         }
 
         // Account SoT when nothing is pending. Pending (above) blocks Pair default

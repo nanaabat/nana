@@ -20,7 +20,13 @@ public static class LocalOooProducts
         return list.Count == 0 ? "" : string.Join(",", list);
     }
 
-    private static bool IsEchoEnabled() => EnvTruthy("OOO_MVP1B");
+    /// <summary>
+    /// Echo is on when Land env is set <b>or</b> Echo Setup wrote ~/.esi/config.json.
+    /// Rhino often does not see User-level OOO_MVP1B; relying on env alone dropped
+    /// echo from x-ooo-local-products and SoftPoll snapped Solo Echo back to Pair.
+    /// </summary>
+    private static bool IsEchoEnabled() =>
+        EnvTruthy("OOO_MVP1B") || EsiPlatformClient.IsConfigured || FileExists("config.json");
 
     private static bool EnvTruthy(string name)
     {
