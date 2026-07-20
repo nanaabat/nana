@@ -105,6 +105,7 @@ mustContain("src/renderer/index.html", [
   "desk-critique-draft",
   "vault-repo-header",
   "composer-ref-card--cursor",
+  "composer-ref-card--slender",
   "btnComposerPlus",
   "composer-send-ico",
 ]);
@@ -112,6 +113,9 @@ mustContain("src/renderer/renderer.js", [
   "centerTabSheet-",
   "syncComposerSendChrome",
   "btnComposerPlus",
+  "mirrorGosSealToChronicle",
+  "handleGosPullMoment",
+  "gosMomentIdFromFrame",
   "EsiGos",
   "writeBinaryFileInFolder",
   "bindDeskUpdateUi",
