@@ -8,6 +8,10 @@ export type Ii1PinnedProject = {
   accent: string;
   meta: string;
   href?: string;
+  visibility?: "private" | "unlisted" | "public";
+  isFork?: boolean;
+  forkHostTool?: string | null;
+  openExactReady?: boolean;
 };
 
 export type Ii1ChronicleActivity =

@@ -409,26 +409,134 @@ export async function listExploreDesigners(limit = 24): Promise<ExploreDesigner[
   return out;
 }
 
-export async function listPublicProjectsForUser(userId: string) {
-  const admin = createSupabaseServiceRoleClient();
-  if (!admin) return [];
+type ProfileProjectRow = {
+  id: string;
+  title: string;
+  slug: string | null;
+  state_count: number | null;
+  last_state_at: string | null;
+  visibility?: string | null;
+  fork_parent_id?: string | null;
+  fork_package?: unknown;
+};
 
-  const { data, error } = await admin
-    .from("projects")
-    .select("id, title, slug, state_count, last_state_at")
-    .eq("owner_id", userId)
-    .eq("visibility", "public")
-    .order("updated_at", { ascending: false });
+function mapProfileProjectRow(row: ProfileProjectRow) {
+  const visibilityRaw = String(row.visibility ?? "public");
+  const visibility =
+    visibilityRaw === "private" || visibilityRaw === "unlisted" || visibilityRaw === "public"
+      ? visibilityRaw
+      : ("public" as const);
 
-  if (error) return [];
+  let forkHostTool: string | null = null;
+  let openExactReady = false;
+  const pkg = row.fork_package;
+  if (pkg && typeof pkg === "object") {
+    const p = pkg as {
+      host_tool?: unknown;
+      tip_record_id?: unknown;
+      tip_artifact?: { content_hash?: unknown };
+      parent_vault_id?: unknown;
+      child_vault_id?: unknown;
+      history_record_ids?: unknown;
+      schema_version?: unknown;
+    };
+    forkHostTool = typeof p.host_tool === "string" ? p.host_tool : null;
+    const tipHash =
+      p.tip_artifact && typeof p.tip_artifact === "object"
+        ? String(p.tip_artifact.content_hash ?? "").trim()
+        : "";
+    openExactReady = Boolean(
+      tipHash &&
+        String(p.tip_record_id ?? "").trim() &&
+        String(p.parent_vault_id ?? "").trim() &&
+        String(p.child_vault_id ?? "").trim() &&
+        Array.isArray(p.history_record_ids) &&
+        p.history_record_ids.length > 0,
+    );
+  }
 
-  return (data ?? []).map((row) => ({
+  return {
     id: String(row.id),
     title: String(row.title),
     slug: String(row.slug ?? row.title),
     state_count: Number(row.state_count ?? 0),
     last_state_at: row.last_state_at ? String(row.last_state_at) : null,
-  }));
+    visibility,
+    forkParentId: row.fork_parent_id != null ? String(row.fork_parent_id) : null,
+    forkHostTool,
+    openExactReady,
+  };
+}
+
+const PROFILE_PROJECT_SELECT =
+  "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_package";
+const PROFILE_PROJECT_SELECT_BASIC =
+  "id, title, slug, state_count, last_state_at, visibility, fork_parent_id";
+
+async function queryProfileProjects(
+  userId: string,
+  mode: "public_only" | "owner_with_forks",
+) {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [];
+
+  async function run(select: string) {
+    let q = admin
+      .from("projects")
+      .select(select)
+      .eq("owner_id", userId)
+      .order("updated_at", { ascending: false });
+    if (mode === "public_only") {
+      q = q.eq("visibility", "public");
+    } else {
+      q = q.or("visibility.eq.public,fork_parent_id.not.is.null");
+    }
+    return q;
+  }
+
+  let { data, error } = await run(PROFILE_PROJECT_SELECT);
+  if (error) {
+    ({ data, error } = await run(PROFILE_PROJECT_SELECT_BASIC));
+  }
+  if (error) {
+    // Last resort: classic public list without fork columns.
+    const fallback = await admin
+      .from("projects")
+      .select("id, title, slug, state_count, last_state_at")
+      .eq("owner_id", userId)
+      .eq("visibility", "public")
+      .order("updated_at", { ascending: false });
+    if (fallback.error) return [];
+    return (fallback.data ?? []).map((row) =>
+      mapProfileProjectRow({
+        ...(row as ProfileProjectRow),
+        visibility: "public",
+        fork_parent_id: null,
+      }),
+    );
+  }
+
+  return (data ?? []).map((row) => mapProfileProjectRow(row as ProfileProjectRow));
+}
+
+/** Public vaults only (explore feed, visitor profiles). */
+export async function listPublicProjectsForUser(userId: string) {
+  return queryProfileProjects(userId, "public_only");
+}
+
+/**
+ * Profile pins/source list.
+ * Visitors: public vaults only.
+ * Owner: public vaults plus every fork (private/unlisted/public) so forks show on your page
+ * before you choose to publish them.
+ */
+export async function listProfileProjectsForViewer(
+  userId: string,
+  opts?: { viewerIsOwner?: boolean },
+) {
+  const viewerIsOwner = Boolean(opts?.viewerIsOwner);
+  if (!viewerIsOwner) return listPublicProjectsForUser(userId);
+  return queryProfileProjects(userId, "owner_with_forks");
 }
 
 export function toProfileApiResponse(row: ProfileRow) {
