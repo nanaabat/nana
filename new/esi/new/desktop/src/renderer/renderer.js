@@ -1438,8 +1438,77 @@ async function uploadCasBlobViaPresigned(primaryFile, primaryHash, projectId) {
 }
 
 /**
- * GOS Seal: store the composer primary CAD sheet as content-addressed pieces.
- * Separate from Chronicle commit (↑). Requires monthly GOS sub (no beta code).
+ * Mirror a GOS Seal into Chronicle so scrubbing shows the seal point.
+ * Optional image becomes the viewport thumb for people without Rhino capture.
+ */
+async function mirrorGosSealToChronicle({
+  projectId,
+  momentId,
+  sheetKey,
+  label,
+  filename,
+  fileBlobHash,
+  laneKey,
+  previewFile,
+}) {
+  const pid = String(projectId || "").trim();
+  const mid = String(momentId || "").trim();
+  if (!pid || !mid) return { ok: false, error: "missing_ids" };
+  const clientEventId = `gos:${mid}`;
+  await apiJson(`/api/projects/${pid}/ooo/events`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      events: [
+        {
+          client_event_id: clientEventId,
+          event_kind: "artifact",
+          event_name: "gos_seal",
+          change_unit_label: label || `Seal ${sheetKey || filename || "sheet"}`,
+          source_tool: "gos",
+          actor_type: "human",
+          payload: {
+            gos_moment_id: mid,
+            sheet_key: sheetKey || "",
+            file_blob_hash: fileBlobHash || "",
+            lane_key: laneKey || "main",
+            filename: filename || "",
+          },
+        },
+      ],
+    }),
+  });
+  if (previewFile && String(previewFile.type || "").startsWith("image/") && previewFile.size > 0) {
+    const form = new FormData();
+    form.append("client_event_id", clientEventId);
+    form.append("preview_file", previewFile, previewFile.name || "preview.png");
+    form.append("label", label || `Seal ${sheetKey || "sheet"}`);
+    const res = await apiFetch(`/api/projects/${pid}/ooo/viewport`, {
+      method: "POST",
+      body: form,
+    });
+    if (!res.ok) {
+      const j = await res.json().catch(() => ({}));
+      throw new Error(typeof j?.error === "string" ? j.error : `Viewport ${res.status}`);
+    }
+  }
+  if (centerStage.activeProjectId === pid) {
+    void refreshSheetChronicle(pid);
+  }
+  return { ok: true, clientEventId };
+}
+
+function gosMomentIdFromFrame(frame) {
+  const ooo = String(frame?.oooEventId || "").trim();
+  if (ooo.startsWith("gos:")) return ooo.slice(4);
+  const sid = String(frame?.stateId || "").trim();
+  if (sid.startsWith("gos:")) return sid.slice(4);
+  return "";
+}
+
+/**
+ * GOS Seal: store the composer primary CAD sheet as content-addressed pieces,
+ * then stamp Chronicle (+ optional image) so any point can be pulled exactly.
  */
 async function handleGosSeal() {
   const el = $("commitStatus");
@@ -1455,7 +1524,7 @@ async function handleGosSeal() {
     if (el) el.textContent = "Select a vault first.";
     return;
   }
-  const { primaryFile } = getIntentFilesForActiveTab();
+  const { primaryFile, previewFile } = getIntentFilesForActiveTab();
   if (!primaryFile) {
     if (el) el.textContent = "Attach a primary CAD file, then GOS Seal.";
     return;
@@ -1484,12 +1553,86 @@ async function handleGosSeal() {
       msg += ` · concurrent lane ${result.lane_key || ""}`;
       if (result.concurrent_message) msg += ` · ${result.concurrent_message}`;
     }
+    try {
+      const imageCtx =
+        previewFile && String(previewFile.type || "").startsWith("image/")
+          ? previewFile
+          : primaryFile.type.startsWith("image/")
+            ? primaryFile
+            : null;
+      await mirrorGosSealToChronicle({
+        projectId: state.projectId,
+        momentId: result.moment_id,
+        sheetKey: result.sheet_key || sheetKey,
+        label,
+        filename: primaryFile.name || "sheet.bin",
+        fileBlobHash: result.file_blob_hash || "",
+        laneKey: result.lane_key || "main",
+        previewFile: imageCtx,
+      });
+      msg += imageCtx ? " · Chronicle + image stamped" : " · Chronicle stamped";
+    } catch (bridgeErr) {
+      const be = bridgeErr?.message || String(bridgeErr);
+      msg += ` · Chronicle stamp failed: ${be}`;
+      appendCommitActivityLine(`GOS Seal Chronicle stamp failed: ${be}`);
+    }
     if (el) el.textContent = msg;
     appendCommitActivityLine(msg);
   } catch (e) {
     const err = e?.message || String(e);
     if (el) el.textContent = `GOS Seal failed: ${err}`;
     appendCommitActivityLine(`GOS Seal failed: ${err}`);
+  }
+}
+
+/** Pull exact sealed bytes for a GOS moment into the linked folder. */
+async function handleGosPullMoment(momentId, sheetKeyHint) {
+  const el = $("commitStatus");
+  if (!window.EsiGos?.pullSheet) {
+    if (el) el.textContent = "GOS client not loaded.";
+    return;
+  }
+  if (!state.token || !state.projectId) {
+    if (el) el.textContent = "Sign in and open a vault first.";
+    return;
+  }
+  const folderPath = getVaultLinkedPath(state.projectId);
+  if (!folderPath) {
+    if (el) el.textContent = "Link a local folder to this vault, then Pull.";
+    return;
+  }
+  const mid = String(momentId || "").trim();
+  if (!mid) {
+    if (el) el.textContent = "No GOS moment on this Chronicle point.";
+    return;
+  }
+  if (el) el.textContent = `GOS Pull exact moment ${mid.slice(0, 8)}…`;
+  appendCommitActivityLine(`GOS Pull moment ${mid.slice(0, 8)}`);
+  try {
+    const pulled = await window.EsiGos.pullSheet({
+      apiJson,
+      vaultId: state.projectId,
+      momentId: mid,
+      sheetKey: String(sheetKeyHint || "").trim() || undefined,
+    });
+    const outRel =
+      String(sheetKeyHint || pulled.sheet_key || pulled.filename || "sheet.bin")
+        .replace(/\\/g, "/")
+        .replace(/^\/+/, "") || "sheet.bin";
+    const write = await window.esiDesktopApi.writeBinaryFileInFolder({
+      folderPath,
+      relativePath: outRel,
+      base64: uint8ToBase64(pulled.bytes),
+      overwrite: true,
+    });
+    if (!write?.ok) throw new Error(write?.error || write?.message || "write_failed");
+    const msg = `Exact model restored → ${outRel} (${pulled.bytes.byteLength} B, moment ${String(pulled.moment_id || mid).slice(0, 8)})`;
+    if (el) el.textContent = msg;
+    appendCommitActivityLine(msg);
+  } catch (e) {
+    const err = e?.message || String(e);
+    if (el) el.textContent = `GOS Pull moment failed: ${err}`;
+    appendCommitActivityLine(`GOS Pull moment failed: ${err}`);
   }
 }
 
@@ -2004,7 +2147,7 @@ let vaultQuickAddrMode = "name";
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
 /** Keep in sync with package.json · fallback when IPC version is unavailable. */
-const DESK_PACKAGE_VERSION = "0.7.80";
+const DESK_PACKAGE_VERSION = "0.7.81";
 const LS_DESK_WHATS_NEW = "esi.desk.whatsNewSeenVersion";
 /** @type {"update"|"whatsnew"|null} */
 let deskAnnounceMode = null;
@@ -3630,11 +3773,11 @@ function saveDomToActiveTab() {
   persistState();
 }
 
-/** Commit composer: side panel stays roomy; Chronicle float starts cute and grows. */
-const COMPOSER_TEXT_MIN_PX = 66;
-const COMPOSER_TEXT_MAX_PX = 320;
-const COMPOSER_SHEET_MIN_PX = 40;
-const COMPOSER_SHEET_MAX_PX = 220;
+/** Slender pill: single-line start; grows a little when wrapping. */
+const COMPOSER_TEXT_MIN_PX = 22;
+const COMPOSER_TEXT_MAX_PX = 72;
+const COMPOSER_SHEET_MIN_PX = 22;
+const COMPOSER_SHEET_MAX_PX = 64;
 
 function syncComposerTextareaHeight() {
   const ta = $("composerBody");
@@ -3656,16 +3799,25 @@ function syncComposerSendChrome() {
   const chrome = $("commitChrome");
   const ta = $("composerBody");
   const send = $("btnCreateCommit");
+  const plus = $("btnComposerPlus");
   if (!chrome || !ta) return;
   const hasText = Boolean((ta.value || "").trim());
   chrome.classList.toggle("composer-has-text", hasText);
+  const { previewFile, primaryFile } = typeof getIntentFilesForActiveTab === "function"
+    ? getIntentFilesForActiveTab()
+    : {};
+  const hasImage = Boolean(
+    (previewFile && String(previewFile.type || "").startsWith("image/")) ||
+      (primaryFile && String(primaryFile.type || "").startsWith("image/"))
+  );
+  plus?.classList.toggle("has-image", hasImage);
   if (send) {
     const intent = $("composerIntent")?.value === "ask" ? "ask" : "commit";
     send.title = hasText
       ? intent === "ask"
-        ? "Ask Desk"
-        : "Send to Chronicle"
-      : "Send";
+        ? "Ask Desk (Ctrl+Enter)"
+        : "Send to Chronicle (Ctrl+Enter)"
+      : "Send (Ctrl+Enter)";
     send.setAttribute("aria-label", send.title);
   }
 }
@@ -4470,6 +4622,9 @@ function chronicleFramePayload(projectId, frame, index) {
     v: 1,
     projectId: String(projectId || ""),
     stateId: String(frame?.stateId || ""),
+    oooEventId: String(frame?.oooEventId || ""),
+    gosMomentId: gosMomentIdFromFrame(frame),
+    sheetKey: String(frame?.filename || frame?.label || ""),
     index: Number(index) || 0,
     version: padChronicleVer((Number(index) || 0) + 1),
     label: String(frame?.label || frame?.filename || ""),
@@ -6001,7 +6156,7 @@ function renderSheetChronicleMachine(projectId) {
       ${bezelHtml("·", "·", false)}
       <div class="desk-tm-machine__viewport desk-tm-machine__viewport--solo">
         <div class="desk-tm-machine__screen desk-tm-machine__screen--empty">
-          <p class="desk-tm-machine__empty-copy">No Chronicle states yet. Seal from the linked folder, or sync History from Rhino with OooConnect.</p>
+          <p class="desk-tm-machine__empty-copy">No Chronicle states yet. GOS Seal a model (attach an image for context), or sync History from Rhino with OooConnect.</p>
         </div>
       </div>
       <div class="desk-tm__footer">
@@ -6089,6 +6244,13 @@ function renderSheetChronicleMachine(projectId) {
       </div>
     </div>
     <div class="desk-tm__footer">
+      ${
+        gosMomentIdFromFrame(frame)
+          ? `<button type="button" class="desk-tm__link desk-tm__link--pull" data-desk-tm-pull-gos="${escapeHtml(
+              gosMomentIdFromFrame(frame)
+            )}" data-desk-tm-pull-sheet="${escapeHtml(String(frame.filename || frame.label || ""))}" title="Download the exact sealed model at this point">Pull exact model</button>`
+          : ""
+      }
       <button type="button" class="desk-tm__link" data-desk-tm-open-studio="${escapeHtml(pid)}">Open on web</button>
     </div>`);
 
@@ -16736,6 +16898,13 @@ function bindUi() {
   $("sheetChronicleBody")?.addEventListener("click", (e) => {
     const t = e.target;
     if (!(t instanceof Element)) return;
+    const pullBtn = t.closest?.("[data-desk-tm-pull-gos]");
+    if (pullBtn) {
+      const mid = String(pullBtn.getAttribute("data-desk-tm-pull-gos") || "").trim();
+      const sheet = String(pullBtn.getAttribute("data-desk-tm-pull-sheet") || "").trim();
+      if (mid) void handleGosPullMoment(mid, sheet);
+      return;
+    }
     const studioBtn = t.closest?.("[data-desk-tm-open-studio]");
     if (studioBtn) {
       const id = String(studioBtn.getAttribute("data-desk-tm-open-studio") || "").trim();
@@ -17427,13 +17596,13 @@ function bindUi() {
 
   $("btnLocalScope")?.addEventListener("click", () => triggerFolderPicker());
   $("btnComposerPlus")?.addEventListener("click", () => {
-    // Cursor-style + · attach primary file (or open files drawer when already staged).
+    // Attach image context for Seal timestamps (for people without Rhino capture).
     const files = typeof getIntentFilesForActiveTab === "function" ? getIntentFilesForActiveTab() : null;
-    if (files?.primaryFile || files?.previewFile) {
+    if (files?.previewFile && String(files.previewFile.type || "").startsWith("image/")) {
       $("filesCountLabel")?.click?.();
       return;
     }
-    $("primaryFile")?.click?.();
+    $("previewFile")?.click?.();
   });
   let deskSpeechRec = null;
   $("btnMicStub")?.addEventListener("click", () => {
@@ -17688,6 +17857,7 @@ function bindUi() {
     syncComposerContextRingVisual();
   });
   $("composerBody")?.addEventListener("keydown", (e) => {
+    // Enter = new line (typing). Only Ctrl/⌘+Enter sends · like a real text bar.
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
       const ta = $("composerBody");
       if (!(ta?.value || "").trim()) return;
@@ -17696,15 +17866,10 @@ function bindUi() {
       if (btn && !btn.disabled) void handleComposerPrimaryAction();
       return;
     }
-    if (e.key === "Enter" && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
       const handled = handleComposerSlashEnter(e);
       if (handled) return;
-      const ta = $("composerBody");
-      const text = (ta?.value || "").trim();
-      if (!text) return;
-      e.preventDefault();
-      const btn = $("btnCreateCommit");
-      if (btn && !btn.disabled) void handleComposerPrimaryAction();
+      // Let Enter insert a newline · do not submit.
     }
   });
   syncComposerSendChrome();
