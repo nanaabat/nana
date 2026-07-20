@@ -146,6 +146,8 @@ export function Ii1ProfileView({
   const [editError, setEditError] = useState<string | null>(null);
   const [pinIds, setPinIds] = useState<string[]>(initialPinned);
   const [customizingPins, setCustomizingPins] = useState(false);
+  const [profileProjects, setProfileProjects] = useState(publicProjects);
+  const [visibilityBusyId, setVisibilityBusyId] = useState<string | null>(null);
   const [activityLimit, setActivityLimit] = useState(4);
   const [savedIds, setSavedIds] = useState<Set<string>>(() => new Set(initialSavedIds));
   const [likedIds, setLikedIds] = useState<Set<string>>(() => new Set(initialLikedIds));
@@ -157,8 +159,8 @@ export function Ii1ProfileView({
 
   const yearOptions = useMemo(() => {
     if (demo) return pulseYearOptions();
-    return yearsFromPulse(pulse, moments, publicProjects);
-  }, [demo, pulse, moments, publicProjects]);
+    return yearsFromPulse(pulse, moments, profileProjects);
+  }, [demo, pulse, moments, profileProjects]);
 
   const [year, setYear] = useState(yearOptions[0] ?? new Date().getFullYear());
 
@@ -177,6 +179,10 @@ export function Ii1ProfileView({
   useEffect(() => {
     setLiveFollowing(viewerFollowing);
   }, [viewerFollowing]);
+
+  useEffect(() => {
+    setProfileProjects(publicProjects);
+  }, [publicProjects]);
 
   useEffect(() => {
     if (!yearOptions.includes(year)) setYear(yearOptions[0] ?? year);
@@ -211,8 +217,8 @@ export function Ii1ProfileView({
   }, []);
 
   const feedMoments = useMemo(
-    () => buildPublicPortfolioFeed(moments, publicProjects),
-    [moments, publicProjects],
+    () => buildPublicPortfolioFeed(moments, profileProjects),
+    [moments, profileProjects],
   );
 
   const viewerRelation = useMemo(
@@ -288,13 +294,13 @@ export function Ii1ProfileView({
     if (demo) {
       return II1_CHRONICLE_YEARS.find((y) => y.year === year) ?? II1_CHRONICLE_YEARS[0];
     }
-    return buildChronicleYear({ year, pulse, moments, projects: publicProjects });
-  }, [demo, year, pulse, moments, publicProjects]);
+    return buildChronicleYear({ year, pulse, moments, projects: profileProjects });
+  }, [demo, year, pulse, moments, profileProjects]);
 
   const pins = useMemo(() => {
     if (demo) return demoPinsNeutral();
-    return projectsToPins(publicProjects, pinIds);
-  }, [demo, publicProjects, pinIds]);
+    return projectsToPins(profileProjects, pinIds);
+  }, [demo, profileProjects, pinIds]);
 
   async function saveProfile() {
     if (!isOwner) return;
@@ -361,6 +367,33 @@ export function Ii1ProfileView({
       setStatusMsg("Pins updated");
     } catch {
       setStatusMsg("Could not save pins");
+    }
+  }
+
+  async function makeProjectPublic(projectId: string) {
+    if (!isOwner || demo) return;
+    setVisibilityBusyId(projectId);
+    setStatusMsg(null);
+    try {
+      const res = await fetch(`/api/projects/${projectId}`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ visibility: "public" }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        project?: { visibility?: string };
+      };
+      if (!res.ok) throw new Error(data.error || "Could not make public");
+      setProfileProjects((prev) =>
+        prev.map((p) => (p.id === projectId ? { ...p, visibility: "public" as const } : p)),
+      );
+      setStatusMsg("Fork is public on your profile");
+    } catch (e) {
+      setStatusMsg(e instanceof Error ? e.message : "Could not make public");
+    } finally {
+      setVisibilityBusyId(null);
     }
   }
 
@@ -530,11 +563,14 @@ export function Ii1ProfileView({
   const pinsPicker =
     customizingPins && isOwner ? (
       <div className="ii1-pins__picker">
-        {publicProjects.length === 0 ? (
-          <p className="ii1-profile__empty">Make a project public to pin it.</p>
+        {profileProjects.length === 0 ? (
+          <p className="ii1-profile__empty">
+            Fork a vault or make a project public to pin it here.
+          </p>
         ) : (
-          publicProjects.map((p) => {
+          profileProjects.map((p) => {
             const checked = pinIds.length === 0 ? true : pinIds.includes(p.id);
+            const vis = p.visibility ?? "public";
             return (
               <label key={p.id} className="ii1-pins__pick">
                 <input
@@ -542,14 +578,18 @@ export function Ii1ProfileView({
                   checked={checked}
                   onChange={(e) => {
                     const base =
-                      pinIds.length === 0 ? publicProjects.map((x) => x.id) : [...pinIds];
+                      pinIds.length === 0 ? profileProjects.map((x) => x.id) : [...pinIds];
                     const next = e.target.checked
                       ? [...new Set([...base, p.id])]
                       : base.filter((id) => id !== p.id);
                     void savePins(next);
                   }}
                 />
-                <span>{p.title}</span>
+                <span>
+                  {p.title}
+                  {p.forkParentId ? " · fork" : ""}
+                  {vis !== "public" ? ` · ${vis}` : ""}
+                </span>
               </label>
             );
           })
@@ -561,6 +601,14 @@ export function Ii1ProfileView({
     <div className="ii1-pins__grid">
       {pins.map((pin) => {
         const chronographHref = pin.href ?? `/projects/${pin.id}#chronicle`;
+        const visLabel =
+          pin.visibility === "private"
+            ? "Private"
+            : pin.visibility === "unlisted"
+              ? "Unlisted"
+              : "Public";
+        const showMakePublic =
+          isOwner && pin.isFork && pin.visibility && pin.visibility !== "public";
         return (
           <article key={pin.id} className="ii1-pin-card">
             <div className="ii1-pin-card__top">
@@ -572,7 +620,7 @@ export function Ii1ProfileView({
                   {pin.name}
                 </Link>
               </h3>
-              <span className="ii1-pin-card__vis">Public</span>
+              <span className="ii1-pin-card__vis">{visLabel}</span>
               {isOwner ? (
                 <button
                   type="button"
@@ -582,7 +630,7 @@ export function Ii1ProfileView({
                     const remaining =
                       pinIds.length > 0
                         ? pinIds.filter((id) => id !== pin.id)
-                        : publicProjects.filter((p) => p.id !== pin.id).map((p) => p.id);
+                        : profileProjects.filter((p) => p.id !== pin.id).map((p) => p.id);
                     void savePins(remaining);
                   }}
                 >
@@ -603,11 +651,27 @@ export function Ii1ProfileView({
               <Link href={chronographHref} className="ii1-pin-card__tm">
                 Time machine
               </Link>
+              {showMakePublic ? (
+                <button
+                  type="button"
+                  className="ii1-pin-card__publish"
+                  disabled={visibilityBusyId === pin.id}
+                  onClick={() => void makeProjectPublic(pin.id)}
+                >
+                  {visibilityBusyId === pin.id ? "Publishing…" : "Make public"}
+                </button>
+              ) : null}
             </div>
           </article>
         );
       })}
-      {pins.length === 0 ? <p className="ii1-profile__empty">No pinned projects yet.</p> : null}
+      {pins.length === 0 ? (
+        <p className="ii1-profile__empty">
+          {isOwner
+            ? "No pinned projects yet. Forks you own show here even while private."
+            : "No pinned projects yet."}
+        </p>
+      ) : null}
     </div>
   );
 
@@ -866,7 +930,7 @@ export function Ii1ProfileView({
                   <strong>{posts.length}</strong> posts
                 </span>
                 <span>
-                  <strong>{publicProjects.length || pins.length}</strong> pinned
+                  <strong>{profileProjects.length || pins.length}</strong> pinned
                 </span>
                 <span>
                   <strong>{chronicle.contributions}</strong> contributions

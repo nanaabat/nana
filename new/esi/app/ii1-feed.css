@@ -3031,6 +3031,26 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   text-decoration: underline;
 }
 
+.ii1-pin-card__publish {
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  border-radius: var(--ii1-radius-sm, 0.5rem);
+  background: var(--esi-accent, var(--ii1-text));
+  color: var(--esi-on-accent, var(--ii1-bg));
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 0.2rem 0.45rem;
+  cursor: pointer;
+}
+
+.ii1-pin-card__publish:hover:not(:disabled) {
+  opacity: 0.92;
+}
+
+.ii1-pin-card__publish:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
 .ii1-post__repost-label {
   margin: 0.15rem 0 0;
   padding: 0 1rem;
