@@ -10,7 +10,8 @@ namespace Ooo.Rhino;
 public static class OooRhinoFeature
 {
     /// <summary>
-    /// Land spatial + appearance + merge. Requires echo_capture (or legacy OOO_MVP1B / config).
+    /// Land spatial + appearance + Echo branch/merge (Knife, Zip, Merge ↑, explore).
+    /// When host models are loaded, Echo Capture on the active model wins over env.
     /// </summary>
     public static bool LandEnabled
     {
@@ -20,14 +21,19 @@ public static class OooRhinoFeature
             if (string.Equals(v, "0", StringComparison.Ordinal)
                 || string.Equals(v, "false", StringComparison.OrdinalIgnoreCase))
                 return false;
+            if (HostModelSelection.Models.Count > 0)
+                return HostModelSelection.Capabilities.EchoCapture;
             if (string.Equals(v, "1", StringComparison.Ordinal)
                 || string.Equals(v, "true", StringComparison.OrdinalIgnoreCase))
                 return true;
-            if (HostModelSelection.Models.Count > 0)
-                return HostModelSelection.Capabilities.EchoCapture;
             return EsiPlatformClient.IsConfigured;
         }
     }
+
+    /// <summary>
+    /// Timeline explore / Zip / Merge ↑. Echo Memory keeps this on; ORWD only adds CAD suggest.
+    /// </summary>
+    public static bool EchoBranchEnabled => LandEnabled;
 
     /// <summary>Reconnect from .ooo/config.json when a saved document opens.</summary>
     public static bool AutoConnectOnOpen =>

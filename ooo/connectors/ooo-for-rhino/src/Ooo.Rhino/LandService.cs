@@ -207,6 +207,7 @@ public static class LandService
                 }
             }
 
+            session.LastLandSkipped = skipped;
             LearningJournal.RecordLand(applied, skipped, removed, rebuiltFromPool);
             if (rebuiltFromPool > 0)
                 OooLog.Debug(
@@ -285,12 +286,14 @@ public static class LandService
             }
         }
 
-        // Genesis-row repair: session snapshots when Core never got a pool write at connect.
-        if (string.Equals(atRecordId, session.GenesisRecordId, StringComparison.Ordinal)
-            && session.TryGetGenesisBackupForNode(node, out var genesisSnap))
-        {
+        // Local genesis backup when Core pool 404s: only if shape hash still matches
+        // (or this is the connect genesis row). Wrong-shape fallback would break scrub.
+        if (session.TryGetGenesisBackupForNode(node, out var genesisSnap)
+            && (string.Equals(atRecordId, session.GenesisRecordId, StringComparison.Ordinal)
+                || (hash is { Length: > 0 }
+                    && session.TryGetGeomShape(node, out var localHash)
+                    && string.Equals(localHash, hash, StringComparison.Ordinal))))
             return genesisSnap.Geometry;
-        }
 
         if (hash is { Length: > 0 })
             OooLog.Debug($"OOO Land WARN [{node}]: no pool geometry for {hash} at {atRecordId}.");

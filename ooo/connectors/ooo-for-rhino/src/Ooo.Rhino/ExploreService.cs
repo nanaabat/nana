@@ -38,9 +38,10 @@ public static class ExploreService
         OooHttpClient client,
         bool interactiveName = true)
     {
-        if (!OooRhinoFeature.ForwardEnabled)
+        // Echo Memory (Land) can open explore branches; ORWD only adds CAD next-move suggest.
+        if (!OooRhinoFeature.EchoBranchEnabled)
             return ExploreResult.Fail(
-                "ORWD explore is disabled — run ORWD Setup from Esi (/echo Step 2) or set OOO_FORWARD=1.");
+                "Echo History is off for this host model. Select Echo 1.5 Memory (or a combo with Echo), then OooConnect.");
 
         if (string.IsNullOrEmpty(session.ProjectId))
             return ExploreResult.Fail("Not connected — run OooConnect.");
@@ -126,8 +127,8 @@ public static class ExploreService
             return ExploreResult.Fail(land.Error ?? "Could not land explore at fork point.");
 
         RhinoApp.WriteLine(
-            $"OOO ORWD: explore \"{displayName}\" ({exploreId.Replace("tl_", "")}) — branched from main Now. "
-            + "Edits record on explore; Return to main restores main timeline.");
+            $"OOO Echo: explore \"{displayName}\" ({exploreId.Replace("tl_", "")}) - branched from main Now. "
+            + "Edits record on explore. Zip or Merge ↑ marries back; Return to main does not merge.");
 
         return ExploreResult.Success(exploreId, displayName);
     }

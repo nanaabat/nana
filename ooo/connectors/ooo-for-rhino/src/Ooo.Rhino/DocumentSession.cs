@@ -110,6 +110,8 @@ public sealed class DocumentSession
     public bool ExpectLandUndoRevert { get; set; }
     /// <summary>User previewed an earlier record — skip Rhino Undo/Redo capture until the next real edit.</summary>
     public bool HistoryPreviewActive { get; set; }
+    /// <summary>Objects skipped on last Land (pool miss). Second History click may retry.</summary>
+    public int LastLandSkipped { get; set; }
     /// <summary>Guard against self-correct → land → verify loops.</summary>
     public bool SelfCorrectInProgress { get; set; }
     public Transform? PendingTransform { get; set; }
