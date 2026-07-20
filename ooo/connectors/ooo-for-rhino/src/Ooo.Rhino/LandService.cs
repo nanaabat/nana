@@ -223,12 +223,17 @@ public static class LandService
                 ["applied"] = applied,
                 ["skipped"] = skipped,
             });
-            PostRecordWorkService.Schedule(
-                doc,
-                session,
-                client,
-                atRecordId,
-                session.LandedRecordLabel ?? $"Land @ {atRecordId}");
+            // Preview Lands must not schedule Idle refresh/upload: RefreshAll can re-fire row
+            // selection and re-Land forever (Creating meshes + "OOO Land: N object(s)" loop).
+            if (!previewOnly)
+            {
+                PostRecordWorkService.Schedule(
+                    doc,
+                    session,
+                    client,
+                    atRecordId,
+                    session.LandedRecordLabel ?? $"Land @ {atRecordId}");
+            }
             return new LandResult(true, applied, skipped, atRecordId, null, removed);
         }
         catch (Exception ex)
