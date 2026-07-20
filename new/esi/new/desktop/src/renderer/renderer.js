@@ -2147,7 +2147,7 @@ let vaultQuickAddrMode = "name";
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
 /** Keep in sync with package.json · fallback when IPC version is unavailable. */
-const DESK_PACKAGE_VERSION = "0.7.82";
+const DESK_PACKAGE_VERSION = "0.7.83";
 const LS_DESK_WHATS_NEW = "esi.desk.whatsNewSeenVersion";
 /** @type {"update"|"whatsnew"|null} */
 let deskAnnounceMode = null;
@@ -4123,34 +4123,49 @@ function syncComposerFilesDrawerTop() {
   // No-op: drawer now lives in normal document flow above the composer card.
 }
 
+function clearComposerPreviewAttachment() {
+  const files = getIntentFilesForActiveTab();
+  if (files) files.previewFile = null;
+  const pr = $("previewFile");
+  if (pr) pr.value = "";
+  updateFilesCountLabel();
+  syncComposerSendChrome();
+}
+
 function updateComposerContextThumb() {
   const thumb = $("composerContextThumb");
-  if (!thumb) return;
+  const preview = $("composerAttachPreview");
+  const nameEl = $("composerAttachPreviewName");
+  const card = document.querySelector("#commitChrome .composer-ref-card");
   if (composerThumbObjectUrl) {
     URL.revokeObjectURL(composerThumbObjectUrl);
     composerThumbObjectUrl = null;
   }
   const { primaryFile, previewFile } = getIntentFilesForActiveTab();
   const pick =
-    previewFile && previewFile.type.startsWith("image/")
+    previewFile && String(previewFile.type || "").startsWith("image/")
       ? previewFile
-      : primaryFile && primaryFile.type.startsWith("image/")
+      : primaryFile && String(primaryFile.type || "").startsWith("image/")
         ? primaryFile
         : null;
-  thumb.innerHTML = "";
+  if (thumb) thumb.innerHTML = "";
   if (!pick) {
-    thumb.hidden = true;
+    if (preview) preview.hidden = true;
+    if (nameEl) nameEl.textContent = "";
+    card?.classList.remove("composer-ref-card--has-attach");
     return;
   }
   composerThumbObjectUrl = URL.createObjectURL(pick);
-  const img = document.createElement("img");
-  img.src = composerThumbObjectUrl;
-  img.alt = "";
-  img.style.width = "100%";
-  img.style.height = "100%";
-  img.style.objectFit = "cover";
-  thumb.appendChild(img);
-  thumb.hidden = false;
+  if (thumb) {
+    const img = document.createElement("img");
+    img.src = composerThumbObjectUrl;
+    img.alt = String(pick.name || "Attached image");
+    img.decoding = "async";
+    thumb.appendChild(img);
+  }
+  if (nameEl) nameEl.textContent = String(pick.name || "image");
+  if (preview) preview.hidden = false;
+  card?.classList.add("composer-ref-card--has-attach");
 }
 
 function updateFilesCountLabel() {
@@ -17662,13 +17677,13 @@ function bindUi() {
 
   $("btnLocalScope")?.addEventListener("click", () => triggerFolderPicker());
   $("btnComposerPlus")?.addEventListener("click", () => {
-    // Attach image context for Seal timestamps (for people without Rhino capture).
-    const files = typeof getIntentFilesForActiveTab === "function" ? getIntentFilesForActiveTab() : null;
-    if (files?.previewFile && String(files.previewFile.type || "").startsWith("image/")) {
-      $("filesCountLabel")?.click?.();
-      return;
-    }
+    // Attach / replace image context for Seal timestamps.
     $("previewFile")?.click?.();
+  });
+  $("btnComposerAttachClear")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    clearComposerPreviewAttachment();
   });
   let deskSpeechRec = null;
   $("btnMicStub")?.addEventListener("click", () => {
