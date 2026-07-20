@@ -6,21 +6,17 @@ import {
   assertBillingEnvForGosCheckout,
   assertCheckoutRateLimit,
 } from "@/lib/billing/checkout-guards";
+import { createIndividualSubscriptionIntent } from "@/lib/billing/individual-stripe";
 import {
-  createBetaCheckoutSession,
-  createBetaSubscriptionIntent,
-  createGosCoreCheckoutSession,
-  createGosSubscriptionIntent,
   createTeamsCoreCheckoutSession,
   createTeamsCoreSubscriptionIntent,
 } from "@/lib/billing/stripe";
-import type { CheckoutProduct } from "@/lib/pricing/tiers";
-
-function parseProduct(raw: string | undefined): CheckoutProduct {
-  if (raw === "gos") return "gos";
-  if (raw === "teams-core") return "teams-core";
-  return "beta-test";
-}
+import { isIndividualPlanId } from "@/lib/pricing/individual-plans";
+import {
+  normalizeCheckoutProduct,
+  parseCheckoutProduct,
+  type CheckoutProduct,
+} from "@/lib/pricing/checkout-product";
 
 export async function POST(request: Request) {
   const originBlock = assertSameOrigin(request);
@@ -68,17 +64,11 @@ export async function POST(request: Request) {
     return jsonError(request, 400, { code: "invalid_json", message: "Invalid JSON body" });
   }
 
-  // Public Beta Test / GOS: invite optional. Codes still work when provided.
   const inviteCode = body.invite_code?.trim() || undefined;
-  const product = parseProduct(body.product);
-  const billingCycle =
-    product === "gos" || product === "teams-core"
-      ? "monthly"
-      : body.billing_cycle === "yearly"
-        ? "yearly"
-        : "monthly";
+  const product = normalizeCheckoutProduct(parseCheckoutProduct(body.product));
+  const billingCycle = "monthly";
 
-  if (product === "gos" || product === "teams-core") {
+  if (product !== "teams-core") {
     const gosEnv = assertBillingEnvForGosCheckout();
     if (!gosEnv.ok) {
       return jsonError(request, 503, {
@@ -123,71 +113,43 @@ export async function POST(request: Request) {
       return jsonOk(request, { url, client_secret: clientSecret, product: "teams-core" });
     }
 
-    if (product === "gos") {
-      if (body.ui_mode === "elements") {
-        const { clientSecret, subscriptionId, amountUsd } = await createGosSubscriptionIntent({
-          userId: user.id,
-          email: user.email,
-          inviteCode,
-          address,
-        });
-        return jsonOk(request, {
-          client_secret: clientSecret,
-          subscription_id: subscriptionId,
-          amount_usd: amountUsd,
-          product: "gos",
-        });
-      }
-      const { url, clientSecret } = await createGosCoreCheckoutSession({
-        userId: user.id,
-        email: user.email,
-        uiMode: body.ui_mode === "embedded" ? "embedded" : "hosted",
-      });
-      return jsonOk(request, { url, client_secret: clientSecret, product: "gos" });
-    }
-
-    if (body.ui_mode === "elements") {
+    if (isIndividualPlanId(product)) {
       const { clientSecret, subscriptionId, amountUsd } =
-        await createBetaSubscriptionIntent({
+        await createIndividualSubscriptionIntent({
           userId: user.id,
           email: user.email,
+          planId: product,
           inviteCode,
-          billingCycle,
           address,
         });
       return jsonOk(request, {
         client_secret: clientSecret,
         subscription_id: subscriptionId,
         amount_usd: amountUsd,
+        product,
+        billing_cycle: billingCycle,
       });
     }
 
-    const { url, clientSecret } = await createBetaCheckoutSession({
-      userId: user.id,
-      email: user.email,
-      inviteCode,
-      billingCycle,
-      uiMode: body.ui_mode === "embedded" ? "embedded" : "hosted",
+    return jsonError(request, 400, {
+      code: "unknown_product",
+      message: "Unknown checkout product",
     });
-    return jsonOk(request, { url, client_secret: clientSecret });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "checkout_failed";
     console.error("[billing/checkout]", msg, err);
     if (msg.startsWith("invite_")) {
+      const reason = msg.replace(/^invite_/, "");
       return jsonError(request, 400, {
         code: msg,
         message:
-          msg === "invite_invalid"
-            ? "This invite code is not valid"
-            : msg === "invite_complimentary_use_activate"
-              ? "This code activates access without payment use Activate instead"
-              : "This invite code is not valid",
-      });
-    }
-    if (msg === "yearly_not_configured") {
-      return jsonError(request, 503, {
-        code: "yearly_not_configured",
-        message: "Annual billing is not configured yet choose Monthly or contact support",
+          reason === "missing"
+            ? "Enter a valid invite code to continue"
+            : reason === "wrong_tier"
+              ? "This invite code is for a different plan"
+              : reason === "complimentary_use_activate"
+                ? "This code activates access without payment use Activate instead"
+                : "This invite code is not valid",
       });
     }
     if (msg === "checkout_rate_limited") {

@@ -113,6 +113,9 @@ export function buildHostModelsForUser(
     includeUnentitled?: boolean;
     /** When set, replaces resolveEntitledProducts for entitle checks (local ∩ entitled). */
     effectiveProducts?: readonly OooProductSku[];
+    /** Override All / Trio usage caps from the subscriber's plan. */
+    usageLimitForAll?: OooModelUsageLimit | null;
+    usageLimitForCombo?: OooModelUsageLimit | null;
   },
 ): OooHostModel[] {
   const entitledProducts = opts?.effectiveProducts
@@ -121,6 +124,8 @@ export function buildHostModelsForUser(
   const entitledCaps = capabilitiesFromProducts(entitledProducts);
   const includeUnentitled = opts?.includeUnentitled ?? true;
   const versions = buildOooVersionBundle();
+  const allLimit = opts?.usageLimitForAll ?? DEFAULT_ALL_MODEL_USAGE_LIMIT;
+  const comboLimit = opts?.usageLimitForCombo ?? DEFAULT_COMBO_USAGE_LIMIT;
 
   const models: OooHostModel[] = [];
   for (const products of enumerateProductCombos()) {
@@ -138,9 +143,9 @@ export function buildHostModelsForUser(
     const tag = formatHostModelTag(products);
     const usage_limit =
       entitled && size === "All"
-        ? { ...DEFAULT_ALL_MODEL_USAGE_LIMIT }
+        ? { ...allLimit }
         : entitled && (size === "Trio" || size === "Quartet")
-          ? { ...DEFAULT_COMBO_USAGE_LIMIT }
+          ? { ...comboLimit }
           : null;
 
     models.push({

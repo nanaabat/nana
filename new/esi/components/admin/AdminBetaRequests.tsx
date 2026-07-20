@@ -10,6 +10,7 @@ import {
   getRejectionReason,
   type BetaRejectionReasonId,
 } from "@/lib/beta/future-pipeline";
+import { AdminPlanInviteSend } from "@/components/admin/AdminPlanInviteSend";
 import "@/app/admin-analytics.css";
 
 type BetaRequest = {
@@ -237,6 +238,8 @@ export function AdminBetaRequests({ adminEmail, embedded = false }: Props) {
           </div>
         </div>
       ) : null}
+
+      <AdminPlanInviteSend adminEmail={adminEmail} />
 
       <div className="esi-admin__controls">
         <div className="esi-admin-beta-filters" role="tablist" aria-label="Filter applications">

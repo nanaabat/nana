@@ -1,5 +1,19 @@
 import { insertAnalyticsEventAdmin } from "@/lib/db/analytics";
-import { inspectInviteCode, redeemInviteCode } from "@/lib/db/invite-codes";
+import {
+  inspectInviteCode,
+  inviteCohortMatchesProduct,
+  redeemInviteCode,
+} from "@/lib/db/invite-codes";
+import {
+  getIndividualPlan,
+  isIndividualPlanId,
+  type IndividualPlanId,
+} from "@/lib/pricing/individual-plans";
+import {
+  checkoutProductRequiresInvite,
+  normalizeCheckoutProduct,
+  type CheckoutProduct,
+} from "@/lib/pricing/checkout-product";
 
 export type CheckoutInviteContext = {
   kind: "db";
@@ -10,14 +24,22 @@ export type CheckoutInviteContext = {
 };
 
 export async function resolveCheckoutInvite(
-  inviteCode?: string | null
+  inviteCode?: string | null,
+  product?: CheckoutProduct
 ): Promise<
   | { ok: true; invite: CheckoutInviteContext | null }
   | { ok: false; reason: string }
 > {
+  const normalizedProduct = product ? normalizeCheckoutProduct(product) : undefined;
+  const requiresInvite = normalizedProduct
+    ? checkoutProductRequiresInvite(normalizedProduct)
+    : false;
   const trimmed = inviteCode?.trim();
-  // Public Beta Test / GOS path: pay monthly with no invite code.
+
   if (!trimmed) {
+    if (requiresInvite) {
+      return { ok: false, reason: "missing" };
+    }
     return { ok: true, invite: null };
   }
 
@@ -31,6 +53,16 @@ export async function resolveCheckoutInvite(
 
   if (inspection.source !== "db") {
     return { ok: false, reason: "invalid" };
+  }
+
+  if (requiresInvite && isIndividualPlanId(normalizedProduct as string)) {
+    const plan = getIndividualPlan(normalizedProduct as IndividualPlanId);
+    if (
+      plan.inviteCohort &&
+      !inviteCohortMatchesProduct(inspection.invite.cohort_id, plan.inviteCohort)
+    ) {
+      return { ok: false, reason: "wrong_tier" };
+    }
   }
 
   return {
@@ -80,6 +112,7 @@ export async function trackCheckoutStarted(params: {
   userId: string;
   invite: CheckoutInviteContext | null;
   billingCycle: string;
+  product?: string;
 }): Promise<void> {
   const meta = inviteMetadata(params.invite);
   await insertAnalyticsEventAdmin({
@@ -87,8 +120,8 @@ export async function trackCheckoutStarted(params: {
     event: "beta.checkout.started",
     props: {
       billing_cycle: params.billingCycle,
-      open_checkout: false,
-      product: "beta_test",
+      open_checkout: !params.invite,
+      product: params.product ?? "individual",
       invite_optional: !params.invite,
     },
     cohort_id: meta.cohort_id || null,
