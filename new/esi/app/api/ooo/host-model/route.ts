@@ -99,11 +99,20 @@ export async function PUT(request: Request) {
     });
   }
 
-  if (user?.id) {
-    const saved = await saveHostModelIdToUserPreferences(user.id, active.id);
-    if (!saved.ok) {
-      console.warn("[ooo host-model] user_preferences write failed:", saved.message);
-    }
+  if (!user?.id) {
+    return jsonError(request, 401, {
+      code: "unauthorized",
+      message: "Sign in required to save host model preference.",
+    });
+  }
+
+  const saved = await saveHostModelIdToUserPreferences(user.id, active.id);
+  if (!saved.ok) {
+    console.warn("[ooo host-model] user_preferences write failed:", saved.message);
+    return jsonError(request, 500, {
+      code: "preference_save_failed",
+      message: saved.message || "Could not save host model preference.",
+    });
   }
 
   const res = NextResponse.json({
