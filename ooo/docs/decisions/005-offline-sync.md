@@ -1,13 +1,15 @@
 # ADR-005: Local-First Append with Server Reconciliation
 
-**Status:** Proposed  
-**Date:** 2026-06-10
+**Status:** Accepted  
+**Date:** 2026-06-10  
+**Accepted:** 2026-07-20  
+**Relates:** Mist S2 / F3 · [offline-sync-acceptance.md](../offline-sync-acceptance.md) · ADR-006
 
 ## Context
 
 Desktop CAD applications (Revit, Rhino, Esi) go offline frequently. OOO must support record capture without blocking on network while maintaining a coherent project memory for teams.
 
-## Decision (proposed)
+## Decision
 
 **Local-first append, server-authoritative merge.**
 
@@ -62,8 +64,10 @@ Sync cursor          — last acknowledged server record per timeline
 | CRDT on geometry | Geometric conflicts are not composable like text |
 | Peer-to-peer only | Firm audit and org memory require central canonical log |
 
-## Open questions
+## Locked defaults
 
-- Maximum offline window before forced checkpoint sync
-- Whether solo projects sync to cloud by default or opt-in
-- Blob upload resumability (tus/chunked protocol)
+- **Solo linked vaults:** sync to Esi/canonical by default after Echo Setup + OooConnect (opt-out later if needed).
+- **Offline window:** no hard cutoff in v1; status shows queue age; warn after 7 days unpaid-blob backlog.
+- **Blob upload:** reuse existing `pool_has` + retry; tus/chunked protocol deferred.
+- **Authority:** multi-user vaults = server/canonical log wins; solo local-only allowed until first successful link.
+- **Hosts:** Rhino first; Revit/Illustrator share the same outbox + sync client contracts after Rhino green.

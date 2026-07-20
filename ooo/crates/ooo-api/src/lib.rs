@@ -76,6 +76,15 @@ pub fn router(data: DataRoot) -> Router {
             "/v1/projects/{project_id}/zips/{zip_id}",
             axum::routing::patch(routes::patch_zip),
         )
+        // ADR-005: local-first sync push / pull
+        .route(
+            "/v1/projects/{project_id}/sync/push",
+            post(routes::sync_push),
+        )
+        .route(
+            "/v1/projects/{project_id}/sync/pull",
+            post(routes::sync_pull),
+        )
         // Mist Phase 2: presence + tip observe
         .route(
             "/v1/projects/{project_id}/presence",

@@ -3,6 +3,7 @@ mod geometry_pool;
 mod identity_registry;
 mod project_meta;
 mod record_log;
+mod sync_cursor;
 mod zip_registry;
 
 pub use data_root::DataRoot;
@@ -10,6 +11,7 @@ pub use geometry_pool::{BlobStore, GeometryPool};
 pub use identity_registry::IdentityRegistry;
 pub use project_meta::{read_project_id, write_project_meta, ProjectMeta};
 pub use record_log::RecordLog;
+pub use sync_cursor::SyncCursorStore;
 pub use zip_registry::{
     create_zip, get_zip, list_zips, update_zip_status, ZipKind, ZipRequest, ZipStatus,
 };
@@ -20,6 +22,18 @@ use ooo_types::{
     ContentHash, NativeRef, NodeId, OooError, ProjectId, Record, RecordId, Result, TimelineId,
 };
 
+/// Result of appending a record (ADR-006 may auto-fork on concurrent tip).
+#[derive(Debug, Clone)]
+pub struct AppendResult {
+    pub record_id: RecordId,
+    pub timeline_id: TimelineId,
+    pub timeline_head: RecordId,
+    pub concurrent: bool,
+    pub forked_from: Option<RecordId>,
+    pub original_timeline: Option<TimelineId>,
+    pub original_timeline_head: Option<RecordId>,
+}
+
 /// Facade for one OOO project: record log, geometry pool, identity registry.
 pub struct ProjectStore {
     pub project_id: ProjectId,
@@ -27,6 +41,7 @@ pub struct ProjectStore {
     log: RecordLog,
     pool: GeometryPool,
     registry: IdentityRegistry,
+    sync_cursors: SyncCursorStore,
 }
 
 impl ProjectStore {
@@ -53,10 +68,11 @@ impl ProjectStore {
             log: RecordLog::open(log_path)?,
             pool: GeometryPool::open(&project_dir.join("pool"))?,
             registry: IdentityRegistry::open(&project_dir.join("registry"))?,
+            sync_cursors: SyncCursorStore::open(project_dir)?,
         })
     }
 
-    pub fn append(&mut self, record: Record) -> Result<RecordId> {
+    pub fn append(&mut self, mut record: Record) -> Result<AppendResult> {
         if record.project_id != self.project_id {
             return Err(OooError::ProjectIdMismatch);
         }
@@ -72,9 +88,83 @@ impl ProjectStore {
             }
             return Err(OooError::PredecessorNotFound(pred.clone()));
         }
+
+        let original_timeline = record.timeline_id.clone();
+        let mut concurrent = false;
+        let mut forked_from = None;
+        let mut original_timeline_head = None;
+
+        // ADR-006: same timeline + stale predecessor → auto-fork; never discard work.
+        if let Some(head) = self.log.head(&record.timeline_id) {
+            let pred = record.predecessors.first().cloned();
+            let is_bootstrap = record.predecessors.len() == 1 && pred.as_ref() == Some(&record.id);
+            if !is_bootstrap {
+                if let Some(p) = pred {
+                    if p != head {
+                        let fork_tl = format!(
+                            "tl_concurrent_{}_{}",
+                            chrono_lite_stamp(),
+                            &record.id[record.id.len().saturating_sub(6)..]
+                        );
+                        forked_from = Some(p.clone());
+                        original_timeline_head = Some(head.clone());
+                        record.timeline_id = fork_tl;
+                        concurrent = true;
+                    }
+                }
+            }
+        }
+
         let id = record.id.clone();
+        let timeline_id = record.timeline_id.clone();
         self.log.append(record)?;
-        Ok(id)
+        let timeline_head = self
+            .log
+            .head(&timeline_id)
+            .unwrap_or_else(|| id.clone());
+        Ok(AppendResult {
+            record_id: id,
+            timeline_id,
+            timeline_head,
+            concurrent,
+            forked_from,
+            original_timeline: if concurrent {
+                Some(original_timeline)
+            } else {
+                None
+            },
+            original_timeline_head,
+        })
+    }
+
+    pub fn sync_cursor_get(&self, peer_id: &str, timeline_id: &TimelineId) -> Option<RecordId> {
+        self.sync_cursors.get(peer_id, timeline_id).cloned()
+    }
+
+    pub fn sync_cursor_set(
+        &mut self,
+        peer_id: &str,
+        timeline_id: &TimelineId,
+        cursor: RecordId,
+    ) -> Result<()> {
+        self.sync_cursors.set(peer_id, timeline_id, cursor)
+    }
+
+    /// Records on a timeline after `since` (exclusive). If `since` is None, returns full chain.
+    pub fn records_since(
+        &self,
+        timeline_id: &TimelineId,
+        since: Option<&RecordId>,
+    ) -> Result<Vec<Record>> {
+        let all = self.log.list_timeline(timeline_id)?;
+        let Some(since_id) = since else {
+            return Ok(all);
+        };
+        if let Some(pos) = all.iter().position(|r| &r.id == since_id) {
+            Ok(all[pos + 1..].to_vec())
+        } else {
+            Ok(all)
+        }
     }
 
     pub fn get(&self, id: &RecordId) -> Result<Option<Record>> {
@@ -120,6 +210,15 @@ impl ProjectStore {
     pub fn project_dir(&self) -> &Path {
         &self.project_dir
     }
+}
+
+fn chrono_lite_stamp() -> String {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    let secs = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    format!("{secs}")
 }
 
 #[cfg(test)]
@@ -172,6 +271,13 @@ mod tests {
 
         // Fork from a: branch d on its own timeline.
         store.append(rec("rec_d", "tl_branch1", "rec_a")).unwrap();
+        // ADR-006: concurrent tip on tl_main auto-forks.
+        let concurrent = store
+            .append(rec("rec_race", "tl_main", "rec_b"))
+            .unwrap();
+        assert!(concurrent.concurrent);
+        assert!(concurrent.timeline_id.starts_with("tl_concurrent_"));
+        assert_eq!(store.head(&"tl_main".to_string()).as_deref(), Some("rec_c"));
 
         // Trunk untouched: head still c, full chain genesis→a→b→c.
         assert_eq!(store.head(&"tl_main".to_string()).as_deref(), Some("rec_c"));

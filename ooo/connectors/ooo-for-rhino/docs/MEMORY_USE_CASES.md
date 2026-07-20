@@ -63,7 +63,7 @@ resolved in strict priority order (see `ConnectService.Connect`):
 |---|-----------|------|------------------------------|
 | 1 | **Save-As / duplicate file** | Two files share one embedded identity → divergence both writing to one project | Detect Save-As (new path, same embedded id) and **fork** a new project + re-stamp. *(next)* |
 | 2 | **Two Rhino instances, same file** | Concurrent heads on one timeline | Per-session head + predecessor checks already reject stale predecessors; add a branch/merge UX. *(next)* |
-| 3 | **Core offline at connect** | No history, capture lost | Queue records locally and flush on reconnect (offline journal). *(next)* |
+| 3 | **Core offline at connect** | No history, capture lost | Queue records locally and flush on reconnect (offline journal). **Wave 2** — see [offline-sync-acceptance.md](../../../docs/offline-sync-acceptance.md). |
 | 4 | **Pool blob missing on land** | Object can't rebuild | Land already degrades gracefully (skips, logs); add a "partial recovery" report. *(done: graceful skip)* |
 | 5 | **Huge / many created objects** | Upload storm on Copy of N | Content-address dedup (identical genesis = one blob) already collapses copies; add batch upload. *(partly done)* |
 | 6 | **Block instances / nested refs** | Shared definition geometry | Instance pose handled; persist definition geometry once and reference. *(next)* |
@@ -179,7 +179,7 @@ material-blob round-trip through the record + Core configuration.
 ## 7. Where this is headed
 - Replay **recorded real sessions** (from the learning journal) into the sandbox to regression-test
   new heuristics against actual user behavior.
-- Offline capture queue (Edge case #3) for crash/again resilience.
+- Offline capture queue (Edge case #3) — shipped Wave 2 (`CaptureJournal` + flush on Core recover).
 - Capture **genesis materials** at connect time (currently seeded, not recorded) so the very first
   appearance state also time-travels.
 - A Lumion-side bridge to bring LiveSync material assignments into project memory.
