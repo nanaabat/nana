@@ -59,6 +59,7 @@ public static class ConnectService
             // Hosted Core requires the short-lived token minted for this (active) subscription.
             plugin.Client.SetBearerToken(gate.CoreToken);
             AccessRecheckService.Start();
+            VaultReachability.ClearVaultMissing();
             DocumentSession.ClearAccessPause();
         }
 
@@ -334,6 +335,8 @@ public static class ConnectService
             }
 
             WriteVaultAnchor(doc, plugin.Client, projectId, session, quiet, preserveSavedSync: true, esiProjectUrl);
+            VaultReachability.ClearVaultMissing();
+            DocumentSession.ClearAccessPause();
             if (!quiet)
             {
                 OooLog.Info(

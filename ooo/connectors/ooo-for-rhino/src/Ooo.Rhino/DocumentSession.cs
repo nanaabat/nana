@@ -144,6 +144,16 @@ public sealed class DocumentSession
         return false;
     }
 
+    /// <summary>Connected sessions (bound ProjectId), for Core vault reachability checks.</summary>
+    public static IEnumerable<DocumentSession> ConnectedSessions()
+    {
+        foreach (var s in ByDoc.Values)
+        {
+            if (!string.IsNullOrEmpty(s.ProjectId))
+                yield return s;
+        }
+    }
+
     /// <summary>Unbind every document session (subscription revoked / sign-in expired).</summary>
     public static void DisconnectAll()
     {

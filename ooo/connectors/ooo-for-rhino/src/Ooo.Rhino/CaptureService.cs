@@ -166,6 +166,13 @@ public static class CaptureService
             if (IsUndoLike(e.CommandEnglishName) && session.HistoryPreviewActive)
                 return;
 
+            var clientForGate = OooRhinoPlugin.Instance.Client!;
+            if (!VaultReachability.EnsureReachable(doc, session, clientForGate))
+            {
+                session.ClearPendingCapture();
+                return;
+            }
+
             var commandName = e.CommandEnglishName;
             var moves = new List<RecordBuilder.SpatialMovePayload>();
             var labels = new List<string>();
@@ -284,7 +291,7 @@ public static class CaptureService
         }
         catch (Exception ex)
         {
-            RhinoApp.WriteLine($"OOO capture error: {ex.Message}");
+            VaultReachability.HandleCaptureFailure(doc, session, ex);
         }
         finally
         {
