@@ -5,6 +5,8 @@ import { navUserPayloadFromUser } from "@/lib/auth/nav-user";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { createSupabaseServerClient } from "@/lib/db/server";
 import { isPlaceholderProfileHandle, ownerSlugFromEmail, slugify } from "@/lib/utils/slug";
+import type { PublicProjectSummary } from "@/lib/portfolio/build-public-feed";
+import type { Visibility } from "@/types/project";
 import type { PrivateProfile, ProfileMoment, PublicProfile } from "@/types/profile";
 
 export type ProfileRow = {
@@ -420,12 +422,12 @@ type ProfileProjectRow = {
   fork_package?: unknown;
 };
 
-function mapProfileProjectRow(row: ProfileProjectRow) {
+function mapProfileProjectRow(row: ProfileProjectRow): PublicProjectSummary {
   const visibilityRaw = String(row.visibility ?? "public");
-  const visibility =
+  const visibility: Visibility =
     visibilityRaw === "private" || visibilityRaw === "unlisted" || visibilityRaw === "public"
       ? visibilityRaw
-      : ("public" as const);
+      : "public";
 
   let forkHostTool: string | null = null;
   let openExactReady = false;
@@ -476,7 +478,7 @@ const PROFILE_PROJECT_SELECT_BASIC =
 async function queryProfileProjects(
   userId: string,
   mode: "public_only" | "owner_with_forks",
-) {
+): Promise<PublicProjectSummary[]> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return [];
 
