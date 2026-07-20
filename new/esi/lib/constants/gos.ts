@@ -1,12 +1,15 @@
-/** Public GOS Core product constants (not beta / no invite). */
+/** Public GOS Core product constants. Marketing SKU is Individual Pro. */
 
-/** List price for GOS Core monthly (Stripe Price should match). */
-export const GOS_CORE_MONTHLY_USD = 10;
+import { PRO_MONTHLY_USD } from "@/lib/pricing/individual-plans";
 
+/** List price for Pro / legacy GOS monthly (flat). */
+export const GOS_CORE_MONTHLY_USD = PRO_MONTHLY_USD;
+
+/** Legacy Stripe metadata key; new checkouts use `pro`. */
 export const GOS_CORE_PRODUCT_KEY = "gos_core" as const;
 
-export const GOS_CORE_CHECKOUT_SUCCESS_PATH = "/account/plan?checkout=success&product=gos";
-export const GOS_CORE_CHECKOUT_CANCEL_PATH = "/account/plan?checkout=canceled&product=gos";
+export const GOS_CORE_CHECKOUT_SUCCESS_PATH = "/account/plan?checkout=success&product=pro";
+export const GOS_CORE_CHECKOUT_CANCEL_PATH = "/account/plan?checkout=canceled&product=pro";
 
 /** Optional terminal CLI setup (not required for Desk / Desktop). */
 export const GOS_CLI_SETUP_PATH = "/gos/setup";

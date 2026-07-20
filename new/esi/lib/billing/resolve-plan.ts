@@ -1,6 +1,7 @@
 import { isEmailAdmin } from "@/lib/auth/require-admin";
 import { fetchUserSubscription } from "@/lib/db/subscriptions";
 import { isSubscriptionStatusActive } from "@/lib/billing/require-subscription";
+import { individualPlanFromStripeProduct } from "@/lib/pricing/individual-plans";
 import type { PlanSlug } from "@/types/user";
 
 export {
@@ -12,6 +13,18 @@ export {
   vaultCollaborationLimitMessage,
 } from "@/lib/billing/plan-gates";
 
+/** Map stored / Stripe product key onto PlanSlug. */
+export function planSlugFromProduct(raw: string | null | undefined): PlanSlug {
+  const individual = individualPlanFromStripeProduct(raw);
+  if (individual === "pro") return "pro";
+  if (individual === "pro-beta") return "beta";
+  if (individual === "pro-plus") return "pro_plus";
+  if (individual === "plus") return "plus";
+  if ((raw ?? "").trim().toLowerCase() === "teams_core") return "beta";
+  // Legacy paid subs without product metadata keep Pro Beta vault/model caps.
+  return "beta";
+}
+
 /** Effective plan for vault/state limits (not Stripe SKU slug). */
 export async function resolvePlanForUser(
   userId: string,
@@ -19,6 +32,8 @@ export async function resolvePlanForUser(
 ): Promise<PlanSlug> {
   if (await isEmailAdmin(email)) return "staff";
   const subRow = await fetchUserSubscription(userId);
-  if (subRow && isSubscriptionStatusActive(subRow.status)) return "beta";
+  if (subRow && isSubscriptionStatusActive(subRow.status)) {
+    return planSlugFromProduct(subRow.product);
+  }
   return "free";
 }

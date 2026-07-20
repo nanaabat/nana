@@ -140,11 +140,25 @@ export async function buildOooSessionPayload(
   const engine_profiles = buildEngineProfilesForUser(entitlements, manifest.named_bundles);
   const default_engine_profile_id =
     engine_profiles.find((p) => p.is_default)?.id ?? engine_profiles[0]?.id ?? "OOO-ECHO-r1";
-  const entitled_products = resolveEntitledProducts(entitlements);
+  const {
+    planHasAllModels,
+    scaleUsageLimitForPlan,
+  } = await import("@/lib/billing/plan-model-access");
+  const { DEFAULT_ALL_MODEL_USAGE_LIMIT, DEFAULT_COMBO_USAGE_LIMIT } = await import(
+    "@/lib/ooo/host-models"
+  );
+  const plan = userId
+    ? await resolvePlanForUser(userId, email ?? null)
+    : ("free" as const);
+  const entitled_products = planHasAllModels(plan)
+    ? resolveEntitledProducts(entitlements)
+    : [];
   const local_products = opts?.localProducts ?? null;
   const effective_products = intersectProductSkus(entitled_products, local_products);
   const host_models = buildHostModelsForUser(entitlements, {
     effectiveProducts: effective_products,
+    usageLimitForAll: scaleUsageLimitForPlan(plan, DEFAULT_ALL_MODEL_USAGE_LIMIT),
+    usageLimitForCombo: scaleUsageLimitForPlan(plan, DEFAULT_COMBO_USAGE_LIMIT),
   });
   const default_host_model_id = pickDefaultHostModelId(host_models);
   const active_host = resolveActiveHostModel(
@@ -177,21 +191,23 @@ export async function buildOooSessionPayload(
   const core_token =
     ready && userId ? mintOooCoreTokenV2(userId, vaultGrants) : null;
   const linked_vaults = userId ? await listVaultLinksForUser(userId) : [];
-  const plan = userId
-    ? await resolvePlanForUser(userId, email ?? null)
-    : ("free" as const);
+  const paidModelPlan =
+    plan === "beta" ||
+    plan === "pro_plus" ||
+    plan === "plus" ||
+    plan === "pro" ||
+    plan === "staff" ||
+    isStaff;
   const mistLiveRing =
     userId || email
       ? await isFeatureEnabled("mist_live", { userId, email })
       : { allowed: false, reason: "anonymous", flag: null };
-  // Unknown flag (migration not applied) still allows beta/pro so Core mist routes can be dogfooded.
+  // Unknown flag (migration not applied) still allows paid plans so Core mist routes can be dogfooded.
   const mistLiveOk =
     mistLiveRing.allowed ||
-    (mistLiveRing.reason === "unknown_flag" &&
-      (plan === "beta" || plan === "pro" || plan === "staff" || isStaff));
+    (mistLiveRing.reason === "unknown_flag" && paidModelPlan);
   const mist = buildMistSessionInfo(plan, vaultGrants, {
-    liveEnabled:
-      mistLiveOk && (plan === "beta" || plan === "pro" || plan === "staff" || isStaff),
+    liveEnabled: mistLiveOk && paidModelPlan && planHasAllModels(plan),
   });
   const traceRing =
     userId || email

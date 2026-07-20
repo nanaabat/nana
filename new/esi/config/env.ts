@@ -54,17 +54,21 @@ export const env = {
   ),
   /** Server-only Stripe secret key. */
   STRIPE_SECRET_KEY: getEnv("STRIPE_SECRET_KEY"),
-  /** Stripe Price ID for Esi Beta Access ($20/mo). */
+  /** Legacy / Pro Beta catalog Price ID. */
   STRIPE_PRICE_BETA_MONTHLY: getEnv("STRIPE_PRICE_BETA_MONTHLY"),
-  /**
-   * Stripe Price ID for public GOS Core monthly ($10/mo). No invite code.
-   * Falls back to STRIPE_PRICE_BETA_MONTHLY only if unset (transition).
-   */
+  /** Legacy GOS catalog Price ID (Pro preferred). */
   STRIPE_PRICE_GOS_MONTHLY: getEnv("STRIPE_PRICE_GOS_MONTHLY"),
+  /** Individual Pro flat monthly ($22.99). */
+  STRIPE_PRICE_PRO_MONTHLY: getEnv("STRIPE_PRICE_PRO_MONTHLY"),
+  /** Individual Pro Beta flat monthly ($33.99). */
+  STRIPE_PRICE_PRO_BETA_MONTHLY: getEnv("STRIPE_PRICE_PRO_BETA_MONTHLY"),
+  /** Individual Pro+ flat monthly ($66.99). */
+  STRIPE_PRICE_PRO_PLUS_MONTHLY: getEnv("STRIPE_PRICE_PRO_PLUS_MONTHLY"),
+  /** Individual Plus flat monthly ($200.99). */
+  STRIPE_PRICE_PLUS_MONTHLY: getEnv("STRIPE_PRICE_PLUS_MONTHLY"),
   /**
-   * Optional revenue margin baked into the charged price as a "Service fee"
-   * (NOT tax). A number like "5" adds 5% on top of the base price. Empty/0
-   * disables it. Capped at 50% for safety.
+   * Optional revenue margin for legacy fee-aware checkouts (Teams).
+   * Individual Pro ladder is always flat (ignores this).
    */
   ESI_PRICE_BUFFER_PERCENT: getEnv("ESI_PRICE_BUFFER_PERCENT"),
   /** Stripe Price ID for Esi Beta annual (optional). */
