@@ -17,7 +17,13 @@ export type ExploreFeedItem = ProfileMoment & {
   feedLens?: ExploreFeedLens;
   /** Present when this feed row is a reshare. */
   repostOfTargetId?: string;
+  /** Present when this feed row is a following-like surfacing. */
+  likedOfTargetId?: string;
   originalAuthorHandle?: string;
+  likes?: number;
+  saves?: number;
+  reposts?: number;
+  forks?: number;
 };
 
 export type PortfolioFeedMoment = ProfileMoment & {
@@ -26,5 +32,10 @@ export type PortfolioFeedMoment = ProfileMoment & {
   viewerFollowing?: boolean;
   feedLens?: ExploreFeedLens;
   repostOfTargetId?: string;
+  likedOfTargetId?: string;
   originalAuthorHandle?: string;
+  likes?: number;
+  saves?: number;
+  reposts?: number;
+  forks?: number;
 };

@@ -2,7 +2,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PublicProfileView } from "@/components/feed/PublicProfileView";
 import { getCurrentUser } from "@/lib/auth/session";
-import { listLikedIds, listSavedIds } from "@/lib/db/ii1-engagement";
+import {
+  enrichMomentsWithEngagement,
+  getProfileEngagementReceived,
+  listLikedIds,
+  listSavedIds,
+} from "@/lib/db/ii1-engagement";
 import { getPublicPulseSummary } from "@/lib/db/public-pulse";
 import {
   getProfileByHandle,
@@ -43,10 +48,16 @@ export default async function PublicProfilePage({ params }: PageProps) {
 
   const isOwner = user?.id === row.user_id;
 
-  const [momentsRaw, publicProjects, socialCounts] = await Promise.all([
+  const [momentsRaw, publicProjects, socialCounts, engagementReceived] = await Promise.all([
     listPublicMomentsForUser(row.user_id),
     listPublicProjectsForUser(row.user_id),
     getSocialCountsForUser(row.user_id).catch(() => emptySocialCounts()),
+    getProfileEngagementReceived(row.user_id).catch(() => ({
+      likesReceived: 0,
+      savesReceived: 0,
+      repostsReceived: 0,
+      forksReceived: 0,
+    })),
   ]);
 
   let pulse = null;
@@ -82,12 +93,14 @@ export default async function PublicProfilePage({ params }: PageProps) {
     }
   }
 
-  const moments = filterMomentsForViewer(momentsRaw, {
+  const filtered = filterMomentsForViewer(momentsRaw, {
     ownerUserId: row.user_id,
     viewerUserId: user?.id ?? null,
     viewerFollowing: isOwner || viewerFollowing,
     viewerIsFriend: isOwner || viewerStance === "friend",
   });
+
+  const moments = await enrichMomentsWithEngagement(filtered);
 
   return (
     <PublicProfileView
@@ -118,6 +131,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
       initialLikedIds={initialLikedIds}
       pinnedProjectIds={row.pinned_project_ids ?? []}
       socialCounts={socialCounts}
+      engagementReceived={engagementReceived}
       viewerFollowing={viewerFollowing}
       viewerStance={viewerStance}
       canRelate={Boolean(user) && !isOwner}

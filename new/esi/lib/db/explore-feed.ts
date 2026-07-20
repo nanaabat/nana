@@ -5,11 +5,12 @@ import {
   listPublicProjectsForUser,
   filterMomentsForViewer,
 } from "@/lib/db/profiles";
+import { countEngagementForTargets, listRecentLikesFromFollowing } from "@/lib/db/ii1-engagement";
 import { listRecentPublicReposts } from "@/lib/db/ii1-reposts";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { buildViewerAuthorStates, getViewerEdgeState } from "@/lib/db/social-edges";
+import { likeFeedItemId, parseRepostFeedItemId, repostFeedItemId } from "@/lib/social/repost-rules";
 import { shapeExploreFeedForViewer, type ShapedExploreItem } from "@/lib/social/relationship-feed";
-import { repostFeedItemId } from "@/lib/social/repost-rules";
 import type { MomentKind, MomentMediaKind } from "@/types/profile";
 
 function isMissingTable(message: string): boolean {
@@ -22,6 +23,54 @@ type AuthorRow = {
   display_name: string;
   avatar_url: string | null;
 };
+
+/** Resolve real moment id from synthetic repost:/like: feed ids. */
+export function realMomentId(feedId: string): string {
+  const repost = parseRepostFeedItemId(feedId);
+  if (repost) return repost.targetId;
+  if (feedId.startsWith("like:")) {
+    const rest = feedId.slice("like:".length);
+    const colon = rest.indexOf(":");
+    if (colon > 0) return rest.slice(colon + 1);
+  }
+  return feedId;
+}
+
+async function attachEngagementCounts(items: ExploreFeedItem[]): Promise<ExploreFeedItem[]> {
+  if (items.length === 0) return items;
+
+  const targetIds = items.map((item) => realMomentId(item.id));
+  const countsMap = await countEngagementForTargets([...new Set(targetIds)]);
+
+  const admin = createSupabaseServiceRoleClient();
+  const projectIds = [...new Set(items.map((i) => i.projectId).filter(Boolean))] as string[];
+  const forkByProject = new Map<string, number>();
+
+  if (admin && projectIds.length > 0) {
+    const { data, error } = await admin.from("projects").select("id, fork_count").in("id", projectIds);
+    if (!error) {
+      for (const row of data ?? []) {
+        forkByProject.set(
+          String(row.id),
+          typeof row.fork_count === "number" ? row.fork_count : Number(row.fork_count ?? 0),
+        );
+      }
+    }
+  }
+
+  return items.map((item) => {
+    const targetId = realMomentId(item.id);
+    const c = countsMap.get(targetId) ?? { likes: 0, saves: 0, reposts: 0, forks: 0 };
+    const forks = item.projectId ? forkByProject.get(item.projectId) ?? c.forks : c.forks;
+    return {
+      ...item,
+      likes: c.likes,
+      saves: c.saves,
+      reposts: c.reposts,
+      forks,
+    };
+  });
+}
 
 /**
  * Cross-designer public feed.
@@ -38,7 +87,6 @@ export async function listExploreFeedItems(
   try {
     const authorById = new Map<string, AuthorRow>();
 
-    // 1) Seed from recent Explore-visible moments (everyone + circle audiences).
     const { data: recentMoments, error: momentsError } = await admin
       .from("esi_profile_moments")
       .select("user_id, created_at, visibility")
@@ -74,7 +122,6 @@ export async function listExploreFeedItems(
       }
     }
 
-    // 2) Fill remaining slots with recently updated onboarded profiles.
     if (authorById.size < 24) {
       const { data: profiles, error } = await admin
         .from("esi_profiles")
@@ -151,7 +198,6 @@ export async function listExploreFeedItems(
       }),
     );
 
-    // Merge public reposts so reshared moments appear on Explore.
     try {
       const reposts = await listRecentPublicReposts(Math.min(40, limit));
       for (const r of reposts) {
@@ -192,15 +238,76 @@ export async function listExploreFeedItems(
       console.error("[listExploreFeedItems] reposts", err instanceof Error ? err.message : err);
     }
 
+    if (opts?.viewerUserId) {
+      try {
+        const followingLikes = await listRecentLikesFromFollowing(
+          opts.viewerUserId,
+          Math.min(40, limit),
+        );
+        for (const l of followingLikes) {
+          const kind = (["media", "project", "live", "behind"] as MomentKind[]).includes(
+            l.moment.kind as MomentKind,
+          )
+            ? (l.moment.kind as MomentKind)
+            : "media";
+          const mediaKind =
+            l.moment.mediaKind === "video" ? ("video" as MomentMediaKind) : ("photo" as MomentMediaKind);
+
+          let originalAuthorHandle: string | undefined;
+          const ownerProfile = authorById.get(l.moment.userId);
+          if (ownerProfile) {
+            originalAuthorHandle = ownerProfile.handle;
+          } else {
+            const { data: ownerRow } = await admin
+              .from("esi_profiles")
+              .select("handle")
+              .eq("user_id", l.moment.userId)
+              .maybeSingle();
+            if (ownerRow?.handle) originalAuthorHandle = String(ownerRow.handle);
+          }
+
+          items.push({
+            id: likeFeedItemId(l.userId, l.targetId),
+            kind,
+            visibility: "public",
+            caption: l.moment.caption,
+            createdAt: l.createdAt,
+            mediaUrl: l.moment.mediaUrl,
+            mediaKind: l.moment.mediaUrl ? mediaKind : undefined,
+            projectId: l.moment.projectId,
+            author: {
+              handle: l.handle,
+              displayName: l.displayName,
+              avatarUrl: l.avatarUrl,
+            },
+            likedOfTargetId: l.targetId,
+            originalAuthorHandle,
+          });
+          if (!authorById.has(l.userId)) {
+            authorById.set(l.userId, {
+              user_id: l.userId,
+              handle: l.handle,
+              display_name: l.displayName,
+              avatar_url: l.avatarUrl ?? null,
+            });
+          }
+        }
+      } catch (err) {
+        console.error("[listExploreFeedItems] following likes", err instanceof Error ? err.message : err);
+      }
+    }
+
     const mergedAuthors = [...authorById.values()];
 
     const sorted = items
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .slice(0, Math.max(limit * 2, limit));
 
+    const withCounts = await attachEngagementCounts(sorted);
+
     const viewerUserId = opts?.viewerUserId ?? null;
     if (!viewerUserId) {
-      return sorted.slice(0, limit).map((item) => ({
+      return withCounts.slice(0, limit).map((item) => ({
         ...item,
         viewerRelation: "none" as const,
         viewerFollowing: false,
@@ -219,7 +326,7 @@ export async function listExploreFeedItems(
       [...authorStates.entries()].map(([handle, state]) => [handle, state.following]),
     );
 
-    return shapeExploreFeedForViewer(sorted, relations, followingByHandle).slice(0, limit);
+    return shapeExploreFeedForViewer(withCounts, relations, followingByHandle).slice(0, limit);
   } catch (err) {
     console.error("[listExploreFeedItems]", err instanceof Error ? err.message : err);
     return [];
