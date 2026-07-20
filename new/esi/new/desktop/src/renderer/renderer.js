@@ -2147,7 +2147,7 @@ let vaultQuickAddrMode = "name";
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
 /** Keep in sync with package.json · fallback when IPC version is unavailable. */
-const DESK_PACKAGE_VERSION = "0.7.81";
+const DESK_PACKAGE_VERSION = "0.7.82";
 const LS_DESK_WHATS_NEW = "esi.desk.whatsNewSeenVersion";
 /** @type {"update"|"whatsnew"|null} */
 let deskAnnounceMode = null;
@@ -3773,11 +3773,11 @@ function saveDomToActiveTab() {
   persistState();
 }
 
-/** Slender pill: single-line start; grows a little when wrapping. */
+/** Slender pill: single-line start; grows with typing until cap. */
 const COMPOSER_TEXT_MIN_PX = 22;
-const COMPOSER_TEXT_MAX_PX = 72;
+const COMPOSER_TEXT_MAX_PX = 180;
 const COMPOSER_SHEET_MIN_PX = 22;
-const COMPOSER_SHEET_MAX_PX = 64;
+const COMPOSER_SHEET_MAX_PX = 160;
 
 function syncComposerTextareaHeight() {
   const ta = $("composerBody");
@@ -3815,9 +3815,9 @@ function syncComposerSendChrome() {
     const intent = $("composerIntent")?.value === "ask" ? "ask" : "commit";
     send.title = hasText
       ? intent === "ask"
-        ? "Ask Desk (Ctrl+Enter)"
-        : "Send to Chronicle (Ctrl+Enter)"
-      : "Send (Ctrl+Enter)";
+        ? "Ask Desk (Enter)"
+        : "Send to Chronicle (Enter)"
+      : "Send (Enter)";
     send.setAttribute("aria-label", send.title);
   }
 }
@@ -14111,11 +14111,73 @@ async function cutFromComposer() {
   }
 }
 
+/** Attach a pasted/dropped image as Seal / Chronicle preview context. */
+function attachComposerPreviewImage(file) {
+  if (!file || !String(file.type || "").startsWith("image/") || !(file.size > 0)) return false;
+  const files = getIntentFilesForActiveTab();
+  if (!files) return false;
+  const name = String(file.name || "").trim() || `paste-${Date.now()}.png`;
+  files.previewFile =
+    file instanceof File && String(file.name || "").trim()
+      ? file
+      : new File([file], name, { type: file.type || "image/png", lastModified: Date.now() });
+  updateFilesCountLabel();
+  syncComposerSendChrome();
+  if (commitStatus) commitStatus.textContent = `Image attached: ${files.previewFile.name}`;
+  return true;
+}
+
+function imageFileFromClipboardItems(items) {
+  if (!items?.length) return null;
+  for (const item of items) {
+    const type = String(item.type || "");
+    if (!type.startsWith("image/")) continue;
+    const blob = typeof item.getAsFile === "function" ? item.getAsFile() : null;
+    if (blob && blob.size > 0) {
+      const ext = type.includes("jpeg") || type.includes("jpg") ? "jpg" : type.includes("webp") ? "webp" : "png";
+      return new File([blob], `paste-${Date.now()}.${ext}`, { type: blob.type || type, lastModified: Date.now() });
+    }
+  }
+  return null;
+}
+
+function imageFileFromFileList(fileList) {
+  if (!fileList?.length) return null;
+  for (const f of fileList) {
+    if (f && String(f.type || "").startsWith("image/") && f.size > 0) return f;
+  }
+  return null;
+}
+
+async function pasteImageFromClipboardApi() {
+  if (typeof navigator.clipboard?.read !== "function") return false;
+  try {
+    const items = await navigator.clipboard.read();
+    for (const item of items || []) {
+      const type = (item.types || []).find((t) => String(t).startsWith("image/"));
+      if (!type) continue;
+      const blob = await item.getType(type);
+      if (!blob || !(blob.size > 0)) continue;
+      const ext = type.includes("jpeg") || type.includes("jpg") ? "jpg" : type.includes("webp") ? "webp" : "png";
+      const file = new File([blob], `paste-${Date.now()}.${ext}`, { type, lastModified: Date.now() });
+      return attachComposerPreviewImage(file);
+    }
+  } catch {
+    /* permission or empty clipboard */
+  }
+  return false;
+}
+
 async function pasteIntoComposer() {
   const ta = getComposerTextarea();
   if (!ta) return;
+  if (await pasteImageFromClipboardApi()) {
+    ta.focus();
+    return;
+  }
   try {
     const text = await navigator.clipboard.readText();
+    if (!text) return;
     const s = ta.selectionStart ?? 0;
     const e = ta.selectionEnd ?? 0;
     ta.value = ta.value.slice(0, s) + text + ta.value.slice(e);
@@ -14123,6 +14185,9 @@ async function pasteIntoComposer() {
     ta.setSelectionRange(pos, pos);
     ta.focus();
     saveDomToActiveTab();
+    syncComposerTextareaHeight();
+    syncComposerSendChrome();
+    syncComposerContextRingVisual();
   } catch {
     window.alert("Paste failed.");
   }
@@ -14545,7 +14610,8 @@ function showShortcutsHelp() {
       "Ctrl+Z / Ctrl+Y Undo / Redo (in commit note when focused)",
       "Ctrl+X / C / V Cut / Copy / Paste",
       "Ctrl+A Select all (in commit note)",
-      "Ctrl+Enter / ⌘+Enter Push commit (when enabled)",
+      "Enter Push commit (when enabled). Shift+Enter new line. Ctrl/⌘+Enter also sends.",
+      "Ctrl+V Paste text or image into the composer",
       "",
       "Commit note: start a line with /help, /ooo, /lane, /2d, /3d then Enter",
       "(blocked/stub commands are documented in docs/COMMANDS.md).",
@@ -17856,8 +17922,15 @@ function bindUi() {
     syncComposerSendChrome();
     syncComposerContextRingVisual();
   });
+  $("composerBody")?.addEventListener("paste", (e) => {
+    const fromItems = imageFileFromClipboardItems(e.clipboardData?.items);
+    const fromFiles = fromItems || imageFileFromFileList(e.clipboardData?.files);
+    if (!fromFiles) return;
+    e.preventDefault();
+    attachComposerPreviewImage(fromFiles);
+  });
   $("composerBody")?.addEventListener("keydown", (e) => {
-    // Enter = new line (typing). Only Ctrl/⌘+Enter sends · like a real text bar.
+    // Enter = send. Shift+Enter = newline. Ctrl/⌘+Enter also sends.
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
       const ta = $("composerBody");
       if (!(ta?.value || "").trim()) return;
@@ -17866,10 +17939,17 @@ function bindUi() {
       if (btn && !btn.disabled) void handleComposerPrimaryAction();
       return;
     }
-    if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+    if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
       const handled = handleComposerSlashEnter(e);
       if (handled) return;
-      // Let Enter insert a newline · do not submit.
+      const ta = $("composerBody");
+      if (!(ta?.value || "").trim()) {
+        e.preventDefault();
+        return;
+      }
+      e.preventDefault();
+      const btn = $("btnCreateCommit");
+      if (btn && !btn.disabled) void handleComposerPrimaryAction();
     }
   });
   syncComposerSendChrome();
