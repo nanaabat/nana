@@ -2003,7 +2003,7 @@ let vaultQuickAddrMode = "name";
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
 /** Keep in sync with package.json · fallback when IPC version is unavailable. */
-const DESK_PACKAGE_VERSION = "0.7.78";
+const DESK_PACKAGE_VERSION = "0.7.79";
 const LS_DESK_WHATS_NEW = "esi.desk.whatsNewSeenVersion";
 /** @type {"update"|"whatsnew"|null} */
 let deskAnnounceMode = null;
@@ -3086,7 +3086,7 @@ function renderWelcomeRecent() {
     row.innerHTML = `<span class="wrp-name">${escapeHtml(title)}</span><span class="wrp-meta">${escapeHtml(meta)}</span><button type="button" class="wrp-dismiss" title="Remove from Recent" aria-label="Remove from Recent">×</button>`;
     row.addEventListener("click", (e) => {
       if (e.target.closest(".wrp-dismiss")) return;
-      openVaultDesignSurface(p.id);
+      void openVaultSheetSurface(p.id);
     });
     row.querySelector(".wrp-dismiss")?.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -3218,8 +3218,8 @@ function renderRailVaultChildren(childrenEl, projectId) {
     btn.title = folder.path || folder.name;
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
-      // Folders open the Design map · only sealed sheet paths open Chronicle.
-      openVaultDesignSurface(projectId);
+      // Folder row still opens Chronicle (main page); vault container tab is Design.
+      void openVaultSheetSurface(projectId);
     });
     childrenEl.appendChild(btn);
   }
@@ -3308,7 +3308,8 @@ function createRailVaultNode(p, { showInPinned = false } = {}) {
   children.className = "tm-vault-children";
 
   const openVault = () => {
-    openVaultDesignSurface(id);
+    // Chronicle is the main page; vault container tab is Design-only.
+    void openVaultSheetSurface(id);
   };
   const toggleExpand = () => {
     const set = readRailExpandedVaultIds();
@@ -3427,15 +3428,7 @@ function selectWebProject(projectId) {
   renderWelcomeRecent();
   setStatusDraftFromFolder();
   renderLayoutSidebarProjects();
-  // Vault row (not a sheet): leave sheet workspace and show vault Design surface.
-  const ui = getProjectArtifactUi(projectId);
-  if (ui.sheetSurface) {
-    ui.sheetSurface = false;
-    ui.activeSheetPath = null;
-    ui.activeSheetName = null;
-    setSheetComposerDock(false);
-  }
-  // Center stage: keep Home available, open a vault tab when clicked (Cursor-like).
+  // Do not clear Chronicle here · vault opens use openVaultSheetSurface; Design uses openVaultDesignSurface.
   ensureProjectTab(projectId);
   setActiveProject(projectId);
 }
@@ -5746,7 +5739,7 @@ function closeSheetOpenTab(projectId, sheetPath) {
   const still = Array.isArray(sheetOpenTabsByProjectId[pid]) ? sheetOpenTabsByProjectId[pid] : [];
   if (ui.sheetSurface && String(ui.activeSheetPath || "") === path) {
     if (still[0]) void openVaultSheetSurface(pid, still[0]);
-    else openVaultDesignSurface(pid);
+    else void openVaultSheetSurface(pid); // Chronicle remains the main page
     return;
   }
   renderCenterStageTabs();
@@ -6101,13 +6094,13 @@ function openSheetWorkspace(projectId, sheet) {
   const pid = projectId || centerStage.activeProjectId;
   if (!pid) return;
   const path = String(sheet?.path || "").trim();
-  const name = String(sheet?.name || path.split("/").pop() || "Sheet").trim();
+  const name = String(sheet?.name || path.split("/").pop() || "Chronicle").trim();
   const ui = getProjectArtifactUi(pid);
   ui.preferSetup = false;
   ui.shellPage = "contents";
   ui.sheetSurface = true;
   ui.activeSheetPath = path || null;
-  ui.activeSheetName = name || null;
+  ui.activeSheetName = name || "Chronicle";
   ui.sheetRailTab = ui.sheetRailTab || "changes";
   ui.vaultHubTab = "code";
   if (path) {
@@ -6131,7 +6124,13 @@ function openSheetWorkspace(projectId, sheet) {
   renderSheetChronicleMachine(pid);
   void refreshSheetChronicle(pid);
   void renderSheetRailPanel(pid);
+  // Tabs + visibility again after paint so Design cannot linger on top.
+  renderCenterStageTabs();
   requestAnimationFrame(() => {
+    const live = getProjectArtifactUi(pid);
+    live.sheetSurface = true;
+    live.shellPage = "contents";
+    live.preferSetup = false;
     setSheetComposerDock(true);
     syncSheetWorkspaceUi(pid);
     renderSheetChronicleMachine(pid);
@@ -6175,9 +6174,8 @@ async function openVaultSheetSurface(projectId, sheetHint) {
 }
 
 /**
- * Open a vault on the Design / contents map (GitHub-style repo page).
- * Used when opening a vault from the rail, Home Recent, or menus.
- * Open sheet tabs keep Chronicle via openVaultSheetSurface.
+ * Open vault containing (Design / contents map).
+ * Only from the vault container open-tab (or Design map back) · not the default vault open.
  */
 function openVaultDesignSurface(projectId) {
   const pid = String(projectId || "").trim();
@@ -6185,6 +6183,10 @@ function openVaultDesignSurface(projectId) {
   // Don't kill a Chronicle bootstrap mid-flight (first visual open).
   if (sheetOpenBootstraps.has(pid)) return;
   const ui = getProjectArtifactUi(pid);
+  // Keep last sheet path in MRU; clear only the live Chronicle surface.
+  const keepPath = String(ui.activeSheetPath || "").trim();
+  const keepName = String(ui.activeSheetName || "").trim();
+  if (keepPath) rememberSheetOpenTab(pid, { path: keepPath, name: keepName || keepPath });
   ui.preferSetup = false;
   ui.shellPage = "contents";
   ui.tab = "map";
@@ -6209,42 +6211,30 @@ function openVaultDesignSurface(projectId) {
   renderLayoutSidebarProjects();
 }
 
-/** Activate vault tab: toggle Design ↔ last Chronicle sheet for seamless movement. */
+/** Vault container open-tab → Design map only (Chronicle is the main page). */
 function activateVaultOpenTab(projectId) {
+  openVaultDesignSurface(projectId);
+}
+
+/** Chronicle / sheet open-tab → always Chronicle. */
+function activateChronicleOpenTab(projectId, sheetHint) {
   const pid = String(projectId || "").trim();
   if (!pid) return;
-  const ui = getProjectArtifactUi(pid);
+  if (sheetHint && String(sheetHint.path || "").trim()) {
+    void openVaultSheetSurface(pid, sheetHint);
+    return;
+  }
   const sheets = Array.isArray(sheetOpenTabsByProjectId[pid]) ? sheetOpenTabsByProjectId[pid] : [];
-  const onThisVault = centerStage.active === "project" && centerStage.activeProjectId === pid;
-  // Already viewing this vault's Chronicle · vault container means Design map.
-  if (onThisVault && ui.sheetSurface) {
-    openVaultDesignSurface(pid);
+  if (sheets[0]) {
+    void openVaultSheetSurface(pid, sheets[0]);
     return;
   }
-  // Switching back (or toggle from Design): restore last sheet Chronicle when available.
-  const resume =
-    (ui.activeSheetPath && { path: ui.activeSheetPath, name: ui.activeSheetName || ui.activeSheetPath }) ||
-    sheets[0] ||
-    null;
-  if (resume?.path) {
-    void openVaultSheetSurface(pid, resume);
-    return;
-  }
-  openVaultDesignSurface(pid);
+  void openVaultSheetSurface(pid);
 }
 
 function closeSheetWorkspace(projectId) {
-  const pid = projectId || centerStage.activeProjectId;
-  if (!pid) return;
-  const ui = getProjectArtifactUi(pid);
-  ui.sheetSurface = false;
-  ui.activeSheetPath = null;
-  ui.activeSheetName = null;
-  setSheetComposerDock(false);
-  const body = $("composerBody");
-  if (body) body.placeholder = "Write a commit message for this vault…";
-  syncSheetWorkspaceUi(pid);
-  renderProjectTab(pid);
+  // "Design map" back · vault containing (same as vault container tab).
+  openVaultDesignSurface(projectId || centerStage.activeProjectId);
 }
 
 function syncSheetWorkspaceUi(projectId) {
@@ -11106,6 +11096,42 @@ function renderCenterStageTabs() {
     const vaultActive = onThisVault && !vaultUi.sheetSurface;
     const preview = projectFolderPreviewById[pid] || null;
     const statusLetter = preview?.vaultRootPath || preview?.folderPath ? null : "U";
+    const openSheets = Array.isArray(sheetOpenTabsByProjectId[pid]) ? sheetOpenTabsByProjectId[pid] : [];
+    // Chronicle tabs first (main page), vault container last as an optional Design tab.
+    if (openSheets.length) {
+      for (const sheet of openSheets) {
+        const sheetPath = String(sheet.path || "").trim();
+        if (!sheetPath) continue;
+        const sheetLabel = String(sheet.name || sheetPath.split("/").pop() || "Sheet").trim();
+        const sheetActive =
+          onThisVault &&
+          Boolean(vaultUi.sheetSurface) &&
+          String(vaultUi.activeSheetPath || "") === sheetPath;
+        elCenterStageTabs.appendChild(
+          makeTab({
+            id: `centerTabSheet-${pid}-${sheetPath}`,
+            label: sheetLabel,
+            icon: "sheet",
+            active: sheetActive,
+            onClick: () => activateChronicleOpenTab(pid, sheet),
+            closable: () => closeSheetOpenTab(pid, sheetPath),
+          })
+        );
+      }
+    } else {
+      // No sealed sheet tab yet · keep a Chronicle tab so the main page stays reachable.
+      const chronicleActive = onThisVault && Boolean(vaultUi.sheetSurface);
+      elCenterStageTabs.appendChild(
+        makeTab({
+          id: `centerTabChronicle-${pid}`,
+          label: vaultUi.activeSheetName || "Chronicle",
+          icon: "sheet",
+          active: chronicleActive,
+          onClick: () => activateChronicleOpenTab(pid),
+          closable: () => closeProjectTab(pid),
+        })
+      );
+    }
     elCenterStageTabs.appendChild(
       makeTab({
         id: `centerTabProject-${pid}`,
@@ -11114,35 +11140,12 @@ function renderCenterStageTabs() {
         statusLetter,
         active: vaultActive,
         onClick: () => {
-          // Vault container tab: Design map, or restore Chronicle when leaving another vault.
+          // Vault containing = Design map option only.
           activateVaultOpenTab(pid);
         },
         closable: () => closeProjectTab(pid),
       })
     );
-    // Sheet open tabs (visual Chronicle) sit beside the vault container · Cursor-style.
-    const openSheets = Array.isArray(sheetOpenTabsByProjectId[pid]) ? sheetOpenTabsByProjectId[pid] : [];
-    for (const sheet of openSheets) {
-      const sheetPath = String(sheet.path || "").trim();
-      if (!sheetPath) continue;
-      const sheetLabel = String(sheet.name || sheetPath.split("/").pop() || "Sheet").trim();
-      const sheetActive =
-        onThisVault &&
-        Boolean(vaultUi.sheetSurface) &&
-        String(vaultUi.activeSheetPath || "") === sheetPath;
-      elCenterStageTabs.appendChild(
-        makeTab({
-          id: `centerTabSheet-${pid}-${sheetPath}`,
-          label: sheetLabel,
-          icon: "sheet",
-          active: sheetActive,
-          onClick: () => {
-            void openVaultSheetSurface(pid, sheet);
-          },
-          closable: () => closeSheetOpenTab(pid, sheetPath),
-        })
-      );
-    }
   }
 
   if (centerStage.createVisible) {
@@ -13788,7 +13791,7 @@ function renderLayoutSidebarProjects() {
     div.appendChild(main);
     div.appendChild(del);
     div.addEventListener("click", () => {
-      openVaultDesignSurface(p.id);
+      void openVaultSheetSurface(p.id);
       setLayoutSidebarOpen(false);
     });
     list.appendChild(div);
@@ -14409,7 +14412,7 @@ function dispatchAppMenuAction(action, el) {
     case "menu-pick-project": {
       const id = el?.dataset?.projectId;
       if (id) {
-        openVaultDesignSurface(id);
+        void openVaultSheetSurface(id);
         closeAllAppMenus();
         setAccountSidebar(false);
       }
@@ -16710,7 +16713,7 @@ function bindUi() {
     const vaultBtn = t.closest?.("[data-desk-tm-vault]");
     if (vaultBtn) {
       const id = String(vaultBtn.getAttribute("data-desk-tm-vault") || "").trim();
-      if (id && id !== centerStage.activeProjectId) openVaultDesignSurface(id);
+      if (id && id !== centerStage.activeProjectId) void openVaultSheetSurface(id);
       return;
     }
     const branchBtn = t.closest?.("[data-desk-tm-branch]");
