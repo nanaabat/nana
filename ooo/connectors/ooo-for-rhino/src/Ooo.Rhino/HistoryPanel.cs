@@ -2028,9 +2028,11 @@ public class HistoryPanel : Panel, IPanel
         var session = DocumentSession.ForDocument(_docSerial);
 
         session.LandedRecordLabel = label;
-        session.ViewingRecordId = recordId;
-
-
+        // Status first so scrub clicks feel alive while absolute rebuild runs.
+        _status.Text = previewOnly
+            ? $"Previewing {label}…"
+            : $"Landing {label}…";
+        RhinoApp.Wait();
 
         var result = LandService.ApplySpatial(doc, session, plugin.Client, recordId, force, previewOnly);
 
@@ -2043,6 +2045,8 @@ public class HistoryPanel : Panel, IPanel
             return;
 
         }
+
+        session.ViewingRecordId = recordId;
 
 
 
@@ -2136,7 +2140,9 @@ public class HistoryPanel : Panel, IPanel
 
         var session = DocumentSession.ForDocument(_docSerial);
 
-        _ = SyncHostModelFromAccountAsync(force: true);
+        // SoftPoll already reconciles account model; forcing on every capture made
+        // history feel stuck and could race Solo Echo → Pair. Throttle via force:false.
+        _ = SyncHostModelFromAccountAsync(force: false);
 
         if (plugin.Client is null || string.IsNullOrEmpty(session.ProjectId))
         {

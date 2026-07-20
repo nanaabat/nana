@@ -79,10 +79,20 @@ jobs:
           fail_on_unmatched_files: true
 
       - name: Commit esi-test bundle zips
-        uses: stefanzweifel/git-auto-commit-action@v5
-        with:
-          commit_message: "Sync Rhino beta plugin zips to esi-test bundle."
-          file_pattern: new/esi/data/rhino-beta/*
-          # Stay on the branch that triggered the build (main or staging). Checking out
-          # staging while rhino-beta artifacts are dirty fails the job.
-          skip_dirty_check: false
+        shell: pwsh
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          # Rebase before push so concurrent main/staging pushes do not fail the release
+          # after rhino-beta.zip was already published.
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin "$env:BRANCH"
+          git add -- "new/esi/data/rhino-beta/"
+          if (-not (git diff --cached --quiet)) {
+            git commit -m "Sync Rhino beta plugin zips to esi-test bundle."
+            git pull --rebase origin "$env:BRANCH"
+            git push origin "HEAD:$env:BRANCH"
+          } else {
+            Write-Host "No rhino-beta bundle changes to commit."
+          }
