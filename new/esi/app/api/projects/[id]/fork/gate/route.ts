@@ -6,8 +6,9 @@ import {
   licenseRequiresForkAccept,
   licenseSnapshotFromKey,
 } from "@/lib/ooo/fork-package";
+import { inspectForkTipReadiness } from "@/lib/ooo/fork-tip-gate";
 
-/** Fork gate preview: license accept + never-hollow hints. */
+/** Fork gate preview: license accept + tip CAD readiness (never hollow). */
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -37,6 +38,7 @@ export async function GET(
   const foreign = !isOwner;
   const requiresAccept = foreign && licenseRequiresForkAccept(row.license);
   const snap = licenseSnapshotFromKey(row.license);
+  const tip = await inspectForkTipReadiness(id);
 
   return NextResponse.json({
     project_id: row.id,
@@ -45,6 +47,12 @@ export async function GET(
     license_title: snap?.title ?? null,
     is_foreign: foreign,
     license_requires_accept: requiresAccept,
-    can_fork: true,
+    can_fork: tip.mode !== "blocked",
+    tip_ready: tip.tip_ready,
+    tip_mode: tip.mode,
+    tip_state_id: tip.tip_state_id,
+    tip_filename: tip.tip_filename,
+    has_ooo_link: tip.has_ooo_link,
+    open_exact_hint: tip.open_exact_hint,
   });
 }

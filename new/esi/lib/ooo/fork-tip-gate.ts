@@ -13,6 +13,131 @@ export async function resolveParentOooVaultId(parentProjectId: string): Promise<
   return String((data as { vault_id: string }).vault_id);
 }
 
+export type ForkTipReadiness = {
+  has_ooo_link: boolean;
+  tip_state_id: string | null;
+  tip_filename: string | null;
+  tip_ready: boolean;
+  /** How fork may proceed without a CAD host_package body. */
+  mode: "esi_tip_file" | "empty_ok" | "blocked";
+  open_exact_hint: string;
+};
+
+function isCadTipFile(f: {
+  original_filename?: string | null;
+  mime_type?: string | null;
+  sha256?: string | null;
+}): boolean {
+  if (!f.sha256?.trim()) return false;
+  const name = (f.original_filename || "").toLowerCase();
+  const mime = (f.mime_type || "").toLowerCase();
+  return (
+    name.endsWith(".3dm") ||
+    name.endsWith(".rvt") ||
+    name.endsWith(".ai") ||
+    mime.includes("rhino") ||
+    mime.includes("octet-stream")
+  );
+}
+
+/** Preview tip readiness for Explore / Desk / fork gate UI (never hollow). */
+export async function inspectForkTipReadiness(
+  parentProjectId: string
+): Promise<ForkTipReadiness> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) {
+    return {
+      has_ooo_link: false,
+      tip_state_id: null,
+      tip_filename: null,
+      tip_ready: true,
+      mode: "empty_ok",
+      open_exact_hint:
+        "Dev mode: tip check skipped (no service role). Production always verifies tip CAD.",
+    };
+  }
+
+  const { data: link } = await admin
+    .from("ooo_vault_links")
+    .select("vault_id")
+    .eq("esi_project_id", parentProjectId)
+    .maybeSingle();
+  const hasOooLink = Boolean(link && (link as { vault_id?: string }).vault_id);
+
+  const { data: states } = await admin
+    .from("states")
+    .select("id")
+    .eq("project_id", parentProjectId)
+    .order("created_at", { ascending: false })
+    .limit(1);
+
+  const tipStateId =
+    Array.isArray(states) && states.length > 0
+      ? String((states[0] as { id: string }).id)
+      : null;
+
+  let tipFilename: string | null = null;
+  let tipReady = false;
+
+  if (tipStateId) {
+    const { data: files, error } = await admin
+      .from("state_files")
+      .select("sha256, mime_type, original_filename, file_size_bytes")
+      .eq("state_id", tipStateId)
+      .limit(20);
+    if (!error && files && files.length > 0) {
+      const tipFile = (
+        files as Array<{
+          sha256: string;
+          mime_type: string;
+          original_filename: string;
+          file_size_bytes: number;
+        }>
+      ).find(isCadTipFile);
+      if (tipFile?.sha256) {
+        tipReady = true;
+        tipFilename = tipFile.original_filename || "tip.cad";
+      }
+    }
+  }
+
+  if (tipReady) {
+    return {
+      has_ooo_link: hasOooLink,
+      tip_state_id: tipStateId,
+      tip_filename: tipFilename,
+      tip_ready: true,
+      mode: "esi_tip_file",
+      open_exact_hint: tipFilename
+        ? `Tip CAD ready (${tipFilename}). Fork copies History + tip so you can open it on web or Desktop.`
+        : "Tip CAD ready. Fork copies History + tip so you can open it on web or Desktop.",
+    };
+  }
+
+  if (hasOooLink) {
+    return {
+      has_ooo_link: true,
+      tip_state_id: tipStateId,
+      tip_filename: null,
+      tip_ready: false,
+      mode: "blocked",
+      open_exact_hint:
+        "Echo-linked vault: fork needs tip CAD for Open Exact (never hollow). "
+        + "Fork from Echo in Rhino, or Seal/upload a tip .3dm on Esi first.",
+    };
+  }
+
+  return {
+    has_ooo_link: false,
+    tip_state_id: tipStateId,
+    tip_filename: null,
+    tip_ready: true,
+    mode: "empty_ok",
+    open_exact_hint:
+      "Chronicle fork OK. No tip CAD on file yet; open CAD after you Seal a tip on the child vault.",
+  };
+}
+
 /**
  * Decide whether a fork may proceed without a CAD host_package.
  * Echo-linked vaults (ooo_vault_links) require a tip package for Open Exact.
@@ -29,73 +154,11 @@ export async function resolveForkTipGate(input: {
     return { ok: true, mode: "host_package" };
   }
 
-  const admin = createSupabaseServiceRoleClient();
-  if (!admin) {
-    // Without service role we cannot inspect tip files; allow own forks to proceed
-    // when no host package (dev). Production always has service role.
-    return { ok: true, mode: "empty_ok" };
+  const ready = await inspectForkTipReadiness(input.parentProjectId);
+  if (ready.mode === "blocked") {
+    return { ok: false, error: ready.open_exact_hint };
   }
-
-  const { data: link } = await admin
-    .from("ooo_vault_links")
-    .select("vault_id")
-    .eq("esi_project_id", input.parentProjectId)
-    .maybeSingle();
-
-  const hasOooLink = Boolean(link && (link as { vault_id?: string }).vault_id);
-
-  const { data: states } = await admin
-    .from("states")
-    .select("id")
-    .eq("project_id", input.parentProjectId)
-    .order("created_at", { ascending: false })
-    .limit(1);
-
-  const tipStateId =
-    Array.isArray(states) && states.length > 0
-      ? String((states[0] as { id: string }).id)
-      : null;
-
-  if (tipStateId) {
-    const { data: files, error } = await admin
-      .from("state_files")
-      .select("sha256, mime_type, original_filename, file_size_bytes")
-      .eq("state_id", tipStateId)
-      .limit(20);
-    if (!error && files && files.length > 0) {
-      const tipFile = (files as Array<{
-        sha256: string;
-        mime_type: string;
-        original_filename: string;
-        file_size_bytes: number;
-      }>).find((f) => {
-        const name = (f.original_filename || "").toLowerCase();
-        const mime = (f.mime_type || "").toLowerCase();
-        return (
-          name.endsWith(".3dm") ||
-          name.endsWith(".rvt") ||
-          name.endsWith(".ai") ||
-          mime.includes("rhino") ||
-          mime.includes("octet-stream")
-        );
-      });
-      if (tipFile?.sha256) {
-        return { ok: true, mode: "esi_tip_file" };
-      }
-    }
-  }
-
-  if (hasOooLink) {
-    return {
-      ok: false,
-      error:
-        "Fork needs the tip in Rhino for Open Exact (never hollow). "
-        + "Run Fork from Echo in Rhino, or upload a tip file on Esi first.",
-    };
-  }
-
-  // Pure Esi vault with no CAD tip: still allow chronicle fork (states may be empty).
-  return { ok: true, mode: "empty_ok" };
+  return { ok: true, mode: ready.mode };
 }
 
 /** Build a host-package-shaped tip from the latest CAD state_file when present. */

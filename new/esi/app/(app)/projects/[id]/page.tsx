@@ -21,6 +21,8 @@ export default function ProjectPage() {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [justCreated, setJustCreated] = useState(false);
+  const [justForked, setJustForked] = useState(false);
+  const [forkTipStateId, setForkTipStateId] = useState<string | null>(null);
   const [origin, setOrigin] = useState("");
 
   const loadProject = useCallback(async () => {
@@ -53,9 +55,16 @@ export default function ProjectPage() {
     if (params.get("created") === "1") {
       setJustCreated(true);
       params.delete("created");
-      const q = params.toString();
-      window.history.replaceState({}, "", `${window.location.pathname}${q ? `?${q}` : ""}`);
     }
+    if (params.get("forked") === "1") {
+      setJustForked(true);
+      const tip = params.get("tip")?.trim();
+      if (tip) setForkTipStateId(tip);
+      params.delete("forked");
+      params.delete("tip");
+    }
+    const q = params.toString();
+    window.history.replaceState({}, "", `${window.location.pathname}${q ? `?${q}` : ""}`);
     setShowAdvancedSetup(params.get("setup") === "1" || window.location.hash === "#connect");
   }, []);
 
@@ -132,6 +141,35 @@ export default function ProjectPage() {
             Next: open this vault in Desktop and Bind your working folder. Save in CAD as usual;
             Seal when you want a Chronicle moment. Download Desktop if you do not have it yet.
           </p>
+        </div>
+      )}
+
+      {justForked && (
+        <div
+          className="mb-6 rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-4 py-3"
+          role="status"
+        >
+          <p className="text-sm font-medium text-[var(--esi-text)]">Fork ready</p>
+          <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
+            History and tip CAD are in this vault. Download the tip to open in Rhino, or continue in
+            Desktop Chronicle. Scrub process on the Time Machine below.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {forkTipStateId ? (
+              <a
+                href={`/api/states/${forkTipStateId}/download`}
+                className="inline-flex items-center rounded-lg bg-[var(--esi-accent)] px-3 py-1.5 text-sm font-medium text-[var(--esi-on-accent)]"
+              >
+                Download tip CAD
+              </a>
+            ) : null}
+            <Link
+              href="/download"
+              className="inline-flex items-center rounded-lg border border-[var(--esi-border-subtle)] px-3 py-1.5 text-sm text-[var(--esi-text)]"
+            >
+              Open in Desktop
+            </Link>
+          </div>
         </div>
       )}
 
