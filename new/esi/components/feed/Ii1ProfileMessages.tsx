@@ -53,6 +53,9 @@ export function Ii1ProfileMessages({
   const seenMessageIds = useRef<Set<string>>(new Set());
   const activeIdRef = useRef<string | null>(null);
   const viewerIdRef = useRef<string | null>(null);
+  const threadsRef = useRef<Thread[]>([]);
+  /** Avoid re-POSTing /api/messages when callback identities churn. */
+  const peerBootstrappedRef = useRef<string | null>(null);
 
   useEffect(() => {
     activeIdRef.current = activeId;
@@ -60,6 +63,9 @@ export function Ii1ProfileMessages({
   useEffect(() => {
     viewerIdRef.current = viewerId;
   }, [viewerId]);
+  useEffect(() => {
+    threadsRef.current = threads;
+  }, [threads]);
   useEffect(() => {
     setBrowserNotifyOn(readBrowserNotifyEnabled());
   }, []);
@@ -123,7 +129,9 @@ export function Ii1ProfileMessages({
           seenMessageIds.current.add(m.id);
           if (me && m.senderId !== me) {
             const peer =
-              threads.find((t) => t.id === threadId)?.peerHandle || peerHandle || "someone";
+              threadsRef.current.find((t) => t.id === threadId)?.peerHandle ||
+              peerHandle ||
+              "someone";
             showBrowserChatNotification({
               title: `Message from @${peer}`,
               body: m.body,
@@ -142,7 +150,7 @@ export function Ii1ProfileMessages({
         }
       }
     },
-    [threads, peerHandle],
+    [peerHandle],
   );
 
   const startWithPeer = useCallback(async () => {
@@ -173,9 +181,10 @@ export function Ii1ProfileMessages({
   }, [loadThreads]);
 
   useEffect(() => {
-    if (!isOwner && peerHandle && viewerSignedIn) {
-      void startWithPeer();
-    }
+    if (isOwner || !peerHandle || !viewerSignedIn) return;
+    if (peerBootstrappedRef.current === peerHandle) return;
+    peerBootstrappedRef.current = peerHandle;
+    void startWithPeer();
   }, [isOwner, peerHandle, viewerSignedIn, startWithPeer]);
 
   // Light in-session poll for browser notifications (not Web Push).
@@ -271,7 +280,7 @@ export function Ii1ProfileMessages({
               {browserNotifyOn ? "Browser alerts on" : "Enable browser alerts"}
             </button>
           ) : null}
-          {loading ? <p className="ii1-msgs__hint">Loading…</p> : null}
+          {loading && threads.length === 0 ? <p className="ii1-msgs__hint">Loading…</p> : null}
           {!loading && threads.length === 0 ? (
             <p className="ii1-msgs__hint">
               {isOwner
