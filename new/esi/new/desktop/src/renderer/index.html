@@ -7826,11 +7826,48 @@
         padding-top: 10px;
       }
       .view-project #projectTabHeading {
-        margin-bottom: 6px !important;
+        margin-bottom: 4px !important;
       }
       .view-project #projectTabHeadingText {
-        font-size: 18px;
+        font-size: 20px;
         line-height: 1.2;
+        margin: 0;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+      }
+      .vault-repo-header {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .vault-repo-header__crumb {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 8px;
+        min-width: 0;
+      }
+      .vault-repo-header__owner {
+        color: #79b8ff;
+        font-size: 20px;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+      }
+      .vault-repo-header__slash {
+        color: var(--dim);
+        font-size: 20px;
+        font-weight: 400;
+      }
+      .vault-repo-header__name {
+        color: #79b8ff;
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+      }
+      .vault-repo-header__meta {
+        font-size: 12px !important;
+        color: var(--dim) !important;
+        letter-spacing: 0.01em;
       }
       .view-project .vault-contents-head {
         padding: 8px 10px;
@@ -9970,7 +10007,9 @@
         background: rgba(255, 255, 255, 0.06);
       }
       .vault-contents-card {
-        padding: 18px 20px 20px;
+        padding: 14px 16px 16px;
+        border-color: rgba(255, 255, 255, 0.1);
+        background: rgba(13, 17, 23, 0.55);
       }
       .vault-contents-head {
         display: flex;
@@ -9978,19 +10017,19 @@
         justify-content: space-between;
         gap: 12px;
         flex-wrap: wrap;
-        margin-bottom: 4px;
+        margin-bottom: 2px;
       }
-      /* Vault hub tabs (Code, Issues, …) · persistent on vault contents */
+      /* Vault hub tabs (Design, Settings, …) · GitHub-style underline on vault contents */
       .vault-hub-nav {
         display: flex;
         flex-wrap: wrap;
         align-items: stretch;
         gap: 0 2px;
-        margin: 0 0 14px;
-        padding: 0 4px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-        background: rgba(13, 17, 23, 0.65);
-        border-radius: 8px 8px 0 0;
+        margin: 2px 0 12px;
+        padding: 0 2px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        background: transparent;
+        border-radius: 0;
       }
       .vault-hub-tab {
         display: inline-flex;
@@ -13718,11 +13757,15 @@
             </div>
             <div id="viewProject" class="view view-project hidden" role="tabpanel" aria-labelledby="centerTabProject">
               <div class="view-create-vault-inner view-project-shell" id="projectTabShell">
-                <h2 id="projectTabHeading" class="project-tab-heading-row" style="margin: 0 0 10px">
-                  <span id="projectTabHeadingText">Vault</span>
-                  <span id="projectVaultVisBadge" class="vault-vis-badge" hidden>Private</span>
-                </h2>
-                <p class="cp-lead" id="projectTabMeta" style="margin-top: 0">·</p>
+                <header id="projectTabHeading" class="project-tab-heading-row vault-repo-header" style="margin: 0 0 8px">
+                  <div class="vault-repo-header__crumb">
+                    <span id="projectTabOwnerText" class="vault-repo-header__owner">you</span>
+                    <span class="vault-repo-header__slash" aria-hidden="true">/</span>
+                    <h2 id="projectTabHeadingText" class="vault-repo-header__name">Vault</h2>
+                    <span id="projectVaultVisBadge" class="vault-vis-badge" hidden>Private</span>
+                  </div>
+                </header>
+                <p class="cp-lead vault-repo-header__meta" id="projectTabMeta" style="margin-top: 0">·</p>
                 <div id="projectTabSetupSection" class="project-shell-page vault-setup-stage" role="dialog" aria-modal="true" aria-labelledby="projectTabHeadingText">
                   <div class="vault-setup-dialog">
                     <p class="vault-setup-dialog__kicker">Link this vault</p>
@@ -13860,8 +13903,8 @@
                 <div class="cp-card vault-contents-card" style="margin-top: 0" id="projectTabVaultContentsCard">
                   <div class="vault-contents-head">
                     <div>
-                      <div class="cp-label" style="margin:0">Vault contents (linked folder)</div>
-                      <p class="cp-hint" id="projectTabFolderMeta" style="margin:6px 0 0">Bind a folder to preview local contents here.</p>
+                      <div class="cp-label" style="margin:0">Files</div>
+                      <p class="cp-hint" id="projectTabFolderMeta" style="margin:6px 0 0">Bind a folder to browse this vault like a repo.</p>
                     </div>
                     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
                       <button type="button" class="btn-ghost btn-ghost--compact" id="btnProjectTabFolderSetup" title="Bind folder, import, or change remote address">

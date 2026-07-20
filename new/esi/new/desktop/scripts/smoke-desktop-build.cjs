@@ -103,6 +103,7 @@ mustContain("src/renderer/index.html", [
   "desk-gh-repo",
   "desk-drop-zone",
   "desk-critique-draft",
+  "vault-repo-header",
 ]);
 mustContain("src/renderer/renderer.js", [
   "EsiGos",
@@ -126,6 +127,7 @@ mustContain("src/renderer/renderer.js", [
   "DESK_CHRONICLE_DND",
   "bindChronicleFrameDragSources",
   "desk-gh-repo",
+  "openVaultDesignSurface",
   "maybeShowDeskWhatsNew",
   "showDeskWhatsNewAnnounce",
   "LS_DESK_WHATS_NEW",
