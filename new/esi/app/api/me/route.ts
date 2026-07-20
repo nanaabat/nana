@@ -3,6 +3,7 @@ import { navUserPayloadFromUser } from "@/lib/auth/nav-user";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getEffectiveOOOEntitlements } from "@/lib/ooo/entitlements";
 import { listProjectsForUser } from "@/lib/db/projects";
+import { getProfileByUserId } from "@/lib/db/profiles";
 import { resolvePlanForUser } from "@/lib/billing/resolve-plan";
 import { planStorageBytes } from "@/lib/constants/plans";
 import { stitchTesterUserId } from "@/lib/db/beta-engagement";
@@ -22,9 +23,16 @@ export async function GET(request: Request) {
   const projects = await listProjectsForUser(user.id).catch(() => []);
   const storageUsedBytes = projects.reduce((sum, p) => sum + Number(p.storage_bytes || 0), 0);
   const storageLimitBytes = planStorageBytes[plan];
+  const profile = await getProfileByUserId(user.id).catch(() => null);
+  const avatarUrl = profile?.avatar_url?.trim() || null;
+  const profileDisplayName = profile?.display_name?.trim() || "";
+
+  const nav = navUserPayloadFromUser(user, entitlements);
 
   return jsonOk(request, {
-    ...navUserPayloadFromUser(user, entitlements),
+    ...nav,
+    displayName: profileDisplayName || nav.displayName,
+    avatarUrl,
     plan,
     usage: {
       storage_used_bytes: storageUsedBytes,

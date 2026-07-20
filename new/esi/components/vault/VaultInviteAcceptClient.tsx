@@ -3,6 +3,12 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 
+type InviteInviter = {
+  handle: string;
+  display_name: string;
+  avatar_url: string | null;
+};
+
 type InvitePreview = {
   project_id: string;
   project_title: string;
@@ -10,6 +16,7 @@ type InvitePreview = {
   role: string;
   status: string;
   expires_at: string;
+  inviter?: InviteInviter | null;
 };
 
 type FirstClone = {
@@ -21,6 +28,68 @@ type FirstClone = {
   open_paths: { web_project: string; web_time_machine: string };
   tips: { desk: string; echo: string; gos: string };
 };
+
+function InviterChip({ inviter }: { inviter: InviteInviter }) {
+  const label = inviter.display_name?.trim() || (inviter.handle ? `@${inviter.handle}` : "Someone");
+  const initials = label
+    .replace(/^@/, "")
+    .split(/\s+/)
+    .map((p) => p[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: 10,
+        margin: "0 0 12px",
+        color: "#d4d4d4",
+        fontSize: 14,
+      }}
+    >
+      <span
+        aria-hidden
+        style={{
+          width: 36,
+          height: 36,
+          borderRadius: 999,
+          overflow: "hidden",
+          background: "#2a2a2a",
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontSize: 12,
+          fontWeight: 650,
+          color: "#f5f5f7",
+          flexShrink: 0,
+        }}
+      >
+        {inviter.avatar_url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={inviter.avatar_url}
+            alt=""
+            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+          />
+        ) : (
+          initials
+        )}
+      </span>
+      <span>
+        Invited by <strong style={{ color: "#f5f5f7" }}>{label}</strong>
+        {inviter.handle ? (
+          <>
+            {" "}
+            <span style={{ color: "#9a9a9a" }}>@{inviter.handle}</span>
+          </>
+        ) : null}
+      </span>
+    </div>
+  );
+}
 
 export function VaultInviteAcceptClient({
   token,
@@ -114,6 +183,7 @@ export function VaultInviteAcceptClient({
     return (
       <div>
         <h1 style={{ margin: "0 0 8px", fontSize: 28 }}>You&apos;re on the vault</h1>
+        {invite.inviter ? <InviterChip inviter={invite.inviter} /> : null}
         <p style={{ color: "#9a9a9a", marginTop: 0 }}>
           {invite.project_title} · {invite.role}
         </p>
@@ -145,6 +215,7 @@ export function VaultInviteAcceptClient({
   return (
     <div>
       <h1 style={{ margin: "0 0 8px", fontSize: 28 }}>Vault invite</h1>
+      {invite.inviter ? <InviterChip inviter={invite.inviter} /> : null}
       <p style={{ color: "#d4d4d4", marginTop: 0 }}>
         Collaborate on <strong>{invite.project_title}</strong> as <strong>{invite.role}</strong>.
       </p>

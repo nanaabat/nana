@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FollowHandleButton } from "@/components/feed/FollowHandleButton";
@@ -8,6 +8,7 @@ import { Ii1PostCard } from "@/components/feed/Ii1PostCard";
 import { Ii1PostGrid } from "@/components/feed/Ii1PostGrid";
 import { Ii1ProfileMessages } from "@/components/feed/Ii1ProfileMessages";
 import { Ii1SocialGraph } from "@/components/feed/Ii1SocialGraph";
+import { ProfileAvatarCrop } from "@/components/ui/ImageFrameEditor";
 import { II1_DEMO_POSTS } from "@/lib/morpho/moment-to-ii1";
 import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
 import { II1_CHRONICLE_YEARS } from "@/lib/morpho/ii1-profile-chronicle";
@@ -128,6 +129,7 @@ export function Ii1ProfileView({
 }: Ii1ProfileViewProps) {
   const isSide = layout === "side";
   const router = useRouter();
+  const avatarFileRef = useRef<HTMLInputElement>(null);
   const [tab, setTab] = useState<Tab>("feed");
   /** Non-owner DM composer (Messages tab stays owner-only). */
   const [dmOpen, setDmOpen] = useState(false);
@@ -144,6 +146,8 @@ export function Ii1ProfileView({
   const [draft, setDraft] = useState(profile);
   const [saving, setSaving] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
+  const [cropFile, setCropFile] = useState<File | null>(null);
+  const [cropExistingUrl, setCropExistingUrl] = useState<string | null>(null);
   const [pinIds, setPinIds] = useState<string[]>(initialPinned);
   const [customizingPins, setCustomizingPins] = useState(false);
   const [profileProjects, setProfileProjects] = useState(publicProjects);
@@ -302,25 +306,72 @@ export function Ii1ProfileView({
     return projectsToPins(profileProjects, pinIds);
   }, [demo, profileProjects, pinIds]);
 
+  async function patchProfileFields(body: Record<string, unknown>) {
+    const res = await fetch("/api/profile", {
+      method: "PATCH",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data?.message || data?.error || "Could not save");
+    if (data.public) {
+      const next = data.public as PublicProfile;
+      setProfile(next);
+      setDraft(next);
+    }
+    return data as { public?: PublicProfile; publicUrl?: string };
+  }
+
+  function onAvatarFilePicked(file: File | null) {
+    if (!file || !isOwner) return;
+    if (file.size > 4 * 1024 * 1024) {
+      setEditError("Photo must be under 4 MB.");
+      return;
+    }
+    setEditError(null);
+    setCropExistingUrl(null);
+    setCropFile(file);
+  }
+
+  function openAdjustAvatar() {
+    if (!isOwner) return;
+    if (!profile.avatarUrl) {
+      avatarFileRef.current?.click();
+      return;
+    }
+    setCropFile(null);
+    setCropExistingUrl(profile.avatarUrl);
+  }
+
+  async function saveAvatarDataUrl(dataUrl: string) {
+    if (!isOwner) return;
+    setCropFile(null);
+    setCropExistingUrl(null);
+    setSaving(true);
+    setEditError(null);
+    try {
+      await patchProfileFields({ avatarUrl: dataUrl, avatarObjectPosition: "50% 50%" });
+      setStatusMsg("Photo saved");
+      router.refresh();
+    } catch (e) {
+      setEditError(e instanceof Error ? e.message : "Could not save photo");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function saveProfile() {
     if (!isOwner) return;
     setSaving(true);
     setEditError(null);
     try {
-      const res = await fetch("/api/profile", {
-        method: "PATCH",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          handle: draft.handle.replace(/^@/, ""),
-          displayName: draft.displayName.trim(),
-          tagline: draft.tagline.trim(),
-          bio: draft.bio.trim(),
-        }),
+      const data = await patchProfileFields({
+        handle: draft.handle.replace(/^@/, ""),
+        displayName: draft.displayName.trim(),
+        tagline: draft.tagline.trim(),
+        bio: draft.bio.trim(),
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.message || data?.error || "Could not save");
-      if (data.public) setProfile(data.public as PublicProfile);
       setEditing(false);
       setStatusMsg("Profile saved");
       if (typeof data.publicUrl === "string" && data.publicUrl !== `/u/${profile.handle}`) {
@@ -835,20 +886,100 @@ export function Ii1ProfileView({
     </div>
   );
 
+  const showAvatarCrop = Boolean(cropFile || cropExistingUrl);
+  const avatarInitials = (profile.displayName || profile.handle || "ES")
+    .split(/\s+/)
+    .map((p) => p[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
   return (
     <section
       className={`ii1-profile ii1-profile--${isSide ? "side" : "stacked"}`}
       aria-label="Profile"
       data-layout={isSide ? "side" : "stacked"}
     >
+      {showAvatarCrop ? (
+        <ProfileAvatarCrop
+          file={cropFile ?? undefined}
+          imageUrl={cropExistingUrl ?? undefined}
+          onCancel={() => {
+            setCropFile(null);
+            setCropExistingUrl(null);
+          }}
+          onConfirm={(dataUrl) => void saveAvatarDataUrl(dataUrl)}
+        />
+      ) : null}
       <header className="ii1-profile__hero">
-        <div className="ii1-profile__avatar" aria-hidden>
-          {profile.avatarUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={profile.avatarUrl} alt="" />
+        <div className="ii1-profile__avatar-wrap">
+          {isOwner ? (
+            <button
+              type="button"
+              className="ii1-profile__avatar is-editable"
+              onClick={openAdjustAvatar}
+              disabled={saving}
+              aria-label="Change profile photo"
+            >
+              {profile.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={profile.avatarUrl}
+                  alt=""
+                  style={
+                    profile.avatarObjectPosition
+                      ? { objectPosition: profile.avatarObjectPosition }
+                      : undefined
+                  }
+                />
+              ) : (
+                <span>{avatarInitials}</span>
+              )}
+            </button>
           ) : (
-            <span>{profile.displayName.slice(0, 2).toUpperCase()}</span>
+            <div className="ii1-profile__avatar" aria-hidden>
+              {profile.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={profile.avatarUrl}
+                  alt=""
+                  style={
+                    profile.avatarObjectPosition
+                      ? { objectPosition: profile.avatarObjectPosition }
+                      : undefined
+                  }
+                />
+              ) : (
+                <span>{avatarInitials}</span>
+              )}
+            </div>
           )}
+          {isOwner ? (
+            <>
+              <input
+                ref={avatarFileRef}
+                type="file"
+                accept="image/*"
+                className="ii1-profile__avatar-input"
+                onChange={(e) => onAvatarFilePicked(e.target.files?.[0] ?? null)}
+              />
+              <div className="ii1-profile__avatar-actions">
+                <button type="button" className="ii1-profile__avatar-hint" onClick={openAdjustAvatar}>
+                  {profile.avatarUrl ? "Adjust photo" : "Add photo"}
+                </button>
+                {profile.avatarUrl ? (
+                  <button
+                    type="button"
+                    className="ii1-profile__avatar-hint"
+                    onClick={() => avatarFileRef.current?.click()}
+                  >
+                    Upload new
+                  </button>
+                ) : null}
+              </div>
+              {!editing && editError ? <p className="ii1-profile__error">{editError}</p> : null}
+            </>
+          ) : null}
         </div>
         <div className="ii1-profile__identity">
           <p className="ii1-profile__mark">{II1_BRAND.mark}</p>
@@ -899,6 +1030,7 @@ export function Ii1ProfileView({
                   onClick={() => {
                     setDraft(profile);
                     setEditing(false);
+                    setEditError(null);
                   }}
                 >
                   Cancel
