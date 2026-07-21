@@ -48,7 +48,8 @@ export function getBetaIntroSchedulerConfig(): BetaIntroSchedulerConfig {
     endHour: parseIntEnv(env.ESI_BETA_SCHEDULER_END_HOUR, 21),
     weekdays: parseWeekdays(),
     horizonDays: parseIntEnv(env.ESI_BETA_SCHEDULER_HORIZON_DAYS, 7),
-    maxSlots: parseIntEnv(env.ESI_BETA_SCHEDULER_MAX_SLOTS, 120),
+    // Enough for this week + next week of hourly slots (join-beta uses ~14 days).
+    maxSlots: parseIntEnv(env.ESI_BETA_SCHEDULER_MAX_SLOTS, 250),
   };
 }
 
