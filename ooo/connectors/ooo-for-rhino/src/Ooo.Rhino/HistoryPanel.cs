@@ -187,16 +187,32 @@ public class HistoryPanel : Panel, IPanel
     private string? _orwdPendingScope;
     private int _orwdPreviewApplied;
     private int _orwdPreviewSkipped;
+    private readonly Button _tabSeals = new()
+    {
+        Text = "● Seals",
+        ToolTip = "Big moments (Seals). Default History view. Click a Seal to open its small moments.",
+    };
+    private readonly Button _tabMoments = new()
+    {
+        Text = "Moments",
+        ToolTip = "Full capture log of every small moment on this sheet.",
+    };
+    private readonly Button _backSeals = new()
+    {
+        Text = "← Seals",
+        ToolTip = "Back to the Seal list.",
+        Visible = false,
+    };
     private readonly Button _seal = new()
     {
         Text = "Seal",
-        ToolTip = "Name this moment (milestone). Capture keeps running. Command: OooSeal.",
+        ToolTip = "Fold recent small moments into one named Seal (big moment). Capture keeps running. OooSeal.",
     };
     private readonly TextBox _sealName = new()
     {
         PlaceholderText = "Seal name…",
         Width = 140,
-        ToolTip = "Short name for the tip or selected History row.",
+        ToolTip = "Name for the tip (or selected row) as the next Seal.",
     };
     private readonly Button _compare = new()
     {
@@ -290,8 +306,21 @@ public class HistoryPanel : Panel, IPanel
     private bool _suppressLookSeal;
     private bool _analyticsPanelOpened;
     private DateTime _lastHostModelAccountSync = DateTime.MinValue;
-    /// <summary>When set, History grid shows only moments that led to this Seal tip.</summary>
+    /// <summary>Seals tab (default) vs Moments tab (full capture log).</summary>
+    private enum HistoryTabKind { Seals, Moments }
+
+    private HistoryTabKind _historyTab = HistoryTabKind.Seals;
+
+    /// <summary>
+    /// When set on Seals tab: tip record id for open Seal span, or <see cref="WorkingFocusKey"/>
+    /// for unsealed working moments.
+    /// </summary>
     private string? _sealFocusTipId;
+
+    private const string WorkingFocusKey = "__working__";
+
+    /// <summary>After Seal, highlight this tip on the Seals list.</summary>
+    private string? _pendingSelectSealId;
 
 
 
@@ -322,10 +351,9 @@ public class HistoryPanel : Panel, IPanel
         _hint = new Label
         {
             Text = OooRhinoFeature.LandEnabled
-                ? "This sheet’s story. Click a row to preview. Seal names a tip. "
-                  + "Compare = Looking vs Working (any version or Seal vs tip). "
-                  + "Knife opens a second window; Zip marries back."
-                : "This sheet’s story as you work. Land (travel) ships with OOO_MVP1B=1. Seal still names moments.",
+                ? "Seals tab: big named moments. Open a Seal for the small moments that led to it. "
+                  + "Moments tab: full capture log. Seal folds recent work into the next big moment."
+                : "This sheet's story as you work. Land (travel) ships with OOO_MVP1B=1. Seal still names moments.",
             TextColor = Colors.Gray,
         };
 
@@ -382,6 +410,9 @@ public class HistoryPanel : Panel, IPanel
         _knife.Click += (_, _) => OnKnife();
         _zip.Click += (_, _) => OnMergeBranch();
         _seal.Click += (_, _) => OnSeal();
+        _tabSeals.Click += (_, _) => SetHistoryTab(HistoryTabKind.Seals);
+        _tabMoments.Click += (_, _) => SetHistoryTab(HistoryTabKind.Moments);
+        _backSeals.Click += (_, _) => CloseSealOpen();
         _compare.Click += (_, _) => OnCompareToggle();
         _compareWorking.Click += (_, _) => OnCompareBackToWorking();
         _compareLookParent.Click += (_, _) => OnCompareLookParentTip();
@@ -526,6 +557,14 @@ public class HistoryPanel : Panel, IPanel
 
 
 
+        var historyTabRow = new StackLayout
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 6,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            Items = { _tabSeals, _tabMoments, _backSeals },
+        };
+
         // Grid must Expand+Stretch so it gets a bounded height; otherwise StackLayout
         // sizes it to all rows and Rhino clips the panel with no scrollbar.
         Content = new StackLayout
@@ -538,6 +577,7 @@ public class HistoryPanel : Panel, IPanel
             {
                 new Label { Text = "OOO History · Sheet", Font = SystemFonts.Bold() },
                 _hint,
+                historyTabRow,
                 _knifeLink,
                 _compareRoles,
                 _status,
@@ -555,7 +595,7 @@ public class HistoryPanel : Panel, IPanel
             },
         };
 
-
+        UpdateHistoryTabChrome();
 
         HistoryPanelHost.Register(this);
 
@@ -619,49 +659,122 @@ public class HistoryPanel : Panel, IPanel
             return;
         }
 
-        // Clicking a Seal tip focuses the moments that led to it (geometry on every row).
-        if (!string.IsNullOrEmpty(session.ProjectId)
+        // Seals tab list: open a Seal (or Working) into its small-moment span.
+        if (_historyTab == HistoryTabKind.Seals
+            && string.IsNullOrEmpty(_sealFocusTipId)
+            && (row.Kind == HistoryRowKind.Seal || row.Kind == HistoryRowKind.Working))
+        {
+            OpenSealOrWorking(session, row);
+            return;
+        }
+
+        // Moments tab: clicking a Seal tip also opens its span (same Land identity).
+        if (_historyTab == HistoryTabKind.Moments
+            && !string.IsNullOrEmpty(session.ProjectId)
             && SealStore.TryGet(session.ProjectId!, row.RecordId, out _)
             && !string.Equals(_sealFocusTipId, row.RecordId, StringComparison.Ordinal))
         {
-            _sealFocusTipId = row.RecordId;
-            _suppressLookSeal = true;
-            try
+            _historyTab = HistoryTabKind.Seals;
+            OpenSealOrWorking(session, new HistoryRow
             {
-                _lookSeal.SelectedKey = row.RecordId;
-            }
-            catch
-            {
-                // dropdown may not contain key yet
-            }
-            finally
-            {
-                _suppressLookSeal = false;
-            }
-            RefreshHistory();
-            ApplyLand(row.RecordId, LookingLabelFor(session, row.RecordId, row.Label), force: true, previewOnly: true);
-            var spanN = 0;
-            try
-            {
-                var plugin = OooRhinoPlugin.Instance;
-                if (plugin.Client is not null)
-                {
-                    var hist = plugin.Client.GetHistoryAsync(session.ProjectId!, session.TimelineId)
-                        .GetAwaiter().GetResult();
-                    spanN = SealSpan.RecordIdsLeadingToTip(
-                        session.ProjectId!, row.RecordId, hist.Entries).Count;
-                }
-            }
-            catch { /* status only */ }
-
-            _status.Text =
-                $"{LookingLabelFor(session, row.RecordId, row.Label)}: {Math.Max(spanN, 1)} moment(s) that led here "
-                + "· click any row for exact geometry · (clear Seal) for full history";
+                RecordId = row.RecordId,
+                Label = row.Label,
+                Time = row.Time,
+                Actor = row.Actor,
+                Kind = HistoryRowKind.Seal,
+            });
             return;
         }
 
         // Preview Land: Seal tips and ordinary moments share this path (all models).
         ApplyLand(row.RecordId, row.Label, force: true, previewOnly: true);
+    }
+
+    private void SetHistoryTab(HistoryTabKind tab)
+    {
+        _historyTab = tab;
+        if (tab == HistoryTabKind.Moments)
+            _sealFocusTipId = null;
+        UpdateHistoryTabChrome();
+        RefreshHistory();
+    }
+
+    private void CloseSealOpen()
+    {
+        _sealFocusTipId = null;
+        _historyTab = HistoryTabKind.Seals;
+        UpdateHistoryTabChrome();
+        RefreshHistory();
+        _status.Text = "Seals: big moments. Click a Seal to open its small moments.";
+    }
+
+    private void UpdateHistoryTabChrome()
+    {
+        var open = !string.IsNullOrEmpty(_sealFocusTipId);
+        _tabSeals.Text = _historyTab == HistoryTabKind.Seals ? "● Seals" : "Seals";
+        _tabMoments.Text = _historyTab == HistoryTabKind.Moments ? "● Moments" : "Moments";
+        _backSeals.Visible = _historyTab == HistoryTabKind.Seals && open;
+    }
+
+    private void OpenSealOrWorking(DocumentSession session, HistoryRow row)
+    {
+        if (string.IsNullOrEmpty(session.ProjectId)) return;
+        if (string.IsNullOrEmpty(row.RecordId))
+        {
+            _status.Text = "Nothing to open yet - model first, then Seal.";
+            return;
+        }
+
+        var isWorking = row.Kind == HistoryRowKind.Working;
+        _sealFocusTipId = isWorking ? WorkingFocusKey : row.RecordId;
+        _historyTab = HistoryTabKind.Seals;
+        UpdateHistoryTabChrome();
+
+        _suppressLookSeal = true;
+        try
+        {
+            if (!isWorking)
+                _lookSeal.SelectedKey = row.RecordId;
+            else
+                _lookSeal.SelectedKey = "_";
+        }
+        catch
+        {
+            // dropdown may not contain key yet
+        }
+        finally
+        {
+            _suppressLookSeal = false;
+        }
+
+        RefreshHistory();
+
+        var landId = row.RecordId;
+        var label = isWorking
+            ? "Working (unsealed)"
+            : LookingLabelFor(session, row.RecordId, row.Label);
+        ApplyLand(landId, label, force: true, previewOnly: true);
+
+        var spanN = 0;
+        try
+        {
+            var plugin = OooRhinoPlugin.Instance;
+            if (plugin.Client is not null)
+            {
+                var hist = plugin.Client.GetHistoryAsync(session.ProjectId!, session.TimelineId)
+                    .GetAwaiter().GetResult();
+                spanN = isWorking
+                    ? SealSpan.RecordIdsUnsealedWorking(
+                        session.ProjectId!, session.TimelineId, landId, hist.Entries).Count
+                    : SealSpan.RecordIdsLeadingToTip(
+                        session.ProjectId!, landId, hist.Entries).Count;
+            }
+        }
+        catch { /* status only */ }
+
+        _status.Text = isWorking
+            ? $"Working: {Math.Max(spanN, 1)} unsealed moment(s) · click any for exact geometry · ← Seals to list"
+            : $"{label}: {Math.Max(spanN, 1)} moment(s) that led here · click any for exact geometry · ← Seals to list";
     }
 
     private void OnSeal()
@@ -713,7 +826,11 @@ public class HistoryPanel : Panel, IPanel
         }
 
         _sealName.Text = "";
-        _status.Text = $"Sealed \"{name}\" on this sheet.";
+        _historyTab = HistoryTabKind.Seals;
+        _sealFocusTipId = null;
+        _pendingSelectSealId = recordId;
+        UpdateHistoryTabChrome();
+        _status.Text = $"Sealed \"{name}\" - now on Seals as the next big moment.";
         RefreshHistory();
     }
 
@@ -778,8 +895,10 @@ public class HistoryPanel : Panel, IPanel
         if (key == "_")
         {
             _sealFocusTipId = null;
+            _historyTab = HistoryTabKind.Seals;
+            UpdateHistoryTabChrome();
             RefreshHistory();
-            _status.Text = "Full sheet history. Pick a Seal to see the moments that led to it.";
+            _status.Text = "Seals list. Pick a Seal to open its small moments.";
             return;
         }
 
@@ -790,7 +909,9 @@ public class HistoryPanel : Panel, IPanel
         }
 
         // Focus History on the span that led to this Seal; each row Lands geometry (Law 3.6).
+        _historyTab = HistoryTabKind.Seals;
         _sealFocusTipId = key;
+        UpdateHistoryTabChrome();
         var label = LookingLabelFor(session, key, null);
 
         if (session.CompareActive)
@@ -2465,63 +2586,93 @@ public class HistoryPanel : Panel, IPanel
             _suppressPreview = true;
             try
             {
-                IReadOnlyList<string>? sealSpan = null;
-                if (!string.IsNullOrEmpty(_sealFocusTipId) && !string.IsNullOrEmpty(session.ProjectId))
+                UpdateHistoryTabChrome();
+                List<HistoryRow> rows;
+                if (_historyTab == HistoryTabKind.Seals && string.IsNullOrEmpty(_sealFocusTipId))
                 {
-                    sealSpan = SealSpan.RecordIdsLeadingToTip(
-                        session.ProjectId!,
-                        _sealFocusTipId!,
-                        history.Entries);
+                    rows = BuildSealListRows(session, history);
                 }
-
-                var rows = history.Entries
-                    .Where(e => !SelfLearnService.IsInternalTimelineLabel(e.Label))
-                    .Where(e => sealSpan is null || SealSpan.IsInSpan(sealSpan, e.RecordId))
-                    .Select(e =>
+                else
                 {
-                    var label = string.IsNullOrWhiteSpace(e.Label) ? e.RecordId : e.Label!;
-                    var isSaved = !string.IsNullOrEmpty(session.SyncedRecordId)
-                        && string.Equals(e.RecordId, session.SyncedRecordId, StringComparison.Ordinal);
-                    if (isSaved)
-                        label = "[saved] " + label;
-
-                    if (firstBranchRecordId is not null
-                        && string.Equals(e.RecordId, firstBranchRecordId, StringComparison.Ordinal))
-                        label = "[branch start] " + label;
-
-                    if (!string.IsNullOrEmpty(forkRecordId)
-                        && string.Equals(e.RecordId, forkRecordId, StringComparison.Ordinal))
-                        label = "[fork] " + label;
-
-                    if (OfflineQueueStatus.IsLocalOnlyRecord(session.ProjectId, e.RecordId))
-                        label = "[local-only] " + label;
-
-                    var sealName = SealStore.NameFor(session.ProjectId!, e.RecordId);
-                    if (!string.IsNullOrEmpty(sealName))
-                        label = $"◆ {sealName} · {label}";
-                    else if (sealSpan is not null
-                        && string.Equals(e.RecordId, _sealFocusTipId, StringComparison.Ordinal))
-                        label = "◆ tip · " + label;
-                    else if (sealSpan is not null)
-                        label = "· " + label;
-
-                    return new HistoryRow
+                    IReadOnlyList<string>? sealSpan = null;
+                    var tipForSpan = _sealFocusTipId;
+                    var workingOpen = string.Equals(tipForSpan, WorkingFocusKey, StringComparison.Ordinal);
+                    if (!string.IsNullOrEmpty(tipForSpan) && !string.IsNullOrEmpty(session.ProjectId))
                     {
-                        RecordId = e.RecordId,
-                        Time = e.Timestamp,
-                        Label = label,
-                        Actor = e.Actor,
-                    };
-                }).ToList();
+                        if (workingOpen)
+                        {
+                            var tip = history.TimelineHead ?? session.TimelineHead ?? "";
+                            sealSpan = string.IsNullOrEmpty(tip)
+                                ? Array.Empty<string>()
+                                : SealSpan.RecordIdsUnsealedWorking(
+                                    session.ProjectId!, session.TimelineId, tip, history.Entries);
+                        }
+                        else
+                        {
+                            sealSpan = SealSpan.RecordIdsLeadingToTip(
+                                session.ProjectId!, tipForSpan!, history.Entries);
+                        }
+                    }
+
+                    rows = history.Entries
+                        .Where(e => !SelfLearnService.IsInternalTimelineLabel(e.Label))
+                        .Where(e => sealSpan is null || SealSpan.IsInSpan(sealSpan, e.RecordId))
+                        .Select(e =>
+                    {
+                        var label = string.IsNullOrWhiteSpace(e.Label) ? e.RecordId : e.Label!;
+                        var isSaved = !string.IsNullOrEmpty(session.SyncedRecordId)
+                            && string.Equals(e.RecordId, session.SyncedRecordId, StringComparison.Ordinal);
+                        if (isSaved)
+                            label = "[saved] " + label;
+
+                        if (firstBranchRecordId is not null
+                            && string.Equals(e.RecordId, firstBranchRecordId, StringComparison.Ordinal))
+                            label = "[branch start] " + label;
+
+                        if (!string.IsNullOrEmpty(forkRecordId)
+                            && string.Equals(e.RecordId, forkRecordId, StringComparison.Ordinal))
+                            label = "[fork] " + label;
+
+                        if (OfflineQueueStatus.IsLocalOnlyRecord(session.ProjectId, e.RecordId))
+                            label = "[local-only] " + label;
+
+                        var sealName = SealStore.NameFor(session.ProjectId!, e.RecordId);
+                        if (!string.IsNullOrEmpty(sealName))
+                            label = $"◆ {sealName} · {label}";
+                        else if (sealSpan is not null
+                            && !workingOpen
+                            && string.Equals(e.RecordId, tipForSpan, StringComparison.Ordinal))
+                            label = "◆ tip · " + label;
+                        else if (sealSpan is not null)
+                            label = "· " + label;
+
+                        return new HistoryRow
+                        {
+                            RecordId = e.RecordId,
+                            Time = e.Timestamp,
+                            Label = label,
+                            Actor = e.Actor,
+                            Kind = HistoryRowKind.Moment,
+                        };
+                    }).ToList();
+                }
 
                 _grid.DataStore = rows;
 
                 if (OooRhinoFeature.ForwardEnabled)
                     RefreshOrwdSuggestions();
 
-                if (!string.IsNullOrEmpty(viewing))
+                if (!string.IsNullOrEmpty(_pendingSelectSealId))
+                {
+                    HighlightRow(_pendingSelectSealId!);
+                    _pendingSelectSealId = null;
+                }
+                else if (!string.IsNullOrEmpty(viewing)
+                         && (_historyTab == HistoryTabKind.Moments
+                             || !string.IsNullOrEmpty(_sealFocusTipId)))
                     HighlightRow(viewing);
-                else if (!string.IsNullOrEmpty(_sealFocusTipId))
+                else if (!string.IsNullOrEmpty(_sealFocusTipId)
+                         && !string.Equals(_sealFocusTipId, WorkingFocusKey, StringComparison.Ordinal))
                     HighlightRow(_sealFocusTipId!);
             }
             finally
@@ -3138,18 +3289,81 @@ public class HistoryPanel : Panel, IPanel
         public string[] Evidence { get; set; } = Array.Empty<string>();
     }
 
+    private enum HistoryRowKind { Moment, Seal, Working }
+
     private sealed class HistoryRow
-
     {
-
         public string RecordId { get; set; } = "";
-
         public string Time { get; set; } = "";
-
         public string Label { get; set; } = "";
-
         public string Actor { get; set; } = "";
+        public HistoryRowKind Kind { get; set; } = HistoryRowKind.Moment;
+    }
 
+    private List<HistoryRow> BuildSealListRows(DocumentSession session, HistoryResponse history)
+    {
+        var rows = new List<HistoryRow>();
+        var tl = string.IsNullOrEmpty(session.TimelineId) ? "tl_main" : session.TimelineId;
+        var tip = history.TimelineHead ?? session.TimelineHead ?? "";
+        var byId = history.Entries.ToDictionary(e => e.RecordId, StringComparer.Ordinal);
+
+        foreach (var seal in SealStore.ForProject(session.ProjectId!))
+        {
+            var stl = string.IsNullOrEmpty(seal.TimelineId) ? "tl_main" : seal.TimelineId;
+            if (!string.Equals(stl, tl, StringComparison.Ordinal)) continue;
+
+            byId.TryGetValue(seal.RecordId, out var tipEntry);
+            var time = tipEntry?.Timestamp ?? seal.SealedAt;
+            var actor = tipEntry?.Actor ?? session.Actor ?? "rhino-user";
+            rows.Add(new HistoryRow
+            {
+                RecordId = seal.RecordId,
+                Time = time,
+                Label = $"◆ {seal.Name}",
+                Actor = actor,
+                Kind = HistoryRowKind.Seal,
+            });
+        }
+
+        rows = rows
+            .OrderBy(r => r.Time ?? "", StringComparer.Ordinal)
+            .ThenBy(r => r.RecordId, StringComparer.Ordinal)
+            .ToList();
+
+        if (!string.IsNullOrEmpty(tip) && !string.IsNullOrEmpty(session.ProjectId))
+        {
+            var working = SealSpan.RecordIdsUnsealedWorking(
+                session.ProjectId!, tl, tip, history.Entries);
+            var lastSealIsTip = SealStore.TryGet(session.ProjectId!, tip, out _);
+            if (working.Count > 0 && !lastSealIsTip)
+            {
+                byId.TryGetValue(tip, out var tipEntry);
+                rows.Add(new HistoryRow
+                {
+                    RecordId = tip,
+                    Time = tipEntry?.Timestamp ?? "",
+                    Label = working.Count == 1
+                        ? "Working (1 unsealed moment)"
+                        : $"Working ({working.Count} unsealed moments)",
+                    Actor = tipEntry?.Actor ?? session.Actor ?? "rhino-user",
+                    Kind = HistoryRowKind.Working,
+                });
+            }
+        }
+
+        if (rows.Count == 0)
+        {
+            rows.Add(new HistoryRow
+            {
+                RecordId = tip,
+                Time = "",
+                Label = "(no Seals yet - keep modeling, then Seal)",
+                Actor = "",
+                Kind = HistoryRowKind.Working,
+            });
+        }
+
+        return rows;
     }
 
 }
