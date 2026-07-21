@@ -1,5 +1,6 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { isEnvComplimentaryCode } from "@/lib/billing/complimentary-codes";
+import { TEAMS_INVITE_COHORT_ALIASES } from "@/lib/pricing/teams-plans";
 import type { InviteCodeRow } from "@/types/billing";
 
 /** Cohort for the 1000 locally generated single-use paid-beta codes. */
@@ -13,9 +14,10 @@ export const ASSIGNED_INVITE_TTL_DAYS = 30;
  * - ESI-XXXXX-XXXXX-XXXXX (Pro Beta / legacy beta)
  * - PRO-XXXXX-XXXXX-XXXXX (Pro+)
  * - PLUS-XXXXX-XXXXX-XXXXX (Plus)
+ * - TCORE|TBETA|TPREM-XXXXX-XXXXX-XXXXX (Teams)
  */
 const POOL_INVITE_CODE_RE =
-  /^(ESI|PRO|PLUS)-[A-Z0-9]{5}-[A-Z0-9]{5}-[A-Z0-9]{5}$/;
+  /^(ESI|PRO|PLUS|TCORE|TBETA|TPREM)-[A-Z0-9]{5}-[A-Z0-9]{5}-[A-Z0-9]{5}$/;
 
 function normalizeCode(raw: string): string {
   return raw.trim().toUpperCase();
@@ -32,13 +34,17 @@ export const INDIVIDUAL_INVITE_COHORT_ALIASES: Record<string, readonly string[]>
   plus: ["plus"],
 };
 
+/** Cohort ids that unlock invite-gated Individual or Teams SKUs. */
 export function inviteCohortMatchesProduct(
   cohortId: string | null | undefined,
   productCohort: string
 ): boolean {
   const cohort = (cohortId ?? "").trim().toLowerCase();
   if (!cohort) return false;
-  const aliases = INDIVIDUAL_INVITE_COHORT_ALIASES[productCohort] ?? [productCohort];
+  const aliases =
+    INDIVIDUAL_INVITE_COHORT_ALIASES[productCohort] ??
+    TEAMS_INVITE_COHORT_ALIASES[productCohort] ??
+    [productCohort];
   return aliases.some((a) => a.toLowerCase() === cohort);
 }
 

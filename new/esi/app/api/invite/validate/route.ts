@@ -1,6 +1,7 @@
 import { jsonOk } from "@/lib/api/http-error";
 import { inspectInviteCode, inviteCohortMatchesProduct } from "@/lib/db/invite-codes";
 import { getIndividualPlan, isIndividualPlanId } from "@/lib/pricing/individual-plans";
+import { getTeamsPlan, isTeamsPlanId } from "@/lib/pricing/teams-plans";
 import {
   checkoutProductRequiresInvite,
   normalizeCheckoutProduct,
@@ -27,15 +28,22 @@ export async function GET(request: Request) {
 
   if (
     checkoutProductRequiresInvite(product) &&
-    isIndividualPlanId(product) &&
     inspection.source === "db"
   ) {
-    const plan = getIndividualPlan(product);
-    if (
-      plan.inviteCohort &&
-      !inviteCohortMatchesProduct(inspection.invite.cohort_id, plan.inviteCohort)
-    ) {
-      return jsonOk(request, { valid: false, reason: "wrong_tier" });
+    if (isIndividualPlanId(product)) {
+      const plan = getIndividualPlan(product);
+      if (
+        plan.inviteCohort &&
+        !inviteCohortMatchesProduct(inspection.invite.cohort_id, plan.inviteCohort)
+      ) {
+        return jsonOk(request, { valid: false, reason: "wrong_tier" });
+      }
+    }
+    if (isTeamsPlanId(product)) {
+      const plan = getTeamsPlan(product);
+      if (!inviteCohortMatchesProduct(inspection.invite.cohort_id, plan.inviteCohort)) {
+        return jsonOk(request, { valid: false, reason: "wrong_tier" });
+      }
     }
   }
 
