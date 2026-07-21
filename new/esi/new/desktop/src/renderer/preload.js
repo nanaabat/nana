@@ -33,6 +33,8 @@ contextBridge.exposeInMainWorld("esiDesktopApi", {
     ipcRenderer.invoke("esiDesktop.autoSubmitNativePreviewForState", payload),
   watchProjectFolder: (payload) => ipcRenderer.invoke("esiDesktop.watchProjectFolder", payload),
   unwatchProjectFolder: () => ipcRenderer.invoke("esiDesktop.unwatchProjectFolder"),
+  /** Resolve a Chronicle/sheet path to a real file under (or beside) the linked folder. */
+  resolveSheetInFolder: (payload) => ipcRenderer.invoke("esiDesktop.resolveSheetInFolder", payload),
   /** Read a binary file under folderPath and return base64 payload for renderer File construction. */
   readBinaryFileInFolder: (payload) => ipcRenderer.invoke("esiDesktop.readBinaryFileInFolder", payload),
   statFileInFolder: (payload) => ipcRenderer.invoke("esiDesktop.statFileInFolder", payload),

@@ -24,10 +24,10 @@ import { createCompanyRevenue } from "@/lib/db/company-finance";
 import type { SubscriptionStatus } from "@/types/billing";
 import { GOS_CORE_MONTHLY_USD, GOS_CORE_PRODUCT_KEY } from "@/lib/constants/gos";
 import {
-  TEAMS_CORE_MONTHLY_USD,
-  TEAMS_CORE_PRODUCT_KEY,
-  TEAMS_CORE_CHECKOUT_SUCCESS_PATH,
-} from "@/lib/constants/teams";
+  getTeamsPlan,
+  isTeamsPlanId,
+  type TeamsPlanId,
+} from "@/lib/pricing/teams-plans";
 
 let stripeClient: Stripe | null = null;
 
@@ -579,12 +579,17 @@ export async function createGosSubscriptionIntent(params: {
 }
 
 /**
- * Resolve or create Stripe Product for Teams Core price_data line items.
+ * Resolve or create Stripe Product for a Teams SKU price_data line items.
  */
-async function resolveTeamsCatalogProductId(stripe: Stripe): Promise<string> {
+async function resolveTeamsCatalogProductId(
+  stripe: Stripe,
+  planId: TeamsPlanId
+): Promise<string> {
+  const plan = getTeamsPlan(planId);
+  const productKey = plan.stripeProductKey;
   try {
     const found = await stripe.products.search({
-      query: `metadata['esi_product']:'${TEAMS_CORE_PRODUCT_KEY}' AND active:'true'`,
+      query: `metadata['esi_product']:'${productKey}' AND active:'true'`,
       limit: 1,
     });
     if (found.data[0]?.id) return found.data[0].id;
@@ -593,37 +598,42 @@ async function resolveTeamsCatalogProductId(stripe: Stripe): Promise<string> {
   }
 
   const listed = await stripe.products.list({ limit: 100, active: true });
-  const existing = listed.data.find(
-    (p) => p.metadata?.esi_product === TEAMS_CORE_PRODUCT_KEY
-  );
+  const existing = listed.data.find((p) => p.metadata?.esi_product === productKey);
   if (existing?.id) return existing.id;
 
   const product = await stripe.products.create({
-    name: "Esi Teams Core",
-    description:
-      "Teams Core. GOS for the studio with shared timelines. Billed monthly per user.",
-    metadata: { esi_product: TEAMS_CORE_PRODUCT_KEY },
+    name: `Esi ${plan.label}`,
+    description: plan.checkoutDescription,
+    metadata: {
+      esi_product: productKey,
+      esi_model_access: plan.modelAccess,
+    },
   });
 
   await stripe.prices.create({
     product: product.id,
     currency: "usd",
-    unit_amount: Math.round(TEAMS_CORE_MONTHLY_USD * 100),
+    unit_amount: Math.round(plan.monthlyUsd * 100),
     recurring: { interval: "month" },
     tax_behavior: "inclusive",
-    metadata: { esi_product: TEAMS_CORE_PRODUCT_KEY, role: "list_price" },
+    metadata: {
+      esi_product: productKey,
+      esi_model_access: plan.modelAccess,
+      role: "list_price",
+    },
   });
 
   return product.id;
 }
 
-function teamsChargeableMonthly(): {
+function teamsChargeableMonthly(planId: TeamsPlanId): {
   subtotalUsd: number;
   processingFeeUsd: number;
   chargeableUsd: number;
   unitAmount: number;
 } {
-  const subtotalUsd = subtotalForCycle("monthly", TEAMS_CORE_MONTHLY_USD);
+  const plan = getTeamsPlan(planId);
+  const subtotalUsd = subtotalForCycle("monthly", plan.monthlyUsd);
   const bufferPercent = resolveBufferPercent(env.ESI_PRICE_BUFFER_PERCENT);
   const { bufferedSubtotalUsd } = applyPriceBuffer(subtotalUsd, bufferPercent);
   const { chargeableUsd, processingFeeUsd } = grossUpForStripeFee(bufferedSubtotalUsd);
@@ -635,19 +645,67 @@ function teamsChargeableMonthly(): {
   };
 }
 
+function teamsSubscriptionMeta(
+  planId: TeamsPlanId,
+  userId: string,
+  subtotalUsd: number,
+  processingFeeUsd: number,
+  inviteCodeId?: string | null
+) {
+  const plan = getTeamsPlan(planId);
+  return {
+    user_id: userId,
+    product: plan.stripeProductKey,
+    billing_cycle: "monthly",
+    seats: "1",
+    esi_model_access: plan.modelAccess,
+    subtotal_usd: subtotalUsd.toFixed(2),
+    processing_fee_usd: processingFeeUsd.toFixed(2),
+    ...(inviteCodeId ? { invite_code_id: inviteCodeId } : {}),
+  };
+}
+
 /**
- * Teams Core hosted/embedded Checkout (same fee math as Payment Element).
+ * Teams hosted/embedded Checkout (fee math + invite required).
  */
-export async function createTeamsCoreCheckoutSession(params: {
+export async function createTeamsCheckoutSession(params: {
   userId: string;
   email: string;
+  planId: TeamsPlanId;
+  inviteCode?: string | null;
   uiMode?: "hosted" | "embedded";
 }): Promise<{ url?: string; clientSecret?: string }> {
+  if (!isTeamsPlanId(params.planId)) {
+    throw new Error("invalid_teams_plan");
+  }
+  const resolved = await resolveCheckoutInvite(params.inviteCode, params.planId);
+  if (!resolved.ok) {
+    if (resolved.reason === "complimentary_use_activate") {
+      throw new Error("invite_complimentary_use_activate");
+    }
+    throw new Error(`invite_${resolved.reason}`);
+  }
+  if (!resolved.invite) {
+    throw new Error("invite_missing");
+  }
+
+  const plan = getTeamsPlan(params.planId);
   const stripe = getStripe();
-  const productId = await resolveTeamsCatalogProductId(stripe);
-  const { subtotalUsd, processingFeeUsd, unitAmount } = teamsChargeableMonthly();
+  const productId = await resolveTeamsCatalogProductId(stripe, params.planId);
+  const { subtotalUsd, processingFeeUsd, unitAmount } = teamsChargeableMonthly(params.planId);
   const uiMode = params.uiMode ?? "hosted";
-  const cancelPath = buildCheckoutPath({ product: "teams-core", canceled: true });
+  const cancelPath = buildCheckoutPath({
+    product: params.planId,
+    canceled: true,
+    invite: resolved.invite.code,
+  });
+  const meta = teamsSubscriptionMeta(
+    params.planId,
+    params.userId,
+    subtotalUsd,
+    processingFeeUsd,
+    resolved.invite.id
+  );
 
   const common = {
     mode: "subscription" as const,
@@ -665,20 +723,9 @@ export async function createTeamsCoreCheckoutSession(params: {
       },
     ],
     client_reference_id: params.userId,
-    metadata: {
-      user_id: params.userId,
-      product: TEAMS_CORE_PRODUCT_KEY,
-      billing_cycle: "monthly",
-      seats: "1",
-      subtotal_usd: subtotalUsd.toFixed(2),
-      processing_fee_usd: processingFeeUsd.toFixed(2),
-    },
+    metadata: meta,
     subscription_data: {
-      metadata: {
-        user_id: params.userId,
-        product: TEAMS_CORE_PRODUCT_KEY,
-        seats: "1",
-      },
+      metadata: meta,
     },
   };
 
@@ -686,14 +733,16 @@ export async function createTeamsCoreCheckoutSession(params: {
     const session = await stripe.checkout.sessions.create({
       ...common,
       ui_mode: "embedded",
-      return_url: appUrl(
-        `${TEAMS_CORE_CHECKOUT_SUCCESS_PATH}&session_id={CHECKOUT_SESSION_ID}`
-      ),
+      return_url: appUrl(`${plan.successPath}&session_id={CHECKOUT_SESSION_ID}`),
     });
     await insertAnalyticsEventAdmin({
       user_id: params.userId,
       event: "teams.checkout.started",
-      props: { product: TEAMS_CORE_PRODUCT_KEY, billing_cycle: "monthly", ui: "embedded" },
+      props: {
+        product: plan.stripeProductKey,
+        billing_cycle: "monthly",
+        ui: "embedded",
+      },
     });
     if (!session.client_secret) {
       throw new Error("checkout_session_missing_client_secret");
@@ -703,14 +752,14 @@ export async function createTeamsCoreCheckoutSession(params: {
 
   const session = await stripe.checkout.sessions.create({
     ...common,
-    success_url: appUrl(TEAMS_CORE_CHECKOUT_SUCCESS_PATH),
+    success_url: appUrl(plan.successPath),
     cancel_url: appUrl(cancelPath),
   });
 
   await insertAnalyticsEventAdmin({
     user_id: params.userId,
     event: "teams.checkout.started",
-    props: { product: TEAMS_CORE_PRODUCT_KEY, billing_cycle: "monthly", ui: "hosted" },
+    props: { product: plan.stripeProductKey, billing_cycle: "monthly", ui: "hosted" },
   });
 
   if (!session.url) {
@@ -719,17 +768,46 @@ export async function createTeamsCoreCheckoutSession(params: {
   return { url: session.url };
 }
 
-/**
- * Teams Core Payment Element intent ($40/user list + service fee + processing).
- */
-export async function createTeamsCoreSubscriptionIntent(params: {
+/** @deprecated use createTeamsCheckoutSession */
+export async function createTeamsCoreCheckoutSession(params: {
   userId: string;
   email: string;
+  inviteCode?: string | null;
+  uiMode?: "hosted" | "embedded";
+}): Promise<{ url?: string; clientSecret?: string }> {
+  return createTeamsCheckoutSession({ ...params, planId: "teams-core" });
+}
+
+/**
+ * Teams Payment Element intent (list + service fee + processing). Invite required.
+ */
+export async function createTeamsSubscriptionIntent(params: {
+  userId: string;
+  email: string;
+  planId: TeamsPlanId;
+  inviteCode?: string | null;
   address?: BillingAddress;
 }): Promise<{ clientSecret: string; subscriptionId: string; amountUsd: number }> {
+  if (!isTeamsPlanId(params.planId)) {
+    throw new Error("invalid_teams_plan");
+  }
+  const resolved = await resolveCheckoutInvite(params.inviteCode, params.planId);
+  if (!resolved.ok) {
+    if (resolved.reason === "complimentary_use_activate") {
+      throw new Error("invite_complimentary_use_activate");
+    }
+    throw new Error(`invite_${resolved.reason}`);
+  }
+  if (!resolved.invite) {
+    throw new Error("invite_missing");
+  }
+
+  const plan = getTeamsPlan(params.planId);
   const stripe = getStripe();
-  const productId = await resolveTeamsCatalogProductId(stripe);
-  const { subtotalUsd, processingFeeUsd, chargeableUsd, unitAmount } = teamsChargeableMonthly();
+  const productId = await resolveTeamsCatalogProductId(stripe, params.planId);
+  const { subtotalUsd, processingFeeUsd, chargeableUsd, unitAmount } = teamsChargeableMonthly(
+    params.planId
+  );
 
   const address = params.address ?? {};
   const stripeAddress = {
@@ -763,6 +841,14 @@ export async function createTeamsCoreSubscriptionIntent(params: {
     // best-effort cleanup
   }
 
+  const meta = teamsSubscriptionMeta(
+    params.planId,
+    params.userId,
+    subtotalUsd,
+    processingFeeUsd,
+    resolved.invite.id
+  );
+
   const subscription = await stripe.subscriptions.create({
     customer: customerId,
     items: [
@@ -785,12 +871,7 @@ export async function createTeamsCoreSubscriptionIntent(params: {
     },
     expand: ["latest_invoice.payment_intent"],
     metadata: {
-      user_id: params.userId,
-      product: TEAMS_CORE_PRODUCT_KEY,
-      billing_cycle: "monthly",
-      seats: "1",
-      subtotal_usd: subtotalUsd.toFixed(2),
-      processing_fee_usd: processingFeeUsd.toFixed(2),
+      ...meta,
       tax_usd: "0.00",
       tax_jurisdiction: "",
     },
@@ -801,7 +882,8 @@ export async function createTeamsCoreSubscriptionIntent(params: {
     stripe_customer_id: customerId,
     stripe_subscription_id: subscription.id,
     status: mapStripeSubscriptionStatus(subscription.status),
-    invite_code_id: null,
+    invite_code_id: resolved.invite.id,
+    product: plan.stripeProductKey,
   });
 
   const invoice = subscription.latest_invoice as Stripe.Invoice | null;
@@ -823,7 +905,7 @@ export async function createTeamsCoreSubscriptionIntent(params: {
     user_id: params.userId,
     event: "teams.checkout.started",
     props: {
-      product: TEAMS_CORE_PRODUCT_KEY,
+      product: plan.stripeProductKey,
       billing_cycle: "monthly",
       ui: "elements",
       amount_usd: amountUsd,
@@ -835,6 +917,16 @@ export async function createTeamsCoreSubscriptionIntent(params: {
     subscriptionId: subscription.id,
     amountUsd,
   };
+}
+
+/** @deprecated use createTeamsSubscriptionIntent */
+export async function createTeamsCoreSubscriptionIntent(params: {
+  userId: string;
+  email: string;
+  inviteCode?: string | null;
+  address?: BillingAddress;
+}): Promise<{ clientSecret: string; subscriptionId: string; amountUsd: number }> {
+  return createTeamsSubscriptionIntent({ ...params, planId: "teams-core" });
 }
 
 /**

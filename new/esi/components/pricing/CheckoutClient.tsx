@@ -11,12 +11,17 @@ import {
   type CheckoutProduct,
 } from "@/lib/pricing/tiers";
 import {
+  checkoutDescriptionForProduct,
   checkoutProductRequiresInvite,
+  invitePrefixForCheckoutProduct,
   isPayOnlyCheckoutProduct,
+  isTeamsCheckoutProduct,
   normalizeCheckoutProduct,
   tierIdForCheckoutProduct,
 } from "@/lib/pricing/checkout-product";
 import { getIndividualPlan, isIndividualPlanId } from "@/lib/pricing/individual-plans";
+import { getTeamsPlan } from "@/lib/pricing/teams-plans";
+import { buildWaitlistPath } from "@/lib/pricing/waitlist-content";
 import { EsiLogoMark } from "@/components/brand/EsiLogo";
 import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { CheckoutPaymentForm } from "@/components/pricing/CheckoutPaymentForm";
@@ -48,14 +53,16 @@ export function CheckoutClient({
 }: CheckoutClientProps) {
   const router = useRouter();
   const product = normalizeCheckoutProduct(rawProduct);
-  const isTeamsCore = product === "teams-core";
+  const isTeams = isTeamsCheckoutProduct(product);
   const isPayOnly = isPayOnlyCheckoutProduct(product);
   const requiresInvite = checkoutProductRequiresInvite(product);
   const tierId = tierIdForCheckoutProduct(product);
   const tier = pricingTiers[tierId];
   const individual = isIndividualPlanId(product) ? getIndividualPlan(product) : null;
-  const productTitle = isTeamsCore ? "Teams Core" : tier.label;
-  const invitePrefix = individual?.invitePrefix ?? "ESI";
+  const teamsPlan = isTeams ? getTeamsPlan(product) : null;
+  const productTitle = teamsPlan?.label ?? tier.label;
+  const invitePrefix = invitePrefixForCheckoutProduct(product);
+  const waitlistHref = isTeams ? buildWaitlistPath(product) : null;
 
   const [step, setStep] = useState<CheckoutStep>(
     requiresInvite && !initialInviteCode.trim() ? "invite" : "payment"
@@ -253,10 +260,10 @@ export function CheckoutClient({
   const period = estimate?.periodLabel ?? "per month";
   const showFeeBreakdown = bufferUsd > 0 || stripeFee > 0;
   const productDesc =
+    checkoutDescriptionForProduct(product) ??
     individual?.checkoutDescription ??
-    (isTeamsCore
-      ? "GOS for the studio. Team collaboration on shared timelines. Billed monthly per user."
-      : tier.features[0] ?? "");
+    tier.features[0] ??
+    "";
 
   return (
     <div className="esi-checkout-page">
@@ -295,7 +302,7 @@ export function CheckoutClient({
             </div>
             <p className="esi-checkout-split__product-desc">{productDesc}</p>
             <p className="esi-checkout-split__product-meta">
-              {isTeamsCore ? "Billed monthly per user" : "Billed monthly"}
+              {isTeams ? "Billed monthly per user" : "Billed monthly"}
             </p>
           </div>
 
@@ -336,8 +343,8 @@ export function CheckoutClient({
         <div className="esi-checkout-split__payment-inner">
           {upgradeRequired ? (
             <p className="esi-checkout-split__notice">
-              {isTeamsCore
-                ? "Teams Core includes GOS for the studio. Complete checkout below."
+              {isTeams
+                ? `${productTitle} requires an invite code. Enter it to continue, or join the waitlist.`
                 : requiresInvite
                   ? `${productTitle} requires an invite code. Enter it to continue.`
                   : "Pro includes GOS for Seal and paid CAD memory. Complete checkout below."}
@@ -373,6 +380,13 @@ export function CheckoutClient({
                   A valid {productTitle} invite is required. No code, no checkout.
                 </p>
               )}
+
+              {waitlistHref ? (
+                <p className="esi-checkout-split__hint">
+                  No code?{" "}
+                  <Link href={waitlistHref}>Join the {productTitle} waitlist</Link>
+                </p>
+              ) : null}
 
               <button
                 type="button"
@@ -433,9 +447,7 @@ export function CheckoutClient({
                   I accept the <Link href="/legal/terms">Terms</Link> and{" "}
                   <Link href="/legal/privacy">Privacy Policy</Link>
                   {!complimentary
-                    ? isTeamsCore
-                      ? " (including Teams Core billing and cancellation)"
-                      : ` (including ${productTitle} billing and cancellation)`
+                    ? ` (including ${productTitle} billing and cancellation)`
                     : ""}
                   .
                 </span>
@@ -454,7 +466,7 @@ export function CheckoutClient({
                     termsAccepted={acceptedTerms}
                     onError={setError}
                     onRequestHostedCheckout={
-                      isTeamsCore ? () => void pay() : undefined
+                      isTeams ? () => void pay() : undefined
                     }
                   />
                 </>

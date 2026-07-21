@@ -51,7 +51,7 @@ function CheckIcon() {
 const COLUMN_BLURBS: Record<PricingColumnId, string> = {
   free: "Looking is free: account and /explore. Acting is paid.",
   individual: "GOS first, then Beta Test, then Pro and up on the waitlist.",
-  teams: "Core gets GOS plus team collaboration and private vaults.",
+  teams: "Invite-gated studio seats: Core, Beta Core, Premium.",
   enterprise: "Core starts with contact sales for GOS. Custom is waitlist.",
 };
 
@@ -71,9 +71,10 @@ const TIER_BLURBS: Partial<Record<PricingTierId, string>> = {
   "pro-beta": "Pro Beta: GOS + all models. Invite required.",
   "pro-plus": "Pro+: higher model limits. Invite required.",
   plus: "Plus: ultra model limits. Invite required.",
-  "teams-core": "Studio GOS, team collab & private vaults. Get started.",
+  "teams-core": "Echo + Mist. $39.99/user. Invite or waitlist.",
+  "teams-beta-core": "Full models. $49.99/user. Invite or waitlist.",
   "teams-standard": "Shared vaults & team billing. Waitlist.",
-  "teams-premium": "SSO, admin, priority. Waitlist.",
+  "teams-premium": "Full models + admin. $89.99/user. Invite or waitlist.",
   "enterprise-core": "Enterprise GOS. Get started via contact sales.",
   "enterprise-custom": "Other enterprise products. Waitlist.",
 };
@@ -82,13 +83,16 @@ function initialSelection(product?: string): Record<PricingColumnId, PricingTier
   const base: Record<PricingColumnId, PricingTierId> = {
     free: "free",
     individual: "pro",
-    teams: "teams-core",
+    teams: "teams-beta-core",
     enterprise: "enterprise-core",
   };
   if (product === "gos" || product === "pro") base.individual = "pro";
   if (product === "pro-beta" || product === "beta-test") base.individual = "pro-beta";
   if (product === "pro-plus") base.individual = "pro-plus";
   if (product === "plus") base.individual = "plus";
+  if (product === "teams-core") base.teams = "teams-core";
+  if (product === "teams-beta-core") base.teams = "teams-beta-core";
+  if (product === "teams-premium") base.teams = "teams-premium";
   return base;
 }
 
@@ -106,7 +110,13 @@ export function BillingPlanGrid({
   });
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
   const [columnId, setColumnId] = useState<PricingColumnId>(() => {
-    if (initialProduct === "teams-core") return "teams";
+    if (
+      initialProduct === "teams-core" ||
+      initialProduct === "teams-beta-core" ||
+      initialProduct === "teams-premium"
+    ) {
+      return "teams";
+    }
     if (
       subscription?.active ||
       activated ||
@@ -147,10 +157,15 @@ export function BillingPlanGrid({
         tierId === "plus" ||
         tierId === "beta-test" ||
         tierId === "gos")) ||
-      (columnId === "teams" && tierId === "teams-core") ||
+      (columnId === "teams" &&
+        (tierId === "teams-core" ||
+          tierId === "teams-beta-core" ||
+          tierId === "teams-premium")) ||
       initialProduct === "gos" ||
       initialProduct === "pro" ||
-      initialProduct === "teams-core");
+      initialProduct === "teams-core" ||
+      initialProduct === "teams-beta-core" ||
+      initialProduct === "teams-premium");
   const cycleLabel = billingCycle === "yearly" ? "Yearly (2 months free)" : "Monthly";
 
   const goToCheckout = useCallback(() => {
@@ -418,7 +433,16 @@ export function BillingPlanGrid({
                     checkoutSuccess={checkoutSuccess}
                     activating={activating}
                     timedOut={timedOut}
-                    product={initialProduct || (tierId === "gos" ? "gos" : tierId === "teams-core" ? "teams-core" : "")}
+                    product={
+                      initialProduct ||
+                      (tierId === "gos"
+                        ? "gos"
+                        : tierId === "teams-core" ||
+                            tierId === "teams-beta-core" ||
+                            tierId === "teams-premium"
+                          ? tierId
+                          : "")
+                    }
                   />
                 ) : resolveCta && "disabled" in resolveCta && resolveCta.disabled ? (
                   <span className="esi-billing-panel__cta esi-billing-panel__cta--current" aria-disabled="true">

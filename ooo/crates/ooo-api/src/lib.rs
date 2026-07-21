@@ -85,6 +85,10 @@ pub fn router(data: DataRoot) -> Router {
             "/v1/projects/{project_id}/sync/pull",
             post(routes::sync_pull),
         )
+        .route(
+            "/v1/projects/{project_id}/markers",
+            get(routes::list_markers).post(routes::create_marker),
+        )
         // Mist Phase 2: presence + tip observe
         .route(
             "/v1/projects/{project_id}/presence",

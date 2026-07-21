@@ -2,6 +2,7 @@ import { isEmailAdmin } from "@/lib/auth/require-admin";
 import { fetchUserSubscription } from "@/lib/db/subscriptions";
 import { isSubscriptionStatusActive } from "@/lib/billing/require-subscription";
 import { individualPlanFromStripeProduct } from "@/lib/pricing/individual-plans";
+import { teamsPlanFromStripeProduct } from "@/lib/pricing/teams-plans";
 import type { PlanSlug } from "@/types/user";
 
 export {
@@ -13,14 +14,16 @@ export {
   vaultCollaborationLimitMessage,
 } from "@/lib/billing/plan-gates";
 
-/** Map stored / Stripe product key onto PlanSlug. */
+/** Map stored / Stripe product key onto PlanSlug (vault/collab caps). */
 export function planSlugFromProduct(raw: string | null | undefined): PlanSlug {
   const individual = individualPlanFromStripeProduct(raw);
   if (individual === "pro") return "pro";
   if (individual === "pro-beta") return "beta";
   if (individual === "pro-plus") return "pro_plus";
   if (individual === "plus") return "plus";
-  if ((raw ?? "").trim().toLowerCase() === "teams_core") return "beta";
+  const teams = teamsPlanFromStripeProduct(raw);
+  // Teams seats use Pro Beta vault/collab caps.
+  if (teams) return "beta";
   // Legacy paid subs without product metadata keep Pro Beta vault/model caps.
   return "beta";
 }
