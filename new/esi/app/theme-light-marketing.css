@@ -489,6 +489,24 @@ html[data-esi-theme="light"] {
     color: rgba(29, 29, 31, 0.62);
   }
 
+  .esi-beta-scheduler__week-title {
+    color: #1d1d1f;
+  }
+
+  .esi-beta-scheduler__custom {
+    border-top-color: rgba(0, 0, 0, 0.12);
+  }
+
+  .esi-beta-scheduler__custom-title {
+    color: #1d1d1f;
+  }
+
+  .esi-beta-scheduler__custom-reserve {
+    background: #1d1d1f;
+    color: #ffffff;
+    border-color: rgba(0, 0, 0, 0.2);
+  }
+
   .esi-beta-program__skip,
   .esi-beta-program__submit-hint,
   .esi-beta-program__footer {
