@@ -267,8 +267,8 @@ public class HistoryPanel : Panel, IPanel
         _landSaved.Visible = OooRhinoFeature.LandEnabled;
         _knife.Visible = OooRhinoFeature.EchoBranchEnabled;
         _zip.Visible = OooRhinoFeature.EchoBranchEnabled;
-        _newExplore.Visible = OooRhinoFeature.ExploreEnabled;
-        _returnToMain.Visible = OooRhinoFeature.ExploreEnabled;
+        _newExplore.Visible = OooRhinoFeature.EchoBranchEnabled;
+        _returnToMain.Visible = OooRhinoFeature.EchoBranchEnabled;
         _refreshSuggest.Visible = OooRhinoFeature.ForwardEnabled;
         _suggestGrid.Visible = OooRhinoFeature.ForwardEnabled;
         _suggestHint.Visible = OooRhinoFeature.ForwardEnabled;
@@ -426,7 +426,7 @@ public class HistoryPanel : Panel, IPanel
             Orientation = Orientation.Horizontal,
             Spacing = 8,
             VerticalContentAlignment = VerticalAlignment.Center,
-            Visible = OooRhinoFeature.ExploreEnabled,
+            Visible = OooRhinoFeature.EchoBranchEnabled || OooRhinoFeature.ForwardEnabled,
             Items = { _newExplore, _returnToMain, _refreshSuggest },
         };
 
@@ -2424,7 +2424,7 @@ public class HistoryPanel : Panel, IPanel
     private void ApplyHostModelUi()
     {
         var echo = OooRhinoFeature.EchoBranchEnabled;
-        var explore = OooRhinoFeature.ExploreEnabled;
+        var explore = OooRhinoFeature.EchoBranchEnabled || OooRhinoFeature.ForwardEnabled;
         var forward = OooRhinoFeature.ForwardEnabled;
         var mist = OooRhinoFeature.MistEnabled;
         // Explore sandbox: Echo Memory or Solo ORWD. Knife/Zip stay Echo-only.
@@ -2561,7 +2561,10 @@ public class HistoryPanel : Panel, IPanel
         }
 
         var session = DocumentSession.ForDocument(_docSerial);
-        var result = ExploreService.EnsureExploreSandbox(doc, session, plugin.Client, suggestLabel);
+        if (!TimelineFamily.IsRoot(session.TimelineId))
+            return true;
+
+        var result = ExploreService.CreateFromCurrent(doc, session, plugin.Client, interactiveName: false);
         if (!result.Ok)
         {
             error = result.Error ?? "Could not open ORWD explore.";
