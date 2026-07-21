@@ -16,8 +16,9 @@ alwaysApply: true
 
 ## Host UX
 
-- History row click → preview Land (unchanged).
-- Seal picker / Look Seal → filter History to that Seal’s leading moments, then same `ApplyLand` / LandService path on tip or any span row.
+- History **Seals** tab (default): list of big Seals (+ Working unsealed). Click Seal → open span of small moments; each row Lands exact geometry.
+- History **Moments** tab: full capture log.
+- Seal picker / Look Seal → same open-span + Land path.
 - Web Seals page links into Chronicle / project history for that tip; geometry rebuild remains host Land / Open Exact.
 
 Canonical: `ooo/docs/ooo-laws.md` Law 3 + Law 4 · ADR-018.

@@ -59,6 +59,10 @@ Seal is the stable address for Compare, Knife, Fork, Land, share. Web lists hint
 
 **A Seal tip is a moment.** Selecting a Seal focuses History on the **moments that led to it**; picking the tip or any span moment rebuilds exact geometry via the same Land / preview-Land path as History (`pull-configuration` at that record). No hollow Seal viewer. Soft-auto crash Seals Land their synced tip the same way. Applies wherever Echo Capture / Land is on (Solo Echo, Pair, Trio, All). See [ooo-laws](../ooo-laws.md) Law 3.6 · Law 4.7.
 
+### History chrome (Rhino)
+
+**Seals tab first** (default): big named Seals as the travel list; open a Seal to scrub its small moments. **Moments tab** behind: full capture log. Seal does not rewrite Core moments; it groups the span since the previous Seal. Unsealed tip work shows as **Working** on the Seals tab until the next Seal.
+
 ## Consequences
 
 - Apply migration `20260721140000_ooo_echo_seals.sql` on each host before relying on the page.
