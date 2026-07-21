@@ -80,6 +80,30 @@ public static class BranchService
         var head = session.TimelineHead;
         var landed = session.LandedRecordId;
 
+        // History scrub / Seal span preview is travel, not a write base. Solo Paste after
+        // looking at an older moment must append on tip — not silent-fork concurrent_*.
+        if (session.HistoryPreviewActive)
+        {
+            session.LandedRecordId = null;
+            session.LandedRecordLabel = null;
+            session.HistoryPreviewActive = false;
+            landed = null;
+            try
+            {
+                var tip = client.GetHistoryAsync(session.ProjectId!, activeTimeline)
+                    .GetAwaiter().GetResult().TimelineHead;
+                if (!string.IsNullOrWhiteSpace(tip))
+                {
+                    head = tip;
+                    session.TimelineHead = tip;
+                }
+            }
+            catch
+            {
+                // keep session head
+            }
+        }
+
         var editingPast = !string.IsNullOrEmpty(head)
             && !string.IsNullOrEmpty(landed)
             && !string.Equals(landed, head, StringComparison.Ordinal);
@@ -93,6 +117,18 @@ public static class BranchService
         var laterCount = MergeReplayService.CountLaterOnTimeline(
             client, session.ProjectId!, activeTimeline, landed!, parentHead);
         var parentLabel = DisplayLabel(session.ProjectId!, activeTimeline);
+
+        // Tip moved past landed but the walk found nothing: still past-edit. Never submit
+        // with predecessor=landed while Core tip is ahead (that forces ADR-006 concurrent_*).
+        if (laterCount == 0
+            && !string.IsNullOrEmpty(parentHead)
+            && !string.Equals(landed, parentHead, StringComparison.Ordinal))
+        {
+            laterCount = 1;
+            if (string.IsNullOrEmpty(head) || string.Equals(head, landed, StringComparison.Ordinal))
+                head = parentHead;
+            session.TimelineHead = parentHead;
+        }
 
         if (laterCount == 0)
         {
