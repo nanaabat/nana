@@ -64,7 +64,7 @@ export function PricingTiers({
   const [selected, setSelected] = useState<Record<PricingColumnId, PricingTierId>>({
     free: "free",
     individual: "pro",
-    teams: "teams-core",
+    teams: "teams-beta-core",
     enterprise: "enterprise-core",
   });
 

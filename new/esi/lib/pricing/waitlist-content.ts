@@ -1,4 +1,4 @@
-import { CONTACT_SALES_PATH, pricingTiers, type PricingTierId } from "@/lib/pricing/tiers";
+import { CONTACT_SALES_PATH, type PricingTierId } from "@/lib/pricing/tiers";
 
 /** Time-machine scene each tier gets a different Chronicle animation. */
 export type WaitlistVisual =
@@ -48,6 +48,8 @@ export type WaitlistTierContent = {
 };
 
 const WAITLIST_TIER_IDS = new Set<PricingTierId>([
+  "teams-core",
+  "teams-beta-core",
   "teams-standard",
   "teams-premium",
   "enterprise-custom",
@@ -56,13 +58,42 @@ const WAITLIST_TIER_IDS = new Set<PricingTierId>([
 /** Legacy waitlist keys still accepted in URLs / forms. */
 const WAITLIST_ALIASES: Record<string, PricingTierId> = {
   enterprise: "enterprise-custom",
-  "teams-core": "teams-standard",
 };
 
 export const waitlistByTier: Record<
-  "teams-standard" | "teams-premium" | "enterprise-custom",
+  | "teams-core"
+  | "teams-beta-core"
+  | "teams-standard"
+  | "teams-premium"
+  | "enterprise-custom",
   WaitlistTierContent
 > = {
+  "teams-core": {
+    tierId: "teams-core",
+    kicker: "Teams Core · Echo + Mist",
+    hook: "Studio seats when you have a code.",
+    tagline: "Echo + Mist on shared timelines. Invite unlocks checkout at $39.99/user/mo.",
+    visual: "studio-rail",
+    perks: [
+      "Echo + Mist for the studio",
+      "Invite code at checkout, or waitlist here",
+    ],
+    ctaLabel: "Join waitlist",
+    legalNote: "No charge to join. We email you when a Teams Core invite is available.",
+  },
+  "teams-beta-core": {
+    tierId: "teams-beta-core",
+    kicker: "Teams Beta Core · full models",
+    hook: "Full model set for studio teams.",
+    tagline: "Echo, ORWD, Mist, Inum, Trace. Invite unlocks checkout at $49.99/user/mo.",
+    visual: "shared-branch",
+    perks: [
+      "Full model set on shared Chronicles",
+      "Invite code at checkout, or waitlist here",
+    ],
+    ctaLabel: "Join waitlist",
+    legalNote: "No charge to join. We email you when a Teams Beta Core invite is available.",
+  },
   "teams-standard": {
     tierId: "teams-standard",
     kicker: "Teams · studio rail",
@@ -80,14 +111,14 @@ export const waitlistByTier: Record<
     tierId: "teams-premium",
     kicker: "Teams Premium · governed dial",
     hook: "IT needs proof. You need flow.",
-    tagline: "Audit who scrubbed where, without slowing the time machine.",
+    tagline: "Full models plus admin lane. Invite unlocks checkout at $89.99/user/mo.",
     visual: "governed-chronicle",
     perks: [
       "SSO into every vault, one sign-in (planned)",
-      "Restore logs for admin review, without copy-paste hell (planned)",
+      "Invite code at checkout, or waitlist here",
     ],
     ctaLabel: "Join waitlist",
-    legalNote: "No charge. We email you if Premium opens.",
+    legalNote: "No charge to join. We email you when a Teams Premium invite is available.",
   },
   "enterprise-custom": {
     tierId: "enterprise-custom",
@@ -152,15 +183,21 @@ export function buildWaitlistPath(tierId?: PricingTierId | null): string {
 
 export const CONTACT_SALES_GOS_PATH = CONTACT_SALES_PATH;
 
+const WAITLIST_OPTION_LABELS: Record<
+  "teams-core" | "teams-beta-core" | "teams-standard" | "teams-premium" | "enterprise-custom",
+  string
+> = {
+  "teams-core": "Teams Core",
+  "teams-beta-core": "Teams Beta Core",
+  "teams-standard": "Teams Standard",
+  "teams-premium": "Teams Premium",
+  "enterprise-custom": "Enterprise Custom",
+};
+
 export const waitlistTierOptions = (
-  ["teams-standard", "teams-premium", "enterprise-custom"] as const
+  Object.keys(WAITLIST_OPTION_LABELS) as Array<keyof typeof WAITLIST_OPTION_LABELS>
 ).map((id) => ({
   id,
-  label:
-    id === "teams-standard"
-      ? "Teams Standard"
-      : id === "teams-premium"
-        ? "Teams Premium"
-        : "Enterprise Custom",
+  label: WAITLIST_OPTION_LABELS[id],
   path: buildWaitlistPath(id),
 }));

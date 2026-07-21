@@ -8,10 +8,11 @@ import {
 } from "@/lib/billing/checkout-guards";
 import { createIndividualSubscriptionIntent } from "@/lib/billing/individual-stripe";
 import {
-  createTeamsCoreCheckoutSession,
-  createTeamsCoreSubscriptionIntent,
+  createTeamsCheckoutSession,
+  createTeamsSubscriptionIntent,
 } from "@/lib/billing/stripe";
 import { isIndividualPlanId } from "@/lib/pricing/individual-plans";
+import { isTeamsPlanId } from "@/lib/pricing/teams-plans";
 import {
   normalizeCheckoutProduct,
   parseCheckoutProduct,
@@ -68,7 +69,7 @@ export async function POST(request: Request) {
   const product = normalizeCheckoutProduct(parseCheckoutProduct(body.product));
   const billingCycle = "monthly";
 
-  if (product !== "teams-core") {
+  if (!isTeamsPlanId(product)) {
     const gosEnv = assertBillingEnvForGosCheckout();
     if (!gosEnv.ok) {
       return jsonError(request, 503, {
@@ -90,27 +91,31 @@ export async function POST(request: Request) {
     : undefined;
 
   try {
-    if (product === "teams-core") {
+    if (isTeamsPlanId(product)) {
       if (body.ui_mode === "elements") {
         const { clientSecret, subscriptionId, amountUsd } =
-          await createTeamsCoreSubscriptionIntent({
+          await createTeamsSubscriptionIntent({
             userId: user.id,
             email: user.email,
+            planId: product,
+            inviteCode,
             address,
           });
         return jsonOk(request, {
           client_secret: clientSecret,
           subscription_id: subscriptionId,
           amount_usd: amountUsd,
-          product: "teams-core",
+          product,
         });
       }
-      const { url, clientSecret } = await createTeamsCoreCheckoutSession({
+      const { url, clientSecret } = await createTeamsCheckoutSession({
         userId: user.id,
         email: user.email,
+        planId: product,
+        inviteCode,
         uiMode: body.ui_mode === "embedded" ? "embedded" : "hosted",
       });
-      return jsonOk(request, { url, client_secret: clientSecret, product: "teams-core" });
+      return jsonOk(request, { url, client_secret: clientSecret, product });
     }
 
     if (isIndividualPlanId(product)) {

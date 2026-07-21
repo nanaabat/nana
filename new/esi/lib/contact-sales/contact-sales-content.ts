@@ -17,7 +17,7 @@ export const contactSalesTopics = [
   { id: "enterprise", label: "Enterprise / org Chronicle" },
   { id: "security", label: "Security review / DPA" },
   { id: "licensing", label: "Volume licensing" },
-  { id: "pilot", label: "Studio pilot / demo" },
+  { id: "pilot", label: "Studio pilot / Teams invite" },
   { id: "other", label: "Something else" },
 ] as const;
 

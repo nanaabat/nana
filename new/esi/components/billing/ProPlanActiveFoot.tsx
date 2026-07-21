@@ -23,7 +23,11 @@ export function ProPlanActiveFoot({
 }: ProPlanActiveFootProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const isGos = product === "gos" || product === "teams-core";
+  const isGos =
+    product === "gos" ||
+    product === "teams-core" ||
+    product === "teams-beta-core" ||
+    product === "teams-premium";
 
   async function openPortal() {
     setError(null);
