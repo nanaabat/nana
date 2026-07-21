@@ -47,16 +47,8 @@ internal static class OfflineRecordSubmit
                 && !string.IsNullOrWhiteSpace(resp.AutoForkTimeline))
             {
                 session.TimelineId = resp.AutoForkTimeline!;
-                EsiPlatformClient.EmitFireAndForget("offline.concurrent_fork", new Dictionary<string, object>
-                {
-                    ["vault_id"] = projectId,
-                    ["record_id"] = resp.RecordId ?? recordId,
-                    ["auto_fork_timeline"] = resp.AutoForkTimeline!,
-                    ["source"] = "submit",
-                });
-                RhinoApp.WriteLine(
-                    $"OOO: concurrent tip - kept your edit on fork {resp.AutoForkTimeline} "
-                    + "(reconcile when ready).");
+                OfflineGapGuards.NotifyConcurrentFork(
+                    session, resp.AutoForkTimeline!, resp.ForkedFrom);
             }
             return new Result
             {

@@ -62,12 +62,12 @@ resolved in strict priority order (see `ConnectService.Connect`):
 | # | Edge case | Risk | Current handling / next step |
 |---|-----------|------|------------------------------|
 | 1 | **Save-As / duplicate file** | Two files share one embedded identity → divergence both writing to one project | Detect Save-As (new path, same embedded id) and **fork** a new project + re-stamp. *(next)* |
-| 2 | **Two Rhino instances, same file** | Concurrent heads on one timeline | Per-session head + predecessor checks already reject stale predecessors; add a branch/merge UX. *(next)* |
+| 2 | **Two Rhino instances, same file** | Concurrent heads on one timeline | Per-session head + predecessor checks; **instance lock** blocks second connect on same vault path (MEMORY #2). Concurrent tip auto-forks (ADR-006). |
 | 3 | **Core offline at connect** | No history, capture lost | Queue records locally and flush on reconnect (offline journal). **Wave 2** — see [offline-sync-acceptance.md](../../../docs/offline-sync-acceptance.md). |
 | 4 | **Pool blob missing on land** | Object can't rebuild | Land already degrades gracefully (skips, logs); add a "partial recovery" report. *(done: graceful skip)* |
 | 5 | **Huge / many created objects** | Upload storm on Copy of N | Content-address dedup (identical genesis = one blob) already collapses copies; add batch upload. *(partly done)* |
-| 6 | **Block instances / nested refs** | Shared definition geometry | Instance pose handled; persist definition geometry once and reference. *(next)* |
-| 7 | **Layer / material / attribute changes only** | Not a spatial change → not captured | Add an attribute delta channel. *(next)* |
+| 6 | **Block instances / nested refs** | Shared definition geometry | Instance pose + **definition blob once** (`ooo-rhino-blockdef-v1`); nested refs baked flat into definition. |
+| 7 | **Layer / material / attribute changes only** | Not a spatial change → not captured | Appearance + material channel; **user-text** keys as `user_text:{key}`. |
 | 8 | **Undo/redo storms** | Phantom records | Undo/Redo are skipped from capture; Land is the redo-equivalent. *(done)* |
 | 9 | **File moved while open** | Path-based anchor stale | Embedded identity is path-independent → unaffected. *(done)* |
 | 10 | **User opens the WRONG project via Recover** | History from another file lands into this one | Recover requires explicit user choice and shows doc name + counts; never automatic. *(done)* |

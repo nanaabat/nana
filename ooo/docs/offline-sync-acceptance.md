@@ -84,11 +84,11 @@ Related: [ADR-005](decisions/005-offline-sync.md) · [ADR-006](decisions/006-con
 | # | Edge | Wave | Notes |
 |---|------|------|-------|
 | 1 | Save-As fork | 5 | Bundle with durable Mist |
-| 2 | Two Rhino instances | 4 | ADR-006 fork UX |
+| 2 | Two Rhino instances | 4 | Per-vault file instance lock + ADR-006 fork UX |
 | 3 | Core offline journal | 2 | Primary Wave 2 deliverable |
 | 5 | Batch upload | 3 | With blob sync |
-| 6 | Block instances | later | Not blocking offline spine |
-| 7 | Attribute-only channel | later | Not blocking offline spine |
+| 6 | Block instances | 8 | `BlockDefinitionBlob` (`ooo-rhino-blockdef-v1`) |
+| 7 | Attribute-only channel | 8 | Appearance + `user_text:*` channel |
 
 ## Locked defaults (from ADR-005)
 

@@ -106,6 +106,7 @@ internal static class EsiOutboxFlushService
                         item.Entry.RecordId,
                         ex.Message,
                         BackoffFor(item.Attempts));
+                    OfflineGapGuards.HandleFlushAuthOrRevoke(item.VaultId, ex.Message);
                     EsiPlatformClient.EmitFireAndForget("offline.outbox_flush_failed", new Dictionary<string, object>
                     {
                         ["vault_id"] = item.VaultId,
