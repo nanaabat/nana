@@ -3,7 +3,6 @@
  * Live Individual: Pro (open), Pro Beta / Pro+ / Plus (invite-gated).
  * Teams Core + Enterprise Core remain available.
  */
-import { TEAMS_CORE_MONTHLY_USD } from "@/lib/constants/teams";
 import {
   PLUS_MONTHLY_USD,
   PRO_BETA_MONTHLY_USD,
@@ -11,6 +10,11 @@ import {
   PRO_PLUS_MONTHLY_USD,
   individualPlans,
 } from "@/lib/pricing/individual-plans";
+import {
+  TEAMS_BETA_CORE_MONTHLY_USD,
+  TEAMS_CORE_MONTHLY_USD,
+  TEAMS_PREMIUM_MONTHLY_USD,
+} from "@/lib/pricing/teams-plans";
 import type { CheckoutProduct } from "@/lib/pricing/checkout-product";
 import { FLAT_PRICE_FOOTNOTE } from "@/types/billing";
 
@@ -25,6 +29,7 @@ export type PricingTierId =
   | "pro-plus"
   | "plus"
   | "teams-core"
+  | "teams-beta-core"
   | "teams-standard"
   | "teams-premium"
   | "enterprise-core"
@@ -149,9 +154,10 @@ export const pricingColumns: readonly PricingColumn[] = [
   {
     id: "teams",
     title: "Teams",
-    defaultOptionId: "teams-core",
+    defaultOptionId: "teams-beta-core",
     options: [
       { id: "teams-core", label: "Core" },
+      { id: "teams-beta-core", label: "Beta Core" },
       { id: "teams-standard", label: "Standard" },
       { id: "teams-premium", label: "Premium" },
     ],
@@ -309,24 +315,42 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
     perUser: true,
     status: "available",
     productCheckout: "teams-core",
+    inviteRequired: true,
     ctaKind: "get_started",
-    includesLabel: "Everything in Individual Pro, plus:",
+    includesLabel: "Studio seats with Echo + Mist:",
     features: [
-      "GOS for the studio",
+      "Echo + Mist models",
       "Team collaboration on shared timelines",
       "Private team vaults",
-      "Centralized team billing (planned)",
-      "Get started with GOS + team perks",
+      "Invite code required at checkout",
+      "No code? Join the Teams Core waitlist",
+    ],
+  },
+  "teams-beta-core": {
+    id: "teams-beta-core",
+    label: "Beta Core",
+    monthlyUsd: TEAMS_BETA_CORE_MONTHLY_USD,
+    perUser: true,
+    status: "available",
+    productCheckout: "teams-beta-core",
+    inviteRequired: true,
+    ctaKind: "get_started",
+    includesLabel: "Everything in Teams Core, plus:",
+    features: [
+      "Full model set: Echo, ORWD, Mist, Inum, Trace",
+      "Team collaboration on shared timelines",
+      "Private team vaults",
+      "Invite code required at checkout",
+      "No code? Join the Teams Beta Core waitlist",
     ],
   },
   "teams-standard": {
     id: "teams-standard",
     label: "Standard",
-    monthlyUsd: TEAMS_CORE_MONTHLY_USD,
     perUser: true,
     status: "coming_soon",
     ctaKind: "waitlist",
-    includesLabel: "Everything in Teams Core, plus:",
+    includesLabel: "Everything in Teams Beta Core, plus:",
     features: [
       "Shared team vaults at higher limits",
       "More collaboration & role-based access",
@@ -337,17 +361,19 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
   "teams-premium": {
     id: "teams-premium",
     label: "Premium",
-    monthlyUsd: 80,
+    monthlyUsd: TEAMS_PREMIUM_MONTHLY_USD,
     perUser: true,
-    status: "coming_soon",
-    ctaKind: "waitlist",
-    includesLabel: "Everything in Teams Standard, plus:",
+    status: "available",
+    productCheckout: "teams-premium",
+    inviteRequired: true,
+    ctaKind: "get_started",
+    includesLabel: "Everything in Teams Beta Core, plus:",
     features: [
+      "Full model set for the studio",
       "SSO / SAML (planned)",
       "Admin controls & audit trail (planned)",
       "Priority support lane",
-      "More private vaults & collaboration capacity",
-      "Details coming soon. Join waitlist",
+      "Invite code required. No code? Join waitlist",
     ],
   },
   "enterprise-core": {
@@ -423,7 +449,9 @@ export function buildCheckoutPath(params?: {
     product === "plus" ||
     product === "gos" ||
     product === "beta-test" ||
-    product === "teams-core"
+    product === "teams-core" ||
+    product === "teams-beta-core" ||
+    product === "teams-premium"
   ) {
     q.set("product", product === "gos" ? "pro" : product === "beta-test" ? "pro-beta" : product);
   }
@@ -440,7 +468,13 @@ export function checkoutPathForTier(tierId: PricingTierId, cycle: BillingCycle =
   if (tier.productCheckout) {
     return buildCheckoutPath({
       product: tier.productCheckout,
-      cycle: tier.productCheckout === "teams-core" || tier.productCheckout === "pro" ? "monthly" : cycle,
+      cycle:
+        tier.productCheckout === "pro" ||
+        tier.productCheckout === "teams-core" ||
+        tier.productCheckout === "teams-beta-core" ||
+        tier.productCheckout === "teams-premium"
+          ? "monthly"
+          : cycle,
     });
   }
   if (tierId === "gos" || tier.gosStart) return buildCheckoutPath({ product: "pro", cycle: "monthly" });
@@ -502,7 +536,7 @@ export const pricingFaq = [
     id: "teams",
     question: "Do you offer team or enterprise plans?",
     answer:
-      "Teams Core gets you started with GOS plus team collaboration and private vaults. Higher Teams tiers are on the waitlist. Enterprise Core starts with contact sales for GOS; Custom is on the waitlist. Individual Pro is available now; Pro Beta, Pro+, and Plus need an invite code.",
+      "Teams Core is $39.99/user/mo (Echo + Mist). Teams Beta Core is $49.99/user/mo (full model set). Teams Premium is $89.99/user/mo (full models + admin lane planned). All three need an invite code at checkout; join the waitlist if you do not have a code. Teams Standard and Enterprise Custom stay on the waitlist. Enterprise Core starts with contact sales.",
   },
 ] as const;
 

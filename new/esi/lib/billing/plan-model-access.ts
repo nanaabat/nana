@@ -1,14 +1,32 @@
 /**
- * Model access + usage caps derived from effective PlanSlug.
+ * Model access + usage caps derived from effective PlanSlug / Stripe product.
  */
 import { individualPlans } from "@/lib/pricing/individual-plans";
+import { modelsForTeamsStripeProduct } from "@/lib/pricing/teams-plans";
 import type { OooModelUsageLimit } from "@/lib/ooo/host-models";
+import type { OooProductSku } from "@/lib/ooo/product-capabilities";
 import type { PlanSlug } from "@/types/user";
 
 export function planHasAllModels(plan: PlanSlug): boolean {
   if (plan === "staff") return true;
   if (plan === "free" || plan === "pro") return false;
   return true;
+}
+
+/**
+ * Resolve entitled product SKUs for a user session.
+ * Teams Core → Echo + Mist; Teams Beta Core / Premium → full set.
+ */
+export function entitledProductsForSubscription(
+  plan: PlanSlug,
+  stripeProduct: string | null | undefined,
+  allFromEntitlements: readonly OooProductSku[]
+): OooProductSku[] {
+  if (plan === "staff") return [...allFromEntitlements];
+  const teamsModels = modelsForTeamsStripeProduct(stripeProduct);
+  if (teamsModels) return [...teamsModels];
+  if (!planHasAllModels(plan)) return [];
+  return [...allFromEntitlements];
 }
 
 export function usageCapsForPlan(plan: PlanSlug): OooModelUsageLimit | null {
