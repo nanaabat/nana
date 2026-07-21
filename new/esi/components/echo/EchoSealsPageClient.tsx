@@ -244,9 +244,10 @@ export function EchoSealsPageClient() {
           <h2 className="esi-echo-card__title">Named tips you can return to</h2>
         </div>
         <p className="esi-echo-card__body">
-          A Seal is a durable milestone on a tip: name, sheet, span of small moments, and a pin so
-          that tip stays landable. Crash soft-seals are last synced tips (not unsaved viewport
-          edits). Mist Checkpoint stays separate.
+          A Seal is a durable milestone on a tip. Open one to see the small moments that led to it.
+          In Rhino, pick that Seal: History filters to those moments and each row rebuilds exact
+          geometry (same as any History moment). Crash soft-seals are last synced tips. Mist
+          Checkpoint stays separate.
         </p>
         <div className="esi-echo-card__actions">
           <Link href="/echo" className="esi-echo-card__link">
@@ -472,6 +473,16 @@ export function EchoSealsPageClient() {
                             <span className="esi-echo-seal__moment-meta">
                               {timeAgo(m.recorded_at)}
                               {m.branch_label ? ` · ${m.branch_label}` : ""}
+                              {" · "}
+                              {activeVault ? (
+                                <Link
+                                  href={activeVault.esi_project_url}
+                                  className="esi-echo-card__link"
+                                  title="Open project; in Rhino History select this tip to preview exact geometry"
+                                >
+                                  Open in project
+                                </Link>
+                              ) : null}
                             </span>
                           </li>
                         ))}

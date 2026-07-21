@@ -109,6 +109,7 @@ CAD reality: not every tool has a connector on day one.
 2. After Land, rebaseline capture so the next Seal does not emit fake create/delete noise.
 3. **Return to latest** must always exist.
 4. Preview (scrub) may be non-destructive; Land is the commit-to-workspace step.
+5. **Seal = Landable moment:** browsing a Seal tip or its span moments uses the same Land path as any moment (all OOO models with Land). See [ooo-laws](ooo-laws.md) Law 3.6.
 
 ---
 

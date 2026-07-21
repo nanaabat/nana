@@ -113,6 +113,6 @@ Failure to package tip geometry = Fork fails (no hollow vault).
 
 1. Beginners see Connect, History, Seal, Compare. Knife/Fork/Zip progressive.
 2. Looking vs Working always labeled in Compare.
-3. No modal mid-model for soft-auto Seal (status + Undo/Rename only).
+3. No modal mid-model for soft-auto Seal (status + Undo/Rename only). Seal browse always Lands exact tip geometry like History (Law 3.6).
 4. One Accept for foreign Fork; then same Open Exact flow.
 5. Mist Checkpoint stays Mist; Echo Seal stays Echo.

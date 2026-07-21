@@ -1,0 +1,23 @@
+---
+description: Seal tip Land identity - Seal browse shows exact geometry like any moment
+alwaysApply: true
+---
+
+# Seal = Landable moment (all OOO models)
+
+**Invariant:** A Seal tip is a moment. Selecting a Seal focuses the **moments that led to it**; selecting any of those (or the tip) must rebuild **exact geometry** on the host the same way selecting a History row does (preview Land / Land here).
+
+## Rules
+
+1. Do not invent a Seal-only viewer that skips `pull-configuration` / Land.
+2. Soft-auto / crash Seals use the same Land path; promise copy may warn about unsaved viewport, but the **synced tip** still Lands.
+3. Applies to every model that has Echo Capture / Land (Solo Echo, Pair, Trio, All). Mist Checkpoint stays Mist; if a tip is sealed as Echo Seal, Land still applies.
+4. Pin (Core marker + `ooo_echo_seals`) exists so Seal tips stay rebuildable.
+
+## Host UX
+
+- History row click → preview Land (unchanged).
+- Seal picker / Look Seal → filter History to that Seal’s leading moments, then same `ApplyLand` / LandService path on tip or any span row.
+- Web Seals page links into Chronicle / project history for that tip; geometry rebuild remains host Land / Open Exact.
+
+Canonical: `ooo/docs/ooo-laws.md` Law 3 + Law 4 · ADR-018.
