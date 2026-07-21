@@ -148,7 +148,10 @@ public static class MaterialCaptureService
         }
         session.TimelineId = target.Timeline;
 
-        var recordId = RecordBuilder.MintRecordId();
+        var projectId = session.ProjectId!;
+        var recordId = CoreWatchService.IsCoreDown || CaptureJournal.PendingCount(projectId) > 0
+            ? RecordBuilder.MintLocalRecordId()
+            : RecordBuilder.MintRecordId();
         var count = materials.Count + modifies.Count;
         var baseLabel = labels.Count == 1 ? $"Appearance: {labels[0]}" : $"Appearance ({count} items)";
         if (modifies.Count > 0 && materials.Count == 0)
@@ -157,7 +160,7 @@ public static class MaterialCaptureService
         var observedOnly = string.IsNullOrWhiteSpace(session.ActiveCommandName);
         var label = UnfamiliarEdit.DecorateLabel(baseLabel, session.ActiveCommandName, reshapeOrIdleObserved: modifies.Count > 0 || observedOnly);
         var payload = RecordBuilder.SpatialBatch(
-            session.ProjectId!, recordId, target.Predecessor,
+            projectId, recordId, target.Predecessor,
             Array.Empty<RecordBuilder.SpatialMovePayload>(),
             Array.Empty<RecordBuilder.SpatialCreatePayload>(),
             Array.Empty<string>(),
@@ -166,11 +169,17 @@ public static class MaterialCaptureService
             timeline: target.Timeline,
             geometryModifies: modifies);
 
-        var resp = client.SubmitRecordAsync(session.ProjectId!, payload).GetAwaiter().GetResult();
-        PastEditFinalize.Apply(doc, session, client, target, resp.TimelineHead, label);
-        RhinoApp.WriteLine($"OOO: recorded {count} change(s) — head {session.TimelineHead}");
+        var submit = OfflineRecordSubmit.TrySubmit(client, session, projectId, recordId, payload, label);
+        if (!submit.Queued)
+            PastEditFinalize.Apply(doc, session, client, target, submit.TimelineHead, label);
+        RhinoApp.WriteLine(
+            submit.Queued
+                ? $"OOO: queued {count} change(s) locally — {CaptureJournal.StatusLine(projectId)}"
+                : $"OOO: recorded {count} change(s) — head {session.TimelineHead}");
 
-        if (session.MistLiveIsMutator && !string.IsNullOrEmpty(session.MistLiveSessionId))
+        if (!submit.Queued
+            && session.MistLiveIsMutator
+            && !string.IsNullOrEmpty(session.MistLiveSessionId))
         {
             var mistMsg = MistCollabService.AutoPublishAfterAppearance(client, session, materials, modifies);
             if (!string.IsNullOrEmpty(mistMsg))
@@ -278,6 +287,16 @@ public static class MaterialCaptureService
                 var oldJson = prev.TryGetValue(kvp.Key, out var o) ? o : "null";
                 if (string.Equals(oldJson, kvp.Value, StringComparison.Ordinal)) continue;
                 materials.Add(new RecordBuilder.MaterialChangePayload(node, kvp.Key, oldJson, kvp.Value));
+                emitted = true;
+            }
+
+            // MEMORY #7: emit removals for user-text keys that disappeared.
+            foreach (var kvp in prev)
+            {
+                if (!kvp.Key.StartsWith(AppearanceState.UserTextPrefix, StringComparison.Ordinal))
+                    continue;
+                if (now.ContainsKey(kvp.Key)) continue;
+                materials.Add(new RecordBuilder.MaterialChangePayload(node, kvp.Key, kvp.Value, "null"));
                 emitted = true;
             }
 

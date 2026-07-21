@@ -427,8 +427,7 @@ public static class CaptureService
 
             if (!session.TryGetObject(id, out var state))
             {
-                var resolved = client.ResolveNodeAsync(projectId, RecordBuilder.NativeRef(id))
-                    .GetAwaiter().GetResult();
+                var resolved = OfflineNodeResolve.Resolve(client, projectId, RecordBuilder.NativeRef(id));
                 session.SetObject(id, resolved.NodeId, oldMatrix);
                 if (!session.TryGetObject(id, out state)) continue;
             }
@@ -472,8 +471,7 @@ public static class CaptureService
             if (before.Contains(id) && !revived) continue; // existed before the command and still alive
             if (tracked && !revived) continue;             // already tracked and alive — not new
 
-            var resolved = client.ResolveNodeAsync(projectId, RecordBuilder.NativeRef(id))
-                .GetAwaiter().GetResult();
+            var resolved = OfflineNodeResolve.Resolve(client, projectId, RecordBuilder.NativeRef(id));
             if (string.IsNullOrEmpty(resolved.NodeId)) continue;
 
             var matrix = ObjectRegistry.ObservedLogicalMatrix(session, obj);
@@ -509,6 +507,38 @@ public static class CaptureService
     {
         try
         {
+            // MEMORY #6: block instances persist definition geometry once (shared by content hash).
+            if (obj is InstanceObject inst)
+            {
+                var idef = inst.InstanceDefinition;
+                if (idef is null) return null;
+                var blockBytes = BlockDefinitionBlob.Serialize(doc, idef);
+                if (blockBytes is null || blockBytes.Length == 0) return null;
+
+                var (blockHash, _) = OooHttpClient.PoolAddress(blockBytes);
+                LocalGeometryPool.Put(projectId, blockHash, blockBytes);
+                try
+                {
+                    blockHash = client.PoolPutAsync(projectId, blockBytes).GetAwaiter().GetResult();
+                }
+                catch (Exception ex)
+                {
+                    RhinoApp.WriteLine(
+                        $"OOO: Core pool upload pending for block ({ex.Message}); definition kept on this machine.");
+                }
+
+                var box = inst.Geometry?.GetBoundingBox(true) ?? BoundingBox.Empty;
+                var min = box.IsValid ? new[] { box.Min.X, box.Min.Y, box.Min.Z } : new[] { 0.0, 0.0, 0.0 };
+                var max = box.IsValid ? new[] { box.Max.X, box.Max.Y, box.Max.Z } : new[] { 0.0, 0.0, 0.0 };
+                return new RecordBuilder.GeometryRefPayload(
+                    blockHash,
+                    BlockDefinitionBlob.Format,
+                    blockBytes.Length,
+                    min,
+                    max,
+                    doc.ModelAbsoluteTolerance);
+            }
+
             var genesisGeo = obj.Geometry!.Duplicate();
             if (RhinoTransformUtil.FromMatrix(matrix).TryGetInverse(out var inv))
                 genesisGeo.Transform(inv);
@@ -529,16 +559,16 @@ public static class CaptureService
                     $"OOO: Core pool upload pending ({ex.Message}); geometry kept on this machine.");
             }
 
-            var box = genesisGeo.GetBoundingBox(true);
-            var min = box.IsValid ? new[] { box.Min.X, box.Min.Y, box.Min.Z } : new[] { 0.0, 0.0, 0.0 };
-            var max = box.IsValid ? new[] { box.Max.X, box.Max.Y, box.Max.Z } : new[] { 0.0, 0.0, 0.0 };
+            var bbox = genesisGeo.GetBoundingBox(true);
+            var bmin = bbox.IsValid ? new[] { bbox.Min.X, bbox.Min.Y, bbox.Min.Z } : new[] { 0.0, 0.0, 0.0 };
+            var bmax = bbox.IsValid ? new[] { bbox.Max.X, bbox.Max.Y, bbox.Max.Z } : new[] { 0.0, 0.0, 0.0 };
 
             return new RecordBuilder.GeometryRefPayload(
                 contentHash,
                 RhinoGeometryBlob.Format,
                 bytes.Length,
-                min,
-                max,
+                bmin,
+                bmax,
                 doc.ModelAbsoluteTolerance);
         }
         catch (Exception ex)
@@ -760,7 +790,9 @@ public static class CaptureService
                 commandName,
                 reshapeOrIdleObserved: true)
             : BuildBatchLabel(action, labels);
-        var recordId = RecordBuilder.MintRecordId();
+        var recordId = CoreWatchService.IsCoreDown || CaptureJournal.PendingCount(projectId) > 0
+            ? RecordBuilder.MintLocalRecordId()
+            : RecordBuilder.MintRecordId();
         var payload = RecordBuilder.SpatialBatch(
             projectId,
             recordId,
@@ -774,8 +806,10 @@ public static class CaptureService
             timeline: target.Timeline,
             geometryModifies: modifies);
 
-        var resp = client.SubmitRecordAsync(projectId, payload).GetAwaiter().GetResult();
-        head = PastEditFinalize.Apply(doc, session, client, target, resp.TimelineHead, recordLabel);
+        var submit = OfflineRecordSubmit.TrySubmit(client, session, projectId, recordId, payload, recordLabel);
+        head = submit.Queued
+            ? submit.TimelineHead
+            : PastEditFinalize.Apply(doc, session, client, target, submit.TimelineHead, recordLabel);
 
         foreach (var move in moves)
         {
@@ -792,11 +826,12 @@ public static class CaptureService
         {
             var obj = doc.Objects.FindId(id);
             if (obj is null || obj.IsDeleted || obj.Geometry is null) continue;
-            var resolved = client.ResolveNodeAsync(projectId, RecordBuilder.NativeRef(id))
-                .GetAwaiter().GetResult();
-            ObjectRegistry.RegisterFromDocumentPose(session, obj, resolved.NodeId, recordId);
-            MaterialCaptureService.SeedFingerprint(session, obj, resolved.NodeId);
-            SeedGeometryShape(doc, session, client, obj, resolved.NodeId);
+            var resolved = OfflineNodeResolve.Resolve(client, projectId, RecordBuilder.NativeRef(id));
+            var nodeId = resolved.NodeId;
+            ObjectRegistry.RegisterFromDocumentPose(session, obj, nodeId, recordId);
+            MaterialCaptureService.SeedFingerprint(session, obj, nodeId);
+            if (!submit.Queued)
+                SeedGeometryShape(doc, session, client, obj, nodeId);
         }
 
         // Revived objects (Undo of a delete/boolean): undo their death but KEEP their original birth
@@ -828,7 +863,8 @@ public static class CaptureService
         // command behaves over time. Capture correctness still comes from direct document diffing.
         var observedCommand = string.IsNullOrWhiteSpace(commandName) ? session.ActiveCommandName : commandName;
 
-        if (session.MistLiveIsMutator
+        if (!submit.Queued
+            && session.MistLiveIsMutator
             && !string.IsNullOrEmpty(session.MistLiveSessionId))
         {
             var mistMsg = MistCollabService.AutoPublishAfterCapture(
@@ -837,43 +873,51 @@ public static class CaptureService
                 RhinoApp.WriteLine($"OOO Mist: {mistMsg}");
         }
 
-        EsiPlatformClient.EmitFireAndForget("record.submitted", new Dictionary<string, object>
+        if (!submit.Queued)
         {
-            ["command"] = observedCommand ?? commandName ?? "unknown",
-            ["record_id"] = recordId,
-        });
+            EsiPlatformClient.EmitFireAndForget("record.submitted", new Dictionary<string, object>
+            {
+                ["command"] = observedCommand ?? commandName ?? "unknown",
+                ["record_id"] = recordId,
+            });
 
-        var (orwdClasses, orwdChannels) = BuildOrwdChangeSummary(
-            moves.Count, creates.Count, removedNodeIds.Count, materials.Count, modifies.Count);
-        var affectedLayers = ScopeCapture.AffectedLayers(doc, CollectTouchedObjectIds(
-            session, moves, createdGuids, modifies));
-        EsiRecordSyncService.AfterRecord(
-            doc,
-            session,
-            projectId,
-            recordId,
-            recordLabel,
-            observedCommand ?? commandName,
-            orwdClasses,
-            orwdChannels,
-            affectedLayers);
+            var (orwdClasses, orwdChannels) = BuildOrwdChangeSummary(
+                moves.Count, creates.Count, removedNodeIds.Count, materials.Count, modifies.Count);
+            var affectedLayers = ScopeCapture.AffectedLayers(doc, CollectTouchedObjectIds(
+                session, moves, createdGuids, modifies));
+            EsiRecordSyncService.AfterRecord(
+                doc,
+                session,
+                projectId,
+                recordId,
+                recordLabel,
+                observedCommand ?? commandName,
+                orwdClasses,
+                orwdChannels,
+                affectedLayers);
+        }
 
         LearningJournal.RecordCapture(observedCommand, moves.Count, creates.Count, removedNodeIds.Count);
         if (modifies.Count > 0)
             LearningJournal.RecordReshape(observedCommand, modifies.Count);
 
-        TimelineRepair.LearnFromUndo(doc, session, client, observedCommand, revivedGuids, createdGuids);
+        if (!submit.Queued)
+            TimelineRepair.LearnFromUndo(doc, session, client, observedCommand, revivedGuids, createdGuids);
 
         // Durability before the next command: connected sessions must snapshot geometry now, not on a
         // later idle tick (crash between record and idle used to leave labels-only recover).
-        var geometryRecoverable = SelfLearnService.CaptureGroundTruth(doc, session, client, recordId);
+        var geometryRecoverable = submit.Queued
+            || SelfLearnService.CaptureGroundTruth(doc, session, client, recordId);
         SessionJournal.TouchAfterRecord(
             projectId,
             head,
             SelfLearnService.ListRecordIds(projectId).Count,
             geometryRecoverable);
 
-        PostRecordWorkService.Schedule(doc, session, client, recordId, recordLabel);
+        if (!submit.Queued)
+            PostRecordWorkService.Schedule(doc, session, client, recordId, recordLabel);
+
+        HistoryPanelHost.RefreshAll();
     }
 
     private static IEnumerable<Guid> CollectTouchedObjectIds(

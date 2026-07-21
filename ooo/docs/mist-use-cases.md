@@ -25,7 +25,7 @@ IDs are stable for tests and Ops todos.
 | ID | Scenario | Phase |
 |----|----------|-------|
 | S1 | Open document → see `main` + own branch history | 1 |
-| S2 | Edit offline → local Core append; sync when online (ADR-005) | 1+ |
+| S2 | Edit offline → local Core append; sync when online (ADR-005) | 1+ (Waves 1–3) |
 | S3 | Commit / SyncMoment → Chronicle; teammate pull sees durable updates | 1 |
 
 ---

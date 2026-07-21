@@ -18,8 +18,8 @@ Decisions that shape OOO's protocol and implementation. Format follows [ADR](htt
 | [002](002-record-granularity.md) | One transaction equals one record | Accepted |
 | [003](003-content-addressed-geometry-pool.md) | Content-addressed geometry pool with canonical buffers | Accepted |
 | [004](004-parametric-relations.md) | Parametric definitions in scene graph; committed buffers in pool | Proposed |
-| [005](005-offline-sync.md) | Local-first append with server reconciliation | Proposed |
-| [006](006-concurrent-submit.md) | Optimistic append with fork-on-conflict | Proposed |
+| [005](005-offline-sync.md) | Local-first append with server reconciliation | Accepted |
+| [006](006-concurrent-submit.md) | Optimistic append with fork-on-conflict | Accepted |
 | [007](007-geometric-intelligence-primitive.md) | SpatialEntity + GeometryDescriptor as intelligence unit | Accepted |
 | [008](008-deployment-modes.md) | Local daemon, self-hosted, embedded library | Accepted |
 | [009](009-open-vs-licensed-boundary.md) | Open protocol vs licensed engine | Accepted |

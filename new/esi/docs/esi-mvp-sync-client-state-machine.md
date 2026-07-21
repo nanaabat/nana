@@ -16,7 +16,7 @@ The desktop client was an Electron app (source not in this repo). **Hub:** [esi-
 | Change detection | SHA-256 hashing for file integrity |
 | Commit flow | Manual commits from UI (explicit commit mode) |
 | Auth handoff | Browser-based with one-time token exchange |
-| Offline queue | â³ Deferred (errors shown, no local queue yet) |
+| Offline queue | Wave 7 — `lib/desktop/offline-commit-queue.ts` + unit tests |
 | bubble sidecar | Floating widget with quick commit |
 | Auto-updates | Silent background via electron-updater â€” [esi-desktop-operations.md](./esi-desktop-operations.md) |
 | Single instance | Only one app/bubble run at a time |

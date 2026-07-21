@@ -185,6 +185,10 @@ public static class ConnectService
             return Result.Failure;
         }
 
+        // MEMORY #2: one connected OOO session per vault file path on this machine.
+        if (!OfflineGapGuards.TryAcquireInstanceLock(projectId, doc.Path))
+            return Result.Failure;
+
         session.ProjectId = projectId;
         session.Actor = Environment.UserName;
         session.LandedRecordId = null;
@@ -349,6 +353,9 @@ public static class ConnectService
             }
 
             session.ConnectedDocumentPath = doc.Path;
+            OfflineGapGuards.WarnIfCloudSyncedPath(doc);
+            OfflineGapGuards.OfferAppDataRecoveryHint(session, history.Entries.Length);
+            OfflineGapGuards.AlertCorruptOrDiskIfNeeded();
 
             // Ambient Mist canvas: join open tip room if teammates already share one.
             try
@@ -386,12 +393,15 @@ public static class ConnectService
             });
 
             SoftSealService.TryAutoSealUncleanTip(session, priorJournal, doc);
-
+            CaptureJournalFlushService.RequestFlush("ooo_connect");
+            EsiOutboxFlushService.RequestFlush("ooo_connect");
+            CoreSyncService.RequestSync("ooo_connect");
             HistoryPanelHost.RefreshAll();
             return Result.Success;
         }
         catch (Exception ex)
         {
+            OfflineGapGuards.ReleaseInstanceLock();
             session.ProjectId = null;
             session.ConnectedDocumentPath = null;
             session.TimelineHead = null;

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using Ooo.Client;
 using Rhino;
 
@@ -631,6 +632,56 @@ public static class MistCollabService
         catch (Exception ex)
         {
             return $"Live poll failed: {ex.Message}";
+        }
+    }
+
+    /// <summary>F1/F3: pull ops since last ack seq when WS drops (no mesh bytes).</summary>
+    public static async Task ResyncOpsFromSeqAsync(OooHttpClient client, DocumentSession session)
+    {
+        if (string.IsNullOrEmpty(session.ProjectId)
+            || string.IsNullOrEmpty(session.MistLiveSessionId)
+            || string.IsNullOrEmpty(session.MistLiveDocumentId))
+            return;
+
+        try
+        {
+            var open = await client
+                .GetOpenLiveAsync(session.ProjectId!, session.MistLiveDocumentId!)
+                .ConfigureAwait(false);
+            if (open?.SessionId is null
+                || !string.Equals(open.SessionId, session.MistLiveSessionId, StringComparison.Ordinal))
+            {
+                RhinoApp.InvokeOnUiThread(new Action(() =>
+                    RhinoApp.WriteLine(
+                        "OOO Mist: live session gone — durable head remains; rejoin when ready.")));
+                return;
+            }
+
+            var resp = await client.GetLiveOpsAsync(
+                    session.ProjectId!,
+                    session.MistLiveDocumentId!,
+                    session.MistLiveSessionId!,
+                    session.MistLiveLastSeq)
+                .ConfigureAwait(false);
+            var ops = resp.Ops ?? Array.Empty<MistOpDto>();
+            if (ops.Length == 0) return;
+
+            RhinoApp.InvokeOnUiThread(new Action(() =>
+            {
+                var doc = RhinoDoc.ActiveDoc;
+                if (doc is not null)
+                {
+                    MistOpApply.ApplyOps(
+                        doc, session, ops, observeTint: !session.MistLiveIsMutator, client);
+                }
+                session.MistLiveLastSeq = ops.Max(o => o.Seq);
+                RhinoApp.WriteLine(
+                    $"OOO Mist: resynced {ops.Length} op(s) to seq {session.MistLiveLastSeq}");
+            }));
+        }
+        catch
+        {
+            // reconnect loop continues
         }
     }
 

@@ -21,6 +21,7 @@ public static class AppearanceState
     public const string MaterialIndex = "material_index";
     public const string MaterialSource = "material_source";
     public const string Layer = "layer";
+    public const string UserTextPrefix = "user_text:";
 
     private static readonly string[] AttributeKeys = { ColorSource, MaterialIndex, MaterialSource, Color, Layer };
 
@@ -28,6 +29,7 @@ public static class AppearanceState
     /// Snapshot the appearance-relevant attributes of an object as property -> JSON literal
     /// (e.g. <c>"color" -> "\"#ff0000\""</c>). Used to diff observed state before/after any change —
     /// the layer is stored by stable GUID so layer-driven color/material follows the object on Land.
+    /// MEMORY #7: also captures Rhino user-text key/value pairs as <c>user_text:{key}</c>.
     /// </summary>
     public static Dictionary<string, string> Snapshot(RhinoObject obj)
     {
@@ -43,6 +45,29 @@ public static class AppearanceState
         var doc = obj.Document;
         if (doc is not null && attrs.LayerIndex >= 0 && attrs.LayerIndex < doc.Layers.Count)
             snapshot[Layer] = JsonString(doc.Layers[attrs.LayerIndex].Id.ToString());
+
+        // MEMORY #7 — attribute-only channel includes user strings.
+        try
+        {
+            var keys = attrs.GetUserStrings();
+            if (keys is not null)
+            {
+                foreach (var key in keys.AllKeys ?? Array.Empty<string>())
+                {
+                    if (string.IsNullOrWhiteSpace(key)) continue;
+                    // Skip OOO-internal keys so we don't echo our own stamps into the timeline.
+                    if (key.StartsWith("ooo_", StringComparison.OrdinalIgnoreCase)
+                        || key.StartsWith("OOO", StringComparison.Ordinal))
+                        continue;
+                    var val = attrs.GetUserString(key) ?? "";
+                    snapshot[UserTextPrefix + key] = JsonString(val);
+                }
+            }
+        }
+        catch
+        {
+            // best-effort
+        }
 
         return snapshot;
     }
@@ -109,10 +134,84 @@ public static class AppearanceState
                 ApplyPropertyValue(doc, attrs, key, value, ref changed);
         }
 
+        // MEMORY #7 — restore user-text keys from timeline config (and clear extras in landMode).
+        ApplyUserTextFromConfig(attrs, config, landMode, ref changed);
+
         if (changed)
             doc.Objects.ModifyAttributes(obj, attrs, quiet: true);
 
         return changed;
+    }
+
+    private static void ApplyUserTextFromConfig(
+        ObjectAttributes attrs,
+        IReadOnlyDictionary<string, JsonElement> config,
+        bool landMode,
+        ref bool changed)
+    {
+        var desired = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var kvp in config)
+        {
+            if (!kvp.Key.StartsWith(UserTextPrefix, StringComparison.Ordinal)) continue;
+            var userKey = kvp.Key.Substring(UserTextPrefix.Length);
+            if (string.IsNullOrWhiteSpace(userKey)) continue;
+
+            if (kvp.Value.ValueKind == JsonValueKind.Null)
+            {
+                if (!landMode)
+                {
+                    try
+                    {
+                        if (!string.IsNullOrEmpty(attrs.GetUserString(userKey)))
+                        {
+                            attrs.SetUserString(userKey, null);
+                            changed = true;
+                        }
+                    }
+                    catch { /* ignore */ }
+                }
+                continue;
+            }
+
+            if (TryGetConfigValue(config, kvp.Key, out var text))
+                desired[userKey] = text;
+            else if (kvp.Value.ValueKind == JsonValueKind.String)
+                desired[userKey] = kvp.Value.GetString() ?? "";
+        }
+
+        try
+        {
+            var existing = attrs.GetUserStrings();
+            var existingKeys = existing?.AllKeys ?? Array.Empty<string>();
+
+            if (landMode)
+            {
+                foreach (var key in existingKeys)
+                {
+                    if (string.IsNullOrWhiteSpace(key)) continue;
+                    if (key.StartsWith("ooo_", StringComparison.OrdinalIgnoreCase)
+                        || key.StartsWith("OOO", StringComparison.Ordinal))
+                        continue;
+                    if (!desired.ContainsKey(key))
+                    {
+                        attrs.SetUserString(key, null);
+                        changed = true;
+                    }
+                }
+            }
+
+            foreach (var kvp in desired)
+            {
+                var cur = attrs.GetUserString(kvp.Key) ?? "";
+                if (string.Equals(cur, kvp.Value, StringComparison.Ordinal)) continue;
+                attrs.SetUserString(kvp.Key, kvp.Value);
+                changed = true;
+            }
+        }
+        catch
+        {
+            // best-effort
+        }
     }
 
     /// <summary>Baseline snapshot for a node at a timeline record (connect-time seeding).</summary>

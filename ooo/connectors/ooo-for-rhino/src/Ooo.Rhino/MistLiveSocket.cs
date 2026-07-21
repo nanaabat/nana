@@ -12,6 +12,7 @@ namespace Ooo.Rhino;
 
 /// <summary>
 /// WebSocket subscriber for live MistOps. HTTP poll remains a manual fallback.
+/// Wave 6: auto-reconnect with seq resume (F1 / F3).
 /// </summary>
 internal static class MistLiveSocket
 {
@@ -23,6 +24,15 @@ internal static class MistLiveSocket
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
+    };
+
+    private static readonly TimeSpan[] ReconnectBackoffs =
+    {
+        TimeSpan.FromSeconds(1),
+        TimeSpan.FromSeconds(2),
+        TimeSpan.FromSeconds(5),
+        TimeSpan.FromSeconds(10),
+        TimeSpan.FromSeconds(20),
     };
 
     public static bool IsConnected
@@ -48,7 +58,7 @@ internal static class MistLiveSocket
             _cts = cts;
         }
 
-        _loop = Task.Run(() => RunAsync(client, session, cts.Token), cts.Token);
+        _loop = Task.Run(() => RunWithReconnectAsync(client, session, cts.Token), cts.Token);
     }
 
     public static void Stop()
@@ -76,10 +86,61 @@ internal static class MistLiveSocket
         try { cts?.Dispose(); } catch { /* ignore */ }
     }
 
-    private static async Task RunAsync(OooHttpClient client, DocumentSession session, CancellationToken ct)
+    private static async Task RunWithReconnectAsync(
+        OooHttpClient client,
+        DocumentSession session,
+        CancellationToken ct)
+    {
+        var attempt = 0;
+        while (!ct.IsCancellationRequested)
+        {
+            // Session still open?
+            if (string.IsNullOrEmpty(session.MistLiveSessionId))
+            {
+                RhinoApp.InvokeOnUiThread(new Action(() =>
+                    RhinoApp.WriteLine(
+                        "OOO Mist: live session closed — load durable head and rejoin when ready.")));
+                return;
+            }
+
+            var connected = await RunOnceAsync(client, session, ct).ConfigureAwait(false);
+            if (ct.IsCancellationRequested) return;
+
+            if (!connected)
+            {
+                // Try HTTP backlog resync before next WS attempt (F1).
+                try
+                {
+                    await MistCollabService.ResyncOpsFromSeqAsync(client, session)
+                        .ConfigureAwait(false);
+                }
+                catch
+                {
+                    // ignore; reconnect loop continues
+                }
+            }
+
+            var delay = ReconnectBackoffs[Math.Min(attempt, ReconnectBackoffs.Length - 1)];
+            attempt = Math.Min(attempt + 1, ReconnectBackoffs.Length - 1);
+            try
+            {
+                await Task.Delay(delay, ct).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+        }
+    }
+
+    /// <returns>true if a clean close happened after a successful connect; false on connect/receive failure.</returns>
+    private static async Task<bool> RunOnceAsync(
+        OooHttpClient client,
+        DocumentSession session,
+        CancellationToken ct)
     {
         var uri = BuildWsUri(client, session);
-        if (uri is null) return;
+        if (uri is null) return false;
 
         using var ws = new ClientWebSocket();
         var token = client.BearerToken;
@@ -93,15 +154,21 @@ internal static class MistLiveSocket
         catch (Exception ex)
         {
             RhinoApp.InvokeOnUiThread(new Action(() =>
-                RhinoApp.WriteLine($"OOO Mist: WebSocket connect failed ({ex.Message}); use Live poll.")));
-            return;
+                RhinoApp.WriteLine(
+                    $"OOO Mist: WebSocket connect failed ({ex.Message}); retrying from seq {session.MistLiveLastSeq}.")));
+            return false;
         }
 
         lock (Gate)
             _socket = ws;
 
         RhinoApp.InvokeOnUiThread(new Action(() =>
-            RhinoApp.WriteLine("OOO Mist: live WebSocket connected.")));
+        {
+            RhinoApp.WriteLine(
+                $"OOO Mist: live WebSocket connected (since seq {session.MistLiveLastSeq}).");
+            if (session.MistLiveIsMutator)
+                OfflineGapGuards.OnLiveMutatorReturn(client, session);
+        }));
 
         var buffer = new byte[64 * 1024];
         var sb = new StringBuilder();
@@ -115,7 +182,7 @@ internal static class MistLiveSocket
                 {
                     result = await ws.ReceiveAsync(new ArraySegment<byte>(buffer), ct).ConfigureAwait(false);
                     if (result.MessageType == WebSocketMessageType.Close)
-                        return;
+                        return true;
                     if (result.MessageType != WebSocketMessageType.Text)
                         continue;
                     sb.Append(Encoding.UTF8.GetString(buffer, 0, result.Count));
@@ -125,15 +192,25 @@ internal static class MistLiveSocket
                 if (string.IsNullOrWhiteSpace(text)) continue;
                 HandleFrame(client, session, text);
             }
+            return true;
         }
         catch (OperationCanceledException)
         {
-            // leave / stop
+            return true;
         }
         catch (Exception ex)
         {
             RhinoApp.InvokeOnUiThread(new Action(() =>
-                RhinoApp.WriteLine($"OOO Mist: WebSocket ended ({ex.Message})")));
+                RhinoApp.WriteLine($"OOO Mist: WebSocket ended ({ex.Message}); will resync.")));
+            return false;
+        }
+        finally
+        {
+            lock (Gate)
+            {
+                if (ReferenceEquals(_socket, ws))
+                    _socket = null;
+            }
         }
     }
 
@@ -157,7 +234,6 @@ internal static class MistLiveSocket
                 }
                 if (string.Equals(type, "ejected", StringComparison.OrdinalIgnoreCase))
                 {
-                    // Broadcast to all WS peers; only the ejected user loses KeepAlive / NotInSession.
                     RhinoApp.InvokeOnUiThread(new Action(() =>
                         RhinoApp.WriteLine("OOO Mist: a peer was ejected from this canvas.")));
                     return;
