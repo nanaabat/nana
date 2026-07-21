@@ -18,9 +18,9 @@ impl IntoResponse for ApiError {
             OooError::ProjectNotFound(_)
             | OooError::NodeNotFound(_)
             | OooError::RecordNotFound(_) => StatusCode::NOT_FOUND,
-            OooError::PredecessorNotFound(_) | OooError::TimelineConflict { .. } => {
-                StatusCode::CONFLICT
-            }
+            OooError::PredecessorNotFound(_)
+            | OooError::TimelineConflict { .. }
+            | OooError::ConcurrentSubmit { .. } => StatusCode::CONFLICT,
             OooError::ProjectIdMismatch
             | OooError::BlobHashMismatch { .. }
             | OooError::ProjectExists(_) => StatusCode::BAD_REQUEST,

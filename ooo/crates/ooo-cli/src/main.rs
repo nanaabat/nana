@@ -148,8 +148,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let record: Record = serde_json::from_str(&raw)?;
             let project_id = resolve_project_id(&project_dir, &record.project_id)?;
             let mut store = ProjectStore::open(&project_dir, project_id)?;
-            let id = store.append(record)?;
-            println!("submitted: {id}");
+            let outcome = store.append(record)?;
+            if outcome.concurrent {
+                println!(
+                    "submitted: {} (CONCURRENT_SUBMIT auto-fork → {})",
+                    outcome.record_id, outcome.timeline_id
+                );
+            } else {
+                println!("submitted: {}", outcome.record_id);
+            }
         }
         Commands::Config { command } => match command {
             ConfigCommands::Get {

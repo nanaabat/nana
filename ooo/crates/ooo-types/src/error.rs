@@ -8,6 +8,14 @@ pub enum OooError {
     PredecessorNotFound(String),
     #[error("timeline conflict at head {head}, attempted {attempted}")]
     TimelineConflict { head: String, attempted: String },
+    #[error("concurrent submit on timeline {timeline}: head {head}, attempted predecessor {attempted}")]
+    ConcurrentSubmit {
+        timeline: String,
+        head: String,
+        attempted: String,
+        auto_fork_timeline: String,
+        record_id: String,
+    },
     #[error("project id mismatch")]
     ProjectIdMismatch,
     #[error("forbidden")]

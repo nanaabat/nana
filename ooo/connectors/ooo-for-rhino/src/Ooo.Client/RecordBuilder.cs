@@ -11,6 +11,10 @@ public static class RecordBuilder
 
     public static string MintRecordId() => $"rec_{DateTime.UtcNow:yyyyMMddHHmmss}{Rng.Next(1000, 9999)}";
 
+    /// <summary>Temporary local id for offline capture (ADR-005); remapped on Core ack.</summary>
+    public static string MintLocalRecordId() =>
+        $"rec_local_{DateTime.UtcNow:yyyyMMddHHmmss}{Rng.Next(1000, 9999)}";
+
     public static JsonElement Bootstrap(string projectId, string recordId, string tool = "rhino", string actor = "rhino-user")
     {
         var json = $$"""

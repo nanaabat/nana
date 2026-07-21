@@ -19,6 +19,7 @@ public static class DisconnectService
 
         var projectId = session.ProjectId;
         EsiPlatformClient.EmitDisconnect();
+        OfflineGapGuards.ReleaseInstanceLock();
 
         session.ProjectId = null;
         session.TimelineHead = null;

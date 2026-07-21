@@ -1,13 +1,15 @@
 # ADR-006: Optimistic Append with Fork-on-Conflict
 
-**Status:** Proposed  
-**Date:** 2026-06-10
+**Status:** Accepted  
+**Date:** 2026-06-10  
+**Accepted:** 2026-07-20  
+**Relates:** Mist B6 / F2 · [offline-sync-acceptance.md](../offline-sync-acceptance.md) · ADR-005
 
 ## Context
 
 Two designers on the same timeline may submit records before either receives the other's update. OOO must not lose work or silently overwrite geometry memory.
 
-## Decision (proposed)
+## Decision
 
 **Optimistic concurrency on timeline head with automatic fork on conflict.**
 

@@ -52,6 +52,9 @@ Cross-tool relation: diagram annotates Rhino entity (by NodeId) — Phase 3+ cog
 
 **Out of scope v1:** Live link to Rhino file geometry; effect stacks as parametric G2.
 
+**Offline (A3):** CEP panel journals Core-unreachable submits under
+`%LOCALAPPDATA%/Ooo/capture-journal-illustrator/` and flushes on Connect / **Retry sync**.
+
 ---
 
 ## Build after

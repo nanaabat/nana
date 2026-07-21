@@ -223,10 +223,13 @@ public static class CaptureService
         if (moves.Count == 0 && creates.Count == 0 && removed.Count == 0 && materials.Count == 0)
             return !pending.Dirty;
 
-        var recordId = RecordBuilder.MintRecordId();
+        var projectId = session.ProjectId!;
+        var recordId = CaptureJournal.PendingCount(projectId) > 0
+            ? RecordBuilder.MintLocalRecordId()
+            : RecordBuilder.MintRecordId();
         var label = BuildLabel(moves, creates, removed, materials);
         var record = RecordBuilder.SpatialBatch(
-            session.ProjectId!,
+            projectId,
             recordId,
             session.TimelineHead!,
             moves,
@@ -239,21 +242,42 @@ public static class CaptureService
 
         try
         {
-            var resp = client.SubmitRecordAsync(session.ProjectId!, record).GetAwaiter().GetResult();
+            var resp = client.SubmitRecordAsync(projectId, record).GetAwaiter().GetResult();
+            if (resp.Concurrent && !string.IsNullOrWhiteSpace(resp.AutoForkTimeline))
+            {
+                session.TimelineId = resp.AutoForkTimeline!;
+                session.StatusHint =
+                    $"{OooRevitPluginInfo.StatusPrefix} - concurrent tip; kept edit on fork {resp.AutoForkTimeline}.";
+            }
             session.TimelineHead = resp.TimelineHead;
-            session.StatusHint =
-                $"{OooRevitPluginInfo.StatusPrefix} - captured: {label} ({moves.Count + creates.Count + removed.Count + materials.Count} change(s)).";
+            if (string.IsNullOrWhiteSpace(session.StatusHint)
+                || session.StatusHint.IndexOf("concurrent", StringComparison.OrdinalIgnoreCase) < 0)
+            {
+                session.StatusHint =
+                    $"{OooRevitPluginInfo.StatusPrefix} - captured: {label} ({moves.Count + creates.Count + removed.Count + materials.Count} change(s)).";
+            }
             ClearPending(pending);
             HistoryUiHost.RefreshAll();
             return true;
         }
         catch (Exception ex)
         {
-            session.StatusHint = $"{OooRevitPluginInfo.StatusPrefix} - capture failed: {ex.Message}";
+            // Wave 8 / ADR-005: journal locally so Revit edits survive Core/network outages.
+            CaptureJournal.Enqueue(
+                projectId,
+                recordId,
+                session.TimelineId ?? "tl_main",
+                session.TimelineHead,
+                record,
+                label,
+                ex.Message);
+            session.TimelineHead = recordId;
+            session.StatusHint =
+                $"{OooRevitPluginInfo.StatusPrefix} - queued locally ({CaptureJournal.StatusLine(projectId)}).";
             OooRevitApplication.Instance.LogInfo(session.StatusHint);
-            pending.Dirty = true;
+            ClearPending(pending);
             HistoryUiHost.RefreshAll();
-            return false;
+            return true;
         }
     }
 
