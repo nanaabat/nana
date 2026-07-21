@@ -20,7 +20,25 @@ public static class LandService
         bool previewOnly = false)
     {
         if (string.IsNullOrEmpty(session.ProjectId))
-            return LandResult.Fail("Not connected — run OooConnect.");
+            return LandResult.Fail("Not connected - run OooConnect.");
+
+        var vaultId = session.ProjectId!;
+        var requestedId = atRecordId;
+        atRecordId = IdRemapStore.ResolveRecord(vaultId, atRecordId);
+
+        // Remap + journal gate: do not Land a head that only exists in the local queue.
+        if (OfflineQueueStatus.IsLocalOnlyRecord(vaultId, atRecordId)
+            || OfflineQueueStatus.IsLocalOnlyRecord(vaultId, requestedId))
+        {
+            EsiPlatformClient.EmitFireAndForget("offline.land_blocked_local_only", new Dictionary<string, object>
+            {
+                ["vault_id"] = vaultId,
+                ["record_id"] = requestedId ?? "",
+                ["resolved_id"] = atRecordId ?? "",
+            });
+            return LandResult.Fail(
+                "This head is local-only (still queued). Click Retry sync, then Land again.");
+        }
 
         if (!force && string.Equals(session.LandedRecordId, atRecordId, StringComparison.Ordinal))
             return new LandResult(true, 0, 0, atRecordId, null);

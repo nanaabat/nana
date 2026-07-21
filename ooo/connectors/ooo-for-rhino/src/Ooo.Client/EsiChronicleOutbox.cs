@@ -128,6 +128,28 @@ public static class EsiChronicleOutbox
             : $"Offline. {n} changes waiting";
     }
 
+    /// <summary>All items for a vault (or all vaults), including not-yet-ready retries.</summary>
+    public static IReadOnlyList<Item> PeekAll(string? vaultId = null, int max = 200)
+    {
+        lock (Gate)
+        {
+            var items = new List<Item>();
+            IEnumerable<string> files = string.IsNullOrWhiteSpace(vaultId)
+                ? Directory.EnumerateFiles(RootDir, "*.jsonl")
+                : new[] { PathForVault(vaultId!) };
+
+            foreach (var file in files)
+            {
+                foreach (var item in ReadAllUnlocked(file))
+                {
+                    items.Add(item);
+                    if (items.Count >= max) return items;
+                }
+            }
+            return items;
+        }
+    }
+
     public static IReadOnlyList<Item> PeekReady(string? vaultId = null, int max = 50)
     {
         var now = DateTime.UtcNow;

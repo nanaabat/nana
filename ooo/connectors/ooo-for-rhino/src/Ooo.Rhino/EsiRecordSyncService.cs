@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Net.Http;
 using System.Threading.Tasks;
 using Ooo.Client;
@@ -85,8 +86,8 @@ internal static class EsiRecordSyncService
                         vaultId, "", docTitle, branchLabel, entry, "vault not linked");
                     RhinoApp.InvokeOnUiThread(new Action(() =>
                         RhinoApp.WriteLine(
-                            "OOO: Esi sync queued — vault not linked yet. "
-                            + EsiChronicleOutbox.StatusLine(vaultId))));
+                            "OOO: Esi sync queued - vault not linked yet. "
+                            + OfflineQueueStatus.StatusLine(vaultId))));
                     return;
                 }
 
@@ -131,19 +132,33 @@ internal static class EsiRecordSyncService
             {
                 EsiChronicleOutbox.Enqueue(
                     vaultId, esiProjectId ?? "", docTitle, branchLabel, entry, ex.Message);
+                EsiPlatformClient.EmitFireAndForget("offline.outbox_enqueued", new Dictionary<string, object>
+                {
+                    ["vault_id"] = vaultId,
+                    ["record_id"] = capturedRecordId,
+                    ["error"] = ex.Message.Length > 120 ? ex.Message.Substring(0, 120) : ex.Message,
+                    ["outbox_depth"] = EsiChronicleOutbox.PendingCount(vaultId),
+                });
                 RhinoApp.InvokeOnUiThread(new Action(() =>
                     RhinoApp.WriteLine(
-                        $"OOO: Esi sync queued — {ex.Message}. "
-                        + EsiChronicleOutbox.StatusLine(vaultId))));
+                        $"OOO: Esi sync queued - {ex.Message}. "
+                        + OfflineQueueStatus.StatusLine(vaultId))));
             }
             catch (Exception ex)
             {
                 EsiChronicleOutbox.Enqueue(
                     vaultId, esiProjectId ?? "", docTitle, branchLabel, entry, ex.Message);
+                EsiPlatformClient.EmitFireAndForget("offline.outbox_enqueued", new Dictionary<string, object>
+                {
+                    ["vault_id"] = vaultId,
+                    ["record_id"] = capturedRecordId,
+                    ["error"] = ex.Message.Length > 120 ? ex.Message.Substring(0, 120) : ex.Message,
+                    ["outbox_depth"] = EsiChronicleOutbox.PendingCount(vaultId),
+                });
                 RhinoApp.InvokeOnUiThread(new Action(() =>
                     RhinoApp.WriteLine(
-                        $"OOO: Esi sync queued — {ex.Message}. "
-                        + EsiChronicleOutbox.StatusLine(vaultId))));
+                        $"OOO: Esi sync queued - {ex.Message}. "
+                        + OfflineQueueStatus.StatusLine(vaultId))));
             }
         });
     }
