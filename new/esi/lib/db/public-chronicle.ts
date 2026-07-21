@@ -1,3 +1,4 @@
+import { enrichFramesWithCadDownload } from "@/lib/db/chronicle-cad-download";
 import { listOooChronicleBranches } from "@/lib/db/ooo-chronicle";
 import { listUnifiedChronicleTimeline } from "@/lib/db/ooo-chronicle-bridge";
 import { canReadProject, getProjectRole } from "@/lib/db/project-access";
@@ -34,6 +35,16 @@ export type PublicChronicleFrame = {
   intent?: string | null;
   /** Active OOO host model id at capture (column or payload fallback). */
   hostModelId?: string;
+  /** Exact host CAD bytes available for browser download (original .3dm / .ai / …). */
+  canDownload?: boolean;
+  downloadFilename?: string;
+  downloadKind?: "state_primary" | "gos_sheet";
+  gosMomentId?: string;
+  gosVaultId?: string;
+  /** Exact file can be opened in a CAD host (download + OS open, or Land in host). */
+  canOpenInCad?: boolean;
+  /** Button label, e.g. Open in Rhino / Open in Illustrator. */
+  openInCadLabel?: string;
 };
 
 export type ProjectChronicleResult = {
@@ -67,10 +78,11 @@ export async function listProjectChronicle(
   const allowed = await canReadChronicle(projectId, options?.userId ?? null);
   if (!allowed) return null;
 
-  const [frames, branches] = await Promise.all([
+  const [rawFrames, branches] = await Promise.all([
     listUnifiedChronicleTimeline(projectId, options?.limit ?? 64, options?.branchName ?? null),
     listOooChronicleBranches(projectId),
   ]);
+  const frames = await enrichFramesWithCadDownload(projectId, rawFrames);
 
   return { frames, branches };
 }

@@ -2184,6 +2184,24 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   margin-top: 0.85rem;
 }
 
+.esi-tm-machine__download-error {
+  margin: 0.65rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--esi-text);
+  background: color-mix(in srgb, var(--esi-accent) 12%, var(--esi-surface));
+  border: 1px solid var(--esi-border-subtle);
+  border-radius: 0.4rem;
+  padding: 0.45rem 0.65rem;
+}
+
+.esi-tm-machine__download-note {
+  margin: 0.65rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--esi-text-muted);
+}
+
 .esi-vault-reel-modal {
   position: fixed;
   inset: 0;
