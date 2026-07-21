@@ -116,8 +116,8 @@ export function DocsModelsPricingPage() {
 
       <h2 id="plans">Plans</h2>
       <p className="docs-prose">
-        From the live pricing page. Individual <strong>GOS</strong> and <strong>Beta Test</strong> are available
-        now. Pro and up are waitlist. Teams Core is get started (GOS + team). Enterprise Core contacts sales;
+        From the live pricing page. Individual Pro is open checkout; Pro Beta / Pro+ / Plus need an invite.
+        Teams Core, Beta Core, and Premium need an invite (or waitlist). Enterprise Core contacts sales;
         Custom is waitlist.
       </p>
       <div className="docs-table-wrap">
@@ -157,15 +157,27 @@ export function DocsModelsPricingPage() {
             </tr>
             <tr>
               <td>Teams Core</td>
-              <td>From $40/user</td>
-              <td>Get started</td>
-              <td>GOS + team collaboration and private vaults</td>
+              <td>$39.99/user/mo</td>
+              <td>Invite or waitlist</td>
+              <td>Echo + Mist, studio collab and private vaults</td>
             </tr>
             <tr>
-              <td>Teams Standard / Premium</td>
-              <td>From $40/user</td>
+              <td>Teams Beta Core</td>
+              <td>$49.99/user/mo</td>
+              <td>Invite or waitlist</td>
+              <td>Full model set for studio teams</td>
+            </tr>
+            <tr>
+              <td>Teams Premium</td>
+              <td>$89.99/user/mo</td>
+              <td>Invite or waitlist</td>
+              <td>Full models + admin / SSO (planned)</td>
+            </tr>
+            <tr>
+              <td>Teams Standard</td>
+              <td>-</td>
               <td>Coming soon</td>
-              <td>Higher studio tiers. Waitlist</td>
+              <td>Higher studio tier. Waitlist</td>
             </tr>
             <tr>
               <td>Enterprise Core</td>

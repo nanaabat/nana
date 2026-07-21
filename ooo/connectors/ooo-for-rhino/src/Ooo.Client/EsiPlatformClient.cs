@@ -925,6 +925,84 @@ public static class EsiPlatformClient
         resp.EnsureSuccessStatusCode();
     }
 
+    /// <summary>Upsert first-class Echo Seal on Esi (/echo/seals).</summary>
+    public static void SyncSealFireAndForget(
+        string vaultId,
+        string tipRecordId,
+        string timelineId,
+        string name,
+        string kind,
+        string promise,
+        string? sheetId,
+        string? sheetPath,
+        string? actor,
+        string? pinStatus,
+        string? coreMarkerId)
+    {
+        if (!IsConfigured) return;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await SyncSealAsync(
+                        vaultId,
+                        tipRecordId,
+                        timelineId,
+                        name,
+                        kind,
+                        promise,
+                        sheetId,
+                        sheetPath,
+                        actor,
+                        pinStatus,
+                        coreMarkerId)
+                    .ConfigureAwait(false);
+            }
+            catch
+            {
+                // seal mirror must not break modeling
+            }
+        });
+    }
+
+    public static async Task SyncSealAsync(
+        string vaultId,
+        string tipRecordId,
+        string timelineId,
+        string name,
+        string kind,
+        string promise,
+        string? sheetId,
+        string? sheetPath,
+        string? actor,
+        string? pinStatus,
+        string? coreMarkerId,
+        CancellationToken ct = default)
+    {
+        var token = AccessToken;
+        var appUrl = AppUrl;
+        if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(token)) return;
+
+        using var http = CreateAuthedHttp(appUrl, token);
+        var body = new Dictionary<string, string?>
+        {
+            ["vault_id"] = vaultId,
+            ["tip_record_id"] = tipRecordId,
+            ["timeline_id"] = timelineId,
+            ["name"] = name,
+            ["kind"] = kind,
+            ["promise"] = promise,
+            ["sheet_id"] = sheetId,
+            ["sheet_path"] = sheetPath,
+            ["actor"] = actor,
+            ["pin_status"] = pinStatus,
+            ["core_marker_id"] = coreMarkerId,
+        };
+        var resp = await http.PostAsJsonAsync("api/ooo/seals", body, JsonOptions, ct)
+            .ConfigureAwait(false);
+        resp.EnsureSuccessStatusCode();
+    }
+
     /// <summary>List mirrored chronicle moments for a vault (survives Core wipes).</summary>
     public static async Task<EsiMomentDto[]> FetchMomentsAsync(
         string vaultId,
@@ -1061,6 +1139,7 @@ public static class EsiPlatformClient
         [JsonPropertyName("evidence_record_ids")] public string[]? EvidenceRecordIds { get; set; }
         [JsonPropertyName("source")] public string? Source { get; set; }
         [JsonPropertyName("preview_only")] public bool PreviewOnly { get; set; } = true;
+        [JsonPropertyName("apply_as")] public string? ApplyAs { get; set; }
         [JsonPropertyName("tool")] public string? Tool { get; set; }
         [JsonPropertyName("proposed_change_class")] public string? ProposedChangeClass { get; set; }
         [JsonPropertyName("channels")] public string[]? Channels { get; set; }

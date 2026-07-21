@@ -831,3 +831,81 @@ fn uuid_lite() -> String {
         .unwrap_or(0);
     format!("{nanos:x}")
 }
+
+#[derive(Debug, Serialize)]
+pub struct ListMarkersResponse {
+    pub markers: Vec<ooo_store::Marker>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CreateMarkerBody {
+    pub record_id: RecordId,
+    pub name: String,
+    #[serde(default)]
+    pub timeline_id: Option<String>,
+    #[serde(default)]
+    pub description: Option<String>,
+    #[serde(default)]
+    pub pin: Option<bool>,
+    #[serde(default)]
+    pub kind: Option<String>,
+}
+
+pub async fn list_markers(
+    State(state): State<AppState>,
+    Path(project_id): Path<String>,
+) -> ApiResult<Json<ListMarkersResponse>> {
+    if !state.data.project_exists(&project_id) {
+        return Err(ApiError(ooo_types::OooError::ProjectNotFound(project_id)));
+    }
+    let dir = state.data.project_dir(&project_id);
+    let markers = ooo_store::list_markers(&dir)?;
+    Ok(Json(ListMarkersResponse { markers }))
+}
+
+pub async fn create_marker(
+    State(state): State<AppState>,
+    Path(project_id): Path<String>,
+    Json(body): Json<CreateMarkerBody>,
+) -> ApiResult<(StatusCode, Json<ooo_store::Marker>)> {
+    if !state.data.project_exists(&project_id) {
+        return Err(ApiError(ooo_types::OooError::ProjectNotFound(project_id)));
+    }
+    // Tip must exist so Seal pin is not hollow.
+    let record_ok = state.data.with_project_read(&project_id, |store| {
+        store.get(&body.record_id).map(|r| r.is_some())
+    })?;
+    if !record_ok {
+        return Err(ApiError(ooo_types::OooError::RecordNotFound(
+            body.record_id.clone(),
+        )));
+    }
+    let kind = match body.kind.as_deref().unwrap_or("echo_seal") {
+        "other" => ooo_store::MarkerKind::Other,
+        _ => ooo_store::MarkerKind::EchoSeal,
+    };
+    let created_at = {
+        use std::time::{SystemTime, UNIX_EPOCH};
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| {
+                let secs = d.as_secs();
+                format!("{secs}")
+            })
+            .unwrap_or_else(|_| "0".into())
+    };
+    let marker = ooo_store::Marker {
+        id: String::new(),
+        project_id: project_id.clone(),
+        record_id: body.record_id,
+        name: body.name,
+        kind,
+        pin: body.pin.unwrap_or(true),
+        timeline_id: body.timeline_id,
+        description: body.description,
+        created_at,
+    };
+    let dir = state.data.project_dir(&project_id);
+    let created = ooo_store::upsert_marker(&dir, marker)?;
+    Ok((StatusCode::CREATED, Json(created)))
+}

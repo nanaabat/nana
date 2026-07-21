@@ -220,7 +220,7 @@ Record channel for transform and placement changes without geometry or material 
 Atomic unit of geometric intelligence. A typed node in the scene graph with descriptor, geometry ref, appearance, and transform.
 
 ### Seal
-Echo product: optional named milestone on a tip/moment. Does not stop continuous capture. Engine equivalent often **Marker**. See [ADR-016](decisions/016-echo-sheet-knife-seal-compare.md).
+Echo product: first-class named milestone on a tip (`ooo_echo_seals` + Core marker pin). Kinds: manual, crash, nudge, session, review. Does not stop continuous capture. Mist Checkpoint stays separate. See [ADR-016](decisions/016-echo-sheet-knife-seal-compare.md) · [ADR-018](decisions/018-echo-seal-object.md).
 
 ### Sheet
 Echo product: one CAD file under a vault (e.g. one `.3dm`). Not Trace. See [echo-sheet-model](echo-sheet-model.md).

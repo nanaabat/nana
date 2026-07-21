@@ -12,6 +12,7 @@ import {
   requireGosWriteAccess,
   type GosAccessDenied,
 } from "@/lib/gos/access";
+import { resolvePlanForUser } from "@/lib/billing/resolve-plan";
 import type { PlanSlug } from "@/types/user";
 import type { User } from "@supabase/supabase-js";
 
@@ -98,7 +99,11 @@ export async function requireGosVaultWriter(vaultIdRaw: string): Promise<
   return { ok: true, user, vaultId, plan: access.plan, role };
 }
 
-/** Auth + paid GOS + vault read role (any member). */
+/**
+ * Auth + vault read role (any member including viewer).
+ * Pull / tips / materialize do not require a paid GOS subscription (like git clone on an invite).
+ * Seal / piece write still uses requireGosVaultWriter (paid + seal role).
+ */
 export async function requireGosVaultReader(vaultIdRaw: string): Promise<
   GosVaultGateOk | { ok: false; response: NextResponse }
 > {
@@ -109,8 +114,6 @@ export async function requireGosVaultReader(vaultIdRaw: string): Promise<
       response: NextResponse.json({ error: "Unauthorized", code: "unauthorized" }, { status: 401 }),
     };
   }
-  const access = await requireGosWriteAccess({ userId: user.id, email: user.email });
-  if (!access.ok) return { ok: false, response: gosDeniedResponse(access) };
 
   const vaultId = String(vaultIdRaw || "").trim();
   if (!vaultId) {
@@ -120,6 +123,8 @@ export async function requireGosVaultReader(vaultIdRaw: string): Promise<
     };
   }
 
+  const plan = await resolvePlanForUser(user.id, user.email);
+
   // Staff: read any vault (Admin is not locked out of GOS history).
   if (await isEmailAdmin(user.email)) {
     const role = await getProjectRole(vaultId, user.id);
@@ -127,7 +132,7 @@ export async function requireGosVaultReader(vaultIdRaw: string): Promise<
       ok: true,
       user,
       vaultId,
-      plan: access.plan,
+      plan,
       role: role === "none" ? "owner" : role,
     };
   }
@@ -143,7 +148,7 @@ export async function requireGosVaultReader(vaultIdRaw: string): Promise<
     };
   }
 
-  return { ok: true, user, vaultId, plan: access.plan, role };
+  return { ok: true, user, vaultId, plan, role };
 }
 
 export function enforceSheetSize(plan: PlanSlug, totalSize: number): NextResponse | null {

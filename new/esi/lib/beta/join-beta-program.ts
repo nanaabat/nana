@@ -1,5 +1,7 @@
 /** Warm join program: known contacts book a kickoff, pick a path, get a commitment. */
 
+import { PRO_BETA_MONTHLY_USD } from "@/lib/pricing/individual-plans";
+
 export type JoinBetaRole = "beta" | "head_lead";
 
 export type TestWindow = {
@@ -162,7 +164,7 @@ export const joinBetaRoleDetails: Record<
       "Use Esi on real design work: keep more of every save, collaborate without restarting from zero, and send clear feedback.",
       "Help prove that design memory can reach more people. This community is the first step.",
       "Apply for a beta code here. If we move you forward, you sign the Beta Program Agreement, then we email your invite code.",
-      "Activate with that code at checkout ($20/mo during beta).",
+      `Activate with that code at checkout (Pro Beta $${PRO_BETA_MONTHLY_USD}/mo flat).`,
       "We may share early pricing offers with beta members before general availability. Details will be confirmed in writing if offered.",
     ],
     note: "A good fit if you want to use the product and help us ship, without running a pod.",
@@ -193,8 +195,7 @@ export const betaMemberCommitment = {
   ],
   hoursNote:
     "Your test schedule is the weekly hours you chose above. Start with at least one focused hour.",
-  priceNote:
-    "If we move you forward, you sign the Beta Program Agreement first. After that, your beta invite code is emailed to you. Activate at checkout ($20/mo during beta). We may share early pricing offers with beta members before general availability. Details will be confirmed in writing if offered.",
+  priceNote: `If we move you forward, you sign the Beta Program Agreement first. After that, your beta invite code is emailed to you. Activate at checkout (Pro Beta $${PRO_BETA_MONTHLY_USD}/mo flat). We may share early pricing offers with beta members before general availability. Details will be confirmed in writing if offered.`,
   closing: "Reply to the commitment email if you need to change your kickoff or test hours.",
 } as const;
 

@@ -91,11 +91,49 @@ Esi`);
 }
 
 /**
- * ~30 minutes before start. Same Zoom details as the day-of reminder.
- * Cron is hourly, so the send lands in a ~20-75 min window before start.
+ * ~1 hour before start. Same Zoom details as the day-of reminder.
+ * Cron runs every 5 minutes; send lands in a ~50-70 min window before start.
  */
 export async function sendMeetingPreReminderEmail(
   input: MeetingReminderMailInput,
+): Promise<{ ok: true; id: string } | { ok: false; reason: string }> {
+  return sendTimedMeetingReminderEmail(input, {
+    minutesLabel: "about an hour",
+    subjectPrefix: "One hour",
+    hostSubjectPrefix: "Host: one hour",
+    eyebrow: "Esi · One hour",
+    hostEyebrow: "Esi · Host one hour",
+    title: "Your meeting is in one hour",
+  });
+}
+
+/**
+ * ~5 minutes before start. Same Zoom details as the day-of reminder.
+ * Cron runs every 5 minutes; send lands in a ~2-10 min window before start.
+ */
+export async function sendMeetingLeadingReminderEmail(
+  input: MeetingReminderMailInput,
+): Promise<{ ok: true; id: string } | { ok: false; reason: string }> {
+  return sendTimedMeetingReminderEmail(input, {
+    minutesLabel: "about 5 minutes",
+    subjectPrefix: "Starting now",
+    hostSubjectPrefix: "Host: starting now",
+    eyebrow: "Esi · Starting now",
+    hostEyebrow: "Esi · Host starting now",
+    title: "Your meeting starts in 5 minutes",
+  });
+}
+
+async function sendTimedMeetingReminderEmail(
+  input: MeetingReminderMailInput,
+  copy: {
+    minutesLabel: string;
+    subjectPrefix: string;
+    hostSubjectPrefix: string;
+    eyebrow: string;
+    hostEyebrow: string;
+    title: string;
+  },
 ): Promise<{ ok: true; id: string } | { ok: false; reason: string }> {
   const audience = input.audience ?? "participant";
   const firstName = firstNameForGreeting(input.name, input.email);
@@ -109,12 +147,12 @@ export async function sendMeetingPreReminderEmail(
 
   const subject =
     audience === "host"
-      ? `Host: starting soon · ${kindLabel} · ${when} ET`
-      : `Starting soon: ${kindLabel} · ${when} ET`;
+      ? `${copy.hostSubjectPrefix} · ${kindLabel} · ${when} ET`
+      : `${copy.subjectPrefix}: ${kindLabel} · ${when} ET`;
   const lead =
     audience === "host"
-      ? `Your ${kindLabel}${withWho} starts in about 30 minutes.`
-      : `Your ${kindLabel} starts in about 30 minutes.`;
+      ? `Your ${kindLabel}${withWho} starts in ${copy.minutesLabel}.`
+      : `Your ${kindLabel} starts in ${copy.minutesLabel}.`;
 
   const text = withEmailSocialText(`Hi ${firstName},
 
@@ -136,9 +174,8 @@ Esi`);
   `;
 
   const html = renderEsiEmail({
-    eyebrow:
-      audience === "host" ? "Esi · Host starting soon" : "Esi · Starting soon",
-    title: "Your meeting starts soon",
+    eyebrow: audience === "host" ? copy.hostEyebrow : copy.eyebrow,
+    title: copy.title,
     bodyHtml,
   });
 

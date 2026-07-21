@@ -151,14 +151,14 @@ public class HistoryPanel : Panel, IPanel
     private readonly Button _newExplore = new()
     {
         Text = "New explore",
-        ToolTip = "Echo: branch from main Now. Then Zip or Merge ↑ to marry back (OooNewExplore).",
+        ToolTip = "Echo or ORWD: branch from main Now. ORWD visual next also opens explore. Zip/Merge ↑ marries back when Echo is on (OooNewExplore).",
     };
     private readonly Button _returnToMain = new()
     {
         Text = "Return to main",
         ToolTip = "Show main latest only. Does NOT merge. Use Zip or Merge ↑ on the explore/knife sheet first (OooReturnToMain).",
     };
-    private readonly Button _refreshSuggest = new() { Text = "CAD next moves", ToolTip = "ORWD 2E — preview-only suggestions from Echo patterns." };
+    private readonly Button _refreshSuggest = new() { Text = "Visual next", ToolTip = "ORWD: Cursor-for-geometry suggestions from Echo patterns (or cold-start). Click a row to rebuild on explore." };
     private readonly Button _seal = new()
     {
         Text = "Seal",
@@ -251,7 +251,7 @@ public class HistoryPanel : Panel, IPanel
     private readonly GridView _suggestGrid = new() { ShowHeader = true, AllowMultipleSelection = false, Visible = false, Height = 110 };
     private readonly Label _suggestHint = new()
     {
-        Text = "ORWD CAD suggestions (preview only — not applied).",
+        Text = "ORWD visual next (click to rebuild on explore canvas).",
         TextColor = Colors.Gray,
         Visible = false,
     };
@@ -382,6 +382,12 @@ public class HistoryPanel : Panel, IPanel
         _traceFlipNewer.Click += (_, _) => OnTraceFlip(1);
         _traceCarry.Click += (_, _) => OnTraceCarry();
 
+        _suggestGrid.Columns.Add(new GridColumn
+        {
+            HeaderText = "Visual",
+            DataCell = new TextBoxCell { Binding = Binding.Property<SuggestRow, string>(r => r.Visual) },
+            Width = 56,
+        });
         _suggestGrid.Columns.Add(new GridColumn
         {
             HeaderText = "Next move",
@@ -610,29 +616,14 @@ public class HistoryPanel : Panel, IPanel
             ? typed
             : (existing ?? StripHistoryPrefixes(defaultLabel) ?? "Sealed tip");
 
-        var entry = SealStore.Upsert(session.ProjectId!, session.TimelineId, recordId, name);
-        if (entry is null)
+        if (!SoftSealService.TrySeal(session, recordId, name, doc: doc))
         {
             _status.Text = "Seal name cannot be empty.";
             return;
         }
 
-        EsiPlatformClient.SyncMomentFireAndForget(
-            session.ProjectId!,
-            recordId,
-            session.TimelineId,
-            $"[seal] {entry.Name}",
-            session.Actor,
-            "OooSeal",
-            BranchService.DisplayLabel(session.ProjectId!, session.TimelineId));
-
         _sealName.Text = "";
-        _status.Text = $"Sealed \"{entry.Name}\" on this sheet.";
-        EsiPlatformClient.EmitFireAndForget("echo.seal", new Dictionary<string, object>
-        {
-            ["record_id"] = recordId,
-            ["name"] = entry.Name,
-        });
+        _status.Text = $"Sealed \"{name}\" on this sheet.";
         RefreshHistory();
     }
 
@@ -2512,8 +2503,8 @@ public class HistoryPanel : Panel, IPanel
         if (!OooRhinoFeature.ForwardEnabled)
         {
             _suggestGrid.DataStore = Array.Empty<SuggestRow>();
-            _suggestHint.Text = "ORWD CAD suggestions need Echo + ORWD (Pair) selected.";
-            _status.Text = message + " · Solo Echo (branch/Zip/Merge on; ORWD CAD suggest off).";
+            _suggestHint.Text = "ORWD visual next needs ORWD (Solo ORWD or Echo + ORWD).";
+            _status.Text = message + " · ORWD suggest off for this host model.";
         }
         else
             RefreshOrwdSuggestions();
@@ -2524,11 +2515,12 @@ public class HistoryPanel : Panel, IPanel
     private void ApplyHostModelUi()
     {
         var echo = OooRhinoFeature.EchoBranchEnabled;
+        var explore = OooRhinoFeature.EchoBranchEnabled || OooRhinoFeature.ForwardEnabled;
         var forward = OooRhinoFeature.ForwardEnabled;
         var mist = OooRhinoFeature.MistEnabled;
-        // Echo Memory keeps branch/merge; ORWD only adds CAD next-move suggest.
-        _newExplore.Visible = echo;
-        _returnToMain.Visible = echo;
+        // Explore sandbox: Echo Memory or Solo ORWD. Knife/Zip stay Echo-only.
+        _newExplore.Visible = explore;
+        _returnToMain.Visible = explore;
         _knife.Visible = echo;
         _zip.Visible = echo;
         _seal.Visible = echo;
@@ -2541,7 +2533,7 @@ public class HistoryPanel : Panel, IPanel
         _landSaved.Visible = OooRhinoFeature.LandEnabled;
         _land.Enabled = OooRhinoFeature.LandEnabled;
         if (_forwardRow is not null)
-            _forwardRow.Visible = echo || forward;
+            _forwardRow.Visible = explore;
 
         UpdateTraceChrome(DocumentSession.ForDocument(_docSerial), stack: null);
 
@@ -2558,14 +2550,17 @@ public class HistoryPanel : Panel, IPanel
         _editPart.Visible = mist;
 
         var session = DocumentSession.ForDocument(_docSerial);
-        if (echo && !string.IsNullOrEmpty(session.ProjectId))
+        if (explore && !string.IsNullOrEmpty(session.ProjectId))
         {
             _newExplore.Enabled = TimelineFamily.IsRoot(session.TimelineId);
             _returnToMain.Enabled = !TimelineFamily.IsRoot(session.TimelineId);
-            _zip.Enabled = !TimelineFamily.IsRoot(session.TimelineId)
-                           && !BranchRegistry.IsMerged(session.ProjectId!, session.TimelineId);
-            _mergeBranch.Enabled = !TimelineFamily.IsRoot(session.TimelineId)
-                                   && !BranchRegistry.IsMerged(session.ProjectId!, session.TimelineId);
+            if (echo)
+            {
+                _zip.Enabled = !TimelineFamily.IsRoot(session.TimelineId)
+                               && !BranchRegistry.IsMerged(session.ProjectId!, session.TimelineId);
+                _mergeBranch.Enabled = !TimelineFamily.IsRoot(session.TimelineId)
+                                       && !BranchRegistry.IsMerged(session.ProjectId!, session.TimelineId);
+            }
         }
     }
 
@@ -2580,9 +2575,9 @@ public class HistoryPanel : Panel, IPanel
         if (!OooRhinoFeature.ForwardEnabled)
         {
             _suggestGrid.DataStore = Array.Empty<SuggestRow>();
-            _suggestHint.Text = "ORWD CAD suggestions need Echo + ORWD (Pair) selected.";
+            _suggestHint.Text = "ORWD visual next needs ORWD (Solo ORWD or Echo + ORWD).";
             _status.Text =
-                $"Host model: {label} ({HostModelSelection.ActiveModelId}) · Solo Echo (branch/Zip/Merge on; ORWD suggest off).";
+                $"Host model: {label} ({HostModelSelection.ActiveModelId}) · ORWD suggest off.";
         }
         else
         {
@@ -2595,32 +2590,82 @@ public class HistoryPanel : Panel, IPanel
     {
         if (_suggestGrid.SelectedItem is not SuggestRow row) return;
 
-        if (row.Id == "structural-new-explore")
+        var applyAs = string.IsNullOrWhiteSpace(row.ApplyAs) ? "explore_rebuild" : row.ApplyAs;
+
+        if (row.Id == "structural-new-explore" || applyAs == "explore_only")
         {
             OnNewExplore();
             return;
         }
 
-        if (row.Id == "structural-set-brief")
+        if (row.Id == "structural-set-brief" || applyAs == "brief")
         {
             _status.Text = row.Hint.Length > 0 ? row.Hint : row.Label;
-            RhinoApp.WriteLine($"OOO ORWD: {row.Label} — set intent via Esi /orwd/brief or web explore.");
+            RhinoApp.WriteLine($"OOO ORWD: {row.Label} - set intent via Esi /orwd/brief or web explore.");
             return;
         }
 
         var evidence = row.Evidence.Length > 0 ? row.Evidence[0] : null;
         if (string.IsNullOrEmpty(evidence))
         {
-            _status.Text = $"ORWD: {row.Label} — no evidence record to preview";
+            _status.Text = $"ORWD: {row.Label} - no evidence record to rebuild";
             return;
         }
 
-        ApplyLand(evidence, row.Label, force: true, previewOnly: true);
+        // Cursor-for-geometry: open explore sandbox, then rebuild canvas from evidence.
+        if (applyAs != "preview")
+        {
+            if (!EnsureOrwdExploreForSuggest(row.Label, out var exploreErr))
+            {
+                _status.Text = exploreErr;
+                return;
+            }
+        }
+
+        var previewOnly = applyAs == "preview";
+        ApplyLand(evidence, row.Label, force: true, previewOnly: previewOnly);
+        _status.Text = previewOnly
+            ? $"ORWD preview: {row.Label}"
+            : $"ORWD visual next on explore: {row.Label}";
         if (!string.IsNullOrEmpty(row.Hint))
             RhinoApp.WriteLine($"OOO ORWD: {row.Hint}");
+        if (!previewOnly)
+            RefreshHistory();
     }
 
-    /// <summary>ORWD 2E — load CAD next-move candidates from Esi (preview only).</summary>
+    /// <summary>Open (or keep) an explore sheet so visual next never mutates main.</summary>
+    private bool EnsureOrwdExploreForSuggest(string suggestLabel, out string error)
+    {
+        error = "";
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        if (doc is null)
+        {
+            error = "No active Rhino document.";
+            return false;
+        }
+
+        var plugin = OooRhinoPlugin.Instance;
+        if (plugin.Client is null)
+        {
+            error = "Connect first (OooConnect).";
+            return false;
+        }
+
+        var session = DocumentSession.ForDocument(_docSerial);
+        if (!TimelineFamily.IsRoot(session.TimelineId))
+            return true;
+
+        var result = ExploreService.CreateFromCurrent(doc, session, plugin.Client, interactiveName: false);
+        if (!result.Ok)
+        {
+            error = result.Error ?? "Could not open ORWD explore.";
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>ORWD Cursor-for-geometry: load visual next candidates from Esi.</summary>
     private void RefreshOrwdSuggestions()
     {
         if (!OooRhinoFeature.ForwardEnabled)
@@ -2639,7 +2684,9 @@ public class HistoryPanel : Panel, IPanel
         var esiProjectId = EsiPlatformClient.ResolveEsiProjectId(session.ProjectId, session.EsiProjectId);
         if (string.IsNullOrWhiteSpace(esiProjectId) || !EsiPlatformClient.IsConfigured)
         {
-            _suggestHint.Text = "ORWD CAD suggestions need Echo + ORWD Setup and a linked vault.";
+            _suggestHint.Text = OooRhinoFeature.EchoBranchEnabled
+                ? "ORWD visual next needs ORWD Setup and a linked vault."
+                : "ORWD visual next needs ORWD Setup (Echo optional) and a linked vault.";
             _suggestGrid.DataStore = Array.Empty<SuggestRow>();
             return;
         }
@@ -2648,7 +2695,7 @@ public class HistoryPanel : Panel, IPanel
         var capturedEsi = esiProjectId;
         var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
         var scope = doc is not null ? ScopeCapture.ActiveScopeFromSelection(doc) : null;
-        _suggestHint.Text = "Loading CAD next moves…";
+        _suggestHint.Text = "Loading visual next…";
 
         _ = System.Threading.Tasks.Task.Run(async () =>
         {
@@ -2667,6 +2714,11 @@ public class HistoryPanel : Panel, IPanel
                         : $"{c.Tool ?? CadHostTool.Rhino} · {c.ProposedChangeClass}",
                     Hint = c.PreviewHint ?? c.Rationale ?? "",
                     Evidence = c.EvidenceRecordIds ?? Array.Empty<string>(),
+                    ApplyAs = string.IsNullOrWhiteSpace(c.ApplyAs) ? "explore_rebuild" : c.ApplyAs!,
+                    Visual = !string.IsNullOrWhiteSpace(c.PreviewUrl)
+                        ? "thumb"
+                        : (c.EvidenceRecordIds is { Length: > 0 } ? "geom" : "-"),
+                    PreviewUrl = c.PreviewUrl,
                 }).ToList();
 
                 var phaseHint = bundle.OnboardingHint;
@@ -2683,13 +2735,13 @@ public class HistoryPanel : Panel, IPanel
                     if (rows.Count == 0)
                     {
                         _suggestHint.Text = phaseHint
-                            ?? "No CAD suggestions yet — keep modeling so Echo can learn patterns.";
+                            ?? "No visual next yet - keep modeling so Echo can warm ORWD, or set a brief.";
                         return;
                     }
-                    _suggestHint.Text = (phaseHint ?? $"ORWD CAD suggestions ({rows.Count})")
+                    _suggestHint.Text = (phaseHint ?? $"ORWD visual next ({rows.Count})")
                         + helpLine
                         + scopeLine
-                        + " — select a row to Land preview (not applied on main).";
+                        + " - click a row to rebuild on explore (main stays put).";
                 }));
             }
             catch (Exception ex)
@@ -2709,6 +2761,9 @@ public class HistoryPanel : Panel, IPanel
         public string Label { get; set; } = "";
         public string Cad { get; set; } = "";
         public string Hint { get; set; } = "";
+        public string Visual { get; set; } = "-";
+        public string? PreviewUrl { get; set; }
+        public string ApplyAs { get; set; } = "explore_rebuild";
         public string[] Evidence { get; set; } = Array.Empty<string>();
     }
 

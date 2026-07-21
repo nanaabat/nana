@@ -73,24 +73,12 @@ public class OooSealCommand : Command
             name = get == GetResult.Nothing ? defaultName : gs.StringResult().Trim();
         }
 
-        var entry = SealStore.Upsert(session.ProjectId!, session.TimelineId, recordId, name);
-        if (entry is null)
+        if (!SoftSealService.TrySeal(session, recordId, name, doc: doc))
         {
             RhinoApp.WriteLine("OOO: seal name cannot be empty.");
             return Result.Nothing;
         }
 
-        EsiPlatformClient.SyncMomentFireAndForget(
-            session.ProjectId!,
-            recordId,
-            session.TimelineId,
-            $"[seal] {entry.Name}",
-            session.Actor,
-            "OooSeal",
-            BranchService.DisplayLabel(session.ProjectId!, session.TimelineId));
-
-        RhinoApp.WriteLine($"OOO: sealed \"{entry.Name}\" @ {recordId}");
-        HistoryPanelHost.RefreshAll();
         return Result.Success;
     }
 }
