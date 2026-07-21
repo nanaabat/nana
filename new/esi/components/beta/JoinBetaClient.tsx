@@ -326,6 +326,7 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
                     onClear={onClearBooking}
                     slotsUrl={slotsUrl}
                     bookingKind={role === "head_lead" ? "head_lead_screen" : "intro"}
+                    twoWeekKickoff
                   />
                 )}
               </div>
