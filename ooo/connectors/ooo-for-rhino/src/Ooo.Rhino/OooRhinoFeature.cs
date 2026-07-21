@@ -31,11 +31,15 @@ public static class OooRhinoFeature
     }
 
     /// <summary>
-    /// Timeline explore / Zip / Merge ↑ / Return to main / rename.
-    /// On whenever the active model includes Echo Capture (Solo Echo, Pair, Trio, All).
-    /// ORWD only adds CAD next-move suggest; Mist only adds live canvas.
+    /// Echo Memory branch marriage: Knife / Zip / Merge ↑ / rename on Echo sheets.
     /// </summary>
     public static bool EchoBranchEnabled => LandEnabled;
+
+    /// <summary>
+    /// New explore / Return to main sandbox. Echo Memory <b>or</b> Solo ORWD
+    /// (Cursor-for-geometry). Knife / Zip stay behind <see cref="EchoBranchEnabled"/>.
+    /// </summary>
+    public static bool ExploreEnabled => EchoBranchEnabled || ForwardEnabled;
 
     /// <summary>Reconnect from .ooo/config.json when a saved document opens.</summary>
     public static bool AutoConnectOnOpen =>
@@ -45,9 +49,9 @@ public static class OooRhinoFeature
             StringComparison.Ordinal);
 
     /// <summary>
-    /// ORWD forward travel (explore + suggest). When host models are loaded, only the
-    /// active model wins (Solo Echo must not keep ORWD chrome because ORWD Setup set
-    /// OOO_FORWARD=1). Env / setup files are offline fallbacks only.
+    /// ORWD forward travel (visual next suggest + explore apply). When host models are
+    /// loaded, only the active model wins (Solo Echo must not keep ORWD chrome because
+    /// ORWD Setup set OOO_FORWARD=1). Env / setup files are offline fallbacks only.
     /// </summary>
     public static bool ForwardEnabled
     {

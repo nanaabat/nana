@@ -78,8 +78,18 @@ internal static class BlockDefinitionBlob
         if (geos.Count == 0) return -1;
 
         var name = preferredName;
-        if (string.IsNullOrWhiteSpace(name) && file.AllInstanceDefinitions.Count > 0)
-            name = file.AllInstanceDefinitions[0].Name;
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            foreach (var def in file.AllInstanceDefinitions)
+            {
+                if (def is null) continue;
+                if (!string.IsNullOrWhiteSpace(def.Name))
+                {
+                    name = def.Name;
+                    break;
+                }
+            }
+        }
         if (string.IsNullOrWhiteSpace(name))
             name = "ooo_block";
 
@@ -93,9 +103,13 @@ internal static class BlockDefinitionBlob
                 return i;
         }
 
-        var desc = file.AllInstanceDefinitions.Count > 0
-            ? (file.AllInstanceDefinitions[0].Description ?? "")
-            : "";
+        var desc = "";
+        foreach (var def in file.AllInstanceDefinitions)
+        {
+            if (def is null) continue;
+            desc = def.Description ?? "";
+            break;
+        }
         return doc.InstanceDefinitions.Add(name, desc, Point3d.Origin, geos, attrs);
     }
 
