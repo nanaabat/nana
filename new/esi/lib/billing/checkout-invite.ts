@@ -10,6 +10,11 @@ import {
   type IndividualPlanId,
 } from "@/lib/pricing/individual-plans";
 import {
+  getTeamsPlan,
+  isTeamsPlanId,
+  type TeamsPlanId,
+} from "@/lib/pricing/teams-plans";
+import {
   checkoutProductRequiresInvite,
   normalizeCheckoutProduct,
   type CheckoutProduct,
@@ -61,6 +66,13 @@ export async function resolveCheckoutInvite(
       plan.inviteCohort &&
       !inviteCohortMatchesProduct(inspection.invite.cohort_id, plan.inviteCohort)
     ) {
+      return { ok: false, reason: "wrong_tier" };
+    }
+  }
+
+  if (requiresInvite && isTeamsPlanId(normalizedProduct as string)) {
+    const plan = getTeamsPlan(normalizedProduct as TeamsPlanId);
+    if (!inviteCohortMatchesProduct(inspection.invite.cohort_id, plan.inviteCohort)) {
       return { ok: false, reason: "wrong_tier" };
     }
   }

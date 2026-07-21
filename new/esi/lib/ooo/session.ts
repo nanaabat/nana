@@ -141,6 +141,7 @@ export async function buildOooSessionPayload(
   const default_engine_profile_id =
     engine_profiles.find((p) => p.is_default)?.id ?? engine_profiles[0]?.id ?? "OOO-ECHO-r1";
   const {
+    entitledProductsForSubscription,
     planHasAllModels,
     scaleUsageLimitForPlan,
   } = await import("@/lib/billing/plan-model-access");
@@ -150,9 +151,12 @@ export async function buildOooSessionPayload(
   const plan = userId
     ? await resolvePlanForUser(userId, email ?? null)
     : ("free" as const);
-  const entitled_products = planHasAllModels(plan)
-    ? resolveEntitledProducts(entitlements)
-    : [];
+  const subRow = userId ? await fetchUserSubscription(userId) : null;
+  const entitled_products = entitledProductsForSubscription(
+    plan,
+    subRow?.product,
+    resolveEntitledProducts(entitlements),
+  );
   const local_products = opts?.localProducts ?? null;
   const effective_products = intersectProductSkus(entitled_products, local_products);
   const host_models = buildHostModelsForUser(entitlements, {
@@ -169,7 +173,6 @@ export async function buildOooSessionPayload(
   const capabilities = active_host.capabilities;
   const ooo_endpoint = resolveOooCoreEndpoint();
 
-  const subRow = userId ? await fetchUserSubscription(userId) : null;
   const subscription = subscriptionSummaryFromRow(subRow);
   const requireSubscription = shouldRequirePaidSubscription();
   const hasCommitModule = isModuleEnabled(entitlements, "OOO-COMMIT-1");
