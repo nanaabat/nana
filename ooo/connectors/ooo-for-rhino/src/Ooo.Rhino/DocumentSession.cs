@@ -39,6 +39,8 @@ public sealed class DocumentSession
     public string? LandedRecordId { get; set; }
     /// <summary>Human label of the record last landed on — shown in branch prompts and History panel.</summary>
     public string? LandedRecordLabel { get; set; }
+    /// <summary>Short status line for History panel / offline guards (not persisted).</summary>
+    public string? StatusHint { get; set; }
 
     /// <summary>
     /// Echo Compare: Looking vs Working.

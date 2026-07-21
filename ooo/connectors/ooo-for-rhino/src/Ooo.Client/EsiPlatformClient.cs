@@ -1140,6 +1140,7 @@ public static class EsiPlatformClient
         [JsonPropertyName("source")] public string? Source { get; set; }
         [JsonPropertyName("preview_only")] public bool PreviewOnly { get; set; } = true;
         [JsonPropertyName("apply_as")] public string? ApplyAs { get; set; }
+        [JsonPropertyName("geometry_ready")] public bool? GeometryReady { get; set; }
         [JsonPropertyName("tool")] public string? Tool { get; set; }
         [JsonPropertyName("proposed_change_class")] public string? ProposedChangeClass { get; set; }
         [JsonPropertyName("channels")] public string[]? Channels { get; set; }
