@@ -96,6 +96,8 @@ public class OooRhinoPlugin : PlugIn
                 AccessRecheckService.Start();
                 HostModelLiveSyncService.Start();
                 CoreWatchService.Start();
+                EsiOutboxFlushService.Start();
+                CaptureJournalFlushService.Start();
             }
             else
             {
@@ -134,6 +136,7 @@ public class OooRhinoPlugin : PlugIn
         if (!string.IsNullOrEmpty(session.ProjectId))
         {
             SessionJournal.MarkClosedClean(session.ProjectId, e.Document.Name, e.Document.Path);
+            OfflineGapGuards.ReleaseInstanceLock();
         }
         DocumentSession.RemoveDocument(e.Document.RuntimeSerialNumber);
     }
@@ -143,6 +146,10 @@ public class OooRhinoPlugin : PlugIn
         RhinoApp.Idle -= OnFirstIdleAfterLoad;
         AccessRecheckService.Stop();
         HostModelLiveSyncService.Stop();
+        EsiOutboxFlushService.Stop();
+        CaptureJournalFlushService.Stop();
+        CoreWatchService.Stop();
+        OfflineGapGuards.ReleaseInstanceLock();
         RhinoDoc.EndOpenDocument -= OnEndOpenDocument;
         RhinoDoc.EndSaveDocument -= OnEndSaveDocument;
         RhinoDoc.CloseDocument -= OnCloseDocument;

@@ -727,6 +727,32 @@ public sealed class OooHttpClient : IDisposable
         resp.EnsureSuccessStatusCode();
     }
 
+    public async Task<SyncPushResponse> SyncPushAsync(
+        string projectId,
+        SyncPushRequest body,
+        CancellationToken ct = default)
+    {
+        var resp = await _http
+            .PostAsJsonAsync($"v1/projects/{projectId}/sync/push", body, JsonOptions, ct)
+            .ConfigureAwait(false);
+        EnsureOk(resp, $"POST v1/projects/{projectId}/sync/push");
+        return (await resp.Content.ReadFromJsonAsync<SyncPushResponse>(JsonOptions, ct)
+            .ConfigureAwait(false))!;
+    }
+
+    public async Task<SyncPullResponse> SyncPullAsync(
+        string projectId,
+        SyncPullRequest body,
+        CancellationToken ct = default)
+    {
+        var resp = await _http
+            .PostAsJsonAsync($"v1/projects/{projectId}/sync/pull", body, JsonOptions, ct)
+            .ConfigureAwait(false);
+        EnsureOk(resp, $"POST v1/projects/{projectId}/sync/pull");
+        return (await resp.Content.ReadFromJsonAsync<SyncPullResponse>(JsonOptions, ct)
+            .ConfigureAwait(false))!;
+    }
+
     public void Dispose()
     {
         if (_ownsHttp)

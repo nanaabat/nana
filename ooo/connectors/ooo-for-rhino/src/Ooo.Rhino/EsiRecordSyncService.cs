@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Net.Http;
 using System.Threading.Tasks;
 using Ooo.Client;
@@ -6,7 +7,7 @@ using Rhino;
 
 namespace Ooo.Rhino;
 
-/// <summary>Mirror one OOO record to Esi (chronicle + moment + viewport) with visible diagnostics.</summary>
+/// <summary>Mirror one OOO record to Esi (chronicle + moment + viewport) with outbox on failure.</summary>
 internal static class EsiRecordSyncService
 {
     public static void AfterRecord(
@@ -26,7 +27,8 @@ internal static class EsiRecordSyncService
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(EsiPlatformClient.AccessToken))
+        if (string.IsNullOrWhiteSpace(EsiPlatformClient.AccessToken)
+            && !EsiPlatformClient.HasRefreshToken)
         {
             RhinoApp.WriteLine("OOO: Esi sync skipped — not signed in (run Echo Setup from /echo)");
             return;
@@ -49,13 +51,28 @@ internal static class EsiRecordSyncService
         var capturedChannels = channels;
         var capturedLayers = affectedLayers;
 
+        var entry = new HistoryEntry
+        {
+            RecordId = capturedRecordId,
+            TimelineId = timelineId,
+            Timestamp = DateTime.UtcNow.ToString("o"),
+            Label = label,
+            Actor = actor,
+            Tool = command,
+            HostTool = CadHostTool.Rhino,
+            ChangeClasses = capturedClasses,
+            Channels = capturedChannels,
+            AffectedLayers = capturedLayers,
+        };
+
         _ = Task.Run(async () =>
         {
+            string? esiProjectId = null;
             try
             {
                 await EsiPlatformClient.TryRefreshAccessTokenAsync().ConfigureAwait(false);
 
-                var esiProjectId = EsiPlatformClient.ResolveEsiProjectId(vaultId, sessionEsiProjectId);
+                esiProjectId = EsiPlatformClient.ResolveEsiProjectId(vaultId, sessionEsiProjectId);
                 if (string.IsNullOrWhiteSpace(esiProjectId))
                 {
                     var link = await EsiPlatformClient.LinkVaultAsync(vaultId, docTitle).ConfigureAwait(false);
@@ -65,8 +82,12 @@ internal static class EsiRecordSyncService
 
                 if (string.IsNullOrWhiteSpace(esiProjectId))
                 {
+                    EsiChronicleOutbox.Enqueue(
+                        vaultId, "", docTitle, branchLabel, entry, "vault not linked");
                     RhinoApp.InvokeOnUiThread(new Action(() =>
-                        RhinoApp.WriteLine("OOO: Esi sync skipped — vault not linked (run OooConnect)")));
+                        RhinoApp.WriteLine(
+                            "OOO: Esi sync queued - vault not linked yet. "
+                            + OfflineQueueStatus.StatusLine(vaultId))));
                     return;
                 }
 
@@ -76,20 +97,6 @@ internal static class EsiRecordSyncService
                     active.EsiProjectId = esiProjectId;
                 }));
 
-                var entry = new HistoryEntry
-                {
-                    RecordId = capturedRecordId,
-                    TimelineId = timelineId,
-                    Timestamp = DateTime.UtcNow.ToString("o"),
-                    Label = label,
-                    Actor = actor,
-                    Tool = command,
-                    HostTool = CadHostTool.Rhino,
-                    ChangeClasses = capturedClasses,
-                    Channels = capturedChannels,
-                    AffectedLayers = capturedLayers,
-                };
-
                 // Chronicle (ooo_events) is what Studio reads — must succeed even if moments API fails.
                 await EsiPlatformClient.SyncChronicleHistoryAsync(
                         esiProjectId,
@@ -97,6 +104,8 @@ internal static class EsiRecordSyncService
                         new[] { entry },
                         branchLabel)
                     .ConfigureAwait(false);
+
+                EsiChronicleOutbox.Remove(vaultId, capturedRecordId);
 
                 try
                 {
@@ -121,13 +130,35 @@ internal static class EsiRecordSyncService
             }
             catch (HttpRequestException ex)
             {
+                EsiChronicleOutbox.Enqueue(
+                    vaultId, esiProjectId ?? "", docTitle, branchLabel, entry, ex.Message);
+                EsiPlatformClient.EmitFireAndForget("offline.outbox_enqueued", new Dictionary<string, object>
+                {
+                    ["vault_id"] = vaultId,
+                    ["record_id"] = capturedRecordId,
+                    ["error"] = ex.Message.Length > 120 ? ex.Message.Substring(0, 120) : ex.Message,
+                    ["outbox_depth"] = EsiChronicleOutbox.PendingCount(vaultId),
+                });
                 RhinoApp.InvokeOnUiThread(new Action(() =>
-                    RhinoApp.WriteLine($"OOO: Esi sync failed — {ex.Message}")));
+                    RhinoApp.WriteLine(
+                        $"OOO: Esi sync queued - {ex.Message}. "
+                        + OfflineQueueStatus.StatusLine(vaultId))));
             }
             catch (Exception ex)
             {
+                EsiChronicleOutbox.Enqueue(
+                    vaultId, esiProjectId ?? "", docTitle, branchLabel, entry, ex.Message);
+                EsiPlatformClient.EmitFireAndForget("offline.outbox_enqueued", new Dictionary<string, object>
+                {
+                    ["vault_id"] = vaultId,
+                    ["record_id"] = capturedRecordId,
+                    ["error"] = ex.Message.Length > 120 ? ex.Message.Substring(0, 120) : ex.Message,
+                    ["outbox_depth"] = EsiChronicleOutbox.PendingCount(vaultId),
+                });
                 RhinoApp.InvokeOnUiThread(new Action(() =>
-                    RhinoApp.WriteLine($"OOO: Esi sync failed — {ex.Message}")));
+                    RhinoApp.WriteLine(
+                        $"OOO: Esi sync queued - {ex.Message}. "
+                        + OfflineQueueStatus.StatusLine(vaultId))));
             }
         });
     }

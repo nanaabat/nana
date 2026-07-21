@@ -196,6 +196,52 @@
     });
   };
 
+  function journalApi() {
+    return (typeof window !== "undefined" && window.OooCaptureJournal) || null;
+  }
+
+  /** Submit to Core or enqueue offline (Illustrator A3 journal). */
+  function submitRecordOrQueue(projectId, record) {
+    var j = journalApi();
+    if (!j || !oooClient) {
+      return oooClient.submitRecord(projectId, record).then(function (submitted) {
+        return {
+          queued: false,
+          record_id: (submitted && submitted.record_id) || (record && record.id) || "",
+          timeline_head:
+            (submitted && (submitted.timeline_head || submitted.record_id)) ||
+            (record && record.id) ||
+            "",
+          response: submitted,
+        };
+      });
+    }
+    return j.submitOrQueue(oooClient, projectId, record, state.timelineHead).then(function (result) {
+      if (result.queued) {
+        var line = j.statusLine(projectId);
+        setStatus(line || "Queued locally — will sync when Core is reachable.");
+      }
+      return result;
+    });
+  }
+
+  function flushCaptureJournal(reason) {
+    var j = journalApi();
+    if (!j || !oooClient || !state.projectId) return Promise.resolve({ flushed: 0, failures: 0 });
+    return j.flush(oooClient, state.projectId).then(function (result) {
+      if (result.flushed > 0) {
+        setStatus(
+          result.flushed === 1
+            ? "Flushed 1 queued edit (" + (reason || "sync") + ")"
+            : "Flushed " + result.flushed + " queued edits (" + (reason || "sync") + ")"
+        );
+      } else if (j.pendingCount(state.projectId) > 0) {
+        setStatus(j.statusLine(state.projectId) || "Queue still pending.");
+      }
+      return result;
+    });
+  }
+
   OooHttpClient.prototype.getHistory = function (projectId, timeline) {
     var q = encodeURIComponent(timeline || timelineId);
     return this.request("v1/projects/" + projectId + "/history?timeline=" + q);
@@ -869,8 +915,7 @@
       [],
       label,
     );
-    return oooClient
-      .submitRecord(state.projectId, record)
+    return submitRecordOrQueue(state.projectId, record)
       .then(function (submitted) {
         state.timelineHead = submitted.timeline_head || submitted.record_id || recordId;
         return true;
@@ -1068,12 +1113,16 @@
                 label,
               );
             }
-            return oooClient.submitRecord(state.projectId, record).then(function (submitted) {
+            return submitRecordOrQueue(state.projectId, record).then(function (submitted) {
               state.timelineHead = submitted.timeline_head || submitted.record_id || recordId;
               removedUuids.forEach(function (uuid) {
                 delete tracked[uuid];
               });
-              statusConnected("new edit while previewing — returned to Latest");
+              if (submitted.queued) {
+                statusConnected("queued offline");
+              } else {
+                statusConnected("new edit while previewing — returned to Latest");
+              }
               return maybeRefreshHistory(true);
             });
           });
@@ -1228,7 +1277,7 @@
                 : null);
             if (!head) {
               var genesisId = mintRecordId();
-              return oooClient.submitRecord(pid, bootstrapRecord(pid, genesisId)).then(function (submitted) {
+              return submitRecordOrQueue(pid, bootstrapRecord(pid, genesisId)).then(function (submitted) {
                 head = submitted.timeline_head || genesisId;
                 state.genesisRecordId = genesisId;
                 state.timelineHead = head;
@@ -1269,8 +1318,10 @@
       })
       .then(function () {
         startCapture();
-        return pollOnce().then(function () {
-          return state.projectId;
+        return flushCaptureJournal("ooo_connect").then(function () {
+          return pollOnce().then(function () {
+            return state.projectId;
+          });
         });
       });
   }
@@ -1281,13 +1332,28 @@
     connectDocument()
       .then(function (projectId) {
         return refreshHistory().then(function () {
-          statusConnected("vault " + projectId);
+          var j = journalApi();
+          var q = j ? j.statusLine(projectId) : "";
+          statusConnected("vault " + projectId + (q ? " · " + q : ""));
         });
       })
       .catch(function (err) {
         setStatus(err.message || String(err));
       })
       .then(function () {
+        if (btn) btn.disabled = false;
+        updateButtons();
+      });
+  }
+
+  function onRetrySync() {
+    var btn = $("btn-retry-sync");
+    if (btn) btn.disabled = true;
+    flushCaptureJournal("history_retry")
+      .then(function () {
+        return refreshHistory();
+      })
+      .finally(function () {
         if (btn) btn.disabled = false;
         updateButtons();
       });
@@ -1353,6 +1419,8 @@
   }
 
   $("btn-connect").addEventListener("click", onConnect);
+  var retryBtn = $("btn-retry-sync");
+  if (retryBtn) retryBtn.addEventListener("click", onRetrySync);
   $("btn-refresh").addEventListener("click", function () {
     refreshHistory();
   });
