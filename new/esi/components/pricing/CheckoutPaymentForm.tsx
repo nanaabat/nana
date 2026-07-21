@@ -27,6 +27,12 @@ type CheckoutPaymentFormProps = {
 
 function successPathForProduct(product: CheckoutProduct): string {
   if (product === "teams-core") return "/account/plan?checkout=success&product=teams-core";
+  if (product === "teams-beta-core") {
+    return "/account/plan?checkout=success&product=teams-beta-core";
+  }
+  if (product === "teams-premium") {
+    return "/account/plan?checkout=success&product=teams-premium";
+  }
   if (product === "gos") return "/account/plan?checkout=success&product=pro";
   if (product === "beta-test") return "/account/plan?checkout=success&product=pro-beta";
   return `/account/plan?checkout=success&product=${encodeURIComponent(product)}`;
