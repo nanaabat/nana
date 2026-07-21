@@ -507,6 +507,38 @@ public static class CaptureService
     {
         try
         {
+            // MEMORY #6: block instances persist definition geometry once (shared by content hash).
+            if (obj is InstanceObject inst)
+            {
+                var idef = inst.InstanceDefinition;
+                if (idef is null) return null;
+                var blockBytes = BlockDefinitionBlob.Serialize(doc, idef);
+                if (blockBytes is null || blockBytes.Length == 0) return null;
+
+                var (blockHash, _) = OooHttpClient.PoolAddress(blockBytes);
+                LocalGeometryPool.Put(projectId, blockHash, blockBytes);
+                try
+                {
+                    blockHash = client.PoolPutAsync(projectId, blockBytes).GetAwaiter().GetResult();
+                }
+                catch (Exception ex)
+                {
+                    RhinoApp.WriteLine(
+                        $"OOO: Core pool upload pending for block ({ex.Message}); definition kept on this machine.");
+                }
+
+                var box = inst.Geometry?.GetBoundingBox(true) ?? BoundingBox.Empty;
+                var min = box.IsValid ? new[] { box.Min.X, box.Min.Y, box.Min.Z } : new[] { 0.0, 0.0, 0.0 };
+                var max = box.IsValid ? new[] { box.Max.X, box.Max.Y, box.Max.Z } : new[] { 0.0, 0.0, 0.0 };
+                return new RecordBuilder.GeometryRefPayload(
+                    blockHash,
+                    BlockDefinitionBlob.Format,
+                    blockBytes.Length,
+                    min,
+                    max,
+                    doc.ModelAbsoluteTolerance);
+            }
+
             var genesisGeo = obj.Geometry!.Duplicate();
             if (RhinoTransformUtil.FromMatrix(matrix).TryGetInverse(out var inv))
                 genesisGeo.Transform(inv);
@@ -527,16 +559,16 @@ public static class CaptureService
                     $"OOO: Core pool upload pending ({ex.Message}); geometry kept on this machine.");
             }
 
-            var box = genesisGeo.GetBoundingBox(true);
-            var min = box.IsValid ? new[] { box.Min.X, box.Min.Y, box.Min.Z } : new[] { 0.0, 0.0, 0.0 };
-            var max = box.IsValid ? new[] { box.Max.X, box.Max.Y, box.Max.Z } : new[] { 0.0, 0.0, 0.0 };
+            var bbox = genesisGeo.GetBoundingBox(true);
+            var bmin = bbox.IsValid ? new[] { bbox.Min.X, bbox.Min.Y, bbox.Min.Z } : new[] { 0.0, 0.0, 0.0 };
+            var bmax = bbox.IsValid ? new[] { bbox.Max.X, bbox.Max.Y, bbox.Max.Z } : new[] { 0.0, 0.0, 0.0 };
 
             return new RecordBuilder.GeometryRefPayload(
                 contentHash,
                 RhinoGeometryBlob.Format,
                 bytes.Length,
-                min,
-                max,
+                bmin,
+                bmax,
                 doc.ModelAbsoluteTolerance);
         }
         catch (Exception ex)

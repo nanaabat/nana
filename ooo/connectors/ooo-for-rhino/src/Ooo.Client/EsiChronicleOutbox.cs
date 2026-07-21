@@ -209,6 +209,34 @@ public static class EsiChronicleOutbox
         }
     }
 
+    public static void ClearVault(string vaultId)
+    {
+        if (string.IsNullOrWhiteSpace(vaultId)) return;
+        lock (Gate)
+        {
+            var path = PathForVault(vaultId);
+            try
+            {
+                if (File.Exists(path)) File.Delete(path);
+            }
+            catch
+            {
+                // ignore
+            }
+        }
+    }
+
+    public static void ClearAll()
+    {
+        lock (Gate)
+        {
+            foreach (var file in Directory.EnumerateFiles(RootDir, "*.jsonl"))
+            {
+                try { File.Delete(file); } catch { /* ignore */ }
+            }
+        }
+    }
+
     /// <summary>Self-test helper: write/read/remove round-trip without network.</summary>
     public static bool SelfTestRoundTrip(string vaultId = "vault_outbox_selftest")
     {

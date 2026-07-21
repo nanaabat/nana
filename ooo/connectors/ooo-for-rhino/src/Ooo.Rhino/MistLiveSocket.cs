@@ -163,8 +163,12 @@ internal static class MistLiveSocket
             _socket = ws;
 
         RhinoApp.InvokeOnUiThread(new Action(() =>
+        {
             RhinoApp.WriteLine(
-                $"OOO Mist: live WebSocket connected (since seq {session.MistLiveLastSeq}).")));
+                $"OOO Mist: live WebSocket connected (since seq {session.MistLiveLastSeq}).");
+            if (session.MistLiveIsMutator)
+                OfflineGapGuards.OnLiveMutatorReturn(client, session);
+        }));
 
         var buffer = new byte[64 * 1024];
         var sb = new StringBuilder();

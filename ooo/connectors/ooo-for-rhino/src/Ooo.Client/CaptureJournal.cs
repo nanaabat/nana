@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Threading;
 
 namespace Ooo.Client;
 
@@ -13,7 +14,18 @@ namespace Ooo.Client;
 /// </summary>
 public static class CaptureJournal
 {
+    /// <summary>Soft warn when oldest entry exceeds this age.</summary>
+    public static readonly TimeSpan WarnAge = TimeSpan.FromDays(7);
+    /// <summary>Hard drop of entries older than this (after warn analytics).</summary>
+    public static readonly TimeSpan MaxAge = TimeSpan.FromDays(30);
+    /// <summary>Max pending records per vault (oldest dropped when exceeded).</summary>
+    public const int MaxItemsPerVault = 500;
+
     private static readonly object Gate = new();
+    private static int _corruptLinesSkipped;
+    private static int _diskFullSignals;
+    private static string? _lastCorruptPath;
+    private static string? _lastDiskError;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -104,8 +116,59 @@ public static class CaptureJournal
             var existing = ReadAllUnlocked(path);
             existing.RemoveAll(x => string.Equals(x.RecordId, recordId, StringComparison.Ordinal));
             existing.Add(item);
-            RewriteUnlocked(path, existing);
+            EnforceCapsUnlocked(existing);
+            if (!TryRewriteUnlocked(path, existing, out var diskErr))
+            {
+                _diskFullSignals++;
+                _lastDiskError = diskErr;
+            }
         }
+    }
+
+    public static int CorruptLinesSkipped => Volatile.Read(ref _corruptLinesSkipped);
+    public static int DiskFullSignals => Volatile.Read(ref _diskFullSignals);
+    public static string? LastCorruptPath => _lastCorruptPath;
+    public static string? LastDiskError => _lastDiskError;
+
+    public static void ClearVault(string vaultId)
+    {
+        if (string.IsNullOrWhiteSpace(vaultId)) return;
+        lock (Gate)
+        {
+            var path = PathForVault(vaultId);
+            try
+            {
+                if (File.Exists(path)) File.Delete(path);
+            }
+            catch (Exception ex)
+            {
+                _diskFullSignals++;
+                _lastDiskError = ex.Message;
+            }
+        }
+    }
+
+    public static void ClearAll()
+    {
+        lock (Gate)
+        {
+            foreach (var file in Directory.EnumerateFiles(RootDir, "*.jsonl"))
+            {
+                try { File.Delete(file); } catch { /* ignore */ }
+            }
+        }
+    }
+
+    /// <summary>True when oldest pending item is past the soft warn window.</summary>
+    public static bool IsPastWarnAge(string? vaultId)
+    {
+        if (string.IsNullOrWhiteSpace(vaultId)) return false;
+        var items = PeekOrdered(vaultId!, 1);
+        if (items.Count == 0) return false;
+        if (!DateTime.TryParse(items[0].EnqueuedUtc, null,
+                System.Globalization.DateTimeStyles.RoundtripKind, out var when))
+            return false;
+        return DateTime.UtcNow - when >= WarnAge;
     }
 
     public static int PendingCount(string? vaultId = null)
@@ -276,22 +339,52 @@ public static class CaptureJournal
             }
             catch
             {
-                // skip
+                Interlocked.Increment(ref _corruptLinesSkipped);
+                _lastCorruptPath = path;
             }
         }
         return list;
     }
 
+    private static void EnforceCapsUnlocked(List<Item> items)
+    {
+        var cutoff = DateTime.UtcNow - MaxAge;
+        items.RemoveAll(i =>
+            DateTime.TryParse(i.EnqueuedUtc, null,
+                System.Globalization.DateTimeStyles.RoundtripKind, out var when)
+            && when < cutoff);
+
+        if (items.Count <= MaxItemsPerVault) return;
+        items.Sort((a, b) => string.CompareOrdinal(a.EnqueuedUtc, b.EnqueuedUtc));
+        var drop = items.Count - MaxItemsPerVault;
+        items.RemoveRange(0, drop);
+    }
+
     private static void RewriteUnlocked(string path, List<Item> items)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(path) ?? RootDir);
-        if (items.Count == 0)
+        TryRewriteUnlocked(path, items, out _);
+    }
+
+    private static bool TryRewriteUnlocked(string path, List<Item> items, out string? error)
+    {
+        error = null;
+        try
         {
-            if (File.Exists(path)) File.Delete(path);
-            return;
+            Directory.CreateDirectory(Path.GetDirectoryName(path) ?? RootDir);
+            if (items.Count == 0)
+            {
+                if (File.Exists(path)) File.Delete(path);
+                return true;
+            }
+            var lines = items.Select(i => JsonSerializer.Serialize(i, JsonOptions));
+            File.WriteAllText(path, string.Join(Environment.NewLine, lines) + Environment.NewLine);
+            return true;
         }
-        var lines = items.Select(i => JsonSerializer.Serialize(i, JsonOptions));
-        File.WriteAllText(path, string.Join(Environment.NewLine, lines) + Environment.NewLine);
+        catch (Exception ex)
+        {
+            error = ex.Message;
+            return false;
+        }
     }
 
     private static string SanitizeFileName(string vaultId)

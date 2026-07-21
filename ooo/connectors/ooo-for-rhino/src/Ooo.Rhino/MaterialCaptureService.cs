@@ -290,6 +290,16 @@ public static class MaterialCaptureService
                 emitted = true;
             }
 
+            // MEMORY #7: emit removals for user-text keys that disappeared.
+            foreach (var kvp in prev)
+            {
+                if (!kvp.Key.StartsWith(AppearanceState.UserTextPrefix, StringComparison.Ordinal))
+                    continue;
+                if (now.ContainsKey(kvp.Key)) continue;
+                materials.Add(new RecordBuilder.MaterialChangePayload(node, kvp.Key, kvp.Value, "null"));
+                emitted = true;
+            }
+
             if (emitted)
                 labels.Add(obj.Name is { Length: > 0 } n ? n : "object");
             session.SetAppearanceSnapshot(node, now);

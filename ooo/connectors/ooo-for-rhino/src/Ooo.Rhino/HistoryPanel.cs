@@ -44,6 +44,12 @@ public class HistoryPanel : Panel, IPanel
         ToolTip = "Flush local capture journal and Esi outbox, then pull Core sync.",
     };
 
+    private readonly Button _clearQueue = new()
+    {
+        Text = "Clear queue",
+        ToolTip = "Drop dead local capture journal + Esi outbox entries for this vault (irreversible).",
+    };
+
     private readonly Button _land = new() { Text = "Land here" };
 
     private readonly Button _landHead = new() { Text = "Return to latest" };
@@ -332,6 +338,7 @@ public class HistoryPanel : Panel, IPanel
         _refresh.Click += (_, _) => RefreshHistory();
 
         _retrySync.Click += (_, _) => OnRetrySync();
+        _clearQueue.Click += (_, _) => OnClearQueue();
 
         _land.Click += (_, _) => LandSelected(force: true);
 
@@ -451,7 +458,7 @@ public class HistoryPanel : Panel, IPanel
 
             Spacing = 8,
 
-            Items = { _refresh, _retrySync, _sealName, _seal, _compare, _compareWorking, _lookSealLabel, _lookSeal, _compareLookParent, _knife, _fork, _zip },
+            Items = { _refresh, _retrySync, _clearQueue, _sealName, _seal, _compare, _compareWorking, _lookSealLabel, _lookSeal, _compareLookParent, _knife, _fork, _zip },
 
         };
 
@@ -2169,6 +2176,30 @@ public class HistoryPanel : Panel, IPanel
         CaptureJournalFlushService.RequestFlush("history_retry");
         EsiOutboxFlushService.RequestFlush("history_retry");
         CoreSyncService.RequestSync("history_retry");
+        OfflineGapGuards.AlertCorruptOrDiskIfNeeded();
+        RefreshHistory();
+    }
+
+    private void OnClearQueue()
+    {
+        var session = DocumentSession.ForDocument(_docSerial);
+        var detail = OfflineQueueStatus.ForVault(session.ProjectId);
+        if (!detail.HasPending)
+        {
+            _status.Text = "No local queue to clear.";
+            return;
+        }
+
+        var answer = Dialogs.ShowMessage(
+            $"Clear {detail.Total} queued local change(s) for this vault?\n"
+            + "They will not upload to Core/Esi. This cannot be undone.",
+            "OOO — clear offline queue?",
+            ShowMessageButton.YesNo,
+            ShowMessageIcon.Warning);
+        if (answer != ShowMessageResult.Yes) return;
+
+        OfflineGapGuards.ClearDeadQueues(session.ProjectId);
+        _status.Text = "Local queue cleared.";
         RefreshHistory();
     }
 
@@ -2250,13 +2281,19 @@ public class HistoryPanel : Panel, IPanel
                       : "");
 
             var queueDetail = OfflineQueueStatus.ForVault(session.ProjectId);
-            var offlineNote = queueDetail.HasPending
-                ? " · " + OfflineQueueStatus.StatusLine(session.ProjectId)
-                : "";
+            var offlineNote = "";
+            if (queueDetail.HasPending
+                || queueDetail.NeedsEchoSetup
+                || queueDetail.DiskFullRisk
+                || queueDetail.CorruptLinesSkipped > 0
+                || queueDetail.WarnAgeExceeded)
+            {
+                offlineNote = " · " + OfflineQueueStatus.StatusLine(session.ProjectId);
+            }
 
             var sessionHead = session.TimelineHead;
             var headIsLocal = OfflineQueueStatus.IsLocalOnlyRecord(session.ProjectId, sessionHead);
-            var headDisplay = history.TimelineHead ?? "—";
+            var headDisplay = history.TimelineHead ?? "-";
             if (headIsLocal && !string.IsNullOrWhiteSpace(sessionHead))
                 headDisplay = $"{sessionHead} (local-only)";
             else if (!string.IsNullOrWhiteSpace(sessionHead)
@@ -2267,6 +2304,10 @@ public class HistoryPanel : Panel, IPanel
             _retrySync.ToolTip = queueDetail.HasPending
                 ? OfflineQueueStatus.StatusLine(session.ProjectId)
                 : "Flush local capture journal and Esi outbox, then pull Core sync.";
+            _clearQueue.Enabled = queueDetail.HasPending;
+            _clearQueue.ToolTip = queueDetail.HasPending
+                ? $"Clear {queueDetail.Total} queued local change(s) for this vault."
+                : "No local queue to clear.";
 
             _status.Text = $"Sheet {session.ProjectId} - head: {headDisplay}"
                 + branchNote

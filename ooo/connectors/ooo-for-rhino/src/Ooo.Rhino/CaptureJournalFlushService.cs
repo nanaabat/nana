@@ -53,6 +53,7 @@ internal static class CaptureJournalFlushService
 
             var vaults = CaptureJournal.VaultIdsWithPending();
             EmitQueueDepth();
+            OfflineGapGuards.AlertCorruptOrDiskIfNeeded();
             if (vaults.Count == 0) return;
 
             try
@@ -148,14 +149,20 @@ internal static class CaptureJournalFlushService
                         }
 
                         var localId = item.RecordId;
+                        var forkTl = resp.AutoForkTimeline;
+                        var forkedFrom = resp.ForkedFrom;
+                        var wasConcurrent = resp.Concurrent;
                         RhinoApp.InvokeOnUiThread(new Action(() =>
                         {
                             foreach (var session in DocumentSession.ConnectedSessions())
                             {
                                 if (!string.Equals(session.ProjectId, vaultId, StringComparison.Ordinal))
                                     continue;
-                                if (resp.Concurrent && !string.IsNullOrWhiteSpace(resp.AutoForkTimeline))
-                                    session.TimelineId = resp.AutoForkTimeline!;
+                                if (wasConcurrent && !string.IsNullOrWhiteSpace(forkTl))
+                                {
+                                    session.TimelineId = forkTl!;
+                                    OfflineGapGuards.NotifyConcurrentFork(session, forkTl!, forkedFrom);
+                                }
                                 ApplyRemapToSession(session, localId, serverId, serverHead);
                             }
                         }));
@@ -168,6 +175,7 @@ internal static class CaptureJournalFlushService
                             item.RecordId,
                             ex.Message,
                             BackoffFor(item.Attempts));
+                        OfflineGapGuards.HandleFlushAuthOrRevoke(vaultId, ex.Message);
                         EsiPlatformClient.EmitFireAndForget("offline.journal_flush_failed", new Dictionary<string, object>
                         {
                             ["vault_id"] = vaultId,
