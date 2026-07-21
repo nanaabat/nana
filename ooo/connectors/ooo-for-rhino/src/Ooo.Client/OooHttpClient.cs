@@ -168,6 +168,45 @@ public sealed class OooHttpClient : IDisposable
             .ConfigureAwait(false))!;
     }
 
+    public sealed class MarkerDto
+    {
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public string Id { get; set; } = "";
+        [System.Text.Json.Serialization.JsonPropertyName("record_id")]
+        public string RecordId { get; set; } = "";
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string Name { get; set; } = "";
+        [System.Text.Json.Serialization.JsonPropertyName("pin")]
+        public bool Pin { get; set; }
+    }
+
+    /// <summary>Echo Seal pin: Core create_marker / markers.json upsert.</summary>
+    public async Task<MarkerDto?> CreateMarkerAsync(
+        string projectId,
+        string recordId,
+        string name,
+        string? timelineId = null,
+        string? description = null,
+        bool pin = true,
+        CancellationToken ct = default)
+    {
+        var body = new Dictionary<string, object?>
+        {
+            ["record_id"] = recordId,
+            ["name"] = name,
+            ["timeline_id"] = timelineId,
+            ["description"] = description,
+            ["pin"] = pin,
+            ["kind"] = "echo_seal",
+        };
+        var resp = await _http
+            .PostAsJsonAsync($"v1/projects/{projectId}/markers", body, JsonOptions, ct)
+            .ConfigureAwait(false);
+        if (!resp.IsSuccessStatusCode) return null;
+        return await resp.Content.ReadFromJsonAsync<MarkerDto>(JsonOptions, ct)
+            .ConfigureAwait(false);
+    }
+
     public async Task<PullConfigurationResponse> PullConfigurationAsync(
         string projectId,
         string at,

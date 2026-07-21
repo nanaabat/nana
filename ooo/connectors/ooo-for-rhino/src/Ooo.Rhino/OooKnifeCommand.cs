@@ -44,6 +44,8 @@ public class OooKnifeCommand : Command
             return Result.Nothing;
         }
 
+        SoftSealService.TryNudgeBeforeKnife(session, cutId, doc);
+
         var result = KnifeService.KnifeAtTip(doc, session, plugin.Client, cutId);
         if (!result.Ok)
         {

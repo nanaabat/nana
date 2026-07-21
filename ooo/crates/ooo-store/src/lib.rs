@@ -1,6 +1,7 @@
 mod data_root;
 mod geometry_pool;
 mod identity_registry;
+mod marker_registry;
 mod project_meta;
 mod record_log;
 mod zip_registry;
@@ -8,6 +9,7 @@ mod zip_registry;
 pub use data_root::DataRoot;
 pub use geometry_pool::{BlobStore, GeometryPool};
 pub use identity_registry::IdentityRegistry;
+pub use marker_registry::{get_marker, list_markers, upsert_marker, Marker, MarkerKind};
 pub use project_meta::{read_project_id, write_project_meta, ProjectMeta};
 pub use record_log::RecordLog;
 pub use zip_registry::{

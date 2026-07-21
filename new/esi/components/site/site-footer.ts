@@ -23,6 +23,7 @@ const footerSections = {
       { label: "MIST", href: "/product/mist" },
       { label: "Contact sales", href: "/contact-sales" },
       { label: "Echo setup", href: "/echo" },
+      { label: "Echo seals", href: "/echo/seals" },
       { label: "Pricing", href: "/pricing" },
       { label: ESI_DESK, href: "/download/desktop" },
       { label: "Live demo", href: "/explore" },

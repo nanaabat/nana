@@ -78,6 +78,17 @@ internal static class CrashRecoveryService
 
         SelfLearnService.RehydrateCorePool(plugin.Client, candidate.ProjectId, target);
 
+        SoftSealService.TrySeal(
+            session,
+            target,
+            $"Auto · recovered {DateTime.UtcNow:yyyy-MM-dd HH:mm}",
+            skipIfAlreadySealed: true,
+            quiet: true,
+            kind: SoftSealService.SealKind.Crash,
+            promise: SoftSealService.SealPromise.LastSyncedTip,
+            doc: doc);
+        SessionJournal.MarkAutoSealed(candidate.ProjectId, target);
+
         var merged = RecoverHistory.LoadMerged(plugin.Client, candidate.ProjectId, session.TimelineId);
         RhinoApp.WriteLine(
             $"OOO: recovered {land.Applied} object(s) from {docLabel} ({merged.Entries.Length} history row(s)). Save the .3dm to keep this identity.");

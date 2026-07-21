@@ -146,6 +146,9 @@ export function EchoCard({ signedIn = false, defaultSetupOpen = false }: Props) 
             <Link href="/studio" className="esi-echo-card__cta">
               Open Chronicle
             </Link>
+            <Link href="/echo/seals" className="esi-echo-card__link">
+              Open Seals
+            </Link>
             <button
               type="button"
               className="esi-echo-card__link-btn"
