@@ -9,6 +9,7 @@ namespace Ooo.Rhino;
 /// <summary>
 /// Echo Seal write path: local SealStore + Esi ooo_echo_seals + Core marker pin.
 /// Soft-auto never pops a modal mid-model; status line + History refresh only.
+/// Law 3.6: sealed tip remains a Landable moment (same pull-configuration path as History).
 /// </summary>
 internal static class SoftSealService
 {

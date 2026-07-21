@@ -173,7 +173,7 @@ export function sealActions(input: {
     compare_hint: "In Rhino: History → select this Seal → Compare (Looking vs Working).",
     knife_hint: "In Rhino: Knife from this Seal to explore without leaving the vault.",
     fork_hint: "Fork from this Seal for a new vault with tip CAD + history.",
-    land_hint: "In Rhino: Land on this Seal tip to restore sealed geometry.",
+    land_hint: "In Rhino: click the Seal tip (or any moment under it) in History / Seal picker to preview exact geometry, then Land here. Same path as any moment (OOO Law 3.6).",
     mist_boundary:
       "Echo Seal is a solo milestone. Mist Checkpoint is live-collab publish. They stay separate.",
   };

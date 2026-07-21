@@ -158,7 +158,35 @@ public class HistoryPanel : Panel, IPanel
         Text = "Return to main",
         ToolTip = "Show main latest only. Does NOT merge. Use Zip or Merge ↑ on the explore/knife sheet first (OooReturnToMain).",
     };
-    private readonly Button _refreshSuggest = new() { Text = "Visual next", ToolTip = "ORWD: Cursor-for-geometry suggestions from Echo patterns (or cold-start). Click a row to rebuild on explore." };
+    private readonly Button _refreshSuggest = new() { Text = "Visual next", ToolTip = "ORWD: propose next geometry from brief + Echo history. Click = visual aid; Accept = put on canvas." };
+    private readonly TextBox _briefBox = new()
+    {
+        PlaceholderText = "Brief: e.g. house massing, pitched roof…",
+        Width = 280,
+        ToolTip = "Tell ORWD what you are building (text context). Solo ORWD still also reads Echo geometry history on this vault.",
+    };
+    private readonly Button _saveBrief = new()
+    {
+        Text = "Save brief",
+        ToolTip = "Save design brief to Esi so Visual next uses your intent.",
+    };
+    private readonly Button _acceptSuggest = new()
+    {
+        Text = "Accept",
+        ToolTip = "Keep the previewed ORWD proposal on an explore canvas. Then Seal to name the moment.",
+        Enabled = false,
+    };
+    private readonly Button _rejectSuggest = new()
+    {
+        Text = "Reject",
+        ToolTip = "Discard the ORWD visual aid and restore the canvas to the pre-preview moment.",
+        Enabled = false,
+    };
+    private SuggestRow? _pendingOrwdProposal;
+    private string? _orwdPreviewRestoreRecordId;
+    private string? _orwdPendingScope;
+    private int _orwdPreviewApplied;
+    private int _orwdPreviewSkipped;
     private readonly Button _seal = new()
     {
         Text = "Seal",
@@ -192,13 +220,13 @@ public class HistoryPanel : Panel, IPanel
     };
     private readonly DropDown _lookSeal = new()
     {
-        ToolTip = "Look at a Seal (or clear). Compare must be on.",
+        ToolTip = "Go to a Seal tip (exact geometry, same as History row). With Compare on, this is Looking.",
         Visible = false,
         Width = 160,
     };
     private readonly Label _lookSealLabel = new()
     {
-        Text = "Look Seal:",
+        Text = "Seal:",
         Visible = false,
     };
     private readonly Label _compareRoles = new()
@@ -262,6 +290,8 @@ public class HistoryPanel : Panel, IPanel
     private bool _suppressLookSeal;
     private bool _analyticsPanelOpened;
     private DateTime _lastHostModelAccountSync = DateTime.MinValue;
+    /// <summary>When set, History grid shows only moments that led to this Seal tip.</summary>
+    private string? _sealFocusTipId;
 
 
 
@@ -284,6 +314,10 @@ public class HistoryPanel : Panel, IPanel
         _refreshSuggest.Visible = OooRhinoFeature.ForwardEnabled;
         _suggestGrid.Visible = OooRhinoFeature.ForwardEnabled;
         _suggestHint.Visible = OooRhinoFeature.ForwardEnabled;
+        _acceptSuggest.Visible = OooRhinoFeature.ForwardEnabled;
+        _rejectSuggest.Visible = OooRhinoFeature.ForwardEnabled;
+        _briefBox.Visible = OooRhinoFeature.ForwardEnabled;
+        _saveBrief.Visible = OooRhinoFeature.ForwardEnabled;
 
         _hint = new Label
         {
@@ -375,6 +409,9 @@ public class HistoryPanel : Panel, IPanel
         _newExplore.Click += (_, _) => OnNewExplore();
         _returnToMain.Click += (_, _) => OnReturnToMain();
         _refreshSuggest.Click += (_, _) => RefreshOrwdSuggestions();
+        _saveBrief.Click += (_, _) => OnSaveOrwdBrief();
+        _acceptSuggest.Click += (_, _) => OnAcceptOrwdProposal();
+        _rejectSuggest.Click += (_, _) => OnRejectOrwdProposal();
         _hostModel.SelectedKeyChanged += OnHostModelSelectedKeyChanged;
         _tracePad.Click += (_, _) => OnTracePad();
         _tracePush.Click += (_, _) => OnTracePush();
@@ -441,8 +478,17 @@ public class HistoryPanel : Panel, IPanel
             Orientation = Orientation.Horizontal,
             Spacing = 8,
             VerticalContentAlignment = VerticalAlignment.Center,
-            Visible = OooRhinoFeature.EchoBranchEnabled || OooRhinoFeature.ForwardEnabled,
-            Items = { _newExplore, _returnToMain, _refreshSuggest },
+            Visible = OooRhinoFeature.ExploreEnabled,
+            Items = { _newExplore, _returnToMain, _refreshSuggest, _acceptSuggest, _rejectSuggest },
+        };
+
+        var briefRow = new StackLayout
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 8,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            Visible = OooRhinoFeature.ForwardEnabled,
+            Items = { _briefBox, _saveBrief },
         };
 
         _traceRow = new StackLayout
@@ -499,6 +545,7 @@ public class HistoryPanel : Panel, IPanel
                 branchRow,
                 mistRow,
                 _forwardRow,
+                briefRow,
                 _traceRow,
                 _traceStatus,
                 _suggestHint,
@@ -565,12 +612,55 @@ public class HistoryPanel : Panel, IPanel
         {
             session.CompareLookingRecordId = row.RecordId;
             session.CompareLookingLabel = LookingLabelFor(session, row.RecordId, row.Label);
+            // Seal-marked rows use the same Land path as any moment (Law 3.6).
             ApplyLand(row.RecordId, session.CompareLookingLabel, force: true, previewOnly: true);
             UpdateCompareChrome(session);
             SyncLookSealSelection(session);
             return;
         }
 
+        // Clicking a Seal tip focuses the moments that led to it (geometry on every row).
+        if (!string.IsNullOrEmpty(session.ProjectId)
+            && SealStore.TryGet(session.ProjectId!, row.RecordId, out _)
+            && !string.Equals(_sealFocusTipId, row.RecordId, StringComparison.Ordinal))
+        {
+            _sealFocusTipId = row.RecordId;
+            _suppressLookSeal = true;
+            try
+            {
+                _lookSeal.SelectedKey = row.RecordId;
+            }
+            catch
+            {
+                // dropdown may not contain key yet
+            }
+            finally
+            {
+                _suppressLookSeal = false;
+            }
+            RefreshHistory();
+            ApplyLand(row.RecordId, LookingLabelFor(session, row.RecordId, row.Label), force: true, previewOnly: true);
+            var spanN = 0;
+            try
+            {
+                var plugin = OooRhinoPlugin.Instance;
+                if (plugin.Client is not null)
+                {
+                    var hist = plugin.Client.GetHistoryAsync(session.ProjectId!, session.TimelineId)
+                        .GetAwaiter().GetResult();
+                    spanN = SealSpan.RecordIdsLeadingToTip(
+                        session.ProjectId!, row.RecordId, hist.Entries).Count;
+                }
+            }
+            catch { /* status only */ }
+
+            _status.Text =
+                $"{LookingLabelFor(session, row.RecordId, row.Label)}: {Math.Max(spanN, 1)} moment(s) that led here "
+                + "· click any row for exact geometry · (clear Seal) for full history";
+            return;
+        }
+
+        // Preview Land: Seal tips and ordinary moments share this path (all models).
         ApplyLand(row.RecordId, row.Label, force: true, previewOnly: true);
     }
 
@@ -680,17 +770,64 @@ public class HistoryPanel : Panel, IPanel
     private void OnLookSealChanged()
     {
         if (_suppressLookSeal) return;
-        if (_lookSeal.SelectedKey is not string key || key.Length == 0 || key == "_") return;
+        if (_lookSeal.SelectedKey is not string key || key.Length == 0) return;
 
         var session = DocumentSession.ForDocument(_docSerial);
-        if (!session.CompareActive) return;
+        if (string.IsNullOrEmpty(session.ProjectId)) return;
 
+        if (key == "_")
+        {
+            _sealFocusTipId = null;
+            RefreshHistory();
+            _status.Text = "Full sheet history. Pick a Seal to see the moments that led to it.";
+            return;
+        }
+
+        if (!OooRhinoFeature.LandEnabled)
+        {
+            _status.Text = "Land is off for this host model — Seal browse needs Echo Capture / Land.";
+            return;
+        }
+
+        // Focus History on the span that led to this Seal; each row Lands geometry (Law 3.6).
+        _sealFocusTipId = key;
         var label = LookingLabelFor(session, key, null);
-        session.CompareLookingRecordId = key;
-        session.CompareLookingLabel = label;
+
+        if (session.CompareActive)
+        {
+            session.CompareLookingRecordId = key;
+            session.CompareLookingLabel = label;
+            RefreshHistory();
+            ApplyLand(key, label, force: true, previewOnly: true);
+            UpdateCompareChrome(session);
+            _status.Text =
+                $"Looking: {label} · Working tip held: {session.CompareWorkingLabel ?? "tip"} "
+                + "· History shows moments that led to this Seal (click any for geometry)";
+            return;
+        }
+
+        RefreshHistory();
         ApplyLand(key, label, force: true, previewOnly: true);
-        UpdateCompareChrome(session);
-        _status.Text = $"Looking: {label} · Working tip held: {session.CompareWorkingLabel ?? "tip"}";
+        var plugin = OooRhinoPlugin.Instance;
+        var spanCount = 0;
+        try
+        {
+            if (plugin.Client is not null)
+            {
+                var hist = plugin.Client.GetHistoryAsync(session.ProjectId!, session.TimelineId)
+                    .GetAwaiter().GetResult();
+                spanCount = SealSpan.RecordIdsLeadingToTip(
+                    session.ProjectId!, key, hist.Entries).Count;
+            }
+        }
+        catch
+        {
+            spanCount = 0;
+        }
+
+        _status.Text =
+            $"{label}: {Math.Max(spanCount, 1)} moment(s) that led here · click any row for exact geometry "
+            + "· Land here to stay · Latest / (clear Seal) for full history";
     }
 
     private static string LookingLabelFor(DocumentSession session, string recordId, string? fallback)
@@ -719,7 +856,17 @@ public class HistoryPanel : Panel, IPanel
         try
         {
             _lookSeal.Items.Clear();
-            if (!session.CompareActive || string.IsNullOrEmpty(session.ProjectId))
+            // Seal picker always when Land is on (Law 3.6), not only during Compare.
+            if (!OooRhinoFeature.LandEnabled || string.IsNullOrEmpty(session.ProjectId))
+            {
+                _lookSeal.Visible = false;
+                _lookSealLabel.Visible = false;
+                return;
+            }
+
+            var seals = SealStore.ForProject(session.ProjectId!);
+            var showKnifeParent = session.IsKnifedChild && !string.IsNullOrEmpty(session.KnifeFromRecordId);
+            if (seals.Count == 0 && !showKnifeParent && !session.CompareActive)
             {
                 _lookSeal.Visible = false;
                 _lookSealLabel.Visible = false;
@@ -728,9 +875,16 @@ public class HistoryPanel : Panel, IPanel
 
             _lookSeal.Visible = true;
             _lookSealLabel.Visible = true;
-            _lookSeal.Items.Add(new ListItem { Key = "_", Text = "(pick Seal / version)" });
+            _lookSealLabel.Text = session.CompareActive ? "Look Seal:" : "Seal:";
+            _lookSeal.Items.Add(new ListItem
+            {
+                Key = "_",
+                Text = session.CompareActive
+                    ? "(pick Seal / version)"
+                    : "(clear: full history)",
+            });
 
-            foreach (var seal in SealStore.ForProject(session.ProjectId!))
+            foreach (var seal in seals)
             {
                 _lookSeal.Items.Add(new ListItem
                 {
@@ -920,13 +1074,8 @@ public class HistoryPanel : Panel, IPanel
         _compareLookParent.Visible = session.CompareActive && session.IsKnifedChild
             && !string.IsNullOrEmpty(session.KnifeFromRecordId);
         _compareRoles.Visible = session.CompareActive;
-        if (session.CompareActive)
-            PopulateLookSeals(session);
-        else
-        {
-            _lookSeal.Visible = false;
-            _lookSealLabel.Visible = false;
-        }
+        // Seal picker stays available with or without Compare (Law 3.6).
+        PopulateLookSeals(session);
         if (!session.CompareActive)
         {
             _compareRoles.Text = "";
@@ -2028,63 +2177,47 @@ public class HistoryPanel : Panel, IPanel
         }
     }
 
-    private void ApplyLand(string recordId, string label, bool force, bool previewOnly)
-
+    private LandService.LandResult? TryApplyLand(string recordId, string label, bool force, bool previewOnly)
     {
-
         var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
-
-        if (doc is null) return;
-
-
+        if (doc is null) return null;
 
         var plugin = OooRhinoPlugin.Instance;
-
-        if (plugin.Client is null) return;
-
-
+        if (plugin.Client is null) return null;
 
         var session = DocumentSession.ForDocument(_docSerial);
-
         session.LandedRecordLabel = label;
-        // Status first so scrub clicks feel alive while absolute rebuild runs.
         _status.Text = previewOnly
             ? $"Previewing {label}…"
             : $"Landing {label}…";
         RhinoApp.Wait();
 
         var result = LandService.ApplySpatial(doc, session, plugin.Client, recordId, force, previewOnly);
-
         if (!result.Ok)
-
         {
-
             _status.Text = $"Land failed: {result.Error}";
-
-            return;
-
+            return result;
         }
 
         session.ViewingRecordId = recordId;
-
-
-
-        _status.Text = session.CompareActive
-            ? FormatCompareStatus(session, label)
-            : FormatLandStatus(label, result, recordId);
+        if (!session.CompareActive)
+            _status.Text = FormatLandStatus(label, result, recordId);
+        else
+            _status.Text = FormatCompareStatus(session, label);
 
         if (force)
-
         {
-
             _suppressPreview = true;
-
             HighlightRow(recordId);
-
             _suppressPreview = false;
-
         }
 
+        return result;
+    }
+
+    private void ApplyLand(string recordId, string label, bool force, bool previewOnly)
+    {
+        TryApplyLand(recordId, label, force, previewOnly);
     }
 
 
@@ -2332,8 +2465,18 @@ public class HistoryPanel : Panel, IPanel
             _suppressPreview = true;
             try
             {
-                _grid.DataStore = history.Entries
+                IReadOnlyList<string>? sealSpan = null;
+                if (!string.IsNullOrEmpty(_sealFocusTipId) && !string.IsNullOrEmpty(session.ProjectId))
+                {
+                    sealSpan = SealSpan.RecordIdsLeadingToTip(
+                        session.ProjectId!,
+                        _sealFocusTipId!,
+                        history.Entries);
+                }
+
+                var rows = history.Entries
                     .Where(e => !SelfLearnService.IsInternalTimelineLabel(e.Label))
+                    .Where(e => sealSpan is null || SealSpan.IsInSpan(sealSpan, e.RecordId))
                     .Select(e =>
                 {
                     var label = string.IsNullOrWhiteSpace(e.Label) ? e.RecordId : e.Label!;
@@ -2356,6 +2499,11 @@ public class HistoryPanel : Panel, IPanel
                     var sealName = SealStore.NameFor(session.ProjectId!, e.RecordId);
                     if (!string.IsNullOrEmpty(sealName))
                         label = $"◆ {sealName} · {label}";
+                    else if (sealSpan is not null
+                        && string.Equals(e.RecordId, _sealFocusTipId, StringComparison.Ordinal))
+                        label = "◆ tip · " + label;
+                    else if (sealSpan is not null)
+                        label = "· " + label;
 
                     return new HistoryRow
                     {
@@ -2366,11 +2514,15 @@ public class HistoryPanel : Panel, IPanel
                     };
                 }).ToList();
 
+                _grid.DataStore = rows;
+
                 if (OooRhinoFeature.ForwardEnabled)
                     RefreshOrwdSuggestions();
 
                 if (!string.IsNullOrEmpty(viewing))
                     HighlightRow(viewing);
+                else if (!string.IsNullOrEmpty(_sealFocusTipId))
+                    HighlightRow(_sealFocusTipId!);
             }
             finally
             {
@@ -2523,12 +2675,18 @@ public class HistoryPanel : Panel, IPanel
         _returnToMain.Visible = explore;
         _knife.Visible = echo;
         _zip.Visible = echo;
-        _seal.Visible = echo;
+        // Seal names moments after ORWD Accept (and Echo milestones). Keep on for ORWD alone.
+        _seal.Visible = echo || forward;
+        _sealName.Visible = echo || forward;
         _compare.Visible = echo;
         _fork.Visible = echo;
         _refreshSuggest.Visible = forward;
         _suggestGrid.Visible = forward;
         _suggestHint.Visible = forward;
+        _acceptSuggest.Visible = forward;
+        _rejectSuggest.Visible = forward;
+        _briefBox.Visible = forward;
+        _saveBrief.Visible = forward;
         _land.Visible = OooRhinoFeature.LandEnabled;
         _landSaved.Visible = OooRhinoFeature.LandEnabled;
         _land.Enabled = OooRhinoFeature.LandEnabled;
@@ -2594,43 +2752,236 @@ public class HistoryPanel : Panel, IPanel
 
         if (row.Id == "structural-new-explore" || applyAs == "explore_only")
         {
+            ClearPendingOrwdProposal();
             OnNewExplore();
             return;
         }
 
         if (row.Id == "structural-set-brief" || applyAs == "brief")
         {
-            _status.Text = row.Hint.Length > 0 ? row.Hint : row.Label;
-            RhinoApp.WriteLine($"OOO ORWD: {row.Label} - set intent via Esi /orwd/brief or web explore.");
+            ClearPendingOrwdProposal();
+            _briefBox.Focus();
+            _status.Text = "Type what you are building (e.g. house massing), then Save brief.";
             return;
         }
 
         var evidence = row.Evidence.Length > 0 ? row.Evidence[0] : null;
         if (string.IsNullOrEmpty(evidence))
         {
-            _status.Text = $"ORWD: {row.Label} - no evidence record to rebuild";
+            ClearPendingOrwdProposal();
+            _status.Text = $"ORWD: {row.Label} - no evidence record (not geometry-ready)";
             return;
         }
 
-        // Cursor-for-geometry: open explore sandbox, then rebuild canvas from evidence.
-        if (applyAs != "preview")
+        if (!row.GeometryReady)
         {
-            if (!EnsureOrwdExploreForSuggest(row.Label, out var exploreErr))
-            {
-                _status.Text = exploreErr;
-                return;
-            }
+            ClearPendingOrwdProposal();
+            _status.Text = $"ORWD: {row.Label} - hollow proposal (no rebuildable geometry). Keep modeling or pick another row.";
+            return;
         }
 
-        var previewOnly = applyAs == "preview";
-        ApplyLand(evidence, row.Label, force: true, previewOnly: previewOnly);
-        _status.Text = previewOnly
-            ? $"ORWD preview: {row.Label}"
-            : $"ORWD visual next on explore: {row.Label}";
+        var session = DocumentSession.ForDocument(_docSerial);
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        _orwdPreviewRestoreRecordId =
+            session.ViewingRecordId
+            ?? session.LandedRecordId
+            ?? session.TimelineHead;
+        _orwdPendingScope = doc is not null ? ScopeCapture.ActiveScopeFromSelection(doc) : null;
+
+        var result = TryApplyLand(evidence, row.Label, force: true, previewOnly: true);
+        if (result is null || !result.Value.Ok)
+        {
+            ClearPendingOrwdProposal();
+            return;
+        }
+
+        _orwdPreviewApplied = result.Value.Applied;
+        _orwdPreviewSkipped = result.Value.Skipped;
+        _pendingOrwdProposal = row;
+
+        var quality = FormatOrwdLandQuality(result.Value);
+        var scopeLine = string.IsNullOrWhiteSpace(_orwdPendingScope)
+            ? ""
+            : $" · scope {_orwdPendingScope}";
+        var acceptOk = result.Value.Applied > 0 || result.Value.Skipped == 0;
+        _acceptSuggest.Enabled = acceptOk;
+        _rejectSuggest.Enabled = true;
+
+        if (!acceptOk)
+        {
+            _status.Text =
+                $"ORWD visual aid incomplete: {row.Label} ({quality}). Reject or pick another - Accept blocked.";
+            return;
+        }
+
+        _status.Text =
+            $"ORWD visual aid: {row.Label} ({quality}){scopeLine}. Accept to keep on explore, Reject to restore, then Seal.";
         if (!string.IsNullOrEmpty(row.Hint))
             RhinoApp.WriteLine($"OOO ORWD: {row.Hint}");
-        if (!previewOnly)
-            RefreshHistory();
+    }
+
+    private void OnAcceptOrwdProposal()
+    {
+        if (_pendingOrwdProposal is not SuggestRow row)
+        {
+            _status.Text = "Select a Visual next row first (preview), then Accept.";
+            return;
+        }
+
+        if (!row.GeometryReady)
+        {
+            _status.Text = "This proposal is not geometry-ready. Reject or pick another.";
+            return;
+        }
+
+        var evidence = row.Evidence.Length > 0 ? row.Evidence[0] : null;
+        if (string.IsNullOrEmpty(evidence))
+        {
+            _status.Text = $"ORWD: {row.Label} - no evidence to accept";
+            return;
+        }
+
+        if (_orwdPreviewApplied == 0 && _orwdPreviewSkipped > 0)
+        {
+            _status.Text = "Accept blocked: preview had no rebuildable geometry (pool misses).";
+            return;
+        }
+
+        if (!EnsureOrwdExploreForSuggest(row.Label, out var exploreErr))
+        {
+            _status.Text = exploreErr;
+            return;
+        }
+
+        var result = TryApplyLand(evidence, row.Label, force: true, previewOnly: false);
+        if (result is null || !result.Value.Ok)
+            return;
+
+        var quality = FormatOrwdLandQuality(result.Value);
+        var scopeLine = string.IsNullOrWhiteSpace(_orwdPendingScope)
+            ? ""
+            : $" · scope {_orwdPendingScope}";
+        _status.Text =
+            $"ORWD accepted on explore: {row.Label} ({quality}){scopeLine}. Seal this moment to name it.";
+        if (string.IsNullOrWhiteSpace(_sealName.Text))
+            _sealName.Text = TruncateSealName(row.Label);
+        _sealName.Focus();
+        ClearPendingOrwdProposal();
+        RefreshHistory();
+        RefreshOrwdSuggestions();
+    }
+
+    private void OnRejectOrwdProposal()
+    {
+        if (_pendingOrwdProposal is null && string.IsNullOrEmpty(_orwdPreviewRestoreRecordId))
+        {
+            _status.Text = "Nothing to reject.";
+            return;
+        }
+
+        var restoreId = _orwdPreviewRestoreRecordId;
+        ClearPendingOrwdProposal();
+
+        if (string.IsNullOrEmpty(restoreId))
+        {
+            _status.Text = "ORWD preview rejected (no restore tip).";
+            return;
+        }
+
+        var result = TryApplyLand(restoreId, "ORWD reject restore", force: true, previewOnly: false);
+        if (result is null || !result.Value.Ok)
+            return;
+
+        _status.Text = $"ORWD rejected - canvas restored ({FormatOrwdLandQuality(result.Value)}).";
+        RefreshHistory();
+    }
+
+    private void ClearPendingOrwdProposal()
+    {
+        _pendingOrwdProposal = null;
+        _orwdPreviewRestoreRecordId = null;
+        _orwdPendingScope = null;
+        _orwdPreviewApplied = 0;
+        _orwdPreviewSkipped = 0;
+        _acceptSuggest.Enabled = false;
+        _rejectSuggest.Enabled = false;
+    }
+
+    private static string FormatOrwdLandQuality(LandService.LandResult result)
+    {
+        if (result.Skipped > 0)
+            return $"{result.Applied} applied, {result.Skipped} missing";
+        if (result.Hidden > 0)
+            return $"{result.Applied} applied, {result.Hidden} hidden";
+        return $"{result.Applied} applied";
+    }
+
+    private static string TruncateSealName(string label)
+    {
+        var s = label.Trim();
+        if (s.Length <= 48) return s;
+        return s.Substring(0, 47) + "…";
+    }
+
+    private void OnSaveOrwdBrief()
+    {
+        var intent = (_briefBox.Text ?? "").Trim();
+        if (intent.Length == 0)
+        {
+            _status.Text = "Enter a brief first (what are you building?).";
+            _briefBox.Focus();
+            return;
+        }
+
+        if (!OooRhinoFeature.ForwardEnabled)
+        {
+            _status.Text = "ORWD is off for this host model.";
+            return;
+        }
+
+        var session = DocumentSession.ForDocument(_docSerial);
+        if (string.IsNullOrEmpty(session.ProjectId))
+        {
+            _status.Text = "Connect first (OooConnect).";
+            return;
+        }
+
+        var esiProjectId = EsiPlatformClient.ResolveEsiProjectId(session.ProjectId, session.EsiProjectId);
+        if (string.IsNullOrWhiteSpace(esiProjectId) || !EsiPlatformClient.IsConfigured)
+        {
+            _status.Text = "ORWD brief needs Esi sign-in and a linked vault.";
+            return;
+        }
+
+        _status.Text = "Saving brief…";
+        var capturedEsi = esiProjectId;
+        var capturedIntent = intent;
+        _ = System.Threading.Tasks.Task.Run(async () =>
+        {
+            try
+            {
+                var ok = await EsiPlatformClient
+                    .SaveOrwdBriefAsync(capturedEsi, capturedIntent, CadHostTool.Rhino, helpMode: "3d")
+                    .ConfigureAwait(false);
+                RhinoApp.InvokeOnUiThread(new Action(() =>
+                {
+                    if (!ok)
+                    {
+                        _status.Text = "Could not save brief. Check ORWD entitlement and try again.";
+                        return;
+                    }
+                    _status.Text = $"Brief saved: \"{TruncateSealName(capturedIntent)}\". Refreshing Visual next…";
+                    RefreshOrwdSuggestions();
+                }));
+            }
+            catch (Exception ex)
+            {
+                RhinoApp.InvokeOnUiThread(new Action(() =>
+                {
+                    _status.Text = $"Save brief failed: {ex.Message}";
+                }));
+            }
+        });
     }
 
     /// <summary>Open (or keep) an explore sheet so visual next never mutates main.</summary>
@@ -2704,21 +3055,36 @@ public class HistoryPanel : Panel, IPanel
                 var bundle = await EsiPlatformClient
                     .FetchOrwdSuggestBundleAsync(capturedEsi, branch, CadHostTool.Rhino, scope)
                     .ConfigureAwait(false);
+                var brief = await EsiPlatformClient
+                    .FetchOrwdBriefAsync(capturedEsi, scope, CadHostTool.Rhino)
+                    .ConfigureAwait(false);
                 var candidates = bundle.Candidates;
-                var rows = candidates.Select(c => new SuggestRow
+                var rows = candidates.Select(c =>
                 {
-                    Id = c.Id,
-                    Label = c.Label,
-                    Cad = string.IsNullOrWhiteSpace(c.ProposedChangeClass)
-                        ? (c.Tool ?? CadHostTool.Rhino)
-                        : $"{c.Tool ?? CadHostTool.Rhino} · {c.ProposedChangeClass}",
-                    Hint = c.PreviewHint ?? c.Rationale ?? "",
-                    Evidence = c.EvidenceRecordIds ?? Array.Empty<string>(),
-                    ApplyAs = string.IsNullOrWhiteSpace(c.ApplyAs) ? "explore_rebuild" : c.ApplyAs!,
-                    Visual = !string.IsNullOrWhiteSpace(c.PreviewUrl)
-                        ? "thumb"
-                        : (c.EvidenceRecordIds is { Length: > 0 } ? "geom" : "-"),
-                    PreviewUrl = c.PreviewUrl,
+                    var evidence = c.EvidenceRecordIds ?? Array.Empty<string>();
+                    var applyAs = string.IsNullOrWhiteSpace(c.ApplyAs) ? "explore_rebuild" : c.ApplyAs!;
+                    var ready = c.GeometryReady
+                        ?? (evidence.Length > 0
+                            && (applyAs == "explore_rebuild" || applyAs == "preview"));
+                    var visual = !ready
+                        ? "hollow"
+                        : !string.IsNullOrWhiteSpace(c.PreviewUrl)
+                            ? "thumb"
+                            : "geom";
+                    return new SuggestRow
+                    {
+                        Id = c.Id,
+                        Label = c.Label,
+                        Cad = string.IsNullOrWhiteSpace(c.ProposedChangeClass)
+                            ? (c.Tool ?? CadHostTool.Rhino)
+                            : $"{c.Tool ?? CadHostTool.Rhino} · {c.ProposedChangeClass}",
+                        Hint = c.PreviewHint ?? c.Rationale ?? "",
+                        Evidence = evidence,
+                        ApplyAs = applyAs,
+                        GeometryReady = ready,
+                        Visual = visual,
+                        PreviewUrl = c.PreviewUrl,
+                    };
                 }).ToList();
 
                 var phaseHint = bundle.OnboardingHint;
@@ -2731,6 +3097,9 @@ public class HistoryPanel : Panel, IPanel
 
                 RhinoApp.InvokeOnUiThread(new Action(() =>
                 {
+                    if (brief is not null && !string.IsNullOrWhiteSpace(brief.IntentText)
+                        && string.IsNullOrWhiteSpace(_briefBox.Text))
+                        _briefBox.Text = brief.IntentText;
                     _suggestGrid.DataStore = rows;
                     if (rows.Count == 0)
                     {
@@ -2741,7 +3110,8 @@ public class HistoryPanel : Panel, IPanel
                     _suggestHint.Text = (phaseHint ?? $"ORWD visual next ({rows.Count})")
                         + helpLine
                         + scopeLine
-                        + " - click a row to rebuild on explore (main stays put).";
+                        + " - click visual aid, Accept / Reject, then Seal. hollow = not geometry-ready.";
+                    ClearPendingOrwdProposal();
                 }));
             }
             catch (Exception ex)
@@ -2764,6 +3134,7 @@ public class HistoryPanel : Panel, IPanel
         public string Visual { get; set; } = "-";
         public string? PreviewUrl { get; set; }
         public string ApplyAs { get; set; } = "explore_rebuild";
+        public bool GeometryReady { get; set; }
         public string[] Evidence { get; set; } = Array.Empty<string>();
     }
 

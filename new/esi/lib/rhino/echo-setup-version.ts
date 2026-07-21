@@ -1,6 +1,5 @@
-/** Bump when EchoSetup auth / Rhino-boot behavior changes — check /api/rhino/setup/version after deploy. */
-/** retrigger deploy: offline sync on main */
-export const ECHO_SETUP_VERSION = "1.5.53";
+/** Bump when EchoSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
+export const ECHO_SETUP_VERSION = "1.5.54";
 
 export const ECHO_SETUP_INSTALL_METHOD = "registry-first" as const;
 

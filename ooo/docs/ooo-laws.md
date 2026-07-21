@@ -48,6 +48,7 @@ If a host cannot land exact state at a moment, it is **not** Echo-complete for t
 3. **Land is undoable** in the host where the API allows (Rhino undo record; Illustrator: user Undo after land).
 4. **After land, rebaseline** host tracking so capture does not emit spurious create/delete.
 5. **Return to latest** must always be available (`Latest` button / command).
+6. **Seal Land identity (all models):** A Seal tip **is** a moment. Selecting a Seal opens the **span of moments that led to it**; selecting the Seal tip or any moment in that span must use the **same Land / preview-Land path** as selecting a History row. No Seal-only hollow viewer. Soft-auto / crash Seals obey the same rule for their synced tip. Hosts with Echo Capture (Solo Echo, Pair, Trio, All) all follow this; Mist Checkpoint remains Mist publish, not a substitute Land.
 
 ---
 
@@ -55,10 +56,11 @@ If a host cannot land exact state at a moment, it is **not** Echo-complete for t
 
 1. **Newest-first list** with time + label per moment.
 2. **Scroll** when history grows (buttons or native scrollbar).
-3. **Select a row** → **preview** that moment on canvas (scrub step-by-step through the process).
+3. **Select a row** → **preview** that moment on canvas (scrub step-by-step through the process). Sealed tips show a Seal mark; selecting them still previews geometry.
 4. **Land here** commits the preview; **Latest** returns to the newest moment.
 5. **Show state** — `[viewing]` while previewing; `[landed]` after commit.
-5. **Auto-refresh** after capture submit (user should not need manual Refresh to see new moments).
+6. **Auto-refresh** after capture submit (user should not need manual Refresh to see new moments).
+7. **Seal picker** (Look Seal / Seal list) → filter History to moments that led to that Seal, then same preview Land as a row click (with or without Compare). Clicking a ◆ Seal row in History does the same.
 
 ---
 
