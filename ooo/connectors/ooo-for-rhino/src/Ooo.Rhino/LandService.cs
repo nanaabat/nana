@@ -20,7 +20,38 @@ public static class LandService
         bool previewOnly = false)
     {
         if (string.IsNullOrEmpty(session.ProjectId))
-            return LandResult.Fail("Not connected — run OooConnect.");
+            return LandResult.Fail("Not connected - run OooConnect.");
+
+        var vaultId = session.ProjectId!;
+        var requestedId = atRecordId;
+        atRecordId = IdRemapStore.ResolveRecord(vaultId, atRecordId);
+
+        // Remap + journal gate: do not Land a head that only exists in the local queue.
+        if (OfflineQueueStatus.IsLocalOnlyRecord(vaultId, atRecordId)
+            || OfflineQueueStatus.IsLocalOnlyRecord(vaultId, requestedId))
+        {
+            EsiPlatformClient.EmitFireAndForget("offline.land_blocked_local_only", new Dictionary<string, object>
+            {
+                ["vault_id"] = vaultId,
+                ["record_id"] = requestedId ?? "",
+                ["resolved_id"] = atRecordId ?? "",
+            });
+            return LandResult.Fail(
+                "This head is local-only (still queued). Click Retry sync, then Land again.");
+        }
+
+        // Machine B / pending_blobs: every content_hash on this record must be on Core (or uploadable).
+        if (!OfflineGapGuards.EnsurePoolCompleteForLandAsync(client, vaultId, atRecordId)
+                .GetAwaiter().GetResult())
+        {
+            EsiPlatformClient.EmitFireAndForget("offline.land_blocked_pending_blobs", new Dictionary<string, object>
+            {
+                ["vault_id"] = vaultId,
+                ["record_id"] = atRecordId ?? "",
+            });
+            return LandResult.Fail(
+                "This record is missing geometry blobs on Core. Click Retry sync, then Land again.");
+        }
 
         if (!force && string.Equals(session.LandedRecordId, atRecordId, StringComparison.Ordinal))
             return new LandResult(true, 0, 0, atRecordId, null);
@@ -119,6 +150,37 @@ public static class LandService
                     var entity = kvp.Value;
                     var matrix = entity.Transform.Matrix!;
 
+                    // MEMORY #6: block definition blobs → InstanceDefinition + instance place.
+                    if (string.Equals(
+                            entity.Geometry?.Ref?.Format,
+                            BlockDefinitionBlob.Format,
+                            StringComparison.Ordinal))
+                    {
+                        var placed = TryLandBlockInstance(
+                            doc, session, client, node, entity, matrix, ref rebuiltFromPool);
+                        if (placed == Guid.Empty)
+                        {
+                            skipped++;
+                            continue;
+                        }
+
+                        applied++;
+                        keptGuids.Add(placed);
+                        if (doc.Objects.FindId(placed) is { IsDeleted: false } realizedInst)
+                        {
+                            var baseline = session.GetAppearanceBaseline(node) ?? AppearanceState.NeutralBaseline();
+                            AppearanceState.ApplyAtRecord(
+                                doc, realizedInst, entity.Appearance.Properties, baseline, landMode: true);
+                            RestoreOrClearRenderMaterial(doc, session, client, realizedInst, node, entity);
+                            session.SetAppearanceSnapshot(node, AppearanceState.Snapshot(realizedInst));
+                            session.SetMaterialFingerprint(node, MaterialAsset.Fingerprint(realizedInst));
+                            session.SetMaterialJson(node, entity.Appearance.Properties.TryGetValue("material", out var m)
+                                ? m.GetRawText()
+                                : "null");
+                        }
+                        continue;
+                    }
+
                     var genesis = GetGenesisGeometry(
                         doc, session, client, node, entity, atRecordId, out var attrs, ref rebuiltFromPool);
                     if (genesis is null)
@@ -157,8 +219,8 @@ public static class LandService
 
                         session.SetAppearanceSnapshot(node, AppearanceState.Snapshot(realized));
                         session.SetMaterialFingerprint(node, MaterialAsset.Fingerprint(realized));
-                        session.SetMaterialJson(node, entity.Appearance.Properties.TryGetValue("material", out var m)
-                            ? m.GetRawText()
+                        session.SetMaterialJson(node, entity.Appearance.Properties.TryGetValue("material", out var m2)
+                            ? m2.GetRawText()
                             : "null");
 
                         CaptureService.RefreshGeometryFingerprintAfterLand(
@@ -246,6 +308,51 @@ public static class LandService
             session.SuppressCapture = false;
             session.MaterialCaptureSuspended = false;
         }
+    }
+
+    private static Guid TryLandBlockInstance(
+        RhinoDoc doc,
+        DocumentSession session,
+        OooHttpClient client,
+        string node,
+        SpatialEntityDto entity,
+        double[] matrix,
+        ref int rebuiltFromPool)
+    {
+        var hash = entity.GeometryContentHash;
+        if (string.IsNullOrWhiteSpace(hash) || string.IsNullOrEmpty(session.ProjectId))
+            return Guid.Empty;
+
+        byte[]? bytes = null;
+        if (LocalGeometryPool.TryGet(session.ProjectId!, hash!, out var local) && local.Length > 0)
+            bytes = local;
+        else
+        {
+            try
+            {
+                bytes = client.PoolGetAsync(session.ProjectId!, hash!).GetAwaiter().GetResult();
+                if (bytes is { Length: > 0 })
+                    LocalGeometryPool.Put(session.ProjectId!, hash!, bytes);
+            }
+            catch (Exception ex)
+            {
+                OooLog.Debug($"OOO Land block fetch failed for {node} ({ex.Message}).");
+                return Guid.Empty;
+            }
+        }
+
+        if (bytes is null || bytes.Length == 0) return Guid.Empty;
+
+        var idefIndex = BlockDefinitionBlob.ImportDefinition(doc, bytes, preferredName: $"ooo_{node}");
+        if (idefIndex < 0) return Guid.Empty;
+
+        var worldXf = RhinoTransformUtil.FromMatrix(matrix);
+        var id = BlockDefinitionBlob.AddInstance(doc, idefIndex, worldXf, attrs: null);
+        if (id == Guid.Empty) return Guid.Empty;
+
+        rebuiltFromPool++;
+        session.SetObject(id, node, matrix);
+        return id;
     }
 
     /// <summary>

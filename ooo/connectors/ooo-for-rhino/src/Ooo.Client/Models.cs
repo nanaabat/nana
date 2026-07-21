@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace Ooo.Client;
@@ -31,6 +33,84 @@ public sealed class SubmitRecordResponse
 
     [JsonPropertyName("timeline_head")]
     public string TimelineHead { get; set; } = "";
+
+    [JsonPropertyName("concurrent")]
+    public bool Concurrent { get; set; }
+
+    [JsonPropertyName("auto_fork_timeline")]
+    public string? AutoForkTimeline { get; set; }
+
+    [JsonPropertyName("forked_from")]
+    public string? ForkedFrom { get; set; }
+
+    [JsonPropertyName("original_timeline")]
+    public string? OriginalTimeline { get; set; }
+
+    [JsonPropertyName("original_timeline_head")]
+    public string? OriginalTimelineHead { get; set; }
+
+    [JsonPropertyName("code")]
+    public string? Code { get; set; }
+}
+
+public sealed class SyncPushRequest
+{
+    [JsonPropertyName("peer_id")]
+    public string PeerId { get; set; } = "";
+
+    [JsonPropertyName("timeline_id")]
+    public string TimelineId { get; set; } = "tl_main";
+
+    [JsonPropertyName("records")]
+    public JsonElement[] Records { get; set; } = Array.Empty<JsonElement>();
+
+    [JsonPropertyName("blobs")]
+    public SyncBlobPart[] Blobs { get; set; } = Array.Empty<SyncBlobPart>();
+}
+
+public sealed class SyncBlobPart
+{
+    [JsonPropertyName("content_hash")]
+    public string ContentHash { get; set; } = "";
+
+    [JsonPropertyName("bytes_b64")]
+    public string BytesB64 { get; set; } = "";
+}
+
+public sealed class SyncPushResponse
+{
+    [JsonPropertyName("ack_cursor")]
+    public string? AckCursor { get; set; }
+
+    [JsonPropertyName("accepted_record_ids")]
+    public string[] AcceptedRecordIds { get; set; } = Array.Empty<string>();
+
+    [JsonPropertyName("remapped_ids")]
+    public Dictionary<string, string>? RemappedIds { get; set; }
+}
+
+public sealed class SyncPullRequest
+{
+    [JsonPropertyName("peer_id")]
+    public string PeerId { get; set; } = "";
+
+    [JsonPropertyName("timeline_id")]
+    public string TimelineId { get; set; } = "tl_main";
+
+    [JsonPropertyName("since_cursor")]
+    public string? SinceCursor { get; set; }
+}
+
+public sealed class SyncPullResponse
+{
+    [JsonPropertyName("records")]
+    public JsonElement[] Records { get; set; } = Array.Empty<JsonElement>();
+
+    [JsonPropertyName("cursor")]
+    public string? Cursor { get; set; }
+
+    [JsonPropertyName("missing_blob_hashes")]
+    public string[] MissingBlobHashes { get; set; } = Array.Empty<string>();
 }
 
 public sealed class HistoryResponse
