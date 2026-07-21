@@ -368,6 +368,10 @@ public static class ConnectService
                 OooDocumentIdentity.Stamp(doc, projectId, endpoint, doc.Path);
 
             // Recovery journal: remember this session so a future Untitled/crashed file can find it.
+            // Read prior row first so crash soft-seal can see ClosedCleanly before we rewrite.
+            var priorJournal = SessionJournal.ReadRecent(50).FirstOrDefault(e =>
+                string.Equals(e.ProjectId, projectId, StringComparison.Ordinal));
+
             SessionJournal.Record(new SessionJournal.Entry
             {
                 ProjectId = projectId,
@@ -378,7 +382,10 @@ public static class ConnectService
                 TimelineHead = session.TimelineHead,
                 RecordCount = history.Entries.Length,
                 ClosedCleanly = false,
+                AutoSealedRecordId = priorJournal?.AutoSealedRecordId,
             });
+
+            SoftSealService.TryAutoSealUncleanTip(session, priorJournal, doc);
 
             HistoryPanelHost.RefreshAll();
             return Result.Success;

@@ -4,7 +4,7 @@ Product model for Echo (Rhino first; all CAD hosts later).
 **Status:** Planning + language locked (ADR-016). Implementation follows A→C.  
 **Trace** (trace-paper host model) is a separate Echo-family product. Do not use “trace” for files. See [trace-model](trace-model.md) · [ADR-017](decisions/017-trace-paper-overlay.md).
 
-Related: [ADR-016](decisions/016-echo-sheet-knife-seal-compare.md) · [echo-host-contract](echo-host-contract.md) · [echo-zip](echo-zip.md) · [design-family-model](design-family-model.md)
+Related: [ADR-016](decisions/016-echo-sheet-knife-seal-compare.md) · [ADR-018](decisions/018-echo-seal-object.md) · [echo-host-contract](echo-host-contract.md) · [echo-zip](echo-zip.md) · [design-family-model](design-family-model.md)
 
 ---
 
@@ -88,6 +88,8 @@ Failure to package tip geometry = Fork fails (no hollow vault).
 
 ### Phase A
 - Seal tip (+ quiet optional soft-auto later) - **in Rhino History + `OooSeal`**
+- Soft-auto Seal on unclean Rhino exit (crash): on reconnect / crash recover, tip is sealed as kind=`crash` (`Auto · recovered …`, promise=`last_synced_tip`). Browse / rename / promote / dismiss on Esi `/echo/seals`. First-class row in `ooo_echo_seals` + Core marker pin ([ADR-018](decisions/018-echo-seal-object.md)).
+- Nudge Seal before Knife when tip not already sealed (quiet, skippable if already sealed).
 - Compare: selected moment / Seal vs Now (Looking read-only) - **one viewport + Looking/Working labels (`OooCompare`)**. Same-sheet Seals and versions are first-class Looking targets (`Look Seal`). Knife adds a second window for parent tip vs knife tip.
 - Glossary + panel copy: Sheet, not Trace - **done**
 - ForkPackage + foreign license/credit on Esi - **shipped (gate + credit + host package)** ([fork-package.md](fork-package.md), migration `20260715160000_fork_package.sql`)

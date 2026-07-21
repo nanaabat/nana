@@ -38,6 +38,8 @@ internal static class SessionJournal
         [JsonPropertyName("geometry_recoverable")] public bool GeometryRecoverable { get; set; }
         [JsonPropertyName("updated_at")] public string UpdatedAt { get; set; } = "";
         [JsonPropertyName("closed_cleanly")] public bool ClosedCleanly { get; set; }
+        /// <summary>Last tip soft-sealed after an unclean exit (crash). Avoids double auto-seal.</summary>
+        [JsonPropertyName("auto_sealed_record_id")] public string? AutoSealedRecordId { get; set; }
     }
 
     internal static void Record(Entry entry)
@@ -85,6 +87,7 @@ internal static class SessionJournal
                 RecordCount = recent.RecordCount,
                 LocalSnapshotCount = recent.LocalSnapshotCount,
                 GeometryRecoverable = recent.GeometryRecoverable,
+                AutoSealedRecordId = recent.AutoSealedRecordId,
             };
 
         if (!string.IsNullOrWhiteSpace(timelineHead))
@@ -148,7 +151,35 @@ internal static class SessionJournal
             RecordCount = recent.RecordCount,
             LocalSnapshotCount = recent.LocalSnapshotCount,
             GeometryRecoverable = recent.GeometryRecoverable,
+            AutoSealedRecordId = recent.AutoSealedRecordId,
             ClosedCleanly = true,
+        });
+    }
+
+    /// <summary>
+    /// Crash soft-seal covered this tip. Marks the unclean episode resolved so a later
+    /// Connect in the same session does not seal again. The next capture sets unclean again.
+    /// </summary>
+    internal static void MarkAutoSealed(string projectId, string recordId)
+    {
+        if (string.IsNullOrWhiteSpace(projectId) || string.IsNullOrWhiteSpace(recordId)) return;
+        var recent = ReadRecent(50).FirstOrDefault(e =>
+            string.Equals(e.ProjectId, projectId, StringComparison.Ordinal));
+        if (recent is null) return;
+
+        Record(new Entry
+        {
+            ProjectId = projectId,
+            Endpoint = recent.Endpoint,
+            DocName = recent.DocName,
+            DocPath = recent.DocPath,
+            DocUid = recent.DocUid,
+            TimelineHead = recent.TimelineHead,
+            RecordCount = recent.RecordCount,
+            LocalSnapshotCount = recent.LocalSnapshotCount,
+            GeometryRecoverable = recent.GeometryRecoverable,
+            ClosedCleanly = true,
+            AutoSealedRecordId = recordId,
         });
     }
 }
