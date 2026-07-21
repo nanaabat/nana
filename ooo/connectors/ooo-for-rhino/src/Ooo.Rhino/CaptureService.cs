@@ -33,6 +33,14 @@ public static class CaptureService
         !string.IsNullOrWhiteSpace(commandName)
         && commandName.IndexOf("Undo", StringComparison.OrdinalIgnoreCase) >= 0;
 
+    private static bool IsClipboardNonEdit(string? commandName)
+    {
+        if (string.IsNullOrWhiteSpace(commandName)) return false;
+        return commandName.Equals("CopyToClipboard", StringComparison.OrdinalIgnoreCase)
+               || commandName.Equals("CutToClipboard", StringComparison.OrdinalIgnoreCase)
+               || commandName.Equals("CopyToClipboardData", StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>
     /// Trim/Boolean/Split/Delete replace or consume geometry — only trust Rhino's ReplaceRhinoObject
     /// signal (ReshapeWatch), not a blanket pre-command survivor scan (that floods false reshapes).
@@ -283,6 +291,14 @@ public static class CaptureService
                     RhinoApp.WriteLine(
                         "OOO: transform not captured — no geometry change detected (cancelled or zero distance).");
                 }
+                return;
+            }
+
+            // Clipboard copy/cut must not invent remove/reshape moments (false tip races Paste).
+            if (IsClipboardNonEdit(commandName) && creates.Count == 0 && moves.Count == 0)
+            {
+                RhinoApp.WriteLine(
+                    "OOO: clipboard copy/cut left the model unchanged — not recorded as a History moment.");
                 return;
             }
 

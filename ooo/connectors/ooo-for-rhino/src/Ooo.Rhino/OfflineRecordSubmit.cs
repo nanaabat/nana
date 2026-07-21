@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Net.Http;
 using System.Text.Json;
 using Ooo.Client;
@@ -17,7 +18,7 @@ internal static class OfflineRecordSubmit
         public bool Queued { get; init; }
         public string RecordId { get; init; } = "";
         public string TimelineHead { get; init; } = "";
-        public SubmitRecordResponse? Response { get; init; }
+        public SubmitRecordResponse? Response { get; set; }
     }
 
     public static Result TrySubmit(
@@ -43,6 +44,16 @@ internal static class OfflineRecordSubmit
         try
         {
             var resp = client.SubmitRecordAsync(projectId, payload).GetAwaiter().GetResult();
+            // Only auto-rebase solo false-concurrent (stale tip). Intentional past-edit keeps
+            // LandedRecordId set and must stay on ADR-006 fork / merge UX.
+            if (resp.Concurrent
+                && !string.IsNullOrWhiteSpace(resp.AutoForkTimeline)
+                && string.IsNullOrEmpty(session.LandedRecordId)
+                && TryRebaseOntoTip(client, session, projectId, payload, resp, out var rebased))
+            {
+                resp = rebased!;
+            }
+
             if (resp.Concurrent
                 && !string.IsNullOrWhiteSpace(resp.AutoForkTimeline))
             {
@@ -76,6 +87,101 @@ internal static class OfflineRecordSubmit
                 $"OOO: Queued locally - {ex.Message}. {OfflineQueueStatus.StatusLine(projectId)}");
             return new Result { Queued = true, RecordId = recordId, TimelineHead = recordId };
         }
+    }
+
+    /// <summary>
+    /// Solo false-concurrent: client tip lagged our own last moment (Copy → Paste, History scrub).
+    /// Retry once on the original timeline with predecessor = current tip. Real multi-actor
+    /// conflicts still fork (second attempt also concurrent).
+    /// </summary>
+    private static bool TryRebaseOntoTip(
+        OooHttpClient client,
+        DocumentSession session,
+        string projectId,
+        JsonElement payload,
+        SubmitRecordResponse first,
+        out SubmitRecordResponse? rebased)
+    {
+        rebased = null;
+        var originalTimeline = first.OriginalTimeline
+            ?? session.TimelineId
+            ?? "tl_main";
+        if (originalTimeline.StartsWith("tl_concurrent_", StringComparison.Ordinal))
+            return false;
+
+        string? tip = first.OriginalTimelineHead;
+        try
+        {
+            var hist = client.GetHistoryAsync(projectId, originalTimeline).GetAwaiter().GetResult();
+            if (!string.IsNullOrWhiteSpace(hist.TimelineHead))
+                tip = hist.TimelineHead;
+        }
+        catch
+        {
+            // use OriginalTimelineHead from first response
+        }
+
+        if (string.IsNullOrWhiteSpace(tip)) return false;
+        if (string.Equals(tip, first.ForkedFrom, StringComparison.Ordinal)) return false;
+
+        try
+        {
+            var retryPayload = WithPredecessorAndTimeline(payload, tip!, originalTimeline);
+            var second = client.SubmitRecordAsync(projectId, retryPayload).GetAwaiter().GetResult();
+            if (second.Concurrent) return false;
+
+            session.TimelineId = originalTimeline;
+            session.TimelineHead = second.TimelineHead ?? tip;
+            RhinoApp.WriteLine(
+                "OOO: tip had moved (your own earlier moment). Appended on main instead of forking.");
+            EsiPlatformClient.EmitFireAndForget("offline.concurrent_rebase_ok", new Dictionary<string, object>
+            {
+                ["vault_id"] = projectId,
+                ["from_pred"] = first.ForkedFrom ?? "",
+                ["onto_tip"] = tip!,
+                ["record_id"] = second.RecordId ?? "",
+            });
+            rebased = second;
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static JsonElement WithPredecessorAndTimeline(
+        JsonElement record,
+        string predecessor,
+        string timelineId)
+    {
+        using var doc = JsonDocument.Parse(record.GetRawText());
+        using var ms = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(ms))
+        {
+            writer.WriteStartObject();
+            foreach (var prop in doc.RootElement.EnumerateObject())
+            {
+                if (prop.NameEquals("predecessors"))
+                {
+                    writer.WritePropertyName("predecessors");
+                    writer.WriteStartArray();
+                    writer.WriteStringValue(predecessor);
+                    writer.WriteEndArray();
+                }
+                else if (prop.NameEquals("timeline_id"))
+                {
+                    writer.WriteString("timeline_id", timelineId);
+                }
+                else
+                {
+                    prop.WriteTo(writer);
+                }
+            }
+            writer.WriteEndObject();
+        }
+
+        return JsonDocument.Parse(ms.ToArray()).RootElement.Clone();
     }
 
     private static void EmitEnqueued(string vaultId, string recordId, string reason)
