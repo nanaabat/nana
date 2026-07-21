@@ -1,7 +1,9 @@
 import {
   sendMeetingDayReminderEmail,
+  sendMeetingLeadingReminderEmail,
   sendMeetingPreReminderEmail,
 } from "@/lib/email/send-meeting-day-reminder";
+import { sendIssueReportPromptEmail } from "@/lib/email/send-issue-care";
 import { sendTestStationAboutToStartEmail } from "@/lib/email/send-test-station-about-to-start";
 import { sendTestStationPreTestEmail } from "@/lib/email/send-test-station-pretest";
 import { etDayBoundsIso, etParts } from "@/lib/issues/et-time";
@@ -17,9 +19,18 @@ import { sendPretestForTesterDay } from "@/lib/beta/test-station-ops";
 import { sendBetaZoomReminderSms } from "@/lib/sms/send-sms";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 
-/** Vercel cron is hourly; catch meetings / test blocks near T-30. */
-const PRE_REMINDER_MIN_MS = 20 * 60 * 1000;
-const PRE_REMINDER_MAX_MS = 75 * 60 * 1000;
+/** Cron is every 5 minutes; catch ~1 hour pre-meeting Zoom nudges. */
+const ONE_HOUR_MIN_MS = 50 * 60 * 1000;
+const ONE_HOUR_MAX_MS = 70 * 60 * 1000;
+/** Catch ~5 minute leading Zoom nudges. */
+const FIVE_MIN_MIN_MS = 2 * 60 * 1000;
+const FIVE_MIN_MAX_MS = 10 * 60 * 1000;
+/** After the meeting ends, prompt for a testing report (0-90 min window). */
+const POST_REPORT_MIN_MS = 0;
+const POST_REPORT_MAX_MS = 90 * 60 * 1000;
+/** Testing-station hour blocks still use a wider pre-window (~30 min). */
+const TEST_STATION_PRE_MIN_MS = 20 * 60 * 1000;
+const TEST_STATION_PRE_MAX_MS = 75 * 60 * 1000;
 
 export type MeetingReminderRunSummary = {
   etDate: string;
@@ -32,6 +43,13 @@ export type MeetingReminderRunSummary = {
   preMeetingHostReminders: number;
   preMeetingSkipped: number;
   preMeetingErrors: number;
+  fiveMinReminders: number;
+  fiveMinHostReminders: number;
+  fiveMinSkipped: number;
+  fiveMinErrors: number;
+  postMeetingReports: number;
+  postMeetingSkipped: number;
+  postMeetingErrors: number;
   pretestSent: number;
   pretestSkipped: number;
   pretestErrors: number;
@@ -51,6 +69,8 @@ type BookingReminderRow = {
   status: string;
   day_of_reminder_sent_at?: string | null;
   pre_meeting_reminder_sent_at?: string | null;
+  five_min_reminder_sent_at?: string | null;
+  post_meeting_report_sent_at?: string | null;
 };
 
 async function lookupApplicantName(
@@ -91,7 +111,8 @@ function hostNotifyEmails(hostEmail: string | null | undefined): string[] {
 
 /**
  * Day-of Zoom reminders for confirmed meetings (applicant + host),
- * ~30-min pre-meeting Zoom emails (applicant + host),
+ * ~1 hour and ~5 min pre-meeting Zoom emails (applicant + host),
+ * post-meeting testing report prompts,
  * testing-station morning packs from 7 AM ET,
  * and ~30-min testing-window Zoom nudges.
  */
@@ -110,6 +131,13 @@ export async function runMeetingReminderCron(
     preMeetingHostReminders: 0,
     preMeetingSkipped: 0,
     preMeetingErrors: 0,
+    fiveMinReminders: 0,
+    fiveMinHostReminders: 0,
+    fiveMinSkipped: 0,
+    fiveMinErrors: 0,
+    postMeetingReports: 0,
+    postMeetingSkipped: 0,
+    postMeetingErrors: 0,
     pretestSent: 0,
     pretestSkipped: 0,
     pretestErrors: 0,
@@ -262,10 +290,10 @@ export async function runMeetingReminderCron(
     }
   }
 
-  // --- 2) ~30 min pre-meeting email (applicant + host; no SMS) ---
+  // --- 2) ~1 hour pre-meeting email (applicant + host; no SMS) ---
   {
-    const windowStart = new Date(now.getTime() + PRE_REMINDER_MIN_MS);
-    const windowEnd = new Date(now.getTime() + PRE_REMINDER_MAX_MS);
+    const windowStart = new Date(now.getTime() + ONE_HOUR_MIN_MS);
+    const windowEnd = new Date(now.getTime() + ONE_HOUR_MAX_MS);
     const { data: upcoming, error: preErr } = await admin
       .from("beta_intro_bookings")
       .select(
@@ -297,7 +325,7 @@ export async function runMeetingReminderCron(
 
       const startsAt = String(row.starts_at);
       const msUntil = new Date(startsAt).getTime() - now.getTime();
-      if (msUntil < PRE_REMINDER_MIN_MS || msUntil > PRE_REMINDER_MAX_MS) {
+      if (msUntil < ONE_HOUR_MIN_MS || msUntil > ONE_HOUR_MAX_MS) {
         summary.preMeetingSkipped += 1;
         continue;
       }
@@ -359,6 +387,191 @@ export async function runMeetingReminderCron(
         .eq("id", row.id);
       if (markErr && !/pre_meeting_reminder_sent_at/i.test(markErr.message)) {
         console.error("[meeting-reminders] mark pre sent", markErr.message);
+      }
+    }
+  }
+
+  // --- 2b) ~5 min leading Zoom email (applicant + host) ---
+  {
+    const windowStart = new Date(now.getTime() + FIVE_MIN_MIN_MS);
+    const windowEnd = new Date(now.getTime() + FIVE_MIN_MAX_MS);
+    const { data: upcoming, error: fiveErr } = await admin
+      .from("beta_intro_bookings")
+      .select(
+        "id, booking_kind, starts_at, ends_at, applicant_email, host_email, status, five_min_reminder_sent_at",
+      )
+      .eq("status", "confirmed")
+      .gte("starts_at", windowStart.toISOString())
+      .lte("starts_at", windowEnd.toISOString())
+      .limit(100);
+
+    if (fiveErr && !/five_min_reminder_sent_at/i.test(fiveErr.message)) {
+      console.error("[meeting-reminders] five-min list", fiveErr.message);
+    }
+
+    let fiveRows = (upcoming ?? []) as BookingReminderRow[];
+    if (fiveErr && /five_min_reminder_sent_at/i.test(fiveErr.message)) {
+      fiveRows = [];
+    }
+
+    for (const row of fiveRows) {
+      if (row.five_min_reminder_sent_at) {
+        summary.fiveMinSkipped += 1;
+        continue;
+      }
+      if (String(row.booking_kind || "") === "ops_block") {
+        summary.fiveMinSkipped += 1;
+        continue;
+      }
+
+      const startsAt = String(row.starts_at);
+      const msUntil = new Date(startsAt).getTime() - now.getTime();
+      if (msUntil < FIVE_MIN_MIN_MS || msUntil > FIVE_MIN_MAX_MS) {
+        summary.fiveMinSkipped += 1;
+        continue;
+      }
+
+      const applicantEmail = String(row.applicant_email || "")
+        .trim()
+        .toLowerCase();
+      if (!applicantEmail) {
+        summary.fiveMinSkipped += 1;
+        continue;
+      }
+
+      const { name } = await lookupApplicantName(admin, applicantEmail);
+      const kind = String(row.booking_kind || "intro");
+
+      const sentApplicant = await sendMeetingLeadingReminderEmail({
+        name,
+        email: applicantEmail,
+        startsAt,
+        kind,
+        audience: "participant",
+      });
+
+      if (!sentApplicant.ok) {
+        summary.fiveMinErrors += 1;
+        console.error(
+          "[meeting-reminders] five-min applicant failed",
+          applicantEmail,
+          sentApplicant.reason,
+        );
+        continue;
+      }
+      summary.fiveMinReminders += 1;
+
+      for (const hostEmail of hostNotifyEmails(row.host_email)) {
+        if (hostEmail === applicantEmail) continue;
+        const sentHost = await sendMeetingLeadingReminderEmail({
+          name: null,
+          email: hostEmail,
+          startsAt,
+          kind,
+          audience: "host",
+          counterpartEmail: applicantEmail,
+        });
+        if (sentHost.ok) summary.fiveMinHostReminders += 1;
+        else {
+          summary.fiveMinErrors += 1;
+          console.error(
+            "[meeting-reminders] five-min host failed",
+            hostEmail,
+            sentHost.reason,
+          );
+        }
+      }
+
+      const { error: markErr } = await admin
+        .from("beta_intro_bookings")
+        .update({ five_min_reminder_sent_at: now.toISOString() })
+        .eq("id", row.id);
+      if (markErr && !/five_min_reminder_sent_at/i.test(markErr.message)) {
+        console.error("[meeting-reminders] mark five-min sent", markErr.message);
+      }
+    }
+  }
+
+  // --- 2c) Post-meeting testing report prompt ---
+  {
+    const windowStart = new Date(now.getTime() - POST_REPORT_MAX_MS);
+    const windowEnd = new Date(now.getTime() - POST_REPORT_MIN_MS);
+    const { data: ended, error: postErr } = await admin
+      .from("beta_intro_bookings")
+      .select(
+        "id, booking_kind, starts_at, ends_at, applicant_email, host_email, status, post_meeting_report_sent_at",
+      )
+      .eq("status", "confirmed")
+      .gte("ends_at", windowStart.toISOString())
+      .lte("ends_at", windowEnd.toISOString())
+      .limit(100);
+
+    if (postErr && !/post_meeting_report_sent_at/i.test(postErr.message)) {
+      console.error("[meeting-reminders] post-report list", postErr.message);
+    }
+
+    let postRows = (ended ?? []) as BookingReminderRow[];
+    if (postErr && /post_meeting_report_sent_at|ends_at/i.test(postErr.message)) {
+      postRows = [];
+    }
+
+    for (const row of postRows) {
+      if (row.post_meeting_report_sent_at) {
+        summary.postMeetingSkipped += 1;
+        continue;
+      }
+      if (String(row.booking_kind || "") === "ops_block") {
+        summary.postMeetingSkipped += 1;
+        continue;
+      }
+
+      const endsAt = String(row.ends_at || row.starts_at);
+      const msSinceEnd = now.getTime() - new Date(endsAt).getTime();
+      if (msSinceEnd < POST_REPORT_MIN_MS || msSinceEnd > POST_REPORT_MAX_MS) {
+        summary.postMeetingSkipped += 1;
+        continue;
+      }
+
+      const applicantEmail = String(row.applicant_email || "")
+        .trim()
+        .toLowerCase();
+      if (!applicantEmail || applicantEmail.endsWith("@tryesi.internal")) {
+        summary.postMeetingSkipped += 1;
+        continue;
+      }
+
+      const { name } = await lookupApplicantName(admin, applicantEmail);
+      const { data: req } = await admin
+        .from("beta_code_requests")
+        .select("id")
+        .eq("email", applicantEmail)
+        .maybeSingle();
+
+      const sent = await sendIssueReportPromptEmail({
+        email: applicantEmail,
+        name,
+        stage: "manual",
+        betaRequestId: (req?.id as string | null) ?? null,
+        day: etParts(new Date(String(row.starts_at))).dateStr,
+      });
+
+      if (!sent.ok) {
+        summary.postMeetingErrors += 1;
+        console.error(
+          "[meeting-reminders] post-report failed",
+          applicantEmail,
+          sent.reason,
+        );
+        continue;
+      }
+      summary.postMeetingReports += 1;
+
+      const { error: markErr } = await admin
+        .from("beta_intro_bookings")
+        .update({ post_meeting_report_sent_at: now.toISOString() })
+        .eq("id", row.id);
+      if (markErr && !/post_meeting_report_sent_at/i.test(markErr.message)) {
+        console.error("[meeting-reminders] mark post-report sent", markErr.message);
       }
     }
   }
@@ -443,7 +656,7 @@ export async function runMeetingReminderCron(
       for (const window of todayWindows) {
         const startsAt = etInstantForHour(parts.dateStr, window.hour);
         const msUntil = startsAt.getTime() - now.getTime();
-        if (msUntil < PRE_REMINDER_MIN_MS || msUntil > PRE_REMINDER_MAX_MS) {
+        if (msUntil < TEST_STATION_PRE_MIN_MS || msUntil > TEST_STATION_PRE_MAX_MS) {
           continue;
         }
         const key = `${t.email}|${parts.dateStr}|${window.hour}`;
