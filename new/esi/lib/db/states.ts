@@ -199,17 +199,36 @@ function shouldSignFileForWebPreview(file: StateFile): boolean {
   return isOtherRolePreviewImageArtifact(file);
 }
 
-export async function createSignedUrlForStoragePath(effectiveStoragePath: string): Promise<string | null> {
+/** Safe Content-Disposition download name (keeps extension; strips path junk). */
+export function storageDownloadFilename(name: string | null | undefined): string {
+  const raw = String(name || "").trim().replace(/[/\\?%*:|"<>]/g, "_");
+  const base = raw.replace(/^\.+/, "").trim();
+  return base || "download.bin";
+}
+
+export async function createSignedUrlForStoragePath(
+  effectiveStoragePath: string,
+  options?: { download?: string | boolean }
+): Promise<string | null> {
+  const downloadOpt =
+    options?.download === undefined
+      ? undefined
+      : typeof options.download === "string"
+        ? storageDownloadFilename(options.download)
+        : options.download;
+
+  const signOpts = downloadOpt !== undefined ? { download: downloadOpt } : undefined;
+
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.storage
     .from(STORAGE_BUCKET)
-    .createSignedUrl(effectiveStoragePath, 60 * 15);
+    .createSignedUrl(effectiveStoragePath, 60 * 15, signOpts);
   if (data?.signedUrl) return data.signedUrl;
   const service = createSupabaseServiceRoleClient();
   if (!service) return null;
   const { data: dataSr } = await service.storage
     .from(STORAGE_BUCKET)
-    .createSignedUrl(effectiveStoragePath, 60 * 15);
+    .createSignedUrl(effectiveStoragePath, 60 * 15, signOpts);
   return dataSr?.signedUrl ?? null;
 }
 
@@ -425,11 +444,13 @@ export async function getSignedDownloadUrl(
   if (!file) return null;
   const effectiveStoragePath = String(file.resolved_storage_path || file.storage_path || "").trim();
   if (!effectiveStoragePath) return null;
-  const url = await createSignedUrlForStoragePath(effectiveStoragePath);
+  const filename = storageDownloadFilename(file.original_filename);
+  // Force attachment + original name so Chronicle / Memory save house.3dm not a UUID path.
+  const url = await createSignedUrlForStoragePath(effectiveStoragePath, { download: filename });
   if (!url) {
     throw new Error("Failed to create download URL");
   }
-  return { url, filename: file.original_filename };
+  return { url, filename };
 }
 
 export async function createCommitState(

@@ -1542,11 +1542,21 @@ async function mirrorGosSealToChronicle({
 }
 
 function gosMomentIdFromFrame(frame) {
+  const fromApi = String(frame?.gosMomentId || "").trim();
+  if (fromApi) return fromApi;
   const ooo = String(frame?.oooEventId || "").trim();
   if (ooo.startsWith("gos:")) return ooo.slice(4);
   const sid = String(frame?.stateId || "").trim();
   if (sid.startsWith("gos:")) return sid.slice(4);
   return "";
+}
+
+function chronicleFrameCanDownload(frame) {
+  return Boolean(frame?.canDownload) || Boolean(gosMomentIdFromFrame(frame));
+}
+
+function chronicleOpenInCadLabel(frame) {
+  return String(frame?.openInCadLabel || "").trim() || "Open in CAD";
 }
 
 function gosReadFailureStatus(attach) {
@@ -1793,7 +1803,8 @@ async function handleGosSeal() {
 }
 
 /** Pull exact sealed bytes for a GOS moment into the linked folder. */
-async function handleGosPullMoment(momentId, sheetKeyHint) {
+async function handleGosPullMoment(momentId, sheetKeyHint, options = {}) {
+  const openAfter = options.openAfter !== false;
   const el = $("commitStatus");
   if (!window.EsiGos?.pullSheet) {
     if (el) el.textContent = "GOS client not loaded.";
@@ -1833,6 +1844,10 @@ async function handleGosPullMoment(momentId, sheetKeyHint) {
       overwrite: true,
     });
     if (!write?.ok) throw new Error(write?.error || write?.message || "write_failed");
+    const full = write.filePath || write.fullPath || write.path || null;
+    if (openAfter && full && window.esiDesktopApi?.openPathInShell) {
+      await window.esiDesktopApi.openPathInShell({ targetPath: full }).catch(() => null);
+    }
     const msg = `Exact model restored → ${outRel} (${pulled.bytes.byteLength} B, moment ${String(pulled.moment_id || mid).slice(0, 8)})`;
     if (el) el.textContent = msg;
     appendCommitActivityLine(msg);
@@ -1840,6 +1855,45 @@ async function handleGosPullMoment(momentId, sheetKeyHint) {
     const err = e?.message || String(e);
     if (el) el.textContent = `GOS Pull moment failed: ${err}`;
     appendCommitActivityLine(`GOS Pull moment failed: ${err}`);
+  }
+}
+
+/** Download exact Chronicle CAD into the linked folder; optionally open in the OS/CAD host. */
+async function handleChronicleOpenExactCad(frame, options = {}) {
+  const openAfter = options.openAfter !== false;
+  const el = $("commitStatus");
+  const pid = centerStage.activeProjectId || state.projectId;
+  if (!pid) {
+    if (el) el.textContent = "Open a vault first.";
+    return;
+  }
+  const gosId = gosMomentIdFromFrame(frame);
+  if (gosId || frame?.downloadKind === "gos_sheet") {
+    await handleGosPullMoment(gosId || frame?.gosMomentId, frame?.downloadFilename || frame?.filename, {
+      openAfter,
+    });
+    return;
+  }
+  if (frame?.downloadKind === "state_primary" || frame?.canDownload) {
+    const tipStateId = String(frame?.stateId || "").trim();
+    const name = String(frame?.downloadFilename || frame?.filename || "tip.cad").trim();
+    if (el) el.textContent = openAfter ? `Opening ${name}…` : `Downloading ${name}…`;
+    const ok = await openForkTipCad(pid, tipStateId, name, { openAfter });
+    if (ok) {
+      if (el) {
+        el.textContent = openAfter
+          ? `Opened ${name} in CAD from the linked folder.`
+          : `Saved ${name} into the linked folder.`;
+      }
+      appendCommitActivityLine(`${openAfter ? "Opened" : "Downloaded"} Chronicle CAD: ${name}`);
+      return;
+    }
+    if (el) el.textContent = "Could not save exact CAD. Link a vault folder, then try again.";
+    return;
+  }
+  if (el) {
+    el.textContent =
+      "No exact file on Desk for this step. In Rhino: select the History row, then Land / Open Exact.";
   }
 }
 
@@ -6586,11 +6640,18 @@ function renderSheetChronicleMachine(projectId) {
     </div>
     <div class="desk-tm__footer">
       ${
-        gosMomentIdFromFrame(frame)
-          ? `<button type="button" class="desk-tm__link desk-tm__link--pull" data-desk-tm-pull-gos="${escapeHtml(
-              gosMomentIdFromFrame(frame)
-            )}" data-desk-tm-pull-sheet="${escapeHtml(String(frame.filename || frame.label || ""))}" title="Download the exact sealed model at this point">Pull exact model</button>`
-          : ""
+        chronicleFrameCanDownload(frame)
+          ? `<button type="button" class="desk-tm__link desk-tm__link--pull" data-desk-tm-open-cad="1" title="Save the exact host file into the linked folder and open it in CAD">${escapeHtml(
+              chronicleOpenInCadLabel(frame)
+            )}</button>
+          <button type="button" class="desk-tm__link" data-desk-tm-download-cad="1" title="Save the exact host file (${escapeHtml(
+            String(frame.downloadFilename || frame.filename || "CAD")
+          )}) into the linked folder">Download exact</button>`
+          : frame.canOpenInCad
+            ? `<button type="button" class="desk-tm__link" data-desk-tm-open-cad="1" title="Land / Open Exact in the CAD host for this History step">${escapeHtml(
+                chronicleOpenInCadLabel(frame)
+              )}</button>`
+            : ""
       }
       <button type="button" class="desk-tm__link" data-desk-tm-open-studio="${escapeHtml(pid)}">Open on web</button>
     </div>`);
@@ -10457,7 +10518,8 @@ function hideVaultForkModal() {
   $("vaultForkModal")?.classList.add("hidden");
 }
 
-async function openForkTipCad(projectId, tipStateId, filenameHint) {
+async function openForkTipCad(projectId, tipStateId, filenameHint, options = {}) {
+  const openAfter = options.openAfter !== false;
   if (!tipStateId || !window.esiDesktopApi?.writeBinaryFileInFolder) return false;
   const folderPath = getVaultLinkedPath(projectId);
   if (!folderPath) return false;
@@ -10477,7 +10539,7 @@ async function openForkTipCad(projectId, tipStateId, filenameHint) {
     });
     if (!write?.ok) return false;
     const full = write.filePath || write.fullPath || write.path || null;
-    if (full && window.esiDesktopApi?.openPathInShell) {
+    if (openAfter && full && window.esiDesktopApi?.openPathInShell) {
       await window.esiDesktopApi.openPathInShell({ targetPath: full }).catch(() => null);
     }
     return true;
@@ -17609,6 +17671,22 @@ function bindUi() {
   $("sheetChronicleBody")?.addEventListener("click", (e) => {
     const t = e.target;
     if (!(t instanceof Element)) return;
+    const openCadBtn = t.closest?.("[data-desk-tm-open-cad]");
+    if (openCadBtn) {
+      const pid = centerStage.activeProjectId;
+      const st = pid ? ensureSheetChronicleState(pid) : null;
+      const frame = st?.frames?.[st.index];
+      if (frame) void handleChronicleOpenExactCad(frame, { openAfter: true });
+      return;
+    }
+    const downloadCadBtn = t.closest?.("[data-desk-tm-download-cad]");
+    if (downloadCadBtn) {
+      const pid = centerStage.activeProjectId;
+      const st = pid ? ensureSheetChronicleState(pid) : null;
+      const frame = st?.frames?.[st.index];
+      if (frame) void handleChronicleOpenExactCad(frame, { openAfter: false });
+      return;
+    }
     const pullBtn = t.closest?.("[data-desk-tm-pull-gos]");
     if (pullBtn) {
       const mid = String(pullBtn.getAttribute("data-desk-tm-pull-gos") || "").trim();
