@@ -106,7 +106,7 @@ export function testWindowKey(w: TestWindow): string {
 export const joinBetaProgram = {
   kicker: "Personal invite",
   title: "Join Esi with us",
-  lede: "You are on a short list to help end the frustration of losing a design and having to restart. We are building collaboration across design so work stays, teams stay in sync, and design gets closer to everyone. Book a one-hour kickoff next week, choose your path, and we send your commitment.",
+  lede: "You are on a short list to help end the frustration of losing a design and having to restart. We are building collaboration across design so work stays, teams stay in sync, and design gets closer to everyone. Book a one-hour kickoff this week or next, choose your path, and we send your commitment.",
   storyCard: {
     quote: "Crash. Files regained. Esi.",
     attr: "Founder, T",
@@ -117,7 +117,15 @@ export const joinBetaProgram = {
   phoneLabel: "Mobile number",
   phoneHint: "Pick your country code, then enter the rest of your number. Used for Zoom reminders.",
   kickoffTitle: "Pick your one-hour kickoff",
-  kickoffLede: "Next week, Monday through Sunday. One hour with the Esi team to get you going.",
+  kickoffLede:
+    "Remaining open times this week, plus next week, Monday through Sunday (9am-9pm ET). Past days and times are not shown. One hour with the Esi team. If none of the listed times work, pick another open slot below.",
+  kickoffCustomTitle: "None of these work?",
+  kickoffCustomLede: "Pick another remaining open time this week or next (same hours, ET).",
+  kickoffCustomCta: "Reserve this time",
+  kickoffCustomShow: "Choose another open time",
+  kickoffCustomHide: "Hide custom picker",
+  kickoffThisWeek: "This week (remaining)",
+  kickoffNextWeek: "Next week",
   roleTitle: "How do you want in?",
   roleLede: "Select a path. Hover for details on the right.",
   betaRoleTitle: "Beta member",
