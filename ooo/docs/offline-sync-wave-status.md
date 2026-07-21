@@ -41,3 +41,4 @@ See [offline-sync-acceptance.md](offline-sync-acceptance.md) for use-case IDs.
 | MEMORY #7 attribute-only / user-text | Done (`user_text:*` in `AppearanceState`) |
 | Live F2/F3 mutator return race | Done (`OnLiveMutatorReturn` flush+resync) |
 | Illustrator offline journal contract | Done (`capture-journal.js` + Retry sync) |
+
