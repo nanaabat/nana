@@ -38,6 +38,12 @@ public class HistoryPanel : Panel, IPanel
 
     private readonly Button _refresh = new() { Text = "Refresh" };
 
+    private readonly Button _retrySync = new()
+    {
+        Text = "Retry sync",
+        ToolTip = "Flush local capture journal and Esi outbox, then pull Core sync.",
+    };
+
     private readonly Button _land = new() { Text = "Land here" };
 
     private readonly Button _landHead = new() { Text = "Return to latest" };
@@ -325,6 +331,8 @@ public class HistoryPanel : Panel, IPanel
 
         _refresh.Click += (_, _) => RefreshHistory();
 
+        _retrySync.Click += (_, _) => OnRetrySync();
+
         _land.Click += (_, _) => LandSelected(force: true);
 
         _landHead.Click += (_, _) => LandAtHead();
@@ -443,7 +451,7 @@ public class HistoryPanel : Panel, IPanel
 
             Spacing = 8,
 
-            Items = { _refresh, _sealName, _seal, _compare, _compareWorking, _lookSealLabel, _lookSeal, _compareLookParent, _knife, _fork, _zip },
+            Items = { _refresh, _retrySync, _sealName, _seal, _compare, _compareWorking, _lookSealLabel, _lookSeal, _compareLookParent, _knife, _fork, _zip },
 
         };
 
@@ -2145,6 +2153,25 @@ public class HistoryPanel : Panel, IPanel
 
 
 
+    private void OnRetrySync()
+    {
+        var session = DocumentSession.ForDocument(_docSerial);
+        var detail = OfflineQueueStatus.ForVault(session.ProjectId);
+        _status.Text = detail.HasPending
+            ? $"Retrying sync… {OfflineQueueStatus.StatusLine(session.ProjectId)}"
+            : "Retrying sync…";
+        EsiPlatformClient.EmitFireAndForget("offline.retry_clicked", new Dictionary<string, object>
+        {
+            ["vault_id"] = session.ProjectId ?? "",
+            ["journal"] = detail.JournalCount,
+            ["outbox"] = detail.OutboxCount,
+        });
+        CaptureJournalFlushService.RequestFlush("history_retry");
+        EsiOutboxFlushService.RequestFlush("history_retry");
+        CoreSyncService.RequestSync("history_retry");
+        RefreshHistory();
+    }
+
     private void RefreshHistory()
 
     {
@@ -2222,20 +2249,33 @@ public class HistoryPanel : Panel, IPanel
                       ? $" ({history.Entries.Length} records, +{BranchHistory.BranchOnlyCount(history, session.TimelineId, branchEntry?.ForkRecordId)} on line)"
                       : "");
 
-            var outboxNote = EsiChronicleOutbox.StatusLine(session.ProjectId);
-            var journalNote = CaptureJournal.StatusLine(session.ProjectId);
-            var offlineNote = string.IsNullOrEmpty(outboxNote) && string.IsNullOrEmpty(journalNote)
-                ? ""
-                : " · " + string.Join(" · ", new[] { journalNote, outboxNote }.Where(s => !string.IsNullOrEmpty(s)));
+            var queueDetail = OfflineQueueStatus.ForVault(session.ProjectId);
+            var offlineNote = queueDetail.HasPending
+                ? " · " + OfflineQueueStatus.StatusLine(session.ProjectId)
+                : "";
 
-            _status.Text = $"Sheet {session.ProjectId} — head: {history.TimelineHead ?? "—"}"
+            var sessionHead = session.TimelineHead;
+            var headIsLocal = OfflineQueueStatus.IsLocalOnlyRecord(session.ProjectId, sessionHead);
+            var headDisplay = history.TimelineHead ?? "—";
+            if (headIsLocal && !string.IsNullOrWhiteSpace(sessionHead))
+                headDisplay = $"{sessionHead} (local-only)";
+            else if (!string.IsNullOrWhiteSpace(sessionHead)
+                     && sessionHead!.StartsWith("rec_local_", StringComparison.Ordinal))
+                headDisplay = $"{IdRemapStore.ResolveRecord(session.ProjectId!, sessionHead)}";
+
+            _retrySync.Enabled = queueDetail.HasPending || CoreWatchService.IsCoreDown;
+            _retrySync.ToolTip = queueDetail.HasPending
+                ? OfflineQueueStatus.StatusLine(session.ProjectId)
+                : "Flush local capture journal and Esi outbox, then pull Core sync.";
+
+            _status.Text = $"Sheet {session.ProjectId} - head: {headDisplay}"
                 + branchNote
                 + savedNote
                 + (session.CompareActive
                     ? ""
                     : (viewing is not null
-                        ? atLatest ? " — viewing: latest" : $" — preview: {viewing}"
-                        : " — select a row to preview"))
+                        ? atLatest ? " - viewing: latest" : $" - preview: {viewing}"
+                        : " - select a row to preview"))
                 + " · " + MistCollabService.FormatLiveStatus(session)
                 + offlineNote;
             UpdateCompareChrome(session);
@@ -2277,6 +2317,9 @@ public class HistoryPanel : Panel, IPanel
                     if (!string.IsNullOrEmpty(forkRecordId)
                         && string.Equals(e.RecordId, forkRecordId, StringComparison.Ordinal))
                         label = "[fork] " + label;
+
+                    if (OfflineQueueStatus.IsLocalOnlyRecord(session.ProjectId, e.RecordId))
+                        label = "[local-only] " + label;
 
                     var sealName = SealStore.NameFor(session.ProjectId!, e.RecordId);
                     if (!string.IsNullOrEmpty(sealName))

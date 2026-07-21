@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Ooo.Client;
@@ -58,6 +59,7 @@ internal static class EsiOutboxFlushService
             if (string.IsNullOrWhiteSpace(EsiPlatformClient.AccessToken)) return;
 
             var flushed = 0;
+            var failures = 0;
             foreach (var item in pending)
             {
                 try
@@ -74,31 +76,54 @@ internal static class EsiOutboxFlushService
                             item.Entry.RecordId,
                             "vault not linked",
                             BackoffFor(item.Attempts));
+                        failures++;
                         continue;
                     }
+
+                    // Prefer remapped server record id when journal flush already remapped.
+                    var entry = item.Entry;
+                    var resolvedId = IdRemapStore.ResolveRecord(item.VaultId, entry.RecordId);
+                    if (!string.Equals(resolvedId, entry.RecordId, StringComparison.Ordinal))
+                        entry.RecordId = resolvedId;
 
                     await EsiPlatformClient.SyncChronicleHistoryAsync(
                             esiProjectId,
                             item.ProjectTitle,
-                            new[] { item.Entry },
+                            new[] { entry },
                             item.BranchLabel)
                         .ConfigureAwait(false);
 
                     EsiChronicleOutbox.Remove(item.VaultId, item.Entry.RecordId);
+                    if (!string.Equals(item.Entry.RecordId, resolvedId, StringComparison.Ordinal))
+                        EsiChronicleOutbox.Remove(item.VaultId, resolvedId);
                     flushed++;
                 }
                 catch (Exception ex)
                 {
+                    failures++;
                     EsiChronicleOutbox.MarkAttempt(
                         item.VaultId,
                         item.Entry.RecordId,
                         ex.Message,
                         BackoffFor(item.Attempts));
+                    EsiPlatformClient.EmitFireAndForget("offline.outbox_flush_failed", new Dictionary<string, object>
+                    {
+                        ["vault_id"] = item.VaultId,
+                        ["record_id"] = item.Entry.RecordId,
+                        ["error"] = Truncate(ex.Message, 120),
+                        ["attempts"] = item.Attempts + 1,
+                        ["reason"] = reason,
+                    });
                 }
             }
 
             if (flushed > 0)
             {
+                EsiPlatformClient.EmitFireAndForget("offline.outbox_flushed", new Dictionary<string, object>
+                {
+                    ["count"] = flushed,
+                    ["reason"] = reason,
+                });
                 RhinoApp.InvokeOnUiThread(new Action(() =>
                 {
                     RhinoApp.WriteLine(
@@ -107,6 +132,16 @@ internal static class EsiOutboxFlushService
                             : $"OOO: Esi outbox flushed {flushed} changes ({reason})");
                     HistoryPanelHost.RefreshAll();
                 }));
+            }
+
+            if (failures > 0 || flushed > 0)
+            {
+                EsiPlatformClient.EmitFireAndForget("offline.queue_depth", new Dictionary<string, object>
+                {
+                    ["journal"] = CaptureJournal.PendingCount(),
+                    ["outbox"] = EsiChronicleOutbox.PendingCount(),
+                    ["total"] = CaptureJournal.PendingCount() + EsiChronicleOutbox.PendingCount(),
+                });
             }
         }
         catch
@@ -124,5 +159,11 @@ internal static class EsiOutboxFlushService
         if (attempts < 0) attempts = 0;
         if (attempts >= Backoffs.Length) return Backoffs[Backoffs.Length - 1];
         return Backoffs[attempts];
+    }
+
+    private static string Truncate(string? s, int max)
+    {
+        if (string.IsNullOrEmpty(s)) return "";
+        return s!.Length <= max ? s : s.Substring(0, max);
     }
 }

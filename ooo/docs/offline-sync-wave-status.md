@@ -13,3 +13,12 @@ See [offline-sync-acceptance.md](offline-sync-acceptance.md) for use-case IDs.
 | 6 Live reconnect F1/F3 | Done | MistLiveSocket reconnect + `ResyncOpsFromSeqAsync` |
 | 7 Desk offline queue | Done | `lib/desktop/offline-commit-queue.ts` + unit tests |
 | 8 Hosts A3 | Done | Rhino A3; Revit journals via shared `Ooo.Client` |
+
+## Follow-up hardening (2026-07-21)
+
+| Fix | Status |
+|-----|--------|
+| Remap + pool upload before Land after journal flush | Done (`IdRemapStore`, pool put in flush, Land gate) |
+| Outbox/journal UX: count, age, Retry, oldest error | Done (`OfflineQueueStatus`, History **Retry sync**) |
+| Analytics: queue depth, flush failures, concurrent forks | Done (`offline.*` emit events) |
+| History: explicit local-only head while queued | Done (`[local-only]` rows + status head label) |

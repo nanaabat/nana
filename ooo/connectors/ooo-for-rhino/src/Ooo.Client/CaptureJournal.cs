@@ -121,6 +121,49 @@ public static class CaptureJournal
         }
     }
 
+    public static bool Contains(string vaultId, string recordId)
+    {
+        if (string.IsNullOrWhiteSpace(vaultId) || string.IsNullOrWhiteSpace(recordId))
+            return false;
+        lock (Gate)
+        {
+            return ReadAllUnlocked(PathForVault(vaultId))
+                .Any(x => string.Equals(x.RecordId, recordId, StringComparison.Ordinal));
+        }
+    }
+
+    /// <summary>Rewrite predecessor / payload id after a local record was remapped on flush.</summary>
+    public static void RemapPendingReferences(string vaultId, string oldRecordId, string newRecordId)
+    {
+        if (string.IsNullOrWhiteSpace(vaultId)
+            || string.IsNullOrWhiteSpace(oldRecordId)
+            || string.IsNullOrWhiteSpace(newRecordId)
+            || string.Equals(oldRecordId, newRecordId, StringComparison.Ordinal))
+            return;
+
+        lock (Gate)
+        {
+            var path = PathForVault(vaultId);
+            var existing = ReadAllUnlocked(path);
+            var changed = false;
+            foreach (var item in existing)
+            {
+                if (string.Equals(item.Predecessor, oldRecordId, StringComparison.Ordinal))
+                {
+                    item.Predecessor = newRecordId;
+                    changed = true;
+                }
+                if (!string.IsNullOrEmpty(item.PayloadJson)
+                    && item.PayloadJson.IndexOf(oldRecordId, StringComparison.Ordinal) >= 0)
+                {
+                    item.PayloadJson = item.PayloadJson.Replace(oldRecordId, newRecordId);
+                    changed = true;
+                }
+            }
+            if (changed) RewriteUnlocked(path, existing);
+        }
+    }
+
     public static string StatusLine(string? vaultId = null)
     {
         var n = PendingCount(vaultId);

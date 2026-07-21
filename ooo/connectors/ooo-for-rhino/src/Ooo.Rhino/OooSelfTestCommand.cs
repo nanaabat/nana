@@ -767,6 +767,12 @@ public class OooSelfTestCommand : Command
             results.Add(("capture journal: disk round-trip",
                 CaptureJournal.SelfTestRoundTrip(),
                 CaptureJournal.RootDir));
+            results.Add(("id remap: local→server round-trip",
+                IdRemapStore.SelfTestRoundTrip(),
+                IdRemapStore.RootDir));
+            results.Add(("offline status: local-only detects journaled id",
+                OfflineQueueStatus.IsLocalOnlyRecord("vault_status_selftest", "rec_local_abc"),
+                "rec_local_*"));
         }
         catch (Exception ex)
         {
