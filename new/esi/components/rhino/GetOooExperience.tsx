@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 
 import type { OooSessionPayload } from "@/lib/ooo/session";
+import { PRO_BETA_MONTHLY_USD } from "@/lib/pricing/individual-plans";
 
 
 
@@ -76,7 +77,7 @@ function BetaPaywall({ session }: { session: OooSessionPayload | null }) {
 
     reason === "subscription_missing" || reason === "subscription_inactive"
 
-      ? "Echo and Time Machine travel are part of the $20/mo Esi beta. Subscribe to unlock setup on your dashboard."
+      ? `Echo and Time Machine travel are part of Esi Pro Beta ($${PRO_BETA_MONTHLY_USD}/mo flat). Subscribe to unlock setup on your dashboard.`
 
       : reason === "hosted_core_missing"
 
