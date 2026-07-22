@@ -69,12 +69,28 @@ function topFromBag(bag: Map<string, number>, limit = 12): { command: string; co
     .map(([command, count]) => ({ command, count }));
 }
 
+type SubRow = {
+  user_id: string;
+  status: string;
+  stripe_subscription_id: string | null;
+  current_period_end: string | null;
+  product: string | null;
+  invite_code_id: string | null;
+  invite_codes?:
+    | { complimentary?: boolean }
+    | { complimentary?: boolean }[]
+    | null;
+};
+
 /** All active / trialing subscribers with 7d activeness + Rhino command usage. */
 export async function fetchSubscriberActiveness(): Promise<SubscriberActivenessSummary | null> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return null;
 
-  let { data: subs, error } = await admin
+  let rows: SubRow[] = [];
+  let error: { message: string } | null = null;
+
+  const withInvite = await admin
     .from("user_subscriptions")
     .select(
       "user_id, status, stripe_subscription_id, current_period_end, product, invite_code_id, invite_codes(complimentary)",
@@ -83,7 +99,10 @@ export async function fetchSubscriberActiveness(): Promise<SubscriberActivenessS
     .order("updated_at", { ascending: false })
     .limit(200);
 
-  if (error && /invite_codes|relationship|Could not find/i.test(error.message)) {
+  if (
+    withInvite.error &&
+    /invite_codes|relationship|Could not find/i.test(withInvite.error.message)
+  ) {
     const fallback = await admin
       .from("user_subscriptions")
       .select(
@@ -92,8 +111,11 @@ export async function fetchSubscriberActiveness(): Promise<SubscriberActivenessS
       .in("status", [...ACTIVE_SUBSCRIPTION_STATUSES])
       .order("updated_at", { ascending: false })
       .limit(200);
-    subs = fallback.data;
+    rows = (fallback.data ?? []) as SubRow[];
     error = fallback.error;
+  } else {
+    rows = (withInvite.data ?? []) as SubRow[];
+    error = withInvite.error;
   }
 
   if (error) {
@@ -111,7 +133,6 @@ export async function fetchSubscriberActiveness(): Promise<SubscriberActivenessS
     return null;
   }
 
-  const rows = subs ?? [];
   const userIds = rows.map((r) => String(r.user_id));
   const since7d = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
@@ -252,10 +273,7 @@ export async function fetchSubscriberActiveness(): Promise<SubscriberActivenessS
 
   const subscribers: SubscriberActivenessRow[] = rows.map((raw) => {
     const uid = String(raw.user_id);
-    const inviteRaw = raw.invite_codes as
-      | { complimentary?: boolean }
-      | { complimentary?: boolean }[]
-      | null;
+    const inviteRaw = raw.invite_codes ?? null;
     const invite = Array.isArray(inviteRaw) ? inviteRaw[0] : inviteRaw;
     const complimentaryFlag = Boolean(invite?.complimentary);
     const kind = accessKindFor({
