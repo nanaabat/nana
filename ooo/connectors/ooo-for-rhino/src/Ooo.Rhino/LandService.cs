@@ -26,31 +26,85 @@ public static class LandService
         var requestedId = atRecordId;
         atRecordId = IdRemapStore.ResolveRecord(vaultId, atRecordId);
 
-        // Remap + journal gate: do not Land a head that only exists in the local queue.
-        if (OfflineQueueStatus.IsLocalOnlyRecord(vaultId, atRecordId)
-            || OfflineQueueStatus.IsLocalOnlyRecord(vaultId, requestedId))
+        // Local journal tip: try flush once, then Land from local ground truth (Seal Law 3.6).
+        // Never hard-block Seals/Moments Land while Core sync is behind.
+        var localOnly = OfflineQueueStatus.IsLocalOnlyRecord(vaultId, atRecordId)
+            || OfflineQueueStatus.IsLocalOnlyRecord(vaultId, requestedId);
+        if (localOnly)
         {
-            EsiPlatformClient.EmitFireAndForget("offline.land_blocked_local_only", new Dictionary<string, object>
+            try
             {
-                ["vault_id"] = vaultId,
-                ["record_id"] = requestedId ?? "",
-                ["resolved_id"] = atRecordId ?? "",
-            });
-            return LandResult.Fail(
-                "This head is local-only (still queued). Click Retry sync, then Land again.");
+                CaptureJournalFlushService.FlushAsync("land_before").GetAwaiter().GetResult();
+            }
+            catch
+            {
+                // Core may be down; local Land still required.
+            }
+
+            atRecordId = IdRemapStore.ResolveRecord(vaultId, requestedId);
+            localOnly = OfflineQueueStatus.IsLocalOnlyRecord(vaultId, atRecordId)
+                || OfflineQueueStatus.IsLocalOnlyRecord(vaultId, requestedId);
+
+            if (localOnly)
+            {
+                if (!SelfLearnService.HasRecoverableGeometry(vaultId, atRecordId)
+                    && !SelfLearnService.HasRecoverableGeometry(vaultId, requestedId))
+                {
+                    // Only snapshot canvas for the live tip (never an older Seal row).
+                    var isLiveTip = string.Equals(session.TimelineHead, requestedId, StringComparison.Ordinal)
+                        || string.Equals(session.TimelineHead, atRecordId, StringComparison.Ordinal);
+                    if (isLiveTip)
+                        SelfLearnService.CaptureGroundTruth(doc, session, client, atRecordId);
+                }
+
+                if (!SelfLearnService.HasRecoverableGeometry(vaultId, atRecordId)
+                    && SelfLearnService.HasRecoverableGeometry(vaultId, requestedId))
+                    atRecordId = requestedId;
+
+                if (!SelfLearnService.HasRecoverableGeometry(vaultId, atRecordId))
+                {
+                    EsiPlatformClient.EmitFireAndForget("offline.land_blocked_local_only", new Dictionary<string, object>
+                    {
+                        ["vault_id"] = vaultId,
+                        ["record_id"] = requestedId ?? "",
+                        ["resolved_id"] = atRecordId ?? "",
+                    });
+                    return LandResult.Fail(
+                        "This moment is still local and has no geometry snapshot yet. "
+                        + "Model once more (or wait a second), Seal again, then Land. "
+                        + "Or click Retry sync if Core is up.");
+                }
+
+                OooLog.Info(
+                    $"OOO Land: local-only {BranchService.ShortRecordId(atRecordId)} "
+                    + "- rebuilding from this machine (Core sync pending).");
+            }
         }
 
         // Machine B / pending_blobs: every content_hash on this record must be on Core (or uploadable).
-        if (!OfflineGapGuards.EnsurePoolCompleteForLandAsync(client, vaultId, atRecordId)
+        // Skip when landing from local ground truth only (journal not flushed yet).
+        if (!localOnly
+            && !OfflineGapGuards.EnsurePoolCompleteForLandAsync(client, vaultId, atRecordId)
                 .GetAwaiter().GetResult())
         {
-            EsiPlatformClient.EmitFireAndForget("offline.land_blocked_pending_blobs", new Dictionary<string, object>
+            // Prefer local recover over hard fail when this machine has the tip.
+            if (SelfLearnService.HasRecoverableGeometry(vaultId, atRecordId))
             {
-                ["vault_id"] = vaultId,
-                ["record_id"] = atRecordId ?? "",
-            });
-            return LandResult.Fail(
-                "This record is missing geometry blobs on Core. Click Retry sync, then Land again.");
+                localOnly = true;
+                OooLog.Info(
+                    $"OOO Land: Core pool incomplete for {BranchService.ShortRecordId(atRecordId)} "
+                    + "- using local ground truth.");
+            }
+            else
+            {
+                EsiPlatformClient.EmitFireAndForget("offline.land_blocked_pending_blobs", new Dictionary<string, object>
+                {
+                    ["vault_id"] = vaultId,
+                    ["record_id"] = atRecordId ?? "",
+                });
+                return LandResult.Fail(
+                    "This record is missing geometry blobs on Core. Click Retry sync, then Land again.");
+            }
         }
 
         if (!force && string.Equals(session.LandedRecordId, atRecordId, StringComparison.Ordinal))

@@ -112,6 +112,20 @@ internal static class SoftSealService
             pinStatus,
             coreMarkerId);
 
+        // Land must work immediately on this Seal tip (even before journal flush / Idle GT).
+        if (doc is not null && OooRhinoPlugin.Instance.Client is not null)
+        {
+            try
+            {
+                SelfLearnService.CaptureGroundTruth(
+                    doc, session, OooRhinoPlugin.Instance.Client, recordId);
+            }
+            catch
+            {
+                // best-effort; Land will retry capture if tip-like
+            }
+        }
+
         // Background tip mirror for Chronicle Download (disk read, or Idle temp export if Untitled).
         TipCadUploadService.UploadTipCadFireAndForget(
             session,
