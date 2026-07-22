@@ -23,7 +23,10 @@ function fileFromBytes(bytes: Uint8Array, filename: string, mimeType: string): F
   return new File([copy], filename, { type: mimeType || "application/octet-stream" });
 }
 
-/** Link tip commit to the Echo History row (client_event_id = Core record_id) when present. */
+/**
+ * Link tip commit to the Echo History moment (client_event_id = Core record_id).
+ * Updates all matching rows so Seal tip + mirrored moments get Chronicle Download.
+ */
 async function linkOooEventState(input: {
   projectId: string;
   recordId: string | null;
@@ -33,11 +36,30 @@ async function linkOooEventState(input: {
   if (!recordId) return;
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return;
-  await admin
+
+  const { data: updated, error } = await admin
     .from("ooo_events")
     .update({ state_id: input.stateId })
     .eq("project_id", input.projectId)
-    .eq("client_event_id", recordId);
+    .eq("client_event_id", recordId)
+    .select("id");
+
+  if (error) return;
+  if (updated?.length) return;
+
+  // Moment row not mirrored yet: still stamp so the next chronicle sync can join.
+  await admin.from("ooo_events").insert({
+    id: crypto.randomUUID(),
+    project_id: input.projectId,
+    state_id: input.stateId,
+    client_event_id: recordId,
+    event_kind: "action",
+    event_name: "tip_cad",
+    change_unit_label: "Tip CAD",
+    actor_type: "system",
+    payload: { tip_cad_state_id: input.stateId, record_id: recordId },
+    happened_at: new Date().toISOString(),
+  });
 }
 
 export async function uploadTipCadCommit(input: {
