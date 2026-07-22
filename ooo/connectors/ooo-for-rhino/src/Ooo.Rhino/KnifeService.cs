@@ -5,7 +5,7 @@ using Eto.Forms;
 using Ooo.Client;
 using Rhino;
 using Rhino.FileIO;
-using Rhino.UI;
+using RhinoEtoApp = Rhino.UI.RhinoEtoApp;
 
 namespace Ooo.Rhino;
 

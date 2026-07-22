@@ -111,7 +111,7 @@ internal static class GeometryLock
         foreach (var id in session.TrackedObjectIds)
         {
             if (!session.TryGetObject(id, out var st) || string.IsNullOrEmpty(st.NodeId)) continue;
-            if (doc.Objects.FindId(id) is not Rhino.DocObjects.RhinoObject { IsDeleted: false } obj)
+            if (doc.Objects.FindId(id) is not global::Rhino.DocObjects.RhinoObject { IsDeleted: false } obj)
                 continue;
             CaptureService.RefreshGeometryFingerprintAfterLand(doc, session, client, obj, st.NodeId!);
         }
