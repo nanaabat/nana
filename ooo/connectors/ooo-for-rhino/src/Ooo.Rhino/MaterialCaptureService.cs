@@ -112,13 +112,23 @@ public static class MaterialCaptureService
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         if (string.IsNullOrEmpty(session.ProjectId) || session.SuppressCapture || session.MaterialCaptureSuspended)
             return;
-        // History scrub / pending Time Machine: skip idle reconcile so we do not race
-        // CaptureService's StayOnMain / BranchMerge / BranchExplore dialog.
-        if (session.HistoryPreviewActive || CaptureService.HasPendingPastEdit)
+        if (CaptureService.HasPendingPastEdit)
             return;
 
         var client = OooRhinoPlugin.Instance.Client;
         if (client is null || string.IsNullOrEmpty(session.TimelineHead)) return;
+
+        // Past scrub: skip idle reconcile (pool races + Time Machine). Tip preview: clear
+        // sticky state so appearance/geometry keep writing unsealed Working moments.
+        if (session.HistoryPreviewActive)
+        {
+            if (BranchService.IsEditingPast(session, client))
+                return;
+            session.HistoryPreviewActive = false;
+            session.LandedRecordId = null;
+            session.LandedRecordLabel = null;
+            session.ClearPastEditBase();
+        }
 
         var materials = new List<RecordBuilder.MaterialChangePayload>();
         var labels = new List<string>();

@@ -343,6 +343,15 @@ public static class CaptureService
                 return;
             }
 
+            // Tip preview after Seal browse: drop sticky so this edit appends as Working.
+            if (session.HistoryPreviewActive)
+            {
+                session.HistoryPreviewActive = false;
+                session.LandedRecordId = null;
+                session.LandedRecordLabel = null;
+                session.ClearPastEditBase();
+            }
+
             var recorded = SubmitBatch(
                 doc, session, commandName, moves, creates, createdGuids, revivedGuids,
                 removedNodeIds, removedGuids, materials, modifies, labels);

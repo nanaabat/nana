@@ -29,23 +29,22 @@ public class OooSealCommand : Command
             return Result.Nothing;
         }
 
-        var recordId = session.ViewingRecordId
-                       ?? session.LandedRecordId
-                       ?? session.TimelineHead;
-        if (string.IsNullOrEmpty(recordId))
+        // Prefer Working tip (head). Viewing a Seal span must not re-seal an old tip.
+        string? recordId = null;
+        try
         {
-            try
-            {
-                var history = plugin.Client.GetHistoryAsync(session.ProjectId, session.TimelineId)
-                    .GetAwaiter().GetResult();
-                recordId = history.TimelineHead;
-                if (string.IsNullOrEmpty(recordId) && history.Entries is { Length: > 0 } entries)
-                    recordId = entries[entries.Length - 1].RecordId;
-            }
-            catch
-            {
-                // fall through
-            }
+            var history = RecoverHistory.LoadMerged(
+                plugin.Client, session.ProjectId!, session.TimelineId);
+            session.TimelineHead = TimelineTip.MergeAfterRefresh(session.TimelineHead, history);
+            recordId = history.TimelineHead ?? session.TimelineHead;
+            if (string.IsNullOrEmpty(recordId) && history.Entries is { Length: > 0 } entries)
+                recordId = entries[entries.Length - 1].RecordId;
+        }
+        catch
+        {
+            recordId = session.TimelineHead
+                       ?? session.ViewingRecordId
+                       ?? session.LandedRecordId;
         }
 
         if (string.IsNullOrEmpty(recordId))
