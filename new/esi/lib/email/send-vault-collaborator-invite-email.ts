@@ -21,10 +21,10 @@ export type VaultCollaboratorInviteEmailResult =
 
 function buildHtml(input: VaultCollaboratorInviteEmailInput): string {
   const bodyHtml = `
-  <p style="margin:0 0 16px;">${escHtml(input.inviterLabel)} invited you to collaborate on <strong style="color:#ffffff;">${escHtml(input.vaultTitle)}</strong> as <strong style="color:#ffffff;">${escHtml(input.role)}</strong>.</p>
+  <p style="margin:0 0 16px;">${escHtml(input.inviterLabel)} invited you to collaborate on <strong style="color:#0a0a0a;">${escHtml(input.vaultTitle)}</strong> as <strong style="color:#0a0a0a;">${escHtml(input.role)}</strong>.</p>
   <p style="margin:0 0 16px;">Accept to get vault access, team chat, and shared history tips for Desk and Echo.</p>
   <p style="margin:0 0 16px;">${emailCta(input.acceptUrl, "Accept invite →")}</p>
-  <p style="margin:0;font-size:14px;color:#9a9a9a;">If you do not have an Esi account yet, create one with this email, then open the link again.</p>`;
+  <p style="margin:0;font-size:14px;color:#6b6b6b;">If you do not have an Esi account yet, create one with this email, then open the link again.</p>`;
 
   return renderEsiEmail({
     eyebrow: "Esi · Vault",

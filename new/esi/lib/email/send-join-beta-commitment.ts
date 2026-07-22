@@ -145,7 +145,7 @@ Admin: ${adminUrl}
 
   const bodyHtml = `
   <p style="margin:0 0 12px;"><strong>Name:</strong> ${escHtml(input.name)}</p>
-  <p style="margin:0 0 12px;"><strong>Email:</strong> <a href="mailto:${escHtml(input.email)}" style="color:#f2f2f2;">${escHtml(input.email)}</a></p>
+  <p style="margin:0 0 12px;"><strong>Email:</strong> <a href="mailto:${escHtml(input.email)}" style="color:#155eef;">${escHtml(input.email)}</a></p>
   <p style="margin:0 0 12px;"><strong>Phone:</strong> ${escHtml(phone)}</p>
   <p style="margin:0 0 12px;"><strong>Role:</strong> ${escHtml(roleLabel)}</p>
   <p style="margin:0 0 12px;"><strong>Kickoff:</strong> ${escHtml(kickoff)}</p>

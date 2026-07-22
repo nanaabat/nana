@@ -44,9 +44,9 @@ function buildHtml(input: PlanInviteEmailInput): string {
 
   const bodyHtml = `
   <p style="margin:0 0 16px;">${offerLine}</p>
-  <p style="margin:24px 0;font-size:22px;font-weight:600;letter-spacing:0.06em;color:#ffffff;">${escHtml(input.inviteCode)}</p>
+  <p style="margin:24px 0;font-size:22px;font-weight:600;letter-spacing:0.06em;color:#0a0a0a;">${escHtml(input.inviteCode)}</p>
   <p style="margin:0 0 16px;">${emailCta(checkout, "Begin checkout →")}</p>
-  <p style="margin:0;font-size:14px;color:#9a9a9a;">This code is single-use. No code, no checkout for ${escHtml(tier.label)}.</p>`;
+  <p style="margin:0;font-size:14px;color:#6b6b6b;">This code is single-use. No code, no checkout for ${escHtml(tier.label)}.</p>`;
 
   return renderEsiEmail({
     eyebrow: `Esi · ${tier.label}`,

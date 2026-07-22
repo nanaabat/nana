@@ -56,7 +56,7 @@ Esi`);
   <p style="margin:0 0 8px;"><strong>Earliest open slots</strong></p>
   ${slotsHtml}
   <p style="margin:0 0 16px;">${emailCta(input.scheduleUrl, "Pick a time →")}</p>
-  <p style="margin:0;font-size:14px;color:#9a9a9a;">Zoom for the call: <a href="${escHtml(ESI_BETA_ZOOM.joinUrl)}" style="color:#bdbdbd;">${escHtml(ESI_BETA_ZOOM.joinUrl)}</a></p>`;
+  <p style="margin:0;font-size:14px;color:#6b6b6b;">Zoom for the call: <a href="${escHtml(ESI_BETA_ZOOM.joinUrl)}" style="color:#155eef;">${escHtml(ESI_BETA_ZOOM.joinUrl)}</a></p>`;
 
   const html = renderEsiEmail({
     eyebrow: "Esi · Careers",
@@ -153,7 +153,7 @@ Esi`);
   <p style="margin:0 0 16px;"><strong>When:</strong> ${escHtml(when)} ET</p>
   <p style="margin:0 0 16px;">${emailCta(z.joinUrl, "Join Zoom Meeting")}</p>
   <p style="margin:0 0 16px;"><strong>Meeting ID:</strong> ${escHtml(z.meetingIdDisplay)}</p>
-  <p style="margin:0;font-size:14px;color:#9a9a9a;">A calendar file is attached. Open it to add this to your calendar.</p>`;
+  <p style="margin:0;font-size:14px;color:#6b6b6b;">A calendar file is attached. Open it to add this to your calendar.</p>`;
 
   const html = renderEsiEmail({
     eyebrow: "Esi · Interview",

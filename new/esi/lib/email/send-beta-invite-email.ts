@@ -4,6 +4,7 @@ import { isResendConfigured, sendResendEmail } from "@/lib/email/resend";
 import {
   ESI_EMAIL,
   emailCta,
+  emailStyles,
   escHtml,
   renderEsiEmail,
   withEmailSocialText,
@@ -31,11 +32,12 @@ function checkoutUrl(inviteCode: string): string {
 function buildHtml(input: BetaInviteEmailInput): string {
   const checkout = checkoutUrl(input.inviteCode);
 
+  const S = emailStyles();
   const bodyHtml = `
   <p style="margin:0 0 16px;">You've been accepted into the Esi Beta. Use your personal invite code to activate Pro Beta ($${PRO_BETA_MONTHLY_USD}/mo flat).</p>
-  <p style="margin:24px 0;font-size:22px;font-weight:600;letter-spacing:0.06em;color:#ffffff;">${escHtml(input.inviteCode)}</p>
+  <p style="margin:24px 0;${S.code}">${escHtml(input.inviteCode)}</p>
   <p style="margin:0 0 16px;">${emailCta(checkout, "Begin Pro Beta checkout →")}</p>
-  <p style="margin:0;font-size:14px;color:#9a9a9a;">You already signed the Beta Program Agreement. Your acceptance is on file.</p>`;
+  <p style="margin:0;${S.muted}">You already signed the Beta Program Agreement. Your acceptance is on file.</p>`;
 
   return renderEsiEmail({
     eyebrow: "Esi · Pro Beta",

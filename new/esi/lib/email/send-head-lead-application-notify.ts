@@ -51,9 +51,9 @@ Review in admin: ${adminUrl}
 
   const bodyHtml = `
   <p style="margin:0 0 12px;"><strong>Name:</strong> ${escHtml(input.name)}</p>
-  <p style="margin:0 0 12px;"><strong>Email:</strong> <a href="mailto:${escHtml(input.email)}" style="color:#f2f2f2;">${escHtml(input.email)}</a></p>
+  <p style="margin:0 0 12px;"><strong>Email:</strong> <a href="mailto:${escHtml(input.email)}" style="color:#155eef;">${escHtml(input.email)}</a></p>
   ${input.cityTimezone ? `<p style="margin:0 0 12px;"><strong>City / timezone:</strong> ${escHtml(input.cityTimezone)}</p>` : ""}
-  ${input.portfolioUrl ? `<p style="margin:0 0 12px;"><strong>Portfolio:</strong> <a href="${escHtml(input.portfolioUrl)}" style="color:#bdbdbd;">${escHtml(input.portfolioUrl)}</a></p>` : ""}
+  ${input.portfolioUrl ? `<p style="margin:0 0 12px;"><strong>Portfolio:</strong> <a href="${escHtml(input.portfolioUrl)}" style="color:#155eef;">${escHtml(input.portfolioUrl)}</a></p>` : ""}
   ${when ? `<p style="margin:0 0 12px;"><strong>Screening call:</strong> ${escHtml(when)}</p>` : ""}
   ${input.screeningHostName ? `<p style="margin:0 0 12px;"><strong>Host:</strong> ${escHtml(input.screeningHostName)}</p>` : ""}
   <p style="margin:16px 0 8px;"><strong>Why you</strong></p>

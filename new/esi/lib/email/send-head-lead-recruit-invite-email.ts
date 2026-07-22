@@ -47,7 +47,7 @@ Esi`);
   const bodyHtml = `
   <p style="margin:0 0 16px;">Hi ${escHtml(recruit)},</p>
   <p style="margin:0 0 16px;"><strong>${escHtml(lead)}</strong> invited you to Esi paid beta.</p>
-  <p style="margin:24px 0;font-size:22px;font-weight:600;letter-spacing:0.06em;color:#ffffff;">${escHtml(input.inviteCode)}</p>
+  <p style="margin:24px 0;font-size:22px;font-weight:600;letter-spacing:0.06em;color:#0a0a0a;">${escHtml(input.inviteCode)}</p>
   <p style="margin:0;">${emailCta(checkout, "Begin checkout →")}</p>`;
 
   const html = renderEsiEmail({

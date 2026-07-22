@@ -14,7 +14,7 @@ export type BetaRejectionEmailResult =
 function buildHtml(input: BetaRejectionEmailInput): string {
   const reason = getRejectionReason(input.rejectionReasonId);
   const reasonLine = reason
-    ? `<p style="margin:0 0 16px;font-size:14px;color:#9a9a9a;">For context, we are prioritizing applicants where ${reason.label.toLowerCase()} is less of a blocker right now. That can change.</p>`
+    ? `<p style="margin:0 0 16px;font-size:14px;color:#6b6b6b;">For context, we are prioritizing applicants where ${reason.label.toLowerCase()} is less of a blocker right now. That can change.</p>`
     : "";
 
   const bodyHtml = `
