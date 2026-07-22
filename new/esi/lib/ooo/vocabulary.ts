@@ -19,15 +19,31 @@ export type OooVocabularyRow = {
 
 /** Core OOO terms — how design memory is named in engine code and APIs. */
 export const OOO_VOCABULARY: readonly OooVocabularyRow[] = [
-  { reference: "Repository", ooo: "Vault", esi: "Vault", notes: "One home for 2D/3D assets and timeline." },
-  { reference: "Commit", ooo: "Commit", esi: "Save / checkpoint", notes: "A recorded state on the Chronicle." },
+  {
+    reference: "Repository",
+    ooo: "Vault",
+    esi: "Vault",
+    notes: "Project memory container (many sheets). Display title renameable.",
+  },
+  {
+    reference: "Working file",
+    ooo: "Sheet",
+    esi: "Sheet",
+    notes: "One CAD file under a vault; sheet name = filename. Not Trace.",
+  },
+  {
+    reference: "Working tree folder",
+    ooo: "Vault home",
+    esi: "Linked folder",
+    notes: "Optional .ooo/vault.json folder; not the vault itself.",
+  },
+  { reference: "Commit", ooo: "Moment", esi: "History row / Seal tip", notes: "Recorded state on a sheet." },
   { reference: "Branch", ooo: "Branch", esi: "Branch", notes: "Parallel lineage." },
-  { reference: "Merge", ooo: "Merge", esi: "Merge room", notes: "Explicit human converge for binaries." },
-  { reference: "Checkout", ooo: "Jump", esi: "Time machine", notes: "Move through history." },
-  { reference: "History / log", ooo: "Chronicle", esi: "Timeline", notes: "Append-only design history — not a bundle tier codename." },
-  { reference: "Working tree", ooo: "Workspace", esi: "Studio", notes: "Where current files live." },
-  { reference: "Remote", ooo: "Vault anchor", esi: "Paired folder", notes: "`.ooo/config.json` or sync." },
-  { reference: "HEAD", ooo: "Current", esi: "Now", notes: "Active commit on the vault." },
+  { reference: "Merge", ooo: "Merge / Zip", esi: "Merge room / Zip", notes: "Explicit human converge for binaries." },
+  { reference: "Checkout", ooo: "Land / Jump", esi: "Time machine", notes: "Explicit travel through history." },
+  { reference: "History / log", ooo: "Chronicle", esi: "Timeline", notes: "Append-only design history (filter by sheet when known)." },
+  { reference: "Workspace", ooo: "Workspace", esi: "Studio", notes: "Where the maker works." },
+  { reference: "HEAD", ooo: "Current / tip", esi: "Now", notes: "Active tip on the working sheet." },
 ] as const;
 
 /** Engine vs product naming (no user-facing copy). */
@@ -39,7 +55,7 @@ export const OOO_LAYER_NAMES = {
 } as const;
 
 /** Canonical OOO terms used in engine contracts and docs. */
-export const OOO_CORE_TERMS = ["Vault", "Commit", "Chronicle", "Jump", "Branch", "Merge"] as const;
+export const OOO_CORE_TERMS = ["Vault", "Sheet", "Moment", "Chronicle", "Land", "Branch", "Seal"] as const;
 
 export type OooCoreTerm = (typeof OOO_CORE_TERMS)[number];
 

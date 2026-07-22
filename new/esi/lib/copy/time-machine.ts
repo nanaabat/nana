@@ -2,6 +2,7 @@
  * Time machine copy studio opening, cockpit, landing (single source).
  */
 import { ESI_TAGLINE } from "@/lib/copy/brand";
+import { VAULT_SHEET_COPY } from "@/lib/ooo/vault-sheet";
 
 export const TIME_MACHINE_BRAND = {
   eyebrow: "Chronicle",
@@ -17,15 +18,15 @@ export const TIME_MACHINE_BRAND = {
 
 export const TIME_MACHINE_STUDIO = {
   cockpit: {
-    lede: "Each vault is a folder. Trace files inside connect to OOO and scrub the same History on web and Rhino.",
+    lede: VAULT_SHEET_COPY.studioCockpitLede,
   },
   loading: {
     line: "Loading your Chronicle…",
-    sub: "Vaults and commits coming onto the machine.",
+    sub: "Vaults and sheet history coming onto the machine.",
   },
   ignition: {
     noVault: {
-      subtitle: "Link a vault, then OooConnect in Rhino History fills the dial on web and CAD.",
+      subtitle: "Create a vault, then OooConnect in Rhino to bind a sheet. History fills the dial on web and CAD.",
       primaryCta: "Link first vault",
       secondaryCta: "See full demo",
       secondaryHref: "/demo",
@@ -33,7 +34,7 @@ export const TIME_MACHINE_STUDIO = {
     },
     awaitingSave: {
       subtitle: (title: string) =>
-        `“${title}” is ready one commit and you can scrub backward through the whole project.`,
+        `“${title}” is ready. Seal or save on a sheet and you can scrub backward through the vault.`,
       primaryCta: "Add first commit",
       secondaryCta: "Preview the machine",
       secondaryHref: "/demo/studio",
@@ -41,15 +42,15 @@ export const TIME_MACHINE_STUDIO = {
     },
     awaitingHistory: {
       subtitle: (title: string) =>
-        `"${title}" is connected waiting for first History sync from Rhino or web Land.`,
+        `"${title}" is connected. Waiting for first History sync from a sheet in Rhino.`,
       primaryCta: "Connect in Rhino",
       secondaryCta: "Open vault",
       secondaryHref: (projectId: string) => `/projects/${projectId}`,
       activePath: 1,
     },
     path: [
-      { label: "Vault", hint: "Create a home for the project" },
-      { label: "Connect", hint: "OooConnect binds the folder no manual pairing" },
+      { label: "Vault", hint: "Create the project memory container" },
+      { label: "Sheet", hint: VAULT_SHEET_COPY.connectPathHint },
       { label: "Scrub", hint: "Jump to any History row on the dial" },
     ] as const,
     tertiary: { label: "Get desktop", href: "/download/desktop" },

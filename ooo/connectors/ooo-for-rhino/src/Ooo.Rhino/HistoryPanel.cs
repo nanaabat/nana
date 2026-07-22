@@ -367,9 +367,9 @@ public partial class HistoryPanel : Panel, IPanel
         _hint = new Label
         {
             Text = OooRhinoFeature.LandEnabled
-                ? "Seals: left-click Lands a Seal · right-click Open moments / Rename. "
-                  + "OooSeal names the tip. AutoSeal can seal on a timer."
-                : "This sheet's story as you work. Land (travel) ships with OOO_MVP1B=1. OooSeal still names moments.",
+                ? "Vault = many sheets. Pick vault → NewSheet or ExistingSheet. "
+                  + "Seals: left-click Land · right-click Open moments / Rename. AutoSeal seals on a timer."
+                : "Vault = many sheets. This sheet's story as you work. Land ships with OOO_MVP1B=1.",
             TextColor = Colors.Gray,
         };
 
