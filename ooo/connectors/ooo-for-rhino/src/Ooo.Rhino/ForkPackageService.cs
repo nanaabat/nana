@@ -53,11 +53,10 @@ internal static class ForkPackageService
         var parentVaultId = session.ProjectId!;
         var cutoff = string.IsNullOrWhiteSpace(tipCutoffInclusive) ? tipRecordId : tipCutoffInclusive!;
 
-        // HARD LOCK: Fork at tip packages the current canvas. Only Land when packaging a past tip.
-        var land = GeometryLock.LandUnlessAlreadyAtTip(
-            doc, session, client, tipRecordId, reason: "Fork package");
-        if (!land.Ok)
-            return new CloneResult { Error = $"Could not Land tip for Fork: {land.Error}" };
+        // HARD LOCK: never Land. Package only what is already on the canvas.
+        if (!GeometryLock.TryRequireViewportShows(
+                session, tipRecordId, "Fork", out var lockError))
+            return new CloneResult { Error = lockError ?? GeometryLock.Rule };
 
         byte[] tipBytes;
         try

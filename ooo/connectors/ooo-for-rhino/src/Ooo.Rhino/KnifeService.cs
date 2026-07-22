@@ -1,9 +1,11 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using Eto.Forms;
 using Ooo.Client;
 using Rhino;
 using Rhino.FileIO;
+using Rhino.UI;
 
 namespace Ooo.Rhino;
 
@@ -44,16 +46,15 @@ internal static class KnifeService
     {
         if (string.IsNullOrEmpty(session.ProjectId))
             return KnifeResult.Fail("Connect first (OooConnect).");
-        if (string.IsNullOrWhiteSpace(parentDoc.Path))
-            return KnifeResult.Fail("Save the parent sheet (.3dm) before Knife.");
         if (string.IsNullOrWhiteSpace(cutRecordId))
             return KnifeResult.Fail("No cut record (model or select a History row).");
 
-        // HARD LOCK: Knife at tip keeps parent geometry. Only Land when cutting into the past.
-        var land = GeometryLock.LandUnlessAlreadyAtTip(
-            parentDoc, session, client, cutRecordId, reason: "Knife");
-        if (!land.Ok)
-            return KnifeResult.Fail($"Could not Land cut: {land.Error}");
+        if (!TryEnsureParentSheetSaved(parentDoc, session, client, out var saveError))
+            return KnifeResult.Fail(saveError ?? "Save the parent sheet (.3dm) before Knife.");
+
+        if (!GeometryLock.TryRequireViewportShows(
+                session, cutRecordId, "Knife", out var lockError))
+            return KnifeResult.Fail(lockError ?? GeometryLock.Rule);
 
         var knifeId = BranchService.NewKnifeId();
         var suggested = BranchNaming.Sanitize(displayName)
@@ -135,6 +136,113 @@ internal static class KnifeService
         });
 
         return KnifeResult.Success(childPath, knifeId);
+    }
+
+    private static bool TryEnsureParentSheetSaved(
+        RhinoDoc doc,
+        DocumentSession session,
+        OooHttpClient client,
+        out string? error)
+    {
+        error = null;
+        if (!string.IsNullOrWhiteSpace(doc.Path))
+            return true;
+
+        RhinoApp.WriteLine("OOO Knife: save this sheet first (child sheet lands beside it), then Knife continues.");
+
+        var suggested = SuggestParentSheetFileName(doc, session);
+        var dlg = new SaveFileDialog
+        {
+            Title = "OOO Knife: save this sheet",
+            FileName = suggested,
+            Filters = { new FileFilter("Rhino model (*.3dm)", ".3dm") },
+        };
+        try
+        {
+            var docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+            if (!string.IsNullOrWhiteSpace(docs) && Directory.Exists(docs))
+                dlg.Directory = new Uri(docs);
+        }
+        catch
+        {
+            // Default directory is best-effort.
+        }
+
+        if (dlg.ShowDialog(RhinoEtoApp.MainWindow) != DialogResult.Ok)
+        {
+            error = "Knife cancelled - save the sheet to cut a child beside it.";
+            return false;
+        }
+
+        var path = dlg.FileName?.Trim() ?? "";
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            error = "Knife cancelled - no save path.";
+            return false;
+        }
+
+        if (!path.EndsWith(".3dm", StringComparison.OrdinalIgnoreCase))
+            path += ".3dm";
+
+        try
+        {
+            var opts = new FileWriteOptions
+            {
+                SuppressDialogBoxes = true,
+                UpdateDocumentPath = true,
+            };
+            if (!doc.WriteFile(path, opts))
+            {
+                error = "Could not save the sheet.";
+                return false;
+            }
+        }
+        catch (Exception ex)
+        {
+            error = $"Could not save the sheet: {ex.Message}";
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(doc.Path))
+        {
+            error = "Sheet save did not bind a path. Try File > Save As, then Knife.";
+            return false;
+        }
+
+        SaveSyncService.OnDocumentSaved(doc, client, savedFileName: doc.Path);
+        RhinoApp.WriteLine($"OOO Knife: sheet saved → {doc.Path}. Cutting…");
+        return true;
+    }
+
+    private static string SuggestParentSheetFileName(RhinoDoc doc, DocumentSession session)
+    {
+        var title = ConnectService.VaultTitleFromDocument(doc)?.Trim();
+        if (string.IsNullOrWhiteSpace(title)
+            || string.Equals(title, "Untitled", StringComparison.OrdinalIgnoreCase))
+            title = null;
+
+        if (string.IsNullOrWhiteSpace(title) && !string.IsNullOrWhiteSpace(doc.Name))
+        {
+            var name = Path.GetFileNameWithoutExtension(doc.Name.Trim());
+            if (!string.IsNullOrWhiteSpace(name)
+                && !string.Equals(name, "Untitled", StringComparison.OrdinalIgnoreCase))
+                title = name;
+        }
+
+        if (string.IsNullOrWhiteSpace(title) && !string.IsNullOrEmpty(session.ProjectId))
+        {
+            var id = session.ProjectId!;
+            title = id.Length > 8 ? $"vault-{id.Substring(0, 8)}" : $"vault-{id}";
+        }
+
+        title ??= "ooo-sheet";
+        var clean = BranchNaming.Sanitize(title) ?? "ooo-sheet";
+        foreach (var c in Path.GetInvalidFileNameChars())
+            clean = clean.Replace(c, '-');
+        clean = clean.Replace(' ', '-').Trim('-');
+        if (string.IsNullOrWhiteSpace(clean))
+            clean = "ooo-sheet";
+        return $"{clean}.3dm";
     }
 
     private static bool TryLaunchRhino(string childPath)
