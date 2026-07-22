@@ -172,10 +172,10 @@ public static class MaterialCaptureService
         var submit = OfflineRecordSubmit.TrySubmit(client, session, projectId, recordId, payload, label);
         if (!submit.Queued)
             PastEditFinalize.Apply(doc, session, client, target, submit.TimelineHead, label);
-        RhinoApp.WriteLine(
+        OooLog.Debug(
             submit.Queued
-                ? $"OOO: queued {count} change(s) locally — {CaptureJournal.StatusLine(projectId)}"
-                : $"OOO: recorded {count} change(s) — head {session.TimelineHead}");
+                ? $"OOO: queued {count} change(s) locally - {CaptureJournal.StatusLine(projectId)}"
+                : $"OOO: recorded {count} change(s) - head {session.TimelineHead}");
 
         if (!submit.Queued
             && session.MistLiveIsMutator
@@ -183,10 +183,13 @@ public static class MaterialCaptureService
         {
             var mistMsg = MistCollabService.AutoPublishAfterAppearance(client, session, materials, modifies);
             if (!string.IsNullOrEmpty(mistMsg))
-                RhinoApp.WriteLine($"OOO Mist: {mistMsg}");
+                OooLog.Debug($"OOO Mist: {mistMsg}");
         }
 
-        HistoryPanelHost.RefreshAll();
+        if (!submit.Queued)
+            PostRecordWorkService.Schedule(doc, session, client, recordId, label);
+        else
+            PostRecordWorkService.SchedulePanelRefreshOnly(doc, session);
     }
 
     /// <summary>
@@ -235,7 +238,7 @@ public static class MaterialCaptureService
                     var bytes = MaterialAsset.Serialize(rm);
                     if (bytes is { Length: > 0 })
                     {
-                        var contentHash = client.PoolPutBestEffortAsync(projectId, bytes).GetAwaiter().GetResult();
+                        var contentHash = CorePoolUpload.PutLocalAndUploadAsync(client, projectId, bytes);
                         var newJson = MaterialAsset.BlobJson(contentHash, rm.Name, fingerprint);
                         materials.Add(new RecordBuilder.MaterialChangePayload(node, "material", "null", newJson));
                         session.SetMaterialFingerprint(node, fingerprint);
@@ -351,7 +354,7 @@ public static class MaterialCaptureService
                     session.SetMaterialFingerprint(node, fingerprint);
                     continue;
                 }
-                var contentHash = client.PoolPutBestEffortAsync(projectId, bytes).GetAwaiter().GetResult();
+                var contentHash = CorePoolUpload.PutLocalAndUploadAsync(client, projectId, bytes);
                 newJson = MaterialAsset.BlobJson(contentHash, rm.Name, fingerprint);
             }
 
@@ -418,7 +421,7 @@ public static class MaterialCaptureService
                 var bytes = MaterialAsset.Serialize(rm);
                 if (bytes is { Length: > 0 })
                 {
-                    var contentHash = client.PoolPutBestEffortAsync(projectId, bytes).GetAwaiter().GetResult();
+                    var contentHash = CorePoolUpload.PutLocalAndUploadAsync(client, projectId, bytes);
                     materials.Add(new RecordBuilder.MaterialChangePayload(
                         layerNode, "material", "null", MaterialAsset.BlobJson(contentHash, rm.Name, matFp)));
                 }

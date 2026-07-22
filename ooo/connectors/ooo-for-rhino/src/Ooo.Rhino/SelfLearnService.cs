@@ -59,8 +59,14 @@ internal static class SelfLearnService
 
             trackedAlive++;
             var matrix = ObjectRegistry.ObservedLogicalMatrix(session, obj);
-            var geoRef = CaptureService.PersistGenesisGeometryForRepair(
-                doc, session, client, projectId, obj, matrix);
+            // Fast path: reuse the shape already on disk from capture. Re-serializing every
+            // tracked object after each Extrude was a major Rhino lag source.
+            var geoRef = TryReuseLocalGeomRef(session, projectId, st.NodeId);
+            if (geoRef is null)
+            {
+                geoRef = CaptureService.PersistGenesisGeometryForRepair(
+                    doc, session, client, projectId, obj, matrix);
+            }
             if (geoRef is null) continue;
 
             aliveNodes.Add(st.NodeId);
@@ -127,6 +133,36 @@ internal static class SelfLearnService
         // Intentionally no-op: idle re-Land purged the document while the user was mid-command.
     }
 
+    /// <summary>
+    /// When capture already wrote the identity-pose blob to the local pool, skip Dup+Serialize+upload.
+    /// </summary>
+    private static RecordBuilder.GeometryRefPayload? TryReuseLocalGeomRef(
+        DocumentSession session, string projectId, string nodeId)
+    {
+        var last = session.GetLastGeomRef(nodeId);
+        if (last is not null
+            && !string.IsNullOrEmpty(last.ContentHash)
+            && LocalGeometryPool.Has(projectId, last.ContentHash))
+            return last;
+
+        if (session.TryGetGeomShape(nodeId, out var hash)
+            && !string.IsNullOrEmpty(hash)
+            && LocalGeometryPool.Has(projectId, hash)
+            && LocalGeometryPool.TryGet(projectId, hash, out var bytes)
+            && bytes.Length > 0)
+        {
+            return new RecordBuilder.GeometryRefPayload(
+                hash,
+                RhinoGeometryBlob.Format,
+                bytes.Length,
+                Array.Empty<double>(),
+                Array.Empty<double>(),
+                0);
+        }
+
+        return null;
+    }
+
     private static NodeSnapshot ToSnapshot(
         string nodeId, RhinoObject obj, double[] matrix, RecordBuilder.GeometryRefPayload geoRef) =>
         new()
@@ -138,8 +174,12 @@ internal static class SelfLearnService
             ContentHash = geoRef.ContentHash,
             Format = geoRef.Format,
             ByteLength = geoRef.ByteLength,
-            BoundsMin = (double[])geoRef.BoundsMin.Clone(),
-            BoundsMax = (double[])geoRef.BoundsMax.Clone(),
+            BoundsMin = geoRef.BoundsMin is { Length: > 0 }
+                ? (double[])geoRef.BoundsMin.Clone()
+                : Array.Empty<double>(),
+            BoundsMax = geoRef.BoundsMax is { Length: > 0 }
+                ? (double[])geoRef.BoundsMax.Clone()
+                : Array.Empty<double>(),
             Precision = geoRef.Precision,
         };
 

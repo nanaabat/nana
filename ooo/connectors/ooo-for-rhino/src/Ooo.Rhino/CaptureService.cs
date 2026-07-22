@@ -492,6 +492,12 @@ public static class CaptureService
 
             var matrix = ObjectRegistry.ObservedLogicalMatrix(session, obj);
             var geometryRef = PersistGenesisGeometry(doc, session, client, projectId, obj, matrix);
+            // Fingerprint now so SeedGeometryShape / ground-truth skip a second Dup+Serialize.
+            if (geometryRef is not null)
+            {
+                session.SetGeomShape(resolved.NodeId, geometryRef.ContentHash);
+                session.SetLastGeomRef(resolved.NodeId, geometryRef);
+            }
 
             creates.Add(new RecordBuilder.SpatialCreatePayload(
                 resolved.NodeId,
@@ -510,8 +516,8 @@ public static class CaptureService
     }
 
     /// <summary>
-    /// Persist identity-pose geometry to the local pool mirror first, then Core. Connected sessions
-    /// must keep bytes on this machine so OooRecover can rebuild even when hosted Core wipes the pool.
+    /// Persist identity-pose geometry to the local pool immediately; Core upload is background.
+    /// Local bytes keep OooRecover working even when hosted Core wipes the pool.
     /// </summary>
     private static RecordBuilder.GeometryRefPayload? PersistGenesisGeometry(
         RhinoDoc doc,
@@ -531,17 +537,8 @@ public static class CaptureService
                 var blockBytes = BlockDefinitionBlob.Serialize(doc, idef);
                 if (blockBytes is null || blockBytes.Length == 0) return null;
 
-                var (blockHash, _) = OooHttpClient.PoolAddress(blockBytes);
-                LocalGeometryPool.Put(projectId, blockHash, blockBytes);
-                try
-                {
-                    blockHash = client.PoolPutAsync(projectId, blockBytes).GetAwaiter().GetResult();
-                }
-                catch (Exception ex)
-                {
-                    RhinoApp.WriteLine(
-                        $"OOO: Core pool upload pending for block ({ex.Message}); definition kept on this machine.");
-                }
+                // Local pool first; Core upload behind the scenes (never block Extrude / Move).
+                var blockHash = CorePoolUpload.PutLocalAndUploadAsync(client, projectId, blockBytes);
 
                 var box = inst.Geometry?.GetBoundingBox(true) ?? BoundingBox.Empty;
                 var min = box.IsValid ? new[] { box.Min.X, box.Min.Y, box.Min.Z } : new[] { 0.0, 0.0, 0.0 };
@@ -562,18 +559,8 @@ public static class CaptureService
             var bytes = RhinoGeometryBlob.Serialize(genesisGeo, AppearanceState.ForGeometryPool(obj.Attributes));
             if (bytes is null || bytes.Length == 0) return null;
 
-            var (contentHash, _) = OooHttpClient.PoolAddress(bytes);
-            LocalGeometryPool.Put(projectId, contentHash, bytes);
-
-            try
-            {
-                contentHash = client.PoolPutAsync(projectId, bytes).GetAwaiter().GetResult();
-            }
-            catch (Exception ex)
-            {
-                RhinoApp.WriteLine(
-                    $"OOO: Core pool upload pending ({ex.Message}); geometry kept on this machine.");
-            }
+            // Local pool first; Core upload behind the scenes (never block Extrude / Move).
+            var contentHash = CorePoolUpload.PutLocalAndUploadAsync(client, projectId, bytes);
 
             var bbox = genesisGeo.GetBoundingBox(true);
             var bmin = bbox.IsValid ? new[] { bbox.Min.X, bbox.Min.Y, bbox.Min.Z } : new[] { 0.0, 0.0, 0.0 };
@@ -623,9 +610,7 @@ public static class CaptureService
             var bytes = IdentityPoseBytes(session, obj, out var geo);
             if (bytes is null || geo is null) return;
 
-            var (hash, _) = OooHttpClient.PoolAddress(bytes);
-            // Best-effort: keep local mirror even when Core vault/pool returns 404.
-            client.PoolPutBestEffortAsync(session.ProjectId!, bytes).GetAwaiter().GetResult();
+            var hash = CorePoolUpload.PutLocalAndUploadAsync(client, session.ProjectId!, bytes);
 
             var box = geo.GetBoundingBox(true);
             var min = box.IsValid ? new[] { box.Min.X, box.Min.Y, box.Min.Z } : new[] { 0.0, 0.0, 0.0 };
@@ -672,14 +657,23 @@ public static class CaptureService
 
             if (!session.TryGetGeomShape(node, out var prev))
             {
-                // Never seen this node's shape before — seed it (and ensure the blob exists), don't emit.
-                client.PoolPutAsync(projectId, bytes).GetAwaiter().GetResult();
+                // Never seen this node's shape before: seed fingerprint (local + background Core), don't emit.
+                CorePoolUpload.PutLocalAndUploadAsync(client, projectId, bytes);
                 session.SetGeomShape(node, hash);
+                var seedBox = geo.GetBoundingBox(true);
+                var seedMin = seedBox.IsValid
+                    ? new[] { seedBox.Min.X, seedBox.Min.Y, seedBox.Min.Z }
+                    : new[] { 0.0, 0.0, 0.0 };
+                var seedMax = seedBox.IsValid
+                    ? new[] { seedBox.Max.X, seedBox.Max.Y, seedBox.Max.Z }
+                    : new[] { 0.0, 0.0, 0.0 };
+                session.SetLastGeomRef(node, new RecordBuilder.GeometryRefPayload(
+                    hash, RhinoGeometryBlob.Format, bytes.Length, seedMin, seedMax, doc.ModelAbsoluteTolerance));
                 continue;
             }
             if (string.Equals(prev, hash, StringComparison.Ordinal)) continue; // moved/no-op, not reshaped
 
-            client.PoolPutAsync(projectId, bytes).GetAwaiter().GetResult();
+            CorePoolUpload.PutLocalAndUploadAsync(client, projectId, bytes);
             var box = geo.GetBoundingBox(true);
             var min = box.IsValid ? new[] { box.Min.X, box.Min.Y, box.Min.Z } : new[] { 0.0, 0.0, 0.0 };
             var max = box.IsValid ? new[] { box.Max.X, box.Max.Y, box.Max.Z } : new[] { 0.0, 0.0, 0.0 };
@@ -873,7 +867,8 @@ public static class CaptureService
         if (removedNodeIds.Count > 0) parts.Add($"{removedNodeIds.Count} removed");
         if (materials.Count > 0) parts.Add($"{materials.Count} appearance");
         if (modifies.Count > 0) parts.Add($"{modifies.Count} reshaped");
-        RhinoApp.WriteLine($"OOO: recorded {string.Join(", ", parts)} in one moment — head {head}");
+        // Quiet by default: chat spam + UI redraw make Extrude feel laggy. OOO_DEBUG=1 to see.
+        OooLog.Debug($"OOO: recorded {string.Join(", ", parts)} in one moment - head {head}");
 
         // Observe (don't override): feed the learning layer so OOO improves its model of how each
         // command behaves over time. Capture correctness still comes from direct document diffing.
@@ -930,10 +925,11 @@ public static class CaptureService
             SelfLearnService.ListRecordIds(projectId).Count,
             geometryRecoverable);
 
+        // History panel + viewport PNG refresh on Idle (never stall the next Extrude / Move).
         if (!submit.Queued)
             PostRecordWorkService.Schedule(doc, session, client, recordId, recordLabel);
-
-        HistoryPanelHost.RefreshAll();
+        else
+            PostRecordWorkService.SchedulePanelRefreshOnly(doc, session);
     }
 
     private static IEnumerable<Guid> CollectTouchedObjectIds(
