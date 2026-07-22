@@ -486,10 +486,12 @@ export function Ii1SearchMasonry({ pins = [], hideSearch = false }: Props) {
           parentTitle={forkPin.title}
           defaultTitle={forkTitle(forkPin.title)}
           onClose={() => setForkPin(null)}
-          onForked={(id) => {
+          onForked={(id, tip) => {
             setForkPin(null);
             setOpenId(null);
-            router.push(`/projects/${id}?forked=1`);
+            const q = new URLSearchParams({ forked: "1" });
+            if (tip) q.set("tip", tip);
+            router.push(`/projects/${id}?${q.toString()}`);
           }}
         />
       ) : null}

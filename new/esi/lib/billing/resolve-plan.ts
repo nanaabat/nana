@@ -1,6 +1,6 @@
 import { isEmailAdmin } from "@/lib/auth/require-admin";
 import { fetchUserSubscription } from "@/lib/db/subscriptions";
-import { isSubscriptionStatusActive } from "@/lib/billing/require-subscription";
+import { isSubscriptionRowActive } from "@/lib/billing/require-subscription";
 import { individualPlanFromStripeProduct } from "@/lib/pricing/individual-plans";
 import { teamsPlanFromStripeProduct } from "@/lib/pricing/teams-plans";
 import type { PlanSlug } from "@/types/user";
@@ -35,7 +35,7 @@ export async function resolvePlanForUser(
 ): Promise<PlanSlug> {
   if (await isEmailAdmin(email)) return "staff";
   const subRow = await fetchUserSubscription(userId);
-  if (subRow && isSubscriptionStatusActive(subRow.status)) {
+  if (subRow && isSubscriptionRowActive(subRow)) {
     return planSlugFromProduct(subRow.product);
   }
   return "free";

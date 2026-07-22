@@ -302,17 +302,106 @@ html:has(.esi-workspace) {
 .esi-beta-hub__status,
 .esi-beta-hub__list-meta {
   font-size: 0.8rem;
-  color: var(--esi-muted, #6b7280);
+  color: var(--esi-text-muted, var(--esi-muted, #6b7280));
+}
+
+.esi-beta-hub__text-link {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  color: var(--esi-text);
+  font: inherit;
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+  cursor: pointer;
+}
+
+.esi-beta-hub__text-link:hover {
+  color: var(--esi-text-muted, var(--esi-muted));
 }
 
 .esi-beta-hub__error {
-  color: #b91c1c;
+  color: var(--esi-text);
   font-size: 0.9rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  background: color-mix(in srgb, #b91c1c 14%, var(--esi-surface));
 }
 
 .esi-beta-hub__ok {
-  color: #166534;
+  color: var(--esi-text);
   font-size: 0.9rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  background: color-mix(in srgb, #166534 14%, var(--esi-surface));
+}
+
+.esi-beta-hub__ok a {
+  color: var(--esi-text);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+/* Test hours picker inside hub: marketing careers.css is dark-ink; retokenize */
+.esi-beta-hub__hours .esi-beta-scheduler__day-label {
+  color: var(--esi-text-muted, var(--esi-muted));
+}
+
+.esi-beta-hub__hours .esi-beta-scheduler__slot {
+  border-color: var(--esi-border-subtle, rgba(0, 0, 0, 0.1));
+  background: var(--esi-surface);
+  color: var(--esi-text);
+}
+
+.esi-beta-hub__hours .esi-beta-scheduler__slot:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--esi-text) 28%, transparent);
+  background: color-mix(in srgb, var(--esi-surface) 70%, var(--esi-bg));
+}
+
+.esi-beta-hub__hours .esi-beta-scheduler__slot.is-selected {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+  border-color: var(--esi-accent);
+}
+
+.esi-beta-hub__hours .esi-test-hours__custom {
+  border-top-color: var(--esi-border-subtle, rgba(0, 0, 0, 0.1));
+}
+
+.esi-beta-hub__hours .esi-test-hours__custom-title,
+.esi-beta-hub__hours .esi-test-hours__day-value {
+  color: var(--esi-text);
+}
+
+.esi-beta-hub__hours .esi-test-hours__month,
+.esi-beta-hub__hours .esi-test-hours__month-note,
+.esi-beta-hub__hours .esi-beta-program__hint,
+.esi-beta-hub__hours .esi-careers-field__label {
+  color: var(--esi-text-muted, var(--esi-muted));
+}
+
+.esi-beta-hub__hours .esi-test-hours__flip-btn,
+.esi-beta-hub__hours .esi-test-hours__add {
+  border-color: var(--esi-border-subtle, rgba(0, 0, 0, 0.1));
+  background: var(--esi-surface);
+  color: var(--esi-text);
+}
+
+.esi-beta-hub__hours .esi-test-hours__flip-btn:hover:not(:disabled),
+.esi-beta-hub__hours .esi-test-hours__add:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--esi-surface) 70%, var(--esi-bg));
+}
+
+.esi-beta-hub__hours .esi-careers-field__input {
+  border: 1px solid var(--esi-border-subtle, rgba(0, 0, 0, 0.1));
+  background: var(--esi-bg);
+  color: var(--esi-text);
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  padding: 0.55rem 0.65rem;
+  font: inherit;
 }
 
 .esi-beta-hub__list {

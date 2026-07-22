@@ -1855,6 +1855,42 @@ ipcMain.handle("esiDesktop.writeBinaryFileInFolder", async (_event, payload = {}
   return { ok: true, filePath: dest };
 });
 
+/**
+ * Write fork tip CAD (or other binary) under Downloads/ESI Forks when no vault folder is linked.
+ * Open Exact on Desktop must not require Bind first.
+ */
+ipcMain.handle("esiDesktop.writeBinaryFileToDownloads", async (_event, payload = {}) => {
+  const b64 = typeof payload.base64 === "string" ? payload.base64 : "";
+  if (!b64) return { ok: false, error: "base64_required" };
+  let name = String(payload.filename || "fork-tip.bin")
+    .replace(/\\/g, "/")
+    .split("/")
+    .pop()
+    .replace(/[<>:"|?*\u0000-\u001f]/g, "_")
+    .trim();
+  if (!name || name === "." || name === "..") name = "fork-tip.bin";
+  const sub = String(payload.subdir || "ESI Forks")
+    .replace(/\\/g, "/")
+    .replace(/^\/+/, "")
+    .replace(/\.\./g, "")
+    .trim() || "ESI Forks";
+  try {
+    const root = path.join(app.getPath("downloads"), sub);
+    fs.mkdirSync(root, { recursive: true });
+    let dest = path.join(root, name);
+    const overwrite = Boolean(payload.overwrite);
+    if (fs.existsSync(dest) && !overwrite) {
+      const ext = path.extname(name);
+      const base = path.basename(name, ext);
+      dest = path.join(root, `${base}-${Date.now()}${ext || ".bin"}`);
+    }
+    fs.writeFileSync(dest, Buffer.from(b64, "base64"));
+    return { ok: true, filePath: dest };
+  } catch (e) {
+    return { ok: false, error: e?.code || "write_failed", message: e?.message || String(e) };
+  }
+});
+
 /** Read a UTF-8 text file under folderPath (same path rules as write). */
 ipcMain.handle("esiDesktop.readTextFileInFolder", async (_event, payload = {}) => {
   const root = typeof payload.folderPath === "string" ? payload.folderPath.trim() : "";

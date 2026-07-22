@@ -1,4 +1,4 @@
-import { isSubscriptionStatusActive, subscriptionSummaryFromRow } from "@/lib/billing/require-subscription";
+import { isSubscriptionRowActive, subscriptionSummaryFromRow } from "@/lib/billing/require-subscription";
 import { isEmailAdmin } from "@/lib/auth/require-admin";
 import { fetchUserSubscription } from "@/lib/db/subscriptions";
 
@@ -33,5 +33,5 @@ export async function isBetaEngineerUser(
   if (await isEmailAdmin(email)) return true;
   const subRow = await fetchUserSubscription(userId);
   if (!subRow) return false;
-  return isSubscriptionStatusActive(subRow.status);
+  return isSubscriptionRowActive(subRow);
 }

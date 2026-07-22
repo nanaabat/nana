@@ -6,7 +6,7 @@
 import { isEmailAdmin } from "@/lib/auth/require-admin";
 import { resolvePlanForUser } from "@/lib/billing/resolve-plan";
 import {
-  isSubscriptionStatusActive,
+  isSubscriptionRowActive,
   shouldRequirePaidSubscription,
 } from "@/lib/billing/require-subscription";
 import { planLimits, planStorageBytes } from "@/lib/constants/plans";
@@ -43,7 +43,7 @@ export async function requireGosWriteAccess(params: {
   }
 
   const sub = await fetchUserSubscription(userId);
-  if (!sub || !isSubscriptionStatusActive(sub.status)) {
+  if (!sub || !isSubscriptionRowActive(sub)) {
     return {
       ok: false,
       status: 402,

@@ -6,8 +6,9 @@ vi.mock("@/lib/billing/resolve-plan", () => ({
 
 vi.mock("@/lib/billing/require-subscription", () => ({
   shouldRequirePaidSubscription: vi.fn(),
-  isSubscriptionStatusActive: vi.fn((s: string) =>
-    ["active", "trialing"].includes(s)
+  isSubscriptionRowActive: vi.fn(
+    (row: { status?: string } | null | undefined) =>
+      Boolean(row && ["active", "trialing"].includes(String(row.status)))
   ),
 }));
 

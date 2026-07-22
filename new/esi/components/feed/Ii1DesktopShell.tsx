@@ -16,6 +16,8 @@ type Props = {
   active?: Ii1NavId;
   /** Force phone chrome (used by /explore/phone preview) */
   phonePreview?: boolean;
+  /** When set (phone preview), tab taps stay in-frame instead of hard-navigating. */
+  onPhoneTabSelect?: (id: Ii1NavId) => void;
 };
 
 function NavIcon({ children, label }: { children: ReactNode; label: string }) {
@@ -131,7 +133,8 @@ function activeFromPath(pathname: string | null): Ii1NavId | null {
 }
 
 const MENU_LINKS = [
-  { href: "/explore/phone", label: "iPhone preview" },
+  { href: "/explore/install", label: "Install II.I" },
+  { href: "/explore/phone", label: "II.I iPhone" },
   { href: "/explore/discover", label: "Discover" },
   { href: "/dashboard", label: "II.I feed" },
   { href: "/studio", label: "Time machine" },
@@ -191,10 +194,17 @@ function MenuPanel({
   );
 }
 
-export function Ii1DesktopShell({ children, active, phonePreview = false }: Props) {
+export function Ii1DesktopShell({
+  children,
+  active,
+  phonePreview = false,
+  onPhoneTabSelect,
+}: Props) {
   const pathname = usePathname();
   const router = useRouter();
-  const resolved = activeFromPath(pathname) ?? active ?? "home";
+  const resolved = phonePreview
+    ? (active ?? "home")
+    : (activeFromPath(pathname) ?? active ?? "home");
   const [menuOpen, setMenuOpen] = useState(false);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const menuId = useId();
@@ -334,13 +344,35 @@ export function Ii1DesktopShell({ children, active, phonePreview = false }: Prop
 
       {/* iPhone top bar */}
       <header className="ii1-phone-top" aria-label="II.I phone">
-        <Link href="/welcome" className="ii1-phone-top__brand" aria-label={`${II1_BRAND.mark} welcome`}>
-          {II1_BRAND.mark}
-        </Link>
-        <div className="ii1-phone-top__actions" ref={phoneMenuRef}>
-          <Link href="/explore/create" className="ii1-phone-top__btn" aria-label="Create">
-            {ICONS.create}
+        {phonePreview && onPhoneTabSelect ? (
+          <button
+            type="button"
+            className="ii1-phone-top__brand"
+            aria-label={`${II1_BRAND.mark} home`}
+            onClick={() => onPhoneTabSelect("home")}
+          >
+            {II1_BRAND.mark}
+          </button>
+        ) : (
+          <Link href="/welcome" className="ii1-phone-top__brand" aria-label={`${II1_BRAND.mark} welcome`}>
+            {II1_BRAND.mark}
           </Link>
+        )}
+        <div className="ii1-phone-top__actions" ref={phoneMenuRef}>
+          {phonePreview && onPhoneTabSelect ? (
+            <button
+              type="button"
+              className="ii1-phone-top__btn"
+              aria-label="Create"
+              onClick={() => onPhoneTabSelect("create")}
+            >
+              {ICONS.create}
+            </button>
+          ) : (
+            <Link href="/explore/create" className="ii1-phone-top__btn" aria-label="Create">
+              {ICONS.create}
+            </Link>
+          )}
           <button
             type="button"
             className={`ii1-phone-top__btn${menuOpen ? " is-open" : ""}`}
@@ -377,7 +409,14 @@ export function Ii1DesktopShell({ children, active, phonePreview = false }: Prop
             }`}
             aria-label={tab.label}
             aria-current={resolved === tab.id ? "page" : undefined}
-            onClick={(e) => onHardNavClick(tab.href, e)}
+            onClick={(e) => {
+              if (phonePreview && onPhoneTabSelect) {
+                e.preventDefault();
+                onPhoneTabSelect(tab.id);
+                return;
+              }
+              onHardNavClick(tab.href, e);
+            }}
           >
             {tab.icon}
           </a>

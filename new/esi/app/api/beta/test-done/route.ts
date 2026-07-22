@@ -1,5 +1,8 @@
+import { after } from "next/server";
+
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getTesterProfileByEmail } from "@/lib/db/beta-tester-profiles";
+import { notifyTesterNextSessions } from "@/lib/beta/notify-next-test-sessions";
 import {
   etInstantForHour,
   markTestStationDone,
@@ -10,6 +13,8 @@ import {
   consumeBearerToken,
   isBearerTokenConsumed,
 } from "@/lib/security/consumed-bearer";
+
+export const maxDuration = 60;
 
 /** Mark-done is POST-only so email prefetch / link scanners cannot burn the token. */
 export async function POST(request: Request) {
@@ -70,11 +75,24 @@ export async function POST(request: Request) {
     expiresAtUnixSec: payload.exp,
   });
 
+  after(async () => {
+    try {
+      await notifyTesterNextSessions({
+        email: payload.email,
+        name: profile?.name ?? null,
+        windows: profile?.test_windows ?? [],
+      });
+    } catch (err) {
+      console.error("[test-done] next sessions email failed", err);
+    }
+  });
+
   return jsonOk(request, {
     ok: true,
     marked: result.marked,
     email: payload.email,
     et_date: payload.etDate,
     hour: payload.hour,
+    notifications_queued: true,
   });
 }

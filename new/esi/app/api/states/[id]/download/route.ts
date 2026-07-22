@@ -30,11 +30,19 @@ export async function GET(
     if (!project) {
       return NextResponse.json({ error: "State not found" }, { status: 404 });
     }
-    const role =
-      new URL(request.url).searchParams.get("role") === "preview" ? "preview" : "primary";
+    const url = new URL(request.url);
+    const role = url.searchParams.get("role") === "preview" ? "preview" : "primary";
     const signed = await getSignedDownloadUrl(id, role);
     if (!signed) {
       return NextResponse.json({ error: "Download not available" }, { status: 404 });
+    }
+    // Desktop / clients that need the original CAD filename without following a redirect.
+    if (url.searchParams.get("format") === "json") {
+      return NextResponse.json({
+        url: signed.url,
+        filename: signed.filename,
+        state_id: id,
+      });
     }
     return NextResponse.redirect(signed.url);
   } catch (e) {

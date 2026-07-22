@@ -18,13 +18,44 @@ export function isSubscriptionStatusActive(status: SubscriptionStatus): boolean 
   return ACTIVE_SUBSCRIPTION_STATUSES.includes(status);
 }
 
+/** True when period end is missing (legacy) or still in the future. */
+export function isSubscriptionPeriodOpen(
+  currentPeriodEnd: string | null | undefined,
+  nowMs: number = Date.now()
+): boolean {
+  if (!currentPeriodEnd) return true;
+  const endMs = Date.parse(currentPeriodEnd);
+  if (!Number.isFinite(endMs)) return true;
+  return endMs > nowMs;
+}
+
+/**
+ * Active paid Stripe rows trust status (webhooks).
+ * Complimentary / no-Stripe rows also require current_period_end still open.
+ */
+export function isSubscriptionRowActive(
+  row:
+    | Pick<
+        UserSubscriptionRow,
+        "status" | "stripe_subscription_id" | "current_period_end"
+      >
+    | null
+    | undefined,
+  nowMs: number = Date.now()
+): boolean {
+  if (!row || !isSubscriptionStatusActive(row.status)) return false;
+  if (row.stripe_subscription_id) return true;
+  return isSubscriptionPeriodOpen(row.current_period_end, nowMs);
+}
+
 export function subscriptionSummaryFromRow(
-  row: UserSubscriptionRow | null
+  row: UserSubscriptionRow | null,
+  nowMs: number = Date.now()
 ): SubscriptionSummary | null {
   if (!row) return null;
   return {
     status: row.status,
-    active: isSubscriptionStatusActive(row.status),
+    active: isSubscriptionRowActive(row, nowMs),
     current_period_end: row.current_period_end,
     plan: "beta",
   };

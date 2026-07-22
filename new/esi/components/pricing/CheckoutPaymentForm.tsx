@@ -21,6 +21,7 @@ type CheckoutPaymentFormProps = {
   userEmail?: string | null;
   termsAccepted?: boolean;
   product?: CheckoutProduct;
+  firstMonthFree?: boolean;
   onError: (message: string) => void;
   onRequestHostedCheckout?: () => void;
 };
@@ -43,6 +44,8 @@ function PaymentFormInner({
   subscriptionId,
   termsAccepted = true,
   successPath,
+  collectionMode,
+  firstMonthFree,
   onError,
   onRequestHostedCheckout,
 }: {
@@ -50,6 +53,8 @@ function PaymentFormInner({
   subscriptionId?: string | null;
   termsAccepted?: boolean;
   successPath: string;
+  collectionMode: "payment" | "setup";
+  firstMonthFree: boolean;
   onError: (message: string) => void;
   onRequestHostedCheckout?: () => void;
 }) {
@@ -72,6 +77,22 @@ function PaymentFormInner({
     }).catch(() => undefined);
   }
 
+  async function fulfillAndGo() {
+    try {
+      await fetch("/api/billing/fulfill", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          subscription_id: subscriptionId || undefined,
+        }),
+      });
+    } catch {
+      // plan page will poll / fulfill again
+    }
+    router.push(successPath);
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!stripe || !elements) return;
@@ -83,17 +104,47 @@ function PaymentFormInner({
     setSubmitting(true);
     await recordCheckoutAcceptance();
     const returnUrl = `${window.location.origin}${successPath}`;
+    const billingDetails = userEmail
+      ? {
+          payment_method_data: {
+            billing_details: { email: userEmail },
+          },
+        }
+      : {};
+
+    if (collectionMode === "setup") {
+      const { error, setupIntent } = await stripe.confirmSetup({
+        elements,
+        confirmParams: {
+          return_url: returnUrl,
+          ...billingDetails,
+        },
+        redirect: "if_required",
+      });
+
+      if (error) {
+        onError(error.message ?? "Could not save card");
+        setSubmitting(false);
+        return;
+      }
+
+      if (
+        setupIntent?.status === "succeeded" ||
+        setupIntent?.status === "processing"
+      ) {
+        await fulfillAndGo();
+        return;
+      }
+
+      setSubmitting(false);
+      return;
+    }
+
     const { error, paymentIntent } = await stripe.confirmPayment({
       elements,
       confirmParams: {
         return_url: returnUrl,
-        ...(userEmail
-          ? {
-              payment_method_data: {
-                billing_details: { email: userEmail },
-              },
-            }
-          : {}),
+        ...billingDetails,
       },
       redirect: "if_required",
     });
@@ -106,19 +157,7 @@ function PaymentFormInner({
 
     // Frictionless cards may succeed without a redirect fulfill then unlock.
     if (paymentIntent?.status === "succeeded" || paymentIntent?.status === "processing") {
-      try {
-        await fetch("/api/billing/fulfill", {
-          method: "POST",
-          credentials: "include",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            subscription_id: subscriptionId || undefined,
-          }),
-        });
-      } catch {
-        // plan page will poll / fulfill again
-      }
-      router.push(successPath);
+      await fulfillAndGo();
       return;
     }
 
@@ -144,7 +183,11 @@ function PaymentFormInner({
         className="esi-checkout-split__submit"
         disabled={!stripe || submitting || !termsAccepted}
       >
-        {submitting ? "Processing…" : "Subscribe"}
+        {submitting
+          ? "Processing…"
+          : firstMonthFree
+            ? "Start free month"
+            : "Subscribe"}
       </button>
       {onRequestHostedCheckout ? (
         <button
@@ -168,12 +211,14 @@ export function CheckoutPaymentForm({
   userEmail,
   termsAccepted = true,
   product = "pro",
+  firstMonthFree = false,
   onError,
   onRequestHostedCheckout,
 }: CheckoutPaymentFormProps) {
   const successPath = successPathForProduct(product);
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [subscriptionId, setSubscriptionId] = useState<string | null>(null);
+  const [collectionMode, setCollectionMode] = useState<"payment" | "setup">("payment");
   const [loading, setLoading] = useState(true);
   const stripePromise = useMemo(
     () => (publishableKey ? loadStripe(publishableKey) : null),
@@ -203,6 +248,7 @@ export function CheckoutPaymentForm({
       setLoading(true);
       setClientSecret(null);
       setSubscriptionId(null);
+      setCollectionMode("payment");
       try {
         const res = await fetch("/api/billing/checkout", {
           method: "POST",
@@ -229,6 +275,7 @@ export function CheckoutPaymentForm({
           setSubscriptionId(
             typeof data.subscription_id === "string" ? data.subscription_id : null
           );
+          setCollectionMode(data.collection_mode === "setup" ? "setup" : "payment");
         } else {
           onError("Payment form unavailable");
         }
@@ -290,6 +337,8 @@ export function CheckoutPaymentForm({
         subscriptionId={subscriptionId}
         termsAccepted={termsAccepted}
         successPath={successPath}
+        collectionMode={collectionMode}
+        firstMonthFree={firstMonthFree || collectionMode === "setup"}
         onError={onError}
         onRequestHostedCheckout={onRequestHostedCheckout}
       />

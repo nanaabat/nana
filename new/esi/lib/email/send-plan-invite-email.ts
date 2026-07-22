@@ -16,6 +16,7 @@ export type PlanInviteEmailInput = {
   to: string;
   inviteCode: string;
   tierId: PlanInviteTierId;
+  firstMonthFree?: boolean;
 };
 
 export type PlanInviteEmailResult =
@@ -35,16 +36,21 @@ function checkoutUrl(inviteCode: string, tierId: PlanInviteTierId): string {
 function buildHtml(input: PlanInviteEmailInput): string {
   const tier = getPlanInviteTier(input.tierId);
   const checkout = checkoutUrl(input.inviteCode, input.tierId);
+  const firstFree = Boolean(input.firstMonthFree);
+
+  const offerLine = firstFree
+    ? `You are invited to Esi ${escHtml(tier.label)}. Your first month is free; after that $${tier.monthlyUsd}/mo flat. Card required at checkout.`
+    : `You are invited to Esi ${escHtml(tier.label)} ($${tier.monthlyUsd}/mo flat). Use your personal invite code to continue checkout.`;
 
   const bodyHtml = `
-  <p style="margin:0 0 16px;">You are invited to Esi ${escHtml(tier.label)} ($${tier.monthlyUsd}/mo flat). Use your personal invite code to continue checkout.</p>
+  <p style="margin:0 0 16px;">${offerLine}</p>
   <p style="margin:24px 0;font-size:22px;font-weight:600;letter-spacing:0.06em;color:#ffffff;">${escHtml(input.inviteCode)}</p>
   <p style="margin:0 0 16px;">${emailCta(checkout, "Begin checkout →")}</p>
   <p style="margin:0;font-size:14px;color:#9a9a9a;">This code is single-use. No code, no checkout for ${escHtml(tier.label)}.</p>`;
 
   return renderEsiEmail({
     eyebrow: `Esi · ${tier.label}`,
-    title: "Your invite code",
+    title: firstFree ? "Your first-month-free invite" : "Your invite code",
     bodyHtml,
   });
 }
@@ -52,9 +58,14 @@ function buildHtml(input: PlanInviteEmailInput): string {
 function buildText(input: PlanInviteEmailInput): string {
   const tier = getPlanInviteTier(input.tierId);
   const checkout = checkoutUrl(input.inviteCode, input.tierId);
+  const firstFree = Boolean(input.firstMonthFree);
+  const offerLine = firstFree
+    ? `You are invited to Esi ${tier.label}. Your first month is free; after that $${tier.monthlyUsd}/mo flat. Card required at checkout.`
+    : `You are invited to Esi ${tier.label} ($${tier.monthlyUsd}/mo flat).`;
+
   return withEmailSocialText(`Your Esi ${tier.label} invite
 
-You are invited to Esi ${tier.label} ($${tier.monthlyUsd}/mo flat).
+${offerLine}
 
 Your invite code: ${input.inviteCode}
 
@@ -69,9 +80,12 @@ export async function sendPlanInviteEmail(
   input: PlanInviteEmailInput
 ): Promise<PlanInviteEmailResult> {
   const tier = getPlanInviteTier(input.tierId);
+  const firstFree = Boolean(input.firstMonthFree);
   return sendResendEmail({
     to: [input.to],
-    subject: `Your Esi ${tier.label} invite code`,
+    subject: firstFree
+      ? `Your Esi ${tier.label} invite (first month free)`
+      : `Your Esi ${tier.label} invite code`,
     html: buildHtml(input),
     text: buildText(input),
   });

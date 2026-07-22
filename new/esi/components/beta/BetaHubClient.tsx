@@ -14,9 +14,10 @@ import {
   type IssueCategory,
   type IssueProduct,
 } from "@/lib/issues/types";
+import { TestHoursEditor } from "@/components/issues/TestHoursEditor";
 import { BETA_AGREEMENT } from "@/lib/legal/beta-program-agreements";
 
-type Tab = "todos" | "agreement" | "report" | "submissions" | "lead";
+type Tab = "todos" | "hours" | "agreement" | "report" | "submissions" | "lead";
 
 type AgreementSnapshot = {
   status: string;
@@ -37,6 +38,8 @@ type IssueRow = {
   category?: string;
   created_at: string;
   summary: string | null;
+  fix_summary?: string | null;
+  fix_version?: string | null;
   attachment_count?: number;
 };
 
@@ -308,7 +311,7 @@ export function BetaHubClient({
       setTab("submissions");
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Network error — could not submit report",
+        err instanceof Error ? err.message : "Network error. Could not submit report.",
       );
     } finally {
       setBusy(false);
@@ -347,13 +350,35 @@ export function BetaHubClient({
                 </strong>
               </p>
             ) : null}
+            <p className="esi-beta-hub__hint">
+              <button
+                type="button"
+                className="esi-beta-hub__text-link"
+                onClick={() => setTab("hours")}
+              >
+                Choose or change testing times
+              </button>
+            </p>
             {bundle.db_status === "missing" ? (
               <p className="esi-beta-hub__hint">
                 Checklist is preview-only until the todos migration is applied.
               </p>
             ) : null}
           </div>
-        ) : null}
+        ) : (
+          <div className="esi-beta-hub__banner">
+            <p className="esi-beta-hub__hint">
+              <button
+                type="button"
+                className="esi-beta-hub__text-link"
+                onClick={() => setTab("hours")}
+              >
+                Choose your testing times
+              </button>{" "}
+              so we know when to prompt you.
+            </p>
+          </div>
+        )}
         <ul className="esi-beta-hub__todos">
           {bundle.todos.map((todo) => (
             <li
@@ -390,6 +415,7 @@ export function BetaHubClient({
 
   const tabs: [Tab, string][] = [
     ["todos", urgentCount ? `To-dos (${urgentCount})` : "To-dos"],
+    ["hours", "Test hours"],
     ["agreement", "Agreement"],
     ["report", "Report"],
     ["submissions", "My submissions"],
@@ -406,8 +432,8 @@ export function BetaHubClient({
           </h2>
         </div>
         <p className="esi-echo-card__body">
-          Checklist for testing day, agreement, structured reports with media, and your
-          submissions.
+          Checklist for testing day, choose your testing times, agreement, structured reports
+          with media, and your submissions.
         </p>
 
         <div className="esi-beta-hub__tabs" role="tablist" aria-label="Beta sections">
@@ -429,6 +455,17 @@ export function BetaHubClient({
 
         {tab === "todos" ? (
           <div className="esi-beta-hub__panel">{renderTodoList("tester", testerTodos)}</div>
+        ) : null}
+
+        {tab === "hours" ? (
+          <div className="esi-beta-hub__panel">
+            <TestHoursEditor
+              variant="hub"
+              onSaved={() => {
+                void load();
+              }}
+            />
+          </div>
         ) : null}
 
         {tab === "lead" && showLead ? (
@@ -751,11 +788,22 @@ export function BetaHubClient({
                     {issue.summary ? (
                       <p className="esi-beta-hub__list-body">{issue.summary}</p>
                     ) : null}
+                    {issue.status === "fixed" ? (
+                      <p className="esi-beta-hub__ok">
+                        Fixed
+                        {issue.fix_version ? ` · ${issue.fix_version}` : ""}.{" "}
+                        {issue.fix_summary || "Open the app to use the fix."}{" "}
+                        <a href="/workspace">Open workspace</a>
+                      </p>
+                    ) : null}
                   </li>
                 ))}
               </ul>
             )}
             <div className="esi-echo-card__actions">
+              <a href="/workspace" className="esi-echo-card__link">
+                Open workspace
+              </a>
               <a href="/beta-lounge" className="esi-echo-card__link">
                 Open Lounge
               </a>

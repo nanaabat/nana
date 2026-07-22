@@ -1,12 +1,14 @@
 import { sendTestStationPreTestEmail } from "@/lib/email/send-test-station-pretest";
 import { isResendConfigured } from "@/lib/email/resend";
 import type { TestWindow } from "@/lib/beta/join-beta-program";
+import { notifyTesterNextSessions } from "@/lib/beta/notify-next-test-sessions";
 import {
   listActiveTestersForStation,
   markPreTestSent,
   markTestStationDone,
   recordTestStationAdminAction,
 } from "@/lib/beta/test-station";
+import { getTesterProfileByEmail } from "@/lib/db/beta-tester-profiles";
 
 export type SendPretestResult =
   | { ok: true; skipped?: boolean; reason?: string }
@@ -91,6 +93,16 @@ export async function adminMarkTestStationDone(input: {
       hours,
       action: "manual_mark_done",
       betaRequestId: input.betaRequestId,
+    });
+  }
+  if (result.marked > 0) {
+    const profile = await getTesterProfileByEmail(input.email);
+    await notifyTesterNextSessions({
+      email: input.email,
+      name: profile?.name ?? null,
+      windows: input.windows ?? profile?.test_windows ?? [],
+    }).catch((err) => {
+      console.error("[admin-mark-done] next sessions email failed", err);
     });
   }
   return result;

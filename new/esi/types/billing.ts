@@ -30,6 +30,8 @@ export type InviteCodeRow = {
   note: string | null;
   /** When true, activates beta without Stripe checkout. */
   complimentary: boolean;
+  /** When true, Pro Beta checkout starts a 30-day Stripe trial (first month free). */
+  first_month_free: boolean;
   /** When true, code can be used by multiple accounts (test / internal). */
   reusable: boolean;
   redeemed_by: string | null;

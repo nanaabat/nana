@@ -2092,7 +2092,7 @@ public class HistoryPanel : Panel, IPanel
 
         if (!EsiPlatformClient.IsConfigured || string.IsNullOrWhiteSpace(EsiPlatformClient.AccessToken))
         {
-            _status.Text = "Esi sign-in required — open Echo Setup, then try Fork again.";
+            _status.Text = "Esi sign-in required - open Echo Setup, then try Fork again.";
             return;
         }
 
@@ -2116,7 +2116,57 @@ public class HistoryPanel : Panel, IPanel
 
         if (string.IsNullOrWhiteSpace(esiProjectId))
         {
-            _status.Text = "No Esi project linked — run OooEsiStatus / OooConnect.";
+            _status.Text = "No Esi project linked - run OooEsiStatus / OooConnect.";
+            return;
+        }
+
+        _status.Text = "Checking fork gate (tip CAD + license)…";
+        var licenseAccepted = false;
+        try
+        {
+            var gate = EsiPlatformClient.GetForkGateAsync(esiProjectId!).GetAwaiter().GetResult();
+            if (gate is null || gate.CanFork == false)
+            {
+                _status.Text = gate?.OpenExactHint
+                    ?? gate?.Error
+                    ?? "Cannot fork this vault yet (tip CAD required).";
+                return;
+            }
+
+            if (gate.LicenseRequiresAccept)
+            {
+                try
+                {
+                    var goLic = new global::Rhino.Input.Custom.GetOption();
+                    var licLabel = string.IsNullOrWhiteSpace(gate.LicenseTitle)
+                        ? (gate.License ?? "vault license")
+                        : gate.LicenseTitle!;
+                    goLic.SetCommandPrompt($"Accept foreign vault license ({licLabel}) to fork?");
+                    goLic.AcceptNothing(false);
+                    var acceptOpt = goLic.AddOption("Accept");
+                    var cancelOpt = goLic.AddOption("Cancel");
+                    var licResult = goLic.Get();
+                    if (licResult == global::Rhino.Input.GetResult.Cancel)
+                        return;
+                    if (licResult != global::Rhino.Input.GetResult.Option
+                        || (goLic.Option()?.Index ?? cancelOpt) != acceptOpt)
+                    {
+                        _status.Text = "Accept the vault license to fork.";
+                        return;
+                    }
+
+                    licenseAccepted = true;
+                }
+                catch
+                {
+                    _status.Text = "Accept the vault license to fork.";
+                    return;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _status.Text = $"Fork gate failed: {ex.Message}";
             return;
         }
 
@@ -2256,6 +2306,7 @@ public class HistoryPanel : Panel, IPanel
                     visibility: vis,
                     copyScope: copyScope,
                     atEventId: copyScope == "to_point" ? selectedRecordId : null,
+                    licenseAccepted: licenseAccepted,
                     hostPackage: hostPackage,
                     childVaultId: pkg.ChildVaultId)
                 .GetAwaiter().GetResult();

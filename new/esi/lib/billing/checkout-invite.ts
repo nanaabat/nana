@@ -26,6 +26,7 @@ export type CheckoutInviteContext = {
   code: string;
   cohort_id: string | null;
   reusable: boolean;
+  first_month_free: boolean;
 };
 
 export async function resolveCheckoutInvite(
@@ -85,6 +86,7 @@ export async function resolveCheckoutInvite(
       code: inspection.invite.code,
       cohort_id: inspection.invite.cohort_id,
       reusable: inspection.invite.reusable,
+      first_month_free: Boolean(inspection.invite.first_month_free),
     },
   };
 }
@@ -93,18 +95,21 @@ export function inviteMetadata(invite: CheckoutInviteContext | null): {
   invite_code_id: string | null;
   invite_code: string;
   cohort_id: string;
+  first_month_free: string;
 } {
   if (!invite) {
     return {
       invite_code_id: null,
       invite_code: "",
       cohort_id: "",
+      first_month_free: "",
     };
   }
   return {
     invite_code_id: invite.id,
     invite_code: invite.code,
     cohort_id: invite.cohort_id ?? "",
+    first_month_free: invite.first_month_free ? "1" : "",
   };
 }
 

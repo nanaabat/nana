@@ -679,6 +679,12 @@ export async function createProjectFork(
   let hostPkg = input.hostPackage ?? null;
   if (!hostPkg && tipGate.mode === "esi_tip_file") {
     hostPkg = await tipHostPackageFromEsiFiles(parentProjectId);
+    if (!hostPkg) {
+      return {
+        error:
+          "Tip CAD could not be packaged for Open Exact. Re-Seal the tip, then fork again.",
+      };
+    }
   }
   if (hostPkg) {
     const validated = validateHostPackageInput(hostPkg);

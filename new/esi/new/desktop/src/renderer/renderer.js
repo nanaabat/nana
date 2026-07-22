@@ -10417,6 +10417,7 @@ async function openVaultForkModal(parentProjectId) {
     tipHint.textContent =
       "Checking tip CAD + license… Fork copies History and tip so you can open the process here or in Rhino.";
   }
+  modal.dataset.tipFilename = "";
   if (submitBtn) submitBtn.disabled = true;
   modal.classList.remove("hidden");
 
@@ -10424,6 +10425,7 @@ async function openVaultForkModal(parentProjectId) {
     const gate = await apiJson(`/api/projects/${parentProjectId}/fork/gate`, { method: "GET" });
     const can = gate?.can_fork !== false;
     modal.dataset.canFork = can ? "1" : "0";
+    if (gate?.tip_filename) modal.dataset.tipFilename = String(gate.tip_filename);
     if (tipHint) {
       tipHint.textContent =
         gate?.open_exact_hint ||
@@ -10458,23 +10460,50 @@ function hideVaultForkModal() {
 }
 
 async function openForkTipCad(projectId, tipStateId, filenameHint) {
-  if (!tipStateId || !window.esiDesktopApi?.writeBinaryFileInFolder) return false;
-  const folderPath = getVaultLinkedPath(projectId);
-  if (!folderPath) return false;
+  if (!tipStateId) return false;
+  const canWriteFolder = Boolean(window.esiDesktopApi?.writeBinaryFileInFolder);
+  const canWriteDownloads = Boolean(window.esiDesktopApi?.writeBinaryFileToDownloads);
+  if (!canWriteFolder && !canWriteDownloads) return false;
   try {
-    const res = await apiFetch(`/api/states/${tipStateId}/download`, { method: "GET", redirect: "follow" });
+    let name = String(filenameHint || "").trim();
+    let downloadUrl = null;
+    const metaRes = await apiFetch(`/api/states/${tipStateId}/download?format=json`, {
+      method: "GET",
+    });
+    if (metaRes.ok) {
+      const meta = await metaRes.json().catch(() => ({}));
+      if (meta?.url) downloadUrl = String(meta.url);
+      if (!name && meta?.filename) name = String(meta.filename).trim();
+    }
+    const res = downloadUrl
+      ? await fetch(downloadUrl)
+      : await apiFetch(`/api/states/${tipStateId}/download`, { method: "GET", redirect: "follow" });
     if (!res.ok) return false;
     const buf = new Uint8Array(await res.arrayBuffer());
     if (!buf.byteLength) return false;
-    const name =
-      String(filenameHint || "").trim() ||
-      (String(res.url || "").toLowerCase().includes(".3dm") ? "fork-tip.3dm" : "fork-tip.bin");
-    const write = await window.esiDesktopApi.writeBinaryFileInFolder({
-      folderPath,
-      relativePath: name.replace(/^\/+/, ""),
-      base64: uint8ToBase64(buf),
-      overwrite: true,
-    });
+    if (!name) {
+      name = String(res.url || "").toLowerCase().includes(".3dm") ? "fork-tip.3dm" : "fork-tip.bin";
+    }
+    name = name.replace(/^\/+/, "").replace(/\\/g, "/").split("/").pop() || "fork-tip.bin";
+    const b64 = uint8ToBase64(buf);
+    const folderPath = getVaultLinkedPath(projectId);
+    let write = null;
+    if (folderPath && canWriteFolder) {
+      write = await window.esiDesktopApi.writeBinaryFileInFolder({
+        folderPath,
+        relativePath: name,
+        base64: b64,
+        overwrite: true,
+      });
+    }
+    if (!write?.ok && canWriteDownloads) {
+      write = await window.esiDesktopApi.writeBinaryFileToDownloads({
+        filename: name,
+        base64: b64,
+        overwrite: true,
+        subdir: "ESI Forks",
+      });
+    }
     if (!write?.ok) return false;
     const full = write.filePath || write.fullPath || write.path || null;
     if (full && window.esiDesktopApi?.openPathInShell) {
@@ -10532,9 +10561,10 @@ async function submitVaultForkModal() {
         ? `${copied.events_copied} history steps`
         : "history";
     const tipId = copied?.tip_state_id || null;
+    const tipName = modal?.dataset?.tipFilename || null;
     if (commitStatus) {
       commitStatus.textContent = tipId
-        ? `Vault forked with ${n}. Opening tip CAD when folder is linked…`
+        ? `Vault forked with ${n}. Opening tip CAD…`
         : `Vault forked with ${n}.`;
     }
     await refreshProjectList();
@@ -10542,11 +10572,11 @@ async function submitVaultForkModal() {
     if (newProjectId) {
       selectWebProject(newProjectId);
       if (tipId) {
-        const opened = await openForkTipCad(newProjectId, tipId, null);
+        const opened = await openForkTipCad(newProjectId, tipId, tipName);
         if (commitStatus) {
           commitStatus.textContent = opened
-            ? `Vault forked with ${n}. Tip CAD opened from linked folder.`
-            : `Vault forked with ${n}. Link a folder, then download tip from Chronicle.`;
+            ? `Vault forked with ${n}. Tip CAD opened (linked folder or Downloads/ESI Forks).`
+            : `Vault forked with ${n}. Tip CAD download failed; open the tip from Chronicle.`;
         }
       }
     } else renderCenterStage();
@@ -14880,12 +14910,15 @@ async function showAboutDesktop() {
 
 /** @type {{ status?: string, version?: string|null, currentVersion?: string|null, percent?: number|null, error?: string|null, packaged?: boolean }|null} */
 let deskUpdateState = null;
-/** Version key for which the big modal was snoozed ("Later"). Toast still shows. */
+/** Version key for which the announce card was snoozed ("Later"). Toast still shows. */
 let deskUpdateModalSnoozedFor = null;
-/** Version key for which toast was dismissed entirely until next version. */
+/** Version key for which toast was dismissed · status bar chip remains until Restart. */
 let deskUpdateToastDismissedFor = null;
 let deskUpdateFocusCheckAt = 0;
 let deskUpdateModalShownFor = null;
+
+const DESK_ANNOUNCE_PLACES = ["br", "bl", "tr", "tl", "bc"];
+const DESK_ANNOUNCE_STYLES = ["card", "bubble", "slim"];
 
 function deskUpdateLabel(state) {
   const s = state || {};
@@ -14906,19 +14939,31 @@ function deskUpdateVersionKey(s) {
   return String((s && (s.version || s.status)) || "update");
 }
 
+/** Stable cute placement/style per version so Later does not reshuffle the card. */
+function pickDeskAnnounceLayout(seed) {
+  const str = String(seed || "desk");
+  let h = 0;
+  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+  return {
+    place: DESK_ANNOUNCE_PLACES[h % DESK_ANNOUNCE_PLACES.length],
+    style: DESK_ANNOUNCE_STYLES[(h >>> 4) % DESK_ANNOUNCE_STYLES.length],
+  };
+}
+
+function applyDeskAnnounceLayout(modal, seed) {
+  if (!modal) return;
+  const { place, style } = pickDeskAnnounceLayout(seed);
+  modal.dataset.place = place;
+  modal.dataset.style = style;
+}
+
 function renderDeskUpdateUi(state) {
   deskUpdateState = state && typeof state === "object" ? state : null;
   const s = deskUpdateState || {};
-  const banner = $("deskUpdateBanner");
-  const title = $("deskUpdateBannerTitle");
-  const meta = $("deskUpdateBannerMeta");
-  const restartBtn = $("deskUpdateBannerRestart");
-  const laterBtn = $("deskUpdateBannerLater");
   const statusBtn = $("deskUpdateStatusBtn");
   const settingsLine = $("desktopUpdateStatusLine");
   const settingsRestart = $("desktopRestartToUpdateBtn");
   const modal = $("deskUpdateModal");
-  const modalTitle = $("deskUpdateModalTitle");
   const modalBody = $("deskUpdateModalBody");
   const toast = $("deskUpdateToast");
   const toastText = $("deskUpdateToastText");
@@ -14930,51 +14975,34 @@ function renderDeskUpdateUi(state) {
   const toastDismissed = deskUpdateToastDismissedFor === vKey;
 
   // Download is silent (status bar only). Surface UI only when ready.
-  // Banner is a secondary strip after Later; modal is the primary ready popup.
-  // What's New (post-update) uses the same card when OTA is not ready.
+  // Cute white card first · Later → toast + status chip · toast Later → status chip only.
   const showUpdateModal = ready && !modalSnoozed;
-  const showBanner = ready && modalSnoozed && toastDismissed;
-  if (banner) {
-    banner.hidden = !showBanner;
-    banner.classList.toggle("is-visible", showBanner);
-  }
-  if (title) {
-    title.textContent = ready
-      ? `Desk${s.version ? ` ${s.version}` : ""} is ready`
-      : "Desk update";
-  }
-  if (meta) {
-    meta.textContent = ready
-      ? "Restart applies the update already on this machine. Not a website reinstall."
-      : s.error
-        ? String(s.error)
-        : "Desk checks for updates on launch and when you return to the app.";
-  }
-  if (restartBtn) restartBtn.style.display = ready ? "" : "none";
-  if (laterBtn) laterBtn.style.display = ready && showBanner ? "" : "none";
 
   if (showUpdateModal) {
     deskAnnounceMode = "update";
     if (modal) {
+      if (deskUpdateModalShownFor !== vKey) {
+        deskUpdateModalShownFor = vKey;
+        applyDeskAnnounceLayout(modal, vKey);
+      }
       modal.hidden = false;
       modal.dataset.announce = "update";
-      if (deskUpdateModalShownFor !== vKey) deskUpdateModalShownFor = vKey;
     }
     fillDeskAnnounceCard({
       kicker: "Now available",
       title: s.version ? `Desk ${s.version}` : "Desk update",
       heroTitle: "Chronicle",
-      cta: "Restart to update",
+      cta: "Restart",
       features: [
         {
           ico: "◇",
-          title: "Scrub vault history",
-          copy: "Browse sealed states the same way Rhino History works · scrub, compare, continue.",
+          title: "Restart applies the download",
+          copy: "Same install on this machine · not a website reinstall.",
         },
         {
           ico: "▸",
-          title: "Restart applies the download",
-          copy: "Same install on this machine · not a website reinstall.",
+          title: "OTA already on disk",
+          copy: "No browser download. Restart when you are ready.",
         },
       ],
     });
@@ -14984,6 +15012,7 @@ function renderDeskUpdateUi(state) {
   } else if (modal && modal.dataset.announce === "update") {
     modal.hidden = true;
     delete modal.dataset.announce;
+    if (deskAnnounceMode === "update") deskAnnounceMode = null;
   }
   if (modalBody) {
     modalBody.textContent = s.version
@@ -14991,7 +15020,7 @@ function renderDeskUpdateUi(state) {
       : "Update finished downloading in the background. Restart to apply · same install, no website redownload.";
   }
 
-  // Persistent toast after Later (until Restart or dismiss for this version).
+  // Persistent toast after Later on the card (until Restart or Later on the toast).
   const showToast = ready && modalSnoozed && !toastDismissed;
   if (toast) toast.hidden = !showToast;
   if (toastText) {
@@ -15044,12 +15073,14 @@ function snoozeDeskUpdateModal() {
   const s = deskUpdateState || {};
   deskUpdateModalSnoozedFor = deskUpdateVersionKey(s);
   deskUpdateToastDismissedFor = null;
+  if (deskAnnounceMode === "update") deskAnnounceMode = null;
   renderDeskUpdateUi(deskUpdateState);
 }
 
 function dismissDeskUpdateToast() {
   const s = deskUpdateState || {};
   deskUpdateToastDismissedFor = deskUpdateVersionKey(s);
+  // Status bar chip stays · no blue banner, no second restart popup.
   renderDeskUpdateUi(deskUpdateState);
 }
 
@@ -15105,6 +15136,7 @@ function showDeskWhatsNewAnnounce({ force = false } = {}) {
   if (!ver) return false;
   if (!force && readWhatsNewSeenVersion() === ver) return false;
   deskAnnounceMode = "whatsnew";
+  applyDeskAnnounceLayout(modal, `whatsnew:${ver}`);
   fillDeskAnnounceCard({
     kicker: "Now available",
     title: "Chronicle",
@@ -15183,8 +15215,6 @@ async function installDeskUpdateAndRestart() {
 }
 
 function bindDeskUpdateUi() {
-  $("deskUpdateBannerRestart")?.addEventListener("click", () => void installDeskUpdateAndRestart());
-  $("deskUpdateBannerLater")?.addEventListener("click", () => snoozeDeskUpdateModal());
   $("deskUpdateModalRestart")?.addEventListener("click", () => {
     if (deskAnnounceMode === "whatsnew") {
       dismissDeskWhatsNew();
@@ -15194,8 +15224,9 @@ function bindDeskUpdateUi() {
     void installDeskUpdateAndRestart();
   });
   $("deskUpdateModalLater")?.addEventListener("click", () => snoozeDeskUpdateModal());
+  $("deskUpdateModalLaterBtn")?.addEventListener("click", () => snoozeDeskUpdateModal());
   $("deskUpdateToastRestart")?.addEventListener("click", () => void installDeskUpdateAndRestart());
-  $("deskUpdateToastDismiss")?.addEventListener("click", () => dismissDeskUpdateToast());
+  $("deskUpdateToastLater")?.addEventListener("click", () => dismissDeskUpdateToast());
   $("deskUpdateStatusBtn")?.addEventListener("click", () => {
     if (deskUpdateState?.status === "ready") {
       void installDeskUpdateAndRestart();

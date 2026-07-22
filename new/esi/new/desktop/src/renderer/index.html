@@ -6695,53 +6695,9 @@
       .statusbar-update-btn.is-downloading {
         color: var(--muted);
       }
-      .desk-update-banner {
-        display: none;
-        flex-shrink: 0;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        padding: 10px 16px;
-        border-bottom: 1px solid var(--border-strong);
-        background: color-mix(in srgb, var(--bg-surface) 88%, #3b82f6 12%);
-        color: var(--text);
-        z-index: 50;
-      }
-      .desk-update-banner.is-visible {
-        display: flex;
-      }
-      .desk-update-banner-copy {
-        min-width: 0;
-        font-size: 13px;
-        line-height: 1.4;
-      }
-      .desk-update-banner-title {
-        font-weight: 650;
-      }
-      .desk-update-banner-meta {
-        color: var(--muted);
-        font-size: 12px;
-        margin-top: 2px;
-      }
-      .desk-update-banner-actions {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px;
-        flex-shrink: 0;
-      }
-      .desk-update-banner-actions .btn-primary,
-      .desk-update-banner-actions .btn-ghost {
-        font-size: 12px;
-        padding: 7px 14px;
-      }
-      /* Side announcement · no full-screen blur / modal trap */
+      /* Cute white announce card · placement/style set in JS */
       .desk-update-modal {
         position: fixed;
-        top: auto;
-        left: auto;
-        right: 18px;
-        bottom: 18px;
         z-index: 240;
         display: block;
         padding: 0;
@@ -6750,6 +6706,21 @@
         background: transparent;
         backdrop-filter: none;
         pointer-events: none;
+        top: auto;
+        left: auto;
+        right: 18px;
+        bottom: 52px;
+      }
+      .desk-update-modal[data-place="br"] { top: auto; left: auto; right: 18px; bottom: 52px; }
+      .desk-update-modal[data-place="bl"] { top: auto; right: auto; left: 18px; bottom: 52px; }
+      .desk-update-modal[data-place="tr"] { top: calc(var(--titlebar-h, 40px) + 14px); left: auto; right: 18px; bottom: auto; }
+      .desk-update-modal[data-place="tl"] { top: calc(var(--titlebar-h, 40px) + 14px); right: auto; left: 18px; bottom: auto; }
+      .desk-update-modal[data-place="bc"] {
+        top: auto;
+        left: 50%;
+        right: auto;
+        bottom: 56px;
+        transform: translateX(-50%);
       }
       .desk-update-modal[hidden] {
         display: none !important;
@@ -6757,14 +6728,38 @@
       .desk-update-modal__card {
         position: relative;
         pointer-events: auto;
-        width: min(360px, calc(100vw - 36px));
+        width: min(268px, calc(100vw - 36px));
         padding: 0;
-        border-radius: 16px;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        background: #f4f4f5;
-        box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+        border-radius: 14px;
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        background: #fff;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
         color: #111;
         overflow: hidden;
+        animation: deskAnnounceIn 0.28s ease-out;
+      }
+      .desk-update-modal[data-style="bubble"] .desk-update-modal__card {
+        border-radius: 22px;
+        width: min(248px, calc(100vw - 36px));
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+      }
+      .desk-update-modal[data-style="slim"] .desk-update-modal__card {
+        border-radius: 12px;
+        width: min(236px, calc(100vw - 36px));
+      }
+      .desk-update-modal[data-style="slim"] .desk-update-modal__hero {
+        display: none;
+      }
+      @keyframes deskAnnounceIn {
+        from { opacity: 0; transform: translateY(8px) scale(0.98); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+      }
+      .desk-update-modal[data-place="bc"] .desk-update-modal__card {
+        animation-name: deskAnnounceInCenter;
+      }
+      @keyframes deskAnnounceInCenter {
+        from { opacity: 0; transform: translateY(8px) scale(0.98); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
       }
       /* Titlebar invite: compact side popover (email / @ search) */
       .desk-invite-popover {
@@ -6908,53 +6903,51 @@
       }
       .desk-update-modal__close {
         position: absolute;
-        top: 12px;
-        right: 12px;
+        top: 8px;
+        right: 8px;
         z-index: 2;
-        width: 28px;
-        height: 28px;
+        width: 24px;
+        height: 24px;
         border: 0;
         border-radius: 999px;
-        background: rgba(0, 0, 0, 0.08);
-        color: #333;
-        font-size: 16px;
+        background: rgba(0, 0, 0, 0.06);
+        color: #444;
+        font-size: 14px;
         line-height: 1;
         cursor: pointer;
       }
       .desk-update-modal__close:hover {
-        background: rgba(0, 0, 0, 0.14);
+        background: rgba(0, 0, 0, 0.12);
       }
       .desk-update-modal__hero {
         position: relative;
-        padding: 20px 18px 14px;
-        background:
-          radial-gradient(ellipse 80% 70% at 50% 0%, rgba(255, 255, 255, 0.55), transparent 70%),
-          linear-gradient(165deg, #d7dbe3 0%, #c3c8d2 48%, #b7bcc8 100%);
-        min-height: 118px;
+        padding: 14px 14px 10px;
+        background: linear-gradient(180deg, #f7f7f7 0%, #eeeeee 100%);
+        min-height: 72px;
       }
       .desk-update-modal__hero-card {
         margin: 0 auto;
-        width: min(300px, 100%);
-        border-radius: 12px;
-        background: #1e1e1e;
+        width: min(200px, 100%);
+        border-radius: 10px;
+        background: #1a1a1a;
         border: 1px solid rgba(255, 255, 255, 0.08);
-        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
-        padding: 12px 12px 10px;
+        box-shadow: 0 8px 18px rgba(0, 0, 0, 0.2);
+        padding: 8px 9px 7px;
         color: #ececec;
       }
       .desk-update-modal__hero-title {
-        margin: 0 0 8px;
-        font-size: 13px;
+        margin: 0 0 6px;
+        font-size: 11px;
         font-weight: 600;
         letter-spacing: -0.02em;
       }
       .desk-update-modal__hero-row {
         display: flex;
-        gap: 6px;
-        margin-bottom: 8px;
+        gap: 4px;
+        margin-bottom: 6px;
       }
       .desk-update-modal__hero-pill {
-        height: 8px;
+        height: 5px;
         border-radius: 999px;
         background: rgba(255, 255, 255, 0.12);
         flex: 1;
@@ -6963,30 +6956,30 @@
         background: rgba(255, 255, 255, 0.35);
       }
       .desk-update-modal__hero-stage {
-        height: 54px;
-        border-radius: 8px;
+        height: 28px;
+        border-radius: 6px;
         background: linear-gradient(180deg, #262626, #141414);
         box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
       }
       .desk-update-modal__content {
-        padding: 22px 22px 8px;
+        padding: 14px 14px 6px;
         background: #fff;
       }
       .desk-update-modal__kicker {
-        margin: 0 0 8px;
-        font-size: 12px;
+        margin: 0 0 4px;
+        font-size: 11px;
         font-weight: 500;
         letter-spacing: 0;
         text-transform: none;
         color: #6b6b6b;
       }
       .desk-update-modal__title {
-        margin: 0 0 14px;
-        font-size: 26px;
+        margin: 0 0 10px;
+        font-size: 18px;
         font-weight: 700;
-        letter-spacing: -0.035em;
+        letter-spacing: -0.03em;
         color: #111;
-        line-height: 1.15;
+        line-height: 1.2;
       }
       .desk-update-modal__body {
         display: none;
@@ -6997,51 +6990,52 @@
         padding: 0;
         display: flex;
         flex-direction: column;
-        gap: 14px;
+        gap: 8px;
       }
       .desk-update-modal__feature {
         display: grid;
-        grid-template-columns: 22px 1fr;
-        gap: 10px;
+        grid-template-columns: 18px 1fr;
+        gap: 8px;
         align-items: start;
       }
       .desk-update-modal__feature-ico {
-        width: 22px;
-        height: 22px;
+        width: 18px;
+        height: 18px;
         margin-top: 1px;
         border-radius: 999px;
-        border: 1.5px solid #cfcfcf;
+        border: 1px solid #d4d4d4;
         display: grid;
         place-items: center;
-        color: #444;
-        font-size: 11px;
+        color: #555;
+        font-size: 9px;
         line-height: 1;
       }
       .desk-update-modal__feature-title {
         margin: 0;
-        font-size: 14px;
+        font-size: 12.5px;
         font-weight: 650;
         color: #111;
         letter-spacing: -0.01em;
       }
       .desk-update-modal__feature-copy {
-        margin: 2px 0 0;
-        font-size: 13px;
-        line-height: 1.4;
+        margin: 1px 0 0;
+        font-size: 11.5px;
+        line-height: 1.35;
         color: #666;
       }
       .desk-update-modal__actions {
         display: flex;
-        flex-direction: column;
-        gap: 0;
-        padding: 16px 22px 20px;
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px 14px;
         background: #fff;
-        border-top: 1px solid #ececec;
+        border-top: 1px solid #efefef;
       }
       .desk-update-modal__actions .btn-primary {
-        width: 100%;
-        font-size: 14px;
-        padding: 12px 16px;
+        flex: 1;
+        font-size: 12.5px;
+        padding: 8px 12px;
         font-weight: 600;
         border-radius: 999px;
         background: #111;
@@ -7052,7 +7046,17 @@
         background: #222;
       }
       .desk-update-modal__actions .btn-ghost {
-        display: none;
+        display: inline-flex;
+        flex-shrink: 0;
+        font-size: 12.5px;
+        padding: 8px 12px;
+        border-radius: 999px;
+        border: 1px solid #ddd;
+        background: #fff;
+        color: #333;
+      }
+      .desk-update-modal__actions .btn-ghost:hover {
+        background: #f5f5f5;
       }
       /* Cursor-like docked aux panel (Chat / Critics / Vault) · fits beside chronicle. */
       .desk-aux-panel {
@@ -12319,20 +12323,9 @@
       </div>
     </header>
 
-    <div id="deskUpdateBanner" class="desk-update-banner no-drag" role="status" aria-live="polite" hidden>
-      <div class="desk-update-banner-copy">
-        <div class="desk-update-banner-title" id="deskUpdateBannerTitle">Update ready</div>
-        <div class="desk-update-banner-meta" id="deskUpdateBannerMeta">Restart applies the update already on this machine. Not a website reinstall.</div>
-      </div>
-      <div class="desk-update-banner-actions">
-        <button type="button" class="btn-ghost" id="deskUpdateBannerLater">Later</button>
-        <button type="button" class="btn-primary" id="deskUpdateBannerRestart">Restart to update</button>
-      </div>
-    </div>
-
-    <div id="deskUpdateModal" class="desk-update-modal no-drag" role="dialog" aria-modal="false" aria-labelledby="deskUpdateModalTitle" hidden>
+    <div id="deskUpdateModal" class="desk-update-modal no-drag" role="dialog" aria-modal="false" aria-labelledby="deskUpdateModalTitle" data-place="br" data-style="card" hidden>
       <div class="desk-update-modal__card">
-        <button type="button" class="desk-update-modal__close" id="deskUpdateModalLater" title="Later" aria-label="Dismiss update">×</button>
+        <button type="button" class="desk-update-modal__close" id="deskUpdateModalLater" title="Later" aria-label="Later">×</button>
         <div class="desk-update-modal__hero" aria-hidden="true">
           <div class="desk-update-modal__hero-card">
             <p class="desk-update-modal__hero-title" id="deskUpdateModalHeroTitle">Chronicle</p>
@@ -12367,6 +12360,7 @@
           </ul>
         </div>
         <div class="desk-update-modal__actions">
+          <button type="button" class="btn-ghost" id="deskUpdateModalLaterBtn">Later</button>
           <button type="button" class="btn-primary" id="deskUpdateModalRestart">Restart to update</button>
         </div>
       </div>
@@ -12417,7 +12411,7 @@
         <strong>Update ready</strong> Restart Desk to apply.
       </div>
       <div class="desk-update-toast__actions">
-        <button type="button" class="btn-ghost" id="deskUpdateToastDismiss" title="Hide for now">×</button>
+        <button type="button" class="btn-ghost" id="deskUpdateToastLater" title="Later">Later</button>
         <button type="button" class="btn-primary" id="deskUpdateToastRestart">Restart</button>
       </div>
     </div>
