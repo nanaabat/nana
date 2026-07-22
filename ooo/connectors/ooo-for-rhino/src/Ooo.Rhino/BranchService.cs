@@ -1,25 +1,29 @@
 using System;
+using Eto.Drawing;
+using Eto.Forms;
 using Ooo.Client;
 using Rhino;
-using Rhino.Commands;
 using Rhino.Input;
 using Rhino.Input.Custom;
+using Rhino.UI;
 
 namespace Ooo.Rhino;
 
 /// <summary>
-/// Time Machine branching — parent-relative at every generation depth.
+/// Time Machine branching - parent-relative at every generation depth.
+/// Past-edit prompt is locked: sticky PastEditBase + modal dialog (GetOption from
+/// EndCommand was vanishing).
 /// </summary>
 public static class BranchService
 {
     public enum PastEditMode
     {
         None,
-        /// <summary>Stay on active timeline — merge edit + replay its later records.</summary>
+        /// <summary>Stay on active timeline - merge edit + replay its later records.</summary>
         MergeOnParent,
-        /// <summary>New child — merge edit + replay parent timeline's later records.</summary>
+        /// <summary>New child - merge edit + replay parent timeline's later records.</summary>
         MergeOnBranch,
-        /// <summary>New child — fork only; parent future untouched.</summary>
+        /// <summary>New child - fork only; parent future untouched.</summary>
         ExploreBranch,
     }
 
@@ -74,33 +78,92 @@ public static class BranchService
     public static string? PromptBranchNameInteractive(string suggested) =>
         PromptBranchName(suggested, allowCancel: true);
 
+    /// <summary>
+    /// Resolve the past-edit base: Landed tip, sticky PastEditBase, or Viewing when past tip.
+    /// </summary>
+    public static string? ResolvePastEditBase(DocumentSession session, string? timelineHead)
+    {
+        if (!string.IsNullOrWhiteSpace(session.LandedRecordId))
+            return session.LandedRecordId;
+        if (!string.IsNullOrWhiteSpace(session.PastEditBaseRecordId))
+            return session.PastEditBaseRecordId;
+        if (!string.IsNullOrWhiteSpace(session.ViewingRecordId)
+            && !string.IsNullOrWhiteSpace(timelineHead)
+            && !string.Equals(session.ViewingRecordId, timelineHead, StringComparison.Ordinal))
+            return session.ViewingRecordId;
+        return null;
+    }
+
+    public static bool IsEditingPast(DocumentSession session, OooHttpClient client)
+    {
+        if (string.IsNullOrWhiteSpace(session.ProjectId)) return false;
+        var activeTimeline = session.TimelineId;
+        var head = session.TimelineHead;
+        try
+        {
+            var tip = client.GetHistoryAsync(session.ProjectId!, activeTimeline)
+                .GetAwaiter().GetResult().TimelineHead;
+            if (!string.IsNullOrWhiteSpace(tip))
+                head = tip;
+        }
+        catch
+        {
+            // use session head
+        }
+
+        var landed = ResolvePastEditBase(session, head);
+        return !string.IsNullOrEmpty(head)
+            && !string.IsNullOrEmpty(landed)
+            && !string.Equals(landed, head, StringComparison.Ordinal);
+    }
+
     public static WriteTarget? ResolveWriteTarget(DocumentSession session, OooHttpClient client)
     {
         var activeTimeline = session.TimelineId;
         var head = session.TimelineHead;
-        var landed = session.LandedRecordId;
 
-        // History scrub / Seal span preview is travel, not a write base. Solo Paste after
-        // looking at an older moment must append on tip — not silent-fork concurrent_*.
+        // Refresh tip from Core so past-edit detection is not stale.
+        try
+        {
+            var tip = client.GetHistoryAsync(session.ProjectId!, activeTimeline)
+                .GetAwaiter().GetResult().TimelineHead;
+            if (!string.IsNullOrWhiteSpace(tip))
+            {
+                head = tip;
+                session.TimelineHead = tip;
+            }
+        }
+        catch
+        {
+            // keep session head
+        }
+
+        var landed = ResolvePastEditBase(session, head);
+
+        // Tip preview only: clear transient land state. Sticky past base stays until
+        // recorded or user returns to tip via LandService.
         if (session.HistoryPreviewActive)
         {
-            session.LandedRecordId = null;
-            session.LandedRecordLabel = null;
-            session.HistoryPreviewActive = false;
-            landed = null;
-            try
+            var previewAtPast = !string.IsNullOrEmpty(landed)
+                && !string.IsNullOrEmpty(head)
+                && !string.Equals(landed, head, StringComparison.Ordinal);
+
+            if (!previewAtPast)
             {
-                var tip = client.GetHistoryAsync(session.ProjectId!, activeTimeline)
-                    .GetAwaiter().GetResult().TimelineHead;
-                if (!string.IsNullOrWhiteSpace(tip))
-                {
-                    head = tip;
-                    session.TimelineHead = tip;
-                }
+                session.LandedRecordId = null;
+                session.LandedRecordLabel = null;
+                session.HistoryPreviewActive = false;
+                session.ClearPastEditBase();
+                landed = null;
             }
-            catch
+            else
             {
-                // keep session head
+                // Re-pin Landed so cancel/retry still sees the base.
+                session.LandedRecordId = landed;
+                if (string.IsNullOrEmpty(session.LandedRecordLabel)
+                    && !string.IsNullOrEmpty(session.PastEditBaseLabel))
+                    session.LandedRecordLabel = session.PastEditBaseLabel;
+                session.SetPastEditBase(landed!, session.LandedRecordLabel);
             }
         }
 
@@ -112,8 +175,10 @@ public static class BranchService
             return new WriteTarget(
                 activeTimeline, head ?? landed ?? string.Empty, PastEditMode.None, landed ?? "", null, activeTimeline);
 
-        var forkLabel = session.LandedRecordLabel ?? ShortRecordId(landed!);
-        var parentHead = client.GetHistoryAsync(session.ProjectId!, activeTimeline).GetAwaiter().GetResult().TimelineHead ?? "";
+        var forkLabel = session.LandedRecordLabel
+            ?? session.PastEditBaseLabel
+            ?? ShortRecordId(landed!);
+        var parentHead = head ?? "";
         var laterCount = MergeReplayService.CountLaterOnTimeline(
             client, session.ProjectId!, activeTimeline, landed!, parentHead);
         var parentLabel = DisplayLabel(session.ProjectId!, activeTimeline);
@@ -136,15 +201,28 @@ public static class BranchService
             return new WriteTarget(activeTimeline, landed!, PastEditMode.None, landed!, null, activeTimeline);
         }
 
+        RhinoApp.WriteLine(
+            $"OOO Time Machine: edit from \"{forkLabel}\" ({laterCount} later on {parentLabel}). "
+            + "Choose StayOnMain, BranchMerge, or BranchExplore.");
+
         var choice = PromptPastEdit(forkLabel, laterCount, parentLabel);
         if (choice is null)
+        {
+            // Keep sticky base - prompt must stay available on the next edit.
+            session.LandedRecordId = landed;
+            session.LandedRecordLabel = forkLabel;
+            session.SetPastEditBase(landed!, forkLabel);
+            session.HistoryPreviewActive = true;
+            RhinoApp.WriteLine(
+                "OOO: branch choice cancelled - past tip kept. Edit again for StayOnMain / BranchMerge / BranchExplore.");
             return null;
+        }
 
         switch (choice.Value)
         {
             case PastEditMode.MergeOnParent:
                 RhinoApp.WriteLine(
-                    $"OOO: merging into {parentLabel} from \"{forkLabel}\" — replaying {laterCount} later record(s).");
+                    $"OOO: StayOnMain into {parentLabel} from \"{forkLabel}\" - replaying {laterCount} later record(s).");
                 return new WriteTarget(
                     activeTimeline,
                     landed!,
@@ -160,7 +238,14 @@ public static class BranchService
                 var suggested = BranchNaming.Suggest(forkLabel, session.ProjectId, branch);
                 var displayName = PromptBranchName(suggested);
                 if (displayName is null)
+                {
+                    session.LandedRecordId = landed;
+                    session.LandedRecordLabel = forkLabel;
+                    session.SetPastEditBase(landed!, forkLabel);
+                    session.HistoryPreviewActive = true;
+                    RhinoApp.WriteLine("OOO: branch name cancelled - past tip kept. Edit again to retry.");
                     return null;
+                }
 
                 if (!string.IsNullOrEmpty(session.ProjectId))
                 {
@@ -174,8 +259,8 @@ public static class BranchService
 
                 var gen = TimelineFamily.GenerationLabel(session.ProjectId!, branch);
                 var verb = choice.Value == PastEditMode.MergeOnBranch
-                    ? $"{gen} \"{displayName}\" — merge + replay {laterCount} later on {parentLabel}"
-                    : $"{gen} \"{displayName}\" — explore from fork ({parentLabel} future untouched)";
+                    ? $"{gen} \"{displayName}\" - merge + replay {laterCount} later on {parentLabel}"
+                    : $"{gen} \"{displayName}\" - explore from fork ({parentLabel} future untouched)";
                 RhinoApp.WriteLine($"OOO: new {verb}.");
 
                 session.TimelineId = branch;
@@ -193,19 +278,85 @@ public static class BranchService
         }
     }
 
+    /// <summary>
+    /// Modal dialog first (does not vanish inside EndCommand). GetOption is fallback only.
+    /// </summary>
     private static PastEditMode? PromptPastEdit(string forkLabel, int laterCount, string parentLabel)
+    {
+        try
+        {
+            return PromptPastEditDialog(forkLabel, laterCount, parentLabel);
+        }
+        catch (Exception ex)
+        {
+            RhinoApp.WriteLine($"OOO: Time Machine dialog failed ({ex.Message}); using command-line options.");
+            return PromptPastEditGetOption(forkLabel, laterCount, parentLabel);
+        }
+    }
+
+    private static PastEditMode? PromptPastEditDialog(string forkLabel, int laterCount, string parentLabel)
+    {
+        PastEditMode? chosen = null;
+        var dlg = new Dialog<PastEditMode?>
+        {
+            Title = "OOO Time Machine",
+            Padding = new Padding(16),
+            MinimumSize = new Size(420, 200),
+            Resizable = false,
+        };
+
+        var msg = new Label
+        {
+            Text =
+                $"You edited from \"{forkLabel}\" ({laterCount} later moment(s) on {parentLabel}).\n\n"
+                + "Stay on this line, merge onto a branch, or explore without replaying the future?",
+            Wrap = WrapMode.Word,
+            Width = 380,
+        };
+
+        var stay = new Button { Text = "StayOnMain", Width = 120 };
+        var merge = new Button { Text = "BranchMerge", Width = 120 };
+        var explore = new Button { Text = "BranchExplore", Width = 120 };
+        var cancel = new Button { Text = "Cancel", Width = 90 };
+
+        stay.Click += (_, _) => dlg.Close(PastEditMode.MergeOnParent);
+        merge.Click += (_, _) => dlg.Close(PastEditMode.MergeOnBranch);
+        explore.Click += (_, _) => dlg.Close(PastEditMode.ExploreBranch);
+        cancel.Click += (_, _) => dlg.Close(null);
+        dlg.AbortButton = cancel;
+        dlg.DefaultButton = stay;
+
+        var buttons = new StackLayout
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 8,
+            Items = { stay, merge, explore, cancel },
+        };
+
+        dlg.Content = new StackLayout
+        {
+            Orientation = Orientation.Vertical,
+            Spacing = 14,
+            Items = { msg, buttons },
+        };
+
+        chosen = dlg.ShowModal(RhinoEtoApp.MainWindow);
+        return chosen;
+    }
+
+    private static PastEditMode? PromptPastEditGetOption(string forkLabel, int laterCount, string parentLabel)
     {
         var go = new GetOption();
         go.AcceptNothing(false);
 
-        go.AddOption("StayOnParent");
-        go.AddOption("StayOnMain");
-        go.AddOption("BranchMerge");
-        go.AddOption("BranchExplore");
+        var optStayParent = go.AddOption("StayOnParent");
+        var optStayMain = go.AddOption("StayOnMain");
+        var optMerge = go.AddOption("BranchMerge");
+        var optExplore = go.AddOption("BranchExplore");
 
         go.SetCommandPrompt(
-            $"OOO Time Machine — \"{forkLabel}\" ({laterCount} later on {parentLabel}). "
-            + "StayOnParent | BranchMerge | BranchExplore (Esc=cancel)");
+            $"OOO Time Machine: \"{forkLabel}\" ({laterCount} later on {parentLabel}). "
+            + "StayOnParent / StayOnMain | BranchMerge | BranchExplore (Esc=cancel)");
 
         while (true)
         {
@@ -215,14 +366,16 @@ public static class BranchService
             if (result != GetResult.Option)
                 continue;
 
-            switch (go.Option().EnglishName)
-            {
-                case "StayOnParent":
-                case "StayOnMain":
-                    return PastEditMode.MergeOnParent;
-                case "BranchMerge": return PastEditMode.MergeOnBranch;
-                case "BranchExplore": return PastEditMode.ExploreBranch;
-            }
+            var idx = go.Option().Index;
+            var name = go.Option().EnglishName ?? "";
+            if (idx == optStayParent || idx == optStayMain
+                || name.Equals("StayOnParent", StringComparison.OrdinalIgnoreCase)
+                || name.Equals("StayOnMain", StringComparison.OrdinalIgnoreCase))
+                return PastEditMode.MergeOnParent;
+            if (idx == optMerge || name.Equals("BranchMerge", StringComparison.OrdinalIgnoreCase))
+                return PastEditMode.MergeOnBranch;
+            if (idx == optExplore || name.Equals("BranchExplore", StringComparison.OrdinalIgnoreCase))
+                return PastEditMode.ExploreBranch;
         }
     }
 
@@ -273,7 +426,7 @@ public static class BranchService
 
     public static string ShortRecordId(string recordId)
     {
-        if (string.IsNullOrEmpty(recordId)) return "—";
+        if (string.IsNullOrEmpty(recordId)) return "-";
         return recordId.Length > 12 ? recordId.Substring(recordId.Length - 12) : recordId;
     }
 

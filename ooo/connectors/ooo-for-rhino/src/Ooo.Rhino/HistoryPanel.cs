@@ -190,7 +190,8 @@ public class HistoryPanel : Panel, IPanel
     private readonly Button _tabSeals = new()
     {
         Text = "● Seals",
-        ToolTip = "Big moments (Seals). Default History view. Click a Seal to open its small moments.",
+        ToolTip =
+            "Big moments (Seals). Left-click Lands the Seal tip. Right-click → Open moments / Rename.",
     };
     private readonly Button _tabMoments = new()
     {
@@ -205,14 +206,23 @@ public class HistoryPanel : Panel, IPanel
     };
     private readonly Button _seal = new()
     {
-        Text = "Seal",
-        ToolTip = "Fold recent small moments into one named Seal (big moment). Capture keeps running. OooSeal.",
+        Text = "OooSeal",
+        ToolTip =
+            "OooSeal: fold recent small moments into one named Seal (big moment). "
+            + "Appears on Seals immediately. Capture keeps running. Command: OooSeal.",
     };
     private readonly TextBox _sealName = new()
     {
         PlaceholderText = "Seal name…",
         Width = 140,
-        ToolTip = "Name for the tip (or selected row) as the next Seal.",
+        ToolTip = "Name for the tip (or selected row) as the next OooSeal. Leave blank to reuse or auto-name.",
+    };
+    private readonly Button _autoSeal = new()
+    {
+        Text = "AutoSeal",
+        ToolTip =
+            "Timed OooSeal every N minutes or hours (you choose). Naming: Auto · #N · time. "
+            + "Command: OooAutoSeal (On / Off / Interval / NamePrefix).",
     };
     private readonly Button _compare = new()
     {
@@ -351,9 +361,9 @@ public class HistoryPanel : Panel, IPanel
         _hint = new Label
         {
             Text = OooRhinoFeature.LandEnabled
-                ? "Seals tab: big named moments. Open a Seal for the small moments that led to it. "
-                  + "Moments tab: full capture log. Seal folds recent work into the next big moment."
-                : "This sheet's story as you work. Land (travel) ships with OOO_MVP1B=1. Seal still names moments.",
+                ? "Seals: left-click Lands a Seal · right-click Open moments / Rename. "
+                  + "OooSeal names the tip. AutoSeal can seal on a timer."
+                : "This sheet's story as you work. Land (travel) ships with OOO_MVP1B=1. OooSeal still names moments.",
             TextColor = Colors.Gray,
         };
 
@@ -410,6 +420,7 @@ public class HistoryPanel : Panel, IPanel
         _knife.Click += (_, _) => OnKnife();
         _zip.Click += (_, _) => OnMergeBranch();
         _seal.Click += (_, _) => OnSeal();
+        _autoSeal.Click += (_, _) => OnAutoSeal();
         _tabSeals.Click += (_, _) => SetHistoryTab(HistoryTabKind.Seals);
         _tabMoments.Click += (_, _) => SetHistoryTab(HistoryTabKind.Moments);
         _backSeals.Click += (_, _) => CloseSealOpen();
@@ -420,6 +431,8 @@ public class HistoryPanel : Panel, IPanel
 
         _grid.SelectionChanged += (_, _) => OnRowSelected();
         _grid.CellDoubleClick += (_, _) => LandSelected(force: true);
+        _grid.MouseUp += OnGridMouseUp;
+        BuildSealContextMenu();
 
         _branch.SelectedKeyChanged += (_, _) => OnBranchChanged();
         _renameBranch.Click += (_, _) => OnRenameBranch();
@@ -541,7 +554,12 @@ public class HistoryPanel : Panel, IPanel
 
             Spacing = 8,
 
-            Items = { _refresh, _retrySync, _clearQueue, _sealName, _seal, _compare, _compareWorking, _lookSealLabel, _lookSeal, _compareLookParent, _knife, _fork, _zip },
+            Items =
+            {
+                _refresh, _retrySync, _clearQueue, _sealName, _seal, _autoSeal,
+                _compare, _compareWorking, _lookSealLabel, _lookSeal, _compareLookParent,
+                _knife, _fork, _zip,
+            },
 
         };
 
@@ -596,6 +614,7 @@ public class HistoryPanel : Panel, IPanel
         };
 
         UpdateHistoryTabChrome();
+        UpdateAutoSealChrome();
 
         HistoryPanelHost.Register(this);
 
@@ -659,22 +678,86 @@ public class HistoryPanel : Panel, IPanel
             return;
         }
 
-        // Seals tab list: open a Seal (or Working) into its small-moment span.
+        // Seals list: left-click Lands the tip only. Right-click → Open moments.
         if (_historyTab == HistoryTabKind.Seals
             && string.IsNullOrEmpty(_sealFocusTipId)
             && (row.Kind == HistoryRowKind.Seal || row.Kind == HistoryRowKind.Working))
+        {
+            var landLabel = row.Kind == HistoryRowKind.Working
+                ? "Working (unsealed)"
+                : LookingLabelFor(session, row.RecordId, row.Label);
+            ApplyLand(row.RecordId, landLabel, force: true, previewOnly: true);
+            SyncLookSealSelection(session);
+            _status.Text = row.Kind == HistoryRowKind.Working
+                ? "Working tip preview - right-click → Open moments for unsealed work"
+                : $"{landLabel} preview - right-click → Open moments / Rename";
+            return;
+        }
+
+        // Preview Land: Seal tips and ordinary moments share this path (all models).
+        ApplyLand(row.RecordId, row.Label, force: true, previewOnly: true);
+    }
+
+    private void BuildSealContextMenu()
+    {
+        var open = new ButtonMenuItem { Text = "Open moments" };
+        open.Click += (_, _) => OpenSelectedSealMoments();
+        var rename = new ButtonMenuItem { Text = "Rename Seal…" };
+        rename.Click += (_, _) => RenameSelectedSeal();
+        var back = new ButtonMenuItem { Text = "← Seals list" };
+        back.Click += (_, _) => CloseSealOpen();
+        _grid.ContextMenu = new ContextMenu { Items = { open, rename, back } };
+    }
+
+    private void OnGridMouseUp(object? sender, MouseEventArgs e)
+    {
+        if (e.Buttons != MouseButtons.Alternate) return;
+        // Right-click selects the row under the pointer so the menu acts on it.
+        // Eto GridView updates SelectedItem before MouseUp in practice.
+        if (_grid.ContextMenu is null) return;
+        UpdateSealContextMenuEnabled();
+    }
+
+    private void UpdateSealContextMenuEnabled()
+    {
+        if (_grid.ContextMenu is null) return;
+        var row = _grid.SelectedItem as HistoryRow;
+        var session = DocumentSession.ForDocument(_docSerial);
+        var isSealList = _historyTab == HistoryTabKind.Seals && string.IsNullOrEmpty(_sealFocusTipId);
+        var canOpen = row is not null
+            && (isSealList
+                && (row.Kind == HistoryRowKind.Seal || row.Kind == HistoryRowKind.Working)
+                && !string.IsNullOrEmpty(row.RecordId)
+                || (!string.IsNullOrEmpty(session.ProjectId)
+                    && row is not null
+                    && SealStore.TryGet(session.ProjectId!, row.RecordId, out _)));
+        var canRename = row is not null
+            && !string.IsNullOrEmpty(session.ProjectId)
+            && SealStore.TryGet(session.ProjectId!, row.RecordId, out _);
+        var spanOpen = !string.IsNullOrEmpty(_sealFocusTipId);
+
+        if (_grid.ContextMenu.Items.Count >= 3)
+        {
+            _grid.ContextMenu.Items[0].Enabled = canOpen;
+            _grid.ContextMenu.Items[1].Enabled = canRename;
+            _grid.ContextMenu.Items[2].Enabled = spanOpen;
+        }
+    }
+
+    private void OpenSelectedSealMoments()
+    {
+        if (_grid.SelectedItem is not HistoryRow row) return;
+        var session = DocumentSession.ForDocument(_docSerial);
+        if (string.IsNullOrEmpty(session.ProjectId)) return;
+
+        if (row.Kind == HistoryRowKind.Seal || row.Kind == HistoryRowKind.Working)
         {
             OpenSealOrWorking(session, row);
             return;
         }
 
-        // Moments tab: clicking a Seal tip also opens its span (same Land identity).
-        if (_historyTab == HistoryTabKind.Moments
-            && !string.IsNullOrEmpty(session.ProjectId)
-            && SealStore.TryGet(session.ProjectId!, row.RecordId, out _)
-            && !string.Equals(_sealFocusTipId, row.RecordId, StringComparison.Ordinal))
+        if (SealStore.TryGet(session.ProjectId!, row.RecordId, out _))
         {
-            _historyTab = HistoryTabKind.Seals;
             OpenSealOrWorking(session, new HistoryRow
             {
                 RecordId = row.RecordId,
@@ -683,11 +766,44 @@ public class HistoryPanel : Panel, IPanel
                 Actor = row.Actor,
                 Kind = HistoryRowKind.Seal,
             });
+        }
+    }
+
+    private void RenameSelectedSeal()
+    {
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        var session = DocumentSession.ForDocument(_docSerial);
+        if (_grid.SelectedItem is not HistoryRow row
+            || string.IsNullOrEmpty(session.ProjectId)
+            || !SealStore.TryGet(session.ProjectId!, row.RecordId, out var entry))
+        {
+            _status.Text = "Select a Seal row to rename.";
             return;
         }
 
-        // Preview Land: Seal tips and ordinary moments share this path (all models).
-        ApplyLand(row.RecordId, row.Label, force: true, previewOnly: true);
+        var gs = new global::Rhino.Input.Custom.GetString();
+        gs.SetCommandPrompt("Rename Seal");
+        gs.SetDefaultString(entry.Name);
+        gs.AcceptNothing(true);
+        var get = gs.Get();
+        if (get == global::Rhino.Input.GetResult.Cancel) return;
+        var name = get == global::Rhino.Input.GetResult.Nothing
+            ? entry.Name
+            : (gs.StringResult() ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            _status.Text = "Seal name cannot be empty.";
+            return;
+        }
+
+        if (!SoftSealService.TryRename(session, row.RecordId, name, doc))
+        {
+            _status.Text = "Could not rename Seal.";
+            return;
+        }
+
+        _pendingSelectSealId = row.RecordId;
+        _status.Text = $"Seal renamed to \"{name}\".";
     }
 
     private void SetHistoryTab(HistoryTabKind tab)
@@ -705,7 +821,7 @@ public class HistoryPanel : Panel, IPanel
         _historyTab = HistoryTabKind.Seals;
         UpdateHistoryTabChrome();
         RefreshHistory();
-        _status.Text = "Seals: big moments. Click a Seal to open its small moments.";
+        _status.Text = "Seals: left-click Lands a Seal · right-click → Open moments / Rename.";
     }
 
     private void UpdateHistoryTabChrome()
@@ -826,12 +942,147 @@ public class HistoryPanel : Panel, IPanel
         }
 
         _sealName.Text = "";
+        // NotifySealCreated (from TrySeal) switches to Seals + highlights immediately.
+        _status.Text = $"OooSeal \"{name}\" - visible on Seals now.";
+    }
+
+    /// <summary>Called from SoftSealService so a new Seal appears without manual Refresh.</summary>
+    internal void OnSealCreated(string recordId, string name)
+    {
         _historyTab = HistoryTabKind.Seals;
         _sealFocusTipId = null;
         _pendingSelectSealId = recordId;
         UpdateHistoryTabChrome();
-        _status.Text = $"Sealed \"{name}\" - now on Seals as the next big moment.";
+        UpdateAutoSealChrome();
         RefreshHistory();
+        _status.Text = $"OooSeal \"{name}\" - on Seals list.";
+    }
+
+    private void OnAutoSeal()
+    {
+        var go = new global::Rhino.Input.Custom.GetOption();
+        go.SetCommandPrompt($"OOO AutoSeal ({AutoSealService.StatusLine()})");
+        var optOn = go.AddOption("On");
+        var optOff = go.AddOption("Off");
+        var optInterval = go.AddOption("Interval");
+        var optPrefix = go.AddOption("NamePrefix");
+        var optNow = go.AddOption("SealNow");
+
+        while (true)
+        {
+            var result = go.Get();
+            if (result == global::Rhino.Input.GetResult.Cancel)
+            {
+                _status.Text = AutoSealService.StatusLine();
+                UpdateAutoSealChrome();
+                return;
+            }
+            if (result != global::Rhino.Input.GetResult.Option) continue;
+
+            var idx = go.Option().Index;
+            if (idx == optOff)
+            {
+                AutoSealService.Disable();
+                break;
+            }
+
+            if (idx == optNow)
+            {
+                if (!AutoSealService.TryAutoSealNow(quiet: false, force: true))
+                    _status.Text = "AutoSeal now skipped (no tip, already sealed, or not connected).";
+                UpdateAutoSealChrome();
+                RefreshHistory();
+                return;
+            }
+
+            if (idx == optOn || idx == optInterval)
+            {
+                var cur = AutoSealService.GetSettings();
+                var minutes = PromptAutoSealIntervalMinutes(cur.IntervalMinutes);
+                if (minutes is null)
+                {
+                    UpdateAutoSealChrome();
+                    return;
+                }
+                if (idx == optOn || !cur.Enabled)
+                    AutoSealService.Enable(minutes.Value, cur.NamePrefix);
+                else
+                    AutoSealService.SetIntervalMinutes(minutes.Value);
+                break;
+            }
+
+            if (idx == optPrefix)
+            {
+                var cur = AutoSealService.GetSettings();
+                var gs = new global::Rhino.Input.Custom.GetString();
+                gs.SetCommandPrompt("AutoSeal name prefix");
+                gs.SetDefaultString(cur.NamePrefix);
+                gs.AcceptNothing(true);
+                var gr = gs.Get();
+                if (gr == global::Rhino.Input.GetResult.Cancel)
+                {
+                    UpdateAutoSealChrome();
+                    return;
+                }
+                var prefix = gr == global::Rhino.Input.GetResult.Nothing
+                    ? cur.NamePrefix
+                    : (gs.StringResult() ?? "").Trim();
+                if (!string.IsNullOrWhiteSpace(prefix))
+                    AutoSealService.SetNamePrefix(prefix);
+                break;
+            }
+        }
+
+        _status.Text = AutoSealService.StatusLine();
+        UpdateAutoSealChrome();
+        RefreshHistory();
+    }
+
+    private static int? PromptAutoSealIntervalMinutes(int current)
+    {
+        var go = new global::Rhino.Input.Custom.GetOption();
+        go.SetCommandPrompt($"Interval (current {AutoSealService.FormatInterval(current)})");
+        var m5 = go.AddOption("Minutes5");
+        var m15 = go.AddOption("Minutes15");
+        var m30 = go.AddOption("Minutes30");
+        var h1 = go.AddOption("Hour1");
+        var h2 = go.AddOption("Hours2");
+        var h4 = go.AddOption("Hours4");
+        var custom = go.AddOption("CustomMinutes");
+
+        while (true)
+        {
+            var result = go.Get();
+            if (result == global::Rhino.Input.GetResult.Cancel) return null;
+            if (result != global::Rhino.Input.GetResult.Option) continue;
+            var idx = go.Option().Index;
+            if (idx == m5) return 5;
+            if (idx == m15) return 15;
+            if (idx == m30) return 30;
+            if (idx == h1) return 60;
+            if (idx == h2) return 120;
+            if (idx == h4) return 240;
+            if (idx == custom)
+            {
+                var gi = new global::Rhino.Input.Custom.GetInteger();
+                gi.SetCommandPrompt("Minutes between auto-seals (1-10080)");
+                gi.SetDefaultInteger(current);
+                gi.SetLowerLimit(1, true);
+                gi.SetUpperLimit(10080, true);
+                var r = gi.Get();
+                if (r == global::Rhino.Input.GetResult.Cancel) return null;
+                if (r != global::Rhino.Input.GetResult.Number) return current;
+                return AutoSealService.ClampMinutes(gi.Number());
+            }
+        }
+    }
+
+    private void UpdateAutoSealChrome()
+    {
+        _autoSeal.Text = AutoSealService.IsEnabled ? "● AutoSeal" : "AutoSeal";
+        _autoSeal.ToolTip =
+            AutoSealService.StatusLine()
+            + " · OooAutoSeal: On / Off / Interval / NamePrefix / SealNow.";
     }
 
     private void OnCompareToggle()
@@ -898,21 +1149,22 @@ public class HistoryPanel : Panel, IPanel
             _historyTab = HistoryTabKind.Seals;
             UpdateHistoryTabChrome();
             RefreshHistory();
-            _status.Text = "Seals list. Pick a Seal to open its small moments.";
+            _status.Text = "Seals list. Left-click Lands · right-click Open moments.";
             return;
         }
 
         if (!OooRhinoFeature.LandEnabled)
         {
-            _status.Text = "Land is off for this host model — Seal browse needs Echo Capture / Land.";
+            _status.Text = "Land is off for this host model - Seal browse needs Echo Capture / Land.";
             return;
         }
 
-        // Focus History on the span that led to this Seal; each row Lands geometry (Law 3.6).
+        // Seal picker: Land tip geometry; stay on Seals list (right-click opens moments).
         _historyTab = HistoryTabKind.Seals;
-        _sealFocusTipId = key;
+        _sealFocusTipId = null;
         UpdateHistoryTabChrome();
         var label = LookingLabelFor(session, key, null);
+        _pendingSelectSealId = key;
 
         if (session.CompareActive)
         {
@@ -923,32 +1175,13 @@ public class HistoryPanel : Panel, IPanel
             UpdateCompareChrome(session);
             _status.Text =
                 $"Looking: {label} · Working tip held: {session.CompareWorkingLabel ?? "tip"} "
-                + "· History shows moments that led to this Seal (click any for geometry)";
+                + "· right-click Seal → Open moments";
             return;
         }
 
         RefreshHistory();
         ApplyLand(key, label, force: true, previewOnly: true);
-        var plugin = OooRhinoPlugin.Instance;
-        var spanCount = 0;
-        try
-        {
-            if (plugin.Client is not null)
-            {
-                var hist = plugin.Client.GetHistoryAsync(session.ProjectId!, session.TimelineId)
-                    .GetAwaiter().GetResult();
-                spanCount = SealSpan.RecordIdsLeadingToTip(
-                    session.ProjectId!, key, hist.Entries).Count;
-            }
-        }
-        catch
-        {
-            spanCount = 0;
-        }
-
-        _status.Text =
-            $"{label}: {Math.Max(spanCount, 1)} moment(s) that led here · click any row for exact geometry "
-            + "· Land here to stay · Latest / (clear Seal) for full history";
+        _status.Text = $"{label} preview - right-click → Open moments / Rename";
     }
 
     private static string LookingLabelFor(DocumentSession session, string recordId, string? fallback)
@@ -2372,6 +2605,8 @@ public class HistoryPanel : Panel, IPanel
         }
 
         session.ViewingRecordId = recordId;
+        if (!string.IsNullOrEmpty(session.LandedRecordId))
+            session.SetPastEditBase(session.LandedRecordId!, label);
         if (!session.CompareActive)
             _status.Text = FormatLandStatus(label, result, recordId);
         else
@@ -3442,10 +3677,46 @@ internal static class HistoryPanelHost
 
     {
 
-        foreach (var p in Panels.ToList())
+        void Apply()
+        {
+            foreach (var p in Panels.ToList())
+                p.DocumentChanged(0);
+        }
 
-            p.DocumentChanged(0);
+        try
+        {
+            RhinoApp.InvokeOnUiThread(new Action(Apply));
+        }
+        catch
+        {
+            Apply();
+        }
 
+    }
+
+    /// <summary>Show a newly created Seal on the Seals tab immediately (no manual Refresh).</summary>
+    public static void NotifySealCreated(string recordId, string name)
+    {
+        void Apply()
+        {
+            if (Panels.Count == 0)
+            {
+                RhinoApp.WriteLine($"OOO: sealed \"{name}\" (open OOO History to see Seals).");
+                return;
+            }
+
+            foreach (var p in Panels.ToList())
+                p.OnSealCreated(recordId, name);
+        }
+
+        try
+        {
+            RhinoApp.InvokeOnUiThread(new Action(Apply));
+        }
+        catch
+        {
+            Apply();
+        }
     }
 
     /// <summary>Update host-model dropdown + capability UI on all open panels (no history reload).</summary>

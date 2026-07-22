@@ -43,6 +43,27 @@ public sealed class DocumentSession
     public string? LandedRecordId { get; set; }
     /// <summary>Human label of the record last landed on — shown in branch prompts and History panel.</summary>
     public string? LandedRecordLabel { get; set; }
+
+    /// <summary>
+    /// Sticky past-edit base: survives accidental LandedRecordId clears so StayOnMain /
+    /// BranchMerge / BranchExplore keep working until the edit is recorded or the user
+    /// returns to tip.
+    /// </summary>
+    public string? PastEditBaseRecordId { get; set; }
+    public string? PastEditBaseLabel { get; set; }
+
+    public void SetPastEditBase(string recordId, string? label)
+    {
+        if (string.IsNullOrWhiteSpace(recordId)) return;
+        PastEditBaseRecordId = recordId;
+        PastEditBaseLabel = label;
+    }
+
+    public void ClearPastEditBase()
+    {
+        PastEditBaseRecordId = null;
+        PastEditBaseLabel = null;
+    }
     /// <summary>Short status line for History panel / offline guards (not persisted).</summary>
     public string? StatusHint { get; set; }
 

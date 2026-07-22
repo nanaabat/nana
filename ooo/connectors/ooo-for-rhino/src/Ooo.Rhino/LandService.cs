@@ -256,10 +256,13 @@ public static class LandService
                 session.LandedRecordId = null;
                 session.LandedRecordLabel = null;
                 session.HistoryPreviewActive = false;
+                session.ClearPastEditBase();
             }
             else
             {
                 session.LandedRecordId = atRecordId;
+                // Sticky base so Time Machine options survive until the edit is recorded.
+                session.SetPastEditBase(atRecordId, session.LandedRecordLabel);
                 if (previewOnly)
                     session.HistoryPreviewActive = true;
                 else
@@ -587,6 +590,7 @@ public static class LandService
         session.LandedRecordLabel = null;
         session.ViewingRecordId = null;
         session.HistoryPreviewActive = false;
+        session.ClearPastEditBase();
         return ApplySpatial(doc, session, client, target!, force: true, previewOnly: false);
     }
 
@@ -604,6 +608,7 @@ public static class LandService
         session.LandedRecordId = null;
         session.LandedRecordLabel = null;
         session.ViewingRecordId = null;
+        session.ClearPastEditBase();
         return ApplySpatial(doc, session, client, session.SyncedRecordId, force: true);
     }
 

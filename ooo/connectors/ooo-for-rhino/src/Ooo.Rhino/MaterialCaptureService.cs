@@ -112,8 +112,9 @@ public static class MaterialCaptureService
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         if (string.IsNullOrEmpty(session.ProjectId) || session.SuppressCapture || session.MaterialCaptureSuspended)
             return;
-        // History scrub/preview must not race Core pool puts (404 spam + wrong tip).
-        if (session.HistoryPreviewActive)
+        // History scrub / pending Time Machine: skip idle reconcile so we do not race
+        // CaptureService's StayOnMain / BranchMerge / BranchExplore dialog.
+        if (session.HistoryPreviewActive || CaptureService.HasPendingPastEdit)
             return;
 
         var client = OooRhinoPlugin.Instance.Client;
