@@ -1,18 +1,15 @@
 using System;
-using Eto.Drawing;
-using Eto.Forms;
 using Ooo.Client;
 using Rhino;
 using Rhino.Input;
 using Rhino.Input.Custom;
-using Rhino.UI;
 
 namespace Ooo.Rhino;
 
 /// <summary>
 /// Time Machine branching - parent-relative at every generation depth.
-/// Past-edit prompt is locked: sticky PastEditBase + modal dialog (GetOption from
-/// EndCommand was vanishing).
+/// Past-edit prompt is command-line GetOption (StayOnMain / BranchMerge / BranchExplore).
+/// Sticky PastEditBase is Land / preview-Land only - never ViewingRecordId alone.
 /// </summary>
 public static class BranchService
 {
@@ -79,18 +76,16 @@ public static class BranchService
         PromptBranchName(suggested, allowCancel: true);
 
     /// <summary>
-    /// Resolve the past-edit base: Landed tip, sticky PastEditBase, or Viewing when past tip.
+    /// Resolve the past-edit base: explicit Land / sticky PastEditBase only.
+    /// Do not use ViewingRecordId - tip highlight lag after Seal must not open Time Machine.
     /// </summary>
     public static string? ResolvePastEditBase(DocumentSession session, string? timelineHead)
     {
+        _ = timelineHead;
         if (!string.IsNullOrWhiteSpace(session.LandedRecordId))
             return session.LandedRecordId;
         if (!string.IsNullOrWhiteSpace(session.PastEditBaseRecordId))
             return session.PastEditBaseRecordId;
-        if (!string.IsNullOrWhiteSpace(session.ViewingRecordId)
-            && !string.IsNullOrWhiteSpace(timelineHead)
-            && !string.Equals(session.ViewingRecordId, timelineHead, StringComparison.Ordinal))
-            return session.ViewingRecordId;
         return null;
     }
 
@@ -101,9 +96,20 @@ public static class BranchService
         if (string.IsNullOrWhiteSpace(session.ProjectId)) return false;
         var head = session.TimelineHead;
         var landed = ResolvePastEditBase(session, head);
-        return !string.IsNullOrEmpty(head)
-            && !string.IsNullOrEmpty(landed)
-            && !string.Equals(landed, head, StringComparison.Ordinal);
+        if (string.IsNullOrEmpty(head) || string.IsNullOrEmpty(landed))
+            return false;
+        if (string.Equals(landed, head, StringComparison.Ordinal))
+            return false;
+        // Working at tip: clear stale sticky so Seal → keep modeling never prompts.
+        if (!session.HistoryPreviewActive
+            && string.Equals(session.ViewingRecordId, head, StringComparison.Ordinal))
+        {
+            session.LandedRecordId = null;
+            session.LandedRecordLabel = null;
+            session.ClearPastEditBase();
+            return false;
+        }
+        return true;
     }
 
     public static WriteTarget? ResolveWriteTarget(DocumentSession session, OooHttpClient client)
@@ -274,70 +280,11 @@ public static class BranchService
     }
 
     /// <summary>
-    /// Modal dialog first (does not vanish inside EndCommand). GetOption is fallback only.
+    /// Command-line options only (Rhino GetOption). No modal mid-model.
+    /// Called from Idle after EndCommand so the prompt does not vanish.
     /// </summary>
     private static PastEditMode? PromptPastEdit(string forkLabel, int laterCount, string parentLabel)
-    {
-        try
-        {
-            return PromptPastEditDialog(forkLabel, laterCount, parentLabel);
-        }
-        catch (Exception ex)
-        {
-            RhinoApp.WriteLine($"OOO: Time Machine dialog failed ({ex.Message}); using command-line options.");
-            return PromptPastEditGetOption(forkLabel, laterCount, parentLabel);
-        }
-    }
-
-    private static PastEditMode? PromptPastEditDialog(string forkLabel, int laterCount, string parentLabel)
-    {
-        PastEditMode? chosen = null;
-        var dlg = new Dialog<PastEditMode?>
-        {
-            Title = "OOO Time Machine",
-            Padding = new Padding(16),
-            MinimumSize = new Size(420, 200),
-            Resizable = false,
-        };
-
-        var msg = new Label
-        {
-            Text =
-                $"You edited from \"{forkLabel}\" ({laterCount} later moment(s) on {parentLabel}).\n\n"
-                + "Stay on this line, merge onto a branch, or explore without replaying the future?",
-            Wrap = WrapMode.Word,
-            Width = 380,
-        };
-
-        var stay = new Button { Text = "StayOnMain", Width = 120 };
-        var merge = new Button { Text = "BranchMerge", Width = 120 };
-        var explore = new Button { Text = "BranchExplore", Width = 120 };
-        var cancel = new Button { Text = "Cancel", Width = 90 };
-
-        stay.Click += (_, _) => dlg.Close(PastEditMode.MergeOnParent);
-        merge.Click += (_, _) => dlg.Close(PastEditMode.MergeOnBranch);
-        explore.Click += (_, _) => dlg.Close(PastEditMode.ExploreBranch);
-        cancel.Click += (_, _) => dlg.Close(null);
-        dlg.AbortButton = cancel;
-        dlg.DefaultButton = stay;
-
-        var buttons = new StackLayout
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = 8,
-            Items = { stay, merge, explore, cancel },
-        };
-
-        dlg.Content = new StackLayout
-        {
-            Orientation = Orientation.Vertical,
-            Spacing = 14,
-            Items = { msg, buttons },
-        };
-
-        chosen = dlg.ShowModal(RhinoEtoApp.MainWindow);
-        return chosen;
-    }
+        => PromptPastEditGetOption(forkLabel, laterCount, parentLabel);
 
     private static PastEditMode? PromptPastEditGetOption(string forkLabel, int laterCount, string parentLabel)
     {
