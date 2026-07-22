@@ -44,6 +44,15 @@ type PrimaryCadHit = {
   fileKind: string;
 };
 
+function hitFromStateFileRow(row: Record<string, unknown>): PrimaryCadHit | null {
+  const stateId = String(row.state_id || "").trim();
+  const filename = String(row.original_filename || "").trim();
+  const path = String(row.storage_path || "").trim();
+  if (!stateId || !filename || !path) return null;
+  const { ext, label: fileKind } = designFileKind(filename);
+  return { stateId, filename, ext, fileKind };
+}
+
 async function primaryCadByStateIds(stateIds: string[]): Promise<Map<string, PrimaryCadHit>> {
   const out = new Map<string, PrimaryCadHit>();
   const ids = [...new Set(stateIds.filter(isUuid))];
@@ -61,16 +70,50 @@ async function primaryCadByStateIds(stateIds: string[]): Promise<Map<string, Pri
   if (error || !data?.length) return out;
 
   for (const row of data) {
-    const stateId = String((row as { state_id?: string }).state_id || "");
-    const filename = String((row as { original_filename?: string }).original_filename || "").trim();
-    const path = String((row as { storage_path?: string }).storage_path || "").trim();
-    const sha = String((row as { sha256?: string }).sha256 || "").trim();
-    if (!stateId || !filename || !path || !sha) continue;
-    if (out.has(stateId)) continue;
-    const { ext, label: fileKind } = designFileKind(filename);
-    out.set(stateId, { stateId, filename, ext, fileKind });
+    const hit = hitFromStateFileRow(row as Record<string, unknown>);
+    if (!hit || out.has(hit.stateId)) continue;
+    out.set(hit.stateId, hit);
   }
   return out;
+}
+
+/** Newest commit tip with a primary CAD file for this vault (Open Exact / Chronicle Download). */
+async function latestProjectPrimaryCad(projectId: string): Promise<PrimaryCadHit | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+
+  const { data: states, error } = await admin
+    .from("states")
+    .select("id")
+    .eq("project_id", projectId)
+    .order("created_at", { ascending: false })
+    .limit(24);
+
+  if (error || !states?.length) return null;
+
+  const stateIds = states.map((s) => String((s as { id: string }).id)).filter(isUuid);
+  if (!stateIds.length) return null;
+
+  const { data: files, error: filesErr } = await admin
+    .from("state_files")
+    .select("state_id, original_filename, storage_path, artifact_role, created_at")
+    .in("state_id", stateIds)
+    .eq("artifact_role", "primary");
+
+  if (filesErr || !files?.length) return null;
+
+  const byState = new Map<string, PrimaryCadHit>();
+  for (const row of files) {
+    const hit = hitFromStateFileRow(row as Record<string, unknown>);
+    if (!hit || byState.has(hit.stateId)) continue;
+    byState.set(hit.stateId, hit);
+  }
+
+  for (const id of stateIds) {
+    const hit = byState.get(id);
+    if (hit) return hit;
+  }
+  return null;
 }
 
 type GosTipHit = {
@@ -132,12 +175,16 @@ export async function enrichFramesWithCadDownload(
 ): Promise<PublicChronicleFrame[]> {
   if (frames.length === 0) return frames;
 
-  const primaries = await primaryCadByStateIds(frames.map((f) => f.stateId));
-  const gosTips = await gosSheetTipsForProject(projectId);
+  const [primaries, gosTips, projectTip] = await Promise.all([
+    primaryCadByStateIds(frames.map((f) => f.stateId)),
+    gosSheetTipsForProject(projectId),
+    latestProjectPrimaryCad(projectId),
+  ]);
   const tipByFilename = new Map(gosTips.map((t) => [t.filename.toLowerCase(), t]));
   const tipBySheet = new Map(gosTips.map((t) => [t.sheetKey.toLowerCase(), t]));
 
   let attachedLatestGos = false;
+  let attachedLatestTip = false;
 
   return frames.map((frame) => {
     const withOpen = (
@@ -194,7 +241,25 @@ export async function enrichFramesWithCadDownload(
       );
     }
 
-    if (frame.isLatest && gosTips.length === 1 && !attachedLatestGos) {
+    if (frame.isLatest && projectTip && !attachedLatestTip) {
+      attachedLatestTip = true;
+      return withOpen(
+        {
+          ...frame,
+          stateId: projectTip.stateId,
+          filename: frame.filename ?? projectTip.filename,
+          ext: frame.ext ?? projectTip.ext,
+          fileKind: frame.fileKind ?? projectTip.fileKind,
+          canDownload: true,
+          downloadFilename: projectTip.filename,
+          downloadKind: "state_primary" as const,
+        },
+        projectTip.filename,
+        true,
+      );
+    }
+
+    if (frame.isLatest && gosTips.length >= 1 && !attachedLatestGos) {
       attachedLatestGos = true;
       const tip = gosTips[0];
       return withOpen(
