@@ -355,6 +355,31 @@ export async function enrichFramesWithCadDownload(
       );
     }
 
+    // Vault tip fallback: once any tip .3dm exists, Download works on every scrubbed
+    // History row (same tip file). Exact per-command rebuild stays Land in Rhino.
+    if (projectTip) {
+      return withOpen(applyPrimaryHit(frame, projectTip), projectTip.filename, true);
+    }
+
+    if (gosTips.length >= 1) {
+      const tip = gosTips[0];
+      return withOpen(
+        {
+          ...frame,
+          filename: frame.filename ?? tip.filename,
+          ext: frame.ext ?? tip.ext,
+          fileKind: frame.fileKind ?? tip.fileKind,
+          canDownload: true,
+          downloadFilename: tip.filename,
+          downloadKind: "gos_sheet" as const,
+          gosMomentId: tip.momentId,
+          gosVaultId: tip.vaultId,
+        },
+        tip.filename,
+        true,
+      );
+    }
+
     return withOpen(
       {
         ...frame,

@@ -93,6 +93,6 @@ export async function openChronicleInCad(frame: PublicChronicleFrame): Promise<s
 
   const host = frame.openInCadLabel?.replace(/^Open in\s+/i, "") || "CAD";
   throw new Error(
-    `No exact file for this History moment yet. In ${host}: Save or Seal that tip while connected — Download attaches to that moment (and Seal tips). Intermediate command rows still Land in the host for exact geometry.`,
+    `No exact file on web yet. In ${host}: File > Save the .3dm to disk (not Untitled), stay connected, wait for "tip CAD mirrored", then refresh Chronicle.`,
   );
 }

@@ -124,6 +124,23 @@ internal static class EsiRecordSyncService
                     OooLog.Debug($"OOO: Esi moment mirror skipped - {momentEx.Message}");
                 }
 
+                // Keep Chronicle Download current: mirror tip .3dm after each History sync
+                // when the sheet is already saved on disk (no Write3dm / no modeling lag).
+                try
+                {
+                    var active = DocumentSession.ForDocument(docSerial);
+                    TipCadUploadService.UploadTipCadFireAndForget(
+                        active,
+                        doc: null,
+                        capturedRecordId,
+                        label,
+                        preferSavedSheetPath: active.ConnectedDocumentPath);
+                }
+                catch
+                {
+                    /* tip mirror must not break sync */
+                }
+
                 OooLog.Debug($"OOO: Esi history synced ({capturedRecordId})");
             }
             catch (HttpRequestException ex)

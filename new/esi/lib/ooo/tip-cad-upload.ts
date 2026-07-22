@@ -5,8 +5,9 @@
 
 import { createHash } from "node:crypto";
 import type { User } from "@supabase/supabase-js";
-import { createCommitState, storageDownloadFilename } from "@/lib/db/states";
+import { storageDownloadFilename } from "@/lib/db/states";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import { casBlobStorageObjectPath } from "@/lib/cas/blob-path";
 
 const MAX_TIP_BYTES = 80 * 1024 * 1024;
 
@@ -16,12 +17,6 @@ export type TipCadUploadResult = {
   byteSize: number;
   sha256: string;
 };
-
-function fileFromBytes(bytes: Uint8Array, filename: string, mimeType: string): File {
-  const copy = new Uint8Array(bytes.byteLength);
-  copy.set(bytes);
-  return new File([copy], filename, { type: mimeType || "application/octet-stream" });
-}
 
 function tipMime(filename: string): string {
   return filename.toLowerCase().endsWith(".3dm")
@@ -53,7 +48,6 @@ async function linkOooEventState(input: {
   if (error) return;
   if (updated?.length) return;
 
-  // Moment row not mirrored yet: still stamp so the next chronicle sync can join.
   await admin.from("ooo_events").insert({
     id: crypto.randomUUID(),
     project_id: input.projectId,
@@ -68,12 +62,161 @@ async function linkOooEventState(input: {
   });
 }
 
+async function resolveCasObject(input: {
+  userId: string;
+  sha256: string;
+  byteSize: number;
+}): Promise<{ storagePath: string; casObjectId: string | null }> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) throw new Error("Service role unavailable for tip CAD");
+
+  const { data: cas, error } = await admin
+    .from("cas_objects")
+    .select("id, storage_path, byte_size")
+    .eq("owner_user_id", input.userId)
+    .eq("hash_algo", "sha256")
+    .eq("blob_hash", input.sha256)
+    .eq("byte_size", input.byteSize)
+    .maybeSingle();
+
+  if (error) throw new Error(error.message);
+  if (cas?.storage_path) {
+    return {
+      storagePath: String(cas.storage_path),
+      casObjectId: cas.id ? String(cas.id) : null,
+    };
+  }
+
+  // CAS row missing but path may already exist from a racing upload.
+  const fallbackPath = casBlobStorageObjectPath(input.userId, input.sha256);
+  return { storagePath: fallbackPath, casObjectId: null };
+}
+
+/**
+ * Tip commits use service role so Rhino Bearer uploads are not blocked by
+ * createCommitState's owner-only filter (collaborators / RLS edge cases).
+ */
+async function insertTipCadState(input: {
+  userId: string;
+  projectId: string;
+  filename: string;
+  sha256: string;
+  byteSize: number;
+  mime: string;
+  commitMessage: string;
+  storagePath: string;
+  casObjectId: string | null;
+}): Promise<string> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) throw new Error("Service role unavailable for tip CAD");
+
+  const { data: project, error: projectError } = await admin
+    .from("projects")
+    .select("id")
+    .eq("id", input.projectId)
+    .maybeSingle();
+  if (projectError) throw new Error(projectError.message);
+  if (!project?.id) throw new Error("Project not found for tip CAD");
+
+  const stateId = crypto.randomUUID();
+  const nowIso = new Date().toISOString();
+
+  await admin
+    .from("states")
+    .update({ current: false })
+    .eq("project_id", input.projectId)
+    .eq("current", true);
+
+  const { error: stateErr } = await admin.from("states").insert({
+    id: stateId,
+    project_id: input.projectId,
+    created_by: input.userId,
+    state_type: "commit",
+    commit_message: input.commitMessage.slice(0, 500),
+    parent_state_id: null,
+    current: true,
+    source: "web_manual",
+    lane_key: "model",
+    lineage_type: null,
+    ooo_version: "echo",
+    created_at: nowIso,
+  });
+  if (stateErr) throw new Error(stateErr.message);
+
+  const { error: fileErr } = await admin.from("state_files").insert({
+    id: crypto.randomUUID(),
+    state_id: stateId,
+    storage_path: input.storagePath,
+    original_filename: input.filename,
+    file_size_bytes: input.byteSize,
+    sha256: input.sha256,
+    hash_algo: "sha256",
+    cas_object_id: input.casObjectId,
+    mime_type: input.mime,
+    artifact_role: "primary",
+    created_at: nowIso,
+  });
+  if (fileErr) throw new Error(fileErr.message);
+
+  return stateId;
+}
+
+async function ensureCasBytes(input: {
+  userId: string;
+  sha256: string;
+  byteSize: number;
+  bytes: Uint8Array;
+  mime: string;
+}): Promise<{ storagePath: string; casObjectId: string | null }> {
+  const existing = await resolveCasObject({
+    userId: input.userId,
+    sha256: input.sha256,
+    byteSize: input.byteSize,
+  });
+
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) throw new Error("Service role unavailable for tip CAD");
+
+  // If cas_objects already registered, reuse.
+  if (existing.casObjectId) return existing;
+
+  const path = existing.storagePath || casBlobStorageObjectPath(input.userId, input.sha256);
+  const { error: upErr } = await admin.storage
+    .from("state-files")
+    .upload(path, input.bytes, {
+      contentType: input.mime,
+      upsert: true,
+    });
+  if (upErr && !/already exists|Duplicate|resource already/i.test(upErr.message || "")) {
+    throw new Error(upErr.message);
+  }
+
+  const casObjectId = crypto.randomUUID();
+  const { error: insErr } = await admin.from("cas_objects").insert({
+    id: casObjectId,
+    owner_user_id: input.userId,
+    hash_algo: "sha256",
+    blob_hash: input.sha256,
+    byte_size: input.byteSize,
+    storage_path: path,
+    mime_type: input.mime,
+  });
+  if (insErr && !/duplicate key|unique/i.test(insErr.message || "")) {
+    throw new Error(insErr.message);
+  }
+
+  const again = await resolveCasObject({
+    userId: input.userId,
+    sha256: input.sha256,
+    byteSize: input.byteSize,
+  });
+  return again.casObjectId ? again : { storagePath: path, casObjectId };
+}
+
 export async function uploadTipCadCommit(input: {
   user: User;
   projectId: string;
-  /** Raw tip bytes (small files / legacy multipart). Prefer casSha256 for large sheets. */
   bytes?: Uint8Array | null;
-  /** When set with byteSize, commit by existing CAS object (no body through Vercel). */
   casSha256?: string | null;
   byteSize?: number | null;
   filename: string;
@@ -81,6 +224,7 @@ export async function uploadTipCadCommit(input: {
   recordId?: string | null;
   hostModelId?: string | null;
 }): Promise<TipCadUploadResult> {
+  void input.hostModelId;
   const filename = storageDownloadFilename(input.filename || "tip.3dm");
   const mime = tipMime(filename);
   const bytes = input.bytes && input.bytes.byteLength > 0 ? input.bytes : null;
@@ -89,14 +233,8 @@ export async function uploadTipCadCommit(input: {
 
   let sha256: string;
   let byteSize: number;
-  let primaryFile: {
-    file?: File | null;
-    sha256: string;
-    hashAlgo?: "sha256" | null;
-    byteSize?: number | null;
-    filename?: string | null;
-    mimeType?: string | null;
-  };
+  let storagePath: string;
+  let casObjectId: string | null;
 
   if (bytes) {
     if (bytes.byteLength > MAX_TIP_BYTES) {
@@ -104,47 +242,91 @@ export async function uploadTipCadCommit(input: {
     }
     sha256 = createHash("sha256").update(bytes).digest("hex");
     byteSize = bytes.byteLength;
-    primaryFile = {
-      file: fileFromBytes(bytes, filename, mime),
+    const cas = await ensureCasBytes({
+      userId: input.user.id,
       sha256,
-      filename,
-      mimeType: mime,
       byteSize,
-    };
+      bytes,
+      mime,
+    });
+    storagePath = cas.storagePath;
+    casObjectId = cas.casObjectId;
   } else if (/^[a-f0-9]{64}$/.test(casSha) && Number.isFinite(declaredSize) && declaredSize > 0) {
     if (declaredSize > MAX_TIP_BYTES) {
       throw new Error(`tip CAD exceeds ${MAX_TIP_BYTES} byte limit`);
     }
     sha256 = casSha;
     byteSize = declaredSize;
-    primaryFile = {
+    const cas = await resolveCasObject({
+      userId: input.user.id,
       sha256,
-      hashAlgo: "sha256",
       byteSize,
-      filename,
-      mimeType: mime,
-    };
+    });
+    if (!cas.casObjectId && !cas.storagePath) {
+      throw new Error("CAS object for this tip hash was not found. Upload via /api/cas/presign first.");
+    }
+    storagePath = cas.storagePath;
+    casObjectId = cas.casObjectId;
   } else {
     throw new Error("tip CAD requires tip bytes or cas sha256 + byte_size");
   }
 
-  const state = await createCommitState(input.user, {
+  // Reuse the latest tip commit with the same hash (History spam must not flood states).
+  const admin = createSupabaseServiceRoleClient();
+  if (admin) {
+    const { data: recentStates } = await admin
+      .from("states")
+      .select("id")
+      .eq("project_id", input.projectId)
+      .order("created_at", { ascending: false })
+      .limit(32);
+    const stateIds = (recentStates ?? [])
+      .map((s) => String((s as { id?: string }).id || "").trim())
+      .filter(Boolean);
+    if (stateIds.length) {
+      const { data: match } = await admin
+        .from("state_files")
+        .select("state_id")
+        .in("state_id", stateIds)
+        .eq("artifact_role", "primary")
+        .eq("sha256", sha256)
+        .limit(1);
+      const reuseId = String(
+        (Array.isArray(match) && match[0]
+          ? (match[0] as { state_id?: string }).state_id
+          : "") || "",
+      ).trim();
+      if (reuseId) {
+        await linkOooEventState({
+          projectId: input.projectId,
+          recordId: input.recordId ?? null,
+          stateId: reuseId,
+        }).catch(() => {});
+        return { stateId: reuseId, filename, byteSize, sha256 };
+      }
+    }
+  }
+
+  const stateId = await insertTipCadState({
+    userId: input.user.id,
     projectId: input.projectId,
-    commitMessage: (input.commitMessage || `Tip CAD ${filename}`).slice(0, 500),
-    laneKey: "model",
-    oooVersion: "echo",
-    hostModelId: input.hostModelId ?? null,
-    primaryFile,
+    filename,
+    sha256,
+    byteSize,
+    mime,
+    commitMessage: input.commitMessage || `Tip CAD ${filename}`,
+    storagePath,
+    casObjectId,
   });
 
   await linkOooEventState({
     projectId: input.projectId,
     recordId: input.recordId ?? null,
-    stateId: state.id,
+    stateId,
   }).catch(() => {});
 
   return {
-    stateId: state.id,
+    stateId,
     filename,
     byteSize,
     sha256,
