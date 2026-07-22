@@ -4,18 +4,33 @@ using System.Threading;
 using System.Threading.Tasks;
 using Ooo.Client;
 using Rhino;
+using Rhino.FileIO;
 
 namespace Ooo.Rhino;
 
 /// <summary>
 /// Background tip CAD mirror for Chronicle Download.
-/// Never Write3dm / never block Save or modeling: only reads the already-saved
-/// sheet from disk on a worker thread, then CAS-uploads if the file or tip record changed.
+/// Prefer reading an already-saved .3dm (no Write3dm). For Untitled docs, export a
+/// temp .3dm on Rhino Idle (never mid-command) then upload off the UI thread.
 /// </summary>
 internal static class TipCadUploadService
 {
     private static int _uploadBusy;
+    private static int _idleHooked;
+    private static readonly object PendingGate = new();
+    private static PendingTip? _pending;
     private const long MaxTipBytes = 80L * 1024 * 1024;
+
+    private sealed class PendingTip
+    {
+        public uint DocSerial;
+        public string VaultId = "";
+        public string? SessionEsi;
+        public string? RecordId;
+        public string? Label;
+        public string? PreferSavedSheetPath;
+        public string? ConnectedDocumentPath;
+    }
 
     /// <param name="preferSavedSheetPath">
     /// When set (normal Save), only that path is read. No second Rhino export.
@@ -30,25 +45,184 @@ internal static class TipCadUploadService
         if (!EsiPlatformClient.IsConfigured) return;
         if (string.IsNullOrWhiteSpace(session.ProjectId)) return;
 
-        // Capture paths only (instant). Never call Write3dmFile here.
         var sheetPath = FirstExistingPath(
             preferSavedSheetPath,
             doc?.Path,
             session.ConnectedDocumentPath);
 
-        if (string.IsNullOrWhiteSpace(sheetPath))
+        // Fast path: sheet already on disk. Never Write3dm.
+        if (!string.IsNullOrWhiteSpace(sheetPath))
         {
-            // Untitled / unsaved: Chronicle Download needs a real file on disk.
-            RhinoApp.InvokeOnUiThread(new Action(() =>
-                OooLog.Info(
-                    "OOO: tip CAD skipped - save the .3dm to disk (File > Save), "
-                    + "then Save or Seal again for Chronicle Download.")));
+            StartDiskUpload(
+                session,
+                sheetPath!,
+                recordId,
+                label,
+                ConnectService.VaultTitleFromDocument(doc)
+                    ?? Path.GetFileName(sheetPath!)
+                    ?? "tip.3dm");
             return;
         }
 
-        var vaultId = session.ProjectId!;
+        // Untitled / unsaved: need a live RhinoDoc to export on Idle.
+        if (doc is null)
+        {
+            RhinoApp.InvokeOnUiThread(new Action(() =>
+                OooLog.Info(
+                    "OOO: tip CAD waiting - Untitled needs an open Rhino document to export.")));
+            return;
+        }
+
+        lock (PendingGate)
+        {
+            _pending = new PendingTip
+            {
+                DocSerial = doc.RuntimeSerialNumber,
+                VaultId = session.ProjectId!,
+                SessionEsi = session.EsiProjectId,
+                RecordId = string.IsNullOrWhiteSpace(recordId) ? null : recordId!.Trim(),
+                Label = label,
+                PreferSavedSheetPath = preferSavedSheetPath,
+                ConnectedDocumentPath = session.ConnectedDocumentPath,
+            };
+        }
+
+        // Register Idle from the UI thread (safe when called from a worker).
+        RhinoApp.InvokeOnUiThread(new Action(() =>
+        {
+            if (Interlocked.CompareExchange(ref _idleHooked, 1, 0) == 0)
+                RhinoApp.Idle += OnIdleExportUntitled;
+        }));
+    }
+
+    private static void OnIdleExportUntitled(object? sender, EventArgs e)
+    {
+        PendingTip? pending;
+        lock (PendingGate)
+        {
+            pending = _pending;
+            _pending = null;
+        }
+
+        if (pending is null)
+        {
+            RhinoApp.Idle -= OnIdleExportUntitled;
+            Interlocked.Exchange(ref _idleHooked, 0);
+            return;
+        }
+
+        var session = DocumentSession.ForDocument(pending.DocSerial);
+        if (session.CommandCaptureDepth > 0)
+        {
+            // Still modeling: put the request back and wait for the next idle.
+            lock (PendingGate)
+            {
+                _pending ??= pending;
+            }
+            return;
+        }
+
+        RhinoApp.Idle -= OnIdleExportUntitled;
+        Interlocked.Exchange(ref _idleHooked, 0);
+
+        // Path may have appeared (user Saved while we waited).
+        var diskPath = FirstExistingPath(
+            pending.PreferSavedSheetPath,
+            RhinoDoc.FromRuntimeSerialNumber(pending.DocSerial)?.Path,
+            pending.ConnectedDocumentPath,
+            session.ConnectedDocumentPath);
+        if (!string.IsNullOrWhiteSpace(diskPath))
+        {
+            StartDiskUpload(
+                session,
+                diskPath!,
+                pending.RecordId,
+                pending.Label,
+                Path.GetFileName(diskPath!) ?? "tip.3dm");
+            return;
+        }
+
+        var activeDoc = RhinoDoc.FromRuntimeSerialNumber(pending.DocSerial);
+        if (activeDoc is null) return;
+        if (string.IsNullOrWhiteSpace(session.ProjectId)
+            || !string.Equals(session.ProjectId, pending.VaultId, StringComparison.Ordinal))
+            return;
+
+        var filename = UntitledTipFilename(activeDoc);
+        var tmp = Path.Combine(
+            Path.GetTempPath(),
+            "ooo-tip-cad",
+            $"{pending.VaultId}-{Guid.NewGuid():N}.3dm");
+
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(tmp)!);
+            var opts = new FileWriteOptions { SuppressDialogBoxes = true };
+            if (!activeDoc.Write3dmFile(tmp, opts) || !File.Exists(tmp))
+            {
+                OooLog.Info("OOO: tip CAD Untitled export failed (Write3dmFile).");
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            OooLog.Info($"OOO: tip CAD Untitled export failed - {ex.Message}");
+            try { if (File.Exists(tmp)) File.Delete(tmp); } catch { /* ignore */ }
+            return;
+        }
+
+        // Upload off the UI thread; delete temp when done.
+        StartDiskUpload(
+            session,
+            tmp,
+            pending.RecordId,
+            pending.Label,
+            filename,
+            deleteAfterUpload: true,
+            fingerprintOverride: UntitledFingerprint(activeDoc, pending.RecordId));
+    }
+
+    private static string UntitledTipFilename(RhinoDoc doc)
+    {
+        var title = ConnectService.VaultTitleFromDocument(doc)?.Trim();
+        if (string.IsNullOrWhiteSpace(title)
+            || string.Equals(title, "Untitled", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(title, "(unsaved)", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Untitled.3dm";
+        }
+
+        foreach (var c in Path.GetInvalidFileNameChars())
+            title = title!.Replace(c, '_');
+        if (!title!.EndsWith(".3dm", StringComparison.OrdinalIgnoreCase))
+            title += ".3dm";
+        return title;
+    }
+
+    private static string UntitledFingerprint(RhinoDoc doc, string? recordId)
+    {
+        var head = DocumentSession.ForDocument(doc.RuntimeSerialNumber).TimelineHead ?? "";
+        var count = 0;
+        try { count = doc.Objects.Count; } catch { /* ignore */ }
+        return $"untitled:{head}:{count}:{recordId ?? ""}";
+    }
+
+    private static void StartDiskUpload(
+        DocumentSession session,
+        string sheetPath,
+        string? recordId,
+        string? label,
+        string filenameHint,
+        bool deleteAfterUpload = false,
+        string? fingerprintOverride = null)
+    {
+        var vaultId = session.ProjectId;
+        if (string.IsNullOrWhiteSpace(vaultId)) return;
+
         var sessionEsi = session.EsiProjectId;
-        var filename = Path.GetFileName(sheetPath!) ?? "tip.3dm";
+        var filename = string.IsNullOrWhiteSpace(filenameHint)
+            ? (Path.GetFileName(sheetPath) ?? "tip.3dm")
+            : filenameHint.Trim();
         var record = string.IsNullOrWhiteSpace(recordId) ? null : recordId!.Trim();
         var msg = string.IsNullOrWhiteSpace(label)
             ? $"Tip CAD {filename}"
@@ -57,8 +231,14 @@ internal static class TipCadUploadService
         var lastRecord = session.LastUploadedTipCadRecordId;
         var docTitle = string.IsNullOrWhiteSpace(label) ? filename : label!;
 
-        // One background upload at a time per process (Save spam must not stack).
-        if (Interlocked.CompareExchange(ref _uploadBusy, 1, 0) != 0) return;
+        if (Interlocked.CompareExchange(ref _uploadBusy, 1, 0) != 0)
+        {
+            if (deleteAfterUpload)
+            {
+                try { if (File.Exists(sheetPath)) File.Delete(sheetPath); } catch { /* ignore */ }
+            }
+            return;
+        }
 
         _ = Task.Run(async () =>
         {
@@ -88,15 +268,14 @@ internal static class TipCadUploadService
                     return;
                 }
 
-                // Cheap fingerprint before reading megabytes.
-                var fingerprint = $"{info.Length}:{info.LastWriteTimeUtc.Ticks}";
+                var fingerprint = fingerprintOverride
+                    ?? $"{info.Length}:{info.LastWriteTimeUtc.Ticks}";
                 var sameFile = string.Equals(lastHash, fingerprint, StringComparison.Ordinal)
                     || string.Equals(session.LastUploadedTipCadHash, fingerprint, StringComparison.Ordinal);
                 var sameRecord = string.IsNullOrWhiteSpace(record)
                     || string.Equals(lastRecord, record, StringComparison.Ordinal)
                     || string.Equals(session.LastUploadedTipCadRecordId, record, StringComparison.Ordinal);
 
-                // Skip only when file and tip record are unchanged.
                 if (sameFile && sameRecord) return;
 
                 byte[] tipBytes;
@@ -129,11 +308,10 @@ internal static class TipCadUploadService
                     RhinoApp.InvokeOnUiThread(new Action(() =>
                         OooLog.Info(
                             "OOO: tip CAD skipped - vault not linked to Esi yet. "
-                            + "Run OooConnect, then Save again.")));
+                            + "Run OooConnect, then Save or Seal again.")));
                     return;
                 }
 
-                // Mark stamp before upload so a second Save during upload is a no-op.
                 session.LastUploadedTipCadHash = fingerprint;
                 session.LastUploadedTipCadRecordId = record;
                 session.EsiProjectId = esiProjectId;
@@ -152,7 +330,6 @@ internal static class TipCadUploadService
             }
             catch (Exception ex)
             {
-                // Clear stamp so the next Save retries.
                 try
                 {
                     session.LastUploadedTipCadHash = null;
@@ -167,6 +344,10 @@ internal static class TipCadUploadService
             }
             finally
             {
+                if (deleteAfterUpload)
+                {
+                    try { if (File.Exists(sheetPath)) File.Delete(sheetPath); } catch { /* ignore */ }
+                }
                 Interlocked.Exchange(ref _uploadBusy, 0);
             }
         });

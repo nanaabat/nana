@@ -112,10 +112,10 @@ internal static class SoftSealService
             pinStatus,
             coreMarkerId);
 
-        // Background tip mirror for Chronicle Download: read saved sheet only (no Write3dm).
+        // Background tip mirror for Chronicle Download (disk read, or Idle temp export if Untitled).
         TipCadUploadService.UploadTipCadFireAndForget(
             session,
-            doc: null,
+            doc,
             recordId,
             entry.Name,
             preferSavedSheetPath: sheetPath ?? doc?.Path ?? session.ConnectedDocumentPath);
