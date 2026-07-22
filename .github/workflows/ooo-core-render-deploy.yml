@@ -10,9 +10,11 @@ name: OOO Core deploy (Render → primary per tier)
 # Canonical constants: new/esi/lib/config/ooo-hosts.ts
 # Never point tryesi.com at ooo-esi-test. Each branch deploys only its own tier.
 #
-# Hook success only starts the build. This workflow also polls Render's API
-# (RENDER_API_KEY) until the deploy is live or failed, so a Rust compile
-# error cannot leave the old Core online unnoticed.
+# Phase A reliability:
+#   1) main preflight: ooo-esi-test /health must be OK (override: skip_test_gate)
+#   2) wait for Render deploy live, then require /health + features.trace_persist
+#   3) on health fail: API rollback to previous live deploy, re-check /health, fail job
+# Hook success only starts the build. RENDER_API_KEY required for wait + rollback.
 
 on:
   push:
@@ -21,6 +23,7 @@ on:
       - "ooo/**"
       - ".github/workflows/ooo-core-render-deploy.yml"
       - ".github/scripts/parse-render-deploys.py"
+      - ".github/scripts/rollback-render-deploy.py"
   workflow_dispatch:
     inputs:
       tier:
@@ -34,6 +37,10 @@ on:
         description: "Only check latest Render deploy status (no new hook)"
         type: boolean
         default: false
+      skip_test_gate:
+        description: "Allow main deploy even if ooo-esi-test /health is red (emergency)"
+        type: boolean
+        default: false
 
 concurrency:
   group: ooo-core-render-${{ github.ref_name }}
@@ -44,11 +51,12 @@ jobs:
     name: Trigger Render deploy
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout (poll helper)
+      - name: Checkout (poll + rollback helpers)
         uses: actions/checkout@v4
         with:
           sparse-checkout: |
             .github/scripts/parse-render-deploys.py
+            .github/scripts/rollback-render-deploy.py
           sparse-checkout-cone-mode: false
 
       - name: Resolve tier (test vs main)
@@ -101,6 +109,62 @@ jobs:
           echo "::add-mask::$HOOK"
           echo "hook=$HOOK" >> "$GITHUB_OUTPUT"
           echo "missing=false" >> "$GITHUB_OUTPUT"
+
+      - name: Preflight (main requires test Core healthy)
+        if: steps.tier.outputs.tier == 'main' && steps.hook.outputs.missing == 'false' && steps.hook.outputs.skip_hook != 'true'
+        env:
+          SKIP_GATE: ${{ github.event.inputs.skip_test_gate || 'false' }}
+        run: |
+          set -e
+          if [ "$SKIP_GATE" = "true" ]; then
+            echo "::warning::Skipped ooo-esi-test health gate (skip_test_gate=true). Prod Core deploy proceeding anyway."
+            exit 0
+          fi
+          URL="https://ooo-esi-test.onrender.com/health"
+          code=$(curl -sS -o /tmp/ooo_test_health.json -w "%{http_code}" "$URL" || echo "000")
+          echo "GET $URL → HTTP $code"
+          head -c 500 /tmp/ooo_test_health.json 2>/dev/null || true
+          echo
+          if [ "$code" != "200" ]; then
+            echo "::error::ooo-esi-test /health is not OK (HTTP $code). Fix test Core before deploying ooo-esi-main, or re-run with skip_test_gate=true for emergencies."
+            exit 1
+          fi
+          if ! grep -q 'trace_persist' /tmp/ooo_test_health.json; then
+            echo "::error::ooo-esi-test /health missing features.trace_persist. Refuse to roll ooo-esi-main."
+            exit 1
+          fi
+          echo "OK: test Core healthy; proceeding to main deploy"
+
+      - name: Capture previous live deploy (rollback target)
+        id: previous
+        if: steps.hook.outputs.missing == 'false' && steps.hook.outputs.skip_hook != 'true'
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          SERVICE_ID: ${{ steps.tier.outputs.service_id }}
+          SERVICE_NAME: ${{ steps.tier.outputs.service }}
+        run: |
+          set -e
+          echo "previous_deploy_id=" >> "$GITHUB_OUTPUT"
+          if [ -z "$RENDER_API_KEY" ] || [ -z "$SERVICE_ID" ]; then
+            echo "::warning::Missing RENDER_API_KEY or service id; auto-rollback will be unavailable if health fails"
+            exit 0
+          fi
+          http=$(curl -sS -o /tmp/render_deploys_prev.json -w "%{http_code}" \
+            -H "Authorization: Bearer ${RENDER_API_KEY}" \
+            -H "Accept: application/json" \
+            "https://api.render.com/v1/services/${SERVICE_ID}/deploys?limit=10" || echo "000")
+          echo "Render API HTTP $http (capture previous live for $SERVICE_NAME)"
+          if [ "$http" != "200" ]; then
+            echo "::warning::Could not list deploys (HTTP $http); auto-rollback unavailable"
+            exit 0
+          fi
+          prev=$(python3 .github/scripts/parse-render-deploys.py /tmp/render_deploys_prev.json --mode live-id)
+          if [ -n "$prev" ]; then
+            echo "previous_deploy_id=$prev" >> "$GITHUB_OUTPUT"
+            echo "Rollback target (current live): $prev"
+          else
+            echo "::warning::No live deploy found yet; first deploy cannot auto-rollback"
+          fi
 
       - name: POST deploy hook
         if: steps.hook.outputs.missing == 'false' && steps.hook.outputs.skip_hook != 'true'
@@ -198,13 +262,13 @@ jobs:
           exit 0
 
       - name: Health check (require Trace markers)
+        id: health
         if: steps.hook.outputs.missing == 'false'
         env:
           OOO_URL: ${{ steps.tier.outputs.url }}
           STATUS_ONLY: ${{ github.event.inputs.status_only || 'false' }}
         run: |
           URL="${OOO_URL%/}"
-          # Docker + cargo release can take a while after the hook returns.
           MAX=36
           if [ "$STATUS_ONLY" = "true" ]; then
             MAX=6
@@ -216,6 +280,7 @@ jobs:
               cat /tmp/ooo_health.json; echo
               if grep -q 'trace_persist' /tmp/ooo_health.json; then
                 echo "Confirmed: features.trace_persist present (Trace persistence Core is live)"
+                echo "ok=true" >> "$GITHUB_OUTPUT"
                 exit 0
               fi
               echo "attempt $i: healthy but missing features.trace_persist (old binary still serving?)"
@@ -224,5 +289,131 @@ jobs:
             fi
             sleep 20
           done
-          echo "::error::/health never advertised features.trace_persist. Render build may have failed or old Core is still live."
+          echo "ok=false" >> "$GITHUB_OUTPUT"
+          echo "::error::/health never advertised features.trace_persist. Render build may have failed or new Core is unhealthy."
+
+      - name: Auto-rollback on bad health
+        id: rollback
+        if: steps.hook.outputs.missing == 'false' && steps.hook.outputs.skip_hook != 'true' && steps.health.outputs.ok != 'true'
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          SERVICE_ID: ${{ steps.tier.outputs.service_id }}
+          SERVICE_NAME: ${{ steps.tier.outputs.service }}
+          PREV_DEPLOY: ${{ steps.previous.outputs.previous_deploy_id }}
+          OOO_URL: ${{ steps.tier.outputs.url }}
+          TIER: ${{ steps.tier.outputs.tier }}
+        run: |
+          set -e
+          echo "ok=false" >> "$GITHUB_OUTPUT"
+          if [ -z "$RENDER_API_KEY" ] || [ -z "$SERVICE_ID" ]; then
+            echo "::error::Cannot auto-rollback: missing RENDER_API_KEY or service id"
+            exit 0
+          fi
+          if [ -z "$PREV_DEPLOY" ]; then
+            echo "::error::Cannot auto-rollback: no previous live deploy id captured"
+            exit 0
+          fi
+
+          echo "Rolling back $SERVICE_NAME to deploy $PREV_DEPLOY"
+          if ! python3 .github/scripts/rollback-render-deploy.py \
+            --service-id "$SERVICE_ID" \
+            --deploy-id "$PREV_DEPLOY"; then
+            echo "::error::Render rollback API call failed for $SERVICE_NAME"
+            exit 0
+          fi
+
+          echo "Waiting for rollback deploy to become live..."
+          MAX=45
+          for i in $(seq 1 "$MAX"); do
+            http=$(curl -sS -o /tmp/render_deploys_rb.json -w "%{http_code}" \
+              -H "Authorization: Bearer ${RENDER_API_KEY}" \
+              -H "Accept: application/json" \
+              "https://api.render.com/v1/services/${SERVICE_ID}/deploys?limit=3" || echo "000")
+            if [ "$http" = "200" ]; then
+              status=$(python3 .github/scripts/parse-render-deploys.py /tmp/render_deploys_rb.json 2>/tmp/render_meta_rb.txt || true)
+              echo "attempt $i: status=$status"
+              cat /tmp/render_meta_rb.txt 2>/dev/null || true
+              case "$status" in
+                live)
+                  break
+                  ;;
+                build_failed|update_failed|canceled|deactivated)
+                  echo "::error::Rollback deploy ended with status=$status"
+                  exit 0
+                  ;;
+              esac
+            fi
+            sleep 15
+          done
+
+          URL="${OOO_URL%/}"
+          for i in $(seq 1 24); do
+            code=$(curl -s -o /tmp/ooo_health_rb.json -w "%{http_code}" "${URL}/health" || true)
+            if [ "$code" = "200" ] && grep -q 'trace_persist' /tmp/ooo_health_rb.json; then
+              echo "ok=true" >> "$GITHUB_OUTPUT"
+              echo "OK: rollback restored ${URL}/health"
+              cat /tmp/ooo_health_rb.json; echo
+              {
+                echo "## OOO Core auto-rollback"
+                echo ""
+                echo "- Tier: \`$TIER\` (\`$SERVICE_NAME\`)"
+                echo "- Endpoint: $URL"
+                echo "- Rolled back to deploy: \`$PREV_DEPLOY\`"
+                echo "- Post-rollback /health: OK"
+                echo ""
+                echo "The new deploy failed health checks. Previous live deploy was restored."
+                echo "Fix the bad commit before redeploying. GitHub Actions run is marked failed on purpose."
+              } >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "attempt $i: waiting for post-rollback /health ($code)..."
+            sleep 15
+          done
+          echo "::error::Rollback triggered but /health did not recover for $SERVICE_NAME"
+          {
+            echo "## OOO Core auto-rollback FAILED"
+            echo ""
+            echo "- Tier: \`$TIER\` (\`$SERVICE_NAME\`)"
+            echo "- Endpoint: $URL"
+            echo "- Attempted rollback to: \`$PREV_DEPLOY\`"
+            echo "- Post-rollback /health: still red"
+            echo ""
+            echo "**Manual intervention required** on Render for $SERVICE_NAME."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail job if health bad (alert via Actions)
+        if: steps.hook.outputs.missing == 'false' && steps.health.outputs.ok != 'true'
+        env:
+          TIER: ${{ steps.tier.outputs.tier }}
+          SERVICE_NAME: ${{ steps.tier.outputs.service }}
+          OOO_URL: ${{ steps.tier.outputs.url }}
+          ROLLBACK_OK: ${{ steps.rollback.outputs.ok || 'false' }}
+          PREV_DEPLOY: ${{ steps.previous.outputs.previous_deploy_id }}
+          STATUS_ONLY: ${{ github.event.inputs.status_only || 'false' }}
+        run: |
+          {
+            echo "## OOO Core deploy health FAILED"
+            echo ""
+            echo "- Tier: \`$TIER\` (\`$SERVICE_NAME\`)"
+            echo "- Endpoint: ${OOO_URL%/}/health"
+            if [ "$STATUS_ONLY" = "true" ]; then
+              echo "- Mode: status_only (no deploy / no rollback)"
+            elif [ "$ROLLBACK_OK" = "true" ]; then
+              echo "- Auto-rollback: succeeded (deploy \`$PREV_DEPLOY\`)"
+              echo "- Action: fix the commit, then redeploy"
+            else
+              echo "- Auto-rollback: did not restore health (or unavailable)"
+              echo "- Action: open Render → $SERVICE_NAME and restore a known-good deploy now"
+            fi
+            echo ""
+            echo "Watchdog cron will also page Ops if Core stays down."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$ROLLBACK_OK" = "true" ]; then
+            echo "::error::[$SERVICE_NAME] Deploy failed /health; auto-rolled back to $PREV_DEPLOY. Fix before redeploying."
+          elif [ "$STATUS_ONLY" = "true" ]; then
+            echo "::error::[$SERVICE_NAME] /health check failed (status_only)."
+          else
+            echo "::error::[$SERVICE_NAME] Deploy failed /health and auto-rollback did not restore service. Manual Render intervention required."
+          fi
           exit 1

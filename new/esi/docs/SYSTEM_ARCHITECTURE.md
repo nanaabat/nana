@@ -139,9 +139,9 @@ Field owners QA their surface on esi-test; only release owners promote tryesi.co
 | Main / esi-main deploy | Env sync + parity hard-fail; aliases p4x2q8 path only; growth OG smoke |
 | `esi-promote-to-production.yml` | Manual: staging-contains-main + parity → alias tryesi.com → smoke |
 | `esi-sync-staging-from-main.yml` | On push to `main`: fast-forward `staging` when safe (keeps esi-test current) |
-| `ooo-core-render-deploy.yml` | Primary OOO Core deploy hook → `ooo-esi-test` (Render) |
+| `ooo-core-render-deploy.yml` | Primary OOO Core deploy (Render): test/main hooks, `/health` gate, auto-rollback |
 
-Primary OOO hosts are **Render** (`lib/config/ooo-hosts.ts`). Validate on **ooo-esi-test** before rolling **ooo-esi-main**. Fly deploy is secondary (manual workflow only).
+Primary OOO hosts are **Render** (`lib/config/ooo-hosts.ts`). Validate on **ooo-esi-test** before rolling **ooo-esi-main**. Deploy workflow refuses main when test `/health` is red, and rolls back a new live deploy that fails `/health`. Fly deploy is secondary (manual workflow only).
 
 ---
 
