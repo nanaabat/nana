@@ -23,13 +23,13 @@ function folderGroups(folder: ProductFolderId): FolderNavGroup[] {
             {
               href: "/studio",
               label: "Time machine",
-              hint: "Scrub the cockpit and trace files for a vault",
+              hint: "Scrub vault History (filter by sheet when known)",
               isActive: (p) => p === "/studio",
             },
             {
               href: "/studio/history",
               label: "OOO History",
-              hint: "Your vaults and the traces that landed on OOO",
+              hint: "Your vaults and the sheets that synced to OOO",
               isActive: (p) => p === "/studio/history" || p.startsWith("/studio/history/"),
             },
           ],

@@ -136,11 +136,13 @@ public static class SaveSyncService
     {
         if (!EsiPlatformClient.IsConfigured || string.IsNullOrEmpty(session.ProjectId))
             return;
-        // Explicit Rename / vault.json label wins over CAD filename stem.
-        if (!string.IsNullOrWhiteSpace(session.VaultDisplayTitle))
+        // Sheet filename must never rename the vault. Only explicit display title
+        // (Rename / New vault / vault.json label mirrored into VaultDisplayTitle).
+        if (string.IsNullOrWhiteSpace(session.VaultDisplayTitle))
             return;
+        _ = doc;
         EsiPlatformClient.SyncVaultTitleFireAndForget(
-            session.ProjectId, ConnectService.VaultTitleFromDocument(doc));
+            session.ProjectId, session.VaultDisplayTitle!);
     }
 
     private static void Sync(RhinoDoc doc, OooHttpClient client, DocumentSession session)

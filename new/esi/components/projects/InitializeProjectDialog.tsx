@@ -76,7 +76,7 @@ export function InitializeProjectDialog({
                 Create a new vault
               </h2>
               <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-                A vault holds your states (drafts and commits) and the files you link to each state. Have work elsewhere? You’ll add it as states in this vault.
+                A vault holds many sheets (CAD files). Moments and Seals live on each sheet. Have work elsewhere? Bind that sheet or Fork into a new vault.
               </p>
               <p className="mt-2 text-xs text-[var(--esi-text-muted)]">
                 Required fields are marked with an asterisk (*).

@@ -13,7 +13,7 @@ type OooHistoryWorkspaceProps = {
   onDeleteMoment: (id: string) => void;
 };
 
-/** OOO History surface: the list of vaults and their traces, plus private studio notes. */
+/** OOO History surface: vaults (each with many sheets), plus private studio notes. */
 export function OooHistoryWorkspace({
   projects,
   privateMoments,

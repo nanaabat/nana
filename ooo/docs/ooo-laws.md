@@ -75,8 +75,8 @@ If a host cannot land exact state at a moment, it is **not** Echo-complete for t
 ## Law 5 — Vault binding
 
 1. **Vault holds many sheets.** A vault (`project_id`) is the project memory container. A **sheet** is one CAD file (e.g. one `.3dm`) under that vault. Knife adds another sheet in the same vault; Fork creates a new vault.
-2. **OooConnect binds this sheet** to a vault for the current document session: reconnect via anchor/identity if present, else create a new vault, or the user picks an **existing** vault (`OooVaults` or History **Vault** dropdown). History **Sheet** dropdown opens another local sheet for that vault (new Rhino window; geometry hard lock). One connected session = one sheet bound to one vault at a time (until Fork / explicit rebind).
-3. **Anchor fields (minimum):** `vault_id`, `ooo_endpoint`, `protocol`, `engine_profile_id`, `document_key`, `last_synced_record_id`.
+2. **OooConnect binds this sheet** to a vault for the current document session: reconnect via anchor/identity if present, else create a new vault, or the user picks an **existing** vault (`OooVaults` or History **Vault** dropdown) and chooses **NewSheet** (this canvas) or **ExistingSheet** (open `.3dm` in a new Rhino). History **Sheet** dropdown also opens another local sheet (geometry hard lock). One connected session = one sheet bound to one vault at a time (until Fork / explicit rebind).
+3. **Anchor fields (minimum):** `vault_id`, `ooo_endpoint`, `protocol`, `engine_profile_id`, `host_path` (document path / sheet identity), `last_synced_record_id`.
 4. **Stale anchors:** if Core returns `404 project not found`, clear local anchor and create a fresh vault — never show raw API errors to students.
 5. **Always use live Esi session endpoint** for Core URL; do not trust stale `ooo_endpoint` in old anchor files.
 

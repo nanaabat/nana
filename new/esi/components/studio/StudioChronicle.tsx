@@ -64,7 +64,7 @@ export function StudioChronicle({ projects }: StudioChronicleProps) {
             Chronicle
           </h3>
           <p className="esi-studio__section-sub">
-            Every commit across your vaults scrub the rail, open a state, compare, or restore in the full
+            Every vault holds many sheets. Scrub the rail, open a state, compare, or restore in the full
             timeline.
           </p>
         </div>
@@ -81,8 +81,8 @@ export function StudioChronicle({ projects }: StudioChronicleProps) {
         <div className="esi-studio-chronicle__empty">
           <p className="esi-studio-chronicle__empty-title">No commits yet</p>
           <p className="esi-studio-chronicle__empty-copy">
-            Link a vault and run OooConnect in Rhino History appears here automatically. Use web
-            upload only if the work never had OOO History.
+            Create a vault, OooConnect in Rhino, and bind a sheet. History appears here automatically.
+            Use web upload only if the work never had OOO History.
           </p>
           {projects.length > 0 ? (
             <Link href={`/projects/${projects[0].id}`} className="esi-studio__cta">

@@ -70,12 +70,12 @@ export default async function LandingPage({ searchParams }: LandingPageProps) {
     {
       label: "01",
       title: "Connect a vault",
-      copy: "Pair a folder on disk or open a vault in the browser.",
+      copy: "Create a vault, bind a sheet in Rhino (optional Link folder), or open it in the browser.",
     },
     {
       label: "02",
       title: "Keep designing",
-      copy: "Every save becomes a moment on your timeline.",
+      copy: "Moments and Seals land on that sheet inside the vault.",
     },
     {
       label: "03",

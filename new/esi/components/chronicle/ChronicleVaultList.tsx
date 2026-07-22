@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
+import { VAULT_SHEET_COPY } from "@/lib/ooo/vault-sheet";
 import type { ProjectWithMeta } from "@/types/project";
 
 type ChronicleVaultListProps = {
@@ -11,17 +12,16 @@ type ChronicleVaultListProps = {
   maxItems?: number;
 };
 
-function traceLabel(project: ProjectWithMeta): string {
+function sheetMeta(project: ProjectWithMeta): string {
   if (project.state_count > 0) {
-    const noun = project.state_count === 1 ? "trace file" : "trace files";
-    return `${project.state_count} ${noun} on OOO`;
+    return VAULT_SHEET_COPY.historyMetaSheets(project.state_count);
   }
-  return "Awaiting first trace from OOO";
+  return VAULT_SHEET_COPY.historyMetaAwaiting;
 }
 
 /**
- * OOO History: each vault is a folder on disk. Trace files inside feed OOO
- * and land here. Primary action opens the Time Machine for that vault, secondary forks it.
+ * OOO History: vault = many sheets. Primary action opens the Time Machine;
+ * secondary forks the vault.
  */
 export function ChronicleVaultList({ projects: projectsProp, maxItems = 24 }: ChronicleVaultListProps) {
   const [vaults, setVaults] = useState<ProjectWithMeta[]>(projectsProp ?? []);
@@ -51,9 +51,7 @@ export function ChronicleVaultList({ projects: projectsProp, maxItems = 24 }: Ch
   if (vaults.length === 0) {
     return (
       <div className="esi-ooo-history esi-ooo-history--empty">
-        <p className="esi-ooo-history__intro">
-          A vault is a folder on disk. Trace files inside connect to OOO and land here as your history.
-        </p>
+        <p className="esi-ooo-history__intro">{VAULT_SHEET_COPY.historyEmpty}</p>
         <p className="esi-ooo-history__empty-hint">No vaults yet.</p>
         <Link href="/projects/new" className="esi-ooo-history__action esi-ooo-history__action--primary">
           New vault
@@ -65,19 +63,16 @@ export function ChronicleVaultList({ projects: projectsProp, maxItems = 24 }: Ch
   return (
     <>
       <div className="esi-ooo-history">
-        <p className="esi-ooo-history__intro">
-          A vault is a folder on disk. Trace files inside connect to OOO and land here. Open the Time
-          Machine to scrub a vault, or fork it to branch its history.
-        </p>
+        <p className="esi-ooo-history__intro">{VAULT_SHEET_COPY.historyIntro}</p>
         <ul className="esi-ooo-history__list">
           {vaults.map((v) => (
             <li key={v.id} className="esi-ooo-history__row">
               <div className="esi-ooo-history__info">
                 <Link href={`/projects/${v.id}`} className="esi-ooo-history__title">
-                  {v.title || "Untitled vault"}
+                  {v.title || VAULT_SHEET_COPY.untitledVault}
                 </Link>
                 <p className="esi-ooo-history__meta">
-                  {traceLabel(v)}
+                  {sheetMeta(v)}
                   {v.visibility !== "private" ? ` · ${v.visibility}` : ""}
                 </p>
               </div>

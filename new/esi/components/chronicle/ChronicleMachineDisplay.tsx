@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { TimeMachineAskButton } from "@/components/ooo/TimeMachineAskButton";
 import { ChronicleVaultReelExport } from "@/components/chronicle/ChronicleVaultReelExport";
 import { TimeMachinePostModal } from "@/components/chronicle/TimeMachinePostModal";
@@ -14,7 +14,12 @@ import {
   downloadChronicleExactCad,
   openChronicleInCad,
 } from "@/lib/ooo/chronicle-exact-download";
+import { VAULT_SHEET_COPY } from "@/lib/ooo/vault-sheet";
 import { formatRelativeTime } from "@/lib/utils/format";
+
+function frameSheetName(frame: PublicChronicleFrame): string {
+  return (frame.filename || frame.downloadFilename || "").trim();
+}
 
 type ChronicleMachineDisplayProps = {
   projectId: string;
@@ -106,12 +111,32 @@ export function ChronicleMachineDisplay({
   const [downloadBusy, setDownloadBusy] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [downloadNote, setDownloadNote] = useState<string | null>(null);
+  const [sheetFilter, setSheetFilter] = useState("");
   const isFeed = variant === "feed";
   const machineClass = `esi-tm-machine${isFeed ? " esi-tm-machine--feed" : ""}${loading ? " esi-tm-machine--loading" : ""}`;
 
-  const frame = frames[index];
-  const count = frames.length;
-  const title = projectTitle || "Vault";
+  const sheetOptions = useMemo(() => {
+    const names = new Set<string>();
+    for (const f of frames) {
+      const n = frameSheetName(f);
+      if (n) names.add(n);
+    }
+    return [...names].sort((a, b) => a.localeCompare(b));
+  }, [frames]);
+
+  const visibleFrames = useMemo(() => {
+    if (!sheetFilter) return frames;
+    return frames.filter((f) => frameSheetName(f) === sheetFilter);
+  }, [frames, sheetFilter]);
+
+  const safeIndex = Math.min(index, Math.max(0, visibleFrames.length - 1));
+  const frame = visibleFrames[safeIndex];
+  const count = visibleFrames.length;
+  const title = projectTitle || VAULT_SHEET_COPY.untitledVault;
+
+  useEffect(() => {
+    if (index !== safeIndex) onIndexChange(safeIndex);
+  }, [index, safeIndex, onIndexChange]);
 
   useEffect(() => {
     const strip = filmstripRef.current;
@@ -119,12 +144,12 @@ export function ChronicleMachineDisplay({
     if (active instanceof HTMLElement) {
       active.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
     }
-  }, [index]);
+  }, [safeIndex]);
 
   useEffect(() => {
     setDownloadError(null);
     setDownloadNote(null);
-  }, [index, frame?.stateId]);
+  }, [safeIndex, frame?.stateId]);
 
   if (loading) {
     return (
@@ -139,7 +164,8 @@ export function ChronicleMachineDisplay({
       <div className={`${machineClass} esi-tm-machine--empty`}>
         <p className="esi-tm-machine__empty-title">{emptyTitle ?? title}</p>
         <p className="esi-tm-machine__empty-copy">
-          {emptyCopy ?? "Waiting for first History sync run OooConnect in Rhino (folder bind is automatic)."}
+          {emptyCopy
+            ?? "Waiting for first History sync. In Rhino, OooConnect binds a sheet to this vault."}
         </p>
         {!demoMode ? (
           <Link href={`/projects/${projectId}`} className="esi-workspace__cta esi-workspace__cta--primary">
@@ -150,9 +176,9 @@ export function ChronicleMachineDisplay({
     );
   }
 
-  const versionLabel = `v${String(index + 1).padStart(2, "0")}`;
+  const versionLabel = `v${String(safeIndex + 1).padStart(2, "0")}`;
   const totalLabel = `v${String(count).padStart(2, "0")}`;
-  const dialRotation = count > 1 ? (index / (count - 1)) * 300 - 150 : -150;
+  const dialRotation = count > 1 ? (safeIndex / (count - 1)) * 300 - 150 : -150;
   const momentHref = demoMode ? "#demo-moment" : `/projects/${projectId}#state-${frame.stateId}`;
   const chronicleHref = demoMode ? "/demo/studio" : `/projects/${projectId}#chronicle`;
   const showBranches = branches.length > 1 && onBranchChange;
@@ -231,9 +257,41 @@ export function ChronicleMachineDisplay({
         </div>
       ) : null}
 
+      {sheetOptions.length > 1 ? (
+        <div className="esi-tm-machine__branch-tabs" role="tablist" aria-label="Sheets in this vault">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!sheetFilter}
+            className={`esi-tm-machine__branch-tab${!sheetFilter ? " is-active" : ""}`}
+            onClick={() => {
+              setSheetFilter("");
+              onIndexChange(0);
+            }}
+          >
+            {VAULT_SHEET_COPY.sheetFilterAll}
+          </button>
+          {sheetOptions.map((sheet) => (
+            <button
+              key={sheet}
+              type="button"
+              role="tab"
+              aria-selected={sheetFilter === sheet}
+              className={`esi-tm-machine__branch-tab${sheetFilter === sheet ? " is-active" : ""}`}
+              onClick={() => {
+                setSheetFilter(sheet);
+                onIndexChange(0);
+              }}
+            >
+              {sheet}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
       {isFeed ? (
         <p className="esi-tm-machine__feed-lede">
-          Scrub the spindle OOO History on web matches Rhino on any machine with the same vault id.
+          Vault holds many sheets. Scrub History on web; it matches Rhino for the same vault id.
         </p>
       ) : null}
 
@@ -279,9 +337,9 @@ export function ChronicleMachineDisplay({
       </div>
 
       <div ref={filmstripRef} className="esi-tm-machine__filmstrip" role="list" aria-label="OOO History steps">
-        {frames.map((f, i) => {
+        {visibleFrames.map((f, i) => {
           const ver = `v${String(i + 1).padStart(2, "0")}`;
-          const isActive = i === index;
+          const isActive = i === safeIndex;
           return (
             <button
               key={f.oooEventId ?? f.stateId}
@@ -306,14 +364,14 @@ export function ChronicleMachineDisplay({
       </div>
 
       <div className="esi-tm-machine__controls">
-        <PublicChronicleScrubber frames={frames} index={index} onIndexChange={onIndexChange} />
+        <PublicChronicleScrubber frames={visibleFrames} index={safeIndex} onIndexChange={onIndexChange} />
       </div>
 
       <div className={`esi-tm-machine__readout${isFeed ? " esi-tm-machine__readout--feed" : ""}`}>
         <p className="esi-tm-machine__readout-copy">
           {frame.isLatest
-            ? "This is the live moment on OOO History actions sync immediately; Land adds a checkpoint."
-            : "Scrub backward through OOO History the same rows Rhino shows on any paired machine."}
+            ? "Live tip on this sheet. Modeling syncs as moments; Land / Seal are explicit travel."
+            : "Scrub this sheet's History. Same vault id matches Rhino on any paired machine."}
         </p>
         {!demoMode && !frame.canDownload ? (
           <p className="esi-tm-machine__readout-copy">

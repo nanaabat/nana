@@ -9,16 +9,19 @@ describe("OOO structure", () => {
     expect(OOO_ENGINE.domain).toMatch(/2D\/3D CAD/);
   });
 
-  it("maps vault and jump vocabulary", () => {
+  it("maps vault and sheet vocabulary", () => {
     const vault = OOO_VOCABULARY.find((r) => r.reference === "Repository");
     expect(vault?.ooo).toBe("Vault");
-    const jump = OOO_VOCABULARY.find((r) => r.reference === "Checkout");
-    expect(jump?.ooo).toBe("Jump");
+    const sheet = OOO_VOCABULARY.find((r) => r.reference === "Working file");
+    expect(sheet?.ooo).toBe("Sheet");
+    const land = OOO_VOCABULARY.find((r) => r.reference === "Checkout");
+    expect(land?.ooo).toBe("Land / Jump");
   });
 
   it("lists core OOO terms", () => {
     expect(OOO_CORE_TERMS).toContain("Chronicle");
     expect(OOO_CORE_TERMS).toContain("Vault");
+    expect(OOO_CORE_TERMS).toContain("Sheet");
   });
 
   it("maps Esi features to OOO modules", () => {
