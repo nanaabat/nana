@@ -9,6 +9,30 @@ namespace Ooo.Rhino;
 /// </summary>
 internal static class PostRecordWorkService
 {
+    /// <summary>Refresh History panel only (queued captures that skipped Esi/viewport work).</summary>
+    public static void SchedulePanelRefreshOnly(RhinoDoc doc, DocumentSession session)
+    {
+        if (doc is null) return;
+        var serial = doc.RuntimeSerialNumber;
+        var projectId = session.ProjectId;
+
+        void WaitUntilModelingIdle(object? sender, System.EventArgs e)
+        {
+            var activeSession = DocumentSession.ForDocument(serial);
+            if (activeSession.CommandCaptureDepth > 0) return;
+
+            RhinoApp.Idle -= WaitUntilModelingIdle;
+
+            if (string.IsNullOrEmpty(activeSession.ProjectId)
+                || !string.Equals(activeSession.ProjectId, projectId, System.StringComparison.Ordinal))
+                return;
+
+            HistoryPanelHost.RefreshAll();
+        }
+
+        RhinoApp.Idle += WaitUntilModelingIdle;
+    }
+
     public static void Schedule(
         RhinoDoc doc,
         DocumentSession session,

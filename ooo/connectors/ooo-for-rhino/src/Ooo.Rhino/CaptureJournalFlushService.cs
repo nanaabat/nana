@@ -198,7 +198,7 @@ internal static class CaptureJournalFlushService
                 });
                 RhinoApp.InvokeOnUiThread(new Action(() =>
                 {
-                    RhinoApp.WriteLine(
+                    OooLog.Debug(
                         flushed == 1
                             ? $"OOO: capture journal flushed 1 record ({reason})"
                             : $"OOO: capture journal flushed {flushed} records ({reason})");

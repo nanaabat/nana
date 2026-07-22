@@ -23,20 +23,20 @@ internal static class EsiRecordSyncService
     {
         if (!EsiPlatformClient.IsConfigured)
         {
-            RhinoApp.WriteLine("OOO: Esi sync skipped — Echo not configured (install from Esi → /echo)");
+            OooLog.Debug("OOO: Esi sync skipped - Echo not configured (install from Esi → /echo)");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(EsiPlatformClient.AccessToken)
             && !EsiPlatformClient.HasRefreshToken)
         {
-            RhinoApp.WriteLine("OOO: Esi sync skipped — not signed in (run Echo Setup from /echo)");
+            OooLog.Debug("OOO: Esi sync skipped - not signed in (run Echo Setup from /echo)");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(recordId)) return;
 
-        RhinoApp.WriteLine($"OOO: Esi sync starting for {recordId}…");
+        OooLog.Debug($"OOO: Esi sync starting for {recordId}...");
 
         var branchLabel = BranchService.ChronicleBranchLabel(vaultId, session.TimelineId);
         var actor = string.IsNullOrWhiteSpace(session.Actor) ? "Owner" : session.Actor;
@@ -85,7 +85,7 @@ internal static class EsiRecordSyncService
                     EsiChronicleOutbox.Enqueue(
                         vaultId, "", docTitle, branchLabel, entry, "vault not linked");
                     RhinoApp.InvokeOnUiThread(new Action(() =>
-                        RhinoApp.WriteLine(
+                        OooLog.Info(
                             "OOO: Esi sync queued - vault not linked yet. "
                             + OfflineQueueStatus.StatusLine(vaultId))));
                     return;
@@ -121,12 +121,10 @@ internal static class EsiRecordSyncService
                 }
                 catch (Exception momentEx)
                 {
-                    RhinoApp.InvokeOnUiThread(new Action(() =>
-                        RhinoApp.WriteLine($"OOO: Esi moment mirror skipped — {momentEx.Message}")));
+                    OooLog.Debug($"OOO: Esi moment mirror skipped - {momentEx.Message}");
                 }
 
-                RhinoApp.InvokeOnUiThread(new Action(() =>
-                    RhinoApp.WriteLine($"OOO: Esi history synced ({capturedRecordId})")));
+                OooLog.Debug($"OOO: Esi history synced ({capturedRecordId})");
             }
             catch (HttpRequestException ex)
             {
@@ -139,8 +137,9 @@ internal static class EsiRecordSyncService
                     ["error"] = ex.Message.Length > 120 ? ex.Message.Substring(0, 120) : ex.Message,
                     ["outbox_depth"] = EsiChronicleOutbox.PendingCount(vaultId),
                 });
+                // Actionable once: queue depth, not every success path.
                 RhinoApp.InvokeOnUiThread(new Action(() =>
-                    RhinoApp.WriteLine(
+                    OooLog.Info(
                         $"OOO: Esi sync queued - {ex.Message}. "
                         + OfflineQueueStatus.StatusLine(vaultId))));
             }
@@ -156,7 +155,7 @@ internal static class EsiRecordSyncService
                     ["outbox_depth"] = EsiChronicleOutbox.PendingCount(vaultId),
                 });
                 RhinoApp.InvokeOnUiThread(new Action(() =>
-                    RhinoApp.WriteLine(
+                    OooLog.Info(
                         $"OOO: Esi sync queued - {ex.Message}. "
                         + OfflineQueueStatus.StatusLine(vaultId))));
             }
