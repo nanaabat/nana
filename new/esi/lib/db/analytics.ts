@@ -74,7 +74,12 @@ export async function insertAnalyticsEventAdmin(input: AnalyticsEventInput): Pro
 }
 
 export type BetaMetricsSummary = {
+  /** Stripe-backed active/trialing seats (excludes complimentary / waived). */
   paying_active: number;
+  /** Active/trialing without a Stripe subscription id (complimentary / waived). */
+  complimentary_active: number;
+  /** All active + trialing seats. */
+  active_total: number;
   gross_mrr_usd: number;
   canceled_last_30d: number;
   events_last_7d: Record<string, number>;
@@ -84,10 +89,18 @@ export async function fetchBetaMetricsSummary(): Promise<BetaMetricsSummary | nu
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return null;
 
-  const { count: activeCount } = await admin
+  const { data: activeRows } = await admin
     .from("user_subscriptions")
-    .select("*", { count: "exact", head: true })
-    .in("status", ["active", "trialing"]);
+    .select("stripe_subscription_id, status")
+    .in("status", ["active", "trialing"])
+    .limit(500);
+
+  let paying = 0;
+  let complimentary = 0;
+  for (const row of activeRows ?? []) {
+    if (row.stripe_subscription_id) paying += 1;
+    else complimentary += 1;
+  }
 
   const thirtyDaysAgo = new Date(Date.now() - 30 * 86400000).toISOString();
   const { count: canceledCount } = await admin
@@ -109,9 +122,10 @@ export async function fetchBetaMetricsSummary(): Promise<BetaMetricsSummary | nu
     events_last_7d[e] = (events_last_7d[e] ?? 0) + 1;
   }
 
-  const paying = activeCount ?? 0;
   return {
     paying_active: paying,
+    complimentary_active: complimentary,
+    active_total: paying + complimentary,
     gross_mrr_usd: paying * 20,
     canceled_last_30d: canceledCount ?? 0,
     events_last_7d,

@@ -33,6 +33,8 @@ type TesterRow = {
   productViews7d: Record<string, number>;
   lovesMost: string[];
   echoEvents7d: Record<string, number>;
+  topCommands7d?: { command: string; count: number }[];
+  accessKind?: "stripe" | "complimentary" | "trial" | "none";
   vaultCount: number;
   commitCount: number;
   storageBytes: number;
@@ -419,6 +421,9 @@ export function AdminBetaTesters({ adminEmail }: { adminEmail: string }) {
                                 ? new Date(t.programEndsAt).toLocaleDateString()
                                 : "–"}
                               {t.subscriptionStatus ? ` · sub: ${t.subscriptionStatus}` : ""}
+                              {t.accessKind && t.accessKind !== "none"
+                                ? ` · ${t.accessKind === "stripe" ? "paid" : t.accessKind === "complimentary" ? "waived" : t.accessKind}`
+                                : ""}
                             </div>
                             <div>
                               Identity:{" "}
@@ -450,6 +455,15 @@ export function AdminBetaTesters({ adminEmail }: { adminEmail: string }) {
                             <div>
                               Connects {t.echoConnects7d} · Records {t.echoRecords7d} · Moments{" "}
                               {t.moments7d}
+                            </div>
+                            <div>
+                              Commands 7d:{" "}
+                              {t.topCommands7d?.length
+                                ? t.topCommands7d
+                                    .slice(0, 6)
+                                    .map((c) => `${c.command}×${c.count}`)
+                                    .join(", ")
+                                : "none"}
                             </div>
                             <div>
                               Saving: {t.memorySaving ? "yes" : "no"} · Vaults {t.vaultCount} ·

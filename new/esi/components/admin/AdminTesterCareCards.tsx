@@ -40,6 +40,8 @@ export type CareTester = {
   reportsByProduct: Record<string, number>;
   topSurfaces7d: { surface: string; feature: string | null; views: number }[];
   echoEvents7d: Record<string, number>;
+  topCommands7d?: { command: string; count: number }[];
+  accessKind?: "stripe" | "complimentary" | "trial" | "none";
   loungeThreads: number;
   loungeReplies: number;
   momentsAllTime: number;
@@ -302,6 +304,18 @@ export function AdminTesterCareCards({
                       ? new Date(t.programEndsAt).toLocaleDateString()
                       : "–"}
                     {t.subscriptionStatus ? ` · sub ${t.subscriptionStatus}` : ""}
+                    {t.accessKind && t.accessKind !== "none"
+                      ? ` · ${t.accessKind === "stripe" ? "paid" : t.accessKind === "complimentary" ? "waived" : t.accessKind}`
+                      : ""}
+                  </div>
+                  <div>
+                    Commands 7d:{" "}
+                    {t.topCommands7d?.length
+                      ? t.topCommands7d
+                          .slice(0, 6)
+                          .map((c) => `${c.command}×${c.count}`)
+                          .join(", ")
+                      : "none"}
                   </div>
                   <div>
                     Identity:{" "}

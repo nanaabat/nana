@@ -1,22 +1,9 @@
 import { getCurrentUser } from "@/lib/auth/session";
+import { ALLOWED_ANALYTICS_EVENTS, normalizeCommandName } from "@/lib/analytics/allowed-events";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { insertAnalyticsEvent } from "@/lib/db/analytics";
 import { fetchUserSubscription } from "@/lib/db/subscriptions";
 import { hostModelIdFromRequest } from "@/lib/ooo/host-model-pref";
-
-const ALLOWED_EVENTS = new Set([
-  "connect.succeeded",
-  "connect.failed",
-  "session.duration_minutes",
-  "record.submitted",
-  "land.completed",
-  "land.wrong_reported",
-  "history.panel.opened",
-  "branch.forked",
-  "branch.merged",
-  "core.unreachable",
-  "core.recovered",
-]);
 
 export async function POST(request: Request) {
   const user = await getCurrentUser();
@@ -32,7 +19,7 @@ export async function POST(request: Request) {
   }
 
   const event = body.event?.trim();
-  if (!event || !ALLOWED_EVENTS.has(event)) {
+  if (!event || !ALLOWED_ANALYTICS_EVENTS.has(event)) {
     return jsonError(request, 400, { code: "invalid_event", message: "Event not allowed" });
   }
 
@@ -43,14 +30,35 @@ export async function POST(request: Request) {
     if (fromHeader) props.host_model_id = fromHeader;
   }
 
-  await insertAnalyticsEvent({
+  const connector = body.connector ?? "rhino";
+  const common = {
     user_id: user.id,
-    event,
     props,
     subscription_status: sub?.status ?? null,
     invite_code_id: sub?.invite_code_id ?? null,
-    connector: body.connector ?? "rhino",
+    connector,
+  };
+
+  await insertAnalyticsEvent({
+    ...common,
+    event,
   });
+
+  // Normalize Rhino capture / explicit command events into command.used for admin rollups.
+  if (event !== "command.used") {
+    const cmd = normalizeCommandName(props.command);
+    if (cmd) {
+      await insertAnalyticsEvent({
+        ...common,
+        event: "command.used",
+        props: {
+          command: cmd,
+          source: event,
+          host_model_id: props.host_model_id,
+        },
+      });
+    }
+  }
 
   return jsonOk(request, { ok: true });
 }
