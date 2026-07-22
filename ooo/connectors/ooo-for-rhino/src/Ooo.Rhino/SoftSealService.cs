@@ -213,10 +213,11 @@ internal static class SoftSealService
         }
 
         var stamp = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm");
+        // Not AutoSeal (Law 4.9). Crash soft-seal is a quiet recover pin, never the timer.
         var ok = TrySeal(
             session,
             tip!,
-            $"Auto · recovered {stamp}",
+            $"Recovered · {stamp}",
             skipIfAlreadySealed: true,
             quiet: true,
             kind: SealKind.Crash,

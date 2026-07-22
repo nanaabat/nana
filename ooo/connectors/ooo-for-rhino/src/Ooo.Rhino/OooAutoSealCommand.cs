@@ -50,19 +50,27 @@ public class OooAutoSealCommand : Command
                 return Result.Success;
             }
 
-            if (idx == optOn || idx == optInterval)
+            if (idx == optOn)
             {
+                // Law 4.9: only explicit On starts the timer.
                 var settings = AutoSealService.GetSettings();
                 var minutes = PromptIntervalMinutes(settings.IntervalMinutes);
                 if (minutes is null) return Result.Cancel;
-                if (idx == optOn)
-                    AutoSealService.Enable(minutes.Value, settings.NamePrefix);
-                else
-                {
-                    AutoSealService.SetIntervalMinutes(minutes.Value);
-                    if (!settings.Enabled)
-                        AutoSealService.Enable(minutes.Value, settings.NamePrefix);
-                }
+                AutoSealService.Enable(minutes.Value, settings.NamePrefix);
+                HistoryPanelHost.RefreshAll();
+                return Result.Success;
+            }
+
+            if (idx == optInterval)
+            {
+                // Prefs only - must not turn AutoSeal on.
+                var settings = AutoSealService.GetSettings();
+                var minutes = PromptIntervalMinutes(settings.IntervalMinutes);
+                if (minutes is null) return Result.Cancel;
+                AutoSealService.SetIntervalMinutes(minutes.Value);
+                if (!AutoSealService.IsEnabled)
+                    RhinoApp.WriteLine(
+                        "OOO: interval saved. AutoSeal is still off - pick On to start.");
                 HistoryPanelHost.RefreshAll();
                 return Result.Success;
             }
@@ -73,6 +81,9 @@ public class OooAutoSealCommand : Command
                 var prefix = PromptPrefix(settings.NamePrefix);
                 if (prefix is null) return Result.Cancel;
                 AutoSealService.SetNamePrefix(prefix);
+                if (!AutoSealService.IsEnabled)
+                    RhinoApp.WriteLine(
+                        "OOO: name prefix saved. AutoSeal is still off - pick On to start.");
                 HistoryPanelHost.RefreshAll();
                 return Result.Success;
             }
