@@ -319,18 +319,22 @@ export function ChronicleMachineDisplay({
           <Link href={momentHref} className="esi-workspace__cta esi-workspace__cta--primary">
             {demoMode ? "Preview moment" : "Open moment"}
           </Link>
-          {!demoMode && frame.canDownload ? (
+          {!demoMode ? (
             <button
               type="button"
               className="esi-workspace__cta esi-workspace__cta--primary"
-              disabled={downloadBusy}
-              title={`Save the exact host file (${frame.downloadFilename ?? "CAD"})`}
+              disabled={!frame.canDownload || downloadBusy}
+              title={
+                frame.canDownload
+                  ? `Save the exact host file (${frame.downloadFilename ?? "CAD"})`
+                  : "Exact CAD is not stored on web for this History step yet. Commit / Seal the sheet, or use Open in CAD after a tip upload."
+              }
               onClick={() => void onDownloadExact()}
             >
               {downloadBusy ? "Preparing…" : downloadLabel}
             </button>
           ) : null}
-          {!demoMode && frame.canOpenInCad ? (
+          {!demoMode ? (
             <button
               type="button"
               className="esi-workspace__cta esi-workspace__cta--primary"
@@ -338,7 +342,7 @@ export function ChronicleMachineDisplay({
               title={
                 frame.canDownload
                   ? `Download exact CAD, then open in ${frame.openInCadLabel?.replace(/^Open in\s+/i, "") || "CAD"}`
-                  : "Land this History row in your CAD host (Open Exact)"
+                  : "Land this History row in your CAD host (Open Exact), or commit a tip file to unlock Download."
               }
               onClick={() => void onOpenInCad()}
             >
