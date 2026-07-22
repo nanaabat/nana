@@ -56,13 +56,25 @@ export async function probeOooCoreHealth(
       signal: controller.signal,
     });
     const latencyMs = Date.now() - started;
+    let diskOk = true;
+    if (res.ok) {
+      try {
+        const body = (await res.json()) as { disk_writable?: boolean; status?: string };
+        if (body.disk_writable === false || body.status === "degraded") {
+          diskOk = false;
+        }
+      } catch {
+        // Non-JSON health still counts as up for older binaries.
+      }
+    }
+    const ok = res.ok && diskOk;
     return {
       tier,
       endpoint,
-      ok: res.ok,
+      ok,
       statusCode: res.status,
       latencyMs,
-      error: res.ok ? null : `http_${res.status}`,
+      error: ok ? null : diskOk ? `http_${res.status}` : "disk_not_writable",
     };
   } catch (err) {
     return {

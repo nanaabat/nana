@@ -14,7 +14,10 @@ name: OOO Core deploy (Render → primary per tier)
 #   1) main preflight: ooo-esi-test /health must be OK (override: skip_test_gate)
 #   2) wait for Render deploy live, then require /health + features.trace_persist
 #   3) on health fail: API rollback to previous live deploy, re-check /health, fail job
-# Hook success only starts the build. RENDER_API_KEY required for wait + rollback.
+# Phase B durability (single-instance HA; not multi-instance yet):
+#   4) ensure Starter plan + /data disk + OOO_HA_PROFILE=durable_single
+#   5) require disk_writable + ha_profile=durable_single on /health
+# Hook success only starts the build. RENDER_API_KEY required for wait + rollback + ensure.
 
 on:
   push:
@@ -24,6 +27,7 @@ on:
       - ".github/workflows/ooo-core-render-deploy.yml"
       - ".github/scripts/parse-render-deploys.py"
       - ".github/scripts/rollback-render-deploy.py"
+      - ".github/scripts/ensure-ooo-core-durable.py"
   workflow_dispatch:
     inputs:
       tier:
@@ -51,12 +55,13 @@ jobs:
     name: Trigger Render deploy
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout (poll + rollback helpers)
+      - name: Checkout (poll + rollback + durable helpers)
         uses: actions/checkout@v4
         with:
           sparse-checkout: |
             .github/scripts/parse-render-deploys.py
             .github/scripts/rollback-render-deploy.py
+            .github/scripts/ensure-ooo-core-durable.py
           sparse-checkout-cone-mode: false
 
       - name: Resolve tier (test vs main)
@@ -133,7 +138,26 @@ jobs:
             echo "::error::ooo-esi-test /health missing features.trace_persist. Refuse to roll ooo-esi-main."
             exit 1
           fi
+          if ! grep -q '"disk_writable"[[:space:]]*:[[:space:]]*true' /tmp/ooo_test_health.json; then
+            echo "::warning::ooo-esi-test /health missing disk_writable=true (Phase B binary or disk not ready yet)"
+          fi
           echo "OK: test Core healthy; proceeding to main deploy"
+
+      - name: Ensure durable disk (Phase B)
+        if: steps.hook.outputs.missing == 'false' && steps.hook.outputs.skip_hook != 'true'
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          SERVICE_ID: ${{ steps.tier.outputs.service_id }}
+          SERVICE_NAME: ${{ steps.tier.outputs.service }}
+        run: |
+          set -e
+          if [ -z "$RENDER_API_KEY" ] || [ -z "$SERVICE_ID" ]; then
+            echo "::warning::Missing RENDER_API_KEY or service id; cannot auto-ensure durable disk"
+            exit 0
+          fi
+          python3 .github/scripts/ensure-ooo-core-durable.py \
+            --service-id "$SERVICE_ID" \
+            --name "$SERVICE_NAME"
 
       - name: Capture previous live deploy (rollback target)
         id: previous
@@ -261,12 +285,13 @@ jobs:
           echo "::warning::Timed out waiting for Render API live status; falling back to /health"
           exit 0
 
-      - name: Health check (require Trace markers)
+      - name: Health check (Trace + durable disk)
         id: health
         if: steps.hook.outputs.missing == 'false'
         env:
           OOO_URL: ${{ steps.tier.outputs.url }}
           STATUS_ONLY: ${{ github.event.inputs.status_only || 'false' }}
+          TIER: ${{ steps.tier.outputs.tier }}
         run: |
           URL="${OOO_URL%/}"
           MAX=36
@@ -276,21 +301,29 @@ jobs:
           for i in $(seq 1 "$MAX"); do
             code=$(curl -s -o /tmp/ooo_health.json -w "%{http_code}" "${URL}/health" || true)
             if [ "$code" = "200" ]; then
-              echo "OK: ${URL}/health"
+              echo "OK HTTP: ${URL}/health"
               cat /tmp/ooo_health.json; echo
-              if grep -q 'trace_persist' /tmp/ooo_health.json; then
-                echo "Confirmed: features.trace_persist present (Trace persistence Core is live)"
+              missing=""
+              grep -q 'trace_persist' /tmp/ooo_health.json || missing="${missing} trace_persist"
+              grep -q '"disk_writable"[[:space:]]*:[[:space:]]*true' /tmp/ooo_health.json || missing="${missing} disk_writable"
+              if grep -qE '"ha_profile"[[:space:]]*:[[:space:]]*"durable_single"|"ha_durable_single"[[:space:]]*:[[:space:]]*true' /tmp/ooo_health.json; then
+                :
+              else
+                missing="${missing} ha_profile=durable_single"
+              fi
+              if [ -z "$missing" ]; then
+                echo "Confirmed: Phase B health (trace_persist + disk_writable + durable_single) on $TIER"
                 echo "ok=true" >> "$GITHUB_OUTPUT"
                 exit 0
               fi
-              echo "attempt $i: healthy but missing features.trace_persist (old binary still serving?)"
+              echo "attempt $i: healthy but missing:$missing (old binary or disk not mounted yet?)"
             else
               echo "attempt $i: Waiting for ${URL}/health ($code)..."
             fi
             sleep 20
           done
           echo "ok=false" >> "$GITHUB_OUTPUT"
-          echo "::error::/health never advertised features.trace_persist. Render build may have failed or new Core is unhealthy."
+          echo "::error::/health never passed Phase B gates (trace_persist + disk_writable + durable_single)."
 
       - name: Auto-rollback on bad health
         id: rollback
@@ -349,7 +382,13 @@ jobs:
           URL="${OOO_URL%/}"
           for i in $(seq 1 24); do
             code=$(curl -s -o /tmp/ooo_health_rb.json -w "%{http_code}" "${URL}/health" || true)
-            if [ "$code" = "200" ] && grep -q 'trace_persist' /tmp/ooo_health_rb.json; then
+            rb_ok=0
+            if [ "$code" = "200" ] \
+              && grep -q 'trace_persist' /tmp/ooo_health_rb.json \
+              && grep -q '"disk_writable"[[:space:]]*:[[:space:]]*true' /tmp/ooo_health_rb.json; then
+              rb_ok=1
+            fi
+            if [ "$rb_ok" = "1" ]; then
               echo "ok=true" >> "$GITHUB_OUTPUT"
               echo "OK: rollback restored ${URL}/health"
               cat /tmp/ooo_health_rb.json; echo
@@ -359,7 +398,7 @@ jobs:
                 echo "- Tier: \`$TIER\` (\`$SERVICE_NAME\`)"
                 echo "- Endpoint: $URL"
                 echo "- Rolled back to deploy: \`$PREV_DEPLOY\`"
-                echo "- Post-rollback /health: OK"
+                echo "- Post-rollback /health: OK (disk_writable)"
                 echo ""
                 echo "The new deploy failed health checks. Previous live deploy was restored."
                 echo "Fix the bad commit before redeploying. GitHub Actions run is marked failed on purpose."

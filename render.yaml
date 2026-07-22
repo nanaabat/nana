@@ -1,5 +1,5 @@
-# OOO Core on Render for esi-test (repo root — Render default blueprint path).
-# Docs: ooo/docs/deploy-ooo-core-render.md
+# OOO Core on Render (repo root - Render default blueprint path).
+# Phase B: durable single-instance (Starter + /data disk). Docs: ooo/docs/deploy-ooo-core-render.md
 
 services:
   - type: web
@@ -7,15 +7,51 @@ services:
     runtime: docker
     rootDir: ooo
     dockerfilePath: ./Dockerfile
-    plan: free
+    plan: starter
     region: virginia
     branch: staging
+    numInstances: 1
     healthCheckPath: /health
     buildFilter:
       paths:
         - ooo/**
+    disk:
+      name: ooo-esi-test-data
+      mountPath: /data
+      sizeGB: 1
     envVars:
       - key: OOO_DATA_DIR
         value: /data
+      - key: OOO_HA_PROFILE
+        value: durable_single
+      - key: OOO_REQUIRE_DISK_WRITABLE
+        value: "1"
+      - key: OOO_CORE_AUTH_SECRET
+        sync: false
+
+  - type: web
+    name: ooo-esi-main
+    runtime: docker
+    rootDir: ooo
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    region: virginia
+    branch: main
+    numInstances: 1
+    healthCheckPath: /health
+    buildFilter:
+      paths:
+        - ooo/**
+    disk:
+      name: ooo-esi-main-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: OOO_DATA_DIR
+        value: /data
+      - key: OOO_HA_PROFILE
+        value: durable_single
+      - key: OOO_REQUIRE_DISK_WRITABLE
+        value: "1"
       - key: OOO_CORE_AUTH_SECRET
         sync: false
