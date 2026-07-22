@@ -40,22 +40,25 @@ internal static class PastEditFinalize
 
         if (target.Mode == BranchService.PastEditMode.ExploreBranch)
         {
-            // Explore: the document already shows fork pose + the user's first edit.
-            // Force-landing from Core can wipe that exact state when a prior Land left stale
-            // shape fingerprints and Capture wrote spurious geometry.modified deltas.
+            // HARD LOCK: BranchExplore never rebuilds - viewport already has fork + this edit.
             session.LandedRecordLabel = landLabel;
             ResyncFingerprintsFromDoc(doc, session, client);
             RhinoApp.WriteLine(
-                "OOO: explore branch kept your viewport (fork + this edit). "
+                "OOO: BranchExplore kept your viewport (geometry hard lock). "
                 + "History panel Land remains available if you scrub later.");
             HistoryPanelHost.RefreshAll();
         }
         else if (target.Mode is not BranchService.PastEditMode.None)
         {
+            // StayOnMain / BranchMerge: Land only to show replayed future. If tip already
+            // matches head (no later replay applied in Core), keep the canvas.
             session.LandedRecordLabel = landLabel;
-            var land = LandService.ApplySpatial(doc, session, client, head, force: true);
+            var land = GeometryLock.LandUnlessAlreadyAtTip(
+                doc, session, client, head, reason: "Time Machine merge");
             if (!land.Ok)
                 RhinoApp.WriteLine($"OOO: land after past-edit failed: {land.Error}");
+            else if (land.Applied == 0)
+                ResyncFingerprintsFromDoc(doc, session, client);
 
             HistoryPanelHost.RefreshAll();
         }

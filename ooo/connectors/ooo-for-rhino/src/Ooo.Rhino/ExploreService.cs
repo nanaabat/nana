@@ -115,16 +115,28 @@ public static class ExploreService
         string displayName,
         string forkRecordId)
     {
+        // HARD LOCK: check tip BEFORE mutating TimelineHead (otherwise skip always wins).
+        var alreadyAtFork = GeometryLock.ViewportAlreadyAtTip(session, forkRecordId);
+
         session.TimelineId = exploreId;
         session.TimelineHead = forkRecordId;
         session.LandedRecordId = null;
         session.LandedRecordLabel = null;
-        session.ViewingRecordId = null;
+        session.ViewingRecordId = forkRecordId;
         session.HistoryPreviewActive = false;
+        session.ClearPastEditBase();
 
-        var land = LandService.ApplySpatial(doc, session, client, forkRecordId, force: true, previewOnly: false);
-        if (!land.Ok)
-            return ExploreResult.Fail(land.Error ?? "Could not land explore at fork point.");
+        if (alreadyAtFork)
+        {
+            RhinoApp.WriteLine("OOO: New explore - geometry unchanged (hard lock).");
+        }
+        else
+        {
+            var land = LandService.ApplySpatial(
+                doc, session, client, forkRecordId, force: true, previewOnly: false);
+            if (!land.Ok)
+                return ExploreResult.Fail(land.Error ?? "Could not land explore at fork point.");
+        }
 
         RhinoApp.WriteLine(
             $"OOO Echo: explore \"{displayName}\" ({exploreId.Replace("tl_", "")}) - branched from main Now. "

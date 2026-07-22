@@ -49,6 +49,7 @@ If a host cannot land exact state at a moment, it is **not** Echo-complete for t
 4. **After land, rebaseline** host tracking so capture does not emit spurious create/delete.
 5. **Return to latest** must always be available (`Latest` button / command).
 6. **Seal Land identity (all models):** A Seal tip **is** a moment. Selecting a Seal opens the **span of moments that led to it**; selecting the Seal tip or any moment in that span must use the **same Land / preview-Land path** as selecting a History row. No Seal-only hollow viewer. Soft-auto / crash Seals obey the same rule for their synced tip. Hosts with Echo Capture (Solo Echo, Pair, Trio, All) all follow this; Mist Checkpoint remains Mist publish, not a substitute Land.
+7. **Geometry hard lock (Seal / Knife / Fork / Branch):** Naming a Seal, Knifing at tip, Forking at tip, or BranchExplore must **not** rebuild or misplace the canvas. The viewport stays as the user left it. Land is only for explicit travel (Open moments, Land here, Return to latest) or StayOnMain / BranchMerge when parent future must be replayed onto the canvas.
 
 ---
 
