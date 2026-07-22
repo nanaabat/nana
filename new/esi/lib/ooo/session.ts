@@ -106,7 +106,12 @@ export type OooSessionPayload = {
   /** Local only: Supabase not configured session works without login. */
   dev_preview?: boolean;
   /** OOO vault ids linked to this user's Esi projects (owned + collaborating). */
-  linked_vaults?: Array<{ vault_id: string; esi_project_id: string; esi_project_url: string }>;
+  linked_vaults?: Array<{
+    vault_id: string;
+    esi_project_id: string;
+    esi_project_url: string;
+    title?: string;
+  }>;
   /** Mist Phase 1+ entitlements and vault grants mirrored into Core v2 token. */
   mist?: MistSessionInfo;
   /** Trace ADR-017: underlay overlay gate. */
@@ -234,6 +239,7 @@ export async function buildOooSessionPayload(
             vault_id: v.vault_id,
             esi_project_id: v.esi_project_id,
             esi_project_url: v.esi_project_url,
+            ...(v.title ? { title: v.title } : {}),
           })),
         }
       : {}),

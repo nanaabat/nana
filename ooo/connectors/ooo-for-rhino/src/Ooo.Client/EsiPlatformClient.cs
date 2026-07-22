@@ -1611,6 +1611,10 @@ public static class EsiPlatformClient
 
         [JsonPropertyName("esi_project_url")]
         public string EsiProjectUrl { get; set; } = "";
+
+        /// <summary>Human vault title from Esi (filename stem / project name).</summary>
+        [JsonPropertyName("title")]
+        public string? Title { get; set; }
     }
 
     public sealed class SubscriptionPayload

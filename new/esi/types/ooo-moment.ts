@@ -24,4 +24,6 @@ export type OooVaultLink = {
   owner_id: string;
   esi_project_url: string;
   fork_parent_vault_id?: string | null;
+  /** Human title from the linked Esi project (filename stem when synced from Rhino). */
+  title?: string | null;
 };
