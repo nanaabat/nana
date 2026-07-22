@@ -122,7 +122,8 @@ public static class CaptureService
         var session = DocumentSession.ForDocument(e.Document.RuntimeSerialNumber);
         session.ActiveCommandName = e.CommandEnglishName;
 
-        if (string.IsNullOrEmpty(session.ProjectId) || session.AccessPaused) return;
+        // AccessPaused = Core sync soft-pause. Keep local journal capture so Seal-after-first works.
+        if (string.IsNullOrEmpty(session.ProjectId)) return;
 
         // Land preview is wrapped in a Rhino undo record; reverting it is navigation, not a user edit.
         if (IsUndoLike(e.CommandEnglishName) && session.ExpectLandUndoRevert)
@@ -161,7 +162,7 @@ public static class CaptureService
         if (doc is null) return;
 
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
-        if (string.IsNullOrEmpty(session.ProjectId) || session.SuppressCapture || session.AccessPaused) return;
+        if (string.IsNullOrEmpty(session.ProjectId) || session.SuppressCapture) return;
         if (OooRhinoPlugin.Instance.Client is null) return;
         if (string.IsNullOrEmpty(session.TimelineHead)) return;
 
@@ -197,7 +198,8 @@ public static class CaptureService
         if (doc is null) return;
 
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
-        if (string.IsNullOrEmpty(session.ProjectId) || session.SuppressCapture || session.AccessPaused) return;
+        // AccessPaused must not stop local capture (Seal UI hard lock / Seal-after-first).
+        if (string.IsNullOrEmpty(session.ProjectId) || session.SuppressCapture) return;
         if (OooRhinoPlugin.Instance.Client is null) return;
 
         try
@@ -1005,7 +1007,7 @@ public static class CaptureService
         CollectReshapes(doc, session, client, candidates, modifies, labels);
     }
 
-    /// <summary>Returns false when the Time Machine choice was cancelled (past tip kept).</summary>
+    /// <summary>Returns false only on hard failure (cancel now records onto Working tip).</summary>
     private static bool SubmitBatch(
         RhinoDoc doc,
         DocumentSession session,
@@ -1027,7 +1029,9 @@ public static class CaptureService
         var target = BranchService.ResolveWriteTarget(session, client);
         if (target is null)
         {
-            RhinoApp.WriteLine("OOO: change not recorded (branch cancelled) - past tip kept for retry.");
+            // Should not happen: cancel returns a Working-tip WriteTarget.
+            BranchService.ClearPastEditSticky(session);
+            RhinoApp.WriteLine("OOO: change not recorded - sticky cleared; edit again on Working tip.");
             return false;
         }
         session.TimelineId = target.Timeline;

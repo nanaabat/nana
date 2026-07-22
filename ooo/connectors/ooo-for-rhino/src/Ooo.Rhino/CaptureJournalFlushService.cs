@@ -76,6 +76,8 @@ internal static class CaptureJournalFlushService
         try
         {
             if (CoreWatchService.IsCoreDown) return;
+            // Vault missing / AccessPaused: keep journal locally; never spam Core 404.
+            if (VaultReachability.IsVaultMissing) return;
             var plugin = OooRhinoPlugin.Instance;
             var client = plugin?.Client;
             if (client is null) return;
@@ -99,6 +101,12 @@ internal static class CaptureJournalFlushService
             var failures = 0;
             foreach (var vaultId in vaults)
             {
+                // Soft-paused vaults stay journal-only until Retry sync / OooConnect.
+                if (DocumentSession.ConnectedSessions().Any(s =>
+                        string.Equals(s.ProjectId, vaultId, StringComparison.Ordinal)
+                        && s.AccessPaused))
+                    continue;
+
                 foreach (var item in CaptureJournal.PeekOrdered(vaultId))
                 {
                     try
