@@ -13,10 +13,11 @@ alwaysApply: true
 2. Soft-auto / crash Seals use the same Land path; promise copy may warn about unsaved viewport, but the **synced tip** still Lands.
 3. Applies to every model that has Echo Capture / Land (Solo Echo, Pair, Trio, All). Mist Checkpoint stays Mist; if a tip is sealed as Echo Seal, Land still applies.
 4. Pin (Core marker + `ooo_echo_seals`) exists so Seal tips stay rebuildable.
+5. **Geometry hard lock:** Creating a Seal, Knife at tip, Fork at tip, or BranchExplore must **never** rebuild or misplace canvas geometry. Only explicit travel (Open moments, History Land, Return to latest) and StayOnMain / BranchMerge replay may Land. Host helper: `GeometryLock`.
 
 ## Host UX
 
-- History **Seals** tab (default): list of big Seals (+ Working unsealed). Click Seal → open span of small moments; each row Lands exact geometry.
+- History **Seals** tab (default): list of big Seals (+ Working unsealed). Left-click Seal → preview Land tip; right-click → Open moments; moments Land exact geometry.
 - History **Moments** tab: full capture log.
 - Seal picker / Look Seal → same open-span + Land path.
 - Web Seals page links into Chronicle / project history for that tip; geometry rebuild remains host Land / Open Exact.

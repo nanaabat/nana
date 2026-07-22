@@ -832,7 +832,7 @@ public class HistoryPanel : Panel, IPanel
         _historyTab = HistoryTabKind.Seals;
         UpdateHistoryTabChrome();
         var session = DocumentSession.ForDocument(_docSerial);
-        ResumeWorkingCapture(session, landTip: true);
+        ResumeWorkingCapture(session);
         RefreshHistory();
         _status.Text = "Seals: left-click Lands a Seal · right-click → Open moments / Rename.";
     }
@@ -911,20 +911,19 @@ public class HistoryPanel : Panel, IPanel
     }
 
     /// <summary>
-    /// Clear History preview / past-edit sticky so Capture keeps writing unsealed moments
-    /// after browsing a Seal or sealing the tip.
+    /// Clear History preview / past-edit sticky so Capture keeps writing unsealed moments.
+    /// HARD LOCK: never Lands / rebuilds geometry (Seal / ← Seals must not misplace the model).
     /// </summary>
-    private void ResumeWorkingCapture(DocumentSession session, bool landTip)
+    private void ResumeWorkingCapture(DocumentSession session, bool landTip = false)
     {
         session.HistoryPreviewActive = false;
         session.LandedRecordId = null;
         session.LandedRecordLabel = null;
         session.ClearPastEditBase();
-        if (!landTip) return;
-        var tip = session.TimelineHead;
-        if (string.IsNullOrEmpty(tip)) return;
-        session.ViewingRecordId = tip;
-        ApplyLand(tip, "Working tip", force: true, previewOnly: true);
+        if (!string.IsNullOrEmpty(session.TimelineHead))
+            session.ViewingRecordId = session.TimelineHead;
+        // landTip ignored on purpose - GeometryLock.Rule
+        _ = landTip;
     }
 
     private void OnSeal()
@@ -989,7 +988,7 @@ public class HistoryPanel : Panel, IPanel
             {
                 _status.Text =
                     $"Tip already sealed as \"{already.Name}\" - keep modeling, then Seal again.";
-                ResumeWorkingCapture(session, landTip: true);
+                ResumeWorkingCapture(session);
                 _historyTab = HistoryTabKind.Seals;
                 _sealFocusTipId = null;
                 UpdateHistoryTabChrome();
@@ -1004,8 +1003,8 @@ public class HistoryPanel : Panel, IPanel
             ? typed
             : (existing ?? StripHistoryPrefixes(defaultLabel) ?? "Sealed tip");
 
-        // Leave preview before Seal so Capture is not stuck on the old tip afterward.
-        ResumeWorkingCapture(session, landTip: false);
+        // Leave preview sticky only - never Land (geometry hard lock).
+        ResumeWorkingCapture(session);
 
         if (!SoftSealService.TrySeal(session, recordId!, name, doc: doc))
         {
@@ -1014,7 +1013,7 @@ public class HistoryPanel : Panel, IPanel
         }
 
         _sealName.Text = "";
-        _status.Text = $"Seal \"{name}\" - visible on Seals now.";
+        _status.Text = $"Seal \"{name}\" - geometry unchanged. Keep modeling.";
     }
 
     /// <summary>Called from SoftSealService so a new Seal appears without manual Refresh.</summary>
@@ -1024,11 +1023,12 @@ public class HistoryPanel : Panel, IPanel
         _historyTab = HistoryTabKind.Seals;
         _sealFocusTipId = null;
         _pendingSelectSealId = recordId;
-        ResumeWorkingCapture(session, landTip: true);
+        ResumeWorkingCapture(session);
         UpdateHistoryTabChrome();
         UpdateAutoSealChrome();
         RefreshHistory();
-        _status.Text = $"Seal \"{name}\" - on Seals list. Keep modeling for the next Working tip.";
+        _status.Text =
+            $"Seal \"{name}\" - on Seals list. Geometry unchanged ({GeometryLock.Rule}).";
     }
 
     private void OnAutoSeal()
@@ -2638,7 +2638,13 @@ public class HistoryPanel : Panel, IPanel
 
             if (connect == Result.Success)
             {
-                ApplyLand(pkg.TipRecordId, "fork tip", force: true, previewOnly: false);
+                // HARD LOCK: after Open Exact rebind, skip Land when canvas already is the tip.
+                var pluginLand = OooRhinoPlugin.Instance.Client;
+                if (pluginLand is not null)
+                {
+                    GeometryLock.LandUnlessAlreadyAtTip(
+                        doc, session, pluginLand, pkg.TipRecordId, reason: "Fork Open Exact");
+                }
             }
 
             var copied = result.Fork;

@@ -49,7 +49,9 @@ internal static class KnifeService
         if (string.IsNullOrWhiteSpace(cutRecordId))
             return KnifeResult.Fail("No cut record (model or select a History row).");
 
-        var land = LandService.ApplySpatial(parentDoc, session, client, cutRecordId, force: true, previewOnly: false);
+        // HARD LOCK: Knife at tip keeps parent geometry. Only Land when cutting into the past.
+        var land = GeometryLock.LandUnlessAlreadyAtTip(
+            parentDoc, session, client, cutRecordId, reason: "Knife");
         if (!land.Ok)
             return KnifeResult.Fail($"Could not Land cut: {land.Error}");
 
