@@ -93,6 +93,6 @@ export async function openChronicleInCad(frame: PublicChronicleFrame): Promise<s
 
   const host = frame.openInCadLabel?.replace(/^Open in\s+/i, "") || "CAD";
   throw new Error(
-    `No exact file on web yet. In ${host}: stay connected (Untitled is fine), wait for "tip CAD mirrored" after a command or Seal, then refresh Chronicle.`,
+    `No exact file on web yet. In ${host}: stay connected, Save or Seal once (background tip upload), then refresh Chronicle.`,
   );
 }

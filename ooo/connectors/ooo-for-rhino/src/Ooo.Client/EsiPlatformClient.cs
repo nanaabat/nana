@@ -1057,7 +1057,8 @@ public static class EsiPlatformClient
                         $"tip CAD storage PUT failed ({(int)putResp.StatusCode}): {TrimErr(putErr)}");
                 }
 
-                // 3) Register cas_objects
+                // 3) Register cas_objects when schema exists. Bytes are already in Storage;
+                // schema-missing hosts still allow tip-cad commit by storage_path/hash.
                 var completeBody = new Dictionary<string, object>
                 {
                     ["project_id"] = esiProjectId,
@@ -1073,8 +1074,13 @@ public static class EsiPlatformClient
                 if (!completeResp.IsSuccessStatusCode)
                 {
                     var cErr = await completeResp.Content.ReadAsStringAsync().ConfigureAwait(false);
-                    throw new HttpRequestException(
-                        $"tip CAD CAS complete failed ({(int)completeResp.StatusCode}): {TrimErr(cErr)}");
+                    // Do not abort tip CAD: Storage PUT already succeeded.
+                    if ((int)completeResp.StatusCode != 503
+                        && cErr.IndexOf("CAS schema", StringComparison.OrdinalIgnoreCase) < 0)
+                    {
+                        throw new HttpRequestException(
+                            $"tip CAD CAS complete failed ({(int)completeResp.StatusCode}): {TrimErr(cErr)}");
+                    }
                 }
             }
         }
@@ -1840,7 +1846,8 @@ public static class EsiPlatformClient
     }
 
     /// <summary>
-    /// Page ESI team (Ops todo + email) when Core is down/up. Deduped server-side.
+    /// Optional: page ESI team (Ops todo + email) when Core is down/up. Deduped server-side.
+    /// Prefer ESI JS cron for production paging; Rhino no longer calls this on health poll.
     /// Works while Core is down as long as Esi web + JWT are reachable.
     /// </summary>
     public static void ReportCoreHealthFireAndForget(string status, string endpoint, string? detail = null)
