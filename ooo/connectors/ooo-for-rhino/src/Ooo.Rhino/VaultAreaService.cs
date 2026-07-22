@@ -70,7 +70,11 @@ internal static class VaultAreaService
         }
 
         var result = ConnectService.Connect(
-            doc, projectIdOverride: projectId, projectNameForCreate: title, quiet: false);
+            doc,
+            projectIdOverride: projectId,
+            projectNameForCreate: title,
+            quiet: false,
+            explicitVaultPick: true);
         if (result != Result.Success)
             return result;
 

@@ -42,6 +42,8 @@ public partial class HistoryPanel
 
     private bool _suppressVault;
     private bool _suppressSheet;
+    private int _vaultPopulateGen;
+    private int _sheetPopulateGen;
     private const string SheetCurrentKey = "__current_sheet__";
     private static readonly object LinkedVaultCacheGate = new();
     private static List<(string Id, string Title)> _linkedVaultCache = new();
@@ -72,14 +74,43 @@ public partial class HistoryPanel
         };
     }
 
+    /// <summary>
+    /// Eto often queues SelectedKeyChanged after Items.Clear / SelectedKey assign.
+    /// Keep suppress until Idle so Populate cannot snap the vault back (vault change no-op bug).
+    /// </summary>
+    private void ReleaseVaultSuppressAfterIdle(int gen)
+    {
+        void OnIdle(object? sender, EventArgs e)
+        {
+            RhinoApp.Idle -= OnIdle;
+            if (gen == _vaultPopulateGen)
+                _suppressVault = false;
+        }
+
+        RhinoApp.Idle += OnIdle;
+    }
+
+    private void ReleaseSheetSuppressAfterIdle(int gen)
+    {
+        void OnIdle(object? sender, EventArgs e)
+        {
+            RhinoApp.Idle -= OnIdle;
+            if (gen == _sheetPopulateGen)
+                _suppressSheet = false;
+        }
+
+        RhinoApp.Idle += OnIdle;
+    }
+
     private void PopulateVaultAndSheets(DocumentSession session)
     {
         var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
         var docPath = doc?.Path;
 
+        var vaultGen = ++_vaultPopulateGen;
+        _suppressVault = true;
         try
         {
-            _suppressVault = true;
             _vault.Items.Clear();
 
             var currentVault = session.ProjectId;
@@ -134,12 +165,13 @@ public partial class HistoryPanel
         }
         finally
         {
-            _suppressVault = false;
+            ReleaseVaultSuppressAfterIdle(vaultGen);
         }
 
+        var sheetGen = ++_sheetPopulateGen;
+        _suppressSheet = true;
         try
         {
-            _suppressSheet = true;
             _sheet.Items.Clear();
 
             var vaultId = session.ProjectId;
@@ -192,7 +224,7 @@ public partial class HistoryPanel
         }
         finally
         {
-            _suppressSheet = false;
+            ReleaseSheetSuppressAfterIdle(sheetGen);
         }
     }
 
@@ -334,7 +366,9 @@ public partial class HistoryPanel
             return;
 
         var fromId = session.ProjectId;
-        _status.Text = $"Opening vault {BranchService.ShortVaultId(vaultId)} on this sheet…";
+        var pickTitle = TitleFromVaultDropdown(vaultId);
+        _status.Text =
+            $"Opening vault {(string.IsNullOrWhiteSpace(pickTitle) ? BranchService.ShortVaultId(vaultId) : pickTitle)}…";
         ClearLinkedVaultCache();
         var result = ConnectService.Connect(
             doc,
@@ -353,13 +387,42 @@ public partial class HistoryPanel
             return;
         }
 
+        if (!string.IsNullOrWhiteSpace(pickTitle)
+            && !pickTitle.Equals("Untitled vault", StringComparison.OrdinalIgnoreCase))
+            session.VaultDisplayTitle = pickTitle;
+
+        var shown = ResolveVaultDisplayTitle(session, doc, doc?.Path);
         _status.Text =
-            $"Vault {BranchService.ShortVaultId(vaultId)} on this sheet"
+            $"Vault \"{shown}\" ({BranchService.ShortVaultId(vaultId)}) on this sheet"
             + (string.IsNullOrEmpty(fromId)
                 ? ""
                 : $" (was {BranchService.ShortVaultId(fromId)})")
             + ". Geometry unchanged. Save the .3dm to keep the binding.";
         RefreshHistory();
+    }
+
+    private string? TitleFromVaultDropdown(string vaultId)
+    {
+        foreach (var item in _vault.Items)
+        {
+            if (item is not ListItem li) continue;
+            if (!string.Equals(li.Key, vaultId, StringComparison.Ordinal)) continue;
+            var text = (li.Text ?? "").Trim();
+            if (text.Length == 0) return null;
+            var open = text.LastIndexOf(" (", StringComparison.Ordinal);
+            if (open > 0 && text.EndsWith(")", StringComparison.Ordinal))
+                return text.Substring(0, open).Trim();
+            return text;
+        }
+
+        foreach (var (id, title) in GetLinkedVaultChoices())
+        {
+            if (string.Equals(id, vaultId, StringComparison.Ordinal)
+                && !string.IsNullOrWhiteSpace(title))
+                return title.Trim();
+        }
+
+        return null;
     }
 
     private void OnSheetChanged()

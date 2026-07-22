@@ -340,8 +340,10 @@ public static class ConnectService
             string? esiProjectId = null;
             if (EsiPlatformClient.IsConfigured)
             {
-                var docTitle = VaultTitleFromDocument(doc);
-                var link = EsiPlatformClient.LinkVaultAsync(projectId, docTitle).GetAwaiter().GetResult();
+                var linkTitle = !string.IsNullOrWhiteSpace(session.VaultDisplayTitle)
+                    ? session.VaultDisplayTitle!.Trim()
+                    : VaultTitleFromDocument(doc);
+                var link = EsiPlatformClient.LinkVaultAsync(projectId, linkTitle).GetAwaiter().GetResult();
                 if (link != null && !string.IsNullOrWhiteSpace(link.EsiProjectUrl))
                 {
                     esiProjectUrl = link.EsiProjectUrl;
@@ -350,7 +352,7 @@ public static class ConnectService
                     session.EsiProjectUrl = esiProjectUrl;
                     if (!quiet)
                         RhinoApp.WriteLine(
-                            $"OOO <-> Esi: linked as \"{docTitle}\" ({BranchService.ShortVaultId(projectId)})");
+                            $"OOO <-> Esi: linked as \"{linkTitle}\" ({BranchService.ShortVaultId(projectId)})");
                 }
                 else if (!string.IsNullOrWhiteSpace(projectId))
                 {
@@ -376,8 +378,14 @@ public static class ConnectService
                 if (string.IsNullOrWhiteSpace(session.EsiProjectUrl))
                     session.EsiProjectUrl = EsiPlatformClient.ResolveEsiProjectUrl(projectId);
 
-                var docTitle = VaultTitleFromDocument(doc);
-                EsiPlatformClient.SyncVaultTitleFireAndForget(projectId, docTitle);
+                // Prefer a real vault display title. Never stomp Esi with "Untitled vault"
+                // from an unsaved Rhino doc (that made every Vault pick look unchanged).
+                var docTitle = !string.IsNullOrWhiteSpace(session.VaultDisplayTitle)
+                    ? session.VaultDisplayTitle!.Trim()
+                    : VaultTitleFromDocument(doc);
+                if (!docTitle.Equals("Untitled vault", StringComparison.OrdinalIgnoreCase)
+                    && !docTitle.Equals("rhino-session", StringComparison.OrdinalIgnoreCase))
+                    EsiPlatformClient.SyncVaultTitleFireAndForget(projectId, docTitle);
 
                 var branchLabel = BranchService.ChronicleBranchLabel(projectId, session.TimelineId);
                 EsiPlatformClient.SyncChronicleHistoryFireAndForget(
