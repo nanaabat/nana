@@ -80,6 +80,8 @@ Example: [examples/vault-anchor-config.json](../../examples/vault-anchor-config.
 | Command | MVP 1A | Description |
 |---------|--------|-------------|
 | `OooConnect` | Yes | Bind document → OOO vault + anchor |
+| `OooVaults` | Yes | List Esi-linked vaults and open one in this document |
+| `OooRecover` | Yes | Recover crash / unsaved sessions from this PC's journal |
 | `OooShowHistory` | Yes | Open History panel |
 | `OooHistory` | Yes | Print history to command line |
 | `OooLand` | 1B only | Restore spatial transforms |

@@ -108,7 +108,7 @@ public class OooRhinoPlugin : PlugIn
                 ? "Mode: MVP 1B-1D (Land on)."
                 : "Mode: MVP 1A (Land off).");
             OooLog.Debug(
-                "Commands: OooConnect, OooSeal, OooAutoSeal, OooCompare, OooKnife, OooHistory, OooLand, OooTrace, OooEsiStatus.");
+                "Commands: OooConnect, OooVaults, OooRecover, OooSeal, OooAutoSeal, OooCompare, OooKnife, OooHistory, OooLand, OooTrace, OooEsiStatus.");
             if (OooRhinoFeature.ForwardEnabled)
                 OooLog.Debug("ORWD: ON");
             if (OooRhinoFeature.TraceEnabled)

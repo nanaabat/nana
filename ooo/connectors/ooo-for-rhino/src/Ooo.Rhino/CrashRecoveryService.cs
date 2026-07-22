@@ -33,19 +33,19 @@ internal static class CrashRecoveryService
             $"OOO found a recent session that may be from before Rhino closed unexpectedly:\n\n"
             + $"  {docLabel}\n"
             + $"  {candidate.RecordCount} record(s), last active {candidate.UpdatedAt}\n"
-            + $"  project {candidate.ProjectId}\n\n"
+            + $"  vault {BranchService.ShortVaultId(candidate.ProjectId)}\n\n"
             + "Recover this timeline into the current document?\n"
-            + "(Choose No to start a new vault — you can still run OooRecover later.)";
+            + "(Choose No to start a new vault - you can still run OooRecover later.)";
 
         var answer = Dialogs.ShowMessage(
             message,
-            "OOO — recover crashed session?",
+            "OOO - recover crashed session?",
             ShowMessageButton.YesNo,
             ShowMessageIcon.Question);
 
         if (answer != ShowMessageResult.Yes) return;
 
-        RhinoApp.WriteLine($"OOO: recovering session {candidate.ProjectId} …");
+        RhinoApp.WriteLine($"OOO: recovering session {BranchService.ShortVaultId(candidate.ProjectId)} …");
         var connect = ConnectService.Connect(doc, projectIdOverride: candidate.ProjectId, quiet: false);
         if (connect != Result.Success)
         {

@@ -79,7 +79,8 @@ public static class ConnectService
         else if (hasEmbedded && EmbeddedIdentityAppliesHere(doc, out _))
         {
             projectId = embeddedId;
-            if (!quiet) RhinoApp.WriteLine($"OOO: identity embedded in this .3dm → {projectId}");
+            if (!quiet)
+                RhinoApp.WriteLine($"OOO: identity embedded in this .3dm → {BranchService.ShortVaultId(projectId)}");
         }
         else
         {
@@ -88,7 +89,7 @@ public static class ConnectService
                 && staleSource is not null)
             {
                 RhinoApp.WriteLine(
-                    $"OOO: this .3dm looks like a Save-As/copy of '{staleSource}' (which still exists) — "
+                    $"OOO: this .3dm looks like a Save-As/copy of '{staleSource}' (which still exists) - "
                     + "creating a separate project so the two files' histories stay isolated.");
             }
 
@@ -104,8 +105,9 @@ public static class ConnectService
                     session.KnifeFromRecordId = anchor.KnifeFromRecordId.Trim();
                 if (!quiet)
                 {
-                    RhinoApp.WriteLine($"OOO: vault anchor for this file → {projectId}");
-                    RhinoApp.WriteLine($"OOO: anchor file → {VaultAnchor.ConfigPathForDocument(doc.Path) ?? VaultAnchor.LegacyConfigPathForDocument(doc.Path)}");
+                    RhinoApp.WriteLine($"OOO: vault for this file → {BranchService.ShortVaultId(projectId)}");
+                    OooLog.Debug(
+                        $"OOO: anchor file → {VaultAnchor.ConfigPathForDocument(doc.Path) ?? VaultAnchor.LegacyConfigPathForDocument(doc.Path)}");
                     if (session.IsKnifedChild)
                     {
                         RhinoApp.WriteLine(
@@ -119,7 +121,8 @@ public static class ConnectService
                 && VaultAnchor.HostPathsEqual(session.ConnectedDocumentPath, doc.Path))
             {
                 projectId = session.ProjectId;
-                if (!quiet) RhinoApp.WriteLine($"OOO: reusing session project {projectId}");
+                if (!quiet)
+                    RhinoApp.WriteLine($"OOO: reusing session vault {BranchService.ShortVaultId(projectId)}");
             }
             else if (!hasEmbedded && !string.IsNullOrWhiteSpace(envProject))
             {
@@ -128,21 +131,30 @@ public static class ConnectService
                 projectId = envProject!;
                 if (!quiet)
                     RhinoApp.WriteLine(
-                        $"OOO: using global OOO_PROJECT_ID={projectId} (fallback — this file has no identity yet). "
+                        $"OOO: using global OOO_PROJECT_ID={BranchService.ShortVaultId(projectId)} "
+                        + "(fallback - this file has no identity yet). "
                         + "Each saved file will then keep its own embedded identity.");
             }
         }
 
+        var createdFreshVault = false;
         if (string.IsNullOrWhiteSpace(projectId))
         {
-            var linked = esiSession?.LinkedVaults;
-            if (linked is { Length: > 0 } && !quiet)
+            if (!quiet)
             {
+                var linkedCount = esiSession?.LinkedVaults?.Length ?? 0;
                 RhinoApp.WriteLine(
-                    "OOO: this file has no vault yet. To join an existing Esi timeline, open the .3dm "
-                    + "from your other PC, or set OOO_PROJECT_ID to one of:");
-                foreach (var v in linked)
-                    RhinoApp.WriteLine($"  • {v.VaultId} ({v.EsiProjectUrl})");
+                    "OOO: this file has no vault yet. Creating a new one.");
+                if (linkedCount > 0)
+                {
+                    RhinoApp.WriteLine(
+                        $"OOO: to open one of your {linkedCount} existing Esi vault(s), run OooVaults.");
+                }
+                else
+                {
+                    RhinoApp.WriteLine(
+                        "OOO: if Rhino crashed on an unsaved file later, use OooRecover.");
+                }
             }
 
             if (!quiet && !string.IsNullOrWhiteSpace(doc.Path))
@@ -151,7 +163,7 @@ public static class ConnectService
                 if (legacyPath is not null && File.Exists(legacyPath))
                 {
                     RhinoApp.WriteLine(
-                        "OOO: folder anchor belongs to another file — creating a new project for this .3dm.");
+                        "OOO: folder anchor belongs to another file - creating a new project for this .3dm.");
                 }
             }
 
@@ -161,7 +173,9 @@ public static class ConnectService
             {
                 var created = plugin.Client.CreateProjectAsync(name).GetAwaiter().GetResult();
                 projectId = created.ProjectId;
-                if (!quiet) RhinoApp.WriteLine($"OOO: created project {projectId}");
+                createdFreshVault = true;
+                if (!quiet)
+                    RhinoApp.WriteLine($"OOO: created vault {BranchService.ShortVaultId(projectId)}");
             }
             catch (Exception ex)
             {
@@ -257,17 +271,21 @@ public static class ConnectService
 
             HistoryIndexService.RebuildFirstSeenRecords(session, plugin.Client, history);
 
-            var genesisAnchor = session.GenesisRecordId ?? session.TimelineHead;
-            if (!string.IsNullOrEmpty(genesisAnchor) && !string.IsNullOrEmpty(session.TimelineHead))
+            // Fresh vaults have nothing to repair; skip the extra Core round-trip.
+            if (!createdFreshVault && history.Entries.Length > 1)
             {
-                var repairedHead = TimelineRepair.SyncMissingCreatesToCore(
-                    doc, session, plugin.Client, genesisAnchor, session.TimelineHead);
-                if (repairedHead is not null)
+                var genesisAnchor = session.GenesisRecordId ?? session.TimelineHead;
+                if (!string.IsNullOrEmpty(genesisAnchor) && !string.IsNullOrEmpty(session.TimelineHead))
                 {
-                    session.TimelineHead = repairedHead;
-                    history = plugin.Client.GetHistoryAsync(projectId, session.TimelineId)
-                        .GetAwaiter().GetResult();
-                    HistoryIndexService.RebuildFirstSeenRecords(session, plugin.Client, history);
+                    var repairedHead = TimelineRepair.SyncMissingCreatesToCore(
+                        doc, session, plugin.Client, genesisAnchor, session.TimelineHead);
+                    if (repairedHead is not null)
+                    {
+                        session.TimelineHead = repairedHead;
+                        history = plugin.Client.GetHistoryAsync(projectId, session.TimelineId)
+                            .GetAwaiter().GetResult();
+                        HistoryIndexService.RebuildFirstSeenRecords(session, plugin.Client, history);
+                    }
                 }
             }
 
@@ -286,7 +304,8 @@ public static class ConnectService
                     session.EsiProjectId = esiProjectId;
                     session.EsiProjectUrl = esiProjectUrl;
                     if (!quiet)
-                        RhinoApp.WriteLine($"OOO ↔ Esi: project linked — {esiProjectUrl}");
+                        RhinoApp.WriteLine(
+                            $"OOO <-> Esi: linked as \"{docTitle}\" ({BranchService.ShortVaultId(projectId)})");
                 }
                 else if (!string.IsNullOrWhiteSpace(projectId))
                 {
@@ -344,7 +363,8 @@ public static class ConnectService
             if (!quiet)
             {
                 OooLog.Info(
-                    $"OOO connected: {history.Entries.Length} record(s).");
+                    $"OOO connected: {history.Entries.Length} record(s)"
+                    + $" ({BranchService.ShortVaultId(projectId)}).");
                 OooLog.Debug(
                     $"OOO connected detail: {projectId} head={history.TimelineHead}"
                     + (string.IsNullOrEmpty(session.SyncedRecordId)
@@ -357,14 +377,17 @@ public static class ConnectService
             OfflineGapGuards.OfferAppDataRecoveryHint(session, history.Entries.Length);
             OfflineGapGuards.AlertCorruptOrDiskIfNeeded();
 
-            // Ambient Mist canvas: join open tip room if teammates already share one.
-            try
+            // Ambient Mist: skip on brand-new empty vaults (nothing to join yet).
+            if (!createdFreshVault)
             {
-                MistCollabService.TryEnterCanvasQuiet(plugin.Client, session, doc);
-            }
-            catch
-            {
-                // ignore
+                try
+                {
+                    MistCollabService.TryEnterCanvasQuiet(plugin.Client, session, doc);
+                }
+                catch
+                {
+                    // ignore
+                }
             }
 
             // Stamp the file's own traceable identity (only on explicit connect, to avoid surprise
@@ -392,7 +415,8 @@ public static class ConnectService
                 AutoSealedRecordId = priorJournal?.AutoSealedRecordId,
             });
 
-            SoftSealService.TryAutoSealUncleanTip(session, priorJournal, doc);
+            if (!createdFreshVault)
+                SoftSealService.TryAutoSealUncleanTip(session, priorJournal, doc);
             CaptureJournalFlushService.RequestFlush("ooo_connect");
             EsiOutboxFlushService.RequestFlush("ooo_connect");
             CoreSyncService.RequestSync("ooo_connect");
@@ -477,8 +501,8 @@ public static class ConnectService
         if (result == Result.Success)
         {
             RhinoApp.WriteLine(
-                $"OOO: reconnected on open — {session.ProjectId}, "
-                + $"{session.TimelineHead ?? "no head"} "
+                $"OOO: reconnected on open — {BranchService.ShortVaultId(session.ProjectId)}, "
+                + $"{(string.IsNullOrEmpty(session.TimelineHead) ? "no head" : BranchService.ShortRecordId(session.TimelineHead))} "
                 + (string.IsNullOrEmpty(session.SyncedRecordId)
                     ? "(unsaved since last sync)"
                     : $"(saved ↔ {BranchService.ShortRecordId(session.SyncedRecordId)})"));

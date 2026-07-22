@@ -106,7 +106,34 @@ export async function listVaultLinksForUser(userId: string): Promise<OooVaultLin
     }
   }
 
-  return [...byVault.values()];
+  return attachProjectTitles(client, [...byVault.values()]);
+}
+
+async function attachProjectTitles(
+  client: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+  links: OooVaultLink[],
+): Promise<OooVaultLink[]> {
+  const ids = [
+    ...new Set(links.map((l) => l.esi_project_id).filter(Boolean)),
+  ];
+  if (ids.length === 0) return links;
+
+  const { data: projects } = await client
+    .from("projects")
+    .select("id, title")
+    .in("id", ids);
+
+  const titles = new Map<string, string>();
+  for (const row of projects ?? []) {
+    const id = String((row as { id?: string }).id ?? "");
+    const title = String((row as { title?: string | null }).title ?? "").trim();
+    if (id && title) titles.set(id, title);
+  }
+
+  return links.map((link) => ({
+    ...link,
+    title: titles.get(link.esi_project_id) ?? link.title ?? null,
+  }));
 }
 
 /** Push Rhino filename stem to the linked Esi project title (skip empty / placeholder names). */

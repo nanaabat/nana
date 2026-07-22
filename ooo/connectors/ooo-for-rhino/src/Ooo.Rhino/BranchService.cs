@@ -430,6 +430,16 @@ public static class BranchService
         return recordId.Length > 12 ? recordId.Substring(recordId.Length - 12) : recordId;
     }
 
+    /// <summary>Command-line friendly vault id (…last 8), not the full proj_… ULID.</summary>
+    public static string ShortVaultId(string? vaultId)
+    {
+        if (string.IsNullOrWhiteSpace(vaultId)) return "-";
+        var id = vaultId.Trim();
+        if (id.StartsWith("proj_", StringComparison.OrdinalIgnoreCase) && id.Length > 5)
+            id = id.Substring(5);
+        return id.Length > 8 ? "…" + id.Substring(id.Length - 8) : id;
+    }
+
     internal static string DisplayLabel(string projectId, string timelineId)
     {
         if (TimelineFamily.IsRoot(timelineId))

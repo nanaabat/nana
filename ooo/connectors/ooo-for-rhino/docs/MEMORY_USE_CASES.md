@@ -12,7 +12,7 @@ touching real user history.
 A `.3dm` must keep **its own** OOO project and never inherit another file's history. Identity is
 resolved in strict priority order (see `ConnectService.Connect`):
 
-1. **Explicit override** (`OooConnect` with a project id, `OooRecover`).
+1. **Explicit override** (`OooConnect` with a project id, `OooVaults`, `OooRecover`).
 2. **Embedded in-file identity** (`OooDocumentIdentity`) — written into the document's user-text and
    therefore travels *with the file* across move / copy / rename, even if the sidecar is lost.
    This is the authoritative, traceable identity.
@@ -48,6 +48,7 @@ resolved in strict priority order (see `ConnectService.Connect`):
 - **`OooRecover`** lists recent sessions from the local journal (`SessionJournal`), you pick one, OOO
   attaches the current document and lands the latest state (rebuilding geometry from the pool).
 - Save afterward → the recovered identity is embedded into the file from then on.
+- To open an existing Esi vault by title (not a crash recover), use **`OooVaults`**.
 
 ### Scenario C — Opened a saved file but lost track of what/where it was saved *(SOLVED)*
 - The file's embedded identity (or sidecar) reconnects it automatically; the history panel shows the
