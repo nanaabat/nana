@@ -14,6 +14,8 @@ namespace Ooo.Rhino;
 internal static class CaptureJournalFlushService
 {
     private static readonly TimeSpan TickInterval = TimeSpan.FromSeconds(5);
+    /// <summary>Quiet window after EndCommand before starting Core flush (modeling zero-lag).</summary>
+    private static readonly TimeSpan DebounceInterval = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan[] Backoffs =
     {
         TimeSpan.FromSeconds(2),
@@ -23,7 +25,9 @@ internal static class CaptureJournalFlushService
     };
 
     private static Timer? _timer;
+    private static Timer? _debounceTimer;
     private static int _running;
+    private static string _debounceReason = "end_command";
 
     public static void Start()
     {
@@ -35,11 +39,35 @@ internal static class CaptureJournalFlushService
     {
         _timer?.Dispose();
         _timer = null;
+        _debounceTimer?.Dispose();
+        _debounceTimer = null;
     }
 
+    /// <summary>Immediate flush (Retry, Connect recover, Save). Not for EndCommand.</summary>
     public static void RequestFlush(string reason = "manual")
     {
+        _debounceTimer?.Change(Timeout.Infinite, Timeout.Infinite);
         _ = FlushAsync(reason);
+    }
+
+    /// <summary>
+    /// Coalesce EndCommand flushes: wait until modeling is quiet, then one flush.
+    /// Prevents Core HTTP + History RefreshAll after every Extrude/Move.
+    /// </summary>
+    public static void RequestFlushDebounced(string reason = "end_command")
+    {
+        _debounceReason = reason;
+        if (_debounceTimer is null)
+        {
+            _debounceTimer = new Timer(
+                _ => _ = FlushAsync(_debounceReason),
+                null,
+                (int)DebounceInterval.TotalMilliseconds,
+                Timeout.Infinite);
+            return;
+        }
+
+        _debounceTimer.Change((int)DebounceInterval.TotalMilliseconds, Timeout.Infinite);
     }
 
     public static async Task FlushAsync(string reason = "manual")

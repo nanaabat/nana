@@ -1017,13 +1017,19 @@ public static class EsiPlatformClient
     {
         var token = AccessToken;
         var appUrl = AppUrl;
-        if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(token)) return;
-        if (tipBytes is null || tipBytes.Length == 0) return;
-        if (tipBytes.Length > 80 * 1024 * 1024) return;
+        // Throw (do not silent-return): TipCadUploadService must not mark success on a no-op.
+        if (string.IsNullOrWhiteSpace(appUrl))
+            throw new InvalidOperationException("Esi AppUrl not configured. Sign in / Connect first.");
+        if (tipBytes is null || tipBytes.Length == 0)
+            throw new InvalidOperationException("tip CAD bytes empty");
+        if (tipBytes.Length > 80 * 1024 * 1024)
+            throw new InvalidOperationException("tip CAD exceeds 80 MB limit");
 
         await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false);
         token = AccessToken;
-        if (string.IsNullOrWhiteSpace(token)) return;
+        if (string.IsNullOrWhiteSpace(token))
+            throw new InvalidOperationException(
+                "Esi session missing. Sign in (OooConnect / EchoSetup), then Save or Seal again.");
 
         var safeName = string.IsNullOrWhiteSpace(filename) ? "tip.3dm" : filename.Trim();
         var msg = string.IsNullOrWhiteSpace(commitMessage)

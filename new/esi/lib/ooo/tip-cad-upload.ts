@@ -105,10 +105,34 @@ async function resolveCasObject(input: {
 async function assertTipBlobInStorage(storagePath: string): Promise<void> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) throw new Error("Service role unavailable for tip CAD");
+  // createSignedUrl alone does not prove existence; HEAD the signed URL.
+  const { data: signed, error: signErr } = await admin.storage
+    .from("state-files")
+    .createSignedUrl(storagePath, 60);
+  if (!signErr && signed?.signedUrl) {
+    try {
+      const head = await fetch(signed.signedUrl, { method: "HEAD" });
+      if (head.ok) return;
+      // Some Storage gateways reject HEAD; fall through to GET range / list.
+      if (head.status === 405 || head.status === 501) {
+        const get = await fetch(signed.signedUrl, {
+          headers: { Range: "bytes=0-0" },
+        });
+        if (get.ok || get.status === 206) return;
+      }
+    } catch {
+      /* fall through to list */
+    }
+  }
+
   const parent = storagePath.split("/").slice(0, -1).join("/");
   const leaf = storagePath.split("/").pop() || "";
-  const { data: listed, error } = await admin.storage.from("state-files").list(parent, { limit: 500 });
-  if (error) throw new Error(`Tip storage check failed: ${error.message}`);
+  const { data: listed, error } = await admin.storage
+    .from("state-files")
+    .list(parent, { search: leaf, limit: 20 });
+  if (error) {
+    throw new Error(`Tip storage check failed: ${error.message || signErr?.message || "unknown"}`);
+  }
   const row = (listed ?? []).find((f) => f.name === leaf);
   if (!row) {
     throw new Error("Tip CAD blob not found in storage. Retry Seal/Save after Connect.");

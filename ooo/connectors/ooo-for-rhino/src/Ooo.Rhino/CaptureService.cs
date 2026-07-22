@@ -127,19 +127,17 @@ public static class CaptureService
 
         session.CommandCaptureDepth++;
 
-        // Snapshot the document object set so EndCommand can detect newly created objects
-        // (Copy, Mirror-copy, drawn lines, Paste, Array) regardless of which command made them.
-        // Also snapshot each object's appearance so EndCommand can detect color/material edits (1C).
+        // Snapshot object ids only so EndCommand can detect creates. Do not Snapshot appearance
+        // for every object here (was O(n) allocs per BeginCommand and unused - MaterialCapture
+        // diffs session baselines for 1C). Modeling zero-lag: BeginCommand must stay cheap.
         var ids = new HashSet<Guid>();
-        var appearance = new Dictionary<Guid, Dictionary<string, string>>();
         foreach (var obj in e.Document.Objects.GetObjectList(ObjectType.AnyObject))
         {
             if (obj.IsDeleted) continue;
             ids.Add(obj.Id);
-            appearance[obj.Id] = AppearanceState.Snapshot(obj);
         }
         session.PreCommandObjectIds = ids;
-        session.PreCommandAppearance = appearance;
+        session.PreCommandAppearance = null;
     }
 
     private static void OnBeforeTransformObjects(object? sender, RhinoTransformObjectsEventArgs e)
@@ -1114,7 +1112,7 @@ public static class CaptureService
             SelfLearnService.ListRecordIds(projectId).Count,
             geometryRecoverable);
 
-        // Journal-first: panel now; viewport PNG after flush (needs Core record). Ground truth on Idle.
+        // Journal-first: ground truth on Idle; History refreshes after debounced flush (not per Extrude).
         if (!submit.Queued)
             PostRecordWorkService.Schedule(doc, session, client, recordId, recordLabel);
         else

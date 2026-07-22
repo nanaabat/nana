@@ -47,6 +47,16 @@ public static class SaveSyncService
             Sync(doc, client, session);
             EnsureVaultHomeOnSave(doc, session, client);
             MaybeSyncVaultTitle(session, doc);
+            // Same tip mirror as normal overwrite - first Save must unlock Chronicle Download.
+            if (EsiPlatformClient.IsConfigured && !string.IsNullOrEmpty(session.ProjectId))
+            {
+                TipCadUploadService.UploadTipCadFireAndForget(
+                    session,
+                    doc: null,
+                    session.SyncedRecordId ?? session.TimelineHead,
+                    ConnectService.VaultTitleFromDocument(doc),
+                    preferSavedSheetPath: doc.Path);
+            }
             return;
         }
 

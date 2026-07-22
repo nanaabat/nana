@@ -317,9 +317,9 @@ export function ChronicleMachineDisplay({
         </p>
         {!demoMode && !frame.canDownload ? (
           <p className="esi-tm-machine__readout-copy">
-            Exact CAD is not on web yet. In Rhino (Echo 1.5.64+): stay connected, then Save or Seal
-            (tip upload runs in the background and never during Extrude/Move). Refresh this page
-            after a few seconds.
+            Exact CAD is not on web yet. In Rhino (Echo 1.5.74+): stay signed in, then Save the
+            .3dm or Seal. Watch the Rhino command line for &quot;tip CAD mirrored&quot; (or a
+            tip CAD error). Refresh this page after that line appears.
           </p>
         ) : null}
         <div className="esi-tm-machine__readout-actions">
