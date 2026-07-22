@@ -22,6 +22,10 @@ export const ESI_EMAIL = {
   logoUrlLightShell: `${ESI_MAIN_WEB_URL}/brand/esi-e-iso-transparent-dark.png`,
   logoUrlDarkShell: `${ESI_MAIN_WEB_URL}/brand/esi-e-iso-transparent-light.png`,
   social: {
+    explore: {
+      line: "Get seen and browse other creatives on Explore",
+      href: `${ESI_MAIN_WEB_URL}/explore`,
+    },
     instagram: {
       /** Full footer line (benefit copy + handle). */
       line: "New features and connect with users @esi.ii.i",
@@ -127,8 +131,9 @@ export function emailCta(
 }
 
 export function emailSocialText(): string {
-  const { instagram, blog, youtube } = ESI_EMAIL.social;
-  return `${instagram.line} · ${blog.line} · ${youtube.line}
+  const { explore, instagram, blog, youtube } = ESI_EMAIL.social;
+  return `${explore.line} · ${instagram.line} · ${blog.line} · ${youtube.line}
+${explore.href}
 ${instagram.href}
 ${blog.href}
 ${youtube.href}`;
@@ -148,7 +153,7 @@ function brandHeaderHtml(theme: EsiEmailTheme): string {
 
 function socialFooterHtml(theme: EsiEmailTheme): string {
   const C = palette(theme);
-  const { instagram, blog, youtube } = ESI_EMAIL.social;
+  const { explore, instagram, blog, youtube } = ESI_EMAIL.social;
   const logo = brandLogoUrl(theme);
 
   const row = (href: string, line: string) =>
@@ -165,6 +170,7 @@ function socialFooterHtml(theme: EsiEmailTheme): string {
         <img src="${escHtml(logo)}" width="28" height="28" alt="Esi" style="display:block;border:0;outline:none;width:28px;height:28px;" />
       </a>
       <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;">
+        ${row(explore.href, explore.line)}
         ${row(instagram.href, instagram.line)}
         ${row(blog.href, blog.line)}
         ${row(youtube.href, youtube.line)}
@@ -188,7 +194,7 @@ export type EsiEmailLayoutInput = {
   bodyHtml: string;
   /** Sign-off line; default "Esi" */
   signOff?: string;
-  /** Include Instagram / blog / YouTube footer (default true for outbound) */
+  /** Include Explore / Instagram / blog / YouTube footer (default true for outbound) */
   includeSocial?: boolean;
   /** light = white field + soft gray footer; dark kept for rare internal mail */
   theme?: EsiEmailTheme;
