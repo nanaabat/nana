@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -68,7 +68,7 @@ internal static class TipCadUploadService
         if (doc is null)
         {
             RhinoApp.InvokeOnUiThread(new Action(() =>
-                OooLog.Info(
+                OooLog.Debug(
                     "OOO: tip CAD waiting - Untitled needs an open Rhino document to export.")));
             return;
         }
@@ -160,13 +160,13 @@ internal static class TipCadUploadService
             var opts = new FileWriteOptions { SuppressDialogBoxes = true };
             if (!activeDoc.Write3dmFile(tmp, opts) || !File.Exists(tmp))
             {
-                OooLog.Info("OOO: tip CAD Untitled export failed (Write3dmFile).");
+                OooLog.Debug("OOO: tip CAD Untitled export failed (Write3dmFile).");
                 return;
             }
         }
         catch (Exception ex)
         {
-            OooLog.Info($"OOO: tip CAD Untitled export failed - {ex.Message}");
+            OooLog.Debug($"OOO: tip CAD Untitled export failed - {ex.Message}");
             try { if (File.Exists(tmp)) File.Delete(tmp); } catch { /* ignore */ }
             return;
         }
@@ -261,7 +261,7 @@ internal static class TipCadUploadService
                     if (info.Length > MaxTipBytes)
                     {
                         RhinoApp.InvokeOnUiThread(new Action(() =>
-                            OooLog.Info(
+                            OooLog.Debug(
                                 $"OOO: tip CAD skip - file is {info.Length / (1024 * 1024)} MB "
                                 + "(max 80 MB). Use Desktop GOS Seal for larger sheets.")));
                     }
@@ -286,7 +286,7 @@ internal static class TipCadUploadService
                 catch (Exception ex)
                 {
                     RhinoApp.InvokeOnUiThread(new Action(() =>
-                        OooLog.Info($"OOO: tip CAD read failed - {ex.Message}")));
+                        OooLog.Debug($"OOO: tip CAD read failed - {ex.Message}")));
                     return;
                 }
 
@@ -306,7 +306,7 @@ internal static class TipCadUploadService
                 if (string.IsNullOrWhiteSpace(esiProjectId))
                 {
                     RhinoApp.InvokeOnUiThread(new Action(() =>
-                        OooLog.Info(
+                        OooLog.Debug(
                             "OOO: tip CAD skipped - vault not linked to Esi yet. "
                             + "Run OooConnect, then Save or Seal again.")));
                     return;
@@ -325,7 +325,7 @@ internal static class TipCadUploadService
                     .ConfigureAwait(false);
 
                 RhinoApp.InvokeOnUiThread(new Action(() =>
-                    OooLog.Info(
+                    OooLog.Debug(
                         $"OOO: tip CAD mirrored for Chronicle Download ({filename}).")));
             }
             catch (Exception ex)
@@ -340,7 +340,7 @@ internal static class TipCadUploadService
                     /* ignore */
                 }
                 RhinoApp.InvokeOnUiThread(new Action(() =>
-                    OooLog.Info($"OOO: tip CAD mirror failed - {ex.Message}")));
+                    OooLog.Debug($"OOO: tip CAD mirror failed - {ex.Message}")));
             }
             finally
             {

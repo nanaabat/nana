@@ -62,6 +62,10 @@ async function linkOooEventState(input: {
   });
 }
 
+function isCasSchemaMissing(msg: string): boolean {
+  return /cas_objects|relation .* does not exist|schema cache|PGRST/i.test(msg);
+}
+
 async function resolveCasObject(input: {
   userId: string;
   sha256: string;
@@ -70,6 +74,7 @@ async function resolveCasObject(input: {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) throw new Error("Service role unavailable for tip CAD");
 
+  const fallbackPath = casBlobStorageObjectPath(input.userId, input.sha256);
   const { data: cas, error } = await admin
     .from("cas_objects")
     .select("id, storage_path, byte_size")
@@ -79,7 +84,12 @@ async function resolveCasObject(input: {
     .eq("byte_size", input.byteSize)
     .maybeSingle();
 
-  if (error) throw new Error(error.message);
+  if (error) {
+    if (isCasSchemaMissing(error.message || "")) {
+      return { storagePath: fallbackPath, casObjectId: null };
+    }
+    throw new Error(error.message);
+  }
   if (cas?.storage_path) {
     return {
       storagePath: String(cas.storage_path),
@@ -87,9 +97,22 @@ async function resolveCasObject(input: {
     };
   }
 
-  // CAS row missing but path may already exist from a racing upload.
-  const fallbackPath = casBlobStorageObjectPath(input.userId, input.sha256);
+  // CAS row missing but path may already exist from a racing upload / schema-less host.
   return { storagePath: fallbackPath, casObjectId: null };
+}
+
+/** Confirm tip bytes landed in Storage even when cas_objects is unavailable. */
+async function assertTipBlobInStorage(storagePath: string): Promise<void> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) throw new Error("Service role unavailable for tip CAD");
+  const parent = storagePath.split("/").slice(0, -1).join("/");
+  const leaf = storagePath.split("/").pop() || "";
+  const { data: listed, error } = await admin.storage.from("state-files").list(parent, { limit: 500 });
+  if (error) throw new Error(`Tip storage check failed: ${error.message}`);
+  const row = (listed ?? []).find((f) => f.name === leaf);
+  if (!row) {
+    throw new Error("Tip CAD blob not found in storage. Retry Seal/Save after Connect.");
+  }
 }
 
 /**
@@ -143,7 +166,7 @@ async function insertTipCadState(input: {
   });
   if (stateErr) throw new Error(stateErr.message);
 
-  const { error: fileErr } = await admin.from("state_files").insert({
+  const fileRow: Record<string, unknown> = {
     id: crypto.randomUUID(),
     state_id: stateId,
     storage_path: input.storagePath,
@@ -151,11 +174,17 @@ async function insertTipCadState(input: {
     file_size_bytes: input.byteSize,
     sha256: input.sha256,
     hash_algo: "sha256",
-    cas_object_id: input.casObjectId,
     mime_type: input.mime,
     artifact_role: "primary",
     created_at: nowIso,
-  });
+  };
+  if (input.casObjectId) fileRow.cas_object_id = input.casObjectId;
+
+  let { error: fileErr } = await admin.from("state_files").insert(fileRow);
+  if (fileErr && /cas_object_id/i.test(fileErr.message || "")) {
+    delete fileRow.cas_object_id;
+    ({ error: fileErr } = await admin.from("state_files").insert(fileRow));
+  }
   if (fileErr) throw new Error(fileErr.message);
 
   return stateId;
@@ -201,8 +230,12 @@ async function ensureCasBytes(input: {
     storage_path: path,
     mime_type: input.mime,
   });
-  if (insErr && !/duplicate key|unique/i.test(insErr.message || "")) {
-    throw new Error(insErr.message);
+  if (insErr) {
+    const msg = String(insErr.message || "");
+    if (isCasSchemaMissing(msg) || /row-level security/i.test(msg)) {
+      return { storagePath: path, casObjectId: null };
+    }
+    if (!/duplicate key|unique/i.test(msg)) throw new Error(msg);
   }
 
   const again = await resolveCasObject({
@@ -210,7 +243,7 @@ async function ensureCasBytes(input: {
     sha256: input.sha256,
     byteSize: input.byteSize,
   });
-  return again.casObjectId ? again : { storagePath: path, casObjectId };
+  return again.casObjectId ? again : { storagePath: path, casObjectId: null };
 }
 
 export async function uploadTipCadCommit(input: {
@@ -262,11 +295,9 @@ export async function uploadTipCadCommit(input: {
       sha256,
       byteSize,
     });
-    if (!cas.casObjectId && !cas.storagePath) {
-      throw new Error("CAS object for this tip hash was not found. Upload via /api/cas/presign first.");
-    }
-    storagePath = cas.storagePath;
+    storagePath = cas.storagePath || casBlobStorageObjectPath(input.user.id, sha256);
     casObjectId = cas.casObjectId;
+    await assertTipBlobInStorage(storagePath);
   } else {
     throw new Error("tip CAD requires tip bytes or cas sha256 + byte_size");
   }

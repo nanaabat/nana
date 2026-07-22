@@ -98,8 +98,17 @@ export async function POST(request: Request) {
     });
   }
 
+  // Bytes are already in Storage. If cas_objects is missing on this host, still succeed
+  // so tip-cad / commits can attach state_files by storage_path.
   if (/cas_objects|relation .* does not exist|schema cache|PGRST/i.test(readMsg)) {
-    return NextResponse.json({ error: "CAS schema not available" }, { status: 503 });
+    return NextResponse.json({
+      ok: true,
+      already_registered: false,
+      cas_schema_missing: true,
+      cas_object_id: null,
+      storage_path: objectPath,
+      filename,
+    });
   }
 
   const casObjectId = crypto.randomUUID();
@@ -133,6 +142,16 @@ export async function POST(request: Request) {
           storage_path: String(again.storage_path || objectPath),
         });
       }
+    }
+    if (/cas_objects|relation .* does not exist|schema cache|PGRST|row-level security/i.test(msg)) {
+      return NextResponse.json({
+        ok: true,
+        already_registered: false,
+        cas_schema_missing: true,
+        cas_object_id: null,
+        storage_path: objectPath,
+        filename,
+      });
     }
     return NextResponse.json({ error: msg }, { status: 500 });
   }

@@ -124,27 +124,7 @@ internal static class EsiRecordSyncService
                     OooLog.Debug($"OOO: Esi moment mirror skipped - {momentEx.Message}");
                 }
 
-                // Keep Chronicle Download current: mirror tip .3dm after each History sync.
-                // Saved sheets: disk read only. Untitled: Idle temp Write3dm (never mid-command).
-                try
-                {
-                    RhinoApp.InvokeOnUiThread(new Action(() =>
-                    {
-                        var active = DocumentSession.ForDocument(docSerial);
-                        var activeDoc = RhinoDoc.FromRuntimeSerialNumber(docSerial);
-                        TipCadUploadService.UploadTipCadFireAndForget(
-                            active,
-                            activeDoc,
-                            capturedRecordId,
-                            label,
-                            preferSavedSheetPath: active.ConnectedDocumentPath);
-                    }));
-                }
-                catch
-                {
-                    /* tip mirror must not break sync */
-                }
-
+                // Tip CAD mirror is Seal/Save only (never after each Extrude / History row).
                 OooLog.Debug($"OOO: Esi history synced ({capturedRecordId})");
             }
             catch (HttpRequestException ex)
