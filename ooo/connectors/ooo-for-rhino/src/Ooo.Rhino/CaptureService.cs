@@ -989,9 +989,8 @@ public static class CaptureService
                 commandName,
                 reshapeOrIdleObserved: true)
             : BuildBatchLabel(action, labels);
-        var recordId = CoreWatchService.IsCoreDown || CaptureJournal.PendingCount(projectId) > 0
-            ? RecordBuilder.MintLocalRecordId()
-            : RecordBuilder.MintRecordId();
+        // Journal-first: local ids until flush remaps (never wait on Core mint).
+        var recordId = RecordBuilder.MintLocalRecordId();
         var payload = RecordBuilder.SpatialBatch(
             projectId,
             recordId,
@@ -1029,8 +1028,8 @@ public static class CaptureService
             var nodeId = resolved.NodeId;
             ObjectRegistry.RegisterFromDocumentPose(session, obj, nodeId, recordId);
             MaterialCaptureService.SeedFingerprint(session, obj, nodeId);
-            if (!submit.Queued)
-                SeedGeometryShape(doc, session, client, obj, nodeId);
+            // Local pool seed only (CorePoolUpload is background). Always run when queued.
+            SeedGeometryShape(doc, session, client, obj, nodeId);
         }
 
         // Revived objects (Undo of a delete/boolean): undo their death but KEEP their original birth
@@ -1104,21 +1103,22 @@ public static class CaptureService
         if (!submit.Queued)
             TimelineRepair.LearnFromUndo(doc, session, client, observedCommand, revivedGuids, createdGuids);
 
-        // Durability before the next command: connected sessions must snapshot geometry now, not on a
-        // later idle tick (crash between record and idle used to leave labels-only recover).
-        var geometryRecoverable = submit.Queued
-            || SelfLearnService.CaptureGroundTruth(doc, session, client, recordId);
+        // Ground truth on Idle only (modeling zero-lag). Local create seeds cover crash window for new objs.
+        var geometryRecoverable = SelfLearnService.HasRecoverableGeometry(projectId, recordId)
+            || creates.Count > 0
+            || modifies.Count > 0
+            || moves.Count > 0;
         SessionJournal.TouchAfterRecord(
             projectId,
             head,
             SelfLearnService.ListRecordIds(projectId).Count,
             geometryRecoverable);
 
-        // History panel + viewport PNG refresh on Idle (never stall the next Extrude / Move).
+        // Journal-first: panel now; viewport PNG after flush (needs Core record). Ground truth on Idle.
         if (!submit.Queued)
             PostRecordWorkService.Schedule(doc, session, client, recordId, recordLabel);
         else
-            PostRecordWorkService.SchedulePanelRefreshOnly(doc, session);
+            PostRecordWorkService.ScheduleAfterQueuedCapture(doc, session, client, recordId);
 
         return true;
     }

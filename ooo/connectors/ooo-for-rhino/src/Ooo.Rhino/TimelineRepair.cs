@@ -88,7 +88,8 @@ internal static class TimelineRepair
     }
 
     /// <summary>
-    /// Before recording a remove, ensure Core knows about those nodes so delete/land replay stays consistent.
+    /// Pre-remove create repair used to PullConfiguration + sync-submit on EndCommand (Delete/Boolean lag).
+    /// Journal order already preserves create-before-remove for normal capture; skip network here.
     /// </summary>
     internal static string EnsureCreatesBeforeRemove(
         RhinoDoc doc,
@@ -97,23 +98,11 @@ internal static class TimelineRepair
         string head,
         IReadOnlyList<Guid> removedGuids)
     {
-        if (removedGuids.Count == 0 || string.IsNullOrEmpty(head)) return head;
-
-        var projectId = session.ProjectId!;
-        var alive = AliveNodesAt(client, session, projectId, head);
-        var missing = new List<Guid>();
-        foreach (var id in removedGuids)
-        {
-            if (!session.TryGetObject(id, out var st) || string.IsNullOrEmpty(st.NodeId)) continue;
-            if (!alive.Contains(st.NodeId))
-                missing.Add(id);
-        }
-
-        if (missing.Count == 0) return head;
-
-        var newHead = SyncMissingCreatesToCore(
-            doc, session, client, head, head, missing, "History repair (pre-remove)");
-        return newHead ?? head;
+        _ = doc;
+        _ = session;
+        _ = client;
+        _ = removedGuids;
+        return head;
     }
 
     /// <summary>

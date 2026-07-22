@@ -1,0 +1,31 @@
+---
+description: Hard rule - OOO capture must never lag Rhino between geometry builds
+alwaysApply: true
+---
+
+# Modeling path = 0 seconds lag (hard lock)
+
+**Invariant:** With OOO connected, time from one finished geometry build to the next (Extrude, Scale1D, Move, Boolean, etc.) must feel like native Rhino. Capture may not add a perceptible wait. Target: **0 seconds** of OOO-caused stall on the command path.
+
+## Never on EndCommand / UI thread (sync)
+
+Do **not** block the modeling path on:
+
+1. Core HTTP (`SubmitRecord`, `GetHistory`, `PullConfiguration`, `ResolveNode`, `PoolPut`, vault lookup)
+2. Esi HTTP (chronicle, tip CAD, viewport PNG, CAS)
+3. `Write3dm` / tip CAD export
+4. Full-document ground-truth Dup+Serialize (SelfLearn) when it can run on Idle
+5. History panel rebuild or viewport capture upload
+
+## Required pattern
+
+1. **Local first:** diff + build payload + journal (or local pool seed) only.
+2. **Background next:** `CaptureJournalFlushService`, Idle `PostRecordWorkService`, tip CAD on Seal/Save only.
+3. **Session tip only** for past-edit detection on EndCommand (no tip refresh RTT per command).
+4. Mist / History / Chronicle may lag seconds behind; the canvas must not.
+
+## If you add capture work
+
+Ask: "Does Extrude/Scale wait on this?" If yes, move it to Idle, `Task.Run`, or the journal flush timer. Prefer extending `OfflineRecordSubmit` journal-first over sync `GetAwaiter().GetResult()`.
+
+Canonical hosts: Rhino (primary), then Revit / Illustrator adapters that share Ooo.Client.

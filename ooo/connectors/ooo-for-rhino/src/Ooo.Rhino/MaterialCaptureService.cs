@@ -160,9 +160,7 @@ public static class MaterialCaptureService
         session.TimelineId = target.Timeline;
 
         var projectId = session.ProjectId!;
-        var recordId = CoreWatchService.IsCoreDown || CaptureJournal.PendingCount(projectId) > 0
-            ? RecordBuilder.MintLocalRecordId()
-            : RecordBuilder.MintRecordId();
+        var recordId = RecordBuilder.MintLocalRecordId();
         var count = materials.Count + modifies.Count;
         var baseLabel = labels.Count == 1 ? $"Appearance: {labels[0]}" : $"Appearance ({count} items)";
         if (modifies.Count > 0 && materials.Count == 0)
@@ -200,7 +198,7 @@ public static class MaterialCaptureService
         if (!submit.Queued)
             PostRecordWorkService.Schedule(doc, session, client, recordId, label);
         else
-            PostRecordWorkService.SchedulePanelRefreshOnly(doc, session);
+            PostRecordWorkService.ScheduleAfterQueuedCapture(doc, session, client, recordId);
     }
 
     /// <summary>
