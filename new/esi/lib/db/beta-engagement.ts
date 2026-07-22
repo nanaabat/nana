@@ -1,5 +1,6 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { listAcceptedTestersWithReportCounts } from "@/lib/db/beta-tester-profiles";
+import { normalizeCommandName } from "@/lib/analytics/allowed-events";
 import { etWeekStart } from "@/lib/issues/et-time";
 import type { TestWindow } from "@/lib/beta/join-beta-program";
 
@@ -51,6 +52,10 @@ export type TesterEngagement = {
   lovesMost: string[];
   /** Echo / Rhino event breakdown 7d */
   echoEvents7d: Record<string, number>;
+  /** Top Rhino / host commands in 7d (from moments + command.used) */
+  topCommands7d: { command: string; count: number }[];
+  /** stripe | complimentary | trial | none */
+  accessKind: "stripe" | "complimentary" | "trial" | "none";
   /** Memory / process saved */
   vaultCount: number;
   commitCount: number;
@@ -109,6 +114,8 @@ function emptyEngagement(
     productViews7d: {},
     lovesMost: [],
     echoEvents7d: {},
+    topCommands7d: [],
+    accessKind: "none",
     vaultCount: 0,
     commitCount: 0,
     storageBytes: 0,
@@ -282,11 +289,13 @@ async function computeTesterEngagementLive(limit = 300): Promise<TesterEngagemen
     userIds.length
       ? admin
           .from("ooo_moments")
-          .select("owner_id, recorded_at")
+          .select("owner_id, command, recorded_at")
           .in("owner_id", userIds)
           .gte("recorded_at", since7d)
           .limit(5000)
-      : emptyUser([] as { owner_id: string; recorded_at: string }[]),
+      : emptyUser(
+          [] as { owner_id: string; command: string | null; recorded_at: string }[],
+        ),
     userIds.length
       ? admin
           .from("ooo_moments")
@@ -310,8 +319,17 @@ async function computeTesterEngagementLive(limit = 300): Promise<TesterEngagemen
           }[],
         ),
     userIds.length
-      ? admin.from("user_subscriptions").select("user_id, status").in("user_id", userIds)
-      : emptyUser([] as { user_id: string; status: string }[]),
+      ? admin
+          .from("user_subscriptions")
+          .select("user_id, status, stripe_subscription_id")
+          .in("user_id", userIds)
+      : emptyUser(
+          [] as {
+            user_id: string;
+            status: string;
+            stripe_subscription_id: string | null;
+          }[],
+        ),
     userIds.length
       ? admin
           .from("projects")
@@ -400,7 +418,15 @@ async function computeTesterEngagementLive(limit = 300): Promise<TesterEngagemen
   }
 
   const echoEvents = new Map<string, Record<string, number>>();
+  const commandCounts = new Map<string, Map<string, number>>();
   const lastEvent = new Map<string, string>();
+  const bumpCmd = (email: string, raw: unknown) => {
+    const cmd = normalizeCommandName(raw);
+    if (!cmd) return;
+    const m = commandCounts.get(email) ?? new Map();
+    m.set(cmd, (m.get(cmd) ?? 0) + 1);
+    commandCounts.set(email, m);
+  };
   for (const row of events ?? []) {
     const email = emailByUser.get(String(row.user_id));
     if (!email) continue;
@@ -450,6 +476,7 @@ async function computeTesterEngagementLive(limit = 300): Promise<TesterEngagemen
     const at = String(row.recorded_at);
     const prev = lastMoment.get(email);
     if (!prev || at > prev) lastMoment.set(email, at);
+    bumpCmd(email, row.command);
   }
 
   const momentsAllCount = new Map<string, number>();
@@ -472,7 +499,13 @@ async function computeTesterEngagementLive(limit = 300): Promise<TesterEngagemen
   }
 
   const subByUser = new Map(
-    (subs ?? []).map((s) => [String(s.user_id), String(s.status)]),
+    (subs ?? []).map((s) => [
+      String(s.user_id),
+      {
+        status: String(s.status),
+        stripe: Boolean(s.stripe_subscription_id),
+      },
+    ]),
   );
 
   type Mem = {
@@ -536,6 +569,15 @@ async function computeTesterEngagementLive(limit = 300): Promise<TesterEngagemen
     const mem = memory.get(t.email);
     const echoBag = echoEvents.get(t.email) ?? {};
     const pv = productViews.get(t.email) ?? {};
+    const topCommands7d = [...(commandCounts.get(t.email) ?? new Map()).entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10)
+      .map(([command, count]) => ({ command, count }));
+    const subMeta = uid ? subByUser.get(uid) : undefined;
+    let accessKind: TesterEngagement["accessKind"] = "none";
+    if (subMeta?.status === "trialing") accessKind = "trial";
+    else if (subMeta?.stripe) accessKind = "stripe";
+    else if (subMeta?.status === "active") accessKind = "complimentary";
 
     // Rank what they "love" / use most: product views + echo events + report products + top surfaces
     const loveScores = new Map<string, number>();
@@ -632,11 +674,13 @@ async function computeTesterEngagementLive(limit = 300): Promise<TesterEngagemen
       echoRecords7d: echoBag["record.submitted"] ?? 0,
       moments7d,
       topSurfaces7d,
-      subscriptionStatus: uid ? subByUser.get(uid) ?? null : null,
+      subscriptionStatus: subMeta?.status ?? null,
       webViews7d: webViews.get(t.email) ?? 0,
       productViews7d: pv,
       lovesMost,
       echoEvents7d: echoBag,
+      topCommands7d,
+      accessKind,
       vaultCount: mem?.vaults ?? 0,
       commitCount: mem?.commits ?? 0,
       storageBytes: mem?.bytes ?? 0,

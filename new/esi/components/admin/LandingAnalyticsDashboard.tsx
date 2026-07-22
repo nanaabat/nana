@@ -5,6 +5,7 @@ import type { LandingAnalyticsSummary } from "@/lib/db/landing-analytics";
 import type { AppAnalyticsSummary } from "@/lib/db/app-analytics";
 import type { BetaMetricsSummary } from "@/lib/db/analytics";
 import { APP_SURFACE_LABELS } from "@/lib/analytics/app-surfaces";
+import { AdminSubscriberActiveness } from "@/components/admin/AdminSubscriberActiveness";
 import "@/app/admin-analytics.css";
 
 type ApiPayload = {
@@ -277,12 +278,23 @@ export function LandingAnalyticsDashboard({
                 Beta funnel
               </h2>
               <div className="esi-admin__beta-grid">
-                <StatCard label="Paying active" value={String(beta.paying_active)} />
+                <StatCard
+                  label="Paid (Stripe)"
+                  value={String(beta.paying_active)}
+                  hint="Active seats with a Stripe subscription"
+                />
+                <StatCard
+                  label="Waived / complimentary"
+                  value={String(beta.complimentary_active ?? 0)}
+                  hint="Active seats without Stripe (hardship / invite)"
+                />
                 <StatCard label="Gross MRR" value={`$${beta.gross_mrr_usd}`} />
                 <StatCard label="Canceled (30d)" value={String(beta.canceled_last_30d)} />
               </div>
             </section>
           ) : null}
+
+          <AdminSubscriberActiveness />
 
           <div className="esi-admin__grid">
             <section className="esi-admin__panel" aria-labelledby="sections-heading">
