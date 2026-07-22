@@ -10,6 +10,10 @@ import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
 import { ZipVaultModal } from "@/components/projects/ZipVaultModal";
 import { TimeMachineEngineDial } from "@/components/studio/TimeMachineEngineDial";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
+import {
+  downloadChronicleExactCad,
+  openChronicleInCad,
+} from "@/lib/ooo/chronicle-exact-download";
 import { formatRelativeTime } from "@/lib/utils/format";
 
 type ChronicleMachineDisplayProps = {
@@ -99,8 +103,15 @@ export function ChronicleMachineDisplay({
   const [forkOpen, setForkOpen] = useState(false);
   const [zipOpen, setZipOpen] = useState(false);
   const [postOpen, setPostOpen] = useState(false);
+  const [downloadBusy, setDownloadBusy] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [downloadNote, setDownloadNote] = useState<string | null>(null);
   const isFeed = variant === "feed";
   const machineClass = `esi-tm-machine${isFeed ? " esi-tm-machine--feed" : ""}${loading ? " esi-tm-machine--loading" : ""}`;
+
+  const frame = frames[index];
+  const count = frames.length;
+  const title = projectTitle || "Vault";
 
   useEffect(() => {
     const strip = filmstripRef.current;
@@ -110,9 +121,10 @@ export function ChronicleMachineDisplay({
     }
   }, [index]);
 
-  const frame = frames[index];
-  const count = frames.length;
-  const title = projectTitle || "Vault";
+  useEffect(() => {
+    setDownloadError(null);
+    setDownloadNote(null);
+  }, [index, frame?.stateId]);
 
   if (loading) {
     return (
@@ -144,6 +156,43 @@ export function ChronicleMachineDisplay({
   const momentHref = demoMode ? "#demo-moment" : `/projects/${projectId}#state-${frame.stateId}`;
   const chronicleHref = demoMode ? "/demo/studio" : `/projects/${projectId}#chronicle`;
   const showBranches = branches.length > 1 && onBranchChange;
+  const downloadLabel = frame.downloadFilename
+    ? `Download ${frame.downloadFilename}`
+    : frame.ext
+      ? `Download .${frame.ext}`
+      : "Download exact CAD";
+
+  async function onDownloadExact() {
+    if (demoMode || downloadBusy) return;
+    setDownloadError(null);
+    setDownloadNote(null);
+    setDownloadBusy(true);
+    try {
+      await downloadChronicleExactCad(frame);
+      setDownloadNote(
+        `Saved ${frame.downloadFilename || frame.filename || "CAD file"} with the original extension.`,
+      );
+    } catch (e) {
+      setDownloadError(e instanceof Error ? e.message : "Download failed");
+    } finally {
+      setDownloadBusy(false);
+    }
+  }
+
+  async function onOpenInCad() {
+    if (demoMode || downloadBusy) return;
+    setDownloadError(null);
+    setDownloadNote(null);
+    setDownloadBusy(true);
+    try {
+      const note = await openChronicleInCad(frame);
+      setDownloadNote(note);
+    } catch (e) {
+      setDownloadError(e instanceof Error ? e.message : "Could not open in CAD");
+    } finally {
+      setDownloadBusy(false);
+    }
+  }
 
   return (
     <div className={machineClass} aria-label={`OOO History for ${title}`}>
@@ -270,6 +319,36 @@ export function ChronicleMachineDisplay({
           <Link href={momentHref} className="esi-workspace__cta esi-workspace__cta--primary">
             {demoMode ? "Preview moment" : "Open moment"}
           </Link>
+          {!demoMode ? (
+            <button
+              type="button"
+              className="esi-workspace__cta esi-workspace__cta--primary"
+              disabled={!frame.canDownload || downloadBusy}
+              title={
+                frame.canDownload
+                  ? `Save the exact host file (${frame.downloadFilename ?? "CAD"})`
+                  : "Exact CAD is not stored on web for this History step yet. Commit / Seal the sheet, or use Open in CAD after a tip upload."
+              }
+              onClick={() => void onDownloadExact()}
+            >
+              {downloadBusy ? "Preparing…" : downloadLabel}
+            </button>
+          ) : null}
+          {!demoMode ? (
+            <button
+              type="button"
+              className="esi-workspace__cta esi-workspace__cta--primary"
+              disabled={downloadBusy}
+              title={
+                frame.canDownload
+                  ? `Download exact CAD, then open in ${frame.openInCadLabel?.replace(/^Open in\s+/i, "") || "CAD"}`
+                  : "Land this History row in your CAD host (Open Exact), or commit a tip file to unlock Download."
+              }
+              onClick={() => void onOpenInCad()}
+            >
+              {downloadBusy ? "Preparing…" : frame.openInCadLabel || "Open in CAD"}
+            </button>
+          ) : null}
           {!frame.isLatest && !demoMode ? (
             <Link href={momentHref} className="esi-workspace__cta">
               Restore
@@ -323,6 +402,16 @@ export function ChronicleMachineDisplay({
             </Link>
           ) : null}
         </div>
+        {downloadError ? (
+          <p className="esi-tm-machine__download-error" role="alert">
+            {downloadError}
+          </p>
+        ) : null}
+        {downloadNote && !downloadError ? (
+          <p className="esi-tm-machine__download-note" role="status">
+            {downloadNote}
+          </p>
+        ) : null}
       </div>
 
       {!demoMode ? (
