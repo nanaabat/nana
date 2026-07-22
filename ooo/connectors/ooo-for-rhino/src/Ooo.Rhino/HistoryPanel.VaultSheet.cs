@@ -118,11 +118,18 @@ public partial class HistoryPanel
             }
             else if (!string.IsNullOrEmpty(currentVault) && seen.Contains(currentVault))
             {
+                // Only select the vault this sheet is actually bound to.
                 _vault.SelectedKey = currentVault;
             }
-            else if (_vault.Items[0] is ListItem first)
+            else
             {
-                _vault.SelectedKey = first.Key;
+                // Never fake-select another linked vault (looks switched when it is not).
+                _vault.Items.Insert(0, new ListItem
+                {
+                    Key = "",
+                    Text = "Pick a vault…",
+                });
+                _vault.SelectedKey = "";
             }
         }
         finally
@@ -312,7 +319,12 @@ public partial class HistoryPanel
     private void OnVaultChanged()
     {
         if (_suppressVault) return;
-        if (_vault.SelectedKey is not { Length: > 0 } vaultId) return;
+        if (_vault.SelectedKey is not { Length: > 0 } vaultId)
+        {
+            // "Pick a vault…" / empty - snap UI back to the bound vault.
+            PopulateVaultAndSheets(DocumentSession.ForDocument(_docSerial));
+            return;
+        }
 
         var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
         if (doc is null) return;
@@ -321,18 +333,32 @@ public partial class HistoryPanel
         if (string.Equals(session.ProjectId, vaultId, StringComparison.Ordinal))
             return;
 
+        var fromId = session.ProjectId;
         _status.Text = $"Opening vault {BranchService.ShortVaultId(vaultId)} on this sheet…";
-        var result = ConnectService.Connect(doc, projectIdOverride: vaultId, quiet: false);
+        ClearLinkedVaultCache();
+        var result = ConnectService.Connect(
+            doc,
+            projectIdOverride: vaultId,
+            quiet: false,
+            explicitVaultPick: true);
+        session = DocumentSession.ForDocument(_docSerial);
         if (result != Result.Success)
         {
-            _status.Text = "Could not switch vault on this sheet.";
+            _status.Text =
+                $"Could not switch to {BranchService.ShortVaultId(vaultId)}. "
+                + (string.IsNullOrEmpty(session.ProjectId)
+                    ? "Run OooConnect."
+                    : $"Still on {BranchService.ShortVaultId(session.ProjectId)}. See command line.");
             PopulateVaultAndSheets(session);
             return;
         }
 
         _status.Text =
-            $"Vault {BranchService.ShortVaultId(vaultId)} on this sheet. "
-            + "Geometry unchanged. Save the .3dm to keep the binding.";
+            $"Vault {BranchService.ShortVaultId(vaultId)} on this sheet"
+            + (string.IsNullOrEmpty(fromId)
+                ? ""
+                : $" (was {BranchService.ShortVaultId(fromId)})")
+            + ". Geometry unchanged. Save the .3dm to keep the binding.";
         RefreshHistory();
     }
 

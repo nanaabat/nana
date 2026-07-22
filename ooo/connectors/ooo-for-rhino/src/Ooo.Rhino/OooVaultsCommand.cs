@@ -93,7 +93,8 @@ public class OooVaultsCommand : Command
         RhinoApp.WriteLine(
             $"OOO: opening vault \"{chosen.Title}\" ({BranchService.ShortVaultId(chosen.VaultId)}) …");
 
-        var connect = ConnectService.Connect(doc, projectIdOverride: chosen.VaultId, quiet: false);
+        var connect = ConnectService.Connect(
+            doc, projectIdOverride: chosen.VaultId, quiet: false, explicitVaultPick: true);
         if (connect != Result.Success)
         {
             RhinoApp.WriteLine("OOO: could not open that vault in this document.");

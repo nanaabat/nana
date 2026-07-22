@@ -11,11 +11,16 @@ namespace Ooo.Rhino;
 /// <summary>Bind a Rhino document to an OOO vault (connect + vault anchor).</summary>
 public static class ConnectService
 {
+    /// <param name="explicitVaultPick">
+    /// True when the user picked a vault (History dropdown / OooVaults). Missing Core shells
+    /// are recreated under the same id; failed switch restores the previous binding.
+    /// </param>
     public static Result Connect(
         RhinoDoc doc,
         string? projectIdOverride = null,
         string? projectNameForCreate = null,
-        bool quiet = false)
+        bool quiet = false,
+        bool explicitVaultPick = false)
     {
         var plugin = OooRhinoPlugin.Instance;
         if (plugin.Client is null)
@@ -214,6 +219,18 @@ public static class ConnectService
             return Result.Failure;
         }
 
+        // Snapshot prior binding so a failed Vault dropdown switch does not wipe Working.
+        var priorProjectId = session.ProjectId;
+        var priorConnectedPath = session.ConnectedDocumentPath;
+        var priorHead = session.TimelineHead;
+        var priorTimeline = session.TimelineId;
+        var priorEsi = session.EsiProjectId;
+        var priorEsiUrl = session.EsiProjectUrl;
+        var priorTitle = session.VaultDisplayTitle;
+        var switchingAway = explicitVaultPick
+            && !string.IsNullOrWhiteSpace(priorProjectId)
+            && !string.Equals(priorProjectId, projectId, StringComparison.Ordinal);
+
         // MEMORY #2: one connected OOO session per vault file path on this machine.
         if (!OfflineGapGuards.TryAcquireInstanceLock(projectId, doc.Path))
             return Result.Failure;
@@ -222,6 +239,14 @@ public static class ConnectService
         session.Actor = Environment.UserName;
         session.LandedRecordId = null;
         session.ViewingRecordId = null;
+        if (switchingAway)
+        {
+            BranchService.ClearPastEditSticky(session);
+            session.TimelineId = "tl_main";
+            session.TimelineHead = null;
+            session.SyncedRecordId = null;
+            session.GenesisRecordId = null;
+        }
 
         try
         {
@@ -252,7 +277,12 @@ public static class ConnectService
                 }
             }
 
-            EnsureGenesisAsync(plugin.Client, session, projectId).GetAwaiter().GetResult();
+            EnsureGenesisAsync(
+                    plugin.Client,
+                    session,
+                    projectId,
+                    allowEmptyRecreate: explicitVaultPick || createdFreshVault)
+                .GetAwaiter().GetResult();
             HistoryResponse history;
             try
             {
@@ -441,10 +471,32 @@ public static class ConnectService
         catch (Exception ex)
         {
             OfflineGapGuards.ReleaseInstanceLock();
-            session.ProjectId = null;
-            session.ConnectedDocumentPath = null;
-            session.TimelineHead = null;
-            if (!quiet) RhinoApp.WriteLine($"OOO connect failed: {ex.Message}");
+            if (switchingAway && !string.IsNullOrWhiteSpace(priorProjectId))
+            {
+                // Keep the sheet on the vault that was working; do not leave ProjectId null.
+                session.ProjectId = priorProjectId;
+                session.ConnectedDocumentPath = priorConnectedPath;
+                session.TimelineHead = priorHead;
+                session.TimelineId = string.IsNullOrWhiteSpace(priorTimeline) ? "tl_main" : priorTimeline!;
+                session.EsiProjectId = priorEsi;
+                session.EsiProjectUrl = priorEsiUrl;
+                session.VaultDisplayTitle = priorTitle;
+                OfflineGapGuards.TryAcquireInstanceLock(priorProjectId!, doc.Path);
+                if (!quiet)
+                {
+                    RhinoApp.WriteLine($"OOO connect failed: {ex.Message}");
+                    RhinoApp.WriteLine(
+                        $"OOO: still on vault {BranchService.ShortVaultId(priorProjectId)} "
+                        + "(switch cancelled). Pick another vault or run OooConnect.");
+                }
+            }
+            else
+            {
+                session.ProjectId = null;
+                session.ConnectedDocumentPath = null;
+                session.TimelineHead = null;
+                if (!quiet) RhinoApp.WriteLine($"OOO connect failed: {ex.Message}");
+            }
             return Result.Failure;
         }
     }
@@ -583,7 +635,11 @@ public static class ConnectService
         }
     }
 
-    internal static async Task EnsureGenesisAsync(OooHttpClient client, DocumentSession session, string projectId)
+    internal static async Task EnsureGenesisAsync(
+        OooHttpClient client,
+        DocumentSession session,
+        string projectId,
+        bool allowEmptyRecreate = false)
     {
         var lookup = await client.TryGetProjectAsync(projectId).ConfigureAwait(false);
         GetProjectResponse project;
@@ -606,12 +662,13 @@ public static class ConnectService
         }
         else if (lookup.NotFound)
         {
-            // Only mint empty storage when Core truly has no folder for this id (redeploy wipe).
+            // Env wipe OR explicit Vault dropdown / OooVaults pick: recreate same id shell.
             // Never invent a *different* project id — that is what looked like "OooConnect erased history".
-            var allowEmpty = string.Equals(
-                Environment.GetEnvironmentVariable("OOO_ALLOW_EMPTY_RECREATE"),
-                "1",
-                StringComparison.Ordinal);
+            var allowEmpty = allowEmptyRecreate
+                || string.Equals(
+                    Environment.GetEnvironmentVariable("OOO_ALLOW_EMPTY_RECREATE"),
+                    "1",
+                    StringComparison.Ordinal);
             if (!allowEmpty)
             {
                 throw new InvalidOperationException(
@@ -619,11 +676,15 @@ public static class ConnectService
                     + "Refusing to start an empty timeline (that looks like lost History). "
                     + "Confirm this PC points at the same Core as when you recorded "
                     + "(tryesi.com → ooo-esi-main vs staging → ooo-esi-test), "
+                    + "pick the vault again from the Vault dropdown to recreate an empty shell, "
                     + "or set OOO_ALLOW_EMPTY_RECREATE=1 once if Core disk was intentionally wiped.");
             }
 
             RhinoApp.WriteLine(
-                $"OOO: vault {projectId} missing on Core — OOO_ALLOW_EMPTY_RECREATE=1, creating empty shell.");
+                allowEmptyRecreate
+                    ? $"OOO: vault {BranchService.ShortVaultId(projectId)} missing on Core - "
+                      + "recreating empty shell for this Vault pick (same id)."
+                    : $"OOO: vault {projectId} missing on Core — OOO_ALLOW_EMPTY_RECREATE=1, creating empty shell.");
             var created = await client.CreateProjectAsync("rhino-session", projectId).ConfigureAwait(false);
             if (!string.Equals(created.ProjectId, projectId, StringComparison.Ordinal))
             {
