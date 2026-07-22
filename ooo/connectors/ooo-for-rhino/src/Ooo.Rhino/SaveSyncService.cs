@@ -48,7 +48,15 @@ public static class SaveSyncService
         // Normal overwrite of the same file.
         Sync(doc, client, session);
         if (EsiPlatformClient.IsConfigured && !string.IsNullOrEmpty(session.ProjectId))
+        {
             EsiPlatformClient.SyncVaultTitleFireAndForget(session.ProjectId, ConnectService.VaultTitleFromDocument(doc));
+            // Keep Chronicle tip CAD current so web Download gets the exact saved .3dm.
+            TipCadUploadService.UploadTipCadFireAndForget(
+                session,
+                doc,
+                session.SyncedRecordId ?? session.TimelineHead,
+                ConnectService.VaultTitleFromDocument(doc));
+        }
     }
 
     private static void Sync(RhinoDoc doc, OooHttpClient client, DocumentSession session)

@@ -21,6 +21,8 @@ public sealed class DocumentSession
     public string? TimelineHead { get; set; }
     public string? GenesisRecordId { get; set; }
     public string? SyncedRecordId { get; set; }
+    /// <summary>SHA-256 of last tip .3dm uploaded to Esi (Chronicle Download). Skip re-upload when unchanged.</summary>
+    public string? LastUploadedTipCadHash { get; set; }
     public string Actor { get; set; } = Environment.UserName;
     /// <summary>Active Mist canvas session id (eng: live session).</summary>
     public string? MistLiveSessionId { get; set; }

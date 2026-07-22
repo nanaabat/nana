@@ -327,7 +327,7 @@ export function ChronicleMachineDisplay({
               title={
                 frame.canDownload
                   ? `Save the exact host file (${frame.downloadFilename ?? "CAD"})`
-                  : "Exact CAD is not stored on web for this History step yet. Commit / Seal the sheet, or use Open in CAD after a tip upload."
+                  : "No tip CAD on web yet. In Rhino: Save the .3dm (or Seal) while connected — then Download works here."
               }
               onClick={() => void onDownloadExact()}
             >

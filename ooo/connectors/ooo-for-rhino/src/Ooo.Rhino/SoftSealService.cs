@@ -43,7 +43,8 @@ internal static class SoftSealService
         SealPromise? promise = null,
         RhinoDoc? doc = null)
     {
-        if (!OooRhinoFeature.LandEnabled) return false;
+        // Echo Land or Solo ORWD (Accept → Seal moments without Echo Capture).
+        if (!OooRhinoFeature.LandEnabled && !OooRhinoFeature.ForwardEnabled) return false;
         if (string.IsNullOrWhiteSpace(session.ProjectId)) return false;
         if (string.IsNullOrWhiteSpace(recordId)) return false;
 
@@ -110,6 +111,9 @@ internal static class SoftSealService
             session.Actor,
             pinStatus,
             coreMarkerId);
+
+        // Exact .3dm for Chronicle web Download / Open in CAD (tip primary on Esi).
+        TipCadUploadService.UploadTipCadFireAndForget(session, doc, recordId, entry.Name);
 
         // Keep Chronicle moment mirror for older surfaces.
         EsiPlatformClient.SyncMomentFireAndForget(
