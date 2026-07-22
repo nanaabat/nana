@@ -10,7 +10,7 @@ namespace Ooo.Rhino;
 /// <summary>
 /// Background tip CAD mirror for Chronicle Download.
 /// Never Write3dm / never block Save or modeling: only reads the already-saved
-/// sheet from disk on a worker thread, then CAS-uploads if the file changed.
+/// sheet from disk on a worker thread, then CAS-uploads if the file or tip record changed.
 /// </summary>
 internal static class TipCadUploadService
 {
@@ -38,18 +38,23 @@ internal static class TipCadUploadService
 
         if (string.IsNullOrWhiteSpace(sheetPath))
         {
-            // Untitled / unsaved: skip. Do not export a second .3dm (lags Rhino).
+            // Untitled / unsaved: Chronicle Download needs a real file on disk.
+            RhinoApp.InvokeOnUiThread(new Action(() =>
+                OooLog.Info(
+                    "OOO: tip CAD skipped - save the .3dm to disk (File > Save), "
+                    + "then Save or Seal again for Chronicle Download.")));
             return;
         }
 
         var vaultId = session.ProjectId!;
         var sessionEsi = session.EsiProjectId;
         var filename = Path.GetFileName(sheetPath!) ?? "tip.3dm";
-        var record = recordId;
+        var record = string.IsNullOrWhiteSpace(recordId) ? null : recordId!.Trim();
         var msg = string.IsNullOrWhiteSpace(label)
             ? $"Tip CAD {filename}"
             : $"Tip CAD: {label}";
         var lastHash = session.LastUploadedTipCadHash;
+        var lastRecord = session.LastUploadedTipCadRecordId;
         var docTitle = string.IsNullOrWhiteSpace(label) ? filename : label!;
 
         // One background upload at a time per process (Save spam must not stack).
@@ -85,11 +90,14 @@ internal static class TipCadUploadService
 
                 // Cheap fingerprint before reading megabytes.
                 var fingerprint = $"{info.Length}:{info.LastWriteTimeUtc.Ticks}";
-                if (string.Equals(lastHash, fingerprint, StringComparison.Ordinal)
-                    || string.Equals(session.LastUploadedTipCadHash, fingerprint, StringComparison.Ordinal))
-                {
-                    return;
-                }
+                var sameFile = string.Equals(lastHash, fingerprint, StringComparison.Ordinal)
+                    || string.Equals(session.LastUploadedTipCadHash, fingerprint, StringComparison.Ordinal);
+                var sameRecord = string.IsNullOrWhiteSpace(record)
+                    || string.Equals(lastRecord, record, StringComparison.Ordinal)
+                    || string.Equals(session.LastUploadedTipCadRecordId, record, StringComparison.Ordinal);
+
+                // Skip only when file and tip record are unchanged.
+                if (sameFile && sameRecord) return;
 
                 byte[] tipBytes;
                 try
@@ -127,6 +135,7 @@ internal static class TipCadUploadService
 
                 // Mark stamp before upload so a second Save during upload is a no-op.
                 session.LastUploadedTipCadHash = fingerprint;
+                session.LastUploadedTipCadRecordId = record;
                 session.EsiProjectId = esiProjectId;
 
                 await EsiPlatformClient.UploadTipCadAsync(
@@ -144,7 +153,15 @@ internal static class TipCadUploadService
             catch (Exception ex)
             {
                 // Clear stamp so the next Save retries.
-                try { session.LastUploadedTipCadHash = null; } catch { /* ignore */ }
+                try
+                {
+                    session.LastUploadedTipCadHash = null;
+                    session.LastUploadedTipCadRecordId = null;
+                }
+                catch
+                {
+                    /* ignore */
+                }
                 RhinoApp.InvokeOnUiThread(new Action(() =>
                     OooLog.Info($"OOO: tip CAD mirror failed - {ex.Message}")));
             }
