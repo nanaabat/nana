@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using Eto.Forms;
 using Ooo.Client;
@@ -15,8 +14,8 @@ public partial class HistoryPanel
     private readonly DropDown _vault = new()
     {
         ToolTip =
-            "Vault (many sheets). Pick an existing vault, or use New / Rename / Link folder. "
-            + "Sheet name is always the CAD filename.",
+            "Vault (many sheets). Pick a vault, then choose NewSheet (this canvas) or ExistingSheet "
+            + "(.3dm in a new Rhino). Or use New / Rename / Link folder.",
     };
     private readonly DropDown _sheet = new()
     {
@@ -175,18 +174,29 @@ public partial class HistoryPanel
             _sheet.Items.Clear();
 
             var vaultId = session.ProjectId;
+            var sheets = VaultAreaService.ListSheetsForVault(
+                vaultId, docPath, session.ConnectedDocumentPath);
+
             if (string.IsNullOrWhiteSpace(docPath))
             {
                 _sheet.Items.Add(new ListItem
                 {
                     Key = SheetCurrentKey,
-                    Text = "This sheet (unsaved)",
+                    Text = "This sheet (unsaved / new)",
                 });
+                foreach (var s in sheets)
+                {
+                    _sheet.Items.Add(new ListItem
+                    {
+                        Key = s.Path,
+                        Text = s.Label,
+                    });
+                }
+
                 _sheet.SelectedKey = SheetCurrentKey;
             }
             else
             {
-                var sheets = VaultAnchor.FindLocalSheets(docPath, vaultId);
                 var currentFull = Path.GetFullPath(docPath);
                 var foundCurrent = false;
                 foreach (var s in sheets)
@@ -367,8 +377,40 @@ public partial class HistoryPanel
 
         var fromId = session.ProjectId;
         var pickTitle = TitleFromVaultDropdown(vaultId);
+        var nearPath = !string.IsNullOrWhiteSpace(doc.Path)
+            ? doc.Path
+            : session.ConnectedDocumentPath;
+
+        var sheetChoice = VaultAreaService.PromptSheetForVaultPick(
+            vaultId, nearPath, out var existingSheetPath);
+        if (sheetChoice == VaultAreaService.VaultSheetChoice.Cancel)
+        {
+            _status.Text = "Vault switch cancelled.";
+            PopulateVaultAndSheets(session);
+            return;
+        }
+
+        if (sheetChoice == VaultAreaService.VaultSheetChoice.ExistingSheet)
+        {
+            if (string.IsNullOrWhiteSpace(existingSheetPath)
+                || !VaultAreaService.TryLaunchRhinoForSheet(existingSheetPath!))
+            {
+                _status.Text = "Could not open existing sheet in a new Rhino.";
+                PopulateVaultAndSheets(session);
+                return;
+            }
+
+            // Geometry hard lock: this canvas stays on its current vault.
+            _status.Text =
+                $"Opened sheet {Path.GetFileName(existingSheetPath)} in a new Rhino for vault "
+                + $"{BranchService.ShortVaultId(vaultId)}. This canvas unchanged.";
+            PopulateVaultAndSheets(session);
+            return;
+        }
+
         _status.Text =
-            $"Opening vault {(string.IsNullOrWhiteSpace(pickTitle) ? BranchService.ShortVaultId(vaultId) : pickTitle)}…";
+            $"Opening vault {(string.IsNullOrWhiteSpace(pickTitle) ? BranchService.ShortVaultId(vaultId) : pickTitle)} "
+            + "on this sheet…";
         ClearLinkedVaultCache();
         var result = ConnectService.Connect(
             doc,
@@ -393,7 +435,7 @@ public partial class HistoryPanel
 
         var shown = ResolveVaultDisplayTitle(session, doc, doc?.Path);
         _status.Text =
-            $"Vault \"{shown}\" ({BranchService.ShortVaultId(vaultId)}) on this sheet"
+            $"Vault \"{shown}\" ({BranchService.ShortVaultId(vaultId)}) on this sheet (new)"
             + (string.IsNullOrEmpty(fromId)
                 ? ""
                 : $" (was {BranchService.ShortVaultId(fromId)})")
@@ -456,7 +498,7 @@ public partial class HistoryPanel
             return;
         }
 
-        if (!TryLaunchRhinoForSheet(key))
+        if (!VaultAreaService.TryLaunchRhinoForSheet(key))
         {
             _status.Text = "Could not open sheet in a new Rhino. Open the .3dm manually.";
             PopulateVaultAndSheets(DocumentSession.ForDocument(_docSerial));
@@ -467,30 +509,5 @@ public partial class HistoryPanel
             $"Opened sheet {Path.GetFileName(key)} in a new Rhino. "
             + "This canvas unchanged (geometry hard lock).";
         PopulateVaultAndSheets(DocumentSession.ForDocument(_docSerial));
-    }
-
-    private static bool TryLaunchRhinoForSheet(string sheetPath)
-    {
-        try
-        {
-            var dir = RhinoApp.GetExecutableDirectory();
-            var exe = Path.Combine(dir.FullName, "Rhino.exe");
-            if (!File.Exists(exe))
-                exe = Path.Combine(dir.FullName, "Rhino8.exe");
-            if (!File.Exists(exe))
-                return false;
-
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = exe,
-                Arguments = $"\"{sheetPath}\"",
-                UseShellExecute = true,
-            });
-            return true;
-        }
-        catch
-        {
-            return false;
-        }
     }
 }
