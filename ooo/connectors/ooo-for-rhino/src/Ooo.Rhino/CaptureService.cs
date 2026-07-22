@@ -204,8 +204,8 @@ public static class CaptureService
             if (IsUndoLike(e.CommandEnglishName) && session.HistoryPreviewActive)
                 return;
 
-            var clientForGate = OooRhinoPlugin.Instance.Client!;
-            if (!VaultReachability.EnsureReachable(doc, session, clientForGate))
+            // Every Rhino geometry command: never vault-probe Core on EndCommand.
+            if (!VaultReachability.AllowCaptureWithoutNetwork(session))
             {
                 session.ClearPendingCapture();
                 return;

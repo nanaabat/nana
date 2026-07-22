@@ -96,7 +96,7 @@ public static class BranchService
 
     public static bool IsEditingPast(DocumentSession session, OooHttpClient client)
     {
-        // Session-local only on EndCommand (no GetHistory RTT per Extrude/Scale).
+        // Session-local only on EndCommand (no GetHistory RTT for any Rhino geometry command).
         _ = client;
         if (string.IsNullOrWhiteSpace(session.ProjectId)) return false;
         var head = session.TimelineHead;

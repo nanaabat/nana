@@ -358,7 +358,7 @@ public static class ConnectService
             }
 
             WriteVaultAnchor(doc, plugin.Client, projectId, session, quiet, preserveSavedSync: true, esiProjectUrl);
-            VaultReachability.ClearVaultMissing();
+            VaultReachability.MarkReachableOk(projectId);
             DocumentSession.ClearAccessPause();
             if (!quiet)
             {

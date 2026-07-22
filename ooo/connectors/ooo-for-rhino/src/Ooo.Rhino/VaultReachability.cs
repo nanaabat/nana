@@ -25,6 +25,15 @@ internal static class VaultReachability
         IsVaultMissing = false;
     }
 
+    /// <summary>Call after OooConnect so EndCommand never needs a vault probe RTT.</summary>
+    public static void MarkReachableOk(string projectId)
+    {
+        if (string.IsNullOrEmpty(projectId)) return;
+        ClearVaultMissing();
+        _okProjectId = projectId;
+        _okUtc = DateTime.UtcNow;
+    }
+
     private static void InvalidateOkCache()
     {
         _okProjectId = null;
@@ -32,10 +41,21 @@ internal static class VaultReachability
     }
 
     /// <summary>
+    /// EndCommand gate for every Rhino geometry command: never sync HTTP.
+    /// Vault probes run from CoreWatch / Idle / Connect, not between builds.
+    /// </summary>
+    public static bool AllowCaptureWithoutNetwork(DocumentSession session)
+    {
+        if (string.IsNullOrEmpty(session.ProjectId)) return false;
+        if (session.AccessPaused || IsVaultMissing) return false;
+        return true;
+    }
+
+    /// <summary>
     /// Ensure <paramref name="session"/>.ProjectId exists on the live Core client.
     /// May switch the plugin client to the document vault-anchor Core (same as OooConnect).
     /// Returns false when capture must abort (session already soft-paused).
-    /// Cached positive results so Extrude/Scale do not pay a Core RTT every EndCommand.
+    /// Not for EndCommand: use <see cref="AllowCaptureWithoutNetwork"/> there.
     /// </summary>
     public static bool EnsureReachable(RhinoDoc doc, DocumentSession session, OooHttpClient client)
     {
@@ -54,9 +74,7 @@ internal static class VaultReachability
         var lookup = client.TryGetProjectAsync(projectId).GetAwaiter().GetResult();
         if (lookup.Project is not null)
         {
-            ClearVaultMissing();
-            _okProjectId = projectId;
-            _okUtc = DateTime.UtcNow;
+            MarkReachableOk(projectId);
             return true;
         }
 
@@ -82,9 +100,7 @@ internal static class VaultReachability
             lookup = client.TryGetProjectAsync(projectId).GetAwaiter().GetResult();
             if (lookup.Project is not null)
             {
-                ClearVaultMissing();
-                _okProjectId = projectId;
-                _okUtc = DateTime.UtcNow;
+                MarkReachableOk(projectId);
                 return true;
             }
         }
@@ -153,6 +169,11 @@ internal static class VaultReachability
             {
                 ClearVaultMissing();
                 DocumentSession.ClearAccessPause();
+            }
+            foreach (var session in DocumentSession.ConnectedSessions())
+            {
+                if (!string.IsNullOrEmpty(session.ProjectId))
+                    MarkReachableOk(session.ProjectId!);
             }
             return;
         }
