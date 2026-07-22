@@ -2546,7 +2546,8 @@ public class HistoryPanel : Panel, IPanel
 
             var history = RecoverHistory.LoadMerged(plugin.Client, session.ProjectId!, session.TimelineId);
 
-            session.TimelineHead = history.TimelineHead;
+            // Never rewind tip after a just-submitted moment (that forced concurrent forks).
+            session.TimelineHead = TimelineTip.MergeAfterRefresh(session.TimelineHead, history);
 
             var viewing = session.ViewingRecordId ?? session.LandedRecordId;
 
