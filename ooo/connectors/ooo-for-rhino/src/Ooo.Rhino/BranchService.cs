@@ -94,22 +94,44 @@ public static class BranchService
         // Session-local only on EndCommand (no GetHistory RTT for any Rhino geometry command).
         _ = client;
         if (string.IsNullOrWhiteSpace(session.ProjectId)) return false;
+        // HARD LOCK: Time Machine only after explicit History/Seal preview Land.
+        // Ordinary tip modeling after Seal must never prompt StayOnMain / Branch*.
+        if (!session.HistoryPreviewActive)
+        {
+            if (!string.IsNullOrWhiteSpace(session.LandedRecordId)
+                || !string.IsNullOrWhiteSpace(session.PastEditBaseRecordId))
+            {
+                session.LandedRecordId = null;
+                session.LandedRecordLabel = null;
+                session.ClearPastEditBase();
+            }
+            return false;
+        }
+
         var head = session.TimelineHead;
         var landed = ResolvePastEditBase(session, head);
         if (string.IsNullOrEmpty(head) || string.IsNullOrEmpty(landed))
             return false;
         if (string.Equals(landed, head, StringComparison.Ordinal))
-            return false;
-        // Working at tip: clear stale sticky so Seal → keep modeling never prompts.
-        if (!session.HistoryPreviewActive
-            && string.Equals(session.ViewingRecordId, head, StringComparison.Ordinal))
         {
+            session.HistoryPreviewActive = false;
             session.LandedRecordId = null;
             session.LandedRecordLabel = null;
             session.ClearPastEditBase();
             return false;
         }
         return true;
+    }
+
+    /// <summary>Clear Time Machine sticky and resume Working tip (cancel / Seal / tip resume).</summary>
+    public static void ClearPastEditSticky(DocumentSession session)
+    {
+        session.HistoryPreviewActive = false;
+        session.LandedRecordId = null;
+        session.LandedRecordLabel = null;
+        session.ClearPastEditBase();
+        if (!string.IsNullOrEmpty(session.TimelineHead))
+            session.ViewingRecordId = session.TimelineHead;
     }
 
     public static WriteTarget? ResolveWriteTarget(DocumentSession session, OooHttpClient client)
@@ -209,14 +231,17 @@ public static class BranchService
         var choice = PromptPastEdit(forkLabel, laterCount, parentLabel);
         if (choice is null)
         {
-            // Keep sticky base - prompt must stay available on the next edit.
-            session.LandedRecordId = landed;
-            session.LandedRecordLabel = forkLabel;
-            session.SetPastEditBase(landed!, forkLabel);
-            session.HistoryPreviewActive = true;
+            // HARD LOCK: cancel never sticky-loops. Record onto Working tip; no re-prompt.
+            ClearPastEditSticky(session);
             RhinoApp.WriteLine(
-                "OOO: branch choice cancelled - past tip kept. Edit again for StayOnMain / BranchMerge / BranchExplore.");
-            return null;
+                "OOO: Time Machine cancelled - recording onto Working tip (no branch).");
+            return new WriteTarget(
+                activeTimeline,
+                head ?? landed ?? string.Empty,
+                PastEditMode.None,
+                "",
+                null,
+                activeTimeline);
         }
 
         switch (choice.Value)
@@ -240,12 +265,16 @@ public static class BranchService
                 var displayName = PromptBranchName(suggested);
                 if (displayName is null)
                 {
-                    session.LandedRecordId = landed;
-                    session.LandedRecordLabel = forkLabel;
-                    session.SetPastEditBase(landed!, forkLabel);
-                    session.HistoryPreviewActive = true;
-                    RhinoApp.WriteLine("OOO: branch name cancelled - past tip kept. Edit again to retry.");
-                    return null;
+                    ClearPastEditSticky(session);
+                    RhinoApp.WriteLine(
+                        "OOO: branch name cancelled - recording onto Working tip (no branch).");
+                    return new WriteTarget(
+                        activeTimeline,
+                        head ?? landed ?? string.Empty,
+                        PastEditMode.None,
+                        "",
+                        null,
+                        activeTimeline);
                 }
 
                 if (!string.IsNullOrEmpty(session.ProjectId))

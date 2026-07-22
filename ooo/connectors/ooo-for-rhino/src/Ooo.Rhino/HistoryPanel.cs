@@ -922,12 +922,7 @@ public partial class HistoryPanel : Panel, IPanel
     /// </summary>
     private void ResumeWorkingCapture(DocumentSession session, bool landTip = false)
     {
-        session.HistoryPreviewActive = false;
-        session.LandedRecordId = null;
-        session.LandedRecordLabel = null;
-        session.ClearPastEditBase();
-        if (!string.IsNullOrEmpty(session.TimelineHead))
-            session.ViewingRecordId = session.TimelineHead;
+        BranchService.ClearPastEditSticky(session);
         CaptureService.CancelPendingPastEdit("working tip");
         // landTip ignored on purpose - GeometryLock.Rule
         _ = landTip;
@@ -980,6 +975,14 @@ public partial class HistoryPanel : Panel, IPanel
             return;
         }
 
+        // Prefer session tip (includes local journal) when Core history is stale / sync paused.
+        if (!string.IsNullOrEmpty(session.TimelineHead)
+            && !string.Equals(session.TimelineHead, recordId, StringComparison.Ordinal))
+        {
+            recordId = session.TimelineHead;
+            defaultLabel = session.LandedRecordLabel ?? defaultLabel;
+        }
+
         if (SealStore.TryGet(session.ProjectId!, recordId!, out var already)
             && string.Equals(already.RecordId, recordId, StringComparison.Ordinal))
         {
@@ -995,13 +998,15 @@ public partial class HistoryPanel : Panel, IPanel
 
             if (working.Length == 0)
             {
-                _status.Text =
-                    $"Tip already sealed as \"{already.Name}\" - keep modeling, then Seal again.";
+                // Same tip already sealed: require at least one new local moment first.
                 ResumeWorkingCapture(session);
                 _historyTab = HistoryTabKind.Seals;
                 _sealFocusTipId = null;
                 UpdateHistoryTabChrome();
                 RefreshHistory();
+                _status.Text = session.AccessPaused
+                    ? $"Tip already sealed as \"{already.Name}\". Model once (local capture still runs), then Seal again. Retry sync when Core is back."
+                    : $"Tip already sealed as \"{already.Name}\" - keep modeling, then Seal again.";
                 return;
             }
         }

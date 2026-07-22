@@ -109,7 +109,7 @@ internal static class VaultReachability
         PauseVault(
             "vault missing on Core",
             $"OOO: vault '{projectId}' not found on {endpoint}. "
-            + "Capture paused (geometry kept). Confirm this PC uses the same Core as when you recorded "
+            + "Core sync paused (local History + Seal still work). Confirm this PC uses the same Core "
             + "(tryesi.com -> ooo-esi-main, staging -> ooo-esi-test), run OooConnect, "
             + "or set OOO_ALLOW_EMPTY_RECREATE=1 once if Core disk was intentionally wiped.");
         return false;
@@ -182,7 +182,8 @@ internal static class VaultReachability
         PauseVault(
             "vault missing on Core",
             $"OOO: vault '{missingId}' not found on {endpoint}. "
-            + "Capture paused. Run OooConnect (or set OOO_ALLOW_EMPTY_RECREATE=1 after a Core wipe).");
+            + "Core sync paused (local capture + Seal still work). Run OooConnect "
+            + "(or set OOO_ALLOW_EMPTY_RECREATE=1 after a Core wipe).");
     }
 
     private static bool TrySwitchToAnchorCore(RhinoDoc doc, string projectId, OooHttpClient client)
