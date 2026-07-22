@@ -8,6 +8,7 @@
 
 import { ESI_MAIN_WEB_URL } from "@/lib/config/public-hosts";
 import { ESI_SIGNATURE } from "@/lib/copy/brand";
+import { ESI_EMAIL_LOGO_CONTENT_ID } from "@/lib/email/esi-logo-inline";
 
 export const ESI_EMAIL = {
   fromLabel: "Esi",
@@ -16,11 +17,11 @@ export const ESI_EMAIL = {
   /** Kept for callers; shell no longer paints this as a chrome accent. */
   signature: ESI_SIGNATURE.hex,
   /**
-   * Hosted brand mark for email clients (absolute URL required).
-   * Dark PNG = black isometric e for light shells; light PNG for rare dark shells.
+   * Hosted fallback if a client ignores CID. Prefer cid:esi-logo@tryesi (attached by sendResendEmail).
+   * Black isometric e on transparent (readable on the light shell).
    */
-  logoUrlLightShell: `${ESI_MAIN_WEB_URL}/brand/esi-e-iso-transparent-dark.png`,
-  logoUrlDarkShell: `${ESI_MAIN_WEB_URL}/brand/esi-e-iso-transparent-light.png`,
+  logoUrl: `${ESI_MAIN_WEB_URL}/brand/esi-e-iso-transparent-dark.png`,
+  logoCid: `cid:${ESI_EMAIL_LOGO_CONTENT_ID}`,
   social: {
     explore: {
       line: "Get seen and browse other creatives on Explore",
@@ -139,22 +140,25 @@ ${blog.href}
 ${youtube.href}`;
 }
 
-function brandLogoUrl(theme: EsiEmailTheme): string {
-  return theme === "dark" ? ESI_EMAIL.logoUrlDarkShell : ESI_EMAIL.logoUrlLightShell;
+/**
+ * Inline CID logo (attached by sendResendEmail). Survives remote-image blocking.
+ * White plate behind the black mark so force-dark clients still show a mark.
+ */
+function brandLogoImg(size: number): string {
+  return `<img src="${escHtml(ESI_EMAIL.logoCid)}" width="${size}" height="${size}" alt="Esi" style="display:block;border:0;outline:none;width:${size}px;height:${size}px;background:#ffffff;" />`;
 }
 
 function brandHeaderHtml(theme: EsiEmailTheme): string {
   const C = palette(theme);
-  const logo = brandLogoUrl(theme);
-  return `<a href="${escHtml(ESI_EMAIL.siteUrl)}" style="text-decoration:none;color:${C.heading};">
-  <img src="${escHtml(logo)}" width="32" height="32" alt="Esi" style="display:block;border:0;outline:none;width:32px;height:32px;" />
+  // White plate keeps the black mark visible if a client force-darkens the page.
+  return `<a href="${escHtml(ESI_EMAIL.siteUrl)}" style="text-decoration:none;color:${C.heading};display:inline-block;background:#ffffff;padding:6px;border-radius:8px;">
+  ${brandLogoImg(32)}
 </a>`;
 }
 
 function socialFooterHtml(theme: EsiEmailTheme): string {
   const C = palette(theme);
   const { explore, instagram, blog, youtube } = ESI_EMAIL.social;
-  const logo = brandLogoUrl(theme);
 
   const row = (href: string, line: string) =>
     `<tr>
@@ -166,8 +170,8 @@ function socialFooterHtml(theme: EsiEmailTheme): string {
   return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:32px 0 0;width:100%;background:${C.footerBg};border-radius:14px;">
   <tr>
     <td style="padding:22px 20px 18px;">
-      <a href="${escHtml(ESI_EMAIL.siteUrl)}" style="text-decoration:none;display:inline-block;margin:0 0 14px;">
-        <img src="${escHtml(logo)}" width="28" height="28" alt="Esi" style="display:block;border:0;outline:none;width:28px;height:28px;" />
+      <a href="${escHtml(ESI_EMAIL.siteUrl)}" style="text-decoration:none;display:inline-block;margin:0 0 14px;background:#ffffff;padding:6px;border-radius:8px;">
+        ${brandLogoImg(28)}
       </a>
       <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;">
         ${row(explore.href, explore.line)}

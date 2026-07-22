@@ -1,4 +1,16 @@
 import { env } from "@/config/env";
+import {
+  ESI_EMAIL_LOGO_BASE64,
+  ESI_EMAIL_LOGO_CONTENT_ID,
+  ESI_EMAIL_LOGO_FILENAME,
+} from "@/lib/email/esi-logo-inline";
+
+export type ResendAttachment = {
+  filename: string;
+  content: string;
+  /** Inline image content id (Resend: content_id). */
+  contentId?: string;
+};
 
 export type ResendSendInput = {
   to: string[];
@@ -6,7 +18,7 @@ export type ResendSendInput = {
   html: string;
   text: string;
   replyTo?: string;
-  attachments?: { filename: string; content: string }[];
+  attachments?: ResendAttachment[];
 };
 
 export type ResendSendResult =
@@ -26,6 +38,28 @@ export function getConfiguredFromEmail(): string | null {
   return addr.includes("@") ? addr : null;
 }
 
+function withInlineLogoAttachment(
+  html: string,
+  attachments: ResendAttachment[] | undefined,
+): ResendAttachment[] | undefined {
+  const needsLogo = html.includes(`cid:${ESI_EMAIL_LOGO_CONTENT_ID}`);
+  if (!needsLogo) return attachments;
+
+  const existing = attachments ?? [];
+  if (existing.some((a) => a.contentId === ESI_EMAIL_LOGO_CONTENT_ID)) {
+    return existing;
+  }
+
+  return [
+    ...existing,
+    {
+      filename: ESI_EMAIL_LOGO_FILENAME,
+      content: ESI_EMAIL_LOGO_BASE64,
+      contentId: ESI_EMAIL_LOGO_CONTENT_ID,
+    },
+  ];
+}
+
 export async function sendResendEmail(input: ResendSendInput): Promise<ResendSendResult> {
   const apiKey = env.ESI_RESEND_API_KEY?.trim();
   const from = env.ESI_EMAIL_FROM?.trim();
@@ -38,6 +72,8 @@ export async function sendResendEmail(input: ResendSendInput): Promise<ResendSen
   if (!to.length) {
     return { ok: false, reason: "not_configured" };
   }
+
+  const attachments = withInlineLogoAttachment(input.html, input.attachments);
 
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -52,7 +88,15 @@ export async function sendResendEmail(input: ResendSendInput): Promise<ResendSen
       html: input.html,
       text: input.text,
       ...(input.replyTo?.trim() ? { reply_to: input.replyTo.trim() } : {}),
-      ...(input.attachments?.length ? { attachments: input.attachments } : {}),
+      ...(attachments?.length
+        ? {
+            attachments: attachments.map((a) => ({
+              filename: a.filename,
+              content: a.content,
+              ...(a.contentId ? { content_id: a.contentId } : {}),
+            })),
+          }
+        : {}),
     }),
   });
 
