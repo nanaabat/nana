@@ -764,6 +764,50 @@ public static class EsiPlatformClient
         });
     }
 
+    /// <summary>
+    /// Rename vault display title only (PATCH projects). Does not rename CAD files or folders.
+    /// </summary>
+    public static async Task<(bool Ok, string? Error)> RenameVaultTitleAsync(
+        string vaultId,
+        string title,
+        CancellationToken ct = default)
+    {
+        title = (title ?? "").Trim();
+        if (title.Length < 2)
+            return (false, "Title needs at least 2 characters.");
+        if (title.Length > 120)
+            return (false, "Title is too long (max 120).");
+        if (!IsConfigured || string.IsNullOrWhiteSpace(AccessToken))
+            return (false, "Echo not signed in.");
+
+        var esiProjectId = ResolveEsiProjectId(vaultId, null);
+        if (string.IsNullOrWhiteSpace(esiProjectId))
+        {
+            var link = await LinkVaultAsync(vaultId, title, ct).ConfigureAwait(false);
+            if (link is null)
+                return (false, "Could not link vault to Esi.");
+            esiProjectId = link.EsiProjectId;
+        }
+
+        using var http = CreateAuthedHttp(AppUrl!, AccessToken!);
+        using var req = new HttpRequestMessage(new HttpMethod("PATCH"), $"api/projects/{esiProjectId}")
+        {
+            Content = JsonContent.Create(
+                new Dictionary<string, string> { ["title"] = title },
+                options: JsonOptions),
+        };
+        var resp = await http.SendAsync(req, ct).ConfigureAwait(false);
+        if (!resp.IsSuccessStatusCode)
+        {
+            var body = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+            return (false, string.IsNullOrWhiteSpace(body) ? $"HTTP {(int)resp.StatusCode}" : body);
+        }
+
+        // Keep link cache / LinkedVaults titles warm for History dropdown.
+        await LinkVaultAsync(vaultId, title, ct).ConfigureAwait(false);
+        return (true, null);
+    }
+
     public static void SyncChronicleHistoryFireAndForget(
         string esiProjectId,
         string? projectTitle,
