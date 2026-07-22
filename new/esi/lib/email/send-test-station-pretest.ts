@@ -94,7 +94,7 @@ ${windowLines}
 Before you start:
 1. Open Desk / Rhino plugin (or your lane tools)
 2. Join Zoom if you want live help: ${z.joinUrl}
-3. Note anything that breaks — you can report later from /report
+3. Note anything that breaks: you can report later from /report
 
 When you finish a block, mark it done so we see it on the testing station calendar:
 ${doneLinks.map((l) => `${l.label}: ${l.href}`).join("\n")}
@@ -122,7 +122,7 @@ Esi`);
   <ol style="margin:0 0 16px;padding-left:18px;">
     <li>Open Desk / your Rhino (or lane) tools</li>
     <li>Use Zoom if you want live help</li>
-    <li>Note anything that breaks — report from your issue link when ready</li>
+    <li>Note anything that breaks: report from your issue link when ready</li>
   </ol>
   <p style="margin:0 0 16px;">${emailCta(z.joinUrl, "Join Zoom")}</p>
   <p style="margin:0 0 12px;"><strong>When you finish a block, mark it done</strong> so your slot turns done on our testing station calendar:</p>

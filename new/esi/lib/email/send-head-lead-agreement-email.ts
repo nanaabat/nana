@@ -62,7 +62,7 @@ export async function sendHeadLeadAgreementEmail(input: HeadLeadAgreementEmailIn
 
   const signBlock = signUrl
     ? `\nSign the payment agreement / contract (required before we provision):\n${signUrl}\n`
-    : `\nReply to this email — we will send your personal sign link.\n`;
+    : `\nReply to this email: we will send your personal sign link.\n`;
 
   const text = withEmailSocialText(`${HEAD_LEAD_AGREEMENT.title}
 
