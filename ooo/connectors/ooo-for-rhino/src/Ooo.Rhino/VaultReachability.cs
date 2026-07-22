@@ -43,11 +43,14 @@ internal static class VaultReachability
     /// <summary>
     /// EndCommand gate for every Rhino geometry command: never sync HTTP.
     /// Vault probes run from CoreWatch / Idle / Connect, not between builds.
+    /// AccessPaused / vault-missing pause Core sync only - local journal + Seal must keep running
+    /// (Law 4.8 Seal-after-first).
     /// </summary>
     public static bool AllowCaptureWithoutNetwork(DocumentSession session)
     {
         if (string.IsNullOrEmpty(session.ProjectId)) return false;
-        if (session.AccessPaused || IsVaultMissing) return false;
+        _ = session.AccessPaused;
+        _ = IsVaultMissing;
         return true;
     }
 

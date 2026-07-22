@@ -28,6 +28,8 @@ internal static class AutoSealService
     internal sealed class Settings
     {
         [JsonPropertyName("enabled")] public bool Enabled { get; set; }
+        /// <summary>Law 4.9: true only after explicit human On (legacy files lack this → forced off).</summary>
+        [JsonPropertyName("human_opt_in")] public bool HumanOptIn { get; set; }
         /// <summary>Minutes between auto-seals (1..10080 = 7 days).</summary>
         [JsonPropertyName("interval_minutes")] public int IntervalMinutes { get; set; } = 30;
         /// <summary>Name prefix, e.g. Auto → "Auto · 2026-07-21 15:30".</summary>
@@ -48,14 +50,17 @@ internal static class AutoSealService
         get
         {
             lock (Gate)
-                return LoadUnlocked().Enabled;
+            {
+                var s = LoadUnlocked();
+                return s.Enabled && s.HumanOptIn;
+            }
         }
     }
 
     internal static string StatusLine()
     {
         var s = GetSettings();
-        if (!s.Enabled)
+        if (!s.Enabled || !s.HumanOptIn)
             return "AutoSeal: off";
         var unit = FormatInterval(s.IntervalMinutes);
         return $"AutoSeal: every {unit} · names \"{NextNamePreview(s)}\"";
@@ -63,13 +68,30 @@ internal static class AutoSealService
 
     internal static void Start()
     {
+        // Law 4.9: wipe legacy enabled=true that was never human On.
+        EnforceHumanOptInGate();
         EnsureTimer();
         lock (Gate)
         {
             var s = LoadUnlocked();
-            if (!s.Enabled) return;
+            if (!s.Enabled || !s.HumanOptIn) return;
         }
         Reschedule();
+    }
+
+    /// <summary>Force off when prefs say enabled but human never opted in (or legacy file).</summary>
+    internal static void EnforceHumanOptInGate()
+    {
+        lock (Gate)
+        {
+            var s = LoadUnlocked();
+            if (!s.Enabled) return;
+            if (s.HumanOptIn) return;
+            s.Enabled = false;
+            SaveUnlocked(s);
+            RhinoApp.WriteLine(
+                "OOO: AutoSeal was on without human On - turned off (Law 4.9). Pick On to enable.");
+        }
     }
 
     internal static void StopTimer()
@@ -87,6 +109,7 @@ internal static class AutoSealService
         {
             var s = LoadUnlocked();
             s.Enabled = true;
+            s.HumanOptIn = true;
             s.IntervalMinutes = minutes;
             if (!string.IsNullOrWhiteSpace(namePrefix))
                 s.NamePrefix = SanitizePrefix(namePrefix!) ?? "Auto";
@@ -106,9 +129,12 @@ internal static class AutoSealService
         {
             var s = LoadUnlocked();
             s.Enabled = false;
+            s.HumanOptIn = false;
             SaveUnlocked(s);
             next = Clone(s);
         }
+        StopTimer();
+        EnsureTimer();
         RhinoApp.WriteLine("OOO: AutoSeal off.");
         return next;
     }
@@ -176,7 +202,7 @@ internal static class AutoSealService
         lock (Gate)
         {
             var s = LoadUnlocked();
-            if (!s.Enabled)
+            if (!s.Enabled || !s.HumanOptIn)
             {
                 _timer?.Change(Timeout.Infinite, Timeout.Infinite);
                 return;
@@ -206,7 +232,7 @@ internal static class AutoSealService
         Settings s;
         lock (Gate)
             s = Clone(LoadUnlocked());
-        if (!force && !s.Enabled) return false;
+        if (!force && (!s.Enabled || !s.HumanOptIn)) return false;
 
         var doc = RhinoDoc.ActiveDoc;
         if (doc is null) return false;
@@ -305,6 +331,9 @@ internal static class AutoSealService
             var s = JsonSerializer.Deserialize<Settings>(json, JsonOptions) ?? new Settings();
             s.IntervalMinutes = ClampMinutes(s.IntervalMinutes <= 0 ? 30 : s.IntervalMinutes);
             if (string.IsNullOrWhiteSpace(s.NamePrefix)) s.NamePrefix = "Auto";
+            // Legacy auto-seal.json had enabled without human_opt_in - treat as off until On.
+            if (s.Enabled && !s.HumanOptIn)
+                s.Enabled = false;
             return s;
         }
         catch
@@ -329,6 +358,7 @@ internal static class AutoSealService
     private static Settings Clone(Settings s) => new()
     {
         Enabled = s.Enabled,
+        HumanOptIn = s.HumanOptIn,
         IntervalMinutes = s.IntervalMinutes,
         NamePrefix = s.NamePrefix,
         Seq = s.Seq,
