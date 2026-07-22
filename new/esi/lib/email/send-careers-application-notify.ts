@@ -46,9 +46,9 @@ ${input.projectNote}
   const bodyHtml = `
   <p style="margin:0 0 12px;"><strong>Role:</strong> ${escHtml(input.roleTitle)}</p>
   <p style="margin:0 0 12px;"><strong>Name:</strong> ${escHtml(input.name)}</p>
-  <p style="margin:0 0 12px;"><strong>Email:</strong> <a href="mailto:${escHtml(input.email)}" style="color:#f2f2f2;">${escHtml(input.email)}</a></p>
-  ${input.linkedin ? `<p style="margin:0 0 12px;"><strong>LinkedIn:</strong> <a href="${escHtml(input.linkedin)}" style="color:#bdbdbd;">${escHtml(input.linkedin)}</a></p>` : ""}
-  ${input.github ? `<p style="margin:0 0 12px;"><strong>GitHub:</strong> <a href="${escHtml(input.github)}" style="color:#bdbdbd;">${escHtml(input.github)}</a></p>` : ""}
+  <p style="margin:0 0 12px;"><strong>Email:</strong> <a href="mailto:${escHtml(input.email)}" style="color:#155eef;">${escHtml(input.email)}</a></p>
+  ${input.linkedin ? `<p style="margin:0 0 12px;"><strong>LinkedIn:</strong> <a href="${escHtml(input.linkedin)}" style="color:#155eef;">${escHtml(input.linkedin)}</a></p>` : ""}
+  ${input.github ? `<p style="margin:0 0 12px;"><strong>GitHub:</strong> <a href="${escHtml(input.github)}" style="color:#155eef;">${escHtml(input.github)}</a></p>` : ""}
   ${input.referral ? `<p style="margin:0 0 12px;"><strong>Referral:</strong> ${escHtml(input.referral)}</p>` : ""}
   <p style="margin:0 0 12px;"><strong>Visa sponsorship:</strong> ${escHtml(input.visa)}</p>
   ${input.gender ? `<p style="margin:0 0 12px;"><strong>Gender (voluntary):</strong> ${escHtml(input.gender)}</p>` : ""}

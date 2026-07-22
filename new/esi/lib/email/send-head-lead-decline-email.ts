@@ -29,7 +29,7 @@ Esi`);
   const bodyHtml = `
   <p style="margin:0 0 16px;">Hi ${escHtml(firstName)},</p>
   <p style="margin:0 0 16px;">Thank you for applying as a Head Beta Lead. We reviewed your application carefully and are not able to offer a seat in this cohort.</p>
-  ${note ? `<p style="margin:0 0 16px;font-size:14px;color:#9a9a9a;">${escHtml(note)}</p>` : ""}
+  ${note ? `<p style="margin:0 0 16px;font-size:14px;color:#6b6b6b;">${escHtml(note)}</p>` : ""}
   <p style="margin:0;">We appreciate the time you spent with us. If another fit opens later, we may reach out.</p>`;
 
   const html = renderEsiEmail({

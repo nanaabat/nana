@@ -72,7 +72,7 @@ Esi · admin@tryesi.com`);
   <p style="margin:0 0 16px;">Hi ${escHtml(name)},</p>
   <p style="margin:0 0 16px;">${escHtml(copy.lead)}</p>
   <p style="margin:0 0 16px;">${emailCta(formUrl, "Open report form")}</p>
-  <p style="margin:0;font-size:14px;color:#9a9a9a;">You can mark “Nothing to report” if today was clean.</p>`;
+  <p style="margin:0;font-size:14px;color:#6b6b6b;">You can mark “Nothing to report” if today was clean.</p>`;
 
   const html = renderEsiEmail({
     eyebrow: "Esi · Issue Care",
@@ -347,7 +347,7 @@ Esi · admin@tryesi.com`);
   <p style="margin:0 0 16px;">Hi ${escHtml(name)},</p>
   <p style="margin:0 0 16px;">To track which products you use, website activity, and whether process/memory is saving, please sign in once with <strong>this same email</strong>.</p>
   <p style="margin:0 0 16px;">${emailCta(loginUrl, "Sign in to unlock tracking")}</p>
-  <p style="margin:0;font-size:14px;color:#9a9a9a;">Then you can see your reports at /report/status.</p>`;
+  <p style="margin:0;font-size:14px;color:#6b6b6b;">Then you can see your reports at /report/status.</p>`;
   const html = renderEsiEmail({
     eyebrow: "Esi · Issue Care",
     title: "Unlock tracking",

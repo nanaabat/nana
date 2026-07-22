@@ -24,7 +24,7 @@ Tier: ${tierLabel} (${input.tier})
 `;
 
   const bodyHtml = `
-  <p style="margin:0 0 12px;"><strong>Email:</strong> <a href="mailto:${escHtml(input.email)}" style="color:#f2f2f2;">${escHtml(input.email)}</a></p>
+  <p style="margin:0 0 12px;"><strong>Email:</strong> <a href="mailto:${escHtml(input.email)}" style="color:#155eef;">${escHtml(input.email)}</a></p>
   <p style="margin:0;"><strong>Tier:</strong> ${escHtml(tierLabel)}</p>`;
 
   const html = renderEsiEmail({

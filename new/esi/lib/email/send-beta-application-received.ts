@@ -64,7 +64,7 @@ Esi`);
     includeZoom
       ? `<p style="margin:0 0 16px;">${emailCta(z.joinUrl, "Join Zoom Meeting")}</p>
   <p style="margin:0 0 16px;"><strong>Meeting ID:</strong> ${escHtml(z.meetingIdDisplay)}</p>
-  <p style="margin:0 0 16px;font-size:14px;color:#9a9a9a;">A calendar invite with this Zoom link is also sent when your slot is booked.</p>`
+  <p style="margin:0 0 16px;font-size:14px;color:#6b6b6b;">A calendar invite with this Zoom link is also sent when your slot is booked.</p>`
       : ""
   }
   <p style="margin:0;">If we move you forward, we email the <strong>Beta Program Agreement</strong> to sign. After you sign and we approve, your invite code comes from <strong>admin@tryesi.com</strong>.</p>`;

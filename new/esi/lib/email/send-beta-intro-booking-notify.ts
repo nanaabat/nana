@@ -48,7 +48,7 @@ Admin: ${adminUrl}
 `;
 
   const bodyHtml = `
-  <p style="margin:0 0 12px;"><strong>Applicant:</strong> <a href="mailto:${escHtml(input.applicantEmail)}" style="color:#f2f2f2;">${escHtml(input.applicantEmail)}</a></p>
+  <p style="margin:0 0 12px;"><strong>Applicant:</strong> <a href="mailto:${escHtml(input.applicantEmail)}" style="color:#155eef;">${escHtml(input.applicantEmail)}</a></p>
   <p style="margin:0 0 12px;"><strong>When:</strong> ${escHtml(when)}</p>
   <p style="margin:0 0 16px;"><strong>Host:</strong> ${escHtml(host)}</p>
   <p style="margin:0;">${emailCta(adminUrl, "Open admin")}</p>`;

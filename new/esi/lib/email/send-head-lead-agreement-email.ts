@@ -98,8 +98,8 @@ admin@tryesi.com`);
   ${
     signUrl
       ? `<p style="margin:0 0 16px;">${emailCta(signUrl, "Sign payment agreement →")}</p>
-  <p style="margin:0 0 16px;font-size:14px;color:#9a9a9a;">Full contract text opens from that link. Acceptance is recorded when you submit.</p>`
-      : `<p style="margin:0 0 16px;font-size:14px;color:#9a9a9a;">Reply to this email for your personal contract sign link (required).</p>`
+  <p style="margin:0 0 16px;font-size:14px;color:#6b6b6b;">Full contract text opens from that link. Acceptance is recorded when you submit.</p>`
+      : `<p style="margin:0 0 16px;font-size:14px;color:#6b6b6b;">Reply to this email for your personal contract sign link (required).</p>`
   }
   ${
     cohort || policy || (typeof input.codesSeeded === "number" && input.codesSeeded > 0)
@@ -117,7 +117,7 @@ admin@tryesi.com`);
     <li style="margin:0 0 4px;">Product, roster, invite codes, and metrics are confidential.</li>
     <li style="margin:0 0 4px;">7 days notice; immediate termination for material breach.</li>
   </ul>
-  <p style="margin:0;font-size:14px;color:#9a9a9a;">Portal after you sign and we provision: <a href="${escHtml(portalUrl)}" style="color:#bdbdbd;">${escHtml(portalUrl)}</a></p>`;
+  <p style="margin:0;font-size:14px;color:#6b6b6b;">Portal after you sign and we provision: <a href="${escHtml(portalUrl)}" style="color:#155eef;">${escHtml(portalUrl)}</a></p>`;
 
   const html = renderEsiEmail({
     eyebrow: `${COMPANY_DBA} · Head Lead · Contract`,

@@ -49,8 +49,8 @@ Esi · admin@tryesi.com`);
   <p style="margin:0 0 16px;">Your Head Beta Lead cohort is <strong>${escHtml(cohort)}</strong>. You have <strong>${codes.length}</strong> single-use invite codes.</p>
   <p style="margin:0 0 16px;">Share one code per recruit. They check out with <code>?invite=</code> on the checkout page.</p>
   <p style="margin:0 0 16px;">${emailCta(portalUrl, "Open lead portal →")}</p>
-  <p style="margin:0 0 8px;font-size:14px;color:#9a9a9a;">Keep this list private. Full codes:</p>
-  <pre style="margin:0;padding:12px;background:#111;border-radius:8px;font-size:12px;line-height:1.5;overflow:auto;color:#e8e8e8;white-space:pre-wrap;">${escHtml(listText)}</pre>`;
+  <p style="margin:0 0 8px;font-size:14px;color:#6b6b6b;">Keep this list private. Full codes:</p>
+  <pre style="margin:0;padding:12px;background:#f4f4f4;border-radius:10px;font-size:12px;line-height:1.5;overflow:auto;color:#1a1a1a;white-space:pre-wrap;">${escHtml(listText)}</pre>`;
 
   const html = renderEsiEmail({
     eyebrow: "Esi · Head Lead · Codes",

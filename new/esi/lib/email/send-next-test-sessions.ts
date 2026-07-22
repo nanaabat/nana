@@ -85,7 +85,7 @@ Esi`);
   <p style="margin:0 0 16px;">${escHtml(lead)}</p>
   <ul style="margin:0 0 16px;padding-left:20px;">${listHtml}</ul>
   <p style="margin:0 0 16px;">${emailCta(hoursUrl, "Change test hours")}</p>
-  <p style="margin:0;font-size:14px;color:#9a9a9a;">We will still email Zoom details before each hour.</p>`;
+  <p style="margin:0;font-size:14px;color:#6b6b6b;">We will still email Zoom details before each hour.</p>`;
 
   const html = renderEsiEmail({
     eyebrow: "Esi · Next tests",
