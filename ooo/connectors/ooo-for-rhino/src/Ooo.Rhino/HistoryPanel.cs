@@ -223,7 +223,8 @@ public partial class HistoryPanel : Panel, IPanel
     {
         Text = "AutoSeal",
         ToolTip =
-            "Timed Seal every N minutes or hours. Naming: Auto · #N · time. "
+            "Timed Seal every N minutes (opt-in). Click when on to turn Off. "
+            + "When Off, pick On to start. Interval alone does not enable. "
             + "Command: AutoSeal (alias OooAutoSeal).",
     };
     private readonly Button _compare = new()
@@ -948,6 +949,8 @@ public partial class HistoryPanel : Panel, IPanel
             return;
         }
 
+        // Seal is local (+ Esi mirror). Allowed while Core sync is paused; Land is not.
+
         // Seal always names the Working tip (head). Selected Seal/span rows must not
         // re-seal an old tip and hide new unsealed work.
         string? recordId = null;
@@ -1038,10 +1041,18 @@ public partial class HistoryPanel : Panel, IPanel
 
     private void OnAutoSeal()
     {
+        // One-click Off when already on (opt-in only; Interval must not silently turn it on).
+        if (AutoSealService.IsEnabled)
+        {
+            AutoSealService.Disable();
+            _status.Text = AutoSealService.StatusLine();
+            UpdateAutoSealChrome();
+            return;
+        }
+
         var go = new global::Rhino.Input.Custom.GetOption();
-        go.SetCommandPrompt($"OOO AutoSeal ({AutoSealService.StatusLine()})");
+        go.SetCommandPrompt($"OOO AutoSeal ({AutoSealService.StatusLine()}) - pick On to start");
         var optOn = go.AddOption("On");
-        var optOff = go.AddOption("Off");
         var optInterval = go.AddOption("Interval");
         var optPrefix = go.AddOption("NamePrefix");
         var optNow = go.AddOption("SealNow");
@@ -1058,12 +1069,6 @@ public partial class HistoryPanel : Panel, IPanel
             if (result != global::Rhino.Input.GetResult.Option) continue;
 
             var idx = go.Option().Index;
-            if (idx == optOff)
-            {
-                AutoSealService.Disable();
-                break;
-            }
-
             if (idx == optNow)
             {
                 if (!AutoSealService.TryAutoSealNow(quiet: false, force: true))
@@ -1073,7 +1078,7 @@ public partial class HistoryPanel : Panel, IPanel
                 return;
             }
 
-            if (idx == optOn || idx == optInterval)
+            if (idx == optOn)
             {
                 var cur = AutoSealService.GetSettings();
                 var minutes = PromptAutoSealIntervalMinutes(cur.IntervalMinutes);
@@ -1082,11 +1087,28 @@ public partial class HistoryPanel : Panel, IPanel
                     UpdateAutoSealChrome();
                     return;
                 }
-                if (idx == optOn || !cur.Enabled)
-                    AutoSealService.Enable(minutes.Value, cur.NamePrefix);
-                else
-                    AutoSealService.SetIntervalMinutes(minutes.Value);
+
+                AutoSealService.Enable(minutes.Value, cur.NamePrefix);
                 break;
+            }
+
+            if (idx == optInterval)
+            {
+                // Prefs only - does not turn AutoSeal on.
+                var cur = AutoSealService.GetSettings();
+                var minutes = PromptAutoSealIntervalMinutes(cur.IntervalMinutes);
+                if (minutes is null)
+                {
+                    UpdateAutoSealChrome();
+                    return;
+                }
+
+                AutoSealService.SetIntervalMinutes(minutes.Value);
+                _status.Text =
+                    $"Interval saved ({AutoSealService.FormatInterval(minutes.Value)}). "
+                    + "AutoSeal is still off - pick On to start.";
+                UpdateAutoSealChrome();
+                return;
             }
 
             if (idx == optPrefix)
@@ -1157,10 +1179,13 @@ public partial class HistoryPanel : Panel, IPanel
 
     private void UpdateAutoSealChrome()
     {
-        _autoSeal.Text = AutoSealService.IsEnabled ? "● AutoSeal" : "AutoSeal";
+        _autoSeal.Text = AutoSealService.IsEnabled ? "* AutoSeal" : "AutoSeal";
         _autoSeal.ToolTip =
             AutoSealService.StatusLine()
-            + " · OooAutoSeal: On / Off / Interval / NamePrefix / SealNow.";
+            + (AutoSealService.IsEnabled
+                ? " - Click to turn Off."
+                : " - Click, then On to start (Interval alone does not enable).")
+            + " OooAutoSeal.";
     }
 
     private void OnCompareToggle()
@@ -2845,11 +2870,107 @@ public partial class HistoryPanel : Panel, IPanel
 
         if (session.AccessPaused)
         {
-            // Quiet status only. Team is paged for Core-down separately; do not alarm the user.
-            _status.Text = "Sync paused";
+            // Keep Seals / History UI alive from local store. Capture sync is paused, not the panel.
             _land.Enabled = false;
             RefreshHostModelDropDown();
+            ApplyHostModelUi();
             PopulateVaultAndSheets(session);
+            UpdateAutoSealChrome();
+            try
+            {
+                PopulateBranches(plugin.Client, session);
+            }
+            catch
+            {
+                // Branches need Core; Seals list still works offline.
+            }
+
+            try
+            {
+                HistoryResponse history;
+                try
+                {
+                    history = RecoverHistory.LoadMerged(
+                        plugin.Client, session.ProjectId!, session.TimelineId);
+                    session.TimelineHead = TimelineTip.MergeAfterRefresh(session.TimelineHead, history);
+                }
+                catch
+                {
+                    history = new HistoryResponse
+                    {
+                        TimelineHead = session.TimelineHead,
+                        Entries = Array.Empty<HistoryEntry>(),
+                    };
+                }
+
+                _suppressPreview = true;
+                try
+                {
+                    if (_historyTab == HistoryTabKind.Seals)
+                        _grid.DataStore = BuildSealListRows(session, history);
+                    else
+                    {
+                        // Moments while paused: show what we have locally.
+                        var rows = new List<HistoryRow>();
+                        foreach (var e in history.Entries ?? Array.Empty<HistoryEntry>())
+                        {
+                            var sealName = SealStore.NameFor(session.ProjectId!, e.RecordId);
+                            rows.Add(new HistoryRow
+                            {
+                                RecordId = e.RecordId,
+                                Time = e.Timestamp,
+                                Label = string.IsNullOrEmpty(sealName)
+                                    ? (e.Label ?? e.RecordId)
+                                    : $"◆ {sealName}",
+                                Actor = e.Actor,
+                                Kind = string.IsNullOrEmpty(sealName)
+                                    ? HistoryRowKind.Moment
+                                    : HistoryRowKind.Seal,
+                            });
+                        }
+
+                        if (rows.Count == 0 && !string.IsNullOrEmpty(session.TimelineHead))
+                        {
+                            rows.Add(new HistoryRow
+                            {
+                                RecordId = session.TimelineHead!,
+                                Time = "",
+                                Label = "(sync paused - local tip only)",
+                                Actor = session.Actor ?? "",
+                                Kind = HistoryRowKind.Working,
+                            });
+                        }
+
+                        rows.Reverse();
+                        _grid.DataStore = rows;
+                    }
+
+                    if (!string.IsNullOrEmpty(_pendingSelectSealId))
+                    {
+                        HighlightRow(_pendingSelectSealId!);
+                        _pendingSelectSealId = null;
+                    }
+                }
+                finally
+                {
+                    _suppressPreview = false;
+                }
+
+                UpdateHistoryTabChrome();
+                PopulateLookSeals(session);
+                UpdateCompareChrome(session);
+                UpdateKnifeChrome(session);
+            }
+            catch (Exception ex)
+            {
+                _status.Text = $"Sync paused - could not refresh Seals: {ex.Message}";
+                return;
+            }
+
+            _status.Text =
+                "Sync paused - Seals still work on this machine. "
+                + "Retry sync when Core is back. Land needs Core.";
+            _retrySync.Enabled = true;
             return;
         }
 
