@@ -166,6 +166,8 @@ async function insertTipCadState(input: {
   });
   if (stateErr) throw new Error(stateErr.message);
 
+  // Prefer CAS columns when present. Older hosts missing migrations still get
+  // Chronicle Download via sha256 + storage_path alone (see Rhino 503 on hash_algo).
   const fileRow: Record<string, unknown> = {
     id: crypto.randomUUID(),
     state_id: stateId,
@@ -180,9 +182,17 @@ async function insertTipCadState(input: {
   };
   if (input.casObjectId) fileRow.cas_object_id = input.casObjectId;
 
+  const optionalCols = ["cas_object_id", "hash_algo", "canonical_hash", "semantic_hash"] as const;
   let { error: fileErr } = await admin.from("state_files").insert(fileRow);
-  if (fileErr && /cas_object_id/i.test(fileErr.message || "")) {
-    delete fileRow.cas_object_id;
+  for (let attempt = 0; attempt < optionalCols.length && fileErr; attempt++) {
+    const msg = fileErr.message || "";
+    const missing = optionalCols.find(
+      (col) =>
+        fileRow[col] !== undefined &&
+        new RegExp(`['\"]?${col}['\"]?\\s+column|column\\s+['\"]?${col}['\"]?`, "i").test(msg),
+    );
+    if (!missing) break;
+    delete fileRow[missing];
     ({ error: fileErr } = await admin.from("state_files").insert(fileRow));
   }
   if (fileErr) throw new Error(fileErr.message);
