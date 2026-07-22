@@ -116,6 +116,73 @@ async function latestProjectPrimaryCad(projectId: string): Promise<PrimaryCadHit
   return null;
 }
 
+/**
+ * Tip CAD attached to History moments via ooo_events.state_id
+ * (Rhino Save/Seal sets client_event_id = Core record_id).
+ */
+async function tipCadByHistoryRecordIds(
+  projectId: string,
+  recordIds: string[],
+): Promise<Map<string, PrimaryCadHit>> {
+  const out = new Map<string, PrimaryCadHit>();
+  const ids = [...new Set(recordIds.map((r) => r.trim()).filter(Boolean))];
+  if (!ids.length) return out;
+
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return out;
+
+  const { data: events, error } = await admin
+    .from("ooo_events")
+    .select("client_event_id, state_id")
+    .eq("project_id", projectId)
+    .in("client_event_id", ids)
+    .not("state_id", "is", null);
+
+  if (error || !events?.length) return out;
+
+  const stateIds = [
+    ...new Set(
+      events
+        .map((e) => String((e as { state_id?: string }).state_id || "").trim())
+        .filter(isUuid),
+    ),
+  ];
+  if (!stateIds.length) return out;
+
+  const primaries = await primaryCadByStateIds(stateIds);
+  for (const row of events) {
+    const recordId = String((row as { client_event_id?: string }).client_event_id || "").trim();
+    const stateId = String((row as { state_id?: string }).state_id || "").trim();
+    const hit = primaries.get(stateId);
+    if (!recordId || !hit) continue;
+    out.set(recordId, hit);
+  }
+  return out;
+}
+
+/** Seal tip record_ids for this vault (first-class Echo Seals). */
+async function echoSealTipRecordIds(projectId: string): Promise<Set<string>> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return new Set();
+
+  const link = await getVaultLinkByProjectId(projectId).catch(() => null);
+  const vaultId = link?.vault_id?.trim();
+  if (!vaultId) return new Set();
+
+  const { data, error } = await admin
+    .from("ooo_echo_seals")
+    .select("tip_record_id")
+    .eq("vault_id", vaultId)
+    .limit(200);
+
+  if (error || !data?.length) return new Set();
+  return new Set(
+    data
+      .map((r) => String((r as { tip_record_id?: string }).tip_record_id || "").trim())
+      .filter(Boolean),
+  );
+}
+
 type GosTipHit = {
   momentId: string;
   vaultId: string;
@@ -168,6 +235,22 @@ async function gosSheetTipsForProject(projectId: string): Promise<GosTipHit[]> {
   return tips;
 }
 
+function applyPrimaryHit(
+  frame: PublicChronicleFrame,
+  hit: PrimaryCadHit,
+): PublicChronicleFrame {
+  return {
+    ...frame,
+    stateId: hit.stateId,
+    filename: frame.filename ?? hit.filename,
+    ext: frame.ext ?? hit.ext,
+    fileKind: frame.fileKind ?? hit.fileKind,
+    canDownload: true,
+    downloadFilename: hit.filename,
+    downloadKind: "state_primary" as const,
+  };
+}
+
 /** Mark frames that can download the exact host CAD file (original name + bytes). */
 export async function enrichFramesWithCadDownload(
   projectId: string,
@@ -175,10 +258,16 @@ export async function enrichFramesWithCadDownload(
 ): Promise<PublicChronicleFrame[]> {
   if (frames.length === 0) return frames;
 
-  const [primaries, gosTips, projectTip] = await Promise.all([
+  const momentKeys = frames
+    .flatMap((f) => [f.oooEventId, f.stateId])
+    .filter((id): id is string => Boolean(id && String(id).trim()));
+
+  const [primaries, gosTips, projectTip, byRecord, sealTips] = await Promise.all([
     primaryCadByStateIds(frames.map((f) => f.stateId)),
     gosSheetTipsForProject(projectId),
     latestProjectPrimaryCad(projectId),
+    tipCadByHistoryRecordIds(projectId, momentKeys),
+    echoSealTipRecordIds(projectId),
   ]);
   const tipByFilename = new Map(gosTips.map((t) => [t.filename.toLowerCase(), t]));
   const tipBySheet = new Map(gosTips.map((t) => [t.sheetKey.toLowerCase(), t]));
@@ -202,19 +291,19 @@ export async function enrichFramesWithCadDownload(
 
     const primary = primaries.get(frame.stateId);
     if (primary) {
-      return withOpen(
-        {
-          ...frame,
-          filename: frame.filename ?? primary.filename,
-          ext: frame.ext ?? primary.ext,
-          fileKind: frame.fileKind ?? primary.fileKind,
-          canDownload: true,
-          downloadFilename: primary.filename,
-          downloadKind: "state_primary" as const,
-        },
-        primary.filename,
-        true,
-      );
+      return withOpen(applyPrimaryHit(frame, primary), primary.filename, true);
+    }
+
+    // History moment (ooo_events.client_event_id / Core record_id) with tip CAD from Save/Seal.
+    const recordKey = String(frame.oooEventId || frame.stateId || "").trim();
+    const byMoment = recordKey ? byRecord.get(recordKey) : undefined;
+    if (byMoment) {
+      return withOpen(applyPrimaryHit(frame, byMoment), byMoment.filename, true);
+    }
+
+    // Seal tip row: if we have any tip CAD for that tip_record_id, expose Download on that moment.
+    if (recordKey && sealTips.has(recordKey) && projectTip) {
+      return withOpen(applyPrimaryHit(frame, projectTip), projectTip.filename, true);
     }
 
     const nameKey = (frame.filename || "").trim().toLowerCase();
@@ -243,20 +332,7 @@ export async function enrichFramesWithCadDownload(
 
     if (frame.isLatest && projectTip && !attachedLatestTip) {
       attachedLatestTip = true;
-      return withOpen(
-        {
-          ...frame,
-          stateId: projectTip.stateId,
-          filename: frame.filename ?? projectTip.filename,
-          ext: frame.ext ?? projectTip.ext,
-          fileKind: frame.fileKind ?? projectTip.fileKind,
-          canDownload: true,
-          downloadFilename: projectTip.filename,
-          downloadKind: "state_primary" as const,
-        },
-        projectTip.filename,
-        true,
-      );
+      return withOpen(applyPrimaryHit(frame, projectTip), projectTip.filename, true);
     }
 
     if (frame.isLatest && gosTips.length >= 1 && !attachedLatestGos) {
