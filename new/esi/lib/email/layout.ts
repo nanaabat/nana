@@ -23,19 +23,17 @@ export const ESI_EMAIL = {
   logoUrlDarkShell: `${ESI_MAIN_WEB_URL}/brand/esi-e-iso-transparent-light.png`,
   social: {
     instagram: {
-      label: "@esi.ii.i",
+      /** Full footer line (benefit copy + handle). */
+      line: "New features and connect with users @esi.ii.i",
       href: "https://www.instagram.com/esi.ii.i/",
-      lead: "Follow",
     },
     blog: {
-      label: "Time travel through thoughts",
+      line: "Travel through team thoughts",
       href: `${ESI_MAIN_WEB_URL}/time-travel`,
-      lead: "Subscribe to",
     },
     youtube: {
-      label: "@tryesi",
+      line: "How to use videos here",
       href: "https://www.youtube.com/@tryesi",
-      lead: "YouTube",
     },
   },
 } as const;
@@ -111,23 +109,6 @@ export function emailStyles(theme: EsiEmailTheme = ESI_EMAIL_DEFAULT_THEME) {
   } as const;
 }
 
-/** Simple line icons: camera, globe, play. Monochrome only. */
-function iconSvg(kind: "camera" | "globe" | "play", color: string): string {
-  const stroke = color;
-  if (kind === "camera") {
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"><rect x="3" y="7" width="18" height="13" rx="2.5" stroke="${stroke}" stroke-width="1.75"/><path d="M8 7l1.6-2.2h4.8L16 7" stroke="${stroke}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="3.25" stroke="${stroke}" stroke-width="1.75"/></svg>`;
-  }
-  if (kind === "globe") {
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="${stroke}" stroke-width="1.75"/><path d="M3 12h18" stroke="${stroke}" stroke-width="1.75"/><path d="M12 3c2.8 2.6 4.2 5.7 4.2 9s-1.4 6.4-4.2 9c-2.8-2.6-4.2-5.7-4.2-9S9.2 5.6 12 3z" stroke="${stroke}" stroke-width="1.75"/></svg>`;
-  }
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="3" stroke="${stroke}" stroke-width="1.75"/><path d="M10 9.2v5.6L15.5 12 10 9.2z" fill="${stroke}"/></svg>`;
-}
-
-function iconImg(kind: "camera" | "globe" | "play", color: string): string {
-  const src = `data:image/svg+xml,${encodeURIComponent(iconSvg(kind, color))}`;
-  return `<img src="${src}" width="14" height="14" alt="" style="display:inline-block;vertical-align:-2px;border:0;outline:none;" />`;
-}
-
 export function escHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")
@@ -147,7 +128,7 @@ export function emailCta(
 
 export function emailSocialText(): string {
   const { instagram, blog, youtube } = ESI_EMAIL.social;
-  return `${instagram.lead} ${instagram.label} · ${blog.lead} ${blog.label} · ${youtube.lead} ${youtube.label}
+  return `${instagram.line} · ${blog.line} · ${youtube.line}
 ${instagram.href}
 ${blog.href}
 ${youtube.href}`;
@@ -170,26 +151,23 @@ function socialFooterHtml(theme: EsiEmailTheme): string {
   const { instagram, blog, youtube } = ESI_EMAIL.social;
   const logo = brandLogoUrl(theme);
 
-  const row = (kind: "camera" | "globe" | "play", href: string, lead: string, label: string) =>
+  const row = (href: string, line: string) =>
     `<tr>
       <td style="padding:0 0 8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:12px;line-height:1.5;color:${C.muted};">
-        <a href="${escHtml(href)}" style="color:${C.soft};text-decoration:none;">
-          ${iconImg(kind, C.icon)}&nbsp;&nbsp;${escHtml(lead)} ${escHtml(label)}
-        </a>
+        <a href="${escHtml(href)}" style="color:${C.soft};text-decoration:none;">${escHtml(line)}</a>
       </td>
     </tr>`;
 
   return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:32px 0 0;width:100%;background:${C.footerBg};border-radius:14px;">
   <tr>
     <td style="padding:22px 20px 18px;">
-      <a href="${escHtml(ESI_EMAIL.siteUrl)}" style="text-decoration:none;color:${C.heading};display:inline-block;margin:0 0 14px;">
-        <img src="${escHtml(logo)}" width="28" height="28" alt="Esi" style="display:inline-block;vertical-align:middle;border:0;outline:none;width:28px;height:28px;" />
-        <span style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;font-weight:600;color:${C.heading};vertical-align:middle;margin-left:8px;">Esi</span>
+      <a href="${escHtml(ESI_EMAIL.siteUrl)}" style="text-decoration:none;display:inline-block;margin:0 0 14px;">
+        <img src="${escHtml(logo)}" width="28" height="28" alt="Esi" style="display:block;border:0;outline:none;width:28px;height:28px;" />
       </a>
       <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;">
-        ${row("camera", instagram.href, instagram.lead, instagram.label)}
-        ${row("globe", blog.href, blog.lead, blog.label)}
-        ${row("play", youtube.href, youtube.lead, youtube.label)}
+        ${row(instagram.href, instagram.line)}
+        ${row(blog.href, blog.line)}
+        ${row(youtube.href, youtube.line)}
       </table>
       <p style="margin:14px 0 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:11px;line-height:1.5;color:${C.muted};">
         <a href="mailto:${escHtml(ESI_EMAIL.replyTo)}" style="color:${C.link};text-decoration:underline;">${escHtml(ESI_EMAIL.replyTo)}</a>
