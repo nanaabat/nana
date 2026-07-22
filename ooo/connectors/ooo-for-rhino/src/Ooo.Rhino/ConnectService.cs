@@ -66,9 +66,9 @@ public static class ConnectService
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         var envProject = Environment.GetEnvironmentVariable("OOO_PROJECT_ID");
 
-        // Identity priority (strict isolation — a file keeps its OWN project, never inherits another's):
-        //   explicit arg  >  in-file embedded id (path-validated)  >  per-file sidecar anchor
-        //   >  same-path session  >  global OOO_PROJECT_ID (fallback only)  >  create new.
+        // Identity priority (strict isolation - a file keeps its OWN project, never inherits another's):
+        //   explicit arg  >  in-file embedded id (path-validated)  >  per-file sidecar
+        //   >  folder vault.json (vault home)  >  same-path session  >  OOO_PROJECT_ID  >  create.
         string? projectId = null;
         var hasEmbedded = OooDocumentIdentity.TryGetVaultId(doc, out var embeddedId);
 
@@ -116,6 +116,21 @@ public static class ConnectService
                             + "Compare Looking = parent tip; Zip marries back.");
                     }
                 }
+            }
+            else if (!string.IsNullOrWhiteSpace(doc.Path)
+                && VaultHome.TryLoadNearDocument(doc.Path, out var vaultHome))
+            {
+                // Folder-linked vault: inherit on open/save when this sheet has no per-file anchor yet.
+                projectId = vaultHome.VaultId;
+                session.EsiProjectUrl = vaultHome.EsiProjectUrl ?? session.EsiProjectUrl;
+                session.EsiProjectId = EsiPlatformClient.EsiProjectIdFromUrl(session.EsiProjectUrl)
+                    ?? session.EsiProjectId;
+                if (!string.IsNullOrWhiteSpace(vaultHome.Label))
+                    session.VaultDisplayTitle = vaultHome.Label;
+                if (!quiet)
+                    RhinoApp.WriteLine(
+                        $"OOO: vault home folder → {BranchService.ShortVaultId(projectId)}"
+                        + (string.IsNullOrWhiteSpace(vaultHome.Label) ? "" : $" \"{vaultHome.Label}\""));
             }
             else if (!string.IsNullOrWhiteSpace(session.ProjectId)
                 && VaultAnchor.HostPathsEqual(session.ConnectedDocumentPath, doc.Path))

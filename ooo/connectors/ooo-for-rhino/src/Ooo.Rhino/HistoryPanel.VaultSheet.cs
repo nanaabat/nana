@@ -15,14 +15,29 @@ public partial class HistoryPanel
     private readonly DropDown _vault = new()
     {
         ToolTip =
-            "Vault (many sheets). Pick an existing Esi vault or stay on this one. "
-            + "OooConnect creates a vault for a new sheet.",
+            "Vault (many sheets). Pick an existing vault, or use New / Rename / Link folder. "
+            + "Sheet name is always the CAD filename.",
     };
     private readonly DropDown _sheet = new()
     {
         ToolTip =
-            "Sheet under this vault (local .3dm). Opens another sheet in a new Rhino window "
+            "Sheet under this vault (local .3dm filename). Opens another sheet in a new Rhino window "
             + "so this canvas stays untouched (geometry hard lock).",
+    };
+    private readonly Button _vaultRename = new()
+    {
+        Text = "Rename",
+        ToolTip = "Rename vault display title only (does not rename .3dm files or folders).",
+    };
+    private readonly Button _vaultNew = new()
+    {
+        Text = "New",
+        ToolTip = "Create a new vault and bind this sheet (sheet-only until Save or Link folder).",
+    };
+    private readonly Button _vaultLink = new()
+    {
+        Text = "Link…",
+        ToolTip = "Link a local folder as this vault's home. Sheets bind on open/save.",
     };
 
     private bool _suppressVault;
@@ -36,6 +51,9 @@ public partial class HistoryPanel
     {
         _vault.SelectedKeyChanged += (_, _) => OnVaultChanged();
         _sheet.SelectedKeyChanged += (_, _) => OnSheetChanged();
+        _vaultRename.Click += (_, _) => OnVaultRename();
+        _vaultNew.Click += (_, _) => OnVaultNew();
+        _vaultLink.Click += (_, _) => OnVaultLink();
         return new StackLayout
         {
             Orientation = Orientation.Horizontal,
@@ -45,6 +63,9 @@ public partial class HistoryPanel
             {
                 new Label { Text = "Vault:" },
                 _vault,
+                _vaultRename,
+                _vaultNew,
+                _vaultLink,
                 new Label { Text = "Sheet:" },
                 _sheet,
             },
@@ -76,13 +97,7 @@ public partial class HistoryPanel
 
             if (!string.IsNullOrEmpty(currentVault))
             {
-                string title;
-                if (doc is not null)
-                    title = ConnectService.VaultTitleFromDocument(doc);
-                else
-                    title = Path.GetFileNameWithoutExtension(docPath ?? "") ?? "This vault";
-                if (string.IsNullOrWhiteSpace(title))
-                    title = "This vault";
+                var title = ResolveVaultDisplayTitle(session, doc, docPath);
                 AddVault(currentVault, title);
             }
 
@@ -174,6 +189,31 @@ public partial class HistoryPanel
         }
     }
 
+    private static string ResolveVaultDisplayTitle(
+        DocumentSession session, RhinoDoc? doc, string? docPath)
+    {
+        if (!string.IsNullOrWhiteSpace(session.VaultDisplayTitle))
+            return session.VaultDisplayTitle!;
+        if (VaultHome.TryLoadNearDocument(docPath, out var home)
+            && !string.IsNullOrWhiteSpace(home.Label)
+            && (string.IsNullOrEmpty(session.ProjectId)
+                || string.Equals(home.VaultId, session.ProjectId, StringComparison.Ordinal)))
+            return home.Label!;
+        if (doc is not null)
+            return ConnectService.VaultTitleFromDocument(doc);
+        var stem = Path.GetFileNameWithoutExtension(docPath ?? "");
+        return string.IsNullOrWhiteSpace(stem) ? "This vault" : stem;
+    }
+
+    internal static void ClearLinkedVaultCache()
+    {
+        lock (LinkedVaultCacheGate)
+        {
+            _linkedVaultCache = new List<(string Id, string Title)>();
+            _linkedVaultCacheAt = DateTime.MinValue;
+        }
+    }
+
     private static List<(string Id, string Title)> GetLinkedVaultChoices()
     {
         lock (LinkedVaultCacheGate)
@@ -210,6 +250,62 @@ public partial class HistoryPanel
         {
             lock (LinkedVaultCacheGate)
                 return _linkedVaultCache;
+        }
+    }
+
+    private void OnVaultRename()
+    {
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        if (doc is null) return;
+        var session = DocumentSession.ForDocument(_docSerial);
+        var rc = VaultAreaService.RenameVault(doc, session);
+        if (rc == Result.Success)
+        {
+            ClearLinkedVaultCache();
+            _status.Text = $"Vault renamed to \"{session.VaultDisplayTitle}\" (display only).";
+            RefreshHistory();
+        }
+        else if (rc == Result.Failure)
+        {
+            _status.Text = "Could not rename vault.";
+        }
+    }
+
+    private void OnVaultNew()
+    {
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        if (doc is null) return;
+        var session = DocumentSession.ForDocument(_docSerial);
+        var rc = VaultAreaService.CreateNewVault(doc, session);
+        if (rc == Result.Success)
+        {
+            ClearLinkedVaultCache();
+            session = DocumentSession.ForDocument(_docSerial);
+            _status.Text =
+                $"New vault {BranchService.ShortVaultId(session.ProjectId)} on this sheet. "
+                + "Geometry unchanged. Save or Link folder for a local vault home.";
+            RefreshHistory();
+        }
+        else if (rc == Result.Failure)
+        {
+            _status.Text = "Could not create vault.";
+        }
+    }
+
+    private void OnVaultLink()
+    {
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        if (doc is null) return;
+        var session = DocumentSession.ForDocument(_docSerial);
+        var rc = VaultAreaService.LinkFolder(doc, session);
+        if (rc == Result.Success)
+        {
+            _status.Text = "Vault home linked. Sheets bind on open/save (name = .3dm filename).";
+            RefreshHistory();
+        }
+        else if (rc == Result.Failure)
+        {
+            _status.Text = "Could not link folder.";
         }
     }
 

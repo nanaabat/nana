@@ -17,13 +17,16 @@ Echo records moments on a **sheet** inside a **vault**; **Seal** marks tips; **K
 ## Hierarchy
 
 ```
-Vault (project_id)  ← many sheets
-  └── Sheet (CAD file, e.g. massing.3dm)  ← OooConnect binds this sheet to existing or new vault
-        └── timelines / moments
-              ├── Seal (named tip)
-              ├── Knife → child sheet + new host window (soft link)
-              └── Zip ← folds knifed line into parent
+Vault (project_id)  ← many sheets; display title renameable (not folder / CAD rename)
+  └── Vault home (optional local folder, .ooo/vault.json)
+        └── Sheet (CAD file; sheet name = filename)  ← bind on open/save
+              └── timelines / moments
+                    ├── Seal (named tip)
+                    ├── Knife → child sheet + new host window (soft link)
+                    └── Zip ← folds knifed line into parent
 ```
+
+History Vault area: Rename (display title) · New (sheet-only until Save / Link) · Link folder (rebind on open/save).
 
 Foreign / portable copy:
 

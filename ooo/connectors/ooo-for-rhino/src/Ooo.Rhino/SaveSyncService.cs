@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Ooo.Client;
 using Rhino;
 
@@ -13,15 +14,26 @@ public static class SaveSyncService
         if (string.IsNullOrWhiteSpace(doc.Path)) return;
 
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
-        if (string.IsNullOrEmpty(session.ProjectId)) return;
 
         // "Save a Copy As" / export writes a file that is NOT the active document (doc.Path is unchanged).
-        // The active doc's identity is untouched, so don't fork or resync against the copy.
         if (!string.IsNullOrWhiteSpace(savedFileName)
             && !VaultAnchor.HostPathsEqual(savedFileName, doc.Path))
         {
             return;
         }
+
+        // Unconnected sheet under a vault home: bind on save (open/save rebind only).
+        if (string.IsNullOrEmpty(session.ProjectId)
+            && VaultHome.TryLoadNearDocument(doc.Path, out var homeFromFolder))
+        {
+            var connect = ConnectService.Connect(
+                doc, projectIdOverride: homeFromFolder.VaultId, quiet: true);
+            if (connect != global::Rhino.Commands.Result.Success)
+                return;
+            session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
+        }
+
+        if (string.IsNullOrEmpty(session.ProjectId)) return;
 
         var boundPath = session.ConnectedDocumentPath;
 
@@ -33,8 +45,8 @@ public static class SaveSyncService
             OooDocumentIdentity.Stamp(doc, session.ProjectId!, endpoint, doc.Path);
             RhinoApp.WriteLine($"OOO: identity bound to this file ({doc.Name}) → project {session.ProjectId}.");
             Sync(doc, client, session);
-            if (EsiPlatformClient.IsConfigured)
-                EsiPlatformClient.SyncVaultTitleFireAndForget(session.ProjectId, ConnectService.VaultTitleFromDocument(doc));
+            EnsureVaultHomeOnSave(doc, session, client);
+            MaybeSyncVaultTitle(session, doc);
             return;
         }
 
@@ -47,9 +59,10 @@ public static class SaveSyncService
 
         // Normal overwrite of the same file.
         Sync(doc, client, session);
+        EnsureVaultHomeOnSave(doc, session, client);
+        MaybeSyncVaultTitle(session, doc);
         if (EsiPlatformClient.IsConfigured && !string.IsNullOrEmpty(session.ProjectId))
         {
-            EsiPlatformClient.SyncVaultTitleFireAndForget(session.ProjectId, ConnectService.VaultTitleFromDocument(doc));
             // Background only: read the .3dm Rhino just wrote. Never re-export (no lag).
             TipCadUploadService.UploadTipCadFireAndForget(
                 session,
@@ -58,6 +71,66 @@ public static class SaveSyncService
                 ConnectService.VaultTitleFromDocument(doc),
                 preferSavedSheetPath: doc.Path);
         }
+    }
+
+    /// <summary>
+    /// First Save into a folder with no vault.json: that folder becomes the vault home
+    /// (sheet-only vaults get a local home when the user picks a save location).
+    /// </summary>
+    private static void EnsureVaultHomeOnSave(
+        RhinoDoc doc, DocumentSession session, OooHttpClient client)
+    {
+        if (string.IsNullOrWhiteSpace(doc.Path) || string.IsNullOrWhiteSpace(session.ProjectId))
+            return;
+        var dir = Path.GetDirectoryName(doc.Path);
+        if (string.IsNullOrEmpty(dir)) return;
+
+        if (VaultHome.TryLoadFolder(dir, out var existing))
+        {
+            if (string.Equals(existing.VaultId, session.ProjectId, StringComparison.Ordinal))
+            {
+                if (!string.IsNullOrWhiteSpace(session.VaultDisplayTitle)
+                    && !string.Equals(existing.Label, session.VaultDisplayTitle, StringComparison.Ordinal))
+                {
+                    existing.Label = session.VaultDisplayTitle;
+                    try { existing.SaveToFolder(dir); }
+                    catch { /* best-effort */ }
+                }
+                return;
+            }
+
+            // Different vault already owns this folder - keep folder binding; sheet uses per-file.
+            return;
+        }
+
+        try
+        {
+            var home = new VaultHome
+            {
+                VaultId = session.ProjectId!,
+                OooEndpoint = client.BaseAddress.ToString().TrimEnd('/'),
+                EsiProjectUrl = session.EsiProjectUrl
+                    ?? EsiPlatformClient.ResolveEsiProjectUrl(session.ProjectId),
+                Label = session.VaultDisplayTitle,
+            };
+            home.SaveToFolder(dir);
+            RhinoApp.WriteLine($"OOO: vault home created → {Path.Combine(dir, ".ooo", "vault.json")}");
+        }
+        catch (Exception ex)
+        {
+            OooLog.Debug($"OOO: vault home write skipped ({ex.Message})");
+        }
+    }
+
+    private static void MaybeSyncVaultTitle(DocumentSession session, RhinoDoc doc)
+    {
+        if (!EsiPlatformClient.IsConfigured || string.IsNullOrEmpty(session.ProjectId))
+            return;
+        // Explicit Rename / vault.json label wins over CAD filename stem.
+        if (!string.IsNullOrWhiteSpace(session.VaultDisplayTitle))
+            return;
+        EsiPlatformClient.SyncVaultTitleFireAndForget(
+            session.ProjectId, ConnectService.VaultTitleFromDocument(doc));
     }
 
     private static void Sync(RhinoDoc doc, OooHttpClient client, DocumentSession session)
@@ -74,7 +147,7 @@ public static class SaveSyncService
         }
         catch (Exception ex)
         {
-            RhinoApp.WriteLine($"OOO: save sync warning — {ex.Message}");
+            RhinoApp.WriteLine($"OOO: save sync warning - {ex.Message}");
         }
     }
 
@@ -97,7 +170,8 @@ public static class SaveSyncService
             ?? EsiPlatformClient.ResolveEsiProjectUrl(session.ProjectId)
             ?? Environment.GetEnvironmentVariable("ESI_PROJECT_URL");
         anchor.HostPath = doc.Path;
-        anchor.LastSyncedRecordId = syncRecordId;
+        if (!string.IsNullOrWhiteSpace(syncRecordId))
+            anchor.LastSyncedRecordId = syncRecordId;
         if (!string.IsNullOrWhiteSpace(session.TimelineId)
             && !TimelineFamily.IsRoot(session.TimelineId))
             anchor.TimelineId = session.TimelineId;

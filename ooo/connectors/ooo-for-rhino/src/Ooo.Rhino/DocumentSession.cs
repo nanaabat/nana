@@ -16,6 +16,11 @@ public sealed class DocumentSession
     public string? EsiProjectId { get; set; }
     /// <summary>Esi project URL — written into per-file vault anchor on save.</summary>
     public string? EsiProjectUrl { get; set; }
+    /// <summary>
+    /// Vault display title after Rename (or vault.json label). When set, Save must not
+    /// overwrite Esi title with the CAD filename stem.
+    /// </summary>
+    public string? VaultDisplayTitle { get; set; }
     public string? ConnectedDocumentPath { get; set; }
     public string TimelineId { get; set; } = "tl_main";
     public string? TimelineHead { get; set; }
