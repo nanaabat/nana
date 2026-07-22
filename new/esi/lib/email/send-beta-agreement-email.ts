@@ -33,7 +33,7 @@ export async function sendBetaAgreementEmail(input: BetaAgreementEmailInput) {
 
   const signBlock = signUrl
     ? `\nSign the Beta Program Agreement (required before we email your invite code):\n${signUrl}\n`
-    : `\nReply to this email — we will send your personal sign link.\n`;
+    : `\nReply to this email: we will send your personal sign link.\n`;
 
   const text = withEmailSocialText(`${BETA_AGREEMENT.title}
 

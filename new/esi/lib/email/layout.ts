@@ -15,6 +15,12 @@ export const ESI_EMAIL = {
   siteUrl: ESI_MAIN_WEB_URL,
   /** Kept for callers; shell no longer paints this as a chrome accent. */
   signature: ESI_SIGNATURE.hex,
+  /**
+   * Hosted brand mark for email clients (absolute URL required).
+   * Dark PNG = black isometric e for light shells; light PNG for rare dark shells.
+   */
+  logoUrlLightShell: `${ESI_MAIN_WEB_URL}/brand/esi-e-iso-transparent-dark.png`,
+  logoUrlDarkShell: `${ESI_MAIN_WEB_URL}/brand/esi-e-iso-transparent-light.png`,
   social: {
     instagram: {
       label: "@esi.ii.i",
@@ -147,9 +153,22 @@ ${blog.href}
 ${youtube.href}`;
 }
 
+function brandLogoUrl(theme: EsiEmailTheme): string {
+  return theme === "dark" ? ESI_EMAIL.logoUrlDarkShell : ESI_EMAIL.logoUrlLightShell;
+}
+
+function brandHeaderHtml(theme: EsiEmailTheme): string {
+  const C = palette(theme);
+  const logo = brandLogoUrl(theme);
+  return `<a href="${escHtml(ESI_EMAIL.siteUrl)}" style="text-decoration:none;color:${C.heading};">
+  <img src="${escHtml(logo)}" width="32" height="32" alt="Esi" style="display:block;border:0;outline:none;width:32px;height:32px;" />
+</a>`;
+}
+
 function socialFooterHtml(theme: EsiEmailTheme): string {
   const C = palette(theme);
   const { instagram, blog, youtube } = ESI_EMAIL.social;
+  const logo = brandLogoUrl(theme);
 
   const row = (kind: "camera" | "globe" | "play", href: string, lead: string, label: string) =>
     `<tr>
@@ -163,7 +182,10 @@ function socialFooterHtml(theme: EsiEmailTheme): string {
   return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:32px 0 0;width:100%;background:${C.footerBg};border-radius:14px;">
   <tr>
     <td style="padding:22px 20px 18px;">
-      <p style="margin:0 0 14px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;font-weight:600;color:${C.heading};">Esi</p>
+      <a href="${escHtml(ESI_EMAIL.siteUrl)}" style="text-decoration:none;color:${C.heading};display:inline-block;margin:0 0 14px;">
+        <img src="${escHtml(logo)}" width="28" height="28" alt="Esi" style="display:inline-block;vertical-align:middle;border:0;outline:none;width:28px;height:28px;" />
+        <span style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;font-weight:600;color:${C.heading};vertical-align:middle;margin-left:8px;">Esi</span>
+      </a>
       <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;">
         ${row("camera", instagram.href, instagram.lead, instagram.label)}
         ${row("globe", blog.href, blog.lead, blog.label)}
@@ -217,8 +239,8 @@ export function renderEsiEmail(input: EsiEmailLayoutInput): string {
       <td align="center" style="padding:48px 24px;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:${C.bg};">
           <tr>
-            <td style="padding:0 0 8px;">
-              <p style="margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;font-weight:600;letter-spacing:-0.01em;color:${C.heading};">Esi</p>
+            <td style="padding:0 0 16px;">
+              ${brandHeaderHtml(theme)}
             </td>
           </tr>
           <tr>
