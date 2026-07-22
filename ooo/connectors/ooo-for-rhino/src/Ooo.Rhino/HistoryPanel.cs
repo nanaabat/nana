@@ -2990,7 +2990,7 @@ public partial class HistoryPanel : Panel, IPanel
 
             _status.Text =
                 "Sync paused - Seals still work on this machine. "
-                + "Retry sync when Core is back. Land needs Core.";
+                + "Retry sync when Core is back. Land still works from this machine.";
             _retrySync.Enabled = true;
             return;
         }
