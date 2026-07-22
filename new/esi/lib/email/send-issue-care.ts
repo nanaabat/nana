@@ -1,5 +1,6 @@
 import { firstNameForGreeting } from "@/lib/email/greeting-name";
 import {
+  ESI_EMAIL,
   emailCta,
   escHtml,
   renderEsiEmail,
@@ -230,10 +231,16 @@ export async function sendIssueFixedEmail(input: {
   email: string;
   name?: string | null;
   title: string;
+  issueId?: string | null;
   fixSummary?: string | null;
   fixVersion?: string | null;
 }) {
   const name = firstNameForGreeting(input.name, input.email);
+  const base = (process.env.NEXT_PUBLIC_APP_URL || ESI_EMAIL.siteUrl).replace(/\/$/, "");
+  const appUrl = `${base}/workspace`;
+  const statusUrl = input.issueId
+    ? `${base}/report/status?issue=${encodeURIComponent(input.issueId)}`
+    : `${base}/report/status`;
   const subject = `Fixed: ${input.title.slice(0, 60)}`;
   const summary = input.fixSummary?.trim() || "This issue has been marked fixed.";
   const version = input.fixVersion?.trim();
@@ -243,12 +250,21 @@ We fixed the issue you reported (“${input.title}”).
 
 ${summary}${version ? `\nVersion: ${version}` : ""}
 
+Open the app to use the fix:
+${appUrl}
+
+View your report:
+${statusUrl}
+
 Esi · admin@tryesi.com`);
   const bodyHtml = `
   <p style="margin:0 0 16px;">Hi ${escHtml(name)},</p>
   <p style="margin:0 0 16px;">We fixed the issue you reported (<strong>${escHtml(input.title)}</strong>).</p>
   <p style="margin:0 0 16px;">${escHtml(summary)}</p>
-  ${version ? `<p style="margin:0;">Version: ${escHtml(version)}</p>` : ""}`;
+  ${version ? `<p style="margin:0 0 16px;">Version: ${escHtml(version)}</p>` : ""}
+  <p style="margin:0 0 16px;">Open the application to access the fix, then confirm it on your end.</p>
+  <p style="margin:0 0 12px;">${emailCta(appUrl, "Open the app")}</p>
+  <p style="margin:0;">${emailCta(statusUrl, "View your report")}</p>`;
   const html = renderEsiEmail({
     eyebrow: "Esi · Issue Care",
     title: "Issue fixed",

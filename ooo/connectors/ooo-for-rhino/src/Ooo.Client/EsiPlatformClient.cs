@@ -507,6 +507,65 @@ public static class EsiPlatformClient
         public string? Error { get; set; }
     }
 
+    public sealed class ForkGateResponse
+    {
+        [JsonPropertyName("can_fork")]
+        public bool CanFork { get; set; } = true;
+
+        [JsonPropertyName("tip_ready")]
+        public bool TipReady { get; set; }
+
+        [JsonPropertyName("tip_filename")]
+        public string? TipFilename { get; set; }
+
+        [JsonPropertyName("open_exact_hint")]
+        public string? OpenExactHint { get; set; }
+
+        [JsonPropertyName("license")]
+        public string? License { get; set; }
+
+        [JsonPropertyName("license_title")]
+        public string? LicenseTitle { get; set; }
+
+        [JsonPropertyName("license_requires_accept")]
+        public bool LicenseRequiresAccept { get; set; }
+
+        [JsonPropertyName("is_foreign")]
+        public bool IsForeign { get; set; }
+
+        [JsonPropertyName("error")]
+        public string? Error { get; set; }
+    }
+
+    /// <summary>Preflight tip CAD + foreign license before Open Exact packaging.</summary>
+    public static async Task<ForkGateResponse?> GetForkGateAsync(
+        string parentEsiProjectId,
+        CancellationToken ct = default)
+    {
+        if (!IsConfigured || string.IsNullOrWhiteSpace(AccessToken))
+            return new ForkGateResponse { CanFork = false, Error = "Esi sign-in required - open Echo Setup." };
+        if (string.IsNullOrWhiteSpace(parentEsiProjectId))
+            return new ForkGateResponse { CanFork = false, Error = "No Esi project linked." };
+
+        using var http = CreateAuthedHttp(AppUrl!, AccessToken!);
+        var resp = await http
+            .GetAsync($"api/projects/{Uri.EscapeDataString(parentEsiProjectId)}/fork/gate", ct)
+            .ConfigureAwait(false);
+        var parsed = await resp.Content.ReadFromJsonAsync<ForkGateResponse>(JsonOptions, ct)
+            .ConfigureAwait(false);
+        if (!resp.IsSuccessStatusCode)
+        {
+            return new ForkGateResponse
+            {
+                CanFork = false,
+                Error = parsed?.Error ?? $"Fork gate failed ({(int)resp.StatusCode})",
+                OpenExactHint = parsed?.OpenExactHint,
+            };
+        }
+
+        return parsed ?? new ForkGateResponse { CanFork = false, Error = "Empty fork gate response" };
+    }
+
     public sealed class ForkProjectPayload
     {
         [JsonPropertyName("id")]

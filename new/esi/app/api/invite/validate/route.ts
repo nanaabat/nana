@@ -47,10 +47,14 @@ export async function GET(request: Request) {
     }
   }
 
+  const firstMonthFree =
+    inspection.source === "db" && Boolean(inspection.invite.first_month_free);
+
   return jsonOk(request, {
     valid: true,
     complimentary: inspection.complimentary,
     reusable: inspection.reusable,
+    first_month_free: firstMonthFree,
     product,
   });
 }

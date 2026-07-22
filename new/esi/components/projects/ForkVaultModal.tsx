@@ -16,7 +16,8 @@ export type ForkVaultModalProps = {
   atStateId?: string | null;
   atEventId?: string | null;
   defaultTitle?: string;
-  onForked?: (projectId: string) => void;
+  /** When set, caller handles navigation (receives tip_state_id for Open Exact / download). */
+  onForked?: (projectId: string, tipStateId: string | null) => void;
 };
 
 export function ForkVaultModal({
@@ -162,11 +163,14 @@ export function ForkVaultModal({
       const newId = json.project?.id;
       if (!newId) throw new Error("Fork succeeded but no project id returned");
       onClose();
-      onForked?.(newId);
-      const tip = json.fork?.tip_state_id?.trim();
-      const q = new URLSearchParams({ forked: "1" });
-      if (tip) q.set("tip", tip);
-      router.push(`/projects/${newId}?${q.toString()}`);
+      const tip = json.fork?.tip_state_id?.trim() || null;
+      if (onForked) {
+        onForked(newId, tip);
+      } else {
+        const q = new URLSearchParams({ forked: "1" });
+        if (tip) q.set("tip", tip);
+        router.push(`/projects/${newId}?${q.toString()}`);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Fork failed");
     } finally {

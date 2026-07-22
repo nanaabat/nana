@@ -8,6 +8,7 @@ import {
 } from "@/lib/billing/plan-invite-tiers";
 import {
   countAllPlanInviteCodesLeft,
+  mintFirstMonthFreeBetaCode,
   seedPlanInviteCodes,
   sendPlanInviteToEmail,
 } from "@/lib/db/plan-invites";
@@ -44,6 +45,7 @@ export async function POST(request: Request) {
     email?: string;
     tier?: string;
     count?: number;
+    first_month_free?: boolean;
   };
   try {
     body = await request.json();
@@ -79,10 +81,45 @@ export async function POST(request: Request) {
     });
   }
 
+  if (action === "mint_first_month_free") {
+    const minted = await mintFirstMonthFreeBetaCode({
+      adminEmail: gate.admin.email,
+    });
+    if (!minted.ok) {
+      const status =
+        minted.reason === "no_codes"
+          ? 409
+          : minted.reason === "not_configured"
+            ? 503
+            : 500;
+      const message =
+        minted.reason === "no_codes"
+          ? "No unused Pro Beta invite codes left. Seed more codes first."
+          : minted.reason === "not_configured"
+            ? "Database is not configured"
+            : "Could not mint first-month-free code";
+      return jsonError(request, status, {
+        code: minted.reason,
+        message,
+        details: minted.detail,
+      });
+    }
+    const available = await countAllPlanInviteCodesLeft();
+    return jsonOk(request, {
+      ok: true,
+      action: "mint_first_month_free",
+      tier: minted.tier,
+      invite_code: minted.invite.code,
+      first_month_free: true,
+      checkout_path: `/checkout?product=pro-beta&invite=${encodeURIComponent(minted.invite.code)}`,
+      available,
+    });
+  }
+
   if (action !== "send") {
     return jsonError(request, 400, {
       code: "invalid_action",
-      message: "action must be send or seed",
+      message: "action must be send, seed, or mint_first_month_free",
     });
   }
 
@@ -98,10 +135,19 @@ export async function POST(request: Request) {
     return jsonError(request, 400, { code: "missing_email", message: "Email is required" });
   }
 
+  const firstMonthFree = body.first_month_free === true;
+  if (firstMonthFree && body.tier !== "pro-beta") {
+    return jsonError(request, 400, {
+      code: "first_month_free_beta_only",
+      message: "First month free is only available for Pro Beta",
+    });
+  }
+
   const result = await sendPlanInviteToEmail({
     email,
     tierId: body.tier,
     adminEmail: gate.admin.email,
+    firstMonthFree,
   });
 
   if (!result.ok) {
@@ -137,6 +183,7 @@ export async function POST(request: Request) {
     tier: result.tier,
     email,
     invite_code: result.invite.code,
+    first_month_free: result.invite.first_month_free,
     already: result.already,
     email_id: result.email_id,
     available,

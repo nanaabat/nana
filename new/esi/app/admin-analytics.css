@@ -1077,6 +1077,20 @@
   font: inherit;
 }
 
+.esi-admin-plan-invite__check {
+  flex: 1 1 100%;
+  justify-content: center;
+  min-width: 0;
+  color: var(--admin-text, var(--esi-text));
+}
+
+.esi-admin-plan-invite__check input[type="checkbox"] {
+  width: auto;
+  padding: 0;
+  margin-right: 0.35rem;
+  accent-color: var(--esi-accent, #111);
+}
+
 .esi-admin-plan-invite__send {
   flex: 0 0 auto;
 }

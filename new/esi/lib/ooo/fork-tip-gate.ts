@@ -23,7 +23,8 @@ export type ForkTipReadiness = {
   open_exact_hint: string;
 };
 
-function isCadTipFile(f: {
+/** Tip file eligible for Open Exact (must match gate + host_package synthesis). */
+export function isCadTipFile(f: {
   original_filename?: string | null;
   mime_type?: string | null;
   sha256?: string | null;
@@ -192,7 +193,7 @@ export async function tipHostPackageFromEsiFiles(
       file_size_bytes: number;
       storage_path: string;
     }>
-  ).find((f) => f.sha256?.trim());
+  ).find(isCadTipFile);
   if (!tipFile) return null;
 
   const name = (tipFile.original_filename || "").toLowerCase();

@@ -15,6 +15,7 @@ import {
   listTestStationMarks,
   markAboutToStartSent,
 } from "@/lib/beta/test-station";
+import { notifyTesterNextSessions } from "@/lib/beta/notify-next-test-sessions";
 import { sendPretestForTesterDay } from "@/lib/beta/test-station-ops";
 import { sendBetaZoomReminderSms } from "@/lib/sms/send-sms";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
@@ -50,6 +51,8 @@ export type MeetingReminderRunSummary = {
   postMeetingReports: number;
   postMeetingSkipped: number;
   postMeetingErrors: number;
+  nextSessionEmails: number;
+  nextSessionErrors: number;
   pretestSent: number;
   pretestSkipped: number;
   pretestErrors: number;
@@ -138,6 +141,8 @@ export async function runMeetingReminderCron(
     postMeetingReports: 0,
     postMeetingSkipped: 0,
     postMeetingErrors: 0,
+    nextSessionEmails: 0,
+    nextSessionErrors: 0,
     pretestSent: 0,
     pretestSkipped: 0,
     pretestErrors: 0,
@@ -565,6 +570,20 @@ export async function runMeetingReminderCron(
         continue;
       }
       summary.postMeetingReports += 1;
+
+      const next = await notifyTesterNextSessions({
+        email: applicantEmail,
+        name,
+      });
+      if (next.ok) summary.nextSessionEmails += 1;
+      else {
+        summary.nextSessionErrors += 1;
+        console.error(
+          "[meeting-reminders] next sessions failed",
+          applicantEmail,
+          next.reason,
+        );
+      }
 
       const { error: markErr } = await admin
         .from("beta_intro_bookings")

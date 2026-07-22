@@ -14,6 +14,34 @@ export type Ii1Pin = {
   projectId?: string;
 };
 
+/** Map explore feed rows into search / Discover masonry pins. */
+export function exploreItemsToPins(
+  feedItems: Array<{
+    id: string;
+    mediaUrl?: string | null;
+    mediaKind?: string | null;
+    projectTitle?: string | null;
+    caption?: string | null;
+    createdAt?: string;
+    projectId?: string | null;
+    author: { handle: string; displayName?: string | null };
+  }>,
+): Ii1Pin[] {
+  return feedItems
+    .filter((item) => Boolean(item.mediaUrl))
+    .map((item) => ({
+      id: item.id,
+      title: (item.projectTitle || item.caption || "Process").slice(0, 96),
+      caption: item.caption || undefined,
+      handle: item.author.handle,
+      displayName: item.author.displayName ?? undefined,
+      src: item.mediaUrl as string,
+      aspect: (item.mediaKind === "video" ? "portrait" : "portrait") as Ii1Aspect,
+      createdAt: item.createdAt,
+      projectId: item.projectId ?? undefined,
+    }));
+}
+
 /** Mixed portrait + landscape pins for the II.I search masonry. */
 export const II1_SEARCH_PINS: Ii1Pin[] = [
   {

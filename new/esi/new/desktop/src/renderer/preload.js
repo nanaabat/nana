@@ -43,6 +43,9 @@ contextBridge.exposeInMainWorld("esiDesktopApi", {
   /** Write binary file under folderPath from base64; set overwrite true to replace existing. */
   writeBinaryFileInFolder: (payload) =>
     ipcRenderer.invoke("esiDesktop.writeBinaryFileInFolder", payload),
+  /** Write binary under Downloads/ESI Forks (fork tip CAD when vault folder is not linked). */
+  writeBinaryFileToDownloads: (payload) =>
+    ipcRenderer.invoke("esiDesktop.writeBinaryFileToDownloads", payload),
   readTextFileInFolder: (payload) => ipcRenderer.invoke("esiDesktop.readTextFileInFolder", payload),
   openPathInShell: (payload) => ipcRenderer.invoke("esiDesktop.openPathInShell", payload),
   pickAndCopyFilesIntoFolder: (payload) => ipcRenderer.invoke("esiDesktop.pickAndCopyFilesIntoFolder", payload),

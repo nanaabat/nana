@@ -11,7 +11,7 @@ import { loungePeerKey, resolveLoungePeerKey } from "@/lib/beta/lounge-peer-key"
 import { isEmailAdmin } from "@/lib/auth/require-admin";
 import { fetchTeamAdminRoster } from "@/lib/db/team-admins";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
-import { isSubscriptionStatusActive } from "@/lib/billing/require-subscription";
+import { isSubscriptionRowActive } from "@/lib/billing/require-subscription";
 import type { SubscriptionStatus } from "@/types/billing";
 import { displayNameFromEmail, initialFromEmail } from "@/lib/admin/team-chat-channels";
 import { notifyBetaLoungeDmRecipient, senderDisplayName } from "@/lib/chat/inbox-notify";
@@ -236,11 +236,19 @@ async function isBetaPeerEmail(email: string): Promise<boolean> {
 
   const { data: subs } = await admin
     .from("user_subscriptions")
-    .select("user_id, status")
+    .select("user_id, status, stripe_subscription_id, current_period_end")
     .limit(500);
 
   for (const row of subs ?? []) {
-    if (!isSubscriptionStatusActive(String(row.status) as SubscriptionStatus)) continue;
+    if (
+      !isSubscriptionRowActive({
+        status: String(row.status) as SubscriptionStatus,
+        stripe_subscription_id: (row.stripe_subscription_id as string | null) ?? null,
+        current_period_end: (row.current_period_end as string | null) ?? null,
+      })
+    ) {
+      continue;
+    }
     const { data: userData, error } = await admin.auth.admin.getUserById(String(row.user_id));
     if (error) continue;
     if (userData.user?.email?.trim().toLowerCase() === normalized) return true;
@@ -717,9 +725,20 @@ export async function fetchBetaLoungeRoster(currentEmail: string): Promise<{
     const { data: replies } = await admin.from("beta_lounge_replies").select("author_email");
     for (const row of replies ?? []) emails.add(String(row.author_email).toLowerCase());
 
-    const { data: subs } = await admin.from("user_subscriptions").select("user_id, status").limit(500);
+    const { data: subs } = await admin
+      .from("user_subscriptions")
+      .select("user_id, status, stripe_subscription_id, current_period_end")
+      .limit(500);
     for (const row of subs ?? []) {
-      if (!isSubscriptionStatusActive(String(row.status) as SubscriptionStatus)) continue;
+      if (
+        !isSubscriptionRowActive({
+          status: String(row.status) as SubscriptionStatus,
+          stripe_subscription_id: (row.stripe_subscription_id as string | null) ?? null,
+          current_period_end: (row.current_period_end as string | null) ?? null,
+        })
+      ) {
+        continue;
+      }
       const { data: userData } = await admin.auth.admin.getUserById(String(row.user_id));
       const email = userData.user?.email?.trim().toLowerCase();
       if (email) emails.add(email);

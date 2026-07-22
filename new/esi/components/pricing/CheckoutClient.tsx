@@ -71,6 +71,7 @@ export function CheckoutClient({
     isPayOnly ? "" : initialInviteCode.trim().toUpperCase()
   );
   const [complimentary, setComplimentary] = useState(false);
+  const [firstMonthFree, setFirstMonthFree] = useState(false);
   const [valid, setValid] = useState<boolean | null>(initialInviteCode.trim() ? null : null);
   const [invalidReason, setInvalidReason] = useState<string | null>(null);
   const [validating, setValidating] = useState(false);
@@ -123,6 +124,7 @@ export function CheckoutClient({
       setValid(null);
       setInvalidReason(null);
       setComplimentary(false);
+      setFirstMonthFree(false);
       return;
     }
 
@@ -135,6 +137,7 @@ export function CheckoutClient({
         const data = await res.json();
         setValid(Boolean(data.valid));
         setComplimentary(Boolean(data.complimentary));
+        setFirstMonthFree(Boolean(data.first_month_free));
         if (!data.valid) {
           setInvalidReason(typeof data.reason === "string" ? data.reason : "invalid");
         } else {
@@ -144,6 +147,7 @@ export function CheckoutClient({
         setValid(false);
         setInvalidReason("invalid");
         setComplimentary(false);
+        setFirstMonthFree(false);
       } finally {
         setValidating(false);
       }
@@ -282,12 +286,20 @@ export function CheckoutClient({
 
           <p className="esi-checkout-split__hero-total">
             <span className="esi-checkout-split__hero-amount">
-              ${complimentary ? "0.00" : formatUsd(total)}
+              ${complimentary || firstMonthFree ? "0.00" : formatUsd(total)}
             </span>
             {!complimentary ? (
-              <span className="esi-checkout-split__hero-period">{period}</span>
+              <span className="esi-checkout-split__hero-period">
+                {firstMonthFree ? "due today · then " + period : period}
+              </span>
             ) : null}
           </p>
+          {firstMonthFree && !complimentary ? (
+            <p className="esi-checkout-split__product-meta">
+              First month free with this invite. Card required; billing starts after 30 days at $
+              {formatUsd(subtotal)}/mo.
+            </p>
+          ) : null}
 
           <div className="esi-checkout-split__product-card">
             <div className="esi-checkout-split__product-head">
@@ -332,8 +344,14 @@ export function CheckoutClient({
               ) : null}
               <div className="esi-checkout-split__breakdown-total">
                 <dt>Total due today</dt>
-                <dd>${formatUsd(total)}</dd>
+                <dd>${firstMonthFree ? "0.00" : formatUsd(total)}</dd>
               </div>
+              {firstMonthFree ? (
+                <div>
+                  <dt>Then monthly</dt>
+                  <dd>${formatUsd(total)}</dd>
+                </div>
+              ) : null}
             </dl>
           ) : null}
         </div>
@@ -464,6 +482,7 @@ export function CheckoutClient({
                     region=""
                     userEmail={userEmail}
                     termsAccepted={acceptedTerms}
+                    firstMonthFree={firstMonthFree}
                     onError={setError}
                     onRequestHostedCheckout={
                       isTeams ? () => void pay() : undefined
@@ -494,7 +513,9 @@ export function CheckoutClient({
               <p className="esi-checkout-split__legal">
                 {complimentary
                   ? "Complimentary access. No charge. We keep a record of your acceptance."
-                  : "We keep a record of Terms acceptance for each subscription."}
+                  : firstMonthFree
+                    ? "First month free. Your card is saved and charged after the trial unless you cancel. We keep a record of Terms acceptance."
+                    : "We keep a record of Terms acceptance for each subscription."}
               </p>
             </>
           )}

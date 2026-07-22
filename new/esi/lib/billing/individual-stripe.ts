@@ -12,6 +12,10 @@ import {
 import { isMissingStripeCustomerError } from "@/lib/billing/checkout-guards";
 import { estimateCheckout } from "@/lib/billing/checkout-estimate";
 import {
+  FIRST_MONTH_FREE_TRIAL_DAYS,
+  inviteGrantsFirstMonthFree,
+} from "@/lib/billing/first-month-free";
+import {
   fetchUserSubscription,
   upsertUserSubscription,
 } from "@/lib/db/subscriptions";
@@ -136,7 +140,14 @@ export async function createIndividualSubscriptionIntent(params: {
   planId: IndividualPlanId;
   inviteCode?: string | null;
   address?: BillingAddress;
-}): Promise<{ clientSecret: string; subscriptionId: string; amountUsd: number }> {
+}): Promise<{
+  clientSecret: string;
+  subscriptionId: string;
+  amountUsd: number;
+  /** payment = charge now; setup = save card for first-month-free trial */
+  collectionMode: "payment" | "setup";
+  firstMonthFree: boolean;
+}> {
   const plan = getIndividualPlan(params.planId);
   const resolved = await resolveCheckoutInvite(params.inviteCode, params.planId);
   if (!resolved.ok) {
@@ -147,6 +158,7 @@ export async function createIndividualSubscriptionIntent(params: {
   }
   const invite = resolved.invite;
   const meta = inviteMetadata(invite);
+  const firstMonthFree = inviteGrantsFirstMonthFree(invite, params.planId);
 
   const estimate = estimateCheckout({
     billingCycle: "monthly",
@@ -210,7 +222,17 @@ export async function createIndividualSubscriptionIntent(params: {
       save_default_payment_method: "on_subscription",
       payment_method_types: ["card"],
     },
-    expand: ["latest_invoice.payment_intent"],
+    ...(firstMonthFree
+      ? {
+          trial_period_days: FIRST_MONTH_FREE_TRIAL_DAYS,
+          trial_settings: {
+            end_behavior: { missing_payment_method: "cancel" as const },
+          },
+          expand: ["pending_setup_intent"],
+        }
+      : {
+          expand: ["latest_invoice.payment_intent"],
+        }),
     metadata: {
       user_id: params.userId,
       product: plan.stripeProductKey,
@@ -222,6 +244,7 @@ export async function createIndividualSubscriptionIntent(params: {
       processing_fee_usd: "0.00",
       tax_usd: "0.00",
       flat: "1",
+      first_month_free: firstMonthFree ? "1" : "",
     },
   });
 
@@ -234,20 +257,42 @@ export async function createIndividualSubscriptionIntent(params: {
     product: plan.stripeProductKey,
   });
 
-  const invoice = subscription.latest_invoice as Stripe.Invoice | null;
-  const paymentIntent =
-    invoice && typeof invoice !== "string"
-      ? (invoice.payment_intent as Stripe.PaymentIntent | null)
-      : null;
+  let clientSecret: string | null = null;
+  let amountUsd = estimate.chargeableUsd;
+  let collectionMode: "payment" | "setup" = "payment";
 
-  if (!paymentIntent?.client_secret) {
-    throw new Error("subscription_missing_client_secret");
+  if (firstMonthFree) {
+    amountUsd = 0;
+    const setupIntent = subscription.pending_setup_intent;
+    if (setupIntent && typeof setupIntent !== "string" && setupIntent.client_secret) {
+      clientSecret = setupIntent.client_secret;
+      collectionMode = "setup";
+    } else {
+      // Some Stripe accounts still attach a $0 PaymentIntent on trial start.
+      const invoice = subscription.latest_invoice as Stripe.Invoice | null;
+      const paymentIntent =
+        invoice && typeof invoice !== "string"
+          ? (invoice.payment_intent as Stripe.PaymentIntent | null)
+          : null;
+      clientSecret = paymentIntent?.client_secret ?? null;
+      collectionMode = "payment";
+    }
+  } else {
+    const invoice = subscription.latest_invoice as Stripe.Invoice | null;
+    const paymentIntent =
+      invoice && typeof invoice !== "string"
+        ? (invoice.payment_intent as Stripe.PaymentIntent | null)
+        : null;
+    clientSecret = paymentIntent?.client_secret ?? null;
+    amountUsd =
+      invoice && typeof invoice !== "string" && invoice.total != null
+        ? invoice.total / 100
+        : estimate.chargeableUsd;
   }
 
-  const amountUsd =
-    invoice && typeof invoice !== "string" && invoice.total != null
-      ? invoice.total / 100
-      : estimate.chargeableUsd;
+  if (!clientSecret) {
+    throw new Error("subscription_missing_client_secret");
+  }
 
   await insertAnalyticsEventAdmin({
     user_id: params.userId,
@@ -258,14 +303,17 @@ export async function createIndividualSubscriptionIntent(params: {
       ui: "elements",
       amount_usd: amountUsd,
       flat: true,
+      first_month_free: firstMonthFree,
     },
     cohort_id: meta.cohort_id || null,
     invite_code_id: meta.invite_code_id,
   });
 
   return {
-    clientSecret: paymentIntent.client_secret,
+    clientSecret,
     subscriptionId: subscription.id,
     amountUsd,
+    collectionMode,
+    firstMonthFree,
   };
 }

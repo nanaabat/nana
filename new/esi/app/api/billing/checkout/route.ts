@@ -119,7 +119,7 @@ export async function POST(request: Request) {
     }
 
     if (isIndividualPlanId(product)) {
-      const { clientSecret, subscriptionId, amountUsd } =
+      const { clientSecret, subscriptionId, amountUsd, collectionMode, firstMonthFree } =
         await createIndividualSubscriptionIntent({
           userId: user.id,
           email: user.email,
@@ -131,6 +131,8 @@ export async function POST(request: Request) {
         client_secret: clientSecret,
         subscription_id: subscriptionId,
         amount_usd: amountUsd,
+        collection_mode: collectionMode,
+        first_month_free: firstMonthFree,
         product,
         billing_cycle: billingCycle,
       });

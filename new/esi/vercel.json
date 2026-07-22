@@ -20,6 +20,10 @@
     {
       "path": "/api/cron/desktop-auth-purge",
       "schedule": "35 * * * *"
+    },
+    {
+      "path": "/api/cron/expire-complimentary",
+      "schedule": "15 0 * * *"
     }
   ]
 }

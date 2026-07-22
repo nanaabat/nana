@@ -15,8 +15,8 @@ export const ESI_EMAIL = {
   signature: ESI_SIGNATURE.hex,
   social: {
     instagram: {
-      label: "@try.esi",
-      href: "https://www.instagram.com/try.esi/",
+      label: "@esi.ii.i",
+      href: "https://www.instagram.com/esi.ii.i/",
       lead: "Follow",
     },
     blog: {

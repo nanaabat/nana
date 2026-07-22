@@ -9,6 +9,8 @@ import { getProfileByUserId } from "@/lib/db/profiles";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
+  title: "II.I · Esi",
+  description: "ESI II.I Explore: process feed, search, and profile on phone and desktop.",
   robots: { index: false, follow: false },
 };
 

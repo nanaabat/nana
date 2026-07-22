@@ -107,12 +107,13 @@ export async function POST(request: Request) {
     if (!updated) {
       return jsonError(request, 502, { code: "update_failed", message: "Could not update" });
     }
-    if (status === "fixed") {
+    if (status === "fixed" && issue.status !== "fixed" && issue.reporter_email) {
       after(() => {
         void sendIssueFixedEmail({
           email: issue.reporter_email,
           name: issue.reporter_name,
           title: issue.title,
+          issueId: issue.id,
           fixSummary: updated.fix_summary,
           fixVersion: updated.fix_version,
         });

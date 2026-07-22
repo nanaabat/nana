@@ -78,6 +78,20 @@ const nextConfig: NextConfig = {
           { key: "Content-Type", value: "text/plain; charset=utf-8" },
         ],
       },
+      {
+        source: "/ii1-sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Service-Worker-Allowed", value: "/" },
+        ],
+      },
+      {
+        source: "/ii1.webmanifest",
+        headers: [
+          { key: "Content-Type", value: "application/manifest+json; charset=utf-8" },
+          { key: "Cache-Control", value: "public, max-age=3600" },
+        ],
+      },
       { source: "/checkout", headers: stripeCheckoutHeaders },
       { source: "/checkout/:path*", headers: stripeCheckoutHeaders },
       { source: "/billing", headers: stripeCheckoutHeaders },

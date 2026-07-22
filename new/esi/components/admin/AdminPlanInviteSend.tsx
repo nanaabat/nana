@@ -21,6 +21,7 @@ export function AdminPlanInviteSend({ adminEmail }: Props) {
   const [emailConfigured, setEmailConfigured] = useState(false);
   const [email, setEmail] = useState("");
   const [tier, setTier] = useState<TierRow["id"]>("pro-beta");
+  const [firstMonthFree, setFirstMonthFree] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,15 +50,21 @@ export function AdminPlanInviteSend({ adminEmail }: Props) {
     void load();
   }, [load]);
 
+  useEffect(() => {
+    if (tier !== "pro-beta") setFirstMonthFree(false);
+  }, [tier]);
+
   async function sendInvite() {
     const to = email.trim();
     if (!to) {
       setError("Enter an email address");
       return;
     }
+    const offer =
+      firstMonthFree && tier === "pro-beta" ? " (first month free)" : "";
     if (
       !confirm(
-        `Send a ${tiers.find((t) => t.id === tier)?.label ?? tier} invite code to ${to}?`
+        `Send a ${tiers.find((t) => t.id === tier)?.label ?? tier} invite code${offer} to ${to}?`
       )
     ) {
       return;
@@ -69,7 +76,12 @@ export function AdminPlanInviteSend({ adminEmail }: Props) {
       const res = await fetch("/api/admin/plan-invites", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "send", email: to, tier }),
+        body: JSON.stringify({
+          action: "send",
+          email: to,
+          tier,
+          first_month_free: firstMonthFree && tier === "pro-beta",
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -77,8 +89,9 @@ export function AdminPlanInviteSend({ adminEmail }: Props) {
         return;
       }
       const again = data.already ? " (resent existing code)" : "";
+      const freeNote = data.first_month_free ? " · first month free" : "";
       setSuccess(
-        `Emailed ${data.invite_code} to ${to}${again}. Codes left: ${data.available?.[tier] ?? "-"}`
+        `Emailed ${data.invite_code} to ${to}${again}${freeNote}. Codes left: ${data.available?.[tier] ?? "-"}`
       );
       setEmail("");
       if (data.available) {
@@ -91,6 +104,48 @@ export function AdminPlanInviteSend({ adminEmail }: Props) {
       }
     } catch {
       setError("Network error sending invite");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function mintFirstMonthFree() {
+    if (
+      !confirm(
+        "Mint one Pro Beta first-month-free invite code? You can copy it; no email is sent."
+      )
+    ) {
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const res = await fetch("/api/admin/plan-invites", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "mint_first_month_free" }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.message ?? data.error ?? "Could not mint code");
+        return;
+      }
+      setSuccess(
+        `First-month-free code: ${data.invite_code}. Checkout: ${data.checkout_path ?? "/checkout?product=pro-beta"}`
+      );
+      if (data.available) {
+        setTiers((prev) =>
+          prev.map((t) => ({
+            ...t,
+            available: typeof data.available[t.id] === "number" ? data.available[t.id] : t.available,
+          }))
+        );
+      } else {
+        await load();
+      }
+    } catch {
+      setError("Network error minting code");
     } finally {
       setBusy(false);
     }
@@ -195,6 +250,19 @@ export function AdminPlanInviteSend({ adminEmail }: Props) {
             ))}
           </select>
         </label>
+        {tier === "pro-beta" ? (
+          <label className="esi-admin-plan-invite__field esi-admin-plan-invite__check">
+            <span>
+              <input
+                type="checkbox"
+                checked={firstMonthFree}
+                onChange={(e) => setFirstMonthFree(e.target.checked)}
+                disabled={busy || loading}
+              />{" "}
+              First month free (30-day trial)
+            </span>
+          </label>
+        ) : null}
         <button
           type="button"
           className="esi-admin__refresh esi-admin-plan-invite__send"
@@ -206,6 +274,14 @@ export function AdminPlanInviteSend({ adminEmail }: Props) {
             : selected
               ? `Email ${selected.label} code`
               : "Email invite code"}
+        </button>
+        <button
+          type="button"
+          className="esi-admin__refresh esi-admin-plan-invite__send"
+          disabled={busy || loading}
+          onClick={() => void mintFirstMonthFree()}
+        >
+          {busy ? "Minting…" : "Mint first-month-free code"}
         </button>
       </div>
 

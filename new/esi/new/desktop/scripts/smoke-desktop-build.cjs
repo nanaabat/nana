@@ -82,7 +82,10 @@ mustContain("src/renderer/preload.js", ["writeBinaryFileInFolder", "installUpdat
 mustContain("src/main/main.js", ["esiDesktop.writeBinaryFileInFolder", "installUpdateAndRestart", "autoInstallOnAppQuit"]);
 mustContain("src/renderer/index.html", [
   "gos-client.js",
-  "deskUpdateBanner",
+  "deskUpdateModal",
+  "deskUpdateToast",
+  "deskUpdateToastLater",
+  "deskUpdateModalLaterBtn",
   "Restart to update",
   "deskAuxPanel",
   "vaultTeamChatPanel",

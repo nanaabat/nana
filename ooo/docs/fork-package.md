@@ -73,9 +73,9 @@ Own-vault Fork: no license gate; credit optional.
 
 | Surface | Today | Phase A target |
 |---------|-------|----------------|
-| Esi `POST /api/projects/{id}/fork` | Copies Esi memory + vault id | Gate on tip package when Echo-linked; foreign license accept; persist ForkPackage + credit; optional `child_vault_id` |
-| Rhino History **Fork** | Calls Esi fork, rebinds doc | Clone Core tip + pool → child vault; host_package; Open Exact Land tip |
-| Desktop | TBD | Same package + Open Exact |
+| Esi `POST /api/projects/{id}/fork` | Gate + memory copy + ForkPackage when tip CAD present; foreign license accept; optional `child_vault_id` | Same |
+| Rhino History **Fork** | `/fork/gate` + license accept; clone Core tip + pool; `host_package`; Open Exact Land tip | Same |
+| Desktop | `/fork/gate` + license; fork at HEAD; Open Exact writes tip to linked folder or `Downloads/ESI Forks` and shell-opens | Same (pool clone stays Rhino/Core) |
 
 ---
 

@@ -4,7 +4,13 @@ import { useEffect, useState } from "react";
 import { TestHoursPicker } from "@/components/beta/TestHoursPicker";
 import type { TestWindow } from "@/lib/beta/join-beta-program";
 
-export function TestHoursEditor() {
+type Props = {
+  /** `page` = standalone /report/hours chrome; `hub` = embed in Beta Hub */
+  variant?: "page" | "hub";
+  onSaved?: () => void;
+};
+
+export function TestHoursEditor({ variant = "page", onSaved }: Props) {
   const [selected, setSelected] = useState<TestWindow[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -42,9 +48,42 @@ export function TestHoursEditor() {
         return;
       }
       setSaved(true);
+      onSaved?.();
     } finally {
       setBusy(false);
     }
+  }
+
+  if (variant === "hub") {
+    return (
+      <div className="esi-beta-hub__hours">
+        <p className="esi-echo-card__body">
+          Choose at least one weekly testing hour (ET). Morning, during-window, and end-of-day
+          prompts follow these times.
+        </p>
+        <TestHoursPicker
+          value={selected}
+          onChange={(next) => {
+            setSaved(false);
+            setSelected(next);
+          }}
+        />
+        {error ? <p className="esi-beta-hub__error">{error}</p> : null}
+        {saved ? (
+          <p className="esi-beta-hub__ok">Saved. Prompts will use your new hours.</p>
+        ) : null}
+        <div className="esi-echo-card__actions">
+          <button
+            type="button"
+            className="esi-echo-card__link-btn"
+            disabled={busy || selected.length < 1}
+            onClick={() => void save()}
+          >
+            {busy ? "Saving…" : "Save test hours"}
+          </button>
+        </div>
+      </div>
+    );
   }
 
   return (

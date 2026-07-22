@@ -79,4 +79,55 @@ describe("paid beta subscription gating", () => {
     });
     expect(result.ready).toBe(true);
   });
+
+  test("complimentary row is inactive after period end", async () => {
+    const { isSubscriptionRowActive, subscriptionSummaryFromRow } = await import(
+      "@/lib/billing/require-subscription"
+    );
+    const now = Date.parse("2026-08-02T12:00:00.000Z");
+    const row = {
+      user_id: "u1",
+      stripe_customer_id: null,
+      stripe_subscription_id: null,
+      status: "active" as const,
+      current_period_end: "2026-08-01T00:00:00.000Z",
+      invite_code_id: null,
+      canceled_at: null,
+      product: "pro-beta",
+      created_at: "2026-07-01T00:00:00.000Z",
+      updated_at: "2026-07-01T00:00:00.000Z",
+    };
+    expect(isSubscriptionRowActive(row, now)).toBe(false);
+    expect(subscriptionSummaryFromRow(row, now)?.active).toBe(false);
+  });
+
+  test("complimentary row stays active before period end", async () => {
+    const { isSubscriptionRowActive } = await import("@/lib/billing/require-subscription");
+    const now = Date.parse("2026-07-21T12:00:00.000Z");
+    expect(
+      isSubscriptionRowActive(
+        {
+          status: "active",
+          stripe_subscription_id: null,
+          current_period_end: "2026-08-01T00:00:00.000Z",
+        },
+        now
+      )
+    ).toBe(true);
+  });
+
+  test("stripe-managed row ignores past period end when status active", async () => {
+    const { isSubscriptionRowActive } = await import("@/lib/billing/require-subscription");
+    const now = Date.parse("2026-08-02T12:00:00.000Z");
+    expect(
+      isSubscriptionRowActive(
+        {
+          status: "active",
+          stripe_subscription_id: "sub_123",
+          current_period_end: "2026-08-01T00:00:00.000Z",
+        },
+        now
+      )
+    ).toBe(true);
+  });
 });
