@@ -75,17 +75,8 @@ internal static class OfflineGapGuards
         var msg =
             $"OOO: concurrent tip - your edit is safe on fork {StripTl(autoForkTimeline)}. "
             + "Main was not overwritten. Use History branch switch / Zip to reconcile.";
-        RhinoApp.WriteLine(msg);
-        try
-        {
-            Dialogs.ShowMessage(
-                msg + (string.IsNullOrWhiteSpace(forkedFrom) ? "" : $"\nForked from {forkedFrom}."),
-                "OOO concurrent tip");
-        }
-        catch
-        {
-            // headless / no UI
-        }
+        // Mist / real multi-actor only reaches here now. Avoid modal during modeling.
+        OooLog.Info(msg);
         session.StatusHint = msg;
         EsiPlatformClient.EmitFireAndForget("offline.concurrent_fork_ux", new Dictionary<string, object>
         {

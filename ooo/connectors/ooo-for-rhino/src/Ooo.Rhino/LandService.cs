@@ -61,7 +61,8 @@ public static class LandService
         try
         {
             var history = RecoverHistory.LoadMerged(client, session.ProjectId!, session.TimelineId);
-            session.TimelineHead = history.TimelineHead;
+            // Never rewind tip during Land preview (same race that forced concurrent forks).
+            session.TimelineHead = TimelineTip.MergeAfterRefresh(session.TimelineHead, history);
 
             SpatialEntityDto[] entities;
             string pullTimeline;

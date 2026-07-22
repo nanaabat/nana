@@ -10,6 +10,8 @@ namespace Ooo.Rhino;
 
 /// <summary>
 /// Submit to Core when healthy; otherwise append to <see cref="CaptureJournal"/> and keep modeling.
+/// Solo Echo stays on the write timeline (usually main) until the user chooses Explore / Knife / branch.
+/// ADR-006 auto-fork is only accepted for Mist live or an already-concurrent line.
 /// </summary>
 internal static class OfflineRecordSubmit
 {
@@ -37,30 +39,48 @@ internal static class OfflineRecordSubmit
             CaptureJournal.Enqueue(projectId, recordId, timelineId, predecessor, payload, label, "core unreachable");
             session.TimelineHead = recordId;
             EmitEnqueued(projectId, recordId, "core_down_or_backlog");
-            RhinoApp.WriteLine($"OOO: Queued locally - {OfflineQueueStatus.StatusLine(projectId)}");
+            OooLog.Debug($"OOO: Queued locally - {OfflineQueueStatus.StatusLine(projectId)}");
             return new Result { Queued = true, RecordId = recordId, TimelineHead = recordId };
         }
 
         try
         {
             var resp = client.SubmitRecordAsync(projectId, payload).GetAwaiter().GetResult();
-            // Only auto-rebase solo false-concurrent (stale tip). Intentional past-edit keeps
-            // LandedRecordId set and must stay on ADR-006 fork / merge UX.
-            if (resp.Concurrent
-                && !string.IsNullOrWhiteSpace(resp.AutoForkTimeline)
-                && string.IsNullOrEmpty(session.LandedRecordId)
-                && TryRebaseOntoTip(client, session, projectId, payload, resp, out var rebased))
+
+            if (resp.Concurrent && !string.IsNullOrWhiteSpace(resp.AutoForkTimeline))
             {
-                resp = rebased!;
+                if (!ShouldAcceptConcurrentFork(session)
+                    && TryRebaseOntoTip(client, session, projectId, payload, resp, out var rebased))
+                {
+                    resp = rebased!;
+                }
+                else if (!ShouldAcceptConcurrentFork(session))
+                {
+                    // Stay on main: queue a tip-appended retry instead of switching to tl_concurrent_*.
+                    var tip = ResolveTip(client, projectId, session, resp);
+                    var retryPayload = string.IsNullOrWhiteSpace(tip)
+                        ? payload
+                        : WithPredecessorAndTimeline(payload, tip!, timelineId);
+                    CaptureJournal.Enqueue(
+                        projectId, recordId, timelineId, tip ?? predecessor, retryPayload, label,
+                        "solo tip race - keep main");
+                    session.TimelineId = timelineId;
+                    session.TimelineHead = recordId;
+                    EmitEnqueued(projectId, recordId, "solo_tip_race");
+                    OooLog.Debug(
+                        "OOO: tip race - queued append on main (no concurrent branch). "
+                        + OfflineQueueStatus.StatusLine(projectId));
+                    CaptureJournalFlushService.RequestFlush("solo_tip_race");
+                    return new Result { Queued = true, RecordId = recordId, TimelineHead = recordId };
+                }
+                else
+                {
+                    session.TimelineId = resp.AutoForkTimeline!;
+                    OfflineGapGuards.NotifyConcurrentFork(
+                        session, resp.AutoForkTimeline!, resp.ForkedFrom);
+                }
             }
 
-            if (resp.Concurrent
-                && !string.IsNullOrWhiteSpace(resp.AutoForkTimeline))
-            {
-                session.TimelineId = resp.AutoForkTimeline!;
-                OfflineGapGuards.NotifyConcurrentFork(
-                    session, resp.AutoForkTimeline!, resp.ForkedFrom);
-            }
             return new Result
             {
                 Queued = false,
@@ -74,7 +94,7 @@ internal static class OfflineRecordSubmit
             CaptureJournal.Enqueue(projectId, recordId, timelineId, predecessor, payload, label, ex.Message);
             session.TimelineHead = recordId;
             EmitEnqueued(projectId, recordId, "http");
-            RhinoApp.WriteLine(
+            OooLog.Debug(
                 $"OOO: Queued locally - {ex.Message}. {OfflineQueueStatus.StatusLine(projectId)}");
             return new Result { Queued = true, RecordId = recordId, TimelineHead = recordId };
         }
@@ -83,16 +103,27 @@ internal static class OfflineRecordSubmit
             CaptureJournal.Enqueue(projectId, recordId, timelineId, predecessor, payload, label, ex.Message);
             session.TimelineHead = recordId;
             EmitEnqueued(projectId, recordId, "transport");
-            RhinoApp.WriteLine(
+            OooLog.Debug(
                 $"OOO: Queued locally - {ex.Message}. {OfflineQueueStatus.StatusLine(projectId)}");
             return new Result { Queued = true, RecordId = recordId, TimelineHead = recordId };
         }
     }
 
     /// <summary>
-    /// Solo false-concurrent: client tip lagged our own last moment (Copy → Paste, History scrub).
-    /// Retry once on the original timeline with predecessor = current tip. Real multi-actor
-    /// conflicts still fork (second attempt also concurrent).
+    /// Solo Echo must stay on main (or the branch the user chose). Auto-fork only for Mist live
+    /// or when already writing on a concurrent line.
+    /// </summary>
+    internal static bool ShouldAcceptConcurrentFork(DocumentSession session)
+    {
+        if (!string.IsNullOrEmpty(session.MistLiveSessionId))
+            return true;
+        var tl = session.TimelineId ?? "";
+        return tl.StartsWith("tl_concurrent_", StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Solo false-concurrent: client tip lagged our own last moment (History refresh race, Paste).
+    /// Retry on the original timeline with predecessor = current tip.
     /// </summary>
     private static bool TryRebaseOntoTip(
         OooHttpClient client,
@@ -109,31 +140,36 @@ internal static class OfflineRecordSubmit
         if (originalTimeline.StartsWith("tl_concurrent_", StringComparison.Ordinal))
             return false;
 
-        string? tip = first.OriginalTimelineHead;
-        try
-        {
-            var hist = client.GetHistoryAsync(projectId, originalTimeline).GetAwaiter().GetResult();
-            if (!string.IsNullOrWhiteSpace(hist.TimelineHead))
-                tip = hist.TimelineHead;
-        }
-        catch
-        {
-            // use OriginalTimelineHead from first response
-        }
-
+        var tip = ResolveTip(client, projectId, session, first);
         if (string.IsNullOrWhiteSpace(tip)) return false;
-        if (string.Equals(tip, first.ForkedFrom, StringComparison.Ordinal)) return false;
+
+        var forkedFrom = first.ForkedFrom;
+        if (!string.IsNullOrWhiteSpace(forkedFrom)
+            && string.Equals(tip, forkedFrom, StringComparison.Ordinal))
+        {
+            tip = ResolveTip(client, projectId, session, first, forceHistory: true);
+            if (string.IsNullOrWhiteSpace(tip)
+                || string.Equals(tip, forkedFrom, StringComparison.Ordinal))
+                return false;
+        }
 
         try
         {
             var retryPayload = WithPredecessorAndTimeline(payload, tip!, originalTimeline);
             var second = client.SubmitRecordAsync(projectId, retryPayload).GetAwaiter().GetResult();
-            if (second.Concurrent) return false;
+            if (second.Concurrent)
+            {
+                tip = ResolveTip(client, projectId, session, second, forceHistory: true);
+                if (string.IsNullOrWhiteSpace(tip)) return false;
+                retryPayload = WithPredecessorAndTimeline(payload, tip!, originalTimeline);
+                second = client.SubmitRecordAsync(projectId, retryPayload).GetAwaiter().GetResult();
+                if (second.Concurrent) return false;
+            }
 
             session.TimelineId = originalTimeline;
             session.TimelineHead = second.TimelineHead ?? tip;
-            RhinoApp.WriteLine(
-                "OOO: tip had moved (your own earlier moment). Appended on main instead of forking.");
+            OooLog.Debug(
+                "OOO: tip had moved (own earlier moment). Appended on main instead of forking.");
             EsiPlatformClient.EmitFireAndForget("offline.concurrent_rebase_ok", new Dictionary<string, object>
             {
                 ["vault_id"] = projectId,
@@ -148,6 +184,31 @@ internal static class OfflineRecordSubmit
         {
             return false;
         }
+    }
+
+    private static string? ResolveTip(
+        OooHttpClient client,
+        string projectId,
+        DocumentSession session,
+        SubmitRecordResponse resp,
+        bool forceHistory = false)
+    {
+        var originalTimeline = resp.OriginalTimeline
+            ?? session.TimelineId
+            ?? "tl_main";
+        string? tip = forceHistory ? null : resp.OriginalTimelineHead;
+        try
+        {
+            var hist = client.GetHistoryAsync(projectId, originalTimeline).GetAwaiter().GetResult();
+            if (!string.IsNullOrWhiteSpace(hist.TimelineHead))
+                tip = hist.TimelineHead;
+        }
+        catch
+        {
+            // keep OriginalTimelineHead
+        }
+
+        return tip;
     }
 
     private static JsonElement WithPredecessorAndTimeline(

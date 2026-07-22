@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Threading;
@@ -81,6 +82,30 @@ internal static class CaptureJournalFlushService
                         await UploadReferencedBlobsAsync(client, vaultId, payload).ConfigureAwait(false);
 
                         var resp = await client.SubmitRecordAsync(vaultId, payload).ConfigureAwait(false);
+
+                        // Solo: rebase onto tip instead of accepting tl_concurrent_* during flush.
+                        var acceptConcurrentFork = false;
+                        if (resp.Concurrent && !string.IsNullOrWhiteSpace(resp.AutoForkTimeline))
+                        {
+                            var rebased = await TryRebaseJournalItemAsync(
+                                client, vaultId, item, payload, resp).ConfigureAwait(false);
+                            if (rebased is not null)
+                            {
+                                resp = rebased;
+                            }
+                            else
+                            {
+                                acceptConcurrentFork = true;
+                                EsiPlatformClient.EmitFireAndForget("offline.concurrent_fork", new Dictionary<string, object>
+                                {
+                                    ["vault_id"] = vaultId,
+                                    ["record_id"] = resp.RecordId ?? item.RecordId,
+                                    ["auto_fork_timeline"] = resp.AutoForkTimeline!,
+                                    ["source"] = "journal_flush",
+                                });
+                            }
+                        }
+
                         var serverId = string.IsNullOrWhiteSpace(resp.RecordId)
                             ? item.RecordId
                             : resp.RecordId;
@@ -94,27 +119,17 @@ internal static class CaptureJournalFlushService
                             CaptureJournal.RemapPendingReferences(vaultId, item.RecordId, serverId);
                         }
 
-                        if (resp.Concurrent
-                            && !string.IsNullOrWhiteSpace(resp.AutoForkTimeline))
-                        {
-                            EsiPlatformClient.EmitFireAndForget("offline.concurrent_fork", new Dictionary<string, object>
-                            {
-                                ["vault_id"] = vaultId,
-                                ["record_id"] = serverId,
-                                ["auto_fork_timeline"] = resp.AutoForkTimeline!,
-                                ["source"] = "journal_flush",
-                            });
-                        }
-
                         CaptureJournal.Remove(vaultId, item.RecordId);
                         flushed++;
 
+                        var entryTimeline = acceptConcurrentFork
+                            && !string.IsNullOrWhiteSpace(resp.AutoForkTimeline)
+                            ? resp.AutoForkTimeline!
+                            : item.TimelineId;
                         var entry = new HistoryEntry
                         {
                             RecordId = serverId,
-                            TimelineId = resp.Concurrent && !string.IsNullOrWhiteSpace(resp.AutoForkTimeline)
-                                ? resp.AutoForkTimeline!
-                                : item.TimelineId,
+                            TimelineId = entryTimeline,
                             Timestamp = DateTime.UtcNow.ToString("o"),
                             Label = item.Label ?? "queued capture",
                             Actor = "Owner",
@@ -151,19 +166,24 @@ internal static class CaptureJournalFlushService
                         var localId = item.RecordId;
                         var forkTl = resp.AutoForkTimeline;
                         var forkedFrom = resp.ForkedFrom;
-                        var wasConcurrent = resp.Concurrent;
+                        var switchToFork = acceptConcurrentFork;
                         RhinoApp.InvokeOnUiThread(new Action(() =>
                         {
                             foreach (var session in DocumentSession.ConnectedSessions())
                             {
                                 if (!string.Equals(session.ProjectId, vaultId, StringComparison.Ordinal))
                                     continue;
-                                if (wasConcurrent && !string.IsNullOrWhiteSpace(forkTl))
+                                var mistFork = switchToFork
+                                    && !string.IsNullOrWhiteSpace(forkTl)
+                                    && OfflineRecordSubmit.ShouldAcceptConcurrentFork(session);
+                                if (mistFork)
                                 {
                                     session.TimelineId = forkTl!;
                                     OfflineGapGuards.NotifyConcurrentFork(session, forkTl!, forkedFrom);
                                 }
-                                ApplyRemapToSession(session, localId, serverId, serverHead);
+                                ApplyRemapToSession(
+                                    session, localId, serverId, serverHead,
+                                    advanceTimelineHead: !switchToFork || mistFork);
                             }
                         }));
                     }
@@ -221,17 +241,101 @@ internal static class CaptureJournalFlushService
         }
     }
 
+    private static async Task<SubmitRecordResponse?> TryRebaseJournalItemAsync(
+        OooHttpClient client,
+        string vaultId,
+        CaptureJournal.Item item,
+        JsonElement payload,
+        SubmitRecordResponse first)
+    {
+        var originalTimeline = first.OriginalTimeline
+            ?? item.TimelineId
+            ?? "tl_main";
+        if (originalTimeline.StartsWith("tl_concurrent_", StringComparison.Ordinal))
+            return null;
+
+        string? tip = first.OriginalTimelineHead;
+        try
+        {
+            var hist = await client.GetHistoryAsync(vaultId, originalTimeline).ConfigureAwait(false);
+            if (!string.IsNullOrWhiteSpace(hist.TimelineHead))
+                tip = hist.TimelineHead;
+        }
+        catch
+        {
+            // keep OriginalTimelineHead
+        }
+
+        if (string.IsNullOrWhiteSpace(tip)) return null;
+
+        try
+        {
+            var retryPayload = WithPredecessorAndTimeline(payload, tip!, originalTimeline);
+            var second = await client.SubmitRecordAsync(vaultId, retryPayload).ConfigureAwait(false);
+            if (second.Concurrent) return null;
+            OooLog.Debug(
+                $"OOO: journal flush rebased onto tip {tip} (kept {originalTimeline}, no concurrent branch).");
+            return second;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static JsonElement WithPredecessorAndTimeline(
+        JsonElement record,
+        string predecessor,
+        string timelineId)
+    {
+        using var doc = JsonDocument.Parse(record.GetRawText());
+        using var ms = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(ms))
+        {
+            writer.WriteStartObject();
+            foreach (var prop in doc.RootElement.EnumerateObject())
+            {
+                if (prop.NameEquals("predecessors"))
+                {
+                    writer.WritePropertyName("predecessors");
+                    writer.WriteStartArray();
+                    writer.WriteStringValue(predecessor);
+                    writer.WriteEndArray();
+                }
+                else if (prop.NameEquals("timeline_id"))
+                {
+                    writer.WriteString("timeline_id", timelineId);
+                }
+                else
+                {
+                    prop.WriteTo(writer);
+                }
+            }
+            writer.WriteEndObject();
+        }
+
+        return JsonDocument.Parse(ms.ToArray()).RootElement.Clone();
+    }
+
     private static void ApplyRemapToSession(
         DocumentSession session,
         string localId,
         string serverId,
-        string serverHead)
+        string serverHead,
+        bool advanceTimelineHead = true)
     {
-        if (string.Equals(session.TimelineHead, localId, StringComparison.Ordinal))
-            session.TimelineHead = serverHead;
-        else if (!string.IsNullOrWhiteSpace(session.TimelineHead)
-                 && session.TimelineHead!.StartsWith("rec_local_", StringComparison.Ordinal))
-            session.TimelineHead = IdRemapStore.ResolveRecord(session.ProjectId!, session.TimelineHead);
+        if (advanceTimelineHead)
+        {
+            if (string.Equals(session.TimelineHead, localId, StringComparison.Ordinal))
+                session.TimelineHead = serverHead;
+            else if (!string.IsNullOrWhiteSpace(session.TimelineHead)
+                     && session.TimelineHead!.StartsWith("rec_local_", StringComparison.Ordinal))
+                session.TimelineHead = IdRemapStore.ResolveRecord(session.ProjectId!, session.TimelineHead);
+
+            if (string.IsNullOrWhiteSpace(session.TimelineHead)
+                || session.TimelineHead.StartsWith("rec_local_", StringComparison.Ordinal))
+                session.TimelineHead = serverHead;
+        }
 
         if (string.Equals(session.ViewingRecordId, localId, StringComparison.Ordinal))
             session.ViewingRecordId = serverId;
@@ -239,9 +343,6 @@ internal static class CaptureJournalFlushService
             session.LandedRecordId = serverId;
         if (string.Equals(session.SyncedRecordId, localId, StringComparison.Ordinal))
             session.SyncedRecordId = serverId;
-        if (string.IsNullOrWhiteSpace(session.TimelineHead)
-            || session.TimelineHead.StartsWith("rec_local_", StringComparison.Ordinal))
-            session.TimelineHead = serverHead;
     }
 
     private static async Task UploadReferencedBlobsAsync(
