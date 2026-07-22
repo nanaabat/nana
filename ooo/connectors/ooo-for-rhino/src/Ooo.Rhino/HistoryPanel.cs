@@ -1041,7 +1041,7 @@ public partial class HistoryPanel : Panel, IPanel
 
     private void OnAutoSeal()
     {
-        // One-click Off when already on (opt-in only; Interval must not silently turn it on).
+        // Law 4.9: AutoSeal opt-in only. One-click Off when on; Interval must not enable.
         if (AutoSealService.IsEnabled)
         {
             AutoSealService.Disable();
@@ -2870,7 +2870,8 @@ public partial class HistoryPanel : Panel, IPanel
 
         if (session.AccessPaused)
         {
-            // Keep Seals / History UI alive from local store. Capture sync is paused, not the panel.
+            // Law 4.8: Seal UI hard lock - never skip Seals/Moments grid rebuild on pause.
+            // Capture sync is paused; naming a Seal must still appear on the list.
             _land.Enabled = false;
             RefreshHostModelDropDown();
             ApplyHostModelUi();

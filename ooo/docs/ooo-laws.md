@@ -67,6 +67,8 @@ If a host cannot land exact state at a moment, it is **not** Echo-complete for t
 5. **Show state** — `[viewing]` while previewing; `[landed]` after commit.
 6. **Auto-refresh** after capture submit (user should not need manual Refresh to see new moments).
 7. **Seal picker** (Look Seal / Seal list) → filter History to moments that led to that Seal, then same preview Land as a row click (with or without Compare). Clicking a ◆ Seal row in History does the same.
+8. **Seal UI hard lock (sync paused):** Manual Seal and the Seals list must keep working when Core sync is paused (`AccessPaused`). RefreshHistory must still rebuild the Seals / Moments grid from local SealStore (+ best-effort history). Never return early on pause in a way that hides a just-created Seal. Capture sync may pause; naming a Seal must not look broken. Land may stay disabled until Core is reachable.
+9. **AutoSeal is opt-in only:** Default off. Timed AutoSeal starts only when the user explicitly chooses **On**. Changing Interval or NamePrefix must not enable the timer. When AutoSeal is on, one click turns it Off. Crash soft-seal (`kind=crash`) and Knife nudge remain separate quiet paths, not AutoSeal.
 
 ---
 

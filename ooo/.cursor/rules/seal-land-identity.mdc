@@ -1,5 +1,5 @@
 ---
-description: Seal tip Land identity + geometry hard lock for Echo verbs
+description: Seal tip Land identity, geometry hard lock, Seal UI + AutoSeal opt-in
 alwaysApply: true
 ---
 
@@ -14,6 +14,8 @@ alwaysApply: true
 3. Applies to every model that has Echo Capture / Land (Solo Echo, Pair, Trio, All). Mist Checkpoint stays Mist; if a tip is sealed as Echo Seal, Land still applies.
 4. Pin (Core marker + `ooo_echo_seals`) exists so Seal tips stay rebuildable.
 5. **Geometry hard lock (never change unless we say so):** Creating a Seal, Knife, Zip / Marriage, Fork package, StayOnMain, BranchMerge, and BranchExplore must **never** rebuild or misplace canvas geometry. The geometry the user had stays during and after those commands. Only explicit travel (Open moments, History Land, Return to latest, Compare Looking when Looking differs) may Land. If Knife/Fork needs a past tip, require Land first - do not Land inside the verb. Host helper: `GeometryLock`.
+6. **Seal UI hard lock:** When Core sync is paused (`AccessPaused`), manual Seal and the History Seals list must still update from local SealStore. Never skip RefreshHistory grid rebuild on pause so a successful Seal looks like a no-op. Land may stay disabled until Core is back.
+7. **AutoSeal opt-in only:** Default off. Enable only via explicit On. Interval / NamePrefix alone must not start the timer. Click when on turns Off. Crash soft-seal and Knife nudge are not AutoSeal.
 
 ## Host UX
 

@@ -117,3 +117,5 @@ Failure to package tip geometry = Fork fails (no hollow vault).
 4. One Accept for foreign Fork; then same Open Exact flow.
 5. Mist Checkpoint stays Mist; Echo Seal stays Echo.
 6. **Geometry hard lock:** Knife, Zip, Fork, StayOnMain, BranchMerge, BranchExplore never move canvas geometry. Land only on explicit travel. History Vault/Sheet switcher: vault rebinds this sheet (no Land); sheet opens another .3dm in a new Rhino.
+7. **Seal UI hard lock:** Sync paused must not hide Seals. Manual Seal still refreshes the Seals list from local store (Law 4.8).
+8. **AutoSeal opt-in only:** Default off; Interval alone does not enable; explicit On required (Law 4.9).
