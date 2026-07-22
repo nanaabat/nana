@@ -124,6 +124,8 @@ async function findOrCreateRenderService(secret) {
     return false;
   }
 
+  // Phase B: durable single-instance (Starter + disk). Do not set numInstances > 1
+  // while Core state is local filesystem under /data.
   const create = await renderApi("POST", "/v1/services", {
     type: "web_service",
     name: SERVICE_NAME,
@@ -133,8 +135,9 @@ async function findOrCreateRenderService(secret) {
     rootDir: "ooo",
     serviceDetails: {
       runtime: "docker",
-      plan: "free",
+      plan: "starter",
       region: "virginia",
+      numInstances: 1,
       healthCheckPath: "/health",
       envSpecificDetails: {
         dockerfilePath: "./Dockerfile",
@@ -142,6 +145,8 @@ async function findOrCreateRenderService(secret) {
       },
       envVars: [
         { key: "OOO_DATA_DIR", value: "/data" },
+        { key: "OOO_HA_PROFILE", value: "durable_single" },
+        { key: "OOO_REQUIRE_DISK_WRITABLE", value: "1" },
         { key: "OOO_CORE_AUTH_SECRET", value: secret },
       ],
     },
@@ -152,7 +157,18 @@ async function findOrCreateRenderService(secret) {
     console.log("\nCreate manually: dashboard.render.com → Blueprint → Sync render.yaml");
     return false;
   }
-  console.log("Created Render service ooo-esi-main first build may take 10-15 min");
+  const createdId = create.json?.service?.id || create.json?.id;
+  if (createdId) {
+    const disk = await renderApi("POST", "/v1/disks", {
+      name: "ooo-esi-main-data",
+      sizeGB: 1,
+      mountPath: "/data",
+      serviceId: createdId,
+    });
+    if (disk?.ok) console.log("Attached 1 GB disk at /data");
+    else console.warn("Disk attach failed (add via Dashboard Disks):", disk?.status, disk?.text);
+  }
+  console.log("Created Render service ooo-esi-main (Phase B durable). First build may take 10-15 min");
   return true;
 }
 

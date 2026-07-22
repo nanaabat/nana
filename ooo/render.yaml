@@ -1,8 +1,6 @@
-# Render blueprint — OOO Core for esi-test (Fly.io alternative).
-# Dashboard: New → Blueprint → connect repo → set root to `ooo/` or use this file from repo root.
-#
-# Free plan: no persistent disk (OK for smoke tests; chronicle data in /data resets on redeploy).
-# Starter + disk: uncomment `disk` and set plan to starter (~$7/mo) for production-like esi-test.
+# Render blueprint - OOO Core (Phase B: durable single-instance).
+# Disk-backed services cannot scale horizontally (numInstances must stay 1).
+# Multi-instance HA needs shared RecordStore/BlobStore first (Phase B2).
 
 services:
   - type: web
@@ -10,17 +8,44 @@ services:
     runtime: docker
     rootDir: ooo
     dockerfilePath: ./Dockerfile
-    plan: free
+    plan: starter
     region: virginia
+    numInstances: 1
     healthCheckPath: /health
+    disk:
+      name: ooo-esi-test-data
+      mountPath: /data
+      sizeGB: 1
     envVars:
       - key: OOO_DATA_DIR
         value: /data
+      - key: OOO_HA_PROFILE
+        value: durable_single
+      - key: OOO_REQUIRE_DISK_WRITABLE
+        value: "1"
       - key: OOO_CORE_AUTH_SECRET
         sync: false
-    # Persistent chronicle data (recommended for real Rhino testing):
-    # plan: starter
-    # disk:
-    #   name: ooo-data
-    #   mountPath: /data
-    #   sizeGB: 1
+
+  - type: web
+    name: ooo-esi-main
+    runtime: docker
+    rootDir: ooo
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    region: virginia
+    branch: main
+    numInstances: 1
+    healthCheckPath: /health
+    disk:
+      name: ooo-esi-main-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: OOO_DATA_DIR
+        value: /data
+      - key: OOO_HA_PROFILE
+        value: durable_single
+      - key: OOO_REQUIRE_DISK_WRITABLE
+        value: "1"
+      - key: OOO_CORE_AUTH_SECRET
+        sync: false

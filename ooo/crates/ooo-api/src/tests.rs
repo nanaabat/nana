@@ -42,6 +42,11 @@ async fn mvp0_api_flow() {
         .await
         .unwrap();
     assert_eq!(resp.status(), StatusCode::OK);
+    let health = body_json(resp).await;
+    assert_eq!(health["status"], "ok");
+    assert_eq!(health["disk_writable"], true);
+    assert_eq!(health["features"]["trace_persist"], true);
+    assert!(health["data_dir"].as_str().is_some());
 
     // create project
     let resp = app

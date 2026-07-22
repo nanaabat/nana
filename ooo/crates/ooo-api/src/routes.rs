@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::path::{Path as FsPath, PathBuf};
 
 use axum::extract::{Path, Query, State};
 use axum::http::{header, StatusCode};
@@ -16,18 +17,64 @@ use crate::auth::CoreAuth;
 use crate::error::{ApiError, ApiResult};
 use crate::AppState;
 
-pub async fn health() -> impl IntoResponse {
+/// Probe that the Core data dir exists and can create/write/delete a marker file.
+fn probe_data_dir_writable(root: &FsPath) -> bool {
+    if let Err(err) = std::fs::create_dir_all(root) {
+        tracing::warn!(?err, path = %root.display(), "health: cannot create data dir");
+        return false;
+    }
+    let marker = root.join(".ooo-health-write");
+    match std::fs::write(&marker, b"ok") {
+        Ok(()) => {
+            let _ = std::fs::remove_file(&marker);
+            true
+        }
+        Err(err) => {
+            tracing::warn!(?err, path = %marker.display(), "health: data dir not writable");
+            false
+        }
+    }
+}
+
+pub async fn health(State(state): State<AppState>) -> impl IntoResponse {
     let git_commit = std::env::var("RENDER_GIT_COMMIT")
         .or_else(|_| std::env::var("GIT_COMMIT"))
         .unwrap_or_else(|_| "unknown".into());
-    Json(serde_json::json!({
-        "status": "ok",
-        "service": "ooo-api",
-        "version": "0.1.0",
-        "git_commit": git_commit,
-        // Presence of this key proves the Trace pad persistence build is live.
-        "features": { "trace_persist": true },
-    }))
+    let data_dir: PathBuf = state.data.root().to_path_buf();
+    let disk_writable = probe_data_dir_writable(&data_dir);
+    let ha_profile = std::env::var("OOO_HA_PROFILE")
+        .unwrap_or_else(|_| "ephemeral".into())
+        .trim()
+        .to_ascii_lowercase();
+    let durable = ha_profile == "durable_single";
+    let require_disk = std::env::var("OOO_REQUIRE_DISK_WRITABLE")
+        .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+        .unwrap_or(false);
+
+    let status = if disk_writable { "ok" } else { "degraded" };
+    let code = if !disk_writable && require_disk {
+        StatusCode::SERVICE_UNAVAILABLE
+    } else {
+        StatusCode::OK
+    };
+
+    (
+        code,
+        Json(serde_json::json!({
+            "status": status,
+            "service": "ooo-api",
+            "version": "0.1.0",
+            "git_commit": git_commit,
+            "data_dir": data_dir.display().to_string(),
+            "disk_writable": disk_writable,
+            "ha_profile": ha_profile,
+            // Presence of these keys proves the Phase A/B Core binary is live.
+            "features": {
+                "trace_persist": true,
+                "ha_durable_single": durable,
+            },
+        })),
+    )
 }
 
 #[derive(Debug, Deserialize)]
