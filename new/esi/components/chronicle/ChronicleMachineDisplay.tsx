@@ -315,6 +315,12 @@ export function ChronicleMachineDisplay({
             ? "This is the live moment on OOO History actions sync immediately; Land adds a checkpoint."
             : "Scrub backward through OOO History the same rows Rhino shows on any paired machine."}
         </p>
+        {!demoMode && !frame.canDownload ? (
+          <p className="esi-tm-machine__readout-copy">
+            Exact CAD is not on web for this step yet. In Rhino (Echo 1.5.61+): Save the .3dm or Seal
+            while connected, wait for &quot;tip CAD mirrored&quot;, then refresh this page.
+          </p>
+        ) : null}
         <div className="esi-tm-machine__readout-actions">
           <Link href={momentHref} className="esi-workspace__cta esi-workspace__cta--primary">
             {demoMode ? "Preview moment" : "Open moment"}
@@ -327,7 +333,7 @@ export function ChronicleMachineDisplay({
               title={
                 frame.canDownload
                   ? `Save the exact host file (${frame.downloadFilename ?? "CAD"})`
-                  : "No tip CAD on web yet. In Rhino: Save the .3dm (or Seal) while connected — then Download works here."
+                  : "No tip CAD on web yet. In Rhino: Save the .3dm (or Seal) while connected, then refresh."
               }
               onClick={() => void onDownloadExact()}
             >

@@ -931,7 +931,8 @@ public static class EsiPlatformClient
 
     /// <summary>
     /// Upload exact tip CAD (.3dm) so Chronicle web Download / Open in CAD can serve the host file.
-    /// Prefer multipart (smaller than base64). Fire-and-forget must not break modeling.
+    /// Uses CAS presign (direct-to-storage) so real Rhino sheets bypass the Vercel ~4.5MB body limit.
+    /// Fire-and-forget must not break modeling.
     /// </summary>
     public static void UploadTipCadFireAndForget(
         string esiProjectId,
@@ -945,8 +946,8 @@ public static class EsiPlatformClient
             || tipBytes is null
             || tipBytes.Length == 0)
             return;
-        // Vercel request body ceiling — skip giant sheets (Desktop GOS Seal covers those).
-        if (tipBytes.Length > 28 * 1024 * 1024) return;
+        // Match server MAX_TIP_BYTES. Larger sheets: Desktop GOS Seal.
+        if (tipBytes.Length > 80 * 1024 * 1024) return;
 
         _ = Task.Run(async () =>
         {
@@ -974,31 +975,135 @@ public static class EsiPlatformClient
         var appUrl = AppUrl;
         if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(token)) return;
         if (tipBytes is null || tipBytes.Length == 0) return;
+        if (tipBytes.Length > 80 * 1024 * 1024) return;
 
         await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false);
         token = AccessToken;
         if (string.IsNullOrWhiteSpace(token)) return;
 
-        using var http = CreateAuthedHttp(appUrl!, token!);
-        using var form = new MultipartFormDataContent();
         var safeName = string.IsNullOrWhiteSpace(filename) ? "tip.3dm" : filename.Trim();
-        var fileContent = new ByteArrayContent(tipBytes);
-        fileContent.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
-        form.Add(fileContent, "primary_file", safeName);
-        form.Add(new StringContent(safeName), "filename");
-        form.Add(
-            new StringContent(
-                string.IsNullOrWhiteSpace(commitMessage)
-                    ? $"Tip CAD {safeName}"
-                    : commitMessage!.Trim()),
-            "commit_message");
-        if (!string.IsNullOrWhiteSpace(recordId))
-            form.Add(new StringContent(recordId!.Trim()), "record_id");
+        var msg = string.IsNullOrWhiteSpace(commitMessage)
+            ? $"Tip CAD {safeName}"
+            : commitMessage!.Trim();
+        string blobHash;
+        using (var sha = System.Security.Cryptography.SHA256.Create())
+        {
+            blobHash = BitConverter.ToString(sha.ComputeHash(tipBytes)).Replace("-", "").ToLowerInvariant();
+        }
 
-        var resp = await http
-            .PostAsync($"api/projects/{esiProjectId}/ooo/tip-cad", form, ct)
+        using var http = CreateAuthedHttp(appUrl!, token!);
+
+        // 1) Presign (or already pooled)
+        var presignBody = new Dictionary<string, object>
+        {
+            ["project_id"] = esiProjectId,
+            ["hash_algo"] = "sha256",
+            ["blob_hash"] = blobHash,
+            ["byte_size"] = tipBytes.Length,
+            ["mime_type"] = "application/octet-stream",
+        };
+        var presignResp = await http
+            .PostAsJsonAsync("api/cas/presign", presignBody, JsonOptions, ct)
             .ConfigureAwait(false);
-        resp.EnsureSuccessStatusCode();
+        if (presignResp.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            presignResp.Dispose();
+            presignResp = await http
+                .PostAsJsonAsync("api/cas/upload-url", presignBody, JsonOptions, ct)
+                .ConfigureAwait(false);
+        }
+
+        using (presignResp)
+        {
+            if (!presignResp.IsSuccessStatusCode)
+            {
+                var err = await presignResp.Content.ReadAsStringAsync().ConfigureAwait(false);
+                throw new HttpRequestException(
+                    $"tip CAD presign failed ({(int)presignResp.StatusCode}): {TrimErr(err)}");
+            }
+
+            var presignJson = await presignResp.Content
+                .ReadFromJsonAsync<JsonElement>(JsonOptions, ct)
+                .ConfigureAwait(false);
+            var exists = presignJson.TryGetProperty("exists", out var existsEl)
+                && existsEl.ValueKind == JsonValueKind.True;
+
+            if (!exists)
+            {
+                if (!presignJson.TryGetProperty("signedUrl", out var urlEl)
+                    || urlEl.ValueKind != JsonValueKind.String
+                    || !presignJson.TryGetProperty("token", out var tokenEl)
+                    || tokenEl.ValueKind != JsonValueKind.String)
+                {
+                    throw new HttpRequestException("tip CAD presign missing signedUrl/token");
+                }
+
+                var signedUrl = urlEl.GetString();
+                var uploadToken = tokenEl.GetString();
+                if (string.IsNullOrWhiteSpace(signedUrl) || string.IsNullOrWhiteSpace(uploadToken))
+                    throw new HttpRequestException("tip CAD presign empty signedUrl/token");
+
+                // 2) PUT bytes directly to Storage (bypasses Vercel)
+                using var putReq = new HttpRequestMessage(HttpMethod.Put, signedUrl);
+                putReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", uploadToken);
+                putReq.Content = new ByteArrayContent(tipBytes);
+                putReq.Content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+                using var putHttp = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
+                using var putResp = await putHttp.SendAsync(putReq, ct).ConfigureAwait(false);
+                if (!putResp.IsSuccessStatusCode)
+                {
+                    var putErr = await putResp.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    throw new HttpRequestException(
+                        $"tip CAD storage PUT failed ({(int)putResp.StatusCode}): {TrimErr(putErr)}");
+                }
+
+                // 3) Register cas_objects
+                var completeBody = new Dictionary<string, object>
+                {
+                    ["project_id"] = esiProjectId,
+                    ["hash_algo"] = "sha256",
+                    ["blob_hash"] = blobHash,
+                    ["byte_size"] = tipBytes.Length,
+                    ["mime_type"] = "application/octet-stream",
+                    ["filename"] = safeName,
+                };
+                using var completeResp = await http
+                    .PostAsJsonAsync("api/cas/complete", completeBody, JsonOptions, ct)
+                    .ConfigureAwait(false);
+                if (!completeResp.IsSuccessStatusCode)
+                {
+                    var cErr = await completeResp.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    throw new HttpRequestException(
+                        $"tip CAD CAS complete failed ({(int)completeResp.StatusCode}): {TrimErr(cErr)}");
+                }
+            }
+        }
+
+        // 4) Small JSON commit (hash only) — attaches Chronicle Download
+        var tipBody = new Dictionary<string, object?>
+        {
+            ["sha256"] = blobHash,
+            ["byte_size"] = tipBytes.Length,
+            ["filename"] = safeName,
+            ["commit_message"] = msg,
+            ["record_id"] = string.IsNullOrWhiteSpace(recordId) ? null : recordId!.Trim(),
+        };
+        using var tipResp = await http
+            .PostAsJsonAsync($"api/projects/{esiProjectId}/ooo/tip-cad", tipBody, JsonOptions, ct)
+            .ConfigureAwait(false);
+        if (!tipResp.IsSuccessStatusCode)
+        {
+            var tErr = await tipResp.Content.ReadAsStringAsync().ConfigureAwait(false);
+            throw new HttpRequestException(
+                $"tip CAD commit failed ({(int)tipResp.StatusCode}): {TrimErr(tErr)}");
+        }
+    }
+
+    private static string TrimErr(string? raw)
+    {
+        var s = (raw ?? "").Trim();
+        if (s.Length > 160) s = s.Substring(0, 160);
+        return s;
     }
 
     /// <summary>Mirror one OOO record to Esi Time Machine (moment).</summary>
