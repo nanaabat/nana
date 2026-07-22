@@ -10,28 +10,53 @@ namespace Ooo.Rhino;
 /// </summary>
 internal static class VaultReachability
 {
+    private static readonly TimeSpan OkCacheTtl = TimeSpan.FromSeconds(60);
+    private static string? _okProjectId;
+    private static DateTime _okUtc;
+
     /// <summary>
     /// True when the active Core answers /health but the bound vault folder is gone.
     /// <see cref="AccessRecheckService"/> must not clear a pause while this is set.
     /// </summary>
     public static bool IsVaultMissing { get; private set; }
 
-    public static void ClearVaultMissing() => IsVaultMissing = false;
+    public static void ClearVaultMissing()
+    {
+        IsVaultMissing = false;
+    }
+
+    private static void InvalidateOkCache()
+    {
+        _okProjectId = null;
+        _okUtc = default;
+    }
 
     /// <summary>
     /// Ensure <paramref name="session"/>.ProjectId exists on the live Core client.
     /// May switch the plugin client to the document vault-anchor Core (same as OooConnect).
     /// Returns false when capture must abort (session already soft-paused).
+    /// Cached positive results so Extrude/Scale do not pay a Core RTT every EndCommand.
     /// </summary>
     public static bool EnsureReachable(RhinoDoc doc, DocumentSession session, OooHttpClient client)
     {
         var projectId = session.ProjectId;
         if (string.IsNullOrEmpty(projectId)) return false;
 
+        // Core down: journal-first capture still works; skip vault probe RTT.
+        if (CoreWatchService.IsCoreDown)
+            return true;
+
+        if (!IsVaultMissing
+            && string.Equals(_okProjectId, projectId, StringComparison.Ordinal)
+            && DateTime.UtcNow - _okUtc < OkCacheTtl)
+            return true;
+
         var lookup = client.TryGetProjectAsync(projectId).GetAwaiter().GetResult();
         if (lookup.Project is not null)
         {
             ClearVaultMissing();
+            _okProjectId = projectId;
+            _okUtc = DateTime.UtcNow;
             return true;
         }
 
@@ -58,6 +83,8 @@ internal static class VaultReachability
             if (lookup.Project is not null)
             {
                 ClearVaultMissing();
+                _okProjectId = projectId;
+                _okUtc = DateTime.UtcNow;
                 return true;
             }
         }
@@ -176,6 +203,7 @@ internal static class VaultReachability
     {
         var first = !IsVaultMissing;
         IsVaultMissing = true;
+        InvalidateOkCache();
         DocumentSession.PauseAllAccess(reason);
         if (first)
         {

@@ -96,21 +96,10 @@ public static class BranchService
 
     public static bool IsEditingPast(DocumentSession session, OooHttpClient client)
     {
+        // Session-local only on EndCommand (no GetHistory RTT per Extrude/Scale).
+        _ = client;
         if (string.IsNullOrWhiteSpace(session.ProjectId)) return false;
-        var activeTimeline = session.TimelineId;
         var head = session.TimelineHead;
-        try
-        {
-            var tip = client.GetHistoryAsync(session.ProjectId!, activeTimeline)
-                .GetAwaiter().GetResult().TimelineHead;
-            if (!string.IsNullOrWhiteSpace(tip))
-                head = tip;
-        }
-        catch
-        {
-            // use session head
-        }
-
         var landed = ResolvePastEditBase(session, head);
         return !string.IsNullOrEmpty(head)
             && !string.IsNullOrEmpty(landed)
@@ -122,20 +111,26 @@ public static class BranchService
         var activeTimeline = session.TimelineId;
         var head = session.TimelineHead;
 
-        // Refresh tip from Core so past-edit detection is not stale.
-        try
+        // Tip refresh only when sticky past-edit / preview - never on every tip append.
+        var maybePast = session.HistoryPreviewActive
+            || !string.IsNullOrWhiteSpace(session.LandedRecordId)
+            || !string.IsNullOrWhiteSpace(session.PastEditBaseRecordId);
+        if (maybePast)
         {
-            var tip = client.GetHistoryAsync(session.ProjectId!, activeTimeline)
-                .GetAwaiter().GetResult().TimelineHead;
-            if (!string.IsNullOrWhiteSpace(tip))
+            try
             {
-                head = tip;
-                session.TimelineHead = tip;
+                var tip = client.GetHistoryAsync(session.ProjectId!, activeTimeline)
+                    .GetAwaiter().GetResult().TimelineHead;
+                if (!string.IsNullOrWhiteSpace(tip))
+                {
+                    head = tip;
+                    session.TimelineHead = tip;
+                }
             }
-        }
-        catch
-        {
-            // keep session head
+            catch
+            {
+                // keep session head
+            }
         }
 
         var landed = ResolvePastEditBase(session, head);
