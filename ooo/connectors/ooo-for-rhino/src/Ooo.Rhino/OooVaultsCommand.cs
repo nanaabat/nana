@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Runtime.InteropServices;
 using Ooo.Client;
 using Rhino;
@@ -90,8 +91,37 @@ public class OooVaultsCommand : Command
         if (pick != Result.Success) return pick;
 
         var chosen = rows[index - 1];
+        var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
+        var nearPath = !string.IsNullOrWhiteSpace(doc.Path)
+            ? doc.Path
+            : session.ConnectedDocumentPath;
+
+        var sheetChoice = VaultAreaService.PromptSheetForVaultPick(
+            chosen.VaultId, nearPath, out var existingSheetPath);
+        if (sheetChoice == VaultAreaService.VaultSheetChoice.Cancel)
+        {
+            RhinoApp.WriteLine("OOO: vault open cancelled.");
+            return Result.Cancel;
+        }
+
+        if (sheetChoice == VaultAreaService.VaultSheetChoice.ExistingSheet)
+        {
+            if (string.IsNullOrWhiteSpace(existingSheetPath)
+                || !VaultAreaService.TryLaunchRhinoForSheet(existingSheetPath!))
+            {
+                RhinoApp.WriteLine("OOO: could not open existing sheet in a new Rhino.");
+                return Result.Failure;
+            }
+
+            RhinoApp.WriteLine(
+                $"OOO: opened sheet {Path.GetFileName(existingSheetPath)} in a new Rhino for vault "
+                + $"\"{chosen.Title}\". This canvas unchanged.");
+            return Result.Success;
+        }
+
         RhinoApp.WriteLine(
-            $"OOO: opening vault \"{chosen.Title}\" ({BranchService.ShortVaultId(chosen.VaultId)}) …");
+            $"OOO: opening vault \"{chosen.Title}\" ({BranchService.ShortVaultId(chosen.VaultId)}) "
+            + "on this sheet…");
 
         var connect = ConnectService.Connect(
             doc, projectIdOverride: chosen.VaultId, quiet: false, explicitVaultPick: true);
@@ -103,7 +133,7 @@ public class OooVaultsCommand : Command
 
         HistoryPanelHost.RefreshAll();
         RhinoApp.WriteLine(
-            $"OOO: vault \"{chosen.Title}\" is open in this document. Save the .3dm to keep the binding.");
+            $"OOO: vault \"{chosen.Title}\" is open on this sheet (new). Save the .3dm to keep the binding.");
 
         if (!string.IsNullOrWhiteSpace(chosen.EsiProjectUrl) && mode == RunMode.Interactive)
         {
