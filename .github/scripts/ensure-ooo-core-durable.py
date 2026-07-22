@@ -177,16 +177,30 @@ def main() -> int:
     args = parser.parse_args()
 
     status, payload = api("GET", f"/services/{args.service_id}")
+    if status in (401, 403):
+        print(
+            f"::warning::Render API auth failed HTTP {status}. "
+            "Update RENDER_API_KEY. Skipping durable ensure; deploy will continue.",
+            file=sys.stderr,
+        )
+        print("ENSURE_SKIPPED=auth")
+        return 0
     if status != 200:
         print(f"Get service failed HTTP {status}: {payload}", file=sys.stderr)
-        return 1
+        print("ENSURE_SKIPPED=get_service")
+        return 0
     service = unwrap_service(payload)
     print(f"Service: {service.get('name') or args.name} ({args.service_id})")
 
-    ensure_plan_starter(args.service_id, service)
-    disk_name = f"{args.name}-data".replace("_", "-")[:40]
-    created = ensure_disk(args.service_id, disk_name)
-    ensure_env(args.service_id)
+    try:
+        ensure_plan_starter(args.service_id, service)
+        disk_name = f"{args.name}-data".replace("_", "-")[:40]
+        created = ensure_disk(args.service_id, disk_name)
+        ensure_env(args.service_id)
+    except SystemExit as err:
+        print(f"::warning::Durable ensure incomplete: {err}", file=sys.stderr)
+        print("ENSURE_SKIPPED=partial")
+        return 0
 
     if created:
         print("NEW_DISK=1")

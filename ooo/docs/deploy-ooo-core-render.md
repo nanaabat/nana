@@ -79,7 +79,7 @@ Also required for wait + auto-rollback + Phase B ensure:
 
 | Secret | Purpose |
 |--------|---------|
-| `RENDER_API_KEY` | Poll deploy status; rollback; ensure durable disk |
+| `RENDER_API_KEY` | Poll deploy status; rollback; ensure durable disk (must be a valid Render API key; 401 skips ensure with a warning) |
 | `RENDER_OOO_CORE_SERVICE_ID` | Render service id for `ooo-esi-test` |
 | `RENDER_OOO_CORE_MAIN_SERVICE_ID` | Render service id for `ooo-esi-main` |
 

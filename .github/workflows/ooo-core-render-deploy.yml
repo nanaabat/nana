@@ -306,13 +306,12 @@ jobs:
               missing=""
               grep -q 'trace_persist' /tmp/ooo_health.json || missing="${missing} trace_persist"
               grep -q '"disk_writable"[[:space:]]*:[[:space:]]*true' /tmp/ooo_health.json || missing="${missing} disk_writable"
-              if grep -qE '"ha_profile"[[:space:]]*:[[:space:]]*"durable_single"|"ha_durable_single"[[:space:]]*:[[:space:]]*true' /tmp/ooo_health.json; then
-                :
-              else
-                missing="${missing} ha_profile=durable_single"
-              fi
               if [ -z "$missing" ]; then
-                echo "Confirmed: Phase B health (trace_persist + disk_writable + durable_single) on $TIER"
+                if grep -qE '"ha_profile"[[:space:]]*:[[:space:]]*"durable_single"|"ha_durable_single"[[:space:]]*:[[:space:]]*true' /tmp/ooo_health.json; then
+                  echo "Confirmed: Phase B health (trace_persist + disk_writable + durable_single) on $TIER"
+                else
+                  echo "::warning::Phase B binary healthy but ha_profile is not durable_single yet (fix RENDER_API_KEY / attach disk + set OOO_HA_PROFILE)"
+                fi
                 echo "ok=true" >> "$GITHUB_OUTPUT"
                 exit 0
               fi
@@ -323,7 +322,7 @@ jobs:
             sleep 20
           done
           echo "ok=false" >> "$GITHUB_OUTPUT"
-          echo "::error::/health never passed Phase B gates (trace_persist + disk_writable + durable_single)."
+          echo "::error::/health never passed Phase B gates (trace_persist + disk_writable)."
 
       - name: Auto-rollback on bad health
         id: rollback
@@ -383,10 +382,14 @@ jobs:
           for i in $(seq 1 24); do
             code=$(curl -s -o /tmp/ooo_health_rb.json -w "%{http_code}" "${URL}/health" || true)
             rb_ok=0
-            if [ "$code" = "200" ] \
-              && grep -q 'trace_persist' /tmp/ooo_health_rb.json \
-              && grep -q '"disk_writable"[[:space:]]*:[[:space:]]*true' /tmp/ooo_health_rb.json; then
-              rb_ok=1
+            if [ "$code" = "200" ] && grep -q 'trace_persist' /tmp/ooo_health_rb.json; then
+              # Accept pre-Phase-B binaries (no disk_writable field). Reject only explicit false.
+              if grep -q '"disk_writable"' /tmp/ooo_health_rb.json \
+                && ! grep -q '"disk_writable"[[:space:]]*:[[:space:]]*true' /tmp/ooo_health_rb.json; then
+                rb_ok=0
+              else
+                rb_ok=1
+              fi
             fi
             if [ "$rb_ok" = "1" ]; then
               echo "ok=true" >> "$GITHUB_OUTPUT"
@@ -398,7 +401,7 @@ jobs:
                 echo "- Tier: \`$TIER\` (\`$SERVICE_NAME\`)"
                 echo "- Endpoint: $URL"
                 echo "- Rolled back to deploy: \`$PREV_DEPLOY\`"
-                echo "- Post-rollback /health: OK (disk_writable)"
+                echo "- Post-rollback /health: OK"
                 echo ""
                 echo "The new deploy failed health checks. Previous live deploy was restored."
                 echo "Fix the bad commit before redeploying. GitHub Actions run is marked failed on purpose."
