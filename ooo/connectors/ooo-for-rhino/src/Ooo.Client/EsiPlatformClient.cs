@@ -929,6 +929,78 @@ public static class EsiPlatformClient
         resp.EnsureSuccessStatusCode();
     }
 
+    /// <summary>
+    /// Upload exact tip CAD (.3dm) so Chronicle web Download / Open in CAD can serve the host file.
+    /// Prefer multipart (smaller than base64). Fire-and-forget must not break modeling.
+    /// </summary>
+    public static void UploadTipCadFireAndForget(
+        string esiProjectId,
+        byte[] tipBytes,
+        string filename,
+        string? recordId = null,
+        string? commitMessage = null)
+    {
+        if (!IsConfigured
+            || string.IsNullOrWhiteSpace(esiProjectId)
+            || tipBytes is null
+            || tipBytes.Length == 0)
+            return;
+        // Vercel request body ceiling — skip giant sheets (Desktop GOS Seal covers those).
+        if (tipBytes.Length > 28 * 1024 * 1024) return;
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await UploadTipCadAsync(esiProjectId, tipBytes, filename, recordId, commitMessage)
+                    .ConfigureAwait(false);
+            }
+            catch
+            {
+                // tip mirror must not break modeling
+            }
+        });
+    }
+
+    public static async Task UploadTipCadAsync(
+        string esiProjectId,
+        byte[] tipBytes,
+        string filename,
+        string? recordId = null,
+        string? commitMessage = null,
+        CancellationToken ct = default)
+    {
+        var token = AccessToken;
+        var appUrl = AppUrl;
+        if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(token)) return;
+        if (tipBytes is null || tipBytes.Length == 0) return;
+
+        await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false);
+        token = AccessToken;
+        if (string.IsNullOrWhiteSpace(token)) return;
+
+        using var http = CreateAuthedHttp(appUrl!, token!);
+        using var form = new MultipartFormDataContent();
+        var safeName = string.IsNullOrWhiteSpace(filename) ? "tip.3dm" : filename.Trim();
+        var fileContent = new ByteArrayContent(tipBytes);
+        fileContent.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+        form.Add(fileContent, "primary_file", safeName);
+        form.Add(new StringContent(safeName), "filename");
+        form.Add(
+            new StringContent(
+                string.IsNullOrWhiteSpace(commitMessage)
+                    ? $"Tip CAD {safeName}"
+                    : commitMessage!.Trim()),
+            "commit_message");
+        if (!string.IsNullOrWhiteSpace(recordId))
+            form.Add(new StringContent(recordId!.Trim()), "record_id");
+
+        var resp = await http
+            .PostAsync($"api/projects/{esiProjectId}/ooo/tip-cad", form, ct)
+            .ConfigureAwait(false);
+        resp.EnsureSuccessStatusCode();
+    }
+
     /// <summary>Mirror one OOO record to Esi Time Machine (moment).</summary>
     public static void SyncMomentFireAndForget(
         string vaultId,
@@ -1294,6 +1366,51 @@ public static class EsiPlatformClient
         using var http = CreateAuthedHttp(appUrl!, token!);
         var resp = await http.PutAsJsonAsync(
             $"api/projects/{Uri.EscapeDataString(esiProjectId)}/orwd/brief",
+            body,
+            JsonOptions,
+            ct).ConfigureAwait(false);
+        return resp.IsSuccessStatusCode;
+    }
+
+    /// <summary>
+    /// Record Accept (right direction) or Reject (wrong direction) for ORWD training.
+    /// </summary>
+    public static async Task<bool> PostOrwdFeedbackAsync(
+        string esiProjectId,
+        string candidateId,
+        string outcome,
+        string[]? evidenceRecordIds = null,
+        string? prevRecordId = null,
+        string? label = null,
+        string? applyAs = null,
+        string? tool = null,
+        CancellationToken ct = default)
+    {
+        var token = AccessToken;
+        var appUrl = AppUrl;
+        if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(token)
+            || string.IsNullOrWhiteSpace(esiProjectId) || string.IsNullOrWhiteSpace(candidateId)
+            || string.IsNullOrWhiteSpace(outcome))
+            return false;
+
+        await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false);
+        token = AccessToken;
+        if (string.IsNullOrWhiteSpace(token)) return false;
+
+        var body = new Dictionary<string, object?>
+        {
+            ["candidate_id"] = candidateId.Trim(),
+            ["outcome"] = outcome.Trim().ToLowerInvariant(),
+            ["evidence_record_ids"] = evidenceRecordIds ?? Array.Empty<string>(),
+            ["prev_record_id"] = prevRecordId,
+            ["label"] = label,
+            ["apply_as"] = applyAs,
+            ["tool"] = CadHostTool.Normalize(tool),
+        };
+
+        using var http = CreateAuthedHttp(appUrl!, token!);
+        var resp = await http.PostAsJsonAsync(
+            $"api/projects/{Uri.EscapeDataString(esiProjectId)}/orwd/feedback",
             body,
             JsonOptions,
             ct).ConfigureAwait(false);
