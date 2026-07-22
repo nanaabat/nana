@@ -50,12 +50,13 @@ public static class SaveSyncService
         if (EsiPlatformClient.IsConfigured && !string.IsNullOrEmpty(session.ProjectId))
         {
             EsiPlatformClient.SyncVaultTitleFireAndForget(session.ProjectId, ConnectService.VaultTitleFromDocument(doc));
-            // Keep Chronicle tip CAD current so web Download gets the exact saved .3dm.
+            // Background only: read the .3dm Rhino just wrote. Never re-export (no lag).
             TipCadUploadService.UploadTipCadFireAndForget(
                 session,
-                doc,
+                doc: null,
                 session.SyncedRecordId ?? session.TimelineHead,
-                ConnectService.VaultTitleFromDocument(doc));
+                ConnectService.VaultTitleFromDocument(doc),
+                preferSavedSheetPath: doc.Path);
         }
     }
 

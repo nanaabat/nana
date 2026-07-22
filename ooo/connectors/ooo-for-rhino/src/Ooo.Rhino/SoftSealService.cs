@@ -112,8 +112,13 @@ internal static class SoftSealService
             pinStatus,
             coreMarkerId);
 
-        // Exact .3dm for Chronicle web Download / Open in CAD (tip primary on Esi).
-        TipCadUploadService.UploadTipCadFireAndForget(session, doc, recordId, entry.Name);
+        // Background tip mirror for Chronicle Download: read saved sheet only (no Write3dm).
+        TipCadUploadService.UploadTipCadFireAndForget(
+            session,
+            doc: null,
+            recordId,
+            entry.Name,
+            preferSavedSheetPath: sheetPath ?? doc?.Path ?? session.ConnectedDocumentPath);
 
         // Keep Chronicle moment mirror for older surfaces.
         EsiPlatformClient.SyncMomentFireAndForget(

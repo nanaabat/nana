@@ -1,23 +1,30 @@
 using System;
 using System.IO;
-using System.Security.Cryptography;
+using System.Threading;
+using System.Threading.Tasks;
 using Ooo.Client;
 using Rhino;
-using Rhino.FileIO;
 
 namespace Ooo.Rhino;
 
 /// <summary>
-/// Export the open sheet tip as .3dm and upload to Esi so Chronicle Download
-/// receives the exact host file (original name).
+/// Background tip CAD mirror for Chronicle Download.
+/// Never Write3dm / never block Save or modeling: only reads the already-saved
+/// sheet from disk on a worker thread, then uploads if the file changed.
 /// </summary>
 internal static class TipCadUploadService
 {
+    private static int _uploadBusy;
+
+    /// <param name="preferSavedSheetPath">
+    /// When set (normal Save), only that path is read. No second Rhino export.
+    /// </param>
     internal static void UploadTipCadFireAndForget(
         DocumentSession session,
         RhinoDoc? doc,
         string? recordId,
-        string? label = null)
+        string? label = null,
+        string? preferSavedSheetPath = null)
     {
         if (!EsiPlatformClient.IsConfigured) return;
         if (string.IsNullOrWhiteSpace(session.ProjectId)) return;
@@ -25,94 +32,102 @@ internal static class TipCadUploadService
         var esiProjectId = EsiPlatformClient.ResolveEsiProjectId(session.ProjectId, session.EsiProjectId);
         if (string.IsNullOrWhiteSpace(esiProjectId)) return;
 
-        byte[]? tipBytes = null;
-        string filename = "tip.3dm";
+        // Capture paths only (instant). Never call Write3dmFile here.
+        var sheetPath = FirstExistingPath(
+            preferSavedSheetPath,
+            doc?.Path,
+            session.ConnectedDocumentPath);
 
-        try
+        if (string.IsNullOrWhiteSpace(sheetPath))
         {
-            if (doc is not null)
-            {
-                tipBytes = ExportDocBytes(doc);
-                filename = TipFilename(doc);
-            }
-            else
-            {
-                var path = session.ConnectedDocumentPath;
-                if (!string.IsNullOrWhiteSpace(path) && File.Exists(path))
-                {
-                    tipBytes = File.ReadAllBytes(path!);
-                    filename = Path.GetFileName(path!) ?? "tip.3dm";
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            RhinoApp.WriteLine($"OOO: tip CAD export skipped ({ex.Message})");
+            // Untitled / unsaved: skip. Do not export a second .3dm (lags Rhino).
             return;
         }
 
-        if (tipBytes is null || tipBytes.Length == 0) return;
-
-        string hash;
-        using (var sha = SHA256.Create())
-            hash = BitConverter.ToString(sha.ComputeHash(tipBytes)).Replace("-", "").ToLowerInvariant();
-
-        if (string.Equals(session.LastUploadedTipCadHash, hash, StringComparison.Ordinal))
-            return;
-
-        session.LastUploadedTipCadHash = hash;
+        var filename = Path.GetFileName(sheetPath!) ?? "tip.3dm";
+        var record = recordId;
         var msg = string.IsNullOrWhiteSpace(label)
             ? $"Tip CAD {filename}"
             : $"Tip CAD: {label}";
+        var lastHash = session.LastUploadedTipCadHash;
 
-        EsiPlatformClient.UploadTipCadFireAndForget(
-            esiProjectId!,
-            tipBytes,
-            filename,
-            recordId,
-            msg);
+        // One background upload at a time per process (Save spam must not stack).
+        if (Interlocked.CompareExchange(ref _uploadBusy, 1, 0) != 0) return;
 
-        RhinoApp.WriteLine($"OOO: uploading tip CAD {filename} for Chronicle Download…");
-    }
-
-    private static string TipFilename(RhinoDoc doc)
-    {
-        if (!string.IsNullOrWhiteSpace(doc.Path))
-        {
-            var name = Path.GetFileName(doc.Path);
-            if (!string.IsNullOrWhiteSpace(name)) return name!;
-        }
-
-        if (!string.IsNullOrWhiteSpace(doc.Name))
-        {
-            var n = doc.Name.Trim();
-            if (n.EndsWith(".3dm", StringComparison.OrdinalIgnoreCase)) return n;
-            return n + ".3dm";
-        }
-
-        return "tip.3dm";
-    }
-
-    private static byte[] ExportDocBytes(RhinoDoc doc)
-    {
-        var tmp = Path.Combine(Path.GetTempPath(), $"ooo-tip-{Guid.NewGuid():N}.3dm");
-        try
-        {
-            var opts = new FileWriteOptions { SuppressDialogBoxes = true };
-            if (!doc.Write3dmFile(tmp, opts))
-                throw new InvalidOperationException("Write3dmFile returned false.");
-            return File.ReadAllBytes(tmp);
-        }
-        finally
+        _ = Task.Run(() =>
         {
             try
             {
-                if (File.Exists(tmp)) File.Delete(tmp);
+                if (!File.Exists(sheetPath)) return;
+
+                FileInfo info;
+                try
+                {
+                    info = new FileInfo(sheetPath);
+                }
+                catch
+                {
+                    return;
+                }
+
+                if (info.Length <= 0 || info.Length > 28L * 1024 * 1024) return;
+
+                // Cheap fingerprint before reading megabytes.
+                var fingerprint = $"{info.Length}:{info.LastWriteTimeUtc.Ticks}";
+                if (string.Equals(lastHash, fingerprint, StringComparison.Ordinal)
+                    || string.Equals(session.LastUploadedTipCadHash, fingerprint, StringComparison.Ordinal))
+                {
+                    return;
+                }
+
+                byte[] tipBytes;
+                try
+                {
+                    tipBytes = File.ReadAllBytes(sheetPath);
+                }
+                catch
+                {
+                    return;
+                }
+
+                if (tipBytes.Length == 0) return;
+
+                // Mark stamp before upload so a second Save during upload is a no-op.
+                session.LastUploadedTipCadHash = fingerprint;
+                EsiPlatformClient.UploadTipCadFireAndForget(
+                    esiProjectId!,
+                    tipBytes,
+                    filename,
+                    record,
+                    msg);
+            }
+            catch
+            {
+                // tip mirror must never affect modeling
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _uploadBusy, 0);
+            }
+        });
+    }
+
+    private static string? FirstExistingPath(params string?[] candidates)
+    {
+        foreach (var c in candidates)
+        {
+            var p = c?.Trim();
+            if (string.IsNullOrWhiteSpace(p)) continue;
+            try
+            {
+                if (File.Exists(p)) return p;
             }
             catch
             {
                 /* ignore */
             }
         }
+
+        return null;
     }
 }
