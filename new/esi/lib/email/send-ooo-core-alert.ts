@@ -43,6 +43,7 @@ Goal: Core should stay warm (cron keep-alive). Investigate Render / deploy immed
     title: "Core down",
     bodyHtml,
     includeSocial: false,
+    theme: "light",
   });
 
   return sendResendEmail({ to: admins, subject, html, text, replyTo: "admin@tryesi.com" });
@@ -80,6 +81,7 @@ Rhino clients should auto-resume History within ~1s of recovery.
     title: "Core recovered",
     bodyHtml,
     includeSocial: false,
+    theme: "light",
   });
 
   return sendResendEmail({ to: admins, subject, html, text, replyTo: "admin@tryesi.com" });
