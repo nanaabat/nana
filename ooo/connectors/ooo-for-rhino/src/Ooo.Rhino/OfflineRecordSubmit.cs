@@ -39,7 +39,8 @@ internal static class OfflineRecordSubmit
         session.TimelineHead = recordId;
         EmitEnqueued(projectId, recordId, CoreWatchService.IsCoreDown ? "core_down_or_backlog" : "modeling_zero_lag");
         OooLog.Debug($"OOO: Queued locally - {OfflineQueueStatus.StatusLine(projectId)}");
-        CaptureJournalFlushService.RequestFlush("end_command");
+        // Debounced flush - never start Core HTTP on every Extrude/Move EndCommand.
+        CaptureJournalFlushService.RequestFlushDebounced("end_command");
         return new Result { Queued = true, RecordId = recordId, TimelineHead = recordId };
     }
 

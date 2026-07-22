@@ -34,7 +34,9 @@ internal static class PostRecordWorkService
     }
 
     /// <summary>
-    /// After journal-first capture: panel refresh + ground truth on Idle (no viewport until Core has the record).
+    /// After journal-first capture: ground truth on Idle only.
+    /// Do not RefreshAll here - that was the 1.5.69 lag (full GetHistory per Extrude).
+    /// History updates after debounced journal flush.
     /// </summary>
     public static void ScheduleAfterQueuedCapture(
         RhinoDoc doc,
@@ -47,41 +49,25 @@ internal static class PostRecordWorkService
         var serial = doc.RuntimeSerialNumber;
         var projectId = session.ProjectId;
 
-        void WaitUntilModelingIdle(object? sender, System.EventArgs e)
+        void GroundTruthWhenIdle(object? sender, System.EventArgs e)
         {
             var activeSession = DocumentSession.ForDocument(serial);
             if (activeSession.CommandCaptureDepth > 0) return;
 
-            RhinoApp.Idle -= WaitUntilModelingIdle;
+            RhinoApp.Idle -= GroundTruthWhenIdle;
+
+            var activeDoc = RhinoDoc.FromRuntimeSerialNumber(serial);
+            if (activeDoc is null) return;
 
             if (string.IsNullOrEmpty(activeSession.ProjectId)
                 || !string.Equals(activeSession.ProjectId, projectId, System.StringComparison.Ordinal))
                 return;
 
-            HistoryPanelHost.RefreshAll();
-
-            void GroundTruthWhenIdle(object? sender2, System.EventArgs e2)
-            {
-                var session2 = DocumentSession.ForDocument(serial);
-                if (session2.CommandCaptureDepth > 0) return;
-
-                RhinoApp.Idle -= GroundTruthWhenIdle;
-
-                var doc2 = RhinoDoc.FromRuntimeSerialNumber(serial);
-                if (doc2 is null) return;
-
-                if (string.IsNullOrEmpty(session2.ProjectId)
-                    || !string.Equals(session2.ProjectId, projectId, System.StringComparison.Ordinal))
-                    return;
-
-                if (!SelfLearnService.HasRecoverableGeometry(projectId!, recordId))
-                    SelfLearnService.CaptureGroundTruth(doc2, session2, client, recordId);
-            }
-
-            RhinoApp.Idle += GroundTruthWhenIdle;
+            if (!SelfLearnService.HasRecoverableGeometry(projectId!, recordId))
+                SelfLearnService.CaptureGroundTruth(activeDoc, activeSession, client, recordId);
         }
 
-        RhinoApp.Idle += WaitUntilModelingIdle;
+        RhinoApp.Idle += GroundTruthWhenIdle;
     }
 
     public static void Schedule(

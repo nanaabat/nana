@@ -19,6 +19,7 @@ internal static class TipCadUploadService
     private static int _idleHooked;
     private static readonly object PendingGate = new();
     private static PendingTip? _pending;
+    private static DiskTipRetry? _diskRetry;
     private const long MaxTipBytes = 80L * 1024 * 1024;
 
     private sealed class PendingTip
@@ -30,6 +31,17 @@ internal static class TipCadUploadService
         public string? Label;
         public string? PreferSavedSheetPath;
         public string? ConnectedDocumentPath;
+    }
+
+    private sealed class DiskTipRetry
+    {
+        public DocumentSession Session = null!;
+        public string SheetPath = "";
+        public string? RecordId;
+        public string? Label;
+        public string FilenameHint = "tip.3dm";
+        public bool DeleteAfterUpload;
+        public string? FingerprintOverride;
     }
 
     /// <param name="preferSavedSheetPath">
@@ -233,9 +245,27 @@ internal static class TipCadUploadService
 
         if (Interlocked.CompareExchange(ref _uploadBusy, 1, 0) != 0)
         {
-            if (deleteAfterUpload)
+            // Do not drop: queue one retry so Seal/Save while busy still reaches Chronicle.
+            lock (PendingGate)
             {
-                try { if (File.Exists(sheetPath)) File.Delete(sheetPath); } catch { /* ignore */ }
+                if (_diskRetry?.DeleteAfterUpload == true
+                    && !string.IsNullOrWhiteSpace(_diskRetry.SheetPath)
+                    && !string.Equals(_diskRetry.SheetPath, sheetPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    try { if (File.Exists(_diskRetry.SheetPath)) File.Delete(_diskRetry.SheetPath); }
+                    catch { /* ignore */ }
+                }
+
+                _diskRetry = new DiskTipRetry
+                {
+                    Session = session,
+                    SheetPath = sheetPath,
+                    RecordId = recordId,
+                    Label = label,
+                    FilenameHint = filenameHint,
+                    DeleteAfterUpload = deleteAfterUpload,
+                    FingerprintOverride = fingerprintOverride,
+                };
             }
             return;
         }
@@ -244,103 +274,19 @@ internal static class TipCadUploadService
         {
             try
             {
-                if (!File.Exists(sheetPath)) return;
-
-                FileInfo info;
-                try
-                {
-                    info = new FileInfo(sheetPath);
-                }
-                catch
-                {
-                    return;
-                }
-
-                if (info.Length <= 0 || info.Length > MaxTipBytes)
-                {
-                    if (info.Length > MaxTipBytes)
-                    {
-                        RhinoApp.InvokeOnUiThread(new Action(() =>
-                            OooLog.Debug(
-                                $"OOO: tip CAD skip - file is {info.Length / (1024 * 1024)} MB "
-                                + "(max 80 MB). Use Desktop GOS Seal for larger sheets.")));
-                    }
-                    return;
-                }
-
-                var fingerprint = fingerprintOverride
-                    ?? $"{info.Length}:{info.LastWriteTimeUtc.Ticks}";
-                var sameFile = string.Equals(lastHash, fingerprint, StringComparison.Ordinal)
-                    || string.Equals(session.LastUploadedTipCadHash, fingerprint, StringComparison.Ordinal);
-                var sameRecord = string.IsNullOrWhiteSpace(record)
-                    || string.Equals(lastRecord, record, StringComparison.Ordinal)
-                    || string.Equals(session.LastUploadedTipCadRecordId, record, StringComparison.Ordinal);
-
-                if (sameFile && sameRecord) return;
-
-                byte[] tipBytes;
-                try
-                {
-                    tipBytes = File.ReadAllBytes(sheetPath);
-                }
-                catch (Exception ex)
-                {
-                    RhinoApp.InvokeOnUiThread(new Action(() =>
-                        OooLog.Debug($"OOO: tip CAD read failed - {ex.Message}")));
-                    return;
-                }
-
-                if (tipBytes.Length == 0) return;
-
-                await EsiPlatformClient.TryRefreshAccessTokenAsync().ConfigureAwait(false);
-
-                var esiProjectId = EsiPlatformClient.ResolveEsiProjectId(vaultId, sessionEsi);
-                if (string.IsNullOrWhiteSpace(esiProjectId))
-                {
-                    var link = await EsiPlatformClient.LinkVaultAsync(vaultId, docTitle)
-                        .ConfigureAwait(false);
-                    esiProjectId = link?.EsiProjectId
-                        ?? EsiPlatformClient.ResolveEsiProjectId(vaultId, null);
-                }
-
-                if (string.IsNullOrWhiteSpace(esiProjectId))
-                {
-                    RhinoApp.InvokeOnUiThread(new Action(() =>
-                        OooLog.Debug(
-                            "OOO: tip CAD skipped - vault not linked to Esi yet. "
-                            + "Run OooConnect, then Save or Seal again.")));
-                    return;
-                }
-
-                session.LastUploadedTipCadHash = fingerprint;
-                session.LastUploadedTipCadRecordId = record;
-                session.EsiProjectId = esiProjectId;
-
-                await EsiPlatformClient.UploadTipCadAsync(
-                        esiProjectId!,
-                        tipBytes,
-                        filename,
+                await RunDiskUploadAsync(
+                        session,
+                        sheetPath,
                         record,
-                        msg)
+                        filename,
+                        msg,
+                        docTitle,
+                        lastHash,
+                        lastRecord,
+                        sessionEsi,
+                        vaultId!,
+                        fingerprintOverride)
                     .ConfigureAwait(false);
-
-                RhinoApp.InvokeOnUiThread(new Action(() =>
-                    OooLog.Debug(
-                        $"OOO: tip CAD mirrored for Chronicle Download ({filename}).")));
-            }
-            catch (Exception ex)
-            {
-                try
-                {
-                    session.LastUploadedTipCadHash = null;
-                    session.LastUploadedTipCadRecordId = null;
-                }
-                catch
-                {
-                    /* ignore */
-                }
-                RhinoApp.InvokeOnUiThread(new Action(() =>
-                    OooLog.Debug($"OOO: tip CAD mirror failed - {ex.Message}")));
             }
             finally
             {
@@ -348,9 +294,147 @@ internal static class TipCadUploadService
                 {
                     try { if (File.Exists(sheetPath)) File.Delete(sheetPath); } catch { /* ignore */ }
                 }
+
+                DiskTipRetry? retry = null;
+                lock (PendingGate)
+                {
+                    retry = _diskRetry;
+                    _diskRetry = null;
+                }
+
                 Interlocked.Exchange(ref _uploadBusy, 0);
+
+                if (retry is not null)
+                {
+                    StartDiskUpload(
+                        retry.Session,
+                        retry.SheetPath,
+                        retry.RecordId,
+                        retry.Label,
+                        retry.FilenameHint,
+                        retry.DeleteAfterUpload,
+                        retry.FingerprintOverride);
+                }
             }
         });
+    }
+
+    private static async Task RunDiskUploadAsync(
+        DocumentSession session,
+        string sheetPath,
+        string? record,
+        string filename,
+        string msg,
+        string docTitle,
+        string? lastHash,
+        string? lastRecord,
+        string? sessionEsi,
+        string vaultId,
+        string? fingerprintOverride)
+    {
+        if (!File.Exists(sheetPath)) return;
+
+        FileInfo info;
+        try
+        {
+            info = new FileInfo(sheetPath);
+        }
+        catch
+        {
+            return;
+        }
+
+        if (info.Length <= 0 || info.Length > MaxTipBytes)
+        {
+            if (info.Length > MaxTipBytes)
+            {
+                RhinoApp.InvokeOnUiThread(new Action(() =>
+                    RhinoApp.WriteLine(
+                        $"OOO: tip CAD skip - file is {info.Length / (1024 * 1024)} MB "
+                        + "(max 80 MB). Use Desktop GOS Seal for larger sheets.")));
+            }
+            return;
+        }
+
+        var fingerprint = fingerprintOverride
+            ?? $"{info.Length}:{info.LastWriteTimeUtc.Ticks}";
+        var sameFile = string.Equals(lastHash, fingerprint, StringComparison.Ordinal)
+            || string.Equals(session.LastUploadedTipCadHash, fingerprint, StringComparison.Ordinal);
+        var sameRecord = string.IsNullOrWhiteSpace(record)
+            || string.Equals(lastRecord, record, StringComparison.Ordinal)
+            || string.Equals(session.LastUploadedTipCadRecordId, record, StringComparison.Ordinal);
+
+        // Only skip when a prior attempt actually succeeded (hash set after upload).
+        if (sameFile && sameRecord) return;
+
+        byte[] tipBytes;
+        try
+        {
+            tipBytes = File.ReadAllBytes(sheetPath);
+        }
+        catch (Exception ex)
+        {
+            RhinoApp.InvokeOnUiThread(new Action(() =>
+                RhinoApp.WriteLine($"OOO: tip CAD read failed - {ex.Message}")));
+            return;
+        }
+
+        if (tipBytes.Length == 0) return;
+
+        await EsiPlatformClient.TryRefreshAccessTokenAsync().ConfigureAwait(false);
+
+        var esiProjectId = EsiPlatformClient.ResolveEsiProjectId(vaultId, sessionEsi);
+        if (string.IsNullOrWhiteSpace(esiProjectId))
+        {
+            var link = await EsiPlatformClient.LinkVaultAsync(vaultId, docTitle)
+                .ConfigureAwait(false);
+            esiProjectId = link?.EsiProjectId
+                ?? EsiPlatformClient.ResolveEsiProjectId(vaultId, null);
+        }
+
+        if (string.IsNullOrWhiteSpace(esiProjectId))
+        {
+            RhinoApp.InvokeOnUiThread(new Action(() =>
+                RhinoApp.WriteLine(
+                    "OOO: tip CAD skipped - vault not linked to Esi yet. "
+                    + "Run OooConnect, then Save or Seal again.")));
+            return;
+        }
+
+        session.EsiProjectId = esiProjectId;
+
+        try
+        {
+            await EsiPlatformClient.UploadTipCadAsync(
+                    esiProjectId!,
+                    tipBytes,
+                    filename,
+                    record,
+                    msg)
+                .ConfigureAwait(false);
+
+            // Mark success only after Chronicle commit returns OK.
+            session.LastUploadedTipCadHash = fingerprint;
+            session.LastUploadedTipCadRecordId = record;
+
+            RhinoApp.InvokeOnUiThread(new Action(() =>
+                RhinoApp.WriteLine(
+                    $"OOO: tip CAD mirrored for Chronicle Download ({filename}).")));
+        }
+        catch (Exception ex)
+        {
+            try
+            {
+                session.LastUploadedTipCadHash = null;
+                session.LastUploadedTipCadRecordId = null;
+            }
+            catch
+            {
+                /* ignore */
+            }
+            RhinoApp.InvokeOnUiThread(new Action(() =>
+                RhinoApp.WriteLine($"OOO: tip CAD mirror failed - {ex.Message}")));
+        }
     }
 
     private static string? FirstExistingPath(params string?[] candidates)

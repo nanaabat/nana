@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/db/server";
-import { getProjectById } from "@/lib/db/projects";
+import { canOpenPr, getProjectRole } from "@/lib/db/project-access";
 import { casBlobStorageObjectPath, CAS_BUCKET } from "@/lib/cas/blob-path";
 
 const MAX_BLOB_BYTES = 5 * 1024 * 1024 * 1024; // 5 GiB ceiling (plan limits can tighten later)
@@ -39,10 +39,12 @@ export async function handleCasUploadPresign(request: Request): Promise<Response
     return NextResponse.json({ error: "Invalid byte_size" }, { status: 400 });
   }
 
-  const project = await getProjectById(projectId, user.id);
-  if (!project) {
+  // Match tip-cad route: any vault member who can open PRs (not owner-only).
+  // Owner-only blocked tip CAD for editors and some LinkVault edge cases.
+  const role = await getProjectRole(projectId, user.id);
+  if (!canOpenPr(role)) {
     return NextResponse.json(
-      { error: "Project not found or you are not the vault owner." },
+      { error: "Project not found or you do not have access." },
       { status: 400 }
     );
   }

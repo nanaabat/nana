@@ -1784,12 +1784,23 @@ public partial class HistoryPanel : Panel, IPanel
         }
     }
 
+    private static readonly Dictionary<string, (DateTime Utc, Dictionary<string, string> Actors)> TipActorCache
+        = new(StringComparer.Ordinal);
+    private static readonly TimeSpan TipActorCacheTtl = TimeSpan.FromSeconds(45);
+
     private static Dictionary<string, string> LoadTipActors(
         OooHttpClient client,
         string projectId,
         Dictionary<string, string> tipHeadById,
         string localActor)
     {
+        _ = localActor;
+        // One GetHistory per timeline used to run on every History refresh (every Extrude).
+        // Cache tip actors; branch dropdown still works without them.
+        if (TipActorCache.TryGetValue(projectId, out var cached)
+            && DateTime.UtcNow - cached.Utc < TipActorCacheTtl)
+            return cached.Actors;
+
         var result = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var pair in tipHeadById)
         {
@@ -1804,7 +1815,6 @@ public partial class HistoryPanel : Panel, IPanel
                     ?? history.Entries?.LastOrDefault();
                 var actor = (tip?.Actor ?? "").Trim();
                 if (actor.Length == 0) continue;
-                // Always show tip actor so teammates are visible even when it matches local name.
                 result[timelineId] = actor;
             }
             catch
@@ -1812,7 +1822,8 @@ public partial class HistoryPanel : Panel, IPanel
                 // Tip actor is best-effort; branch list still works without it.
             }
         }
-        _ = localActor;
+
+        TipActorCache[projectId] = (DateTime.UtcNow, result);
         return result;
     }
 
@@ -3891,6 +3902,12 @@ internal static class HistoryPanelHost
 
     private static readonly System.Collections.Generic.List<HistoryPanel> Panels = new();
 
+    /// <summary>Min gap between full History reloads during modeling (GetHistory is sync + heavy).</summary>
+    private static readonly TimeSpan RefreshMinGap = TimeSpan.FromSeconds(2.5);
+    private static DateTime _lastRefreshUtc = DateTime.MinValue;
+    private static System.Threading.Timer? _coalesceTimer;
+    private static int _coalescePending;
+
 
 
     public static void Register(HistoryPanel panel) => Panels.Add(panel);
@@ -3904,6 +3921,43 @@ internal static class HistoryPanelHost
     public static void RefreshAll()
 
     {
+        // Coalesce: journal flush + Core sync + outbox used to RefreshAll 2-3x per Extrude.
+        var now = DateTime.UtcNow;
+        var since = now - _lastRefreshUtc;
+        if (since < RefreshMinGap)
+        {
+            System.Threading.Interlocked.Exchange(ref _coalescePending, 1);
+            var delay = RefreshMinGap - since;
+            if (delay < TimeSpan.FromMilliseconds(100))
+                delay = TimeSpan.FromMilliseconds(100);
+            var delayMs = (int)Math.Max(100, delay.TotalMilliseconds);
+            if (_coalesceTimer is null)
+            {
+                _coalesceTimer = new System.Threading.Timer(
+                    _ =>
+                    {
+                        if (System.Threading.Interlocked.Exchange(ref _coalescePending, 0) == 0)
+                            return;
+                        RefreshAllNow();
+                    },
+                    null,
+                    delayMs,
+                    System.Threading.Timeout.Infinite);
+            }
+            else
+            {
+                _coalesceTimer.Change(delayMs, System.Threading.Timeout.Infinite);
+            }
+            return;
+        }
+
+        RefreshAllNow();
+    }
+
+    private static void RefreshAllNow()
+    {
+        _lastRefreshUtc = DateTime.UtcNow;
+        System.Threading.Interlocked.Exchange(ref _coalescePending, 0);
 
         void Apply()
         {
@@ -3919,7 +3973,6 @@ internal static class HistoryPanelHost
         {
             Apply();
         }
-
     }
 
     /// <summary>Show a newly created Seal on the Seals tab immediately (no manual Refresh).</summary>

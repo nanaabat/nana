@@ -25,9 +25,10 @@ Explicit travel verbs (Land, History row, Compare, Recover) may wait on Core. Co
 ## Required pattern
 
 1. **Local first** for every command end: document diff + payload + journal (or local pool seed) only.
-2. **Background next:** `CaptureJournalFlushService`, Idle `PostRecordWorkService`, tip CAD on Seal/Save only.
+2. **Background next:** debounced `CaptureJournalFlushService` (not immediate on every EndCommand), Idle ground truth, tip CAD on Seal/Save only.
 3. **Session tip only** for past-edit detection on EndCommand (no tip refresh RTT per command).
 4. Mist / History / Chronicle may lag seconds behind; the canvas must not.
+5. **Never** `HistoryPanelHost.RefreshAll` / `GetHistory` on the Idle hop after every capture. Coalesce panel reload after flush (or throttle).
 
 ## If you add capture work
 
