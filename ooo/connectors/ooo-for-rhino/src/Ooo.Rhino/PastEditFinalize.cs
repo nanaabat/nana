@@ -36,6 +36,7 @@ internal static class PastEditFinalize
         session.LandedRecordId = null;
         session.LandedRecordLabel = null;
         session.HistoryPreviewActive = false;
+        session.ClearPastEditBase();
 
         if (target.Mode == BranchService.PastEditMode.ExploreBranch)
         {

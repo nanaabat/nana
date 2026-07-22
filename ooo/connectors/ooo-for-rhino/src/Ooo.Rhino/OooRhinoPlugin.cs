@@ -98,6 +98,7 @@ public class OooRhinoPlugin : PlugIn
                 CoreWatchService.Start();
                 EsiOutboxFlushService.Start();
                 CaptureJournalFlushService.Start();
+                AutoSealService.Start();
             }
             else
             {
@@ -106,7 +107,8 @@ public class OooRhinoPlugin : PlugIn
             OooLog.Debug(OooRhinoFeature.LandEnabled
                 ? "Mode: MVP 1B-1D (Land on)."
                 : "Mode: MVP 1A (Land off).");
-            OooLog.Debug("Commands: OooConnect, OooSeal, OooCompare, OooKnife, OooHistory, OooLand, OooTrace, OooEsiStatus.");
+            OooLog.Debug(
+                "Commands: OooConnect, OooSeal, OooAutoSeal, OooCompare, OooKnife, OooHistory, OooLand, OooTrace, OooEsiStatus.");
             if (OooRhinoFeature.ForwardEnabled)
                 OooLog.Debug("ORWD: ON");
             if (OooRhinoFeature.TraceEnabled)

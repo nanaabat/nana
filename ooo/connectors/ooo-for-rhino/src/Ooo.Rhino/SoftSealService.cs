@@ -149,8 +149,37 @@ internal static class SoftSealService
         else
             RhinoApp.WriteLine($"OOO: soft-sealed \"{entry.Name}\" ({KindWire(kind)})");
 
-        HistoryPanelHost.RefreshAll();
+        // Show on Seals tab immediately (no manual Refresh).
+        HistoryPanelHost.NotifySealCreated(recordId, entry.Name);
         return true;
+    }
+
+    /// <summary>Rename an existing Seal tip (local + Esi mirror). Same Land identity.</summary>
+    internal static bool TryRename(
+        DocumentSession session,
+        string recordId,
+        string newName,
+        RhinoDoc? doc = null)
+    {
+        if (string.IsNullOrWhiteSpace(session.ProjectId)) return false;
+        if (string.IsNullOrWhiteSpace(recordId)) return false;
+        if (!SealStore.TryGet(session.ProjectId!, recordId, out var existing))
+            return false;
+
+        var clean = SealStore.SanitizeName(newName);
+        if (clean is null) return false;
+        if (string.Equals(existing.Name, clean, StringComparison.Ordinal))
+            return true;
+
+        return TrySeal(
+            session,
+            recordId,
+            clean,
+            skipIfAlreadySealed: false,
+            quiet: false,
+            kind: SealKind.Manual,
+            promise: SealPromise.NamedTip,
+            doc: doc);
     }
 
     /// <summary>

@@ -23,6 +23,36 @@ public static class CaptureService
     // session.SuppressCapture, so their internal undo records are never captured here.
     private const double MoveEpsilon = 1e-6; // below this, a "move" is numerical jitter, not a real edit.
 
+    /// <summary>
+    /// Past-edit batches deferred off EndCommand so the Time Machine dialog cannot vanish
+    /// inside Rhino's nested-command window.
+    /// </summary>
+    private sealed class PendingPastEditBatch
+    {
+        public uint DocSerial;
+        public string CommandName = "";
+        public string LandedRecordId = "";
+        public string? LandedRecordLabel;
+        public string? PastEditBaseRecordId;
+        public string? PastEditBaseLabel;
+        public bool HistoryPreviewActive;
+        public List<RecordBuilder.SpatialMovePayload> Moves = new();
+        public List<RecordBuilder.SpatialCreatePayload> Creates = new();
+        public List<Guid> CreatedGuids = new();
+        public List<Guid> RevivedGuids = new();
+        public List<string> RemovedNodeIds = new();
+        public List<Guid> RemovedGuids = new();
+        public List<RecordBuilder.MaterialChangePayload> Materials = new();
+        public List<RecordBuilder.GeometryModifyPayload> Modifies = new();
+        public List<string> Labels = new();
+    }
+
+    private static PendingPastEditBatch? _pendingPastEdit;
+    private static bool _pastEditIdleHooked;
+
+    /// <summary>True while a Time Machine choice is queued or showing.</summary>
+    internal static bool HasPendingPastEdit => _pendingPastEdit is not null;
+
     private static bool ShouldSkipCommand(string? commandName)
     {
         if (string.IsNullOrWhiteSpace(commandName)) return false;
@@ -302,8 +332,26 @@ public static class CaptureService
                 return;
             }
 
-            SubmitBatch(doc, session, commandName, moves, creates, createdGuids, revivedGuids, removedNodeIds, removedGuids, materials, modifies, labels);
-            session.LandedRecordId = null;
+            // Past-edit: defer off EndCommand so StayOnMain / BranchMerge / BranchExplore
+            // show as a stable modal (GetOption inside EndCommand was vanishing).
+            var clientForPast = OooRhinoPlugin.Instance.Client!;
+            if (BranchService.IsEditingPast(session, clientForPast))
+            {
+                QueuePastEditBatch(
+                    doc, session, commandName, moves, creates, createdGuids, revivedGuids,
+                    removedNodeIds, removedGuids, materials, modifies, labels);
+                return;
+            }
+
+            var recorded = SubmitBatch(
+                doc, session, commandName, moves, creates, createdGuids, revivedGuids,
+                removedNodeIds, removedGuids, materials, modifies, labels);
+            if (recorded)
+            {
+                session.LandedRecordId = null;
+                session.HistoryPreviewActive = false;
+                session.ClearPastEditBase();
+            }
         }
         catch (Exception ex)
         {
@@ -314,6 +362,137 @@ public static class CaptureService
             session.ClearPendingCapture();
             if (session.CommandCaptureDepth > 0)
                 session.CommandCaptureDepth--;
+        }
+    }
+
+    private static void QueuePastEditBatch(
+        RhinoDoc doc,
+        DocumentSession session,
+        string commandName,
+        List<RecordBuilder.SpatialMovePayload> moves,
+        List<RecordBuilder.SpatialCreatePayload> creates,
+        List<Guid> createdGuids,
+        List<Guid> revivedGuids,
+        List<string> removedNodeIds,
+        List<Guid> removedGuids,
+        List<RecordBuilder.MaterialChangePayload> materials,
+        List<RecordBuilder.GeometryModifyPayload> modifies,
+        List<string> labels)
+    {
+        if (_pendingPastEdit is not null)
+        {
+            RhinoApp.WriteLine(
+                "OOO: finish the Time Machine choice first (StayOnMain / BranchMerge / BranchExplore).");
+            return;
+        }
+
+        var baseId = BranchService.ResolvePastEditBase(session, session.TimelineHead) ?? "";
+        _pendingPastEdit = new PendingPastEditBatch
+        {
+            DocSerial = doc.RuntimeSerialNumber,
+            CommandName = commandName,
+            LandedRecordId = session.LandedRecordId ?? baseId,
+            LandedRecordLabel = session.LandedRecordLabel ?? session.PastEditBaseLabel,
+            PastEditBaseRecordId = session.PastEditBaseRecordId ?? baseId,
+            PastEditBaseLabel = session.PastEditBaseLabel ?? session.LandedRecordLabel,
+            HistoryPreviewActive = true,
+            Moves = moves,
+            Creates = creates,
+            CreatedGuids = createdGuids,
+            RevivedGuids = revivedGuids,
+            RemovedNodeIds = removedNodeIds,
+            RemovedGuids = removedGuids,
+            Materials = materials,
+            Modifies = modifies,
+            Labels = labels,
+        };
+
+        // Pin sticky base across the Idle hop.
+        if (!string.IsNullOrEmpty(baseId))
+        {
+            session.LandedRecordId = baseId;
+            session.SetPastEditBase(baseId, session.LandedRecordLabel ?? session.PastEditBaseLabel);
+            session.HistoryPreviewActive = true;
+        }
+
+        if (!_pastEditIdleHooked)
+        {
+            _pastEditIdleHooked = true;
+            RhinoApp.Idle += OnIdleFlushPastEdit;
+        }
+
+        RhinoApp.WriteLine(
+            "OOO: Time Machine ready - choose StayOnMain / BranchMerge / BranchExplore in the dialog.");
+    }
+
+    private static void OnIdleFlushPastEdit(object? sender, EventArgs e)
+    {
+        if (_pendingPastEdit is null)
+        {
+            if (_pastEditIdleHooked)
+            {
+                RhinoApp.Idle -= OnIdleFlushPastEdit;
+                _pastEditIdleHooked = false;
+            }
+            return;
+        }
+
+        RhinoApp.Idle -= OnIdleFlushPastEdit;
+        _pastEditIdleHooked = false;
+
+        var pending = _pendingPastEdit;
+        _pendingPastEdit = null;
+
+        var doc = RhinoDoc.FromRuntimeSerialNumber(pending.DocSerial) ?? RhinoDoc.ActiveDoc;
+        if (doc is null)
+        {
+            RhinoApp.WriteLine("OOO: Time Machine edit dropped (document closed).");
+            return;
+        }
+
+        var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
+        if (string.IsNullOrEmpty(session.ProjectId) || OooRhinoPlugin.Instance.Client is null)
+        {
+            RhinoApp.WriteLine("OOO: Time Machine edit dropped (not connected).");
+            return;
+        }
+
+        // Restore sticky past-edit base before the prompt.
+        if (!string.IsNullOrEmpty(pending.PastEditBaseRecordId))
+            session.SetPastEditBase(pending.PastEditBaseRecordId!, pending.PastEditBaseLabel);
+        if (!string.IsNullOrEmpty(pending.LandedRecordId))
+        {
+            session.LandedRecordId = pending.LandedRecordId;
+            session.LandedRecordLabel = pending.LandedRecordLabel;
+        }
+        session.HistoryPreviewActive = pending.HistoryPreviewActive;
+
+        try
+        {
+            var recorded = SubmitBatch(
+                doc,
+                session,
+                pending.CommandName,
+                pending.Moves,
+                pending.Creates,
+                pending.CreatedGuids,
+                pending.RevivedGuids,
+                pending.RemovedNodeIds,
+                pending.RemovedGuids,
+                pending.Materials,
+                pending.Modifies,
+                pending.Labels);
+            if (recorded)
+            {
+                session.LandedRecordId = null;
+                session.HistoryPreviewActive = false;
+                session.ClearPastEditBase();
+            }
+        }
+        catch (Exception ex)
+        {
+            VaultReachability.HandleCaptureFailure(doc, session, ex);
+            RhinoApp.WriteLine($"OOO: Time Machine submit failed: {ex.Message}");
         }
     }
 
@@ -762,7 +941,8 @@ public static class CaptureService
         CollectReshapes(doc, session, client, candidates, modifies, labels);
     }
 
-    private static void SubmitBatch(
+    /// <summary>Returns false when the Time Machine choice was cancelled (past tip kept).</summary>
+    private static bool SubmitBatch(
         RhinoDoc doc,
         DocumentSession session,
         string commandName,
@@ -783,8 +963,8 @@ public static class CaptureService
         var target = BranchService.ResolveWriteTarget(session, client);
         if (target is null)
         {
-            RhinoApp.WriteLine("OOO: change not recorded (branch cancelled).");
-            return;
+            RhinoApp.WriteLine("OOO: change not recorded (branch cancelled) - past tip kept for retry.");
+            return false;
         }
         session.TimelineId = target.Timeline;
         var head = TimelineRepair.EnsureCreatesBeforeRemove(
@@ -930,6 +1110,8 @@ public static class CaptureService
             PostRecordWorkService.Schedule(doc, session, client, recordId, recordLabel);
         else
             PostRecordWorkService.SchedulePanelRefreshOnly(doc, session);
+
+        return true;
     }
 
     private static IEnumerable<Guid> CollectTouchedObjectIds(

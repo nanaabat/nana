@@ -79,6 +79,7 @@ public class OooSealCommand : Command
             return Result.Nothing;
         }
 
+        RhinoApp.WriteLine($"OOO: OooSeal \"{name.Trim()}\" is on the Seals list.");
         return Result.Success;
     }
 }
