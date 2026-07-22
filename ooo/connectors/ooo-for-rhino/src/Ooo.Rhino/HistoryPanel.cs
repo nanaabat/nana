@@ -928,6 +928,7 @@ public partial class HistoryPanel : Panel, IPanel
         session.ClearPastEditBase();
         if (!string.IsNullOrEmpty(session.TimelineHead))
             session.ViewingRecordId = session.TimelineHead;
+        CaptureService.CancelPendingPastEdit("working tip");
         // landTip ignored on purpose - GeometryLock.Rule
         _ = landTip;
     }
@@ -1035,6 +1036,9 @@ public partial class HistoryPanel : Panel, IPanel
         UpdateHistoryTabChrome();
         UpdateAutoSealChrome();
         RefreshHistory();
+        // HighlightRow can fire Selected after _suppressPreview clears and preview-Land
+        // the Seal tip. Clear sticky again so the next Extrude is Working, not Time Machine.
+        ResumeWorkingCapture(session);
         _status.Text =
             $"Seal \"{name}\" - on Seals list. Geometry unchanged ({GeometryLock.Rule}).";
     }

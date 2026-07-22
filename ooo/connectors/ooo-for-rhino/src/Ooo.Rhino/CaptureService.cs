@@ -53,6 +53,19 @@ public static class CaptureService
     /// <summary>True while a Time Machine choice is queued or showing.</summary>
     internal static bool HasPendingPastEdit => _pendingPastEdit is not null;
 
+    /// <summary>Drop a queued Time Machine batch (Seal / Return to latest / tip resume).</summary>
+    internal static void CancelPendingPastEdit(string reason = "cancelled")
+    {
+        if (_pendingPastEdit is null) return;
+        _pendingPastEdit = null;
+        if (_pastEditIdleHooked)
+        {
+            RhinoApp.Idle -= OnIdleFlushPastEdit;
+            _pastEditIdleHooked = false;
+        }
+        RhinoApp.WriteLine($"OOO: Time Machine prompt cleared ({reason}).");
+    }
+
     private static bool ShouldSkipCommand(string? commandName)
     {
         if (string.IsNullOrWhiteSpace(commandName)) return false;
@@ -331,7 +344,7 @@ public static class CaptureService
             }
 
             // Past-edit: defer off EndCommand so StayOnMain / BranchMerge / BranchExplore
-            // show as a stable modal (GetOption inside EndCommand was vanishing).
+            // show as Rhino command-line options on Idle (GetOption inside EndCommand vanishes).
             var clientForPast = OooRhinoPlugin.Instance.Client!;
             if (BranchService.IsEditingPast(session, clientForPast))
             {
@@ -341,7 +354,7 @@ public static class CaptureService
                 return;
             }
 
-            // Tip preview after Seal browse: drop sticky so this edit appends as Working.
+            // Tip / after Seal: drop sticky so this edit appends as Working.
             if (session.HistoryPreviewActive)
             {
                 session.HistoryPreviewActive = false;
@@ -358,6 +371,8 @@ public static class CaptureService
                 session.LandedRecordId = null;
                 session.HistoryPreviewActive = false;
                 session.ClearPastEditBase();
+                if (!string.IsNullOrEmpty(session.TimelineHead))
+                    session.ViewingRecordId = session.TimelineHead;
             }
         }
         catch (Exception ex)
@@ -429,7 +444,7 @@ public static class CaptureService
         }
 
         RhinoApp.WriteLine(
-            "OOO: Time Machine ready - choose StayOnMain / BranchMerge / BranchExplore in the dialog.");
+            "OOO: Time Machine ready - choose StayOnMain / BranchMerge / BranchExplore in the command line.");
     }
 
     private static void OnIdleFlushPastEdit(object? sender, EventArgs e)
@@ -442,6 +457,15 @@ public static class CaptureService
                 _pastEditIdleHooked = false;
             }
             return;
+        }
+
+        var waitDoc = RhinoDoc.FromRuntimeSerialNumber(_pendingPastEdit.DocSerial) ?? RhinoDoc.ActiveDoc;
+        if (waitDoc is not null)
+        {
+            var waitSession = DocumentSession.ForDocument(waitDoc.RuntimeSerialNumber);
+            // Never steal the command line mid-Rectangle / Extrude.
+            if (waitSession.CommandCaptureDepth > 0)
+                return;
         }
 
         RhinoApp.Idle -= OnIdleFlushPastEdit;
@@ -461,6 +485,39 @@ public static class CaptureService
         if (string.IsNullOrEmpty(session.ProjectId) || OooRhinoPlugin.Instance.Client is null)
         {
             RhinoApp.WriteLine("OOO: Time Machine edit dropped (not connected).");
+            return;
+        }
+
+        // Re-check: Seal / Return-to-latest may have cleared past sticky on Idle.
+        if (!BranchService.IsEditingPast(session, OooRhinoPlugin.Instance.Client))
+        {
+            // Submit as ordinary tip append (no Time Machine prompt).
+            try
+            {
+                session.HistoryPreviewActive = false;
+                session.LandedRecordId = null;
+                session.LandedRecordLabel = null;
+                session.ClearPastEditBase();
+                var recorded = SubmitBatch(
+                    doc,
+                    session,
+                    pending.CommandName,
+                    pending.Moves,
+                    pending.Creates,
+                    pending.CreatedGuids,
+                    pending.RevivedGuids,
+                    pending.RemovedNodeIds,
+                    pending.RemovedGuids,
+                    pending.Materials,
+                    pending.Modifies,
+                    pending.Labels);
+                if (recorded && !string.IsNullOrEmpty(session.TimelineHead))
+                    session.ViewingRecordId = session.TimelineHead;
+            }
+            catch (Exception ex)
+            {
+                VaultReachability.HandleCaptureFailure(doc, session, ex);
+            }
             return;
         }
 
