@@ -4,19 +4,18 @@ using Rhino;
 namespace Ooo.Rhino;
 
 /// <summary>
-/// Hard lock: Seal / Knife / Fork / Branch must never misplace canvas geometry.
-/// Only explicit History travel (Open moments, Land here, Return to latest) and
-/// past-edit merge finalize (StayOnMain / BranchMerge replay) may call Land.
+/// Hard lock: Seal / Knife / Zip / Fork / Time Machine merge modes never rebuild canvas.
+/// Only explicit History travel (Open moments, Land here, Return to latest, Compare Looking
+/// when Looking differs from Working) may call Land.
 /// </summary>
 internal static class GeometryLock
 {
     internal const string Rule =
-        "Seal, Knife, Fork, and Branch never rebuild the canvas when the viewport "
-        + "already shows that tip. Land only on explicit travel.";
+        "Seal, Knife, Zip, Fork, StayOnMain, BranchMerge, and BranchExplore never rebuild "
+        + "the canvas. Geometry stays as the user left it. Land only on explicit travel.";
 
     /// <summary>
     /// True when the Working tip is this record and we are not previewing an older moment.
-    /// In that case Write3dm / Seal / Knife / Fork must keep the current Rhino objects.
     /// </summary>
     internal static bool ViewportAlreadyAtTip(DocumentSession session, string? recordId)
     {
@@ -25,7 +24,6 @@ internal static class GeometryLock
         if (!string.Equals(session.TimelineHead, recordId, StringComparison.Ordinal))
             return false;
 
-        // Scrubbing / Seal span preview into the past is not "at tip Working".
         if (session.HistoryPreviewActive
             && !string.IsNullOrEmpty(session.LandedRecordId)
             && !string.Equals(session.LandedRecordId, session.TimelineHead, StringComparison.Ordinal))
@@ -35,8 +33,49 @@ internal static class GeometryLock
     }
 
     /// <summary>
-    /// Land only when the viewport is not already the tip. Returns a successful no-op
-    /// LandResult when skipped (Ok=true, Applied=0).
+    /// True when the canvas already shows this record (Working tip, Landed here, or preview).
+    /// </summary>
+    internal static bool ViewportShowsRecord(DocumentSession session, string? recordId)
+    {
+        if (string.IsNullOrWhiteSpace(recordId)) return false;
+        if (ViewportAlreadyAtTip(session, recordId)) return true;
+
+        if (!string.IsNullOrEmpty(session.LandedRecordId)
+            && string.Equals(session.LandedRecordId, recordId, StringComparison.Ordinal))
+            return true;
+
+        if (session.HistoryPreviewActive
+            && !string.IsNullOrEmpty(session.ViewingRecordId)
+            && string.Equals(session.ViewingRecordId, recordId, StringComparison.Ordinal))
+            return true;
+
+        return false;
+    }
+
+    /// <summary>
+    /// Hard lock gate: refuse rather than Land.
+    /// </summary>
+    internal static bool TryRequireViewportShows(
+        DocumentSession session,
+        string recordId,
+        string reason,
+        out string? error)
+    {
+        if (ViewportShowsRecord(session, recordId))
+        {
+            error = null;
+            return true;
+        }
+
+        error =
+            $"{reason} hard lock: canvas is not that moment. "
+            + "Land it in History first, then run the command (geometry stays yours).";
+        return false;
+    }
+
+    /// <summary>
+    /// Land only when the viewport is not already showing the record.
+    /// Prefer <see cref="TryRequireViewportShows"/> for Seal/Knife/Zip/Fork/merge verbs.
     /// </summary>
     internal static LandService.LandResult LandUnlessAlreadyAtTip(
         RhinoDoc doc,
@@ -45,7 +84,7 @@ internal static class GeometryLock
         string recordId,
         string reason)
     {
-        if (ViewportAlreadyAtTip(session, recordId))
+        if (ViewportShowsRecord(session, recordId))
         {
             session.ViewingRecordId = recordId;
             session.HistoryPreviewActive = false;
@@ -57,5 +96,24 @@ internal static class GeometryLock
         }
 
         return LandService.ApplySpatial(doc, session, client, recordId, force: true, previewOnly: false);
+    }
+
+    /// <summary>
+    /// After Zip / StayOnMain / BranchMerge: history moved in Core; keep canvas bytes.
+    /// </summary>
+    internal static void KeepUserGeometryAfterHistoryMove(
+        RhinoDoc doc,
+        DocumentSession session,
+        Ooo.Client.OooHttpClient client,
+        string reason)
+    {
+        RhinoApp.WriteLine($"OOO: {reason} - geometry unchanged (hard lock).");
+        foreach (var id in session.TrackedObjectIds)
+        {
+            if (!session.TryGetObject(id, out var st) || string.IsNullOrEmpty(st.NodeId)) continue;
+            if (doc.Objects.FindId(id) is not Rhino.DocObjects.RhinoObject { IsDeleted: false } obj)
+                continue;
+            CaptureService.RefreshGeometryFingerprintAfterLand(doc, session, client, obj, st.NodeId!);
+        }
     }
 }

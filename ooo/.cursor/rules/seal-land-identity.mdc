@@ -1,5 +1,5 @@
 ---
-description: Seal tip Land identity - Seal browse shows exact geometry like any moment
+description: Seal tip Land identity + geometry hard lock for Echo verbs
 alwaysApply: true
 ---
 
@@ -13,7 +13,7 @@ alwaysApply: true
 2. Soft-auto / crash Seals use the same Land path; promise copy may warn about unsaved viewport, but the **synced tip** still Lands.
 3. Applies to every model that has Echo Capture / Land (Solo Echo, Pair, Trio, All). Mist Checkpoint stays Mist; if a tip is sealed as Echo Seal, Land still applies.
 4. Pin (Core marker + `ooo_echo_seals`) exists so Seal tips stay rebuildable.
-5. **Geometry hard lock:** Creating a Seal, Knife at tip, Fork at tip, or BranchExplore must **never** rebuild or misplace canvas geometry. Only explicit travel (Open moments, History Land, Return to latest) and StayOnMain / BranchMerge replay may Land. Host helper: `GeometryLock`.
+5. **Geometry hard lock (never change unless we say so):** Creating a Seal, Knife, Zip / Marriage, Fork package, StayOnMain, BranchMerge, and BranchExplore must **never** rebuild or misplace canvas geometry. The geometry the user had stays during and after those commands. Only explicit travel (Open moments, History Land, Return to latest, Compare Looking when Looking differs) may Land. If Knife/Fork needs a past tip, require Land first - do not Land inside the verb. Host helper: `GeometryLock`.
 
 ## Host UX
 

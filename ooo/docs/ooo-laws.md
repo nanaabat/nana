@@ -49,7 +49,12 @@ If a host cannot land exact state at a moment, it is **not** Echo-complete for t
 4. **After land, rebaseline** host tracking so capture does not emit spurious create/delete.
 5. **Return to latest** must always be available (`Latest` button / command).
 6. **Seal Land identity (all models):** A Seal tip **is** a moment. Selecting a Seal opens the **span of moments that led to it**; selecting the Seal tip or any moment in that span must use the **same Land / preview-Land path** as selecting a History row. No Seal-only hollow viewer. Soft-auto / crash Seals obey the same rule for their synced tip. Hosts with Echo Capture (Solo Echo, Pair, Trio, All) all follow this; Mist Checkpoint remains Mist publish, not a substitute Land.
-7. **Geometry hard lock (Seal / Knife / Fork / Branch):** Naming a Seal, Knifing at tip, Forking at tip, or BranchExplore must **not** rebuild or misplace the canvas. The viewport stays as the user left it. Land is only for explicit travel (Open moments, Land here, Return to latest) or StayOnMain / BranchMerge when parent future must be replayed onto the canvas.
+7. **Geometry hard lock (verbs never move the canvas):** Seal create, Knife, Zip / Marriage, Fork package, StayOnMain, BranchMerge, and BranchExplore must **not** rebuild, purge, or reposition the canvas. The geometry the user had when they invoked the command stays during and after it. History / vault / soft-link bookkeeping may update; **Land is only for explicit travel** (Open moments, History Land here, Return to latest, Compare Looking when Looking differs from Working). If a verb needs a past tip on canvas (Knife/Fork into the past), require the user to Land that moment first, then run the verb - never Land on their behalf.
+8. **Past-edit modes (hard lock):**
+   - **StayOnMain** - folds the edit onto main in Core; canvas stays as the user modeled.
+   - **BranchMerge** - folds onto a branch in Core; canvas stays as the user modeled.
+   - **BranchExplore** - opens explore line; canvas stays as the user modeled.
+   Core may replay parent future onto the timeline; the host must not auto-Land that replay onto the viewport.
 
 ---
 
@@ -67,10 +72,11 @@ If a host cannot land exact state at a moment, it is **not** Echo-complete for t
 
 ## Law 5 — Vault binding
 
-1. **One vault (`project_id`) per connected document session** unless user explicitly forks/branches.
-2. **Anchor fields (minimum):** `vault_id`, `ooo_endpoint`, `protocol`, `engine_profile_id`, `document_key`, `last_synced_record_id`.
-3. **Stale anchors:** if Core returns `404 project not found`, clear local anchor and create a fresh vault — never show raw API errors to students.
-4. **Always use live Esi session endpoint** for Core URL; do not trust stale `ooo_endpoint` in old anchor files.
+1. **Vault holds many sheets.** A vault (`project_id`) is the project memory container. A **sheet** is one CAD file (e.g. one `.3dm`) under that vault. Knife adds another sheet in the same vault; Fork creates a new vault.
+2. **OooConnect binds this sheet** to a vault for the current document session: reconnect via anchor/identity if present, else create a new vault, or the user picks an **existing** vault (`OooVaults` or History **Vault** dropdown). History **Sheet** dropdown opens another local sheet for that vault (new Rhino window; geometry hard lock). One connected session = one sheet bound to one vault at a time (until Fork / explicit rebind).
+3. **Anchor fields (minimum):** `vault_id`, `ooo_endpoint`, `protocol`, `engine_profile_id`, `document_key`, `last_synced_record_id`.
+4. **Stale anchors:** if Core returns `404 project not found`, clear local anchor and create a fresh vault — never show raw API errors to students.
+5. **Always use live Esi session endpoint** for Core URL; do not trust stale `ooo_endpoint` in old anchor files.
 
 ---
 

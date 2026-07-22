@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -130,5 +132,95 @@ public sealed class VaultAnchor
         Directory.CreateDirectory(dir);
         var json = JsonSerializer.Serialize(this, JsonOptions);
         File.WriteAllText(path, json);
+    }
+
+    /// <summary>Local sheet discovered beside a document (same vault folder / knife parent).</summary>
+    public sealed class LocalSheet
+    {
+        public string Path { get; init; } = "";
+        public string Label { get; init; } = "";
+        public string VaultId { get; init; } = "";
+    }
+
+    /// <summary>
+    /// Sheets for a vault near this document: per-file <c>.ooo/*.json</c> anchors, knife parent,
+    /// and the open path. Used by History vault/sheet switcher.
+    /// </summary>
+    public static IReadOnlyList<LocalSheet> FindLocalSheets(string? nearDocumentPath, string? vaultId)
+    {
+        var results = new List<LocalSheet>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        void TryAdd(string? path, string? sheetVaultId)
+        {
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return;
+            string full;
+            try { full = Path.GetFullPath(path); }
+            catch { return; }
+            if (!seen.Add(full)) return;
+            if (!string.IsNullOrWhiteSpace(vaultId)
+                && !string.IsNullOrWhiteSpace(sheetVaultId)
+                && !string.Equals(sheetVaultId, vaultId, StringComparison.Ordinal))
+                return;
+
+            results.Add(new LocalSheet
+            {
+                Path = full,
+                Label = Path.GetFileName(full),
+                VaultId = sheetVaultId?.Trim() ?? vaultId?.Trim() ?? "",
+            });
+        }
+
+        if (string.IsNullOrWhiteSpace(nearDocumentPath))
+            return results;
+
+        if (TryLoad(nearDocumentPath, out var current))
+        {
+            TryAdd(nearDocumentPath, current.VaultId);
+            TryAdd(current.KnifeFromHostPath, current.VaultId);
+        }
+        else
+        {
+            TryAdd(nearDocumentPath, vaultId);
+        }
+
+        var dir = Path.GetDirectoryName(nearDocumentPath);
+        if (string.IsNullOrEmpty(dir))
+            return results.OrderBy(s => s.Label, StringComparer.OrdinalIgnoreCase).ToList();
+
+        var oooDir = Path.Combine(dir, ".ooo");
+        if (Directory.Exists(oooDir))
+        {
+            foreach (var jsonPath in Directory.EnumerateFiles(oooDir, "*.json"))
+            {
+                try
+                {
+                    var parsed = JsonSerializer.Deserialize<VaultAnchor>(
+                        File.ReadAllText(jsonPath), JsonOptions);
+                    if (parsed is null || string.IsNullOrWhiteSpace(parsed.VaultId)) continue;
+                    TryAdd(parsed.HostPath, parsed.VaultId);
+                    TryAdd(parsed.KnifeFromHostPath, parsed.VaultId);
+                }
+                catch
+                {
+                    // Skip corrupt anchors.
+                }
+            }
+        }
+
+        try
+        {
+            foreach (var threeDm in Directory.EnumerateFiles(dir, "*.3dm"))
+            {
+                if (TryLoad(threeDm, out var a))
+                    TryAdd(threeDm, a.VaultId);
+            }
+        }
+        catch
+        {
+            // Directory enumeration is best-effort.
+        }
+
+        return results.OrderBy(s => s.Label, StringComparer.OrdinalIgnoreCase).ToList();
     }
 }

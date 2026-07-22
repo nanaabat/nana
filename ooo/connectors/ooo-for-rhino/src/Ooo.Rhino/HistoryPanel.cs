@@ -28,7 +28,7 @@ namespace Ooo.Rhino;
 
 [System.Runtime.InteropServices.Guid("7F3A2B1C-9D8E-4F5A-B6C7-8E9D0A1B2C3D")]
 
-public class HistoryPanel : Panel, IPanel
+public partial class HistoryPanel : Panel, IPanel
 
 {
 
@@ -60,7 +60,9 @@ public class HistoryPanel : Panel, IPanel
     private readonly Button _knife = new()
     {
         Text = "Knife",
-        ToolTip = "Same vault: new Rhino window + child sheet at cut. Soft link until Zip (OooKnife).",
+        ToolTip =
+            "Same vault: new Rhino window + child sheet at cut. Soft link until Zip (OooKnife). "
+            + "If Untitled, prompts Save once, then Knives.",
     };
 
     private readonly Button _zip = new()
@@ -500,6 +502,8 @@ public class HistoryPanel : Panel, IPanel
             Items = { _hostModelLabel, _hostModel },
         };
 
+        var vaultSheetRow = BuildVaultSheetRow();
+
         var branchRow = new StackLayout
         {
             Orientation = Orientation.Horizontal,
@@ -604,6 +608,7 @@ public class HistoryPanel : Panel, IPanel
                 _knifeLink,
                 _compareRoles,
                 _status,
+                vaultSheetRow,
                 hostModelRow,
                 branchRow,
                 mistRow,
@@ -2375,7 +2380,9 @@ public class HistoryPanel : Panel, IPanel
             return;
         }
 
-        _status.Text = "Knife: writing child sheet and opening new Rhino…";
+        _status.Text = string.IsNullOrWhiteSpace(doc.Path)
+            ? "Knife: save this sheet, then cutting…"
+            : "Knife: writing child sheet and opening new Rhino…";
         var result = KnifeService.KnifeAtTip(doc, session, plugin.Client, cutId);
         _status.Text = result.Ok
             ? $"Knifed → {result.ChildPath}. Dual Compare: this window stays Working; child Compare Looks at parent tip. Zip from the knifed child when ready."
@@ -2832,6 +2839,7 @@ public class HistoryPanel : Panel, IPanel
             _suggestGrid.DataStore = Array.Empty<SuggestRow>();
             _land.Enabled = false;
             RefreshHostModelDropDown();
+            PopulateVaultAndSheets(session);
             return;
         }
 
@@ -2841,6 +2849,7 @@ public class HistoryPanel : Panel, IPanel
             _status.Text = "Sync paused";
             _land.Enabled = false;
             RefreshHostModelDropDown();
+            PopulateVaultAndSheets(session);
             return;
         }
 
@@ -2849,7 +2858,7 @@ public class HistoryPanel : Panel, IPanel
         _land.Enabled = OooRhinoFeature.LandEnabled;
         RefreshHostModelDropDown();
         ApplyHostModelUi();
-
+        PopulateVaultAndSheets(session);
 
 
         try

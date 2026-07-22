@@ -130,27 +130,10 @@ public static class MergeBackService
         session.MaterialCaptureSuspended = true;
         try
         {
-            var land = LandService.ApplySpatial(doc, session, client, newHead, force: true);
-            if (land.Ok)
-            {
-                MaterialCaptureService.SeedBaselinesFromRecord(
-                    session, client, session.ProjectId!, parentTimeline, newHead);
-                RhinoApp.WriteLine(
-                    "OOO marriage: landed merged head — geometry pool rebuild + appearance baselines synced.");
-            }
-            else
-            {
-                RhinoApp.WriteLine($"OOO marriage: merged but land failed: {land.Error}");
-                HistoryPanelHost.RefreshAll();
-                return new Result
-                {
-                    Ok = true,
-                    Error = land.Error,
-                    NewParentHead = newHead,
-                    ParentTimeline = parentTimeline,
-                    MomentsFolded = branchOnly,
-                };
-            }
+            // HARD LOCK: Zip / Marriage updates Core + soft link only. Never rebuild canvas.
+            GeometryLock.KeepUserGeometryAfterHistoryMove(doc, session, client, "Zip / marriage");
+            MaterialCaptureService.SeedBaselinesFromRecord(
+                session, client, session.ProjectId!, parentTimeline, newHead);
         }
         finally
         {

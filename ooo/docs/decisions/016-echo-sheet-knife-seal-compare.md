@@ -14,8 +14,8 @@ Echo needs calm Rhino UX for milestones, side-by-side looking, same-vault explor
 
 | Word | Meaning |
 |------|---------|
-| **Sheet** | One CAD file under a vault (e.g. one `.3dm`). Not called Trace. |
-| **Vault** | Container of sheets (`project_id` / `vault_id`). Esi UI may say Project. |
+| **Sheet** | One CAD file under a vault (e.g. one `.3dm`). Not called Trace. A vault may hold many sheets. |
+| **Vault** | Container of sheets (`project_id` / `vault_id`). Esi UI may say Project. OooConnect binds the current sheet to an existing vault or a new one. |
 | **Moment** | Automatic history row from capture (`OooConnect`). |
 | **Seal** | Optional named milestone on a tip/moment. Does not stop capture. |
 | **Knife** | Same vault: cut at a tip/seal, open **new host window** with geometry, soft link until Zip. |
@@ -33,6 +33,7 @@ Mist **Checkpoint** stays live-collab durable publish. Solo Echo uses **Seal**.
 3. **Open Exact**: fork/download success means tip geometry + Landable history on the matching CAD.
 4. Continuous moments keep flowing; Seal is a layer on top.
 5. All of the above ship as **Echo** product surfaces (Rhino panel/commands first; same verbs on Esi/Desktop).
+6. **Geometry hard lock (Law 3.7):** Seal create, Knife, Zip, Fork package, StayOnMain, BranchMerge, BranchExplore never rebuild the canvas. Land only on explicit travel. Past tip for Knife/Fork requires Land first.
 
 ### Echo A→C (build into Echo)
 

@@ -17,8 +17,8 @@ Echo records moments on a **sheet** inside a **vault**; **Seal** marks tips; **K
 ## Hierarchy
 
 ```
-Vault (project_id)
-  └── Sheet (CAD file, e.g. massing.3dm)
+Vault (project_id)  ← many sheets
+  └── Sheet (CAD file, e.g. massing.3dm)  ← OooConnect binds this sheet to existing or new vault
         └── timelines / moments
               ├── Seal (named tip)
               ├── Knife → child sheet + new host window (soft link)
@@ -116,3 +116,4 @@ Failure to package tip geometry = Fork fails (no hollow vault).
 3. No modal mid-model for soft-auto Seal (status + Undo/Rename only). Seal browse always Lands exact tip geometry like History (Law 3.6).
 4. One Accept for foreign Fork; then same Open Exact flow.
 5. Mist Checkpoint stays Mist; Echo Seal stays Echo.
+6. **Geometry hard lock:** Knife, Zip, Fork, StayOnMain, BranchMerge, BranchExplore never move canvas geometry. Land only on explicit travel. History Vault/Sheet switcher: vault rebinds this sheet (no Land); sheet opens another .3dm in a new Rhino.

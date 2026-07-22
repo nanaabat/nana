@@ -115,8 +115,14 @@ public static class ExploreService
         string displayName,
         string forkRecordId)
     {
-        // HARD LOCK: check tip BEFORE mutating TimelineHead (otherwise skip always wins).
-        var alreadyAtFork = GeometryLock.ViewportAlreadyAtTip(session, forkRecordId);
+        // HARD LOCK: check tip BEFORE mutating session (fail must not leave explore half-armed).
+        if (!GeometryLock.ViewportAlreadyAtTip(session, forkRecordId)
+            && !GeometryLock.ViewportShowsRecord(session, forkRecordId))
+        {
+            return ExploreResult.Fail(
+                "New explore hard lock: canvas is not main Now. "
+                + "Return to latest (or Land tip), then New explore (geometry stays yours).");
+        }
 
         session.TimelineId = exploreId;
         session.TimelineHead = forkRecordId;
@@ -126,18 +132,7 @@ public static class ExploreService
         session.HistoryPreviewActive = false;
         session.ClearPastEditBase();
 
-        if (alreadyAtFork)
-        {
-            RhinoApp.WriteLine("OOO: New explore - geometry unchanged (hard lock).");
-        }
-        else
-        {
-            var land = LandService.ApplySpatial(
-                doc, session, client, forkRecordId, force: true, previewOnly: false);
-            if (!land.Ok)
-                return ExploreResult.Fail(land.Error ?? "Could not land explore at fork point.");
-        }
-
+        RhinoApp.WriteLine("OOO: New explore - geometry unchanged (hard lock).");
         RhinoApp.WriteLine(
             $"OOO Echo: explore \"{displayName}\" ({exploreId.Replace("tl_", "")}) - branched from main Now. "
             + "Edits record on explore. Zip or Merge ↑ marries back; Return to main does not merge.");
