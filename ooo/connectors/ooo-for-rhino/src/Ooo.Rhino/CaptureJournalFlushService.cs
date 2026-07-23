@@ -189,6 +189,7 @@ internal static class CaptureJournalFlushService
                                         rewritten);
                                     IdRemapStore.RememberRecord(vaultId, oldLocalId, retryId);
                                     CaptureJournal.RemapPendingReferences(vaultId, oldLocalId, retryId);
+                                    SheetMomentStore.RemapRecord(vaultId, oldLocalId, retryId);
                                     RhinoApp.InvokeOnUiThread(new Action(() =>
                                     {
                                         foreach (var session in DocumentSession.ConnectedSessions())
@@ -235,6 +236,7 @@ internal static class CaptureJournalFlushService
                         {
                             IdRemapStore.RememberRecord(vaultId, item.RecordId, serverId);
                             CaptureJournal.RemapPendingReferences(vaultId, item.RecordId, serverId);
+                            SheetMomentStore.RemapRecord(vaultId, item.RecordId, serverId);
                         }
 
                         CaptureJournal.Remove(vaultId, item.RecordId);

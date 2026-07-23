@@ -51,8 +51,19 @@ internal static class SoftSealService
         if (skipIfAlreadySealed && SealStore.TryGet(session.ProjectId!, recordId, out _))
             return false;
 
-        var entry = SealStore.Upsert(session.ProjectId!, session.TimelineId, recordId, name);
+        string? sheetPath = doc?.Path ?? session.ConnectedDocumentPath ?? session.EchoSheetPath;
+        var sheetId = EchoSheetScope.ResolveSheetId(doc, session);
+
+        var entry = SealStore.Upsert(
+            session.ProjectId!,
+            session.TimelineId,
+            recordId,
+            name,
+            sheetId: sheetId,
+            sheetPath: sheetPath);
         if (entry is null) return false;
+
+        SheetMomentStore.Remember(session.ProjectId!, recordId, sheetId);
 
         var resolvedPromise = promise ?? (kind == SealKind.Crash
             ? SealPromise.LastSyncedTip
@@ -65,13 +76,6 @@ internal static class SoftSealService
         {
             resolvedPromise = SealPromise.ViewportUnknown;
         }
-
-        string? sheetPath = doc?.Path ?? session.ConnectedDocumentPath;
-        string? sheetId = null;
-        if (!string.IsNullOrWhiteSpace(sheetPath))
-            sheetId = Path.GetFileName(sheetPath);
-        else if (!string.IsNullOrWhiteSpace(doc?.Name))
-            sheetId = doc!.Name;
 
         string? coreMarkerId = null;
         var pinStatus = "esi_only";

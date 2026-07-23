@@ -22,6 +22,23 @@ public sealed class DocumentSession
     /// </summary>
     public string? VaultDisplayTitle { get; set; }
     public string? ConnectedDocumentPath { get; set; }
+    /// <summary>
+    /// Active sheet identity under this vault (filename or <c>unsaved:{docUid}</c>).
+    /// History Seals/Moments are filtered to this sheet (ADR-016 / Law 5).
+    /// </summary>
+    public string? EchoSheetId { get; set; }
+    /// <summary>Full host path for the active sheet when saved.</summary>
+    public string? EchoSheetPath { get; set; }
+    /// <summary>
+    /// True after Connect NewSheet (this canvas bound as a new sheet). Legacy vault
+    /// Seals without sheet_id must not appear until this sheet captures its own.
+    /// </summary>
+    public bool IsNewSheetBind { get; set; }
+    /// <summary>
+    /// Exclusive lower bound for NewSheet History Moments: vault tip at bind time.
+    /// Moments at or before this record belong to a former sheet.
+    /// </summary>
+    public string? SheetHistoryExclusiveAfter { get; set; }
     public string TimelineId { get; set; } = "tl_main";
     public string? TimelineHead { get; set; }
     public string? GenesisRecordId { get; set; }
@@ -213,6 +230,10 @@ public sealed class DocumentSession
             s.EsiProjectId = null;
             s.EsiProjectUrl = null;
             s.ConnectedDocumentPath = null;
+            s.EchoSheetId = null;
+            s.EchoSheetPath = null;
+            s.IsNewSheetBind = false;
+            s.SheetHistoryExclusiveAfter = null;
             s.TimelineHead = null;
             s.AccessPaused = false;
             s.AccessPausedReason = null;

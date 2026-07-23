@@ -49,6 +49,11 @@ internal static class OfflineRecordSubmit
             : "modeling_zero_lag";
         CaptureJournal.Enqueue(projectId, recordId, timelineId, predecessor, payload, label, reason);
         session.TimelineHead = recordId;
+        // Tag this moment to the active sheet (local index; no Core RTT).
+        var sheetId = session.EchoSheetId;
+        if (string.IsNullOrWhiteSpace(sheetId))
+            sheetId = EchoSheetScope.ResolveSheetId(doc: null, session);
+        SheetMomentStore.Remember(projectId, recordId, sheetId);
         EmitEnqueued(projectId, recordId, CoreWatchService.IsCoreDown ? "core_down_or_backlog" : "modeling_zero_lag");
         OooLog.Debug($"OOO: Queued locally - {OfflineQueueStatus.StatusLine(projectId)}");
         // Debounced flush - never start Core HTTP on every Extrude/Move EndCommand.
