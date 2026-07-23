@@ -76,7 +76,8 @@ internal static class VaultAreaService
 
     /// <summary>
     /// Command-line choice after Vault dropdown / OooVaults: NewSheet vs ExistingSheet.
-    /// ExistingSheet sets <paramref name="existingSheetPath"/> to a local .3dm.
+    /// ExistingSheet lists vault sheets, or LinkSheet / LinkFolder when none are known.
+    /// Always stays on main (sheet ≠ branch). Sets <paramref name="existingSheetPath"/> when opening.
     /// </summary>
     public static VaultSheetChoice PromptSheetForVaultPick(
         string vaultId,
@@ -90,7 +91,7 @@ internal static class VaultAreaService
         var optNew = go.AddOption("NewSheet");
         var optExisting = go.AddOption("ExistingSheet");
         go.SetCommandPrompt(
-            $"OOO vault {shortId}: NewSheet (bind this canvas) | ExistingSheet (open .3dm in new Rhino) | Esc=cancel");
+            $"OOO vault {shortId}: NewSheet (this canvas on main) | ExistingSheet (list or link .3dm) | Esc=cancel");
 
         while (true)
         {
@@ -110,68 +111,261 @@ internal static class VaultAreaService
         var sheets = ListSheetsForVault(vaultId, nearDocumentPath);
         if (sheets.Count > 0)
         {
-            RhinoApp.WriteLine($"OOO sheets for vault {shortId}:");
+            RhinoApp.WriteLine($"OOO sheets on vault {shortId} (main Working):");
             for (var i = 0; i < sheets.Count; i++)
                 RhinoApp.WriteLine($"  [{i + 1}] {sheets[i].Label}");
-            RhinoApp.WriteLine($"  [{sheets.Count + 1}] Browse…");
+            RhinoApp.WriteLine($"  [{sheets.Count + 1}] LinkSheet (bind a .3dm to this vault, then open)");
+            RhinoApp.WriteLine($"  [{sheets.Count + 2}] LinkFolder (vault home)");
 
             var index = 1;
             var pick = RhinoGet.GetInteger(
-                "Pick an existing sheet (or Browse)", false, ref index, 1, sheets.Count + 1);
+                "Pick a sheet, LinkSheet, or LinkFolder", false, ref index, 1, sheets.Count + 2);
             if (pick != Result.Success)
                 return VaultSheetChoice.Cancel;
 
+            if (index == sheets.Count + 2)
+                return PromptLinkFolderForVault(vaultId);
+
             if (index == sheets.Count + 1)
-            {
-                existingSheetPath = PickExistingSheetFile($"Open existing sheet for vault {shortId}");
-            }
-            else
-            {
-                existingSheetPath = sheets[index - 1].Path;
-            }
-        }
-        else
-        {
-            RhinoApp.WriteLine(
-                $"OOO: no local sheets found near this file for vault {shortId}. Browse for a .3dm.");
-            existingSheetPath = PickExistingSheetFile($"Open existing sheet for vault {shortId}");
+                return PromptLinkSheetFile(vaultId, out existingSheetPath);
+
+            existingSheetPath = sheets[index - 1].Path;
+            return FinishExistingOpen(vaultId, existingSheetPath, linkIfUnbound: false, out existingSheetPath);
         }
 
-        if (string.IsNullOrWhiteSpace(existingSheetPath) || !File.Exists(existingSheetPath))
+        RhinoApp.WriteLine(
+            $"OOO: no local sheets known for vault {shortId} yet. "
+            + "LinkSheet binds a .3dm to this vault on main, or LinkFolder sets a vault home.");
+        var linkGo = new GetOption();
+        linkGo.AcceptNothing(false);
+        var optLinkSheet = linkGo.AddOption("LinkSheet");
+        var optLinkFolder = linkGo.AddOption("LinkFolder");
+        linkGo.SetCommandPrompt(
+            $"OOO vault {shortId}: LinkSheet (.3dm → vault on main) | LinkFolder | Esc=cancel");
+        while (true)
         {
-            RhinoApp.WriteLine("OOO: existing sheet cancelled.");
+            var lr = linkGo.Get();
+            if (lr == GetResult.Cancel)
+                return VaultSheetChoice.Cancel;
+            if (lr != GetResult.Option)
+                continue;
+            var li = linkGo.Option().Index;
+            if (li == optLinkFolder)
+                return PromptLinkFolderForVault(vaultId);
+            if (li == optLinkSheet)
+                return PromptLinkSheetFile(vaultId, out existingSheetPath);
+        }
+    }
+
+    private static VaultSheetChoice PromptLinkFolderForVault(string vaultId)
+    {
+        var doc = RhinoDoc.ActiveDoc;
+        if (doc is null)
+        {
+            RhinoApp.WriteLine("OOO: no active document for LinkFolder.");
             return VaultSheetChoice.Cancel;
         }
 
+        var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
+        var priorVault = session.ProjectId;
+        // Temporarily aim session at target vault so LinkFolder writes the right home.
+        if (!string.Equals(priorVault, vaultId, StringComparison.Ordinal))
+        {
+            var connect = ConnectService.Connect(
+                doc,
+                projectIdOverride: vaultId,
+                quiet: true,
+                explicitVaultPick: true,
+                bindAsNewSheet: true);
+            if (connect != Result.Success)
+            {
+                RhinoApp.WriteLine("OOO: could not bind vault for LinkFolder.");
+                return VaultSheetChoice.Cancel;
+            }
+
+            session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
+        }
+
+        var rc = LinkFolder(doc, session);
+        if (rc == Result.Success)
+        {
+            RhinoApp.WriteLine(
+                $"OOO: vault home linked for {BranchService.ShortVaultId(vaultId)} on main. "
+                + "Open or save .3dm files inside it to bind sheets.");
+        }
+
+        return VaultSheetChoice.Cancel; // folder link only; no sheet open
+    }
+
+    private static VaultSheetChoice PromptLinkSheetFile(string vaultId, out string? existingSheetPath)
+    {
+        existingSheetPath = null;
+        var shortId = BranchService.ShortVaultId(vaultId);
+        var path = PickExistingSheetFile($"Link .3dm sheet to vault {shortId}");
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+        {
+            RhinoApp.WriteLine("OOO: LinkSheet cancelled.");
+            return VaultSheetChoice.Cancel;
+        }
+
+        return FinishExistingOpen(vaultId, path, linkIfUnbound: true, out existingSheetPath);
+    }
+
+    private static VaultSheetChoice FinishExistingOpen(
+        string vaultId,
+        string? path,
+        bool linkIfUnbound,
+        out string? existingSheetPath)
+    {
+        existingSheetPath = null;
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+            return VaultSheetChoice.Cancel;
+
         try
         {
-            existingSheetPath = Path.GetFullPath(existingSheetPath);
+            path = Path.GetFullPath(path);
         }
         catch
         {
             return VaultSheetChoice.Cancel;
         }
 
-        if (VaultAnchor.TryLoad(existingSheetPath, out var anchor)
+        var shortId = BranchService.ShortVaultId(vaultId);
+        var hasAnchor = VaultAnchor.TryLoad(path, out var anchor);
+        var boundElsewhere = hasAnchor
             && !string.IsNullOrWhiteSpace(anchor.VaultId)
-            && !string.Equals(anchor.VaultId, vaultId, StringComparison.Ordinal))
+            && !string.Equals(anchor.VaultId, vaultId, StringComparison.Ordinal);
+        var unbound = !hasAnchor || string.IsNullOrWhiteSpace(anchor.VaultId);
+
+        if (boundElsewhere && !linkIfUnbound)
         {
             RhinoApp.WriteLine(
-                $"OOO: that .3dm is bound to vault {BranchService.ShortVaultId(anchor.VaultId)}, "
-                + $"not {shortId}. Open cancelled.");
-            existingSheetPath = null;
+                $"OOO: {Path.GetFileName(path)} is bound to vault "
+                + $"{BranchService.ShortVaultId(anchor.VaultId)}, not {shortId}. "
+                + "Use LinkSheet to rebind it to this vault on main.");
             return VaultSheetChoice.Cancel;
         }
 
+        if (boundElsewhere || (unbound && linkIfUnbound) || unbound)
+        {
+            if (boundElsewhere)
+            {
+                var go = new GetOption();
+                go.AcceptNothing(false);
+                var optRebind = go.AddOption("Rebind");
+                go.SetCommandPrompt(
+                    $"OOO: rebind {Path.GetFileName(path)} to vault {shortId} on main? Rebind | Esc=cancel");
+                while (true)
+                {
+                    var r = go.Get();
+                    if (r == GetResult.Cancel)
+                        return VaultSheetChoice.Cancel;
+                    if (r != GetResult.Option)
+                        continue;
+                    if (go.Option().Index == optRebind)
+                        break;
+                }
+            }
+
+            if (!TryLinkSheetFileToVault(path, vaultId, out var linkErr))
+            {
+                RhinoApp.WriteLine($"OOO: could not link sheet: {linkErr}");
+                return VaultSheetChoice.Cancel;
+            }
+
+            RhinoApp.WriteLine(
+                $"OOO: linked {Path.GetFileName(path)} → vault {shortId} on main.");
+        }
+
+        existingSheetPath = path;
         return VaultSheetChoice.ExistingSheet;
     }
 
-    /// <summary>Local .3dm sheets for a vault near the open path (and connected path).</summary>
+    /// <summary>
+    /// Write per-file vault anchor for a .3dm under this vault on <c>tl_main</c> (never a branch).
+    /// </summary>
+    public static bool TryLinkSheetFileToVault(string sheetPath, string vaultId, out string? error)
+    {
+        error = null;
+        if (string.IsNullOrWhiteSpace(sheetPath) || !File.Exists(sheetPath))
+        {
+            error = "file missing";
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(vaultId))
+        {
+            error = "no vault id";
+            return false;
+        }
+
+        var plugin = OooRhinoPlugin.Instance;
+        if (plugin?.Client is null)
+        {
+            error = "OOO client not ready";
+            return false;
+        }
+
+        try
+        {
+            var full = Path.GetFullPath(sheetPath);
+            VaultAnchor.TryLoad(full, out var existing);
+            var anchor = existing ?? new VaultAnchor();
+            var switchingVault = !string.IsNullOrWhiteSpace(anchor.VaultId)
+                && !string.Equals(anchor.VaultId, vaultId, StringComparison.Ordinal);
+
+            anchor.VaultId = vaultId;
+            anchor.OooEndpoint = plugin.Client.BaseAddress.ToString().TrimEnd('/');
+            anchor.Protocol = VaultAnchor.DefaultProtocol;
+            anchor.EngineProfileId = Environment.GetEnvironmentVariable("OOO_ENGINE_PROFILE_ID")
+                ?? VaultAnchor.DefaultEngineProfileId;
+            anchor.EsiProjectUrl = EsiPlatformClient.ResolveEsiProjectUrl(vaultId)
+                ?? Environment.GetEnvironmentVariable("ESI_PROJECT_URL");
+            anchor.HostPath = full;
+            // Sheet link is always main Working (sheet ≠ branch / explore / knife).
+            anchor.TimelineId = TimelineFamily.RootTimelineId;
+            if (switchingVault)
+            {
+                anchor.KnifeFromHostPath = null;
+                anchor.KnifeFromRecordId = null;
+            }
+
+            anchor.Save(full);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Local .3dm sheets for a vault: near open path, vault home folder, and SealStore paths.
+    /// </summary>
     public static IReadOnlyList<VaultAnchor.LocalSheet> ListSheetsForVault(
         string? vaultId, string? nearDocumentPath, string? alsoNearPath = null)
     {
         var map = new Dictionary<string, VaultAnchor.LocalSheet>(StringComparer.OrdinalIgnoreCase);
-        void Merge(string? near)
+        void TryAdd(string? path, string? sheetVaultId)
+        {
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return;
+            string full;
+            try { full = Path.GetFullPath(path); }
+            catch { return; }
+            if (!string.IsNullOrWhiteSpace(vaultId)
+                && !string.IsNullOrWhiteSpace(sheetVaultId)
+                && !string.Equals(sheetVaultId, vaultId, StringComparison.Ordinal))
+                return;
+            map[full] = new VaultAnchor.LocalSheet
+            {
+                Path = full,
+                Label = Path.GetFileName(full),
+                VaultId = sheetVaultId?.Trim() ?? vaultId?.Trim() ?? "",
+            };
+        }
+
+        void MergeNear(string? near)
         {
             if (string.IsNullOrWhiteSpace(near)) return;
             foreach (var s in VaultAnchor.FindLocalSheets(near, vaultId))
@@ -179,10 +373,47 @@ internal static class VaultAreaService
                 if (!string.IsNullOrWhiteSpace(s.Path))
                     map[s.Path] = s;
             }
+
+            if (VaultHome.TryLoadNearDocument(near, out var home)
+                && (string.IsNullOrWhiteSpace(vaultId)
+                    || string.Equals(home.VaultId, vaultId, StringComparison.Ordinal)))
+            {
+                var homeDir = Path.GetDirectoryName(near);
+                if (!string.IsNullOrEmpty(homeDir) && Directory.Exists(homeDir))
+                {
+                    try
+                    {
+                        foreach (var threeDm in Directory.EnumerateFiles(homeDir, "*.3dm"))
+                        {
+                            if (VaultAnchor.TryLoad(threeDm, out var a))
+                                TryAdd(threeDm, a.VaultId);
+                            else if (!string.IsNullOrWhiteSpace(vaultId)
+                                     && string.Equals(home.VaultId, vaultId, StringComparison.Ordinal))
+                                TryAdd(threeDm, vaultId);
+                        }
+                    }
+                    catch
+                    {
+                        // best-effort
+                    }
+                }
+            }
         }
 
-        Merge(nearDocumentPath);
-        Merge(alsoNearPath);
+        MergeNear(nearDocumentPath);
+        MergeNear(alsoNearPath);
+
+        if (!string.IsNullOrWhiteSpace(vaultId))
+        {
+            foreach (var seal in SealStore.ForProject(vaultId!))
+            {
+                if (string.IsNullOrWhiteSpace(seal.SheetPath)) continue;
+                TryAdd(seal.SheetPath, vaultId);
+                // Also discover sibling .3dm sheets beside sealed paths.
+                MergeNear(seal.SheetPath);
+            }
+        }
+
         var list = new List<VaultAnchor.LocalSheet>(map.Values);
         list.Sort((a, b) => string.Compare(a.Label, b.Label, StringComparison.OrdinalIgnoreCase));
         return list;

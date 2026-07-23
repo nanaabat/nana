@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Threading.Tasks;
 using Ooo.Client;
 using Rhino;
@@ -320,31 +321,84 @@ public static class ConnectService
                 }
             }
 
+            // NewSheet / vault switch / surprise concurrent forks → main. Knife child keeps its timeline.
+            var knifeChild = !string.IsNullOrWhiteSpace(session.KnifeFromHostPath)
+                && !bindAsNewSheet
+                && !switchingAway;
+            OfflineRecordSubmit.ReturnSoloToWriteTimeline(session, "ooo_connect");
+            if (!knifeChild)
+                session.TimelineId = TimelineFamily.RootTimelineId;
+            var writeTimeline = string.IsNullOrWhiteSpace(session.TimelineId)
+                ? TimelineFamily.RootTimelineId
+                : session.TimelineId;
+
             EnsureGenesisAsync(
                     plugin.Client,
                     session,
                     projectId,
                     allowEmptyRecreate: explicitVaultPick || createdFreshVault)
                 .GetAwaiter().GetResult();
-            HistoryResponse history;
+
+            // Merged history is for display/recovery. Write tip must be a Core record id.
+            // RecoverHistory prefers local SelfLearn heads; using those as predecessors → 409.
+            HistoryResponse coreHistory;
             try
             {
-                history = RecoverHistory.LoadMerged(plugin.Client, projectId, session.TimelineId);
+                coreHistory = plugin.Client
+                    .GetHistoryAsync(projectId, writeTimeline)
+                    .GetAwaiter().GetResult();
             }
             catch
             {
-                history = plugin.Client.GetHistoryAsync(projectId, session.TimelineId).GetAwaiter().GetResult();
+                coreHistory = new HistoryResponse
+                {
+                    TimelineHead = session.TimelineHead,
+                    Entries = Array.Empty<HistoryEntry>(),
+                };
             }
-            session.TimelineHead = history.TimelineHead;
-            session.GenesisRecordId = history.Entries.Length > 0
-                ? history.Entries[0].RecordId
+
+            HistoryResponse history;
+            try
+            {
+                history = RecoverHistory.LoadMerged(plugin.Client, projectId, writeTimeline);
+            }
+            catch
+            {
+                history = coreHistory;
+            }
+
+            var writeTip = !string.IsNullOrWhiteSpace(coreHistory.TimelineHead)
+                ? coreHistory.TimelineHead
                 : session.TimelineHead;
+            if (!string.IsNullOrWhiteSpace(writeTip))
+                writeTip = IdRemapStore.ResolveRecord(projectId, writeTip!);
+            if (!string.IsNullOrWhiteSpace(writeTip)
+                && writeTip!.StartsWith("rec_local_", StringComparison.Ordinal))
+            {
+                writeTip = coreHistory.TimelineHead ?? session.TimelineHead;
+            }
+
+            session.TimelineHead = writeTip;
+            session.GenesisRecordId = coreHistory.Entries.Length > 0
+                ? coreHistory.Entries[0].RecordId
+                : session.TimelineHead;
+
+            // Drop a saved sync pointer Core no longer has (wrong Core / wipe) so baselines use tip.
+            var synced = LoadSyncedRecordId(doc, session);
+            if (!string.IsNullOrWhiteSpace(synced)
+                && !CoreRecordKnown(coreHistory, synced!)
+                && !string.Equals(synced, writeTip, StringComparison.Ordinal))
+            {
+                session.SyncedRecordId = null;
+                synced = null;
+            }
+
             // Sheet identity before History UI refresh: NewSheet must not inherit former Seals.
             EchoSheetScope.ApplyToSession(
                 session,
                 doc,
                 bindAsNewSheet: bindAsNewSheet || createdFreshVault,
-                vaultTimelineHeadAtBind: history.TimelineHead);
+                vaultTimelineHeadAtBind: writeTip);
             if (bindAsNewSheet && !quiet)
             {
                 RhinoApp.WriteLine(
@@ -357,35 +411,48 @@ public static class ConnectService
                     session,
                     plugin.Client,
                     session.GenesisRecordId,
-                    syncedRecordId: LoadSyncedRecordId(doc, session))
+                    syncedRecordId: synced)
                 .GetAwaiter().GetResult();
 
-            var baselineRecord = session.SyncedRecordId
+            var baselineRecord = synced
                                  ?? session.GenesisRecordId
                                  ?? session.TimelineHead;
             if (!string.IsNullOrEmpty(baselineRecord))
             {
                 session.ClearAppearanceBaselines();
                 MaterialCaptureService.SeedBaselinesFromRecord(
-                    session, plugin.Client, projectId, session.TimelineId, baselineRecord);
+                    session, plugin.Client, projectId, writeTimeline, baselineRecord);
             }
 
             HistoryIndexService.RebuildFirstSeenRecords(session, plugin.Client, history);
 
-            // Fresh vaults have nothing to repair; skip the extra Core round-trip.
-            if (!createdFreshVault && history.Entries.Length > 1)
+            // Fresh vaults have nothing to repair; never fail Connect if repair races the tip.
+            if (!createdFreshVault
+                && !string.IsNullOrEmpty(session.GenesisRecordId)
+                && !string.IsNullOrEmpty(session.TimelineHead)
+                && coreHistory.Entries.Length > 1)
             {
-                var genesisAnchor = session.GenesisRecordId ?? session.TimelineHead;
-                if (!string.IsNullOrEmpty(genesisAnchor) && !string.IsNullOrEmpty(session.TimelineHead))
+                try
                 {
                     var repairedHead = TimelineRepair.SyncMissingCreatesToCore(
-                        doc, session, plugin.Client, genesisAnchor, session.TimelineHead);
+                        doc, session, plugin.Client,
+                        session.GenesisRecordId!, session.TimelineHead!);
                     if (repairedHead is not null)
                     {
                         session.TimelineHead = repairedHead;
-                        history = plugin.Client.GetHistoryAsync(projectId, session.TimelineId)
+                        coreHistory = plugin.Client
+                            .GetHistoryAsync(projectId, writeTimeline)
                             .GetAwaiter().GetResult();
+                        history = coreHistory;
                         HistoryIndexService.RebuildFirstSeenRecords(session, plugin.Client, history);
+                    }
+                }
+                catch (Exception repairEx)
+                {
+                    if (!quiet)
+                    {
+                        RhinoApp.WriteLine(
+                            $"OOO: baseline object repair skipped ({repairEx.Message}). Connected anyway.");
                     }
                 }
             }
@@ -786,7 +853,10 @@ public static class ConnectService
                 + "Refusing to create a replacement project.");
         }
 
-        var head = project.Timelines.FirstOrDefault()?.Head;
+        var head = project.Timelines
+            .FirstOrDefault(t => string.Equals(t.Id, TimelineFamily.RootTimelineId, StringComparison.Ordinal))
+            ?.Head
+            ?? project.Timelines.FirstOrDefault()?.Head;
         if (!string.IsNullOrEmpty(head))
         {
             session.TimelineHead = head;
@@ -795,8 +865,42 @@ public static class ConnectService
 
         var bootstrapId = RecordBuilder.MintRecordId();
         var bootstrap = RecordBuilder.Bootstrap(projectId, bootstrapId);
-        var resp = await client.SubmitRecordAsync(projectId, bootstrap).ConfigureAwait(false);
-        session.TimelineHead = resp.TimelineHead;
+        try
+        {
+            var resp = await client.SubmitRecordAsync(projectId, bootstrap).ConfigureAwait(false);
+            session.TimelineHead = resp.TimelineHead;
+        }
+        catch (HttpRequestException ex)
+            when (ex.Message.IndexOf("409", StringComparison.Ordinal) >= 0
+                  || ex.Message.IndexOf("Conflict", StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            // Race: another client (or prior Connect) already wrote genesis. Re-read tip.
+            var refreshed = await client.GetProjectAsync(projectId).ConfigureAwait(false);
+            var racedHead = refreshed.Timelines
+                .FirstOrDefault(t => string.Equals(t.Id, TimelineFamily.RootTimelineId, StringComparison.Ordinal))
+                ?.Head
+                ?? refreshed.Timelines.FirstOrDefault()?.Head;
+            if (string.IsNullOrEmpty(racedHead))
+                throw;
+            session.TimelineHead = racedHead;
+            RhinoApp.WriteLine(
+                $"OOO: genesis already on Core for {BranchService.ShortVaultId(projectId)} "
+                + $"(reused tip {BranchService.ShortRecordId(racedHead)}).");
+        }
+    }
+
+    private static bool CoreRecordKnown(HistoryResponse coreHistory, string recordId)
+    {
+        if (string.IsNullOrWhiteSpace(recordId)) return false;
+        if (string.Equals(coreHistory.TimelineHead, recordId, StringComparison.Ordinal))
+            return true;
+        foreach (var e in coreHistory.Entries)
+        {
+            if (string.Equals(e.RecordId, recordId, StringComparison.Ordinal))
+                return true;
+        }
+
+        return false;
     }
 
     private static string? LoadSyncedRecordId(RhinoDoc doc, DocumentSession session)
