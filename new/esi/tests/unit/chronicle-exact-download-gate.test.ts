@@ -48,7 +48,49 @@ describe("Chronicle Download + Open (web)", () => {
     expect(msg).toMatch(/Rhino/);
   });
 
+  it("click-time tip readiness unlocks Download when frame.canDownload is false", async () => {
+    const open = vi.fn();
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        tip_ready: true,
+        tip_state_id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        tip_filename: "tip.3dm",
+        project_id: "proj-1",
+        reason: "ready",
+      }),
+    });
+    vi.stubGlobal("window", { open });
+    vi.stubGlobal("fetch", fetchMock);
+    await downloadChronicleExactCad(
+      tipFrame({
+        canDownload: false,
+        downloadKind: undefined,
+        stateId: "local-only",
+      }),
+      "proj-1",
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/projects/proj-1/ooo/tip-cad",
+      expect.objectContaining({ method: "GET" }),
+    );
+    expect(open).toHaveBeenCalledWith(
+      "/api/states/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/download",
+      "_blank",
+      "noopener,noreferrer",
+    );
+  });
+
   it("Open in CAD blocks with tip readiness copy when no tip", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        tip_ready: false,
+        tip_state_id: null,
+        reason: "no_tip_on_project",
+      }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
     await expect(
       openChronicleInCad(
         tipFrame({
@@ -56,7 +98,8 @@ describe("Chronicle Download + Open (web)", () => {
           downloadKind: undefined,
           tipCadBlockedReason: "no_tip_on_project",
         }),
+        "proj-1",
       ),
-    ).rejects.toThrow(/No exact file on web yet/);
+    ).rejects.toThrow(/Chronicle ready|No exact file on web yet/);
   });
 });

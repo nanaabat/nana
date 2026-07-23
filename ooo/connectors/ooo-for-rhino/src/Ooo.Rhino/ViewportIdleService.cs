@@ -92,7 +92,16 @@ internal static class ViewportIdleService
         var activeSession = DocumentSession.ForDocument(activeDoc.RuntimeSerialNumber);
         if (string.IsNullOrEmpty(activeSession.ProjectId)
             || !string.Equals(activeSession.ProjectId, pending.VaultId, StringComparison.Ordinal))
+        {
+            var msg =
+                "OOO: viewport still skipped - sheet not connected (OooConnect), then Seal again.";
+            if (SealChroniclePackage.IsArmed)
+                OooLog.Debug(msg);
+            else
+                RhinoApp.WriteLine(msg);
+            SealChroniclePackage.ReportStillFailed("sheet not connected", pending.RecordId);
             return;
+        }
 
         // Bitmap on Idle UI thread; UploadForRecord posts HTTP on Task.Run.
         ViewportCaptureService.UploadForRecord(

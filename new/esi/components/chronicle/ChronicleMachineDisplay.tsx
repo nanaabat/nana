@@ -12,10 +12,18 @@ import { TimeMachineEngineDial } from "@/components/studio/TimeMachineEngineDial
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import {
   downloadChronicleExactCad,
+  fetchTipCadReadiness,
   openChronicleInCad,
+  type TipCadLiveReadiness,
 } from "@/lib/ooo/chronicle-exact-download";
 import { VAULT_SHEET_COPY } from "@/lib/ooo/vault-sheet";
 import { formatRelativeTime } from "@/lib/utils/format";
+
+function shortProjectId(id: string | null | undefined): string {
+  const s = String(id || "").trim();
+  if (s.length < 12) return s || "-";
+  return `${s.slice(0, 8)}…${s.slice(-4)}`;
+}
 
 function frameSheetName(frame: PublicChronicleFrame): string {
   return (frame.filename || frame.downloadFilename || "").trim();
@@ -73,8 +81,8 @@ function ViewportContent({ frame, versionLabel }: { frame: PublicChronicleFrame;
         {frame.actorLabel ? <p className="esi-tm-machine__file-ver">{frame.actorLabel}</p> : null}
         <p className="esi-tm-machine__file-ver">{versionLabel}</p>
         <p className="esi-tm-machine__file-ver">
-          No viewport still yet. In Rhino Echo 1.5.91+: Seal once, or pause modeling a few seconds after a
-          command so the still can sync, then refresh.
+          No viewport still yet. In Rhino Echo 1.5.93+: Seal once, wait for Chronicle ready
+          (file + still), then refresh.
         </p>
       </div>
     );
@@ -116,6 +124,8 @@ export function ChronicleMachineDisplay({
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [downloadNote, setDownloadNote] = useState<string | null>(null);
   const [sheetFilter, setSheetFilter] = useState("");
+  const [tipReadiness, setTipReadiness] = useState<TipCadLiveReadiness | null>(null);
+  const [tipReadinessLoading, setTipReadinessLoading] = useState(false);
   const isFeed = variant === "feed";
   const machineClass = `esi-tm-machine${isFeed ? " esi-tm-machine--feed" : ""}${loading ? " esi-tm-machine--loading" : ""}`;
 
@@ -155,6 +165,36 @@ export function ChronicleMachineDisplay({
     setDownloadNote(null);
   }, [safeIndex, frame?.stateId]);
 
+  useEffect(() => {
+    if (demoMode || !projectId?.trim()) {
+      setTipReadiness(null);
+      return;
+    }
+    let cancelled = false;
+    setTipReadinessLoading(true);
+    void fetchTipCadReadiness(projectId)
+      .then((r) => {
+        if (!cancelled) setTipReadiness(r);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setTipReadiness({
+            tip_ready: false,
+            tip_state_id: null,
+            tip_filename: null,
+            project_id: projectId,
+            reason: "no_tip_on_project",
+          });
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setTipReadinessLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [demoMode, projectId, frames.length, frame?.oooEventId, frame?.stateId]);
+
   if (loading) {
     return (
       <div className={machineClass} aria-busy="true">
@@ -186,11 +226,30 @@ export function ChronicleMachineDisplay({
   const momentHref = demoMode ? "#demo-moment" : `/projects/${projectId}#state-${frame.stateId}`;
   const chronicleHref = demoMode ? "/demo/studio" : `/projects/${projectId}#chronicle`;
   const showBranches = branches.length > 1 && onBranchChange;
+  const tipReady = Boolean(tipReadiness?.tip_ready && tipReadiness.tip_state_id);
+  const exactCadAvailable = Boolean(frame.canDownload) || tipReady;
   const downloadLabel = frame.downloadFilename
     ? `Download ${frame.downloadFilename}`
-    : frame.ext
-      ? `Download .${frame.ext}`
-      : "Download exact CAD";
+    : tipReadiness?.tip_filename
+      ? `Download ${tipReadiness.tip_filename}`
+      : frame.ext
+        ? `Download .${frame.ext}`
+        : "Download exact CAD";
+
+  const tipBanner = (() => {
+    if (demoMode) return null;
+    if (tipReadinessLoading && !tipReadiness) {
+      return "Checking exact CAD on this vault…";
+    }
+    if (tipReady) {
+      const name = tipReadiness?.tip_filename || "tip file";
+      return `Exact CAD ready: ${name} (vault ${shortProjectId(projectId)}). Download uses this tip file.`;
+    }
+    if (tipReadiness?.reason === "project_missing") {
+      return `Vault project missing for exact CAD (${shortProjectId(projectId)}).`;
+    }
+    return `Waiting for Seal on vault ${shortProjectId(projectId)}. In Rhino Echo 1.5.93+: Seal once, wait for Chronicle ready (file + still), then refresh.`;
+  })();
 
   async function onDownloadExact() {
     if (demoMode || downloadBusy) return;
@@ -198,10 +257,15 @@ export function ChronicleMachineDisplay({
     setDownloadNote(null);
     setDownloadBusy(true);
     try {
-      await downloadChronicleExactCad(frame);
-      setDownloadNote(
-        `Saved ${frame.downloadFilename || frame.filename || "CAD file"} with the original extension.`,
-      );
+      await downloadChronicleExactCad(frame, projectId);
+      const name =
+        frame.downloadFilename ||
+        tipReadiness?.tip_filename ||
+        frame.filename ||
+        "CAD file";
+      setDownloadNote(`Saved ${name} with the original extension.`);
+      const next = await fetchTipCadReadiness(projectId).catch(() => null);
+      if (next) setTipReadiness(next);
     } catch (e) {
       setDownloadError(e instanceof Error ? e.message : "Download failed");
     } finally {
@@ -215,8 +279,10 @@ export function ChronicleMachineDisplay({
     setDownloadNote(null);
     setDownloadBusy(true);
     try {
-      const note = await openChronicleInCad(frame);
+      const note = await openChronicleInCad(frame, projectId);
       setDownloadNote(note);
+      const next = await fetchTipCadReadiness(projectId).catch(() => null);
+      if (next) setTipReadiness(next);
     } catch (e) {
       setDownloadError(e instanceof Error ? e.message : "Could not open in CAD");
     } finally {
@@ -377,12 +443,12 @@ export function ChronicleMachineDisplay({
             ? "Live tip on this sheet. Modeling syncs as moments; Land / Seal are explicit travel."
             : "Scrub this sheet's History. Same vault id matches Rhino on any paired machine."}
         </p>
-        {!demoMode && !frame.canDownload ? (
-          <p className="esi-tm-machine__readout-copy">
-            Exact CAD is not on web yet. In Rhino (Echo 1.5.91+): stay signed in, Save the .3dm
-            or Seal (OooConnect also mirrors Untitled via Idle export). Watch the command line
-            for &quot;tip CAD mirrored&quot; with a state id, then refresh. Viewport stills sync
-            after Seal or a modeling pause; Download uses the tip file, not every scrub step.
+        {tipBanner ? (
+          <p
+            className={`esi-tm-machine__readout-copy${exactCadAvailable ? "" : " esi-tm-machine__download-error"}`}
+            role="status"
+          >
+            {tipBanner}
           </p>
         ) : null}
         <div className="esi-tm-machine__readout-actions">
@@ -393,11 +459,11 @@ export function ChronicleMachineDisplay({
             <button
               type="button"
               className="esi-workspace__cta esi-workspace__cta--primary"
-              disabled={!frame.canDownload || downloadBusy}
+              disabled={downloadBusy}
               title={
-                frame.canDownload
-                  ? `Save the exact host file (${frame.downloadFilename ?? "CAD"})`
-                  : "No tip CAD on web yet. In Rhino: Save the .3dm (or Seal) while connected, then refresh."
+                exactCadAvailable
+                  ? `Save the exact host file (${frame.downloadFilename || tipReadiness?.tip_filename || "CAD"})`
+                  : "Seal in Rhino, wait for Chronicle ready, then try Download (checks tip live)."
               }
               onClick={() => void onDownloadExact()}
             >
@@ -410,9 +476,9 @@ export function ChronicleMachineDisplay({
               className="esi-workspace__cta esi-workspace__cta--primary"
               disabled={downloadBusy}
               title={
-                frame.canDownload
+                exactCadAvailable
                   ? `Download exact CAD, then open in ${frame.openInCadLabel?.replace(/^Open in\s+/i, "") || "CAD"}`
-                  : "Land this History row in your CAD host (Open Exact), or commit a tip file to unlock Download."
+                  : "Checks tip CAD live for this vault, then downloads. Or Land in Rhino for exact geometry."
               }
               onClick={() => void onOpenInCad()}
             >

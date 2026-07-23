@@ -1858,6 +1858,29 @@ async function handleGosPullMoment(momentId, sheetKeyHint, options = {}) {
   }
 }
 
+/** Live tip CAD readiness for a vault (same gate as web Chronicle Download). */
+async function fetchTipCadReadinessForProject(projectId) {
+  const pid = String(projectId || "").trim();
+  if (!pid) return null;
+  try {
+    const res = await apiFetch(`/api/projects/${encodeURIComponent(pid)}/ooo/tip-cad`, {
+      method: "GET",
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return null;
+    const tipStateId = String(data.tip_state_id || data.tipStateId || "").trim();
+    const tipReady = Boolean(data.tip_ready ?? data.tipReady) && Boolean(tipStateId);
+    return {
+      tipReady,
+      tipStateId: tipStateId || null,
+      tipFilename: String(data.tip_filename || data.tipFilename || "").trim() || null,
+      reason: String(data.reason || (tipReady ? "ready" : "no_tip_on_project")),
+    };
+  } catch {
+    return null;
+  }
+}
+
 /** Download exact Chronicle CAD into the linked folder; optionally open in the OS/CAD host. */
 async function handleChronicleOpenExactCad(frame, options = {}) {
   const openAfter = options.openAfter !== false;
@@ -1891,9 +1914,32 @@ async function handleChronicleOpenExactCad(frame, options = {}) {
     if (el) el.textContent = "Could not save exact CAD. Link a vault folder, then try again.";
     return;
   }
+
+  // Click-time tip readiness: unlock even when Studio enricher left canDownload false.
+  if (el) el.textContent = "Checking exact CAD on this vault…";
+  const readiness = await fetchTipCadReadinessForProject(pid);
+  if (readiness?.tipReady && readiness.tipStateId) {
+    const name = String(
+      readiness.tipFilename || frame?.downloadFilename || frame?.filename || "tip.3dm",
+    ).trim();
+    if (el) el.textContent = openAfter ? `Opening ${name}…` : `Downloading ${name}…`;
+    const ok = await openForkTipCad(pid, readiness.tipStateId, name, { openAfter });
+    if (ok) {
+      if (el) {
+        el.textContent = openAfter
+          ? `Opened ${name} in CAD from the linked folder.`
+          : `Saved ${name} into the linked folder.`;
+      }
+      appendCommitActivityLine(`${openAfter ? "Opened" : "Downloaded"} Chronicle tip CAD: ${name}`);
+      return;
+    }
+    if (el) el.textContent = "Could not save exact CAD. Link a vault folder, then try again.";
+    return;
+  }
+
   if (el) {
     el.textContent =
-      "No exact file on Desk yet. In Rhino (Echo 1.5.91+): Save or Seal, wait for tip CAD mirrored with a state id, then refresh Chronicle.";
+      "No exact file on Desk yet. In Rhino (Echo 1.5.93+): Seal once, wait for Chronicle ready (file + still), then refresh Chronicle.";
   }
 }
 

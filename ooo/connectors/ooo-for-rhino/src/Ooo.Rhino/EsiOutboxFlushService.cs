@@ -125,9 +125,10 @@ internal static class EsiOutboxFlushService
                     ["count"] = flushed,
                     ["reason"] = reason,
                 });
+                // Quiet: outbox is backend sync. Keep tip CAD / viewport / Seal lines for users.
                 RhinoApp.InvokeOnUiThread(new Action(() =>
                 {
-                    RhinoApp.WriteLine(
+                    OooLog.Debug(
                         flushed == 1
                             ? $"OOO: Esi outbox flushed 1 change ({reason})"
                             : $"OOO: Esi outbox flushed {flushed} changes ({reason})");
