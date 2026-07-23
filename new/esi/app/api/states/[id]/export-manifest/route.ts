@@ -1,6 +1,5 @@
 import { getCurrentUser } from "@/lib/auth/session";
-import { getStateById } from "@/lib/db/states";
-import { getProjectById } from "@/lib/db/projects";
+import { getStateByIdForMember } from "@/lib/db/states";
 import { getProjectPointers } from "@/lib/db/import-intents";
 import { jsonError, jsonForbiddenModule, jsonOk } from "@/lib/api/http-error";
 import { getEffectiveOOOEntitlements, isModuleEnabled } from "@/lib/ooo/entitlements";
@@ -22,25 +21,18 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       message: "State ID required",
       module: "OOO-EXPORT-1",
     });
-  const state = await getStateById(id);
+  const state = await getStateByIdForMember(id, user.id);
   if (!state)
     return jsonError(request, 404, {
       code: "state_not_found",
       message: "State not found",
       module: "OOO-EXPORT-1",
     });
-  const project = await getProjectById(state.project_id, user.id);
-  if (!project)
-    return jsonError(request, 404, {
-      code: "state_not_found",
-      message: "State not found",
-      module: "OOO-EXPORT-1",
-    });
 
-  const pointers = await getProjectPointers(project.id);
+  const pointers = await getProjectPointers(state.project_id);
   return jsonOk(request, {
     state_id: state.id,
-    project_id: project.id,
+    project_id: state.project_id,
     lane: state.lane_key,
     current_build_state_id: pointers?.current_build_state_id ?? null,
     lane_heads: {
