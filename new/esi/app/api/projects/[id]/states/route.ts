@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getProjectById } from "@/lib/db/projects";
+import { getProjectById, getProjectForMember } from "@/lib/db/projects";
 import { CommitConflictError, createCommitState, listStatesForProject } from "@/lib/db/states";
 import {
   isProjectMemorySchemaRelatedError,
@@ -41,11 +41,11 @@ export async function GET(
   }
 
   try {
-    const project = await getProjectById(id, user.id);
+    const project = await getProjectForMember(id, user.id);
     if (!project) {
       return NextResponse.json({ error: "Project not found" }, { status: 404 });
     }
-    const states = await listStatesForProject(id);
+    const states = await listStatesForProject(id, { userId: user.id });
     return NextResponse.json(states);
   } catch (e) {
     const raw = e instanceof Error ? e.message : "Failed to load states";

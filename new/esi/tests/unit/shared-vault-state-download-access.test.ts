@@ -1,0 +1,43 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { canReadProject } from "@/lib/projects/vault-membership";
+import type { ProjectRole } from "@/lib/db/project-access-types";
+
+/**
+ * LAW: when a vault is shared, members must be able to Download and Open the sheet.
+ * Download route must use membership-aware state load (not owner-only getProjectById).
+ */
+describe("shared vault Download / Open access", () => {
+  it("every collaborator role can read the vault (Download + Open)", () => {
+    const roles: ProjectRole[] = [
+      "owner",
+      "maintainer",
+      "contributor",
+      "reviewer",
+      "viewer",
+    ];
+    for (const role of roles) {
+      expect(canReadProject(role)).toBe(true);
+    }
+    expect(canReadProject("none")).toBe(false);
+  });
+
+  it("state download API uses getStateByIdForMember (not owner-only getProjectById)", () => {
+    const src = readFileSync(
+      join(process.cwd(), "app/api/states/[id]/download/route.ts"),
+      "utf8",
+    );
+    expect(src).toContain("getStateByIdForMember");
+    expect(src).not.toContain("getProjectById");
+    expect(src).toMatch(/LAW:\s*any vault member/i);
+  });
+
+  it("states list API uses getProjectForMember for shared vaults", () => {
+    const src = readFileSync(
+      join(process.cwd(), "app/api/projects/[id]/states/route.ts"),
+      "utf8",
+    );
+    expect(src).toContain("getProjectForMember");
+  });
+});
