@@ -8,14 +8,19 @@ import type { User } from "@supabase/supabase-js";
 import { storageDownloadFilename } from "@/lib/db/states";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { casBlobStorageObjectPath } from "@/lib/cas/blob-path";
+import { setProjectTipCadPointer } from "@/lib/ooo/tip-cad-pointer";
 
 const MAX_TIP_BYTES = 80 * 1024 * 1024;
 
 export type TipCadUploadResult = {
   stateId: string;
+  projectId: string;
   filename: string;
   byteSize: number;
   sha256: string;
+  /** True when record_id linked (or inserted) onto ooo_events.state_id. */
+  linked: boolean;
+  reused: boolean;
 };
 
 function tipMime(filename: string): string {
@@ -32,11 +37,11 @@ async function linkOooEventState(input: {
   projectId: string;
   recordId: string | null;
   stateId: string;
-}): Promise<void> {
+}): Promise<boolean> {
   const recordId = input.recordId?.trim();
-  if (!recordId) return;
+  if (!recordId) return false;
   const admin = createSupabaseServiceRoleClient();
-  if (!admin) return;
+  if (!admin) return false;
 
   const { data: updated, error } = await admin
     .from("ooo_events")
@@ -45,10 +50,10 @@ async function linkOooEventState(input: {
     .eq("client_event_id", recordId)
     .select("id");
 
-  if (error) return;
-  if (updated?.length) return;
+  if (error) return false;
+  if (updated?.length) return true;
 
-  await admin.from("ooo_events").insert({
+  const { error: insertErr } = await admin.from("ooo_events").insert({
     id: crypto.randomUUID(),
     project_id: input.projectId,
     state_id: input.stateId,
@@ -60,6 +65,7 @@ async function linkOooEventState(input: {
     payload: { tip_cad_state_id: input.stateId, record_id: recordId },
     happened_at: new Date().toISOString(),
   });
+  return !insertErr;
 }
 
 function isCasSchemaMissing(msg: string): boolean {
@@ -362,12 +368,36 @@ export async function uploadTipCadCommit(input: {
           : "") || "",
       ).trim();
       if (reuseId) {
-        await linkOooEventState({
+        const linked = await linkOooEventState({
           projectId: input.projectId,
           recordId: input.recordId ?? null,
           stateId: reuseId,
-        }).catch(() => {});
-        return { stateId: reuseId, filename, byteSize, sha256 };
+        }).catch(() => false);
+        await setProjectTipCadPointer({
+          projectId: input.projectId,
+          stateId: reuseId,
+          filename,
+          sha256,
+          byteSize,
+        });
+        // Touch created_at so tip stays visible in short "latest" windows too.
+        try {
+          await admin
+            .from("states")
+            .update({ created_at: new Date().toISOString() })
+            .eq("id", reuseId);
+        } catch {
+          /* non-fatal */
+        }
+        return {
+          stateId: reuseId,
+          projectId: input.projectId,
+          filename,
+          byteSize,
+          sha256,
+          linked: Boolean(linked),
+          reused: true,
+        };
       }
     }
   }
@@ -384,16 +414,27 @@ export async function uploadTipCadCommit(input: {
     casObjectId,
   });
 
-  await linkOooEventState({
+  const linked = await linkOooEventState({
     projectId: input.projectId,
     recordId: input.recordId ?? null,
     stateId,
-  }).catch(() => {});
+  }).catch(() => false);
+
+  await setProjectTipCadPointer({
+    projectId: input.projectId,
+    stateId,
+    filename,
+    sha256,
+    byteSize,
+  });
 
   return {
     stateId,
+    projectId: input.projectId,
     filename,
     byteSize,
     sha256,
+    linked: Boolean(linked),
+    reused: false,
   };
 }

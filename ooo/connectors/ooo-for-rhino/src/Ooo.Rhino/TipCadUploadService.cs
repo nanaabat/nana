@@ -54,8 +54,17 @@ internal static class TipCadUploadService
         string? label = null,
         string? preferSavedSheetPath = null)
     {
-        if (!EsiPlatformClient.IsConfigured) return;
-        if (string.IsNullOrWhiteSpace(session.ProjectId)) return;
+        if (!EsiPlatformClient.IsConfigured)
+        {
+            WriteLine("OOO: tip CAD skipped - Esi not configured (sign in / EchoSetup).");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(session.ProjectId))
+        {
+            WriteLine("OOO: tip CAD skipped - no vault id on session (OooConnect first).");
+            return;
+        }
 
         var sheetPath = FirstExistingPath(
             preferSavedSheetPath,
@@ -79,9 +88,8 @@ internal static class TipCadUploadService
         // Untitled / unsaved: need a live RhinoDoc to export on Idle.
         if (doc is null)
         {
-            RhinoApp.InvokeOnUiThread(new Action(() =>
-                OooLog.Debug(
-                    "OOO: tip CAD waiting - Untitled needs an open Rhino document to export.")));
+            WriteLine(
+                "OOO: tip CAD waiting - Untitled needs an open Rhino document to export.");
             return;
         }
 
@@ -155,10 +163,18 @@ internal static class TipCadUploadService
         }
 
         var activeDoc = RhinoDoc.FromRuntimeSerialNumber(pending.DocSerial);
-        if (activeDoc is null) return;
+        if (activeDoc is null)
+        {
+            WriteLine("OOO: tip CAD skipped - document closed before Untitled export.");
+            return;
+        }
+
         if (string.IsNullOrWhiteSpace(session.ProjectId)
             || !string.Equals(session.ProjectId, pending.VaultId, StringComparison.Ordinal))
+        {
+            WriteLine("OOO: tip CAD skipped - vault session changed before Untitled export.");
             return;
+        }
 
         var filename = UntitledTipFilename(activeDoc);
         var tmp = Path.Combine(
@@ -172,13 +188,13 @@ internal static class TipCadUploadService
             var opts = new FileWriteOptions { SuppressDialogBoxes = true };
             if (!activeDoc.Write3dmFile(tmp, opts) || !File.Exists(tmp))
             {
-                OooLog.Debug("OOO: tip CAD Untitled export failed (Write3dmFile).");
+                WriteLine("OOO: tip CAD Untitled export failed (Write3dmFile).");
                 return;
             }
         }
         catch (Exception ex)
         {
-            OooLog.Debug($"OOO: tip CAD Untitled export failed - {ex.Message}");
+            WriteLine($"OOO: tip CAD Untitled export failed - {ex.Message}");
             try { if (File.Exists(tmp)) File.Delete(tmp); } catch { /* ignore */ }
             return;
         }
@@ -229,7 +245,11 @@ internal static class TipCadUploadService
         string? fingerprintOverride = null)
     {
         var vaultId = session.ProjectId;
-        if (string.IsNullOrWhiteSpace(vaultId)) return;
+        if (string.IsNullOrWhiteSpace(vaultId))
+        {
+            WriteLine("OOO: tip CAD skipped - empty vault id.");
+            return;
+        }
 
         var sessionEsi = session.EsiProjectId;
         var filename = string.IsNullOrWhiteSpace(filenameHint)
@@ -267,6 +287,7 @@ internal static class TipCadUploadService
                     FingerprintOverride = fingerprintOverride,
                 };
             }
+            WriteLine("OOO: tip CAD queued - upload already in flight.");
             return;
         }
 
@@ -332,27 +353,34 @@ internal static class TipCadUploadService
         string vaultId,
         string? fingerprintOverride)
     {
-        if (!File.Exists(sheetPath)) return;
+        if (!File.Exists(sheetPath))
+        {
+            WriteLine($"OOO: tip CAD skipped - file missing ({sheetPath}).");
+            return;
+        }
 
         FileInfo info;
         try
         {
             info = new FileInfo(sheetPath);
         }
-        catch
+        catch (Exception ex)
         {
+            WriteLine($"OOO: tip CAD skipped - cannot stat file ({ex.Message}).");
             return;
         }
 
-        if (info.Length <= 0 || info.Length > MaxTipBytes)
+        if (info.Length <= 0)
         {
-            if (info.Length > MaxTipBytes)
-            {
-                RhinoApp.InvokeOnUiThread(new Action(() =>
-                    RhinoApp.WriteLine(
-                        $"OOO: tip CAD skip - file is {info.Length / (1024 * 1024)} MB "
-                        + "(max 80 MB). Use Desktop GOS Seal for larger sheets.")));
-            }
+            WriteLine("OOO: tip CAD skipped - empty file.");
+            return;
+        }
+
+        if (info.Length > MaxTipBytes)
+        {
+            WriteLine(
+                $"OOO: tip CAD skip - file is {info.Length / (1024 * 1024)} MB "
+                + "(max 80 MB). Use Desktop GOS Seal for larger sheets.");
             return;
         }
 
@@ -363,23 +391,6 @@ internal static class TipCadUploadService
         var sameRecord = string.IsNullOrWhiteSpace(record)
             || string.Equals(lastRecord, record, StringComparison.Ordinal)
             || string.Equals(session.LastUploadedTipCadRecordId, record, StringComparison.Ordinal);
-
-        // Only skip when a prior attempt actually succeeded (hash set after upload).
-        if (sameFile && sameRecord) return;
-
-        byte[] tipBytes;
-        try
-        {
-            tipBytes = File.ReadAllBytes(sheetPath);
-        }
-        catch (Exception ex)
-        {
-            RhinoApp.InvokeOnUiThread(new Action(() =>
-                RhinoApp.WriteLine($"OOO: tip CAD read failed - {ex.Message}")));
-            return;
-        }
-
-        if (tipBytes.Length == 0) return;
 
         await EsiPlatformClient.TryRefreshAccessTokenAsync().ConfigureAwait(false);
 
@@ -394,18 +405,61 @@ internal static class TipCadUploadService
 
         if (string.IsNullOrWhiteSpace(esiProjectId))
         {
-            RhinoApp.InvokeOnUiThread(new Action(() =>
-                RhinoApp.WriteLine(
-                    "OOO: tip CAD skipped - vault not linked to Esi yet. "
-                    + "Run OooConnect, then Save or Seal again.")));
+            WriteLine(
+                "OOO: tip CAD skipped - vault not linked to Esi yet. "
+                + "Run OooConnect, then Save or Seal again.");
             return;
         }
 
         session.EsiProjectId = esiProjectId;
 
+        // Only skip when a prior attempt succeeded AND web still has the tip.
+        if (sameFile && sameRecord)
+        {
+            try
+            {
+                var ready = await EsiPlatformClient
+                    .GetTipCadReadinessAsync(esiProjectId!)
+                    .ConfigureAwait(false);
+                if (ready?.TipReady == true)
+                {
+                    WriteLine(
+                        $"OOO: tip CAD already on web ({ready.TipFilename ?? filename}) "
+                        + $"state={ready.TipStateId ?? "?"}.");
+                    return;
+                }
+            }
+            catch
+            {
+                /* fall through to re-upload */
+            }
+
+            // Local dedupe lied or tip never landed - clear marks and upload.
+            session.LastUploadedTipCadHash = null;
+            session.LastUploadedTipCadRecordId = null;
+            WriteLine("OOO: tip CAD re-upload - web has no tip yet (local dedupe cleared).");
+        }
+
+        byte[] tipBytes;
         try
         {
-            await EsiPlatformClient.UploadTipCadAsync(
+            tipBytes = File.ReadAllBytes(sheetPath);
+        }
+        catch (Exception ex)
+        {
+            WriteLine($"OOO: tip CAD read failed - {ex.Message}");
+            return;
+        }
+
+        if (tipBytes.Length == 0)
+        {
+            WriteLine("OOO: tip CAD skipped - read returned empty bytes.");
+            return;
+        }
+
+        try
+        {
+            var result = await EsiPlatformClient.UploadTipCadAsync(
                     esiProjectId!,
                     tipBytes,
                     filename,
@@ -413,13 +467,17 @@ internal static class TipCadUploadService
                     msg)
                 .ConfigureAwait(false);
 
-            // Mark success only after Chronicle commit returns OK.
+            // Mark success only after Chronicle commit returns OK with state_id.
             session.LastUploadedTipCadHash = fingerprint;
             session.LastUploadedTipCadRecordId = record;
 
-            RhinoApp.InvokeOnUiThread(new Action(() =>
-                RhinoApp.WriteLine(
-                    $"OOO: tip CAD mirrored for Chronicle Download ({filename}).")));
+            var host = EsiPlatformClient.AppUrl?.Trim() ?? "";
+            WriteLine(
+                $"OOO: tip CAD mirrored for Chronicle Download ({result.Filename}) "
+                + $"state={result.StateId} project={result.ProjectId}"
+                + (string.IsNullOrWhiteSpace(host) ? "" : $" host={host}")
+                + (result.Reused ? " (reused)" : "")
+                + ".");
         }
         catch (Exception ex)
         {
@@ -432,9 +490,13 @@ internal static class TipCadUploadService
             {
                 /* ignore */
             }
-            RhinoApp.InvokeOnUiThread(new Action(() =>
-                RhinoApp.WriteLine($"OOO: tip CAD mirror failed - {ex.Message}")));
+            WriteLine($"OOO: tip CAD mirror failed - {ex.Message}");
         }
+    }
+
+    private static void WriteLine(string message)
+    {
+        RhinoApp.InvokeOnUiThread(new Action(() => RhinoApp.WriteLine(message)));
     }
 
     private static string? FirstExistingPath(params string?[] candidates)

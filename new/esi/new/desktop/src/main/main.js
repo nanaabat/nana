@@ -15,6 +15,7 @@ const {
   screen,
   session,
   Notification,
+  safeStorage,
 } = require("electron");
 const { autoUpdater } = require("electron-updater");
 
@@ -2384,6 +2385,102 @@ ipcMain.handle("esiDesktop.exchangeAuth", async (_event, { exchange_key, device_
   }
 });
 
+function deskAuthSecretsPath() {
+  return path.join(app.getPath("userData"), "esi-desktop-auth-secrets.bin");
+}
+
+function encodeDeskAuthSecrets(payload) {
+  const json = JSON.stringify({
+    refresh_token: typeof payload?.refresh_token === "string" ? payload.refresh_token : null,
+    access_token: typeof payload?.access_token === "string" ? payload.access_token : null,
+    saved_at: Date.now(),
+  });
+  if (safeStorage && typeof safeStorage.isEncryptionAvailable === "function" && safeStorage.isEncryptionAvailable()) {
+    return safeStorage.encryptString(json);
+  }
+  return Buffer.from(json, "utf8");
+}
+
+function decodeDeskAuthSecrets(buf) {
+  if (!buf || !Buffer.isBuffer(buf) || buf.length === 0) return null;
+  let text = null;
+  try {
+    if (safeStorage && typeof safeStorage.decryptString === "function") {
+      text = safeStorage.decryptString(buf);
+    }
+  } catch {
+    text = null;
+  }
+  if (!text) {
+    try {
+      text = buf.toString("utf8");
+    } catch {
+      return null;
+    }
+  }
+  try {
+    const parsed = JSON.parse(text);
+    return {
+      refresh_token:
+        typeof parsed?.refresh_token === "string" && parsed.refresh_token.trim()
+          ? parsed.refresh_token.trim()
+          : null,
+      access_token:
+        typeof parsed?.access_token === "string" && parsed.access_token.trim()
+          ? parsed.access_token.trim()
+          : null,
+      saved_at: Number(parsed?.saved_at) || null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+ipcMain.handle("esiDesktop.saveAuthSecrets", async (_event, payload = {}) => {
+  try {
+    const refresh =
+      typeof payload?.refresh_token === "string" && payload.refresh_token.trim()
+        ? payload.refresh_token.trim()
+        : null;
+    const access =
+      typeof payload?.access_token === "string" && payload.access_token.trim()
+        ? payload.access_token.trim()
+        : null;
+    const target = deskAuthSecretsPath();
+    if (!refresh && !access) {
+      try {
+        fs.unlinkSync(target);
+      } catch {
+        /* missing is fine */
+      }
+      return { ok: true, cleared: true };
+    }
+    fs.writeFileSync(target, encodeDeskAuthSecrets({ refresh_token: refresh, access_token: access }));
+    return { ok: true };
+  } catch (err) {
+    mainWarn("[auth-secrets] save failed:", err?.message ?? err);
+    return { ok: false, error: String(err?.message || err).slice(0, 400) };
+  }
+});
+
+ipcMain.handle("esiDesktop.loadAuthSecrets", async () => {
+  try {
+    const target = deskAuthSecretsPath();
+    if (!fs.existsSync(target)) return { ok: true, refresh_token: null, access_token: null };
+    const buf = fs.readFileSync(target);
+    const decoded = decodeDeskAuthSecrets(buf);
+    return {
+      ok: true,
+      refresh_token: decoded?.refresh_token ?? null,
+      access_token: decoded?.access_token ?? null,
+      saved_at: decoded?.saved_at ?? null,
+    };
+  } catch (err) {
+    mainWarn("[auth-secrets] load failed:", err?.message ?? err);
+    return { ok: false, refresh_token: null, access_token: null, error: String(err?.message || err).slice(0, 400) };
+  }
+});
+
 ipcMain.handle("esiDesktop.refreshAuth", async (_event, { refresh_token }) => {
   try {
     const url = `${requireWebBaseUrl()}/api/desktop/auth/refresh`;
@@ -2396,11 +2493,17 @@ ipcMain.handle("esiDesktop.refreshAuth", async (_event, { refresh_token }) => {
     };
   } catch (err) {
     const status = typeof err.status === "number" ? err.status : 0;
+    const details = ipcSafeJsonClone(err.details);
+    const code =
+      details && typeof details === "object" && typeof details.code === "string"
+        ? details.code
+        : null;
     return {
       ok: false,
       status,
       error: String(err.message || err).slice(0, 4000),
-      details: ipcSafeJsonClone(err.details),
+      code,
+      details,
     };
   }
 });

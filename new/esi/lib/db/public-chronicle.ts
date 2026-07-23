@@ -45,6 +45,8 @@ export type PublicChronicleFrame = {
   canOpenInCad?: boolean;
   /** Button label, e.g. Open in Rhino / Open in Illustrator. */
   openInCadLabel?: string;
+  /** Why Download is blocked when canDownload is false. */
+  tipCadBlockedReason?: "no_tip_on_project" | "service_role_unavailable";
 };
 
 export type ProjectChronicleResult = {

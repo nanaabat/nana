@@ -13,6 +13,7 @@ import {
   type GosManifest,
 } from "@/lib/gos/types";
 import { normalizeCadHostTool } from "@/lib/ooo/cad-host";
+import { getProjectTipCadPointer } from "@/lib/ooo/tip-cad-pointer";
 
 function openInCadLabelFor(tool: string | undefined, filename: string | undefined): string {
   const t = normalizeCadHostTool(tool);
@@ -262,13 +263,22 @@ export async function enrichFramesWithCadDownload(
     .flatMap((f) => [f.oooEventId, f.stateId])
     .filter((id): id is string => Boolean(id && String(id).trim()));
 
-  const [primaries, gosTips, projectTip, byRecord, sealTips] = await Promise.all([
+  const [primaries, gosTips, tipPointer, scannedTip, byRecord, sealTips] = await Promise.all([
     primaryCadByStateIds(frames.map((f) => f.stateId)),
     gosSheetTipsForProject(projectId),
+    getProjectTipCadPointer(projectId),
     latestProjectPrimaryCad(projectId),
     tipCadByHistoryRecordIds(projectId, momentKeys),
     echoSealTipRecordIds(projectId),
   ]);
+  const projectTip: PrimaryCadHit | null = tipPointer
+    ? {
+        stateId: tipPointer.stateId,
+        filename: tipPointer.filename,
+        ext: tipPointer.ext,
+        fileKind: tipPointer.fileKind,
+      }
+    : scannedTip;
   const tipByFilename = new Map(gosTips.map((t) => [t.filename.toLowerCase(), t]));
   const tipBySheet = new Map(gosTips.map((t) => [t.sheetKey.toLowerCase(), t]));
 
@@ -286,6 +296,7 @@ export async function enrichFramesWithCadDownload(
         ...next,
         canOpenInCad: canDownload || normalizeCadHostTool(next.tool) !== "unknown",
         openInCadLabel: label,
+        tipCadBlockedReason: canDownload ? undefined : "no_tip_on_project",
       };
     };
 

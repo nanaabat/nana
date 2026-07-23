@@ -1186,7 +1186,26 @@ public static class EsiPlatformClient
         });
     }
 
-    public static async Task UploadTipCadAsync(
+    public sealed class TipCadCommitResult
+    {
+        public string StateId { get; set; } = "";
+        public string ProjectId { get; set; } = "";
+        public string Sha256 { get; set; } = "";
+        public string Filename { get; set; } = "";
+        public bool Linked { get; set; }
+        public bool Reused { get; set; }
+    }
+
+    public sealed class TipCadReadinessResult
+    {
+        public bool TipReady { get; set; }
+        public string? TipStateId { get; set; }
+        public string? TipFilename { get; set; }
+        public string? Reason { get; set; }
+        public string? ProjectId { get; set; }
+    }
+
+    public static async Task<TipCadCommitResult> UploadTipCadAsync(
         string esiProjectId,
         byte[] tipBytes,
         string filename,
@@ -1314,7 +1333,7 @@ public static class EsiPlatformClient
             }
         }
 
-        // 4) Small JSON commit (hash only) — attaches Chronicle Download
+        // 4) Small JSON commit (hash only) - attaches Chronicle Download
         var tipBody = new Dictionary<string, object?>
         {
             ["sha256"] = blobHash,
@@ -1332,6 +1351,76 @@ public static class EsiPlatformClient
             throw new HttpRequestException(
                 $"tip CAD commit failed ({(int)tipResp.StatusCode}): {TrimErr(tErr)}");
         }
+
+        var tipJson = await tipResp.Content
+            .ReadFromJsonAsync<JsonElement>(JsonOptions, ct)
+            .ConfigureAwait(false);
+        var stateId = TipCadJsonString(tipJson, "stateId", "state_id") ?? "";
+        var projectId = TipCadJsonString(tipJson, "projectId", "project_id") ?? esiProjectId;
+        var linked = tipJson.TryGetProperty("linked", out var linkedEl)
+            && linkedEl.ValueKind == JsonValueKind.True;
+        var reused = tipJson.TryGetProperty("reused", out var reusedEl)
+            && reusedEl.ValueKind == JsonValueKind.True;
+        if (string.IsNullOrWhiteSpace(stateId))
+            throw new HttpRequestException("tip CAD commit OK but missing state_id");
+
+        return new TipCadCommitResult
+        {
+            StateId = stateId,
+            ProjectId = projectId,
+            Sha256 = blobHash,
+            Filename = safeName,
+            Linked = linked,
+            Reused = reused,
+        };
+    }
+
+    /// <summary>GET tip readiness - Rhino dedupe must not skip when web has no tip.</summary>
+    public static async Task<TipCadReadinessResult?> GetTipCadReadinessAsync(
+        string esiProjectId,
+        CancellationToken ct = default)
+    {
+        var token = AccessToken;
+        var appUrl = AppUrl;
+        if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(token))
+            return null;
+        if (string.IsNullOrWhiteSpace(esiProjectId)) return null;
+
+        await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false);
+        token = AccessToken;
+        if (string.IsNullOrWhiteSpace(token)) return null;
+
+        using var http = CreateAuthedHttp(appUrl!, token!);
+        using var resp = await http
+            .GetAsync($"api/projects/{Uri.EscapeDataString(esiProjectId)}/ooo/tip-cad", ct)
+            .ConfigureAwait(false);
+        if (!resp.IsSuccessStatusCode) return null;
+
+        var json = await resp.Content.ReadFromJsonAsync<JsonElement>(JsonOptions, ct)
+            .ConfigureAwait(false);
+        var ready = (json.TryGetProperty("tipReady", out var r1) && r1.ValueKind == JsonValueKind.True)
+            || (json.TryGetProperty("tip_ready", out var r2) && r2.ValueKind == JsonValueKind.True);
+        return new TipCadReadinessResult
+        {
+            TipReady = ready,
+            TipStateId = TipCadJsonString(json, "tipStateId", "tip_state_id"),
+            TipFilename = TipCadJsonString(json, "tipFilename", "tip_filename"),
+            Reason = TipCadJsonString(json, "reason"),
+            ProjectId = TipCadJsonString(json, "projectId", "project_id") ?? esiProjectId,
+        };
+    }
+
+    private static string? TipCadJsonString(JsonElement json, params string[] names)
+    {
+        foreach (var name in names)
+        {
+            if (json.TryGetProperty(name, out var el) && el.ValueKind == JsonValueKind.String)
+            {
+                var s = el.GetString()?.Trim();
+                if (!string.IsNullOrWhiteSpace(s)) return s;
+            }
+        }
+        return null;
     }
 
     private static string TrimErr(string? raw)

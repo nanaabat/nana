@@ -1,5 +1,6 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import type { ForkHostPackageInput } from "@/lib/ooo/fork-package";
+import { getProjectTipCadPointer } from "@/lib/ooo/tip-cad-pointer";
 
 export async function resolveParentOooVaultId(parentProjectId: string): Promise<string | null> {
   const admin = createSupabaseServiceRoleClient();
@@ -65,39 +66,44 @@ export async function inspectForkTipReadiness(
     .maybeSingle();
   const hasOooLink = Boolean(link && (link as { vault_id?: string }).vault_id);
 
-  const { data: states } = await admin
-    .from("states")
-    .select("id")
-    .eq("project_id", parentProjectId)
-    .order("created_at", { ascending: false })
-    .limit(1);
+  const pointer = await getProjectTipCadPointer(parentProjectId);
+  let tipStateId = pointer?.stateId ?? null;
+  let tipFilename: string | null = pointer?.filename ?? null;
+  let tipReady = Boolean(pointer?.sha256 || pointer?.stateId);
 
-  const tipStateId =
-    Array.isArray(states) && states.length > 0
-      ? String((states[0] as { id: string }).id)
-      : null;
+  // Fallback: newest state with a CAD primary (legacy hosts without tip pointer).
+  if (!tipReady) {
+    const { data: states } = await admin
+      .from("states")
+      .select("id")
+      .eq("project_id", parentProjectId)
+      .order("created_at", { ascending: false })
+      .limit(1);
 
-  let tipFilename: string | null = null;
-  let tipReady = false;
+    tipStateId =
+      Array.isArray(states) && states.length > 0
+        ? String((states[0] as { id: string }).id)
+        : null;
 
-  if (tipStateId) {
-    const { data: files, error } = await admin
-      .from("state_files")
-      .select("sha256, mime_type, original_filename, file_size_bytes")
-      .eq("state_id", tipStateId)
-      .limit(20);
-    if (!error && files && files.length > 0) {
-      const tipFile = (
-        files as Array<{
-          sha256: string;
-          mime_type: string;
-          original_filename: string;
-          file_size_bytes: number;
-        }>
-      ).find(isCadTipFile);
-      if (tipFile?.sha256) {
-        tipReady = true;
-        tipFilename = tipFile.original_filename || "tip.cad";
+    if (tipStateId) {
+      const { data: files, error } = await admin
+        .from("state_files")
+        .select("sha256, mime_type, original_filename, file_size_bytes")
+        .eq("state_id", tipStateId)
+        .limit(20);
+      if (!error && files && files.length > 0) {
+        const tipFile = (
+          files as Array<{
+            sha256: string;
+            mime_type: string;
+            original_filename: string;
+            file_size_bytes: number;
+          }>
+        ).find(isCadTipFile);
+        if (tipFile?.sha256) {
+          tipReady = true;
+          tipFilename = tipFile.original_filename || "tip.cad";
+        }
       }
     }
   }

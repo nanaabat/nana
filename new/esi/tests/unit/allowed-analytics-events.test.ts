@@ -10,6 +10,9 @@ describe("allowed analytics events", () => {
     expect(ALLOWED_ANALYTICS_EVENTS.has("echo.seal")).toBe(true);
     expect(ALLOWED_ANALYTICS_EVENTS.has("echo.compare.on")).toBe(true);
     expect(ALLOWED_ANALYTICS_EVENTS.has("command.used")).toBe(true);
+    expect(ALLOWED_ANALYTICS_EVENTS.has("tip_cad.committed")).toBe(true);
+    expect(ALLOWED_ANALYTICS_EVENTS.has("tip_cad.failed")).toBe(true);
+    expect(ALLOWED_ANALYTICS_EVENTS.has("tip_cad.skipped")).toBe(true);
   });
 
   test("normalizeCommandName drops placeholders", () => {
