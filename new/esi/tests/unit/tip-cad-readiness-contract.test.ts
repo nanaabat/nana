@@ -48,6 +48,6 @@ describe("tip CAD readiness contract (web + Desk)", () => {
     const gate = deskOpenExactGate(readiness, false);
     expect(gate.downloadOk).toBe(false);
     expect(gate.openOk).toBe(false);
-    expect(tipCadBlockedMessage("Rhino", readiness.reason)).toContain("1.5.90");
+    expect(tipCadBlockedMessage("Rhino", readiness.reason)).toContain("1.5.91");
   });
 });

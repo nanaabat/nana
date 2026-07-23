@@ -50,7 +50,13 @@ public static class ViewportCaptureService
         }
 
         var png = CaptureActiveViewportPng(doc);
-        if (png == null || png.Length == 0) return;
+        if (png == null || png.Length == 0)
+        {
+            RhinoApp.InvokeOnUiThread(new Action(() =>
+                RhinoApp.WriteLine(
+                    "OOO: viewport still skipped - no active view bitmap (open a perspective viewport).")));
+            return;
+        }
 
         var capturedRecordId = recordId;
         var capturedLabel = label;
@@ -62,12 +68,13 @@ public static class ViewportCaptureService
                 await EsiPlatformClient.UploadViewportAsync(esiProjectId, capturedRecordId, pngCopy, capturedLabel)
                     .ConfigureAwait(false);
                 RhinoApp.InvokeOnUiThread(new Action(() =>
-                    OooLog.Debug($"OOO: Esi viewport synced ({capturedRecordId})")));
+                    RhinoApp.WriteLine(
+                        $"OOO: viewport still mirrored for Chronicle ({capturedRecordId}).")));
             }
             catch (Exception ex)
             {
                 RhinoApp.InvokeOnUiThread(new Action(() =>
-                    OooLog.Debug($"OOO: Esi viewport failed - {ex.Message}")));
+                    RhinoApp.WriteLine($"OOO: viewport still failed - {ex.Message}")));
             }
         });
     }

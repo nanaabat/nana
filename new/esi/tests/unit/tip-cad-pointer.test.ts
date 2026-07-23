@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { tipCadBlockedMessage } from "@/lib/ooo/tip-cad-pointer";
 
 describe("tipCadBlockedMessage", () => {
-  it("guides Save/Seal with Echo 1.5.90+ and state id", () => {
+  it("guides Save/Seal with Echo 1.5.91+ and state id", () => {
     const msg = tipCadBlockedMessage("Rhino", "no_tip_on_project");
-    expect(msg).toContain("Echo 1.5.90+");
+    expect(msg).toContain("Echo 1.5.91+");
     expect(msg).toContain("tip CAD mirrored");
     expect(msg).toContain("state id");
     expect(msg).not.toContain("—");
@@ -74,6 +74,6 @@ describe("chronicle open/download gate", () => {
       tipCadBlockedReason: "no_tip_on_project" as const,
     };
     await expect(downloadChronicleExactCad(frame)).rejects.toThrow(/not stored|Exact CAD/i);
-    await expect(openChronicleInCad(frame)).rejects.toThrow(/1\.5\.90/);
+    await expect(openChronicleInCad(frame)).rejects.toThrow(/1\.5\.91/);
   });
 });

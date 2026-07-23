@@ -525,17 +525,14 @@ public static class ConnectService
                     var headLabel = headEntry?.Label ?? "Connected";
                     ViewportCaptureService.UploadForRecord(doc, session, session.TimelineHead, headLabel);
 
-                    // Unlock Chronicle Download when the sheet is already on disk (no Write3dm).
+                    // Always mirror tip CAD: saved sheet = disk read; Untitled = Idle Write3dm.
                     var tipPath = ExistingSheetPath(doc.Path, session.ConnectedDocumentPath);
-                    if (!string.IsNullOrWhiteSpace(tipPath))
-                    {
-                        TipCadUploadService.UploadTipCadFireAndForget(
-                            session,
-                            doc: null,
-                            session.SyncedRecordId ?? session.TimelineHead,
-                            VaultTitleFromDocument(doc),
-                            preferSavedSheetPath: tipPath);
-                    }
+                    TipCadUploadService.UploadTipCadFireAndForget(
+                        session,
+                        doc,
+                        session.SyncedRecordId ?? session.TimelineHead,
+                        VaultTitleFromDocument(doc),
+                        preferSavedSheetPath: tipPath);
                 }
 
                 OooLog.Debug($"OOO: viewport + title sync -> {esiProjectId}");
