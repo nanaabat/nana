@@ -10,6 +10,8 @@ describe("EchoSetup payload ASCII safety", () => {
     expect(ps1).toContain("Disable-StaleYakEchoPackage");
     expect(ps1).toContain("echo.retired-");
     expect(ps1).toContain("Cleared $scope OOO_API localhost override");
+    expect(ps1).toContain("Save-EchoHostProfile");
+    expect(ps1).toContain("activeProfile");
     expect(ps1).toMatch(/LoadMode \/t REG_DWORD \/d 1/);
     expect(ps1).not.toMatch(/LoadMode \/t REG_DWORD \/d 2/);
     expect(ps1).not.toMatch(/LoadMode \/t REG_DWORD \/d 0/);

@@ -2,6 +2,10 @@ import { getCurrentUser, getServerAccessToken, getServerRefreshToken } from "@/l
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { requireOooBetaAccess } from "@/lib/billing/require-ooo-beta-access";
 import { env } from "@/config/env";
+import {
+  buildEchoProfilePersistPsFragment,
+  resolveEchoProfileId,
+} from "@/lib/echo/echo-host-profiles";
 import { buildEchoSetupCmd, buildFullInstallScript } from "@/lib/rhino/install-script";
 import {
   ECHO_SETUP_VERSION,
@@ -16,18 +20,27 @@ function buildSetupScript(
   refreshToken?: string | null,
   oooEndpoint?: string | null,
 ): string {
+  const profileId = resolveEchoProfileId(appUrl);
   const config = {
     appUrl,
     accessToken,
     ...(refreshToken ? { refreshToken } : {}),
     ...(oooEndpoint ? { ooo_endpoint: oooEndpoint } : {}),
+    activeProfile: profileId,
   };
-  return `# Esi → Echo setup (generated)
-$dir = Join-Path $env:USERPROFILE ".esi"
-New-Item -ItemType Directory -Force -Path $dir | Out-Null
-@'
-${JSON.stringify(config, null, 2)}
-'@ | Set-Content -Path (Join-Path $dir "config.json") -Encoding UTF8
+  const safeAppUrl = appUrl.replace(/'/g, "''");
+  return `# Esi -> Echo setup (generated)
+$esiDir = Join-Path $env:USERPROFILE ".esi"
+New-Item -ItemType Directory -Force -Path $esiDir | Out-Null
+${buildEchoProfilePersistPsFragment()}
+$AppUrl = '${safeAppUrl}'
+$table = @{
+  appUrl = $AppUrl
+  accessToken = '${accessToken.replace(/'/g, "''")}'
+}
+${refreshToken ? `$table.refreshToken = '${refreshToken.replace(/'/g, "''")}'` : ""}
+${oooEndpoint ? `$table.ooo_endpoint = '${oooEndpoint.replace(/'/g, "''")}'` : ""}
+Save-EchoHostProfile $table $AppUrl
 Write-Host "Echo authorized (refreshToken: ${refreshToken ? "yes" : "NO - re-download while signed in"}). Open Rhino - History resumes without wiping on reconnect."
 `;
 }
@@ -38,12 +51,14 @@ function buildConfigJson(
   refreshToken?: string | null,
   oooEndpoint?: string | null,
 ): string {
+  const profileId = resolveEchoProfileId(appUrl);
   return JSON.stringify(
     {
       appUrl,
       accessToken,
       ...(refreshToken ? { refreshToken } : {}),
       ...(oooEndpoint ? { ooo_endpoint: oooEndpoint } : {}),
+      activeProfile: profileId,
     },
     null,
     2,

@@ -1,8 +1,9 @@
 /**
- * ORWD Setup — separate from Echo Setup.
+ * ORWD Setup - separate from Echo Setup.
  * Recommends Echo for warm memory; does not hard-require Echo to enable ORWD.
  */
 
+import { buildEchoProfilePersistPsFragment } from "@/lib/echo/echo-host-profiles";
 import { ORWD_SETUP_VERSION } from "@/lib/rhino/orwd-setup-version";
 import { OOO_ORWD_SETUP_CONFIG_BASENAME } from "@/lib/ooo/orwd-setup-model";
 
@@ -75,7 +76,7 @@ $esiDir = Join-Path $env:USERPROFILE ".esi"
 $installDir = Join-Path $env:ProgramData "Esi\\Echo"
 New-Item -ItemType Directory -Force -Path $esiDir | Out-Null
 
-$configPath = Join-Path $esiDir "config.json"
+${buildEchoProfilePersistPsFragment()}
 $config = @{
   appUrl = $AppUrl
   accessToken = $Token
@@ -85,8 +86,7 @@ try {
   $session = Invoke-RestMethod -Uri "$AppUrl/api/ooo/session" -Headers $script:AuthHeaders -UseBasicParsing -TimeoutSec 30
   if ($session.ooo_endpoint) { $config.ooo_endpoint = $session.ooo_endpoint }
 } catch {}
-$config | ConvertTo-Json | Set-Content -Path $configPath -Encoding UTF8
-Write-Host "  [OK] Wrote ~/.esi/config.json (CAD auth)" -ForegroundColor Green
+Save-EchoHostProfile $config $AppUrl
 
 function Test-EsiForRhinoInstalled([string]$Major) {
   try {

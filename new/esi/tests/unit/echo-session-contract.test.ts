@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ECHO_LOCAL_PROFILES_DIR_RELATIVE,
   ECHO_SESSION_CONFIG_KEYS,
   ECHO_SESSION_CONTRACT_VERSION,
   ECHO_SESSION_LAW_SUMMARY,
@@ -16,8 +17,11 @@ describe("Echo session contract (Law 8)", () => {
     expect(ECHO_SESSION_REFRESH_PATH).toBe("/api/desktop/auth/refresh");
   });
 
-  it("requires refreshToken in local config schema", () => {
+  it("requires refreshToken and activeProfile in local config schema", () => {
     expect(ECHO_SESSION_CONFIG_KEYS).toContain("refreshToken");
+    expect(ECHO_SESSION_CONFIG_KEYS).toContain("activeProfile");
+    expect(ECHO_LOCAL_PROFILES_DIR_RELATIVE).toBe(".esi/profiles");
     expect(ECHO_SESSION_LAW_SUMMARY.toLowerCase()).toContain("no expiration");
+    expect(ECHO_SESSION_LAW_SUMMARY.toLowerCase()).toContain("profiles");
   });
 });

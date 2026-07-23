@@ -1,5 +1,6 @@
 /** One-click Echo setup for Rhino 7/8 on Windows (authorize + install plugin). */
 
+import { buildEchoProfilePersistPsFragment } from "@/lib/echo/echo-host-profiles";
 import { ECHO_SETUP_VERSION } from "@/lib/rhino/echo-setup-version";
 
 export function buildFullInstallScript(
@@ -97,6 +98,7 @@ function Remove-ExtraRhinoBundleFiles([string]$Dir) {
     Remove-Item -Force -ErrorAction SilentlyContinue
 }
 New-Item -ItemType Directory -Force -Path $esiDir | Out-Null
+${buildEchoProfilePersistPsFragment()}
 $config = @{
   appUrl = $AppUrl
   accessToken = $Token
@@ -111,8 +113,7 @@ try {
 } catch {
   Write-Host "  Note: could not prefetch cloud endpoint (OooConnect will resolve it)" -ForegroundColor Yellow
 }
-$config | ConvertTo-Json | Set-Content -Path (Join-Path $esiDir "config.json") -Encoding UTF8
-Write-Host "  [OK] Authorized this PC for Esi sync" -ForegroundColor Green
+Save-EchoHostProfile $config $AppUrl
 if ($RefreshToken) {
   Write-Host "  [OK] refreshToken saved - Rhino can renew session after long idle" -ForegroundColor Green
 } else {

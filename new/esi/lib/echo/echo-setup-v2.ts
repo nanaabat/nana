@@ -4,6 +4,7 @@
  */
 
 import { ECHO_SETUP_V2_VERSION } from "@/lib/echo/echo-setup-v2-version";
+import { buildEchoProfilePersistPsFragment } from "@/lib/echo/echo-host-profiles";
 import { ILLUSTRATOR_PLUGIN_INSTALL_PS } from "@/lib/illustrator/install-plugin-powershell";
 
 function psEscape(s: string): string {
@@ -151,6 +152,7 @@ if (-not (Ensure-EchoAccessToken)) { exit 1 }
 
 $esiDir = Join-Path $env:USERPROFILE ".esi"
 New-Item -ItemType Directory -Force -Path $esiDir | Out-Null
+${buildEchoProfilePersistPsFragment()}
 $config = @{ appUrl = $AppUrl; accessToken = $Token }
 if ($RefreshToken) { $config.refreshToken = $RefreshToken }
 try {
@@ -160,8 +162,7 @@ try {
     Write-Host "  Echo cloud: $($session.ooo_endpoint)" -ForegroundColor Cyan
   }
 } catch {}
-$config | ConvertTo-Json | Set-Content -Path (Join-Path $esiDir "config.json") -Encoding UTF8
-Write-Host "  [OK] Authorized ~/.esi/config.json" -ForegroundColor Green
+Save-EchoHostProfile $config $AppUrl
 try {
   [Environment]::SetEnvironmentVariable("OOO_MVP1B", "1", "User")
 } catch {}
