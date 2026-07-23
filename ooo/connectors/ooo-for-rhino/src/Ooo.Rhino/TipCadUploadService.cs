@@ -80,9 +80,11 @@ internal static class TipCadUploadService
         // Fast path: sheet already on disk. Prefer stamped bytes when disk tip lacks identity.
         if (!string.IsNullOrWhiteSpace(sheetPath))
         {
-            var filenameHint = ConnectService.VaultTitleFromDocument(doc)
-                ?? Path.GetFileName(sheetPath!)
-                ?? "tip.3dm";
+            // Prefer on-disk filename WITH .3dm. Never use VaultTitleFromDocument here:
+            // that strips the extension and Chronicle Download saved as Type: File (BAA).
+            var filenameHint = EnsureTipCadFilename(
+                Path.GetFileName(sheetPath!),
+                doc);
             if (doc is not null && !FileHasVaultIdentity(sheetPath!, session.ProjectId!))
             {
                 var stamped = TryExportStampedTip(doc, session.ProjectId!);
@@ -245,16 +247,35 @@ internal static class TipCadUploadService
         var title = ConnectService.VaultTitleFromDocument(doc)?.Trim();
         if (string.IsNullOrWhiteSpace(title)
             || string.Equals(title, "Untitled", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(title, "(unsaved)", StringComparison.OrdinalIgnoreCase))
+            || string.Equals(title, "(unsaved)", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(title, "Untitled vault", StringComparison.OrdinalIgnoreCase))
         {
             return "Untitled.3dm";
         }
 
+        return EnsureTipCadFilename(title, doc);
+    }
+
+    /// <summary>Chronicle Download needs a real extension (Windows "Type: File" otherwise).</summary>
+    private static string EnsureTipCadFilename(string? hint, RhinoDoc? doc)
+    {
+        var name = (hint ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(name)
+            && doc is not null
+            && !string.IsNullOrWhiteSpace(doc.Path))
+        {
+            name = Path.GetFileName(doc.Path) ?? "";
+        }
+        if (string.IsNullOrWhiteSpace(name))
+            name = "tip.3dm";
         foreach (var c in Path.GetInvalidFileNameChars())
-            title = title!.Replace(c, '_');
-        if (!title!.EndsWith(".3dm", StringComparison.OrdinalIgnoreCase))
-            title += ".3dm";
-        return title;
+            name = name.Replace(c, '_');
+        name = name.Trim().TrimStart('.');
+        if (string.IsNullOrWhiteSpace(name))
+            name = "tip.3dm";
+        if (!Path.HasExtension(name))
+            name += ".3dm";
+        return name;
     }
 
     private static string UntitledFingerprint(RhinoDoc doc, string? recordId)
@@ -282,9 +303,11 @@ internal static class TipCadUploadService
         }
 
         var sessionEsi = session.EsiProjectId;
-        var filename = string.IsNullOrWhiteSpace(filenameHint)
-            ? (Path.GetFileName(sheetPath) ?? "tip.3dm")
-            : filenameHint.Trim();
+        var filename = EnsureTipCadFilename(
+            string.IsNullOrWhiteSpace(filenameHint)
+                ? Path.GetFileName(sheetPath)
+                : filenameHint.Trim(),
+            doc: null);
         var record = string.IsNullOrWhiteSpace(recordId) ? null : recordId!.Trim();
         var msg = string.IsNullOrWhiteSpace(label)
             ? $"Tip CAD {filename}"
