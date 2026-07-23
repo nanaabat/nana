@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net.Http;
 using Ooo.Client;
 using Rhino;
 using Rhino.DocObjects;
@@ -59,20 +60,84 @@ internal static class TimelineRepair
 
         if (creates.Count == 0) return null;
 
+        var writeTimeline = TimelineFamily.IsRoot(session.TimelineId)
+            || string.IsNullOrWhiteSpace(session.KnifeFromHostPath)
+            ? TimelineFamily.RootTimelineId
+            : session.TimelineId;
+        var tip = IdRemapStore.ResolveRecord(projectId, predecessor);
+        if (string.IsNullOrWhiteSpace(tip)
+            || tip.StartsWith("rec_local_", StringComparison.Ordinal))
+        {
+            tip = ResolveCoreTip(client, projectId, writeTimeline) ?? predecessor;
+        }
+
         var recordId = RecordBuilder.MintRecordId();
         var payload = RecordBuilder.SpatialBatch(
             projectId,
             recordId,
-            predecessor,
+            tip!,
             Array.Empty<RecordBuilder.SpatialMovePayload>(),
             creates,
             Array.Empty<string>(),
             Array.Empty<RecordBuilder.MaterialChangePayload>(),
             label,
             session.Actor,
-            timeline: session.TimelineId);
+            timeline: writeTimeline);
 
-        var resp = client.SubmitRecordAsync(projectId, payload).GetAwaiter().GetResult();
+        SubmitRecordResponse resp;
+        try
+        {
+            resp = client.SubmitRecordAsync(projectId, payload).GetAwaiter().GetResult();
+        }
+        catch (HttpRequestException ex)
+            when (ex.Message.IndexOf("409", StringComparison.Ordinal) >= 0
+                  || ex.Message.IndexOf("Conflict", StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            // Stale / local-only predecessor: rebase once onto live Core tip (Solo stays on main).
+            var freshTip = ResolveCoreTip(client, projectId, writeTimeline);
+            if (string.IsNullOrWhiteSpace(freshTip)
+                || string.Equals(freshTip, tip, StringComparison.Ordinal))
+                throw;
+
+            recordId = RecordBuilder.MintRecordId();
+            payload = RecordBuilder.SpatialBatch(
+                projectId,
+                recordId,
+                freshTip!,
+                Array.Empty<RecordBuilder.SpatialMovePayload>(),
+                creates,
+                Array.Empty<string>(),
+                Array.Empty<RecordBuilder.MaterialChangePayload>(),
+                label,
+                session.Actor,
+                timeline: writeTimeline);
+            resp = client.SubmitRecordAsync(projectId, payload).GetAwaiter().GetResult();
+            RhinoApp.WriteLine(
+                $"OOO: rebased baseline repair onto tip {BranchService.ShortRecordId(freshTip)}.");
+        }
+
+        if (resp.Concurrent && !string.IsNullOrWhiteSpace(resp.OriginalTimelineHead))
+        {
+            // Solo: never adopt tl_concurrent_*; retry once on original tip.
+            var freshTip = resp.OriginalTimelineHead!;
+            recordId = RecordBuilder.MintRecordId();
+            payload = RecordBuilder.SpatialBatch(
+                projectId,
+                recordId,
+                freshTip,
+                Array.Empty<RecordBuilder.SpatialMovePayload>(),
+                creates,
+                Array.Empty<string>(),
+                Array.Empty<RecordBuilder.MaterialChangePayload>(),
+                label,
+                session.Actor,
+                timeline: writeTimeline);
+            resp = client.SubmitRecordAsync(projectId, payload).GetAwaiter().GetResult();
+            if (resp.Concurrent)
+                throw new InvalidOperationException(
+                    "baseline repair hit concurrent tip twice; skip and stay on main");
+        }
+
         foreach (var guid in repairedGuids)
         {
             var obj = doc.Objects.FindId(guid);
@@ -83,8 +148,32 @@ internal static class TimelineRepair
 
         LearningJournal.RecordRepair(label, repairedGuids.Count);
         RhinoApp.WriteLine(
-            $"OOO: learned {repairedGuids.Count} object(s) into history — {label} (head {resp.TimelineHead})");
+            $"OOO: learned {repairedGuids.Count} object(s) into history - {label} (head {resp.TimelineHead})");
         return resp.TimelineHead;
+    }
+
+    private static string? ResolveCoreTip(OooHttpClient client, string projectId, string timelineId)
+    {
+        try
+        {
+            var hist = client.GetHistoryAsync(projectId, timelineId).GetAwaiter().GetResult();
+            return string.IsNullOrWhiteSpace(hist.TimelineHead) ? null : hist.TimelineHead;
+        }
+        catch
+        {
+            try
+            {
+                var project = client.GetProjectAsync(projectId).GetAwaiter().GetResult();
+                return project.Timelines
+                    .FirstOrDefault(t => string.Equals(t.Id, timelineId, StringComparison.Ordinal))
+                    ?.Head
+                    ?? project.Timelines.FirstOrDefault()?.Head;
+            }
+            catch
+            {
+                return null;
+            }
+        }
     }
 
     /// <summary>
