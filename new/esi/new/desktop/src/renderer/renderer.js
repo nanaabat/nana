@@ -1871,11 +1871,13 @@ async function fetchTipCadReadinessForProject(projectId) {
     const tipStateId = String(data.tip_state_id || data.tipStateId || "").trim();
     const tipReady = Boolean(data.tip_ready ?? data.tipReady) && Boolean(tipStateId);
     const oooVaultId = String(data.ooo_vault_id || data.oooVaultId || data.vaultId || "").trim();
+    const vaultBind = data.vault_bind || data.vaultBind || null;
     return {
       tipReady,
       tipStateId: tipStateId || null,
       tipFilename: String(data.tip_filename || data.tipFilename || "").trim() || null,
-      oooVaultId: oooVaultId || null,
+      oooVaultId: String(vaultBind?.vault_id || oooVaultId || "").trim() || null,
+      vaultBind: vaultBind && typeof vaultBind === "object" ? vaultBind : null,
       reason: String(data.reason || (tipReady ? "ready" : "no_tip_on_project")),
     };
   } catch {
@@ -1884,7 +1886,7 @@ async function fetchTipCadReadinessForProject(projectId) {
 }
 
 /** Write .ooo/<filename>.json beside a downloaded tip so Rhino OooConnect rejoins the vault. */
-async function writeOooVaultAnchorBesideFile(fullPath, oooVaultId, esiProjectId) {
+async function writeOooVaultAnchorBesideFile(fullPath, oooVaultId, esiProjectId, options = {}) {
   const api = window.esiDesktopApi;
   if (!api?.writeBinaryFileInFolder || !fullPath || !oooVaultId) return false;
   const normalized = String(fullPath).replace(/\\/g, "/");
@@ -1897,13 +1899,16 @@ async function writeOooVaultAnchorBesideFile(fullPath, oooVaultId, esiProjectId)
   const esiUrl = esiProjectId
     ? `${String(state.apiBase || state.appUrl || "https://tryesi.com").replace(/\/+$/, "")}/projects/${esiProjectId}`
     : null;
+  const endpoint =
+    String(options.oooEndpoint || "").trim() || "https://ooo-esi-main.onrender.com";
   const anchor = {
     vault_id: String(oooVaultId).trim(),
-    ooo_endpoint: "https://ooo-esi-main.onrender.com",
+    ooo_endpoint: endpoint,
     protocol: "1.0.0-mvp",
     engine_profile_id: "OOO-ECHO-r1",
     esi_project_url: esiUrl,
     host_path: hostPath,
+    fork_rebind: options.forkRebind ? true : undefined,
   };
   const relativePath = `.ooo/${fileName}.json`;
   const json = `${JSON.stringify(anchor, null, 2)}\n`;
@@ -1977,7 +1982,7 @@ async function handleChronicleOpenExactCad(frame, options = {}) {
 
   if (el) {
     el.textContent =
-      "No exact file on Desk yet. In Rhino (Echo 1.5.93+): Seal once, wait for Chronicle ready (file + still), then refresh Chronicle.";
+      "No exact file on Desk yet. In Rhino (Echo 1.5.95+): Seal once, wait for Chronicle ready (file + still), then refresh Chronicle.";
   }
 }
 
@@ -10917,6 +10922,7 @@ async function openForkTipCad(projectId, tipStateId, filenameHint, options = {})
   try {
     let name = String(filenameHint || "").trim();
     let downloadUrl = null;
+    let vaultBindFromDownload = null;
     const metaRes = await apiFetch(`/api/states/${tipStateId}/download?format=json`, {
       method: "GET",
     });
@@ -10924,6 +10930,7 @@ async function openForkTipCad(projectId, tipStateId, filenameHint, options = {})
       const meta = await metaRes.json().catch(() => ({}));
       if (meta?.url) downloadUrl = String(meta.url);
       if (!name && meta?.filename) name = String(meta.filename).trim();
+      vaultBindFromDownload = meta?.vault_bind || meta?.vaultBind || null;
     }
     const res = downloadUrl
       ? await fetch(downloadUrl)
@@ -10956,12 +10963,21 @@ async function openForkTipCad(projectId, tipStateId, filenameHint, options = {})
     }
     if (!write?.ok) return false;
     const full = write.filePath || write.fullPath || write.path || null;
-    // Dual-laptop: write vault anchor beside tip so Rhino OooConnect rejoins Chronicle.
+    // Dual-laptop / Fork: write vault anchor beside tip so Rhino OooConnect rejoins the right vault.
     if (full) {
       const readiness = await fetchTipCadReadinessForProject(projectId);
-      const vaultId = readiness?.oooVaultId || null;
+      const bind =
+        vaultBindFromDownload && typeof vaultBindFromDownload === "object"
+          ? vaultBindFromDownload
+          : readiness?.vaultBind || null;
+      const vaultId =
+        String(bind?.vault_id || readiness?.oooVaultId || "").trim() || null;
+      const oooEndpoint = String(bind?.ooo_endpoint || "").trim() || null;
       if (vaultId) {
-        await writeOooVaultAnchorBesideFile(full, vaultId, projectId).catch(() => false);
+        await writeOooVaultAnchorBesideFile(full, vaultId, projectId, {
+          oooEndpoint,
+          forkRebind: Boolean(bind?.fork_rebind),
+        }).catch(() => false);
       }
     }
     if (openAfter && full && window.esiDesktopApi?.openPathInShell) {

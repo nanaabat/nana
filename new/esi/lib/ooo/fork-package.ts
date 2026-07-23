@@ -4,6 +4,7 @@
  */
 
 import { DESIGN_LICENSES } from "@/lib/constants/project-create";
+import { defaultOooEndpointForApp } from "@/lib/ooo/vault-bind";
 
 export const FORK_PACKAGE_SCHEMA_VERSION = 1 as const;
 
@@ -176,9 +177,13 @@ export function assembleForkPackage(input: {
     geometry_pool_hashes: input.host.geometry_pool_hashes ?? [],
     vault_anchor: {
       vault_id: input.childVaultId,
-      protocol: "ooo/v1",
+      protocol: "1.0.0-mvp",
+      engine_profile_id: "OOO-ECHO-r1",
       tip_record_id: input.host.tip_record_id,
       host_tool: input.host.host_tool,
+      fork_rebind: true,
+      // Desk / Rhino OooConnect use this when Download ships the companion sidecar.
+      ooo_endpoint: defaultOooEndpointForApp(),
     },
     license_snapshot: input.license_snapshot ?? null,
     credit: input.credit ?? null,

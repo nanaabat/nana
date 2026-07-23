@@ -30,10 +30,15 @@ describe("Chronicle Download + Open (web)", () => {
 
   it("Download exact opens state download when canDownload", async () => {
     const open = vi.fn();
-    vi.stubGlobal("window", { open });
+    vi.stubGlobal("window", { open, setTimeout: (fn: () => void) => { fn(); return 0 as unknown as number; } });
     await downloadChronicleExactCad(tipFrame());
     expect(open).toHaveBeenCalledWith(
       "/api/states/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/download",
+      "_blank",
+      "noopener,noreferrer",
+    );
+    expect(open).toHaveBeenCalledWith(
+      "/api/states/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/download?format=vault-bind",
       "_blank",
       "noopener,noreferrer",
     );
@@ -41,11 +46,22 @@ describe("Chronicle Download + Open (web)", () => {
 
   it("Open in CAD uses same download path when tip ready", async () => {
     const open = vi.fn();
-    vi.stubGlobal("window", { open });
+    vi.stubGlobal("window", {
+      open,
+      setTimeout: (fn: () => void) => {
+        fn();
+        return 0 as unknown as number;
+      },
+    });
     const msg = await openChronicleInCad(tipFrame());
     expect(open).toHaveBeenCalled();
+    expect(open).toHaveBeenCalledWith(
+      "/api/states/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/download?format=vault-bind",
+      "_blank",
+      "noopener,noreferrer",
+    );
     expect(msg).toMatch(/Saved house\.3dm/);
-    expect(msg).toMatch(/Rhino/);
+    expect(msg).toMatch(/vault bind/);
   });
 
   it("click-time tip readiness unlocks Download when frame.canDownload is false", async () => {
@@ -60,7 +76,13 @@ describe("Chronicle Download + Open (web)", () => {
         reason: "ready",
       }),
     });
-    vi.stubGlobal("window", { open });
+    vi.stubGlobal("window", {
+      open,
+      setTimeout: (fn: () => void) => {
+        fn();
+        return 0 as unknown as number;
+      },
+    });
     vi.stubGlobal("fetch", fetchMock);
     await downloadChronicleExactCad(
       tipFrame({
@@ -76,6 +98,11 @@ describe("Chronicle Download + Open (web)", () => {
     );
     expect(open).toHaveBeenCalledWith(
       "/api/states/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/download",
+      "_blank",
+      "noopener,noreferrer",
+    );
+    expect(open).toHaveBeenCalledWith(
+      "/api/states/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/download?format=vault-bind",
       "_blank",
       "noopener,noreferrer",
     );

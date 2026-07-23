@@ -29,6 +29,7 @@
     "smoke:growth-metadata": "node scripts/smoke-growth-metadata.mjs",
     "smoke:studio-chronicle": "node scripts/smoke-studio-chronicle.mjs",
     "guardrails:chronicle": "node scripts/assert-chronicle-schema-fallbacks.mjs && vitest run tests/unit/schema-compat.test.ts",
+    "guardrails:modeling-lag": "node scripts/assert-modeling-zero-lag-tip.mjs",
     "guardrails:rsc-cookies": "node scripts/assert-no-rsc-cookie-set.mjs",
     "promote:check": "node scripts/promote-parity-check.mjs",
     "release:train-check": "node scripts/check-staging-contains-main.mjs",

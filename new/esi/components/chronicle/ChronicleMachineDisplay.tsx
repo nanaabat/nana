@@ -183,6 +183,7 @@ export function ChronicleMachineDisplay({
             tip_state_id: null,
             tip_filename: null,
             project_id: projectId,
+            ooo_vault_id: null,
             reason: "no_tip_on_project",
           });
         }

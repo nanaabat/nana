@@ -96,16 +96,35 @@ public sealed class VaultAnchor
 
         var perFilePath = ConfigPathForDocument(documentPath);
         if (perFilePath is not null && File.Exists(perFilePath))
-            return TryLoadFromPath(documentPath, perFilePath, out anchor);
+            return TryLoadFromPath(documentPath, perFilePath, requireHostPathMatch: true, out anchor);
+
+        // Browser Download companion: tip.3dm.ooo.json beside the CAD file (no host_path yet).
+        var companionPath = CompanionBindPathForDocument(documentPath);
+        if (companionPath is not null && File.Exists(companionPath))
+            return TryLoadFromPath(documentPath, companionPath, requireHostPathMatch: false, out anchor);
 
         var legacyPath = LegacyConfigPathForDocument(documentPath);
         if (legacyPath is not null && File.Exists(legacyPath))
-            return TryLoadFromPath(documentPath, legacyPath, out anchor);
+            return TryLoadFromPath(documentPath, legacyPath, requireHostPathMatch: true, out anchor);
 
         return false;
     }
 
-    private static bool TryLoadFromPath(string documentPath, string path, out VaultAnchor anchor)
+    /// <summary>Web Download vault-bind companion: <c>{docDir}/{fileName}.ooo.json</c>.</summary>
+    public static string? CompanionBindPathForDocument(string? documentPath)
+    {
+        if (string.IsNullOrWhiteSpace(documentPath)) return null;
+        var dir = Path.GetDirectoryName(documentPath);
+        var fileName = Path.GetFileName(documentPath);
+        if (string.IsNullOrEmpty(dir) || string.IsNullOrEmpty(fileName)) return null;
+        return Path.Combine(dir, fileName + ".ooo.json");
+    }
+
+    private static bool TryLoadFromPath(
+        string documentPath,
+        string path,
+        bool requireHostPathMatch,
+        out VaultAnchor anchor)
     {
         anchor = new VaultAnchor();
         try
@@ -113,7 +132,16 @@ public sealed class VaultAnchor
             var json = File.ReadAllText(path);
             var parsed = JsonSerializer.Deserialize<VaultAnchor>(json, JsonOptions);
             if (parsed is null || string.IsNullOrWhiteSpace(parsed.VaultId)) return false;
-            if (!HostPathsEqual(parsed.HostPath, documentPath)) return false;
+            if (requireHostPathMatch)
+            {
+                if (!HostPathsEqual(parsed.HostPath, documentPath)) return false;
+            }
+            else if (!string.IsNullOrWhiteSpace(parsed.HostPath)
+                     && !HostPathsEqual(parsed.HostPath, documentPath))
+            {
+                // Companion with a different host_path is stale.
+                return false;
+            }
             anchor = parsed;
             return true;
         }
