@@ -27,6 +27,7 @@
         --bg-elevated: #1f1f1f;
         --bg-surface: #262626;
         --bg-hover: #2d2d2d;
+        --bg-active: #333333;
         --border: rgba(255, 255, 255, 0.065);
         --border-strong: rgba(255, 255, 255, 0.12);
         --border-focus: rgba(255, 255, 255, 0.22);
@@ -1123,50 +1124,89 @@
         background: var(--bg-hover);
         color: var(--text);
       }
-      .account-nav-stack {
-        display: flex;
-        flex-direction: column;
-        gap: 0;
-        padding: 2px 8px 4px;
-      }
-      .account-nav-btn {
+      .account-repos-head {
         display: flex;
         align-items: center;
+        justify-content: space-between;
         gap: 8px;
-        width: 100%;
-        padding: 5px 8px;
+        padding: 4px 10px 6px;
+        min-height: 28px;
+      }
+      .account-repos-title {
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: var(--text);
+        line-height: 1.2;
+      }
+      .account-repos-tools {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        flex-shrink: 0;
+      }
+      .account-repos-tool {
+        width: 26px;
+        height: 26px;
         border: none;
         border-radius: 6px;
         background: transparent;
-        color: var(--text);
-        font-size: 13px;
-        font-weight: 400;
-        font-family: inherit;
+        color: var(--muted);
         cursor: pointer;
-        transition: background 0.12s ease;
-        text-align: left;
-        line-height: 1.35;
-      }
-      .account-nav-btn:hover {
-        background: var(--bg-hover);
-      }
-      .account-nav-icon {
-        width: 14px;
-        height: 14px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        color: var(--muted);
-        flex-shrink: 0;
+        padding: 0;
+        transition: background 0.12s ease, color 0.12s ease;
       }
-      .account-nav-icon svg {
+      .account-repos-tool:hover:not(:disabled) {
+        background: var(--bg-hover);
+        color: var(--text);
+      }
+      .account-repos-tool:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+      .account-repos-tool svg {
         display: block;
         width: 14px;
         height: 14px;
       }
+      .account-repos-tool.is-loading {
+        animation: account-refresh-spin 0.85s linear infinite;
+      }
+      .account-workspace-label {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 2px 12px 8px;
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 500;
+        letter-spacing: -0.01em;
+        min-width: 0;
+      }
+      .account-workspace-ico {
+        width: 14px;
+        height: 14px;
+        color: var(--muted);
+        flex-shrink: 0;
+        display: inline-flex;
+      }
+      .account-workspace-ico svg {
+        display: block;
+        width: 14px;
+        height: 14px;
+      }
+      .account-workspace-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
       .account-search-wrap {
         position: relative;
-        padding: 2px 8px 6px;
+        padding: 0 10px 8px;
       }
       .account-search-wrap[hidden] {
         display: none !important;
@@ -1182,7 +1222,8 @@
       .tm-list--rail {
         display: flex;
         flex-direction: column;
-        gap: 0;
+        gap: 1px;
+        padding: 0 6px 4px;
       }
       .tm-vault {
         border-radius: 6px;
@@ -1192,7 +1233,7 @@
         align-items: center;
         gap: 6px;
         width: 100%;
-        padding: 4px 6px;
+        padding: 5px 8px;
         border: none;
         border-radius: 6px;
         background: transparent;
@@ -1200,27 +1241,30 @@
         font: inherit;
         text-align: left;
         cursor: pointer;
-        min-height: 26px;
+        min-height: 28px;
       }
       .tm-vault-row:hover {
-        background: rgba(255, 255, 255, 0.04);
+        background: var(--bg-hover);
       }
       .tm-vault.is-active > .tm-vault-row {
-        background: rgba(255, 255, 255, 0.08);
+        background: var(--bg-active, rgba(128, 128, 128, 0.18));
+        color: var(--text);
+      }
+      .tm-vault.is-active > .tm-vault-row .tm-vault-title {
+        color: var(--text);
+        font-weight: 500;
       }
       .tm-vault-chev {
-        width: 12px;
+        width: 10px;
         color: var(--dim);
         flex-shrink: 0;
         font-size: 9px;
         line-height: 1;
+        opacity: 0;
       }
-      .tm-vault-ico {
-        width: 14px;
-        color: var(--muted);
-        flex-shrink: 0;
-        font-size: 12px;
-        line-height: 1;
+      .tm-vault-row:hover .tm-vault-chev,
+      .tm-vault.is-open > .tm-vault-row .tm-vault-chev {
+        opacity: 1;
       }
       .tm-vault-title {
         flex: 1;
@@ -1405,13 +1449,17 @@
       .account-scroll {
         flex: 1;
         overflow: auto;
-        padding: 2px 8px 8px;
+        padding: 0 0 8px;
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 6px;
         min-height: 0;
         scrollbar-width: none;
         -ms-overflow-style: none;
+      }
+      .account-scroll .account-tm-head {
+        padding: 0 12px;
+        margin-bottom: 4px;
       }
       .account-scroll::-webkit-scrollbar {
         width: 0;
@@ -12429,29 +12477,29 @@
             </a>
             <button type="button" class="account-close-btn no-drag" id="btnCloseAccountSidebar" aria-label="Close sidebar">×</button>
           </div>
-          <div class="account-nav-stack no-drag">
-            <button type="button" class="account-nav-btn" id="btnSidebarNewVault" title="New vault">
-              <span class="account-nav-icon" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 4.5h10v8.2a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4.5Z" stroke="currentColor" stroke-width="1.2"/><path d="M5.5 4.5V3.8a1.3 1.3 0 0 1 1.3-1.3h2.4A1.3 1.3 0 0 1 10.5 3.8v.7M8 7.2v4M6 9.2h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
-              </span>
-              <span>New vault</span>
-            </button>
-            <button type="button" class="account-nav-btn" id="btnSidebarSearchFocus" title="Search vaults">
-              <span class="account-nav-icon" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="4.2" stroke="currentColor" stroke-width="1.2"/><path d="M10.2 10.2 13 13" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
-              </span>
-              <span>Search</span>
-            </button>
-            <button type="button" class="account-nav-btn" id="btnSidebarNewCommit" title="New commit">
-              <span class="account-nav-icon" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3.5 12.5 11.2 4.8a1.2 1.2 0 0 1 1.7 0l.3.3a1.2 1.2 0 0 1 0 1.7L5.5 14.5H3.5v-2Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
-              </span>
-              <span>New commit</span>
-            </button>
+          <div class="account-repos-head no-drag">
+            <div class="account-repos-title">Vaults</div>
+            <div class="account-repos-tools">
+              <button type="button" class="account-repos-tool" id="btnSidebarSearchFocus" title="Search vaults" aria-label="Search vaults">
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.2" stroke="currentColor" stroke-width="1.2"/><path d="M10.2 10.2 13 13" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+              </button>
+              <button type="button" class="account-repos-tool" id="btnRefreshProjects" title="Refresh vaults from web API" aria-label="Refresh vaults">
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 5.2h2.4V2.8M13 10.8h-2.4v2.4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.1 4.2a5.2 5.2 0 0 1 8.4 2.1M11.9 11.8a5.2 5.2 0 0 1-8.4-2.1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+              </button>
+              <button type="button" class="account-repos-tool" id="btnSidebarNewVault" title="New vault" aria-label="New vault">
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.8 5.2h10.4v7.1a1 1 0 0 1-1 1H3.8a1 1 0 0 1-1-1V5.2Z" stroke="currentColor" stroke-width="1.2"/><path d="M5.2 5.2V4a1.4 1.4 0 0 1 1.4-1.4h2.8A1.4 1.4 0 0 1 10.8 4v1.2M8 7.6v3.6M6.2 9.4h3.6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+              </button>
+            </div>
           </div>
           <div class="account-search-wrap" id="accountSearchWrap" hidden>
             <span class="account-search-glyph" aria-hidden="true">⌕</span>
             <input type="search" class="account-search-input" id="accountSearchProjects" placeholder="Search vaults" autocomplete="off" />
+          </div>
+          <div class="account-workspace-label no-drag" id="accountWorkspaceLabel">
+            <span class="account-workspace-ico" aria-hidden="true">
+              <svg viewBox="0 0 16 16" fill="none"><path d="M2.5 4.5h4.1l1.2 1.2H13.5v7.3a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1V4.5Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="account-workspace-name" id="accountWorkspaceName">Vaults</span>
           </div>
           <div class="account-scroll">
             <div class="account-rail-section" id="accountPinnedSection" hidden>
@@ -12461,21 +12509,6 @@
               <div id="projectPinnedList" class="tm-list tm-list--rail"></div>
             </div>
             <div class="account-rail-section">
-              <div class="account-tm-head">
-                <div class="tm-label">Vaults</div>
-                <div class="account-tm-tools">
-                  <button
-                    type="button"
-                    class="account-refresh-btn"
-                    id="btnRefreshProjects"
-                    title="Refresh vaults from web API"
-                    aria-label="Refresh vaults"
-                    hidden
-                  >
-                    ↻
-                  </button>
-                </div>
-              </div>
               <div id="projectTimelineList" class="tm-list tm-list--rail"></div>
             </div>
             <div class="hidden" id="blockPairingSidebar">
