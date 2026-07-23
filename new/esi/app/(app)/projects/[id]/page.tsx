@@ -11,6 +11,7 @@ import { VaultLinkStrip } from "@/components/projects/VaultLinkStrip";
 import { VaultAccessControls } from "@/components/projects/VaultAccessControls";
 import { VaultCollaboratorsPanel } from "@/components/projects/VaultCollaboratorsPanel";
 import { ForkCreditLine } from "@/components/projects/ForkCreditLine";
+import { VaultMembershipIcon } from "@/components/projects/VaultMembershipIcon";
 import type { ProjectWithMeta } from "@/types/project";
 import type { PlanSlug } from "@/types/user";
 
@@ -204,7 +205,10 @@ export default function ProjectPage() {
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-[var(--esi-text)]">{project.title}</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <VaultMembershipIcon shared={isShared} size={18} />
+            <h1 className="text-xl font-semibold text-[var(--esi-text)]">{project.title}</h1>
+          </div>
           {project.description && (
             <p className="mt-1 text-sm text-[var(--esi-text-muted)]">{project.description}</p>
           )}
@@ -227,12 +231,14 @@ export default function ProjectPage() {
                 · {project.state_count} {project.state_count === 1 ? "state" : "states"}
               </>
             )}
+            {isShared ? (
+              <>
+                {" "}
+                · {project.membership_role}
+                {ownerLabel ? ` · @${ownerLabel}` : ""}
+              </>
+            ) : null}
           </p>
-          {isShared ? (
-            <p className="mt-2 text-xs text-[var(--esi-text-muted)]">
-              Shared with me · role {project.membership_role}
-            </p>
-          ) : null}
           {isOwner ? (
             <div className="mt-3">
               <VaultAccessControls project={project} onUpdated={setProject} />

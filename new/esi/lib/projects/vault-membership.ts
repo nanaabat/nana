@@ -42,6 +42,11 @@ export function canDeleteVault(role: ProjectRole): boolean {
   return role === "owner";
 }
 
+/** Vault team chat: every member can read and send (including viewer). */
+export function canUseVaultChat(role: ProjectRole): boolean {
+  return role !== "none";
+}
+
 /** Partition accessible vaults for My vaults / Shared with me UI. */
 export function partitionVaultMembership<T extends { membership_role?: string | null }>(
   projects: T[]

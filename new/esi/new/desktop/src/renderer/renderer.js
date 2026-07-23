@@ -2417,7 +2417,7 @@ let vaultQuickAddrMode = "name";
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
 /** Keep in sync with package.json · fallback when IPC version is unavailable. */
-const DESK_PACKAGE_VERSION = "0.7.93";
+const DESK_PACKAGE_VERSION = "0.7.94";
 const LS_DESK_WHATS_NEW = "esi.desk.whatsNewSeenVersion";
 /** @type {"update"|"whatsnew"|null} */
 let deskAnnounceMode = null;
@@ -3864,12 +3864,24 @@ function isDeskOwnedVault(p) {
   return true;
 }
 
-function appendRailSectionLabel(root, text) {
+function appendRailSectionLabel(root, { shared = false } = {}) {
   if (!root) return;
   const el = document.createElement("div");
   el.className = "tm-label tm-label--rail-section";
-  el.textContent = text;
+  el.setAttribute("role", "presentation");
+  const label = shared ? "Shared vaults" : "Your vaults";
+  el.title = label;
+  el.setAttribute("aria-label", label);
+  el.innerHTML = shared
+    ? `<span class="tm-label-ico" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><circle cx="5.2" cy="5" r="2.1" stroke="currentColor" stroke-width="1.25"/><circle cx="10.8" cy="5" r="2.1" stroke="currentColor" stroke-width="1.25"/><path d="M1.8 13.2c.4-2 1.9-3.2 3.4-3.2s3 1.2 3.4 3.2M7.4 13.2c.4-2 1.9-3.2 3.4-3.2s3 1.2 3.4 3.2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg></span>`
+    : `<span class="tm-label-ico" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="5.2" r="2.4" stroke="currentColor" stroke-width="1.25"/><path d="M3.2 13.4c.55-2.35 2.35-3.7 4.8-3.7s4.25 1.35 4.8 3.7" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg></span>`;
   root.appendChild(el);
+}
+
+function deskMembershipIconSvg(shared) {
+  return shared
+    ? '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="5.2" cy="5" r="2.1" stroke="currentColor" stroke-width="1.25"/><circle cx="10.8" cy="5" r="2.1" stroke="currentColor" stroke-width="1.25"/><path d="M1.8 13.2c.4-2 1.9-3.2 3.4-3.2s3 1.2 3.4 3.2M7.4 13.2c.4-2 1.9-3.2 3.4-3.2s3 1.2 3.4 3.2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg>'
+    : '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="5.2" r="2.4" stroke="currentColor" stroke-width="1.25"/><path d="M3.2 13.4c.55-2.35 2.35-3.7 4.8-3.7s4.25 1.35 4.8 3.7" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg>';
 }
 
 function createRailVaultNode(p, { showInPinned = false } = {}) {
@@ -3919,23 +3931,23 @@ function createRailVaultNode(p, { showInPinned = false } = {}) {
   };
   syncFolderIcon(isOpen);
 
+  const memberIco = document.createElement("span");
+  memberIco.className = "tm-vault-member";
+  memberIco.setAttribute("role", "img");
+  memberIco.setAttribute("aria-label", owned ? "Your vault" : "Shared vault");
+  memberIco.title = owned
+    ? "Your vault"
+    : role
+      ? `Shared vault · ${role}${ownerSlug ? ` · @${ownerSlug}` : ""}`
+      : "Shared vault";
+  memberIco.innerHTML = deskMembershipIconSvg(!owned);
+
   const titleEl = document.createElement("span");
   titleEl.className = "tm-vault-title";
   titleEl.textContent = title;
-  if (!owned) {
-    titleEl.title = role
-      ? `Shared with me · ${role}${ownerSlug ? ` · @${ownerSlug}` : ""}`
-      : "Shared with me";
-  }
 
   const metaEl = document.createElement("span");
   metaEl.className = "tm-vault-meta";
-  if (!owned) {
-    const badge = document.createElement("span");
-    badge.className = "tm-vault-badge";
-    badge.textContent = "Shared";
-    metaEl.appendChild(badge);
-  }
   const ageEl = document.createElement("span");
   ageEl.className = "tm-vault-age";
   ageEl.textContent = age;
@@ -3965,6 +3977,7 @@ function createRailVaultNode(p, { showInPinned = false } = {}) {
 
   row.appendChild(chev);
   row.appendChild(folderIco);
+  row.appendChild(memberIco);
   row.appendChild(titleEl);
   row.appendChild(metaEl);
   row.appendChild(pinBtn);
@@ -4079,16 +4092,16 @@ function renderProjectList() {
 
   const { owned, shared } = partitionDeskVaultMembership(state.projects);
   if (shared.length > 0) {
-    appendRailSectionLabel(elProjectList, "My vaults");
+    appendRailSectionLabel(elProjectList, { shared: false });
     if (owned.length === 0) {
       const empty = document.createElement("p");
       empty.className = "tm-empty tm-empty--rail";
-      empty.textContent = "No owned vaults yet.";
+      empty.textContent = "No vaults here yet.";
       elProjectList.appendChild(empty);
     } else {
       for (const p of owned) elProjectList.appendChild(createRailVaultNode(p));
     }
-    appendRailSectionLabel(elProjectList, "Shared with me");
+    appendRailSectionLabel(elProjectList, { shared: true });
     for (const p of shared) elProjectList.appendChild(createRailVaultNode(p));
   } else {
     for (const p of owned) elProjectList.appendChild(createRailVaultNode(p));
