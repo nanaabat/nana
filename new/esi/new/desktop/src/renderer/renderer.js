@@ -11706,11 +11706,14 @@ async function submitVaultForkModal() {
     if (newProjectId) {
       selectWebProject(newProjectId);
       if (tipId) {
-        const opened = await openForkTipCad(newProjectId, tipId, tipName);
+        const opened = await openForkTipCad(newProjectId, tipId, tipName, {
+          openAfter: true,
+          downloadsSubdir: "ESI Forks",
+        });
         if (commitStatus) {
           commitStatus.textContent = opened
-            ? `Vault forked with ${n}. Tip CAD opened (linked folder or Downloads/ESI Forks).`
-            : `Vault forked with ${n}. Tip CAD download failed; open the tip from Chronicle.`;
+            ? `Vault forked with ${n}. Opened ${opened} (linked folder or Downloads/ESI Forks).`
+            : `Vault forked with ${n}. Tip CAD download failed; use Download exact on Chronicle.`;
         }
       }
     } else renderCenterStage();
