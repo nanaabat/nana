@@ -2417,7 +2417,7 @@ let vaultQuickAddrMode = "name";
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
 /** Keep in sync with package.json · fallback when IPC version is unavailable. */
-const DESK_PACKAGE_VERSION = "0.7.91";
+const DESK_PACKAGE_VERSION = "0.7.92";
 const LS_DESK_WHATS_NEW = "esi.desk.whatsNewSeenVersion";
 /** @type {"update"|"whatsnew"|null} */
 let deskAnnounceMode = null;
@@ -3291,17 +3291,22 @@ async function reconcileBranchPointersForProject(projectId) {
 function syncProjectsToolbar() {
   const btn = $("btnRefreshProjects");
   const search = $("accountSearchProjects");
+  const newVault = $("btnSidebarNewVault");
+  const searchBtn = $("btnSidebarSearchFocus");
   const signedIn = Boolean(state.token);
   if (btn) {
-    btn.hidden = !signedIn;
-    btn.disabled = state.projectsLoading;
+    btn.hidden = false;
+    btn.disabled = !signedIn || state.projectsLoading;
     btn.classList.toggle("is-loading", state.projectsLoading);
   }
+  if (newVault) newVault.disabled = !signedIn;
+  if (searchBtn) searchBtn.disabled = !signedIn;
   if (search) {
     search.disabled = !signedIn;
     search.placeholder = signedIn ? "Search vaults" : "Sign in to search";
     search.title = signedIn ? "Filter loaded vaults" : "Sign in first vaults load from the web API";
   }
+  syncRailWorkspaceLabel();
 }
 
 /** Quiet API probe for OOO manifest; host is shown under Settings → Network / General. */
@@ -3817,13 +3822,44 @@ function renderRailVaultChildren(childrenEl, projectId) {
   }
 }
 
+/** Keep Vaults rail highlight on the open vault (click must stick). */
+function syncRailVaultActiveHighlight(projectId) {
+  const pid = String(projectId || centerStage.activeProjectId || state.projectId || "").trim();
+  for (const root of [elProjectList, elPinnedList].filter(Boolean)) {
+    root.querySelectorAll(".tm-vault").forEach((wrap) => {
+      const on = Boolean(pid) && wrap.dataset.projectId === pid;
+      wrap.classList.toggle("is-active", on);
+      const row = wrap.querySelector(":scope > .tm-vault-row");
+      if (row) row.setAttribute("aria-current", on ? "true" : "false");
+    });
+  }
+}
+
+function railWorkspaceLabel() {
+  const handle = String(state.webProfile?.handle || "").replace(/^@+/, "").trim();
+  if (handle) return handle;
+  const slug = String(state.projects?.[0]?.owner_slug || "").trim();
+  if (slug && slug !== "user") return slug;
+  const name = String(state.userDisplayName || "").trim();
+  if (name) return name.split(/\s+/)[0];
+  const email = String(state.userEmail || "").trim();
+  if (email.includes("@")) return email.split("@")[0];
+  return "Vaults";
+}
+
+function syncRailWorkspaceLabel() {
+  const el = $("accountWorkspaceName");
+  if (el) el.textContent = railWorkspaceLabel();
+}
+
 function createRailVaultNode(p, { showInPinned = false } = {}) {
   const id = String(p.id);
   const expanded = readRailExpandedVaultIds();
   const isOpen = expanded.has(id);
   const pinned = isVaultPinned(id);
+  const activeId = String(centerStage.activeProjectId || state.projectId || "").trim();
   const wrap = document.createElement("div");
-  wrap.className = `tm-vault${p.id === state.projectId ? " is-active" : ""}${isOpen ? " is-open" : ""}`;
+  wrap.className = `tm-vault${id === activeId ? " is-active" : ""}${isOpen ? " is-open" : ""}`;
   wrap.dataset.projectId = id;
   const title = p.title || "Untitled";
   const age = shortAgeFromIso(p.updated_at);
@@ -3834,16 +3870,12 @@ function createRailVaultNode(p, { showInPinned = false } = {}) {
   row.className = "tm-vault-row";
   row.setAttribute("role", "button");
   row.tabIndex = 0;
+  row.setAttribute("aria-current", id === activeId ? "true" : "false");
 
   const chev = document.createElement("span");
   chev.className = "tm-vault-chev";
   chev.setAttribute("aria-hidden", "true");
   chev.textContent = isOpen ? "▾" : "▸";
-
-  const ico = document.createElement("span");
-  ico.className = "tm-vault-ico";
-  ico.setAttribute("aria-hidden", "true");
-  ico.textContent = "◆";
 
   const titleEl = document.createElement("span");
   titleEl.className = "tm-vault-title";
@@ -3876,7 +3908,6 @@ function createRailVaultNode(p, { showInPinned = false } = {}) {
   });
 
   row.appendChild(chev);
-  row.appendChild(ico);
   row.appendChild(titleEl);
   row.appendChild(ageEl);
   row.appendChild(pinBtn);
@@ -3886,6 +3917,8 @@ function createRailVaultNode(p, { showInPinned = false } = {}) {
   children.className = "tm-vault-children";
 
   const openVault = () => {
+    // Paint selection immediately so the highlight sticks before Chronicle finishes opening.
+    syncRailVaultActiveHighlight(id);
     // Chronicle is the main page; vault container tab is Design-only.
     void openVaultSheetSurface(id);
   };
@@ -3980,6 +4013,8 @@ function renderProjectList() {
   for (const p of state.projects) {
     elProjectList.appendChild(createRailVaultNode(p));
   }
+  syncRailVaultActiveHighlight();
+  syncRailWorkspaceLabel();
   syncMenuDisabledStates();
   syncProjectsToolbar();
   applyAccountRailSearchFilter();
@@ -4009,6 +4044,7 @@ function selectWebProject(projectId) {
   // Do not clear Chronicle here · vault opens use openVaultSheetSurface; Design uses openVaultDesignSurface.
   ensureProjectTab(projectId);
   setActiveProject(projectId);
+  syncRailVaultActiveHighlight(projectId);
 }
 
 /** In-app confirm for TIME MACHINE / vault delete (not the Home Recent × dismiss). */
@@ -6863,6 +6899,7 @@ function openSheetWorkspace(projectId, sheet) {
   updateCommitChromeEnabled();
   ensureProjectTab(pid);
   setActiveProject(pid);
+  syncRailVaultActiveHighlight(pid);
   // Compact Chronicle + floating Cursor-style commit text box (in-column host).
   setSheetComposerDock(true);
   const body = $("composerBody");
@@ -12101,6 +12138,7 @@ function setActiveProject(projectId) {
   setStatusDraftFromFolder();
   renderCenterStage();
   void hydrateVaultFolderFromStorage(projectId);
+  syncRailVaultActiveHighlight(projectId);
 }
 
 function renderCenterStageTabs() {
@@ -18582,7 +18620,7 @@ function bindUi() {
       input.select();
     }
   });
-  $("btnSidebarNewCommit").addEventListener("click", () => {
+  $("btnSidebarNewCommit")?.addEventListener("click", () => {
     setAccountSidebar(false);
     if (!state.token) {
       void sidebarStartSignInFlow();
