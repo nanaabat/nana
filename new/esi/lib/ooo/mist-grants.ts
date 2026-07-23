@@ -19,6 +19,15 @@ export type MistSessionInfo = {
   vault_grants: VaultGrant[];
 };
 
+/** Rhino System.Text.Json deserializes mist caps as Int32 - never emit > 2^31-1. */
+const MIST_INT32_MAX = 2147483647;
+
+/** Clamp plan limits for Echo / Desk JSON consumers (staff uses MAX_SAFE_INTEGER). */
+export function mistJsonInt32(n: number): number {
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.min(Math.floor(n), MIST_INT32_MAX);
+}
+
 const COLLAB_ROLES = new Set<MistVaultRole>([
   "maintainer",
   "reviewer",
@@ -116,8 +125,8 @@ export function buildMistSessionInfo(
   opts?: { liveEnabled?: boolean }
 ): MistSessionInfo {
   return {
-    max_collaborators: planLimits[plan].maxCollaborators,
-    live_mutators_max: MIST_LIVE_MUTATORS_MAX,
+    max_collaborators: mistJsonInt32(planLimits[plan].maxCollaborators),
+    live_mutators_max: mistJsonInt32(MIST_LIVE_MUTATORS_MAX),
     live_enabled: Boolean(opts?.liveEnabled),
     vault_grants: grants,
   };

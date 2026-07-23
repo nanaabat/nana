@@ -1906,10 +1906,15 @@ public static class EsiPlatformClient
 
     public sealed class MistSessionPayload
     {
+        /// <summary>
+        /// Staff plan historically sent Number.MAX_SAFE_INTEGER; clamp so Int32 deserialize never throws.
+        /// </summary>
         [JsonPropertyName("max_collaborators")]
+        [JsonConverter(typeof(ClampedInt32JsonConverter))]
         public int MaxCollaborators { get; set; }
 
         [JsonPropertyName("live_mutators_max")]
+        [JsonConverter(typeof(ClampedInt32JsonConverter))]
         public int LiveMutatorsMax { get; set; }
 
         [JsonPropertyName("live_enabled")]
@@ -1917,6 +1922,54 @@ public static class EsiPlatformClient
 
         [JsonPropertyName("vault_grants")]
         public MistVaultGrantPayload[]? VaultGrants { get; set; }
+    }
+
+    /// <summary>Accepts int / long / double / numeric string; clamps into Int32 (null → 0).</summary>
+    public sealed class ClampedInt32JsonConverter : JsonConverter<int>
+    {
+        public override int Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            switch (reader.TokenType)
+            {
+                case JsonTokenType.Null:
+                    return 0;
+                case JsonTokenType.Number:
+                    if (reader.TryGetInt32(out var i32)) return i32;
+                    if (reader.TryGetInt64(out var i64))
+                    {
+                        if (i64 >= int.MaxValue) return int.MaxValue;
+                        if (i64 <= int.MinValue) return int.MinValue;
+                        return (int)i64;
+                    }
+                    if (reader.TryGetDouble(out var d))
+                    {
+                        if (double.IsNaN(d) || double.IsInfinity(d)) return 0;
+                        if (d >= int.MaxValue) return int.MaxValue;
+                        if (d <= int.MinValue) return int.MinValue;
+                        return (int)d;
+                    }
+                    return 0;
+                case JsonTokenType.String:
+                    {
+                        var s = reader.GetString();
+                        if (string.IsNullOrWhiteSpace(s)) return 0;
+                        if (int.TryParse(s, out var parsed)) return parsed;
+                        if (long.TryParse(s, out var parsed64))
+                        {
+                            if (parsed64 >= int.MaxValue) return int.MaxValue;
+                            if (parsed64 <= int.MinValue) return int.MinValue;
+                            return (int)parsed64;
+                        }
+                        return 0;
+                    }
+                default:
+                    reader.Skip();
+                    return 0;
+            }
+        }
+
+        public override void Write(Utf8JsonWriter writer, int value, JsonSerializerOptions options)
+            => writer.WriteNumberValue(value);
     }
 
     public sealed class LinkedVaultPayload

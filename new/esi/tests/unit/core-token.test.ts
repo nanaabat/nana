@@ -83,13 +83,21 @@ describe("mintOooCoreTokenV2", () => {
 describe("buildMistSessionInfo", () => {
   it("exposes beta collaborator cap and live mutator max", async () => {
     const { buildMistSessionInfo } = await import("@/lib/ooo/mist-grants");
-    const { MIST_LIVE_MUTATORS_MAX } = await import("@/lib/constants/plans");
+    const { MIST_LIVE_MUTATORS_MAX, planLimits } = await import("@/lib/constants/plans");
     const info = buildMistSessionInfo("beta", [{ vault_id: "v1", role: "owner" }], {
       liveEnabled: true,
     });
-    expect(info.max_collaborators).toBe(100);
+    expect(info.max_collaborators).toBe(planLimits.beta.maxCollaborators);
     expect(info.live_mutators_max).toBe(MIST_LIVE_MUTATORS_MAX);
     expect(info.live_enabled).toBe(true);
     expect(info.vault_grants).toHaveLength(1);
+  });
+
+  it("clamps staff unlimited collaborator cap to Int32 for Rhino JSON", async () => {
+    const { buildMistSessionInfo, mistJsonInt32 } = await import("@/lib/ooo/mist-grants");
+    const info = buildMistSessionInfo("staff", [], { liveEnabled: true });
+    expect(info.max_collaborators).toBe(2147483647);
+    expect(info.max_collaborators).toBe(mistJsonInt32(Number.MAX_SAFE_INTEGER));
+    expect(Number.isSafeInteger(info.max_collaborators)).toBe(true);
   });
 });
