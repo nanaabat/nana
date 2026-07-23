@@ -290,8 +290,8 @@ export function tipCadBlockedMessage(
     return "Vault project not found for exact CAD.";
   }
   return (
-    `No exact file on web yet. In ${host} (Echo 1.5.90+): stay signed in, Save or Seal once ` +
-    `(or OooConnect with a saved sheet), wait for "tip CAD mirrored" with a state id in the ` +
-    `command line, then refresh Chronicle.`
+    `No exact file on web yet. In ${host} (Echo 1.5.91+): stay signed in, Save or Seal once ` +
+    `(or OooConnect), wait for "tip CAD mirrored" with a state id in the command line, then ` +
+    `refresh Chronicle.`
   );
 }

@@ -124,6 +124,12 @@ internal static class SoftSealService
                 doc, session, OooRhinoPlugin.Instance.Client, recordId);
             LandWarmService.ScheduleAfterSeal(
                 doc, session, OooRhinoPlugin.Instance.Client, recordId);
+            // Seal is not journal-flushed - schedule Chronicle still for this tip record.
+            ViewportIdleService.ScheduleAfterFlush(
+                doc.RuntimeSerialNumber,
+                session.ProjectId!,
+                recordId,
+                entry.Name);
         }
 
         // Background tip mirror for Chronicle Download (disk read, or Idle temp export if Untitled).

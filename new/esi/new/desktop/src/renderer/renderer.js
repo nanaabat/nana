@@ -1893,7 +1893,7 @@ async function handleChronicleOpenExactCad(frame, options = {}) {
   }
   if (el) {
     el.textContent =
-      "No exact file on Desk yet. In Rhino (Echo 1.5.90+): Save or Seal, wait for tip CAD mirrored with a state id, then refresh Chronicle.";
+      "No exact file on Desk yet. In Rhino (Echo 1.5.91+): Save or Seal, wait for tip CAD mirrored with a state id, then refresh Chronicle.";
   }
 }
 

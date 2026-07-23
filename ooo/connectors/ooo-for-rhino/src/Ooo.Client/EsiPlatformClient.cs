@@ -1133,9 +1133,24 @@ public static class EsiPlatformClient
     {
         var token = AccessToken;
         var appUrl = AppUrl;
-        if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(token)) return;
+        // Throw (do not silent-return): ViewportCaptureService must surface the failure.
+        if (string.IsNullOrWhiteSpace(appUrl))
+            throw new InvalidOperationException("Esi AppUrl not configured. Sign in / Connect first.");
+        if (string.IsNullOrWhiteSpace(token))
+            throw new InvalidOperationException(
+                "Esi session missing. Sign in (OooConnect / EchoSetup), then Seal or pause modeling.");
+        if (string.IsNullOrWhiteSpace(esiProjectId))
+            throw new InvalidOperationException("Esi project id missing for viewport upload.");
+        if (pngBytes is null || pngBytes.Length == 0)
+            throw new InvalidOperationException("viewport PNG empty");
 
-        using var http = CreateAuthedHttp(appUrl, token);
+        await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false);
+        token = AccessToken;
+        if (string.IsNullOrWhiteSpace(token))
+            throw new InvalidOperationException(
+                "Esi session missing. Sign in (OooConnect / EchoSetup), then Seal or pause modeling.");
+
+        using var http = CreateAuthedHttp(appUrl!, token!);
 
         // JSON + base64 — reliable on Vercel (multipart from .NET often fails formData()).
         var body = new Dictionary<string, string?>
