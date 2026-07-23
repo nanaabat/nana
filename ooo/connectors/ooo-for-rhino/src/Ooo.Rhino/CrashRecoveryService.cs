@@ -49,7 +49,9 @@ internal static class CrashRecoveryService
         var connect = ConnectService.Connect(doc, projectIdOverride: candidate.ProjectId, quiet: false);
         if (connect != Result.Success)
         {
-            RhinoApp.WriteLine("OOO: recovery connect failed — try OooRecover for other sessions.");
+            RhinoApp.WriteLine(
+                "OOO: recovery connect failed. Stay signed in (Echo Setup), run OooConnect or OooVaults "
+                + "to rejoin the Chronicle vault on this PC, or try OooRecover for other sessions.");
             return;
         }
 

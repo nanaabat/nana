@@ -73,17 +73,39 @@ internal static class TipCadUploadService
             doc?.Path,
             session.ConnectedDocumentPath);
 
-        // Fast path: sheet already on disk. Never Write3dm.
+        // Dual-laptop: tip .3dm must carry embedded vault_id so Download → OooConnect rejoins.
+        if (doc is not null)
+            StampVaultIdentity(doc, session);
+
+        // Fast path: sheet already on disk. Prefer stamped bytes when disk tip lacks identity.
         if (!string.IsNullOrWhiteSpace(sheetPath))
         {
+            var filenameHint = ConnectService.VaultTitleFromDocument(doc)
+                ?? Path.GetFileName(sheetPath!)
+                ?? "tip.3dm";
+            if (doc is not null && !FileHasVaultIdentity(sheetPath!, session.ProjectId!))
+            {
+                var stamped = TryExportStampedTip(doc, session.ProjectId!);
+                if (!string.IsNullOrWhiteSpace(stamped))
+                {
+                    StartDiskUpload(
+                        session,
+                        stamped!,
+                        recordId,
+                        label,
+                        filenameHint,
+                        deleteAfterUpload: true,
+                        fingerprintOverride: null);
+                    return;
+                }
+            }
+
             StartDiskUpload(
                 session,
                 sheetPath!,
                 recordId,
                 label,
-                ConnectService.VaultTitleFromDocument(doc)
-                    ?? Path.GetFileName(sheetPath!)
-                    ?? "tip.3dm");
+                filenameHint);
             return;
         }
 
@@ -189,6 +211,7 @@ internal static class TipCadUploadService
 
         try
         {
+            StampVaultIdentity(activeDoc, session);
             Directory.CreateDirectory(Path.GetDirectoryName(tmp)!);
             var opts = new FileWriteOptions { SuppressDialogBoxes = true };
             if (!activeDoc.Write3dmFile(tmp, opts) || !File.Exists(tmp))
@@ -508,6 +531,62 @@ internal static class TipCadUploadService
             }
             WriteLine($"OOO: tip CAD mirror failed - {ex.Message}");
             SealChroniclePackage.ReportTipFailed(ex.Message, record);
+        }
+    }
+
+    private static void StampVaultIdentity(RhinoDoc doc, DocumentSession session)
+    {
+        if (doc is null || string.IsNullOrWhiteSpace(session.ProjectId)) return;
+        var endpoint = "";
+        try
+        {
+            endpoint = OooRhinoPlugin.Instance?.Client?.BaseAddress?.ToString()?.TrimEnd('/') ?? "";
+        }
+        catch
+        {
+            /* ignore */
+        }
+        if (string.IsNullOrWhiteSpace(endpoint))
+            endpoint = EsiPlatformClient.AppUrl?.TrimEnd('/') ?? "";
+        OooDocumentIdentity.Stamp(
+            doc,
+            session.ProjectId!,
+            endpoint,
+            string.IsNullOrWhiteSpace(doc.Path) ? null : doc.Path);
+    }
+
+    private static bool FileHasVaultIdentity(string sheetPath, string vaultId)
+    {
+        try
+        {
+            using var f = File3dm.Read(sheetPath);
+            if (f?.Strings is null) return false;
+            var id = f.Strings.GetValue("OOO", "vault_id") ?? "";
+            return string.Equals(id.Trim(), vaultId.Trim(), StringComparison.Ordinal);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static string? TryExportStampedTip(RhinoDoc doc, string vaultId)
+    {
+        try
+        {
+            var tmp = Path.Combine(
+                Path.GetTempPath(),
+                "ooo-tip-cad",
+                $"{vaultId}-{Guid.NewGuid():N}.3dm");
+            Directory.CreateDirectory(Path.GetDirectoryName(tmp)!);
+            var opts = new FileWriteOptions { SuppressDialogBoxes = true };
+            if (!doc.Write3dmFile(tmp, opts) || !File.Exists(tmp))
+                return null;
+            return tmp;
+        }
+        catch
+        {
+            return null;
         }
     }
 

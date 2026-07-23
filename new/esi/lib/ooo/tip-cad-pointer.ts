@@ -4,6 +4,7 @@
  * after tip-cad commit even when tip is outside a short "latest states" window.
  */
 
+import { getVaultLinkByProjectId } from "@/lib/db/ooo-vault-links";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { designFileKind } from "@/lib/utils/file-kind";
 
@@ -20,6 +21,8 @@ export type ProjectTipCad = {
 export type TipCadReadiness = {
   tip_ready: boolean;
   project_id: string;
+  /** Core OOO vault id (proj_…) for dual-laptop OooConnect / .ooo sidecar. */
+  ooo_vault_id: string | null;
   tip_state_id: string | null;
   tip_filename: string | null;
   tip_sha256: string | null;
@@ -220,10 +223,14 @@ async function backfillFromStateFiles(
 
 export async function inspectTipCadReadiness(projectId: string): Promise<TipCadReadiness> {
   const admin = createSupabaseServiceRoleClient();
+  const link = await getVaultLinkByProjectId(projectId).catch(() => null);
+  const oooVaultId = link?.vault_id?.trim() || null;
+
   if (!admin) {
     return {
       tip_ready: false,
       project_id: projectId,
+      ooo_vault_id: oooVaultId,
       tip_state_id: null,
       tip_filename: null,
       tip_sha256: null,
@@ -242,6 +249,7 @@ export async function inspectTipCadReadiness(projectId: string): Promise<TipCadR
     return {
       tip_ready: false,
       project_id: projectId,
+      ooo_vault_id: oooVaultId,
       tip_state_id: null,
       tip_filename: null,
       tip_sha256: null,
@@ -256,6 +264,7 @@ export async function inspectTipCadReadiness(projectId: string): Promise<TipCadR
     return {
       tip_ready: false,
       project_id: projectId,
+      ooo_vault_id: oooVaultId,
       tip_state_id: null,
       tip_filename: null,
       tip_sha256: null,
@@ -268,6 +277,7 @@ export async function inspectTipCadReadiness(projectId: string): Promise<TipCadR
   return {
     tip_ready: true,
     project_id: projectId,
+    ooo_vault_id: oooVaultId,
     tip_state_id: tip.stateId,
     tip_filename: tip.filename,
     tip_sha256: tip.sha256,

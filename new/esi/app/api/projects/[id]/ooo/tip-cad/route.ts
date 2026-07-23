@@ -145,6 +145,8 @@ export async function GET(_request: Request, context: RouteContext) {
     tipByteSize: readiness.tip_byte_size,
     tipUpdatedAt: readiness.tip_updated_at,
     projectId: readiness.project_id,
+    oooVaultId: readiness.ooo_vault_id,
+    vaultId: readiness.ooo_vault_id,
   });
 }
 

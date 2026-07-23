@@ -21,6 +21,7 @@ describe("tip CAD readiness contract (web + Desk)", () => {
     const readiness: TipCadReadiness = {
       tip_ready: true,
       project_id: "p1",
+      ooo_vault_id: "proj_01TESTVAULT",
       tip_state_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
       tip_filename: "house.3dm",
       tip_sha256: "b".repeat(64),
@@ -38,6 +39,7 @@ describe("tip CAD readiness contract (web + Desk)", () => {
     const readiness: TipCadReadiness = {
       tip_ready: false,
       project_id: "p1",
+      ooo_vault_id: null,
       tip_state_id: null,
       tip_filename: null,
       tip_sha256: null,
