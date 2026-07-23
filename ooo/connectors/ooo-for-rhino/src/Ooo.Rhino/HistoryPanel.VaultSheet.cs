@@ -258,20 +258,29 @@ public partial class HistoryPanel
             var currentVault = session.ProjectId;
             var seen = new HashSet<string>(StringComparer.Ordinal);
 
-            void AddVault(string id, string title)
+            void AddVault(string id, string title, string? openSheetName = null)
             {
                 if (string.IsNullOrWhiteSpace(id) || !seen.Add(id)) return;
                 var shortId = BranchService.ShortVaultId(id);
                 var label = string.IsNullOrWhiteSpace(title)
                     ? shortId
                     : $"{title.Trim()} ({shortId})";
+                // Keep vault title distinct from open sheet filename (CAM vs CAN confusion).
+                if (!string.IsNullOrWhiteSpace(openSheetName)
+                    && string.Equals(id, currentVault, StringComparison.Ordinal))
+                {
+                    label = $"{label} · sheet {openSheetName}";
+                }
                 _vault.Items.Add(new ListItem { Key = id, Text = label });
             }
 
             if (!string.IsNullOrEmpty(currentVault))
             {
                 var title = ResolveVaultDisplayTitle(session, doc, docPath);
-                AddVault(currentVault, title);
+                var openSheet = string.IsNullOrWhiteSpace(docPath)
+                    ? null
+                    : Path.GetFileName(docPath);
+                AddVault(currentVault, title, openSheet);
             }
 
             if (EsiPlatformClient.IsConfigured)
