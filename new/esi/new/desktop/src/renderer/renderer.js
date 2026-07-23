@@ -2632,7 +2632,7 @@ let vaultQuickAddrMode = "name";
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
 /** Keep in sync with package.json · fallback when IPC version is unavailable. */
-const DESK_PACKAGE_VERSION = "0.7.98";
+const DESK_PACKAGE_VERSION = "0.7.99";
 const LS_DESK_WHATS_NEW = "esi.desk.whatsNewSeenVersion";
 /** @type {"update"|"whatsnew"|null} */
 let deskAnnounceMode = null;
@@ -11732,6 +11732,19 @@ async function openForkTipCad(projectId, tipStateId, filenameHint, options = {})
     if (meta?.url) downloadUrl = String(meta.url);
     if (meta?.filename) name = String(meta.filename).trim();
     vaultBindFromDownload = meta?.vault_bind || meta?.vaultBind || null;
+    const declared =
+      meta?.byte_size != null
+        ? Number(meta.byte_size)
+        : meta?.byteSize != null
+          ? Number(meta.byteSize)
+          : null;
+    if (declared === 0) {
+      return {
+        ok: false,
+        error: "empty_file",
+        message: "Tip CAD on the server is empty. Seal again in Rhino, then retry.",
+      };
+    }
     if (!downloadUrl) {
       return { ok: false, error: "no_url", message: "Download URL missing." };
     }

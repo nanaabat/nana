@@ -457,7 +457,7 @@ export async function markStateCurrent(stateId: string, ownerId: string): Promis
 export async function getSignedDownloadUrl(
   stateId: string,
   role: StateArtifactRole = "primary"
-): Promise<{ url: string; filename: string } | null> {
+): Promise<{ url: string; filename: string; byteSize: number | null } | null> {
   const state = await getStateById(stateId);
   if (!state) return null;
   const file =
@@ -466,13 +466,19 @@ export async function getSignedDownloadUrl(
   if (!file) return null;
   const effectiveStoragePath = String(file.resolved_storage_path || file.storage_path || "").trim();
   if (!effectiveStoragePath) return null;
+  const byteSize =
+    file.file_size_bytes != null && Number.isFinite(Number(file.file_size_bytes))
+      ? Number(file.file_size_bytes)
+      : null;
+  // Never hand out a known-empty primary (would save/open a useless file).
+  if (byteSize === 0) return null;
   const filename = ensureCadDownloadFilename(file.original_filename, file.mime_type);
   // Force attachment + original name so Chronicle / Memory save house.3dm not a UUID path.
   const url = await createSignedUrlForStoragePath(effectiveStoragePath, { download: filename });
   if (!url) {
     throw new Error("Failed to create download URL");
   }
-  return { url, filename };
+  return { url, filename, byteSize };
 }
 
 export async function createCommitState(
