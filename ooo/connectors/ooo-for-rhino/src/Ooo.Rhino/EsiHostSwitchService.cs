@@ -3,7 +3,7 @@ using Ooo.Client;
 using Rhino;
 using Rhino.Commands;
 
-namespace Ooo.Rhino; // CI retrigger dual host profiles
+namespace Ooo.Rhino;
 
 
 /// <summary>
