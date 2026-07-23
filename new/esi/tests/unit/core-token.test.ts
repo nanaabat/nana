@@ -87,7 +87,7 @@ describe("buildMistSessionInfo", () => {
     const info = buildMistSessionInfo("beta", [{ vault_id: "v1", role: "owner" }], {
       liveEnabled: true,
     });
-    expect(info.max_collaborators).toBe(3);
+    expect(info.max_collaborators).toBe(100);
     expect(info.live_mutators_max).toBe(MIST_LIVE_MUTATORS_MAX);
     expect(info.live_enabled).toBe(true);
     expect(info.vault_grants).toHaveLength(1);
