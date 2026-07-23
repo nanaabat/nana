@@ -251,7 +251,7 @@ public static class ConnectService
         try
         {
             // If this file already has a vault, prefer the Core URL stamped on the anchor when the
-            // live Esi session points elsewhere — switching Cores is what made History look wiped.
+            // live Esi session points elsewhere - switching Cores is what made History look wiped.
             if (!string.IsNullOrWhiteSpace(doc.Path)
                 && VaultAnchor.TryLoad(doc.Path, out var reconnectAnchor)
                 && !string.IsNullOrWhiteSpace(reconnectAnchor.OooEndpoint)
@@ -268,12 +268,41 @@ public static class ConnectService
                         if (!quiet)
                         {
                             RhinoApp.WriteLine(
-                                $"OOO: vault not on live Core ({liveEp}) — trying anchor Core {anchorEp} to keep History.");
+                                $"OOO: vault not on live Core ({liveEp}) - trying anchor Core {anchorEp} to keep History.");
                         }
                         plugin.ResetClient(anchorEp);
                         if (EsiPlatformClient.IsConfigured && esiSession?.CoreToken is not null)
                             plugin.Client.SetBearerToken(esiSession.CoreToken);
                     }
+                }
+            }
+
+            // Hosted Core v2 tokens only allow tl_main writes for vaults in mist grants.
+            // Link + remint BEFORE bootstrap / genesis so a brand-new vault is not 403 Forbidden.
+            if (EsiPlatformClient.IsConfigured)
+            {
+                var earlyTitle = !string.IsNullOrWhiteSpace(session.VaultDisplayTitle)
+                    ? session.VaultDisplayTitle!.Trim()
+                    : VaultTitleFromDocument(doc);
+                var earlyLink = EsiPlatformClient.LinkVaultAsync(projectId, earlyTitle)
+                    .GetAwaiter().GetResult();
+                if (earlyLink != null && !string.IsNullOrWhiteSpace(earlyLink.EsiProjectId))
+                {
+                    session.EsiProjectId = earlyLink.EsiProjectId;
+                    session.EsiProjectUrl = earlyLink.EsiProjectUrl;
+                }
+
+                var remint = EsiPlatformClient.EnsureConnectAllowedAsync().GetAwaiter().GetResult();
+                if (remint.Ok && !string.IsNullOrWhiteSpace(remint.CoreToken))
+                {
+                    plugin.Client.SetBearerToken(remint.CoreToken);
+                    esiSession = remint.Session ?? esiSession;
+                }
+                else if (!quiet && createdFreshVault)
+                {
+                    RhinoApp.WriteLine(
+                        "OOO: vault linked but Core token refresh failed. "
+                        + "Re-run Echo Setup, then OooConnect.");
                 }
             }
 
