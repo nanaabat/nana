@@ -1768,13 +1768,41 @@ public partial class HistoryPanel : Panel, IPanel
                 ids.RemoveAll(OfflineRecordSubmit.IsAutoConcurrentTimeline);
                 OfflineRecordSubmit.ReturnSoloToWriteTimeline(session, "branch_list");
             }
-            if (!ids.Contains(session.TimelineId)) ids.Add(session.TimelineId);
 
-            foreach (var entry in BranchRegistry.ForProject(session.ProjectId!))
+            // NewSheet = main Working under the vault. Never surface other sheets' knife/explore
+            // timelines as if this canvas forked (vault holds many sheets; branch ≠ sheet).
+            var newSheetScoped = session.IsNewSheetBind
+                || EchoSheetScope.IsUnsavedSheetId(session.EchoSheetId);
+            if (newSheetScoped)
             {
-                if (!ids.Contains(entry.TimelineId))
-                    ids.Add(entry.TimelineId);
+                if (!TimelineFamily.IsRoot(session.TimelineId)
+                    && OfflineRecordSubmit.IsAutoConcurrentTimeline(session.TimelineId))
+                {
+                    session.TimelineId = TimelineFamily.RootTimelineId;
+                }
+
+                var scoped = new List<string> { TimelineFamily.RootTimelineId };
+                if (!string.IsNullOrWhiteSpace(session.TimelineId)
+                    && !TimelineFamily.IsRoot(session.TimelineId)
+                    && !OfflineRecordSubmit.IsAutoConcurrentTimeline(session.TimelineId))
+                {
+                    // Explicit New explore / Knife on THIS NewSheet canvas only.
+                    scoped.Add(session.TimelineId);
+                }
+
+                ids = scoped;
             }
+            else
+            {
+                if (!ids.Contains(session.TimelineId)) ids.Add(session.TimelineId);
+
+                foreach (var entry in BranchRegistry.ForProject(session.ProjectId!))
+                {
+                    if (!ids.Contains(entry.TimelineId))
+                        ids.Add(entry.TimelineId);
+                }
+            }
+
             if (!OfflineRecordSubmit.ShouldAcceptConcurrentFork(session))
                 ids.RemoveAll(OfflineRecordSubmit.IsAutoConcurrentTimeline);
 

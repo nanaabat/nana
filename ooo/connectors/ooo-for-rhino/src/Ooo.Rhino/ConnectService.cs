@@ -248,13 +248,18 @@ public static class ConnectService
         session.Actor = Environment.UserName;
         session.LandedRecordId = null;
         session.ViewingRecordId = null;
-        if (switchingAway)
+        // NewSheet is never a branch: always bind Working on main (same vault, fresh sheet).
+        // Same-vault NewSheet used to keep a prior explore/knife TimelineId and look like a fork.
+        if (bindAsNewSheet || switchingAway)
         {
             BranchService.ClearPastEditSticky(session);
-            session.TimelineId = "tl_main";
+            session.TimelineId = TimelineFamily.RootTimelineId;
             session.TimelineHead = null;
             session.SyncedRecordId = null;
-            session.GenesisRecordId = null;
+            if (switchingAway)
+                session.GenesisRecordId = null;
+            if (bindAsNewSheet)
+                session.HistoryPreviewActive = false;
         }
 
         try
@@ -344,7 +349,8 @@ public static class ConnectService
             {
                 RhinoApp.WriteLine(
                     $"OOO: NewSheet bound under vault {BranchService.ShortVaultId(projectId)} "
-                    + $"(sheet {session.EchoSheetId}). History starts clean for this sheet.");
+                    + $"(sheet {session.EchoSheetId}) on main. History starts clean for this sheet "
+                    + "(not a branch).");
             }
             CaptureService.BaselineObjectsAsync(
                     doc,
