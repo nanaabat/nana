@@ -1793,6 +1793,12 @@ async function handleGosSeal() {
     }
     await refreshProjectVaultSnapshot(state.projectId, { force: true }).catch(() => null);
     if (typeof rerenderActiveProjectMap === "function") rerenderActiveProjectMap();
+    // Clear optional Seal note after success so Enter is ready for the next Seal.
+    const noteEl = getComposerTextarea();
+    if (noteEl && String(noteEl.value || "").trim()) {
+      noteEl.value = "";
+      if (typeof syncComposerSendChrome === "function") syncComposerSendChrome();
+    }
     setComposerSurfaceStatus(msg);
     appendCommitActivityLine(msg);
   } catch (e) {
@@ -1982,7 +1988,7 @@ async function handleChronicleOpenExactCad(frame, options = {}) {
 
   if (el) {
     el.textContent =
-      "No exact file on Desk yet. In Rhino (Echo 1.5.95+): Seal once, wait for Chronicle ready (file + still), then refresh Chronicle.";
+      "No exact file on Desk yet. In Rhino (Echo 1.5.96+): Seal once, wait for Chronicle ready (file + still), then refresh Chronicle.";
   }
 }
 
@@ -2506,7 +2512,7 @@ let vaultQuickAddrMode = "name";
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
 /** Keep in sync with package.json · fallback when IPC version is unavailable. */
-const DESK_PACKAGE_VERSION = "0.7.95";
+const DESK_PACKAGE_VERSION = "0.7.96";
 const LS_DESK_WHATS_NEW = "esi.desk.whatsNewSeenVersion";
 /** @type {"update"|"whatsnew"|null} */
 let deskAnnounceMode = null;

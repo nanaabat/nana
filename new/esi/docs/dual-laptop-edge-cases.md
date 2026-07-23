@@ -52,3 +52,7 @@ Never use em dashes in product copy. This matrix is for Ops / agent QA after Ech
 | Web Chronicle Download | CAD file + `format=vault-bind` companion |
 | Desk Open Exact | `.ooo/<file>.json` from `vault_bind` |
 | Rhino OooConnect | Sidecar / companion first, then embedded tip stamp |
+
+## Related
+
+- Seal naming / Enter-to-Seal keyboard UX: `seal-ux-edge-cases.md`

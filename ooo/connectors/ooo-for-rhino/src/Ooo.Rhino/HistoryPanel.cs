@@ -211,13 +211,16 @@ public partial class HistoryPanel : Panel, IPanel
         Text = "Seal",
         ToolTip =
             "Fold recent small moments into one named Seal on the Working tip. "
-            + "Appears on Seals immediately. Command: Seal (alias OooSeal).",
+            + "Appears on Seals immediately. Tip: type a name, then Enter. "
+            + "Command: Seal (alias OooSeal).",
     };
     private readonly TextBox _sealName = new()
     {
-        PlaceholderText = "Seal name…",
-        Width = 140,
-        ToolTip = "Name for the Working tip as the next Seal. Leave blank to auto-name.",
+        PlaceholderText = "Seal name… Enter to Seal",
+        Width = 160,
+        ToolTip =
+            "Name for the Working tip as the next Seal. Enter seals. Escape clears. "
+            + "Leave blank to auto-name.",
     };
     private readonly Button _autoSeal = new()
     {
@@ -469,6 +472,21 @@ public partial class HistoryPanel : Panel, IPanel
         _knife.Click += (_, _) => OnKnife();
         _zip.Click += (_, _) => OnMergeBranch();
         _seal.Click += (_, _) => OnSeal();
+        // Same path as the Seal button: type a name, press Enter.
+        _sealName.KeyDown += (_, e) =>
+        {
+            if (e.Key == Keys.Enter)
+            {
+                e.Handled = true;
+                OnSeal();
+                return;
+            }
+            if (e.Key == Keys.Escape)
+            {
+                e.Handled = true;
+                _sealName.Text = "";
+            }
+        };
         _autoSeal.Click += (_, _) => OnAutoSeal();
         _tabSeals.Click += (_, _) => SetHistoryTab(HistoryTabKind.Seals);
         _tabMoments.Click += (_, _) => SetHistoryTab(HistoryTabKind.Moments);
