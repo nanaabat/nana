@@ -22,8 +22,8 @@ public partial class HistoryPanel
     private readonly DropDown _vault = new()
     {
         ToolTip =
-            "Vault (many sheets). Pick a vault, then choose NewSheet (this canvas) or ExistingSheet "
-            + "(.3dm in a new Rhino). Or use New / Rename / Link folder.",
+            "Vault (many sheets). Pick a vault, then NewSheet (this canvas on main) or ExistingSheet "
+            + "(list vault sheets, or LinkSheet / LinkFolder). Sheet ≠ branch.",
     };
     private readonly DropDown _sheet = new()
     {
@@ -507,7 +507,7 @@ public partial class HistoryPanel
             vaultId, nearPath, out var existingSheetPath);
         if (sheetChoice == VaultAreaService.VaultSheetChoice.Cancel)
         {
-            _status.Text = "Vault switch cancelled.";
+            _status.Text = "Vault sheet pick cancelled (or vault home linked). Still on main.";
             PopulateVaultAndSheets(session);
             return;
         }
@@ -522,10 +522,10 @@ public partial class HistoryPanel
                 return;
             }
 
-            // Geometry hard lock: this canvas stays on its current vault.
+            // Geometry hard lock: this canvas stays put; sheet opens on main in the new Rhino.
             _status.Text =
                 $"Opened sheet {Path.GetFileName(existingSheetPath)} in a new Rhino for vault "
-                + $"{BranchService.ShortVaultId(vaultId)}. This canvas unchanged.";
+                + $"{BranchService.ShortVaultId(vaultId)} on main. This canvas unchanged.";
             PopulateVaultAndSheets(session);
             return;
         }
