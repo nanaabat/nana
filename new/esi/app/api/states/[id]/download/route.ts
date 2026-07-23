@@ -45,6 +45,8 @@ export async function GET(
       return NextResponse.json({
         url: signed.url,
         filename: signed.filename,
+        byte_size: signed.byteSize,
+        byteSize: signed.byteSize,
         state_id: id,
         project_id: state.project_id,
         vault_bind: vaultBind,

@@ -54,12 +54,18 @@ async function downloadGosSheetExact(vaultId: string, momentId: string, fallback
   }
   const ordered = [...data.chunks].sort((a, b) => a.index - b.index);
   const parts: ArrayBuffer[] = [];
+  let total = 0;
   for (const chunk of ordered) {
     const partRes = await fetch(chunk.signed_url);
     if (!partRes.ok) {
       throw new Error(`Missing CAD piece ${chunk.index + 1}/${ordered.length}`);
     }
-    parts.push(await partRes.arrayBuffer());
+    const buf = await partRes.arrayBuffer();
+    total += buf.byteLength;
+    parts.push(buf);
+  }
+  if (!total) {
+    throw new Error("Downloaded CAD file was empty");
   }
   const filename =
     String(data.original_filename || fallbackName || "sheet.bin").trim() || "sheet.bin";
@@ -125,9 +131,20 @@ async function downloadStateExactCad(stateId: string): Promise<string> {
     url?: string;
     filename?: string;
     error?: string;
+    byte_size?: number | null;
+    byteSize?: number | null;
   };
   if (!metaRes.ok || !meta.url) {
     throw new Error(meta.error || "Download not available");
+  }
+  const declared =
+    meta.byte_size != null
+      ? Number(meta.byte_size)
+      : meta.byteSize != null
+        ? Number(meta.byteSize)
+        : null;
+  if (declared === 0) {
+    throw new Error("Downloaded CAD file was empty");
   }
   const filename = ensureBrowserCadFilename(meta.filename);
   const fileRes = await fetch(meta.url);

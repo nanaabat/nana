@@ -54,6 +54,23 @@ describe("Chronicle Download + Open (web)", () => {
     vi.restoreAllMocks();
   });
 
+  it("Download exact refuses empty CAD bytes (never saves a blank file)", async () => {
+    stubBrowserDownload();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          url: "https://storage.example/tip",
+          filename: "house.3dm",
+          byte_size: 0,
+        }),
+      });
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(downloadChronicleExactCad(tipFrame())).rejects.toThrow(/empty/i);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("Download exact pulls CAD bytes with .3dm filename (repairs extensionless tip)", async () => {
     const { click, createObjectURL } = stubBrowserDownload();
     const fetchMock = vi
