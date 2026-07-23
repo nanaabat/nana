@@ -347,8 +347,11 @@ async function attachPreviewJobs(states: StateWithFile[]): Promise<StateWithFile
   }));
 }
 
-export async function listStatesForProject(projectId: string): Promise<StateWithFile[]> {
-  const supabase = await createSupabaseServerClient();
+async function listStatesWithClient(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: { from: (table: string) => any },
+  projectId: string,
+): Promise<StateWithFile[]> {
   const runSelect = (
     mode: "base" | "with_rel" | "with_branch" | "with_branch_rel",
     includeOooVersion: boolean,
@@ -389,8 +392,28 @@ export async function listStatesForProject(projectId: string): Promise<StateWith
   return attachPreviewJobs(signed);
 }
 
-export async function getStateById(stateId: string): Promise<StateWithFile | null> {
+export async function listStatesForProject(
+  projectId: string,
+  options?: { userId?: string },
+): Promise<StateWithFile[]> {
   const supabase = await createSupabaseServerClient();
+  const viaSession = await listStatesWithClient(supabase, projectId);
+  if (viaSession.length > 0 || !options?.userId) return viaSession;
+
+  // Collaborators: states RLS is still owner-scoped; use service role after membership check.
+  const { canReadProject, getProjectRole } = await import("@/lib/db/project-access");
+  const role = await getProjectRole(projectId, options.userId);
+  if (!canReadProject(role)) return [];
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return viaSession;
+  return listStatesWithClient(admin, projectId);
+}
+
+async function fetchStateByIdWithClient(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: { from: (table: string) => any },
+  stateId: string,
+): Promise<StateWithFile | null> {
   const runSelect = (
     mode: "base" | "with_rel" | "with_branch" | "with_branch_rel",
     includeOooVersion: boolean,
@@ -420,11 +443,41 @@ export async function getStateById(stateId: string): Promise<StateWithFile | nul
     }
   }
   if (error || !data) return null;
-  const [withCas] = await attachCasStoragePaths([normalizeStateRow(data as unknown as Record<string, unknown>)]);
+  const [withCas] = await attachCasStoragePaths([
+    normalizeStateRow(data as unknown as Record<string, unknown>),
+  ]);
   const [state] = await signInlineAssetUrls([withCas]);
   if (!state) return null;
   const [withPreview] = await attachPreviewJobs([state]);
   return withPreview ?? null;
+}
+
+export async function getStateById(stateId: string): Promise<StateWithFile | null> {
+  const supabase = await createSupabaseServerClient();
+  return fetchStateByIdWithClient(supabase, stateId);
+}
+
+/**
+ * Load a Chronicle state for any vault member (owner or collaborator).
+ * Session RLS on states is still owner-scoped; collaborators fall back to service role
+ * after getProjectRole confirms membership. LAW: shared vaults can Download / Open.
+ */
+export async function getStateByIdForMember(
+  stateId: string,
+  userId: string,
+): Promise<StateWithFile | null> {
+  const { canReadProject, getProjectRole } = await import("@/lib/db/project-access");
+  const viaSession = await getStateById(stateId);
+  if (viaSession) {
+    const role = await getProjectRole(viaSession.project_id, userId);
+    return canReadProject(role) ? viaSession : null;
+  }
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+  const viaAdmin = await fetchStateByIdWithClient(admin, stateId);
+  if (!viaAdmin) return null;
+  const role = await getProjectRole(viaAdmin.project_id, userId);
+  return canReadProject(role) ? viaAdmin : null;
 }
 
 export async function markStateCurrent(stateId: string, ownerId: string): Promise<boolean> {
@@ -454,12 +507,10 @@ export async function markStateCurrent(stateId: string, ownerId: string): Promis
   return true;
 }
 
-export async function getSignedDownloadUrl(
-  stateId: string,
-  role: StateArtifactRole = "primary"
+export async function getSignedDownloadUrlFromState(
+  state: StateWithFile,
+  role: StateArtifactRole = "primary",
 ): Promise<{ url: string; filename: string; byteSize: number | null } | null> {
-  const state = await getStateById(stateId);
-  if (!state) return null;
   const file =
     (state.files ?? []).find((f) => f.artifact_role === role) ??
     (state.files ?? [])[0];
@@ -479,6 +530,18 @@ export async function getSignedDownloadUrl(
     throw new Error("Failed to create download URL");
   }
   return { url, filename, byteSize };
+}
+
+export async function getSignedDownloadUrl(
+  stateId: string,
+  role: StateArtifactRole = "primary",
+  options?: { userId?: string },
+): Promise<{ url: string; filename: string; byteSize: number | null } | null> {
+  const state = options?.userId
+    ? await getStateByIdForMember(stateId, options.userId)
+    : await getStateById(stateId);
+  if (!state) return null;
+  return getSignedDownloadUrlFromState(state, role);
 }
 
 export async function createCommitState(

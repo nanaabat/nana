@@ -1,13 +1,20 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
-import { ensureCadDownloadFilename, getSignedDownloadUrl, getStateById } from "@/lib/db/states";
-import { getProjectById } from "@/lib/db/projects";
+import {
+  ensureCadDownloadFilename,
+  getSignedDownloadUrlFromState,
+  getStateByIdForMember,
+} from "@/lib/db/states";
 import { resolveVaultBindForProject } from "@/lib/ooo/resolve-vault-bind";
 import {
   isProjectMemorySchemaRelatedError,
   projectMemorySchemaErrorUserMessage,
 } from "@/lib/utils/db-setup";
 
+/**
+ * Exact tip CAD download for Chronicle / Desk.
+ * LAW: any vault member (owner or collaborator) may Download and Open the sheet.
+ */
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -23,17 +30,13 @@ export async function GET(
   }
 
   try {
-    const state = await getStateById(id);
+    const state = await getStateByIdForMember(id, user.id);
     if (!state) {
-      return NextResponse.json({ error: "State not found" }, { status: 404 });
-    }
-    const project = await getProjectById(state.project_id, user.id);
-    if (!project) {
       return NextResponse.json({ error: "State not found" }, { status: 404 });
     }
     const url = new URL(request.url);
     const role = url.searchParams.get("role") === "preview" ? "preview" : "primary";
-    const signed = await getSignedDownloadUrl(id, role);
+    const signed = await getSignedDownloadUrlFromState(state, role);
     if (!signed) {
       return NextResponse.json({ error: "Download not available" }, { status: 404 });
     }
