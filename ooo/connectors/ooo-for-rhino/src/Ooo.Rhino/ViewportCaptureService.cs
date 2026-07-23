@@ -46,15 +46,20 @@ public static class ViewportCaptureService
         if (string.IsNullOrWhiteSpace(esiProjectId))
         {
             OooLog.Debug("OOO: Esi viewport skipped - vault not linked.");
+            SealChroniclePackage.ReportStillFailed("vault not linked", recordId);
             return;
         }
 
         var png = CaptureActiveViewportPng(doc);
         if (png == null || png.Length == 0)
         {
-            RhinoApp.InvokeOnUiThread(new Action(() =>
-                RhinoApp.WriteLine(
-                    "OOO: viewport still skipped - no active view bitmap (open a perspective viewport).")));
+            var skip =
+                "OOO: viewport still skipped - no active view bitmap (open a perspective viewport).";
+            if (SealChroniclePackage.IsArmed)
+                OooLog.Debug(skip);
+            else
+                RhinoApp.WriteLine(skip);
+            SealChroniclePackage.ReportStillFailed("no active view bitmap", recordId);
             return;
         }
 
@@ -67,14 +72,27 @@ public static class ViewportCaptureService
             {
                 await EsiPlatformClient.UploadViewportAsync(esiProjectId, capturedRecordId, pngCopy, capturedLabel)
                     .ConfigureAwait(false);
+                var okLine = $"OOO: viewport still mirrored for Chronicle ({capturedRecordId}).";
                 RhinoApp.InvokeOnUiThread(new Action(() =>
-                    RhinoApp.WriteLine(
-                        $"OOO: viewport still mirrored for Chronicle ({capturedRecordId}).")));
+                {
+                    if (SealChroniclePackage.IsArmed)
+                        OooLog.Debug(okLine);
+                    else
+                        RhinoApp.WriteLine(okLine);
+                }));
+                SealChroniclePackage.ReportStillOk(capturedRecordId);
             }
             catch (Exception ex)
             {
+                var failLine = $"OOO: viewport still failed - {ex.Message}";
                 RhinoApp.InvokeOnUiThread(new Action(() =>
-                    RhinoApp.WriteLine($"OOO: viewport still failed - {ex.Message}")));
+                {
+                    if (SealChroniclePackage.IsArmed)
+                        OooLog.Debug(failLine);
+                    else
+                        RhinoApp.WriteLine(failLine);
+                }));
+                SealChroniclePackage.ReportStillFailed(ex.Message, capturedRecordId);
             }
         });
     }
