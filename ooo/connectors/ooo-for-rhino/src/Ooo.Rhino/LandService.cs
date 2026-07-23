@@ -22,6 +22,13 @@ public static class LandService
         if (string.IsNullOrEmpty(session.ProjectId))
             return LandResult.Fail("Not connected - run OooConnect.");
 
+        // Never rebuild mid-command (Rhino "Creating meshes…" freeze + geometry risk).
+        if (session.CommandCaptureDepth > 0)
+        {
+            return LandResult.Fail(
+                "Finish the active Rhino command before Land (OOO will not touch geometry mid-command).");
+        }
+
         var vaultId = session.ProjectId!;
         var requestedId = atRecordId;
         atRecordId = IdRemapStore.ResolveRecord(vaultId, atRecordId);
@@ -136,11 +143,14 @@ public static class LandService
         try
         {
             var history = RecoverHistory.LoadMerged(client, session.ProjectId!, session.TimelineId);
+            // Sheet-scope first so Land tip merge cannot adopt another sheet's Working tip.
+            history = EchoSheetScope.FilterHistory(session, history, doc);
             // Never rewind tip during Land preview (same race that forced concurrent forks).
             session.TimelineHead = TimelineTip.MergeAfterRefresh(session.TimelineHead, history);
 
             SpatialEntityDto[] entities;
             string pullTimeline;
+            var usedLocalRecovery = false;
             try
             {
                 pullTimeline = BranchLand.ResolvePullTimeline(client, session, atRecordId);
@@ -156,6 +166,7 @@ public static class LandService
                 OooLog.Info($"OOO Land: using local recovery ({ex.Message}).");
                 pullTimeline = session.TimelineId;
                 entities = Array.Empty<SpatialEntityDto>();
+                usedLocalRecovery = true;
             }
 
             var desired = new Dictionary<string, SpatialEntityDto>(StringComparer.Ordinal);
@@ -181,6 +192,15 @@ public static class LandService
 
             SelfLearnService.MergeGroundTruthIntoDesired(
                 session, session.ProjectId!, atRecordId, desired);
+
+            // Refuse empty rebuild: PurgeAll with nothing to add wiped/froze the canvas on 404.
+            if (desired.Count == 0 && layerEntities.Count == 0)
+            {
+                session.LastLandSkipped = 0;
+                return LandResult.Fail(
+                    "Nothing to Land for this moment (Core missing and no local geometry). "
+                    + "Canvas unchanged.");
+            }
 
             var applied = 0;
             var landUsedUndoRecord = false;
@@ -367,7 +387,8 @@ public static class LandService
             });
             // Preview Lands must not schedule Idle refresh/upload: RefreshAll can re-fire row
             // selection and re-Land forever (Creating meshes + "OOO Land: N object(s)" loop).
-            if (!previewOnly)
+            // Local-recovery / skipped Lands also skip Idle work — retry is explicit Land here.
+            if (!previewOnly && !usedLocalRecovery && skipped == 0)
             {
                 PostRecordWorkService.Schedule(
                     doc,

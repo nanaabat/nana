@@ -151,8 +151,20 @@ internal static class EchoSheetScope
             && VaultAnchor.HostPathsEqual(seal.SheetPath, activeSheetPath))
             return true;
 
-        // Sole known sheet under this vault: allow legacy unscoped seals.
-        return knownSheetIds.Count <= 1;
+        // Legacy unscoped seals: only when this vault has no sheet tags yet, OR the sole
+        // tagged sheet IS the active one. Never when COM is the only tagged sheet and CAM is open
+        // (that leaked BAR/LAD/IN/WIN onto the wrong sheet after Save).
+        if (knownSheetIds.Count == 0)
+            return true;
+        if (knownSheetIds.Count == 1)
+        {
+            foreach (var id in knownSheetIds)
+            {
+                if (string.Equals(id, activeSheetId, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+        }
+        return false;
     }
 
     internal static bool MomentBelongsToActiveSheet(
@@ -175,10 +187,14 @@ internal static class EchoSheetScope
         if (session.IsNewSheetBind || IsUnsavedSheetId(sheetId))
             return IsAfterExclusiveBound(entry.RecordId, session.SheetHistoryExclusiveAfter, allEntries);
 
-        // ExistingSheet + untagged: seal-span of this sheet's seals, or sole-sheet legacy.
+        // ExistingSheet + untagged: seal-span of this sheet's seals, or sole-sheet legacy
+        // only when the sole tagged sheet is this active sheet (never another file's tags).
         var sheetSeals = SealsForActiveSheet(session, doc);
         var knownSheetIds = DistinctSheetIds(SealStore.ForProject(session.ProjectId!));
-        if (knownSheetIds.Count <= 1 && sheetSeals.Count == SealStore.ForProject(session.ProjectId!).Count)
+        var soleIsActive = knownSheetIds.Count == 1
+            && knownSheetIds.Any(id => string.Equals(id, sheetId, StringComparison.OrdinalIgnoreCase));
+        if ((knownSheetIds.Count == 0 || soleIsActive)
+            && sheetSeals.Count == SealStore.ForProject(session.ProjectId!).Count)
             return true;
 
         if (sheetSeals.Count == 0)
