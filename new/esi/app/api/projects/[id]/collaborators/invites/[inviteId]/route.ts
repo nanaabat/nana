@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getProjectRole } from "@/lib/db/project-access";
+import { canManageCollaborators, getProjectRole } from "@/lib/db/project-access";
 import { revokePendingVaultInvite } from "@/lib/db/vault-collaborator-invites";
 
 export async function DELETE(
@@ -12,8 +12,11 @@ export async function DELETE(
 
   const { id: projectId, inviteId } = await params;
   const role = await getProjectRole(projectId, user.id);
-  if (role !== "owner") {
-    return NextResponse.json({ error: "Only owners can manage invites." }, { status: 403 });
+  if (!canManageCollaborators(role)) {
+    return NextResponse.json(
+      { error: "Only owners and maintainers can manage invites." },
+      { status: 403 }
+    );
   }
 
   try {

@@ -9,8 +9,10 @@ import { VaultConnectBanner } from "@/components/projects/VaultConnectBanner";
 import { VaultQuickSetup } from "@/components/projects/VaultQuickSetup";
 import { VaultLinkStrip } from "@/components/projects/VaultLinkStrip";
 import { VaultAccessControls } from "@/components/projects/VaultAccessControls";
+import { VaultCollaboratorsPanel } from "@/components/projects/VaultCollaboratorsPanel";
 import { ForkCreditLine } from "@/components/projects/ForkCreditLine";
 import type { ProjectWithMeta } from "@/types/project";
+import type { PlanSlug } from "@/types/user";
 
 export default function ProjectPage() {
   const params = useParams();
@@ -24,6 +26,8 @@ export default function ProjectPage() {
   const [justForked, setJustForked] = useState(false);
   const [forkTipStateId, setForkTipStateId] = useState<string | null>(null);
   const [origin, setOrigin] = useState("");
+  const [plan, setPlan] = useState<PlanSlug | null>(null);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
   const loadProject = useCallback(async () => {
     if (!id) return;
@@ -71,6 +75,29 @@ export default function ProjectPage() {
   useEffect(() => {
     void loadProject();
   }, [loadProject]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/me", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json()) as { plan?: string; id?: string };
+        const raw = String(data.plan || "").trim().toLowerCase();
+        const key = raw === "pro-plus" || raw === "pro+" ? "pro_plus" : raw;
+        const allowed: PlanSlug[] = ["free", "plus", "pro", "pro_plus", "beta", "staff"];
+        if (!cancelled && (allowed as string[]).includes(key)) {
+          setPlan(key as PlanSlug);
+        }
+        if (!cancelled && data.id) setCurrentUserId(String(data.id));
+      } catch {
+        /* ignore */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   /** Count visits to public/unlisted vault pages (owner session counts once per tab session). */
   useEffect(() => {
@@ -128,6 +155,8 @@ export default function ProjectPage() {
   const isEmptyVault = project.state_count === 0;
   const showFullSetup = isEmptyVault && (justCreated || showAdvancedSetup);
   const ownerLabel = project.owner_slug || "you";
+  const isOwner = (project.membership_role || "owner") === "owner";
+  const isShared = Boolean(project.membership_role && project.membership_role !== "owner");
 
   return (
     <div className="esi-project-overview">
@@ -199,19 +228,33 @@ export default function ProjectPage() {
               </>
             )}
           </p>
-          <div className="mt-3">
-            <VaultAccessControls project={project} onUpdated={setProject} />
+          {isShared ? (
+            <p className="mt-2 text-xs text-[var(--esi-text-muted)]">
+              Shared with me · role {project.membership_role}
+            </p>
+          ) : null}
+          {isOwner ? (
+            <div className="mt-3">
+              <VaultAccessControls project={project} onUpdated={setProject} />
+            </div>
+          ) : null}
+          {id ? (
+            <div className="mt-4">
+              <VaultCollaboratorsPanel
+                projectId={id}
+                plan={plan}
+                currentUserId={currentUserId}
+              />
+            </div>
+          ) : null}
+        </div>
+        {isOwner ? (
+          <div className="flex items-center gap-2">
+            <Button variant="secondary" onClick={handleDelete} disabled={deleting}>
+              {deleting ? "Deleting…" : "Delete vault"}
+            </Button>
           </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="secondary"
-            onClick={handleDelete}
-            disabled={deleting}
-          >
-            {deleting ? "Deleting…" : "Delete vault"}
-          </Button>
-        </div>
+        ) : null}
       </div>
 
       {isEmptyVault ? (

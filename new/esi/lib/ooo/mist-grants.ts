@@ -124,6 +124,9 @@ export function buildMistSessionInfo(
 }
 
 export function collaboratorCapMessage(plan: PlanSlug): string {
+  if (plan === "staff") {
+    return "Staff plan allows unlimited vault collaborators.";
+  }
   const max = planLimits[plan].maxCollaborators;
   if (max <= 0) {
     return "Your plan does not include vault collaborators. Upgrade to invite teammates.";

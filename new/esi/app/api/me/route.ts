@@ -31,6 +31,7 @@ export async function GET(request: Request) {
 
   return jsonOk(request, {
     ...nav,
+    id: user.id,
     displayName: profileDisplayName || nav.displayName,
     avatarUrl,
     plan,

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { GOS_VAULT_COPY } from "@/lib/copy/gos-vault";
 import { ProjectCard } from "./ProjectCard";
+import { partitionVaultMembership } from "@/lib/projects/vault-membership";
 import type { ProjectWithMeta } from "@/types/project";
 
 interface ProjectListProps {
@@ -15,17 +16,29 @@ interface ProjectListProps {
 const createBtnClass =
   "inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--esi-accent)] px-4 py-2 text-sm font-medium text-[var(--esi-on-accent)] transition hover:opacity-90 disabled:pointer-events-none disabled:opacity-50";
 
+function VaultGrid({ projects }: { projects: ProjectWithMeta[] }) {
+  return (
+    <div className="esi-project-list__grid mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {projects.map((p) => (
+        <ProjectCard key={p.id} project={p} />
+      ))}
+    </div>
+  );
+}
+
 export function ProjectList({
   projects,
   canCreateProject,
   createProjectHref = "/projects/new",
   onCreateProject,
 }: ProjectListProps) {
+  const { owned, shared } = partitionVaultMembership(projects);
+  // Legacy clients without membership_role: treat all as owned.
+  const ownedList = projects.some((p) => p.membership_role) ? owned : projects;
+  const sharedList = projects.some((p) => p.membership_role) ? shared : [];
+
   return (
-    <section
-      className="esi-project-list"
-      aria-labelledby="esi-project-list-heading"
-    >
+    <section className="esi-project-list" aria-labelledby="esi-project-list-heading">
       <div className="esi-project-list__header flex flex-wrap items-center justify-between gap-4">
         <h2
           id="esi-project-list-heading"
@@ -48,6 +61,7 @@ export function ProjectList({
           You&apos;ve reached your vault limit. Upgrade to add more.
         </p>
       )}
+
       {projects.length === 0 ? (
         <div className="esi-project-list__empty mt-6 rounded-xl border border-dashed border-[var(--esi-border)] bg-[var(--esi-surface)] p-8 text-center">
           <p className="text-[var(--esi-text-muted)]">{GOS_VAULT_COPY.listEmpty}</p>
@@ -62,11 +76,25 @@ export function ProjectList({
           )}
         </div>
       ) : (
-        <div className="esi-project-list__grid mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {projects.map((p) => (
-            <ProjectCard key={p.id} project={p} />
-          ))}
-        </div>
+        <>
+          <div className="mt-6">
+            <h3 className="text-sm font-semibold text-[var(--esi-text)]">My vaults</h3>
+            {ownedList.length === 0 ? (
+              <p className="mt-2 text-sm text-[var(--esi-text-muted)]">No owned vaults yet.</p>
+            ) : (
+              <VaultGrid projects={ownedList} />
+            )}
+          </div>
+          {sharedList.length > 0 ? (
+            <div className="mt-8">
+              <h3 className="text-sm font-semibold text-[var(--esi-text)]">Shared with me</h3>
+              <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
+                Vaults you joined by invite. Your role controls what you can edit.
+              </p>
+              <VaultGrid projects={sharedList} />
+            </div>
+          ) : null}
+        </>
       )}
     </section>
   );

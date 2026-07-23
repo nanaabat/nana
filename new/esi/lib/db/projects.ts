@@ -246,6 +246,51 @@ export async function getProjectById(
   return enrichProjectSessionMeta(supabase, base, ownerId);
 }
 
+/**
+ * Load a vault for any member (owner or collaborator).
+ * Prefer session RLS (after projects_select_collaborators); fall back to service role
+ * when membership is known but private rows are still owner-gated.
+ */
+export async function getProjectForMember(
+  projectId: string,
+  userId: string
+): Promise<ProjectWithMeta | null> {
+  const { getProjectRole } = await import("@/lib/db/project-access");
+  const role = await getProjectRole(projectId, userId);
+  if (role === "none") return null;
+
+  if (role === "owner") {
+    const owned = await getProjectById(projectId, userId);
+    return owned ? { ...owned, membership_role: "owner" } : null;
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const admin = createSupabaseServiceRoleClient();
+
+  async function fetchRow(client: SupabaseClient) {
+    const primary = await client.from("projects").select(PROJECT_SELECT).eq("id", projectId).maybeSingle();
+    if (primary.error && isMissingForkPackageColumn(primary.error.message)) {
+      const fallback = await client
+        .from("projects")
+        .select(PROJECT_SELECT_CORE)
+        .eq("id", projectId)
+        .maybeSingle();
+      return { data: fallback.data, error: fallback.error };
+    }
+    return { data: primary.data, error: primary.error };
+  }
+
+  let { data, error } = await fetchRow(supabase);
+  if ((error || !data) && admin) {
+    ({ data, error } = await fetchRow(admin));
+  }
+  if (error || !data) return null;
+
+  const base = normalizeProjectWithMetaRow(data as unknown as Record<string, unknown>);
+  const enriched = await enrichProjectSessionMeta(supabase, base, userId);
+  return { ...enriched, membership_role: role };
+}
+
 export async function deleteProject(projectId: string, ownerId: string): Promise<boolean> {
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase
@@ -357,10 +402,12 @@ export async function listAccessibleProjectsForUser(userId: string): Promise<Pro
 
   if (missingIds.length > 0) {
     const ids = missingIds.map((r) => r.id);
-    const primary = await supabase.from("projects").select(PROJECT_SELECT).in("id", ids);
+    const admin = createSupabaseServiceRoleClient();
+    const client = admin ?? supabase;
+    const primary = await client.from("projects").select(PROJECT_SELECT).in("id", ids);
     const fallback =
       primary.error && isMissingForkPackageColumn(primary.error.message)
-        ? await supabase.from("projects").select(PROJECT_SELECT_CORE).in("id", ids)
+        ? await client.from("projects").select(PROJECT_SELECT_CORE).in("id", ids)
         : null;
     const error = fallback?.error ?? primary.error;
     const data = fallback?.data ?? primary.data;

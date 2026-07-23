@@ -87,7 +87,7 @@ export const individualPlans: Record<IndividualPlanId, IndividualPlanDef> = {
     vaults: 100,
     statesPerProject: 1000,
     maxFileSizeBytes: 2 * GB,
-    maxCollaborators: 3,
+    maxCollaborators: 100,
     storageBytes: 500 * GB,
     checkoutDescription:
       "GOS plus all models with Pro Beta usage limits. Invite code required. Billed monthly.",
