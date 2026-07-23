@@ -1988,7 +1988,7 @@ async function handleChronicleOpenExactCad(frame, options = {}) {
 
   if (el) {
     el.textContent =
-      "No exact file on Desk yet. In Rhino (Echo 1.5.95+): Seal once, wait for Chronicle ready (file + still), then refresh Chronicle.";
+      "No exact file on Desk yet. In Rhino (Echo 1.5.96+): Seal once, wait for Chronicle ready (file + still), then refresh Chronicle.";
   }
 }
 
