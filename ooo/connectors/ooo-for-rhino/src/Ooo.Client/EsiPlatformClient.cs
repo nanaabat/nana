@@ -894,10 +894,18 @@ public static class EsiPlatformClient
     /// <summary>Resolve Esi projects.id for viewport uploads and chronicle batch sync.</summary>
     public static string? ResolveEsiProjectId(string? vaultId, string? sessionEsiProjectId = null)
     {
+        // Prefer vault-link cache so tip CAD / viewport match History (avoid stale session id).
+        if (!string.IsNullOrWhiteSpace(vaultId))
+        {
+            lock (VaultLinkCacheGate)
+            {
+                if (VaultLinkCache.TryGetValue(vaultId, out var hit)
+                    && !string.IsNullOrWhiteSpace(hit.EsiProjectId))
+                    return hit.EsiProjectId;
+            }
+        }
         if (!string.IsNullOrWhiteSpace(sessionEsiProjectId)) return sessionEsiProjectId;
-        if (string.IsNullOrWhiteSpace(vaultId)) return null;
-        lock (VaultLinkCacheGate)
-            return VaultLinkCache.TryGetValue(vaultId, out var hit) ? hit.EsiProjectId : null;
+        return null;
     }
 
     public static string? ResolveEsiProjectUrl(string? vaultId, string? sessionEsiProjectUrl = null)

@@ -22,6 +22,7 @@ import {
   listOooChronicleBranches,
 } from "@/lib/db/ooo-chronicle";
 import { listUnifiedChronicleTimeline } from "@/lib/db/ooo-chronicle-bridge";
+import { enrichFramesWithCadDownload } from "@/lib/db/chronicle-cad-download";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 
 export type StudioVaultChronicle = {
@@ -1279,6 +1280,8 @@ export async function listStudioChronicleForUser(user: User): Promise<StudioVaul
         listUnifiedChronicleTimeline(id, 64, "main"),
         listOooChronicleBranches(id),
       ]);
+      // Same CAD enrich as /api/projects/[id]/chronicle so Studio Download/Open unlocks after tip-cad.
+      frames = await enrichFramesWithCadDownload(id, frames);
     } catch {
       frames = [];
       branches = ["main"];

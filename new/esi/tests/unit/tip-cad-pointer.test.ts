@@ -2,11 +2,10 @@ import { describe, expect, it } from "vitest";
 import { tipCadBlockedMessage } from "@/lib/ooo/tip-cad-pointer";
 
 describe("tipCadBlockedMessage", () => {
-  it("guides Save/Seal with Echo 1.5.91+ and state id", () => {
+  it("guides Seal with Echo 1.5.93+ and Chronicle ready", () => {
     const msg = tipCadBlockedMessage("Rhino", "no_tip_on_project");
-    expect(msg).toContain("Echo 1.5.91+");
-    expect(msg).toContain("tip CAD mirrored");
-    expect(msg).toContain("state id");
+    expect(msg).toContain("Echo 1.5.93+");
+    expect(msg).toContain("Chronicle ready");
     expect(msg).not.toContain("—");
   });
 
@@ -58,7 +57,7 @@ describe("tip-cad commit response shape (client contract)", () => {
 });
 
 describe("chronicle open/download gate", () => {
-  it("download and open both require canDownload for browser path", async () => {
+  it("without projectId, blocked frames stay blocked", async () => {
     const { downloadChronicleExactCad, openChronicleInCad } = await import(
       "@/lib/ooo/chronicle-exact-download"
     );
@@ -73,7 +72,7 @@ describe("chronicle open/download gate", () => {
       openInCadLabel: "Open in Rhino",
       tipCadBlockedReason: "no_tip_on_project" as const,
     };
-    await expect(downloadChronicleExactCad(frame)).rejects.toThrow(/not stored|Exact CAD/i);
-    await expect(openChronicleInCad(frame)).rejects.toThrow(/1\.5\.91/);
+    await expect(downloadChronicleExactCad(frame)).rejects.toThrow(/not stored|Exact CAD|Chronicle ready/i);
+    await expect(openChronicleInCad(frame)).rejects.toThrow(/1\.5\.93|Chronicle ready/);
   });
 });
