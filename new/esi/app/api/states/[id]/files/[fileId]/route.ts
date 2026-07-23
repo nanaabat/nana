@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
-import { createSignedUrlForStoragePath, getStateById } from "@/lib/db/states";
-import { getProjectById } from "@/lib/db/projects";
+import { createSignedUrlForStoragePath, getStateByIdForMember } from "@/lib/db/states";
 import {
   isProjectMemorySchemaRelatedError,
   projectMemorySchemaErrorUserMessage,
@@ -11,6 +10,7 @@ import {
  * Redirects to a time-limited signed URL for a specific state file.
  * Use when the client needs a stable same-origin URL (e.g. <img src>) even if
  * inline JSON signing failed or URLs expired.
+ * Shared vault collaborators may read sheet files (same as Download exact).
  */
 export async function GET(
   _request: Request,
@@ -27,12 +27,8 @@ export async function GET(
   }
 
   try {
-    const state = await getStateById(stateId);
+    const state = await getStateByIdForMember(stateId, user.id);
     if (!state) {
-      return NextResponse.json({ error: "State not found" }, { status: 404 });
-    }
-    const project = await getProjectById(state.project_id, user.id);
-    if (!project) {
       return NextResponse.json({ error: "State not found" }, { status: 404 });
     }
     const file = state.files?.find((f) => f.id === fileId);
