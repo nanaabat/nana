@@ -22,15 +22,18 @@ public static class SaveSyncService
             return;
         }
 
-        // Unconnected sheet under a vault home: bind on save (open/save rebind only).
+        // Unconnected sheet under a vault home: never silent-bind on Save.
+        // Quiet Connect made CAM.3dm look like vault "CAN" and pulled another sheet's History.
         if (string.IsNullOrEmpty(session.ProjectId)
             && VaultHome.TryLoadNearDocument(doc.Path, out var homeFromFolder))
         {
-            var connect = ConnectService.Connect(
-                doc, projectIdOverride: homeFromFolder.VaultId, quiet: true);
-            if (connect != global::Rhino.Commands.Result.Success)
-                return;
-            session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
+            var label = string.IsNullOrWhiteSpace(homeFromFolder.Label)
+                ? ""
+                : $" \"{homeFromFolder.Label.Trim()}\"";
+            RhinoApp.WriteLine(
+                $"OOO: folder vault{label} ({BranchService.ShortVaultId(homeFromFolder.VaultId)}) "
+                + "is nearby. Save does not switch vaults - run OooConnect to join.");
+            return;
         }
 
         if (string.IsNullOrEmpty(session.ProjectId)) return;

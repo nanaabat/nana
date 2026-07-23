@@ -59,38 +59,28 @@ public static class MistCollabService
             return;
         session.MistLastMainTipHead = headRecordId;
 
-        var doc = RhinoDoc.ActiveDoc;
-        var client = OooRhinoPlugin.Instance.Client;
-        if (doc is null || client is null || string.IsNullOrEmpty(session.ProjectId))
-        {
-            RhinoApp.WriteLine($"OOO Mist: main tip advanced to {headRecordId} (refresh when ready).");
-            return;
-        }
-
+        // P0 geometry hard lock: Mist tip signals must NEVER Purge+rebuild the canvas.
+        // Auto soft-Land froze Rhino ("Creating meshes…") and could Land the wrong sheet tip.
+        // Do not overwrite TimelineHead with a vault-wide tip (sheet scope owns Working tip).
+        // Bookkeep + refresh History only; user Lands via History when they choose.
         if (!string.Equals(session.TimelineId, TimelineFamily.RootTimelineId, StringComparison.Ordinal))
         {
             RhinoApp.WriteLine(
-                $"OOO Mist: main tip is now {headRecordId}. Switch to main / Return to main to Land it (pool-first).");
+                $"OOO Mist: main tip advanced to {BranchService.ShortRecordId(headRecordId)}. "
+                + "On a branch - Return to main / Land when ready (geometry unchanged).");
             return;
         }
 
-        if (session.SuppressCapture || session.CommandCaptureDepth > 0)
-        {
-            RhinoApp.WriteLine($"OOO Mist: main tip {headRecordId} queued (finish active command).");
-            return;
-        }
-
+        RhinoApp.WriteLine(
+            $"OOO Mist: main tip advanced to {BranchService.ShortRecordId(headRecordId)}. "
+            + "Geometry unchanged - Land in History when you want that moment.");
         try
         {
-            var land = LandService.ApplySpatial(doc, session, client, headRecordId, force: true);
-            session.TimelineHead = headRecordId;
-            RhinoApp.WriteLine(land.Ok
-                ? $"OOO Mist: soft-Landed main tip {headRecordId} (pool-first)."
-                : $"OOO Mist: main tip {headRecordId} Land soft-failed: {land.Error}");
+            HistoryPanelHost.RefreshAll();
         }
-        catch (Exception ex)
+        catch
         {
-            RhinoApp.WriteLine($"OOO Mist: main tip refresh failed ({ex.Message})");
+            // Panel may be closed.
         }
     }
 
