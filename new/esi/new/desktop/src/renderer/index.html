@@ -1286,19 +1286,21 @@
         flex-shrink: 0;
         margin-left: auto;
       }
-      .tm-vault-badge {
+      .tm-vault-member {
+        width: 14px;
+        height: 14px;
+        color: var(--muted);
         flex-shrink: 0;
-        font-size: 10px;
-        font-weight: 600;
-        letter-spacing: 0.02em;
-        text-transform: uppercase;
-        color: var(--dim);
-        border: 1px solid var(--border);
-        border-radius: 4px;
-        padding: 1px 5px;
-        line-height: 1.3;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
       }
-      .tm-vault.is-shared > .tm-vault-row .tm-vault-title {
+      .tm-vault-member svg {
+        display: block;
+        width: 14px;
+        height: 14px;
+      }
+      .tm-vault.is-shared > .tm-vault-row .tm-vault-member {
         color: var(--text);
       }
       .tm-vault-age {
@@ -1308,13 +1310,23 @@
         font-variant-numeric: tabular-nums;
       }
       .tm-label--rail-section {
+        display: flex;
+        align-items: center;
         margin: 8px 8px 4px;
-        font-size: 11px;
-        font-weight: 600;
         color: var(--dim);
       }
       .tm-label--rail-section:first-child {
         margin-top: 2px;
+      }
+      .tm-label-ico {
+        width: 14px;
+        height: 14px;
+        display: inline-flex;
+      }
+      .tm-label-ico svg {
+        display: block;
+        width: 14px;
+        height: 14px;
       }
       .tm-empty--rail {
         margin: 0 8px 6px;

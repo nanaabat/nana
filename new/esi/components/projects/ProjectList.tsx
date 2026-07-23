@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { GOS_VAULT_COPY } from "@/lib/copy/gos-vault";
 import { ProjectCard } from "./ProjectCard";
+import { VaultMembershipIcon } from "./VaultMembershipIcon";
 import { partitionVaultMembership } from "@/lib/projects/vault-membership";
 import type { ProjectWithMeta } from "@/types/project";
 
@@ -23,6 +24,15 @@ function VaultGrid({ projects }: { projects: ProjectWithMeta[] }) {
         <ProjectCard key={p.id} project={p} />
       ))}
     </div>
+  );
+}
+
+function VaultSectionHeading({ shared }: { shared: boolean }) {
+  return (
+    <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--esi-text)]">
+      <VaultMembershipIcon shared={shared} size={15} />
+      <span className="sr-only">{shared ? "Shared vaults" : "Your vaults"}</span>
+    </h3>
   );
 }
 
@@ -78,19 +88,16 @@ export function ProjectList({
       ) : (
         <>
           <div className="mt-6">
-            <h3 className="text-sm font-semibold text-[var(--esi-text)]">My vaults</h3>
+            <VaultSectionHeading shared={false} />
             {ownedList.length === 0 ? (
-              <p className="mt-2 text-sm text-[var(--esi-text-muted)]">No owned vaults yet.</p>
+              <p className="mt-2 text-sm text-[var(--esi-text-muted)]">No vaults here yet.</p>
             ) : (
               <VaultGrid projects={ownedList} />
             )}
           </div>
           {sharedList.length > 0 ? (
             <div className="mt-8">
-              <h3 className="text-sm font-semibold text-[var(--esi-text)]">Shared with me</h3>
-              <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-                Vaults you joined by invite. Your role controls what you can edit.
-              </p>
+              <VaultSectionHeading shared />
               <VaultGrid projects={sharedList} />
             </div>
           ) : null}

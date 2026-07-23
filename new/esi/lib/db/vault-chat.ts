@@ -1,8 +1,9 @@
 import { createSupabaseServerClient } from "@/lib/db/server";
 import { getProjectRole } from "@/lib/db/project-access";
-import { resolvePlanForUser } from "@/lib/billing/resolve-plan";
+import { resolveVaultOwnerPlan } from "@/lib/billing/resolve-vault-owner-plan";
 import { canUseVaultCollaboration, vaultCollaborationLimitMessage } from "@/lib/billing/plan-gates";
 import { planLimits } from "@/lib/constants/plans";
+import { canUseVaultChat } from "@/lib/projects/vault-membership";
 import type { User } from "@supabase/supabase-js";
 
 const SELECT =
@@ -43,7 +44,7 @@ async function assertVaultChatAllowed(
   user: User
 ): Promise<{ role: string }> {
   const role = await getProjectRole(projectId, user.id);
-  if (role === "none") {
+  if (!canUseVaultChat(role)) {
     throw Object.assign(new Error("Project not found"), { status: 404 });
   }
 
@@ -59,8 +60,7 @@ async function assertVaultChatAllowed(
   }
 
   const ownerId = String(project.owner_id);
-  const ownerEmail = ownerId === user.id ? user.email : null;
-  const ownerPlan = await resolvePlanForUser(ownerId, ownerEmail);
+  const ownerPlan = await resolveVaultOwnerPlan(ownerId, user);
   if (!canUseVaultCollaboration(ownerPlan)) {
     throw Object.assign(new Error(vaultCollaborationLimitMessage(ownerPlan)), {
       status: 403,

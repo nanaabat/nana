@@ -4,6 +4,7 @@ import {
   canDeleteVault,
   canManageCollaborators,
   canReadProject,
+  canUseVaultChat,
   partitionVaultMembership,
   type ProjectRole,
 } from "@/lib/projects/vault-membership";
@@ -29,6 +30,12 @@ describe("project-access capabilities", () => {
   it("treats every non-none role as readable", () => {
     for (const role of roles) {
       expect(canReadProject(role)).toBe(role !== "none");
+    }
+  });
+
+  it("lets every vault member use team chat", () => {
+    for (const role of roles) {
+      expect(canUseVaultChat(role)).toBe(role !== "none");
     }
   });
 

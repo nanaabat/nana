@@ -7,8 +7,8 @@ import { canManageCollaborators, getProjectRole } from "@/lib/db/project-access"
 import {
   hasReachedCollaboratorCap,
   isUnlimitedCollaborators,
-  resolvePlanForUser,
 } from "@/lib/billing/resolve-plan";
+import { resolveVaultOwnerPlan } from "@/lib/billing/resolve-vault-owner-plan";
 import { planLimits } from "@/lib/constants/plans";
 import { collaboratorCapMessage } from "@/lib/ooo/mist-grants";
 import {
@@ -50,23 +50,6 @@ async function projectMeta(projectId: string): Promise<{ title: string; owner_id
   };
 }
 
-async function resolveVaultOwnerPlan(
-  ownerId: string,
-  actor: { id: string; email?: string | null }
-) {
-  if (ownerId === actor.id) return resolvePlanForUser(ownerId, actor.email);
-  const admin = createSupabaseServiceRoleClient();
-  let ownerEmail: string | null = null;
-  if (admin) {
-    try {
-      const { data } = await admin.auth.admin.getUserById(ownerId);
-      ownerEmail = data.user?.email ?? null;
-    } catch {
-      ownerEmail = null;
-    }
-  }
-  return resolvePlanForUser(ownerId, ownerEmail);
-}
 
 export async function GET(
   _request: Request,
