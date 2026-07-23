@@ -332,11 +332,21 @@ public static class ConnectService
                 ? TimelineFamily.RootTimelineId
                 : session.TimelineId;
 
+            // Dual-laptop / Core wipe: if Esi still has this vault linked (Chronicle + tip CAD),
+            // recreate the same Core shell so OooConnect / recover can rejoin History.
+            var esiLinkedForVault = EsiPlatformClient.IsConfigured
+                && (!string.IsNullOrWhiteSpace(session.EsiProjectId)
+                    || !string.IsNullOrWhiteSpace(
+                        EsiPlatformClient.ResolveEsiProjectId(projectId)));
+
             EnsureGenesisAsync(
                     plugin.Client,
                     session,
                     projectId,
-                    allowEmptyRecreate: explicitVaultPick || createdFreshVault)
+                    allowEmptyRecreate: explicitVaultPick || createdFreshVault || esiLinkedForVault,
+                    recreateReason: esiLinkedForVault && !explicitVaultPick && !createdFreshVault
+                        ? "esi_linked"
+                        : null)
                 .GetAwaiter().GetResult();
 
             // Merged history is for display/recovery. Write tip must be a Core record id.
@@ -550,6 +560,12 @@ public static class ConnectService
                 OooLog.Info(
                     $"OOO connected: {history.Entries.Length} record(s)"
                     + $" ({BranchService.ShortVaultId(projectId)}).");
+                if (esiLinkedForVault)
+                {
+                    OooLog.Info(
+                        "OOO: this PC is on the same Chronicle vault. Seal / Save here syncs History "
+                        + "to tryesi and other machines that OooConnect the same vault.");
+                }
                 OooLog.Debug(
                     $"OOO connected detail: {projectId} head={history.TimelineHead}"
                     + (string.IsNullOrEmpty(session.SyncedRecordId)
@@ -787,7 +803,8 @@ public static class ConnectService
         OooHttpClient client,
         DocumentSession session,
         string projectId,
-        bool allowEmptyRecreate = false)
+        bool allowEmptyRecreate = false,
+        string? recreateReason = null)
     {
         var lookup = await client.TryGetProjectAsync(projectId).ConfigureAwait(false);
         GetProjectResponse project;
@@ -810,8 +827,8 @@ public static class ConnectService
         }
         else if (lookup.NotFound)
         {
-            // Env wipe OR explicit Vault dropdown / OooVaults pick: recreate same id shell.
-            // Never invent a *different* project id — that is what looked like "OooConnect erased history".
+            // Env wipe OR explicit Vault dropdown / OooVaults pick / Esi-linked dual-laptop:
+            // recreate same id shell. Never invent a *different* project id.
             var allowEmpty = allowEmptyRecreate
                 || string.Equals(
                     Environment.GetEnvironmentVariable("OOO_ALLOW_EMPTY_RECREATE"),
@@ -828,11 +845,20 @@ public static class ConnectService
                     + "or set OOO_ALLOW_EMPTY_RECREATE=1 once if Core disk was intentionally wiped.");
             }
 
-            RhinoApp.WriteLine(
-                allowEmptyRecreate
-                    ? $"OOO: vault {BranchService.ShortVaultId(projectId)} missing on Core - "
-                      + "recreating empty shell for this Vault pick (same id)."
-                    : $"OOO: vault {projectId} missing on Core - OOO_ALLOW_EMPTY_RECREATE=1, creating empty shell.");
+            if (string.Equals(recreateReason, "esi_linked", StringComparison.Ordinal))
+            {
+                RhinoApp.WriteLine(
+                    $"OOO: rejoining Chronicle vault {BranchService.ShortVaultId(projectId)} - "
+                    + "Core shell missing, recreating same id so History can sync on this PC.");
+            }
+            else
+            {
+                RhinoApp.WriteLine(
+                    allowEmptyRecreate
+                        ? $"OOO: vault {BranchService.ShortVaultId(projectId)} missing on Core - "
+                          + "recreating empty shell for this Vault pick (same id)."
+                        : $"OOO: vault {projectId} missing on Core - OOO_ALLOW_EMPTY_RECREATE=1, creating empty shell.");
+            }
             var created = await client.CreateProjectAsync("rhino-session", projectId).ConfigureAwait(false);
             if (!string.Equals(created.ProjectId, projectId, StringComparison.Ordinal))
             {

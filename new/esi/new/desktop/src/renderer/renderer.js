@@ -1870,15 +1870,53 @@ async function fetchTipCadReadinessForProject(projectId) {
     if (!res.ok) return null;
     const tipStateId = String(data.tip_state_id || data.tipStateId || "").trim();
     const tipReady = Boolean(data.tip_ready ?? data.tipReady) && Boolean(tipStateId);
+    const oooVaultId = String(data.ooo_vault_id || data.oooVaultId || data.vaultId || "").trim();
     return {
       tipReady,
       tipStateId: tipStateId || null,
       tipFilename: String(data.tip_filename || data.tipFilename || "").trim() || null,
+      oooVaultId: oooVaultId || null,
       reason: String(data.reason || (tipReady ? "ready" : "no_tip_on_project")),
     };
   } catch {
     return null;
   }
+}
+
+/** Write .ooo/<filename>.json beside a downloaded tip so Rhino OooConnect rejoins the vault. */
+async function writeOooVaultAnchorBesideFile(fullPath, oooVaultId, esiProjectId) {
+  const api = window.esiDesktopApi;
+  if (!api?.writeBinaryFileInFolder || !fullPath || !oooVaultId) return false;
+  const normalized = String(fullPath).replace(/\\/g, "/");
+  const slash = normalized.lastIndexOf("/");
+  if (slash < 0) return false;
+  const folderPath = normalized.slice(0, slash);
+  const fileName = normalized.slice(slash + 1);
+  if (!folderPath || !fileName) return false;
+  const hostPath = String(fullPath);
+  const esiUrl = esiProjectId
+    ? `${String(state.apiBase || state.appUrl || "https://tryesi.com").replace(/\/+$/, "")}/projects/${esiProjectId}`
+    : null;
+  const anchor = {
+    vault_id: String(oooVaultId).trim(),
+    ooo_endpoint: "https://ooo-esi-main.onrender.com",
+    protocol: "1.0.0-mvp",
+    engine_profile_id: "OOO-ECHO-r1",
+    esi_project_url: esiUrl,
+    host_path: hostPath,
+  };
+  const relativePath = `.ooo/${fileName}.json`;
+  const json = `${JSON.stringify(anchor, null, 2)}\n`;
+  const b64 = btoa(unescape(encodeURIComponent(json)));
+  const write = await api
+    .writeBinaryFileInFolder({
+      folderPath,
+      relativePath,
+      base64: b64,
+      overwrite: true,
+    })
+    .catch(() => null);
+  return Boolean(write?.ok);
 }
 
 /** Download exact Chronicle CAD into the linked folder; optionally open in the OS/CAD host. */
@@ -10918,6 +10956,14 @@ async function openForkTipCad(projectId, tipStateId, filenameHint, options = {})
     }
     if (!write?.ok) return false;
     const full = write.filePath || write.fullPath || write.path || null;
+    // Dual-laptop: write vault anchor beside tip so Rhino OooConnect rejoins Chronicle.
+    if (full) {
+      const readiness = await fetchTipCadReadinessForProject(projectId);
+      const vaultId = readiness?.oooVaultId || null;
+      if (vaultId) {
+        await writeOooVaultAnchorBesideFile(full, vaultId, projectId).catch(() => false);
+      }
+    }
     if (openAfter && full && window.esiDesktopApi?.openPathInShell) {
       await window.esiDesktopApi.openPathInShell({ targetPath: full }).catch(() => null);
     }
