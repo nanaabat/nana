@@ -2417,7 +2417,7 @@ let vaultQuickAddrMode = "name";
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
 /** Keep in sync with package.json · fallback when IPC version is unavailable. */
-const DESK_PACKAGE_VERSION = "0.7.92";
+const DESK_PACKAGE_VERSION = "0.7.93";
 const LS_DESK_WHATS_NEW = "esi.desk.whatsNewSeenVersion";
 /** @type {"update"|"whatsnew"|null} */
 let deskAnnounceMode = null;
@@ -3306,7 +3306,6 @@ function syncProjectsToolbar() {
     search.placeholder = signedIn ? "Search vaults" : "Sign in to search";
     search.title = signedIn ? "Filter loaded vaults" : "Sign in first vaults load from the web API";
   }
-  syncRailWorkspaceLabel();
 }
 
 /** Quiet API probe for OOO manifest; host is shown under Settings → Network / General. */
@@ -3786,8 +3785,8 @@ function renderRailVaultChildren(childrenEl, projectId) {
     const tip = document.createElement("p");
     tip.className = "tm-child-empty";
     tip.textContent = data.error
-      ? "Could not load sheets. Seal a sheet or pair a folder, then expand again."
-      : "No folders or sheets yet. They appear here after you Seal.";
+      ? "Could not load vault contents. Seal a sheet or pair a folder, then expand again."
+      : "Empty vault. Sheets and sealed folders show here after you Seal.";
     childrenEl.appendChild(tip);
     return;
   }
@@ -3798,7 +3797,7 @@ function renderRailVaultChildren(childrenEl, projectId) {
     btn.innerHTML = `<span class="tm-child-ico" aria-hidden="true">▢</span><span class="tm-child-title">${escapeHtml(
       folder.name
     )}</span>`;
-    btn.title = folder.path || folder.name;
+    btn.title = folder.path || folder.name || "Sealed folder";
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       // Folder row still opens Chronicle (main page); vault container tab is Design.
@@ -3813,7 +3812,7 @@ function renderRailVaultChildren(childrenEl, projectId) {
     btn.innerHTML = `<span class="tm-child-ico" aria-hidden="true">◌</span><span class="tm-child-title">${escapeHtml(
       sheet.name
     )}</span><span class="tm-child-age">${escapeHtml(sheet.age || "")}</span>`;
-    btn.title = sheet.path;
+    btn.title = sheet.path || sheet.name || "Sheet";
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       void openVaultSheetSurface(projectId, sheet);
@@ -3835,21 +3834,42 @@ function syncRailVaultActiveHighlight(projectId) {
   }
 }
 
-function railWorkspaceLabel() {
-  const handle = String(state.webProfile?.handle || "").replace(/^@+/, "").trim();
-  if (handle) return handle;
-  const slug = String(state.projects?.[0]?.owner_slug || "").trim();
-  if (slug && slug !== "user") return slug;
-  const name = String(state.userDisplayName || "").trim();
-  if (name) return name.split(/\s+/)[0];
-  const email = String(state.userEmail || "").trim();
-  if (email.includes("@")) return email.split("@")[0];
-  return "Vaults";
+/** Owned vs Shared with me (mirrors web partitionVaultMembership). */
+function partitionDeskVaultMembership(projects) {
+  const list = Array.isArray(projects) ? projects : [];
+  const hasRole = list.some((p) => String(p?.membership_role || "").trim());
+  const owned = [];
+  const shared = [];
+  for (const p of list) {
+    if (!hasRole) {
+      const ownerId = p?.owner_id != null ? String(p.owner_id).trim() : "";
+      const viewerId = state.userId != null ? String(state.userId).trim() : "";
+      if (ownerId && viewerId && ownerId !== viewerId) shared.push(p);
+      else owned.push(p);
+      continue;
+    }
+    const role = String(p?.membership_role || "").trim();
+    if (!role || role === "owner") owned.push(p);
+    else shared.push(p);
+  }
+  return { owned, shared };
 }
 
-function syncRailWorkspaceLabel() {
-  const el = $("accountWorkspaceName");
-  if (el) el.textContent = railWorkspaceLabel();
+function isDeskOwnedVault(p) {
+  const role = String(p?.membership_role || "").trim();
+  if (role) return role === "owner";
+  const ownerId = p?.owner_id != null ? String(p.owner_id).trim() : "";
+  const viewerId = state.userId != null ? String(state.userId).trim() : "";
+  if (ownerId && viewerId) return ownerId === viewerId;
+  return true;
+}
+
+function appendRailSectionLabel(root, text) {
+  if (!root) return;
+  const el = document.createElement("div");
+  el.className = "tm-label tm-label--rail-section";
+  el.textContent = text;
+  root.appendChild(el);
 }
 
 function createRailVaultNode(p, { showInPinned = false } = {}) {
@@ -3857,33 +3877,69 @@ function createRailVaultNode(p, { showInPinned = false } = {}) {
   const expanded = readRailExpandedVaultIds();
   const isOpen = expanded.has(id);
   const pinned = isVaultPinned(id);
+  const owned = isDeskOwnedVault(p);
+  const role = String(p?.membership_role || "").trim();
   const activeId = String(centerStage.activeProjectId || state.projectId || "").trim();
   const wrap = document.createElement("div");
-  wrap.className = `tm-vault${id === activeId ? " is-active" : ""}${isOpen ? " is-open" : ""}`;
+  wrap.className = `tm-vault${id === activeId ? " is-active" : ""}${isOpen ? " is-open" : ""}${
+    owned ? "" : " is-shared"
+  }`;
   wrap.dataset.projectId = id;
+  wrap.dataset.membership = owned ? "owned" : "shared";
   const title = p.title || "Untitled";
   const age = shortAgeFromIso(p.updated_at);
+  const ownerSlug = String(p.owner_slug || "").trim();
   wrap.dataset.filterName = title.toLowerCase();
-  wrap.dataset.filterMeta = `${id} ${age} ${p.state_count ?? 0}`.toLowerCase();
+  wrap.dataset.filterMeta = `${id} ${age} ${p.state_count ?? 0} ${role} ${ownerSlug} shared owned`.toLowerCase();
 
   const row = document.createElement("div");
   row.className = "tm-vault-row";
-  row.setAttribute("role", "button");
+  row.setAttribute("role", "treeitem");
   row.tabIndex = 0;
   row.setAttribute("aria-current", id === activeId ? "true" : "false");
+  row.setAttribute("aria-expanded", isOpen ? "true" : "false");
+  row.title = "Open vault. Chevron expands the vault folder to show sheets and sealed items.";
 
-  const chev = document.createElement("span");
+  const chev = document.createElement("button");
+  chev.type = "button";
   chev.className = "tm-vault-chev";
-  chev.setAttribute("aria-hidden", "true");
+  chev.setAttribute("aria-label", isOpen ? "Collapse vault folder" : "Expand vault folder");
+  chev.title = isOpen ? "Hide vault contents" : "Show sheets and sealed items in this vault";
   chev.textContent = isOpen ? "▾" : "▸";
+
+  const folderIco = document.createElement("span");
+  folderIco.className = "tm-vault-folder";
+  folderIco.setAttribute("aria-hidden", "true");
+  const folderSvgClosed =
+    '<svg viewBox="0 0 16 16" fill="none"><path d="M2.5 4.5h4.1l1.2 1.2H13.5v7.3a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1V4.5Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>';
+  const folderSvgOpen =
+    '<svg viewBox="0 0 16 16" fill="none"><path d="M2 6.2h12l-1.1 6.1a1 1 0 0 1-1 .8H4.1a1 1 0 0 1-1-.8L2 6.2Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M2.4 6.2 3.3 3.8a1 1 0 0 1 .9-.6h3.1l1.1 1.1h4.2" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>';
+  const syncFolderIcon = (open) => {
+    folderIco.innerHTML = open ? folderSvgOpen : folderSvgClosed;
+  };
+  syncFolderIcon(isOpen);
 
   const titleEl = document.createElement("span");
   titleEl.className = "tm-vault-title";
   titleEl.textContent = title;
+  if (!owned) {
+    titleEl.title = role
+      ? `Shared with me · ${role}${ownerSlug ? ` · @${ownerSlug}` : ""}`
+      : "Shared with me";
+  }
 
+  const metaEl = document.createElement("span");
+  metaEl.className = "tm-vault-meta";
+  if (!owned) {
+    const badge = document.createElement("span");
+    badge.className = "tm-vault-badge";
+    badge.textContent = "Shared";
+    metaEl.appendChild(badge);
+  }
   const ageEl = document.createElement("span");
   ageEl.className = "tm-vault-age";
   ageEl.textContent = age;
+  metaEl.appendChild(ageEl);
 
   const pinBtn = document.createElement("button");
   pinBtn.type = "button";
@@ -3908,13 +3964,16 @@ function createRailVaultNode(p, { showInPinned = false } = {}) {
   });
 
   row.appendChild(chev);
+  row.appendChild(folderIco);
   row.appendChild(titleEl);
-  row.appendChild(ageEl);
+  row.appendChild(metaEl);
   row.appendChild(pinBtn);
-  if (!showInPinned) row.appendChild(del);
+  if (!showInPinned && owned) row.appendChild(del);
 
   const children = document.createElement("div");
   children.className = "tm-vault-children";
+  children.setAttribute("role", "group");
+  children.setAttribute("aria-label", `${title} vault contents`);
 
   const openVault = () => {
     // Paint selection immediately so the highlight sticks before Chronicle finishes opening.
@@ -3930,6 +3989,10 @@ function createRailVaultNode(p, { showInPinned = false } = {}) {
     const nowOpen = set.has(id);
     wrap.classList.toggle("is-open", nowOpen);
     chev.textContent = nowOpen ? "▾" : "▸";
+    chev.setAttribute("aria-label", nowOpen ? "Collapse vault folder" : "Expand vault folder");
+    chev.title = nowOpen ? "Hide vault contents" : "Show sheets and sealed items in this vault";
+    row.setAttribute("aria-expanded", nowOpen ? "true" : "false");
+    syncFolderIcon(nowOpen);
     if (nowOpen) {
       renderRailVaultChildren(children, id);
       void ensureRailVaultChildren(id).then(() => {
@@ -3938,7 +4001,11 @@ function createRailVaultNode(p, { showInPinned = false } = {}) {
     }
   };
 
-  row.addEventListener("click", () => openVault());
+  row.addEventListener("click", (e) => {
+    // Chevron is its own control; row click opens the vault folder.
+    if (e.target === chev || chev.contains(/** @type {Node} */ (e.target))) return;
+    openVault();
+  });
   row.addEventListener("dblclick", (e) => {
     e.preventDefault();
     toggleExpand();
@@ -4010,11 +4077,23 @@ function renderProjectList() {
     }
   }
 
-  for (const p of state.projects) {
-    elProjectList.appendChild(createRailVaultNode(p));
+  const { owned, shared } = partitionDeskVaultMembership(state.projects);
+  if (shared.length > 0) {
+    appendRailSectionLabel(elProjectList, "My vaults");
+    if (owned.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "tm-empty tm-empty--rail";
+      empty.textContent = "No owned vaults yet.";
+      elProjectList.appendChild(empty);
+    } else {
+      for (const p of owned) elProjectList.appendChild(createRailVaultNode(p));
+    }
+    appendRailSectionLabel(elProjectList, "Shared with me");
+    for (const p of shared) elProjectList.appendChild(createRailVaultNode(p));
+  } else {
+    for (const p of owned) elProjectList.appendChild(createRailVaultNode(p));
   }
   syncRailVaultActiveHighlight();
-  syncRailWorkspaceLabel();
   syncMenuDisabledStates();
   syncProjectsToolbar();
   applyAccountRailSearchFilter();
@@ -4028,6 +4107,22 @@ function applyAccountRailSearchFilter() {
       const name = row.dataset.filterName || "";
       const meta = row.dataset.filterMeta || "";
       row.classList.toggle("hidden", Boolean(q) && !name.includes(q) && !meta.includes(q));
+    });
+    root.querySelectorAll(".tm-label--rail-section").forEach((label) => {
+      let next = label.nextElementSibling;
+      let anyVisible = false;
+      while (next && !next.classList.contains("tm-label--rail-section")) {
+        if (next.classList.contains("tm-vault") && !next.classList.contains("hidden")) {
+          anyVisible = true;
+          break;
+        }
+        if (next.classList.contains("tm-empty") && !q) {
+          anyVisible = true;
+          break;
+        }
+        next = next.nextElementSibling;
+      }
+      label.classList.toggle("hidden", Boolean(q) && !anyVisible);
     });
   }
 }
@@ -6117,12 +6212,19 @@ function getVaultCollaborationDesktop(projectId) {
   const proj = state.projects.find((p) => p.id === projectId) || null;
   const ownerId = proj?.owner_id != null ? String(proj.owner_id).trim() : null;
   const viewerId = state.userId != null ? String(state.userId).trim() : null;
+  const membership = String(proj?.membership_role || "").trim();
   if (!viewerId || !ownerId) {
-    return { role: "unknown", ownerId, viewerId, isCollaborator: false, isOwner: false };
+    return {
+      role: membership || "unknown",
+      ownerId,
+      viewerId,
+      isCollaborator: Boolean(membership && membership !== "owner"),
+      isOwner: membership === "owner" || false,
+    };
   }
-  const isOwner = viewerId === ownerId;
+  const isOwner = membership ? membership === "owner" : viewerId === ownerId;
   return {
-    role: isOwner ? "owner" : "collaborator",
+    role: membership || (isOwner ? "owner" : "collaborator"),
     ownerId,
     viewerId,
     isCollaborator: !isOwner,
@@ -7326,10 +7428,8 @@ async function renderSheetRailPanel(projectId) {
   if (tab === "messages") {
     mount.innerHTML = `<h4>Team messages</h4><p class="cp-hint">Loading…</p>`;
     try {
-      if (!canUseDeskVaultCollaboration(state.plan)) {
-        mount.innerHTML = `<h4>Team messages</h4><p class="cp-hint">Collaboration seats required for vault team chat.</p>`;
-        return;
-      }
+      // Every vault member can use team chat; API enforces membership + owner's plan seats.
+      // Do not gate on the actor's personal plan (shared Free users on a paid vault must work).
       const json = await apiJson(`/api/projects/${pid}/chat`, { method: "GET" });
       const messages = Array.isArray(json?.messages) ? json.messages : [];
       const rows = messages
@@ -7342,7 +7442,7 @@ async function renderSheetRailPanel(projectId) {
         .join("");
       mount.innerHTML = `<h4>Team messages</h4>
         <div class="sheet-chronicle-feed" style="gap:8px;margin-bottom:10px">${
-          rows || `<p class="cp-hint">No messages yet.</p>`
+          rows || `<p class="cp-hint">No messages yet. Open team chat to share with everyone on this vault.</p>`
         }</div>
         <button type="button" class="btn-secondary" id="sheetRailOpenTeamChat">Open team chat</button>`;
       $("sheetRailOpenTeamChat")?.addEventListener("click", () => {

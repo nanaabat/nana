@@ -1175,35 +1175,6 @@
       .account-repos-tool.is-loading {
         animation: account-refresh-spin 0.85s linear infinite;
       }
-      .account-workspace-label {
-        display: flex;
-        align-items: center;
-        gap: 7px;
-        padding: 2px 12px 8px;
-        color: var(--text);
-        font-size: 13px;
-        font-weight: 500;
-        letter-spacing: -0.01em;
-        min-width: 0;
-      }
-      .account-workspace-ico {
-        width: 14px;
-        height: 14px;
-        color: var(--muted);
-        flex-shrink: 0;
-        display: inline-flex;
-      }
-      .account-workspace-ico svg {
-        display: block;
-        width: 14px;
-        height: 14px;
-      }
-      .account-workspace-name {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
       .account-search-wrap {
         position: relative;
         padding: 0 10px 8px;
@@ -1255,16 +1226,47 @@
         font-weight: 500;
       }
       .tm-vault-chev {
-        width: 10px;
+        width: 14px;
+        height: 18px;
+        padding: 0;
+        margin: 0;
+        border: none;
+        background: transparent;
         color: var(--dim);
         flex-shrink: 0;
+        font: inherit;
         font-size: 9px;
         line-height: 1;
-        opacity: 0;
+        opacity: 0.55;
+        cursor: pointer;
+        border-radius: 3px;
+        text-align: center;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
       }
-      .tm-vault-row:hover .tm-vault-chev,
+      .tm-vault-chev:hover,
       .tm-vault.is-open > .tm-vault-row .tm-vault-chev {
         opacity: 1;
+        color: var(--text);
+        background: var(--bg-hover);
+      }
+      .tm-vault-folder {
+        width: 14px;
+        height: 14px;
+        color: var(--muted);
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .tm-vault-folder svg {
+        display: block;
+        width: 14px;
+        height: 14px;
+      }
+      .tm-vault.is-open > .tm-vault-row .tm-vault-folder {
+        color: var(--text);
       }
       .tm-vault-title {
         flex: 1;
@@ -1277,11 +1279,47 @@
         letter-spacing: -0.01em;
         line-height: 1.35;
       }
+      .tm-vault-meta {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+        margin-left: auto;
+      }
+      .tm-vault-badge {
+        flex-shrink: 0;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+        color: var(--dim);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 1px 5px;
+        line-height: 1.3;
+      }
+      .tm-vault.is-shared > .tm-vault-row .tm-vault-title {
+        color: var(--text);
+      }
       .tm-vault-age {
         flex-shrink: 0;
         font-size: 11px;
         color: var(--dim);
         font-variant-numeric: tabular-nums;
+      }
+      .tm-label--rail-section {
+        margin: 8px 8px 4px;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--dim);
+      }
+      .tm-label--rail-section:first-child {
+        margin-top: 2px;
+      }
+      .tm-empty--rail {
+        margin: 0 8px 6px;
+        font-size: 12px;
+        color: var(--dim);
       }
       .tm-vault-pin,
       .tm-vault-del {
@@ -1314,7 +1352,7 @@
       }
       .tm-vault-children {
         display: none;
-        padding: 0 0 2px 14px;
+        padding: 0 0 2px 22px;
         flex-direction: column;
         gap: 0;
         border: 0;
@@ -12494,12 +12532,6 @@
           <div class="account-search-wrap" id="accountSearchWrap" hidden>
             <span class="account-search-glyph" aria-hidden="true">⌕</span>
             <input type="search" class="account-search-input" id="accountSearchProjects" placeholder="Search vaults" autocomplete="off" />
-          </div>
-          <div class="account-workspace-label no-drag" id="accountWorkspaceLabel">
-            <span class="account-workspace-ico" aria-hidden="true">
-              <svg viewBox="0 0 16 16" fill="none"><path d="M2.5 4.5h4.1l1.2 1.2H13.5v7.3a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1V4.5Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
-            </span>
-            <span class="account-workspace-name" id="accountWorkspaceName">Vaults</span>
           </div>
           <div class="account-scroll">
             <div class="account-rail-section" id="accountPinnedSection" hidden>
