@@ -1786,10 +1786,26 @@ async function handleGosSeal() {
         msg += " · PDF attach is local-only (use PNG/JPG for Chronicle preview)";
       }
       if (state.projectId) void refreshSheetChronicle(state.projectId, { preserveIndex: false }).catch(() => null);
+      void postDesignActivityToTeamChat(
+        state.projectId,
+        formatSealActivityBody({
+          label,
+          momentId: result.moment_id,
+          sheetKey: result.sheet_key || sheetKey,
+        })
+      );
     } catch (bridgeErr) {
       const be = bridgeErr?.message || String(bridgeErr);
       msg += ` · Chronicle stamp failed: ${be}`;
       appendCommitActivityLine(`GOS Seal Chronicle stamp failed: ${be}`);
+      void postDesignActivityToTeamChat(
+        state.projectId,
+        formatSealActivityBody({
+          label,
+          momentId: result.moment_id,
+          sheetKey: result.sheet_key || sheetKey,
+        })
+      );
     }
     await refreshProjectVaultSnapshot(state.projectId, { force: true }).catch(() => null);
     if (typeof rerenderActiveProjectMap === "function") rerenderActiveProjectMap();
@@ -2137,6 +2153,12 @@ async function handleGosSealVault() {
     const msg = `GOS Seal vault done: ${report.sealed} sealed${report.failed ? `, ${report.failed} failed` : ""}`;
     if (el) el.textContent = msg;
     appendCommitActivityLine(msg);
+    if (report.sealed > 0) {
+      void postDesignActivityToTeamChat(
+        state.projectId,
+        `🔒 Sealed · Vault batch (${report.sealed} tip${report.sealed === 1 ? "" : "s"})\ndesk-seal:vault-batch`
+      );
+    }
   } catch (e) {
     const err = e?.message || String(e);
     if (el) el.textContent = `GOS Seal vault failed: ${err}`;
@@ -3864,6 +3886,108 @@ function appendRailStatus(mount, kind) {
   }
 }
 
+function normalizeRailChildPath(path) {
+  return String(path || "")
+    .replace(/\\/g, "/")
+    .replace(/^\/+/, "")
+    .trim()
+    .toLowerCase();
+}
+
+/** Basename of a relative path (last segment). */
+function railPathBasename(path) {
+  const norm = normalizeRailChildPath(path);
+  if (!norm) return "";
+  const parts = norm.split("/").filter(Boolean);
+  return parts[parts.length - 1] || "";
+}
+
+/**
+ * Rail selection for highlight: sheet path, else folder path (vault parent when both empty).
+ * @returns {{ kind: "sheet"|"folder"|"vault", path: string }}
+ */
+function getRailVaultSelection(projectId) {
+  const pid = String(projectId || "").trim();
+  if (!pid) return { kind: "vault", path: "" };
+  if (centerStage.active !== "project" || centerStage.activeProjectId !== pid) {
+    return { kind: "vault", path: "" };
+  }
+  const ui = getProjectArtifactUi(pid);
+  if (!ui?.sheetSurface) return { kind: "vault", path: "" };
+  const sheet = String(ui.activeSheetPath || "").trim();
+  if (sheet) return { kind: "sheet", path: sheet };
+  const folder = String(ui.activeFolderPath || "").trim();
+  if (folder) return { kind: "folder", path: folder };
+  return { kind: "vault", path: "" };
+}
+
+/** @deprecated use getRailVaultSelection · kept for call sites expecting a sheet path string */
+function getRailActiveSheetPath(projectId) {
+  const sel = getRailVaultSelection(projectId);
+  return sel.kind === "sheet" ? sel.path : "";
+}
+
+/** Keys on a Chronicle frame that may identify its sheet world. */
+function chronicleFrameSheetKeys(frame) {
+  const keys = [
+    frame?.filename,
+    frame?.downloadFilename,
+    frame?.sheetKey,
+    frame?.sheet_key,
+    frame?.hostModelId,
+  ]
+    .map((v) => normalizeRailChildPath(v))
+    .filter(Boolean);
+  return [...new Set(keys)];
+}
+
+function chronicleFrameMatchesSheet(frame, sheetPath) {
+  const want = normalizeRailChildPath(sheetPath);
+  if (!want) return true;
+  const wantBase = railPathBasename(want);
+  for (const key of chronicleFrameSheetKeys(frame)) {
+    if (key === want || key === wantBase) return true;
+    if (key.endsWith(`/${wantBase}`) || want.endsWith(`/${key}`)) return true;
+  }
+  return false;
+}
+
+function chronicleFrameMatchesFolder(frame, folderPath) {
+  const folder = normalizeRailChildPath(folderPath);
+  if (!folder) return true;
+  for (const key of chronicleFrameSheetKeys(frame)) {
+    if (key === folder || key.startsWith(`${folder}/`)) return true;
+    if (key.split("/")[0] === folder) return true;
+  }
+  return false;
+}
+
+/** Filter vault Chronicle frames to the active sheet or folder scope. */
+function filterChronicleFramesForScope(projectId, frames) {
+  const list = Array.isArray(frames) ? frames : [];
+  const sel = getRailVaultSelection(projectId);
+  if (sel.kind === "sheet" && sel.path) {
+    const matched = list.filter((f) => chronicleFrameMatchesSheet(f, sel.path));
+    // If nothing matches (legacy frames without filenames), keep full vault timeline.
+    return matched.length ? matched : list;
+  }
+  if (sel.kind === "folder" && sel.path) {
+    const matched = list.filter((f) => chronicleFrameMatchesFolder(f, sel.path));
+    return matched.length ? matched : list;
+  }
+  return list;
+}
+
+function reindexChronicleFrames(frames) {
+  const list = Array.isArray(frames) ? frames : [];
+  const total = list.length;
+  return list.map((f, i) => ({
+    ...f,
+    index: i + 1,
+    isLatest: total > 0 && i === total - 1,
+  }));
+}
+
 function renderRailVaultChildren(childrenEl, projectId) {
   childrenEl.innerHTML = "";
   const data = railVaultChildrenById[projectId];
@@ -3885,46 +4009,114 @@ function renderRailVaultChildren(childrenEl, projectId) {
     childrenEl.appendChild(tip);
     return;
   }
+  const sel = getRailVaultSelection(projectId);
+  const activePathNorm = normalizeRailChildPath(sel.path);
+  const sheetExactAtRender =
+    sel.kind === "sheet" &&
+    Boolean(activePathNorm) &&
+    (sheets || []).some((s) => normalizeRailChildPath(s.path) === activePathNorm);
   for (const folder of folders) {
+    const folderPath = String(folder.path || folder.name || "").trim();
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "tm-child tm-child--folder";
+    btn.dataset.railChildKind = "folder";
+    btn.dataset.railChildPath = folderPath;
+    const folderNorm = normalizeRailChildPath(folderPath);
+    const folderOn =
+      Boolean(activePathNorm) &&
+      ((sel.kind === "folder" && folderNorm === activePathNorm) ||
+        (sel.kind === "sheet" &&
+          !sheetExactAtRender &&
+          (folderNorm === activePathNorm || activePathNorm.startsWith(`${folderNorm}/`))));
+    btn.classList.toggle("is-active", folderOn);
+    btn.setAttribute("aria-current", folderOn ? "true" : "false");
     btn.innerHTML = `<span class="tm-child-ico" aria-hidden="true">▢</span><span class="tm-child-title">${escapeHtml(
       folder.name
     )}</span>`;
     btn.title = folder.path || folder.name || "Sealed folder";
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
-      // Folder row still opens Chronicle (main page); vault container tab is Design.
-      void openVaultSheetSurface(projectId);
+      // Folder = Chronicle of sheet worlds under this folder (not a single sheet).
+      syncRailVaultActiveHighlight(projectId, { childPath: folderPath, childKind: "folder" });
+      void openVaultFolderSurface(projectId, folder);
     });
     childrenEl.appendChild(btn);
   }
   for (const sheet of sheets) {
+    const sheetPath = String(sheet.path || "").trim();
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "tm-child tm-child--sheet";
+    btn.dataset.railChildKind = "sheet";
+    btn.dataset.railChildPath = sheetPath;
+    const sheetOn =
+      sel.kind === "sheet" &&
+      Boolean(activePathNorm) &&
+      normalizeRailChildPath(sheetPath) === activePathNorm;
+    btn.classList.toggle("is-active", sheetOn);
+    btn.setAttribute("aria-current", sheetOn ? "true" : "false");
     btn.innerHTML = `<span class="tm-child-ico" aria-hidden="true">◌</span><span class="tm-child-title">${escapeHtml(
       sheet.name
     )}</span><span class="tm-child-age">${escapeHtml(sheet.age || "")}</span>`;
     btn.title = sheet.path || sheet.name || "Sheet";
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
+      // Sheet = Chronicle for that specific sheet world.
+      syncRailVaultActiveHighlight(projectId, { childPath: sheetPath, childKind: "sheet" });
       void openVaultSheetSurface(projectId, sheet);
     });
     childrenEl.appendChild(btn);
   }
 }
 
-/** Keep Vaults rail highlight on the open vault (click must stick). */
-function syncRailVaultActiveHighlight(projectId) {
+/**
+ * Keep Vaults rail highlight on the open vault, and on the selected sheet/folder inside it.
+ * @param {string} [projectId]
+ * @param {{ childPath?: string, childKind?: string }} [opts] immediate child paint before ui state settles
+ */
+function syncRailVaultActiveHighlight(projectId, opts = {}) {
   const pid = String(projectId || centerStage.activeProjectId || state.projectId || "").trim();
+  const live = getRailVaultSelection(pid);
+  const hintPath = String(opts?.childPath || "").trim();
+  const hintKind = String(opts?.childKind || "").trim();
+  const kind = hintKind === "sheet" || hintKind === "folder" ? hintKind : live.kind;
+  const activeChildPath = hintPath || (kind === "vault" ? "" : live.path);
+  const activeChildNorm = normalizeRailChildPath(activeChildPath);
+  const preferFolderOnly = kind === "folder";
   for (const root of [elProjectList, elPinnedList].filter(Boolean)) {
     root.querySelectorAll(".tm-vault").forEach((wrap) => {
-      const on = Boolean(pid) && wrap.dataset.projectId === pid;
-      wrap.classList.toggle("is-active", on);
+      const vaultOn = Boolean(pid) && wrap.dataset.projectId === pid;
+      const childSelected = vaultOn && Boolean(activeChildNorm) && kind !== "vault";
+      wrap.classList.toggle("is-active", vaultOn && !childSelected);
+      wrap.classList.toggle("has-child-selection", childSelected);
       const row = wrap.querySelector(":scope > .tm-vault-row");
-      if (row) row.setAttribute("aria-current", on ? "true" : "false");
+      if (row) row.setAttribute("aria-current", vaultOn && !childSelected ? "true" : "false");
+
+      const children = [...wrap.querySelectorAll(":scope > .tm-vault-children .tm-child")];
+      const sheetExactMatch = children.some(
+        (c) =>
+          c.dataset.railChildKind === "sheet" &&
+          normalizeRailChildPath(c.dataset.railChildPath) === activeChildNorm
+      );
+      for (const child of children) {
+        const childNorm = normalizeRailChildPath(child.dataset.railChildPath);
+        const childKind = String(child.dataset.railChildKind || "").trim();
+        let on = false;
+        if (vaultOn && activeChildNorm && childNorm) {
+          if (childKind === "sheet") {
+            on = !preferFolderOnly && childNorm === activeChildNorm;
+          } else if (childKind === "folder") {
+            on =
+              preferFolderOnly
+                ? childNorm === activeChildNorm
+                : !sheetExactMatch &&
+                  (childNorm === activeChildNorm || activeChildNorm.startsWith(`${childNorm}/`));
+          }
+        }
+        child.classList.toggle("is-active", on);
+        child.setAttribute("aria-current", on ? "true" : "false");
+      }
     });
   }
 }
@@ -3987,10 +4179,12 @@ function createRailVaultNode(p, { showInPinned = false } = {}) {
   const owned = isDeskOwnedVault(p);
   const role = String(p?.membership_role || "").trim();
   const activeId = String(centerStage.activeProjectId || state.projectId || "").trim();
+  const railSel = id === activeId ? getRailVaultSelection(id) : { kind: "vault", path: "" };
+  const childSelected = railSel.kind === "sheet" || railSel.kind === "folder";
   const wrap = document.createElement("div");
-  wrap.className = `tm-vault${id === activeId ? " is-active" : ""}${isOpen ? " is-open" : ""}${
-    owned ? "" : " is-shared"
-  }`;
+  wrap.className = `tm-vault${id === activeId && !childSelected ? " is-active" : ""}${
+    id === activeId && childSelected ? " has-child-selection" : ""
+  }${isOpen ? " is-open" : ""}${owned ? "" : " is-shared"}`;
   wrap.dataset.projectId = id;
   wrap.dataset.membership = owned ? "owned" : "shared";
   const title = p.title || "Untitled";
@@ -4003,9 +4197,9 @@ function createRailVaultNode(p, { showInPinned = false } = {}) {
   row.className = "tm-vault-row";
   row.setAttribute("role", "treeitem");
   row.tabIndex = 0;
-  row.setAttribute("aria-current", id === activeId ? "true" : "false");
+  row.setAttribute("aria-current", id === activeId && !childSelected ? "true" : "false");
   row.setAttribute("aria-expanded", isOpen ? "true" : "false");
-  row.title = "Open vault. Chevron expands the vault folder to show sheets and sealed items.";
+  row.title = "Open vault Chronicle (all sheet worlds). Chevron expands folders and sheets.";
 
   const chev = document.createElement("button");
   chev.type = "button";
@@ -5174,6 +5368,7 @@ function updateCollabTitlebarChrome() {
     btnInvite.title = "Invite collaborators to this vault";
     btnChat.title = auxOpen ? "Close side panel" : "Open Chat, Critics, Vault panel";
   }
+  updateVaultTeamChatUnreadChrome();
 }
 
 function openVaultCollaboratorsInvite(projectId) {
@@ -5350,6 +5545,283 @@ function bindDeskInvitePopoverUi() {
 
 let vaultTeamChatProjectId = null;
 let vaultTeamChatPollTimer = null;
+/** @type {Set<string>} */
+let vaultTeamChatKnownIds = new Set();
+let vaultTeamChatUnread = 0;
+let vaultTeamChatBootstrapped = false;
+let deskTeamToastHideTimer = null;
+
+const LS_VAULT_CHAT_READ = "desk.vaultChat.read.v1";
+const VAULT_CHAT_INTENT_PROMPTS = {
+  form: "Form: ",
+  clearance: "Clearance: ",
+  material: "Material: ",
+  build: "Build: ",
+};
+
+function vaultChatReadKey(projectId) {
+  return `${LS_VAULT_CHAT_READ}:${String(projectId || "")}`;
+}
+
+function loadVaultChatReadCursor(projectId) {
+  try {
+    return String(localStorage.getItem(vaultChatReadKey(projectId)) || "").trim();
+  } catch {
+    return "";
+  }
+}
+
+function saveVaultChatReadCursor(projectId, messageId) {
+  const id = String(messageId || "").trim();
+  if (!projectId || !id) return;
+  try {
+    localStorage.setItem(vaultChatReadKey(projectId), id);
+  } catch {
+    /* ignore */
+  }
+}
+
+function isVaultChatViewingLive() {
+  return isDeskAuxOpen() && deskAuxTab === "chat";
+}
+
+function previewVaultChatBody(body) {
+  return String(body || "")
+    .split("\n")
+    .filter((line) => {
+      const t = line.trim();
+      if (!t) return false;
+      if (/^desk-chronicle:/i.test(t) || /^desk-seal:/i.test(t)) return false;
+      if (/^🖼\s*Chronicle\b/i.test(t)) return false;
+      if (/^🔒\s*Sealed\b/i.test(t)) return false;
+      return true;
+    })
+    .join(" ")
+    .trim()
+    .slice(0, 140);
+}
+
+function isVaultChatSealBody(body) {
+  return /^🔒\s*Sealed\b/im.test(String(body || "")) || /^desk-seal:/im.test(String(body || ""));
+}
+
+function updateVaultTeamChatUnreadChrome() {
+  const n = Math.max(0, Number(vaultTeamChatUnread) || 0);
+  const tabBtn = document.querySelector('[data-desk-aux-tab="chat"]');
+  const badge = $("deskAuxChatUnread");
+  const tb = $("btnTitlebarTeamChat");
+  if (tabBtn) tabBtn.classList.toggle("has-unread", n > 0);
+  if (badge) {
+    badge.textContent = n > 99 ? "99+" : String(n);
+    badge.hidden = n <= 0;
+  }
+  if (!tb) return;
+  tb.classList.toggle("has-unread", n > 0);
+  if (n > 0) tb.setAttribute("data-unread", n > 99 ? "99+" : String(n));
+  else tb.removeAttribute("data-unread");
+  const base = String(tb.title || "")
+    .replace(/\s*·\s*\d+\+?\s*new team messages?/i, "")
+    .trim();
+  if (!base) return;
+  tb.title = n > 0 ? `${base} · ${n} new team message${n === 1 ? "" : "s"}` : base;
+}
+
+function markVaultTeamChatRead(messages) {
+  const list = Array.isArray(messages) ? messages : [];
+  vaultTeamChatUnread = 0;
+  for (const m of list) {
+    const id = String(m?.id || "").trim();
+    if (id) vaultTeamChatKnownIds.add(id);
+  }
+  const last = list.length ? list[list.length - 1] : null;
+  if (last?.id && vaultTeamChatProjectId) {
+    saveVaultChatReadCursor(vaultTeamChatProjectId, last.id);
+  }
+  updateVaultTeamChatUnreadChrome();
+}
+
+function hideDeskTeamToast() {
+  const toast = $("deskTeamToast");
+  if (toast) toast.hidden = true;
+  if (deskTeamToastHideTimer) {
+    clearTimeout(deskTeamToastHideTimer);
+    deskTeamToastHideTimer = null;
+  }
+}
+
+function showDeskTeamToast({ title, body, kind = "message", projectId }) {
+  const toast = $("deskTeamToast");
+  if (!toast) return;
+  const titleEl = $("deskTeamToastTitle");
+  const subEl = $("deskTeamToastSub");
+  const markEl = $("deskTeamToastMark");
+  if (titleEl) titleEl.textContent = title || "Team";
+  if (subEl) subEl.textContent = body || "";
+  if (markEl) {
+    markEl.textContent = kind === "seal" ? "🔒" : "💬";
+    markEl.classList.toggle("desk-team-toast__mark--seal", kind === "seal");
+  }
+  toast.dataset.projectId = String(projectId || vaultTeamChatProjectId || "");
+  toast.hidden = false;
+  if (deskTeamToastHideTimer) clearTimeout(deskTeamToastHideTimer);
+  deskTeamToastHideTimer = setTimeout(() => hideDeskTeamToast(), 9000);
+}
+
+function ingestVaultTeamChatMessages(messages, { render = true } = {}) {
+  const list = Array.isArray(messages) ? messages : [];
+  const pid = vaultTeamChatProjectId || centerStage.activeProjectId;
+  const me = String(state.userId || "");
+  const viewing = isVaultChatViewingLive();
+
+  if (!vaultTeamChatBootstrapped) {
+    vaultTeamChatBootstrapped = true;
+    const cursor = loadVaultChatReadCursor(pid);
+    if (!cursor) {
+      // First visit on this Desk: catch up quietly, then notify only on new activity.
+      for (const m of list) {
+        const id = String(m?.id || "").trim();
+        if (id) vaultTeamChatKnownIds.add(id);
+      }
+      const last = list.length ? list[list.length - 1] : null;
+      if (last?.id && pid) saveVaultChatReadCursor(pid, last.id);
+      vaultTeamChatUnread = 0;
+      updateVaultTeamChatUnreadChrome();
+      if (render && viewing) {
+        renderVaultTeamChatMessages(list);
+        markVaultTeamChatRead(list);
+      }
+      return list;
+    }
+    let afterCursor = false;
+    for (const m of list) {
+      const id = String(m?.id || "").trim();
+      if (!id) continue;
+      vaultTeamChatKnownIds.add(id);
+      if (id === cursor) {
+        afterCursor = true;
+        continue;
+      }
+      if (!afterCursor) continue;
+      if (me && String(m.author_id) === me) continue;
+      vaultTeamChatUnread += 1;
+    }
+    if (viewing) markVaultTeamChatRead(list);
+    else updateVaultTeamChatUnreadChrome();
+    if (render && viewing) renderVaultTeamChatMessages(list);
+    return list;
+  }
+
+  const incoming = [];
+  for (const m of list) {
+    const id = String(m?.id || "").trim();
+    if (!id || vaultTeamChatKnownIds.has(id)) continue;
+    vaultTeamChatKnownIds.add(id);
+    if (me && String(m.author_id) === me) continue;
+    incoming.push(m);
+  }
+
+  if (viewing) {
+    markVaultTeamChatRead(list);
+    if (render) renderVaultTeamChatMessages(list);
+    return list;
+  }
+
+  if (incoming.length) {
+    vaultTeamChatUnread += incoming.length;
+    updateVaultTeamChatUnreadChrome();
+    const latest = incoming[incoming.length - 1];
+    const author = String(latest.author_display_name || "Teammate");
+    const seal = isVaultChatSealBody(latest.body);
+    const preview = previewVaultChatBody(latest.body);
+    showDeskTeamToast({
+      title: seal ? `${author} sealed a tip` : `${author} on design`,
+      body: preview || (seal ? "Open Team to scrub to the sealed tip." : "New note on this vault."),
+      kind: seal ? "seal" : "message",
+      projectId: pid,
+    });
+  } else {
+    updateVaultTeamChatUnreadChrome();
+  }
+
+  if (render && viewing) renderVaultTeamChatMessages(list);
+  return list;
+}
+
+function ensureVaultTeamChatPolling(projectId) {
+  const pid = projectId || vaultTeamChatProjectId || centerStage.activeProjectId;
+  if (!pid || !state.token) return;
+  vaultTeamChatProjectId = pid;
+  if (vaultTeamChatPollTimer) clearInterval(vaultTeamChatPollTimer);
+  vaultTeamChatPollTimer = setInterval(() => {
+    const active = vaultTeamChatProjectId || centerStage.activeProjectId;
+    if (!active || !state.token) return;
+    void refreshVaultTeamChat(active, { silent: true });
+  }, 12000);
+}
+
+function stopVaultTeamChatPolling() {
+  if (vaultTeamChatPollTimer) {
+    clearInterval(vaultTeamChatPollTimer);
+    vaultTeamChatPollTimer = null;
+  }
+}
+
+function resetVaultTeamChatSession(projectId) {
+  vaultTeamChatProjectId = projectId || null;
+  vaultTeamChatKnownIds = new Set();
+  vaultTeamChatUnread = 0;
+  vaultTeamChatBootstrapped = false;
+  hideDeskTeamToast();
+  updateVaultTeamChatUnreadChrome();
+}
+
+function applyVaultChatIntent(intent) {
+  const prompt = VAULT_CHAT_INTENT_PROMPTS[intent];
+  const input = $("vaultTeamChatInput");
+  if (!prompt || !input) return;
+  const cur = String(input.value || "");
+  if (cur.startsWith(prompt)) {
+    input.focus?.();
+    return;
+  }
+  input.value = cur.trim() ? `${prompt}${cur}` : prompt;
+  input.focus?.();
+  try {
+    const len = input.value.length;
+    input.setSelectionRange(len, len);
+  } catch {
+    /* ignore */
+  }
+}
+
+async function postDesignActivityToTeamChat(projectId, body) {
+  const pid = projectId || centerStage.activeProjectId || state.projectId;
+  const text = String(body || "").trim();
+  if (!pid || !text || !state.token) return null;
+  try {
+    const json = await apiJson(`/api/projects/${pid}/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ body: text }),
+    });
+    if (vaultTeamChatProjectId === pid || centerStage.activeProjectId === pid) {
+      void refreshVaultTeamChat(pid, { silent: true });
+    }
+    return json?.message || null;
+  } catch {
+    return null;
+  }
+}
+
+function formatSealActivityBody({ label, momentId, sheetKey }) {
+  const tip = String(label || "tip").trim() || "tip";
+  const mid = String(momentId || "").trim();
+  const sheet = String(sheetKey || "").trim();
+  const lines = [`🔒 Sealed · ${tip}`];
+  if (mid) lines.push(`desk-seal:${mid}`);
+  if (sheet) lines.push(sheet);
+  return lines.join("\n");
+}
 
 function setDeskAuxTab(tab) {
   const next = ["chat", "critics", "vault"].includes(tab) ? tab : "chat";
@@ -5382,16 +5854,14 @@ function setDeskAuxOpen(open, tab) {
   main?.classList.toggle("desk-aux-open", wantOpen);
   if (!wantOpen) {
     panel.classList.remove("desk-aux-panel--focused");
-    if (vaultTeamChatPollTimer) {
-      clearInterval(vaultTeamChatPollTimer);
-      vaultTeamChatPollTimer = null;
-    }
+    // Keep background poll so Vault / CAD work still hears team notes and Seals.
   } else {
     restoreDeskAuxWidth();
     if (tab) setDeskAuxTab(tab);
     else setDeskAuxTab(deskAuxTab || "chat");
   }
   updateCollabTitlebarChrome();
+  updateVaultTeamChatUnreadChrome();
 }
 
 function setVaultTeamChatOpen(open) {
@@ -5559,8 +6029,8 @@ function renderCritiqueDraft(target) {
         <p class="desk-critique-draft__label">${escapeHtml(draft.label || "Chronicle frame")}</p>
       </div>
     </div>
-    <textarea class="desk-critique-draft__note" id="deskCritiqueNote" placeholder="${
-      target === "critics" ? "Note or mark up this step…" : "Comment on this Chronicle step…"
+                <textarea class="desk-critique-draft__note" id="deskCritiqueNote" placeholder="${
+      target === "critics" ? "Mark what to change on this tip…" : "Note form, fit, material, or build on this tip…"
     }" rows="3"></textarea>
     ${
       target === "critics"
@@ -5830,28 +6300,52 @@ function formatVaultChatBodyHtml(body, projectId) {
   const text = String(body || "");
   const lines = text.split("\n");
   let chronicleLine = "";
-  let ref = "";
+  let chronicleRef = "";
+  let sealLine = "";
+  let sealRef = "";
   const rest = [];
   for (const line of lines) {
     if (!chronicleLine && /^🖼\s*Chronicle\b/i.test(line)) {
       chronicleLine = line.replace(/^🖼\s*/, "").trim();
       continue;
     }
-    if (!ref && /^desk-chronicle:/i.test(line)) {
-      ref = line.replace(/^desk-chronicle:/i, "").trim();
+    if (!chronicleRef && /^desk-chronicle:/i.test(line)) {
+      chronicleRef = line.replace(/^desk-chronicle:/i, "").trim();
+      continue;
+    }
+    if (!sealLine && /^🔒\s*Sealed\b/i.test(line)) {
+      sealLine = line.replace(/^🔒\s*/, "").trim();
+      continue;
+    }
+    if (!sealRef && /^desk-seal:/i.test(line)) {
+      sealRef = line.replace(/^desk-seal:/i, "").trim();
       continue;
     }
     rest.push(line);
   }
+  const st = projectId ? ensureSheetChronicleState(projectId) : null;
+  const frames = Array.isArray(st?.frames) ? st.frames : [];
   let chip = "";
-  if (chronicleLine || ref) {
-    const st = projectId ? ensureSheetChronicleState(projectId) : null;
-    const frames = Array.isArray(st?.frames) ? st.frames : [];
+  if (sealLine || sealRef) {
+    let idx = -1;
+    if (sealRef) {
+      idx = frames.findIndex((f) => gosMomentIdFromFrame(f) === sealRef);
+      if (idx < 0) {
+        idx = frames.findIndex((f) => String(f?.stateId || "") === sealRef || String(f?.stateId || "") === `gos:${sealRef}`);
+      }
+    }
+    chip = `<button type="button" class="vault-team-chat-msg__seal" data-desk-chat-seal-ref="${escapeChatHtml(
+      sealRef
+    )}" data-desk-chat-chronicle-index="${Number.isFinite(idx) && idx >= 0 ? idx : ""}">
+      <span class="vault-team-chat-msg__seal-mark" aria-hidden="true">🔒</span>
+      <span class="vault-team-chat-msg__seal-label">${escapeChatHtml(sealLine || `Sealed ${sealRef}`)}</span>
+    </button>`;
+  } else if (chronicleLine || chronicleRef) {
     let frame = null;
     let idx = -1;
-    if (ref) {
-      idx = frames.findIndex((f) => String(f?.stateId || "") === ref);
-      if (idx < 0 && /^\d+$/.test(ref)) idx = Number(ref);
+    if (chronicleRef) {
+      idx = frames.findIndex((f) => String(f?.stateId || "") === chronicleRef);
+      if (idx < 0 && /^\d+$/.test(chronicleRef)) idx = Number(chronicleRef);
       frame = idx >= 0 ? frames[idx] : null;
     }
     const thumb = frame?.previewUrl
@@ -5861,11 +6355,44 @@ function formatVaultChatBodyHtml(body, projectId) {
       Number.isFinite(idx) && idx >= 0 ? idx : ""
     }">
       ${thumb}
-      <span class="vault-team-chat-msg__chronicle-label">${escapeChatHtml(chronicleLine || `Chronicle ${ref}`)}</span>
+      <span class="vault-team-chat-msg__chronicle-label">${escapeChatHtml(chronicleLine || `Chronicle ${chronicleRef}`)}</span>
     </button>`;
   }
   const bodyHtml = escapeChatHtml(rest.join("\n").trim());
   return `${chip}${bodyHtml ? `<div class="vault-team-chat-msg__body">${bodyHtml}</div>` : ""}`;
+}
+
+function jumpVaultChatToChronicleIndex(projectId, idx) {
+  if (!projectId || !Number.isFinite(idx) || idx < 0) return;
+  void openVaultSheetSurface(projectId);
+  setTimeout(() => setSheetChronicleIndex(projectId, idx), 80);
+}
+
+function bindVaultChatDesignJump(mount, projectId) {
+  if (!mount) return;
+  mount.querySelectorAll("[data-desk-chat-chronicle-index]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.getAttribute("data-desk-chat-chronicle-index"));
+      const pid = projectId || vaultTeamChatProjectId || centerStage.activeProjectId;
+      if (!pid || !Number.isFinite(idx) || idx < 0) return;
+      jumpVaultChatToChronicleIndex(pid, idx);
+    });
+  });
+  mount.querySelectorAll("[data-desk-chat-seal-ref]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const pid = projectId || vaultTeamChatProjectId || centerStage.activeProjectId;
+      if (!pid) return;
+      let idx = Number(btn.getAttribute("data-desk-chat-chronicle-index"));
+      if (!Number.isFinite(idx) || idx < 0) {
+        const ref = String(btn.getAttribute("data-desk-chat-seal-ref") || "").trim();
+        const st = ensureSheetChronicleState(pid);
+        const frames = Array.isArray(st?.frames) ? st.frames : [];
+        idx = frames.findIndex((f) => gosMomentIdFromFrame(f) === ref);
+      }
+      if (Number.isFinite(idx) && idx >= 0) jumpVaultChatToChronicleIndex(pid, idx);
+      else void openVaultSheetSurface(pid);
+    });
+  });
 }
 
 function renderVaultTeamChatMessages(messages) {
@@ -5874,7 +6401,7 @@ function renderVaultTeamChatMessages(messages) {
   const list = Array.isArray(messages) ? messages : [];
   if (!list.length) {
     mount.innerHTML =
-      '<p class="vault-team-chat-empty">No messages yet. Drop a Chronicle frame here or say hello.</p>';
+      '<p class="vault-team-chat-empty">No design notes yet. Drop a Chronicle tip, Seal a milestone, or ask about form, clearance, material, or build.</p>';
     return;
   }
   const me = String(state.userId || "");
@@ -5884,34 +6411,39 @@ function renderVaultTeamChatMessages(messages) {
       const mine = me && String(m.author_id) === me;
       const name = escapeChatHtml(m.author_display_name || "Member");
       const when = m.created_at ? new Date(m.created_at).toLocaleString() : "";
-      return `<div class="vault-team-chat-msg${mine ? " vault-team-chat-msg--mine" : ""}">
-        <div class="vault-team-chat-msg__meta">${name}${when ? ` · ${escapeChatHtml(when)}` : ""}</div>
+      const activity = isVaultChatSealBody(m.body);
+      return `<div class="vault-team-chat-msg${mine ? " vault-team-chat-msg--mine" : ""}${
+        activity ? " vault-team-chat-msg--activity" : ""
+      }">
+        <div class="vault-team-chat-msg__meta">${name}${when ? ` · ${escapeChatHtml(when)}` : ""}${
+        activity ? " · Seal" : ""
+      }</div>
         ${formatVaultChatBodyHtml(m.body, pid)}
       </div>`;
     })
     .join("");
-  mount.querySelectorAll("[data-desk-chat-chronicle-index]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const idx = Number(btn.getAttribute("data-desk-chat-chronicle-index"));
-      const projectId = vaultTeamChatProjectId || centerStage.activeProjectId;
-      if (!projectId || !Number.isFinite(idx)) return;
-      void openVaultSheetSurface(projectId);
-      setTimeout(() => setSheetChronicleIndex(projectId, idx), 80);
-    });
-  });
+  bindVaultChatDesignJump(mount, pid);
   mount.scrollTop = mount.scrollHeight;
 }
 
-async function refreshVaultTeamChat(projectId) {
+async function refreshVaultTeamChat(projectId, options = {}) {
   const pid = projectId || vaultTeamChatProjectId;
+  const silent = Boolean(options.silent);
   if (!pid || !state.token) return;
   try {
     const json = await apiJson(`/api/projects/${pid}/chat`, { method: "GET" });
-    renderVaultTeamChatMessages(json?.messages || []);
+    const messages = json?.messages || [];
+    ingestVaultTeamChatMessages(messages, { render: isVaultChatViewingLive() });
+    if (!silent && isVaultChatViewingLive()) {
+      /* render already handled when viewing */
+    } else if (!silent && !isVaultChatViewingLive()) {
+      /* keep current pane; toast/badge only */
+    }
   } catch (e) {
+    if (silent) return;
     const msg = e?.message || String(e);
     const mount = $("vaultTeamChatMessages");
-    if (mount) {
+    if (mount && isVaultChatViewingLive()) {
       mount.innerHTML = `<p class="vault-team-chat-empty">${escapeChatHtml(msg)}</p>`;
     }
   }
@@ -5923,20 +6455,21 @@ async function openVaultTeamChat(projectId) {
     window.alert("Open a vault first to use team chat.");
     return;
   }
+  if (vaultTeamChatProjectId && vaultTeamChatProjectId !== pid) {
+    resetVaultTeamChatSession(pid);
+  } else {
+    vaultTeamChatProjectId = pid;
+  }
   const p = (state.projects || []).find((x) => x.id === pid);
   const title = p?.title || "Vault";
   const sub = $("vaultTeamChatSub");
   const heading = $("vaultTeamChatTitle");
   if (heading) heading.textContent = "Team";
-  if (sub) sub.textContent = `${title} · drop Chronicle to comment`;
-  vaultTeamChatProjectId = pid;
+  if (sub) sub.textContent = `${title} · point at Chronicle or Seal, then talk the work`;
   setDeskAuxOpen(true, "chat");
+  hideDeskTeamToast();
   await refreshVaultTeamChat(pid);
-  if (vaultTeamChatPollTimer) clearInterval(vaultTeamChatPollTimer);
-  vaultTeamChatPollTimer = setInterval(() => {
-    if (!isDeskAuxOpen() || deskAuxTab !== "chat") return;
-    void refreshVaultTeamChat(pid);
-  }, 12000);
+  ensureVaultTeamChatPolling(pid);
   $("vaultTeamChatInput")?.focus?.();
 }
 
@@ -5950,11 +6483,17 @@ async function openDeskAuxPanel(tab = "chat", projectId) {
     await openVaultTeamChat(pid);
     return;
   }
-  vaultTeamChatProjectId = pid;
+  if (vaultTeamChatProjectId && vaultTeamChatProjectId !== pid) {
+    resetVaultTeamChatSession(pid);
+  } else {
+    vaultTeamChatProjectId = pid;
+  }
   const p = (state.projects || []).find((x) => x.id === pid);
   const sub = $("vaultTeamChatSub");
   if (sub) sub.textContent = p?.title || "Vault";
   setDeskAuxOpen(true, tab);
+  ensureVaultTeamChatPolling(pid);
+  void refreshVaultTeamChat(pid, { silent: true });
 }
 
 async function handleTitlebarInvite() {
@@ -6049,17 +6588,37 @@ function bindVaultTeamChatUi() {
     if (!tabBtn) return;
     const tab = String(tabBtn.getAttribute("data-desk-aux-tab") || "chat");
     setDeskAuxTab(tab);
+    const pid = vaultTeamChatProjectId || centerStage.activeProjectId;
+    if (pid) ensureVaultTeamChatPolling(pid);
     if (tab === "chat") {
-      const pid = vaultTeamChatProjectId || centerStage.activeProjectId;
       if (pid) {
-        if (vaultTeamChatPollTimer) clearInterval(vaultTeamChatPollTimer);
-        vaultTeamChatPollTimer = setInterval(() => {
-          if (!isDeskAuxOpen() || deskAuxTab !== "chat") return;
-          void refreshVaultTeamChat(pid);
-        }, 12000);
+        hideDeskTeamToast();
+        void refreshVaultTeamChat(pid);
         $("vaultTeamChatInput")?.focus?.();
       }
     }
+  });
+  $("vaultTeamChatIntents")?.addEventListener("click", (e) => {
+    const btn = e.target?.closest?.("[data-chat-intent]");
+    if (!btn) return;
+    applyVaultChatIntent(String(btn.getAttribute("data-chat-intent") || ""));
+  });
+  $("deskTeamToast")?.addEventListener("click", (e) => {
+    if (e.target?.closest?.("#deskTeamToastClose")) {
+      e.stopPropagation();
+      hideDeskTeamToast();
+      return;
+    }
+    const pid =
+      String($("deskTeamToast")?.dataset?.projectId || "") ||
+      vaultTeamChatProjectId ||
+      centerStage.activeProjectId;
+    hideDeskTeamToast();
+    if (pid) void openVaultTeamChat(pid);
+  });
+  $("deskTeamToastClose")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    hideDeskTeamToast();
   });
   $("vaultTeamChatForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
@@ -6666,6 +7225,8 @@ function getProjectArtifactUi(projectId) {
       sheetSurface: false,
       activeSheetPath: null,
       activeSheetName: null,
+      /** Sealed folder scope for vault-level Chronicle (sheet worlds under this folder). */
+      activeFolderPath: null,
       sheetRailTab: "changes",
     };
   }
@@ -6681,6 +7242,7 @@ function getProjectArtifactUi(projectId) {
   if (u.sheetSurface === undefined) u.sheetSurface = false;
   if (u.activeSheetPath === undefined) u.activeSheetPath = null;
   if (u.activeSheetName === undefined) u.activeSheetName = null;
+  if (u.activeFolderPath === undefined) u.activeFolderPath = null;
   if (u.sheetRailTab === undefined) u.sheetRailTab = "changes";
   return u;
 }
@@ -6913,6 +7475,16 @@ function renderSheetChronicleMachine(projectId) {
   if (!st) return;
   const p = state.projects.find((x) => x.id === pid);
   const vaultTitle = p?.title || "Vault";
+  const ui = getProjectArtifactUi(pid);
+  const sel = getRailVaultSelection(pid);
+  const scopeLabel =
+    sel.kind === "sheet" ? "Sheet" : sel.kind === "folder" ? "Folder" : "Vault";
+  const scopeTitle =
+    sel.kind === "sheet"
+      ? String(ui.activeSheetName || railPathBasename(sel.path) || vaultTitle)
+      : sel.kind === "folder"
+        ? String(ui.activeSheetName || railPathBasename(sel.path) || "Folder")
+        : vaultTitle;
   const frames = Array.isArray(st.frames) ? st.frames : [];
   const count = frames.length;
   const index = Math.max(0, Math.min(count ? count - 1 : 0, st.index || 0));
@@ -6926,7 +7498,7 @@ function renderSheetChronicleMachine(projectId) {
 
   const machineShell = (inner) => `
     <div class="desk-tm">
-      <div class="desk-tm-machine" aria-label="Chronicle for ${escapeHtml(vaultTitle)}">
+      <div class="desk-tm-machine" aria-label="Chronicle for ${escapeHtml(scopeTitle)}">
         ${inner}
       </div>
     </div>`;
@@ -6934,8 +7506,8 @@ function renderSheetChronicleMachine(projectId) {
   const bezelHtml = (ver, total, showNow) => `
     <div class="desk-tm-machine__bezel">
       <div class="desk-tm-machine__bezel-left">
-        <span class="desk-tm-machine__bezel-label">Vault</span>
-        <span class="desk-tm-machine__bezel-vault">${escapeHtml(vaultTitle)}</span>
+        <span class="desk-tm-machine__bezel-label">${escapeHtml(scopeLabel)}</span>
+        <span class="desk-tm-machine__bezel-vault">${escapeHtml(scopeTitle)}</span>
       </div>
       <div class="desk-tm-machine__bezel-right">
         <span class="desk-tm-machine__bezel-ver">${escapeHtml(ver)}</span>
@@ -6945,6 +7517,31 @@ function renderSheetChronicleMachine(projectId) {
       </div>
     </div>`;
 
+  const chronicleActionsHtml = (activeFrame) => {
+    const openCad =
+      chronicleFrameCanDownload(activeFrame) || activeFrame?.canOpenInCad
+        ? `<button type="button" class="desk-tm__action desk-tm__action--primary" data-desk-tm-open-cad="1" title="Save the exact host file into the linked folder and open it in CAD">
+            <span class="desk-tm__action-label">${escapeHtml(chronicleOpenInCadLabel(activeFrame))}</span>
+          </button>`
+        : "";
+    const downloadExact = chronicleFrameCanDownload(activeFrame)
+      ? `<button type="button" class="desk-tm__action" data-desk-tm-download-cad="1" title="Save the exact host file (${escapeHtml(
+          String(activeFrame.downloadFilename || activeFrame.filename || "CAD")
+        )}) into the linked folder">
+            <span class="desk-tm__action-label">Download exact</span>
+          </button>`
+      : "";
+    const openWeb = `<button type="button" class="desk-tm__action" data-desk-tm-open-studio="${escapeHtml(
+      pid
+    )}" title="Open this Chronicle on the web">
+            <span class="desk-tm__action-label">Open on web</span>
+          </button>`;
+    return `<div class="desk-tm__footer">
+      <div class="desk-tm__actions" role="group" aria-label="Chronicle actions">
+        ${openCad}${downloadExact}${openWeb}
+      </div>
+    </div>`;
+  };
   if (!count || !frame) {
     mount.innerHTML = machineShell(`
       ${bezelHtml("·", "·", false)}
@@ -6953,9 +7550,7 @@ function renderSheetChronicleMachine(projectId) {
           <p class="desk-tm-machine__empty-copy">No Chronicle states yet. GOS Seal a model (attach an image for context), or sync History from Rhino with OooConnect.</p>
         </div>
       </div>
-      <div class="desk-tm__footer">
-        <button type="button" class="desk-tm__link" data-desk-tm-open-studio="${escapeHtml(pid)}">Open on web</button>
-      </div>`);
+      ${chronicleActionsHtml(null)}`);
     return;
   }
 
@@ -7037,23 +7632,7 @@ function renderSheetChronicleMachine(projectId) {
         <div class="desk-tm-scrub__thumb" style="left:${progress * 100}%" aria-hidden="true"></div>
       </div>
     </div>
-    <div class="desk-tm__footer">
-      ${
-        chronicleFrameCanDownload(frame)
-          ? `<button type="button" class="desk-tm__link desk-tm__link--pull" data-desk-tm-open-cad="1" title="Save the exact host file into the linked folder and open it in CAD">${escapeHtml(
-              chronicleOpenInCadLabel(frame)
-            )}</button>
-          <button type="button" class="desk-tm__link" data-desk-tm-download-cad="1" title="Save the exact host file (${escapeHtml(
-            String(frame.downloadFilename || frame.filename || "CAD")
-          )}) into the linked folder">Download exact</button>`
-          : frame.canOpenInCad
-            ? `<button type="button" class="desk-tm__link" data-desk-tm-open-cad="1" title="Land / Open Exact in the CAD host for this History step">${escapeHtml(
-                chronicleOpenInCadLabel(frame)
-              )}</button>`
-            : ""
-      }
-      <button type="button" class="desk-tm__link" data-desk-tm-open-studio="${escapeHtml(pid)}">Open on web</button>
-    </div>`);
+    ${chronicleActionsHtml(frame)}`);
 
   const strip = mount.querySelector(".desk-tm-machine__filmstrip");
   const activeFrame = strip?.querySelector(".desk-tm-machine__frame.is-active");
@@ -7085,20 +7664,33 @@ function setSheetComposerDock(active) {
   if (!on) relocateCommitChromeForSheet(false);
 }
 
-function openSheetWorkspace(projectId, sheet) {
+function openSheetWorkspace(projectId, sheet, options = {}) {
   const pid = projectId || centerStage.activeProjectId;
   if (!pid) return;
   const path = String(sheet?.path || "").trim();
   const name = String(sheet?.name || path.split("/").pop() || "Chronicle").trim();
+  const folderPath = String(options?.folderPath || "").trim();
+  const scope = String(options?.scope || "").trim(); // vault | folder | sheet
   const ui = getProjectArtifactUi(pid);
   ui.preferSetup = false;
   ui.shellPage = "contents";
   ui.sheetSurface = true;
-  ui.activeSheetPath = path || null;
-  ui.activeSheetName = name || "Chronicle";
+  if (scope === "vault") {
+    ui.activeSheetPath = null;
+    ui.activeSheetName = name || "Chronicle";
+    ui.activeFolderPath = null;
+  } else if (scope === "folder" || (folderPath && !path)) {
+    ui.activeSheetPath = null;
+    ui.activeSheetName = name || folderPath || "Folder";
+    ui.activeFolderPath = folderPath || path || null;
+  } else {
+    ui.activeSheetPath = path || null;
+    ui.activeSheetName = name || "Chronicle";
+    ui.activeFolderPath = null;
+  }
   ui.sheetRailTab = ui.sheetRailTab || "changes";
   ui.vaultHubTab = "code";
-  if (path) {
+  if (path && scope !== "vault" && scope !== "folder") {
     vaultSelectionByProjectId[pid] = path;
     rememberSheetOpenTab(pid, { path, name });
   }
@@ -7135,12 +7727,13 @@ function openSheetWorkspace(projectId, sheet) {
     void refreshSheetChronicle(pid);
     void renderSheetRailPanel(pid);
     renderCenterStageTabs();
+    syncRailVaultActiveHighlight(pid);
     $("composerBody")?.focus?.();
     syncComposerTextareaHeight?.();
   });
 }
 
-/** Open Cursor-like sheet workspace for a vault (default to first sealed sheet when available). */
+/** Open vault-level Chronicle (all sheet worlds). Does not auto-pick a sheet. */
 async function openVaultSheetSurface(projectId, sheetHint) {
   const pid = String(projectId || "").trim();
   if (!pid) return;
@@ -7149,26 +7742,27 @@ async function openVaultSheetSurface(projectId, sheetHint) {
   const p = state.projects.find((x) => x.id === pid);
   const fallbackTitle = String(p?.title || sheet?.name || "Vault").trim() || "Vault";
 
-  // Activate Chronicle immediately so Home cannot linger while sheet list loads.
   if (!hintPath) {
-    sheetOpenBootstraps.add(pid);
-    openSheetWorkspace(pid, sheet || { name: fallbackTitle, path: "", age: "" });
-    try {
-      await ensureRailVaultChildren(pid);
-    } catch {
-      /* ignore · vault-level Chronicle already open */
-    } finally {
-      sheetOpenBootstraps.delete(pid);
-    }
-    if (centerStage.active !== "project" || centerStage.activeProjectId !== pid) return;
-    if (!getProjectArtifactUi(pid).sheetSurface) return;
-    const data = railVaultChildrenById[pid];
-    const firstSheet = Array.isArray(data?.sheets) && data.sheets.length ? data.sheets[0] : null;
-    if (firstSheet) openSheetWorkspace(pid, firstSheet);
-    else renderCenterStageTabs();
+    // Vault row: Chronicle of every sheet world in this vault.
+    openSheetWorkspace(pid, { name: fallbackTitle, path: "", age: "" }, { scope: "vault" });
+    void ensureRailVaultChildren(pid).catch(() => null);
     return;
   }
-  openSheetWorkspace(pid, sheet);
+  // Specific sheet: Chronicle for that sheet only.
+  openSheetWorkspace(pid, sheet, { scope: "sheet" });
+}
+
+/** Open folder-scoped Chronicle (sheet worlds under a sealed folder). */
+function openVaultFolderSurface(projectId, folder) {
+  const pid = String(projectId || "").trim();
+  if (!pid) return;
+  const folderPath = String(folder?.path || folder?.name || "").trim();
+  const name = String(folder?.name || folderPath || "Folder").trim();
+  openSheetWorkspace(
+    pid,
+    { name, path: "", age: "" },
+    { scope: "folder", folderPath }
+  );
 }
 
 /**
@@ -7193,6 +7787,7 @@ function openVaultDesignSurface(projectId) {
   ui.sheetSurface = false;
   ui.activeSheetPath = null;
   ui.activeSheetName = null;
+  ui.activeFolderPath = null;
   setSheetComposerDock(false);
   const body = $("composerBody");
   if (body) body.placeholder = defaultComposerPlaceholder();
@@ -7214,7 +7809,7 @@ function activateVaultOpenTab(projectId) {
   openVaultDesignSurface(projectId);
 }
 
-/** Chronicle / sheet open-tab → always Chronicle. */
+/** Chronicle / sheet open-tab → vault Chronicle when no sheet hint; else that sheet. */
 function activateChronicleOpenTab(projectId, sheetHint) {
   const pid = String(projectId || "").trim();
   if (!pid) return;
@@ -7222,11 +7817,7 @@ function activateChronicleOpenTab(projectId, sheetHint) {
     void openVaultSheetSurface(pid, sheetHint);
     return;
   }
-  const sheets = Array.isArray(sheetOpenTabsByProjectId[pid]) ? sheetOpenTabsByProjectId[pid] : [];
-  if (sheets[0]) {
-    void openVaultSheetSurface(pid, sheets[0]);
-    return;
-  }
+  // Vault / folder Chronicle (all sheet worlds), not auto-jump to a sheet tab.
   void openVaultSheetSurface(pid);
 }
 
@@ -7270,11 +7861,23 @@ function syncSheetWorkspaceUi(projectId) {
   const sub = $("sheetWorkspaceSub");
   const onLabel = $("sheetOnVaultLabel");
   const p = state.projects.find((x) => x.id === pid);
-  const vaultTitle = p?.title || ui.activeSheetName || "Vault";
-  if (title) title.textContent = vaultTitle;
+  const vaultTitle = p?.title || "Vault";
+  const sel = getRailVaultSelection(pid);
+  const headline =
+    sel.kind === "sheet"
+      ? String(ui.activeSheetName || railPathBasename(sel.path) || vaultTitle)
+      : sel.kind === "folder"
+        ? String(ui.activeSheetName || railPathBasename(sel.path) || "Folder")
+        : vaultTitle;
+  if (title) title.textContent = headline;
   if (sub) {
     sub.hidden = false;
-    sub.textContent = "Chronicle";
+    sub.textContent =
+      sel.kind === "sheet"
+        ? "Sheet Chronicle"
+        : sel.kind === "folder"
+          ? "Folder Chronicle"
+          : "Vault Chronicle";
   }
   if (onLabel) onLabel.textContent = `On ${vaultTitle}`;
   // Open tabs live in the top center-stage strip (Cursor-style) · not duplicated here.
@@ -7438,7 +8041,9 @@ async function refreshSheetChronicle(projectId, options = {}) {
     const qs = branch && branch !== "main" ? `?branch=${encodeURIComponent(branch)}` : "";
     const json = await apiJson(`/api/projects/${pid}/chronicle${qs}`, { method: "GET" });
     if (gen !== sheetChronicleGen) return;
-    const frames = Array.isArray(json?.frames) ? json.frames : [];
+    const frames = reindexChronicleFrames(
+      filterChronicleFramesForScope(pid, Array.isArray(json?.frames) ? json.frames : [])
+    );
     const branches = Array.isArray(json?.branches) && json.branches.length ? json.branches : ["main"];
     const prevFrames = Array.isArray(st?.frames) ? st.frames : [];
     const prevIndex = st?.index ?? 0;
@@ -7481,7 +8086,11 @@ async function refreshSheetChronicle(projectId, options = {}) {
     if (copy) copy.textContent = msg;
     const footer = mount.querySelector(".desk-tm__footer");
     if (footer && !footer.querySelector("[data-desk-tm-open-studio]")) {
-      footer.innerHTML = `<button type="button" class="desk-tm__link" data-desk-tm-open-studio="${escapeHtml(pid)}">Open Chronicle on web</button>`;
+      footer.innerHTML = `<div class="desk-tm__actions" role="group" aria-label="Chronicle actions">
+        <button type="button" class="desk-tm__action" data-desk-tm-open-studio="${escapeHtml(pid)}" title="Open this Chronicle on the web">
+          <span class="desk-tm__action-label">Open on web</span>
+        </button>
+      </div>`;
     }
   }
 }
@@ -12302,6 +12911,7 @@ function closeProjectTab(projectId) {
   u.sheetSurface = false;
   u.activeSheetPath = null;
   u.activeSheetName = null;
+  u.activeFolderPath = null;
   delete sheetOpenTabsByProjectId[projectId];
   centerStage.projectTabIds = centerStage.projectTabIds.filter((x) => x !== projectId);
   persistCenterVaultTabs();
@@ -12348,6 +12958,7 @@ function setActiveProject(projectId) {
     const uPrev = getProjectArtifactUi(prev);
     uPrev.readmeEditorOpen = false;
     syncReadmeEditorShell(prev);
+    resetVaultTeamChatSession(projectId);
   }
   centerStage.active = "project";
   centerStage.activeProjectId = projectId;
@@ -12366,6 +12977,11 @@ function setActiveProject(projectId) {
   renderCenterStage();
   void hydrateVaultFolderFromStorage(projectId);
   syncRailVaultActiveHighlight(projectId);
+  if (state.token) {
+    vaultTeamChatProjectId = projectId;
+    ensureVaultTeamChatPolling(projectId);
+    void refreshVaultTeamChat(projectId, { silent: true });
+  }
 }
 
 function renderCenterStageTabs() {
@@ -12437,6 +13053,23 @@ function renderCenterStageTabs() {
     const statusLetter = preview?.vaultRootPath || preview?.folderPath ? null : "U";
     const openSheets = Array.isArray(sheetOpenTabsByProjectId[pid]) ? sheetOpenTabsByProjectId[pid] : [];
     // Chronicle tabs first (main page), vault container last as an optional Design tab.
+    const vaultChronicleActive =
+      onThisVault &&
+      Boolean(vaultUi.sheetSurface) &&
+      !String(vaultUi.activeSheetPath || "").trim();
+    // Always keep a vault Chronicle tab so clicking the vault row stays visible vs sheet tabs.
+    elCenterStageTabs.appendChild(
+      makeTab({
+        id: `centerTabChronicle-${pid}`,
+        label: vaultUi.activeFolderPath
+          ? String(vaultUi.activeSheetName || vaultUi.activeFolderPath || "Folder")
+          : label,
+        icon: "sheet",
+        active: vaultChronicleActive,
+        onClick: () => activateChronicleOpenTab(pid),
+        closable: openSheets.length ? undefined : () => closeProjectTab(pid),
+      })
+    );
     if (openSheets.length) {
       for (const sheet of openSheets) {
         const sheetPath = String(sheet.path || "").trim();
@@ -12457,19 +13090,6 @@ function renderCenterStageTabs() {
           })
         );
       }
-    } else {
-      // No sealed sheet tab yet · keep a Chronicle tab so the main page stays reachable.
-      const chronicleActive = onThisVault && Boolean(vaultUi.sheetSurface);
-      elCenterStageTabs.appendChild(
-        makeTab({
-          id: `centerTabChronicle-${pid}`,
-          label: vaultUi.activeSheetName || "Chronicle",
-          icon: "sheet",
-          active: chronicleActive,
-          onClick: () => activateChronicleOpenTab(pid),
-          closable: () => closeProjectTab(pid),
-        })
-      );
     }
     elCenterStageTabs.appendChild(
       makeTab({

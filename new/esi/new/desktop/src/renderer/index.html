@@ -1225,6 +1225,9 @@
         color: var(--text);
         font-weight: 500;
       }
+      .tm-vault.has-child-selection > .tm-vault-row .tm-vault-title {
+        color: var(--text);
+      }
       .tm-vault-chev {
         width: 14px;
         height: 18px;
@@ -1394,6 +1397,18 @@
       .tm-child:hover {
         background: rgba(255, 255, 255, 0.04);
         color: var(--text);
+      }
+      .tm-child.is-active {
+        background: var(--bg-active, rgba(128, 128, 128, 0.18));
+        color: var(--text);
+      }
+      .tm-child.is-active .tm-child-title {
+        color: var(--text);
+        font-weight: 500;
+      }
+      .tm-child.is-active .tm-child-ico,
+      .tm-child.is-active .tm-child-age {
+        color: var(--muted);
       }
       .tm-child-ico {
         width: 12px;
@@ -7208,6 +7223,7 @@
         padding: 0 12px;
         cursor: pointer;
         border-right: 1px solid rgba(255, 255, 255, 0.04);
+        position: relative;
       }
       .desk-aux-panel__tab:hover {
         color: var(--editor-tab-fg-active);
@@ -7514,7 +7530,8 @@
         white-space: pre-wrap;
         word-break: break-word;
       }
-      .vault-team-chat-msg__chronicle {
+      .vault-team-chat-msg__chronicle,
+      .vault-team-chat-msg__seal {
         appearance: none;
         display: flex;
         gap: 8px;
@@ -7530,9 +7547,18 @@
         color: inherit;
         font: inherit;
       }
-      .vault-team-chat-msg__chronicle:hover {
+      .vault-team-chat-msg__chronicle:hover,
+      .vault-team-chat-msg__seal:hover {
         border-color: rgba(121, 184, 255, 0.4);
         background: rgba(121, 184, 255, 0.1);
+      }
+      .vault-team-chat-msg__seal {
+        border-color: rgba(212, 168, 75, 0.28);
+        background: rgba(212, 168, 75, 0.08);
+      }
+      .vault-team-chat-msg__seal:hover {
+        border-color: rgba(212, 168, 75, 0.45);
+        background: rgba(212, 168, 75, 0.14);
       }
       .vault-team-chat-msg__chronicle-thumb {
         width: 40px;
@@ -7541,13 +7567,161 @@
         border-radius: 4px;
         background: #111;
       }
-      .vault-team-chat-msg__chronicle-label {
+      .vault-team-chat-msg__seal-mark {
+        flex-shrink: 0;
+        width: 28px;
+        height: 28px;
+        display: grid;
+        place-items: center;
+        border-radius: 6px;
+        background: rgba(212, 168, 75, 0.16);
+        color: #e8c97a;
+        font-size: 13px;
+        line-height: 1;
+      }
+      .vault-team-chat-msg__chronicle-label,
+      .vault-team-chat-msg__seal-label {
         font-size: 11px;
         color: #cde4ff;
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+      }
+      .vault-team-chat-msg__seal-label {
+        color: #e8c97a;
+      }
+      .vault-team-chat-msg--activity .vault-team-chat-msg__meta {
+        color: rgba(232, 201, 122, 0.75);
+      }
+      .vault-team-chat-intents {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 0 14px 8px;
+        flex-shrink: 0;
+      }
+      .vault-team-chat-intent {
+        appearance: none;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.03);
+        color: var(--dim);
+        font: inherit;
+        font-size: 10px;
+        letter-spacing: 0.02em;
+        padding: 4px 8px;
+        border-radius: 999px;
+        cursor: pointer;
+      }
+      .vault-team-chat-intent:hover {
+        color: var(--text);
+        border-color: rgba(255, 255, 255, 0.2);
+        background: rgba(255, 255, 255, 0.06);
+      }
+      .desk-aux-unread {
+        display: none;
+        margin-left: 6px;
+        min-width: 16px;
+        height: 16px;
+        padding: 0 4px;
+        border-radius: 999px;
+        background: var(--accent, #79b8ff);
+        color: var(--bg-deep, #0b0d10);
+        font-size: 10px;
+        font-weight: 600;
+        line-height: 16px;
+        text-align: center;
+        vertical-align: middle;
+      }
+      .desk-aux-panel__tab.has-unread .desk-aux-unread {
+        display: inline-block;
+      }
+      #btnTitlebarTeamChat.has-unread {
+        position: relative;
+      }
+      #btnTitlebarTeamChat.has-unread::after {
+        content: attr(data-unread);
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        min-width: 14px;
+        height: 14px;
+        padding: 0 3px;
+        border-radius: 999px;
+        background: var(--accent, #79b8ff);
+        color: var(--bg-deep, #0b0d10);
+        font-size: 9px;
+        font-weight: 700;
+        line-height: 14px;
+        text-align: center;
+      }
+      .desk-team-toast {
+        position: fixed;
+        right: 18px;
+        top: 52px;
+        z-index: 240;
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        max-width: min(340px, calc(100vw - 28px));
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border-strong);
+        background: var(--bg-elevated);
+        box-shadow: var(--shadow-float);
+        color: var(--text);
+        cursor: pointer;
+      }
+      .desk-team-toast[hidden] {
+        display: none !important;
+      }
+      .desk-team-toast__mark {
+        flex-shrink: 0;
+        width: 28px;
+        height: 28px;
+        display: grid;
+        place-items: center;
+        border-radius: 8px;
+        background: rgba(121, 184, 255, 0.12);
+        color: #cde4ff;
+        font-size: 13px;
+      }
+      .desk-team-toast__mark--seal {
+        background: rgba(212, 168, 75, 0.14);
+        color: #e8c97a;
+      }
+      .desk-team-toast__body {
+        min-width: 0;
+        flex: 1;
+      }
+      .desk-team-toast__title {
+        margin: 0;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .desk-team-toast__sub {
+        margin: 2px 0 0;
+        font-size: 11px;
+        line-height: 1.35;
+        color: var(--dim);
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+      }
+      .desk-team-toast__close {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1;
+        cursor: pointer;
+        padding: 0 2px;
+      }
+      .desk-team-toast__close:hover {
+        color: var(--text);
       }
       .vault-team-chat-panel__messages {
         flex: 1;
@@ -8748,7 +8922,56 @@
       }
       .desk-tm__footer {
         display: flex;
-        margin-top: 18px;
+        margin-top: 16px;
+        padding-top: 14px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .desk-tm__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        width: 100%;
+        align-items: stretch;
+      }
+      .desk-tm__action {
+        flex: 1 1 0;
+        min-width: 120px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        margin: 0;
+        padding: 9px 12px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--desk-tm-ink, var(--text));
+        font-family: var(--desk-tm-mono, inherit);
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.02em;
+        line-height: 1.2;
+        text-transform: none;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .desk-tm__action:hover {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(255, 255, 255, 0.18);
+        color: var(--desk-tm-ink, var(--text));
+      }
+      .desk-tm__action--primary {
+        background: var(--bg-active, rgba(128, 128, 128, 0.28));
+        border-color: rgba(255, 255, 255, 0.2);
+        color: var(--desk-tm-ink, var(--text));
+      }
+      .desk-tm__action--primary:hover {
+        background: rgba(255, 255, 255, 0.14);
+        border-color: rgba(255, 255, 255, 0.28);
+      }
+      .desk-tm__action-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       .desk-tm__link {
         border: 0;
@@ -12514,6 +12737,15 @@
       </div>
     </div>
 
+    <div id="deskTeamToast" class="desk-team-toast no-drag" role="status" aria-live="polite" hidden>
+      <div class="desk-team-toast__mark" id="deskTeamToastMark" aria-hidden="true">💬</div>
+      <div class="desk-team-toast__body">
+        <p class="desk-team-toast__title" id="deskTeamToastTitle">Team</p>
+        <p class="desk-team-toast__sub" id="deskTeamToastSub"></p>
+      </div>
+      <button type="button" class="desk-team-toast__close" id="deskTeamToastClose" title="Dismiss" aria-label="Dismiss">×</button>
+    </div>
+
     <div class="content-zone" id="contentZone">
       <aside class="account-sidebar" id="accountSidebar" aria-label="Account">
         <div class="account-sidebar-inner">
@@ -15371,7 +15603,7 @@
           ></div>
           <div class="desk-aux-panel__tabs" role="tablist" aria-label="Side panel">
             <button type="button" class="desk-aux-panel__tab is-active" role="tab" data-desk-aux-tab="chat" aria-selected="true">
-              Chat
+              Chat<span class="desk-aux-unread" id="deskAuxChatUnread" aria-hidden="true">0</span>
             </button>
             <button type="button" class="desk-aux-panel__tab" role="tab" data-desk-aux-tab="critics" aria-selected="false">
               Critics
@@ -15388,17 +15620,23 @@
             <div class="desk-aux-pane" id="vaultTeamChatPanel" data-desk-aux-pane="chat" role="tabpanel">
               <div class="desk-aux-pane__head">
                 <h2 class="desk-aux-pane__title" id="vaultTeamChatTitle">Team</h2>
-                <p class="desk-aux-pane__sub" id="vaultTeamChatSub">Drop a Chronicle frame to comment</p>
+                <p class="desk-aux-pane__sub" id="vaultTeamChatSub">Point at Chronicle or Seal, then talk form, fit, and build</p>
               </div>
               <div id="vaultTeamChatDraft" class="desk-critique-draft" hidden></div>
               <div class="desk-drop-zone desk-drop-zone--chat" id="vaultTeamChatDrop" data-desk-drop="chat">
-                <div class="desk-drop-zone__hint">Drop Chronicle image to link a comment</div>
+                <div class="desk-drop-zone__hint">Drop a Chronicle tip to attach design context</div>
                 <div class="vault-team-chat-panel__messages" id="vaultTeamChatMessages" aria-live="polite">
-                  <p class="vault-team-chat-empty">Open a vault to chat with collaborators.</p>
+                  <p class="vault-team-chat-empty">Open a vault to talk about the work with your team.</p>
                 </div>
               </div>
+              <div class="vault-team-chat-intents" id="vaultTeamChatIntents" aria-label="Design prompts">
+                <button type="button" class="vault-team-chat-intent" data-chat-intent="form">Form</button>
+                <button type="button" class="vault-team-chat-intent" data-chat-intent="clearance">Clearance</button>
+                <button type="button" class="vault-team-chat-intent" data-chat-intent="material">Material</button>
+                <button type="button" class="vault-team-chat-intent" data-chat-intent="build">Build</button>
+              </div>
               <form class="vault-team-chat-panel__compose" id="vaultTeamChatForm">
-                <textarea id="vaultTeamChatInput" rows="2" placeholder="Message this vault…" maxlength="4000"></textarea>
+                <textarea id="vaultTeamChatInput" rows="2" placeholder="Ask about this tip, clearance, material, or build…" maxlength="4000"></textarea>
                 <button type="submit" class="btn-primary" id="vaultTeamChatSend">Send</button>
               </form>
             </div>
