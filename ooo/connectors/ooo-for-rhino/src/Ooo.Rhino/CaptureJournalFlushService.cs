@@ -119,26 +119,108 @@ internal static class CaptureJournalFlushService
 
                         var resp = await client.SubmitRecordAsync(vaultId, payload).ConfigureAwait(false);
 
-                        // Solo: rebase onto tip instead of accepting tl_concurrent_* during flush.
+                        // ADR-006: Core may auto-create tl_concurrent_* when predecessor is stale.
+                        // Solo Echo must never adopt that fork (Seal / modeling / Land are not BranchExplore).
+                        // Mist live (or already on a concurrent line) may keep the fork.
                         var acceptConcurrentFork = false;
                         if (resp.Concurrent && !string.IsNullOrWhiteSpace(resp.AutoForkTimeline))
                         {
+                            var mistMayAccept = DocumentSession.ConnectedSessions().Any(s =>
+                                string.Equals(s.ProjectId, vaultId, StringComparison.Ordinal)
+                                && OfflineRecordSubmit.ShouldAcceptConcurrentFork(s));
+
+                            var ignoredFork = resp.AutoForkTimeline!;
+                            // Always mint a new id: Core already stored the first id on concurrent_*.
                             var rebased = await TryRebaseJournalItemAsync(
-                                client, vaultId, item, payload, resp).ConfigureAwait(false);
+                                client, vaultId, item, payload, resp, mintNewRecordId: true)
+                                .ConfigureAwait(false);
                             if (rebased is not null)
                             {
                                 resp = rebased;
+                                OooLog.Info(
+                                    "OOO: rebased capture onto tip (kept "
+                                    + $"{StripTl(item.TimelineId)}, ignored {StripTl(ignoredFork)}).");
                             }
-                            else
+                            else if (mistMayAccept)
                             {
                                 acceptConcurrentFork = true;
                                 EsiPlatformClient.EmitFireAndForget("offline.concurrent_fork", new Dictionary<string, object>
                                 {
                                     ["vault_id"] = vaultId,
                                     ["record_id"] = resp.RecordId ?? item.RecordId,
-                                    ["auto_fork_timeline"] = resp.AutoForkTimeline!,
+                                    ["auto_fork_timeline"] = ignoredFork,
+                                    ["source"] = "journal_flush_mist",
+                                });
+                            }
+                            else
+                            {
+                                // Solo: rewrite journal onto tip with a fresh id, retry later.
+                                // Never adopt tl_concurrent_* (Seal / modeling are not BranchExplore).
+                                var tip = resp.OriginalTimelineHead;
+                                var originalTimeline = resp.OriginalTimeline
+                                    ?? item.TimelineId
+                                    ?? "tl_main";
+                                try
+                                {
+                                    var hist = await client.GetHistoryAsync(vaultId, originalTimeline)
+                                        .ConfigureAwait(false);
+                                    if (!string.IsNullOrWhiteSpace(hist.TimelineHead))
+                                        tip = hist.TimelineHead;
+                                }
+                                catch
+                                {
+                                    // keep OriginalTimelineHead
+                                }
+
+                                var retryId = item.RecordId;
+                                var oldLocalId = item.RecordId;
+                                if (!string.IsNullOrWhiteSpace(tip)
+                                    && !originalTimeline.StartsWith("tl_concurrent_", StringComparison.Ordinal))
+                                {
+                                    retryId = RecordBuilder.MintLocalRecordId();
+                                    var rewritten = WithPredecessorTimelineAndId(
+                                        payload, tip!, originalTimeline, retryId);
+                                    CaptureJournal.ReplacePayload(
+                                        vaultId,
+                                        oldLocalId,
+                                        retryId,
+                                        originalTimeline,
+                                        tip,
+                                        rewritten);
+                                    IdRemapStore.RememberRecord(vaultId, oldLocalId, retryId);
+                                    CaptureJournal.RemapPendingReferences(vaultId, oldLocalId, retryId);
+                                    RhinoApp.InvokeOnUiThread(new Action(() =>
+                                    {
+                                        foreach (var session in DocumentSession.ConnectedSessions())
+                                        {
+                                            if (!string.Equals(session.ProjectId, vaultId, StringComparison.Ordinal))
+                                                continue;
+                                            OfflineRecordSubmit.ReturnSoloToWriteTimeline(session, "concurrent_reject");
+                                            // Keep session tip on the rewritten journal id (not Core tip).
+                                            ApplyRemapToSession(
+                                                session, oldLocalId, retryId, retryId, advanceTimelineHead: true);
+                                        }
+                                    }));
+                                }
+
+                                CaptureJournal.MarkAttempt(
+                                    vaultId,
+                                    retryId,
+                                    "solo rebase after concurrent; retry on tip",
+                                    BackoffFor(item.Attempts));
+                                EsiPlatformClient.EmitFireAndForget("offline.concurrent_fork_solo_rejected", new Dictionary<string, object>
+                                {
+                                    ["vault_id"] = vaultId,
+                                    ["record_id"] = oldLocalId,
+                                    ["auto_fork_timeline"] = ignoredFork,
                                     ["source"] = "journal_flush",
                                 });
+                                OooLog.Info(
+                                    "OOO: ignored auto concurrent fork "
+                                    + $"{StripTl(ignoredFork)} - solo stays on "
+                                    + $"{StripTl(item.TimelineId)}. Retrying flush on tip.");
+                                failures++;
+                                break;
                             }
                         }
 
@@ -158,10 +240,14 @@ internal static class CaptureJournalFlushService
                         CaptureJournal.Remove(vaultId, item.RecordId);
                         flushed++;
 
+                        // Solo never chronicles onto tl_concurrent_* even if Core forked once.
                         var entryTimeline = acceptConcurrentFork
                             && !string.IsNullOrWhiteSpace(resp.AutoForkTimeline)
                             ? resp.AutoForkTimeline!
-                            : item.TimelineId;
+                            : (item.TimelineId ?? "tl_main");
+                        if (!acceptConcurrentFork
+                            && entryTimeline.StartsWith("tl_concurrent_", StringComparison.Ordinal))
+                            entryTimeline = "tl_main";
                         var entry = new HistoryEntry
                         {
                             RecordId = serverId,
@@ -212,6 +298,7 @@ internal static class CaptureJournalFlushService
                             {
                                 if (!string.Equals(session.ProjectId, vaultId, StringComparison.Ordinal))
                                     continue;
+                                // HARD LOCK: only Mist / already-on-concurrent may switch TimelineId.
                                 var mistFork = switchToFork
                                     && !string.IsNullOrWhiteSpace(forkTl)
                                     && OfflineRecordSubmit.ShouldAcceptConcurrentFork(session);
@@ -220,6 +307,13 @@ internal static class CaptureJournalFlushService
                                     session.TimelineId = forkTl!;
                                     OfflineGapGuards.NotifyConcurrentFork(session, forkTl!, forkedFrom);
                                 }
+                                else if (OfflineRecordSubmit.IsAutoConcurrentTimeline(session.TimelineId)
+                                         && !OfflineRecordSubmit.ShouldAcceptConcurrentFork(session))
+                                {
+                                    OfflineRecordSubmit.ReturnSoloToWriteTimeline(session, "flush");
+                                }
+
+                                // Advance tip unless Mist kept a concurrent fork we did not switch onto.
                                 ApplyRemapToSession(
                                     session, localId, serverId, serverHead,
                                     advanceTimelineHead: !switchToFork || mistFork);
@@ -299,7 +393,8 @@ internal static class CaptureJournalFlushService
         string vaultId,
         CaptureJournal.Item item,
         JsonElement payload,
-        SubmitRecordResponse first)
+        SubmitRecordResponse first,
+        bool mintNewRecordId = false)
     {
         var originalTimeline = first.OriginalTimeline
             ?? item.TimelineId
@@ -323,7 +418,10 @@ internal static class CaptureJournalFlushService
 
         try
         {
-            var retryPayload = WithPredecessorAndTimeline(payload, tip!, originalTimeline);
+            // New id required after ADR-006: first submit already consumed the local id on concurrent_*.
+            var retryId = mintNewRecordId ? RecordBuilder.MintLocalRecordId() : null;
+            var retryPayload = WithPredecessorTimelineAndId(
+                payload, tip!, originalTimeline, retryId);
             var second = await client.SubmitRecordAsync(vaultId, retryPayload).ConfigureAwait(false);
             if (second.Concurrent) return null;
             OooLog.Debug(
@@ -336,10 +434,11 @@ internal static class CaptureJournalFlushService
         }
     }
 
-    private static JsonElement WithPredecessorAndTimeline(
+    private static JsonElement WithPredecessorTimelineAndId(
         JsonElement record,
         string predecessor,
-        string timelineId)
+        string timelineId,
+        string? newRecordId = null)
     {
         using var doc = JsonDocument.Parse(record.GetRawText());
         using var ms = new MemoryStream();
@@ -359,6 +458,10 @@ internal static class CaptureJournalFlushService
                 {
                     writer.WriteString("timeline_id", timelineId);
                 }
+                else if (prop.NameEquals("id") && !string.IsNullOrWhiteSpace(newRecordId))
+                {
+                    writer.WriteString("id", newRecordId!);
+                }
                 else
                 {
                     prop.WriteTo(writer);
@@ -368,6 +471,14 @@ internal static class CaptureJournalFlushService
         }
 
         return JsonDocument.Parse(ms.ToArray()).RootElement.Clone();
+    }
+
+    private static string StripTl(string? timelineId)
+    {
+        if (string.IsNullOrWhiteSpace(timelineId)) return "-";
+        return timelineId!.StartsWith("tl_", StringComparison.Ordinal)
+            ? timelineId.Substring(3)
+            : timelineId;
     }
 
     private static void ApplyRemapToSession(

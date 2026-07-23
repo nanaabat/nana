@@ -110,6 +110,27 @@ public static class LandService
         if (!force && string.Equals(session.LandedRecordId, atRecordId, StringComparison.Ordinal))
             return new LandResult(true, 0, 0, atRecordId, null);
 
+        // HARD LOCK: Seal / tip highlight must never Purge+rebuild when the canvas already
+        // shows this moment (wrong-direction geometry after Seal came from tip re-Land).
+        // Still rebuild when the last Land skipped pool blobs (retry path).
+        if (session.LastLandSkipped == 0
+            && (GeometryLock.ViewportAlreadyAtTip(session, atRecordId)
+                || GeometryLock.ViewportShowsRecord(session, atRecordId)))
+        {
+            session.ViewingRecordId = atRecordId;
+            if (GeometryLock.ViewportAlreadyAtTip(session, atRecordId))
+            {
+                session.HistoryPreviewActive = false;
+                session.LandedRecordId = null;
+                session.LandedRecordLabel = null;
+                session.ClearPastEditBase();
+            }
+            OooLog.Debug(
+                $"OOO Land: skip rebuild @ {BranchService.ShortRecordId(atRecordId)} "
+                + "(canvas already shows this moment; geometry hard lock).");
+            return new LandResult(true, 0, 0, atRecordId, null);
+        }
+
         session.SuppressCapture = true;
         session.MaterialCaptureSuspended = true;
         try
