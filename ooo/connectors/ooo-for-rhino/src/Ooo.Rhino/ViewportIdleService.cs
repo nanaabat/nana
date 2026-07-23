@@ -93,8 +93,13 @@ internal static class ViewportIdleService
         if (string.IsNullOrEmpty(activeSession.ProjectId)
             || !string.Equals(activeSession.ProjectId, pending.VaultId, StringComparison.Ordinal))
         {
-            RhinoApp.WriteLine(
-                "OOO: viewport still skipped - sheet not connected (OooConnect), then Seal again.");
+            var msg =
+                "OOO: viewport still skipped - sheet not connected (OooConnect), then Seal again.";
+            if (SealChroniclePackage.IsArmed)
+                OooLog.Debug(msg);
+            else
+                RhinoApp.WriteLine(msg);
+            SealChroniclePackage.ReportStillFailed("sheet not connected", pending.RecordId);
             return;
         }
 

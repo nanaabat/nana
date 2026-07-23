@@ -1,5 +1,6 @@
 /**
  * Browser helper: download exact CAD for a Chronicle frame (state primary or GOS sheet).
+ * Click-time tip-cad readiness is the unlock gate (not stale frame.canDownload).
  */
 
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
@@ -11,6 +12,14 @@ type GosMaterializeResponse = {
   original_filename?: string | null;
   assemble?: string;
   chunks?: Array<{ index: number; signed_url: string; byte_size: number }>;
+};
+
+export type TipCadLiveReadiness = {
+  tip_ready: boolean;
+  tip_state_id: string | null;
+  tip_filename: string | null;
+  project_id: string | null;
+  reason: string;
 };
 
 function triggerBlobDownload(blob: Blob, filename: string) {
@@ -55,14 +64,56 @@ async function downloadGosSheetExact(vaultId: string, momentId: string, fallback
   triggerBlobDownload(new Blob(parts, { type: "application/octet-stream" }), filename);
 }
 
-/** Download the exact host file for this Chronicle frame (.3dm, .ai, …). */
-export async function downloadChronicleExactCad(frame: PublicChronicleFrame): Promise<void> {
-  if (!frame.canDownload) {
-    throw new Error(
-      "Exact CAD is not stored on web for this History step. Seal a tip file, commit the sheet, or Land in Rhino.",
-    );
+/** Live tip CAD readiness for a vault project (click-time / banner). */
+export async function fetchTipCadReadiness(projectId: string): Promise<TipCadLiveReadiness> {
+  const pid = projectId.trim();
+  if (!pid) {
+    return {
+      tip_ready: false,
+      tip_state_id: null,
+      tip_filename: null,
+      project_id: null,
+      reason: "project_missing",
+    };
   }
+  const res = await fetch(`/api/projects/${encodeURIComponent(pid)}/ooo/tip-cad`, {
+    method: "GET",
+    credentials: "include",
+    cache: "no-store",
+  });
+  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) {
+    return {
+      tip_ready: false,
+      tip_state_id: null,
+      tip_filename: null,
+      project_id: pid,
+      reason: res.status === 404 ? "project_missing" : "no_tip_on_project",
+    };
+  }
+  const tipStateId = String(data.tip_state_id || data.tipStateId || "").trim() || null;
+  const tipReady = Boolean(data.tip_ready ?? data.tipReady) && Boolean(tipStateId);
+  return {
+    tip_ready: tipReady,
+    tip_state_id: tipStateId,
+    tip_filename: String(data.tip_filename || data.tipFilename || "").trim() || null,
+    project_id: String(data.project_id || data.projectId || pid).trim() || pid,
+    reason: String(data.reason || (tipReady ? "ready" : "no_tip_on_project")),
+  };
+}
 
+function openStateDownload(stateId: string) {
+  window.open(`/api/states/${stateId}/download`, "_blank", "noopener,noreferrer");
+}
+
+/**
+ * Download the exact host file for this Chronicle frame (.3dm, .ai, …).
+ * Prefer frame state / GOS; if blocked, resolve tip CAD at click time for the vault.
+ */
+export async function downloadChronicleExactCad(
+  frame: PublicChronicleFrame,
+  projectId?: string,
+): Promise<void> {
   if (frame.downloadKind === "gos_sheet" && frame.gosMomentId && frame.gosVaultId) {
     await downloadGosSheetExact(
       frame.gosVaultId,
@@ -72,28 +123,41 @@ export async function downloadChronicleExactCad(frame: PublicChronicleFrame): Pr
     return;
   }
 
-  // state_primary (and default): signed URL forces Content-Disposition with original name
-  const stateId = frame.stateId?.trim();
-  if (!stateId) {
-    throw new Error("No state linked to this moment");
-  }
-  window.open(`/api/states/${stateId}/download`, "_blank", "noopener,noreferrer");
-}
-
-/**
- * Open-in-CAD path for web: download exact bytes when available, else guide Land in host.
- * Browsers cannot launch Rhino with geometry; Desktop/Rhino History can.
- */
-export async function openChronicleInCad(frame: PublicChronicleFrame): Promise<string> {
   if (frame.canDownload) {
-    await downloadChronicleExactCad(frame);
-    const name = frame.downloadFilename || frame.filename || "the CAD file";
-    const host = frame.openInCadLabel?.replace(/^Open in\s+/i, "") || "your CAD app";
-    return `Saved ${name}. Open it in ${host} (Desktop can open the linked folder file for you).`;
+    const stateId = frame.stateId?.trim();
+    if (stateId) {
+      openStateDownload(stateId);
+      return;
+    }
+  }
+
+  const pid = (projectId || "").trim();
+  if (pid) {
+    const readiness = await fetchTipCadReadiness(pid);
+    if (readiness.tip_ready && readiness.tip_state_id) {
+      openStateDownload(readiness.tip_state_id);
+      return;
+    }
+    const host = frame.openInCadLabel?.replace(/^Open in\s+/i, "") || "CAD";
+    throw new Error(tipCadBlockedMessage(host, readiness.reason as "no_tip_on_project"));
   }
 
   const host = frame.openInCadLabel?.replace(/^Open in\s+/i, "") || "CAD";
   throw new Error(
     tipCadBlockedMessage(host, frame.tipCadBlockedReason ?? "no_tip_on_project"),
   );
+}
+
+/**
+ * Open-in-CAD path for web: download exact bytes when available, else guide Land in host.
+ * Browsers cannot launch Rhino with geometry; Desktop/Rhino History can.
+ */
+export async function openChronicleInCad(
+  frame: PublicChronicleFrame,
+  projectId?: string,
+): Promise<string> {
+  const host = frame.openInCadLabel?.replace(/^Open in\s+/i, "") || "your CAD app";
+  await downloadChronicleExactCad(frame, projectId);
+  const name = frame.downloadFilename || frame.filename || "the CAD file";
+  return `Saved ${name}. Open it in ${host} (Desktop can open the linked folder file for you).`;
 }
