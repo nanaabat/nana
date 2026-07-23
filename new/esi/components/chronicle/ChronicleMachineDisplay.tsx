@@ -478,12 +478,12 @@ export function ChronicleMachineDisplay({
               disabled={downloadBusy}
               title={
                 exactCadAvailable
-                  ? `Download exact CAD, then open in ${frame.openInCadLabel?.replace(/^Open in\s+/i, "") || "CAD"}`
-                  : "Checks tip CAD live for this vault, then downloads. Or Land in Rhino for exact geometry."
+                  ? `Open in Desk / ${frame.openInCadLabel?.replace(/^Open in\s+/i, "") || "CAD"} (does not re-download in the browser)`
+                  : "Checks tip CAD live, then opens Desk to launch CAD. Use Download exact to save in the browser."
               }
               onClick={() => void onOpenInCad()}
             >
-              {downloadBusy ? "Preparing…" : frame.openInCadLabel || "Open in CAD"}
+              {downloadBusy ? "Opening…" : frame.openInCadLabel || "Open in CAD"}
             </button>
           ) : null}
           {!frame.isLatest && !demoMode ? (
