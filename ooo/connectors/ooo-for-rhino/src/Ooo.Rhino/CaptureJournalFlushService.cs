@@ -203,6 +203,9 @@ internal static class CaptureJournalFlushService
                         var forkTl = resp.AutoForkTimeline;
                         var forkedFrom = resp.ForkedFrom;
                         var switchToFork = acceptConcurrentFork;
+                        var flushLabel = entry.Label;
+                        var flushRecordId = serverId;
+                        var flushTip = serverHead;
                         RhinoApp.InvokeOnUiThread(new Action(() =>
                         {
                             foreach (var session in DocumentSession.ConnectedSessions())
@@ -220,6 +223,20 @@ internal static class CaptureJournalFlushService
                                 ApplyRemapToSession(
                                     session, localId, serverId, serverHead,
                                     advanceTimelineHead: !switchToFork || mistFork);
+                            }
+
+                            // Chronicle PNGs: journal path never hit PostRecordWork.Schedule.
+                            // Coalesce on Idle after remap so client_event_id matches Esi.
+                            if (DocumentSession.TrySerialForProject(vaultId, out var docSerial))
+                            {
+                                var tipId = string.IsNullOrWhiteSpace(flushTip)
+                                    ? flushRecordId
+                                    : flushTip;
+                                ViewportIdleService.ScheduleAfterFlush(
+                                    docSerial,
+                                    vaultId,
+                                    tipId!,
+                                    flushLabel);
                             }
                         }));
                     }
