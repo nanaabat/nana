@@ -5,7 +5,7 @@
 
 import { createHash } from "node:crypto";
 import type { User } from "@supabase/supabase-js";
-import { storageDownloadFilename } from "@/lib/db/states";
+import { ensureCadDownloadFilename } from "@/lib/db/states";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { casBlobStorageObjectPath } from "@/lib/cas/blob-path";
 import { setProjectTipCadPointer } from "@/lib/ooo/tip-cad-pointer";
@@ -298,7 +298,8 @@ export async function uploadTipCadCommit(input: {
   hostModelId?: string | null;
 }): Promise<TipCadUploadResult> {
   void input.hostModelId;
-  const filename = storageDownloadFilename(input.filename || "tip.3dm");
+  // Never persist vault-title-without-extension (Windows "Type: File" downloads).
+  const filename = ensureCadDownloadFilename(input.filename || "tip.3dm");
   const mime = tipMime(filename);
   const bytes = input.bytes && input.bytes.byteLength > 0 ? input.bytes : null;
   const casSha = String(input.casSha256 || "").trim().toLowerCase();
