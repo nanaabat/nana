@@ -2565,9 +2565,13 @@ async function refreshWebProfile() {
               storage_limit_bytes: Number(body.usage.storage_limit_bytes || 0),
             }
           : null;
-      // Matches web resolvePlanForUser: free | plus | pro | beta | staff.
+      // Matches web resolvePlanForUser: free | plus | pro | pro_plus | beta | staff.
       const rawPlan = String(body.plan || "free").trim().toLowerCase();
-      state.plan = ["free", "plus", "pro", "beta", "staff"].includes(rawPlan) ? rawPlan : "free";
+      const planKey =
+        rawPlan === "pro-plus" || rawPlan === "pro+" ? "pro_plus" : rawPlan;
+      state.plan = ["free", "plus", "pro", "pro_plus", "beta", "staff"].includes(planKey)
+        ? planKey
+        : "free";
       if (body.ooo_entitlements && Array.isArray(body.ooo_entitlements.modules)) {
         state.oooEntitlements = body.ooo_entitlements;
       } else {
@@ -4718,14 +4722,27 @@ function updateAccountChrome() {
   void updateAccountBackendIndicator();
 }
 
-const DESKTOP_COLLAB_CAPS = { free: 0, plus: 2, pro: 5, beta: 5, staff: 5 };
+/** Keep in sync with lib/constants/plans.ts + individual-plans (Staff unlimited, Beta 100). */
+const DESKTOP_COLLAB_CAPS = {
+  free: 0,
+  pro: 0,
+  beta: 100,
+  pro_plus: 5,
+  plus: 15,
+  staff: Number.MAX_SAFE_INTEGER,
+};
 
 function desktopMaxCollaborators(plan) {
   const p = normalizeDesktopPlan(plan);
   return DESKTOP_COLLAB_CAPS[p] ?? 0;
 }
 
+function isDesktopUnlimitedCollaborators(plan = state.plan) {
+  return normalizeDesktopPlan(plan) === "staff";
+}
+
 function canUseDeskVaultCollaboration(plan = state.plan) {
+  if (isDesktopUnlimitedCollaborators(plan)) return true;
   return desktopMaxCollaborators(plan) > 0;
 }
 
@@ -4911,7 +4928,12 @@ async function sendDeskInviteFromPopover() {
     if ($("deskInviteUserId")) $("deskInviteUserId").value = "";
     hideDeskInviteSuggestions();
   } catch (e) {
-    if (msgEl) msgEl.textContent = e instanceof Error ? e.message : "Failed to invite.";
+    const raw = e instanceof Error ? e.message : "Failed to invite.";
+    if (msgEl) {
+      msgEl.textContent = /^unauthorized$/i.test(raw)
+        ? "Your session expired. Sign out and sign in again, then retry the invite."
+        : raw;
+    }
   }
 }
 
@@ -5590,9 +5612,9 @@ async function handleTitlebarInvite() {
   if (!canUseDeskVaultCollaboration(state.plan)) {
     window.alert(
       [
-        "Collaboration invites are not on the Free plan.",
+        "Collaboration invites are not on this plan.",
         "",
-        "Staff, Beta, Plus, and Pro include vault collaborators.",
+        "Staff: unlimited invites. Pro Beta: up to 100 per vault.",
         "Upgrade on the web, then invite from here.",
       ].join("\n")
     );
@@ -9676,6 +9698,7 @@ function normalizeDesktopPlan(raw) {
   if (t === "staff" || t === "admin") return "staff";
   if (t === "beta") return "beta";
   if (t === "plus") return "plus";
+  if (t === "pro_plus" || t === "pro-plus" || t === "pro+") return "pro_plus";
   if (t === "pro") return "pro";
   return "free";
 }
@@ -17877,7 +17900,12 @@ function bindUi() {
       hideVaultCollaboratorSuggestions();
       await renderVaultSettingsPanel(projectId);
     } catch (e) {
-      if (msgEl) msgEl.textContent = e instanceof Error ? e.message : "Failed to update collaborator.";
+      const raw = e instanceof Error ? e.message : "Failed to update collaborator.";
+      if (msgEl) {
+        msgEl.textContent = /^unauthorized$/i.test(raw)
+          ? "Your session expired. Sign out and sign in again, then retry the invite."
+          : raw;
+      }
     }
   });
   $("vaultSettingsCollaboratorsList")?.addEventListener("click", async (e) => {

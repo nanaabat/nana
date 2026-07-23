@@ -3,8 +3,12 @@ import crypto from "node:crypto";
 import { getCurrentUser } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/db/server";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
-import { getProjectRole } from "@/lib/db/project-access";
-import { resolvePlanForUser } from "@/lib/billing/resolve-plan";
+import { canManageCollaborators, getProjectRole } from "@/lib/db/project-access";
+import {
+  hasReachedCollaboratorCap,
+  isUnlimitedCollaborators,
+  resolvePlanForUser,
+} from "@/lib/billing/resolve-plan";
 import { planLimits } from "@/lib/constants/plans";
 import { collaboratorCapMessage } from "@/lib/ooo/mist-grants";
 import {
@@ -32,11 +36,36 @@ function looksLikeEmail(raw: string): boolean {
   return raw.includes("@");
 }
 
-async function projectTitle(projectId: string): Promise<string> {
+async function projectMeta(projectId: string): Promise<{ title: string; owner_id: string | null }> {
   const admin = createSupabaseServiceRoleClient();
   const client = admin ?? (await createSupabaseServerClient());
-  const { data } = await client.from("projects").select("title").eq("id", projectId).maybeSingle();
-  return String((data as { title?: string } | null)?.title || "Vault");
+  const { data } = await client
+    .from("projects")
+    .select("title, owner_id")
+    .eq("id", projectId)
+    .maybeSingle();
+  return {
+    title: String((data as { title?: string } | null)?.title || "Vault"),
+    owner_id: data?.owner_id ? String(data.owner_id) : null,
+  };
+}
+
+async function resolveVaultOwnerPlan(
+  ownerId: string,
+  actor: { id: string; email?: string | null }
+) {
+  if (ownerId === actor.id) return resolvePlanForUser(ownerId, actor.email);
+  const admin = createSupabaseServiceRoleClient();
+  let ownerEmail: string | null = null;
+  if (admin) {
+    try {
+      const { data } = await admin.auth.admin.getUserById(ownerId);
+      ownerEmail = data.user?.email ?? null;
+    } catch {
+      ownerEmail = null;
+    }
+  }
+  return resolvePlanForUser(ownerId, ownerEmail);
 }
 
 export async function GET(
@@ -48,7 +77,9 @@ export async function GET(
   const { id: projectId } = await params;
   const role = await getProjectRole(projectId, user.id);
   if (role === "none") return NextResponse.json({ error: "Project not found" }, { status: 404 });
-  const supabase = await createSupabaseServerClient();
+  // Members only see their own RLS row; use service role after membership check for full roster.
+  const admin = createSupabaseServiceRoleClient();
+  const supabase = admin ?? (await createSupabaseServerClient());
   const { data, error } = await supabase
     .from("project_collaborators")
     .select("id, project_id, user_id, role, invited_by, created_at, updated_at")
@@ -69,18 +100,24 @@ export async function GET(
     })
   );
 
-  const pending_invites =
-    role === "owner" ? await listPendingVaultInvites(projectId).catch(() => []) : [];
+  const canManage = canManageCollaborators(role);
+  const pending_invites = canManage
+    ? await listPendingVaultInvites(projectId).catch(() => [])
+    : [];
 
-  const plan = await resolvePlanForUser(user.id, user.email);
+  const { owner_id } = await projectMeta(projectId);
+  const seatOwnerId = owner_id || user.id;
+  const plan = await resolveVaultOwnerPlan(seatOwnerId, user);
   const maxCollaborators = planLimits[plan].maxCollaborators;
   return NextResponse.json({
     ok: true,
     role,
+    can_manage: canManage,
     collaborators,
     pending_invites,
     mist: {
       max_collaborators: maxCollaborators,
+      unlimited_collaborators: isUnlimitedCollaborators(plan),
       collaborator_count: collaborators.length,
       pending_invite_count: pending_invites.length,
     },
@@ -95,8 +132,11 @@ export async function POST(
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { id: projectId } = await params;
   const role = await getProjectRole(projectId, user.id);
-  if (role !== "owner") {
-    return NextResponse.json({ error: "Only owners can manage collaborators." }, { status: 403 });
+  if (!canManageCollaborators(role)) {
+    return NextResponse.json(
+      { error: "Only owners and maintainers can manage collaborators." },
+      { status: 403 }
+    );
   }
 
   let body: Record<string, unknown>;
@@ -150,8 +190,13 @@ export async function POST(
     if (existingId) targetUserId = existingId;
   }
 
-  const supabase = await createSupabaseServerClient();
-  const { data: existing, error: existingErr } = await supabase
+  const { title, owner_id: ownerId } = await projectMeta(projectId);
+  if (!ownerId) {
+    return NextResponse.json({ error: "Project not found" }, { status: 404 });
+  }
+
+  const rosterClient = createSupabaseServiceRoleClient() ?? (await createSupabaseServerClient());
+  const { data: existing, error: existingErr } = await rosterClient
     .from("project_collaborators")
     .select("id, user_id")
     .eq("project_id", projectId);
@@ -160,18 +205,24 @@ export async function POST(
   const rows = existing ?? [];
   const pending = await listPendingVaultInvites(projectId).catch(() => []);
   const seatCount = rows.length + pending.length;
+  const ownerPlan = await resolveVaultOwnerPlan(ownerId, user);
 
   if (targetUserId) {
-    if (targetUserId === user.id) {
-      return NextResponse.json({ error: "Owner is already on the vault." }, { status: 400 });
+    if (targetUserId === ownerId) {
+      return NextResponse.json({ error: "The vault owner is already on the vault." }, { status: 400 });
     }
     const already = rows.some((r) => String(r.user_id) === targetUserId);
     if (!already) {
-      const plan = await resolvePlanForUser(user.id, user.email);
-      const max = planLimits[plan].maxCollaborators;
-      if (seatCount >= max) {
+      const max = planLimits[ownerPlan].maxCollaborators;
+      if (hasReachedCollaboratorCap(ownerPlan, seatCount)) {
         return NextResponse.json(
-          { error: collaboratorCapMessage(plan), mist: { max_collaborators: max } },
+          {
+            error: collaboratorCapMessage(ownerPlan),
+            mist: {
+              max_collaborators: max,
+              unlimited_collaborators: isUnlimitedCollaborators(ownerPlan),
+            },
+          },
           { status: 403 }
         );
       }
@@ -185,8 +236,7 @@ export async function POST(
         invitedBy: user.id,
       });
     } catch (e) {
-      // Fallback to session client upsert if service role missing in some envs.
-      const { error } = await supabase.from("project_collaborators").upsert(
+      const { error } = await rosterClient.from("project_collaborators").upsert(
         {
           id: crypto.randomUUID(),
           project_id: projectId,
@@ -210,7 +260,7 @@ export async function POST(
     const profile = await getProfileByUserId(targetUserId).catch(() => null);
     return NextResponse.json({
       ok: true,
-      mode: "added",
+      mode: already ? "updated" : "added",
       collaborator: {
         user_id: targetUserId,
         role: setRole,
@@ -228,12 +278,17 @@ export async function POST(
     );
   }
 
-  const plan = await resolvePlanForUser(user.id, user.email);
-  const max = planLimits[plan].maxCollaborators;
+  const max = planLimits[ownerPlan].maxCollaborators;
   const pendingForEmail = pending.some((p) => normalizeInviteEmail(p.email) === inviteEmail);
-  if (!pendingForEmail && seatCount >= max) {
+  if (!pendingForEmail && hasReachedCollaboratorCap(ownerPlan, seatCount)) {
     return NextResponse.json(
-      { error: collaboratorCapMessage(plan), mist: { max_collaborators: max } },
+      {
+        error: collaboratorCapMessage(ownerPlan),
+        mist: {
+          max_collaborators: max,
+          unlimited_collaborators: isUnlimitedCollaborators(ownerPlan),
+        },
+      },
       { status: 403 }
     );
   }
@@ -245,12 +300,11 @@ export async function POST(
       role: setRole as VaultCollabRole,
       invitedBy: user.id,
     });
-    const title = await projectTitle(projectId);
     const acceptUrl = vaultInviteAcceptUrl(token, env.NEXT_PUBLIC_APP_URL);
     const inviterLabel =
       (await getProfileByUserId(user.id).catch(() => null))?.handle ||
       user.email ||
-      "A vault owner";
+      "A teammate";
 
     after(async () => {
       await sendVaultCollaboratorInviteEmail({

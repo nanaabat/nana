@@ -1,6 +1,19 @@
 import { createSupabaseServerClient } from "@/lib/db/server";
+import type { ProjectRole } from "@/lib/db/project-access-types";
 
-export type ProjectRole = "owner" | "maintainer" | "reviewer" | "contributor" | "viewer" | "none";
+export type { ProjectRole } from "@/lib/db/project-access-types";
+export {
+  canChangeVaultSettings,
+  canDeleteVault,
+  canGosReadVault,
+  canGosSealVault,
+  canManageCollaborators,
+  canMergePr,
+  canOpenPr,
+  canReadProject,
+  canReviewPr,
+  partitionVaultMembership,
+} from "@/lib/projects/vault-membership";
 
 export async function getProjectRole(projectId: string, userId: string): Promise<ProjectRole> {
   const supabase = await createSupabaseServerClient();
@@ -31,30 +44,3 @@ export async function getProjectRole(projectId: string, userId: string): Promise
   }
   return "none";
 }
-
-export function canOpenPr(role: ProjectRole): boolean {
-  return role === "owner" || role === "maintainer" || role === "contributor";
-}
-
-export function canReviewPr(role: ProjectRole): boolean {
-  return role === "owner" || role === "maintainer" || role === "reviewer";
-}
-
-export function canMergePr(role: ProjectRole): boolean {
-  return role === "owner" || role === "maintainer";
-}
-
-export function canReadProject(role: ProjectRole): boolean {
-  return role !== "none";
-}
-
-/** GOS Seal / piece write: owner, maintainer, contributor. */
-export function canGosSealVault(role: ProjectRole): boolean {
-  return role === "owner" || role === "maintainer" || role === "contributor";
-}
-
-/** GOS read / materialize: any vault member including viewer/reviewer. */
-export function canGosReadVault(role: ProjectRole): boolean {
-  return role !== "none";
-}
-

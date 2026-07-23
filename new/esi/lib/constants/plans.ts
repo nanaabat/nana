@@ -52,12 +52,12 @@ export const planLimits: Record<
     maxFileSizeBytes: plus.maxFileSizeBytes,
     maxCollaborators: plus.maxCollaborators,
   },
-  /** Admin / staff: no vault cap (enforced via isUnlimitedPlan). */
+  /** Admin / staff: no vault or collaborator seat cap (isUnlimitedPlan / isUnlimitedCollaborators). */
   staff: {
     projects: Number.MAX_SAFE_INTEGER,
     statesPerProject: 1000,
     maxFileSizeBytes: 2 * 1024 * 1024 * 1024,
-    maxCollaborators: 5,
+    maxCollaborators: Number.MAX_SAFE_INTEGER,
   },
 };
 

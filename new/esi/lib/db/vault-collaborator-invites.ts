@@ -193,6 +193,55 @@ export async function revokePendingVaultInvite(input: {
   }
 }
 
+/** Rotate token + expiry and return a fresh raw token for email resend. */
+export async function resendPendingVaultInvite(input: {
+  projectId: string;
+  inviteId: string;
+}): Promise<{ invite: VaultCollaboratorInviteRow; token: string }> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
+
+  const { data: existing, error: loadErr } = await admin
+    .from("vault_collaborator_invites")
+    .select(
+      "id, project_id, email, role, invited_by, status, accepted_by, accepted_at, expires_at, created_at, updated_at"
+    )
+    .eq("id", input.inviteId)
+    .eq("project_id", input.projectId)
+    .eq("status", "pending")
+    .maybeSingle();
+
+  if (loadErr) {
+    if (isMissingTable(loadErr.message)) {
+      throw new Error("Vault invite storage is not configured yet. Apply the latest Supabase migration.");
+    }
+    throw new Error(loadErr.message);
+  }
+  if (!existing) throw new Error("Pending invite not found.");
+
+  const row = existing as VaultCollaboratorInviteRow;
+  const { token, tokenHash } = mintVaultInviteToken();
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + VAULT_INVITE_TTL_MS).toISOString();
+
+  const { data, error } = await admin
+    .from("vault_collaborator_invites")
+    .update({
+      token_hash: tokenHash,
+      expires_at: expiresAt,
+      updated_at: now.toISOString(),
+    })
+    .eq("id", row.id)
+    .eq("status", "pending")
+    .select(
+      "id, project_id, email, role, invited_by, status, accepted_by, accepted_at, expires_at, created_at, updated_at"
+    )
+    .single();
+
+  if (error) throw new Error(error.message);
+  return { invite: data as VaultCollaboratorInviteRow, token };
+}
+
 export async function getVaultInviteByToken(
   token: string
 ): Promise<(VaultCollaboratorInviteRow & { project_title: string }) | null> {
@@ -329,10 +378,10 @@ export async function acceptVaultInvite(input: {
     });
     return { invite, first_clone };
   }
-  if (invite.status !== "pending") throw new Error("This invite is no longer valid.");
-  if (new Date(invite.expires_at).getTime() < Date.now()) {
+  if (invite.status === "expired" || new Date(invite.expires_at).getTime() < Date.now()) {
     throw new Error("This invite has expired.");
   }
+  if (invite.status !== "pending") throw new Error("This invite is no longer valid.");
 
   const userEmail = normalizeInviteEmail(input.userEmail || "");
   if (!userEmail || userEmail !== normalizeInviteEmail(invite.email)) {

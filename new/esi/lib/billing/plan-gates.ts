@@ -11,9 +11,22 @@ export function totalProjectStorage(projects: ProjectWithMeta[]): number {
   return projects.reduce((sum, p) => sum + (p.storage_bytes ?? 0), 0);
 }
 
-/** Admin / staff only: no vault or storage gate. Beta is capped (200 vaults). */
+/** Admin / staff only: no vault or storage gate. Beta is capped (vault count via planLimits). */
 export function isUnlimitedPlan(plan: PlanSlug): boolean {
   return plan === "staff";
+}
+
+/** Hard rule: Staff can invite unlimited people to a vault. */
+export function isUnlimitedCollaborators(plan: PlanSlug): boolean {
+  return plan === "staff";
+}
+
+/** True when active collaborators + pending invites already hit the plan seat cap. */
+export function hasReachedCollaboratorCap(plan: PlanSlug, seatCount: number): boolean {
+  if (isUnlimitedCollaborators(plan)) return false;
+  const max = planLimits[plan].maxCollaborators;
+  if (max <= 0) return true;
+  return seatCount >= max;
 }
 
 /** Gate new vault creation by plan project cap and account storage quota. */
@@ -37,14 +50,19 @@ export function projectLimitMessage(plan: PlanSlug): string {
   return `Project limit reached (${limits.projects} vaults or ${storageGb} GB storage on ${planLabels[plan]}) upgrade or remove a vault before linking Rhino`;
 }
 
-/** Vault collaborators + vault team chat (Free has 0 seats). */
+/** Vault collaborators + vault team chat (Free / Pro GOS-only have 0 seats). */
 export function canUseVaultCollaboration(plan: PlanSlug): boolean {
+  if (isUnlimitedCollaborators(plan)) return true;
   return planLimits[plan].maxCollaborators > 0;
 }
 
 export function vaultCollaborationLimitMessage(plan: PlanSlug): string {
+  if (isUnlimitedCollaborators(plan)) {
+    return "Staff plan: unlimited vault collaborators and team chat.";
+  }
   if (canUseVaultCollaboration(plan)) {
-    return `${planLabels[plan]} includes vault collaborators and team chat.`;
+    const max = planLimits[plan].maxCollaborators;
+    return `${planLabels[plan]} includes up to ${max} vault collaborators and team chat.`;
   }
   return "Your plan does not include vault collaborators or team chat. Upgrade to invite teammates.";
 }

@@ -8,6 +8,8 @@ import type { PlanSlug } from "@/types/user";
 export {
   canAddProject,
   canUseVaultCollaboration,
+  hasReachedCollaboratorCap,
+  isUnlimitedCollaborators,
   isUnlimitedPlan,
   projectLimitMessage,
   totalProjectStorage,

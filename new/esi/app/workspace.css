@@ -3821,6 +3821,193 @@ button.esi-workspace__rail-back:hover {
   color: var(--esi-text-muted);
 }
 
+.esi-vault-collab {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--esi-border-subtle);
+}
+
+.esi-vault-collab__head {
+  margin-bottom: 0.55rem;
+}
+
+.esi-vault-collab__title {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--esi-text);
+}
+
+.esi-vault-collab__muted {
+  margin: 0.25rem 0 0;
+  font-size: 0.75rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-vault-collab__invite-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.55rem;
+}
+
+.esi-vault-collab__query-wrap {
+  position: relative;
+  flex: 1 1 12rem;
+  min-width: 10rem;
+}
+
+.esi-vault-collab__input {
+  width: 100%;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--esi-border-subtle);
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  background: var(--esi-surface);
+  color: var(--esi-text);
+  font: inherit;
+  font-size: 0.82rem;
+}
+
+.esi-vault-collab__input::placeholder {
+  color: var(--esi-text-muted);
+}
+
+.esi-vault-collab__suggest {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  top: calc(100% + 0.2rem);
+  margin: 0;
+  padding: 0.25rem;
+  list-style: none;
+  background: var(--esi-surface);
+  border: 1px solid var(--esi-border-subtle);
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--esi-text) 12%, transparent);
+}
+
+.esi-vault-collab__suggest-btn {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  padding: 0.45rem 0.55rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: var(--esi-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.esi-vault-collab__suggest-btn:hover {
+  background: color-mix(in srgb, var(--esi-text) 6%, transparent);
+}
+
+.esi-vault-collab__suggest-handle {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.esi-vault-collab__suggest-name {
+  font-size: 0.72rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-vault-collab__send {
+  padding: 0.4rem 0.75rem;
+  border: 0;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.esi-vault-collab__send:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.esi-vault-collab__msg,
+.esi-vault-collab__err {
+  margin: 0.4rem 0 0;
+  font-size: 0.75rem;
+}
+
+.esi-vault-collab__msg {
+  color: var(--esi-text-muted);
+}
+
+.esi-vault-collab__err {
+  color: var(--esi-error, #b42318);
+  background: color-mix(in srgb, var(--esi-error, #b42318) 12%, var(--esi-surface));
+  border-radius: 0.4rem;
+  padding: 0.35rem 0.5rem;
+}
+
+.esi-vault-collab__list {
+  list-style: none;
+  margin: 0.65rem 0 0;
+  padding: 0;
+}
+
+.esi-vault-collab__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--esi-border-subtle);
+}
+
+.esi-vault-collab__name {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--esi-text);
+}
+
+.esi-vault-collab__role {
+  display: block;
+  margin-top: 0.1rem;
+  font-size: 0.72rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-vault-collab__role-select {
+  margin-top: 0.25rem;
+  min-width: 8.5rem;
+}
+
+.esi-vault-collab__row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.esi-vault-collab__remove {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--esi-border-subtle);
+  border-radius: 0.4rem;
+  background: transparent;
+  color: var(--esi-text);
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.esi-vault-collab__remove:hover {
+  background: color-mix(in srgb, var(--esi-text) 6%, transparent);
+}
+
 .esi-inline-link {
   color: var(--esi-text);
   text-decoration: underline;

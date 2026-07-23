@@ -5,11 +5,17 @@ import {
   getVaultInviteByToken,
 } from "@/lib/db/vault-collaborator-invites";
 import { getProfileByUserId } from "@/lib/db/profiles";
+import { checkLandingRateLimit, clientIpKey } from "@/lib/analytics/landing-security";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ token: string }> }
 ) {
+  const ip = clientIpKey(request);
+  if (!checkLandingRateLimit(`vault-invite-preview:${ip}`, 60)) {
+    return NextResponse.json({ error: "Too many requests. Try again shortly." }, { status: 429 });
+  }
+
   const { token } = await params;
   const invite = await getVaultInviteByToken(token);
   if (!invite) {
@@ -39,11 +45,16 @@ export async function GET(
 }
 
 export async function POST(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ token: string }> }
 ) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const ip = clientIpKey(request);
+  if (!checkLandingRateLimit(`vault-invite-accept:${user.id}:${ip}`, 20)) {
+    return NextResponse.json({ error: "Too many requests. Try again shortly." }, { status: 429 });
+  }
 
   const { token } = await params;
   try {

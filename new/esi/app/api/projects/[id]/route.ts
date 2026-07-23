@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
-import { deleteProject, getProjectById } from "@/lib/db/projects";
+import { deleteProject, getProjectForMember } from "@/lib/db/projects";
+import { canChangeVaultSettings, getProjectRole } from "@/lib/db/project-access";
 import { createSupabaseServerClient } from "@/lib/db/server";
 
 export async function GET(
@@ -18,7 +19,7 @@ export async function GET(
   }
 
   try {
-    const project = await getProjectById(id, user.id);
+    const project = await getProjectForMember(id, user.id);
     if (!project) {
       return NextResponse.json({ error: "Project not found" }, { status: 404 });
     }
@@ -90,6 +91,11 @@ export async function PATCH(
   }
   if (title == null && visibility == null) {
     return NextResponse.json({ error: "Nothing to update." }, { status: 400 });
+  }
+
+  const role = await getProjectRole(id, user.id);
+  if (!canChangeVaultSettings(role)) {
+    return NextResponse.json({ error: "Only owners can update vault settings." }, { status: 403 });
   }
 
   const supabase = await createSupabaseServerClient();

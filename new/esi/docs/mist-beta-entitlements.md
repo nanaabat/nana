@@ -8,11 +8,11 @@ Esi-side rules for Mist on paid beta. Engine model: [`ooo/docs/mist-model.md`](.
 
 | Entitlement | Beta value | Notes |
 |-------------|------------|--------|
-| Collaborators per vault | **5** | Count of rows in `project_collaborators` (excludes owner). Enforce on invite upsert. |
+| Collaborators per vault | **100** | Count of rows in `project_collaborators` + pending invites (excludes owner). Enforce on invite upsert. |
 | Live mutators per document session | **2** | ADR-014; feature-ring gated until Phase 3. |
 | Live observers | Unlimited (tune later) | Still requires vault read role. |
 
-Plan constant: `planLimits[plan].maxCollaborators` (see `lib/constants/plans.ts`). Free / plus / pro may use lower or zero until multi-seat billing exists; beta is 5.
+Plan constant: `planLimits[plan].maxCollaborators` (see `lib/constants/plans.ts`). Staff is unlimited. Pro Beta is 100. Free / Pro (GOS-only) are 0.
 
 ---
 
@@ -52,7 +52,7 @@ mist?: {
 `POST /api/projects/[id]/collaborators`:
 
 - Owner only (existing).
-- Before upsert of a **new** user: if current collaborator count ≥ `maxCollaborators` for owner’s plan, return **403** with a clear message.
+- Before upsert of a **new** user: if `hasReachedCollaboratorCap(ownerPlan, seatCount)`, return **403** with a clear message (Staff never capped).
 - Updating role for an existing collaborator does not consume an extra seat.
 
 ---
