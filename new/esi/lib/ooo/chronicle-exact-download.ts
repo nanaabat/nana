@@ -108,23 +108,59 @@ export async function fetchTipCadReadiness(projectId: string): Promise<TipCadLiv
   };
 }
 
-function openStateDownload(stateId: string) {
-  window.open(`/api/states/${stateId}/download`, "_blank", "noopener,noreferrer");
+function ensureBrowserCadFilename(name: string | null | undefined): string {
+  const raw = String(name || "").trim().replace(/[/\\?%*:|"<>]/g, "_") || "tip.3dm";
+  if (/\.[a-z0-9]{2,8}$/i.test(raw)) return raw;
+  return `${raw}.3dm`;
+}
+
+/** Force CAD bytes + filename via blob (signed-URL Content-Disposition alone lost .3dm). */
+async function downloadStateExactCad(stateId: string): Promise<string> {
+  const metaRes = await fetch(`/api/states/${encodeURIComponent(stateId)}/download?format=json`, {
+    method: "GET",
+    credentials: "include",
+    cache: "no-store",
+  });
+  const meta = (await metaRes.json().catch(() => ({}))) as {
+    url?: string;
+    filename?: string;
+    error?: string;
+  };
+  if (!metaRes.ok || !meta.url) {
+    throw new Error(meta.error || "Download not available");
+  }
+  const filename = ensureBrowserCadFilename(meta.filename);
+  const fileRes = await fetch(meta.url);
+  if (!fileRes.ok) {
+    throw new Error("Could not fetch exact CAD bytes");
+  }
+  const blob = await fileRes.blob();
+  if (!blob.size) {
+    throw new Error("Downloaded CAD file was empty");
+  }
+  triggerBlobDownload(blob, filename);
+  return filename;
 }
 
 /** Companion vault bind for Fork / dual-laptop OooConnect (place next to the .3dm). */
-function openVaultBindCompanion(stateId: string) {
-  window.open(
-    `/api/states/${stateId}/download?format=vault-bind`,
-    "_blank",
-    "noopener,noreferrer",
+async function downloadVaultBindCompanion(stateId: string, tipFilename: string): Promise<void> {
+  const res = await fetch(
+    `/api/states/${encodeURIComponent(stateId)}/download?format=vault-bind`,
+    { method: "GET", credentials: "include", cache: "no-store" },
   );
+  if (!res.ok) return; // Bind optional; CAD is the critical file.
+  const text = await res.text();
+  if (!text.trim()) return;
+  const sidecar = `${ensureBrowserCadFilename(tipFilename)}.ooo.json`;
+  triggerBlobDownload(new Blob([text], { type: "application/json" }), sidecar);
 }
 
-function downloadStateWithVaultBind(stateId: string) {
-  openStateDownload(stateId);
+async function downloadStateWithVaultBind(stateId: string): Promise<void> {
+  const filename = await downloadStateExactCad(stateId);
   // Second file: tip.3dm.ooo.json (browser Downloads). Desk prefers format=json + sidecar write.
-  window.setTimeout(() => openVaultBindCompanion(stateId), 400);
+  window.setTimeout(() => {
+    void downloadVaultBindCompanion(stateId, filename);
+  }, 400);
 }
 
 /**
@@ -147,7 +183,7 @@ export async function downloadChronicleExactCad(
   if (frame.canDownload) {
     const stateId = frame.stateId?.trim();
     if (stateId) {
-      downloadStateWithVaultBind(stateId);
+      await downloadStateWithVaultBind(stateId);
       return;
     }
   }
@@ -156,7 +192,7 @@ export async function downloadChronicleExactCad(
   if (pid) {
     const readiness = await fetchTipCadReadiness(pid);
     if (readiness.tip_ready && readiness.tip_state_id) {
-      downloadStateWithVaultBind(readiness.tip_state_id);
+      await downloadStateWithVaultBind(readiness.tip_state_id);
       return;
     }
     const host = frame.openInCadLabel?.replace(/^Open in\s+/i, "") || "CAD";

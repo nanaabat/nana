@@ -207,6 +207,27 @@ export function storageDownloadFilename(name: string | null | undefined): string
   return base || "download.bin";
 }
 
+const CAD_DOWNLOAD_EXT =
+  /\.(3dm|rvt|rfa|dwg|dxf|ai|psd|indd|skp|blend|sldprt|sldasm|step|stp|iges|igs|obj|fbx|stl|gh|ghx)$/i;
+
+/**
+ * Tip CAD must download with a real extension. Echo used to store vault titles
+ * (`BAA`) after stripping `.3dm`, so Windows saved Type: File and Rhino would not open it.
+ */
+export function ensureCadDownloadFilename(
+  name: string | null | undefined,
+  mime?: string | null,
+): string {
+  const base = storageDownloadFilename(name);
+  if (base === "download.bin") return "tip.3dm";
+  if (CAD_DOWNLOAD_EXT.test(base) || /\.[a-z0-9]{2,8}$/i.test(base)) return base;
+  const m = String(mime || "").toLowerCase();
+  if (m.includes("rhino") || m.includes("3dm") || m.includes("octet-stream") || !m) {
+    return `${base}.3dm`;
+  }
+  return base;
+}
+
 export async function createSignedUrlForStoragePath(
   effectiveStoragePath: string,
   options?: { download?: string | boolean }
@@ -445,7 +466,7 @@ export async function getSignedDownloadUrl(
   if (!file) return null;
   const effectiveStoragePath = String(file.resolved_storage_path || file.storage_path || "").trim();
   if (!effectiveStoragePath) return null;
-  const filename = storageDownloadFilename(file.original_filename);
+  const filename = ensureCadDownloadFilename(file.original_filename, file.mime_type);
   // Force attachment + original name so Chronicle / Memory save house.3dm not a UUID path.
   const url = await createSignedUrlForStoragePath(effectiveStoragePath, { download: filename });
   if (!url) {
