@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getSignedDownloadUrl, getStateById } from "@/lib/db/states";
+import { ensureCadDownloadFilename, getSignedDownloadUrl, getStateById } from "@/lib/db/states";
 import { getProjectById } from "@/lib/db/projects";
 import { resolveVaultBindForProject } from "@/lib/ooo/resolve-vault-bind";
 import {
@@ -57,7 +57,7 @@ export async function GET(
       if (!vaultBind) {
         return NextResponse.json({ error: "Vault bind not available" }, { status: 404 });
       }
-      const name = String(signed.filename || "tip.3dm").replace(/[/\\]/g, "_");
+      const name = ensureCadDownloadFilename(signed.filename || "tip.3dm").replace(/[/\\]/g, "_");
       const sidecarName = `${name}.ooo.json`;
       const body = {
         ...vaultBind,
