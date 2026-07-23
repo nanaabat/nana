@@ -1960,34 +1960,101 @@ async function writeOooVaultAnchorBesideFile(fullPath, oooVaultId, esiProjectId,
   return Boolean(write?.ok);
 }
 
+function setSheetChronicleCadStatus(msg) {
+  const text = String(msg || "").trim();
+  const el = $("sheetChronicleCadStatus");
+  if (el) el.textContent = text;
+  if (commitStatus && text) commitStatus.textContent = text;
+}
+
+/** Web "Open in Rhino" → esi://chronicle/open?project=&state=&open=1 */
+async function handleEsiChronicleDeepLink(rawUrl) {
+  let u = null;
+  try {
+    u = new URL(String(rawUrl || "").replace(/^esi:/i, "https:"));
+  } catch {
+    return;
+  }
+  const hostPath = `${u.hostname}${u.pathname}`.replace(/^\/+/, "").toLowerCase();
+  if (hostPath !== "chronicle/open" && !hostPath.endsWith("chronicle/open")) return;
+  const projectId = String(u.searchParams.get("project") || "").trim();
+  const stateId = String(u.searchParams.get("state") || "").trim();
+  const openAfter = String(u.searchParams.get("open") || "1") !== "0";
+  if (!projectId || !stateId) {
+    setSheetChronicleCadStatus("Open in CAD link missing project or state.");
+    return;
+  }
+  if (projectId !== centerStage.activeProjectId) {
+    try {
+      if (typeof openVaultSheetSurface === "function") {
+        await openVaultSheetSurface(projectId);
+      } else if (typeof selectWebProject === "function") {
+        selectWebProject(projectId);
+      }
+    } catch {
+      /* continue with download anyway */
+    }
+  }
+  setSheetChronicleCadStatus(openAfter ? "Opening tip CAD from web…" : "Downloading tip CAD from web…");
+  const result = await openForkTipCad(projectId, stateId, "tip.3dm", {
+    openAfter,
+    downloadsSubdir: "ESI Chronicle",
+  });
+  if (result?.ok) {
+    const where = result.where === "folder" ? "the linked folder" : "Downloads/ESI Chronicle";
+    setSheetChronicleCadStatus(
+      result.opened
+        ? `Opened ${result.filename} in CAD from ${where}.`
+        : `Saved ${result.filename} to ${where}${
+            result.openError ? ` (could not open: ${result.openError})` : ""
+          }.`,
+    );
+    return;
+  }
+  setSheetChronicleCadStatus(
+    result?.message || "Could not open tip CAD from web link. Sign in on Desk and try again.",
+  );
+}
+
 /** Download exact Chronicle CAD into the linked folder (or Downloads); optionally open in CAD. */
 async function handleChronicleOpenExactCad(frame, options = {}) {
   const openAfter = options.openAfter !== false;
-  const el = $("commitStatus");
   const pid = centerStage.activeProjectId || state.projectId;
   if (!pid) {
-    if (el) el.textContent = "Open a vault first.";
-    return;
-  }
-  const gosId = gosMomentIdFromFrame(frame);
-  if (gosId || frame?.downloadKind === "gos_sheet") {
-    await handleGosPullMoment(gosId || frame?.gosMomentId, frame?.downloadFilename || frame?.filename, {
-      openAfter,
-    });
+    setSheetChronicleCadStatus("Open a vault first.");
     return;
   }
 
-  const finishOk = (savedName) => {
-    const name = ensureDeskCadFilename(savedName || "tip.3dm");
-    const where = getVaultLinkedPath(pid) ? "the linked folder" : "Downloads/ESI Chronicle";
-    if (el) {
-      el.textContent = openAfter
+  // Match web: only GOS path when this frame is explicitly a GOS sheet download.
+  const gosId = gosMomentIdFromFrame(frame);
+  if (frame?.downloadKind === "gos_sheet" && gosId && frame?.gosVaultId) {
+    await handleGosPullMoment(gosId, frame?.downloadFilename || frame?.filename, { openAfter });
+    return;
+  }
+
+  const finishOk = (result) => {
+    const name = ensureDeskCadFilename(result?.filename || "tip.3dm");
+    const where =
+      result?.where === "folder" ? "the linked folder" : "Downloads/ESI Chronicle";
+    let msg = openAfter
+      ? result?.opened
         ? `Opened ${name} in CAD from ${where}.`
-        : `Saved ${name} into ${where}.`;
-    }
+        : `Saved ${name} to ${where}, but could not open CAD${
+            result?.openError ? ` (${result.openError})` : ""
+          }. Double-click the file.`
+      : `Saved ${name} into ${where}.`;
+    setSheetChronicleCadStatus(msg);
     appendCommitActivityLine(
-      `${openAfter ? "Opened" : "Downloaded"} Chronicle CAD: ${name} (${where})`,
+      `${openAfter ? "Open in CAD" : "Download exact"}: ${name} (${where})`,
     );
+  };
+
+  const tryState = async (stateId, hint) => {
+    setSheetChronicleCadStatus(openAfter ? `Opening ${hint}…` : `Downloading ${hint}…`);
+    return openForkTipCad(pid, stateId, hint, {
+      openAfter,
+      downloadsSubdir: "ESI Chronicle",
+    });
   };
 
   // Prefer frame state when it looks like a real tip download; else click-time tip-cad.
@@ -1998,48 +2065,45 @@ async function handleChronicleOpenExactCad(frame, options = {}) {
     !frameStateId.startsWith("gos:") &&
     !frameStateId.startsWith("local");
 
+  let lastErr = null;
   if (frameLooksDownloadable) {
     const hint = ensureDeskCadFilename(
       frame?.downloadFilename || frame?.filename || "tip.3dm",
     );
-    if (el) el.textContent = openAfter ? `Opening ${hint}…` : `Downloading ${hint}…`;
-    const saved = await openForkTipCad(pid, frameStateId, hint, {
-      openAfter,
-      downloadsSubdir: "ESI Chronicle",
-    });
-    if (saved) {
-      finishOk(saved);
+    const result = await tryState(frameStateId, hint);
+    if (result?.ok) {
+      finishOk(result);
       return;
     }
+    lastErr = result?.message || result?.error || null;
   }
 
   // Click-time tip readiness: unlock even when Studio enricher left canDownload false.
-  if (el) el.textContent = "Checking exact CAD on this vault…";
+  setSheetChronicleCadStatus("Checking exact CAD on this vault…");
   const readiness = await fetchTipCadReadinessForProject(pid);
   if (readiness?.tipReady && readiness.tipStateId) {
     const hint = ensureDeskCadFilename(
       readiness.tipFilename || frame?.downloadFilename || frame?.filename || "tip.3dm",
     );
-    if (el) el.textContent = openAfter ? `Opening ${hint}…` : `Downloading ${hint}…`;
-    const saved = await openForkTipCad(pid, readiness.tipStateId, hint, {
-      openAfter,
-      downloadsSubdir: "ESI Chronicle",
-    });
-    if (saved) {
-      finishOk(saved);
+    const result = await tryState(readiness.tipStateId, hint);
+    if (result?.ok) {
+      finishOk(result);
       return;
     }
-    if (el) {
-      el.textContent =
-        "Could not save exact CAD. Link a vault folder, or allow Downloads, then try again.";
-    }
+    lastErr = result?.message || result?.error || lastErr;
+    setSheetChronicleCadStatus(
+      lastErr
+        ? `Could not save exact CAD: ${lastErr}`
+        : "Could not save exact CAD. Sign in again, or update Desk.",
+    );
     return;
   }
 
-  if (el) {
-    el.textContent =
-      "No exact file on Desk yet. In Rhino (Echo 1.5.98+): Seal once, wait for Chronicle ready (file + still), then refresh Chronicle.";
-  }
+  setSheetChronicleCadStatus(
+    lastErr
+      ? `No tip CAD yet (${lastErr}). In Rhino Echo 1.5.98+: Seal once, wait for Chronicle ready, refresh.`
+      : "No exact file on Desk yet. In Rhino Echo 1.5.98+: Seal once, wait for Chronicle ready (file + still), then refresh Chronicle.",
+  );
 }
 
 function uint8ToBase64(u8) {
@@ -2568,7 +2632,7 @@ let vaultQuickAddrMode = "name";
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
 /** Keep in sync with package.json · fallback when IPC version is unavailable. */
-const DESK_PACKAGE_VERSION = "0.7.97";
+const DESK_PACKAGE_VERSION = "0.7.98";
 const LS_DESK_WHATS_NEW = "esi.desk.whatsNewSeenVersion";
 /** @type {"update"|"whatsnew"|null} */
 let deskAnnounceMode = null;
@@ -7578,6 +7642,7 @@ function renderSheetChronicleMachine(projectId) {
       <div class="desk-tm__actions" role="group" aria-label="Chronicle actions">
         ${openCad}${downloadExact}${openWeb}
       </div>
+      <p id="sheetChronicleCadStatus" class="desk-tm__cad-status" aria-live="polite"></p>
     </div>`;
   };
   if (!count || !frame) {
@@ -11568,15 +11633,86 @@ function hideVaultForkModal() {
 
 /**
  * Save tip CAD beside the vault (or Downloads), write vault bind, optionally open in CAD.
- * @returns {Promise<string|null>} saved filename on success
+ * Prefers main-process download (avoids file:// CORS + large base64 IPC failures).
+ * @returns {Promise<{ok:boolean, filename?:string, filePath?:string, opened?:boolean, openError?:string, where?:string, error?:string, message?:string}|null>}
  */
 async function openForkTipCad(projectId, tipStateId, filenameHint, options = {}) {
   const openAfter = options.openAfter !== false;
   const downloadsSubdir = String(options.downloadsSubdir || "ESI Forks").trim() || "ESI Forks";
-  if (!tipStateId) return null;
+  if (!tipStateId) return { ok: false, error: "no_state", message: "No tip state id." };
+
+  const attachVaultBind = async (full, vaultBindFromDownload) => {
+    if (!full) return;
+    const readiness = await fetchTipCadReadinessForProject(projectId);
+    const bind =
+      vaultBindFromDownload && typeof vaultBindFromDownload === "object"
+        ? vaultBindFromDownload
+        : readiness?.vaultBind || null;
+    const vaultId = String(bind?.vault_id || readiness?.oooVaultId || "").trim() || null;
+    const oooEndpoint = String(bind?.ooo_endpoint || "").trim() || null;
+    if (vaultId) {
+      await writeOooVaultAnchorBesideFile(full, vaultId, projectId, {
+        oooEndpoint,
+        forkRebind: Boolean(bind?.fork_rebind),
+      }).catch(() => false);
+    }
+  };
+
+  // Primary path: main process net.fetch + write + shell.openPath.
+  if (
+    typeof window.esiDesktopApi?.downloadStateCadAndOpen === "function" &&
+    state.token &&
+    (state.apiBase || state.appUrl)
+  ) {
+    const apiBase = String(state.apiBase || state.appUrl || "").replace(/\/+$/, "");
+    const folderPath = getVaultLinkedPath(projectId) || "";
+    try {
+      const result = await window.esiDesktopApi.downloadStateCadAndOpen({
+        apiBase,
+        token: state.token,
+        stateId: tipStateId,
+        filenameHint: ensureDeskCadFilename(filenameHint || "tip.3dm"),
+        folderPath,
+        downloadsSubdir,
+        openAfter,
+      });
+      if (result?.ok && result.filePath) {
+        await attachVaultBind(result.filePath, result.vaultBind);
+        return {
+          ok: true,
+          filename: ensureDeskCadFilename(result.filename || filenameHint || "tip.3dm"),
+          filePath: result.filePath,
+          opened: Boolean(result.opened),
+          openError: result.openError || null,
+          where: result.where || (folderPath ? "folder" : "downloads"),
+        };
+      }
+      if (result && result.ok === false) {
+        // Fall through to legacy only for missing API; otherwise surface error.
+        if (result.error !== "missing_args") {
+          return {
+            ok: false,
+            error: result.error || "download_failed",
+            message: result.message || "Download failed.",
+            stage: result.stage,
+          };
+        }
+      }
+    } catch (e) {
+      // Fall through to legacy renderer path.
+      console.warn("[desk] downloadStateCadAndOpen failed", e);
+    }
+  }
+
   const canWriteFolder = Boolean(window.esiDesktopApi?.writeBinaryFileInFolder);
   const canWriteDownloads = Boolean(window.esiDesktopApi?.writeBinaryFileToDownloads);
-  if (!canWriteFolder && !canWriteDownloads) return null;
+  if (!canWriteFolder && !canWriteDownloads) {
+    return {
+      ok: false,
+      error: "no_write_api",
+      message: "Desk write APIs missing. Update Desk.",
+    };
+  }
   try {
     let name = String(filenameHint || "").trim();
     let downloadUrl = null;
@@ -11585,67 +11721,99 @@ async function openForkTipCad(projectId, tipStateId, filenameHint, options = {})
       `/api/states/${encodeURIComponent(tipStateId)}/download?format=json`,
       { method: "GET" },
     );
-    if (metaRes.ok) {
-      const meta = await metaRes.json().catch(() => ({}));
-      if (meta?.url) downloadUrl = String(meta.url);
-      // Prefer server-repaired filename (BAA → BAA.3dm) over stale frame hint.
-      if (meta?.filename) name = String(meta.filename).trim();
-      vaultBindFromDownload = meta?.vault_bind || meta?.vaultBind || null;
+    if (!metaRes.ok) {
+      return {
+        ok: false,
+        error: "meta_failed",
+        message: `Download not available (${metaRes.status}).`,
+      };
     }
-    const res = downloadUrl
-      ? await fetch(downloadUrl)
-      : await apiFetch(`/api/states/${encodeURIComponent(tipStateId)}/download`, {
-          method: "GET",
-          redirect: "follow",
-        });
-    if (!res.ok) return null;
+    const meta = await metaRes.json().catch(() => ({}));
+    if (meta?.url) downloadUrl = String(meta.url);
+    if (meta?.filename) name = String(meta.filename).trim();
+    vaultBindFromDownload = meta?.vault_bind || meta?.vaultBind || null;
+    if (!downloadUrl) {
+      return { ok: false, error: "no_url", message: "Download URL missing." };
+    }
+
+    let res = await fetch(downloadUrl).catch(() => null);
+    if (!res?.ok) {
+      res = await apiFetch(`/api/states/${encodeURIComponent(tipStateId)}/download`, {
+        method: "GET",
+        redirect: "follow",
+      }).catch(() => null);
+    }
+    if (!res?.ok) {
+      return {
+        ok: false,
+        error: "fetch_failed",
+        message: `Could not fetch CAD bytes (${res?.status || "network"}).`,
+      };
+    }
     const buf = new Uint8Array(await res.arrayBuffer());
-    if (!buf.byteLength) return null;
+    if (!buf.byteLength) {
+      return { ok: false, error: "empty_file", message: "Downloaded CAD was empty." };
+    }
     name = ensureDeskCadFilename(name || filenameHint || "tip.3dm");
     const b64 = uint8ToBase64(buf);
     const folderPath = getVaultLinkedPath(projectId);
     let write = null;
+    let where = "downloads";
     if (folderPath && canWriteFolder) {
-      write = await window.esiDesktopApi.writeBinaryFileInFolder({
-        folderPath,
-        relativePath: name,
-        base64: b64,
-        overwrite: true,
-      });
-    }
-    if (!write?.ok && canWriteDownloads) {
-      write = await window.esiDesktopApi.writeBinaryFileToDownloads({
-        filename: name,
-        base64: b64,
-        overwrite: true,
-        subdir: downloadsSubdir,
-      });
-    }
-    if (!write?.ok) return null;
-    const full = write.filePath || write.fullPath || write.path || null;
-    // Dual-laptop / Fork: write vault anchor beside tip so Rhino OooConnect rejoins the right vault.
-    if (full) {
-      const readiness = await fetchTipCadReadinessForProject(projectId);
-      const bind =
-        vaultBindFromDownload && typeof vaultBindFromDownload === "object"
-          ? vaultBindFromDownload
-          : readiness?.vaultBind || null;
-      const vaultId =
-        String(bind?.vault_id || readiness?.oooVaultId || "").trim() || null;
-      const oooEndpoint = String(bind?.ooo_endpoint || "").trim() || null;
-      if (vaultId) {
-        await writeOooVaultAnchorBesideFile(full, vaultId, projectId, {
-          oooEndpoint,
-          forkRebind: Boolean(bind?.fork_rebind),
-        }).catch(() => false);
+      try {
+        write = await window.esiDesktopApi.writeBinaryFileInFolder({
+          folderPath,
+          relativePath: name,
+          base64: b64,
+          overwrite: true,
+        });
+        if (write?.ok) where = "folder";
+      } catch (e) {
+        write = { ok: false, message: e?.message || String(e) };
       }
     }
-    if (openAfter && full && window.esiDesktopApi?.openPathInShell) {
-      await window.esiDesktopApi.openPathInShell({ targetPath: full }).catch(() => null);
+    if (!write?.ok && canWriteDownloads) {
+      try {
+        write = await window.esiDesktopApi.writeBinaryFileToDownloads({
+          filename: name,
+          base64: b64,
+          overwrite: true,
+          subdir: downloadsSubdir,
+        });
+        where = "downloads";
+      } catch (e) {
+        return {
+          ok: false,
+          error: "write_failed",
+          message: e?.message || "Could not write CAD file.",
+        };
+      }
     }
-    return name;
-  } catch {
-    return null;
+    if (!write?.ok) {
+      return {
+        ok: false,
+        error: write?.error || "write_failed",
+        message: write?.message || "Could not write CAD file.",
+      };
+    }
+    const full = write.filePath || write.fullPath || write.path || null;
+    await attachVaultBind(full, vaultBindFromDownload);
+    let opened = false;
+    let openError = null;
+    if (openAfter && full && window.esiDesktopApi?.openPathInShell) {
+      const openRes = await window.esiDesktopApi
+        .openPathInShell({ targetPath: full })
+        .catch((e) => ({ ok: false, message: e?.message || String(e) }));
+      opened = Boolean(openRes?.ok);
+      if (!opened) openError = openRes?.message || openRes?.error || "open_failed";
+    }
+    return { ok: true, filename: name, filePath: full, opened, openError, where };
+  } catch (e) {
+    return {
+      ok: false,
+      error: "exception",
+      message: e?.message || String(e),
+    };
   }
 }
 
@@ -11711,9 +11879,11 @@ async function submitVaultForkModal() {
           downloadsSubdir: "ESI Forks",
         });
         if (commitStatus) {
-          commitStatus.textContent = opened
-            ? `Vault forked with ${n}. Opened ${opened} (linked folder or Downloads/ESI Forks).`
-            : `Vault forked with ${n}. Tip CAD download failed; use Download exact on Chronicle.`;
+          commitStatus.textContent = opened?.ok
+            ? `Vault forked with ${n}. Opened ${opened.filename} (linked folder or Downloads/ESI Forks).`
+            : `Vault forked with ${n}. Tip CAD download failed${
+                opened?.message ? `: ${opened.message}` : ""
+              }; use Download exact on Chronicle.`;
         }
       }
     } else renderCenterStage();
@@ -19689,10 +19859,13 @@ function bindUi() {
     if (e.key === "Escape") closeAccountDockMenus();
   });
   if (typeof window.esiDesktopApi?.onAuthDeepLink === "function") {
-    window.esiDesktopApi.onAuthDeepLink(() => {
+    window.esiDesktopApi.onAuthDeepLink((payload) => {
       if (state.pendingWebSignIn) {
         signInStatus.textContent = "Finishing login…";
       }
+      const raw = String(payload?.url || "").trim();
+      if (!raw || !/^esi:/i.test(raw)) return;
+      void handleEsiChronicleDeepLink(raw);
     });
   }
   $("btnRefreshVersion")?.addEventListener("click", refreshDesktopInfo);

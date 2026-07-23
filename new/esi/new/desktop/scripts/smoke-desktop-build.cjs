@@ -87,6 +87,7 @@ mustContain("src/renderer/session-renewal.js", [
 ]);
 mustContain("src/renderer/preload.js", [
   "writeBinaryFileInFolder",
+  "downloadStateCadAndOpen",
   "installUpdateAndRestart",
   "onUpdateStatus",
   "saveAuthSecrets",
@@ -94,6 +95,7 @@ mustContain("src/renderer/preload.js", [
 ]);
 mustContain("src/main/main.js", [
   "esiDesktop.writeBinaryFileInFolder",
+  "esiDesktop.downloadStateCadAndOpen",
   "installUpdateAndRestart",
   "autoInstallOnAppQuit",
   "esiDesktop.saveAuthSecrets",
@@ -143,6 +145,8 @@ mustContain("src/renderer/renderer.js", [
   "mirrorGosSealToChronicle",
   "handleGosPullMoment",
   "handleChronicleOpenExactCad",
+  "handleEsiChronicleDeepLink",
+  "downloadStateCadAndOpen",
   "openForkTipCad",
   "/api/states/",
   "tip CAD mirrored",

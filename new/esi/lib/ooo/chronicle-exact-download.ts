@@ -206,18 +206,51 @@ export async function downloadChronicleExactCad(
 }
 
 /**
- * Open-in-CAD path for web: download exact bytes when available, else guide Land in host.
- * Browsers cannot launch Rhino with geometry; Desktop/Rhino History can.
+ * Open-in-CAD on web: hand off to Desk via esi:// (real Open).
+ * Browsers cannot launch Rhino; Download exact remains the save-to-disk action.
  */
 export async function openChronicleInCad(
   frame: PublicChronicleFrame,
   projectId?: string,
 ): Promise<string> {
   const host = frame.openInCadLabel?.replace(/^Open in\s+/i, "") || "your CAD app";
-  await downloadChronicleExactCad(frame, projectId);
-  const name = frame.downloadFilename || frame.filename || "the CAD file";
+  const pid = (projectId || "").trim();
+
+  let stateId =
+    frame.canDownload && frame.stateId && !String(frame.stateId).startsWith("local")
+      ? String(frame.stateId).trim()
+      : "";
+
+  if ((!stateId || stateId.startsWith("gos:")) && pid) {
+    const readiness = await fetchTipCadReadiness(pid);
+    if (readiness.tip_ready && readiness.tip_state_id) {
+      stateId = readiness.tip_state_id;
+    } else {
+      throw new Error(tipCadBlockedMessage(host, readiness.reason as "no_tip_on_project"));
+    }
+  }
+
+  if (!pid || !stateId) {
+    throw new Error(tipCadBlockedMessage(host, frame.tipCadBlockedReason ?? "no_tip_on_project"));
+  }
+
+  const deskUrl =
+    `esi://chronicle/open?project=${encodeURIComponent(pid)}` +
+    `&state=${encodeURIComponent(stateId)}&open=1`;
+
+  try {
+    const a = document.createElement("a");
+    a.href = deskUrl;
+    a.rel = "noopener";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } catch {
+    // Custom protocol may be blocked; message still guides the user.
+  }
+
   return (
-    `Saved ${name} plus vault bind (.ooo.json). Keep both in the same folder, open the CAD file, ` +
-    `then OooConnect so this PC rejoins the vault. Desktop writes the .ooo sidecar for you.`
+    `Opening in Desk for ${host}. If Desk did not come forward, install or update Desk, ` +
+    `then use Download exact and open the .3dm (OooConnect after).`
   );
 }
