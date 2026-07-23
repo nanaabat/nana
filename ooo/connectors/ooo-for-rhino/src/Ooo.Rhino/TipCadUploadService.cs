@@ -57,12 +57,14 @@ internal static class TipCadUploadService
         if (!EsiPlatformClient.IsConfigured)
         {
             WriteLine("OOO: tip CAD skipped - Esi not configured (sign in / EchoSetup).");
+            SealChroniclePackage.ReportTipFailed("Esi not configured", recordId);
             return;
         }
 
         if (string.IsNullOrWhiteSpace(session.ProjectId))
         {
             WriteLine("OOO: tip CAD skipped - no vault id on session (OooConnect first).");
+            SealChroniclePackage.ReportTipFailed("no vault id (OooConnect first)", recordId);
             return;
         }
 
@@ -90,6 +92,7 @@ internal static class TipCadUploadService
         {
             WriteLine(
                 "OOO: tip CAD waiting - Untitled needs an open Rhino document to export.");
+            SealChroniclePackage.ReportTipFailed("Untitled needs an open document", recordId);
             return;
         }
 
@@ -166,6 +169,7 @@ internal static class TipCadUploadService
         if (activeDoc is null)
         {
             WriteLine("OOO: tip CAD skipped - document closed before Untitled export.");
+            SealChroniclePackage.ReportTipFailed("document closed before Untitled export", pending.RecordId);
             return;
         }
 
@@ -173,6 +177,7 @@ internal static class TipCadUploadService
             || !string.Equals(session.ProjectId, pending.VaultId, StringComparison.Ordinal))
         {
             WriteLine("OOO: tip CAD skipped - vault session changed before Untitled export.");
+            SealChroniclePackage.ReportTipFailed("vault session changed before Untitled export", pending.RecordId);
             return;
         }
 
@@ -189,12 +194,14 @@ internal static class TipCadUploadService
             if (!activeDoc.Write3dmFile(tmp, opts) || !File.Exists(tmp))
             {
                 WriteLine("OOO: tip CAD Untitled export failed (Write3dmFile).");
+                SealChroniclePackage.ReportTipFailed("Untitled Write3dmFile failed", pending.RecordId);
                 return;
             }
         }
         catch (Exception ex)
         {
             WriteLine($"OOO: tip CAD Untitled export failed - {ex.Message}");
+            SealChroniclePackage.ReportTipFailed(ex.Message, pending.RecordId);
             try { if (File.Exists(tmp)) File.Delete(tmp); } catch { /* ignore */ }
             return;
         }
@@ -356,6 +363,7 @@ internal static class TipCadUploadService
         if (!File.Exists(sheetPath))
         {
             WriteLine($"OOO: tip CAD skipped - file missing ({sheetPath}).");
+            SealChroniclePackage.ReportTipFailed("file missing", record);
             return;
         }
 
@@ -367,12 +375,14 @@ internal static class TipCadUploadService
         catch (Exception ex)
         {
             WriteLine($"OOO: tip CAD skipped - cannot stat file ({ex.Message}).");
+            SealChroniclePackage.ReportTipFailed(ex.Message, record);
             return;
         }
 
         if (info.Length <= 0)
         {
             WriteLine("OOO: tip CAD skipped - empty file.");
+            SealChroniclePackage.ReportTipFailed("empty file", record);
             return;
         }
 
@@ -381,6 +391,7 @@ internal static class TipCadUploadService
             WriteLine(
                 $"OOO: tip CAD skip - file is {info.Length / (1024 * 1024)} MB "
                 + "(max 80 MB). Use Desktop GOS Seal for larger sheets.");
+            SealChroniclePackage.ReportTipFailed("file over 80 MB", record);
             return;
         }
 
@@ -408,6 +419,7 @@ internal static class TipCadUploadService
             WriteLine(
                 "OOO: tip CAD skipped - vault not linked to Esi yet. "
                 + "Run OooConnect, then Save or Seal again.");
+            SealChroniclePackage.ReportTipFailed("vault not linked (OooConnect)", record);
             return;
         }
 
@@ -426,6 +438,7 @@ internal static class TipCadUploadService
                     WriteLine(
                         $"OOO: tip CAD already on web ({ready.TipFilename ?? filename}) "
                         + $"state={ready.TipStateId ?? "?"}.");
+                    SealChroniclePackage.ReportTipOk(record);
                     return;
                 }
             }
@@ -448,12 +461,14 @@ internal static class TipCadUploadService
         catch (Exception ex)
         {
             WriteLine($"OOO: tip CAD read failed - {ex.Message}");
+            SealChroniclePackage.ReportTipFailed(ex.Message, record);
             return;
         }
 
         if (tipBytes.Length == 0)
         {
             WriteLine("OOO: tip CAD skipped - read returned empty bytes.");
+            SealChroniclePackage.ReportTipFailed("empty bytes", record);
             return;
         }
 
@@ -478,6 +493,7 @@ internal static class TipCadUploadService
                 + (string.IsNullOrWhiteSpace(host) ? "" : $" host={host}")
                 + (result.Reused ? " (reused)" : "")
                 + ".");
+            SealChroniclePackage.ReportTipOk(record);
         }
         catch (Exception ex)
         {
@@ -491,11 +507,18 @@ internal static class TipCadUploadService
                 /* ignore */
             }
             WriteLine($"OOO: tip CAD mirror failed - {ex.Message}");
+            SealChroniclePackage.ReportTipFailed(ex.Message, record);
         }
     }
 
     private static void WriteLine(string message)
     {
+        // Seal package owns the user-facing Chronicle ready line.
+        if (SealChroniclePackage.IsArmed)
+        {
+            RhinoApp.InvokeOnUiThread(new Action(() => OooLog.Debug(message)));
+            return;
+        }
         RhinoApp.InvokeOnUiThread(new Action(() => RhinoApp.WriteLine(message)));
     }
 

@@ -116,6 +116,9 @@ internal static class SoftSealService
             pinStatus,
             coreMarkerId);
 
+        // Seal = Chronicle package: tip CAD file + viewport still → one "Chronicle ready" line.
+        SealChroniclePackage.Arm(recordId, entry.Name);
+
         // HARD LOCK: Seal never Lands / rebuilds canvas. Capture ground truth on Idle only
         // (modeling zero-lag + geometry hard lock). LandWarm prefetches for snappy left-click Land.
         if (doc is not null && OooRhinoPlugin.Instance.Client is not null)
@@ -130,6 +133,10 @@ internal static class SoftSealService
                 session.ProjectId!,
                 recordId,
                 entry.Name);
+        }
+        else
+        {
+            SealChroniclePackage.ReportStillFailed("no open document for viewport still", recordId);
         }
 
         // Background tip mirror for Chronicle Download (disk read, or Idle temp export if Untitled).
