@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Eto.Forms;
 using Ooo.Client;
 using Rhino;
@@ -11,6 +12,13 @@ namespace Ooo.Rhino;
 /// <summary>History panel Vault / Sheet switcher (same vault, many sheets).</summary>
 public partial class HistoryPanel
 {
+    private readonly DropDown _esiHost = new()
+    {
+        ToolTip =
+            "Esi host profile. Keep esi-test and tryesi signed in side by side. "
+            + "Switching does not move vaults across Cores - OooConnect on the new host.",
+        Width = 120,
+    };
     private readonly DropDown _vault = new()
     {
         ToolTip =
@@ -41,6 +49,7 @@ public partial class HistoryPanel
 
     private bool _suppressVault;
     private bool _suppressSheet;
+    private bool _suppressEsiHost;
     private int _vaultPopulateGen;
     private int _sheetPopulateGen;
     private const string SheetCurrentKey = "__current_sheet__";
@@ -50,12 +59,25 @@ public partial class HistoryPanel
 
     private StackLayout BuildVaultSheetRow()
     {
+        _esiHost.SelectedKeyChanged += (_, _) => OnEsiHostChanged();
         _vault.SelectedKeyChanged += (_, _) => OnVaultChanged();
         _sheet.SelectedKeyChanged += (_, _) => OnSheetChanged();
         _vaultRename.Click += (_, _) => OnVaultRename();
         _vaultNew.Click += (_, _) => OnVaultNew();
         _vaultLink.Click += (_, _) => OnVaultLink();
-        return new StackLayout
+        PopulateEsiHostDropDown();
+        var hostRow = new StackLayout
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 6,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            Items =
+            {
+                new Label { Text = "Esi host:" },
+                _esiHost,
+            },
+        };
+        var vaultRow = new StackLayout
         {
             Orientation = Orientation.Horizontal,
             Spacing = 6,
@@ -71,6 +93,104 @@ public partial class HistoryPanel
                 _sheet,
             },
         };
+        return new StackLayout
+        {
+            Orientation = Orientation.Vertical,
+            Spacing = 4,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            Items = { hostRow, vaultRow },
+        };
+    }
+
+    private void PopulateEsiHostDropDown()
+    {
+        _suppressEsiHost = true;
+        try
+        {
+            _esiHost.Items.Clear();
+            var active = EsiPlatformClient.ActiveProfileId ?? "";
+            foreach (var id in EsiPlatformClient.KnownProfileIds)
+            {
+                var saved = EsiPlatformClient.ProfileExists(id);
+                var label = saved ? id : $"{id} (run Echo Setup)";
+                _esiHost.Items.Add(new ListItem { Key = id, Text = label });
+            }
+
+            foreach (var id in EsiPlatformClient.ListSavedProfileIds())
+            {
+                if (Array.IndexOf(EsiPlatformClient.KnownProfileIds, id) >= 0) continue;
+                _esiHost.Items.Add(new ListItem { Key = id, Text = id });
+            }
+
+            if (_esiHost.Items.Count == 0)
+            {
+                _esiHost.Items.Add(new ListItem
+                {
+                    Key = "",
+                    Text = "Run Echo Setup…",
+                });
+                _esiHost.SelectedKey = "";
+            }
+            else if (!string.IsNullOrWhiteSpace(active)
+                     && _esiHost.Items.Any(i => string.Equals(i.Key, active, StringComparison.Ordinal)))
+            {
+                _esiHost.SelectedKey = active;
+            }
+            else
+            {
+                _esiHost.SelectedKey = _esiHost.Items[0].Key;
+            }
+        }
+        finally
+        {
+            _suppressEsiHost = false;
+        }
+    }
+
+    private void OnEsiHostChanged()
+    {
+        if (_suppressEsiHost) return;
+        var key = _esiHost.SelectedKey ?? "";
+        if (string.IsNullOrWhiteSpace(key)) return;
+        if (!EsiPlatformClient.ProfileExists(key))
+        {
+            _status.Text = key == "esi-test"
+                ? "Run Echo Setup on esi-test, then pick esi-test here."
+                : key == "tryesi"
+                    ? "Run Echo Setup on tryesi.com, then pick tryesi here."
+                    : $"No saved profile '{key}'. Run Echo Setup on that host.";
+            PopulateEsiHostDropDown();
+            return;
+        }
+
+        if (string.Equals(key, EsiPlatformClient.ActiveProfileId, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        _status.Text = $"Switching Esi host to {key}…";
+        var result = EsiHostSwitchService.Activate(key, quiet: false);
+        PopulateEsiHostDropDown();
+        if (result == Result.Success || result == Result.Nothing)
+        {
+            var core = EsiPlatformClient.ConfiguredCoreEndpoint;
+            var host = "(no Core yet)";
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(core))
+                    host = new Uri(core!).Host;
+            }
+            catch
+            {
+                host = core ?? host;
+            }
+
+            _status.Text = $"Esi host → {key} ({host}). Pick a vault or OooConnect.";
+            PopulateVaultAndSheets(
+                DocumentSession.ForDocument(RhinoDoc.ActiveDoc?.RuntimeSerialNumber ?? 0));
+        }
+        else
+        {
+            _status.Text = $"Could not switch to {key}. See command line.";
+        }
     }
 
     /// <summary>
@@ -103,6 +223,8 @@ public partial class HistoryPanel
 
     private void PopulateVaultAndSheets(DocumentSession session)
     {
+        PopulateEsiHostDropDown();
+
         var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
         var docPath = doc?.Path;
 

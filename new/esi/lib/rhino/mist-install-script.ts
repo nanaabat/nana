@@ -2,6 +2,7 @@
  * Mist Setup - CAD auth + Esi for Rhino + Mist only (no Echo prerequisite).
  */
 
+import { buildEchoProfilePersistPsFragment } from "@/lib/echo/echo-host-profiles";
 import { MIST_SETUP_VERSION } from "@/lib/rhino/mist-setup-version";
 import { OOO_MIST_SETUP_CONFIG_BASENAME } from "@/lib/ooo/mist-setup-model";
 
@@ -74,7 +75,7 @@ $esiDir = Join-Path $env:USERPROFILE ".esi"
 $installDir = Join-Path $env:ProgramData "Esi\\Echo"
 New-Item -ItemType Directory -Force -Path $esiDir | Out-Null
 
-$configPath = Join-Path $esiDir "config.json"
+${buildEchoProfilePersistPsFragment()}
 $config = @{
   appUrl = $AppUrl
   accessToken = $Token
@@ -84,14 +85,14 @@ try {
   $session = Invoke-RestMethod -Uri "$AppUrl/api/ooo/session" -Headers $script:AuthHeaders -UseBasicParsing -TimeoutSec 30
   if ($session.ooo_endpoint) { $config.ooo_endpoint = $session.ooo_endpoint }
 } catch {}
+$configPath = Join-Path $esiDir "config.json"
 if (Test-Path $configPath) {
   try {
     $existing = Get-Content $configPath -Raw | ConvertFrom-Json
     if ($existing.ooo_endpoint -and -not $config.ooo_endpoint) { $config.ooo_endpoint = $existing.ooo_endpoint }
   } catch {}
 }
-$config | ConvertTo-Json | Set-Content -Path $configPath -Encoding UTF8
-Write-Host "  [OK] Wrote ~/.esi/config.json (CAD auth)" -ForegroundColor Green
+Save-EchoHostProfile $config $AppUrl
 
 $rhinoProc = Get-Process -Name "Rhino" -ErrorAction SilentlyContinue
 if ($rhinoProc) {

@@ -18,9 +18,16 @@ public class OooEsiStatusCommand : Command
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         var vaultId = session.ProjectId;
 
-        RhinoApp.WriteLine("OOO ↔ Esi status");
+        RhinoApp.WriteLine("OOO <-> Esi status");
         RhinoApp.WriteLine($"  Echo configured: {EsiPlatformClient.IsConfigured}");
+        RhinoApp.WriteLine($"  Active host profile: {EsiPlatformClient.ActiveProfileId ?? "(none)"}");
+        var saved = EsiPlatformClient.ListSavedProfileIds();
+        RhinoApp.WriteLine(
+            saved.Count == 0
+                ? "  Saved profiles: (none)"
+                : $"  Saved profiles: {string.Join(", ", saved)}");
         RhinoApp.WriteLine($"  App URL: {EsiPlatformClient.AppUrl ?? "(none)"}");
+        RhinoApp.WriteLine($"  Core: {EsiPlatformClient.ConfiguredCoreEndpoint ?? "(none)"}");
         RhinoApp.WriteLine($"  Signed in: {!string.IsNullOrWhiteSpace(EsiPlatformClient.AccessToken)}");
         RhinoApp.WriteLine($"  Refresh token: {!string.IsNullOrWhiteSpace(EsiPlatformClient.RefreshToken)}");
         if (!string.IsNullOrWhiteSpace(EsiPlatformClient.LastRefreshFailure))
@@ -29,6 +36,7 @@ public class OooEsiStatusCommand : Command
         if (session.AccessPaused)
             RhinoApp.WriteLine($"  Access paused: {session.AccessPausedReason ?? "yes"}");
         RhinoApp.WriteLine($"  Timeline head: {session.TimelineHead ?? "(none)"}");
+        RhinoApp.WriteLine("  Tip: OooEsiHost List | EsiTest | Tryesi to switch hosts without re-setup.");
 
         if (string.IsNullOrWhiteSpace(vaultId))
         {

@@ -68,15 +68,183 @@ public static class EsiPlatformClient
         /// <summary>Echo Setup writes snake_case; keep that key so reconnect hits the same Render Core.</summary>
         [JsonPropertyName("ooo_endpoint")]
         public string? OooEndpoint { get; set; }
+
+        /// <summary>Active host profile id (esi-test | tryesi | hostname slug).</summary>
+        public string? ActiveProfile { get; set; }
+    }
+
+    public static string ConfigDir() =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".esi");
+
+    public static string ConfigFilePath() => Path.Combine(ConfigDir(), "config.json");
+
+    public static string ProfilesDir() => Path.Combine(ConfigDir(), "profiles");
+
+    public static string ProfileFilePath(string profileId) =>
+        Path.Combine(ProfilesDir(), $"{SanitizeProfileId(profileId)}.json");
+
+    public static readonly string[] KnownProfileIds = { "esi-test", "tryesi" };
+
+    /// <summary>Map Esi web app URL to a stable profile id (esi-test / tryesi / hostname slug).</summary>
+    public static string ResolveProfileId(string? appUrl)
+    {
+        var raw = (appUrl ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(raw)) return "unknown";
+        var host = raw;
+        try
+        {
+            if (raw.IndexOf("://", StringComparison.Ordinal) < 0)
+                raw = "https://" + raw;
+            host = new Uri(raw).Host;
+        }
+        catch
+        {
+            var stripped = raw;
+            if (stripped.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                stripped = stripped.Substring("https://".Length);
+            else if (stripped.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
+                stripped = stripped.Substring("http://".Length);
+            host = stripped.Split('/')[0];
+        }
+
+        host = (host ?? "").Trim().ToLowerInvariant();
+        if (host == "esi-test.vercel.app"
+            || host.StartsWith("esi-test", StringComparison.Ordinal)
+            || host.StartsWith("m7k9n2", StringComparison.Ordinal))
+            return "esi-test";
+        if (host == "tryesi.com"
+            || host == "www.tryesi.com"
+            || host.StartsWith("p4x2q8", StringComparison.Ordinal)
+            || host.IndexOf("tryesi", StringComparison.Ordinal) >= 0)
+            return "tryesi";
+
+        var slug = System.Text.RegularExpressions.Regex.Replace(host, @"[^a-z0-9.\-]+", "-")
+            .Trim('-');
+        if (string.IsNullOrWhiteSpace(slug)) return "unknown";
+        return slug.Length > 64 ? slug.Substring(0, 64) : slug;
+    }
+
+    public static string? ActiveProfileId
+    {
+        get
+        {
+            var cfg = TryLoadConfig();
+            if (!string.IsNullOrWhiteSpace(cfg?.ActiveProfile))
+                return SanitizeProfileId(cfg!.ActiveProfile!);
+            if (!string.IsNullOrWhiteSpace(cfg?.AppUrl))
+                return ResolveProfileId(cfg!.AppUrl);
+            return null;
+        }
+    }
+
+    public static bool ProfileExists(string profileId)
+    {
+        try
+        {
+            return File.Exists(ProfileFilePath(profileId));
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    public static IReadOnlyList<string> ListSavedProfileIds()
+    {
+        var found = new List<string>();
+        try
+        {
+            var dir = ProfilesDir();
+            if (!Directory.Exists(dir)) return found;
+            foreach (var path in Directory.EnumerateFiles(dir, "*.json"))
+            {
+                var id = Path.GetFileNameWithoutExtension(path);
+                if (!string.IsNullOrWhiteSpace(id))
+                    found.Add(id);
+            }
+        }
+        catch
+        {
+            // ignore
+        }
+
+        found.Sort(StringComparer.Ordinal);
+        return found;
+    }
+
+    /// <summary>
+    /// Switch active host profile. Does not migrate vaults across Cores.
+    /// Returns false when the profile file is missing.
+    /// </summary>
+    public static bool ActivateProfile(string profileId)
+    {
+        var id = SanitizeProfileId(profileId);
+        if (string.IsNullOrWhiteSpace(id)) return false;
+        var path = ProfileFilePath(id);
+        if (!File.Exists(path)) return false;
+        try
+        {
+            var cfg = JsonSerializer.Deserialize<EsiLocalConfig>(File.ReadAllText(path), JsonOptions);
+            if (cfg is null || string.IsNullOrWhiteSpace(cfg.AppUrl)) return false;
+            cfg.ActiveProfile = id;
+            WriteActiveAndProfile(cfg);
+            _cachedToken = null;
+            if (!string.IsNullOrWhiteSpace(cfg.AccessToken))
+                AccessToken = cfg.AccessToken;
+            lock (VaultLinkCacheGate)
+                VaultLinkCache.Clear();
+            LastRefreshFailure = null;
+            EmitFireAndForget("esi.host_switched", new Dictionary<string, object>
+            {
+                ["profile_id"] = id,
+                ["app_host"] = ResolveProfileId(cfg.AppUrl),
+            });
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static string SanitizeProfileId(string profileId)
+    {
+        var id = (profileId ?? "").Trim().ToLowerInvariant();
+        id = System.Text.RegularExpressions.Regex.Replace(id, @"[^a-z0-9.\-_]+", "-").Trim('-');
+        if (id.Length > 64) id = id.Substring(0, 64);
+        return id;
     }
 
     private static EsiLocalConfig? TryLoadConfig()
     {
         try
         {
+            EnsureLegacyProfileMigration();
             var path = ConfigFilePath();
             if (!File.Exists(path)) return null;
-            return JsonSerializer.Deserialize<EsiLocalConfig>(File.ReadAllText(path), JsonOptions);
+            var cfg = JsonSerializer.Deserialize<EsiLocalConfig>(File.ReadAllText(path), JsonOptions);
+            if (cfg is null) return null;
+
+            // Prefer the dedicated profile file when activeProfile points at one.
+            var profileId = !string.IsNullOrWhiteSpace(cfg.ActiveProfile)
+                ? SanitizeProfileId(cfg.ActiveProfile!)
+                : (!string.IsNullOrWhiteSpace(cfg.AppUrl) ? ResolveProfileId(cfg.AppUrl) : null);
+            if (!string.IsNullOrWhiteSpace(profileId))
+            {
+                var profilePath = ProfileFilePath(profileId!);
+                if (File.Exists(profilePath))
+                {
+                    var fromProfile = JsonSerializer.Deserialize<EsiLocalConfig>(
+                        File.ReadAllText(profilePath), JsonOptions);
+                    if (fromProfile is not null)
+                    {
+                        fromProfile.ActiveProfile = profileId;
+                        return fromProfile;
+                    }
+                }
+            }
+
+            return cfg;
         }
         catch
         {
@@ -84,10 +252,43 @@ public static class EsiPlatformClient
         }
     }
 
-    public static string ConfigDir() =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".esi");
+    /// <summary>One-time: copy legacy single config.json into profiles/{id}.json.</summary>
+    private static void EnsureLegacyProfileMigration()
+    {
+        try
+        {
+            var path = ConfigFilePath();
+            if (!File.Exists(path)) return;
+            var cfg = JsonSerializer.Deserialize<EsiLocalConfig>(File.ReadAllText(path), JsonOptions);
+            if (cfg is null || string.IsNullOrWhiteSpace(cfg.AppUrl)) return;
+            var id = !string.IsNullOrWhiteSpace(cfg.ActiveProfile)
+                ? SanitizeProfileId(cfg.ActiveProfile!)
+                : ResolveProfileId(cfg.AppUrl);
+            var profilePath = ProfileFilePath(id);
+            if (File.Exists(profilePath)) return;
+            Directory.CreateDirectory(ProfilesDir());
+            cfg.ActiveProfile = id;
+            File.WriteAllText(profilePath, JsonSerializer.Serialize(cfg, JsonOptions));
+            File.WriteAllText(path, JsonSerializer.Serialize(cfg, JsonOptions));
+        }
+        catch
+        {
+            // must not break modeling
+        }
+    }
 
-    public static string ConfigFilePath() => Path.Combine(ConfigDir(), "config.json");
+    private static void WriteActiveAndProfile(EsiLocalConfig cfg)
+    {
+        var dir = ConfigDir();
+        Directory.CreateDirectory(dir);
+        Directory.CreateDirectory(ProfilesDir());
+        if (string.IsNullOrWhiteSpace(cfg.ActiveProfile) && !string.IsNullOrWhiteSpace(cfg.AppUrl))
+            cfg.ActiveProfile = ResolveProfileId(cfg.AppUrl);
+        var json = JsonSerializer.Serialize(cfg, JsonOptions);
+        File.WriteAllText(ConfigFilePath(), json);
+        if (!string.IsNullOrWhiteSpace(cfg.ActiveProfile))
+            File.WriteAllText(ProfileFilePath(cfg.ActiveProfile!), json);
+    }
 
     public static string OrwdSetupFilePath() => Path.Combine(ConfigDir(), "orwd-setup.json");
 
@@ -215,32 +416,21 @@ public static class EsiPlatformClient
         }
     }
 
-    /// <summary>Persist access + refresh tokens to ~/.esi/config.json (Echo Setup schema).</summary>
+    /// <summary>Persist access + refresh tokens to active config + matching host profile.</summary>
     public static void PersistTokens(string accessToken, string? refreshToken = null)
     {
         try
         {
-            var dir = ConfigDir();
-            Directory.CreateDirectory(dir);
-            var path = ConfigFilePath();
-            EsiLocalConfig cfg;
-            if (File.Exists(path))
-            {
-                cfg = JsonSerializer.Deserialize<EsiLocalConfig>(File.ReadAllText(path), JsonOptions)
-                      ?? new EsiLocalConfig();
-            }
-            else
-            {
-                cfg = new EsiLocalConfig { AppUrl = AppUrl };
-            }
-
+            var cfg = TryLoadConfig() ?? new EsiLocalConfig { AppUrl = AppUrl };
             cfg.AccessToken = accessToken.Trim();
             if (!string.IsNullOrWhiteSpace(refreshToken))
                 cfg.RefreshToken = refreshToken.Trim();
             if (string.IsNullOrWhiteSpace(cfg.AppUrl) && !string.IsNullOrWhiteSpace(AppUrl))
                 cfg.AppUrl = AppUrl;
+            if (string.IsNullOrWhiteSpace(cfg.ActiveProfile) && !string.IsNullOrWhiteSpace(cfg.AppUrl))
+                cfg.ActiveProfile = ResolveProfileId(cfg.AppUrl);
 
-            File.WriteAllText(path, JsonSerializer.Serialize(cfg, JsonOptions));
+            WriteActiveAndProfile(cfg);
             AccessToken = accessToken;
         }
         catch
@@ -443,25 +633,14 @@ public static class EsiPlatformClient
         if (string.IsNullOrWhiteSpace(oooEndpoint)) return;
         try
         {
-            var dir = ConfigDir();
-            Directory.CreateDirectory(dir);
-            var path = ConfigFilePath();
-            EsiLocalConfig cfg;
-            if (File.Exists(path))
-            {
-                cfg = JsonSerializer.Deserialize<EsiLocalConfig>(File.ReadAllText(path), JsonOptions)
-                      ?? new EsiLocalConfig();
-            }
-            else
-            {
-                cfg = new EsiLocalConfig { AppUrl = AppUrl };
-            }
-
+            var cfg = TryLoadConfig() ?? new EsiLocalConfig { AppUrl = AppUrl };
             cfg.OooEndpoint = oooEndpoint.Trim().TrimEnd('/');
             if (string.IsNullOrWhiteSpace(cfg.AppUrl) && !string.IsNullOrWhiteSpace(AppUrl))
                 cfg.AppUrl = AppUrl;
+            if (string.IsNullOrWhiteSpace(cfg.ActiveProfile) && !string.IsNullOrWhiteSpace(cfg.AppUrl))
+                cfg.ActiveProfile = ResolveProfileId(cfg.AppUrl);
 
-            File.WriteAllText(path, JsonSerializer.Serialize(cfg, JsonOptions));
+            WriteActiveAndProfile(cfg);
         }
         catch
         {
