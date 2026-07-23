@@ -53,7 +53,8 @@ internal static class EchoSheetScope
     {
         if (bindAsNewSheet)
         {
-            // Brand-new sheet under the vault: never inherit another .3dm's Seal list.
+    // Brand-new sheet under the vault: never inherit another .3dm's Seal list.
+            // Stays on main (ConnectService forces tl_main); sheet ≠ branch.
             var uid = OooDocumentIdentity.EnsureDocUid(doc);
             session.EchoSheetId = string.IsNullOrWhiteSpace(doc.Path)
                 ? UnsavedPrefix + uid

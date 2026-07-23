@@ -558,7 +558,7 @@ public partial class HistoryPanel
 
         var shown = ResolveVaultDisplayTitle(session, doc, doc?.Path);
         _status.Text =
-            $"Vault \"{shown}\" ({BranchService.ShortVaultId(vaultId)}) on this sheet (new)"
+            $"Vault \"{shown}\" ({BranchService.ShortVaultId(vaultId)}) on this sheet (new) · main"
             + (string.IsNullOrEmpty(fromId)
                 ? ""
                 : $" (was {BranchService.ShortVaultId(fromId)})")
