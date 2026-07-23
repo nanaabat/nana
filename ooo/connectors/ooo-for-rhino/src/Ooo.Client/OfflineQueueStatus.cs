@@ -131,10 +131,11 @@ public static class OfflineQueueStatus
     {
         if (string.IsNullOrWhiteSpace(error)) return false;
         var e = error!;
-        return e.IndexOf("403", StringComparison.OrdinalIgnoreCase) >= 0
-               || e.IndexOf("forbidden", StringComparison.OrdinalIgnoreCase) >= 0
-               || e.IndexOf("revoked", StringComparison.OrdinalIgnoreCase) >= 0
-               || e.IndexOf("invite", StringComparison.OrdinalIgnoreCase) >= 0;
+        // Explicit revoke / invite loss. Do not treat every 403 as revoked:
+        // missing vault grant on a stale Core v2 token is fixed by Link + remint (OooConnect).
+        return e.IndexOf("revoked", StringComparison.OrdinalIgnoreCase) >= 0
+               || e.IndexOf("invite", StringComparison.OrdinalIgnoreCase) >= 0
+               || e.IndexOf("access denied", StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
     public static bool IsLocalOnlyRecord(string? vaultId, string? recordId)
