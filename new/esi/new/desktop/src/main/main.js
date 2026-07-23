@@ -2083,6 +2083,138 @@ ipcMain.handle("esiDesktop.openPathInShell", async (_event, { targetPath } = {})
   }
 });
 
+function ensureCadFilenameMain(name, fallback = "tip.3dm") {
+  let base = String(name || "")
+    .trim()
+    .replace(/[/\\?%*:|"<>]/g, "_")
+    .replace(/\\/g, "/")
+    .split("/")
+    .pop();
+  if (!base || base === "." || base === "..") base = fallback;
+  if (!/\.[a-z0-9]{2,8}$/i.test(base)) base = `${base}.3dm`;
+  return base;
+}
+
+/**
+ * Chronicle Download / Open in CAD: fetch tip bytes in main (no renderer CORS / base64 IPC),
+ * write to linked folder or Downloads, optionally shell.openPath into Rhino.
+ */
+ipcMain.handle("esiDesktop.downloadStateCadAndOpen", async (_event, payload = {}) => {
+  const apiBase = String(payload.apiBase || "").replace(/\/+$/, "");
+  const token = String(payload.token || "").trim();
+  const stateId = String(payload.stateId || "").trim();
+  const openAfter = payload.openAfter !== false;
+  const folderPath = typeof payload.folderPath === "string" ? payload.folderPath.trim() : "";
+  const downloadsSubdir =
+    String(payload.downloadsSubdir || "ESI Chronicle")
+      .replace(/\\/g, "/")
+      .replace(/^\/+/, "")
+      .replace(/\.\./g, "")
+      .trim() || "ESI Chronicle";
+  const filenameHint = String(payload.filenameHint || "tip.3dm").trim();
+
+  if (!apiBase || !token || !stateId) {
+    return {
+      ok: false,
+      error: "missing_args",
+      message: "Sign in and open a vault tip first.",
+      stage: "args",
+    };
+  }
+
+  try {
+    const metaUrl = `${apiBase}/api/states/${encodeURIComponent(stateId)}/download?format=json`;
+    const metaRes = await net.fetch(metaUrl, {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${token}`,
+        "User-Agent": `EsiDesktop/${app.getVersion()} (Electron; Windows)`,
+      },
+    });
+    const metaText = await metaRes.text();
+    let meta = null;
+    try {
+      meta = metaText ? JSON.parse(metaText) : null;
+    } catch {
+      meta = null;
+    }
+    if (!metaRes.ok || !meta?.url) {
+      return {
+        ok: false,
+        error: "meta_failed",
+        message: (meta && meta.error) || `Could not start download (${metaRes.status}).`,
+        stage: "meta",
+      };
+    }
+
+    const filename = ensureCadFilenameMain(meta.filename || filenameHint);
+    const fileRes = await net.fetch(String(meta.url), {
+      method: "GET",
+      headers: {
+        "User-Agent": `EsiDesktop/${app.getVersion()} (Electron; Windows)`,
+      },
+    });
+    if (!fileRes.ok) {
+      return {
+        ok: false,
+        error: "fetch_failed",
+        message: `Could not fetch CAD bytes (${fileRes.status}).`,
+        stage: "fetch",
+      };
+    }
+    const buf = Buffer.from(await fileRes.arrayBuffer());
+    if (!buf.length) {
+      return { ok: false, error: "empty_file", message: "Downloaded CAD was empty.", stage: "fetch" };
+    }
+
+    let dest = null;
+    let where = "downloads";
+    if (folderPath && fs.existsSync(folderPath) && fs.statSync(folderPath).isDirectory()) {
+      const rootAbs = path.resolve(folderPath);
+      dest = path.normalize(path.join(rootAbs, filename));
+      const relCheck = path.relative(rootAbs, dest);
+      if (relCheck.startsWith("..") || path.isAbsolute(relCheck)) {
+        return { ok: false, error: "path_escape", message: "Invalid save path.", stage: "write" };
+      }
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.writeFileSync(dest, buf);
+      where = "folder";
+    } else {
+      const root = path.join(app.getPath("downloads"), downloadsSubdir);
+      fs.mkdirSync(root, { recursive: true });
+      dest = path.join(root, filename);
+      fs.writeFileSync(dest, buf);
+      where = "downloads";
+    }
+
+    let opened = false;
+    let openError = null;
+    if (openAfter && dest) {
+      const err = await shell.openPath(dest);
+      if (err) openError = typeof err === "string" ? err : String(err);
+      else opened = true;
+    }
+
+    return {
+      ok: true,
+      filePath: dest,
+      filename,
+      opened,
+      openError,
+      where,
+      vaultBind: meta.vault_bind || meta.vaultBind || null,
+    };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e?.code || "download_failed",
+      message: e?.message || String(e),
+      stage: "exception",
+    };
+  }
+});
+
 /** Native multi-file picker, then copy basenames into folderPath (overwrite allowed). */
 ipcMain.handle("esiDesktop.pickAndCopyFilesIntoFolder", async (_event, { folderPath } = {}) => {
   const root = typeof folderPath === "string" ? folderPath.trim() : "";
