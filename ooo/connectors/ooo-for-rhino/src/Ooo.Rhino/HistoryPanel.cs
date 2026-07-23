@@ -835,16 +835,24 @@ public partial class HistoryPanel : Panel, IPanel
             return;
         }
 
-        // Already showing this moment: skip rebuild unless last Land skipped geometry
-        // (pool miss) so a second click can recover from local mirror.
+        // Already showing this moment: never auto re-Land (pool-miss retry used to loop
+        // Purge+Add → "Creating meshes…" freeze). User clicks Land here explicitly.
         var alreadyShowing =
             string.Equals(session.ViewingRecordId, row.RecordId, StringComparison.Ordinal)
             && (string.Equals(session.LandedRecordId, row.RecordId, StringComparison.Ordinal)
                 || (session.LandedRecordId is null
                     && !session.HistoryPreviewActive
                     && string.Equals(session.TimelineHead, row.RecordId, StringComparison.Ordinal)));
-        if (alreadyShowing && session.LastLandSkipped == 0)
+        if (alreadyShowing)
+        {
+            if (session.LastLandSkipped != 0)
+            {
+                _status.Text =
+                    $"Showing {row.Label}. Last Land skipped geometry - click Land here to retry "
+                    + "(auto-retry disabled; keeps Rhino responsive).";
+            }
             return;
+        }
 
         if (session.CompareActive)
         {
@@ -3249,11 +3257,12 @@ public partial class HistoryPanel : Panel, IPanel
 
             var history = RecoverHistory.LoadMerged(plugin.Client, session.ProjectId!, session.TimelineId);
 
-            // Never rewind tip after a just-submitted moment (that forced concurrent forks).
-            session.TimelineHead = TimelineTip.MergeAfterRefresh(session.TimelineHead, history);
             // Vault Core history is shared; UI lists only the active sheet (ADR-016).
+            // Filter BEFORE tip merge so another sheet's tip cannot become Working / Land target.
             history = EchoSheetScope.FilterHistory(
                 session, history, RhinoDoc.FromRuntimeSerialNumber(_docSerial));
+            // Never rewind tip after a just-submitted moment (that forced concurrent forks).
+            session.TimelineHead = TimelineTip.MergeAfterRefresh(session.TimelineHead, history);
 
             var viewing = session.ViewingRecordId ?? session.LandedRecordId;
 
