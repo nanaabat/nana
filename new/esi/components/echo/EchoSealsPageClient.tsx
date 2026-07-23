@@ -397,7 +397,13 @@ export function EchoSealsPageClient() {
                           className="esi-echo-seal__input"
                           value={renameValue}
                           onChange={(e) => setRenameValue(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                            e.preventDefault();
+                            if (!busy) void patchSeal({ name: renameValue, note: noteValue || null });
+                          }}
                           disabled={busy}
+                          aria-label="Rename Seal. Enter to save."
                         />
                       </label>
                       <label className="esi-echo-seal__field">
@@ -406,8 +412,14 @@ export function EchoSealsPageClient() {
                           className="esi-echo-seal__input"
                           value={noteValue}
                           onChange={(e) => setNoteValue(e.target.value)}
-                          placeholder="Decision note"
+                          onKeyDown={(e) => {
+                            if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                            e.preventDefault();
+                            if (!busy) void patchSeal({ name: renameValue, note: noteValue || null });
+                          }}
+                          placeholder="Decision note · Enter to save"
                           disabled={busy}
+                          aria-label="Seal why note. Enter to save."
                         />
                       </label>
                       <div className="esi-echo-card__actions">
