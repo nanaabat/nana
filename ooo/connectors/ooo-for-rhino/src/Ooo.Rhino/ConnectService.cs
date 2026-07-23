@@ -77,15 +77,47 @@ public static class ConnectService
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         var envProject = Environment.GetEnvironmentVariable("OOO_PROJECT_ID");
 
-        // Identity priority (strict isolation - a file keeps its OWN project, never inherits another's):
-        //   explicit arg  >  in-file embedded id (path-validated)  >  per-file sidecar
-        //   >  folder vault.json (vault home)  >  same-path session  >  OOO_PROJECT_ID  >  create.
+        // Identity priority (dual-laptop Download / Fork Open Exact):
+        //   explicit arg  >  per-file sidecar (path-validated; fork_rebind wins over parent tip stamp)
+        //   >  in-file embedded id  >  folder vault.json  >  same-path session  >  OOO_PROJECT_ID  >  create.
         string? projectId = null;
         var hasEmbedded = OooDocumentIdentity.TryGetVaultId(doc, out var embeddedId);
+        var hasSidecar = !string.IsNullOrWhiteSpace(doc.Path)
+            && VaultAnchor.TryLoad(doc.Path, out var pathAnchor);
 
         if (!string.IsNullOrWhiteSpace(projectIdOverride))
         {
             projectId = projectIdOverride;
+        }
+        else if (hasSidecar)
+        {
+            projectId = pathAnchor.VaultId;
+            session.EsiProjectId = EsiPlatformClient.EsiProjectIdFromUrl(pathAnchor.EsiProjectUrl);
+            if (!string.IsNullOrWhiteSpace(pathAnchor.TimelineId))
+                session.TimelineId = pathAnchor.TimelineId.Trim();
+            if (!string.IsNullOrWhiteSpace(pathAnchor.KnifeFromHostPath))
+                session.KnifeFromHostPath = pathAnchor.KnifeFromHostPath.Trim();
+            if (!string.IsNullOrWhiteSpace(pathAnchor.KnifeFromRecordId))
+                session.KnifeFromRecordId = pathAnchor.KnifeFromRecordId.Trim();
+            if (!quiet)
+            {
+                var rebind = hasEmbedded
+                    && !string.Equals(embeddedId, pathAnchor.VaultId, StringComparison.Ordinal);
+                RhinoApp.WriteLine(
+                    rebind
+                        ? $"OOO: vault bind beside this file → {BranchService.ShortVaultId(projectId)} "
+                          + "(Fork / Download rebind; tip stamp was a different vault)."
+                        : $"OOO: vault for this file → {BranchService.ShortVaultId(projectId)}");
+                OooLog.Debug(
+                    $"OOO: anchor file → {VaultAnchor.ConfigPathForDocument(doc.Path) ?? VaultAnchor.LegacyConfigPathForDocument(doc.Path)}");
+                if (session.IsKnifedChild)
+                {
+                    RhinoApp.WriteLine(
+                        $"OOO Knife: soft-linked from {System.IO.Path.GetFileName(session.KnifeFromHostPath)} "
+                        + $"(cut {BranchService.ShortRecordId(session.KnifeFromRecordId ?? "")}). "
+                        + "Compare Looking = parent tip; Zip marries back.");
+                }
+            }
         }
         else if (hasEmbedded && EmbeddedIdentityAppliesHere(doc, out _))
         {
@@ -104,31 +136,7 @@ public static class ConnectService
                     + "creating a separate project so the two files' histories stay isolated.");
             }
 
-            if (!string.IsNullOrWhiteSpace(doc.Path) && VaultAnchor.TryLoad(doc.Path, out var anchor))
-            {
-                projectId = anchor.VaultId;
-                session.EsiProjectId = EsiPlatformClient.EsiProjectIdFromUrl(anchor.EsiProjectUrl);
-                if (!string.IsNullOrWhiteSpace(anchor.TimelineId))
-                    session.TimelineId = anchor.TimelineId.Trim();
-                if (!string.IsNullOrWhiteSpace(anchor.KnifeFromHostPath))
-                    session.KnifeFromHostPath = anchor.KnifeFromHostPath.Trim();
-                if (!string.IsNullOrWhiteSpace(anchor.KnifeFromRecordId))
-                    session.KnifeFromRecordId = anchor.KnifeFromRecordId.Trim();
-                if (!quiet)
-                {
-                    RhinoApp.WriteLine($"OOO: vault for this file → {BranchService.ShortVaultId(projectId)}");
-                    OooLog.Debug(
-                        $"OOO: anchor file → {VaultAnchor.ConfigPathForDocument(doc.Path) ?? VaultAnchor.LegacyConfigPathForDocument(doc.Path)}");
-                    if (session.IsKnifedChild)
-                    {
-                        RhinoApp.WriteLine(
-                            $"OOO Knife: soft-linked from {System.IO.Path.GetFileName(session.KnifeFromHostPath)} "
-                            + $"(cut {BranchService.ShortRecordId(session.KnifeFromRecordId ?? "")}). "
-                            + "Compare Looking = parent tip; Zip marries back.");
-                    }
-                }
-            }
-            else if (!string.IsNullOrWhiteSpace(doc.Path)
+            if (!string.IsNullOrWhiteSpace(doc.Path)
                 && VaultHome.TryLoadNearDocument(doc.Path, out var vaultHome))
             {
                 // Folder-linked vault: inherit on open/save when this sheet has no per-file anchor yet.

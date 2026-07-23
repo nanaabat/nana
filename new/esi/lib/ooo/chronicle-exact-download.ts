@@ -1,6 +1,7 @@
 /**
  * Browser helper: download exact CAD for a Chronicle frame (state primary or GOS sheet).
  * Click-time tip-cad readiness is the unlock gate (not stale frame.canDownload).
+ * Also pulls vault-bind companion so Fork / dual-laptop OooConnect can rejoin.
  */
 
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
@@ -19,6 +20,7 @@ export type TipCadLiveReadiness = {
   tip_state_id: string | null;
   tip_filename: string | null;
   project_id: string | null;
+  ooo_vault_id: string | null;
   reason: string;
 };
 
@@ -73,6 +75,7 @@ export async function fetchTipCadReadiness(projectId: string): Promise<TipCadLiv
       tip_state_id: null,
       tip_filename: null,
       project_id: null,
+      ooo_vault_id: null,
       reason: "project_missing",
     };
   }
@@ -88,6 +91,7 @@ export async function fetchTipCadReadiness(projectId: string): Promise<TipCadLiv
       tip_state_id: null,
       tip_filename: null,
       project_id: pid,
+      ooo_vault_id: null,
       reason: res.status === 404 ? "project_missing" : "no_tip_on_project",
     };
   }
@@ -98,12 +102,29 @@ export async function fetchTipCadReadiness(projectId: string): Promise<TipCadLiv
     tip_state_id: tipStateId,
     tip_filename: String(data.tip_filename || data.tipFilename || "").trim() || null,
     project_id: String(data.project_id || data.projectId || pid).trim() || pid,
+    ooo_vault_id:
+      String(data.ooo_vault_id || data.oooVaultId || data.vaultId || "").trim() || null,
     reason: String(data.reason || (tipReady ? "ready" : "no_tip_on_project")),
   };
 }
 
 function openStateDownload(stateId: string) {
   window.open(`/api/states/${stateId}/download`, "_blank", "noopener,noreferrer");
+}
+
+/** Companion vault bind for Fork / dual-laptop OooConnect (place next to the .3dm). */
+function openVaultBindCompanion(stateId: string) {
+  window.open(
+    `/api/states/${stateId}/download?format=vault-bind`,
+    "_blank",
+    "noopener,noreferrer",
+  );
+}
+
+function downloadStateWithVaultBind(stateId: string) {
+  openStateDownload(stateId);
+  // Second file: tip.3dm.ooo.json (browser Downloads). Desk prefers format=json + sidecar write.
+  window.setTimeout(() => openVaultBindCompanion(stateId), 400);
 }
 
 /**
@@ -126,7 +147,7 @@ export async function downloadChronicleExactCad(
   if (frame.canDownload) {
     const stateId = frame.stateId?.trim();
     if (stateId) {
-      openStateDownload(stateId);
+      downloadStateWithVaultBind(stateId);
       return;
     }
   }
@@ -135,7 +156,7 @@ export async function downloadChronicleExactCad(
   if (pid) {
     const readiness = await fetchTipCadReadiness(pid);
     if (readiness.tip_ready && readiness.tip_state_id) {
-      openStateDownload(readiness.tip_state_id);
+      downloadStateWithVaultBind(readiness.tip_state_id);
       return;
     }
     const host = frame.openInCadLabel?.replace(/^Open in\s+/i, "") || "CAD";
@@ -159,5 +180,8 @@ export async function openChronicleInCad(
   const host = frame.openInCadLabel?.replace(/^Open in\s+/i, "") || "your CAD app";
   await downloadChronicleExactCad(frame, projectId);
   const name = frame.downloadFilename || frame.filename || "the CAD file";
-  return `Saved ${name}. Open it in ${host} (Desktop can open the linked folder file for you).`;
+  return (
+    `Saved ${name} plus vault bind (.ooo.json). Keep both in the same folder, open the CAD file, ` +
+    `then OooConnect so this PC rejoins the vault. Desktop writes the .ooo sidecar for you.`
+  );
 }

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getSignedDownloadUrl, getStateById } from "@/lib/db/states";
 import { getProjectById } from "@/lib/db/projects";
+import { resolveVaultBindForProject } from "@/lib/ooo/resolve-vault-bind";
 import {
   isProjectMemorySchemaRelatedError,
   projectMemorySchemaErrorUserMessage,
@@ -9,7 +10,7 @@ import {
 
 export async function GET(
   request: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   const user = await getCurrentUser();
   if (!user) {
@@ -36,14 +37,43 @@ export async function GET(
     if (!signed) {
       return NextResponse.json({ error: "Download not available" }, { status: 404 });
     }
-    // Desktop / clients that need the original CAD filename without following a redirect.
+
+    const vaultBind = await resolveVaultBindForProject(state.project_id).catch(() => null);
+
+    // Desktop / clients that need the original CAD filename + vault bind without a redirect.
     if (url.searchParams.get("format") === "json") {
       return NextResponse.json({
         url: signed.url,
         filename: signed.filename,
         state_id: id,
+        project_id: state.project_id,
+        vault_bind: vaultBind,
+        vaultBind,
       });
     }
+
+    // Companion sidecar for browser Download (fork / dual-laptop OooConnect).
+    if (url.searchParams.get("format") === "vault-bind") {
+      if (!vaultBind) {
+        return NextResponse.json({ error: "Vault bind not available" }, { status: 404 });
+      }
+      const name = String(signed.filename || "tip.3dm").replace(/[/\\]/g, "_");
+      const sidecarName = `${name}.ooo.json`;
+      const body = {
+        ...vaultBind,
+        // host_path filled by Desk / Rhino after save; omit until known.
+        tip_filename: name,
+      };
+      return new NextResponse(JSON.stringify(body, null, 2) + "\n", {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Content-Disposition": `attachment; filename="${sidecarName}"`,
+          "Cache-Control": "no-store",
+        },
+      });
+    }
+
     return NextResponse.redirect(signed.url);
   } catch (e) {
     const raw = e instanceof Error ? e.message : "Failed to create download";

@@ -789,6 +789,15 @@ export async function createProjectFork(
   const copyScope =
     input.copyScope ?? (hasPoint ? "to_point" : "head");
 
+  const { mintOooVaultId, isCoreStyleVaultId } = await import("@/lib/ooo/vault-bind");
+  // Web Explore forks must get a Core-style proj_ id so OooConnect can rejoin the fork vault.
+  // Rhino Open Exact already passes a real child_vault_id from Core clone.
+  const requestedChildVault = input.childVaultId?.trim() || null;
+  const childVaultForCopy =
+    requestedChildVault && isCoreStyleVaultId(requestedChildVault)
+      ? requestedChildVault
+      : mintOooVaultId();
+
   const { copyProjectMemoryForFork } = await import("@/lib/db/fork-copy");
   const fork = await copyProjectMemoryForFork({
     parentProjectId,
@@ -797,10 +806,10 @@ export async function createProjectFork(
     copyScope,
     atStateId: input.atStateId?.trim() || null,
     atEventId: input.atEventId?.trim() || null,
-    childVaultId: input.childVaultId?.trim() || null,
+    childVaultId: childVaultForCopy,
   });
 
-  const childVaultId = fork.child_vault_id ?? input.childVaultId?.trim() ?? created.project.id;
+  const childVaultId = fork.child_vault_id ?? childVaultForCopy;
   const parentVaultId = hostPkg?.parent_vault_id?.trim() || parentOooVaultId;
 
   let forkPackage: ForkPackage | null = null;
@@ -836,6 +845,46 @@ export async function createProjectFork(
   if (pkgErr && !isMissingForkPackageColumn(pkgErr.message)) {
     // Non-fatal for Open Exact (Core already cloned on Rhino); credit may be missing until migration.
     console.warn("fork_package persist:", pkgErr.message);
+  }
+
+  // Child tip pointer so Explore Download unlocks on the fork vault (same CAS tip bytes).
+  if (fork.tip_state_id) {
+    try {
+      const { setProjectTipCadPointer } = await import("@/lib/ooo/tip-cad-pointer");
+      let hash = String(hostPkg?.tip_artifact?.content_hash || "")
+        .replace(/^sha256:/i, "")
+        .trim();
+      let byteSize = Number(hostPkg?.tip_artifact?.byte_length || 0);
+      let tipName = "tip.3dm";
+      if (admin) {
+        const { data: tipFile } = await admin
+          .from("state_files")
+          .select("original_filename, sha256, file_size_bytes")
+          .eq("state_id", fork.tip_state_id)
+          .eq("artifact_role", "primary")
+          .maybeSingle();
+        const row = tipFile as {
+          original_filename?: string;
+          sha256?: string;
+          file_size_bytes?: number;
+        } | null;
+        const n = String(row?.original_filename || "").trim();
+        if (n) tipName = n;
+        if (!hash) hash = String(row?.sha256 || "").replace(/^sha256:/i, "").trim();
+        if (!(byteSize > 0)) byteSize = Number(row?.file_size_bytes || 0);
+      }
+      if (hash && byteSize > 0) {
+        await setProjectTipCadPointer({
+          projectId: created.project.id,
+          stateId: fork.tip_state_id,
+          filename: tipName,
+          sha256: hash,
+          byteSize,
+        });
+      }
+    } catch (tipPtrErr) {
+      console.warn("fork tip pointer:", tipPtrErr);
+    }
   }
 
   const refreshed = await getProjectById(created.project.id, user.id);

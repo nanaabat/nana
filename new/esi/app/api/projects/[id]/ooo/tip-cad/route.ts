@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { getVaultLinkByProjectId } from "@/lib/db/ooo-vault-links";
 import { canOpenPr, canReadProject, getProjectRole } from "@/lib/db/project-access";
 import { hostModelIdFromRequest } from "@/lib/ooo/host-model-pref";
+import { resolveVaultBindForProject } from "@/lib/ooo/resolve-vault-bind";
 import { inspectTipCadReadiness } from "@/lib/ooo/tip-cad-pointer";
 import { uploadTipCadCommit } from "@/lib/ooo/tip-cad-upload";
 
@@ -134,15 +135,22 @@ export async function GET(_request: Request, context: RouteContext) {
     return NextResponse.json({ error: "Project not found" }, { status: 404 });
   }
 
-  const [readiness, link] = await Promise.all([
+  const [readiness, link, vaultBind] = await Promise.all([
     inspectTipCadReadiness(projectId),
     getVaultLinkByProjectId(projectId).catch(() => null),
+    resolveVaultBindForProject(projectId).catch(() => null),
   ]);
-  const oooVaultId = link?.vault_id?.trim() || readiness.ooo_vault_id || null;
+  const oooVaultId =
+    vaultBind?.vault_id?.trim() ||
+    link?.vault_id?.trim() ||
+    readiness.ooo_vault_id ||
+    null;
   return NextResponse.json({
     ok: true,
     ...readiness,
     ooo_vault_id: oooVaultId,
+    vault_bind: vaultBind,
+    vaultBind,
     // Snake + camel for Rhino / Desk clients.
     tipReady: readiness.tip_ready,
     tipStateId: readiness.tip_state_id,

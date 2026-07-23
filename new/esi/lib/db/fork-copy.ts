@@ -11,8 +11,8 @@ export type ForkCopyInput = {
   atStateId?: string | null;
   atEventId?: string | null;
   /**
-   * OOO Core vault id for the child (Rhino Open Exact).
-   * Defaults to childProjectId (Esi id) when omitted.
+   * OOO Core vault id for the child (Rhino Open Exact / Explore fork).
+   * Prefer a Core-style `proj_…` id. Never store an Esi UUID as vault_id.
    */
   childVaultId?: string | null;
 };
@@ -399,7 +399,12 @@ export async function copyProjectMemoryForFork(
       ? String((parentLink as { vault_id: string }).vault_id)
       : null;
 
-  childVaultId = (input.childVaultId?.trim() || input.childProjectId).trim();
+  const requestedChildVault = (input.childVaultId || "").trim();
+  // Never fall back to Esi project UUID as Core vault_id (breaks OooConnect / fork rebind).
+  const { mintOooVaultId, isCoreStyleVaultId } = await import("@/lib/ooo/vault-bind");
+  childVaultId = isCoreStyleVaultId(requestedChildVault)
+    ? requestedChildVault
+    : mintOooVaultId();
   const { error: linkErr } = await admin.from("ooo_vault_links").upsert(
     {
       vault_id: childVaultId,
