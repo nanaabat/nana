@@ -56,3 +56,8 @@ Never use em dashes in product copy. This matrix is for Ops / agent QA after Ech
 ## Related
 
 - Seal naming / Enter-to-Seal keyboard UX: `seal-ux-edge-cases.md`
+- P0 geometry freeze / wrong-sheet History: Echo 1.5.97
+  - Mist tip never auto-Lands
+  - Save never silent-binds folder vault
+  - Sheet scope: never show another sheet's Seals as current
+  - Land refuses mid-command; empty Core pull does not Purge canvas
