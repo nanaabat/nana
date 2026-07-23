@@ -4,7 +4,6 @@
  * after tip-cad commit even when tip is outside a short "latest states" window.
  */
 
-import { getVaultLinkByProjectId } from "@/lib/db/ooo-vault-links";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { designFileKind } from "@/lib/utils/file-kind";
 
@@ -223,14 +222,14 @@ async function backfillFromStateFiles(
 
 export async function inspectTipCadReadiness(projectId: string): Promise<TipCadReadiness> {
   const admin = createSupabaseServiceRoleClient();
-  const link = await getVaultLinkByProjectId(projectId).catch(() => null);
-  const oooVaultId = link?.vault_id?.trim() || null;
+  // ooo_vault_id is filled by the tip-cad API route (server-only vault-link lookup).
+  // Keep this module free of next/headers so Chronicle client can import tipCadBlockedMessage.
 
   if (!admin) {
     return {
       tip_ready: false,
       project_id: projectId,
-      ooo_vault_id: oooVaultId,
+      ooo_vault_id: null,
       tip_state_id: null,
       tip_filename: null,
       tip_sha256: null,
@@ -249,7 +248,7 @@ export async function inspectTipCadReadiness(projectId: string): Promise<TipCadR
     return {
       tip_ready: false,
       project_id: projectId,
-      ooo_vault_id: oooVaultId,
+      ooo_vault_id: null,
       tip_state_id: null,
       tip_filename: null,
       tip_sha256: null,
@@ -264,7 +263,7 @@ export async function inspectTipCadReadiness(projectId: string): Promise<TipCadR
     return {
       tip_ready: false,
       project_id: projectId,
-      ooo_vault_id: oooVaultId,
+      ooo_vault_id: null,
       tip_state_id: null,
       tip_filename: null,
       tip_sha256: null,
@@ -277,7 +276,7 @@ export async function inspectTipCadReadiness(projectId: string): Promise<TipCadR
   return {
     tip_ready: true,
     project_id: projectId,
-    ooo_vault_id: oooVaultId,
+    ooo_vault_id: null,
     tip_state_id: tip.stateId,
     tip_filename: tip.filename,
     tip_sha256: tip.sha256,

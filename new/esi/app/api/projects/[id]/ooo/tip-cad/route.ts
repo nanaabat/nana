@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
+import { getVaultLinkByProjectId } from "@/lib/db/ooo-vault-links";
 import { canOpenPr, canReadProject, getProjectRole } from "@/lib/db/project-access";
 import { hostModelIdFromRequest } from "@/lib/ooo/host-model-pref";
 import { inspectTipCadReadiness } from "@/lib/ooo/tip-cad-pointer";
@@ -133,10 +134,15 @@ export async function GET(_request: Request, context: RouteContext) {
     return NextResponse.json({ error: "Project not found" }, { status: 404 });
   }
 
-  const readiness = await inspectTipCadReadiness(projectId);
+  const [readiness, link] = await Promise.all([
+    inspectTipCadReadiness(projectId),
+    getVaultLinkByProjectId(projectId).catch(() => null),
+  ]);
+  const oooVaultId = link?.vault_id?.trim() || readiness.ooo_vault_id || null;
   return NextResponse.json({
     ok: true,
     ...readiness,
+    ooo_vault_id: oooVaultId,
     // Snake + camel for Rhino / Desk clients.
     tipReady: readiness.tip_ready,
     tipStateId: readiness.tip_state_id,
@@ -145,8 +151,8 @@ export async function GET(_request: Request, context: RouteContext) {
     tipByteSize: readiness.tip_byte_size,
     tipUpdatedAt: readiness.tip_updated_at,
     projectId: readiness.project_id,
-    oooVaultId: readiness.ooo_vault_id,
-    vaultId: readiness.ooo_vault_id,
+    oooVaultId,
+    vaultId: oooVaultId,
   });
 }
 
