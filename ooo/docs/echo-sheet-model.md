@@ -122,3 +122,5 @@ Failure to package tip geometry = Fork fails (no hollow vault).
 6. **Geometry hard lock:** Knife, Zip, Fork, StayOnMain, BranchMerge, BranchExplore never move canvas geometry. Land only on explicit travel. History Vault/Sheet switcher: vault rebinds this sheet (no Land); sheet opens another .3dm in a new Rhino.
 7. **Seal UI hard lock:** Sync paused must not hide Seals. Manual Seal still refreshes the Seals list from local store (Law 4.8).
 8. **AutoSeal opt-in only:** Default off; Interval alone does not enable; explicit On required (Law 4.9).
+
+9. **History panel calm chrome:** Default surface is Seals + Vault/Sheet + Seal/Compare/Land. Setup, More, Branch, Live, and Explore open on demand (progressive disclosure).

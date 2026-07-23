@@ -313,6 +313,48 @@ public partial class HistoryPanel : Panel, IPanel
         Visible = false,
     };
 
+    // Calm UX: progressive disclosure (echo-sheet-model.md). Default = Seals + Seal + Land.
+    private readonly Button _toggleSetup = new()
+    {
+        Text = "▸ Setup",
+        ToolTip = "Esi host, vault Rename / New / Link, and OOO model picker.",
+    };
+    private readonly Button _toggleMore = new()
+    {
+        Text = "▸ More",
+        ToolTip = "AutoSeal, Refresh, sync queue, Knife, Fork, Zip.",
+    };
+    private readonly Button _toggleBranch = new()
+    {
+        Text = "▸ Branch",
+        ToolTip = "Branch switch, Merge, Peek, Promote. Shown when this vault has more than main.",
+        Visible = false,
+    };
+    private readonly Button _toggleLive = new()
+    {
+        Text = "▸ Live",
+        ToolTip = "Mist canvas: presence, open/follow, share tip, checkpoint.",
+        Visible = false,
+    };
+    private readonly Button _toggleExplore = new()
+    {
+        Text = "▸ Explore",
+        ToolTip = "New explore, Return to main, ORWD visual next, brief.",
+        Visible = false,
+    };
+    private StackLayout? _setupPanel;
+    private StackLayout? _morePanel;
+    private StackLayout? _branchPanel;
+    private StackLayout? _mistPanel;
+    private StackLayout? _explorePanel;
+    private StackLayout? _disclosureRow;
+    private bool _setupOpen;
+    private bool _moreOpen;
+    private bool _branchOpen;
+    private bool _liveOpen;
+    private bool _exploreOpen;
+    private bool _branchSectionAvailable;
+
     private bool _suppressPreview;
     private bool _suppressBranch;
     private bool _suppressHostModel;
@@ -366,11 +408,12 @@ public partial class HistoryPanel : Panel, IPanel
 
         _hint = new Label
         {
+            // Kept for ToolTip/source text; not shown in the calm default stack.
             Text = OooRhinoFeature.LandEnabled
-                ? "Vault = many sheets. Pick vault → NewSheet or ExistingSheet (list / LinkSheet). "
-                  + "Seals: left-click Land · right-click Open moments / Rename. AutoSeal seals on a timer."
-                : "Vault = many sheets. This sheet's story as you work. Land ships with OOO_MVP1B=1.",
+                ? "Vault = many sheets. Seals: left-click Land · right-click Open moments / Rename."
+                : "Vault = many sheets. This sheet's story as you work.",
             TextColor = Colors.Gray,
+            Visible = false,
         };
 
 
@@ -505,19 +548,21 @@ public partial class HistoryPanel : Panel, IPanel
 
         var vaultSheetRow = BuildVaultSheetRow();
 
-        var branchRow = new StackLayout
+        _branchPanel = new StackLayout
         {
             Orientation = Orientation.Horizontal,
             Spacing = 6,
             VerticalContentAlignment = VerticalAlignment.Center,
+            Visible = false,
             Items = { new Label { Text = "Branch:" }, _branch, _renameBranch, _mergeBranch, _peekTip, _promoteMain },
         };
 
-        var mistRow = new StackLayout
+        _mistPanel = new StackLayout
         {
             Orientation = Orientation.Horizontal,
             Spacing = 6,
             VerticalContentAlignment = VerticalAlignment.Center,
+            Visible = false,
             Items =
             {
                 _presence, _liveStart, _liveJoin, _liveClaim, _livePublish, _livePoll,
@@ -530,7 +575,7 @@ public partial class HistoryPanel : Panel, IPanel
             Orientation = Orientation.Horizontal,
             Spacing = 8,
             VerticalContentAlignment = VerticalAlignment.Center,
-            Visible = OooRhinoFeature.ExploreEnabled,
+            Visible = false,
             Items = { _newExplore, _returnToMain, _refreshSuggest, _acceptSuggest, _rejectSuggest },
         };
 
@@ -548,42 +593,99 @@ public partial class HistoryPanel : Panel, IPanel
             Orientation = Orientation.Horizontal,
             Spacing = 6,
             VerticalContentAlignment = VerticalAlignment.Center,
-            Visible = OooRhinoFeature.TraceEnabled,
+            Visible = false,
             Items = { _tracePad, _tracePush, _traceFlipOlder, _traceFlipNewer, _traceCarry },
         };
 
-
-
-        var actionRow = new StackLayout
-
+        // Default first viewport: Seal · Compare · Land. Everything else behind More / sections.
+        var primaryRow = new StackLayout
         {
-
             Orientation = Orientation.Horizontal,
-
             Spacing = 8,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            Items = { _sealName, _seal, _compare },
+        };
+        if (OooRhinoFeature.LandEnabled)
+        {
+            primaryRow.Items.Add(_land);
+            primaryRow.Items.Add(_landSaved);
+            primaryRow.Items.Add(_landHead);
+        }
 
+        _morePanel = new StackLayout
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 8,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            Visible = false,
             Items =
             {
-                // Primary verbs first: Seal · AutoSeal · Compare, then sync / Knife / Fork.
-                _sealName, _seal, _autoSeal, _compare,
+                _autoSeal,
                 _compareWorking, _lookSealLabel, _lookSeal, _compareLookParent,
                 _refresh, _retrySync, _clearQueue,
                 _knife, _fork, _zip,
             },
-
         };
 
-        if (OooRhinoFeature.LandEnabled)
-
+        _setupPanel = new StackLayout
         {
+            Orientation = Orientation.Vertical,
+            Spacing = 4,
+            Visible = false,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            Items = { hostModelRow },
+        };
 
-            actionRow.Items.Add(_land);
-            actionRow.Items.Add(_landSaved);
-            actionRow.Items.Add(_landHead);
+        _explorePanel = new StackLayout
+        {
+            Orientation = Orientation.Vertical,
+            Spacing = 4,
+            Visible = false,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            Items =
+            {
+                _forwardRow,
+                briefRow,
+                _suggestHint,
+                _suggestGrid,
+                _traceRow,
+                _traceStatus,
+            },
+        };
 
-        }
+        _disclosureRow = new StackLayout
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 6,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            Items = { _toggleSetup, _toggleMore, _toggleBranch, _toggleLive, _toggleExplore },
+        };
 
-
+        _toggleSetup.Click += (_, _) =>
+        {
+            _setupOpen = !_setupOpen;
+            ApplyCalmDisclosure();
+        };
+        _toggleMore.Click += (_, _) =>
+        {
+            _moreOpen = !_moreOpen;
+            ApplyCalmDisclosure();
+        };
+        _toggleBranch.Click += (_, _) =>
+        {
+            _branchOpen = !_branchOpen;
+            ApplyCalmDisclosure();
+        };
+        _toggleLive.Click += (_, _) =>
+        {
+            _liveOpen = !_liveOpen;
+            ApplyCalmDisclosure();
+        };
+        _toggleExplore.Click += (_, _) =>
+        {
+            _exploreOpen = !_exploreOpen;
+            ApplyCalmDisclosure();
+        };
 
         var historyTabRow = new StackLayout
         {
@@ -591,6 +693,15 @@ public partial class HistoryPanel : Panel, IPanel
             Spacing = 6,
             VerticalContentAlignment = VerticalAlignment.Center,
             Items = { _tabSeals, _tabMoments, _backSeals },
+        };
+
+        var title = new Label
+        {
+            Text = "OOO History",
+            Font = SystemFonts.Bold(),
+            ToolTip = _hint.Text
+                + " Setup = host/vault admin. More = AutoSeal, sync, Knife/Fork/Zip. "
+                + "Live / Explore appear when Mist or ORWD is on.",
         };
 
         // Grid must Expand+Stretch so it gets a bounded height; otherwise StackLayout
@@ -603,34 +714,73 @@ public partial class HistoryPanel : Panel, IPanel
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             Items =
             {
-                new Label { Text = "OOO History · Sheet", Font = SystemFonts.Bold() },
-                _hint,
+                title,
                 historyTabRow,
                 _knifeLink,
                 _compareRoles,
                 _status,
                 vaultSheetRow,
-                hostModelRow,
-                branchRow,
-                mistRow,
-                _forwardRow,
-                briefRow,
-                _traceRow,
-                _traceStatus,
-                _suggestHint,
-                _suggestGrid,
+                _disclosureRow,
+                _setupPanel,
+                _branchPanel,
+                _mistPanel,
+                _explorePanel,
                 new StackLayoutItem(_grid, VerticalAlignment.Stretch) { Expand = true },
-                actionRow,
+                primaryRow,
+                _morePanel,
             },
         };
 
         UpdateHistoryTabChrome();
         UpdateAutoSealChrome();
+        ApplyCalmDisclosure();
 
         HistoryPanelHost.Register(this);
 
         RefreshHistory();
 
+    }
+
+    /// <summary>
+    /// Calm UX progressive disclosure. Default surface: tabs, vault/sheet, grid, Seal/Compare/Land.
+    /// </summary>
+    private void ApplyCalmDisclosure()
+    {
+        var mist = OooRhinoFeature.MistEnabled;
+        var explore =
+            OooRhinoFeature.EchoBranchEnabled
+            || OooRhinoFeature.ForwardEnabled
+            || OooRhinoFeature.TraceEnabled;
+
+        _toggleSetup.Text = _setupOpen ? "▾ Setup" : "▸ Setup";
+        _toggleMore.Text = _moreOpen ? "▾ More" : "▸ More";
+        _toggleBranch.Text = _branchOpen ? "▾ Branch" : "▸ Branch";
+        _toggleLive.Text = _liveOpen ? "▾ Live" : "▸ Live";
+        _toggleExplore.Text = _exploreOpen ? "▾ Explore" : "▸ Explore";
+
+        _toggleBranch.Visible = _branchSectionAvailable;
+        _toggleLive.Visible = mist;
+        _toggleExplore.Visible = explore;
+
+        SetVaultSetupExpanded(_setupOpen);
+        if (_setupPanel is not null)
+            _setupPanel.Visible = _setupOpen;
+        if (_morePanel is not null)
+            _morePanel.Visible = _moreOpen;
+        if (_branchPanel is not null)
+            _branchPanel.Visible = _branchOpen && _branchSectionAvailable;
+        if (_mistPanel is not null)
+            _mistPanel.Visible = _liveOpen && mist;
+        if (_explorePanel is not null)
+            _explorePanel.Visible = _exploreOpen && explore;
+
+        // Nested ORWD/Trace chrome still respects model gates when Explore is open.
+        if (_forwardRow is not null)
+        {
+            _forwardRow.Visible =
+                _exploreOpen
+                && (OooRhinoFeature.EchoBranchEnabled || OooRhinoFeature.ForwardEnabled);
+        }
     }
 
 
@@ -1564,6 +1714,12 @@ public partial class HistoryPanel : Panel, IPanel
             && !string.IsNullOrEmpty(session.KnifeFromRecordId);
         _compareRoles.Visible = session.CompareActive;
         // Seal picker stays available with or without Compare (Law 3.6).
+        // When Compare is on, open More so Look Seal / Back to Working are reachable.
+        if (session.CompareActive && !_moreOpen)
+        {
+            _moreOpen = true;
+            ApplyCalmDisclosure();
+        }
         PopulateLookSeals(session);
         if (!session.CompareActive)
         {
@@ -1827,6 +1983,7 @@ public partial class HistoryPanel : Panel, IPanel
             }
 
             _branch.SelectedKey = session.TimelineId;
+            _branchSectionAvailable = tree.Count > 1;
             _branch.Visible = tree.Count > 1;
             _renameBranch.Visible = tree.Count > 1;
             _renameBranch.Enabled = !TimelineFamily.IsRoot(session.TimelineId);
@@ -1837,6 +1994,7 @@ public partial class HistoryPanel : Panel, IPanel
             _peekTip.Enabled = tree.Count > 0;
             _promoteMain.Visible = tree.Count > 1;
             UpdatePromoteEnabled(session);
+            ApplyCalmDisclosure();
             if (OooRhinoFeature.EchoBranchEnabled)
             {
                 _newExplore.Enabled = !string.IsNullOrEmpty(session.ProjectId)
@@ -3453,11 +3611,10 @@ public partial class HistoryPanel : Panel, IPanel
         _land.Visible = OooRhinoFeature.LandEnabled;
         _landSaved.Visible = OooRhinoFeature.LandEnabled;
         _land.Enabled = OooRhinoFeature.LandEnabled;
-        if (_forwardRow is not null)
-            _forwardRow.Visible = explore;
 
         UpdateTraceChrome(DocumentSession.ForDocument(_docSerial), stack: null);
 
+        // Individual Mist buttons stay model-gated; Live panel visibility is disclosure-driven.
         _presence.Visible = mist;
         _liveStart.Visible = mist;
         _liveJoin.Visible = mist;
@@ -3469,6 +3626,8 @@ public partial class HistoryPanel : Panel, IPanel
         _liveCheckpoint.Visible = mist;
         _linkPart.Visible = mist;
         _editPart.Visible = mist;
+
+        ApplyCalmDisclosure();
 
         var session = DocumentSession.ForDocument(_docSerial);
         if (explore && !string.IsNullOrEmpty(session.ProjectId))

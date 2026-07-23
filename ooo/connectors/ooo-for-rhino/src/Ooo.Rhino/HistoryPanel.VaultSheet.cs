@@ -57,6 +57,9 @@ public partial class HistoryPanel
     private static List<(string Id, string Title)> _linkedVaultCache = new();
     private static DateTime _linkedVaultCacheAt = DateTime.MinValue;
 
+    private StackLayout? _vaultSetupExtras;
+    private StackLayout? _vaultPrimaryRow;
+
     private StackLayout BuildVaultSheetRow()
     {
         _esiHost.SelectedKeyChanged += (_, _) => OnEsiHostChanged();
@@ -66,18 +69,9 @@ public partial class HistoryPanel
         _vaultNew.Click += (_, _) => OnVaultNew();
         _vaultLink.Click += (_, _) => OnVaultLink();
         PopulateEsiHostDropDown();
-        var hostRow = new StackLayout
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = 6,
-            VerticalContentAlignment = VerticalAlignment.Center,
-            Items =
-            {
-                new Label { Text = "Esi host:" },
-                _esiHost,
-            },
-        };
-        var vaultRow = new StackLayout
+
+        // Calm default: Vault + Sheet only. Host / Rename / New / Link live under Setup.
+        _vaultPrimaryRow = new StackLayout
         {
             Orientation = Orientation.Horizontal,
             Spacing = 6,
@@ -86,11 +80,32 @@ public partial class HistoryPanel
             {
                 new Label { Text = "Vault:" },
                 _vault,
-                _vaultRename,
-                _vaultNew,
-                _vaultLink,
                 new Label { Text = "Sheet:" },
                 _sheet,
+            },
+        };
+        _vaultSetupExtras = new StackLayout
+        {
+            Orientation = Orientation.Vertical,
+            Spacing = 4,
+            Visible = false,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            Items =
+            {
+                new StackLayout
+                {
+                    Orientation = Orientation.Horizontal,
+                    Spacing = 6,
+                    VerticalContentAlignment = VerticalAlignment.Center,
+                    Items =
+                    {
+                        new Label { Text = "Esi host:" },
+                        _esiHost,
+                        _vaultRename,
+                        _vaultNew,
+                        _vaultLink,
+                    },
+                },
             },
         };
         return new StackLayout
@@ -98,8 +113,14 @@ public partial class HistoryPanel
             Orientation = Orientation.Vertical,
             Spacing = 4,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            Items = { hostRow, vaultRow },
+            Items = { _vaultPrimaryRow, _vaultSetupExtras },
         };
+    }
+
+    private void SetVaultSetupExpanded(bool open)
+    {
+        if (_vaultSetupExtras is not null)
+            _vaultSetupExtras.Visible = open;
     }
 
     private void PopulateEsiHostDropDown()
