@@ -1555,6 +1555,20 @@ function chronicleFrameCanDownload(frame) {
   return Boolean(frame?.canDownload) || Boolean(gosMomentIdFromFrame(frame));
 }
 
+/** Same repair as web: tip uploads used vault titles without .3dm (Windows Type: File). */
+function ensureDeskCadFilename(name, fallback = "tip.3dm") {
+  let base = String(name || "")
+    .trim()
+    .replace(/[/\\?%*:|"<>]/g, "_")
+    .replace(/^\/+/, "")
+    .replace(/\\/g, "/")
+    .split("/")
+    .pop();
+  if (!base || base === "." || base === "..") base = fallback;
+  if (!/\.[a-z0-9]{2,8}$/i.test(base)) base = `${base}.3dm`;
+  return base;
+}
+
 function chronicleOpenInCadLabel(frame) {
   return String(frame?.openInCadLabel || "").trim() || "Open in CAD";
 }
@@ -1946,7 +1960,7 @@ async function writeOooVaultAnchorBesideFile(fullPath, oooVaultId, esiProjectId,
   return Boolean(write?.ok);
 }
 
-/** Download exact Chronicle CAD into the linked folder; optionally open in the OS/CAD host. */
+/** Download exact Chronicle CAD into the linked folder (or Downloads); optionally open in CAD. */
 async function handleChronicleOpenExactCad(frame, options = {}) {
   const openAfter = options.openAfter !== false;
   const el = $("commitStatus");
@@ -1962,49 +1976,69 @@ async function handleChronicleOpenExactCad(frame, options = {}) {
     });
     return;
   }
-  if (frame?.downloadKind === "state_primary" || frame?.canDownload) {
-    const tipStateId = String(frame?.stateId || "").trim();
-    const name = String(frame?.downloadFilename || frame?.filename || "tip.cad").trim();
-    if (el) el.textContent = openAfter ? `Opening ${name}…` : `Downloading ${name}…`;
-    const ok = await openForkTipCad(pid, tipStateId, name, { openAfter });
-    if (ok) {
-      if (el) {
-        el.textContent = openAfter
-          ? `Opened ${name} in CAD from the linked folder.`
-          : `Saved ${name} into the linked folder.`;
-      }
-      appendCommitActivityLine(`${openAfter ? "Opened" : "Downloaded"} Chronicle CAD: ${name}`);
+
+  const finishOk = (savedName) => {
+    const name = ensureDeskCadFilename(savedName || "tip.3dm");
+    const where = getVaultLinkedPath(pid) ? "the linked folder" : "Downloads/ESI Chronicle";
+    if (el) {
+      el.textContent = openAfter
+        ? `Opened ${name} in CAD from ${where}.`
+        : `Saved ${name} into ${where}.`;
+    }
+    appendCommitActivityLine(
+      `${openAfter ? "Opened" : "Downloaded"} Chronicle CAD: ${name} (${where})`,
+    );
+  };
+
+  // Prefer frame state when it looks like a real tip download; else click-time tip-cad.
+  const frameStateId = String(frame?.stateId || "").trim();
+  const frameLooksDownloadable =
+    (frame?.downloadKind === "state_primary" || frame?.canDownload) &&
+    frameStateId &&
+    !frameStateId.startsWith("gos:") &&
+    !frameStateId.startsWith("local");
+
+  if (frameLooksDownloadable) {
+    const hint = ensureDeskCadFilename(
+      frame?.downloadFilename || frame?.filename || "tip.3dm",
+    );
+    if (el) el.textContent = openAfter ? `Opening ${hint}…` : `Downloading ${hint}…`;
+    const saved = await openForkTipCad(pid, frameStateId, hint, {
+      openAfter,
+      downloadsSubdir: "ESI Chronicle",
+    });
+    if (saved) {
+      finishOk(saved);
       return;
     }
-    if (el) el.textContent = "Could not save exact CAD. Link a vault folder, then try again.";
-    return;
   }
 
   // Click-time tip readiness: unlock even when Studio enricher left canDownload false.
   if (el) el.textContent = "Checking exact CAD on this vault…";
   const readiness = await fetchTipCadReadinessForProject(pid);
   if (readiness?.tipReady && readiness.tipStateId) {
-    const name = String(
+    const hint = ensureDeskCadFilename(
       readiness.tipFilename || frame?.downloadFilename || frame?.filename || "tip.3dm",
-    ).trim();
-    if (el) el.textContent = openAfter ? `Opening ${name}…` : `Downloading ${name}…`;
-    const ok = await openForkTipCad(pid, readiness.tipStateId, name, { openAfter });
-    if (ok) {
-      if (el) {
-        el.textContent = openAfter
-          ? `Opened ${name} in CAD from the linked folder.`
-          : `Saved ${name} into the linked folder.`;
-      }
-      appendCommitActivityLine(`${openAfter ? "Opened" : "Downloaded"} Chronicle tip CAD: ${name}`);
+    );
+    if (el) el.textContent = openAfter ? `Opening ${hint}…` : `Downloading ${hint}…`;
+    const saved = await openForkTipCad(pid, readiness.tipStateId, hint, {
+      openAfter,
+      downloadsSubdir: "ESI Chronicle",
+    });
+    if (saved) {
+      finishOk(saved);
       return;
     }
-    if (el) el.textContent = "Could not save exact CAD. Link a vault folder, then try again.";
+    if (el) {
+      el.textContent =
+        "Could not save exact CAD. Link a vault folder, or allow Downloads, then try again.";
+    }
     return;
   }
 
   if (el) {
     el.textContent =
-      "No exact file on Desk yet. In Rhino (Echo 1.5.96+): Seal once, wait for Chronicle ready (file + still), then refresh Chronicle.";
+      "No exact file on Desk yet. In Rhino (Echo 1.5.98+): Seal once, wait for Chronicle ready (file + still), then refresh Chronicle.";
   }
 }
 
@@ -2534,7 +2568,7 @@ let vaultQuickAddrMode = "name";
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
 /** Keep in sync with package.json · fallback when IPC version is unavailable. */
-const DESK_PACKAGE_VERSION = "0.7.96";
+const DESK_PACKAGE_VERSION = "0.7.97";
 const LS_DESK_WHATS_NEW = "esi.desk.whatsNewSeenVersion";
 /** @type {"update"|"whatsnew"|null} */
 let deskAnnounceMode = null;
@@ -7518,16 +7552,20 @@ function renderSheetChronicleMachine(projectId) {
     </div>`;
 
   const chronicleActionsHtml = (activeFrame) => {
-    const openCad =
-      chronicleFrameCanDownload(activeFrame) || activeFrame?.canOpenInCad
-        ? `<button type="button" class="desk-tm__action desk-tm__action--primary" data-desk-tm-open-cad="1" title="Save the exact host file into the linked folder and open it in CAD">
+    // Always show Download / Open in CAD (same click-time tip-cad gate as web).
+    // Hiding them when canDownload was stale made Desk look broken after Seal.
+    const fileHint = escapeHtml(
+      ensureDeskCadFilename(
+        activeFrame?.downloadFilename || activeFrame?.filename || "tip.3dm",
+      ),
+    );
+    const openCad = activeFrame
+      ? `<button type="button" class="desk-tm__action desk-tm__action--primary" data-desk-tm-open-cad="1" title="Save ${fileHint} into the linked folder (or Downloads) and open it in CAD">
             <span class="desk-tm__action-label">${escapeHtml(chronicleOpenInCadLabel(activeFrame))}</span>
           </button>`
-        : "";
-    const downloadExact = chronicleFrameCanDownload(activeFrame)
-      ? `<button type="button" class="desk-tm__action" data-desk-tm-download-cad="1" title="Save the exact host file (${escapeHtml(
-          String(activeFrame.downloadFilename || activeFrame.filename || "CAD")
-        )}) into the linked folder">
+      : "";
+    const downloadExact = activeFrame
+      ? `<button type="button" class="desk-tm__action" data-desk-tm-download-cad="1" title="Save ${fileHint} into the linked folder or Downloads/ESI Chronicle">
             <span class="desk-tm__action-label">Download exact</span>
           </button>`
       : "";
@@ -11528,35 +11566,42 @@ function hideVaultForkModal() {
   $("vaultForkModal")?.classList.add("hidden");
 }
 
+/**
+ * Save tip CAD beside the vault (or Downloads), write vault bind, optionally open in CAD.
+ * @returns {Promise<string|null>} saved filename on success
+ */
 async function openForkTipCad(projectId, tipStateId, filenameHint, options = {}) {
   const openAfter = options.openAfter !== false;
-  if (!tipStateId) return false;
+  const downloadsSubdir = String(options.downloadsSubdir || "ESI Forks").trim() || "ESI Forks";
+  if (!tipStateId) return null;
   const canWriteFolder = Boolean(window.esiDesktopApi?.writeBinaryFileInFolder);
   const canWriteDownloads = Boolean(window.esiDesktopApi?.writeBinaryFileToDownloads);
-  if (!canWriteFolder && !canWriteDownloads) return false;
+  if (!canWriteFolder && !canWriteDownloads) return null;
   try {
     let name = String(filenameHint || "").trim();
     let downloadUrl = null;
     let vaultBindFromDownload = null;
-    const metaRes = await apiFetch(`/api/states/${tipStateId}/download?format=json`, {
-      method: "GET",
-    });
+    const metaRes = await apiFetch(
+      `/api/states/${encodeURIComponent(tipStateId)}/download?format=json`,
+      { method: "GET" },
+    );
     if (metaRes.ok) {
       const meta = await metaRes.json().catch(() => ({}));
       if (meta?.url) downloadUrl = String(meta.url);
-      if (!name && meta?.filename) name = String(meta.filename).trim();
+      // Prefer server-repaired filename (BAA → BAA.3dm) over stale frame hint.
+      if (meta?.filename) name = String(meta.filename).trim();
       vaultBindFromDownload = meta?.vault_bind || meta?.vaultBind || null;
     }
     const res = downloadUrl
       ? await fetch(downloadUrl)
-      : await apiFetch(`/api/states/${tipStateId}/download`, { method: "GET", redirect: "follow" });
-    if (!res.ok) return false;
+      : await apiFetch(`/api/states/${encodeURIComponent(tipStateId)}/download`, {
+          method: "GET",
+          redirect: "follow",
+        });
+    if (!res.ok) return null;
     const buf = new Uint8Array(await res.arrayBuffer());
-    if (!buf.byteLength) return false;
-    if (!name) {
-      name = String(res.url || "").toLowerCase().includes(".3dm") ? "fork-tip.3dm" : "fork-tip.bin";
-    }
-    name = name.replace(/^\/+/, "").replace(/\\/g, "/").split("/").pop() || "fork-tip.bin";
+    if (!buf.byteLength) return null;
+    name = ensureDeskCadFilename(name || filenameHint || "tip.3dm");
     const b64 = uint8ToBase64(buf);
     const folderPath = getVaultLinkedPath(projectId);
     let write = null;
@@ -11573,10 +11618,10 @@ async function openForkTipCad(projectId, tipStateId, filenameHint, options = {})
         filename: name,
         base64: b64,
         overwrite: true,
-        subdir: "ESI Forks",
+        subdir: downloadsSubdir,
       });
     }
-    if (!write?.ok) return false;
+    if (!write?.ok) return null;
     const full = write.filePath || write.fullPath || write.path || null;
     // Dual-laptop / Fork: write vault anchor beside tip so Rhino OooConnect rejoins the right vault.
     if (full) {
@@ -11598,9 +11643,9 @@ async function openForkTipCad(projectId, tipStateId, filenameHint, options = {})
     if (openAfter && full && window.esiDesktopApi?.openPathInShell) {
       await window.esiDesktopApi.openPathInShell({ targetPath: full }).catch(() => null);
     }
-    return true;
+    return name;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -11661,11 +11706,14 @@ async function submitVaultForkModal() {
     if (newProjectId) {
       selectWebProject(newProjectId);
       if (tipId) {
-        const opened = await openForkTipCad(newProjectId, tipId, tipName);
+        const opened = await openForkTipCad(newProjectId, tipId, tipName, {
+          openAfter: true,
+          downloadsSubdir: "ESI Forks",
+        });
         if (commitStatus) {
           commitStatus.textContent = opened
-            ? `Vault forked with ${n}. Tip CAD opened (linked folder or Downloads/ESI Forks).`
-            : `Vault forked with ${n}. Tip CAD download failed; open the tip from Chronicle.`;
+            ? `Vault forked with ${n}. Opened ${opened} (linked folder or Downloads/ESI Forks).`
+            : `Vault forked with ${n}. Tip CAD download failed; use Download exact on Chronicle.`;
         }
       }
     } else renderCenterStage();
