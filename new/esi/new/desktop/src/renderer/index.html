@@ -7561,11 +7561,17 @@
         background: rgba(212, 168, 75, 0.14);
       }
       .vault-team-chat-msg__chronicle-thumb {
-        width: 40px;
-        height: 30px;
+        width: 48px;
+        height: 36px;
         object-fit: cover;
         border-radius: 4px;
         background: #111;
+        flex-shrink: 0;
+      }
+      .vault-team-chat-msg__chronicle-thumb--empty {
+        display: inline-block;
+        border: 1px dashed rgba(121, 184, 255, 0.28);
+        background: rgba(121, 184, 255, 0.06);
       }
       .vault-team-chat-msg__seal-mark {
         flex-shrink: 0;
@@ -7579,6 +7585,12 @@
         font-size: 13px;
         line-height: 1;
       }
+      .vault-team-chat-msg__chronicle-copy {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
       .vault-team-chat-msg__chronicle-label,
       .vault-team-chat-msg__seal-label {
         font-size: 11px;
@@ -7587,6 +7599,13 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+      }
+      .vault-team-chat-msg__chronicle-jump {
+        font-size: 10px;
+        color: var(--dim);
+      }
+      .vault-team-chat-msg__chronicle:hover .vault-team-chat-msg__chronicle-jump {
+        color: #cde4ff;
       }
       .vault-team-chat-msg__seal-label {
         color: #e8c97a;
