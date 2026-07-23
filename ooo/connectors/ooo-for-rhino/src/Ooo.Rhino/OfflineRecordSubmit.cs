@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using Ooo.Client;
+using Rhino;
 
 namespace Ooo.Rhino;
 
@@ -30,8 +31,19 @@ internal static class OfflineRecordSubmit
     {
         // Hard rule: never GetAwaiter().GetResult() SubmitRecord on the modeling path.
         _ = client;
+        ReturnSoloToWriteTimeline(session, "capture");
         var timelineId = session.TimelineId ?? "tl_main";
+        // Prefer remapped Core ids so flush does not submit stale local predecessors (ADR-006).
         var predecessor = session.TimelineHead;
+        if (!string.IsNullOrWhiteSpace(predecessor))
+        {
+            var resolved = IdRemapStore.ResolveRecord(projectId, predecessor!);
+            if (!string.Equals(resolved, predecessor, StringComparison.Ordinal))
+            {
+                predecessor = resolved;
+                session.TimelineHead = resolved;
+            }
+        }
         var reason = CoreWatchService.IsCoreDown
             ? "core unreachable"
             : "modeling_zero_lag";
@@ -45,15 +57,35 @@ internal static class OfflineRecordSubmit
     }
 
     /// <summary>
-    /// Solo Echo must stay on main (or the branch the user chose). Auto-fork only for Mist live
-    /// or when already writing on a concurrent line.
+    /// Only Mist live may adopt Core ADR-006 <c>tl_concurrent_*</c> forks.
+    /// Solo Seal / modeling / Land must stay on main (or an intentional Knife / Explore / Time Machine branch).
     /// </summary>
-    internal static bool ShouldAcceptConcurrentFork(DocumentSession session)
+    internal static bool ShouldAcceptConcurrentFork(DocumentSession session) =>
+        !string.IsNullOrEmpty(session.MistLiveSessionId);
+
+    internal static bool IsAutoConcurrentTimeline(string? timelineId) =>
+        !string.IsNullOrEmpty(timelineId)
+        && timelineId!.StartsWith("tl_concurrent_", StringComparison.Ordinal);
+
+    /// <summary>
+    /// Solo hard lock: leave surprise ADR-006 forks. Intentional branches use Knife / Explore / Time Machine.
+    /// </summary>
+    internal static void ReturnSoloToWriteTimeline(DocumentSession session, string reason)
     {
-        if (!string.IsNullOrEmpty(session.MistLiveSessionId))
-            return true;
-        var tl = session.TimelineId ?? "";
-        return tl.StartsWith("tl_concurrent_", StringComparison.Ordinal);
+        if (ShouldAcceptConcurrentFork(session)) return;
+        if (!IsAutoConcurrentTimeline(session.TimelineId)) return;
+
+        var from = session.TimelineId;
+        session.TimelineId = TimelineFamily.RootTimelineId;
+        RhinoApp.WriteLine(
+            $"OOO: returned to main from auto fork {from?.Replace("tl_", "")} ({reason}). "
+            + "Ordinary Seal / modeling never creates concurrent branches.");
+        EsiPlatformClient.EmitFireAndForget("offline.concurrent_fork_solo_return", new Dictionary<string, object>
+        {
+            ["vault_id"] = session.ProjectId ?? "",
+            ["from_timeline"] = from ?? "",
+            ["reason"] = reason,
+        });
     }
 
     private static void EmitEnqueued(string vaultId, string recordId, string reason)

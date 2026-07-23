@@ -5,6 +5,7 @@ namespace Ooo.Rhino;
 
 /// <summary>
 /// Hard lock: Seal / Knife / Zip / Fork / Time Machine merge modes never rebuild canvas.
+/// SoftSeal / Seal capture ground truth only (Idle) and must never Land or mutate the doc.
 /// Only explicit History travel (Open moments, Land here, Return to latest, Compare Looking
 /// when Looking differs from Working) may call Land.
 /// </summary>

@@ -195,6 +195,61 @@ public static class CaptureJournal
         }
     }
 
+    /// <summary>
+    /// Solo concurrent rebase: replace a pending item with a fresh id + tip predecessor
+    /// so the next flush can land on the write timeline (not tl_concurrent_*).
+    /// </summary>
+    public static void ReplacePayload(
+        string vaultId,
+        string oldRecordId,
+        string newRecordId,
+        string timelineId,
+        string? predecessor,
+        JsonElement payload)
+    {
+        if (string.IsNullOrWhiteSpace(vaultId)
+            || string.IsNullOrWhiteSpace(oldRecordId)
+            || string.IsNullOrWhiteSpace(newRecordId))
+            return;
+
+        lock (Gate)
+        {
+            var path = PathForVault(vaultId);
+            var existing = ReadAllUnlocked(path);
+            var changed = false;
+            foreach (var item in existing)
+            {
+                if (!string.Equals(item.RecordId, oldRecordId, StringComparison.Ordinal))
+                    continue;
+                item.RecordId = newRecordId;
+                item.TimelineId = string.IsNullOrWhiteSpace(timelineId) ? item.TimelineId : timelineId;
+                item.Predecessor = predecessor;
+                item.PayloadJson = payload.GetRawText();
+                item.NextRetryUtc = null;
+                item.LastError = "solo rebase rewrite";
+                changed = true;
+            }
+
+            if (changed)
+            {
+                // Pending followers that pointed at the old local id must follow the rewrite.
+                foreach (var item in existing)
+                {
+                    if (string.Equals(item.Predecessor, oldRecordId, StringComparison.Ordinal))
+                        item.Predecessor = newRecordId;
+                    if (!string.IsNullOrEmpty(item.PayloadJson)
+                        && item.PayloadJson.IndexOf(oldRecordId, StringComparison.Ordinal) >= 0
+                        && !string.Equals(item.RecordId, newRecordId, StringComparison.Ordinal))
+                    {
+                        item.PayloadJson = item.PayloadJson.Replace(oldRecordId, newRecordId);
+                    }
+                }
+
+                RewriteUnlocked(path, existing);
+            }
+        }
+    }
+
     /// <summary>Rewrite predecessor / payload id after a local record was remapped on flush.</summary>
     public static void RemapPendingReferences(string vaultId, string oldRecordId, string newRecordId)
     {

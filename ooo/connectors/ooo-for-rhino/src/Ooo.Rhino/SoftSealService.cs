@@ -112,18 +112,14 @@ internal static class SoftSealService
             pinStatus,
             coreMarkerId);
 
-        // Land must work immediately on this Seal tip (even before journal flush / Idle GT).
+        // HARD LOCK: Seal never Lands / rebuilds canvas. Capture ground truth on Idle only
+        // (modeling zero-lag + geometry hard lock). LandWarm prefetches for snappy left-click Land.
         if (doc is not null && OooRhinoPlugin.Instance.Client is not null)
         {
-            try
-            {
-                SelfLearnService.CaptureGroundTruth(
-                    doc, session, OooRhinoPlugin.Instance.Client, recordId);
-            }
-            catch
-            {
-                // best-effort; Land will retry capture if tip-like
-            }
+            PostRecordWorkService.ScheduleAfterQueuedCapture(
+                doc, session, OooRhinoPlugin.Instance.Client, recordId);
+            LandWarmService.ScheduleAfterSeal(
+                doc, session, OooRhinoPlugin.Instance.Client, recordId);
         }
 
         // Background tip mirror for Chronicle Download (disk read, or Idle temp export if Untitled).

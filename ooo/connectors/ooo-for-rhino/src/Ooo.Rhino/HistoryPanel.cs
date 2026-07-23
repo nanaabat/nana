@@ -1036,14 +1036,15 @@ public partial class HistoryPanel : Panel, IPanel
         var session = DocumentSession.ForDocument(_docSerial);
         _historyTab = HistoryTabKind.Seals;
         _sealFocusTipId = null;
+        // Highlight under suppress only. Never preview-Land the tip after Seal
+        // (geometry hard lock: canvas already is this moment).
         _pendingSelectSealId = recordId;
         ResumeWorkingCapture(session);
         UpdateHistoryTabChrome();
         UpdateAutoSealChrome();
         RefreshHistory();
-        // HighlightRow can fire Selected after _suppressPreview clears and preview-Land
-        // the Seal tip. Clear sticky again so the next Extrude is Working, not Time Machine.
         ResumeWorkingCapture(session);
+        session.ViewingRecordId = recordId;
         _status.Text =
             $"Seal \"{name}\" - on Seals list. Geometry unchanged ({GeometryLock.Rule}).";
     }
@@ -1738,6 +1739,13 @@ public partial class HistoryPanel : Panel, IPanel
                 .ToDictionary(t => t.Id, t => t.Head ?? "", StringComparer.Ordinal);
             var ids = tipHeadById.Keys.ToList();
             if (ids.Count == 0) ids.Add(TimelineFamily.RootTimelineId);
+            // Solo: hide ADR-006 auto forks so surprise concurrent_* never appears as a branch.
+            // Mist live may still see/reconcile them.
+            if (!OfflineRecordSubmit.ShouldAcceptConcurrentFork(session))
+            {
+                ids.RemoveAll(OfflineRecordSubmit.IsAutoConcurrentTimeline);
+                OfflineRecordSubmit.ReturnSoloToWriteTimeline(session, "branch_list");
+            }
             if (!ids.Contains(session.TimelineId)) ids.Add(session.TimelineId);
 
             foreach (var entry in BranchRegistry.ForProject(session.ProjectId!))
@@ -1745,6 +1753,8 @@ public partial class HistoryPanel : Panel, IPanel
                 if (!ids.Contains(entry.TimelineId))
                     ids.Add(entry.TimelineId);
             }
+            if (!OfflineRecordSubmit.ShouldAcceptConcurrentFork(session))
+                ids.RemoveAll(OfflineRecordSubmit.IsAutoConcurrentTimeline);
 
             var tree = TimelineFamily.OrderedTree(session.ProjectId!, ids);
             var tipActorById = LoadTipActors(client, session.ProjectId!, tipHeadById, session.Actor);
@@ -3886,8 +3896,8 @@ public partial class HistoryPanel : Panel, IPanel
             }
         }
 
-        if (rows.Count == 0)
-        {
+                if (rows.Count == 0)
+            {
             rows.Add(new HistoryRow
             {
                 RecordId = tip,
@@ -3896,6 +3906,18 @@ public partial class HistoryPanel : Panel, IPanel
                 Actor = "",
                 Kind = HistoryRowKind.Working,
             });
+        }
+
+        // Background warm so left-click Land on Seals is snappy (Idle only).
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        var client = OooRhinoPlugin.Instance?.Client;
+        if (doc is not null && client is not null)
+        {
+            LandWarmService.ScheduleSealTips(
+                doc,
+                session,
+                client,
+                rows.Select(r => r.RecordId));
         }
 
         return rows;
