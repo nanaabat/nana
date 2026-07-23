@@ -29,6 +29,10 @@ public static class DisconnectService
         session.ViewingRecordId = null;
         session.SyncedRecordId = null;
         session.ConnectedDocumentPath = null;
+        session.EchoSheetId = null;
+        session.EchoSheetPath = null;
+        session.IsNewSheetBind = false;
+        session.SheetHistoryExclusiveAfter = null;
         session.HistoryPreviewActive = false;
 
         if (!quiet)

@@ -901,11 +901,25 @@ public partial class HistoryPanel : Panel, IPanel
                 // Same merged history the Moments grid uses (local + Core).
                 var hist = RecoverHistory.LoadMerged(
                     plugin.Client, session.ProjectId!, session.TimelineId);
+                hist = EchoSheetScope.FilterHistory(
+                    session, hist, RhinoDoc.FromRuntimeSerialNumber(_docSerial));
+                var docSpan = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
                 spanN = isWorking
                     ? SealSpan.RecordIdsUnsealedWorking(
-                        session.ProjectId!, session.TimelineId, landId, hist.Entries).Count
+                        session.ProjectId!,
+                        session.TimelineId,
+                        landId,
+                        hist.Entries,
+                        sheetScoped: true,
+                        session,
+                        docSpan).Count
                     : SealSpan.RecordIdsLeadingToTip(
-                        session.ProjectId!, landId, hist.Entries).Count;
+                        session.ProjectId!,
+                        landId,
+                        hist.Entries,
+                        sheetScoped: true,
+                        session,
+                        docSpan).Count;
             }
         }
         catch { /* status only */ }
@@ -991,8 +1005,16 @@ public partial class HistoryPanel : Panel, IPanel
             {
                 var hist = RecoverHistory.LoadMerged(
                     plugin.Client, session.ProjectId!, session.TimelineId);
+                hist = EchoSheetScope.FilterHistory(
+                    session, hist, RhinoDoc.FromRuntimeSerialNumber(_docSerial));
                 working = SealSpan.RecordIdsUnsealedWorking(
-                    session.ProjectId!, session.TimelineId, recordId!, hist.Entries).ToArray();
+                    session.ProjectId!,
+                    session.TimelineId,
+                    recordId!,
+                    hist.Entries,
+                    sheetScoped: true,
+                    session,
+                    RhinoDoc.FromRuntimeSerialNumber(_docSerial)).ToArray();
             }
             catch { /* status only */ }
 
@@ -1331,7 +1353,7 @@ public partial class HistoryPanel : Panel, IPanel
                 return;
             }
 
-            var seals = SealStore.ForProject(session.ProjectId!);
+            var seals = EchoSheetScope.SealsForActiveSheet(session);
             var showKnifeParent = session.IsKnifedChild && !string.IsNullOrEmpty(session.KnifeFromRecordId);
             if (seals.Count == 0 && !showKnifeParent && !session.CompareActive)
             {
@@ -2924,6 +2946,8 @@ public partial class HistoryPanel : Panel, IPanel
                     history = RecoverHistory.LoadMerged(
                         plugin.Client, session.ProjectId!, session.TimelineId);
                     session.TimelineHead = TimelineTip.MergeAfterRefresh(session.TimelineHead, history);
+                    history = EchoSheetScope.FilterHistory(
+                        session, history, RhinoDoc.FromRuntimeSerialNumber(_docSerial));
                 }
                 catch
                 {
@@ -2941,7 +2965,7 @@ public partial class HistoryPanel : Panel, IPanel
                         _grid.DataStore = BuildSealListRows(session, history);
                     else
                     {
-                        // Moments while paused: show what we have locally.
+                        // Moments while paused: show what we have locally (this sheet only).
                         var rows = new List<HistoryRow>();
                         foreach (var e in history.Entries ?? Array.Empty<HistoryEntry>())
                         {
@@ -3023,6 +3047,9 @@ public partial class HistoryPanel : Panel, IPanel
 
             // Never rewind tip after a just-submitted moment (that forced concurrent forks).
             session.TimelineHead = TimelineTip.MergeAfterRefresh(session.TimelineHead, history);
+            // Vault Core history is shared; UI lists only the active sheet (ADR-016).
+            history = EchoSheetScope.FilterHistory(
+                session, history, RhinoDoc.FromRuntimeSerialNumber(_docSerial));
 
             var viewing = session.ViewingRecordId ?? session.LandedRecordId;
 
@@ -3131,15 +3158,27 @@ public partial class HistoryPanel : Panel, IPanel
                         if (workingOpen)
                         {
                             var tip = history.TimelineHead ?? session.TimelineHead ?? "";
+                            var docForSpan = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
                             sealSpan = string.IsNullOrEmpty(tip)
                                 ? Array.Empty<string>()
                                 : SealSpan.RecordIdsUnsealedWorking(
-                                    session.ProjectId!, session.TimelineId, tip, history.Entries);
+                                    session.ProjectId!,
+                                    session.TimelineId,
+                                    tip,
+                                    history.Entries,
+                                    sheetScoped: true,
+                                    session,
+                                    docForSpan);
                         }
                         else
                         {
                             sealSpan = SealSpan.RecordIdsLeadingToTip(
-                                session.ProjectId!, tipForSpan!, history.Entries);
+                                session.ProjectId!,
+                                tipForSpan!,
+                                history.Entries,
+                                sheetScoped: true,
+                                session,
+                                RhinoDoc.FromRuntimeSerialNumber(_docSerial));
                         }
                     }
 
@@ -3849,10 +3888,22 @@ public partial class HistoryPanel : Panel, IPanel
     {
         var rows = new List<HistoryRow>();
         var tl = string.IsNullOrEmpty(session.TimelineId) ? "tl_main" : session.TimelineId;
-        var tip = history.TimelineHead ?? session.TimelineHead ?? "";
-        var byId = history.Entries.ToDictionary(e => e.RecordId, StringComparer.Ordinal);
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        // Prefer sheet-filtered head; do not fall back to a former sheet's vault tip on NewSheet.
+        var tip = history.TimelineHead ?? "";
+        if (string.IsNullOrEmpty(tip)
+            && !string.IsNullOrEmpty(session.TimelineHead)
+            && history.Entries.Any(e =>
+                string.Equals(e.RecordId, session.TimelineHead, StringComparison.Ordinal)))
+        {
+            tip = session.TimelineHead!;
+        }
 
-        foreach (var seal in SealStore.ForProject(session.ProjectId!))
+        var byId = (history.Entries ?? Array.Empty<HistoryEntry>())
+            .GroupBy(e => e.RecordId, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.Last(), StringComparer.Ordinal);
+
+        foreach (var seal in EchoSheetScope.SealsForActiveSheet(session, doc))
         {
             var stl = string.IsNullOrEmpty(seal.TimelineId) ? "tl_main" : seal.TimelineId;
             if (!string.Equals(stl, tl, StringComparison.Ordinal)) continue;
@@ -3878,8 +3929,15 @@ public partial class HistoryPanel : Panel, IPanel
         if (!string.IsNullOrEmpty(tip) && !string.IsNullOrEmpty(session.ProjectId))
         {
             var working = SealSpan.RecordIdsUnsealedWorking(
-                session.ProjectId!, tl, tip, history.Entries);
-            var lastSealIsTip = SealStore.TryGet(session.ProjectId!, tip, out _);
+                session.ProjectId!,
+                tl,
+                tip,
+                history.Entries ?? Array.Empty<HistoryEntry>(),
+                sheetScoped: true,
+                session,
+                doc);
+            var lastSealIsTip = EchoSheetScope.SealsForActiveSheet(session, doc)
+                .Any(s => string.Equals(s.RecordId, tip, StringComparison.Ordinal));
             if (working.Count > 0 && !lastSealIsTip)
             {
                 byId.TryGetValue(tip, out var tipEntry);
@@ -3896,8 +3954,8 @@ public partial class HistoryPanel : Panel, IPanel
             }
         }
 
-                if (rows.Count == 0)
-            {
+        if (rows.Count == 0)
+        {
             rows.Add(new HistoryRow
             {
                 RecordId = tip,
@@ -3909,7 +3967,6 @@ public partial class HistoryPanel : Panel, IPanel
         }
 
         // Background warm so left-click Land on Seals is snappy (Idle only).
-        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
         var client = OooRhinoPlugin.Instance?.Client;
         if (doc is not null && client is not null)
         {

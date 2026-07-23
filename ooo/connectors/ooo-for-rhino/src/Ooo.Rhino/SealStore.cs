@@ -9,7 +9,7 @@ namespace Ooo.Rhino;
 
 /// <summary>
 /// Echo Seal: named milestones on moments (local register). Does not stop continuous capture.
-/// Core Marker API can replace this later; Phase A keeps seals durable on this machine.
+/// Scoped by vault + sheet (ADR-016 / Law 5). Core Marker API can replace this later.
 /// </summary>
 internal static class SealStore
 {
@@ -29,6 +29,10 @@ internal static class SealStore
         [JsonPropertyName("record_id")] public string RecordId { get; set; } = "";
         [JsonPropertyName("name")] public string Name { get; set; } = "";
         [JsonPropertyName("sealed_at")] public string SealedAt { get; set; } = "";
+        /// <summary>Sheet identity (filename or unsaved:{docUid}).</summary>
+        [JsonPropertyName("sheet_id")] public string? SheetId { get; set; }
+        /// <summary>Full host path when the sheet was saved.</summary>
+        [JsonPropertyName("sheet_path")] public string? SheetPath { get; set; }
     }
 
     internal static string? SanitizeName(string? raw)
@@ -43,7 +47,9 @@ internal static class SealStore
         string projectId,
         string timelineId,
         string recordId,
-        string name)
+        string name,
+        string? sheetId = null,
+        string? sheetPath = null)
     {
         var clean = SanitizeName(name);
         if (string.IsNullOrEmpty(projectId)
@@ -66,6 +72,8 @@ internal static class SealStore
                 RecordId = recordId,
                 Name = clean,
                 SealedAt = DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"),
+                SheetId = string.IsNullOrWhiteSpace(sheetId) ? null : sheetId.Trim(),
+                SheetPath = string.IsNullOrWhiteSpace(sheetPath) ? null : sheetPath.Trim(),
             };
             all.Add(entry);
             SaveAll(all);
@@ -98,6 +106,36 @@ internal static class SealStore
                 .Where(e => string.Equals(e.ProjectId, projectId, StringComparison.Ordinal))
                 .OrderBy(e => e.SealedAt, StringComparer.Ordinal)
                 .ToList();
+        }
+    }
+
+    internal static void RemapSheetId(
+        string projectId,
+        string fromSheetId,
+        string toSheetId,
+        string? toSheetPath = null)
+    {
+        if (string.IsNullOrWhiteSpace(projectId)
+            || string.IsNullOrWhiteSpace(fromSheetId)
+            || string.IsNullOrWhiteSpace(toSheetId))
+            return;
+
+        lock (Gate)
+        {
+            var all = LoadAll();
+            var changed = false;
+            foreach (var e in all)
+            {
+                if (!string.Equals(e.ProjectId, projectId, StringComparison.Ordinal)) continue;
+                if (!string.Equals(e.SheetId, fromSheetId, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                e.SheetId = toSheetId;
+                if (!string.IsNullOrWhiteSpace(toSheetPath))
+                    e.SheetPath = toSheetPath;
+                changed = true;
+            }
+
+            if (changed) SaveAll(all);
         }
     }
 

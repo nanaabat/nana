@@ -41,6 +41,7 @@ public static class SaveSyncService
         if (string.IsNullOrWhiteSpace(boundPath))
         {
             session.ConnectedDocumentPath = doc.Path;
+            EchoSheetScope.PromoteOnSave(session, doc.Path);
             var endpoint = client.BaseAddress.ToString().TrimEnd('/');
             OooDocumentIdentity.Stamp(doc, session.ProjectId!, endpoint, doc.Path);
             RhinoApp.WriteLine($"OOO: identity bound to this file ({doc.Name}) → project {session.ProjectId}.");

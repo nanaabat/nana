@@ -15,12 +15,17 @@ public static class ConnectService
     /// True when the user picked a vault (History dropdown / OooVaults). Missing Core shells
     /// are recreated under the same id; failed switch restores the previous binding.
     /// </param>
+    /// <param name="bindAsNewSheet">
+    /// True for Vault → NewSheet: bind this canvas as a fresh sheet under the vault.
+    /// History Seals/Moments start empty for this sheet (ADR-016 / Law 5).
+    /// </param>
     public static Result Connect(
         RhinoDoc doc,
         string? projectIdOverride = null,
         string? projectNameForCreate = null,
         bool quiet = false,
-        bool explicitVaultPick = false)
+        bool explicitVaultPick = false,
+        bool bindAsNewSheet = false)
     {
         var plugin = OooRhinoPlugin.Instance;
         if (plugin.Client is null)
@@ -227,6 +232,10 @@ public static class ConnectService
         var priorEsi = session.EsiProjectId;
         var priorEsiUrl = session.EsiProjectUrl;
         var priorTitle = session.VaultDisplayTitle;
+        var priorSheetId = session.EchoSheetId;
+        var priorSheetPath = session.EchoSheetPath;
+        var priorNewSheet = session.IsNewSheetBind;
+        var priorSheetExclusive = session.SheetHistoryExclusiveAfter;
         var switchingAway = explicitVaultPick
             && !string.IsNullOrWhiteSpace(priorProjectId)
             && !string.Equals(priorProjectId, projectId, StringComparison.Ordinal);
@@ -325,6 +334,18 @@ public static class ConnectService
             session.GenesisRecordId = history.Entries.Length > 0
                 ? history.Entries[0].RecordId
                 : session.TimelineHead;
+            // Sheet identity before History UI refresh: NewSheet must not inherit former Seals.
+            EchoSheetScope.ApplyToSession(
+                session,
+                doc,
+                bindAsNewSheet: bindAsNewSheet || createdFreshVault,
+                vaultTimelineHeadAtBind: history.TimelineHead);
+            if (bindAsNewSheet && !quiet)
+            {
+                RhinoApp.WriteLine(
+                    $"OOO: NewSheet bound under vault {BranchService.ShortVaultId(projectId)} "
+                    + $"(sheet {session.EchoSheetId}). History starts clean for this sheet.");
+            }
             CaptureService.BaselineObjectsAsync(
                     doc,
                     session,
@@ -530,6 +551,10 @@ public static class ConnectService
                 session.EsiProjectId = priorEsi;
                 session.EsiProjectUrl = priorEsiUrl;
                 session.VaultDisplayTitle = priorTitle;
+                session.EchoSheetId = priorSheetId;
+                session.EchoSheetPath = priorSheetPath;
+                session.IsNewSheetBind = priorNewSheet;
+                session.SheetHistoryExclusiveAfter = priorSheetExclusive;
                 OfflineGapGuards.TryAcquireInstanceLock(priorProjectId!, doc.Path);
                 if (!quiet)
                 {
@@ -543,6 +568,10 @@ public static class ConnectService
             {
                 session.ProjectId = null;
                 session.ConnectedDocumentPath = null;
+                session.EchoSheetId = null;
+                session.EchoSheetPath = null;
+                session.IsNewSheetBind = false;
+                session.SheetHistoryExclusiveAfter = null;
                 session.TimelineHead = null;
                 if (!quiet) RhinoApp.WriteLine($"OOO connect failed: {ex.Message}");
             }

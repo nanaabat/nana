@@ -124,7 +124,11 @@ public class OooVaultsCommand : Command
             + "on this sheet…");
 
         var connect = ConnectService.Connect(
-            doc, projectIdOverride: chosen.VaultId, quiet: false, explicitVaultPick: true);
+            doc,
+            projectIdOverride: chosen.VaultId,
+            quiet: false,
+            explicitVaultPick: true,
+            bindAsNewSheet: true);
         if (connect != Result.Success)
         {
             RhinoApp.WriteLine("OOO: could not open that vault in this document.");

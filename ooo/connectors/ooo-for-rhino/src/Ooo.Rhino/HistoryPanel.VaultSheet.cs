@@ -538,7 +538,8 @@ public partial class HistoryPanel
             doc,
             projectIdOverride: vaultId,
             quiet: false,
-            explicitVaultPick: true);
+            explicitVaultPick: true,
+            bindAsNewSheet: true);
         session = DocumentSession.ForDocument(_docSerial);
         if (result != Result.Success)
         {
