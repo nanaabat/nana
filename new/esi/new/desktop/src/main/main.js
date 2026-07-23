@@ -2148,6 +2148,21 @@ ipcMain.handle("esiDesktop.downloadStateCadAndOpen", async (_event, payload = {}
       };
     }
 
+    const declaredSize =
+      meta.byte_size != null
+        ? Number(meta.byte_size)
+        : meta.byteSize != null
+          ? Number(meta.byteSize)
+          : null;
+    if (declaredSize === 0) {
+      return {
+        ok: false,
+        error: "empty_file",
+        message: "Tip CAD on the server is empty. Seal again in Rhino, then retry.",
+        stage: "meta",
+      };
+    }
+
     const filename = ensureCadFilenameMain(meta.filename || filenameHint);
     const fileRes = await net.fetch(String(meta.url), {
       method: "GET",
@@ -2165,6 +2180,7 @@ ipcMain.handle("esiDesktop.downloadStateCadAndOpen", async (_event, payload = {}
     }
     const buf = Buffer.from(await fileRes.arrayBuffer());
     if (!buf.length) {
+      // Never write or shell.openPath an empty file.
       return { ok: false, error: "empty_file", message: "Downloaded CAD was empty.", stage: "fetch" };
     }
 

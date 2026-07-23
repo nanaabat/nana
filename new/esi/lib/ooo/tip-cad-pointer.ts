@@ -128,20 +128,26 @@ export async function getProjectTipCadPointer(
       const filename =
         String((file as { original_filename?: string }).original_filename || "").trim() ||
         fromCol.filename;
-      const { ext, label: fileKind } = designFileKind(filename);
-      return {
-        stateId: fromCol.stateId,
-        filename,
-        sha256:
-          String((file as { sha256?: string }).sha256 || "").trim() || fromCol.sha256,
-        byteSize:
-          (file as { file_size_bytes?: number }).file_size_bytes != null
-            ? Number((file as { file_size_bytes: number }).file_size_bytes)
-            : fromCol.byteSize,
-        updatedAt: fromCol.updatedAt,
-        ext,
-        fileKind,
-      };
+      const byteSize =
+        (file as { file_size_bytes?: number }).file_size_bytes != null
+          ? Number((file as { file_size_bytes: number }).file_size_bytes)
+          : fromCol.byteSize;
+      // Known-empty tip must not unlock Chronicle Download / Open.
+      if (byteSize === 0) {
+        /* fall through to backfill */
+      } else {
+        const { ext, label: fileKind } = designFileKind(filename);
+        return {
+          stateId: fromCol.stateId,
+          filename,
+          sha256:
+            String((file as { sha256?: string }).sha256 || "").trim() || fromCol.sha256,
+          byteSize,
+          updatedAt: fromCol.updatedAt,
+          ext,
+          fileKind,
+        };
+      }
     }
   }
 
@@ -196,6 +202,7 @@ async function backfillFromStateFiles(
       (row as { file_size_bytes?: number }).file_size_bytes != null
         ? Number((row as { file_size_bytes: number }).file_size_bytes)
         : null;
+    if (byteSize === 0) continue;
     const { ext, label: fileKind } = designFileKind(filename);
     const tip: ProjectTipCad = {
       stateId: id,
@@ -206,7 +213,7 @@ async function backfillFromStateFiles(
       ext,
       fileKind,
     };
-    if (opts.persist && sha256 && byteSize != null) {
+    if (opts.persist && sha256 && byteSize != null && byteSize > 0) {
       await setProjectTipCadPointer({
         projectId,
         stateId: id,
@@ -259,7 +266,7 @@ export async function inspectTipCadReadiness(projectId: string): Promise<TipCadR
   }
 
   const tip = await getProjectTipCadPointer(projectId);
-  if (!tip) {
+  if (!tip || tip.byteSize === 0) {
     return {
       tip_ready: false,
       project_id: projectId,
@@ -267,7 +274,7 @@ export async function inspectTipCadReadiness(projectId: string): Promise<TipCadR
       tip_state_id: null,
       tip_filename: null,
       tip_sha256: null,
-      tip_byte_size: null,
+      tip_byte_size: tip?.byteSize === 0 ? 0 : null,
       tip_updated_at: null,
       reason: "no_tip_on_project",
     };
