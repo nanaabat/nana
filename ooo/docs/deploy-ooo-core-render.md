@@ -87,7 +87,7 @@ For **each** service:
 
 1. Render → the service → **Settings** → **Deploy Hook** → copy URL.
 2. GitHub → repo **Settings → Secrets and variables → Actions** → set the matching secret above.
-3. Push under `ooo/` to `staging` deploys test; to `main` deploys prod. `.github/workflows/ooo-core-render-deploy.yml` selects the hook.
+3. Push Core image paths (`ooo/crates/**`, `ooo/Cargo.*`, `ooo/Dockerfile`, …) to `staging` deploys test; to `main` deploys prod. Connector-only changes under `ooo/connectors/**` do **not** redeploy Core (Render `buildFilter` + workflow path filters). `.github/workflows/ooo-core-render-deploy.yml` selects the hook.
 4. Manual run: **Actions → OOO Core deploy → Run workflow**, pick `tier` (`test` or `main`).
 
 ---

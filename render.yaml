@@ -1,5 +1,8 @@
 # OOO Core on Render (repo root - Render default blueprint path).
 # Phase B: durable single-instance (Starter + /data disk). Docs: ooo/docs/deploy-ooo-core-render.md
+#
+# buildFilter: only Core image inputs. Rhino/Revit connector churn must not
+# rebuild ooo-esi-test / ooo-esi-main (those zips are ignored in Docker anyway).
 
 services:
   - type: web
@@ -14,7 +17,19 @@ services:
     healthCheckPath: /health
     buildFilter:
       paths:
-        - ooo/**
+        - ooo/crates/**
+        - ooo/Cargo.toml
+        - ooo/Cargo.lock
+        - ooo/Dockerfile
+        - ooo/.dockerignore
+        - ooo/rust-toolchain.toml
+        - ooo/render.yaml
+        - render.yaml
+      ignoredPaths:
+        - ooo/connectors/**
+        - ooo/docs/**
+        - ooo/examples/**
+        - ooo/scripts/**
     disk:
       name: ooo-esi-test-data
       mountPath: /data
@@ -41,7 +56,19 @@ services:
     healthCheckPath: /health
     buildFilter:
       paths:
-        - ooo/**
+        - ooo/crates/**
+        - ooo/Cargo.toml
+        - ooo/Cargo.lock
+        - ooo/Dockerfile
+        - ooo/.dockerignore
+        - ooo/rust-toolchain.toml
+        - ooo/render.yaml
+        - render.yaml
+      ignoredPaths:
+        - ooo/connectors/**
+        - ooo/docs/**
+        - ooo/examples/**
+        - ooo/scripts/**
     disk:
       name: ooo-esi-main-data
       mountPath: /data

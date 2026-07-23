@@ -1,6 +1,7 @@
 # Render blueprint - OOO Core (Phase B: durable single-instance).
 # Disk-backed services cannot scale horizontally (numInstances must stay 1).
 # Multi-instance HA needs shared RecordStore/BlobStore first (Phase B2).
+# Keep in sync with repo-root render.yaml (Render's default blueprint path).
 
 services:
   - type: web
@@ -10,8 +11,24 @@ services:
     dockerfilePath: ./Dockerfile
     plan: starter
     region: virginia
+    branch: staging
     numInstances: 1
     healthCheckPath: /health
+    buildFilter:
+      paths:
+        - ooo/crates/**
+        - ooo/Cargo.toml
+        - ooo/Cargo.lock
+        - ooo/Dockerfile
+        - ooo/.dockerignore
+        - ooo/rust-toolchain.toml
+        - ooo/render.yaml
+        - render.yaml
+      ignoredPaths:
+        - ooo/connectors/**
+        - ooo/docs/**
+        - ooo/examples/**
+        - ooo/scripts/**
     disk:
       name: ooo-esi-test-data
       mountPath: /data
@@ -36,6 +53,21 @@ services:
     branch: main
     numInstances: 1
     healthCheckPath: /health
+    buildFilter:
+      paths:
+        - ooo/crates/**
+        - ooo/Cargo.toml
+        - ooo/Cargo.lock
+        - ooo/Dockerfile
+        - ooo/.dockerignore
+        - ooo/rust-toolchain.toml
+        - ooo/render.yaml
+        - render.yaml
+      ignoredPaths:
+        - ooo/connectors/**
+        - ooo/docs/**
+        - ooo/examples/**
+        - ooo/scripts/**
     disk:
       name: ooo-esi-main-data
       mountPath: /data

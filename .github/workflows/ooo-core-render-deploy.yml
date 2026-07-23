@@ -22,8 +22,17 @@ name: OOO Core deploy (Render → primary per tier)
 on:
   push:
     branches: [main, staging]
+    # Core image only. Connector/plugin churn must not fire Render deploy hooks
+    # (deploy hooks ignore buildFilter and would still rebuild).
     paths:
-      - "ooo/**"
+      - "ooo/crates/**"
+      - "ooo/Cargo.toml"
+      - "ooo/Cargo.lock"
+      - "ooo/Dockerfile"
+      - "ooo/.dockerignore"
+      - "ooo/rust-toolchain.toml"
+      - "ooo/render.yaml"
+      - "render.yaml"
       - ".github/workflows/ooo-core-render-deploy.yml"
       - ".github/scripts/parse-render-deploys.py"
       - ".github/scripts/rollback-render-deploy.py"
