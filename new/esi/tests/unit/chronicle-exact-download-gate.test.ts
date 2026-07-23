@@ -23,7 +23,6 @@ function tipFrame(overrides: Partial<PublicChronicleFrame> = {}): PublicChronicl
 }
 
 function stubBrowserDownload() {
-  const open = vi.fn();
   const click = vi.fn();
   const appendChild = vi.fn();
   const remove = vi.fn();
@@ -31,7 +30,6 @@ function stubBrowserDownload() {
   const revokeObjectURL = vi.fn();
   vi.stubGlobal("URL", { createObjectURL, revokeObjectURL });
   vi.stubGlobal("window", {
-    open,
     setTimeout: (fn: () => void) => {
       fn();
       return 0 as unknown as number;
@@ -47,7 +45,7 @@ function stubBrowserDownload() {
     }),
     body: { appendChild },
   });
-  return { open, click, createObjectURL };
+  return { click, createObjectURL, appendChild };
 }
 
 describe("Chronicle Download + Open (web)", () => {
@@ -85,70 +83,53 @@ describe("Chronicle Download + Open (web)", () => {
     );
     expect(createObjectURL).toHaveBeenCalled();
     expect(click).toHaveBeenCalled();
-    // Companion bind fetched after CAD.
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/states/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/download?format=vault-bind",
       expect.objectContaining({ method: "GET" }),
     );
   });
 
-  it("Open in CAD uses same download path when tip ready", async () => {
-    stubBrowserDownload();
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          url: "https://storage.example/tip",
-          filename: "house.3dm",
-        }),
-      })
-      .mockResolvedValueOnce({
-        ok: true,
-        blob: async () => new Blob([new Uint8Array([9])]),
-      })
-      .mockResolvedValueOnce({
-        ok: true,
-        text: async () => "{}",
-      });
+  it("Open in CAD launches Desk via esi:// and does not re-download", async () => {
+    const created: { href: string }[] = [];
+    const click = vi.fn();
+    vi.stubGlobal("document", {
+      createElement: () => {
+        const el = { href: "", rel: "", click, remove: vi.fn() };
+        created.push(el);
+        return el;
+      },
+      body: { appendChild: vi.fn() },
+    });
+    const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
-    const msg = await openChronicleInCad(tipFrame());
-    expect(fetchMock).toHaveBeenCalled();
-    expect(msg).toMatch(/Saved house\.3dm/);
-    expect(msg).toMatch(/vault bind/);
+
+    const msg = await openChronicleInCad(tipFrame(), "proj-vault-1");
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(click).toHaveBeenCalled();
+    expect(created[0]?.href).toMatch(/^esi:\/\/chronicle\/open\?/);
+    expect(created[0]?.href).toContain("project=proj-vault-1");
+    expect(created[0]?.href).toContain("state=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
+    expect(created[0]?.href).toContain("open=1");
+    expect(msg).toMatch(/Opening in Desk/);
+    expect(msg).toMatch(/Rhino|CAD|Desk/i);
   });
 
-  it("click-time tip readiness unlocks Download when frame.canDownload is false", async () => {
+  it("Open in CAD resolves tip-cad when frame.canDownload is false", async () => {
     stubBrowserDownload();
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          tip_ready: true,
-          tip_state_id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-          tip_filename: "tip.3dm",
-          project_id: "proj-1",
-          reason: "ready",
-        }),
-      })
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          url: "https://storage.example/tip2",
-          filename: "tip.3dm",
-        }),
-      })
-      .mockResolvedValueOnce({
-        ok: true,
-        blob: async () => new Blob([new Uint8Array([4])]),
-      })
-      .mockResolvedValueOnce({
-        ok: true,
-        text: async () => "{}",
-      });
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        tip_ready: true,
+        tip_state_id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        tip_filename: "tip.3dm",
+        project_id: "proj-1",
+        reason: "ready",
+      }),
+    });
     vi.stubGlobal("fetch", fetchMock);
-    await downloadChronicleExactCad(
+
+    const msg = await openChronicleInCad(
       tipFrame({
         canDownload: false,
         downloadKind: undefined,
@@ -160,10 +141,7 @@ describe("Chronicle Download + Open (web)", () => {
       "/api/projects/proj-1/ooo/tip-cad",
       expect.objectContaining({ method: "GET" }),
     );
-    expect(fetchMock).toHaveBeenCalledWith(
-      "/api/states/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/download?format=json",
-      expect.objectContaining({ method: "GET" }),
-    );
+    expect(msg).toMatch(/Opening in Desk/);
   });
 
   it("Open in CAD blocks with tip readiness copy when no tip", async () => {

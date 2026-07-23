@@ -48,6 +48,9 @@ contextBridge.exposeInMainWorld("esiDesktopApi", {
   /** Write binary under Downloads/ESI Forks (fork tip CAD when vault folder is not linked). */
   writeBinaryFileToDownloads: (payload) =>
     ipcRenderer.invoke("esiDesktop.writeBinaryFileToDownloads", payload),
+  /** Main-process tip CAD download + optional shell open (Chronicle Download / Open in CAD). */
+  downloadStateCadAndOpen: (payload) =>
+    ipcRenderer.invoke("esiDesktop.downloadStateCadAndOpen", payload),
   readTextFileInFolder: (payload) => ipcRenderer.invoke("esiDesktop.readTextFileInFolder", payload),
   openPathInShell: (payload) => ipcRenderer.invoke("esiDesktop.openPathInShell", payload),
   pickAndCopyFilesIntoFolder: (payload) => ipcRenderer.invoke("esiDesktop.pickAndCopyFilesIntoFolder", payload),
