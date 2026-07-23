@@ -2632,7 +2632,7 @@ let vaultQuickAddrMode = "name";
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
 /** Keep in sync with package.json · fallback when IPC version is unavailable. */
-const DESK_PACKAGE_VERSION = "0.7.99";
+const DESK_PACKAGE_VERSION = "0.7.100";
 const LS_DESK_WHATS_NEW = "esi.desk.whatsNewSeenVersion";
 /** @type {"update"|"whatsnew"|null} */
 let deskAnnounceMode = null;
@@ -5690,6 +5690,7 @@ function previewVaultChatBody(body) {
       const t = line.trim();
       if (!t) return false;
       if (/^desk-chronicle:/i.test(t) || /^desk-seal:/i.test(t)) return false;
+      if (/^desk-chronicle-preview:/i.test(t)) return false;
       if (/^🖼\s*Chronicle\b/i.test(t)) return false;
       if (/^🔒\s*Sealed\b/i.test(t)) return false;
       return true;
@@ -6151,7 +6152,7 @@ function renderCritiqueDraft(target) {
     const sketch = typeof exportSketch === "function" ? exportSketch() : null;
     if (target === "chat") {
       const input = $("vaultTeamChatInput");
-      const stamp = `🖼 Chronicle ${draft.version}${draft.label ? ` · ${draft.label}` : ""}\ndesk-chronicle:${draft.stateId || draft.index}`;
+      const stamp = buildChronicleChatStamp(draft);
       if (input) {
         const prior = String(input.value || "").trim();
         input.value = prior ? `${stamp}\n${note}\n${prior}` : note ? `${stamp}\n${note}` : stamp;
@@ -6394,11 +6395,52 @@ function escapeChatHtml(s) {
     .replace(/"/g, "&quot;");
 }
 
+/** Stamp Chronicle tip into chat: label + jump ref + optional preview (image + link in one chip). */
+function buildChronicleChatStamp(draft) {
+  const ver = String(draft?.version || "").trim();
+  const label = String(draft?.label || "").trim();
+  const ref = String(draft?.stateId || (Number.isFinite(draft?.index) ? draft.index : "")).trim();
+  const head = `🖼 Chronicle ${ver || "tip"}${label ? ` · ${label}` : ""}`;
+  const lines = [head, `desk-chronicle:${ref || "0"}`];
+  const preview = String(draft?.previewUrl || "").trim();
+  if (preview) {
+    const okHttp = /^https?:\/\//i.test(preview);
+    const okBlob = /^blob:/i.test(preview);
+    const okData = /^data:image\//i.test(preview) && preview.length <= 2200;
+    if (okHttp || okBlob || okData) lines.push(`desk-chronicle-preview:${preview}`);
+  }
+  return lines.join("\n");
+}
+
+function resolveChronicleFrameFromChat(projectId, chronicleRef, chronicleLine) {
+  const st = projectId ? ensureSheetChronicleState(projectId) : null;
+  const frames = Array.isArray(st?.frames) ? st.frames : [];
+  let idx = -1;
+  const ref = String(chronicleRef || "").trim();
+  if (ref) {
+    idx = frames.findIndex((f) => String(f?.stateId || "") === ref);
+    if (idx < 0 && /^\d+$/.test(ref)) {
+      const n = Number(ref);
+      if (Number.isFinite(n) && n >= 0 && n < frames.length) idx = n;
+    }
+  }
+  if (idx < 0 && chronicleLine) {
+    const m = /\bv0*(\d+)\b/i.exec(String(chronicleLine));
+    if (m) {
+      const n = Number(m[1]) - 1;
+      if (Number.isFinite(n) && n >= 0 && n < frames.length) idx = n;
+    }
+  }
+  const frame = idx >= 0 && idx < frames.length ? frames[idx] : null;
+  return { frame, idx, frames };
+}
+
 function formatVaultChatBodyHtml(body, projectId) {
   const text = String(body || "");
   const lines = text.split("\n");
   let chronicleLine = "";
   let chronicleRef = "";
+  let chroniclePreview = "";
   let sealLine = "";
   let sealRef = "";
   const rest = [];
@@ -6409,6 +6451,10 @@ function formatVaultChatBodyHtml(body, projectId) {
     }
     if (!chronicleRef && /^desk-chronicle:/i.test(line)) {
       chronicleRef = line.replace(/^desk-chronicle:/i, "").trim();
+      continue;
+    }
+    if (!chroniclePreview && /^desk-chronicle-preview:/i.test(line)) {
+      chroniclePreview = line.replace(/^desk-chronicle-preview:/i, "").trim();
       continue;
     }
     if (!sealLine && /^🔒\s*Sealed\b/i.test(line)) {
@@ -6439,21 +6485,21 @@ function formatVaultChatBodyHtml(body, projectId) {
       <span class="vault-team-chat-msg__seal-label">${escapeChatHtml(sealLine || `Sealed ${sealRef}`)}</span>
     </button>`;
   } else if (chronicleLine || chronicleRef) {
-    let frame = null;
-    let idx = -1;
-    if (chronicleRef) {
-      idx = frames.findIndex((f) => String(f?.stateId || "") === chronicleRef);
-      if (idx < 0 && /^\d+$/.test(chronicleRef)) idx = Number(chronicleRef);
-      frame = idx >= 0 ? frames[idx] : null;
-    }
-    const thumb = frame?.previewUrl
-      ? `<img class="vault-team-chat-msg__chronicle-thumb" src="${escapeChatHtml(frame.previewUrl)}" alt="" />`
-      : "";
+    const resolved = resolveChronicleFrameFromChat(projectId, chronicleRef, chronicleLine);
+    const frame = resolved.frame;
+    const idx = resolved.idx;
+    const previewSrc = chroniclePreview || String(frame?.previewUrl || "").trim();
+    const thumb = previewSrc
+      ? `<img class="vault-team-chat-msg__chronicle-thumb" src="${escapeChatHtml(previewSrc)}" alt="" />`
+      : `<span class="vault-team-chat-msg__chronicle-thumb vault-team-chat-msg__chronicle-thumb--empty" aria-hidden="true"></span>`;
     chip = `<button type="button" class="vault-team-chat-msg__chronicle" data-desk-chat-chronicle-index="${
       Number.isFinite(idx) && idx >= 0 ? idx : ""
-    }">
+    }" title="Open this Chronicle tip">
       ${thumb}
-      <span class="vault-team-chat-msg__chronicle-label">${escapeChatHtml(chronicleLine || `Chronicle ${chronicleRef}`)}</span>
+      <span class="vault-team-chat-msg__chronicle-copy">
+        <span class="vault-team-chat-msg__chronicle-label">${escapeChatHtml(chronicleLine || `Chronicle ${chronicleRef}`)}</span>
+        <span class="vault-team-chat-msg__chronicle-jump">Open tip</span>
+      </span>
     </button>`;
   }
   const bodyHtml = escapeChatHtml(rest.join("\n").trim());
