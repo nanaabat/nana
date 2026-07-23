@@ -37,6 +37,7 @@ internal static class PostRecordWorkService
     /// After journal-first capture: ground truth on Idle only.
     /// Do not RefreshAll here - that was the 1.5.69 lag (full GetHistory per Extrude).
     /// History updates after debounced journal flush.
+    /// Viewport PNGs run after flush remap via <see cref="ViewportIdleService"/> (correct Esi ids).
     /// </summary>
     public static void ScheduleAfterQueuedCapture(
         RhinoDoc doc,

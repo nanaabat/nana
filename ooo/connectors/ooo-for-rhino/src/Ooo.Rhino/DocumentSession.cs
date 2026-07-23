@@ -188,6 +188,22 @@ public sealed class DocumentSession
         }
     }
 
+    /// <summary>First open document serial bound to this vault id (Chronicle Idle capture).</summary>
+    public static bool TrySerialForProject(string projectId, out uint serial)
+    {
+        serial = 0;
+        if (string.IsNullOrWhiteSpace(projectId)) return false;
+        foreach (var kv in ByDoc)
+        {
+            if (!string.Equals(kv.Value.ProjectId, projectId, StringComparison.Ordinal))
+                continue;
+            serial = kv.Key;
+            return true;
+        }
+
+        return false;
+    }
+
     /// <summary>Unbind every document session (subscription revoked / sign-in expired).</summary>
     public static void DisconnectAll()
     {

@@ -401,6 +401,18 @@ public static class ConnectService
                         : null;
                     var headLabel = headEntry?.Label ?? "Connected";
                     ViewportCaptureService.UploadForRecord(doc, session, session.TimelineHead, headLabel);
+
+                    // Unlock Chronicle Download when the sheet is already on disk (no Write3dm).
+                    var tipPath = ExistingSheetPath(doc.Path, session.ConnectedDocumentPath);
+                    if (!string.IsNullOrWhiteSpace(tipPath))
+                    {
+                        TipCadUploadService.UploadTipCadFireAndForget(
+                            session,
+                            doc: null,
+                            session.SyncedRecordId ?? session.TimelineHead,
+                            VaultTitleFromDocument(doc),
+                            preferSavedSheetPath: tipPath);
+                    }
                 }
 
                 OooLog.Debug($"OOO: viewport + title sync -> {esiProjectId}");
@@ -692,7 +704,7 @@ public static class ConnectService
                 allowEmptyRecreate
                     ? $"OOO: vault {BranchService.ShortVaultId(projectId)} missing on Core - "
                       + "recreating empty shell for this Vault pick (same id)."
-                    : $"OOO: vault {projectId} missing on Core — OOO_ALLOW_EMPTY_RECREATE=1, creating empty shell.");
+                    : $"OOO: vault {projectId} missing on Core - OOO_ALLOW_EMPTY_RECREATE=1, creating empty shell.");
             var created = await client.CreateProjectAsync("rhino-session", projectId).ConfigureAwait(false);
             if (!string.Equals(created.ProjectId, projectId, StringComparison.Ordinal))
             {
@@ -747,6 +759,25 @@ public static class ConnectService
         if (name.EndsWith(".3dm", StringComparison.OrdinalIgnoreCase) && name.Length > 4)
             name = name.Substring(0, name.Length - 4).Trim();
         return string.IsNullOrWhiteSpace(name) ? "Untitled vault" : name;
+    }
+
+    private static string? ExistingSheetPath(params string?[] candidates)
+    {
+        foreach (var c in candidates)
+        {
+            var p = c?.Trim();
+            if (string.IsNullOrWhiteSpace(p)) continue;
+            try
+            {
+                if (System.IO.File.Exists(p)) return p;
+            }
+            catch
+            {
+                /* ignore */
+            }
+        }
+
+        return null;
     }
 
     /// <summary>Local MVP: OOO_API on localhost without Esi config.json.</summary>
