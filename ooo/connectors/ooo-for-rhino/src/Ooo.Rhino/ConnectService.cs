@@ -82,14 +82,16 @@ public static class ConnectService
         //   >  in-file embedded id  >  folder vault.json  >  same-path session  >  OOO_PROJECT_ID  >  create.
         string? projectId = null;
         var hasEmbedded = OooDocumentIdentity.TryGetVaultId(doc, out var embeddedId);
+        VaultAnchor? pathAnchor = null;
         var hasSidecar = !string.IsNullOrWhiteSpace(doc.Path)
-            && VaultAnchor.TryLoad(doc.Path, out var pathAnchor);
+            && VaultAnchor.TryLoad(doc.Path, out pathAnchor)
+            && pathAnchor is not null;
 
         if (!string.IsNullOrWhiteSpace(projectIdOverride))
         {
             projectId = projectIdOverride;
         }
-        else if (hasSidecar)
+        else if (hasSidecar && pathAnchor is not null)
         {
             projectId = pathAnchor.VaultId;
             session.EsiProjectId = EsiPlatformClient.EsiProjectIdFromUrl(pathAnchor.EsiProjectUrl);
