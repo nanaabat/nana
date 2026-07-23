@@ -6,6 +6,8 @@ contextBridge.exposeInMainWorld("esiDesktopApi", {
   startAuth: (payload) => ipcRenderer.invoke("esiDesktop.startAuth", payload),
   exchangeAuth: (payload) => ipcRenderer.invoke("esiDesktop.exchangeAuth", payload),
   refreshAuth: (payload) => ipcRenderer.invoke("esiDesktop.refreshAuth", payload),
+  saveAuthSecrets: (payload) => ipcRenderer.invoke("esiDesktop.saveAuthSecrets", payload),
+  loadAuthSecrets: () => ipcRenderer.invoke("esiDesktop.loadAuthSecrets"),
   claimPairing: (payload) => ipcRenderer.invoke("esiDesktop.claimPairing", payload),
   fetchWebProfile: (payload) => ipcRenderer.invoke("esiDesktop.fetchWebProfile", payload),
   readHostModelPref: () => ipcRenderer.invoke("esiDesktop.readHostModelPref"),

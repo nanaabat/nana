@@ -73,7 +73,7 @@ function ViewportContent({ frame, versionLabel }: { frame: PublicChronicleFrame;
         {frame.actorLabel ? <p className="esi-tm-machine__file-ver">{frame.actorLabel}</p> : null}
         <p className="esi-tm-machine__file-ver">{versionLabel}</p>
         <p className="esi-tm-machine__file-ver">
-          No viewport still yet. In Rhino Echo 1.5.86+: pause modeling a few seconds after a
+          No viewport still yet. In Rhino Echo 1.5.90+: pause modeling a few seconds after a
           command so the still can sync, then refresh.
         </p>
       </div>
@@ -379,10 +379,10 @@ export function ChronicleMachineDisplay({
         </p>
         {!demoMode && !frame.canDownload ? (
           <p className="esi-tm-machine__readout-copy">
-            Exact CAD is not on web yet. In Rhino (Echo 1.5.86+): stay signed in, Save the .3dm
+            Exact CAD is not on web yet. In Rhino (Echo 1.5.90+): stay signed in, Save the .3dm
             or Seal (OooConnect also mirrors a saved sheet). Watch the command line for
-            &quot;tip CAD mirrored&quot;, then refresh. Viewport stills sync after modeling
-            pauses; Download uses the tip file, not every scrub step.
+            &quot;tip CAD mirrored&quot; with a state id, then refresh. Viewport stills sync
+            after modeling pauses; Download uses the tip file, not every scrub step.
           </p>
         ) : null}
         <div className="esi-tm-machine__readout-actions">

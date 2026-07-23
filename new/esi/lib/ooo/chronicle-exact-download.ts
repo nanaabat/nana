@@ -3,6 +3,7 @@
  */
 
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
+import { tipCadBlockedMessage } from "@/lib/ooo/tip-cad-pointer";
 
 type GosMaterializeResponse = {
   ok?: boolean;
@@ -93,6 +94,6 @@ export async function openChronicleInCad(frame: PublicChronicleFrame): Promise<s
 
   const host = frame.openInCadLabel?.replace(/^Open in\s+/i, "") || "CAD";
   throw new Error(
-    `No exact file on web yet. In ${host} (Echo 1.5.86+): stay signed in, Save or Seal once (or OooConnect with a saved sheet), wait for "tip CAD mirrored" in the command line, then refresh Chronicle.`,
+    tipCadBlockedMessage(host, frame.tipCadBlockedReason ?? "no_tip_on_project"),
   );
 }

@@ -1893,7 +1893,7 @@ async function handleChronicleOpenExactCad(frame, options = {}) {
   }
   if (el) {
     el.textContent =
-      "No exact file on Desk for this step. In Rhino: select the History row, then Land / Open Exact.";
+      "No exact file on Desk yet. In Rhino (Echo 1.5.90+): Save or Seal, wait for tip CAD mirrored with a state id, then refresh Chronicle.";
   }
 }
 
@@ -2380,6 +2380,13 @@ const state = {
   /** TIME MACHINE / GET /api/projects */
   projectsLoading: false,
   projectsError: null,
+  /**
+   * Access token may still be present after silent refresh failed.
+   * UI must offer Connect (browser link) without forcing Sign out.
+   */
+  sessionNeedsConnect: false,
+  /** Last classifyRefreshFailure code from silent renew (for Connect copy). */
+  lastRefreshFailureCode: null,
   /** True while waiting for web ↔ desktop token exchange after opening the browser */
   pendingWebSignIn: false,
   /** From GET /api/me drives Import folder and other OOO-gated UI. */
@@ -2410,29 +2417,31 @@ let vaultQuickAddrMode = "name";
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
 /** Keep in sync with package.json · fallback when IPC version is unavailable. */
-const DESK_PACKAGE_VERSION = "0.7.88";
+const DESK_PACKAGE_VERSION = "0.7.90";
 const LS_DESK_WHATS_NEW = "esi.desk.whatsNewSeenVersion";
 /** @type {"update"|"whatsnew"|null} */
 let deskAnnounceMode = null;
 let desktopAppVersion = null;
 let authRecoveryInFlight = false;
 let authRefreshInFlight = null;
-let forceCreateVaultSceneUntil = 0;
+let sessionKeepAliveIntervalId = null;
 
-function semverGte(version, minimum) {
-  const parse = (s) =>
-    String(s)
-      .replace(/^v/i, "")
-      .split(/[.\-+]/)
-      .slice(0, 3)
-      .map((x) => parseInt(x, 10) || 0);
-  const a = parse(version);
-  const b = parse(minimum);
-  for (let i = 0; i < 3; i++) {
-    if ((a[i] || 0) > (b[i] || 0)) return true;
-    if ((a[i] || 0) < (b[i] || 0)) return false;
-  }
-  return true;
+function deskSessionRenewal() {
+  return (
+    (typeof globalThis !== "undefined" && globalThis.EsiDeskSessionRenewal) ||
+    (typeof window !== "undefined" && window.EsiDeskSessionRenewal) ||
+    null
+  );
+}
+
+function persistAuthSecretsToMain() {
+  if (typeof window.esiDesktopApi?.saveAuthSecrets !== "function") return;
+  void window.esiDesktopApi
+    .saveAuthSecrets({
+      refresh_token: state.refreshToken || null,
+      access_token: state.token || null,
+    })
+    .catch(() => null);
 }
 
 function persistState() {
@@ -2442,6 +2451,7 @@ function persistState() {
   else localStorage.removeItem(LS_REFRESH_TOKEN);
   if (state.projectId) localStorage.setItem(LS_PROJECT, state.projectId);
   else localStorage.removeItem(LS_PROJECT);
+  persistAuthSecretsToMain();
   try {
     localStorage.setItem(
       LS_TABS,
@@ -2467,6 +2477,160 @@ function loadPersistedAuth() {
   state.token = localStorage.getItem(LS_TOKEN);
   state.refreshToken = localStorage.getItem(LS_REFRESH_TOKEN);
   state.projectId = localStorage.getItem(LS_PROJECT);
+}
+
+/** Restore refresh/access from main-process encrypted backup if localStorage is incomplete. */
+async function hydrateAuthSecretsFromMain() {
+  if (typeof window.esiDesktopApi?.loadAuthSecrets !== "function") return;
+  try {
+    const secrets = await window.esiDesktopApi.loadAuthSecrets();
+    if (!secrets?.ok) return;
+    let changed = false;
+    if (!state.refreshToken && typeof secrets.refresh_token === "string" && secrets.refresh_token.trim()) {
+      state.refreshToken = secrets.refresh_token.trim();
+      changed = true;
+    }
+    if (!state.token && typeof secrets.access_token === "string" && secrets.access_token.trim()) {
+      state.token = secrets.access_token.trim();
+      changed = true;
+    }
+    if (changed) {
+      if (state.token) localStorage.setItem(LS_TOKEN, state.token);
+      if (state.refreshToken) localStorage.setItem(LS_REFRESH_TOKEN, state.refreshToken);
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
+/**
+ * Law 8: renew before JWT exp (~1h). Never wait for a 401 if we can refresh first.
+ */
+async function ensureFreshAccessToken() {
+  const helper = deskSessionRenewal();
+  const withinSec = helper?.DESK_PROACTIVE_REFRESH_SEC ?? 600;
+  const expiresSoon =
+    typeof helper?.accessTokenExpiresWithin === "function"
+      ? helper.accessTokenExpiresWithin(state.token, withinSec)
+      : true;
+  if (!state.refreshToken) return Boolean(state.token) && !expiresSoon;
+  if (!expiresSoon) return true;
+  return refreshDesktopAccessToken();
+}
+
+async function refreshDesktopAccessToken() {
+  if (!state.refreshToken || !window.esiDesktopApi?.refreshAuth) {
+    state.lastRefreshFailureCode = "missing_refresh_token";
+    return false;
+  }
+  if (authRefreshInFlight) return authRefreshInFlight;
+  authRefreshInFlight = (async () => {
+    try {
+      const helper = deskSessionRenewal();
+      const attempt = async (refreshToken) =>
+        window.esiDesktopApi.refreshAuth({ refresh_token: refreshToken });
+
+      let res = await attempt(state.refreshToken);
+      if (res?.ok && res?.token) {
+        state.token = String(res.token);
+        if (typeof res.refresh_token === "string" && res.refresh_token.trim()) {
+          state.refreshToken = res.refresh_token.trim();
+        }
+        state.sessionNeedsConnect = false;
+        state.lastRefreshFailureCode = null;
+        persistState();
+        return true;
+      }
+
+      const code =
+        (typeof helper?.classifyRefreshFailure === "function"
+          ? helper.classifyRefreshFailure(res)
+          : null) || "refresh_failed";
+
+      // Another Desk/Rhino instance may have rotated tokens onto disk backup.
+      if (code === "refresh_token_already_used") {
+        await sleep(300);
+        await hydrateAuthSecretsFromMain();
+        if (state.refreshToken) {
+          res = await attempt(state.refreshToken);
+          if (res?.ok && res?.token) {
+            state.token = String(res.token);
+            if (typeof res.refresh_token === "string" && res.refresh_token.trim()) {
+              state.refreshToken = res.refresh_token.trim();
+            }
+            state.sessionNeedsConnect = false;
+            state.lastRefreshFailureCode = null;
+            persistState();
+            return true;
+          }
+        }
+      }
+
+      state.lastRefreshFailureCode = code;
+      return false;
+    } catch {
+      state.lastRefreshFailureCode = "refresh_network";
+      return false;
+    } finally {
+      authRefreshInFlight = null;
+    }
+  })();
+  return authRefreshInFlight;
+}
+
+async function apiFetch(path, init = {}) {
+  const base = await getWebBase();
+  if (!base) {
+    return new Response(JSON.stringify({ error: "web_base_not_configured" }), {
+      status: 503,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+  const url = `${base.replace(/\/+$/, "")}${path.startsWith("/") ? path : `/${path}`}`;
+  const { skipHostModelHeader, ...fetchInit } = init;
+  // Proactive renew (Echo/Rhino Law 8): do not wait for 401.
+  if (state.refreshToken && state.token) {
+    await ensureFreshAccessToken();
+  }
+  const callWithCurrentToken = () => {
+    const headers = { ...(fetchInit.headers || {}) };
+    if (state.token) headers.Authorization = `Bearer ${state.token}`;
+    if (!skipHostModelHeader) {
+      const hid = oooHostModelsState.activeId || readLocalHostModelId();
+      if (hid && !headers["x-ooo-host-model"] && !headers["X-Ooo-Host-Model"]) {
+        headers["x-ooo-host-model"] = hid;
+      }
+    } else {
+      delete headers["x-ooo-host-model"];
+      delete headers["X-Ooo-Host-Model"];
+    }
+    return fetch(url, { ...fetchInit, headers });
+  };
+  let res = await callWithCurrentToken();
+  if (res.status === 401 && state.token && state.refreshToken) {
+    const refreshed = await refreshDesktopAccessToken();
+    if (refreshed) {
+      res = await callWithCurrentToken();
+    }
+  }
+  return res;
+}
+let forceCreateVaultSceneUntil = 0;
+
+function semverGte(version, minimum) {
+  const parse = (s) =>
+    String(s)
+      .replace(/^v/i, "")
+      .split(/[.\-+]/)
+      .slice(0, 3)
+      .map((x) => parseInt(x, 10) || 0);
+  const a = parse(version);
+  const b = parse(minimum);
+  for (let i = 0; i < 3; i++) {
+    if ((a[i] || 0) > (b[i] || 0)) return true;
+    if ((a[i] || 0) < (b[i] || 0)) return false;
+  }
+  return true;
 }
 
 function loadPersistedProfile() {
@@ -2694,6 +2858,7 @@ async function loadDesktopPreferencesFromServer() {
 
 function accountStatusLabel() {
   if (state.pendingWebSignIn) return "Connecting to Esi web…";
+  if (state.sessionNeedsConnect) return "Reconnect needed";
   if (!state.token) return "Not signed in";
   if (state.userDisplayName) return state.userDisplayName;
   if (state.userEmail) return state.userEmail;
@@ -2845,62 +3010,6 @@ async function getWebBase() {
   }
 }
 
-async function refreshDesktopAccessToken() {
-  if (!state.refreshToken || !window.esiDesktopApi?.refreshAuth) return false;
-  if (authRefreshInFlight) return authRefreshInFlight;
-  authRefreshInFlight = (async () => {
-    try {
-      const res = await window.esiDesktopApi.refreshAuth({ refresh_token: state.refreshToken });
-      if (!res?.ok || !res?.token) return false;
-      state.token = String(res.token);
-      if (typeof res.refresh_token === "string" && res.refresh_token.trim()) {
-        state.refreshToken = res.refresh_token.trim();
-      }
-      persistState();
-      return true;
-    } catch {
-      return false;
-    } finally {
-      authRefreshInFlight = null;
-    }
-  })();
-  return authRefreshInFlight;
-}
-
-async function apiFetch(path, init = {}) {
-  const base = await getWebBase();
-  if (!base) {
-    return new Response(JSON.stringify({ error: "web_base_not_configured" }), {
-      status: 503,
-      headers: { "Content-Type": "application/json" },
-    });
-  }
-  const url = `${base.replace(/\/+$/, "")}${path.startsWith("/") ? path : `/${path}`}`;
-  const { skipHostModelHeader, ...fetchInit } = init;
-  const callWithCurrentToken = () => {
-    const headers = { ...(fetchInit.headers || {}) };
-    if (state.token) headers.Authorization = `Bearer ${state.token}`;
-    if (!skipHostModelHeader) {
-      const hid = oooHostModelsState.activeId || readLocalHostModelId();
-      if (hid && !headers["x-ooo-host-model"] && !headers["X-Ooo-Host-Model"]) {
-        headers["x-ooo-host-model"] = hid;
-      }
-    } else {
-      delete headers["x-ooo-host-model"];
-      delete headers["X-Ooo-Host-Model"];
-    }
-    return fetch(url, { ...fetchInit, headers });
-  };
-  let res = await callWithCurrentToken();
-  if (res.status === 401 && state.token && state.refreshToken) {
-    const refreshed = await refreshDesktopAccessToken();
-    if (refreshed) {
-      res = await callWithCurrentToken();
-    }
-  }
-  return res;
-}
-
 async function apiJson(path, init = {}) {
   const res = await apiFetch(path, init);
   const json = await res.json().catch(() => ({}));
@@ -2969,6 +3078,12 @@ async function refreshProjectList() {
     }
     state.projects = Array.isArray(data) ? data : [];
     state.projectsError = null;
+    // Only clear reconnect when stay-signed-in is actually set up.
+    if (state.refreshToken) {
+      state.sessionNeedsConnect = false;
+    } else if (state.token) {
+      state.sessionNeedsConnect = true;
+    }
     // Keep center-stage tabs aligned with current project list so deleted vaults
     // never linger as stale tabs.
     {
@@ -3587,24 +3702,32 @@ function appendRailStatus(mount, kind) {
     const p = document.createElement("p");
     p.className = "tm-error-msg";
     const unauth = /unauthorized/i.test(state.projectsError || "");
+    const needsConnect =
+      state.sessionNeedsConnect || /Could not renew session/i.test(state.projectsError || "");
     p.textContent = unauth
       ? "Session expired or not accepted by the server. Use the same web URL as in the header, then sign in again."
       : state.projectsError;
     const row = document.createElement("div");
     row.className = "tm-error-actions";
-    if (unauth) {
+    if (needsConnect || unauth) {
       const again = document.createElement("button");
       again.type = "button";
       again.className = "btn-primary";
-      again.textContent = "Sign in again";
+      again.textContent = needsConnect ? "Connect" : "Sign in again";
       again.addEventListener("click", () => void signInAgainFromApiAuthFailure());
       row.appendChild(again);
     }
     const retry = document.createElement("button");
     retry.type = "button";
-    retry.className = unauth ? "btn-ghost" : "btn-primary";
+    retry.className = needsConnect || unauth ? "btn-ghost" : "btn-primary";
     retry.textContent = "Retry";
-    retry.addEventListener("click", () => void refreshProjectList());
+    retry.addEventListener("click", () => {
+      if (needsConnect) {
+        void signInAgainFromApiAuthFailure({ auto: true });
+        return;
+      }
+      void refreshProjectList();
+    });
     const openWeb = document.createElement("button");
     openWeb.type = "button";
     openWeb.className = "btn-ghost";
@@ -4666,10 +4789,11 @@ function updateAccountChrome() {
   const menuLogin = $("accountDockMenuLogin");
   const menuLogout = $("accountDockMenuLogout");
   const signedIn = Boolean(state.token);
+  const sessionOk = signedIn && !state.sessionNeedsConnect;
 
   if (elAccountAvatar) {
     elAccountAvatar.classList.remove("hidden");
-    const avatarUrl = signedIn && state.userAvatarUrl ? String(state.userAvatarUrl) : "";
+    const avatarUrl = sessionOk && state.userAvatarUrl ? String(state.userAvatarUrl) : "";
     if (avatarUrl) {
       elAccountAvatar.replaceChildren();
       const img = document.createElement("img");
@@ -4678,15 +4802,19 @@ function updateAccountChrome() {
       img.className = "account-avatar__img";
       elAccountAvatar.appendChild(img);
     } else {
-      elAccountAvatar.textContent = signedIn ? accountInitials() : "E";
+      elAccountAvatar.textContent = sessionOk ? accountInitials() : "E";
     }
   }
   if (nameBtn) {
     nameBtn.textContent = label;
-    nameBtn.title = signedIn ? "Account menu" : "Log in";
+    nameBtn.title = state.sessionNeedsConnect
+      ? "Session expired. Connect again"
+      : sessionOk
+        ? "Account menu"
+        : "Log in";
   }
   if (planBtn) {
-    if (signedIn) {
+    if (sessionOk) {
       planBtn.hidden = false;
       planBtn.textContent = accountPlanLabel();
       planBtn.title = isPaidDeskPlan() ? "Manage plan" : "Upgrade your plan";
@@ -4694,11 +4822,14 @@ function updateAccountChrome() {
       planBtn.hidden = true;
     }
   }
-  if (menuLogin) menuLogin.hidden = signedIn;
+  if (menuLogin) {
+    menuLogin.hidden = sessionOk;
+    menuLogin.textContent = state.sessionNeedsConnect ? "Connect" : "Log in";
+  }
   if (menuLogout) menuLogout.hidden = !signedIn;
-  // Hide signed-in-only menu rows when logged out.
+  // Hide signed-in-only menu rows when logged out or reconnect is required.
   document.querySelectorAll('[data-dock-action="profile"], [data-dock-action="desktop"], [data-dock-action="contact"]').forEach((el) => {
-    el.hidden = !signedIn;
+    el.hidden = !sessionOk;
   });
 
   const planTitle = $("accountDockPlanTitle");
@@ -12862,6 +12993,8 @@ async function signInAgainFromApiAuthFailure(options = {}) {
       renderProjectList();
       const refreshed = await refreshDesktopAccessToken();
       if (refreshed) {
+        state.sessionNeedsConnect = false;
+        state.lastRefreshFailureCode = null;
         state.projectsError = null;
         await refreshWebProfile();
         await refreshProjectList();
@@ -12869,8 +13002,13 @@ async function signInAgainFromApiAuthFailure(options = {}) {
         return;
       }
       // Keep cached profile/projects chrome; prompt soft reconnect without signing the user out.
+      state.sessionNeedsConnect = true;
+      const helper = deskSessionRenewal();
+      const code = state.lastRefreshFailureCode || "refresh_failed";
       state.projectsError =
-        "Could not renew session. Click Connect to link again. Sign out only when you choose Sign out.";
+        typeof helper?.sessionRenewFailedMessage === "function"
+          ? helper.sessionRenewFailedMessage(code)
+          : "Could not renew session. Click Connect to link again. Sign out only when you choose Sign out.";
       renderProjectList();
       updateAccountChrome();
       return;
@@ -12900,6 +13038,7 @@ async function handleConfirmSignInEmail() {
     signInStatus.textContent = "Signing you back in…";
     const refreshed = await refreshDesktopAccessToken();
     if (refreshed) {
+      state.sessionNeedsConnect = false;
       await refreshWebProfile();
       await refreshProjectList();
       updateAccountChrome();
@@ -13003,10 +13142,28 @@ async function startCursorStyleBrowserLogin() {
       },
     });
     state.token = res.token;
-    state.refreshToken = typeof res.refresh_token === "string" ? res.refresh_token : null;
+    state.refreshToken =
+      typeof res.refresh_token === "string" && res.refresh_token.trim()
+        ? res.refresh_token.trim()
+        : null;
     state.userId = res.user_id ?? null;
+    if (!state.refreshToken) {
+      // Access alone expires (~1h). Force Connect now so stay-signed-in is established.
+      state.sessionNeedsConnect = true;
+      state.lastRefreshFailureCode = "missing_refresh_token";
+      const helper = deskSessionRenewal();
+      state.projectsError =
+        typeof helper?.sessionRenewFailedMessage === "function"
+          ? helper.sessionRenewFailedMessage("missing_refresh_token")
+          : "Stay-signed-in is not set up. Click Connect once so Desk can renew automatically.";
+    } else {
+      state.sessionNeedsConnect = false;
+      state.lastRefreshFailureCode = null;
+    }
     persistState();
-    signInStatus.textContent = "All set. Loading…";
+    signInStatus.textContent = state.refreshToken
+      ? "All set. Loading…"
+      : "Signed in, but stay-signed-in needs one more Connect (no refresh token from server).";
     await refreshWebProfile();
     await refreshProjectList();
     closeSignInModal();
@@ -13087,6 +13244,8 @@ function resetToSignIn() {
   state.pendingDesktopAuthUrl = null;
   state.token = null;
   state.refreshToken = null;
+  state.sessionNeedsConnect = false;
+  state.lastRefreshFailureCode = null;
   state.userId = null;
   state.userDisplayName = null;
   state.userEmail = null;
@@ -13104,6 +13263,7 @@ function resetToSignIn() {
   localStorage.removeItem(LS_PROFILE);
   localStorage.removeItem(LS_TABS);
   localStorage.removeItem(LS_ACTIVE_TAB);
+  persistAuthSecretsToMain();
   clearVaultFolderLinks();
   clearCenterVaultTabs();
   for (const k of Object.keys(projectFolderPreviewById)) {
@@ -18554,6 +18714,7 @@ function bindUi() {
       void sidebarStartSignInFlow();
       return;
     }
+    // Soft reconnect: still show the menu (Connect + Sign out), do not pretend fully signed in.
     menu?.classList.toggle("hidden");
   });
   $("accountDockPlan")?.addEventListener("click", () => {
@@ -18846,10 +19007,37 @@ void (async () => {
 applyCommitDockSide();
 applyCommitPanelWidthFromStorage();
 refreshDesktopInfo();
+function startSessionKeepAliveLoop() {
+  if (sessionKeepAliveIntervalId) return;
+  const tick = () => {
+    if (document.hidden) return;
+    if (!state.refreshToken || state.sessionNeedsConnect) return;
+    void ensureFreshAccessToken();
+  };
+  // Check often enough to renew inside the 10-minute proactive window.
+  sessionKeepAliveIntervalId = setInterval(tick, 60_000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") tick();
+  });
+  window.addEventListener("focus", () => tick());
+  tick();
+}
+
 void (async () => {
-  // Stay signed in across restarts: renew access token before first web calls.
-  if (state.refreshToken) {
-    await refreshDesktopAccessToken();
+  // Stay signed in across restarts: hydrate backup, renew before first web calls.
+  await hydrateAuthSecretsFromMain();
+  if (state.token && !state.refreshToken) {
+    state.sessionNeedsConnect = true;
+    state.lastRefreshFailureCode = "missing_refresh_token";
+    const helper = deskSessionRenewal();
+    state.projectsError =
+      typeof helper?.sessionRenewFailedMessage === "function"
+        ? helper.sessionRenewFailedMessage("missing_refresh_token")
+        : "Stay-signed-in is not set up. Click Connect once so Desk can renew automatically.";
+    updateAccountChrome();
+    renderProjectList();
+  } else if (state.refreshToken) {
+    await ensureFreshAccessToken();
   }
   await refreshWebProfile();
   updateAccountChrome();
@@ -18859,5 +19047,6 @@ void (async () => {
   startProjectsSyncLoop();
   startSheetChronicleSyncLoop();
   startFolderSyncLoop();
+  startSessionKeepAliveLoop();
   await refreshOpenWebTooltips();
 })();

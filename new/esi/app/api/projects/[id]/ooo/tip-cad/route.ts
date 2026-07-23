@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
-import { canOpenPr, getProjectRole } from "@/lib/db/project-access";
+import { canOpenPr, canReadProject, getProjectRole } from "@/lib/db/project-access";
 import { hostModelIdFromRequest } from "@/lib/ooo/host-model-pref";
+import { inspectTipCadReadiness } from "@/lib/ooo/tip-cad-pointer";
 import { uploadTipCadCommit } from "@/lib/ooo/tip-cad-upload";
 
 export const runtime = "nodejs";
@@ -115,6 +116,39 @@ async function parseTipBody(request: Request): Promise<ParsedTip | { error: stri
 }
 
 /**
+ * GET /api/projects/[id]/ooo/tip-cad
+ * Tip readiness for Rhino verify + Admin / Chronicle diagnostics.
+ */
+export async function GET(_request: Request, context: RouteContext) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const { id: projectId } = await context.params;
+  if (!projectId?.trim()) {
+    return NextResponse.json({ error: "Project id required" }, { status: 400 });
+  }
+
+  const role = await getProjectRole(projectId, user.id);
+  if (!canReadProject(role)) {
+    return NextResponse.json({ error: "Project not found" }, { status: 404 });
+  }
+
+  const readiness = await inspectTipCadReadiness(projectId);
+  return NextResponse.json({
+    ok: true,
+    ...readiness,
+    // Snake + camel for Rhino / Desk clients.
+    tipReady: readiness.tip_ready,
+    tipStateId: readiness.tip_state_id,
+    tipFilename: readiness.tip_filename,
+    tipSha256: readiness.tip_sha256,
+    tipByteSize: readiness.tip_byte_size,
+    tipUpdatedAt: readiness.tip_updated_at,
+    projectId: readiness.project_id,
+  });
+}
+
+/**
  * POST /api/projects/[id]/ooo/tip-cad
  * Rhino Seal / Save: exact host file for Chronicle Download (original .3dm name).
  * Large sheets: upload via /api/cas/presign + /api/cas/complete, then JSON { sha256, byte_size }.
@@ -150,7 +184,19 @@ export async function POST(request: Request, context: RouteContext) {
       recordId: parsed.recordId,
       hostModelId: hostModelIdFromRequest(request),
     });
-    return NextResponse.json({ ok: true, ...result });
+    return NextResponse.json({
+      ok: true,
+      stateId: result.stateId,
+      state_id: result.stateId,
+      projectId: result.projectId,
+      project_id: result.projectId,
+      filename: result.filename,
+      byteSize: result.byteSize,
+      byte_size: result.byteSize,
+      sha256: result.sha256,
+      linked: result.linked,
+      reused: result.reused,
+    });
   } catch (e) {
     return NextResponse.json(
       { error: e instanceof Error ? e.message : "Tip CAD upload failed" },

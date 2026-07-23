@@ -78,10 +78,30 @@ try {
 }
 
 mustContain("src/renderer/gos-client.js", ["EsiGos", "sealSheet", "pullSheet", "/api/gos/"]);
-mustContain("src/renderer/preload.js", ["writeBinaryFileInFolder", "installUpdateAndRestart", "onUpdateStatus"]);
-mustContain("src/main/main.js", ["esiDesktop.writeBinaryFileInFolder", "installUpdateAndRestart", "autoInstallOnAppQuit"]);
+mustContain("src/renderer/session-renewal.js", [
+  "DESK_PROACTIVE_REFRESH_SEC",
+  "accessTokenExpiresWithin",
+  "classifyRefreshFailure",
+  "sessionRenewFailedMessage",
+  "EsiDeskSessionRenewal",
+]);
+mustContain("src/renderer/preload.js", [
+  "writeBinaryFileInFolder",
+  "installUpdateAndRestart",
+  "onUpdateStatus",
+  "saveAuthSecrets",
+  "loadAuthSecrets",
+]);
+mustContain("src/main/main.js", [
+  "esiDesktop.writeBinaryFileInFolder",
+  "installUpdateAndRestart",
+  "autoInstallOnAppQuit",
+  "esiDesktop.saveAuthSecrets",
+  "esiDesktop.loadAuthSecrets",
+]);
 mustContain("src/renderer/index.html", [
   "gos-client.js",
+  "session-renewal.js",
   "deskUpdateModal",
   "deskUpdateToast",
   "deskUpdateToastLater",
@@ -122,6 +142,10 @@ mustContain("src/renderer/renderer.js", [
   "btnComposerPlus",
   "mirrorGosSealToChronicle",
   "handleGosPullMoment",
+  "handleChronicleOpenExactCad",
+  "openForkTipCad",
+  "/api/states/",
+  "tip CAD mirrored",
   "gosMomentIdFromFrame",
   "EsiGos",
   "writeBinaryFileInFolder",
@@ -163,12 +187,50 @@ mustContain("src/renderer/renderer.js", [
   "openDeskInvitePopover",
   "openVaultSheetSurface",
   "bindDeskInvitePopoverUi",
+  "sessionNeedsConnect",
+  "ensureFreshAccessToken",
+  "startSessionKeepAliveLoop",
+  "hydrateAuthSecretsFromMain",
+  "Click Connect to link again",
 ]);
+
+// Session renewal helpers must stay aligned with Echo/Rhino 10-minute proactive window.
+{
+  // eslint-disable-next-line import/no-dynamic-require, global-require
+  const renew = require(path.join(root, "src/renderer/session-renewal.js"));
+  if (renew.DESK_PROACTIVE_REFRESH_SEC !== 600) {
+    fail(`DESK_PROACTIVE_REFRESH_SEC must be 600 (got ${renew.DESK_PROACTIVE_REFRESH_SEC})`);
+  } else ok("DESK_PROACTIVE_REFRESH_SEC=600");
+  const now = Date.UTC(2026, 0, 1, 12, 0, 0);
+  const header = Buffer.from(JSON.stringify({ alg: "none", typ: "JWT" })).toString("base64url");
+  const soonPayload = Buffer.from(JSON.stringify({ exp: Math.floor(now / 1000) + 60 })).toString(
+    "base64url"
+  );
+  const laterPayload = Buffer.from(JSON.stringify({ exp: Math.floor(now / 1000) + 3600 })).toString(
+    "base64url"
+  );
+  const soonJwt = `${header}.${soonPayload}.x`;
+  const laterJwt = `${header}.${laterPayload}.x`;
+  if (!renew.accessTokenExpiresWithin(soonJwt, 600, now)) fail("near-exp JWT should renew");
+  else ok("near-exp JWT renews");
+  if (renew.accessTokenExpiresWithin(laterJwt, 600, now)) fail("fresh JWT should not renew yet");
+  else ok("fresh JWT skips renew");
+  if (
+    renew.classifyRefreshFailure({ ok: false, code: "refresh_token_already_used" }) !==
+    "refresh_token_already_used"
+  ) {
+    fail("classifyRefreshFailure already_used");
+  } else ok("classifyRefreshFailure already_used");
+  if (!String(renew.sessionRenewFailedMessage("missing_refresh_token")).includes("Connect")) {
+    fail("missing_refresh_token message must mention Connect");
+  } else ok("missing_refresh_token message");
+}
 
 // Strict: no em-dashes in Desk renderer UI sources.
 for (const rel of [
   "src/renderer/index.html",
   "src/renderer/renderer.js",
+  "src/renderer/session-renewal.js",
   "src/renderer/desktop-help.js",
   "src/renderer/commit-hud.html",
 ]) {
