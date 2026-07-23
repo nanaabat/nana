@@ -94,3 +94,5 @@ function Save-EchoHostProfile($ConfigTable, [string]$AppUrlValue) {
 }
 `.trim();
 }
+
+/** CI retrigger: dual host profiles on staging. */

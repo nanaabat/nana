@@ -3,7 +3,8 @@ using Ooo.Client;
 using Rhino;
 using Rhino.Commands;
 
-namespace Ooo.Rhino;
+namespace Ooo.Rhino; // CI retrigger dual host profiles
+
 
 /// <summary>
 /// Flip active Esi host profile (esi-test vs tryesi) without wiping the other auth.
