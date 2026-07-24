@@ -92,3 +92,83 @@ NewSheet: no `Recovered · …` crash soft-seal.
 - NewSheet on existing vault → empty Seals (no Recovered row).
 - Seal → no tip/viewport spam in Rhino command history; designing stays fluid.
 - Seal on laptop A → laptop B Desk Refresh updates linked folder tip files.
+
+---
+
+## Same sheet on another computer (think)
+
+**Goal:** open the *same* sheet on PC B, stay on the *same* vault, see Seals/History, keep designing without surprise Land.
+
+### Mental model (GitHub analogy)
+
+| GitHub | Echo / OOO |
+|---|---|
+| Repo | **Vault** (BAN) |
+| File in repo | **Sheet** (one `.3dm`) |
+| Commit / push | **Seal** (named tip + file + still) |
+| Clone / pull | Download tip or **Download vault** folder + OooConnect |
+| Working tree | Your open Rhino canvas (never auto-replaced) |
+| Checkout | **Land** (explicit only) |
+
+### Happy path today (same sheet, PC B)
+
+1. PC A: OooConnect → edit → **Seal** → wait for Chronicle ready.
+2. PC B: Chronicle / Desk → **Download exact** or **Open in CAD** (gets `.3dm` + vault bind `.ooo.json`).
+3. PC B: open that file → **OooConnect** (bind forces same vault).
+4. History / Seals sync both ways. Canvas only changes when you **Land**.
+
+**Save** mirrors tip CAD in the background (unlocks Download) but is not the named Chronicle package. **Seal** is the intentional publish.
+
+### Gaps to close (this plan)
+
+- One-click **Download vault** folder (all sheets + bind) instead of tip-by-tip.
+- Desk **Refresh / pull** into linked folder after peer Seal (GitHub pull).
+- Clear chrome: “On vault BAN · sheet LAND.3dm · tip v11” so PC B knows it connected.
+
+---
+
+## Share with people without fucking with main (think)
+
+**Goal:** see their work on Chronicle and in Rhino; main tip only moves when an owner/maintainer means it.
+
+### Roles (already)
+
+| Role | See / Download | Seal on a branch | Write **main** | Promote / Zip to main |
+|---|---|---|---|---|
+| owner / maintainer | yes | yes | yes | yes |
+| contributor | yes | yes | **no** | **no** |
+| reviewer / viewer | yes | no | no | no |
+
+### How you see their work
+
+1. **Chronicle (web/Desk)** — branch tabs + sheet filter; their Seals/moments on *their* timeline; Download their tip without switching your canvas.
+2. **Rhino History** — Peek their branch tip (look) or Land it (explicit travel).
+3. **Mist live** — join session: observe, or mutate (max 2). Live is ephemeral; Checkpoint/Seal makes it durable. Contributors Checkpoint to a **personal branch**, not main.
+
+### What protects main
+
+1. Contributors **cannot** write `tl_main` or Promote.
+2. Peer Seals land on **their branch / Knife sheet**, not silent overwrite of your Working canvas.
+3. **Never auto-Land** when someone else Seals (geometry hard lock).
+4. Concurrent tip race → Core may fork (work kept); no silent squash onto main.
+5. Knife = new window/sheet in same vault (soft link) until Zip; Fork = new vault.
+
+### Chronicle picture (target clarity)
+
+```
+Vault BAN
+├── main          ← owner/maintainer tip (protected)
+│     sheet BAN.3dm   Seals v01…v11
+├── @alex/branch  ← collaborator work (visible, downloadable)
+│     sheet BAN.3dm   their Seals
+└── knife/…       ← optional explore sheets (Zip = marry back)
+```
+
+UI must always show: **which vault · which sheet · which branch · whether you can write main**.
+
+### Product rules (lock these)
+
+1. Same sheet other PC = same vault bind + Seal/pull; Land is never automatic.
+2. Share = invite role; everyone who can collaborate can Download/Open sheets.
+3. Seeing their work ≠ putting it on main; Promote/Zip is explicit and role-gated.
+4. Quiet Rhino command line while designing (backend mirror stays silent).
