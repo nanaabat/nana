@@ -1321,6 +1321,29 @@ ipcMain.handle("esiDesktop.installUpdateAndRestart", async () => {
     return { ok: false, error: "not_ready", status: deskUpdateState.status };
   }
   try {
+    // Keep Sign-in across OTA: flush tokens to disk before NSIS force-kills Esi.exe.
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      try {
+        await mainWindow.webContents.executeJavaScript(
+          `(async () => {
+            if (typeof window.__esiFlushAuthForUpdate === "function") {
+              return await window.__esiFlushAuthForUpdate();
+            }
+            return { ok: false, skipped: true };
+          })()`,
+          true
+        );
+      } catch (e) {
+        mainWarn("[autoUpdater] auth flush before install failed:", e?.message ?? e);
+      }
+    }
+    try {
+      await session.defaultSession.flushStorageData();
+    } catch (e) {
+      mainWarn("[autoUpdater] flushStorageData failed:", e?.message ?? e);
+    }
+    // Brief grace so LevelDB + secrets.bin settle before installer taskkill.
+    await new Promise((r) => setTimeout(r, 500));
     // Apply the already-downloaded NSIS/differential update and relaunch.
     autoUpdater.quitAndInstall(false, true);
     return { ok: true };
@@ -2688,10 +2711,21 @@ ipcMain.handle("esiDesktop.exchangeAuth", async (_event, { exchange_key, device_
   try {
     const url = `${requireWebBaseUrl()}/api/desktop/auth/exchange`;
     const json = await postJson(url, { exchange_key, device_id });
+    const token = json.token ?? null;
+    const refreshToken = json.refresh_token ?? null;
+    // Durable backup immediately so OTA restart does not force Connect.
+    try {
+      writeDeskAuthSecretsToDisk({
+        refresh_token: refreshToken,
+        access_token: token,
+      });
+    } catch (e) {
+      mainWarn("[auth-secrets] exchange persist failed:", e?.message ?? e);
+    }
     return {
       ok: true,
-      token: json.token ?? null,
-      refresh_token: json.refresh_token ?? null,
+      token,
+      refresh_token: refreshToken,
       token_type: json.token_type ?? null,
       user_id: json.user_id ?? null,
     };
@@ -2720,6 +2754,24 @@ function encodeDeskAuthSecrets(payload) {
     return safeStorage.encryptString(json);
   }
   return Buffer.from(json, "utf8");
+}
+
+function writeDeskAuthSecretsToDisk({ refresh_token = null, access_token = null } = {}) {
+  const refresh =
+    typeof refresh_token === "string" && refresh_token.trim() ? refresh_token.trim() : null;
+  const access =
+    typeof access_token === "string" && access_token.trim() ? access_token.trim() : null;
+  const target = deskAuthSecretsPath();
+  if (!refresh && !access) {
+    try {
+      fs.unlinkSync(target);
+    } catch {
+      /* missing is fine */
+    }
+    return { ok: true, cleared: true };
+  }
+  fs.writeFileSync(target, encodeDeskAuthSecrets({ refresh_token: refresh, access_token: access }));
+  return { ok: true };
 }
 
 function decodeDeskAuthSecrets(buf) {
@@ -2759,25 +2811,10 @@ function decodeDeskAuthSecrets(buf) {
 
 ipcMain.handle("esiDesktop.saveAuthSecrets", async (_event, payload = {}) => {
   try {
-    const refresh =
-      typeof payload?.refresh_token === "string" && payload.refresh_token.trim()
-        ? payload.refresh_token.trim()
-        : null;
-    const access =
-      typeof payload?.access_token === "string" && payload.access_token.trim()
-        ? payload.access_token.trim()
-        : null;
-    const target = deskAuthSecretsPath();
-    if (!refresh && !access) {
-      try {
-        fs.unlinkSync(target);
-      } catch {
-        /* missing is fine */
-      }
-      return { ok: true, cleared: true };
-    }
-    fs.writeFileSync(target, encodeDeskAuthSecrets({ refresh_token: refresh, access_token: access }));
-    return { ok: true };
+    return writeDeskAuthSecretsToDisk({
+      refresh_token: payload?.refresh_token,
+      access_token: payload?.access_token,
+    });
   } catch (err) {
     mainWarn("[auth-secrets] save failed:", err?.message ?? err);
     return { ok: false, error: String(err?.message || err).slice(0, 400) };
@@ -2806,9 +2843,25 @@ ipcMain.handle("esiDesktop.refreshAuth", async (_event, { refresh_token }) => {
   try {
     const url = `${requireWebBaseUrl()}/api/desktop/auth/refresh`;
     const json = await postJson(url, { refresh_token });
+    const token = json.token ?? null;
+    const nextRefresh =
+      typeof json.refresh_token === "string" && json.refresh_token.trim()
+        ? json.refresh_token.trim()
+        : typeof refresh_token === "string" && refresh_token.trim()
+          ? refresh_token.trim()
+          : null;
+    // Write rotated tokens before returning so force-kill cannot lose the new refresh.
+    try {
+      writeDeskAuthSecretsToDisk({
+        refresh_token: nextRefresh,
+        access_token: token,
+      });
+    } catch (e) {
+      mainWarn("[auth-secrets] refresh persist failed:", e?.message ?? e);
+    }
     return {
       ok: true,
-      token: json.token ?? null,
+      token,
       refresh_token: json.refresh_token ?? null,
       token_type: json.token_type ?? null,
     };

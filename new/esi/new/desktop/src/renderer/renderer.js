@@ -2632,7 +2632,7 @@ let vaultQuickAddrMode = "name";
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
 /** Keep in sync with package.json · fallback when IPC version is unavailable. */
-const DESK_PACKAGE_VERSION = "0.7.101";
+const DESK_PACKAGE_VERSION = "0.7.102";
 const LS_DESK_WHATS_NEW = "esi.desk.whatsNewSeenVersion";
 /** @type {"update"|"whatsnew"|null} */
 let deskAnnounceMode = null;
@@ -2650,13 +2650,15 @@ function deskSessionRenewal() {
 }
 
 function persistAuthSecretsToMain() {
-  if (typeof window.esiDesktopApi?.saveAuthSecrets !== "function") return;
-  void window.esiDesktopApi
+  if (typeof window.esiDesktopApi?.saveAuthSecrets !== "function") {
+    return Promise.resolve({ ok: false, skipped: true });
+  }
+  return window.esiDesktopApi
     .saveAuthSecrets({
       refresh_token: state.refreshToken || null,
       access_token: state.token || null,
     })
-    .catch(() => null);
+    .catch(() => ({ ok: false }));
 }
 
 function persistState() {
@@ -2666,7 +2668,7 @@ function persistState() {
   else localStorage.removeItem(LS_REFRESH_TOKEN);
   if (state.projectId) localStorage.setItem(LS_PROJECT, state.projectId);
   else localStorage.removeItem(LS_PROJECT);
-  persistAuthSecretsToMain();
+  void persistAuthSecretsToMain();
   try {
     localStorage.setItem(
       LS_TABS,
@@ -2694,28 +2696,78 @@ function loadPersistedAuth() {
   state.projectId = localStorage.getItem(LS_PROJECT);
 }
 
-/** Restore refresh/access from main-process encrypted backup if localStorage is incomplete. */
-async function hydrateAuthSecretsFromMain() {
-  if (typeof window.esiDesktopApi?.loadAuthSecrets !== "function") return;
+/**
+ * Restore refresh/access from main-process encrypted backup.
+ * When LS and backup diverge (OTA force-kill race), prefer the durable backup.
+ * Pass force:true after refresh_token_already_used so a stale LS token is replaced.
+ */
+async function hydrateAuthSecretsFromMain({ force = false } = {}) {
+  if (typeof window.esiDesktopApi?.loadAuthSecrets !== "function") return { changed: false };
   try {
     const secrets = await window.esiDesktopApi.loadAuthSecrets();
-    if (!secrets?.ok) return;
+    if (!secrets?.ok) return { changed: false };
+    const backupRefresh =
+      typeof secrets.refresh_token === "string" && secrets.refresh_token.trim()
+        ? secrets.refresh_token.trim()
+        : null;
+    const backupAccess =
+      typeof secrets.access_token === "string" && secrets.access_token.trim()
+        ? secrets.access_token.trim()
+        : null;
     let changed = false;
-    if (!state.refreshToken && typeof secrets.refresh_token === "string" && secrets.refresh_token.trim()) {
-      state.refreshToken = secrets.refresh_token.trim();
-      changed = true;
+    if (backupRefresh && (force || !state.refreshToken || backupRefresh !== state.refreshToken)) {
+      if (state.refreshToken !== backupRefresh) {
+        state.refreshToken = backupRefresh;
+        changed = true;
+      }
     }
-    if (!state.token && typeof secrets.access_token === "string" && secrets.access_token.trim()) {
-      state.token = secrets.access_token.trim();
-      changed = true;
+    if (backupAccess && (force || !state.token || (changed && backupAccess !== state.token))) {
+      if (state.token !== backupAccess) {
+        state.token = backupAccess;
+        changed = true;
+      }
     }
     if (changed) {
       if (state.token) localStorage.setItem(LS_TOKEN, state.token);
+      else localStorage.removeItem(LS_TOKEN);
       if (state.refreshToken) localStorage.setItem(LS_REFRESH_TOKEN, state.refreshToken);
+      else localStorage.removeItem(LS_REFRESH_TOKEN);
     }
+    return { changed, refreshToken: state.refreshToken || null };
   } catch {
-    /* ignore */
+    return { changed: false };
   }
+}
+
+/** Flush LS + encrypted backup before OTA quitAndInstall so Sign-in survives restart. */
+async function flushAuthForUpdateRestart() {
+  if (sessionKeepAliveIntervalId) {
+    clearInterval(sessionKeepAliveIntervalId);
+    sessionKeepAliveIntervalId = null;
+  }
+  // Wait out any in-flight refresh so we do not kill mid-rotation.
+  if (authRefreshInFlight) {
+    try {
+      await authRefreshInFlight;
+    } catch {
+      /* ignore */
+    }
+  }
+  if (state.token) localStorage.setItem(LS_TOKEN, state.token);
+  else localStorage.removeItem(LS_TOKEN);
+  if (state.refreshToken) localStorage.setItem(LS_REFRESH_TOKEN, state.refreshToken);
+  else localStorage.removeItem(LS_REFRESH_TOKEN);
+  await persistAuthSecretsToMain();
+  return {
+    ok: true,
+    hasRefresh: Boolean(state.refreshToken),
+    hasAccess: Boolean(state.token),
+  };
+}
+try {
+  window.__esiFlushAuthForUpdate = flushAuthForUpdateRestart;
+} catch {
+  /* ignore */
 }
 
 /**
@@ -2762,11 +2814,12 @@ async function refreshDesktopAccessToken() {
           ? helper.classifyRefreshFailure(res)
           : null) || "refresh_failed";
 
-      // Another Desk/Rhino instance may have rotated tokens onto disk backup.
+      // OTA kill / multi-instance: LS may hold a burned token while backup has the new one.
       if (code === "refresh_token_already_used") {
         await sleep(300);
-        await hydrateAuthSecretsFromMain();
-        if (state.refreshToken) {
+        const before = state.refreshToken;
+        const hydrated = await hydrateAuthSecretsFromMain({ force: true });
+        if (state.refreshToken && state.refreshToken !== before) {
           res = await attempt(state.refreshToken);
           if (res?.ok && res?.token) {
             state.token = String(res.token);
@@ -2778,6 +2831,8 @@ async function refreshDesktopAccessToken() {
             persistState();
             return true;
           }
+        } else if (hydrated?.changed) {
+          // Backup matched what we already tried; do not loop on the same burned token.
         }
       }
 
