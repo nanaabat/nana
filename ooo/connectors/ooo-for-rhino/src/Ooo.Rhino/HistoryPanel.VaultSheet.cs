@@ -400,6 +400,15 @@ public partial class HistoryPanel
             && (string.IsNullOrEmpty(session.ProjectId)
                 || string.Equals(home.VaultId, session.ProjectId, StringComparison.Ordinal)))
             return home.Label!;
+        // Prefer Desk/web vault title from linked_vaults (do not fall back to .3dm stem first).
+        if (!string.IsNullOrWhiteSpace(session.ProjectId))
+        {
+            foreach (var (id, title) in GetLinkedVaultChoices())
+            {
+                if (!string.Equals(id, session.ProjectId, StringComparison.Ordinal)) continue;
+                if (!string.IsNullOrWhiteSpace(title)) return title.Trim();
+            }
+        }
         if (doc is not null)
             return ConnectService.VaultTitleFromDocument(doc);
         var stem = Path.GetFileNameWithoutExtension(docPath ?? "");

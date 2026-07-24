@@ -53,12 +53,9 @@ public static class ViewportCaptureService
         var png = CaptureActiveViewportPng(doc);
         if (png == null || png.Length == 0)
         {
-            var skip =
-                "OOO: viewport still skipped - no active view bitmap (open a perspective viewport).";
-            if (SealChroniclePackage.IsArmed)
-                OooLog.Debug(skip);
-            else
-                RhinoApp.WriteLine(skip);
+            // Quiet: SealChroniclePackage reports one failed line if this was a Seal.
+            OooLog.Debug(
+                "OOO: viewport still skipped - no active view bitmap (open a perspective viewport).");
             SealChroniclePackage.ReportStillFailed("no active view bitmap", recordId);
             return;
         }
@@ -72,26 +69,13 @@ public static class ViewportCaptureService
             {
                 await EsiPlatformClient.UploadViewportAsync(esiProjectId, capturedRecordId, pngCopy, capturedLabel)
                     .ConfigureAwait(false);
-                var okLine = $"OOO: viewport still mirrored for Chronicle ({capturedRecordId}).";
-                RhinoApp.InvokeOnUiThread(new Action(() =>
-                {
-                    if (SealChroniclePackage.IsArmed)
-                        OooLog.Debug(okLine);
-                    else
-                        RhinoApp.WriteLine(okLine);
-                }));
+                // LAW: never WriteLine mirror success (freezes / interrupts designing).
+                OooLog.Debug($"OOO: viewport still mirrored for Chronicle ({capturedRecordId}).");
                 SealChroniclePackage.ReportStillOk(capturedRecordId);
             }
             catch (Exception ex)
             {
-                var failLine = $"OOO: viewport still failed - {ex.Message}";
-                RhinoApp.InvokeOnUiThread(new Action(() =>
-                {
-                    if (SealChroniclePackage.IsArmed)
-                        OooLog.Debug(failLine);
-                    else
-                        RhinoApp.WriteLine(failLine);
-                }));
+                OooLog.Debug($"OOO: viewport still failed - {ex.Message}");
                 SealChroniclePackage.ReportStillFailed(ex.Message, capturedRecordId);
             }
         });

@@ -615,13 +615,10 @@ internal static class TipCadUploadService
 
     private static void WriteLine(string message)
     {
-        // Seal package owns the user-facing Chronicle ready line.
-        if (SealChroniclePackage.IsArmed)
-        {
-            RhinoApp.InvokeOnUiThread(new Action(() => OooLog.Debug(message)));
-            return;
-        }
-        RhinoApp.InvokeOnUiThread(new Action(() => RhinoApp.WriteLine(message)));
+        // LAW: tip CAD mirror is backend. Never spam the Rhino command line while designing.
+        // Hard failures still fold into SealChroniclePackage ("Chronicle ready" / package failed).
+        // Set OOO_DEBUG=1 to see these lines.
+        RhinoApp.InvokeOnUiThread(new Action(() => OooLog.Debug(message)));
     }
 
     private static string? FirstExistingPath(params string?[] candidates)

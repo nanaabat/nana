@@ -2632,7 +2632,7 @@ let vaultQuickAddrMode = "name";
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
 /** Keep in sync with package.json · fallback when IPC version is unavailable. */
-const DESK_PACKAGE_VERSION = "0.7.100";
+const DESK_PACKAGE_VERSION = "0.7.101";
 const LS_DESK_WHATS_NEW = "esi.desk.whatsNewSeenVersion";
 /** @type {"update"|"whatsnew"|null} */
 let deskAnnounceMode = null;
@@ -16317,12 +16317,9 @@ async function showAboutDesktop() {
 
 /** @type {{ status?: string, version?: string|null, currentVersion?: string|null, percent?: number|null, error?: string|null, packaged?: boolean }|null} */
 let deskUpdateState = null;
-/** Version key for which the announce card was snoozed ("Later"). Toast still shows. */
-let deskUpdateModalSnoozedFor = null;
-/** Version key for which toast was dismissed · status bar chip remains until Restart. */
+/** Version key for which bottom restart banner was dismissed ("Later"). Status chip remains. */
 let deskUpdateToastDismissedFor = null;
 let deskUpdateFocusCheckAt = 0;
-let deskUpdateModalShownFor = null;
 
 const DESK_ANNOUNCE_PLACES = ["br", "bl", "tr", "tl", "bc"];
 const DESK_ANNOUNCE_STYLES = ["card", "bubble", "slim"];
@@ -16378,62 +16375,39 @@ function renderDeskUpdateUi(state) {
   const ready = s.status === "ready";
   const downloading = s.status === "downloading" || s.status === "available";
   const vKey = deskUpdateVersionKey(s);
-  const modalSnoozed = deskUpdateModalSnoozedFor === vKey;
   const toastDismissed = deskUpdateToastDismissedFor === vKey;
 
-  // Download is silent (status bar only). Surface UI only when ready.
-  // Cute white card first · Later → toast + status chip · toast Later → status chip only.
-  const showUpdateModal = ready && !modalSnoozed;
-
-  if (showUpdateModal) {
-    deskAnnounceMode = "update";
-    if (modal) {
-      if (deskUpdateModalShownFor !== vKey) {
-        deskUpdateModalShownFor = vKey;
-        applyDeskAnnounceLayout(modal, vKey);
-      }
-      modal.hidden = false;
-      modal.dataset.announce = "update";
+  // OTA restart prompt: bottom banner only (What's New keeps the announce card).
+  if (ready) {
+    if (deskAnnounceMode === "whatsnew") {
+      dismissDeskWhatsNew();
     }
-    fillDeskAnnounceCard({
-      kicker: "Now available",
-      title: s.version ? `Desk ${s.version}` : "Desk update",
-      heroTitle: "Chronicle",
-      cta: "Restart",
-      features: [
-        {
-          ico: "◇",
-          title: "Restart applies the download",
-          copy: "Same install on this machine · not a website reinstall.",
-        },
-        {
-          ico: "▸",
-          title: "OTA already on disk",
-          copy: "No browser download. Restart when you are ready.",
-        },
-      ],
-    });
+    if (modal && modal.dataset.announce === "update") {
+      modal.hidden = true;
+      delete modal.dataset.announce;
+    }
+    if (deskAnnounceMode === "update") deskAnnounceMode = null;
   } else if (deskAnnounceMode === "whatsnew") {
-    // Keep What's New visible while OTA is idle / downloading.
     if (modal) modal.hidden = false;
   } else if (modal && modal.dataset.announce === "update") {
     modal.hidden = true;
     delete modal.dataset.announce;
     if (deskAnnounceMode === "update") deskAnnounceMode = null;
   }
+
   if (modalBody) {
     modalBody.textContent = s.version
       ? `Desk ${s.version} finished downloading in the background. Restart to apply · same install, no website redownload.`
       : "Update finished downloading in the background. Restart to apply · same install, no website redownload.";
   }
 
-  // Persistent toast after Later on the card (until Restart or Later on the toast).
-  const showToast = ready && modalSnoozed && !toastDismissed;
+  // Bottom-center restart banner when ready (until Restart or Later).
+  const showToast = ready && !toastDismissed;
   if (toast) toast.hidden = !showToast;
   if (toastText) {
     toastText.innerHTML = s.version
-      ? `<strong>Desk ${escapeHtml(s.version)} ready</strong> Restart to apply (OTA).`
-      : `<strong>Update ready</strong> Restart Desk to apply (OTA).`;
+      ? `<strong>Desk ${escapeHtml(s.version)} ready</strong> Restart to apply the update.`
+      : `<strong>Update ready</strong> Restart Desk to apply.`;
   }
 
   if (statusBtn) {
@@ -16453,7 +16427,7 @@ function renderDeskUpdateUi(state) {
       settingsLine.textContent = `Update ${s.version || ""} ready on this machine. Restart to apply (OTA · not a website reinstall).`;
     } else if (s.status === "downloading") {
       const pct = typeof s.percent === "number" ? ` (${Math.round(s.percent)}%)` : "";
-      settingsLine.textContent = `Downloading ${s.version || "update"} in the background${pct}… popup when ready.`;
+      settingsLine.textContent = `Downloading ${s.version || "update"} in the background${pct}… bottom banner when ready.`;
     } else if (s.status === "checking") {
       settingsLine.textContent = "Checking for updates…";
     } else if (s.status === "unsupported") {
@@ -16477,17 +16451,14 @@ function snoozeDeskUpdateModal() {
     dismissDeskWhatsNew();
     return;
   }
-  const s = deskUpdateState || {};
-  deskUpdateModalSnoozedFor = deskUpdateVersionKey(s);
-  deskUpdateToastDismissedFor = null;
-  if (deskAnnounceMode === "update") deskAnnounceMode = null;
-  renderDeskUpdateUi(deskUpdateState);
+  // OTA uses the bottom banner; "Later" on any leftover update chrome dismisses it.
+  dismissDeskUpdateToast();
 }
 
 function dismissDeskUpdateToast() {
   const s = deskUpdateState || {};
   deskUpdateToastDismissedFor = deskUpdateVersionKey(s);
-  // Status bar chip stays · no blue banner, no second restart popup.
+  // Status bar chip stays · no second restart popup until chip click.
   renderDeskUpdateUi(deskUpdateState);
 }
 
@@ -16636,15 +16607,19 @@ function bindDeskUpdateUi() {
   $("deskUpdateToastLater")?.addEventListener("click", () => dismissDeskUpdateToast());
   $("deskUpdateStatusBtn")?.addEventListener("click", () => {
     if (deskUpdateState?.status === "ready") {
+      // Re-show bottom banner if dismissed; second click (or Restart on banner) applies.
+      if (deskUpdateToastDismissedFor === deskUpdateVersionKey(deskUpdateState)) {
+        deskUpdateToastDismissedFor = null;
+        renderDeskUpdateUi(deskUpdateState);
+        return;
+      }
       void installDeskUpdateAndRestart();
       return;
     }
-    deskUpdateModalSnoozedFor = null;
     deskUpdateToastDismissedFor = null;
     renderDeskUpdateUi(deskUpdateState);
   });
   $("desktopCheckForUpdatesBtn")?.addEventListener("click", () => {
-    deskUpdateModalSnoozedFor = null;
     deskUpdateToastDismissedFor = null;
     void runDesktopVersionCheck({ triggerUpdater: false }).then((r) => {
       if (typeof window.esiDesktopApi?.checkForUpdates !== "function") {
