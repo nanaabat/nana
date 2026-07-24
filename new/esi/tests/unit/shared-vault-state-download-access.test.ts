@@ -40,4 +40,13 @@ describe("shared vault Download / Open access", () => {
     );
     expect(src).toContain("getProjectForMember");
   });
+
+  it("vault-package API is member-readable (Download vault)", () => {
+    const src = readFileSync(
+      join(process.cwd(), "app/api/projects/[id]/vault-package/route.ts"),
+      "utf8",
+    );
+    expect(src).toContain("buildVaultPackageManifest");
+    expect(src).toMatch(/any vault member/i);
+  });
 });

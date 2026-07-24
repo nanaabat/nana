@@ -11,12 +11,13 @@
 
 !include "WinMessages.nsh"
 
-; Force-stop Desk. Do not MessageBox/Quit if anything is still listed.
+; Force-stop Desk only after a short grace so quitAndInstall can flush auth to disk.
 !macro customCheckAppRunning
   DetailPrint "Stopping Esi Desktop if it is running..."
-  nsExec::ExecToLog 'taskkill /F /IM Esi.exe /T'
+  Sleep 1500
+  nsExec::ExecToLog 'taskkill /IM Esi.exe /T'
   Pop $0
-  Sleep 800
+  Sleep 1200
   nsExec::ExecToLog 'taskkill /F /IM Esi.exe /T'
   Pop $0
   Sleep 500
@@ -25,9 +26,13 @@
 ; Before files are touched: kill Desk and remove UninstallString so the installer
 ; does not ExecWait a missing/broken old-uninstaller.exe (error ": 2").
 !macro customInit
-  nsExec::ExecToLog 'taskkill /F /IM Esi.exe /T'
+  Sleep 1000
+  nsExec::ExecToLog 'taskkill /IM Esi.exe /T'
   Pop $0
   Sleep 800
+  nsExec::ExecToLog 'taskkill /F /IM Esi.exe /T'
+  Pop $0
+  Sleep 500
 
   SetRegView 64
   DeleteRegValue HKCU "${UNINSTALL_REGISTRY_KEY}" "UninstallString"
