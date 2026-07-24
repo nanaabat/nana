@@ -1,6 +1,6 @@
 {
   "name": "esi-desktop",
-  "version": "0.7.101",
+  "version": "0.7.102",
   "private": true,
   "author": "Aba, Inc",
   "description": "Desk (Windows) - Electron + auto-updater",
