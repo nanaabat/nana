@@ -7547,6 +7547,10 @@
         color: inherit;
         font: inherit;
       }
+      .vault-team-chat-msg__chronicle {
+        cursor: default;
+        padding: 4px 6px;
+      }
       .vault-team-chat-msg__chronicle:hover,
       .vault-team-chat-msg__seal:hover {
         border-color: rgba(121, 184, 255, 0.4);
@@ -7560,6 +7564,29 @@
         border-color: rgba(212, 168, 75, 0.45);
         background: rgba(212, 168, 75, 0.14);
       }
+      .vault-team-chat-msg__chronicle-thumb-btn,
+      .vault-team-chat-msg__chronicle-open {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        padding: 0;
+        margin: 0;
+        cursor: pointer;
+        text-align: left;
+      }
+      .vault-team-chat-msg__chronicle-thumb-btn {
+        flex-shrink: 0;
+        border-radius: 4px;
+        overflow: hidden;
+        line-height: 0;
+      }
+      .vault-team-chat-msg__chronicle-thumb-btn:focus-visible,
+      .vault-team-chat-msg__chronicle-open:focus-visible {
+        outline: 1px solid rgba(121, 184, 255, 0.55);
+        outline-offset: 1px;
+      }
       .vault-team-chat-msg__chronicle-thumb {
         width: 48px;
         height: 36px;
@@ -7567,11 +7594,15 @@
         border-radius: 4px;
         background: #111;
         flex-shrink: 0;
+        display: block;
       }
       .vault-team-chat-msg__chronicle-thumb--empty {
         display: inline-block;
+        width: 48px;
+        height: 36px;
         border: 1px dashed rgba(121, 184, 255, 0.28);
         background: rgba(121, 184, 255, 0.06);
+        border-radius: 4px;
       }
       .vault-team-chat-msg__seal-mark {
         flex-shrink: 0;
@@ -7591,6 +7622,14 @@
         flex-direction: column;
         gap: 2px;
       }
+      .vault-team-chat-msg__chronicle-open {
+        min-width: 0;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 2px 0;
+      }
       .vault-team-chat-msg__chronicle-label,
       .vault-team-chat-msg__seal-label {
         font-size: 11px;
@@ -7604,11 +7643,116 @@
         font-size: 10px;
         color: var(--dim);
       }
-      .vault-team-chat-msg__chronicle:hover .vault-team-chat-msg__chronicle-jump {
+      .vault-team-chat-msg__chronicle-open:hover .vault-team-chat-msg__chronicle-jump {
         color: #cde4ff;
       }
       .vault-team-chat-msg__seal-label {
         color: #e8c97a;
+      }
+      .vault-team-chat-lightbox {
+        position: fixed;
+        inset: 0;
+        z-index: 12000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        box-sizing: border-box;
+      }
+      .vault-team-chat-lightbox[hidden] {
+        display: none !important;
+      }
+      .vault-team-chat-lightbox__backdrop {
+        position: absolute;
+        inset: 0;
+        border: 0;
+        padding: 0;
+        margin: 0;
+        background: rgba(0, 0, 0, 0.72);
+        cursor: pointer;
+      }
+      .vault-team-chat-lightbox__dialog {
+        position: relative;
+        z-index: 1;
+        width: min(920px, 100%);
+        max-height: min(88vh, 900px);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 14px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: #1a1a1a;
+        box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+        box-sizing: border-box;
+      }
+      .vault-team-chat-lightbox__head {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+      }
+      .vault-team-chat-lightbox__title {
+        margin: 0;
+        flex: 1;
+        min-width: 0;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .vault-team-chat-lightbox__close {
+        appearance: none;
+        flex-shrink: 0;
+        width: 28px;
+        height: 28px;
+        border-radius: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--text);
+        cursor: pointer;
+        font-size: 16px;
+        line-height: 1;
+      }
+      .vault-team-chat-lightbox__close:hover {
+        background: rgba(255, 255, 255, 0.1);
+      }
+      .vault-team-chat-lightbox__figure {
+        margin: 0;
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        background: #0f0f0f;
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        overflow: hidden;
+      }
+      .vault-team-chat-lightbox__img {
+        display: block;
+        max-width: 100%;
+        max-height: min(64vh, 720px);
+        width: auto;
+        height: auto;
+        object-fit: contain;
+      }
+      .vault-team-chat-lightbox__empty {
+        margin: 0;
+        padding: 48px 20px;
+        color: var(--dim);
+        font-size: 13px;
+        text-align: center;
+      }
+      .vault-team-chat-lightbox__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .vault-team-chat-lightbox__actions .btn-primary,
+      .vault-team-chat-lightbox__actions .btn-ghost {
+        font-size: 12px;
       }
       .vault-team-chat-msg--activity .vault-team-chat-msg__meta {
         color: rgba(232, 201, 122, 0.75);
@@ -12490,15 +12634,16 @@
           <div class="menu-root">
             <button type="button" class="menubar-trigger" id="menuTriggerFile" aria-expanded="false" aria-haspopup="true" aria-controls="menuPanelFile">File</button>
             <div class="menu-panel hidden no-drag" id="menuPanelFile" role="menu" aria-hidden="true">
-              <button type="button" class="menu-item" role="menuitem" data-action="file-new-commit-tab">New commit tab</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="file-new-commit-tab">New Seal tab</button>
               <button type="button" class="menu-item" role="menuitem" data-action="file-new-project">New vault…</button>
-              <button type="button" class="menu-item" role="menuitem" data-action="file-open-folder">Open folder…</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="file-new-vault-from-folder">New vault from folder…</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="file-open-folder">Clone / connect / open folder…</button>
               <button type="button" class="menu-item" role="menuitem" data-action="file-open-web-project">Open vault on web</button>
               <div class="menu-label">Recent vaults</div>
               <div id="menuFileRecent" class="menu-sub-list" role="presentation"></div>
               <div class="menu-sep"></div>
-              <button type="button" class="menu-item" role="menuitem" data-action="file-close-tab" id="menuFileCloseTab">Close commit tab</button>
-              <button type="button" class="menu-item" role="menuitem" data-action="file-close-all-tabs">Close all commit tabs</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="file-close-tab" id="menuFileCloseTab">Close Seal tab</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="file-close-all-tabs">Close all Seal tabs</button>
               <div class="menu-sep"></div>
               <button type="button" class="menu-item" role="menuitem" data-action="file-sign-out">Sign out</button>
               <button type="button" class="menu-item" role="menuitem" data-action="file-quit">Quit Desk</button>
@@ -12515,14 +12660,14 @@
               <button type="button" class="menu-item" role="menuitem" data-action="edit-paste">Paste <span class="menu-kbd">Ctrl+V</span></button>
               <div class="menu-sep"></div>
               <button type="button" class="menu-item" role="menuitem" data-action="edit-select-all">Select all <span class="menu-kbd">Ctrl+A</span></button>
-              <button type="button" class="menu-item" role="menuitem" data-action="edit-find">Find in commit note…</button>
-              <button type="button" class="menu-item" role="menuitem" data-action="edit-replace">Replace in commit note…</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="edit-find">Find in Seal note…</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="edit-replace">Replace in Seal note…</button>
             </div>
           </div>
           <div class="menu-root">
             <button type="button" class="menubar-trigger" id="menuTriggerSelection" aria-expanded="false" aria-haspopup="true" aria-controls="menuPanelSelection">Selection</button>
             <div class="menu-panel hidden no-drag" id="menuPanelSelection" role="menu" aria-hidden="true">
-              <button type="button" class="menu-item" role="menuitem" data-action="sel-select-all">Select all in commit note</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="sel-select-all">Select all in Seal note</button>
               <div class="menu-sep"></div>
               <div class="menu-label">Lane</div>
               <button type="button" class="menu-item" role="menuitem" data-action="sel-lane" data-lane="model">model</button>
@@ -12539,8 +12684,8 @@
               <button type="button" class="menu-item" role="menuitem" data-action="view-toggle-terminal">Toggle terminal panel</button>
               <button type="button" class="menu-item" role="menuitem" data-action="view-welcome-home">Welcome home</button>
               <div class="menu-sep"></div>
-              <button type="button" class="menu-item" role="menuitem" data-action="view-dock-left">Dock commit panel left</button>
-              <button type="button" class="menu-item" role="menuitem" data-action="view-dock-right">Dock commit panel right</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="view-dock-left">Dock Seal panel left</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="view-dock-right">Dock Seal panel right</button>
               <div class="menu-sep"></div>
               <button type="button" class="menu-item" role="menuitem" data-action="view-zoom-in">Zoom in</button>
               <button type="button" class="menu-item" role="menuitem" data-action="view-zoom-out">Zoom out</button>
@@ -12560,12 +12705,12 @@
             </div>
           </div>
           <div class="menu-root">
-            <button type="button" class="menubar-trigger emphasis" id="menuTriggerCommit" aria-expanded="false" aria-haspopup="true" aria-controls="menuPanelCommit">Commit</button>
+            <button type="button" class="menubar-trigger emphasis" id="menuTriggerCommit" aria-expanded="false" aria-haspopup="true" aria-controls="menuPanelCommit">Seal</button>
             <div class="menu-panel hidden no-drag" id="menuPanelCommit" role="menu" aria-hidden="true">
-              <button type="button" class="menu-item" role="menuitem" data-action="commit-new">New commit <span class="menu-kbd">+ tab</span></button>
-              <button type="button" class="menu-item" role="menuitem" data-action="commit-open-panel">Open commit panel</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="commit-new">New Seal <span class="menu-kbd">+ tab</span></button>
+              <button type="button" class="menu-item" role="menuitem" data-action="commit-open-panel">Open Seal panel</button>
               <div class="menu-sep"></div>
-              <button type="button" class="menu-item" role="menuitem" data-action="commit-submit">Submit to Chronicle</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="commit-submit">Seal to Chronicle</button>
               <div class="menu-sep"></div>
               <div class="menu-label">Lane</div>
               <button type="button" class="menu-item" role="menuitem" data-action="commit-lane" data-lane="model">model</button>
@@ -12576,7 +12721,7 @@
               <button type="button" class="menu-item" role="menuitem" data-action="commit-attach-primary">Attach primary file…</button>
               <button type="button" class="menu-item" role="menuitem" data-action="commit-attach-preview">Attach preview file…</button>
               <div class="menu-sep"></div>
-              <button type="button" class="menu-item" role="menuitem" data-action="commit-clear">Clear commit note</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="commit-clear">Clear Seal note</button>
             </div>
           </div>
           <div class="menu-root">
@@ -12640,7 +12785,7 @@
           </svg>
         </button>
         <button type="button" class="tb-icon" id="tbLayout" title="Layout">▢</button>
-        <button type="button" class="tb-icon" id="tbNewCommit" title="New commit" aria-label="New commit">+</button>
+        <button type="button" class="tb-icon" id="tbNewCommit" title="New Seal" aria-label="New Seal">+</button>
         <button type="button" class="tb-icon tb-book tb-book-terminal" id="tbBookHome" title="Toggle terminal panel" aria-expanded="false" aria-controls="bottomTerminalDock" aria-label="Toggle terminal">
           <svg class="tb-book-terminal-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6">
             <rect x="5" y="4" width="6" height="16" rx="1.2" />
@@ -12871,15 +13016,15 @@
       </aside>
 
       <div class="workspace-main" id="workspaceMain">
-        <aside id="commitSidePanel" class="commit-side-panel" aria-label="Commit panel">
+        <aside id="commitSidePanel" class="commit-side-panel" aria-label="Seal panel">
           <div class="commit-side-panel-inner">
             <div class="commit-panel-header no-drag">
-              <span id="commitPanelTitle">New commit</span>
+              <span id="commitPanelTitle">New Seal</span>
               <div class="commit-panel-header-actions">
-                <button type="button" class="tb-icon" id="btnHeaderTabAdd" title="New commit" aria-label="New commit">+</button>
-                <button type="button" class="tb-icon" id="btnDockCommitSide" title="Move panel to right" aria-label="Dock commit panel on the other side">⇄</button>
+                <button type="button" class="tb-icon" id="btnHeaderTabAdd" title="New Seal" aria-label="New Seal">+</button>
+                <button type="button" class="tb-icon" id="btnDockCommitSide" title="Move panel to right" aria-label="Dock Seal panel on the other side">⇄</button>
                 <button type="button" class="tb-icon" id="btnHeaderTabHistory" title="Open vault on web">◷</button>
-                <button type="button" class="tb-icon" id="btnTabClosePane" title="Hide commit panel">×</button>
+                <button type="button" class="tb-icon" id="btnTabClosePane" title="Hide Seal panel">×</button>
               </div>
             </div>
             <div class="commit-tabs-bar no-drag">
@@ -12906,9 +13051,11 @@
                       <button type="button" class="composer-action-text" id="btnGosSeal" title="GOS Seal: store this CAD sheet as pieces (exact restore later). Monthly sub; no beta code.">GOS Seal</button>
                       <button type="button" class="composer-action-text" id="btnGosPull" title="GOS Pull: download the exact last sealed sheet into the linked folder">GOS Pull</button>
                       <button type="button" class="composer-action-text" id="btnGosZip" title="GOS Zip: same-sheet rejoin. Apply merge in CAD first, then Seal the merged file onto main.">GOS Zip</button>
-                      <button type="button" class="composer-action-text" id="btnDownloadVault" title="Download vault: folder with tip sheets + .ooo bind (same vault on another PC)">Download vault</button>
-                      <button type="button" class="composer-action-text" id="btnGosSealVault" title="GOS Seal vault: Seal all sheets in the linked folder (batch sheet Seals)">Seal vault</button>
-                      <button type="button" class="composer-action-text" id="btnGosPullVault" title="Pull vault: refresh tip sheets into the linked folder (keeps local newer edits; skips files open in Rhino)">Pull vault</button>
+                      <button type="button" class="composer-action-text" id="btnCloneVault" title="Clone vault: pick an empty folder, download tip sheets, write .ooo anchors">Clone vault</button>
+                      <button type="button" class="composer-action-text" id="btnConnectFolder" title="Connect folder: attach existing design folder to this vault (gos init; keep files)">Connect folder</button>
+                      <button type="button" class="composer-action-text" id="btnOpenVaultFolder" title="Open vault folder: use a folder already cloned for this vault on this PC">Open vault folder</button>
+                      <button type="button" class="composer-action-text" id="btnGosSealVault" title="Seal dirty: publish only new or changed local tip sheets (does not Land / rebuild CAD)">Seal dirty</button>
+                      <button type="button" class="composer-action-text" id="btnGosPullVault" title="Pull vault: refresh tip sheets from the cloud; keep local when different; optional Take cloud tip">Pull vault</button>
                       <button type="button" class="composer-action-review composer-ref-review" id="btnComposerReview" title="Review before push">Review</button>
                     </div>
                   </div>
@@ -13161,7 +13308,7 @@
           id="commitSideResizeHandle"
           role="separator"
           aria-orientation="vertical"
-          aria-label="Resize commit panel"
+          aria-label="Resize Seal panel"
           title="Drag to resize"
         ></div>
 
@@ -13218,6 +13365,15 @@
                         </svg>
                       </span>
                       <span class="cta-label">Open vault</span>
+                    </button>
+                    <button type="button" class="welcome-cta-card cursor-card" id="welcomeNewFromFolder">
+                      <span class="cta-icon cursor-icon">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M4 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6z"/>
+                          <path d="M12 10v6M9 13h6" opacity="0.85"/>
+                        </svg>
+                      </span>
+                      <span class="cta-label">From folder</span>
                     </button>
                     <button type="button" class="welcome-cta-card cursor-card" id="welcomeNewCommit">
                       <span class="cta-icon cursor-icon">
@@ -14430,13 +14586,17 @@
                 <p class="cp-lead vault-repo-header__meta" id="projectTabMeta" style="margin-top: 0">·</p>
                 <div id="projectTabSetupSection" class="project-shell-page vault-setup-stage" role="dialog" aria-modal="true" aria-labelledby="projectTabHeadingText">
                   <div class="vault-setup-dialog">
-                    <p class="vault-setup-dialog__kicker">Link this vault</p>
+                    <p class="vault-setup-dialog__kicker">Get a local working folder</p>
                     <p class="vault-setup-dialog__lead">
-                      Keep design files on disk. Bind a folder so Desk can Seal and open the same vault on the web.
+                      <strong>Clone</strong> = empty folder + download tips.
+                      <strong>Connect folder</strong> = folder already has files (gos init; keep files).
+                      <strong>Open</strong> = folder already cloned for this vault.
                     </p>
                     <div class="vault-setup-dialog__actions">
-                      <button type="button" class="btn-primary" id="btnProjectTabBindFolder">Bind folder</button>
-                      <button type="button" class="btn-secondary" id="btnProjectTabImportFolder">Import folder</button>
+                      <button type="button" class="btn-primary" id="btnProjectTabBindFolder" title="Pick an empty folder and download tip sheets">Clone vault…</button>
+                      <button type="button" class="btn-secondary" id="btnProjectTabConnectFolder" title="Attach an existing design folder to this vault (write anchors; keep files)">Connect folder…</button>
+                      <button type="button" class="btn-secondary" id="btnProjectTabOpenVaultFolder" title="Point Desk at a folder that already has this vault’s .ooo anchors">Open vault folder…</button>
+                      <button type="button" class="btn-secondary" id="btnProjectTabImportFolder" title="Publish a local design tree into Chronicle (MAP-1; opposite of Pull)">Import folder</button>
                       <button type="button" class="btn-ghost" id="btnProjectTabOpenWeb">Open on web</button>
                     </div>
                     <div class="vault-setup-dialog__addr vqs-addr">
@@ -14449,10 +14609,11 @@
                       </div>
                     </div>
                     <p class="vault-setup-dialog__hint">
-                      Binding writes <code>.ooo/config.json</code> in that folder. Import and Seal create Chronicle snapshots; this is not two-way cloud sync.
+                      Connect writes <code>.ooo/vault.json</code> (ESI + Core ids) and keeps your files.
+                      Clone also downloads tip sheets. Import publishes to Chronicle; Pull retrieves tips. Seal never rebuilds CAD geometry.
                     </p>
                     <div class="vault-setup-dialog__footer">
-                      <button type="button" class="btn-ghost" id="projectTabNextToContents">Continue without binding</button>
+                      <button type="button" class="btn-ghost" id="projectTabNextToContents">Continue without a local folder</button>
                     </div>
                   </div>
                 </div>
@@ -14477,7 +14638,7 @@
                         </div>
                       </div>
                     </div>
-                    <div id="sheetComposerHost" class="sheet-composer-host" aria-label="Commit message"></div>
+                    <div id="sheetComposerHost" class="sheet-composer-host" aria-label="Seal note"></div>
                   </div>
                   <aside class="sheet-right-rail" id="sheetRightRail" aria-label="Vault context">
                     <div>
@@ -14569,7 +14730,7 @@
                       <p class="cp-hint" id="projectTabFolderMeta" style="margin:6px 0 0">Bind a folder to browse this vault like a repo.</p>
                     </div>
                     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-                      <button type="button" class="btn-ghost btn-ghost--compact" id="btnProjectTabFolderSetup" title="Bind folder, import, or change remote address">
+                      <button type="button" class="btn-ghost btn-ghost--compact" id="btnProjectTabFolderSetup" title="Clone vault, open vault folder, import, or change remote address">
                         Folder setup
                       </button>
                       <div class="project-artifact-tabs" role="tablist" id="projectTabHeaderTablist">
@@ -15562,24 +15723,29 @@
               </div>
               <div id="createVaultQuickPanel" class="vault-quick-setup hidden" aria-live="polite">
                 <div class="vault-quick-setup-inner">
-                <h2 id="vaultQuickSetupHeading">Connect working folder</h2>
+                <h2 id="vaultQuickSetupHeading">Local working folder</h2>
                   <p class="vqs-lead">
-                  Your vault exists on Esi. Bind the folder where you already design. No plugin required.
+                  <strong>Clone</strong> downloads tips into an empty folder.
+                  <strong>Connect folder</strong> attaches a folder that already has your files (gos init).
+                  <strong>Open</strong> reuses a folder already cloned for this vault.
                 </p>
                 <p class="vqs-lead" style="margin-top: -8px">
                   Vault: <strong id="vaultQuickSetupTitle" style="color: var(--text)">Not selected</strong>
                 </p>
                   <div class="vqs-actions">
-                  <button type="button" class="btn-primary" id="btnVaultQuickSetupLinkFolder">Bind folder to vault</button>
+                  <button type="button" class="btn-primary" id="btnVaultQuickSetupLinkFolder" title="Pick an empty folder and download tip sheets">Clone vault…</button>
+                  <button type="button" class="btn-secondary" id="btnVaultQuickSetupConnectFolder" title="Attach an existing design folder; keep files; write anchors">Connect folder…</button>
+                  <button type="button" class="btn-secondary" id="btnVaultQuickSetupOpenFolder" title="Use a folder that already has this vault’s .ooo anchors">Open vault folder…</button>
                   <button type="button" class="btn-secondary" id="btnVaultQuickSetupOpenWeb">Open vault on web</button>
                 </div>
                 <ul class="vault-empty-glossary" aria-label="Make glossary" style="margin-top: 12px">
-                  <li><strong>Save</strong> = working copy on disk (overwritable)</li>
-                  <li><strong>Seal</strong> = immutable Chronicle moment (you choose)</li>
-                  <li><strong>Branch</strong> = parallel line of work (later)</li>
+                  <li><strong>Clone</strong> = empty folder + tip sheets + .ooo anchors</li>
+                  <li><strong>Connect</strong> = existing folder → anchors only (gos init; keep files)</li>
+                  <li><strong>Pull</strong> = refresh tips from the cloud</li>
+                  <li><strong>Seal</strong> = publish a Landable tip (no geometry Land)</li>
                 </ul>
                 <p class="vqs-lead" style="margin-top: 12px; font-size: 12px">
-                  Once linked, saved files appear as sheets. Seal only when you mean to keep a moment.
+                  Same-name folders can Connect to this vault; Desk still confirms by vault id.
                 </p>
                 <details class="vqs-advanced">
                   <summary>Advanced: vault address and optional OOO CLI</summary>
@@ -15702,6 +15868,46 @@
             </div>
           </div>
         </aside>
+
+        <div
+          id="vaultTeamChatLightbox"
+          class="vault-team-chat-lightbox"
+          hidden
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="vaultTeamChatLightboxTitle"
+        >
+          <button
+            type="button"
+            class="vault-team-chat-lightbox__backdrop"
+            id="vaultTeamChatLightboxBackdrop"
+            aria-label="Close preview"
+          ></button>
+          <div class="vault-team-chat-lightbox__dialog">
+            <div class="vault-team-chat-lightbox__head">
+              <p class="vault-team-chat-lightbox__title" id="vaultTeamChatLightboxTitle">Chronicle tip</p>
+              <button
+                type="button"
+                class="vault-team-chat-lightbox__close"
+                id="vaultTeamChatLightboxClose"
+                aria-label="Close preview"
+              >
+                ×
+              </button>
+            </div>
+            <figure class="vault-team-chat-lightbox__figure" id="vaultTeamChatLightboxFigure">
+              <img class="vault-team-chat-lightbox__img" id="vaultTeamChatLightboxImg" alt="" hidden />
+              <p class="vault-team-chat-lightbox__empty" id="vaultTeamChatLightboxEmpty" hidden>
+                No preview image for this tip.
+              </p>
+            </figure>
+            <div class="vault-team-chat-lightbox__actions">
+              <button type="button" class="btn-primary" id="vaultTeamChatLightboxOpenExact">Open Exact</button>
+              <button type="button" class="btn-ghost" id="vaultTeamChatLightboxDownload">Download exact</button>
+              <button type="button" class="btn-ghost" id="vaultTeamChatLightboxOpenTip">Open tip</button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -15760,7 +15966,7 @@
               placeholder="Search projects"
               autocomplete="off"
             />
-            <button type="button" class="layout-new-agent no-drag" id="btnLayoutNewCommit">+ New commit</button>
+            <button type="button" class="layout-new-agent no-drag" id="btnLayoutNewCommit">+ New Seal</button>
             <div>
               <div class="layout-section-label">VAULTS</div>
               <div id="layoutSidebarProjectsList" class="tm-list"></div>
@@ -15802,7 +16008,7 @@
                 <p class="explorer-muted">You have not yet opened a folder.</p>
                 <p class="explorer-muted">You can clone a project locally when your workflow supports it.</p>
                 <div class="explorer-btn-row">
-                  <button type="button" class="explorer-btn-primary" id="btnExplorerOpenFolder">Open folder</button>
+                  <button type="button" class="explorer-btn-primary" id="btnExplorerOpenFolder">Clone / open folder</button>
                   <button type="button" class="explorer-btn-primary" id="btnExplorerImportFolder">Import folder</button>
                   <button type="button" class="explorer-btn-primary" id="btnExplorerCloneRepo">Clone project</button>
                   <button type="button" class="explorer-btn-primary" id="btnExplorerOpenWeb">Open vault on web</button>

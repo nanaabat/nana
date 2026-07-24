@@ -706,9 +706,9 @@ function newTabId() {
   return `t-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
 }
 
-/** Tab label for a new draft commit (avoids duplicate titles when multiple drafts exist). */
+/** Tab label for a new draft Seal (avoids duplicate titles when multiple drafts exist). */
 function nextNewCommitTitle() {
-  const base = "New commit";
+  const base = "New Seal";
   const titles = new Set(state.tabs.map((t) => t.title));
   if (!titles.has(base)) return base;
   let n = 2;
@@ -1028,7 +1028,7 @@ function hydrateVaultInspectorPreview(projectId, relativePath) {
   }
   const scanRoot = getActiveScanFolderPath(projectId);
   if (!scanRoot) {
-    mount.innerHTML = `<div class="vault-preview-muted">Link a folder (status bar) to preview local files.</div>`;
+    mount.innerHTML = `<div class="vault-preview-muted">Clone vault or Open vault folder to preview local files.</div>`;
     return;
   }
   if (!window.esiDesktopApi?.readBinaryFileInFolder) {
@@ -2116,13 +2116,16 @@ function uint8ToBase64(u8) {
 }
 
 /**
- * Safe tip write into linked folder (edge cases E1/E2/E17).
+ * Safe tip write into linked folder.
  * - never writes empty bytes
  * - skips when file is locked / open
- * - when local exists and force=false: skip (keep local edits)
+ * - when local exists and force=false:
+ *   - if expectedSha provided and local sha matches → sha_equal skip
+ *   - else → kept_local (conflict; use Take cloud / force=true to overwrite)
  */
 async function safeWriteVaultSheetFile(folderPath, relativePath, bytes, options = {}) {
   const force = options.force === true;
+  const expectedSha = String(options.expectedSha || "").trim().toLowerCase();
   if (!bytes || !bytes.byteLength) {
     return { ok: false, error: "empty_file", skipped: true };
   }
@@ -2135,8 +2138,23 @@ async function safeWriteVaultSheetFile(folderPath, relativePath, bytes, options 
 
   if (!force && api.statFileInFolder) {
     const st = await api.statFileInFolder({ folderPath, relativePath: rel }).catch(() => null);
-    // ok + size means file already on disk (keep local edits on Pull/Download).
     if (st?.ok && Number(st.size || 0) > 0) {
+      if (expectedSha && api.readBinaryFileInFolder) {
+        try {
+          const raw = await api.readBinaryFileInFolder({ folderPath, relativePath: rel });
+          if (raw?.ok && raw.base64) {
+            const localBytes = Uint8Array.from(atob(raw.base64), (c) => c.charCodeAt(0));
+            const localSha = await sha256HexBytes(
+              localBytes.buffer.slice(localBytes.byteOffset, localBytes.byteOffset + localBytes.byteLength),
+            );
+            if (String(localSha || "").toLowerCase() === expectedSha) {
+              return { ok: false, error: "sha_equal", skipped: true, shaEqual: true };
+            }
+          }
+        } catch {
+          /* fall through to kept_local */
+        }
+      }
       return { ok: false, error: "kept_local", skipped: true, keptLocal: true };
     }
   }
@@ -2175,18 +2193,88 @@ async function fetchVaultPackageManifest(projectId) {
   return data;
 }
 
+/** Read `.ooo/vault.json` from a local folder (disk truth for Clone/Open). */
+async function readOooVaultJson(folderPath) {
+  const api = window.esiDesktopApi;
+  if (!api?.readTextFileInFolder || !folderPath) return null;
+  try {
+    const res = await api.readTextFileInFolder({
+      folderPath,
+      relativePath: ".ooo/vault.json",
+    });
+    if (!res?.ok || !res.content) return null;
+    const j = JSON.parse(res.content);
+    return j && typeof j === "object" ? j : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Read `.ooo/sheets.json` tip snapshot for dirty Seal filtering. */
+async function readOooSheetsJson(folderPath) {
+  const api = window.esiDesktopApi;
+  if (!api?.readTextFileInFolder || !folderPath) return null;
+  try {
+    const res = await api.readTextFileInFolder({
+      folderPath,
+      relativePath: ".ooo/sheets.json",
+    });
+    if (!res?.ok || !res.content) return null;
+    const j = JSON.parse(res.content);
+    return j && typeof j === "object" ? j : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * True when folder already has tip-like files (not only .ooo/.gos/README).
+ * Clone prefers an empty working folder.
+ */
+async function folderHasWorkingTipFiles(folderPath) {
+  const api = window.esiDesktopApi;
+  if (!api?.scanProjectFolder || !folderPath) return false;
+  const scan = await api.scanProjectFolder({ folderPath, maxFiles: 200 }).catch(() => null);
+  const files = Array.isArray(scan?.files) ? scan.files : [];
+  return files.some((f) => {
+    const rel = String(f.relative_path || f.relativePath || f.path || f.filename || f.name || "")
+      .replace(/\\/g, "/")
+      .replace(/^\/+/, "");
+    if (!rel) return false;
+    if (rel.startsWith(".ooo/") || rel.startsWith(".gos/") || rel.startsWith(".git/")) return false;
+    if (/^readme(\.|$)/i.test(rel.split("/").pop() || "")) return false;
+    return true;
+  });
+}
+
+function vaultJsonMatchesProject(vaultJson, projectId) {
+  if (!vaultJson || !projectId) return false;
+  const pid = String(projectId);
+  const esi = String(vaultJson.esi_project_id || vaultJson.esiProjectId || "").trim();
+  const vid = String(vaultJson.vault_id || vaultJson.ooo_vault_id || vaultJson.oooVaultId || "").trim();
+  if (esi && esi === pid) return true;
+  // Some older binds stored ESI UUID in vault_id.
+  if (vid && vid === pid) return true;
+  return false;
+}
+
 async function writeVaultPackageBind(folderPath, manifest) {
   const bind = manifest?.vault_bind;
-  if (!bind?.vault_id || !window.esiDesktopApi?.writeBinaryFileInFolder) return;
+  if (!window.esiDesktopApi?.writeBinaryFileInFolder) return;
+  const oooVaultId = String(bind?.vault_id || "").trim() || null;
+  const esiProjectId = String(bind?.esi_project_id || manifest?.project_id || "").trim() || null;
   const body = {
-    vault_id: bind.vault_id,
-    ooo_endpoint: bind.ooo_endpoint,
-    protocol: bind.protocol || "1.0.0-mvp",
-    engine_profile_id: bind.engine_profile_id || "OOO-ECHO-r1",
-    esi_project_url: bind.esi_project_url,
-    esi_project_id: bind.esi_project_id || manifest.project_id,
-    fork_rebind: bind.fork_rebind || undefined,
-    label: manifest.title || undefined,
+    // Both ids: ESI project + OOO Core vault (never ambiguous naked vault.id alone).
+    esi_project_id: esiProjectId,
+    ooo_vault_id: oooVaultId,
+    vault_id: oooVaultId || esiProjectId,
+    ooo_endpoint: bind?.ooo_endpoint || null,
+    protocol: bind?.protocol || "1.0.0-mvp",
+    engine_profile_id: bind?.engine_profile_id || "OOO-ECHO-r1",
+    esi_project_url: bind?.esi_project_url || null,
+    fork_rebind: bind?.fork_rebind || undefined,
+    label: manifest?.title || undefined,
+    desk_model: "clone_vault_v1",
   };
   const json = `${JSON.stringify(body, null, 2)}\n`;
   const b64 = btoa(unescape(encodeURIComponent(json)));
@@ -2223,11 +2311,17 @@ async function writeVaultPackageBind(folderPath, manifest) {
   if (window.esiDesktopApi.writeReadmeInFolder) {
     const readme =
       `# ${manifest.title || "Vault"}\n\n` +
-      `This folder is linked to an Esi vault.\n\n` +
-      `1. Open a .3dm sheet in Rhino.\n` +
+      `This folder is a Desk **clone** of an Esi vault (working files on disk).\n\n` +
+      `## What each action does\n\n` +
+      `- **Clone vault** = create this folder + download tip sheets + write \`.ooo/vault.json\`.\n` +
+      `- **Open vault folder** = point Desk at a folder that already has this vault’s \`.ooo\` anchors.\n` +
+      `- **Pull vault** = refresh tip sheets from the cloud (keeps local when bytes differ; optional Take cloud).\n` +
+      `- **Seal** = publish a Landable tip to Chronicle (does not rebuild CAD geometry).\n` +
+      `- **Open Exact / Land** = materialize tip bytes into CAD (explicit only).\n\n` +
+      `1. Open a tip sheet in Rhino.\n` +
       `2. OooConnect (bind is in .ooo/).\n` +
-      `3. Seal to publish tip CAD back to Chronicle.\n` +
-      `4. On Desk: Pull vault to refresh tip sheets (keeps local newer edits).\n`;
+      `3. Seal when you want a Chronicle moment.\n` +
+      `4. On Desk: Pull vault to refresh tips from teammates.\n`;
     await window.esiDesktopApi
       .writeReadmeInFolder({
         folderPath,
@@ -2239,63 +2333,117 @@ async function writeVaultPackageBind(folderPath, manifest) {
   }
 }
 
+async function materializeVaultPackageSheet(manifest, sheet, projectId) {
+  let bytes = null;
+  if (sheet.source === "tip_cad" && sheet.download_url) {
+    const res = await fetch(sheet.download_url);
+    if (!res.ok) throw new Error(`fetch ${res.status}`);
+    bytes = new Uint8Array(await res.arrayBuffer());
+  } else if (sheet.source === "gos_tip" && sheet.moment_id && window.EsiGos?.pullSheet) {
+    const pulled = await window.EsiGos.pullSheet({
+      apiJson,
+      vaultId: manifest.vault_bind?.vault_id || projectId,
+      momentId: sheet.moment_id,
+      sheetKey: sheet.sheet_key || sheet.filename,
+    });
+    bytes = pulled?.bytes ? new Uint8Array(pulled.bytes) : null;
+  } else {
+    throw new Error("no download source");
+  }
+  return bytes;
+}
+
+function summarizeVaultWriteResults(results) {
+  return {
+    written: results.filter((r) => r.ok).length,
+    shaEqual: results.filter((r) => r.shaEqual).length,
+    kept: results.filter((r) => r.keptLocal).length,
+    skippedOpen: results.filter((r) => r.error === "open_in_rhino").length,
+    failed: results.filter((r) => !r.ok && !r.skipped).length,
+    conflicts: results.filter((r) => r.keptLocal).map((r) => r.filename),
+  };
+}
+
 /**
- * Download vault: folder container with tip sheets + .ooo bind (GitHub-like clone).
- * Picks a folder when none is linked; uses safe writes (never blank; skip locked/local).
+ * Clone vault: pick an empty folder, write anchors (both vault ids), download tip sheets.
+ * This replaces Bind/Link as the primary “get a local working tree” verb.
  */
-async function handleDownloadVault() {
+async function handleCloneVault() {
   const el = $("commitStatus");
   const pid = state.projectId || centerStage.activeProjectId;
   if (!state.token) {
-    if (el) el.textContent = "Sign in to Download vault.";
+    if (el) el.textContent = "Sign in to Clone vault.";
     return;
   }
   if (!pid) {
     if (el) el.textContent = "Select a vault first.";
     return;
   }
-  if (!window.esiDesktopApi?.writeBinaryFileInFolder) {
-    if (el) el.textContent = "Update Desk to Download vault.";
+  if (!window.esiDesktopApi?.writeBinaryFileInFolder || !window.esiDesktopApi?.pickProjectFolder) {
+    if (el) el.textContent = "Update Desk to Clone vault.";
     return;
   }
 
-  if (el) el.textContent = "Download vault: loading package…";
+  if (el) el.textContent = "Clone vault: loading package…";
   let manifest;
   try {
     manifest = await fetchVaultPackageManifest(pid);
   } catch (e) {
-    if (el) el.textContent = `Download vault failed: ${e?.message || e}`;
+    if (el) el.textContent = `Clone vault failed: ${e?.message || e}`;
     return;
   }
 
-  let folderPath = getVaultLinkedPath(pid);
-  if (!folderPath) {
-    const picked = await window.esiDesktopApi.pickProjectFolder().catch(() => null);
-    if (!picked || picked.canceled || !picked.folderPath) {
-      if (el) el.textContent = "Download vault canceled.";
-      return;
+  const picked = await window.esiDesktopApi.pickProjectFolder().catch(() => null);
+  if (!picked || picked.canceled || !picked.folderPath) {
+    if (el) el.textContent = "Clone vault canceled.";
+    return;
+  }
+  const folderPath = picked.folderPath;
+
+  const existing = await readOooVaultJson(folderPath);
+  if (existing && !vaultJsonMatchesProject(existing, pid)) {
+    const other = existing.esi_project_id || existing.vault_id || "another vault";
+    if (el) {
+      el.textContent = `Clone refused: folder already belongs to ${other}. Pick an empty folder.`;
     }
-    folderPath = picked.folderPath;
-    if (window.esiDesktopApi.bindOooFolder && manifest.vault_bind?.vault_id) {
-      await window.esiDesktopApi
-        .bindOooFolder({
-          folderPath,
-          vaultId: manifest.vault_bind.vault_id,
-          projectId: pid,
-          label: manifest.title,
-        })
-        .catch(() => null);
-    }
-    persistVaultFolderLink(pid, folderPath, manifest.folder_name || manifest.title || null);
+    return;
   }
 
+  const hasTips = await folderHasWorkingTipFiles(folderPath);
+  let forceWrite = true;
+  if (hasTips) {
+    const ok = window.confirm(
+      "This folder already has design files.\n\n" +
+        "Clone prefers an empty folder.\n\n" +
+        "OK = continue and only fill missing tip files (keep existing files).\n" +
+        "Cancel = stop so you can pick an empty folder.",
+    );
+    if (!ok) {
+      if (el) el.textContent = "Clone vault canceled (folder not empty).";
+      return;
+    }
+    forceWrite = false;
+  }
+
+  if (window.esiDesktopApi.bindOooFolder && manifest.vault_bind?.vault_id) {
+    await window.esiDesktopApi
+      .bindOooFolder({
+        folderPath,
+        vaultId: manifest.vault_bind.vault_id,
+        projectId: pid,
+        label: manifest.title,
+      })
+      .catch(() => null);
+  }
+  persistVaultFolderLink(pid, folderPath, manifest.folder_name || manifest.title || picked.folderName || null);
   await writeVaultPackageBind(folderPath, manifest);
   await ensureGosBindInFolder(pid, folderPath).catch(() => null);
 
   if (manifest.empty) {
-    const msg = `Download vault: folder ready (no tip sheets yet). Seal once, then Pull. → ${folderPath}`;
+    const msg = `Cloned · no tip sheets yet. Seal once, then teammates can Pull. → ${folderPath}`;
     if (el) el.textContent = msg;
     appendCommitActivityLine(msg);
+    await refreshProjectFolderPreview(pid, folderPath).catch(() => null);
     return;
   }
 
@@ -2303,27 +2451,12 @@ async function handleDownloadVault() {
   const sheets = Array.isArray(manifest.sheets) ? manifest.sheets : [];
   for (let i = 0; i < sheets.length; i += 1) {
     const sheet = sheets[i];
-    if (el) el.textContent = `Download vault ${i + 1}/${sheets.length}: ${sheet.filename}`;
+    if (el) el.textContent = `Clone vault ${i + 1}/${sheets.length}: ${sheet.filename}`;
     try {
-      let bytes = null;
-      if (sheet.source === "tip_cad" && sheet.download_url) {
-        const res = await fetch(sheet.download_url);
-        if (!res.ok) throw new Error(`fetch ${res.status}`);
-        bytes = new Uint8Array(await res.arrayBuffer());
-      } else if (sheet.source === "gos_tip" && sheet.moment_id && window.EsiGos?.pullSheet) {
-        const pulled = await window.EsiGos.pullSheet({
-          apiJson,
-          vaultId: manifest.vault_bind?.vault_id || pid,
-          momentId: sheet.moment_id,
-          sheetKey: sheet.sheet_key || sheet.filename,
-        });
-        bytes = pulled?.bytes ? new Uint8Array(pulled.bytes) : null;
-      } else {
-        throw new Error("no download source");
-      }
-      // First clone: write when missing; keep local if already present (E2).
+      const bytes = await materializeVaultPackageSheet(manifest, sheet, pid);
       const write = await safeWriteVaultSheetFile(folderPath, sheet.filename, bytes, {
-        force: false,
+        force: forceWrite,
+        expectedSha: sheet.sha256 || "",
       });
       if (write.ok) {
         const full = write.filePath || `${folderPath.replace(/[/\\]+$/, "")}/${sheet.filename}`;
@@ -2342,6 +2475,7 @@ async function handleDownloadVault() {
           error: write.error,
           skipped: Boolean(write.skipped),
           keptLocal: Boolean(write.keptLocal),
+          shaEqual: Boolean(write.shaEqual),
         });
       }
     } catch (e) {
@@ -2349,23 +2483,435 @@ async function handleDownloadVault() {
     }
   }
 
-  const pulled = results.filter((r) => r.ok).length;
-  const kept = results.filter((r) => r.keptLocal).length;
-  const skippedOpen = results.filter((r) => r.error === "open_in_rhino").length;
-  const failed = results.filter((r) => !r.ok && !r.skipped).length;
+  const s = summarizeVaultWriteResults(results);
   const warn = (manifest.warnings || []).length ? ` · ${manifest.warnings[0]}` : "";
   const msg =
-    `Download vault: ${pulled} sheets` +
-    (kept ? `, ${kept} kept local` : "") +
-    (skippedOpen ? `, ${skippedOpen} open in Rhino` : "") +
-    (failed ? `, ${failed} failed` : "") +
+    `Cloned: ${s.written} sheets` +
+    (s.shaEqual ? `, ${s.shaEqual} already matched` : "") +
+    (s.kept ? `, ${s.kept} kept local` : "") +
+    (s.skippedOpen ? `, ${s.skippedOpen} open in CAD` : "") +
+    (s.failed ? `, ${s.failed} failed` : "") +
     ` → ${folderPath}${warn}`;
   if (el) el.textContent = msg;
   appendCommitActivityLine(msg);
+  await refreshProjectFolderPreview(pid, folderPath).catch(() => null);
 }
 
 /**
- * Pull vault tips into the linked folder (GitHub-like pull). Safe: skips locked + keeps newer local.
+ * Open vault folder: reuse a folder that already has this vault’s .ooo anchors.
+ * Does not download tips by itself (offer Pull after).
+ */
+async function handleOpenVaultFolder() {
+  const el = $("commitStatus");
+  const pid = state.projectId || centerStage.activeProjectId;
+  if (!pid) {
+    if (el) el.textContent = "Select a vault first.";
+    return;
+  }
+  if (!window.esiDesktopApi?.pickProjectFolder) {
+    if (el) el.textContent = "Update Desk to Open vault folder.";
+    return;
+  }
+
+  const picked = await window.esiDesktopApi.pickProjectFolder().catch(() => null);
+  if (!picked || picked.canceled || !picked.folderPath) {
+    if (el) el.textContent = "Open vault folder canceled.";
+    return;
+  }
+  const folderPath = picked.folderPath;
+  const vaultJson = await readOooVaultJson(folderPath);
+  if (!vaultJson) {
+    const cloneInstead = window.confirm(
+      "This folder has no .ooo/vault.json (not a Desk clone yet).\n\n" +
+        "OK = Clone vault into this folder (download tip sheets).\n" +
+        "Cancel = stop.",
+    );
+    if (cloneInstead) {
+      persistVaultFolderLink(pid, folderPath, picked.folderName || pathBasenameOnly(folderPath));
+      await handleCloneVaultIntoExistingPath(folderPath);
+      return;
+    }
+    if (el) el.textContent = "Open vault folder canceled (no .ooo/vault.json).";
+    return;
+  }
+  if (!vaultJsonMatchesProject(vaultJson, pid)) {
+    const other = vaultJson.esi_project_id || vaultJson.ooo_vault_id || vaultJson.vault_id || "another vault";
+    if (el) {
+      el.textContent = `Open refused: folder belongs to ${other}, not this vault. Clone elsewhere.`;
+    }
+    return;
+  }
+
+  persistVaultFolderLink(pid, folderPath, picked.folderName || pathBasenameOnly(folderPath));
+  state.folderPath = folderPath;
+  state.folderLabel = picked.folderName || pathBasenameOnly(folderPath);
+  if (statusFolderHint) {
+    statusFolderHint.textContent = state.folderLabel
+      ? `Folder: ${state.folderLabel}`
+      : "Clone or open vault folder";
+  }
+  await ensureGosBindInFolder(pid, folderPath).catch(() => null);
+  await refreshProjectFolderPreview(pid, folderPath).catch(() => null);
+  const msg = `Opened vault folder → ${folderPath}`;
+  if (el) el.textContent = msg;
+  appendCommitActivityLine(msg);
+
+  const doPull = window.confirm(
+    "Folder linked for this vault.\n\nPull vault now to refresh tip sheets from the cloud?",
+  );
+  if (doPull) await handleGosPullVault();
+}
+
+/** Clone tips into a path already chosen (used when Open finds no anchors). */
+async function handleCloneVaultIntoExistingPath(folderPath) {
+  const el = $("commitStatus");
+  const pid = state.projectId || centerStage.activeProjectId;
+  if (!pid || !folderPath) return;
+  if (el) el.textContent = "Clone vault: loading package…";
+  let manifest;
+  try {
+    manifest = await fetchVaultPackageManifest(pid);
+  } catch (e) {
+    if (el) el.textContent = `Clone vault failed: ${e?.message || e}`;
+    return;
+  }
+  if (window.esiDesktopApi.bindOooFolder && manifest.vault_bind?.vault_id) {
+    await window.esiDesktopApi
+      .bindOooFolder({
+        folderPath,
+        vaultId: manifest.vault_bind.vault_id,
+        projectId: pid,
+        label: manifest.title,
+      })
+      .catch(() => null);
+  }
+  persistVaultFolderLink(pid, folderPath, manifest.folder_name || manifest.title || null);
+  await writeVaultPackageBind(folderPath, manifest);
+  await ensureGosBindInFolder(pid, folderPath).catch(() => null);
+  if (manifest.empty) {
+    const msg = `Cloned · no tip sheets yet. Seal once, then teammates can Pull. → ${folderPath}`;
+    if (el) el.textContent = msg;
+    appendCommitActivityLine(msg);
+    return;
+  }
+  const hasTips = await folderHasWorkingTipFiles(folderPath);
+  const forceWrite = !hasTips;
+  const results = [];
+  const sheets = Array.isArray(manifest.sheets) ? manifest.sheets : [];
+  for (let i = 0; i < sheets.length; i += 1) {
+    const sheet = sheets[i];
+    if (el) el.textContent = `Clone vault ${i + 1}/${sheets.length}: ${sheet.filename}`;
+    try {
+      const bytes = await materializeVaultPackageSheet(manifest, sheet, pid);
+      const write = await safeWriteVaultSheetFile(folderPath, sheet.filename, bytes, {
+        force: forceWrite,
+        expectedSha: sheet.sha256 || "",
+      });
+      results.push({
+        ok: Boolean(write.ok),
+        filename: sheet.filename,
+        error: write.error,
+        skipped: Boolean(write.skipped),
+        keptLocal: Boolean(write.keptLocal),
+        shaEqual: Boolean(write.shaEqual),
+      });
+      if (write.ok && write.filePath && manifest.vault_bind?.vault_id) {
+        await writeOooVaultAnchorBesideFile(write.filePath, manifest.vault_bind.vault_id, pid, {
+          oooEndpoint: manifest.vault_bind.ooo_endpoint,
+          forkRebind: Boolean(manifest.vault_bind.fork_rebind),
+        }).catch(() => false);
+      }
+    } catch (e) {
+      results.push({ ok: false, filename: sheet.filename, error: e?.message || String(e) });
+    }
+  }
+  const s = summarizeVaultWriteResults(results);
+  const msg =
+    `Cloned: ${s.written} sheets` +
+    (s.kept ? `, ${s.kept} kept local` : "") +
+    ` → ${folderPath}`;
+  if (el) el.textContent = msg;
+  appendCommitActivityLine(msg);
+  await refreshProjectFolderPreview(pid, folderPath).catch(() => null);
+}
+
+/** Status-bar / empty-state chooser: Clone (download) vs Open (existing anchors). */
+function chooseCloneOrOpenVaultFolder() {
+  const mode = String(
+    window.prompt(
+      "Local vault folder — type one:\n\n" +
+        "clone   = empty folder + download tip sheets\n" +
+        "connect = existing folder with files → attach to this vault (gos init)\n" +
+        "open    = folder already cloned for this vault",
+      "clone",
+    ) || "",
+  )
+    .trim()
+    .toLowerCase();
+  if (!mode) return;
+  if (mode.startsWith("con")) void handleConnectFolder();
+  else if (mode.startsWith("o")) void handleOpenVaultFolder();
+  else void handleCloneVault();
+}
+
+/**
+ * Connect folder (gos init on Desk): vault exists; folder already has design files.
+ * Writes anchors only; keeps files; optional Pull / Seal dirty.
+ */
+async function handleConnectFolder(options = {}) {
+  const el = $("commitStatus");
+  const pid = options.projectId || state.projectId || centerStage.activeProjectId;
+  if (!state.token) {
+    if (el) el.textContent = "Sign in to Connect folder.";
+    return null;
+  }
+  if (!pid) {
+    if (el) el.textContent = "Select a vault first, then Connect folder.";
+    return null;
+  }
+  if (!window.esiDesktopApi?.pickProjectFolder && !options.folderPath) {
+    if (el) el.textContent = "Update Desk to Connect folder.";
+    return null;
+  }
+
+  const project = (state.projects || []).find((p) => p.id === pid) || null;
+  const vaultTitle = String(project?.title || options.vaultTitle || "vault").trim();
+
+  let folderPath = String(options.folderPath || "").trim();
+  let folderLabel = options.folderLabel || null;
+  if (!folderPath) {
+    const picked = await window.esiDesktopApi.pickProjectFolder().catch(() => null);
+    if (!picked || picked.canceled || !picked.folderPath) {
+      if (el) el.textContent = "Connect folder canceled.";
+      return null;
+    }
+    folderPath = picked.folderPath;
+    folderLabel = picked.folderName || pathBasenameOnly(folderPath);
+  }
+  if (!folderLabel) folderLabel = pathBasenameOnly(folderPath);
+
+  const existing = await readOooVaultJson(folderPath);
+  if (existing && !vaultJsonMatchesProject(existing, pid)) {
+    const other = existing.esi_project_id || existing.ooo_vault_id || existing.vault_id || "another vault";
+    if (el) el.textContent = `Connect refused: folder belongs to ${other}.`;
+    return null;
+  }
+
+  const base = String(folderLabel || "").trim();
+  const nameMatch =
+    base &&
+    vaultTitle &&
+    base.toLowerCase() === vaultTitle.toLowerCase();
+  if (!options.skipConfirm) {
+    const ok = window.confirm(
+      "Connect folder to vault (gos init)\n\n" +
+        `Vault: ${vaultTitle}\n` +
+        `Folder: ${folderPath}\n\n` +
+        (nameMatch
+          ? "Folder name matches this vault title.\n\n"
+          : "Folder name does not match the vault title (ids still win).\n\n") +
+        "OK = write .ooo / .gos anchors and keep your files.\n" +
+        "Cancel = stop.\n\n" +
+        "This does not download tip sheets unless you Pull next.",
+    );
+    if (!ok) {
+      if (el) el.textContent = "Connect folder canceled.";
+      return null;
+    }
+  }
+
+  if (el) el.textContent = "Connect folder: writing anchors…";
+  let manifest = null;
+  try {
+    manifest = await fetchVaultPackageManifest(pid);
+  } catch (e) {
+    // Still connect with ESI project id when package API is unavailable.
+    manifest = {
+      project_id: pid,
+      title: vaultTitle,
+      folder_name: folderLabel,
+      lane_key: "main",
+      sheets: [],
+      empty: true,
+      vault_bind: {
+        vault_id: null,
+        esi_project_id: pid,
+        esi_project_url: null,
+        ooo_endpoint: null,
+      },
+      warnings: [e?.message || String(e)],
+    };
+  }
+
+  if (window.esiDesktopApi.bindOooFolder && manifest.vault_bind?.vault_id) {
+    await window.esiDesktopApi
+      .bindOooFolder({
+        folderPath,
+        vaultId: manifest.vault_bind.vault_id,
+        projectId: pid,
+        label: vaultTitle,
+      })
+      .catch(() => null);
+  }
+  persistVaultFolderLink(pid, folderPath, folderLabel);
+  state.folderPath = folderPath;
+  state.folderLabel = folderLabel;
+  if (statusFolderHint) {
+    statusFolderHint.textContent = folderLabel
+      ? `Folder: ${folderLabel}`
+      : "Clone or open vault folder";
+  }
+  await writeVaultPackageBind(folderPath, manifest);
+  await ensureGosBindInFolder(pid, folderPath).catch(() => null);
+  await refreshProjectFolderPreview(pid, folderPath).catch(() => null);
+
+  const msg = `Connected folder → ${folderPath} (anchors written; files kept)`;
+  if (el) el.textContent = msg;
+  appendCommitActivityLine(msg);
+
+  if (!options.skipFollowUps) {
+    const doPull = window.confirm(
+      "Folder connected.\n\nPull vault now to refresh tip sheets from the cloud?\n\n" +
+        "OK = Pull (keeps local when different; optional Take cloud).\n" +
+        "Cancel = skip Pull.",
+    );
+    if (doPull) await handleGosPullVault();
+    const doSeal = window.confirm(
+      "Seal dirty local sheets to Chronicle now?\n\n" +
+        "OK = Seal dirty (new/changed only; no geometry Land).\n" +
+        "Cancel = skip.",
+    );
+    if (doSeal) await handleGosSealVault();
+  }
+  return { ok: true, folderPath, projectId: pid };
+}
+
+/**
+ * New vault from folder: create ESI vault titled like the folder, then Connect (gos init).
+ */
+async function handleNewVaultFromFolder() {
+  const el = $("commitStatus");
+  if (!state.token) {
+    if (el) el.textContent = "Sign in to create a vault from a folder.";
+    return;
+  }
+  if (!window.esiDesktopApi?.pickProjectFolder) {
+    if (el) el.textContent = "Update Desk to create a vault from a folder.";
+    return;
+  }
+
+  const picked = await window.esiDesktopApi.pickProjectFolder().catch(() => null);
+  if (!picked || picked.canceled || !picked.folderPath) {
+    if (el) el.textContent = "New vault from folder canceled.";
+    return;
+  }
+  const folderPath = picked.folderPath;
+  const folderLabel = picked.folderName || pathBasenameOnly(folderPath) || "Vault";
+  const title = String(folderLabel).trim() || "Vault";
+
+  const existing = await readOooVaultJson(folderPath);
+  if (existing?.esi_project_id || existing?.vault_id) {
+    const bound = existing.esi_project_id || existing.ooo_vault_id || existing.vault_id;
+    const openBound = window.confirm(
+      `This folder already has vault anchors (${bound}).\n\n` +
+        "OK = open/select that vault if you have access.\n" +
+        "Cancel = stop (do not create a second vault).",
+    );
+    if (openBound && existing.esi_project_id) {
+      state.projectId = existing.esi_project_id;
+      persistState();
+      await refreshProjectList().catch(() => null);
+      selectWebProject(existing.esi_project_id);
+      persistVaultFolderLink(existing.esi_project_id, folderPath, folderLabel);
+      if (el) el.textContent = `Opened existing connected vault → ${folderPath}`;
+      return;
+    }
+    if (el) el.textContent = "New vault from folder canceled (folder already connected).";
+    return;
+  }
+
+  const ok = window.confirm(
+    "New vault from folder\n\n" +
+      `Create vault “${title}” from:\n${folderPath}\n\n` +
+      "OK = create vault, then Connect this folder (keep files).\n" +
+      "Cancel = stop.",
+  );
+  if (!ok) {
+    if (el) el.textContent = "New vault from folder canceled.";
+    return;
+  }
+
+  if (el) el.textContent = `Creating vault “${title}”…`;
+  try {
+    const res = await apiFetch("/api/projects", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title,
+        visibility: "private",
+        template_key: "none",
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(
+        normalizeApiErrorMessage(data?.error, res.status, `Could not create vault (${res.status})`),
+      );
+    }
+    const project = data.project;
+    if (!project?.id) throw new Error("Invalid response from server.");
+    state.projectId = project.id;
+    const createdUi = getProjectArtifactUi(project.id);
+    createdUi.preferSetup = false;
+    createdUi.shellPage = "contents";
+    createdUi.tab = "map";
+    persistState();
+    await refreshProjectList();
+    selectWebProject(project.id);
+    ensureCreateTabVisible(false);
+    openProjectVaultContents(project.id);
+
+    await handleConnectFolder({
+      projectId: project.id,
+      folderPath,
+      folderLabel,
+      vaultTitle: project.title || title,
+      skipConfirm: true,
+      skipFollowUps: true,
+    });
+
+    const doSeal = window.confirm(
+      `Vault “${project.title || title}” created and folder connected.\n\n` +
+        "Seal dirty local sheets to Chronicle now?\n\n" +
+        "OK = Seal dirty.\nCancel = skip (you can Seal later).",
+    );
+    if (doSeal) await handleGosSealVault();
+    else if (el) {
+      el.textContent = `Vault “${project.title || title}” ready → ${folderPath}`;
+    }
+  } catch (e) {
+    const err = e?.message || String(e);
+    if (el) el.textContent = `New vault from folder failed: ${err}`;
+    appendCommitActivityLine(`New vault from folder failed: ${err}`);
+  }
+}
+
+/**
+ * Download vault (legacy name): same as Clone when no folder linked;
+ * if already linked, behaves like Pull into that folder.
+ */
+async function handleDownloadVault() {
+  const pid = state.projectId || centerStage.activeProjectId;
+  if (pid && getVaultLinkedPath(pid)) {
+    await handleGosPullVault();
+    return;
+  }
+  await handleCloneVault();
+}
+
+/**
+ * Pull vault: refresh tip sheets into the cloned folder.
+ * sha match → skip; differs → keep local then offer Take cloud; locked → skip.
  */
 async function handleGosPullVault() {
   const el = $("commitStatus");
@@ -2379,7 +2925,14 @@ async function handleGosPullVault() {
   }
   const folderPath = getVaultLinkedPath(state.projectId);
   if (!folderPath) {
-    if (el) el.textContent = "Link a folder or Download vault first, then Pull.";
+    if (el) el.textContent = "Clone vault or Open vault folder first, then Pull.";
+    return;
+  }
+
+  const diskBind = await readOooVaultJson(folderPath);
+  if (diskBind && !vaultJsonMatchesProject(diskBind, state.projectId)) {
+    const other = diskBind.esi_project_id || diskBind.ooo_vault_id || diskBind.vault_id || "another vault";
+    if (el) el.textContent = `Pull refused: folder belongs to ${other}.`;
     return;
   }
 
@@ -2389,7 +2942,6 @@ async function handleGosPullVault() {
   try {
     manifest = await fetchVaultPackageManifest(state.projectId);
   } catch (e) {
-    // Fallback to legacy GOS-only pull when package API unavailable.
     if (!window.EsiGos?.pullVault) {
       if (el) el.textContent = `Pull vault failed: ${e?.message || e}`;
       return;
@@ -2442,24 +2994,10 @@ async function handleGosPullVault() {
     const sheet = sheets[i];
     if (el) el.textContent = `Pull vault ${i + 1}/${sheets.length}: ${sheet.filename}`;
     try {
-      let bytes = null;
-      if (sheet.source === "tip_cad" && sheet.download_url) {
-        const res = await fetch(sheet.download_url);
-        if (!res.ok) throw new Error(`fetch ${res.status}`);
-        bytes = new Uint8Array(await res.arrayBuffer());
-      } else if (sheet.source === "gos_tip" && sheet.moment_id && window.EsiGos?.pullSheet) {
-        const pulled = await window.EsiGos.pullSheet({
-          apiJson,
-          vaultId: manifest.vault_bind?.vault_id || state.projectId,
-          momentId: sheet.moment_id,
-          sheetKey: sheet.sheet_key || sheet.filename,
-        });
-        bytes = pulled?.bytes ? new Uint8Array(pulled.bytes) : null;
-      } else {
-        throw new Error("no download source");
-      }
+      const bytes = await materializeVaultPackageSheet(manifest, sheet, state.projectId);
       const write = await safeWriteVaultSheetFile(folderPath, sheet.filename, bytes, {
         force: false,
+        expectedSha: sheet.sha256 || "",
       });
       results.push({
         ok: Boolean(write.ok),
@@ -2467,6 +3005,9 @@ async function handleGosPullVault() {
         error: write.error,
         skipped: Boolean(write.skipped),
         keptLocal: Boolean(write.keptLocal),
+        shaEqual: Boolean(write.shaEqual),
+        bytes,
+        sheet,
       });
       if (write.ok && write.filePath && manifest.vault_bind?.vault_id) {
         await writeOooVaultAnchorBesideFile(write.filePath, manifest.vault_bind.vault_id, state.projectId, {
@@ -2479,22 +3020,50 @@ async function handleGosPullVault() {
     }
   }
 
-  const pulled = results.filter((r) => r.ok).length;
-  const kept = results.filter((r) => r.keptLocal).length;
-  const skippedOpen = results.filter((r) => r.error === "open_in_rhino").length;
-  const failed = results.filter((r) => !r.ok && !r.skipped).length;
+  let s = summarizeVaultWriteResults(results);
+  if (s.conflicts.length) {
+    const take = window.confirm(
+      `Pull kept ${s.conflicts.length} local file(s) that differ from the cloud tip:\n` +
+        `${s.conflicts.slice(0, 8).join("\n")}${s.conflicts.length > 8 ? "\n…" : ""}\n\n` +
+        "OK = Take cloud tip (overwrite those files).\n" +
+        "Cancel = keep your local copies.",
+    );
+    if (take) {
+      for (const row of results) {
+        if (!row.keptLocal || !row.bytes) continue;
+        const write = await safeWriteVaultSheetFile(folderPath, row.filename, row.bytes, {
+          force: true,
+        });
+        row.ok = Boolean(write.ok);
+        row.keptLocal = false;
+        row.skipped = Boolean(write.skipped);
+        row.error = write.error;
+        if (write.ok && write.filePath && manifest.vault_bind?.vault_id) {
+          await writeOooVaultAnchorBesideFile(write.filePath, manifest.vault_bind.vault_id, state.projectId, {
+            oooEndpoint: manifest.vault_bind.ooo_endpoint,
+            forkRebind: Boolean(manifest.vault_bind.fork_rebind),
+          }).catch(() => false);
+        }
+      }
+      s = summarizeVaultWriteResults(results);
+    }
+  }
+
   const msg =
-    `Pull vault: ${pulled} updated` +
-    (kept ? `, ${kept} kept local` : "") +
-    (skippedOpen ? `, ${skippedOpen} open in Rhino` : "") +
-    (failed ? `, ${failed} failed` : "") +
+    `Pull vault: ${s.written} updated` +
+    (s.shaEqual ? `, ${s.shaEqual} already matched` : "") +
+    (s.kept ? `, ${s.kept} kept local` : "") +
+    (s.skippedOpen ? `, ${s.skippedOpen} open in CAD` : "") +
+    (s.failed ? `, ${s.failed} failed` : "") +
     ` → ${folderPath}`;
   if (el) el.textContent = msg;
   appendCommitActivityLine(msg);
+  await refreshProjectFolderPreview(state.projectId, folderPath).catch(() => null);
 }
 
 /**
- * GOS Seal vault: Seal dirty/untracked sheets under the linked folder (batch sheet Seals).
+ * Seal dirty: batch-Seal only local sheets that are new or differ from last Pull snapshot.
+ * Never Lands / rebuilds canvas geometry.
  */
 async function handleGosSealVault() {
   const el = $("commitStatus");
@@ -2503,7 +3072,7 @@ async function handleGosSealVault() {
     return;
   }
   if (!state.token) {
-    if (el) el.textContent = "Sign in to use GOS Seal vault.";
+    if (el) el.textContent = "Sign in to Seal dirty sheets.";
     return;
   }
   if (!state.projectId) {
@@ -2512,7 +3081,7 @@ async function handleGosSealVault() {
   }
   const folderPath = getVaultLinkedPath(state.projectId);
   if (!folderPath) {
-    if (el) el.textContent = "Link a local folder to this vault, then GOS Seal vault.";
+    if (el) el.textContent = "Clone vault or Open vault folder first, then Seal dirty.";
     return;
   }
   await ensureGosBindInFolder(state.projectId, folderPath);
@@ -2533,13 +3102,26 @@ async function handleGosSealVault() {
         !/^readme(\.|$)/i.test(rel.split("/").pop() || "")
     );
   if (!sheetRels.length) {
-    if (el) el.textContent = "No local sheets in linked folder. Refresh vault map, then try again.";
+    if (el) el.textContent = "No local sheets in vault folder. Refresh, then try again.";
     return;
   }
-  if (el) el.textContent = `GOS Seal vault: reading ${sheetRels.length} sheets…`;
-  appendCommitActivityLine(`GOS Seal vault started (${sheetRels.length} candidates)`);
+
+  const snap = await readOooSheetsJson(folderPath);
+  const byKey = new Map();
+  for (const s of Array.isArray(snap?.sheets) ? snap.sheets : []) {
+    const key = String(s.sheet_key || s.filename || "")
+      .replace(/\\/g, "/")
+      .replace(/^\/+/, "");
+    if (key) byKey.set(key, s);
+    const fn = String(s.filename || "").replace(/\\/g, "/").replace(/^\/+/, "");
+    if (fn) byKey.set(fn, s);
+  }
+
+  if (el) el.textContent = `Seal dirty: checking ${sheetRels.length} sheets…`;
+  appendCommitActivityLine(`Seal dirty started (${sheetRels.length} candidates)`);
   try {
     const sheets = [];
+    let clean = 0;
     for (const rel of sheetRels) {
       const raw = await window.esiDesktopApi.readBinaryFileInFolder({
         folderPath,
@@ -2547,15 +3129,27 @@ async function handleGosSealVault() {
       }).catch(() => null);
       if (!raw?.ok || !raw.base64) continue;
       const bin = Uint8Array.from(atob(raw.base64), (c) => c.charCodeAt(0));
+      const buf = bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength);
+      const localSha = await sha256HexBytes(buf);
+      const known = byKey.get(rel);
+      const knownSha = String(known?.sha256 || "").trim().toLowerCase();
+      if (knownSha && knownSha === String(localSha || "").toLowerCase()) {
+        clean += 1;
+        continue;
+      }
       sheets.push({
-        bytes: bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength),
+        bytes: buf,
         filename: rel.split("/").pop() || rel,
         sheetKey: rel,
-        label: `Vault Seal ${rel}`,
+        label: known ? `Dirty Seal ${rel}` : `Untracked Seal ${rel}`,
       });
     }
     if (!sheets.length) {
-      if (el) el.textContent = "GOS Seal vault: no readable sheets.";
+      const msg = clean
+        ? `Seal dirty: nothing to publish (${clean} sheet${clean === 1 ? "" : "s"} already match last Pull).`
+        : "Seal dirty: no readable sheets.";
+      if (el) el.textContent = msg;
+      appendCommitActivityLine(msg);
       return;
     }
     const report = await window.EsiGos.sealVault({
@@ -2564,22 +3158,25 @@ async function handleGosSealVault() {
       laneKey: "main",
       sheets,
       onProgress: ({ index, total, sheet_key }) => {
-        if (el) el.textContent = `GOS Seal vault ${index + 1}/${total}: ${sheet_key}`;
+        if (el) el.textContent = `Seal dirty ${index + 1}/${total}: ${sheet_key}`;
       },
     });
-    const msg = `GOS Seal vault done: ${report.sealed} sealed${report.failed ? `, ${report.failed} failed` : ""}`;
+    const msg =
+      `Seal dirty done: ${report.sealed} sealed` +
+      (report.failed ? `, ${report.failed} failed` : "") +
+      (clean ? `, ${clean} already clean` : "");
     if (el) el.textContent = msg;
     appendCommitActivityLine(msg);
     if (report.sealed > 0) {
       void postDesignActivityToTeamChat(
         state.projectId,
-        `🔒 Sealed · Vault batch (${report.sealed} tip${report.sealed === 1 ? "" : "s"})\ndesk-seal:vault-batch`
+        `🔒 Sealed · Dirty batch (${report.sealed} tip${report.sealed === 1 ? "" : "s"})\ndesk-seal:vault-batch`
       );
     }
   } catch (e) {
     const err = e?.message || String(e);
-    if (el) el.textContent = `GOS Seal vault failed: ${err}`;
-    appendCommitActivityLine(`GOS Seal vault failed: ${err}`);
+    if (el) el.textContent = `Seal dirty failed: ${err}`;
+    appendCommitActivityLine(`Seal dirty failed: ${err}`);
   }
 }
 
@@ -2951,7 +3548,7 @@ let vaultQuickAddrMode = "name";
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
 /** Keep in sync with package.json · fallback when IPC version is unavailable. */
-const DESK_PACKAGE_VERSION = "0.7.103";
+const DESK_PACKAGE_VERSION = "0.7.104";
 const LS_DESK_WHATS_NEW = "esi.desk.whatsNewSeenVersion";
 /** @type {"update"|"whatsnew"|null} */
 let deskAnnounceMode = null;
@@ -3493,7 +4090,7 @@ function loadPersistedTabs() {
       if (Array.isArray(parsed) && parsed.length) {
         state.tabs = parsed.map((t) => ({
           id: t.id || newTabId(),
-          title: t.title || "New commit",
+          title: t.title || "New Seal",
           snapshot: t.snapshot || "",
           message: t.message || "",
           laneKey: t.laneKey || "model",
@@ -3510,7 +4107,7 @@ function loadPersistedTabs() {
   state.tabs = [
     {
       id: newTabId(),
-      title: "New commit",
+      title: "New Seal",
       snapshot: "",
       message: "",
       laneKey: "model",
@@ -5332,7 +5929,7 @@ function loadActiveTabToDom() {
 function syncCommitPanelTitle() {
   const tab = getActiveTab();
   const el = $("commitPanelTitle");
-  if (el && tab) el.textContent = tab.title || "New commit";
+  if (el && tab) el.textContent = tab.title || "New Seal";
 }
 
 function setCommitPanelOpen(open) {
@@ -5358,7 +5955,7 @@ function applyCommitDockSide() {
   if (main) main.classList.toggle("commit-dock-right", side === "right");
   const btn = $("btnDockCommitSide");
   if (btn) {
-    btn.title = side === "right" ? "Dock commit panel on the left" : "Dock commit panel on the right";
+    btn.title = side === "right" ? "Dock Seal panel on the left" : "Dock Seal panel on the right";
     btn.setAttribute("aria-label", btn.title);
   }
 }
@@ -5379,7 +5976,7 @@ function renderCommitTabs() {
     btn.setAttribute("role", "tab");
     btn.dataset.tabId = tab.id;
     const label = document.createElement("span");
-    label.textContent = tab.title || "New commit";
+    label.textContent = tab.title || "New Seal";
     label.style.overflow = "hidden";
     label.style.textOverflow = "ellipsis";
     btn.appendChild(label);
@@ -6863,18 +7460,24 @@ function formatVaultChatBodyHtml(body, projectId) {
     const frame = resolved.frame;
     const idx = resolved.idx;
     const previewSrc = chroniclePreview || String(frame?.previewUrl || "").trim();
-    const thumb = previewSrc
+    const idxAttr = Number.isFinite(idx) && idx >= 0 ? String(idx) : "";
+    const labelText = chronicleLine || `Chronicle ${chronicleRef}`;
+    const thumbInner = previewSrc
       ? `<img class="vault-team-chat-msg__chronicle-thumb" src="${escapeChatHtml(previewSrc)}" alt="" />`
       : `<span class="vault-team-chat-msg__chronicle-thumb vault-team-chat-msg__chronicle-thumb--empty" aria-hidden="true"></span>`;
-    chip = `<button type="button" class="vault-team-chat-msg__chronicle" data-desk-chat-chronicle-index="${
-      Number.isFinite(idx) && idx >= 0 ? idx : ""
-    }" title="Open this Chronicle tip">
-      ${thumb}
-      <span class="vault-team-chat-msg__chronicle-copy">
-        <span class="vault-team-chat-msg__chronicle-label">${escapeChatHtml(chronicleLine || `Chronicle ${chronicleRef}`)}</span>
-        <span class="vault-team-chat-msg__chronicle-jump">Open tip</span>
-      </span>
-    </button>`;
+    chip = `<div class="vault-team-chat-msg__chronicle">
+      <button type="button" class="vault-team-chat-msg__chronicle-thumb-btn" data-desk-chat-chronicle-lightbox="1" data-desk-chat-chronicle-index="${idxAttr}" data-desk-chat-chronicle-preview="${escapeChatHtml(
+      previewSrc
+    )}" data-desk-chat-chronicle-label="${escapeChatHtml(labelText)}" title="Expand preview">
+        ${thumbInner}
+      </button>
+      <button type="button" class="vault-team-chat-msg__chronicle-open" data-desk-chat-chronicle-index="${idxAttr}" title="Open this Chronicle tip">
+        <span class="vault-team-chat-msg__chronicle-copy">
+          <span class="vault-team-chat-msg__chronicle-label">${escapeChatHtml(labelText)}</span>
+          <span class="vault-team-chat-msg__chronicle-jump">Open tip</span>
+        </span>
+      </button>
+    </div>`;
   }
   const bodyHtml = escapeChatHtml(rest.join("\n").trim());
   return `${chip}${bodyHtml ? `<div class="vault-team-chat-msg__body">${bodyHtml}</div>` : ""}`;
@@ -6886,9 +7489,110 @@ function jumpVaultChatToChronicleIndex(projectId, idx) {
   setTimeout(() => setSheetChronicleIndex(projectId, idx), 80);
 }
 
+/** Team chat Chronicle preview lightbox (expand in place; Open Exact uses Land path). */
+let vaultTeamChatLightboxState = null;
+
+function closeVaultTeamChatLightbox() {
+  vaultTeamChatLightboxState = null;
+  const root = $("vaultTeamChatLightbox");
+  if (root) root.hidden = true;
+  const img = $("vaultTeamChatLightboxImg");
+  if (img) {
+    img.hidden = true;
+    img.removeAttribute("src");
+  }
+  const empty = $("vaultTeamChatLightboxEmpty");
+  if (empty) empty.hidden = true;
+}
+
+function openVaultTeamChatLightbox({ projectId, idx, previewUrl, label }) {
+  const root = $("vaultTeamChatLightbox");
+  if (!root) return;
+  const pid = projectId || vaultTeamChatProjectId || centerStage.activeProjectId;
+  let frame = null;
+  let resolvedIdx = Number.isFinite(idx) ? idx : -1;
+  if (pid && resolvedIdx >= 0) {
+    const st = ensureSheetChronicleState(pid);
+    const frames = Array.isArray(st?.frames) ? st.frames : [];
+    frame = frames[resolvedIdx] || null;
+  }
+  const preview = String(previewUrl || frame?.previewUrl || "").trim();
+  const title = String(label || frame?.label || "Chronicle tip").trim() || "Chronicle tip";
+  vaultTeamChatLightboxState = { projectId: pid || null, idx: resolvedIdx, frame, previewUrl: preview };
+  const titleEl = $("vaultTeamChatLightboxTitle");
+  if (titleEl) titleEl.textContent = title;
+  const img = $("vaultTeamChatLightboxImg");
+  const empty = $("vaultTeamChatLightboxEmpty");
+  if (preview && img) {
+    img.src = preview;
+    img.alt = title;
+    img.hidden = false;
+    if (empty) empty.hidden = true;
+  } else {
+    if (img) {
+      img.hidden = true;
+      img.removeAttribute("src");
+    }
+    if (empty) empty.hidden = false;
+  }
+  const openExact = $("vaultTeamChatLightboxOpenExact");
+  const download = $("vaultTeamChatLightboxDownload");
+  const openTip = $("vaultTeamChatLightboxOpenTip");
+  if (openExact) openExact.disabled = !frame;
+  if (download) download.disabled = !frame;
+  if (openTip) openTip.disabled = !(pid && Number.isFinite(resolvedIdx) && resolvedIdx >= 0);
+  root.hidden = false;
+}
+
+function bindVaultTeamChatLightboxUi() {
+  const root = $("vaultTeamChatLightbox");
+  if (!root || root.dataset.bound === "1") return;
+  root.dataset.bound = "1";
+  const close = () => closeVaultTeamChatLightbox();
+  $("vaultTeamChatLightboxBackdrop")?.addEventListener("click", close);
+  $("vaultTeamChatLightboxClose")?.addEventListener("click", close);
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (root.hidden) return;
+    e.preventDefault();
+    close();
+  });
+  $("vaultTeamChatLightboxOpenTip")?.addEventListener("click", () => {
+    const st = vaultTeamChatLightboxState;
+    if (!st?.projectId || !Number.isFinite(st.idx) || st.idx < 0) return;
+    close();
+    jumpVaultChatToChronicleIndex(st.projectId, st.idx);
+  });
+  $("vaultTeamChatLightboxOpenExact")?.addEventListener("click", () => {
+    const st = vaultTeamChatLightboxState;
+    if (!st?.frame) return;
+    void handleChronicleOpenExactCad(st.frame, { openAfter: true });
+  });
+  $("vaultTeamChatLightboxDownload")?.addEventListener("click", () => {
+    const st = vaultTeamChatLightboxState;
+    if (!st?.frame) return;
+    void handleChronicleOpenExactCad(st.frame, { openAfter: false });
+  });
+}
+
 function bindVaultChatDesignJump(mount, projectId) {
   if (!mount) return;
-  mount.querySelectorAll("[data-desk-chat-chronicle-index]").forEach((btn) => {
+  mount.querySelectorAll("[data-desk-chat-chronicle-lightbox]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const pid = projectId || vaultTeamChatProjectId || centerStage.activeProjectId;
+      const idxRaw = btn.getAttribute("data-desk-chat-chronicle-index");
+      const idx = idxRaw === "" || idxRaw == null ? NaN : Number(idxRaw);
+      openVaultTeamChatLightbox({
+        projectId: pid,
+        idx,
+        previewUrl: btn.getAttribute("data-desk-chat-chronicle-preview") || "",
+        label: btn.getAttribute("data-desk-chat-chronicle-label") || "",
+      });
+    });
+  });
+  mount.querySelectorAll(".vault-team-chat-msg__chronicle-open[data-desk-chat-chronicle-index]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const idx = Number(btn.getAttribute("data-desk-chat-chronicle-index"));
       const pid = projectId || vaultTeamChatProjectId || centerStage.activeProjectId;
@@ -7099,6 +7803,7 @@ async function handleTitlebarTeamChat() {
 }
 
 function bindVaultTeamChatUi() {
+  bindVaultTeamChatLightboxUi();
   bindDeskChronicleDropZones();
   $("btnDeskAuxClose")?.addEventListener("click", () => setDeskAuxOpen(false));
   $("deskAuxPanel")?.addEventListener("click", (e) => {
@@ -9402,7 +10107,7 @@ async function renderVaultSettingsPanel(projectId) {
     if (mount) {
       const vaultRoot = getVaultLinkedPath(projectId);
       if (!vaultRoot) {
-        mount.innerHTML = `<p class="cp-hint">Link a folder to manage branches.</p>`;
+        mount.innerHTML = `<p class="cp-hint">Clone vault or Open vault folder to manage branches.</p>`;
       } else {
         const cfg = await loadOooConfigParsed(vaultRoot);
         const names = Object.keys(cfg?.branch_roots || {}).sort((a, b) => a.localeCompare(b));
@@ -10457,7 +11162,7 @@ async function populateVaultBranchPanel(projectId) {
   const ui = getProjectArtifactUi(projectId);
   if (nameEl) nameEl.textContent = ui.workingBranch || "main";
   if (!vaultRoot) {
-    mount.innerHTML = `<div class="vault-branch-empty">Link a folder to use branches.</div>`;
+    mount.innerHTML = `<div class="vault-branch-empty">Clone vault or Open vault folder to use branches.</div>`;
     return;
   }
   const cfg = await loadOooConfigParsed(vaultRoot);
@@ -10578,7 +11283,7 @@ async function vaultRepoPromptCreateBranch() {
   if (!pid) return;
   const vaultRoot = getVaultLinkedPath(pid);
   if (!vaultRoot) {
-    if (commitStatus) commitStatus.textContent = "Link a folder first.";
+    if (commitStatus) commitStatus.textContent = "Clone vault or Open vault folder first.";
     return;
   }
   const name = window.prompt("New branch name (e.g. design-v2):");
@@ -10720,7 +11425,7 @@ async function vaultRepoCreateNewFileForActiveVault() {
   if (!pid) return;
   const root = getActiveScanFolderPath(pid);
   if (!root) {
-    if (commitStatus) commitStatus.textContent = "Link a folder first.";
+    if (commitStatus) commitStatus.textContent = "Clone vault or Open vault folder first.";
     return;
   }
   const rel = window.prompt("New file path under the vault folder (e.g. notes.txt):");
@@ -10757,7 +11462,7 @@ async function vaultRepoUploadFilesForActiveVault() {
   if (!pid) return;
   const root = getActiveScanFolderPath(pid);
   if (!root) {
-    if (commitStatus) commitStatus.textContent = "Link a folder first.";
+    if (commitStatus) commitStatus.textContent = "Clone vault or Open vault folder first.";
     return;
   }
   const api = window.esiDesktopApi;
@@ -11763,7 +12468,7 @@ async function commitReadmeEditorForActiveProject() {
   const body = ta?.value ?? "";
   const api = window.esiDesktopApi;
   if (!folderRoot || !api?.writeReadmeInFolder) {
-    if (commitStatus) commitStatus.textContent = "Link a folder to save README.";
+    if (commitStatus) commitStatus.textContent = "Clone vault or Open vault folder to save README.";
     return;
   }
   const res = await api.writeReadmeInFolder({
@@ -11793,7 +12498,7 @@ async function openReadmeEditorForProject(projectId) {
     if (commitStatus) {
       commitStatus.textContent = !window.esiDesktopApi?.readTextFileInFolder
         ? "Restart the app to enable README on disk."
-        : "Link a folder to add or edit README.";
+        : "Clone vault or Open vault folder to add or edit README.";
     }
     return;
   }
@@ -12979,7 +13684,7 @@ function renderProjectTab(projectId, opts = {}) {
           if (readmeLoadGen !== readmeDocLoadGen) return;
           bodyEl.removeAttribute("aria-busy");
           bodyEl.innerHTML = `<p class="readme-md-p readme-md-muted">${escapeHtml(
-            "Link a folder to load README text from disk."
+            "Clone vault or Open vault folder to load README text from disk."
           )}</p>`;
           return;
         }
@@ -13006,7 +13711,7 @@ function renderProjectTab(projectId, opts = {}) {
           <li>${
             folderRoot
               ? `Open <strong>Add README</strong> to write in the editor, then <strong>Commit changes</strong> to save and return here. Or copy the starter to the clipboard.`
-              : `Copy the Markdown starter, then save as <kbd>README.md</kbd> next to your files. Link a folder in Setup to use the editor on disk.`
+              : `Copy the Markdown starter, then save as <kbd>README.md</kbd> next to your files. Clone vault or Open vault folder in Setup to use the editor on disk.`
           }</li>
           <li>If you change files outside the app, press <strong>Refresh</strong> in the vault map toolbar.</li>
         </ol>
@@ -13021,7 +13726,7 @@ function renderProjectTab(projectId, opts = {}) {
         <p class="readme-panel-foot">${
           folderRoot
             ? "Keep it brief: purpose, conventions, and who to ask."
-            : "Link a folder in Setup to create README.md on disk from here."
+            : "Clone vault or Open vault folder in Setup to create README.md on disk from here."
         }</p>
       </div>`;
     $("projectReadmeCreateBtn")?.addEventListener("click", () => {
@@ -13240,19 +13945,22 @@ function renderProjectTab(projectId, opts = {}) {
         folderEmpty.innerHTML = `
           <div class="vault-empty-connect">
             <p class="vault-empty-connect-title">Folder missing</p>
-            <p class="vault-empty-connect-copy">This vault still remembers <code>${escapeHtml(linkedPath)}</code>, but that path is gone or moved. Rebind the folder where your sheets live. Chronicle history stays on the vault.</p>
+            <p class="vault-empty-connect-copy">This vault still remembers <code>${escapeHtml(linkedPath)}</code>, but that path is gone or moved. Open the folder again (or Clone into a new empty folder). Chronicle history stays on the vault.</p>
             <div class="vault-empty-connect-actions">
-              <button type="button" class="btn-primary" id="vaultEmptyRebindFolder">Rebind folder</button>
+              <button type="button" class="btn-primary" id="vaultEmptyRebindFolder">Open vault folder…</button>
+              <button type="button" class="btn-secondary" id="vaultEmptyConnectFolderMissing">Connect folder…</button>
+              <button type="button" class="btn-secondary" id="vaultEmptyCloneFolder">Clone vault…</button>
               <button type="button" class="btn-secondary" id="vaultEmptyOpenWeb">Open vault on web</button>
             </div>
             <ul class="vault-empty-glossary" aria-label="Make glossary">
-              <li><strong>Save</strong> = working copy on disk</li>
-              <li><strong>Seal</strong> = immutable Chronicle moment</li>
+              <li><strong>Connect</strong> = attach another folder that has your files</li>
+              <li><strong>Clone</strong> = empty folder + download tip sheets</li>
+              <li><strong>Seal</strong> = Landable Chronicle tip (no geometry Land)</li>
             </ul>
           </div>`;
-        $("vaultEmptyRebindFolder")?.addEventListener("click", () =>
-          void triggerFolderPicker({ openContentsAfterBind: true })
-        );
+        $("vaultEmptyRebindFolder")?.addEventListener("click", () => void handleOpenVaultFolder());
+        $("vaultEmptyConnectFolderMissing")?.addEventListener("click", () => void handleConnectFolder());
+        $("vaultEmptyCloneFolder")?.addEventListener("click", () => void handleCloneVault());
         $("vaultEmptyOpenWeb")?.addEventListener("click", () =>
           void openProjectOnWeb(`/projects/${projectId}`)
         );
@@ -13260,31 +13968,35 @@ function renderProjectTab(projectId, opts = {}) {
         folderEmpty.innerHTML = `
           <div class="vault-empty-connect">
             <p class="vault-empty-connect-title">No sheets detected yet</p>
-            <p class="vault-empty-connect-copy">This working folder is linked. Save a CAD or design file here, then Refresh. Seal only when you want a Chronicle moment.</p>
+            <p class="vault-empty-connect-copy">This vault folder is open. Save a CAD or design file here, then Refresh. Seal only when you want a Chronicle moment. Pull to get cloud tips.</p>
             <ul class="vault-empty-glossary" aria-label="Make glossary">
               <li><strong>Save</strong> = working copy on disk (overwritable)</li>
-              <li><strong>Seal</strong> = immutable GOS moment on Chronicle</li>
+              <li><strong>Seal</strong> = Landable GOS tip on Chronicle</li>
+              <li><strong>Pull</strong> = refresh tip sheets from the cloud</li>
             </ul>
           </div>`;
       } else {
         folderEmpty.innerHTML = `
           <div class="vault-empty-connect">
-            <p class="vault-empty-connect-title">Connect a working folder</p>
-            <p class="vault-empty-connect-copy">Pick the folder where you already design. Desktop shows saved files as sheets. No plugin required.</p>
+            <p class="vault-empty-connect-title">Get a working folder</p>
+            <p class="vault-empty-connect-copy"><strong>Clone</strong> downloads tips into an empty folder. <strong>Connect folder</strong> attaches a folder that already has your files (gos init; keep files). <strong>Open</strong> reuses a folder already cloned for this vault.</p>
             <div class="vault-empty-connect-actions">
-              <button type="button" class="btn-primary" id="vaultEmptyBindFolder">Bind folder</button>
+              <button type="button" class="btn-primary" id="vaultEmptyBindFolder">Clone vault…</button>
+              <button type="button" class="btn-secondary" id="vaultEmptyConnectFolder">Connect folder…</button>
+              <button type="button" class="btn-secondary" id="vaultEmptyOpenFolder">Open vault folder…</button>
               <button type="button" class="btn-secondary" id="vaultEmptyOpenWeb">Open vault on web</button>
             </div>
             <ul class="vault-empty-glossary" aria-label="Make glossary">
-              <li><strong>Save</strong> = working copy on disk</li>
-              <li><strong>Seal</strong> = immutable Chronicle moment (you choose)</li>
-              <li><strong>Branch</strong> = parallel line of work (later)</li>
+              <li><strong>Clone</strong> = empty folder + tip sheets + .ooo anchors</li>
+              <li><strong>Connect</strong> = existing folder → anchors only (keep files)</li>
+              <li><strong>Seal</strong> = publish a Landable tip (no geometry Land)</li>
+              <li><strong>Pull</strong> = refresh tips from teammates</li>
             </ul>
-            <p class="vault-empty-connect-note">Optional later: Rhino + OOO for live, object-aware moments.</p>
+            <p class="vault-empty-connect-note">Same-name folder can Connect; Desk still confirms by vault id.</p>
           </div>`;
-        $("vaultEmptyBindFolder")?.addEventListener("click", () =>
-          void triggerFolderPicker({ openContentsAfterBind: true })
-        );
+        $("vaultEmptyBindFolder")?.addEventListener("click", () => void handleCloneVault());
+        $("vaultEmptyConnectFolder")?.addEventListener("click", () => void handleConnectFolder());
+        $("vaultEmptyOpenFolder")?.addEventListener("click", () => void handleOpenVaultFolder());
         $("vaultEmptyOpenWeb")?.addEventListener("click", () =>
           void openProjectOnWeb(`/projects/${projectId}`)
         );
@@ -14079,7 +14791,7 @@ async function populateVaultQuickSetup(project) {
     `# Ensure vault in .ooo/config.json matches this vault (init usually writes this):`,
     `"vault": { "id": "${id}", "title": "${titleEsc}", "slug": "${slugEsc}" }`,
     ``,
-    `# Desktop + GOS: "Bind folder to vault" above works without the CLI.`,
+    `# Desktop + GOS: Clone vault above works without the CLI.`,
   ].join("\n");
   const exSnippet = [
     `# Readable vault: ${ownerEsc}/${slugEsc}`,
@@ -14107,9 +14819,9 @@ function bindVaultQuickSetupUi() {
       setCenterStageView("home");
     }
   });
-  $("btnVaultQuickSetupLinkFolder")?.addEventListener("click", () =>
-    void triggerFolderPicker({ openContentsAfterBind: true })
-  );
+  $("btnVaultQuickSetupLinkFolder")?.addEventListener("click", () => void handleCloneVault());
+  $("btnVaultQuickSetupConnectFolder")?.addEventListener("click", () => void handleConnectFolder());
+  $("btnVaultQuickSetupOpenFolder")?.addEventListener("click", () => void handleOpenVaultFolder());
   $("btnVaultQuickSetupOpenWeb")?.addEventListener("click", () => {
     if (!quickSetupVaultId) return;
     void openProjectOnWeb(`/projects/${quickSetupVaultId}`);
@@ -14309,13 +15021,13 @@ async function submitCreateProject() {
       setCenterStageView("createVault");
       showCreateVaultWizardStep("quick");
       if (commitStatus) {
-        commitStatus.textContent = `Vault “${project.title || title}” created. Link a working folder for Desktop + GOS.`;
+        commitStatus.textContent = `Vault “${project.title || title}” created. Clone, Connect folder, or Open vault folder when ready.`;
       }
     } else {
       ensureCreateTabVisible(false);
       openProjectVaultContents(project.id);
       if (commitStatus) {
-        commitStatus.textContent = `Vault “${project.title || title}” created. Link a working folder when you are ready.`;
+        commitStatus.textContent = `Vault “${project.title || title}” created. Clone, Connect folder, or Open vault folder when ready.`;
       }
     }
   } catch (e) {
@@ -14808,7 +15520,7 @@ function resetToSignIn() {
   state.tabs = [
     {
       id: newTabId(),
-      title: "New commit",
+      title: "New Seal",
       snapshot: "",
       message: "",
       laneKey: "model",
@@ -15053,17 +15765,15 @@ async function handleComposerPrimaryAction() {
     await handleComposerAsk();
     return;
   }
-  // On a vault file / Chronicle sheet: Enter and ↑ Seal that file (not legacy commit).
+  // Seal path: GOS Seal (Landable tip). Do not Land / rebuild geometry here.
   if (composerIsSheetDocked()) {
     const attach = await ensurePrimaryFromActiveSheet();
     if (!attach.ok) {
       setComposerSurfaceStatus(gosReadFailureStatus(attach));
       return;
     }
-    await handleGosSeal();
-    return;
   }
-  await handleCreateCommit();
+  await handleGosSeal();
 }
 
 async function handleCreateCommit() {
@@ -15589,7 +16299,7 @@ async function openWebAppEntry() {
   }
 }
 
-/** Welcome / home: "New commit" sign-in + project checks before opening the composer. */
+/** Welcome / home: "New Seal" sign-in + project checks before opening the composer. */
 function handleWelcomeNewCommit() {
   setCenterStageView("home");
   if (!state.token) {
@@ -16486,7 +17196,7 @@ function closeAllCommitTabsToOne() {
   state.tabs = [
     {
       id: newTabId(),
-      title: "New commit",
+      title: "New Seal",
       snapshot: "",
       message: "",
       laneKey: lane,
@@ -16507,7 +17217,7 @@ function getComposerTextarea() {
 function findInComposer() {
   const ta = getComposerTextarea();
   if (!ta) return;
-  const q = window.prompt("Find in commit note:", "");
+  const q = window.prompt("Find in Seal note:", "");
   if (q == null || q === "") return;
   const i = ta.value.indexOf(q);
   if (i < 0) {
@@ -17039,9 +17749,9 @@ function showShortcutsHelp() {
     [
       "Keyboard shortcuts",
       "",
-      "Ctrl+Z / Ctrl+Y Undo / Redo (in commit note when focused)",
+      "Ctrl+Z / Ctrl+Y Undo / Redo (in Seal note when focused)",
       "Ctrl+X / C / V Cut / Copy / Paste",
-      "Ctrl+A Select all (in commit note)",
+      "Ctrl+A Select all (in Seal note)",
       "Enter Push commit (when enabled). Shift+Enter new line. Ctrl/⌘+Enter also sends.",
       "Ctrl+V Paste text or image into the composer",
       "",
@@ -17077,9 +17787,13 @@ function dispatchAppMenuAction(action, el) {
       closeAllAppMenus();
       openCreateProjectModal();
       break;
+    case "file-new-vault-from-folder":
+      closeAllAppMenus();
+      void handleNewVaultFromFolder();
+      break;
     case "file-open-folder":
       closeAllAppMenus();
-      triggerFolderPicker();
+      chooseCloneOrOpenVaultFolder();
       break;
     case "file-open-web-project":
       closeAllAppMenus();
@@ -17216,7 +17930,7 @@ function dispatchAppMenuAction(action, el) {
       break;
     case "commit-submit":
       closeAllAppMenus();
-      handleCreateCommit();
+      void handleGosSeal();
       break;
     case "gos-seal":
       closeAllAppMenus();
@@ -17395,7 +18109,7 @@ function initExplorerSidebarUi() {
   bindToggle("explorerToggleOutline", "explorerSectionOutline");
   bindToggle("explorerToggleTimeline", "explorerSectionTimeline");
 
-  $("btnExplorerOpenFolder")?.addEventListener("click", () => triggerFolderPicker());
+  $("btnExplorerOpenFolder")?.addEventListener("click", () => chooseCloneOrOpenVaultFolder());
   $("btnExplorerImportFolder")?.addEventListener("click", () => void runImportFolderScanAndStage());
   $("btnExplorerCloneRepo")?.addEventListener("click", async () => {
     commitStatus.textContent = "Clone project: use your local toolchain or open the Esi web app for team vaults.";
@@ -17445,7 +18159,7 @@ function initExplorerSidebarUi() {
       } else if (cmd === "commit") {
         setLayoutSidebarOpen(false);
         openCommitPanel(false);
-        commitStatus.textContent = msg || "Open commit panel.";
+        commitStatus.textContent = msg || "Open Seal panel.";
       } else if (msg) {
         commitStatus.textContent = msg;
       }
@@ -17546,6 +18260,7 @@ function bindWindowControls() {
 function bindWelcomeHomeActions() {
   $("welcomeCreateProject")?.addEventListener("click", () => openCreateProjectModal());
   $("welcomeOpenWeb")?.addEventListener("click", () => handleWelcomeOpenVault());
+  $("welcomeNewFromFolder")?.addEventListener("click", () => void handleNewVaultFromFolder());
   $("welcomeNewCommit")?.addEventListener("click", () => openVaultCloneModal());
   $("welcomeOpenSettings")?.addEventListener("click", () => {
     setCenterStageView("settings");
@@ -18332,7 +19047,9 @@ function bindUi() {
   bindDeskUpdateUi();
   bindDeskInvitePopoverUi();
 
-  $("btnProjectTabBindFolder")?.addEventListener("click", () => void triggerFolderPicker());
+  $("btnProjectTabBindFolder")?.addEventListener("click", () => void handleCloneVault());
+  $("btnProjectTabConnectFolder")?.addEventListener("click", () => void handleConnectFolder());
+  $("btnProjectTabOpenVaultFolder")?.addEventListener("click", () => void handleOpenVaultFolder());
   $("btnProjectTabImportFolder")?.addEventListener("click", () => void runImportFolderScanAndStage());
   $("btnProjectTabRefreshFolder")?.addEventListener("click", async () => {
     if (!centerStage.activeProjectId) return;
@@ -20113,7 +20830,7 @@ function bindUi() {
     alert("More actions: coming soon (open web, settings).");
   });
 
-  $("btnLocalScope")?.addEventListener("click", () => triggerFolderPicker());
+  $("btnLocalScope")?.addEventListener("click", () => chooseCloneOrOpenVaultFolder());
   $("btnComposerPlus")?.addEventListener("click", () => {
     // Attach / replace image context for Seal timestamps.
     $("previewFile")?.click?.();
@@ -20283,6 +21000,9 @@ function bindUi() {
   $("btnGosPull")?.addEventListener("click", () => void handleGosPull());
   $("btnGosZip")?.addEventListener("click", () => void handleGosZip());
   $("btnGosSealVault")?.addEventListener("click", () => void handleGosSealVault());
+  $("btnCloneVault")?.addEventListener("click", () => void handleCloneVault());
+  $("btnConnectFolder")?.addEventListener("click", () => void handleConnectFolder());
+  $("btnOpenVaultFolder")?.addEventListener("click", () => void handleOpenVaultFolder());
   $("btnDownloadVault")?.addEventListener("click", () => void handleDownloadVault());
   $("btnGosPullVault")?.addEventListener("click", () => void handleGosPullVault());
   $("btnSignOut").addEventListener("click", resetToSignIn);
@@ -20312,7 +21032,7 @@ function bindUi() {
   });
   $("vaultWatchCustomSaveBtn")?.addEventListener("click", () => void submitVaultWatchCustomModal());
 
-  $("statusFolderHint")?.addEventListener("click", () => void triggerFolderPicker());
+  $("statusFolderHint")?.addEventListener("click", () => void chooseCloneOrOpenVaultFolder());
 
   $("filesCountLabel")?.addEventListener("click", () => {
     toggleComposerFilesDrawer();

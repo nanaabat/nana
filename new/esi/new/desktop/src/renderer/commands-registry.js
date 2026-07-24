@@ -77,19 +77,21 @@
       status: STATUS.LIVE,
       backend: "POST /api/gos/materialize",
       label: "GOS Pull",
-      message: "Materialize the exact sealed sheet into the linked vault folder.",
+      message: "Materialize the exact sealed sheet into the cloned vault folder.",
     },
     "gos-pull-vault": {
       status: STATUS.LIVE,
-      backend: "GET /api/gos/tips + materialize",
-      label: "GOS Pull vault",
-      message: "Materialize all main tip sheets into the linked vault folder.",
+      backend: "GET vault-package + materialize",
+      label: "Pull vault",
+      message:
+        "Refresh tip sheets into the cloned folder. Same sha skipped; conflicts keep local then optional Take cloud tip.",
     },
     "gos-seal-vault": {
       status: STATUS.LIVE,
-      backend: "POST /api/gos/seal (batch)",
-      label: "GOS Seal vault",
-      message: "Seal all sheets in the linked folder (each sheet is still a sheet Seal).",
+      backend: "POST /api/gos/seal (batch dirty)",
+      label: "Seal dirty",
+      message:
+        "Seal only new or changed local sheets vs last Pull snapshot. Never Lands CAD geometry.",
     },
     "gos-zip": {
       status: STATUS.LIVE,
