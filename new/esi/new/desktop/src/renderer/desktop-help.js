@@ -51,22 +51,24 @@
       ],
     },
     {
-      keys: ["folder", "link", "bind", "path", "directory", "import folder"],
-      title: "Link a folder on this PC",
+      keys: ["folder", "link", "bind", "path", "directory", "import folder", "clone", "open vault folder", "pull vault"],
+      title: "Clone or open a vault folder",
       lines: [
-        "You need a linked folder so Seals can attach real files.",
-        "Click **Link a folder…** / the folder line in the **info strip** (above the status bar) or use **Folder** in the status bar.",
-        "Pick the root of your design folder the app remembers it per vault.",
+        "**Clone vault…** picks an empty folder, downloads tip sheets, and writes `.ooo/vault.json` (ESI + Core ids).",
+        "**Open vault folder…** points Desk at a folder you already cloned for this vault.",
+        "**Pull vault** refreshes tips from the cloud (keeps local when different; optional Take cloud tip).",
+        "**Import folder** publishes a local tree into Chronicle (opposite of Pull). There is no Bind step.",
       ],
     },
     {
-      keys: ["commit", "seal", "push", "record", "save", "checkpoint", "upload"],
+      keys: ["commit", "seal", "push", "record", "save", "checkpoint", "upload", "seal dirty"],
       title: "Record a Seal",
       lines: [
         "In the composer, set the pill to **Seal** (not Ask).",
         "Write a short note, choose **lane** (model / drawings / presentation / other).",
         "Attach a **primary** file; add **preview** if you want (or paste an image). Then **Enter**, **Ctrl+Enter** / **Cmd+Enter**, or the **↑** button. **Shift+Enter** adds a new line.",
         "Seal uploads and stamps Chronicle. It does not Land or rebuild geometry.",
+        "**Seal dirty** batch-publishes only new or changed sheets vs the last Pull snapshot.",
       ],
     },
     {
@@ -109,8 +111,8 @@
       keys: ["lane", "model", "drawings", "presentation", "3d", "2d"],
       title: "Lanes & OOO pill",
       lines: [
-        "Pick **lane** in the commit composer so commits sort correctly (model / drawings / presentation / other).",
-        "The **OOO-ECHO-1** / **Auto** pill is a product label for the bundle it is sent with the commit; it is not a separate AI model.",
+        "Pick **lane** in the Seal composer so tips sort correctly (model / drawings / presentation / other).",
+        "The **OOO-ECHO-1** / **Auto** pill is a product label for the bundle sent with the Seal; it is not a separate AI model.",
       ],
     },
     {
@@ -133,8 +135,8 @@
       keys: ["preview", "pdf", "png", "image"],
       title: "Local preview",
       lines: [
-        "The inspector can preview common **images** and **PDF** from the linked folder.",
-        "CAD / 3D binaries are not rendered inside the shell use the web after commit for previews when available.",
+        "The inspector can preview common **images** and **PDF** from the vault folder.",
+        "CAD / 3D binaries are not rendered inside the shell; use Open Exact or the web for tip CAD.",
       ],
     },
   ];
@@ -142,8 +144,8 @@
   var DEFAULT_HELP = [
     "Quick tour: Chronicle (left) lists vaults; center holds Home, New Seal, and vault tabs.",
     "Composer at bottom: Seal records a Landable tip; Ask shows this help.",
-    "Link a folder from the info strip, then Seal with a lane and primary file.",
-    "Vault Map + Inspector for desktop compare hints; use the web for full Chronicle.",
+    "Clone vault… for a new empty folder, or Open vault folder… if you already cloned.",
+    "Pull refreshes tips; Seal dirty publishes only changed sheets; Open Exact Lands CAD.",
   ];
 
   function getDesktopHelpReply(input) {
@@ -154,7 +156,7 @@
 
     if (!q) {
       return [
-        "Type a question about using this desktop app for example: sign in, link a folder, commit, compare, or map.",
+        "Type a question about using this desktop app for example: sign in, clone, pull, seal, compare, or map.",
         "",
       ]
         .concat(
