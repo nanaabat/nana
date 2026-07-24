@@ -172,3 +172,70 @@ UI must always show: **which vault · which sheet · which branch · whether you
 2. Share = invite role; everyone who can collaborate can Download/Open sheets.
 3. Seeing their work ≠ putting it on main; Promote/Zip is explicit and role-gated.
 4. Quiet Rhino command line while designing (backend mirror stays silent).
+
+---
+
+## Edge cases we must not miss (think before build)
+
+### Already handled (keep)
+
+| # | Case | Rule |
+|---|---|---|
+| H1 | Dual laptop Seal → Download → OooConnect | Same vault via bind |
+| P0c | tryesi vs esi-test Core | Refuse wrong host |
+| P0d | Tip on EndCommand | Forbidden (zero-lag) |
+| P0e | Concurrent Mist Seals | No auto-Land mid-command |
+| P1c | Save-As | New vault; do not inherit |
+| P1e | Viewer Download | Read ok; Seal denied |
+| Empty tip | byte_size 0 | Never Download/Open blank file |
+| Shared Download | getStateByIdForMember | All collaborators |
+
+### Unthought / sharp (lock for v1)
+
+| # | Case | Decision for v1 |
+|---|---|---|
+| E1 | **Pull while Rhino has `.3dm` open** (Windows lock) | Skip that file; status `Skipped LAND.3dm (open in Rhino)`. Never crash Desk. |
+| E2 | **Local dirty edits not Sealed** | Before overwrite: if local mtime/sha newer than tip and user did not confirm, write `name.cloud.3dm` beside it OR skip with `Local edits kept`. Default: **skip overwrite when local differs and is newer**; offer “Take cloud tip” button. |
+| E3 | **Two PCs Seal same sheet** | Last tip wins on Esi tip pointer; Core may fork. Pull shows newer tip. No silent Land on either PC. |
+| E4 | **Contributor Seal updates tip pointer** | Known hole: tip-cad POST allows contributor and updates project tip. v1 package pulls **main lane tips** (GOS) + tip-cad; later: tip pointer should be main-only or branch-scoped. Document in UI: Chronicle Download tip = latest Echo tip file, not always Core `tl_main`. |
+| E5 | **Download vault = which lane?** | **main only** in v1. Branch tips = separate “Download branch” later. |
+| E6 | **Filename collisions** (`Untitled.3dm` ×2) | Dedupe with `Untitled.3dm`, `Untitled__2.3dm` in package; record map in `sheets.json`. |
+| E7 | **Empty vault / no tips** | Folder with `.ooo/vault.json` + README only; status explains Seal once first. |
+| E8 | **Huge sheets / many sheets** | No giant zip through serverless. **Manifest + per-file signed URLs**; Desk writes files. Cap soft warning >20 sheets or >500 MB total. |
+| E9 | **Partial failure** | Continue other sheets; report `Pulled 3 · failed 1 (DETAIL.3dm)`. |
+| E10 | **Linked folder is a different vault** | Refuse pull/download-into if `.ooo/vault.json` vault_id ≠ selected vault. |
+| E11 | **Download into OneDrive/Dropbox** | Allow but status note: cloud folder sync can fight pulls. |
+| E12 | **Fork vault package** | Bind must be **fork** `proj_…` + `fork_rebind`, never parent. |
+| E13 | **Revoked collaborator** | API 404; local folder remains; OooConnect fails clear. |
+| E14 | **Sheet deleted on cloud** | v1 pull never deletes local orphans (safer). |
+| E15 | **Mist live during pull** | Disk update only; never Land canvas. |
+| E16 | **Knife soft-child sheets** | Excluded from main package v1. |
+| E17 | **Missing CAS blob** | Skip sheet; error in report; do not write 0-byte file. |
+| E18 | **Bad vault title for folder name** | Sanitize to safe folder name (`BAN`, not `BAN/../x`). |
+| E19 | **Second Download vault** | If target already linked to same vault → update tips (pull). If empty folder → write package. If other vault → refuse. |
+| E20 | **Offline** | Fail clear; no fake success. |
+| E21 | **Promote main while peer open** | Peer canvas unchanged until they Land/Pull; status on next Connect/Refresh. |
+| E22 | **Web Download vault on mobile** | Manifest zip best-effort; prefer Desk for large vaults. |
+
+### Safe pull algorithm (Desk)
+
+```
+assert linked folder vault_id == active vault
+for each tip sheet:
+  if cloud bytes empty → skip (E17)
+  if local missing → write tip + bind
+  if local open/locked → skip (E1)
+  if local sha == cloud sha → skip (already current)
+  if local newer/different → skip + list under “Kept local” (E2)
+  else → overwrite tip + refresh bind
+write/update .ooo/vault.json + sheets.json
+never Land Rhino
+```
+
+### Build scope v1 (after this think)
+
+1. `GET /api/projects/[id]/vault-package` → JSON manifest (bind + sheets + signed URLs), not a fat zip.
+2. Desk **Download vault** → pick/use folder, write package via manifest.
+3. Desk **Pull vault tips** (Refresh) → safe pull algorithm into linked folder.
+4. Web **Download vault** → same manifest; browser downloads files sequentially (or small zip later).
+5. Status copy always names vault · sheet count · skipped/failed.
