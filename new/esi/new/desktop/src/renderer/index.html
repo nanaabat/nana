@@ -12636,7 +12636,8 @@
             <div class="menu-panel hidden no-drag" id="menuPanelFile" role="menu" aria-hidden="true">
               <button type="button" class="menu-item" role="menuitem" data-action="file-new-commit-tab">New Seal tab</button>
               <button type="button" class="menu-item" role="menuitem" data-action="file-new-project">New vault…</button>
-              <button type="button" class="menu-item" role="menuitem" data-action="file-open-folder">Clone or open vault folder…</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="file-new-vault-from-folder">New vault from folder…</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="file-open-folder">Clone / connect / open folder…</button>
               <button type="button" class="menu-item" role="menuitem" data-action="file-open-web-project">Open vault on web</button>
               <div class="menu-label">Recent vaults</div>
               <div id="menuFileRecent" class="menu-sub-list" role="presentation"></div>
@@ -13050,7 +13051,8 @@
                       <button type="button" class="composer-action-text" id="btnGosSeal" title="GOS Seal: store this CAD sheet as pieces (exact restore later). Monthly sub; no beta code.">GOS Seal</button>
                       <button type="button" class="composer-action-text" id="btnGosPull" title="GOS Pull: download the exact last sealed sheet into the linked folder">GOS Pull</button>
                       <button type="button" class="composer-action-text" id="btnGosZip" title="GOS Zip: same-sheet rejoin. Apply merge in CAD first, then Seal the merged file onto main.">GOS Zip</button>
-                      <button type="button" class="composer-action-text" id="btnCloneVault" title="Clone vault: pick an empty folder, download tip sheets, write .ooo anchors (GitHub-like clone)">Clone vault</button>
+                      <button type="button" class="composer-action-text" id="btnCloneVault" title="Clone vault: pick an empty folder, download tip sheets, write .ooo anchors">Clone vault</button>
+                      <button type="button" class="composer-action-text" id="btnConnectFolder" title="Connect folder: attach existing design folder to this vault (gos init; keep files)">Connect folder</button>
                       <button type="button" class="composer-action-text" id="btnOpenVaultFolder" title="Open vault folder: use a folder already cloned for this vault on this PC">Open vault folder</button>
                       <button type="button" class="composer-action-text" id="btnGosSealVault" title="Seal dirty: publish only new or changed local tip sheets (does not Land / rebuild CAD)">Seal dirty</button>
                       <button type="button" class="composer-action-text" id="btnGosPullVault" title="Pull vault: refresh tip sheets from the cloud; keep local when different; optional Take cloud tip">Pull vault</button>
@@ -13363,6 +13365,15 @@
                         </svg>
                       </span>
                       <span class="cta-label">Open vault</span>
+                    </button>
+                    <button type="button" class="welcome-cta-card cursor-card" id="welcomeNewFromFolder">
+                      <span class="cta-icon cursor-icon">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M4 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6z"/>
+                          <path d="M12 10v6M9 13h6" opacity="0.85"/>
+                        </svg>
+                      </span>
+                      <span class="cta-label">From folder</span>
                     </button>
                     <button type="button" class="welcome-cta-card cursor-card" id="welcomeNewCommit">
                       <span class="cta-icon cursor-icon">
@@ -14577,12 +14588,13 @@
                   <div class="vault-setup-dialog">
                     <p class="vault-setup-dialog__kicker">Get a local working folder</p>
                     <p class="vault-setup-dialog__lead">
-                      <strong>Clone vault</strong> downloads tip sheets into an empty folder.
-                      <strong>Open vault folder</strong> reuses a folder you already cloned.
-                      Seal publishes; Pull refreshes. This is not two-way sync.
+                      <strong>Clone</strong> = empty folder + download tips.
+                      <strong>Connect folder</strong> = folder already has files (gos init; keep files).
+                      <strong>Open</strong> = folder already cloned for this vault.
                     </p>
                     <div class="vault-setup-dialog__actions">
                       <button type="button" class="btn-primary" id="btnProjectTabBindFolder" title="Pick an empty folder and download tip sheets">Clone vault…</button>
+                      <button type="button" class="btn-secondary" id="btnProjectTabConnectFolder" title="Attach an existing design folder to this vault (write anchors; keep files)">Connect folder…</button>
                       <button type="button" class="btn-secondary" id="btnProjectTabOpenVaultFolder" title="Point Desk at a folder that already has this vault’s .ooo anchors">Open vault folder…</button>
                       <button type="button" class="btn-secondary" id="btnProjectTabImportFolder" title="Publish a local design tree into Chronicle (MAP-1; opposite of Pull)">Import folder</button>
                       <button type="button" class="btn-ghost" id="btnProjectTabOpenWeb">Open on web</button>
@@ -14597,8 +14609,8 @@
                       </div>
                     </div>
                     <p class="vault-setup-dialog__hint">
-                      Clone writes <code>.ooo/vault.json</code> (ESI + Core ids) and tip sheets.
-                      Import publishes local files to Chronicle; Pull retrieves cloud tips. Seal never rebuilds CAD geometry.
+                      Connect writes <code>.ooo/vault.json</code> (ESI + Core ids) and keeps your files.
+                      Clone also downloads tip sheets. Import publishes to Chronicle; Pull retrieves tips. Seal never rebuilds CAD geometry.
                     </p>
                     <div class="vault-setup-dialog__footer">
                       <button type="button" class="btn-ghost" id="projectTabNextToContents">Continue without a local folder</button>
@@ -15711,27 +15723,29 @@
               </div>
               <div id="createVaultQuickPanel" class="vault-quick-setup hidden" aria-live="polite">
                 <div class="vault-quick-setup-inner">
-                <h2 id="vaultQuickSetupHeading">Clone a working folder</h2>
+                <h2 id="vaultQuickSetupHeading">Local working folder</h2>
                   <p class="vqs-lead">
-                  Your vault exists on Esi. <strong>Clone vault</strong> downloads tip sheets into an empty folder.
-                  Or <strong>Open vault folder</strong> if you already cloned it on this PC.
+                  <strong>Clone</strong> downloads tips into an empty folder.
+                  <strong>Connect folder</strong> attaches a folder that already has your files (gos init).
+                  <strong>Open</strong> reuses a folder already cloned for this vault.
                 </p>
                 <p class="vqs-lead" style="margin-top: -8px">
                   Vault: <strong id="vaultQuickSetupTitle" style="color: var(--text)">Not selected</strong>
                 </p>
                   <div class="vqs-actions">
                   <button type="button" class="btn-primary" id="btnVaultQuickSetupLinkFolder" title="Pick an empty folder and download tip sheets">Clone vault…</button>
+                  <button type="button" class="btn-secondary" id="btnVaultQuickSetupConnectFolder" title="Attach an existing design folder; keep files; write anchors">Connect folder…</button>
                   <button type="button" class="btn-secondary" id="btnVaultQuickSetupOpenFolder" title="Use a folder that already has this vault’s .ooo anchors">Open vault folder…</button>
                   <button type="button" class="btn-secondary" id="btnVaultQuickSetupOpenWeb">Open vault on web</button>
                 </div>
                 <ul class="vault-empty-glossary" aria-label="Make glossary" style="margin-top: 12px">
                   <li><strong>Clone</strong> = empty folder + tip sheets + .ooo anchors</li>
+                  <li><strong>Connect</strong> = existing folder → anchors only (gos init; keep files)</li>
                   <li><strong>Pull</strong> = refresh tips from the cloud</li>
-                  <li><strong>Seal</strong> = publish a Landable Chronicle tip (you choose; no geometry Land)</li>
-                  <li><strong>Open Exact</strong> = materialize tip into CAD</li>
+                  <li><strong>Seal</strong> = publish a Landable tip (no geometry Land)</li>
                 </ul>
                 <p class="vqs-lead" style="margin-top: 12px; font-size: 12px">
-                  After Clone, edit on disk, Seal when you mean to keep a moment, Pull to get teammates’ tips.
+                  Same-name folders can Connect to this vault; Desk still confirms by vault id.
                 </p>
                 <details class="vqs-advanced">
                   <summary>Advanced: vault address and optional OOO CLI</summary>

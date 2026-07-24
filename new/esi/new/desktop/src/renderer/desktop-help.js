@@ -51,12 +51,13 @@
       ],
     },
     {
-      keys: ["folder", "link", "bind", "path", "directory", "import folder", "clone", "open vault folder", "pull vault"],
-      title: "Clone or open a vault folder",
+      keys: ["folder", "link", "bind", "path", "directory", "import folder", "clone", "open vault folder", "pull vault", "connect folder", "from folder", "gos init"],
+      title: "Clone, Connect, or Open a vault folder",
       lines: [
         "**Clone vault…** picks an empty folder, downloads tip sheets, and writes `.ooo/vault.json` (ESI + Core ids).",
+        "**Connect folder…** (gos init) attaches a folder that already has your files: writes anchors, keeps files, optional Pull / Seal dirty.",
         "**Open vault folder…** points Desk at a folder you already cloned for this vault.",
-        "**Pull vault** refreshes tips from the cloud (keeps local when different; optional Take cloud tip).",
+        "**New vault from folder…** creates a vault named like the folder, then Connects it.",
         "**Import folder** publishes a local tree into Chronicle (opposite of Pull). There is no Bind step.",
       ],
     },
@@ -144,8 +145,8 @@
   var DEFAULT_HELP = [
     "Quick tour: Chronicle (left) lists vaults; center holds Home, New Seal, and vault tabs.",
     "Composer at bottom: Seal records a Landable tip; Ask shows this help.",
-    "Clone vault… for a new empty folder, or Open vault folder… if you already cloned.",
-    "Pull refreshes tips; Seal dirty publishes only changed sheets; Open Exact Lands CAD.",
+    "Clone (empty + tips), Connect folder (gos init; keep files), or Open an existing clone.",
+    "New vault from folder creates a vault named like the folder, then Connects it.",
   ];
 
   function getDesktopHelpReply(input) {
