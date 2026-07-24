@@ -2116,16 +2116,261 @@ function uint8ToBase64(u8) {
 }
 
 /**
- * GOS Pull vault: materialize all main tip sheets into the linked folder.
+ * Safe tip write into linked folder (edge cases E1/E2/E17).
+ * - never writes empty bytes
+ * - skips when file is locked / open
+ * - when local exists and force=false: skip (keep local edits)
+ */
+async function safeWriteVaultSheetFile(folderPath, relativePath, bytes, options = {}) {
+  const force = options.force === true;
+  if (!bytes || !bytes.byteLength) {
+    return { ok: false, error: "empty_file", skipped: true };
+  }
+  const api = window.esiDesktopApi;
+  if (!api?.writeBinaryFileInFolder) {
+    return { ok: false, error: "no_write_api" };
+  }
+  const rel = String(relativePath || "").replace(/\\/g, "/").replace(/^\/+/, "");
+  if (!rel || rel.includes("..")) return { ok: false, error: "invalid_path" };
+
+  if (!force && api.statFileInFolder) {
+    const st = await api.statFileInFolder({ folderPath, relativePath: rel }).catch(() => null);
+    // ok + size means file already on disk (keep local edits on Pull/Download).
+    if (st?.ok && Number(st.size || 0) > 0) {
+      return { ok: false, error: "kept_local", skipped: true, keptLocal: true };
+    }
+  }
+
+  try {
+    const write = await api.writeBinaryFileInFolder({
+      folderPath,
+      relativePath: rel,
+      base64: uint8ToBase64(bytes),
+      overwrite: true,
+    });
+    if (!write?.ok) {
+      const code = String(write?.error || "");
+      if (/EBUSY|EPERM|EACCES|locked/i.test(code) || /EBUSY|EPERM|locked|in use/i.test(write?.message || "")) {
+        return { ok: false, error: "open_in_rhino", skipped: true };
+      }
+      return { ok: false, error: write?.error || write?.message || "write_failed" };
+    }
+    return { ok: true, filePath: write.filePath };
+  } catch (e) {
+    const msg = e?.message || String(e);
+    if (/EBUSY|EPERM|EACCES|locked|in use/i.test(msg)) {
+      return { ok: false, error: "open_in_rhino", skipped: true };
+    }
+    return { ok: false, error: msg };
+  }
+}
+
+async function fetchVaultPackageManifest(projectId) {
+  const res = await apiFetch(
+    `/api/projects/${encodeURIComponent(projectId)}/vault-package?lane_key=main`,
+    { method: "GET" },
+  );
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Vault package failed (${res.status})`);
+  return data;
+}
+
+async function writeVaultPackageBind(folderPath, manifest) {
+  const bind = manifest?.vault_bind;
+  if (!bind?.vault_id || !window.esiDesktopApi?.writeBinaryFileInFolder) return;
+  const body = {
+    vault_id: bind.vault_id,
+    ooo_endpoint: bind.ooo_endpoint,
+    protocol: bind.protocol || "1.0.0-mvp",
+    engine_profile_id: bind.engine_profile_id || "OOO-ECHO-r1",
+    esi_project_url: bind.esi_project_url,
+    esi_project_id: bind.esi_project_id || manifest.project_id,
+    fork_rebind: bind.fork_rebind || undefined,
+    label: manifest.title || undefined,
+  };
+  const json = `${JSON.stringify(body, null, 2)}\n`;
+  const b64 = btoa(unescape(encodeURIComponent(json)));
+  await window.esiDesktopApi.writeBinaryFileInFolder({
+    folderPath,
+    relativePath: ".ooo/vault.json",
+    base64: b64,
+    overwrite: true,
+  }).catch(() => null);
+  const sheetsJson = `${JSON.stringify(
+    {
+      project_id: manifest.project_id,
+      title: manifest.title,
+      lane_key: manifest.lane_key || "main",
+      sheets: (manifest.sheets || []).map((s) => ({
+        sheet_key: s.sheet_key,
+        filename: s.filename,
+        source: s.source,
+        state_id: s.state_id || null,
+        moment_id: s.moment_id || null,
+        sha256: s.sha256 || null,
+        byte_size: s.byte_size ?? null,
+      })),
+    },
+    null,
+    2,
+  )}\n`;
+  await window.esiDesktopApi.writeBinaryFileInFolder({
+    folderPath,
+    relativePath: ".ooo/sheets.json",
+    base64: btoa(unescape(encodeURIComponent(sheetsJson))),
+    overwrite: true,
+  }).catch(() => null);
+  if (window.esiDesktopApi.writeReadmeInFolder) {
+    const readme =
+      `# ${manifest.title || "Vault"}\n\n` +
+      `This folder is linked to an Esi vault.\n\n` +
+      `1. Open a .3dm sheet in Rhino.\n` +
+      `2. OooConnect (bind is in .ooo/).\n` +
+      `3. Seal to publish tip CAD back to Chronicle.\n` +
+      `4. On Desk: Pull vault to refresh tip sheets (keeps local newer edits).\n`;
+    await window.esiDesktopApi
+      .writeReadmeInFolder({
+        folderPath,
+        relativePath: "README.md",
+        text: readme,
+        overwrite: false,
+      })
+      .catch(() => null);
+  }
+}
+
+/**
+ * Download vault: folder container with tip sheets + .ooo bind (GitHub-like clone).
+ * Picks a folder when none is linked; uses safe writes (never blank; skip locked/local).
+ */
+async function handleDownloadVault() {
+  const el = $("commitStatus");
+  const pid = state.projectId || centerStage.activeProjectId;
+  if (!state.token) {
+    if (el) el.textContent = "Sign in to Download vault.";
+    return;
+  }
+  if (!pid) {
+    if (el) el.textContent = "Select a vault first.";
+    return;
+  }
+  if (!window.esiDesktopApi?.writeBinaryFileInFolder) {
+    if (el) el.textContent = "Update Desk to Download vault.";
+    return;
+  }
+
+  if (el) el.textContent = "Download vault: loading package…";
+  let manifest;
+  try {
+    manifest = await fetchVaultPackageManifest(pid);
+  } catch (e) {
+    if (el) el.textContent = `Download vault failed: ${e?.message || e}`;
+    return;
+  }
+
+  let folderPath = getVaultLinkedPath(pid);
+  if (!folderPath) {
+    const picked = await window.esiDesktopApi.pickProjectFolder().catch(() => null);
+    if (!picked || picked.canceled || !picked.folderPath) {
+      if (el) el.textContent = "Download vault canceled.";
+      return;
+    }
+    folderPath = picked.folderPath;
+    if (window.esiDesktopApi.bindOooFolder && manifest.vault_bind?.vault_id) {
+      await window.esiDesktopApi
+        .bindOooFolder({
+          folderPath,
+          vaultId: manifest.vault_bind.vault_id,
+          projectId: pid,
+          label: manifest.title,
+        })
+        .catch(() => null);
+    }
+    persistVaultFolderLink(pid, folderPath, manifest.folder_name || manifest.title || null);
+  }
+
+  await writeVaultPackageBind(folderPath, manifest);
+  await ensureGosBindInFolder(pid, folderPath).catch(() => null);
+
+  if (manifest.empty) {
+    const msg = `Download vault: folder ready (no tip sheets yet). Seal once, then Pull. → ${folderPath}`;
+    if (el) el.textContent = msg;
+    appendCommitActivityLine(msg);
+    return;
+  }
+
+  const results = [];
+  const sheets = Array.isArray(manifest.sheets) ? manifest.sheets : [];
+  for (let i = 0; i < sheets.length; i += 1) {
+    const sheet = sheets[i];
+    if (el) el.textContent = `Download vault ${i + 1}/${sheets.length}: ${sheet.filename}`;
+    try {
+      let bytes = null;
+      if (sheet.source === "tip_cad" && sheet.download_url) {
+        const res = await fetch(sheet.download_url);
+        if (!res.ok) throw new Error(`fetch ${res.status}`);
+        bytes = new Uint8Array(await res.arrayBuffer());
+      } else if (sheet.source === "gos_tip" && sheet.moment_id && window.EsiGos?.pullSheet) {
+        const pulled = await window.EsiGos.pullSheet({
+          apiJson,
+          vaultId: manifest.vault_bind?.vault_id || pid,
+          momentId: sheet.moment_id,
+          sheetKey: sheet.sheet_key || sheet.filename,
+        });
+        bytes = pulled?.bytes ? new Uint8Array(pulled.bytes) : null;
+      } else {
+        throw new Error("no download source");
+      }
+      // First clone: write when missing; keep local if already present (E2).
+      const write = await safeWriteVaultSheetFile(folderPath, sheet.filename, bytes, {
+        force: false,
+      });
+      if (write.ok) {
+        const full = write.filePath || `${folderPath.replace(/[/\\]+$/, "")}/${sheet.filename}`;
+        const oooId = manifest.vault_bind?.vault_id;
+        if (oooId) {
+          await writeOooVaultAnchorBesideFile(full, oooId, pid, {
+            oooEndpoint: manifest.vault_bind?.ooo_endpoint,
+            forkRebind: Boolean(manifest.vault_bind?.fork_rebind),
+          }).catch(() => false);
+        }
+        results.push({ ok: true, filename: sheet.filename });
+      } else {
+        results.push({
+          ok: false,
+          filename: sheet.filename,
+          error: write.error,
+          skipped: Boolean(write.skipped),
+          keptLocal: Boolean(write.keptLocal),
+        });
+      }
+    } catch (e) {
+      results.push({ ok: false, filename: sheet.filename, error: e?.message || String(e) });
+    }
+  }
+
+  const pulled = results.filter((r) => r.ok).length;
+  const kept = results.filter((r) => r.keptLocal).length;
+  const skippedOpen = results.filter((r) => r.error === "open_in_rhino").length;
+  const failed = results.filter((r) => !r.ok && !r.skipped).length;
+  const warn = (manifest.warnings || []).length ? ` · ${manifest.warnings[0]}` : "";
+  const msg =
+    `Download vault: ${pulled} sheets` +
+    (kept ? `, ${kept} kept local` : "") +
+    (skippedOpen ? `, ${skippedOpen} open in Rhino` : "") +
+    (failed ? `, ${failed} failed` : "") +
+    ` → ${folderPath}${warn}`;
+  if (el) el.textContent = msg;
+  appendCommitActivityLine(msg);
+}
+
+/**
+ * Pull vault tips into the linked folder (GitHub-like pull). Safe: skips locked + keeps newer local.
  */
 async function handleGosPullVault() {
   const el = $("commitStatus");
-  if (!window.EsiGos?.pullVault) {
-    if (el) el.textContent = "GOS client not loaded.";
-    return;
-  }
   if (!state.token) {
-    if (el) el.textContent = "Sign in to use GOS Pull vault.";
+    if (el) el.textContent = "Sign in to Pull vault.";
     return;
   }
   if (!state.projectId) {
@@ -2134,44 +2379,118 @@ async function handleGosPullVault() {
   }
   const folderPath = getVaultLinkedPath(state.projectId);
   if (!folderPath) {
-    if (el) el.textContent = "Link a local folder to this vault, then GOS Pull vault.";
+    if (el) el.textContent = "Link a folder or Download vault first, then Pull.";
     return;
   }
-  await ensureGosBindInFolder(state.projectId, folderPath);
-  if (el) el.textContent = "GOS Pull vault: fetching tips…";
-  appendCommitActivityLine("GOS Pull vault started");
+
+  if (el) el.textContent = "Pull vault: loading tips…";
+  appendCommitActivityLine("Pull vault started");
+  let manifest;
   try {
-    const report = await window.EsiGos.pullVault({
-      apiJson,
-      vaultId: state.projectId,
-      laneKey: "main",
-      onProgress: ({ index, total, sheet_key }) => {
-        if (el) el.textContent = `GOS Pull vault ${index + 1}/${total}: ${sheet_key}`;
-      },
-    });
-    for (const row of report.results || []) {
-      if (!row.ok || !row.bytes) continue;
-      const write = await window.esiDesktopApi.writeBinaryFileInFolder({
-        folderPath,
-        relativePath: row.sheet_key,
-        base64: uint8ToBase64(row.bytes),
-        overwrite: true,
-      });
-      if (!write?.ok) {
-        row.ok = false;
-        row.error = write?.error || write?.message || "write_failed";
-      }
+    manifest = await fetchVaultPackageManifest(state.projectId);
+  } catch (e) {
+    // Fallback to legacy GOS-only pull when package API unavailable.
+    if (!window.EsiGos?.pullVault) {
+      if (el) el.textContent = `Pull vault failed: ${e?.message || e}`;
+      return;
     }
-    const pulled = (report.results || []).filter((r) => r.ok).length;
-    const failed = (report.results || []).filter((r) => !r.ok).length;
-    const msg = `GOS Pull vault done: ${pulled} sheets${failed ? `, ${failed} failed` : ""} → ${folderPath}`;
+    await ensureGosBindInFolder(state.projectId, folderPath);
+    try {
+      const report = await window.EsiGos.pullVault({
+        apiJson,
+        vaultId: state.projectId,
+        laneKey: "main",
+        onProgress: ({ index, total, sheet_key }) => {
+          if (el) el.textContent = `Pull vault ${index + 1}/${total}: ${sheet_key}`;
+        },
+      });
+      for (const row of report.results || []) {
+        if (!row.ok || !row.bytes) continue;
+        const write = await safeWriteVaultSheetFile(folderPath, row.sheet_key, row.bytes, {
+          force: false,
+        });
+        if (!write.ok) {
+          row.ok = false;
+          row.error = write.error;
+        }
+      }
+      const pulled = (report.results || []).filter((r) => r.ok).length;
+      const failed = (report.results || []).filter((r) => !r.ok).length;
+      const msg = `Pull vault done: ${pulled} sheets${failed ? `, ${failed} skipped/failed` : ""} → ${folderPath}`;
+      if (el) el.textContent = msg;
+      appendCommitActivityLine(msg);
+    } catch (err) {
+      if (el) el.textContent = `Pull vault failed: ${err?.message || err}`;
+      appendCommitActivityLine(`Pull vault failed: ${err?.message || err}`);
+    }
+    return;
+  }
+
+  await writeVaultPackageBind(folderPath, manifest);
+  await ensureGosBindInFolder(state.projectId, folderPath).catch(() => null);
+
+  if (manifest.empty) {
+    const msg = "Pull vault: no tip sheets on main yet. Seal once, then retry.";
     if (el) el.textContent = msg;
     appendCommitActivityLine(msg);
-  } catch (e) {
-    const err = e?.message || String(e);
-    if (el) el.textContent = `GOS Pull vault failed: ${err}`;
-    appendCommitActivityLine(`GOS Pull vault failed: ${err}`);
+    return;
   }
+
+  const results = [];
+  const sheets = Array.isArray(manifest.sheets) ? manifest.sheets : [];
+  for (let i = 0; i < sheets.length; i += 1) {
+    const sheet = sheets[i];
+    if (el) el.textContent = `Pull vault ${i + 1}/${sheets.length}: ${sheet.filename}`;
+    try {
+      let bytes = null;
+      if (sheet.source === "tip_cad" && sheet.download_url) {
+        const res = await fetch(sheet.download_url);
+        if (!res.ok) throw new Error(`fetch ${res.status}`);
+        bytes = new Uint8Array(await res.arrayBuffer());
+      } else if (sheet.source === "gos_tip" && sheet.moment_id && window.EsiGos?.pullSheet) {
+        const pulled = await window.EsiGos.pullSheet({
+          apiJson,
+          vaultId: manifest.vault_bind?.vault_id || state.projectId,
+          momentId: sheet.moment_id,
+          sheetKey: sheet.sheet_key || sheet.filename,
+        });
+        bytes = pulled?.bytes ? new Uint8Array(pulled.bytes) : null;
+      } else {
+        throw new Error("no download source");
+      }
+      const write = await safeWriteVaultSheetFile(folderPath, sheet.filename, bytes, {
+        force: false,
+      });
+      results.push({
+        ok: Boolean(write.ok),
+        filename: sheet.filename,
+        error: write.error,
+        skipped: Boolean(write.skipped),
+        keptLocal: Boolean(write.keptLocal),
+      });
+      if (write.ok && write.filePath && manifest.vault_bind?.vault_id) {
+        await writeOooVaultAnchorBesideFile(write.filePath, manifest.vault_bind.vault_id, state.projectId, {
+          oooEndpoint: manifest.vault_bind.ooo_endpoint,
+          forkRebind: Boolean(manifest.vault_bind.fork_rebind),
+        }).catch(() => false);
+      }
+    } catch (e) {
+      results.push({ ok: false, filename: sheet.filename, error: e?.message || String(e) });
+    }
+  }
+
+  const pulled = results.filter((r) => r.ok).length;
+  const kept = results.filter((r) => r.keptLocal).length;
+  const skippedOpen = results.filter((r) => r.error === "open_in_rhino").length;
+  const failed = results.filter((r) => !r.ok && !r.skipped).length;
+  const msg =
+    `Pull vault: ${pulled} updated` +
+    (kept ? `, ${kept} kept local` : "") +
+    (skippedOpen ? `, ${skippedOpen} open in Rhino` : "") +
+    (failed ? `, ${failed} failed` : "") +
+    ` → ${folderPath}`;
+  if (el) el.textContent = msg;
+  appendCommitActivityLine(msg);
 }
 
 /**
@@ -2632,7 +2951,7 @@ let vaultQuickAddrMode = "name";
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
 /** Keep in sync with package.json · fallback when IPC version is unavailable. */
-const DESK_PACKAGE_VERSION = "0.7.99";
+const DESK_PACKAGE_VERSION = "0.7.100";
 const LS_DESK_WHATS_NEW = "esi.desk.whatsNewSeenVersion";
 /** @type {"update"|"whatsnew"|null} */
 let deskAnnounceMode = null;
@@ -19888,6 +20207,7 @@ function bindUi() {
   $("btnGosPull")?.addEventListener("click", () => void handleGosPull());
   $("btnGosZip")?.addEventListener("click", () => void handleGosZip());
   $("btnGosSealVault")?.addEventListener("click", () => void handleGosSealVault());
+  $("btnDownloadVault")?.addEventListener("click", () => void handleDownloadVault());
   $("btnGosPullVault")?.addEventListener("click", () => void handleGosPullVault());
   $("btnSignOut").addEventListener("click", resetToSignIn);
   $("btnImportCancel")?.addEventListener("click", closeImportModal);
