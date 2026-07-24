@@ -702,6 +702,17 @@ let deskUpdateState = {
 };
 let deskUpdateCheckTimer = null;
 let deskUpdateChecking = false;
+/** Version already on disk awaiting restart (may lag behind feed tip). */
+let deskUpdateDownloadedVersion = null;
+/** Last ready package kept if a supersede download fails mid-flight. */
+let deskUpdatePreviousReadyVersion = null;
+/**
+ * Feed version we already started a supersede download for.
+ * Prevents redownload loops when ready + periodic checks see the same newer tip.
+ */
+let deskUpdateSupersedeAttemptedFor = null;
+/** Cached feed peek so ready-state checks stay cheap. */
+let deskUpdateFeedPeek = { at: 0, version: null, feedUrl: null };
 
 function broadcastDeskUpdateState() {
   const payload = { ...deskUpdateState };
@@ -718,6 +729,81 @@ function setDeskUpdateState(patch) {
     packaged: Boolean(app.isPackaged),
   };
   broadcastDeskUpdateState();
+}
+
+/** Parse core SemVer (X.Y.Z) + optional prerelease; enough for OTA tip compares. */
+function parseDeskSemver(v) {
+  const s = String(v || "")
+    .trim()
+    .replace(/^v/i, "");
+  if (!s) return null;
+  const [core, pre = ""] = s.split("-");
+  const nums = core.split(".").map((x) => {
+    const n = parseInt(x, 10);
+    return Number.isFinite(n) ? n : 0;
+  });
+  while (nums.length < 3) nums.push(0);
+  return { nums: nums.slice(0, 3), pre: String(pre || "") };
+}
+
+/** True when a is strictly greater than b (SemVer-ish). */
+function deskSemverGt(a, b) {
+  const A = parseDeskSemver(a);
+  const B = parseDeskSemver(b);
+  if (!A || !B) return false;
+  for (let i = 0; i < 3; i++) {
+    if (A.nums[i] !== B.nums[i]) return A.nums[i] > B.nums[i];
+  }
+  if (!A.pre && B.pre) return true;
+  if (A.pre && !B.pre) return false;
+  if (A.pre === B.pre) return false;
+  return A.pre > B.pre;
+}
+
+function parseLatestYmlVersion(text) {
+  const m = String(text || "").match(/^\s*version:\s*([^\s#]+)\s*$/m);
+  const version = m?.[1]?.trim();
+  return version || null;
+}
+
+/**
+ * Peek current feed tip without starting electron-updater.
+ * Used when status is ready so we can skip to a newer tip without re-downloading the same package.
+ */
+async function peekDeskFeedLatestVersion({ force = false } = {}) {
+  const feedUrl = deskUpdateState.feedUrl;
+  if (!feedUrl) return null;
+  const now = Date.now();
+  if (
+    !force &&
+    deskUpdateFeedPeek.feedUrl === feedUrl &&
+    deskUpdateFeedPeek.version &&
+    now - deskUpdateFeedPeek.at < 60 * 1000
+  ) {
+    return deskUpdateFeedPeek.version;
+  }
+  const url = `${String(feedUrl).replace(/\/+$/, "")}/latest.yml`;
+  try {
+    const res = await net.fetch(url, {
+      method: "GET",
+      headers: {
+        Accept: "text/yaml, text/plain, */*",
+        "User-Agent": `EsiDesktop/${app.getVersion()} (Electron; Windows)`,
+        "Cache-Control": "no-cache",
+      },
+    });
+    if (!res.ok) {
+      mainWarn(`[autoUpdater] feed peek failed: ${res.status} ${url}`);
+      return deskUpdateFeedPeek.feedUrl === feedUrl ? deskUpdateFeedPeek.version : null;
+    }
+    const text = await res.text();
+    const version = parseLatestYmlVersion(text);
+    deskUpdateFeedPeek = { at: now, version, feedUrl };
+    return version;
+  } catch (e) {
+    mainWarn("[autoUpdater] feed peek error:", e?.message ?? e);
+    return deskUpdateFeedPeek.feedUrl === feedUrl ? deskUpdateFeedPeek.version : null;
+  }
 }
 
 /** Human-readable OTA errors (signature mismatch is common while CI ships unsigned). */
@@ -781,10 +867,33 @@ async function runDeskUpdateCheck({ silent = true } = {}) {
     return { ok: false, reason: "unpackaged" };
   }
   if (deskUpdateChecking) return { ok: false, reason: "busy" };
-  if (deskUpdateState.status === "ready") {
+  // Never interrupt an in-flight download (avoids cancel/restart thrash).
+  if (deskUpdateState.status === "downloading") {
     broadcastDeskUpdateState();
-    return { ok: true, status: "ready" };
+    return { ok: false, reason: "busy", status: "downloading" };
   }
+
+  // Ready with a package on disk: only re-download if feed tip is newer than cached.
+  if (deskUpdateState.status === "ready") {
+    const feedVer = await peekDeskFeedLatestVersion({ force: !silent });
+    const cached = deskUpdateDownloadedVersion || deskUpdateState.version;
+    if (!feedVer || !cached || !deskSemverGt(feedVer, cached)) {
+      broadcastDeskUpdateState();
+      return { ok: true, status: "ready", version: cached || null, feedVersion: feedVer };
+    }
+    if (deskUpdateSupersedeAttemptedFor === feedVer) {
+      broadcastDeskUpdateState();
+      return { ok: true, status: "ready", version: cached, feedVersion: feedVer, supersede: "pending" };
+    }
+    mainLog(
+      `[autoUpdater] supersede ready package ${cached} → feed tip ${feedVer} (skip intermediate)`
+    );
+    deskUpdateSupersedeAttemptedFor = feedVer;
+    deskUpdatePreviousReadyVersion = cached;
+    deskUpdateDownloadedVersion = null;
+    // Fall through into checkForUpdates so electron-updater pulls the tip only.
+  }
+
   deskUpdateChecking = true;
   setDeskUpdateState({ status: "checking", error: null, percent: null });
   try {
@@ -793,10 +902,23 @@ async function runDeskUpdateCheck({ silent = true } = {}) {
   } catch (e) {
     const msg = formatDeskUpdateError(e);
     mainWarn("[autoUpdater] checkForUpdates failed:", msg);
+    deskUpdateSupersedeAttemptedFor = null;
     if (!silent) {
       setDeskUpdateState({ status: "error", error: msg });
     } else if (deskUpdateState.status === "checking") {
-      setDeskUpdateState({ status: "idle", error: msg });
+      // If we still have a prior ready package, keep offering restart.
+      const fallback = deskUpdateDownloadedVersion || deskUpdatePreviousReadyVersion;
+      if (fallback) {
+        deskUpdateDownloadedVersion = fallback;
+        setDeskUpdateState({
+          status: "ready",
+          version: fallback,
+          percent: 100,
+          error: msg,
+        });
+      } else {
+        setDeskUpdateState({ status: "idle", error: msg });
+      }
     }
     return { ok: false, error: msg };
   } finally {
@@ -849,6 +971,19 @@ async function setupAutoUpdates() {
 
   autoUpdater.on("error", (err) => {
     mainError("[autoUpdater] error", err);
+    // Allow a later supersede/retry for the same tip after a failure.
+    deskUpdateSupersedeAttemptedFor = null;
+    const fallback = deskUpdateDownloadedVersion || deskUpdatePreviousReadyVersion;
+    if (fallback) {
+      deskUpdateDownloadedVersion = fallback;
+      setDeskUpdateState({
+        status: "ready",
+        version: fallback,
+        percent: 100,
+        error: formatDeskUpdateError(err),
+      });
+      return;
+    }
     setDeskUpdateState({
       status: "error",
       error: formatDeskUpdateError(err),
@@ -862,6 +997,22 @@ async function setupAutoUpdates() {
   autoUpdater.on("update-available", (info) => {
     const version = info?.version ? String(info.version) : null;
     mainLog(`[autoUpdater] update available: ${version || "(unknown)"}`);
+    // Same package already cached: stay ready (do not redownload).
+    if (
+      version &&
+      deskUpdateDownloadedVersion &&
+      !deskSemverGt(version, deskUpdateDownloadedVersion) &&
+      deskUpdateState.status === "ready"
+    ) {
+      mainLog(`[autoUpdater] feed ${version} already cached; skip redownload`);
+      setDeskUpdateState({
+        status: "ready",
+        version: deskUpdateDownloadedVersion,
+        percent: 100,
+        error: null,
+      });
+      return;
+    }
     setDeskUpdateState({
       status: "downloading",
       version,
@@ -891,17 +1042,39 @@ async function setupAutoUpdates() {
   autoUpdater.on("update-downloaded", (info) => {
     const version = info?.version ? String(info.version) : deskUpdateState.version;
     mainLog(`[autoUpdater] update downloaded: ${version || "(unknown)"} (restart to apply)`);
+    deskUpdateDownloadedVersion = version || deskUpdateDownloadedVersion;
+    deskUpdatePreviousReadyVersion = null;
+    deskUpdateSupersedeAttemptedFor = null;
     setDeskUpdateState({
       status: "ready",
-      version,
+      version: deskUpdateDownloadedVersion,
       percent: 100,
       error: null,
     });
+    // If a newer tip published while this download finished, pull tip once (no chain).
+    void (async () => {
+      try {
+        const feedVer = await peekDeskFeedLatestVersion({ force: true });
+        if (
+          feedVer &&
+          deskUpdateDownloadedVersion &&
+          deskSemverGt(feedVer, deskUpdateDownloadedVersion) &&
+          deskUpdateSupersedeAttemptedFor !== feedVer
+        ) {
+          mainLog(
+            `[autoUpdater] tip moved during download (${deskUpdateDownloadedVersion} → ${feedVer}); superseding`
+          );
+          void runDeskUpdateCheck({ silent: true });
+        }
+      } catch (e) {
+        mainWarn("[autoUpdater] post-download tip check failed:", e?.message ?? e);
+      }
+    })();
     try {
       if (Notification.isSupported()) {
         const n = new Notification({
           title: "Desk update ready",
-          body: `Desk ${version || "update"} finished downloading. Restart to apply — same install, not a website reinstall.`,
+          body: `Desk ${version || "update"} finished downloading. Restart to apply. Same install, not a website reinstall.`,
         });
         n.on("click", () => {
           if (mainWindow && !mainWindow.isDestroyed()) {

@@ -4284,7 +4284,8 @@ internal static class HistoryPanelHost
         {
             if (Panels.Count == 0)
             {
-                RhinoApp.WriteLine($"OOO: sealed \"{name}\" (open OOO History to see Seals).");
+                // Panel closed: keep command line quiet; Chronicle ready still reports Seal outcome.
+                OooLog.Debug($"OOO: sealed \"{name}\" (open OOO History to see Seals).");
                 return;
             }
 

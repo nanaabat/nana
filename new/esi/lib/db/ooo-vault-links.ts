@@ -136,17 +136,35 @@ async function attachProjectTitles(
   }));
 }
 
-/** Push Rhino filename stem to the linked Esi project title (skip empty / placeholder names). */
+/**
+ * Sync vault display title from Rhino/Desk.
+ * Never overwrite an existing real vault name with a reconnect filename stem
+ * (that made vault naming finicky across Rhino ↔ Desk ↔ web).
+ */
 export async function syncVaultProjectTitle(
   userId: string,
   projectId: string,
   title?: string | null,
+  options?: { force?: boolean },
 ): Promise<void> {
   const next = defaultVaultTitle(title);
   if (!next || next === "Untitled vault") return;
 
   const admin = createSupabaseServiceRoleClient();
   const client = admin ?? (await createSupabaseServerClient());
+
+  if (!options?.force) {
+    const { data: row } = await client
+      .from("projects")
+      .select("title")
+      .eq("id", projectId)
+      .maybeSingle();
+    const current = String((row as { title?: string | null } | null)?.title || "").trim();
+    if (current && current !== "Untitled vault" && current !== next) {
+      // Keep Desk/web name; Rhino Rename uses PATCH /projects (force path) instead.
+      return;
+    }
+  }
 
   const { error } = await client
     .from("projects")
@@ -168,7 +186,10 @@ export async function linkVaultToEsiProject(
   const existing = await getVaultLinkByVaultId(vaultId);
   if (existing) {
     if (existing.owner_id !== user.id) throw new Error("Vault linked to another account");
-    await syncVaultProjectTitle(user.id, existing.esi_project_id, input.title).catch(() => {});
+    // Fill empty/Untitled only - do not stomp BAN with LAND.3dm stem on OooConnect.
+    await syncVaultProjectTitle(user.id, existing.esi_project_id, input.title, {
+      force: false,
+    }).catch(() => {});
     return existing;
   }
 
