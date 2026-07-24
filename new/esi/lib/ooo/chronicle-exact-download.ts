@@ -271,3 +271,78 @@ export async function openChronicleInCad(
     `then use Download exact and open the .3dm (OooConnect after).`
   );
 }
+
+type VaultPackageSheet = {
+  filename?: string;
+  download_url?: string | null;
+  source?: string;
+  byte_size?: number | null;
+};
+
+type VaultPackageManifest = {
+  title?: string;
+  folder_name?: string;
+  empty?: boolean;
+  sheets?: VaultPackageSheet[];
+  warnings?: string[];
+  error?: string;
+};
+
+/**
+ * Web Download vault: fetch tip CAD sheets from the package manifest.
+ * Prefer Desk for large vaults / full folder bind (.ooo/).
+ */
+export async function downloadVaultPackage(projectId: string): Promise<string> {
+  const pid = (projectId || "").trim();
+  if (!pid) throw new Error("Vault required");
+
+  const res = await fetch(
+    `/api/projects/${encodeURIComponent(pid)}/vault-package?lane_key=main`,
+    { method: "GET", credentials: "include", cache: "no-store" },
+  );
+  const manifest = (await res.json().catch(() => ({}))) as VaultPackageManifest;
+  if (!res.ok) {
+    throw new Error(manifest.error || "Vault package not available");
+  }
+  if (manifest.empty || !manifest.sheets?.length) {
+    return "Vault folder has no tip sheets yet. Seal once in Rhino, then Download vault again. Prefer Desk Download vault for the full folder + .ooo bind.";
+  }
+
+  let saved = 0;
+  let skipped = 0;
+  for (const sheet of manifest.sheets) {
+    const url = String(sheet.download_url || "").trim();
+    const name = String(sheet.filename || "tip.3dm").trim() || "tip.3dm";
+    if (!url) {
+      skipped += 1;
+      continue;
+    }
+    if (sheet.byte_size === 0) {
+      skipped += 1;
+      continue;
+    }
+    const fileRes = await fetch(url);
+    if (!fileRes.ok) {
+      skipped += 1;
+      continue;
+    }
+    const blob = await fileRes.blob();
+    if (!blob.size) {
+      skipped += 1;
+      continue;
+    }
+    triggerBlobDownload(blob, name);
+    saved += 1;
+    // Stagger browser download prompts.
+    await new Promise((r) => window.setTimeout(r, 350));
+  }
+
+  const warn = manifest.warnings?.[0] ? ` ${manifest.warnings[0]}` : "";
+  return (
+    `Downloaded ${saved} tip sheet(s)` +
+    (skipped ? `, ${skipped} skipped` : "") +
+    ` for ${manifest.title || "vault"}.` +
+    ` For the full folder + .ooo bind (same vault on another PC), use Desk → Download vault.` +
+    warn
+  );
+}

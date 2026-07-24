@@ -12,6 +12,7 @@ import { TimeMachineEngineDial } from "@/components/studio/TimeMachineEngineDial
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import {
   downloadChronicleExactCad,
+  downloadVaultPackage,
   fetchTipCadReadiness,
   openChronicleInCad,
   type TipCadLiveReadiness,
@@ -291,6 +292,21 @@ export function ChronicleMachineDisplay({
     }
   }
 
+  async function onDownloadVault() {
+    if (demoMode || downloadBusy) return;
+    setDownloadError(null);
+    setDownloadNote(null);
+    setDownloadBusy(true);
+    try {
+      const note = await downloadVaultPackage(projectId);
+      setDownloadNote(note);
+    } catch (e) {
+      setDownloadError(e instanceof Error ? e.message : "Download vault failed");
+    } finally {
+      setDownloadBusy(false);
+    }
+  }
+
   return (
     <div className={machineClass} aria-label={`OOO History for ${title}`}>
       <div className="esi-tm-machine__bezel">
@@ -484,6 +500,17 @@ export function ChronicleMachineDisplay({
               onClick={() => void onOpenInCad()}
             >
               {downloadBusy ? "Opening…" : frame.openInCadLabel || "Open in CAD"}
+            </button>
+          ) : null}
+          {!demoMode ? (
+            <button
+              type="button"
+              className="esi-workspace__cta"
+              disabled={downloadBusy}
+              title="Download tip sheets for this vault. For a full folder + .ooo bind (same PC / other laptop), use Desk Download vault."
+              onClick={() => void onDownloadVault()}
+            >
+              {downloadBusy ? "Preparing…" : "Download vault"}
             </button>
           ) : null}
           {!frame.isLatest && !demoMode ? (
