@@ -2637,15 +2637,263 @@ async function handleCloneVaultIntoExistingPath(folderPath) {
 
 /** Status-bar / empty-state chooser: Clone (download) vs Open (existing anchors). */
 function chooseCloneOrOpenVaultFolder() {
-  const clone = window.confirm(
-    "Local vault folder\n\n" +
-      "OK = Clone vault…\n" +
-      "  Pick an empty folder. Desk downloads tip sheets and writes .ooo anchors.\n\n" +
-      "Cancel = Open vault folder…\n" +
-      "  Use a folder already cloned for this vault on this PC.",
+  const mode = String(
+    window.prompt(
+      "Local vault folder — type one:\n\n" +
+        "clone   = empty folder + download tip sheets\n" +
+        "connect = existing folder with files → attach to this vault (gos init)\n" +
+        "open    = folder already cloned for this vault",
+      "clone",
+    ) || "",
+  )
+    .trim()
+    .toLowerCase();
+  if (!mode) return;
+  if (mode.startsWith("con")) void handleConnectFolder();
+  else if (mode.startsWith("o")) void handleOpenVaultFolder();
+  else void handleCloneVault();
+}
+
+/**
+ * Connect folder (gos init on Desk): vault exists; folder already has design files.
+ * Writes anchors only; keeps files; optional Pull / Seal dirty.
+ */
+async function handleConnectFolder(options = {}) {
+  const el = $("commitStatus");
+  const pid = options.projectId || state.projectId || centerStage.activeProjectId;
+  if (!state.token) {
+    if (el) el.textContent = "Sign in to Connect folder.";
+    return null;
+  }
+  if (!pid) {
+    if (el) el.textContent = "Select a vault first, then Connect folder.";
+    return null;
+  }
+  if (!window.esiDesktopApi?.pickProjectFolder && !options.folderPath) {
+    if (el) el.textContent = "Update Desk to Connect folder.";
+    return null;
+  }
+
+  const project = (state.projects || []).find((p) => p.id === pid) || null;
+  const vaultTitle = String(project?.title || options.vaultTitle || "vault").trim();
+
+  let folderPath = String(options.folderPath || "").trim();
+  let folderLabel = options.folderLabel || null;
+  if (!folderPath) {
+    const picked = await window.esiDesktopApi.pickProjectFolder().catch(() => null);
+    if (!picked || picked.canceled || !picked.folderPath) {
+      if (el) el.textContent = "Connect folder canceled.";
+      return null;
+    }
+    folderPath = picked.folderPath;
+    folderLabel = picked.folderName || pathBasenameOnly(folderPath);
+  }
+  if (!folderLabel) folderLabel = pathBasenameOnly(folderPath);
+
+  const existing = await readOooVaultJson(folderPath);
+  if (existing && !vaultJsonMatchesProject(existing, pid)) {
+    const other = existing.esi_project_id || existing.ooo_vault_id || existing.vault_id || "another vault";
+    if (el) el.textContent = `Connect refused: folder belongs to ${other}.`;
+    return null;
+  }
+
+  const base = String(folderLabel || "").trim();
+  const nameMatch =
+    base &&
+    vaultTitle &&
+    base.toLowerCase() === vaultTitle.toLowerCase();
+  if (!options.skipConfirm) {
+    const ok = window.confirm(
+      "Connect folder to vault (gos init)\n\n" +
+        `Vault: ${vaultTitle}\n` +
+        `Folder: ${folderPath}\n\n` +
+        (nameMatch
+          ? "Folder name matches this vault title.\n\n"
+          : "Folder name does not match the vault title (ids still win).\n\n") +
+        "OK = write .ooo / .gos anchors and keep your files.\n" +
+        "Cancel = stop.\n\n" +
+        "This does not download tip sheets unless you Pull next.",
+    );
+    if (!ok) {
+      if (el) el.textContent = "Connect folder canceled.";
+      return null;
+    }
+  }
+
+  if (el) el.textContent = "Connect folder: writing anchors…";
+  let manifest = null;
+  try {
+    manifest = await fetchVaultPackageManifest(pid);
+  } catch (e) {
+    // Still connect with ESI project id when package API is unavailable.
+    manifest = {
+      project_id: pid,
+      title: vaultTitle,
+      folder_name: folderLabel,
+      lane_key: "main",
+      sheets: [],
+      empty: true,
+      vault_bind: {
+        vault_id: null,
+        esi_project_id: pid,
+        esi_project_url: null,
+        ooo_endpoint: null,
+      },
+      warnings: [e?.message || String(e)],
+    };
+  }
+
+  if (window.esiDesktopApi.bindOooFolder && manifest.vault_bind?.vault_id) {
+    await window.esiDesktopApi
+      .bindOooFolder({
+        folderPath,
+        vaultId: manifest.vault_bind.vault_id,
+        projectId: pid,
+        label: vaultTitle,
+      })
+      .catch(() => null);
+  }
+  persistVaultFolderLink(pid, folderPath, folderLabel);
+  state.folderPath = folderPath;
+  state.folderLabel = folderLabel;
+  if (statusFolderHint) {
+    statusFolderHint.textContent = folderLabel
+      ? `Folder: ${folderLabel}`
+      : "Clone or open vault folder";
+  }
+  await writeVaultPackageBind(folderPath, manifest);
+  await ensureGosBindInFolder(pid, folderPath).catch(() => null);
+  await refreshProjectFolderPreview(pid, folderPath).catch(() => null);
+
+  const msg = `Connected folder → ${folderPath} (anchors written; files kept)`;
+  if (el) el.textContent = msg;
+  appendCommitActivityLine(msg);
+
+  if (!options.skipFollowUps) {
+    const doPull = window.confirm(
+      "Folder connected.\n\nPull vault now to refresh tip sheets from the cloud?\n\n" +
+        "OK = Pull (keeps local when different; optional Take cloud).\n" +
+        "Cancel = skip Pull.",
+    );
+    if (doPull) await handleGosPullVault();
+    const doSeal = window.confirm(
+      "Seal dirty local sheets to Chronicle now?\n\n" +
+        "OK = Seal dirty (new/changed only; no geometry Land).\n" +
+        "Cancel = skip.",
+    );
+    if (doSeal) await handleGosSealVault();
+  }
+  return { ok: true, folderPath, projectId: pid };
+}
+
+/**
+ * New vault from folder: create ESI vault titled like the folder, then Connect (gos init).
+ */
+async function handleNewVaultFromFolder() {
+  const el = $("commitStatus");
+  if (!state.token) {
+    if (el) el.textContent = "Sign in to create a vault from a folder.";
+    return;
+  }
+  if (!window.esiDesktopApi?.pickProjectFolder) {
+    if (el) el.textContent = "Update Desk to create a vault from a folder.";
+    return;
+  }
+
+  const picked = await window.esiDesktopApi.pickProjectFolder().catch(() => null);
+  if (!picked || picked.canceled || !picked.folderPath) {
+    if (el) el.textContent = "New vault from folder canceled.";
+    return;
+  }
+  const folderPath = picked.folderPath;
+  const folderLabel = picked.folderName || pathBasenameOnly(folderPath) || "Vault";
+  const title = String(folderLabel).trim() || "Vault";
+
+  const existing = await readOooVaultJson(folderPath);
+  if (existing?.esi_project_id || existing?.vault_id) {
+    const bound = existing.esi_project_id || existing.ooo_vault_id || existing.vault_id;
+    const openBound = window.confirm(
+      `This folder already has vault anchors (${bound}).\n\n` +
+        "OK = open/select that vault if you have access.\n" +
+        "Cancel = stop (do not create a second vault).",
+    );
+    if (openBound && existing.esi_project_id) {
+      state.projectId = existing.esi_project_id;
+      persistState();
+      await refreshProjectList().catch(() => null);
+      selectWebProject(existing.esi_project_id);
+      persistVaultFolderLink(existing.esi_project_id, folderPath, folderLabel);
+      if (el) el.textContent = `Opened existing connected vault → ${folderPath}`;
+      return;
+    }
+    if (el) el.textContent = "New vault from folder canceled (folder already connected).";
+    return;
+  }
+
+  const ok = window.confirm(
+    "New vault from folder\n\n" +
+      `Create vault “${title}” from:\n${folderPath}\n\n` +
+      "OK = create vault, then Connect this folder (keep files).\n" +
+      "Cancel = stop.",
   );
-  if (clone) void handleCloneVault();
-  else void handleOpenVaultFolder();
+  if (!ok) {
+    if (el) el.textContent = "New vault from folder canceled.";
+    return;
+  }
+
+  if (el) el.textContent = `Creating vault “${title}”…`;
+  try {
+    const res = await apiFetch("/api/projects", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title,
+        visibility: "private",
+        template_key: "none",
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(
+        normalizeApiErrorMessage(data?.error, res.status, `Could not create vault (${res.status})`),
+      );
+    }
+    const project = data.project;
+    if (!project?.id) throw new Error("Invalid response from server.");
+    state.projectId = project.id;
+    const createdUi = getProjectArtifactUi(project.id);
+    createdUi.preferSetup = false;
+    createdUi.shellPage = "contents";
+    createdUi.tab = "map";
+    persistState();
+    await refreshProjectList();
+    selectWebProject(project.id);
+    ensureCreateTabVisible(false);
+    openProjectVaultContents(project.id);
+
+    await handleConnectFolder({
+      projectId: project.id,
+      folderPath,
+      folderLabel,
+      vaultTitle: project.title || title,
+      skipConfirm: true,
+      skipFollowUps: true,
+    });
+
+    const doSeal = window.confirm(
+      `Vault “${project.title || title}” created and folder connected.\n\n` +
+        "Seal dirty local sheets to Chronicle now?\n\n" +
+        "OK = Seal dirty.\nCancel = skip (you can Seal later).",
+    );
+    if (doSeal) await handleGosSealVault();
+    else if (el) {
+      el.textContent = `Vault “${project.title || title}” ready → ${folderPath}`;
+    }
+  } catch (e) {
+    const err = e?.message || String(e);
+    if (el) el.textContent = `New vault from folder failed: ${err}`;
+    appendCommitActivityLine(`New vault from folder failed: ${err}`);
+  }
 }
 
 /**
@@ -13700,15 +13948,18 @@ function renderProjectTab(projectId, opts = {}) {
             <p class="vault-empty-connect-copy">This vault still remembers <code>${escapeHtml(linkedPath)}</code>, but that path is gone or moved. Open the folder again (or Clone into a new empty folder). Chronicle history stays on the vault.</p>
             <div class="vault-empty-connect-actions">
               <button type="button" class="btn-primary" id="vaultEmptyRebindFolder">Open vault folder…</button>
+              <button type="button" class="btn-secondary" id="vaultEmptyConnectFolderMissing">Connect folder…</button>
               <button type="button" class="btn-secondary" id="vaultEmptyCloneFolder">Clone vault…</button>
               <button type="button" class="btn-secondary" id="vaultEmptyOpenWeb">Open vault on web</button>
             </div>
             <ul class="vault-empty-glossary" aria-label="Make glossary">
+              <li><strong>Connect</strong> = attach another folder that has your files</li>
               <li><strong>Clone</strong> = empty folder + download tip sheets</li>
               <li><strong>Seal</strong> = Landable Chronicle tip (no geometry Land)</li>
             </ul>
           </div>`;
         $("vaultEmptyRebindFolder")?.addEventListener("click", () => void handleOpenVaultFolder());
+        $("vaultEmptyConnectFolderMissing")?.addEventListener("click", () => void handleConnectFolder());
         $("vaultEmptyCloneFolder")?.addEventListener("click", () => void handleCloneVault());
         $("vaultEmptyOpenWeb")?.addEventListener("click", () =>
           void openProjectOnWeb(`/projects/${projectId}`)
@@ -13727,21 +13978,24 @@ function renderProjectTab(projectId, opts = {}) {
       } else {
         folderEmpty.innerHTML = `
           <div class="vault-empty-connect">
-            <p class="vault-empty-connect-title">Clone a working folder</p>
-            <p class="vault-empty-connect-copy"><strong>Clone vault</strong> picks an empty folder and downloads tip sheets. <strong>Open vault folder</strong> reuses a folder you already cloned. No Bind step.</p>
+            <p class="vault-empty-connect-title">Get a working folder</p>
+            <p class="vault-empty-connect-copy"><strong>Clone</strong> downloads tips into an empty folder. <strong>Connect folder</strong> attaches a folder that already has your files (gos init; keep files). <strong>Open</strong> reuses a folder already cloned for this vault.</p>
             <div class="vault-empty-connect-actions">
               <button type="button" class="btn-primary" id="vaultEmptyBindFolder">Clone vault…</button>
+              <button type="button" class="btn-secondary" id="vaultEmptyConnectFolder">Connect folder…</button>
               <button type="button" class="btn-secondary" id="vaultEmptyOpenFolder">Open vault folder…</button>
               <button type="button" class="btn-secondary" id="vaultEmptyOpenWeb">Open vault on web</button>
             </div>
             <ul class="vault-empty-glossary" aria-label="Make glossary">
               <li><strong>Clone</strong> = empty folder + tip sheets + .ooo anchors</li>
-              <li><strong>Seal</strong> = publish a Landable tip (you choose; no geometry Land)</li>
+              <li><strong>Connect</strong> = existing folder → anchors only (keep files)</li>
+              <li><strong>Seal</strong> = publish a Landable tip (no geometry Land)</li>
               <li><strong>Pull</strong> = refresh tips from teammates</li>
             </ul>
-            <p class="vault-empty-connect-note">Optional later: Rhino + OOO for live, object-aware moments.</p>
+            <p class="vault-empty-connect-note">Same-name folder can Connect; Desk still confirms by vault id.</p>
           </div>`;
         $("vaultEmptyBindFolder")?.addEventListener("click", () => void handleCloneVault());
+        $("vaultEmptyConnectFolder")?.addEventListener("click", () => void handleConnectFolder());
         $("vaultEmptyOpenFolder")?.addEventListener("click", () => void handleOpenVaultFolder());
         $("vaultEmptyOpenWeb")?.addEventListener("click", () =>
           void openProjectOnWeb(`/projects/${projectId}`)
@@ -14566,6 +14820,7 @@ function bindVaultQuickSetupUi() {
     }
   });
   $("btnVaultQuickSetupLinkFolder")?.addEventListener("click", () => void handleCloneVault());
+  $("btnVaultQuickSetupConnectFolder")?.addEventListener("click", () => void handleConnectFolder());
   $("btnVaultQuickSetupOpenFolder")?.addEventListener("click", () => void handleOpenVaultFolder());
   $("btnVaultQuickSetupOpenWeb")?.addEventListener("click", () => {
     if (!quickSetupVaultId) return;
@@ -14766,13 +15021,13 @@ async function submitCreateProject() {
       setCenterStageView("createVault");
       showCreateVaultWizardStep("quick");
       if (commitStatus) {
-        commitStatus.textContent = `Vault “${project.title || title}” created. Link a working folder for Desktop + GOS.`;
+        commitStatus.textContent = `Vault “${project.title || title}” created. Clone, Connect folder, or Open vault folder when ready.`;
       }
     } else {
       ensureCreateTabVisible(false);
       openProjectVaultContents(project.id);
       if (commitStatus) {
-        commitStatus.textContent = `Vault “${project.title || title}” created. Link a working folder when you are ready.`;
+        commitStatus.textContent = `Vault “${project.title || title}” created. Clone, Connect folder, or Open vault folder when ready.`;
       }
     }
   } catch (e) {
@@ -17532,6 +17787,10 @@ function dispatchAppMenuAction(action, el) {
       closeAllAppMenus();
       openCreateProjectModal();
       break;
+    case "file-new-vault-from-folder":
+      closeAllAppMenus();
+      void handleNewVaultFromFolder();
+      break;
     case "file-open-folder":
       closeAllAppMenus();
       chooseCloneOrOpenVaultFolder();
@@ -18001,6 +18260,7 @@ function bindWindowControls() {
 function bindWelcomeHomeActions() {
   $("welcomeCreateProject")?.addEventListener("click", () => openCreateProjectModal());
   $("welcomeOpenWeb")?.addEventListener("click", () => handleWelcomeOpenVault());
+  $("welcomeNewFromFolder")?.addEventListener("click", () => void handleNewVaultFromFolder());
   $("welcomeNewCommit")?.addEventListener("click", () => openVaultCloneModal());
   $("welcomeOpenSettings")?.addEventListener("click", () => {
     setCenterStageView("settings");
@@ -18788,6 +19048,7 @@ function bindUi() {
   bindDeskInvitePopoverUi();
 
   $("btnProjectTabBindFolder")?.addEventListener("click", () => void handleCloneVault());
+  $("btnProjectTabConnectFolder")?.addEventListener("click", () => void handleConnectFolder());
   $("btnProjectTabOpenVaultFolder")?.addEventListener("click", () => void handleOpenVaultFolder());
   $("btnProjectTabImportFolder")?.addEventListener("click", () => void runImportFolderScanAndStage());
   $("btnProjectTabRefreshFolder")?.addEventListener("click", async () => {
@@ -20740,6 +21001,7 @@ function bindUi() {
   $("btnGosZip")?.addEventListener("click", () => void handleGosZip());
   $("btnGosSealVault")?.addEventListener("click", () => void handleGosSealVault());
   $("btnCloneVault")?.addEventListener("click", () => void handleCloneVault());
+  $("btnConnectFolder")?.addEventListener("click", () => void handleConnectFolder());
   $("btnOpenVaultFolder")?.addEventListener("click", () => void handleOpenVaultFolder());
   $("btnDownloadVault")?.addEventListener("click", () => void handleDownloadVault());
   $("btnGosPullVault")?.addEventListener("click", () => void handleGosPullVault());
