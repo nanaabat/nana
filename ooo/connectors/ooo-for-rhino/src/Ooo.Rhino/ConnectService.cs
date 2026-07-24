@@ -421,7 +421,8 @@ public static class ConnectService
                 vaultTimelineHeadAtBind: writeTip);
             if (bindAsNewSheet && !quiet)
             {
-                RhinoApp.WriteLine(
+                // Quiet by default (LAW: no backend chatter while designing). Status lives in History panel.
+                OooLog.Debug(
                     $"OOO: NewSheet bound under vault {BranchService.ShortVaultId(projectId)} "
                     + $"(sheet {session.EchoSheetId}) on main. History starts clean for this sheet "
                     + "(not a branch).");
@@ -494,7 +495,7 @@ public static class ConnectService
                     session.EsiProjectId = esiProjectId;
                     session.EsiProjectUrl = esiProjectUrl;
                     if (!quiet)
-                        RhinoApp.WriteLine(
+                        OooLog.Debug(
                             $"OOO <-> Esi: linked as \"{linkTitle}\" ({BranchService.ShortVaultId(projectId)})");
                 }
                 else if (!string.IsNullOrWhiteSpace(projectId))
@@ -521,14 +522,18 @@ public static class ConnectService
                 if (string.IsNullOrWhiteSpace(session.EsiProjectUrl))
                     session.EsiProjectUrl = EsiPlatformClient.ResolveEsiProjectUrl(projectId);
 
-                // Prefer a real vault display title. Never stomp Esi with "Untitled vault"
-                // from an unsaved Rhino doc (that made every Vault pick look unchanged).
+                // Only push an intentional vault display title. Never stomp Desk/web names
+                // with the open .3dm filename stem (vault naming was finicky because of this).
+                if (!string.IsNullOrWhiteSpace(session.VaultDisplayTitle))
+                {
+                    var displayTitle = session.VaultDisplayTitle!.Trim();
+                    if (!displayTitle.Equals("Untitled vault", StringComparison.OrdinalIgnoreCase)
+                        && !displayTitle.Equals("rhino-session", StringComparison.OrdinalIgnoreCase))
+                        EsiPlatformClient.SyncVaultTitleFireAndForget(projectId, displayTitle);
+                }
                 var docTitle = !string.IsNullOrWhiteSpace(session.VaultDisplayTitle)
                     ? session.VaultDisplayTitle!.Trim()
                     : VaultTitleFromDocument(doc);
-                if (!docTitle.Equals("Untitled vault", StringComparison.OrdinalIgnoreCase)
-                    && !docTitle.Equals("rhino-session", StringComparison.OrdinalIgnoreCase))
-                    EsiPlatformClient.SyncVaultTitleFireAndForget(projectId, docTitle);
 
                 var branchLabel = BranchService.ChronicleBranchLabel(projectId, session.TimelineId);
                 EsiPlatformClient.SyncChronicleHistoryFireAndForget(
@@ -626,7 +631,9 @@ public static class ConnectService
                 AutoSealedRecordId = priorJournal?.AutoSealedRecordId,
             });
 
-            if (!createdFreshVault)
+            // Crash "Recovered · …" soft-seal is for unclean reconnect on the SAME sheet.
+            // NewSheet on an existing vault must start clean - never pin Recovered onto unsaved:….
+            if (!createdFreshVault && !bindAsNewSheet && !session.IsNewSheetBind)
                 SoftSealService.TryAutoSealUncleanTip(session, priorJournal, doc);
             CaptureJournalFlushService.RequestFlush("ooo_connect");
             EsiOutboxFlushService.RequestFlush("ooo_connect");

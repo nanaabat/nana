@@ -167,14 +167,12 @@ internal static class SoftSealService
             ["auto"] = kind == SealKind.Crash || kind == SealKind.Nudge || kind == SealKind.Session,
         });
 
-        if (!quiet)
-            RhinoApp.WriteLine($"OOO: sealed \"{entry.Name}\" @ {recordId} ({KindWire(kind)}, pin {pinStatus})");
-        else if (kind == SealKind.Crash)
-            RhinoApp.WriteLine(
-                $"OOO: soft-sealed \"{entry.Name}\" (last synced tip) - open /echo/seals to review. "
-                + "Unsaved viewport edits after the tip are not in this Seal.");
+        // LAW: backend Seal / tip / still work stays off the command line.
+        // Manual Seal surfaces as one "Chronicle ready" line via SealChroniclePackage.
+        if (!quiet && kind == SealKind.Manual)
+            OooLog.Debug($"OOO: sealed \"{entry.Name}\" @ {recordId} (pin {pinStatus})");
         else
-            RhinoApp.WriteLine($"OOO: soft-sealed \"{entry.Name}\" ({KindWire(kind)})");
+            OooLog.Debug($"OOO: soft-sealed \"{entry.Name}\" ({KindWire(kind)})");
 
         // Show on Seals tab immediately (no manual Refresh).
         HistoryPanelHost.NotifySealCreated(recordId, entry.Name);
