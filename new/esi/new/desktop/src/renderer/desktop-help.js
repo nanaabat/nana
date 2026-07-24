@@ -51,22 +51,25 @@
       ],
     },
     {
-      keys: ["folder", "link", "bind", "path", "directory", "import folder"],
-      title: "Link a folder on this PC",
+      keys: ["folder", "link", "bind", "path", "directory", "import folder", "clone", "open vault folder", "pull vault", "connect folder", "from folder", "gos init"],
+      title: "Clone, Connect, or Open a vault folder",
       lines: [
-        "You need a linked folder so commits can attach real files.",
-        "Click **Link a folder…** / the folder line in the **info strip** (above the status bar) or use **Folder** in the status bar.",
-        "Pick the root of your design folder the app remembers it per vault.",
+        "**Clone vault…** picks an empty folder, downloads tip sheets, and writes `.ooo/vault.json` (ESI + Core ids).",
+        "**Connect folder…** (gos init) attaches a folder that already has your files: writes anchors, keeps files, optional Pull / Seal dirty.",
+        "**Open vault folder…** points Desk at a folder you already cloned for this vault.",
+        "**New vault from folder…** creates a vault named like the folder, then Connects it.",
+        "**Import folder** publishes a local tree into Chronicle (opposite of Pull). There is no Bind step.",
       ],
     },
     {
-      keys: ["commit", "push", "record", "save", "checkpoint", "upload"],
-      title: "Record a commit",
+      keys: ["commit", "seal", "push", "record", "save", "checkpoint", "upload", "seal dirty"],
+      title: "Record a Seal",
       lines: [
-        "In the composer, set the pill to **Commit** (not Ask).",
+        "In the composer, set the pill to **Seal** (not Ask).",
         "Write a short note, choose **lane** (model / drawings / presentation / other).",
         "Attach a **primary** file; add **preview** if you want (or paste an image). Then **Enter**, **Ctrl+Enter** / **Cmd+Enter**, or the **↑** button. **Shift+Enter** adds a new line.",
-        "If you linked a folder, the app can suggest a recently changed file when none is picked.",
+        "Seal uploads and stamps Chronicle. It does not Land or rebuild geometry.",
+        "**Seal dirty** batch-publishes only new or changed sheets vs the last Pull snapshot.",
       ],
     },
     {
@@ -74,7 +77,7 @@
       title: "This Ask box",
       lines: [
         "Leave the composer on **Ask** and type a question you get **built-in desktop help** (this feature), not chat AI.",
-        "Switch to **Commit** when you want to push a real state to Chronicle.",
+        "Switch to **Seal** when you want to publish a Landable tip to Chronicle.",
       ],
     },
     {
@@ -109,8 +112,8 @@
       keys: ["lane", "model", "drawings", "presentation", "3d", "2d"],
       title: "Lanes & OOO pill",
       lines: [
-        "Pick **lane** in the commit composer so commits sort correctly (model / drawings / presentation / other).",
-        "The **OOO-ECHO-1** / **Auto** pill is a product label for the bundle it is sent with the commit; it is not a separate AI model.",
+        "Pick **lane** in the Seal composer so tips sort correctly (model / drawings / presentation / other).",
+        "The **OOO-ECHO-1** / **Auto** pill is a product label for the bundle sent with the Seal; it is not a separate AI model.",
       ],
     },
     {
@@ -133,17 +136,17 @@
       keys: ["preview", "pdf", "png", "image"],
       title: "Local preview",
       lines: [
-        "The inspector can preview common **images** and **PDF** from the linked folder.",
-        "CAD / 3D binaries are not rendered inside the shell use the web after commit for previews when available.",
+        "The inspector can preview common **images** and **PDF** from the vault folder.",
+        "CAD / 3D binaries are not rendered inside the shell; use Open Exact or the web for tip CAD.",
       ],
     },
   ];
 
   var DEFAULT_HELP = [
-    "Quick tour: Chronicle (left) lists vaults; center holds Home, New commit, and vault tabs.",
-    "Composer at bottom: Commit records a state; Ask shows this help.",
-    "Link a folder from the info strip, then commit with a lane and primary file.",
-    "Vault Map + Inspector for desktop compare hints; use the web for full Chronicle.",
+    "Quick tour: Chronicle (left) lists vaults; center holds Home, New Seal, and vault tabs.",
+    "Composer at bottom: Seal records a Landable tip; Ask shows this help.",
+    "Clone (empty + tips), Connect folder (gos init; keep files), or Open an existing clone.",
+    "New vault from folder creates a vault named like the folder, then Connects it.",
   ];
 
   function getDesktopHelpReply(input) {
@@ -154,7 +157,7 @@
 
     if (!q) {
       return [
-        "Type a question about using this desktop app for example: sign in, link a folder, commit, compare, or map.",
+        "Type a question about using this desktop app for example: sign in, clone, pull, seal, compare, or map.",
         "",
       ]
         .concat(
