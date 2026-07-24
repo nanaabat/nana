@@ -54,19 +54,19 @@
       keys: ["folder", "link", "bind", "path", "directory", "import folder"],
       title: "Link a folder on this PC",
       lines: [
-        "You need a linked folder so commits can attach real files.",
+        "You need a linked folder so Seals can attach real files.",
         "Click **Link a folder…** / the folder line in the **info strip** (above the status bar) or use **Folder** in the status bar.",
         "Pick the root of your design folder the app remembers it per vault.",
       ],
     },
     {
-      keys: ["commit", "push", "record", "save", "checkpoint", "upload"],
-      title: "Record a commit",
+      keys: ["commit", "seal", "push", "record", "save", "checkpoint", "upload"],
+      title: "Record a Seal",
       lines: [
-        "In the composer, set the pill to **Commit** (not Ask).",
+        "In the composer, set the pill to **Seal** (not Ask).",
         "Write a short note, choose **lane** (model / drawings / presentation / other).",
         "Attach a **primary** file; add **preview** if you want (or paste an image). Then **Enter**, **Ctrl+Enter** / **Cmd+Enter**, or the **↑** button. **Shift+Enter** adds a new line.",
-        "If you linked a folder, the app can suggest a recently changed file when none is picked.",
+        "Seal uploads and stamps Chronicle. It does not Land or rebuild geometry.",
       ],
     },
     {
@@ -74,7 +74,7 @@
       title: "This Ask box",
       lines: [
         "Leave the composer on **Ask** and type a question you get **built-in desktop help** (this feature), not chat AI.",
-        "Switch to **Commit** when you want to push a real state to Chronicle.",
+        "Switch to **Seal** when you want to publish a Landable tip to Chronicle.",
       ],
     },
     {
@@ -140,9 +140,9 @@
   ];
 
   var DEFAULT_HELP = [
-    "Quick tour: Chronicle (left) lists vaults; center holds Home, New commit, and vault tabs.",
-    "Composer at bottom: Commit records a state; Ask shows this help.",
-    "Link a folder from the info strip, then commit with a lane and primary file.",
+    "Quick tour: Chronicle (left) lists vaults; center holds Home, New Seal, and vault tabs.",
+    "Composer at bottom: Seal records a Landable tip; Ask shows this help.",
+    "Link a folder from the info strip, then Seal with a lane and primary file.",
     "Vault Map + Inspector for desktop compare hints; use the web for full Chronicle.",
   ];
 

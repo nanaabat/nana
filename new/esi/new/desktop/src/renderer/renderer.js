@@ -706,9 +706,9 @@ function newTabId() {
   return `t-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
 }
 
-/** Tab label for a new draft commit (avoids duplicate titles when multiple drafts exist). */
+/** Tab label for a new draft Seal (avoids duplicate titles when multiple drafts exist). */
 function nextNewCommitTitle() {
-  const base = "New commit";
+  const base = "New Seal";
   const titles = new Set(state.tabs.map((t) => t.title));
   if (!titles.has(base)) return base;
   let n = 2;
@@ -3493,7 +3493,7 @@ function loadPersistedTabs() {
       if (Array.isArray(parsed) && parsed.length) {
         state.tabs = parsed.map((t) => ({
           id: t.id || newTabId(),
-          title: t.title || "New commit",
+          title: t.title || "New Seal",
           snapshot: t.snapshot || "",
           message: t.message || "",
           laneKey: t.laneKey || "model",
@@ -3510,7 +3510,7 @@ function loadPersistedTabs() {
   state.tabs = [
     {
       id: newTabId(),
-      title: "New commit",
+      title: "New Seal",
       snapshot: "",
       message: "",
       laneKey: "model",
@@ -5332,7 +5332,7 @@ function loadActiveTabToDom() {
 function syncCommitPanelTitle() {
   const tab = getActiveTab();
   const el = $("commitPanelTitle");
-  if (el && tab) el.textContent = tab.title || "New commit";
+  if (el && tab) el.textContent = tab.title || "New Seal";
 }
 
 function setCommitPanelOpen(open) {
@@ -5358,7 +5358,7 @@ function applyCommitDockSide() {
   if (main) main.classList.toggle("commit-dock-right", side === "right");
   const btn = $("btnDockCommitSide");
   if (btn) {
-    btn.title = side === "right" ? "Dock commit panel on the left" : "Dock commit panel on the right";
+    btn.title = side === "right" ? "Dock Seal panel on the left" : "Dock Seal panel on the right";
     btn.setAttribute("aria-label", btn.title);
   }
 }
@@ -5379,7 +5379,7 @@ function renderCommitTabs() {
     btn.setAttribute("role", "tab");
     btn.dataset.tabId = tab.id;
     const label = document.createElement("span");
-    label.textContent = tab.title || "New commit";
+    label.textContent = tab.title || "New Seal";
     label.style.overflow = "hidden";
     label.style.textOverflow = "ellipsis";
     btn.appendChild(label);
@@ -6863,18 +6863,24 @@ function formatVaultChatBodyHtml(body, projectId) {
     const frame = resolved.frame;
     const idx = resolved.idx;
     const previewSrc = chroniclePreview || String(frame?.previewUrl || "").trim();
-    const thumb = previewSrc
+    const idxAttr = Number.isFinite(idx) && idx >= 0 ? String(idx) : "";
+    const labelText = chronicleLine || `Chronicle ${chronicleRef}`;
+    const thumbInner = previewSrc
       ? `<img class="vault-team-chat-msg__chronicle-thumb" src="${escapeChatHtml(previewSrc)}" alt="" />`
       : `<span class="vault-team-chat-msg__chronicle-thumb vault-team-chat-msg__chronicle-thumb--empty" aria-hidden="true"></span>`;
-    chip = `<button type="button" class="vault-team-chat-msg__chronicle" data-desk-chat-chronicle-index="${
-      Number.isFinite(idx) && idx >= 0 ? idx : ""
-    }" title="Open this Chronicle tip">
-      ${thumb}
-      <span class="vault-team-chat-msg__chronicle-copy">
-        <span class="vault-team-chat-msg__chronicle-label">${escapeChatHtml(chronicleLine || `Chronicle ${chronicleRef}`)}</span>
-        <span class="vault-team-chat-msg__chronicle-jump">Open tip</span>
-      </span>
-    </button>`;
+    chip = `<div class="vault-team-chat-msg__chronicle">
+      <button type="button" class="vault-team-chat-msg__chronicle-thumb-btn" data-desk-chat-chronicle-lightbox="1" data-desk-chat-chronicle-index="${idxAttr}" data-desk-chat-chronicle-preview="${escapeChatHtml(
+      previewSrc
+    )}" data-desk-chat-chronicle-label="${escapeChatHtml(labelText)}" title="Expand preview">
+        ${thumbInner}
+      </button>
+      <button type="button" class="vault-team-chat-msg__chronicle-open" data-desk-chat-chronicle-index="${idxAttr}" title="Open this Chronicle tip">
+        <span class="vault-team-chat-msg__chronicle-copy">
+          <span class="vault-team-chat-msg__chronicle-label">${escapeChatHtml(labelText)}</span>
+          <span class="vault-team-chat-msg__chronicle-jump">Open tip</span>
+        </span>
+      </button>
+    </div>`;
   }
   const bodyHtml = escapeChatHtml(rest.join("\n").trim());
   return `${chip}${bodyHtml ? `<div class="vault-team-chat-msg__body">${bodyHtml}</div>` : ""}`;
@@ -6886,9 +6892,110 @@ function jumpVaultChatToChronicleIndex(projectId, idx) {
   setTimeout(() => setSheetChronicleIndex(projectId, idx), 80);
 }
 
+/** Team chat Chronicle preview lightbox (expand in place; Open Exact uses Land path). */
+let vaultTeamChatLightboxState = null;
+
+function closeVaultTeamChatLightbox() {
+  vaultTeamChatLightboxState = null;
+  const root = $("vaultTeamChatLightbox");
+  if (root) root.hidden = true;
+  const img = $("vaultTeamChatLightboxImg");
+  if (img) {
+    img.hidden = true;
+    img.removeAttribute("src");
+  }
+  const empty = $("vaultTeamChatLightboxEmpty");
+  if (empty) empty.hidden = true;
+}
+
+function openVaultTeamChatLightbox({ projectId, idx, previewUrl, label }) {
+  const root = $("vaultTeamChatLightbox");
+  if (!root) return;
+  const pid = projectId || vaultTeamChatProjectId || centerStage.activeProjectId;
+  let frame = null;
+  let resolvedIdx = Number.isFinite(idx) ? idx : -1;
+  if (pid && resolvedIdx >= 0) {
+    const st = ensureSheetChronicleState(pid);
+    const frames = Array.isArray(st?.frames) ? st.frames : [];
+    frame = frames[resolvedIdx] || null;
+  }
+  const preview = String(previewUrl || frame?.previewUrl || "").trim();
+  const title = String(label || frame?.label || "Chronicle tip").trim() || "Chronicle tip";
+  vaultTeamChatLightboxState = { projectId: pid || null, idx: resolvedIdx, frame, previewUrl: preview };
+  const titleEl = $("vaultTeamChatLightboxTitle");
+  if (titleEl) titleEl.textContent = title;
+  const img = $("vaultTeamChatLightboxImg");
+  const empty = $("vaultTeamChatLightboxEmpty");
+  if (preview && img) {
+    img.src = preview;
+    img.alt = title;
+    img.hidden = false;
+    if (empty) empty.hidden = true;
+  } else {
+    if (img) {
+      img.hidden = true;
+      img.removeAttribute("src");
+    }
+    if (empty) empty.hidden = false;
+  }
+  const openExact = $("vaultTeamChatLightboxOpenExact");
+  const download = $("vaultTeamChatLightboxDownload");
+  const openTip = $("vaultTeamChatLightboxOpenTip");
+  if (openExact) openExact.disabled = !frame;
+  if (download) download.disabled = !frame;
+  if (openTip) openTip.disabled = !(pid && Number.isFinite(resolvedIdx) && resolvedIdx >= 0);
+  root.hidden = false;
+}
+
+function bindVaultTeamChatLightboxUi() {
+  const root = $("vaultTeamChatLightbox");
+  if (!root || root.dataset.bound === "1") return;
+  root.dataset.bound = "1";
+  const close = () => closeVaultTeamChatLightbox();
+  $("vaultTeamChatLightboxBackdrop")?.addEventListener("click", close);
+  $("vaultTeamChatLightboxClose")?.addEventListener("click", close);
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (root.hidden) return;
+    e.preventDefault();
+    close();
+  });
+  $("vaultTeamChatLightboxOpenTip")?.addEventListener("click", () => {
+    const st = vaultTeamChatLightboxState;
+    if (!st?.projectId || !Number.isFinite(st.idx) || st.idx < 0) return;
+    close();
+    jumpVaultChatToChronicleIndex(st.projectId, st.idx);
+  });
+  $("vaultTeamChatLightboxOpenExact")?.addEventListener("click", () => {
+    const st = vaultTeamChatLightboxState;
+    if (!st?.frame) return;
+    void handleChronicleOpenExactCad(st.frame, { openAfter: true });
+  });
+  $("vaultTeamChatLightboxDownload")?.addEventListener("click", () => {
+    const st = vaultTeamChatLightboxState;
+    if (!st?.frame) return;
+    void handleChronicleOpenExactCad(st.frame, { openAfter: false });
+  });
+}
+
 function bindVaultChatDesignJump(mount, projectId) {
   if (!mount) return;
-  mount.querySelectorAll("[data-desk-chat-chronicle-index]").forEach((btn) => {
+  mount.querySelectorAll("[data-desk-chat-chronicle-lightbox]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const pid = projectId || vaultTeamChatProjectId || centerStage.activeProjectId;
+      const idxRaw = btn.getAttribute("data-desk-chat-chronicle-index");
+      const idx = idxRaw === "" || idxRaw == null ? NaN : Number(idxRaw);
+      openVaultTeamChatLightbox({
+        projectId: pid,
+        idx,
+        previewUrl: btn.getAttribute("data-desk-chat-chronicle-preview") || "",
+        label: btn.getAttribute("data-desk-chat-chronicle-label") || "",
+      });
+    });
+  });
+  mount.querySelectorAll(".vault-team-chat-msg__chronicle-open[data-desk-chat-chronicle-index]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const idx = Number(btn.getAttribute("data-desk-chat-chronicle-index"));
       const pid = projectId || vaultTeamChatProjectId || centerStage.activeProjectId;
@@ -7099,6 +7206,7 @@ async function handleTitlebarTeamChat() {
 }
 
 function bindVaultTeamChatUi() {
+  bindVaultTeamChatLightboxUi();
   bindDeskChronicleDropZones();
   $("btnDeskAuxClose")?.addEventListener("click", () => setDeskAuxOpen(false));
   $("deskAuxPanel")?.addEventListener("click", (e) => {
@@ -14808,7 +14916,7 @@ function resetToSignIn() {
   state.tabs = [
     {
       id: newTabId(),
-      title: "New commit",
+      title: "New Seal",
       snapshot: "",
       message: "",
       laneKey: "model",
@@ -15053,17 +15161,15 @@ async function handleComposerPrimaryAction() {
     await handleComposerAsk();
     return;
   }
-  // On a vault file / Chronicle sheet: Enter and ↑ Seal that file (not legacy commit).
+  // Seal path: GOS Seal (Landable tip). Do not Land / rebuild geometry here.
   if (composerIsSheetDocked()) {
     const attach = await ensurePrimaryFromActiveSheet();
     if (!attach.ok) {
       setComposerSurfaceStatus(gosReadFailureStatus(attach));
       return;
     }
-    await handleGosSeal();
-    return;
   }
-  await handleCreateCommit();
+  await handleGosSeal();
 }
 
 async function handleCreateCommit() {
@@ -15589,7 +15695,7 @@ async function openWebAppEntry() {
   }
 }
 
-/** Welcome / home: "New commit" sign-in + project checks before opening the composer. */
+/** Welcome / home: "New Seal" sign-in + project checks before opening the composer. */
 function handleWelcomeNewCommit() {
   setCenterStageView("home");
   if (!state.token) {
@@ -16486,7 +16592,7 @@ function closeAllCommitTabsToOne() {
   state.tabs = [
     {
       id: newTabId(),
-      title: "New commit",
+      title: "New Seal",
       snapshot: "",
       message: "",
       laneKey: lane,
@@ -16507,7 +16613,7 @@ function getComposerTextarea() {
 function findInComposer() {
   const ta = getComposerTextarea();
   if (!ta) return;
-  const q = window.prompt("Find in commit note:", "");
+  const q = window.prompt("Find in Seal note:", "");
   if (q == null || q === "") return;
   const i = ta.value.indexOf(q);
   if (i < 0) {
@@ -17039,9 +17145,9 @@ function showShortcutsHelp() {
     [
       "Keyboard shortcuts",
       "",
-      "Ctrl+Z / Ctrl+Y Undo / Redo (in commit note when focused)",
+      "Ctrl+Z / Ctrl+Y Undo / Redo (in Seal note when focused)",
       "Ctrl+X / C / V Cut / Copy / Paste",
-      "Ctrl+A Select all (in commit note)",
+      "Ctrl+A Select all (in Seal note)",
       "Enter Push commit (when enabled). Shift+Enter new line. Ctrl/⌘+Enter also sends.",
       "Ctrl+V Paste text or image into the composer",
       "",
@@ -17216,7 +17322,7 @@ function dispatchAppMenuAction(action, el) {
       break;
     case "commit-submit":
       closeAllAppMenus();
-      handleCreateCommit();
+      void handleGosSeal();
       break;
     case "gos-seal":
       closeAllAppMenus();
@@ -17445,7 +17551,7 @@ function initExplorerSidebarUi() {
       } else if (cmd === "commit") {
         setLayoutSidebarOpen(false);
         openCommitPanel(false);
-        commitStatus.textContent = msg || "Open commit panel.";
+        commitStatus.textContent = msg || "Open Seal panel.";
       } else if (msg) {
         commitStatus.textContent = msg;
       }
