@@ -7809,29 +7809,36 @@
         color: var(--text);
         background: rgba(255, 255, 255, 0.08);
       }
-      /* Compact toast after "Later" so updates stay visible */
+      /* Bottom restart banner when OTA package is ready */
       .desk-update-toast {
         position: fixed;
-        right: 18px;
-        bottom: 18px;
+        left: 50%;
+        right: auto;
+        bottom: 52px;
+        transform: translateX(-50%);
         z-index: 230;
         display: flex;
         align-items: center;
-        gap: 10px;
-        max-width: min(360px, calc(100vw - 28px));
-        padding: 10px 12px;
-        border-radius: 10px;
+        gap: 12px;
+        max-width: min(440px, calc(100vw - 28px));
+        padding: 12px 14px;
+        border-radius: 12px;
         border: 1px solid var(--border-strong);
         background: var(--bg-elevated);
         box-shadow: var(--shadow-float);
         color: var(--text);
+        animation: deskUpdateToastIn 0.28s ease-out;
+      }
+      @keyframes deskUpdateToastIn {
+        from { opacity: 0; transform: translateX(-50%) translateY(10px); }
+        to { opacity: 1; transform: translateX(-50%) translateY(0); }
       }
       .desk-update-toast[hidden] {
         display: none !important;
       }
       .desk-update-toast__text {
         min-width: 0;
-        font-size: 12px;
+        font-size: 12.5px;
         line-height: 1.35;
       }
       .desk-update-toast__text strong {
@@ -12763,7 +12770,7 @@
       </div>
       <div class="desk-update-toast__actions">
         <button type="button" class="btn-ghost" id="deskUpdateToastLater" title="Later">Later</button>
-        <button type="button" class="btn-primary" id="deskUpdateToastRestart">Restart</button>
+        <button type="button" class="btn-primary" id="deskUpdateToastRestart">Restart to update</button>
       </div>
     </div>
 
