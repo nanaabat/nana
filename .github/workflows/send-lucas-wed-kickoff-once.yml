@@ -1,0 +1,26 @@
+﻿name: Send Lucas Wed kickoff confirmation (one-off)
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: new/esi
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Decrypt Resend from esi-main and send kickoff confirmation
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID_ESI_MAIN: ${{ secrets.VERCEL_PROJECT_ID_ESI_MAIN }}
+          ESI_MAIN_ESI_RESEND_API_KEY: ${{ secrets.ESI_MAIN_ESI_RESEND_API_KEY }}
+          ESI_MAIN_ESI_EMAIL_FROM: ${{ secrets.ESI_MAIN_ESI_EMAIL_FROM }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ESI_MAIN_SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/send-lucas-wed-kickoff-once.mjs
