@@ -29,7 +29,7 @@ internal static class LandWarmService
         DocumentSession session,
         OooHttpClient client,
         IEnumerable<string> recordIds,
-        int max = 8)
+        int max = 16)
     {
         if (doc is null || client is null || string.IsNullOrEmpty(session.ProjectId)) return;
         var n = 0;
@@ -97,6 +97,12 @@ internal static class LandWarmService
                 {
                     _ = OfflineGapGuards.EnsurePoolCompleteForLandAsync(client, projectId, resolved);
                 }
+
+                // Prefetch pull-configuration for every Seal tip (Idle):
+                // - with local recover → layers/appearance ready without click-time Core
+                // - without local recover → geometry pull ready for zero-RTT Land
+                if (!CoreWatchService.IsCoreDown && !activeSession.AccessPaused)
+                    LandPullCache.Prefetch(client, activeSession, resolved);
 
                 OooLog.Debug($"OOO Land warm ({reason}): {BranchService.ShortRecordId(resolved)}");
             }
