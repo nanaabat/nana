@@ -4,16 +4,18 @@ using Rhino;
 namespace Ooo.Rhino;
 
 /// <summary>
-/// Hard lock: Seal / Knife / Zip / Fork / Time Machine merge modes never rebuild canvas.
+/// Hard lock: Seal / Knife / Fork / Time Machine merge modes never rebuild canvas.
 /// SoftSeal / Seal capture ground truth only (Idle) and must never Land or mutate the doc.
-/// Only explicit History travel (Open moments, Land here, Return to latest, Compare Looking
-/// when Looking differs from Working) may call Land.
+/// Explicit History travel (Seal/Moment scrub, Land here, Return to latest, Compare Looking)
+/// may call Land. Zip is also explicit travel: after marry, parent updates to the child's last Seal
+/// (Rhino block-update feel).
 /// </summary>
 internal static class GeometryLock
 {
     internal const string Rule =
-        "Seal, Knife, Zip, Fork, StayOnMain, BranchMerge, and BranchExplore never rebuild "
-        + "the canvas. Geometry stays as the user left it. Land only on explicit travel.";
+        "Seal, Knife, Fork, StayOnMain, BranchMerge, and BranchExplore never rebuild "
+        + "the canvas. Geometry stays as the user left it. Land only on explicit travel "
+        + "(Seal/Moment scrub, Land here, Zip update-to-last-Seal).";
 
     /// <summary>
     /// True when the Working tip is this record and we are not previewing an older moment.

@@ -69,8 +69,9 @@ public partial class HistoryPanel : Panel, IPanel
     {
         Text = "Zip",
         ToolTip =
-            "Marry this branch into its parent (same vault). On a knifed child, Zip folds the knife line "
-            + "and clears the soft link. Cross-vault Zip is on Esi Time Machine.",
+            "Zip · update drawing to last Seal (like closing BlockEdit). Marries the soft link "
+            + "and Lands the folded tip on this sheet.",
+        Visible = false,
     };
 
     private readonly Label _hint;
@@ -193,12 +194,7 @@ public partial class HistoryPanel : Panel, IPanel
     {
         Text = "● Seals",
         ToolTip =
-            "Big moments (Seals). Left-click Lands the Seal tip. Right-click → Open moments / Rename.",
-    };
-    private readonly Button _tabMoments = new()
-    {
-        Text = "Moments",
-        ToolTip = "Full capture log of every small moment on this sheet.",
+            "Named Seals (+ Working). Click a Seal to open its moments and preview geometry. ↑↓ scrub · ← Back.",
     };
     private readonly Button _backSeals = new()
     {
@@ -212,7 +208,7 @@ public partial class HistoryPanel : Panel, IPanel
         ToolTip =
             "Fold recent small moments into one named Seal on the Working tip. "
             + "Appears on Seals immediately. Tip: type a name, then Enter. "
-            + "Command: Seal (alias OooSeal).",
+            + "Hotkey: Ctrl+Alt+S (Save stays Ctrl+S). Command: Seal.",
     };
     private readonly TextBox _sealName = new()
     {
@@ -237,6 +233,7 @@ public partial class HistoryPanel : Panel, IPanel
             "Looking vs Working on this sheet: any History version or Seal vs the Working tip "
             + "(one viewport + labels). On a knifed child, Looking can also be the parent tip "
             + "(other Rhino window = dual view). OooCompare.",
+        Visible = false,
     };
     private readonly Button _compareWorking = new()
     {
@@ -398,7 +395,7 @@ public partial class HistoryPanel : Panel, IPanel
         _land.Visible = OooRhinoFeature.LandEnabled;
         _landSaved.Visible = OooRhinoFeature.LandEnabled;
         _knife.Visible = OooRhinoFeature.EchoBranchEnabled;
-        _zip.Visible = OooRhinoFeature.EchoBranchEnabled;
+        _zip.Visible = false; // knifed child only (ApplyHostModelUi / UpdateKnifeChrome)
         _newExplore.Visible = OooRhinoFeature.EchoBranchEnabled;
         _returnToMain.Visible = OooRhinoFeature.EchoBranchEnabled;
         _refreshSuggest.Visible = OooRhinoFeature.ForwardEnabled;
@@ -413,7 +410,7 @@ public partial class HistoryPanel : Panel, IPanel
         {
             // Kept for ToolTip/source text; not shown in the calm default stack.
             Text = OooRhinoFeature.LandEnabled
-                ? "Vault = many sheets. Seals: left-click Land · right-click Open moments / Rename."
+                ? "Vault = many sheets. Seals · click to open moments · ↑↓ scrub · Ctrl+Alt+S to Seal."
                 : "Vault = many sheets. This sheet's story as you work.",
             TextColor = Colors.Gray,
             Visible = false,
@@ -488,8 +485,7 @@ public partial class HistoryPanel : Panel, IPanel
             }
         };
         _autoSeal.Click += (_, _) => OnAutoSeal();
-        _tabSeals.Click += (_, _) => SetHistoryTab(HistoryTabKind.Seals);
-        _tabMoments.Click += (_, _) => SetHistoryTab(HistoryTabKind.Moments);
+        _tabSeals.Click += (_, _) => CloseSealOpen();
         _backSeals.Click += (_, _) => CloseSealOpen();
         _compare.Click += (_, _) => OnCompareToggle();
         _compareWorking.Click += (_, _) => OnCompareBackToWorking();
@@ -499,6 +495,7 @@ public partial class HistoryPanel : Panel, IPanel
         _grid.SelectionChanged += (_, _) => OnRowSelected();
         _grid.CellDoubleClick += (_, _) => LandSelected(force: true);
         _grid.MouseUp += OnGridMouseUp;
+        _grid.KeyDown += OnGridKeyDown;
         BuildSealContextMenu();
 
         _branch.SelectedKeyChanged += (_, _) => OnBranchChanged();
@@ -615,13 +612,13 @@ public partial class HistoryPanel : Panel, IPanel
             Items = { _tracePad, _tracePush, _traceFlipOlder, _traceFlipNewer, _traceCarry },
         };
 
-        // Default first viewport: Seal · Compare · Land. Everything else behind More / sections.
+        // Default chrome: Seal name · Seal · Land. Compare/Knife/Zip demoted.
         var primaryRow = new StackLayout
         {
             Orientation = Orientation.Horizontal,
             Spacing = 8,
             VerticalContentAlignment = VerticalAlignment.Center,
-            Items = { _sealName, _seal, _compare },
+            Items = { _sealName, _seal },
         };
         if (OooRhinoFeature.LandEnabled)
         {
@@ -639,9 +636,9 @@ public partial class HistoryPanel : Panel, IPanel
             Items =
             {
                 _autoSeal,
-                _compareWorking, _lookSealLabel, _lookSeal, _compareLookParent,
+                _compare, _compareWorking, _lookSealLabel, _lookSeal, _compareLookParent,
                 _refresh, _retrySync, _clearQueue,
-                _knife, _fork, _zip,
+                _fork,
             },
         };
 
@@ -654,6 +651,14 @@ public partial class HistoryPanel : Panel, IPanel
             Items = { hostModelRow },
         };
 
+        var exploreKnifeRow = new StackLayout
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 8,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            Items = { _knife, _zip },
+        };
+
         _explorePanel = new StackLayout
         {
             Orientation = Orientation.Vertical,
@@ -662,6 +667,7 @@ public partial class HistoryPanel : Panel, IPanel
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             Items =
             {
+                exploreKnifeRow,
                 _forwardRow,
                 briefRow,
                 _suggestHint,
@@ -710,7 +716,7 @@ public partial class HistoryPanel : Panel, IPanel
             Orientation = Orientation.Horizontal,
             Spacing = 6,
             VerticalContentAlignment = VerticalAlignment.Center,
-            Items = { _tabSeals, _tabMoments, _backSeals },
+            Items = { _tabSeals, _backSeals },
         };
 
         var title = new Label
@@ -718,8 +724,8 @@ public partial class HistoryPanel : Panel, IPanel
             Text = "OOO History",
             Font = SystemFonts.Bold(),
             ToolTip = _hint.Text
-                + " Setup = host/vault admin. More = AutoSeal, sync, Knife/Fork/Zip. "
-                + "Live / Explore appear when Mist or ORWD is on.",
+                + " Seals + Moments are primary. Explore = Knife. Zip when knifed. "
+                + "Seal tip: Ctrl+Alt+S.",
         };
 
         // Grid must Expand+Stretch so it gets a bounded height; otherwise StackLayout
@@ -859,41 +865,32 @@ public partial class HistoryPanel : Panel, IPanel
             session.CompareLookingRecordId = row.RecordId;
             session.CompareLookingLabel = LookingLabelFor(session, row.RecordId, row.Label);
             // Seal-marked rows use the same Land path as any moment (Law 3.6).
-            ApplyLand(row.RecordId, session.CompareLookingLabel, force: true, previewOnly: true);
+            TravelToRecord(row.RecordId, session.CompareLookingLabel, previewOnly: true);
             UpdateCompareChrome(session);
             SyncLookSealSelection(session);
             return;
         }
 
-        // Seals list: left-click Lands the tip only. Right-click → Open moments.
+        // Seals list: click drills into moments + Lands tip (no right-click required).
         if (_historyTab == HistoryTabKind.Seals
             && string.IsNullOrEmpty(_sealFocusTipId)
             && (row.Kind == HistoryRowKind.Seal || row.Kind == HistoryRowKind.Working))
         {
-            var landLabel = row.Kind == HistoryRowKind.Working
-                ? "Working (unsealed)"
-                : LookingLabelFor(session, row.RecordId, row.Label);
-            ApplyLand(row.RecordId, landLabel, force: true, previewOnly: true);
-            SyncLookSealSelection(session);
-            _status.Text = row.Kind == HistoryRowKind.Working
-                ? "Working tip preview - right-click → Open moments for unsealed work"
-                : $"{landLabel} preview - right-click → Open moments / Rename";
+            OpenSealOrWorking(session, row);
             return;
         }
 
         // Preview Land: Seal tips and ordinary moments share this path (all models).
-        ApplyLand(row.RecordId, row.Label, force: true, previewOnly: true);
+        TravelToRecord(row.RecordId, row.Label, previewOnly: true);
     }
 
     private void BuildSealContextMenu()
     {
-        var open = new ButtonMenuItem { Text = "Open moments" };
-        open.Click += (_, _) => OpenSelectedSealMoments();
         var rename = new ButtonMenuItem { Text = "Rename Seal…" };
         rename.Click += (_, _) => RenameSelectedSeal();
         var back = new ButtonMenuItem { Text = "← Seals list" };
         back.Click += (_, _) => CloseSealOpen();
-        _grid.ContextMenu = new ContextMenu { Items = { open, rename, back } };
+        _grid.ContextMenu = new ContextMenu { Items = { rename, back } };
     }
 
     private void OnGridMouseUp(object? sender, MouseEventArgs e)
@@ -905,29 +902,75 @@ public partial class HistoryPanel : Panel, IPanel
         UpdateSealContextMenuEnabled();
     }
 
+    /// <summary>↑↓ scrub Seals/Moments; ← Back to Seals; → open Seal moments.</summary>
+    private void OnGridKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (_sealName.HasFocus) return;
+        var session = DocumentSession.ForDocument(_docSerial);
+        if (session.CommandCaptureDepth > 0
+            && (e.Key == Keys.Up || e.Key == Keys.Down))
+        {
+            // Mid-command: allow selection move only (OnRowSelected already gates Land).
+            return;
+        }
+
+        if (e.Key == Keys.Left)
+        {
+            if (!string.IsNullOrEmpty(_sealFocusTipId))
+            {
+                e.Handled = true;
+                CloseSealOpen();
+            }
+            return;
+        }
+
+        if (e.Key == Keys.Right)
+        {
+            if (string.IsNullOrEmpty(_sealFocusTipId)
+                && _grid.SelectedItem is HistoryRow row
+                && (row.Kind == HistoryRowKind.Seal || row.Kind == HistoryRowKind.Working))
+            {
+                e.Handled = true;
+                OpenSealOrWorking(session, row);
+            }
+            return;
+        }
+
+        if (e.Key != Keys.Up && e.Key != Keys.Down) return;
+        if (_grid.DataStore is not System.Collections.Generic.IEnumerable<HistoryRow> store) return;
+        var list = store.ToList();
+        if (list.Count == 0) return;
+
+        var idx = _grid.SelectedItem is HistoryRow sel
+            ? list.FindIndex(r => string.Equals(r.RecordId, sel.RecordId, StringComparison.Ordinal))
+            : -1;
+        if (e.Key == Keys.Up)
+            idx = idx <= 0 ? 0 : idx - 1;
+        else
+            idx = idx < 0 ? 0 : Math.Min(list.Count - 1, idx + 1);
+
+        e.Handled = true;
+        _suppressPreview = true;
+        _grid.SelectRow(idx);
+        _suppressPreview = false;
+        // Coalesce: travel the selected row (warm swap preferred).
+        OnRowSelected();
+    }
+
     private void UpdateSealContextMenuEnabled()
     {
         if (_grid.ContextMenu is null) return;
         var row = _grid.SelectedItem as HistoryRow;
         var session = DocumentSession.ForDocument(_docSerial);
-        var isSealList = _historyTab == HistoryTabKind.Seals && string.IsNullOrEmpty(_sealFocusTipId);
-        var canOpen = row is not null
-            && (isSealList
-                && (row.Kind == HistoryRowKind.Seal || row.Kind == HistoryRowKind.Working)
-                && !string.IsNullOrEmpty(row.RecordId)
-                || (!string.IsNullOrEmpty(session.ProjectId)
-                    && row is not null
-                    && SealStore.TryGet(session.ProjectId!, row.RecordId, out _)));
         var canRename = row is not null
             && !string.IsNullOrEmpty(session.ProjectId)
             && SealStore.TryGet(session.ProjectId!, row.RecordId, out _);
         var spanOpen = !string.IsNullOrEmpty(_sealFocusTipId);
 
-        if (_grid.ContextMenu.Items.Count >= 3)
+        if (_grid.ContextMenu.Items.Count >= 2)
         {
-            _grid.ContextMenu.Items[0].Enabled = canOpen;
-            _grid.ContextMenu.Items[1].Enabled = canRename;
-            _grid.ContextMenu.Items[2].Enabled = spanOpen;
+            _grid.ContextMenu.Items[0].Enabled = canRename;
+            _grid.ContextMenu.Items[1].Enabled = spanOpen;
         }
     }
 
@@ -995,17 +1038,11 @@ public partial class HistoryPanel : Panel, IPanel
 
     private void SetHistoryTab(HistoryTabKind tab)
     {
-        _historyTab = tab;
-        // Seals tab is always the big-Seal list (never a span).
-        // Moments tab without a focus = full capture log.
-        if (tab == HistoryTabKind.Seals || tab == HistoryTabKind.Moments)
-            _sealFocusTipId = null;
+        _historyTab = HistoryTabKind.Seals;
+        _sealFocusTipId = null;
         UpdateHistoryTabChrome();
         RefreshHistory();
-        if (tab == HistoryTabKind.Seals)
-            _status.Text = "Seals: left-click Lands a Seal · right-click → Open moments / Rename.";
-        else
-            _status.Text = "Moments: full capture log. Click a row to preview Land.";
+        _status.Text = "Seals · click to open · ↑↓ to scrub";
     }
 
     private void CloseSealOpen()
@@ -1014,18 +1051,40 @@ public partial class HistoryPanel : Panel, IPanel
         _historyTab = HistoryTabKind.Seals;
         UpdateHistoryTabChrome();
         var session = DocumentSession.ForDocument(_docSerial);
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
         ResumeWorkingCapture(session);
+        if (doc is not null
+            && !string.IsNullOrEmpty(session.TimelineHead)
+            && SealGeometryCache.Has(session.ProjectId ?? "", session.TimelineHead!))
+        {
+            SealGeometryCache.TryActivate(doc, session, session.TimelineHead!, out _);
+        }
+        else if (doc is not null)
+        {
+            SealGeometryCache.RestoreWorking(doc, session);
+        }
         RefreshHistory();
-        _status.Text = "Seals: left-click Lands a Seal · right-click → Open moments / Rename.";
+        _status.Text = "Seals · click to open · ↑↓ to scrub";
     }
 
     private void UpdateHistoryTabChrome()
     {
         var open = !string.IsNullOrEmpty(_sealFocusTipId);
-        // Open moments lives on the Moments tab; ← Seals returns to the Seal list.
-        _tabSeals.Text = _historyTab == HistoryTabKind.Seals && !open ? "● Seals" : "Seals";
-        _tabMoments.Text = _historyTab == HistoryTabKind.Moments || open ? "● Moments" : "Moments";
-        _backSeals.Visible = open;
+        _tabSeals.Text = open ? "Seals" : "● Seals";
+        if (open)
+        {
+            var session = DocumentSession.ForDocument(_docSerial);
+            var name = _sealFocusTipId == WorkingFocusKey
+                ? "Working"
+                : (LookingLabelFor(session, _sealFocusTipId!, null).Replace("Seal \"", "").TrimEnd('"'));
+            _backSeals.Text = $"← Seals · {name}";
+            _backSeals.Visible = true;
+        }
+        else
+        {
+            _backSeals.Text = "← Seals";
+            _backSeals.Visible = false;
+        }
     }
 
     private void OpenSealOrWorking(DocumentSession session, HistoryRow row)
@@ -1039,26 +1098,9 @@ public partial class HistoryPanel : Panel, IPanel
 
         var isWorking = row.Kind == HistoryRowKind.Working;
         _sealFocusTipId = isWorking ? WorkingFocusKey : row.RecordId;
-        // Show the span on the Moments tab (not buried under Seals list chrome).
-        _historyTab = HistoryTabKind.Moments;
+        // Drill-in stays under Seals chrome (breadcrumb ← Seals · name). No Moments peer tab.
+        _historyTab = HistoryTabKind.Seals;
         UpdateHistoryTabChrome();
-
-        _suppressLookSeal = true;
-        try
-        {
-            if (!isWorking)
-                _lookSeal.SelectedKey = row.RecordId;
-            else
-                _lookSeal.SelectedKey = "_";
-        }
-        catch
-        {
-            // dropdown may not contain key yet
-        }
-        finally
-        {
-            _suppressLookSeal = false;
-        }
 
         RefreshHistory();
 
@@ -1066,44 +1108,49 @@ public partial class HistoryPanel : Panel, IPanel
         var label = isWorking
             ? "Working (unsealed)"
             : LookingLabelFor(session, row.RecordId, row.Label);
-        ApplyLand(landId, label, force: true, previewOnly: true);
+        TravelToRecord(landId, label, previewOnly: true);
 
-        var spanN = 0;
-        try
-        {
-            var plugin = OooRhinoPlugin.Instance;
-            if (plugin.Client is not null)
-            {
-                // Same merged history the Moments grid uses (local + Core).
-                var hist = RecoverHistory.LoadMerged(
-                    plugin.Client, session.ProjectId!, session.TimelineId);
-                hist = EchoSheetScope.FilterHistory(
-                    session, hist, RhinoDoc.FromRuntimeSerialNumber(_docSerial));
-                var docSpan = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
-                spanN = isWorking
-                    ? SealSpan.RecordIdsUnsealedWorking(
-                        session.ProjectId!,
-                        session.TimelineId,
-                        landId,
-                        hist.Entries,
-                        sheetScoped: true,
-                        session,
-                        docSpan).Count
-                    : SealSpan.RecordIdsLeadingToTip(
-                        session.ProjectId!,
-                        landId,
-                        hist.Entries,
-                        sheetScoped: true,
-                        session,
-                        docSpan).Count;
-            }
-        }
-        catch { /* status only */ }
-
-        var gridCount = (_grid.DataStore as System.Collections.ICollection)?.Count ?? spanN;
+        var gridCount = (_grid.DataStore as System.Collections.ICollection)?.Count ?? 0;
         _status.Text = isWorking
-            ? $"Moments · Working: {Math.Max(gridCount, spanN)} unsealed · click any for geometry · ← Seals"
-            : $"Moments · {label}: {Math.Max(gridCount, spanN)} that led here · click any for geometry · ← Seals";
+            ? $"← Seals · Working · {gridCount} moments · ↑↓ to scrub"
+            : $"← Seals · {label} · {gridCount} moments · ↑↓ to scrub";
+    }
+
+    /// <summary>Prefer SealGeometryCache show/hide; else Land then promote into cache.</summary>
+    private void TravelToRecord(string recordId, string label, bool previewOnly)
+    {
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        var session = DocumentSession.ForDocument(_docSerial);
+        if (doc is null || string.IsNullOrEmpty(session.ProjectId))
+        {
+            ApplyLand(recordId, label, force: true, previewOnly);
+            return;
+        }
+
+        if (SealGeometryCache.TryActivate(doc, session, recordId, out var swapMs))
+        {
+            session.LandedRecordLabel = label;
+            _status.Text = $"Preview: {label} · {swapMs}ms swap";
+            _suppressPreview = true;
+            HighlightRow(recordId);
+            _suppressPreview = false;
+            return;
+        }
+
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var result = TryApplyLand(recordId, label, force: true, previewOnly);
+        sw.Stop();
+        if (result is { Ok: true } ok)
+        {
+            SealGeometryCache.PromoteFromViewport(doc, session, recordId);
+            EsiPlatformClient.EmitFireAndForget("land.rebuild_ms", new Dictionary<string, object>
+            {
+                ["vault_id"] = session.ProjectId ?? "",
+                ["record_id"] = recordId,
+                ["ms"] = sw.ElapsedMilliseconds,
+                ["applied"] = ok.Applied,
+            });
+        }
     }
 
     /// <summary>
@@ -1460,7 +1507,7 @@ public partial class HistoryPanel : Panel, IPanel
             _historyTab = HistoryTabKind.Seals;
             UpdateHistoryTabChrome();
             RefreshHistory();
-            _status.Text = "Seals list. Left-click Lands · right-click Open moments.";
+            _status.Text = "Seals · click to open · ↑↓ to scrub";
             return;
         }
 
@@ -1470,7 +1517,6 @@ public partial class HistoryPanel : Panel, IPanel
             return;
         }
 
-        // Seal picker: Land tip geometry; stay on Seals list (right-click opens moments).
         _historyTab = HistoryTabKind.Seals;
         _sealFocusTipId = null;
         UpdateHistoryTabChrome();
@@ -1481,26 +1527,17 @@ public partial class HistoryPanel : Panel, IPanel
         {
             session.CompareLookingRecordId = key;
             session.CompareLookingLabel = label;
-            // Do not RefreshHistory here — GetHistory/Esi merge is the seal-switch lag.
-            ApplyLand(key, label, force: true, previewOnly: true);
-            _suppressPreview = true;
-            HighlightRow(key);
-            _suppressPreview = false;
+            TravelToRecord(key, label, previewOnly: true);
             _pendingSelectSealId = null;
             UpdateCompareChrome(session);
             _status.Text =
-                $"Looking: {label} · Working tip held: {session.CompareWorkingLabel ?? "tip"} "
-                + "· right-click Seal → Open moments";
+                $"Looking: {label} · Working tip held: {session.CompareWorkingLabel ?? "tip"}";
             return;
         }
 
-        // Land only — RefreshHistory before ApplyLand doubled Core RTT on every Seal pick.
-        ApplyLand(key, label, force: true, previewOnly: true);
-        _suppressPreview = true;
-        HighlightRow(key);
-        _suppressPreview = false;
+        TravelToRecord(key, label, previewOnly: true);
         _pendingSelectSealId = null;
-        _status.Text = $"{label} preview - right-click → Open moments / Rename";
+        _status.Text = $"{label} · ↑↓ to scrub";
     }
 
     private static string LookingLabelFor(DocumentSession session, string recordId, string? fallback)
@@ -1529,8 +1566,10 @@ public partial class HistoryPanel : Panel, IPanel
         try
         {
             _lookSeal.Items.Clear();
-            // Seal picker always when Land is on (Law 3.6), not only during Compare.
-            if (!OooRhinoFeature.LandEnabled || string.IsNullOrEmpty(session.ProjectId))
+            // Look Seal only while Compare is on (demoted from default Seal travel chrome).
+            if (!OooRhinoFeature.LandEnabled
+                || string.IsNullOrEmpty(session.ProjectId)
+                || !session.CompareActive)
             {
                 _lookSeal.Visible = false;
                 _lookSealLabel.Visible = false;
@@ -1539,7 +1578,7 @@ public partial class HistoryPanel : Panel, IPanel
 
             var seals = EchoSheetScope.SealsForActiveSheet(session);
             var showKnifeParent = session.IsKnifedChild && !string.IsNullOrEmpty(session.KnifeFromRecordId);
-            if (seals.Count == 0 && !showKnifeParent && !session.CompareActive)
+            if (seals.Count == 0 && !showKnifeParent)
             {
                 _lookSeal.Visible = false;
                 _lookSealLabel.Visible = false;
@@ -1548,13 +1587,11 @@ public partial class HistoryPanel : Panel, IPanel
 
             _lookSeal.Visible = true;
             _lookSealLabel.Visible = true;
-            _lookSealLabel.Text = session.CompareActive ? "Look Seal:" : "Seal:";
+            _lookSealLabel.Text = "Look Seal:";
             _lookSeal.Items.Add(new ListItem
             {
                 Key = "_",
-                Text = session.CompareActive
-                    ? "(pick Seal / version)"
-                    : "(clear: full history)",
+                Text = "(pick Seal / version)",
             });
 
             foreach (var seal in seals)
@@ -1793,6 +1830,7 @@ public partial class HistoryPanel : Panel, IPanel
             _knifeLink.Visible = false;
             _knifeLink.Text = "";
             _zip.Text = "Zip";
+            _zip.Visible = false;
             return;
         }
 
@@ -1805,8 +1843,15 @@ public partial class HistoryPanel : Panel, IPanel
         _knifeLink.Visible = true;
         _knifeLink.Text =
             $"Knife soft link · from {parentName}{cut}. "
-            + "Compare = Looking parent tip vs Working knife. Zip marries into parent.";
-        _zip.Text = "Zip ↑";
+            + "Zip · update drawing to last Seal.";
+        _zip.Text = "Zip · update drawing";
+        _zip.Visible = true;
+        // Knifed: Zip is primary — auto-open Explore so Zip is one click away.
+        if (!_exploreOpen && OooRhinoFeature.EchoBranchEnabled)
+        {
+            _exploreOpen = true;
+            ApplyCalmDisclosure();
+        }
     }
 
     private static string? StripHistoryPrefixes(string? label)
@@ -1845,7 +1890,7 @@ public partial class HistoryPanel : Panel, IPanel
 
 
 
-        ApplyLand(row.RecordId, row.Label, force, previewOnly: false);
+        TravelToRecord(row.RecordId, row.Label, previewOnly: false);
 
     }
 
@@ -3181,11 +3226,11 @@ public partial class HistoryPanel : Panel, IPanel
                 _suppressPreview = true;
                 try
                 {
-                    if (_historyTab == HistoryTabKind.Seals)
+                    if (string.IsNullOrEmpty(_sealFocusTipId))
                         _grid.DataStore = BuildSealListRows(session, history);
                     else
                     {
-                        // Moments while paused: show what we have locally (this sheet only).
+                        // Drill-in while paused: local moments for this sheet.
                         var rows = new List<HistoryRow>();
                         foreach (var e in history.Entries ?? Array.Empty<HistoryEntry>())
                         {
@@ -3363,10 +3408,9 @@ public partial class HistoryPanel : Panel, IPanel
             {
                 UpdateHistoryTabChrome();
                 List<HistoryRow> rows;
-                // Seals tab = big Seal list only. Moments tab (+ optional seal focus) = moment rows.
-                if (_historyTab == HistoryTabKind.Seals)
+                // Default = Seals list. Drill-in (_sealFocusTipId) = moments that led to that Seal.
+                if (string.IsNullOrEmpty(_sealFocusTipId))
                 {
-                    _sealFocusTipId = null;
                     rows = BuildSealListRows(session, history);
                 }
                 else
@@ -3473,8 +3517,7 @@ public partial class HistoryPanel : Panel, IPanel
                     _pendingSelectSealId = null;
                 }
                 else if (!string.IsNullOrEmpty(viewing)
-                         && (_historyTab == HistoryTabKind.Moments
-                             || !string.IsNullOrEmpty(_sealFocusTipId)))
+                         && !string.IsNullOrEmpty(_sealFocusTipId))
                     HighlightRow(viewing);
                 else if (!string.IsNullOrEmpty(_sealFocusTipId)
                          && !string.Equals(_sealFocusTipId, WorkingFocusKey, StringComparison.Ordinal))
@@ -3626,16 +3669,15 @@ public partial class HistoryPanel : Panel, IPanel
         var explore = OooRhinoFeature.EchoBranchEnabled || OooRhinoFeature.ForwardEnabled;
         var forward = OooRhinoFeature.ForwardEnabled;
         var mist = OooRhinoFeature.MistEnabled;
-        // Explore sandbox: Echo Memory or Solo ORWD. Knife/Zip stay Echo-only.
+        // Explore sandbox: Echo Memory or Solo ORWD. Knife under Explore; Zip only when knifed.
         _newExplore.Visible = explore;
         _returnToMain.Visible = explore;
         _knife.Visible = echo;
-        _zip.Visible = echo;
         // Seal names moments after ORWD Accept (and Echo milestones). Keep on for ORWD alone.
         _seal.Visible = echo || forward;
         _sealName.Visible = echo || forward;
-        _compare.Visible = echo;
-        _fork.Visible = echo;
+        _compare.Visible = echo && _moreOpen;
+        _fork.Visible = echo && _moreOpen;
         _refreshSuggest.Visible = forward;
         _suggestGrid.Visible = forward;
         _suggestHint.Visible = forward;
@@ -3671,12 +3713,16 @@ public partial class HistoryPanel : Panel, IPanel
             _returnToMain.Enabled = !TimelineFamily.IsRoot(session.TimelineId);
             if (echo)
             {
-                _zip.Enabled = !TimelineFamily.IsRoot(session.TimelineId)
+                // Zip chrome: knifed child only (block-update). Branch Merge stays under Branch panel.
+                _zip.Visible = session.IsKnifedChild;
+                _zip.Enabled = session.IsKnifedChild
                                && !BranchRegistry.IsMerged(session.ProjectId!, session.TimelineId);
                 _mergeBranch.Enabled = !TimelineFamily.IsRoot(session.TimelineId)
                                        && !BranchRegistry.IsMerged(session.ProjectId!, session.TimelineId);
             }
         }
+
+        UpdateKnifeChrome(session);
     }
 
     /// <summary>Called by live sync — refresh model dropdown/gates without reloading history.</summary>
