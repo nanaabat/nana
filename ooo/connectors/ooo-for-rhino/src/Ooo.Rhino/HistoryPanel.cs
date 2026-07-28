@@ -1481,8 +1481,12 @@ public partial class HistoryPanel : Panel, IPanel
         {
             session.CompareLookingRecordId = key;
             session.CompareLookingLabel = label;
-            RefreshHistory();
+            // Do not RefreshHistory here — GetHistory/Esi merge is the seal-switch lag.
             ApplyLand(key, label, force: true, previewOnly: true);
+            _suppressPreview = true;
+            HighlightRow(key);
+            _suppressPreview = false;
+            _pendingSelectSealId = null;
             UpdateCompareChrome(session);
             _status.Text =
                 $"Looking: {label} · Working tip held: {session.CompareWorkingLabel ?? "tip"} "
@@ -1490,8 +1494,12 @@ public partial class HistoryPanel : Panel, IPanel
             return;
         }
 
-        RefreshHistory();
+        // Land only — RefreshHistory before ApplyLand doubled Core RTT on every Seal pick.
         ApplyLand(key, label, force: true, previewOnly: true);
+        _suppressPreview = true;
+        HighlightRow(key);
+        _suppressPreview = false;
+        _pendingSelectSealId = null;
         _status.Text = $"{label} preview - right-click → Open moments / Rename";
     }
 

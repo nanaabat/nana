@@ -18,6 +18,7 @@ import {
   resolveCadApplicationLane,
   type CadApplicationLane,
 } from "@/lib/beta/cad-application-lane";
+import { requestHasOneMonthFreeOverride } from "@/lib/billing/grant-one-month-free";
 
 export type AdminApplicationKind =
   | "beta_code"
@@ -46,6 +47,8 @@ export type AdminApplicationEmail = {
   /** Accepted tester discontinued — Issue Care emails stop. */
   discontinuedAt?: string | null;
   programEndsAt?: string | null;
+  /** Admin queued/applied 1-month complimentary (free) override. */
+  oneMonthFreeOverride?: boolean;
   /** Present for head_lead rows so admin can accept/decline/provision. */
   headLeadApplicationId?: string;
   headLeadCohortId?: string | null;
@@ -154,6 +157,10 @@ export async function listAdminApplicationEmails(
     const createdAt = String(row.created_at);
     const discontinuedAt = (row.discontinued_at as string | null) ?? null;
     const programEndsAt = (row.program_ends_at as string | null) ?? null;
+    const oneMonthFreeOverride = requestHasOneMonthFreeOverride({
+      one_month_free_override: row.one_month_free_override as boolean | null,
+      admin_notes: row.admin_notes as string | null,
+    });
     const subject = `[${cadLaneLabel(cadLane)}] Beta code application · ${email}`;
     const bodyText = `New beta code application
 
@@ -165,6 +172,7 @@ Host: ${(row.intro_host_email as string | null) || "(none)"}
 Status: ${status}
 Program ends: ${programEndsAt ? formatWhen(programEndsAt) : "(n/a)"}
 Discontinued: ${discontinuedAt ? formatWhen(discontinuedAt) : "no"}
+1 month free: ${oneMonthFreeOverride ? "yes" : "no"}
 Lane: ${cadLaneLabel(cadLane)}
 
 CAD / design: ${cad || "(none)"}
@@ -182,6 +190,7 @@ Submitted: ${formatWhen(createdAt)}
       preview: [
         cad ? `CAD: ${cad}` : `Lane: ${cadLaneLabel(cadLane)}`,
         kickoff ? `Kickoff ${formatWhen(kickoff)}` : null,
+        oneMonthFreeOverride ? "1 mo free" : null,
         discontinuedAt ? "discontinued" : status,
       ]
         .filter(Boolean)
@@ -194,6 +203,7 @@ Submitted: ${formatWhen(createdAt)}
 <p><strong>Host:</strong> ${esc((row.intro_host_email as string | null) || "(none)")}</p>
 <p><strong>Status:</strong> ${esc(status)}${discontinuedAt ? " · discontinued" : ""}</p>
 <p><strong>Program ends:</strong> ${esc(programEndsAt ? formatWhen(programEndsAt) : "(n/a)")}</p>
+<p><strong>1 month free:</strong> ${oneMonthFreeOverride ? "yes" : "no"}</p>
 <p><strong>Lane:</strong> ${esc(cadLaneLabel(cadLane))}</p>
 <p><strong>CAD / design:</strong> ${esc(cad || "(none)")}</p>
 <p><strong>Versioning / sync:</strong> ${esc(versioning || "(none)")}</p>
@@ -206,6 +216,7 @@ ${other ? `<p><strong>Other tools:</strong> ${esc(other)}</p>` : ""}
       betaRequestId: String(row.id),
       discontinuedAt,
       programEndsAt,
+      oneMonthFreeOverride,
       kickoffStartsAt: kickoff,
       phone,
     });
