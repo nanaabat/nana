@@ -559,6 +559,8 @@ public static class LandService
         {
             if (obj.IsDeleted) continue;
             if (session.IsTraceGhost(obj.Id)) continue;
+            // Keep warm Seal/Moment cache sets for ~0s show/hide scrub.
+            if (SealGeometryCache.IsCacheObject(obj)) continue;
             doc.Objects.Delete(obj, quiet: true);
         }
     }
