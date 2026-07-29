@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Ooo.Client;
 using Rhino;
 
@@ -7,7 +8,7 @@ namespace Ooo.Rhino;
 
 /// <summary>
 /// Background warm of Seal / tip ground truth so left-click Land feels snappy.
-/// Never runs on EndCommand (modeling zero-lag). Idle only.
+/// Never runs on EndCommand (modeling zero-lag). Idle only — and never blocks Idle with Core RTT.
 /// </summary>
 internal static class LandWarmService
 {
@@ -78,16 +79,16 @@ internal static class LandWarmService
             try
             {
                 var resolved = IdRemapStore.ResolveRecord(projectId, recordId);
-                if (!SelfLearnService.HasRecoverableGeometry(projectId, resolved)
-                    && !SelfLearnService.HasRecoverableGeometry(projectId, recordId))
+
+                // Local ground-truth snapshot only — never Core Pull/GetResult on Idle.
+                // After-Seal path may still capture the live tip for Land recover.
+                if (string.Equals(reason, "seal", StringComparison.Ordinal)
+                    && !SelfLearnService.HasRecoverableGeometry(projectId, resolved)
+                    && !SelfLearnService.HasRecoverableGeometry(projectId, recordId)
+                    && (string.Equals(activeSession.TimelineHead, recordId, StringComparison.Ordinal)
+                        || string.Equals(activeSession.TimelineHead, resolved, StringComparison.Ordinal)))
                 {
-                    // Only snapshot the live canvas when this id is the Working tip.
-                    // Older Seal rows must not capture today's geometry as their truth.
-                    if (string.Equals(activeSession.TimelineHead, recordId, StringComparison.Ordinal)
-                        || string.Equals(activeSession.TimelineHead, resolved, StringComparison.Ordinal))
-                    {
-                        SelfLearnService.CaptureGroundTruth(activeDoc, activeSession, client, resolved);
-                    }
+                    SelfLearnService.CaptureGroundTruth(activeDoc, activeSession, client, resolved);
                 }
 
                 // Best-effort Core pool presence (background). Failures stay local-only Land.
@@ -98,11 +99,26 @@ internal static class LandWarmService
                     _ = OfflineGapGuards.EnsurePoolCompleteForLandAsync(client, projectId, resolved);
                 }
 
-                // Prefetch pull-configuration for every Seal tip (Idle):
-                // - with local recover → layers/appearance ready without click-time Core
-                // - without local recover → geometry pull ready for zero-RTT Land
+                // Prefetch pull-configuration OFF the UI thread.
+                // Idle used to call LandPullCache.Prefetch → PullConfiguration.GetResult() and
+                // freeze Rhino (and feel like the whole PC hung) after the first Move.
                 if (!CoreWatchService.IsCoreDown && !activeSession.AccessPaused)
-                    LandPullCache.Prefetch(client, activeSession, resolved);
+                {
+                    var warmClient = client;
+                    var warmSession = activeSession;
+                    var warmResolved = resolved;
+                    _ = Task.Run(() =>
+                    {
+                        try
+                        {
+                            LandPullCache.Prefetch(warmClient, warmSession, warmResolved);
+                        }
+                        catch (Exception ex)
+                        {
+                            OooLog.Debug($"OOO Land pull warm skipped: {ex.Message}");
+                        }
+                    });
+                }
 
                 OooLog.Debug($"OOO Land warm ({reason}): {BranchService.ShortRecordId(resolved)}");
             }

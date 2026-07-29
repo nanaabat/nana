@@ -66,7 +66,7 @@ internal static class CoreSyncService
                             OooLog.Debug(
                                 $"OOO sync ({reason}): pull cursor={pull.Cursor ?? "none"} "
                                 + $"push accepted={push.AcceptedRecordIds.Length}");
-                            HistoryPanelHost.RefreshAll();
+                            HistoryPanelHost.RefreshAfterCaptureFlush();
                         }));
                     }
                 }
