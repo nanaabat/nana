@@ -194,7 +194,13 @@ public partial class HistoryPanel : Panel, IPanel
     {
         Text = "● Seals",
         ToolTip =
-            "Named Seals (+ Working). Click a Seal to open its moments and preview geometry. ↑↓ scrub · ← Back.",
+            "Named Seals (+ Working). Hover to preview (~0s when warm) · click to travel · → Open moments.",
+    };
+    private readonly Button _tabMoments = new()
+    {
+        Text = "Moments",
+        ToolTip =
+            "Full capture log on this sheet. Hover to preview · click to travel back.",
     };
     private readonly Button _backSeals = new()
     {
@@ -413,7 +419,7 @@ public partial class HistoryPanel : Panel, IPanel
         {
             // Kept for ToolTip/source text; not shown in the calm default stack.
             Text = OooRhinoFeature.LandEnabled
-                ? "Vault = many sheets. Hover to preview · click to travel back · → opens moments · Ctrl+Alt+S to Seal."
+                ? "Vault = many sheets. Seals | Moments · hover ~0s when warm · click to travel · Ctrl+Alt+S to Seal."
                 : "Vault = many sheets. This sheet's story as you work.",
             TextColor = Colors.Gray,
             Visible = false,
@@ -488,7 +494,8 @@ public partial class HistoryPanel : Panel, IPanel
             }
         };
         _autoSeal.Click += (_, _) => OnAutoSeal();
-        _tabSeals.Click += (_, _) => CloseSealOpen();
+        _tabSeals.Click += (_, _) => SetHistoryTab(HistoryTabKind.Seals);
+        _tabMoments.Click += (_, _) => SetHistoryTab(HistoryTabKind.Moments);
         _backSeals.Click += (_, _) => CloseSealOpen();
         _compare.Click += (_, _) => OnCompareToggle();
         _compareWorking.Click += (_, _) => OnCompareBackToWorking();
@@ -721,7 +728,7 @@ public partial class HistoryPanel : Panel, IPanel
             Orientation = Orientation.Horizontal,
             Spacing = 6,
             VerticalContentAlignment = VerticalAlignment.Center,
-            Items = { _tabSeals, _backSeals },
+            Items = { _tabSeals, _tabMoments, _backSeals },
         };
 
         var title = new Label
@@ -901,15 +908,9 @@ public partial class HistoryPanel : Panel, IPanel
             return;
         }
 
-        // Seals list hover: peek tip geometry only (do not open moments).
-        var label = row.Kind == HistoryRowKind.Working
-            ? "Working (unsealed)"
-            : (_historyTab == HistoryTabKind.Seals
-               && string.IsNullOrEmpty(_sealFocusTipId)
-               && row.Kind == HistoryRowKind.Seal
-                ? LookingLabelFor(session, row.RecordId, row.Label)
-                : row.Label);
-        TravelToRecord(row.RecordId, label, previewOnly: true);
+        // Hover / ↑↓: cache-only peek so moving between Seals stays ~0s (no cold Land wait).
+        var label = RowTravelLabel(session, row);
+        TravelToRecord(row.RecordId, label, previewOnly: true, cacheOnly: true);
         _hoverPreviewRecordId = row.RecordId;
         if (fromHover
             && _historyTab == HistoryTabKind.Seals
@@ -920,6 +921,17 @@ public partial class HistoryPanel : Panel, IPanel
                 ? "Working tip preview - click to travel · → Open moments"
                 : $"{label} preview - click to travel · → Open moments / Rename";
         }
+    }
+
+    private string RowTravelLabel(DocumentSession session, HistoryRow row)
+    {
+        if (row.Kind == HistoryRowKind.Working)
+            return "Working (unsealed)";
+        if (_historyTab == HistoryTabKind.Seals
+            && string.IsNullOrEmpty(_sealFocusTipId)
+            && row.Kind == HistoryRowKind.Seal)
+            return LookingLabelFor(session, row.RecordId, row.Label);
+        return row.Label;
     }
 
     private void CommitHistoryRow(HistoryRow row)
@@ -963,14 +975,8 @@ public partial class HistoryPanel : Panel, IPanel
             return;
         }
 
-        var label = row.Kind == HistoryRowKind.Working
-            ? "Working (unsealed)"
-            : (_historyTab == HistoryTabKind.Seals
-               && string.IsNullOrEmpty(_sealFocusTipId)
-               && row.Kind == HistoryRowKind.Seal
-                ? LookingLabelFor(session, row.RecordId, row.Label)
-                : row.Label);
-        TravelToRecord(row.RecordId, label, previewOnly: false);
+        var label = RowTravelLabel(session, row);
+        TravelToRecord(row.RecordId, label, previewOnly: false, cacheOnly: false);
         _hoverPreviewRecordId = row.RecordId;
         _status.Text = $"Traveled to {label} - model from here, or hover another Seal/Moment to peek.";
     }
@@ -1151,11 +1157,31 @@ public partial class HistoryPanel : Panel, IPanel
 
     private void SetHistoryTab(HistoryTabKind tab)
     {
-        _historyTab = HistoryTabKind.Seals;
+        var leavingSpan = !string.IsNullOrEmpty(_sealFocusTipId);
+        _historyTab = tab;
+        // Moments = full capture log. Seals tab click always returns to the Seal list.
         _sealFocusTipId = null;
+        if (leavingSpan)
+        {
+            var session = DocumentSession.ForDocument(_docSerial);
+            var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+            ResumeWorkingCapture(session);
+            if (doc is not null
+                && !string.IsNullOrEmpty(session.TimelineHead)
+                && SealGeometryCache.Has(session.ProjectId ?? "", session.TimelineHead!))
+            {
+                SealGeometryCache.TryActivate(doc, session, session.TimelineHead!, out _);
+            }
+            else if (doc is not null)
+            {
+                SealGeometryCache.RestoreWorking(doc, session);
+            }
+        }
         UpdateHistoryTabChrome();
         RefreshHistory();
-        _status.Text = "Seals · hover to preview · click to travel · → Open moments";
+        _status.Text = tab == HistoryTabKind.Moments
+            ? "Moments · full capture log · hover to preview (~0s warm) · click to travel"
+            : "Seals · hover to preview (~0s warm) · click to travel · → Open moments";
     }
 
     private void CloseSealOpen()
@@ -1177,14 +1203,15 @@ public partial class HistoryPanel : Panel, IPanel
             SealGeometryCache.RestoreWorking(doc, session);
         }
         RefreshHistory();
-        _status.Text = "Seals · hover to preview · click to travel · → Open moments";
+        _status.Text = "Seals · hover to preview (~0s warm) · click to travel · → Open moments";
     }
 
     private void UpdateHistoryTabChrome()
     {
         var open = !string.IsNullOrEmpty(_sealFocusTipId);
-        _tabSeals.Text = open ? "Seals" : "● Seals";
-        if (open)
+        _tabSeals.Text = _historyTab == HistoryTabKind.Seals && !open ? "● Seals" : "Seals";
+        _tabMoments.Text = _historyTab == HistoryTabKind.Moments ? "● Moments" : "Moments";
+        if (open && _historyTab == HistoryTabKind.Seals)
         {
             var session = DocumentSession.ForDocument(_docSerial);
             var name = _sealFocusTipId == WorkingFocusKey
@@ -1211,7 +1238,7 @@ public partial class HistoryPanel : Panel, IPanel
 
         var isWorking = row.Kind == HistoryRowKind.Working;
         _sealFocusTipId = isWorking ? WorkingFocusKey : row.RecordId;
-        // Drill-in stays under Seals chrome (breadcrumb ← Seals · name). No Moments peer tab.
+        // Drill-in under Seals chrome (breadcrumb ← Seals · name). Moments tab stays available.
         _historyTab = HistoryTabKind.Seals;
         UpdateHistoryTabChrome();
 
@@ -1221,7 +1248,8 @@ public partial class HistoryPanel : Panel, IPanel
         var label = isWorking
             ? "Working (unsealed)"
             : LookingLabelFor(session, row.RecordId, row.Label);
-        TravelToRecord(landId, label, previewOnly: true);
+        // Opening a span: prefer warm swap; fall back to cold Land once so the tip is cached.
+        TravelToRecord(landId, label, previewOnly: true, cacheOnly: false);
 
         var gridCount = (_grid.DataStore as System.Collections.ICollection)?.Count ?? 0;
         _status.Text = isWorking
@@ -1229,13 +1257,17 @@ public partial class HistoryPanel : Panel, IPanel
             : $"← Seals · {label} · {gridCount} moments · hover to preview · click to travel";
     }
 
-    /// <summary>Prefer SealGeometryCache show/hide; else Land then promote into cache.</summary>
-    private void TravelToRecord(string recordId, string label, bool previewOnly)
+    /// <summary>
+    /// Prefer SealGeometryCache show/hide (~0s). Cold Land only when <paramref name="cacheOnly"/> is false.
+    /// Hover / ↑↓ scrub use cacheOnly so moving between Seals never waits on rebuild.
+    /// </summary>
+    private void TravelToRecord(string recordId, string label, bool previewOnly, bool cacheOnly = false)
     {
         var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
         var session = DocumentSession.ForDocument(_docSerial);
         if (doc is null || string.IsNullOrEmpty(session.ProjectId))
         {
+            if (cacheOnly) return;
             ApplyLand(recordId, label, force: true, previewOnly);
             return;
         }
@@ -1257,6 +1289,18 @@ public partial class HistoryPanel : Panel, IPanel
             _suppressPreview = true;
             HighlightRow(recordId);
             _suppressPreview = false;
+            return;
+        }
+
+        // Not warm yet: never cold-Land on hover/scrub (that was the Seal-to-Seal wait).
+        if (cacheOnly)
+        {
+            session.ViewingRecordId = recordId;
+            var plugin = OooRhinoPlugin.Instance;
+            if (plugin.Client is not null)
+                LandWarmService.ScheduleSealTips(doc, session, plugin.Client, new[] { recordId });
+            _status.Text =
+                $"{label} · warming for ~0s scrub - click to travel now (first Land fills cache)";
             return;
         }
 
@@ -1630,7 +1674,7 @@ public partial class HistoryPanel : Panel, IPanel
             _historyTab = HistoryTabKind.Seals;
             UpdateHistoryTabChrome();
             RefreshHistory();
-            _status.Text = "Seals · hover to preview · click to travel · → Open moments";
+            _status.Text = "Seals · hover to preview (~0s warm) · click to travel · → Open moments";
             return;
         }
 
@@ -1658,9 +1702,9 @@ public partial class HistoryPanel : Panel, IPanel
             return;
         }
 
-        TravelToRecord(key, label, previewOnly: true);
+        TravelToRecord(key, label, previewOnly: true, cacheOnly: false);
         _pendingSelectSealId = null;
-        _status.Text = $"{label} · hover to preview · click to travel";
+        _status.Text = $"{label} · hover to preview (~0s warm) · click to travel";
     }
 
     private static string LookingLabelFor(DocumentSession session, string recordId, string? fallback)
@@ -3531,8 +3575,9 @@ public partial class HistoryPanel : Panel, IPanel
             {
                 UpdateHistoryTabChrome();
                 List<HistoryRow> rows;
-                // Default = Seals list. Drill-in (_sealFocusTipId) = moments that led to that Seal.
-                if (string.IsNullOrEmpty(_sealFocusTipId))
+                // Seals tab list = named Seals. Moments tab = full capture log.
+                // Drill-in (_sealFocusTipId) = moments that led to that Seal.
+                if (_historyTab == HistoryTabKind.Seals && string.IsNullOrEmpty(_sealFocusTipId))
                 {
                     rows = BuildSealListRows(session, history);
                 }
@@ -3640,7 +3685,8 @@ public partial class HistoryPanel : Panel, IPanel
                     _pendingSelectSealId = null;
                 }
                 else if (!string.IsNullOrEmpty(viewing)
-                         && !string.IsNullOrEmpty(_sealFocusTipId))
+                         && (_historyTab == HistoryTabKind.Moments
+                             || !string.IsNullOrEmpty(_sealFocusTipId)))
                     HighlightRow(viewing);
                 else if (!string.IsNullOrEmpty(_sealFocusTipId)
                          && !string.Equals(_sealFocusTipId, WorkingFocusKey, StringComparison.Ordinal))

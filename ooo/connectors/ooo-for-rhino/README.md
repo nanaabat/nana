@@ -27,7 +27,7 @@ cd C:\Users\nanaa\OneDrive\Desktop\nana\ooo
 5. Move / Rotate / Scale objects — history grows
 6. **Refresh** — count matches API
 
-History travel: **hover** a Seal or Moment to preview · **click** to travel back in time · **→** / right-click **Open moments** for the span.
+History travel: **Seals | Moments** tabs · **hover** to preview (~0s when warm; no cold rebuild) · **click** to travel back · **→** / right-click **Open moments** for a Seal span.
 
 See [docs/mvp1a-live-test-prep.md](../../docs/mvp1a-live-test-prep.md) for the full 1A gate.
 
