@@ -36,6 +36,11 @@ import {
 } from "@/lib/email/send-beta-agreement-email";
 import { sendBetaRejectionEmail } from "@/lib/email/send-beta-rejection-email";
 import { isResendConfigured } from "@/lib/email/resend";
+import {
+  applyOneMonthFreeOverrideToInvite,
+  grantOneMonthFreeForBetaRequest,
+  requestHasOneMonthFreeOverride,
+} from "@/lib/billing/grant-one-month-free";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -63,12 +68,13 @@ export async function POST(request: Request, context: RouteContext) {
     action !== "discontinue" &&
     action !== "continue" &&
     action !== "send_report_prompt" &&
-    action !== "send_weekly_checkin"
+    action !== "send_weekly_checkin" &&
+    action !== "grant_one_month_free"
   ) {
     return jsonError(request, 400, {
       code: "invalid_action",
       message:
-        'action must be "accept", "reject", "send_agreement", "resend_agreement", "resend_onboarding", "resend_invite", "discontinue", "continue", "send_report_prompt", or "send_weekly_checkin"',
+        'action must be "accept", "reject", "send_agreement", "resend_agreement", "resend_onboarding", "resend_invite", "discontinue", "continue", "send_report_prompt", "send_weekly_checkin", or "grant_one_month_free"',
     });
   }
 
@@ -163,6 +169,40 @@ export async function POST(request: Request, context: RouteContext) {
     }
     const updated = await getBetaCodeRequestById(id);
     return jsonOk(request, { ok: true, request: updated, continued: true });
+  }
+
+  if (action === "grant_one_month_free") {
+    const result = await grantOneMonthFreeForBetaRequest({
+      requestId: id,
+      adminEmail: admin.email,
+    });
+    if (!result.ok) {
+      const status =
+        result.reason === "not_found"
+          ? 404
+          : result.reason === "rejected"
+            ? 409
+            : 502;
+      return jsonError(request, status, {
+        code: result.reason,
+        message:
+          result.reason === "rejected"
+            ? "Cannot grant free access on a rejected application."
+            : result.reason === "not_found"
+              ? "Request not found"
+              : result.detail || "Could not grant 1 month free.",
+      });
+    }
+    const updated = await getBetaCodeRequestById(id);
+    return jsonOk(request, {
+      ok: true,
+      request: updated,
+      one_month_free: true,
+      path: result.path,
+      invite_code: result.invite_code ?? null,
+      current_period_end: result.current_period_end ?? null,
+      already: Boolean(result.already),
+    });
   }
 
   if (action === "resend_onboarding") {
@@ -431,6 +471,20 @@ export async function POST(request: Request, context: RouteContext) {
   }
 
   const invite = claimed.invite;
+
+  if (requestHasOneMonthFreeOverride(betaRequest)) {
+    const applied = await applyOneMonthFreeOverrideToInvite({
+      inviteId: invite.id,
+      email: betaRequest.email,
+      adminEmail: admin.email,
+    });
+    if (!applied.ok) {
+      console.error(
+        "[admin/beta-requests] one_month_free apply failed",
+        applied.reason,
+      );
+    }
+  }
 
   const emailResult = await sendBetaInviteEmail({
     to: betaRequest.email,

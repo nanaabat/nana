@@ -16,6 +16,14 @@ import {
   markAboutToStartSent,
 } from "@/lib/beta/test-station";
 import { notifyTesterNextSessions } from "@/lib/beta/notify-next-test-sessions";
+import {
+  etDayMeetingBounds,
+  etYesterdayDateStr,
+  isPreAgreementMiss,
+  resolveApplicantMeetingStage,
+  sendMissedMeetingRebookForApplicant,
+  sendStageAwarePostMeetingThanks,
+} from "@/lib/beta/post-meeting-followup";
 import { sendPretestForTesterDay } from "@/lib/beta/test-station-ops";
 import { sendBetaZoomReminderSms } from "@/lib/sms/send-sms";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
@@ -51,6 +59,12 @@ export type MeetingReminderRunSummary = {
   postMeetingReports: number;
   postMeetingSkipped: number;
   postMeetingErrors: number;
+  postMeetingThanks: number;
+  postMeetingThanksSkipped: number;
+  postMeetingThanksErrors: number;
+  missedMeetingRebooks: number;
+  missedMeetingSkipped: number;
+  missedMeetingErrors: number;
   nextSessionEmails: number;
   nextSessionErrors: number;
   pretestSent: number;
@@ -74,6 +88,8 @@ type BookingReminderRow = {
   pre_meeting_reminder_sent_at?: string | null;
   five_min_reminder_sent_at?: string | null;
   post_meeting_report_sent_at?: string | null;
+  post_meeting_thanks_sent_at?: string | null;
+  missed_meeting_rebook_sent_at?: string | null;
 };
 
 async function lookupApplicantName(
@@ -116,6 +132,8 @@ function hostNotifyEmails(hostEmail: string | null | undefined): string[] {
  * Day-of Zoom reminders for confirmed meetings (applicant + host),
  * ~1 hour and ~5 min pre-meeting Zoom emails (applicant + host),
  * post-meeting testing report prompts,
+ * end-of-day thank-you by applicant stage,
+ * missed kickoff rebook (pre-agreement, day after),
  * testing-station morning packs from 7 AM ET,
  * and ~30-min testing-window Zoom nudges.
  */
@@ -141,6 +159,12 @@ export async function runMeetingReminderCron(
     postMeetingReports: 0,
     postMeetingSkipped: 0,
     postMeetingErrors: 0,
+    postMeetingThanks: 0,
+    postMeetingThanksSkipped: 0,
+    postMeetingThanksErrors: 0,
+    missedMeetingRebooks: 0,
+    missedMeetingSkipped: 0,
+    missedMeetingErrors: 0,
     nextSessionEmails: 0,
     nextSessionErrors: 0,
     pretestSent: 0,
@@ -591,6 +615,155 @@ export async function runMeetingReminderCron(
         .eq("id", row.id);
       if (markErr && !/post_meeting_report_sent_at/i.test(markErr.message)) {
         console.error("[meeting-reminders] mark post-report sent", markErr.message);
+      }
+    }
+  }
+
+  // --- 2d) End-of-day thank-you for meetings that ended today (any stage) ---
+  if (parts.hour === 21) {
+    const { startIso, endIso } = etDayMeetingBounds(parts.dateStr);
+    const { data: todayEnded, error: thanksErr } = await admin
+      .from("beta_intro_bookings")
+      .select(
+        "id, booking_kind, starts_at, ends_at, applicant_email, host_email, status, post_meeting_thanks_sent_at",
+      )
+      .eq("status", "confirmed")
+      .gte("ends_at", startIso)
+      .lt("ends_at", endIso)
+      .limit(200);
+
+    if (thanksErr && !/post_meeting_thanks_sent_at/i.test(thanksErr.message)) {
+      console.error("[meeting-reminders] thanks list", thanksErr.message);
+    }
+
+    let thanksRows = (todayEnded ?? []) as BookingReminderRow[];
+    if (thanksErr && /post_meeting_thanks_sent_at|ends_at/i.test(thanksErr.message)) {
+      thanksRows = [];
+    }
+
+    for (const row of thanksRows) {
+      if (row.post_meeting_thanks_sent_at) {
+        summary.postMeetingThanksSkipped += 1;
+        continue;
+      }
+      if (String(row.booking_kind || "") === "ops_block") {
+        summary.postMeetingThanksSkipped += 1;
+        continue;
+      }
+
+      const applicantEmail = String(row.applicant_email || "")
+        .trim()
+        .toLowerCase();
+      if (
+        !applicantEmail ||
+        applicantEmail.endsWith("@tryesi.internal") ||
+        applicantEmail === "unavailable@tryesi.com"
+      ) {
+        summary.postMeetingThanksSkipped += 1;
+        continue;
+      }
+
+      const { name } = await lookupApplicantName(admin, applicantEmail);
+      const sent = await sendStageAwarePostMeetingThanks({
+        email: applicantEmail,
+        name,
+        now,
+      });
+      if (!sent.ok) {
+        summary.postMeetingThanksErrors += 1;
+        console.error(
+          "[meeting-reminders] thanks failed",
+          applicantEmail,
+          sent.reason,
+        );
+        continue;
+      }
+      summary.postMeetingThanks += 1;
+
+      const { error: markErr } = await admin
+        .from("beta_intro_bookings")
+        .update({ post_meeting_thanks_sent_at: now.toISOString() })
+        .eq("id", row.id);
+      if (markErr && !/post_meeting_thanks_sent_at/i.test(markErr.message)) {
+        console.error("[meeting-reminders] mark thanks sent", markErr.message);
+      }
+    }
+  }
+
+  // --- 2e) Missed meeting rebook: yesterday's intros still pre-agreement ---
+  if (parts.hour === 21) {
+    const yesterday = etYesterdayDateStr(now);
+    const { startIso, endIso } = etDayMeetingBounds(yesterday);
+    const { data: missedRows, error: missedErr } = await admin
+      .from("beta_intro_bookings")
+      .select(
+        "id, booking_kind, starts_at, ends_at, applicant_email, host_email, status, missed_meeting_rebook_sent_at",
+      )
+      .eq("status", "confirmed")
+      .in("booking_kind", ["intro"])
+      .gte("ends_at", startIso)
+      .lt("ends_at", endIso)
+      .limit(200);
+
+    if (missedErr && !/missed_meeting_rebook_sent_at/i.test(missedErr.message)) {
+      console.error("[meeting-reminders] missed list", missedErr.message);
+    }
+
+    let rows = (missedRows ?? []) as BookingReminderRow[];
+    if (
+      missedErr &&
+      /missed_meeting_rebook_sent_at|ends_at/i.test(missedErr.message)
+    ) {
+      rows = [];
+    }
+
+    for (const row of rows) {
+      if (row.missed_meeting_rebook_sent_at) {
+        summary.missedMeetingSkipped += 1;
+        continue;
+      }
+
+      const applicantEmail = String(row.applicant_email || "")
+        .trim()
+        .toLowerCase();
+      if (!applicantEmail || applicantEmail.endsWith("@tryesi.internal")) {
+        summary.missedMeetingSkipped += 1;
+        continue;
+      }
+
+      const stage = await resolveApplicantMeetingStage(applicantEmail);
+      if (!isPreAgreementMiss(stage)) {
+        summary.missedMeetingSkipped += 1;
+        // Mark so we do not re-evaluate forever after they progress.
+        await admin
+          .from("beta_intro_bookings")
+          .update({ missed_meeting_rebook_sent_at: now.toISOString() })
+          .eq("id", row.id);
+        continue;
+      }
+
+      const sent = await sendMissedMeetingRebookForApplicant({
+        email: applicantEmail,
+        name: stage.name,
+        now,
+      });
+      if (!sent.ok) {
+        summary.missedMeetingErrors += 1;
+        console.error(
+          "[meeting-reminders] missed rebook failed",
+          applicantEmail,
+          sent.reason,
+        );
+        continue;
+      }
+      summary.missedMeetingRebooks += 1;
+
+      const { error: markErr } = await admin
+        .from("beta_intro_bookings")
+        .update({ missed_meeting_rebook_sent_at: now.toISOString() })
+        .eq("id", row.id);
+      if (markErr && !/missed_meeting_rebook_sent_at/i.test(markErr.message)) {
+        console.error("[meeting-reminders] mark missed rebook", markErr.message);
       }
     }
   }

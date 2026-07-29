@@ -126,14 +126,32 @@ public static class MergeBackService
         session.HistoryPreviewActive = false;
         session.ClearKnifeSoftLink();
 
+        // Drop prior Seal cache for this vault — Zip tip is a new married head.
+        SealGeometryCache.InvalidateVault(session.ProjectId, doc);
+
         session.SuppressCapture = true;
         session.MaterialCaptureSuspended = true;
         try
         {
-            // HARD LOCK: Zip / Marriage updates Core + soft link only. Never rebuild canvas.
-            GeometryLock.KeepUserGeometryAfterHistoryMove(doc, session, client, "Zip / marriage");
+            // Zip = explicit travel (block-update feel): drawing shows the married tip
+            // (child's last Seal / folded head).
+            var land = LandService.ApplySpatial(
+                doc, session, client, newHead, force: true, previewOnly: false);
+            if (land.Ok)
+                SealGeometryCache.PromoteFromViewport(doc, session, newHead);
+            else
+                GeometryLock.KeepUserGeometryAfterHistoryMove(doc, session, client, "Zip / marriage");
+
             MaterialCaptureService.SeedBaselinesFromRecord(
                 session, client, session.ProjectId!, parentTimeline, newHead);
+
+            EsiPlatformClient.EmitFireAndForget("zip.updated_to_seal", new System.Collections.Generic.Dictionary<string, object>
+            {
+                ["vault_id"] = session.ProjectId ?? "",
+                ["record_id"] = newHead ?? "",
+                ["was_knife"] = wasKnife,
+                ["moments_folded"] = branchOnly,
+            });
         }
         finally
         {
