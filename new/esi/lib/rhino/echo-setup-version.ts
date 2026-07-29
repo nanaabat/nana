@@ -1,6 +1,6 @@
 /** Bump when EchoSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
-/** Seal+Moment first UI, ~0s Seal scrub, Zip block-update, Ctrl+Alt+S */
-export const ECHO_SETUP_VERSION = "1.6.0";
+/** 1.6.1: stop Move freeze (no Idle Core Prefetch / no per-edit viewport / deferred History refresh) */
+export const ECHO_SETUP_VERSION = "1.6.1";
 
 export const ECHO_SETUP_INSTALL_METHOD = "registry-first" as const;
 
