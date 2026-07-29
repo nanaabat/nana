@@ -10,15 +10,17 @@ using Rhino.UI;
 namespace Ooo.Rhino;
 
 /// <summary>
-/// Register Echo command aliases + default Seal hotkey (Ctrl+Alt+S on Rhino 8+).
-/// Claim shortcut only when free; never overwrite user remaps. Ctrl+S stays Save.
+/// Register Echo command aliases + default hotkeys (Rhino 8+).
+/// Claim shortcuts only when free; never overwrite user remaps. Ctrl+S stays Save.
 /// Rhino 7: aliases only — ShortcutKeySettings APIs used here are Rhino 8+.
 /// </summary>
 internal static class EchoHotkeys
 {
-    private const string ClaimFlag = "echo-hotkeys-claimed-v1.txt";
+    private const string ClaimFlag = "echo-hotkeys-claimed-v2.txt";
     private const string SealMacro = "_OooSeal";
     private const string ZipMacro = "_OooMergeBranch";
+    private const string ConnectMacro = "_OooConnect";
+    private const string ShowHistoryMacro = "_OooShowHistory";
 
     internal static void RegisterDefaults()
     {
@@ -26,37 +28,45 @@ internal static class EchoHotkeys
         {
             TryAddAlias("Seal", SealMacro);
             TryAddAlias("Zip", ZipMacro);
+            TryAddAlias("Connect", ConnectMacro);
+            TryAddAlias("ShowHistory", ShowHistoryMacro);
+            // Short History alias opens the panel (OooHistory stays the CLI dump).
+            TryAddAlias("History", ShowHistoryMacro);
 
 #if RHINO7
             // R7 RhinoCommon lacks KeyboardKey / ShortcutKeySettings helpers used below.
             return;
 #else
-            // First-load claim only.
+            // Connect + ShowHistory: claim whenever free (safe for users who already have v1 Seal claim).
+            if (TryClaimChord(KeyboardKey.C, ModifierKey.Control | ModifierKey.Alt, ConnectMacro, "Ctrl+Alt+C"))
+                OooLog.Info("OOO: Connect hotkey Ctrl+Alt+C registered.");
+            if (TryClaimChord(KeyboardKey.H, ModifierKey.Control | ModifierKey.Alt, ShowHistoryMacro, "Ctrl+Alt+H"))
+                OooLog.Info("OOO: ShowHistory hotkey Ctrl+Alt+H registered.");
+
+            // Seal Ctrl+Alt+S: first-load claim only (never steal after user remaps).
             var flag = OooLocalStore.PathFor(ClaimFlag);
             if (File.Exists(flag)) return;
 
-            if (TryClaimCtrlAltS(SealMacro))
+            var claimed = new System.Collections.Generic.List<string>();
+            if (TryClaimChord(KeyboardKey.S, ModifierKey.Control | ModifierKey.Alt, SealMacro, "Ctrl+Alt+S"))
             {
-                try
-                {
-                    Directory.CreateDirectory(Path.GetDirectoryName(flag)!);
-                    File.WriteAllText(flag, "Ctrl+Alt+S=_OooSeal\n");
-                }
-                catch
-                {
-                    // alias still registered
-                }
+                claimed.Add("Ctrl+Alt+S=_OooSeal");
                 OooLog.Info("OOO: Seal hotkey Ctrl+Alt+S registered (Save stays Ctrl+S).");
             }
             else
             {
-                try
-                {
-                    Directory.CreateDirectory(Path.GetDirectoryName(flag)!);
-                    File.WriteAllText(flag, "Ctrl+Alt+S=skipped-already-bound\n");
-                }
-                catch { /* ignore */ }
+                claimed.Add("Ctrl+Alt+S=skipped-already-bound");
                 OooLog.Debug("OOO: Ctrl+Alt+S already bound — left user shortcut alone.");
+            }
+
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(flag)!);
+                File.WriteAllText(flag, string.Join("\n", claimed) + "\n");
+            }
+            catch
+            {
+                // aliases still registered
             }
 #endif
         }
@@ -80,16 +90,18 @@ internal static class EchoHotkeys
     }
 
 #if !RHINO7
-    private static bool TryClaimCtrlAltS(string macro)
+    private static bool TryClaimChord(
+        KeyboardKey key,
+        ModifierKey mods,
+        string macro,
+        string chordLabel)
     {
         try
         {
-            var key = KeyboardKey.S;
-            var mods = ModifierKey.Control | ModifierKey.Alt;
             if (!ShortcutKeySettings.IsAcceptableKeyCombo(key, mods))
                 return false;
 
-            // Leave alone if another macro already owns Ctrl+Alt+S.
+            // Leave alone if another macro already owns this chord.
             try
             {
                 var shortcuts = ShortcutKeySettings.GetShortcuts();
@@ -97,18 +109,15 @@ internal static class EchoHotkeys
                 {
                     foreach (var sc in shortcuts)
                     {
-                        // Best-effort: string form often includes Ctrl+Alt+S.
                         var label = sc.ToString() ?? "";
-                        if (label.IndexOf("Ctrl", StringComparison.OrdinalIgnoreCase) < 0) continue;
-                        if (label.IndexOf("Alt", StringComparison.OrdinalIgnoreCase) < 0) continue;
-                        if (label.IndexOf("+S", StringComparison.OrdinalIgnoreCase) < 0
-                            && !label.EndsWith("S", StringComparison.OrdinalIgnoreCase))
-                            continue;
+                        if (!LabelLooksLikeChord(label, chordLabel)) continue;
                         var existingMacro = "";
                         try { existingMacro = sc.Macro ?? ""; } catch { /* older API */ }
-                        if (!string.IsNullOrWhiteSpace(existingMacro)
-                            && !IsOurSealMacro(existingMacro))
+                        if (!string.IsNullOrWhiteSpace(existingMacro))
+                        {
+                            // Ours or someone else's — do not overwrite either way.
                             return false;
+                        }
                     }
                 }
             }
@@ -122,17 +131,51 @@ internal static class EchoHotkeys
         }
         catch (Exception ex)
         {
-            OooLog.Debug($"OOO Ctrl+Alt+S claim failed: {ex.Message}");
+            OooLog.Debug($"OOO {chordLabel} claim failed: {ex.Message}");
             return false;
         }
     }
 
-    private static bool IsOurSealMacro(string macro)
+    private static bool LabelLooksLikeChord(string label, string chordLabel)
     {
-        var m = (macro ?? "").Trim();
-        return string.Equals(m, "_OooSeal", StringComparison.OrdinalIgnoreCase)
-               || string.Equals(m, "OooSeal", StringComparison.OrdinalIgnoreCase)
-               || string.Equals(m, "Seal", StringComparison.OrdinalIgnoreCase);
+        // chordLabel like "Ctrl+Alt+S"
+        var parts = chordLabel.Split('+');
+        if (parts.Length < 2) return false;
+        var key = parts[^1];
+        foreach (var part in parts)
+        {
+            if (label.IndexOf(part, StringComparison.OrdinalIgnoreCase) < 0)
+                return false;
+        }
+        // Avoid matching Ctrl+Alt+Shift+S when we want Ctrl+Alt+S.
+        if (parts.Length == 2
+            && label.IndexOf("Shift", StringComparison.OrdinalIgnoreCase) >= 0)
+            return false;
+        if (parts.Length == 3
+            && !parts.Any(p => p.Equals("Shift", StringComparison.OrdinalIgnoreCase))
+            && label.IndexOf("Shift", StringComparison.OrdinalIgnoreCase) >= 0)
+            return false;
+        return label.IndexOf("+" + key, StringComparison.OrdinalIgnoreCase) >= 0
+               || label.EndsWith(key, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsOurMacro(string existing, string ours)
+    {
+        var a = (existing ?? "").Trim().TrimStart('_');
+        var b = (ours ?? "").Trim().TrimStart('_');
+        if (string.Equals(a, b, StringComparison.OrdinalIgnoreCase)) return true;
+        // Aliases that resolve to the same command.
+        if (string.Equals(b, "OooSeal", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(a, "Seal", StringComparison.OrdinalIgnoreCase))
+            return true;
+        if (string.Equals(b, "OooConnect", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(a, "Connect", StringComparison.OrdinalIgnoreCase))
+            return true;
+        if (string.Equals(b, "OooShowHistory", StringComparison.OrdinalIgnoreCase)
+            && (string.Equals(a, "ShowHistory", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(a, "History", StringComparison.OrdinalIgnoreCase)))
+            return true;
+        return false;
     }
 #endif
 }

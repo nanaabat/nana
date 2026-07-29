@@ -109,7 +109,8 @@ public class OooRhinoPlugin : PlugIn
                 : "Mode: MVP 1A (Land off).");
             EchoHotkeys.RegisterDefaults();
             OooLog.Debug(
-                "Commands: OooConnect, OooHistory, OooSeal (Ctrl+Alt+S / Seal), OooKnife, Zip, OooLand, OooRecover.");
+                "Commands: OooConnect (Connect / Ctrl+Alt+C), OooShowHistory (History / Ctrl+Alt+H), "
+                + "OooSeal (Ctrl+Alt+S / Seal), OooKnife, Zip, OooLand, OooRecover.");
             if (OooRhinoFeature.ForwardEnabled)
                 OooLog.Debug("ORWD: ON");
             if (OooRhinoFeature.TraceEnabled)
