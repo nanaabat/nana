@@ -6,16 +6,33 @@ namespace Ooo.Rhino;
 /// <summary>
 /// Hard lock: Seal / Knife / Fork / Time Machine merge modes never rebuild canvas.
 /// SoftSeal / Seal capture ground truth only (Idle) and must never Land or mutate the doc.
-/// Explicit History travel (Seal/Moment scrub, Land here, Return to latest, Compare Looking)
-/// may call Land. Zip is also explicit travel: after marry, parent updates to the child's last Seal
-/// (Rhino block-update feel).
+/// Scrub (hover, ↑↓, open Seal span, Look Seal outside Compare) is cache/warm only —
+/// never cold Land and never Transform/Replace Working tip geometry.
+/// Explicit travel may Land: click travel, Land here, Return to latest, Compare Looking,
+/// Zip (marry + update drawing to the child's last Seal — Rhino block-update feel).
+/// Scrub may hide Working (visibility) and Transform only tagged SealGeometryCache objects.
 /// </summary>
 internal static class GeometryLock
 {
     internal const string Rule =
         "Seal, Knife, Fork, StayOnMain, BranchMerge, and BranchExplore never rebuild "
-        + "the canvas. Geometry stays as the user left it. Land only on explicit travel "
-        + "(Seal/Moment scrub, Land here, Zip update-to-last-Seal).";
+        + "the canvas. Geometry stays as the user left it. Scrub (hover/↑↓/open Seal) "
+        + "never cold Lands and never Transforms Working — only warm cache duplicates. "
+        + "Land only on explicit travel (click, Land here, Compare Looking, Zip).";
+
+    /// <summary>Pure policy checks for OooSelfTest.</summary>
+    internal static bool SelfTestHardLockPolicy()
+    {
+        // Working must never be mutable for scrub; cache objects may.
+        if (SealGeometryCache.MayMutateGeometryForScrub(false)) return false;
+        if (!SealGeometryCache.MayMutateGeometryForScrub(true)) return false;
+        if (Rule.IndexOf("never rebuild", StringComparison.OrdinalIgnoreCase) < 0) return false;
+        if (Rule.IndexOf("never Transforms Working", StringComparison.OrdinalIgnoreCase) < 0)
+            return false;
+        if (Rule.IndexOf("never cold Lands", StringComparison.OrdinalIgnoreCase) < 0)
+            return false;
+        return SealGeometryCache.SelfTestHardLockPolicy();
+    }
 
     /// <summary>
     /// True when the Working tip is this record and we are not previewing an older moment.
