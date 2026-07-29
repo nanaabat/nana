@@ -27,7 +27,7 @@ cd C:\Users\nanaa\OneDrive\Desktop\nana\ooo
 5. Move / Rotate / Scale objects — history grows
 6. **Refresh** — count matches API
 
-History travel: **Seals | Moments** tabs · **hover** to preview (~0s when warm; no cold rebuild) · **click** to travel back · **→** / right-click **Open moments** for a Seal span.
+History travel: **Seals | Moments** tabs · **hover / ↑↓** preview via warm cache (A) or transform scrub (B) — never cold-rebuilds while scrubbing · **Enter / click** travels · background Idle warm is cancellable if you jump tips · **HistoryGo** (`Ctrl+Alt+G`) focuses the Switcher (`S`/`M` tabs) · **→** opens a Seal span. Warm cache is stripped on Save (`.3dm` stays light).
 
 See [docs/mvp1a-live-test-prep.md](../../docs/mvp1a-live-test-prep.md) for the full 1A gate.
 
@@ -85,6 +85,7 @@ Example: [examples/vault-anchor-config.json](../../examples/vault-anchor-config.
 | `OooVaults` | Yes | List Esi-linked vaults and open one in this document |
 | `OooRecover` | Yes | Recover crash / unsaved sessions from this PC's journal |
 | `OooShowHistory` | Yes | Open History panel (`History` / `ShowHistory` / `Ctrl+Alt+H`) |
+| `OooHistoryGo` | Yes | Focus History Switcher (`HistoryGo` / `Ctrl+Alt+G`; then `S`/`M` · ↑↓ · Enter) |
 | `OooHistory` | Yes | Print history to command line |
 | `OooLand` | 1B only | Restore spatial transforms |
 | `OooSeal` | — | Name the tip (`Seal` / `Ctrl+Alt+S`) |

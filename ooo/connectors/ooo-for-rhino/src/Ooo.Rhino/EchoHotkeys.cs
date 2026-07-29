@@ -21,6 +21,7 @@ internal static class EchoHotkeys
     private const string ZipMacro = "_OooMergeBranch";
     private const string ConnectMacro = "_OooConnect";
     private const string ShowHistoryMacro = "_OooShowHistory";
+    private const string HistoryGoMacro = "_OooHistoryGo";
 
     internal static void RegisterDefaults()
     {
@@ -32,16 +33,19 @@ internal static class EchoHotkeys
             TryAddAlias("ShowHistory", ShowHistoryMacro);
             // Short History alias opens the panel (OooHistory stays the CLI dump).
             TryAddAlias("History", ShowHistoryMacro);
+            TryAddAlias("HistoryGo", HistoryGoMacro);
 
 #if RHINO7
             // R7 RhinoCommon lacks KeyboardKey / ShortcutKeySettings helpers used below.
             return;
 #else
-            // Connect + ShowHistory: claim whenever free (safe for users who already have v1 Seal claim).
+            // Connect + ShowHistory + HistoryGo: claim whenever free.
             if (TryClaimChord(KeyboardKey.C, ModifierKey.Control | ModifierKey.Alt, ConnectMacro, "Ctrl+Alt+C"))
                 OooLog.Info("OOO: Connect hotkey Ctrl+Alt+C registered.");
             if (TryClaimChord(KeyboardKey.H, ModifierKey.Control | ModifierKey.Alt, ShowHistoryMacro, "Ctrl+Alt+H"))
                 OooLog.Info("OOO: ShowHistory hotkey Ctrl+Alt+H registered.");
+            if (TryClaimChord(KeyboardKey.G, ModifierKey.Control | ModifierKey.Alt, HistoryGoMacro, "Ctrl+Alt+G"))
+                OooLog.Info("OOO: HistoryGo Switcher hotkey Ctrl+Alt+G registered.");
 
             // Seal Ctrl+Alt+S: first-load claim only (never steal after user remaps).
             var flag = OooLocalStore.PathFor(ClaimFlag);
@@ -174,6 +178,9 @@ internal static class EchoHotkeys
         if (string.Equals(b, "OooShowHistory", StringComparison.OrdinalIgnoreCase)
             && (string.Equals(a, "ShowHistory", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(a, "History", StringComparison.OrdinalIgnoreCase)))
+            return true;
+        if (string.Equals(b, "OooHistoryGo", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(a, "HistoryGo", StringComparison.OrdinalIgnoreCase))
             return true;
         return false;
     }
