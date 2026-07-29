@@ -1,5 +1,6 @@
 import { WorkspaceHeader } from "./WorkspaceHeader";
 import { WorkspaceRail } from "./WorkspaceRail";
+import { WorkspaceFrame } from "./WorkspaceFrame";
 import { DashboardRail } from "./DashboardRail";
 import { AdminFolderRail } from "./AdminFolderRail";
 import { LoungeFolderRail } from "./LoungeFolderRail";
@@ -118,22 +119,19 @@ export function AppShell({
   }
 
   return (
-    <div className={`esi-workspace esi-workspace--${chromeMode}`}>
-      {rail}
-      <div className="esi-workspace__main">
-        <WorkspaceHeader
-          eyebrow={eyebrow}
-          title={pageTitle}
-          primaryAction={primaryAction}
-          secondaryAction={secondaryAction}
-          tabs={sectionTabs}
-          tabsLabel={sectionTabsLabel}
-          hidden={folder || chromeMode === "beta"}
-        />
-        <main className="esi-workspace__content" role="main">
-          <div className="esi-workspace__canvas">{children}</div>
-        </main>
-      </div>
-    </div>
+    <WorkspaceFrame chromeMode={chromeMode} rail={rail}>
+      <WorkspaceHeader
+        eyebrow={eyebrow}
+        title={pageTitle}
+        primaryAction={primaryAction}
+        secondaryAction={secondaryAction}
+        tabs={sectionTabs}
+        tabsLabel={sectionTabsLabel}
+        hidden={folder || chromeMode === "beta"}
+      />
+      <main className="esi-workspace__content" role="main">
+        <div className="esi-workspace__canvas">{children}</div>
+      </main>
+    </WorkspaceFrame>
   );
 }
