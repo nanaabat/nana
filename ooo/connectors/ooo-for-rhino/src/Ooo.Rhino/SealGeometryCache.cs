@@ -317,7 +317,7 @@ internal static class SealGeometryCache
                         var geo = obj.Geometry?.Duplicate();
                         if (geo is null) return false;
                         geo.Transform(delta);
-                        if (!doc.Objects.Replace(id, geo))
+                        if (!doc.Objects.Replace(obj, geo))
                             return false;
                         obj = doc.Objects.FindId(id);
                         if (obj is null) return false;

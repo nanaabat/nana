@@ -145,7 +145,7 @@ internal static class EchoHotkeys
         // chordLabel like "Ctrl+Alt+S"
         var parts = chordLabel.Split('+');
         if (parts.Length < 2) return false;
-        var key = parts[^1];
+        var key = parts[parts.Length - 1];
         foreach (var part in parts)
         {
             if (label.IndexOf(part, StringComparison.OrdinalIgnoreCase) < 0)
