@@ -28,7 +28,7 @@ internal static class SealGeometryCache
     private static string? _activeKey;
     private static HashSet<Guid>? _parkedWorking;
 
-    private sealed class CacheSet
+    internal sealed class CacheSet
     {
         public HashSet<Guid> Guids { get; } = new();
         public Dictionary<Guid, string> NodeByGuid { get; } = new();
@@ -42,7 +42,7 @@ internal static class SealGeometryCache
     {
         public string VaultId { get; }
         public string RecordId { get; }
-        public CacheSet Set { get; } = new();
+        internal CacheSet Set { get; } = new();
         public int Count => Set.Guids.Count;
 
         public BuildBuffer(string vaultId, string recordId)
