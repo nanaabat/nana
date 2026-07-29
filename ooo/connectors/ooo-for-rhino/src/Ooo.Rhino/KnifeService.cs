@@ -125,9 +125,12 @@ internal static class KnifeService
         if (!TryLaunchRhino(childPath))
             return KnifeResult.Fail("Child sheet saved, but could not launch a new Rhino window. Open it manually.");
 
+        // Parent canvas stays put (hard lock). Drop parent Seal cache so Zip rebuilds cleanly later.
+        SealGeometryCache.InvalidateVault(session.ProjectId, parentDoc);
+
         RhinoApp.WriteLine(
             $"OOO Knife: \"{suggested}\" ({knifeId}) · child sheet: {childPath} · same vault {session.ProjectId}. "
-            + "Soft link until Zip (Merge ↑). Parent sheet stays on Working tip.");
+            + "Soft link until Zip. Parent sheet stays on Working tip.");
 
         EsiPlatformClient.EmitFireAndForget("echo.knife", new System.Collections.Generic.Dictionary<string, object>
         {

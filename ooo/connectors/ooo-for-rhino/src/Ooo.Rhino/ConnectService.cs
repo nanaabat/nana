@@ -259,6 +259,10 @@ public static class ConnectService
         session.Actor = Environment.UserName;
         session.LandedRecordId = null;
         session.ViewingRecordId = null;
+        // Drop Seal show/hide cache when (re)binding a vault or switching sheets.
+        if (switchingAway && !string.IsNullOrWhiteSpace(priorProjectId))
+            SealGeometryCache.InvalidateVault(priorProjectId, doc);
+        SealGeometryCache.InvalidateVault(projectId, doc);
         // NewSheet is never a branch: always bind Working on main (same vault, fresh sheet).
         // Same-vault NewSheet used to keep a prior explore/knife TimelineId and look like a fork.
         if (bindAsNewSheet || switchingAway)
