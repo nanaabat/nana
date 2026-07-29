@@ -1,15 +1,18 @@
 using System;
-using System.IO;
-using System.Linq;
 using Rhino;
 using Rhino.ApplicationSettings;
+#if !RHINO7
+using System.IO;
+using System.Linq;
 using Rhino.UI;
+#endif
 
 namespace Ooo.Rhino;
 
 /// <summary>
-/// Register Echo command aliases + default Seal hotkey (Ctrl+Alt+S).
+/// Register Echo command aliases + default Seal hotkey (Ctrl+Alt+S on Rhino 8+).
 /// Claim shortcut only when free; never overwrite user remaps. Ctrl+S stays Save.
+/// Rhino 7: aliases only — ShortcutKeySettings APIs used here are Rhino 8+.
 /// </summary>
 internal static class EchoHotkeys
 {
@@ -24,6 +27,10 @@ internal static class EchoHotkeys
             TryAddAlias("Seal", SealMacro);
             TryAddAlias("Zip", ZipMacro);
 
+#if RHINO7
+            // R7 RhinoCommon lacks KeyboardKey / ShortcutKeySettings helpers used below.
+            return;
+#else
             // First-load claim only.
             var flag = OooLocalStore.PathFor(ClaimFlag);
             if (File.Exists(flag)) return;
@@ -51,6 +58,7 @@ internal static class EchoHotkeys
                 catch { /* ignore */ }
                 OooLog.Debug("OOO: Ctrl+Alt+S already bound — left user shortcut alone.");
             }
+#endif
         }
         catch (Exception ex)
         {
@@ -71,6 +79,7 @@ internal static class EchoHotkeys
         }
     }
 
+#if !RHINO7
     private static bool TryClaimCtrlAltS(string macro)
     {
         try
@@ -125,4 +134,5 @@ internal static class EchoHotkeys
                || string.Equals(m, "OooSeal", StringComparison.OrdinalIgnoreCase)
                || string.Equals(m, "Seal", StringComparison.OrdinalIgnoreCase);
     }
+#endif
 }
