@@ -1302,8 +1302,9 @@ public partial class HistoryPanel : Panel, IPanel
         var label = isWorking
             ? "Working (unsealed)"
             : LookingLabelFor(session, row.RecordId, row.Label);
-        // Opening a span: prefer warm swap; fall back to cold Land once so the tip is cached.
-        TravelToRecord(landId, label, previewOnly: true, cacheOnly: false);
+        // HARD LOCK: opening a Seal/Working span is scrub navigation — cache/warm only.
+        // Never cold Land here (that misplaced tip geometry between Seals). Click travels.
+        TravelToRecord(landId, label, previewOnly: true, cacheOnly: true);
 
         var gridCount = (_grid.DataStore as System.Collections.ICollection)?.Count ?? 0;
         _status.Text = isWorking
@@ -1787,7 +1788,8 @@ public partial class HistoryPanel : Panel, IPanel
         {
             session.CompareLookingRecordId = key;
             session.CompareLookingLabel = label;
-            TravelToRecord(key, label, previewOnly: true);
+            // Compare Looking is explicit travel — may cold Land Looking layer.
+            TravelToRecord(key, label, previewOnly: true, cacheOnly: false);
             _pendingSelectSealId = null;
             UpdateCompareChrome(session);
             _status.Text =
@@ -1795,7 +1797,8 @@ public partial class HistoryPanel : Panel, IPanel
             return;
         }
 
-        TravelToRecord(key, label, previewOnly: true, cacheOnly: false);
+        // HARD LOCK: Look Seal outside Compare is scrub — cache/warm only, never cold Land.
+        TravelToRecord(key, label, previewOnly: true, cacheOnly: true);
         _pendingSelectSealId = null;
         _status.Text = $"{label} · hover to preview (~0s warm) · click to travel";
     }
