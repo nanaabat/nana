@@ -127,6 +127,8 @@ internal static class SoftSealService
                 doc, session, OooRhinoPlugin.Instance.Client, recordId);
             LandWarmService.ScheduleAfterSeal(
                 doc, session, OooRhinoPlugin.Instance.Client, recordId);
+            // A: start Idle-sliced hidden cache build so scrub is ~0s before first click.
+            SealWarmQueue.Enqueue(doc, session, recordId, SealWarmQueue.Priority.AfterSeal);
             // Seal is not journal-flushed - schedule Chronicle still for this tip record.
             ViewportIdleService.ScheduleAfterFlush(
                 doc.RuntimeSerialNumber,
