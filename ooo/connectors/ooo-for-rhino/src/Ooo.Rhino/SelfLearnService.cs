@@ -212,6 +212,11 @@ internal static class SelfLearnService
         }
     }
 
+    /// <summary>Session or disk ground-truth snapshot for Seal warm / transform scrub.</summary>
+    internal static bool TryGetRecordSnapshot(
+        DocumentSession session, string projectId, string recordId, out RecordSnapshot snap) =>
+        TryGetSnapshot(session, projectId, recordId, out snap);
+
     private static bool TryGetSnapshot(
         DocumentSession session, string projectId, string recordId, out RecordSnapshot snap)
     {

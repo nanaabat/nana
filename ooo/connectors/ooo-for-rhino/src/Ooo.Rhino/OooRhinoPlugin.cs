@@ -52,6 +52,7 @@ public class OooRhinoPlugin : PlugIn
             CaptureService.Initialize();
             MaterialCaptureService.Initialize();
             RhinoDoc.EndOpenDocument += OnEndOpenDocument;
+            RhinoDoc.BeginSaveDocument += OnBeginSaveDocument;
             RhinoDoc.EndSaveDocument += OnEndSaveDocument;
             RhinoDoc.CloseDocument += OnCloseDocument;
             // Defer UI/panel + Esi background services until Rhino finishes plugin loading.
@@ -110,6 +111,7 @@ public class OooRhinoPlugin : PlugIn
             EchoHotkeys.RegisterDefaults();
             OooLog.Debug(
                 "Commands: OooConnect (Connect / Ctrl+Alt+C), OooShowHistory (History / Ctrl+Alt+H), "
+                + "OooHistoryGo (HistoryGo / Ctrl+Alt+G · S/M · ↑↓ · Enter), "
                 + "OooSeal (Ctrl+Alt+S / Seal), OooKnife, Zip, OooLand, OooRecover.");
             if (OooRhinoFeature.ForwardEnabled)
                 OooLog.Debug("ORWD: ON");
@@ -126,6 +128,14 @@ public class OooRhinoPlugin : PlugIn
     {
         ConnectService.TryAutoConnectOnOpen(e.Document);
         CrashRecoveryService.TryPromptRecoverUntitled(e.Document);
+    }
+
+    private void OnBeginSaveDocument(object? sender, DocumentSaveEventArgs e)
+    {
+        // Keep .3dm light: strip hidden Seal/Moment warm cache before write.
+        if (e.Document is null) return;
+        try { SealGeometryCache.StripForSave(e.Document); }
+        catch (Exception ex) { OooLog.Debug($"OOO Seal cache strip on save: {ex.Message}"); }
     }
 
     private void OnEndSaveDocument(object? sender, DocumentSaveEventArgs e)
@@ -155,6 +165,7 @@ public class OooRhinoPlugin : PlugIn
         CoreWatchService.Stop();
         OfflineGapGuards.ReleaseInstanceLock();
         RhinoDoc.EndOpenDocument -= OnEndOpenDocument;
+        RhinoDoc.BeginSaveDocument -= OnBeginSaveDocument;
         RhinoDoc.EndSaveDocument -= OnEndSaveDocument;
         RhinoDoc.CloseDocument -= OnCloseDocument;
         CaptureService.Shutdown();
