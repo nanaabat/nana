@@ -212,7 +212,13 @@ internal static class SealGeometryCache
     }
 
     /// <summary>
-    /// B path: when content hashes match the active cache (or Working), transform in place — no rebuild.
+    /// Hard lock: scrub may Transform/Replace only tagged cache objects — never Working geometry.
+    /// </summary>
+    internal static bool MayMutateGeometryForScrub(bool isCacheObject) => isCacheObject;
+
+    /// <summary>
+    /// B path: when content hashes match the <b>active cache set</b>, transform those hidden/active
+    /// cache objects in place. Never touches Working (geometry hard lock).
     /// </summary>
     internal static bool TryTransformScrub(
         RhinoDoc doc,
@@ -230,7 +236,8 @@ internal static class SealGeometryCache
         var sw = Stopwatch.StartNew();
         var vaultId = session.ProjectId!;
 
-        // Prefer transforming the active cache set; else Working tracked objects.
+        // HARD LOCK: only transform an existing SealGeometryCache set.
+        // Transforming Working in place used to misplace tip geometry during scrub.
         CacheSet? sourceSet = null;
         string? sourceKey = null;
         lock (Gate)
@@ -241,30 +248,15 @@ internal static class SealGeometryCache
                 sourceKey = _activeKey;
             }
         }
+        if (sourceSet is null || sourceSet.Guids.Count == 0)
+            return false;
 
         var nodeToGuid = new Dictionary<string, Guid>(StringComparer.Ordinal);
         var hashByNode = new Dictionary<string, string>(StringComparer.Ordinal);
-
-        if (sourceSet is not null)
-        {
-            foreach (var kvp in sourceSet.GuidByNode)
-                nodeToGuid[kvp.Key] = kvp.Value;
-            foreach (var kvp in sourceSet.HashByNode)
-                hashByNode[kvp.Key] = kvp.Value;
-        }
-        else
-        {
-            foreach (var id in session.TrackedObjectIds.ToList())
-            {
-                var obj = doc.Objects.FindId(id);
-                if (obj is null || obj.IsDeleted || IsCacheObject(obj)) continue;
-                if (!session.TryGetObject(id, out var st) || string.IsNullOrEmpty(st.NodeId)) continue;
-                nodeToGuid[st.NodeId!] = id;
-                if (session.TryGetGeomShape(st.NodeId!, out var h) && !string.IsNullOrEmpty(h))
-                    hashByNode[st.NodeId!] = h;
-            }
-            if (nodeToGuid.Count == 0) return false;
-        }
+        foreach (var kvp in sourceSet.GuidByNode)
+            nodeToGuid[kvp.Key] = kvp.Value;
+        foreach (var kvp in sourceSet.HashByNode)
+            hashByNode[kvp.Key] = kvp.Value;
 
         // Every target alive node must exist with the same content hash.
         foreach (var kvp in target.Alive)
@@ -280,23 +272,18 @@ internal static class SealGeometryCache
 
         try
         {
-            if (sourceSet is null)
-                ParkWorkingIfNeeded(doc, session);
-            else
-                ParkWorkingIfNeeded(doc, session);
+            // Keep Working parked/hidden; only mutate cache objects below.
+            ParkWorkingIfNeeded(doc, session);
 
-            // Hide nodes not in target (from source cache).
-            if (sourceSet is not null)
+            foreach (var kvp in sourceSet.GuidByNode)
             {
-                foreach (var kvp in sourceSet.GuidByNode)
-                {
-                    if (target.Alive.ContainsKey(kvp.Key)) continue;
-                    var obj = doc.Objects.FindId(kvp.Value);
-                    if (obj is null || obj.IsDeleted) continue;
-                    var attrs = obj.Attributes.Duplicate();
-                    attrs.Visible = false;
-                    doc.Objects.ModifyAttributes(obj, attrs, quiet: true);
-                }
+                if (target.Alive.ContainsKey(kvp.Key)) continue;
+                var hideObj = doc.Objects.FindId(kvp.Value);
+                if (hideObj is null || hideObj.IsDeleted) continue;
+                if (!IsCacheObject(hideObj)) continue; // never hide/mutate Working here
+                var hideAttrs = hideObj.Attributes.Duplicate();
+                hideAttrs.Visible = false;
+                doc.Objects.ModifyAttributes(hideObj, hideAttrs, quiet: true);
             }
 
             var newSet = new CacheSet();
@@ -307,6 +294,13 @@ internal static class SealGeometryCache
                 var id = nodeToGuid[nodeId];
                 var obj = doc.Objects.FindId(id);
                 if (obj is null || obj.IsDeleted) return false;
+                // Refuse if this guid is not a cache object (Working protection).
+                if (!MayMutateGeometryForScrub(IsCacheObject(obj)))
+                {
+                    OooLog.Debug(
+                        $"OOO transform scrub refused Working object {id} (geometry hard lock)");
+                    return false;
+                }
 
                 if (want.Matrix is { Length: 16 })
                 {
@@ -352,9 +346,6 @@ internal static class SealGeometryCache
                     ByKey.Remove(sourceKey);
                 ByKey[key] = newSet;
                 _activeKey = key;
-                // Working objects were retagged as this cache set (same as PromoteFromViewport).
-                if (sourceSet is null)
-                    _parkedWorking = null;
                 TouchLruUnlocked(key);
                 EvictOverflowUnlocked(doc, keepKey: key);
             }
@@ -380,6 +371,15 @@ internal static class SealGeometryCache
             OooLog.Debug($"OOO Seal transform scrub failed: {ex.Message}");
             return false;
         }
+    }
+
+    /// <summary>Pure policy checks for OooSelfTest (no RhinoDoc required).</summary>
+    internal static bool SelfTestHardLockPolicy()
+    {
+        if (MayMutateGeometryForScrub(isCacheObject: false)) return false;
+        if (!MayMutateGeometryForScrub(isCacheObject: true)) return false;
+        // Warm path marker: cache user strings must be recognized.
+        return !string.IsNullOrEmpty(UserKey) && !string.IsNullOrEmpty(MarkerKey);
     }
 
     private static void ApplySessionLandFlags(DocumentSession session, string recordId)

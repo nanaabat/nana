@@ -773,6 +773,14 @@ public class OooSelfTestCommand : Command
             results.Add(("offline status: local-only detects journaled id",
                 OfflineQueueStatus.IsLocalOnlyRecord("vault_status_selftest", "rec_local_abc"),
                 "rec_local_*"));
+
+            // ---- Geometry hard lock (Seal + Seal/Moment scrub) ----
+            results.Add(("geometry hard lock: scrub never mutates Working",
+                GeometryLock.SelfTestHardLockPolicy(),
+                GeometryLock.Rule));
+            results.Add(("geometry hard lock: SealGeometryCache scrub policy",
+                SealGeometryCache.SelfTestHardLockPolicy(),
+                "cache-only transform; warm adds hidden only"));
         }
         catch (Exception ex)
         {
