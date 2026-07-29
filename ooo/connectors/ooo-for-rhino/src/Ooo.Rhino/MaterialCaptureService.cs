@@ -229,6 +229,9 @@ public static class MaterialCaptureService
             if (obj is null || obj.IsDeleted) continue;
 
             var baseline = AppearanceState.PreAppearanceBaseline(doc, obj);
+            // Birth layer must land on the timeline even when it matches the object's current layer
+            // (PreAppearanceBaseline includes that layer, so Diff would otherwise skip it).
+            baseline.Remove(AppearanceState.Layer);
             var now = AppearanceState.Snapshot(obj);
             var emitted = false;
 

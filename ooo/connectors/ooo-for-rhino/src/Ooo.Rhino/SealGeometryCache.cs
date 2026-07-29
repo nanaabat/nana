@@ -189,6 +189,7 @@ internal static class SealGeometryCache
 
             lock (Gate) _activeKey = key;
             ApplySessionLandFlags(session, recordId);
+            ScrubAppearance.ApplyForRecord(doc, session, recordId, set.GuidByNode);
 
             doc.Views.Redraw();
             sw.Stop();
@@ -351,6 +352,7 @@ internal static class SealGeometryCache
             }
 
             ApplySessionLandFlags(session, recordId);
+            ScrubAppearance.ApplyForRecord(doc, session, recordId, newSet.GuidByNode);
             doc.Views.Redraw();
             sw.Stop();
             elapsedMs = sw.ElapsedMilliseconds;

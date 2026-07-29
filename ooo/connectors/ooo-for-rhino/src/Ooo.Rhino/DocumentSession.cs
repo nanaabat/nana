@@ -85,7 +85,14 @@ public sealed class DocumentSession
     {
         PastEditBaseRecordId = null;
         PastEditBaseLabel = null;
+        PendingPastEditMode = null;
     }
+
+    /// <summary>
+    /// Explicit Time Machine choice from StayOnMain / BranchMerge / BranchExplore commands.
+    /// Null = no auto popup; past edits append to Working tip.
+    /// </summary>
+    public BranchService.PastEditMode? PendingPastEditMode { get; set; }
     /// <summary>Short status line for History panel / offline guards (not persisted).</summary>
     public string? StatusHint { get; set; }
 

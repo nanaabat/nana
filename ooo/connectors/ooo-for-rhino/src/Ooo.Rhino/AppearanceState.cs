@@ -371,8 +371,8 @@ public static class AppearanceState
     }
 
     /// <summary>
-    /// Attributes for geometry pool blobs: geometry-only storage. Appearance (color/material) is owned by
-    /// the timeline — baking live attrs into pool blobs made every Land bleed the latest look backward.
+    /// Attributes for geometry pool blobs: geometry-only storage. Appearance (color/material/layer) is owned by
+    /// the timeline — baking live attrs into pool blobs made every Land/scrub bleed the latest look backward.
     /// </summary>
     public static ObjectAttributes ForGeometryPool(ObjectAttributes? source)
     {
@@ -381,6 +381,8 @@ public static class AppearanceState
         attrs.ColorSource = ObjectColorSource.ColorFromObject;
         attrs.MaterialIndex = -1;
         attrs.MaterialSource = ObjectMaterialSource.MaterialFromObject;
+        // Neutral layer — Seal/Moment scrub restores membership via ScrubAppearance / Land.
+        attrs.LayerIndex = 0;
         return attrs;
     }
 

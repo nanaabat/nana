@@ -345,26 +345,9 @@ public static class CaptureService
                 return;
             }
 
-            // Past-edit: defer off EndCommand so StayOnMain / BranchMerge / BranchExplore
-            // show as Rhino command-line options on Idle (GetOption inside EndCommand vanishes).
-            var clientForPast = OooRhinoPlugin.Instance.Client!;
-            if (BranchService.IsEditingPast(session, clientForPast))
-            {
-                QueuePastEditBatch(
-                    doc, session, commandName, moves, creates, createdGuids, revivedGuids,
-                    removedNodeIds, removedGuids, materials, modifies, labels);
-                return;
-            }
-
-            // Tip / after Seal: drop sticky so this edit appends as Working.
-            if (session.HistoryPreviewActive)
-            {
-                session.HistoryPreviewActive = false;
-                session.LandedRecordId = null;
-                session.LandedRecordLabel = null;
-                session.ClearPastEditBase();
-            }
-
+            // Past-edit: no Idle GetOption popup. SubmitBatch → ResolveWriteTarget uses
+            // PendingPastEditMode when StayOnMain / BranchMerge / BranchExplore was typed;
+            // otherwise tip-appends (Time Machine off until Seal/Moments are solid).
             var recorded = SubmitBatch(
                 doc, session, commandName, moves, creates, createdGuids, revivedGuids,
                 removedNodeIds, removedGuids, materials, modifies, labels);
@@ -387,66 +370,6 @@ public static class CaptureService
             if (session.CommandCaptureDepth > 0)
                 session.CommandCaptureDepth--;
         }
-    }
-
-    private static void QueuePastEditBatch(
-        RhinoDoc doc,
-        DocumentSession session,
-        string commandName,
-        List<RecordBuilder.SpatialMovePayload> moves,
-        List<RecordBuilder.SpatialCreatePayload> creates,
-        List<Guid> createdGuids,
-        List<Guid> revivedGuids,
-        List<string> removedNodeIds,
-        List<Guid> removedGuids,
-        List<RecordBuilder.MaterialChangePayload> materials,
-        List<RecordBuilder.GeometryModifyPayload> modifies,
-        List<string> labels)
-    {
-        if (_pendingPastEdit is not null)
-        {
-            RhinoApp.WriteLine(
-                "OOO: finish the Time Machine choice first (StayOnMain / BranchMerge / BranchExplore).");
-            return;
-        }
-
-        var baseId = BranchService.ResolvePastEditBase(session, session.TimelineHead) ?? "";
-        _pendingPastEdit = new PendingPastEditBatch
-        {
-            DocSerial = doc.RuntimeSerialNumber,
-            CommandName = commandName,
-            LandedRecordId = session.LandedRecordId ?? baseId,
-            LandedRecordLabel = session.LandedRecordLabel ?? session.PastEditBaseLabel,
-            PastEditBaseRecordId = session.PastEditBaseRecordId ?? baseId,
-            PastEditBaseLabel = session.PastEditBaseLabel ?? session.LandedRecordLabel,
-            HistoryPreviewActive = true,
-            Moves = moves,
-            Creates = creates,
-            CreatedGuids = createdGuids,
-            RevivedGuids = revivedGuids,
-            RemovedNodeIds = removedNodeIds,
-            RemovedGuids = removedGuids,
-            Materials = materials,
-            Modifies = modifies,
-            Labels = labels,
-        };
-
-        // Pin sticky base across the Idle hop.
-        if (!string.IsNullOrEmpty(baseId))
-        {
-            session.LandedRecordId = baseId;
-            session.SetPastEditBase(baseId, session.LandedRecordLabel ?? session.PastEditBaseLabel);
-            session.HistoryPreviewActive = true;
-        }
-
-        if (!_pastEditIdleHooked)
-        {
-            _pastEditIdleHooked = true;
-            RhinoApp.Idle += OnIdleFlushPastEdit;
-        }
-
-        RhinoApp.WriteLine(
-            "OOO: Time Machine ready - choose StayOnMain / BranchMerge / BranchExplore in the command line.");
     }
 
     private static void OnIdleFlushPastEdit(object? sender, EventArgs e)

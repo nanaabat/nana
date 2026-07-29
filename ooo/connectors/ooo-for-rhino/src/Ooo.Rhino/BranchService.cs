@@ -3,16 +3,23 @@ using Ooo.Client;
 using Rhino;
 using Rhino.Input;
 using Rhino.Input.Custom;
+// GetOption popup removed — StayOnMain / BranchMerge / BranchExplore are typed commands.
 
 namespace Ooo.Rhino;
 
 /// <summary>
 /// Time Machine branching - parent-relative at every generation depth.
-/// Past-edit prompt is command-line GetOption (StayOnMain / BranchMerge / BranchExplore).
+/// Human gate is typed commands (StayOnMain / BranchMerge / BranchExplore) — no auto GetOption popup.
 /// Sticky PastEditBase is Land / preview-Land only - never ViewingRecordId alone.
 /// </summary>
 public static class BranchService
 {
+    /// <summary>Policy string for OooSelfTest — Time Machine is command-gated.</summary>
+    public const string RuleNoAutoPopup =
+        "Time Machine: no auto StayOnMain/BranchMerge/BranchExplore popup. "
+        + "Travel to Seal/Moment, type StayOnMain | BranchMerge/Join | BranchExplore/MakeBranch, then edit. "
+        + "Without an armed command, past edits append to Working tip.";
+
     public enum PastEditMode
     {
         None,
@@ -129,6 +136,7 @@ public static class BranchService
         session.HistoryPreviewActive = false;
         session.LandedRecordId = null;
         session.LandedRecordLabel = null;
+        session.PendingPastEditMode = null;
         session.ClearPastEditBase();
         if (!string.IsNullOrEmpty(session.TimelineHead))
             session.ViewingRecordId = session.TimelineHead;
@@ -220,21 +228,20 @@ public static class BranchService
 
         if (laterCount == 0)
         {
+            session.PendingPastEditMode = null;
             RhinoApp.WriteLine($"OOO: recording from \"{forkLabel}\" on {parentLabel}.");
             return new WriteTarget(activeTimeline, landed!, PastEditMode.None, landed!, null, activeTimeline);
         }
 
-        RhinoApp.WriteLine(
-            $"OOO Time Machine: edit from \"{forkLabel}\" ({laterCount} later on {parentLabel}). "
-            + "Choose StayOnMain, BranchMerge, or BranchExplore.");
-
-        var choice = PromptPastEdit(forkLabel, laterCount, parentLabel);
-        if (choice is null)
+        // Human gate: typed StayOnMain / BranchMerge / BranchExplore only — no auto popup.
+        var choice = session.PendingPastEditMode;
+        session.PendingPastEditMode = null;
+        if (choice is null || choice == PastEditMode.None)
         {
-            // HARD LOCK: cancel never sticky-loops. Record onto Working tip; no re-prompt.
             ClearPastEditSticky(session);
             RhinoApp.WriteLine(
-                "OOO: Time Machine cancelled - recording onto Working tip (no branch).");
+                $"OOO: edit from \"{forkLabel}\" → Working tip (Time Machine off). "
+                + "To branch later: travel to a Seal/Moment, then StayOnMain / BranchMerge / BranchExplore / MakeBranch / Join, then edit.");
             return new WriteTarget(
                 activeTimeline,
                 head ?? landed ?? string.Empty,
@@ -305,48 +312,6 @@ public static class BranchService
 
             default:
                 return new WriteTarget(activeTimeline, head ?? landed ?? "", PastEditMode.None, landed!, null, activeTimeline);
-        }
-    }
-
-    /// <summary>
-    /// Command-line options only (Rhino GetOption). No modal mid-model.
-    /// Called from Idle after EndCommand so the prompt does not vanish.
-    /// </summary>
-    private static PastEditMode? PromptPastEdit(string forkLabel, int laterCount, string parentLabel)
-        => PromptPastEditGetOption(forkLabel, laterCount, parentLabel);
-
-    private static PastEditMode? PromptPastEditGetOption(string forkLabel, int laterCount, string parentLabel)
-    {
-        var go = new GetOption();
-        go.AcceptNothing(false);
-
-        var optStayParent = go.AddOption("StayOnParent");
-        var optStayMain = go.AddOption("StayOnMain");
-        var optMerge = go.AddOption("BranchMerge");
-        var optExplore = go.AddOption("BranchExplore");
-
-        go.SetCommandPrompt(
-            $"OOO Time Machine: \"{forkLabel}\" ({laterCount} later on {parentLabel}). "
-            + "StayOnParent / StayOnMain | BranchMerge | BranchExplore (Esc=cancel)");
-
-        while (true)
-        {
-            var result = go.Get();
-            if (result == GetResult.Cancel)
-                return null;
-            if (result != GetResult.Option)
-                continue;
-
-            var idx = go.Option().Index;
-            var name = go.Option().EnglishName ?? "";
-            if (idx == optStayParent || idx == optStayMain
-                || name.Equals("StayOnParent", StringComparison.OrdinalIgnoreCase)
-                || name.Equals("StayOnMain", StringComparison.OrdinalIgnoreCase))
-                return PastEditMode.MergeOnParent;
-            if (idx == optMerge || name.Equals("BranchMerge", StringComparison.OrdinalIgnoreCase))
-                return PastEditMode.MergeOnBranch;
-            if (idx == optExplore || name.Equals("BranchExplore", StringComparison.OrdinalIgnoreCase))
-                return PastEditMode.ExploreBranch;
         }
     }
 

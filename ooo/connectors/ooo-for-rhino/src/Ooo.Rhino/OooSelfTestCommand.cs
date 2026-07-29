@@ -781,6 +781,17 @@ public class OooSelfTestCommand : Command
             results.Add(("geometry hard lock: SealGeometryCache scrub policy",
                 SealGeometryCache.SelfTestHardLockPolicy(),
                 "cache-only transform; warm adds hidden only"));
+
+            // ---- Time Machine: typed commands only (no auto GetOption) ----
+            results.Add(("time machine: no auto popup (armed mode required)",
+                !string.IsNullOrEmpty(BranchService.RuleNoAutoPopup),
+                BranchService.RuleNoAutoPopup));
+
+            // Pool blobs must not bake layer membership into warm geometry.
+            var poolAttrs = AppearanceState.ForGeometryPool(null);
+            results.Add(("scrub layers: pool attrs use neutral LayerIndex 0",
+                poolAttrs.LayerIndex == 0,
+                $"LayerIndex={poolAttrs.LayerIndex}"));
         }
         catch (Exception ex)
         {

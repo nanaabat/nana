@@ -1,6 +1,6 @@
 /** Bump when EchoSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
-/** 1.6.2: geometry hard lock - Seal/Moment scrub never mutates Working; warm cache-only hover */
-export const ECHO_SETUP_VERSION = "1.6.2";
+/** 1.6.3: Time Machine typed commands (no auto popup); Seal/Moment scrub restores layers */
+export const ECHO_SETUP_VERSION = "1.6.3";
 
 export const ECHO_SETUP_INSTALL_METHOD = "registry-first" as const;
 
