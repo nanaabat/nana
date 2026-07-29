@@ -317,7 +317,8 @@ internal static class SealGeometryCache
                         var geo = obj.Geometry?.Duplicate();
                         if (geo is null) return false;
                         geo.Transform(delta);
-                        if (!doc.Objects.Replace(obj, geo))
+                        // Same Replace(guid, geo, ignoreModes) overload as MistOpApply.
+                        if (!doc.Objects.Replace(id, geo, true))
                             return false;
                         obj = doc.Objects.FindId(id);
                         if (obj is null) return false;
