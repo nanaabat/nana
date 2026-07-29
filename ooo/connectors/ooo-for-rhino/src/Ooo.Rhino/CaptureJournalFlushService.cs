@@ -371,7 +371,9 @@ internal static class CaptureJournalFlushService
                         flushed == 1
                             ? $"OOO: capture journal flushed 1 record ({reason})"
                             : $"OOO: capture journal flushed {flushed} records ({reason})");
-                    HistoryPanelHost.RefreshAll();
+                    // Defer remote GetHistory/GetProject/Esi moments — those used to run on the
+                    // Rhino UI thread right after every Move and freeze modeling.
+                    HistoryPanelHost.RefreshAfterCaptureFlush();
                 }));
                 EsiOutboxFlushService.RequestFlush("after_journal_flush");
                 CoreSyncService.RequestSync("after_journal_flush");

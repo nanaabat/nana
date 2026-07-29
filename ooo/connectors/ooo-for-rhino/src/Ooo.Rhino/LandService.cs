@@ -88,9 +88,22 @@ public static class LandService
             }
         }
 
+        // Local ground truth with pool bytes: Seal→Seal must not wait on Core RTT.
+        // (Same geometry Law 3.6 would rebuild; skip EnsurePool + PullConfiguration + history merge.)
+        var localRecover =
+            SelfLearnService.HasRecoverableGeometry(vaultId, atRecordId)
+            || SelfLearnService.HasRecoverableGeometry(vaultId, requestedId);
+        if (localRecover
+            && !SelfLearnService.HasRecoverableGeometry(vaultId, atRecordId)
+            && SelfLearnService.HasRecoverableGeometry(vaultId, requestedId))
+        {
+            atRecordId = requestedId;
+        }
+
         // Machine B / pending_blobs: every content_hash on this record must be on Core (or uploadable).
-        // Skip when landing from local ground truth only (journal not flushed yet).
+        // Skip when landing from local ground truth only (journal not flushed yet) OR full local recover.
         if (!localOnly
+            && !localRecover
             && !OfflineGapGuards.EnsurePoolCompleteForLandAsync(client, vaultId, atRecordId)
                 .GetAwaiter().GetResult())
         {
@@ -98,6 +111,7 @@ public static class LandService
             if (SelfLearnService.HasRecoverableGeometry(vaultId, atRecordId))
             {
                 localOnly = true;
+                localRecover = true;
                 OooLog.Info(
                     $"OOO Land: Core pool incomplete for {BranchService.ShortRecordId(atRecordId)} "
                     + "- using local ground truth.");
@@ -142,31 +156,60 @@ public static class LandService
         session.MaterialCaptureSuspended = true;
         try
         {
-            var history = RecoverHistory.LoadMerged(client, session.ProjectId!, session.TimelineId);
-            // Sheet-scope first so Land tip merge cannot adopt another sheet's Working tip.
-            history = EchoSheetScope.FilterHistory(session, history, doc);
-            // Never rewind tip during Land preview (same race that forced concurrent forks).
-            session.TimelineHead = TimelineTip.MergeAfterRefresh(session.TimelineHead, history);
-
+            HistoryResponse history;
+            var usedLocalRecovery = false;
             SpatialEntityDto[] entities;
             string pullTimeline;
-            var usedLocalRecovery = false;
-            try
-            {
-                pullTimeline = BranchLand.ResolvePullTimeline(client, session, atRecordId);
-                if (!string.Equals(pullTimeline, session.TimelineId, StringComparison.Ordinal))
-                    OooLog.Debug(
-                        $"OOO Land @ {atRecordId}: replaying shared history on main (branch view stays on {session.TimelineId.Replace("tl_", "")})");
 
-                entities = BranchLand.EntitiesForLand(client, session, atRecordId, out pullTimeline);
-            }
-            catch (Exception ex)
+            if (localRecover)
             {
-                // Core may have wiped the vault - land from local ground truth alone.
-                OooLog.Info($"OOO Land: using local recovery ({ex.Message}).");
+                // Zero-RTT Seal browse: rebuild from this machine's ground truth + local pool.
+                // Use warmed pull entities when present (layers / appearance) — still no Core wait.
+                history = new HistoryResponse
+                {
+                    TimelineHead = session.TimelineHead,
+                    Entries = Array.Empty<HistoryEntry>(),
+                };
                 pullTimeline = session.TimelineId;
-                entities = Array.Empty<SpatialEntityDto>();
+                if (LandPullCache.TryGet(vaultId, atRecordId, pullTimeline, out var warmed)
+                    && warmed.Length > 0)
+                {
+                    entities = warmed;
+                }
+                else
+                {
+                    entities = Array.Empty<SpatialEntityDto>();
+                }
                 usedLocalRecovery = true;
+                OooLog.Debug(
+                    $"OOO Land: local-fast @ {BranchService.ShortRecordId(atRecordId)} "
+                    + $"(skip Core RTT; pull-cache={(entities.Length > 0 ? "hit" : "miss")}).");
+            }
+            else
+            {
+                history = RecoverHistory.LoadMerged(client, session.ProjectId!, session.TimelineId);
+                // Sheet-scope first so Land tip merge cannot adopt another sheet's Working tip.
+                history = EchoSheetScope.FilterHistory(session, history, doc);
+                // Never rewind tip during Land preview (same race that forced concurrent forks).
+                session.TimelineHead = TimelineTip.MergeAfterRefresh(session.TimelineHead, history);
+
+                try
+                {
+                    pullTimeline = BranchLand.ResolvePullTimeline(client, session, atRecordId);
+                    if (!string.Equals(pullTimeline, session.TimelineId, StringComparison.Ordinal))
+                        OooLog.Debug(
+                            $"OOO Land @ {atRecordId}: replaying shared history on main (branch view stays on {session.TimelineId.Replace("tl_", "")})");
+
+                    entities = BranchLand.EntitiesForLand(client, session, atRecordId, out pullTimeline);
+                }
+                catch (Exception ex)
+                {
+                    // Core may have wiped the vault - land from local ground truth alone.
+                    OooLog.Info($"OOO Land: using local recovery ({ex.Message}).");
+                    pullTimeline = session.TimelineId;
+                    entities = Array.Empty<SpatialEntityDto>();
+                    usedLocalRecovery = true;
+                }
             }
 
             var desired = new Dictionary<string, SpatialEntityDto>(StringComparer.Ordinal);
@@ -516,6 +559,8 @@ public static class LandService
         {
             if (obj.IsDeleted) continue;
             if (session.IsTraceGhost(obj.Id)) continue;
+            // Keep warm Seal/Moment cache sets for ~0s show/hide scrub.
+            if (SealGeometryCache.IsCacheObject(obj)) continue;
             doc.Objects.Delete(obj, quiet: true);
         }
     }

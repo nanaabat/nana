@@ -99,6 +99,17 @@ internal static class ViewportIdleService
             return;
         }
 
+        // Modeling zero-lag: CaptureToBitmap on every Move/Extrude flush can stall the GPU /
+        // whole machine. Only capture stills for Seals (or an armed Seal chronicle package).
+        var isSeal = !string.IsNullOrWhiteSpace(
+            SealStore.NameFor(pending.VaultId, pending.RecordId));
+        if (!isSeal && !SealChroniclePackage.IsArmed)
+        {
+            OooLog.Debug(
+                $"OOO: viewport still deferred until Seal ({BranchService.ShortRecordId(pending.RecordId)}).");
+            return;
+        }
+
         // Bitmap on Idle UI thread; UploadForRecord posts HTTP on Task.Run.
         ViewportCaptureService.UploadForRecord(
             activeDoc,

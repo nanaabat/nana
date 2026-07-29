@@ -36,19 +36,32 @@ internal static class BranchLand
         out string pullTimeline)
     {
         pullTimeline = ResolvePullTimeline(client, session, atRecordId);
+        var vaultId = session.ProjectId!;
+
+        // Seal→Seal hot path: Idle warm / prior Land already fetched this tip.
+        if (LandPullCache.TryGet(vaultId, atRecordId, pullTimeline, out var cached)
+            && cached.Length > 0)
+        {
+            return cached;
+        }
+
         var pull = client
-            .PullConfigurationAsync(session.ProjectId!, atRecordId, "rhino", pullTimeline)
+            .PullConfigurationAsync(vaultId, atRecordId, "rhino", pullTimeline)
             .GetAwaiter()
             .GetResult();
 
-        var entities = pull.Configuration.Entities;
+        var entities = pull.Configuration.Entities ?? Array.Empty<SpatialEntityDto>();
         if (!NeedsForkMerge(client, session, pullTimeline, atRecordId))
+        {
+            LandPullCache.Put(vaultId, atRecordId, pullTimeline, entities);
             return entities;
+        }
 
         var forkId = ResolveForkRecordId(client, session.ProjectId!, session.TimelineId);
         if (string.IsNullOrEmpty(forkId))
         {
             RhinoApp.WriteLine("OOO Land WARN: could not resolve branch fork — branch replay may drop inherited objects.");
+            LandPullCache.Put(vaultId, atRecordId, pullTimeline, entities);
             return entities;
         }
 
@@ -69,11 +82,13 @@ internal static class BranchLand
                 $"OOO Land: branch state = {forkAlive} from [fork on {BranchService.DisplayLabel(session.ProjectId!, parentTimeline)}] "
                 + $"+ {Math.Max(0, mergedAlive - forkAlive)} branch edit(s) ({mergedAlive} total)");
 
+            LandPullCache.Put(vaultId, atRecordId, pullTimeline, merged);
             return merged;
         }
         catch (Exception ex)
         {
             RhinoApp.WriteLine($"OOO Land: fork merge failed ({ex.Message}); using branch replay only.");
+            LandPullCache.Put(vaultId, atRecordId, pullTimeline, entities);
             return entities;
         }
     }

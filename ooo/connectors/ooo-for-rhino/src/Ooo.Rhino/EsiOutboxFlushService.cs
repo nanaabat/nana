@@ -132,7 +132,7 @@ internal static class EsiOutboxFlushService
                         flushed == 1
                             ? $"OOO: Esi outbox flushed 1 change ({reason})"
                             : $"OOO: Esi outbox flushed {flushed} changes ({reason})");
-                    HistoryPanelHost.RefreshAll();
+                    HistoryPanelHost.RefreshAfterCaptureFlush();
                 }));
             }
 

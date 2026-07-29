@@ -335,6 +335,57 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
     }
   }
 
+  async function grantOneMonthFreeSelected() {
+    if (!selected?.betaRequestId) return;
+    if (
+      !confirm(
+        `Grant ${selected.fromEmail} 1 month free (complimentary, no Stripe)?\n\n` +
+          `If they are not accepted yet, this queues the override for when you Approve.\n` +
+          `If already accepted, their invite becomes complimentary for 30 days.`,
+      )
+    ) {
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/beta-requests/${selected.betaRequestId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "grant_one_month_free" }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.message ?? data.error ?? "Could not grant 1 month free");
+        return;
+      }
+      if (data.path === "queued") {
+        alert(
+          data.already
+            ? "1 month free was already queued for this applicant."
+            : "1 month free queued. It applies to their invite when you Approve & email beta code.",
+        );
+      } else if (data.path === "invite_ready") {
+        alert(
+          `Invite ${data.invite_code ?? ""} is complimentary for 30 days. They activate at checkout (no charge) after sign-in.`,
+        );
+      } else if (data.path === "direct_grant") {
+        alert(
+          `Granted. Active through ${
+            data.current_period_end
+              ? new Date(data.current_period_end).toLocaleDateString()
+              : "30 days"
+          }.`,
+        );
+      }
+      await load();
+    } catch {
+      setError("Network error granting 1 month free");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function sendIssueCarePrompt(action: "send_report_prompt" | "send_weekly_checkin") {
     if (!selected?.betaRequestId) return;
     const label =
@@ -834,6 +885,12 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
                       {formatListTime(selected.createdAt)}
                       {" · "}
                       <span className="esi-admin-mail__status">{selected.status}</span>
+                      {selected.oneMonthFreeOverride ? (
+                        <>
+                          {" · "}
+                          <span className="esi-admin-mail__status">1 month free</span>
+                        </>
+                      ) : null}
                       {selected.cadLane ? (
                         <>
                           {" · "}
@@ -912,6 +969,21 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
                           onClick={() => void continueSelected()}
                         >
                           Continue +1 month
+                        </button>
+                      ) : null}
+                      {selected.betaRequestId &&
+                      selected.status !== "rejected" ? (
+                        <button
+                          type="button"
+                          className="esi-admin__refresh"
+                          disabled={busy}
+                          onClick={() => void grantOneMonthFreeSelected()}
+                        >
+                          {busy
+                            ? "Saving…"
+                            : selected.oneMonthFreeOverride
+                              ? "1 month free · set"
+                              : "Grant 1 month free"}
                         </button>
                       ) : null}
                       {selected.status === "accepted" && selected.betaRequestId ? (

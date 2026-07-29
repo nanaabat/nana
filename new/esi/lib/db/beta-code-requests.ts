@@ -41,6 +41,9 @@ export type BetaCodeRequestRow = {
   agreement_email_sent_at?: string | null;
   agreement_signed_at?: string | null;
   agreement_version?: string | null;
+  /** Admin: waive Pro Beta for one month (complimentary). */
+  one_month_free_override?: boolean;
+  one_month_free_granted_at?: string | null;
   created_at: string;
   invite_code?: string | null;
 };
@@ -85,6 +88,9 @@ function mapRow(raw: Record<string, unknown>): BetaCodeRequestRow {
     agreement_email_sent_at: (raw.agreement_email_sent_at as string | null) ?? null,
     agreement_signed_at: (raw.agreement_signed_at as string | null) ?? null,
     agreement_version: (raw.agreement_version as string | null) ?? null,
+    one_month_free_override: Boolean(raw.one_month_free_override),
+    one_month_free_granted_at:
+      (raw.one_month_free_granted_at as string | null) ?? null,
     created_at: String(raw.created_at),
     invite_code: invite?.code ?? null,
   };
