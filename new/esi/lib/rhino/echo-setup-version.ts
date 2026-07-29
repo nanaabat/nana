@@ -1,6 +1,6 @@
 /** Bump when EchoSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
-/** retrigger deploy: tryesi promote run */
-export const ECHO_SETUP_VERSION = "1.5.99";
+/** Seal+Moment first UI, ~0s Seal scrub, Zip block-update, Ctrl+Alt+S */
+export const ECHO_SETUP_VERSION = "1.6.0";
 
 export const ECHO_SETUP_INSTALL_METHOD = "registry-first" as const;
 
