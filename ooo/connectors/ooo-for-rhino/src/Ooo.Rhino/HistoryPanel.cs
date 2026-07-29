@@ -4235,14 +4235,16 @@ public partial class HistoryPanel : Panel, IPanel
         }
 
         // Background warm so left-click Land on Seals is snappy (Idle only).
+        // Never warm Working / "(no Seals yet)" placeholders — Prefetch used to
+        // PullConfiguration.GetResult() on Rhino Idle and freeze after the first Move.
         var client = OooRhinoPlugin.Instance?.Client;
-        if (doc is not null && client is not null)
+        var sealIds = rows
+            .Where(r => r.Kind == HistoryRowKind.Seal && !string.IsNullOrWhiteSpace(r.RecordId))
+            .Select(r => r.RecordId)
+            .ToList();
+        if (doc is not null && client is not null && sealIds.Count > 0)
         {
-            LandWarmService.ScheduleSealTips(
-                doc,
-                session,
-                client,
-                rows.Select(r => r.RecordId));
+            LandWarmService.ScheduleSealTips(doc, session, client, sealIds);
         }
 
         return rows;
@@ -4260,6 +4262,8 @@ internal static class HistoryPanelHost
 
     /// <summary>Min gap between full History reloads during modeling (GetHistory is sync + heavy).</summary>
     private static readonly TimeSpan RefreshMinGap = TimeSpan.FromSeconds(2.5);
+    /// <summary>After capture flush: wait for modeling quiet before remote History reload.</summary>
+    private static readonly TimeSpan FlushRefreshDelay = TimeSpan.FromSeconds(12);
     private static DateTime _lastRefreshUtc = DateTime.MinValue;
     private static System.Threading.Timer? _coalesceTimer;
     private static int _coalescePending;
@@ -4282,32 +4286,45 @@ internal static class HistoryPanelHost
         var since = now - _lastRefreshUtc;
         if (since < RefreshMinGap)
         {
-            System.Threading.Interlocked.Exchange(ref _coalescePending, 1);
-            var delay = RefreshMinGap - since;
-            if (delay < TimeSpan.FromMilliseconds(100))
-                delay = TimeSpan.FromMilliseconds(100);
-            var delayMs = (int)Math.Max(100, delay.TotalMilliseconds);
-            if (_coalesceTimer is null)
-            {
-                _coalesceTimer = new System.Threading.Timer(
-                    _ =>
-                    {
-                        if (System.Threading.Interlocked.Exchange(ref _coalescePending, 0) == 0)
-                            return;
-                        RefreshAllNow();
-                    },
-                    null,
-                    delayMs,
-                    System.Threading.Timeout.Infinite);
-            }
-            else
-            {
-                _coalesceTimer.Change(delayMs, System.Threading.Timeout.Infinite);
-            }
+            ScheduleCoalescedRefresh(RefreshMinGap - since);
             return;
         }
 
         RefreshAllNow();
+    }
+
+    /// <summary>
+    /// After journal flush: defer remote History reload so Move/Extrude never block on
+    /// Core GetHistory / Esi FetchMoments on the Rhino UI thread. Each new flush resets the quiet timer.
+    /// </summary>
+    public static void RefreshAfterCaptureFlush()
+    {
+        ScheduleCoalescedRefresh(FlushRefreshDelay);
+    }
+
+    private static void ScheduleCoalescedRefresh(TimeSpan delay)
+    {
+        System.Threading.Interlocked.Exchange(ref _coalescePending, 1);
+        if (delay < TimeSpan.FromMilliseconds(100))
+            delay = TimeSpan.FromMilliseconds(100);
+        var delayMs = (int)Math.Max(100, delay.TotalMilliseconds);
+        if (_coalesceTimer is null)
+        {
+            _coalesceTimer = new System.Threading.Timer(
+                _ =>
+                {
+                    if (System.Threading.Interlocked.Exchange(ref _coalescePending, 0) == 0)
+                        return;
+                    RefreshAllNow();
+                },
+                null,
+                delayMs,
+                System.Threading.Timeout.Infinite);
+        }
+        else
+        {
+            _coalesceTimer.Change(delayMs, System.Threading.Timeout.Infinite);
+        }
     }
 
     private static void RefreshAllNow()
