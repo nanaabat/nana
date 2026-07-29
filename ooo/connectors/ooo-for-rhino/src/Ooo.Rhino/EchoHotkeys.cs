@@ -34,6 +34,13 @@ internal static class EchoHotkeys
             // Short History alias opens the panel (OooHistory stays the CLI dump).
             TryAddAlias("History", ShowHistoryMacro);
             TryAddAlias("HistoryGo", HistoryGoMacro);
+            // Time Machine human gate (no auto popup): travel to Seal/Moment, type these, then edit.
+            TryAddAlias("StayOnMain", "_OooStayOnMain");
+            TryAddAlias("StayOnParent", "_OooStayOnMain");
+            TryAddAlias("BranchMerge", "_OooBranchMerge");
+            TryAddAlias("Join", "_OooBranchMerge");
+            TryAddAlias("BranchExplore", "_OooBranchExplore");
+            TryAddAlias("MakeBranch", "_OooBranchExplore");
 
 #if RHINO7
             // R7 RhinoCommon lacks KeyboardKey / ShortcutKeySettings helpers used below.

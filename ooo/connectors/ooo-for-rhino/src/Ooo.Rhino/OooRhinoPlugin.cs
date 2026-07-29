@@ -112,7 +112,8 @@ public class OooRhinoPlugin : PlugIn
             OooLog.Debug(
                 "Commands: OooConnect (Connect / Ctrl+Alt+C), OooShowHistory (History / Ctrl+Alt+H), "
                 + "OooHistoryGo (HistoryGo / Ctrl+Alt+G · S/M · ↑↓ · Enter), "
-                + "OooSeal (Ctrl+Alt+S / Seal), OooKnife, Zip, OooLand, OooRecover.");
+                + "OooSeal (Ctrl+Alt+S / Seal), StayOnMain / BranchMerge|Join / BranchExplore|MakeBranch, "
+                + "OooKnife, Zip, OooLand, OooRecover.");
             if (OooRhinoFeature.ForwardEnabled)
                 OooLog.Debug("ORWD: ON");
             if (OooRhinoFeature.TraceEnabled)
