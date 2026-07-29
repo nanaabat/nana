@@ -222,8 +222,9 @@ public partial class HistoryPanel : Panel, IPanel
     {
         Text = "AutoSeal",
         ToolTip =
-            "Timed Seal every N minutes (opt-in). Click when on to turn Off. "
+            "Timed Seal every N minutes (opt-in; default 30). Click when on to turn Off. "
             + "When Off, pick On to start. Interval alone does not enable. "
+            + "Manual Seal has no wait between Seals - only the same tip cannot be sealed twice. "
             + "Command: AutoSeal (alias OooAutoSeal).",
     };
     private readonly Button _compare = new()
@@ -361,6 +362,8 @@ public partial class HistoryPanel : Panel, IPanel
     private bool _suppressLookSeal;
     private bool _analyticsPanelOpened;
     private DateTime _lastHostModelAccountSync = DateTime.MinValue;
+    /// <summary>Last Seal/Moment record id hover-previewed (skip repeat MouseMove work).</summary>
+    private string? _hoverPreviewRecordId;
     /// <summary>Seals tab (default) vs Moments tab (full capture log).</summary>
     private enum HistoryTabKind { Seals, Moments }
 
@@ -410,7 +413,7 @@ public partial class HistoryPanel : Panel, IPanel
         {
             // Kept for ToolTip/source text; not shown in the calm default stack.
             Text = OooRhinoFeature.LandEnabled
-                ? "Vault = many sheets. Seals · click to open moments · ↑↓ scrub · Ctrl+Alt+S to Seal."
+                ? "Vault = many sheets. Hover to preview · click to travel back · → opens moments · Ctrl+Alt+S to Seal."
                 : "Vault = many sheets. This sheet's story as you work.",
             TextColor = Colors.Gray,
             Visible = false,
@@ -492,7 +495,9 @@ public partial class HistoryPanel : Panel, IPanel
         _compareLookParent.Click += (_, _) => OnCompareLookParentTip();
         _lookSeal.SelectedKeyChanged += (_, _) => OnLookSealChanged();
 
-        _grid.SelectionChanged += (_, _) => OnRowSelected();
+        // Hover = preview. Click = travel back (commit Land). ↑↓ scrub = preview.
+        _grid.MouseMove += OnGridMouseMove;
+        _grid.CellClick += OnGridCellClick;
         _grid.CellDoubleClick += (_, _) => LandSelected(force: true);
         _grid.MouseUp += OnGridMouseUp;
         _grid.KeyDown += OnGridKeyDown;
@@ -827,36 +832,61 @@ public partial class HistoryPanel : Panel, IPanel
 
 
 
-    /// <summary>Click a row → preview Land (redraw viewport). Suppressed during refresh/capture and mid-command.</summary>
-    private void OnRowSelected()
+    /// <summary>Hover a Seal/Moment → preview Land (viewport peek). Click commits travel.</summary>
+    private void OnGridMouseMove(object? sender, MouseEventArgs e)
     {
         if (!OooRhinoFeature.LandEnabled || _suppressPreview) return;
+        if (e.Buttons != MouseButtons.None) return; // dragging / click in progress
+        HistoryRow? row = null;
+        try
+        {
+            var cell = _grid.GetCellAt(e.Location);
+            row = cell?.Item as HistoryRow;
+        }
+        catch
+        {
+            return;
+        }
+        if (row is null || string.IsNullOrEmpty(row.RecordId)) return;
+        if (string.Equals(_hoverPreviewRecordId, row.RecordId, StringComparison.Ordinal))
+            return;
+        PreviewHistoryRow(row, fromHover: true);
+    }
+
+    /// <summary>Primary click → travel back in time (commit Land). Alternate = context menu.</summary>
+    private void OnGridCellClick(object? sender, GridCellMouseEventArgs e)
+    {
+        if (!OooRhinoFeature.LandEnabled || _suppressPreview) return;
+        if (e.Buttons != MouseButtons.Primary) return;
+        if (e.Item is not HistoryRow row) return;
+        CommitHistoryRow(row);
+    }
+
+    /// <summary>↑↓ scrub → preview only (same as hover).</summary>
+    private void OnRowSelected()
+    {
         if (_grid.SelectedItem is not HistoryRow row) return;
+        PreviewHistoryRow(row, fromHover: false);
+    }
+
+    private void PreviewHistoryRow(HistoryRow row, bool fromHover)
+    {
+        if (!OooRhinoFeature.LandEnabled || _suppressPreview) return;
+        if (string.IsNullOrEmpty(row.RecordId)) return;
 
         var session = DocumentSession.ForDocument(_docSerial);
         if (session.CommandCaptureDepth > 0)
         {
             session.ViewingRecordId = row.RecordId;
-            _status.Text = $"Selected {row.Label} - finish the active command, then click the row again to preview";
+            _hoverPreviewRecordId = row.RecordId;
+            _status.Text =
+                $"Selected {row.Label} - finish the active command, then click to travel back";
             return;
         }
 
-        // Already showing this moment: never auto re-Land (pool-miss retry used to loop
-        // Purge+Add → "Creating meshes…" freeze). User clicks Land here explicitly.
-        var alreadyShowing =
-            string.Equals(session.ViewingRecordId, row.RecordId, StringComparison.Ordinal)
-            && (string.Equals(session.LandedRecordId, row.RecordId, StringComparison.Ordinal)
-                || (session.LandedRecordId is null
-                    && !session.HistoryPreviewActive
-                    && string.Equals(session.TimelineHead, row.RecordId, StringComparison.Ordinal)));
-        if (alreadyShowing)
+        if (IsAlreadyShowing(session, row.RecordId))
         {
-            if (session.LastLandSkipped != 0)
-            {
-                _status.Text =
-                    $"Showing {row.Label}. Last Land skipped geometry - click Land here to retry "
-                    + "(auto-retry disabled; keeps Rhino responsive).";
-            }
+            _hoverPreviewRecordId = row.RecordId;
             return;
         }
 
@@ -864,33 +894,105 @@ public partial class HistoryPanel : Panel, IPanel
         {
             session.CompareLookingRecordId = row.RecordId;
             session.CompareLookingLabel = LookingLabelFor(session, row.RecordId, row.Label);
-            // Seal-marked rows use the same Land path as any moment (Law 3.6).
             TravelToRecord(row.RecordId, session.CompareLookingLabel, previewOnly: true);
+            _hoverPreviewRecordId = row.RecordId;
             UpdateCompareChrome(session);
             SyncLookSealSelection(session);
             return;
         }
 
-        // Seals list: click drills into moments + Lands tip (no right-click required).
-        if (_historyTab == HistoryTabKind.Seals
+        // Seals list hover: peek tip geometry only (do not open moments).
+        var label = row.Kind == HistoryRowKind.Working
+            ? "Working (unsealed)"
+            : (_historyTab == HistoryTabKind.Seals
+               && string.IsNullOrEmpty(_sealFocusTipId)
+               && row.Kind == HistoryRowKind.Seal
+                ? LookingLabelFor(session, row.RecordId, row.Label)
+                : row.Label);
+        TravelToRecord(row.RecordId, label, previewOnly: true);
+        _hoverPreviewRecordId = row.RecordId;
+        if (fromHover
+            && _historyTab == HistoryTabKind.Seals
             && string.IsNullOrEmpty(_sealFocusTipId)
             && (row.Kind == HistoryRowKind.Seal || row.Kind == HistoryRowKind.Working))
         {
-            OpenSealOrWorking(session, row);
+            _status.Text = row.Kind == HistoryRowKind.Working
+                ? "Working tip preview - click to travel · → Open moments"
+                : $"{label} preview - click to travel · → Open moments / Rename";
+        }
+    }
+
+    private void CommitHistoryRow(HistoryRow row)
+    {
+        if (!OooRhinoFeature.LandEnabled || _suppressPreview) return;
+        if (string.IsNullOrEmpty(row.RecordId)) return;
+
+        var session = DocumentSession.ForDocument(_docSerial);
+        if (session.CommandCaptureDepth > 0)
+        {
+            session.ViewingRecordId = row.RecordId;
+            _status.Text =
+                $"Selected {row.Label} - finish the active command, then click again to travel back";
             return;
         }
 
-        // Preview Land: Seal tips and ordinary moments share this path (all models).
-        TravelToRecord(row.RecordId, row.Label, previewOnly: true);
+        if (session.CompareActive)
+        {
+            // Compare Looking stays a preview peek (never hard-locks past-edit on Looking).
+            session.CompareLookingRecordId = row.RecordId;
+            session.CompareLookingLabel = LookingLabelFor(session, row.RecordId, row.Label);
+            TravelToRecord(row.RecordId, session.CompareLookingLabel, previewOnly: true);
+            _hoverPreviewRecordId = row.RecordId;
+            UpdateCompareChrome(session);
+            SyncLookSealSelection(session);
+            return;
+        }
+
+        if (IsAlreadyShowing(session, row.RecordId) && !session.HistoryPreviewActive)
+        {
+            if (session.LastLandSkipped != 0)
+            {
+                _status.Text =
+                    $"At {row.Label}. Last Land skipped geometry - click Land here to retry "
+                    + "(auto-retry disabled; keeps Rhino responsive).";
+            }
+            else
+            {
+                _status.Text = $"Already at {row.Label}.";
+            }
+            return;
+        }
+
+        var label = row.Kind == HistoryRowKind.Working
+            ? "Working (unsealed)"
+            : (_historyTab == HistoryTabKind.Seals
+               && string.IsNullOrEmpty(_sealFocusTipId)
+               && row.Kind == HistoryRowKind.Seal
+                ? LookingLabelFor(session, row.RecordId, row.Label)
+                : row.Label);
+        TravelToRecord(row.RecordId, label, previewOnly: false);
+        _hoverPreviewRecordId = row.RecordId;
+        _status.Text = $"Traveled to {label} - model from here, or hover another Seal/Moment to peek.";
+    }
+
+    private static bool IsAlreadyShowing(DocumentSession session, string recordId)
+    {
+        return string.Equals(session.ViewingRecordId, recordId, StringComparison.Ordinal)
+            && (string.Equals(session.LandedRecordId, recordId, StringComparison.Ordinal)
+                || (session.LandedRecordId is null
+                    && !session.HistoryPreviewActive
+                    && string.Equals(session.TimelineHead, recordId, StringComparison.Ordinal)));
     }
 
     private void BuildSealContextMenu()
     {
+        var open = new ButtonMenuItem { Text = "Open moments" };
+        open.Click += (_, _) => OpenSelectedSealMoments();
         var rename = new ButtonMenuItem { Text = "Rename Seal…" };
         rename.Click += (_, _) => RenameSelectedSeal();
         var back = new ButtonMenuItem { Text = "← Seals list" };
         back.Click += (_, _) => CloseSealOpen();
-        _grid.ContextMenu = new ContextMenu { Items = { rename, back } };
+        _grid.ContextMenu = new ContextMenu { Items = { open, rename, back } };
     }
 
     private void OnGridMouseUp(object? sender, MouseEventArgs e)
@@ -910,7 +1012,7 @@ public partial class HistoryPanel : Panel, IPanel
         if (session.CommandCaptureDepth > 0
             && (e.Key == Keys.Up || e.Key == Keys.Down))
         {
-            // Mid-command: allow selection move only (OnRowSelected already gates Land).
+            // Mid-command: allow selection move only (PreviewHistoryRow already gates).
             return;
         }
 
@@ -953,7 +1055,7 @@ public partial class HistoryPanel : Panel, IPanel
         _suppressPreview = true;
         _grid.SelectRow(idx);
         _suppressPreview = false;
-        // Coalesce: travel the selected row (warm swap preferred).
+        // Coalesce: preview the selected row (warm swap). Click commits travel.
         OnRowSelected();
     }
 
@@ -962,12 +1064,23 @@ public partial class HistoryPanel : Panel, IPanel
         if (_grid.ContextMenu is null) return;
         var row = _grid.SelectedItem as HistoryRow;
         var session = DocumentSession.ForDocument(_docSerial);
+        var isSealList = _historyTab == HistoryTabKind.Seals && string.IsNullOrEmpty(_sealFocusTipId);
+        var canOpen = row is not null
+            && isSealList
+            && (row.Kind == HistoryRowKind.Seal || row.Kind == HistoryRowKind.Working)
+            && !string.IsNullOrEmpty(row.RecordId);
         var canRename = row is not null
             && !string.IsNullOrEmpty(session.ProjectId)
             && SealStore.TryGet(session.ProjectId!, row.RecordId, out _);
         var spanOpen = !string.IsNullOrEmpty(_sealFocusTipId);
 
-        if (_grid.ContextMenu.Items.Count >= 2)
+        if (_grid.ContextMenu.Items.Count >= 3)
+        {
+            _grid.ContextMenu.Items[0].Enabled = canOpen;
+            _grid.ContextMenu.Items[1].Enabled = canRename;
+            _grid.ContextMenu.Items[2].Enabled = spanOpen;
+        }
+        else if (_grid.ContextMenu.Items.Count >= 2)
         {
             _grid.ContextMenu.Items[0].Enabled = canRename;
             _grid.ContextMenu.Items[1].Enabled = spanOpen;
@@ -1042,7 +1155,7 @@ public partial class HistoryPanel : Panel, IPanel
         _sealFocusTipId = null;
         UpdateHistoryTabChrome();
         RefreshHistory();
-        _status.Text = "Seals · click to open · ↑↓ to scrub";
+        _status.Text = "Seals · hover to preview · click to travel · → Open moments";
     }
 
     private void CloseSealOpen()
@@ -1064,7 +1177,7 @@ public partial class HistoryPanel : Panel, IPanel
             SealGeometryCache.RestoreWorking(doc, session);
         }
         RefreshHistory();
-        _status.Text = "Seals · click to open · ↑↓ to scrub";
+        _status.Text = "Seals · hover to preview · click to travel · → Open moments";
     }
 
     private void UpdateHistoryTabChrome()
@@ -1112,8 +1225,8 @@ public partial class HistoryPanel : Panel, IPanel
 
         var gridCount = (_grid.DataStore as System.Collections.ICollection)?.Count ?? 0;
         _status.Text = isWorking
-            ? $"← Seals · Working · {gridCount} moments · ↑↓ to scrub"
-            : $"← Seals · {label} · {gridCount} moments · ↑↓ to scrub";
+            ? $"← Seals · Working · {gridCount} moments · hover to preview · click to travel"
+            : $"← Seals · {label} · {gridCount} moments · hover to preview · click to travel";
     }
 
     /// <summary>Prefer SealGeometryCache show/hide; else Land then promote into cache.</summary>
@@ -1130,7 +1243,17 @@ public partial class HistoryPanel : Panel, IPanel
         if (SealGeometryCache.TryActivate(doc, session, recordId, out var swapMs))
         {
             session.LandedRecordLabel = label;
-            _status.Text = $"Preview: {label} · {swapMs}ms swap";
+            // Cache swap is a viewport peek by default; commit travel clears preview sticky
+            // so past-edit / Capture treat this as a real Land (same as LandService).
+            var isTip = string.Equals(session.TimelineHead, recordId, StringComparison.Ordinal);
+            if (!previewOnly && !isTip)
+                session.HistoryPreviewActive = false;
+            else if (previewOnly && !isTip)
+                session.HistoryPreviewActive = true;
+
+            _status.Text = previewOnly
+                ? $"Preview: {label} · {swapMs}ms swap"
+                : $"Landed: {label} · {swapMs}ms swap";
             _suppressPreview = true;
             HighlightRow(recordId);
             _suppressPreview = false;
@@ -1507,7 +1630,7 @@ public partial class HistoryPanel : Panel, IPanel
             _historyTab = HistoryTabKind.Seals;
             UpdateHistoryTabChrome();
             RefreshHistory();
-            _status.Text = "Seals · click to open · ↑↓ to scrub";
+            _status.Text = "Seals · hover to preview · click to travel · → Open moments";
             return;
         }
 
@@ -1537,7 +1660,7 @@ public partial class HistoryPanel : Panel, IPanel
 
         TravelToRecord(key, label, previewOnly: true);
         _pendingSelectSealId = null;
-        _status.Text = $"{label} · ↑↓ to scrub";
+        _status.Text = $"{label} · hover to preview · click to travel";
     }
 
     private static string LookingLabelFor(DocumentSession session, string recordId, string? fallback)
@@ -1882,7 +2005,7 @@ public partial class HistoryPanel : Panel, IPanel
 
         {
 
-            _status.Text = "Select a history row to preview.";
+            _status.Text = "Select a history row, then Land here to travel back.";
 
             return;
 
@@ -3381,7 +3504,7 @@ public partial class HistoryPanel : Panel, IPanel
                     ? ""
                     : (viewing is not null
                         ? atLatest ? " - viewing: latest" : $" - preview: {viewing}"
-                        : " - select a row to preview"))
+                        : " - hover to preview · click to travel"))
                 + " · " + MistCollabService.FormatLiveStatus(session)
                 + offlineNote;
             UpdateCompareChrome(session);

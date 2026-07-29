@@ -23,9 +23,11 @@ cd C:\Users\nanaa\OneDrive\Desktop\nana\ooo
 1. `_PlugInManager` → Install → `Ooo.Rhino.rhp` (path printed by preflight)
 2. Open or create a `.3dm` — **save the file** so vault anchor can be written
 3. `OooConnect` — binds vault, writes `.ooo/config.json` beside the file
-4. `OooShowHistory` — open History panel
+4. `OooShowHistory` (alias `History` / `ShowHistory`, hotkey `Ctrl+Alt+H`) — open History panel
 5. Move / Rotate / Scale objects — history grows
 6. **Refresh** — count matches API
+
+History travel: **hover** a Seal or Moment to preview · **click** to travel back in time · **→** / right-click **Open moments** for the span.
 
 See [docs/mvp1a-live-test-prep.md](../../docs/mvp1a-live-test-prep.md) for the full 1A gate.
 
@@ -79,12 +81,13 @@ Example: [examples/vault-anchor-config.json](../../examples/vault-anchor-config.
 
 | Command | MVP 1A | Description |
 |---------|--------|-------------|
-| `OooConnect` | Yes | Bind document → OOO vault + anchor |
+| `OooConnect` | Yes | Bind document → OOO vault + anchor (`Connect` / `Ctrl+Alt+C`) |
 | `OooVaults` | Yes | List Esi-linked vaults and open one in this document |
 | `OooRecover` | Yes | Recover crash / unsaved sessions from this PC's journal |
-| `OooShowHistory` | Yes | Open History panel |
+| `OooShowHistory` | Yes | Open History panel (`History` / `ShowHistory` / `Ctrl+Alt+H`) |
 | `OooHistory` | Yes | Print history to command line |
 | `OooLand` | 1B only | Restore spatial transforms |
+| `OooSeal` | — | Name the tip (`Seal` / `Ctrl+Alt+S`) |
 
 ## Architecture
 
