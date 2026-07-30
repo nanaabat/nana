@@ -1,5 +1,8 @@
 name: Send Joshua Aug 9 meeting invite (one-off)
 
+# Completed 2026-07-30: email sent (resend_id ca8b2409-b626-418e-9672-7e5c7c318efa).
+# Keep workflow file for history; do not re-dispatch unless intentionally re-sending.
+
 on:
   workflow_dispatch: {}
 
@@ -7,44 +10,9 @@ jobs:
   send:
     runs-on: ubuntu-latest
     steps:
-      - name: Wait for p4x2q8 deploy then call cron route
-        env:
-          CRON_SECRET: ${{ secrets.ESI_MAIN_ESI_CRON_SECRET }}
-          FALLBACK_CRON_SECRET: ${{ secrets.ESI_MAIN_CRON_SECRET }}
+      - name: Already sent
         run: |
-          set -euo pipefail
-          SECRET="${CRON_SECRET:-}"
-          if [ -z "$SECRET" ]; then SECRET="${FALLBACK_CRON_SECRET:-}"; fi
-          if [ -z "$SECRET" ]; then
-            echo "No ESI_MAIN_ESI_CRON_SECRET / ESI_MAIN_CRON_SECRET"
-            exit 1
-          fi
-          URL="https://p4x2q8.tryesi.com/api/cron/send-joshua-aug9-invite"
-          echo "Polling $URL until route is live (max ~8 min)"
-          for i in $(seq 1 48); do
-            code=$(curl -s -o /tmp/josh_body.txt -w "%{http_code}" \
-              -H "Authorization: Bearer $SECRET" \
-              -H "x-cron-secret: $SECRET" \
-              "$URL" || true)
-            echo "attempt $i status=$code"
-            if [ "$code" = "200" ]; then
-              cat /tmp/josh_body.txt
-              echo
-              exit 0
-            fi
-            if [ "$code" = "502" ] || [ "$code" = "503" ]; then
-              echo "send/config error:"
-              cat /tmp/josh_body.txt || true
-              exit 1
-            fi
-            # 401 means route exists but secret mismatch
-            if [ "$code" = "401" ]; then
-              echo "unauthorized - check cron secret"
-              cat /tmp/josh_body.txt || true
-              exit 1
-            fi
-            sleep 10
-          done
-          echo "timed out waiting for route"
-          cat /tmp/josh_body.txt || true
-          exit 1
+          echo "Joshua Aug 9 invite already sent to joshlwaniko@gmail.com"
+          echo "booking_id=449823fa-7514-4729-86de-b3cafe10db30"
+          echo "resend_id=ca8b2409-b626-418e-9672-7e5c7c318efa"
+          exit 0
