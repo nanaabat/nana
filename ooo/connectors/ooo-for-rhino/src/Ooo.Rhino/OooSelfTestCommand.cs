@@ -792,6 +792,26 @@ public class OooSelfTestCommand : Command
             results.Add(("scrub layers: pool attrs use neutral LayerIndex 0",
                 poolAttrs.LayerIndex == 0,
                 $"LayerIndex={poolAttrs.LayerIndex}"));
+
+            // CaptureMute must raise SuppressCapture + MaterialCaptureSuspended while held.
+            var muteSession = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
+            var beforeSuppress = muteSession.SuppressCapture;
+            var beforeMat = muteSession.MaterialCaptureSuspended;
+            using (CaptureMute.Begin(muteSession))
+            {
+                results.Add(("scrub mute: SuppressCapture while held",
+                    muteSession.SuppressCapture,
+                    "CaptureMute.Begin"));
+                results.Add(("scrub mute: MaterialCaptureSuspended while held",
+                    muteSession.MaterialCaptureSuspended,
+                    "CaptureMute.Begin"));
+            }
+            results.Add(("scrub mute: restores SuppressCapture",
+                muteSession.SuppressCapture == beforeSuppress,
+                $"was {beforeSuppress}"));
+            results.Add(("scrub mute: restores MaterialCaptureSuspended",
+                muteSession.MaterialCaptureSuspended == beforeMat,
+                $"was {beforeMat}"));
         }
         catch (Exception ex)
         {

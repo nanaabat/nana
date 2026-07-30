@@ -158,40 +158,44 @@ internal static class SealGeometryCache
 
         try
         {
-            ParkWorkingIfNeeded(doc, session);
-            HideActiveCache(doc);
-
-            foreach (var id in set.Guids.ToList())
+            using (CaptureMute.Begin(session))
             {
-                var obj = doc.Objects.FindId(id);
-                if (obj is null || obj.IsDeleted)
+                ParkWorkingIfNeeded(doc, session);
+                HideActiveCache(doc);
+
+                foreach (var id in set.Guids.ToList())
                 {
-                    lock (Gate) set.Guids.Remove(id);
-                    continue;
+                    var obj = doc.Objects.FindId(id);
+                    if (obj is null || obj.IsDeleted)
+                    {
+                        lock (Gate) set.Guids.Remove(id);
+                        continue;
+                    }
+
+                    var attrs = obj.Attributes.Duplicate();
+                    attrs.Visible = true;
+                    attrs.SetUserString(UserKey, recordId);
+                    attrs.SetUserString(MarkerKey, "1");
+                    doc.Objects.ModifyAttributes(obj, attrs, quiet: true);
+
+                    if (set.NodeByGuid.TryGetValue(id, out var node) && !string.IsNullOrEmpty(node))
+                    {
+                        var matrix = set.MatrixByNode.TryGetValue(node, out var m) && m is { Length: 16 }
+                            ? m
+                            : ObjectRegistry.ObservedLogicalMatrix(session, obj);
+                        session.SetObject(id, node, matrix);
+                        if (set.HashByNode.TryGetValue(node, out var hash) && !string.IsNullOrEmpty(hash))
+                            session.SetGeomShape(node, hash);
+                    }
                 }
 
-                var attrs = obj.Attributes.Duplicate();
-                attrs.Visible = true;
-                attrs.SetUserString(UserKey, recordId);
-                attrs.SetUserString(MarkerKey, "1");
-                doc.Objects.ModifyAttributes(obj, attrs, quiet: true);
+                lock (Gate) _activeKey = key;
+                ApplySessionLandFlags(session, recordId);
+                ScrubAppearance.ApplyForRecord(doc, session, recordId, set.GuidByNode);
 
-                if (set.NodeByGuid.TryGetValue(id, out var node) && !string.IsNullOrEmpty(node))
-                {
-                    var matrix = set.MatrixByNode.TryGetValue(node, out var m) && m is { Length: 16 }
-                        ? m
-                        : ObjectRegistry.ObservedLogicalMatrix(session, obj);
-                    session.SetObject(id, node, matrix);
-                    if (set.HashByNode.TryGetValue(node, out var hash) && !string.IsNullOrEmpty(hash))
-                        session.SetGeomShape(node, hash);
-                }
+                doc.Views.Redraw();
             }
 
-            lock (Gate) _activeKey = key;
-            ApplySessionLandFlags(session, recordId);
-            ScrubAppearance.ApplyForRecord(doc, session, recordId, set.GuidByNode);
-
-            doc.Views.Redraw();
             sw.Stop();
             elapsedMs = sw.ElapsedMilliseconds;
             EsiPlatformClient.EmitFireAndForget("land.seal_swap_ms", new Dictionary<string, object>
@@ -271,89 +275,93 @@ internal static class SealGeometryCache
                 return false;
         }
 
+        var newSet = new CacheSet();
         try
         {
-            // Keep Working parked/hidden; only mutate cache objects below.
-            ParkWorkingIfNeeded(doc, session);
-
-            foreach (var kvp in sourceSet.GuidByNode)
+            using (CaptureMute.Begin(session))
             {
-                if (target.Alive.ContainsKey(kvp.Key)) continue;
-                var hideObj = doc.Objects.FindId(kvp.Value);
-                if (hideObj is null || hideObj.IsDeleted) continue;
-                if (!IsCacheObject(hideObj)) continue; // never hide/mutate Working here
-                var hideAttrs = hideObj.Attributes.Duplicate();
-                hideAttrs.Visible = false;
-                doc.Objects.ModifyAttributes(hideObj, hideAttrs, quiet: true);
-            }
+                // Keep Working parked/hidden; only mutate cache objects below.
+                ParkWorkingIfNeeded(doc, session);
 
-            var newSet = new CacheSet();
-            foreach (var kvp in target.Alive)
-            {
-                var nodeId = kvp.Key;
-                var want = kvp.Value;
-                var id = nodeToGuid[nodeId];
-                var obj = doc.Objects.FindId(id);
-                if (obj is null || obj.IsDeleted) return false;
-                // Refuse if this guid is not a cache object (Working protection).
-                if (!MayMutateGeometryForScrub(IsCacheObject(obj)))
+                foreach (var kvp in sourceSet.GuidByNode)
                 {
-                    OooLog.Debug(
-                        $"OOO transform scrub refused Working object {id} (geometry hard lock)");
-                    return false;
+                    if (target.Alive.ContainsKey(kvp.Key)) continue;
+                    var hideObj = doc.Objects.FindId(kvp.Value);
+                    if (hideObj is null || hideObj.IsDeleted) continue;
+                    if (!IsCacheObject(hideObj)) continue; // never hide/mutate Working here
+                    var hideAttrs = hideObj.Attributes.Duplicate();
+                    hideAttrs.Visible = false;
+                    doc.Objects.ModifyAttributes(hideObj, hideAttrs, quiet: true);
                 }
 
-                if (want.Matrix is { Length: 16 })
+                foreach (var kvp in target.Alive)
                 {
-                    var current = ObjectRegistry.ObservedLogicalMatrix(session, obj);
-                    var delta = RhinoTransformUtil.LandDeltaFromSession(current, want.Matrix, obj);
-                    if (delta.IsValid && !delta.Equals(Transform.Identity))
+                    var nodeId = kvp.Key;
+                    var want = kvp.Value;
+                    var id = nodeToGuid[nodeId];
+                    var obj = doc.Objects.FindId(id);
+                    if (obj is null || obj.IsDeleted) return false;
+                    // Refuse if this guid is not a cache object (Working protection).
+                    if (!MayMutateGeometryForScrub(IsCacheObject(obj)))
                     {
-                        var geo = obj.Geometry?.Duplicate();
-                        if (geo is null) return false;
-                        geo.Transform(delta);
-                        // Same Replace(guid, geo, ignoreModes) overload as MistOpApply.
-                        if (!doc.Objects.Replace(id, geo, true))
-                            return false;
-                        obj = doc.Objects.FindId(id);
-                        if (obj is null) return false;
+                        OooLog.Debug(
+                            $"OOO transform scrub refused Working object {id} (geometry hard lock)");
+                        return false;
                     }
+
+                    if (want.Matrix is { Length: 16 })
+                    {
+                        var current = ObjectRegistry.ObservedLogicalMatrix(session, obj);
+                        var delta = RhinoTransformUtil.LandDeltaFromSession(current, want.Matrix, obj);
+                        if (delta.IsValid && !delta.Equals(Transform.Identity))
+                        {
+                            var geo = obj.Geometry?.Duplicate();
+                            if (geo is null) return false;
+                            geo.Transform(delta);
+                            // Same Replace(guid, geo, ignoreModes) overload as MistOpApply.
+                            if (!doc.Objects.Replace(id, geo, true))
+                                return false;
+                            obj = doc.Objects.FindId(id);
+                            if (obj is null) return false;
+                        }
+                    }
+
+                    var attrs = obj.Attributes.Duplicate();
+                    attrs.Visible = true;
+                    attrs.SetUserString(UserKey, recordId);
+                    attrs.SetUserString(MarkerKey, "1");
+                    doc.Objects.ModifyAttributes(obj, attrs, quiet: true);
+
+                    var matrix = want.Matrix is { Length: 16 }
+                        ? want.Matrix
+                        : ObjectRegistry.ObservedLogicalMatrix(session, obj);
+                    session.SetObject(id, nodeId, matrix);
+                    session.SetGeomShape(nodeId, want.ContentHash);
+
+                    newSet.Guids.Add(id);
+                    newSet.NodeByGuid[id] = nodeId;
+                    newSet.GuidByNode[nodeId] = id;
+                    newSet.HashByNode[nodeId] = want.ContentHash;
+                    newSet.MatrixByNode[nodeId] = matrix;
                 }
 
-                var attrs = obj.Attributes.Duplicate();
-                attrs.Visible = true;
-                attrs.SetUserString(UserKey, recordId);
-                attrs.SetUserString(MarkerKey, "1");
-                doc.Objects.ModifyAttributes(obj, attrs, quiet: true);
+                var key = Key(vaultId, recordId);
+                lock (Gate)
+                {
+                    // If we transformed the previous active set in place, drop the old key mapping.
+                    if (sourceKey is not null && !string.Equals(sourceKey, key, StringComparison.Ordinal))
+                        ByKey.Remove(sourceKey);
+                    ByKey[key] = newSet;
+                    _activeKey = key;
+                    TouchLruUnlocked(key);
+                    EvictOverflowUnlocked(doc, keepKey: key);
+                }
 
-                var matrix = want.Matrix is { Length: 16 }
-                    ? want.Matrix
-                    : ObjectRegistry.ObservedLogicalMatrix(session, obj);
-                session.SetObject(id, nodeId, matrix);
-                session.SetGeomShape(nodeId, want.ContentHash);
-
-                newSet.Guids.Add(id);
-                newSet.NodeByGuid[id] = nodeId;
-                newSet.GuidByNode[nodeId] = id;
-                newSet.HashByNode[nodeId] = want.ContentHash;
-                newSet.MatrixByNode[nodeId] = matrix;
+                ApplySessionLandFlags(session, recordId);
+                ScrubAppearance.ApplyForRecord(doc, session, recordId, newSet.GuidByNode);
+                doc.Views.Redraw();
             }
 
-            var key = Key(vaultId, recordId);
-            lock (Gate)
-            {
-                // If we transformed the previous active set in place, drop the old key mapping.
-                if (sourceKey is not null && !string.Equals(sourceKey, key, StringComparison.Ordinal))
-                    ByKey.Remove(sourceKey);
-                ByKey[key] = newSet;
-                _activeKey = key;
-                TouchLruUnlocked(key);
-                EvictOverflowUnlocked(doc, keepKey: key);
-            }
-
-            ApplySessionLandFlags(session, recordId);
-            ScrubAppearance.ApplyForRecord(doc, session, recordId, newSet.GuidByNode);
-            doc.Views.Redraw();
             sw.Stop();
             elapsedMs = sw.ElapsedMilliseconds;
             EsiPlatformClient.EmitFireAndForget("land.seal_swap_ms", new Dictionary<string, object>
@@ -463,26 +471,29 @@ internal static class SealGeometryCache
     internal static void RestoreWorking(RhinoDoc doc, DocumentSession session)
     {
         if (doc is null) return;
-        HideActiveCache(doc);
-        HashSet<Guid>? parked;
-        lock (Gate)
+        using (CaptureMute.Begin(session))
         {
-            parked = _parkedWorking;
-            _parkedWorking = null;
-            _activeKey = null;
-        }
+            HideActiveCache(doc);
+            HashSet<Guid>? parked;
+            lock (Gate)
+            {
+                parked = _parkedWorking;
+                _parkedWorking = null;
+                _activeKey = null;
+            }
 
-        if (parked is null || parked.Count == 0) return;
-        foreach (var id in parked)
-        {
-            var obj = doc.Objects.FindId(id);
-            if (obj is null || obj.IsDeleted) continue;
-            var attrs = obj.Attributes.Duplicate();
-            attrs.Visible = true;
-            doc.Objects.ModifyAttributes(obj, attrs, quiet: true);
-        }
+            if (parked is null || parked.Count == 0) return;
+            foreach (var id in parked)
+            {
+                var obj = doc.Objects.FindId(id);
+                if (obj is null || obj.IsDeleted) continue;
+                var attrs = obj.Attributes.Duplicate();
+                attrs.Visible = true;
+                doc.Objects.ModifyAttributes(obj, attrs, quiet: true);
+            }
 
-        doc.Views.Redraw();
+            doc.Views.Redraw();
+        }
     }
 
     /// <summary>Delete all cache objects before Save so the .3dm does not carry warm sets.</summary>
