@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { BETA_LOUNGE_CHANNELS } from "@/lib/beta/lounge-channels";
 import {
   dmFeedKey,
@@ -122,12 +122,62 @@ type Props = {
   isStaff: boolean;
 };
 
+async function downloadLoungeMedia(url: string, filename: string) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("Download failed");
+  const blob = await res.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = objectUrl;
+  a.download = filename || "lounge-media";
+  a.rel = "noopener";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(objectUrl);
+}
+
 function LoungeMediaItem({
   att,
 }: {
   att: FeedAttachment;
 }) {
   const [loaded, setLoaded] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const isVideo = att.content_type.startsWith("video/");
+  const filename =
+    att.original_filename?.trim() ||
+    (isVideo ? "lounge-video.mp4" : "lounge-image.jpg");
+
+  useEffect(() => {
+    if (!expanded) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setExpanded(false);
+    };
+    window.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [expanded]);
+
+  async function onDownload(e: MouseEvent) {
+    e.stopPropagation();
+    if (!att.view_url || downloading) return;
+    setDownloading(true);
+    try {
+      await downloadLoungeMedia(att.view_url, filename);
+    } catch {
+      // Fallback: open in a new tab if blob download is blocked.
+      window.open(att.view_url, "_blank", "noopener,noreferrer");
+    } finally {
+      setDownloading(false);
+    }
+  }
+
   if (!att.view_url) {
     return (
       <p className="esi-beta-slack__media-missing">
@@ -135,31 +185,81 @@ function LoungeMediaItem({
       </p>
     );
   }
-  if (att.content_type.startsWith("video/")) {
-    return (
-      <div className={`esi-beta-slack__media-frame${loaded ? "" : " is-loading"}`}>
-        <video
-          className="esi-beta-slack__media-video"
-          controls
-          preload="metadata"
-          src={att.view_url}
-          onLoadedData={() => setLoaded(true)}
-        />
-      </div>
-    );
-  }
+
   return (
-    <div className={`esi-beta-slack__media-frame${loaded ? "" : " is-loading"}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        className="esi-beta-slack__media-image"
-        src={att.view_url}
-        alt={att.original_filename ?? "Shared image"}
-        loading="eager"
-        decoding="async"
-        onLoad={() => setLoaded(true)}
-      />
-    </div>
+    <>
+      <button
+        type="button"
+        className={`esi-beta-slack__media-frame${loaded ? "" : " is-loading"}`}
+        onClick={() => setExpanded(true)}
+        aria-label={isVideo ? "Expand video" : "Expand image"}
+      >
+        {isVideo ? (
+          <video
+            className="esi-beta-slack__media-video"
+            controls
+            preload="metadata"
+            src={att.view_url}
+            onLoadedData={() => setLoaded(true)}
+            onClick={(e) => e.stopPropagation()}
+          />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            className="esi-beta-slack__media-image"
+            src={att.view_url}
+            alt={att.original_filename ?? "Shared image"}
+            loading="eager"
+            decoding="async"
+            onLoad={() => setLoaded(true)}
+          />
+        )}
+      </button>
+
+      {expanded ? (
+        <div
+          className="esi-beta-slack__lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label={isVideo ? "Expanded video" : "Expanded image"}
+          onClick={() => setExpanded(false)}
+        >
+          <div
+            className="esi-beta-slack__lightbox-panel"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="esi-beta-slack__lightbox-bar">
+              <p className="esi-beta-slack__lightbox-name">{filename}</p>
+              <div className="esi-beta-slack__lightbox-actions">
+                <button type="button" onClick={(e) => void onDownload(e)} disabled={downloading}>
+                  {downloading ? "Downloading…" : "Download"}
+                </button>
+                <button type="button" onClick={() => setExpanded(false)}>
+                  Close
+                </button>
+              </div>
+            </div>
+            <div className="esi-beta-slack__lightbox-body">
+              {isVideo ? (
+                <video
+                  className="esi-beta-slack__lightbox-media"
+                  controls
+                  autoPlay
+                  src={att.view_url}
+                />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  className="esi-beta-slack__lightbox-media"
+                  src={att.view_url}
+                  alt={att.original_filename ?? "Shared image"}
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </>
   );
 }
 

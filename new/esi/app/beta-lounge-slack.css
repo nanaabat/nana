@@ -353,10 +353,18 @@
 
 .esi-beta-slack__media-frame {
   position: relative;
+  display: block;
+  width: 100%;
   min-height: 8rem;
+  margin: 0;
+  padding: 0;
   border: 1px solid var(--esi-border-subtle);
   background: var(--esi-surface);
   overflow: hidden;
+  cursor: zoom-in;
+  text-align: left;
+  color: inherit;
+  font: inherit;
 }
 
 .esi-beta-slack__media-frame.is-loading::before {
@@ -392,6 +400,88 @@
   margin: 0;
   font-size: 0.75rem;
   color: var(--esi-text-muted);
+}
+
+.esi-beta-slack__lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: color-mix(in srgb, var(--esi-bg) 72%, transparent);
+  backdrop-filter: blur(2px);
+}
+
+.esi-beta-slack__lightbox-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(96vw, 72rem);
+  max-height: min(92vh, 56rem);
+  border: 1px solid var(--esi-border);
+  background: var(--esi-surface);
+  color: var(--esi-text);
+  box-shadow: 0 16px 48px color-mix(in srgb, var(--esi-text) 18%, transparent);
+}
+
+.esi-beta-slack__lightbox-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  border-bottom: 1px solid var(--esi-border-subtle);
+}
+
+.esi-beta-slack__lightbox-name {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-beta-slack__lightbox-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.55rem;
+}
+
+.esi-beta-slack__lightbox-actions button {
+  border: 1px solid var(--esi-border-subtle);
+  background: var(--esi-bg);
+  color: var(--esi-text);
+  padding: 0.35rem 0.7rem;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.esi-beta-slack__lightbox-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.esi-beta-slack__lightbox-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 0.75rem;
+  overflow: auto;
+  background: var(--esi-bg);
+}
+
+.esi-beta-slack__lightbox-media {
+  display: block;
+  max-width: 100%;
+  max-height: min(78vh, 48rem);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  background: var(--esi-bg);
+  color: var(--esi-text);
 }
 
 .esi-beta-slack__msg-actions {
