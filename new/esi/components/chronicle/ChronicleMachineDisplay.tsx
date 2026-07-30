@@ -8,6 +8,7 @@ import { TimeMachinePostModal } from "@/components/chronicle/TimeMachinePostModa
 import { PublicChronicleScrubber } from "@/components/feed/PublicChronicleScrubber";
 import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
 import { ZipVaultModal } from "@/components/projects/ZipVaultModal";
+import { ForkIcon, ZipIcon } from "@/components/icons/ForkZipIcons";
 import { TimeMachineEngineDial } from "@/components/studio/TimeMachineEngineDial";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import {
@@ -541,14 +542,15 @@ export function ChronicleMachineDisplay({
               </button>
               <button
                 type="button"
-                className="esi-workspace__cta esi-workspace__cta--primary"
+                className="esi-workspace__cta esi-workspace__cta--primary esi-workspace__cta--icon"
                 onClick={() => setForkOpen(true)}
               >
-                Fork
+                <ForkIcon size={16} />
+                <span>Fork</span>
               </button>
               <button
                 type="button"
-                className="esi-workspace__cta"
+                className="esi-workspace__cta esi-workspace__cta--icon"
                 disabled={!forkParentId}
                 title={
                   forkParentId
@@ -559,7 +561,8 @@ export function ChronicleMachineDisplay({
                   if (forkParentId) setZipOpen(true);
                 }}
               >
-                Zip
+                <ZipIcon size={16} />
+                <span>Zip</span>
               </button>
             </>
           ) : null}

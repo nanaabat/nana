@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Visibility, ProjectWithMeta } from "@/types/project";
+import { ForkIcon } from "@/components/icons/ForkZipIcons";
 import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
 
 type VaultAccessControlsProps = {
@@ -79,7 +80,8 @@ export function VaultAccessControls({ project, onUpdated }: VaultAccessControlsP
           title="Create your own copy of this vault with OOO History"
           onClick={() => setForkOpen(true)}
         >
-          Fork vault
+          <ForkIcon size={14} />
+          <span>Fork vault</span>
         </button>
       </div>
       {message ? <p className="esi-vault-access__msg">{message}</p> : null}

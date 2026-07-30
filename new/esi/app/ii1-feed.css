@@ -1733,6 +1733,16 @@
   cursor: pointer;
 }
 
+.ii1-pin-expand__btn--icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ii1-pin-expand__btn--icon svg {
+  flex-shrink: 0;
+}
+
 .ii1-pin-expand__btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
