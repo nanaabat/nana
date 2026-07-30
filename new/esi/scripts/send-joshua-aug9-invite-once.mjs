@@ -5,11 +5,42 @@
  * Usage (CI with Vercel/Resend secrets):
  *   node scripts/send-joshua-aug9-invite-once.mjs
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
+const root = join(__dirname, "..");
+
+function loadEnvFile(filePath) {
+  if (!existsSync(filePath)) return false;
+  const text = readFileSync(filePath, "utf8");
+  let loaded = 0;
+  for (const line of text.split(/\r?\n/)) {
+    if (!line || line.startsWith("#") || !line.includes("=")) continue;
+    const i = line.indexOf("=");
+    const key = line.slice(0, i).trim();
+    let v = line.slice(i + 1).trim();
+    if (
+      (v.startsWith('"') && v.endsWith('"')) ||
+      (v.startsWith("'") && v.endsWith("'"))
+    ) {
+      v = v.slice(1, -1);
+    }
+    // Vercel may write empty placeholders for sensitive keys; skip those.
+    if (!v) continue;
+    if (!process.env[key]) {
+      process.env[key] = v;
+      loaded += 1;
+    }
+  }
+  if (loaded) console.log("loaded env file", filePath.replace(root, "."), "keys=", loaded);
+  return loaded > 0;
+}
+
+loadEnvFile(join(root, ".env.vercel.pull"));
+loadEnvFile(join(root, ".vercel", ".env.production.local"));
+loadEnvFile(join(root, ".env.local"));
 
 const TO = "joshlwaniko@gmail.com";
 const NAME = "Joshua Lwaniko";

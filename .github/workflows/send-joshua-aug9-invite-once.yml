@@ -33,19 +33,10 @@ jobs:
           npx --yes vercel@43.3.0 pull --yes --environment=production --token="$VERCEL_TOKEN" || true
           npx --yes vercel@43.3.0 env pull .env.vercel.pull --yes --environment=production --token="$VERCEL_TOKEN" || true
           if [ -f .env.vercel.pull ]; then
-            echo "pulled env file keys:"
-            grep -E '^(ESI_RESEND_API_KEY|ESI_EMAIL_FROM)=' .env.vercel.pull | cut -d= -f1 || true
-            set -a
-            # shellcheck disable=SC1091
-            . ./.env.vercel.pull
-            set +a
+            echo "pulled env file present"
+            awk -F= '/^ESI_RESEND_API_KEY=/{print "ESI_RESEND_API_KEY_len=" length($2)} /^ESI_EMAIL_FROM=/{print "ESI_EMAIL_FROM_len=" length($2)}' .env.vercel.pull
           else
             echo "no .env.vercel.pull created"
-          fi
-          if [ -n "${ESI_RESEND_API_KEY:-}" ]; then
-            echo "ESI_RESEND_API_KEY resolved via vercel env pull (len=${#ESI_RESEND_API_KEY})"
-          else
-            echo "ESI_RESEND_API_KEY still empty after vercel env pull"
           fi
           node scripts/send-joshua-aug9-invite-once.mjs
 
