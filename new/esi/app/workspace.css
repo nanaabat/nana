@@ -4104,6 +4104,9 @@ button.esi-workspace__rail-back:hover {
 }
 
 .esi-vault-access__fork {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   padding: 0.35rem 0.65rem;
   border: 1px solid var(--esi-border);
   border-radius: 0.4rem;
