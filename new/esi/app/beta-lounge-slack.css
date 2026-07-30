@@ -224,7 +224,7 @@
 }
 
 .esi-beta-slack__thread-btn {
-  margin-top: 0.35rem;
+  margin-top: 0;
   border: none;
   background: none;
   padding: 0;
@@ -345,31 +345,89 @@
 
 .esi-beta-slack__media-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.45rem;
   margin: 0.45rem 0 0.25rem;
-  max-width: 28rem;
+  max-width: min(36rem, 100%);
+}
+
+.esi-beta-slack__media-frame {
+  position: relative;
+  min-height: 8rem;
+  border: 1px solid var(--esi-border-subtle);
+  background: var(--esi-surface);
+  overflow: hidden;
+}
+
+.esi-beta-slack__media-frame.is-loading::before {
+  content: "Loading media…";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+  color: var(--esi-text-muted);
+  background: var(--esi-surface);
+  z-index: 1;
 }
 
 .esi-beta-slack__media-image,
 .esi-beta-slack__media-video {
+  display: block;
   width: 100%;
-  max-height: 240px;
-  object-fit: cover;
-  border: 1px solid var(--esi-border-subtle);
+  max-height: 420px;
+  object-fit: contain;
   background: var(--esi-bg);
   color: var(--esi-text);
+  opacity: 1;
+  transition: opacity 0.15s ease;
 }
 
-.esi-beta-slack__media-video {
-  object-fit: contain;
-  background: var(--esi-surface);
+.esi-beta-slack__media-frame.is-loading .esi-beta-slack__media-image,
+.esi-beta-slack__media-frame.is-loading .esi-beta-slack__media-video {
+  opacity: 0;
 }
 
 .esi-beta-slack__media-missing {
   margin: 0;
   font-size: 0.75rem;
   color: var(--esi-text-muted);
+}
+
+.esi-beta-slack__msg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.2rem;
+}
+
+.esi-beta-slack__edit-btn,
+.esi-beta-slack__edit-actions button {
+  border: none;
+  background: none;
+  padding: 0;
+  font-size: 0.76rem;
+  color: var(--esi-accent);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.esi-beta-slack__edit-actions {
+  display: flex;
+  gap: 0.65rem;
+  margin-top: 0.35rem;
+}
+
+.esi-beta-slack__edit-box {
+  width: 100%;
+  min-height: 3rem;
+  border: 1px solid var(--esi-border);
+  background: var(--esi-bg);
+  color: var(--esi-text);
+  padding: 0.45rem 0.55rem;
+  font-size: 0.88rem;
+  resize: vertical;
 }
 
 .esi-beta-slack__panel {

@@ -30,6 +30,6 @@ export default async function BetaLoungePage() {
   }
 
   return (
-    <BetaLoungeClient userEmail={user.email} isStaff={membership.is_staff} />
+    <BetaLoungeClient userId={user.id} userEmail={user.email} isStaff={membership.is_staff} />
   );
 }
