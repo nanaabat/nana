@@ -258,7 +258,7 @@ export function BetaHubClient({
         return;
       }
       if (files?.length) {
-        for (const file of Array.from(files).slice(0, 8)) {
+        for (const file of Array.from(files).slice(0, 10)) {
           const form = new FormData();
           form.append("file", file);
           const up = await fetch(`/api/beta/issues/${issueId}/attachments`, {
@@ -721,7 +721,7 @@ export function BetaHubClient({
                 />
               </label>
               <p className="esi-beta-hub__hint">
-                Images ≤ 8 MB, videos ≤ 40 MB, PDF ≤ 12 MB. Up to 8 files.
+                Images ≤ 8 MB, videos ≤ 100 MB (Instagram limits), PDF ≤ 12 MB. Up to 10 files.
               </p>
               {submitBlockedReason ? (
                 <p className="esi-beta-hub__hint" role="status">
