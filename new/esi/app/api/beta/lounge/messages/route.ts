@@ -12,6 +12,19 @@ import {
   titleFromMessage,
 } from "@/lib/db/beta-lounge";
 import { createBetaLoungeFeedMessage, fetchBetaLoungeFeed } from "@/lib/db/beta-lounge-chat";
+import {
+  INSTAGRAM_MEDIA_MAX_PER_POST,
+  validateInstagramMediaBatch,
+} from "@/lib/media/instagram-limits";
+
+export const maxDuration = 60;
+
+type MediaPayload = {
+  storage_path?: string;
+  content_type?: string;
+  byte_size?: number;
+  original_filename?: string | null;
+};
 
 export async function POST(request: Request) {
   try {
@@ -34,16 +47,40 @@ export async function POST(request: Request) {
       });
     }
 
-    let body: { channel?: string; message?: string; thread_id?: string };
+    let body: {
+      channel?: string;
+      message?: string;
+      thread_id?: string;
+      media?: MediaPayload[];
+    };
     try {
       body = await request.json();
     } catch {
       return jsonError(request, 400, { code: "invalid_json", message: "Invalid JSON body" });
     }
 
-    const text = body.message?.trim();
-    if (!text) {
+    const text = body.message?.trim() ?? "";
+    const mediaRaw = Array.isArray(body.media) ? body.media.slice(0, INSTAGRAM_MEDIA_MAX_PER_POST) : [];
+    const media = mediaRaw
+      .map((item) => ({
+        storage_path: String(item.storage_path ?? "").trim(),
+        content_type: String(item.content_type ?? "").trim(),
+        byte_size: Number(item.byte_size ?? 0),
+        original_filename: item.original_filename ? String(item.original_filename) : null,
+      }))
+      .filter((item) => item.storage_path);
+
+    if (!text && media.length === 0) {
       return jsonError(request, 400, { code: "message_required", message: "Message cannot be empty" });
+    }
+
+    if (media.length) {
+      const batch = validateInstagramMediaBatch(
+        media.map((m) => ({ contentType: m.content_type, byteSize: m.byte_size })),
+      );
+      if (!batch.ok) {
+        return jsonError(request, 400, { code: "invalid_media", message: batch.message });
+      }
     }
 
     const isStaff = await isBetaLoungeStaff(user.email);
@@ -66,7 +103,8 @@ export async function POST(request: Request) {
       body: text,
       is_staff: isStaff,
       parent_id: body.thread_id ?? null,
-      title: body.thread_id ? undefined : titleFromMessage(text),
+      title: body.thread_id ? undefined : titleFromMessage(text, media.length > 0),
+      media,
     });
 
     const messages = await fetchBetaLoungeFeed(channel);
@@ -77,6 +115,12 @@ export async function POST(request: Request) {
     }
     if (e instanceof ChatRateLimitError) {
       return jsonError(request, 429, { code: "rate_limited", message: e.message });
+    }
+    const message = e instanceof Error ? e.message : String(e);
+    if (
+      /Instagram limit|Invalid media|Uploaded media|media path|At most \d+ images/i.test(message)
+    ) {
+      return jsonError(request, 400, { code: "invalid_media", message });
     }
     return jsonError(request, 503, {
       code: "send_failed",

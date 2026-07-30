@@ -16,7 +16,7 @@ import type { SubscriptionStatus } from "@/types/billing";
 import { displayNameFromEmail, initialFromEmail } from "@/lib/admin/team-chat-channels";
 import { notifyBetaLoungeDmRecipient, senderDisplayName } from "@/lib/chat/inbox-notify";
 import { handlesForMember, type MentionMember } from "@/lib/chat/mentions";
-import { sanitizeChatMessageBody } from "@/lib/chat/message-security";
+import { ChatMessageValidationError, sanitizeChatMessageBody } from "@/lib/chat/message-security";
 import { recordChatMentions } from "@/lib/db/chat-social";
 import {
   fetchChannelFeed,
@@ -438,6 +438,31 @@ async function fetchDmFeed(threadId: string, since?: string): Promise<LoungeFeed
   return messages.sort((a, b) => a.created_at.localeCompare(b.created_at));
 }
 
+async function withLoungeFeedAttachments(
+  messages: LoungeFeedMessage[],
+): Promise<LoungeFeedMessage[]> {
+  if (!messages.length) return messages;
+  const { listLoungeAttachmentsForMessages } = await import("@/lib/db/beta-lounge-attachments");
+  const byId = await listLoungeAttachmentsForMessages(
+    messages.map((m) => m.id),
+    { withUrls: true },
+  );
+  return messages.map((m) => {
+    const attachments = byId.get(m.id);
+    if (!attachments?.length) return m;
+    return {
+      ...m,
+      attachments: attachments.map((a) => ({
+        id: a.id,
+        content_type: a.content_type,
+        byte_size: a.byte_size,
+        original_filename: a.original_filename,
+        view_url: a.view_url ?? null,
+      })),
+    };
+  });
+}
+
 export async function fetchBetaLoungeFeed(
   feedKey: string,
   since?: string,
@@ -460,6 +485,8 @@ export async function fetchBetaLoungeFeed(
       }
     }
   }
+
+  messages = await withLoungeFeedAttachments(messages);
 
   if (options?.includeAuthorEmail) return messages;
   return messages.map((m) => publicLoungeMessage(m) as LoungeFeedMessage);
@@ -587,11 +614,23 @@ export async function createBetaLoungeFeedMessage(input: {
   is_staff: boolean;
   parent_id?: string | null;
   title?: string;
+  media?: Array<{
+    storage_path: string;
+    content_type: string;
+    byte_size: number;
+    original_filename?: string | null;
+  }>;
 }): Promise<{ id: string; type: "thread" | "message" }> {
   await assertBetaLoungeFeedAccess(input.feed_key, input.author_email);
-  const body = sanitizeChatMessageBody(input.body, 4000);
+  const media = input.media ?? [];
+  if (!input.body.trim() && media.length === 0) {
+    throw new ChatMessageValidationError("Message cannot be empty");
+  }
+  const body = sanitizeChatMessageBody(input.body, 4000, { allowEmpty: media.length > 0 });
+  const notifyBody = body || (media.length ? "Shared media" : "");
 
   async function recordMentions(messageId: string) {
+    if (!body) return;
     const roster = await betaMentionRoster(input.author_email);
     await recordChatMentions({
       surface: "beta_lounge",
@@ -601,6 +640,18 @@ export async function createBetaLoungeFeedMessage(input: {
       body,
       roster,
       is_staff: input.is_staff,
+    });
+  }
+
+  async function attachMedia(messageId: string, messageKind: "thread" | "reply" | "dm") {
+    if (!media.length) return;
+    const { attachLoungeMessageMedia } = await import("@/lib/db/beta-lounge-attachments");
+    await attachLoungeMessageMedia({
+      messageId,
+      messageKind,
+      uploaderUserId: input.author_user_id,
+      uploaderEmail: input.author_email,
+      media,
     });
   }
 
@@ -628,7 +679,7 @@ export async function createBetaLoungeFeedMessage(input: {
         thread_id: threadId,
         author_user_id: input.author_user_id,
         author_email: input.author_email.trim().toLowerCase(),
-        body,
+        body: body || " ",
         parent_id: input.parent_id ?? null,
         is_staff: input.is_staff,
       })
@@ -651,13 +702,14 @@ export async function createBetaLoungeFeedMessage(input: {
         dm_thread_id: threadId,
         sender_email: input.author_email,
         sender_name: senderDisplayName(input.author_email, input.is_staff),
-        body,
+        body: notifyBody,
         peer_email: peer,
         is_reply: Boolean(input.parent_id),
       });
     }
 
     const result = { id: String(data.id), type: input.parent_id ? ("message" as const) : ("thread" as const) };
+    await attachMedia(result.id, "dm");
     await recordMentions(result.id);
     return result;
   }
@@ -668,9 +720,10 @@ export async function createBetaLoungeFeedMessage(input: {
       thread_id: input.parent_id,
       author_user_id: input.author_user_id,
       author_email: input.author_email,
-      body,
+      body: body || " ",
       is_staff: input.is_staff,
     });
+    await attachMedia(reply.id, "reply");
     await recordMentions(reply.id);
     return { id: reply.id, type: "message" };
   }
@@ -688,9 +741,10 @@ export async function createBetaLoungeFeedMessage(input: {
     author_user_id: input.author_user_id,
     author_email: input.author_email,
     kind: kind as never,
-    title: input.title ?? titleFromMessage(body),
-    body,
+    title: input.title ?? titleFromMessage(body, media.length > 0),
+    body: body || " ",
   });
+  await attachMedia(thread.id, "thread");
   await recordMentions(thread.id);
   return { id: thread.id, type: "thread" };
 }

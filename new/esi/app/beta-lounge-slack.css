@@ -261,6 +261,7 @@
   display: flex;
   gap: 0.5rem;
   align-items: flex-end;
+  position: relative;
 }
 
 .esi-beta-slack__composer textarea,
@@ -279,6 +280,95 @@
 .esi-beta-slack__composer-hint {
   margin: 0.35rem 0 0;
   font-size: 0.68rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-beta-slack__file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.esi-beta-slack__attach-btn {
+  flex-shrink: 0;
+  border: 1px solid var(--esi-border-subtle);
+  background: var(--esi-surface);
+  color: var(--esi-text);
+  padding: 0.45rem 0.7rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.esi-beta-slack__attach-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.esi-beta-slack__pending-media {
+  list-style: none;
+  margin: 0 0 0.45rem;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.esi-beta-slack__pending-media li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 100%;
+  padding: 0.25rem 0.45rem;
+  border: 1px solid var(--esi-border-subtle);
+  background: var(--esi-surface);
+  color: var(--esi-text);
+  font-size: 0.72rem;
+}
+
+.esi-beta-slack__pending-media span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 12rem;
+}
+
+.esi-beta-slack__pending-media button {
+  border: none;
+  background: none;
+  color: var(--esi-text-muted);
+  cursor: pointer;
+  text-decoration: underline;
+  font-size: 0.72rem;
+}
+
+.esi-beta-slack__media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.45rem;
+  margin: 0.45rem 0 0.25rem;
+  max-width: 28rem;
+}
+
+.esi-beta-slack__media-image,
+.esi-beta-slack__media-video {
+  width: 100%;
+  max-height: 240px;
+  object-fit: cover;
+  border: 1px solid var(--esi-border-subtle);
+  background: var(--esi-bg);
+  color: var(--esi-text);
+}
+
+.esi-beta-slack__media-video {
+  object-fit: contain;
+  background: var(--esi-surface);
+}
+
+.esi-beta-slack__media-missing {
+  margin: 0;
+  font-size: 0.75rem;
   color: var(--esi-text-muted);
 }
 
