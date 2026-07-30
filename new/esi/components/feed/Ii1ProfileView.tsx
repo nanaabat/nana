@@ -12,6 +12,7 @@ import { ProfileAvatarCrop } from "@/components/ui/ImageFrameEditor";
 import { II1_DEMO_POSTS } from "@/lib/morpho/moment-to-ii1";
 import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
 import { II1_CHRONICLE_YEARS } from "@/lib/morpho/ii1-profile-chronicle";
+import { showProcessBoard } from "@/lib/morpho/post-formats";
 import {
   buildChronicleYear,
   demoPinsNeutral,
@@ -271,12 +272,17 @@ export function Ii1ProfileView({
   const processPosts = useMemo(() => {
     if (!showProcessTab) return [];
     if (demo) {
-      return posts.filter((p) => p.process.length > 1 || p.id.includes("atelier") || p.id.includes("pavilion"));
+      return posts.filter(
+        (p) =>
+          showProcessBoard(p.process) ||
+          p.id.includes("atelier") ||
+          p.id.includes("pavilion"),
+      );
     }
     const behindIds = new Set(moments.filter((m) => m.kind === "behind").map((m) => m.id));
     const filtered = posts.filter(
       (p) =>
-        p.process.length > 1 ||
+        showProcessBoard(p.process) ||
         behindIds.has(p.id) ||
         moments.some((m) => m.id === p.id && m.kind === "behind"),
     );
@@ -532,7 +538,6 @@ export function Ii1ProfileView({
       onLike: (on: boolean) => void toggleEngagement("like", realId, on),
       onSave: (on: boolean) => void toggleEngagement("save", realId, on),
       onRepost: (on: boolean) => void toggleRepost(realId, on),
-      onProcessContinued: () => router.refresh(),
     };
   }
 

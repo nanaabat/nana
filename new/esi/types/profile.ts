@@ -32,6 +32,11 @@ export type ProcessStampDraft = {
     mediaUrl: string;
     mediaKind?: MomentMediaKind;
   }>;
+  /**
+   * Type track labels (Y), max 3. When `options` is empty, expand with inherited face media.
+   * Free-text names (physical / digital / creator are examples only).
+   */
+  typeLabels?: string[];
 };
 
 /** Persisted process stamp loaded for II.I cards. */
@@ -63,10 +68,8 @@ export interface ProfileMoment {
   stateCount?: number;
   /** CSS object-position for feed media framing */
   mediaObjectPosition?: string;
-  /** Structured process chain. Empty/absent means single-photo: no rail, no stamps. */
+  /** Structured process chain (empty/absent → single-stamp fallback). */
   processStamps?: ProcessStampRecord[];
-  /** Set when the owner appends a stamp after publish (Continue/Start process). */
-  processUpdatedAt?: string;
   likes?: number;
   saves?: number;
   reposts?: number;

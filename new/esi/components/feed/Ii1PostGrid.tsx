@@ -1,6 +1,10 @@
 "use client";
 
-import type { Ii1Post } from "@/lib/morpho/post-formats";
+import {
+  primaryProcessFace,
+  showProcessBoard,
+  type Ii1Post,
+} from "@/lib/morpho/post-formats";
 
 type Props = {
   posts: Ii1Post[];
@@ -16,8 +20,12 @@ export function Ii1PostGrid({ posts, onOpen, empty }: Props) {
   return (
     <div className="ii1-post-grid" role="list" aria-label="Posts">
       {posts.map((post) => {
-        const thumb = post.main.url || post.process[0]?.face.url || "";
-        const isVideo = post.mediaKind === "video" || post.main.mediaKind === "video";
+        const face = primaryProcessFace(post.process);
+        const thumb = face?.url || post.main.url || post.process[0]?.face.url || "";
+        const isVideo =
+          post.mediaKind === "video" ||
+          face?.mediaKind === "video" ||
+          post.main.mediaKind === "video";
         return (
           <button
             key={post.id}
@@ -38,7 +46,9 @@ export function Ii1PostGrid({ posts, onOpen, empty }: Props) {
               <span className="ii1-post-grid__placeholder">{post.caption.slice(0, 40) || "Post"}</span>
             )}
             {post.repostOf ? <span className="ii1-post-grid__badge">Repost</span> : null}
-            {post.process.length > 1 ? <span className="ii1-post-grid__badge ii1-post-grid__badge--process">Process</span> : null}
+            {showProcessBoard(post.process) ? (
+              <span className="ii1-post-grid__badge ii1-post-grid__badge--process">Process</span>
+            ) : null}
           </button>
         );
       })}

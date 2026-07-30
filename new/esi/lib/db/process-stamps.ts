@@ -1,4 +1,5 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import { II1_PROCESS_MAX_STEPS, II1_PROCESS_MAX_TYPES } from "@/lib/morpho/post-formats";
 import type { MomentMediaKind, ProcessStampDraft, ProcessStampRecord } from "@/types/profile";
 
 function missing(message: string): boolean {
@@ -25,11 +26,11 @@ function dbMediaKind(kind: string | null | undefined): "photo" | "video" | null 
   return "photo";
 }
 
-/** Parse process JSON from create-post FormData. */
+/** Parse process JSON from create-post FormData (max 20 steps × 3 types). */
 export function parseProcessDrafts(raw: unknown): ProcessStampDraft[] {
   if (!Array.isArray(raw)) return [];
   const out: ProcessStampDraft[] = [];
-  for (const item of raw.slice(0, 24)) {
+  for (const item of raw.slice(0, II1_PROCESS_MAX_STEPS)) {
     if (!item || typeof item !== "object") continue;
     const row = item as Record<string, unknown>;
     const label = String(row.label ?? "").trim().slice(0, 64);
@@ -47,8 +48,17 @@ export function parseProcessDrafts(raw: unknown): ProcessStampDraft[] {
           ? row.face_media_kind
           : undefined,
     );
+    const typeLabelsRaw = Array.isArray(row.typeLabels)
+      ? row.typeLabels
+      : Array.isArray(row.type_labels)
+        ? row.type_labels
+        : [];
+    const typeLabels = typeLabelsRaw
+      .slice(0, II1_PROCESS_MAX_TYPES)
+      .map((t) => String(t ?? "").trim().slice(0, 64))
+      .filter(Boolean);
     const optionsRaw = Array.isArray(row.options) ? row.options : [];
-    const options = optionsRaw.slice(0, 12).flatMap((opt) => {
+    const options = optionsRaw.slice(0, II1_PROCESS_MAX_TYPES).flatMap((opt) => {
       if (!opt || typeof opt !== "object") return [];
       const o = opt as Record<string, unknown>;
       const mediaUrl =
@@ -60,7 +70,7 @@ export function parseProcessDrafts(raw: unknown): ProcessStampDraft[] {
       if (!mediaUrl) return [];
       return [
         {
-          label: String(o.label ?? "BTS").trim().slice(0, 64) || "BTS",
+          label: String(o.label ?? "T1").trim().slice(0, 64) || "T1",
           mediaUrl,
           mediaKind: normalizeMediaKind(
             typeof o.mediaKind === "string"
@@ -72,9 +82,36 @@ export function parseProcessDrafts(raw: unknown): ProcessStampDraft[] {
         },
       ];
     });
-    out.push({ label, faceMediaUrl, faceMediaKind, options });
+    out.push({
+      label,
+      faceMediaUrl,
+      faceMediaKind,
+      options,
+      typeLabels: typeLabels.length > 0 ? typeLabels : undefined,
+    });
   }
   return out;
+}
+
+function optionsForDraft(
+  draft: ProcessStampDraft,
+  faceUrl: string,
+  faceKind: MomentMediaKind | undefined,
+): Array<{ label: string; mediaUrl: string; mediaKind?: MomentMediaKind }> {
+  const typeLabels = (draft.typeLabels ?? [])
+    .slice(0, II1_PROCESS_MAX_TYPES)
+    .map((t) => t.trim())
+    .filter(Boolean);
+  if (draft.options.length > 0) return draft.options.slice(0, II1_PROCESS_MAX_TYPES);
+  if (faceUrl && typeLabels.length > 0) {
+    return typeLabels.map((typeLabel) => ({
+      label: typeLabel,
+      mediaUrl: faceUrl,
+      mediaKind: faceKind,
+    }));
+  }
+  if (faceUrl) return [{ label: draft.label, mediaUrl: faceUrl, mediaKind: faceKind }];
+  return [];
 }
 
 export async function replaceMomentProcessStamps(opts: {
@@ -157,12 +194,7 @@ export async function replaceMomentProcessStamps(opts: {
       stamp.face_media_kind != null ? String(stamp.face_media_kind) : opts.inheritMediaKind,
     );
 
-    const optsList =
-      draft.options.length > 0
-        ? draft.options
-        : faceUrl
-          ? [{ label: draft.label, mediaUrl: faceUrl, mediaKind: faceKind }]
-          : [];
+    const optsList = optionsForDraft(draft, faceUrl, faceKind);
 
     optsList.forEach((opt, j) => {
       optionInserts.push({
@@ -186,7 +218,7 @@ export async function replaceMomentProcessStamps(opts: {
 }
 
 /** Cap on total stamps per moment (seeded START + appended steps included). */
-const MAX_STAMPS_PER_MOMENT = 24;
+const MAX_STAMPS_PER_MOMENT = II1_PROCESS_MAX_STEPS;
 
 /**
  * Append process stamps to an existing moment (Continue/Start process).
@@ -333,12 +365,7 @@ export async function appendMomentProcessStamps(opts: {
       stamp.face_media_kind != null ? String(stamp.face_media_kind) : undefined,
     );
 
-    const optsList =
-      draft.options.length > 0
-        ? draft.options
-        : faceUrl
-          ? [{ label: draft.label, mediaUrl: faceUrl, mediaKind: faceKind }]
-          : [];
+    const optsList = optionsForDraft(draft, faceUrl, faceKind);
 
     optsList.forEach((opt, j) => {
       optionInserts.push({

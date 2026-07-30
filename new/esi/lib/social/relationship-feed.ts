@@ -126,7 +126,16 @@ export function applyRelationLensToPost(
     };
   }
   if (tier === "light_process") {
-    const teaser = post.process.slice(0, 1);
+    const first = post.process[0];
+    const teaser = first
+      ? [
+          {
+            ...first,
+            // Friend lens: primary type only (t1), first step
+            options: first.options.slice(0, 1),
+          },
+        ]
+      : [];
     return {
       ...post,
       process: teaser,

@@ -6,6 +6,11 @@ export const II1_BRAND = {
   tagline: "social feel + process chain",
 } as const;
 
+/** Max type tracks (Y): variant over type. */
+export const II1_PROCESS_MAX_TYPES = 3;
+/** Max shared process steps (X): process over time. */
+export const II1_PROCESS_MAX_STEPS = 20;
+
 export type Ii1Aspect = "portrait" | "landscape" | "story";
 export type Ii1MediaKind = "image" | "video" | "pdf";
 
@@ -17,15 +22,15 @@ export type Ii1MediaStep = {
 };
 
 /**
- * One timestamp on the horizontal process strip.
- * Vertical scrub only changes `options` at this stamp: the strip stays put.
+ * One shared step column on the process matrix (S).
+ * `options[i]` is type track T(i+1) at this step (max 3). Sparse OK.
  */
 export type Ii1ProcessStamp = {
   id: string;
   label?: string;
-  /** Face shown on the horizontal process chain */
+  /** Face for this step; usually options[0] / primary type. */
   face: Ii1MediaStep;
-  /** Behind-the-scenes / variants at this timestamp (vertical). Usually includes face first. */
+  /** Type tracks at this step (Y). Index 0 = t1 (primary). */
   options: Ii1MediaStep[];
 };
 
@@ -63,8 +68,6 @@ export type Ii1Post = {
   /** True when viewer has a following edge (independent of stance). */
   viewerFollowing?: boolean;
   feedLens?: "counterview" | "devoted" | "circle" | null;
-  /** True when the author appended a process stamp after the original publish. */
-  processContinued?: boolean;
   /** When set, this card is a reshare of another public moment. */
   repostOf?: {
     targetId: string;
@@ -90,6 +93,133 @@ export const II1_MAIN_MAX_WIDTH: Record<Ii1Aspect, string> = {
 };
 
 export function stampOptions(stamp: Ii1ProcessStamp): Ii1MediaStep[] {
-  if (stamp.options.length > 0) return stamp.options;
+  if (stamp.options.length > 0) return stamp.options.slice(0, II1_PROCESS_MAX_TYPES);
   return [stamp.face];
+}
+
+/** Clamp a process matrix to 3 types × 20 steps. */
+export function clampProcessStamps(stamps: Ii1ProcessStamp[]): Ii1ProcessStamp[] {
+  return stamps.slice(0, II1_PROCESS_MAX_STEPS).map((s) => ({
+    ...s,
+    options: stampOptions(s),
+  }));
+}
+
+export function processTypeCount(stamps: Ii1ProcessStamp[]): number {
+  let max = 0;
+  for (const s of stamps) {
+    max = Math.max(max, stampOptions(s).filter((o) => Boolean(o.url)).length, stampOptions(s).length);
+  }
+  if (stamps.length === 0) return 0;
+  return Math.min(II1_PROCESS_MAX_TYPES, Math.max(1, max));
+}
+
+export function processTypeLabel(stamps: Ii1ProcessStamp[], typeIndex: number): string {
+  for (const s of stamps) {
+    const opt = stampOptions(s)[typeIndex];
+    if (opt?.label?.trim()) return opt.label.trim();
+  }
+  return `T${typeIndex + 1}`;
+}
+
+export function cellAt(
+  stamps: Ii1ProcessStamp[],
+  stepIndex: number,
+  typeIndex: number,
+): Ii1MediaStep | null {
+  const stamp = stamps[stepIndex];
+  if (!stamp) return null;
+  const opt = stampOptions(stamp)[typeIndex];
+  if (!opt?.url) return null;
+  return opt;
+}
+
+export function filledStepIndicesOnType(stamps: Ii1ProcessStamp[], typeIndex: number): number[] {
+  const out: number[] = [];
+  for (let s = 0; s < stamps.length; s++) {
+    if (cellAt(stamps, s, typeIndex)) out.push(s);
+  }
+  return out;
+}
+
+/**
+ * Resolve (step, type) to a filled cell.
+ * Prefer exact; else nearest filled on that type with step ≤ target; else nearest any on type.
+ */
+export function resolveProcessCursor(
+  stamps: Ii1ProcessStamp[],
+  stepIndex: number,
+  typeIndex: number,
+): { step: number; type: number; media: Ii1MediaStep } | null {
+  if (stamps.length === 0) return null;
+  const typeCount = processTypeCount(stamps);
+  const type = Math.max(0, Math.min(typeCount - 1, typeIndex));
+  const step = Math.max(0, Math.min(stamps.length - 1, stepIndex));
+
+  const exact = cellAt(stamps, step, type);
+  if (exact) return { step, type, media: exact };
+
+  const filled = filledStepIndicesOnType(stamps, type);
+  if (filled.length === 0) {
+    // Type empty: fall back to primary type at same step, then any cell
+    if (type !== 0) return resolveProcessCursor(stamps, step, 0);
+    for (let s = stamps.length - 1; s >= 0; s--) {
+      for (let t = 0; t < typeCount; t++) {
+        const m = cellAt(stamps, s, t);
+        if (m) return { step: s, type: t, media: m };
+      }
+    }
+    return null;
+  }
+
+  let best = filled[0]!;
+  for (const s of filled) {
+    if (s <= step) best = s;
+    else break;
+  }
+  if (filled.every((s) => s > step)) best = filled[0]!;
+  const media = cellAt(stamps, best, type);
+  if (!media) return null;
+  return { step: best, type, media };
+}
+
+/** Next filled step on a type when playing or swiping; wraps when `wrap`. */
+export function nextFilledStepOnType(
+  stamps: Ii1ProcessStamp[],
+  typeIndex: number,
+  fromStep: number,
+  direction: 1 | -1,
+  wrap = true,
+): number | null {
+  const filled = filledStepIndicesOnType(stamps, typeIndex);
+  if (filled.length === 0) return null;
+  if (direction === 1) {
+    const next = filled.find((s) => s > fromStep);
+    if (next != null) return next;
+    return wrap ? filled[0]! : null;
+  }
+  const prev = [...filled].reverse().find((s) => s < fromStep);
+  if (prev != null) return prev;
+  return wrap ? filled[filled.length - 1]! : null;
+}
+
+/**
+ * Feed / grid face: latest filled cell on primary type (t1).
+ * Falls back to any latest filled cell, then null.
+ */
+export function primaryProcessFace(stamps: Ii1ProcessStamp[]): Ii1MediaStep | null {
+  const onT1 = filledStepIndicesOnType(stamps, 0);
+  if (onT1.length > 0) {
+    const s = onT1[onT1.length - 1]!;
+    return cellAt(stamps, s, 0);
+  }
+  for (let s = stamps.length - 1; s >= 0; s--) {
+    const face = stamps[s]?.face;
+    if (face?.url) return face;
+  }
+  return null;
+}
+
+export function showProcessBoard(stamps: Ii1ProcessStamp[]): boolean {
+  return stamps.length > 1 || processTypeCount(stamps) > 1;
 }

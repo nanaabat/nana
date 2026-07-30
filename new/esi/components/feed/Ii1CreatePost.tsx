@@ -2,7 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Ii1Aspect, Ii1MediaKind } from "@/lib/morpho/post-formats";
+import {
+  II1_PROCESS_MAX_STEPS,
+  II1_PROCESS_MAX_TYPES,
+  type Ii1Aspect,
+  type Ii1MediaKind,
+} from "@/lib/morpho/post-formats";
 
 const ASPECTS: { id: Ii1Aspect; label: string; ratio: string }[] = [
   { id: "portrait", label: "Portrait", ratio: "4:5" },
@@ -16,18 +21,7 @@ const KINDS: { id: Ii1MediaKind; label: string }[] = [
   { id: "pdf", label: "PDF" },
 ];
 
-type EarlierStep = {
-  id: string;
-  label: string;
-  file: File | null;
-  previewUrl: string | null;
-};
-
-let stepSeq = 0;
-function nextStepId(): string {
-  stepSeq += 1;
-  return `earlier-${stepSeq}`;
-}
+type StepDraft = { id: string; label: string };
 
 export function Ii1CreatePost() {
   const router = useRouter();
@@ -37,7 +31,15 @@ export function Ii1CreatePost() {
   const [file, setFile] = useState<File | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [earlierSteps, setEarlierSteps] = useState<EarlierStep[]>([]);
+  const [steps, setSteps] = useState<StepDraft[]>([
+    { id: "s1", label: "SKETCH" },
+    { id: "s2", label: "BUILD" },
+    { id: "s3", label: "COMPLETE" },
+  ]);
+  const [typeLabels, setTypeLabels] = useState<string[]>([""]);
+  const [hint, setHint] = useState(
+    "Steps are shared across type tracks (max 20). Types are free labels (max 3). Face media inherits your main design until you fill cells.",
+  );
   const [posted, setPosted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
@@ -55,35 +57,18 @@ export function Ii1CreatePost() {
     });
   }
 
-  function addEarlierStep() {
-    setEarlierSteps((prev) => [
-      ...prev,
-      { id: nextStepId(), label: "", file: null, previewUrl: null },
-    ]);
-  }
-
-  function removeEarlierStep(id: string) {
-    setEarlierSteps((prev) => {
-      const target = prev.find((s) => s.id === id);
-      if (target?.previewUrl) URL.revokeObjectURL(target.previewUrl);
-      return prev.filter((s) => s.id !== id);
+  function addStep() {
+    setSteps((prev) => {
+      if (prev.length >= II1_PROCESS_MAX_STEPS) return prev;
+      return [...prev, { id: `s${prev.length + 1}`, label: `STEP ${prev.length + 1}` }];
     });
   }
 
-  function setEarlierStepLabel(id: string, label: string) {
-    setEarlierSteps((prev) => prev.map((s) => (s.id === id ? { ...s, label } : s)));
-  }
-
-  function setEarlierStepFile(id: string, nextFile: File | null) {
-    if (!nextFile) return;
-    const url = URL.createObjectURL(nextFile);
-    setEarlierSteps((prev) =>
-      prev.map((s) => {
-        if (s.id !== id) return s;
-        if (s.previewUrl) URL.revokeObjectURL(s.previewUrl);
-        return { ...s, file: nextFile, previewUrl: url };
-      }),
-    );
+  function addType() {
+    setTypeLabels((prev) => {
+      if (prev.length >= II1_PROCESS_MAX_TYPES) return prev;
+      return [...prev, ""];
+    });
   }
 
   async function publish() {
@@ -92,14 +77,6 @@ export function Ii1CreatePost() {
       setError("Caption is required");
       return;
     }
-    const incompleteStep = earlierSteps.find(
-      (s) => (s.label.trim() && !s.file) || (!s.label.trim() && s.file),
-    );
-    if (incompleteStep) {
-      setError("Each earlier step needs both a photo and a label");
-      return;
-    }
-
     setPublishing(true);
     setError(null);
     try {
@@ -108,17 +85,16 @@ export function Ii1CreatePost() {
       form.set("visibility", "public");
       form.set("kind", "media");
       if (file) form.set("file", file);
-
-      const validSteps = earlierSteps.filter((s) => s.file && s.label.trim());
-      if (validSteps.length > 0) {
-        const drafts = [
-          ...validSteps.map((s) => ({ label: s.label.trim() })),
-          { label: "COMPLETE" },
-        ];
-        form.set("process", JSON.stringify(drafts));
-        validSteps.forEach((s, i) => {
-          if (s.file) form.set(`process_file_${i}`, s.file);
-        });
+      const types = typeLabels.map((t) => t.trim()).filter(Boolean).slice(0, II1_PROCESS_MAX_TYPES);
+      const process = steps
+        .slice(0, II1_PROCESS_MAX_STEPS)
+        .map((s) => ({
+          label: s.label.trim(),
+          ...(types.length > 0 ? { typeLabels: types } : {}),
+        }))
+        .filter((s) => s.label.length > 0);
+      if (process.length > 0) {
+        form.set("process", JSON.stringify(process));
       }
 
       const res = await fetch("/api/moments", {
@@ -154,8 +130,8 @@ export function Ii1CreatePost() {
       <header className="ii1-create__head">
         <h1 className="ii1-create__title">New post</h1>
         <p className="ii1-create__lede">
-          Pick aspect, drop the finished design, then optionally add earlier steps for the
-          process rail. A single photo posts with no process shown.
+          Pick aspect, drop the finished design, then set process steps (time) and optional type
+          tracks (variants). Matrix cap: {II1_PROCESS_MAX_TYPES} × {II1_PROCESS_MAX_STEPS}.
         </p>
       </header>
 
@@ -235,52 +211,72 @@ export function Ii1CreatePost() {
 
           <div className="ii1-create__process">
             <div className="ii1-create__process-head">
-              <p>Process (optional)</p>
-              <button type="button" className="ii1-create__link" onClick={addEarlierStep}>
-                Add earlier step
+              <p>Steps (time · max {II1_PROCESS_MAX_STEPS})</p>
+              <button
+                type="button"
+                className="ii1-create__link"
+                onClick={addStep}
+                disabled={steps.length >= II1_PROCESS_MAX_STEPS}
+              >
+                Add step
               </button>
             </div>
-            {earlierSteps.length === 0 ? (
-              <p className="ii1-create__hint">
-                This post starts with no process stamps. Add an earlier step with its own photo
-                if you want people to scrub back to what came before the design above.
-              </p>
-            ) : (
-              <ol className="ii1-create__stamps ii1-create__stamps--photo">
-                {earlierSteps.map((s, i) => (
-                  <li key={s.id} className="ii1-create__stamp-row">
-                    <span>{String(i + 1).padStart(2, "0")}</span>
-                    <label className="ii1-create__step-thumb">
-                      {s.previewUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={s.previewUrl} alt="" />
-                      ) : (
-                        <span className="ii1-create__step-thumb-empty">Photo</span>
-                      )}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="ii1-create__file"
-                        onChange={(e) => setEarlierStepFile(s.id, e.target.files?.[0] ?? null)}
-                      />
-                    </label>
-                    <input
-                      value={s.label}
-                      placeholder={`STEP ${i + 1}`}
-                      onChange={(e) => setEarlierStepLabel(s.id, e.target.value)}
-                    />
-                    <button
-                      type="button"
-                      className="ii1-create__step-remove"
-                      aria-label={`Remove step ${i + 1}`}
-                      onClick={() => removeEarlierStep(s.id)}
-                    >
-                      Remove
-                    </button>
-                  </li>
-                ))}
-              </ol>
-            )}
+            <ol className="ii1-create__stamps">
+              {steps.map((s, i) => (
+                <li key={s.id}>
+                  <span>{String(i + 1).padStart(2, "0")}</span>
+                  <input
+                    value={s.label}
+                    onChange={(e) =>
+                      setSteps((prev) =>
+                        prev.map((x) => (x.id === s.id ? { ...x, label: e.target.value } : x)),
+                      )
+                    }
+                  />
+                </li>
+              ))}
+            </ol>
+
+            <div className="ii1-create__process-head" style={{ marginTop: "1rem" }}>
+              <p>Types (tracks · max {II1_PROCESS_MAX_TYPES})</p>
+              <button
+                type="button"
+                className="ii1-create__link"
+                onClick={addType}
+                disabled={typeLabels.length >= II1_PROCESS_MAX_TYPES}
+              >
+                Add type
+              </button>
+            </div>
+            <ol className="ii1-create__stamps">
+              {typeLabels.map((label, i) => (
+                <li key={`t${i}`}>
+                  <span>T{i + 1}</span>
+                  <input
+                    value={label}
+                    placeholder={i === 0 ? "Primary track name" : "Optional track name"}
+                    onChange={(e) =>
+                      setTypeLabels((prev) =>
+                        prev.map((x, idx) => (idx === i ? e.target.value : x)),
+                      )
+                    }
+                  />
+                </li>
+              ))}
+            </ol>
+
+            <p className="ii1-create__hint">{hint}</p>
+            <button
+              type="button"
+              className="ii1-create__link"
+              onClick={() =>
+                setHint(
+                  "Shared steps align types in columns (t1s1 with t2s1). Play walks steps on the active type. Empty cells are skipped when scrubbing.",
+                )
+              }
+            >
+              About the process matrix
+            </button>
           </div>
 
           {error ? <p className="ii1-profile__error">{error}</p> : null}

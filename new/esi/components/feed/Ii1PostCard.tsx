@@ -1,18 +1,24 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { FollowHandleButton } from "@/components/feed/FollowHandleButton";
 import { Ii1CommentsSheet } from "@/components/feed/Ii1CommentsSheet";
 import { Ii1PdfBookFlip } from "@/components/feed/Ii1PdfBookFlip";
 import { Ii1ShareMenu } from "@/components/feed/Ii1ShareMenu";
-import { ForkIcon, ZipIcon } from "@/components/icons/ForkZipIcons";
 import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
 import {
   II1_ASPECT_RATIO,
   II1_BRAND,
   II1_MAIN_MAX_WIDTH,
-  stampOptions,
+  cellAt,
+  clampProcessStamps,
+  filledStepIndicesOnType,
+  nextFilledStepOnType,
+  processTypeCount,
+  processTypeLabel,
+  resolveProcessCursor,
+  showProcessBoard,
   type Ii1Post,
 } from "@/lib/morpho/post-formats";
 
@@ -34,8 +40,6 @@ type Props = {
   onRepost?: (on: boolean) => void;
   /** Open the comments sheet on mount (Activity deep links). */
   initialCommentsOpen?: boolean;
-  /** Called after the owner successfully appends a process step. */
-  onProcessContinued?: () => void;
 };
 
 function relativeWhen(iso: string): string {
@@ -138,6 +142,52 @@ function SaveIcon({ filled = false }: { filled?: boolean }) {
   );
 }
 
+/** Git-fork style (Cursor / GitHub), matches other 24px action strokes. */
+function ForkIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <circle cx="6" cy="6" r="2.25" stroke="currentColor" strokeWidth="1.55" />
+      <circle cx="18" cy="6" r="2.25" stroke="currentColor" strokeWidth="1.55" />
+      <circle cx="6" cy="18" r="2.25" stroke="currentColor" strokeWidth="1.55" />
+      <path
+        d="M6 8.25v7.5M18 8.25v1.5A5.25 5.25 0 0 1 12.75 15H6"
+        stroke="currentColor"
+        strokeWidth="1.55"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** Zipper / rejoin: two rails closing into one pull. */
+function ZipIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M8 4v7.5L12 15l4-3.5V4"
+        stroke="currentColor"
+        strokeWidth="1.55"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M8 7.5h3.5M12.5 7.5H16M8.75 10.5H11.5M12.5 10.5h2.75"
+        stroke="currentColor"
+        strokeWidth="1.55"
+        strokeLinecap="round"
+      />
+      <path
+        d="M12 15v5"
+        stroke="currentColor"
+        strokeWidth="1.55"
+        strokeLinecap="round"
+      />
+      <circle cx="12" cy="20.25" r="1.35" stroke="currentColor" strokeWidth="1.55" />
+    </svg>
+  );
+}
+
 function Chevron({ dir }: { dir: "left" | "right" }) {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
@@ -167,11 +217,14 @@ export function Ii1PostCard({
   onSave,
   onRepost,
   initialCommentsOpen = false,
-  onProcessContinued,
 }: Props) {
-  const stamps = post.process;
-  const [stepIndex, setStepIndex] = useState(() => (stamps.length > 1 ? 0 : Math.max(0, stamps.length - 1)));
-  const [optionIndex, setOptionIndex] = useState(0);
+  const stamps = useMemo(() => clampProcessStamps(post.process), [post.process]);
+  const typeCount = processTypeCount(stamps);
+  const [stepIndex, setStepIndex] = useState(() => {
+    if (stamps.length > 1) return 0;
+    return Math.max(0, stamps.length - 1);
+  });
+  const [typeIndex, setTypeIndex] = useState(0);
   const [liked, setLiked] = useState(Boolean(likedProp));
   const [saved, setSaved] = useState(Boolean(savedProp));
   const [reposted, setReposted] = useState(Boolean(repostedProp));
@@ -183,10 +236,9 @@ export function Ii1PostCard({
   const [shareOpen, setShareOpen] = useState(false);
   const [forkOpen, setForkOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(Boolean(initialCommentsOpen));
-  /** Autoplay whole-process posts on Explore; scrub pauses. */
-  const [playing, setPlaying] = useState(() => stamps.length > 1);
-  const [continuingProcess, setContinuingProcess] = useState(false);
-  const processFileRef = useRef<HTMLInputElement>(null);
+  /** Autoplay along S on the current type track; scrub pauses. */
+  const [playing, setPlaying] = useState(() => filledStepIndicesOnType(stamps, 0).length > 1);
+  const [swipeX, setSwipeX] = useState<number | null>(null);
 
   useEffect(() => {
     if (likedProp != null) setLiked(likedProp);
@@ -216,23 +268,23 @@ export function Ii1PostCard({
     setCommentCount(post.comments ?? 0);
   }, [post.comments]);
 
+  const cursor = resolveProcessCursor(stamps, stepIndex, typeIndex);
+  const safeStep = cursor?.step ?? 0;
+  const safeType = cursor?.type ?? 0;
+  const displayMain = cursor?.media ?? post.main;
+  const activeStamp = stamps[safeStep];
+  const filledOnType = filledStepIndicesOnType(stamps, safeType);
+
   useEffect(() => {
-    if (!playing || stamps.length < 2) return;
+    if (!playing || filledOnType.length < 2) return;
     const id = window.setInterval(() => {
       setStepIndex((prev) => {
-        const next = prev + 1;
-        return next >= stamps.length ? 0 : next;
+        const next = nextFilledStepOnType(stamps, safeType, prev, 1, true);
+        return next ?? prev;
       });
-      setOptionIndex(0);
     }, 900);
     return () => window.clearInterval(id);
-  }, [playing, stamps.length]);
-
-  const safeStep = Math.min(stepIndex, Math.max(0, stamps.length - 1));
-  const activeStamp = stamps[safeStep];
-  const options = activeStamp ? stampOptions(activeStamp) : [];
-  const safeOption = Math.min(optionIndex, Math.max(0, options.length - 1));
-  const displayMain = options[safeOption] ?? activeStamp?.face ?? post.main;
+  }, [playing, filledOnType.length, safeType, stamps]);
 
   const author = post.author;
   const handle = author?.handle ?? profileHandle;
@@ -242,21 +294,49 @@ export function Ii1PostCard({
     Boolean(handle) &&
     viewerHandle!.toLowerCase() === handle!.toLowerCase();
   const showAuthorFollow = shouldShowAuthor && Boolean(handle) && !isOwnAuthor;
-  const hasProcess = stamps.length > 1;
-  const hasBts = options.length > 1;
-  const isDemo = post.id.startsWith("ii1-demo-");
+  const hasProcess = stamps.length > 0;
+  const boardVisible = showProcessBoard(stamps);
+  const hasTypes = typeCount > 1;
 
   function selectStep(index: number) {
     if (stamps.length === 0) return;
     setPlaying(false);
-    setStepIndex(Math.max(0, Math.min(stamps.length - 1, index)));
-    // Stay on the same timestamp's design face when moving horizontally
-    setOptionIndex(0);
+    const resolved = resolveProcessCursor(stamps, index, safeType);
+    if (!resolved) return;
+    setStepIndex(resolved.step);
+    setTypeIndex(resolved.type);
   }
 
-  function selectOption(index: number) {
-    if (options.length === 0) return;
-    setOptionIndex(Math.max(0, Math.min(options.length - 1, index)));
+  function selectType(index: number) {
+    if (typeCount === 0) return;
+    setPlaying(false);
+    const resolved = resolveProcessCursor(stamps, safeStep, index);
+    if (!resolved) return;
+    setStepIndex(resolved.step);
+    setTypeIndex(resolved.type);
+  }
+
+  function nudgeStep(direction: 1 | -1) {
+    setPlaying(false);
+    const next = nextFilledStepOnType(stamps, safeType, safeStep, direction, false);
+    if (next == null) return;
+    setStepIndex(next);
+  }
+
+  function onStagePointerDown(clientX: number) {
+    if (!boardVisible) return;
+    setSwipeX(clientX);
+  }
+
+  function onStagePointerUp(clientX: number) {
+    if (swipeX == null || !boardVisible) {
+      setSwipeX(null);
+      return;
+    }
+    const dx = clientX - swipeX;
+    setSwipeX(null);
+    if (Math.abs(dx) < 48) return;
+    nudgeStep(dx < 0 ? 1 : -1);
   }
 
   const commentTargetId = post.repostOf?.targetId ?? post.likedOf?.targetId ?? post.id;
@@ -265,31 +345,6 @@ export function Ii1PostCard({
   function openComments() {
     if (!commentsEnabled) return;
     setCommentsOpen(true);
-  }
-
-  async function onProcessFilePicked(picked: File | null) {
-    if (!picked || isDemo) return;
-    setContinuingProcess(true);
-    try {
-      // "START" is reserved for the cover stamp the server seeds automatically
-      // the first time a post with zero stamps gets continued.
-      const defaultLabel = "UPDATE";
-      const label = window.prompt("Label this step", defaultLabel)?.trim() || defaultLabel;
-      const form = new FormData();
-      form.set("process", JSON.stringify([{ label }]));
-      form.set("process_file_0", picked);
-      const res = await fetch(`/api/moments/${commentTargetId}/process`, {
-        method: "POST",
-        credentials: "include",
-        body: form,
-      });
-      if (res.ok) onProcessContinued?.();
-    } catch {
-      // keep card in its current state; owner can retry
-    } finally {
-      setContinuingProcess(false);
-      if (processFileRef.current) processFileRef.current.value = "";
-    }
   }
 
   const stageStyle = {
@@ -346,7 +401,7 @@ export function Ii1PostCard({
       }`}
       role="listitem"
       data-step={activeStamp?.id ?? "main"}
-      data-option={safeOption}
+      data-type={safeType}
       data-relation={post.viewerRelation ?? "none"}
       data-lens={post.feedLens ?? undefined}
     >
@@ -412,6 +467,12 @@ export function Ii1PostCard({
       <div
         className={`ii1-post__stage${post.mediaKind === "pdf" ? " ii1-post__stage--book" : ""}`}
         style={stageStyle}
+        onPointerDown={(e) => {
+          if (e.pointerType === "mouse" && e.button !== 0) return;
+          onStagePointerDown(e.clientX);
+        }}
+        onPointerUp={(e) => onStagePointerUp(e.clientX)}
+        onPointerCancel={() => setSwipeX(null)}
       >
         <div className={`ii1-post__main${post.mediaKind === "pdf" ? " ii1-post__main--book" : ""}`}>
           {media}
@@ -554,10 +615,6 @@ export function Ii1PostCard({
         </p>
       ) : null}
 
-      {post.processContinued ? (
-        <p className="ii1-post__repost-label ii1-post__continued-label">Continued the process</p>
-      ) : null}
-
       {post.caption ? (
         <p className="ii1-post__caption">
           {handle ? <strong>@{handle}</strong> : null} {post.caption}
@@ -588,12 +645,12 @@ export function Ii1PostCard({
         />
       ) : null}
 
-      {hasProcess ? (
-        <section className="ii1-process" aria-label="II.I process">
+      {hasProcess && boardVisible ? (
+        <section className="ii1-process" aria-label="II.I process matrix">
           <header className="ii1-process__head">
             <p className="ii1-process__title">Process</p>
             <div className="ii1-process__head-actions">
-              {stamps.length > 1 ? (
+              {filledOnType.length > 1 ? (
                 <button
                   type="button"
                   className="ii1-process__play"
@@ -606,39 +663,47 @@ export function Ii1PostCard({
                 </button>
               ) : null}
               <p className="ii1-process__hint">
-                {stamps.length > 1
+                {filledOnType.length > 1
                   ? playing
-                    ? "Playing the process"
-                    : "Scrub or press Play"
-                  : "Scrub to explore"}
+                    ? `Playing ${processTypeLabel(stamps, safeType)}`
+                    : "Scrub steps or types"
+                  : hasTypes
+                    ? "Switch type tracks"
+                    : "Scrub to explore"}
               </p>
             </div>
           </header>
 
           <div className="ii1-process__board">
-            {hasBts ? (
-              <aside className="ii1-process__y" aria-label="Behind the scenes at this step">
+            {hasTypes ? (
+              <aside className="ii1-process__y" aria-label="Type tracks">
                 <div className="ii1-process__y-stack" role="list">
-                  {options.map((opt, i) => {
-                    const on = i === safeOption;
+                  {Array.from({ length: typeCount }, (_, i) => {
+                    const on = i === safeType;
+                    const cell = cellAt(stamps, safeStep, i);
+                    const label = processTypeLabel(stamps, i);
                     return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        role="listitem"
-                        className={`ii1-process__y-cell${on ? " is-active" : ""}`}
-                        onClick={() => selectOption(i)}
-                        aria-label={opt.label ?? `Option ${i + 1}`}
-                        aria-current={on ? "true" : undefined}
-                        title={opt.label ?? `Option ${i + 1}`}
-                      >
-                        {opt.url ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={opt.url} alt="" />
-                        ) : (
-                          <span className="ii1-process__cell-empty" />
-                        )}
-                      </button>
+                      <div key={`type-${i}`} className="ii1-process__y-item">
+                        <button
+                          type="button"
+                          role="listitem"
+                          className={`ii1-process__y-cell${on ? " is-active" : ""}${
+                            cell ? "" : " is-empty"
+                          }`}
+                          onClick={() => selectType(i)}
+                          aria-label={label}
+                          aria-current={on ? "true" : undefined}
+                          title={label}
+                        >
+                          {cell?.url ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={cell.url} alt="" />
+                          ) : (
+                            <span className="ii1-process__cell-empty" />
+                          )}
+                        </button>
+                        <p className="ii1-process__type-label">{label}</p>
+                      </div>
                     );
                   })}
                 </div>
@@ -648,12 +713,12 @@ export function Ii1PostCard({
                     type="range"
                     className="ii1-process__y-range"
                     min={0}
-                    max={options.length - 1}
+                    max={Math.max(0, typeCount - 1)}
                     step={1}
-                    value={safeOption}
-                    aria-label="Slide behind-the-scenes options"
-                    aria-valuetext={options[safeOption]?.label ?? `Option ${safeOption + 1}`}
-                    onChange={(e) => selectOption(Number(e.target.value))}
+                    value={safeType}
+                    aria-label="Slide type tracks"
+                    aria-valuetext={processTypeLabel(stamps, safeType)}
+                    onChange={(e) => selectType(Number(e.target.value))}
                   />
                   <span className="ii1-process__rail-end" aria-hidden />
                 </div>
@@ -664,19 +729,23 @@ export function Ii1PostCard({
               <div className="ii1-process__x-stack" role="list" aria-label="Process timeline">
                 {stamps.map((s, i) => {
                   const on = i === safeStep;
+                  const cell = cellAt(stamps, i, safeType);
+                  const thumb = cell ?? s.face;
                   return (
                     <div key={s.id} className="ii1-process__x-item" role="listitem">
                       {i > 0 ? <span className="ii1-process__x-link" aria-hidden /> : null}
                       <button
                         type="button"
-                        className={`ii1-process__x-cell${on ? " is-active" : ""}`}
+                        className={`ii1-process__x-cell${on ? " is-active" : ""}${
+                          cell ? "" : " is-empty"
+                        }`}
                         onClick={() => selectStep(i)}
-                        aria-label={`${padIndex(i)} ${s.label ?? s.face.label ?? "step"}`}
+                        aria-label={`${padIndex(i)} ${s.label ?? thumb.label ?? "step"}`}
                         aria-current={on ? "true" : undefined}
                       >
-                        {s.face.url ? (
+                        {thumb.url ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={s.face.url} alt="" />
+                          <img src={thumb.url} alt="" />
                         ) : (
                           <span className="ii1-process__cell-empty" />
                         )}
@@ -692,8 +761,8 @@ export function Ii1PostCard({
                 type="button"
                 className="ii1-process__rail-btn"
                 aria-label="Previous step"
-                disabled={safeStep <= 0}
-                onClick={() => selectStep(safeStep - 1)}
+                disabled={nextFilledStepOnType(stamps, safeType, safeStep, -1, false) == null}
+                onClick={() => nudgeStep(-1)}
               >
                 <Chevron dir="left" />
               </button>
@@ -710,34 +779,14 @@ export function Ii1PostCard({
                 type="button"
                 className="ii1-process__rail-btn"
                 aria-label="Next step"
-                disabled={safeStep >= stamps.length - 1}
-                onClick={() => selectStep(safeStep + 1)}
+                disabled={nextFilledStepOnType(stamps, safeType, safeStep, 1, false) == null}
+                onClick={() => nudgeStep(1)}
               >
                 <Chevron dir="right" />
               </button>
             </div>
           </div>
         </section>
-      ) : null}
-
-      {isOwnAuthor && !isDemo ? (
-        <div className="ii1-process-continue">
-          <input
-            ref={processFileRef}
-            type="file"
-            accept="image/*,video/*"
-            className="ii1-process-continue__file"
-            onChange={(e) => void onProcessFilePicked(e.target.files?.[0] ?? null)}
-          />
-          <button
-            type="button"
-            className="ii1-process-continue__btn"
-            disabled={continuingProcess}
-            onClick={() => processFileRef.current?.click()}
-          >
-            {continuingProcess ? "Uploading…" : hasProcess ? "Continue process" : "Start process"}
-          </button>
-        </div>
       ) : null}
 
       {onDelete && !post.id.startsWith("ii1-demo-") ? (

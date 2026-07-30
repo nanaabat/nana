@@ -1,5 +1,6 @@
 import type { PortfolioFeedMoment } from "@/lib/portfolio/explore-feed";
 import {
+  clampProcessStamps,
   type Ii1Aspect,
   type Ii1MediaKind,
   type Ii1MediaStep,
@@ -67,41 +68,41 @@ function toIi1MediaKind(kind?: string): Ii1MediaKind {
   return "image";
 }
 
-/** Build process strip from structured DB stamps, else single-stamp fallback. */
+/** Build process matrix from structured DB stamps, else single-step fallback. */
 export function processStampsToIi1(
   momentId: string,
   stamps: ProcessStampRecord[] | undefined,
   fallback: { url: string; mediaKind: Ii1MediaKind; label: string; kind?: string },
 ): Ii1ProcessStamp[] {
   if (stamps && stamps.length > 0) {
-    return stamps.map((s, i) => {
-      const faceUrl = s.faceMediaUrl || fallback.url;
-      const faceKind = toIi1MediaKind(s.faceMediaKind ?? fallback.mediaKind);
-      const faceId = `${s.id}-face`;
-      const face = media(faceId, faceUrl, faceKind, s.label);
-      const options =
-        s.options.length > 0
-          ? s.options.map((o, idx) =>
-              media(
-                idx === 0 ? faceId : o.id,
-                o.mediaUrl,
-                toIi1MediaKind(o.mediaKind),
-                o.label || s.label,
-              ),
-            )
-          : [face];
-      return stamp(s.id || `${momentId}-t${i}`, face, options, s.label);
-    });
+    return clampProcessStamps(
+      stamps.map((s, i) => {
+        const faceUrl = s.faceMediaUrl || fallback.url;
+        const faceKind = toIi1MediaKind(s.faceMediaKind ?? fallback.mediaKind);
+        const faceId = `${s.id}-face`;
+        const face = media(faceId, faceUrl, faceKind, s.label);
+        const options =
+          s.options.length > 0
+            ? s.options.map((o, idx) =>
+                media(
+                  idx === 0 ? faceId : o.id,
+                  o.mediaUrl,
+                  toIi1MediaKind(o.mediaKind),
+                  o.label || s.label,
+                ),
+              )
+            : [face];
+        return stamp(s.id || `${momentId}-t${i}`, face, options, s.label);
+      }),
+    );
   }
 
   if (!fallback.url) return [];
-  // Single-photo posts (no DB stamps) write no process rail. Behind-the-scenes
-  // moments still get a lone BTS stamp so they surface on the Process tab.
+  const main = media(`${momentId}-main`, fallback.url, fallback.mediaKind, fallback.label);
   if (fallback.kind === "behind") {
-    const main = media(`${momentId}-main`, fallback.url, fallback.mediaKind, fallback.label);
-    return [stamp(`${momentId}-t0`, main, [main], "BTS")];
+    return clampProcessStamps([stamp(`${momentId}-t0`, main, [main], "BTS")]);
   }
-  return [];
+  return clampProcessStamps([stamp(`${momentId}-t0`, main, [main], fallback.label || "COMPLETE")]);
 }
 
 /** Map a portfolio / explore moment into an II.I post card model. */
@@ -140,7 +141,6 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
       viewerRelation: moment.viewerRelation,
       viewerFollowing: moment.viewerFollowing,
       feedLens: moment.feedLens,
-      processContinued: moment.processContinued,
       repostOf: moment.repostOfTargetId
         ? {
             targetId: moment.repostOfTargetId,
@@ -176,7 +176,6 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
     viewerRelation: moment.viewerRelation,
     viewerFollowing: moment.viewerFollowing,
     feedLens: moment.feedLens,
-    processContinued: moment.processContinued,
     repostOf: moment.repostOfTargetId
       ? {
           targetId: moment.repostOfTargetId,
@@ -197,7 +196,7 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
   };
 }
 
-/** Demo posts: horizontal = process timeline; vertical = BTS options at that stamp. */
+/** Demo posts: X = shared steps over time; Y = type tracks (max 3) at each step. */
 export const II1_DEMO_POSTS: Ii1Post[] = [
   {
     id: "ii1-demo-portfolio-pdf",
