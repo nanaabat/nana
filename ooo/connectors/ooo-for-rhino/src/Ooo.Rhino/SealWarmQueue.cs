@@ -353,32 +353,35 @@ internal static class SealWarmQueue
         if (node.Matrix is { Length: 16 })
             placed.Transform(RhinoTransformUtil.FromMatrix(node.Matrix));
 
-        // Pool blobs are geometry-only (neutral layer); timeline owns layer/color.
-        var poolAttrs = AppearanceState.ForGeometryPool(attrs);
-        var id = SealGeometryCache.AddHiddenCacheObject(
-            doc, placed, poolAttrs, job.RecordId);
-        if (id == Guid.Empty) return false;
-
-        job.Buffer.Add(id, node.NodeId, node.ContentHash, node.Matrix);
-
-        // Best-effort layer/appearance while warm so first hover is correct.
-        if (LandPullCache.TryGet(job.VaultId, job.RecordId, session.TimelineId ?? "tl_main", out var entities)
-            || LandPullCache.TryGet(job.VaultId, job.RecordId, "tl_main", out entities))
+        using (CaptureMute.Begin(session))
         {
-            foreach (var entity in entities)
-            {
-                if (entity is null || entity.Removed) continue;
-                if (!string.Equals(entity.NodeId, node.NodeId, StringComparison.Ordinal)) continue;
-                var obj = doc.Objects.FindId(id);
-                if (obj is null || obj.IsDeleted) break;
-                var baseline = session.GetAppearanceBaseline(node.NodeId)
-                               ?? AppearanceState.NeutralBaseline();
-                AppearanceState.ApplyAtRecord(
-                    doc, obj, entity.Appearance?.Properties, baseline, landMode: true);
-                break;
-            }
-        }
+            // Pool blobs are geometry-only (neutral layer); timeline owns layer/color.
+            var poolAttrs = AppearanceState.ForGeometryPool(attrs);
+            var id = SealGeometryCache.AddHiddenCacheObject(
+                doc, placed, poolAttrs, job.RecordId);
+            if (id == Guid.Empty) return false;
 
-        return true;
+            job.Buffer.Add(id, node.NodeId, node.ContentHash, node.Matrix);
+
+            // Best-effort layer/appearance while warm so first hover is correct.
+            if (LandPullCache.TryGet(job.VaultId, job.RecordId, session.TimelineId ?? "tl_main", out var entities)
+                || LandPullCache.TryGet(job.VaultId, job.RecordId, "tl_main", out entities))
+            {
+                foreach (var entity in entities)
+                {
+                    if (entity is null || entity.Removed) continue;
+                    if (!string.Equals(entity.NodeId, node.NodeId, StringComparison.Ordinal)) continue;
+                    var obj = doc.Objects.FindId(id);
+                    if (obj is null || obj.IsDeleted) break;
+                    var baseline = session.GetAppearanceBaseline(node.NodeId)
+                                   ?? AppearanceState.NeutralBaseline();
+                    AppearanceState.ApplyAtRecord(
+                        doc, obj, entity.Appearance?.Properties, baseline, landMode: true);
+                    break;
+                }
+            }
+
+            return true;
+        }
     }
 }

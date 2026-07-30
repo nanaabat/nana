@@ -71,8 +71,15 @@ public static class MaterialCaptureService
 
     private static void OnModifyObjectAttributes(object? sender, RhinoModifyObjectAttributesEventArgs e)
     {
-        // Selection toggles also raise this event with no real change — the reconcile naturally ignores
-        // no-ops (it diffs against the last recorded snapshot), so we just schedule unconditionally.
+        var doc = e.Document ?? RhinoDoc.ActiveDoc;
+        if (doc is null) return;
+        var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
+        // Seal/Moment scrub parks Working + restores layers via ModifyAttributes — never capture that.
+        if (session.SuppressCapture || session.MaterialCaptureSuspended || session.HistoryPreviewActive)
+            return;
+        if (e.RhinoObject is not null && SealGeometryCache.IsCacheObject(e.RhinoObject))
+            return;
+        // Selection toggles also raise this event with no real change — reconcile ignores no-ops.
         ScheduleReconcile();
     }
 
@@ -85,6 +92,8 @@ public static class MaterialCaptureService
         {
             var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
             if (session.CommandCaptureDepth > 0) return;
+            if (session.SuppressCapture || session.MaterialCaptureSuspended || session.HistoryPreviewActive)
+                return;
         }
         _reconcileScheduled = true;
         RhinoApp.Idle += ReconcileOnIdle;
@@ -118,17 +127,16 @@ public static class MaterialCaptureService
         var client = OooRhinoPlugin.Instance.Client;
         if (client is null || string.IsNullOrEmpty(session.TimelineHead)) return;
 
-        // Past scrub: skip idle reconcile (pool races + Time Machine). Tip preview: clear
-        // sticky state so appearance/geometry keep writing unsealed Working moments.
+        // HARD LOCK: never idle-capture while History preview / Seal·Moment scrub is active.
+        // Clearing sticky here used to "unlock" scrub and record Appearance/Undo/Recovered moments
+        // from attribute swaps. Tip capture resumes only after explicit tip resume or a real edit
+        // path that clears HistoryPreviewActive.
         if (session.HistoryPreviewActive)
-        {
-            if (BranchService.IsEditingPast(session, client))
-                return;
-            session.HistoryPreviewActive = false;
-            session.LandedRecordId = null;
-            session.LandedRecordLabel = null;
-            session.ClearPastEditBase();
-        }
+            return;
+        if (!string.IsNullOrEmpty(session.ViewingRecordId)
+            && !string.IsNullOrEmpty(session.TimelineHead)
+            && !string.Equals(session.ViewingRecordId, session.TimelineHead, StringComparison.Ordinal))
+            return;
 
         var materials = new List<RecordBuilder.MaterialChangePayload>();
         var labels = new List<string>();

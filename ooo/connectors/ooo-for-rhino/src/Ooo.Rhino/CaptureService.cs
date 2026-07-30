@@ -213,8 +213,13 @@ public static class CaptureService
             if (ShouldSkipCommand(e.CommandEnglishName))
                 return;
 
-            // Undo/Redo after history preview undoes Trim/Land in Rhino — not a new timeline moment.
-            if (IsUndoLike(e.CommandEnglishName) && session.HistoryPreviewActive)
+            // Undo/Redo while scrubbing / past-viewing undoes preview navigation — never a new moment.
+            if (IsUndoLike(e.CommandEnglishName)
+                && (session.HistoryPreviewActive
+                    || (!string.IsNullOrEmpty(session.ViewingRecordId)
+                        && !string.IsNullOrEmpty(session.TimelineHead)
+                        && !string.Equals(
+                            session.ViewingRecordId, session.TimelineHead, StringComparison.Ordinal))))
                 return;
 
             // Every Rhino geometry command: never vault-probe Core on EndCommand.
