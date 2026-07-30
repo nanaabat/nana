@@ -24,6 +24,7 @@ import {
   listBetaLoungeReplies,
   listBetaLoungeThreads,
   publicLoungeMessage,
+  titleFromMessage,
   type LoungeFeedMessage,
 } from "@/lib/db/beta-lounge";
 
@@ -747,6 +748,58 @@ export async function createBetaLoungeFeedMessage(input: {
   await attachMedia(thread.id, "thread");
   await recordMentions(thread.id);
   return { id: thread.id, type: "thread" };
+}
+
+export async function updateBetaLoungeFeedMessage(input: {
+  feed_key: string;
+  message_id: string;
+  author_user_id: string;
+  author_email: string;
+  body: string;
+}): Promise<void> {
+  await assertBetaLoungeFeedAccess(input.feed_key, input.author_email);
+  const body = sanitizeChatMessageBody(input.body, 4000);
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
+
+  const dmThreadId = parseDmThreadId(input.feed_key);
+  if (dmThreadId) {
+    const { data, error } = await admin
+      .from("beta_lounge_dm_messages")
+      .update({ body })
+      .eq("id", input.message_id)
+      .eq("thread_id", dmThreadId)
+      .eq("author_user_id", input.author_user_id)
+      .select("id")
+      .maybeSingle();
+    if (error) throw new Error(formatLoungeDbError(error));
+    if (!data) throw new Error("You can only edit your own messages");
+    return;
+  }
+
+  const { data: reply, error: replyError } = await admin
+    .from("beta_lounge_replies")
+    .update({ body })
+    .eq("id", input.message_id)
+    .eq("author_user_id", input.author_user_id)
+    .select("id")
+    .maybeSingle();
+  if (replyError) throw new Error(formatLoungeDbError(replyError));
+  if (reply) return;
+
+  const { data: thread, error: threadError } = await admin
+    .from("beta_lounge_threads")
+    .update({
+      body,
+      title: titleFromMessage(body),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", input.message_id)
+    .eq("author_user_id", input.author_user_id)
+    .select("id")
+    .maybeSingle();
+  if (threadError) throw new Error(formatLoungeDbError(threadError));
+  if (!thread) throw new Error("You can only edit your own messages");
 }
 
 async function betaMentionRoster(authorEmail: string): Promise<MentionMember[]> {

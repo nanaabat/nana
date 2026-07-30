@@ -12,7 +12,7 @@ import {
 } from "@/lib/media/instagram-limits";
 
 export const PROGRAM_ISSUE_FILES_BUCKET = "program-issue-files";
-/** Instagram publishing caps: images 8 MB, videos 100 MB. */
+/** Shared media caps: images 8 MB, videos 100 MB. */
 export const ISSUE_ATTACHMENT_IMAGE_MAX_BYTES = INSTAGRAM_IMAGE_MAX_BYTES;
 export const ISSUE_ATTACHMENT_VIDEO_MAX_BYTES = INSTAGRAM_VIDEO_MAX_BYTES;
 export const ISSUE_ATTACHMENT_OTHER_MAX_BYTES = 12 * 1024 * 1024;
