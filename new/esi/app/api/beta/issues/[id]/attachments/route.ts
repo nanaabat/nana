@@ -65,7 +65,7 @@ export async function POST(request: Request, context: RouteContext) {
   if (file.size > ISSUE_ATTACHMENT_VIDEO_MAX_BYTES) {
     return jsonError(request, 400, {
       code: "file_too_large",
-      message: "File must be 40 MB or smaller",
+      message: "File must be 100 MB or smaller (Instagram limit)",
     });
   }
 

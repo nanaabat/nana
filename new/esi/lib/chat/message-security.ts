@@ -7,13 +7,18 @@ export class ChatMessageValidationError extends Error {
   }
 }
 
-export function sanitizeChatMessageBody(raw: string, maxLength = 4000): string {
+export function sanitizeChatMessageBody(
+  raw: string,
+  maxLength = 4000,
+  opts?: { allowEmpty?: boolean },
+): string {
   const text = raw
     .replace(/\0/g, "")
     .replace(/\r\n/g, "\n")
     .trim();
 
   if (!text) {
+    if (opts?.allowEmpty) return "";
     throw new ChatMessageValidationError("Message cannot be empty");
   }
   if (text.length > maxLength) {

@@ -332,6 +332,14 @@ export async function listMemberOfficeBookings(
   }));
 }
 
+export type LoungeFeedAttachment = {
+  id: string;
+  content_type: string;
+  byte_size: number;
+  original_filename: string | null;
+  view_url: string | null;
+};
+
 export type LoungeFeedMessage = {
   id: string;
   type: "thread" | "reply";
@@ -347,6 +355,7 @@ export type LoungeFeedMessage = {
   reply_count?: number;
   thread_title?: string;
   status?: "open" | "resolved";
+  attachments?: LoungeFeedAttachment[];
 };
 
 /** Strip author_email before returning lounge messages to members. */
@@ -423,7 +432,8 @@ export async function fetchChannelFeed(
   return messages.sort((a, b) => a.created_at.localeCompare(b.created_at));
 }
 
-export function titleFromMessage(body: string): string {
+export function titleFromMessage(body: string, hasMedia = false): string {
   const line = body.split("\n").find((l) => l.trim())?.trim() ?? body.trim();
-  return line.slice(0, 120) || "New message";
+  if (line) return line.slice(0, 120);
+  return hasMedia ? "Shared media" : "New message";
 }
