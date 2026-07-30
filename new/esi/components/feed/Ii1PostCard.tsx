@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { FollowHandleButton } from "@/components/feed/FollowHandleButton";
 import { Ii1CommentsSheet } from "@/components/feed/Ii1CommentsSheet";
@@ -34,6 +34,8 @@ type Props = {
   onRepost?: (on: boolean) => void;
   /** Open the comments sheet on mount (Activity deep links). */
   initialCommentsOpen?: boolean;
+  /** Called after the owner successfully appends a process step. */
+  onProcessContinued?: () => void;
 };
 
 function relativeWhen(iso: string): string {
@@ -165,6 +167,7 @@ export function Ii1PostCard({
   onSave,
   onRepost,
   initialCommentsOpen = false,
+  onProcessContinued,
 }: Props) {
   const stamps = post.process;
   const [stepIndex, setStepIndex] = useState(() => (stamps.length > 1 ? 0 : Math.max(0, stamps.length - 1)));
@@ -182,6 +185,8 @@ export function Ii1PostCard({
   const [commentsOpen, setCommentsOpen] = useState(Boolean(initialCommentsOpen));
   /** Autoplay whole-process posts on Explore; scrub pauses. */
   const [playing, setPlaying] = useState(() => stamps.length > 1);
+  const [continuingProcess, setContinuingProcess] = useState(false);
+  const processFileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (likedProp != null) setLiked(likedProp);
@@ -237,8 +242,9 @@ export function Ii1PostCard({
     Boolean(handle) &&
     viewerHandle!.toLowerCase() === handle!.toLowerCase();
   const showAuthorFollow = shouldShowAuthor && Boolean(handle) && !isOwnAuthor;
-  const hasProcess = stamps.length > 0;
+  const hasProcess = stamps.length > 1;
   const hasBts = options.length > 1;
+  const isDemo = post.id.startsWith("ii1-demo-");
 
   function selectStep(index: number) {
     if (stamps.length === 0) return;
@@ -259,6 +265,31 @@ export function Ii1PostCard({
   function openComments() {
     if (!commentsEnabled) return;
     setCommentsOpen(true);
+  }
+
+  async function onProcessFilePicked(picked: File | null) {
+    if (!picked || isDemo) return;
+    setContinuingProcess(true);
+    try {
+      // "START" is reserved for the cover stamp the server seeds automatically
+      // the first time a post with zero stamps gets continued.
+      const defaultLabel = "UPDATE";
+      const label = window.prompt("Label this step", defaultLabel)?.trim() || defaultLabel;
+      const form = new FormData();
+      form.set("process", JSON.stringify([{ label }]));
+      form.set("process_file_0", picked);
+      const res = await fetch(`/api/moments/${commentTargetId}/process`, {
+        method: "POST",
+        credentials: "include",
+        body: form,
+      });
+      if (res.ok) onProcessContinued?.();
+    } catch {
+      // keep card in its current state; owner can retry
+    } finally {
+      setContinuingProcess(false);
+      if (processFileRef.current) processFileRef.current.value = "";
+    }
   }
 
   const stageStyle = {
@@ -523,6 +554,10 @@ export function Ii1PostCard({
         </p>
       ) : null}
 
+      {post.processContinued ? (
+        <p className="ii1-post__repost-label ii1-post__continued-label">Continued the process</p>
+      ) : null}
+
       {post.caption ? (
         <p className="ii1-post__caption">
           {handle ? <strong>@{handle}</strong> : null} {post.caption}
@@ -683,6 +718,26 @@ export function Ii1PostCard({
             </div>
           </div>
         </section>
+      ) : null}
+
+      {isOwnAuthor && !isDemo ? (
+        <div className="ii1-process-continue">
+          <input
+            ref={processFileRef}
+            type="file"
+            accept="image/*,video/*"
+            className="ii1-process-continue__file"
+            onChange={(e) => void onProcessFilePicked(e.target.files?.[0] ?? null)}
+          />
+          <button
+            type="button"
+            className="ii1-process-continue__btn"
+            disabled={continuingProcess}
+            onClick={() => processFileRef.current?.click()}
+          >
+            {continuingProcess ? "Uploading…" : hasProcess ? "Continue process" : "Start process"}
+          </button>
+        </div>
       ) : null}
 
       {onDelete && !post.id.startsWith("ii1-demo-") ? (

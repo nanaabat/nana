@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Ii1PostCard } from "@/components/feed/Ii1PostCard";
 import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
 import {
@@ -47,6 +48,7 @@ export function PortfolioFeed({
   initialSavedIds = [],
   initialRepostedIds = [],
 }: PortfolioFeedProps) {
+  const router = useRouter();
   const [likedIds, setLikedIds] = useState(() => new Set(initialLikedIds));
   const [savedIds, setSavedIds] = useState(() => new Set(initialSavedIds));
   const [repostedIds, setRepostedIds] = useState(() => new Set(initialRepostedIds));
@@ -184,6 +186,7 @@ export function PortfolioFeed({
                 onLike={(on) => void toggleEngagement("like", realId, on)}
                 onSave={(on) => void toggleEngagement("save", realId, on)}
                 onRepost={(on) => void toggleRepost(realId, on)}
+                onProcessContinued={() => router.refresh()}
               />
             </div>
           );

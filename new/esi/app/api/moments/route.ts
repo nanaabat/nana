@@ -1,5 +1,6 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getCurrentUser } from "@/lib/auth/session";
+import { fileToDataUrl } from "@/lib/media/form-file-data-url";
 import {
   createProfileMoment,
   ensureProfileForUser,
@@ -51,16 +52,16 @@ export async function POST(request: Request) {
     let mediaKind: "photo" | "video" | undefined;
 
     if (file instanceof File && file.size > 0) {
-      if (file.size > 2 * 1024 * 1024) {
+      try {
+        const result = await fileToDataUrl(file);
+        mediaUrl = result.dataUrl;
+        mediaKind = result.mediaKind;
+      } catch (err) {
         return jsonError(request, 400, {
           code: "file_too_large",
-          message: "Media must be under 2 MB.",
+          message: err instanceof Error ? err.message : "Media must be under 2 MB.",
         });
       }
-      const buffer = Buffer.from(await file.arrayBuffer());
-      const mime = file.type || "application/octet-stream";
-      mediaUrl = `data:${mime};base64,${buffer.toString("base64")}`;
-      mediaKind = mime.startsWith("video/") ? "video" : "photo";
     }
 
     const resolvedVisibility =
@@ -72,10 +73,11 @@ export async function POST(request: Request) {
             ? "friends"
             : "public";
 
-    let processDrafts = parseProcessDrafts([]);
+    let rawProcessDrafts: unknown[] = [];
     if (typeof processRaw === "string" && processRaw.trim()) {
       try {
-        processDrafts = parseProcessDrafts(JSON.parse(processRaw));
+        const parsed = JSON.parse(processRaw);
+        rawProcessDrafts = Array.isArray(parsed) ? parsed : [];
       } catch {
         return jsonError(request, 400, {
           code: "invalid_process",
@@ -83,6 +85,31 @@ export async function POST(request: Request) {
         });
       }
     }
+
+    // Earlier steps come with their own photo (process_file_N); the final
+    // step in the chain has no file and inherits the main upload as its face.
+    const enrichedProcessDrafts: unknown[] = [];
+    for (let i = 0; i < rawProcessDrafts.length; i++) {
+      const item = rawProcessDrafts[i];
+      const row: Record<string, unknown> =
+        item && typeof item === "object" ? { ...(item as Record<string, unknown>) } : {};
+      const stepFile = form.get(`process_file_${i}`);
+      if (stepFile instanceof File && stepFile.size > 0) {
+        try {
+          const result = await fileToDataUrl(stepFile);
+          row.faceMediaUrl = result.dataUrl;
+          row.faceMediaKind = result.mediaKind;
+        } catch (err) {
+          return jsonError(request, 400, {
+            code: "file_too_large",
+            message: err instanceof Error ? err.message : "Media must be under 2 MB.",
+          });
+        }
+      }
+      enrichedProcessDrafts.push(row);
+    }
+
+    const processDrafts = parseProcessDrafts(enrichedProcessDrafts);
 
     const moment = await createProfileMoment({
       userId: user.id,
@@ -95,7 +122,14 @@ export async function POST(request: Request) {
       mediaObjectPosition,
     });
 
-    if (processDrafts.length > 0) {
+    // Single-photo posts write no process stamps (no rail on the card). Only
+    // persist a chain when there are at least two real faces: an earlier
+    // step's own photo plus the main upload it leads into.
+    const draftsWithOwnFace = processDrafts.filter((d) => d.faceMediaUrl).length;
+    const hasFallbackFace = processDrafts.some((d) => !d.faceMediaUrl) && Boolean(mediaUrl);
+    const totalFaces = draftsWithOwnFace + (hasFallbackFace ? 1 : 0);
+
+    if (processDrafts.length > 0 && totalFaces >= 2) {
       try {
         const stamps = await replaceMomentProcessStamps({
           momentId: moment.id,

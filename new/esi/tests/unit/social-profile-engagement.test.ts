@@ -225,14 +225,25 @@ describe("process stamps", () => {
     expect(process[1]?.face.url).toBe("https://cdn/done.png");
   });
 
-  it("falls back to single stamp when DB stamps are empty", () => {
+  it("writes no process stamps for a single-photo media post with no DB stamps", () => {
     const process = processStampsToIi1("m1", [], {
       url: "https://cdn/main.png",
       mediaKind: "image",
       label: "COMPLETE",
       kind: "media",
     });
+    expect(process).toHaveLength(0);
+  });
+
+  it("keeps a lone BTS stamp for behind-the-scenes moments with no DB stamps", () => {
+    const process = processStampsToIi1("m1", [], {
+      url: "https://cdn/bts.png",
+      mediaKind: "image",
+      label: "Studio pass",
+      kind: "behind",
+    });
     expect(process).toHaveLength(1);
-    expect(process[0]?.label).toBe("COMPLETE");
+    expect(process[0]?.label).toBe("BTS");
+    expect(process[0]?.face.url).toBe("https://cdn/bts.png");
   });
 });
