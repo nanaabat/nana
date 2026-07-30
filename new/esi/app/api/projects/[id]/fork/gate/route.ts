@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getProjectRole } from "@/lib/db/project-access";
-import { canUserForkProject, loadForkParentProject } from "@/lib/db/projects";
+import {
+  canUserForkProjectForViewer,
+  FORK_PERMISSION_DENIED_MESSAGE,
+  loadForkParentProject,
+} from "@/lib/db/projects";
 import {
   licenseRequiresForkAccept,
   licenseSnapshotFromKey,
@@ -30,9 +34,12 @@ export async function GET(
 
   const role = await getProjectRole(id, user.id);
   const isOwner = row.owner_id === user.id;
-  const canFork = canUserForkProject(row, user.id, role);
+  const canFork = await canUserForkProjectForViewer(row, user.id, role);
   if (!canFork) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json(
+      { error: FORK_PERMISSION_DENIED_MESSAGE },
+      { status: 403 },
+    );
   }
 
   const foreign = !isOwner;
