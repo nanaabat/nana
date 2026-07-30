@@ -135,6 +135,52 @@ function SaveIcon({ filled = false }: { filled?: boolean }) {
   );
 }
 
+/** Git-fork style (Cursor / GitHub), matches other 24px action strokes. */
+function ForkIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <circle cx="6" cy="6" r="2.25" stroke="currentColor" strokeWidth="1.55" />
+      <circle cx="18" cy="6" r="2.25" stroke="currentColor" strokeWidth="1.55" />
+      <circle cx="6" cy="18" r="2.25" stroke="currentColor" strokeWidth="1.55" />
+      <path
+        d="M6 8.25v7.5M18 8.25v1.5A5.25 5.25 0 0 1 12.75 15H6"
+        stroke="currentColor"
+        strokeWidth="1.55"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** Zipper / rejoin: two rails closing into one pull. */
+function ZipIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M8 4v7.5L12 15l4-3.5V4"
+        stroke="currentColor"
+        strokeWidth="1.55"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M8 7.5h3.5M12.5 7.5H16M8.75 10.5H11.5M12.5 10.5h2.75"
+        stroke="currentColor"
+        strokeWidth="1.55"
+        strokeLinecap="round"
+      />
+      <path
+        d="M12 15v5"
+        stroke="currentColor"
+        strokeWidth="1.55"
+        strokeLinecap="round"
+      />
+      <circle cx="12" cy="20.25" r="1.35" stroke="currentColor" strokeWidth="1.55" />
+    </svg>
+  );
+}
+
 function Chevron({ dir }: { dir: "left" | "right" }) {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
@@ -457,7 +503,7 @@ export function Ii1PostCard({
                 title="Fork"
                 onClick={() => setForkOpen(true)}
               >
-                <span style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.04em" }}>Fork</span>
+                <ForkIcon />
               </button>
               {forkCount > 0 ? <span className="ii1-post__count">{forkCount}</span> : null}
             </span>
@@ -470,7 +516,7 @@ export function Ii1PostCard({
             disabled
             style={{ opacity: 0.45 }}
           >
-            <span style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.04em" }}>Zip</span>
+            <ZipIcon />
           </button>
         </div>
         <span className="ii1-post__action-wrap">
