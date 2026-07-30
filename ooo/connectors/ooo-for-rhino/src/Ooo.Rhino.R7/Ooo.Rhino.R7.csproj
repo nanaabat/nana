@@ -12,7 +12,8 @@
     <DefineConstants>$(DefineConstants);RHINO7</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="..\Ooo.Rhino\**\*.cs" Exclude="..\Ooo.Rhino\Properties\AssemblyInfo.cs" Link="%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- Exclude obj/bin so multi-target generated AssemblyInfo from Ooo.Rhino is not linked in. -->
+    <Compile Include="..\Ooo.Rhino\**\*.cs" Exclude="..\Ooo.Rhino\Properties\AssemblyInfo.cs;..\Ooo.Rhino\obj\**;..\Ooo.Rhino\bin\**" Link="%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\Ooo.Rhino\Properties\AssemblyInfo.cs" Link="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>

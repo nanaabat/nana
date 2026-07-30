@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using Eto.Forms;
 using Ooo.Client;
@@ -420,30 +419,8 @@ internal static class VaultAreaService
     }
 
     /// <summary>Open a sheet .3dm in a new Rhino process (geometry hard lock on this canvas).</summary>
-    public static bool TryLaunchRhinoForSheet(string sheetPath)
-    {
-        try
-        {
-            var dir = RhinoApp.GetExecutableDirectory();
-            var exe = Path.Combine(dir.FullName, "Rhino.exe");
-            if (!File.Exists(exe))
-                exe = Path.Combine(dir.FullName, "Rhino8.exe");
-            if (!File.Exists(exe))
-                return false;
-
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = exe,
-                Arguments = $"\"{sheetPath}\"",
-                UseShellExecute = true,
-            });
-            return true;
-        }
-        catch
-        {
-            return false;
-        }
-    }
+    public static bool TryLaunchRhinoForSheet(string sheetPath) =>
+        RhinoProcessLaunch.TryOpenDocument(sheetPath);
 
     /// <summary>Create Core+Esi vault and bind this sheet (sheet-only until first Save / Link folder).</summary>
     public static Result CreateNewVault(RhinoDoc doc, DocumentSession session)

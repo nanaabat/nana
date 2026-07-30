@@ -40,7 +40,7 @@ export const env = {
    * returns a short-lived core_token and the Core rejects untokened requests.
    */
   OOO_CORE_AUTH_SECRET: getEnv("OOO_CORE_AUTH_SECRET"),
-  /** Base URL for OOO for Rhino plugin zips (rhino7.zip, rhino8.zip). */
+  /** Base URL for OOO for Rhino plugin zips (rhino7.zip, rhino8.zip, rhino8-mac.zip). */
   ESI_RHINO_PLUGIN_RELEASE_BASE_URL: getEnv("ESI_RHINO_PLUGIN_RELEASE_BASE_URL"),
   ESI_RHINO_PLUGIN_RELEASE_AUTH_TOKEN: getEnv("ESI_RHINO_PLUGIN_RELEASE_AUTH_TOKEN"),
   /** Base URL for OOO for Revit plugin zips (revit2024.zip … revit2027.zip). */

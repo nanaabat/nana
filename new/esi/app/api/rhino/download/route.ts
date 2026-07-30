@@ -4,6 +4,7 @@ import { requireOooBetaAccess } from "@/lib/billing/require-ooo-beta-access";
 import {
   fetchRhinoPluginZip,
   isUnsupportedRhinoVersion,
+  parseRhinoPlatformParam,
   parseRhinoVersionParam,
   readRhinoPluginRhp,
   rhinoPluginRhpName,
@@ -31,6 +32,7 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const versionParam = searchParams.get("version");
     const format = searchParams.get("format")?.trim().toLowerCase() ?? "rhp";
+    const platform = parseRhinoPlatformParam(searchParams.get("platform"));
 
     if (isUnsupportedRhinoVersion(versionParam)) {
       return jsonError(request, 501, {
@@ -47,15 +49,25 @@ export async function GET(request: Request) {
       });
     }
 
+    if (platform === "mac" && version === "7") {
+      return jsonError(request, 400, {
+        code: "rhino7_mac_unsupported",
+        message: "Echo on macOS supports Rhino 8 only. Use platform=mac with version=8.",
+      });
+    }
+
     if (format === "rhp") {
       // Always resolve via readRhinoPluginRhp (GitHub release first, bundle fallback).
       // Streaming the on-disk bundle skipped newer GitHub builds after version bumps.
-      const rhp = await readRhinoPluginRhp(version);
+      const rhp = await readRhinoPluginRhp(version, platform);
       if (!rhp) {
         return jsonError(request, 503, {
           code: "plugin_not_published",
-          message: `Echo for Rhino ${version} is not on the server yet. Try again in a few minutes.`,
-          details: { version },
+          message:
+            platform === "mac"
+              ? `Echo for Rhino ${version} on macOS is not on the server yet. Try again in a few minutes.`
+              : `Echo for Rhino ${version} is not on the server yet. Try again in a few minutes.`,
+          details: { version, platform },
         });
       }
 
@@ -69,12 +81,15 @@ export async function GET(request: Request) {
       });
     }
 
-    const upstream = await fetchRhinoPluginZip(version);
+    const upstream = await fetchRhinoPluginZip(version, platform);
     if (!upstream) {
       return jsonError(request, 503, {
         code: "plugin_not_published",
-        message: `Echo for Rhino ${version} is not on the server yet. Try again in a few minutes.`,
-        details: { version },
+        message:
+          platform === "mac"
+            ? `Echo for Rhino ${version} on macOS is not on the server yet. Try again in a few minutes.`
+            : `Echo for Rhino ${version} is not on the server yet. Try again in a few minutes.`,
+        details: { version, platform },
       });
     }
 
@@ -84,7 +99,7 @@ export async function GET(request: Request) {
       headers: {
         ...DOWNLOAD_HEADERS,
         "Content-Type": "application/zip",
-        "Content-Disposition": `attachment; filename="${rhinoPluginZipName(version)}"`,
+        "Content-Disposition": `attachment; filename="${rhinoPluginZipName(version, platform)}"`,
       },
     });
   } catch (err) {
