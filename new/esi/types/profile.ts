@@ -68,8 +68,10 @@ export interface ProfileMoment {
   stateCount?: number;
   /** CSS object-position for feed media framing */
   mediaObjectPosition?: string;
-  /** Structured process chain (empty/absent → single-stamp fallback). */
+  /** Structured process chain. Empty/absent means single-photo: no rail, no stamps. */
   processStamps?: ProcessStampRecord[];
+  /** Set when the owner appends a stamp after publish (Continue/Start process). */
+  processUpdatedAt?: string;
   likes?: number;
   saves?: number;
   reposts?: number;
