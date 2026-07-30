@@ -1,12 +1,22 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { randomUUID } from "crypto";
+import {
+  INSTAGRAM_IMAGE_MAX_BYTES,
+  INSTAGRAM_MEDIA_MAX_PER_POST,
+  INSTAGRAM_VIDEO_MAX_BYTES,
+  isInstagramImageMime,
+  isInstagramVideoMime,
+  maxBytesForInstagramMime,
+  normalizeMediaMime,
+  validateInstagramMediaFile,
+} from "@/lib/media/instagram-limits";
 
 export const PROGRAM_ISSUE_FILES_BUCKET = "program-issue-files";
-/** Images up to 8 MB; videos up to 40 MB. */
-export const ISSUE_ATTACHMENT_IMAGE_MAX_BYTES = 8 * 1024 * 1024;
-export const ISSUE_ATTACHMENT_VIDEO_MAX_BYTES = 40 * 1024 * 1024;
+/** Instagram publishing caps: images 8 MB, videos 100 MB. */
+export const ISSUE_ATTACHMENT_IMAGE_MAX_BYTES = INSTAGRAM_IMAGE_MAX_BYTES;
+export const ISSUE_ATTACHMENT_VIDEO_MAX_BYTES = INSTAGRAM_VIDEO_MAX_BYTES;
 export const ISSUE_ATTACHMENT_OTHER_MAX_BYTES = 12 * 1024 * 1024;
-export const ISSUE_ATTACHMENT_MAX_PER_ISSUE = 8;
+export const ISSUE_ATTACHMENT_MAX_PER_ISSUE = INSTAGRAM_MEDIA_MAX_PER_POST;
 
 export const ISSUE_ATTACHMENT_MIME_TYPES = new Set([
   "image/jpeg",
@@ -59,8 +69,10 @@ function requireAdminClient() {
 }
 
 export function maxBytesForMime(mime: string): number {
-  if (mime.startsWith("video/")) return ISSUE_ATTACHMENT_VIDEO_MAX_BYTES;
-  if (mime.startsWith("image/")) return ISSUE_ATTACHMENT_IMAGE_MAX_BYTES;
+  const normalized = normalizeMediaMime(mime);
+  if (normalized === "application/pdf") return ISSUE_ATTACHMENT_OTHER_MAX_BYTES;
+  const ig = maxBytesForInstagramMime(normalized);
+  if (ig > 0) return ig;
   return ISSUE_ATTACHMENT_OTHER_MAX_BYTES;
 }
 
@@ -149,15 +161,17 @@ export async function uploadProgramIssueAttachment(input: {
     throw new Error("Attachment must be an image (JPEG/PNG/WebP/GIF), video (MP4/WebM/MOV), or PDF");
   }
   if (input.bytes.byteLength <= 0) throw new Error("Empty file");
-  const max = maxBytesForMime(mime);
-  if (input.bytes.byteLength > max) {
-    throw new Error(
-      mime.startsWith("video/")
-        ? "Video must be 40 MB or smaller"
-        : mime.startsWith("image/")
-          ? "Image must be 8 MB or smaller"
-          : "File must be 12 MB or smaller",
-    );
+  if (isInstagramImageMime(mime) || isInstagramVideoMime(mime)) {
+    const validation = validateInstagramMediaFile({
+      contentType: mime,
+      byteSize: input.bytes.byteLength,
+    });
+    if (!validation.ok) throw new Error(validation.message);
+  } else {
+    const max = maxBytesForMime(mime);
+    if (input.bytes.byteLength > max) {
+      throw new Error("File must be 12 MB or smaller");
+    }
   }
 
   const existing = await countIssueAttachments(input.issueId);

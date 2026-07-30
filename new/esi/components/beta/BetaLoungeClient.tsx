@@ -25,6 +25,21 @@ import {
   readBrowserNotifyEnabled,
   showBrowserChatNotification,
 } from "@/lib/chat/browser-notifications";
+import {
+  formatInstagramMediaHint,
+  INSTAGRAM_MEDIA_ACCEPT,
+  INSTAGRAM_MEDIA_MAX_PER_POST,
+  validateInstagramMediaBatch,
+  validateInstagramMediaFile,
+} from "@/lib/media/instagram-limits";
+
+type FeedAttachment = {
+  id: string;
+  content_type: string;
+  byte_size: number;
+  original_filename: string | null;
+  view_url: string | null;
+};
 
 type FeedMessage = {
   id: string;
@@ -39,6 +54,7 @@ type FeedMessage = {
   reply_count?: number;
   thread_title?: string;
   status?: "open" | "resolved";
+  attachments?: FeedAttachment[];
 };
 
 type InboxItem = {
@@ -162,12 +178,14 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const [replyThread, setReplyThread] = useState<FeedMessage | null>(null);
   const [sending, setSending] = useState(false);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [activeBooking, setActiveBooking] = useState<{ id: string; starts_at: string } | null>(null);
   const [setupMessage, setSetupMessage] = useState<string | null>(null);
   const feedRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const lastTsRef = useRef<string | null>(null);
   const seenIdsRef = useRef<Set<string>>(new Set());
 
@@ -414,13 +432,88 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
     }
   }
 
+  function onPickMedia(files: FileList | null) {
+    if (!files?.length) return;
+    const next = [...pendingFiles, ...Array.from(files)].slice(0, INSTAGRAM_MEDIA_MAX_PER_POST);
+    const batch = validateInstagramMediaBatch(
+      next.map((f) => ({ contentType: f.type || "application/octet-stream", byteSize: f.size })),
+    );
+    if (!batch.ok) {
+      setError(batch.message);
+      return;
+    }
+    setError(null);
+    setPendingFiles(next);
+  }
+
+  function removePendingFile(index: number) {
+    setPendingFiles((prev) => prev.filter((_, i) => i !== index));
+  }
+
+  async function uploadPendingMedia(files: File[]) {
+    const uploaded: Array<{
+      storage_path: string;
+      content_type: string;
+      byte_size: number;
+      original_filename: string;
+    }> = [];
+
+    for (const file of files) {
+      const validation = validateInstagramMediaFile({
+        contentType: file.type || "application/octet-stream",
+        byteSize: file.size,
+      });
+      if (!validation.ok) throw new Error(validation.message);
+
+      const presignRes = await fetch("/api/beta/lounge/media/presign", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          content_type: validation.mime,
+          byte_size: file.size,
+          original_filename: file.name,
+        }),
+      });
+      const presignData = await readJsonResponse(presignRes);
+      if (!presignRes.ok) throw new Error(apiErrorMessage(presignData, "Could not prepare upload"));
+
+      const signedUrl = String(presignData.signedUrl ?? "");
+      const storagePath = String(presignData.storage_path ?? "");
+      if (!signedUrl || !storagePath) throw new Error("Upload slot missing signed URL");
+
+      const put = await fetch(signedUrl, {
+        method: "PUT",
+        headers: {
+          "Content-Type": validation.mime,
+          "x-upsert": "false",
+        },
+        body: file,
+      });
+      if (!put.ok) {
+        throw new Error(`Upload failed for ${file.name} (${put.status})`);
+      }
+
+      uploaded.push({
+        storage_path: storagePath,
+        content_type: validation.mime,
+        byte_size: file.size,
+        original_filename: file.name,
+      });
+    }
+
+    return uploaded;
+  }
+
   async function sendMessage() {
     if (chatNav.kind !== "feed" || !feedKey) return;
     const text = draft.trim();
-    if (!text || sending) return;
+    if ((!text && pendingFiles.length === 0) || sending) return;
     setSending(true);
     setError(null);
     try {
+      const media = pendingFiles.length > 0 ? await uploadPendingMedia(pendingFiles) : [];
+
       const res = await fetch("/api/beta/lounge/messages", {
         method: "POST",
         credentials: "include",
@@ -429,11 +522,14 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
           channel: feedKey,
           message: text,
           thread_id: replyThread?.thread_id,
+          media,
         }),
       });
       const data = await readJsonResponse(res);
       if (!res.ok) throw new Error(apiErrorMessage(data, "Send failed"));
       setDraft("");
+      setPendingFiles([]);
+      if (fileInputRef.current) fileInputRef.current.value = "";
       writeBetaDraft(feedKey, "");
       setReplyThread(null);
       lastTsRef.current = null;
@@ -764,7 +860,43 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
                       {msg.type === "thread" && msg.thread_title && msg.thread_title !== msg.body.slice(0, 120) ? (
                         <p className="esi-beta-slack__thread-title">{msg.thread_title}</p>
                       ) : null}
-                      <ChatMessageText body={msg.body} roster={mentionRoster} />
+                      {msg.body.trim() ? (
+                        <ChatMessageText body={msg.body} roster={mentionRoster} />
+                      ) : null}
+                      {msg.attachments?.length ? (
+                        <div className="esi-beta-slack__media-grid" aria-label="Shared media">
+                          {msg.attachments.map((att) => {
+                            if (!att.view_url) {
+                              return (
+                                <p key={att.id} className="esi-beta-slack__media-missing">
+                                  {att.original_filename ?? "Media unavailable"}
+                                </p>
+                              );
+                            }
+                            if (att.content_type.startsWith("video/")) {
+                              return (
+                                <video
+                                  key={att.id}
+                                  className="esi-beta-slack__media-video"
+                                  controls
+                                  preload="metadata"
+                                  src={att.view_url}
+                                />
+                              );
+                            }
+                            return (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                key={att.id}
+                                className="esi-beta-slack__media-image"
+                                src={att.view_url}
+                                alt={att.original_filename ?? "Shared image"}
+                                loading="lazy"
+                              />
+                            );
+                          })}
+                        </div>
+                      ) : null}
                       {msg.type === "thread" ? (
                         <button
                           type="button"
@@ -789,7 +921,40 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
                   </button>
                 </div>
               ) : null}
+              {pendingFiles.length ? (
+                <ul className="esi-beta-slack__pending-media" aria-label="Attached media">
+                  {pendingFiles.map((file, index) => (
+                    <li key={`${file.name}-${file.size}-${index}`}>
+                      <span>{file.name}</span>
+                      <button type="button" onClick={() => removePendingFile(index)} disabled={sending}>
+                        Remove
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
               <div className="esi-beta-slack__composer">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept={INSTAGRAM_MEDIA_ACCEPT}
+                  multiple
+                  className="esi-beta-slack__file-input"
+                  aria-label="Attach images or videos"
+                  onChange={(e) => {
+                    onPickMedia(e.target.files);
+                    e.target.value = "";
+                  }}
+                />
+                <button
+                  type="button"
+                  className="esi-beta-slack__attach-btn"
+                  disabled={sending || pendingFiles.length >= INSTAGRAM_MEDIA_MAX_PER_POST}
+                  onClick={() => fileInputRef.current?.click()}
+                  title="Attach image or video"
+                >
+                  Attach
+                </button>
                 <ChatMentionComposer
                   rows={2}
                   value={draft}
@@ -802,14 +967,14 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
                 <button
                   type="button"
                   className="esi-beta-lounge__btn is-primary"
-                  disabled={sending || !draft.trim()}
+                  disabled={sending || (!draft.trim() && pendingFiles.length === 0)}
                   onClick={() => void sendMessage()}
                 >
                   Send
                 </button>
               </div>
               <p className="esi-beta-slack__composer-hint">
-                Enter to send · Shift+Enter for new line · Type @ to mention · Drafts save automatically
+                Enter to send · Shift+Enter for new line · Type @ to mention · {formatInstagramMediaHint()}
               </p>
             </div>
           </>
