@@ -191,7 +191,7 @@ export function VaultQuickSetup({
           {GOS_VAULT_COPY.cliCta}
         </Link>
         <Link
-          href="#legacy-upload"
+          href="#add-to-chronicle"
           className="inline-flex items-center justify-center rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface)] px-4 py-2 text-sm font-medium text-[var(--esi-text-muted)] hover:text-[var(--esi-text)]"
         >
           Web seed

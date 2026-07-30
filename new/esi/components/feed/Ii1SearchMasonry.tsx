@@ -491,7 +491,7 @@ export function Ii1SearchMasonry({ pins = [], hideSearch = false }: Props) {
             setOpenId(null);
             const q = new URLSearchParams({ forked: "1" });
             if (tip) q.set("tip", tip);
-            router.push(`/projects/${id}?${q.toString()}`);
+            router.push(`/projects/${id}?${q.toString()}#chronicle`);
           }}
         />
       ) : null}

@@ -67,7 +67,7 @@ export function VaultConnectBanner({ vaultTitle, vaultId, variant = "compact" }:
           {idCopied ? "Vault id copied" : "Copy vault id"}
         </button>
         <Link
-          href={`/projects/${vaultId}#legacy-upload`}
+          href={`/projects/${vaultId}#add-to-chronicle`}
           className="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium text-[var(--esi-text-muted)] hover:text-[var(--esi-text)]"
         >
           Web seed
