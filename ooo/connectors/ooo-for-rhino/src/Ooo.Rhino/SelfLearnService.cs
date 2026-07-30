@@ -31,6 +31,8 @@ internal static class SelfLearnService
         [JsonPropertyName("bounds_min")] public double[] BoundsMin { get; set; } = Array.Empty<double>();
         [JsonPropertyName("bounds_max")] public double[] BoundsMax { get; set; } = Array.Empty<double>();
         [JsonPropertyName("precision")] public double Precision { get; set; }
+        /// <summary>Stable Rhino layer GUID at this moment (Seal/Moment scrub restores membership).</summary>
+        [JsonPropertyName("layer_id")] public string? LayerId { get; set; }
     }
 
     internal sealed class RecordSnapshot
@@ -45,9 +47,26 @@ internal static class SelfLearnService
         RhinoDoc doc, DocumentSession session, OooHttpClient client, string recordId)
     {
         if (string.IsNullOrEmpty(session.ProjectId) || string.IsNullOrEmpty(recordId)) return false;
-        if (HasRecoverableGeometry(session.ProjectId!, recordId)) return true;
 
         var projectId = session.ProjectId!;
+        // Geometry already on disk: still refresh layer membership so Seal/Moment scrub
+        // can restore layers without a Core pull (local-only Moments). Only when the
+        // viewport is the Working tip — never while scrubbing a past Seal/Moment.
+        if (HasRecoverableGeometry(projectId, recordId)
+            && TryGetSnapshot(session, projectId, recordId, out var existing)
+            && existing.Alive.Count > 0)
+        {
+            if (!session.HistoryPreviewActive
+                && (string.IsNullOrEmpty(session.ViewingRecordId)
+                    || string.Equals(session.ViewingRecordId, session.TimelineHead, StringComparison.Ordinal))
+                && (string.Equals(session.TimelineHead, recordId, StringComparison.Ordinal)
+                    || string.IsNullOrEmpty(session.TimelineHead)))
+            {
+                RefreshLayerMembership(doc, session, projectId, recordId, existing);
+            }
+            return true;
+        }
+
         var snap = new RecordSnapshot();
         var aliveNodes = new HashSet<string>(StringComparer.Ordinal);
         var trackedAlive = 0;
@@ -55,6 +74,7 @@ internal static class SelfLearnService
         foreach (var obj in doc.Objects.GetObjectList(ObjectType.AnyObject))
         {
             if (obj.IsDeleted || obj.Geometry is null) continue;
+            if (SealGeometryCache.IsCacheObject(obj)) continue;
             if (!session.TryGetObject(obj.Id, out var st) || string.IsNullOrEmpty(st.NodeId)) continue;
 
             trackedAlive++;
@@ -89,6 +109,38 @@ internal static class SelfLearnService
             return snap.Removed.Count > 0;
 
         return snap.Alive.Count > 0 && AllPoolBlobsPresent(projectId, snap);
+    }
+
+    /// <summary>Update layer GUIDs on an existing ground-truth snapshot (no re-serialize).</summary>
+    private static void RefreshLayerMembership(
+        RhinoDoc doc,
+        DocumentSession session,
+        string projectId,
+        string recordId,
+        RecordSnapshot snap)
+    {
+        var changed = false;
+        foreach (var kvp in snap.Alive.ToList())
+        {
+            if (!session.TryGetGuidForNode(kvp.Key, out var id)) continue;
+            var obj = doc.Objects.FindId(id);
+            if (obj is null || obj.IsDeleted || SealGeometryCache.IsCacheObject(obj)) continue;
+            var layerId = LayerIdOf(doc, obj);
+            if (string.Equals(kvp.Value.LayerId, layerId, StringComparison.Ordinal)) continue;
+            kvp.Value.LayerId = layerId;
+            changed = true;
+        }
+
+        if (!changed) return;
+        session.SetGroundTruth(recordId, snap);
+        PersistSnapshot(projectId, recordId, snap);
+    }
+
+    internal static string? LayerIdOf(RhinoDoc doc, RhinoObject obj)
+    {
+        var idx = obj.Attributes.LayerIndex;
+        if (idx < 0 || idx >= doc.Layers.Count) return null;
+        return doc.Layers[idx].Id.ToString();
     }
 
     /// <summary>Prefer observed truth over imperfect Core replay when rebuilding a moment.</summary>
@@ -181,6 +233,7 @@ internal static class SelfLearnService
                 ? (double[])geoRef.BoundsMax.Clone()
                 : Array.Empty<double>(),
             Precision = geoRef.Precision,
+            LayerId = obj.Document is RhinoDoc d ? LayerIdOf(d, obj) : null,
         };
 
     private static RecordBuilder.GeometryRefPayload ToPayload(NodeSnapshot s) =>

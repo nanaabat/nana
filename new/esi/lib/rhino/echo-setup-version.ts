@@ -1,6 +1,6 @@
 /** Bump when EchoSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
-/** 1.6.4: scrub never records (mute capture on hover); keep History preview sticky locked */
-export const ECHO_SETUP_VERSION = "1.6.4";
+/** 1.6.5: SelfLearn stores layer GUIDs; Seal/Moment scrub restores layers offline */
+export const ECHO_SETUP_VERSION = "1.6.5";
 
 export const ECHO_SETUP_INSTALL_METHOD = "registry-first" as const;
 
