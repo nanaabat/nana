@@ -68,6 +68,8 @@ export type Ii1Post = {
   /** True when viewer has a following edge (independent of stance). */
   viewerFollowing?: boolean;
   feedLens?: "counterview" | "devoted" | "circle" | null;
+  /** True when the author appended a process stamp after the original publish. */
+  processContinued?: boolean;
   /** When set, this card is a reshare of another public moment. */
   repostOf?: {
     targetId: string;

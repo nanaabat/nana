@@ -447,6 +447,43 @@
   cursor: pointer;
 }
 
+.ii1-process-continue {
+  margin-top: 0.6rem;
+  padding: 0 0.95rem;
+}
+
+.ii1-process-continue__file {
+  display: none;
+}
+
+.ii1-process-continue__btn {
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  padding: 0.4rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--ii1-border);
+  background: var(--ii1-surface);
+  color: var(--ii1-text);
+  cursor: pointer;
+}
+
+.ii1-process-continue__btn:hover {
+  background: var(--ii1-accent);
+  color: var(--ii1-on-accent);
+  border-color: transparent;
+}
+
+.ii1-process-continue__btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.ii1-post__continued-label {
+  font-style: italic;
+}
+
 .ii1-process {
   margin-top: 0.2rem;
   padding: 1rem 0.95rem 0.25rem;
