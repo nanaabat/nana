@@ -424,11 +424,11 @@ export function Ii1PostCard({
               type="button"
               className={`ii1-post__action${reposted ? " is-on" : ""}`}
               aria-pressed={reposted}
-              aria-label="Repost"
-              title="Repost"
-              disabled={Boolean(post.repostOf || post.likedOf) || post.id.startsWith("ii1-demo-")}
+              aria-label={reposted ? "Undo repost" : "Repost"}
+              title={reposted ? "Undo repost" : "Repost"}
+              disabled={Boolean(post.likedOf) || post.id.startsWith("ii1-demo-")}
               onClick={() => {
-                if (post.repostOf || post.likedOf || post.id.startsWith("ii1-demo-")) return;
+                if (post.likedOf || post.id.startsWith("ii1-demo-")) return;
                 const next = !reposted;
                 setReposted(next);
                 setRepostCount((c) => Math.max(0, c + (next ? 1 : -1)));
