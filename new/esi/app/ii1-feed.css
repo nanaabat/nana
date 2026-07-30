@@ -448,6 +448,43 @@
   cursor: pointer;
 }
 
+.ii1-process-continue {
+  margin-top: 0.6rem;
+  padding: 0 1rem;
+}
+
+.ii1-process-continue__file {
+  display: none;
+}
+
+.ii1-process-continue__btn {
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  padding: 0.4rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--ii1-border);
+  background: var(--ii1-surface);
+  color: var(--ii1-text);
+  cursor: pointer;
+}
+
+.ii1-process-continue__btn:hover {
+  background: var(--ii1-accent);
+  color: var(--ii1-on-accent);
+  border-color: transparent;
+}
+
+.ii1-process-continue__btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.ii1-post__continued-label {
+  font-style: italic;
+}
+
 .ii1-process {
   margin-top: 0.2rem;
   padding-top: 1rem;
@@ -3021,6 +3058,60 @@ a.ii1-follow-btn--inline {
   border-radius: 0.45rem;
   padding: 0.45rem 0.55rem;
   outline: none;
+}
+
+.ii1-create__stamps--photo li {
+  grid-template-columns: 1.6rem 2.75rem 1fr auto;
+}
+
+.ii1-create__stamp-row {
+  align-items: center;
+}
+
+.ii1-create__step-thumb {
+  position: relative;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  border: 1px solid var(--ii1-border);
+  background: var(--ii1-soft);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.ii1-create__step-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ii1-create__step-thumb-empty {
+  font-size: 0.6rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ii1-muted);
+}
+
+.ii1-create__step-remove {
+  font: inherit;
+  font-size: 0.72rem;
+  border: none;
+  background: none;
+  color: var(--ii1-muted);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  padding: 0;
+  justify-self: end;
+}
+
+.ii1-create__step-remove:hover {
+  color: var(--ii1-text);
 }
 
 .ii1-create__hint {
