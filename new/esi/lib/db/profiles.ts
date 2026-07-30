@@ -641,8 +641,13 @@ function mapMomentRow(raw: Record<string, unknown>): ProfileMoment {
   };
 }
 
+type MomentProcessTiming = {
+  createdAt: string;
+  processUpdatedAt?: string;
+};
+
 /** Feed sort key: greatest(created_at, process_updated_at) so continued posts resurface. */
-export function momentFeedAt(moment: Pick<ProfileMoment, "createdAt" | "processUpdatedAt">): string {
+export function momentFeedAt(moment: MomentProcessTiming): string {
   if (!moment.processUpdatedAt) return moment.createdAt;
   const created = new Date(moment.createdAt).getTime();
   const updated = new Date(moment.processUpdatedAt).getTime();
@@ -651,9 +656,7 @@ export function momentFeedAt(moment: Pick<ProfileMoment, "createdAt" | "processU
 }
 
 /** True when the owner appended a process stamp after the original publish. */
-export function momentProcessContinued(
-  moment: Pick<ProfileMoment, "createdAt" | "processUpdatedAt">,
-): boolean {
+export function momentProcessContinued(moment: MomentProcessTiming): boolean {
   if (!moment.processUpdatedAt) return false;
   const created = new Date(moment.createdAt).getTime();
   const updated = new Date(moment.processUpdatedAt).getTime();
