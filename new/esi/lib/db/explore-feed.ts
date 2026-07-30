@@ -4,6 +4,8 @@ import {
   listPublicMomentsForUser,
   listPublicProjectsForUser,
   filterMomentsForViewer,
+  momentFeedAt,
+  momentProcessContinued,
 } from "@/lib/db/profiles";
 import { countCommentsForMoments } from "@/lib/db/ii1-comments";
 import { countEngagementForTargets, listRecentLikesFromFollowing } from "@/lib/db/ii1-engagement";
@@ -92,19 +94,46 @@ export async function listExploreFeedItems(
   try {
     const authorById = new Map<string, AuthorRow>();
 
+    const recentTake = Math.min(120, Math.max(limit * 3, 48));
+
     const { data: recentMoments, error: momentsError } = await admin
       .from("esi_profile_moments")
-      .select("user_id, created_at, visibility")
+      .select("user_id, created_at, process_updated_at, visibility")
       .in("visibility", ["public", "followers", "friends"])
       .order("created_at", { ascending: false })
-      .limit(Math.min(120, Math.max(limit * 3, 48)));
+      .limit(recentTake);
 
     if (momentsError && !isMissingTable(momentsError.message)) {
       console.error("[listExploreFeedItems] moments", momentsError.message);
     }
 
+    // Authors who continued an older post (process_updated_at) should also surface,
+    // even when that post's created_at has scrolled out of the recent window above.
+    let recentProcessMoments: Array<{ user_id: unknown }> = [];
+    try {
+      const { data, error: processMomentsError } = await admin
+        .from("esi_profile_moments")
+        .select("user_id, process_updated_at, visibility")
+        .in("visibility", ["public", "followers", "friends"])
+        .not("process_updated_at", "is", null)
+        .order("process_updated_at", { ascending: false })
+        .limit(recentTake);
+      if (processMomentsError) {
+        if (!isMissingTable(processMomentsError.message)) {
+          console.error("[listExploreFeedItems] process moments", processMomentsError.message);
+        }
+      } else {
+        recentProcessMoments = data ?? [];
+      }
+    } catch {
+      // process_updated_at may not be migrated yet
+    }
+
     const momentUserIds = [
-      ...new Set((recentMoments ?? []).map((m) => String(m.user_id))),
+      ...new Set([
+        ...(recentMoments ?? []).map((m) => String(m.user_id)),
+        ...recentProcessMoments.map((m) => String(m.user_id)),
+      ]),
     ].slice(0, 40);
 
     if (momentUserIds.length > 0) {
@@ -198,7 +227,12 @@ export async function listExploreFeedItems(
 
         const feed = buildPublicPortfolioFeed(moments, projects);
         for (const moment of feed) {
-          items.push({ ...moment, author });
+          items.push({
+            ...moment,
+            author,
+            createdAt: momentFeedAt(moment),
+            processContinued: momentProcessContinued(moment),
+          });
         }
       }),
     );

@@ -95,11 +95,13 @@ export function processStampsToIi1(
   }
 
   if (!fallback.url) return [];
-  const main = media(`${momentId}-main`, fallback.url, fallback.mediaKind, fallback.label);
+  // Single-photo posts (no DB stamps) write no process rail. Behind-the-scenes
+  // moments still get a lone BTS stamp so they surface on the Process tab.
   if (fallback.kind === "behind") {
+    const main = media(`${momentId}-main`, fallback.url, fallback.mediaKind, fallback.label);
     return [stamp(`${momentId}-t0`, main, [main], "BTS")];
   }
-  return [stamp(`${momentId}-t0`, main, [main], fallback.label || "COMPLETE")];
+  return [];
 }
 
 /** Map a portfolio / explore moment into an II.I post card model. */
@@ -138,6 +140,7 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
       viewerRelation: moment.viewerRelation,
       viewerFollowing: moment.viewerFollowing,
       feedLens: moment.feedLens,
+      processContinued: moment.processContinued,
       repostOf: moment.repostOfTargetId
         ? {
             targetId: moment.repostOfTargetId,
@@ -173,6 +176,7 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
     viewerRelation: moment.viewerRelation,
     viewerFollowing: moment.viewerFollowing,
     feedLens: moment.feedLens,
+    processContinued: moment.processContinued,
     repostOf: moment.repostOfTargetId
       ? {
           targetId: moment.repostOfTargetId,
