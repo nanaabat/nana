@@ -95,4 +95,79 @@ function Save-EchoHostProfile($ConfigTable, [string]$AppUrlValue) {
 `.trim();
 }
 
+/**
+ * Bash fragment: write profiles/{id}.json + active config.json without deleting siblings.
+ * Expects ESI_DIR, APP_URL, TOKEN, optional REFRESH_TOKEN, and writes via python3/node/printf.
+ */
+export function buildEchoProfilePersistBashFragment(): string {
+  return `
+resolve_echo_profile_id() {
+  local url="$1"
+  local host
+  host=$(printf '%s' "$url" | sed -E 's#^[a-zA-Z]+://##' | cut -d/ -f1 | tr '[:upper:]' '[:lower:]')
+  if [ "$host" = "esi-test.vercel.app" ] || [[ "$host" == esi-test* ]] || [[ "$host" == m7k9n2* ]]; then
+    printf 'esi-test'
+    return
+  fi
+  if [ "$host" = "tryesi.com" ] || [ "$host" = "www.tryesi.com" ] || [[ "$host" == p4x2q8* ]] || [[ "$host" == *tryesi* ]]; then
+    printf 'tryesi'
+    return
+  fi
+  local slug
+  slug=$(printf '%s' "$host" | sed -E 's/[^a-z0-9.-]+/-/g; s/^-+//; s/-+$//' | cut -c1-64)
+  if [ -z "$slug" ]; then slug="unknown"; fi
+  printf '%s' "$slug"
+}
+
+save_echo_host_profile() {
+  local profile_id
+  profile_id=$(resolve_echo_profile_id "$APP_URL")
+  local profiles_dir="$ESI_DIR/profiles"
+  mkdir -p "$profiles_dir"
+  chmod 700 "$ESI_DIR" 2>/dev/null || true
+
+  local tmp_json
+  tmp_json=$(mktemp "\${TMPDIR:-/tmp}/echo-config.XXXXXX.json")
+  if command -v python3 >/dev/null 2>&1; then
+    APP_URL="$APP_URL" TOKEN="$TOKEN" REFRESH_TOKEN="\${REFRESH_TOKEN:-}" OOO_ENDPOINT="\${OOO_ENDPOINT:-}" PROFILE_ID="$profile_id" python3 - <<'PY' >"$tmp_json"
+import json, os
+cfg = {
+  "appUrl": os.environ["APP_URL"],
+  "accessToken": os.environ["TOKEN"],
+  "activeProfile": os.environ["PROFILE_ID"],
+}
+rt = os.environ.get("REFRESH_TOKEN") or ""
+if rt:
+  cfg["refreshToken"] = rt
+ep = os.environ.get("OOO_ENDPOINT") or ""
+if ep:
+  cfg["ooo_endpoint"] = ep
+print(json.dumps(cfg, indent=2))
+PY
+  else
+    echo "  python3 is required to write ~/.esi/config.json" >&2
+    rm -f "$tmp_json"
+    return 1
+  fi
+
+  cp "$tmp_json" "$profiles_dir/$profile_id.json"
+  cp "$tmp_json" "$ESI_DIR/config.json"
+  chmod 600 "$profiles_dir/$profile_id.json" "$ESI_DIR/config.json" 2>/dev/null || true
+  rm -f "$tmp_json"
+
+  local kept=""
+  for oid in esi-test tryesi; do
+    if [ "$oid" != "$profile_id" ] && [ -f "$profiles_dir/$oid.json" ]; then
+      if [ -n "$kept" ]; then kept="$kept, $oid"; else kept="$oid"; fi
+    fi
+  done
+  if [ -n "$kept" ]; then
+    echo "  [OK] Authorized $profile_id (kept $kept profile)"
+  else
+    echo "  [OK] Authorized $profile_id (~/.esi/profiles/$profile_id.json + config.json)"
+  fi
+}
+`.trim();
+}
+
 /** CI retrigger: dual host profiles on staging. */

@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   build_and_release:
-    name: Build rhino7.zip + rhino8.zip
+    name: Build rhino7.zip + rhino8.zip + rhino8-mac.zip
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -45,6 +45,7 @@ jobs:
           Get-ChildItem dist | Format-Table Name, Length
           if (-not (Test-Path dist/rhino7.zip)) { throw "Missing dist/rhino7.zip" }
           if (-not (Test-Path dist/rhino8.zip)) { throw "Missing dist/rhino8.zip" }
+          if (-not (Test-Path dist/rhino8-mac.zip)) { throw "Missing dist/rhino8-mac.zip" }
 
       - name: Sync zips for esi-test bundle fallback
         shell: pwsh
@@ -53,6 +54,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path $dest | Out-Null
           Copy-Item "ooo/connectors/ooo-for-rhino/dist/rhino7.zip" $dest -Force
           Copy-Item "ooo/connectors/ooo-for-rhino/dist/rhino8.zip" $dest -Force
+          Copy-Item "ooo/connectors/ooo-for-rhino/dist/rhino8-mac.zip" $dest -Force
           foreach ($v in @("7","8")) {
             $tmp = Join-Path $env:RUNNER_TEMP "rhino-extract-$v"
             Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
@@ -61,6 +63,13 @@ jobs:
             if (-not $rhp) { throw "Ooo.Rhino.rhp missing in rhino$v.zip" }
             Copy-Item $rhp.FullName (Join-Path $dest "Ooo.Rhino.rhp$v") -Force
           }
+          $tmpMac = Join-Path $env:RUNNER_TEMP "rhino-extract-8-mac"
+          Remove-Item $tmpMac -Recurse -Force -ErrorAction SilentlyContinue
+          Expand-Archive (Join-Path $dest "rhino8-mac.zip") -DestinationPath $tmpMac -Force
+          $rhpMac = Get-ChildItem $tmpMac -Recurse -Filter "Ooo.Rhino.rhp" | Select-Object -First 1
+          if (-not $rhpMac) { throw "Ooo.Rhino.rhp missing in rhino8-mac.zip" }
+          $clientMac = Get-ChildItem $tmpMac -Recurse -Filter "Ooo.Client.dll" | Select-Object -First 1
+          if (-not $clientMac) { throw "Ooo.Client.dll missing in rhino8-mac.zip" }
 
       - name: Publish GitHub release (rhino-beta)
         uses: softprops/action-gh-release@v2
@@ -70,12 +79,14 @@ jobs:
           prerelease: true
           make_latest: false
           body: |
-            Paid beta plugin builds for Rhino 7 and 8.
+            Paid beta plugin builds for Rhino 7 and 8 (Windows) plus Rhino 8 on macOS (rhino8-mac.zip / net8.0).
             esi-test downloads via `/api/rhino/download` when `ESI_RHINO_PLUGIN_RELEASE_BASE_URL` points here.
+            Mac: `/api/rhino/download?version=8&format=zip&platform=mac`
             Private repo: set `ESI_RHINO_PLUGIN_RELEASE_AUTH_TOKEN` on Vercel, or use bundled zips under `new/esi/data/rhino-beta/`.
           files: |
             ooo/connectors/ooo-for-rhino/dist/rhino7.zip
             ooo/connectors/ooo-for-rhino/dist/rhino8.zip
+            ooo/connectors/ooo-for-rhino/dist/rhino8-mac.zip
           fail_on_unmatched_files: true
 
       - name: Commit esi-test bundle zips

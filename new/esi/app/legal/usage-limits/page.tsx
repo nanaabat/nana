@@ -44,7 +44,7 @@ export default function UsageLimitsPage() {
         <section>
           <h2>Echo for Rhino</h2>
           <ul>
-            <li>Windows only Rhino 7 or 8.</li>
+            <li>Windows: Rhino 7 or 8. macOS: Rhino 8.</li>
             <li>
               One Echo Setup per PC you model on. Install from <Link href="/echo">/echo</Link> while signed in.
             </li>

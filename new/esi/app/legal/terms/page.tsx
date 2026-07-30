@@ -48,12 +48,13 @@ export default function TermsPage() {
           <h2>Echo (Rhino connector)</h2>
           <ul>
             <li>
-              Echo is a Rhino 7/8 plugin that records model history to your Esi timeline (Time Machine). It requires a
-              one-time install on each Windows PC you use.
+              Echo is a Rhino plugin that records model history to your Esi timeline (Time Machine). Windows supports
+              Rhino 7 and 8; macOS supports Rhino 8. It requires a one-time install on each computer you use.
             </li>
             <li>
-              Install is through Echo Setup (<code>EchoSetup-v*.cmd</code>) from <Link href="/echo">/echo</Link> while
-              signed in one double-click per PC. Manual install: drag <code>Ooo.Rhino.rhp</code> into Rhino.
+              Install is through Echo Setup from <Link href="/echo">/echo</Link> while signed in: Windows{" "}
+              <code>EchoSetup-v*.cmd</code>, macOS <code>EchoSetup-v*-rh8.command</code>. Manual install: drag{" "}
+              <code>Ooo.Rhino.rhp</code> into Rhino.
             </li>
             <li>
               Echo depends on hosted infrastructure (Esi web + OOO cloud). Outages may pause recording or sync without
