@@ -2,6 +2,7 @@
 
 export type ShareChannel =
   | "copy"
+  | "messages"
   | "native"
   | "whatsapp"
   | "linkedin"
@@ -39,6 +40,7 @@ export function buildShareTargets(permalink: string, caption?: string): ShareTar
 
   return [
     { channel: "copy", label: "Copy link", href: null },
+    { channel: "messages", label: "Messages", href: null },
     { channel: "native", label: "System share", href: null },
     {
       channel: "whatsapp",

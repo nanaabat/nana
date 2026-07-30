@@ -28,6 +28,11 @@ import {
   resolveViewerAuthorRelation,
 } from "@/lib/social/relationship-feed";
 import type { SocialCounts, SocialStanceType } from "@/lib/social/relationship-types";
+import {
+  dataTransferHasPostShare,
+  readPostShareFromDataTransfer,
+  setPendingPostShare,
+} from "@/lib/social/post-share-dm";
 import type { PrivateProfile, ProfileMoment, PublicProfile, PublicPulseSummary } from "@/types/profile";
 
 type Tab = "feed" | "process" | "saved" | "messages";
@@ -771,6 +776,28 @@ export function Ii1ProfileView({
             setDmOpen(false);
             setTab(id);
           }}
+          onDragOver={
+            id === "messages"
+              ? (e) => {
+                  if (!dataTransferHasPostShare(e.dataTransfer)) return;
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = "copy";
+                }
+              : undefined
+          }
+          onDrop={
+            id === "messages"
+              ? (e) => {
+                  if (!dataTransferHasPostShare(e.dataTransfer)) return;
+                  e.preventDefault();
+                  const payload = readPostShareFromDataTransfer(e.dataTransfer);
+                  if (!payload) return;
+                  setPendingPostShare(payload);
+                  setDmOpen(false);
+                  setTab("messages");
+                }
+              : undefined
+          }
         >
           {label}
         </button>

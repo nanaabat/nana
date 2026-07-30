@@ -14,6 +14,7 @@ import {
   stampOptions,
   type Ii1Post,
 } from "@/lib/morpho/post-formats";
+import { writePostShareToDataTransfer } from "@/lib/social/post-share-dm";
 
 type Props = {
   post: Ii1Post;
@@ -351,18 +352,39 @@ export function Ii1PostCard({
     );
   }
 
+  const sharePostId = post.repostOf?.targetId ?? post.id;
+  const canDragShare = Boolean(handle);
+
   return (
     <article
       className={`ii1-post ii1-post--${post.aspect} ii1-post--${feedContext}${
         post.viewerRelation && post.viewerRelation !== "none" && post.viewerRelation !== "following"
           ? ` ii1-post--rel-${post.viewerRelation}`
           : ""
-      }`}
+      }${canDragShare ? " ii1-post--draggable" : ""}`}
       role="listitem"
       data-step={activeStamp?.id ?? "main"}
       data-option={safeOption}
       data-relation={post.viewerRelation ?? "none"}
       data-lens={post.feedLens ?? undefined}
+      draggable={canDragShare}
+      title={canDragShare ? "Drag to Messages to share this post" : undefined}
+      onDragStart={(e) => {
+        if (!handle) {
+          e.preventDefault();
+          return;
+        }
+        const target = e.target as HTMLElement | null;
+        if (target?.closest("button, a, input, textarea, select, [role='dialog']")) {
+          e.preventDefault();
+          return;
+        }
+        writePostShareToDataTransfer(
+          e.dataTransfer,
+          { handle, postId: sharePostId, caption: post.caption },
+          window.location.origin,
+        );
+      }}
     >
       <header className="ii1-post__head">
         {shouldShowAuthor && handle ? (
@@ -577,7 +599,7 @@ export function Ii1PostCard({
       {handle ? (
         <Ii1ShareMenu
           handle={handle}
-          postId={post.repostOf?.targetId ?? post.id}
+          postId={sharePostId}
           caption={post.caption}
           mediaUrl={post.main.url || undefined}
           open={shareOpen}

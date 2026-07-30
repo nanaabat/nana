@@ -3671,9 +3671,111 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   opacity: 0.85;
 }
 
+.ii1-share__messages {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.ii1-share__back {
+  align-self: flex-start;
+  border: none;
+  background: transparent;
+  color: var(--ii1-muted);
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 0.15rem 0;
+  cursor: pointer;
+}
+
+.ii1-share__back:hover {
+  color: var(--ii1-text);
+}
+
+.ii1-share__messages-lead {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--ii1-muted);
+}
+
+.ii1-share__peer-form {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.ii1-share__peer-form input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--esi-border-subtle, color-mix(in srgb, var(--ii1-text) 12%, transparent));
+  border-radius: var(--ii1-radius-sm, 0.5rem);
+  background: var(--ii1-soft, color-mix(in srgb, var(--ii1-text) 4%, transparent));
+  color: var(--ii1-text);
+  font: inherit;
+  font-size: 0.88rem;
+  padding: 0.55rem 0.65rem;
+}
+
+.ii1-share__peer-form input::placeholder {
+  color: var(--ii1-muted);
+}
+
+.ii1-share__peer-form button {
+  border: none;
+  border-radius: var(--ii1-radius-sm, 0.5rem);
+  background: var(--esi-accent, var(--ii1-accent, var(--ii1-text)));
+  color: var(--esi-on-accent, var(--ii1-on-accent, var(--ii1-bg)));
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0.55rem 0.85rem;
+  cursor: pointer;
+}
+
+.ii1-share__peer-form button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ii1-share__list--threads .ii1-share__item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+}
+
+.ii1-share__peer {
+  font-weight: 600;
+  color: var(--ii1-text);
+}
+
+.ii1-share__peer-preview {
+  font-size: 0.72rem;
+  color: var(--ii1-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.ii1-post--draggable {
+  cursor: grab;
+}
+
+.ii1-post--draggable:active {
+  cursor: grabbing;
+}
+
 /* Profile messages */
 .ii1-msgs {
+  position: relative;
   min-width: 0;
+}
+
+.ii1-msgs.is-drop-target {
+  outline: 2px dashed color-mix(in srgb, var(--ii1-text) 28%, transparent);
+  outline-offset: 2px;
+  border-radius: var(--ii1-radius-sm, 0.5rem);
 }
 
 .ii1-msgs__layout {
@@ -3818,11 +3920,90 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   white-space: pre-wrap;
 }
 
+.ii1-msgs__link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+  word-break: break-all;
+}
+
 .ii1-msgs__bubble time {
   display: block;
   margin-top: 0.25rem;
   font-size: 0.65rem;
   opacity: 0.7;
+}
+
+.ii1-msgs__drop-hint {
+  margin: 0 0.65rem 0.45rem;
+  font-size: 0.7rem;
+  line-height: 1.35;
+  color: var(--ii1-muted);
+}
+
+.ii1-msgs__pending {
+  margin: 0 0 0.65rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: var(--ii1-radius-sm, 0.5rem);
+  background: color-mix(in srgb, var(--ii1-text) 6%, transparent);
+  color: var(--ii1-text);
+}
+
+.ii1-msgs__pending p {
+  margin: 0 0 0.45rem;
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.ii1-msgs__pending-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.ii1-msgs__pending-send,
+.ii1-msgs__pending-dismiss {
+  border: none;
+  border-radius: var(--ii1-radius-sm, 0.5rem);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.4rem 0.7rem;
+  cursor: pointer;
+}
+
+.ii1-msgs__pending-send {
+  background: var(--esi-accent, var(--ii1-accent, var(--ii1-text)));
+  color: var(--esi-on-accent, var(--ii1-on-accent, var(--ii1-bg)));
+}
+
+.ii1-msgs__pending-send:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ii1-msgs__pending-dismiss {
+  background: transparent;
+  color: var(--ii1-muted);
+}
+
+.ii1-msgs__pending-dismiss:hover {
+  color: var(--ii1-text);
+}
+
+.ii1-msgs__drop-overlay {
+  position: absolute;
+  inset: auto 0.75rem 0.75rem;
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--ii1-radius-sm, 0.5rem);
+  background: var(--esi-accent, var(--ii1-accent, var(--ii1-text)));
+  color: var(--esi-on-accent, var(--ii1-on-accent, var(--ii1-bg)));
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: center;
+  pointer-events: none;
+  z-index: 2;
 }
 
 .ii1-msgs__compose {
@@ -3841,6 +4022,10 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   color: var(--ii1-text);
   font: inherit;
   padding: 0.55rem 0.65rem;
+}
+
+.ii1-msgs__compose input::placeholder {
+  color: var(--ii1-muted);
 }
 
 .ii1-msgs__compose button {

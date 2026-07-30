@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
 import {
   isBrowserNotificationSupported,
   readBrowserNotifyEnabled,
@@ -8,6 +8,16 @@ import {
   showBrowserChatNotification,
   writeBrowserNotifyEnabled,
 } from "@/lib/chat/browser-notifications";
+import {
+  ESI_PENDING_POST_SHARE_EVENT,
+  consumePendingPostShare,
+  dataTransferHasPostShare,
+  peekPendingPostShare,
+  readPostShareFromDataTransfer,
+  sendPostShareToPeer,
+  splitMessageBodyLinks,
+  type Ii1PostSharePayload,
+} from "@/lib/social/post-share-dm";
 
 type Thread = {
   id: string;
@@ -35,6 +45,23 @@ type Props = {
   viewerSignedIn: boolean;
 };
 
+function MessageBody({ body }: { body: string }) {
+  const parts = splitMessageBodyLinks(body);
+  return (
+    <p>
+      {parts.map((part, i) =>
+        part.type === "link" ? (
+          <a key={`${i}-${part.value}`} href={part.value} className="ii1-msgs__link">
+            {part.value}
+          </a>
+        ) : (
+          <span key={`${i}-t`}>{part.value}</span>
+        ),
+      )}
+    </p>
+  );
+}
+
 export function Ii1ProfileMessages({
   peerHandle,
   profileHandle,
@@ -50,12 +77,15 @@ export function Ii1ProfileMessages({
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [browserNotifyOn, setBrowserNotifyOn] = useState(false);
+  const [dropActive, setDropActive] = useState(false);
+  const [pendingShare, setPendingShare] = useState<Ii1PostSharePayload | null>(null);
   const seenMessageIds = useRef<Set<string>>(new Set());
   const activeIdRef = useRef<string | null>(null);
   const viewerIdRef = useRef<string | null>(null);
   const threadsRef = useRef<Thread[]>([]);
   /** Avoid re-POSTing /api/messages when callback identities churn. */
   const peerBootstrappedRef = useRef<string | null>(null);
+  const dragDepthRef = useRef(0);
 
   useEffect(() => {
     activeIdRef.current = activeId;
@@ -196,6 +226,19 @@ export function Ii1ProfileMessages({
     return () => window.clearInterval(id);
   }, [viewerSignedIn, activeId, openThread]);
 
+  useEffect(() => {
+    if (!viewerSignedIn) return;
+    const existing = peekPendingPostShare();
+    if (existing) setPendingShare(existing);
+
+    function onPending(e: Event) {
+      const detail = (e as CustomEvent<Ii1PostSharePayload>).detail;
+      if (detail?.handle && detail?.postId) setPendingShare(detail);
+    }
+    window.addEventListener(ESI_PENDING_POST_SHARE_EVENT, onPending as EventListener);
+    return () => window.removeEventListener(ESI_PENDING_POST_SHARE_EVENT, onPending as EventListener);
+  }, [viewerSignedIn]);
+
   async function toggleBrowserNotify() {
     if (!isBrowserNotificationSupported()) {
       setStatus("Browser notifications are not supported here");
@@ -246,6 +289,103 @@ export function Ii1ProfileMessages({
     }
   }
 
+  async function deliverPostShare(
+    payload: Ii1PostSharePayload,
+    target: { threadId?: string; peerHandle: string },
+  ) {
+    if (sending) return;
+    setSending(true);
+    setStatus(null);
+    try {
+      const result = await sendPostShareToPeer({
+        peerHandle: target.peerHandle,
+        threadId: target.threadId,
+        origin: window.location.origin,
+        handle: payload.handle,
+        postId: payload.postId,
+        caption: payload.caption,
+      });
+      consumePendingPostShare();
+      setPendingShare(null);
+      await loadThreads();
+      await openThread(result.threadId);
+      setStatus(`Shared @${payload.handle}'s post with @${result.peerHandle}`);
+    } catch (e) {
+      setStatus(e instanceof Error ? e.message : "Could not share post");
+    } finally {
+      setSending(false);
+      setDropActive(false);
+      dragDepthRef.current = 0;
+    }
+  }
+
+  function onDragEnter(e: DragEvent) {
+    if (!dataTransferHasPostShare(e.dataTransfer)) return;
+    e.preventDefault();
+    dragDepthRef.current += 1;
+    setDropActive(true);
+  }
+
+  function onDragLeave(e: DragEvent) {
+    if (!dataTransferHasPostShare(e.dataTransfer)) return;
+    e.preventDefault();
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    if (dragDepthRef.current === 0) setDropActive(false);
+  }
+
+  function onDragOver(e: DragEvent) {
+    if (!dataTransferHasPostShare(e.dataTransfer)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+  }
+
+  async function onDropRoot(e: DragEvent) {
+    if (!dataTransferHasPostShare(e.dataTransfer)) return;
+    e.preventDefault();
+    dragDepthRef.current = 0;
+    setDropActive(false);
+    const payload = readPostShareFromDataTransfer(e.dataTransfer);
+    if (!payload) {
+      setStatus("Could not read that post");
+      return;
+    }
+    if (!viewerSignedIn) {
+      setStatus("Sign in to share into Messages");
+      return;
+    }
+    const active = activeId ? threads.find((t) => t.id === activeId) : null;
+    if (active) {
+      await deliverPostShare(payload, { threadId: active.id, peerHandle: active.peerHandle });
+      return;
+    }
+    setPendingShare(payload);
+    setStatus("Drop onto a conversation, or select one below");
+  }
+
+  async function onDropThread(e: DragEvent, thread: Thread) {
+    if (!dataTransferHasPostShare(e.dataTransfer)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    dragDepthRef.current = 0;
+    setDropActive(false);
+    const payload = readPostShareFromDataTransfer(e.dataTransfer);
+    if (!payload) {
+      setStatus("Could not read that post");
+      return;
+    }
+    await deliverPostShare(payload, { threadId: thread.id, peerHandle: thread.peerHandle });
+  }
+
+  async function sendPendingToActive() {
+    if (!pendingShare || !activeId) return;
+    const active = threads.find((t) => t.id === activeId);
+    if (!active) {
+      setStatus("Select a conversation first");
+      return;
+    }
+    await deliverPostShare(pendingShare, { threadId: active.id, peerHandle: active.peerHandle });
+  }
+
   if (!viewerSignedIn) {
     return (
       <div className="ii1-msgs">
@@ -260,7 +400,42 @@ export function Ii1ProfileMessages({
   }
 
   return (
-    <div className="ii1-msgs" aria-label="Messages">
+    <div
+      className={`ii1-msgs${dropActive ? " is-drop-target" : ""}`}
+      aria-label="Messages"
+      onDragEnter={onDragEnter}
+      onDragLeave={onDragLeave}
+      onDragOver={onDragOver}
+      onDrop={(e) => void onDropRoot(e)}
+    >
+      {pendingShare ? (
+        <div className="ii1-msgs__pending" role="status">
+          <p>
+            Ready to share @{pendingShare.handle}
+            {pendingShare.caption ? `: ${pendingShare.caption.slice(0, 80)}` : ""}
+          </p>
+          <div className="ii1-msgs__pending-actions">
+            <button
+              type="button"
+              className="ii1-msgs__pending-send"
+              disabled={sending || !activeId}
+              onClick={() => void sendPendingToActive()}
+            >
+              {activeId ? "Send to open chat" : "Select a chat"}
+            </button>
+            <button
+              type="button"
+              className="ii1-msgs__pending-dismiss"
+              onClick={() => {
+                consumePendingPostShare();
+                setPendingShare(null);
+              }}
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      ) : null}
       <div className="ii1-msgs__layout">
         <aside className="ii1-msgs__inbox" aria-label="Inbox">
           <header className="ii1-msgs__inbox-head">
@@ -280,6 +455,7 @@ export function Ii1ProfileMessages({
               {browserNotifyOn ? "Browser alerts on" : "Enable browser alerts"}
             </button>
           ) : null}
+          <p className="ii1-msgs__drop-hint">Drag a post here to share its link into a chat.</p>
           {loading && threads.length === 0 ? <p className="ii1-msgs__hint">Loading…</p> : null}
           {!loading && threads.length === 0 ? (
             <p className="ii1-msgs__hint">
@@ -294,7 +470,16 @@ export function Ii1ProfileMessages({
                 <button
                   type="button"
                   className={`ii1-msgs__thread${activeId === t.id ? " is-active" : ""}`}
-                  onClick={() => void openThread(t.id)}
+                  onClick={() => {
+                    void openThread(t.id);
+                  }}
+                  onDragOver={(e) => {
+                    if (!dataTransferHasPostShare(e.dataTransfer)) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    e.dataTransfer.dropEffect = "copy";
+                  }}
+                  onDrop={(e) => void onDropThread(e, t)}
                 >
                   <span className="ii1-msgs__peer">@{t.peerHandle}</span>
                   <span className="ii1-msgs__preview">{t.lastBody || "Say hello"}</span>
@@ -306,7 +491,9 @@ export function Ii1ProfileMessages({
 
         <section className="ii1-msgs__pane" aria-label="Thread">
           {!activeId ? (
-            <p className="ii1-msgs__hint">Select a conversation</p>
+            <p className="ii1-msgs__hint">
+              {dropActive ? "Drop onto a conversation to send the post link" : "Select a conversation"}
+            </p>
           ) : (
             <>
               <div className="ii1-msgs__log" role="log">
@@ -315,7 +502,7 @@ export function Ii1ProfileMessages({
                     key={m.id}
                     className={`ii1-msgs__bubble${m.senderId === viewerId ? " is-mine" : ""}`}
                   >
-                    <p>{m.body}</p>
+                    <MessageBody body={m.body} />
                     <time dateTime={m.createdAt}>
                       {new Date(m.createdAt).toLocaleString(undefined, {
                         month: "short",
@@ -337,7 +524,9 @@ export function Ii1ProfileMessages({
                 <input
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
-                  placeholder="Write a message"
+                  placeholder={
+                    dropActive ? "Drop the post to share its link…" : "Write a message"
+                  }
                   maxLength={4000}
                   aria-label="Message"
                 />
@@ -350,6 +539,14 @@ export function Ii1ProfileMessages({
         </section>
       </div>
       {status ? <p className="ii1-profile__status">{status}</p> : null}
+      {dropActive ? (
+        <p className="ii1-msgs__drop-overlay" aria-live="polite">
+          Drop to share post link
+          {activeId
+            ? ` with @${threads.find((t) => t.id === activeId)?.peerHandle ?? "chat"}`
+            : " (pick a conversation)"}
+        </p>
+      ) : null}
     </div>
   );
 }
