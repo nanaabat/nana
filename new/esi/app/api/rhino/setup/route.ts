@@ -7,11 +7,14 @@ import {
   resolveEchoProfileId,
 } from "@/lib/echo/echo-host-profiles";
 import { buildEchoSetupCmd, buildFullInstallScript } from "@/lib/rhino/install-script";
+import { buildEchoSetupCommand } from "@/lib/rhino/install-script-mac";
 import {
   ECHO_SETUP_VERSION,
   echoSetupFilename,
+  echoSetupFilenameMac,
   echoSetupVersionPayload,
 } from "@/lib/rhino/echo-setup-version";
+import { parseRhinoPlatformParam } from "@/lib/rhino/plugin-release";
 import { resolveOooCoreEndpoint } from "@/lib/ooo/session";
 
 function buildSetupScript(
@@ -91,7 +94,15 @@ export async function GET(request: Request) {
     const download = url.searchParams.get("download");
     const versionParam = url.searchParams.get("version")?.trim();
     const rhinoVersion: "7" | "8" = versionParam === "7" ? "7" : "8";
+    const platform = parseRhinoPlatformParam(url.searchParams.get("platform"));
     const oooEndpoint = resolveOooCoreEndpoint();
+
+    if (platform === "mac" && rhinoVersion === "7") {
+      return jsonError(request, 400, {
+        code: "rhino7_mac_unsupported",
+        message: "Echo on macOS supports Rhino 8 only. Download with version=8&platform=mac.",
+      });
+    }
 
     if (download === "config") {
       return new Response(buildConfigJson(appUrl, token, refreshToken, oooEndpoint || null), {
@@ -113,7 +124,21 @@ export async function GET(request: Request) {
       });
     }
 
-    if (download === "auto" || download === "cmd") {
+    if (download === "auto" || download === "cmd" || download === "command") {
+      if (platform === "mac") {
+        const filename = echoSetupFilenameMac();
+        return new Response(buildEchoSetupCommand(appUrl, token, refreshToken), {
+          status: 200,
+          headers: {
+            "Content-Type": "application/x-sh",
+            "Content-Disposition": `attachment; filename="${filename}"`,
+            "X-Echo-Setup-Version": ECHO_SETUP_VERSION,
+            "X-Echo-Setup-Platform": "mac",
+            "Cache-Control": "no-store",
+          },
+        });
+      }
+
       const filename = echoSetupFilename(rhinoVersion);
       return new Response(buildEchoSetupCmd(appUrl, token, rhinoVersion, refreshToken), {
         status: 200,
@@ -121,12 +146,24 @@ export async function GET(request: Request) {
           "Content-Type": "application/octet-stream",
           "Content-Disposition": `attachment; filename="${filename}"`,
           "X-Echo-Setup-Version": ECHO_SETUP_VERSION,
+          "X-Echo-Setup-Platform": "windows",
           "Cache-Control": "no-store",
         },
       });
     }
 
     if (download === "install") {
+      if (platform === "mac") {
+        return new Response(buildEchoSetupCommand(appUrl, token, refreshToken), {
+          status: 200,
+          headers: {
+            "Content-Type": "text/plain; charset=utf-8",
+            "Content-Disposition": 'attachment; filename="EchoSetup.command"',
+            "X-Echo-Setup-Version": ECHO_SETUP_VERSION,
+            "X-Echo-Setup-Platform": "mac",
+          },
+        });
+      }
       return new Response(buildFullInstallScript(appUrl, token, rhinoVersion, refreshToken), {
         status: 200,
         headers: {
@@ -144,10 +181,13 @@ export async function GET(request: Request) {
       plugin_docs: "ooo/connectors/ooo-for-rhino/README.md",
       echo_setup: echoSetupVersionPayload(),
       download_auto_url: "/api/rhino/setup?download=auto",
+      download_auto_mac_url: "/api/rhino/setup?download=auto&version=8&platform=mac",
       download_config_url: "/api/rhino/setup?download=config",
       download_install_url: "/api/rhino/setup?download=install",
       rhino_download_url: "/api/rhino/download?version=8&format=rhp",
+      rhino_download_mac_url: "/api/rhino/download?version=8&format=zip&platform=mac",
       supported_rhino_versions: ["8", "7"],
+      supported_platforms: ["windows", "mac"],
     });
   } catch (err) {
     console.error("[rhino/setup]", err);

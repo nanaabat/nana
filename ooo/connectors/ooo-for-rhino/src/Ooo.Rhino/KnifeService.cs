@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.IO;
 using Eto.Forms;
 using Ooo.Client;
@@ -248,28 +247,6 @@ internal static class KnifeService
         return $"{clean}.3dm";
     }
 
-    private static bool TryLaunchRhino(string childPath)
-    {
-        try
-        {
-            var dir = RhinoApp.GetExecutableDirectory();
-            var exe = Path.Combine(dir.FullName, "Rhino.exe");
-            if (!File.Exists(exe))
-                exe = Path.Combine(dir.FullName, "Rhino8.exe");
-            if (!File.Exists(exe))
-                return false;
-
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = exe,
-                Arguments = $"\"{childPath}\"",
-                UseShellExecute = true,
-            });
-            return true;
-        }
-        catch
-        {
-            return false;
-        }
-    }
+    private static bool TryLaunchRhino(string childPath) =>
+        RhinoProcessLaunch.TryOpenDocument(childPath);
 }
