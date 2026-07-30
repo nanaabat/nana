@@ -1,6 +1,6 @@
 /** Bump when EchoSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
-/** 1.6.5: SelfLearn stores layer GUIDs; Seal/Moment scrub restores layers offline */
-export const ECHO_SETUP_VERSION = "1.6.5";
+/** 1.6.6: plugin download prefers GitHub rhino-beta (fixes EchoSetup label ahead of bundled .rhp) */
+export const ECHO_SETUP_VERSION = "1.6.6";
 
 export const ECHO_SETUP_INSTALL_METHOD = "registry-first" as const;
 
