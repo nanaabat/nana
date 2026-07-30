@@ -7,6 +7,11 @@ function missing(message: string): boolean {
   );
 }
 
+/** True when an update failed only because process_updated_at isn't migrated yet. */
+function missingProcessUpdatedAtColumn(message: string): boolean {
+  return /process_updated_at/i.test(message);
+}
+
 function normalizeMediaKind(raw: string | null | undefined): MomentMediaKind | undefined {
   if (!raw) return undefined;
   if (raw === "video") return "video";
@@ -178,6 +183,207 @@ export async function replaceMomentProcessStamps(opts: {
   return listProcessStampsForMoments([opts.momentId]).then(
     (map) => map.get(opts.momentId) ?? [],
   );
+}
+
+/** Cap on total stamps per moment (seeded START + appended steps included). */
+const MAX_STAMPS_PER_MOMENT = 24;
+
+/**
+ * Append process stamps to an existing moment (Continue/Start process).
+ * When the moment has zero stamps yet, seeds a leading `START` stamp from the
+ * moment's current cover media so the append always lands on a real chain.
+ * Bumps `process_updated_at` (and the cover media) so Explore resurfaces the post.
+ */
+export async function appendMomentProcessStamps(opts: {
+  momentId: string;
+  ownerUserId: string;
+  drafts: ProcessStampDraft[];
+}): Promise<ProcessStampRecord[]> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
+
+  const current = async () =>
+    listProcessStampsForMoments([opts.momentId]).then((map) => map.get(opts.momentId) ?? []);
+
+  const { data: moment, error: momentErr } = await admin
+    .from("esi_profile_moments")
+    .select("id, user_id, media_url, media_kind")
+    .eq("id", opts.momentId)
+    .maybeSingle();
+
+  if (momentErr) {
+    if (missing(momentErr.message)) return [];
+    throw new Error(momentErr.message);
+  }
+  if (!moment || String(moment.user_id) !== opts.ownerUserId) {
+    throw new Error("Forbidden");
+  }
+  if (opts.drafts.length === 0) return current();
+
+  const { data: lastStamp, error: lastErr } = await admin
+    .from("esi_moment_process_stamps")
+    .select("sort_order")
+    .eq("moment_id", opts.momentId)
+    .order("sort_order", { ascending: false })
+    .limit(1);
+
+  if (lastErr) {
+    if (missing(lastErr.message)) return [];
+    throw new Error(lastErr.message);
+  }
+
+  const { count: existingCount, error: countErr } = await admin
+    .from("esi_moment_process_stamps")
+    .select("id", { count: "exact", head: true })
+    .eq("moment_id", opts.momentId);
+
+  if (countErr) {
+    if (missing(countErr.message)) return [];
+    throw new Error(countErr.message);
+  }
+
+  let nextOrder = lastStamp && lastStamp.length > 0 ? Number(lastStamp[0]!.sort_order) + 1 : 0;
+  const coverUrl = typeof moment.media_url === "string" && moment.media_url ? moment.media_url : undefined;
+  const coverKind = normalizeMediaKind(
+    moment.media_kind != null ? String(moment.media_kind) : undefined,
+  );
+
+  type StampRow = {
+    moment_id: string;
+    sort_order: number;
+    label: string;
+    face_media_url: string | null;
+    face_media_kind: "photo" | "video" | null;
+  };
+
+  const stampRows: StampRow[] = [];
+
+  // Seed a START stamp from the cover when this post has never had a process chain.
+  if ((existingCount ?? 0) === 0 && coverUrl) {
+    stampRows.push({
+      moment_id: opts.momentId,
+      sort_order: nextOrder,
+      label: "START",
+      face_media_url: coverUrl,
+      face_media_kind: dbMediaKind(coverKind),
+    });
+    nextOrder += 1;
+  }
+
+  const seededStart = stampRows.length > 0;
+  const room = Math.max(0, MAX_STAMPS_PER_MOMENT - (existingCount ?? 0) - stampRows.length);
+  const draftsToInsert = opts.drafts.slice(0, room);
+
+  for (const d of draftsToInsert) {
+    stampRows.push({
+      moment_id: opts.momentId,
+      sort_order: nextOrder,
+      label: d.label.slice(0, 64),
+      face_media_url: d.faceMediaUrl ?? coverUrl ?? null,
+      face_media_kind: dbMediaKind(d.faceMediaKind ?? coverKind),
+    });
+    nextOrder += 1;
+  }
+
+  if (stampRows.length === 0) return current();
+
+  const { data: inserted, error: stampErr } = await admin
+    .from("esi_moment_process_stamps")
+    .insert(stampRows)
+    .select("id, sort_order, label, face_media_url, face_media_kind");
+
+  if (stampErr) {
+    if (missing(stampErr.message)) return [];
+    throw new Error(stampErr.message);
+  }
+
+  const byOrder = new Map((inserted ?? []).map((row) => [Number(row.sort_order), row] as const));
+
+  const optionInserts: Array<{
+    stamp_id: string;
+    sort_order: number;
+    label: string;
+    media_url: string;
+    media_kind: "photo" | "video" | null;
+  }> = [];
+
+  if (seededStart && coverUrl) {
+    const startRow = byOrder.get(stampRows[0]!.sort_order);
+    if (startRow) {
+      optionInserts.push({
+        stamp_id: String(startRow.id),
+        sort_order: 0,
+        label: "START",
+        media_url: coverUrl,
+        media_kind: dbMediaKind(coverKind),
+      });
+    }
+  }
+
+  const draftRows = seededStart ? stampRows.slice(1) : stampRows;
+  for (let i = 0; i < draftsToInsert.length; i++) {
+    const draft = draftsToInsert[i]!;
+    const row = draftRows[i];
+    if (!row) continue;
+    const stamp = byOrder.get(row.sort_order);
+    if (!stamp) continue;
+    const stampId = String(stamp.id);
+    const faceUrl = (typeof stamp.face_media_url === "string" && stamp.face_media_url) || "";
+    const faceKind = normalizeMediaKind(
+      stamp.face_media_kind != null ? String(stamp.face_media_kind) : undefined,
+    );
+
+    const optsList =
+      draft.options.length > 0
+        ? draft.options
+        : faceUrl
+          ? [{ label: draft.label, mediaUrl: faceUrl, mediaKind: faceKind }]
+          : [];
+
+    optsList.forEach((opt, j) => {
+      optionInserts.push({
+        stamp_id: stampId,
+        sort_order: j,
+        label: opt.label.slice(0, 64),
+        media_url: opt.mediaUrl,
+        media_kind: dbMediaKind(opt.mediaKind),
+      });
+    });
+  }
+
+  if (optionInserts.length > 0) {
+    const { error: optErr } = await admin.from("esi_moment_process_options").insert(optionInserts);
+    if (optErr && !missing(optErr.message)) throw new Error(optErr.message);
+  }
+
+  const lastRow = stampRows[stampRows.length - 1]!;
+  const updatePatch: Record<string, unknown> = { process_updated_at: new Date().toISOString() };
+  if (lastRow.face_media_url) {
+    updatePatch.media_url = lastRow.face_media_url;
+    updatePatch.media_kind = lastRow.face_media_kind;
+  }
+
+  const { error: updateErr } = await admin
+    .from("esi_profile_moments")
+    .update(updatePatch)
+    .eq("id", opts.momentId);
+
+  if (updateErr && !missing(updateErr.message)) {
+    if (missingProcessUpdatedAtColumn(updateErr.message)) {
+      const fallbackPatch: Record<string, unknown> = {};
+      if (lastRow.face_media_url) {
+        fallbackPatch.media_url = lastRow.face_media_url;
+        fallbackPatch.media_kind = lastRow.face_media_kind;
+      }
+      if (Object.keys(fallbackPatch).length > 0) {
+        await admin.from("esi_profile_moments").update(fallbackPatch).eq("id", opts.momentId);
+      }
+    } else {
+      throw new Error(updateErr.message);
+    }
+  }
+
+  return current();
 }
 
 export async function listProcessStampsForMoments(

@@ -25,6 +25,8 @@ export type ExploreFeedItem = ProfileMoment & {
   reposts?: number;
   forks?: number;
   comments?: number;
+  /** True when the author appended a process stamp after the original publish. */
+  processContinued?: boolean;
 };
 
 export type PortfolioFeedMoment = ProfileMoment & {
@@ -40,4 +42,6 @@ export type PortfolioFeedMoment = ProfileMoment & {
   reposts?: number;
   forks?: number;
   comments?: number;
+  /** True when the author appended a process stamp after the original publish. */
+  processContinued?: boolean;
 };
