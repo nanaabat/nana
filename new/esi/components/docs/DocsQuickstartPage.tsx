@@ -135,7 +135,7 @@ export function DocsQuickstartPage() {
             <Link href="/echo" className="docs-inline-link">
               Echo for Rhino
             </Link>{" "}
-            so Rhino 7/8 saves fill History as you work.
+            so Rhino 7/8 (Windows) or Rhino 8 (macOS) saves fill History as you work.
           </p>
         </div>
       </section>
@@ -178,7 +178,9 @@ export function DocsQuickstartPage() {
             <IcoPlan />
           </span>
           <span className="docs-quickstart-next-title">Echo for Rhino</span>
-          <span className="docs-quickstart-next-desc">Install live capture for Rhino 7 &amp; 8.</span>
+          <span className="docs-quickstart-next-desc">
+            Install live capture for Windows Rhino 7/8 or macOS Rhino 8.
+          </span>
         </Link>
         <Link href="/docs/get-started/models-pricing/inum" className="docs-quickstart-next-card">
           <span className="docs-quickstart-next-ico" aria-hidden>
