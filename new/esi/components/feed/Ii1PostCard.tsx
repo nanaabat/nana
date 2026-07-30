@@ -40,6 +40,8 @@ type Props = {
   onRepost?: (on: boolean) => void;
   /** Open the comments sheet on mount (Activity deep links). */
   initialCommentsOpen?: boolean;
+  /** Called after the owner successfully appends a process step. */
+  onProcessContinued?: () => void;
 };
 
 function relativeWhen(iso: string): string {
@@ -217,6 +219,7 @@ export function Ii1PostCard({
   onSave,
   onRepost,
   initialCommentsOpen = false,
+  onProcessContinued: _onProcessContinued,
 }: Props) {
   const stamps = useMemo(() => clampProcessStamps(post.process), [post.process]);
   const typeCount = processTypeCount(stamps);
