@@ -1,17 +1,29 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { ECHO_SETUP_VERSION } from "@/lib/rhino/echo-setup-version";
+import {
+  ECHO_SETUP_VERSION,
+  echoSetupFilename,
+  echoSetupFilenameMac,
+} from "@/lib/rhino/echo-setup-version";
 import type { OooSessionPayload } from "@/lib/ooo/session";
 
 type EchoSetupVersionInfo = {
   version: string;
   install_method: string;
-  filenames: { rhino8: string; rhino7: string };
+  filenames: { rhino8: string; rhino7: string; rhino8Mac?: string };
 };
+
+function detectMac(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent || "";
+  // GosCliDownloadExperience pattern: Mac/Linux/X11, not Windows.
+  // Echo Mac channel is Apple only (Rhino 8).
+  return /Mac/i.test(ua) && !/Windows/i.test(ua);
+}
 
 function parseDownloadError(data: Record<string, unknown>, fallback: string): string {
   const msg = data.error ?? data.message;
@@ -39,6 +51,7 @@ type Props = {
 };
 
 export function RhinoConnectWizard({ session }: Props) {
+  const isMac = useMemo(() => detectMac(), []);
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,10 +69,17 @@ export function RhinoConnectWizard({ session }: Props) {
       .catch(() => {});
   }, []);
 
-  const setupFilename =
-    rhinoVersion === "8"
-      ? liveSetup?.filenames.rhino8 ?? `EchoSetup-v${ECHO_SETUP_VERSION}-rh8.cmd`
-      : liveSetup?.filenames.rhino7 ?? `EchoSetup-v${ECHO_SETUP_VERSION}-rh7.cmd`;
+  useEffect(() => {
+    if (isMac && rhinoVersion !== "8") {
+      setRhinoVersion("8");
+    }
+  }, [isMac, rhinoVersion]);
+
+  const setupFilename = isMac
+    ? liveSetup?.filenames.rhino8Mac ?? echoSetupFilenameMac()
+    : rhinoVersion === "8"
+      ? liveSetup?.filenames.rhino8 ?? echoSetupFilename("8")
+      : liveSetup?.filenames.rhino7 ?? echoSetupFilename("7");
 
   const liveVersion = liveSetup?.version ?? null;
   const displayVersion = liveVersion ?? ECHO_SETUP_VERSION;
@@ -70,8 +90,10 @@ export function RhinoConnectWizard({ session }: Props) {
     setError(null);
     setLoading(true);
     try {
+      const platformQs = isMac ? "&platform=mac" : "";
+      const version = isMac ? "8" : rhinoVersion;
       await downloadFrom(
-        `/api/rhino/setup?download=auto&version=${rhinoVersion}`,
+        `/api/rhino/setup?download=auto&version=${version}${platformQs}`,
         setupFilename,
       );
       setDone(true);
@@ -87,22 +109,28 @@ export function RhinoConnectWizard({ session }: Props) {
   return (
     <Card className="flex max-w-xl flex-col gap-4 p-6">
       <div>
-        <h2 className="text-lg font-semibold">Install Echo on this PC</h2>
+        <h2 className="text-lg font-semibold">
+          {isMac ? "Install Echo on this Mac" : "Install Echo on this PC"}
+        </h2>
         <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-          One download, one double-click — Echo authorizes this PC, installs into Rhino, and
-          connects to Esi cloud so your timeline syncs across computers.
+          {isMac
+            ? "One download, one double-click. Echo authorizes this Mac, installs the Rhino 8 plugin, and connects to Esi cloud so your timeline syncs across computers."
+            : "One download, one double-click. Echo authorizes this PC, installs into Rhino, and connects to Esi cloud so your timeline syncs across computers."}
         </p>
       </div>
 
       <p className="rounded-md border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-xs text-[var(--esi-text-muted)]">
         Setup version:{" "}
         <code className="text-[var(--esi-text)]">EchoSetup v{displayVersion}</code>
+        {isMac ? (
+          <span className="text-[var(--esi-text-muted)]"> · macOS · Rhino 8</span>
+        ) : null}
         {!liveVersion ? (
           <span className="text-amber-600"> · checking server…</span>
         ) : versionMismatch ? (
           <span className="text-amber-600">
             {" "}
-            · page cache v{ECHO_SETUP_VERSION} — hard-refresh /echo
+            · page cache v{ECHO_SETUP_VERSION} - hard-refresh /echo
           </span>
         ) : null}
       </p>
@@ -113,62 +141,103 @@ export function RhinoConnectWizard({ session }: Props) {
         </p>
       ) : null}
 
-      <label className="text-sm text-[var(--esi-text-muted)]">
-        Rhino
-        <select
-          className="ml-2 rounded border border-[var(--esi-border)] bg-[var(--esi-surface)] px-2 py-1.5 text-sm"
-          value={rhinoVersion}
-          onChange={(e) => setRhinoVersion(e.target.value as "8" | "7")}
-          disabled={loading}
-        >
-          <option value="8">Rhino 8</option>
-          <option value="7">Rhino 7</option>
-        </select>
-      </label>
+      {isMac ? (
+        <p className="text-sm text-[var(--esi-text-muted)]">
+          Rhino{" "}
+          <strong className="text-[var(--esi-text)]">8</strong>
+          <span className="ml-2 text-xs">(macOS supports Rhino 8 only)</span>
+        </p>
+      ) : (
+        <label className="text-sm text-[var(--esi-text-muted)]">
+          Rhino
+          <select
+            className="ml-2 rounded border border-[var(--esi-border)] bg-[var(--esi-surface)] px-2 py-1.5 text-sm"
+            value={rhinoVersion}
+            onChange={(e) => setRhinoVersion(e.target.value as "8" | "7")}
+            disabled={loading}
+          >
+            <option value="8">Rhino 8</option>
+            <option value="7">Rhino 7</option>
+          </select>
+        </label>
+      )}
 
       <Button variant="primary" onClick={downloadEchoSetup} disabled={loading}>
         {loading ? "Preparing…" : `Download EchoSetup v${displayVersion}`}
       </Button>
       <p className="text-xs text-[var(--esi-text-muted)]">
         Saves as <code className="text-[var(--esi-text)]">{setupFilename}</code>
+        {isMac ? " (never a Windows .cmd on Mac)" : null}
       </p>
 
       {done ? (
         <div className="rounded-md border border-green-800/30 bg-green-950/20 px-3 py-3 text-sm text-green-200">
           <p className="font-medium">Run the installer:</p>
-          <ol className="mt-2 list-decimal space-y-1 pl-5">
-            <li>
-              Open your <strong>Downloads</strong> folder
-            </li>
-            <li>
-              Double-click{" "}
-              <code className="text-xs">{setupFilename}</code>
-            </li>
-            <li>
-              If Windows says &quot;cannot access&quot;: right-click the{" "}
-              <code className="text-xs">.cmd</code> file → <strong>Properties</strong> →
-              check <strong>Unblock</strong> → OK, then double-click again
-            </li>
-            <li>
-              Or open Command Prompt, run:{" "}
-              <code className="text-xs">
-                cd %USERPROFILE%\\Downloads &amp;&amp; {setupFilename}
-              </code>
-            </li>
-            <li>
-              Confirm the window title says{" "}
-              <strong>Echo Setup v{displayVersion}</strong> — if not, hard-refresh /echo and
-              download again
-            </li>
-            <li>
-              Wait until it says <strong>Success</strong> — Rhino opens, installs Echo, then
-              closes
-            </li>
-            <li>
-              In Rhino: open a saved <code className="text-xs">.3dm</code> → run{" "}
-              <code className="text-xs">OooConnect</code>
-            </li>
-          </ol>
+          {isMac ? (
+            <ol className="mt-2 list-decimal space-y-1 pl-5">
+              <li>
+                Open your <strong>Downloads</strong> folder
+              </li>
+              <li>
+                Right-click{" "}
+                <code className="text-xs">{setupFilename}</code> → <strong>Open</strong>{" "}
+                (first run may need this for Gatekeeper)
+              </li>
+              <li>
+                If macOS blocks it: Terminal →{" "}
+                <code className="text-xs">
+                  xattr -d com.apple.quarantine ~/Downloads/{setupFilename}
+                </code>
+                , then open again
+              </li>
+              <li>
+                Confirm the window shows{" "}
+                <strong>Echo Setup v{displayVersion}</strong> - if not, hard-refresh /echo and
+                download again
+              </li>
+              <li>
+                Wait until it says <strong>Done</strong>, then restart Rhino 8
+              </li>
+              <li>
+                In Rhino: open a saved <code className="text-xs">.3dm</code> → run{" "}
+                <code className="text-xs">OooConnect</code>
+              </li>
+            </ol>
+          ) : (
+            <ol className="mt-2 list-decimal space-y-1 pl-5">
+              <li>
+                Open your <strong>Downloads</strong> folder
+              </li>
+              <li>
+                Double-click{" "}
+                <code className="text-xs">{setupFilename}</code>
+              </li>
+              <li>
+                If Windows says &quot;cannot access&quot;: right-click the{" "}
+                <code className="text-xs">.cmd</code> file → <strong>Properties</strong> →
+                check <strong>Unblock</strong> → OK, then double-click again
+              </li>
+              <li>
+                Or open Command Prompt, run:{" "}
+                <code className="text-xs">
+                  cd %USERPROFILE%\\Downloads &amp;&amp; {setupFilename}
+                </code>
+              </li>
+              <li>
+                Confirm the window title says{" "}
+                <strong>Echo Setup v{displayVersion}</strong> - if not, hard-refresh /echo and
+                download again
+              </li>
+              <li>
+                Wait until it says <strong>Success</strong> - Rhino opens, installs Echo, then
+                closes
+              </li>
+              <li>
+                In Rhino: open a saved <code className="text-xs">.3dm</code> → run{" "}
+                <code className="text-xs">OooConnect</code>
+              </li>
+            </ol>
+          )}
         </div>
       ) : null}
 
@@ -176,12 +245,27 @@ export function RhinoConnectWizard({ session }: Props) {
 
       <details className="text-xs text-[var(--esi-text-muted)]">
         <summary className="cursor-pointer">Manual install (advanced)</summary>
-        <p className="mt-2">
-          Open Rhino, open Explorer to{" "}
-          <code className="text-xs">%ProgramData%\Esi\Echo</code>, and drag{" "}
-          <code className="text-xs">Ooo.Rhino.rhp</code> into the Rhino window (do not
-          double-click the file).
-        </p>
+        {isMac ? (
+          <p className="mt-2">
+            Open Rhino 8, open Finder to{" "}
+            <code className="text-xs">
+              ~/Library/Application Support/McNeel/Rhinoceros/8.0/Plug-ins/Ooo Echo
+              (4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b)
+            </code>
+            , and drag <code className="text-xs">Ooo.Rhino.rhp</code> into the Rhino window (do
+            not double-click the file).
+          </p>
+        ) : (
+          <p className="mt-2">
+            Open Rhino, open Explorer to{" "}
+            <code className="text-xs">
+              %ProgramData%\McNeel\Rhinoceros\8.0\Plug-ins\Ooo Echo
+              (4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b)
+            </code>
+            , and drag <code className="text-xs">Ooo.Rhino.rhp</code> into the Rhino window (do
+            not double-click the file).
+          </p>
+        )}
       </details>
 
       <p className="text-xs text-[var(--esi-text-muted)]">

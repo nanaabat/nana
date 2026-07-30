@@ -81,7 +81,7 @@ function BetaPaywall({ session }: { session: OooSessionPayload | null }) {
 
       : reason === "hosted_core_missing"
 
-        ? "Hosted OOO Core is not wired on this site yet. Your subscription is OK — try again after the next deploy."
+        ? "Hosted OOO Core is not wired on this site yet. Your subscription is OK - try again after the next deploy."
 
         : "Your account does not have Echo beta access yet.";
 
@@ -119,7 +119,7 @@ function BetaPaywall({ session }: { session: OooSessionPayload | null }) {
 
 
 
-/** Shown only when signed in but not subscribed — ready users redirect to dashboard. */
+/** Shown only when signed in but not subscribed - ready users redirect to dashboard. */
 
 export function GetOooExperience({ signedIn, session }: Props) {
 
@@ -133,9 +133,9 @@ export function GetOooExperience({ signedIn, session }: Props) {
 
         <p className="mt-2 text-[var(--esi-text-muted)]">
 
-          Travel through your model&apos;s timeline — land on any moment exactly as it was. Echo works
+          Travel through your model&apos;s timeline - land on any moment exactly as it was. Echo works
 
-          inside Rhino 7 and 8 on Windows; setup lives on your dashboard after you subscribe.
+          inside Rhino 7 and 8 on Windows, and Rhino 8 on macOS; setup lives on your dashboard after you subscribe.
 
         </p>
 
