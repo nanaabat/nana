@@ -6,37 +6,45 @@ on:
 jobs:
   send:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: new/esi
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-      - name: Pull Resend env via Vercel CLI then send Joshua invite
+      - name: Wait for p4x2q8 deploy then call cron route
         env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_ESI_TEST }}
-          VERCEL_PROJECT_ID_ESI_MAIN: ${{ secrets.VERCEL_PROJECT_ID_ESI_MAIN }}
-          VERCEL_PROJECT_ID_ESI_TEST: ${{ secrets.VERCEL_PROJECT_ID_ESI_TEST }}
-          ESI_MAIN_ESI_RESEND_API_KEY: ${{ secrets.ESI_MAIN_ESI_RESEND_API_KEY }}
-          ESI_MAIN_ESI_EMAIL_FROM: ${{ secrets.ESI_MAIN_ESI_EMAIL_FROM }}
-          ESI_TEST_ESI_RESEND_API_KEY: ${{ secrets.ESI_TEST_ESI_RESEND_API_KEY }}
-          ESI_TEST_ESI_EMAIL_FROM: ${{ secrets.ESI_TEST_ESI_EMAIL_FROM }}
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ESI_MAIN_SUPABASE_SERVICE_ROLE_KEY }}
-          BOOKING_ID: 449823fa-7514-4729-86de-b3cafe10db30
+          CRON_SECRET: ${{ secrets.ESI_MAIN_ESI_CRON_SECRET }}
+          FALLBACK_CRON_SECRET: ${{ secrets.ESI_MAIN_CRON_SECRET }}
         run: |
           set -euo pipefail
-          npx --yes vercel@43.3.0 pull --yes --environment=production --token="$VERCEL_TOKEN" || true
-          npx --yes vercel@43.3.0 env pull .env.vercel.pull --yes --environment=production --token="$VERCEL_TOKEN" || true
-          if [ -f .env.vercel.pull ]; then
-            echo "pulled env file present"
-            awk -F= '/^ESI_RESEND_API_KEY=/{print "ESI_RESEND_API_KEY_len=" length($2)} /^ESI_EMAIL_FROM=/{print "ESI_EMAIL_FROM_len=" length($2)}' .env.vercel.pull
-          else
-            echo "no .env.vercel.pull created"
+          SECRET="${CRON_SECRET:-}"
+          if [ -z "$SECRET" ]; then SECRET="${FALLBACK_CRON_SECRET:-}"; fi
+          if [ -z "$SECRET" ]; then
+            echo "No ESI_MAIN_ESI_CRON_SECRET / ESI_MAIN_CRON_SECRET"
+            exit 1
           fi
-          node scripts/send-joshua-aug9-invite-once.mjs
-
+          URL="https://p4x2q8.tryesi.com/api/cron/send-joshua-aug9-invite"
+          echo "Polling $URL until route is live (max ~8 min)"
+          for i in $(seq 1 48); do
+            code=$(curl -s -o /tmp/josh_body.txt -w "%{http_code}" \
+              -H "Authorization: Bearer $SECRET" \
+              -H "x-cron-secret: $SECRET" \
+              "$URL" || true)
+            echo "attempt $i status=$code"
+            if [ "$code" = "200" ]; then
+              cat /tmp/josh_body.txt
+              echo
+              exit 0
+            fi
+            if [ "$code" = "502" ] || [ "$code" = "503" ]; then
+              echo "send/config error:"
+              cat /tmp/josh_body.txt || true
+              exit 1
+            fi
+            # 401 means route exists but secret mismatch
+            if [ "$code" = "401" ]; then
+              echo "unauthorized - check cron secret"
+              cat /tmp/josh_body.txt || true
+              exit 1
+            fi
+            sleep 10
+          done
+          echo "timed out waiting for route"
+          cat /tmp/josh_body.txt || true
+          exit 1
