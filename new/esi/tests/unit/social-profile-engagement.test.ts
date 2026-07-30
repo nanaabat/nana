@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   assertCanRepost,
+  MAX_SELF_REPOSTS,
   parseRepostFeedItemId,
   repostFeedItemId,
 } from "@/lib/social/repost-rules";
@@ -18,7 +19,7 @@ import { parseProcessDrafts } from "@/lib/db/process-stamps";
 import { processStampsToIi1 } from "@/lib/morpho/moment-to-ii1";
 
 describe("repost rules", () => {
-  it("rejects missing, private, and self reposts", () => {
+  it("rejects missing and private posts", () => {
     expect(assertCanRepost({ viewerUserId: "a", moment: null }).ok).toBe(false);
     expect(
       assertCanRepost({
@@ -26,12 +27,30 @@ describe("repost rules", () => {
         moment: { id: "m1", userId: "b", visibility: "private" },
       }).ok,
     ).toBe(false);
+  });
+
+  it("allows self-reposts up to the MVP cap and blocks past the limit", () => {
     expect(
       assertCanRepost({
         viewerUserId: "a",
         moment: { id: "m1", userId: "a", visibility: "public" },
+        selfRepostCount: 0,
       }),
-    ).toEqual({ ok: false, code: "self_repost" });
+    ).toEqual({ ok: true });
+    expect(
+      assertCanRepost({
+        viewerUserId: "a",
+        moment: { id: "m1", userId: "a", visibility: "public" },
+        selfRepostCount: MAX_SELF_REPOSTS - 1,
+      }),
+    ).toEqual({ ok: true });
+    expect(
+      assertCanRepost({
+        viewerUserId: "a",
+        moment: { id: "m1", userId: "a", visibility: "public" },
+        selfRepostCount: MAX_SELF_REPOSTS,
+      }),
+    ).toEqual({ ok: false, code: "self_repost_limit" });
   });
 
   it("allows public third-party reposts and parses feed ids", () => {

@@ -88,7 +88,7 @@ export async function POST(request: Request) {
     return jsonOk(request, { targetId, ...result, counts, notifications_queued: on });
   } catch (e) {
     const message = e instanceof Error ? e.message : "Could not repost";
-    if (/own post|not public|not found/i.test(message)) {
+    if (/own posts|not public|not found|for now/i.test(message)) {
       return jsonError(request, 400, { code: "repost_rejected", message });
     }
     return jsonError(request, 503, { code: "repost_failed", message });
