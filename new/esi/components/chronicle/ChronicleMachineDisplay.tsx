@@ -47,6 +47,8 @@ type ChronicleMachineDisplayProps = {
   creatorHandle?: string | null;
   /** When set, Zip proposes rejoin to this parent vault. */
   forkParentId?: string | null;
+  /** When true, empty state skips the "Open vault" CTA (already on the vault page). */
+  hideEmptyOpenVault?: boolean;
 };
 
 function ViewportContent({ frame, versionLabel }: { frame: PublicChronicleFrame; versionLabel: string }) {
@@ -116,6 +118,7 @@ export function ChronicleMachineDisplay({
   onBranchChange,
   creatorHandle = null,
   forkParentId = null,
+  hideEmptyOpenVault = false,
 }: ChronicleMachineDisplayProps) {
   const filmstripRef = useRef<HTMLDivElement>(null);
   const [forkOpen, setForkOpen] = useState(false);
@@ -213,7 +216,7 @@ export function ChronicleMachineDisplay({
           {emptyCopy
             ?? "Waiting for first History sync. In Rhino, OooConnect binds a sheet to this vault."}
         </p>
-        {!demoMode ? (
+        {!demoMode && !hideEmptyOpenVault ? (
           <Link href={`/projects/${projectId}`} className="esi-workspace__cta esi-workspace__cta--primary">
             Open vault
           </Link>
