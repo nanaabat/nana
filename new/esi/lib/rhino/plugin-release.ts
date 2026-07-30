@@ -1,7 +1,6 @@
-import { createReadStream, existsSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { Readable } from "node:stream";
 import { inflateRawSync } from "node:zlib";
 import { env } from "@/config/env";
 
@@ -82,9 +81,12 @@ async function fetchRhinoPluginZipFromBundle(
 export async function fetchRhinoPluginZip(
   version: SupportedRhinoVersion
 ): Promise<Response | null> {
-  const fromBundle = await fetchRhinoPluginZipFromBundle(version);
-  if (fromBundle) return fromBundle;
-  return fetchRhinoPluginZipFromGitHub(version);
+  // Prefer GitHub rhino-beta release (updated every plugin CI). Bundled
+  // data/rhino-beta can lag a deploy that only bumped EchoSetup version text,
+  // which made EchoSetup-v1.6.5.cmd install a stale 1.6.4 .rhp.
+  const fromGitHub = await fetchRhinoPluginZipFromGitHub(version);
+  if (fromGitHub) return fromGitHub;
+  return fetchRhinoPluginZipFromBundle(version);
 }
 
 /** Extract first .rhp from a zip buffer (store or deflate). */
@@ -123,6 +125,17 @@ function extractRhpFromZip(zip: Buffer): Buffer | null {
 export async function readRhinoPluginRhp(
   version: SupportedRhinoVersion
 ): Promise<Buffer | null> {
+  try {
+    const remote = await fetchRhinoPluginZipFromGitHub(version);
+    if (remote?.ok) {
+      const remoteZip = Buffer.from(await remote.arrayBuffer());
+      const fromRemote = extractRhpFromZip(remoteZip);
+      if (fromRemote) return fromRemote;
+    }
+  } catch {
+    // fall through to bundle
+  }
+
   const rhpPath = bundledRhpPath(version);
   if (existsSync(rhpPath)) {
     try {
@@ -138,20 +151,7 @@ export async function readRhinoPluginRhp(
     if (fromZip) return fromZip;
   }
 
-  try {
-    const remote = await fetchRhinoPluginZipFromGitHub(version);
-    if (!remote?.ok) return null;
-    const remoteZip = Buffer.from(await remote.arrayBuffer());
-    return extractRhpFromZip(remoteZip);
-  } catch {
-    return null;
-  }
-}
-
-export function openRhinoPluginRhpStream(version: SupportedRhinoVersion): Readable | null {
-  const rhpPath = bundledRhpPath(version);
-  if (!existsSync(rhpPath)) return null;
-  return createReadStream(rhpPath);
+  return null;
 }
 
 export function parseRhinoVersionParam(raw: string | null): SupportedRhinoVersion | null {

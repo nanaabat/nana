@@ -4,14 +4,12 @@ import { requireOooBetaAccess } from "@/lib/billing/require-ooo-beta-access";
 import {
   fetchRhinoPluginZip,
   isUnsupportedRhinoVersion,
-  openRhinoPluginRhpStream,
   parseRhinoVersionParam,
   readRhinoPluginRhp,
   rhinoPluginRhpName,
   rhinoPluginZipName,
   type SupportedRhinoVersion,
 } from "@/lib/rhino/plugin-release";
-import { Readable } from "node:stream";
 
 export const runtime = "nodejs";
 
@@ -20,10 +18,6 @@ const DOWNLOAD_HEADERS: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "no-referrer",
 };
-
-function nodeStreamToWeb(stream: Readable): ReadableStream<Uint8Array> {
-  return Readable.toWeb(stream) as ReadableStream<Uint8Array>;
-}
 
 /** Paid beta: download Echo for Rhino (.rhp or zip). */
 export async function GET(request: Request) {
@@ -54,18 +48,8 @@ export async function GET(request: Request) {
     }
 
     if (format === "rhp") {
-      const stream = openRhinoPluginRhpStream(version);
-      if (stream) {
-        return new Response(nodeStreamToWeb(stream), {
-          status: 200,
-          headers: {
-            ...DOWNLOAD_HEADERS,
-            "Content-Type": "application/octet-stream",
-            "Content-Disposition": `attachment; filename="${rhinoPluginRhpName(version)}"`,
-          },
-        });
-      }
-
+      // Always resolve via readRhinoPluginRhp (GitHub release first, bundle fallback).
+      // Streaming the on-disk bundle skipped newer GitHub builds after version bumps.
       const rhp = await readRhinoPluginRhp(version);
       if (!rhp) {
         return jsonError(request, 503, {
