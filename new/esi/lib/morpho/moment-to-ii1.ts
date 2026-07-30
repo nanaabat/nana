@@ -98,11 +98,12 @@ export function processStampsToIi1(
   }
 
   if (!fallback.url) return [];
-  const main = media(`${momentId}-main`, fallback.url, fallback.mediaKind, fallback.label);
+  // Plain media posts with no stamp rows stay boardless; behind moments get a BTS cell.
   if (fallback.kind === "behind") {
+    const main = media(`${momentId}-main`, fallback.url, fallback.mediaKind, fallback.label);
     return clampProcessStamps([stamp(`${momentId}-t0`, main, [main], "BTS")]);
   }
-  return clampProcessStamps([stamp(`${momentId}-t0`, main, [main], fallback.label || "COMPLETE")]);
+  return [];
 }
 
 /** Map a portfolio / explore moment into an II.I post card model. */
