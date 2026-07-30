@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { ZipIcon } from "@/components/icons/ForkZipIcons";
 
 export type ZipVaultModalProps = {
   open: boolean;
@@ -128,8 +129,20 @@ export function ZipVaultModal({
             {doneId ? "Close" : "Cancel"}
           </Button>
           {!doneId ? (
-            <Button type="button" disabled={loading} onClick={() => void submit()}>
-              {loading ? "Proposing…" : "Propose Zip"}
+            <Button
+              type="button"
+              disabled={loading}
+              onClick={() => void submit()}
+              className="inline-flex items-center gap-1.5"
+            >
+              {loading ? (
+                "Proposing…"
+              ) : (
+                <>
+                  <ZipIcon size={14} />
+                  <span>Propose Zip</span>
+                </>
+              )}
             </Button>
           ) : null}
         </div>

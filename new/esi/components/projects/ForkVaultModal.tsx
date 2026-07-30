@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { ForkIcon } from "@/components/icons/ForkZipIcons";
 import { DESIGN_LICENSES } from "@/lib/constants/project-create";
 import { licenseRequiresForkAccept } from "@/lib/ooo/fork-package";
 
@@ -316,8 +317,16 @@ export function ForkVaultModal({
             type="button"
             disabled={loading || Boolean(titleError) || !canFork}
             onClick={() => void submit()}
+            className="inline-flex items-center gap-1.5"
           >
-            {loading ? "Forking…" : "Fork"}
+            {loading ? (
+              "Forking…"
+            ) : (
+              <>
+                <ForkIcon size={14} />
+                <span>Fork</span>
+              </>
+            )}
           </Button>
         </div>
       </div>
