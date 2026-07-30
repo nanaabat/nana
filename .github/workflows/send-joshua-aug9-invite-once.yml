@@ -14,13 +14,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Decrypt Resend from esi-main and send Joshua invite
+      - name: Decrypt Resend (esi-test then esi-main) and send Joshua invite
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID_ESI_MAIN: ${{ secrets.VERCEL_PROJECT_ID_ESI_MAIN }}
+          VERCEL_PROJECT_ID_ESI_TEST: ${{ secrets.VERCEL_PROJECT_ID_ESI_TEST }}
           ESI_MAIN_ESI_RESEND_API_KEY: ${{ secrets.ESI_MAIN_ESI_RESEND_API_KEY }}
           ESI_MAIN_ESI_EMAIL_FROM: ${{ secrets.ESI_MAIN_ESI_EMAIL_FROM }}
+          ESI_TEST_ESI_RESEND_API_KEY: ${{ secrets.ESI_TEST_ESI_RESEND_API_KEY }}
+          ESI_TEST_ESI_EMAIL_FROM: ${{ secrets.ESI_TEST_ESI_EMAIL_FROM }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ESI_MAIN_SUPABASE_SERVICE_ROLE_KEY }}
           BOOKING_ID: 449823fa-7514-4729-86de-b3cafe10db30

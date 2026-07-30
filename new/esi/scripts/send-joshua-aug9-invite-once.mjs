@@ -57,13 +57,13 @@ async function decryptEnv(projectId, teamId, keyName, token) {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!listRes.ok) {
-    console.error("list env failed", listRes.status);
+    console.error("list env failed", listRes.status, projectId.slice(0, 8));
     return null;
   }
   const envs = (await listRes.json()).envs ?? [];
   const row = envs.find((e) => e.key === keyName);
   if (!row?.id) {
-    console.error("env key missing", keyName);
+    console.error("env key missing", keyName, "on", projectId.slice(0, 8));
     return null;
   }
   const urls = [
@@ -80,39 +80,74 @@ async function decryptEnv(projectId, teamId, keyName, token) {
     const value = j.value ?? j.decryptedValue ?? "";
     if (typeof value === "string" && value.trim()) return value.trim();
   }
+  const listDec = await fetch(
+    `https://api.vercel.com/v10/projects/${projectId}/env?teamId=${teamId}&decrypt=true`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (listDec.ok) {
+    const list = (await listDec.json()).envs ?? [];
+    const hit = list.find((e) => e.key === keyName);
+    const value = hit?.value ?? "";
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  console.error(
+    "env present but empty/undecryptable",
+    keyName,
+    "on",
+    projectId.slice(0, 8),
+    "type=",
+    row.type || "?",
+  );
   return null;
 }
 
 const token = process.env.VERCEL_TOKEN?.trim();
-let meta = {};
+let metaMain = {};
+let metaTest = {};
 try {
-  meta = JSON.parse(
+  metaMain = JSON.parse(
     readFileSync(join(__dirname, "..", "vercel-esi-main.project.json"), "utf8"),
   );
 } catch {
   /* ignore */
 }
-const projectId =
-  process.env.VERCEL_PROJECT_ID_ESI_MAIN?.trim() || meta.projectId;
-const teamId = process.env.VERCEL_ORG_ID?.trim() || meta.orgId;
+try {
+  metaTest = JSON.parse(
+    readFileSync(join(__dirname, "..", "vercel-esi-test.project.json"), "utf8"),
+  );
+} catch {
+  /* ignore */
+}
+const mainProjectId =
+  process.env.VERCEL_PROJECT_ID_ESI_MAIN?.trim() || metaMain.projectId;
+const testProjectId =
+  process.env.VERCEL_PROJECT_ID_ESI_TEST?.trim() || metaTest.projectId;
+const teamId =
+  process.env.VERCEL_ORG_ID?.trim() || metaMain.orgId || metaTest.orgId;
 
 let apiKey =
   process.env.ESI_MAIN_ESI_RESEND_API_KEY?.trim() ||
+  process.env.ESI_TEST_ESI_RESEND_API_KEY?.trim() ||
   process.env.ESI_RESEND_API_KEY?.trim() ||
   "";
 let from =
   process.env.ESI_MAIN_ESI_EMAIL_FROM?.trim() ||
+  process.env.ESI_TEST_ESI_EMAIL_FROM?.trim() ||
   process.env.ESI_EMAIL_FROM?.trim() ||
   "";
 
-if (token && projectId && teamId) {
-  if (!apiKey) {
-    apiKey = (await decryptEnv(projectId, teamId, "ESI_RESEND_API_KEY", token)) || "";
-  }
-  if (!from) {
-    from =
-      (await decryptEnv(projectId, teamId, "ESI_EMAIL_FROM", token)) ||
-      "Esi <admin@tryesi.com>";
+if (token && teamId) {
+  // Sensitive vars often cannot be read from esi-main; try esi-test first.
+  const projectIds = [testProjectId, mainProjectId].filter(Boolean);
+  for (const projectId of projectIds) {
+    if (!apiKey) {
+      apiKey = (await decryptEnv(projectId, teamId, "ESI_RESEND_API_KEY", token)) || "";
+      if (apiKey) console.log("resolved RESEND from project", projectId.slice(0, 8));
+    }
+    if (!from) {
+      from = (await decryptEnv(projectId, teamId, "ESI_EMAIL_FROM", token)) || "";
+    }
+    if (apiKey && from) break;
   }
 }
 if (!from) from = "Esi <admin@tryesi.com>";
