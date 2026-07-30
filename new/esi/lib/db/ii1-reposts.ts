@@ -1,8 +1,36 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
-import { assertCanRepost } from "@/lib/social/repost-rules";
+import { assertCanRepost, MAX_SELF_REPOSTS } from "@/lib/social/repost-rules";
 
 function missing(message: string): boolean {
   return /esi_profile_reposts|esi_profile_moments|does not exist|relation/i.test(message);
+}
+
+/** Active reshare edges where the viewer owns the target moment. */
+export async function countSelfReposts(userId: string): Promise<number> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return 0;
+
+  const { data: edges, error } = await admin
+    .from("esi_profile_reposts")
+    .select("target_id")
+    .eq("user_id", userId);
+  if (error) {
+    if (missing(error.message)) return 0;
+    throw new Error(error.message);
+  }
+  if (!edges?.length) return 0;
+
+  const targetIds = [...new Set(edges.map((r) => String(r.target_id)))];
+  const { data: moments, error: momentError } = await admin
+    .from("esi_profile_moments")
+    .select("id")
+    .eq("user_id", userId)
+    .in("id", targetIds);
+  if (momentError) {
+    if (missing(momentError.message)) return 0;
+    throw new Error(momentError.message);
+  }
+  return (moments ?? []).length;
 }
 
 export type PublicMomentTarget = {
@@ -76,17 +104,30 @@ export async function setRepost(
     return { on: false };
   }
 
+  const { data: existing } = await admin
+    .from("esi_profile_reposts")
+    .select("target_id")
+    .eq("user_id", userId)
+    .eq("target_id", targetId)
+    .maybeSingle();
+  if (existing) {
+    return { on: true };
+  }
+
   const moment = await getMomentTarget(targetId);
+  const isSelf = Boolean(moment && moment.userId === userId);
+  const selfRepostCount = isSelf ? await countSelfReposts(userId) : 0;
   const decision = assertCanRepost({
     viewerUserId: userId,
     moment: moment
       ? { id: moment.id, userId: moment.userId, visibility: moment.visibility }
       : null,
+    selfRepostCount,
   });
   if (!decision.ok) {
     const msg =
-      decision.code === "self_repost"
-        ? "You cannot repost your own post"
+      decision.code === "self_repost_limit"
+        ? `You can repost up to ${MAX_SELF_REPOSTS} of your own posts for now`
         : decision.code === "not_public"
           ? "Only public posts can be reposted"
           : "Post not found";

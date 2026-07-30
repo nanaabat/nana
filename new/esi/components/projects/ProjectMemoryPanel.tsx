@@ -358,23 +358,25 @@ export function ProjectMemoryPanel({
   }
 
   function handleComposerReview() {
-    document.getElementById("legacy-upload")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document
+      .getElementById("add-to-chronicle")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   return (
     <div className="mt-8 space-y-6">
       <section
-        id="legacy-upload"
+        id="add-to-chronicle"
         className="scroll-mt-24 rounded-2xl border border-[var(--esi-border)] bg-[var(--esi-surface)] p-5"
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="text-lg font-semibold text-[var(--esi-text)]">
-              Web seed (optional)
+              Add to Chronicle
             </h2>
             <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-              Upload a file from the browser only if you are not using Desktop or GOS yet. Prefer
-              Seal from Desktop or the CLI for CAD sheets.
+              Prefer Seal from Desktop or Echo so tip CAD and process land here. Web seed is a
+              browser fallback when you are not on CAD yet.
             </p>
           </div>
           <div className="rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-xs text-[var(--esi-text-muted)]">
@@ -795,14 +797,14 @@ export function ProjectMemoryPanel({
       )}
 
       <section
-        id="chronicle"
+        id="states"
         className="rounded-2xl border border-[var(--esi-border)] bg-[var(--esi-surface)] p-5 scroll-mt-6"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold text-[var(--esi-text)]">Chronicle</h2>
+            <h2 className="text-lg font-semibold text-[var(--esi-text)]">States</h2>
             <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-              Every commit becomes a state in this vault&apos;s memory.
+              Commit list for compare and download. Scrub process lives in Chronicle above.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

@@ -169,7 +169,7 @@ export function ForkVaultModal({
       } else {
         const q = new URLSearchParams({ forked: "1" });
         if (tip) q.set("tip", tip);
-        router.push(`/projects/${newId}?${q.toString()}`);
+        router.push(`/projects/${newId}?${q.toString()}#chronicle`);
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Fork failed");
