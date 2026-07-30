@@ -271,12 +271,12 @@ export function Ii1ProfileView({
   const processPosts = useMemo(() => {
     if (!showProcessTab) return [];
     if (demo) {
-      return posts.filter((p) => p.process.length > 0 || p.id.includes("atelier") || p.id.includes("pavilion"));
+      return posts.filter((p) => p.process.length > 1 || p.id.includes("atelier") || p.id.includes("pavilion"));
     }
     const behindIds = new Set(moments.filter((m) => m.kind === "behind").map((m) => m.id));
     const filtered = posts.filter(
       (p) =>
-        p.process.length > 0 ||
+        p.process.length > 1 ||
         behindIds.has(p.id) ||
         moments.some((m) => m.id === p.id && m.kind === "behind"),
     );
@@ -532,6 +532,7 @@ export function Ii1ProfileView({
       onLike: (on: boolean) => void toggleEngagement("like", realId, on),
       onSave: (on: boolean) => void toggleEngagement("save", realId, on),
       onRepost: (on: boolean) => void toggleRepost(realId, on),
+      onProcessContinued: () => router.refresh(),
     };
   }
 
