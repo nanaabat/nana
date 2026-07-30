@@ -15,6 +15,11 @@ import {
   buildShareTargets,
   resolveInstagramStoryPlan,
 } from "@/lib/social/share-links";
+import {
+  buildPostShareDmBody,
+  normalizePostSharePayload,
+  splitMessageBodyLinks,
+} from "@/lib/social/post-share-dm";
 import { parseProcessDrafts } from "@/lib/db/process-stamps";
 import { processStampsToIi1 } from "@/lib/morpho/moment-to-ii1";
 
@@ -138,12 +143,14 @@ describe("share links", () => {
     const targets = buildShareTargets(url, "Hello");
     expect(targets.map((t) => t.channel)).toEqual([
       "copy",
+      "messages",
       "native",
       "whatsapp",
       "linkedin",
       "twitter",
       "instagram_story",
     ]);
+    expect(targets.find((t) => t.channel === "messages")?.href).toBeNull();
     expect(targets.find((t) => t.channel === "whatsapp")?.href).toContain("wa.me");
     const ig = targets.find((t) => t.channel === "instagram_story");
     expect(ig?.strategies).toEqual(["web_share_file", "clipboard_open", "mobile_intent"]);
@@ -172,6 +179,35 @@ describe("share links", () => {
         hasMediaFile: true,
       }).strategy,
     ).toBe("web_share_file");
+  });
+});
+
+describe("post share to messages", () => {
+  it("builds attribution + deep-link DM body", () => {
+    const body = buildPostShareDmBody({
+      origin: "https://tryesi.com",
+      handle: "@ada",
+      postId: "post-1",
+      caption: "Steel stair study",
+    });
+    expect(body).toContain("From @ada");
+    expect(body).toContain("Steel stair study");
+    expect(body).toContain("https://tryesi.com/u/ada#ii1-post-post-1");
+  });
+
+  it("normalizes drag payloads and splits links in bubbles", () => {
+    expect(normalizePostSharePayload({ handle: "@Ada", postId: " p1 ", caption: " hi " })).toEqual({
+      handle: "Ada",
+      postId: "p1",
+      caption: "hi",
+    });
+    expect(normalizePostSharePayload({ handle: "", postId: "x" })).toBeNull();
+    const parts = splitMessageBodyLinks("See https://tryesi.com/u/ada#ii1-post-1 now");
+    expect(parts).toEqual([
+      { type: "text", value: "See " },
+      { type: "link", value: "https://tryesi.com/u/ada#ii1-post-1" },
+      { type: "text", value: " now" },
+    ]);
   });
 });
 
