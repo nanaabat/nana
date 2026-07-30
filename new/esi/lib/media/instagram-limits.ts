@@ -102,8 +102,8 @@ export function validateInstagramMediaFile(input: {
     return {
       ok: false,
       message: isInstagramVideoMime(mime)
-        ? "Video must be 100 MB or smaller (Instagram limit)"
-        : "Image must be 8 MB or smaller (Instagram limit)",
+        ? "Video must be 100 MB or smaller"
+        : "Image must be 8 MB or smaller",
     };
   }
   return {
@@ -124,7 +124,7 @@ export function validateInstagramMediaBatch(
   if (files.length > INSTAGRAM_MEDIA_MAX_PER_POST) {
     return {
       ok: false,
-      message: `At most ${INSTAGRAM_MEDIA_MAX_PER_POST} images/videos per message (Instagram carousel limit)`,
+      message: `At most ${INSTAGRAM_MEDIA_MAX_PER_POST} images/videos per message`,
     };
   }
   const items: InstagramMediaValidationOk[] = [];
@@ -137,5 +137,5 @@ export function validateInstagramMediaBatch(
 }
 
 export function formatInstagramMediaHint(): string {
-  return "Images ≤ 8 MB, videos ≤ 100 MB (Instagram limits). Up to 10 files.";
+  return "Images ≤ 8 MB · videos ≤ 100 MB · up to 10 files";
 }

@@ -52,7 +52,7 @@ export async function POST(request: Request) {
     if (byteSize > INSTAGRAM_VIDEO_MAX_BYTES) {
       return jsonError(request, 400, {
         code: "file_too_large",
-        message: "File must be 100 MB or smaller (Instagram limit)",
+        message: "File must be 100 MB or smaller",
       });
     }
 

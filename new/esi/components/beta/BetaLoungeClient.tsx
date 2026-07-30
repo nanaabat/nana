@@ -45,6 +45,7 @@ type FeedMessage = {
   id: string;
   type: "thread" | "reply";
   thread_id: string;
+  author_user_id?: string;
   author_email?: string;
   author_name: string;
   author_initial: string;
@@ -116,9 +117,51 @@ type ChatNav =
 type Slot = { startsAt: string; hostName: string };
 
 type Props = {
+  userId: string;
   userEmail: string;
   isStaff: boolean;
 };
+
+function LoungeMediaItem({
+  att,
+}: {
+  att: FeedAttachment;
+}) {
+  const [loaded, setLoaded] = useState(false);
+  if (!att.view_url) {
+    return (
+      <p className="esi-beta-slack__media-missing">
+        {att.original_filename ?? "Media unavailable"}
+      </p>
+    );
+  }
+  if (att.content_type.startsWith("video/")) {
+    return (
+      <div className={`esi-beta-slack__media-frame${loaded ? "" : " is-loading"}`}>
+        <video
+          className="esi-beta-slack__media-video"
+          controls
+          preload="metadata"
+          src={att.view_url}
+          onLoadedData={() => setLoaded(true)}
+        />
+      </div>
+    );
+  }
+  return (
+    <div className={`esi-beta-slack__media-frame${loaded ? "" : " is-loading"}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        className="esi-beta-slack__media-image"
+        src={att.view_url}
+        alt={att.original_filename ?? "Shared image"}
+        loading="eager"
+        decoding="async"
+        onLoad={() => setLoaded(true)}
+      />
+    </div>
+  );
+}
 
 function formatTime(iso: string) {
   const d = new Date(iso);
@@ -150,7 +193,7 @@ const KIT_LINKS = [
   { href: "/changelog", label: "Changelog" },
 ] as const;
 
-export function BetaLoungeClient({ userEmail, isStaff }: Props) {
+export function BetaLoungeClient({ userId, userEmail, isStaff }: Props) {
   const [view, setView] = useState<SideView>("chat");
   const [chatNav, setChatNav] = useState<ChatNav>({
     kind: "feed",
@@ -180,6 +223,9 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
   const [draft, setDraft] = useState("");
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const [replyThread, setReplyThread] = useState<FeedMessage | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState("");
+  const [editing, setEditing] = useState(false);
   const [sending, setSending] = useState(false);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [activeBooking, setActiveBooking] = useState<{ id: string; starts_at: string } | null>(null);
@@ -503,6 +549,42 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
     }
 
     return uploaded;
+  }
+
+  function beginEdit(msg: FeedMessage) {
+    setEditingId(msg.id);
+    setEditDraft(msg.body.trim() === "" ? "" : msg.body);
+    setError(null);
+  }
+
+  async function saveEdit() {
+    if (chatNav.kind !== "feed" || !feedKey || !editingId) return;
+    const text = editDraft.trim();
+    if (!text || editing) return;
+    setEditing(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/beta/lounge/messages", {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          channel: feedKey,
+          message_id: editingId,
+          message: text,
+        }),
+      });
+      const data = await readJsonResponse(res);
+      if (!res.ok) throw new Error(apiErrorMessage(data, "Edit failed"));
+      setEditingId(null);
+      setEditDraft("");
+      lastTsRef.current = null;
+      await loadFeed();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Edit failed");
+    } finally {
+      setEditing(false);
+    }
   }
 
   async function sendMessage() {
@@ -860,52 +942,57 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
                       {msg.type === "thread" && msg.thread_title && msg.thread_title !== msg.body.slice(0, 120) ? (
                         <p className="esi-beta-slack__thread-title">{msg.thread_title}</p>
                       ) : null}
-                      {msg.body.trim() ? (
+                      {editingId === msg.id ? (
+                        <div>
+                          <textarea
+                            className="esi-beta-slack__edit-box"
+                            rows={3}
+                            value={editDraft}
+                            onChange={(e) => setEditDraft(e.target.value)}
+                            disabled={editing}
+                          />
+                          <div className="esi-beta-slack__edit-actions">
+                            <button type="button" disabled={editing || !editDraft.trim()} onClick={() => void saveEdit()}>
+                              Save
+                            </button>
+                            <button
+                              type="button"
+                              disabled={editing}
+                              onClick={() => {
+                                setEditingId(null);
+                                setEditDraft("");
+                              }}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      ) : msg.body.trim() ? (
                         <ChatMessageText body={msg.body} roster={mentionRoster} />
                       ) : null}
                       {msg.attachments?.length ? (
                         <div className="esi-beta-slack__media-grid" aria-label="Shared media">
-                          {msg.attachments.map((att) => {
-                            if (!att.view_url) {
-                              return (
-                                <p key={att.id} className="esi-beta-slack__media-missing">
-                                  {att.original_filename ?? "Media unavailable"}
-                                </p>
-                              );
-                            }
-                            if (att.content_type.startsWith("video/")) {
-                              return (
-                                <video
-                                  key={att.id}
-                                  className="esi-beta-slack__media-video"
-                                  controls
-                                  preload="metadata"
-                                  src={att.view_url}
-                                />
-                              );
-                            }
-                            return (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                key={att.id}
-                                className="esi-beta-slack__media-image"
-                                src={att.view_url}
-                                alt={att.original_filename ?? "Shared image"}
-                                loading="lazy"
-                              />
-                            );
-                          })}
+                          {msg.attachments.map((att) => (
+                            <LoungeMediaItem key={att.id} att={att} />
+                          ))}
                         </div>
                       ) : null}
-                      {msg.type === "thread" ? (
-                        <button
-                          type="button"
-                          className="esi-beta-slack__thread-btn"
-                          onClick={() => setReplyThread(msg)}
-                        >
-                          {msg.reply_count ? `${msg.reply_count} replies` : "Reply in thread"}
-                        </button>
-                      ) : null}
+                      <div className="esi-beta-slack__msg-actions">
+                        {msg.type === "thread" ? (
+                          <button
+                            type="button"
+                            className="esi-beta-slack__thread-btn"
+                            onClick={() => setReplyThread(msg)}
+                          >
+                            {msg.reply_count ? `${msg.reply_count} replies` : "Reply in thread"}
+                          </button>
+                        ) : null}
+                        {msg.author_user_id === userId && editingId !== msg.id ? (
+                          <button type="button" className="esi-beta-slack__edit-btn" onClick={() => beginEdit(msg)}>
+                            Edit
+                          </button>
+                        ) : null}
+                      </div>
                     </div>
                   </article>
                 ))
@@ -974,7 +1061,7 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
                 </button>
               </div>
               <p className="esi-beta-slack__composer-hint">
-                Enter to send · Shift+Enter for new line · Type @ to mention · {formatInstagramMediaHint()}
+                Enter to send · Shift+Enter for new line · {formatInstagramMediaHint()}
               </p>
             </div>
           </>
