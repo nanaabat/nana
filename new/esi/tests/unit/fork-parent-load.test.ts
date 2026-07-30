@@ -1,8 +1,14 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { canUserForkProject, loadForkParentProject } from "@/lib/db/projects";
+import {
+  canUserForkProject,
+  canUserForkProjectForViewer,
+  loadForkParentProject,
+  projectHasForkableExploreShare,
+} from "@/lib/db/projects";
 
 const mockAdmin = vi.fn();
 const mockServer = vi.fn();
+const mockGetViewerEdgeState = vi.fn();
 
 vi.mock("@/lib/db/service-role", () => ({
   createSupabaseServiceRoleClient: () => mockAdmin(),
@@ -12,10 +18,16 @@ vi.mock("@/lib/db/server", () => ({
   createSupabaseServerClient: () => mockServer(),
 }));
 
+vi.mock("@/lib/db/social-edges", () => ({
+  getViewerEdgeState: (...args: unknown[]) => mockGetViewerEdgeState(...args),
+}));
+
 function chain(result: { data: unknown; error: unknown }) {
   const self = {
     select: () => self,
     eq: () => self,
+    in: () => self,
+    limit: () => Promise.resolve(result),
     maybeSingle: () => Promise.resolve(result),
   };
   return self;
@@ -105,5 +117,94 @@ describe("canUserForkProject", () => {
         "contributor",
       ),
     ).toBe(true);
+  });
+});
+
+describe("projectHasForkableExploreShare / canUserForkProjectForViewer", () => {
+  beforeEach(() => {
+    mockAdmin.mockReset();
+    mockGetViewerEdgeState.mockReset();
+  });
+
+  it("allows private vault when a public Explore moment links it", async () => {
+    mockAdmin.mockReturnValue({
+      from: () =>
+        chain({
+          data: [{ user_id: "owner-a", visibility: "public" }],
+          error: null,
+        }),
+    });
+
+    await expect(projectHasForkableExploreShare("parent-1", "viewer-b")).resolves.toBe(
+      true,
+    );
+    await expect(
+      canUserForkProjectForViewer(
+        { id: "parent-1", owner_id: "owner-a", visibility: "private" },
+        "viewer-b",
+        "none",
+      ),
+    ).resolves.toBe(true);
+  });
+
+  it("denies private vault with no Explore share", async () => {
+    mockAdmin.mockReturnValue({
+      from: () => chain({ data: [], error: null }),
+    });
+
+    await expect(projectHasForkableExploreShare("parent-1", "viewer-b")).resolves.toBe(
+      false,
+    );
+    await expect(
+      canUserForkProjectForViewer(
+        { id: "parent-1", owner_id: "owner-a", visibility: "private" },
+        "viewer-b",
+        "none",
+      ),
+    ).resolves.toBe(false);
+  });
+
+  it("denies followers-only share for a non-follower", async () => {
+    mockAdmin.mockReturnValue({
+      from: () =>
+        chain({
+          data: [{ user_id: "owner-a", visibility: "followers" }],
+          error: null,
+        }),
+    });
+    mockGetViewerEdgeState.mockResolvedValue({ following: false, stance: null });
+
+    await expect(projectHasForkableExploreShare("parent-1", "stranger")).resolves.toBe(
+      false,
+    );
+  });
+
+  it("allows followers-only share for a follower", async () => {
+    mockAdmin.mockReturnValue({
+      from: () =>
+        chain({
+          data: [{ user_id: "owner-a", visibility: "followers" }],
+          error: null,
+        }),
+    });
+    mockGetViewerEdgeState.mockResolvedValue({ following: true, stance: null });
+
+    await expect(projectHasForkableExploreShare("parent-1", "follower")).resolves.toBe(
+      true,
+    );
+  });
+
+  it("still allows public vault without Explore share", async () => {
+    mockAdmin.mockReturnValue({
+      from: () => chain({ data: [], error: null }),
+    });
+
+    await expect(
+      canUserForkProjectForViewer(
+        { id: "parent-1", owner_id: "owner-a", visibility: "public" },
+        "viewer-b",
+        "none",
+      ),
+    ).resolves.toBe(true);
   });
 });
