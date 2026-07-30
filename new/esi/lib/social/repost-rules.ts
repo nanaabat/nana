@@ -1,5 +1,8 @@
 /** Pure rules for II.I reposts (unit-tested). */
 
+/** Max active reshare edges of your own public posts (MVP cap). */
+export const MAX_SELF_REPOSTS = 5;
+
 export type RepostTargetMoment = {
   id: string;
   userId: string;
@@ -8,11 +11,19 @@ export type RepostTargetMoment = {
 
 export type RepostDecision =
   | { ok: true }
-  | { ok: false; code: "not_found" | "not_public" | "self_repost" | "invalid_target" };
+  | {
+      ok: false;
+      code: "not_found" | "not_public" | "self_repost_limit" | "invalid_target";
+    };
 
 export function assertCanRepost(opts: {
   viewerUserId: string;
   moment: RepostTargetMoment | null;
+  /**
+   * Count of the viewer's active self-repost edges (own moments only).
+   * Required when the target is the viewer's own post and the edge is new.
+   */
+  selfRepostCount?: number;
 }): RepostDecision {
   const { viewerUserId, moment } = opts;
   if (!moment?.id?.trim()) {
@@ -25,7 +36,10 @@ export function assertCanRepost(opts: {
     return { ok: false, code: "not_public" };
   }
   if (moment.userId === viewerUserId) {
-    return { ok: false, code: "self_repost" };
+    const count = opts.selfRepostCount ?? 0;
+    if (count >= MAX_SELF_REPOSTS) {
+      return { ok: false, code: "self_repost_limit" };
+    }
   }
   return { ok: true };
 }
