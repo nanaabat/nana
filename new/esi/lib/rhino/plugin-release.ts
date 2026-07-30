@@ -6,6 +6,7 @@ import { env } from "@/config/env";
 
 export const SUPPORTED_RHINO_VERSIONS = ["8", "7"] as const;
 export type SupportedRhinoVersion = (typeof SUPPORTED_RHINO_VERSIONS)[number];
+export type RhinoPluginPlatform = "windows" | "mac";
 
 const DATA_DIR = join(process.cwd(), "data", "rhino-beta");
 
@@ -15,7 +16,17 @@ export function getRhinoPluginReleaseBaseUrl(): string | null {
   return base.replace(/\/?$/, "/");
 }
 
-export function rhinoPluginZipName(version: SupportedRhinoVersion): string {
+export function parseRhinoPlatformParam(raw: string | null | undefined): RhinoPluginPlatform {
+  const p = raw?.trim().toLowerCase();
+  if (p === "mac" || p === "macos" || p === "osx" || p === "darwin") return "mac";
+  return "windows";
+}
+
+export function rhinoPluginZipName(
+  version: SupportedRhinoVersion,
+  platform: RhinoPluginPlatform = "windows",
+): string {
+  if (platform === "mac") return `rhino${version}-mac.zip`;
   return `rhino${version}.zip`;
 }
 
@@ -27,20 +38,27 @@ function bundledRhpPath(version: SupportedRhinoVersion): string {
   return join(DATA_DIR, `Ooo.Rhino.rhp${version}`);
 }
 
-function bundledZipPath(version: SupportedRhinoVersion): string {
-  return join(DATA_DIR, rhinoPluginZipName(version));
+function bundledZipPath(
+  version: SupportedRhinoVersion,
+  platform: RhinoPluginPlatform = "windows",
+): string {
+  return join(DATA_DIR, rhinoPluginZipName(version, platform));
 }
 
-export function rhinoPluginDownloadUrl(version: SupportedRhinoVersion): string | null {
+export function rhinoPluginDownloadUrl(
+  version: SupportedRhinoVersion,
+  platform: RhinoPluginPlatform = "windows",
+): string | null {
   const base = getRhinoPluginReleaseBaseUrl();
   if (!base) return null;
-  return `${base}${rhinoPluginZipName(version)}`;
+  return `${base}${rhinoPluginZipName(version, platform)}`;
 }
 
 async function fetchRhinoPluginZipFromGitHub(
-  version: SupportedRhinoVersion
+  version: SupportedRhinoVersion,
+  platform: RhinoPluginPlatform = "windows",
 ): Promise<Response | null> {
-  const url = rhinoPluginDownloadUrl(version);
+  const url = rhinoPluginDownloadUrl(version, platform);
   if (!url) return null;
 
   try {
@@ -58,9 +76,12 @@ async function fetchRhinoPluginZipFromGitHub(
   }
 }
 
-async function readBundledZip(version: SupportedRhinoVersion): Promise<Buffer | null> {
+async function readBundledZip(
+  version: SupportedRhinoVersion,
+  platform: RhinoPluginPlatform = "windows",
+): Promise<Buffer | null> {
   try {
-    return await readFile(bundledZipPath(version));
+    return await readFile(bundledZipPath(version, platform));
   } catch {
     return null;
   }
@@ -68,9 +89,10 @@ async function readBundledZip(version: SupportedRhinoVersion): Promise<Buffer | 
 
 /** Bundled with esi-test deploy when GitHub release is private or not yet published. */
 async function fetchRhinoPluginZipFromBundle(
-  version: SupportedRhinoVersion
+  version: SupportedRhinoVersion,
+  platform: RhinoPluginPlatform = "windows",
 ): Promise<Response | null> {
-  const body = await readBundledZip(version);
+  const body = await readBundledZip(version, platform);
   if (!body) return null;
   return new Response(new Uint8Array(body), {
     status: 200,
@@ -79,14 +101,15 @@ async function fetchRhinoPluginZipFromBundle(
 }
 
 export async function fetchRhinoPluginZip(
-  version: SupportedRhinoVersion
+  version: SupportedRhinoVersion,
+  platform: RhinoPluginPlatform = "windows",
 ): Promise<Response | null> {
   // Prefer GitHub rhino-beta release (updated every plugin CI). Bundled
   // data/rhino-beta can lag a deploy that only bumped EchoSetup version text,
   // which made EchoSetup-v1.6.5.cmd install a stale 1.6.4 .rhp.
-  const fromGitHub = await fetchRhinoPluginZipFromGitHub(version);
+  const fromGitHub = await fetchRhinoPluginZipFromGitHub(version, platform);
   if (fromGitHub) return fromGitHub;
-  return fetchRhinoPluginZipFromBundle(version);
+  return fetchRhinoPluginZipFromBundle(version, platform);
 }
 
 /** Extract first .rhp from a zip buffer (store or deflate). */
@@ -123,10 +146,11 @@ function extractRhpFromZip(zip: Buffer): Buffer | null {
 
 /** Standalone .rhp for double-click install in Rhino (no zip step). */
 export async function readRhinoPluginRhp(
-  version: SupportedRhinoVersion
+  version: SupportedRhinoVersion,
+  platform: RhinoPluginPlatform = "windows",
 ): Promise<Buffer | null> {
   try {
-    const remote = await fetchRhinoPluginZipFromGitHub(version);
+    const remote = await fetchRhinoPluginZipFromGitHub(version, platform);
     if (remote?.ok) {
       const remoteZip = Buffer.from(await remote.arrayBuffer());
       const fromRemote = extractRhpFromZip(remoteZip);
@@ -136,16 +160,19 @@ export async function readRhinoPluginRhp(
     // fall through to bundle
   }
 
-  const rhpPath = bundledRhpPath(version);
-  if (existsSync(rhpPath)) {
-    try {
-      return await readFile(rhpPath);
-    } catch {
-      // fall through
+  // Windows still has standalone Ooo.Rhino.rhp{7,8} fallbacks; Mac uses zip only.
+  if (platform === "windows") {
+    const rhpPath = bundledRhpPath(version);
+    if (existsSync(rhpPath)) {
+      try {
+        return await readFile(rhpPath);
+      } catch {
+        // fall through
+      }
     }
   }
 
-  const zip = await readBundledZip(version);
+  const zip = await readBundledZip(version, platform);
   if (zip) {
     const fromZip = extractRhpFromZip(zip);
     if (fromZip) return fromZip;

@@ -3,7 +3,7 @@
 **ToolRef:** `rhino`  
 **Native ref format:** `rhino:{object-id-guid}`  
 **Target:** MVP 1 (A0) → MVP 2 (A2)  
-**Platform:** Rhino 7 / 8 (Windows first; Mac when stable)
+**Platform:** Windows Rhino 7 / 8; macOS Rhino 8 (net8.0 EchoSetup `.command`)
 
 **OOO for Rhino** ships as a **Rhino connector** (plugin). The Rhino adapter inside it is the first bridge between McNeel's object model and OOO Core. Esi is the hosted platform — not this plugin. See [Platform Model](../platform-model.md).
 

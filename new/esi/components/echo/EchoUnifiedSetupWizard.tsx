@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ECHO_SETUP_V2_VERSION } from "@/lib/echo/echo-setup-v2-version";
@@ -11,6 +11,12 @@ type UnifiedSetupInfo = {
   filename: string;
   included_hosts: string[];
 };
+
+function detectMac(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent || "";
+  return /Mac/i.test(ua) && !/Windows/i.test(ua);
+}
 
 function parseDownloadError(data: Record<string, unknown>, fallback: string): string {
   const msg = data.error ?? data.message;
@@ -38,6 +44,7 @@ type Props = {
 };
 
 export function EchoUnifiedSetupWizard({ session }: Props) {
+  const isMac = useMemo(() => detectMac(), []);
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -73,6 +80,27 @@ export function EchoUnifiedSetupWizard({ session }: Props) {
 
   const endpoint = session?.ooo_endpoint ?? "";
 
+  if (isMac) {
+    return (
+      <Card className="flex max-w-xl flex-col gap-3 border border-[var(--esi-border)] p-6">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-wide text-[var(--esi-accent)]">
+            Install for all CAD apps
+          </p>
+          <h2 className="mt-1 text-lg font-semibold text-[var(--esi-text)]">
+            Unified Echo Setup is Windows-only
+          </h2>
+          <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
+            On macOS, use the Rhino Echo Setup below (downloads a{" "}
+            <code className="text-[var(--esi-text)]">.command</code> for Rhino 8). Unified{" "}
+            <code className="text-[var(--esi-text)]">.cmd</code> install for all CAD hosts is not
+            offered on Mac.
+          </p>
+        </div>
+      </Card>
+    );
+  }
+
   return (
     <Card className="flex max-w-xl flex-col gap-4 border-2 border-[var(--esi-accent)]/30 p-6">
       <div>
@@ -83,8 +111,8 @@ export function EchoUnifiedSetupWizard({ session }: Props) {
           Echo Setup for all CAD apps
         </h2>
         <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-          One download authorizes this PC and installs Echo for every CAD app we find that has a
-          live lane - currently:{" "}
+          One download authorizes this Windows PC and installs Echo for every CAD app we find that
+          has a live lane - currently:{" "}
           <strong className="text-[var(--esi-text)]">{includedHosts.join(", ")}</strong>. Skips apps
           not installed. Per-host setup remains below if you only need one.
         </p>
