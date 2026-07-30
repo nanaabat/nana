@@ -779,75 +779,7 @@
   color: var(--ii1-muted);
 }
 
-/* Install II.I (PWA) */
-.ii1-install-banner {
-  position: sticky;
-  top: 0;
-  z-index: 40;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.65rem 0.85rem;
-  padding: 0.7rem 0.9rem;
-  padding-top: max(0.7rem, env(safe-area-inset-top, 0px));
-  background: var(--esi-surface, var(--ii1-surface));
-  border-bottom: 1px solid var(--esi-border, var(--ii1-border));
-  color: var(--ii1-text);
-}
-
-.ii1-app .ii1-install-banner {
-  top: 0;
-}
-
-.ii1-install-banner__copy {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  min-width: 0;
-  flex: 1;
-}
-
-.ii1-install-banner__copy strong {
-  font-size: 0.9rem;
-  font-weight: 650;
-}
-
-.ii1-install-banner__copy span {
-  font-size: 0.78rem;
-  color: var(--ii1-muted);
-  line-height: 1.35;
-}
-
-.ii1-install-banner__actions {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  flex-shrink: 0;
-}
-
-.ii1-install-banner__btn {
-  border: none;
-  border-radius: var(--ii1-radius-sm);
-  background: var(--ii1-accent);
-  color: var(--ii1-on-accent);
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 600;
-  padding: 0.45rem 0.85rem;
-  cursor: pointer;
-}
-
-.ii1-install-banner__dismiss {
-  border: none;
-  background: transparent;
-  color: var(--ii1-muted);
-  font: inherit;
-  font-size: 0.78rem;
-  padding: 0.4rem 0.5rem;
-  cursor: pointer;
-}
-
+/* Install II.I (PWA guide page) */
 .ii1-install {
   max-width: 28rem;
   margin: 0 auto;
