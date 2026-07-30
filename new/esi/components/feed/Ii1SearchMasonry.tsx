@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ForkIcon, ZipIcon } from "@/components/icons/ForkZipIcons";
 import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
 import type { Ii1Pin } from "@/lib/morpho/ii1-pins";
 import { II1_ASPECT_RATIO } from "@/lib/morpho/post-formats";
@@ -442,7 +443,7 @@ export function Ii1SearchMasonry({ pins = [], hideSearch = false }: Props) {
               <div className="ii1-pin-expand__actions">
                 <button
                   type="button"
-                  className="ii1-pin-expand__btn ii1-pin-expand__btn--primary"
+                  className="ii1-pin-expand__btn ii1-pin-expand__btn--primary ii1-pin-expand__btn--icon"
                   disabled={!openPin.projectId}
                   title={
                     openPin.projectId
@@ -454,15 +455,17 @@ export function Ii1SearchMasonry({ pins = [], hideSearch = false }: Props) {
                     setForkPin(openPin);
                   }}
                 >
-                  Fork
+                  <ForkIcon size={16} />
+                  <span>Fork</span>
                 </button>
                 <button
                   type="button"
-                  className="ii1-pin-expand__btn"
+                  className="ii1-pin-expand__btn ii1-pin-expand__btn--icon"
                   disabled
                   title="Zip rejoins to the parent later"
                 >
-                  Zip
+                  <ZipIcon size={16} />
+                  <span>Zip</span>
                 </button>
                 <Link href={`/u/${openPin.handle}`} className="ii1-pin-expand__btn">
                   View profile

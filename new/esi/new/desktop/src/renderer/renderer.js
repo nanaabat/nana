@@ -16462,7 +16462,7 @@ function renderVaultCloneList() {
           <button type="button" class="btn-primary btn-clone-vault" data-clone-parent-id="${escapeHtml(
             String(p.id)
           )}">
-            Fork
+            ${(typeof EsiForkZipIcons !== "undefined" ? EsiForkZipIcons.labeled("fork", "Fork", 14) : "Fork")}
           </button>
         </div>
       `;

@@ -61,11 +61,14 @@ describe("Desk GOS wiring", () => {
     expect(html).toContain("btnGosPullVault");
     expect(html).toContain("btnGosSealVault");
     expect(html).toContain("btnGosZip");
+    expect(html).toContain("icons-fork-zip.js");
+    expect(html).toContain("esi-icon--zip");
     const renderer = readDesktop("src/renderer/renderer.js");
     expect(renderer).toContain("handleGosPullVault");
     expect(renderer).toContain("handleGosSealVault");
     expect(renderer).toContain("handleGosZip");
     expect(renderer).toContain("ensureGosBindInFolder");
+    expect(renderer).toContain("EsiForkZipIcons");
   });
 
   it("exposes writeBinaryFileInFolder for GOS pull", () => {
