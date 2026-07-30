@@ -652,6 +652,81 @@ export function canUserForkProject(
   );
 }
 
+export const FORK_PERMISSION_DENIED_MESSAGE =
+  "This vault is not shared for forking. Ask the owner to post it on Explore or set the vault public.";
+
+type ExploreShareRow = {
+  user_id: string;
+  visibility: string;
+};
+
+/**
+ * Explore share unlocks fork even when the vault stays private.
+ * Audience matches Explore feed: public for anyone; followers/friends for that circle.
+ */
+export async function projectHasForkableExploreShare(
+  projectId: string,
+  viewerUserId: string
+): Promise<boolean> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return false;
+
+  const { data, error } = await admin
+    .from("esi_profile_moments")
+    .select("user_id, visibility")
+    .eq("project_id", projectId)
+    .in("visibility", ["public", "followers", "friends"])
+    .limit(80);
+
+  if (error || !data?.length) return false;
+
+  const rows = data as ExploreShareRow[];
+  const byAuthor = new Map<string, Set<string>>();
+  for (const row of rows) {
+    const authorId = String(row.user_id);
+    const vis = String(row.visibility);
+    let set = byAuthor.get(authorId);
+    if (!set) {
+      set = new Set();
+      byAuthor.set(authorId, set);
+    }
+    set.add(vis);
+  }
+
+  const { getViewerEdgeState } = await import("@/lib/db/social-edges");
+
+  for (const [authorId, visibilities] of byAuthor) {
+    if (authorId === viewerUserId) return true;
+    if (visibilities.has("public")) return true;
+
+    const needsFollow = visibilities.has("followers");
+    const needsFriend = visibilities.has("friends");
+    if (!needsFollow && !needsFriend) continue;
+
+    try {
+      const state = await getViewerEdgeState(viewerUserId, authorId);
+      const viewerFollowing = state.following;
+      const viewerIsFriend = state.stance === "friend";
+      if (needsFollow && (viewerFollowing || viewerIsFriend)) return true;
+      if (needsFriend && viewerIsFriend) return true;
+    } catch {
+      /* social edges table missing: only public shares unlock */
+    }
+  }
+
+  return false;
+}
+
+/** Sync vault rules plus Explore-share unlock for private vaults on Explore. */
+export async function canUserForkProjectForViewer(
+  row: Pick<ForkParentProject, "id" | "owner_id" | "visibility">,
+  userId: string,
+  role: string
+): Promise<boolean> {
+  if (canUserForkProject(row, userId, role)) return true;
+  return projectHasForkableExploreShare(row.id, userId);
+}
+
 export async function createProjectFork(
   user: User,
   parentProjectId: string,
@@ -694,8 +769,8 @@ export async function createProjectFork(
   const { getProjectRole } = await import("@/lib/db/project-access");
   const role = await getProjectRole(parentProjectId, user.id);
   const isOwner = row.owner_id === user.id;
-  const canFork = canUserForkProject(row, user.id, role);
-  if (!canFork) return { error: "You do not have permission to fork this vault" };
+  const canFork = await canUserForkProjectForViewer(row, user.id, role);
+  if (!canFork) return { error: FORK_PERMISSION_DENIED_MESSAGE };
 
   const {
     licenseRequiresForkAccept,
