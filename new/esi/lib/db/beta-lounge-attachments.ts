@@ -169,7 +169,7 @@ export async function attachLoungeMessageMedia(input: {
 }): Promise<BetaLoungeAttachmentRow[]> {
   if (input.media.length > INSTAGRAM_MEDIA_MAX_PER_POST) {
     throw new Error(
-      `At most ${INSTAGRAM_MEDIA_MAX_PER_POST} images/videos per message (Instagram carousel limit)`,
+      `At most ${INSTAGRAM_MEDIA_MAX_PER_POST} images/videos per message`,
     );
   }
 
@@ -245,16 +245,37 @@ export async function listLoungeAttachmentsForMessages(
 
   if (!opts?.withUrls) return map;
 
+  const allRows = [...map.values()].flat();
+  const paths = allRows.map((row) => row.storage_path);
+  const urlByPath = new Map<string, string | null>();
+
+  if (paths.length) {
+    const { data: signed, error: signErr } = await admin.storage
+      .from(BETA_LOUNGE_MEDIA_BUCKET)
+      .createSignedUrls(paths, 60 * 60);
+    if (!signErr && signed) {
+      for (const item of signed) {
+        const path = String(item.path ?? "");
+        if (path) urlByPath.set(path, item.signedUrl ?? null);
+      }
+    } else {
+      // Fallback: sign one-by-one if batch API is unavailable.
+      await Promise.all(
+        paths.map(async (path) => {
+          urlByPath.set(path, await createLoungeAttachmentSignedUrl(path, 60 * 60));
+        }),
+      );
+    }
+  }
+
   const withUrls = new Map<string, BetaLoungeAttachmentRow[]>();
   for (const [messageId, list] of map) {
     withUrls.set(
       messageId,
-      await Promise.all(
-        list.map(async (row) => ({
-          ...row,
-          view_url: await createLoungeAttachmentSignedUrl(row.storage_path),
-        })),
-      ),
+      list.map((row) => ({
+        ...row,
+        view_url: urlByPath.get(row.storage_path) ?? null,
+      })),
     );
   }
   return withUrls;

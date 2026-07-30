@@ -721,7 +721,7 @@ export function BetaHubClient({
                 />
               </label>
               <p className="esi-beta-hub__hint">
-                Images ≤ 8 MB, videos ≤ 100 MB (Instagram limits), PDF ≤ 12 MB. Up to 10 files.
+                Images ≤ 8 MB, videos ≤ 100 MB, PDF ≤ 12 MB. Up to 10 files.
               </p>
               {submitBlockedReason ? (
                 <p className="esi-beta-hub__hint" role="status">

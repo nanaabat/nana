@@ -11,7 +11,11 @@ import {
   getBetaLoungeDbStatus,
   titleFromMessage,
 } from "@/lib/db/beta-lounge";
-import { createBetaLoungeFeedMessage, fetchBetaLoungeFeed } from "@/lib/db/beta-lounge-chat";
+import {
+  createBetaLoungeFeedMessage,
+  fetchBetaLoungeFeed,
+  updateBetaLoungeFeedMessage,
+} from "@/lib/db/beta-lounge-chat";
 import {
   INSTAGRAM_MEDIA_MAX_PER_POST,
   validateInstagramMediaBatch,
@@ -118,12 +122,73 @@ export async function POST(request: Request) {
     }
     const message = e instanceof Error ? e.message : String(e);
     if (
-      /Instagram limit|Invalid media|Uploaded media|media path|At most \d+ images/i.test(message)
+      /must be \d+ MB|Invalid media|Uploaded media|media path|At most \d+ images/i.test(message)
     ) {
       return jsonError(request, 400, { code: "invalid_media", message });
     }
     return jsonError(request, 503, {
       code: "send_failed",
+      message: formatLoungeDbError(e),
+    });
+  }
+}
+
+/** PATCH /api/beta/lounge/messages — edit your own message body. */
+export async function PATCH(request: Request) {
+  try {
+    const originBlock = assertSameOrigin(request);
+    if (originBlock) return originBlock;
+
+    const user = await getBetaLoungeUserOrNull();
+    if (!user?.email) {
+      return jsonError(request, 403, { code: "beta_required", message: "Active beta membership required" });
+    }
+
+    let body: { channel?: string; message_id?: string; message?: string };
+    try {
+      body = await request.json();
+    } catch {
+      return jsonError(request, 400, { code: "invalid_json", message: "Invalid JSON body" });
+    }
+
+    const channel = body.channel?.trim() ?? "";
+    const messageId = body.message_id?.trim() ?? "";
+    const text = body.message?.trim() ?? "";
+    if (!channel || !isBetaLoungeFeedKey(channel)) {
+      return jsonError(request, 400, { code: "invalid_channel", message: "Invalid channel" });
+    }
+    if (!messageId) {
+      return jsonError(request, 400, { code: "message_required", message: "message_id is required" });
+    }
+    if (!text) {
+      return jsonError(request, 400, { code: "message_required", message: "Message cannot be empty" });
+    }
+
+    assertChatRateLimit(`beta-lounge-edit:${user.id}`);
+
+    await updateBetaLoungeFeedMessage({
+      feed_key: channel,
+      message_id: messageId,
+      author_user_id: user.id,
+      author_email: user.email,
+      body: text,
+    });
+
+    const messages = await fetchBetaLoungeFeed(channel);
+    return jsonOk(request, { messages });
+  } catch (e) {
+    if (e instanceof ChatMessageValidationError) {
+      return jsonError(request, 400, { code: "invalid_message", message: e.message });
+    }
+    if (e instanceof ChatRateLimitError) {
+      return jsonError(request, 429, { code: "rate_limited", message: e.message });
+    }
+    const message = e instanceof Error ? e.message : String(e);
+    if (/not found|only edit your own|Cannot edit/i.test(message)) {
+      return jsonError(request, 403, { code: "forbidden", message });
+    }
+    return jsonError(request, 503, {
+      code: "edit_failed",
       message: formatLoungeDbError(e),
     });
   }

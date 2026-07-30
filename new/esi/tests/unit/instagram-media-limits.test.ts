@@ -40,6 +40,7 @@ describe("instagram media limits", () => {
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.message).toMatch(/8 MB/);
+      expect(result.message).not.toMatch(/Instagram/i);
     }
   });
 
@@ -90,9 +91,10 @@ describe("instagram media limits", () => {
     if (batch.ok) expect(batch.items).toHaveLength(2);
   });
 
-  it("exposes a human hint string", () => {
+  it("exposes a human hint string without Instagram branding", () => {
     expect(formatInstagramMediaHint()).toMatch(/8 MB/);
     expect(formatInstagramMediaHint()).toMatch(/100 MB/);
+    expect(formatInstagramMediaHint()).not.toMatch(/Instagram/i);
   });
 });
 
