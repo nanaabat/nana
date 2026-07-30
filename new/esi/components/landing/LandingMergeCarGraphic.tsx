@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 
 /**
- * Combine — one identical car silhouette; only the highlighted feature changes.
+ * Combine one identical car silhouette; only the highlighted feature changes.
  *
  *   YOU · door  ┐
  *               ├─ node ─ MERGE  ─→  YOU + ALEX  (one shared branch, both features)
@@ -11,10 +11,18 @@ import type { CSSProperties } from "react";
 
 export type MergeCarFeature = "door" | "window" | "both";
 
+export type MergeCarPalette = "light" | "ink";
+
 const STROKE = "rgba(255,255,255,0.85)";
 const DIM = "rgba(255,255,255,0.30)";
 const BASE = "rgba(255,255,255,0.20)";
 const GLASS = "rgba(255,255,255,0.18)";
+
+const INK_STROKE = "rgba(0,0,0,0.88)";
+const INK_DIM = "rgba(0,0,0,0.22)";
+const INK_BASE = "rgba(0,0,0,0.28)";
+const INK_GLASS = "rgba(0,0,0,0.06)";
+const INK_GLASS_HI = "rgba(0,0,0,0.1)";
 
 const CAR_REAR = 84;
 
@@ -27,28 +35,32 @@ export function MergeCarSvg({
   feature = "both",
   className,
   readable = false,
+  palette = "light",
   style,
 }: {
   feature?: MergeCarFeature;
   className?: string;
   /** Brighter body strokes for dark UI panels. */
   readable?: boolean;
+  /** Ink strokes for light backgrounds (chapter mockups). */
+  palette?: MergeCarPalette;
   style?: CSSProperties;
 }) {
   return (
     <svg viewBox="0 0 200 120" className={className} style={style} aria-hidden>
-      <Car feature={feature} cx={100} cy={72} scale={readable ? 1.22 : 1.15} readable={readable} />
+      <Car feature={feature} cx={100} cy={72} scale={readable ? 1.22 : 1.15} readable={readable} palette={palette} />
     </svg>
   );
 }
 
-function Car({
+export function Car({
   feature,
   cx,
   cy,
   scale = 1,
   muted = false,
   readable = false,
+  palette = "light",
 }: {
   feature: MergeCarFeature;
   cx: number;
@@ -56,27 +68,64 @@ function Car({
   scale?: number;
   muted?: boolean;
   readable?: boolean;
+  palette?: MergeCarPalette;
 }) {
   const showDoor = feature === "door" || feature === "both";
   const showWindow = feature === "window" || feature === "both";
-  const base = readable ? "rgba(255,255,255,0.68)" : muted ? DIM : BASE;
-  const wheel = readable ? "rgba(255,255,255,0.82)" : muted ? DIM : "rgba(255,255,255,0.5)";
+  const ink = palette === "ink";
+  const base = ink
+    ? muted
+      ? INK_DIM
+      : INK_BASE
+    : readable
+      ? "rgba(255,255,255,0.68)"
+      : muted
+        ? DIM
+        : BASE;
+  const wheel = ink
+    ? muted
+      ? INK_DIM
+      : "rgba(0,0,0,0.42)"
+    : readable
+      ? "rgba(255,255,255,0.82)"
+      : muted
+        ? DIM
+        : "rgba(255,255,255,0.5)";
   const bodyW = readable ? 1.85 : 1.4;
-  const hi = readable ? "rgba(255,255,255,0.98)" : STROKE;
-  const glass = readable ? "rgba(255,255,255,0.22)" : GLASS;
+  const hi = ink ? INK_STROKE : readable ? "rgba(255,255,255,0.98)" : STROKE;
+  const glass = ink ? (showWindow ? INK_GLASS_HI : INK_GLASS) : readable ? "rgba(255,255,255,0.22)" : GLASS;
   const featW = readable ? 2.8 : 2.4;
+  const windowHi = ink ? INK_STROKE : hi;
 
   return (
     <g transform={`translate(${cx}, ${cy}) scale(${scale}) translate(-100, -60)`}>
       <circle cx="44" cy="98" r="11" fill="none" stroke={wheel} strokeWidth={bodyW} />
-      {readable ? <circle cx="44" cy="98" r="4" fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth="1" /> : null}
+      {readable ? (
+        <circle
+          cx="44"
+          cy="98"
+          r="4"
+          fill="none"
+          stroke={ink ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.35)"}
+          strokeWidth="1"
+        />
+      ) : null}
       <circle cx="156" cy="98" r="11" fill="none" stroke={wheel} strokeWidth={bodyW} />
-      {readable ? <circle cx="156" cy="98" r="4" fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth="1" /> : null}
+      {readable ? (
+        <circle
+          cx="156"
+          cy="98"
+          r="4"
+          fill="none"
+          stroke={ink ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.35)"}
+          strokeWidth="1"
+        />
+      ) : null}
       <path d={BODY} fill="none" stroke={base} strokeWidth={bodyW} strokeLinejoin="round" />
       <path d={CABIN} fill="none" stroke={base} strokeWidth={readable ? 1.5 : 1.2} strokeLinejoin="round" />
 
       {showWindow ? (
-        <path d={CABIN} fill={glass} stroke={hi} strokeWidth={featW} strokeLinejoin="round" />
+        <path d={CABIN} fill={glass} stroke={windowHi} strokeWidth={featW} strokeLinejoin="round" />
       ) : null}
       {showDoor ? (
         <g>
@@ -202,7 +251,7 @@ export function MergeCombineDiagram({ variant = "highlights", drawProgress }: Di
         <g style={{ opacity: reveal(0.66) }}>{dots(laneDotStart, brLead, brAlexY, true)}</g>
       </g>
 
-      {/* cars — same silhouette throughout */}
+      {/* cars same silhouette throughout */}
       <g style={{ opacity: reveal(0.08) }}>
         <Car feature="door" cx={inX} cy={youY} scale={inScale} />
       </g>
@@ -261,7 +310,7 @@ export function MergeCombineDiagram({ variant = "highlights", drawProgress }: Di
 }
 
 /* ─────────────────────────────────────────────────────────────────────────
- * Branch — explore two of YOUR OWN directions in parallel, shown as CAD files.
+ * Branch explore two of YOUR OWN directions in parallel, shown as CAD files.
  * ──────────────────────────────────────────────────────────────────────── */
 
 type Roofline = "base" | "fastback" | "boxy";

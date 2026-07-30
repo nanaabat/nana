@@ -1,7 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { GOS_VAULT_COPY } from "@/lib/copy/gos-vault";
+import { OOO_CONNECT_COPY } from "@/lib/ooo/chronicle-identity";
 
 type UrlMode = "web" | "id";
 
@@ -28,8 +31,8 @@ function CodeBlock({
   onCopy: () => void;
 }) {
   return (
-    <div className="mt-4 rounded-lg border border-[var(--esi-border)] bg-[#0d0d0f]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] px-3 py-2">
+    <div className="mt-4 rounded-lg border border-[var(--esi-border)] bg-[var(--esi-bg)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--esi-border-subtle)] px-3 py-2">
         <p className="text-xs font-medium text-[var(--esi-text-muted)]">{title}</p>
         <Button
           type="button"
@@ -43,7 +46,7 @@ function CodeBlock({
       </div>
       <pre
         id={id}
-        className="max-h-[min(360px,50vh)] overflow-x-auto overflow-y-auto p-3 font-mono text-[11px] leading-relaxed text-[#d4d4d8]"
+        className="max-h-[min(360px,50vh)] overflow-x-auto overflow-y-auto p-3 font-mono text-[11px] leading-relaxed text-[var(--esi-text)]"
       >
         <code>{code}</code>
       </pre>
@@ -51,9 +54,7 @@ function CodeBlock({
   );
 }
 
-/**
- * OOO quick setup: vault address, optional `ooo init`, and Esi Desktop folder bind.
- */
+/** Advanced empty-vault setup: GOS first, Echo History optional. */
 export function VaultQuickSetup({
   vaultTitle,
   vaultId,
@@ -66,41 +67,41 @@ export function VaultQuickSetup({
   const [linkCopied, setLinkCopied] = useState(false);
   const [block1Copied, setBlock1Copied] = useState(false);
   const [block2Copied, setBlock2Copied] = useState(false);
+  const [gosCopied, setGosCopied] = useState(false);
 
   const displayValue = urlMode === "web" ? vaultUrl : vaultId;
+
+  const gosSnippet = useMemo(
+    () =>
+      [
+        `# GOS CLI (after /gos/setup)`,
+        `gos init --vault ${vaultId}`,
+        `# Then Seal sheets from Desktop or: gos seal`,
+      ].join("\n"),
+    [vaultId],
+  );
 
   const newFolderSnippet = useMemo(
     () =>
       [
-        `# New folder — OOO local anchor (optional CLI; Esi Desktop can link instead)`,
+        `# Optional Echo CLI (Rhino History)`,
         `mkdir "${slug.replace(/"/g, '\\"')}" && cd "${slug.replace(/"/g, '\\"')}"`,
-        ``,
-        `# Install CLI: cd packages/ooo-cli && npm install -g .`,
         `ooo init --web-origin ${webOrigin}`,
-        ``,
-        `# Open .ooo/config.json and set vault.id (and optional title/slug):`,
-        `#   "vault": { "id": "${vaultId}", "title": "...", "slug": "${slug}" }`,
-        ``,
-        `# First state: web composer below, or Esi Desktop commit panel.`,
+        `# Set vault.id in .ooo/config.json:`,
+        `#   "vault": { "id": "${vaultId}", "title": "${vaultTitle.replace(/"/g, '\\"')}", "slug": "${slug}" }`,
       ].join("\n"),
-    [vaultId, webOrigin, slug]
+    [vaultId, vaultTitle, webOrigin, slug],
   );
 
   const existingFolderSnippet = useMemo(
     () =>
       [
-        `# Existing project folder`,
+        `# Existing folder: prefer OooConnect in Rhino`,
         `cd path/to/your/folder`,
-        ``,
-        `# If .ooo/config.json does not exist yet:`,
-        `ooo init --web-origin ${webOrigin}`,
-        ``,
-        `# If it already exists, ooo init will refuse — open .ooo/config.json and set vault.id:`,
+        `# Manual fallback: set vault.id in .ooo/config.json`,
         `"id": "${vaultId}"`,
-        ``,
-        `# Link the same folder in Esi Desktop (sign in → select vault → link folder).`,
       ].join("\n"),
-    [vaultId, webOrigin]
+    [vaultId],
   );
 
   const copyDisplay = useCallback(() => {
@@ -109,6 +110,13 @@ export function VaultQuickSetup({
       setTimeout(() => setLinkCopied(false), 2000);
     });
   }, [displayValue]);
+
+  const copyGos = useCallback(() => {
+    void navigator.clipboard.writeText(gosSnippet).then(() => {
+      setGosCopied(true);
+      setTimeout(() => setGosCopied(false), 2000);
+    });
+  }, [gosSnippet]);
 
   const copyBlock1 = useCallback(() => {
     void navigator.clipboard.writeText(newFolderSnippet).then(() => {
@@ -124,40 +132,76 @@ export function VaultQuickSetup({
     });
   }, [existingFolderSnippet]);
 
-  const scrollDesktop = useCallback(() => {
-    document.getElementById("esi-desktop-setup")?.scrollIntoView({ behavior: "smooth" });
-  }, []);
-
   return (
     <section
-      className="rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-5"
-      aria-labelledby="vault-quick-setup-heading"
+      id="connect"
+      className="scroll-mt-24 rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-5"
+      aria-labelledby="vault-connect-heading"
     >
-      <h2
-        id="vault-quick-setup-heading"
-        className="text-lg font-semibold text-[var(--esi-text)]"
-      >
-        OOO quick setup
+      <p className="text-xs font-medium uppercase tracking-wide text-[var(--esi-text-muted)]">
+        {GOS_VAULT_COPY.eyebrow}
+      </p>
+      <h2 id="vault-connect-heading" className="text-lg font-semibold text-[var(--esi-text)]">
+        {GOS_VAULT_COPY.emptyTitle}
       </h2>
       <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-        Your vault is ready. Use the <strong className="text-[var(--esi-text)]">web URL</strong>{" "}
-        or <strong className="text-[var(--esi-text)]">OOO CLI</strong> (
-        <code className="rounded bg-[var(--esi-bg)] px-1 text-xs">ooo</code>) to bind a local
-        folder to this vault, then record your first state in the Chronicle.
+        Open <strong className="text-[var(--esi-text)]">{vaultTitle}</strong> in Desktop and Bind
+        the folder where you already work. Saved files become sheets. Only a human Seal creates a
+        GOS moment on Chronicle.
       </p>
 
+      <ul className="mt-4 space-y-1 text-xs text-[var(--esi-text-muted)]" aria-label="Make glossary">
+        <li>{GOS_VAULT_COPY.glossarySave}</li>
+        <li>{GOS_VAULT_COPY.glossarySeal}</li>
+        <li>{GOS_VAULT_COPY.glossaryBranch}</li>
+      </ul>
+
+      <ol className="mt-5 list-decimal space-y-2 pl-5 text-sm text-[var(--esi-text-muted)]">
+        <li>
+          Open this vault in Desktop (install from Download if needed), then choose{" "}
+          <strong className="text-[var(--esi-text)]">Bind folder</strong>.
+        </li>
+        <li>Save normally in CAD. Sheets show up in the vault map.</li>
+        <li>
+          When ready, Seal from Desktop or the{" "}
+          <Link href={GOS_VAULT_COPY.cliHref} className="font-medium text-[var(--esi-accent)] hover:underline">
+            GOS CLI
+          </Link>
+          .
+        </li>
+      </ol>
+
       <div className="mt-5 flex flex-wrap gap-2">
-        <Button type="button" variant="secondary" className="text-sm" onClick={scrollDesktop}>
-          Set up in Esi Desktop
-        </Button>
-        <span className="self-center text-xs text-[var(--esi-text-muted)]">
-          or follow the terminal steps below
-        </span>
+        <Link
+          href={GOS_VAULT_COPY.desktopHref}
+          className="inline-flex items-center justify-center rounded-lg border border-[var(--esi-border)] bg-[var(--esi-accent)] px-4 py-2 text-sm font-medium text-[var(--esi-on-accent)] hover:bg-[var(--esi-accent-hover)]"
+        >
+          {GOS_VAULT_COPY.openDesktopCta}
+        </Link>
+        <Link
+          href={GOS_VAULT_COPY.desktopHref}
+          className="inline-flex items-center justify-center rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface)] px-4 py-2 text-sm font-medium text-[var(--esi-text)] hover:bg-[var(--esi-bg)]"
+        >
+          {GOS_VAULT_COPY.desktopCta}
+        </Link>
+        <Link
+          href={GOS_VAULT_COPY.cliHref}
+          className="inline-flex items-center justify-center rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface)] px-4 py-2 text-sm font-medium text-[var(--esi-text)] hover:bg-[var(--esi-bg)]"
+        >
+          {GOS_VAULT_COPY.cliCta}
+        </Link>
+        <Link
+          href="#add-to-chronicle"
+          className="inline-flex items-center justify-center rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface)] px-4 py-2 text-sm font-medium text-[var(--esi-text-muted)] hover:text-[var(--esi-text)]"
+        >
+          Web seed
+        </Link>
       </div>
+      <p className="mt-3 text-xs text-[var(--esi-text-muted)]">{GOS_VAULT_COPY.inviteHint}</p>
 
       <div className="mt-6">
         <p className="text-xs font-medium uppercase tracking-wide text-[var(--esi-text-muted)]">
-          Remote vault address
+          Vault id
         </p>
         <div className="mt-2 inline-flex rounded-lg border border-[var(--esi-border)] bg-[var(--esi-bg)] p-0.5">
           <button
@@ -187,7 +231,7 @@ export function VaultQuickSetup({
           {ownerLabel} / {slug}
         </p>
         <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-          <code className="block max-w-full flex-1 break-all rounded-lg border border-[var(--esi-border)] bg-[#0d0d0f] px-3 py-2 font-mono text-xs text-[#e4e4e7]">
+          <code className="block max-w-full flex-1 break-all rounded-lg border border-[var(--esi-border)] bg-[var(--esi-bg)] px-3 py-2 font-mono text-xs text-[var(--esi-text)]">
             {displayValue}
           </code>
           <Button
@@ -201,77 +245,53 @@ export function VaultQuickSetup({
         </div>
       </div>
 
-      <p className="mt-6 text-sm text-[var(--esi-text-muted)]">
-        Get started by{" "}
-        <strong className="text-[var(--esi-text)]">creating a file in the browser</strong>{" "}
-        (commit composer below),{" "}
-        <strong className="text-[var(--esi-text)]">uploading an existing file</strong>, or
-        using the CLI. We recommend adding a README in your design workspace; OOO stores{" "}
-        <code className="rounded bg-[var(--esi-bg)] px-1 text-xs">.ooo/config.json</code> for
-        the local anchor.
-      </p>
+      <CodeBlock
+        id="gos-cli-init"
+        title="GOS CLI"
+        code={gosSnippet}
+        copied={gosCopied}
+        onCopy={copyGos}
+      />
 
-      <div className="mt-8">
-        <h3 className="text-sm font-semibold text-[var(--esi-text)]">
-          …or create a new folder on the command line
-        </h3>
-        <p className="mt-1 text-xs text-[var(--esi-text-muted)]">
-          Uses the <code className="rounded bg-[var(--esi-bg)] px-1">ooo</code> CLI (
-          <code className="rounded bg-[var(--esi-bg)] px-1">packages/ooo-cli</code> in the Esi
-          codebase). Run <code className="rounded bg-[var(--esi-bg)] px-1">ooo help</code> for
-          commands.
-        </p>
-        <CodeBlock
-          id="ooo-new-folder"
-          title="Terminal"
-          code={newFolderSnippet}
-          copied={block1Copied}
-          onCopy={copyBlock1}
-        />
-      </div>
-
-      <div className="mt-8">
-        <h3 className="text-sm font-semibold text-[var(--esi-text)]">
-          …or point an existing folder at this vault
-        </h3>
-        <CodeBlock
-          id="ooo-existing"
-          title="Terminal"
-          code={existingFolderSnippet}
-          copied={block2Copied}
-          onCopy={copyBlock2}
-        />
-      </div>
-
-      <div
-        id="esi-desktop-setup"
-        className="mt-8 scroll-mt-24 rounded-lg border border-[var(--esi-border)] bg-[var(--esi-bg)] p-4"
-      >
-        <h3 className="text-sm font-semibold text-[var(--esi-text)]">Esi Desktop</h3>
-        <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-[var(--esi-text-muted)]">
+      <details className="mt-6 text-sm text-[var(--esi-text-muted)]">
+        <summary className="cursor-pointer font-medium text-[var(--esi-text)]">
+          {GOS_VAULT_COPY.advancedEcho}
+        </summary>
+        <p className="mt-2 text-xs">{OOO_CONNECT_COPY.bind}</p>
+        <ol className="mt-3 list-decimal space-y-2 pl-5 text-xs">
           <li>
-            Install and run <strong className="text-[var(--esi-text)]">Esi Desktop</strong>{" "}
-            (<code className="rounded bg-[var(--esi-surface-elevated)] px-1 text-xs">
-              new/desktop
-            </code>
-            : <code className="rounded bg-[var(--esi-surface-elevated)] px-1 text-xs">npm run dev</code>
-            ).
+            <Link href="/get-ooo" className="font-medium text-[var(--esi-accent)] hover:underline">
+              Install Echo and authorize this PC
+            </Link>
           </li>
           <li>
-            Sign in with the <strong className="text-[var(--esi-text)]">same account</strong>{" "}
-            as this browser session.
+            In Rhino: open your saved{" "}
+            <code className="rounded bg-[var(--esi-bg)] px-1">.3dm</code> → run{" "}
+            <code className="rounded bg-[var(--esi-bg)] px-1">OooConnect</code> and pick this vault.
           </li>
-          <li>
-            <strong className="text-[var(--esi-text)]">Refresh vaults</strong>, select this
-            vault, then <strong className="text-[var(--esi-text)]">link</strong> your local
-            project folder.
-          </li>
-          <li>
-            Use the commit panel to push; states appear in this vault&apos;s Chronicle on the
-            web.
-          </li>
+          <li>OOO History rows sync to the Chronicle.</li>
         </ol>
-      </div>
+        <div className="mt-4">
+          <h3 className="text-sm font-semibold text-[var(--esi-text)]">New folder (Echo CLI)</h3>
+          <CodeBlock
+            id="ooo-new-folder"
+            title="Terminal"
+            code={newFolderSnippet}
+            copied={block1Copied}
+            onCopy={copyBlock1}
+          />
+        </div>
+        <div className="mt-6">
+          <h3 className="text-sm font-semibold text-[var(--esi-text)]">Existing folder (manual id)</h3>
+          <CodeBlock
+            id="ooo-existing"
+            title="Terminal"
+            code={existingFolderSnippet}
+            copied={block2Copied}
+            onCopy={copyBlock2}
+          />
+        </div>
+      </details>
     </section>
   );
 }

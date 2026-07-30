@@ -1,0 +1,191 @@
+.esi-tm-models__tabs {
+  display: flex;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+}
+
+.esi-tm-models__tab {
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  border: 0;
+  background: color-mix(in srgb, var(--esi-text) 6%, transparent);
+  color: var(--esi-text-muted);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.esi-tm-models__tab:hover {
+  color: var(--esi-text);
+  background: color-mix(in srgb, var(--esi-text) 10%, transparent);
+}
+
+.esi-tm-models__tab.is-active {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+}
+
+.esi-tm-models__panel {
+  max-width: 28rem;
+  padding: 1.25rem 1.35rem;
+}
+
+.esi-host-model-hub__switcher {
+  margin-top: 0.5rem;
+  max-width: 28rem;
+}
+
+.esi-host-model-switcher {
+  position: relative;
+  width: 100%;
+}
+
+.esi-host-model-switcher__trigger {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--esi-border-subtle, color-mix(in srgb, var(--esi-text) 18%, transparent));
+  background: var(--esi-surface, var(--esi-bg));
+  color: var(--esi-text);
+  font: inherit;
+  font-size: 0.95rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.esi-host-model-switcher__trigger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--esi-text) 6%, var(--esi-surface, transparent));
+}
+
+.esi-host-model-switcher__trigger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.esi-host-model-switcher__trigger-tag {
+  color: var(--esi-text-muted);
+  font-weight: 400;
+}
+
+.esi-host-model-switcher__chevron {
+  color: var(--esi-text-muted);
+  font-size: 0.75rem;
+}
+
+.esi-host-model-switcher__pop {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  right: 0;
+  min-width: 18rem;
+  max-height: min(70vh, 28rem);
+  display: flex;
+  flex-direction: column;
+  border-radius: 0.65rem;
+  border: 1px solid var(--esi-border-subtle, color-mix(in srgb, var(--esi-text) 18%, transparent));
+  background: var(--esi-surface, var(--esi-bg));
+  box-shadow: 0 12px 40px color-mix(in srgb, var(--esi-text) 18%, transparent);
+  overflow: hidden;
+}
+
+.esi-host-model-switcher__search {
+  padding: 0.55rem 0.65rem;
+  border-bottom: 1px solid var(--esi-border-subtle, color-mix(in srgb, var(--esi-text) 12%, transparent));
+}
+
+.esi-host-model-switcher__search input {
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  border-radius: 0.4rem;
+  border: 1px solid var(--esi-border-subtle, color-mix(in srgb, var(--esi-text) 16%, transparent));
+  background: color-mix(in srgb, var(--esi-text) 4%, transparent);
+  color: var(--esi-text);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.esi-host-model-switcher__search input::placeholder {
+  color: var(--esi-text-muted);
+}
+
+.esi-host-model-switcher__list {
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem 0;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.esi-host-model-switcher__row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.45rem 0.7rem;
+  border: 0;
+  background: transparent;
+  color: var(--esi-text);
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.esi-host-model-switcher__row:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--esi-text) 7%, transparent);
+}
+
+.esi-host-model-switcher__row.is-selected {
+  background: color-mix(in srgb, var(--esi-accent, var(--esi-text)) 12%, transparent);
+}
+
+.esi-host-model-switcher__row.is-locked {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.esi-host-model-switcher__row-main {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.esi-host-model-switcher__check,
+.esi-host-model-switcher__check-spacer {
+  width: 1rem;
+  flex-shrink: 0;
+  color: var(--esi-accent, var(--esi-text));
+  font-size: 0.8rem;
+}
+
+.esi-host-model-switcher__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.esi-host-model-switcher__row-tag {
+  flex-shrink: 0;
+  color: var(--esi-text-muted);
+  font-size: 0.8rem;
+}
+
+.esi-host-model-switcher__empty {
+  padding: 0.75rem;
+  color: var(--esi-text-muted);
+  font-size: 0.9rem;
+}
+
+.esi-host-model-switcher__footer {
+  padding: 0.55rem 0.75rem;
+  border-top: 1px solid var(--esi-border-subtle, color-mix(in srgb, var(--esi-text) 12%, transparent));
+  color: var(--esi-text-muted);
+  font-size: 0.75rem;
+}

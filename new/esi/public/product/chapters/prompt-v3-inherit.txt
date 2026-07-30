@@ -1,0 +1,23 @@
+Portrait 3:4 vertical CAD software UI screen, black background, white line art, ESI Time Machine style. Fill the full tall frame — designed to sit inside an iPad portrait display. No outer marketing page chrome.
+
+VERTICAL STORY top to bottom with MORE DETAIL:
+
+TOP panel — PARENT VAULT:
+- Vault folder badge labeled PARENT VAULT
+- Large isometric white wireframe house CAD
+- Full file tree beside it: house.3dm, roof.3dm, materials.3dm, layers/, intent.json, textures/
+- Caption: SOURCE ON TRUNK
+
+MIDDLE panel — BRANCH ACTION:
+- Center node BRANCH
+- Arrows showing CAD FILES COPYING down into the child branch
+- Floating file chips mid-transfer: house.3dm materials.3dm intent.json
+- Caption: INHERIT CAD FILES — NOT A BLANK PAGE
+
+BOTTOM panel — YOUR BRANCH:
+- Mini CAD software window (toolbars, dark viewport) with the same house already loaded
+- File browser open showing the inherited files checked / present
+- Caption: YOUR BRANCH · FILES ALREADY HERE
+
+Footer strip: BRANCH FROM PARENT. YOU INHERIT THEIR CAD FILES.
+Ultra clean product UI, readable English only, no gibberish, no purple glow, portrait composition.

@@ -5,11 +5,18 @@ interface EsiDesktopApiShape {
   getInfo: () => Promise<{
     app?: { version?: string | null; releaseDate?: string | null };
   }>;
+  /** Returns `{ ok: true, authUrl, ... }` on success; `{ ok: false, error, details }` on API failure (IPC-safe). */
   startAuth: (payload: {
     device_id: string;
     exchange_key_hash: string;
-  }) => Promise<{ authUrl?: string; auth_url?: string }>;
-  exchangeAuth: (payload: { exchange_key: string }) => Promise<{
+  }) => Promise<
+    | { ok: true; authUrl?: string | null; auth_url?: string | null; expiresAt?: string | null; exchange_key_hash?: string | null }
+    | { ok: false; status?: number; error?: string; details?: unknown }
+  >;
+  exchangeAuth: (payload: {
+    exchange_key: string;
+    device_id: string;
+  }) => Promise<{
     token?: string;
     user_id?: string | null;
   }>;

@@ -1,0 +1,226 @@
+import { createSupabaseServerClient } from "@/lib/db/server";
+import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import { syncMomentsToChronicle } from "@/lib/db/ooo-chronicle-bridge";
+import { createProject } from "@/lib/db/projects";
+import { projectLimitMessage, resolvePlanForUser } from "@/lib/billing/resolve-plan";
+import { defaultVaultTitle } from "@/lib/ooo/default-vault-title";
+import { env } from "@/config/env";
+import type { OooVaultLink } from "@/types/ooo-moment";
+import type { User } from "@supabase/supabase-js";
+
+function projectUrl(projectId: string): string {
+  return `${env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "")}/projects/${projectId}`;
+}
+
+export async function getVaultLinkByVaultId(vaultId: string): Promise<OooVaultLink | null> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("ooo_vault_links")
+    .select("vault_id, esi_project_id, owner_id, fork_parent_vault_id")
+    .eq("vault_id", vaultId)
+    .maybeSingle();
+
+  if (error || !data) return null;
+  return {
+    vault_id: String(data.vault_id),
+    esi_project_id: String(data.esi_project_id),
+    owner_id: String(data.owner_id),
+    esi_project_url: projectUrl(String(data.esi_project_id)),
+    fork_parent_vault_id: data.fork_parent_vault_id as string | null,
+  };
+}
+
+export async function getVaultLinkByProjectId(projectId: string): Promise<OooVaultLink | null> {
+  // Prefer service role so Zip / fork of another account's vault can resolve the parent link
+  // (ooo_vault_links RLS is owner-only).
+  const admin = createSupabaseServiceRoleClient();
+  const supabase = admin ?? (await createSupabaseServerClient());
+  const { data, error } = await supabase
+    .from("ooo_vault_links")
+    .select("vault_id, esi_project_id, owner_id, fork_parent_vault_id")
+    .eq("esi_project_id", projectId)
+    .maybeSingle();
+
+  if (error || !data) return null;
+  return {
+    vault_id: String(data.vault_id),
+    esi_project_id: String(data.esi_project_id),
+    owner_id: String(data.owner_id),
+    esi_project_url: projectUrl(String(data.esi_project_id)),
+    fork_parent_vault_id: data.fork_parent_vault_id as string | null,
+  };
+}
+
+export async function listVaultLinksForUser(userId: string): Promise<OooVaultLink[]> {
+  const supabase = await createSupabaseServerClient();
+  const admin = createSupabaseServiceRoleClient();
+  const client = admin ?? supabase;
+
+  const { data: owned, error: ownedErr } = await client
+    .from("ooo_vault_links")
+    .select("vault_id, esi_project_id, owner_id, fork_parent_vault_id")
+    .eq("owner_id", userId);
+
+  if (ownedErr || !owned) {
+    // fall through to collaborator path with empty owned
+  }
+
+  const byVault = new Map<string, OooVaultLink>();
+  for (const row of owned ?? []) {
+    byVault.set(String(row.vault_id), {
+      vault_id: String(row.vault_id),
+      esi_project_id: String(row.esi_project_id),
+      owner_id: String(row.owner_id),
+      esi_project_url: projectUrl(String(row.esi_project_id)),
+      fork_parent_vault_id: row.fork_parent_vault_id as string | null,
+    });
+  }
+
+  const { data: collabRows, error: collabErr } = await client
+    .from("project_collaborators")
+    .select("project_id")
+    .eq("user_id", userId);
+
+  if (!collabErr && collabRows?.length) {
+    const projectIds = [
+      ...new Set(
+        collabRows.map((r) => String(r.project_id || "").trim()).filter(Boolean)
+      ),
+    ];
+    if (projectIds.length > 0) {
+      const { data: collabLinks } = await client
+        .from("ooo_vault_links")
+        .select("vault_id, esi_project_id, owner_id, fork_parent_vault_id")
+        .in("esi_project_id", projectIds);
+      for (const row of collabLinks ?? []) {
+        const vaultId = String(row.vault_id);
+        if (byVault.has(vaultId)) continue;
+        byVault.set(vaultId, {
+          vault_id: vaultId,
+          esi_project_id: String(row.esi_project_id),
+          owner_id: String(row.owner_id),
+          esi_project_url: projectUrl(String(row.esi_project_id)),
+          fork_parent_vault_id: row.fork_parent_vault_id as string | null,
+        });
+      }
+    }
+  }
+
+  return attachProjectTitles(client, [...byVault.values()]);
+}
+
+async function attachProjectTitles(
+  client: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+  links: OooVaultLink[],
+): Promise<OooVaultLink[]> {
+  const ids = [
+    ...new Set(links.map((l) => l.esi_project_id).filter(Boolean)),
+  ];
+  if (ids.length === 0) return links;
+
+  const { data: projects } = await client
+    .from("projects")
+    .select("id, title")
+    .in("id", ids);
+
+  const titles = new Map<string, string>();
+  for (const row of projects ?? []) {
+    const id = String((row as { id?: string }).id ?? "");
+    const title = String((row as { title?: string | null }).title ?? "").trim();
+    if (id && title) titles.set(id, title);
+  }
+
+  return links.map((link) => ({
+    ...link,
+    title: titles.get(link.esi_project_id) ?? link.title ?? null,
+  }));
+}
+
+/**
+ * Sync vault display title from Rhino/Desk.
+ * Never overwrite an existing real vault name with a reconnect filename stem
+ * (that made vault naming finicky across Rhino ↔ Desk ↔ web).
+ */
+export async function syncVaultProjectTitle(
+  userId: string,
+  projectId: string,
+  title?: string | null,
+  options?: { force?: boolean },
+): Promise<void> {
+  const next = defaultVaultTitle(title);
+  if (!next || next === "Untitled vault") return;
+
+  const admin = createSupabaseServiceRoleClient();
+  const client = admin ?? (await createSupabaseServerClient());
+
+  if (!options?.force) {
+    const { data: row } = await client
+      .from("projects")
+      .select("title")
+      .eq("id", projectId)
+      .maybeSingle();
+    const current = String((row as { title?: string | null } | null)?.title || "").trim();
+    if (current && current !== "Untitled vault" && current !== next) {
+      // Keep Desk/web name; Rhino Rename uses PATCH /projects (force path) instead.
+      return;
+    }
+  }
+
+  const { error } = await client
+    .from("projects")
+    .update({ title: next, updated_at: new Date().toISOString() })
+    .eq("id", projectId)
+    .eq("owner_id", userId);
+
+  if (error) throw new Error(error.message);
+}
+
+/** Bind OOO vault to Esi project creates Esi project on first connect from Rhino. */
+export async function linkVaultToEsiProject(
+  user: User,
+  input: { vault_id: string; title?: string; fork_parent_vault_id?: string | null }
+): Promise<OooVaultLink> {
+  const vaultId = input.vault_id.trim();
+  if (!vaultId) throw new Error("vault_id required");
+
+  const existing = await getVaultLinkByVaultId(vaultId);
+  if (existing) {
+    if (existing.owner_id !== user.id) throw new Error("Vault linked to another account");
+    // Fill empty/Untitled only - do not stomp BAN with LAND.3dm stem on OooConnect.
+    await syncVaultProjectTitle(user.id, existing.esi_project_id, input.title, {
+      force: false,
+    }).catch(() => {});
+    return existing;
+  }
+
+  const title = defaultVaultTitle(input.title);
+  const createdResult = await createProject(user, { title, visibility: "private" });
+  if ("limitReached" in createdResult) {
+    const plan = await resolvePlanForUser(user.id, user.email);
+    throw new Error(projectLimitMessage(plan));
+  }
+  const created = createdResult.project;
+
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
+
+  const { error } = await admin.from("ooo_vault_links").insert({
+    vault_id: vaultId,
+    esi_project_id: created.id,
+    owner_id: user.id,
+    fork_parent_vault_id: input.fork_parent_vault_id ?? null,
+  });
+
+  if (error) throw new Error(error.message);
+
+  const { ensureProjectGenesisEvent } = await import("@/lib/db/ooo-chronicle");
+  await ensureProjectGenesisEvent(created.id, user.id, title);
+
+  return {
+    vault_id: vaultId,
+    esi_project_id: created.id,
+    owner_id: user.id,
+    esi_project_url: projectUrl(created.id),
+    fork_parent_vault_id: input.fork_parent_vault_id ?? null,
+  };
+}

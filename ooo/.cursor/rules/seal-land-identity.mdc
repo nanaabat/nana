@@ -1,0 +1,28 @@
+---
+description: Seal tip Land identity, geometry hard lock, Seal UI + AutoSeal opt-in
+alwaysApply: true
+---
+
+# Seal = Landable moment (all OOO models)
+
+**Invariant:** A Seal tip is a moment. Selecting a Seal focuses the **moments that led to it**; selecting any of those (or the tip) must rebuild **exact geometry** on the host the same way selecting a History row does (preview Land / Land here).
+
+## Rules
+
+1. Do not invent a Seal-only viewer that skips `pull-configuration` / Land.
+2. Soft-auto / crash Seals use the same Land path; promise copy may warn about unsaved viewport, but the **synced tip** still Lands.
+3. Applies to every model that has Echo Capture / Land (Solo Echo, Pair, Trio, All). Mist Checkpoint stays Mist; if a tip is sealed as Echo Seal, Land still applies.
+4. Pin (Core marker + `ooo_echo_seals`) exists so Seal tips stay rebuildable.
+5. **Geometry hard lock (never change unless we say so):** Creating a Seal, Knife, Fork package, StayOnMain, BranchMerge, and BranchExplore must **never** rebuild or misplace canvas geometry. The geometry the user had stays during and after those commands. **Scrub** (hover, ↑↓, open Seal/Working span, Look Seal outside Compare) is cache/warm only — never cold Land, never Transform/Replace Working tip objects; may hide Working (visibility) and Transform only tagged `SealGeometryCache` duplicates. Warm builds add hidden objects only. Seal itself never Lands. Only **explicit travel** may Land: click travel, History Land here, Return to latest, Compare Looking when Looking differs, and **Zip** (marry + update drawing to the child's last Seal — Rhino block-update feel). If Knife/Fork needs a past tip, require Land first - do not Land inside the verb. Host helper: `GeometryLock`.
+6. **Seal UI hard lock:** When Core sync is paused (`AccessPaused`), manual Seal and the History Seals list must still update from local SealStore. Local capture (journal) must keep running so Seal-after-first works. Never skip RefreshHistory grid rebuild on pause so a successful Seal looks like a no-op. Land may stay disabled until Core is back.
+7. **AutoSeal opt-in only:** Default off. Enable only via explicit On. Interval / NamePrefix alone must not start the timer. Click when on turns Off. Crash soft-seal and Knife nudge are not AutoSeal.
+8. **Time Machine hard lock:** No auto StayOnMain / BranchMerge / BranchExplore popup. Those are typed commands (aliases StayOnMain, StayOnParent, BranchMerge, Join, BranchExplore, MakeBranch) after traveling to a past Seal/Moment (`HistoryPreviewActive`). Without an armed command, past edits append to Working tip. Never after ordinary tip modeling or Seal. Cancel never sticky-loops.
+
+## Host UX
+
+- History **Seals** list (default only): big Seals (+ Working). Click Seal → drill into moments + preview Land; ↑↓ scrub; ← Back. No peer Moments tab.
+- Look Seal stays Compare-only (demoted from default chrome).
+- Knife under Explore; Zip when knifed updates drawing to last Seal.
+- Web Seals page links into Chronicle / project history for that tip; geometry rebuild remains host Land / Open Exact.
+
+Canonical: `ooo/docs/ooo-laws.md` Law 3 + Law 4 · ADR-018.

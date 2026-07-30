@@ -1,0 +1,46 @@
+import { createSupabaseServerClient } from "@/lib/db/server";
+import type { ProjectRole } from "@/lib/db/project-access-types";
+
+export type { ProjectRole } from "@/lib/db/project-access-types";
+export {
+  canChangeVaultSettings,
+  canDeleteVault,
+  canGosReadVault,
+  canGosSealVault,
+  canManageCollaborators,
+  canMergePr,
+  canOpenPr,
+  canReadProject,
+  canReviewPr,
+  partitionVaultMembership,
+} from "@/lib/projects/vault-membership";
+
+export async function getProjectRole(projectId: string, userId: string): Promise<ProjectRole> {
+  const supabase = await createSupabaseServerClient();
+  const { data: owner } = await supabase
+    .from("projects")
+    .select("id")
+    .eq("id", projectId)
+    .eq("owner_id", userId)
+    .maybeSingle();
+  if (owner?.id) return "owner";
+
+  const { data: collab, error } = await supabase
+    .from("project_collaborators")
+    .select("role")
+    .eq("project_id", projectId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) {
+    const msg = String(error.message || "");
+    if (/project_collaborators|relation .* does not exist|schema cache|PGRST/i.test(msg)) {
+      return "none";
+    }
+    throw new Error(msg);
+  }
+  const role = String(collab?.role || "").trim();
+  if (role === "maintainer" || role === "reviewer" || role === "contributor" || role === "viewer") {
+    return role;
+  }
+  return "none";
+}

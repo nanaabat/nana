@@ -1,0 +1,50 @@
+"use client";
+
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { BOTTOMS_DRAW_MS } from "@/lib/landing/fashion-bottoms-sketch";
+import { DRAW_MS, SKETCH_H, SKETCH_W } from "@/lib/landing/fashion-editorial-sketch";
+import { renderMergedCollection } from "@/lib/landing/fashion-merged-sketch";
+import { setupFashionCanvas } from "@/lib/landing/fashion-sketch-canvas";
+import type { CSSProperties } from "react";
+
+type Props = {
+  merge: number;
+  fit?: boolean;
+  className?: string;
+  style?: CSSProperties;
+};
+
+/** Full look tops + bottoms composited. */
+export function FashionMergedSketch({ merge, fit = false, className = "", style }: Props) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReducedMotion(mq.matches);
+    const onMq = () => setReducedMotion(mq.matches);
+    mq.addEventListener("change", onMq);
+    return () => mq.removeEventListener("change", onMq);
+  }, []);
+
+  useLayoutEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const setup = setupFashionCanvas(canvas, SKETCH_W, SKETCH_H, fit);
+    if (!setup) return;
+    const m = reducedMotion ? 1 : merge;
+    renderMergedCollection(setup.rc, setup.ctx, DRAW_MS, BOTTOMS_DRAW_MS, m, reducedMotion || m >= 1);
+  }, [merge, fit, reducedMotion]);
+
+  return (
+    <div
+      className={`esi-fc-editorial-wrap esi-fc-editorial-wrap--merged${className ? ` ${className}` : ""}`}
+      style={style}
+      aria-hidden
+    >
+      <div className={fit ? "esi-fc-sketch-fit" : undefined}>
+        <canvas ref={canvasRef} className="esi-fc-paper__art esi-fc-editorial-canvas" />
+      </div>
+    </div>
+  );
+}

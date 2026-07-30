@@ -6,7 +6,7 @@
  * See docs/esi-mvp-ui-requirements.md §4.2.
  */
 
-import { useMemo } from "react";
+import { useMemo, useEffect, useRef, useState } from "react";
 
 export interface DayActivity {
   date: string;
@@ -16,7 +16,7 @@ export interface DayActivity {
 }
 
 interface ActivityHeatmapProps {
-  /** Last N days to show (e.g. 365). Cells are rendered in rows of 7 (Sun–Sat). */
+  /** Last N days to show (e.g. 365). Cells are rendered in rows of 7 (Sun-Sat). */
   days: DayActivity[];
   /** Max count for scaling color (default: max in data) */
   maxCount?: number;
@@ -24,16 +24,20 @@ interface ActivityHeatmapProps {
   ariaLabel?: string;
   /** `esi` = monochrome pulse grid; default = GitHub green */
   variant?: "default" | "esi";
+  /** Scale grid down to fit container width (public pulse card). */
+  fitContainer?: boolean;
 }
 
-/** Green fill: 1 event = faintest; scales to brightest at maxEvents in view. */
+/** Monochrome pulse fill via --esi-heat-* (theme-tuned for light + dark). */
 function heatFill(events: number, maxEvents: number, variant: "default" | "esi"): string {
   if (events <= 0 || maxEvents <= 0) return "";
   if (variant === "esi") {
-    if (maxEvents <= 1) return "rgba(255, 255, 255, 0.22)";
+    if (maxEvents <= 1) {
+      return "var(--esi-heat-1)";
+    }
     const t = Math.min(1, Math.max(0, (events - 1) / (maxEvents - 1)));
-    const alpha = 0.18 + t * 0.72;
-    return `rgba(255, 255, 255, ${alpha})`;
+    const level = Math.min(5, Math.max(1, Math.round(1 + t * 4)));
+    return `var(--esi-heat-${level})`;
   }
   const minL = 20;
   const maxL = 58;
@@ -50,6 +54,9 @@ function heatFill(events: number, maxEvents: number, variant: "default" | "esi")
 }
 
 function legendStops(variant: "default" | "esi"): string[] {
+  if (variant === "esi") {
+    return [1, 2, 3, 4, 5].map((level) => `var(--esi-heat-${level})`);
+  }
   const maxE = 6;
   return [1, 2, 3, 4, 5, 6].map((e) => heatFill(e, maxE, variant));
 }
@@ -92,12 +99,16 @@ export function ActivityHeatmap({
   maxCount,
   ariaLabel = "Activity by day",
   variant = "default",
+  fitContainer = false,
 }: ActivityHeatmapProps) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [fitScale, setFitScale] = useState(1);
   const max = maxCount ?? Math.max(1, ...days.map((d) => d.count));
   const byDate = new Map(days.map((d) => [d.date, d.count]));
 
-  const noneClass =
-    "esi-activity-cell--none bg-[var(--esi-surface-elevated)] ring-1 ring-[var(--esi-border)]/40";
+  const noneClass = "esi-activity-cell esi-activity-cell--none";
+  const filledClass = "esi-activity-cell esi-activity-cell--filled";
 
   // Expect `days` to already be a contiguous range (from API or deterministic mock).
   // Render as GitHub-style weekly columns (weeks x 7 rows).
@@ -146,44 +157,94 @@ export function ActivityHeatmap({
     const weeks: typeof all[] = [];
     for (let i = 0; i < all.length; i += 7) weeks.push(all.slice(i, i + 7));
 
-    // Month labels at the first week where month changes.
+    // Month labels at the first week where month changes (year-aware to avoid duplicate Jan).
     const labels: { idx: number; label: string }[] = [];
-    let lastMonth = "";
+    let lastMonthKey = "";
     weeks.forEach((w, idx) => {
-      const m = w[0].date.slice(5, 7);
-      if (m !== lastMonth) {
-        lastMonth = m;
-        const monthName = new Date(`${w[0].date}T00:00:00.000Z`).toLocaleString("en-US", { month: "short" });
-        labels.push({ idx, label: monthName });
+      const monthKey = w[0].date.slice(0, 7);
+      if (monthKey !== lastMonthKey) {
+        lastMonthKey = monthKey;
+        const d = new Date(`${w[0].date}T00:00:00.000Z`);
+        const monthName = d.toLocaleString("en-US", { month: "short", timeZone: "UTC" });
+        const yearSuffix = d.getUTCMonth() === 0 && labels.length > 0 ? ` '${String(d.getUTCFullYear()).slice(-2)}` : "";
+        labels.push({ idx, label: `${monthName}${yearSuffix}` });
       }
     });
 
     return { weeks, monthLabels: labels, maxHeat };
   }, [days, byDate]);
 
+  const monthLabelByWeek = useMemo(() => {
+    const map = new Map<number, string>();
+    for (const m of monthLabels) map.set(m.idx, m.label);
+    return map;
+  }, [monthLabels]);
+
   const maxForScale = Math.max(maxHeat, 1);
   const stops = legendStops(variant);
 
+  useEffect(() => {
+    if (!fitContainer) {
+      setFitScale(1);
+      return;
+    }
+    const scroll = scrollRef.current;
+    const track = trackRef.current;
+    if (!scroll || !track) return;
+
+    const update = () => {
+      const natural = track.offsetWidth;
+      const available = scroll.clientWidth;
+      if (natural <= 0 || available <= 0) return;
+      const scale = Math.min(1, available / natural);
+      setFitScale(scale);
+      scroll.style.height = `${track.offsetHeight * scale}px`;
+    };
+
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(scroll);
+    ro.observe(track);
+    return () => ro.disconnect();
+  }, [fitContainer, weeks.length]);
+
   return (
     <div className="esi-activity-heatmap" role="img" aria-label={ariaLabel}>
-      <div className="esi-activity-heatmap__header mb-2 flex items-center justify-between">
-        <div className="flex gap-3 text-xs text-[var(--esi-text-muted)]">
-          {monthLabels.map((m) => (
-            <span key={`${m.idx}-${m.label}`} style={{ marginLeft: m.idx === 0 ? 0 : 0 }}>
-              {m.label}
-            </span>
-          ))}
-        </div>
-      </div>
-
       <div className="esi-activity-heatmap__body flex gap-3">
         <div className="esi-activity-heatmap__y text-xs text-[var(--esi-text-muted)]">
-          <div className="h-3" />
+          <div className="esi-activity-heatmap__month-spacer h-3" aria-hidden />
           <div className="mt-[14px]">M</div>
           <div className="mt-[14px]">W</div>
           <div className="mt-[14px]">F</div>
         </div>
-        <div className="esi-activity-heatmap__grid flex gap-1">
+        <div
+          ref={scrollRef}
+          className={`esi-activity-heatmap__columns esi-activity-heatmap__scroll min-w-0 flex-1${fitContainer ? " esi-activity-heatmap__scroll--fit" : ""}`}
+        >
+          <div
+            ref={trackRef}
+            className="esi-activity-heatmap__track"
+            style={
+              fitContainer
+                ? {
+                    transform: `scale(${fitScale})`,
+                    transformOrigin: "top left",
+                    width: fitScale < 1 ? `${100 / fitScale}%` : undefined,
+                  }
+                : undefined
+            }
+          >
+            <div className="esi-activity-heatmap__months mb-2 flex gap-1">
+              {weeks.map((_, wIdx) => (
+                <div
+                  key={`month-${wIdx}`}
+                  className="esi-activity-heatmap__month h-3 w-3 shrink-0 text-[10px] leading-3 text-[var(--esi-text-muted)]"
+                >
+                  {monthLabelByWeek.get(wIdx) ?? ""}
+                </div>
+              ))}
+            </div>
+            <div className="esi-activity-heatmap__grid flex gap-1">
           {weeks.map((week, wIdx) => (
             <div key={wIdx} className="flex flex-col gap-0.5">
               {week.map((cell) => {
@@ -195,8 +256,8 @@ export function ActivityHeatmap({
                 return (
                   <div key={cell.date} className="group relative">
                     <div
-                      className={`esi-activity-cell h-3 w-3 rounded-sm ring-1 transition group-hover:ring-2 group-hover:ring-white/35 group-hover:ring-offset-2 group-hover:ring-offset-[var(--esi-surface)] ${
-                        fill ? "ring-black/10 dark:ring-white/10" : noneClass
+                      className={`h-3 w-3 rounded-sm transition group-hover:ring-2 group-hover:ring-[color-mix(in_srgb,var(--esi-text)_35%,transparent)] group-hover:ring-offset-2 group-hover:ring-offset-[var(--esi-bg)] ${
+                        fill ? filledClass : noneClass
                       }`}
                       style={fill ? { backgroundColor: fill } : undefined}
                       title={`${cell.date}`}
@@ -214,6 +275,8 @@ export function ActivityHeatmap({
               })}
             </div>
           ))}
+            </div>
+          </div>
         </div>
       </div>
 
@@ -223,7 +286,7 @@ export function ActivityHeatmap({
           {stops.map((bg, i) => (
             <span
               key={i}
-              className="h-3 w-3 rounded-sm ring-1 ring-black/10 dark:ring-white/10"
+              className="esi-activity-cell esi-activity-cell--filled h-3 w-3 rounded-sm"
               style={{ backgroundColor: bg }}
             />
           ))}

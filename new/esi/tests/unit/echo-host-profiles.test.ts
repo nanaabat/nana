@@ -1,0 +1,32 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildEchoProfilePersistPsFragment,
+  echoProfileDisplayLabel,
+  resolveEchoProfileId,
+} from "@/lib/echo/echo-host-profiles";
+
+const ASCII_ONLY = /^[\x09\x0A\x0D\x20-\x7E]*$/;
+
+describe("echo host profiles", () => {
+  it("maps esi-test and tryesi hosts to stable profile ids", () => {
+    expect(resolveEchoProfileId("https://esi-test.vercel.app")).toBe("esi-test");
+    expect(resolveEchoProfileId("https://m7k9n2.vercel.app")).toBe("esi-test");
+    expect(resolveEchoProfileId("https://tryesi.com")).toBe("tryesi");
+    expect(resolveEchoProfileId("https://www.tryesi.com")).toBe("tryesi");
+    expect(resolveEchoProfileId("https://p4x2q8.vercel.app")).toBe("tryesi");
+  });
+
+  it("slugifies unknown hosts without colliding known ids", () => {
+    expect(resolveEchoProfileId("https://localhost:3000")).toBe("localhost");
+    expect(echoProfileDisplayLabel("esi-test")).toBe("esi-test");
+  });
+
+  it("PowerShell persist fragment is ASCII and keeps sibling profiles", () => {
+    const ps = buildEchoProfilePersistPsFragment();
+    expect(ps).toMatch(ASCII_ONLY);
+    expect(ps).toContain("Save-EchoHostProfile");
+    expect(ps).toContain("profiles");
+    expect(ps).toContain("activeProfile");
+    expect(ps).toContain("kept");
+  });
+});

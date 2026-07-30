@@ -10,7 +10,8 @@ import {
   DESIGN_TEMPLATES,
   DESCRIPTION_MAX_WORDS,
 } from "@/lib/constants/project-create";
-import { planLimits } from "@/lib/constants/plans";
+import { vaultPlanLimitHint } from "@/lib/constants/plans";
+import type { PlanSlug } from "@/types/user";
 import { slugify } from "@/lib/utils/slug";
 import { countWords } from "@/lib/utils/text";
 import { isDatabaseSetupErrorMessage } from "@/lib/utils/db-setup";
@@ -27,6 +28,7 @@ export function CreateProjectForm() {
   const router = useRouter();
   const [ownerHandle, setOwnerHandle] = useState("…");
   const [meLoading, setMeLoading] = useState(true);
+  const [plan, setPlan] = useState<PlanSlug>("free");
 
   const [title, setTitle] = useState("");
   const [slugCustom, setSlugCustom] = useState("");
@@ -79,7 +81,18 @@ export function CreateProjectForm() {
     fetch("/api/me", { credentials: "include" })
       .then((res) => res.json())
       .then((data) => {
-        if (!cancelled && data.ownerHandle) setOwnerHandle(data.ownerHandle);
+        if (cancelled) return;
+        if (data.ownerHandle) setOwnerHandle(data.ownerHandle);
+        const raw = String(data.plan || "free").trim().toLowerCase();
+        if (
+          raw === "plus" ||
+          raw === "pro" ||
+          raw === "beta" ||
+          raw === "staff" ||
+          raw === "free"
+        ) {
+          setPlan(raw);
+        }
       })
       .finally(() => {
         if (!cancelled) setMeLoading(false);
@@ -161,13 +174,13 @@ export function CreateProjectForm() {
           Create a new vault
         </h1>
         <p className="mt-2 text-sm text-[var(--esi-text-muted)]">
-          A <strong className="text-[var(--esi-text)]">vault</strong> is your OOO home for states (drafts and commits) and the files you attach to each
-          state. Add Illustrator, InDesign, Rhino, and other files when you record
-          commits—not on this page.
+          A <strong className="text-[var(--esi-text)]">vault</strong> is the home for
+          your design sheets and their immutable sealed moments. Create the vault
+          here; you will connect working files afterward.
         </p>
         <p className="mt-2 text-sm text-[var(--esi-text-muted)]">
-          After you create the vault, you&apos;ll open its <strong className="text-[var(--esi-text)]">Chronicle</strong> (timeline) to add the first
-          commit: one primary source file plus an optional preview export.
+          After creation, use Desk to link any working folder and Seal sheets
+          with GOS. OOO Connect is optional for live, object-aware CAD moments.
         </p>
         <p className="mt-2 text-xs text-[var(--esi-text-muted)]">
           Required fields are marked with an asterisk (*).
@@ -326,7 +339,7 @@ export function CreateProjectForm() {
               <div>
                 <p className="text-sm font-medium text-[var(--esi-text)]">Design README</p>
                 <p className="text-xs text-[var(--esi-text-muted)]">
-                  Context for viewers: intent, audience, references—not a tech README.
+                  Context for viewers: intent, audience, and references.
                 </p>
               </div>
               <button
@@ -377,7 +390,7 @@ export function CreateProjectForm() {
           </div>
 
             <p className="text-xs text-[var(--esi-text-muted)]">
-            Free plan: up to {planLimits.free.projects} vaults.
+            {meLoading ? "Loading plan…" : vaultPlanLimitHint(plan)}
           </p>
         </div>
       </section>

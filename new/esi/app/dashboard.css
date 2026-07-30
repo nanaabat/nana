@@ -1,0 +1,341 @@
+/**
+ * Portfolio dashboard landing-style editorial layout.
+ * Uses var(--esi-bg) only; does not override OS light/dark field colors.
+ */
+
+.esi-workspace__canvas:has(.esi-portfolio) {
+  max-width: 72rem;
+}
+
+.esi-portfolio {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.esi-portfolio__masthead {
+  display: grid;
+  gap: 1.75rem;
+  padding-bottom: 1.75rem;
+  border-bottom: 1px solid var(--esi-border);
+}
+
+.esi-portfolio__intro {
+  display: flex;
+  gap: 1.35rem;
+  align-items: flex-start;
+}
+
+.esi-portfolio__avatar {
+  width: 4.75rem;
+  height: 4.75rem;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+}
+
+.esi-portfolio__copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.esi-portfolio__eyebrow {
+  margin: 0;
+  font-family: var(--esi-font-mono);
+  font-size: 0.62rem;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted);
+}
+
+.esi-portfolio__handle {
+  margin: 0.45rem 0 0;
+  font-size: clamp(1.85rem, 4vw, 2.75rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--esi-text);
+}
+
+.esi-portfolio__name {
+  margin: 0.35rem 0 0;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--esi-text);
+}
+
+.esi-portfolio__lede {
+  margin: 0.65rem 0 0;
+  max-width: 38rem;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--esi-text-muted);
+}
+
+.esi-portfolio__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+  border: 1px solid var(--esi-border);
+}
+
+.esi-portfolio__stats div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1rem 1.15rem;
+  border-right: 1px solid var(--esi-border);
+}
+
+.esi-portfolio__stats div:last-child {
+  border-right: 0;
+}
+
+.esi-portfolio__stats dt {
+  margin: 0;
+  font-family: var(--esi-font-mono);
+  font-size: 0.58rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted);
+}
+
+.esi-portfolio__stats dd {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--esi-text);
+}
+
+.esi-portfolio__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.esi-portfolio__link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.35rem;
+  padding: 0.45rem 1.1rem;
+  border: 1px solid var(--esi-border);
+  background: var(--esi-bg);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--esi-text);
+  text-decoration: none;
+  transition: border-color 0.15s ease;
+}
+
+.esi-portfolio__link:hover {
+  border-color: var(--esi-text);
+}
+
+.esi-portfolio__link--primary {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+  border-color: var(--esi-accent);
+}
+
+.esi-portfolio__link--primary:hover {
+  background: var(--esi-accent-hover);
+  border-color: var(--esi-accent-hover);
+}
+
+.esi-portfolio__nav {
+  display: flex;
+  gap: 1.75rem;
+  margin-top: 1.75rem;
+  border-bottom: 1px solid var(--esi-border);
+}
+
+.esi-portfolio__nav-btn {
+  position: relative;
+  margin: 0 0 -1px;
+  padding: 0.65rem 0 0.85rem;
+  border: 0;
+  background: transparent;
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted);
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.esi-portfolio__nav-btn:hover {
+  color: var(--esi-text);
+}
+
+.esi-portfolio__nav-btn.is-active {
+  color: var(--esi-text);
+  font-weight: 600;
+}
+
+.esi-portfolio__nav-btn.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--esi-text);
+}
+
+.esi-portfolio__panel {
+  padding-top: 1.75rem;
+}
+
+.esi-portfolio__feed {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.esi-portfolio .esi-feed__composer {
+  padding: 0;
+  border: 0;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  background: var(--esi-bg);
+}
+
+.esi-portfolio .esi-feed__composer-label {
+  margin-bottom: 0.85rem;
+  font-family: var(--esi-font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.18em;
+}
+
+.esi-portfolio .esi-feed__composer-input {
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  background: var(--esi-bg);
+  border-color: var(--esi-border);
+}
+
+.esi-portfolio .esi-feed__composer-preview {
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+}
+
+.esi-portfolio .esi-feed__composer-btn,
+.esi-portfolio .esi-feed__composer-select {
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  background: var(--esi-bg);
+}
+
+.esi-portfolio .esi-feed__composer-post {
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+}
+
+.esi-portfolio .esi-feed__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--esi-border);
+  border: 1px solid var(--esi-border);
+}
+
+.esi-portfolio .esi-feed__card {
+  border: 0;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  background: var(--esi-bg);
+}
+
+.esi-portfolio .esi-feed__card-media {
+  aspect-ratio: 4 / 3;
+}
+
+.esi-portfolio .esi-feed__card-visual {
+  height: 100%;
+  object-fit: cover;
+}
+
+.esi-portfolio .esi-feed__card-placeholder {
+  min-height: 100%;
+}
+
+.esi-portfolio .esi-feed__empty {
+  padding: 2.5rem 1rem;
+  border: 1px solid var(--esi-border);
+  background: var(--esi-bg);
+  text-align: center;
+}
+
+.esi-portfolio .esi-feed__empty-title {
+  color: var(--esi-text);
+}
+
+.esi-portfolio__pulse .esi-pulse {
+  border: 1px solid var(--esi-border);
+  background: var(--esi-bg);
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  padding: 1.35rem 1.25rem;
+}
+
+.esi-portfolio__pulse .esi-pulse__tabs {
+  padding: 0;
+  gap: 0;
+  border: 0;
+  border-bottom: 1px solid var(--esi-border);
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  background: var(--esi-bg);
+}
+
+.esi-portfolio__pulse .esi-pulse__tab {
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  margin-bottom: -1px;
+  padding: 0.55rem 0.85rem;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+}
+
+.esi-portfolio__pulse .esi-pulse__tab.is-active {
+  background: var(--esi-bg);
+  box-shadow: inset 0 -2px 0 var(--esi-text);
+}
+
+.esi-portfolio__pulse .esi-pulse__streak-card,
+.esi-portfolio__pulse .esi-pulse__momentum-canvas {
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  border-color: var(--esi-border);
+  background: var(--esi-bg);
+}
+
+.esi-portfolio__pulse .esi-pulse__range,
+.esi-portfolio__pulse .esi-pulse__share {
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  background: var(--esi-bg);
+}
+
+.esi-portfolio__pulse .esi-pulse__range.is-active {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+}
+
+@media (max-width: 720px) {
+  .esi-portfolio__intro {
+    flex-direction: column;
+  }
+
+  .esi-portfolio__stats {
+    grid-template-columns: 1fr;
+  }
+
+  .esi-portfolio__stats div {
+    border-right: 0;
+    border-bottom: 1px solid var(--esi-border);
+  }
+
+  .esi-portfolio__stats div:last-child {
+    border-bottom: 0;
+  }
+
+  .esi-portfolio .esi-feed__grid {
+    grid-template-columns: 1fr;
+  }
+}

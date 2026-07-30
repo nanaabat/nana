@@ -1,12 +1,13 @@
 {
   "name": "esi-desktop",
-  "version": "0.7.20",
+  "version": "0.7.104",
   "private": true,
   "author": "Aba, Inc",
-  "description": "Esi Desktop (Windows) - Electron + auto-updater",
+  "description": "Desk (Windows) - Electron + auto-updater",
   "main": "src/main/main.js",
   "scripts": {
     "dev": "electron .",
+    "test:smoke": "node scripts/smoke-desktop-build.cjs",
     "icons:win": "node scripts/generate-windows-icons.cjs",
     "license:win": "node scripts/prep-license.cjs",
     "web:default": "node scripts/write-web-default.cjs",
@@ -22,7 +23,8 @@
     "release:win:prepare": "npm run build:win && npm run finalize:win",
     "release:win:prepare:dual": "node scripts/release-windows-dual.cjs",
     "release:win:dual": "node scripts/release-windows-dual.cjs",
-    "stop-old": "powershell -ExecutionPolicy Bypass -File scripts/stop-old-esi.ps1"
+    "stop-old": "powershell -ExecutionPolicy Bypass -File scripts/stop-old-esi.ps1",
+    "repair:win": "powershell -ExecutionPolicy Bypass -File scripts/repair-windows-install.ps1"
   },
   "dependencies": {
     "electron-updater": "^6.1.2"
@@ -35,4 +37,3 @@
     "to-ico": "^1.1.5"
   }
 }
-

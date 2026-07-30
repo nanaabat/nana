@@ -19,8 +19,16 @@ This is the authoritative design documentation for OOO — the first memory oper
 10. **[MVP Rollout](mvp-rollout.md)** — Step-by-step gates: what must pass before moving on.
 11. **[MVP 1 Architecture & Discovery](mvp1-architecture-and-discovery.md)** — Plugin vs service; questions for addictive Step 1.
 12. **[MVP 1 Sub-Stages](mvp1-sub-stages.md)** — 1A–1F: see history before full land.
-13. **[MVP 1 User Play](mvp1-user-play.md)** — Scene-by-scene from open Rhino to the stance.
-14. **[GSD Story](gsd-story.md)** — Application order: Rhino → Grasshopper → Illustrator → InDesign → …
+13. **[MVP 1E Persist session](mvp1e-rhino-session.md)** — Quit/reopen gate script.
+14. **[MVP 1 User Play](mvp1-user-play.md)** — Scene-by-scene from open Rhino to the stance.
+14. **[Design Family Model](design-family-model.md)** — Planning: DAG timelines, marriage/merge, DNA, custody, branch-from-branch.
+15. **[Pilot Knowledge Ladder](pilot-knowledge-ladder.md)** — L1–L10 what to store; four-first focus for 50-user pilot.
+16. **[Pilot Readiness Tests](pilot-readiness-tests.md)** — Gates 0–7 before inviting pilot cohort.
+17. **[Esi Pilot Product](esi-pilot-product.md)** — Version previews, video replay, public profiles, Stripe, analytics.
+18. **[Esi Paid Beta Launch](esi-paid-beta-launch.md)** — $20/mo, no free tier, pre-revenue, legal + analytics + build list.
+
+Esi implementation setup: `new/esi/docs/esi-paid-beta-stripe-setup.md`.
+17. **[GSD Story](gsd-story.md)** — Application order: Rhino → Grasshopper → Illustrator → InDesign → …
 
 ## Implementation
 

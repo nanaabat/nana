@@ -1,6 +1,6 @@
 # OOO documentation (Esi)
 
-**OOO** — memory infrastructure for 2D/3D CAD. **Esi** — the platform built on it.
+**OOO** memory infrastructure for 2D/3D CAD. **Esi** the platform built on it.
 
 > **Canonical engine specs** (Record, NodeId, protocol, ADRs, MVP gates) live at the monorepo root: [`../../../../ooo/docs/README.md`](../../../../ooo/docs/README.md)
 
@@ -15,11 +15,17 @@
 | [Bundle revisioning](../ooo-bundle-revisioning.md) | `OOO-ECHO-rN` |
 | [Pulse codenames](../ooo-pulse-codenames.md) | Release names |
 
+## Local test (sign-in + OOO)
+
+[`docs/ooo-local-login-test.md`](../ooo-local-login-test.md) start Core + Esi, sign in, Chronicle engine switcher.
+
 ## Code source of truth
 
-- `lib/ooo/positioning.ts` — engine ↔ Esi feature map
-- `lib/ooo/vocabulary.ts` — OOO terms
-- `lib/ooo/engine-manifest.ts` — `GET /api/ooo/engine-manifest`
+- `lib/ooo/positioning.ts` engine ↔ Esi feature map
+- `lib/ooo/vocabulary.ts` OOO terms
+- `lib/ooo/engine-manifest.ts` `GET /api/ooo/engine-manifest`
+- `lib/ooo/session.ts` `GET /api/ooo/session` (post sign-in)
+- `lib/ooo/engine-profiles.ts` selectable engines on Chronicle
 
 ## Layers
 

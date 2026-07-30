@@ -23,31 +23,49 @@ npm install
 npm run dev
 ```
 
+## Build smoke (CI-safe)
+
+Validates electron-builder config load + GOS wiring (`gos-client.js`, preload `writeBinaryFileInFolder`, etc.) without packaging:
+
+```powershell
+npm run test:smoke
+```
+
+From the web package (`new/esi`):
+
+```powershell
+npm run test:desktop
+```
+
 ## Optional Commit HUD
 
 Tray → **Show commit HUD** opens the Next-style commit panel (not the old **E**). **×** closes it.
 
 ## Windows release build (installer)
 
+Heavy (downloads Electron tooling, produces NSIS). Not the default CI smoke.
+
 ```powershell
 npm install
 npm run build:win
+# or prepare release artifacts + latest.yml:
+npm run release:win:prepare
 ```
 
 ### One `.exe` cannot be both x64 and ia32
 
-Electron / Windows need **two separate NSIS builds** (different PE architectures). There is no single installer that “detects and picks” CPU at install time in this stack — **always ship two files** for dual support, with the **same semver** in `package.json` (bump once per release).
+Electron / Windows need **two separate NSIS builds** (different PE architectures). There is no single installer that “detects and picks” CPU at install time in this stack **always ship two files** for dual support, with the **same semver** in `package.json` (bump once per release).
 
 ### Default: ship what you build (usually x64 only)
 
-- **`npm run release:win:prepare`** — **`build:win`** (x64 NSIS to `dist/`) → **`finalize:win`** (writes `latest.yml`, **`x64/latest.yml`**, **`latest-x64.yml`** — same payload — + **verify**). This matches **esi-test** / GitHub Actions without requiring ia32.
-- **`npm run build:win`** — x64 only (local quick build).
-- **Both x64 + ia32** (same semver, two installers): **`npm run release:win:prepare:dual`** (or **`release:win:dual`**) — see `scripts/release-windows-dual.cjs` and `docs/DUAL_CHANNEL_RELEASE_CHECKLIST.md`.
-- **Staged manual testing** (dual): `ESI_MANUAL_TEST_GATES=1 npm run release:win:dual` — see script header.
+- **`npm run release:win:prepare`** **`build:win`** (x64 NSIS to `dist/`) → **`finalize:win`** (writes `latest.yml`, **`x64/latest.yml`**, **`latest-x64.yml`** same payload + **verify**). This matches **esi-test** / GitHub Actions without requiring ia32.
+- **`npm run build:win`** x64 only (local quick build).
+- **Both x64 + ia32** (same semver, two installers): **`npm run release:win:prepare:dual`** (or **`release:win:dual`**) see `scripts/release-windows-dual.cjs` and `docs/DUAL_CHANNEL_RELEASE_CHECKLIST.md`.
+- **Staged manual testing** (dual): `ESI_MANUAL_TEST_GATES=1 npm run release:win:dual` see script header.
 
 - **License page** in the NSIS wizard states which architecture each build targets (`scripts/prep-license.cjs` runs before each arch build).
-- **Icon:** edit `build/icon.svg`, then `npm run icons:win` (runs automatically before builds).
-- **“Verified publisher: Aba, Inc”** in UAC requires **Authenticode signing** — see **[docs/WINDOWS_SIGNING_AND_BRANDING.md](./docs/WINDOWS_SIGNING_AND_BRANDING.md)** and **[docs/WINDOWS_ARCHITECTURE.md](./docs/WINDOWS_ARCHITECTURE.md)** (x64 vs ia32).
+- **Icon:** prefer `build/icon-source.png` (3D dial), fallback `build/icon.svg`; then `npm run icons:win` (runs automatically before builds).
+- **“Verified publisher: Aba, Inc”** in UAC requires **Authenticode signing** see **[docs/WINDOWS_SIGNING_AND_BRANDING.md](./docs/WINDOWS_SIGNING_AND_BRANDING.md)** and **[docs/WINDOWS_ARCHITECTURE.md](./docs/WINDOWS_ARCHITECTURE.md)** (x64 vs ia32).
 
 ## Version
 
@@ -55,7 +73,7 @@ See `package.json`. Console logs the version on startup.
 
 ## OOO versioning (preview)
 
-The commit composer includes an **OOO** dropdown with codenames (**Moment**, **Echo**, **Trace**, **Snapshot**, **Chronicle**).
+The commit composer includes an **OOO** dropdown with bundle tiers (**Moment**, **Echo**, **Trace**, **Snapshot**, **Arc**).
 See **[docs/OOO.md](./docs/OOO.md)** for the working codename definition (desktop behavior today).
 For the beta, see:
 - **[OOO Versioning Strategy](../../docs/ooo-versioning-strategy.md)**

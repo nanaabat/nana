@@ -1,0 +1,880 @@
+/**
+ * Signed-in workspace theme single source of truth for .esi-workspace light/dark.
+ *
+ * PRINCIPLES
+ * 1. Flat field: light off-white, dark charcoal (Cursor-like #121212) no glass/glow.
+ * 2. All copy uses --esi-text / --esi-text-muted (never hardcoded #fff ink on panels).
+ * 3. Structure: soft shade + hairline --esi-border-subtle where rows need definition.
+ * 4. Primary CTA: --esi-accent fill + --esi-on-accent label (inverts per theme).
+ * 5. Chronograph SVG: --esi-tm-ink-* + tmInk() helper.
+ * 6. Billing/pricing inside workspace inherits --esi-pricing-* from here.
+ * 7. One monochrome universe: system type, soft edges, no decorative color.
+ *
+ * See .cursor/rules/workspace-theme.mdc for contributor rules.
+ */
+
+/* Workspace + standalone Explore (II.I) share one monochrome token universe */
+html[data-esi-theme="light"]:has(.esi-workspace),
+html[data-esi-theme="light"]:has(.ii1-app) {
+  --esi-bg: #f5f5f7;
+  --esi-surface: #ffffff;
+  --esi-surface-elevated: #ffffff;
+  --esi-rail: #efeff1;
+  --esi-border: rgba(0, 0, 0, 0.08);
+  --esi-border-subtle: rgba(0, 0, 0, 0.1);
+  --esi-text: #1d1d1f;
+  --esi-text-muted: #48484a;
+  --esi-accent: #1d1d1f;
+  --esi-accent-hover: #000000;
+  --esi-on-accent: #ffffff;
+  --esi-pricing-card: #ffffff;
+  --esi-pricing-card-border: rgba(0, 0, 0, 0.08);
+  --esi-pricing-cycle-bg: #ffffff;
+  --esi-pricing-cycle-border: rgba(0, 0, 0, 0.08);
+  --esi-pricing-cycle-active: #ffffff;
+  --esi-pricing-muted: #48484a;
+  --esi-heat-empty: color-mix(in srgb, var(--esi-text) 14%, var(--esi-bg));
+  --esi-heat-empty-ring: color-mix(in srgb, var(--esi-text) 24%, transparent);
+  --esi-heat-1: color-mix(in srgb, var(--esi-text) 38%, transparent);
+  --esi-heat-2: color-mix(in srgb, var(--esi-text) 54%, transparent);
+  --esi-heat-3: color-mix(in srgb, var(--esi-text) 70%, transparent);
+  --esi-heat-4: color-mix(in srgb, var(--esi-text) 86%, transparent);
+  --esi-heat-5: var(--esi-text);
+  --esi-tm-ink-r: 29;
+  --esi-tm-ink-g: 29;
+  --esi-tm-ink-b: 31;
+  --esi-tm-ink-solid: #1d1d1f;
+  --esi-tm-stamp-bg: #1d1d1f;
+  --esi-tm-stamp-fg: #ffffff;
+  --esi-tm-hub-fill: #1d1d1f;
+  --esi-tm-glyph-stroke: rgba(29, 29, 31, 0.88);
+  color-scheme: light;
+}
+
+html[data-esi-theme="dark"]:has(.esi-workspace),
+html[data-esi-theme="dark"]:has(.ii1-app) {
+  --esi-bg: #121212;
+  --esi-surface: #1c1c1e;
+  --esi-surface-elevated: #262628;
+  --esi-rail: #161616;
+  --esi-border: rgba(255, 255, 255, 0.08);
+  --esi-border-subtle: rgba(255, 255, 255, 0.1);
+  --esi-text: #f5f5f7;
+  --esi-text-muted: rgba(245, 245, 247, 0.62);
+  --esi-accent: #f5f5f7;
+  --esi-accent-hover: #ffffff;
+  --esi-on-accent: #121212;
+  --esi-pricing-card: #1c1c1e;
+  --esi-pricing-card-border: rgba(255, 255, 255, 0.08);
+  --esi-pricing-cycle-bg: #1c1c1e;
+  --esi-pricing-cycle-border: rgba(255, 255, 255, 0.08);
+  --esi-pricing-cycle-active: #1c1c1e;
+  --esi-pricing-muted: rgba(245, 245, 247, 0.58);
+  --esi-heat-empty: color-mix(in srgb, var(--esi-text) 8%, var(--esi-bg));
+  --esi-heat-empty-ring: color-mix(in srgb, var(--esi-text) 14%, transparent);
+  --esi-heat-1: color-mix(in srgb, var(--esi-text) 22%, transparent);
+  --esi-heat-2: color-mix(in srgb, var(--esi-text) 40%, transparent);
+  --esi-heat-3: color-mix(in srgb, var(--esi-text) 58%, transparent);
+  --esi-heat-4: color-mix(in srgb, var(--esi-text) 78%, transparent);
+  --esi-heat-5: var(--esi-text);
+  --esi-tm-ink-r: 245;
+  --esi-tm-ink-g: 245;
+  --esi-tm-ink-b: 247;
+  --esi-tm-ink-solid: #f5f5f7;
+  --esi-tm-stamp-bg: rgba(18, 18, 18, 0.96);
+  --esi-tm-stamp-fg: #f5f5f7;
+  --esi-tm-hub-fill: #f5f5f7;
+  --esi-tm-glyph-stroke: rgba(245, 245, 247, 0.88);
+  color-scheme: dark;
+}
+
+
+/* Soft edges + readable system type scale for signed-in universe */
+html:has(.esi-workspace),
+html:has(.ii1-app) {
+  --esi-workspace-radius-sm: 0.5rem;
+  --esi-workspace-radius: 0.65rem;
+  --esi-workspace-radius-lg: 0.85rem;
+  --esi-workspace-radius-pill: 9999px;
+  --esi-billing-radius: var(--esi-workspace-radius-lg);
+  --esi-billing-radius-sm: var(--esi-workspace-radius-sm);
+  --esi-radius-sm: var(--esi-workspace-radius-sm);
+  --esi-radius-md: var(--esi-workspace-radius);
+  --esi-radius-lg: var(--esi-workspace-radius-lg);
+  --esi-success: var(--esi-text);
+  --esi-error: var(--esi-text-muted);
+  --esi-warning: var(--esi-text-muted);
+  --esi-type-page: 1.75rem;
+  --esi-type-section: 1.05rem;
+  --esi-type-body: 0.9375rem;
+  --esi-type-meta: 0.75rem;
+  --esi-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, "Helvetica Neue", sans-serif;
+  --esi-font-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  font-family: var(--esi-font-sans);
+  font-size: var(--esi-type-body);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html[data-esi-theme="light"]:has(.esi-workspace) body,
+html[data-esi-theme="light"] .esi-workspace,
+html[data-esi-theme="light"]:has(.ii1-app) body,
+html[data-esi-theme="light"] .ii1-app:not(.ii1-app--embedded),
+html[data-esi-theme="dark"]:has(.esi-workspace) body,
+html[data-esi-theme="dark"] .esi-workspace,
+html[data-esi-theme="dark"]:has(.ii1-app) body,
+html[data-esi-theme="dark"] .ii1-app:not(.ii1-app--embedded) {
+  background: var(--esi-bg);
+  color: var(--esi-text);
+}
+
+html[data-esi-theme="light"] .esi-workspace__rail,
+html[data-esi-theme="light"] .esi-workspace__header,
+html[data-esi-theme="dark"] .esi-workspace__rail,
+html[data-esi-theme="dark"] .esi-workspace__header {
+  background: var(--esi-rail, var(--esi-bg));
+  border-color: var(--esi-border);
+  backdrop-filter: none;
+}
+
+html:has(.esi-workspace) .esi-workspace__rail {
+  border-right: 1px solid var(--esi-border);
+  background: var(--esi-rail, var(--esi-bg));
+}
+
+html:has(.esi-workspace) .esi-workspace__header {
+  border-bottom: 1px solid var(--esi-border);
+  background: var(--esi-bg);
+}
+
+html:has(.esi-workspace) .esi-workspace__canvas {
+  background: var(--esi-bg);
+}
+
+html:has(.esi-workspace) .esi-workspace__rail-link.is-active,
+html:has(.esi-workspace) .esi-workspace__rail-link[aria-current="page"] {
+  background: color-mix(in srgb, var(--esi-text) 10%, transparent);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+html:has(.esi-workspace) .esi-workspace-vault-card,
+html:has(.esi-workspace) .esi-profile-dual__card,
+html:has(.esi-workspace) .esi-pulse,
+html:has(.esi-workspace) .esi-pulse__streak-card,
+html:has(.esi-workspace) .esi-billing-panel__shell,
+html:has(.esi-workspace) .esi-beta-slack,
+html:has(.esi-workspace) .esi-tm-opening,
+html:has(.esi-workspace) .esi-admin__panel {
+  border: 1px solid var(--esi-border);
+  background: var(--esi-surface);
+  box-shadow: none;
+  border-radius: var(--esi-workspace-radius, 0.65rem);
+}
+
+html:has(.esi-workspace) .esi-workspace__cta,
+html:has(.esi-workspace) .esi-workspace__mode,
+html:has(.esi-workspace) .esi-billing-panel__cycle,
+html:has(.esi-workspace) .esi-billing-panel__tabs,
+html:has(.esi-workspace) .esi-pulse__tabs,
+html:has(.esi-workspace) .esi-tm-cockpit__vault-tab {
+  border-color: var(--esi-border-subtle);
+  background: var(--esi-surface);
+}
+
+html:has(.esi-workspace) .esi-workspace__rail-user-name,
+html:has(.esi-workspace) .esi-workspace-hero__display,
+html:has(.esi-workspace) .esi-workspace-hero__chip strong,
+html:has(.esi-workspace) .esi-workspace-vault-card__title,
+html:has(.esi-workspace) .esi-workspace__cta {
+  color: var(--esi-text);
+}
+
+html:has(.esi-workspace) .esi-workspace__cta {
+  border-radius: var(--esi-workspace-radius-sm);
+  border-color: var(--esi-border);
+  background: var(--esi-bg);
+}
+
+html:has(.esi-workspace) .esi-workspace__cta:hover {
+  border-color: var(--esi-text);
+  background: var(--esi-bg);
+}
+
+html:has(.esi-workspace) .esi-workspace__cta--primary {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+  border-color: var(--esi-accent);
+}
+
+html:has(.esi-workspace) .esi-workspace__cta--primary:hover {
+  background: var(--esi-accent-hover);
+  border-color: var(--esi-accent-hover);
+}
+
+html:has(.esi-workspace) .esi-workspace-hero__chip {
+  border-radius: var(--esi-workspace-radius-sm);
+  border-color: var(--esi-border);
+  background: var(--esi-bg);
+  color: var(--esi-text-muted);
+}
+
+html:has(.esi-workspace) .esi-workspace-section__link {
+  border-bottom-color: var(--esi-border);
+}
+
+html:has(.esi-workspace) .esi-workspace-vault-card {
+  border-radius: var(--esi-workspace-radius-lg);
+  border-color: var(--esi-border);
+  background: var(--esi-bg);
+}
+
+html:has(.esi-workspace) .esi-workspace-vault-card:hover {
+  border-color: var(--esi-text);
+  background: var(--esi-bg);
+}
+
+html:has(.esi-workspace) .esi-workspace-vault-card__dot.is-current {
+  background: var(--esi-text);
+  box-shadow: none;
+}
+
+html:has(.esi-workspace) .esi-tm-cockpit__vault-tab {
+  border-radius: var(--esi-workspace-radius-sm);
+  border-color: var(--esi-border);
+  background: var(--esi-bg);
+}
+
+html:has(.esi-workspace) .esi-tm-cockpit__vault-tab.is-active {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+  border-color: var(--esi-accent);
+}
+
+html:has(.esi-workspace) .esi-tm-machine,
+html:has(.esi-workspace) .esi-tm-machine__bezel,
+html:has(.esi-workspace) .esi-tm-machine__stage,
+html:has(.esi-workspace) .esi-tm-engine-menu__panel {
+  background: var(--esi-bg) !important;
+  background-image: none !important;
+  box-shadow: none;
+}
+
+html:has(.esi-workspace) .esi-tm-machine {
+  border-color: var(--esi-border);
+}
+
+html:has(.esi-workspace) .esi-tm-machine__bezel-head,
+html:has(.esi-workspace) .esi-tm-machine__bezel-foot {
+  border-color: var(--esi-border);
+  background: var(--esi-bg);
+}
+
+html:has(.esi-workspace) .esi-tm-machine__bezel-vault,
+html:has(.esi-workspace) .esi-tm-machine__bezel-ver,
+html:has(.esi-workspace) .esi-tm-machine__bezel-now,
+html:has(.esi-workspace) .esi-tm-engine-menu__trigger {
+  color: var(--esi-text);
+}
+
+html:has(.esi-workspace) .esi-tm-scrubber__track,
+html:has(.esi-workspace) .esi-tm-scrubber__fill {
+  background: var(--esi-border);
+  background-image: none;
+}
+
+html:has(.esi-workspace) .esi-tm-scrubber__thumb {
+  background: var(--esi-text);
+  box-shadow: none;
+}
+
+html:has(.esi-workspace) .esi-pricing-layout--billing {
+  --esi-pricing-card: var(--esi-bg);
+  --esi-pricing-card-border: var(--esi-border);
+  --esi-pricing-cycle-bg: var(--esi-bg);
+  --esi-pricing-cycle-border: var(--esi-border);
+  --esi-pricing-cycle-active: var(--esi-bg);
+  --esi-pricing-muted: var(--esi-text-muted);
+}
+
+html:has(.esi-workspace) .esi-pricing__card {
+  box-shadow: none;
+  background: var(--esi-bg);
+  border-color: var(--esi-border);
+}
+
+html:has(.esi-workspace) .esi-pricing__card--featured,
+html:has(.esi-workspace) .esi-pricing__card--active {
+  box-shadow: none;
+}
+
+html:has(.esi-workspace) .esi-pricing__tabs {
+  background: var(--esi-bg);
+  border-color: var(--esi-border);
+}
+
+html:has(.esi-workspace) .esi-pricing__tab.is-active {
+  background: var(--esi-bg);
+  color: var(--esi-text);
+  box-shadow: inset 0 -2px 0 var(--esi-text);
+}
+
+html:has(.esi-workspace) .esi-pricing__billing-notice {
+  border-color: var(--esi-border);
+  background: color-mix(in srgb, var(--esi-text) 5%, transparent);
+  color: var(--esi-text);
+}
+
+/* Billing panel soft edges inside the time-machine workspace */
+html:has(.esi-workspace) .esi-billing-panel__shell,
+html:has(.esi-workspace) .esi-billing-panel__cycle,
+html:has(.esi-workspace) .esi-billing-panel__tabs,
+html:has(.esi-workspace) .esi-billing-panel__rail-item,
+html:has(.esi-workspace) .esi-billing-panel__tab,
+html:has(.esi-workspace) .esi-billing-panel__cta,
+html:has(.esi-workspace) .esi-billing-panel .esi-pricing__cta,
+html:has(.esi-workspace) .esi-billing-panel .esi-pricing__billing-notice {
+  border-radius: var(--esi-workspace-radius-sm);
+}
+
+html:has(.esi-workspace) .esi-billing-panel__shell {
+  border-radius: var(--esi-workspace-radius-lg);
+}
+
+html:has(.esi-workspace) .esi-billing-panel__rail {
+  background: color-mix(in srgb, var(--esi-text) 4%, var(--esi-bg));
+}
+
+/* ─── Studio / time machine (light workspace) ─── */
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-opening {
+  border-color: var(--esi-border);
+  border-radius: var(--esi-workspace-radius-lg);
+}
+
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-opening__title,
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-opening__path-label,
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-cockpit__title {
+  color: var(--esi-text);
+}
+
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-opening__subtitle,
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-opening__tagline,
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-opening__hint,
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-studio__eyebrow {
+  color: var(--esi-text-muted);
+}
+
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-opening__path > li {
+  border-color: var(--esi-border);
+  background: var(--esi-bg);
+  border-radius: var(--esi-workspace-radius-sm);
+  opacity: 0.82;
+}
+
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-opening__path > li.is-active {
+  opacity: 1;
+  border-color: var(--esi-text);
+}
+
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-opening__path > li.is-done {
+  opacity: 0.88;
+}
+
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-opening__tertiary:hover {
+  color: var(--esi-text);
+}
+
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-engine-menu--opening .esi-tm-engine-menu__trigger {
+  border-color: var(--esi-border);
+  background: var(--esi-bg);
+  color: var(--esi-text);
+  border-radius: var(--esi-workspace-radius-sm);
+  box-shadow: none;
+}
+
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-engine-menu--opening .esi-tm-engine-menu__trigger:hover:not(:disabled),
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-engine-menu--opening .esi-tm-engine-menu__trigger[aria-expanded="true"] {
+  border-color: var(--esi-text);
+  background: var(--esi-bg);
+  box-shadow: none;
+}
+
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-engine-menu--opening .esi-tm-engine-menu__chevron {
+  color: var(--esi-text-muted);
+}
+
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-engine-menu--opening .esi-tm-engine-menu__tag,
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-engine-menu--opening .esi-tm-engine-menu__off {
+  color: var(--esi-text-muted);
+}
+
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-engine-menu--opening .esi-tm-engine-menu__off {
+  border-color: var(--esi-border);
+}
+
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-engine-menu--opening .esi-tm-engine-menu__pulse {
+  border-color: var(--esi-border);
+  background: var(--esi-bg);
+}
+
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-studio-secondary {
+  border-top-color: var(--esi-border);
+}
+
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-studio-secondary__drawer {
+  border-color: var(--esi-border);
+  background: var(--esi-bg);
+  border-radius: var(--esi-workspace-radius-lg);
+}
+
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-workspace-section__link {
+  border-bottom-color: var(--esi-border);
+}
+
+/* ─── Workspace canvas: force token-based copy (fixes legacy dark ink) ─── */
+
+html:has(.esi-workspace) .esi-workspace__canvas,
+html:has(.esi-workspace) .esi-workspace-hero,
+html:has(.esi-workspace) .esi-workspace-hero__lede,
+html:has(.esi-workspace) .esi-studio__eyebrow,
+html:has(.esi-workspace) .esi-studio__title,
+html:has(.esi-workspace) .esi-studio__lede {
+  color: inherit;
+}
+
+html:has(.esi-workspace) .esi-workspace-hero__display,
+html:has(.esi-workspace) .esi-studio__title,
+html:has(.esi-workspace) .esi-pulse__metric,
+html:has(.esi-workspace) .esi-pulse__momentum-line,
+html:has(.esi-workspace) .esi-pulse__streak-value,
+html:has(.esi-workspace) .esi-profile-dual__title,
+html:has(.esi-workspace) .esi-profile-dual__handle,
+html:has(.esi-workspace) .esi-profile-dual__name,
+html:has(.esi-workspace) .esi-profile-dual__badge,
+html:has(.esi-workspace) .esi-feed__handle,
+html:has(.esi-workspace) .esi-pricing__card-title,
+html:has(.esi-workspace) .esi-pricing-layout .esi-landing__pricing-title,
+html:has(.esi-workspace) .esi-tm-cockpit__title,
+html:has(.esi-workspace) .esi-tm-opening__title,
+html:has(.esi-workspace) .esi-tm-machine__moment-title,
+html:has(.esi-workspace) .esi-tm-machine__bezel-vault,
+html:has(.esi-workspace) .esi-tm-machine__bezel-ver,
+html:has(.esi-workspace) .esi-tm-machine__bezel-now {
+  color: var(--esi-text);
+}
+
+html:has(.esi-workspace) .esi-workspace-hero__lede,
+html:has(.esi-workspace) .esi-studio__lede,
+html:has(.esi-workspace) .esi-studio__eyebrow,
+html:has(.esi-workspace) .esi-pulse__eyebrow,
+html:has(.esi-workspace) .esi-pulse__sub,
+html:has(.esi-workspace) .esi-pulse__streak-label,
+html:has(.esi-workspace) .esi-pulse__streak-note,
+html:has(.esi-workspace) .esi-pulse__streak-copy,
+html:has(.esi-workspace) .esi-profile-dual__sub,
+html:has(.esi-workspace) .esi-profile-dual__line,
+html:has(.esi-workspace) .esi-profile-dual__bio,
+html:has(.esi-workspace) .esi-profile-dual__hint,
+html:has(.esi-workspace) .esi-profile-dual__card-links a,
+html:has(.esi-workspace) .esi-pricing__price,
+html:has(.esi-workspace) .esi-pricing__features li,
+html:has(.esi-workspace) .esi-pricing__includes,
+html:has(.esi-workspace) .esi-pricing__tab,
+html:has(.esi-workspace) .esi-pricing__cycle-btn,
+html:has(.esi-workspace) .esi-pricing__billing-footnote,
+html:has(.esi-workspace) .esi-pricing__check,
+html:has(.esi-workspace) .esi-tm-cockpit__lede,
+html:has(.esi-workspace) .esi-tm-opening__subtitle,
+html:has(.esi-workspace) .esi-tm-opening__tagline,
+html:has(.esi-workspace) .esi-tm-opening__hint {
+  color: var(--esi-text-muted);
+}
+
+html:has(.esi-workspace) .esi-pricing__tab.is-active,
+html:has(.esi-workspace) .esi-pricing__cycle-btn.is-active,
+html:has(.esi-workspace) .esi-pulse__tab.is-active,
+html:has(.esi-workspace) .esi-pulse__range.is-active {
+  color: var(--esi-text);
+}
+
+html:has(.esi-workspace) .esi-profile-dual__card-links a:hover,
+html:has(.esi-workspace) .esi-studio-chronicle__vault-title a:hover {
+  color: var(--esi-text);
+}
+
+/* ─── Pulse (activity) ─── */
+
+html:has(.esi-workspace) .esi-pulse,
+html:has(.esi-workspace) .esi-pulse__streak-card,
+html:has(.esi-workspace) .esi-pulse__momentum-canvas,
+html:has(.esi-workspace) .esi-pulse__momentum-actions {
+  border-color: var(--esi-border);
+  background: var(--esi-bg);
+  border-radius: var(--esi-workspace-radius-lg);
+  box-shadow: none;
+}
+
+html:has(.esi-workspace) .esi-pulse__tabs {
+  border-radius: var(--esi-workspace-radius-sm);
+  background: var(--esi-bg);
+  border-color: var(--esi-border);
+}
+
+html:has(.esi-workspace) .esi-pulse__tab {
+  border-radius: var(--esi-workspace-radius-sm);
+}
+
+html:has(.esi-workspace) .esi-pulse__tab.is-active {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+}
+
+html:has(.esi-workspace) .esi-pulse__share {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+  border-radius: var(--esi-workspace-radius-sm);
+}
+
+html:has(.esi-workspace) .esi-pulse__range.is-active {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+  border: 1px solid var(--esi-accent);
+  border-radius: var(--esi-workspace-radius-sm);
+}
+
+html:has(.esi-workspace) .esi-pulse__tab {
+  color: var(--esi-text-muted);
+}
+
+html:has(.esi-workspace) .esi-pulse__range,
+html:has(.esi-workspace) .esi-pulse__range:not(.is-active) {
+  color: var(--esi-text-muted);
+  border-radius: var(--esi-workspace-radius-sm);
+}
+
+html:has(.esi-workspace) .esi-activity-stats {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--esi-border);
+}
+
+html:has(.esi-workspace) .esi-activity-stats__item p:first-child {
+  color: var(--esi-text-muted);
+}
+
+html:has(.esi-workspace) .esi-activity-stats__item p:last-child {
+  color: var(--esi-text);
+}
+
+html:has(.esi-workspace) .esi-activity-heatmap__header,
+html:has(.esi-workspace) .esi-activity-heatmap__y,
+html:has(.esi-workspace) .esi-activity-heatmap__legend {
+  color: var(--esi-text-muted);
+}
+
+html:has(.esi-workspace) .esi-activity-cell--none {
+  background: var(--esi-heat-empty);
+  box-shadow: inset 0 0 0 1px var(--esi-heat-empty-ring);
+}
+
+html:has(.esi-workspace) .esi-activity-cell--filled {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--esi-text) 8%, transparent);
+}
+
+html:has(.esi-workspace) .esi-pulse__copied {
+  font-size: 0.76rem;
+  color: var(--esi-text-muted);
+}
+
+/* Stats divider visible when --esi-border is transparent */
+html:has(.esi-workspace) .esi-activity-stats {
+  border-top-color: var(--esi-border-subtle);
+}
+
+/* ─── Profile / settings dual cards ─── */
+
+html:has(.esi-workspace) .esi-profile-dual__card {
+  border-radius: var(--esi-workspace-radius-lg);
+  border-color: var(--esi-border);
+  background: var(--esi-bg);
+}
+
+html:has(.esi-workspace) .esi-profile-dual__card--public,
+html:has(.esi-workspace) .esi-profile-dual__card--private {
+  border-color: var(--esi-border);
+  background: var(--esi-bg);
+}
+
+html:has(.esi-workspace) .esi-profile-dual__card-head {
+  border-bottom-color: var(--esi-border);
+}
+
+html:has(.esi-workspace) .esi-profile-settings__field input,
+html:has(.esi-workspace) .esi-profile-settings__field textarea,
+html:has(.esi-workspace) .esi-profile-settings__field select {
+  border-color: var(--esi-border);
+  background: var(--esi-bg);
+  color: var(--esi-text);
+  border-radius: var(--esi-workspace-radius-sm);
+}
+
+/* ─── Billing / pricing grid in workspace ─── */
+
+html:has(.esi-workspace) .esi-pricing-layout {
+  background: var(--esi-bg);
+  color: var(--esi-text);
+}
+
+html:has(.esi-workspace) .esi-pricing__cycle {
+  border-radius: var(--esi-workspace-radius-sm);
+}
+
+html:has(.esi-workspace) .esi-pricing__cycle-btn.is-active {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+}
+
+html:has(.esi-workspace) .esi-pricing__cta {
+  border-radius: var(--esi-workspace-radius-sm);
+  border-color: var(--esi-border);
+  color: var(--esi-text);
+  background: var(--esi-bg);
+}
+
+html:has(.esi-workspace) .esi-pricing__cta--primary {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+  border-color: var(--esi-accent);
+}
+
+html:has(.esi-workspace) .esi-pricing__cta--primary:hover {
+  background: var(--esi-accent-hover);
+  border-color: var(--esi-accent-hover);
+}
+
+/* ─── Time machine (both themes token overrides for legacy rgba ink) ─── */
+
+html:has(.esi-workspace) .esi-tm-opening {
+  border-color: var(--esi-border);
+  border-radius: var(--esi-workspace-radius-lg);
+  background: var(--esi-bg);
+}
+
+html:has(.esi-workspace) .esi-tm-opening__path > li {
+  border-color: var(--esi-border);
+  background: var(--esi-bg);
+  border-radius: var(--esi-workspace-radius-sm);
+}
+
+html:has(.esi-workspace) .esi-tm-opening__path > li.is-active {
+  border-color: var(--esi-text);
+}
+
+html:has(.esi-workspace) .esi-tm-engine-menu__trigger,
+html:has(.esi-workspace) .esi-tm-engine-menu--inline {
+  border-color: var(--esi-border);
+  background: var(--esi-bg);
+  color: var(--esi-text);
+  border-radius: var(--esi-workspace-radius-sm);
+  box-shadow: none;
+}
+
+html:has(.esi-workspace) .esi-tm-engine-menu__trigger:hover:not(:disabled),
+html:has(.esi-workspace) .esi-tm-engine-menu__trigger[aria-expanded="true"] {
+  border-color: var(--esi-text);
+  background: var(--esi-bg);
+  box-shadow: none;
+}
+
+html:has(.esi-workspace) .esi-tm-engine-menu__chevron,
+html:has(.esi-workspace) .esi-tm-engine-menu__tag,
+html:has(.esi-workspace) .esi-tm-engine-menu__off {
+  color: var(--esi-text-muted);
+}
+
+html:has(.esi-workspace) .esi-tm-engine-menu__pulse,
+html:has(.esi-workspace) .esi-tm-engine-menu__off {
+  border-color: var(--esi-border);
+  background: var(--esi-bg);
+}
+
+html:has(.esi-workspace) .esi-tm-machine__bezel,
+html:has(.esi-workspace) .esi-tm-machine__screen,
+html:has(.esi-workspace) .esi-tm-machine__filmstrip,
+html:has(.esi-workspace) .esi-tm-machine__controls,
+html:has(.esi-workspace) .esi-tm-scrub__rail {
+  border-color: var(--esi-border);
+  background: var(--esi-bg);
+}
+
+html:has(.esi-workspace) .esi-tm-machine__bezel-now {
+  border-color: var(--esi-border);
+  background: var(--esi-bg);
+  color: var(--esi-text);
+}
+
+html:has(.esi-workspace) .esi-tm-scrub__fill {
+  background: var(--esi-text);
+}
+
+html:has(.esi-workspace) .esi-tm-scrub__thumb,
+html:has(.esi-workspace) .esi-tm-scrub__node-core {
+  background: var(--esi-text);
+  box-shadow: none;
+}
+
+html:has(.esi-workspace) .esi-studio-secondary,
+html:has(.esi-workspace) .esi-studio-secondary__drawer {
+  border-color: var(--esi-border);
+  background: var(--esi-bg);
+  border-radius: var(--esi-workspace-radius-lg);
+}
+
+html:has(.esi-workspace) .esi-workspace-vault-card__dot {
+  background: color-mix(in srgb, var(--esi-text) 28%, transparent);
+}
+
+/* ─── Admin console (/admin) ─── */
+
+html:has(.esi-workspace) .esi-admin,
+html:has(.esi-workspace) .esi-admin__title,
+html:has(.esi-workspace) .esi-admin-stat__value,
+html:has(.esi-workspace) .esi-admin__panel-title,
+html:has(.esi-workspace) .esi-admin-beta-table th,
+html:has(.esi-workspace) .esi-admin-beta-table td {
+  color: var(--esi-text);
+}
+
+html:has(.esi-workspace) .esi-admin__eyebrow,
+html:has(.esi-workspace) .esi-admin__lede,
+html:has(.esi-workspace) .esi-admin-stat__label,
+html:has(.esi-workspace) .esi-admin-stat__hint,
+html:has(.esi-workspace) .esi-admin__panel-note,
+html:has(.esi-workspace) .esi-admin__empty,
+html:has(.esi-workspace) .esi-admin__status,
+html:has(.esi-workspace) .esi-admin__whoami,
+html:has(.esi-workspace) .esi-admin-beta-table code {
+  color: var(--esi-text-muted);
+}
+
+html:has(.esi-workspace) .esi-admin-stat,
+html:has(.esi-workspace) .esi-admin__panel,
+html:has(.esi-workspace) .esi-admin__tabs,
+html:has(.esi-workspace) .esi-admin-beta-table th,
+html:has(.esi-workspace) .esi-admin-beta-table td {
+  border-color: var(--esi-border);
+  background: var(--esi-bg);
+  border-radius: var(--esi-workspace-radius-sm);
+}
+
+html:has(.esi-workspace) .esi-admin__tab.is-active {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+}
+
+html:has(.esi-workspace) .esi-pricing__card--current,
+html:has(.esi-workspace) .esi-pricing__card--active {
+  border-color: var(--esi-border);
+  box-shadow: none;
+}
+
+html:has(.esi-workspace) .esi-pricing__plan-badge--active {
+  border-color: var(--esi-border);
+  color: var(--esi-text);
+}
+
+/* ─── Universe soft shells (lounge, admin, feed, chronicle) ─── */
+html:has(.esi-workspace) .esi-beta-slack,
+html:has(.esi-workspace) .esi-beta-lounge__panel,
+html:has(.esi-workspace) .esi-admin__panel,
+html:has(.esi-workspace) .esi-admin__tabs,
+html:has(.esi-workspace) .esi-feed__composer,
+html:has(.esi-workspace) .esi-feed__card,
+html:has(.esi-workspace) .esi-studio-chronicle__vault,
+html:has(.esi-workspace) .esi-studio-chronicle__empty,
+html:has(.esi-workspace) .esi-portfolio__stats,
+html:has(.esi-workspace) .esi-tm-machine,
+html:has(.esi-workspace) .esi-tm-machine__bezel,
+html:has(.esi-workspace) .esi-tm-machine__screen {
+  border-radius: var(--esi-workspace-radius-lg);
+}
+
+html:has(.esi-workspace) .esi-beta-slack__channel,
+html:has(.esi-workspace) .esi-beta-slack__composer,
+html:has(.esi-workspace) .esi-beta-slack__btn,
+html:has(.esi-workspace) .esi-beta-lounge__btn,
+html:has(.esi-workspace) .esi-beta-lounge__tab,
+html:has(.esi-workspace) .esi-admin__tab,
+html:has(.esi-workspace) .esi-feed__tabs,
+html:has(.esi-workspace) .esi-feed__tab,
+html:has(.esi-workspace) .esi-portfolio__tabs,
+html:has(.esi-workspace) .esi-workspace__mode,
+html:has(.esi-workspace) .esi-workspace__rail-link,
+html:has(.esi-workspace) .esi-tm-engine-menu__trigger,
+html:has(.esi-workspace) .esi-tm-engine-menu__option,
+html:has(.esi-workspace) .esi-profile-settings__field input,
+html:has(.esi-workspace) .esi-profile-settings__field textarea,
+html:has(.esi-workspace) .esi-chat-alerts__btn {
+  border-radius: var(--esi-workspace-radius-sm);
+}
+
+html:has(.esi-workspace) .esi-beta-slack__sidebar {
+  background: color-mix(in srgb, var(--esi-text) 4%, var(--esi-bg));
+}
+
+html:has(.esi-workspace) .esi-chat-alerts__btn.is-on {
+  border-color: var(--esi-border);
+  background: color-mix(in srgb, var(--esi-text) 8%, var(--esi-bg));
+  color: var(--esi-text);
+}
+
+html:has(.esi-workspace) .esi-studio-chronicle__current {
+  color: var(--esi-text);
+  background: color-mix(in srgb, var(--esi-text) 10%, transparent);
+  border-color: var(--esi-border);
+}
+
+html:has(.esi-workspace) .esi-admin__whoami-dot,
+html:has(.esi-workspace) .esi-admin__status-dot {
+  background: var(--esi-text);
+}
+
+/* ─── No-boundary pass shade over hairlines ─── */
+html:has(.esi-workspace) .esi-workspace__rail,
+html:has(.esi-workspace) .esi-workspace__header,
+html:has(.esi-workspace) .esi-beta-slack,
+html:has(.esi-workspace) .esi-beta-slack__sidebar,
+html:has(.esi-workspace) .esi-beta-slack__workspace,
+html:has(.esi-workspace) .esi-billing-panel__shell,
+html:has(.esi-workspace) .esi-billing-panel__rail,
+html:has(.esi-workspace) .esi-billing-panel__section,
+html:has(.esi-workspace) .esi-workspace-vault-card,
+html:has(.esi-workspace) .esi-profile-dual__card,
+html:has(.esi-workspace) .esi-pulse,
+html:has(.esi-workspace) .esi-pulse__streak-card,
+html:has(.esi-workspace) .esi-admin__panel,
+html:has(.esi-workspace) .esi-admin__tabs,
+html:has(.esi-workspace) .esi-tm-opening,
+html:has(.esi-workspace) .esi-feed__card,
+html:has(.esi-workspace) .esi-feed__composer {
+  border-color: transparent;
+}
+
+html:has(.esi-workspace) .esi-workspace,
+html:has(.esi-workspace) .esi-workspace__main,
+html:has(.esi-workspace) .esi-workspace__canvas {
+  font-family: var(--esi-font-sans);
+  letter-spacing: -0.01em;
+}
+
+html:has(.esi-workspace) .esi-workspace__header-title,
+html:has(.esi-workspace) .esi-tm-opening__title,
+html:has(.esi-workspace) .esi-billing-panel__plan-title,
+html:has(.esi-workspace) .esi-profile-dual__card h2,
+html:has(.esi-workspace) .esi-admin__title {
+  font-family: var(--esi-font-sans);
+  font-weight: 600;
+  letter-spacing: -0.022em;
+}
+

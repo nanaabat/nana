@@ -1,7 +1,7 @@
-# Esi Desktop — legacy UI reference (documentation only)
+# Esi Desktop legacy UI reference (documentation only)
 
 **Purpose:** Preserve **what we know** about the **deleted** Esi Desktop UI so a future build can match it **without** relying on lost source code.  
-**Stage:** Documentation only — not shipped UI.  
+**Stage:** Documentation only not shipped UI.  
 **Index:** Listed under **Legacy UI** in [`esi-desktop-index.md`](./esi-desktop-index.md).  
 **Companion:** [`esi-desktop-ui-parity-plan.md`](./esi-desktop-ui-parity-plan.md) (how to implement against this reference).
 
@@ -11,10 +11,10 @@
 
 | Location | Status |
 |----------|--------|
-| **Git repo (current tree)** | The **old desktop app source** was **removed on purpose** — there is **no** canonical UI source or Storybook in the repo today. |
+| **Git repo (current tree)** | The **old desktop app source** was **removed on purpose** there is **no** canonical UI source or Storybook in the repo today. |
 | **Earlier “documentation”** | There was **no separate doc file** checked in that captured the full legacy UI before deletion (if something existed elsewhere, it was not in `new/esi/docs/`). |
 | **This file + parity plan** | From **2026-03** onward, these two docs are the **intentional** place to record legacy UI facts for the team. |
-| **Installed Windows build** | A **local** reference remains under **`C:\Program Files\Esi Desktop\`** (or equivalent) until uninstalled — see below. |
+| **Installed Windows build** | A **local** reference remains under **`C:\Program Files\Esi Desktop\`** (or equivalent) until uninstalled see below. |
 
 **Important:** Vite production builds **hash** asset filenames (`index-BBcYau-3.css` is an example from one install; your machine may show a **different** hash after another release). Always copy **`assets/index-*.css`** (the large file) from **your** install.
 
@@ -25,7 +25,7 @@
 - **Bundler:** Vite-style `index.html` + hashed chunks.
 - **UI framework:** **React** (production bundle exposes JSX runtime).
 - **Entry:** `index.html` → `<div id="root"></div>` + `type="module"` script.
-- **CSP (legacy):** `connect-src` included `http://localhost:3000` and `https:` (any HTTPS) — a future app should **narrow** this to `esi-test` / `esi-main` origins where possible.
+- **CSP (legacy):** `connect-src` included `http://localhost:3000` and `https:` (any HTTPS) a future app should **narrow** this to `esi-test` / `esi-main` origins where possible.
 
 ---
 
@@ -37,14 +37,14 @@ The **full design system** lives in the **single bundled CSS** next to the JS ch
 
 **Recommended for implementation:**
 
-1. Keep a **copy** of that file in-repo only when you explicitly decide to (e.g. `new/esi/new/desktop/docs/legacy-reference/desktop-ui-v1.css`) — treat as **design reference**, not necessarily long-term runtime.
+1. Keep a **copy** of that file in-repo only when you explicitly decide to (e.g. `new/esi/new/desktop/docs/legacy-reference/desktop-ui-v1.css`) treat as **design reference**, not necessarily long-term runtime.
 2. Or **do not commit** the full file and instead **extract** tokens + layout rules into new `tokens.css` / component styles as you rebuild.
 
 **Building off this file:** New React (or HTML) should either **import the copied CSS as a global layer** (watch for class collisions) or **transcribe** variables and key rules into your own modules.
 
 ---
 
-## 4. Design tokens (`:root`) — excerpt from legacy CSS
+## 4. Design tokens (`:root`) excerpt from legacy CSS
 
 These values are **copied** from the legacy bundle for quick access; the **full** file contains many more rules.
 
@@ -101,7 +101,7 @@ Use the **full** `index-*.css` for exact selectors; this table is a **route map*
 | **Commit bar** | `.commit-workspace-bar__*` | Breadcrumb / file context bar |
 | **Project v2** | `.project-v2`, `.project-v2__composer*`, `.project-v2__tab*`, `.project-v2__timeline-visual`, `__timeline-dot--now` | Project home, tabs, composer, **NOW** timeline |
 
-**Behavior** (what each button *did*) is only fully recoverable from the **minified JS** or from **product spec** — this doc captures **look & structure**, not business logic.
+**Behavior** (what each button *did*) is only fully recoverable from the **minified JS** or from **product spec** this doc captures **look & structure**, not business logic.
 
 ---
 

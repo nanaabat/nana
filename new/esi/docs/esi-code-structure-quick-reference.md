@@ -95,7 +95,7 @@ config/       â†’ env.ts only. All env through here.
 | New payments (not Stripe) | `lib/billing/*`, `config/env.ts` | plan constants, UI |
 | New auth provider | `lib/auth/*`, login UI, callback | â€œget userâ€ contract, API auth checks |
 | New UI framework | `app/`, `components/` | lib, types, config, API |
-| **Desktop client (Electron)** | Separate repo | **Spec hub:** `docs/esi-desktop-index.md` — do not assume `/api/desktop/*` exists until re-implemented |
+| **Desktop client (Electron)** | Separate repo | **Spec hub:** `docs/esi-desktop-index.md` do not assume `/api/desktop/*` exists until re-implemented |
 | **Crashes, feedback, usage (MVP)** | Web + desktop instrumentation, optional `app/api/*` | `docs/esi-mvp-feedback-usage-and-observability.md` |
 | **Environments (test vs main, web + desktop)** | Hostnames, CI envs, Supabase projects | `docs/esi-environments-test-vs-main.md` |
 

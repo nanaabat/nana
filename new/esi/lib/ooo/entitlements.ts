@@ -64,7 +64,7 @@ export function applyAccountOverrideToCeiling(
 
 /**
  * Effective modules for an authenticated user (API + SSR).
- * Use `userId: null` for unauthenticated contexts — returns deployment ceiling only.
+ * Use `userId: null` for unauthenticated contexts returns deployment ceiling only.
  */
 export async function getEffectiveOOOEntitlements(
   userId: string | null
@@ -100,7 +100,7 @@ export async function getEffectiveOOOEntitlements(
   return { modules, bundle_hint, source };
 }
 
-/** @deprecated Use getEffectiveOOOEntitlements — synchronous path is ceiling-only (no DB). */
+/** @deprecated Use getEffectiveOOOEntitlements synchronous path is ceiling-only (no DB). */
 export function getOOOEntitlements(): OOOEntitlementsPayload {
   const { modules, ceiling_source } = getDeploymentCeilingModules();
   return {

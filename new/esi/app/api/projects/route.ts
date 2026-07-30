@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
-import { createProject, listProjectsForUser, DESCRIPTION_MAX_WORDS } from "@/lib/db/projects";
+import {
+  createProject,
+  listAccessibleProjectsForUser,
+  DESCRIPTION_MAX_WORDS,
+} from "@/lib/db/projects";
 import {
   isProjectsSchemaRelatedError,
   projectsSchemaErrorUserMessage,
@@ -16,8 +20,8 @@ export async function GET(request: Request) {
   }
 
   try {
-    const projects = await listProjectsForUser(user.id);
-    console.log(`[API /projects GET] Found ${projects.length} projects for user ${user.id}`);
+    const projects = await listAccessibleProjectsForUser(user.id);
+    console.log(`[API /projects GET] Found ${projects.length} accessible projects for user ${user.id}`);
     return NextResponse.json(projects);
   } catch (e) {
     const raw = e instanceof Error ? e.message : "Failed to list projects";

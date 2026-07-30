@@ -1,0 +1,339 @@
+import { buildPublicPortfolioFeed } from "@/lib/portfolio/build-public-feed";
+import type { ExploreFeedItem } from "@/lib/portfolio/explore-feed";
+import {
+  listPublicMomentsForUser,
+  listPublicProjectsForUser,
+  filterMomentsForViewer,
+} from "@/lib/db/profiles";
+import { countCommentsForMoments } from "@/lib/db/ii1-comments";
+import { countEngagementForTargets, listRecentLikesFromFollowing } from "@/lib/db/ii1-engagement";
+import { listRecentPublicReposts } from "@/lib/db/ii1-reposts";
+import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import { buildViewerAuthorStates, getViewerEdgeState } from "@/lib/db/social-edges";
+import { likeFeedItemId, parseRepostFeedItemId, repostFeedItemId } from "@/lib/social/repost-rules";
+import { shapeExploreFeedForViewer, type ShapedExploreItem } from "@/lib/social/relationship-feed";
+import type { MomentKind, MomentMediaKind } from "@/types/profile";
+
+function isMissingTable(message: string): boolean {
+  return /esi_profiles|esi_profile_moments|relation|does not exist/i.test(message);
+}
+
+type AuthorRow = {
+  user_id: string;
+  handle: string;
+  display_name: string;
+  avatar_url: string | null;
+};
+
+/** Resolve real moment id from synthetic repost:/like: feed ids. */
+export function realMomentId(feedId: string): string {
+  const repost = parseRepostFeedItemId(feedId);
+  if (repost) return repost.targetId;
+  if (feedId.startsWith("like:")) {
+    const rest = feedId.slice("like:".length);
+    const colon = rest.indexOf(":");
+    if (colon > 0) return rest.slice(colon + 1);
+  }
+  return feedId;
+}
+
+async function attachEngagementCounts(items: ExploreFeedItem[]): Promise<ExploreFeedItem[]> {
+  if (items.length === 0) return items;
+
+  const targetIds = [...new Set(items.map((item) => realMomentId(item.id)))];
+  const [countsMap, commentsMap] = await Promise.all([
+    countEngagementForTargets(targetIds),
+    countCommentsForMoments(targetIds),
+  ]);
+
+  const admin = createSupabaseServiceRoleClient();
+  const projectIds = [...new Set(items.map((i) => i.projectId).filter(Boolean))] as string[];
+  const forkByProject = new Map<string, number>();
+
+  if (admin && projectIds.length > 0) {
+    const { data, error } = await admin.from("projects").select("id, fork_count").in("id", projectIds);
+    if (!error) {
+      for (const row of data ?? []) {
+        forkByProject.set(
+          String(row.id),
+          typeof row.fork_count === "number" ? row.fork_count : Number(row.fork_count ?? 0),
+        );
+      }
+    }
+  }
+
+  return items.map((item) => {
+    const targetId = realMomentId(item.id);
+    const c = countsMap.get(targetId) ?? { likes: 0, saves: 0, reposts: 0, forks: 0 };
+    const forks = item.projectId ? forkByProject.get(item.projectId) ?? c.forks : c.forks;
+    return {
+      ...item,
+      likes: c.likes,
+      saves: c.saves,
+      reposts: c.reposts,
+      forks,
+      comments: commentsMap.get(targetId) ?? 0,
+    };
+  });
+}
+
+/**
+ * Cross-designer public feed.
+ * Prefer recent public moments (so new posts appear immediately), then merge
+ * public projects from those authors + recently active profiles.
+ */
+export async function listExploreFeedItems(
+  limit = 64,
+  opts?: { viewerUserId?: string | null },
+): Promise<ShapedExploreItem[]> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [];
+
+  try {
+    const authorById = new Map<string, AuthorRow>();
+
+    const { data: recentMoments, error: momentsError } = await admin
+      .from("esi_profile_moments")
+      .select("user_id, created_at, visibility")
+      .in("visibility", ["public", "followers", "friends"])
+      .order("created_at", { ascending: false })
+      .limit(Math.min(120, Math.max(limit * 3, 48)));
+
+    if (momentsError && !isMissingTable(momentsError.message)) {
+      console.error("[listExploreFeedItems] moments", momentsError.message);
+    }
+
+    const momentUserIds = [
+      ...new Set((recentMoments ?? []).map((m) => String(m.user_id))),
+    ].slice(0, 40);
+
+    if (momentUserIds.length > 0) {
+      const { data: momentAuthors, error: authorError } = await admin
+        .from("esi_profiles")
+        .select("user_id, handle, display_name, avatar_url")
+        .in("user_id", momentUserIds)
+        .eq("onboarding_complete", true);
+
+      if (authorError && !isMissingTable(authorError.message)) {
+        console.error("[listExploreFeedItems] authors", authorError.message);
+      }
+      for (const row of momentAuthors ?? []) {
+        authorById.set(String(row.user_id), {
+          user_id: String(row.user_id),
+          handle: String(row.handle),
+          display_name: String(row.display_name),
+          avatar_url: row.avatar_url != null ? String(row.avatar_url) : null,
+        });
+      }
+    }
+
+    if (authorById.size < 24) {
+      const { data: profiles, error } = await admin
+        .from("esi_profiles")
+        .select("user_id, handle, display_name, avatar_url")
+        .eq("onboarding_complete", true)
+        .order("updated_at", { ascending: false })
+        .limit(24);
+
+      if (error) {
+        if (isMissingTable(error.message)) return [];
+        console.error("[listExploreFeedItems]", error.message);
+      } else {
+        for (const row of profiles ?? []) {
+          const id = String(row.user_id);
+          if (!authorById.has(id)) {
+            authorById.set(id, {
+              user_id: id,
+              handle: String(row.handle),
+              display_name: String(row.display_name),
+              avatar_url: row.avatar_url != null ? String(row.avatar_url) : null,
+            });
+          }
+        }
+      }
+    }
+
+    const authors = [...authorById.values()];
+    if (authors.length === 0) return [];
+
+    const items: ExploreFeedItem[] = [];
+
+    await Promise.all(
+      authors.map(async (row) => {
+        const userId = row.user_id;
+        const author = {
+          handle: row.handle,
+          displayName: row.display_name,
+          avatarUrl: row.avatar_url ?? undefined,
+        };
+
+        const [momentsRaw, projects] = await Promise.all([
+          listPublicMomentsForUser(userId),
+          listPublicProjectsForUser(userId),
+        ]);
+
+        let viewerFollowing = false;
+        let viewerIsFriend = false;
+        if (opts?.viewerUserId) {
+          if (opts.viewerUserId === userId) {
+            viewerFollowing = true;
+            viewerIsFriend = true;
+          } else {
+            try {
+              const state = await getViewerEdgeState(opts.viewerUserId, userId);
+              viewerFollowing = state.following;
+              viewerIsFriend = state.stance === "friend";
+            } catch {
+              /* social table missing */
+            }
+          }
+        }
+
+        const moments = filterMomentsForViewer(momentsRaw, {
+          ownerUserId: userId,
+          viewerUserId: opts?.viewerUserId ?? null,
+          viewerFollowing,
+          viewerIsFriend,
+        });
+
+        const feed = buildPublicPortfolioFeed(moments, projects);
+        for (const moment of feed) {
+          items.push({ ...moment, author });
+        }
+      }),
+    );
+
+    try {
+      const reposts = await listRecentPublicReposts(Math.min(40, limit));
+      for (const r of reposts) {
+        const kind = (["media", "project", "live", "behind"] as MomentKind[]).includes(
+          r.moment.kind as MomentKind,
+        )
+          ? (r.moment.kind as MomentKind)
+          : "media";
+        const mediaKind =
+          r.moment.mediaKind === "video" ? ("video" as MomentMediaKind) : ("photo" as MomentMediaKind);
+        items.push({
+          id: repostFeedItemId(r.userId, r.targetId),
+          kind,
+          visibility: "public",
+          caption: r.moment.caption,
+          createdAt: r.createdAt,
+          mediaUrl: r.moment.mediaUrl,
+          mediaKind: r.moment.mediaUrl ? mediaKind : undefined,
+          projectId: r.moment.projectId,
+          author: {
+            handle: r.handle,
+            displayName: r.displayName,
+            avatarUrl: r.avatarUrl,
+          },
+          repostOfTargetId: r.targetId,
+          originalAuthorHandle: undefined,
+        });
+        if (!authorById.has(r.userId)) {
+          authorById.set(r.userId, {
+            user_id: r.userId,
+            handle: r.handle,
+            display_name: r.displayName,
+            avatar_url: r.avatarUrl ?? null,
+          });
+        }
+      }
+    } catch (err) {
+      console.error("[listExploreFeedItems] reposts", err instanceof Error ? err.message : err);
+    }
+
+    if (opts?.viewerUserId) {
+      try {
+        const followingLikes = await listRecentLikesFromFollowing(
+          opts.viewerUserId,
+          Math.min(40, limit),
+        );
+        for (const l of followingLikes) {
+          const kind = (["media", "project", "live", "behind"] as MomentKind[]).includes(
+            l.moment.kind as MomentKind,
+          )
+            ? (l.moment.kind as MomentKind)
+            : "media";
+          const mediaKind =
+            l.moment.mediaKind === "video" ? ("video" as MomentMediaKind) : ("photo" as MomentMediaKind);
+
+          let originalAuthorHandle: string | undefined;
+          const ownerProfile = authorById.get(l.moment.userId);
+          if (ownerProfile) {
+            originalAuthorHandle = ownerProfile.handle;
+          } else {
+            const { data: ownerRow } = await admin
+              .from("esi_profiles")
+              .select("handle")
+              .eq("user_id", l.moment.userId)
+              .maybeSingle();
+            if (ownerRow?.handle) originalAuthorHandle = String(ownerRow.handle);
+          }
+
+          items.push({
+            id: likeFeedItemId(l.userId, l.targetId),
+            kind,
+            visibility: "public",
+            caption: l.moment.caption,
+            createdAt: l.createdAt,
+            mediaUrl: l.moment.mediaUrl,
+            mediaKind: l.moment.mediaUrl ? mediaKind : undefined,
+            projectId: l.moment.projectId,
+            author: {
+              handle: l.handle,
+              displayName: l.displayName,
+              avatarUrl: l.avatarUrl,
+            },
+            likedOfTargetId: l.targetId,
+            originalAuthorHandle,
+          });
+          if (!authorById.has(l.userId)) {
+            authorById.set(l.userId, {
+              user_id: l.userId,
+              handle: l.handle,
+              display_name: l.displayName,
+              avatar_url: l.avatarUrl ?? null,
+            });
+          }
+        }
+      } catch (err) {
+        console.error("[listExploreFeedItems] following likes", err instanceof Error ? err.message : err);
+      }
+    }
+
+    const mergedAuthors = [...authorById.values()];
+
+    const sorted = items
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, Math.max(limit * 2, limit));
+
+    const withCounts = await attachEngagementCounts(sorted);
+
+    const viewerUserId = opts?.viewerUserId ?? null;
+    if (!viewerUserId) {
+      return withCounts.slice(0, limit).map((item) => ({
+        ...item,
+        viewerRelation: "none" as const,
+        viewerFollowing: false,
+        feedLens: null,
+      }));
+    }
+
+    const authorStates = await buildViewerAuthorStates({
+      viewerUserId,
+      authors: mergedAuthors.map((a) => ({ userId: a.user_id, handle: a.handle })),
+    });
+    const relations = new Map(
+      [...authorStates.entries()].map(([handle, state]) => [handle, state.relation]),
+    );
+    const followingByHandle = new Map(
+      [...authorStates.entries()].map(([handle, state]) => [handle, state.following]),
+    );
+
+    return shapeExploreFeedForViewer(withCounts, relations, followingByHandle).slice(0, limit);
+  } catch (err) {
+    console.error("[listExploreFeedItems]", err instanceof Error ? err.message : err);
+    return [];
+  }
+}

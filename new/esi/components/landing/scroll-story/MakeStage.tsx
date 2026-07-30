@@ -15,11 +15,10 @@ import {
   CAR_SIDE_WHEEL_RX,
   CAR_SIDE_WHEEL_RY,
 } from "@/lib/landing/car-side-profile";
-import { DimensionBridge } from "@/components/landing/scroll-story/DimensionBridge";
-import { Model3DBeat } from "@/components/landing/scroll-story/Model3DBeat";
+import { TM_HUB_FILL, TM_INK_SOLID, tmInk } from "@/lib/theme/svg-ink";
 
 /**
- * One continuous stage — hero spindle extends into CAD grid and full 2D profile.
+ * One continuous stage hero spindle extends into CAD grid and full 2D profile.
  */
 export function MakeStage() {
   const uid = useId().replace(/:/g, "");
@@ -45,8 +44,8 @@ export function MakeStage() {
       <svg className="esi-ss-make-connect" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
         <defs>
           <linearGradient id={`esi-connect-grad-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="var(--esi-signature, #ff5722)" stopOpacity={0.65} />
-            <stop offset="100%" stopColor="var(--esi-signature, #ff5722)" stopOpacity={0.22} />
+            <stop offset="0%" stopColor="var(--esi-ss-accent, #86868b)" stopOpacity={0.65} />
+            <stop offset="100%" stopColor="var(--esi-ss-accent, #86868b)" stopOpacity={0.22} />
           </linearGradient>
         </defs>
         <path
@@ -54,7 +53,7 @@ export function MakeStage() {
           pathLength={1}
           d="M 50 30 C 58 36 58 42 50 47"
           fill="none"
-          stroke="var(--esi-signature, #ff5722)"
+          stroke="var(--esi-ss-accent, #86868b)"
           strokeWidth={2.4}
           strokeLinecap="round"
         />
@@ -96,7 +95,7 @@ export function MakeStage() {
         <svg viewBox="340 230 520 190" className="esi-ss-sketch-svg esi-ss-make-sketch-svg" aria-hidden>
           <defs>
             <linearGradient id={glassId} x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="rgba(255, 255, 255, 0.1)" />
+              <stop offset="0%" stopColor={tmInk(0.1)} />
               <stop offset="100%" stopColor="rgba(10, 12, 18, 0.55)" />
             </linearGradient>
             <filter id={`esi-make-glow-${uid}`}>
@@ -113,7 +112,7 @@ export function MakeStage() {
               pathLength={1}
               d={CAR_CONSTRUCTION_D}
               fill="none"
-              stroke="var(--esi-signature, #ff5722)"
+              stroke="var(--esi-ss-accent, #86868b)"
               strokeWidth={2.2}
               strokeLinecap="round"
             />
@@ -122,17 +121,17 @@ export function MakeStage() {
               pathLength={1}
               d={CAR_BASELINE_D}
               fill="none"
-              stroke="var(--esi-signature, #ff5722)"
+              stroke="var(--esi-ss-accent, #86868b)"
               strokeWidth={2.4}
               strokeLinecap="round"
             />
-            <path className="esi-ss-sk-seg esi-ss-sk-seg--roof" pathLength={1} d={CAR_BODY_ROOF_D} fill="none" stroke="#fff" strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round" />
-            <path className="esi-ss-sk-seg esi-ss-sk-seg--body" pathLength={1} d={CAR_BODY_D} fill="none" stroke="#fff" strokeWidth={2.4} strokeLinejoin="round" />
-            <path className="esi-ss-sk-seg esi-ss-sk-seg--glass" pathLength={1} d={CAR_GLASS_D} fill={`url(#${glassId})`} stroke="rgba(255,255,255,0.75)" strokeWidth={1.8} strokeLinejoin="round" />
+            <path className="esi-ss-sk-seg esi-ss-sk-seg--roof" pathLength={1} d={CAR_BODY_ROOF_D} fill="none" stroke={TM_INK_SOLID} strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round" />
+            <path className="esi-ss-sk-seg esi-ss-sk-seg--body" pathLength={1} d={CAR_BODY_D} fill="none" stroke={TM_INK_SOLID} strokeWidth={2.4} strokeLinejoin="round" />
+            <path className="esi-ss-sk-seg esi-ss-sk-seg--glass" pathLength={1} d={CAR_GLASS_D} fill={`url(#${glassId})`} stroke={tmInk(0.75)} strokeWidth={1.8} strokeLinejoin="round" />
             {[CAR_REAR_WHEEL, CAR_FRONT_WHEEL].map((w, i) => (
               <g key={i} className={`esi-ss-sk-wheel esi-ss-sk-wheel--${i}`}>
-                <ellipse cx={w.x} cy={w.y} rx={CAR_SIDE_WHEEL_RX} ry={CAR_SIDE_WHEEL_RY} fill="rgba(6,8,14,0.9)" stroke="#fff" strokeWidth={2} />
-                <circle cx={w.x} cy={w.y} r={4} fill="#fff" />
+                <ellipse cx={w.x} cy={w.y} rx={CAR_SIDE_WHEEL_RX} ry={CAR_SIDE_WHEEL_RY} fill="rgba(6,8,14,0.9)" stroke={TM_INK_SOLID} strokeWidth={2} />
+                <circle cx={w.x} cy={w.y} r={4} fill={TM_HUB_FILL} />
               </g>
             ))}
           </g>
@@ -140,10 +139,8 @@ export function MakeStage() {
         <div className="esi-ss-sketch-legend">
           <span>2D SIDE PROFILE</span>
         </div>
+        <div className="esi-ss-version-badge" aria-hidden />
       </div>
-
-      <Model3DBeat />
-      <DimensionBridge />
     </div>
   );
 }

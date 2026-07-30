@@ -1,0 +1,24 @@
+---
+description: Platform surfaces - web, OOO Core, plugins, growth share one release train
+alwaysApply: true
+---
+
+# Platform surfaces
+
+ESI is one platform, not a website-only repo:
+
+| Surface | Path / host notes |
+|---------|-------------------|
+| Web | `new/esi` - all public and Admin routes |
+| OOO / Echo Core | `ooo/` - **primary** Render: `ooo-esi-test` / `ooo-esi-main` (Starter + `/data` disk, `durable_single`). Fly is secondary/manual. See `lib/config/ooo-hosts.ts`. |
+| Plugins | Rhino / Revit / Illustrator under `ooo/connectors` - bump EchoSetup when shipping Rhino |
+| Growth | Careers, beta, contact-sales, OG - same git train; no social auto-post from CI |
+
+## Rules
+
+- Ship through the same train: staging → main → promote. No field-specific shortcut to tryesi.com.
+- Validate OOO/plugin changes on **ooo-esi-test** (Render) before rolling **ooo-esi-main**.
+- Keep `ESI_OOO_CORE_URL` on the **primary** host for that tier (`lib/config/ooo-hosts.ts`). Never point prod web at test Core.
+- OOO PRs: `.github/workflows/ooo-pr-checks.yml` must pass (`cargo check` + `cargo test`).
+- "Models" = product pages **and** engine/plugins - wrap user-visible model UI in feature rings.
+- Desktop/plugin version bumps belong in the same PR series as the binary/script they advertise.

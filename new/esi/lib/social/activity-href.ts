@@ -1,0 +1,59 @@
+import { getCommentById } from "@/lib/db/ii1-comments";
+import type {
+  SocialNotificationKind,
+  SocialNotificationTargetKind,
+} from "@/lib/db/ii1-notifications";
+
+export function activityHrefForNotification(input: {
+  kind: SocialNotificationKind | string;
+  targetId: string;
+  targetKind: SocialNotificationTargetKind | string;
+  recipientHandle: string;
+  actorHandle?: string;
+  /** Resolved moment id when target was a comment row. */
+  momentId?: string | null;
+}): string {
+  if (input.kind === "message") {
+    const who = input.actorHandle ?? "someone";
+    return `/explore/profile?messages=1&with=${encodeURIComponent(who)}`;
+  }
+  if (input.targetKind === "project" || input.kind === "fork") {
+    return `/projects/${encodeURIComponent(input.targetId)}`;
+  }
+
+  const momentId = (input.momentId || input.targetId).trim();
+  const openComments =
+    input.kind === "comment" ||
+    input.kind === "comment_reply" ||
+    input.kind === "comment_like";
+  const hash = openComments
+    ? `ii1-post-${momentId}:comments`
+    : `ii1-post-${momentId}`;
+  return `/u/${encodeURIComponent(input.recipientHandle)}#${hash}`;
+}
+
+/** Resolve comment-target notifications to their parent moment id. */
+export async function resolveMomentIdsForNotifications(
+  rows: Array<{ targetId: string; targetKind: string }>,
+): Promise<Map<string, string>> {
+  const map = new Map<string, string>();
+  const commentIds = [
+    ...new Set(
+      rows
+        .filter((r) => r.targetKind === "comment")
+        .map((r) => r.targetId.trim())
+        .filter(Boolean),
+    ),
+  ];
+  await Promise.all(
+    commentIds.map(async (id) => {
+      try {
+        const c = await getCommentById(id);
+        if (c?.momentId) map.set(id, c.momentId);
+      } catch {
+        // ignore missing comments
+      }
+    }),
+  );
+  return map;
+}

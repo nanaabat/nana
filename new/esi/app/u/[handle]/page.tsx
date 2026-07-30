@@ -1,35 +1,133 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PublicProfileView } from "@/components/feed/PublicProfileView";
-import { getPublicProfileByHandle } from "@/lib/db/profiles";
 import { getCurrentUser } from "@/lib/auth/session";
-import { navUserPayloadFromUser } from "@/lib/auth/nav-user";
+import {
+  enrichMomentsWithEngagement,
+  listLikedIds,
+  listSavedIds,
+} from "@/lib/db/ii1-engagement";
+import { getPublicPulseSummary } from "@/lib/db/public-pulse";
+import {
+  getProfileByHandle,
+  getProfileByUserId,
+  listPublicMomentsForUser,
+  listProfileProjectsForViewer,
+  filterMomentsForViewer,
+} from "@/lib/db/profiles";
+import { emptySocialCounts, getSocialCountsForUser, getViewerEdgeState } from "@/lib/db/social-edges";
+import "@/app/signup-chronicle.css";
+import "@/app/ii1-feed.css";
 
-type PublicProfilePageProps = {
-  params: Promise<{ handle: string }>;
-};
+type PageProps = { params: Promise<{ handle: string }> };
 
-export default async function PublicProfilePage({ params }: PublicProfilePageProps) {
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { handle } = await params;
-  const payload = await getPublicProfileByHandle(handle);
+  const row = await getProfileByHandle(handle);
+  if (!row) return { title: "Profile · Esi" };
+  return {
+    title: `@${row.handle} · ${row.display_name} · Esi`,
+    description: row.tagline || row.bio,
+  };
+}
 
-  if (!payload) notFound();
-
+export default async function PublicProfilePage({ params }: PageProps) {
+  const { handle } = await params;
   const user = await getCurrentUser();
-  const me = user ? navUserPayloadFromUser(user) : null;
-  const isOwner = me?.ownerHandle.toLowerCase() === payload.profile.handle.toLowerCase();
+
+  let row = await getProfileByHandle(handle);
+  // Owner can view their own profile even before onboarding_complete
+  if (!row && user) {
+    const own = await getProfileByUserId(user.id);
+    if (own && own.handle.toLowerCase() === handle.toLowerCase()) {
+      row = own;
+    }
+  }
+  if (!row) notFound();
+
+  const isOwner = user?.id === row.user_id;
+
+  const [momentsRaw, publicProjects, socialCounts] = await Promise.all([
+    listPublicMomentsForUser(row.user_id),
+    listProfileProjectsForViewer(row.user_id, { viewerIsOwner: isOwner }),
+    getSocialCountsForUser(row.user_id).catch(() => emptySocialCounts()),
+  ]);
+
+  let pulse = null;
+  if (row.pulse_public || isOwner) {
+    try {
+      pulse = await getPublicPulseSummary(row.user_id);
+    } catch {
+      pulse = null;
+    }
+  }
+
+  let initialSavedIds: string[] = [];
+  let initialLikedIds: string[] = [];
+  let viewerFollowing = false;
+  let viewerStance = null as Awaited<ReturnType<typeof getViewerEdgeState>>["stance"];
+  if (user) {
+    try {
+      [initialSavedIds, initialLikedIds] = await Promise.all([
+        listSavedIds(user.id),
+        listLikedIds(user.id),
+      ]);
+    } catch {
+      // tables may not exist yet
+    }
+    if (!isOwner) {
+      try {
+        const state = await getViewerEdgeState(user.id, row.user_id);
+        viewerFollowing = state.following;
+        viewerStance = state.stance;
+      } catch {
+        // social table may not exist yet
+      }
+    }
+  }
+
+  const filtered = filterMomentsForViewer(momentsRaw, {
+    ownerUserId: row.user_id,
+    viewerUserId: user?.id ?? null,
+    viewerFollowing: isOwner || viewerFollowing,
+    viewerIsFriend: isOwner || viewerStance === "friend",
+  });
+
+  const moments = await enrichMomentsWithEngagement(filtered);
 
   return (
     <PublicProfileView
       profile={{
-        handle: payload.profile.handle,
-        displayName: payload.profile.displayName,
-        bio: payload.profile.bio,
-        tagline: payload.profile.tagline,
-        avatarUrl: payload.profile.avatarUrl ?? undefined,
+        handle: row.handle,
+        displayName: row.display_name,
+        bio: row.bio,
+        tagline: row.tagline,
+        avatarUrl: row.avatar_url ?? undefined,
+        pulseNote: row.pulse_note || undefined,
+        avatarObjectPosition: row.avatar_object_position || "50% 50%",
       }}
-      moments={payload.moments}
-      publicProjects={payload.publicProjects}
+      privateProfile={
+        isOwner
+          ? {
+              studioNote: row.studio_note,
+              defaultVaultVisibility: row.default_vault_visibility,
+              pulsePublic: row.pulse_public,
+            }
+          : undefined
+      }
+      moments={moments}
+      publicProjects={publicProjects}
       isOwner={isOwner}
+      pulsePublic={row.pulse_public}
+      pulse={pulse}
+      initialSavedIds={initialSavedIds}
+      initialLikedIds={initialLikedIds}
+      pinnedProjectIds={row.pinned_project_ids ?? []}
+      socialCounts={socialCounts}
+      viewerFollowing={viewerFollowing}
+      viewerStance={viewerStance}
+      canRelate={Boolean(user) && !isOwner}
+      viewerSignedIn={Boolean(user)}
     />
   );
 }

@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { LandingAppleLead } from "@/components/landing/LandingAppleLead";
 import { MergeCombineDiagram, BranchExploreDiagram } from "@/components/landing/LandingMergeCarGraphic";
 import { LandingCollaborateHighlight } from "@/components/landing/LandingCollaborateHighlight";
 
 /**
- * Landing — "Get the highlights." carousel.
+ * Landing "Get the highlights." carousel.
  *
  * Sits directly under the hero so a designer who scrolls down immediately
  * gets a polished feature reel: capture · collaborate · branch · merge · restore.
@@ -29,31 +30,31 @@ type Highlight = {
 export const HIGHLIGHTS: Highlight[] = [
   {
     id: "capture",
-    headline: "Every save becomes a moment.",
-    fine: "Captured automatically — keep working",
+    headline: "A save becomes a moment.",
+    fine: "Captured on the timeline. Keep working",
   },
   {
     id: "collaborate",
     headline: "Work on the same file.",
-    explain: "Alex updates the file — you see it right away, in the same window.",
+    explain: "Alex updates the file. Their save can land on the same Chronicle you scrub.",
     fine: "No emailing files back and forth",
   },
   {
     id: "branch",
     headline: "Keep two versions side by side.",
-    explain: "Explore two of your own directions at once — keep both until you decide.",
-    fine: "Two parallel saves — pick or combine later",
+    explain: "Explore two of your own directions at once. Keep both until you decide.",
+    fine: "Two parallel saves. Pick or combine later",
   },
   {
     id: "merge",
     headline: "One save with both changes.",
-    explain: "Same car — you added a door, Alex added a window. Merge into one, or keep working on your own branch.",
+    explain: "Same car. You added a door, Alex added a window. Merge into one, or keep working on your own branch.",
     fine: "Nothing thrown away",
   },
   {
     id: "restore",
     headline: "Travel back. Instantly.",
-    fine: "Pick any moment — you're there",
+    fine: "Pick any moment. You're there",
   },
   {
     id: "anywhere",
@@ -250,16 +251,16 @@ export function LandingHighlights() {
 
   return (
     <section
-      className="esi-landing__highlights esi-landing__band-pop"
-      aria-labelledby="highlights-title"
+      className="esi-landing__highlights"
+      aria-label="Product highlights"
     >
       <div className="mx-auto w-full max-w-6xl px-6 md:px-10">
-        <h2 id="highlights-title" className="esi-landing__highlights-title">
-          Get the highlights.
-        </h2>
-        <p className="esi-landing__highlights-lead">
-          Every save remembered — work with your team, combine both updates when you&apos;re ready, restore any moment.
-        </p>
+        <div className="esi-landing__section-intro">
+          <LandingAppleLead
+            strong="Get the highlights."
+            soft="Meaningful saves on one timeline. Work with your team, combine updates when you're ready, return to a moment you saved."
+          />
+        </div>
 
         <div className="esi-landing__highlights-stage">
           {HIGHLIGHTS.map((h, i) => (

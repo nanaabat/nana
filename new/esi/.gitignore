@@ -35,8 +35,19 @@ yarn-error.log*
 !.env.test.local.example
 !.env.main.local.example
 
+# generated beta invite codes (local secrets)
+/secrets/beta-invites/*
+!/secrets/beta-invites/.gitignore
+!/secrets/beta-invites/README.md
+/secrets/pro-beta-invites/*
+/secrets/pro-plus-invites/*
+/secrets/plus-invites/*
+
 # vercel
 .vercel
+
+# supabase local CLI cache
+/supabase/.temp/
 
 # Electron desktop app (new/esi/new/desktop)
 new/desktop/node_modules/

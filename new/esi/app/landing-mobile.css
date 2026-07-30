@@ -1,0 +1,191 @@
+/**
+ * Landing phone & iPad polish (touch targets, safe areas, overflow).
+ */
+
+.esi-landing.esi-landing--aba {
+  overflow-x: clip;
+}
+
+/* ─── Safe areas (notch / home indicator) ─────────────────────────── */
+.esi-landing__header-inner {
+  padding-top: max(0.8rem, env(safe-area-inset-top));
+  padding-left: max(clamp(1.25rem, 3vw, 2.5rem), env(safe-area-inset-left));
+  padding-right: max(clamp(1.25rem, 3vw, 2.5rem), env(safe-area-inset-right));
+}
+
+.esi-site-footer__inner {
+  padding-bottom: max(clamp(2rem, 5vw, 3rem), env(safe-area-inset-bottom));
+  padding-left: max(clamp(1.25rem, 3vw, 2.5rem), env(safe-area-inset-left));
+  padding-right: max(clamp(1.25rem, 3vw, 2.5rem), env(safe-area-inset-right));
+}
+
+.esi-landing__hero {
+  padding-left: max(1.5rem, env(safe-area-inset-left));
+  padding-right: max(1.5rem, env(safe-area-inset-right));
+}
+
+/* ─── Header menu (phone & iPad < 900px) ────────────────────────── */
+@media (max-width: 899px) {
+  .esi-landing__header-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 39;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: rgba(0, 0, 0, 0.14);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .esi-landing__header-menu {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    padding: 0.5rem 0.65rem;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .esi-landing__header-links--cta .esi-landing__header-link {
+    min-height: 44px;
+    padding: 0.35rem 0.15rem;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .esi-landing__header-drawer {
+    position: fixed;
+    top: calc(3.35rem + env(safe-area-inset-top, 0px));
+    left: max(1.25rem, env(safe-area-inset-left));
+    right: max(1.25rem, env(safe-area-inset-right));
+    max-height: min(70vh, calc(100dvh - 5rem));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .esi-landing__header-links--drawer .esi-landing__header-link {
+    min-height: 44px;
+    padding: 0.65rem 0.5rem;
+    font-size: 0.72rem;
+  }
+}
+
+/* ─── Hero & CTAs on narrow screens ─────────────────────────────── */
+@media (max-width: 480px) {
+  .esi-landing.esi-landing--aba .esi-landing__hello {
+    font-size: clamp(1.65rem, 8.5vw, 2.25rem);
+  }
+
+  .esi-landing__begin {
+    min-height: 44px;
+    padding: 0.55rem 1.15rem;
+  }
+}
+
+/* ─── Chapter pills (stacked / phone & iPad) ────────────────────── */
+.esi-landing__stories-mobile-rail {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .esi-landing__stories-mobile-rail {
+    display: block;
+    position: sticky;
+    top: calc(3.25rem + env(safe-area-inset-top, 0px));
+    z-index: 12;
+    margin: 0 auto;
+    padding: 0.65rem clamp(1.25rem, 5vw, 2.5rem) 0.35rem;
+    max-width: 76rem;
+    background: linear-gradient(
+      180deg,
+      #ffffff 72%,
+      rgba(255, 255, 255, 0.94) 88%,
+      rgba(255, 255, 255, 0) 100%
+    );
+  }
+
+  .esi-landing__stories-mobile-rail .esi-landing__stories-chapter-rail {
+    display: block;
+  }
+
+  .esi-landing__stories-mobile-rail .esi-landing__stories-chapter-rail-hint {
+    display: none;
+  }
+
+  .esi-landing__stories-chapter-pill {
+    min-height: 44px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .esi-landing__stories-panel--neo {
+    min-height: min(88vh, 760px);
+    padding: clamp(2rem, 8vh, 3.5rem) clamp(1.25rem, 5vw, 2rem);
+    scroll-margin-top: calc(5.5rem + env(safe-area-inset-top, 0px));
+  }
+}
+
+/* ─── Horizontal card rails (changelog, team notes) ─────────────── */
+@media (max-width: 899px) {
+  .esi-tt-news__rail {
+    grid-auto-columns: minmax(min(72vw, 280px), 1fr);
+    margin-inline: -1.5rem;
+    padding-inline: 1.5rem;
+    scroll-padding-inline: 1.5rem;
+  }
+
+  .esi-changelog-band__more,
+  .esi-tt-news__more {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 899px) {
+  .esi-tt-news__rail {
+    grid-auto-columns: minmax(240px, 1fr);
+    margin-inline: -2.5rem;
+    padding-inline: 2.5rem;
+    scroll-padding-inline: 2.5rem;
+  }
+}
+
+/* ─── Invite band ───────────────────────────────────────────────── */
+@media (max-width: 480px) {
+  .esi-tt-invite__headline {
+    font-size: clamp(1.85rem, 9vw, 2.5rem);
+    max-width: 14ch;
+  }
+}
+
+/* ─── Join & desk cards ─────────────────────────────────────────── */
+@media (max-width: 899px) {
+  .esi-join-team__cta,
+  .esi-join-team__page-link {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .esi-desk-card__download {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  .esi-desk-show {
+    min-height: clamp(260px, 52vw, 360px);
+  }
+}
+
+/* ─── Footer link touch targets ─────────────────────────────────── */
+@media (max-width: 899px) {
+  .esi-site-footer__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding-block: 0.15rem;
+  }
+}

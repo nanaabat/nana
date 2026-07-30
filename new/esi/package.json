@@ -2,26 +2,59 @@
   "name": "esi",
   "version": "0.1.6",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
+  "optionalDependencies": {
+    "@tailwindcss/oxide-linux-x64-gnu": "4.2.1"
+  },
   "scripts": {
     "dev": "next dev -p 3000",
     "dev:alt": "next dev -p 3001",
+    "preview:neo": "node scripts/open-neo-preview.mjs",
+    "preview:desktop": "node scripts/open-desktop-preview.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "tsc --noEmit -p tsconfig.typecheck.json --pretty false",
+    "migrations:pending": "node scripts/check-pending-supabase-migrations.mjs",
+    "migrations:names": "node scripts/check-migration-names.mjs",
     "desktop:preflight": "node scripts/desktop-preflight.mjs --mode both",
     "desktop:preflight:test": "node scripts/desktop-preflight.mjs --mode test",
     "desktop:preflight:main": "node scripts/desktop-preflight.mjs --mode main",
+    "test:desktop": "node new/desktop/scripts/smoke-desktop-build.cjs",
+    "echo:smoke": "node scripts/smoke-echo-hosts.mjs",
+    "smoke:contact-sales": "node scripts/smoke-contact-sales-booking.mjs",
+    "smoke:booking": "node scripts/smoke-booking-apis.mjs",
+    "smoke:growth-metadata": "node scripts/smoke-growth-metadata.mjs",
+    "smoke:studio-chronicle": "node scripts/smoke-studio-chronicle.mjs",
+    "guardrails:chronicle": "node scripts/assert-chronicle-schema-fallbacks.mjs && vitest run tests/unit/schema-compat.test.ts",
+    "guardrails:modeling-lag": "node scripts/assert-modeling-zero-lag-tip.mjs",
+    "guardrails:no-mist-autoland": "node scripts/assert-no-mist-autoland.mjs",
+    "guardrails:rsc-cookies": "node scripts/assert-no-rsc-cookie-set.mjs",
+    "promote:check": "node scripts/promote-parity-check.mjs",
+    "release:train-check": "node scripts/check-staging-contains-main.mjs",
+    "secrets:push-main": "node scripts/push-esi-main-github-secrets.mjs",
+    "env:main-checklist": "node scripts/print-esi-main-vercel-env-checklist.mjs",
+    "stripe:webhook-setup": "node scripts/setup-stripe-webhook-tryesi.mjs --push-github",
+    "release:setup": "node scripts/setup-release-stages.mjs",
+    "ooo:setup-main": "node scripts/setup-ooo-production-core.mjs --sync-vercel --redeploy",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "generate:beta-invites": "node scripts/generate-beta-invite-codes.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.6.1",
+    "@stripe/react-stripe-js": "^6.6.0",
+    "@stripe/stripe-js": "^9.8.0",
     "@supabase/ssr": "^0.9.0",
     "@supabase/supabase-js": "^2.99.2",
     "next": "16.1.6",
     "react": "19.2.3",
     "react-dom": "19.2.3",
+    "roughjs": "^4.6.6",
+    "stripe": "^17.7.0",
     "three": "^0.184.0"
   },
   "devDependencies": {
@@ -33,6 +66,7 @@
     "@vitest/coverage-v8": "^4.1.1",
     "eslint": "^9",
     "eslint-config-next": "16.1.6",
+    "playwright": "^1.61.1",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^4.1.1"

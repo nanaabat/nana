@@ -1,0 +1,75 @@
+name: Smoke suite (fresh)
+
+# Cleans smoke residue, then runs the Head Lead / booking smoke suite against tryesi.com.
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "Base URL"
+        required: false
+        default: "https://tryesi.com"
+      skip_cleanup:
+        description: "Skip DB cleanup of smoke*@example.com rows"
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: smoke-suite-fresh
+  cancel-in-progress: true
+
+jobs:
+  suite:
+    name: Cleanup → smoke suite
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: new/esi
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: new/esi/package-lock.json
+
+      - name: Install deps
+        run: npm ci --ignore-scripts
+
+      - name: Cleanup smoke data
+        if: ${{ inputs.skip_cleanup != true }}
+        env:
+          SUPABASE_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ESI_MAIN_SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/cleanup-smoke-data.mjs
+
+      - name: Booking API smoke
+        env:
+          SMOKE_BASE: ${{ inputs.base_url || 'https://tryesi.com' }}
+        run: node scripts/smoke-booking-apis.mjs --base "$SMOKE_BASE"
+
+      - name: Head Lead hire smoke (admin path)
+        env:
+          SMOKE_BASE: ${{ inputs.base_url || 'https://tryesi.com' }}
+          SUPABASE_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ESI_MAIN_SUPABASE_SERVICE_ROLE_KEY }}
+          ESI_ADMIN_EMAILS: ${{ secrets.ESI_MAIN_ESI_ADMIN_EMAILS }}
+        run: node scripts/smoke-head-lead-hire-manual.mjs --admin --base "$SMOKE_BASE"
+
+      - name: Beta-leads apply smoke
+        env:
+          SMOKE_BASE: ${{ inputs.base_url || 'https://tryesi.com' }}
+        run: node scripts/smoke-beta-leads-manual.mjs
+
+      - name: Final cleanup (leave prod without smoke residue)
+        if: ${{ inputs.skip_cleanup != true }}
+        env:
+          SUPABASE_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ESI_MAIN_SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/cleanup-smoke-data.mjs

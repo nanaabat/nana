@@ -1,0 +1,33 @@
+/* Time travel invite big band before changelog */
+
+.esi-landing.esi-landing--aba .esi-tt-invite {
+  background: #ffffff;
+}
+
+.esi-tt-invite__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  padding: clamp(1rem, 3vw, 2rem) 0;
+}
+
+.esi-tt-invite__headline {
+  margin: 0;
+  max-width: 18ch;
+  font-size: clamp(2.1rem, 6.2vw, 3.75rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+  color: var(--esi-text);
+}
+
+.esi-tt-invite .esi-landing__begin {
+  margin-top: 0.25rem;
+}
+
+@media (min-width: 720px) {
+  .esi-tt-invite__headline {
+    max-width: 22ch;
+  }
+}

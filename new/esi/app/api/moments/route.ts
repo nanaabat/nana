@@ -1,93 +1,133 @@
+import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getCurrentUser } from "@/lib/auth/session";
 import {
-  attachMediaToMoment,
-  createMomentForUser,
+  createProfileMoment,
+  ensureProfileForUser,
+  getProfileByUserId,
   listMomentsForUser,
-  uploadMomentMedia,
+  updateProfileForUser,
 } from "@/lib/db/profiles";
-import { jsonError, jsonOk } from "@/lib/api/http-error";
-import type { MomentKind, MomentVisibility } from "@/types/profile";
+import { parseProcessDrafts, replaceMomentProcessStamps } from "@/lib/db/process-stamps";
 
 export async function GET(request: Request) {
   const user = await getCurrentUser();
-  if (!user) return jsonError(request, 401, { code: "unauthorized", message: "Unauthorized" });
-
-  const visibility = new URL(request.url).searchParams.get("visibility") as MomentVisibility | null;
+  if (!user) {
+    return jsonError(request, 401, { code: "unauthorized", message: "Unauthorized" });
+  }
 
   try {
-    const moments = await listMomentsForUser(
-      user.id,
-      visibility === "public" || visibility === "private" ? visibility : undefined
-    );
+    const moments = await listMomentsForUser(user.id);
     return jsonOk(request, { moments });
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Failed to list moments";
-    return jsonError(request, 500, { code: "moments_read_failed", message });
+    return jsonError(request, 503, {
+      code: "moments_failed",
+      message: e instanceof Error ? e.message : "Could not load moments",
+    });
   }
 }
 
 export async function POST(request: Request) {
   const user = await getCurrentUser();
-  if (!user) return jsonError(request, 401, { code: "unauthorized", message: "Unauthorized" });
-
-  const contentType = request.headers.get("content-type") ?? "";
+  if (!user) {
+    return jsonError(request, 401, { code: "unauthorized", message: "Unauthorized" });
+  }
 
   try {
-    if (contentType.includes("multipart/form-data")) {
-      const form = await request.formData();
-      const caption = String(form.get("caption") ?? "").trim();
-      const visibility = (String(form.get("visibility") ?? "public") as MomentVisibility) || "public";
-      const kind = (String(form.get("kind") ?? "live") as MomentKind) || "live";
-      const projectId = String(form.get("projectId") ?? "").trim() || null;
-      const file = form.get("file");
+    await ensureProfileForUser(user);
+    const form = await request.formData();
+    const caption = String(form.get("caption") ?? "").trim();
+    const visibilityRaw = String(form.get("visibility") ?? "public");
+    const kind = String(form.get("kind") ?? "media");
+    const projectId = form.get("projectId") ? String(form.get("projectId")) : undefined;
+    const mediaObjectPosition = String(form.get("mediaObjectPosition") ?? "50% 50%").trim();
+    const file = form.get("file");
+    const processRaw = form.get("process");
 
-      if (!caption && !(file instanceof File)) {
+    if (!caption) {
+      return jsonError(request, 400, { code: "caption_required", message: "Caption is required" });
+    }
+
+    let mediaUrl: string | undefined;
+    let mediaKind: "photo" | "video" | undefined;
+
+    if (file instanceof File && file.size > 0) {
+      if (file.size > 2 * 1024 * 1024) {
         return jsonError(request, 400, {
-          code: "invalid_moment",
-          message: "Caption or media file is required",
+          code: "file_too_large",
+          message: "Media must be under 2 MB.",
         });
       }
+      const buffer = Buffer.from(await file.arrayBuffer());
+      const mime = file.type || "application/octet-stream";
+      mediaUrl = `data:${mime};base64,${buffer.toString("base64")}`;
+      mediaKind = mime.startsWith("video/") ? "video" : "photo";
+    }
 
-      const draft = await createMomentForUser(user.id, {
-        kind: file instanceof File ? "media" : kind,
-        visibility: visibility === "private" ? "private" : "public",
-        caption: caption || (visibility === "public" ? "Live moment" : "Behind the scenes"),
-        projectId,
-        mediaPath: null,
-        mediaKind: null,
-      });
+    const resolvedVisibility =
+      visibilityRaw === "private"
+        ? "private"
+        : visibilityRaw === "followers"
+          ? "followers"
+          : visibilityRaw === "friends"
+            ? "friends"
+            : "public";
 
-      if (file instanceof File && file.size > 0) {
-        const uploaded = await uploadMomentMedia(user.id, draft.id, file);
-        const moment = await attachMediaToMoment(user.id, draft.id, uploaded.path, uploaded.kind);
-        return jsonOk(request, { moment }, { status: 201 });
+    let processDrafts = parseProcessDrafts([]);
+    if (typeof processRaw === "string" && processRaw.trim()) {
+      try {
+        processDrafts = parseProcessDrafts(JSON.parse(processRaw));
+      } catch {
+        return jsonError(request, 400, {
+          code: "invalid_process",
+          message: "Process stamps must be valid JSON",
+        });
       }
-
-      return jsonOk(request, { moment: draft }, { status: 201 });
     }
 
-    const body = (await request.json()) as {
-      caption?: string;
-      visibility?: MomentVisibility;
-      kind?: MomentKind;
-      projectId?: string | null;
-    };
-
-    const caption = body.caption?.trim() ?? "";
-    if (!caption) {
-      return jsonError(request, 400, { code: "invalid_moment", message: "Caption is required" });
-    }
-
-    const moment = await createMomentForUser(user.id, {
-      kind: body.kind ?? "live",
-      visibility: body.visibility === "private" ? "private" : "public",
+    const moment = await createProfileMoment({
+      userId: user.id,
+      kind: mediaUrl ? "media" : (kind as "media" | "project" | "live" | "behind"),
+      visibility: resolvedVisibility,
       caption,
-      projectId: body.projectId ?? null,
+      projectId,
+      mediaUrl,
+      mediaKind,
+      mediaObjectPosition,
     });
+
+    if (processDrafts.length > 0) {
+      try {
+        const stamps = await replaceMomentProcessStamps({
+          momentId: moment.id,
+          ownerUserId: user.id,
+          drafts: processDrafts,
+          inheritMediaUrl: mediaUrl,
+          inheritMediaKind: mediaKind,
+        });
+        moment.processStamps = stamps;
+      } catch (err) {
+        // Moment already created; stamps table may be unmigrated — keep post, empty process.
+        console.error(
+          "[moments] process stamps write failed",
+          err instanceof Error ? err.message : err,
+        );
+        moment.processStamps = [];
+      }
+    }
+
+    // Explore-visible posts mark onboarding complete (public + circle audiences).
+    if (resolvedVisibility !== "private") {
+      const profile = await getProfileByUserId(user.id);
+      if (profile && !profile.onboarding_complete) {
+        await updateProfileForUser(user.id, { onboarding_complete: true });
+      }
+    }
 
     return jsonOk(request, { moment }, { status: 201 });
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Failed to create moment";
-    return jsonError(request, 500, { code: "moment_create_failed", message });
+    return jsonError(request, 503, {
+      code: "moment_create_failed",
+      message: e instanceof Error ? e.message : "Could not create moment",
+    });
   }
 }

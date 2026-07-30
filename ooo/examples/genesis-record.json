@@ -9,6 +9,25 @@
     "label": "Create north facade wall"
   },
   "deltas": {
+    "geometry": {
+      "created": [
+        {
+          "node_id": "node_wall_north_42",
+          "kind": "Wall",
+          "class": "solid",
+          "descriptor": {
+            "bounds": {
+              "min": [0, 0, 0],
+              "max": [10, 0.3, 3]
+            },
+            "topology": {
+              "class": "prism",
+              "component_count": 1
+            }
+          }
+        }
+      ]
+    },
     "spatial": {
       "moved": [
         {

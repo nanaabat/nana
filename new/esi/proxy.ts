@@ -1,14 +1,52 @@
 /**
  * Next.js Proxy (replaces deprecated middleware).
- * Refresh Supabase session and protect app routes.
- *
- * Docs: https://nextjs.org/docs/app/getting-started/proxy
+ * Refresh Supabase session, protect app routes, block AI scrapers, and resolve landing theme.
  */
 
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseMiddlewareClient } from "@/lib/db/middleware";
+import {
+  hasSupabaseAuthCookies,
+  withSupabaseTimeout,
+} from "@/lib/db/supabase-timeout";
+import {
+  prefersLightFromClientHint,
+  resolveLandingThemeFromInputs,
+  THEME_COOKIE,
+} from "@/lib/theme/resolve-server-landing-theme";
+import { ESI_BETA_PREVIEW_HOST } from "@/lib/config/public-hosts";
+import { isOgAdminEmailEdge } from "@/lib/auth/admin-edge";
+import { authEntryPath } from "@/lib/auth/auth-entry";
+import {
+  isReturningVisitor,
+  RETURNING_VISITOR_COOKIE,
+} from "@/lib/auth/returning-visitor";
+import {
+  isAiTrainingCrawler,
+  isBlockedProductSourcePath,
+  isNonProductionIndexHost,
+  pathNeedsNoIndex,
+} from "@/lib/security/ai-crawlers";
 
-const APP_ROUTES = ["/dashboard", "/studio", "/projects", "/activity", "/billing", "/settings"];
+const APP_ROUTES = [
+  "/workspace",
+  "/dashboard",
+  "/studio",
+  "/projects",
+  "/activity",
+  "/account",
+  "/billing",
+  "/settings",
+  "/admin",
+  "/finance",
+  "/q8n4x2",
+  "/beta-lounge",
+  "/beta-hub",
+  "/team-chat",
+  "/connect",
+  "/get-ooo",
+  "/echo",
+];
 
 function isAppRoute(pathname: string): boolean {
   return (
@@ -17,61 +55,248 @@ function isAppRoute(pathname: string): boolean {
   );
 }
 
-export async function proxy(request: NextRequest) {
-  const response = NextResponse.next({ request });
+const BETA_PUBLIC_PATHS = [
+  "/",
+  "/login",
+  "/signup",
+  "/begin",
+  "/admin-preview-denied",
+  "/api/",
+  "/_next/",
+  "/favicon",
+];
 
+function isBetaPublicPath(pathname: string): boolean {
+  return BETA_PUBLIC_PATHS.some(
+    (p) => pathname === p || pathname.startsWith(p),
+  );
+}
+
+function applyCrawlHeaders(request: NextRequest, response: NextResponse) {
   const pathname = request.nextUrl.pathname;
+  const host = request.nextUrl.hostname;
+  if (isNonProductionIndexHost(host) || pathNeedsNoIndex(pathname)) {
+    response.headers.set(
+      "X-Robots-Tag",
+      "noindex, nofollow, noarchive, nosnippet, noai, noimageai",
+    );
+  }
+}
 
-  // Desktop handoff: set cookie on /login?desktop_exchange_key_hash=... before OAuth / callback.
-  // (Previously lived in middleware.ts; Next 16 uses proxy.ts only.)
-  if (pathname === "/login") {
-    const hash = request.nextUrl.searchParams.get("desktop_exchange_key_hash");
-    if (hash) {
-      response.cookies.set({
-        name: "esi_desktop_exchange_key_hash",
-        value: hash,
-        path: "/",
-        maxAge: 30 * 60,
-        sameSite: "lax",
-        secure: process.env.NODE_ENV === "production",
-      });
+function applyEsiTheme(
+  request: NextRequest,
+  requestHeaders: Headers,
+  response: NextResponse,
+) {
+  const pathname = request.nextUrl.pathname;
+  const theme = resolveLandingThemeFromInputs({
+    pathname,
+    host: request.nextUrl.hostname,
+    forcedTheme: request.nextUrl.searchParams.get("esi-theme"),
+    cookieTheme: request.cookies.get(THEME_COOKIE)?.value ?? null,
+    prefersLight: prefersLightFromClientHint(
+      request.headers.get("sec-ch-prefers-color-scheme"),
+    ),
+  });
+
+  requestHeaders.set("x-esi-theme", theme);
+
+  response.cookies.set(THEME_COOKIE, theme, {
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+    sameSite: "lax",
+  });
+}
+
+export async function proxy(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
+  const ua = request.headers.get("user-agent");
+
+  // Block AI training / aggressive scrapers before any app work.
+  if (isAiTrainingCrawler(ua)) {
+    return new NextResponse("Crawling disallowed", {
+      status: 403,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "X-Robots-Tag": "noindex, nofollow, noai, noimageai",
+        "Cache-Control": "public, max-age=3600",
+      },
+    });
+  }
+
+  // Hide generative prompts / job JSON from public URL space.
+  if (isBlockedProductSourcePath(pathname)) {
+    return new NextResponse("Not found", {
+      status: 404,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "X-Robots-Tag": "noindex, nofollow, noai, noimageai",
+        "Cache-Control": "private, no-store",
+      },
+    });
+  }
+
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-pathname", pathname);
+  const pathWithSearch =
+    request.nextUrl.search && request.nextUrl.search !== "?"
+      ? `${pathname}${request.nextUrl.search}`
+      : pathname;
+  requestHeaders.set("x-esi-next", pathWithSearch);
+
+  const response = NextResponse.next({
+    request: { headers: requestHeaders },
+  });
+
+  applyEsiTheme(request, requestHeaders, response);
+  applyCrawlHeaders(request, response);
+
+  const host = request.nextUrl.hostname;
+  const isAdminBetaHost = host === ESI_BETA_PREVIEW_HOST;
+
+  if (isAdminBetaHost && !isBetaPublicPath(pathname) && !pathname.startsWith("/auth/")) {
+    try {
+      const supabase = createSupabaseMiddlewareClient(request, response);
+      if (supabase && hasSupabaseAuthCookies(request.cookies.getAll())) {
+        const {
+          data: { user },
+        } = await withSupabaseTimeout("proxy.betaAdmin.getUser", supabase.auth.getUser());
+        if (user?.email && isOgAdminEmailEdge(user.email)) {
+          // allowed
+        } else if (user) {
+          return NextResponse.redirect(new URL("/admin-preview-denied", request.url));
+        } else if (!pathname.startsWith("/login") && !pathname.startsWith("/signup")) {
+          const login = new URL("/login", request.url);
+          login.searchParams.set("next", pathWithSearch);
+          return NextResponse.redirect(login);
+        }
+      } else if (!pathname.startsWith("/login") && !pathname.startsWith("/signup")) {
+        const login = new URL("/login", request.url);
+        login.searchParams.set("next", pathWithSearch);
+        return NextResponse.redirect(login);
+      }
+    } catch {
+      // Fail closed on auth errors for the beta-preview host.
+      if (!pathname.startsWith("/login") && !pathname.startsWith("/signup")) {
+        const login = new URL("/login", request.url);
+        login.searchParams.set("next", pathWithSearch);
+        return NextResponse.redirect(login);
+      }
+    }
+  }
+
+  if (
+    pathname === "/login" ||
+    pathname === "/signup" ||
+    pathname === "/desktop/connect" ||
+    pathname === "/login/desktop-link"
+  ) {
+    const hash =
+      request.nextUrl.searchParams.get("desktop_exchange_key_hash") ||
+      request.nextUrl.searchParams.get("exchange_key_hash");
+    if (hash && /^[a-fA-F0-9]{64}$/.test(hash.trim())) {
+      const normalized = hash.trim().toLowerCase();
+      try {
+        const { hasPendingDesktopExchange } = await import("@/lib/desktop/pending-exchange");
+        if (await hasPendingDesktopExchange(normalized)) {
+          const {
+            DESKTOP_EXCHANGE_COOKIE,
+            desktopExchangeCookieOptions,
+            isDesktopExchangeCookieSecure,
+          } = await import("@/lib/desktop/exchange-cookie");
+          response.cookies.set({
+            name: DESKTOP_EXCHANGE_COOKIE,
+            value: normalized,
+            ...desktopExchangeCookieOptions(isDesktopExchangeCookieSecure(request.url)),
+          });
+        }
+      } catch {
+        // Do not set cookie if pending check fails (e.g. missing desktop_auth_requests table).
+      }
     }
   }
 
   try {
     const supabase = createSupabaseMiddlewareClient(request, response);
-
     if (!supabase) return response;
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    const isLoggedIn = Boolean(user);
-
     const isLoginPage = pathname === "/login";
+    const isSignupPage = pathname === "/signup";
+    const isWelcomePage = pathname === "/welcome";
+    const isChoosePlanPage = pathname === "/choose-plan";
     const isAuthCallback = pathname.startsWith("/auth/");
+    const isWelcomePreview =
+      process.env.NODE_ENV === "development" &&
+      isWelcomePage &&
+      request.nextUrl.searchParams.get("preview") === "1";
 
     if (isAuthCallback) return response;
 
-    if (isAppRoute(pathname) && !isLoggedIn) {
-      const loginUrl = new URL("/login", request.url);
-      loginUrl.searchParams.set("redirect", pathname);
-      return NextResponse.redirect(loginUrl);
+    const mightHaveSession = hasSupabaseAuthCookies(request.cookies.getAll());
+
+    if (!mightHaveSession) {
+      if ((isWelcomePage || isChoosePlanPage) && !isWelcomePreview) {
+        const signupUrl = new URL("/signup", request.url);
+        signupUrl.searchParams.set("next", isChoosePlanPage ? "/choose-plan" : "/welcome");
+        return NextResponse.redirect(signupUrl);
+      }
+
+      if (isAppRoute(pathname)) {
+        const returning = isReturningVisitor(
+          request.cookies.get(RETURNING_VISITOR_COOKIE)?.value,
+        );
+        const authPath = authEntryPath(pathWithSearch, returning);
+        return NextResponse.redirect(new URL(authPath, request.url));
+      }
+
+      return response;
     }
 
-    // Do NOT send desktop sign-in users to /dashboard — they must hit finalize first.
-    if (isLoginPage && isLoggedIn) {
+    const {
+      data: { user },
+    } = await withSupabaseTimeout("proxy.getUser", supabase.auth.getUser());
+
+    const isLoggedIn = Boolean(user);
+
+    if ((isWelcomePage || isChoosePlanPage) && !isLoggedIn && !isWelcomePreview) {
+      const signupUrl = new URL("/signup", request.url);
+      signupUrl.searchParams.set("next", isChoosePlanPage ? "/choose-plan" : "/welcome");
+      return NextResponse.redirect(signupUrl);
+    }
+
+    if (isAppRoute(pathname) && !isLoggedIn) {
+      const returning = isReturningVisitor(
+        request.cookies.get(RETURNING_VISITOR_COOKIE)?.value
+      );
+      const authPath = authEntryPath(pathWithSearch, returning);
+      return NextResponse.redirect(new URL(authPath, request.url));
+    }
+
+    if ((isLoginPage || isSignupPage) && isLoggedIn) {
       const desktopHash = request.nextUrl.searchParams.get("desktop_exchange_key_hash");
       if (desktopHash) {
-        const finalize = new URL("/api/desktop/auth/finalize", request.url);
-        finalize.searchParams.set("exchange_key_hash", desktopHash);
-        return NextResponse.redirect(finalize);
+        // Connect page sets cookie + short cancel window before finalize (not silent).
+        const link = new URL("/desktop/connect", request.url);
+        link.searchParams.set("desktop_exchange_key_hash", desktopHash.trim().toLowerCase());
+        return NextResponse.redirect(link);
       }
-      return NextResponse.redirect(new URL("/studio", request.url));
+      const after =
+        request.nextUrl.searchParams.get("redirect")?.trim() ||
+        request.nextUrl.searchParams.get("next")?.trim() ||
+        "";
+      const safe =
+        after.startsWith("/") && !after.startsWith("//") ? after : "/workspace";
+      return NextResponse.redirect(new URL(safe, request.url));
     }
   } catch {
-    // If anything fails, allow request to continue rather than 500.
+    // Fail closed for app routes when session lookup errors (timeout / auth down).
+    if (isAppRoute(pathname) && !pathname.startsWith("/login") && !pathname.startsWith("/signup")) {
+      const returning = isReturningVisitor(
+        request.cookies.get(RETURNING_VISITOR_COOKIE)?.value,
+      );
+      const authPath = authEntryPath(pathWithSearch, returning);
+      return NextResponse.redirect(new URL(authPath, request.url));
+    }
   }
 
   return response;
@@ -79,15 +304,10 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/dashboard/:path*",
-    "/studio",
-    "/studio/:path*",
-    "/projects/:path*",
-    "/activity",
-    "/billing",
-    "/settings",
-    "/login",
-    "/auth/:path*",
+    /*
+     * Run on all app routes except Next static assets and common image/font files.
+     * Needed so AI crawler blocks + product source 404s apply outside the old app-only list.
+     */
+    "/((?!_next/static|_next/image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|mp4|woff2)$).*)",
   ],
 };
-

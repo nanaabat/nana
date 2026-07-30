@@ -1,0 +1,753 @@
+"use client";
+
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import Link from "next/link";
+import { FollowHandleButton } from "@/components/feed/FollowHandleButton";
+import { Ii1CommentsSheet } from "@/components/feed/Ii1CommentsSheet";
+import { Ii1PdfBookFlip } from "@/components/feed/Ii1PdfBookFlip";
+import { Ii1ShareMenu } from "@/components/feed/Ii1ShareMenu";
+import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
+import {
+  II1_ASPECT_RATIO,
+  II1_BRAND,
+  II1_MAIN_MAX_WIDTH,
+  stampOptions,
+  type Ii1Post,
+} from "@/lib/morpho/post-formats";
+
+type Props = {
+  post: Ii1Post;
+  feedContext?: "explore" | "profile";
+  profileHandle?: string;
+  showAuthor?: boolean;
+  /** Signed-in viewer handle (hide Follow on own posts). */
+  viewerHandle?: string | null;
+  /** When false, Follow still shows and routes to login. */
+  viewerSignedIn?: boolean;
+  onDelete?: (id: string) => void;
+  liked?: boolean;
+  saved?: boolean;
+  reposted?: boolean;
+  onLike?: (on: boolean) => void;
+  onSave?: (on: boolean) => void;
+  onRepost?: (on: boolean) => void;
+  /** Open the comments sheet on mount (Activity deep links). */
+  initialCommentsOpen?: boolean;
+};
+
+function relativeWhen(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 60) return `${Math.max(1, mins)}m`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h`;
+  const days = Math.floor(hours / 24);
+  if (days < 14) return `${days}d`;
+  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .map((p) => p[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+}
+
+function padIndex(i: number): string {
+  return String(i + 1).padStart(2, "0");
+}
+
+function HeartIcon({ filled = false }: { filled?: boolean }) {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M12 20s-7-4.4-7-9.2A3.8 3.8 0 0 1 12 7.5a3.8 3.8 0 0 1 7 3.3C19 15.6 12 20 12 20Z"
+        stroke="currentColor"
+        strokeWidth="1.55"
+        strokeLinejoin="round"
+        fill={filled ? "currentColor" : "none"}
+      />
+    </svg>
+  );
+}
+
+function CommentIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v7A2.5 2.5 0 0 1 16.5 16H10l-4 3.2V16H7.5A2.5 2.5 0 0 1 5 13.5v-7Z"
+        stroke="currentColor"
+        strokeWidth="1.55"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function ShareIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z"
+        stroke="currentColor"
+        strokeWidth="1.55"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function RepostIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M17 1v4H7a4 4 0 0 0-4 4v2M7 23v-4h10a4 4 0 0 0 4-4v-2"
+        stroke="currentColor"
+        strokeWidth="1.55"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="m17 1 3 3-3 3M7 23l-3-3 3-3"
+        stroke="currentColor"
+        strokeWidth="1.55"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function SaveIcon({ filled = false }: { filled?: boolean }) {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M7 4h10a1 1 0 0 1 1 1v15l-6-3.2L6 20V5a1 1 0 0 1 1-1Z"
+        stroke="currentColor"
+        strokeWidth="1.55"
+        strokeLinejoin="round"
+        fill={filled ? "currentColor" : "none"}
+      />
+    </svg>
+  );
+}
+
+/** Git-fork style (Cursor / GitHub), matches other 24px action strokes. */
+function ForkIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <circle cx="6" cy="6" r="2.25" stroke="currentColor" strokeWidth="1.55" />
+      <circle cx="18" cy="6" r="2.25" stroke="currentColor" strokeWidth="1.55" />
+      <circle cx="6" cy="18" r="2.25" stroke="currentColor" strokeWidth="1.55" />
+      <path
+        d="M6 8.25v7.5M18 8.25v1.5A5.25 5.25 0 0 1 12.75 15H6"
+        stroke="currentColor"
+        strokeWidth="1.55"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** Zipper / rejoin: two rails closing into one pull. */
+function ZipIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M8 4v7.5L12 15l4-3.5V4"
+        stroke="currentColor"
+        strokeWidth="1.55"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M8 7.5h3.5M12.5 7.5H16M8.75 10.5H11.5M12.5 10.5h2.75"
+        stroke="currentColor"
+        strokeWidth="1.55"
+        strokeLinecap="round"
+      />
+      <path
+        d="M12 15v5"
+        stroke="currentColor"
+        strokeWidth="1.55"
+        strokeLinecap="round"
+      />
+      <circle cx="12" cy="20.25" r="1.35" stroke="currentColor" strokeWidth="1.55" />
+    </svg>
+  );
+}
+
+function Chevron({ dir }: { dir: "left" | "right" }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d={dir === "left" ? "M15 6 9 12l6 6" : "M9 6l6 6-6 6"}
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function Ii1PostCard({
+  post,
+  feedContext = "explore",
+  profileHandle,
+  showAuthor,
+  viewerHandle = null,
+  viewerSignedIn = false,
+  onDelete,
+  liked: likedProp,
+  saved: savedProp,
+  reposted: repostedProp,
+  onLike,
+  onSave,
+  onRepost,
+  initialCommentsOpen = false,
+}: Props) {
+  const stamps = post.process;
+  const [stepIndex, setStepIndex] = useState(() => (stamps.length > 1 ? 0 : Math.max(0, stamps.length - 1)));
+  const [optionIndex, setOptionIndex] = useState(0);
+  const [liked, setLiked] = useState(Boolean(likedProp));
+  const [saved, setSaved] = useState(Boolean(savedProp));
+  const [reposted, setReposted] = useState(Boolean(repostedProp));
+  const [likeCount, setLikeCount] = useState(post.likes ?? 0);
+  const [saveCount, setSaveCount] = useState(post.saves ?? 0);
+  const [repostCount, setRepostCount] = useState(post.reposts ?? 0);
+  const [commentCount, setCommentCount] = useState(post.comments ?? 0);
+  const [forkCount] = useState(post.forks ?? 0);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [forkOpen, setForkOpen] = useState(false);
+  const [commentsOpen, setCommentsOpen] = useState(Boolean(initialCommentsOpen));
+  /** Autoplay whole-process posts on Explore; scrub pauses. */
+  const [playing, setPlaying] = useState(() => stamps.length > 1);
+
+  useEffect(() => {
+    if (likedProp != null) setLiked(likedProp);
+  }, [likedProp]);
+
+  useEffect(() => {
+    if (savedProp != null) setSaved(savedProp);
+  }, [savedProp]);
+
+  useEffect(() => {
+    if (repostedProp != null) setReposted(repostedProp);
+  }, [repostedProp]);
+
+  useEffect(() => {
+    setLikeCount(post.likes ?? 0);
+  }, [post.likes]);
+
+  useEffect(() => {
+    setSaveCount(post.saves ?? 0);
+  }, [post.saves]);
+
+  useEffect(() => {
+    setRepostCount(post.reposts ?? 0);
+  }, [post.reposts]);
+
+  useEffect(() => {
+    setCommentCount(post.comments ?? 0);
+  }, [post.comments]);
+
+  useEffect(() => {
+    if (!playing || stamps.length < 2) return;
+    const id = window.setInterval(() => {
+      setStepIndex((prev) => {
+        const next = prev + 1;
+        return next >= stamps.length ? 0 : next;
+      });
+      setOptionIndex(0);
+    }, 900);
+    return () => window.clearInterval(id);
+  }, [playing, stamps.length]);
+
+  const safeStep = Math.min(stepIndex, Math.max(0, stamps.length - 1));
+  const activeStamp = stamps[safeStep];
+  const options = activeStamp ? stampOptions(activeStamp) : [];
+  const safeOption = Math.min(optionIndex, Math.max(0, options.length - 1));
+  const displayMain = options[safeOption] ?? activeStamp?.face ?? post.main;
+
+  const author = post.author;
+  const handle = author?.handle ?? profileHandle;
+  const shouldShowAuthor = showAuthor ?? feedContext === "explore";
+  const isOwnAuthor =
+    Boolean(viewerHandle) &&
+    Boolean(handle) &&
+    viewerHandle!.toLowerCase() === handle!.toLowerCase();
+  const showAuthorFollow = shouldShowAuthor && Boolean(handle) && !isOwnAuthor;
+  const hasProcess = stamps.length > 0;
+  const hasBts = options.length > 1;
+
+  function selectStep(index: number) {
+    if (stamps.length === 0) return;
+    setPlaying(false);
+    setStepIndex(Math.max(0, Math.min(stamps.length - 1, index)));
+    // Stay on the same timestamp's design face when moving horizontally
+    setOptionIndex(0);
+  }
+
+  function selectOption(index: number) {
+    if (options.length === 0) return;
+    setOptionIndex(Math.max(0, Math.min(options.length - 1, index)));
+  }
+
+  const commentTargetId = post.repostOf?.targetId ?? post.likedOf?.targetId ?? post.id;
+  const commentsEnabled = !commentTargetId.startsWith("ii1-demo-");
+
+  function openComments() {
+    if (!commentsEnabled) return;
+    setCommentsOpen(true);
+  }
+
+  const stageStyle = {
+    "--ii1-aspect": II1_ASPECT_RATIO[post.aspect],
+    "--ii1-main-max": II1_MAIN_MAX_WIDTH[post.aspect],
+  } as CSSProperties;
+
+  let media: ReactNode;
+  if (post.mediaKind === "pdf" && post.pdfPages && post.pdfPages.length > 0) {
+    media = (
+      <Ii1PdfBookFlip
+        pages={post.pdfPages}
+        title={post.pdfTitle ?? "Portfolio"}
+        className="ii1-post__book"
+      />
+    );
+  } else if (displayMain.url) {
+    if (displayMain.mediaKind === "video") {
+      media = (
+        <video
+          src={displayMain.url}
+          className="ii1-post__visual"
+          muted
+          playsInline
+          controls
+          loop
+        />
+      );
+    } else {
+      media = (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={displayMain.url}
+          alt={displayMain.label ?? post.caption}
+          className="ii1-post__visual"
+        />
+      );
+    }
+  } else {
+    media = (
+      <div className="ii1-post__placeholder">
+        <span className="ii1-post__placeholder-mark">{II1_BRAND.mark}</span>
+        <strong>{post.caption || "Process"}</strong>
+      </div>
+    );
+  }
+
+  return (
+    <article
+      className={`ii1-post ii1-post--${post.aspect} ii1-post--${feedContext}${
+        post.viewerRelation && post.viewerRelation !== "none" && post.viewerRelation !== "following"
+          ? ` ii1-post--rel-${post.viewerRelation}`
+          : ""
+      }`}
+      role="listitem"
+      data-step={activeStamp?.id ?? "main"}
+      data-option={safeOption}
+      data-relation={post.viewerRelation ?? "none"}
+      data-lens={post.feedLens ?? undefined}
+    >
+      <header className="ii1-post__head">
+        {shouldShowAuthor && handle ? (
+          <div className="ii1-post__author-row">
+            <Link href={`/u/${handle}`} className="ii1-post__user">
+              <span className="ii1-post__avatar" aria-hidden>
+                {author?.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={author.avatarUrl} alt="" />
+                ) : (
+                  initials(author?.displayName ?? handle)
+                )}
+              </span>
+              <span className="ii1-post__user-meta">
+                <span className="ii1-post__handle">@{handle}</span>
+                {post.feedLens ? (
+                  <>
+                    <span className="ii1-post__dot" aria-hidden>
+                      ·
+                    </span>
+                    <span className="ii1-post__lens">
+                      {post.feedLens === "counterview"
+                        ? "Counterview"
+                        : post.feedLens === "devoted"
+                          ? "Devoted"
+                          : "Circle"}
+                    </span>
+                  </>
+                ) : null}
+                <span className="ii1-post__dot" aria-hidden>
+                  ·
+                </span>
+                <time className="ii1-post__when" dateTime={post.createdAt}>
+                  {relativeWhen(post.createdAt)}
+                </time>
+              </span>
+            </Link>
+            {showAuthorFollow ? (
+              <FollowHandleButton
+                handle={handle}
+                initialFollowing={Boolean(post.viewerFollowing) || post.viewerRelation === "following"}
+                variant="inline"
+                signedIn={viewerSignedIn}
+                loginNext={`/u/${encodeURIComponent(handle)}`}
+              />
+            ) : null}
+          </div>
+        ) : (
+          <div className="ii1-post__user ii1-post__user--static">
+            <span className="ii1-post__mark">{II1_BRAND.mark}</span>
+            <time className="ii1-post__when" dateTime={post.createdAt}>
+              {relativeWhen(post.createdAt)}
+            </time>
+          </div>
+        )}
+        <button type="button" className="ii1-post__more" aria-label="More">
+          ···
+        </button>
+      </header>
+
+      <div
+        className={`ii1-post__stage${post.mediaKind === "pdf" ? " ii1-post__stage--book" : ""}`}
+        style={stageStyle}
+      >
+        <div className={`ii1-post__main${post.mediaKind === "pdf" ? " ii1-post__main--book" : ""}`}>
+          {media}
+        </div>
+      </div>
+
+      <div className="ii1-post__actions">
+        <div className="ii1-post__actions-left">
+          <span className="ii1-post__action-wrap">
+            <button
+              type="button"
+              className={`ii1-post__action${liked ? " is-on" : ""}`}
+              aria-pressed={liked}
+              aria-label="Love"
+              title="Love"
+              onClick={() => {
+                const next = !liked;
+                setLiked(next);
+                setLikeCount((c) => Math.max(0, c + (next ? 1 : -1)));
+                onLike?.(next);
+              }}
+            >
+              <HeartIcon filled={liked} />
+            </button>
+            {likeCount > 0 ? <span className="ii1-post__count">{likeCount}</span> : null}
+          </span>
+          <span className="ii1-post__action-wrap">
+            <button
+              type="button"
+              className="ii1-post__action"
+              aria-label="Comment"
+              title="Comment"
+              disabled={!commentsEnabled}
+              onClick={openComments}
+            >
+              <CommentIcon />
+            </button>
+            {commentCount > 0 ? <span className="ii1-post__count">{commentCount}</span> : null}
+          </span>
+          <span className="ii1-post__action-wrap">
+            <button
+              type="button"
+              className={`ii1-post__action${reposted ? " is-on" : ""}`}
+              aria-pressed={reposted}
+              aria-label={reposted ? "Undo repost" : "Repost"}
+              title={reposted ? "Undo repost" : "Repost"}
+              disabled={Boolean(post.likedOf) || post.id.startsWith("ii1-demo-")}
+              onClick={() => {
+                if (post.likedOf || post.id.startsWith("ii1-demo-")) return;
+                const next = !reposted;
+                setReposted(next);
+                setRepostCount((c) => Math.max(0, c + (next ? 1 : -1)));
+                onRepost?.(next);
+              }}
+            >
+              <RepostIcon />
+            </button>
+            {repostCount > 0 ? <span className="ii1-post__count">{repostCount}</span> : null}
+          </span>
+          <button
+            type="button"
+            className="ii1-post__action"
+            aria-label="Share"
+            title="Share"
+            onClick={() => setShareOpen(true)}
+          >
+            <ShareIcon />
+          </button>
+          {post.projectId && !post.id.startsWith("ii1-demo-") ? (
+            <span className="ii1-post__action-wrap">
+              <button
+                type="button"
+                className="ii1-post__action"
+                aria-label="Fork vault"
+                title="Fork"
+                onClick={() => setForkOpen(true)}
+              >
+                <ForkIcon />
+              </button>
+              {forkCount > 0 ? <span className="ii1-post__count">{forkCount}</span> : null}
+            </span>
+          ) : null}
+          <button
+            type="button"
+            className="ii1-post__action"
+            aria-label="Zip (rejoin later)"
+            title="Zip rejoins to the parent later"
+            disabled
+            style={{ opacity: 0.45 }}
+          >
+            <ZipIcon />
+          </button>
+        </div>
+        <span className="ii1-post__action-wrap">
+          <button
+            type="button"
+            className={`ii1-post__action${saved ? " is-on" : ""}`}
+            aria-pressed={saved}
+            aria-label="Save"
+            onClick={() => {
+              const next = !saved;
+              setSaved(next);
+              setSaveCount((c) => Math.max(0, c + (next ? 1 : -1)));
+              onSave?.(next);
+            }}
+          >
+            <SaveIcon filled={saved} />
+          </button>
+          {saveCount > 0 ? <span className="ii1-post__count">{saveCount}</span> : null}
+        </span>
+      </div>
+
+      {post.repostOf ? (
+        <p className="ii1-post__repost-label">
+          Reposted
+          {post.repostOf.originalHandle ? (
+            <>
+              {" "}
+              from{" "}
+              <Link href={`/u/${post.repostOf.originalHandle}`}>
+                @{post.repostOf.originalHandle}
+              </Link>
+            </>
+          ) : null}
+        </p>
+      ) : null}
+
+      {post.likedOf ? (
+        <p className="ii1-post__repost-label ii1-post__liked-label">
+          Loved
+          {post.likedOf.originalHandle ? (
+            <>
+              {" "}
+              from{" "}
+              <Link href={`/u/${post.likedOf.originalHandle}`}>
+                @{post.likedOf.originalHandle}
+              </Link>
+            </>
+          ) : null}
+        </p>
+      ) : null}
+
+      {post.caption ? (
+        <p className="ii1-post__caption">
+          {handle ? <strong>@{handle}</strong> : null} {post.caption}
+        </p>
+      ) : null}
+
+      {handle ? (
+        <Ii1ShareMenu
+          handle={handle}
+          postId={post.repostOf?.targetId ?? post.id}
+          caption={post.caption}
+          mediaUrl={post.main.url || undefined}
+          open={shareOpen}
+          onClose={() => setShareOpen(false)}
+        />
+      ) : null}
+
+      {commentsEnabled ? (
+        <Ii1CommentsSheet
+          open={commentsOpen}
+          onClose={() => setCommentsOpen(false)}
+          momentId={commentTargetId}
+          postAuthorHandle={handle}
+          viewerSignedIn={viewerSignedIn}
+          loginNext={handle ? `/u/${handle}` : "/explore"}
+          initialCount={commentCount}
+          onCountChange={setCommentCount}
+        />
+      ) : null}
+
+      {hasProcess ? (
+        <section className="ii1-process" aria-label="II.I process">
+          <header className="ii1-process__head">
+            <p className="ii1-process__title">Process</p>
+            <div className="ii1-process__head-actions">
+              {stamps.length > 1 ? (
+                <button
+                  type="button"
+                  className="ii1-process__play"
+                  aria-pressed={playing}
+                  aria-label={playing ? "Pause process" : "Play process"}
+                  title={playing ? "Pause" : "Play"}
+                  onClick={() => setPlaying((p) => !p)}
+                >
+                  {playing ? "Pause" : "Play"}
+                </button>
+              ) : null}
+              <p className="ii1-process__hint">
+                {stamps.length > 1
+                  ? playing
+                    ? "Playing the process"
+                    : "Scrub or press Play"
+                  : "Scrub to explore"}
+              </p>
+            </div>
+          </header>
+
+          <div className="ii1-process__board">
+            {hasBts ? (
+              <aside className="ii1-process__y" aria-label="Behind the scenes at this step">
+                <div className="ii1-process__y-stack" role="list">
+                  {options.map((opt, i) => {
+                    const on = i === safeOption;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        role="listitem"
+                        className={`ii1-process__y-cell${on ? " is-active" : ""}`}
+                        onClick={() => selectOption(i)}
+                        aria-label={opt.label ?? `Option ${i + 1}`}
+                        aria-current={on ? "true" : undefined}
+                        title={opt.label ?? `Option ${i + 1}`}
+                      >
+                        {opt.url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={opt.url} alt="" />
+                        ) : (
+                          <span className="ii1-process__cell-empty" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="ii1-process__y-rail">
+                  <span className="ii1-process__rail-end" aria-hidden />
+                  <input
+                    type="range"
+                    className="ii1-process__y-range"
+                    min={0}
+                    max={options.length - 1}
+                    step={1}
+                    value={safeOption}
+                    aria-label="Slide behind-the-scenes options"
+                    aria-valuetext={options[safeOption]?.label ?? `Option ${safeOption + 1}`}
+                    onChange={(e) => selectOption(Number(e.target.value))}
+                  />
+                  <span className="ii1-process__rail-end" aria-hidden />
+                </div>
+              </aside>
+            ) : null}
+
+            <div className="ii1-process__x">
+              <div className="ii1-process__x-stack" role="list" aria-label="Process timeline">
+                {stamps.map((s, i) => {
+                  const on = i === safeStep;
+                  return (
+                    <div key={s.id} className="ii1-process__x-item" role="listitem">
+                      {i > 0 ? <span className="ii1-process__x-link" aria-hidden /> : null}
+                      <button
+                        type="button"
+                        className={`ii1-process__x-cell${on ? " is-active" : ""}`}
+                        onClick={() => selectStep(i)}
+                        aria-label={`${padIndex(i)} ${s.label ?? s.face.label ?? "step"}`}
+                        aria-current={on ? "true" : undefined}
+                      >
+                        {s.face.url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={s.face.url} alt="" />
+                        ) : (
+                          <span className="ii1-process__cell-empty" />
+                        )}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="ii1-process__x-rail">
+              <button
+                type="button"
+                className="ii1-process__rail-btn"
+                aria-label="Previous step"
+                disabled={safeStep <= 0}
+                onClick={() => selectStep(safeStep - 1)}
+              >
+                <Chevron dir="left" />
+              </button>
+              <input
+                type="range"
+                className="ii1-process__x-range"
+                min={0}
+                max={Math.max(0, stamps.length - 1)}
+                value={safeStep}
+                aria-label="Slide process timeline"
+                onChange={(e) => selectStep(Number(e.target.value))}
+              />
+              <button
+                type="button"
+                className="ii1-process__rail-btn"
+                aria-label="Next step"
+                disabled={safeStep >= stamps.length - 1}
+                onClick={() => selectStep(safeStep + 1)}
+              >
+                <Chevron dir="right" />
+              </button>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      {onDelete && !post.id.startsWith("ii1-demo-") ? (
+        <button
+          type="button"
+          className="ii1-post__delete"
+          onClick={() => onDelete(post.id)}
+        >
+          Remove
+        </button>
+      ) : null}
+
+      {post.projectId ? (
+        <ForkVaultModal
+          open={forkOpen}
+          onClose={() => setForkOpen(false)}
+          parentProjectId={post.projectId}
+          parentTitle={post.projectTitle}
+        />
+      ) : null}
+    </article>
+  );
+}

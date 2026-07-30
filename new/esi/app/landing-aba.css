@@ -1,0 +1,562 @@
+/**
+ * Landing clean white field (#ffffff), grid + typography for section separation.
+ */
+
+.esi-landing.esi-landing--aba {
+  --esi-bg: #ffffff;
+  --esi-surface: #ffffff;
+  --esi-surface-elevated: #ffffff;
+  --esi-border: #d2d2d7;
+  --esi-text: #1d1d1f;
+  --esi-text-muted: #6e6e73;
+  --esi-accent: #1d1d1f;
+  --esi-accent-hover: #000000;
+  --esi-on-accent: #ffffff;
+  --esi-pop-bg: #000000;
+  --esi-on-pop: #f5f5f7;
+  --esi-on-pop-muted: rgba(245, 245, 247, 0.55);
+  --esi-on-pop-link: rgba(245, 245, 247, 0.78);
+  --esi-landing-canvas: #ffffff;
+  --esi-grid-line: rgba(0, 0, 0, 0.07);
+  --esi-grid-line-faint: rgba(0, 0, 0, 0.05);
+
+  --esi-tm-ink-r: 29;
+  --esi-tm-ink-g: 29;
+  --esi-tm-ink-b: 31;
+  --esi-tm-ink-solid: #1d1d1f;
+  --esi-tm-stamp-bg: #ffffff;
+  --esi-tm-stamp-fg: #1d1d1f;
+  --esi-tm-hub-fill: #1d1d1f;
+  --esi-tm-glyph-stroke: rgba(29, 29, 31, 0.88);
+
+  --esi-ss-chrome-r: 29;
+  --esi-ss-chrome-g: 29;
+  --esi-ss-chrome-b: 31;
+  --esi-ss-chrome-solid: #1d1d1f;
+  --esi-ss-accent: #86868b;
+
+  background: var(--esi-landing-canvas);
+  color: var(--esi-text);
+}
+
+/* ─── Light marketing landing (production default) ─── */
+html[data-esi-theme="light"]:has(.esi-landing--aba) {
+  --esi-bg: #ffffff;
+  --esi-text: #1d1d1f;
+  --esi-text-muted: #6e6e73;
+  --esi-tm-ink-r: 29;
+  --esi-tm-ink-g: 29;
+  --esi-tm-ink-b: 31;
+  --esi-tm-ink-solid: #1d1d1f;
+  --esi-tm-stamp-bg: #ffffff;
+  --esi-tm-stamp-fg: #1d1d1f;
+  --esi-tm-hub-fill: #1d1d1f;
+  --esi-tm-glyph-stroke: rgba(29, 29, 31, 0.88);
+  background: #ffffff;
+  color-scheme: light;
+}
+
+html[data-esi-theme="light"]:has(.esi-landing--aba) body {
+  background: #ffffff;
+  color: #1d1d1f;
+}
+
+html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__story-canvas {
+  background: #ffffff;
+}
+
+.esi-landing.esi-landing--aba .esi-landing__story-canvas::before,
+.esi-landing.esi-landing--aba .esi-landing__story-canvas::after {
+  content: none;
+  display: none;
+}
+
+.esi-landing.esi-landing--aba > .relative,
+.esi-landing.esi-landing--aba .esi-landing__band,
+.esi-landing.esi-landing--aba .esi-landing__hero,
+.esi-landing.esi-landing--aba .esi-landing__workspace,
+.esi-landing.esi-landing--aba .esi-scroll-story,
+.esi-landing.esi-landing--aba .esi-landing__film,
+.esi-landing.esi-landing--aba .esi-landing__stories,
+.esi-landing.esi-landing--aba .esi-landing__stories-track,
+.esi-landing.esi-landing--aba .esi-landing__stories-panel,
+.esi-landing.esi-landing--aba .esi-landing__highlights,
+.esi-landing.esi-landing--aba .esi-landing__closer,
+.esi-landing.esi-landing--aba .esi-chronicle-demo-track,
+.esi-landing.esi-landing--aba .esi-chronicle-demo-sticky {
+  background: transparent;
+  border-top: none;
+}
+
+/* ─── Header frosted over white field ─── */
+.esi-landing.esi-landing--aba .esi-landing__header {
+  border-bottom-color: rgba(0, 0, 0, 0.06);
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: saturate(180%) blur(20px);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__header-link--emphasis {
+  color: var(--esi-text);
+  font-weight: 600;
+}
+
+.esi-landing.esi-landing--aba .esi-landing__header-dropdown-trigger {
+  color: var(--esi-text-muted);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__header-dropdown-trigger:hover,
+.esi-landing.esi-landing--aba .esi-landing__header-item--dropdown.is-open .esi-landing__header-dropdown-trigger {
+  color: var(--esi-text);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__header-dropdown {
+  border-color: rgba(0, 0, 0, 0.08);
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.1);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__header-link:hover,
+.esi-landing.esi-landing--aba .esi-landing__header-link--emphasis:hover {
+  color: var(--esi-text);
+}
+
+/* ─── Hero ─── */
+.esi-landing.esi-landing--aba .esi-landing__brand {
+  color: var(--esi-text-muted);
+  letter-spacing: 0.38em;
+}
+
+.esi-landing.esi-landing--aba .esi-landing__hello {
+  background: linear-gradient(165deg, #1d1d1f 0%, #424245 45%, #6e6e73 78%, #1d1d1f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.esi-landing.esi-landing--aba .esi-landing__hello-mark {
+  -webkit-text-fill-color: var(--esi-text);
+  color: var(--esi-text);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__hello-dot {
+  color: var(--esi-text-muted);
+  -webkit-text-fill-color: var(--esi-text-muted);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__begin {
+  border-color: rgba(0, 0, 0, 0.1);
+  background: #ffffff;
+  color: var(--esi-text);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__begin:hover {
+  border-color: rgba(0, 0, 0, 0.18);
+  background: #ffffff;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__begin-bracket {
+  color: var(--esi-text-muted);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__hero-hint,
+.esi-landing.esi-landing--aba .esi-landing__time-machine-hint {
+  color: var(--esi-text-muted);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__time-machine.is-scrubbing .esi-landing__time-machine-hint {
+  color: var(--esi-text);
+}
+
+/* ─── Apple section rhythm ─── */
+.esi-landing.esi-landing--aba .esi-landing__band {
+  padding-top: clamp(3.5rem, 9vw, 5.5rem);
+  padding-bottom: clamp(3.5rem, 9vw, 5.5rem);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__section-intro {
+  max-width: 76rem;
+  margin-inline: auto;
+  margin-bottom: clamp(1.75rem, 4vw, 2.75rem);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__stories .esi-landing__section-intro {
+  margin-bottom: clamp(1.25rem, 3vw, 2rem);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__apple-lead {
+  margin: 0;
+  max-width: 42rem;
+  font-size: clamp(1.65rem, 3.2vw, 2.35rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--esi-text);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__apple-lead-strong {
+  color: var(--esi-text);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__apple-lead-soft {
+  font-weight: 400;
+  color: var(--esi-text-muted);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__apple-card {
+  border-radius: 18px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+/* Chronicle band */
+.esi-landing.esi-landing--aba .esi-landing__band--chronicle {
+  padding-top: clamp(4rem, 10vw, 6rem);
+}
+
+/* Desktop band open layout, no card shell */
+.esi-landing.esi-landing--aba .esi-landing__band--desktop {
+  padding-block: clamp(3.5rem, 8vw, 5.5rem);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__desktop-inner {
+  padding: 0;
+}
+
+.esi-landing.esi-landing--aba .esi-landing__deferred-placeholder {
+  background: transparent;
+  border: none;
+}
+
+.esi-landing.esi-landing--aba .esi-landing__film-headline {
+  background: none;
+  -webkit-text-fill-color: unset;
+  color: var(--esi-text);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__highlights-title,
+.esi-landing.esi-landing--aba .esi-landing__highlights-lead,
+.esi-landing.esi-landing--aba .esi-landing__closer-title,
+.esi-landing.esi-landing--aba .esi-landing__closer-lead {
+  display: none;
+}
+
+.esi-landing.esi-landing--aba .esi-landing__tm-demo-eyebrow,
+.esi-landing.esi-landing--aba .esi-landing__tm-demo-title,
+.esi-landing.esi-landing--aba .esi-landing__tm-demo-lede {
+  display: none;
+}
+
+/* ─── Scroll / film copy ─── */
+.esi-landing.esi-landing--aba .esi-scroll-story__bridge-eyebrow,
+.esi-landing.esi-landing--aba .esi-scroll-story__tag {
+  color: var(--esi-text-muted);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__film-cta {
+  border-color: rgba(0, 0, 0, 0.1);
+  background: #ffffff;
+}
+
+.esi-landing.esi-landing--aba .esi-landing__film-cta:hover {
+  border-color: rgba(0, 0, 0, 0.18);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__film-cta-bracket {
+  color: var(--esi-text-muted);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__closer-chip.is-active {
+  border-color: rgba(0, 0, 0, 0.22);
+  background: #ffffff;
+}
+
+/* ─── Footer ─── */
+.esi-landing.esi-landing--aba .esi-site-footer {
+  background: #000000;
+  border-top: none;
+}
+
+.esi-landing.esi-landing--aba .esi-site-footer__credit-aba {
+  color: rgba(245, 245, 247, 0.72);
+}
+
+.esi-landing.esi-landing--aba .esi-site-footer__link:hover,
+.esi-landing.esi-landing--aba .esi-site-footer__release-notes:hover {
+  color: #ffffff;
+}
+
+.esi-landing.esi-landing--aba .esi-signature-text {
+  color: inherit;
+}
+
+.esi-landing.esi-landing--aba .esi-scroll-story {
+  --esi-ss-accent: #86868b;
+}
+
+/* ─── White cards on gray field ─── */
+.esi-landing.esi-landing--aba .esi-hl-collab__window {
+  border-color: rgba(0, 0, 0, 0.06);
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.esi-landing.esi-landing--aba .esi-hl-collab__bar {
+  border-bottom-color: rgba(0, 0, 0, 0.06);
+}
+
+.esi-landing.esi-landing--aba .esi-hl-collab__traffic > span {
+  background: rgba(0, 0, 0, 0.12);
+}
+
+.esi-landing.esi-landing--aba .esi-hl-collab__file {
+  color: rgba(0, 0, 0, 0.72);
+}
+
+.esi-landing.esi-landing--aba .esi-hl-collab__person {
+  border-color: rgba(0, 0, 0, 0.1);
+  color: rgba(0, 0, 0, 0.55);
+}
+
+.esi-landing.esi-landing--aba .esi-hl-collab__person--live {
+  border-color: rgba(0, 0, 0, 0.2);
+  color: var(--esi-text);
+}
+
+/* Viewport light cel field (anime-stories.css extends) */
+
+.esi-landing.esi-landing--aba .esi-landing__highlights-stage {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.06);
+  border-radius: 18px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__highlights-dots {
+  background: rgba(0, 0, 0, 0.03);
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__highlights-dot.is-active {
+  background: var(--esi-text);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__closer-frame {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.06);
+  border-radius: 18px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__closer-window {
+  border-color: rgba(0, 0, 0, 0.06);
+  background: #ffffff;
+}
+
+/* ─── Scroll story one white field, seamless motion (no clips / vignettes) ─── */
+.esi-landing.esi-landing--aba .esi-scroll-story__sticky {
+  background: transparent;
+}
+
+.esi-landing.esi-landing--aba .esi-scroll-story__visual {
+  overflow: visible;
+  transform: scale(calc(1 + var(--esi-ss-camera, 0) * var(--esi-ss-post-handoff, 0) * 0.018));
+}
+
+.esi-landing.esi-landing--aba .esi-scroll-story[data-ss-handoff-morph="1"] .esi-scroll-story__sticky {
+  overflow: visible;
+}
+
+.esi-landing.esi-landing--aba .esi-scroll-story[data-ss-handoff="idle"] .esi-scroll-story__stage,
+.esi-landing.esi-landing--aba .esi-scroll-story[data-ss-handoff="idle"] .esi-scroll-story__grid {
+  visibility: visible;
+  opacity: 0;
+}
+
+.esi-landing.esi-landing--aba .esi-scroll-story__grid {
+  mask-image: none;
+}
+
+.esi-landing.esi-landing--aba .esi-ss-make-grid {
+  clip-path: none;
+}
+
+.esi-landing.esi-landing--aba .esi-ss-make-grid-lines {
+  background-color: transparent;
+  mask-image: none;
+}
+
+.esi-landing.esi-landing--aba .esi-ss-open-workspace {
+  clip-path: none;
+}
+
+.esi-landing.esi-landing--aba .esi-ss-sketch-grid-underlay {
+  mask-image: none;
+}
+
+.esi-landing.esi-landing--aba .esi-ss-make-vignette,
+.esi-landing.esi-landing--aba .esi-ss-make-bloom,
+.esi-landing.esi-landing--aba .esi-ss-make-shock,
+.esi-landing.esi-landing--aba .esi-ss-make-grid-ripple {
+  display: none;
+}
+
+.esi-landing.esi-landing--aba .esi-ss-open-workspace-grid,
+.esi-landing.esi-landing--aba .esi-ss-sync-cad-grid {
+  background-color: transparent;
+  mask-image: none;
+}
+
+/* ─── Film no corner masks or heavy shadows on white ─── */
+.esi-landing.esi-landing--aba .esi-film-svg {
+  filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.06));
+}
+
+.esi-landing.esi-landing--aba .esi-landing__film-canvas--tl .esi-film-svg,
+.esi-landing.esi-landing--aba .esi-landing__film-canvas--tr .esi-film-svg,
+.esi-landing.esi-landing--aba .esi-landing__film-canvas--bl .esi-film-svg,
+.esi-landing.esi-landing--aba .esi-landing__film-canvas--br .esi-film-svg {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.esi-landing.esi-landing--aba .esi-landing__film-canvas.is-spotlight .esi-film-svg {
+  filter: drop-shadow(0 6px 20px rgba(0, 0, 0, 0.1));
+}
+
+.esi-landing.esi-landing--aba .esi-landing__film-spoke {
+  stroke: rgba(0, 0, 0, 0.08);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__film-spoke.is-lit {
+  stroke: rgba(0, 0, 0, 0.22);
+}
+
+.esi-landing.esi-landing--aba .esi-film-point__label {
+  color: rgba(0, 0, 0, 0.4);
+}
+
+.esi-landing.esi-landing--aba .esi-film-beats__item {
+  border-color: rgba(0, 0, 0, 0.08);
+  background: transparent;
+}
+
+/* ─── Chapters anime snap crossfade (see landing-anime-stories.css) ─── */
+.esi-landing.esi-landing--aba .esi-landing__stories-dot {
+  border-color: rgba(0, 0, 0, 0.2);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__stories-dot.is-active {
+  background: var(--esi-text);
+  border-color: var(--esi-text);
+}
+
+/* ─── Chronicle demo don't clip scaled spread ─── */
+.esi-landing.esi-landing--aba .esi-chronicle-demo-sticky {
+  overflow: visible;
+}
+
+/* ─── Block theme-light canvas tint on landing ─── */
+html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__story-canvas::before,
+html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__story-canvas::after {
+  content: none;
+  display: none;
+}
+
+.esi-landing.esi-landing--aba .esi-landing__closer-canvas {
+  margin: 0.65rem;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing.esi-landing--aba .esi-landing__closer-canvas {
+  background: #f5f5f7;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__closer-canvas {
+  background: rgba(11, 13, 18, 0.96);
+}
+
+html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__neo-feature,
+html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__neo-feature-sticky {
+  background: #f5f5f7;
+}
+
+html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__headline {
+  color: #1d1d1f;
+}
+
+html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__eyebrow {
+  color: rgba(29, 29, 31, 0.48);
+}
+
+html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__ver {
+  color: #ff4f00;
+}
+
+html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__soft {
+  color: rgba(29, 29, 31, 0.55);
+}
+
+html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__accent {
+  color: #1d1d1f;
+}
+
+.esi-landing.esi-landing--aba .esi-chronicle-demo__scrub-rail {
+  background: #d2d2d7;
+}
+
+.esi-landing.esi-landing--aba .esi-chronicle-demo__scrub-fill,
+.esi-landing.esi-landing--aba .esi-chronicle-demo__scrub-thumb {
+  background: #1d1d1f;
+}
+
+.esi-landing.esi-landing--aba .esi-film-point.is-lit .esi-film-point__label {
+  color: var(--esi-text);
+}
+
+.esi-landing.esi-landing--aba .esi-film-point__label {
+  color: rgba(0, 0, 0, 0.4);
+}
+
+.esi-landing.esi-landing--aba .esi-film-beats__item.is-lit {
+  border-color: rgba(0, 0, 0, 0.18);
+  background: #ffffff;
+}
+
+.esi-landing.esi-landing--aba .esi-iso-floor {
+  fill: rgba(0, 0, 0, 0.02);
+  stroke: rgba(0, 0, 0, 0.1);
+}
+
+.esi-landing.esi-landing--aba .esi-iso-edges line,
+.esi-landing.esi-landing--aba .esi-iso-speed > line {
+  stroke: rgba(0, 0, 0, 0.32);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__stories-index {
+  color: rgba(0, 0, 0, 0.35);
+}
+
+.esi-landing.esi-landing--aba .esi-ss-dial__hand--sec {
+  stroke: var(--esi-text-muted);
+}
+
+.esi-landing.esi-landing--aba .esi-ss-dial__hub-accent {
+  fill: var(--esi-text-muted);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__headline-line {
+  color: var(--esi-text);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__lift:hover {
+  color: var(--esi-text);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__highlights-fine,
+.esi-landing.esi-landing--aba .esi-landing__closer-lead {
+  color: var(--esi-text-muted);
+}

@@ -1,0 +1,36 @@
+---
+description: Hard rule - every Rhino geometry command never waits on Core or OOO network
+alwaysApply: true
+---
+
+# Modeling path = 0 seconds lag (hard lock)
+
+**Invariant:** With OOO connected, **every** Rhino geometry / build command (Extrude, Scale1D, Move, Rotate, Boolean, Trim, Split, Copy, Mirror, Array, Gumball, Paste, Delete, and any other host command that changes the model) must finish and hand off to the next command with **0 seconds** of OOO-caused stall. This is not limited to a short command list.
+
+Same bar for any host adapter (Revit / Illustrator) once it shares this capture path.
+
+## Never on EndCommand / command UI thread (sync)
+
+Do **not** block **any** modeling command on:
+
+1. Core HTTP (`SubmitRecord`, `GetHistory`, `PullConfiguration`, `ResolveNode`, `PoolPut`, vault lookup)
+2. Esi HTTP (chronicle, tip CAD, viewport PNG, CAS)
+3. `Write3dm` / tip CAD export
+4. Full-document ground-truth Dup+Serialize (SelfLearn) when it can run on Idle
+5. History panel rebuild or viewport capture upload
+6. Mist live publish RTT
+
+Explicit travel verbs (Land, History row, Compare, Recover) may wait on Core. Connect / Seal / Save may do heavier work. **Ordinary modeling must not.**
+
+## Required pattern
+
+1. **Local first** for every command end: document diff + payload + journal (or local pool seed) only.
+2. **Background next:** debounced `CaptureJournalFlushService` (not immediate on every EndCommand), Idle ground truth, tip CAD on Seal/Save only.
+3. **Session tip only** for past-edit detection on EndCommand (no tip refresh RTT per command).
+4. Mist / History / Chronicle may lag seconds behind; the canvas must not.
+5. **Never** `HistoryPanelHost.RefreshAll` / `GetHistory` on the Idle hop after every capture. Coalesce panel reload after flush (or throttle).
+6. **AccessPaused ≠ stop capture:** Core sync may pause; EndCommand must still journal locally so Seal-after-first and History keep working.
+
+## If you add capture work
+
+Ask: "Does **any** Rhino geometry command wait on this?" If yes, move it to Idle, `Task.Run`, or the journal flush timer. Prefer journal-first `OfflineRecordSubmit` over sync `GetAwaiter().GetResult()`.

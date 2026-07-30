@@ -1,0 +1,32 @@
+/** Bump when EchoSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
+/** 1.7.0: macOS Rhino 8 channel (.command + rhino8-mac.zip / net8.0 plugin) */
+export const ECHO_SETUP_VERSION = "1.7.0";
+
+export const ECHO_SETUP_INSTALL_METHOD = "registry-first" as const;
+
+/** e.g. EchoSetup-v1.4.0-rh8.cmd (Windows) */
+export function echoSetupFilename(rhinoVersion: "7" | "8"): string {
+  return `EchoSetup-v${ECHO_SETUP_VERSION}-rh${rhinoVersion}.cmd`;
+}
+
+/** e.g. EchoSetup-v1.7.0-rh8.command (macOS Rhino 8 only) */
+export function echoSetupFilenameMac(): string {
+  return `EchoSetup-v${ECHO_SETUP_VERSION}-rh8.command`;
+}
+
+export function echoSetupVersionPayload() {
+  return {
+    version: ECHO_SETUP_VERSION,
+    install_method: ECHO_SETUP_INSTALL_METHOD,
+    filenames: {
+      rhino8: echoSetupFilename("8"),
+      rhino7: echoSetupFilename("7"),
+      rhino8Mac: echoSetupFilenameMac(),
+    },
+    download_urls: {
+      rhino8: `/api/rhino/setup?download=auto&version=8`,
+      rhino7: `/api/rhino/setup?download=auto&version=7`,
+      rhino8Mac: `/api/rhino/setup?download=auto&version=8&platform=mac`,
+    },
+  };
+}

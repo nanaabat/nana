@@ -1,0 +1,38 @@
+---
+description: Feature rings, geo rollout, and isFeatureEnabled usage
+globs: new/esi/lib/features/**,new/esi/lib/db/feature-flags.ts,new/esi/components/admin/AdminFeatureRingsConsole.tsx,new/esi/app/api/admin/feature-flags/**
+alwaysApply: false
+---
+
+# Feature rings
+
+See `new/esi/docs/SYSTEM_ARCHITECTURE.md`.
+
+## Modules
+
+- `lib/features/evaluate.ts` — pure helpers (`describeAudience`, `passesRing`, `passesGeo`). **Client-safe.**
+- `lib/features/flags.ts` — `isFeatureEnabled` (server only; imports auth/DB).
+
+Never import `flags.ts` from a `"use client"` file — it pulls `next/headers` and breaks the Vercel build.
+
+## Evaluation
+
+`isFeatureEnabled(key, { email, country })` order:
+
+1. Flag exists and `enabled`
+2. Ring: `off` < `staff` < `allowlist` < `beta` < `public` — **staff always passes** once past `off`
+3. Geo: if `countries` or `continents` non-empty, request country must match. Empty = worldwide.
+   **Staff, email allowlist, and paid beta skip geo** (dogfood / beta downloads worldwide).
+
+Geo is best-effort IP — not for legal geo-blocking.
+
+## When shipping UI
+
+- Register a feature key (Admin Products or migration seed).
+- Default new risky surfaces to `staff` or `off` on prod.
+- Gate user-visible paths with `isFeatureEnabled` (server) — do not rely only on hiding nav links.
+- Email grants and geo are additive within the ring; staff always passes ring once past `off`.
+
+## Release travel
+
+Travel stages on `feature_flags` (`started` → `on_test` → `on_beta` → `rings_configured` → `on_prod`) are operator marks. They do **not** run GitHub Promote.

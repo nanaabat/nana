@@ -1,0 +1,18 @@
+name: Send Joshua Aug 9 meeting invite (one-off)
+
+# Completed 2026-07-30: email sent (resend_id ca8b2409-b626-418e-9672-7e5c7c318efa).
+# Keep workflow file for history; do not re-dispatch unless intentionally re-sending.
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Already sent
+        run: |
+          echo "Joshua Aug 9 invite already sent to joshlwaniko@gmail.com"
+          echo "booking_id=449823fa-7514-4729-86de-b3cafe10db30"
+          echo "resend_id=ca8b2409-b626-418e-9672-7e5c7c318efa"
+          exit 0

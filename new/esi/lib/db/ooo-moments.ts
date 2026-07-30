@@ -1,0 +1,160 @@
+import { createSupabaseServerClient } from "@/lib/db/server";
+import { mirrorMomentToChronicle } from "@/lib/db/ooo-chronicle-bridge";
+import type { OooMoment, OooTimelineLane } from "@/types/ooo-moment";
+
+export async function upsertOooMoment(input: {
+  user_id: string;
+  vault_id: string;
+  record_id: string;
+  timeline_id?: string;
+  label?: string | null;
+  actor?: string | null;
+  command?: string | null;
+  branch_label?: string | null;
+  recorded_at?: string;
+}): Promise<void> {
+  const supabase = await createSupabaseServerClient();
+  const timelineId = input.timeline_id ?? "tl_main";
+
+  const { error } = await supabase.from("ooo_moments").upsert(
+    {
+      vault_id: input.vault_id,
+      record_id: input.record_id,
+      timeline_id: timelineId,
+      label: input.label ?? null,
+      actor: input.actor ?? null,
+      command: input.command ?? null,
+      branch_label: input.branch_label ?? null,
+      owner_id: input.user_id,
+      recorded_at: input.recorded_at ?? new Date().toISOString(),
+    },
+    { onConflict: "vault_id,record_id" }
+  );
+
+  if (error) {
+    if (/ooo_moments|relation|does not exist/i.test(error.message)) return;
+    throw new Error(error.message);
+  }
+
+  const moment: OooMoment = {
+    id: "",
+    vault_id: input.vault_id,
+    record_id: input.record_id,
+    timeline_id: timelineId,
+    label: input.label ?? null,
+    actor: input.actor ?? null,
+    command: input.command ?? null,
+    branch_label: input.branch_label ?? null,
+    recorded_at: input.recorded_at ?? new Date().toISOString(),
+  };
+
+  try {
+    await mirrorMomentToChronicle({ userId: input.user_id, vaultId: input.vault_id, moment });
+  } catch {
+    /* chronicle mirror must not break Rhino capture */
+  }
+
+  if (input.branch_label) {
+    await supabase.from("ooo_timeline_lanes").upsert(
+      {
+        vault_id: input.vault_id,
+        timeline_id: timelineId,
+        label: input.branch_label,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "vault_id,timeline_id" }
+    );
+  }
+}
+
+export async function listOooMoments(
+  vaultId: string,
+  timelineId?: string
+): Promise<OooMoment[]> {
+  const supabase = await createSupabaseServerClient();
+  let q = supabase
+    .from("ooo_moments")
+    .select("id, vault_id, record_id, timeline_id, label, actor, command, branch_label, recorded_at")
+    .eq("vault_id", vaultId)
+    .order("recorded_at", { ascending: true });
+
+  if (timelineId) q = q.eq("timeline_id", timelineId);
+
+  const { data, error } = await q.limit(5000);
+  if (error) {
+    if (/ooo_moments|relation|does not exist/i.test(error.message)) return [];
+    throw new Error(error.message);
+  }
+
+  return (data ?? []).map((row) => ({
+    id: String(row.id),
+    vault_id: String(row.vault_id),
+    record_id: String(row.record_id),
+    timeline_id: String(row.timeline_id ?? "tl_main"),
+    label: row.label != null ? String(row.label) : null,
+    actor: row.actor != null ? String(row.actor) : null,
+    command: row.command != null ? String(row.command) : null,
+    branch_label: row.branch_label != null ? String(row.branch_label) : null,
+    recorded_at: String(row.recorded_at),
+  }));
+}
+
+export async function listOooLanes(vaultId: string): Promise<OooTimelineLane[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("ooo_timeline_lanes")
+    .select("vault_id, timeline_id, label")
+    .eq("vault_id", vaultId);
+
+  if (error || !data) return [];
+  return data.map((row) => ({
+    vault_id: String(row.vault_id),
+    timeline_id: String(row.timeline_id),
+    label: String(row.label),
+  }));
+}
+
+/** Echo dashboard card: the user's most recent moment across all vaults. */
+export async function getLatestOooMomentForUser(
+  userId: string
+): Promise<{ recorded_at: string; label: string | null; command: string | null } | null> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("ooo_moments")
+    .select("recorded_at, label, command")
+    .eq("owner_id", userId)
+    .order("recorded_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error || !data) return null;
+  return {
+    recorded_at: String(data.recorded_at),
+    label: data.label != null ? String(data.label) : null,
+    command: data.command != null ? String(data.command) : null,
+  };
+}
+
+/** Pulse: count moments per day for a user (Rhino live capture). */
+export async function countOooMomentsByDayForUser(
+  userId: string,
+  startIso: string,
+  endIso: string
+): Promise<Map<string, number>> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("ooo_moments")
+    .select("recorded_at")
+    .eq("owner_id", userId)
+    .gte("recorded_at", `${startIso}T00:00:00.000Z`)
+    .lte("recorded_at", `${endIso}T23:59:59.999Z`);
+
+  if (error || !data) return new Map();
+
+  const counts = new Map<string, number>();
+  for (const row of data) {
+    const day = String(row.recorded_at).slice(0, 10);
+    counts.set(day, (counts.get(day) ?? 0) + 1);
+  }
+  return counts;
+}

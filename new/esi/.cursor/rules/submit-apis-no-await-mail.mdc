@@ -1,0 +1,53 @@
+---
+description: User-facing POST routes must not await outbound email/SMS (prevents gateway timeouts / false Network errors)
+globs: app/api/**/route.ts,components/**/*Form*.tsx,components/**/*Client*.tsx
+alwaysApply: false
+---
+
+# Submit APIs: respond after durable write
+
+User-facing submit/book routes must **never** make the browser wait on Resend, Twilio, Zoom invites, or other outbound notifications. That pattern caused gateway timeouts that surfaced as false “Network error” on the client.
+
+## Required shape
+
+1. Validate input
+2. Persist (DB insert / booking confirm / attach)
+3. `return` JSON success immediately (`jsonOk` / `NextResponse.json`)
+4. Send email/SMS/notify inside `after(async () => { … })` from `next/server`
+5. Export `export const maxDuration = 60` on those routes so background work can finish
+
+```ts
+import { after } from "next/server";
+
+export const maxDuration = 60;
+
+// after DB write:
+after(async () => {
+  try {
+    await sendWhatever(...);
+  } catch (err) {
+    console.error("[route] background notify failed", err);
+  }
+});
+
+return jsonOk(request, { ok: true, notifications_queued: true });
+```
+
+## Do not
+
+- `await sendX()` (or chains of them) **before** the success response on join/apply/book/contact routes
+- Fail the whole submit because admin notify or thank-you mail failed after the row is saved
+- Let unexpected throws return HTML 500 — wrap with `withApiHandler` or a top-level try/catch that returns JSON
+
+## Client forms
+
+- Parse responses with `readApiJson` from `@/lib/api/read-api-json`
+- Never `await res.json()` in a bare try/catch that maps every failure to `"Network error. Try again."`
+- Prefer clearer copy for timeouts / 5xx (see `readApiJson`)
+
+## Reference implementations
+
+- `app/api/beta/join-warm/route.ts`
+- `app/api/beta/request-code/route.ts`
+- `app/api/contact-sales/route.ts`
+- `app/api/careers/apply/route.ts`

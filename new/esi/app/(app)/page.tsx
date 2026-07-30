@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-/** Default app route: show dashboard. */
+/** Default app route: flat main rail hub. */
 export default function AppHomePage() {
-  redirect("/studio");
+  redirect("/workspace");
 }

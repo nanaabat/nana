@@ -35,10 +35,15 @@ Classification of what kind of mutation occurred: `MOVED`, `RESIZED`, `DEFORMED`
 Per-entity classification and metrics delta attached to a record. Enables search and AI context without loading blobs.
 
 ### Checkpoint
-Internal full Configuration snapshot stored in the geometry pool. Accelerates materialization. Not visible to clients as a separate concept.
+**Engine:** Internal full Configuration snapshot in the geometry pool (invisible acceleration).
+
+**Mist product:** Durable publish of a live tip to Chronicle. Solo Echo milestones use **Seal**, not Checkpoint.
 
 ### Client
 Any application that speaks the OOO protocol: connectors, Esi platform services, firm-built tools, or AI agents.
+
+### Compare
+Echo product: Looking vs Working. Same sheet: any History moment or Seal vs the Working tip (one viewport + labels). Knifed child: Looking can be the parent tip; the second Rhino window is the other viewport. Looking is read-only. See [ADR-016](decisions/016-echo-sheet-knife-seal-compare.md).
 
 ### Connector
 Host plugin that bundles a memory UI and host adapter (e.g. **OOO for Rhino**). Talks to OOO Core over the protocol. Not the same as Esi.
@@ -77,7 +82,9 @@ Semantic type of a SpatialEntity: `Wall`, `Slab`, `Beam`, `Layer`, `Dimension`, 
 ## F
 
 ### Fork
-Creating a new timeline from an existing record. Both timelines share history up to the fork point. Implemented via `create_timeline`.
+**Product (Echo):** Create a **new vault** (copy), never hollow; foreign forks require license accept and dual credit. See [ADR-016](decisions/016-echo-sheet-knife-seal-compare.md).
+
+**Engine:** Creating a new timeline from an existing record (`create_timeline`). Same-vault explore in a new host window is product **Knife**, not Fork.
 
 ---
 
@@ -110,6 +117,13 @@ Cognition object declaring a design goal. Scopes entities or the whole project. 
 
 ---
 
+## K
+
+### Knife
+Echo product: same vault, cut at a tip/seal, open a **new host window** with geometry from the cut, soft link until **Zip**. Same `project_id`. Distinct from product **Fork** (new vault). See [ADR-016](decisions/016-echo-sheet-knife-seal-compare.md).
+
+---
+
 ## L
 
 ### Lineage
@@ -123,7 +137,7 @@ The causal graph of records connected by predecessors. May branch (fork) and con
 Bulk design act producing one record with many entity deltas: IFC import, copy floor, batch replace.
 
 ### Marker
-Named human label on a record: "Schematic Design approved". Used for `pull_configuration(at: marker)`.
+Named human label on a record: "Schematic Design approved". Used for `pull_configuration(at: marker)`. Echo product UI prefers **Seal** for the same idea on a tip.
 
 ### Material delta
 Record channel for appearance/physical property changes without geometry mutation.
@@ -133,6 +147,9 @@ The complete evolution of a project's spatial structure plus attached cognition.
 
 ### Memory OS
 OOO's category: an operating system for geometric design memory — storage, lineage, intelligence, and access beneath client applications.
+
+### Moment
+One Echo history row produced by continuous capture (one design transaction). Distinct from **Seal** (optional named milestone on a tip).
 
 ---
 
@@ -202,15 +219,27 @@ Record channel for transform and placement changes without geometry or material 
 ### SpatialEntity
 Atomic unit of geometric intelligence. A typed node in the scene graph with descriptor, geometry ref, appearance, and transform.
 
+### Seal
+Echo product: first-class named milestone on a tip (`ooo_echo_seals` + Core marker pin). Kinds: manual, crash, nudge, session, review. Does not stop continuous capture. Mist Checkpoint stays separate. See [ADR-016](decisions/016-echo-sheet-knife-seal-compare.md) · [ADR-018](decisions/018-echo-seal-object.md).
+
+### Sheet
+Echo product: one CAD file under a vault (e.g. one `.3dm`). Not Trace. See [echo-sheet-model](echo-sheet-model.md).
+
 ---
 
 ## T
 
 ### Timeline
-Named lineage of records representing one design exploration. Has a head pointer to the latest record. Forking creates a new timeline.
+Named lineage of records representing one design exploration. Has a head pointer to the latest record. Engine forking creates a new timeline; Echo **Knife** is the product verb for same-vault explore in a new window.
 
 ### TopologySignature
 Lightweight shape classification: class, genus, component count, optional fingerprint.
+
+### Trace
+Independent **host model / product SKU** (`trace`): trace-paper **pad** (push / flip / dim / carry forward). Solo or any combo. Not a CAD file, not a vault, not Knife. See [trace-model](trace-model.md) · [ADR-017](decisions/017-trace-paper-overlay.md). Do not use “trace” for sheets.
+
+### Trace stack
+Ordered **pages** on one Working sheet with a focus index. Pages below focus are dim until Carry forward.
 
 ### Transaction
 One completed design act bounded by command completion, tool release, or explicit commit. Maps 1:1 to a Record.
@@ -219,8 +248,18 @@ One completed design act bounded by command completion, tool release, or explici
 
 ## V
 
+### Vault
+Container of sheets bound to `project_id` / `vault_id` (Esi may say Project). See [ADR-012](decisions/012-vault-binding-and-esi.md).
+
 ### Version (colloquial)
-Often means a point in design history. In OOO protocol terms, use **Record** or **Marker** to avoid confusion with file versions.
+Often means a point in design history. In OOO protocol terms, use **Record**, **Marker**, or Echo **Seal**.
+
+---
+
+## Z
+
+### Zip
+Echo product: rejoin / marry a knifed (or forked, when allowed) child line into its parent. Rhino **Merge ↑** / Esi Zip propose. Soft link ends; history is folded. See [echo-zip](echo-zip.md).
 
 ---
 
@@ -237,14 +276,17 @@ Often means a point in design history. In OOO protocol terms, use **Record** or 
 
 ---
 
-## Terms OOO Does Not Use
+## Terms OOO Does Not Use (protocol / engine)
 
-| Avoid | Use instead |
+Echo **product** UI may say Seal, Knife, Zip, Sheet, Compare (see ADR-016). This table is for protocol docs and Core APIs.
+
+| Avoid (protocol) | Use instead |
 |-------|-------------|
-| Commit | Record |
-| Branch | Timeline |
-| Merge | Reconciliation |
-| Repository | Project |
+| Commit (as every edit) | Record / Moment |
+| Branch (alone) | Timeline |
+| Merge (alone) | Reconciliation or Echo **Zip** |
+| Repository | Project / Vault |
 | Blob (ambiguous) | Geometry pool entry / GeometryRef |
-| Version (alone) | Record or Marker |
+| Version (alone) | Record, Marker, or Seal |
 | Save | submit_record (transaction) |
+| Trace (for a file) | Sheet |

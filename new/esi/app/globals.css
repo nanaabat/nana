@@ -18,7 +18,7 @@
 
   /**
    * “Brand” slots = luminance only (no chroma). Same names keep components stable;
-   * when/if a hue is introduced, swap values here — not in every component.
+   * when/if a hue is introduced, swap values here not in every component.
    */
   --esi-brand: #e4e4e7;
   --esi-brand-hover: #fafafa;
@@ -27,27 +27,27 @@
   --esi-brand-border: rgba(255, 255, 255, 0.22);
   --esi-brand-glow: rgba(255, 255, 255, 0.14);
 
-  /** Primary control: light fill, dark label — no hue */
+  /** Primary control: light fill, dark label no hue */
   --esi-accent: #f4f4f5;
   --esi-accent-hover: #e4e4e7;
   --esi-on-accent: #141414;
 
-  /* ─── Activity heatmap (data density — green scale; not “brand chrome”) ─── */
+  /* ─── Activity heatmap (data density green scale; not “brand chrome”) ─── */
   --esi-heat-low: #0d3320;
   --esi-heat-mid: #166534;
   --esi-heat-high: #22c55e;
 
-  /* ─── Semantic status (meaning only — not decorative brand color) ─── */
+  /* ─── Semantic status (meaning only not decorative brand color) ─── */
   --esi-success: #22c55e;
   --esi-error: #ef4444;
   --esi-warning: #eab308;
 
-  /** Signature orange — aba / Esi accent (footer pop, links, marks) */
+  /** Signature orange aba / Esi accent (footer pop, links, marks) */
   --esi-signature: #ff5722;
   --esi-signature-hover: #ff6b3d;
   --esi-signature-muted: rgba(255, 87, 34, 0.55);
 
-  /** Footer pop band — black field + signature accent */
+  /** Footer pop band black field + signature accent */
   --esi-pop-bg: #000000;
   --esi-pop: var(--esi-signature);
   --esi-pop-hover: var(--esi-signature-hover);
@@ -55,19 +55,62 @@
   --esi-on-pop-muted: rgba(255, 255, 255, 0.55);
   --esi-on-pop-link: rgba(255, 255, 255, 0.72);
 
+  /* Chronograph / scroll-story SVG ink (overridden per theme on html[data-esi-theme]) */
+  --esi-tm-ink-r: 255;
+  --esi-tm-ink-g: 255;
+  --esi-tm-ink-b: 255;
+  --esi-tm-ink-solid: #ffffff;
+  --esi-tm-stamp-bg: rgba(6, 6, 8, 0.97);
+  --esi-tm-stamp-fg: rgba(255, 255, 255, 0.98);
+  --esi-tm-hub-fill: #ffffff;
+  --esi-tm-glyph-stroke: rgba(255, 255, 255, 0.9);
+
   /* ─── Typography ─── */
   --esi-font-sans: var(--esi-font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
   --esi-font-mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, monospace;
 
   /* ─── Radius ─── */
-  --esi-radius-sm: 6px;
-  --esi-radius-md: 10px;
-  --esi-radius-lg: 14px;
+  --esi-radius-sm: 0.55rem;
+  --esi-radius-md: 0.75rem;
+  --esi-radius-lg: 0.9rem;
   --esi-radius-pill: 9999px;
 
   /* ─── Motion ─── */
   --esi-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --esi-duration: 0.2s;
+}
+
+/* Light theme follows OS / browser prefers-color-scheme */
+@media (prefers-color-scheme: light) {
+  :root:not([data-esi-theme="dark"]) {
+    --esi-bg: #ffffff;
+    --esi-surface: #f4f4f5;
+    --esi-surface-elevated: #ebebec;
+    --esi-border: #d4d4d8;
+
+    --esi-text: #141414;
+    --esi-text-muted: #48484a;
+
+    --esi-brand: #141414;
+    --esi-brand-hover: #000000;
+    --esi-brand-active: #27272a;
+    --esi-brand-subtle: rgba(0, 0, 0, 0.04);
+    --esi-brand-border: rgba(0, 0, 0, 0.12);
+    --esi-brand-glow: rgba(0, 0, 0, 0.08);
+
+    --esi-accent: #141414;
+    --esi-accent-hover: #27272a;
+    --esi-on-accent: #ffffff;
+
+    --esi-pop-bg: #fafafa;
+    --esi-on-pop: #141414;
+    --esi-on-pop-muted: rgba(0, 0, 0, 0.55);
+    --esi-on-pop-link: rgba(0, 0, 0, 0.72);
+  }
+}
+
+html {
+  color-scheme: light dark;
 }
 
 @theme inline {
@@ -83,7 +126,7 @@
   --color-esi-signature: var(--esi-signature);
 }
 
-/** Signature orange — only the "time machine" phrase in EsiTagline */
+/** Signature orange only the "time machine" phrase in EsiTagline */
 .esi-signature-text {
   color: var(--esi-signature);
 }
@@ -93,16 +136,21 @@ body {
   color: var(--esi-text);
   font-family: var(--esi-font-sans), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 
-/* Landing — one sans stack (Inter) for copy; one mono stack for labels / SVG chrome */
+/* Landing one sans stack (Inter) for copy; one mono stack for labels / SVG chrome */
 .esi-landing {
   font-family: var(--esi-font-sans);
   background: var(--esi-bg);
   position: relative;
+  --esi-grid-line: rgba(255, 255, 255, 0.06);
+  --esi-grid-line-faint: rgba(255, 255, 255, 0.05);
 }
 
-/** One fixed field for hero + scroll story — no background shift at handoff */
+/** One fixed field for hero + scroll story no background shift at handoff */
 .esi-landing__story-canvas {
   position: fixed;
   inset: 0;
@@ -140,7 +188,90 @@ body {
 
 /* ─── Esi logo lockup ─────────────────────────────────────────────── */
 .esi-logo__mark {
+  position: relative;
+  display: inline-block;
   color: var(--esi-text);
+  line-height: 0;
+}
+
+.esi-logo__mark-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* White mark on dark UI; black mark on light UI */
+.esi-logo__mark-img--dark {
+  display: none;
+}
+
+html[data-esi-theme="light"] .esi-logo__mark-img--light {
+  display: none;
+}
+
+html[data-esi-theme="light"] .esi-logo__mark-img--dark {
+  display: block;
+}
+
+html[data-esi-theme="dark"] .esi-logo__mark-img--light {
+  display: block;
+}
+
+html[data-esi-theme="dark"] .esi-logo__mark-img--dark {
+  display: none;
+}
+
+/* II.I wordmark — transparent, theme-aware (default: dark UI → light ink) */
+.ii1-mark-logo {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+  flex-shrink: 0;
+}
+
+.ii1-mark-logo__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.ii1-mark-logo__img--dark {
+  display: none;
+}
+
+html[data-esi-theme="light"] .ii1-mark-logo--auto .ii1-mark-logo__img--light {
+  display: none;
+}
+
+html[data-esi-theme="light"] .ii1-mark-logo--auto .ii1-mark-logo__img--dark {
+  display: block;
+}
+
+html[data-esi-theme="dark"] .ii1-mark-logo--auto .ii1-mark-logo__img--light,
+.ii1-mark-logo--auto .ii1-mark-logo__img--light {
+  display: block;
+}
+
+html[data-esi-theme="dark"] .ii1-mark-logo--auto .ii1-mark-logo__img--dark {
+  display: none;
+}
+
+.ii1-mark-logo--on-dark .ii1-mark-logo__img--light {
+  display: block;
+}
+
+.ii1-mark-logo--on-dark .ii1-mark-logo__img--dark {
+  display: none;
+}
+
+.ii1-mark-logo--on-light .ii1-mark-logo__img--light {
+  display: none;
+}
+
+.ii1-mark-logo--on-light .ii1-mark-logo__img--dark {
+  display: block;
 }
 
 .esi-logo__wordmark {
@@ -221,6 +352,132 @@ body {
   color: var(--esi-text);
 }
 
+/* Product flyout trigger matches Pricing / Resources; panel on hover */
+.esi-landing__header-item--dropdown {
+  position: relative;
+}
+
+.esi-landing__header-dropdown-trigger {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-family: var(--esi-font-mono);
+  font-size: 0.62rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted);
+  white-space: nowrap;
+  line-height: 1;
+  transition: color 0.18s ease;
+}
+
+.esi-landing__header-dropdown-trigger:hover,
+.esi-landing__header-item--dropdown.is-open .esi-landing__header-dropdown-trigger {
+  color: var(--esi-text);
+}
+
+.esi-landing__header-dropdown {
+  display: none;
+  position: absolute;
+  top: calc(100% + 0.55rem);
+  left: 50%;
+  z-index: 60;
+  min-width: 17.5rem;
+  margin: 0;
+  padding: 0.45rem;
+  list-style: none;
+  border: 1px solid color-mix(in srgb, var(--esi-border) 80%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--esi-bg) 96%, transparent);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.14);
+  transform: translateX(-50%);
+}
+
+.esi-landing__header-item--dropdown.is-open .esi-landing__header-dropdown,
+.esi-landing__header-item--dropdown:focus-within .esi-landing__header-dropdown {
+  display: block;
+}
+
+.esi-landing__header-dropdown-link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  border-radius: 7px;
+  text-decoration: none;
+  color: var(--esi-text);
+  transition: background 0.15s ease;
+}
+
+.esi-landing__header-dropdown-link:hover,
+.esi-landing__header-dropdown-link:focus-visible {
+  background: color-mix(in srgb, var(--esi-text) 6%, transparent);
+  outline: none;
+}
+
+.esi-landing__header-dropdown-link--product {
+  font-family: var(--esi-font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.esi-landing__header-dropdown-blurb {
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1.35;
+  color: var(--esi-text-muted);
+}
+
+.esi-landing__header-link--group {
+  cursor: default;
+}
+
+.esi-landing__header-product-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  margin: 0.15rem 0 0.35rem;
+  padding: 0 0 0 0.55rem;
+  list-style: none;
+  border-left: 1px solid color-mix(in srgb, var(--esi-border) 70%, transparent);
+}
+
+.esi-landing__header-link--product-sub {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  height: auto;
+  font-size: 0.64rem;
+  white-space: normal;
+  line-height: 1.25;
+}
+
+.esi-landing__header-product-sub-blurb {
+  display: block;
+  margin-top: 0.15rem;
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1.3;
+  color: var(--esi-text-muted);
+}
+
 .esi-landing__header-link--emphasis {
   color: var(--esi-text);
   font-weight: 600;
@@ -236,8 +493,109 @@ body {
   display: none;
 }
 
+.esi-landing__header-links--desktop {
+  display: none;
+}
+
+.esi-landing__header-links--cta {
+  flex-shrink: 0;
+}
+
+.esi-landing__header-menu {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+  margin-left: 0.35rem;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--esi-border) 80%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--esi-bg) 88%, transparent);
+  font-family: var(--esi-font-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--esi-text);
+  cursor: pointer;
+  line-height: 1;
+}
+
+.esi-landing__header-menu-icon {
+  display: block;
+  width: 14px;
+  height: 1.5px;
+  background: currentColor;
+  border-radius: 1px;
+  box-shadow: 0 -4px 0 currentColor, 0 4px 0 currentColor;
+}
+
+.esi-landing__header-drawer {
+  display: none;
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  z-index: 50;
+  min-width: min(16rem, calc(100vw - 2.5rem));
+  padding: 0.65rem 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--esi-border) 75%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--esi-bg) 96%, transparent);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.1);
+}
+
+.esi-landing__header-drawer.is-open {
+  display: block;
+}
+
+.esi-landing__header-links--drawer {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.15rem;
+}
+
+.esi-landing__header-links--drawer .esi-landing__header-link {
+  width: 100%;
+  padding: 0.55rem 0.35rem;
+  font-size: 0.68rem;
+}
+
+.esi-landing__header-nav {
+  position: relative;
+}
+
 @media (min-width: 640px) {
   .esi-landing__header-links-item--account {
+    display: flex;
+  }
+}
+
+@media (min-width: 900px) {
+  .esi-landing__header-menu,
+  .esi-landing__header-drawer {
+    display: none !important;
+  }
+
+  .esi-landing__header-links--cta {
+    display: none;
+  }
+
+  .esi-landing__header-links--desktop {
+    display: flex;
+  }
+
+  .esi-landing__header-links-item--account {
+    display: flex;
+  }
+}
+
+@media (max-width: 899px) {
+  .esi-landing__header-links--cta .esi-landing__header-links-item--account {
+    display: none;
+  }
+
+  .esi-landing__header-links--cta .esi-landing__header-links-item--signin {
     display: flex;
   }
 }
@@ -254,7 +612,7 @@ body {
   }
 }
 
-/* Hero — claims the first viewport so the whole story (eyebrow → hello →
+/* Hero claims the first viewport so the whole story (eyebrow → hello →
    subtitle → Begin → time machine) is visible without scrolling.
    Uses 100svh (small-viewport-height) so mobile address-bar resize doesn't
    chop the dial. Header height is approximated; safe to tune below. */
@@ -375,7 +733,7 @@ body {
 /* ─── Hero "ESI II.I · hello, II.I." ───────────────────────────────── */
 
 /**
- * Wordmark line. Plain text — no pill, no border, no white plate.
+ * Wordmark line. Plain text no pill, no border, no white plate.
  * Geometric mono caps with wide tracking carries enough presence on its own
  * and stays out of the greeting's way.
  */
@@ -391,7 +749,7 @@ body {
 }
 
 /**
- * Greeting. Inter at light weight — same family as the rest of the page so
+ * Greeting. Inter at light weight same family as the rest of the page so
  * it feels native, but tightly tracked at huge size for a modern, refined
  * "hello". Upright (no italic) reads cleaner against the dark canvas.
  */
@@ -399,7 +757,7 @@ body {
   font-family: var(--esi-font-sans);
   font-style: normal;
   font-weight: 300;
-  /* Greeting — refined and quiet so the chronograph below is the hero. */
+  /* Greeting refined and quiet so the chronograph below is the hero. */
   font-size: clamp(1.5rem, min(4.5vh, 5vw), 2.75rem);
   letter-spacing: -0.04em;
   background: linear-gradient(165deg, #ffffff 0%, #d4d4d4 42%, #a3a3a3 78%, #efefef 100%);
@@ -508,7 +866,7 @@ body {
   will-change: transform, opacity;
 }
 
-/* Hero wrapper — copy block; dial crossfades on the stage element */
+/* Hero wrapper copy block; dial crossfades on the stage element */
 .esi-landing__hero-machine {
   width: 100%;
   max-width: min(740px, 96vw, 78svh);
@@ -517,7 +875,6 @@ body {
 }
 
 html[data-esi-handoff-hero="off"] .esi-landing__time-machine-stage {
-  opacity: 0;
   pointer-events: none;
 }
 
@@ -593,7 +950,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   font-size: 0.62rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--esi-text-muted) 82%, transparent);
+  color: var(--esi-text-muted);
   transition: color 0.25s ease;
 }
 
@@ -919,7 +1276,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   max-height: 100%;
 }
 
-/* Collaborate — product window mockup (highlights + Look closer) */
+/* Collaborate product window mockup (highlights + Look closer) */
 .esi-hl-collab {
   width: 100%;
   max-width: 640px;
@@ -1187,7 +1544,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   border-color: rgba(255, 255, 255, 0.3);
 }
 
-/* ─── Tool explorer — sidebar + product window ───────────────────── */
+/* ─── Tool explorer sidebar + product window ───────────────────── */
 .esi-landing__closer {
   padding: 4rem 0 6rem;
 }
@@ -1536,7 +1893,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   100% { transform: scale(1); opacity: 1; }
 }
 
-/* MachineScene — crossfading version frames inside the canvas */
+/* MachineScene crossfading version frames inside the canvas */
 .esi-cl-machine-frame {
   opacity: 0;
   animation: esi-cl-frame 5.6s linear infinite;
@@ -1601,7 +1958,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   100% { opacity: 1; transform: scale(1); }
 }
 
-/* RestoreScene — old fades out, new fades in */
+/* RestoreScene old fades out, new fades in */
 .esi-cl-restore-out {
   animation: esi-cl-fade-out 0.5s var(--esi-ease-out) 0.4s forwards;
 }
@@ -1686,7 +2043,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   overflow: visible;
 }
 
-/* Scroll track — demo starts compact, spreads to full viewport as you scroll. */
+/* Scroll track demo starts compact, spreads to full viewport as you scroll. */
 .esi-tm-demo-track {
   --esi-tm-spread: 0;
   position: relative;
@@ -2038,12 +2395,12 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   }
 }
 
-/* Merge gate (phase 7) — scene stays up while scroll waits for branch vs merge */
+/* Merge gate (phase 7) scene stays up while scroll waits for branch vs merge */
 .esi-landing__sm-scene--gate-merge {
   opacity: calc(var(--esi-sm-p7) + (1 - var(--esi-sm-p7)) * var(--esi-sm-wait));
 }
 
-/* PM gate (phase 11) — same pattern for restart vs continue */
+/* PM gate (phase 11) same pattern for restart vs continue */
 .esi-landing__sm-scene--gate-pm {
   opacity: calc(var(--esi-sm-p12) + (1 - var(--esi-sm-p12)) * var(--esi-sm-wait-pm));
 }
@@ -2058,7 +2415,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   background: transparent;
 }
 
-/* Shared grid — only backdrop on scroll-story scenes */
+/* Shared grid only backdrop on scroll-story scenes */
 .esi-landing__sm-grid-field {
   position: absolute;
   inset: 0;
@@ -2077,7 +2434,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   display: block;
 }
 
-/* The canvas — fills the viewport, magnifies with --esi-sm-scale.
+/* The canvas fills the viewport, magnifies with --esi-sm-scale.
    No frame, no titlebar. The scenes ARE the page. */
 .esi-landing__sm-stage {
   position: absolute;
@@ -2099,7 +2456,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   transition: opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Scroll-scrubbed viewport story — keep scene crossfades tight so opacity tracks scroll. */
+/* Scroll-scrubbed viewport story keep scene crossfades tight so opacity tracks scroll. */
 .esi-landing__sm--viewport-build .esi-landing__sm-scene {
   transition: opacity 0.1s linear;
 }
@@ -2111,7 +2468,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   display: block;
 }
 
-/* ─── Open CAD → Connect ESI (phases 0–2, unified scene) ───────────── */
+/* ─── Open CAD → Connect ESI (phases 0-2, unified scene) ───────────── */
 .esi-landing__sm {
   --esi-sm-oc-field: 0;
   --esi-sm-oc-ptr-t: 0;
@@ -2309,7 +2666,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   color: var(--esi-text);
 }
 
-/* Late-story panels — one beat visible at a time (no stacked copy). */
+/* Late-story panels one beat visible at a time (no stacked copy). */
 .esi-landing__sm-panel[data-phase="7"],
 .esi-landing__sm-panel[data-phase="8"],
 .esi-landing__sm-panel[data-phase="12"],
@@ -2321,7 +2678,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   border: 1px solid color-mix(in srgb, var(--esi-border) 65%, transparent);
 }
 
-/* Per-position placement — the panels fall into the four corners + center
+/* Per-position placement the panels fall into the four corners + center
    bottom + branch top/bottom, the way Apple's product pages drop snippets
    around a magnified hero artifact. */
 .esi-landing__sm-panel--tl { top: clamp(3rem, 7vh, 5.5rem);    left: clamp(1.5rem, 6vw, 4rem); text-align: left; }
@@ -2336,7 +2693,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   max-width: min(28rem, 80vw);
 }
 
-/* Center copy — used during the interactive choose beat */
+/* Center copy used during the interactive choose beat */
 .esi-landing__sm-panel--mid {
   top: clamp(4.5rem, 11vh, 8rem);
   left: 50%;
@@ -2377,7 +2734,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   transition: opacity 0.2s ease;
 }
 
-/* First gate: merge vs branch — fades once choice is locked */
+/* First gate: merge vs branch fades once choice is locked */
 .esi-landing__sm-choice-dock--merge {
   bottom: clamp(4.25rem, 10vh, 6rem);
   z-index: 7;
@@ -2431,7 +2788,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   border-color: rgba(168, 236, 200, 0.35);
 }
 
-/* Phase 7 — collab ping → Alex message → branch/merge fork (sequential). */
+/* Phase 7 collab ping → Alex message → branch/merge fork (sequential). */
 .esi-sm-collab-hub {
   pointer-events: none;
   opacity: var(--esi-sm-collab-icon-a, 0);
@@ -2497,7 +2854,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   opacity: calc(var(--esi-sm-collab-merge-ui, 0) * 0.28);
 }
 
-/* Second gate: PM restart vs stay — only after merge choice, until PM choice */
+/* Second gate: PM restart vs stay only after merge choice, until PM choice */
 .esi-landing__sm-choice-dock--pm {
   bottom: clamp(4.5rem, 11vh, 6.5rem);
   z-index: 7;
@@ -2659,7 +3016,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
 }
 
-/* ─── Time-machine rail — the timeline made visible ─────────────────
+/* ─── Time-machine rail the timeline made visible ─────────────────
  * A thin horizontal rail at the bottom of the viewport with one dot
  * per version (v00 · v02 · v05 · v06 · v06.1 · v07 · v12). The fill
  * bar grows with master scroll progress. Each dot brightens, scales
@@ -2849,7 +3206,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   .esi-landing__sm-rail-dot-label { font-size: 0.53rem; letter-spacing: 0.2em; }
 }
 
-/* Timeline HUD (image 2) — charcoal pill, muted line + dots, mono labels */
+/* Timeline HUD (image 2) charcoal pill, muted line + dots, mono labels */
 .esi-landing__sm-rail--v2 {
   padding: 0.55rem 1.25rem 0.35rem;
   border-radius: 9999px;
@@ -2893,13 +3250,13 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   color: rgba(180, 182, 190, calc(0.45 + var(--active) * 0.45));
 }
 
-/* ─── 'Alive' on the page — ambient micro-animations ────────────────
+/* ─── 'Alive' on the page ambient micro-animations ────────────────
  * Per-scene decorative loops that keep each phase breathing even when
  * the user pauses. None affect layout. All disabled under
  * prefers-reduced-motion.
  */
 
-/* v00 BLANK — construction grid drifts horizontally a hair */
+/* v00 BLANK construction grid drifts horizontally a hair */
 .esi-sm-drift {
   animation: esi-sm-drift 22s linear infinite;
   transform-box: fill-box;
@@ -2911,7 +3268,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   100% { transform: translateX(-8px); }
 }
 
-/* v00 BLANK — recording cursor blink + ring pulse */
+/* v00 BLANK recording cursor blink + ring pulse */
 .esi-sm-blink { animation: esi-sm-blink 1.6s ease-in-out infinite; }
 @keyframes esi-sm-blink {
   0%, 100% { opacity: 1; }
@@ -2938,7 +3295,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   transition: stroke-dashoffset 0.04s linear;
 }
 
-/* CONNECT (phase 1) — launch tile + pointer, then CAD viewport zoom */
+/* CONNECT (phase 1) launch tile + pointer, then CAD viewport zoom */
 .esi-landing__sm-svg--connect {
   filter: drop-shadow(0 22px 44px rgba(0, 0, 0, 0.28));
 }
@@ -2948,7 +3305,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   transition: none;
 }
 
-/* Hidden until CAD opens — no tiny preview during pointer wander (opacity alone still paints a speck). */
+/* Hidden until CAD opens no tiny preview during pointer wander (opacity alone still paints a speck). */
 .esi-sm-connect-cad-viewport {
   visibility: hidden;
   transform-box: fill-box;
@@ -2993,7 +3350,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
 }
 
 @keyframes esi-connect-pointer-tap {
-  /* Gentle sweep — fewer corners so motion reads fluid */
+  /* Gentle sweep fewer corners so motion reads fluid */
   0% {
     transform: translate(320px, 120px) scale(1);
   }
@@ -3035,7 +3392,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   transition: opacity 0.12s ease-out;
 }
 
-/* TRACES — phase 2 */
+/* TRACES phase 2 */
 .esi-sm-draw--trace-a { stroke-dashoffset: clamp(0, calc(1 - var(--esi-sm-q2) * 1.55), 1); }
 .esi-sm-draw--trace-b { stroke-dashoffset: clamp(0, calc(1 - (var(--esi-sm-q2) - 0.16) * 1.55), 1); }
 .esi-sm-draw--trace-c { stroke-dashoffset: clamp(0, calc(1 - (var(--esi-sm-q2) - 0.34) * 1.55), 1); }
@@ -3050,13 +3407,13 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   transform-origin: 600px 300px;
 }
 
-/* Fullscreen CAD — grid is a sibling; zoom + body + save overlay are separate scroll channels. */
+/* Fullscreen CAD grid is a sibling; zoom + body + save overlay are separate scroll channels. */
 .esi-landing__sm-svg--persp-3d .esi-sm-cad-persp-focus {
   opacity: calc(var(--esi-sm-persp-geom-alpha, 1) * var(--esi-sm-3d-body, var(--esi-sm-3d-ready, 0)));
   transition: none;
 }
 
-/* Phase 6 — click CAD tile → open workspace → ESI→program → saved frame. */
+/* Phase 6 click CAD tile → open workspace → ESI→program → saved frame. */
 .esi-sm-cad-resume-launch {
   --launch-out: var(--esi-sm-resume-openflow, 0);
   opacity: calc(var(--esi-sm-resume-launch, 0) * (1 - clamp(0, calc(var(--launch-out) * 1.15), 1)));
@@ -3178,7 +3535,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   opacity: calc(0.55 + var(--esi-sm-resume-badge, 0) * 0.45);
 }
 
-/* Save snapshot — rings expand, badge pops, CAD stays visible underneath. */
+/* Save snapshot rings expand, badge pops, CAD stays visible underneath. */
 .esi-sm-cad-save-dim {
   pointer-events: none;
   opacity: var(--esi-sm-save-dim, 0);
@@ -3230,13 +3587,13 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   }
 }
 
-/* DRAFT — body draws first, baseline closes mid-phase, window + wheels
+/* DRAFT body draws first, baseline closes mid-phase, window + wheels
    appear last. The silhouette here matches IsoCar3D so DRAFT→DIMENSION
    is geometrically continuous. */
 .esi-sm-draw--draft-body { stroke-dashoffset: clamp(0, calc(1 - var(--esi-sm-q3) * 1.8), 1); }
 .esi-sm-draw--draft-base { stroke-dashoffset: clamp(0, calc(1 - (var(--esi-sm-q3) - 0.4) * 3.5), 1); }
 
-/* MORPH TO 3D — phase 4 */
+/* MORPH TO 3D phase 4 */
 .esi-sm-draw--morph-near { stroke-dashoffset: clamp(0, calc(1 - var(--esi-sm-q4) * 1.95), 1); }
 .esi-sm-draw--morph-far { stroke-dashoffset: clamp(0, calc(1 - (var(--esi-sm-q4) - 0.12) * 1.95), 1); }
 .esi-sm-draw--morph-link { stroke-dashoffset: clamp(0, calc(1 - (var(--esi-sm-q4) - 0.26) * 2.4), 1); }
@@ -3259,7 +3616,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   pointer-events: none;
 }
 
-/* Phase 5: stage grid follows 3D visibility — lattice vanishes when the viewport cuts out. */
+/* Phase 5: stage grid follows 3D visibility lattice vanishes when the viewport cuts out. */
 .esi-landing__sm-svg--persp-3d .esi-sm-cad-stage-grid--phase5 {
   opacity: calc(0.9 * var(--esi-sm-persp-geom-alpha, 1));
 }
@@ -3270,7 +3627,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
     calc((var(--esi-sm-cad-side-fold, var(--esi-sm-q4-eased, var(--esi-sm-q4))) - 0.02) * 1.15),
     1
   );
-  /* transform-origin + --cad-move-dx/y from TSX — pivot = wheel baseline, target = LEFT cell center (side elevation). */
+  /* transform-origin + --cad-move-dx/y from TSX pivot = wheel baseline, target = LEFT cell center (side elevation). */
   transform: translate(
       calc(var(--front-t) * var(--cad-move-dx, 0) * 1px),
       calc(var(--front-t) * var(--cad-move-dy, 0) * 1px)
@@ -3287,8 +3644,8 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   opacity: clamp(0, calc((var(--esi-sm-q4-eased, var(--esi-sm-q4)) - 0.22) * 2.05), 1);
 }
 
-/* Phase 5: legacy “front beat” slot (q5) — also used to time fullscreen 3D / door build in Rebuilt. */
-/* FRONT elevation is the last of the four views to draw in — gate on the SHEET
+/* Phase 5: legacy “front beat” slot (q5) also used to time fullscreen 3D / door build in Rebuilt. */
+/* FRONT elevation is the last of the four views to draw in gate on the SHEET
    phase (q4), alongside PERSPECTIVE, not the following fullscreen phase (q5). */
 .esi-sm-cad-front-beat {
   opacity: clamp(
@@ -3465,7 +3822,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   opacity: var(--esi-sm-p5-s3, 0);
 }
 
-/* Door feature — eases in/out with scroll (no time-based pulse). */
+/* Door feature eases in/out with scroll (no time-based pulse). */
 .esi-sm-cad-persp-focus .esi-sm-cad-door-work {
   opacity: var(--esi-sm-door-work-on, 0);
 }
@@ -3576,7 +3933,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
 .esi-sm-pop--draft-wheel-b { transition-delay: 0.04s; }
 
 /* ═══════════════════════════════════════════════════════════════════
- * IsoCar3D — canonical 3D primitive
+ * IsoCar3D canonical 3D primitive
  * ═══════════════════════════════════════════════════════════════════
  *
  * Every element binds to --iso-depth (0..1):
@@ -3595,7 +3952,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
 }
 .esi-iso-car--ghost { opacity: 0.42; }
 
-/* Ground shadow — soft pool the car sits in. Fades in with depth. */
+/* Ground shadow soft pool the car sits in. Fades in with depth. */
 .esi-iso-shadow {
   fill: rgba(0, 0, 0, 0.55);
   filter: blur(8px);
@@ -3603,7 +3960,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   transition: none;
 }
 
-/* Floor parallelogram — iso ground plane. Fades in with depth. */
+/* Floor parallelogram iso ground plane. Fades in with depth. */
 .esi-iso-floor {
   fill: rgba(255, 255, 255, 0.025);
   stroke: rgba(255, 255, 255, 0.16);
@@ -3613,14 +3970,14 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   transition: none;
 }
 
-/* FAR side — translated by (60, -38) at full depth. */
+/* FAR side translated by (60, -38) at full depth. */
 .esi-iso-far {
   transform: translate(60px, -38px);
   opacity: 1;
   transition: none;
 }
 
-/* Depth connectors — drawn from each near vertex to its far vertex
+/* Depth connectors drawn from each near vertex to its far vertex
    via stroke-dashoffset bound to depth. Synchronized perfectly with
    the FAR-side translate so the form 'extrudes' coherently. */
 .esi-iso-edges line {
@@ -3645,7 +4002,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
 .esi-iso-speed > line:nth-child(3) { stroke-opacity: 0.24; }
 .esi-iso-speed > line:nth-child(4) { stroke-opacity: 0.28; }
 
-/* Wheel spokes — spin only when the motion variant is engaged. */
+/* Wheel spokes spin only when the motion variant is engaged. */
 .esi-iso-wheel-spin {
   animation: esi-iso-spin 2.8s linear infinite;
 }
@@ -3670,7 +4027,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   transition: opacity 0.16s ease-out;
 }
 
-/* ─── PING ALEX (phase 6) — second collaborator ─────────────────── */
+/* ─── PING ALEX (phase 6) second collaborator ─────────────────── */
 
 .esi-sm-alex-slide {
   opacity: 0;
@@ -3682,7 +4039,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   transition: opacity 0.16s ease-out;
 }
 
-/* ─── OUTCOME (phase 8) — only the path you tapped is visible ───── */
+/* ─── OUTCOME (phase 8) only the path you tapped is visible ───── */
 
 .esi-sm-outcome-branch {
   opacity: calc(var(--esi-sm-vis-branch, 0) * clamp(0, calc((var(--esi-sm-q8) - 0.06) * 1.5), 1));
@@ -3710,7 +4067,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   transition: opacity 0.16s ease-out;
 }
 
-/* ─── SHIP v12 (phase 9) — push-in ───────────────────────────────── */
+/* ─── SHIP v12 (phase 9) push-in ───────────────────────────────── */
 
 .esi-sm-ship-body {
   transform-box: fill-box;
@@ -3719,7 +4076,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   transition: none;
 }
 
-/* ─── Client story — three beats (10 message · 11 rewind · 12 choice) */
+/* ─── Client story three beats (10 message · 11 rewind · 12 choice) */
 
 .esi-sm-client-beat {
   opacity: clamp(0, calc(var(--esi-sm-q10) * 1.8), 1);
@@ -3743,7 +4100,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   opacity: clamp(0, calc((var(--esi-sm-q11) - 0.35) * 2.2), 0.72);
 }
 
-/* ─── PM OUTCOME (phase 12) — restart vs continue, mutually exclusive */
+/* ─── PM OUTCOME (phase 12) restart vs continue, mutually exclusive */
 
 .esi-sm-pm-restart {
   opacity: calc(var(--esi-sm-vis-pm-restart, 0) * clamp(0, calc((var(--esi-sm-q12) - 0.04) * 1.6), 1));
@@ -3755,7 +4112,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   transition: opacity 0.12s ease;
 }
 
-/* ─── HERO (phase 13) — vector iso only, matches prior beats ─────── */
+/* ─── HERO (phase 13) vector iso only, matches prior beats ─────── */
 
 .esi-landing__sm-svg--hero {
   max-height: min(82vh, 640px);
@@ -3776,7 +4133,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   transition: opacity 0.18s ease-out;
 }
 
-/* Branch vs merge — reinforce the fork the user picked (section class from React) */
+/* Branch vs merge reinforce the fork the user picked (section class from React) */
 .esi-landing__sm--merge-branch .esi-sm-outcome-merge {
   filter: grayscale(0.35) brightness(0.75);
 }
@@ -3802,7 +4159,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   .esi-iso-speed > line { opacity: 1 !important; }
 
   /* Kill the camera zoom and per-scene slide. Phase opacity is set via
-     inline style on the scene wrapper and is preserved — scenes still
+     inline style on the scene wrapper and is preserved scenes still
      crossfade so the cinema reads as a slideshow. */
   .esi-landing__sm-stage { transform: none !important; }
   .esi-landing__sm-scene { transform: none !important; }
@@ -3927,7 +4284,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   50% { stroke-opacity: 1; }
 }
 
-/* Reserved center — headline lives here; corners cannot enter this box. */
+/* Reserved center headline lives here; corners cannot enter this box. */
 .esi-landing__film-void {
   position: absolute;
   left: 50%;
@@ -4032,7 +4389,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   filter: drop-shadow(0 12px 36px rgba(0, 0, 0, 0.55));
 }
 
-/* HTML beat labels — readable outside the SVG */
+/* HTML beat labels readable outside the SVG */
 .esi-film-point {
   display: flex;
   flex-direction: column;
@@ -4089,7 +4446,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   color: rgba(255, 255, 255, 0.72);
 }
 
-/* Center beat chips — cycle with spotlight */
+/* Center beat chips cycle with spotlight */
 .esi-film-beats {
   display: flex;
   flex-wrap: wrap;
@@ -4145,7 +4502,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   opacity: 0;
 }
 
-/* Center text — sits inside the reserved void, framed by the four sides. */
+/* Center text sits inside the reserved void, framed by the four sides. */
 .esi-landing__film-text {
   position: absolute;
   left: 50%;
@@ -4269,7 +4626,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
 .esi-landing__film-cta-bracket { color: var(--esi-text-muted); }
 .esi-landing__film-cta:hover .esi-landing__film-cta-bracket { color: var(--esi-text); }
 
-/* Animation choreography — fires once when the section enters view.
+/* Animation choreography fires once when the section enters view.
    Each canvas slides in diagonally from its own outside corner; the
    center text fades up after the four canvases have settled. */
 @keyframes esi-film-slide-tl {
@@ -4379,7 +4736,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   animation: esi-film-fade-in 0.45s var(--esi-ease-out) 1.12s forwards;
 }
 
-/* START — hero car rises in */
+/* START hero car rises in */
 .esi-landing__film.is-active .esi-landing__film-canvas--tl .esi-film-v01-car {
   opacity: 0;
   transform: scale(0.9) translateY(6px);
@@ -4444,7 +4801,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   animation: esi-film-fade-in 0.45s var(--esi-ease-out) 1.7s forwards;
 }
 
-/* LIVE — car, roof callout, sync pulse */
+/* LIVE car, roof callout, sync pulse */
 .esi-landing__film.is-active .esi-landing__film-canvas--tr .esi-film-collab-car {
   opacity: 0;
   animation: esi-film-fade-in 0.5s var(--esi-ease-out) 1.4s forwards;
@@ -4495,7 +4852,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   transform-origin: center;
 }
 
-/* TWO WAYS — spine travel, branches bloom */
+/* TWO WAYS spine travel, branches bloom */
 .esi-landing__film.is-active .esi-landing__film-canvas--bl .esi-film-fork-spine {
   animation: esi-film-draw 0.8s var(--esi-ease-out) 1.95s forwards;
 }
@@ -4549,7 +4906,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
 .esi-landing__film.is-active .esi-landing__film-canvas--bl .esi-film-fork-label--alex { animation-delay: 3.1s; }
 .esi-landing__film.is-active .esi-landing__film-canvas--bl .esi-film-fork-label--you { animation-delay: 3.3s; }
 
-/* SHIP — drive test loop */
+/* SHIP drive test loop */
 .esi-landing__film.is-active .esi-landing__film-canvas--br .esi-film-ship-car {
   opacity: 0;
   transform-box: fill-box;
@@ -4685,9 +5042,9 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   scroll-margin-top: 5rem;
 }
 
-#story-memory,
-#story-together,
-#story-merge {
+#story-inherit,
+#story-rejoin,
+#story-fork {
   scroll-margin-top: 6rem;
 }
 
@@ -5043,7 +5400,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   }
 }
 
-/* ─── Pricing — Claude-inspired cards, Esi monochrome CAD ─────────── */
+/* ─── Pricing Claude-inspired cards, Esi monochrome CAD ─────────── */
 .esi-landing__pricing-band {
   padding-top: clamp(3rem, 6vw, 5rem);
   padding-bottom: clamp(3rem, 6vw, 5rem);
@@ -5317,12 +5674,656 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   }
 }
 
-/* ─── Site footer — black band + orange pop (landing + sign-in) ───── */
+/* ─── Esi pricing (login + /pricing) ─────────────────────────────── */
+.esi-pricing-layout {
+  --esi-pricing-card: rgba(18, 18, 20, 0.92);
+  --esi-pricing-card-border: rgba(255, 255, 255, 0.09);
+  --esi-pricing-muted: var(--esi-text-muted);
+  --esi-pricing-cycle-bg: rgba(0, 0, 0, 0.28);
+  --esi-pricing-cycle-border: rgba(255, 255, 255, 0.1);
+  --esi-pricing-cycle-active: rgba(255, 255, 255, 0.12);
+  background: var(--esi-bg);
+  padding-top: clamp(2rem, 5vw, 3rem);
+  padding-bottom: clamp(2rem, 5vw, 3rem);
+}
+
+.esi-pricing-layout--auth {
+  background: transparent;
+  padding: 0;
+}
+
+.esi-pricing-page {
+  min-height: 100svh;
+  background: var(--esi-bg);
+  color: var(--esi-text);
+}
+
+/* Pricing uses the landing title bar for logo placement, then the login pricing band. */
+.esi-pricing-page .esi-landing__header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  border-bottom-color: color-mix(in srgb, var(--esi-border) 65%, transparent);
+  background: color-mix(in srgb, var(--esi-bg) 88%, transparent);
+  backdrop-filter: saturate(180%) blur(16px);
+}
+
+html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header {
+  border-bottom-color: rgba(255, 255, 255, 0.06);
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: saturate(180%) blur(20px);
+}
+
+html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-link {
+  color: #a1a1a6;
+}
+
+html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-link:hover,
+html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-link--emphasis {
+  color: #f5f5f7;
+}
+
+html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-menu {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(29, 29, 31, 0.85);
+  color: #f5f5f7;
+}
+
+html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-drawer {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(29, 29, 31, 0.98);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65);
+}
+
+.esi-pricing-page .esi-auth__pricing-band {
+  border-top: none;
+  padding-top: clamp(2.5rem, 6vw, 4.5rem);
+}
+
+.esi-pricing-layout .esi-landing__pricing-title {
+  font-family: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-size: clamp(2rem, 4.5vw, 2.75rem);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  color: var(--esi-text);
+  text-align: center;
+}
+
+.esi-pricing-layout .esi-landing__pricing-header {
+  margin-bottom: clamp(2rem, 4vw, 2.75rem);
+}
+
+.esi-pricing-layout .esi-landing__pricing-faq-title {
+  font-family: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.esi-pricing__eyebrow {
+  margin: 0 0 0.75rem;
+  font-family: var(--esi-font-mono);
+  font-size: 0.62rem;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted);
+  text-align: center;
+}
+
+.esi-pricing__cycle-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 auto 1.75rem;
+}
+
+.esi-pricing__cycle {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--esi-pricing-cycle-border, rgba(255, 255, 255, 0.1));
+  background: var(--esi-pricing-cycle-bg, rgba(0, 0, 0, 0.28));
+  border-radius: 0;
+}
+
+.esi-pricing__cycle-btn {
+  border: 0;
+  background: transparent;
+  color: var(--esi-text-muted);
+  font-family: var(--esi-font-sans);
+  font-size: 0.82rem;
+  font-weight: 500;
+  padding: 0.5rem 1.15rem;
+  border-radius: 0;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.esi-pricing__cycle-btn.is-active {
+  background: var(--esi-pricing-cycle-active, rgba(255, 255, 255, 0.12));
+  color: var(--esi-text);
+}
+
+.esi-pricing__cycle-note {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--esi-text-muted);
+  letter-spacing: 0.02em;
+}
+
+.esi-pricing__price-sub {
+  margin: 0.35rem 0 0;
+  font-size: 0.72rem;
+  color: var(--esi-text-muted);
+  line-height: 1.4;
+}
+
+.esi-pricing__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+  align-items: stretch;
+  max-width: 72rem;
+  margin-inline: auto;
+}
+
+@media (max-width: 1100px) {
+  .esi-pricing__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .esi-pricing__grid {
+    grid-template-columns: 1fr;
+    max-width: 20rem;
+  }
+}
+
+.esi-pricing__card {
+  display: flex;
+  flex-direction: column;
+  min-height: 28rem;
+  border-radius: 0;
+  border: 1px solid var(--esi-pricing-card-border);
+  background: var(--esi-pricing-card);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+}
+
+.esi-pricing__card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 1.35rem 1.25rem 1rem;
+}
+
+.esi-pricing__card-head {
+  margin-bottom: 1rem;
+}
+
+.esi-pricing__card-title {
+  margin: 0 0 0.5rem;
+  font-family: var(--esi-font-sans);
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--esi-text);
+  line-height: 1.2;
+}
+
+.esi-pricing__price {
+  margin: 0;
+  font-family: var(--esi-font-sans);
+  font-size: 0.95rem;
+  font-weight: 400;
+  color: var(--esi-pricing-muted);
+  line-height: 1.3;
+}
+
+.esi-pricing__tabs {
+  display: flex;
+  gap: 0;
+  margin-bottom: 1.15rem;
+  padding: 0.2rem;
+  border-radius: 0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.esi-pricing__tab {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--esi-pricing-muted, rgba(255, 255, 255, 0.52));
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 500;
+  padding: 0.4rem 0.35rem;
+  border-radius: 0;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.esi-pricing__tab.is-active {
+  background: var(--esi-pricing-cycle-active, rgba(255, 255, 255, 0.14));
+  color: var(--esi-text);
+}
+
+.esi-pricing__includes {
+  margin: 0 0 0.65rem;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--esi-pricing-muted, rgba(255, 255, 255, 0.52));
+}
+
+.esi-pricing__features {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  flex: 1;
+}
+
+.esi-pricing__features li {
+  display: flex;
+  gap: 0.55rem;
+  align-items: flex-start;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--esi-pricing-muted, rgba(255, 255, 255, 0.52));
+}
+
+.esi-pricing__check {
+  flex-shrink: 0;
+  margin-top: 0.2rem;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.esi-pricing__card-foot {
+  padding: 0 1.25rem 1.25rem;
+  margin-top: auto;
+}
+
+.esi-pricing__cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 2.5rem;
+  border-radius: 0;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: transparent;
+  color: var(--esi-text-muted);
+  font-family: var(--esi-font-sans);
+  font-size: 0.82rem;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  appearance: none;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.esi-pricing__cta:hover {
+  color: var(--esi-text);
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.esi-pricing__cta--primary {
+  border: none;
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+  font-weight: 600;
+}
+
+.esi-pricing__cta--primary:hover {
+  background: var(--esi-accent-hover);
+  color: var(--esi-on-accent);
+}
+
+.esi-pricing__card--featured {
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+}
+
+.esi-pricing__footnote,
+.esi-pricing__trust {
+  display: none;
+}
+
+.esi-pricing-page__main {
+  position: relative;
+  z-index: 1;
+  padding: 0;
+  background: transparent;
+}
+
+.esi-pricing-page__main .esi-landing__pricing-inner {
+  max-width: 76rem;
+}
+
+.esi-pricing-page__main .esi-landing__pricing-faq {
+  margin-top: clamp(3.5rem, 8vw, 5rem);
+  max-width: 42rem;
+  margin-inline: auto;
+}
+
+.esi-pricing-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+
+.esi-pricing-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgba(0, 0, 0, 0.65);
+  cursor: pointer;
+}
+
+.esi-pricing-modal__panel {
+  position: relative;
+  width: min(100%, 24rem);
+  padding: 1.5rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--esi-surface, #141414);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+}
+
+.esi-pricing-modal__close {
+  position: absolute;
+  top: 0.65rem;
+  right: 0.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--esi-text-muted);
+  font-size: 1.35rem;
+  cursor: pointer;
+}
+
+.esi-pricing-modal__title {
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+}
+
+.esi-pricing-modal__lede {
+  margin: 0 0 1rem;
+  font-size: 0.88rem;
+  color: var(--esi-text-muted);
+  line-height: 1.5;
+}
+
+.esi-pricing-modal__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.esi-pricing-modal__label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.82rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-pricing-modal__input {
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--esi-text);
+}
+
+.esi-pricing-modal__hint {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-pricing-modal__submit {
+  margin-top: 0.25rem;
+  padding: 0.6rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--esi-text);
+  color: var(--esi-bg);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.esi-pricing-modal__error {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #e57373;
+}
+
+.esi-pricing-modal__success {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #81c784;
+}
+
+/* ─── Stripe-like checkout (Pro) ─────────────────────────────────── */
+.esi-checkout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100vh;
+  background: #0a0a0a;
+  color: #f5f5f5;
+}
+
+@media (max-width: 900px) {
+  .esi-checkout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.esi-checkout__summary {
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  background: #0a0a0a;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.esi-checkout__back {
+  display: inline-block;
+  margin-bottom: 1.5rem;
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.55);
+  text-decoration: none;
+}
+
+.esi-checkout__brand {
+  margin: 0 0 1.25rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.esi-checkout__heading {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.esi-checkout__total-line {
+  margin: 0 0 1.75rem;
+}
+
+.esi-checkout__total-amount {
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.esi-checkout__total-period {
+  font-size: 1rem;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.esi-checkout__line-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.esi-checkout__product-name {
+  margin: 0 0 0.25rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.esi-checkout__product-desc,
+.esi-checkout__product-billing {
+  margin: 0.2rem 0 0;
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.5);
+  line-height: 1.45;
+}
+
+.esi-checkout__product-price {
+  margin: 0;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.esi-checkout__breakdown {
+  margin: 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.esi-checkout__breakdown > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0.35rem 0;
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.esi-checkout__breakdown-total {
+  margin-top: 0.75rem !important;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-weight: 600;
+  color: #fff !important;
+}
+
+.esi-checkout__fine {
+  margin: 1.25rem 0 0;
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.42);
+  line-height: 1.5;
+}
+
+.esi-checkout__payment {
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  background: #fafafa;
+  color: #1a1a1a;
+}
+
+.esi-checkout__payment-title {
+  margin: 0 0 1.25rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.esi-checkout__notice {
+  margin: 0 0 1rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.5rem;
+  background: #fff3cd;
+  color: #7a5c00;
+  font-size: 0.82rem;
+}
+
+.esi-checkout__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.esi-checkout__input {
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #d4d4d4;
+  border-radius: 0.45rem;
+  font-size: 0.9rem;
+  background: #fff;
+  color: #1a1a1a;
+}
+
+.esi-checkout__hint {
+  margin: -0.5rem 0 0.75rem;
+  font-size: 0.78rem;
+}
+
+.esi-checkout__hint--ok {
+  color: #2e7d32;
+}
+
+.esi-checkout__hint--err {
+  color: #c62828;
+}
+
+.esi-checkout__submit {
+  width: 100%;
+  padding: 0.85rem 1rem;
+  border: 0;
+  border-radius: 0.45rem;
+  background: #0a0a0a;
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.esi-checkout__submit:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.esi-checkout__legal {
+  margin: 0.85rem 0 0;
+  font-size: 0.72rem;
+  color: #666;
+  line-height: 1.5;
+}
+
+.esi-checkout__error {
+  margin: 0.75rem 0 0;
+  font-size: 0.82rem;
+  color: #c62828;
+}
+
+.esi-checkout__powered {
+  margin: 2rem 0 0;
+  font-size: 0.72rem;
+  color: #888;
+}
+
+/* ─── Site footer black band + orange pop (landing + sign-in) ───── */
 .esi-site-footer {
   position: relative;
   z-index: 1;
   padding: clamp(2.5rem, 5vw, 4rem) clamp(1.5rem, 4vw, 2.5rem) clamp(2.75rem, 5vw, 4rem);
-  background: var(--esi-pop-bg);
+  background: #000000;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 
@@ -5444,7 +6445,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
 .esi-site-footer__credit-sep {
   font-family: var(--esi-font-mono);
   font-size: 0.62rem;
-  color: rgba(255, 255, 255, 0.22);
+  color: rgba(255, 255, 255, 0.55);
 }
 
 .esi-site-footer__credit-year {
@@ -5452,7 +6453,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   font-size: 0.68rem;
   font-weight: 400;
   letter-spacing: 0.04em;
-  color: rgba(255, 255, 255, 0.32);
+  color: rgba(255, 255, 255, 0.62);
 }
 
 .esi-site-footer__sections {
@@ -5480,7 +6481,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   font-weight: 500;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.42);
+  color: rgba(255, 255, 255, 0.68);
 }
 
 .esi-site-footer__links {
@@ -5599,10 +6600,15 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   place-items: center;
 }
 
+.esi-feed__avatar > * {
+  grid-area: 1 / 1;
+}
+
 .esi-feed__avatar-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
 }
 
 .esi-feed__avatar-fallback {
@@ -5624,7 +6630,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   font-size: 1.35rem;
   font-weight: 600;
   letter-spacing: -0.02em;
-  color: #ffffff;
+  color: var(--esi-text);
 }
 
 .esi-feed__edit-profile {
@@ -5686,8 +6692,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   color: var(--esi-text);
 }
 
-.esi-feed__tabs,
-.esi-pulse__tabs {
+.esi-feed__tabs {
   display: inline-flex;
   gap: 0.35rem;
   padding: 0.35rem;
@@ -5696,11 +6701,19 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   background: var(--esi-surface);
 }
 
+.esi-pulse__tabs {
+  display: inline-flex;
+  gap: 0.35rem;
+  padding: 0.35rem;
+  border-radius: 0;
+  border: 1px solid var(--esi-border);
+  background: var(--esi-bg);
+}
+
 .esi-feed__tab,
 .esi-pulse__tab {
   border: 0;
   background: transparent;
-  border-radius: 0.65rem;
   padding: 0.5rem 1rem;
   font-size: 0.84rem;
   font-weight: 500;
@@ -5708,10 +6721,22 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   cursor: pointer;
 }
 
-.esi-feed__tab.is-active,
-.esi-pulse__tab.is-active {
+.esi-feed__tab {
+  border-radius: 0.65rem;
+}
+
+.esi-pulse__tab {
+  border-radius: 0;
+}
+
+.esi-feed__tab.is-active {
   background: var(--esi-surface-elevated);
   color: var(--esi-text);
+}
+
+.esi-pulse__tab.is-active {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
 }
 
 .esi-feed__composer {
@@ -5919,9 +6944,9 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
 
 .esi-pulse {
   padding: 1.25rem;
-  border-radius: 1rem;
+  border-radius: 0;
   border: 1px solid var(--esi-border);
-  background: var(--esi-surface);
+  background: var(--esi-bg);
 }
 
 .esi-pulse__top {
@@ -5966,9 +6991,9 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
 
 .esi-pulse__streak-card {
   padding: 1rem;
-  border-radius: 0.85rem;
+  border-radius: 0;
   border: 1px solid var(--esi-border);
-  background: var(--esi-surface-elevated);
+  background: var(--esi-bg);
 }
 
 .esi-pulse__streak-label {
@@ -6017,14 +7042,14 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   display: flex;
   gap: 0.35rem;
   padding: 0.25rem;
-  border-radius: 0.75rem;
+  border-radius: 0;
   border: 1px solid var(--esi-border);
 }
 
 .esi-pulse__range,
 .esi-pulse__share {
   border: 0;
-  border-radius: 0.55rem;
+  border-radius: 0;
   padding: 0.4rem 0.75rem;
   font-size: 0.8rem;
   cursor: pointer;
@@ -6033,8 +7058,8 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
 }
 
 .esi-pulse__range.is-active {
-  background: var(--esi-surface-elevated);
-  color: var(--esi-text);
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
 }
 
 .esi-pulse__share {
@@ -6045,9 +7070,14 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
 .esi-pulse__momentum-canvas {
   margin-top: 1rem;
   padding: 1rem;
-  border-radius: 0.85rem;
+  border-radius: 0;
   border: 1px solid var(--esi-border);
-  background: var(--esi-surface-elevated);
+  background: var(--esi-bg);
+}
+
+.esi-pulse__copied {
+  font-size: 0.76rem;
+  color: var(--esi-text-muted);
 }
 
 .esi-studio__eyebrow {
@@ -6173,6 +7203,12 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   max-width: 32rem;
 }
 
+.esi-profile-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
 .esi-profile-settings__title {
   margin: 0;
   font-size: 1rem;
@@ -6269,7 +7305,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
 .esi-public-profile__brand {
   font-size: 1.05rem;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--esi-text);
   text-decoration: none;
 }
 
@@ -6309,7 +7345,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   margin: 0;
   font-size: 1.6rem;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--esi-text);
 }
 
 .esi-public-profile__name {
@@ -6337,7 +7373,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
 }
 
 .esi-public-profile__powered span {
-  color: #ffffff;
+  color: var(--esi-text);
 }
 
 .esi-public-profile__feed-title {
@@ -6522,7 +7558,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   margin: 0;
   font-size: 1rem;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--esi-text);
 }
 
 .esi-profile-dual__name {
@@ -6645,7 +7681,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
 }
 
 .esi-studio-chronicle__vault-title a:hover {
-  color: #ffffff;
+  color: var(--esi-text);
 }
 
 .esi-studio-chronicle__vault-meta {
@@ -6775,7 +7811,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
 }
 
 .esi-studio-chronicle__commit:hover .esi-studio-chronicle__commit-title {
-  color: #ffffff;
+  color: var(--esi-text);
 }
 
 .esi-studio-chronicle__commit-spine {
@@ -6808,8 +7844,8 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--esi-success);
-  background: color-mix(in srgb, var(--esi-success) 18%, transparent);
+  color: var(--esi-text);
+  background: color-mix(in srgb, var(--esi-text) 10%, transparent);
 }
 
 .esi-studio-chronicle__commit-title {
@@ -6866,5 +7902,60 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
 
 .esi-studio-chronicle__waiting a:hover {
   color: var(--esi-text);
+}
+
+/* Activity heatmap keep grid inside card (scroll, don't overflow). */
+.esi-activity-heatmap {
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.esi-activity-heatmap__scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--esi-text) 25%, transparent) transparent;
+}
+
+.esi-activity-heatmap__scroll::-webkit-scrollbar {
+  height: 6px;
+}
+
+.esi-activity-heatmap__scroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--esi-text) 28%, transparent);
+}
+
+.esi-activity-heatmap__track {
+  width: max-content;
+  min-width: 100%;
+  padding-bottom: 0.15rem;
+}
+
+.esi-activity-heatmap__months,
+.esi-activity-heatmap__grid {
+  width: max-content;
+}
+
+.esi-activity-heatmap__scroll--fit {
+  overflow: hidden;
+}
+
+.esi-activity-heatmap__month {
+  overflow: visible;
+  white-space: nowrap;
+}
+
+/* Pulse cells — visible empty/low fills in light (tokens from theme-forced / workspace). */
+.esi-activity-cell--none {
+  background: var(--esi-heat-empty, color-mix(in srgb, var(--esi-text) 12%, var(--esi-bg)));
+  box-shadow: inset 0 0 0 1px
+    var(--esi-heat-empty-ring, color-mix(in srgb, var(--esi-text) 18%, transparent));
+}
+
+.esi-activity-cell--filled {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--esi-text) 10%, transparent);
 }
 

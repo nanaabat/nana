@@ -4,6 +4,8 @@ members = [
     "crates/ooo-types",
     "crates/ooo-store",
     "crates/ooo-replay",
+    "crates/ooo-viz",
+    "crates/ooo-api",
     "crates/ooo-cli",
 ]
 default-members = ["crates/ooo-cli"]
@@ -13,14 +15,18 @@ version = "0.1.0"
 edition = "2021"
 license = "LicenseRef-OOO-Proprietary"
 repository = "https://github.com/nanaabat/nana"
-rust-version = "1.78"
+rust-version = "1.85"
 
 [workspace.dependencies]
 chrono = { version = "0.4", features = ["serde"] }
+hex = "0.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sha2 = "0.10"
 thiserror = "2"
 ulid = { version = "1", features = ["serde"] }
 ooo-types = { path = "crates/ooo-types" }
 ooo-store = { path = "crates/ooo-store" }
 ooo-replay = { path = "crates/ooo-replay" }
+ooo-viz = { path = "crates/ooo-viz" }
+ooo-api = { path = "crates/ooo-api" }

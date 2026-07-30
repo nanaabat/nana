@@ -1,0 +1,288 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Ooo.Client;
+using Rhino;
+
+namespace Ooo.Rhino;
+
+/// <summary>
+/// Echo Seal write path: local SealStore + Esi ooo_echo_seals + Core marker pin.
+/// Soft-auto never pops a modal mid-model; status line + History refresh only.
+/// Law 3.6: sealed tip remains a Landable moment (same pull-configuration path as History).
+/// </summary>
+internal static class SoftSealService
+{
+    internal enum SealKind
+    {
+        Manual,
+        Crash,
+        Nudge,
+        Session,
+        Review,
+    }
+
+    internal enum SealPromise
+    {
+        NamedTip,
+        LastSyncedTip,
+        ViewportUnknown,
+    }
+
+    /// <summary>
+    /// Seal a named tip. Returns false if skipped (empty name, already sealed when
+    /// <paramref name="skipIfAlreadySealed"/>, or Land off).
+    /// </summary>
+    internal static bool TrySeal(
+        DocumentSession session,
+        string recordId,
+        string name,
+        bool skipIfAlreadySealed = false,
+        bool quiet = false,
+        SealKind kind = SealKind.Manual,
+        SealPromise? promise = null,
+        RhinoDoc? doc = null)
+    {
+        // Echo Land or Solo ORWD (Accept → Seal moments without Echo Capture).
+        if (!OooRhinoFeature.LandEnabled && !OooRhinoFeature.ForwardEnabled) return false;
+        if (string.IsNullOrWhiteSpace(session.ProjectId)) return false;
+        if (string.IsNullOrWhiteSpace(recordId)) return false;
+
+        if (skipIfAlreadySealed && SealStore.TryGet(session.ProjectId!, recordId, out _))
+            return false;
+
+        string? sheetPath = doc?.Path ?? session.ConnectedDocumentPath ?? session.EchoSheetPath;
+        var sheetId = EchoSheetScope.ResolveSheetId(doc, session);
+
+        var entry = SealStore.Upsert(
+            session.ProjectId!,
+            session.TimelineId,
+            recordId,
+            name,
+            sheetId: sheetId,
+            sheetPath: sheetPath);
+        if (entry is null) return false;
+
+        SheetMomentStore.Remember(session.ProjectId!, recordId, sheetId);
+
+        var resolvedPromise = promise ?? (kind == SealKind.Crash
+            ? SealPromise.LastSyncedTip
+            : SealPromise.NamedTip);
+
+        // Crash / soft-auto: if tip is ahead of last saved sync, promise is weaker.
+        if (kind == SealKind.Crash
+            && !string.IsNullOrWhiteSpace(session.SyncedRecordId)
+            && !string.Equals(session.SyncedRecordId, recordId, StringComparison.Ordinal))
+        {
+            resolvedPromise = SealPromise.ViewportUnknown;
+        }
+
+        string? coreMarkerId = null;
+        var pinStatus = "esi_only";
+        try
+        {
+            var plugin = OooRhinoPlugin.Instance;
+            if (plugin.Client is not null)
+            {
+                var marker = plugin.Client.CreateMarkerAsync(
+                        session.ProjectId!,
+                        recordId,
+                        entry.Name,
+                        session.TimelineId,
+                        description: $"echo_seal:{KindWire(kind)}")
+                    .GetAwaiter().GetResult();
+                if (marker is not null && !string.IsNullOrWhiteSpace(marker.Id))
+                {
+                    coreMarkerId = marker.Id;
+                    pinStatus = "core_pinned";
+                }
+            }
+        }
+        catch
+        {
+            pinStatus = "failed";
+        }
+
+        EsiPlatformClient.SyncSealFireAndForget(
+            session.ProjectId!,
+            recordId,
+            session.TimelineId,
+            entry.Name,
+            KindWire(kind),
+            PromiseWire(resolvedPromise),
+            sheetId,
+            sheetPath,
+            session.Actor,
+            pinStatus,
+            coreMarkerId);
+
+        // Seal = Chronicle package: tip CAD file + viewport still → one "Chronicle ready" line.
+        SealChroniclePackage.Arm(recordId, entry.Name);
+
+        // HARD LOCK: Seal never Lands / rebuilds canvas. Capture ground truth on Idle only
+        // (modeling zero-lag + geometry hard lock). LandWarm prefetches for snappy left-click Land.
+        if (doc is not null && OooRhinoPlugin.Instance.Client is not null)
+        {
+            PostRecordWorkService.ScheduleAfterQueuedCapture(
+                doc, session, OooRhinoPlugin.Instance.Client, recordId);
+            LandWarmService.ScheduleAfterSeal(
+                doc, session, OooRhinoPlugin.Instance.Client, recordId);
+            // A: start Idle-sliced hidden cache build so scrub is ~0s before first click.
+            SealWarmQueue.Enqueue(doc, session, recordId, SealWarmQueue.Priority.AfterSeal);
+            // Seal is not journal-flushed - schedule Chronicle still for this tip record.
+            ViewportIdleService.ScheduleAfterFlush(
+                doc.RuntimeSerialNumber,
+                session.ProjectId!,
+                recordId,
+                entry.Name);
+        }
+        else
+        {
+            SealChroniclePackage.ReportStillFailed("no open document for viewport still", recordId);
+        }
+
+        // Background tip mirror for Chronicle Download (disk read, or Idle temp export if Untitled).
+        TipCadUploadService.UploadTipCadFireAndForget(
+            session,
+            doc,
+            recordId,
+            entry.Name,
+            preferSavedSheetPath: sheetPath ?? doc?.Path ?? session.ConnectedDocumentPath);
+
+        // Keep Chronicle moment mirror for older surfaces.
+        EsiPlatformClient.SyncMomentFireAndForget(
+            session.ProjectId!,
+            recordId,
+            session.TimelineId,
+            $"[seal] {entry.Name}",
+            session.Actor,
+            "OooSeal",
+            BranchService.DisplayLabel(session.ProjectId!, session.TimelineId));
+
+        EsiPlatformClient.EmitFireAndForget("echo.seal", new Dictionary<string, object>
+        {
+            ["record_id"] = recordId,
+            ["name"] = entry.Name,
+            ["kind"] = KindWire(kind),
+            ["promise"] = PromiseWire(resolvedPromise),
+            ["pin_status"] = pinStatus,
+            ["auto"] = kind == SealKind.Crash || kind == SealKind.Nudge || kind == SealKind.Session,
+        });
+
+        // LAW: backend Seal / tip / still work stays off the command line.
+        // Manual Seal surfaces as one "Chronicle ready" line via SealChroniclePackage.
+        if (!quiet && kind == SealKind.Manual)
+            OooLog.Debug($"OOO: sealed \"{entry.Name}\" @ {recordId} (pin {pinStatus})");
+        else
+            OooLog.Debug($"OOO: soft-sealed \"{entry.Name}\" ({KindWire(kind)})");
+
+        // Show on Seals tab immediately (no manual Refresh).
+        HistoryPanelHost.NotifySealCreated(recordId, entry.Name);
+        return true;
+    }
+
+    /// <summary>Rename an existing Seal tip (local + Esi mirror). Same Land identity.</summary>
+    internal static bool TryRename(
+        DocumentSession session,
+        string recordId,
+        string newName,
+        RhinoDoc? doc = null)
+    {
+        if (string.IsNullOrWhiteSpace(session.ProjectId)) return false;
+        if (string.IsNullOrWhiteSpace(recordId)) return false;
+        if (!SealStore.TryGet(session.ProjectId!, recordId, out var existing))
+            return false;
+
+        var clean = SealStore.SanitizeName(newName);
+        if (clean is null) return false;
+        if (string.Equals(existing.Name, clean, StringComparison.Ordinal))
+            return true;
+
+        return TrySeal(
+            session,
+            recordId,
+            clean,
+            skipIfAlreadySealed: false,
+            quiet: false,
+            kind: SealKind.Manual,
+            promise: SealPromise.NamedTip,
+            doc: doc);
+    }
+
+    /// <summary>
+    /// After reconnect: if the previous journal row was unclean and the tip was not
+    /// already auto-sealed, soft-seal that tip once as kind=crash.
+    /// </summary>
+    internal static void TryAutoSealUncleanTip(
+        DocumentSession session,
+        SessionJournal.Entry? priorJournal,
+        RhinoDoc? doc = null)
+    {
+        if (priorJournal is null) return;
+        if (priorJournal.ClosedCleanly) return;
+        if (string.IsNullOrWhiteSpace(session.ProjectId)) return;
+        if (!string.Equals(priorJournal.ProjectId, session.ProjectId, StringComparison.Ordinal))
+            return;
+
+        var tip = !string.IsNullOrWhiteSpace(session.TimelineHead)
+            ? session.TimelineHead
+            : priorJournal.TimelineHead;
+        if (string.IsNullOrWhiteSpace(tip)) return;
+
+        if (!string.IsNullOrWhiteSpace(priorJournal.AutoSealedRecordId)
+            && string.Equals(priorJournal.AutoSealedRecordId, tip, StringComparison.Ordinal))
+            return;
+
+        if (SealStore.TryGet(session.ProjectId!, tip!, out _))
+        {
+            SessionJournal.MarkAutoSealed(session.ProjectId!, tip!);
+            return;
+        }
+
+        var stamp = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm");
+        // Not AutoSeal (Law 4.9). Crash soft-seal is a quiet recover pin, never the timer.
+        var ok = TrySeal(
+            session,
+            tip!,
+            $"Recovered · {stamp}",
+            skipIfAlreadySealed: true,
+            quiet: true,
+            kind: SealKind.Crash,
+            promise: SealPromise.LastSyncedTip,
+            doc: doc);
+        if (ok)
+            SessionJournal.MarkAutoSealed(session.ProjectId!, tip!);
+    }
+
+    /// <summary>Quiet nudge Seal before Knife when tip is not already sealed (skippable by already sealed).</summary>
+    internal static void TryNudgeBeforeKnife(DocumentSession session, string cutRecordId, RhinoDoc? doc)
+    {
+        if (string.IsNullOrWhiteSpace(cutRecordId)) return;
+        if (SealStore.TryGet(session.ProjectId ?? "", cutRecordId, out _)) return;
+        var stamp = DateTime.UtcNow.ToString("HH:mm");
+        TrySeal(
+            session,
+            cutRecordId,
+            $"Nudge · before Knife {stamp}",
+            skipIfAlreadySealed: true,
+            quiet: true,
+            kind: SealKind.Nudge,
+            doc: doc);
+    }
+
+    private static string KindWire(SealKind kind) => kind switch
+    {
+        SealKind.Crash => "crash",
+        SealKind.Nudge => "nudge",
+        SealKind.Session => "session",
+        SealKind.Review => "review",
+        _ => "manual",
+    };
+
+    private static string PromiseWire(SealPromise p) => p switch
+    {
+        SealPromise.LastSyncedTip => "last_synced_tip",
+        SealPromise.ViewportUnknown => "viewport_unknown",
+        _ => "named_tip",
+    };
+}

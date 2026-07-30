@@ -10,8 +10,9 @@ Use this **right before** merging to `staging`/`main`, cutting a desktop release
 |--------|-----|
 | **No secrets in git** | Confirm `.env.local`, `.pfx`, tokens, and `ESI_DESKTOP_RELEASE_AUTH_TOKEN` are **not** committed. Use Vercel/GitHub **encrypted** env only. |
 | **PAT scope (GitHub private releases)** | `ESI_DESKTOP_RELEASE_AUTH_TOKEN` should be **minimal** (e.g. classic `repo` for private release assets). Rotate if leaked or an employee leaves. |
-| **Server-only vars** | `ESI_DESKTOP_*` download URLs and tokens are **server** env vars — never prefix with `NEXT_PUBLIC_` unless you intend to expose them in the browser bundle. |
+| **Server-only vars** | `ESI_DESKTOP_*` download URLs and tokens are **server** env vars never prefix with `NEXT_PUBLIC_` unless you intend to expose them in the browser bundle. |
 | **Supabase** | Production uses **live** keys only on **esi-main**; test project on **esi-test**. Auth redirect URLs include both hosts where users sign in. |
+| **Supabase migrations** | If the branch adds/changes `new/esi/supabase/migrations/*.sql`, apply them on the matching DB **before** shipping. Check with: `npm run migrations:pending --prefix new/esi` (from repo root). See [`supabase-migrations-before-release.md`](supabase-migrations-before-release.md). |
 
 ---
 
@@ -32,7 +33,7 @@ Use this **right before** merging to `staging`/`main`, cutting a desktop release
 | Check | Why |
 |--------|-----|
 | **Download API** | Routes are same-origin or trusted CDN; no open redirects on download URLs. |
-| **Headers** | Download route already sets `nosniff`, `no-referrer`, etc. — keep them when changing that code. |
+| **Headers** | Download route already sets `nosniff`, `no-referrer`, etc. keep them when changing that code. |
 | **Dependency updates** | Periodically `npm audit` / Dependabot; critical vulns in Next or Electron should be patched before big launches. |
 
 ---
@@ -41,7 +42,7 @@ Use this **right before** merging to `staging`/`main`, cutting a desktop release
 
 | Check | Why |
 |--------|-----|
-| **Workflow permissions** | `contents: write` is needed for releases — don’t grant more than required on that workflow. |
+| **Workflow permissions** | `contents: write` is needed for releases don’t grant more than required on that workflow. |
 | **Fork PRs** | Be careful running **untrusted** PR workflows with secrets; use approval gates for first-time contributors if needed. |
 | **Signing cert in CI** | PFX in `RUNNER_TEMP` is OK for the job; ensure secrets aren’t logged in build scripts. |
 
@@ -53,15 +54,15 @@ Use this **right before** merging to `staging`/`main`, cutting a desktop release
 |--------|-----|
 | **Separate Supabase projects** | Avoid test data or test keys on production. |
 | **Robots / indexing** | Keep **test** sites **noindex** where possible so internal builds aren’t indexed as “official.” |
-| **Release tags** | `desktop-test` vs `desktop-main` (or your naming) — don’t point production web at **test** GitHub tags. |
+| **Release tags** | `desktop-test` vs `desktop-main` (or your naming) don’t point production web at **test** GitHub tags. |
 
 ---
 
 ## 6. What we don’t fix in code
 
-- **Browser Safe Browsing** / Chrome warnings — reduced by signing + reputation, not by app code alone.  
-- **User social engineering** — educate users to download only from your official domain.  
-- **Lost device / stolen PAT** — rotate tokens and review GitHub org audit log if suspected.
+- **Browser Safe Browsing** / Chrome warnings reduced by signing + reputation, not by app code alone.  
+- **User social engineering** educate users to download only from your official domain.  
+- **Lost device / stolen PAT** rotate tokens and review GitHub org audit log if suspected.
 
 ---
 

@@ -3,7 +3,7 @@
 **ToolRef:** `rhino`  
 **Native ref format:** `rhino:{object-id-guid}`  
 **Target:** MVP 1 (A0) → MVP 2 (A2)  
-**Platform:** Rhino 7 / 8 (Windows first; Mac when stable)
+**Platform:** Windows Rhino 7 / 8; macOS Rhino 8 (net8.0 EchoSetup `.command`)
 
 **OOO for Rhino** ships as a **Rhino connector** (plugin). The Rhino adapter inside it is the first bridge between McNeel's object model and OOO Core. Esi is the hosted platform — not this plugin. See [Platform Model](../platform-model.md).
 
@@ -166,3 +166,21 @@ Always the Rhino object `Guid` string. Never reuse for a different object.
 - [ ] Block instances
 - [ ] Layer relations
 - [ ] `create_timeline` from Esi UI
+
+---
+
+## Mist (collaboration) - Phase 1+
+
+Mist rides the same vault bind and History panel. Spec: [mist-model.md](../mist-model.md) · [ADR-013](../decisions/013-mist-collaboration.md) · host contract [mist-host-adapter.md](../mist-host-adapter.md).
+
+| Capability | Phase | Rhino surface |
+|------------|-------|----------------|
+| Connect with Mist **v2** token (vault grants from session) | 1 | Session already carries `core_token` + `mist` + `linked_vaults` (owned + collaborating) |
+| Pull / link vault as collaborator | 1 | Open `.3dm` + anchor → Core replays same `vault_id`; late-join uses `linked_vaults` |
+| Branch tip list (teammate timelines) | 1 | History dropdown shows tip actor · Peek tip previews without write-switch |
+| Promote to main | 1 | Promote to main button (owner/maintainer via Mist grants); Merge ↑ still folds into parent |
+| Start Live / Join / Observe | 3-4 | History mist row: Start / Join / Publish tip / Poll (applies spatial ops) / Checkpoint / Leave · Who's here |
+| Checkpoint to Chronicle | 4 | Checkpoint button → SpatialBatch record + Core session mark; contributors avoid tl_main |
+| Live vs Promote | 4 | Promote blocked while live open (leave or checkpoint first) |
+
+Multi-user simultaneous canvas remains **out of MVP 1**; durable Mist ACL ships first.

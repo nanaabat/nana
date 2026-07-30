@@ -12,7 +12,7 @@ export function replaceAlpha(progress: number, built: number): number {
   return Math.max(0, 1 - Math.min(1, built));
 }
 
-/** Both axles build together — kept for the 2D overlay. */
+/** Both axles build together kept for the 2D overlay. */
 export function axleTyreBuilt(progress: number, _axle: 0 | 1): number {
   return wheelBuild(progress);
 }

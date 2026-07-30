@@ -1,0 +1,84 @@
+# OOO Core on Render (repo root - Render default blueprint path).
+# Phase B: durable single-instance (Starter + /data disk). Docs: ooo/docs/deploy-ooo-core-render.md
+#
+# buildFilter: only Core image inputs. Rhino/Revit connector churn must not
+# rebuild ooo-esi-test / ooo-esi-main (those zips are ignored in Docker anyway).
+
+services:
+  - type: web
+    name: ooo-esi-test
+    runtime: docker
+    rootDir: ooo
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    region: virginia
+    branch: staging
+    numInstances: 1
+    healthCheckPath: /health
+    buildFilter:
+      paths:
+        - ooo/crates/**
+        - ooo/Cargo.toml
+        - ooo/Cargo.lock
+        - ooo/Dockerfile
+        - ooo/.dockerignore
+        - ooo/rust-toolchain.toml
+        - ooo/render.yaml
+        - render.yaml
+      ignoredPaths:
+        - ooo/connectors/**
+        - ooo/docs/**
+        - ooo/examples/**
+        - ooo/scripts/**
+    disk:
+      name: ooo-esi-test-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: OOO_DATA_DIR
+        value: /data
+      - key: OOO_HA_PROFILE
+        value: durable_single
+      - key: OOO_REQUIRE_DISK_WRITABLE
+        value: "1"
+      - key: OOO_CORE_AUTH_SECRET
+        sync: false
+
+  - type: web
+    name: ooo-esi-main
+    runtime: docker
+    rootDir: ooo
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    region: virginia
+    branch: main
+    numInstances: 1
+    healthCheckPath: /health
+    buildFilter:
+      paths:
+        - ooo/crates/**
+        - ooo/Cargo.toml
+        - ooo/Cargo.lock
+        - ooo/Dockerfile
+        - ooo/.dockerignore
+        - ooo/rust-toolchain.toml
+        - ooo/render.yaml
+        - render.yaml
+      ignoredPaths:
+        - ooo/connectors/**
+        - ooo/docs/**
+        - ooo/examples/**
+        - ooo/scripts/**
+    disk:
+      name: ooo-esi-main-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: OOO_DATA_DIR
+        value: /data
+      - key: OOO_HA_PROFILE
+        value: durable_single
+      - key: OOO_REQUIRE_DISK_WRITABLE
+        value: "1"
+      - key: OOO_CORE_AUTH_SECRET
+        sync: false

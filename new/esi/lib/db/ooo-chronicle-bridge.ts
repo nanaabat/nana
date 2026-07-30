@@ -1,0 +1,246 @@
+import { ingestOooHistoryRows, listOooChronicleTimeline } from "@/lib/db/ooo-chronicle";
+import { previewUrlForViewportPayload, viewportPreviewApiUrl } from "@/lib/db/ooo-viewport-capture";
+import { getVaultLinkByProjectId, getVaultLinkByVaultId } from "@/lib/db/ooo-vault-links";
+import { listOooMoments } from "@/lib/db/ooo-moments";
+import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
+import type { OooHistoryIngestRow } from "@/lib/ooo/chronicle-identity";
+import { normalizeCadHostTool, resolveEchoSourceTool } from "@/lib/ooo/cad-host";
+import type { OooMoment } from "@/types/ooo-moment";
+
+function momentToIngestRow(moment: OooMoment, branchName?: string | null): OooHistoryIngestRow {
+  const label =
+    moment.label?.trim() ||
+    (moment.command?.trim() ? `${moment.command}` : null) ||
+    "History step";
+
+  const sourceTool = resolveEchoSourceTool({
+    sourceTool: (moment as { source_tool?: string }).source_tool ?? null,
+    payload: {
+      command: moment.command,
+      host_tool: (moment as { host_tool?: string }).host_tool,
+    },
+    // Legacy Rhino-only moments lack host fields.
+    fallback: "rhino",
+  });
+
+  return {
+    client_event_id: moment.record_id,
+    event_kind: "action",
+    event_name: moment.command?.trim() || `${sourceTool}_action`,
+    change_unit_label: label,
+    branch_name: moment.branch_label ?? branchName ?? "main",
+    source_tool: sourceTool,
+    actor_type: "human",
+    happened_at: moment.recorded_at,
+    payload: {
+      actor_label: moment.actor?.trim() || "Owner",
+      record_id: moment.record_id,
+      timeline_id: moment.timeline_id,
+      command: moment.command,
+      host_tool: sourceTool,
+    },
+  };
+}
+
+/** Mirror one Rhino moment into ooo_events so the web time machine spindle updates. */
+export async function mirrorMomentToChronicle(input: {
+  userId: string;
+  vaultId: string;
+  moment: OooMoment;
+}): Promise<void> {
+  const link = await getVaultLinkByVaultId(input.vaultId);
+  if (!link) return;
+
+  await ingestOooHistoryRows({
+    projectId: link.esi_project_id,
+    userId: input.userId,
+    rows: [momentToIngestRow(input.moment)],
+  });
+}
+
+/** Backfill ooo_events from ooo_moments for a linked ESI project. */
+export async function syncMomentsToChronicle(projectId: string, userId: string): Promise<number> {
+  const link = await getVaultLinkByProjectId(projectId);
+  if (!link) return 0;
+
+  const moments = await listOooMoments(link.vault_id);
+  if (moments.length === 0) return 0;
+
+  const rows = moments.map((m) => momentToIngestRow(m));
+  const result = await ingestOooHistoryRows({ projectId, userId, rows });
+  return result.inserted;
+}
+
+export function momentsToChronicleFrames(moments: OooMoment[]): PublicChronicleFrame[] {
+  return moments.map((m, i) => {
+    const label =
+      m.label?.trim() ||
+      (m.command?.trim() ? m.command.trim() : "History step");
+    return {
+      stateId: m.record_id,
+      label,
+      previewUrl: null,
+      previewKind: "none" as const,
+      createdAt: m.recorded_at,
+      index: i + 1,
+      isLatest: i === moments.length - 1,
+      eventKind: "action",
+      actorLabel: m.actor?.trim() || "Owner",
+      oooEventId: m.record_id,
+      branchName: m.branch_label ?? "main",
+      tool: normalizeCadHostTool(
+        (m as { source_tool?: string; host_tool?: string }).source_tool ??
+          (m as { host_tool?: string }).host_tool ??
+          "rhino",
+      ),
+    };
+  });
+}
+
+/** Merge Rhino viewport PNGs from ooo_events onto moment-based frames. */
+export async function enrichFramesWithViewportPreviews(
+  projectId: string,
+  frames: PublicChronicleFrame[],
+): Promise<PublicChronicleFrame[]> {
+  if (frames.length === 0) return frames;
+
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return frames;
+
+  const recordIds = frames
+    .map((f) => f.oooEventId ?? f.stateId)
+    .filter((id): id is string => Boolean(id));
+  if (recordIds.length === 0) return frames;
+
+  const { data, error } = await admin
+    .from("ooo_events")
+    .select("client_event_id, payload")
+    .eq("project_id", projectId)
+    .in("client_event_id", recordIds);
+
+  if (error) return frames;
+
+  const payloadByRecord = new Map<string, Record<string, unknown>>();
+  for (const row of data ?? []) {
+    const id = row.client_event_id != null ? String(row.client_event_id) : "";
+    if (!id) continue;
+    payloadByRecord.set(
+      id,
+      row.payload && typeof row.payload === "object" ? (row.payload as Record<string, unknown>) : {},
+    );
+  }
+
+  return Promise.all(
+    frames.map(async (frame) => {
+      const key = frame.oooEventId ?? frame.stateId;
+      const payload = key ? payloadByRecord.get(key) : undefined;
+      if (!payload) return frame;
+
+      const viewportUrl = await previewUrlForViewportPayload(payload, projectId, key);
+      if (!viewportUrl && payload.viewport_storage_path) {
+        return {
+          ...frame,
+          previewUrl: viewportPreviewApiUrl(projectId, key),
+          previewKind: "image" as const,
+        };
+      }
+      if (!viewportUrl) return frame;
+
+      return {
+        ...frame,
+        previewUrl: viewportUrl,
+        previewKind: "image" as const,
+      };
+    }),
+  );
+}
+
+/** Chronicle frames from Rhino moments when ooo_events is still empty. */
+export async function listMomentsChronicleFrames(projectId: string): Promise<PublicChronicleFrame[]> {
+  const link = await getVaultLinkByProjectId(projectId);
+  if (!link) return [];
+
+  const moments = await listOooMoments(link.vault_id);
+  const frames = momentsToChronicleFrames(moments);
+  return enrichFramesWithViewportPreviews(projectId, frames);
+}
+
+/** Ensure Rhino vault.id is linked to this Esi project when batch ingest includes vault_id. */
+async function ensureVaultLinkForProject(
+  userId: string,
+  projectId: string,
+  vaultId: string,
+): Promise<void> {
+  const trimmed = vaultId.trim();
+  if (!trimmed) return;
+
+  const byVault = await getVaultLinkByVaultId(trimmed);
+  if (byVault) {
+    if (byVault.owner_id === userId && byVault.esi_project_id !== projectId) {
+      const admin = createSupabaseServiceRoleClient();
+      await admin
+        ?.from("ooo_vault_links")
+        .update({ esi_project_id: projectId })
+        .eq("vault_id", trimmed)
+        .eq("owner_id", userId);
+    }
+    return;
+  }
+
+  const byProject = await getVaultLinkByProjectId(projectId);
+  if (byProject) return;
+
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return;
+
+  await admin.from("ooo_vault_links").insert({
+    vault_id: trimmed,
+    esi_project_id: projectId,
+    owner_id: userId,
+  });
+}
+
+export async function ingestRhinoHistoryBatch(input: {
+  projectId: string;
+  userId: string;
+  projectTitle?: string;
+  vaultId?: string | null;
+  rows: OooHistoryIngestRow[];
+  ensureGenesis?: boolean;
+}) {
+  const { ensureProjectGenesisEvent } = await import("@/lib/db/ooo-chronicle");
+  if (input.vaultId?.trim()) {
+    await ensureVaultLinkForProject(input.userId, input.projectId, input.vaultId).catch(() => {});
+  }
+  if (input.ensureGenesis) {
+    await ensureProjectGenesisEvent(
+      input.projectId,
+      input.userId,
+      input.projectTitle ?? "Untitled vault",
+    );
+  }
+
+  if (input.projectTitle?.trim()) {
+    const { syncVaultProjectTitle } = await import("@/lib/db/ooo-vault-links");
+    await syncVaultProjectTitle(input.userId, input.projectId, input.projectTitle).catch(() => {});
+  }
+
+  if (input.rows.length === 0) {
+    return { inserted: 0, skipped: 0, ids: [] as string[] };
+  }
+
+  return ingestOooHistoryRows({
+    projectId: input.projectId,
+    userId: input.userId,
+    rows: input.rows,
+  });
+}
+
+export async function listUnifiedChronicleTimeline(
+  projectId: string,
+  limit = 64,
+  branchName?: string | null,
+): Promise<PublicChronicleFrame[]> {
+  return listOooChronicleTimeline(projectId, limit, branchName);
+}

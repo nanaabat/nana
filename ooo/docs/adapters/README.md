@@ -26,11 +26,11 @@ Firms may build their own connectors on the same protocol without using Esi.
 
 | Build order | Adapter | Connector | Tool | Cohort | Status | Doc |
 |-------------|---------|-----------|------|--------|--------|-----|
-| **1** | rhino | OOO for Rhino | Rhino 7/8 | First test | **Active** | [rhino.md](rhino.md) |
+| **1** | rhino | OOO for Rhino | Rhino 7/8 | First test | **Active (A3 offline sync)** | [rhino.md](rhino.md) |
 | **2** | grasshopper | OOO for Grasshopper | Grasshopper | First test | Planned | — |
 | **3** | illustrator | OOO for Illustrator | Adobe Illustrator | First test | Planned | [illustrator.md](illustrator.md) |
 | **4** | indesign | OOO for InDesign | Adobe InDesign | First test | Planned | [indesign.md](indesign.md) |
-| 5 | revit | — | Autodesk Revit | Later | Planned | — |
+| 5 | revit | OOO for Revit | Autodesk Revit | Later | **Active (A3 outbox/journal via Ooo.Client)** | — |
 | 6 | autocad | — | AutoCAD | Later | Planned | — |
 
 **Esi platform:** [esi.md](esi.md)

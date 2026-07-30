@@ -6,6 +6,7 @@ import {
   DEFAULT_PUBLIC_PROFILE,
   loadProfileState,
 } from "@/lib/client/profile-store";
+import { buildPublicPortfolioFeed, projectToPortfolioMoment } from "@/lib/portfolio/build-public-feed";
 import { isPlaceholderProfileHandle } from "@/lib/utils/slug";
 import type { EsiProfileState, PrivateProfile, ProfileMoment, PublicProfile } from "@/types/profile";
 import type { ProjectWithMeta } from "@/types/project";
@@ -27,19 +28,28 @@ function projectMoments(projects: ProjectWithMeta[], visibility: "public" | "pri
       return p.visibility !== "public";
     })
     .filter((p) => p.state_count > 0 || visibility === "private")
-    .map((p) => ({
-      id: `project-${p.id}`,
-      kind: "project" as const,
-      visibility: p.visibility === "public" ? ("public" as const) : ("private" as const),
-      caption:
-        p.state_count > 0
-          ? `${p.state_count} ${p.state_count === 1 ? "moment" : "moments"} on the timeline`
-          : "Vault initialized — first commit coming soon",
-      createdAt: p.last_state_at ?? p.updated_at ?? p.created_at,
-      projectId: p.id,
-      projectTitle: p.title,
-      stateCount: p.state_count,
-    }));
+    .map((p) =>
+      projectToPortfolioMoment({
+        id: p.id,
+        title: p.title,
+        slug: p.slug ?? p.title,
+        state_count: p.state_count,
+        last_state_at: p.last_state_at ?? p.updated_at ?? p.created_at,
+      }),
+    )
+    .map((m) => {
+      const stateCount = projects.find((p) => p.id === m.projectId)?.state_count ?? 0;
+      return {
+        ...m,
+        visibility: visibility === "public" ? ("public" as const) : ("private" as const),
+        caption:
+          stateCount > 0
+            ? m.caption
+            : visibility === "private"
+              ? "Vault initialized first commit coming soon"
+              : m.caption,
+      };
+    });
 }
 
 function resolveHandle(publicHandle: string, ownerHandle: string): string {
@@ -205,7 +215,7 @@ export function useEsiProfile(projects: ProjectWithMeta[]) {
 
   const deleteMoment = useCallback(
     async (id: string) => {
-      if (id.startsWith("project-")) return;
+      if (id.startsWith("project-") || id.startsWith("public-project-")) return;
       if (usingApi) {
         try {
           await fetch(`/api/moments/${id}`, { method: "DELETE", credentials: "include" });
@@ -220,10 +230,18 @@ export function useEsiProfile(projects: ProjectWithMeta[]) {
 
   const userMoments = apiMoments.length > 0 ? apiMoments : (profile?.moments ?? []);
 
-  const publicMoments = [
-    ...userMoments.filter((m) => m.visibility === "public"),
-    ...projectMoments(projects, "public"),
-  ].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const publicMoments = buildPublicPortfolioFeed(
+    userMoments,
+    projects
+      .filter((p) => p.visibility === "public")
+      .map((p) => ({
+        id: p.id,
+        title: p.title,
+        slug: p.slug ?? p.title,
+        state_count: p.state_count,
+        last_state_at: p.last_state_at ?? p.updated_at ?? p.created_at,
+      })),
+  );
 
   const privateMoments = [
     ...userMoments.filter((m) => m.visibility === "private"),
@@ -239,11 +257,13 @@ export function useEsiProfile(projects: ProjectWithMeta[]) {
       private: DEFAULT_PRIVATE_PROFILE,
       moments: [],
     },
+    privateProfile: profile?.private ?? DEFAULT_PRIVATE_PROFILE,
     meHandle: resolvedHandle,
     meName: resolvedName,
     publicUrl: publicUrl ?? (resolvedHandle ? `/u/${resolvedHandle}` : null),
     publicMoments,
     privateMoments,
+    apiMoments: userMoments,
     savePublic,
     savePrivate,
     postMoment,

@@ -17,36 +17,49 @@ const footerSections = {
     title: "Product",
     links: [
       { label: "Esi", href: "/" },
-      { label: "Pricing", href: "#pricing" },
+      { label: "ECHO", href: "/product/echo" },
+      { label: "ORWRD", href: "/product/orwrd" },
+      { label: "INUM", href: "/product/inum" },
+      { label: "MIST", href: "/product/mist" },
+      { label: "Contact sales", href: "/contact-sales" },
+      { label: "Echo setup", href: "/echo" },
+      { label: "Echo seals", href: "/echo/seals" },
+      { label: "Pricing", href: "/pricing" },
       { label: ESI_DESK, href: "/download/desktop" },
-      { label: "Live demo", href: "/demo" },
+      { label: "Live demo", href: "/explore" },
     ],
   },
   features: {
     title: "Features",
     links: [
-      { label: "Version timeline", href: "/#workspace" },
-      { label: "Branch & merge", href: "/#story-memory" },
-      { label: "Live collaborate", href: "/#story-memory" },
-      { label: "Restore any moment", href: "/#workspace" },
+      { label: "Past → present", href: "/product/echo" },
+      { label: "Present → future", href: "/product/orwrd" },
+      { label: "CAD multiverse", href: "/product/inum" },
+      { label: "Collaboration", href: "/product/mist" },
+      { label: "Restore any moment", href: "/product/echo" },
     ],
   },
   resources: {
     title: "Resources",
     links: [
       { label: "FAQ", href: "#faq" },
-      { label: "Flow", href: "/#story-memory" },
+      { label: "Flow", href: "/#story-flow" },
+      { label: "Changelog", href: "/changelog" },
+      { label: "Team notes", href: "/time-travel" },
+      { label: "Careers", href: "/careers" },
       { label: "Legal hub", href: "/legal" },
-      { label: "Begin", href: "/login" },
+      { label: "Begin", href: "/begin" },
     ],
   },
   platform: {
     title: "Platform",
     links: [
-      { label: "Web workspace", href: "/login" },
+      { label: "Web workspace", href: "/begin" },
       { label: ESI_DESK, href: "/download/desktop" },
+      { label: "Echo for Rhino", href: "/echo" },
       { label: "Pair a folder", href: "/#desktop" },
       { label: "Sign in", href: "/login" },
+      { label: "Get started", href: "/begin" },
     ],
   },
   legal: {
@@ -55,7 +68,7 @@ const footerSections = {
       { label: "Privacy", href: "/legal/privacy" },
       { label: "Terms", href: "/legal/terms" },
       { label: "Installer agreement", href: "/legal/installer-agreement" },
-      { label: "Usage limits", href: "#pricing" },
+      { label: "Usage limits", href: "/legal/usage-limits" },
     ],
   },
 } as const;
@@ -66,12 +79,13 @@ function withVariant(links: readonly SiteFooterLink[], variant: SiteFooterVarian
       if (link.label === "Sign in" || link.label === "Begin") {
         return { ...link, href: "#esi-login-heading" };
       }
+      if (link.href === "#faq") return { ...link, href: "/login#faq" };
       return link;
     }
 
-    if (link.href === "#pricing") return { ...link, href: "/login#pricing" };
-    if (link.href === "#faq") return { ...link, href: "/login#faq" };
-    if (link.label === "Sign in" || link.label === "Begin") return { ...link, href: "/login" };
+    if (link.href === "#faq") return { ...link, href: "/pricing#faq" };
+    if (link.label === "Sign in") return { ...link, href: "/login" };
+    if (link.label === "Begin" || link.label === "Get started") return { ...link, href: "/begin" };
     return link;
   });
 }
@@ -83,7 +97,7 @@ export function getEsiSiteFooterSections(variant: SiteFooterVariant = "login"): 
   }));
 }
 
-/** @deprecated Use getEsiSiteFooterSections — kept for any legacy callers */
+/** @deprecated Use getEsiSiteFooterSections kept for any legacy callers */
 export function getEsiSiteFooterTracks(variant: SiteFooterVariant = "login") {
   const sections = getEsiSiteFooterSections(variant);
   return [{ sections }];

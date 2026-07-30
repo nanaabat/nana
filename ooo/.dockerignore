@@ -1,0 +1,16 @@
+target/
+.ooo-data/
+**/.ooo/
+.cursor/
+.vscode/
+connectors/
+docs/
+examples/
+scripts/
+proto/
+schemas/
+*.md
+.git/
+.gitignore
+fly.toml
+render.yaml

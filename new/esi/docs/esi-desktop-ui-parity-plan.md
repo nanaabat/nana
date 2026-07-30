@@ -1,16 +1,16 @@
-# Esi Desktop — UI parity plan (legacy “Program Files” build → new Electron app)
+# Esi Desktop UI parity plan (legacy “Program Files” build → new Electron app)
 
-**Status:** Planning only — **do not treat this as a shipped UI change.**  
+**Status:** Planning only **do not treat this as a shipped UI change.**  
 **Goal:** Match the **exact** UI/UX from the previous Esi Desktop install (the detailed Cursor-inspired build) while **keeping** the current web + release stack (Vercel `esi-test` / `esi-main`, GitHub `desktop-test` / `desktop-main`, download + `latest.yml`, SemVer gates).
 
-**Legacy UI documentation:** [`esi-desktop-legacy-ui-reference.md`](./esi-desktop-legacy-ui-reference.md) — where info is stored now, token excerpt, class map, and how to use **`index-*.css`** when there is **no** repo source. Both are indexed from [`esi-desktop-index.md`](./esi-desktop-index.md) (**Legacy UI** section).
+**Legacy UI documentation:** [`esi-desktop-legacy-ui-reference.md`](./esi-desktop-legacy-ui-reference.md) where info is stored now, token excerpt, class map, and how to use **`index-*.css`** when there is **no** repo source. Both are indexed from [`esi-desktop-index.md`](./esi-desktop-index.md) (**Legacy UI** section).
 
 ---
 
 ## 0. Source code vs documentation (why nothing was “in the repo”)
 
 - The **old desktop codebase was intentionally deleted** from the project; there is **no** remaining reference implementation in git for that UI.
-- There was **no** separate checked-in document (before these files) that fully described that UI — so anything we know comes from **(a)** this documentation pass and **(b)** a **local install** under Program Files, if still present.
+- There was **no** separate checked-in document (before these files) that fully described that UI so anything we know comes from **(a)** this documentation pass and **(b)** a **local install** under Program Files, if still present.
 - **Going forward:** treat **`esi-desktop-legacy-ui-reference.md`** + **this plan** as the **canonical written record**. Optional: vendor a copy of `index-*.css` into the repo when you start implementation (see reference doc).
 
 ---
@@ -25,7 +25,7 @@ From **`C:\Program Files\Esi Desktop\resources\app.asar.unpacked\dist\`** (path 
 | `assets/index-*.js` | **React** production bundle (~14k+ lines minified) |
 | `assets/index-*.css` | **Full design system** (~2.6k+ lines): tokens, layout, sidecar, sidebar v2, main v2, project v2, commit workspace, timeline visuals |
 
-**Implication:** “Exact UI” is not a single HTML file — it is a **React SPA** with many components and states. Our current **`new/esi/new/desktop`** renderer is plain HTML/CSS/JS; it can **approximate** layout but will not be **pixel/component-identical** without **porting the same stack (or rebuilding components against the same CSS class map)**.
+**Implication:** “Exact UI” is not a single HTML file it is a **React SPA** with many components and states. Our current **`new/esi/new/desktop`** renderer is plain HTML/CSS/JS; it can **approximate** layout but will not be **pixel/component-identical** without **porting the same stack (or rebuilding components against the same CSS class map)**.
 
 ---
 
@@ -34,8 +34,8 @@ From **`C:\Program Files\Esi Desktop\resources\app.asar.unpacked\dist\`** (path 
 The legacy stylesheet defines a coherent system you will want as **source of truth** for the next build:
 
 - **Tokens:** `--cursor-*` / `--esi-*` (bg, surface, border, text, accent `#3b82f6`, etc.)
-- **Shell:** `.app-shell` — `grid-template-columns: 280px 1fr`
-- **Sidebar v2:** `.sidebar-v2__*` — timeline items, new commit, selection states
+- **Shell:** `.app-shell` `grid-template-columns: 280px 1fr`
+- **Sidebar v2:** `.sidebar-v2__*` timeline items, new commit, selection states
 - **Main v2:** `.main-v2--commit-workspace`, `.commit-workspace-bar__*`
 - **Project v2:** `.project-v2__timeline-visual`, `__timeline-dot--now`, `__timeline-now` (the “NOW” lane you cared about)
 - **Sidecar:** `html/body[data-view="sidecar"]`, `.sidecar--*`, bubble + panel (optional for v1 parity if you used it)
@@ -57,17 +57,17 @@ Only the **renderer** (and optionally **preload** surface for richer IPC) should
 
 ## 4. Recommended directions (pick one for “next version”)
 
-### Option A — **Restore React+Vite inside `new/esi/new/desktop` (recommended for true parity)**
+### Option A **Restore React+Vite inside `new/esi/new/desktop` (recommended for true parity)**
 
 1. Add **Vite + React + TypeScript** (match legacy if you still have `package.json` / `vite.config` in an old commit).
 2. **Port or restore** components from the old repo; map routes/views to today’s **sign-in → pairing → commit** flow (same `esiDesktopApi` IPC).
 3. **electron-builder** `files` / `directories.output` adjusted so `dist` from Vite is what gets packaged.
-4. **CSP** in `index.html`: allow connect-src to your real `esi-test` / `esi-main` origins (legacy allowed localhost + https — tighten to your domains if possible).
+4. **CSP** in `index.html`: allow connect-src to your real `esi-test` / `esi-main` origins (legacy allowed localhost + https tighten to your domains if possible).
 
 **Pros:** Closest to “exact” UI; reuse CSS modules or copy legacy CSS into scoped layers.  
 **Cons:** More tooling; larger bundle; need to wire every button to current IPC/API.
 
-### Option B — **Pixel port in plain HTML/CSS (incremental)**
+### Option B **Pixel port in plain HTML/CSS (incremental)**
 
 1. Extract **only** the layout + tokens from legacy CSS into shared `tokens.css` + `shell.css`.
 2. Rebuild DOM structure by hand to match class names the legacy CSS expects (brittle if legacy used nested React-only structure).
@@ -75,7 +75,7 @@ Only the **renderer** (and optionally **preload** surface for richer IPC) should
 **Pros:** No React in desktop.  
 **Cons:** High maintenance; easy to drift; sidecar / complex states are painful.
 
-### Option C — **Hybrid**
+### Option C **Hybrid**
 
 React shell for main + sidebar + timeline; keep a thin **non-React** bridge file for file pickers if needed.
 
@@ -99,15 +99,15 @@ Each phase should pass the **existing** SemVer + desktop source bump CI rule.
 ## 6. Source recovery checklist
 
 - [ ] **Assume repo source is gone** (per product decision). Do not block on recovering deleted code.
-- [ ] **Optional:** Search **git history** or **backups** only if you later choose to restore original React components — not required if you **build from `index-*.css`** + spec.
-- [ ] **Reference bundle:** From **Program Files** `resources\app.asar.unpacked\dist\assets\index-*.css` (+ JS if you need behavior hints). Uninstall removes this — **copy early** if you need it offline.
+- [ ] **Optional:** Search **git history** or **backups** only if you later choose to restore original React components not required if you **build from `index-*.css`** + spec.
+- [ ] **Reference bundle:** From **Program Files** `resources\app.asar.unpacked\dist\assets\index-*.css` (+ JS if you need behavior hints). Uninstall removes this **copy early** if you need it offline.
 - [ ] **De-minify** `index-*.js` only for **reading** (behavior discovery), not as a long-term source of truth.
 
 ---
 
 ## 7. QA bar for “we matched the old UI”
 
-- [ ] Side-by-side: **legacy installed build** vs **new build** — same **grid width**, **typography**, **timeline NOW** treatment, **sidebar** density, **accent** color.
+- [ ] Side-by-side: **legacy installed build** vs **new build** same **grid width**, **typography**, **timeline NOW** treatment, **sidebar** density, **accent** color.
 - [ ] **Sign-in / pairing / commit** still work against **`esi-test`** (or configured `ESI_WEB_BASE_URL`).
 - [ ] **Auto-update** still checks the same feed URL after packaging.
 - [ ] **No regression** on Windows scaling (125% / 150% DPI).
@@ -117,13 +117,13 @@ Each phase should pass the **existing** SemVer + desktop source bump CI rule.
 ## 8. Explicit non-goals for this plan document
 
 - **No automatic git push** of UI work until you sign off (per your request).
-- **No change** to Vercel or release **contracts** required for UI parity — only renderer packaging and CSP/connect rules may need updates.
+- **No change** to Vercel or release **contracts** required for UI parity only renderer packaging and CSP/connect rules may need updates.
 
 ---
 
 ## 9. Next conversation / ticket (ready-made)
 
-**Title:** Desktop UI parity — scaffold Vite+React + token import from legacy CSS  
+**Title:** Desktop UI parity scaffold Vite+React + token import from legacy CSS  
 
 **Tasks:**
 

@@ -1,6 +1,6 @@
 const DEFAULT_TEST_BASE = "https://esi-test.vercel.app";
 const base = String(process.env.TEST_ESI_WEB_BASE_URL || DEFAULT_TEST_BASE).replace(/\/+$/, "");
-/** Small JSON/YAML/HEAD/POST gates — Vercel cold start can exceed ~20s. */
+/** Small JSON/YAML/HEAD/POST gates Vercel cold start can exceed ~20s. */
 const quickTimeoutMs = Number(process.env.DESKTOP_GATES_QUICK_TIMEOUT_MS || 45000);
 /**
  * Installer + blockmap proxied from GitHub through the web app; allow long TTFB.
@@ -119,9 +119,26 @@ try {
     body: "{}",
   });
   ensureRoutePresent("auth/exchange", exchangeRes.status, [400]);
+  const exchangeText = await exchangeRes.text().catch(() => "");
+  // Only flag JWT-looking values. Error copy may mention "refresh_token" as a field name.
+  if (/"((?:refresh_|access_)?token)"\s*:\s*"eyJ/i.test(exchangeText)) {
+    fail("[desktop-release-gates-test] auth/exchange error body must not leak tokens.");
+  }
 
+  const refreshRes = await get(`${base}/api/desktop/auth/refresh`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+  });
+  ensureRoutePresent("auth/refresh", refreshRes.status, [400, 401, 429, 500]);
+  const refreshText = await refreshRes.text().catch(() => "");
+  if (/"((?:refresh_|access_)?token)"\s*:\s*"eyJ/i.test(refreshText)) {
+    fail("[desktop-release-gates-test] auth/refresh error body must not leak tokens.");
+  }
+
+  // GET with a hash redirects into /desktop/connect (Cursor-style handoff). done=1 returns HTML.
   const finalizeRes = await get(`${base}/api/desktop/auth/finalize?exchange_key_hash=missing`);
-  ensureRoutePresent("auth/finalize", finalizeRes.status, [401, 500]);
+  ensureRoutePresent("auth/finalize", finalizeRes.status, [200, 302, 307, 401, 500]);
 
   const pairingRes = await get(`${base}/api/desktop/pairing/claim`, {
     method: "POST",

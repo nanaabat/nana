@@ -3,51 +3,45 @@ type EsiLogoMarkProps = {
   className?: string;
 };
 
-/** Dial mark — spindle / chronograph glyph for favicon-scale and header use. */
+/**
+ * Geometric isometric "e" mark.
+ * Theme-aware: white transparent mark on dark UI, black transparent mark on light UI.
+ * No black tile background.
+ */
 export function EsiLogoMark({ size = 28, className = "" }: EsiLogoMarkProps) {
+  const cls = `esi-logo__mark shrink-0 ${className}`.trim();
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 32 32"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={`esi-logo__mark shrink-0 ${className}`.trim()}
-      aria-hidden
-    >
-      <circle
-        cx="16"
-        cy="16"
-        r="12.5"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        strokeDasharray="62 14"
-        transform="rotate(-108 16 16)"
+    <span className={cls} style={{ width: size, height: size }} aria-hidden>
+      {/* eslint-disable-next-line @next/next/no-img-element -- tiny brand mark; avoid layout shift */}
+      <img
+        src="/brand/esi-e-iso-transparent-light.png"
+        width={size}
+        height={size}
+        alt=""
+        draggable={false}
+        className="esi-logo__mark-img esi-logo__mark-img--light"
       />
-      <line x1="16" y1="3.5" x2="16" y2="7.25" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" />
-      <line
-        x1="16"
-        y1="16"
-        x2="16"
-        y2="7.75"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/brand/esi-e-iso-transparent-dark.png"
+        width={size}
+        height={size}
+        alt=""
+        draggable={false}
+        className="esi-logo__mark-img esi-logo__mark-img--dark"
       />
-      <circle cx="16" cy="16" r="2.15" fill="currentColor" />
-      <circle cx="16" cy="16" r="5.5" stroke="currentColor" strokeWidth="0.65" strokeOpacity="0.35" />
-    </svg>
+    </span>
   );
 }
 
 type EsiLogoProps = {
   className?: string;
   markSize?: number;
-  /** Hide wordmark — mark only (tight layouts). */
+  /** Hide wordmark mark only (tight layouts). */
   markOnly?: boolean;
 };
 
-/** Product logo — dial mark + mono wordmark. */
+/** Product logo geometric e mark + mono wordmark. */
 export function EsiLogo({ className = "", markSize = 28, markOnly = false }: EsiLogoProps) {
   return (
     <span className={`esi-logo inline-flex items-center gap-2.5 ${className}`.trim()}>

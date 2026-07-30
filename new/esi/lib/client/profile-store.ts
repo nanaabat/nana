@@ -6,13 +6,14 @@ const STORAGE_KEY = "esi.profile.v1";
 export const DEFAULT_PUBLIC_PROFILE: PublicProfile = {
   handle: "",
   displayName: "",
-  bio: "Design time machine. Every save, every moment — vaults, commits, and the real work behind them.",
+  bio: "Design time machine. Every save, every moment vaults, commits, and the real work behind them.",
   tagline: "Live builds · real moments · public portfolio",
 };
 
 export const DEFAULT_PRIVATE_PROFILE: PrivateProfile = {
   studioNote: "Behind the scenes: pair folders, link vaults, and build your Chronicle.",
   defaultVaultVisibility: "private",
+  pulsePublic: false,
 };
 
 function safeParse(raw: string | null): EsiProfileState | null {

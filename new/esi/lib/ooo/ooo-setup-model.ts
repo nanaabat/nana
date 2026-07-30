@@ -1,0 +1,93 @@
+/**
+ * OOO Setup model - enables all entitled products in one install.
+ * @see ooo/docs/ooo-setup-architecture.md
+ */
+
+import type { OooProductSku } from "@/lib/ooo/product-capabilities";
+import {
+  OOO_SETUP_LIVE_HOSTS,
+  type OooSetupHostsScope,
+  type OooSetupLiveHost,
+} from "@/lib/ooo/setup-hosts";
+
+export const OOO_SETUP_MODEL_ID = "ooo-setup-r0" as const;
+export const OOO_SETUP_CONFIG_BASENAME = "ooo-setup.json" as const;
+export const OOO_SETUP_VERSION = "1.0.0";
+
+export const OOO_SETUP = {
+  id: OOO_SETUP_MODEL_ID,
+  product: "OOO",
+  tagline: "OOO - all entitled models on this PC, then switch inside CAD",
+  env_flags: {
+    echo: "OOO_MVP1B",
+    mist: "OOO_MIST",
+    orwd: "OOO_FORWARD",
+    inum: "OOO_INUM",
+  } as const,
+  installer_prefix: "OOOSetup",
+  config_relative_path: `.esi/${OOO_SETUP_CONFIG_BASENAME}`,
+  scope: "CAD auth + Esi for selected hosts + enable entitled products",
+} as const;
+
+export type OooSetupConfig = {
+  setup_model_id: typeof OOO_SETUP_MODEL_ID;
+  setup_version: string;
+  enable_products: OooProductSku[];
+  enabled_at: string;
+  app_url?: string;
+};
+
+export function buildOooSetupConfig(opts: {
+  setup_version: string;
+  enable_products: readonly OooProductSku[];
+  app_url?: string;
+}): OooSetupConfig {
+  return {
+    setup_model_id: OOO_SETUP_MODEL_ID,
+    setup_version: opts.setup_version,
+    enable_products: [...opts.enable_products],
+    enabled_at: new Date().toISOString(),
+    ...(opts.app_url ? { app_url: opts.app_url.replace(/\/+$/, "") } : {}),
+  };
+}
+
+export function oooSetupFilename(hosts: OooSetupHostsScope = "all"): string {
+  return hosts === "all"
+    ? `OOOSetup-v${OOO_SETUP_VERSION}-all.cmd`
+    : `OOOSetup-v${OOO_SETUP_VERSION}-${hosts}.cmd`;
+}
+
+export function oooSetupDownloadUrl(hosts: OooSetupHostsScope = "all"): string {
+  return `/api/ooo/setup?download=auto&hosts=${hosts}`;
+}
+
+export function oooSetupVersionPayload(enableProducts: readonly OooProductSku[]) {
+  const filenames = {
+    all: oooSetupFilename("all"),
+    ...Object.fromEntries(
+      OOO_SETUP_LIVE_HOSTS.map((host) => [host, oooSetupFilename(host)]),
+    ),
+  } as { all: string } & Record<OooSetupLiveHost, string>;
+
+  const download_urls = {
+    all: oooSetupDownloadUrl("all"),
+    ...Object.fromEntries(
+      OOO_SETUP_LIVE_HOSTS.map((host) => [host, oooSetupDownloadUrl(host)]),
+    ),
+  } as { all: string } & Record<OooSetupLiveHost, string>;
+
+  return {
+    version: OOO_SETUP_VERSION,
+    install_method: "ooo-entitled-union" as const,
+    enable_products: [...enableProducts],
+    filenames,
+    download_urls,
+  };
+}
+
+export function buildOooSetupModelManifest(enableProducts: readonly OooProductSku[]) {
+  return {
+    ...OOO_SETUP,
+    enable_products: [...enableProducts],
+  } as const;
+}

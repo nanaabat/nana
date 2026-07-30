@@ -1,7 +1,7 @@
 {
   "name": "ooo-cli",
   "version": "0.1.0",
-  "description": "OOO local tooling for Esi — vault anchor (.ooo), Jump/Chronicle vocabulary",
+  "description": "OOO local tooling for Esi vault anchor (.ooo), Jump/Chronicle vocabulary",
   "license": "UNLICENSED",
   "private": true,
   "bin": {

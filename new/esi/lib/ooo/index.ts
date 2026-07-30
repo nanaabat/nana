@@ -46,3 +46,49 @@ export {
   type OooEngineProfile,
 } from "@/lib/ooo/engine-profiles";
 export { getOOOEntitlements, getEffectiveOOOEntitlements, isModuleEnabled } from "@/lib/ooo/entitlements";
+export {
+  resolveEntitledProducts,
+  capabilitiesFromProducts,
+  type OooCapabilities,
+  type OooProductSku,
+} from "@/lib/ooo/product-capabilities";
+export {
+  buildHostModelsForUser,
+  pickDefaultHostModelId,
+  resolveActiveHostModel,
+  DEFAULT_ALL_MODEL_USAGE_LIMIT,
+  type OooHostModel,
+  type OooHostModelId,
+  type OooModelUsageLimit,
+} from "@/lib/ooo/host-models";
+export {
+  PRODUCT_MODEL_VERSIONS,
+  buildOooVersionBundle,
+  formatHostModelTitle,
+  hostModelIdFromProducts,
+  enumerateProductCombos,
+} from "@/lib/ooo/product-model-versions";
+export {
+  requireHostCapability,
+  resolveRequestActiveHostModel,
+  type HostCapabilityKey,
+} from "@/lib/ooo/require-host-capability";
+export {
+  buildTraceSessionInfo,
+  type TraceSessionInfo,
+} from "@/lib/ooo/trace-session";
+export {
+  OOO_HOST_MODEL_COOKIE,
+  OOO_HOST_MODEL_HEADER,
+  OOO_HOST_MODEL_PREF_KEY,
+  hostModelIdFromRequest,
+  hostModelIdFromCookie,
+  hostModelCookieOptions,
+  hostModelIdFromUserPreferences,
+  saveHostModelIdToUserPreferences,
+  resolvePreferredHostModelId,
+} from "@/lib/ooo/host-model-pref";
+export {
+  subscribeAccountHostModelPreference,
+  type HostModelPrefChange,
+} from "@/lib/ooo/host-model-realtime";

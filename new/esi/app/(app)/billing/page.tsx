@@ -1,14 +1,14 @@
-import { PlanStrip } from "@/components/plans/PlanStrip";
-import type { PlanSlug } from "@/types/user";
+import { redirect } from "next/navigation";
 
-export default function BillingPage() {
-  const currentPlan: PlanSlug = "free";
-  return (
-    <div className="esi-billing-page">
-      <PlanStrip currentPlan={currentPlan} />
-      <p className="mt-6 text-sm text-[var(--esi-text-muted)]">
-        Usage: 1 / 1 project · 200 MB limit
-      </p>
-    </div>
-  );
+type BillingRedirectProps = {
+  searchParams: Promise<{ checkout?: string; invite?: string }>;
+};
+
+export default async function BillingRedirectPage({ searchParams }: BillingRedirectProps) {
+  const params = await searchParams;
+  const q = new URLSearchParams();
+  if (params.checkout) q.set("checkout", params.checkout);
+  if (params.invite) q.set("invite", params.invite);
+  const suffix = q.toString();
+  redirect(suffix ? `/account/plan?${suffix}` : "/account/plan");
 }

@@ -34,7 +34,7 @@ Reference: [`new/esi/docs/esi-test-desktop-sign-in-checklist.md`](new/esi/docs/e
 ### 3.2 Team conventions we require
 1. Every commit includes:
    - a lane (`model`/`drawings`/`presentation`)
-   - an OOO model version name (Moment/Echo/Trace/Snapshot/Chronicle)
+   - an OOO bundle tier codename (Moment/Echo/Trace/Snapshot/Arc)
    - a commit message that includes the base state they are continuing (when applicable)
 2. Every state includes at least:
    - a `primary` file (restore source)
@@ -166,8 +166,8 @@ Beta lead action:
 Use a simple cadence:
 
 1. Day 1: team onboarding + first checkpoint in each lane
-2. Day 2–3: divergence drill + restore drill
-3. Day 4–6: multi-tool handoffs (3D -> 2D -> presentation)
+2. Day 2-3: divergence drill + restore drill
+3. Day 4-6: multi-tool handoffs (3D -> 2D -> presentation)
 4. Day 7: converge/merge decision drill + compare review sessions
 5. Ongoing: weekly retrospective + update conventions
 

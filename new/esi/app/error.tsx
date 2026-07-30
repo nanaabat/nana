@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * Error boundary. Catches runtime errors and shows a fallback instead of "Internal Server Error".
+ * Error boundary. Production must never surface raw exception text
+ * (could include query params, emails, or internal paths).
  */
 export default function Error({
-  error,
   reset,
 }: {
   error: Error & { digest?: string };
@@ -13,11 +13,9 @@ export default function Error({
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--esi-bg)] px-4">
       <div className="max-w-md rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface)] p-8 text-center">
-        <h1 className="text-lg font-semibold text-[var(--esi-text)]">
-          Something went wrong
-        </h1>
+        <h1 className="text-lg font-semibold text-[var(--esi-text)]">Something went wrong</h1>
         <p className="mt-2 text-sm text-[var(--esi-text-muted)]">
-          {error.message || "An unexpected error occurred."}
+          An unexpected error occurred. Try again, or go home and continue from there.
         </p>
         <div className="mt-6 flex gap-3 justify-center">
           <a
@@ -29,7 +27,7 @@ export default function Error({
           <button
             type="button"
             onClick={reset}
-            className="rounded-lg bg-[var(--esi-accent)] px-4 py-2 text-sm text-white hover:opacity-90"
+            className="rounded-lg bg-[var(--esi-accent)] px-4 py-2 text-sm text-[var(--esi-on-accent)] hover:opacity-90"
           >
             Try again
           </button>

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Ooo.Rhino</RootNamespace>
+    <AssemblyName>Ooo.Rhino</AssemblyName>
+    <Description>OOO for Rhino 7 — same sources as Rhino 8 build</Description>
+    <TargetExt>.rhp</TargetExt>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
+    <DefineConstants>$(DefineConstants);RHINO7</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Exclude obj/bin so multi-target generated AssemblyInfo from Ooo.Rhino is not linked in. -->
+    <Compile Include="..\Ooo.Rhino\**\*.cs" Exclude="..\Ooo.Rhino\Properties\AssemblyInfo.cs;..\Ooo.Rhino\obj\**;..\Ooo.Rhino\bin\**" Link="%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\Ooo.Rhino\Properties\AssemblyInfo.cs" Link="Properties\AssemblyInfo.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="1.0.3" PrivateAssets="all" />
+    <PackageReference Include="RhinoCommon" Version="7.22.22124.13141" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Ooo.Client\Ooo.Client.csproj" />
+  </ItemGroup>
+</Project>

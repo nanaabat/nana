@@ -16,7 +16,7 @@ const STROKE_GHOST = "rgba(255,255,255,0.34)";
 
 type PhaseRange = { start: number; end: number };
 
-/** 14 beats — indices 0..13 */
+/** 14 beats indices 0..13 */
 const PHASE_RANGES: PhaseRange[] = [
   { start: 0.00, end: 0.05 }, // 0 BLANK
   { start: 0.05, end: 0.12 }, // 1 CONNECT (CAD launch + rail prime)
@@ -60,7 +60,7 @@ const PANELS: Panel[] = [
     position: "tr",
     tag: "OPEN CAD",
     highlight: "Watch the cursor.",
-    rest: "The cursor hovers the CAD SOFTWARE tile and clicks — a blank CAD workspace zooms in (no photo). The version rail wakes as you move toward traces.",
+    rest: "The cursor hovers the CAD SOFTWARE tile and clicks a blank CAD workspace zooms in (no photo). The version rail wakes as you move toward traces.",
     phase: 1,
   },
   {
@@ -68,39 +68,39 @@ const PANELS: Panel[] = [
     position: "bl",
     tag: "v02 · LINES",
     highlight: "Lines find the car.",
-    rest: "Strokes resolve into a single silhouette — vector only, no photo layer. What you trace is what ships.",
+    rest: "Strokes resolve into a single silhouette vector only, no photo layer. What you trace is what ships.",
     phase: 2,
   },
-  { id: "draft", position: "tl", tag: "v05 · DRAFT", highlight: "Mass locks.", rest: "Glass, wheels, stance — all versioned.", phase: 3 },
-  { id: "dimension", position: "tr", tag: "v06 · 3D", highlight: "Depth reads instantly.", rest: "Scrub any angle; nothing is thrown away.", phase: 4 },
-  { id: "sam", position: "tl", tag: "v06.1 · SAM", highlight: "First collaborator.", rest: "Front aero moves — the rest of your surface stays true.", phase: 5 },
-  { id: "alex", position: "br", tag: "v06.2 · ALEX", highlight: "Second thread — before you merge.", rest: "Illustration pass lands on the same commit stream. You see both deltas before one line wins.", phase: 6 },
+  { id: "draft", position: "tl", tag: "v05 · DRAFT", highlight: "Mass locks.", rest: "Glass, wheels, stance all versioned.", phase: 3 },
+  { id: "dimension", position: "tr", tag: "v06 · 3D", highlight: "Depth reads clearly.", rest: "Scrub any angle; prior versions stay on the line.", phase: 4 },
+  { id: "sam", position: "tl", tag: "v06.1 · SAM", highlight: "First collaborator.", rest: "Front aero moves the rest of your surface stays true.", phase: 5 },
+  { id: "alex", position: "br", tag: "v06.2 · ALEX", highlight: "Second thread before you merge.", rest: "Illustration pass lands on the same commit stream. You see both deltas before one line wins.", phase: 6 },
   {
     id: "decide",
     position: "mid",
     tag: "v07 · CHOOSE",
-    highlight: "Their update is here — you choose how it meets your line.",
+    highlight: "Their update is here you choose how it meets your line.",
     rest: "Merge folds Sam and Alex into the body you are building. Branch keeps a parallel line you own so you can compare or ask before anything becomes one stamp.",
     phase: 7,
   },
-  { id: "outcome", position: "bc", tag: "v07 · OUTCOME", highlight: "Your pick, rendered.", rest: "Two cars vs one car — no ambiguity.", phase: 8 },
-  { id: "ship", position: "bc", tag: "v12 · SHIP", highlight: "Ship moment.", rest: "What the client sees — still rewirable.", phase: 9 },
+  { id: "outcome", position: "bc", tag: "v07 · OUTCOME", highlight: "Your pick, rendered.", rest: "Two cars vs one car no ambiguity.", phase: 8 },
+  { id: "ship", position: "bc", tag: "v12 · SHIP", highlight: "Ship moment.", rest: "What the client sees still rewirable.", phase: 9 },
   { id: "client", position: "tl", tag: "REVIEW", highlight: "They love the direction.", rest: "Then they ask for a pivot.", phase: 10 },
-  { id: "pm", position: "mid", tag: "PM · DECIDE", highlight: "Restart from v06 or stay on v12?", rest: "Tap — the scroll will not move past until you answer.", phase: 11 },
+  { id: "pm", position: "mid", tag: "PM · DECIDE", highlight: "Restart from v06 or stay on v12?", rest: "Tap the scroll will not move past until you answer.", phase: 11 },
   { id: "pmout", position: "bc", tag: "PATH", highlight: "Two futures.", rest: "Restart anchors memory at v06. Stay keeps v12 as king and opens a new branch instead.", phase: 12 },
   {
     id: "hero",
     position: "br",
     tag: "TARGET",
     highlight: "The line you chase.",
-    rest: "Same iso form from traces through ship — one spine, no separate render pass.",
+    rest: "Same iso form from traces through ship one spine, no separate render pass.",
     phase: 13,
   },
 ];
 
 type RailDot = { id: string; label: string; pos: number };
 
-/** Bottom HUD timeline — full opacity once the connect scroll gate has passed. */
+/** Bottom HUD timeline full opacity once the connect scroll gate has passed. */
 const RAIL_DOTS: RailDot[] = [
   { id: "esi", label: "ESI", pos: 0.06 },
   { id: "v02", label: "v02", pos: 0.18 },
@@ -163,7 +163,7 @@ const BODY_STOCK =
 const BODY_AGGRESSIVE =
   "M 0 200 L 0 138 L 24 112 L 208 100 L 292 100 L 332 62 L 486 56 L 542 90 L 582 118 L 716 122 L 758 138 L 778 168 L 782 200 Z";
 
-/** Alex pass — roof graphic / livery tweak (different from Sam bumper). */
+/** Alex pass roof graphic / livery tweak (different from Sam bumper). */
 const BODY_ALEX =
   "M 0 200 L 0 138 L 24 112 L 208 100 L 292 100 L 332 62 L 486 56 L 542 90 L 582 118 L 716 122 L 752 142 L 762 172 L 762 200 Z";
 
@@ -359,7 +359,7 @@ export function LandingScrollMachine() {
         section.classList.remove("esi-landing__sm--connect-play-intro");
       }
 
-      /* p1o is often 1.0 while connect is fully visible — do not require p1o < 0.95 or intro never runs. */
+      /* p1o is often 1.0 while connect is fully visible do not require p1o < 0.95 or intro never runs. */
       if (!connectCadOpenRef.current && p1o > 0.12) {
         const crossed = connectIntroPrevP1oRef.current < 0.36 && p1o >= 0.38;
         if (crossed && !reduceMotion) {
@@ -405,7 +405,7 @@ export function LandingScrollMachine() {
     <section
       ref={ref}
       className={`esi-landing__sm ${connectCadOpen ? "esi-landing__sm--connect-cad-open" : ""} ${mergeChoice ? `esi-landing__sm--merge-${mergeChoice}` : ""} ${pmChoice ? `esi-landing__sm--pm-${pmChoice}` : ""}`}
-      aria-label="Esi time machine — scroll, choose merge or branch, then choose PM restart path"
+      aria-label="Esi time machine scroll, choose merge or branch, then choose PM restart path"
     >
       <div className="esi-landing__sm-sticky">
         <div className="esi-landing__sm-stage">
@@ -451,11 +451,11 @@ export function LandingScrollMachine() {
               <div className="esi-landing__sm-choice-row">
                 <button type="button" className="esi-landing__sm-choice-btn esi-landing__sm-choice-btn--branch" onClick={() => onMergePick("branch")}>
                   <span className="esi-landing__sm-choice-btn-k">Branch · your line</span>
-                  <span className="esi-landing__sm-choice-btn-sub">Keep a parallel line you own — compare, ask, nothing forced into one stamp yet</span>
+                  <span className="esi-landing__sm-choice-btn-sub">Keep a parallel line you own compare, ask, nothing forced into one stamp yet</span>
                 </button>
                 <button type="button" className="esi-landing__sm-choice-btn esi-landing__sm-choice-btn--merge" onClick={() => onMergePick("merge")}>
                   <span className="esi-landing__sm-choice-btn-k">Merge · fold the update in</span>
-                  <span className="esi-landing__sm-choice-btn-sub">Bring Sam and Alex into the body you are building — one stamped result, history underneath</span>
+                  <span className="esi-landing__sm-choice-btn-sub">Bring Sam and Alex into the body you are building one stamped result, history underneath</span>
                 </button>
               </div>
             </>
@@ -691,7 +691,7 @@ function SceneBlank() {
   );
 }
 
-/** Blank CAD shell (no bitmap) — zoom target after pointer. */
+/** Blank CAD shell (no bitmap) zoom target after pointer. */
 const CAD_OUTER = { x: 96, y: 48, w: 1008, h: 504, rx: 22 };
 const CAD_GRID_INSET = 28;
 const CAD_GRID_STEP = 28;
@@ -958,7 +958,7 @@ function ScenePingAlex() {
   );
 }
 
-/** Minimal branch diagram — two parallel tracks (you vs them), no stacked cars. */
+/** Minimal branch diagram two parallel tracks (you vs them), no stacked cars. */
 function DecideBranchLanes() {
   const lanes = [
     { y: 0, label: "YOU", sub: "your line" },
@@ -1071,7 +1071,7 @@ function SceneClientContext() {
             <circle cx="30" cy="29" r="17" fill="rgba(255,255,255,0.92)" />
             <text x="30" y="34" textAnchor="middle" fontFamily="ui-monospace" fontSize="13" fontWeight="700" fill="rgba(16,18,24,0.95)">PM</text>
             <text x="58" y="24" fontFamily="ui-monospace" fontSize="11" letterSpacing="3" fill={STROKE_DIM}>CLIENT REVIEW</text>
-            <text x="58" y="44" fontFamily="ui-monospace" fontSize="13" fontWeight="600" fill="rgba(255,255,255,0.96)">v12 approved — question on direction</text>
+            <text x="58" y="44" fontFamily="ui-monospace" fontSize="13" fontWeight="600" fill="rgba(255,255,255,0.96)">v12 approved question on direction</text>
           </g>
         </g>
         <g className="esi-sm-rewind-ghost">
@@ -1149,7 +1149,7 @@ function SceneHero() {
           <IsoCar3D variant="merged" motion accent versionLabel="FIN · ONE SPINE" />
         </g>
         <text x="600" y="556" textAnchor="middle" className="esi-sm-hero-tag">
-          TRACE → DRAFT → DIMENSION → SHIP — SAME FORM
+          TRACE → DRAFT → DIMENSION → SHIP SAME FORM
         </text>
       </svg>
     </SceneFrame>

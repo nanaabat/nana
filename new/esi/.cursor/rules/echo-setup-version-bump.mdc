@@ -1,0 +1,15 @@
+---
+description: Bump EchoSetup version when shipping a new OOO for Rhino plugin build
+globs: ooo/connectors/ooo-for-rhino/**,new/esi/lib/rhino/echo-setup-version.ts,new/esi/lib/rhino/install-script.ts
+alwaysApply: false
+---
+
+# EchoSetup version bump on OOO plugin release
+
+When pushing a new **OOO for Rhino** build to EchoSetup (GitHub `rhino-beta` release, `data/rhino-beta` bundle, or esi-test deploy):
+
+1. Increment `ECHO_SETUP_VERSION` in `new/esi/lib/rhino/echo-setup-version.ts` (semver patch for fixes, minor for features).
+2. Commit the version bump in the **same PR/commit series** as the plugin changes so `/echo` and `EchoSetup-v{version}-rh8.cmd` stay in sync.
+3. After deploy, confirm `GET /api/rhino/setup/version` returns the new version.
+
+The version appears in installer filenames, the Rhino connect wizard, and `X-Echo-Setup-Version` response headers.

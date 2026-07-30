@@ -3,14 +3,14 @@ import { actOneMotion, actOneSegments, clamp01, smoothstep } from "@/lib/landing
 type Segments = ReturnType<typeof actOneSegments>;
 type Motion = ReturnType<typeof actOneMotion>;
 
-/** Sharp burst that peaks inside a segment — for flash / shock moments. */
+/** Sharp burst that peaks inside a segment for flash / shock moments. */
 export function burst(x: number, peakStart: number, peakEnd: number): number {
   const rise = smoothstep(peakStart, (peakStart + peakEnd) / 2, x);
   const fall = 1 - smoothstep((peakStart + peakEnd) / 2, peakEnd, x);
   return clamp01(rise * fall);
 }
 
-/** Overshoot settle — tile drop, copy snap. */
+/** Overshoot settle tile drop, copy snap. */
 export function easeOutBack(x: number): number {
   const t = clamp01(x);
   const c1 = 1.525;
@@ -86,7 +86,7 @@ export function scrollChoreography(input: {
   };
 }
 
-/** Lerp scroll-driven values for buttery motion (visual only — not handoff). */
+/** Lerp scroll-driven values for buttery motion (visual only not handoff). */
 export function lerpScrollState(prev: SmoothState, next: SmoothState, rate = 0.16): SmoothState {
   const out = { ...prev, handoff: next.handoff };
   for (const key of SMOOTH_KEYS) {

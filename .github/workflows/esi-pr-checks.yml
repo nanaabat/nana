@@ -1,0 +1,60 @@
+name: Esi PR checks (new/esi)
+
+on:
+  pull_request:
+    paths:
+      - "new/esi/**"
+      - ".github/workflows/esi-pr-checks.yml"
+
+concurrency:
+  group: esi-pr-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: lint · typecheck · test · migrations
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: new/esi
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: new/esi/package-lock.json
+
+      - name: Install
+        run: |
+          npm ci
+          npm install --no-save @tailwindcss/oxide-linux-x64-gnu@4.2.1
+
+      - name: Lint (advisory until eslint flat-config crash is fixed)
+        continue-on-error: true
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Guardrails (no cookies().set in RSC pages)
+        run: npm run guardrails:rsc-cookies
+
+      - name: Unit tests
+        run: npm run test
+
+      - name: Migration filename hygiene
+        working-directory: ${{ github.workspace }}
+        run: node new/esi/scripts/check-migration-names.mjs
+
+      - name: List migration files changed vs base
+        working-directory: ${{ github.workspace }}
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: |
+          git fetch origin "${{ github.base_ref }}" --depth=1 || true
+          node new/esi/scripts/check-pending-supabase-migrations.mjs "$BASE"
+          echo "::notice::If migrations are listed, apply them on the target Supabase project before merging/shipping."

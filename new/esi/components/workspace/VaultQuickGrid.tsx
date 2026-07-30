@@ -24,8 +24,8 @@ export function VaultQuickGrid({ projects, canCreate }: VaultQuickGridProps) {
             <h4 className="esi-workspace-vault-card__title">{project.title}</h4>
             <p className="esi-workspace-vault-card__meta">
               {project.state_count > 0
-                ? `${project.state_count} ${project.state_count === 1 ? "commit" : "commits"}`
-                : "Awaiting first commit"}
+                ? `${project.state_count} trace ${project.state_count === 1 ? "file" : "files"} on Chronicle`
+                : "Awaiting first trace from OOO"}
               {project.visibility !== "private" ? ` · ${project.visibility}` : ""}
             </p>
             {dots > 0 ? (

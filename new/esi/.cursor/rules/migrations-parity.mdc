@@ -1,0 +1,28 @@
+---
+description: Supabase migration hygiene and test/prod parity (no prod data clone)
+globs: new/esi/supabase/migrations/**,new/esi/scripts/**migration**,.github/workflows/esi-*.yml
+alwaysApply: false
+---
+
+# Migrations & env parity
+
+## Filenames
+
+- Timestamped SQL under `new/esi/supabase/migrations/` (`YYYYMMDDHHMMSS_name.sql`).
+- Run `npm run migrations:names` (PR CI hard-fails on bad names).
+
+## Apply policy
+
+| Environment | Apply |
+|-------------|-------|
+| esi-test | Staging deploy may `supabase db push` when `ESI_TEST_SUPABASE_DB_URL` is set; fail if migrations changed and URL missing |
+| Production | **Manual only**. Promote workflow requires `prod_migrations_applied=true` |
+
+Never auto-apply migrations to production from CI.
+
+## Parity
+
+- Same migration set / ordering on test and prod projects.
+- Same **env key matrix** (via sync scripts); different secret values and data.
+- **Do not** clone production data into test.
+- Env sync and esi-test↔p4x2q8 parity gates are **hard-fail** — do not reintroduce soft-fail.

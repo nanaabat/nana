@@ -1,6 +1,69 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Esi">
-  <rect width="512" height="512" rx="112" ry="112" fill="#1a1b1f"/>
-  <rect width="512" height="512" rx="112" ry="112" fill="none" stroke="#2a2d36" stroke-width="4"/>
-  <text x="256" y="348" text-anchor="middle" font-family="Segoe UI, Arial Black, Helvetica, sans-serif" font-weight="700" font-size="280" fill="#eceef2">e</text>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Esi e">
+  <rect width="512" height="512" fill="#0a0a0a"/>
+  <!--
+    Clean isometric lowercase e — same language as the reference wireframe block.
+    Axes approx: NE=(28,-16) SE=(28,16) S=(0,32)
+    Clock is etched INTO the eye floor (not a sticker on top).
+  -->
+  <g stroke="#0a0a0a" stroke-width="3" stroke-linejoin="miter" stroke-linecap="square">
+    <!-- ========== LEFT SPINE ========== -->
+    <!-- spine top -->
+    <polygon fill="#ffffff" points="156,200 184,184 212,200 184,216"/>
+    <!-- spine left face -->
+    <polygon fill="#ffffff" points="156,200 184,216 184,360 156,344"/>
+    <!-- spine right/inner face -->
+    <polygon fill="#ffffff" points="184,216 212,200 212,344 184,360"/>
+
+    <!-- ========== TOP ARM ========== -->
+    <!-- top face -->
+    <polygon fill="#ffffff" points="184,184 268,136 352,184 268,232"/>
+    <!-- front-right face -->
+    <polygon fill="#ffffff" points="268,232 352,184 352,216 268,264"/>
+    <!-- right end -->
+    <polygon fill="#ffffff" points="352,184 380,200 380,232 352,216"/>
+    <!-- underside toward eye (inner soffit) -->
+    <polygon fill="#ffffff" points="212,200 268,232 268,264 212,232"/>
+
+    <!-- ========== CROSSBAR ========== -->
+    <!-- top face -->
+    <polygon fill="#ffffff" points="212,264 268,232 332,268 276,300"/>
+    <!-- front face -->
+    <polygon fill="#ffffff" points="276,300 332,268 332,300 276,332"/>
+    <!-- right end -->
+    <polygon fill="#ffffff" points="332,268 360,284 360,316 332,300"/>
+    <!-- left join into spine -->
+    <polygon fill="#ffffff" points="212,232 212,264 276,300 276,268"/>
+
+    <!-- ========== BOTTOM ARM ========== -->
+    <!-- top face -->
+    <polygon fill="#ffffff" points="184,360 268,312 352,360 268,408"/>
+    <!-- front face -->
+    <polygon fill="#ffffff" points="268,408 352,360 352,392 268,440"/>
+    <!-- right end -->
+    <polygon fill="#ffffff" points="352,360 380,376 380,408 352,392"/>
+    <!-- left join -->
+    <polygon fill="#ffffff" points="156,344 184,360 184,392 156,376"/>
+    <polygon fill="#ffffff" points="184,360 212,344 212,376 184,392"/>
+    <!-- inner top toward lower gap -->
+    <polygon fill="#ffffff" points="212,344 268,376 268,408 212,376"/>
+  </g>
+
+  <!-- EYE FLOOR: recessed plane between top arm and crossbar (this IS the clock face) -->
+  <g stroke="#0a0a0a" stroke-width="2.5" stroke-linejoin="miter">
+    <polygon fill="#141414" points="220,236 268,208 316,236 268,264"/>
+    <!-- angular dial (octagon) carved in the eye -->
+    <polygon fill="none" stroke="#ffffff" stroke-width="2.5"
+      points="268,214 292,222 300,240 292,254 268,258 244,254 236,240 244,222"/>
+    <!-- ticks 12 3 6 9 -->
+    <g stroke="#ffffff" stroke-width="2.5" stroke-linecap="square">
+      <line x1="268" y1="214" x2="268" y2="222"/>
+      <line x1="300" y1="240" x2="292" y2="240"/>
+      <line x1="268" y1="258" x2="268" y2="250"/>
+      <line x1="236" y1="240" x2="244" y2="240"/>
+    </g>
+    <!-- single spindle to 12 — chronograph cue, still reads as e aperture -->
+    <line x1="268" y1="240" x2="268" y2="222" stroke="#ffffff" stroke-width="2.5" stroke-linecap="square"/>
+    <rect x="265" y="237" width="6" height="6" fill="#ffffff"/>
+  </g>
 </svg>

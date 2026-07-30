@@ -31,7 +31,7 @@ jobs:
       #   legacy /api/desktop/updates/windows/latest.yml (x64)
       #   /api/desktop/download/windows
       TEST_ESI_WEB_BASE_URL: ${{ secrets.TEST_ESI_WEB_BASE_URL || 'https://esi-test.vercel.app' }}
-      MAIN_ESI_WEB_BASE_URL: ${{ secrets.MAIN_ESI_WEB_BASE_URL || 'https://esi-main.vercel.app' }}
+      MAIN_ESI_WEB_BASE_URL: ${{ secrets.MAIN_ESI_WEB_BASE_URL || 'https://tryesi.com' }}
 
     steps:
       - name: Checkout
@@ -65,7 +65,8 @@ jobs:
         run: |
           if ([string]::IsNullOrWhiteSpace($env:ESI_WIN_SIGN_CERT_BASE64)) {
             Write-Host "No signing certificate configured. Building unsigned desktop artifact."
-            Write-Host "For production trust/SmartScreen reputation, set ESI_WIN_SIGN_CERT_BASE64 + ESI_WIN_SIGN_CERT_PASSWORD secrets."
+            Write-Host "electron-builder will omit publisherName so OTA does not require Authenticode."
+            Write-Host "For Verified publisher / SmartScreen, set ESI_WIN_SIGN_CERT_BASE64 + ESI_WIN_SIGN_CERT_PASSWORD on this environment."
             exit 0
           }
 
@@ -92,18 +93,6 @@ jobs:
         env:
           ESI_WEB_BASE_URL: ${{ env.TEST_ESI_WEB_BASE_URL }}
         run: npm run release:win:prepare
-
-      - name: Upload desktop artifacts (workflow artifact)
-        uses: actions/upload-artifact@v4
-        with:
-          name: desktop-artifacts-${{ github.sha }}
-          path: |
-            new/esi/new/desktop/dist/latest.yml
-            new/esi/new/desktop/dist/latest-x64.yml
-            new/esi/new/desktop/dist/x64/latest.yml
-            new/esi/new/desktop/dist/**/*.exe
-            new/esi/new/desktop/dist/**/*.blockmap
-          if-no-files-found: error
 
       # Moving tags + fresh release row avoids uploads.github.com 404 when the old Release id is stale.
       - name: Move channel git tag to this commit (test)
@@ -134,6 +123,22 @@ jobs:
           DESKTOP_GATES_ASSET_TIMEOUT_MS: "240000"
         run: node new/esi/.github/scripts/desktop-release-gates-test.mjs
 
+      # Optional CI mirror of dist/ for debugging. Runs last so GitHub Release + gates still succeed
+      # if the org hits Actions artifact storage quota (upload-artifact fails).
+      - name: Upload desktop artifacts (workflow artifact)
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-artifacts-${{ github.sha }}
+          retention-days: 3
+          path: |
+            new/esi/new/desktop/dist/latest.yml
+            new/esi/new/desktop/dist/latest-x64.yml
+            new/esi/new/desktop/dist/x64/latest.yml
+            new/esi/new/desktop/dist/**/*.exe
+            new/esi/new/desktop/dist/**/*.blockmap
+          if-no-files-found: error
+
   promote_to_main:
     name: Rebuild desktop for main web + publish main feed
     runs-on: windows-latest
@@ -144,7 +149,7 @@ jobs:
       DESKTOP_TEST_TAG: desktop-test
       DESKTOP_MAIN_TAG: desktop-main
       TEST_ESI_WEB_BASE_URL: ${{ secrets.TEST_ESI_WEB_BASE_URL || 'https://esi-test.vercel.app' }}
-      MAIN_ESI_WEB_BASE_URL: ${{ secrets.MAIN_ESI_WEB_BASE_URL || 'https://esi-main.vercel.app' }}
+      MAIN_ESI_WEB_BASE_URL: ${{ secrets.MAIN_ESI_WEB_BASE_URL || 'https://tryesi.com' }}
 
     steps:
       - name: Checkout
@@ -172,6 +177,7 @@ jobs:
         run: |
           if ([string]::IsNullOrWhiteSpace($env:ESI_WIN_SIGN_CERT_BASE64)) {
             Write-Host "No signing certificate configured. Building unsigned desktop artifact."
+            Write-Host "electron-builder will omit publisherName so OTA does not require Authenticode."
             exit 0
           }
 

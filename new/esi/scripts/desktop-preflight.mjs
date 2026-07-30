@@ -2,7 +2,7 @@
 
 const DEFAULTS = {
   testBase: "https://esi-test.vercel.app",
-  mainBase: "https://esi-main.vercel.app",
+  mainBase: "https://tryesi.com",
   timeoutMs: 20000,
   mode: "both",
 };
@@ -47,7 +47,7 @@ function parseArgs(argv) {
           "Options:",
           "  --mode <test|main|both>       Which checks to run (default: both)",
           "  --test-base <url>             Test web base URL (default: https://esi-test.vercel.app)",
-          "  --main-base <url>             Main web base URL (default: https://esi-main.vercel.app)",
+          "  --main-base <url>             Main web base URL (default: https://tryesi.com)",
           "  --timeout-ms <number>         Per-request timeout in ms (default: 20000)",
           "",
           "Env overrides:",

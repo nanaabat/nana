@@ -4,7 +4,7 @@ import installerLicense from "@/lib/legal/installer-license.json";
 
 export const metadata: Metadata = {
   title: "License Agreement (installer) | Esi",
-  description: "License shown in the Esi Desktop Windows installer and on the web.",
+  description: "License shown in the Desk Windows installer and on the web.",
 };
 
 export default function InstallerAgreementPage() {
@@ -18,67 +18,54 @@ export default function InstallerAgreementPage() {
   };
 
   return (
-    <article className="space-y-8">
-      <header className="space-y-2">
-        <p className="text-xs font-medium uppercase tracking-wide text-[var(--esi-text-muted)]">
-          Esi Desktop · Windows
-        </p>
-        <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">License Agreement</h1>
-        <p className="text-sm text-[var(--esi-text-muted)]">
-          Please read the following important information before continuing. This text is aligned with the license page in
-          the Esi Desktop Setup wizard (NSIS). The installer also shows which CPU architecture (
-          <strong className="text-[var(--esi-text)]">x64</strong>, <strong className="text-[var(--esi-text)]">ia32</strong>
-          , or <strong className="text-[var(--esi-text)]">arm64</strong>) the downloaded file is built for.
+    <article className="esi-legal-article">
+      <header className="esi-careers-role__header">
+        <p className="esi-legal-index__eyebrow">Desk · Windows</p>
+        <h1 className="esi-careers-role__title">License Agreement</h1>
+        <p className="esi-careers-role__meta">
+          Please read the following important information before continuing. This text is aligned with the license page
+          in the Desk Setup wizard (NSIS). The installer also shows which CPU architecture (x64, ia32, or arm64)
+          the downloaded file is built for.
         </p>
       </header>
 
-      <section className="space-y-3 rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface)] p-6 text-sm leading-relaxed">
-        <p className="text-[var(--esi-text)]">{data.intro}</p>
-        <p className="text-[var(--esi-text-muted)]">{data.termsLine}</p>
-        <p className="text-[var(--esi-text-muted)]">
-          Full links:{" "}
-          <Link href="/legal/terms" className="font-medium text-[var(--esi-accent)] underline underline-offset-2">
-            Terms of Service
-          </Link>
-          {" · "}
-          <Link href="/legal/privacy" className="font-medium text-[var(--esi-accent)] underline underline-offset-2">
-            Privacy Policy
-          </Link>
-          .
+      <div className="esi-careers-role__prose">
+        <p>{data.intro}</p>
+        <p>{data.termsLine}</p>
+        <p>
+          Full links: <Link href="/legal/terms">Terms of Service</Link> ·{" "}
+          <Link href="/legal/privacy">Privacy Policy</Link>.
         </p>
-      </section>
 
-      <div className="space-y-8">
         {data.sections.map((section) => (
-          <section key={section.title} className="space-y-2">
-            <h2 className="text-lg font-semibold text-[var(--esi-text)]">{section.title}</h2>
-            <p className="text-sm leading-relaxed text-[var(--esi-text-muted)] whitespace-pre-wrap">{section.body}</p>
+          <section key={section.title}>
+            <h2>{section.title}</h2>
+            <p className="esi-legal-article__prewrap">{section.body}</p>
           </section>
         ))}
+
+        <section>
+          <h2>What the installer does (shortcuts &amp; PATH)</h2>
+          <p>
+            Setup creates Start menu and desktop shortcuts so you can open Esi from Windows Search and the taskbar. It
+            can add the install folder to your user PATH so typing <code>Esi</code> in a new terminal works after a
+            restart. You can uninstall or change this from Windows Settings.
+          </p>
+        </section>
       </div>
 
-      <p className="border-t border-[var(--esi-border)] pt-6 text-xs text-[var(--esi-text-muted)]">{data.copyright}</p>
+      <p className="esi-legal-article__copyright">{data.copyright}</p>
 
-      <section className="rounded-xl border border-dashed border-[var(--esi-border)] bg-[var(--esi-bg)] p-5 text-sm text-[var(--esi-text-muted)]">
-        <h2 className="font-semibold text-[var(--esi-text)]">What the installer does (shortcuts &amp; PATH)</h2>
-        <p className="mt-2">
-          Setup creates <strong className="text-[var(--esi-text)]">Start menu</strong> and{" "}
-          <strong className="text-[var(--esi-text)]">desktop</strong> shortcuts so you can open Esi from Windows Search
-          and the taskbar. It can add the install folder to your <strong className="text-[var(--esi-text)]">user PATH</strong>{" "}
-          so typing <code className="rounded bg-[var(--esi-surface)] px-1">Esi</code> in a new terminal works after a
-          restart. You can uninstall or change this from Windows Settings.
-        </p>
-      </section>
-
-      <p className="text-xs text-[var(--esi-text-muted)]">
-        <Link href="/download/desktop" className="underline hover:text-[var(--esi-text)]">
-          Download Esi Desktop
+      <footer className="esi-careers-role__footer">
+        <Link href="/download/desktop" className="esi-changelog-index__link">
+          Download Desk
         </Link>
         {" · "}
-        <Link href="/legal" className="underline hover:text-[var(--esi-text)]">
+        <Link href="/legal" className="esi-changelog-index__link">
           All legal pages
+          <span aria-hidden> →</span>
         </Link>
-      </p>
+      </footer>
     </article>
   );
 }

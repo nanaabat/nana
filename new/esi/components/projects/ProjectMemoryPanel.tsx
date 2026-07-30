@@ -8,7 +8,10 @@ import { TimeMachineAskButton } from "@/components/ooo/TimeMachineAskButton";
 import { DatabaseSetupNotice } from "@/components/projects/DatabaseSetupNotice";
 import { formatBytes, formatRelativeTime } from "@/lib/utils/format";
 import { sha256Hex } from "@/lib/utils/hash";
-import { isDatabaseSetupErrorMessage } from "@/lib/utils/db-setup";
+import {
+  isDatabaseSetupErrorMessage,
+  isSoftChronicleSchemaLagError,
+} from "@/lib/utils/db-setup";
 import { getInlinePreviewFile, getStateTitle } from "@/lib/utils/state-display";
 import type {
   StateLaneKey,
@@ -96,7 +99,6 @@ export function ProjectMemoryPanel({
   const folderInputRef = useRef<HTMLInputElement | null>(null);
   const primaryInputRef = useRef<HTMLInputElement | null>(null);
   const previewInputRef = useRef<HTMLInputElement | null>(null);
-  const folderSectionRef = useRef<HTMLDivElement | null>(null);
   /** Visual parity with desktop composer (not sent with state API yet). */
   const [echoTier, setEchoTier] = useState<
     "moment" | "echo" | "trace" | "snapshot" | "arc"
@@ -112,7 +114,14 @@ export function ProjectMemoryPanel({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError((data as { error?: string }).error ?? "Failed to load Chronicle");
+        const raw = String((data as { error?: string }).error ?? "Failed to load Chronicle");
+        // Optional columns / event tables may lag prod; empty vault should feel ready, not broken.
+        if (isSoftChronicleSchemaLagError(raw)) {
+          setError(null);
+          setStates([]);
+          return;
+        }
+        setError(raw);
         setStates([]);
         return;
       }
@@ -345,28 +354,33 @@ export function ProjectMemoryPanel({
   }
 
   function handleComposerKeepAll() {
-    /* Draft stays — parity with desktop “Keep All”. */
+    /* Draft stays parity with desktop “Keep All”. */
   }
 
   function handleComposerReview() {
-    folderSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document
+      .getElementById("add-to-chronicle")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   return (
     <div className="mt-8 space-y-6">
-      <section className="rounded-2xl border border-[var(--esi-border)] bg-[var(--esi-surface)] p-5">
+      <section
+        id="add-to-chronicle"
+        className="scroll-mt-24 rounded-2xl border border-[var(--esi-border)] bg-[var(--esi-surface)] p-5"
+      >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="text-lg font-semibold text-[var(--esi-text)]">
-              Record a new state
+              Add to Chronicle
             </h2>
             <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-              Upload the source file you just changed on your computer. Add an optional
-              preview export if the source file is not directly previewable in the browser.
+              Prefer Seal from Desktop or Echo so tip CAD and process land here. Web seed is a
+              browser fallback when you are not on CAD yet.
             </p>
           </div>
           <div className="rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-xs text-[var(--esi-text-muted)]">
-            Web commits now. Folder sync later.
+            Secondary to GOS
           </div>
         </div>
 
@@ -378,20 +392,15 @@ export function ProjectMemoryPanel({
           onChange={handleFolderPicked}
         />
 
-        <div
-          ref={folderSectionRef}
-          className="mt-5 rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-4"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <p className="text-sm font-medium text-[var(--esi-text)]">
-                Add from local folder (browser beta)
-              </p>
-              <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-                Choose a folder from your computer and use files from it in this commit
-                form. This is a browser-only shortcut for assembling commits from local files.
-              </p>
-            </div>
+        <details className="mt-5 rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-4">
+          <summary className="cursor-pointer text-sm font-medium text-[var(--esi-text)]">
+            Browser folder picker (beta shortcut)
+          </summary>
+          <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
+            <p className="text-sm text-[var(--esi-text-muted)]">
+              Pick files from a local folder to assemble one web commit. Not a substitute for
+              Desktop Seal or GOS CLI.
+            </p>
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="secondary" onClick={openFolderPicker}>
                 Pick folder
@@ -465,7 +474,7 @@ export function ProjectMemoryPanel({
               )}
             </div>
           )}
-        </div>
+        </details>
 
         <input
           ref={primaryInputRef}
@@ -788,14 +797,14 @@ export function ProjectMemoryPanel({
       )}
 
       <section
-        id="chronicle"
+        id="states"
         className="rounded-2xl border border-[var(--esi-border)] bg-[var(--esi-surface)] p-5 scroll-mt-6"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold text-[var(--esi-text)]">Chronicle</h2>
+            <h2 className="text-lg font-semibold text-[var(--esi-text)]">States</h2>
             <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-              Every commit becomes a state in this vault&apos;s memory.
+              Commit list for compare and download. Scrub process lives in Chronicle above.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -826,10 +835,10 @@ export function ProjectMemoryPanel({
           <div className="mt-4 text-sm text-[var(--esi-text-muted)]">Loading Chronicle…</div>
         ) : states.length === 0 ? (
           <div className="mt-4 rounded-xl border border-dashed border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-5">
-            <p className="text-sm font-medium text-[var(--esi-text)]">No memory yet</p>
+            <p className="text-sm font-medium text-[var(--esi-text)]">No Chronicle activity yet</p>
             <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-              This vault exists, but nothing has been recorded yet. Add the first commit
-              above to make the Chronicle real.
+              Bind a working folder in Desktop, save your sheet in CAD, then Seal when you
+              want an immutable moment here. Web seed below is optional.
             </p>
           </div>
         ) : (

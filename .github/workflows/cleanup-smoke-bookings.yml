@@ -1,0 +1,37 @@
+name: Cleanup smoke bookings
+
+# Cancels smoke*@example.com calendar bookings + declines smoke careers apps.
+# Leaves tryesi.com calendar slots free without running the full smoke suite.
+
+on:
+  workflow_dispatch: {}
+
+concurrency:
+  group: cleanup-smoke-bookings
+  cancel-in-progress: true
+
+jobs:
+  cleanup:
+    name: Cancel smoke bookings
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: new/esi
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: new/esi/package-lock.json
+
+      - name: Install deps
+        run: npm ci --ignore-scripts
+
+      - name: Cleanup smoke data (bookings + careers apps)
+        env:
+          SUPABASE_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ESI_MAIN_SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/cleanup-smoke-data.mjs

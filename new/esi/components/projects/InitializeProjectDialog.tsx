@@ -3,11 +3,13 @@
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { vaultPlanLimitHint } from "@/lib/constants/plans";
 
 const DESCRIPTION_MAX = 350;
 
 interface InitializeProjectDialogProps {
   open: boolean;
+  /** Full plan limit line (e.g. from vaultPlanLimitHint). */
   projectLimitLabel?: string;
   /** Shown next to the project name field (e.g. "Your account" or username). */
   ownerLabel?: string;
@@ -28,7 +30,7 @@ function suggestName(): string {
 
 export function InitializeProjectDialog({
   open,
-  projectLimitLabel = "Free plan",
+  projectLimitLabel = vaultPlanLimitHint("free"),
   ownerLabel = "Your account",
   onClose,
   onCreate,
@@ -74,7 +76,7 @@ export function InitializeProjectDialog({
                 Create a new vault
               </h2>
               <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-                A vault holds your states (drafts and commits) and the files you link to each state. Have work elsewhere? You’ll add it as states in this vault.
+                A vault holds many sheets (CAD files). Moments and Seals live on each sheet. Have work elsewhere? Bind that sheet or Fork into a new vault.
               </p>
               <p className="mt-2 text-xs text-[var(--esi-text-muted)]">
                 Required fields are marked with an asterisk (*).
@@ -169,7 +171,7 @@ export function InitializeProjectDialog({
                 </div>
               </div>
               <p className="text-xs text-[var(--esi-text-muted)]">
-                {projectLimitLabel}: up to 5 vaults. You can upgrade later for more.
+                {projectLimitLabel}
               </p>
             </div>
           </section>

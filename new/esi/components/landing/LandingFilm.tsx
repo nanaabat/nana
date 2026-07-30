@@ -1,278 +1,202 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { LandingCta } from "@/components/landing/LandingCta";
 
 /**
- * Film beat — four corner scenes float in (no cards). Each scene is one
- * visual sentence: start → live update → two branches → ship.
+ * Landing "Love at first version." cinematic moment.
+ *
+ * Apple's "Love at first Mac." pattern, in monochrome and with design
+ * artifacts instead of laptops. Four mini canvases (v01 sketch, v05
+ * wireframe, v08 composition, v12 final) animate in diagonally from the
+ * four outside corners while the headline + subtitle + CTA fade up in the
+ * center.
+ *
+ * Scroll-triggered: animation only fires when the section enters view, so
+ * the entrance has theatre.
  */
 
-const INK = "rgba(255,255,255,0.92)";
-const STROKE = "rgba(255,255,255,0.78)";
-const DIM = "rgba(255,255,255,0.38)";
-const FAINT = "rgba(255,255,255,0.16)";
+type Props = {
+  ctaHref: string;
+  ctaLabel: string;
+};
 
-const CAR_BODY =
-  "M 24 118 L 24 98 L 44 86 L 78 74 L 128 74 L 158 86 L 184 96 L 184 118 Z";
-const CAR_CABIN = "M 58 94 L 72 78 L 118 78 L 134 94 Z";
-const CAR_DOOR = { x: 76, y: 96, w: 44, h: 16 };
+const STROKE = "rgba(255,255,255,0.7)";
+const STROKE_DIM = "rgba(255,255,255,0.4)";
 
-function FilmBrackets({ w, h, pad = 10 }: { w: number; h: number; pad?: number }) {
-  const bl = 16;
-  const x0 = pad;
-  const y0 = pad;
-  const x1 = w - pad;
-  const y1 = h - pad;
-  const corners = [
-    [x0, y0, 1, 1],
-    [x1, y0, -1, 1],
-    [x0, y1, 1, -1],
-    [x1, y1, -1, -1],
-  ] as const;
+/**
+ * The 4 canvases tell ONE design's journey through Esi's time machine:
+ * v01 orthographic views → v05 rough massing → v08 refined surface →
+ * v12 motion simulation. A car is the example, but the pattern reads to
+ * any maker building, robot, product, prop.
+ */
 
-  return (
-    <g className="esi-film-brackets" stroke="rgba(255,255,255,0.42)" strokeWidth="1.35" fill="none" strokeLinecap="round">
-      {corners.map(([bx, by, dx, dy], i) => (
-        <path key={i} d={`M ${bx} ${by + dy * bl} L ${bx} ${by} L ${bx + dx * bl} ${by}`} />
-      ))}
-    </g>
-  );
-}
-
-function FilmBeat({ x, y, children, anchor = "start" }: { x: number; y: number; children: string; anchor?: "start" | "middle" | "end" }) {
-  return (
-    <text
-      className="esi-film-beat"
-      x={x}
-      y={y}
-      textAnchor={anchor}
-      fontSize="11"
-      fontWeight="700"
-      letterSpacing="3.6"
-      fill={INK}
-    >
-      {children}
-    </text>
-  );
-}
-
-function MiniCar({
-  cx,
-  cy,
-  scale = 1,
-  door = false,
-  window = false,
-  className,
-}: {
-  cx: number;
-  cy: number;
-  scale?: number;
-  door?: boolean;
-  window?: boolean;
-  className?: string;
-}) {
-  return (
-    <g className={className} transform={`translate(${cx}, ${cy}) scale(${scale}) translate(-104, -60)`}>
-      <circle cx="44" cy="118" r="10" fill="none" stroke={STROKE} strokeWidth="1.3" />
-      <circle cx="156" cy="118" r="10" fill="none" stroke={STROKE} strokeWidth="1.3" />
-      <path d={CAR_BODY} fill="none" stroke={DIM} strokeWidth="1.25" strokeLinejoin="round" />
-      {window ? (
-        <path d={CAR_CABIN} fill="rgba(255,255,255,0.1)" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
-      ) : (
-        <path d={CAR_CABIN} fill="none" stroke={DIM} strokeWidth="1" strokeLinejoin="round" />
-      )}
-      {door ? (
-        <path
-          d={`M ${CAR_DOOR.x} ${CAR_DOOR.y + CAR_DOOR.h} L ${CAR_DOOR.x} ${CAR_DOOR.y} L ${CAR_DOOR.x + CAR_DOOR.w} ${CAR_DOOR.y} L ${CAR_DOOR.x + CAR_DOOR.w} ${CAR_DOOR.y + CAR_DOOR.h}`}
-          fill="none"
-          stroke={INK}
-          strokeWidth="2"
-          strokeLinejoin="round"
-        />
-      ) : null}
-    </g>
-  );
-}
-
-/** START — one car appears; first save on the clock. */
 function CanvasV01() {
+  // v01 orthographic four-up: FRONT · TOP · LEFT · PERSPECTIVE
   return (
-    <svg viewBox="0 0 320 220" className="esi-film-svg h-full w-full" aria-hidden>
-      <FilmBrackets w={320} h={220} />
-      <FilmBeat x={22} y={34}>
-        START
-      </FilmBeat>
-      <text x={22} y={48} fontSize="7" letterSpacing="2.2" fill={DIM}>
-        v01 · first lines
-      </text>
+    <svg viewBox="0 0 300 200" className="h-full w-full" aria-hidden>
+      {/* Quadrant dividers */}
+      <line x1="150" y1="14" x2="150" y2="190" stroke="rgba(255,255,255,0.16)" strokeWidth="1" strokeDasharray="2 3" />
+      <line x1="20" y1="100" x2="280" y2="100" stroke="rgba(255,255,255,0.16)" strokeWidth="1" strokeDasharray="2 3" />
 
-      <g className="esi-film-v01-hero">
-        <circle className="esi-film-v01-save" cx={92} cy={132} r={54} fill="none" stroke={INK} strokeWidth="1.2" opacity={0.35} />
-        <circle className="esi-film-v01-save esi-film-v01-save--inner" cx={92} cy={132} r={38} fill="none" stroke={STROKE} strokeWidth="0.8" opacity={0.25} />
-        <MiniCar cx={92} cy={132} scale={1.42} className="esi-film-v01-car" />
-        <line x1={28} y1={168} x2={210} y2={168} stroke={FAINT} strokeWidth="1" />
-        <text className="esi-film-v01-tag" x={92} y={188} textAnchor="middle" fontSize="7" letterSpacing="2.4" fill={INK}>
-          first save
-        </text>
+      {/* Quadrant labels */}
+      <text x="22" y="24" fontSize="6.5" letterSpacing="2" fill="rgba(255,255,255,0.55)">FRONT</text>
+      <text x="152" y="24" fontSize="6.5" letterSpacing="2" fill="rgba(255,255,255,0.55)">TOP</text>
+      <text x="22" y="114" fontSize="6.5" letterSpacing="2" fill="rgba(255,255,255,0.55)">LEFT</text>
+      <text x="152" y="114" fontSize="6.5" letterSpacing="2" fill="rgba(255,255,255,0.55)">PERSP</text>
+
+      {/* FRONT view narrow rectangle with two wheel circles */}
+      <g>
+        <rect x="56" y="50" width="64" height="34" fill="none" stroke={STROKE} strokeWidth="1.2" />
+        <circle cx="66" cy="86" r="5" fill="none" stroke={STROKE} strokeWidth="1" />
+        <circle cx="110" cy="86" r="5" fill="none" stroke={STROKE} strokeWidth="1" />
       </g>
 
-      <g className="esi-film-v01-ghost" opacity={0.45}>
-        <rect x={34} y={58} width={40} height={22} fill="none" stroke={DIM} strokeWidth="0.9" />
-        <rect x={48} y={52} width={40} height={22} fill="none" stroke={DIM} strokeWidth="0.9" />
-        <line x1={34} y1={58} x2={48} y2={52} stroke={DIM} strokeWidth="0.8" />
-        <text x={96} y={50} fontSize="6" letterSpacing="1.8" fill={DIM}>
-          4 views
-        </text>
+      {/* TOP view long rectangle */}
+      <g>
+        <rect x="178" y="55" width="86" height="30" rx="6" fill="none" stroke={STROKE} strokeWidth="1.2" />
+        <line x1="220" y1="55" x2="220" y2="85" stroke={STROKE_DIM} strokeWidth="1" strokeDasharray="2 2" />
+      </g>
+
+      {/* LEFT view side profile silhouette */}
+      <g>
+        <path d="M 30 158 L 30 142 L 50 142 L 60 130 L 100 130 L 110 142 L 130 142 L 130 158 Z"
+              fill="none" stroke={STROKE} strokeWidth="1.2" />
+        <circle cx="50" cy="158" r="5" fill="none" stroke={STROKE} strokeWidth="1" />
+        <circle cx="110" cy="158" r="5" fill="none" stroke={STROKE} strokeWidth="1" />
+      </g>
+
+      {/* PERSPECTIVE angled cube */}
+      <g>
+        <rect x="180" y="142" width="60" height="30" fill="none" stroke={STROKE} strokeWidth="1.2" />
+        <rect x="194" y="132" width="60" height="30" fill="none" stroke={STROKE} strokeWidth="1.2" />
+        <line x1="180" y1="142" x2="194" y2="132" stroke={STROKE} strokeWidth="1.2" />
+        <line x1="240" y1="142" x2="254" y2="132" stroke={STROKE} strokeWidth="1.2" />
+        <line x1="240" y1="172" x2="254" y2="162" stroke={STROKE} strokeWidth="1.2" />
       </g>
     </svg>
   );
 }
 
-/** LIVE — Alex’s roof lands on your screen. */
-function CanvasCollabUpdate() {
+function CanvasV05() {
+  // v05 rough massing of a car form, side profile with construction lines
   return (
-    <svg viewBox="0 0 320 220" className="esi-film-svg h-full w-full" aria-hidden>
-      <FilmBrackets w={320} h={220} />
-      <FilmBeat x={298} y={34} anchor="end">
-        LIVE
-      </FilmBeat>
-      <text x={298} y={48} textAnchor="end" fontSize="7" letterSpacing="2.2" fill={DIM}>
-        same file · two editors
-      </text>
+    <svg viewBox="0 0 300 200" className="h-full w-full" aria-hidden>
+      {/* Construction baselines */}
+      <line x1="20" y1="148" x2="280" y2="148" stroke="rgba(255,255,255,0.18)" strokeWidth="1" />
+      <line x1="20" y1="86" x2="280" y2="86" stroke="rgba(255,255,255,0.12)" strokeWidth="1" strokeDasharray="2 3" />
+      <line x1="20" y1="116" x2="280" y2="116" stroke="rgba(255,255,255,0.12)" strokeWidth="1" strokeDasharray="2 3" />
 
-      <rect className="esi-film-collab-screen esi-film-collab-screen--you" x={118} y={98} width={88} height={72} rx={4} fill="none" stroke={DIM} strokeWidth="1" strokeDasharray="4 3" />
-      <rect className="esi-film-collab-screen esi-film-collab-screen--live" x={118} y={98} width={88} height={72} rx={4} fill="none" stroke={INK} strokeWidth="1.4" />
-      <g className="esi-film-collab-car">
-        <MiniCar cx={228} cy={132} scale={1.42} door window />
-      </g>
+      {/* Boxy massing */}
+      <path d="M 38 148 L 38 114 L 78 114 L 100 76 L 200 76 L 222 114 L 262 114 L 262 148 Z"
+            fill="rgba(255,255,255,0.06)" stroke={STROKE} strokeWidth="1.4" strokeLinejoin="round" />
+      {/* Window block */}
+      <rect x="108" y="86" width="84" height="28" fill="none" stroke={STROKE_DIM} strokeWidth="1" />
+      {/* Wheels */}
+      <circle cx="80" cy="148" r="13" fill="rgba(20,22,28,0.95)" stroke={STROKE} strokeWidth="1.2" />
+      <circle cx="220" cy="148" r="13" fill="rgba(20,22,28,0.95)" stroke={STROKE} strokeWidth="1.2" />
 
-      <path
-        className="esi-film-collab-roof esi-film-draw"
-        pathLength={1}
-        d="M 198 108 C 214 92, 232 84, 252 84 L 268 96"
-        fill="none"
-        stroke={INK}
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
-      <circle className="esi-film-collab-roof-dot" cx={252} cy={84} r={5} fill={INK} />
-
-      <g className="esi-film-collab-callout">
-        <circle className="esi-film-collab-avatar" cx={268} cy={58} r={11} fill="rgba(255,255,255,0.1)" stroke={INK} strokeWidth="1.1" />
-        <text x={268} y={62} textAnchor="middle" fontSize="9" fontWeight="700" fill={INK}>
-          A
-        </text>
-        <path className="esi-film-draw" pathLength={1} d="M 258 68 L 262 88" fill="none" stroke={INK} strokeWidth="1.1" strokeDasharray="3 3" />
-        <text x={272} y={78} fontSize="8" fontWeight="600" letterSpacing="1.2" fill={INK}>
-          roof
-        </text>
-      </g>
-
-      <g className="esi-film-collab-rail">
-        <line x1={108} y1={188} x2={292} y2={188} stroke={FAINT} strokeWidth="1" />
-        <line className="esi-film-collab-sync" pathLength={1} x1={140} y1={188} x2={268} y2={188} stroke={INK} strokeWidth="1.3" strokeDasharray="4 6" />
-        <circle className="esi-film-collab-dot esi-film-collab-dot--you" cx={140} cy={188} r={4.5} fill={INK} />
-        <circle className="esi-film-collab-dot esi-film-collab-dot--alex" cx={268} cy={188} r={4.5} fill={INK} />
-        <circle className="esi-film-collab-ping" cx={268} cy={188} r={9} fill="none" stroke={INK} strokeWidth="0.7" />
-      </g>
+      {/* Dimension marker */}
+      <line x1="38" y1="178" x2="262" y2="178" stroke={STROKE_DIM} strokeWidth="1" />
+      <line x1="38" y1="175" x2="38" y2="181" stroke={STROKE_DIM} strokeWidth="1" />
+      <line x1="262" y1="175" x2="262" y2="181" stroke={STROKE_DIM} strokeWidth="1" />
     </svg>
   );
 }
 
-/** TWO WAYS — fork into your line and Alex’s line. */
-function CanvasBranchFork() {
+function CanvasV08() {
+  // v08 refined surface, smoother curves, finer detail
   return (
-    <svg viewBox="0 0 320 220" className="esi-film-svg h-full w-full" aria-hidden>
-      <FilmBrackets w={320} h={220} />
-      <FilmBeat x={22} y={34}>
-        TWO WAYS
-      </FilmBeat>
-      <text x={22} y={48} fontSize="7" letterSpacing="2.2" fill={DIM}>
-        keep both · or merge later
-      </text>
+    <svg viewBox="0 0 300 200" className="h-full w-full" aria-hidden>
+      <line x1="20" y1="160" x2="280" y2="160" stroke="rgba(255,255,255,0.15)" strokeWidth="1" />
 
-      <line className="esi-film-fork-spine esi-film-draw" pathLength={1} x1={28} y1={128} x2={118} y2={128} stroke={STROKE} strokeWidth="1.5" />
-      {[52, 84, 118].map((x, i) => (
-        <circle key={x} className={`esi-film-fork-dot esi-film-fork-dot--${i + 1}`} cx={x} cy={128} r={4} fill={INK} />
-      ))}
-      <circle className="esi-film-fork-travel" cx={28} cy={128} r={5.5} fill={INK} />
-      <circle className="esi-film-fork-mid" cx={118} cy={128} r={5} fill={INK} />
+      {/* Smooth car body */}
+      <path d="M 32 158 C 32 134, 52 124, 72 124 C 86 124, 102 92, 130 80 C 162 70, 204 70, 226 92 C 240 104, 256 124, 268 130 L 268 158 Z"
+            fill="rgba(255,255,255,0.06)" stroke={STROKE} strokeWidth="1.4" />
 
-      <path className="esi-film-fork-branch esi-film-fork-branch--you esi-film-draw" pathLength={1} d="M 118 128 C 142 128, 156 168, 198 168" fill="none" stroke={INK} strokeWidth="1.4" />
-      <path className="esi-film-fork-branch esi-film-fork-branch--alex esi-film-draw" pathLength={1} d="M 118 128 C 142 128, 156 78, 198 78" fill="none" stroke={DIM} strokeWidth="1.4" strokeDasharray="5 4" />
+      {/* Window curve */}
+      <path d="M 100 116 C 130 80, 200 80, 228 116 Z"
+            fill="rgba(20,22,28,0.55)" stroke={STROKE_DIM} strokeWidth="1" />
 
-      <MiniCar cx={218} cy={168} scale={1.12} door className="esi-film-fork-end esi-film-fork-end--you" />
-      <MiniCar cx={218} cy={78} scale={1.12} window className="esi-film-fork-end esi-film-fork-end--alex" />
+      {/* Door split */}
+      <line x1="155" y1="116" x2="155" y2="156" stroke={STROKE_DIM} strokeWidth="1" />
+      <line x1="155" y1="116" x2="160" y2="100" stroke={STROKE_DIM} strokeWidth="1" />
 
-      <text className="esi-film-fork-label esi-film-fork-label--you" x={214} y={192} fontSize="7" letterSpacing="2.2" fill="rgba(255,255,255,0.8)">
-        YOU
-      </text>
-      <text className="esi-film-fork-label esi-film-fork-label--alex" x={214} y={62} fontSize="7" letterSpacing="2.2" fill={DIM}>
-        ALEX
-      </text>
+      {/* Wheels with hub detail */}
+      <circle cx="80" cy="160" r="14" fill="rgba(20,22,28,0.95)" stroke={STROKE} strokeWidth="1.2" />
+      <circle cx="80" cy="160" r="6" fill="none" stroke={STROKE_DIM} strokeWidth="1" />
+      <circle cx="80" cy="160" r="2" fill={STROKE} />
+      <circle cx="220" cy="160" r="14" fill="rgba(20,22,28,0.95)" stroke={STROKE} strokeWidth="1.2" />
+      <circle cx="220" cy="160" r="6" fill="none" stroke={STROKE_DIM} strokeWidth="1" />
+      <circle cx="220" cy="160" r="2" fill={STROKE} />
+
+      {/* Headlight */}
+      <ellipse cx="56" cy="138" rx="6" ry="3" fill="none" stroke={STROKE} strokeWidth="1" />
+      {/* Side mirror */}
+      <path d="M 100 110 L 96 100 L 104 100 Z" fill={STROKE} stroke="none" />
     </svg>
   );
 }
 
-/** SHIP — final line rolls forward. */
 function CanvasV12() {
+  // v12 final presentation, car in motion (simulation/drive test)
   return (
-    <svg viewBox="0 0 320 220" className="esi-film-svg h-full w-full" aria-hidden>
-      <FilmBrackets w={320} h={220} />
-      <FilmBeat x={298} y={34} anchor="end">
-        SHIP
-      </FilmBeat>
-      <text x={298} y={48} textAnchor="end" fontSize="7" letterSpacing="2.2" fill={DIM}>
-        v12 · drive test
-      </text>
+    <svg viewBox="0 0 300 200" className="h-full w-full" aria-hidden>
+      {/* Ground line */}
+      <line x1="20" y1="172" x2="280" y2="172" stroke="rgba(255,255,255,0.25)" strokeWidth="1" />
 
-      <line x1={28} y1={178} x2={292} y2={178} stroke={FAINT} strokeWidth="1" />
+      {/* Speed lines trailing behind */}
+      <line x1="0"  y1="106" x2="36" y2="106" stroke="rgba(255,255,255,0.32)" strokeWidth="1" strokeLinecap="round" />
+      <line x1="0"  y1="124" x2="48" y2="124" stroke="rgba(255,255,255,0.5)"  strokeWidth="1" strokeLinecap="round" />
+      <line x1="0"  y1="142" x2="32" y2="142" stroke="rgba(255,255,255,0.3)"  strokeWidth="1" strokeLinecap="round" />
+      <line x1="6"  y1="158" x2="44" y2="158" strokeOpacity="0.6" stroke="rgba(255,255,255,0.55)" strokeWidth="1" strokeLinecap="round" />
 
-      <g className="esi-film-ship-streaks">
-        <line className="esi-film-ship-line esi-film-ship-line--1" x1={118} y1={108} x2={162} y2={108} stroke={DIM} strokeWidth="1.2" strokeLinecap="round" />
-        <line className="esi-film-ship-line esi-film-ship-line--2" x1={112} y1={128} x2={168} y2={128} stroke={STROKE} strokeWidth="1.3" strokeLinecap="round" />
-        <line className="esi-film-ship-line esi-film-ship-line--3" x1={122} y1={148} x2={158} y2={148} stroke={DIM} strokeWidth="1.1" strokeLinecap="round" />
-      </g>
+      {/* Refined car body */}
+      <path d="M 60 160 C 60 140, 78 132, 96 132 C 108 132, 122 106, 146 96 C 174 86, 212 86, 232 106 C 246 118, 260 132, 272 134 L 272 160 Z"
+            fill="rgba(255,255,255,0.08)" stroke={STROKE} strokeWidth="1.4" />
 
-      <text className="esi-film-ship-badge" x={228} y={72} textAnchor="middle" fontSize="8" fontWeight="700" letterSpacing="3" fill={INK}>
+      {/* Window */}
+      <path d="M 116 124 C 146 96, 212 96, 234 124 Z"
+            fill="rgba(20,22,28,0.7)" stroke={STROKE_DIM} strokeWidth="1" />
+
+      {/* Wheels extra ring suggests motion blur */}
+      <circle cx="100" cy="162" r="13" fill="rgba(20,22,28,0.95)" stroke={STROKE} strokeWidth="1.2" />
+      <circle cx="100" cy="162" r="6"  fill="none" stroke={STROKE_DIM} strokeWidth="0.8" />
+      <circle cx="100" cy="162" r="10" fill="none" stroke={STROKE_DIM} strokeWidth="0.6" strokeDasharray="2 2" />
+      <circle cx="232" cy="162" r="13" fill="rgba(20,22,28,0.95)" stroke={STROKE} strokeWidth="1.2" />
+      <circle cx="232" cy="162" r="6"  fill="none" stroke={STROKE_DIM} strokeWidth="0.8" />
+      <circle cx="232" cy="162" r="10" fill="none" stroke={STROKE_DIM} strokeWidth="0.6" strokeDasharray="2 2" />
+
+      {/* Headlight glow + beams */}
+      <circle cx="270" cy="140" r="3.5" fill="rgba(255,255,255,0.95)" />
+      <line x1="272" y1="138" x2="288" y2="134" stroke="rgba(255,255,255,0.45)" strokeWidth="1" strokeLinecap="round" />
+      <line x1="272" y1="142" x2="288" y2="142" stroke="rgba(255,255,255,0.45)" strokeWidth="1" strokeLinecap="round" />
+
+      {/* Tiny "DRIVE" label */}
+      <text x="150" y="192" textAnchor="middle" fontSize="6.5" letterSpacing="3.5" fill="rgba(255,255,255,0.5)">
         DRIVE TEST
       </text>
-      <g className="esi-film-ship-car">
-        <MiniCar cx={228} cy={138} scale={1.42} door window />
-        <g className="esi-film-ship-lights">
-          <circle className="esi-film-ship-beam-core" cx={292} cy={118} r={4} fill={INK} />
-          <line className="esi-film-ship-beam" x1={296} y1={116} x2={312} y2={110} stroke="rgba(255,255,255,0.55)" strokeWidth="1.1" strokeLinecap="round" />
-          <line className="esi-film-ship-beam" x1={296} y1={120} x2={312} y2={120} stroke="rgba(255,255,255,0.55)" strokeWidth="1.1" strokeLinecap="round" />
-        </g>
-        <circle className="esi-film-ship-wheel-blur" cx={188} cy={168} r={12} fill="none" stroke={DIM} strokeWidth="0.7" strokeDasharray="3 3" />
-        <circle className="esi-film-ship-wheel-blur" cx={308} cy={168} r={12} fill="none" stroke={DIM} strokeWidth="0.7" strokeDasharray="3 3" />
-      </g>
     </svg>
   );
 }
 
-const FILM_POINTS = [
-  { id: "tl", label: "START", hint: "v01 · first lines", Visual: CanvasV01 },
-  { id: "tr", label: "LIVE", hint: "same file · two editors", Visual: CanvasCollabUpdate },
-  { id: "bl", label: "TWO WAYS", hint: "keep both · merge later", Visual: CanvasBranchFork },
-  { id: "br", label: "SHIP", hint: "v12 · drive test", Visual: CanvasV12 },
+const CORNERS = [
+  { id: "tl", label: "v01", Visual: CanvasV01 },
+  { id: "tr", label: "v05", Visual: CanvasV05 },
+  { id: "bl", label: "v08", Visual: CanvasV08 },
+  { id: "br", label: "v12", Visual: CanvasV12 },
 ] as const;
 
-const SPOTLIGHT_MS = 2800;
-const SPOTLIGHT_START_MS = 3400;
-
-export function LandingFilm() {
+export function LandingFilm({ ctaHref, ctaLabel }: Props) {
   const ref = useRef<HTMLElement>(null);
   const [active, setActive] = useState(false);
-  const [spotlighting, setSpotlighting] = useState(false);
-  const [spotlight, setSpotlight] = useState(0);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const el = ref.current;
     if (!el) return;
 
+    // If reduced-motion is on, just mark active immediately so content shows.
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setActive(true);
       return;
@@ -294,106 +218,37 @@ export function LandingFilm() {
     return () => observer.disconnect();
   }, []);
 
-  useEffect(() => {
-    if (!active) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setSpotlighting(true);
-      return;
-    }
-    const start = window.setTimeout(() => setSpotlighting(true), SPOTLIGHT_START_MS);
-    return () => window.clearTimeout(start);
-  }, [active]);
-
-  useEffect(() => {
-    if (!spotlighting) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const tick = window.setInterval(() => {
-      setSpotlight((s) => (s + 1) % FILM_POINTS.length);
-    }, SPOTLIGHT_MS);
-    return () => window.clearInterval(tick);
-  }, [spotlighting]);
-
-  const filmClass = [
-    "esi-landing__film",
-    active ? "is-active" : "",
-    spotlighting ? "is-spotlighting" : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-
   return (
-    <section ref={ref} className={filmClass} aria-labelledby="film-title">
+    <section
+      ref={ref}
+      className={`esi-landing__film ${active ? "is-active" : ""}`}
+      aria-labelledby="film-title"
+    >
       <div className="mx-auto w-full max-w-6xl px-6 md:px-10">
         <div className="esi-landing__film-stage">
-          <svg className="esi-landing__film-spokes" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-            {FILM_POINTS.map((p, i) => {
-              const end =
-                p.id === "tl"
-                  ? { x: 18, y: 18 }
-                  : p.id === "tr"
-                    ? { x: 82, y: 18 }
-                    : p.id === "bl"
-                      ? { x: 18, y: 82 }
-                      : { x: 82, y: 82 };
-              return (
-                <line
-                  key={p.id}
-                  className={`esi-landing__film-spoke ${spotlighting && spotlight === i ? "is-lit" : ""}`}
-                  x1={50}
-                  y1={50}
-                  x2={end.x}
-                  y2={end.y}
-                />
-              );
-            })}
-          </svg>
-
-          <div className="esi-landing__film-void" aria-hidden />
-
-          {FILM_POINTS.map((c, i) => (
-            <figure
-              key={c.id}
-              className={[
-                "esi-landing__film-canvas",
-                `esi-landing__film-canvas--${c.id}`,
-                spotlighting && spotlight === i ? "is-spotlight" : "",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-            >
-              <c.Visual />
-              <figcaption className={`esi-film-point ${spotlighting && spotlight === i ? "is-lit" : ""}`}>
-                <span className="esi-film-point__label">{c.label}</span>
-                <span className="esi-film-point__hint">{c.hint}</span>
-              </figcaption>
+          {CORNERS.map((c) => (
+            <figure key={c.id} className={`esi-landing__film-canvas esi-landing__film-canvas--${c.id}`}>
+              <div className="esi-landing__film-canvas-frame">
+                <span className="esi-landing__film-canvas-tag">{c.label}</span>
+                <div className="esi-landing__film-canvas-art">
+                  <c.Visual />
+                </div>
+              </div>
             </figure>
           ))}
 
           <div className="esi-landing__film-text">
-            <p
-              className={`esi-film-spotlight-hint ${spotlighting ? "is-visible" : ""}`}
-              aria-live="polite"
-            >
-              <span className="esi-film-spotlight-hint__label">{FILM_POINTS[spotlight].label}</span>
-              <span className="esi-film-spotlight-hint__sep" aria-hidden>
-                —
-              </span>
-              <span className="esi-film-spotlight-hint__detail">{FILM_POINTS[spotlight].hint}</span>
-            </p>
             <h2 id="film-title" className="esi-landing__film-headline">
               Every memory, finally yours.
             </h2>
-            <LandingCta variant="film" />
-            <ol className="esi-film-beats" aria-label="Four beats of your timeline">
-              {FILM_POINTS.map((p, i) => (
-                <li
-                  key={p.id}
-                  className={`esi-film-beats__item ${spotlighting && spotlight === i ? "is-lit" : ""}`}
-                >
-                  <span className="esi-film-beats__label">{p.label}</span>
-                </li>
-              ))}
-            </ol>
+            <p className="esi-landing__film-sub">
+              Capture meaningful saves. Travel versions. Restore in a click.
+            </p>
+            <Link href={ctaHref} className="esi-landing__film-cta">
+              <span className="esi-landing__film-cta-bracket" aria-hidden>[</span>
+              <span className="esi-landing__film-cta-label">{ctaLabel}</span>
+              <span className="esi-landing__film-cta-bracket" aria-hidden>]</span>
+            </Link>
           </div>
         </div>
       </div>

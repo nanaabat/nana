@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>OOO for Revit</Name>
+    <Assembly>Ooo.Revit.dll</Assembly>
+    <FullClassName>Ooo.Revit.OooRevitApplication</FullClassName>
+    <ClientId>a1b2c3d4-e5f6-4789-a012-3456789abcde</ClientId>
+    <VendorId>OOO</VendorId>
+    <VendorDescription>OOO Echo — backward-time memory for Revit</VendorDescription>
+  </AddIn>
+</RevitAddIns>

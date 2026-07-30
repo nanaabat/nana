@@ -1,0 +1,92 @@
+import { getCurrentUser } from "@/lib/auth/session";
+import { jsonError, jsonOk } from "@/lib/api/http-error";
+import { requireOooBetaAccess } from "@/lib/billing/require-ooo-beta-access";
+import { listUnifiedChronicleTimeline } from "@/lib/db/ooo-chronicle-bridge";
+import { upsertOrwdPatternModel } from "@/lib/db/ooo-orwd-training";
+import {
+  buildOrwdDesignBrief,
+  loadStoredOrwdBriefIntent,
+} from "@/lib/ooo/orwd-brief";
+import type { OrwdHelpMode } from "@/lib/ooo/orwd-help-mode";
+import { buildOrwdSuggestionsFromChronicle } from "@/lib/ooo/orwd-suggest";
+import { normalizeCadHostTool } from "@/lib/ooo/cad-host";
+import { normalizeScopeTag } from "@/lib/ooo/scope-payload";
+import { trainOrwdVaultPatternModel } from "@/lib/ooo/orwd-pattern-train";
+import { requireHostCapability } from "@/lib/ooo/require-host-capability";
+
+export const runtime = "nodejs";
+
+/** ORWD 2E - preview-only suggestions grounded in Echo chronicle (record_id evidence). */
+export async function GET(
+  request: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  try {
+    const { id: projectId } = await context.params;
+    const user = await getCurrentUser();
+    const access = await requireOooBetaAccess(request, user?.id ?? null, user?.email);
+    if (!access.ok) return access.response;
+
+    const hostGate = await requireHostCapability(request, user?.id ?? null, "orwd_suggest");
+    if (!hostGate.ok) return hostGate.response;
+
+    const url = new URL(request.url);
+    const branch = url.searchParams.get("branch")?.trim() || "main";
+    const limit = Math.min(Number(url.searchParams.get("limit") ?? "64"), 128);
+    const scope = normalizeScopeTag(url.searchParams.get("scope"));
+    const hostTool = normalizeCadHostTool(url.searchParams.get("tool"));
+    const helpModeParam = url.searchParams.get("help_mode")?.trim() as OrwdHelpMode | undefined;
+    const helpMode =
+      helpModeParam === "3d" ||
+      helpModeParam === "2d" ||
+      helpModeParam === "mixed" ||
+      helpModeParam === "unknown"
+        ? helpModeParam
+        : null;
+
+    const [frames, storedBrief] = await Promise.all([
+      listUnifiedChronicleTimeline(projectId, limit, branch === "main" ? null : branch),
+      loadStoredOrwdBriefIntent(projectId),
+    ]);
+    const timeline = branch.toLowerCase().includes("explore") ? "explore" : "main";
+
+    const brief = buildOrwdDesignBrief(projectId, frames, {
+      hostTool: hostTool !== "unknown" ? hostTool : null,
+      activeScope: scope,
+      storedIntent: storedBrief.intent,
+      helpMode: helpMode ?? storedBrief.helpMode,
+    });
+
+    // Best-effort: refresh the ORWD training store so Future models have durable blobs.
+    const model = trainOrwdVaultPatternModel(projectId, frames);
+    if (model) {
+      void upsertOrwdPatternModel({
+        projectId,
+        model,
+        userId: user?.id ?? null,
+        sourceHeadRecordId: frames[frames.length - 1]?.stateId ?? null,
+        learningLane: "bigram-v0",
+      }).catch(() => {
+        /* training store must not break suggest */
+      });
+    }
+
+    return jsonOk(
+      request,
+      buildOrwdSuggestionsFromChronicle(projectId, frames, {
+        timeline,
+        max: 5,
+        hostTool: hostTool !== "unknown" ? hostTool : null,
+        scope,
+        brief,
+        storedIntent: storedBrief.intent,
+      }),
+    );
+  } catch (err) {
+    console.error("[projects/orwd/suggest]", err);
+    return jsonError(request, 500, {
+      code: "orwd_suggest_failed",
+      message: "Could not build ORWD suggestions. Ensure Echo history exists on this vault.",
+    });
+  }
+}

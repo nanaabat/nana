@@ -1,10 +1,54 @@
 /** Public portfolio + behind-the-scenes profile (client-first; API later). */
 
-export type MomentVisibility = "public" | "private";
+export type MomentVisibility = "public" | "private" | "followers" | "friends";
+
+/** Audience labels for posting from Time Machine / Explore. */
+export type MomentAudience = "everyone" | "followers" | "friends";
+
+export function audienceToVisibility(audience: MomentAudience): MomentVisibility {
+  if (audience === "followers") return "followers";
+  if (audience === "friends") return "friends";
+  return "public";
+}
+
+export function visibilityToAudience(visibility: MomentVisibility): MomentAudience | "private" {
+  if (visibility === "followers") return "followers";
+  if (visibility === "friends") return "friends";
+  if (visibility === "private") return "private";
+  return "everyone";
+}
 
 export type MomentKind = "media" | "project" | "live" | "behind";
 
 export type MomentMediaKind = "photo" | "video";
+
+/** Draft stamp from create-post (before DB ids). */
+export type ProcessStampDraft = {
+  label: string;
+  faceMediaUrl?: string;
+  faceMediaKind?: MomentMediaKind;
+  options: Array<{
+    label: string;
+    mediaUrl: string;
+    mediaKind?: MomentMediaKind;
+  }>;
+};
+
+/** Persisted process stamp loaded for II.I cards. */
+export type ProcessStampRecord = {
+  id: string;
+  label: string;
+  sortOrder: number;
+  faceMediaUrl?: string;
+  faceMediaKind?: MomentMediaKind;
+  options: Array<{
+    id: string;
+    label: string;
+    mediaUrl: string;
+    mediaKind?: MomentMediaKind;
+    sortOrder: number;
+  }>;
+};
 
 export interface ProfileMoment {
   id: string;
@@ -17,6 +61,15 @@ export interface ProfileMoment {
   mediaUrl?: string;
   mediaKind?: MomentMediaKind;
   stateCount?: number;
+  /** CSS object-position for feed media framing */
+  mediaObjectPosition?: string;
+  /** Structured process chain (empty/absent → single-stamp fallback). */
+  processStamps?: ProcessStampRecord[];
+  likes?: number;
+  saves?: number;
+  reposts?: number;
+  forks?: number;
+  comments?: number;
 }
 
 export interface PublicProfile {
@@ -26,12 +79,26 @@ export interface PublicProfile {
   avatarUrl?: string;
   /** Short line under handle on public feed */
   tagline: string;
+  /** CSS object-position for avatar, e.g. "50% 30%" */
+  avatarObjectPosition?: string;
+  /** Custom line on public pulse section */
+  pulseNote?: string;
 }
 
 export interface PrivateProfile {
   studioNote: string;
   defaultVaultVisibility: "private" | "unlisted" | "public";
+  /** When true, streak + heatmap appear on the public portfolio page. */
+  pulsePublic: boolean;
 }
+
+/** Anonymized activity shown on public profiles when pulse is enabled. */
+export type PublicPulseSummary = {
+  activeDays: number;
+  currentStreakDays: number;
+  longestStreakDays: number;
+  days: { date: string; count: number; events?: number }[];
+};
 
 export interface EsiProfileState {
   public: PublicProfile;

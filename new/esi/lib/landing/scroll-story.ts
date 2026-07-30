@@ -1,4 +1,4 @@
-/** Scroll story — one idea per viewport. Hard focus, no muddy overlap. */
+/** Scroll story one idea per viewport. Hard focus, no muddy overlap. */
 
 export type ScrollStoryBeat = {
   id: string;
@@ -20,7 +20,7 @@ export const SCROLL_STORY_BEATS: readonly ScrollStoryBeat[] = [
     id: "open",
     tag: "02 · OPEN CAD",
     title: "Open your CAD.",
-    line: "Hover CAD software. A light grid opens — ready to draw.",
+    line: "Hover CAD software. A light grid opens, ready to draw.",
     weight: 1.35,
   },
   {
@@ -34,25 +34,25 @@ export const SCROLL_STORY_BEATS: readonly ScrollStoryBeat[] = [
     id: "sketch",
     tag: "04 · SKETCH",
     title: "Lines become a car.",
-    line: "Ground line. Profile. Glass. Wheels — still flat 2D.",
+    line: "Ground line. Profile. Glass. Wheels still flat 2D.",
     weight: 2,
   },
   {
-    id: "model3d",
-    tag: "05 · BUILD",
-    title: "Pull it into depth.",
-    line: "The same profile extrudes — wheels, shell, glass — until it's a car.",
+    id: "versions",
+    tag: "05 · SAVE",
+    title: "Every version, saved.",
+    line: "Each save lands on the rail. Jump back to any checkpoint same 2D profile.",
     weight: 2.25,
   },
 ] as const;
 
-/** Beat scroll length only — use SCROLL_STORY_TOTAL_VH from hero-handoff for full section. */
+/** Beat scroll length only use SCROLL_STORY_TOTAL_VH from hero-handoff for full section. */
 export const SCROLL_STORY_BEATS_ONLY_VH = SCROLL_STORY_BEATS.reduce((s, b) => s + b.weight, 0) * 100;
 
 /** @deprecated Use SCROLL_STORY_TOTAL_VH from hero-handoff (includes hero bridge). */
 export const SCROLL_STORY_TOTAL_VH = SCROLL_STORY_BEATS_ONLY_VH;
 
-/** Chronicle rail layout — connection segment, then version marks during sketch. */
+/** Chronicle rail layout connection segment, then version marks during sketch. */
 export const SCROLL_STORY_RAIL = {
   chronicle: 0.06,
   cad: 0.2,
@@ -73,7 +73,7 @@ export const SCROLL_STORY_LAYER_IDS = [
   "open",
   "sync",
   "sketch",
-  "model3d",
+  "versions",
 ] as const;
 
 export const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
@@ -87,7 +87,7 @@ export function easeOutCubic(x: number): number {
   return 1 - (1 - clamp01(x)) ** 3;
 }
 
-/** Peaked envelope — one beat dominates; neighbours stay dim */
+/** Peaked envelope one beat dominates; neighbours stay dim */
 function beatEnvelope(p: number, start: number, end: number): number {
   const mid = (start + end) / 2;
   const half = (end - start) / 2;
@@ -219,13 +219,14 @@ export function scrollStoryRailState(
     };
   }
 
-  if (beatId === "model3d") {
-    const buildProgress = clamp01(localT);
+  if (beatId === "versions") {
+    const phase = versionsSketchPhase(localT);
+    const versionProgress = phase / 5;
     return {
       mode: "create",
-      fill: lastVersionPos + (1 - lastVersionPos) * buildProgress * 0.35,
-      link: 1 - smoothstep(0.12, 0.45, localT) * 0.4,
-      cadActive: 1 - smoothstep(0.35, 0.75, localT) * 0.35,
+      fill: cad + (lastVersionPos - cad) * versionProgress,
+      link: 1,
+      cadActive: 1,
       versionsOpacity: 1,
     };
   }
@@ -258,28 +259,39 @@ export const SKETCH_PHASE_LABELS = [
   "2D COMPLETE",
 ] as const;
 
-/** 0→1 crossfade from finished 2D sketch into inline 3D build. */
+/** Scroll versions beat jump back through saved 2D checkpoints (phase 5 → 0). */
+export function versionsSketchPhase(localT: number): number {
+  if (localT < 0.1) return 5;
+  if (localT < 0.28) return 4;
+  if (localT < 0.46) return 3;
+  if (localT < 0.64) return 2;
+  if (localT < 0.82) return 1;
+  return 0;
+}
+
+export function versionIdForSketchPhase(phase: number): string {
+  const ids = ["v01", "v02", "v03", "v04", "v05"] as const;
+  return ids[Math.min(Math.max(phase, 0), 4)] ?? "v05";
+}
+
+/** @deprecated 3D removed always 0. */
 export function sketchTo3DHandoff(
-  beatId: string,
-  localT: number,
-  sketchPh: number,
-  extrude: number,
+  _beatId: string,
+  _localT: number,
+  _sketchPh: number,
+  _extrude: number,
 ): number {
-  if (extrude > 0.02) return clamp01(extrude * 1.08);
-  if (beatId === "sketch" && sketchPh >= 5) return smoothstep(0.62, 0.98, localT);
   return 0;
 }
 
-/** Continuous 0→1 progress for CarProfileAssembly. */
+/** @deprecated 3D removed always 0. */
 export function model3dBuildProgress(
-  beatId: string,
-  localT: number,
-  sketchPh: number,
-  extrude: number,
+  _beatId: string,
+  _localT: number,
+  _sketchPh: number,
+  _extrude: number,
 ): number {
-  if (extrude > 0) return extrude;
-  if (beatId === "sketch" && sketchPh >= 5) return smoothstep(0.76, 1, localT) * 0.07;
   return 0;
 }
 
-// Beats after 05 · BUILD (stack, ship, rewind…) — planned, not implemented yet.
+// Beats after 05 · BUILD (stack, ship, rewind…) planned, not implemented yet.

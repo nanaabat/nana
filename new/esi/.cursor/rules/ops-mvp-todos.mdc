@@ -1,0 +1,54 @@
+---
+description: Record stage (MVP/Beta/Final) and bug-fix work in Ops To-do station
+globs: new/esi/**/*.{ts,tsx,md}
+alwaysApply: true
+---
+
+# Ops stage todos + bug log
+
+When shipping **model / stage** work or recording a **bug fix**, create Ops To-do rows so Admin → Operations → To-do station stays the daily source of truth.
+
+Never use em dashes (`—`) in titles or notes (see `no-em-dashes.mdc`).
+
+## Product stages (MVP, Beta, Final ready)
+
+Create **three** host rows (esi-test / p4x2q8 / tryesi), same title/notes:
+
+`POST /api/admin/ops-todos` with admin session:
+
+```json
+{
+  "action": "create",
+  "title": "Short check title",
+  "category": "mvp_today",
+  "stage_trio": true,
+  "notes": "What to verify; PR/commit optional",
+  "due_on": "YYYY-MM-DD",
+  "source": "agent"
+}
+```
+
+Categories: `mvp_today` | `stage_beta` | `stage_final`.
+
+Mark each host done only after that host is verified. Company **current stage** is set in the To-do station targets panel (UI expands that stage).
+
+## Company targets
+
+Funding, monthly income, and customer targets live in `esi_ops_company_targets` (To-do station → Company targets). Update via `action: "update_targets"`.
+
+## Bug fixes
+
+```json
+{
+  "action": "create",
+  "title": "Bug: short description",
+  "category": "issues",
+  "notes": "env · surface · fix summary · PR/commit",
+  "source": "agent",
+  "record_issue_care": true
+}
+```
+
+## After Echo / OOO validation on tryesi
+
+Code changes still land on **staging** first (or hotfix main + FF staging). Keep **ooo-esi-test** aligned with what you proved on main/ooo-main before returning to test rewiring. Log every bug found while testing.

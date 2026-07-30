@@ -3,63 +3,21 @@
 import { usePathname } from "next/navigation";
 import { OooSessionProvider } from "@/components/ooo/OooSessionProvider";
 import { AppShell } from "./AppShell";
-
-type PageMeta = {
-  eyebrow?: string;
-  title: string;
-  primaryAction?: { label: string; href: string };
-  secondaryAction?: { label: string; href: string };
-};
-
-const PAGE_META: Record<string, PageMeta> = {
-  "/studio": {
-    eyebrow: "Private · Time machine",
-    title: "Chronicle",
-    primaryAction: { label: "Link vault", href: "/projects/new" },
-    secondaryAction: { label: "Pair desktop", href: "/download/desktop" },
-  },
-  "/dashboard": {
-    eyebrow: "Public · Portfolio",
-    title: "Your feed",
-    primaryAction: { label: "Post moment", href: "/dashboard" },
-    secondaryAction: { label: "Visitor page", href: "/settings" },
-  },
-  "/projects": {
-    eyebrow: "Vaults",
-    title: "All vaults",
-    primaryAction: { label: "Link vault", href: "/projects/new" },
-  },
-  "/projects/new": {
-    eyebrow: "Vaults",
-    title: "Link new vault",
-  },
-  "/activity": {
-    eyebrow: "Rhythm",
-    title: "Esi pulse",
-  },
-  "/billing": {
-    eyebrow: "Account",
-    title: "Billing & plan",
-  },
-  "/settings": {
-    eyebrow: "Account",
-    title: "Settings",
-  },
-};
-
-function metaForPath(pathname: string): PageMeta {
-  if (pathname in PAGE_META) return PAGE_META[pathname];
-  if (pathname.startsWith("/projects/")) {
-    return { eyebrow: "Vault", title: "Timeline" };
-  }
-  return { title: "Esi" };
-}
+import {
+  WORK_TABS,
+  metaForWorkspacePath,
+  workTabActive,
+} from "@/lib/workspace/nav";
 
 interface AppLayoutClientProps {
   children: React.ReactNode;
   userDisplayName: string;
   userEmail: string;
   planLabel: string;
+  appVersion: string;
+  isAdmin?: boolean;
+  isBetaEngineer?: boolean;
+  showBetaHub?: boolean;
 }
 
 export function AppLayoutClient({
@@ -67,9 +25,22 @@ export function AppLayoutClient({
   userDisplayName,
   userEmail,
   planLabel,
+  appVersion,
+  isAdmin = false,
+  isBetaEngineer = false,
+  showBetaHub = false,
 }: AppLayoutClientProps) {
   const pathname = usePathname() ?? "/studio";
-  const meta = metaForPath(pathname);
+  const meta = metaForWorkspacePath(pathname);
+
+  const sectionTabs =
+    meta.chromeMode === "work"
+      ? WORK_TABS.map((tab) => ({
+          href: tab.href,
+          label: tab.label,
+          active: workTabActive(pathname, tab.href),
+        }))
+      : undefined;
 
   return (
     <OooSessionProvider>
@@ -81,6 +52,13 @@ export function AppLayoutClient({
         userDisplayName={userDisplayName}
         userEmail={userEmail}
         planLabel={planLabel}
+        appVersion={appVersion}
+        isAdmin={isAdmin}
+        isBetaEngineer={isBetaEngineer}
+        showBetaHub={showBetaHub}
+        chromeMode={meta.chromeMode}
+        sectionTabs={sectionTabs}
+        sectionTabsLabel="Work"
       >
         {children}
       </AppShell>

@@ -1,0 +1,47 @@
+name: Reset inbox keep James
+
+# Wipe smoke/test + all other inbox rows; keep only James Musasizi + his kickoff.
+# Resets James to pending so thank-you / Zoom / agreement / invite can be resent from admin.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run only (no writes)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: reset-inbox-keep-james
+  cancel-in-progress: true
+
+jobs:
+  reset:
+    name: Reset inbox (keep James)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: new/esi
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: new/esi/package-lock.json
+
+      - name: Install deps
+        run: npm ci --ignore-scripts
+
+      - name: Reset inbox keep James
+        env:
+          SUPABASE_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ESI_MAIN_SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            node scripts/reset-inbox-keep-james.mjs --dry-run
+          else
+            node scripts/reset-inbox-keep-james.mjs
+          fi

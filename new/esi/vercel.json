@@ -1,0 +1,29 @@
+{
+  "installCommand": "npm ci && npm install --no-save @tailwindcss/oxide-linux-x64-gnu@4.2.1",
+  "crons": [
+    {
+      "path": "/api/cron/issue-prompts",
+      "schedule": "5 * * * *"
+    },
+    {
+      "path": "/api/cron/meeting-reminders",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/engagement-refresh",
+      "schedule": "20 * * * *"
+    },
+    {
+      "path": "/api/cron/ooo-core-health",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/cron/desktop-auth-purge",
+      "schedule": "35 * * * *"
+    },
+    {
+      "path": "/api/cron/expire-complimentary",
+      "schedule": "15 0 * * *"
+    }
+  ]
+}

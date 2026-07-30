@@ -4,9 +4,7 @@ node_modules
 out
 build
 coverage
-new/desktop/node_modules
-new/desktop/dist
-new/desktop/src/renderer/dist
+new/desktop
 **/*.tsbuildinfo
 .env*
 !.env.test.local.example

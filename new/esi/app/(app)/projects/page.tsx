@@ -3,18 +3,25 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ProjectList } from "@/components/projects/ProjectList";
-import { planLimits } from "@/lib/constants/plans";
+import { canAddProject } from "@/lib/billing/plan-gates";
 import { loadProjectsFromStorage } from "@/lib/client/projects-store";
 import { DatabaseSetupNotice } from "@/components/projects/DatabaseSetupNotice";
 import { isDatabaseSetupErrorMessage } from "@/lib/utils/db-setup";
 import type { PlanSlug } from "@/types/user";
 import type { ProjectWithMeta } from "@/types/project";
 
-const MOCK_PLAN: PlanSlug = "free";
+function normalizePlan(raw: unknown): PlanSlug {
+  const t = String(raw || "free").trim().toLowerCase();
+  if (t === "plus" || t === "pro" || t === "pro_plus" || t === "beta" || t === "staff") {
+    return t;
+  }
+  return "free";
+}
 
 export default function ProjectsPage() {
   const [projects, setProjects] = useState<ProjectWithMeta[]>([]);
   const [showDbSetup, setShowDbSetup] = useState(false);
+  const [plan, setPlan] = useState<PlanSlug>("free");
 
   const refetchProjects = useCallback(async () => {
     try {
@@ -39,15 +46,22 @@ export default function ProjectsPage() {
     let cancelled = false;
     async function load() {
       try {
-        const res = await fetch("/api/projects", { cache: "no-store", credentials: "include" });
+        const [projectsRes, meRes] = await Promise.all([
+          fetch("/api/projects", { cache: "no-store", credentials: "include" }),
+          fetch("/api/me", { cache: "no-store", credentials: "include" }),
+        ]);
         if (cancelled) return;
-        if (res.ok) {
+        if (meRes.ok) {
+          const me = (await meRes.json().catch(() => ({}))) as { plan?: string };
+          setPlan(normalizePlan(me.plan));
+        }
+        if (projectsRes.ok) {
           setShowDbSetup(false);
-          const list = (await res.json()) as ProjectWithMeta[];
+          const list = (await projectsRes.json()) as ProjectWithMeta[];
           setProjects(list);
           return;
         }
-        const errBody = (await res.json().catch(() => ({}))) as { error?: string };
+        const errBody = (await projectsRes.json().catch(() => ({}))) as { error?: string };
         if (errBody.error && isDatabaseSetupErrorMessage(errBody.error)) {
           setShowDbSetup(true);
           setProjects([]);
@@ -71,8 +85,7 @@ export default function ProjectsPage() {
     return () => window.removeEventListener("focus", onFocus);
   }, [refetchProjects]);
 
-  const limits = planLimits[MOCK_PLAN];
-  const canCreateProject = projects.length < limits.projects;
+  const canCreateProject = canAddProject(plan, projects);
 
   return (
     <div className="esi-projects-page">

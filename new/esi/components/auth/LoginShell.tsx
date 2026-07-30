@@ -1,41 +1,61 @@
 import Link from "next/link";
 import { EsiTagline } from "@/components/brand/EsiTagline";
 import { EsiLogo } from "@/components/brand/EsiLogo";
+import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { ESI_DESK } from "@/lib/copy/brand";
+import { FREE_SIGNUP } from "@/lib/copy/free-signup";
+import { ESI_DESK_DOWNLOAD_HREF } from "@/lib/nav/site-nav";
+import { buildBetaProgramPath } from "@/lib/pricing/beta-program";
 import { LoginVisual } from "@/components/auth/LoginVisual";
 import { landing } from "@/components/landing/landing-content";
 
 type LoginShellProps = {
   children: React.ReactNode;
+  returning?: boolean;
+  mode?: "login" | "signup";
 };
 
-export function LoginShell({ children }: LoginShellProps) {
+export function LoginShell({ children, returning = false, mode = "login" }: LoginShellProps) {
+  const isSignup = mode === "signup";
   const navLink =
     "text-sm text-[var(--esi-text-muted)] transition-colors hover:text-[var(--esi-text)]";
 
   return (
-    <div className="esi-auth">
+    <div className={`esi-auth${isSignup ? " esi-auth--signup" : ""}`}>
       <header className="esi-auth__header">
-        <Link
-          href="/"
-          className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--esi-bg)]"
-        >
-          <EsiLogo />
-        </Link>
-        <nav className="esi-auth__nav" aria-label="Site">
-          <Link href="#pricing" className={navLink}>
+        <div className="esi-landing__header-inner">
+          <EsiHomeLink
+            className="esi-landing__logo-link rounded-md outline-none focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--esi-bg)]"
+          >
+            <EsiLogo />
+          </EsiHomeLink>
+          <nav className="esi-auth__nav" aria-label="Site">
+          <Link href="/pricing" className={navLink}>
             Pricing
           </Link>
-          <Link href="#faq" className={navLink}>
+          <Link href={buildBetaProgramPath()} className={`${navLink} esi-auth__nav-beta`}>
+            Pro beta
+          </Link>
+          <Link href={isSignup ? "/pricing#faq" : "#faq"} className={navLink}>
             FAQ
           </Link>
-          <Link href="/#desktop" className={navLink}>
+          {isSignup ? (
+            <Link href="/login" className={navLink}>
+              Sign in
+            </Link>
+          ) : (
+            <Link href="/signup" className={navLink}>
+              Sign up
+            </Link>
+          )}
+          <Link href={ESI_DESK_DOWNLOAD_HREF} className={navLink}>
             {ESI_DESK}
           </Link>
           <Link href="/" className={navLink}>
             Home
           </Link>
         </nav>
+        </div>
       </header>
 
       <div className="esi-auth__grid">
@@ -43,34 +63,77 @@ export function LoginShell({ children }: LoginShellProps) {
           <div className="esi-auth__stack">
             <div className="esi-auth__intro">
               <p className="esi-auth__brand">{landing.hero.brandLine}</p>
-              <h1 className="esi-auth__display">Every memory, finally yours.</h1>
+              <h1 className="esi-auth__display">
+                {isSignup
+                  ? FREE_SIGNUP.title
+                  : returning
+                    ? "Welcome back."
+                    : "Every memory, finally yours."}
+              </h1>
               <p className="esi-auth__lede">
                 <EsiTagline />
               </p>
               <p className="esi-auth__sub">
-                Sign in or create an account — one timeline for every save, branch, and restore.
+                {isSignup ? (
+                  <>
+                    {FREE_SIGNUP.lede} After signup you&apos;ll pick Free or Pro. Want details first?{" "}
+                    <Link href="/pricing" className="underline underline-offset-2">
+                      See pricing
+                    </Link>{" "}
+                    or{" "}
+                    <Link href={buildBetaProgramPath()} className="underline underline-offset-2">
+                      join the Pro beta
+                    </Link>
+                    .
+                  </>
+                ) : returning ? (
+                  <>We remember you. Continue with Google or email to open your Chronicle.</>
+                ) : (
+                  <>
+                    New here?{" "}
+                    <Link href="/signup" className="underline underline-offset-2">
+                      Create a free account
+                    </Link>{" "}
+                    first. Returning? You&apos;re in the right place.
+                  </>
+                )}
               </p>
             </div>
 
-            <div className="esi-auth__card" role="main" aria-labelledby="esi-login-heading">
-              <h2 id="esi-login-heading" className="sr-only">
-                Sign in to Esi
+            <div
+              className="esi-auth__card"
+              role="main"
+              aria-labelledby={isSignup ? "esi-signup-heading" : "esi-login-heading"}
+            >
+              <h2 id={isSignup ? "esi-signup-heading" : "esi-login-heading"} className="sr-only">
+                {isSignup
+                  ? "Create your free Esi account"
+                  : returning
+                    ? "Welcome back to Esi"
+                    : "Sign in to Esi"}
               </h2>
+              {isSignup ? (
+                <div className="esi-auth__card-intro">
+                  <p className="esi-auth__card-kicker">{FREE_SIGNUP.card.kicker}</p>
+                  <h3 className="esi-auth__card-title">{FREE_SIGNUP.card.title}</h3>
+                  <p className="esi-auth__card-lede">{FREE_SIGNUP.card.lede}</p>
+                </div>
+              ) : null}
               {children}
             </div>
 
-            <Link href="/#desktop" className="esi-auth__desktop-link">
+            <Link href={ESI_DESK_DOWNLOAD_HREF} className="esi-auth__desktop-link">
               <span className="esi-auth__desktop-icon" aria-hidden>
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                   <rect x="2" y="3" width="12" height="9" rx="1" stroke="currentColor" strokeWidth="1.2" />
                   <path d="M5 12.5h6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
                 </svg>
               </span>
-              Download desktop app
+              Download {ESI_DESK}
             </Link>
 
             <Link href="/demo" className="esi-auth__desktop-link">
-              See live preview — public profile &amp; time machine
+              See live preview: public profile &amp; time machine
             </Link>
 
             <p className="esi-auth__scroll-hint-wrap">

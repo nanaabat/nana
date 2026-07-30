@@ -192,10 +192,15 @@ Esi proves the category for hosted users. OOO is the durable product. See [Custo
 | [protocol.md](protocol.md) | API between connectors and OOO Core |
 | [schemas/](../schemas/) | JSON types |
 | [proto/](../proto/) | gRPC mirror |
+| [mist-model.md](mist-model.md) | Mist vault / document / branch / live / commit |
+| [decisions/013-mist-collaboration.md](decisions/013-mist-collaboration.md) | Durable Mist before live |
+| [decisions/014-mist-live-session.md](decisions/014-mist-live-session.md) | Live session (2 mutators + observe) |
+| [mist-host-adapter.md](mist-host-adapter.md) | CAD-agnostic host adapter |
 
 - **Connectors** implement protocol **client** + host adapter
 - **OOO Core** implements protocol **server**
 - **Esi** implements platform APIs (auth, orgs, project hosting) — wraps OOO Core for hosted tenants
+- **Mist** is Echo’s collaboration layer (ACL + optional live), not a separate store
 
 `ooo-sdk` (planned): thin client so firms and connectors don't reimplement HTTP.
 
@@ -234,6 +239,8 @@ Different connectors, same project ID, same protocol — whether backed by local
 |----------|------|
 | Esi platform APIs (auth, tenancy) | Step 4 |
 | Sync between local and Esi-hosted OOO | ADR-005 |
+| Vault bind on connect (not folder pair first) | ADR-012 |
+| Selectable engine profiles (Jump/Merge behavior) | ADR-011 |
 | OEM license tier names and pricing | Post–MVP 1 |
 
 ### Defined ✅ (pre–MVP 1)

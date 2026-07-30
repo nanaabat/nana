@@ -1,0 +1,529 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Ooo.Client;
+using Rhino;
+using Rhino.DocObjects;
+
+namespace Ooo.Rhino;
+
+/// <summary>
+/// On-the-job learning: after each capture, store what the viewport actually looked like (ground
+/// truth). Explicit Land merges that snapshot when Core replay is wrong — never auto-rebuilds mid-edit.
+/// </summary>
+internal static class SelfLearnService
+{
+    private const string StoreFile = "record-ground-truth.json";
+    private static readonly object StoreGate = new();
+
+    internal sealed class NodeSnapshot
+    {
+        [JsonPropertyName("node_id")] public string NodeId { get; set; } = "";
+        [JsonPropertyName("kind")] public string Kind { get; set; } = "";
+        [JsonPropertyName("class")] public string GeometricClass { get; set; } = "curve";
+        [JsonPropertyName("matrix")] public double[] Matrix { get; set; } = Array.Empty<double>();
+        [JsonPropertyName("content_hash")] public string ContentHash { get; set; } = "";
+        [JsonPropertyName("format")] public string Format { get; set; } = RhinoGeometryBlob.Format;
+        [JsonPropertyName("byte_length")] public long ByteLength { get; set; }
+        [JsonPropertyName("bounds_min")] public double[] BoundsMin { get; set; } = Array.Empty<double>();
+        [JsonPropertyName("bounds_max")] public double[] BoundsMax { get; set; } = Array.Empty<double>();
+        [JsonPropertyName("precision")] public double Precision { get; set; }
+        /// <summary>Stable Rhino layer GUID at this moment (Seal/Moment scrub restores membership).</summary>
+        [JsonPropertyName("layer_id")] public string? LayerId { get; set; }
+    }
+
+    internal sealed class RecordSnapshot
+    {
+        [JsonPropertyName("alive")] public Dictionary<string, NodeSnapshot> Alive { get; set; } = new(StringComparer.Ordinal);
+        [JsonPropertyName("removed")] public List<string> Removed { get; set; } = new();
+    }
+
+    /// <summary>Observed viewport state right after a record was written — authoritative for Land.</summary>
+    /// <returns>True when every alive tracked object has local pool bytes for recover.</returns>
+    internal static bool CaptureGroundTruth(
+        RhinoDoc doc, DocumentSession session, OooHttpClient client, string recordId)
+    {
+        if (string.IsNullOrEmpty(session.ProjectId) || string.IsNullOrEmpty(recordId)) return false;
+
+        var projectId = session.ProjectId!;
+        // Geometry already on disk: still refresh layer membership so Seal/Moment scrub
+        // can restore layers without a Core pull (local-only Moments). Only when the
+        // viewport is the Working tip — never while scrubbing a past Seal/Moment.
+        if (HasRecoverableGeometry(projectId, recordId)
+            && TryGetSnapshot(session, projectId, recordId, out var existing)
+            && existing.Alive.Count > 0)
+        {
+            if (!session.HistoryPreviewActive
+                && (string.IsNullOrEmpty(session.ViewingRecordId)
+                    || string.Equals(session.ViewingRecordId, session.TimelineHead, StringComparison.Ordinal))
+                && (string.Equals(session.TimelineHead, recordId, StringComparison.Ordinal)
+                    || string.IsNullOrEmpty(session.TimelineHead)))
+            {
+                RefreshLayerMembership(doc, session, projectId, recordId, existing);
+            }
+            return true;
+        }
+
+        var snap = new RecordSnapshot();
+        var aliveNodes = new HashSet<string>(StringComparer.Ordinal);
+        var trackedAlive = 0;
+
+        foreach (var obj in doc.Objects.GetObjectList(ObjectType.AnyObject))
+        {
+            if (obj.IsDeleted || obj.Geometry is null) continue;
+            if (SealGeometryCache.IsCacheObject(obj)) continue;
+            if (!session.TryGetObject(obj.Id, out var st) || string.IsNullOrEmpty(st.NodeId)) continue;
+
+            trackedAlive++;
+            var matrix = ObjectRegistry.ObservedLogicalMatrix(session, obj);
+            // Fast path: reuse the shape already on disk from capture. Re-serializing every
+            // tracked object after each Extrude was a major Rhino lag source.
+            var geoRef = TryReuseLocalGeomRef(session, projectId, st.NodeId);
+            if (geoRef is null)
+            {
+                geoRef = CaptureService.PersistGenesisGeometryForRepair(
+                    doc, session, client, projectId, obj, matrix);
+            }
+            if (geoRef is null) continue;
+
+            aliveNodes.Add(st.NodeId);
+            snap.Alive[st.NodeId] = ToSnapshot(st.NodeId, obj, matrix, geoRef);
+        }
+
+        foreach (var node in session.MappedNodeIds())
+        {
+            if (aliveNodes.Contains(node)) continue;
+            if (!session.TryGetGuidForNode(node, out var guid)) continue;
+            var obj = doc.Objects.FindId(guid);
+            if (obj is not null && !obj.IsDeleted) continue;
+            snap.Removed.Add(node);
+        }
+
+        session.SetGroundTruth(recordId, snap);
+        PersistSnapshot(projectId, recordId, snap);
+
+        if (trackedAlive == 0)
+            return snap.Removed.Count > 0;
+
+        return snap.Alive.Count > 0 && AllPoolBlobsPresent(projectId, snap);
+    }
+
+    /// <summary>Update layer GUIDs on an existing ground-truth snapshot (no re-serialize).</summary>
+    private static void RefreshLayerMembership(
+        RhinoDoc doc,
+        DocumentSession session,
+        string projectId,
+        string recordId,
+        RecordSnapshot snap)
+    {
+        var changed = false;
+        foreach (var kvp in snap.Alive.ToList())
+        {
+            if (!session.TryGetGuidForNode(kvp.Key, out var id)) continue;
+            var obj = doc.Objects.FindId(id);
+            if (obj is null || obj.IsDeleted || SealGeometryCache.IsCacheObject(obj)) continue;
+            var layerId = LayerIdOf(doc, obj);
+            if (string.Equals(kvp.Value.LayerId, layerId, StringComparison.Ordinal)) continue;
+            kvp.Value.LayerId = layerId;
+            changed = true;
+        }
+
+        if (!changed) return;
+        session.SetGroundTruth(recordId, snap);
+        PersistSnapshot(projectId, recordId, snap);
+    }
+
+    internal static string? LayerIdOf(RhinoDoc doc, RhinoObject obj)
+    {
+        var idx = obj.Attributes.LayerIndex;
+        if (idx < 0 || idx >= doc.Layers.Count) return null;
+        return doc.Layers[idx].Id.ToString();
+    }
+
+    /// <summary>Prefer observed truth over imperfect Core replay when rebuilding a moment.</summary>
+    internal static void MergeGroundTruthIntoDesired(
+        DocumentSession session, string projectId, string recordId,
+        Dictionary<string, SpatialEntityDto> desired)
+    {
+        if (!TryGetSnapshot(session, projectId, recordId, out var snap)) return;
+
+        foreach (var node in snap.Removed)
+            desired.Remove(node);
+
+        foreach (var kvp in snap.Alive)
+        {
+            var node = kvp.Key;
+            var truth = kvp.Value;
+            if (!desired.TryGetValue(node, out var entity))
+            {
+                entity = new SpatialEntityDto { NodeId = node, Kind = truth.Kind };
+                desired[node] = entity;
+            }
+
+            entity.Removed = false;
+            entity.Kind = truth.Kind;
+            entity.Transform = new TransformDto { Matrix = (double[])truth.Matrix.Clone() };
+            entity.Geometry = new GeometrySourceDto
+            {
+                Type = "buffer",
+                Ref = new GeometryRefDto
+                {
+                    ContentHash = truth.ContentHash,
+                    Format = truth.Format,
+                    ByteLength = truth.ByteLength,
+                },
+            };
+        }
+    }
+
+    /// <summary>Ground truth is captured for Land merge only — never auto-rebuilds the live viewport.</summary>
+    internal static void ScheduleAutoCorrect(RhinoDoc doc, DocumentSession session, string recordId)
+    {
+        // Intentionally no-op: idle re-Land purged the document while the user was mid-command.
+    }
+
+    /// <summary>
+    /// When capture already wrote the identity-pose blob to the local pool, skip Dup+Serialize+upload.
+    /// </summary>
+    private static RecordBuilder.GeometryRefPayload? TryReuseLocalGeomRef(
+        DocumentSession session, string projectId, string nodeId)
+    {
+        var last = session.GetLastGeomRef(nodeId);
+        if (last is not null
+            && !string.IsNullOrEmpty(last.ContentHash)
+            && LocalGeometryPool.Has(projectId, last.ContentHash))
+            return last;
+
+        if (session.TryGetGeomShape(nodeId, out var hash)
+            && !string.IsNullOrEmpty(hash)
+            && LocalGeometryPool.Has(projectId, hash)
+            && LocalGeometryPool.TryGet(projectId, hash, out var bytes)
+            && bytes.Length > 0)
+        {
+            return new RecordBuilder.GeometryRefPayload(
+                hash,
+                RhinoGeometryBlob.Format,
+                bytes.Length,
+                Array.Empty<double>(),
+                Array.Empty<double>(),
+                0);
+        }
+
+        return null;
+    }
+
+    private static NodeSnapshot ToSnapshot(
+        string nodeId, RhinoObject obj, double[] matrix, RecordBuilder.GeometryRefPayload geoRef) =>
+        new()
+        {
+            NodeId = nodeId,
+            Kind = obj.ObjectType.ToString(),
+            GeometricClass = CaptureService.GeometricClassForObject(obj),
+            Matrix = (double[])matrix.Clone(),
+            ContentHash = geoRef.ContentHash,
+            Format = geoRef.Format,
+            ByteLength = geoRef.ByteLength,
+            BoundsMin = geoRef.BoundsMin is { Length: > 0 }
+                ? (double[])geoRef.BoundsMin.Clone()
+                : Array.Empty<double>(),
+            BoundsMax = geoRef.BoundsMax is { Length: > 0 }
+                ? (double[])geoRef.BoundsMax.Clone()
+                : Array.Empty<double>(),
+            Precision = geoRef.Precision,
+            LayerId = obj.Document is RhinoDoc d ? LayerIdOf(d, obj) : null,
+        };
+
+    private static RecordBuilder.GeometryRefPayload ToPayload(NodeSnapshot s) =>
+        new(s.ContentHash, s.Format, s.ByteLength, s.BoundsMin, s.BoundsMax, s.Precision);
+
+    internal static bool IsInternalTimelineLabel(string? label) =>
+        !string.IsNullOrWhiteSpace(label)
+        && label.StartsWith("Self-learn", StringComparison.OrdinalIgnoreCase);
+
+    internal static void PersistSnapshot(string projectId, string recordId, RecordSnapshot snap)
+    {
+        try
+        {
+            lock (StoreGate)
+            {
+                var all = LoadAll();
+                if (!all.TryGetValue(projectId, out var byRecord))
+                {
+                    byRecord = new Dictionary<string, RecordSnapshot>(StringComparer.Ordinal);
+                    all[projectId] = byRecord;
+                }
+                byRecord[recordId] = snap;
+                SaveAll(all);
+            }
+        }
+        catch
+        {
+            // best-effort
+        }
+    }
+
+    /// <summary>Session or disk ground-truth snapshot for Seal warm / transform scrub.</summary>
+    internal static bool TryGetRecordSnapshot(
+        DocumentSession session, string projectId, string recordId, out RecordSnapshot snap) =>
+        TryGetSnapshot(session, projectId, recordId, out snap);
+
+    private static bool TryGetSnapshot(
+        DocumentSession session, string projectId, string recordId, out RecordSnapshot snap)
+    {
+        if (session.TryGetGroundTruth(recordId, out snap!))
+            return snap.Alive.Count > 0 || snap.Removed.Count > 0;
+
+        snap = new RecordSnapshot();
+        try
+        {
+            lock (StoreGate)
+            {
+                if (LoadAll().TryGetValue(projectId, out var byRecord)
+                    && byRecord.TryGetValue(recordId, out var stored))
+                {
+                    snap = stored;
+                    session.SetGroundTruth(recordId, snap);
+                    return snap.Alive.Count > 0 || snap.Removed.Count > 0;
+                }
+            }
+        }
+        catch
+        {
+            // ignore
+        }
+
+        return false;
+    }
+
+    private static Dictionary<string, Dictionary<string, RecordSnapshot>> LoadAll()
+    {
+        var path = OooLocalStore.PathFor(StoreFile);
+        if (!File.Exists(path)) return new(StringComparer.Ordinal);
+        var json = File.ReadAllText(path);
+        return JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, RecordSnapshot>>>(json)
+               ?? new(StringComparer.Ordinal);
+    }
+
+    private static void SaveAll(Dictionary<string, Dictionary<string, RecordSnapshot>> all)
+    {
+        var path = OooLocalStore.PathFor(StoreFile);
+        File.WriteAllText(path, JsonSerializer.Serialize(all));
+    }
+
+    /// <summary>Record ids with a non-empty local ground-truth snapshot (newest last).</summary>
+    internal static IReadOnlyList<string> ListRecordIds(string projectId)
+    {
+        try
+        {
+            lock (StoreGate)
+            {
+                if (!LoadAll().TryGetValue(projectId, out var byRecord) || byRecord.Count == 0)
+                    return Array.Empty<string>();
+                return byRecord
+                    .Where(kvp => kvp.Value.Alive.Count > 0 || kvp.Value.Removed.Count > 0)
+                    .Select(kvp => kvp.Key)
+                    .OrderBy(id => id, StringComparer.Ordinal)
+                    .ToList();
+            }
+        }
+        catch
+        {
+            return Array.Empty<string>();
+        }
+    }
+
+    /// <summary>Richest local ground-truth head (most alive nodes; ties → newest record id).</summary>
+    internal static string? BestLocalHead(string projectId)
+    {
+        try
+        {
+            lock (StoreGate)
+            {
+                if (!LoadAll().TryGetValue(projectId, out var byRecord) || byRecord.Count == 0)
+                    return null;
+
+                string? best = null;
+                var bestAlive = -1;
+                foreach (var kvp in byRecord)
+                {
+                    var alive = kvp.Value.Alive.Count;
+                    if (alive <= 0) continue;
+                    if (alive > bestAlive
+                        || (alive == bestAlive
+                            && string.CompareOrdinal(kvp.Key, best ?? "") > 0))
+                    {
+                        bestAlive = alive;
+                        best = kvp.Key;
+                    }
+                }
+                return best;
+            }
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    internal static bool HasLocalGeometry(string projectId, string recordId)
+    {
+        try
+        {
+            lock (StoreGate)
+            {
+                return LoadAll().TryGetValue(projectId, out var byRecord)
+                       && byRecord.TryGetValue(recordId, out var snap)
+                       && snap.Alive.Count > 0;
+            }
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Ground-truth snapshot exists and every alive node has a local pool blob.</summary>
+    internal static bool HasRecoverableGeometry(string projectId, string recordId)
+    {
+        try
+        {
+            lock (StoreGate)
+            {
+                if (!LoadAll().TryGetValue(projectId, out var byRecord)
+                    || !byRecord.TryGetValue(recordId, out var snap))
+                    return false;
+
+                if (snap.Alive.Count == 0)
+                    return snap.Removed.Count > 0;
+
+                return AllPoolBlobsPresent(projectId, snap);
+            }
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static bool AllPoolBlobsPresent(string projectId, RecordSnapshot snap)
+    {
+        foreach (var node in snap.Alive.Values)
+        {
+            if (string.IsNullOrWhiteSpace(node.ContentHash)) return false;
+            if (!LocalGeometryPool.Has(projectId, node.ContentHash)) return false;
+        }
+        return true;
+    }
+
+    /// <summary>Richest local head whose pool mirror can rebuild every alive node.</summary>
+    internal static string? BestRecoverableHead(string projectId)
+    {
+        try
+        {
+            lock (StoreGate)
+            {
+                if (!LoadAll().TryGetValue(projectId, out var byRecord) || byRecord.Count == 0)
+                    return null;
+
+                string? best = null;
+                var bestAlive = -1;
+                foreach (var kvp in byRecord)
+                {
+                    var snap = kvp.Value;
+                    if (snap.Alive.Count <= 0) continue;
+                    if (!AllPoolBlobsPresent(projectId, snap)) continue;
+
+                    var alive = snap.Alive.Count;
+                    if (alive > bestAlive
+                        || (alive == bestAlive
+                            && string.CompareOrdinal(kvp.Key, best ?? "") > 0))
+                    {
+                        bestAlive = alive;
+                        best = kvp.Key;
+                    }
+                }
+                return best;
+            }
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Upload local pool bytes back to Core after recover (best-effort, idle-safe).</summary>
+    internal static void RehydrateCorePool(OooHttpClient client, string projectId, string recordId)
+    {
+        if (string.IsNullOrWhiteSpace(projectId) || string.IsNullOrWhiteSpace(recordId)) return;
+
+        RecordSnapshot snap;
+        try
+        {
+            lock (StoreGate)
+            {
+                if (!LoadAll().TryGetValue(projectId, out var byRecord)
+                    || !byRecord.TryGetValue(recordId, out snap!))
+                    return;
+            }
+        }
+        catch
+        {
+            return;
+        }
+
+        foreach (var node in snap.Alive.Values)
+        {
+            if (string.IsNullOrWhiteSpace(node.ContentHash)) continue;
+            if (!LocalGeometryPool.TryGet(projectId, node.ContentHash, out var bytes)) continue;
+
+            try
+            {
+                if (client.PoolHasAsync(projectId, node.ContentHash).GetAwaiter().GetResult())
+                    continue;
+                client.PoolPutAsync(projectId, bytes).GetAwaiter().GetResult();
+            }
+            catch
+            {
+                // best-effort — local mirror still authoritative for this machine
+            }
+        }
+    }
+
+    /// <summary>History rows from local ground truth when Core is empty/wiped.</summary>
+    internal static HistoryEntry[] HistoryFromLocal(string projectId, string timelineId = "tl_main")
+    {
+        var ids = ListRecordIds(projectId);
+        if (ids.Count == 0) return Array.Empty<HistoryEntry>();
+
+        return ids.Select(id => new HistoryEntry
+        {
+            RecordId = id,
+            TimelineId = timelineId,
+            Timestamp = TimestampFromRecordId(id),
+            Label = "Recovered moment",
+            Actor = System.Environment.UserName,
+            Tool = "rhino",
+        }).ToArray();
+    }
+
+    internal static string TimestampFromRecordId(string recordId)
+    {
+        // rec_202607100348394275 → 2026-07-10T03:48:39.4275Z (best-effort)
+        if (recordId.Length >= 18 && recordId.StartsWith("rec_", StringComparison.Ordinal))
+        {
+            var d = recordId.Substring(4);
+            if (d.Length >= 14
+                && int.TryParse(d.Substring(0, 4), out _)
+                && int.TryParse(d.Substring(4, 2), out _)
+                && int.TryParse(d.Substring(6, 2), out _))
+            {
+                return $"{d.Substring(0, 4)}-{d.Substring(4, 2)}-{d.Substring(6, 2)}"
+                       + $"T{d.Substring(8, 2)}:{d.Substring(10, 2)}:{d.Substring(12, 2)}Z";
+            }
+        }
+        return DateTime.UtcNow.ToString("o");
+    }
+}

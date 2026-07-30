@@ -2,98 +2,55 @@
 
 import type { CSSProperties } from "react";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { CadOpenConnectScene, OpenConnectFrame } from "@/components/landing/CadOpenConnectScene";
-import { CadStageGridSvg } from "@/components/landing/CadStageGridSvg";
-import { ScrollStoryGrid } from "@/components/landing/ScrollStoryGrid";
 
 type MergeChoice = "branch" | "merge";
 type PmChoice = "restart" | "continue";
 type PhaseRange = { start: number; end: number };
 
-/**
- * Story scroll map (0..1). One visible beat at a time; short crossfades only at handoffs.
- * 0 blank → open CAD → connect ESI → 2D trace → 4-view → 3D+save snapshot →
- * reopen → cowork merge gate → outcome → ship → client pivot → trace gate → outcome → fin.
- */
 const PHASES: PhaseRange[] = [
-  { start: 0.0, end: 0.05 }, // 0 blank
-  { start: 0.05, end: 0.11 }, // 1 open CAD
-  { start: 0.11, end: 0.17 }, // 2 connect ESI
-  { start: 0.17, end: 0.24 }, // 3 2D trace
-  { start: 0.24, end: 0.31 }, // 4 four-view sheet
-  { start: 0.31, end: 0.56 }, // 5 fullscreen 3D → door work → save pulse (hold)
-  { start: 0.56, end: 0.7 }, // 6 reopen CAD → ESI sync → exact frame restored
-  { start: 0.7, end: 0.8 }, // 7 collab ping → Alex update → branch/merge gate
-  { start: 0.8, end: 0.84 }, // 8 merge outcome
-  { start: 0.84, end: 0.88 }, // 9 ship
-  { start: 0.88, end: 0.915 }, // 10 client message (text only)
-  { start: 0.915, end: 0.945 }, // 11 rewind on grid (car only)
-  { start: 0.945, end: 0.985 }, // 12 trace-back gate (interactive)
-  { start: 0.985, end: 0.993 }, // 13 trace outcome
-  { start: 0.993, end: 1.0 }, // 14 finish
+  { start: 0.0, end: 0.06 }, // 0 blank
+  { start: 0.06, end: 0.13 }, // 1 connect
+  { start: 0.13, end: 0.2 }, // 2 trace
+  { start: 0.2, end: 0.27 }, // 3 draft
+  { start: 0.27, end: 0.34 }, // 4 dimension
+  { start: 0.34, end: 0.41 }, // 5 fullscreen 3D curves → door on wireframe car
+  { start: 0.41, end: 0.49 }, // 6 alex
+  { start: 0.49, end: 0.58 }, // 7 choose gate
+  { start: 0.58, end: 0.66 }, // 8 choice outcome
+  { start: 0.66, end: 0.74 }, // 9 ship
+  { start: 0.74, end: 0.81 }, // 10 client
+  { start: 0.81, end: 0.89 }, // 11 pm gate
+  { start: 0.89, end: 0.95 }, // 12 pm outcome
+  { start: 0.95, end: 1.0 }, // 13 hero
 ];
 
 const MERGE_RAW_GATE = PHASES[7].end;
 const MERGE_STORY_HOLD = MERGE_RAW_GATE - 0.004;
-/** Phase 7: collaboration icon → teammate update message → merge/branch UI. */
-const CAD_P7 = PHASES[7].start;
-const CAD_P7_COLLAB_ICON_START = CAD_P7 + 0.004;
-const CAD_P7_COLLAB_ICON_FULL = CAD_P7 + 0.02;
-const CAD_P7_MESSAGE_START = CAD_P7 + 0.022;
-const CAD_P7_MESSAGE_FULL = CAD_P7 + 0.044;
-const CAD_P7_MERGE_UI_START = CAD_P7 + 0.05;
-const CAD_P7_MERGE_UI_FULL = CAD_P7 + 0.072;
-const PM_RAW_GATE = PHASES[12].end;
+const PM_RAW_GATE = PHASES[11].end;
 const PM_STORY_HOLD = PM_RAW_GATE - 0.004;
 const AUTO_PICK_DELAY_MS = 2600;
-/** Sheet → fullscreen handoff window (inside phase 4/5 overlap). */
-const CAD_SHEET_TO_3D_CROSS_START = PHASES[5].start - 0.016;
-const CAD_SHEET_TO_3D_CROSS_END = PHASES[5].start + 0.024;
+const VIEWPORT_BUILD_ONLY = true;
 /**
- * Phase 5 internal timeline (PHASES[5] 0.31..0.56) — scroll-scrubbed, wide bands:
- * ZOOM 3D → HOLD → DOOR WORK → HARD CUT → DIALOG (hold through end of phase)
+ * Fullscreen 3D wire stage stays visible until this story fraction (viewport-build mode only).
+ * Extends past `PHASES[5].end` so the door-from-curves build can finish on-screen while scrolling.
  */
-const CAD_P5 = PHASES[5].start;
-const CAD_P5_END = PHASES[5].end;
-const CAD_3D_ZOOM_START = CAD_P5 + 0.01;
-const CAD_3D_ZOOM_FULL = CAD_P5 + 0.105;
-const CAD_3D_BODY_FULL = CAD_P5 + 0.125;
-const CAD_3D_HOLD_END = CAD_P5 + 0.14;
-const CAD_DOOR_BUILD_SCROLL_START = CAD_3D_HOLD_END;
-const CAD_DOOR_BUILD_SCROLL_END = CAD_P5 + 0.22;
-const CAD_DOOR_SAVED_PHASE = 1;
-/** Door completes → concentric save rings + badge hold through end of phase 5. */
-const CAD_SAVE_MOMENT_START = CAD_DOOR_BUILD_SCROLL_END - 0.006;
-const CAD_SAVE_RING_FULL = CAD_SAVE_MOMENT_START + 0.024;
-const CAD_SAVE_BADGE_START = CAD_SAVE_MOMENT_START + 0.01;
-const CAD_SAVE_BADGE_FULL = CAD_SAVE_MOMENT_START + 0.04;
-const CAD_SAVE_ESI_LINE_FULL = CAD_SAVE_BADGE_FULL + 0.014;
-const CAD_SAVE_HOLD_END = CAD_P5_END - 0.028;
-
-/**
- * Phase 6: break → click CAD SOFTWARE again → workspace opens → ESI→program → exact saved frame.
- */
-const CAD_P6 = PHASES[6].start;
-const CAD_P6_BREAK_END = CAD_P6 + 0.016;
-const CAD_P6_LAUNCH_START = CAD_P6_BREAK_END;
-const CAD_P6_LAUNCH_CLICK = CAD_P6 + 0.03;
-const CAD_P6_OPEN_FULL = CAD_P6 + 0.046;
-const CAD_P6_SYNC_START = CAD_P6 + 0.04;
-const CAD_P6_SYNC_FULL = CAD_P6 + 0.064;
-const CAD_P6_MODEL_START = CAD_P6 + 0.052;
-const CAD_P6_MODEL_FULL = CAD_P6 + 0.074;
-/** Restored CAD sits on screen before the merge beat. */
-const CAD_P6_HOLD_START = CAD_P6_MODEL_FULL;
-const CAD_P6_SESSION_BADGE = CAD_P6 + 0.066;
-const CAD_P6_END = PHASES[6].end;
-/** ESI (left) → native CAD (center) — same path as reverse sync in marketing SVG. */
-const CAD_RESUME_ESI_TO_CAD_D = "M 318 520 C 398 524 508 498 600 488";
-const CAD_P5_STATUS_BLEND = 0.014;
+const CAD_WIRE_VIEWPORT_SCROLL_END = 0.588;
+/** Door curves → closed shell: animates from `CAD_DOOR_BUILD_SCROLL_START` → this scroll position (not tied to q5 / “SAM”). */
+const CAD_DOOR_BUILD_SCROLL_START = PHASES[5].start + 0.015;
+const CAD_DOOR_BUILD_SCROLL_END = 0.47;
+/** Fullscreen tail: crash wipe → ESI card → reverse sync → CAD back (non-overlapping story fractions). */
+const CAD_CRASH_WIPE_START = CAD_DOOR_BUILD_SCROLL_END + 0.006;
+const CAD_CRASH_MELTDOWN_FULL = 0.498;
+const CAD_ESI_RECOVER_FULL = 0.514;
+const CAD_CRASH_UI_CLEAR = 0.534;
+const CAD_RESTORE_START = 0.528;
+const CAD_RESTORE_FULL = 0.562;
+const CAD_RESTORE_DONE = 0.578;
 const CAR_BODY_D =
   "M 124 204 C 100 204 84 196 84 182 C 92 160 116 146 154 142 L 298 133 C 346 129 380 110 412 86 C 444 62 476 52 518 52 C 578 52 622 68 662 99 L 726 138 C 748 151 760 170 762 186 C 762 196 748 204 724 204 L 688 204 C 676 186 654 174 622 174 C 590 174 568 186 556 204 L 258 204 C 246 186 224 174 194 174 C 164 174 142 186 130 204 C 128 204 126 204 124 204 Z";
 const CAR_GLASS_D = "M 410 132 C 442 88 474 74 516 74 C 562 74 604 88 642 114 L 668 132 Z";
 /**
- * Driver-side door opening — only with `CarPerspectiveWire` **`doorWork`** on the fullscreen 3D stage
+ * Driver-side door opening only with `CarPerspectiveWire` **`doorWork`** on the fullscreen 3D stage
  * (`CadPerspectiveFocus`); not in the 4-view PERSPECTIVE cell or ortho views. Same local space as `CAR_BODY_D`.
  */
 const CAR_SIDE_DOOR_OUTER_D =
@@ -107,7 +64,7 @@ const CAR_SIDE_DOOR_DEPTH_PTS: Array<[number, number]> = [
   [498, 100],
   [512, 186],
 ];
-/** Loft curves — appear first; panel resolves as `--esi-sm-door-phase` advances (fullscreen 3D only). */
+/** Loft curves appear first; panel resolves as `--esi-sm-door-phase` advances (fullscreen 3D only). */
 const CAR_SIDE_DOOR_GUIDES: { id: string; d: string }[] = [
   { id: "a", d: "M 326 130 Q 412 108 518 100" },
   { id: "b", d: "M 332 198 Q 422 186 516 174" },
@@ -116,21 +73,21 @@ const CAR_SIDE_DOOR_GUIDES: { id: string; d: string }[] = [
 ];
 const CAR_REAR_WHEEL = { x: 194, y: 204 };
 const CAR_FRONT_WHEEL = { x: 622, y: 204 };
-/** Side-profile wheel ellipse rx in `Car3D` — reused to align FRONT tire strips with LEFT view. */
+/** Side-profile wheel ellipse rx in `Car3D` reused to align FRONT tire strips with LEFT view. */
 const CAR_SIDE_WHEEL_RX = 40;
-/** Side-profile wheel ellipse ry — FRONT tire **radius** matches this in viewBox (same tire cross-section as LEFT). */
+/** Side-profile wheel ellipse ry FRONT tire **radius** matches this in viewBox (same tire cross-section as LEFT). */
 const CAR_SIDE_WHEEL_RY = 16.8;
 const CAR_WHEELBASE = CAR_FRONT_WHEEL.x - CAR_REAR_WHEEL.x;
 /** Wheelbase baked into FRONT ortho tire spread when these wheel coords last authored (428). */
 const CAR_FRONT_REF_WHEELBASE = 428;
 
-/** LEFT (`Car3D`) roof datum → wheel centerline — FRONT ortho scales so this height matches in viewBox units. */
+/** LEFT (`Car3D`) roof datum → wheel centerline FRONT ortho scales so this height matches in viewBox units. */
 const CAR_SIDE_BODY_TOP_Y = 52;
 const CAR_SIDE_BODY_H = CAR_FRONT_WHEEL.y - CAR_SIDE_BODY_TOP_Y;
 /** FRONT paths: axle at tire centers; roof kept low to match LONG LOW LEFT silhouette (not a tall cab). */
 const CAR_FRONT_AXLE_LOCAL_Y = 156;
 const CAR_FRONT_ROOF_LOCAL_Y = -28;
-/** Rocker / bumper paint boundary — below this, tires dominate (see bbox helpers). */
+/** Rocker / bumper paint boundary below this, tires dominate (see bbox helpers). */
 const CAR_FRONT_BOTTOM_LOCAL_Y = 156;
 
 function carFrontOrthoScaleToSide(): number {
@@ -164,7 +121,7 @@ function carFrontLocalXHalfExtent(viewportScale: number, sTotal: number): number
   return CAR_FRONT_TIRE_OX + carFrontTireRxLocal(viewportScale, sTotal);
 }
 
-/** Height in viewBox units at model scale (needs viewportScale for tire bbox — use iteration in viewport). */
+/** Height in viewBox units at model scale (needs viewportScale for tire bbox use iteration in viewport). */
 function carFrontOrthoTotalViewHeightForViewport(viewportScale: number): number {
   const sOrtho = carFrontOrthoScaleToSide();
   const sTotal = sOrtho * viewportScale;
@@ -181,14 +138,14 @@ function carFrontOrthoTotalViewWidthForViewport(viewportScale: number): number {
 
 /** Padding inside FRONT clip when scaling to fill (matches perceived breathing room vs LEFT quad). */
 const CAD_FRONT_CLIP_PAD = 12;
-/** TOP quad clip inset — slightly tighter than FRONT ×2 so the plan fills the cell (width-limited scale). */
+/** TOP quad clip inset slightly tighter than FRONT ×2 so the plan fills the cell (width-limited scale). */
 const CAD_TOP_CLIP_PAD = Math.max(6, CAD_FRONT_CLIP_PAD - 4);
 
 /**
- * Uniform scale so FRONT ortho fills the FRONT cell like LEFT fills its quadrant — height usually binds first.
+ * Uniform scale so FRONT ortho fills the FRONT cell like LEFT fills its quadrant height usually binds first.
  */
 /**
- * Viewport scale — `sViewport` affects tire radius → bbox; solve fixed point (quick converge).
+ * Viewport scale `sViewport` affects tire radius → bbox; solve fixed point (quick converge).
  */
 function carFrontViewportScale(clipW: number, clipH: number): number {
   const pad = CAD_FRONT_CLIP_PAD * 2;
@@ -205,48 +162,12 @@ function carFrontViewportScale(clipW: number, clipH: number): number {
   return Math.max(v, 0.08);
 }
 
-/** Matches `CadStageGrid` / stage backdrop math in CAD scenes 3–6. */
+/** Matches `esi-sm-cad-stage-grid` line math in phases 3-4 (LandingScrollMachineRebuilt scene SVGs). */
 const CAD_STAGE_GX = 128;
 const CAD_STAGE_GY = 82;
 const CAD_STAGE_GSTEP = 40;
 const CAD_STAGE_TOP = 78;
 const CAD_STAGE_BOT = 522;
-const CAD_STAGE_GRID_V_COLS = 24;
-const CAD_STAGE_GRID_H_ROWS = 11;
-
-/** Stage backdrop grid — dashed lines only; phase 5 ties visibility to 3D geom alpha. */
-function CadStageGrid({ className }: { className?: string }) {
-  const gridClass = className ? `esi-sm-cad-stage-grid ${className}` : "esi-sm-cad-stage-grid";
-  const gridStroke = "rgba(255,255,255,0.06)";
-  return (
-    <g className={gridClass} aria-hidden>
-      {Array.from({ length: CAD_STAGE_GRID_V_COLS }, (_, i) => (
-        <line
-          key={`sg-v-${i}`}
-          x1={CAD_STAGE_GX + i * CAD_STAGE_GSTEP}
-          y1={CAD_STAGE_TOP}
-          x2={CAD_STAGE_GX + i * CAD_STAGE_GSTEP}
-          y2={CAD_STAGE_BOT}
-          stroke={gridStroke}
-          strokeWidth="1"
-          strokeDasharray="2 6"
-        />
-      ))}
-      {Array.from({ length: CAD_STAGE_GRID_H_ROWS }, (_, i) => (
-        <line
-          key={`sg-h-${i}`}
-          x1={CAD_STAGE_GX}
-          y1={CAD_STAGE_GY + i * CAD_STAGE_GSTEP}
-          x2={CAD_STAGE_GX + CAD_STAGE_GRID_V_COLS * CAD_STAGE_GSTEP}
-          y2={CAD_STAGE_GY + i * CAD_STAGE_GSTEP}
-          stroke={gridStroke}
-          strokeWidth="1"
-          strokeDasharray="2 6"
-        />
-      ))}
-    </g>
-  );
-}
 /** Mid viewport (≈center of 128..1072) snapped to nearest vertical grid line → matches dot columns exactly. */
 const CAD_VIEW_SPLIT_X = CAD_STAGE_GX + Math.round((600 - CAD_STAGE_GX) / CAD_STAGE_GSTEP) * CAD_STAGE_GSTEP;
 /** Horizontal split snapped to staged grid horizontal (was 270, halfway between dotted horizontals). */
@@ -264,7 +185,7 @@ const CAD_VIEW_SPLIT_Y = CAD_STAGE_GY + Math.round((270 - CAD_STAGE_GY) / CAD_ST
  * - **PERSPECTIVE:** triad XYZ uses the **same** world basis; lattice lines are parallel to these axes / each other.
  */
 const CAD_COORD_AXIS_PAD = 14;
-/** One grid division in user space — TOP / FRONT / LEFT march in lock-step; perspective uses this as XYZ step length. */
+/** One grid division in user space TOP / FRONT / LEFT march in lock-step; perspective uses this as XYZ step length. */
 const CAD_COORD_GRID_STEP = 38;
 /** Decorative triad whisker length (ortho axes + proportional match to lattice step scaling). */
 const CAD_COORD_TRIAD_TICK = 44;
@@ -275,7 +196,7 @@ const CAD_PERSP_AXIS_Y_SCREEN = { ux: 0.62, uy: -0.42 };
 const CAD_QUAD_LEFT_W = CAD_VIEW_SPLIT_X - CAD_STAGE_GX;
 const CAD_QUAD_LEFT_H = CAD_STAGE_BOT - CAD_VIEW_SPLIT_Y;
 /**
- * Pivot target: horizontally centered in LEFT, nudged a few px away from vertical split —
+ * Pivot target: horizontally centered in LEFT, nudged a few px away from vertical split 
  * ellipse shadow (~814 local x) pulls the right flank past CAD_VIEW_SPLIT_X if biased outward.
  */
 const CAD_QUAD_LEFT_TARGET = {
@@ -303,84 +224,54 @@ const CAD_SHEET_SIDE_PIVOT = {
 };
 
 /**
- * Front ortho — reads as a sedan/coupe front: hood, windshield, grille, bumper, lamps, wheels.
+ * Front ortho reads as a sedan/coupe front: hood, windshield, grille, bumper, lamps, wheels.
  * Paths share one local space; outer shell wraps grille/lights (details drawn on top).
  */
-/** Half-track — aligned with wheelbase (matches LEFT spacing feel without oversized stance). */
+/** Half-track aligned with wheelbase (matches LEFT spacing feel without oversized stance). */
 const CAR_FRONT_TIRE_OX = (CAR_WHEELBASE / CAR_FRONT_REF_WHEELBASE) * (78 + CAR_SIDE_WHEEL_RX * 0.95);
-/**
- * Low, wide coupe front — shares the LEFT silhouette's height (roof→axle) and line style,
- * so the four views read as ONE car. Domed greenhouse, fender shoulders, sill at the base.
- */
+/** Wide + shallow aspect reads like a low coupe front, not a vertical pod (pairs with LEFT profile). */
 const CAR_FRONT_SHELL_D =
-  "M -104 150 C -118 124 -122 102 -120 80 C -118 54 -106 34 -92 24 C -82 4 -64 -16 -42 -25 Q 0 -32 42 -25 C 64 -16 82 4 92 24 C 106 34 118 54 120 80 C 122 102 118 124 104 150 Z";
-/** Windshield / greenhouse glass (head-on). */
+  "M 0 -28 C -66 -27 -104 -14 -108 12 C -112 38 -116 70 -118 102 C -120 132 -118 148 -104 156 L -62 160 L 0 158 L 62 160 L 104 156 C 118 148 120 132 118 102 C 116 70 112 38 108 12 C 104 -14 66 -27 0 -28 Z";
 const CAR_FRONT_GLASS_D =
-  "M -38 -22 Q 0 -29 38 -22 L 50 6 L 44 18 L -44 18 L -50 6 Z";
-/** Shoulder / beltline across the body (glass meets sheetmetal). */
-const CAR_FRONT_BELT_D = "M -96 22 C -40 28 40 28 96 22";
-/** Lower air intake — a light outline, not a heavy grille block. */
-const CAR_FRONT_INTAKE_D =
-  "M -42 102 Q -46 98 -40 98 L 40 98 Q 46 98 42 102 L 38 122 Q 38 126 32 126 L -32 126 Q -38 126 -38 122 Z";
+  "M -48 -26 Q 0 -31 48 -26 L 56 -14 L 54 2 L -54 2 L -56 -14 Z";
+/** Cowl strip between glass and grille (body paint). */
+const CAR_FRONT_HEADER_D = "M -86 4 L 86 4 L 86 10 L -86 10 Z";
+/** Main grille opening (dark mesh sits inside). */
+const CAR_FRONT_GRILLE_D = "M -82 10 L 82 10 L 76 44 L -76 44 Z";
+const CAR_FRONT_BUMPER_D = "M -96 44 L 96 44 L 92 56 L -92 56 Z";
+const CAR_FRONT_LICENSE_D = "M -22 48 L 22 48 L 22 54 L -22 54 Z";
 
 /** Plan (+X forward, ±Y lateral). Wheel centers ±`CAR_TOP_HALF_LEN` on X; ±`CAR_FRONT_TIRE_OX` on Y. */
 const CAR_TOP_HALF_LEN = CAR_WHEELBASE / 2;
-/**
- * Long-hood GT coupe plan (matches the supplied reference). Nose at +X.
- * Long hood (cowl +120 → nose +354) with louvres, trapezoid windscreen, a rounded
- * roof panel, a bubble backlight tapering rearward, and a short tail (−324).
- * Tyres hidden beneath the bodywork. Wheels stay at ±214 so it fits the viewport.
- */
+/** Smooth coupe plan symmetric about centerline; tail −X, nose +X. */
 const CAR_TOP_BODY_D =
-  "M 354 0 C 353 -14 349 -27 340 -40 C 320 -68 288 -90 250 -101 C 206 -114 158 -123 110 -126 C 48 -129 -34 -129 -102 -126 C -168 -123 -232 -111 -278 -92 C -302 -80 -319 -45 -324 0 C -319 45 -302 80 -278 92 C -232 111 -168 123 -102 126 C -34 129 48 129 110 126 C 158 123 206 114 250 101 C 288 90 320 68 340 40 C 349 27 353 14 354 0 Z";
-/** Windscreen pane — narrow at the cowl (+83), splaying out to the roof (+42). */
-const CAR_TOP_WINDSHIELD_D =
-  "M 83 -60 L 42 -74 C 38 -50 38 50 42 74 L 83 60 C 86 40 86 -40 83 -60 Z";
-/** Solid roof panel — large rounded rectangle over the cabin. */
-const CAR_TOP_ROOF_PANEL_D =
-  "M 42 -74 C 0 -78 -50 -78 -88 -74 C -94 -50 -96 -25 -96 0 C -96 25 -94 50 -88 74 C -50 78 0 78 42 74 C 46 50 48 25 48 0 C 48 -25 46 -50 42 -74 Z";
-/** Bubble backlight — long teardrop dome off the roof, rounded tip toward the tail. */
-const CAR_TOP_BACKLIGHT_D =
-  "M -88 -72 C -130 -66 -168 -50 -190 -28 C -198 -18 -202 -9 -202 0 C -202 9 -198 18 -190 28 C -168 50 -130 66 -88 72 C -84 48 -82 24 -82 0 C -82 -24 -84 -48 -88 -72 Z";
-/** Side-glass strips along the roof flanks. */
-const CAR_TOP_SIDE_GLASS_L = "M 42 76 C 0 80 -50 80 -86 76 L -86 86 C -50 90 0 90 42 86 Z";
-const CAR_TOP_SIDE_GLASS_R = "M 42 -76 C 0 -80 -50 -80 -86 -76 L -86 -86 C -50 -90 0 -90 42 -86 Z";
-/** Hood character lines fanning from the cowl out to the nose (+X). */
-const CAR_TOP_CREASES = [
-  "M 90 -22 Q 230 -30 338 -16",
-  "M 90 22 Q 230 30 338 16",
-  "M 96 -54 Q 220 -70 326 -54",
-  "M 96 54 Q 220 70 326 54",
-  "M 96 0 L 344 0",
+  "M -252 0 C -248 38 -208 78 -138 96 C -58 108 42 108 132 100 C 212 88 246 44 250 0 C 246 -44 212 -88 132 -100 C 42 -108 -58 -108 -138 -96 C -208 -78 -248 -38 -252 0 Z";
+/** Hood power bulge / creases. */
+const CAR_TOP_HOOD_CREASE_L = "M 188 -14 Q 105 -9 42 -5";
+const CAR_TOP_HOOD_CREASE_R = "M 188 14 Q 105 9 42 5";
+/** Windshield header (plan). */
+const CAR_TOP_WINDSCREEN_D = "M 44 -36 Q 0 -40 -44 -36";
+/** Rear screen / deck boundary. */
+const CAR_TOP_REAR_SCREEN_D = "M -168 -52 Q -208 -28 -220 0 Q -208 28 -168 52";
+/** Cabin roof slightly wider at windshield than at C-pillar. */
+const CAR_TOP_ROOF_D =
+  "M 34 -28 L -58 -28 L -88 -22 L -92 0 L -88 22 L -58 28 L 34 28 L 40 22 L 40 -22 Z";
+/** Greenhouse glass (plan): single lighter sheet over cabin + hints of quarter glass. */
+const CAR_TOP_GLASS_D =
+  "M 26 -24 L -54 -24 L -96 -14 L -118 0 L -96 14 L -54 24 L 26 24 L 32 18 L 32 -18 Z";
+/** Driver-side door shut line (plan). */
+const CAR_TOP_DOOR_SEAM_D = "M 18 -108 Q -8 -52 -22 0 Q -8 52 18 108";
+/** Front splitter / chin hint at nose. */
+const CAR_TOP_CHIN_D = "M 228 -14 Q 248 0 228 14";
+/** Shoulder / beltline reads as sheetmetal break at small scale. */
+const CAR_TOP_SHOULDER_L = "M -155 82 Q -40 92 125 86 Q 198 80 232 66";
+const CAR_TOP_SHOULDER_R = "M -155 -82 Q -40 -92 125 -86 Q 198 -80 232 -66";
+/** Wheel-well crown (plan): arcs hug tire OD peak ~tire outer (+RY), keeps bbox tight for scale. */
+const CAR_TOP_WHEEL_ARCHES: [string, string][] = [
+  ["M 174 118 Q 214 131 254 118", "M 174 -118 Q 214 -131 254 -118"],
+  ["M -254 118 Q -214 131 -174 118", "M -254 -118 Q -214 -131 -174 -118"],
 ];
-/** Hood louvres — two slits per vent, a vent each side of the centreline. */
-const CAR_TOP_VENTS: { x: number; y: number }[] = [
-  { x: 181, y: -47 },
-  { x: 203, y: -49 },
-  { x: 181, y: 47 },
-  { x: 203, y: 49 },
-];
-/** Swept headlight slivers in the nose corners. */
-const CAR_TOP_HEADLIGHTS: { x: number; y: number }[] = [
-  { x: 318, y: -48 },
-  { x: 318, y: 48 },
-];
-/** Shoulder / fender break down each flank (nose-to-tail sweep). */
-const CAR_TOP_SHOULDER_L = "M 308 84 Q 120 104 -60 96 Q -200 88 -300 54";
-const CAR_TOP_SHOULDER_R = "M 308 -84 Q 120 -104 -60 -96 Q -200 -88 -300 -54";
-/** Front splitter hint at the nose. */
-const CAR_TOP_CHIN_D = "M 334 -16 Q 354 0 334 16";
-/** Door shut lines down each flank (front + rear cut). */
-const CAR_TOP_DOOR_SEAMS = [
-  "M 86 96 Q 82 50 82 0 Q 82 -50 86 -96",
-  "M -108 92 Q -112 46 -112 0 Q -112 -46 -108 -92",
-];
-/** Wing-mirror anchors at the A-pillar (cowl). */
-const CAR_TOP_MIRRORS: { x: number; y: number }[] = [
-  { x: 92, y: -126 },
-  { x: 92, y: 126 },
-];
-/** Local half-extent including tires — drives TOP quad scale so nothing clips. */
+/** Local half-extent including tires drives TOP quad scale so nothing clips. */
 function carTopPlanBBoxHalf(): { x: number; y: number } {
   const tireHalfX = CAR_TOP_HALF_LEN + CAR_SIDE_WHEEL_RX;
   const tireHalfY = CAR_FRONT_TIRE_OX + CAR_SIDE_WHEEL_RY;
@@ -388,9 +279,8 @@ function carTopPlanBBoxHalf(): { x: number; y: number } {
   const archHalfY = tireHalfY + 2;
   const pad = 6;
   return {
-    // Body spans the full car length (nose +354 / tail −324); mirrors reach ±146.
-    x: Math.max(tireHalfX, 360) + pad,
-    y: Math.max(tireHalfY, archHalfY, 148) + pad,
+    x: Math.max(tireHalfX, 258) + pad,
+    y: Math.max(tireHalfY, archHalfY) + pad,
   };
 }
 
@@ -403,120 +293,34 @@ const RAIL_DOTS = [
 ];
 
 const PANELS = [
-  {
-    phase: 1,
-    tag: "OPEN CAD",
-    title: "You open your CAD.",
-    text: "Hover the tile. Click — workspace blooms. A thread ties CAD to your Chronicle.",
-    pos: "tr",
-  },
+  { phase: 1, tag: "OPEN CAD", title: "Hover, click, open.", text: "Mouse hovers CAD SOFTWARE on a blank screen; click opens grid workspace.", pos: "tr" },
   {
     phase: 2,
-    tag: "CONNECT",
-    title: "CAD connects to ESI.",
-    text: "The line completes — CAD syncs to Esi. Every save lands on the time machine.",
+    tag: "SYNC",
+    title: "CAD links to ESI.",
+    text: "Grid opens and sync resolves into ESI the hook that later lets you recover when native CAD stops.",
     pos: "tl",
   },
   {
     phase: 3,
-    tag: "2D DRAFT",
-    title: "Lines become a car.",
-    text: "Side profile traces in. Wheels stack. You are still in flat 2D CAD.",
+    tag: "DRAFT",
+    title: "Lines accumulate.",
+    text: "Side-view traces and wheels stack up in the workspace before the sheet goes four-up.",
     pos: "tl",
   },
-  {
-    phase: 4,
-    tag: "VIEWPORT",
-    title: "Four views at once.",
-    text: "TOP, FRONT, LEFT, and PERSPECTIVE — one sheet before you go full 3D.",
-    pos: "tl",
-  },
+  { phase: 4, tag: "CAD", title: "4-view CAD sheet.", text: "TOP, FRONT, LEFT, and PERSPECTIVE align before full 3D.", pos: "tl" },
   {
     phase: 5,
-    tag: "3D · SAVE",
-    title: "Door lands. ESI captures it.",
-    text: "",
-    pos: "tr",
-  },
-  {
-    phase: 6,
-    tag: "REOPEN",
-    title: "Same file. Exact frame.",
-    text: "",
+    tag: "3D",
+    title: "Crash, then reverse sync.",
+    text: "Fullscreen wire builds the door; CAD can freeze. Re-open the file reverse sync pulls the last version saved on ESI back onto the canvas.",
     pos: "tl",
   },
-  {
-    phase: 7,
-    tag: "TOGETHER",
-    title: "Alex changed the file too.",
-    text: "Keep two copies, or combine into one save with both your changes inside.",
-    pos: "tl",
-  },
-  {
-    phase: 8,
-    tag: "SAVED",
-    title: "Esi remembers what you picked.",
-    text: "Two copies stay separate, or one save has both — either way, nothing is lost.",
-    pos: "br",
-  },
-  {
-    phase: 9,
-    tag: "SHIP",
-    title: "Keep shipping.",
-    text: "You lock the line you chose and move forward.",
-    pos: "bl",
-  },
-  {
-    phase: 10,
-    tag: "CLIENT",
-    title: "The client pivots.",
-    text: "One line of feedback — no noise yet.",
-    pos: "tr",
-  },
-  {
-    phase: 11,
-    tag: "REWIND",
-    title: "v06 is still on the clock.",
-    text: "The timeline remembers. Scrub back without losing the ship line.",
-    pos: "tl",
-  },
-  {
-    phase: 12,
-    tag: "YOUR CALL",
-    title: "Restart or stay.",
-    text: "Pick v06 to anchor, or keep v12 and branch later.",
-    pos: "tr",
-  },
-  {
-    phase: 14,
-    tag: "DONE",
-    title: "One timeline.",
-    text: "Every update, combine, and restore—recorded on the same clock.",
-    pos: "br",
-  },
+  { phase: 7, tag: "CHOOSE", title: "No dead ends.", text: "If user does not choose, we auto-pick and continue.", pos: "mid" },
+  { phase: 13, tag: "FIN", title: "Marketing finish.", text: "Calm, premium, readable from first frame.", pos: "br" },
 ] as const;
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
-
-/** Panel opacity — late-story beats hide overlap during interactive gates. */
-function panelOpacityVar(phase: number): string {
-  switch (phase) {
-    case 7:
-      return "calc(var(--esi-sm-p7) * (0.15 + var(--esi-sm-wait, 0) * 0.85))";
-    case 8:
-      return "calc(var(--esi-sm-p8) * var(--esi-sm-choice-lock, 0))";
-    case 10:
-      return "var(--esi-sm-p10)";
-    case 11:
-      return "var(--esi-sm-p11)";
-    case 12:
-      return "calc(var(--esi-sm-p12) * (0.15 + var(--esi-sm-wait-pm, 0) * 0.85))";
-    case 14:
-      return "calc(var(--esi-sm-p14) * var(--esi-sm-pm-lock, 0))";
-    default:
-      return `var(--esi-sm-p${phase})`;
-  }
-}
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 function smoothstep01(t: number, edge0: number, edge1: number): number {
@@ -524,150 +328,35 @@ function smoothstep01(t: number, edge0: number, edge1: number): number {
   return x * x * (3 - 2 * x);
 }
 
-function easeOutCubic(x: number): number {
-  const t = clamp01(x);
-  return 1 - (1 - t) ** 3;
-}
+/** Crash → ESI relief → reverse sync → CAD return (all 0..1, scroll-scrubbed in `update`). */
+function cadTailChoreography(storyP: number) {
+  const meltdownIn = smoothstep01(storyP, CAD_CRASH_WIPE_START, CAD_CRASH_MELTDOWN_FULL);
+  const meltdownOut = 1 - smoothstep01(storyP, CAD_CRASH_UI_CLEAR - 0.01, CAD_CRASH_UI_CLEAR + 0.018);
+  const meltdownAlpha = meltdownIn * meltdownOut;
 
-function easeOutBack(x: number): number {
-  const t = clamp01(x);
-  const c1 = 1.4;
-  const c3 = c1 + 1;
-  return 1 + c3 * (t - 1) ** 3 + c1 * (t - 1) ** 2;
-}
+  const recoverIn = smoothstep01(storyP, CAD_CRASH_MELTDOWN_FULL - 0.006, CAD_ESI_RECOVER_FULL);
+  const recoverOut = 1 - smoothstep01(storyP, CAD_RESTORE_START - 0.004, CAD_RESTORE_START + 0.016);
+  const recoverAlpha = recoverIn * recoverOut;
 
-/** Soft band for status chip crossfades (not hard on/off). */
-function cadP5Band(storyP: number, bandStart: number, bandEnd: number): number {
-  const rise = smoothstep01(storyP, bandStart - CAD_P5_STATUS_BLEND, bandStart + CAD_P5_STATUS_BLEND);
-  const fall = 1 - smoothstep01(storyP, bandEnd - CAD_P5_STATUS_BLEND, bandEnd + CAD_P5_STATUS_BLEND);
-  return clamp01(rise * fall);
-}
+  const restoreUi =
+    smoothstep01(storyP, CAD_RESTORE_START, CAD_RESTORE_FULL) *
+    (1 - smoothstep01(storyP, CAD_RESTORE_DONE - 0.01, CAD_RESTORE_DONE + 0.012));
 
-function cadP5StatusWeights(storyP: number): [number, number, number, number] {
-  const load = cadP5Band(storyP, CAD_3D_ZOOM_START, CAD_3D_BODY_FULL);
-  const ready = cadP5Band(storyP, CAD_3D_BODY_FULL - CAD_P5_STATUS_BLEND * 0.5, CAD_DOOR_BUILD_SCROLL_START);
-  const work = cadP5Band(storyP, CAD_DOOR_BUILD_SCROLL_START, CAD_SAVE_MOMENT_START);
-  const saved =
-    storyP >= CAD_SAVE_MOMENT_START && storyP < CAD_P6
-      ? cadP5Band(storyP, CAD_SAVE_MOMENT_START, CAD_P6 + CAD_P5_STATUS_BLEND)
-      : 0;
-  return [load, ready, work, saved];
-}
-
-/** Phase 6 — break, click CAD tile, open workspace, ESI→program, reveal saved frame. */
-function cadResumeChoreography(storyP: number) {
-  if (storyP < CAD_P6) {
-    return {
-      breakA: 0,
-      launchA: 0,
-      openFlow: 0,
-      hit: 0,
-      syncA: 0,
-      modelA: 0,
-      badgeA: 0,
-      holdA: 0,
-      doorPhase: 0,
-      zoom3d: 0,
-      body3d: 0,
-    };
+  let perspAlpha = 1;
+  if (storyP >= CAD_CRASH_WIPE_START) {
+    const hide = smoothstep01(storyP, CAD_CRASH_WIPE_START, CAD_CRASH_WIPE_START + 0.016);
+    const show = smoothstep01(storyP, CAD_RESTORE_START + 0.018, CAD_RESTORE_FULL + 0.006);
+    if (storyP < CAD_RESTORE_START + 0.01) {
+      perspAlpha = 1 - hide;
+    } else {
+      perspAlpha = show;
+    }
   }
 
-  const breakA =
-    smoothstep01(storyP, CAD_P6, CAD_P6 + 0.006) *
-    (1 - smoothstep01(storyP, CAD_P6_BREAK_END - 0.004, CAD_P6_BREAK_END));
-
-  const launchA = smoothstep01(storyP, CAD_P6_LAUNCH_START, CAD_P6_LAUNCH_CLICK + 0.006);
-  const openFlow =
-    storyP >= CAD_P6_LAUNCH_CLICK
-      ? easeOutCubic(clamp01((storyP - CAD_P6_LAUNCH_CLICK) / Math.max(1e-6, CAD_P6_OPEN_FULL - CAD_P6_LAUNCH_CLICK)))
-      : 0;
-
-  const launchT = clamp01((storyP - CAD_P6_LAUNCH_START) / Math.max(1e-6, CAD_P6_LAUNCH_CLICK - CAD_P6_LAUNCH_START));
-  const hit = clamp01((launchT - 0.72) * 8) * (1 - clamp01((launchT - 0.92) * 10));
-
-  const syncA =
-    openFlow > 0.55 ? smoothstep01(storyP, CAD_P6_SYNC_START, CAD_P6_SYNC_FULL) * openFlow : 0;
-
-  const modelIn = smoothstep01(storyP, CAD_P6_MODEL_START, CAD_P6_MODEL_FULL);
-  const modelA = storyP >= CAD_P6_HOLD_START ? 1 : modelIn;
-  const badgeA = smoothstep01(storyP, CAD_P6_SESSION_BADGE, CAD_P6_HOLD_START + 0.008);
-  const holdA =
-    storyP >= CAD_P6_HOLD_START
-      ? 1 - smoothstep01(storyP, CAD_P6_END - 0.028, CAD_P6_END - 0.008)
-      : 0;
-  const showSavedState = modelA > 0.35;
-
-  const syncFadeOut = 1 - smoothstep01(storyP, CAD_P6_HOLD_START, CAD_P6_HOLD_START + 0.012);
-
-  return {
-    breakA,
-    launchA,
-    openFlow,
-    hit,
-    syncA: syncA * syncFadeOut,
-    modelA,
-    badgeA,
-    holdA,
-    doorPhase: showSavedState ? CAD_DOOR_SAVED_PHASE : 0,
-    zoom3d: showSavedState ? 1 : 0,
-    body3d: modelA,
-  };
+  return { meltdownAlpha, recoverAlpha, restoreUi, perspAlpha };
 }
 
-/** Save snapshot: rings expand → badge pops → gentle dim — hold, then fade into phase 6. */
-function cadSaveChoreography(storyP: number) {
-  const saveOut =
-    storyP < CAD_SAVE_HOLD_END
-      ? 1
-      : 1 - smoothstep01(storyP, CAD_SAVE_HOLD_END, CAD_P6_BREAK_END);
-
-  const ringT =
-    storyP >= CAD_SAVE_MOMENT_START
-      ? easeOutCubic(
-          clamp01((storyP - CAD_SAVE_MOMENT_START) / Math.max(1e-6, CAD_SAVE_RING_FULL - CAD_SAVE_MOMENT_START)),
-        )
-      : 0;
-  const saveRing = ringT * saveOut;
-
-  const dimT = smoothstep01(storyP, CAD_SAVE_BADGE_START, CAD_SAVE_BADGE_FULL + 0.018);
-  const saveDim = dimT * saveOut * 0.42;
-
-  const badgeT = smoothstep01(storyP, CAD_SAVE_BADGE_START, CAD_SAVE_BADGE_FULL);
-  const saveBadgeAlpha = easeOutBack(badgeT) * saveOut;
-  const saveBadgePop = easeOutBack(badgeT);
-
-  const esiLineIn = smoothstep01(storyP, CAD_SAVE_BADGE_FULL, CAD_SAVE_ESI_LINE_FULL);
-  const esiLineAlpha = esiLineIn * saveOut;
-
-  return {
-    saveBadgeAlpha,
-    esiLineAlpha,
-    perspAlpha: 1,
-    saveRing,
-    saveBadgePop,
-    saveDim,
-  };
-}
-
-/** Phase 7 — live collab ping → Alex message → branch/merge fork (one beat at a time). */
-function cadCollabChoreography(storyP: number) {
-  if (storyP < CAD_P7) {
-    return { collabIconA: 0, collabPulseA: 0, messageA: 0, mergeUiA: 0 };
-  }
-
-  const mergeUiA = smoothstep01(storyP, CAD_P7_MERGE_UI_START, CAD_P7_MERGE_UI_FULL);
-  const messageA =
-    smoothstep01(storyP, CAD_P7_MESSAGE_START, CAD_P7_MESSAGE_FULL) * (1 - mergeUiA);
-  const collabIconA =
-    smoothstep01(storyP, CAD_P7_COLLAB_ICON_START, CAD_P7_COLLAB_ICON_FULL) *
-    (1 - smoothstep01(storyP, CAD_P7_MESSAGE_START - 0.004, CAD_P7_MESSAGE_START + 0.012));
-  const collabPulseA =
-    collabIconA * smoothstep01(storyP, CAD_P7_COLLAB_ICON_FULL, CAD_P7_MESSAGE_START + 0.006);
-
-  return { collabIconA, collabPulseA, messageA, mergeUiA };
-}
-
-function phaseOpacity(p: number, start: number, end: number, fade = 0.042): number {
+function phaseOpacity(p: number, start: number, end: number, fade = 0.03): number {
   const a = start - fade;
   const b = end + fade;
   if (p <= a || p >= b) return 0;
@@ -762,6 +451,9 @@ function CarFrontElevation({
   const uid = useId().replace(/:/g, "");
   const bodyGradId = `esi-front-body-${uid}`;
   const glassGradId = `esi-front-glass-${uid}`;
+  const grilleGradId = `esi-front-grille-${uid}`;
+  const fasciaGradId = `esi-front-fascia-${uid}`;
+  const chromeGradId = `esi-front-chrome-${uid}`;
   /** Model scale (roof→axle = LEFT body height) × viewport fill. */
   const sOrtho = carFrontOrthoScaleToSide();
   const sTotal = sOrtho * viewportScale;
@@ -772,9 +464,7 @@ function CarFrontElevation({
   const wheelRingRx = tireRx * (29 / 40);
   const wheelRingRy = tireRy * (11.8 / CAR_SIDE_WHEEL_RY);
   const hubR = (3.1 * viewportScale) / Math.max(sTotal, 1e-6);
-  const stroke = 2 / Math.max(sTotal, 0.28);
-  const detail = 1.1 / Math.max(sTotal, 0.3);
-  const fine = 0.7 / Math.max(sTotal, 0.3);
+  const grilleSlatYs = [18, 26, 34];
 
   return (
     <g
@@ -787,44 +477,105 @@ function CarFrontElevation({
           <stop offset="45%" stopColor="rgba(214,224,242,0.08)" />
           <stop offset="100%" stopColor="rgba(164,178,204,0.07)" />
         </linearGradient>
-        <linearGradient id={glassGradId} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="rgba(98,132,190,0.34)" />
-          <stop offset="100%" stopColor="rgba(14,24,44,0.6)" />
+        <linearGradient id={glassGradId} x1="50%" y1="0%" x2="50%" y2="100%">
+          <stop offset="0%" stopColor="rgba(130,176,235,0.42)" />
+          <stop offset="48%" stopColor="rgba(72,112,188,0.36)" />
+          <stop offset="100%" stopColor="rgba(10,18,36,0.82)" />
+        </linearGradient>
+        <linearGradient id={grilleGradId} x1="50%" y1="0%" x2="50%" y2="100%">
+          <stop offset="0%" stopColor="rgba(16,20,32,0.94)" />
+          <stop offset="100%" stopColor="rgba(4,6,12,0.98)" />
+        </linearGradient>
+        <linearGradient id={fasciaGradId} x1="50%" y1="0%" x2="50%" y2="100%">
+          <stop offset="0%" stopColor="rgba(34,42,62,0.88)" />
+          <stop offset="100%" stopColor="rgba(6,8,18,0.96)" />
+        </linearGradient>
+        <linearGradient id={chromeGradId} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="rgba(240,246,255,0.38)" />
+          <stop offset="50%" stopColor="rgba(180,196,224,0.18)" />
+          <stop offset="100%" stopColor="rgba(120,138,168,0.22)" />
         </linearGradient>
       </defs>
-      {/* Ground contact shadow — matches LEFT/PERSPECTIVE seating. */}
-      <ellipse cx={0} cy={tireCy + tireRy} rx={tireCx + tireRx} ry={3} fill="rgba(0,0,0,0.3)" />
-      {/* Body shell — clean wireframe, same stroke language as the side profile. */}
+      <ellipse cx={0} cy={148} rx={98} ry={2.8} fill="rgba(0,0,0,0.34)" />
       <path
         d={CAR_FRONT_SHELL_D}
         fill={`url(#${bodyGradId})`}
         stroke="rgba(255,255,255,0.88)"
-        strokeWidth={stroke}
+        strokeWidth={2 / Math.max(sTotal, 0.28)}
         strokeLinejoin="round"
         strokeLinecap="round"
       />
-      {/* Greenhouse glass. */}
+      <path
+        d="M -72 -18 Q 0 -12 72 -18"
+        fill="none"
+        stroke="rgba(255,255,255,0.1)"
+        strokeWidth={0.48}
+        strokeLinecap="round"
+      />
+      <path
+        d="M -72 -12 L -22 -6"
+        fill="none"
+        stroke="rgba(255,255,255,0.12)"
+        strokeWidth={0.42}
+        strokeLinecap="round"
+      />
+      <path
+        d="M 72 -12 L 22 -6"
+        fill="none"
+        stroke="rgba(255,255,255,0.12)"
+        strokeWidth={0.42}
+        strokeLinecap="round"
+      />
+      <line x1={0} y1={-26} x2={0} y2={8} stroke="rgba(255,255,255,0.12)" strokeWidth={0.48} strokeLinecap="round" />
       <path
         d={CAR_FRONT_GLASS_D}
         fill={`url(#${glassGradId})`}
-        stroke="rgba(255,255,255,0.4)"
-        strokeWidth={detail}
+        stroke="rgba(255,255,255,0.34)"
+        strokeWidth={1}
         strokeLinejoin="round"
       />
-      {/* Shoulder / beltline. */}
-      <path d={CAR_FRONT_BELT_D} fill="none" stroke="rgba(255,255,255,0.3)" strokeWidth={detail} strokeLinecap="round" />
-      {/* Roof crown highlight. */}
-      <path d="M -34 -24 Q 0 -30 34 -24" fill="none" stroke="rgba(255,255,255,0.24)" strokeWidth={fine} strokeLinecap="round" />
-      {/* Hood centerline. */}
-      <line x1={0} y1={26} x2={0} y2={96} stroke="rgba(255,255,255,0.12)" strokeWidth={fine} strokeLinecap="round" />
-      {/* Headlights — angled slivers in the shoulders. */}
-      <g fill="rgba(200,220,255,0.5)" stroke="rgba(255,255,255,0.5)" strokeWidth={fine}>
-        <path d="M -96 40 Q -74 34 -56 40 L -58 50 Q -76 46 -94 50 Z" />
-        <path d="M 96 40 Q 74 34 56 40 L 58 50 Q 76 46 94 50 Z" />
+      <path
+        d="M -56 -14 L -38 6 L -22 22"
+        fill="none"
+        stroke="rgba(255,255,255,0.13)"
+        strokeWidth={0.42}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M 56 -14 L 38 6 L 22 22"
+        fill="none"
+        stroke="rgba(255,255,255,0.13)"
+        strokeWidth={0.42}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M -40 -24 Q 0 -28 40 -24"
+        fill="none"
+        stroke="rgba(255,255,255,0.26)"
+        strokeWidth={0.42}
+        strokeLinecap="round"
+      />
+      <path d={CAR_FRONT_HEADER_D} fill={`url(#${bodyGradId})`} stroke="rgba(255,255,255,0.2)" strokeWidth={0.4} strokeLinejoin="round" />
+      <path
+        d={CAR_FRONT_GRILLE_D}
+        fill={`url(#${grilleGradId})`}
+        stroke={`url(#${chromeGradId})`}
+        strokeWidth={0.85}
+        strokeLinejoin="round"
+      />
+      {grilleSlatYs.map((y) => (
+        <line key={y} x1={-70} y1={y} x2={70} y2={y} stroke="rgba(255,255,255,0.07)" strokeWidth={0.45} strokeLinecap="round" />
+      ))}
+      <g fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.12)" strokeWidth={0.32}>
+        <ellipse cx={-74} cy={-6} rx={10} ry={4} transform="rotate(-8 -74 -6)" />
+        <ellipse cx={74} cy={-6} rx={10} ry={4} transform="rotate(8 74 -6)" />
       </g>
-      {/* Lower air intake — light outline. */}
-      <path d={CAR_FRONT_INTAKE_D} fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.32)" strokeWidth={detail} strokeLinejoin="round" />
-      {/* Front wheels — wireframe rings, same radii as the LEFT tire section. */}
+      <g fill="rgba(200,220,255,0.78)" stroke="rgba(255,255,255,0.45)" strokeWidth={0.35}>
+        <ellipse cx={-74} cy={-6} rx={7} ry={2.8} transform="rotate(-8 -74 -6)" />
+        <ellipse cx={74} cy={-6} rx={7} ry={2.8} transform="rotate(8 74 -6)" />
+      </g>
       {[-tireCx, tireCx].map((ox) => (
         <g key={ox}>
           <ellipse
@@ -832,102 +583,138 @@ function CarFrontElevation({
             cy={tireCy}
             rx={tireRx}
             ry={tireRy}
-            fill="rgba(8,12,20,0.6)"
+            fill="rgba(8,12,20,0.97)"
             stroke="rgba(255,255,255,0.74)"
-            strokeWidth={stroke * 0.82}
+            strokeWidth={1.65}
           />
-          <ellipse cx={ox} cy={tireCy} rx={wheelRingRx} ry={wheelRingRy} fill="none" stroke="rgba(255,255,255,0.3)" strokeWidth={fine} />
+          <ellipse cx={ox} cy={tireCy} rx={wheelRingRx} ry={wheelRingRy} fill="none" stroke="rgba(255,255,255,0.3)" strokeWidth={1} />
           <circle cx={ox} cy={tireCy} r={hubR} fill="rgba(255,255,255,0.88)" />
         </g>
       ))}
+      <path d={CAR_FRONT_BUMPER_D} fill={`url(#${fasciaGradId})`} stroke="rgba(255,255,255,0.32)" strokeWidth={0.55} strokeLinejoin="round" />
+      <path
+        d={CAR_FRONT_LICENSE_D}
+        fill="rgba(10,12,22,0.92)"
+        stroke="rgba(255,255,255,0.35)"
+        strokeWidth={0.45}
+        strokeLinejoin="round"
+      />
+      <line x1={-14} y1={51} x2={14} y2={51} stroke="rgba(255,255,255,0.12)" strokeWidth={0.35} strokeLinecap="round" />
     </g>
   );
 }
 
-/** Orthographic plan: ground read, greenhouse, shut lines, hardware — tuned for small quad legibility. */
+/** Orthographic plan: ground read, greenhouse, shut lines, hardware tuned for small quad legibility. */
 function CarTopPlan({ cx, cy, scale }: { cx: number; cy: number; scale: number }) {
   const uid = useId().replace(/:/g, "");
   const bodyGradId = `esi-top-body-${uid}`;
+  const roofGradId = `esi-top-roof-${uid}`;
   const glassGradId = `esi-top-glass-${uid}`;
+  const tireGradId = `esi-top-tire-${uid}`;
   const s = scale;
   const outline = 2.15 / Math.max(s, 0.22);
   const detail = Math.max(0.42, outline * 0.22);
+  const wx = CAR_TOP_HALF_LEN;
+  const ty = CAR_FRONT_TIRE_OX;
+  const trx = CAR_SIDE_WHEEL_RX;
+  const try_ = CAR_SIDE_WHEEL_RY;
+  const rimRx = trx * 0.58;
+  const rimRy = try_ * 0.58;
+  const hubR = trx * 0.22;
 
   return (
-    <g transform={`translate(${cx} ${cy}) scale(${s}) scale(-1, 1)`} className="esi-sm-cad-quad-top esi-sm-cad-top-plan">
+    <g transform={`translate(${cx} ${cy}) scale(${s})`} className="esi-sm-cad-quad-top esi-sm-cad-top-plan">
       <defs>
         <linearGradient id={bodyGradId} x1="0%" y1="0%" x2="92%" y2="78%">
           <stop offset="0%" stopColor="rgba(255,255,255,0.11)" />
           <stop offset="38%" stopColor="rgba(218,228,246,0.08)" />
           <stop offset="100%" stopColor="rgba(148,162,192,0.07)" />
         </linearGradient>
-        <linearGradient id={glassGradId} x1="40%" y1="0%" x2="60%" y2="100%">
-          <stop offset="0%" stopColor="rgba(170,210,255,0.18)" />
-          <stop offset="55%" stopColor="rgba(90,140,210,0.13)" />
-          <stop offset="100%" stopColor="rgba(40,70,120,0.15)" />
+        <linearGradient id={roofGradId} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="rgba(120,168,220,0.2)" />
+          <stop offset="100%" stopColor="rgba(22,34,54,0.22)" />
         </linearGradient>
+        <linearGradient id={glassGradId} x1="40%" y1="0%" x2="60%" y2="100%">
+          <stop offset="0%" stopColor="rgba(170,210,255,0.14)" />
+          <stop offset="55%" stopColor="rgba(90,140,210,0.1)" />
+          <stop offset="100%" stopColor="rgba(40,70,120,0.12)" />
+        </linearGradient>
+        <radialGradient id={tireGradId} cx="35%" cy="35%" r="65%">
+          <stop offset="0%" stopColor="rgba(42,48,62,0.95)" />
+          <stop offset="100%" stopColor="rgba(6,10,18,0.98)" />
+        </radialGradient>
       </defs>
-      {/* Ground pool — anchors silhouette */}
-      <ellipse cx={15} cy={2} rx={330} ry={44} fill="rgba(0,0,0,0.08)" stroke="none" />
-      {/* Body shell */}
+      {/* Ground pool anchors silhouette */}
+      <ellipse cx={8} cy={2} rx={198} ry={36} fill="rgba(0,0,0,0.18)" stroke="none" />
       <path d={CAR_TOP_BODY_D} fill={`url(#${bodyGradId})`} stroke="none" />
-      <path d={CAR_TOP_BODY_D} fill="none" stroke="rgba(255,255,255,0.36)" strokeWidth={outline * 1.05} strokeLinejoin="round" opacity={0.8} />
-      <path d={CAR_TOP_BODY_D} fill="none" stroke="rgba(248,252,255,0.97)" strokeWidth={outline} strokeLinejoin="round" />
-      {/* Shoulder / beltline down each flank */}
-      <path d={CAR_TOP_SHOULDER_L} fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth={detail * 0.7} strokeLinecap="round" />
-      <path d={CAR_TOP_SHOULDER_R} fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth={detail * 0.7} strokeLinecap="round" />
-      {/* Hood character lines */}
-      {CAR_TOP_CREASES.map((d, i) => (
-        <path key={`c-${i}`} d={d} fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth={detail * 0.85} strokeLinecap="round" />
-      ))}
-      {/* Hood louvres (thin slits) */}
-      {CAR_TOP_VENTS.map((v, i) => (
-        <rect key={`v-${i}`} x={v.x - 3} y={v.y - 12} width={6} height={24} rx={3} fill="rgba(10,14,22,0.5)" stroke="rgba(255,255,255,0.26)" strokeWidth={0.5} />
-      ))}
-      {/* Headlight slivers in the nose corners */}
-      {CAR_TOP_HEADLIGHTS.map((h, i) => (
-        <ellipse
-          key={`hl-${i}`}
-          cx={h.x}
-          cy={h.y}
-          rx={19}
-          ry={8}
-          fill="rgba(200,220,255,0.16)"
-          stroke="rgba(255,255,255,0.34)"
-          strokeWidth={0.6}
-          transform={`rotate(${h.y < 0 ? -20 : 20} ${h.x} ${h.y})`}
-        />
-      ))}
+      <path
+        d={CAR_TOP_BODY_D}
+        fill="none"
+        stroke="rgba(255,255,255,0.38)"
+        strokeWidth={outline * 1.06}
+        strokeLinejoin="round"
+        opacity={0.82}
+      />
+      <path
+        d={CAR_TOP_BODY_D}
+        fill="none"
+        stroke="rgba(248,252,255,0.97)"
+        strokeWidth={outline}
+        strokeLinejoin="round"
+      />
+      <path
+        d={CAR_TOP_GLASS_D}
+        fill={`url(#${glassGradId})`}
+        stroke="rgba(255,255,255,0.28)"
+        strokeWidth={detail}
+        strokeLinejoin="round"
+      />
+      <path
+        d={CAR_TOP_ROOF_D}
+        fill={`url(#${roofGradId})`}
+        stroke="rgba(255,255,255,0.26)"
+        strokeWidth={detail * 1.05}
+        strokeLinejoin="round"
+      />
       <path d={CAR_TOP_CHIN_D} fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth={detail} strokeLinecap="round" />
-      {/* Door shut lines */}
-      {CAR_TOP_DOOR_SEAMS.map((d, i) => (
-        <path key={`d-${i}`} d={d} fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth={detail * 0.7} strokeDasharray="5 7" strokeLinecap="round" />
+      <path d={CAR_TOP_SHOULDER_L} fill="none" stroke="rgba(255,255,255,0.095)" strokeWidth={detail * 0.7} strokeLinecap="round" />
+      <path d={CAR_TOP_SHOULDER_R} fill="none" stroke="rgba(255,255,255,0.095)" strokeWidth={detail * 0.7} strokeLinecap="round" />
+      <path d={CAR_TOP_HOOD_CREASE_L} fill="none" stroke="rgba(255,255,255,0.16)" strokeWidth={detail * 0.95} strokeLinecap="round" />
+      <path d={CAR_TOP_HOOD_CREASE_R} fill="none" stroke="rgba(255,255,255,0.16)" strokeWidth={detail * 0.95} strokeLinecap="round" />
+      <path d={CAR_TOP_WINDSCREEN_D} fill="none" stroke="rgba(255,255,255,0.32)" strokeWidth={detail * 1.2} strokeLinecap="round" />
+      <path d={CAR_TOP_REAR_SCREEN_D} fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth={detail * 0.9} strokeLinecap="round" />
+      <path
+        d={CAR_TOP_DOOR_SEAM_D}
+        fill="none"
+        stroke="rgba(255,255,255,0.1)"
+        strokeWidth={detail * 0.78}
+        strokeDasharray="5 7"
+        strokeLinecap="round"
+      />
+      <ellipse cx={-132} cy={58} rx={5} ry={4.5} fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.22)" strokeWidth={0.35} />
+      <ellipse cx={166} cy={-96} rx={6} ry={11} fill="rgba(18,24,38,0.82)" stroke="rgba(255,255,255,0.32)" strokeWidth={0.42} />
+      <ellipse cx={166} cy={96} rx={6} ry={11} fill="rgba(18,24,38,0.82)" stroke="rgba(255,255,255,0.32)" strokeWidth={0.42} />
+      {CAR_TOP_WHEEL_ARCHES.map(([dL, dR], idx) => (
+        <g key={`arch-${idx}`}>
+          <path d={dL} fill="none" stroke="rgba(255,255,255,0.075)" strokeWidth={detail * 0.6} strokeLinecap="round" />
+          <path d={dR} fill="none" stroke="rgba(255,255,255,0.075)" strokeWidth={detail * 0.6} strokeLinecap="round" />
+        </g>
       ))}
-      {/* Greenhouse — glass panes, then the solid roof panel over the centre */}
-      <path d={CAR_TOP_WINDSHIELD_D} fill={`url(#${glassGradId})`} stroke="rgba(255,255,255,0.32)" strokeWidth={detail * 0.95} strokeLinejoin="round" />
-      <path d={CAR_TOP_BACKLIGHT_D} fill={`url(#${glassGradId})`} stroke="rgba(255,255,255,0.3)" strokeWidth={detail * 0.9} strokeLinejoin="round" />
-      <path d={CAR_TOP_SIDE_GLASS_L} fill={`url(#${glassGradId})`} stroke="rgba(255,255,255,0.2)" strokeWidth={detail * 0.6} />
-      <path d={CAR_TOP_SIDE_GLASS_R} fill={`url(#${glassGradId})`} stroke="rgba(255,255,255,0.2)" strokeWidth={detail * 0.6} />
-      <path d={CAR_TOP_ROOF_PANEL_D} fill="none" stroke="rgba(255,255,255,0.55)" strokeWidth={detail * 1.2} strokeLinejoin="round" />
-      {/* Sunroof hint on the roof */}
-      <ellipse cx={-24} cy={0} rx={8} ry={11} fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth={0.5} />
-      {/* Wing mirrors at the A-pillar */}
-      {CAR_TOP_MIRRORS.map((m, i) => {
-        const out = m.y < 0 ? -16 : 16;
-        return (
-          <path
-            key={`m-${i}`}
-            d={`M ${m.x - 10} ${m.y} Q ${m.x - 2} ${m.y + out} ${m.x + 12} ${m.y + out} Q ${m.x + 18} ${m.y + out * 0.55} ${m.x + 13} ${m.y} Z`}
-            fill="rgba(18,24,38,0.7)"
-            stroke="rgba(255,255,255,0.38)"
-            strokeWidth={0.6}
-          />
-        );
-      })}
-      {/* Centerline + nose/tail markers */}
-      <circle cx={354} cy={0} r={1.9} fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.28)" strokeWidth={0.32} />
-      <circle cx={-324} cy={0} r={1.5} fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.18)" strokeWidth={0.28} />
-      <line x1={-324} y1={0} x2={354} y2={0} stroke="rgba(255,255,255,0.08)" strokeWidth={detail * 0.7} strokeDasharray="8 7" strokeLinecap="round" />
+      {[
+        [wx, ty],
+        [wx, -ty],
+        [-wx, ty],
+        [-wx, -ty],
+      ].map(([px, py], i) => (
+        <g key={i}>
+          <ellipse cx={px} cy={py} rx={trx} ry={try_} fill={`url(#${tireGradId})`} stroke="rgba(255,255,255,0.62)" strokeWidth={1.2} />
+          <ellipse cx={px} cy={py} rx={rimRx} ry={rimRy} fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth={0.85} />
+          <circle cx={px} cy={py} r={hubR} fill="rgba(235,240,255,0.9)" stroke="rgba(255,255,255,0.35)" strokeWidth={0.4} />
+        </g>
+      ))}
+      <circle cx={250} cy={0} r={1.9} fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.28)" strokeWidth={0.32} />
+      <circle cx={-252} cy={0} r={1.5} fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.18)" strokeWidth={0.28} />
+      <line x1={-248} y1={0} x2={252} y2={0} stroke="rgba(255,255,255,0.1)" strokeWidth={detail * 0.85} strokeDasharray="8 7" strokeLinecap="round" />
     </g>
   );
 }
@@ -984,7 +771,7 @@ function CarPerspectiveWire({
   depthOverride?: { x: number; y: number };
   /** When set (CAD sheet), profile uses same vX/vZ as the perspective lattice; extrusion is pure +Y in screen px. */
   carAffine?: { a: number; b: number; c: number; d: number; e: number; f: number; extrudeX: number; extrudeY: number };
-  /** Door construction overlay — only for the dedicated fullscreen 3D stage (`CadPerspectiveFocus`), not the sheet viewport. */
+  /** Door construction overlay only for the dedicated fullscreen 3D stage (`CadPerspectiveFocus`), not the sheet viewport. */
   doorWork?: boolean;
 }) {
   const depth = depthOverride ?? { x: 56, y: -38 };
@@ -1493,7 +1280,7 @@ function CadFourViewport() {
   const sViewport = carFrontViewportScale(clipFrontW, clipFrontH);
   const sOrtho = carFrontOrthoScaleToSide();
   const sTotal = sOrtho * sViewport;
-  /** Center full bbox (roof → tire bottom) — must match width/height used for `carFrontViewportScale`. */
+  /** Center full bbox (roof → tire bottom) must match width/height used for `carFrontViewportScale`. */
   const { min: yLo, max: yHi } = carFrontLocalYExtent(sViewport, sOrtho * sViewport);
   const yMidLocal = (yLo + yHi) / 2;
   const frontCy =
@@ -1735,6 +1522,25 @@ function CadPerspectiveFocus() {
     x: (perspAxisZTip.x - perspAxis.x) * (orthoStep / axisLen),
     y: (perspAxisZTip.y - perspAxis.y) * (orthoStep / axisLen),
   };
+  const rightBound = 1072 - axisPad;
+  const topBound = CAD_STAGE_TOP + axisPad;
+  const rows = Math.max(
+    1,
+    Math.floor(
+      Math.min(
+        (rightBound - perspAxis.x) / Math.max(perspVecY.x, 1e-6),
+        (perspAxis.y - topBound) / Math.max(-perspVecY.y, 1e-6),
+      ),
+    ),
+  );
+  const cols = Math.max(
+    2,
+    Math.floor((rightBound - perspAxis.x - perspVecY.x * rows) / Math.max(perspVecX.x, 1e-6)),
+  );
+  const zLevels = Math.max(
+    2,
+    Math.min(6, Math.floor((perspAxis.y - topBound) / Math.max(orthoStep, 1e-6))),
+  );
   const perspP3 = (ix: number, iy: number, iz: number) => ({
     x: perspAxis.x + perspVecX.x * ix + perspVecY.x * iy + perspVecZ.x * iz,
     y: perspAxis.y + perspVecX.y * ix + perspVecY.y * iy + perspVecZ.y * iz,
@@ -1764,6 +1570,37 @@ function CadPerspectiveFocus() {
         </clipPath>
       </defs>
       <g clipPath={`url(#${clipId})`}>
+        <g className="esi-sm-cad-stage-grid" aria-hidden>
+          {Array.from({ length: 24 }, (_, i) => (
+            <line key={`pv-v-${i}`} x1={128 + i * 40} y1={78} x2={128 + i * 40} y2={522} stroke="rgba(255,255,255,0.06)" strokeWidth="1" strokeDasharray="2 6" />
+          ))}
+          {Array.from({ length: 11 }, (_, i) => (
+            <line key={`pv-h-${i}`} x1={128} y1={82 + i * 40} x2={1072} y2={82 + i * 40} stroke="rgba(255,255,255,0.06)" strokeWidth="1" strokeDasharray="2 6" />
+          ))}
+        </g>
+        <g className="esi-sm-cad-plane-grid">
+          {Array.from({ length: rows + 1 }, (_, iy) =>
+            Array.from({ length: zLevels + 1 }, (_, iz) => {
+              const a = perspP3(0, iy, iz);
+              const b = perspP3(cols, iy, iz);
+              return <line key={`pf-x-${iy}-${iz}`} className={`esi-sm-cad-grid-line ${(iy + iz) % 2 === 0 ? "esi-sm-cad-grid-line--major" : ""}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} />;
+            }),
+          )}
+          {Array.from({ length: cols + 1 }, (_, ix) =>
+            Array.from({ length: zLevels + 1 }, (_, iz) => {
+              const a = perspP3(ix, 0, iz);
+              const b = perspP3(ix, rows, iz);
+              return <line key={`pf-y-${ix}-${iz}`} className={`esi-sm-cad-grid-line ${(ix + iz) % 2 === 0 ? "esi-sm-cad-grid-line--major" : ""}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} />;
+            }),
+          )}
+          {Array.from({ length: cols + 1 }, (_, ix) =>
+            Array.from({ length: rows + 1 }, (_, iy) => {
+              const a = perspP3(ix, iy, 0);
+              const b = perspP3(ix, iy, zLevels);
+              return <line key={`pf-z-${ix}-${iy}`} className={`esi-sm-cad-grid-line ${(ix + iy) % 3 === 0 ? "esi-sm-cad-grid-line--major" : ""}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} />;
+            }),
+          )}
+        </g>
         <g className="esi-sm-cad-axis-ortho">
           <line className="esi-sm-cad-axis-x" x1={perspAxis.x} y1={perspAxis.y} x2={perspAxisXTip.x} y2={perspAxisXTip.y} />
           <line className="esi-sm-cad-axis-y" x1={perspAxis.x} y1={perspAxis.y} x2={perspAxisYTip.x} y2={perspAxisYTip.y} />
@@ -1779,333 +1616,9 @@ function CadPerspectiveFocus() {
   );
 }
 
-/** Phase 6 — click CAD again, ESI→program, restore exact saved frame. */
-function CadResumeScene() {
+function SceneFrame({ i, children }: { i: number; children: React.ReactNode }) {
   return (
-    <>
-      <g className="esi-sm-cad-resume-launch" aria-hidden>
-        <rect className="esi-sm-cad-tile" x="482" y="448" width="236" height="78" rx="16" fill="rgba(12,14,18,0.99)" stroke="rgba(255,255,255,0.24)" />
-        <rect x="484" y="450" width="232" height="20" rx="10" fill="rgba(255,255,255,0.06)" />
-        <path d="M 512 498 L 512 478 L 524 470 L 536 478 L 536 498 L 524 506 Z" fill="none" stroke="rgba(255,255,255,0.9)" strokeWidth="1.25" />
-        <line x1="524" y1="470" x2="524" y2="506" stroke="rgba(255,255,255,0.8)" strokeWidth="1.05" />
-        <line x1="512" y1="478" x2="524" y2="486" stroke="rgba(255,255,255,0.72)" strokeWidth="1.05" />
-        <line x1="536" y1="478" x2="524" y2="486" stroke="rgba(255,255,255,0.72)" strokeWidth="1.05" />
-        <text className="esi-sm-cad-label" x="558" y="493" textAnchor="start" fontSize="11" letterSpacing="3" fill="rgba(255,255,255,0.78)">
-          CAD SOFTWARE
-        </text>
-      </g>
-      <g className="esi-sm-cad-resume-pointer" aria-hidden>
-        <circle className="esi-sm-open-pointer-glow" cx="8" cy="8" r="18" fill="rgba(190,214,255,0.08)" />
-        <circle className="esi-sm-open-pointer-core" cx="8" cy="8" r="8" />
-      </g>
-      <g className="esi-sm-cad-resume-grid-open" aria-hidden>
-        <circle className="esi-sm-grid-bam" cx="600" cy="488" r="10" fill="none" stroke="rgba(255,255,255,0.78)" strokeWidth="1.4" />
-        <g className="esi-sm-cad-open-shell">
-          <rect
-            className="esi-sm-cad-open-shell-frame"
-            x="128"
-            y="78"
-            width="944"
-            height="444"
-            rx="20"
-            fill="rgba(8,10,14,0.18)"
-            stroke="rgba(255,255,255,0.22)"
-          />
-          <CadStageGrid />
-        </g>
-      </g>
-      <g className="esi-sm-cad-resume-sync" aria-hidden>
-        <path
-          className="esi-sm-cad-resume-path"
-          pathLength={1}
-          d={CAD_RESUME_ESI_TO_CAD_D}
-          fill="none"
-          stroke="rgba(255,255,255,0.46)"
-          strokeWidth={1.35}
-          strokeDasharray="3 7"
-        />
-        <circle className="esi-sm-cad-resume-esi-node" cx={318} cy={520} r={4.5} />
-        <circle className="esi-sm-cad-resume-esi-ping" cx={318} cy={520} r={7} />
-        <circle className="esi-sm-cad-resume-pulse" r={2.8} />
-        <circle className="esi-sm-cad-resume-cad-node" cx={600} cy={488} r={4.5} />
-        <text
-          className="esi-sm-cad-resume-label esi-sm-cad-resume-label--esi"
-          x={332}
-          y={514}
-          textAnchor="start"
-          fontSize={9}
-          letterSpacing={2}
-          fill="rgba(255,255,255,0.62)"
-        >
-          ESI · LAST SAVED
-        </text>
-        <text
-          className="esi-sm-cad-resume-label esi-sm-cad-resume-label--cad"
-          x={608}
-          y={482}
-          textAnchor="start"
-          fontSize={9}
-          letterSpacing={2}
-          fill="rgba(255,255,255,0.62)"
-        >
-          NATIVE CAD
-        </text>
-        <text
-          className="esi-sm-cad-resume-kicker"
-          x={600}
-          y={548}
-          textAnchor="middle"
-          fontSize={9.5}
-          letterSpacing={3}
-          fill="rgba(230,230,232,0.72)"
-        >
-          ESI → PROGRAM · RESTORING LAST SAVE
-        </text>
-      </g>
-      <g className="esi-sm-cad-resume-model">
-        <CadPerspectiveFocus />
-        <g className="esi-sm-cad-resume-leftoff" aria-hidden>
-          <rect x={472} y={44} width={256} height={28} rx={14} fill="rgba(10,12,18,0.9)" stroke="rgba(255,255,255,0.28)" />
-          <text x={600} y={62} textAnchor="middle" fontSize={9} letterSpacing={2.4} fill="rgba(255,255,255,0.88)">
-            LEFT OFF HERE · DRIVER DOOR (MID-FEATURE)
-          </text>
-        </g>
-        <g className="esi-sm-cad-resume-hold" aria-hidden>
-          <text x={600} y={548} textAnchor="middle" fontSize={9.5} letterSpacing={3} fill="rgba(230,230,232,0.72)">
-            CAD READY · SAME SESSION · KEEP BUILDING
-          </text>
-        </g>
-      </g>
-      <g className="esi-sm-cad-resume-session" aria-hidden>
-        <text
-          className="esi-sm-cad-resume-version"
-          x={600}
-          y={128}
-          textAnchor="middle"
-          fontSize={8.5}
-          letterSpacing={2.2}
-          fill="rgba(255,255,255,0.5)"
-        >
-          v12 · SAME VERSION · UNCHANGED TIMELINE
-        </text>
-      </g>
-    </>
-  );
-}
-
-/** Two parallel lanes — branch keeps both threads. */
-function CollabBranchLanes() {
-  const lanes = [
-    { y: 0, label: "YOU", sub: "your door" },
-    { y: 88, label: "ALEX", sub: "roof graphic" },
-  ];
-  return (
-    <g transform="translate(148, 248)" className="esi-sm-collab-branch-lanes">
-      {lanes.map(({ y, label, sub }) => (
-        <g key={label} transform={`translate(0, ${y})`}>
-          <line
-            x1={0}
-            y1={0}
-            x2={340}
-            y2={0}
-            stroke="rgba(255,255,255,0.24)"
-            strokeWidth={1.25}
-            strokeDasharray="5 7"
-            strokeLinecap="round"
-          />
-          <circle cx={14} cy={0} r={9} fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.5)" strokeWidth={1.2} />
-          <text x={34} y={5} fontSize={11} fontWeight={600} letterSpacing={2.2} fill="rgba(255,255,255,0.92)">
-            {label}
-          </text>
-          <text x={34} y={22} fontSize={9} letterSpacing={1.2} fill="rgba(200,210,230,0.62)">
-            {sub}
-          </text>
-        </g>
-      ))}
-    </g>
-  );
-}
-
-/** Phase 7 — collab ping → Alex toast → branch/merge fork. */
-function CadCollabGateScene() {
-  return (
-    <>
-      <g className="esi-sm-collab-hub" aria-hidden>
-        <circle className="esi-sm-collab-node esi-sm-collab-node--you" cx={468} cy={278} r={20} />
-        <text className="esi-sm-collab-node-label" x={468} y={282} textAnchor="middle" fontSize={8} letterSpacing={1.6} fill="rgba(255,255,255,0.75)">
-          YOU
-        </text>
-        <circle className="esi-sm-collab-node esi-sm-collab-node--esi" cx={600} cy={258} r={17} />
-        <text className="esi-sm-collab-node-label esi-sm-collab-node-label--esi" x={600} y={262} textAnchor="middle" fontSize={7.5} letterSpacing={1.8} fill="rgba(200,220,255,0.9)">
-          ESI
-        </text>
-        <circle className="esi-sm-collab-node esi-sm-collab-node--peer" cx={732} cy={278} r={20} />
-        <text className="esi-sm-collab-node-label" x={732} y={282} textAnchor="middle" fontSize={8} letterSpacing={1.6} fill="rgba(255,255,255,0.75)">
-          ALEX
-        </text>
-        <path
-          className="esi-sm-collab-link esi-sm-collab-link--pulse"
-          pathLength={1}
-          d="M 488 278 L 600 258 L 712 278"
-          fill="none"
-          stroke="rgba(176,214,255,0.72)"
-          strokeWidth={1.35}
-          strokeDasharray="4 6"
-        />
-        <g className="esi-sm-collab-icon-mark">
-          <rect x={512} y={168} width={176} height={36} rx={18} fill="rgba(16,22,32,0.94)" stroke="rgba(176,214,255,0.42)" strokeWidth={1} />
-          <circle cx={536} cy={186} r={6} fill="rgba(168,236,200,0.9)" />
-          <text x={552} y={190} textAnchor="start" fontSize={8} letterSpacing={2.6} fill="rgba(176,214,255,0.9)">
-            SAME PROJECT
-          </text>
-        </g>
-      </g>
-      <g className="esi-sm-collab-message" aria-hidden>
-        <rect x={340} y={96} width={520} height={80} rx={14} fill="rgba(14,18,28,0.97)" stroke="rgba(180,220,255,0.38)" strokeWidth={1.1} />
-        <circle cx={378} cy={136} r={20} fill="rgba(32,38,52,0.98)" stroke="rgba(176,214,255,0.55)" strokeWidth={1} />
-        <text x={378} y={140} textAnchor="middle" fontSize={10} fontWeight={600} letterSpacing={1.2} fill="rgba(220,236,255,0.95)">
-          A
-        </text>
-        <text x={414} y={126} textAnchor="start" fontSize={12} fontWeight={600} letterSpacing={0.4} fill="rgba(252,252,254,0.96)">
-          Alex updated the design
-        </text>
-        <text x={414} y={148} textAnchor="start" fontSize={10} letterSpacing={1.2} fill="rgba(200,210,230,0.7)">
-          New roof graphic · you still have your door
-        </text>
-        <circle className="esi-sm-collab-message-dot" cx={832} cy={120} r={5} fill="rgba(255,140,110,0.92)" />
-      </g>
-      <g className="esi-sm-collab-merge-ui" aria-hidden>
-        <rect x={88} y={108} width={480} height={372} rx={16} fill="rgba(255,255,255,0.035)" stroke="rgba(255,255,255,0.34)" strokeWidth={1.2} strokeDasharray="7 5" />
-        <text x={328} y={152} textAnchor="middle" fontSize={13} letterSpacing={4.2} fill="rgba(255,255,255,0.92)">
-          KEEP BOTH
-        </text>
-        <text x={328} y={178} textAnchor="middle" fontSize={9} letterSpacing={2.2} fill="rgba(200,210,230,0.62)">
-          TWO COPIES
-        </text>
-        <CollabBranchLanes />
-        <Car3D x={118} y={228} scale={0.44} />
-
-        <rect x={632} y={108} width={480} height={372} rx={16} fill="rgba(255,255,255,0.05)" stroke="rgba(168,236,200,0.42)" strokeWidth={1.4} />
-        <text x={872} y={152} textAnchor="middle" fontSize={13} letterSpacing={4.2} fill="rgba(255,255,255,0.96)">
-          COMBINE
-        </text>
-        <text x={872} y={178} textAnchor="middle" fontSize={9} letterSpacing={2.2} fill="rgba(200,210,230,0.62)">
-          ONE SAVE
-        </text>
-        <g className="esi-sm-collab-merge-in">
-          <Car3D x={648} y={248} scale={0.36} wire />
-          <path
-            d="M 780 290 L 820 268 L 860 290"
-            fill="none"
-            stroke="rgba(168,236,200,0.55)"
-            strokeWidth={1.2}
-            strokeLinecap="round"
-          />
-          <Car3D x={868} y={228} scale={0.62} yaw={0.48} />
-        </g>
-        <g className="esi-sm-collab-merge-ghost" aria-hidden>
-          <Car3D x={700} y={252} scale={0.34} wire yaw={0.52} />
-        </g>
-      </g>
-    </>
-  );
-}
-
-/** Phase 8 — shows only the path the visitor chose (branch vs merge). */
-function CadMergeOutcomeScene() {
-  return (
-    <>
-      <g className="esi-sm-outcome-branch" aria-hidden>
-        <rect x={48} y={88} width={1104} height={424} rx={18} fill="rgba(8,10,16,0.45)" stroke="rgba(255,255,255,0.22)" strokeWidth={1} />
-        <line x1={600} y1={108} x2={600} y2={492} stroke="rgba(255,255,255,0.28)" strokeWidth={1.5} strokeDasharray="4 6" />
-        <text x={300} y={132} textAnchor="middle" fontSize={12} letterSpacing={4} fill="rgba(255,255,255,0.9)">
-          YOUR COPY
-        </text>
-        <text x={900} y={132} textAnchor="middle" fontSize={12} letterSpacing={4} fill="rgba(180,220,255,0.92)">
-          ALEX&apos;S COPY
-        </text>
-        <Car3D x={72} y={198} scale={0.54} yaw={0.4} />
-        <Car3D x={652} y={198} scale={0.54} wire yaw={0.5} />
-        <text x={600} y={518} textAnchor="middle" fontSize={10} letterSpacing={2.8} fill="rgba(200,210,230,0.58)">
-          TWO COPIES · COMBINE LATER IF YOU WANT
-        </text>
-      </g>
-      <g className="esi-sm-outcome-merge" aria-hidden>
-        <rect x={168} y={100} width={864} height={400} rx={20} fill="rgba(255,255,255,0.04)" stroke="rgba(168,236,200,0.38)" strokeWidth={1.5} />
-        <Car3D x={108} y={188} scale={0.38} wire yaw={0.38} />
-        <Car3D x={468} y={188} scale={0.38} wire yaw={0.52} />
-        <path
-          d="M 380 268 L 420 248 L 460 268"
-          fill="none"
-          stroke="rgba(168,236,200,0.45)"
-          strokeWidth={1.1}
-          strokeLinecap="round"
-        />
-        <Car3D x={248} y={158} scale={0.86} yaw={0.46} />
-        <g className="esi-sm-outcome-stamp" transform="translate(928, 360)">
-          <rect x={-36} y={-36} width={72} height={72} rx={10} fill="none" stroke="rgba(255,255,255,0.82)" strokeWidth={1.8} strokeDasharray="3 4" />
-          <polyline points="-14,2 -2,18 18,-10" fill="none" stroke="rgba(255,255,255,0.96)" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
-        </g>
-        <text x={600} y={528} textAnchor="middle" fontSize={11} letterSpacing={3.2} fill="rgba(168,236,200,0.82)">
-          COMBINED · ONE SAVE · BOTH CHANGES
-        </text>
-      </g>
-    </>
-  );
-}
-
-/** Phase 10 — client words only (no card, no car). */
-function ClientMessageScene() {
-  return (
-    <g className="esi-sm-client-beat" aria-hidden>
-      <text x={600} y={200} textAnchor="middle" fontSize={10} letterSpacing={3.6} fill="rgba(255,255,255,0.42)">
-        CLIENT
-      </text>
-      <text x={600} y={248} textAnchor="middle" fontSize={22} fontWeight={600} letterSpacing={-0.02} fill="rgba(252,252,254,0.96)">
-        Prefer an earlier direction
-      </text>
-      <text x={600} y={286} textAnchor="middle" fontSize={11} letterSpacing={0.08} fill="rgba(200,210,230,0.68)">
-        v06 reads better than the v12 you just shipped
-      </text>
-    </g>
-  );
-}
-
-/** Phase 11 — car on grid only; choice comes in phase 12 via dock. */
-function ClientRewindScene() {
-  return (
-    <>
-      <CadStageGridSvg />
-      <g className="esi-sm-rewind-ship" aria-hidden>
-        <Car3D x={248} y={178} scale={0.86} yaw={0.46} />
-      </g>
-      <g className="esi-sm-rewind-ghost" aria-hidden>
-        <Car3D x={220} y={196} scale={0.82} yaw={0.42} wire />
-      </g>
-      <text className="esi-sm-rewind-caption" x={600} y={520} textAnchor="middle" fontSize={9} letterSpacing={2.8} fill="rgba(255,255,255,0.5)">
-        SCRUB THE TIMELINE · v06 IS STILL THERE
-      </text>
-    </>
-  );
-}
-
-function SceneFrame({
-  i,
-  gate,
-  children,
-}: {
-  i: number;
-  gate?: "merge" | "pm";
-  children: React.ReactNode;
-}) {
-  const gateClass =
-    gate === "merge" ? " esi-landing__sm-scene--gate-merge" : gate === "pm" ? " esi-landing__sm-scene--gate-pm" : "";
-  return (
-    <div
-      className={`esi-landing__sm-scene esi-landing__sm-scene--p${i}${gateClass}`}
-      style={gate ? undefined : ({ opacity: `var(--esi-sm-p${i})` } as CSSProperties)}
-      aria-hidden
-    >
+    <div className={`esi-landing__sm-scene esi-landing__sm-scene--p${i}`} style={{ opacity: `var(--esi-sm-p${i})` } as CSSProperties} aria-hidden>
       {children}
     </div>
   );
@@ -2133,7 +1646,7 @@ export function LandingScrollMachineRebuilt() {
     cadOpenRef.current = cadOpen;
   }, [cadOpen]);
 
-  /** Restore scroll position can skip phase 1 before paint — mount CAD scenes so later beats still render. */
+  /** Restore scroll position can skip phase 1 before paint mount CAD scenes so later beats still render. */
   useLayoutEffect(() => {
     const section = ref.current;
     if (!section) return;
@@ -2143,7 +1656,7 @@ export function LandingScrollMachineRebuilt() {
     if (!mergeChoiceRef.current && rawP >= MERGE_RAW_GATE) storyP = MERGE_STORY_HOLD;
     else if (mergeChoiceRef.current && !pmChoiceRef.current && rawP >= PM_RAW_GATE) storyP = PM_STORY_HOLD;
     const q1 = phaseLocal(storyP, PHASES[1].start, PHASES[1].end);
-    /* Restore scroll past CONNECT — phases 2+ must mount even if q1 hook missed one frame. */
+    /* Restore scroll past CONNECT phases 2+ must mount even if q1 hook missed one frame. */
     if (!cadOpenRef.current && (q1 > 0.76 || rawP >= PHASES[2].start)) {
       cadOpenRef.current = true;
       setCadOpen(true);
@@ -2221,127 +1734,63 @@ export function LandingScrollMachineRebuilt() {
 
       const q4 = phaseLocal(storyP, PHASES[4].start, PHASES[4].end);
       const q5 = phaseLocal(storyP, PHASES[5].start, PHASES[5].end);
-      /** Short crossfade: 4-view sheet hands off to fullscreen 3D (no stacked viewports). */
-      const sheetTo3dCross = smoothstep01(storyP, CAD_SHEET_TO_3D_CROSS_START, CAD_SHEET_TO_3D_CROSS_END);
-      section.style.setProperty("--esi-sm-rail-beat", storyP.toFixed(4));
-      section.style.setProperty(
-        "--esi-sm-rail-pm-focus",
-        clamp01(phaseLocal(storyP, PHASES[11].start, PHASES[12].end) * 1.15).toFixed(3),
-      );
-
-      for (let i = 0; i < 15; i += 1) {
+      /** Keep CAD sheet + fullscreen wire on until `CAD_WIRE_VIEWPORT_SCROLL_END` so the door build can play out. */
+      const viewportSheetOpacity = VIEWPORT_BUILD_ONLY
+        ? phaseOpacity(storyP, PHASES[4].start, CAD_WIRE_VIEWPORT_SCROLL_END)
+        : 0;
+      /** Fade 4-view out and fullscreen perspective (scene 5) in q5 eases zoom; door uses `--esi-sm-door-phase` from scroll span. */
+      const q5Cross = q5 * q5 * (3 - 2 * q5);
+      const viewportTailFade = VIEWPORT_BUILD_ONLY
+        ? 1 - smoothstep01(storyP, CAD_RESTORE_DONE, CAD_WIRE_VIEWPORT_SCROLL_END)
+        : 1;
+      const sheetPhaseOut = VIEWPORT_BUILD_ONLY ? viewportSheetOpacity * (1 - q5Cross) * viewportTailFade : 0;
+      const perspPhaseIn = VIEWPORT_BUILD_ONLY ? viewportSheetOpacity * q5Cross * viewportTailFade : 0;
+      const postViewportHold = clamp01((q4 - 0.9) * 10);
+      for (let i = 0; i < 14; i += 1) {
         const r = PHASES[i];
-        const fade = i >= 10 && i <= 14 ? 0.022 : 0.042;
-        let stagedOpacity = phaseOpacity(storyP, r.start, r.end, fade);
-        if (i === 4) stagedOpacity *= 1 - sheetTo3dCross;
-        if (i === 5) {
-          const base5 = phaseOpacity(storyP, r.start, r.end);
-          stagedOpacity = Math.max(base5, sheetTo3dCross * phaseOpacity(storyP, PHASES[4].start, PHASES[5].end));
-        }
+        const baseOpacity = phaseOpacity(storyP, r.start, r.end);
+        const stagedOpacity = VIEWPORT_BUILD_ONLY
+          ? i < 4
+            ? baseOpacity
+            : i === 4
+              ? sheetPhaseOut
+              : i === 5
+                ? perspPhaseIn
+                : 0
+          : i >= 5
+            ? baseOpacity * postViewportHold
+            : baseOpacity;
         section.style.setProperty(`--esi-sm-p${i}`, stagedOpacity.toFixed(3));
         section.style.setProperty(`--esi-sm-q${i}`, phaseLocal(storyP, r.start, r.end).toFixed(4));
         section.style.setProperty(`--esi-sm-t${i}`, "0");
       }
-      const q0 = phaseLocal(storyP, PHASES[0].start, PHASES[0].end);
       const q2 = phaseLocal(storyP, PHASES[2].start, PHASES[2].end);
       const q4Smooth = q4 * q4 * (3 - 2 * q4);
       const hit = clamp01((q1 - 0.78) * 7) * (1 - clamp01((q1 - 0.9) * 8));
-      const openFlow = easeOutCubic(clamp01((q1 - 0.74) * 3.8));
-      const connectProgress = easeOutCubic(clamp01((q2 - 0.55) * 2.4));
-      const ptrT = smoothstep01(q1, 0.05, 0.7);
-      const ptrFade = 1 - smoothstep01(q1, 0.74, 0.9);
-      const ptrClick = clamp01((q1 - 0.7) * 14) * ptrFade;
-      const tileHover = smoothstep01(q1, 0.36, 0.66);
-      const chronicleWake =
-        smoothstep01(q1, 0.08, 0.42) * 0.55 + connectProgress * 0.95;
-      const tileA = clamp01(1 - openFlow * 1.15);
-      const syncLabel = smoothstep01(connectProgress, 0.42, 0.9);
-
+      // Ensure the phase-1 opening reaches full expansion before phase handoff.
+      const openFlow = clamp01((q1 - 0.76) * 4.2);
+      // Sequence: grid fully appears first, then CAD connects to ESI.
+      const connectProgress = clamp01((q2 - 0.72) * 3.6);
       section.style.setProperty("--esi-sm-hit", hit.toFixed(3));
       section.style.setProperty("--esi-sm-openflow", openFlow.toFixed(3));
       section.style.setProperty("--esi-sm-connect-progress", connectProgress.toFixed(3));
-      section.style.setProperty("--esi-sm-oc-ptr-t", ptrT.toFixed(4));
-      section.style.setProperty("--esi-sm-oc-ptr-fade", ptrFade.toFixed(4));
-      section.style.setProperty("--esi-sm-oc-ptr-click", ptrClick.toFixed(4));
-      section.style.setProperty("--esi-sm-oc-tile-hover", tileHover.toFixed(4));
-      section.style.setProperty("--esi-sm-oc-tile", tileA.toFixed(4));
-      section.style.setProperty("--esi-sm-oc-shell", openFlow.toFixed(4));
-      section.style.setProperty("--esi-sm-oc-chronicle", chronicleWake.toFixed(4));
-      section.style.setProperty("--esi-sm-oc-thread", connectProgress.toFixed(4));
-      section.style.setProperty("--esi-sm-oc-sync", syncLabel.toFixed(4));
       section.style.setProperty("--esi-sm-q4-eased", q4Smooth.toFixed(3));
       const q5Smooth = q5 * q5 * (3 - 2 * q5);
       section.style.setProperty("--esi-sm-q5-eased", q5Smooth.toFixed(3));
-      const tail = cadSaveChoreography(storyP);
-      const resume = cadResumeChoreography(storyP);
-      section.style.setProperty("--esi-sm-resume-break", resume.breakA.toFixed(4));
-      section.style.setProperty("--esi-sm-resume-launch", resume.launchA.toFixed(4));
-      section.style.setProperty("--esi-sm-resume-openflow", resume.openFlow.toFixed(4));
-      section.style.setProperty("--esi-sm-resume-hit", resume.hit.toFixed(4));
-      section.style.setProperty("--esi-sm-resume-grid", resume.openFlow.toFixed(4));
-      section.style.setProperty("--esi-sm-resume-sync", resume.syncA.toFixed(4));
-      section.style.setProperty("--esi-sm-resume-model-a", resume.modelA.toFixed(4));
-      section.style.setProperty("--esi-sm-resume-badge", resume.badgeA.toFixed(4));
-      section.style.setProperty("--esi-sm-resume-hold", resume.holdA.toFixed(4));
-      section.style.setProperty("--esi-sm-restore-ui", resume.syncA.toFixed(4));
-
-      let zoom3d = 0;
-      let body3d = 0;
-      let doorPhase = 0;
-      let doorWorkA = 0;
-      let doorGlow = 0;
-
-      if (storyP >= CAD_P6) {
-        zoom3d = resume.zoom3d;
-        body3d = resume.body3d;
-        doorPhase = resume.doorPhase;
-        doorWorkA = resume.doorPhase > 0 ? 1 : 0;
-        doorGlow = resume.doorPhase > 0 ? clamp01(CAD_DOOR_SAVED_PHASE * 1.1) : 0;
-      } else {
-        zoom3d = easeOutCubic(smoothstep01(storyP, CAD_3D_ZOOM_START, CAD_3D_ZOOM_FULL));
-        body3d = smoothstep01(storyP, CAD_3D_ZOOM_FULL - 0.01, CAD_3D_BODY_FULL);
-        doorWorkA = cadP5Band(storyP, CAD_DOOR_BUILD_SCROLL_START, CAD_SAVE_MOMENT_START);
-        const doorBuildDen = Math.max(1e-6, CAD_DOOR_BUILD_SCROLL_END - CAD_DOOR_BUILD_SCROLL_START);
-        if (storyP >= CAD_DOOR_BUILD_SCROLL_START) {
-          const t = clamp01((storyP - CAD_DOOR_BUILD_SCROLL_START) / doorBuildDen);
-          doorPhase = easeOutCubic(t);
-        }
-        doorGlow = clamp01(doorPhase * doorWorkA * 1.15);
-      }
-
-      section.style.setProperty("--esi-sm-3d-zoom", zoom3d.toFixed(4));
-      section.style.setProperty("--esi-sm-3d-body", body3d.toFixed(4));
-      section.style.setProperty("--esi-sm-3d-ready", body3d.toFixed(4));
-      section.style.setProperty("--esi-sm-door-work-on", doorWorkA.toFixed(4));
+      /** 0→1 over scroll span only: loft curves, then panel (see `CAD_DOOR_BUILD_*`). Independent of q5 easing. */
+      const doorBuildDen = Math.max(1e-6, CAD_DOOR_BUILD_SCROLL_END - CAD_DOOR_BUILD_SCROLL_START);
+      const doorPhase = clamp01((storyP - CAD_DOOR_BUILD_SCROLL_START) / doorBuildDen);
       section.style.setProperty("--esi-sm-door-phase", doorPhase.toFixed(4));
-      section.style.setProperty("--esi-sm-door-glow", doorGlow.toFixed(4));
-      section.style.setProperty(
-        "--esi-sm-persp-geom-alpha",
-        (storyP >= CAD_P6 ? 0 : tail.perspAlpha).toFixed(4),
-      );
-      const p5Status = cadP5StatusWeights(storyP);
-      section.style.setProperty("--esi-sm-p5-beat", String(p5Status[0] > p5Status[1] && p5Status[0] > p5Status[2] ? 0 : p5Status[2] > 0.35 ? 2 : p5Status[3] > 0.35 ? 3 : 1));
-      for (let b = 0; b < 4; b += 1) {
-        section.style.setProperty(`--esi-sm-p5-s${b}`, p5Status[b].toFixed(4));
-      }
-      section.style.setProperty("--esi-sm-save-ring", tail.saveRing.toFixed(4));
-      section.style.setProperty("--esi-sm-save-badge-pop", tail.saveBadgePop.toFixed(4));
-      section.style.setProperty("--esi-sm-save-badge-a", tail.saveBadgeAlpha.toFixed(4));
-      section.style.setProperty("--esi-sm-save-esi-a", tail.esiLineAlpha.toFixed(4));
-      section.style.setProperty("--esi-sm-save-dim", tail.saveDim.toFixed(4));
-      const collab = cadCollabChoreography(storyP);
-      section.style.setProperty("--esi-sm-collab-icon-a", collab.collabIconA.toFixed(4));
-      section.style.setProperty("--esi-sm-collab-pulse", collab.collabPulseA.toFixed(4));
-      section.style.setProperty("--esi-sm-collab-message-a", collab.messageA.toFixed(4));
-      section.style.setProperty("--esi-sm-collab-merge-ui", collab.mergeUiA.toFixed(4));
-      /** LEFT profile fold settles before the 4-view sheet eases out. */
-      const cadSideFoldEased = q5 > 0.04 ? 1 : q4Smooth;
+      const tail = cadTailChoreography(storyP);
+      section.style.setProperty("--esi-sm-crash-meltdown-a", tail.meltdownAlpha.toFixed(4));
+      section.style.setProperty("--esi-sm-crash-recover-a", tail.recoverAlpha.toFixed(4));
+      section.style.setProperty("--esi-sm-restore-ui", tail.restoreUi.toFixed(4));
+      section.style.setProperty("--esi-sm-persp-geom-alpha", tail.perspAlpha.toFixed(4));
+      /** Keep LEFT profile at its settled fold while q4 eases out and phase 5 (fullscreen 3D) begins. */
+      const cadSideFoldEased = VIEWPORT_BUILD_ONLY && q5 > 0.03 ? 1 : q4Smooth;
       section.style.setProperty("--esi-sm-cad-side-fold", cadSideFoldEased.toFixed(3));
       section.style.setProperty("--esi-sm-sync-clarity", clamp01((connectProgress - 0.08) * 1.6).toFixed(3));
-      section.style.setProperty(
-        "--esi-sm-rail-opacity",
-        clamp01(q0 * 1.8 + q1 * 0.35 + connectProgress * 0.95).toFixed(3),
-      );
+      section.style.setProperty("--esi-sm-rail-opacity", clamp01((q2 - 0.74) * 3.8).toFixed(3));
       // Hard gate: shapes start only after sync-to-ESI is essentially complete.
       section.style.setProperty("--esi-sm-car-enter", clamp01((connectProgress - 0.96) * 25).toFixed(3));
     };
@@ -2367,22 +1816,186 @@ export function LandingScrollMachineRebuilt() {
   return (
     <section
       ref={ref}
-      className={`esi-landing__sm ${mergeChoice ? `esi-landing__sm--merge-${mergeChoice}` : ""} ${pmChoice ? `esi-landing__sm--pm-${pmChoice}` : ""}`}
+      className={`esi-landing__sm esi-landing__sm--viewport-build ${mergeChoice ? `esi-landing__sm--merge-${mergeChoice}` : ""} ${pmChoice ? `esi-landing__sm--pm-${pmChoice}` : ""}`}
       aria-label="Esi marketing animation timeline"
     >
       <div className="esi-landing__sm-sticky">
         <div className="esi-landing__sm-stage">
-          <ScrollStoryGrid />
-          <OpenConnectFrame>
-            <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg esi-landing__sm-svg--open-connect">
-              <CadOpenConnectScene />
+          <SceneFrame i={0}>
+            <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg">
             </svg>
-          </OpenConnectFrame>
+          </SceneFrame>
+          <SceneFrame i={1}>
+            <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg">
+              <defs>
+                <linearGradient id="esi-pointer-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#ffffff" />
+                  <stop offset="58%" stopColor="#edf1f8" />
+                  <stop offset="100%" stopColor="#d8deea" />
+                </linearGradient>
+                <radialGradient id="esi-pointer-halo" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="rgba(190,214,255,0.08)" />
+                  <stop offset="100%" stopColor="rgba(190,214,255,0.02)" />
+                </radialGradient>
+                <filter id="esi-pointer-shadow" x="-120%" y="-120%" width="320%" height="320%">
+                  <feDropShadow dx="0" dy="1.3" stdDeviation="1.1" floodColor="#000000" floodOpacity="0.4" />
+                  <feDropShadow dx="0" dy="5" stdDeviation="4.8" floodColor="#000000" floodOpacity="0.2" />
+                </filter>
+                <linearGradient id="esi-cad-tile-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="rgba(28,30,36,0.99)" />
+                  <stop offset="100%" stopColor="rgba(12,14,18,0.99)" />
+                </linearGradient>
+                <linearGradient id="esi-cad-chip-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="rgba(255,255,255,0.16)" />
+                  <stop offset="100%" stopColor="rgba(255,255,255,0.05)" />
+                </linearGradient>
+              </defs>
+              <g className="esi-sm-cad-launch" opacity="0.96">
+                <rect className="esi-sm-cad-tile" x="482" y="448" width="236" height="78" rx="16" fill="url(#esi-cad-tile-grad)" stroke="rgba(255,255,255,0.24)" />
+                <rect x="484" y="450" width="232" height="20" rx="10" fill="rgba(255,255,255,0.06)" />
+                <path d="M 512 498 L 512 478 L 524 470 L 536 478 L 536 498 L 524 506 Z" fill="none" stroke="rgba(255,255,255,0.9)" strokeWidth="1.25" />
+                <line x1="524" y1="470" x2="524" y2="506" stroke="rgba(255,255,255,0.8)" strokeWidth="1.05" />
+                <line x1="512" y1="478" x2="524" y2="486" stroke="rgba(255,255,255,0.72)" strokeWidth="1.05" />
+                <line x1="536" y1="478" x2="524" y2="486" stroke="rgba(255,255,255,0.72)" strokeWidth="1.05" />
+                <text className="esi-sm-cad-label" x="558" y="493" textAnchor="start" fontSize="11" letterSpacing="3" fill="rgba(255,255,255,0.78)">
+                  CAD SOFTWARE
+                </text>
+              </g>
+              <g className="esi-sm-open-pointer">
+                <circle className="esi-sm-open-pointer-glow" cx="8" cy="8" r="18" fill="url(#esi-pointer-halo)" />
+                <circle className="esi-sm-open-pointer-core" cx="8" cy="8" r="8" />
+              </g>
+              {cadOpen && (
+                <g className="esi-sm-cad-grid-open" aria-hidden>
+                  <circle className="esi-sm-grid-bam" cx="600" cy="488" r="10" fill="none" stroke="rgba(255,255,255,0.78)" strokeWidth="1.4" />
+                  <g className="esi-sm-cad-open-shell">
+                    <rect
+                      className="esi-sm-cad-open-shell-frame"
+                      x="128"
+                      y="78"
+                      width="944"
+                      height="444"
+                      rx="20"
+                      fill="rgba(8,10,14,0.18)"
+                      stroke="rgba(255,255,255,0.22)"
+                    />
+                    {Array.from({ length: 24 }, (_, i) => (
+                      <line
+                        key={`v-${i}`}
+                        x1={128 + i * 40}
+                        y1={78}
+                        x2={128 + i * 40}
+                        y2={522}
+                        stroke="rgba(255,255,255,0.06)"
+                        strokeWidth="1"
+                        strokeDasharray="2 6"
+                      />
+                    ))}
+                    {Array.from({ length: 11 }, (_, i) => (
+                      <line
+                        key={`h-${i}`}
+                        x1={128}
+                        y1={82 + i * 40}
+                        x2={1072}
+                        y2={82 + i * 40}
+                        stroke="rgba(255,255,255,0.06)"
+                        strokeWidth="1"
+                        strokeDasharray="2 6"
+                      />
+                    ))}
+                  </g>
+                </g>
+              )}
+            </svg>
+          </SceneFrame>
           {cadOpen && (
             <>
+              <SceneFrame i={2}>
+                <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg">
+              <g className="esi-sm-grid-pop" aria-hidden>
+                {Array.from({ length: 24 }, (_, i) => (
+                  <line
+                    key={`v2-${i}`}
+                    x1={128 + i * 40}
+                    y1={78}
+                    x2={128 + i * 40}
+                    y2={522}
+                    stroke="rgba(255,255,255,0.06)"
+                    strokeWidth="1"
+                    strokeDasharray="2 6"
+                  />
+                ))}
+                {Array.from({ length: 11 }, (_, i) => (
+                  <line
+                    key={`h2-${i}`}
+                    x1={128}
+                    y1={82 + i * 40}
+                    x2={1072}
+                    y2={82 + i * 40}
+                    stroke="rgba(255,255,255,0.06)"
+                    strokeWidth="1"
+                    strokeDasharray="2 6"
+                  />
+                ))}
+              </g>
+              <path
+                className="esi-sm-cad-to-esi"
+                d="M 600 488 C 540 508, 442 522, 318 520"
+                fill="none"
+                stroke="rgba(255,255,255,0.52)"
+                strokeWidth="1.3"
+                strokeDasharray="3 7"
+              />
+              <circle className="esi-sm-cad-to-esi-node" cx="318" cy="520" r="4.5" />
+              <circle className="esi-sm-cad-to-esi-ping" cx="318" cy="520" r="7" />
+              <circle className="esi-sm-cad-to-esi-pulse" r="2.8">
+                <animateMotion
+                  dur="1.45s"
+                  repeatCount="indefinite"
+                  path="M 600 488 C 540 508, 442 522, 318 520"
+                />
+              </circle>
+              <text
+                className="esi-sm-cad-to-esi-label"
+                x="374"
+                y="502"
+                textAnchor="middle"
+                fontSize="9.5"
+                letterSpacing="2.1"
+                fill="rgba(255,255,255,0.72)"
+              >
+                SYNCED TO ESI
+              </text>
+                </svg>
+              </SceneFrame>
               <SceneFrame i={3}>
                 <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg">
-                  <CadStageGrid />
+                  <g className="esi-sm-cad-stage-grid" aria-hidden>
+                    {Array.from({ length: 24 }, (_, i) => (
+                      <line
+                        key={`v3-${i}`}
+                        x1={128 + i * 40}
+                        y1={78}
+                        x2={128 + i * 40}
+                        y2={522}
+                        stroke="rgba(255,255,255,0.06)"
+                        strokeWidth="1"
+                        strokeDasharray="2 6"
+                      />
+                    ))}
+                    {Array.from({ length: 11 }, (_, i) => (
+                      <line
+                        key={`h3-${i}`}
+                        x1={128}
+                        y1={82 + i * 40}
+                        x2={1072}
+                        y2={82 + i * 40}
+                        stroke="rgba(255,255,255,0.06)"
+                        strokeWidth="1"
+                        strokeDasharray="2 6"
+                      />
+                    ))}
+                  </g>
                   <g className="esi-sm-cad-sketch-guides">
                     <g transform="translate(220 195)">
                       <path className="esi-sm-draw esi-sm-draw--draft-body" pathLength={1} d={CAR_BODY_D} fill="none" stroke="rgba(255,255,255,0.34)" strokeWidth="1.2" />
@@ -2401,78 +2014,279 @@ export function LandingScrollMachineRebuilt() {
               </SceneFrame>
               <SceneFrame i={4}>
                 <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg">
-                  <CadStageGrid />
+                  <g className="esi-sm-cad-stage-grid" aria-hidden>
+                    {Array.from({ length: 24 }, (_, i) => (
+                      <line
+                        key={`v4-${i}`}
+                        x1={128 + i * 40}
+                        y1={78}
+                        x2={128 + i * 40}
+                        y2={522}
+                        stroke="rgba(255,255,255,0.06)"
+                        strokeWidth="1"
+                        strokeDasharray="2 6"
+                      />
+                    ))}
+                    {Array.from({ length: 11 }, (_, i) => (
+                      <line
+                        key={`h4-${i}`}
+                        x1={128}
+                        y1={82 + i * 40}
+                        x2={1072}
+                        y2={82 + i * 40}
+                        stroke="rgba(255,255,255,0.06)"
+                        strokeWidth="1"
+                        strokeDasharray="2 6"
+                      />
+                    ))}
+                  </g>
                   <CadFourViewport />
                 </svg>
               </SceneFrame>
               <SceneFrame i={5}>
-                <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg esi-landing__sm-svg--persp-3d">
-                  <g className="esi-sm-p5-stage">
-                  <CadStageGrid className="esi-sm-cad-stage-grid--phase5" />
+                <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg esi-landing__sm-svg--persp-crash">
                   <CadPerspectiveFocus />
-                  <g className="esi-sm-p5-status" aria-hidden>
-                    <rect x={508} y={44} width={184} height={28} rx={14} fill="rgba(10,12,18,0.88)" stroke="rgba(255,255,255,0.16)" />
-                    <text className="esi-sm-p5-status-t esi-sm-p5-status-t--0" x={600} y={62} textAnchor="middle" fontSize={9} letterSpacing={2.8} fill="rgba(255,255,255,0.55)">
-                      LOADING 3D VIEW
+                  <g className="esi-sm-cad-restore-pull" aria-hidden>
+                    <path
+                      className="esi-sm-cad-from-esi-path"
+                      pathLength={1}
+                      d="M 318 520 C 398 524 508 498 600 488"
+                      fill="none"
+                      stroke="rgba(255,255,255,0.42)"
+                      strokeWidth={1.35}
+                      strokeDasharray="3 7"
+                    />
+                    <circle className="esi-sm-cad-from-esi-node" cx={318} cy={520} r={4.5} />
+                    <circle className="esi-sm-cad-from-esi-ping" cx={318} cy={520} r={7} />
+                    <circle className="esi-sm-cad-from-esi-pulse" r={2.8}>
+                      <animateMotion dur="1.35s" repeatCount="indefinite" path="M 318 520 C 398 524 508 498 600 488" />
+                    </circle>
+                    <text
+                      className="esi-sm-cad-from-esi-label esi-sm-cad-from-esi-label--esi"
+                      x={332}
+                      y={514}
+                      textAnchor="start"
+                      fontSize={9}
+                      letterSpacing={2}
+                      fill="rgba(255,255,255,0.62)"
+                    >
+                      ESI · LAST SAVED
                     </text>
-                    <text className="esi-sm-p5-status-t esi-sm-p5-status-t--1" x={600} y={62} textAnchor="middle" fontSize={9} letterSpacing={2.8} fill="rgba(255,255,255,0.72)">
-                      3D READY · FULL MODEL
+                    <text
+                      className="esi-sm-cad-from-esi-label esi-sm-cad-from-esi-label--cad"
+                      x={608}
+                      y={482}
+                      textAnchor="start"
+                      fontSize={9}
+                      letterSpacing={2}
+                      fill="rgba(255,255,255,0.62)"
+                    >
+                      NATIVE CAD
                     </text>
-                    <text className="esi-sm-p5-status-t esi-sm-p5-status-t--2" x={600} y={62} textAnchor="middle" fontSize={9} letterSpacing={2.6} fill="rgba(255,255,255,0.82)">
-                      ADDING FEATURE · DRIVER DOOR
+                    <text
+                      className="esi-sm-cad-restore-kicker"
+                      x={600}
+                      y={548}
+                      textAnchor="middle"
+                      fontSize={9.5}
+                      letterSpacing={3}
+                      fill="rgba(230,230,232,0.72)"
+                    >
+                      REVERSE SYNC · PULL INTO OPEN FILE
                     </text>
-                    <text className="esi-sm-p5-status-t esi-sm-p5-status-t--3" x={600} y={62} textAnchor="middle" fontSize={9} letterSpacing={2.4} fill="rgba(255,255,255,0.92)">
-                      SAVED · v08 ON ESI
+                    <text
+                      className="esi-sm-cad-reopen-badge"
+                      x={600}
+                      y={102}
+                      textAnchor="middle"
+                      fontSize={10}
+                      fontWeight={600}
+                      letterSpacing={4}
+                      fill="rgba(248,248,250,0.9)"
+                    >
+                      CAD FILE REOPENED
                     </text>
                   </g>
-                  </g>
-                  <rect className="esi-sm-cad-save-dim" x={128} y={78} width={944} height={444} fill="rgba(0,0,0,0.55)" stroke="none" aria-hidden />
-                  <g className="esi-sm-cad-save-moment" aria-hidden>
-                    {[0, 1, 2, 3].map((i) => (
-                      <circle
-                        key={i}
-                        className={`esi-sm-cad-save-ring esi-sm-cad-save-ring--${i}`}
-                        cx={600}
-                        cy={300}
-                        r={48 + i * 38}
-                        fill="none"
-                        stroke="rgba(255,255,255,0.55)"
-                        strokeWidth={1.2 - i * 0.15}
-                      />
-                    ))}
-                    <g className="esi-sm-cad-save-badge">
-                      <rect x={388} y={228} width={424} height={144} rx={12} fill="rgba(14,16,22,0.96)" stroke="rgba(255,255,255,0.22)" strokeWidth={1.1} />
-                      <circle cx={424} cy={264} r={8} fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.55)" strokeWidth={1} />
-                      <text x={442} y={268} fontSize={10} letterSpacing={2.2} fill="rgba(255,255,255,0.78)">
-                        ESI TIMELINE
-                      </text>
-                      <text className="esi-sm-cad-save-badge__title" x={600} y={298} textAnchor="middle" fontSize={16} fontWeight={700} letterSpacing={3} fill="rgba(252,252,254,0.96)">
-                        SNAPSHOT CAPTURED
-                      </text>
-                      <text x={600} y={324} textAnchor="middle" fontSize={10} letterSpacing={1.6} fill="rgba(230,230,232,0.62)">
-                        v08 · driver door · mid-feature
-                      </text>
-                      <line x1={412} y1={342} x2={788} y2={342} stroke="rgba(255,255,255,0.1)" strokeWidth={0.8} />
-                      <text className="esi-sm-cad-save-esi-line" x={600} y={362} textAnchor="middle" fontSize={9.5} fontWeight={600} letterSpacing={2} fill="rgba(255,255,255,0.78)">
-                        Every save stacks on one clock — reopen anytime
-                      </text>
+                  <g className="esi-sm-cad-crash-meltdown" aria-hidden>
+                    <rect className="esi-sm-cad-crash-veil" x={128} y={78} width={944} height={444} fill="rgba(0,0,0,0.5)" stroke="none" />
+                    <g className="esi-sm-cad-crash-shimmer">
+                      {[0, 1, 2, 3, 4, 5].map((n) => (
+                        <rect
+                          key={`sh-${n}`}
+                          className="esi-sm-cad-crash-shimmer-row"
+                          x={140}
+                          y={110 + n * 58}
+                          width={922}
+                          height={4 + (n % 3) * 2}
+                          fill="rgba(255,255,255,0.07)"
+                          style={{ animationDelay: `${n * 0.14}s` }}
+                        />
+                      ))}
                     </g>
+                    <g className="esi-sm-cad-crash-faux-window">
+                      <rect
+                        x={354}
+                        y={118}
+                        width={492}
+                        height={302}
+                        rx={14}
+                        fill="rgba(22,22,26,0.96)"
+                        stroke="rgba(255,255,255,0.1)"
+                        strokeWidth={1.05}
+                      />
+                      <rect x={354} y={118} width={492} height={40} rx={14} fill="rgba(30,30,34,0.98)" stroke="none" />
+                      <circle cx={384} cy={138} r={8} fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.28)" strokeWidth={1} />
+                      <circle cx={410} cy={138} r={8} fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.26)" strokeWidth={1} />
+                      <circle cx={436} cy={138} r={8} fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.42)" strokeWidth={1} />
+                      <text x={456} y={142} textAnchor="start" fontSize={11} letterSpacing={2} fill="rgba(245,245,247,0.88)">
+                        CAD DESIGN SUITE
+                      </text>
+                      <text x={812} y={142} textAnchor="end" fontSize={9} letterSpacing={1} fill="rgba(255,255,255,0.42)">
+                        unsaved ●
+                      </text>
+                      <rect x={374} y={172} width={452} height={236} rx={8} fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.08)" strokeWidth={1} />
+                      <text
+                        x={600}
+                        y={258}
+                        textAnchor="middle"
+                        fontSize={22}
+                        fontWeight={700}
+                        letterSpacing={5}
+                        fill="rgba(252,252,254,0.94)"
+                        className="esi-sm-cad-crash-meltdown__title"
+                      >
+                        NOT RESPONDING
+                      </text>
+                      <text
+                        x={600}
+                        y={294}
+                        textAnchor="middle"
+                        fontSize={11.5}
+                        letterSpacing={1.6}
+                        fill="rgba(230,230,232,0.62)"
+                      >
+                        CAD KERNEL FROZE · WINDOWS IS WAITING · DATA AT RISK
+                      </text>
+                      <ellipse
+                        cx={600}
+                        cy={350}
+                        rx={118}
+                        ry={42}
+                        className="esi-sm-cad-crash-hung-spinner"
+                        stroke="rgba(255,255,255,0.16)"
+                        strokeWidth={4}
+                        strokeDasharray="68 92"
+                        strokeLinecap="round"
+                        fill="none"
+                      />
+                      <line x1={518} y1={322} x2={682} y2={382} stroke="rgba(255,255,255,0.18)" strokeWidth={1} strokeDasharray="4 6" />
+                    </g>
+                    <g transform="translate(892 278)">
+                      <g className="esi-sm-cad-crash-frustration">
+                        <circle cx={0} cy={0} r={38} fill="rgba(240,240,242,0.14)" stroke="rgba(255,255,255,0.22)" strokeWidth={1} />
+                        <ellipse cx={-14} cy={-6} rx={11} ry={10} fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.34)" strokeWidth={0.8} />
+                        <ellipse cx={14} cy={-6} rx={11} ry={10} fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.34)" strokeWidth={0.8} />
+                        <ellipse cx={-13} cy={-4} rx={4} ry={5} fill="rgba(28,28,30,0.85)" stroke="none" />
+                        <ellipse cx={15} cy={-4} rx={4} ry={5} fill="rgba(28,28,30,0.85)" stroke="none" />
+                        <path d="M -18 16 Q 0 4 18 16" fill="none" stroke="rgba(255,255,255,0.32)" strokeWidth={2} strokeLinecap="round" />
+                        <path d="M -16 18 Q -6 42 -4 74" stroke="rgba(255,255,255,0.52)" strokeWidth={2} fill="none" strokeLinecap="round" />
+                        <circle cx="-5" cy={78} r={6} stroke="rgba(255,255,255,0.35)" strokeWidth={1} fill="rgba(255,255,255,0.04)" strokeDasharray="3 8" />
+                        <path d="M 22 34 Q 32 76 58 118" stroke="rgba(255,255,255,0.5)" strokeWidth={2} fill="none" strokeLinecap="round" opacity={0.92} />
+                        <path d="M 24 118 Q 30 146 54 174" stroke="rgba(255,255,255,0.32)" strokeWidth={1.4} fill="none" strokeLinecap="round" />
+                        <text
+                          x={0}
+                          y={108}
+                          textAnchor="middle"
+                          transform="rotate(-8 0 108)"
+                          fontSize={9}
+                          letterSpacing={4}
+                          fill="rgba(235,235,238,0.78)"
+                        >
+                          !
+                        </text>
+                        <text x={0} y={186} textAnchor="middle" fontSize={10} letterSpacing={1.35} fill="rgba(210,210,212,0.75)">
+                          WHY NOW…?!
+                        </text>
+                      </g>
+                    </g>
+                  </g>
+                  <g className="esi-sm-cad-crash-recover" aria-hidden>
+                    <rect
+                      className="esi-sm-cad-crash-recover__ambient"
+                      x={326}
+                      y={386}
+                      width={548}
+                      height={168}
+                      rx={22}
+                      fill="rgba(255,255,255,0.04)"
+                      stroke="rgba(255,255,255,0.12)"
+                      strokeWidth={1.2}
+                    />
+                    <rect
+                      className="esi-sm-cad-crash-recover__surface"
+                      x={344}
+                      y={398}
+                      width={512}
+                      height={144}
+                      rx={16}
+                      fill="rgba(26,26,28,0.94)"
+                      stroke="rgba(255,255,255,0.16)"
+                      strokeWidth={1.35}
+                    />
+                    <circle
+                      className="esi-sm-cad-crash-recover__ping"
+                      cx={382}
+                      cy={434}
+                      r={11}
+                      fill="rgba(255,255,255,0.06)"
+                      stroke="rgba(255,255,255,0.5)"
+                      strokeWidth={1.15}
+                    />
+                    <text x={600} y={438} textAnchor="middle" fontSize={12.8} fontWeight={700} letterSpacing={4.4} fill="rgba(252,252,254,0.96)">
+                      CAD CRASHED ESI IS HERE
+                    </text>
+                    <text x={600} y={472} textAnchor="middle" fontSize={10.8} letterSpacing={2} fill="rgba(225,225,227,0.78)">
+                      CONNECTED · FRUSTRATION STOPS HERE
+                    </text>
+                    <text x={600} y={498} textAnchor="middle" fontSize={10} fontWeight={600} letterSpacing={1.15} fill="rgba(200,200,202,0.88)">
+                      Recover what you forgot to save pull it straight from ESI.
+                    </text>
+                    <text x={600} y={524} textAnchor="middle" fontSize={8.8} letterSpacing={1.15} fill="rgba(172,172,174,0.72)">
+                      OPEN ESI HISTORY · RESTORE LAST SESSION
+                    </text>
                   </g>
                 </svg>
               </SceneFrame>
               <SceneFrame i={6}>
-                <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg esi-landing__sm-svg--resume">
-                  <CadResumeScene />
+                <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg">
+                  <Car3D />
+                  <rect x="730" y="104" width="290" height="52" rx="26" fill="rgba(16,20,30,0.94)" stroke="rgba(176,214,255,0.4)" />
+                  <text x="875" y="136" textAnchor="middle" fontSize="11" fill="rgba(220,238,255,0.9)">
+                    ALEX · GRAPHIC UPDATE
+                  </text>
                 </svg>
               </SceneFrame>
-              <SceneFrame i={7} gate="merge">
-                <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg esi-landing__sm-svg--collab">
-                  <CadCollabGateScene />
-                </svg>
+              <SceneFrame i={7}>
+            <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg">
+              <rect x="118" y="112" width="420" height="340" rx="14" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.33)" strokeDasharray="6 5" />
+              <text x="328" y="172" textAnchor="middle" fontSize="14" letterSpacing="4" fill="rgba(255,255,255,0.9)">BRANCH</text>
+              <line x1="188" y1="242" x2="468" y2="242" stroke="rgba(255,255,255,0.36)" strokeDasharray="5 6" />
+              <line x1="188" y1="286" x2="468" y2="286" stroke="rgba(255,255,255,0.36)" strokeDasharray="5 6" />
+              <rect x="662" y="112" width="420" height="340" rx="14" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.45)" />
+              <text x="872" y="172" textAnchor="middle" fontSize="14" letterSpacing="4" fill="rgba(255,255,255,0.95)">MERGE</text>
+              <Car3D x={704} y={252} scale={0.46} />
+            </svg>
               </SceneFrame>
               <SceneFrame i={8}>
-            <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg esi-landing__sm-svg--outcome">
-              <CadMergeOutcomeScene />
+            <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg">
+              {mergeChoice === "branch" ? (
+                <>
+                  <Car3D x={100} y={220} scale={0.56} />
+                  <Car3D x={620} y={220} scale={0.56} yaw={0.46} />
+                </>
+              ) : (
+                <Car3D x={170} y={178} scale={0.88} yaw={0.46} />
+              )}
             </svg>
               </SceneFrame>
               <SceneFrame i={9}>
@@ -2484,50 +2298,46 @@ export function LandingScrollMachineRebuilt() {
             </svg>
               </SceneFrame>
               <SceneFrame i={10}>
-                <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg esi-landing__sm-svg--client">
-                  <ClientMessageScene />
-                </svg>
+            <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg">
+              <Car3D x={212} y={210} scale={0.8} yaw={0.4} />
+              <text x="600" y="132" textAnchor="middle" fontSize="12" letterSpacing="3" fill="rgba(255,255,255,0.84)">
+                CLIENT REQUESTS A PIVOT
+              </text>
+            </svg>
               </SceneFrame>
               <SceneFrame i={11}>
-                <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg esi-landing__sm-svg--rewind">
-                  <ClientRewindScene />
-                </svg>
+            <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg">
+              <text x="600" y="218" textAnchor="middle" fontSize="13" letterSpacing="4" fill="rgba(255,255,255,0.92)">
+                RESTART FROM v06 OR STAY ON v12
+              </text>
+              <text x="600" y="246" textAnchor="middle" fontSize="10" letterSpacing="3" fill="rgba(255,255,255,0.46)">
+                IF YOU DO NOTHING, IT AUTO-SELECTS IN 2.6s
+              </text>
+            </svg>
               </SceneFrame>
-              <SceneFrame i={12} gate="pm">
-                <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg esi-landing__sm-svg--pm-gate">
-                  <CadStageGridSvg />
-                </svg>
+              <SceneFrame i={12}>
+            <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg">
+              {pmChoice === "continue" ? <Car3D x={170} y={184} scale={0.9} yaw={0.47} /> : <Car3D x={220} y={196} scale={0.86} yaw={0.36} />}
+            </svg>
               </SceneFrame>
               <SceneFrame i={13}>
-                <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg">
-                  {pmChoice === "continue" ? <Car3D x={170} y={184} scale={0.9} yaw={0.47} /> : <Car3D x={220} y={196} scale={0.86} yaw={0.36} />}
-                </svg>
-              </SceneFrame>
-              <SceneFrame i={14}>
-                <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg esi-landing__sm-svg--hero">
-                  <g className="esi-sm-hero-car" aria-hidden>
-                    <Car3D x={200} y={148} scale={0.88} yaw={0.48} />
-                  </g>
-                  <text className="esi-sm-hero-tag" x="600" y="532" textAnchor="middle" fontSize="12" letterSpacing="4">
-                    ONE TIMELINE · EVERY VERSION ACCOUNTED FOR
-                  </text>
-                </svg>
+            <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg">
+              <rect x="110" y="52" width="980" height="496" rx="24" fill="rgba(10,12,18,0.76)" stroke="rgba(255,255,255,0.18)" />
+              <Car3D x={200} y={148} scale={0.88} yaw={0.48} />
+              <text x="600" y="532" textAnchor="middle" fontSize="12" letterSpacing="4" fill="rgba(255,255,255,0.52)">
+                ONE TIMELINE · MARKETING READY
+              </text>
+            </svg>
               </SceneFrame>
             </>
           )}
         </div>
 
         {PANELS.map((panel) => (
-          <article
-            key={panel.tag}
-            data-phase={panel.phase}
-            className={`esi-landing__sm-panel esi-landing__sm-panel--${panel.pos}`}
-            style={{ opacity: panelOpacityVar(panel.phase) } as CSSProperties}
-          >
+          <article key={panel.tag} className={`esi-landing__sm-panel esi-landing__sm-panel--${panel.pos}`} style={{ opacity: `var(--esi-sm-p${panel.phase})` } as CSSProperties}>
             <p className="esi-landing__sm-panel-tag">{panel.tag}</p>
             <p className="esi-landing__sm-panel-body">
-              <strong>{panel.title}</strong>
-              {panel.text ? <> {panel.text}</> : null}
+              <strong>{panel.title}</strong> {panel.text}
             </p>
           </article>
         ))}
@@ -2535,30 +2345,15 @@ export function LandingScrollMachineRebuilt() {
         <div className="esi-landing__sm-choice-dock esi-landing__sm-choice-dock--merge" style={{ pointerEvents: mergeChoice ? "none" : "auto" } as CSSProperties}>
           {!mergeChoice && (
             <>
-              <div className="esi-landing__sm-merge-countdown" aria-hidden>
-                <span className="esi-landing__sm-merge-countdown-fill" />
-              </div>
-              <p className="esi-landing__sm-choice-hint esi-landing__sm-choice-hint--merge">
-                Alex updated the file — <strong>keep both copies</strong> or <strong>combine into one save</strong>
-              </p>
-              <div className="esi-landing__sm-choice-row esi-landing__sm-choice-row--merge">
-                <button
-                  type="button"
-                  className="esi-landing__sm-choice-btn esi-landing__sm-choice-btn--branch esi-landing__sm-choice-btn--merge-branch"
-                  onClick={() => onMergePick("branch")}
-                >
-                  <span className="esi-landing__sm-choice-btn-pill">2 copies</span>
-                  <span className="esi-landing__sm-choice-btn-k">Keep both</span>
-                  <span className="esi-landing__sm-choice-btn-sub">Your door and Alex&apos;s roof stay separate.</span>
+              <p className="esi-landing__sm-choice-hint">Choose now, or we auto-merge in 2.6s</p>
+              <div className="esi-landing__sm-choice-row">
+                <button type="button" className="esi-landing__sm-choice-btn esi-landing__sm-choice-btn--branch" onClick={() => onMergePick("branch")}>
+                  <span className="esi-landing__sm-choice-btn-k">Branch</span>
+                  <span className="esi-landing__sm-choice-btn-sub">Keep a parallel line you own.</span>
                 </button>
-                <button
-                  type="button"
-                  className="esi-landing__sm-choice-btn esi-landing__sm-choice-btn--merge esi-landing__sm-choice-btn--merge-fold"
-                  onClick={() => onMergePick("merge")}
-                >
-                  <span className="esi-landing__sm-choice-btn-pill">1 save</span>
-                  <span className="esi-landing__sm-choice-btn-k">Combine</span>
-                  <span className="esi-landing__sm-choice-btn-sub">One file with door and roof together.</span>
+                <button type="button" className="esi-landing__sm-choice-btn esi-landing__sm-choice-btn--merge" onClick={() => onMergePick("merge")}>
+                  <span className="esi-landing__sm-choice-btn-k">Merge</span>
+                  <span className="esi-landing__sm-choice-btn-sub">Fold both updates into one line.</span>
                 </button>
               </div>
             </>
@@ -2568,30 +2363,15 @@ export function LandingScrollMachineRebuilt() {
         <div className="esi-landing__sm-choice-dock esi-landing__sm-choice-dock--pm" style={{ pointerEvents: mergeChoice && !pmChoice ? "auto" : "none" } as CSSProperties}>
           {mergeChoice && !pmChoice && (
             <>
-              <div className="esi-landing__sm-pm-countdown" aria-hidden>
-                <span className="esi-landing__sm-pm-countdown-fill" />
-              </div>
-              <p className="esi-landing__sm-choice-hint esi-landing__sm-choice-hint--pm">
-                <strong>v06</strong> or <strong>v12</strong> — tap below
-              </p>
-              <div className="esi-landing__sm-choice-row esi-landing__sm-choice-row--pm">
-                <button
-                  type="button"
-                  className="esi-landing__sm-choice-btn esi-landing__sm-choice-btn--branch esi-landing__sm-choice-btn--pm-restart"
-                  onClick={() => onPmPick("restart")}
-                >
-                  <span className="esi-landing__sm-choice-btn-pill">v06</span>
+              <p className="esi-landing__sm-choice-hint">Choose now, or we auto-restart in 2.6s</p>
+              <div className="esi-landing__sm-choice-row">
+                <button type="button" className="esi-landing__sm-choice-btn esi-landing__sm-choice-btn--branch" onClick={() => onPmPick("restart")}>
                   <span className="esi-landing__sm-choice-btn-k">Restart from v06</span>
-                  <span className="esi-landing__sm-choice-btn-sub">Anchor memory at the stable line.</span>
+                  <span className="esi-landing__sm-choice-btn-sub">Re-open from the stable anchor.</span>
                 </button>
-                <button
-                  type="button"
-                  className="esi-landing__sm-choice-btn esi-landing__sm-choice-btn--merge esi-landing__sm-choice-btn--pm-stay"
-                  onClick={() => onPmPick("continue")}
-                >
-                  <span className="esi-landing__sm-choice-btn-pill">v12</span>
+                <button type="button" className="esi-landing__sm-choice-btn esi-landing__sm-choice-btn--merge" onClick={() => onPmPick("continue")}>
                   <span className="esi-landing__sm-choice-btn-k">Stay on v12</span>
-                  <span className="esi-landing__sm-choice-btn-sub">Keep the ship line · branch later.</span>
+                  <span className="esi-landing__sm-choice-btn-sub">Keep ship line and branch later.</span>
                 </button>
               </div>
             </>
@@ -2628,7 +2408,7 @@ export function LandingScrollMachineRebuilt() {
           {RAIL_DOTS.map((d) => (
             <div
               key={d.id}
-              className={`esi-landing__sm-rail-dot${d.id === "v06" || d.id === "v12" ? " esi-landing__sm-rail-dot--pm-choice" : ""}`}
+              className="esi-landing__sm-rail-dot"
               style={{
                 left: `${d.pos * 100}%`,
                 ["--dot-pos" as string]: d.pos.toFixed(3),

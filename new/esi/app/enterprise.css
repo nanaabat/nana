@@ -1,0 +1,345 @@
+/* Enterprise Careers-inspired dark storytelling surface */
+
+.esi-enterprise-page {
+  background: #000000;
+  color: #f5f5f7;
+}
+
+.esi-enterprise-page__header {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.92);
+  backdrop-filter: saturate(180%) blur(16px);
+}
+
+.esi-enterprise-page__header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 76rem;
+  margin-inline: auto;
+  padding: 0.85rem clamp(1.5rem, 5vw, 2.5rem);
+}
+
+.esi-enterprise-page__logo {
+  display: inline-flex;
+  border-radius: 6px;
+  outline: none;
+}
+
+.esi-enterprise-page__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem 1.1rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: rgba(245, 245, 247, 0.65);
+}
+
+.esi-enterprise-page__nav a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.esi-enterprise-page__nav a:hover {
+  color: #f5f5f7;
+}
+
+.esi-enterprise-page__main {
+  padding: clamp(3rem, 8vw, 5.5rem) clamp(1.5rem, 5vw, 2.5rem) 4rem;
+  max-width: 76rem;
+  margin-inline: auto;
+}
+
+/* Hero copy left, visual right */
+
+.esi-enterprise-hero-grid {
+  display: grid;
+  gap: clamp(2rem, 5vw, 3rem);
+  align-items: center;
+  margin-bottom: clamp(3.5rem, 9vw, 6rem);
+}
+
+@media (min-width: 900px) {
+  .esi-enterprise-hero-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: 3rem;
+  }
+}
+
+.esi-enterprise-hero-grid__line {
+  margin: 0;
+  max-width: 28rem;
+  font-size: clamp(1.5rem, 2.8vw, 2rem);
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+  color: #f5f5f7;
+}
+
+.esi-enterprise-hero-grid__body {
+  margin: 1.1rem 0 0;
+  max-width: 32rem;
+  font-size: clamp(0.95rem, 1.6vw, 1.05rem);
+  line-height: 1.55;
+  color: rgba(245, 245, 247, 0.78);
+}
+
+.esi-enterprise-hero-grid__invite {
+  margin: 1.35rem 0 0;
+  max-width: 32rem;
+  font-size: 1rem;
+  font-weight: 500;
+  color: #f5f5f7;
+}
+
+.esi-enterprise-hero-grid__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 1.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #f5f5f7;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(245, 245, 247, 0.35);
+  padding-bottom: 0.1rem;
+}
+
+.esi-enterprise-hero-grid__cta:hover {
+  border-bottom-color: #f5f5f7;
+}
+
+.esi-enterprise-hero-grid__visual-frame {
+  position: relative;
+  overflow: hidden;
+  min-height: clamp(220px, 36vw, 360px);
+  border-radius: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 1.5rem 1.35rem;
+}
+
+.esi-enterprise-hero-grid__visual-text,
+.esi-enterprise-hero-grid__visual-caption {
+  margin: 0;
+  max-width: 22rem;
+  font-size: clamp(1.05rem, 2vw, 1.25rem);
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: -0.02em;
+  color: #1d1d1f;
+}
+
+.esi-enterprise-hero-grid__visual-text.is-live {
+  animation: esi-enterprise-card-text-in 0.55s ease both;
+}
+
+@keyframes esi-enterprise-card-text-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.35rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esi-enterprise-hero-grid__visual-text.is-live {
+    animation: none !important;
+  }
+}
+
+/* Story chapters */
+
+.esi-enterprise-story {
+  margin-bottom: clamp(3.5rem, 9vw, 6rem);
+  max-width: 46rem;
+}
+
+.esi-enterprise-story__title {
+  margin: 0 0 1.75rem;
+  font-size: clamp(1.25rem, 2.2vw, 1.5rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.esi-enterprise-story__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.esi-enterprise-story__item {
+  display: grid;
+  gap: 0.65rem 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .esi-enterprise-story__item {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.esi-enterprise-story__index {
+  font-family: var(--esi-font-mono, ui-monospace, monospace);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  color: rgba(245, 245, 247, 0.4);
+  padding-top: 0.2rem;
+}
+
+.esi-enterprise-story__item-title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.esi-enterprise-story__item-body {
+  margin: 0.45rem 0 0;
+  font-size: 0.98rem;
+  line-height: 1.6;
+  color: rgba(245, 245, 247, 0.78);
+}
+
+/* Pillars careers role-row rhythm */
+
+.esi-enterprise-pillars {
+  margin-bottom: clamp(3.5rem, 9vw, 6rem);
+}
+
+.esi-enterprise-pillars__title {
+  margin: 0 0 1.25rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.esi-enterprise-pillars__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.esi-enterprise-pillar-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: 1.25rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.esi-enterprise-pillar-row__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+  max-width: 40rem;
+}
+
+.esi-enterprise-pillar-row__title {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.esi-enterprise-pillar-row__body {
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: rgba(245, 245, 247, 0.65);
+}
+
+.esi-enterprise-pillar-row__link {
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #f5f5f7;
+  text-decoration: none;
+  white-space: nowrap;
+  border-bottom: 1px solid rgba(245, 245, 247, 0.3);
+  padding-bottom: 0.05rem;
+}
+
+.esi-enterprise-pillar-row__link:hover {
+  border-bottom-color: #f5f5f7;
+}
+
+@media (max-width: 640px) {
+  .esi-enterprise-pillar-row {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+}
+
+/* Closing invite */
+
+.esi-enterprise-close {
+  max-width: 36rem;
+  padding-top: 0.5rem;
+}
+
+.esi-enterprise-close__title {
+  margin: 0;
+  font-size: clamp(1.35rem, 2.4vw, 1.65rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.esi-enterprise-close__body {
+  margin: 1rem 0 0;
+  font-size: 1rem;
+  line-height: 1.55;
+  color: rgba(245, 245, 247, 0.78);
+}
+
+.esi-enterprise-close__ctas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.35rem;
+  margin-top: 1.5rem;
+}
+
+.esi-enterprise-close__cta {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.55rem 1.1rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #f5f5f7;
+  color: #000000;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.esi-enterprise-close__cta:hover {
+  background: #ffffff;
+}
+
+.esi-enterprise-close__cta-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #f5f5f7;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(245, 245, 247, 0.3);
+  padding-bottom: 0.05rem;
+}
+
+.esi-enterprise-close__cta-ghost:hover {
+  border-bottom-color: #f5f5f7;
+}

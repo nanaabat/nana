@@ -1,31 +1,89 @@
-import { getPublicProfileByHandle } from "@/lib/db/profiles";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
+import { assertPublicIntakeRateLimit } from "@/lib/api/public-intake-rate-limit";
+import {
+  getProfileByHandle,
+  listPublicMomentsForUser,
+  listPublicProjectsForUser,
+  toProfileApiResponse,
+} from "@/lib/db/profiles";
+import { emptySocialCounts, getSocialCountsForUser } from "@/lib/db/social-edges";
+import {
+  filterPublicMoments,
+  filterPublicProfileFields,
+  publicPayloadLeaksPrivate,
+} from "@/lib/social/public-profile-filter";
 
 type RouteContext = { params: Promise<{ handle: string }> };
 
 export async function GET(request: Request, context: RouteContext) {
+  if (
+    !assertPublicIntakeRateLimit({
+      request,
+      kind: "public-profile",
+      ipMaxPerMinute: 90,
+    })
+  ) {
+    return jsonError(request, 429, {
+      code: "rate_limited",
+      message: "Too many requests",
+    });
+  }
+
   const { handle } = await context.params;
+  if (!handle?.trim()) {
+    return jsonError(request, 400, { code: "handle_required", message: "Handle required" });
+  }
 
   try {
-    const payload = await getPublicProfileByHandle(handle);
-    if (!payload) {
-      return jsonError(request, 404, { code: "profile_not_found", message: "Profile not found" });
+    const row = await getProfileByHandle(handle);
+    if (!row) {
+      return jsonError(request, 404, { code: "not_found", message: "Profile not found" });
     }
 
-    return jsonOk(request, {
-      profile: {
-        handle: payload.profile.handle,
-        displayName: payload.profile.displayName,
-        bio: payload.profile.bio,
-        tagline: payload.profile.tagline,
-        avatarUrl: payload.profile.avatarUrl ?? undefined,
+    const [moments, publicProjects, socialCounts] = await Promise.all([
+      listPublicMomentsForUser(row.user_id),
+      listPublicProjectsForUser(row.user_id),
+      getSocialCountsForUser(row.user_id).catch(() => emptySocialCounts()),
+    ]);
+
+    // Never return owner-only vault / studio fields on this public route.
+    const profile = filterPublicProfileFields(
+      toProfileApiResponse(row).public as unknown as Record<string, unknown>,
+    );
+    const publicMoments = filterPublicMoments(
+      moments as unknown as Array<Record<string, unknown>>,
+    );
+
+    const payload = {
+      profile,
+      moments: publicMoments,
+      publicProjects,
+      socialCounts,
+      socialLists: {
+        friends: "counts_only" as const,
+        haters: "counts_only" as const,
+        lovers: "counts_only" as const,
+        followers: "usernames_allowed_no_kind" as const,
+        following: "usernames_allowed" as const,
+        saved: "owner_only" as const,
+        messages: "owner_only" as const,
       },
-      moments: payload.moments,
-      publicProjects: payload.publicProjects,
-      publicUrl: `/u/${payload.profile.handle}`,
-    });
+    };
+
+    const leaks = publicPayloadLeaksPrivate(payload);
+    if (leaks.length > 0) {
+      console.error("[public/profile] blocked private leak keys", leaks);
+      return jsonError(request, 500, {
+        code: "public_profile_sanitized",
+        message: "Could not load profile",
+      });
+    }
+
+    return jsonOk(request, payload);
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Failed to load public profile";
-    return jsonError(request, 500, { code: "public_profile_failed", message });
+    return jsonError(request, 503, {
+      code: "public_profile_failed",
+      message: e instanceof Error ? e.message : "Could not load profile",
+    });
   }
 }

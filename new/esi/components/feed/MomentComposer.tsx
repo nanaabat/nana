@@ -57,7 +57,7 @@ export function MomentComposer({ visibility, projects, onPost }: MomentComposerP
         placeholder={
           visibility === "public"
             ? "What are you building right now? Add a photo or clip of you in the work."
-            : "Notes, setup shots, or vault progress — only you see this."
+            : "Notes, setup shots, or vault progress only you see this."
         }
         value={caption}
         onChange={(e) => setCaption(e.target.value)}

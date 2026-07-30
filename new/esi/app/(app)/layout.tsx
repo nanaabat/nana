@@ -1,10 +1,26 @@
 import { redirect } from "next/navigation";
+import type { Metadata } from "next";
 import "../workspace.css";
+import "../beta-lounge.css";
+import "../beta-lounge-slack.css";
 import { AppLayoutClient } from "@/components/layout/AppLayoutClient";
+import { redirectToAuth } from "@/lib/auth/redirect-to-auth";
+import { requestedAppPath } from "@/lib/auth/login-redirect";
 import { getCurrentUser } from "@/lib/auth/session";
-import { planLabels } from "@/lib/constants/plans";
+import { isCurrentUserAdmin } from "@/lib/auth/require-admin";
+import { canAccessBetaHub } from "@/lib/beta/hub-access";
+import { getBetaMembershipForUser } from "@/lib/beta/membership";
 import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
-import type { PlanSlug } from "@/types/user";
+import packageJson from "../../package.json";
+
+export const metadata: Metadata = {
+  robots: {
+    index: false,
+    follow: false,
+    nocache: true,
+    googleBot: { index: false, follow: false, noimageindex: true },
+  },
+};
 
 /**
  * Logged-in app layout. Uses real session when Supabase configured; demo user otherwise.
@@ -25,19 +41,52 @@ export default async function AppLayout({
   }
 
   if (configured && !user) {
-    redirect("/login?redirect=/studio");
+    await redirectToAuth(await requestedAppPath());
   }
 
   const displayName =
     user?.user_metadata?.name ?? user?.user_metadata?.full_name ?? user?.email ?? "User";
   const email = user?.email ?? "demo@esi.design";
-  const plan: PlanSlug = "free"; // TODO: from user metadata or billing table
+
+  let membership = {
+    is_beta_engineer: false,
+    is_staff: false,
+    plan_label: "Free",
+    subscription_status: null as string | null,
+  };
+  let isAdmin = false;
+
+  if (user) {
+    try {
+      membership = await getBetaMembershipForUser(user.id, user.email);
+      isAdmin = await isCurrentUserAdmin();
+    } catch {
+      // Keep shell usable when billing/admin tables are mid-migration on test.
+    }
+  }
+
+  const planLabel = membership.plan_label;
+  const isBetaEngineer = membership.is_beta_engineer;
+
+  let showBetaHub = isBetaEngineer || isAdmin;
+  if (user) {
+    try {
+      const hub = await canAccessBetaHub({ userId: user.id, email: user.email });
+      showBetaHub = hub.ok;
+    } catch {
+      // Keep membership-based rail when hub-access helpers fail mid-migration.
+    }
+  }
 
   return (
     <AppLayoutClient
       userDisplayName={displayName}
       userEmail={email}
-      planLabel={planLabels[plan]}
+      planLabel={planLabel}
+      appVersion={packageJson.version}
+      isAdmin={isAdmin}
+      isBetaEngineer={isBetaEngineer}
+      showBetaHub={showBetaHub}
     >
       {children}
     </AppLayoutClient>

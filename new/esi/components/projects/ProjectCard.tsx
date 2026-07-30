@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { formatRelativeTime, formatBytes } from "@/lib/utils/format";
+import { GOS_VAULT_COPY } from "@/lib/copy/gos-vault";
+import { VaultMembershipIcon } from "@/components/projects/VaultMembershipIcon";
 import type { ProjectWithMeta } from "@/types/project";
 
 interface ProjectCardProps {
@@ -15,6 +17,10 @@ export function ProjectCard({ project }: ProjectCardProps) {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const role = String(project.membership_role || "owner").trim() || "owner";
+  const isOwner = role === "owner";
+  const isShared = !isOwner;
+  const ownerSlug = String(project.owner_slug || "").trim();
 
   useEffect(() => {
     setMounted(true);
@@ -26,7 +32,11 @@ export function ProjectCard({ project }: ProjectCardProps) {
       : "Recently"
     : "No activity yet";
   const stateLabel =
-    project.state_count === 1 ? "1 state" : `${project.state_count} states`;
+    project.state_count === 0
+      ? GOS_VAULT_COPY.cardReadyMeta
+      : project.state_count === 1
+        ? "1 state"
+        : `${project.state_count} states`;
 
   const handleDelete = useCallback(
     async (e: React.MouseEvent) => {
@@ -59,28 +69,41 @@ export function ProjectCard({ project }: ProjectCardProps) {
     <div className="esi-project-card relative">
       <Link href={`/projects/${project.id}`} className="block">
         <Card className="esi-project-card__inner hover:border-[var(--esi-accent)]/50 transition">
-          <h3 className="esi-project-card__title truncate font-medium text-[var(--esi-text)] pr-14">
-            {project.title}
-          </h3>
-          <p className="esi-project-card__meta mt-1 text-sm text-[var(--esi-text-muted)]">
-            Updated {lastActivity} · {stateLabel}
-          </p>
-          {project.storage_bytes > 0 && (
-            <p className="esi-project-card__storage mt-1 text-xs text-[var(--esi-text-muted)]">
-              {formatBytes(project.storage_bytes)}
-            </p>
-          )}
+          <div className="flex items-start gap-2">
+            <VaultMembershipIcon shared={isShared} className="mt-0.5" />
+            <div className="min-w-0 flex-1">
+              <h3
+                className={`esi-project-card__title truncate font-medium text-[var(--esi-text)] ${
+                  isOwner ? "pr-10" : ""
+                }`}
+              >
+                {project.title}
+              </h3>
+              <p className="esi-project-card__meta mt-1 text-sm text-[var(--esi-text-muted)]">
+                Updated {lastActivity} · {stateLabel}
+                {isShared && role ? ` · ${role}` : ""}
+                {isShared && ownerSlug ? ` · @${ownerSlug}` : ""}
+              </p>
+              {project.storage_bytes > 0 && (
+                <p className="esi-project-card__storage mt-1 text-xs text-[var(--esi-text-muted)]">
+                  {formatBytes(project.storage_bytes)}
+                </p>
+              )}
+            </div>
+          </div>
         </Card>
       </Link>
-      <button
-        type="button"
-        className="absolute right-3 top-3 rounded-md border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-2 py-1 text-[11px] font-medium text-[var(--esi-text-muted)] hover:border-[var(--esi-error)]/50 hover:text-[var(--esi-error)] disabled:opacity-50"
-        onClick={handleDelete}
-        disabled={deleting}
-        title="Delete vault"
-      >
-        {deleting ? "…" : "Delete"}
-      </button>
+      {isOwner ? (
+        <button
+          type="button"
+          className="absolute right-3 top-3 rounded-md border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-2 py-1 text-[11px] font-medium text-[var(--esi-text-muted)] hover:border-[var(--esi-error)]/50 hover:text-[var(--esi-error)] disabled:opacity-50"
+          onClick={handleDelete}
+          disabled={deleting}
+          title="Delete vault"
+        >
+          {deleting ? "…" : "Delete"}
+        </button>
+      ) : null}
     </div>
   );
 }
