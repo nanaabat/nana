@@ -5187,10 +5187,26 @@
         border-radius: 5px;
         cursor: pointer;
         transition: color 0.15s ease, background 0.15s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
       }
       .composer-action-text:hover {
         color: #ececf0;
         background: rgba(255, 255, 255, 0.07);
+      }
+      .composer-action-text .esi-icon,
+      .btn-ghost .esi-icon,
+      .btn-fork-create .esi-icon,
+      .btn-clone-vault .esi-icon,
+      .btn-primary .esi-icon {
+        flex-shrink: 0;
+        display: block;
+      }
+      .esi-icon-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
       }
       .composer-action-review {
         border: none;
@@ -10063,9 +10079,17 @@
         cursor: pointer;
         font-family: inherit;
         font-size: 13px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
       }
       .vault-fork-modal .btn-fork-create:hover {
         filter: brightness(1.08);
+      }
+      .vault-fork-modal .btn-ghost.esi-icon-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
       }
 
       .vault-clone-modal .vault-clone-list {
@@ -10112,6 +10136,9 @@
         flex-shrink: 0;
         padding: 8px 14px;
         border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
       }
       .vault-watch-custom-modal .vault-watch-event-list {
         margin: 12px 0 0;
@@ -13050,7 +13077,7 @@
                       <button type="button" class="composer-action-text" id="btnComposerKeepAll" title="Keep draft on this tab">Keep All</button>
                       <button type="button" class="composer-action-text" id="btnGosSeal" title="GOS Seal: store this CAD sheet as pieces (exact restore later). Monthly sub; no beta code.">GOS Seal</button>
                       <button type="button" class="composer-action-text" id="btnGosPull" title="GOS Pull: download the exact last sealed sheet into the linked folder">GOS Pull</button>
-                      <button type="button" class="composer-action-text" id="btnGosZip" title="GOS Zip: same-sheet rejoin. Apply merge in CAD first, then Seal the merged file onto main.">GOS Zip</button>
+                      <button type="button" class="composer-action-text" id="btnGosZip" title="GOS Zip: same-sheet rejoin. Apply merge in CAD first, then Seal the merged file onto main."><svg class="esi-icon esi-icon--zip" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 4v7.5L12 15l4-3.5V4" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M8 7.5h3.5M12.5 7.5H16M8.75 10.5H11.5M12.5 10.5h2.75" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" fill="none"/><path d="M12 15v5" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" fill="none"/><circle cx="12" cy="20.25" r="1.35" stroke="currentColor" stroke-width="1.55" fill="none"/></svg><span>Zip</span></button>
                       <button type="button" class="composer-action-text" id="btnCloneVault" title="Clone vault: pick an empty folder, download tip sheets, write .ooo anchors">Clone vault</button>
                       <button type="button" class="composer-action-text" id="btnConnectFolder" title="Connect folder: attach existing design folder to this vault (gos init; keep files)">Connect folder</button>
                       <button type="button" class="composer-action-text" id="btnOpenVaultFolder" title="Open vault folder: use a folder already cloned for this vault on this PC">Open vault folder</button>
@@ -16211,8 +16238,8 @@
         </p>
         <div class="vault-fork-actions">
           <button type="button" class="btn-ghost" id="vaultForkCancelBtn">Cancel</button>
-          <button type="button" class="btn-ghost" id="vaultForkZipBtn" disabled title="Zip rejoins to the parent later">Zip</button>
-          <button type="button" class="btn-fork-create" id="vaultForkSubmitBtn">Fork</button>
+          <button type="button" class="btn-ghost esi-icon-btn" id="vaultForkZipBtn" disabled title="Zip rejoins to the parent later"><svg class="esi-icon esi-icon--zip" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 4v7.5L12 15l4-3.5V4" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M8 7.5h3.5M12.5 7.5H16M8.75 10.5H11.5M12.5 10.5h2.75" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" fill="none"/><path d="M12 15v5" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" fill="none"/><circle cx="12" cy="20.25" r="1.35" stroke="currentColor" stroke-width="1.55" fill="none"/></svg><span>Zip</span></button>
+          <button type="button" class="btn-fork-create" id="vaultForkSubmitBtn"><svg class="esi-icon esi-icon--fork" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="6" cy="6" r="2.25" stroke="currentColor" stroke-width="1.55" fill="none"/><circle cx="18" cy="6" r="2.25" stroke="currentColor" stroke-width="1.55" fill="none"/><circle cx="6" cy="18" r="2.25" stroke="currentColor" stroke-width="1.55" fill="none"/><path d="M6 8.25v7.5M18 8.25v1.5A5.25 5.25 0 0 1 12.75 15H6" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span>Fork</span></button>
         </div>
       </div>
     </div>
@@ -16271,6 +16298,7 @@
     <script src="./desktop-help.js"></script>
     <script src="./gos-client.js"></script>
     <script src="./session-renewal.js"></script>
+    <script src="./icons-fork-zip.js"></script>
     <script src="./renderer.js"></script>
   </body>
 </html>
