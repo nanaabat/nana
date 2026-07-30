@@ -16,7 +16,18 @@ const KINDS: { id: Ii1MediaKind; label: string }[] = [
   { id: "pdf", label: "PDF" },
 ];
 
-type StepDraft = { id: string; label: string };
+type EarlierStep = {
+  id: string;
+  label: string;
+  file: File | null;
+  previewUrl: string | null;
+};
+
+let stepSeq = 0;
+function nextStepId(): string {
+  stepSeq += 1;
+  return `earlier-${stepSeq}`;
+}
 
 export function Ii1CreatePost() {
   const router = useRouter();
@@ -26,14 +37,7 @@ export function Ii1CreatePost() {
   const [file, setFile] = useState<File | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [steps, setSteps] = useState<StepDraft[]>([
-    { id: "s1", label: "SKETCH" },
-    { id: "s2", label: "BUILD" },
-    { id: "s3", label: "COMPLETE" },
-  ]);
-  const [btsNote, setBtsNote] = useState(
-    "Stamps are saved with the post. Face media inherits your main design until you add BTS variants.",
-  );
+  const [earlierSteps, setEarlierSteps] = useState<EarlierStep[]>([]);
   const [posted, setPosted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
@@ -51,11 +55,35 @@ export function Ii1CreatePost() {
     });
   }
 
-  function addStep() {
-    setSteps((prev) => [
+  function addEarlierStep() {
+    setEarlierSteps((prev) => [
       ...prev,
-      { id: `s${prev.length + 1}`, label: `STEP ${prev.length + 1}` },
+      { id: nextStepId(), label: "", file: null, previewUrl: null },
     ]);
+  }
+
+  function removeEarlierStep(id: string) {
+    setEarlierSteps((prev) => {
+      const target = prev.find((s) => s.id === id);
+      if (target?.previewUrl) URL.revokeObjectURL(target.previewUrl);
+      return prev.filter((s) => s.id !== id);
+    });
+  }
+
+  function setEarlierStepLabel(id: string, label: string) {
+    setEarlierSteps((prev) => prev.map((s) => (s.id === id ? { ...s, label } : s)));
+  }
+
+  function setEarlierStepFile(id: string, nextFile: File | null) {
+    if (!nextFile) return;
+    const url = URL.createObjectURL(nextFile);
+    setEarlierSteps((prev) =>
+      prev.map((s) => {
+        if (s.id !== id) return s;
+        if (s.previewUrl) URL.revokeObjectURL(s.previewUrl);
+        return { ...s, file: nextFile, previewUrl: url };
+      }),
+    );
   }
 
   async function publish() {
@@ -64,6 +92,14 @@ export function Ii1CreatePost() {
       setError("Caption is required");
       return;
     }
+    const incompleteStep = earlierSteps.find(
+      (s) => (s.label.trim() && !s.file) || (!s.label.trim() && s.file),
+    );
+    if (incompleteStep) {
+      setError("Each earlier step needs both a photo and a label");
+      return;
+    }
+
     setPublishing(true);
     setError(null);
     try {
@@ -72,11 +108,17 @@ export function Ii1CreatePost() {
       form.set("visibility", "public");
       form.set("kind", "media");
       if (file) form.set("file", file);
-      const process = steps
-        .map((s) => ({ label: s.label.trim() }))
-        .filter((s) => s.label.length > 0);
-      if (process.length > 0) {
-        form.set("process", JSON.stringify(process));
+
+      const validSteps = earlierSteps.filter((s) => s.file && s.label.trim());
+      if (validSteps.length > 0) {
+        const drafts = [
+          ...validSteps.map((s) => ({ label: s.label.trim() })),
+          { label: "COMPLETE" },
+        ];
+        form.set("process", JSON.stringify(drafts));
+        validSteps.forEach((s, i) => {
+          if (s.file) form.set(`process_file_${i}`, s.file);
+        });
       }
 
       const res = await fetch("/api/moments", {
@@ -112,8 +154,8 @@ export function Ii1CreatePost() {
       <header className="ii1-create__head">
         <h1 className="ii1-create__title">New post</h1>
         <p className="ii1-create__lede">
-          Pick aspect, drop the finished design, then line up process stamps. BTS options attach to
-          each timestamp.
+          Pick aspect, drop the finished design, then optionally add earlier steps for the
+          process rail. A single photo posts with no process shown.
         </p>
       </header>
 
@@ -193,38 +235,52 @@ export function Ii1CreatePost() {
 
           <div className="ii1-create__process">
             <div className="ii1-create__process-head">
-              <p>Process stamps</p>
-              <button type="button" className="ii1-create__link" onClick={addStep}>
-                Add stamp
+              <p>Process (optional)</p>
+              <button type="button" className="ii1-create__link" onClick={addEarlierStep}>
+                Add earlier step
               </button>
             </div>
-            <ol className="ii1-create__stamps">
-              {steps.map((s, i) => (
-                <li key={s.id}>
-                  <span>{String(i + 1).padStart(2, "0")}</span>
-                  <input
-                    value={s.label}
-                    onChange={(e) =>
-                      setSteps((prev) =>
-                        prev.map((x) => (x.id === s.id ? { ...x, label: e.target.value } : x)),
-                      )
-                    }
-                  />
-                </li>
-              ))}
-            </ol>
-            <p className="ii1-create__hint">{btsNote}</p>
-            <button
-              type="button"
-              className="ii1-create__link"
-              onClick={() =>
-                setBtsNote(
-                  "Stamps save with this post. Extra BTS media per stamp can be added when you upload variants (face inherits your main design).",
-                )
-              }
-            >
-              About BTS options
-            </button>
+            {earlierSteps.length === 0 ? (
+              <p className="ii1-create__hint">
+                This post starts with no process stamps. Add an earlier step with its own photo
+                if you want people to scrub back to what came before the design above.
+              </p>
+            ) : (
+              <ol className="ii1-create__stamps ii1-create__stamps--photo">
+                {earlierSteps.map((s, i) => (
+                  <li key={s.id} className="ii1-create__stamp-row">
+                    <span>{String(i + 1).padStart(2, "0")}</span>
+                    <label className="ii1-create__step-thumb">
+                      {s.previewUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={s.previewUrl} alt="" />
+                      ) : (
+                        <span className="ii1-create__step-thumb-empty">Photo</span>
+                      )}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="ii1-create__file"
+                        onChange={(e) => setEarlierStepFile(s.id, e.target.files?.[0] ?? null)}
+                      />
+                    </label>
+                    <input
+                      value={s.label}
+                      placeholder={`STEP ${i + 1}`}
+                      onChange={(e) => setEarlierStepLabel(s.id, e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      className="ii1-create__step-remove"
+                      aria-label={`Remove step ${i + 1}`}
+                      onClick={() => removeEarlierStep(s.id)}
+                    >
+                      Remove
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            )}
           </div>
 
           {error ? <p className="ii1-profile__error">{error}</p> : null}

@@ -637,7 +637,27 @@ function mapMomentRow(raw: Record<string, unknown>): ProfileMoment {
     mediaKind: raw.media_kind as ProfileMoment["mediaKind"] | undefined,
     mediaObjectPosition:
       raw.media_object_position != null ? String(raw.media_object_position) : "50% 50%",
+    processUpdatedAt: raw.process_updated_at != null ? String(raw.process_updated_at) : undefined,
   };
+}
+
+/** Feed sort key: greatest(created_at, process_updated_at) so continued posts resurface. */
+export function momentFeedAt(moment: Pick<ProfileMoment, "createdAt" | "processUpdatedAt">): string {
+  if (!moment.processUpdatedAt) return moment.createdAt;
+  const created = new Date(moment.createdAt).getTime();
+  const updated = new Date(moment.processUpdatedAt).getTime();
+  if (Number.isNaN(updated) || updated <= created) return moment.createdAt;
+  return moment.processUpdatedAt;
+}
+
+/** True when the owner appended a process stamp after the original publish. */
+export function momentProcessContinued(
+  moment: Pick<ProfileMoment, "createdAt" | "processUpdatedAt">,
+): boolean {
+  if (!moment.processUpdatedAt) return false;
+  const created = new Date(moment.createdAt).getTime();
+  const updated = new Date(moment.processUpdatedAt).getTime();
+  return !Number.isNaN(updated) && updated > created;
 }
 
 export async function listMomentsForUser(userId: string): Promise<ProfileMoment[]> {
@@ -736,7 +756,12 @@ export async function deleteProfileMoment(userId: string, momentId: string): Pro
 export async function updateProfileMoment(
   userId: string,
   momentId: string,
-  patch: { media_object_position?: string },
+  patch: {
+    media_object_position?: string;
+    media_url?: string;
+    media_kind?: ProfileMoment["mediaKind"];
+    process_updated_at?: string;
+  },
 ): Promise<ProfileMoment> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
@@ -745,6 +770,9 @@ export async function updateProfileMoment(
   if (patch.media_object_position != null) {
     updates.media_object_position = patch.media_object_position.trim().slice(0, 32);
   }
+  if (patch.media_url !== undefined) updates.media_url = patch.media_url;
+  if (patch.media_kind !== undefined) updates.media_kind = patch.media_kind;
+  if (patch.process_updated_at !== undefined) updates.process_updated_at = patch.process_updated_at;
 
   const { data, error } = await admin
     .from("esi_profile_moments")
