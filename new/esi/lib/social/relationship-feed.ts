@@ -85,6 +85,7 @@ export function shapeExploreFeedForViewer(
   items: ExploreFeedItem[],
   relationsByHandle: RelationMap,
   followingByHandle?: Map<string, boolean>,
+  opts?: { reshuffle?: boolean },
 ): ShapedExploreItem[] {
   const annotated: ShapedExploreItem[] = items.map((item) => {
     const key = item.author.handle.toLowerCase();
@@ -103,7 +104,9 @@ export function shapeExploreFeedForViewer(
               : null,
     };
   });
-  const ranked = rankExploreFeedItems(annotated, relationsByHandle) as ShapedExploreItem[];
+  const ranked = rankExploreFeedItems(annotated, relationsByHandle, Date.now(), {
+    reshuffle: opts?.reshuffle,
+  }) as ShapedExploreItem[];
   return diversifyExploreFeed(ranked, 4);
 }
 

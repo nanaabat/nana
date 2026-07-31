@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Ii1PostCard } from "@/components/feed/Ii1PostCard";
 import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
@@ -32,6 +32,8 @@ type PortfolioFeedProps = {
   initialRepostedIds?: string[];
 };
 
+const PULL_THRESHOLD = 72;
+
 export function PortfolioFeed({
   moments,
   emptyTitle,
@@ -49,10 +51,19 @@ export function PortfolioFeed({
   initialRepostedIds = [],
 }: PortfolioFeedProps) {
   const router = useRouter();
+  const [liveMoments, setLiveMoments] = useState(moments);
   const [likedIds, setLikedIds] = useState(() => new Set(initialLikedIds));
   const [savedIds, setSavedIds] = useState(() => new Set(initialSavedIds));
   const [repostedIds, setRepostedIds] = useState(() => new Set(initialRepostedIds));
+  const [pullPx, setPullPx] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const touchStartY = useRef<number | null>(null);
+  const pulling = useRef(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
 
+  useEffect(() => {
+    setLiveMoments(moments);
+  }, [moments]);
   useEffect(() => {
     setLikedIds(new Set(initialLikedIds));
   }, [initialLikedIds]);
@@ -73,9 +84,74 @@ export function PortfolioFeed({
     el.scrollIntoView({ behavior: "smooth", block: "center" });
     const t = window.setTimeout(() => el.classList.remove("is-just-posted"), 4000);
     return () => window.clearTimeout(t);
-  }, [feedContext, moments]);
+  }, [feedContext, liveMoments]);
 
-  const withAuthor = moments.map((m) => {
+  async function refreshFeed() {
+    if (refreshing || feedContext !== "explore") return;
+    setRefreshing(true);
+    try {
+      const res = await fetch("/api/explore/feed?limit=48&refresh=1", {
+        credentials: "include",
+        cache: "no-store",
+      });
+      const data = await res.json().catch(() => ({}));
+      const items = Array.isArray(data?.items) ? data.items : [];
+      if (res.ok && items.length > 0) {
+        setLiveMoments(items as PortfolioFeedMoment[]);
+        if (typeof window !== "undefined") {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      } else {
+        router.refresh();
+      }
+    } catch {
+      router.refresh();
+    } finally {
+      setRefreshing(false);
+      setPullPx(0);
+    }
+  }
+
+  function scrollTop(): number {
+    if (typeof window === "undefined") return 0;
+    return window.scrollY || document.documentElement.scrollTop || 0;
+  }
+
+  function onTouchStart(e: React.TouchEvent) {
+    if (feedContext !== "explore" || refreshing) return;
+    if (scrollTop() > 2) {
+      touchStartY.current = null;
+      return;
+    }
+    touchStartY.current = e.touches[0]?.clientY ?? null;
+    pulling.current = true;
+  }
+
+  function onTouchMove(e: React.TouchEvent) {
+    if (!pulling.current || touchStartY.current == null || refreshing) return;
+    if (scrollTop() > 2) {
+      setPullPx(0);
+      return;
+    }
+    const y = e.touches[0]?.clientY ?? touchStartY.current;
+    const delta = Math.max(0, y - touchStartY.current);
+    if (delta > 0) {
+      setPullPx(Math.min(120, delta * 0.55));
+    }
+  }
+
+  function onTouchEnd() {
+    if (!pulling.current) return;
+    pulling.current = false;
+    touchStartY.current = null;
+    if (pullPx >= PULL_THRESHOLD) {
+      void refreshFeed();
+    } else {
+      setPullPx(0);
+    }
+  }
+
+  const withAuthor = liveMoments.map((m) => {
     const base =
       m.author || !profileHandle
         ? m
@@ -188,8 +264,31 @@ export function PortfolioFeed({
     );
   }
 
+  const pullProgress = Math.min(1, pullPx / PULL_THRESHOLD);
+
   return (
-    <div className={`ii1-feed ii1-feed--${feedContext}`}>
+    <div
+      ref={rootRef}
+      className={`ii1-feed ii1-feed--${feedContext}`}
+      onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
+      onTouchEnd={onTouchEnd}
+      onTouchCancel={onTouchEnd}
+    >
+      {feedContext === "explore" ? (
+        <div
+          className={`ii1-feed__pull${refreshing ? " is-refreshing" : ""}${
+            pullPx > 0 ? " is-pulling" : ""
+          }`}
+          style={{ height: refreshing ? 48 : pullPx }}
+          aria-hidden={!refreshing && pullPx === 0}
+        >
+          <span
+            className="ii1-feed__pull-spinner"
+            style={{ opacity: refreshing ? 1 : pullProgress }}
+          />
+        </div>
+      ) : null}
       <div className="ii1-feed__list" role="list">
         {posts.map((post) => {
           const realId = post.id.startsWith("repost:")
