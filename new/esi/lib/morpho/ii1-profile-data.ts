@@ -10,21 +10,42 @@ import type {
 
 const ACCENT = "#f5f5f5";
 
+export const PIN_GRID_MAX = 6;
+
+/** Stored in `pinned_project_ids` so an explicit empty pin set survives reload (DB default is `{}`). */
+export const PINS_CLEARED_SENTINEL = "__pins_cleared__";
+
+/** Decode DB pin ids: null = never customized (soft default); [] = explicitly none. */
+export function decodePinnedProjectIds(stored?: string[] | null): string[] | null {
+  if (stored == null || stored.length === 0) return null;
+  if (stored.length === 1 && stored[0] === PINS_CLEARED_SENTINEL) return [];
+  return stored.filter((id) => id !== PINS_CLEARED_SENTINEL).slice(0, PIN_GRID_MAX);
+}
+
+/** Encode pin ids for PATCH /api/profile. */
+export function encodePinnedProjectIds(pinIds: string[] | null): string[] {
+  if (pinIds == null) return [];
+  if (pinIds.length === 0) return [PINS_CLEARED_SENTINEL];
+  return pinIds.filter((id) => id !== PINS_CLEARED_SENTINEL).slice(0, PIN_GRID_MAX);
+}
+
+/**
+ * Build pin cards for the profile grid.
+ * - null / undefined: soft-default to the first projects (new profiles, never customized).
+ * - array (including empty): show only those projects, in pin order. Empty array = no pins.
+ */
 export function projectsToPins(
   projects: PublicProjectSummary[],
   pinnedIds?: string[] | null,
 ): Ii1PinnedProject[] {
   const ordered =
-    pinnedIds && pinnedIds.length > 0
-      ? [
-          ...pinnedIds
-            .map((id) => projects.find((p) => p.id === id))
-            .filter((p): p is PublicProjectSummary => Boolean(p)),
-          ...projects.filter((p) => !pinnedIds.includes(p.id)),
-        ]
-      : projects;
+    pinnedIds == null
+      ? projects
+      : pinnedIds
+          .map((id) => projects.find((p) => p.id === id))
+          .filter((p): p is PublicProjectSummary => Boolean(p));
 
-  return ordered.slice(0, 6).map((p) => {
+  return ordered.slice(0, PIN_GRID_MAX).map((p) => {
     const isFork = Boolean(p.forkParentId);
     const visibility = p.visibility ?? "public";
     const host = p.forkHostTool?.trim();

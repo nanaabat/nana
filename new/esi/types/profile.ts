@@ -97,6 +97,8 @@ export interface PrivateProfile {
   defaultVaultVisibility: "private" | "unlisted" | "public";
   /** When true, streak + heatmap appear on the public portfolio page. */
   pulsePublic: boolean;
+  /** Raw DB pin ids (may include cleared sentinel). Empty = never customized. */
+  pinnedProjectIds?: string[];
 }
 
 /** Anonymized activity shown on public profiles when pulse is enabled. */
