@@ -59,7 +59,7 @@ export async function POST(request: Request, context: RouteContext) {
         } catch (err) {
           return jsonError(request, 400, {
             code: "file_too_large",
-            message: err instanceof Error ? err.message : "Media must be under 2 MB.",
+            message: err instanceof Error ? err.message : "Media must be under 3 MB.",
           });
         }
       }
