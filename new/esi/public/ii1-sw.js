@@ -1,6 +1,16 @@
 /* II.I Explore service worker: installability + light shell cache. */
-const CACHE = "ii1-shell-v1";
-const PRECACHE = ["/explore", "/ii1.webmanifest", "/icons/ii1-192.png", "/icons/ii1-512.png"];
+const CACHE = "ii1-shell-v2";
+const PRECACHE = [
+  "/explore",
+  "/explore/search",
+  "/explore/discover",
+  "/explore/profile",
+  "/explore/messages",
+  "/explore/install",
+  "/ii1.webmanifest",
+  "/icons/ii1-192.png",
+  "/icons/ii1-512.png",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -20,6 +30,12 @@ self.addEventListener("activate", (event) => {
       )
       .then(() => self.clients.claim()),
   );
+});
+
+self.addEventListener("message", (event) => {
+  if (event?.data?.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener("fetch", (event) => {
