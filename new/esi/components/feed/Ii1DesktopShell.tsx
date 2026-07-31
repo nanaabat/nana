@@ -9,7 +9,14 @@ import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
 import { onHardNavClick } from "@/lib/nav/hard-navigate";
 import { II1_BRAND } from "@/lib/morpho/post-formats";
 
-export type Ii1NavId = "home" | "search" | "explore" | "activity" | "profile" | "create";
+export type Ii1NavId =
+  | "home"
+  | "search"
+  | "explore"
+  | "activity"
+  | "profile"
+  | "create"
+  | "messages";
 
 type Props = {
   children: ReactNode;
@@ -80,29 +87,52 @@ const ICONS = {
   ),
   create: (
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-      <rect x="4.5" y="4.5" width="15" height="15" rx="2" stroke="currentColor" strokeWidth="1.5" />
+      <rect x="4.5" y="4.5" width="15" height="15" rx="0" stroke="currentColor" strokeWidth="1.5" />
       <path d="M12 8.5v7M8.5 12h7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  ),
+  messages: (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+      <path
+        d="M4.5 6.5h15v9.5H9.2L4.5 20v-13.5Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+    </svg>
+  ),
+  discover: (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+      <rect x="4.5" y="5" width="15" height="14" rx="0" stroke="currentColor" strokeWidth="1.5" />
+      <path
+        d="M8 9.5h8M8 12.5h5M8 15.5h6"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <circle cx="16.5" cy="15.5" r="1.25" fill="currentColor" />
     </svg>
   ),
 } as const;
 
-/** Desktop left rail: full set */
+/** Desktop left rail: phone-first order plus create/activity */
 const DESKTOP_LINKS: { id: Ii1NavId; href: string; label: string; icon: ReactNode }[] = [
   { id: "home", href: "/explore", label: "Home", icon: ICONS.home },
-  { id: "search", href: "/explore/search", label: "Search", icon: ICONS.search },
-  { id: "explore", href: "/explore/discover", label: "Explore", icon: ICONS.explore },
-  { id: "activity", href: "/explore/activity", label: "Activity", icon: ICONS.activity },
   { id: "profile", href: "/explore/profile", label: "Profile", icon: ICONS.profile },
+  { id: "messages", href: "/explore/messages", label: "Messages", icon: ICONS.messages },
+  { id: "explore", href: "/explore/discover", label: "Discover", icon: ICONS.discover },
+  { id: "search", href: "/explore/search", label: "Search", icon: ICONS.search },
   { id: "create", href: "/explore/create", label: "Create", icon: ICONS.create },
+  { id: "activity", href: "/explore/activity", label: "Activity", icon: ICONS.activity },
 ];
 
-/** iPhone bottom tabs: Instagram-style 5 */
+/** Phone bottom tabs: Home · Profile · Message · Discover · Search */
 const PHONE_TABS: { id: Ii1NavId; href: string; label: string; icon: ReactNode }[] = [
   { id: "home", href: "/explore", label: "Home", icon: ICONS.home },
-  { id: "search", href: "/explore/search", label: "Search", icon: ICONS.search },
-  { id: "create", href: "/explore/create", label: "Create", icon: ICONS.create },
-  { id: "activity", href: "/explore/activity", label: "Activity", icon: ICONS.activity },
   { id: "profile", href: "/explore/profile", label: "Profile", icon: ICONS.profile },
+  { id: "messages", href: "/explore/messages", label: "Messages", icon: ICONS.messages },
+  { id: "explore", href: "/explore/discover", label: "Discover", icon: ICONS.discover },
+  { id: "search", href: "/explore/search", label: "Search", icon: ICONS.search },
 ];
 
 function activeFromPath(pathname: string | null): Ii1NavId | null {
@@ -115,6 +145,9 @@ function activeFromPath(pathname: string | null): Ii1NavId | null {
   }
   if (pathname.startsWith("/explore/discover") || pathname.startsWith("/portfolio/discover")) {
     return "explore";
+  }
+  if (pathname.startsWith("/explore/messages") || pathname.startsWith("/portfolio/messages")) {
+    return "messages";
   }
   if (pathname.startsWith("/explore/activity") || pathname.startsWith("/portfolio/activity")) {
     return "activity";
@@ -404,9 +437,7 @@ export function Ii1DesktopShell({
           <a
             key={tab.id}
             href={tab.href}
-            className={`ii1-phone-tabs__item${resolved === tab.id ? " is-active" : ""}${
-              tab.id === "create" ? " ii1-phone-tabs__item--create" : ""
-            }`}
+            className={`ii1-phone-tabs__item${resolved === tab.id ? " is-active" : ""}`}
             aria-label={tab.label}
             aria-current={resolved === tab.id ? "page" : undefined}
             onClick={(e) => {
