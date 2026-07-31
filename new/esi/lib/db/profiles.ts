@@ -114,6 +114,7 @@ function mapPrivateProfile(row: ProfileRow): PrivateProfile {
     studioNote: row.studio_note,
     defaultVaultVisibility: row.default_vault_visibility,
     pulsePublic: row.pulse_public,
+    pinnedProjectIds: row.pinned_project_ids ?? [],
   };
 }
 
@@ -326,7 +327,7 @@ export async function searchProfilesByHandlePrefix(
 
 /**
  * Public explore search: handle prefix/contains + display name contains.
- * Used by II.I Search (Instagram / TikTok / Snapchat result layouts).
+ * Used by II.I Search (people + work filter).
  */
 export async function searchExploreProfiles(
   query: string,
