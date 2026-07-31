@@ -13,6 +13,8 @@ export function exploreFeedScore(
   item: ExploreFeedItem,
   relation: ViewerAuthorRelation,
   nowMs = Date.now(),
+  /** Small random offset so a pull-to-refresh reshuffles near-tied posts. */
+  jitter = 0,
 ): number {
   const created = Date.parse(item.createdAt) || nowMs;
   const ageHours = Math.max(0, (nowMs - created) / HOUR_MS);
@@ -45,7 +47,8 @@ export function exploreFeedScore(
     videoBoost +
     continuedBoost +
     relationBias +
-    followingBoost
+    followingBoost +
+    jitter
   );
 }
 
@@ -53,11 +56,20 @@ export function rankExploreFeedItems<T extends ExploreFeedItem>(
   items: T[],
   relationsByHandle?: RelationMap | null,
   nowMs = Date.now(),
+  opts?: { reshuffle?: boolean },
 ): T[] {
+  const jitterById = new Map<string, number>();
+  if (opts?.reshuffle) {
+    for (const item of items) {
+      jitterById.set(item.id, Math.random() * 1.25);
+    }
+  }
   return [...items].sort((a, b) => {
     const ra = relationsByHandle?.get(a.author?.handle?.toLowerCase() ?? "") ?? "none";
     const rb = relationsByHandle?.get(b.author?.handle?.toLowerCase() ?? "") ?? "none";
-    const diff = exploreFeedScore(b, rb, nowMs) - exploreFeedScore(a, ra, nowMs);
+    const diff =
+      exploreFeedScore(b, rb, nowMs, jitterById.get(b.id) ?? 0) -
+      exploreFeedScore(a, ra, nowMs, jitterById.get(a.id) ?? 0);
     if (Math.abs(diff) > 0.0001) return diff;
     return b.createdAt.localeCompare(a.createdAt);
   });

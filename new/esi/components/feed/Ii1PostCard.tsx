@@ -303,6 +303,7 @@ export function Ii1PostCard({
 
   const author = post.author;
   const handle = author?.handle ?? profileHandle;
+  const displayName = (author?.displayName || handle || "").trim() || handle || "Member";
   const shouldShowAuthor = showAuthor ?? feedContext === "explore";
   const isOwnAuthor =
     Boolean(viewerHandle) &&
@@ -502,7 +503,7 @@ export function Ii1PostCard({
                 )}
               </span>
               <span className="ii1-post__user-meta">
-                <span className="ii1-post__handle">@{handle}</span>
+                <span className="ii1-post__handle">{displayName}</span>
                 {post.feedLens ? (
                   <>
                     <span className="ii1-post__dot" aria-hidden>
@@ -705,7 +706,7 @@ export function Ii1PostCard({
 
       {post.caption ? (
         <p className="ii1-post__caption">
-          {handle ? <strong>@{handle}</strong> : null} {post.caption}
+          {handle ? <strong>{displayName}</strong> : null} {post.caption}
         </p>
       ) : null}
 
