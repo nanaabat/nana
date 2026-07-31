@@ -1,5 +1,6 @@
 import type { ExploreFeedItem } from "@/lib/portfolio/explore-feed";
 import type { Ii1Post } from "@/lib/morpho/post-formats";
+import { rankExploreFeedItems } from "@/lib/social/explore-feed-rank";
 import type { ViewerAuthorRelation } from "@/lib/social/relationship-types";
 
 export type RelationMap = Map<string, ViewerAuthorRelation>;
@@ -101,7 +102,7 @@ export function shapeExploreFeedForViewer(
               : null,
     };
   });
-  return orderFeedByViewerRelation(annotated, relationsByHandle);
+  return rankExploreFeedItems(annotated, relationsByHandle) as ShapedExploreItem[];
 }
 
 /**

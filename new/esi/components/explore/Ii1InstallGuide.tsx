@@ -28,6 +28,8 @@ export function Ii1InstallGuide() {
   const [platform, setPlatform] = useState<"ios" | "android" | "other">("other");
   const [installed, setInstalled] = useState(false);
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
+  const [updateReady, setUpdateReady] = useState(false);
+  const [checking, setChecking] = useState(false);
 
   useEffect(() => {
     setPlatform(detectPlatform());
@@ -38,8 +40,50 @@ export function Ii1InstallGuide() {
       setDeferred(e);
     }
     window.addEventListener("beforeinstallprompt", onPrompt as EventListener);
-    return () => window.removeEventListener("beforeinstallprompt", onPrompt as EventListener);
+
+    let cancelled = false;
+    if ("serviceWorker" in navigator) {
+      void navigator.serviceWorker.getRegistration("/explore/").then((reg) => {
+        if (!reg || cancelled) return;
+        if (reg.waiting) setUpdateReady(true);
+        reg.addEventListener("updatefound", () => {
+          const worker = reg.installing;
+          if (!worker) return;
+          worker.addEventListener("statechange", () => {
+            if (worker.state === "installed" && navigator.serviceWorker.controller) {
+              setUpdateReady(true);
+            }
+          });
+        });
+        void reg.update().catch(() => undefined);
+      });
+    }
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener("beforeinstallprompt", onPrompt as EventListener);
+    };
   }, []);
+
+  async function checkForUpdate() {
+    if (!("serviceWorker" in navigator)) return;
+    setChecking(true);
+    try {
+      const reg = await navigator.serviceWorker.getRegistration("/explore/");
+      await reg?.update();
+      if (reg?.waiting) setUpdateReady(true);
+    } catch {
+      // ignore
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  async function applyUpdate() {
+    const reg = await navigator.serviceWorker.getRegistration("/explore/");
+    reg?.waiting?.postMessage({ type: "SKIP_WAITING" });
+    window.location.reload();
+  }
 
   async function installAndroid() {
     if (!deferred) return;
@@ -64,10 +108,33 @@ export function Ii1InstallGuide() {
 
       {installed ? (
         <div className="ii1-install__done" role="status">
-          II.I is already installed. Open it from your Home Screen.
-          <Link href="/explore" className="ii1-install__cta">
-            Open Home
-          </Link>
+          II.I is already installed on this device.
+          <div className="ii1-install__done-actions">
+            <Link href="/explore" className="ii1-install__cta">
+              Open Home
+            </Link>
+            <button
+              type="button"
+              className="ii1-install__cta ii1-install__cta--secondary"
+              onClick={() => void checkForUpdate()}
+              disabled={checking}
+            >
+              {checking ? "Checking…" : "Check for update"}
+            </button>
+          </div>
+          {updateReady ? (
+            <div className="ii1-install__update">
+              <p>New phone shell is ready (nav, camera, process viewer).</p>
+              <button type="button" className="ii1-install__cta" onClick={() => void applyUpdate()}>
+                Update now
+              </button>
+            </div>
+          ) : (
+            <p className="ii1-install__hint">
+              After a tryesi promote, open Install and tap Check for update, or reopen the Home Screen
+              app once.
+            </p>
+          )}
         </div>
       ) : null}
 
