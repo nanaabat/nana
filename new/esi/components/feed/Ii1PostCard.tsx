@@ -710,16 +710,14 @@ export function Ii1PostCard({
 
       {post.repostOf ? (
         <p className="ii1-post__repost-label">
-          Reposted
-          {post.repostOf.originalHandle ? (
-            <>
-              {" "}
-              from{" "}
-              <Link href={`/u/${post.repostOf.originalHandle}`}>
-                @{post.repostOf.originalHandle}
-              </Link>
-            </>
-          ) : null}
+          Reposted by{" "}
+          {post.repostOf.repostedByHandle ? (
+            <Link href={`/u/${post.repostOf.repostedByHandle}`}>
+              @{post.repostOf.repostedByHandle}
+            </Link>
+          ) : (
+            "someone"
+          )}
         </p>
       ) : null}
 

@@ -11,8 +11,13 @@ import { countCommentsForMoments } from "@/lib/db/ii1-comments";
 import { countEngagementForTargets, listRecentLikesFromFollowing } from "@/lib/db/ii1-engagement";
 import { listRecentPublicReposts } from "@/lib/db/ii1-reposts";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
-import { buildViewerAuthorStates, getViewerEdgeState } from "@/lib/db/social-edges";
-import { likeFeedItemId, parseRepostFeedItemId, repostFeedItemId } from "@/lib/social/repost-rules";
+import { buildViewerAuthorStates, getEdgesFromUser, getViewerEdgeState } from "@/lib/db/social-edges";
+import {
+  canViewerSeeRepost,
+  likeFeedItemId,
+  parseRepostFeedItemId,
+  repostFeedItemId,
+} from "@/lib/social/repost-rules";
 import { diversifyExploreFeed } from "@/lib/social/explore-feed-diversity";
 import { rankExploreFeedItems } from "@/lib/social/explore-feed-rank";
 import { shapeExploreFeedForViewer, type ShapedExploreItem } from "@/lib/social/relationship-feed";
@@ -240,44 +245,95 @@ export async function listExploreFeedItems(
       }),
     );
 
-    try {
-      const reposts = await listRecentPublicReposts(Math.min(fast ? 16 : 40, limit));
-      for (const r of reposts) {
-        const kind = (["media", "project", "live", "behind"] as MomentKind[]).includes(
-          r.moment.kind as MomentKind,
-        )
-          ? (r.moment.kind as MomentKind)
-          : "media";
-        const mediaKind =
-          r.moment.mediaKind === "video" ? ("video" as MomentMediaKind) : ("photo" as MomentMediaKind);
-        items.push({
-          id: repostFeedItemId(r.userId, r.targetId),
-          kind,
-          visibility: "public",
-          caption: r.moment.caption,
-          createdAt: r.createdAt,
-          mediaUrl: r.moment.mediaUrl,
-          mediaKind: r.moment.mediaUrl ? mediaKind : undefined,
-          projectId: r.moment.projectId,
-          author: {
-            handle: r.handle,
-            displayName: r.displayName,
-            avatarUrl: r.avatarUrl,
-          },
-          repostOfTargetId: r.targetId,
-          originalAuthorHandle: undefined,
-        });
-        if (!authorById.has(r.userId)) {
-          authorById.set(r.userId, {
-            user_id: r.userId,
-            handle: r.handle,
-            display_name: r.displayName,
-            avatar_url: r.avatarUrl ?? null,
-          });
+    // Reshare rows are follower-gated: signed-out viewers never see them.
+    // Visible to followers of the reposter and to the original author; never to the reposter.
+    if (opts?.viewerUserId) {
+      try {
+        const viewerUserId = opts.viewerUserId;
+        const reposts = await listRecentPublicReposts(Math.min(fast ? 16 : 40, limit));
+        const reposterIds = [...new Set(reposts.map((r) => r.userId))];
+        const followEdges =
+          reposterIds.length > 0 ? await getEdgesFromUser(viewerUserId, reposterIds) : [];
+        const followingReposters = new Set(
+          followEdges
+            .filter((e) => e.edge_type === "following")
+            .map((e) => e.to_user_id),
+        );
+
+        const originalAuthorIds = [
+          ...new Set(reposts.map((r) => r.moment.userId).filter((id) => !authorById.has(id))),
+        ];
+        if (originalAuthorIds.length > 0) {
+          const { data: originalAuthors } = await admin
+            .from("esi_profiles")
+            .select("user_id, handle, display_name, avatar_url")
+            .in("user_id", originalAuthorIds);
+          for (const row of originalAuthors ?? []) {
+            authorById.set(String(row.user_id), {
+              user_id: String(row.user_id),
+              handle: String(row.handle),
+              display_name: String(row.display_name),
+              avatar_url: row.avatar_url != null ? String(row.avatar_url) : null,
+            });
+          }
         }
+
+        for (const r of reposts) {
+          const originalAuthorUserId = r.moment.userId;
+          if (
+            !canViewerSeeRepost({
+              viewerUserId,
+              reposterUserId: r.userId,
+              originalAuthorUserId,
+              viewerFollowsReposter: followingReposters.has(r.userId),
+            })
+          ) {
+            continue;
+          }
+
+          const original =
+            authorById.get(originalAuthorUserId) ??
+            ({
+              user_id: originalAuthorUserId,
+              handle: "member",
+              display_name: "Member",
+              avatar_url: null,
+            } satisfies AuthorRow);
+
+          const kind = (["media", "project", "live", "behind"] as MomentKind[]).includes(
+            r.moment.kind as MomentKind,
+          )
+            ? (r.moment.kind as MomentKind)
+            : "media";
+          const mediaKind =
+            r.moment.mediaKind === "video"
+              ? ("video" as MomentMediaKind)
+              : ("photo" as MomentMediaKind);
+          items.push({
+            id: repostFeedItemId(r.userId, r.targetId),
+            kind,
+            visibility: "public",
+            caption: r.moment.caption,
+            createdAt: r.createdAt,
+            mediaUrl: r.moment.mediaUrl,
+            mediaKind: r.moment.mediaUrl ? mediaKind : undefined,
+            projectId: r.moment.projectId,
+            author: {
+              handle: original.handle,
+              displayName: original.display_name,
+              avatarUrl: original.avatar_url ?? undefined,
+            },
+            repostOfTargetId: r.targetId,
+            originalAuthorHandle: original.handle,
+            repostedByHandle: r.handle,
+          });
+          if (!authorById.has(originalAuthorUserId)) {
+            authorById.set(originalAuthorUserId, original);
+          }
+        }
+      } catch (err) {
+        console.error("[listExploreFeedItems] reposts", err instanceof Error ? err.message : err);
       }
-    } catch (err) {
-      console.error("[listExploreFeedItems] reposts", err instanceof Error ? err.message : err);
     }
 
     if (opts?.viewerUserId && !fast) {

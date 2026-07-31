@@ -37,8 +37,12 @@ export function buildPublicPortfolioFeed(
   moments: ProfileMoment[],
   publicProjects: PublicProjectSummary[],
 ): ProfileMoment[] {
+  // Profile Posts are owned moments + public vaults only. Synthetic explore reshare
+  // rows (`repost:`) must never appear on the owner's (or anyone's) profile Posts.
   const publicMoments = moments.filter(
-    (m) => m.visibility === "public" || m.visibility === "followers" || m.visibility === "friends",
+    (m) =>
+      !m.id.startsWith("repost:") &&
+      (m.visibility === "public" || m.visibility === "followers" || m.visibility === "friends"),
   );
   // Never synthesize feed cards from private/unlisted owner-only vaults (e.g. private forks).
   const projectMoments = publicProjects

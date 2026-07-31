@@ -158,6 +158,7 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
       ? {
           targetId: moment.repostOfTargetId,
           originalHandle: moment.originalAuthorHandle,
+          repostedByHandle: moment.repostedByHandle,
         }
       : undefined,
     likes: moment.likes,

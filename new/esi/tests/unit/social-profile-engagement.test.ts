@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   assertCanRepost,
+  canViewerSeeRepost,
   MAX_SELF_REPOSTS,
   parseRepostFeedItemId,
   repostFeedItemId,
@@ -66,6 +67,28 @@ describe("repost rules", () => {
       reposterUserId: "user-a",
       targetId: "moment-1",
     });
+  });
+
+  it("gates reshare feed rows by follower and original author", () => {
+    const base = {
+      reposterUserId: "reposter",
+      originalAuthorUserId: "author",
+    };
+    expect(
+      canViewerSeeRepost({ ...base, viewerUserId: null, viewerFollowsReposter: true }),
+    ).toBe(false);
+    expect(
+      canViewerSeeRepost({ ...base, viewerUserId: "reposter", viewerFollowsReposter: false }),
+    ).toBe(false);
+    expect(
+      canViewerSeeRepost({ ...base, viewerUserId: "author", viewerFollowsReposter: false }),
+    ).toBe(true);
+    expect(
+      canViewerSeeRepost({ ...base, viewerUserId: "follower", viewerFollowsReposter: true }),
+    ).toBe(true);
+    expect(
+      canViewerSeeRepost({ ...base, viewerUserId: "stranger", viewerFollowsReposter: false }),
+    ).toBe(false);
   });
 });
 
