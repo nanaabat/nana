@@ -27,3 +27,8 @@ export function getApplicationNotifyRecipients(extra: string[] = []): string[] {
   }
   return [...set];
 }
+
+/** First ESI_ADMIN_EMAILS entry — sole recipient for noisy ops pages (OOO Core). */
+export function getPrimaryAdminEmail(): string | null {
+  return parseAdminEmails()[0] ?? null;
+}
