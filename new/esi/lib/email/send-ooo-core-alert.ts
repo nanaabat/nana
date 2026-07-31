@@ -1,4 +1,4 @@
-import { getApplicationNotifyRecipients } from "@/lib/billing/admin";
+import { getPrimaryAdminEmail } from "@/lib/billing/admin";
 import { ESI_EMAIL, emailCta, escHtml, renderEsiEmail } from "@/lib/email/layout";
 import { sendResendEmail } from "@/lib/email/resend";
 
@@ -8,8 +8,10 @@ export async function sendOooCoreDownAlert(input: {
   detail?: string | null;
   source?: string | null;
 }) {
-  const admins = getApplicationNotifyRecipients();
-  if (!admins.length) return { ok: false as const, reason: "no_admins" as const };
+  // Core pages are noisy — one primary admin only, not the full ESI_ADMIN_EMAILS list.
+  const admin = getPrimaryAdminEmail();
+  if (!admin) return { ok: false as const, reason: "no_admins" as const };
+  const admins = [admin];
 
   const adminUrl = `${ESI_EMAIL.siteUrl.replace(/\/$/, "")}/admin/ops?category=issues`;
   const label = input.tier === "main" ? "ooo-esi-main (prod)" : "ooo-esi-test";
@@ -54,8 +56,9 @@ export async function sendOooCoreRecoveredAlert(input: {
   endpoint: string;
   downtimeHint?: string | null;
 }) {
-  const admins = getApplicationNotifyRecipients();
-  if (!admins.length) return { ok: false as const, reason: "no_admins" as const };
+  const admin = getPrimaryAdminEmail();
+  if (!admin) return { ok: false as const, reason: "no_admins" as const };
+  const admins = [admin];
 
   const label = input.tier === "main" ? "ooo-esi-main (prod)" : "ooo-esi-test";
   const subject = `[OOO Core recovered] ${label}`;
