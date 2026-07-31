@@ -22,20 +22,22 @@ function toPins(
       caption: item.caption || undefined,
       handle: item.author.handle,
       displayName: item.author.displayName,
+      avatarUrl: item.author.avatarUrl,
       src: item.mediaUrl as string,
       aspect: aspectFor(item),
+      mediaKind: item.mediaKind === "video" ? "video" : "image",
       createdAt: item.createdAt,
       projectId: item.projectId,
     }));
 }
 
-/** Portfolio Search = same masonry + fork as /explore/search. */
+/** Portfolio / Chronicle-oriented search: timeline process rows (not Explore masonry). */
 export default async function PortfolioSearchPage() {
   const feedItems = await listExploreFeedItems(64);
 
   return (
     <PortfolioIi1Frame>
-      <Ii1SearchMasonry pins={toPins(feedItems)} />
+      <Ii1SearchMasonry pins={toPins(feedItems)} layout="chronicle" />
     </PortfolioIi1Frame>
   );
 }

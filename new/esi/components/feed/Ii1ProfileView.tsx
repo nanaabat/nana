@@ -837,6 +837,10 @@ export function Ii1ProfileView({
               setOpenCommentsPostId(null);
             }}
             engagementProps={engagementProps}
+            initialCommentsOpen={Boolean(
+              expandedPost && openCommentsPostId === expandedPost.id,
+            )}
+            viewerSignedIn={viewerSignedIn || isOwner || demo}
           />
         </>
       ) : null}

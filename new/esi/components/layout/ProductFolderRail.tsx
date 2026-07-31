@@ -68,7 +68,7 @@ function folderGroups(folder: ProductFolderId): FolderNavGroup[] {
             {
               href: "/portfolio/search",
               label: "Search",
-              hint: "Find designers and work",
+              hint: "Chronicle-style process search",
               isActive: (p) => p === "/portfolio/search",
             },
             {
