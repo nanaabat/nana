@@ -23,7 +23,7 @@ type PublicProfileViewProps = {
   viewerSignedIn?: boolean;
 };
 
-/** Every account (free or paid) gets the GitHub x Instagram hybrid profile. */
+/** Every account (free or paid) gets the II.I public profile. */
 export function PublicProfileView({
   profile,
   privateProfile,

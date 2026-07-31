@@ -88,7 +88,7 @@ async function attachEngagementCounts(items: ExploreFeedItem[]): Promise<Explore
  */
 export async function listExploreFeedItems(
   limit = 64,
-  opts?: { viewerUserId?: string | null },
+  opts?: { viewerUserId?: string | null; reshuffle?: boolean },
 ): Promise<ShapedExploreItem[]> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return [];
@@ -348,7 +348,9 @@ export async function listExploreFeedItems(
 
     const viewerUserId = opts?.viewerUserId ?? null;
     if (!viewerUserId) {
-      return diversifyExploreFeed(rankExploreFeedItems(withCounts))
+      return diversifyExploreFeed(
+        rankExploreFeedItems(withCounts, null, Date.now(), { reshuffle: opts?.reshuffle }),
+      )
         .slice(0, limit)
         .map((item) => ({
           ...item,
@@ -369,10 +371,9 @@ export async function listExploreFeedItems(
       [...authorStates.entries()].map(([handle, state]) => [handle, state.following]),
     );
 
-    const shaped = shapeExploreFeedForViewer(withCounts, relations, followingByHandle).slice(
-      0,
-      limit,
-    );
+    const shaped = shapeExploreFeedForViewer(withCounts, relations, followingByHandle, {
+      reshuffle: opts?.reshuffle,
+    }).slice(0, limit);
 
     try {
       const { listAcceptedCollabMomentIdsForUser } = await import("@/lib/db/moment-collab-invites");
