@@ -27,6 +27,8 @@ export type ExploreFeedItem = ProfileMoment & {
   comments?: number;
   /** True when the author appended a process stamp after the original publish. */
   processContinued?: boolean;
+  /** Viewer may append process steps on this moment. */
+  canAddProcess?: boolean;
 };
 
 export type PortfolioFeedMoment = ProfileMoment & {
@@ -44,4 +46,6 @@ export type PortfolioFeedMoment = ProfileMoment & {
   comments?: number;
   /** True when the author appended a process stamp after the original publish. */
   processContinued?: boolean;
+  /** Viewer may append process steps on this moment. */
+  canAddProcess?: boolean;
 };
