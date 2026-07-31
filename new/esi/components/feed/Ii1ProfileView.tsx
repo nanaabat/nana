@@ -1116,6 +1116,9 @@ export function Ii1ProfileView({
                     <Link href={createHref} className="ii1-profile__btn ii1-profile__btn--primary">
                       New post
                     </Link>
+                    <Link href="/explore/insights" className="ii1-profile__btn">
+                      Insights
+                    </Link>
                     <button
                       type="button"
                       className="ii1-profile__btn"

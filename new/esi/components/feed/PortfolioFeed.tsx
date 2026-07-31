@@ -63,15 +63,38 @@ export function PortfolioFeed({
     setRepostedIds(new Set(initialRepostedIds));
   }, [initialRepostedIds]);
 
+  useEffect(() => {
+    if (feedContext !== "explore" || typeof window === "undefined") return;
+    const postedId = new URLSearchParams(window.location.search).get("posted")?.trim() || "";
+    if (!postedId) return;
+    const el = document.getElementById(`ii1-post-${postedId}`);
+    if (!el) return;
+    el.classList.add("is-just-posted");
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    const t = window.setTimeout(() => el.classList.remove("is-just-posted"), 4000);
+    return () => window.clearTimeout(t);
+  }, [feedContext, moments]);
+
   const withAuthor = moments.map((m) => {
-    if (m.author || !profileHandle) return m;
+    const base =
+      m.author || !profileHandle
+        ? m
+        : {
+            ...m,
+            author: {
+              handle: profileHandle,
+              displayName: profileDisplayName ?? profileHandle,
+              avatarUrl: profileAvatarUrl,
+            },
+          };
+    const authorHandle = base.author?.handle?.toLowerCase() ?? "";
+    const own =
+      Boolean(viewerHandle) &&
+      Boolean(authorHandle) &&
+      viewerHandle!.toLowerCase() === authorHandle;
     return {
-      ...m,
-      author: {
-        handle: profileHandle,
-        displayName: profileDisplayName ?? profileHandle,
-        avatarUrl: profileAvatarUrl,
-      },
+      ...base,
+      canAddProcess: Boolean(base.canAddProcess) || own,
     };
   });
 
@@ -87,6 +110,7 @@ export function PortfolioFeed({
         viewerRelation: relation,
         viewerFollowing: source?.viewerFollowing ?? post.viewerFollowing,
         feedLens: source?.feedLens ?? post.feedLens ?? null,
+        canAddProcess: source?.canAddProcess ?? post.canAddProcess,
       },
       relation,
     );
