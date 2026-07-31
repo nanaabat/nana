@@ -120,8 +120,17 @@ export function Ii1CreatePost() {
       form.set("caption", text);
       form.set("visibility", "public");
       form.set("kind", "media");
-      if (files.length === 1) form.set("file", files[0]!);
-      for (const f of files) form.append("files", f);
+      const totalBytes = files.reduce((n, f) => n + f.size, 0);
+      if (totalBytes > MAX_MOMENT_MEDIA_BYTES) {
+        throw new Error(
+          `Media must be under ${Math.round(MAX_MOMENT_MEDIA_BYTES / (1024 * 1024))} MB total so it can upload on this host.`,
+        );
+      }
+      if (files.length === 1) {
+        form.set("file", files[0]!);
+      } else {
+        for (const f of files) form.append("files", f);
+      }
       const types = typeLabels.map((t) => t.trim()).filter(Boolean).slice(0, II1_PROCESS_MAX_TYPES);
       const process = steps
         .slice(0, II1_PROCESS_MAX_STEPS)
@@ -144,8 +153,17 @@ export function Ii1CreatePost() {
         router.push("/login?next=/explore/create");
         return;
       }
+      if (res.status === 413) {
+        throw new Error(
+          `Media is too large for upload (max ${Math.round(MAX_MOMENT_MEDIA_BYTES / (1024 * 1024))} MB). Try a smaller photo or shorter clip.`,
+        );
+      }
       if (!res.ok) {
-        throw new Error(data?.message || data?.error || "Could not publish");
+        const msg =
+          (typeof data?.error === "string" && data.error) ||
+          (typeof data?.message === "string" && data.message) ||
+          "Could not publish";
+        throw new Error(msg);
       }
       setPosted(true);
       const momentId =
@@ -175,8 +193,8 @@ export function Ii1CreatePost() {
       <header className="ii1-create__head">
         <h1 className="ii1-create__title">New post</h1>
         <p className="ii1-create__lede">
-          Take a photo or video, or upload up to 10 slides from your library (up to{" "}
-          {Math.round(MAX_MOMENT_MEDIA_BYTES / (1024 * 1024))} MB each). Matrix cap:{" "}
+          Take a photo or video, or upload slides from your library (up to{" "}
+          {Math.round(MAX_MOMENT_MEDIA_BYTES / (1024 * 1024))} MB total). Matrix cap:{" "}
           {II1_PROCESS_MAX_TYPES} × {II1_PROCESS_MAX_STEPS}.
         </p>
       </header>
