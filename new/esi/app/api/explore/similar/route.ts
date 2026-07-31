@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { listExploreFeedItems, realMomentId } from "@/lib/db/explore-feed";
-import { getCurrentUser } from "@/lib/auth/user";
+import { getCurrentUser } from "@/lib/auth/session";
 import { rankSimilarPosts } from "@/lib/social/similar-posts";
 
 export async function GET(request: Request) {
