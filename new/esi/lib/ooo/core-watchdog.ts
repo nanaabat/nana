@@ -125,6 +125,15 @@ export async function reportOooCoreStatus(input: {
       createdBy: "ooo-core-watchdog",
     });
 
+    // Dedup relies on the open ops todo. If create failed, skip email or every
+    // cron/Rhino report will page again (inbox flood).
+    if (!todo) {
+      console.error(
+        `[ooo-core-watchdog] down (${input.tier}) but ops todo create failed; skipping email`,
+      );
+      return { changed: false, todoId: null };
+    }
+
     await sendOooCoreDownAlert({
       tier: input.tier,
       endpoint,
@@ -150,7 +159,7 @@ export async function reportOooCoreStatus(input: {
       }
     }
 
-    return { changed: true, todoId: todo?.id ?? null };
+    return { changed: true, todoId: todo.id };
   }
 
   // recovered
