@@ -246,8 +246,8 @@ export function Ii1CameraCapture({ open, mode, onClose, onCapture }: Ii1CameraCa
         {error ? <p className="ii1-camera__error">{error}</p> : null}
         <p className="ii1-camera__hint">
           {mode === "photo"
-            ? "Photos are compressed for upload (up to 8 MB)."
-            : "Clips max 15 seconds (up to 8 MB)."}
+            ? `Photos are compressed for upload (up to ${Math.round(MAX_MOMENT_MEDIA_BYTES / (1024 * 1024))} MB).`
+            : `Clips max 15 seconds (up to ${Math.round(MAX_MOMENT_MEDIA_BYTES / (1024 * 1024))} MB).`}
         </p>
 
         <div className="ii1-camera__actions">

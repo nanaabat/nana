@@ -193,8 +193,8 @@ export function Ii1CreatePost() {
       <header className="ii1-create__head">
         <h1 className="ii1-create__title">New post</h1>
         <p className="ii1-create__lede">
-          Take a photo or video, or upload up to 10 slides from your library (up to{" "}
-          {Math.round(MAX_MOMENT_MEDIA_BYTES / (1024 * 1024))} MB each). Matrix cap:{" "}
+          Take a photo or video, or upload slides from your library (up to{" "}
+          {Math.round(MAX_MOMENT_MEDIA_BYTES / (1024 * 1024))} MB total). Matrix cap:{" "}
           {II1_PROCESS_MAX_TYPES} × {II1_PROCESS_MAX_STEPS}.
         </p>
       </header>
