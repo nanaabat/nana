@@ -6884,6 +6884,31 @@ html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-drawer {
   justify-content: space-between;
   gap: 0.5rem;
   align-items: center;
+  flex-wrap: wrap;
+}
+
+.esi-feed__card-head-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.esi-feed__card-ii1 {
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--esi-text);
+  border: 1px solid var(--esi-border-subtle);
+  border-radius: var(--esi-workspace-radius-sm, 0.45rem);
+  padding: 0.15rem 0.4rem;
+}
+
+.esi-public-profile__feed-ii1 {
+  letter-spacing: 0.14em;
+  font-weight: 700;
+  color: var(--esi-text);
 }
 
 .esi-feed__card-badge {
