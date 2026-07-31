@@ -56,22 +56,22 @@ export function Ii1IphonePreview({
   let body: ReactNode;
   if (tab === "search") {
     body = <Ii1SearchMasonry pins={searchPins} />;
-  } else if (tab === "create") {
+  } else if (tab === "messages") {
     body = (
       <PhonePanel
-        title="Create"
-        body="Publish a moment from your Time Machine vault. Opens the live Create tab."
-        href="/explore/create"
-        cta="Open Create"
+        title="Messages"
+        body="Inbox and threads open as a phone sheet in the live Messages tab."
+        href="/explore/messages"
+        cta="Open Messages"
       />
     );
-  } else if (tab === "activity") {
+  } else if (tab === "explore") {
     body = (
       <PhonePanel
-        title="Activity"
-        body="Likes, comments, forks, and message alerts land here on phone."
-        href="/explore/activity"
-        cta="Open Activity"
+        title="Discover"
+        body="Chronicle-style discovery feed for public process across II.I."
+        href="/explore/discover"
+        cta="Open Discover"
       />
     );
   } else if (tab === "profile") {
@@ -81,6 +81,15 @@ export function Ii1IphonePreview({
         body="Your posts, pulse, and pins stay inside the II.I shell."
         href="/explore/profile"
         cta="Open Profile"
+      />
+    );
+  } else if (tab === "create") {
+    body = (
+      <PhonePanel
+        title="Create"
+        body="Publish a moment from your Time Machine vault. Opens the live Create tab."
+        href="/explore/create"
+        cta="Open Create"
       />
     );
   } else {

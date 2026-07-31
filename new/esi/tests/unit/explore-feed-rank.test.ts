@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+import { exploreFeedScore, rankExploreFeedItems } from "@/lib/social/explore-feed-rank";
+import { rankSimilarPosts } from "@/lib/social/similar-posts";
+import type { ExploreFeedItem } from "@/lib/portfolio/explore-feed";
+
+function item(partial: Partial<ExploreFeedItem> & Pick<ExploreFeedItem, "id" | "caption">): ExploreFeedItem {
+  return {
+    kind: "media",
+    visibility: "public",
+    createdAt: partial.createdAt ?? "2026-07-30T12:00:00.000Z",
+    author: partial.author ?? { handle: "a", displayName: "A" },
+    ...partial,
+  };
+}
+
+describe("explore feed rank", () => {
+  it("prefers fresher engaged process posts", () => {
+    const freshProcess = item({
+      id: "1",
+      caption: "fresh process",
+      createdAt: "2026-07-31T12:00:00.000Z",
+      likes: 4,
+      comments: 2,
+      processStamps: [{ id: "s1", label: "A", sortOrder: 0, options: [] }],
+      mediaUrl: "data:image/png;base64,aa",
+    });
+    const oldQuiet = item({
+      id: "2",
+      caption: "old",
+      createdAt: "2026-06-01T12:00:00.000Z",
+      likes: 0,
+    });
+    const ranked = rankExploreFeedItems([oldQuiet, freshProcess]);
+    expect(ranked[0]?.id).toBe("1");
+    expect(exploreFeedScore(freshProcess, "none")).toBeGreaterThan(exploreFeedScore(oldQuiet, "none"));
+  });
+});
+
+describe("similar posts", () => {
+  it("ranks same-author process posts above unrelated quiet posts", () => {
+    const seed = item({
+      id: "seed",
+      caption: "pavilion sketch build",
+      author: { handle: "nana", displayName: "Nana" },
+      processStamps: [{ id: "s1", label: "SKETCH", sortOrder: 0, options: [] }],
+      projectId: "p1",
+    });
+    const sameAuthor = item({
+      id: "same",
+      caption: "pavilion complete build",
+      author: { handle: "nana", displayName: "Nana" },
+      processStamps: [{ id: "s2", label: "BUILD", sortOrder: 0, options: [] }],
+      projectId: "p1",
+    });
+    const other = item({
+      id: "other",
+      caption: "cats and coffee",
+      author: { handle: "other", displayName: "Other" },
+    });
+    const ranked = rankSimilarPosts(seed, [other, sameAuthor, seed], 5);
+    expect(ranked.map((r) => r.id)).toEqual(["same", "other"]);
+  });
+});

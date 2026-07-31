@@ -13,6 +13,7 @@ import { listRecentPublicReposts } from "@/lib/db/ii1-reposts";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { buildViewerAuthorStates, getViewerEdgeState } from "@/lib/db/social-edges";
 import { likeFeedItemId, parseRepostFeedItemId, repostFeedItemId } from "@/lib/social/repost-rules";
+import { rankExploreFeedItems } from "@/lib/social/explore-feed-rank";
 import { shapeExploreFeedForViewer, type ShapedExploreItem } from "@/lib/social/relationship-feed";
 import type { MomentKind, MomentMediaKind } from "@/types/profile";
 
@@ -346,12 +347,14 @@ export async function listExploreFeedItems(
 
     const viewerUserId = opts?.viewerUserId ?? null;
     if (!viewerUserId) {
-      return withCounts.slice(0, limit).map((item) => ({
-        ...item,
-        viewerRelation: "none" as const,
-        viewerFollowing: false,
-        feedLens: null,
-      }));
+      return rankExploreFeedItems(withCounts)
+        .slice(0, limit)
+        .map((item) => ({
+          ...item,
+          viewerRelation: "none" as const,
+          viewerFollowing: false,
+          feedLens: null,
+        }));
     }
 
     const authorStates = await buildViewerAuthorStates({

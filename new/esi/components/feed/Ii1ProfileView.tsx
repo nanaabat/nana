@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { FollowHandleButton } from "@/components/feed/FollowHandleButton";
 import { Ii1PostCard } from "@/components/feed/Ii1PostCard";
 import { Ii1PostGrid } from "@/components/feed/Ii1PostGrid";
+import { Ii1ProcessViewer } from "@/components/feed/Ii1ProcessViewer";
 import { Ii1ProfileMessages } from "@/components/feed/Ii1ProfileMessages";
 import { Ii1SocialGraph } from "@/components/feed/Ii1SocialGraph";
 import { ProfileAvatarCrop } from "@/components/ui/ImageFrameEditor";
@@ -828,30 +829,15 @@ export function Ii1ProfileView({
               </p>
             }
           />
-          {expandedPost ? (
-            <div className="ii1-profile__expand" id={`ii1-post-${expandedPost.id}`}>
-              <div className="ii1-profile__expand-bar">
-                <p className="ii1-profile__expand-label">Post</p>
-                <button
-                  type="button"
-                  className="ii1-profile__btn"
-                  onClick={() => {
-                    setExpandedPostId(null);
-                    setOpenCommentsPostId(null);
-                  }}
-                >
-                  Close
-                </button>
-              </div>
-              <Ii1PostCard
-                post={expandedPost}
-                feedContext="profile"
-                profileHandle={profile.handle}
-                initialCommentsOpen={openCommentsPostId === expandedPost.id}
-                {...engagementProps(expandedPost.id)}
-              />
-            </div>
-          ) : null}
+          <Ii1ProcessViewer
+            open={Boolean(expandedPost)}
+            seedPost={expandedPost}
+            onClose={() => {
+              setExpandedPostId(null);
+              setOpenCommentsPostId(null);
+            }}
+            engagementProps={engagementProps}
+          />
         </>
       ) : null}
 
@@ -907,7 +893,8 @@ export function Ii1ProfileView({
       ) : null}
 
       {dmOpen && !showOwnerPrivateTabs ? (
-        <div className="ii1-profile__dm-compose" role="dialog" aria-label="Message">
+        <div className="ii1-msgs-popup" role="dialog" aria-modal="true" aria-label="Message">
+          <div className="ii1-msgs-popup__panel">
           <div className="ii1-profile__expand-bar">
             <p className="ii1-profile__expand-label">Message @{profile.handle}</p>
             <button type="button" className="ii1-profile__btn" onClick={() => setDmOpen(false)}>
@@ -919,6 +906,7 @@ export function Ii1ProfileView({
             isOwner={false}
             viewerSignedIn={viewerSignedIn}
           />
+          </div>
         </div>
       ) : null}
     </div>

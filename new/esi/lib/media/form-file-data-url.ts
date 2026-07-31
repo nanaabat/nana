@@ -1,16 +1,17 @@
 /** Shared form-file → data URL helper for moment media uploads (create + process append). */
 
-export const MAX_MOMENT_MEDIA_BYTES = 2 * 1024 * 1024;
+/** 8 MB fits compressed photos and short camera clips while data-URL storage remains in use. */
+export const MAX_MOMENT_MEDIA_BYTES = 8 * 1024 * 1024;
 
 export type FormFileDataUrl = {
   dataUrl: string;
   mediaKind: "photo" | "video";
 };
 
-/** Convert an uploaded File into an inline data URL, enforcing the 2 MB moment media cap. */
+/** Convert an uploaded File into an inline data URL, enforcing the moment media cap. */
 export async function fileToDataUrl(file: File): Promise<FormFileDataUrl> {
   if (file.size > MAX_MOMENT_MEDIA_BYTES) {
-    throw new Error("Media must be under 2 MB.");
+    throw new Error(`Media must be under ${Math.round(MAX_MOMENT_MEDIA_BYTES / (1024 * 1024))} MB.`);
   }
   const buffer = Buffer.from(await file.arrayBuffer());
   const mime = file.type || "application/octet-stream";

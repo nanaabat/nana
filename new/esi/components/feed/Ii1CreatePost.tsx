@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Ii1CameraCapture, type Ii1CameraMode } from "@/components/feed/Ii1CameraCapture";
+import { MAX_MOMENT_MEDIA_BYTES } from "@/lib/media/form-file-data-url";
 import {
   II1_PROCESS_MAX_STEPS,
   II1_PROCESS_MAX_TYPES,
@@ -31,6 +33,8 @@ export function Ii1CreatePost() {
   const [file, setFile] = useState<File | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraMode, setCameraMode] = useState<Ii1CameraMode>("photo");
   const [steps, setSteps] = useState<StepDraft[]>([
     { id: "s1", label: "SKETCH" },
     { id: "s2", label: "BUILD" },
@@ -45,16 +49,31 @@ export function Ii1CreatePost() {
   const [publishing, setPublishing] = useState(false);
 
   const aspectMeta = useMemo(() => ASPECTS.find((a) => a.id === aspect)!, [aspect]);
+  const isVideoFile = Boolean(file?.type.startsWith("video/") || (kind === "video" && previewUrl));
 
   function onFile(next: File | null) {
     if (!next) return;
+    if (next.size > MAX_MOMENT_MEDIA_BYTES) {
+      setError(`Media must be under ${Math.round(MAX_MOMENT_MEDIA_BYTES / (1024 * 1024))} MB.`);
+      return;
+    }
+    setError(null);
     setFile(next);
     setFileName(next.name);
+    if (next.type.startsWith("video/")) setKind("video");
+    else if (next.type.startsWith("image/")) setKind("image");
     const url = URL.createObjectURL(next);
     setPreviewUrl((prev) => {
       if (prev) URL.revokeObjectURL(prev);
       return url;
     });
+  }
+
+  function openCamera(mode: Ii1CameraMode) {
+    setCameraMode(mode);
+    setKind(mode === "video" ? "video" : "image");
+    setCameraOpen(true);
+    setError(null);
   }
 
   function addStep() {
@@ -130,8 +149,9 @@ export function Ii1CreatePost() {
       <header className="ii1-create__head">
         <h1 className="ii1-create__title">New post</h1>
         <p className="ii1-create__lede">
-          Pick aspect, drop the finished design, then set process steps (time) and optional type
-          tracks (variants). Matrix cap: {II1_PROCESS_MAX_TYPES} × {II1_PROCESS_MAX_STEPS}.
+          Take a photo or video, or upload from your library (up to{" "}
+          {Math.round(MAX_MOMENT_MEDIA_BYTES / (1024 * 1024))} MB). Matrix cap:{" "}
+          {II1_PROCESS_MAX_TYPES} × {II1_PROCESS_MAX_STEPS}.
         </p>
       </header>
 
@@ -145,8 +165,12 @@ export function Ii1CreatePost() {
             }}
           >
             {previewUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={previewUrl} alt="" className="ii1-create__preview" />
+              isVideoFile ? (
+                <video src={previewUrl} className="ii1-create__preview" controls playsInline muted />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={previewUrl} alt="" className="ii1-create__preview" />
+              )
             ) : (
               <span className="ii1-create__drop-copy">
                 Drop finished design
@@ -162,6 +186,23 @@ export function Ii1CreatePost() {
               onChange={(e) => onFile(e.target.files?.[0] ?? null)}
             />
           </label>
+          <div className="ii1-create__capture-row">
+            <button type="button" className="ii1-create__capture-btn" onClick={() => openCamera("photo")}>
+              Camera photo
+            </button>
+            <button type="button" className="ii1-create__capture-btn" onClick={() => openCamera("video")}>
+              Camera video
+            </button>
+            <label className="ii1-create__capture-btn ii1-create__capture-btn--file">
+              Library
+              <input
+                type="file"
+                accept="image/*,video/*"
+                className="ii1-create__file"
+                onChange={(e) => onFile(e.target.files?.[0] ?? null)}
+              />
+            </label>
+          </div>
           {fileName ? <p className="ii1-create__file-name">{fileName}</p> : null}
         </div>
 
@@ -296,6 +337,13 @@ export function Ii1CreatePost() {
           </div>
         </div>
       </div>
+
+      <Ii1CameraCapture
+        open={cameraOpen}
+        mode={cameraMode}
+        onClose={() => setCameraOpen(false)}
+        onCapture={onFile}
+      />
     </section>
   );
 }
