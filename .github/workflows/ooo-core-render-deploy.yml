@@ -50,6 +50,10 @@ on:
         description: "Only check latest Render deploy status (no new hook)"
         type: boolean
         default: false
+      resume_only:
+        description: "Resume suspended Core + durable ensure; skip deploy hook"
+        type: boolean
+        default: false
       skip_test_gate:
         description: "Allow main deploy even if ooo-esi-test /health is red (emergency)"
         type: boolean
@@ -100,8 +104,9 @@ jobs:
           MAIN_HOOK: ${{ secrets.RENDER_OOO_CORE_MAIN_DEPLOY_HOOK }}
           TIER: ${{ steps.tier.outputs.tier }}
           STATUS_ONLY: ${{ github.event.inputs.status_only || 'false' }}
+          RESUME_ONLY: ${{ github.event.inputs.resume_only || 'false' }}
         run: |
-          if [ "$STATUS_ONLY" = "true" ]; then
+          if [ "$STATUS_ONLY" = "true" ] || [ "$RESUME_ONLY" = "true" ]; then
             echo "missing=false" >> "$GITHUB_OUTPUT"
             echo "skip_hook=true" >> "$GITHUB_OUTPUT"
             exit 0
@@ -124,6 +129,29 @@ jobs:
           echo "hook=$HOOK" >> "$GITHUB_OUTPUT"
           echo "missing=false" >> "$GITHUB_OUTPUT"
 
+      - name: Detect public Core suspend
+        id: probe
+        if: steps.hook.outputs.missing == 'false'
+        env:
+          OOO_URL: ${{ steps.tier.outputs.url }}
+        run: |
+          URL="${OOO_URL%/}/health"
+          code=$(curl -sS -o /tmp/ooo_probe_health.html -w "%{http_code}" -D /tmp/ooo_probe_headers.txt "$URL" || echo "000")
+          echo "GET $URL → HTTP $code"
+          head -c 300 /tmp/ooo_probe_health.html 2>/dev/null || true
+          echo
+          suspended=false
+          if grep -qi 'x-render-routing:[[:space:]]*suspend' /tmp/ooo_probe_headers.txt 2>/dev/null; then
+            suspended=true
+          fi
+          if grep -qi 'Service Suspended' /tmp/ooo_probe_health.html 2>/dev/null; then
+            suspended=true
+          fi
+          echo "suspended=$suspended" >> "$GITHUB_OUTPUT"
+          if [ "$suspended" = "true" ]; then
+            echo "::warning::${{ steps.tier.outputs.service }} is suspended on Render. Will attempt API resume before deploy."
+          fi
+
       - name: Preflight (main requires test Core healthy)
         if: steps.tier.outputs.tier == 'main' && steps.hook.outputs.missing == 'false' && steps.hook.outputs.skip_hook != 'true'
         env:
@@ -135,10 +163,14 @@ jobs:
             exit 0
           fi
           URL="https://ooo-esi-test.onrender.com/health"
-          code=$(curl -sS -o /tmp/ooo_test_health.json -w "%{http_code}" "$URL" || echo "000")
+          code=$(curl -sS -o /tmp/ooo_test_health.json -w "%{http_code}" -D /tmp/ooo_test_headers.txt "$URL" || echo "000")
           echo "GET $URL → HTTP $code"
           head -c 500 /tmp/ooo_test_health.json 2>/dev/null || true
           echo
+          if grep -qi 'Service Suspended\|x-render-routing:[[:space:]]*suspend' /tmp/ooo_test_headers.txt /tmp/ooo_test_health.json 2>/dev/null; then
+            echo "::error::ooo-esi-test is suspended on Render. Resume/repair test Core first (workflow_dispatch resume_only=true on staging), or use skip_test_gate=true for emergencies."
+            exit 1
+          fi
           if [ "$code" != "200" ]; then
             echo "::error::ooo-esi-test /health is not OK (HTTP $code). Fix test Core before deploying ooo-esi-main, or re-run with skip_test_gate=true for emergencies."
             exit 1
@@ -152,21 +184,35 @@ jobs:
           fi
           echo "OK: test Core healthy; proceeding to main deploy"
 
-      - name: Ensure durable disk (Phase B)
-        if: steps.hook.outputs.missing == 'false' && steps.hook.outputs.skip_hook != 'true'
+      - name: Ensure durable disk + resume if suspended (Phase B)
+        if: steps.hook.outputs.missing == 'false' && (steps.hook.outputs.skip_hook != 'true' || github.event.inputs.resume_only == 'true' || steps.probe.outputs.suspended == 'true')
         env:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
           SERVICE_ID: ${{ steps.tier.outputs.service_id }}
           SERVICE_NAME: ${{ steps.tier.outputs.service }}
+          RESUME_ONLY: ${{ github.event.inputs.resume_only || 'false' }}
+          WAS_SUSPENDED: ${{ steps.probe.outputs.suspended || 'false' }}
         run: |
           set -e
           if [ -z "$RENDER_API_KEY" ] || [ -z "$SERVICE_ID" ]; then
+            if [ "$WAS_SUSPENDED" = "true" ] || [ "$RESUME_ONLY" = "true" ]; then
+              echo "::error::Core is suspended (or resume_only requested) but RENDER_API_KEY / service id is missing. Set RENDER_API_KEY + RENDER_OOO_CORE_*_SERVICE_ID, or resume manually in the Render dashboard."
+              exit 1
+            fi
             echo "::warning::Missing RENDER_API_KEY or service id; cannot auto-ensure durable disk"
             exit 0
           fi
+          EXTRA=()
+          if [ "$WAS_SUSPENDED" = "true" ] || [ "$RESUME_ONLY" = "true" ]; then
+            EXTRA+=(--require-auth)
+          fi
+          if [ "$RESUME_ONLY" = "true" ]; then
+            EXTRA+=(--resume-only)
+          fi
           python3 .github/scripts/ensure-ooo-core-durable.py \
             --service-id "$SERVICE_ID" \
-            --name "$SERVICE_NAME"
+            --name "$SERVICE_NAME" \
+            "${EXTRA[@]}"
 
       - name: Capture previous live deploy (rollback target)
         id: previous
@@ -213,7 +259,7 @@ jobs:
           fi
 
       - name: Wait for Render build (API)
-        if: steps.hook.outputs.missing == 'false'
+        if: steps.hook.outputs.missing == 'false' && github.event.inputs.resume_only != 'true'
         env:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
           SERVICE_ID: ${{ steps.tier.outputs.service_id }}
@@ -308,7 +354,13 @@ jobs:
             MAX=6
           fi
           for i in $(seq 1 "$MAX"); do
-            code=$(curl -s -o /tmp/ooo_health.json -w "%{http_code}" "${URL}/health" || true)
+            code=$(curl -s -o /tmp/ooo_health.json -w "%{http_code}" -D /tmp/ooo_health_headers.txt "${URL}/health" || true)
+            if grep -qi 'x-render-routing:[[:space:]]*suspend' /tmp/ooo_health_headers.txt 2>/dev/null \
+              || grep -qi 'Service Suspended' /tmp/ooo_health.json 2>/dev/null; then
+              echo "ok=false" >> "$GITHUB_OUTPUT"
+              echo "::error::${URL}/health still returns Service Suspended. Resume failed or RENDER_API_KEY cannot call POST /services/{id}/resume. Fix billing/API key in Render, then re-run with resume_only=true."
+              exit 0
+            fi
             if [ "$code" = "200" ]; then
               echo "OK HTTP: ${URL}/health"
               cat /tmp/ooo_health.json; echo
