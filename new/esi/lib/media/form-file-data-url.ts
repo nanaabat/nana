@@ -1,7 +1,10 @@
 /** Shared form-file → data URL helper for moment media uploads (create + process append). */
 
-/** 8 MB fits compressed photos and short camera clips while data-URL storage remains in use. */
-export const MAX_MOMENT_MEDIA_BYTES = 8 * 1024 * 1024;
+/**
+ * Keep under Vercel's ~4.5 MB function request body limit (multipart overhead included).
+ * Data-URL storage also grows ~33% when base64-encoded server-side.
+ */
+export const MAX_MOMENT_MEDIA_BYTES = 3 * 1024 * 1024;
 
 export type FormFileDataUrl = {
   dataUrl: string;

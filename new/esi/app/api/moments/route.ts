@@ -173,9 +173,17 @@ export async function POST(request: Request) {
 
     return jsonOk(request, { moment }, { status: 201 });
   } catch (e) {
+    const message = e instanceof Error ? e.message : "Could not create moment";
+    // Body / decode failures often surface before our size check completes.
+    if (/too large|payload|413|entity too large/i.test(message)) {
+      return jsonError(request, 413, {
+        code: "file_too_large",
+        message: "Media is too large for upload. Try a smaller photo or shorter clip.",
+      });
+    }
     return jsonError(request, 503, {
       code: "moment_create_failed",
-      message: e instanceof Error ? e.message : "Could not create moment",
+      message,
     });
   }
 }
