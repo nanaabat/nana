@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { Ii1PostCard } from "@/components/feed/Ii1PostCard";
 import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
 import {
@@ -50,7 +49,6 @@ export function PortfolioFeed({
   initialSavedIds = [],
   initialRepostedIds = [],
 }: PortfolioFeedProps) {
-  const router = useRouter();
   const [liveMoments, setLiveMoments] = useState(moments);
   const [likedIds, setLikedIds] = useState(() => new Set(initialLikedIds));
   const [savedIds, setSavedIds] = useState(() => new Set(initialSavedIds));
@@ -90,7 +88,7 @@ export function PortfolioFeed({
     if (refreshing || feedContext !== "explore") return;
     setRefreshing(true);
     try {
-      const res = await fetch("/api/explore/feed?limit=48&refresh=1", {
+      const res = await fetch("/api/explore/feed?limit=32&refresh=1", {
         credentials: "include",
         cache: "no-store",
       });
@@ -101,14 +99,38 @@ export function PortfolioFeed({
         if (typeof window !== "undefined") {
           window.scrollTo({ top: 0, behavior: "smooth" });
         }
-      } else {
-        router.refresh();
+        return;
       }
+      // Keep showing current feed if the API is empty; avoid a second full RSC reload.
     } catch {
-      router.refresh();
+      // Keep current feed on network blip
     } finally {
       setRefreshing(false);
       setPullPx(0);
+    }
+  }
+
+  function bumpProcessContinued(momentId: string, processStamps: PortfolioFeedMoment["processStamps"]) {
+    const nowIso = new Date().toISOString();
+    setLiveMoments((prev) => {
+      const idx = prev.findIndex((m) => m.id === momentId);
+      if (idx < 0) return prev;
+      const current = prev[idx]!;
+      const last = processStamps && processStamps.length > 0 ? processStamps[processStamps.length - 1] : null;
+      const updated: PortfolioFeedMoment = {
+        ...current,
+        processStamps: processStamps ?? current.processStamps,
+        processUpdatedAt: nowIso,
+        processContinued: true,
+        createdAt: nowIso,
+        mediaUrl: last?.faceMediaUrl || current.mediaUrl,
+        mediaKind: last?.faceMediaKind || current.mediaKind,
+      };
+      const rest = prev.filter((_, i) => i !== idx);
+      return [updated, ...rest];
+    });
+    if (feedContext === "explore" && typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   }
 
@@ -309,7 +331,9 @@ export function PortfolioFeed({
                 onLike={(on) => void toggleEngagement("like", realId, on)}
                 onSave={(on) => void toggleEngagement("save", realId, on)}
                 onRepost={(on) => void toggleRepost(realId, on)}
-                onProcessContinued={() => router.refresh()}
+                onProcessContinued={({ momentId, processStamps }) => {
+                  bumpProcessContinued(momentId, processStamps);
+                }}
               />
             </div>
           );
