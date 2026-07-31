@@ -3,10 +3,13 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { FollowHandleButton } from "@/components/feed/FollowHandleButton";
+import { Ii1CameraCapture, type Ii1CameraMode } from "@/components/feed/Ii1CameraCapture";
 import { Ii1CommentsSheet } from "@/components/feed/Ii1CommentsSheet";
+import { Ii1MediaCarousel } from "@/components/feed/Ii1MediaCarousel";
 import { Ii1PdfBookFlip } from "@/components/feed/Ii1PdfBookFlip";
 import { Ii1ShareMenu } from "@/components/feed/Ii1ShareMenu";
 import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
+import { MAX_MOMENT_MEDIA_BYTES } from "@/lib/media/form-file-data-url";
 import {
   II1_ASPECT_RATIO,
   II1_BRAND,
@@ -243,7 +246,14 @@ export function Ii1PostCard({
   const [playing, setPlaying] = useState(() => filledStepIndicesOnType(stamps, 0).length > 1);
   const [swipeX, setSwipeX] = useState<number | null>(null);
   const [continuingProcess, setContinuingProcess] = useState(false);
+  const [processCameraOpen, setProcessCameraOpen] = useState(false);
+  const [processCameraMode, setProcessCameraMode] = useState<Ii1CameraMode>("photo");
+  const [collabHandle, setCollabHandle] = useState("");
+  const [collabBusy, setCollabBusy] = useState(false);
+  const [collabMsg, setCollabMsg] = useState<string | null>(null);
   const processFileRef = useRef<HTMLInputElement>(null);
+  const articleRef = useRef<HTMLElement | null>(null);
+  const impressedRef = useRef(false);
 
   useEffect(() => {
     if (likedProp != null) setLiked(likedProp);
@@ -298,11 +308,41 @@ export function Ii1PostCard({
     Boolean(viewerHandle) &&
     Boolean(handle) &&
     viewerHandle!.toLowerCase() === handle!.toLowerCase();
+  const isDemo = post.id.startsWith("ii1-demo-");
+  const canAddProcess = (isOwnAuthor || Boolean(post.canAddProcess)) && !isDemo;
   const showAuthorFollow = shouldShowAuthor && Boolean(handle) && !isOwnAuthor;
   const hasProcess = stamps.length > 0;
   const boardVisible = showProcessBoard(stamps);
   const hasTypes = typeCount > 1;
-  const isDemo = post.id.startsWith("ii1-demo-");
+  const commentTargetId = post.repostOf?.targetId ?? post.likedOf?.targetId ?? post.id;
+  const commentsEnabled = !commentTargetId.startsWith("ii1-demo-");
+
+  useEffect(() => {
+    if (isDemo || !viewerSignedIn || impressedRef.current) return;
+    const el = articleRef.current;
+    if (!el) return;
+    const started = { t: 0 };
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry) return;
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.55) {
+          if (!started.t) started.t = Date.now();
+        } else if (started.t && !impressedRef.current) {
+          const dwellMs = Date.now() - started.t;
+          impressedRef.current = true;
+          void fetch("/api/explore/impressions", {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ momentId: commentTargetId, dwellMs }),
+          }).catch(() => undefined);
+        }
+      },
+      { threshold: [0.55] },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [commentTargetId, isDemo, viewerSignedIn]);
 
   function selectStep(index: number) {
     if (stamps.length === 0) return;
@@ -345,9 +385,6 @@ export function Ii1PostCard({
     nudgeStep(dx < 0 ? 1 : -1);
   }
 
-  const commentTargetId = post.repostOf?.targetId ?? post.likedOf?.targetId ?? post.id;
-  const commentsEnabled = !commentTargetId.startsWith("ii1-demo-");
-
   function openComments() {
     if (!commentsEnabled) return;
     setCommentsOpen(true);
@@ -355,6 +392,7 @@ export function Ii1PostCard({
 
   async function onProcessFilePicked(picked: File | null) {
     if (!picked || isDemo) return;
+    if (picked.size > MAX_MOMENT_MEDIA_BYTES) return;
     setContinuingProcess(true);
     try {
       // "START" is reserved for the cover stamp the server seeds automatically
@@ -378,10 +416,44 @@ export function Ii1PostCard({
     }
   }
 
+  async function inviteCollab() {
+    const handleValue = collabHandle.trim().replace(/^@/, "");
+    if (!handleValue || !isOwnAuthor) return;
+    setCollabBusy(true);
+    setCollabMsg(null);
+    try {
+      const res = await fetch("/api/moments/collab-invites", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "create",
+          momentId: commentTargetId,
+          inviteeHandle: handleValue,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.message || "Invite failed");
+      setCollabMsg(`Invite sent to @${handleValue}`);
+      setCollabHandle("");
+    } catch (e) {
+      setCollabMsg(e instanceof Error ? e.message : "Invite failed");
+    } finally {
+      setCollabBusy(false);
+    }
+  }
+
   const stageStyle = {
     "--ii1-aspect": II1_ASPECT_RATIO[post.aspect],
     "--ii1-main-max": II1_MAIN_MAX_WIDTH[post.aspect],
   } as CSSProperties;
+
+  const gallerySlides =
+    !boardVisible && post.slides && post.slides.length > 0
+      ? post.slides
+      : displayMain.url
+        ? [displayMain]
+        : [];
 
   let media: ReactNode;
   if (post.mediaKind === "pdf" && post.pdfPages && post.pdfPages.length > 0) {
@@ -392,28 +464,8 @@ export function Ii1PostCard({
         className="ii1-post__book"
       />
     );
-  } else if (displayMain.url) {
-    if (displayMain.mediaKind === "video") {
-      media = (
-        <video
-          src={displayMain.url}
-          className="ii1-post__visual"
-          muted
-          playsInline
-          controls
-          loop
-        />
-      );
-    } else {
-      media = (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={displayMain.url}
-          alt={displayMain.label ?? post.caption}
-          className="ii1-post__visual"
-        />
-      );
-    }
+  } else if (gallerySlides.length > 0) {
+    media = <Ii1MediaCarousel slides={gallerySlides} alt={post.caption} />;
   } else {
     media = (
       <div className="ii1-post__placeholder">
@@ -425,6 +477,7 @@ export function Ii1PostCard({
 
   return (
     <article
+      ref={articleRef}
       className={`ii1-post ii1-post--${post.aspect} ii1-post--${feedContext}${
         post.viewerRelation && post.viewerRelation !== "none" && post.viewerRelation !== "following"
           ? ` ii1-post--rel-${post.viewerRelation}`
@@ -673,6 +726,8 @@ export function Ii1PostCard({
           onClose={() => setCommentsOpen(false)}
           momentId={commentTargetId}
           postAuthorHandle={handle}
+          projectId={post.projectId}
+          projectTitle={post.projectTitle}
           viewerSignedIn={viewerSignedIn}
           loginNext={handle ? `/u/${handle}` : "/explore"}
           initialCount={commentCount}
@@ -824,7 +879,7 @@ export function Ii1PostCard({
         </section>
       ) : null}
 
-      {isOwnAuthor && !isDemo ? (
+      {canAddProcess ? (
         <div className="ii1-process-continue">
           <input
             ref={processFileRef}
@@ -833,16 +888,74 @@ export function Ii1PostCard({
             className="ii1-process-continue__file"
             onChange={(e) => void onProcessFilePicked(e.target.files?.[0] ?? null)}
           />
-          <button
-            type="button"
-            className="ii1-process-continue__btn"
-            disabled={continuingProcess}
-            onClick={() => processFileRef.current?.click()}
-          >
-            {continuingProcess ? "Uploading…" : hasProcess ? "Continue process" : "Start process"}
-          </button>
+          <div className="ii1-process-continue__row">
+            <button
+              type="button"
+              className="ii1-process-continue__btn"
+              disabled={continuingProcess}
+              onClick={() => processFileRef.current?.click()}
+            >
+              {continuingProcess ? "Uploading…" : "Add to process"}
+            </button>
+            <button
+              type="button"
+              className="ii1-process-continue__btn ii1-process-continue__btn--secondary"
+              disabled={continuingProcess}
+              onClick={() => {
+                setProcessCameraMode("photo");
+                setProcessCameraOpen(true);
+              }}
+            >
+              Camera
+            </button>
+            <button
+              type="button"
+              className="ii1-process-continue__btn ii1-process-continue__btn--secondary"
+              disabled={continuingProcess}
+              onClick={() => {
+                setProcessCameraMode("video");
+                setProcessCameraOpen(true);
+              }}
+            >
+              Video
+            </button>
+          </div>
         </div>
       ) : null}
+
+      {isOwnAuthor && !isDemo ? (
+        <div className="ii1-collab-invite">
+          <p className="ii1-collab-invite__label">Invite remake collaborator</p>
+          <div className="ii1-collab-invite__row">
+            <input
+              className="ii1-collab-invite__input"
+              value={collabHandle}
+              onChange={(e) => setCollabHandle(e.target.value)}
+              placeholder="@handle"
+              aria-label="Collaborator handle"
+            />
+            <button
+              type="button"
+              className="ii1-process-continue__btn"
+              disabled={collabBusy || !collabHandle.trim()}
+              onClick={() => void inviteCollab()}
+            >
+              {collabBusy ? "Sending…" : "Invite"}
+            </button>
+          </div>
+          {collabMsg ? <p className="ii1-collab-invite__msg">{collabMsg}</p> : null}
+        </div>
+      ) : null}
+
+      <Ii1CameraCapture
+        open={processCameraOpen}
+        mode={processCameraMode}
+        onClose={() => setProcessCameraOpen(false)}
+        onCapture={(file) => {
+          setProcessCameraOpen(false);
+          void onProcessFilePicked(file);
+        }}
+      />
 
       {onDelete && !post.id.startsWith("ii1-demo-") ? (
         <button

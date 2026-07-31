@@ -118,6 +118,19 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
   const mainUrl = moment.mediaUrl ?? "";
   const mainLabel = moment.projectTitle ?? "COMPLETE";
   const main = media(`${moment.id}-main`, mainUrl, mediaKind, mainLabel);
+  const slides =
+    moment.mediaSlides && moment.mediaSlides.length > 0
+      ? moment.mediaSlides.map((s, i) =>
+          media(
+            `${moment.id}-slide-${i}`,
+            s.url,
+            s.mediaKind === "video" ? "video" : "image",
+            mainLabel,
+          ),
+        )
+      : mainUrl
+        ? [main]
+        : [];
 
   const process = processStampsToIi1(moment.id, moment.processStamps, {
     url: mainUrl,
@@ -126,50 +139,11 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
     kind: moment.kind,
   });
 
-  if (!mainUrl) {
-    return {
-      id: moment.id,
-      aspect,
-      mediaKind: "image",
-      main: media(`${moment.id}-main`, "", "image", moment.projectTitle ?? "Post"),
-      process,
-      caption: caption || moment.projectTitle || "Chronicle",
-      createdAt: moment.createdAt,
-      author: moment.author,
-      href: moment.projectId ? `/projects/${moment.projectId}#chronicle` : undefined,
-      projectId: moment.projectId,
-      projectTitle: moment.projectTitle,
-      viewerRelation: moment.viewerRelation,
-      viewerFollowing: moment.viewerFollowing,
-      feedLens: moment.feedLens,
-      processContinued: moment.processContinued,
-      repostOf: moment.repostOfTargetId
-        ? {
-            targetId: moment.repostOfTargetId,
-            originalHandle: moment.originalAuthorHandle,
-          }
-        : undefined,
-      likes: moment.likes,
-      saves: moment.saves,
-      reposts: moment.reposts,
-      forks: moment.forks,
-      comments: moment.comments,
-      likedOf: moment.likedOfTargetId
-        ? {
-            targetId: moment.likedOfTargetId,
-            originalHandle: moment.originalAuthorHandle,
-          }
-        : undefined,
-    };
-  }
-
-  return {
+  const base = {
     id: moment.id,
     aspect,
-    mediaKind,
-    main,
+    slides: slides.length > 0 ? slides : undefined,
     process,
-    caption: moment.caption,
     createdAt: moment.createdAt,
     author: moment.author,
     href: moment.projectId ? `/projects/${moment.projectId}#chronicle` : undefined,
@@ -179,6 +153,7 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
     viewerFollowing: moment.viewerFollowing,
     feedLens: moment.feedLens,
     processContinued: moment.processContinued,
+    canAddProcess: moment.canAddProcess,
     repostOf: moment.repostOfTargetId
       ? {
           targetId: moment.repostOfTargetId,
@@ -196,6 +171,22 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
           originalHandle: moment.originalAuthorHandle,
         }
       : undefined,
+  };
+
+  if (!mainUrl) {
+    return {
+      ...base,
+      mediaKind: "image" as const,
+      main: media(`${moment.id}-main`, "", "image", moment.projectTitle ?? "Post"),
+      caption: caption || moment.projectTitle || "Chronicle",
+    };
+  }
+
+  return {
+    ...base,
+    mediaKind,
+    main,
+    caption: moment.caption,
   };
 }
 

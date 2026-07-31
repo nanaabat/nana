@@ -1,5 +1,5 @@
 /* II.I Explore service worker: installability + light shell cache. */
-const CACHE = "ii1-shell-v2";
+const CACHE = "ii1-shell-v3";
 const PRECACHE = [
   "/explore",
   "/explore/search",

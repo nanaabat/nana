@@ -47,6 +47,8 @@ export type Ii1Post = {
   aspect: Ii1Aspect;
   mediaKind: Ii1MediaKind;
   main: Ii1MediaStep;
+  /** Carousel slides; when absent, `main` is the only media. */
+  slides?: Ii1MediaStep[];
   process: Ii1ProcessStamp[];
   caption: string;
   createdAt: string;
@@ -55,6 +57,8 @@ export type Ii1Post = {
   /** Esi vault id when this post is backed by a real project (enables Fork). */
   projectId?: string;
   projectTitle?: string;
+  /** Viewer may append process (owner, accepted collab, or vault collaborator). */
+  canAddProcess?: boolean;
   likes?: number;
   saves?: number;
   reposts?: number;

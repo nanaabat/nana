@@ -1,5 +1,6 @@
 import type { ExploreFeedItem } from "@/lib/portfolio/explore-feed";
 import type { Ii1Post } from "@/lib/morpho/post-formats";
+import { diversifyExploreFeed } from "@/lib/social/explore-feed-diversity";
 import { rankExploreFeedItems } from "@/lib/social/explore-feed-rank";
 import type { ViewerAuthorRelation } from "@/lib/social/relationship-types";
 
@@ -102,7 +103,8 @@ export function shapeExploreFeedForViewer(
               : null,
     };
   });
-  return rankExploreFeedItems(annotated, relationsByHandle) as ShapedExploreItem[];
+  const ranked = rankExploreFeedItems(annotated, relationsByHandle) as ShapedExploreItem[];
+  return diversifyExploreFeed(ranked, 4);
 }
 
 /**

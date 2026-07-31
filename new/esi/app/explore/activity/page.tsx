@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { after } from "next/server";
 import { Ii1ActivityView, type Ii1ActivityItem } from "@/components/feed/Ii1ActivityView";
+import { Ii1CollabInvitesPanel } from "@/components/feed/Ii1CollabInvitesPanel";
 import { getCurrentUser } from "@/lib/auth/session";
 import { listLikedIds, listSavedIds } from "@/lib/db/ii1-engagement";
 import {
@@ -122,5 +123,10 @@ export default async function ExploreActivityPage() {
     });
   }
 
-  return <Ii1ActivityView items={items} inbound />;
+  return (
+    <>
+      <Ii1CollabInvitesPanel />
+      <Ii1ActivityView items={items} inbound />
+    </>
+  );
 }

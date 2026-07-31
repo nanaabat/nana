@@ -13,6 +13,7 @@ import { listRecentPublicReposts } from "@/lib/db/ii1-reposts";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { buildViewerAuthorStates, getViewerEdgeState } from "@/lib/db/social-edges";
 import { likeFeedItemId, parseRepostFeedItemId, repostFeedItemId } from "@/lib/social/repost-rules";
+import { diversifyExploreFeed } from "@/lib/social/explore-feed-diversity";
 import { rankExploreFeedItems } from "@/lib/social/explore-feed-rank";
 import { shapeExploreFeedForViewer, type ShapedExploreItem } from "@/lib/social/relationship-feed";
 import type { MomentKind, MomentMediaKind } from "@/types/profile";
@@ -347,7 +348,7 @@ export async function listExploreFeedItems(
 
     const viewerUserId = opts?.viewerUserId ?? null;
     if (!viewerUserId) {
-      return rankExploreFeedItems(withCounts)
+      return diversifyExploreFeed(rankExploreFeedItems(withCounts))
         .slice(0, limit)
         .map((item) => ({
           ...item,
@@ -368,7 +369,27 @@ export async function listExploreFeedItems(
       [...authorStates.entries()].map(([handle, state]) => [handle, state.following]),
     );
 
-    return shapeExploreFeedForViewer(withCounts, relations, followingByHandle).slice(0, limit);
+    const shaped = shapeExploreFeedForViewer(withCounts, relations, followingByHandle).slice(
+      0,
+      limit,
+    );
+
+    try {
+      const { listAcceptedCollabMomentIdsForUser } = await import("@/lib/db/moment-collab-invites");
+      const accepted = await listAcceptedCollabMomentIdsForUser(viewerUserId);
+      if (accepted.size > 0) {
+        return shaped.map((item) =>
+          accepted.has(item.id) ||
+          (item.repostOfTargetId && accepted.has(item.repostOfTargetId))
+            ? { ...item, canAddProcess: true }
+            : item,
+        );
+      }
+    } catch {
+      /* collab table may be unmigrated */
+    }
+
+    return shaped;
   } catch (err) {
     console.error("[listExploreFeedItems]", err instanceof Error ? err.message : err);
     return [];
