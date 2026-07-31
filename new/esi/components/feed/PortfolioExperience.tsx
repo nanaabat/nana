@@ -176,6 +176,9 @@ export function PortfolioExperience({
 
         <section aria-labelledby="portfolio-feed-heading">
           <h2 id="portfolio-feed-heading" className="esi-public-profile__feed-title">
+            <span className="esi-public-profile__feed-ii1" title="From II.I">
+              II.I
+            </span>{" "}
             Feed
           </h2>
           {composer}

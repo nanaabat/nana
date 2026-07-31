@@ -2,16 +2,20 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ForkIcon, ZipIcon } from "@/components/icons/ForkZipIcons";
-import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
+import { Ii1ProcessViewer } from "@/components/feed/Ii1ProcessViewer";
 import type { Ii1Pin } from "@/lib/morpho/ii1-pins";
-import { II1_ASPECT_RATIO } from "@/lib/morpho/post-formats";
+import { pinToIi1Post } from "@/lib/morpho/ii1-pins";
+import { II1_ASPECT_RATIO, II1_BRAND } from "@/lib/morpho/post-formats";
 
 type Props = {
   pins?: Ii1Pin[];
   /** Discover grid: images only, no search field */
   hideSearch?: boolean;
+  /**
+   * `masonry` = Explore / Discover pin grid.
+   * `chronicle` = timeline rows for Chronicle-oriented search (process over time).
+   */
+  layout?: "masonry" | "chronicle";
 };
 
 type SearchPerson = {
@@ -31,12 +35,6 @@ function relativeWhen(iso?: string): string | null {
   const days = Math.floor(hours / 24);
   if (days < 14) return `${days}d`;
   return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-}
-
-function forkTitle(title: string): string {
-  const base = title.trim() || "design";
-  const named = `Fork of ${base}`;
-  return named.length > 80 ? `${named.slice(0, 77)}…` : named;
 }
 
 function initialsFor(name: string, handle: string): string {
@@ -61,11 +59,13 @@ function PersonAvatar({ person }: { person: SearchPerson }) {
   );
 }
 
-export function Ii1SearchMasonry({ pins = [], hideSearch = false }: Props) {
-  const router = useRouter();
+export function Ii1SearchMasonry({
+  pins = [],
+  hideSearch = false,
+  layout = "masonry",
+}: Props) {
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
-  const [forkPin, setForkPin] = useState<Ii1Pin | null>(null);
   const [people, setPeople] = useState<SearchPerson[]>([]);
   const [peopleLoading, setPeopleLoading] = useState(false);
 
@@ -80,6 +80,15 @@ export function Ii1SearchMasonry({ pins = [], hideSearch = false }: Props) {
         (p.caption?.toLowerCase().includes(q) ?? false),
     );
   }, [pins, query]);
+
+  const chronicleSorted = useMemo(() => {
+    if (layout !== "chronicle") return filtered;
+    return [...filtered].sort((a, b) => {
+      const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      return tb - ta;
+    });
+  }, [filtered, layout]);
 
   const pinAuthors = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -154,27 +163,20 @@ export function Ii1SearchMasonry({ pins = [], hideSearch = false }: Props) {
 
   const showPeople = !hideSearch && query.trim().length > 0;
   const openPin = openId ? (pins.find((p) => p.id === openId) ?? null) : null;
+  const openPost = openPin ? pinToIi1Post(openPin) : null;
 
-  useEffect(() => {
-    if (!openPin) return;
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpenId(null);
-    }
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = prev;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [openPin]);
-
-  const when = relativeWhen(openPin?.createdAt);
   const empty =
-    (!showPeople || mergedPeople.length === 0) && filtered.length === 0 && !peopleLoading;
+    (!showPeople || mergedPeople.length === 0) &&
+    (layout === "chronicle" ? chronicleSorted : filtered).length === 0 &&
+    !peopleLoading;
+
+  const workLabel = layout === "chronicle" ? "Process" : "Work";
 
   return (
-    <section className="ii1-search" aria-label={hideSearch ? "Discover" : "Search"}>
+    <section
+      className={`ii1-search${layout === "chronicle" ? " ii1-search--chronicle" : ""}`}
+      aria-label={hideSearch ? "Discover" : layout === "chronicle" ? "Chronicle search" : "Search"}
+    >
       {hideSearch ? null : (
         <div className="ii1-search__bar">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
@@ -184,14 +186,24 @@ export function Ii1SearchMasonry({ pins = [], hideSearch = false }: Props) {
           <input
             type="search"
             className="ii1-search__input"
-            placeholder="Search people and work…"
+            placeholder={
+              layout === "chronicle"
+                ? "Search process, vaults, and people…"
+                : "Search people and work…"
+            }
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            aria-label="Search people and work"
+            aria-label={layout === "chronicle" ? "Search process and people" : "Search people and work"}
             autoFocus
           />
         </div>
       )}
+
+      {layout === "chronicle" && !hideSearch ? (
+        <p className="ii1-search__chronicle-lede">
+          Chronicle view: process over time, not an explore grid.
+        </p>
+      ) : null}
 
       {showPeople && (mergedPeople.length > 0 || peopleLoading) ? (
         <div className="ii1-search__people ii1-search__people--list">
@@ -208,7 +220,10 @@ export function Ii1SearchMasonry({ pins = [], hideSearch = false }: Props) {
                 </span>
                 <span className="ii1-search__person-meta">
                   <strong>{person.displayName || person.handle}</strong>
-                  <small>@{person.handle}{person.tagline ? ` · ${person.tagline}` : ""}</small>
+                  <small>
+                    @{person.handle}
+                    {person.tagline ? ` · ${person.tagline}` : ""}
+                  </small>
                 </span>
               </Link>
             ))}
@@ -219,136 +234,96 @@ export function Ii1SearchMasonry({ pins = [], hideSearch = false }: Props) {
         </div>
       ) : null}
 
-      {filtered.length > 0 && showPeople && mergedPeople.length > 0 ? (
-        <p className="ii1-search__section-label">Work</p>
+      {(layout === "chronicle" ? chronicleSorted : filtered).length > 0 &&
+      showPeople &&
+      mergedPeople.length > 0 ? (
+        <p className="ii1-search__section-label">{workLabel}</p>
       ) : null}
 
-      <div className="ii1-masonry">
-        {filtered.map((pin) => (
-          <article key={pin.id} className={`ii1-pin ii1-pin--${pin.aspect}`}>
-            <button
-              type="button"
-              className="ii1-pin__media"
-              aria-label={pin.title || `Open work by @${pin.handle}`}
-              onClick={() => setOpenId(pin.id)}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={pin.src}
-                alt=""
-                style={{ aspectRatio: II1_ASPECT_RATIO[pin.aspect] }}
-              />
-            </button>
-          </article>
-        ))}
-      </div>
+      {layout === "chronicle" ? (
+        <div className="ii1-chron-search" role="list" aria-label="Chronicle process">
+          {chronicleSorted.map((pin, index) => {
+            const when = relativeWhen(pin.createdAt);
+            return (
+              <article
+                key={pin.id}
+                className={`ii1-chron-search__row ii1-chron-search__row--${pin.aspect}`}
+                role="listitem"
+              >
+                <div className="ii1-chron-search__spine" aria-hidden>
+                  <span className="ii1-chron-search__dot" />
+                  {index < chronicleSorted.length - 1 ? (
+                    <span className="ii1-chron-search__line" />
+                  ) : null}
+                </div>
+                <button
+                  type="button"
+                  className="ii1-chron-search__card"
+                  aria-label={pin.title || `Open process by @${pin.handle}`}
+                  onClick={() => setOpenId(pin.id)}
+                >
+                  <span className="ii1-chron-search__thumb">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={pin.src}
+                      alt=""
+                      style={{ aspectRatio: II1_ASPECT_RATIO[pin.aspect] }}
+                    />
+                  </span>
+                  <span className="ii1-chron-search__body">
+                    <span className="ii1-chron-search__mark">{II1_BRAND.mark}</span>
+                    <strong className="ii1-chron-search__title">
+                      {pin.title || "Process"}
+                    </strong>
+                    <span className="ii1-chron-search__meta">
+                      @{pin.handle}
+                      {when ? ` · ${when}` : ""}
+                      {pin.projectId ? " · Vault" : ""}
+                    </span>
+                    {pin.caption && pin.caption !== pin.title ? (
+                      <span className="ii1-chron-search__caption">{pin.caption}</span>
+                    ) : null}
+                  </span>
+                </button>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="ii1-masonry">
+          {filtered.map((pin) => (
+            <article key={pin.id} className={`ii1-pin ii1-pin--${pin.aspect}`}>
+              <button
+                type="button"
+                className="ii1-pin__media"
+                aria-label={pin.title || `Open work by @${pin.handle}`}
+                onClick={() => setOpenId(pin.id)}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={pin.src}
+                  alt=""
+                  style={{ aspectRatio: II1_ASPECT_RATIO[pin.aspect] }}
+                />
+              </button>
+            </article>
+          ))}
+        </div>
+      )}
 
       {empty ? (
         <p className="ii1-search__empty">
-          {pins.length === 0 && query.trim().length === 0 ? "No public work yet." : "No matches."}
+          {pins.length === 0 && query.trim().length === 0
+            ? "No public work yet."
+            : "No matches."}
         </p>
       ) : null}
 
-      {openPin ? (
-        <div
-          className="ii1-pin-expand"
-          role="dialog"
-          aria-modal="true"
-          aria-label={openPin.title || "Work detail"}
-          onClick={() => setOpenId(null)}
-        >
-          <div className="ii1-pin-expand__card" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              className="ii1-pin-expand__close"
-              aria-label="Close"
-              onClick={() => setOpenId(null)}
-            >
-              ×
-            </button>
-
-            <div className="ii1-pin-expand__media">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={openPin.src} alt={openPin.title || ""} />
-            </div>
-
-            <div className="ii1-pin-expand__info">
-              <p className="ii1-pin-expand__mark">II.I</p>
-              <h2 className="ii1-pin-expand__title">{openPin.title || "Process"}</h2>
-              {openPin.caption && openPin.caption !== openPin.title ? (
-                <p className="ii1-pin-expand__caption">{openPin.caption}</p>
-              ) : null}
-              <div className="ii1-pin-expand__meta">
-                <Link href={`/u/${openPin.handle}`} className="ii1-pin-expand__author">
-                  <strong>@{openPin.handle}</strong>
-                  {openPin.displayName ? <span>{openPin.displayName}</span> : null}
-                </Link>
-                {when ? <time dateTime={openPin.createdAt}>{when}</time> : null}
-              </div>
-
-              <p className="ii1-pin-expand__fork-note">
-                Fork starts your own Time Machine vault from this public design. Accept the parent
-                license when required. Echo-linked vaults need Rhino for Open Exact.
-              </p>
-
-              <div className="ii1-pin-expand__actions">
-                <button
-                  type="button"
-                  className="ii1-pin-expand__btn ii1-pin-expand__btn--primary ii1-pin-expand__btn--icon"
-                  disabled={!openPin.projectId}
-                  title={
-                    openPin.projectId
-                      ? "Create your own vault (license + never hollow)"
-                      : "Available on live public Time Machine vaults"
-                  }
-                  onClick={() => {
-                    if (!openPin.projectId) return;
-                    setForkPin(openPin);
-                  }}
-                >
-                  <ForkIcon size={16} />
-                  <span>Fork</span>
-                </button>
-                <button
-                  type="button"
-                  className="ii1-pin-expand__btn ii1-pin-expand__btn--icon"
-                  disabled
-                  title="Zip rejoins to the parent later"
-                >
-                  <ZipIcon size={16} />
-                  <span>Zip</span>
-                </button>
-                <Link href={`/u/${openPin.handle}`} className="ii1-pin-expand__btn">
-                  View profile
-                </Link>
-                <Link
-                  href={`/u/${openPin.handle}#ii1-post-${openPin.id}`}
-                  className="ii1-pin-expand__btn"
-                >
-                  Open on profile
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      ) : null}
-
-      {forkPin?.projectId ? (
-        <ForkVaultModal
-          open
-          parentProjectId={forkPin.projectId}
-          parentTitle={forkPin.title}
-          defaultTitle={forkTitle(forkPin.title)}
-          onClose={() => setForkPin(null)}
-          onForked={(id, tip) => {
-            setForkPin(null);
-            setOpenId(null);
-            const q = new URLSearchParams({ forked: "1" });
-            if (tip) q.set("tip", tip);
-            router.push(`/projects/${id}?${q.toString()}#chronicle`);
-          }}
-        />
-      ) : null}
+      <Ii1ProcessViewer
+        open={Boolean(openPost)}
+        seedPost={openPost}
+        onClose={() => setOpenId(null)}
+      />
     </section>
   );
 }

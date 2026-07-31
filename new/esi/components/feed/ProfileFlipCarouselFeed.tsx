@@ -145,6 +145,11 @@ export function ProfileFlipCarouselFeed({
                     className="esi-flip-card__copy"
                     onClick={() => setFlippedId(moment.id)}
                   >
+                    {!isChronicle ? (
+                      <span className="esi-flip-card__ii1" title="From II.I">
+                        II.I
+                      </span>
+                    ) : null}
                     <strong className="esi-flip-card__title">{title}</strong>
                     <span className="esi-flip-card__desc">{description}</span>
                     <span className="esi-flip-card__turn">Tap for details</span>
