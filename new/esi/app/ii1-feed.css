@@ -490,6 +490,16 @@
   background: var(--ii1-soft);
 }
 
+.ii1-process-continue__error {
+  margin: 0.45rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--esi-text, var(--ii1-ink, #111));
+  background: color-mix(in srgb, #ef4444 14%, var(--ii1-soft, transparent));
+  border: 1px solid color-mix(in srgb, #ef4444 35%, var(--ii1-border, transparent));
+  padding: 0.45rem 0.55rem;
+}
+
 .ii1-collab-invite {
   margin: 0.55rem 0.95rem 0;
   padding: 0.65rem 0.75rem;

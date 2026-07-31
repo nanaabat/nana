@@ -9,6 +9,7 @@ import { Ii1MediaCarousel } from "@/components/feed/Ii1MediaCarousel";
 import { Ii1PdfBookFlip } from "@/components/feed/Ii1PdfBookFlip";
 import { Ii1ShareMenu } from "@/components/feed/Ii1ShareMenu";
 import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
+import { compressMomentMediaFile } from "@/lib/media/camera-still";
 import { MAX_MOMENT_MEDIA_BYTES } from "@/lib/media/form-file-data-url";
 import {
   II1_ASPECT_RATIO,
@@ -24,6 +25,12 @@ import {
   showProcessBoard,
   type Ii1Post,
 } from "@/lib/morpho/post-formats";
+import type { ProcessStampRecord } from "@/types/profile";
+
+export type Ii1ProcessContinuedPayload = {
+  momentId: string;
+  processStamps: ProcessStampRecord[];
+};
 
 type Props = {
   post: Ii1Post;
@@ -43,8 +50,8 @@ type Props = {
   onRepost?: (on: boolean) => void;
   /** Open the comments sheet on mount (Activity deep links). */
   initialCommentsOpen?: boolean;
-  /** Called after the owner successfully appends a process step. */
-  onProcessContinued?: () => void;
+  /** Called after a process step is appended (move post to feed top). */
+  onProcessContinued?: (payload: Ii1ProcessContinuedPayload) => void;
 };
 
 function relativeWhen(iso: string): string {
@@ -226,10 +233,14 @@ export function Ii1PostCard({
 }: Props) {
   const stamps = useMemo(() => clampProcessStamps(post.process), [post.process]);
   const typeCount = processTypeCount(stamps);
-  const [stepIndex, setStepIndex] = useState(() => {
-    if (stamps.length > 1) return 0;
-    return Math.max(0, stamps.length - 1);
-  });
+  const [stepIndex, setStepIndex] = useState(() => Math.max(0, stamps.length - 1));
+
+  useEffect(() => {
+    if (stamps.length === 0) return;
+    setStepIndex(Math.max(0, stamps.length - 1));
+    setTypeIndex(0);
+    setPlaying(filledStepIndicesOnType(stamps, 0).length > 1);
+  }, [stamps.length, post.id]);
   const [typeIndex, setTypeIndex] = useState(0);
   const [liked, setLiked] = useState(Boolean(likedProp));
   const [saved, setSaved] = useState(Boolean(savedProp));
@@ -246,6 +257,7 @@ export function Ii1PostCard({
   const [playing, setPlaying] = useState(() => filledStepIndicesOnType(stamps, 0).length > 1);
   const [swipeX, setSwipeX] = useState<number | null>(null);
   const [continuingProcess, setContinuingProcess] = useState(false);
+  const [processError, setProcessError] = useState<string | null>(null);
   const [processCameraOpen, setProcessCameraOpen] = useState(false);
   const [processCameraMode, setProcessCameraMode] = useState<Ii1CameraMode>("photo");
   const [collabHandle, setCollabHandle] = useState("");
@@ -393,24 +405,47 @@ export function Ii1PostCard({
 
   async function onProcessFilePicked(picked: File | null) {
     if (!picked || isDemo) return;
-    if (picked.size > MAX_MOMENT_MEDIA_BYTES) return;
+    setProcessError(null);
     setContinuingProcess(true);
     try {
+      let file = picked;
+      if (file.type.startsWith("image/")) {
+        file = await compressMomentMediaFile(file);
+      }
+      if (file.size > MAX_MOMENT_MEDIA_BYTES) {
+        setProcessError(
+          `Media must be under ${Math.round(MAX_MOMENT_MEDIA_BYTES / (1024 * 1024))} MB. Try a smaller photo or shorter clip.`,
+        );
+        return;
+      }
       // "START" is reserved for the cover stamp the server seeds automatically
       // the first time a post with zero stamps gets continued.
-      const defaultLabel = "UPDATE";
-      const label = window.prompt("Label this step", defaultLabel)?.trim() || defaultLabel;
+      const label = stamps.length === 0 ? "UPDATE" : `STEP ${stamps.length + 1}`;
       const form = new FormData();
       form.set("process", JSON.stringify([{ label }]));
-      form.set("process_file_0", picked);
+      form.set("process_file_0", file);
       const res = await fetch(`/api/moments/${commentTargetId}/process`, {
         method: "POST",
         credentials: "include",
         body: form,
       });
-      if (res.ok) onProcessContinued?.();
-    } catch {
-      // keep card in its current state; owner can retry
+      const data = (await res.json().catch(() => ({}))) as {
+        processStamps?: ProcessStampRecord[];
+        error?: string | { message?: string };
+        message?: string;
+      };
+      if (!res.ok) {
+        const errMsg =
+          typeof data.error === "string"
+            ? data.error
+            : data.error?.message || data.message || "Could not add to process. Try again.";
+        setProcessError(errMsg);
+        return;
+      }
+      const nextStamps = Array.isArray(data.processStamps) ? data.processStamps : [];
+      onProcessContinued?.({ momentId: commentTargetId, processStamps: nextStamps });
+    } catch (err) {
+      setProcessError(err instanceof Error ? err.message : "Could not add to process. Try again.");
     } finally {
       setContinuingProcess(false);
       if (processFileRef.current) processFileRef.current.value = "";
@@ -894,7 +929,10 @@ export function Ii1PostCard({
               type="button"
               className="ii1-process-continue__btn"
               disabled={continuingProcess}
-              onClick={() => processFileRef.current?.click()}
+              onClick={() => {
+                setProcessError(null);
+                processFileRef.current?.click();
+              }}
             >
               {continuingProcess ? "Uploading…" : "Add to process"}
             </button>
@@ -903,6 +941,7 @@ export function Ii1PostCard({
               className="ii1-process-continue__btn ii1-process-continue__btn--secondary"
               disabled={continuingProcess}
               onClick={() => {
+                setProcessError(null);
                 setProcessCameraMode("photo");
                 setProcessCameraOpen(true);
               }}
@@ -914,6 +953,7 @@ export function Ii1PostCard({
               className="ii1-process-continue__btn ii1-process-continue__btn--secondary"
               disabled={continuingProcess}
               onClick={() => {
+                setProcessError(null);
                 setProcessCameraMode("video");
                 setProcessCameraOpen(true);
               }}
@@ -921,6 +961,7 @@ export function Ii1PostCard({
               Video
             </button>
           </div>
+          {processError ? <p className="ii1-process-continue__error">{processError}</p> : null}
         </div>
       ) : null}
 
