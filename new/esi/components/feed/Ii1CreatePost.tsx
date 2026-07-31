@@ -30,7 +30,7 @@ export function Ii1CreatePost() {
   const [aspect, setAspect] = useState<Ii1Aspect>("portrait");
   const [kind, setKind] = useState<Ii1MediaKind>("image");
   const [caption, setCaption] = useState("");
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
   const [fileName, setFileName] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -49,24 +49,41 @@ export function Ii1CreatePost() {
   const [publishing, setPublishing] = useState(false);
 
   const aspectMeta = useMemo(() => ASPECTS.find((a) => a.id === aspect)!, [aspect]);
-  const isVideoFile = Boolean(file?.type.startsWith("video/") || (kind === "video" && previewUrl));
+  const primaryFile = files[0] ?? null;
+  const isVideoFile = Boolean(
+    primaryFile?.type.startsWith("video/") || (kind === "video" && previewUrl),
+  );
 
-  function onFile(next: File | null) {
-    if (!next) return;
-    if (next.size > MAX_MOMENT_MEDIA_BYTES) {
-      setError(`Media must be under ${Math.round(MAX_MOMENT_MEDIA_BYTES / (1024 * 1024))} MB.`);
-      return;
+  function onFiles(nextList: FileList | File[] | null, replace = false) {
+    const incoming = nextList ? Array.from(nextList) : [];
+    if (incoming.length === 0) return;
+    for (const next of incoming) {
+      if (next.size > MAX_MOMENT_MEDIA_BYTES) {
+        setError(`Media must be under ${Math.round(MAX_MOMENT_MEDIA_BYTES / (1024 * 1024))} MB.`);
+        return;
+      }
     }
     setError(null);
-    setFile(next);
-    setFileName(next.name);
-    if (next.type.startsWith("video/")) setKind("video");
-    else if (next.type.startsWith("image/")) setKind("image");
-    const url = URL.createObjectURL(next);
+    setFiles((prev) => {
+      const merged = replace ? incoming : [...prev, ...incoming];
+      return merged.slice(0, 10);
+    });
+    const first = incoming[0]!;
+    setFileName(
+      incoming.length > 1 ? `${incoming.length} slides` : first.name,
+    );
+    if (first.type.startsWith("video/")) setKind("video");
+    else if (first.type.startsWith("image/")) setKind("image");
+    const url = URL.createObjectURL(first);
     setPreviewUrl((prev) => {
       if (prev) URL.revokeObjectURL(prev);
       return url;
     });
+  }
+
+  function onFile(next: File | null) {
+    if (!next) return;
+    onFiles([next], files.length === 0);
   }
 
   function openCamera(mode: Ii1CameraMode) {
@@ -103,7 +120,8 @@ export function Ii1CreatePost() {
       form.set("caption", text);
       form.set("visibility", "public");
       form.set("kind", "media");
-      if (file) form.set("file", file);
+      if (files.length === 1) form.set("file", files[0]!);
+      for (const f of files) form.append("files", f);
       const types = typeLabels.map((t) => t.trim()).filter(Boolean).slice(0, II1_PROCESS_MAX_TYPES);
       const process = steps
         .slice(0, II1_PROCESS_MAX_STEPS)
@@ -130,14 +148,22 @@ export function Ii1CreatePost() {
         throw new Error(data?.message || data?.error || "Could not publish");
       }
       setPosted(true);
+      const momentId =
+        data?.moment?.id != null
+          ? String(data.moment.id)
+          : data?.data?.moment?.id != null
+            ? String(data.data.moment.id)
+            : "";
       const next =
         typeof window !== "undefined" && window.location.pathname.startsWith("/portfolio")
           ? "/dashboard"
-          : "/explore";
+          : momentId
+            ? `/explore?posted=${encodeURIComponent(momentId)}`
+            : "/explore";
       window.setTimeout(() => {
         router.push(next);
         router.refresh();
-      }, 900);
+      }, 500);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Publish failed");
       setPublishing(false);
@@ -149,15 +175,18 @@ export function Ii1CreatePost() {
       <header className="ii1-create__head">
         <h1 className="ii1-create__title">New post</h1>
         <p className="ii1-create__lede">
-          Take a photo or video, or upload from your library (up to{" "}
-          {Math.round(MAX_MOMENT_MEDIA_BYTES / (1024 * 1024))} MB). Matrix cap:{" "}
+          Take a photo or video, or upload up to 10 slides from your library (up to{" "}
+          {Math.round(MAX_MOMENT_MEDIA_BYTES / (1024 * 1024))} MB each). Matrix cap:{" "}
           {II1_PROCESS_MAX_TYPES} × {II1_PROCESS_MAX_STEPS}.
         </p>
       </header>
 
       <div className="ii1-create__grid">
         <div className="ii1-create__stage">
-          <p className="ii1-create__label">Main · {aspectMeta.ratio}</p>
+          <p className="ii1-create__label">
+            Main · {aspectMeta.ratio}
+            {files.length > 1 ? ` · ${files.length} slides` : ""}
+          </p>
           <label
             className={`ii1-create__drop ii1-create__drop--${aspect}`}
             style={{
@@ -181,9 +210,10 @@ export function Ii1CreatePost() {
             )}
             <input
               type="file"
-              accept={kind === "video" ? "video/*" : kind === "pdf" ? "application/pdf" : "image/*"}
+              multiple
+              accept={kind === "video" ? "video/*" : kind === "pdf" ? "application/pdf" : "image/*,video/*"}
               className="ii1-create__file"
-              onChange={(e) => onFile(e.target.files?.[0] ?? null)}
+              onChange={(e) => onFiles(e.target.files, true)}
             />
           </label>
           <div className="ii1-create__capture-row">
@@ -197,9 +227,10 @@ export function Ii1CreatePost() {
               Library
               <input
                 type="file"
+                multiple
                 accept="image/*,video/*"
                 className="ii1-create__file"
-                onChange={(e) => onFile(e.target.files?.[0] ?? null)}
+                onChange={(e) => onFiles(e.target.files, files.length === 0)}
               />
             </label>
           </div>
@@ -329,7 +360,7 @@ export function Ii1CreatePost() {
               onClick={() => void publish()}
               disabled={posted || publishing}
             >
-              {posted ? "Posted · opening profile…" : publishing ? "Publishing…" : "Share to II.I"}
+              {posted ? "Posted · opening feed…" : publishing ? "Publishing…" : "Share to II.I"}
             </button>
             <button type="button" className="ii1-create__cancel" onClick={() => router.push("/explore")}>
               Cancel

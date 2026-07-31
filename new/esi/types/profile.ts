@@ -65,6 +65,8 @@ export interface ProfileMoment {
   projectTitle?: string;
   mediaUrl?: string;
   mediaKind?: MomentMediaKind;
+  /** Multi-slide gallery; first slide mirrors mediaUrl when present. */
+  mediaSlides?: Array<{ url: string; mediaKind: MomentMediaKind; sortOrder: number }>;
   stateCount?: number;
   /** CSS object-position for feed media framing */
   mediaObjectPosition?: string;
