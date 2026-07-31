@@ -1,4 +1,4 @@
-import type { Ii1Aspect } from "@/lib/morpho/post-formats";
+import type { Ii1Aspect, Ii1MediaKind, Ii1Post } from "@/lib/morpho/post-formats";
 
 export type Ii1Pin = {
   id: string;
@@ -6,13 +6,48 @@ export type Ii1Pin = {
   handle: string;
   src: string;
   aspect: Ii1Aspect;
+  mediaKind?: Ii1MediaKind;
   /** Optional detail shown when the pin expands */
   caption?: string;
   displayName?: string;
+  avatarUrl?: string;
   createdAt?: string;
   /** Public vault / Time Machine project: enables Fork */
   projectId?: string;
 };
+
+/** Minimal II.I post model for immersive open from search pins. */
+export function pinToIi1Post(pin: Ii1Pin): Ii1Post {
+  const mediaKind: Ii1MediaKind =
+    pin.mediaKind ?? (/\.(mp4|webm|mov)(\?|$)/i.test(pin.src) ? "video" : "image");
+  return {
+    id: pin.id,
+    aspect: pin.aspect,
+    mediaKind,
+    main: { id: `${pin.id}-main`, url: pin.src, mediaKind },
+    process: [],
+    caption: pin.caption || pin.title || "",
+    createdAt: pin.createdAt || new Date().toISOString(),
+    author: {
+      handle: pin.handle,
+      displayName: pin.displayName,
+      avatarUrl: pin.avatarUrl,
+    },
+    projectId: pin.projectId,
+    projectTitle: pin.title,
+  };
+}
+
+function aspectFromItem(item: {
+  mediaKind?: string | null;
+  aspect?: string | null;
+}): Ii1Aspect {
+  if (item.aspect === "landscape" || item.aspect === "story" || item.aspect === "portrait") {
+    return item.aspect;
+  }
+  if (item.mediaKind === "video") return "portrait";
+  return "portrait";
+}
 
 /** Map explore feed rows into search / Discover masonry pins. */
 export function exploreItemsToPins(
@@ -20,11 +55,16 @@ export function exploreItemsToPins(
     id: string;
     mediaUrl?: string | null;
     mediaKind?: string | null;
+    aspect?: string | null;
     projectTitle?: string | null;
     caption?: string | null;
     createdAt?: string;
     projectId?: string | null;
-    author: { handle: string; displayName?: string | null };
+    author: {
+      handle: string;
+      displayName?: string | null;
+      avatarUrl?: string | null;
+    };
   }>,
 ): Ii1Pin[] {
   return feedItems
@@ -35,8 +75,10 @@ export function exploreItemsToPins(
       caption: item.caption || undefined,
       handle: item.author.handle,
       displayName: item.author.displayName ?? undefined,
+      avatarUrl: item.author.avatarUrl ?? undefined,
       src: item.mediaUrl as string,
-      aspect: (item.mediaKind === "video" ? "portrait" : "portrait") as Ii1Aspect,
+      aspect: aspectFromItem(item),
+      mediaKind: item.mediaKind === "video" ? "video" : "image",
       createdAt: item.createdAt,
       projectId: item.projectId ?? undefined,
     }));

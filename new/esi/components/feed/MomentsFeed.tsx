@@ -75,7 +75,14 @@ export function MomentsFeed({
 
           <div className="esi-feed__card-body">
             <div className="esi-feed__card-head">
-              <span className="esi-feed__card-badge">{kindLabel(moment.kind)}</span>
+              <span className="esi-feed__card-head-left">
+                {moment.visibility !== "private" ? (
+                  <span className="esi-feed__card-ii1" title="From II.I">
+                    II.I
+                  </span>
+                ) : null}
+                <span className="esi-feed__card-badge">{kindLabel(moment.kind)}</span>
+              </span>
               <time className="esi-feed__card-time" dateTime={moment.createdAt}>
                 {formatWhen(moment.createdAt)}
               </time>
