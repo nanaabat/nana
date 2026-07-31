@@ -1758,6 +1758,14 @@ html[data-esi-theme="light"] .esi-public-pulse__stats dd {
   background: #18181c;
 }
 
+.esi-flip-card__ii1 {
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--esi-text-muted);
+}
+
 .esi-flip-card__title {
   font-size: 1.08rem;
   font-weight: 600;

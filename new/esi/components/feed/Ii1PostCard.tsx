@@ -538,6 +538,9 @@ export function Ii1PostCard({
                 )}
               </span>
               <span className="ii1-post__user-meta">
+                <span className="ii1-post__origin" title={II1_BRAND.name}>
+                  {II1_BRAND.mark}
+                </span>
                 <span className="ii1-post__handle">{displayName}</span>
                 {post.feedLens ? (
                   <>
