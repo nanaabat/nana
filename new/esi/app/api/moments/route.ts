@@ -50,18 +50,31 @@ export async function POST(request: Request) {
 
     let mediaUrl: string | undefined;
     let mediaKind: "photo" | "video" | undefined;
+    const mediaSlides: Array<{ url: string; mediaKind: "photo" | "video"; sortOrder: number }> = [];
 
-    if (file instanceof File && file.size > 0) {
+    const slideFiles = form.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
+    const filesToEncode =
+      slideFiles.length > 0 ? slideFiles.slice(0, 10) : file instanceof File && file.size > 0 ? [file] : [];
+
+    for (let i = 0; i < filesToEncode.length; i++) {
+      const slideFile = filesToEncode[i]!;
       try {
-        const result = await fileToDataUrl(file);
-        mediaUrl = result.dataUrl;
-        mediaKind = result.mediaKind;
+        const result = await fileToDataUrl(slideFile);
+        mediaSlides.push({
+          url: result.dataUrl,
+          mediaKind: result.mediaKind,
+          sortOrder: i,
+        });
       } catch (err) {
         return jsonError(request, 400, {
           code: "file_too_large",
           message: err instanceof Error ? err.message : "Media must be under 2 MB.",
         });
       }
+    }
+    if (mediaSlides[0]) {
+      mediaUrl = mediaSlides[0].url;
+      mediaKind = mediaSlides[0].mediaKind;
     }
 
     const resolvedVisibility =
@@ -119,6 +132,7 @@ export async function POST(request: Request) {
       projectId,
       mediaUrl,
       mediaKind,
+      mediaSlides: mediaSlides.length > 0 ? mediaSlides : undefined,
       mediaObjectPosition,
     });
 

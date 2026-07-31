@@ -6,6 +6,12 @@ import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { createSupabaseServerClient } from "@/lib/db/server";
 import { isPlaceholderProfileHandle, ownerSlugFromEmail, slugify } from "@/lib/utils/slug";
 import type { PublicProjectSummary } from "@/lib/portfolio/build-public-feed";
+import {
+  parseMediaSlides,
+  primaryFromSlides,
+  slidesToJson,
+  type MomentMediaSlide,
+} from "@/lib/db/moment-media-slides";
 import type { Visibility } from "@/types/project";
 import type { PrivateProfile, ProfileMoment, PublicProfile } from "@/types/profile";
 
@@ -627,6 +633,7 @@ export function toProfileApiResponse(row: ProfileRow) {
 }
 
 function mapMomentRow(raw: Record<string, unknown>): ProfileMoment {
+  const mediaSlides = parseMediaSlides(raw.media_slides);
   return {
     id: String(raw.id),
     kind: raw.kind as ProfileMoment["kind"],
@@ -636,6 +643,7 @@ function mapMomentRow(raw: Record<string, unknown>): ProfileMoment {
     projectId: raw.project_id != null ? String(raw.project_id) : undefined,
     mediaUrl: raw.media_url != null ? String(raw.media_url) : undefined,
     mediaKind: raw.media_kind as ProfileMoment["mediaKind"] | undefined,
+    mediaSlides: mediaSlides.length > 0 ? mediaSlides : undefined,
     mediaObjectPosition:
       raw.media_object_position != null ? String(raw.media_object_position) : "50% 50%",
     processUpdatedAt: raw.process_updated_at != null ? String(raw.process_updated_at) : undefined,
@@ -720,25 +728,42 @@ export async function createProfileMoment(input: {
   projectId?: string;
   mediaUrl?: string;
   mediaKind?: ProfileMoment["mediaKind"];
+  mediaSlides?: MomentMediaSlide[];
   mediaObjectPosition?: string;
 }): Promise<ProfileMoment> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
 
-  const { data, error } = await admin
+  const slides = input.mediaSlides?.length
+    ? slidesToJson(input.mediaSlides)
+    : input.mediaUrl
+      ? slidesToJson([{ url: input.mediaUrl, mediaKind: input.mediaKind ?? "photo", sortOrder: 0 }])
+      : [];
+  const primary = primaryFromSlides(slides);
+  const mediaUrl = primary.mediaUrl ?? input.mediaUrl ?? null;
+  const mediaKind = primary.mediaKind ?? input.mediaKind ?? null;
+
+  const baseRow = {
+    user_id: input.userId,
+    kind: input.kind,
+    visibility: input.visibility,
+    caption: input.caption.trim().slice(0, 500),
+    project_id: input.projectId ?? null,
+    media_url: mediaUrl,
+    media_kind: mediaKind,
+    media_object_position: input.mediaObjectPosition ?? "50% 50%",
+  };
+
+  let { data, error } = await admin
     .from("esi_profile_moments")
-    .insert({
-      user_id: input.userId,
-      kind: input.kind,
-      visibility: input.visibility,
-      caption: input.caption.trim().slice(0, 500),
-      project_id: input.projectId ?? null,
-      media_url: input.mediaUrl ?? null,
-      media_kind: input.mediaKind ?? null,
-      media_object_position: input.mediaObjectPosition ?? "50% 50%",
-    })
+    .insert({ ...baseRow, media_slides: slides })
     .select("*")
     .single();
+
+  // media_slides may be unmigrated; retry without it.
+  if (error && /media_slides/i.test(error.message)) {
+    ({ data, error } = await admin.from("esi_profile_moments").insert(baseRow).select("*").single());
+  }
 
   if (error) throw new Error(error.message);
   return mapMomentRow(data as Record<string, unknown>);

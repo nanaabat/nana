@@ -228,6 +228,7 @@ const MAX_STAMPS_PER_MOMENT = II1_PROCESS_MAX_STEPS;
  */
 export async function appendMomentProcessStamps(opts: {
   momentId: string;
+  /** Actor appending the step (owner, accepted collab, or vault collaborator). */
   ownerUserId: string;
   drafts: ProcessStampDraft[];
 }): Promise<ProcessStampRecord[]> {
@@ -247,8 +248,14 @@ export async function appendMomentProcessStamps(opts: {
     if (missing(momentErr.message)) return [];
     throw new Error(momentErr.message);
   }
-  if (!moment || String(moment.user_id) !== opts.ownerUserId) {
-    throw new Error("Forbidden");
+  if (!moment) throw new Error("Forbidden");
+  if (String(moment.user_id) !== opts.ownerUserId) {
+    const { canUserAddProcessToMoment } = await import("@/lib/db/moment-collab-invites");
+    const allowed = await canUserAddProcessToMoment({
+      momentId: opts.momentId,
+      userId: opts.ownerUserId,
+    });
+    if (!allowed) throw new Error("Forbidden");
   }
   if (opts.drafts.length === 0) return current();
 
