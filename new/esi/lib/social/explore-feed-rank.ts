@@ -32,10 +32,18 @@ export function exploreFeedScore(
   const slideBoost = Math.min(4, item.mediaSlides?.length ?? 0) * 0.05;
   const mediaBoost = item.mediaUrl ? 0.2 : 0;
   const videoBoost = item.mediaKind === "video" ? 0.15 : 0;
-  const continuedBoost = item.processContinued ? 0.4 : 0;
+  // Fresh process updates should land near the top for followers and discover.
+  const continuedBoost = item.processContinued
+    ? ageHours < 6
+      ? 4.2
+      : ageHours < 36
+        ? 2.2
+        : 0.55
+    : 0;
 
   const relationBias = relationSortBias(relation) * 0.55;
-  const followingBoost = item.viewerFollowing ? 0.35 : 0;
+  const followingBoost = item.viewerFollowing ? 0.45 : 0;
+  const friendBoost = relation === "friend" ? 0.35 : 0;
 
   return (
     recency * 4 +
@@ -48,6 +56,7 @@ export function exploreFeedScore(
     continuedBoost +
     relationBias +
     followingBoost +
+    friendBoost +
     jitter
   );
 }

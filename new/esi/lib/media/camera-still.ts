@@ -29,3 +29,28 @@ export async function canvasToJpegFile(
   }
   throw new Error("Photo is too large after compression. Try again closer or in lower light.");
 }
+
+/**
+ * Shrink library / camera photos so Add to process can upload under the host body cap.
+ * Videos are returned as-is (caller should enforce the byte limit).
+ */
+export async function compressMomentMediaFile(
+  file: File,
+  maxBytes = MAX_MOMENT_MEDIA_BYTES,
+): Promise<File> {
+  if (!file.type.startsWith("image/") || file.size <= maxBytes) return file;
+
+  const bitmap = await createImageBitmap(file);
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Could not process photo");
+    ctx.drawImage(bitmap, 0, 0);
+    const base = file.name.replace(/\.[^.]+$/, "") || "process";
+    return canvasToJpegFile(canvas, `${base}.jpg`, maxBytes);
+  } finally {
+    bitmap.close();
+  }
+}

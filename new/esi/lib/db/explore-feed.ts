@@ -95,8 +95,11 @@ export async function listExploreFeedItems(
 
   try {
     const authorById = new Map<string, AuthorRow>();
-
-    const recentTake = Math.min(120, Math.max(limit * 3, 48));
+    const fast = Boolean(opts?.reshuffle);
+    const recentTake = fast
+      ? Math.min(64, Math.max(limit * 2, 32))
+      : Math.min(120, Math.max(limit * 3, 48));
+    const authorCap = fast ? 18 : 40;
 
     const { data: recentMoments, error: momentsError } = await admin
       .from("esi_profile_moments")
@@ -136,7 +139,7 @@ export async function listExploreFeedItems(
         ...(recentMoments ?? []).map((m) => String(m.user_id)),
         ...recentProcessMoments.map((m) => String(m.user_id)),
       ]),
-    ].slice(0, 40);
+    ].slice(0, authorCap);
 
     if (momentUserIds.length > 0) {
       const { data: momentAuthors, error: authorError } = await admin
@@ -158,13 +161,13 @@ export async function listExploreFeedItems(
       }
     }
 
-    if (authorById.size < 24) {
+    if (authorById.size < (fast ? 12 : 24)) {
       const { data: profiles, error } = await admin
         .from("esi_profiles")
         .select("user_id, handle, display_name, avatar_url")
         .eq("onboarding_complete", true)
         .order("updated_at", { ascending: false })
-        .limit(24);
+        .limit(fast ? 12 : 24);
 
       if (error) {
         if (isMissingTable(error.message)) return [];
@@ -198,10 +201,8 @@ export async function listExploreFeedItems(
           avatarUrl: row.avatar_url ?? undefined,
         };
 
-        const [momentsRaw, projects] = await Promise.all([
-          listPublicMomentsForUser(userId),
-          listPublicProjectsForUser(userId),
-        ]);
+        const momentsRaw = await listPublicMomentsForUser(userId);
+        const projects = fast ? [] : await listPublicProjectsForUser(userId);
 
         let viewerFollowing = false;
         let viewerIsFriend = false;
@@ -240,7 +241,7 @@ export async function listExploreFeedItems(
     );
 
     try {
-      const reposts = await listRecentPublicReposts(Math.min(40, limit));
+      const reposts = await listRecentPublicReposts(Math.min(fast ? 16 : 40, limit));
       for (const r of reposts) {
         const kind = (["media", "project", "live", "behind"] as MomentKind[]).includes(
           r.moment.kind as MomentKind,
@@ -279,7 +280,7 @@ export async function listExploreFeedItems(
       console.error("[listExploreFeedItems] reposts", err instanceof Error ? err.message : err);
     }
 
-    if (opts?.viewerUserId) {
+    if (opts?.viewerUserId && !fast) {
       try {
         const followingLikes = await listRecentLikesFromFollowing(
           opts.viewerUserId,
