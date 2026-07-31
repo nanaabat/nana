@@ -15,7 +15,10 @@ import { II1_CHRONICLE_YEARS } from "@/lib/morpho/ii1-profile-chronicle";
 import { showProcessBoard } from "@/lib/morpho/post-formats";
 import {
   buildChronicleYear,
+  decodePinnedProjectIds,
   demoPinsNeutral,
+  encodePinnedProjectIds,
+  PIN_GRID_MAX,
   projectsToPins,
   pulseYearOptions,
   yearsFromPulse,
@@ -149,8 +152,10 @@ export function Ii1ProfileView({
   const [editError, setEditError] = useState<string | null>(null);
   const [cropFile, setCropFile] = useState<File | null>(null);
   const [cropExistingUrl, setCropExistingUrl] = useState<string | null>(null);
-  const [pinIds, setPinIds] = useState<string[]>(initialPinned);
+  /** null = never customized (soft-default all); string[] = explicit pin order (may be empty). */
+  const [pinIds, setPinIds] = useState<string[] | null>(() => decodePinnedProjectIds(initialPinned));
   const [customizingPins, setCustomizingPins] = useState(false);
+  const initialPinnedKey = initialPinned.join("\0");
   const [profileProjects, setProfileProjects] = useState(publicProjects);
   const [visibilityBusyId, setVisibilityBusyId] = useState<string | null>(null);
   const [activityLimit, setActivityLimit] = useState(4);
@@ -189,6 +194,12 @@ export function Ii1ProfileView({
   useEffect(() => {
     setProfileProjects(publicProjects);
   }, [publicProjects]);
+
+  useEffect(() => {
+    setPinIds(decodePinnedProjectIds(initialPinned));
+    // initialPinnedKey tracks contents; array identity from SSR props is unstable.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sync when pin id list changes
+  }, [initialPinnedKey]);
 
   useEffect(() => {
     if (!yearOptions.includes(year)) setYear(yearOptions[0] ?? year);
@@ -418,17 +429,25 @@ export function Ii1ProfileView({
   }
 
   async function savePins(nextIds: string[]) {
-    setPinIds(nextIds);
+    const previous = pinIds;
+    const next = nextIds.slice(0, PIN_GRID_MAX);
+    setPinIds(next);
     if (!isOwner || demo) return;
     try {
-      await fetch("/api/profile", {
+      const res = await fetch("/api/profile", {
         method: "PATCH",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pinnedProjectIds: nextIds }),
+        body: JSON.stringify({ pinnedProjectIds: encodePinnedProjectIds(next) }),
       });
+      if (!res.ok) {
+        setPinIds(previous);
+        setStatusMsg("Could not save pins");
+        return;
+      }
       setStatusMsg("Pins updated");
     } catch {
+      setPinIds(previous);
       setStatusMsg("Could not save pins");
     }
   }
@@ -632,7 +651,7 @@ export function Ii1ProfileView({
           </p>
         ) : (
           profileProjects.map((p) => {
-            const checked = pinIds.length === 0 ? true : pinIds.includes(p.id);
+            const checked = pinIds == null ? true : pinIds.includes(p.id);
             const vis = p.visibility ?? "public";
             return (
               <label key={p.id} className="ii1-pins__pick">
@@ -641,10 +660,13 @@ export function Ii1ProfileView({
                   checked={checked}
                   onChange={(e) => {
                     const base =
-                      pinIds.length === 0 ? profileProjects.map((x) => x.id) : [...pinIds];
-                    const next = e.target.checked
+                      pinIds == null
+                        ? profileProjects.map((x) => x.id).slice(0, PIN_GRID_MAX)
+                        : [...pinIds];
+                    let next = e.target.checked
                       ? [...new Set([...base, p.id])]
                       : base.filter((id) => id !== p.id);
+                    if (next.length > PIN_GRID_MAX) next = next.slice(0, PIN_GRID_MAX);
                     void savePins(next);
                   }}
                 />
@@ -691,7 +713,7 @@ export function Ii1ProfileView({
                   aria-label={`Unpin ${pin.name}`}
                   onClick={() => {
                     const remaining =
-                      pinIds.length > 0
+                      pinIds != null
                         ? pinIds.filter((id) => id !== pin.id)
                         : profileProjects.filter((p) => p.id !== pin.id).map((p) => p.id);
                     void savePins(remaining);
@@ -1078,7 +1100,7 @@ export function Ii1ProfileView({
                   <strong>{posts.length}</strong> posts
                 </span>
                 <span>
-                  <strong>{profileProjects.length || pins.length}</strong> pinned
+                  <strong>{pins.length}</strong> pinned
                 </span>
                 <span>
                   <strong>{chronicle.contributions}</strong> contributions

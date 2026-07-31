@@ -1,9 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Visibility, ProjectWithMeta } from "@/types/project";
 import { ForkIcon } from "@/components/icons/ForkZipIcons";
 import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
+import {
+  fetchDecodedPinnedProjectIds,
+  softDefaultPinIds,
+  toggleVaultProfilePin,
+  vaultIsPinEligible,
+} from "@/lib/morpho/profile-pins-client";
 
 type VaultAccessControlsProps = {
   project: ProjectWithMeta;
@@ -16,13 +22,59 @@ const OPTIONS: { value: Visibility; label: string; hint: string }[] = [
   { value: "public", label: "Public", hint: "Discoverable on portfolios" },
 ];
 
-/** Visibility + fork for a vault (repository-style access without saying so). */
+/** Visibility + profile pin + fork for a vault. */
 export function VaultAccessControls({ project, onUpdated }: VaultAccessControlsProps) {
   const [visibility, setVisibility] = useState<Visibility>(project.visibility);
   const [saving, setSaving] = useState(false);
+  const [pinBusy, setPinBusy] = useState(false);
+  const [pinIds, setPinIds] = useState<string[] | null>(null);
+  const [softSeedIds, setSoftSeedIds] = useState<string[]>([]);
+  const [pinsLoaded, setPinsLoaded] = useState(false);
   const [forkOpen, setForkOpen] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const liveProject = useMemo(
+    () => ({ ...project, visibility }),
+    [project, visibility],
+  );
+  const eligible = vaultIsPinEligible(liveProject);
+  const pinned =
+    pinIds == null ? softSeedIds.includes(project.id) : pinIds.includes(project.id);
+
+  useEffect(() => {
+    setVisibility(project.visibility);
+  }, [project.visibility]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const [decoded, projectsRes] = await Promise.all([
+          fetchDecodedPinnedProjectIds(),
+          fetch("/api/projects", { credentials: "include", cache: "no-store" }),
+        ]);
+        if (cancelled) return;
+        setPinIds(decoded);
+        if (projectsRes.ok) {
+          const list = (await projectsRes.json()) as ProjectWithMeta[];
+          setSoftSeedIds(softDefaultPinIds(list));
+        } else {
+          setSoftSeedIds(softDefaultPinIds([liveProject]));
+        }
+        setPinsLoaded(true);
+      } catch {
+        if (!cancelled) {
+          setSoftSeedIds(softDefaultPinIds([liveProject]));
+          setPinsLoaded(true);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- load once on mount
+  }, [project.id]);
 
   async function saveVisibility(next: Visibility) {
     setSaving(true);
@@ -54,6 +106,36 @@ export function VaultAccessControls({ project, onUpdated }: VaultAccessControlsP
     }
   }
 
+  async function togglePin() {
+    if (pinBusy || !pinsLoaded) return;
+    if (!eligible && !pinned) {
+      setError(null);
+      setMessage("Make public to pin on profile");
+      return;
+    }
+    setPinBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const result = await toggleVaultProfilePin({
+        projectId: project.id,
+        pin: !pinned,
+        eligibleSeedIds: softSeedIds.length ? softSeedIds : softDefaultPinIds([liveProject]),
+        current: pinIds,
+      });
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setPinIds(result.pinIds);
+      setMessage(pinned ? "Unpinned from profile" : "Pinned on profile");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save pins");
+    } finally {
+      setPinBusy(false);
+    }
+  }
+
   return (
     <div className="esi-vault-access">
       <div className="esi-vault-access__row">
@@ -74,6 +156,21 @@ export function VaultAccessControls({ project, onUpdated }: VaultAccessControlsP
             </option>
           ))}
         </select>
+        <button
+          type="button"
+          className={`esi-vault-access__pin${pinned ? " is-on" : ""}`}
+          disabled={pinBusy || !pinsLoaded || (!eligible && !pinned)}
+          title={
+            !eligible && !pinned
+              ? "Make public to pin on profile"
+              : pinned
+                ? "Unpin from profile"
+                : "Pin on profile"
+          }
+          onClick={() => void togglePin()}
+        >
+          {pinBusy ? "Saving…" : pinned ? "Pinned · Unpin" : "Pin on profile"}
+        </button>
         <button
           type="button"
           className="esi-vault-access__fork"
