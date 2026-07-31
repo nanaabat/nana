@@ -12,16 +12,35 @@ interface ProjectListProps {
   /** If set, primary CTA navigates here (full create flow). */
   createProjectHref?: string;
   onCreateProject?: () => void;
+  /** Decoded pin ids: null = never customized. */
+  pinIds?: string[] | null;
+  onPinsChange?: (next: string[]) => void;
 }
 
 const createBtnClass =
   "inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--esi-accent)] px-4 py-2 text-sm font-medium text-[var(--esi-on-accent)] transition hover:opacity-90 disabled:pointer-events-none disabled:opacity-50";
 
-function VaultGrid({ projects }: { projects: ProjectWithMeta[] }) {
+function VaultGrid({
+  projects,
+  ownedProjects,
+  pinIds,
+  onPinsChange,
+}: {
+  projects: ProjectWithMeta[];
+  ownedProjects: ProjectWithMeta[];
+  pinIds?: string[] | null;
+  onPinsChange?: (next: string[]) => void;
+}) {
   return (
     <div className="esi-project-list__grid mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {projects.map((p) => (
-        <ProjectCard key={p.id} project={p} />
+        <ProjectCard
+          key={p.id}
+          project={p}
+          pinIds={pinIds}
+          ownedProjects={ownedProjects}
+          onPinsChange={onPinsChange}
+        />
       ))}
     </div>
   );
@@ -41,6 +60,8 @@ export function ProjectList({
   canCreateProject,
   createProjectHref = "/projects/new",
   onCreateProject,
+  pinIds = null,
+  onPinsChange,
 }: ProjectListProps) {
   const { owned, shared } = partitionVaultMembership(projects);
   // Legacy clients without membership_role: treat all as owned.
@@ -92,13 +113,23 @@ export function ProjectList({
             {ownedList.length === 0 ? (
               <p className="mt-2 text-sm text-[var(--esi-text-muted)]">No vaults here yet.</p>
             ) : (
-              <VaultGrid projects={ownedList} />
+              <VaultGrid
+                projects={ownedList}
+                ownedProjects={ownedList}
+                pinIds={pinIds}
+                onPinsChange={onPinsChange}
+              />
             )}
           </div>
           {sharedList.length > 0 ? (
             <div className="mt-8">
               <VaultSectionHeading shared />
-              <VaultGrid projects={sharedList} />
+              <VaultGrid
+                projects={sharedList}
+                ownedProjects={ownedList}
+                pinIds={pinIds}
+                onPinsChange={onPinsChange}
+              />
             </div>
           ) : null}
         </>
