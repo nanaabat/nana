@@ -6,6 +6,7 @@ import { ProjectList } from "@/components/projects/ProjectList";
 import { canAddProject } from "@/lib/billing/plan-gates";
 import { loadProjectsFromStorage } from "@/lib/client/projects-store";
 import { DatabaseSetupNotice } from "@/components/projects/DatabaseSetupNotice";
+import { decodePinnedProjectIds } from "@/lib/morpho/profile-pins-client";
 import { isDatabaseSetupErrorMessage } from "@/lib/utils/db-setup";
 import type { PlanSlug } from "@/types/user";
 import type { ProjectWithMeta } from "@/types/project";
@@ -22,6 +23,7 @@ export default function ProjectsPage() {
   const [projects, setProjects] = useState<ProjectWithMeta[]>([]);
   const [showDbSetup, setShowDbSetup] = useState(false);
   const [plan, setPlan] = useState<PlanSlug>("free");
+  const [pinIds, setPinIds] = useState<string[] | null>(null);
 
   const refetchProjects = useCallback(async () => {
     try {
@@ -46,14 +48,21 @@ export default function ProjectsPage() {
     let cancelled = false;
     async function load() {
       try {
-        const [projectsRes, meRes] = await Promise.all([
+        const [projectsRes, meRes, profileRes] = await Promise.all([
           fetch("/api/projects", { cache: "no-store", credentials: "include" }),
           fetch("/api/me", { cache: "no-store", credentials: "include" }),
+          fetch("/api/profile", { cache: "no-store", credentials: "include" }),
         ]);
         if (cancelled) return;
         if (meRes.ok) {
           const me = (await meRes.json().catch(() => ({}))) as { plan?: string };
           setPlan(normalizePlan(me.plan));
+        }
+        if (profileRes.ok) {
+          const profile = (await profileRes.json().catch(() => ({}))) as {
+            private?: { pinnedProjectIds?: string[] };
+          };
+          setPinIds(decodePinnedProjectIds(profile.private?.pinnedProjectIds ?? []));
         }
         if (projectsRes.ok) {
           setShowDbSetup(false);
@@ -106,6 +115,8 @@ export default function ProjectsPage() {
         projects={projects}
         canCreateProject={canCreateProject}
         createProjectHref="/projects/new"
+        pinIds={pinIds}
+        onPinsChange={setPinIds}
       />
     </div>
   );

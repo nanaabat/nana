@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { buildPublicPortfolioFeed, type PublicProjectSummary } from "@/lib/portfolio/build-public-feed";
-import { projectsToPins } from "@/lib/morpho/ii1-profile-data";
+import {
+  decodePinnedProjectIds,
+  encodePinnedProjectIds,
+  PINS_CLEARED_SENTINEL,
+  projectsToPins,
+} from "@/lib/morpho/ii1-profile-data";
 
 const publicVault: PublicProjectSummary = {
   id: "p1",
@@ -23,6 +28,15 @@ const privateFork: PublicProjectSummary = {
   openExactReady: true,
 };
 
+const secondVault: PublicProjectSummary = {
+  id: "p2",
+  title: "Plimpton",
+  slug: "plimpton",
+  state_count: 1,
+  last_state_at: "2026-07-03T00:00:00.000Z",
+  visibility: "public",
+};
+
 describe("profile forks on pins", () => {
   it("includes private forks in owner pin cards with fork metadata", () => {
     const pins = projectsToPins([publicVault, privateFork], null);
@@ -38,5 +52,41 @@ describe("profile forks on pins", () => {
   it("does not put private forks into the public feed synthesis", () => {
     const feed = buildPublicPortfolioFeed([], [publicVault, privateFork]);
     expect(feed.map((m) => m.projectId)).toEqual(["p1"]);
+  });
+});
+
+describe("projectsToPins customize / unpin", () => {
+  it("soft-defaults to all projects when pins were never customized", () => {
+    const pins = projectsToPins([publicVault, secondVault], null);
+    expect(pins.map((p) => p.id)).toEqual(["p1", "p2"]);
+  });
+
+  it("shows only selected pin ids in order (does not append unpinned)", () => {
+    const pins = projectsToPins([publicVault, secondVault, privateFork], ["p2", "p1"]);
+    expect(pins.map((p) => p.id)).toEqual(["p2", "p1"]);
+  });
+
+  it("shows an empty grid when pins were explicitly cleared", () => {
+    const pins = projectsToPins([publicVault, secondVault], []);
+    expect(pins).toHaveLength(0);
+  });
+});
+
+describe("pin id encode / decode", () => {
+  it("treats empty DB default as never customized", () => {
+    expect(decodePinnedProjectIds([])).toBeNull();
+    expect(decodePinnedProjectIds(null)).toBeNull();
+  });
+
+  it("round-trips an explicit clear so reload stays empty", () => {
+    const stored = encodePinnedProjectIds([]);
+    expect(stored).toEqual([PINS_CLEARED_SENTINEL]);
+    expect(decodePinnedProjectIds(stored)).toEqual([]);
+  });
+
+  it("round-trips a real pin list", () => {
+    const stored = encodePinnedProjectIds(["p2", "p1"]);
+    expect(stored).toEqual(["p2", "p1"]);
+    expect(decodePinnedProjectIds(stored)).toEqual(["p2", "p1"]);
   });
 });

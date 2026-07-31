@@ -4103,13 +4103,14 @@ button.esi-workspace__rail-back:hover {
   font-size: 0.78rem;
 }
 
+.esi-vault-access__pin,
 .esi-vault-access__fork {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
   padding: 0.35rem 0.65rem;
-  border: 1px solid var(--esi-border);
-  border-radius: 0.4rem;
+  border: 1px solid var(--esi-border-subtle);
+  border-radius: var(--esi-workspace-radius-sm, 0.4rem);
   background: transparent;
   color: var(--esi-text);
   font: inherit;
@@ -4118,8 +4119,68 @@ button.esi-workspace__rail-back:hover {
   cursor: pointer;
 }
 
+.esi-vault-access__pin:hover:not(:disabled),
 .esi-vault-access__fork:hover {
   background: color-mix(in srgb, var(--esi-text) 6%, transparent);
+}
+
+.esi-vault-access__pin.is-on {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+  border-color: transparent;
+}
+
+.esi-vault-access__pin:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.esi-project-card__chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--esi-border-subtle);
+  color: var(--esi-text-muted);
+  background: var(--esi-surface);
+  font-weight: 600;
+}
+
+.esi-project-card__chip.is-public {
+  color: var(--esi-text);
+}
+
+.esi-project-card__chip.is-pinned {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+  border-color: transparent;
+}
+
+.esi-project-card__pin {
+  border-radius: 0.35rem;
+  border: 1px solid var(--esi-border-subtle);
+  background: var(--esi-surface);
+  padding: 0.2rem 0.45rem;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--esi-text-muted);
+  cursor: pointer;
+}
+
+.esi-project-card__pin.is-on {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+  border-color: transparent;
+}
+
+.esi-project-card__pin.is-disabled:not(.is-on),
+.esi-project-card__pin:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.esi-project-card__pin:hover:not(:disabled):not(.is-disabled) {
+  color: var(--esi-text);
 }
 
 .esi-vault-access__msg,
