@@ -25,13 +25,28 @@ export function exploreFeedScore(
   const engagement = Math.log1p(likes * 1.2 + comments * 1.8 + saves * 1.4 + reposts * 1.6);
 
   const hasProcess = Boolean(item.processStamps && item.processStamps.length > 0);
-  const processBoost = hasProcess ? 0.35 : 0;
+  const processBoost = hasProcess ? 0.45 : 0;
+  const processDepth = Math.min(6, item.processStamps?.length ?? 0) * 0.06;
+  const slideBoost = Math.min(4, item.mediaSlides?.length ?? 0) * 0.05;
   const mediaBoost = item.mediaUrl ? 0.2 : 0;
   const videoBoost = item.mediaKind === "video" ? 0.15 : 0;
+  const continuedBoost = item.processContinued ? 0.4 : 0;
 
-  const relationBias = relationSortBias(relation) * 0.45;
+  const relationBias = relationSortBias(relation) * 0.55;
+  const followingBoost = item.viewerFollowing ? 0.35 : 0;
 
-  return recency * 4 + engagement * 0.85 + processBoost + mediaBoost + videoBoost + relationBias;
+  return (
+    recency * 4 +
+    engagement * 0.85 +
+    processBoost +
+    processDepth +
+    slideBoost +
+    mediaBoost +
+    videoBoost +
+    continuedBoost +
+    relationBias +
+    followingBoost
+  );
 }
 
 export function rankExploreFeedItems<T extends ExploreFeedItem>(

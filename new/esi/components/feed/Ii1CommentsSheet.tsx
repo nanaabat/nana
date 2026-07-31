@@ -16,6 +16,8 @@ type Props = {
   onClose: () => void;
   momentId: string;
   postAuthorHandle?: string | null;
+  projectId?: string;
+  projectTitle?: string;
   viewerSignedIn?: boolean;
   loginNext?: string;
   initialCount?: number;
@@ -90,6 +92,8 @@ export function Ii1CommentsSheet({
   onClose,
   momentId,
   postAuthorHandle,
+  projectId,
+  projectTitle,
   viewerSignedIn = false,
   loginNext,
   initialCount = 0,
@@ -152,15 +156,28 @@ export function Ii1CommentsSheet({
 
   useEffect(() => {
     if (!open) return;
-    const prev = document.body.style.overflow;
+    const prevOverflow = document.body.style.overflow;
+    const prevTouch = document.body.style.touchAction;
     document.body.style.overflow = "hidden";
+    document.body.style.touchAction = "none";
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
+    const blockScroll = (e: Event) => {
+      const target = e.target as Node | null;
+      const list = listRef.current;
+      if (list && target && list.contains(target)) return;
+      e.preventDefault();
+    };
     window.addEventListener("keydown", onKey);
+    document.addEventListener("wheel", blockScroll, { passive: false });
+    document.addEventListener("touchmove", blockScroll, { passive: false });
     return () => {
-      document.body.style.overflow = prev;
+      document.body.style.overflow = prevOverflow;
+      document.body.style.touchAction = prevTouch;
       window.removeEventListener("keydown", onKey);
+      document.removeEventListener("wheel", blockScroll);
+      document.removeEventListener("touchmove", blockScroll);
     };
   }, [open, onClose]);
 
@@ -390,6 +407,13 @@ export function Ii1CommentsSheet({
           <h2 id={titleId} className="ii1-comments__title">
             Comments{displayTotal > 0 ? ` · ${displayTotal}` : ""}
           </h2>
+          {projectId ? (
+            <p className="ii1-comments__project">
+              <Link href={`/projects/${projectId}`}>
+                {projectTitle?.trim() || "Related vault"}
+              </Link>
+            </p>
+          ) : null}
           <button type="button" className="ii1-comments__close" aria-label="Close" onClick={onClose}>
             ×
           </button>
