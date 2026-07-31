@@ -20,10 +20,15 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const raw = url.searchParams.get("limit");
   const limit = raw ? Math.min(48, Math.max(1, Number(raw) || 32)) : 32;
+  const reshuffle =
+    url.searchParams.get("refresh") === "1" || url.searchParams.get("reshuffle") === "1";
 
   try {
     const user = await getCurrentUser();
-    const items = await listExploreFeedItems(limit, { viewerUserId: user?.id ?? null });
+    const items = await listExploreFeedItems(limit, {
+      viewerUserId: user?.id ?? null,
+      reshuffle,
+    });
     return jsonOk(request, { items });
   } catch {
     return jsonError(request, 503, {

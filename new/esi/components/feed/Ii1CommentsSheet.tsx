@@ -405,7 +405,7 @@ export function Ii1CommentsSheet({
         <header className="ii1-comments__head">
           <div className="ii1-comments__grab" aria-hidden />
           <h2 id={titleId} className="ii1-comments__title">
-            Comments{displayTotal > 0 ? ` · ${displayTotal}` : ""}
+            Comments
           </h2>
           {projectId ? (
             <p className="ii1-comments__project">
@@ -425,7 +425,9 @@ export function Ii1CommentsSheet({
           ) : null}
           {!loading && comments.length === 0 ? (
             <p className="ii1-comments__empty">
-              No comments yet. Be the first to reply to this process.
+              {displayTotal > 0
+                ? "Loading…"
+                : "No comments yet. Start the conversation."}
             </p>
           ) : null}
           {error ? <p className="ii1-comments__error">{error}</p> : null}
@@ -449,7 +451,8 @@ export function Ii1CommentsSheet({
           {replyTo ? (
             <div className="ii1-comments__reply-bar">
               <span>
-                Replying to <strong>@{replyTo.author.handle}</strong>
+                Replying to{" "}
+                <strong>{replyTo.author.displayName || replyTo.author.handle}</strong>
               </span>
               <button type="button" onClick={() => setReplyTo(null)}>
                 Cancel
@@ -508,6 +511,7 @@ function CommentRow({
   onDelete: (c: MomentComment) => void;
 }) {
   const author = comment.author;
+  const name = (author.displayName || author.handle).trim() || author.handle;
   const busy = busyId === comment.id;
   const canDelete =
     Boolean(viewerUserId) &&
@@ -519,23 +523,29 @@ function CommentRow({
           // eslint-disable-next-line @next/next/no-img-element
           <img src={author.avatarUrl} alt="" />
         ) : (
-          <span aria-hidden>{initials(author.displayName || author.handle)}</span>
+          <span aria-hidden>{initials(name)}</span>
         )}
       </Link>
       <div className="ii1-comments__body">
-        <div className="ii1-comments__meta">
+        <p className="ii1-comments__text">
           <Link href={`/u/${author.handle}`} className="ii1-comments__handle">
-            @{author.handle}
-          </Link>
-          <time dateTime={comment.createdAt}>{relativeWhen(comment.createdAt)}</time>
+            {name}
+          </Link>{" "}
+          {comment.body}
           {comment.pinned ? (
             <span className="ii1-comments__pin-badge">
+              {" "}
               <PinIcon /> Pinned
             </span>
           ) : null}
-        </div>
-        <p className="ii1-comments__text">{comment.body}</p>
+        </p>
         <div className="ii1-comments__actions">
+          <time dateTime={comment.createdAt}>{relativeWhen(comment.createdAt)}</time>
+          {comment.likeCount > 0 ? (
+            <span className="ii1-comments__likes">
+              {comment.likeCount} {comment.likeCount === 1 ? "like" : "likes"}
+            </span>
+          ) : null}
           <button type="button" onClick={() => onReply(comment)} disabled={busy}>
             Reply
           </button>
@@ -578,7 +588,6 @@ function CommentRow({
         onClick={() => onLike(comment)}
       >
         <HeartIcon filled={comment.likedByViewer} />
-        {comment.likeCount > 0 ? <span>{comment.likeCount}</span> : null}
       </button>
     </div>
   );
