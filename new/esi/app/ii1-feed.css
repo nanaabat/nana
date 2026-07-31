@@ -260,7 +260,7 @@
   gap: 1.1rem;
 }
 
-/* Instagram-style column: chrome padded, media full-bleed to post width */
+/* Feed column: chrome padded, media full-bleed to post width */
 .ii1-post {
   background: transparent;
   border: none;
@@ -530,8 +530,24 @@
 
 .ii1-feed-video {
   position: relative;
+  display: block;
   width: 100%;
   height: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.ii1-feed-video video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
 }
 
 .ii1-feed-video__mute {
@@ -539,14 +555,47 @@
   right: 0.55rem;
   bottom: 0.55rem;
   z-index: 2;
-  font: inherit;
-  font-size: 0.7rem;
-  font-weight: 650;
-  padding: 0.3rem 0.55rem;
-  border: 1px solid var(--ii1-border);
-  background: color-mix(in srgb, var(--ii1-surface) 88%, transparent);
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ii1-bg) 55%, transparent);
   color: var(--ii1-text);
-  cursor: pointer;
+  pointer-events: none;
+}
+
+.ii1-feed__pull {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  transition: height 0.15s ease-out;
+}
+
+.ii1-feed__pull.is-refreshing {
+  height: 3rem !important;
+}
+
+.ii1-feed__pull-spinner {
+  width: 1.35rem;
+  height: 1.35rem;
+  margin-bottom: 0.55rem;
+  border-radius: 999px;
+  border: 2px solid var(--ii1-border);
+  border-top-color: var(--ii1-text);
+  opacity: 0;
+}
+
+.ii1-feed__pull.is-pulling .ii1-feed__pull-spinner,
+.ii1-feed__pull.is-refreshing .ii1-feed__pull-spinner {
+  animation: ii1-feed-spin 0.7s linear infinite;
+}
+
+@keyframes ii1-feed-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .ii1-carousel {
@@ -1196,7 +1245,7 @@
     margin: 1.25rem 0.9rem 2rem;
   }
 
-  /* Instagram-style full-bleed Home on phone */
+  /* Full-bleed Home on phone */
   .ii1-post {
     border: none;
     border-radius: 0;
@@ -3657,7 +3706,7 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 }
 
 
-/* Instagram-style profile posts grid */
+/* Profile posts grid */
 .ii1-profile__grid-wrap {
   display: flex;
   flex-direction: column;
@@ -4080,7 +4129,7 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   }
 }
 
-/* Comments sheet (Instagram / Threads style) */
+/* Comments sheet */
 
 .ii1-comments {
   position: fixed;
@@ -4203,27 +4252,32 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 
 .ii1-comments__item {
   display: grid;
-  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
-  gap: 0.55rem;
+  grid-template-columns: 2rem minmax(0, 1fr) 1.5rem;
+  gap: 0.65rem;
   align-items: start;
+  padding: 0.15rem 0.15rem 0.35rem;
 }
 
 .ii1-comments__item--reply {
-  margin-top: 0.65rem;
+  margin-top: 0.85rem;
+  margin-left: 0.15rem;
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--ii1-border);
 }
 
 .ii1-comments__avatar {
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2rem;
+  height: 2rem;
   border-radius: 999px;
   overflow: hidden;
   display: grid;
   place-items: center;
   background: var(--ii1-pill);
   color: var(--ii1-text);
-  font-size: 0.7rem;
+  font-size: 0.65rem;
   font-weight: 650;
   text-decoration: none;
+  flex-shrink: 0;
 }
 
 .ii1-comments__avatar img {
@@ -4234,15 +4288,6 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 
 .ii1-comments__body {
   min-width: 0;
-}
-
-.ii1-comments__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.35rem 0.5rem;
-  font-size: 0.78rem;
-  color: var(--ii1-muted);
 }
 
 .ii1-comments__handle {
@@ -4260,12 +4305,14 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   align-items: center;
   gap: 0.2rem;
   color: var(--ii1-muted);
+  font-size: 0.75rem;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .ii1-comments__text {
-  margin: 0.2rem 0 0;
-  font-size: 0.92rem;
+  margin: 0;
+  font-size: 0.9rem;
   line-height: 1.4;
   color: var(--ii1-text);
   white-space: pre-wrap;
@@ -4275,8 +4322,18 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 .ii1-comments__actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.75rem;
-  margin-top: 0.35rem;
+  margin-top: 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: var(--ii1-muted);
+}
+
+.ii1-comments__actions time,
+.ii1-comments__likes {
+  color: var(--ii1-muted);
+  font-weight: 600;
 }
 
 .ii1-comments__actions button {
@@ -4284,7 +4341,7 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   background: none;
   padding: 0;
   font: inherit;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 650;
   color: var(--ii1-muted);
   cursor: pointer;
@@ -4300,20 +4357,19 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 }
 
 .ii1-comments__replies {
-  margin-top: 0.15rem;
+  margin-top: 0.55rem;
 }
 
 .ii1-comments__like {
   display: inline-flex;
-  flex-direction: column;
   align-items: center;
-  gap: 0.1rem;
+  justify-content: center;
   border: none;
   background: none;
-  padding: 0.15rem;
+  padding: 0.2rem 0;
   color: var(--ii1-muted);
   cursor: pointer;
-  font-size: 0.7rem;
+  margin-top: 0.15rem;
 }
 
 .ii1-comments__like.is-on {
@@ -4322,7 +4378,7 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 
 .ii1-comments__composer {
   border-top: 1px solid var(--ii1-border);
-  padding: 0.55rem 0.75rem calc(0.65rem + env(safe-area-inset-bottom, 0px));
+  padding: 0.45rem 0.75rem calc(0.55rem + env(safe-area-inset-bottom, 0px));
   background: var(--ii1-surface);
 }
 
@@ -4354,8 +4410,8 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 
 .ii1-comments__composer-row {
   display: flex;
-  align-items: flex-end;
-  gap: 0.55rem;
+  align-items: center;
+  gap: 0.65rem;
 }
 
 .ii1-comments__input {
@@ -4363,14 +4419,14 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   min-width: 0;
   resize: none;
   max-height: 6rem;
-  border: 1px solid var(--ii1-border);
-  border-radius: var(--ii1-radius);
-  background: var(--ii1-bg);
+  border: none;
+  border-radius: 0;
+  background: transparent;
   color: var(--ii1-text);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: 0.92rem;
   line-height: 1.35;
-  padding: 0.55rem 0.7rem;
+  padding: 0.45rem 0;
 }
 
 .ii1-comments__input::placeholder {
@@ -4378,25 +4434,24 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 }
 
 .ii1-comments__input:focus {
-  outline: 2px solid color-mix(in srgb, var(--ii1-accent) 35%, transparent);
-  outline-offset: 1px;
+  outline: none;
 }
 
 .ii1-comments__post {
   border: none;
-  border-radius: var(--ii1-radius-sm);
-  background: var(--ii1-accent);
-  color: var(--ii1-on-accent);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ii1-accent);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.92rem;
   font-weight: 650;
-  padding: 0.55rem 0.85rem;
+  padding: 0.35rem 0.15rem;
   cursor: pointer;
 }
 
 .ii1-comments__post:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
+  opacity: 0.35;
+  cursor: default;
 }
 
 @media (min-width: 720px) {
