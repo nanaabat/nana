@@ -754,18 +754,24 @@ export async function createProfileMoment(input: {
     media_object_position: input.mediaObjectPosition ?? "50% 50%",
   };
 
-  let { data, error } = await admin
-    .from("esi_profile_moments")
-    .insert({ ...baseRow, media_slides: slides })
-    .select("*")
-    .single();
+  // Insert cover fields first so posting never depends on media_slides migration.
+  const { data, error } = await admin.from("esi_profile_moments").insert(baseRow).select("*").single();
+  if (error) throw new Error(error.message);
 
-  // media_slides may be unmigrated; retry without it.
-  if (error && /media_slides/i.test(error.message)) {
-    ({ data, error } = await admin.from("esi_profile_moments").insert(baseRow).select("*").single());
+  // Multi-slide gallery is best-effort; single-slide posts already use media_url.
+  if (slides.length > 1 && data?.id) {
+    const { error: slideErr } = await admin
+      .from("esi_profile_moments")
+      .update({ media_slides: slides })
+      .eq("id", String(data.id));
+    if (
+      slideErr &&
+      !/media_slides|schema cache|PGRST204|Could not find/i.test(slideErr.message)
+    ) {
+      console.error("[createProfileMoment] media_slides update failed", slideErr.message);
+    }
   }
 
-  if (error) throw new Error(error.message);
   return mapMomentRow(data as Record<string, unknown>);
 }
 
