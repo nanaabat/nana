@@ -324,7 +324,12 @@ export async function appendMomentProcessStamps(opts: {
     nextOrder += 1;
   }
 
-  if (stampRows.length === 0) return current();
+  if (stampRows.length === 0) {
+    if ((existingCount ?? 0) >= MAX_STAMPS_PER_MOMENT) {
+      throw new Error("This process is full. Start a new post to continue.");
+    }
+    throw new Error("Could not add process step.");
+  }
 
   const { data: inserted, error: stampErr } = await admin
     .from("esi_moment_process_stamps")
