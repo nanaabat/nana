@@ -480,6 +480,19 @@
   cursor: default;
 }
 
+.ii1-process-continue__btn.is-active {
+  background: var(--ii1-accent);
+  color: var(--ii1-on-accent);
+  border-color: transparent;
+}
+
+.ii1-process-continue__hint {
+  margin: 0 0 0.4rem;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: var(--esi-text-muted, var(--ii1-muted, inherit));
+}
+
 .ii1-process-continue__row {
   display: flex;
   flex-wrap: wrap;
@@ -813,6 +826,31 @@
 .ii1-process__y-cell.is-empty,
 .ii1-process__x-cell.is-empty {
   opacity: 0.28;
+}
+
+.ii1-process__axis-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 1;
+  border: 1px dashed var(--ii1-border);
+  background: var(--ii1-surface);
+  color: var(--esi-text, var(--ii1-text));
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.ii1-process__axis-add:hover:not(:disabled) {
+  background: var(--ii1-accent);
+  color: var(--ii1-on-accent);
+  border-style: solid;
+  border-color: transparent;
+}
+
+.ii1-process__axis-add:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .ii1-process__type-label {

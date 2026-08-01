@@ -1,14 +1,24 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getCurrentUser } from "@/lib/auth/session";
 import { fileToDataUrl } from "@/lib/media/form-file-data-url";
-import { appendMomentProcessStamps, parseProcessDrafts } from "@/lib/db/process-stamps";
+import {
+  appendMomentProcessStamps,
+  appendMomentProcessType,
+  parseProcessDrafts,
+} from "@/lib/db/process-stamps";
+import { II1_PROCESS_MAX_TYPES } from "@/lib/morpho/post-formats";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
 /**
- * Continue/Start process on an owned post: append one or more stamps via a
- * file picker. Seeds a `START` stamp from the moment's cover when it has
- * never had a process chain, then appends the new step(s) after it.
+ * Continue/Start process on an owned (or collab) post.
+ *
+ * FormData:
+ * - `axis`: `x` (default) append a step, or `y` append a type track
+ * - `typeIndex`: Y track to fill when axis=x (default 0)
+ * - `typeLabel`: label when axis=y
+ * - `process`: JSON drafts (labels); required for axis=x
+ * - `process_file_N`: media files for drafts / the new type
  */
 export async function POST(request: Request, context: RouteContext) {
   const user = await getCurrentUser();
@@ -23,6 +33,72 @@ export async function POST(request: Request, context: RouteContext) {
 
   try {
     const form = await request.formData();
+    const axisRaw = String(form.get("axis") ?? "x").trim().toLowerCase();
+    const axis = axisRaw === "y" ? "y" : "x";
+
+    const typeIndexRaw = form.get("typeIndex");
+    const typeIndex =
+      typeof typeIndexRaw === "string" && typeIndexRaw.trim() !== ""
+        ? Math.max(0, Math.min(II1_PROCESS_MAX_TYPES - 1, Number.parseInt(typeIndexRaw, 10) || 0))
+        : 0;
+
+    if (axis === "y") {
+      const typeLabel =
+        String(form.get("typeLabel") ?? "").trim() ||
+        (() => {
+          const processRaw = form.get("process");
+          if (typeof processRaw === "string" && processRaw.trim()) {
+            try {
+              const parsed = JSON.parse(processRaw) as unknown;
+              const first = Array.isArray(parsed) ? parsed[0] : null;
+              if (first && typeof first === "object") {
+                const label = String((first as { label?: unknown }).label ?? "").trim();
+                if (label) return label;
+              }
+            } catch {
+              /* ignore */
+            }
+          }
+          return "";
+        })();
+
+      const stepFile = form.get("process_file_0");
+      if (!(stepFile instanceof File) || stepFile.size <= 0) {
+        return jsonError(request, 400, {
+          code: "file_required",
+          message: "Media is required to add a type",
+        });
+      }
+
+      let mediaUrl: string;
+      let mediaKind: "photo" | "video";
+      try {
+        const parsed = await fileToDataUrl(stepFile);
+        mediaUrl = parsed.dataUrl;
+        mediaKind = parsed.mediaKind;
+      } catch (err) {
+        return jsonError(request, 400, {
+          code: "file_too_large",
+          message: err instanceof Error ? err.message : "Media must be under 3 MB.",
+        });
+      }
+
+      const stampIdRaw = form.get("stampId");
+      const stampId =
+        typeof stampIdRaw === "string" && stampIdRaw.trim() ? stampIdRaw.trim() : undefined;
+
+      const processStamps = await appendMomentProcessType({
+        momentId: id,
+        ownerUserId: user.id,
+        typeLabel,
+        mediaUrl,
+        mediaKind,
+        stampId,
+      });
+
+      return jsonOk(request, { processStamps, axis: "y" }, { status: 201 });
+    }
+
     const processRaw = form.get("process");
 
     let rawDrafts: unknown[] = [];
@@ -78,12 +154,18 @@ export async function POST(request: Request, context: RouteContext) {
       momentId: id,
       ownerUserId: user.id,
       drafts,
+      typeIndex,
     });
 
-    return jsonOk(request, { processStamps }, { status: 201 });
+    return jsonOk(request, { processStamps, axis: "x", typeIndex }, { status: 201 });
   } catch (e) {
     const message = e instanceof Error ? e.message : "Could not append process";
-    const status = message === "Forbidden" ? 403 : 503;
+    const status =
+      message === "Forbidden"
+        ? 403
+        : /full|already has|does not exist|required/i.test(message)
+          ? 400
+          : 503;
     return jsonError(request, status, { code: "moment_process_append_failed", message });
   }
 }
