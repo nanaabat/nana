@@ -117,14 +117,21 @@ export function PortfolioFeed({
       if (idx < 0) return prev;
       const current = prev[idx]!;
       const last = processStamps && processStamps.length > 0 ? processStamps[processStamps.length - 1] : null;
+      // Only promote cover from a primary-type (T1) face; Y-only appends keep cover.
+      const primaryFace =
+        last?.options?.find((o) => (o.sortOrder ?? 0) === 0)?.mediaUrl ||
+        (last?.options?.some((o) => (o.sortOrder ?? 0) > 0) ? undefined : last?.faceMediaUrl);
+      const primaryKind =
+        last?.options?.find((o) => (o.sortOrder ?? 0) === 0)?.mediaKind ||
+        (primaryFace ? last?.faceMediaKind : undefined);
       const updated: PortfolioFeedMoment = {
         ...current,
         processStamps: processStamps ?? current.processStamps,
         processUpdatedAt: nowIso,
         processContinued: true,
         createdAt: nowIso,
-        mediaUrl: last?.faceMediaUrl || current.mediaUrl,
-        mediaKind: last?.faceMediaKind || current.mediaKind,
+        mediaUrl: primaryFace || current.mediaUrl,
+        mediaKind: primaryKind || current.mediaKind,
       };
       const rest = prev.filter((_, i) => i !== idx);
       return [updated, ...rest];

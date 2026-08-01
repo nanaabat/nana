@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { processStampsToIi1 } from "@/lib/morpho/moment-to-ii1";
 import {
   cellAt,
   clampProcessStamps,
   filledStepIndicesOnType,
+  highestFilledTypeIndex,
   nextFilledStepOnType,
   primaryProcessFace,
   processTypeCount,
@@ -12,6 +14,8 @@ import {
   type Ii1MediaStep,
   type Ii1ProcessStamp,
 } from "@/lib/morpho/post-formats";
+import { dbProcessTypeCount, parseProcessDrafts } from "@/lib/db/process-stamps";
+import type { ProcessStampRecord } from "@/types/profile";
 
 function m(id: string, url: string, label?: string): Ii1MediaStep {
   return { id, url, mediaKind: "image", label };
@@ -112,5 +116,48 @@ describe("II.I process matrix (3T × 20S)", () => {
     const clamped = clampProcessStamps(fat);
     expect(clamped).toHaveLength(20);
     expect(clamped[0]?.options).toHaveLength(3);
+  });
+
+  it("keeps sparse Y cells on their sort_order type index", () => {
+    const records: ProcessStampRecord[] = [
+      {
+        id: "s0",
+        label: "START",
+        sortOrder: 0,
+        faceMediaUrl: "/t1.png",
+        options: [
+          { id: "o0", label: "Object", mediaUrl: "/t1.png", sortOrder: 0 },
+          { id: "o1", label: "Model", mediaUrl: "/t2-only.png", sortOrder: 1 },
+        ],
+      },
+      {
+        id: "s1",
+        label: "STEP 2",
+        sortOrder: 1,
+        faceMediaUrl: "/cover.png",
+        options: [{ id: "o2", label: "Model", mediaUrl: "/t2-step2.png", sortOrder: 1 }],
+      },
+    ];
+    const process = processStampsToIi1("m1", records, {
+      url: "/cover.png",
+      mediaKind: "image",
+      label: "COVER",
+    });
+    expect(processTypeCount(process)).toBe(2);
+    expect(highestFilledTypeIndex(process)).toBe(1);
+    expect(cellAt(process, 1, 0)).toBeNull();
+    expect(cellAt(process, 1, 1)?.url).toBe("/t2-step2.png");
+    expect(processTypeLabel(process, 1)).toBe("Model");
+    expect(filledStepIndicesOnType(process, 1)).toEqual([0, 1]);
+    expect(dbProcessTypeCount(records)).toBe(2);
+  });
+
+  it("parses typeIndex on drafts for X append on a Y track", () => {
+    const drafts = parseProcessDrafts([
+      { label: "STEP 2", typeIndex: 2, faceMediaUrl: "https://cdn/x.png" },
+    ]);
+    expect(drafts).toHaveLength(1);
+    expect(drafts[0]?.typeIndex).toBe(2);
+    expect(drafts[0]?.label).toBe("STEP 2");
   });
 });
