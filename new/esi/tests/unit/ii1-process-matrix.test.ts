@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { processStampsToIi1 } from "@/lib/morpho/moment-to-ii1";
+import { II1_DEMO_POSTS, momentsToIi1Posts, processStampsToIi1 } from "@/lib/morpho/moment-to-ii1";
+import type { PortfolioFeedMoment } from "@/lib/portfolio/explore-feed";
 import {
   cellAt,
   clampProcessStamps,
@@ -167,5 +168,24 @@ describe("II.I process matrix (3T × 20S)", () => {
     expect(drafts).toHaveLength(1);
     expect(drafts[0]?.typeIndex).toBe(2);
     expect(drafts[0]?.label).toBe("STEP 2");
+  });
+
+  it("does not prepend demo posts when the real feed has moments", () => {
+    const real: PortfolioFeedMoment = {
+      id: "real-1",
+      kind: "cover",
+      mediaUrl: "https://cdn/real.png",
+      createdAt: "2026-08-01T00:00:00.000Z",
+      author: { handle: "maker", displayName: "Maker" },
+    };
+    const posts = momentsToIi1Posts([real], { prependDemo: true });
+    expect(posts.some((p) => p.id.startsWith("ii1-demo-"))).toBe(false);
+    expect(posts.map((p) => p.id)).toEqual(["real-1"]);
+  });
+
+  it("allows demos only when the mapped feed is empty", () => {
+    expect(momentsToIi1Posts([], { prependDemo: true })).toEqual(II1_DEMO_POSTS);
+    expect(momentsToIi1Posts([], { includeDemoWhenEmpty: true })).toEqual(II1_DEMO_POSTS);
+    expect(momentsToIi1Posts([], {})).toEqual([]);
   });
 });
