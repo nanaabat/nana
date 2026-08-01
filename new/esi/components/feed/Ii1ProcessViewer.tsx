@@ -106,12 +106,13 @@ function ImmersiveSlide({
   const boardVisible = showProcessBoard(stamps);
   const [stepIndex, setStepIndex] = useState(() => latestFilledStepOnType(stamps, 0));
   const [typeIndex, setTypeIndex] = useState(0);
-  const [playing, setPlaying] = useState(() => filledStepIndicesOnType(stamps, 0).length > 1);
+  /** Off until Play; auto-start was wrapping latest→first and looked broken. */
+  const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
     setStepIndex(latestFilledStepOnType(stamps, 0));
     setTypeIndex(0);
-    setPlaying(filledStepIndicesOnType(stamps, 0).length > 1);
+    setPlaying(false);
     // Reset cursor when switching posts in the immersive stack.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional post-id reset
   }, [post.id]);
