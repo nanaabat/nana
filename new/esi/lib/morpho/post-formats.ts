@@ -3,7 +3,7 @@
 export const II1_BRAND = {
   mark: "II.I",
   name: "ESI II.I",
-  tagline: "social feel + process chain",
+  tagline: "Time Machine for moments and experiences",
 } as const;
 
 /** Max type tracks (Y): variant over type. */
@@ -163,6 +163,13 @@ export function filledStepIndicesOnType(stamps: Ii1ProcessStamp[], typeIndex: nu
     if (cellAt(stamps, s, typeIndex)) out.push(s);
   }
   return out;
+}
+
+/** Latest filled moment on a type track (default Time Machine cursor). */
+export function latestFilledStepOnType(stamps: Ii1ProcessStamp[], typeIndex: number): number {
+  const filled = filledStepIndicesOnType(stamps, typeIndex);
+  if (filled.length > 0) return filled[filled.length - 1]!;
+  return Math.max(0, stamps.length - 1);
 }
 
 /**
