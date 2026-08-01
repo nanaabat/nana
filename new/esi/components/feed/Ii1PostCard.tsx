@@ -235,8 +235,8 @@ export function Ii1PostCard({
   const [shareOpen, setShareOpen] = useState(false);
   const [forkOpen, setForkOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(Boolean(initialCommentsOpen));
-  /** Autoplay along S on the current type track; scrub pauses. */
-  const [playing, setPlaying] = useState(() => filledStepIndicesOnType(stamps, 0).length > 1);
+  /** Play along S on the current type track; off until the user presses Play. Scrub pauses. */
+  const [playing, setPlaying] = useState(false);
   const [swipeOrigin, setSwipeOrigin] = useState<{ x: number; y: number } | null>(null);
   const [continuingProcess, setContinuingProcess] = useState(false);
   const [processError, setProcessError] = useState<string | null>(null);
@@ -258,7 +258,7 @@ export function Ii1PostCard({
     pendingCursorRef.current = null;
     setStepIndex(latestFilledStepOnType(stamps, 0));
     setTypeIndex(0);
-    setPlaying(filledStepIndicesOnType(stamps, 0).length > 1);
+    setPlaying(false);
     // Only reset when switching posts; appends use pendingCursorRef.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional post-id reset
   }, [post.id]);

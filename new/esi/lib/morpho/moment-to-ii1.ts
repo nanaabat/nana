@@ -481,10 +481,8 @@ export function momentsToIi1Posts(
     .map(momentToIi1Post)
     .filter((p): p is Ii1Post => p != null);
 
-  if (opts?.prependDemo) {
-    return [...II1_DEMO_POSTS, ...mapped];
-  }
-  if (mapped.length === 0 && opts?.includeDemoWhenEmpty === true) {
+  // Never inject demos ahead of real posts (broken auto-scrub + fake feed noise).
+  if (mapped.length === 0 && (opts?.prependDemo || opts?.includeDemoWhenEmpty === true)) {
     return II1_DEMO_POSTS;
   }
   return mapped;
