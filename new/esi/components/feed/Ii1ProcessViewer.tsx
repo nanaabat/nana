@@ -13,13 +13,21 @@ import {
 } from "@/components/feed/Ii1ActionIcons";
 import { Ii1CommentsSheet } from "@/components/feed/Ii1CommentsSheet";
 import { Ii1FeedVideo } from "@/components/feed/Ii1FeedVideo";
+import { Ii1ProcessMatrix } from "@/components/feed/Ii1ProcessMatrix";
 import { Ii1ShareMenu } from "@/components/feed/Ii1ShareMenu";
 import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
 import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
 import {
   II1_ASPECT_RATIO,
   II1_BRAND,
+  clampProcessStamps,
+  filledStepIndicesOnType,
+  latestFilledStepOnType,
+  nextFilledStepOnType,
   primaryProcessFace,
+  processTypeCount,
+  resolveProcessCursor,
+  showProcessBoard,
   type Ii1Post,
 } from "@/lib/morpho/post-formats";
 import type { ExploreFeedItem } from "@/lib/portfolio/explore-feed";
@@ -93,7 +101,38 @@ function ImmersiveSlide({
   onToggleSave: () => void;
   onToggleRepost: () => void;
 }) {
-  const face = primaryProcessFace(post.process);
+  const stamps = useMemo(() => clampProcessStamps(post.process), [post.process]);
+  const typeCount = processTypeCount(stamps);
+  const boardVisible = showProcessBoard(stamps);
+  const [stepIndex, setStepIndex] = useState(() => latestFilledStepOnType(stamps, 0));
+  const [typeIndex, setTypeIndex] = useState(0);
+  const [playing, setPlaying] = useState(() => filledStepIndicesOnType(stamps, 0).length > 1);
+
+  useEffect(() => {
+    setStepIndex(latestFilledStepOnType(stamps, 0));
+    setTypeIndex(0);
+    setPlaying(filledStepIndicesOnType(stamps, 0).length > 1);
+    // Reset cursor when switching posts in the immersive stack.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional post-id reset
+  }, [post.id]);
+
+  const cursor = resolveProcessCursor(stamps, stepIndex, typeIndex);
+  const safeStep = cursor?.step ?? 0;
+  const safeType = cursor?.type ?? 0;
+  const filledOnType = filledStepIndicesOnType(stamps, safeType);
+
+  useEffect(() => {
+    if (!active || !playing || filledOnType.length < 2) return;
+    const id = window.setInterval(() => {
+      setStepIndex((prev) => {
+        const next = nextFilledStepOnType(stamps, safeType, prev, 1, true);
+        return next ?? prev;
+      });
+    }, 900);
+    return () => window.clearInterval(id);
+  }, [active, playing, filledOnType.length, safeType, stamps]);
+
+  const face = boardVisible ? cursor?.media : primaryProcessFace(post.process);
   const mediaUrl = face?.url || post.main.url || "";
   const mediaKind = face?.mediaKind || post.mediaKind;
   const fit = mediaFit(post.aspect);
@@ -103,30 +142,91 @@ function ImmersiveSlide({
     "--ii1-aspect": II1_ASPECT_RATIO[post.aspect],
   } as CSSProperties;
 
+  function selectStep(index: number) {
+    setPlaying(false);
+    const resolved = resolveProcessCursor(stamps, index, safeType);
+    if (!resolved) return;
+    setStepIndex(resolved.step);
+    setTypeIndex(resolved.type);
+  }
+
+  function selectType(index: number) {
+    setPlaying(false);
+    const resolved = resolveProcessCursor(stamps, safeStep, index);
+    if (!resolved) return;
+    setStepIndex(resolved.step);
+    setTypeIndex(resolved.type);
+  }
+
+  function selectCell(step: number, type: number) {
+    setPlaying(false);
+    const resolved = resolveProcessCursor(stamps, step, type);
+    if (!resolved) return;
+    setStepIndex(resolved.step);
+    setTypeIndex(resolved.type);
+  }
+
+  function nudgeStep(direction: 1 | -1) {
+    setPlaying(false);
+    const next = nextFilledStepOnType(stamps, safeType, safeStep, direction, false);
+    if (next == null) return;
+    setStepIndex(next);
+  }
+
+  function nudgeType(direction: 1 | -1) {
+    if (typeCount < 2) return;
+    setPlaying(false);
+    const next = Math.max(0, Math.min(typeCount - 1, safeType + direction));
+    if (next === safeType) return;
+    selectType(next);
+  }
+
+  const stageMedia = (
+    <div className="ii1-immersive__stage">
+      {mediaUrl ? (
+        mediaKind === "video" ? (
+          <Ii1FeedVideo
+            src={mediaUrl}
+            className="ii1-immersive__media"
+            active={active}
+          />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={mediaUrl} alt="" className="ii1-immersive__media" />
+        )
+      ) : (
+        <div className="ii1-immersive__placeholder">
+          <span>{II1_BRAND.mark}</span>
+          <strong>{post.caption || "Moment"}</strong>
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <section
       className={`ii1-immersive__slide ii1-immersive__slide--${post.aspect} ii1-immersive__slide--fit-${fit}`}
       style={stageStyle}
     >
-      <div className="ii1-immersive__stage">
-        {mediaUrl ? (
-          mediaKind === "video" ? (
-            <Ii1FeedVideo
-              src={mediaUrl}
-              className="ii1-immersive__media"
-              active={active}
-            />
-          ) : (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={mediaUrl} alt="" className="ii1-immersive__media" />
-          )
-        ) : (
-          <div className="ii1-immersive__placeholder">
-            <span>{II1_BRAND.mark}</span>
-            <strong>{post.caption || "Process"}</strong>
-          </div>
-        )}
-      </div>
+      {boardVisible ? (
+        <Ii1ProcessMatrix
+          stamps={stamps}
+          stepIndex={safeStep}
+          typeIndex={safeType}
+          playing={playing && active}
+          variant="immersive"
+          onSelectStep={selectStep}
+          onSelectType={selectType}
+          onSelectCell={selectCell}
+          onNudgeStep={nudgeStep}
+          onNudgeType={nudgeType}
+          onTogglePlay={() => setPlaying((p) => !p)}
+        >
+          {stageMedia}
+        </Ii1ProcessMatrix>
+      ) : (
+        stageMedia
+      )}
 
       <div className="ii1-immersive__chrome">
         <div className="ii1-immersive__meta">
@@ -426,9 +526,9 @@ export function Ii1ProcessViewer({
           );
         })}
         {loading ? (
-          <p className="ii1-immersive__hint">Finding similar process…</p>
+          <p className="ii1-immersive__hint">Finding similar moments…</p>
         ) : stack.length > 1 ? (
-          <p className="ii1-immersive__hint">Scroll for similar process</p>
+          <p className="ii1-immersive__hint">Scroll for similar moments</p>
         ) : null}
       </div>
 

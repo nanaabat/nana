@@ -5,6 +5,7 @@ import {
   clampProcessStamps,
   filledStepIndicesOnType,
   highestFilledTypeIndex,
+  latestFilledStepOnType,
   nextFilledStepOnType,
   primaryProcessFace,
   processTypeCount,
@@ -100,6 +101,13 @@ describe("II.I process matrix (3T × 20S)", () => {
   it("uses latest filled t1 cell as primary face", () => {
     const stamps = matrix();
     expect(primaryProcessFace(stamps)?.url).toBe("/t1s4.png");
+  });
+
+  it("defaults the Time Machine cursor to the latest filled moment on a track", () => {
+    const stamps = matrix();
+    expect(latestFilledStepOnType(stamps, 0)).toBe(3);
+    expect(latestFilledStepOnType(stamps, 1)).toBe(2);
+    expect(latestFilledStepOnType(stamps, 2)).toBe(0);
   });
 
   it("clamps to 3 types and 20 steps", () => {
