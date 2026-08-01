@@ -114,10 +114,27 @@ export function clampProcessStamps(stamps: Ii1ProcessStamp[]): Ii1ProcessStamp[]
 export function processTypeCount(stamps: Ii1ProcessStamp[]): number {
   let max = 0;
   for (const s of stamps) {
-    max = Math.max(max, stampOptions(s).filter((o) => Boolean(o.url)).length, stampOptions(s).length);
+    const opts = stampOptions(s);
+    // Length keeps sparse holes (e.g. only T2 filled → length 2).
+    max = Math.max(max, opts.length);
+    for (let i = 0; i < opts.length; i++) {
+      if (opts[i]?.url) max = Math.max(max, i + 1);
+    }
   }
   if (stamps.length === 0) return 0;
   return Math.min(II1_PROCESS_MAX_TYPES, Math.max(1, max));
+}
+
+/** Highest type index that already has at least one filled cell, or -1. */
+export function highestFilledTypeIndex(stamps: Ii1ProcessStamp[]): number {
+  let max = -1;
+  for (const s of stamps) {
+    const opts = stampOptions(s);
+    for (let i = 0; i < opts.length; i++) {
+      if (opts[i]?.url) max = Math.max(max, i);
+    }
+  }
+  return max;
 }
 
 export function processTypeLabel(stamps: Ii1ProcessStamp[], typeIndex: number): string {

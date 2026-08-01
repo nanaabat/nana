@@ -11,13 +11,17 @@ import { Ii1ShareMenu } from "@/components/feed/Ii1ShareMenu";
 import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
 import { compressMomentMediaFile } from "@/lib/media/camera-still";
 import { MAX_MOMENT_MEDIA_BYTES } from "@/lib/media/form-file-data-url";
+import { processStampsToIi1 } from "@/lib/morpho/moment-to-ii1";
 import {
   II1_ASPECT_RATIO,
   II1_BRAND,
   II1_MAIN_MAX_WIDTH,
+  II1_PROCESS_MAX_STEPS,
+  II1_PROCESS_MAX_TYPES,
   cellAt,
   clampProcessStamps,
   filledStepIndicesOnType,
+  highestFilledTypeIndex,
   nextFilledStepOnType,
   processTypeCount,
   processTypeLabel,
@@ -26,6 +30,8 @@ import {
   type Ii1Post,
 } from "@/lib/morpho/post-formats";
 import type { ProcessStampRecord } from "@/types/profile";
+
+type ProcessAppendAxis = "x" | "y";
 
 export type Ii1ProcessContinuedPayload = {
   momentId: string;
@@ -200,11 +206,19 @@ function ZipIcon() {
   );
 }
 
-function Chevron({ dir }: { dir: "left" | "right" }) {
+function Chevron({ dir }: { dir: "left" | "right" | "up" | "down" }) {
+  const d =
+    dir === "left"
+      ? "M15 6 9 12l6 6"
+      : dir === "right"
+        ? "M9 6l6 6-6 6"
+        : dir === "up"
+          ? "M6 15l6-6 6 6"
+          : "M6 9l6 6 6-6";
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
       <path
-        d={dir === "left" ? "M15 6 9 12l6 6" : "M9 6l6 6-6 6"}
+        d={d}
         stroke="currentColor"
         strokeWidth="1.7"
         strokeLinecap="round"
@@ -234,13 +248,6 @@ export function Ii1PostCard({
   const stamps = useMemo(() => clampProcessStamps(post.process), [post.process]);
   const typeCount = processTypeCount(stamps);
   const [stepIndex, setStepIndex] = useState(() => Math.max(0, stamps.length - 1));
-
-  useEffect(() => {
-    if (stamps.length === 0) return;
-    setStepIndex(Math.max(0, stamps.length - 1));
-    setTypeIndex(0);
-    setPlaying(filledStepIndicesOnType(stamps, 0).length > 1);
-  }, [stamps.length, post.id]);
   const [typeIndex, setTypeIndex] = useState(0);
   const [liked, setLiked] = useState(Boolean(likedProp));
   const [saved, setSaved] = useState(Boolean(savedProp));
@@ -260,12 +267,37 @@ export function Ii1PostCard({
   const [processError, setProcessError] = useState<string | null>(null);
   const [processCameraOpen, setProcessCameraOpen] = useState(false);
   const [processCameraMode, setProcessCameraMode] = useState<Ii1CameraMode>("photo");
+  /** Which matrix axis the next file/camera capture appends to. */
+  const processAppendAxisRef = useRef<ProcessAppendAxis>("x");
+  const [appendAxis, setAppendAxis] = useState<ProcessAppendAxis>("x");
+  /** After append, jump cursor once the parent refreshes stamps. */
+  const pendingCursorRef = useRef<{ step: number; type: number } | null>(null);
   const [collabHandle, setCollabHandle] = useState("");
   const [collabBusy, setCollabBusy] = useState(false);
   const [collabMsg, setCollabMsg] = useState<string | null>(null);
   const processFileRef = useRef<HTMLInputElement>(null);
   const articleRef = useRef<HTMLElement | null>(null);
   const impressedRef = useRef(false);
+
+  useEffect(() => {
+    pendingCursorRef.current = null;
+    setStepIndex(Math.max(0, stamps.length - 1));
+    setTypeIndex(0);
+    setPlaying(filledStepIndicesOnType(stamps, 0).length > 1);
+    // Only reset when switching posts; appends use pendingCursorRef.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional post-id reset
+  }, [post.id]);
+
+  useEffect(() => {
+    const pending = pendingCursorRef.current;
+    if (!pending || stamps.length === 0) return;
+    pendingCursorRef.current = null;
+    const resolved = resolveProcessCursor(stamps, pending.step, pending.type);
+    if (!resolved) return;
+    setStepIndex(resolved.step);
+    setTypeIndex(resolved.type);
+    setPlaying(false);
+  }, [stamps, typeCount]);
 
   useEffect(() => {
     if (likedProp != null) setLiked(likedProp);
@@ -382,6 +414,14 @@ export function Ii1PostCard({
     setStepIndex(next);
   }
 
+  function nudgeType(direction: 1 | -1) {
+    if (typeCount < 2) return;
+    setPlaying(false);
+    const next = Math.max(0, Math.min(typeCount - 1, safeType + direction));
+    if (next === safeType) return;
+    selectType(next);
+  }
+
   function onStagePointerDown(clientX: number) {
     if (!boardVisible) return;
     setSwipeX(clientX);
@@ -403,8 +443,42 @@ export function Ii1PostCard({
     setCommentsOpen(true);
   }
 
+  function beginProcessPick(axis: ProcessAppendAxis) {
+    if (continuingProcess) return;
+    if (axis === "x" && stamps.length >= II1_PROCESS_MAX_STEPS) {
+      setProcessError(`This process already has ${II1_PROCESS_MAX_STEPS} steps.`);
+      return;
+    }
+    if (axis === "y" && typeCount >= II1_PROCESS_MAX_TYPES) {
+      setProcessError(`This process already has ${II1_PROCESS_MAX_TYPES} types.`);
+      return;
+    }
+    setProcessError(null);
+    setAppendAxis(axis);
+    processAppendAxisRef.current = axis;
+    processFileRef.current?.click();
+  }
+
+  function beginProcessCamera(axis: ProcessAppendAxis, mode: Ii1CameraMode) {
+    if (continuingProcess) return;
+    if (axis === "x" && stamps.length >= II1_PROCESS_MAX_STEPS) {
+      setProcessError(`This process already has ${II1_PROCESS_MAX_STEPS} steps.`);
+      return;
+    }
+    if (axis === "y" && typeCount >= II1_PROCESS_MAX_TYPES) {
+      setProcessError(`This process already has ${II1_PROCESS_MAX_TYPES} types.`);
+      return;
+    }
+    setProcessError(null);
+    setAppendAxis(axis);
+    processAppendAxisRef.current = axis;
+    setProcessCameraMode(mode);
+    setProcessCameraOpen(true);
+  }
+
   async function onProcessFilePicked(picked: File | null) {
     if (!picked || isDemo) return;
+    const axis = processAppendAxisRef.current;
     setProcessError(null);
     setContinuingProcess(true);
     try {
@@ -418,12 +492,27 @@ export function Ii1PostCard({
         );
         return;
       }
-      // "START" is reserved for the cover stamp the server seeds automatically
-      // the first time a post with zero stamps gets continued.
-      const label = stamps.length === 0 ? "UPDATE" : `STEP ${stamps.length + 1}`;
       const form = new FormData();
-      form.set("process", JSON.stringify([{ label }]));
+      form.set("axis", axis);
       form.set("process_file_0", file);
+
+      if (axis === "y") {
+        form.set(
+          "typeLabel",
+          `T${Math.min(II1_PROCESS_MAX_TYPES, Math.max(2, typeCount + 1))}`,
+        );
+        const stampId = activeStamp?.id;
+        if (stampId && !stampId.startsWith("ii1-")) {
+          form.set("stampId", stampId);
+        }
+      } else {
+        // "START" is reserved for the cover stamp the server seeds automatically
+        // the first time a post with zero stamps gets continued.
+        const label = stamps.length === 0 ? "UPDATE" : `STEP ${stamps.length + 1}`;
+        form.set("process", JSON.stringify([{ label }]));
+        form.set("typeIndex", String(safeType));
+      }
+
       const res = await fetch(`/api/moments/${commentTargetId}/process`, {
         method: "POST",
         credentials: "include",
@@ -443,6 +532,22 @@ export function Ii1PostCard({
         return;
       }
       const nextStamps = Array.isArray(data.processStamps) ? data.processStamps : [];
+      const mapped = processStampsToIi1(commentTargetId, nextStamps, {
+        url: post.main.url,
+        mediaKind: post.mediaKind === "video" ? "video" : "image",
+        label: post.main.label ?? "COMPLETE",
+      });
+      if (axis === "y") {
+        pendingCursorRef.current = {
+          step: safeStep,
+          type: Math.max(0, highestFilledTypeIndex(mapped)),
+        };
+      } else {
+        pendingCursorRef.current = {
+          step: Math.max(0, mapped.length - 1),
+          type: safeType,
+        };
+      }
       onProcessContinued?.({ momentId: commentTargetId, processStamps: nextStamps });
     } catch (err) {
       setProcessError(err instanceof Error ? err.message : "Could not add to process. Try again.");
@@ -774,7 +879,7 @@ export function Ii1PostCard({
         />
       ) : null}
 
-      {hasProcess && boardVisible ? (
+      {boardVisible || (canAddProcess && hasProcess) ? (
         <section className="ii1-process" aria-label="II.I process matrix">
           <header className="ii1-process__head">
             <p className="ii1-process__title">Process</p>
@@ -804,10 +909,10 @@ export function Ii1PostCard({
           </header>
 
           <div className="ii1-process__board">
-            {hasTypes ? (
+            {hasTypes || canAddProcess ? (
               <aside className="ii1-process__y" aria-label="Type tracks">
                 <div className="ii1-process__y-stack" role="list">
-                  {Array.from({ length: typeCount }, (_, i) => {
+                  {Array.from({ length: Math.max(1, typeCount) }, (_, i) => {
                     const on = i === safeType;
                     const cell = cellAt(stamps, safeStep, i);
                     const label = processTypeLabel(stamps, i);
@@ -835,9 +940,36 @@ export function Ii1PostCard({
                       </div>
                     );
                   })}
+                  {canAddProcess ? (
+                    <div className="ii1-process__y-item">
+                      <button
+                        type="button"
+                        className="ii1-process__y-cell ii1-process__axis-add"
+                        onClick={() => beginProcessPick("y")}
+                        disabled={continuingProcess || typeCount >= II1_PROCESS_MAX_TYPES}
+                        aria-label="Add type track"
+                        title={
+                          typeCount >= II1_PROCESS_MAX_TYPES
+                            ? `Max ${II1_PROCESS_MAX_TYPES} types`
+                            : "Add type (Y)"
+                        }
+                      >
+                        <span aria-hidden>+</span>
+                      </button>
+                      <p className="ii1-process__type-label">Add</p>
+                    </div>
+                  ) : null}
                 </div>
                 <div className="ii1-process__y-rail">
-                  <span className="ii1-process__rail-end" aria-hidden />
+                  <button
+                    type="button"
+                    className="ii1-process__rail-btn"
+                    aria-label="Previous type"
+                    disabled={safeType <= 0}
+                    onClick={() => nudgeType(-1)}
+                  >
+                    <Chevron dir="up" />
+                  </button>
                   <input
                     type="range"
                     className="ii1-process__y-range"
@@ -849,7 +981,15 @@ export function Ii1PostCard({
                     aria-valuetext={processTypeLabel(stamps, safeType)}
                     onChange={(e) => selectType(Number(e.target.value))}
                   />
-                  <span className="ii1-process__rail-end" aria-hidden />
+                  <button
+                    type="button"
+                    className="ii1-process__rail-btn"
+                    aria-label="Next type"
+                    disabled={safeType >= typeCount - 1}
+                    onClick={() => nudgeType(1)}
+                  >
+                    <Chevron dir="down" />
+                  </button>
                 </div>
               </aside>
             ) : null}
@@ -882,6 +1022,25 @@ export function Ii1PostCard({
                     </div>
                   );
                 })}
+                {canAddProcess ? (
+                  <div className="ii1-process__x-item" role="listitem">
+                    {stamps.length > 0 ? <span className="ii1-process__x-link" aria-hidden /> : null}
+                    <button
+                      type="button"
+                      className="ii1-process__x-cell ii1-process__axis-add"
+                      onClick={() => beginProcessPick("x")}
+                      disabled={continuingProcess || stamps.length >= II1_PROCESS_MAX_STEPS}
+                      aria-label="Add process step"
+                      title={
+                        stamps.length >= II1_PROCESS_MAX_STEPS
+                          ? `Max ${II1_PROCESS_MAX_STEPS} steps`
+                          : `Add step on ${processTypeLabel(stamps, safeType)}`
+                      }
+                    >
+                      <span aria-hidden>+</span>
+                    </button>
+                  </div>
+                ) : null}
               </div>
             </div>
 
@@ -927,27 +1086,47 @@ export function Ii1PostCard({
             className="ii1-process-continue__file"
             onChange={(e) => void onProcessFilePicked(e.target.files?.[0] ?? null)}
           />
+          <p className="ii1-process-continue__hint">
+            {continuingProcess
+              ? "Uploading…"
+              : appendAxis === "y"
+                ? `Next capture adds a type (Y). Max ${II1_PROCESS_MAX_TYPES}.`
+                : hasProcess
+                  ? `Next capture adds a step on ${processTypeLabel(stamps, safeType)} (X).`
+                  : "Add a step (X timeline) or a type track (Y)."}
+          </p>
           <div className="ii1-process-continue__row">
             <button
               type="button"
-              className="ii1-process-continue__btn"
-              disabled={continuingProcess}
-              onClick={() => {
-                setProcessError(null);
-                processFileRef.current?.click();
-              }}
+              className={`ii1-process-continue__btn${appendAxis === "x" ? " is-active" : ""}`}
+              disabled={continuingProcess || stamps.length >= II1_PROCESS_MAX_STEPS}
+              onClick={() => beginProcessPick("x")}
+              title={
+                stamps.length >= II1_PROCESS_MAX_STEPS
+                  ? `Max ${II1_PROCESS_MAX_STEPS} steps`
+                  : "Add step (X)"
+              }
             >
-              {continuingProcess ? "Uploading…" : "Add to process"}
+              Add step
+            </button>
+            <button
+              type="button"
+              className={`ii1-process-continue__btn${appendAxis === "y" ? " is-active" : ""}`}
+              disabled={continuingProcess || typeCount >= II1_PROCESS_MAX_TYPES}
+              onClick={() => beginProcessPick("y")}
+              title={
+                typeCount >= II1_PROCESS_MAX_TYPES
+                  ? `Max ${II1_PROCESS_MAX_TYPES} types`
+                  : "Add type (Y)"
+              }
+            >
+              Add type
             </button>
             <button
               type="button"
               className="ii1-process-continue__btn ii1-process-continue__btn--secondary"
               disabled={continuingProcess}
-              onClick={() => {
-                setProcessError(null);
-                setProcessCameraMode("photo");
-                setProcessCameraOpen(true);
-              }}
+              onClick={() => beginProcessCamera(appendAxis, "photo")}
             >
               Camera
             </button>
@@ -955,11 +1134,7 @@ export function Ii1PostCard({
               type="button"
               className="ii1-process-continue__btn ii1-process-continue__btn--secondary"
               disabled={continuingProcess}
-              onClick={() => {
-                setProcessError(null);
-                setProcessCameraMode("video");
-                setProcessCameraOpen(true);
-              }}
+              onClick={() => beginProcessCamera(appendAxis, "video")}
             >
               Video
             </button>
