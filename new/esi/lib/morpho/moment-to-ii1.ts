@@ -1,5 +1,6 @@
 import type { PortfolioFeedMoment } from "@/lib/portfolio/explore-feed";
 import {
+  II1_PROCESS_MAX_TYPES,
   clampProcessStamps,
   type Ii1Aspect,
   type Ii1MediaKind,
@@ -81,18 +82,31 @@ export function processStampsToIi1(
         const faceKind = toIi1MediaKind(s.faceMediaKind ?? fallback.mediaKind);
         const faceId = `${s.id}-face`;
         const face = media(faceId, faceUrl, faceKind, s.label);
-        const options =
-          s.options.length > 0
-            ? s.options.map((o, idx) =>
-                media(
-                  idx === 0 ? faceId : o.id,
-                  o.mediaUrl,
-                  toIi1MediaKind(o.mediaKind),
-                  o.label || s.label,
-                ),
-              )
-            : [face];
-        return stamp(s.id || `${momentId}-t${i}`, face, options, s.label);
+        // Place options by sort_order so sparse Y cells keep their type index.
+        // Do not fill T1 holes from face; an X step on T2 must stay empty on T1.
+        const options: Ii1MediaStep[] = [];
+        if (s.options.length > 0) {
+          for (const o of s.options) {
+            const idx = Math.max(
+              0,
+              Math.min(II1_PROCESS_MAX_TYPES - 1, Number(o.sortOrder) || 0),
+            );
+            options[idx] = media(
+              idx === 0 ? faceId : o.id,
+              o.mediaUrl,
+              toIi1MediaKind(o.mediaKind),
+              o.label || s.label,
+            );
+          }
+        } else if (faceUrl) {
+          options[0] = face;
+        }
+        return {
+          id: s.id || `${momentId}-t${i}`,
+          label: s.label,
+          face,
+          options,
+        };
       }),
     );
   }

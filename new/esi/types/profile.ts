@@ -37,6 +37,11 @@ export type ProcessStampDraft = {
    * Free-text names (physical / digital / creator are examples only).
    */
   typeLabels?: string[];
+  /**
+   * When set (and `options` empty), place face media on this type track only (sparse Y).
+   * Index 0 is the primary track. Used when continuing a process on a non-primary type.
+   */
+  typeIndex?: number;
 };
 
 /** Persisted process stamp loaded for II.I cards. */
