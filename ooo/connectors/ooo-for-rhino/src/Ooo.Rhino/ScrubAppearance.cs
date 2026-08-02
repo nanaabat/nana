@@ -58,9 +58,9 @@ internal static class ScrubAppearance
 
                 var props = entity.Appearance?.Properties
                             ?? new Dictionary<string, JsonElement>(StringComparer.Ordinal);
-                // Fill missing layer from local ground truth (common for local-only Moments).
-                if (!HasLayerProperty(props)
-                    && groundTruth?.Alive is not null
+                // Ground truth layer wins over pull: the observed viewport at capture time is
+                // authoritative, and Core replay can be stale for local-only Moments.
+                if (groundTruth?.Alive is not null
                     && groundTruth.Alive.TryGetValue(entity.NodeId, out var truth)
                     && !string.IsNullOrEmpty(truth.LayerId))
                 {
@@ -95,14 +95,8 @@ internal static class ScrubAppearance
                 + (fromPull ? ", pull" : ", selflearn") + ")");
     }
 
-    private static bool HasLayerProperty(IReadOnlyDictionary<string, JsonElement> props)
-    {
-        if (props is null) return false;
-        if (!props.TryGetValue(AppearanceState.Layer, out var el)) return false;
-        return el.ValueKind == JsonValueKind.String && !string.IsNullOrEmpty(el.GetString());
-    }
-
-    private static bool ApplyLayerOnly(RhinoDoc doc, RhinoObject obj, string layerGuidText)
+    /// <summary>Set only the Rhino layer index from a ground-truth layer GUID (used by Seal warm build too).</summary>
+    internal static bool ApplyLayerOnly(RhinoDoc doc, RhinoObject obj, string layerGuidText)
     {
         if (!Guid.TryParse(layerGuidText, out var layerGuid)) return false;
         var layer = doc.Layers.FindId(layerGuid);

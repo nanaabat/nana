@@ -56,7 +56,10 @@ internal static class SelfLearnService
             && TryGetSnapshot(session, projectId, recordId, out var existing)
             && existing.Alive.Count > 0)
         {
-            if (!session.HistoryPreviewActive
+            // Sealed records are frozen milestones — do not let a later viewport reconcile
+            // rewrite the layer membership that was true when the Seal was named.
+            if (!SealStore.TryGet(projectId, recordId, out _)
+                && !session.HistoryPreviewActive
                 && (string.IsNullOrEmpty(session.ViewingRecordId)
                     || string.Equals(session.ViewingRecordId, session.TimelineHead, StringComparison.Ordinal))
                 && (string.Equals(session.TimelineHead, recordId, StringComparison.Ordinal)
@@ -176,6 +179,10 @@ internal static class SelfLearnService
                     ByteLength = truth.ByteLength,
                 },
             };
+            // Observed layer membership is authoritative — Core replay can be stale for local-only Moments.
+            if (!string.IsNullOrEmpty(truth.LayerId))
+                entity.Appearance.Properties[AppearanceState.Layer] =
+                    JsonSerializer.SerializeToElement(truth.LayerId);
         }
     }
 
@@ -239,6 +246,74 @@ internal static class SelfLearnService
     private static RecordBuilder.GeometryRefPayload ToPayload(NodeSnapshot s) =>
         new(s.ContentHash, s.Format, s.ByteLength, s.BoundsMin, s.BoundsMax, s.Precision);
 
+    /// <summary>Resolve a possibly-local record id to its current (server) id via the id remap store.</summary>
+    internal static string ResolveRecordId(string vaultId, string recordId)
+    {
+        if (string.IsNullOrWhiteSpace(vaultId) || string.IsNullOrWhiteSpace(recordId)) return recordId;
+        return IdRemapStore.ResolveRecord(vaultId, recordId);
+    }
+
+    /// <summary>
+    /// Alias ground truth (session + on-disk) and the Seal warm cache from a local record id to its
+    /// server id after journal flush, so History/Land/Seal all keep working under the new id.
+    /// </summary>
+    internal static void RemapRecord(string vaultId, string localId, string serverId)
+    {
+        if (string.IsNullOrWhiteSpace(vaultId)
+            || string.IsNullOrWhiteSpace(localId)
+            || string.IsNullOrWhiteSpace(serverId)
+            || string.Equals(localId, serverId, StringComparison.Ordinal))
+            return;
+
+        foreach (var session in DocumentSession.ConnectedSessions())
+        {
+            if (string.Equals(session.ProjectId, vaultId, StringComparison.Ordinal))
+                session.RemapGroundTruth(localId, serverId);
+        }
+
+        try
+        {
+            lock (StoreGate)
+            {
+                var all = LoadAll();
+                if (all.TryGetValue(vaultId, out var byRecord)
+                    && byRecord.TryGetValue(localId, out var snap)
+                    && !byRecord.ContainsKey(serverId))
+                {
+                    byRecord[serverId] = snap;
+                    SaveAll(all);
+                }
+            }
+        }
+        catch
+        {
+            // best-effort — disk alias only speeds up lookups; RecordIdLookupKeys still resolves.
+        }
+
+        SealGeometryCache.RemapRecord(vaultId, localId, serverId);
+    }
+
+    /// <summary>
+    /// Candidate ids to probe for a ground-truth snapshot: the id as given, its resolved server id,
+    /// and (if the given id is already the server id) the local id that was remapped to it. Ground
+    /// truth may still be keyed by whichever side of the remap was current when it was captured.
+    /// </summary>
+    internal static IEnumerable<string> RecordIdLookupKeys(string vaultId, string recordId)
+    {
+        if (string.IsNullOrWhiteSpace(recordId)) yield break;
+        yield return recordId;
+
+        if (string.IsNullOrWhiteSpace(vaultId)) yield break;
+
+        var resolved = IdRemapStore.ResolveRecord(vaultId, recordId);
+        if (!string.Equals(resolved, recordId, StringComparison.Ordinal))
+            yield return resolved;
+
+        var local = IdRemapStore.FindLocalRecord(vaultId, recordId);
+        if (!string.IsNullOrEmpty(local) && !string.Equals(local, recordId, StringComparison.Ordinal))
+            yield return local!;
+    }
+
     internal static bool IsInternalTimelineLabel(string? label) =>
         !string.IsNullOrWhiteSpace(label)
         && label.StartsWith("Self-learn", StringComparison.OrdinalIgnoreCase);
@@ -273,28 +348,35 @@ internal static class SelfLearnService
     private static bool TryGetSnapshot(
         DocumentSession session, string projectId, string recordId, out RecordSnapshot snap)
     {
-        if (session.TryGetGroundTruth(recordId, out snap!))
-            return snap.Alive.Count > 0 || snap.Removed.Count > 0;
-
-        snap = new RecordSnapshot();
-        try
+        foreach (var key in RecordIdLookupKeys(projectId, recordId))
         {
-            lock (StoreGate)
+            if (session.TryGetGroundTruth(key, out snap!))
             {
-                if (LoadAll().TryGetValue(projectId, out var byRecord)
-                    && byRecord.TryGetValue(recordId, out var stored))
+                if (snap.Alive.Count > 0 || snap.Removed.Count > 0) return true;
+                continue;
+            }
+
+            try
+            {
+                lock (StoreGate)
                 {
-                    snap = stored;
-                    session.SetGroundTruth(recordId, snap);
-                    return snap.Alive.Count > 0 || snap.Removed.Count > 0;
+                    if (LoadAll().TryGetValue(projectId, out var byRecord)
+                        && byRecord.TryGetValue(key, out var stored))
+                    {
+                        snap = stored;
+                        session.SetGroundTruth(recordId, snap);
+                        if (snap.Alive.Count > 0 || snap.Removed.Count > 0) return true;
+                        continue;
+                    }
                 }
             }
-        }
-        catch
-        {
-            // ignore
+            catch
+            {
+                // ignore
+            }
         }
 
+        snap = new RecordSnapshot();
         return false;
     }
 
@@ -392,14 +474,23 @@ internal static class SelfLearnService
         {
             lock (StoreGate)
             {
-                if (!LoadAll().TryGetValue(projectId, out var byRecord)
-                    || !byRecord.TryGetValue(recordId, out var snap))
+                if (!LoadAll().TryGetValue(projectId, out var byRecord))
                     return false;
 
-                if (snap.Alive.Count == 0)
-                    return snap.Removed.Count > 0;
+                foreach (var key in RecordIdLookupKeys(projectId, recordId))
+                {
+                    if (!byRecord.TryGetValue(key, out var snap)) continue;
 
-                return AllPoolBlobsPresent(projectId, snap);
+                    if (snap.Alive.Count == 0)
+                    {
+                        if (snap.Removed.Count > 0) return true;
+                        continue;
+                    }
+
+                    if (AllPoolBlobsPresent(projectId, snap)) return true;
+                }
+
+                return false;
             }
         }
         catch
