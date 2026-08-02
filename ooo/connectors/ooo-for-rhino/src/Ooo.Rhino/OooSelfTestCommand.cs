@@ -770,17 +770,23 @@ public class OooSelfTestCommand : Command
             results.Add(("id remap: local→server round-trip",
                 IdRemapStore.SelfTestRoundTrip(),
                 IdRemapStore.RootDir));
-            results.Add(("offline status: local-only detects journaled id",
-                OfflineQueueStatus.IsLocalOnlyRecord("vault_status_selftest", "rec_local_abc"),
-                "rec_local_*"));
+            results.Add(("id remap: FindLocalRecord reverse lookup",
+                IdRemapFindLocalSelfTest(),
+                "server id → local id"));
+            var localOnlyOk = LocalOnlyRecordSelfTest(out var localOnlyDetail);
+            results.Add(("offline status: local-only only while journaled (not remapped, not orphan)",
+                localOnlyOk, localOnlyDetail));
 
-            // ---- Geometry hard lock (Seal + Seal/Moment scrub) ----
+            // ---- Geometry hard lock (Seal + Seal/Moment scrub) + hybrid EchoHistory API ----
             results.Add(("geometry hard lock: scrub never mutates Working",
                 GeometryLock.SelfTestHardLockPolicy(),
                 GeometryLock.Rule));
             results.Add(("geometry hard lock: SealGeometryCache scrub policy",
                 SealGeometryCache.SelfTestHardLockPolicy(),
                 "cache-only transform; warm adds hidden only"));
+            results.Add(("echo history: hybrid API policy (Preview never Lands, Land is sole Echo→Working write)",
+                EchoHistory.SelfTestApiPolicy(),
+                EchoHistory.Rule));
 
             // ---- Time Machine: typed commands only (no auto GetOption) ----
             results.Add(("time machine: no auto popup (armed mode required)",
@@ -916,6 +922,75 @@ public class OooSelfTestCommand : Command
         var aliveAtOpAgain = AliveKey(Pull(client, sandboxId, opRec));
         results.Add(($"{label}: land back-and-forth is identical", aliveAtOp == aliveAtOpAgain,
             aliveAtOp == aliveAtOpAgain ? "stable" : $"DRIFT [{aliveAtOp}] vs [{aliveAtOpAgain}]"));
+    }
+
+    /// <summary>Remember a local→server record id and assert the reverse (server→local) lookup works.</summary>
+    private static bool IdRemapFindLocalSelfTest()
+    {
+        const string vaultId = "vault_remap_find_selftest";
+        const string localId = "rec_local_find_a";
+        const string serverId = "rec_server_find_a";
+        try
+        {
+            IdRemapStore.RememberRecord(vaultId, localId, serverId);
+            var found = IdRemapStore.FindLocalRecord(vaultId, serverId);
+            return string.Equals(found, localId, StringComparison.Ordinal);
+        }
+        finally
+        {
+            try
+            {
+                var path = System.IO.Path.Combine(IdRemapStore.RootDir, vaultId + ".json");
+                if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
+            }
+            catch
+            {
+                // ignore
+            }
+        }
+    }
+
+    /// <summary>
+    /// IsLocalOnlyRecord must be true only while a record sits in the capture journal: false once
+    /// remapped to a server id, and false for an orphan <c>rec_local_*</c> with no journal entry.
+    /// </summary>
+    private static bool LocalOnlyRecordSelfTest(out string detail)
+    {
+        const string vaultId = "vault_status_selftest";
+        const string journaled = "rec_local_journaled";
+        const string remapped = "rec_local_remapped";
+        const string orphan = "rec_local_orphan";
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(
+                $"{{\"id\":\"{journaled}\",\"project_id\":\"{vaultId}\",\"timeline_id\":\"tl_main\"}}");
+            CaptureJournal.Enqueue(vaultId, journaled, "tl_main", null, doc.RootElement.Clone(), "selftest");
+            IdRemapStore.RememberRecord(vaultId, remapped, "rec_server_remapped");
+
+            var journaledOk = OfflineQueueStatus.IsLocalOnlyRecord(vaultId, journaled);
+            var remappedOk = !OfflineQueueStatus.IsLocalOnlyRecord(vaultId, remapped);
+            var orphanOk = !OfflineQueueStatus.IsLocalOnlyRecord(vaultId, orphan);
+
+            detail = $"journaled={journaledOk} remapped_false={remappedOk} orphan_false={orphanOk}";
+            return journaledOk && remappedOk && orphanOk;
+        }
+        finally
+        {
+            try { CaptureJournal.Remove(vaultId, journaled); }
+            catch { /* ignore */ }
+            try
+            {
+                var jpath = CaptureJournal.PathForVault(vaultId);
+                if (System.IO.File.Exists(jpath)) System.IO.File.Delete(jpath);
+            }
+            catch { /* ignore */ }
+            try
+            {
+                var rpath = System.IO.Path.Combine(IdRemapStore.RootDir, vaultId + ".json");
+                if (System.IO.File.Exists(rpath)) System.IO.File.Delete(rpath);
+            }
+            catch { /* ignore */ }
+        }
     }
 
     private static string AliveKey(SpatialEntityDto[] entities) =>

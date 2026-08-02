@@ -192,6 +192,17 @@ public sealed class DocumentSession
     internal bool TryGetGroundTruth(string recordId, out SelfLearnService.RecordSnapshot snap) =>
         _groundTruthByRecord.TryGetValue(recordId, out snap!);
 
+    /// <summary>Alias this session's ground truth from a local record id to its server id (journal flush).</summary>
+    internal void RemapGroundTruth(string localId, string serverId)
+    {
+        if (string.IsNullOrEmpty(localId)
+            || string.IsNullOrEmpty(serverId)
+            || string.Equals(localId, serverId, StringComparison.Ordinal))
+            return;
+        if (_groundTruthByRecord.TryGetValue(localId, out var snap))
+            _groundTruthByRecord[serverId] = snap;
+    }
+
     /// <summary>Any open document currently bound to an OOO project.</summary>
     public static bool AnyConnected()
     {

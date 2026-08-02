@@ -327,6 +327,8 @@ internal static class SealWarmQueue
             });
             OooLog.Debug(
                 $"OOO warm ready @ {BranchService.ShortRecordId(job.RecordId)} ({job.Buffer.Count} objs)");
+            // Activate immediately if the user is still looking at this record (hybrid EchoHistory API).
+            EchoHistory.OnWarmReady(doc, session, job.RecordId);
         }
 
         lock (Gate)
@@ -363,6 +365,13 @@ internal static class SealWarmQueue
 
             job.Buffer.Add(id, node.NodeId, node.ContentHash, node.Matrix);
 
+            var obj = doc.Objects.FindId(id);
+            if (obj is null || obj.IsDeleted) return true;
+
+            // Ground truth layer first (works even without a pull hit for local-only Moments).
+            if (!string.IsNullOrEmpty(node.LayerId))
+                ScrubAppearance.ApplyLayerOnly(doc, obj, node.LayerId!);
+
             // Best-effort layer/appearance while warm so first hover is correct.
             if (LandPullCache.TryGet(job.VaultId, job.RecordId, session.TimelineId ?? "tl_main", out var entities)
                 || LandPullCache.TryGet(job.VaultId, job.RecordId, "tl_main", out entities))
@@ -371,7 +380,7 @@ internal static class SealWarmQueue
                 {
                     if (entity is null || entity.Removed) continue;
                     if (!string.Equals(entity.NodeId, node.NodeId, StringComparison.Ordinal)) continue;
-                    var obj = doc.Objects.FindId(id);
+                    obj = doc.Objects.FindId(id);
                     if (obj is null || obj.IsDeleted) break;
                     var baseline = session.GetAppearanceBaseline(node.NodeId)
                                    ?? AppearanceState.NeutralBaseline();
@@ -379,6 +388,14 @@ internal static class SealWarmQueue
                         doc, obj, entity.Appearance?.Properties, baseline, landMode: true);
                     break;
                 }
+            }
+
+            // Ground truth layer wins over pull (hybrid rule: observed viewport is authoritative).
+            if (!string.IsNullOrEmpty(node.LayerId))
+            {
+                obj = doc.Objects.FindId(id);
+                if (obj is not null && !obj.IsDeleted)
+                    ScrubAppearance.ApplyLayerOnly(doc, obj, node.LayerId!);
             }
 
             return true;
