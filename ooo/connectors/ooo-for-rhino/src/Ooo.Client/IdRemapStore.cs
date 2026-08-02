@@ -118,6 +118,25 @@ public static class IdRemapStore
         }
     }
 
+    /// <summary>
+    /// Reverse lookup: the local record id that was remapped to <paramref name="serverId"/>, if any.
+    /// Lets History/Land accept either the local or server id after a journal flush.
+    /// </summary>
+    public static string? FindLocalRecord(string vaultId, string serverId)
+    {
+        if (string.IsNullOrWhiteSpace(serverId)) return null;
+        lock (Gate)
+        {
+            var file = Load(vaultId);
+            foreach (var kvp in file.Records)
+            {
+                if (string.Equals(kvp.Value, serverId, StringComparison.Ordinal))
+                    return kvp.Key;
+            }
+            return null;
+        }
+    }
+
     public static bool SelfTestRoundTrip(string vaultId = "vault_remap_selftest")
     {
         try
