@@ -1313,8 +1313,9 @@ public partial class HistoryPanel : Panel, IPanel
     }
 
     /// <summary>
-    /// A: SealGeometryCache show/hide · B: hash-stable transform · else warm queue / cold Land.
-    /// Hover / ↑↓ use cacheOnly (never cold Land). Click may cold Land last resort.
+    /// Hybrid EchoHistory API: Hover / ↑↓ use cacheOnly → <see cref="EchoHistory.ShowMode.Preview"/>
+    /// (warm Activate only, never cold Land). Click / commit → <see cref="EchoHistory.ShowMode.Commit"/>
+    /// (warm Activate if ready, else cold Land as last resort). Land is the sole Echo → Working write.
     /// </summary>
     private void TravelToRecord(string recordId, string label, bool previewOnly, bool cacheOnly = false)
     {
@@ -1327,64 +1328,52 @@ public partial class HistoryPanel : Panel, IPanel
             return;
         }
 
-        // A — warm cache hit (~0s).
-        if (SealGeometryCache.TryActivate(doc, session, recordId, out var swapMs))
-        {
-            ApplyTravelSticky(session, recordId, label, previewOnly);
-            _status.Text = previewOnly
-                ? $"Preview: {label} · {swapMs}ms swap"
-                : $"Landed: {label} · {swapMs}ms swap";
-            _suppressPreview = true;
-            HighlightRow(recordId);
-            _suppressPreview = false;
-            EnqueueNeighborWarm(doc, session, recordId);
-            return;
-        }
-
-        // B — same content hashes: transform in place (no rebuild).
-        if (SealGeometryCache.TryTransformScrub(doc, session, recordId, out var xformMs))
-        {
-            ApplyTravelSticky(session, recordId, label, previewOnly);
-            _status.Text = previewOnly
-                ? $"Preview: {label} · {xformMs}ms transform"
-                : $"Landed: {label} · {xformMs}ms transform";
-            _suppressPreview = true;
-            HighlightRow(recordId);
-            _suppressPreview = false;
-            EnqueueNeighborWarm(doc, session, recordId);
-            return;
-        }
-
-        // Not warm yet. Hover/scrub: enqueue cancellable Idle build (never cold Land).
-        if (cacheOnly)
-        {
-            SealWarmQueue.Enqueue(doc, session, recordId, SealWarmQueue.Priority.Hover);
-            EnqueueNeighborWarm(doc, session, recordId);
-            session.ViewingRecordId = recordId;
-            var warm = SealWarmQueue.StatusLine;
-            _status.Text = warm is null
-                ? $"{label} · warming… (scrub stays live · Enter/click travels)"
-                : $"{label} · {warm} · scrub stays live";
-            return;
-        }
-
-        // Click / commit: cold Land last resort. Cancel this record's warm so Commit cannot race Promote.
         EnqueueNeighborWarm(doc, session, recordId);
-        SealWarmQueue.CancelRecord(session.ProjectId!, recordId);
-        var sw = System.Diagnostics.Stopwatch.StartNew();
-        var result = TryApplyLand(recordId, label, force: true, previewOnly);
-        sw.Stop();
-        if (result is { Ok: true } ok)
+
+        var mode = cacheOnly ? EchoHistory.ShowMode.Preview : EchoHistory.ShowMode.Commit;
+        var result = EchoHistory.Show(doc, session, recordId, mode, TryApplyLand, label);
+
+        switch (result.Status)
         {
-            SealGeometryCache.PromoteFromViewport(doc, session, recordId);
-            EsiPlatformClient.EmitFireAndForget("land.rebuild_ms", new Dictionary<string, object>
-            {
-                ["vault_id"] = session.ProjectId ?? "",
-                ["record_id"] = recordId,
-                ["ms"] = sw.ElapsedMilliseconds,
-                ["applied"] = ok.Applied,
-                ["path"] = "cold",
-            });
+            case EchoHistory.ShowStatus.Ready:
+                ApplyTravelSticky(session, recordId, label, previewOnly);
+                _status.Text = previewOnly
+                    ? $"Preview: {label} · {result.ElapsedMs}ms swap"
+                    : $"Landed: {label} · {result.ElapsedMs}ms swap";
+                _suppressPreview = true;
+                HighlightRow(recordId);
+                _suppressPreview = false;
+                return;
+
+            case EchoHistory.ShowStatus.Warming:
+                session.ViewingRecordId = recordId;
+                var warm = SealWarmQueue.StatusLine;
+                _status.Text = warm is null
+                    ? $"{label} · warming… (scrub stays live · Enter/click travels)"
+                    : $"{label} · {warm} · scrub stays live";
+                return;
+
+            case EchoHistory.ShowStatus.Landed:
+                // EchoHistory.Show already promoted the viewport into the warm cache and set status
+                // via TryApplyLand (our landCommit callback); just emit the cold-path metric here.
+                if (result.Land is { Ok: true } ok)
+                {
+                    EsiPlatformClient.EmitFireAndForget("land.rebuild_ms", new Dictionary<string, object>
+                    {
+                        ["vault_id"] = session.ProjectId ?? "",
+                        ["record_id"] = recordId,
+                        ["ms"] = result.ElapsedMs,
+                        ["applied"] = ok.Applied,
+                        ["path"] = "cold",
+                    });
+                }
+                return;
+
+            case EchoHistory.ShowStatus.Failed:
+            default:
+                if (!string.IsNullOrEmpty(result.Error))
+                    _status.Text = $"Land failed: {result.Error}";
+                return;
         }
     }
 
