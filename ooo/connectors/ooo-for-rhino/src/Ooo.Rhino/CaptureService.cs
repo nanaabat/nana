@@ -213,14 +213,22 @@ public static class CaptureService
             if (ShouldSkipCommand(e.CommandEnglishName))
                 return;
 
-            // Undo/Redo while scrubbing / past-viewing undoes preview navigation — never a new moment.
+            // Undo/Redo while scrubbing / past-viewing undoes preview navigation - never a new moment.
+            // Also skip when any Echo cache objects exist (hidden warm or active) - Undo can revive
+            // them as false creates and bake into Seals (Undo (87 objects) pollution).
             if (IsUndoLike(e.CommandEnglishName)
                 && (session.HistoryPreviewActive
+                    || SealGeometryCache.HasActiveCache()
+                    || SealGeometryCache.AnyCacheObjectsInDoc(doc)
                     || (!string.IsNullOrEmpty(session.ViewingRecordId)
                         && !string.IsNullOrEmpty(session.TimelineHead)
                         && !string.Equals(
                             session.ViewingRecordId, session.TimelineHead, StringComparison.Ordinal))))
+            {
+                RhinoApp.WriteLine(
+                    "OOO: Undo during Echo preview/cache - not recorded as a History moment.");
                 return;
+            }
 
             // Every Rhino geometry command: never vault-probe Core on EndCommand.
             if (!VaultReachability.AllowCaptureWithoutNetwork(session))
@@ -342,11 +350,19 @@ public static class CaptureService
                 return;
             }
 
+            // Undo that suddenly "creates" a huge burst is almost always Echo-cache pollution.
+            if (IsUndoLike(commandName) && creates.Count > 16)
+            {
+                RhinoApp.WriteLine(
+                    $"OOO: skipped Undo capture - {creates.Count} creates looks like cache pollution, not a user edit.");
+                return;
+            }
+
             // Clipboard copy/cut must not invent remove/reshape moments (false tip races Paste).
             if (IsClipboardNonEdit(commandName) && creates.Count == 0 && moves.Count == 0)
             {
                 RhinoApp.WriteLine(
-                    "OOO: clipboard copy/cut left the model unchanged — not recorded as a History moment.");
+                    "OOO: clipboard copy/cut left the model unchanged - not recorded as a History moment.");
                 return;
             }
 
@@ -561,6 +577,7 @@ public static class CaptureService
         {
             var obj = doc.Objects.FindId(id);
             if (obj is null || obj.IsDeleted) continue;
+            if (SealGeometryCache.IsCacheObject(obj)) continue;
 
             if (!session.TryGetObject(id, out var state)) continue;
             if (string.IsNullOrEmpty(state.NodeId)) continue;
@@ -601,6 +618,7 @@ public static class CaptureService
         {
             var obj = doc.Objects.FindId(id);
             if (obj is null || obj.IsDeleted) continue;
+            if (SealGeometryCache.IsCacheObject(obj)) continue;
 
             if (!session.HasGenesisSnapshot(id) && obj.Geometry is not null)
                 session.EnsureGenesisSnapshot(id, obj.Geometry, TransformMatrix.Identity());
@@ -650,6 +668,8 @@ public static class CaptureService
         foreach (var obj in doc.Objects.GetObjectList(ObjectType.AnyObject))
         {
             if (obj.IsDeleted || obj.Geometry is null) continue;
+            // Echo warm/cache duplicates are not modeling births (were recorded as creates → Seal doubles).
+            if (SealGeometryCache.IsCacheObject(obj)) continue;
 
             var id = obj.Id;
             if (movedGuids.Contains(id)) continue;    // already captured as a move
