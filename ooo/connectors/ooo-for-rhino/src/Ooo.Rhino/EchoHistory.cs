@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using Ooo.Client;
@@ -8,7 +8,7 @@ namespace Ooo.Rhino;
 
 /// <summary>
 /// Hybrid Echo History API: dual-channel isolation (Working vs Echo) plus warm-cache Activate speed.
-/// Capture feeds Echo; Show updates Echo stage only; Land is the sole Echo → Working write.
+/// Capture feeds Echo; Show updates Echo stage only; Land is the sole Echo ΓåÆ Working write.
 /// </summary>
 internal static class EchoHistory
 {
@@ -37,7 +37,7 @@ internal static class EchoHistory
 
     internal const string Rule =
         "EchoHistory: Show(Preview) never Lands and never mutates Working geometry. "
-        + "Warm cache Activate is Echo-only. Land is the sole Echo→Working write. "
+        + "Warm cache Activate is Echo-only. Land is the sole EchoΓåÆWorking write. "
         + "Seals and Moments share Show(record).";
 
     /// <summary>
@@ -61,7 +61,7 @@ internal static class EchoHistory
         var vaultId = session.ProjectId!;
         var resolved = SelfLearnService.ResolveRecordId(vaultId, recordId);
 
-        // A — immutable warm set (~0s). Never transform across records (drift).
+        // A: warm Activate (~0s). Tip Activate restores Working (no tip-cache overlay).
         if (SealGeometryCache.TryActivate(doc, session, resolved, out var swapMs)
             || (!string.Equals(resolved, recordId, StringComparison.Ordinal)
                 && SealGeometryCache.TryActivate(doc, session, recordId, out swapMs)))
@@ -71,6 +71,19 @@ internal static class EchoHistory
                 Status = ShowStatus.Ready,
                 ElapsedMs = swapMs,
                 Path = "cache",
+            };
+        }
+
+        // B: hash-stable clone-on-write transform (Moments feel); never mutates source Seal set.
+        if (SealGeometryCache.TryTransformScrub(doc, session, resolved, out var xformMs)
+            || (!string.Equals(resolved, recordId, StringComparison.Ordinal)
+                && SealGeometryCache.TryTransformScrub(doc, session, recordId, out xformMs)))
+        {
+            return new ShowResult
+            {
+                Status = ShowStatus.Ready,
+                ElapsedMs = xformMs,
+                Path = "transform_clone",
             };
         }
 
@@ -182,6 +195,8 @@ internal static class EchoHistory
         if (Rule.IndexOf("never Lands", StringComparison.OrdinalIgnoreCase) < 0) return false;
         if (Rule.IndexOf("never mutates Working", StringComparison.OrdinalIgnoreCase) < 0) return false;
         if (Rule.IndexOf("sole Echo", StringComparison.OrdinalIgnoreCase) < 0) return false;
-        return !SealGeometryCache.PreviewMayTransformScrub;
+        // Clone-on-write transform scrub is allowed for Preview (Moments); Working still immutable.
+        return SealGeometryCache.PreviewMayTransformScrub
+               && !SealGeometryCache.MayMutateGeometryForScrub(false);
     }
 }
