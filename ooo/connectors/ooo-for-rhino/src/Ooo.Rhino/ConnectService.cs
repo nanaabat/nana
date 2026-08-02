@@ -35,6 +35,9 @@ public static class ConnectService
             return Result.Failure;
         }
 
+        if (!quiet)
+            RhinoApp.WriteLine("OOO: connecting...");
+
         if (!EsiPlatformClient.IsConfigured && !IsLocalDevBypass())
         {
             if (!quiet)
@@ -73,6 +76,23 @@ public static class ConnectService
             VaultReachability.ClearVaultMissing();
             DocumentSession.ClearAccessPause();
         }
+
+        // Wake hosted Core before vault/history RPCs (cold Render used to freeze Rhino ~60-100s).
+        if (!quiet)
+            RhinoApp.WriteLine($"OOO: checking Core ({plugin.Client.BaseAddress.ToString().TrimEnd('/')})...");
+        var coreUp = plugin.Client.WakeAsync(TimeSpan.FromSeconds(45)).GetAwaiter().GetResult();
+        if (!coreUp)
+        {
+            if (!quiet)
+            {
+                RhinoApp.WriteLine(
+                    "OOO: Core did not answer within 45s. "
+                    + "Check Echo cloud URL in Echo Setup, then retry OooConnect.");
+            }
+            return Result.Failure;
+        }
+        if (!quiet)
+            RhinoApp.WriteLine("OOO: Core ready.");
 
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         var envProject = Environment.GetEnvironmentVariable("OOO_PROJECT_ID");

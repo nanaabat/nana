@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using System.Runtime.InteropServices;
 using Rhino;
 using Rhino.PlugIns;
@@ -109,6 +110,22 @@ public class OooRhinoPlugin : PlugIn
                 ? "Mode: MVP 1B-1D (Land on)."
                 : "Mode: MVP 1A (Land off).");
             EchoHotkeys.RegisterDefaults();
+            // Pre-warm hosted Core on Idle so first OooConnect is not a cold-start wait.
+            var wakeClient = Client;
+            if (wakeClient is not null)
+            {
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        await wakeClient.WakeAsync(TimeSpan.FromSeconds(60)).ConfigureAwait(false);
+                    }
+                    catch
+                    {
+                        // Connect will surface a clear error if Core stays down.
+                    }
+                });
+            }
             OooLog.Debug(
                 "Commands: OooConnect (Connect / Ctrl+Alt+C), OooShowHistory (History / Ctrl+Alt+H), "
                 + "OooHistoryGo (HistoryGo / Ctrl+Alt+G · S/M · ↑↓ · Enter), "
