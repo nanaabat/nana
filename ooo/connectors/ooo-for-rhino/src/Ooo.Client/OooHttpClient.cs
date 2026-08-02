@@ -24,9 +24,16 @@ public sealed class OooHttpClient : IDisposable
         if (string.IsNullOrWhiteSpace(baseUrl))
             throw new ArgumentException("baseUrl required", nameof(baseUrl));
         _ownsHttp = http is null;
-        _http = http ?? new HttpClient { BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/") };
+        _http = http ?? new HttpClient
+        {
+            BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/"),
+            // Default HttpClient timeout is 100s - Connect felt like "a minute". Fail sooner.
+            Timeout = TimeSpan.FromSeconds(30),
+        };
         if (_http.BaseAddress is null)
             _http.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
+        if (_http.Timeout > TimeSpan.FromSeconds(30))
+            _http.Timeout = TimeSpan.FromSeconds(30);
         if (!string.IsNullOrWhiteSpace(bearerToken))
             _http.DefaultRequestHeaders.Authorization =
                 new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", bearerToken);
@@ -73,6 +80,47 @@ public sealed class OooHttpClient : IDisposable
         {
             return false;
         }
+    }
+
+    /// <summary>
+    /// Keep pinging /health until Core answers or <paramref name="budget"/> elapses.
+    /// Covers Render cold wake without leaving OooConnect blocked on the 100s HttpClient default.
+    /// </summary>
+    public async Task<bool> WakeAsync(TimeSpan budget, CancellationToken ct = default)
+    {
+        if (budget <= TimeSpan.Zero) budget = TimeSpan.FromSeconds(45);
+        var deadline = DateTime.UtcNow + budget;
+        while (DateTime.UtcNow < deadline)
+        {
+            ct.ThrowIfCancellationRequested();
+            var left = deadline - DateTime.UtcNow;
+            if (left <= TimeSpan.Zero) break;
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            linked.CancelAfter(left > TimeSpan.FromSeconds(8) ? TimeSpan.FromSeconds(8) : left);
+            try
+            {
+                var resp = await _http.GetAsync("health", linked.Token).ConfigureAwait(false);
+                if (resp.IsSuccessStatusCode) return true;
+            }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            {
+                // slice timed out - retry until budget
+            }
+            catch
+            {
+                // connection refused / reset while waking
+            }
+
+            try
+            {
+                await Task.Delay(500, ct).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                return false;
+            }
+        }
+        return false;
     }
 
     public async Task<CreateProjectResponse> CreateProjectAsync(
