@@ -75,6 +75,12 @@ internal static class RecoverHistory
         foreach (var local in SelfLearnService.HistoryFromLocal(projectId, timelineId))
         {
             if (byId.ContainsKey(local.RecordId)) continue;
+            // Skip local-only rows that have already been remapped into a row we already have
+            // (journal flush aliased this local id onto a server id already in the merged set).
+            var resolved = IdRemapStore.ResolveRecord(projectId, local.RecordId);
+            if (!string.Equals(resolved, local.RecordId, StringComparison.Ordinal)
+                && byId.ContainsKey(resolved))
+                continue;
             byId[local.RecordId] = local;
         }
 

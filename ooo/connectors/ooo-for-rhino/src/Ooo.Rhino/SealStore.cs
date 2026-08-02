@@ -139,6 +139,31 @@ internal static class SealStore
         }
     }
 
+    /// <summary>Alias a Seal's record id after journal flush replaces the local id with the server id.</summary>
+    internal static void RemapRecord(string projectId, string localId, string serverId)
+    {
+        if (string.IsNullOrWhiteSpace(projectId)
+            || string.IsNullOrWhiteSpace(localId)
+            || string.IsNullOrWhiteSpace(serverId)
+            || string.Equals(localId, serverId, StringComparison.Ordinal))
+            return;
+
+        lock (Gate)
+        {
+            var all = LoadAll();
+            var changed = false;
+            foreach (var e in all)
+            {
+                if (!string.Equals(e.ProjectId, projectId, StringComparison.Ordinal)) continue;
+                if (!string.Equals(e.RecordId, localId, StringComparison.Ordinal)) continue;
+                e.RecordId = serverId;
+                changed = true;
+            }
+
+            if (changed) SaveAll(all);
+        }
+    }
+
     internal static bool Remove(string projectId, string recordId)
     {
         if (string.IsNullOrEmpty(projectId) || string.IsNullOrEmpty(recordId)) return false;

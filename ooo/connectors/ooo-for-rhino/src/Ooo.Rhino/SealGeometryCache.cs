@@ -10,15 +10,19 @@ using Rhino.Geometry;
 namespace Ooo.Rhino;
 
 /// <summary>
-/// In-doc Seal/Moment geometry cache for ~0s scrub.
-/// Warm sets are hidden objects tagged by record id; travel show/hides — no Purge+Add when warm.
-/// Background builds via <see cref="SealWarmQueue"/>; transform scrub (B) when content hashes match.
-/// LRU-capped; stripped on Save so the .3dm stays light. Invalidate on Connect / sheet / Knife / Zip.
+/// Echo-stage warm cache for ~0s scrub (hybrid EchoHistory API).
+/// Warm sets are hidden objects tagged by record id; Show Activate show/hides only.
+/// Sets are immutable per record (no cross-record Transform that drops source keys).
+/// Working visibility is snapshot-parked (all non-Echo visibles) and restored exactly.
+/// LRU-capped; stripped on Save. Invalidate on Connect / sheet / Knife / Zip.
 /// </summary>
 internal static class SealGeometryCache
 {
     internal const string UserKey = "ooo_seal_cache_record";
     internal const string MarkerKey = "ooo_seal_cache";
+
+    /// <summary>EchoHistory Preview must not use transform scrub (immutable warm sets).</summary>
+    internal const bool PreviewMayTransformScrub = false;
 
     private const int MaxCachedRecords = 20;
 
@@ -26,7 +30,8 @@ internal static class SealGeometryCache
     private static readonly Dictionary<string, CacheSet> ByKey = new(StringComparer.Ordinal);
     private static readonly LinkedList<string> Lru = new();
     private static string? _activeKey;
-    private static HashSet<Guid>? _parkedWorking;
+    /// <summary>Guid → prior Visible before park (exact restore).</summary>
+    private static Dictionary<Guid, bool>? _parkedWorkingVisibility;
 
     internal sealed class CacheSet
     {
@@ -232,6 +237,9 @@ internal static class SealGeometryCache
         out long elapsedMs)
     {
         elapsedMs = 0;
+        // Hybrid API: Preview uses Activate-only immutable sets (prevents pose drift).
+        if (!PreviewMayTransformScrub)
+            return false;
         if (doc is null || string.IsNullOrEmpty(session.ProjectId) || string.IsNullOrEmpty(recordId))
             return false;
         if (!SelfLearnService.TryGetRecordSnapshot(session, session.ProjectId!, recordId, out var target)
@@ -458,7 +466,7 @@ internal static class SealGeometryCache
         {
             ByKey[key] = set;
             _activeKey = key;
-            _parkedWorking = null;
+            _parkedWorkingVisibility = null;
             TouchLruUnlocked(key);
             EvictOverflowUnlocked(doc, keepKey: key);
         }
@@ -467,32 +475,56 @@ internal static class SealGeometryCache
             $"OOO Seal cache promote @ {BranchService.ShortRecordId(recordId)} ({set.Guids.Count} objs)");
     }
 
-    /// <summary>Restore parked Working objects after leaving preview (Back to tip / CloseSealOpen).</summary>
+    /// <summary>Restore parked Working visibility after leaving preview (Back to tip / Clear).</summary>
     internal static void RestoreWorking(RhinoDoc doc, DocumentSession session)
     {
         if (doc is null) return;
         using (CaptureMute.Begin(session))
         {
             HideActiveCache(doc);
-            HashSet<Guid>? parked;
+            Dictionary<Guid, bool>? parked;
             lock (Gate)
             {
-                parked = _parkedWorking;
-                _parkedWorking = null;
+                parked = _parkedWorkingVisibility;
+                _parkedWorkingVisibility = null;
                 _activeKey = null;
             }
 
             if (parked is null || parked.Count == 0) return;
-            foreach (var id in parked)
+            foreach (var kvp in parked)
             {
-                var obj = doc.Objects.FindId(id);
+                var obj = doc.Objects.FindId(kvp.Key);
                 if (obj is null || obj.IsDeleted) continue;
+                if (obj.Attributes.Visible == kvp.Value) continue;
                 var attrs = obj.Attributes.Duplicate();
-                attrs.Visible = true;
+                attrs.Visible = kvp.Value;
                 doc.Objects.ModifyAttributes(obj, attrs, quiet: true);
             }
 
             doc.Views.Redraw();
+        }
+    }
+
+    /// <summary>Remap warm cache key when journal flush replaces local record id.</summary>
+    internal static void RemapRecord(string vaultId, string localId, string serverId)
+    {
+        if (string.IsNullOrEmpty(vaultId)
+            || string.IsNullOrEmpty(localId)
+            || string.IsNullOrEmpty(serverId)
+            || string.Equals(localId, serverId, StringComparison.Ordinal))
+            return;
+
+        var from = Key(vaultId, localId);
+        var to = Key(vaultId, serverId);
+        lock (Gate)
+        {
+            if (!ByKey.TryGetValue(from, out var set)) return;
+            ByKey.Remove(from);
+            Lru.Remove(from);
+            ByKey[to] = set;
+            TouchLruUnlocked(to);
+            if (string.Equals(_activeKey, from, StringComparison.Ordinal))
+                _activeKey = to;
         }
     }
 
@@ -537,7 +569,7 @@ internal static class SealGeometryCache
             }
             if (_activeKey is not null && _activeKey.StartsWith(prefix, StringComparison.Ordinal))
                 _activeKey = null;
-            _parkedWorking = null;
+            _parkedWorkingVisibility = null;
         }
 
         var target = doc ?? RhinoDoc.ActiveDoc;
@@ -602,25 +634,29 @@ internal static class SealGeometryCache
         }
     }
 
+    /// <summary>
+    /// Snapshot-park every visible non-Echo, non-trace object (not only tracked GUIDs).
+    /// Prevents ghost doubles when untracked Working stays visible beside Echo stage.
+    /// </summary>
     private static void ParkWorkingIfNeeded(RhinoDoc doc, DocumentSession session)
     {
         lock (Gate)
         {
-            if (_parkedWorking is not null) return;
-            _parkedWorking = new HashSet<Guid>();
+            if (_parkedWorkingVisibility is not null) return;
+            _parkedWorkingVisibility = new Dictionary<Guid, bool>();
         }
 
-        foreach (var id in session.TrackedObjectIds.ToList())
+        foreach (var obj in doc.Objects.GetObjectList(ObjectType.AnyObject))
         {
-            var obj = doc.Objects.FindId(id);
-            if (obj is null || obj.IsDeleted) continue;
+            if (obj.IsDeleted) continue;
             if (IsCacheObject(obj)) continue;
-            if (session.IsTraceGhost(id)) continue;
+            if (session.IsTraceGhost(obj.Id)) continue;
+            var prior = obj.Attributes.Visible;
+            lock (Gate) _parkedWorkingVisibility![obj.Id] = prior;
+            if (!prior) continue;
             var attrs = obj.Attributes.Duplicate();
-            if (!attrs.Visible) continue;
             attrs.Visible = false;
             doc.Objects.ModifyAttributes(obj, attrs, quiet: true);
-            lock (Gate) _parkedWorking!.Add(id);
         }
     }
 

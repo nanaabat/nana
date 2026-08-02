@@ -31,6 +31,7 @@ internal static class GeometryLock
             return false;
         if (Rule.IndexOf("never cold Lands", StringComparison.OrdinalIgnoreCase) < 0)
             return false;
+        if (!EchoHistory.SelfTestApiPolicy()) return false;
         return SealGeometryCache.SelfTestHardLockPolicy();
     }
 
