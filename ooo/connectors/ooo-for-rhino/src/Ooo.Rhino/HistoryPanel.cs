@@ -1220,16 +1220,9 @@ public partial class HistoryPanel : Panel, IPanel
             var session = DocumentSession.ForDocument(_docSerial);
             var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
             ResumeWorkingCapture(session);
-            if (doc is not null
-                && !string.IsNullOrEmpty(session.TimelineHead)
-                && SealGeometryCache.Has(session.ProjectId ?? "", session.TimelineHead!))
-            {
-                SealGeometryCache.TryActivate(doc, session, session.TimelineHead!, out _);
-            }
-            else if (doc is not null)
-            {
+            // Tip = Working geometry only (never tip-cache Activate overlay).
+            if (doc is not null)
                 SealGeometryCache.RestoreWorking(doc, session);
-            }
         }
         UpdateHistoryTabChrome();
         RefreshHistory();
@@ -1246,16 +1239,8 @@ public partial class HistoryPanel : Panel, IPanel
         var session = DocumentSession.ForDocument(_docSerial);
         var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
         ResumeWorkingCapture(session);
-        if (doc is not null
-            && !string.IsNullOrEmpty(session.TimelineHead)
-            && SealGeometryCache.Has(session.ProjectId ?? "", session.TimelineHead!))
-        {
-            SealGeometryCache.TryActivate(doc, session, session.TimelineHead!, out _);
-        }
-        else if (doc is not null)
-        {
+        if (doc is not null)
             SealGeometryCache.RestoreWorking(doc, session);
-        }
         RefreshHistory();
         _status.Text = "Seals · hover to preview (~0s warm) · click to travel · → Open moments";
     }

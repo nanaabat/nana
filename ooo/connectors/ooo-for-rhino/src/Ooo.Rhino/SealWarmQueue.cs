@@ -27,6 +27,8 @@ internal static class SealWarmQueue
 
     private const int MaxObjectsPerIdleSlice = 4;
     private const int MaxSliceMs = 8;
+    private const int HoverObjectsPerIdleSlice = 48;
+    private const int HoverSliceMs = 32;
     private const int MaxQueued = 24;
 
     private static readonly object Gate = new();
@@ -110,7 +112,12 @@ internal static class SealWarmQueue
                 return;
             }
 
+            // Hover scrub: keep only the latest Hover target queued (prior geometry stays visible).
+            if (priority >= Priority.Hover)
+                DropStaleHoverJobsUnlocked(doc.RuntimeSerialNumber, session.ProjectId!, recordId);
+
             // Preempt lower-priority in-flight when user jumps (tired of waiting).
+            // Never cancel an equal-priority Hover with another Hover (thrash).
             if (_current is not null && priority > _current.Priority)
                 CancelCurrentUnlocked(preempted: true);
 
@@ -192,6 +199,24 @@ internal static class SealWarmQueue
                     Queue.Remove(n);
                 n = next;
             }
+        }
+    }
+
+
+    private static void DropStaleHoverJobsUnlocked(uint docSerial, string vaultId, string keepRecordId)
+    {
+        for (var n = Queue.First; n is not null; )
+        {
+            var next = n.Next;
+            var j = n.Value;
+            if (j.DocSerial == docSerial
+                && string.Equals(j.VaultId, vaultId, StringComparison.Ordinal)
+                && j.Priority == Priority.Hover
+                && !string.Equals(j.RecordId, keepRecordId, StringComparison.Ordinal))
+            {
+                Queue.Remove(n);
+            }
+            n = next;
         }
     }
 
@@ -291,11 +316,28 @@ internal static class SealWarmQueue
             job.Buffer = SealGeometryCache.BeginBuildBuffer(job.VaultId, job.RecordId);
         }
 
+        // Stale Hover: user already moved on; keep prior geometry visible and drop this build.
+        if (job.Priority == Priority.Hover
+            && !string.IsNullOrEmpty(session.ViewingRecordId)
+            && !string.Equals(session.ViewingRecordId, job.RecordId, StringComparison.Ordinal)
+            && !string.Equals(
+                SelfLearnService.ResolveRecordId(job.VaultId, session.ViewingRecordId),
+                job.RecordId,
+                StringComparison.Ordinal))
+        {
+            if (job.Buffer is not null)
+                SealGeometryCache.DiscardBuildBuffer(doc, job.Buffer);
+            lock (Gate) { if (ReferenceEquals(_current, job)) _current = null; }
+            return;
+        }
+
+        var maxObjs = job.Priority >= Priority.Hover ? HoverObjectsPerIdleSlice : MaxObjectsPerIdleSlice;
+        var maxMs = job.Priority >= Priority.Hover ? HoverSliceMs : MaxSliceMs;
         var sw = Stopwatch.StartNew();
         var built = 0;
         while (job.NextIndex < job.Nodes.Count
-               && built < MaxObjectsPerIdleSlice
-               && sw.ElapsedMilliseconds < MaxSliceMs)
+               && built < maxObjs
+               && sw.ElapsedMilliseconds < maxMs)
         {
             int gen;
             lock (Gate) gen = job.Generation;
