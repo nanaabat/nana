@@ -138,23 +138,16 @@ public static class OfflineQueueStatus
                || e.IndexOf("access denied", StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
+    /// <summary>
+    /// True only while the record is still sitting in the capture journal (unflushed). A remapped
+    /// <c>rec_local_*</c> already has a server id and is no longer local-only; an orphan
+    /// <c>rec_local_*</c> with no journal entry (e.g. after a crash/clear) is unknown, not local-only.
+    /// </summary>
     public static bool IsLocalOnlyRecord(string? vaultId, string? recordId)
     {
-        if (string.IsNullOrWhiteSpace(recordId)) return false;
-        if (recordId!.StartsWith("rec_local_", StringComparison.Ordinal))
-        {
-            if (!string.IsNullOrWhiteSpace(vaultId)
-                && IdRemapStore.HasRecordRemap(vaultId!, recordId))
-                return false;
-            if (!string.IsNullOrWhiteSpace(vaultId)
-                && CaptureJournal.Contains(vaultId!, recordId))
-                return true;
-            return true;
-        }
-        if (!string.IsNullOrWhiteSpace(vaultId)
-            && CaptureJournal.Contains(vaultId!, recordId))
-            return true;
-        return false;
+        if (string.IsNullOrWhiteSpace(recordId) || string.IsNullOrWhiteSpace(vaultId)) return false;
+        if (IdRemapStore.HasRecordRemap(vaultId!, recordId!)) return false;
+        return CaptureJournal.Contains(vaultId!, recordId!);
     }
 
     private static bool TryParseUtc(string? raw, out DateTime utc)
