@@ -484,7 +484,21 @@ public static class EsiPlatformClient
 
             if (!acquired)
             {
+                // Another Rhino/Desk is refreshing. Do NOT treat as a hard auth death:
+                // wait briefly and adopt whatever landed on disk.
                 LastRefreshFailure = "refresh_lock_timeout";
+                try { await Task.Delay(500, ct).ConfigureAwait(false); } catch { /* ignore */ }
+                var raced = TryLoadConfig();
+                var racedAccess = string.IsNullOrWhiteSpace(raced?.AccessToken)
+                    ? null
+                    : raced!.AccessToken!.Trim();
+                if (!string.IsNullOrWhiteSpace(racedAccess)
+                    && !TokenExpiresWithin(racedAccess, TimeSpan.FromMinutes(1)))
+                {
+                    AccessToken = racedAccess;
+                    LastRefreshFailure = null;
+                    return true;
+                }
                 return false;
             }
 
@@ -512,10 +526,47 @@ public static class EsiPlatformClient
 
             try
             {
-                using var http = new HttpClient { BaseAddress = new Uri(appUrl.TrimEnd('/') + "/") };
-                var resp = await http
-                    .PostAsJsonAsync("api/desktop/auth/refresh", new { refresh_token = refresh }, JsonOptions, ct)
-                    .ConfigureAwait(false);
+                using var http = new HttpClient
+                {
+                    BaseAddress = new Uri(appUrl.TrimEnd('/') + "/"),
+                    Timeout = TimeSpan.FromSeconds(15),
+                };
+                HttpResponseMessage? resp = null;
+                Exception? lastNet = null;
+                for (var attempt = 0; attempt < 2; attempt++)
+                {
+                    try
+                    {
+                        resp = await http
+                            .PostAsJsonAsync(
+                                "api/desktop/auth/refresh",
+                                new { refresh_token = refresh },
+                                JsonOptions,
+                                ct)
+                            .ConfigureAwait(false);
+                        lastNet = null;
+                        break;
+                    }
+                    catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+                    {
+                        lastNet = new TimeoutException("refresh timed out");
+                        LastRefreshFailure = "refresh_timeout";
+                    }
+                    catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+                    {
+                        lastNet = ex;
+                        LastRefreshFailure = "refresh_network";
+                        try { await Task.Delay(400, ct).ConfigureAwait(false); } catch { /* ignore */ }
+                    }
+                }
+                if (resp is null)
+                {
+                    if (lastNet is TimeoutException)
+                        LastRefreshFailure = "refresh_timeout";
+                    else
+                        LastRefreshFailure = "refresh_network";
+                    return false;
+                }
                 if (resp.IsSuccessStatusCode)
                 {
                     var body = await resp.Content.ReadFromJsonAsync<RefreshResponse>(JsonOptions, ct)
@@ -2054,6 +2105,7 @@ public static class EsiPlatformClient
         }
 
         // Proactively renew JWT before it expires (~1h Supabase default).
+        // Failure here is never fatal: we still try the current access token for /session.
         if (TokenExpiresWithin(token, TimeSpan.FromMinutes(10)))
             await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false);
 
@@ -2071,9 +2123,25 @@ public static class EsiPlatformClient
                 }
             }
 
+            // Desk/Setup/other Rhino may have rotated tokens while we failed: adopt disk once.
+            if (sessionResult.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            {
+                var diskTok = TryLoadConfig()?.AccessToken?.Trim();
+                if (!string.IsNullOrWhiteSpace(diskTok)
+                    && !string.Equals(diskTok, token, StringComparison.Ordinal))
+                {
+                    AccessToken = diskTok;
+                    token = diskTok;
+                    sessionResult = await FetchSessionAsync(appUrl, token, ct).ConfigureAwait(false);
+                }
+            }
+
             if (sessionResult.StatusCode == System.Net.HttpStatusCode.Unauthorized)
             {
                 var echoUrl = appUrl.TrimEnd('/') + "/echo";
+                var transient = LastRefreshFailure is "refresh_network"
+                    or "refresh_lock_timeout"
+                    or "refresh_timeout";
                 var msg = LastRefreshFailure switch
                 {
                     "missing_refresh_token" =>
@@ -2084,8 +2152,10 @@ public static class EsiPlatformClient
                         "Esi refresh token was already used (another Esi client rotated it). "
                         + "Open Esi -> Echo, download Echo Setup once, and double-click it ("
                         + echoUrl + "). Then OooConnect resumes History on this .3dm.",
-                    "refresh_network" or "refresh_lock_timeout" =>
-                        "Could not renew Esi sign-in (network). Geometry stays; retry OooConnect when online.",
+                    "refresh_lock_timeout" =>
+                        "Esi sign-in was busy (another Echo app refreshing). Retry OooConnect - no Setup needed.",
+                    "refresh_timeout" or "refresh_network" =>
+                        "Could not renew Esi sign-in briefly. Retry OooConnect - no Echo Setup needed.",
                     _ =>
                         "Esi session expired. Open Esi -> Echo, download Echo Setup again, and double-click it ("
                         + echoUrl + "). Geometry stays; OooConnect resumes History after re-auth.",
@@ -2093,7 +2163,8 @@ public static class EsiPlatformClient
                 return new ConnectGateResult
                 {
                     Ok = false,
-                    AccessDenied = true,
+                    // Transient refresh blips must not hard-deny / disconnect the sheet.
+                    AccessDenied = !transient,
                     Message = msg,
                 };
             }
@@ -2314,7 +2385,11 @@ public static class EsiPlatformClient
         string token,
         bool includeHostModelHeader = true)
     {
-        var http = new HttpClient { BaseAddress = new Uri(NormalizeBaseUrl(appUrl)! + "/") };
+        var http = new HttpClient
+        {
+            BaseAddress = new Uri(NormalizeBaseUrl(appUrl)! + "/"),
+            Timeout = TimeSpan.FromSeconds(20),
+        };
         http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         if (includeHostModelHeader)
         {
