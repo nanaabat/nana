@@ -434,11 +434,11 @@ export function Ii1PostCard({
   function beginProcessPick(axis: ProcessAppendAxis) {
     if (continuingProcess) return;
     if (axis === "x" && stamps.length >= II1_PROCESS_MAX_STEPS) {
-      setProcessError(`This Time Machine already has ${II1_PROCESS_MAX_STEPS} moments.`);
+      setProcessError(`This process already has ${II1_PROCESS_MAX_STEPS} moments.`);
       return;
     }
     if (axis === "y" && typeCount >= II1_PROCESS_MAX_TYPES) {
-      setProcessError(`This Time Machine already has ${II1_PROCESS_MAX_TYPES} experiences.`);
+      setProcessError(`This process already has ${II1_PROCESS_MAX_TYPES} experiences.`);
       return;
     }
     setProcessError(null);
@@ -450,11 +450,11 @@ export function Ii1PostCard({
   function beginProcessCamera(axis: ProcessAppendAxis, mode: Ii1CameraMode) {
     if (continuingProcess) return;
     if (axis === "x" && stamps.length >= II1_PROCESS_MAX_STEPS) {
-      setProcessError(`This Time Machine already has ${II1_PROCESS_MAX_STEPS} moments.`);
+      setProcessError(`This process already has ${II1_PROCESS_MAX_STEPS} moments.`);
       return;
     }
     if (axis === "y" && typeCount >= II1_PROCESS_MAX_TYPES) {
-      setProcessError(`This Time Machine already has ${II1_PROCESS_MAX_TYPES} experiences.`);
+      setProcessError(`This process already has ${II1_PROCESS_MAX_TYPES} experiences.`);
       return;
     }
     setProcessError(null);
