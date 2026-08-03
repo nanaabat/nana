@@ -572,10 +572,13 @@ internal static class SealGeometryCache
             $"OOO Seal cache promote skipped retag @ {BranchService.ShortRecordId(recordId)} (Working stays Working)");
     }
 
-    /// <summary>Restore parked Working visibility after leaving preview (Back to tip / Clear).</summary>
+    /// <summary>
+    /// Leave Echo stage: hide active cache, restore parked Working visibility, and rebind
+    /// session node→Guid to Working (Activate/TransformScrub remapped onto cache Guids).
+    /// </summary>
     internal static void RestoreWorking(RhinoDoc doc, DocumentSession session)
     {
-        if (doc is null) return;
+        if (doc is null || session is null) return;
         using (CaptureMute.Begin(session))
         {
             HideActiveCache(doc);
@@ -587,19 +590,49 @@ internal static class SealGeometryCache
                 _activeKey = null;
             }
 
-            if (parked is null || parked.Count == 0) return;
-            foreach (var kvp in parked)
+            if (parked is { Count: > 0 })
             {
-                var obj = doc.Objects.FindId(kvp.Key);
-                if (obj is null || obj.IsDeleted) continue;
-                if (obj.Attributes.Visible == kvp.Value) continue;
-                var attrs = obj.Attributes.Duplicate();
-                attrs.Visible = kvp.Value;
-                doc.Objects.ModifyAttributes(obj, attrs, quiet: true);
+                foreach (var kvp in parked)
+                {
+                    var obj = doc.Objects.FindId(kvp.Key);
+                    if (obj is null || obj.IsDeleted) continue;
+                    if (obj.Attributes.Visible == kvp.Value) continue;
+                    var attrs = obj.Attributes.Duplicate();
+                    attrs.Visible = kvp.Value;
+                    doc.Objects.ModifyAttributes(obj, attrs, quiet: true);
+                }
+
+                doc.Views.Redraw();
             }
 
-            doc.Views.Redraw();
+            RemapSessionIdentityToWorking(doc, session);
         }
+    }
+
+    /// <summary>
+    /// Drop Echo cache Guids from session tracking and point each node back at Working.
+    /// </summary>
+    private static void RemapSessionIdentityToWorking(RhinoDoc doc, DocumentSession session)
+    {
+        var cacheGuids = new HashSet<Guid>();
+        foreach (var id in session.TrackedObjectIds)
+        {
+            var obj = doc.Objects.FindId(id);
+            if (obj is not null && !obj.IsDeleted && IsCacheObject(obj))
+                cacheGuids.Add(id);
+        }
+
+        lock (Gate)
+        {
+            foreach (var set in ByKey.Values)
+            {
+                foreach (var id in set.Guids)
+                    cacheGuids.Add(id);
+            }
+        }
+
+        if (cacheGuids.Count == 0) return;
+        session.DropEchoCacheIdentity(cacheGuids);
     }
 
     /// <summary>Remap warm cache key when journal flush replaces local record id.</summary>

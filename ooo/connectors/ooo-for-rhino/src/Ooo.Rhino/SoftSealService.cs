@@ -51,6 +51,11 @@ internal static class SoftSealService
         if (skipIfAlreadySealed && SealStore.TryGet(session.ProjectId!, recordId, out _))
             return false;
 
+        // One exit door: Seal never Lands, but must leave Echo stage synchronously.
+        // Flags-only resume left parked Working + visible past cache after scrub→Seal.
+        if (doc is not null)
+            EchoHistory.Clear(doc, session);
+
         string? sheetPath = doc?.Path ?? session.ConnectedDocumentPath ?? session.EchoSheetPath;
         var sheetId = EchoSheetScope.ResolveSheetId(doc, session);
 
@@ -119,8 +124,8 @@ internal static class SoftSealService
         // Seal = Chronicle package: tip CAD file + viewport still → one "Chronicle ready" line.
         SealChroniclePackage.Arm(recordId, entry.Name);
 
-        // HARD LOCK: Seal never Lands / rebuilds canvas. Capture ground truth on Idle only
-        // (modeling zero-lag + geometry hard lock). LandWarm prefetches for snappy left-click Land.
+        // HARD LOCK: Seal never Lands / rebuilds canvas (stage already Cleared above).
+        // Capture ground truth on Idle only. LandWarm / SealWarm prefetch for snappy Land/scrub.
         if (doc is not null && OooRhinoPlugin.Instance.Client is not null)
         {
             PostRecordWorkService.ScheduleAfterQueuedCapture(

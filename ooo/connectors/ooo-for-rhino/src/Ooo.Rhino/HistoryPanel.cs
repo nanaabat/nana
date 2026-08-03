@@ -1218,11 +1218,8 @@ public partial class HistoryPanel : Panel, IPanel
         if (leavingSpan)
         {
             var session = DocumentSession.ForDocument(_docSerial);
-            var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
-            ResumeWorkingCapture(session);
             // Tip = Working geometry only (never tip-cache Activate overlay).
-            if (doc is not null)
-                SealGeometryCache.RestoreWorking(doc, session);
+            ResumeWorkingCapture(session);
         }
         UpdateHistoryTabChrome();
         RefreshHistory();
@@ -1237,10 +1234,7 @@ public partial class HistoryPanel : Panel, IPanel
         _historyTab = HistoryTabKind.Seals;
         UpdateHistoryTabChrome();
         var session = DocumentSession.ForDocument(_docSerial);
-        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
         ResumeWorkingCapture(session);
-        if (doc is not null)
-            SealGeometryCache.RestoreWorking(doc, session);
         RefreshHistory();
         _status.Text = "Seals · hover to preview (~0s warm) · click to travel · → Open moments";
     }
@@ -1389,13 +1383,20 @@ public partial class HistoryPanel : Panel, IPanel
     }
 
     /// <summary>
-    /// Clear History preview / past-edit sticky so Capture keeps writing unsealed moments.
-    /// HARD LOCK: never Lands / rebuilds geometry (Seal / ← Seals must not misplace the model).
+    /// Exit Echo preview and resume Working tip capture.
+    /// HARD LOCK: never Lands / rebuilds geometry. Always Clear stage (restore Working,
+    /// hide cache, rebind identity) — flags-only left scrub geometry on screen after Seal.
     /// </summary>
     private void ResumeWorkingCapture(DocumentSession session, bool landTip = false)
     {
-        BranchService.ClearPastEditSticky(session);
-        CaptureService.CancelPendingPastEdit("working tip");
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        if (doc is not null)
+            EchoHistory.Clear(doc, session);
+        else
+        {
+            BranchService.ClearPastEditSticky(session);
+            CaptureService.CancelPendingPastEdit("working tip");
+        }
         // landTip ignored on purpose - GeometryLock.Rule
         _ = landTip;
     }
