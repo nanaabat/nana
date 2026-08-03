@@ -18,7 +18,8 @@ internal static class GeometryLock
         "Seal, Knife, Fork, StayOnMain, BranchMerge, and BranchExplore never rebuild "
         + "the canvas. Geometry stays as the user left it. Scrub (hover/↑↓/open Seal) "
         + "never cold Lands and never Transforms Working — only warm cache duplicates. "
-        + "Land only on explicit travel (click, Land here, Compare Looking, Zip).";
+        + "Land only on explicit travel (click, Land here, Compare Looking, Zip). "
+        + "Seal exits Echo stage via EchoHistory.Clear (restore Working, never flags-only).";
 
     /// <summary>Pure policy checks for OooSelfTest.</summary>
     internal static bool SelfTestHardLockPolicy()
@@ -30,6 +31,8 @@ internal static class GeometryLock
         if (Rule.IndexOf("never Transforms Working", StringComparison.OrdinalIgnoreCase) < 0)
             return false;
         if (Rule.IndexOf("never cold Lands", StringComparison.OrdinalIgnoreCase) < 0)
+            return false;
+        if (Rule.IndexOf("EchoHistory.Clear", StringComparison.OrdinalIgnoreCase) < 0)
             return false;
         if (!EchoHistory.SelfTestApiPolicy()) return false;
         return SealGeometryCache.SelfTestHardLockPolicy();
