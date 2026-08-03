@@ -787,6 +787,9 @@ public class OooSelfTestCommand : Command
             results.Add(("echo history: hybrid API policy (Preview never Lands, Land is sole Echo→Working write)",
                 EchoHistory.SelfTestApiPolicy(),
                 EchoHistory.Rule));
+            results.Add(("echo history: Seal Clear rebinds node→Working after cache remap",
+                DocumentSession.SelfTestEchoIdentityRemap(),
+                "DropEchoCacheIdentity restores Working Guid"));
 
             // ---- Time Machine: typed commands only (no auto GetOption) ----
             results.Add(("time machine: no auto popup (armed mode required)",
