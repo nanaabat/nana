@@ -1,6 +1,6 @@
-/** Bump when EchoSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
-/** 1.7.0: macOS Rhino 8 channel (.command + rhino8-mac.zip / net8.0 plugin) */
-export const ECHO_SETUP_VERSION = "1.7.0";
+﻿/** Bump when EchoSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
+/** 1.7.1: OooConnect Core wake + Esi refresh resilience; Moments scrub Undo pollution fixes */
+export const ECHO_SETUP_VERSION = "1.7.1";
 
 export const ECHO_SETUP_INSTALL_METHOD = "registry-first" as const;
 
@@ -9,7 +9,7 @@ export function echoSetupFilename(rhinoVersion: "7" | "8"): string {
   return `EchoSetup-v${ECHO_SETUP_VERSION}-rh${rhinoVersion}.cmd`;
 }
 
-/** e.g. EchoSetup-v1.7.0-rh8.command (macOS Rhino 8 only) */
+/** e.g. EchoSetup-v1.7.1-rh8.command (macOS Rhino 8 only) */
 export function echoSetupFilenameMac(): string {
   return `EchoSetup-v${ECHO_SETUP_VERSION}-rh8.command`;
 }
