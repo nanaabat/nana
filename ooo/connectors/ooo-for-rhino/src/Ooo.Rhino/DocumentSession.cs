@@ -558,6 +558,72 @@ public sealed class DocumentSession
             _firstSeenRecord[id] = firstSeenRecordId;
     }
 
+    /// <summary>
+    /// After Echo scrub Activate remaps node→cache Guid: drop cache tracked entries and point
+    /// each node back at the remaining Working Guid so Land/Capture chase tip objects again.
+    /// </summary>
+    public void DropEchoCacheIdentity(IEnumerable<Guid> cacheGuids)
+    {
+        if (cacheGuids is null) return;
+        foreach (var id in cacheGuids)
+        {
+            if (!_objects.TryGetValue(id, out var state)) continue;
+            _objects.Remove(id);
+            if (!string.IsNullOrEmpty(state.NodeId)
+                && _nodeToGuid.TryGetValue(state.NodeId, out var mapped)
+                && mapped == id)
+            {
+                _nodeToGuid.Remove(state.NodeId);
+            }
+            _genesis.Remove(id);
+            _firstSeenRecord.Remove(id);
+            LandHiddenObjectIds.Remove(id);
+        }
+
+        foreach (var kvp in _objects)
+        {
+            if (string.IsNullOrEmpty(kvp.Value.NodeId)) continue;
+            _nodeToGuid[kvp.Value.NodeId] = kvp.Key;
+        }
+    }
+
+    /// <summary>Pure policy check: scrub Activate remaps to cache; restore must rebind Working.</summary>
+    internal static bool SelfTestEchoIdentityRemap()
+    {
+        const uint serial = 0xEC10u;
+        RemoveDocument(serial);
+        var session = ForDocument(serial);
+        try
+        {
+            var working = Guid.Parse("11111111-1111-1111-1111-111111111111");
+            var cache = Guid.Parse("22222222-2222-2222-2222-222222222222");
+            const string node = "selftest-node";
+            var identity = new double[]
+            {
+                1, 0, 0, 0,
+                0, 1, 0, 0,
+                0, 0, 1, 0,
+                0, 0, 0, 1,
+            };
+            session.SetObject(working, node, identity);
+            session.SetObject(cache, node, identity);
+            if (!session.TryGetGuidForNode(node, out var mapped) || mapped != cache)
+                return false;
+            session.DropEchoCacheIdentity(new[] { cache });
+            if (!session.TryGetGuidForNode(node, out mapped) || mapped != working)
+                return false;
+            foreach (var id in session.TrackedObjectIds)
+            {
+                if (id == cache) return false;
+            }
+            return session.TryGetObject(working, out _);
+        }
+        finally
+        {
+            RemoveDocument(serial);
+        }
+    }
+
     public void UpdateMatrix(Guid id, double[] matrix)
     {
         if (_objects.TryGetValue(id, out var state))

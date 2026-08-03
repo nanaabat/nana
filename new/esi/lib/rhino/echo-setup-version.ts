@@ -1,6 +1,6 @@
 ﻿/** Bump when EchoSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
-/** 1.7.1: OooConnect Core wake + Esi refresh resilience; Moments scrub Undo pollution fixes */
-export const ECHO_SETUP_VERSION = "1.7.1";
+/** 1.7.2: Seal exits Echo stage (restore Working + rebind identity after scrub) */
+export const ECHO_SETUP_VERSION = "1.7.2";
 
 export const ECHO_SETUP_INSTALL_METHOD = "registry-first" as const;
 
