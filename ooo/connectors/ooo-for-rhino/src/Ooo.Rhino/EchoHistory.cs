@@ -38,7 +38,9 @@ internal static class EchoHistory
     internal const string Rule =
         "EchoHistory: Show(Preview) never Lands and never mutates Working geometry. "
         + "Warm cache Activate is Echo-only. Land is the sole EchoΓåÆWorking write. "
-        + "Seals and Moments share Show(record).";
+        + "Seals and Moments share Show(record). "
+        + "Clear exits Echo stage (restore Working, hide cache, rebind identity). "
+        + "Seal must Clear before naming the tip — flags-only resume is not enough.";
 
     /// <summary>
     /// Present history geometry for a Seal tip or Moment. Preview uses warm Activate only;
@@ -160,7 +162,11 @@ internal static class EchoHistory
         }
     }
 
-    /// <summary>Leave Echo preview: hide stage and restore Working visibility snapshot.</summary>
+    /// <summary>
+    /// One exit door from Echo preview: restore Working visibility, hide cache, rebind
+    /// node→Working Guids, clear sticky flags. Seal / ← Seals / tip resume must use this —
+    /// never flags-only (that left parked Working + visible cache after Seal).
+    /// </summary>
     internal static void Clear(RhinoDoc doc, DocumentSession session)
     {
         if (doc is null || session is null) return;
@@ -169,7 +175,9 @@ internal static class EchoHistory
         session.ViewingRecordId = session.TimelineHead;
         session.LandedRecordId = null;
         session.LandedRecordLabel = null;
+        session.PendingPastEditMode = null;
         session.ClearPastEditBase();
+        CaptureService.CancelPendingPastEdit("echo clear");
     }
 
     /// <summary>Called when a warm build finishes; Activate if user is still viewing that record.</summary>
@@ -195,8 +203,12 @@ internal static class EchoHistory
         if (Rule.IndexOf("never Lands", StringComparison.OrdinalIgnoreCase) < 0) return false;
         if (Rule.IndexOf("never mutates Working", StringComparison.OrdinalIgnoreCase) < 0) return false;
         if (Rule.IndexOf("sole Echo", StringComparison.OrdinalIgnoreCase) < 0) return false;
+        if (Rule.IndexOf("Clear exits Echo stage", StringComparison.OrdinalIgnoreCase) < 0)
+            return false;
+        if (Rule.IndexOf("Seal must Clear", StringComparison.OrdinalIgnoreCase) < 0) return false;
         // Clone-on-write transform scrub is allowed for Preview (Moments); Working still immutable.
-        return SealGeometryCache.PreviewMayTransformScrub
-               && !SealGeometryCache.MayMutateGeometryForScrub(false);
+        if (!SealGeometryCache.PreviewMayTransformScrub) return false;
+        if (SealGeometryCache.MayMutateGeometryForScrub(false)) return false;
+        return DocumentSession.SelfTestEchoIdentityRemap();
     }
 }
