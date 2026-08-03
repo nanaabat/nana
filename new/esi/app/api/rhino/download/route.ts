@@ -1,6 +1,7 @@
 import { getCurrentUser } from "@/lib/auth/session";
 import { jsonError } from "@/lib/api/http-error";
 import { requireOooBetaAccess } from "@/lib/billing/require-ooo-beta-access";
+import { ECHO_SETUP_VERSION } from "@/lib/rhino/echo-setup-version";
 import {
   fetchRhinoPluginZip,
   isUnsupportedRhinoVersion,
@@ -15,9 +16,11 @@ import {
 export const runtime = "nodejs";
 
 const DOWNLOAD_HEADERS: Record<string, string> = {
-  "Cache-Control": "no-store",
+  "Cache-Control": "no-store, no-cache, must-revalidate",
+  Pragma: "no-cache",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "no-referrer",
+  "X-Echo-Setup-Version": ECHO_SETUP_VERSION,
 };
 
 /** Paid beta: download Echo for Rhino (.rhp or zip). */
