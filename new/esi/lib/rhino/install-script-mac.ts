@@ -199,6 +199,27 @@ find "\$InstallDir" -mindepth 1 -maxdepth 1 -exec rm -rf {} +
 cp "\$RHP" "\$InstallDir/Ooo.Rhino.rhp"
 cp "\$CLIENT" "\$InstallDir/Ooo.Client.dll"
 
+# Fail loudly if the downloaded .rhp is not this EchoSetup version (stale zip / lock skip).
+if command -v python3 >/dev/null 2>&1; then
+  if ! python3 - "\$InstallDir/Ooo.Rhino.rhp" "\$EchoSetupVersion" <<'PY'
+import pathlib, sys
+path, expected = sys.argv[1], sys.argv[2]
+b = pathlib.Path(path).read_bytes()
+needle = expected.encode("utf-16le")
+if needle not in b:
+    raise SystemExit(1)
+PY
+  then
+    echo "  Installed plugin version mismatch."
+    echo "  Expected UTF-16 marker v\$EchoSetupVersion inside Ooo.Rhino.rhp."
+    echo "  Quit Rhino completely, then re-download Echo Setup from \${APP_URL}/echo."
+    exit 1
+  fi
+  echo "  [OK] On-disk Ooo.Rhino.rhp contains v\$EchoSetupVersion"
+else
+  echo "  [WARN] python3 missing - skipped on-disk version marker check"
+fi
+
 # Clear quarantine on installed binaries when possible.
 if command -v xattr >/dev/null 2>&1; then
   xattr -dr com.apple.quarantine "\$InstallDir" 2>/dev/null || true
