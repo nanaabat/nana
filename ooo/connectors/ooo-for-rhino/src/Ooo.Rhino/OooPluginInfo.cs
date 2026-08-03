@@ -1,7 +1,7 @@
-namespace Ooo.Rhino;
+﻿namespace Ooo.Rhino;
 
 /** Keep in sync with new/esi/lib/rhino/echo-setup-version.ts */
 internal static class OooPluginInfo
 {
-    public const string EchoSetupVersion = "1.7.0";
+    public const string EchoSetupVersion = "1.7.1";
 }
