@@ -29,6 +29,11 @@ describe("EchoSetup payload ASCII safety", () => {
     expect(ps1).toMatch(/DirectoryInstall \/t REG_DWORD \/d 0/);
     expect(ps1).toContain("cmd.exe /c ('reg delete \"' + $base + '\\CommandList\" /f >nul 2>&1')");
     expect(ps1).not.toContain('CommandList" /v OooConnect');
+    expect(ps1).toContain("Assert-EchoRhpVersion");
+    expect(ps1).toContain("Wait-EchoFileWritable");
+    expect(ps1).toContain("echo-stage-");
+    expect(ps1).toContain("On-disk Ooo.Rhino.rhp contains v");
+    expect(ps1).toContain("Test-EchoRhpContainsVersion");
   });
 
   it("buildEchoSetupCmd succeeds and embeds base64 payload", () => {
@@ -56,12 +61,18 @@ describe("EchoSetup payload ASCII safety", () => {
 
 describe("EchoSetup Mac version payload", () => {
   it("exposes Mac filename and download URL", () => {
-    expect(ECHO_SETUP_VERSION).toBe("1.7.2");
+    expect(ECHO_SETUP_VERSION).toBe("1.7.3");
     expect(echoSetupFilename("8")).toBe(`EchoSetup-v${ECHO_SETUP_VERSION}-rh8.cmd`);
     expect(echoSetupFilenameMac()).toBe(`EchoSetup-v${ECHO_SETUP_VERSION}-rh8.command`);
     const payload = echoSetupVersionPayload();
     expect(payload.filenames.rhino8Mac).toBe(echoSetupFilenameMac());
     expect(payload.download_urls.rhino8Mac).toContain("platform=mac");
+  });
+
+  it("Mac EchoSetup verifies on-disk rhp version", () => {
+    const sh = buildEchoSetupCommand("https://tryesi.com", "access-token", "refresh-token");
+    expect(sh).toContain("Installed plugin version mismatch");
+    expect(sh).toContain("On-disk Ooo.Rhino.rhp contains v");
   });
 
   it("resolves rhino8-mac.zip for Mac platform", () => {
