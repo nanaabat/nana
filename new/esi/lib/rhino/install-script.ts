@@ -140,12 +140,64 @@ if ($config.ooo_endpoint -and ($config.ooo_endpoint -notmatch "127\\.0\\.0\\.1|l
 }
 
 # --- 2. Close Rhino if running (plugin DLLs lock on Windows) ---
-$rhinoProc = Get-Process -Name "Rhino" -ErrorAction SilentlyContinue
-if ($rhinoProc) {
-  Write-Host "  Closing Rhino so Echo can install..." -ForegroundColor Yellow
-  $rhinoProc | Stop-Process -Force
-  Start-Sleep -Seconds 3
+function Stop-EchoRhinoProcesses {
+  $procs = @(Get-Process -ErrorAction SilentlyContinue | Where-Object {
+    $_.ProcessName -match '^(Rhino|Rhinoceros)'
+  })
+  if ($procs.Count -eq 0) { return }
+  Write-Host "  Closing Rhino so Echo can replace the plugin..." -ForegroundColor Yellow
+  $procs | Stop-Process -Force -ErrorAction SilentlyContinue
+  Start-Sleep -Seconds 2
 }
+
+function Wait-EchoFileWritable([string]$Path, [int]$TimeoutSec = 20) {
+  if (-not (Test-Path -LiteralPath $Path)) { return $true }
+  $deadline = (Get-Date).AddSeconds($TimeoutSec)
+  while ((Get-Date) -lt $deadline) {
+    try {
+      $fs = [IO.File]::Open($Path, [IO.FileMode]::Open, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+      $fs.Close()
+      return $true
+    } catch {
+      Start-Sleep -Milliseconds 500
+    }
+  }
+  return $false
+}
+
+function Test-EchoRhpContainsVersion([string]$RhpPath, [string]$Expected) {
+  if (-not (Test-Path -LiteralPath $RhpPath)) { return $false }
+  if ([string]::IsNullOrWhiteSpace($Expected)) { return $false }
+  try {
+    $bytes = [IO.File]::ReadAllBytes($RhpPath)
+    $needle = [Text.Encoding]::Unicode.GetBytes($Expected)
+    if ($needle.Length -eq 0 -or $bytes.Length -lt $needle.Length) { return $false }
+    $limit = $bytes.Length - $needle.Length
+    for ($i = 0; $i -le $limit; $i++) {
+      $ok = $true
+      for ($j = 0; $j -lt $needle.Length; $j++) {
+        if ($bytes[$i + $j] -ne $needle[$j]) { $ok = $false; break }
+      }
+      if ($ok) { return $true }
+    }
+  } catch {}
+  return $false
+}
+
+function Assert-EchoRhpVersion([string]$RhpPath, [string]$Expected) {
+  $len = 0
+  try { $len = (Get-Item -LiteralPath $RhpPath).Length } catch {}
+  if (-not (Test-EchoRhpContainsVersion $RhpPath $Expected)) {
+    Write-Host "  Installed plugin version mismatch." -ForegroundColor Red
+    Write-Host "  Expected UTF-16 marker v$Expected inside Ooo.Rhino.rhp ($len bytes)." -ForegroundColor Red
+    Write-Host "  Close every Rhino window, delete the Plug-ins\\Ooo Echo folder if needed, then re-run Echo Setup from $AppUrl/echo (new EchoSetup-v$Expected .cmd)." -ForegroundColor Yellow
+    return $false
+  }
+  Write-Host "  [OK] On-disk Ooo.Rhino.rhp contains v$Expected ($len bytes)" -ForegroundColor Green
+  return $true
+}
+
+Stop-EchoRhinoProcesses
 
 # Yak Package Manager "echo" (and echo.retired-*) still loads if left under packages\\N.0.
 # Rename alone is not enough: Rhino rewrites PlugIn\\FileName back to the Yak .rhp on boot.
@@ -299,21 +351,24 @@ function Install-EchoForRhino {
   }
 
   Write-Host "  Installing Echo for $Label..." -ForegroundColor Cyan
-  New-Item -ItemType Directory -Force -Path $installDir | Out-Null
-  if (Test-Path $installDir) {
-    Get-ChildItem $installDir -Force | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+  Stop-EchoRhinoProcesses
+  $existingRhp = Join-Path $installDir "Ooo.Rhino.rhp"
+  if (-not (Wait-EchoFileWritable $existingRhp 25)) {
+    Write-Host "  Cannot replace locked Ooo.Rhino.rhp. Close Rhino completely and retry." -ForegroundColor Red
+    return $false
   }
-  New-Item -ItemType Directory -Force -Path $installDir | Out-Null
 
   if (-not (Ensure-EchoAccessToken)) { return $false }
 
   $zipPath = Join-Path $env:TEMP ("echo-rhino-" + [guid]::NewGuid().ToString("n") + ".zip")
-  $downloadUrl = "$AppUrl/api/rhino/download?version=$ApiVersion&format=zip"
+  $stageDir = Join-Path $env:TEMP ("echo-stage-" + [guid]::NewGuid().ToString("n"))
+  $downloadUrl = "$AppUrl/api/rhino/download?version=$ApiVersion&format=zip&_v=$EchoSetupVersion"
 
   try {
-    Write-Host "  Downloading plugin bundle..." -ForegroundColor Cyan
+    Write-Host "  Downloading plugin bundle (expects v$EchoSetupVersion)..." -ForegroundColor Cyan
+    New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
     Invoke-WebRequest -Uri $downloadUrl -Headers $script:AuthHeaders -OutFile $zipPath -UseBasicParsing -TimeoutSec 120
-    Expand-Archive -Path $zipPath -DestinationPath $installDir -Force
+    Expand-Archive -Path $zipPath -DestinationPath $stageDir -Force
   } catch {
     $msg = "$($_.Exception.Message)"
     Write-Host "  Failed to download plugin bundle for $Label" -ForegroundColor Red
@@ -321,23 +376,58 @@ function Install-EchoForRhino {
     if ($msg -match "401|Unauthorized") {
       Write-Host "  Hint: session expired mid-setup. Re-download Echo Setup from $AppUrl/echo (do not re-run an old .cmd)." -ForegroundColor Yellow
     }
+    Remove-Item -LiteralPath $stageDir -Recurse -Force -ErrorAction SilentlyContinue
     return $false
   } finally {
     Remove-Item -LiteralPath $zipPath -Force -ErrorAction SilentlyContinue
   }
 
-  if (-not (Test-ValidPluginBundle $installDir)) {
+  if (-not (Test-ValidPluginBundle $stageDir)) {
     Write-Host "  Invalid plugin bundle (need Ooo.Rhino.rhp + Ooo.Client.dll together)" -ForegroundColor Red
+    Remove-Item -LiteralPath $stageDir -Recurse -Force -ErrorAction SilentlyContinue
     return $false
   }
 
-  Remove-ExtraRhinoBundleFiles $installDir
+  Remove-ExtraRhinoBundleFiles $stageDir
+  $stageRhp = Join-Path $stageDir "Ooo.Rhino.rhp"
+  if (-not (Assert-EchoRhpVersion $stageRhp $EchoSetupVersion)) {
+    Remove-Item -LiteralPath $stageDir -Recurse -Force -ErrorAction SilentlyContinue
+    return $false
+  }
+
+  Stop-EchoRhinoProcesses
+  if (-not (Wait-EchoFileWritable $existingRhp 25)) {
+    Write-Host "  Ooo.Rhino.rhp still locked after closing Rhino." -ForegroundColor Red
+    Remove-Item -LiteralPath $stageDir -Recurse -Force -ErrorAction SilentlyContinue
+    return $false
+  }
+
+  # Replace install dir from staged files so a locked expand cannot leave a stale .rhp.
+  $backupDir = Join-Path $env:TEMP ("echo-backup-" + [guid]::NewGuid().ToString("n"))
+  try {
+    if (Test-Path -LiteralPath $installDir) {
+      Move-Item -LiteralPath $installDir -Destination $backupDir -Force
+    }
+    New-Item -ItemType Directory -Force -Path $installDir | Out-Null
+    Copy-Item -Path (Join-Path $stageDir "*") -Destination $installDir -Recurse -Force
+  } catch {
+    Write-Host "  Failed to replace ProgramData plugin folder: $($_.Exception.Message)" -ForegroundColor Red
+    if ((-not (Test-Path -LiteralPath $installDir)) -and (Test-Path -LiteralPath $backupDir)) {
+      Move-Item -LiteralPath $backupDir -Destination $installDir -Force -ErrorAction SilentlyContinue
+    }
+    Remove-Item -LiteralPath $stageDir -Recurse -Force -ErrorAction SilentlyContinue
+    return $false
+  } finally {
+    Remove-Item -LiteralPath $stageDir -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $backupDir -Recurse -Force -ErrorAction SilentlyContinue
+  }
 
   Get-ChildItem $installDir -File | Where-Object { $_.Extension -in ".rhp", ".dll" } | ForEach-Object {
     try { Unblock-File -LiteralPath $_.FullName -ErrorAction SilentlyContinue } catch {}
   }
 
   $rhp = Join-Path $installDir "Ooo.Rhino.rhp"
+  if (-not (Assert-EchoRhpVersion $rhp $EchoSetupVersion)) { return $false }
 
   # Prefer registry (no Rhino launch). Avoid Yak + long PlugIns-Load boots that crash/stall Rhino.
   Write-Host "  Registering Echo (registry - fast path)..." -ForegroundColor Cyan
@@ -408,7 +498,8 @@ if (-not $installed) {
   exit 1
 }
 
-Write-Host "  Done! Open Rhino, open a saved .3dm, and run: OooConnect" -ForegroundColor Green
+Write-Host "  Done! Open Rhino and run: OooVersion" -ForegroundColor Green
+Write-Host "  Expect Plugin: v$EchoSetupVersion (then OooConnect on a saved .3dm)." -ForegroundColor Green
 Write-Host "  Saves sync to Esi cloud - view your timeline on the Echo tab." -ForegroundColor Green
 Write-Host ""
 `;

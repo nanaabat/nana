@@ -134,7 +134,8 @@ export async function GET(request: Request) {
             "Content-Disposition": `attachment; filename="${filename}"`,
             "X-Echo-Setup-Version": ECHO_SETUP_VERSION,
             "X-Echo-Setup-Platform": "mac",
-            "Cache-Control": "no-store",
+            "Cache-Control": "no-store, no-cache, must-revalidate",
+            Pragma: "no-cache",
           },
         });
       }
@@ -147,7 +148,8 @@ export async function GET(request: Request) {
           "Content-Disposition": `attachment; filename="${filename}"`,
           "X-Echo-Setup-Version": ECHO_SETUP_VERSION,
           "X-Echo-Setup-Platform": "windows",
-          "Cache-Control": "no-store",
+          "Cache-Control": "no-store, no-cache, must-revalidate",
+          Pragma: "no-cache",
         },
       });
     }
