@@ -23,6 +23,7 @@ export type TempEngineerAccessRow = {
   github_username: string | null;
   github_provisioned_at: string | null;
   docs_access_granted_at: string | null;
+  ooo_models_granted_at: string | null;
   admin_note: string | null;
   invited_by: string | null;
   terminated_at: string | null;
@@ -49,13 +50,14 @@ function mapRow(row: Record<string, unknown>): TempEngineerAccessRow {
     access_end_at: (row.access_end_at as string | null) ?? null,
     systems_in_scope: String(
       row.systems_in_scope ??
-        "GitHub repositories and internal product documents as authorized by Esi.",
+        "GitHub, OOO models, and product documents as authorized by Esi.",
     ),
     scope_notes: (row.scope_notes as string | null) ?? null,
     compensation_summary: String(row.compensation_summary ?? "Unpaid / volunteer assistance"),
     github_username: (row.github_username as string | null) ?? null,
     github_provisioned_at: (row.github_provisioned_at as string | null) ?? null,
     docs_access_granted_at: (row.docs_access_granted_at as string | null) ?? null,
+    ooo_models_granted_at: (row.ooo_models_granted_at as string | null) ?? null,
     admin_note: (row.admin_note as string | null) ?? null,
     invited_by: (row.invited_by as string | null) ?? null,
     terminated_at: (row.terminated_at as string | null) ?? null,
@@ -211,7 +213,7 @@ export async function inviteTempEngineer(params: {
     name,
     systems_in_scope:
       params.systemsInScope?.trim() ||
-      "GitHub repositories and internal product documents as authorized by Esi.",
+      "GitHub, OOO models, and product documents as authorized by Esi.",
     scope_notes: params.scopeNotes?.trim() || null,
     compensation_summary:
       params.compensationSummary?.trim() || "Unpaid / volunteer assistance",
@@ -364,6 +366,7 @@ export async function updateTempEngineerProvisioning(params: {
   id: string;
   githubProvisioned?: boolean;
   docsAccessGranted?: boolean;
+  oooModelsGranted?: boolean;
   githubUsername?: string | null;
 }): Promise<
   | { ok: true; row: TempEngineerAccessRow }
@@ -381,6 +384,8 @@ export async function updateTempEngineerProvisioning(params: {
   if (params.githubProvisioned === false) patch.github_provisioned_at = null;
   if (params.docsAccessGranted === true) patch.docs_access_granted_at = now;
   if (params.docsAccessGranted === false) patch.docs_access_granted_at = null;
+  if (params.oooModelsGranted === true) patch.ooo_models_granted_at = now;
+  if (params.oooModelsGranted === false) patch.ooo_models_granted_at = null;
   if (params.githubUsername !== undefined) {
     patch.github_username = params.githubUsername?.trim().replace(/^@/, "") || null;
   }

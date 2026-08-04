@@ -8,7 +8,6 @@ import {
 } from "@/lib/db/temporary-engineer-access";
 import { TEMP_ENGINEER_AGREEMENT } from "@/lib/legal/beta-program-agreements";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 export const metadata: Metadata = {
@@ -57,7 +56,8 @@ export default async function TempEngineerPortalPage() {
               {row.terminated_at
                 ? ` (${new Date(row.terminated_at).toLocaleDateString("en-US")})`
                 : ""}
-              . GitHub and document access should be revoked. This is not Admin OS.
+              . Contract, OOO models, GitHub, and document access should be revoked. This is not
+              Admin OS.
             </p>
             {row.terminate_reason ? (
               <p className="esi-admin__panel-note">Reason: {row.terminate_reason}</p>
@@ -68,30 +68,10 @@ export default async function TempEngineerPortalPage() {
     );
   }
 
-  if (row.status === "invited") {
-    const signHref = row.agreement_sign_token
+  const signHref =
+    row.status === "invited" && row.agreement_sign_token
       ? `${TEMP_ENGINEER_AGREEMENT.href}?token=${encodeURIComponent(row.agreement_sign_token)}#acceptance`
       : TEMP_ENGINEER_AGREEMENT.href;
-    return (
-      <CareersShell>
-        <div className="esi-admin" style={{ padding: "2rem 0" }}>
-          <section className="esi-admin__panel">
-            <h1 className="esi-admin__panel-title">Agreement required</h1>
-            <p className="esi-admin__panel-note">
-              Hi {row.name}. Sign the temporary engineer agreement before access is marked active.
-              You will not receive Admin OS access.
-            </p>
-            <p>
-              <Link href={signHref} className="esi-admin__btn">
-                Review &amp; sign agreement →
-              </Link>
-            </p>
-          </section>
-        </div>
-      </CareersShell>
-    );
-  }
-
   const live = isTempEngineerAccessLive(row);
 
   return (
@@ -108,7 +88,9 @@ export default async function TempEngineerPortalPage() {
         githubUsername={row.github_username}
         githubProvisioned={Boolean(row.github_provisioned_at)}
         docsAccessGranted={Boolean(row.docs_access_granted_at)}
+        oooModelsGranted={Boolean(row.ooo_models_granted_at)}
         agreementHref={TEMP_ENGINEER_AGREEMENT.href}
+        signHref={signHref}
       />
     </CareersShell>
   );

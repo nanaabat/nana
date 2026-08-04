@@ -59,6 +59,7 @@ export async function POST(request: Request) {
     reason?: string;
     github_provisioned?: boolean;
     docs_access_granted?: boolean;
+    ooo_models_granted?: boolean;
     send_email?: boolean;
   };
   try {
@@ -155,6 +156,7 @@ export async function POST(request: Request) {
       id: body.id,
       githubProvisioned: body.github_provisioned,
       docsAccessGranted: body.docs_access_granted,
+      oooModelsGranted: body.ooo_models_granted,
       githubUsername: body.github_username,
     });
     if (!result.ok) {
