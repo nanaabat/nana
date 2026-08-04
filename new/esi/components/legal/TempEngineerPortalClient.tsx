@@ -1,6 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { TempEngineerAgreementBody } from "@/components/legal/TempEngineerAgreementBody";
+import { TempEngineerSignClient } from "@/components/legal/TempEngineerSignClient";
+import { TEMP_ENGINEER_AGREEMENT } from "@/lib/legal/beta-program-agreements";
 
 export type TempEngineerPortalProps = {
   email: string;
@@ -16,7 +19,7 @@ export type TempEngineerPortalProps = {
   docsAccessGranted: boolean;
   oooModelsGranted: boolean;
   agreementHref: string;
-  signHref?: string | null;
+  signToken?: string | null;
 };
 
 function formatWhen(iso: string | null): string {
@@ -46,13 +49,13 @@ export function TempEngineerPortalClient(props: TempEngineerPortalProps) {
   const contractSigned = Boolean(props.signedAt) && props.status === "active";
   const accessItems: AccessItem[] = [
     {
-      label: "Contract",
+      label: "Contract / NDA",
       status: contractSigned ? "Signed" : "Needs signature",
       detail: contractSigned
-        ? `Signed ${formatWhen(props.signedAt)}`
-        : "Sign the temporary engineer agreement to continue",
-      href: props.signHref || props.agreementHref,
-      hrefLabel: contractSigned ? "Read agreement →" : "Sign agreement →",
+        ? `Signed ${formatWhen(props.signedAt)} · IP and confidentiality bind you`
+        : "Read and sign below. Company owns IP; you may not use or sell what we show you.",
+      href: "#agreement",
+      hrefLabel: contractSigned ? "Jump to agreement →" : "Read & sign below →",
     },
     {
       label: "OOO models",
@@ -62,7 +65,7 @@ export function TempEngineerPortalClient(props: TempEngineerPortalProps) {
           ? "Pending admin grant"
           : "After contract",
       detail: props.oooModelsGranted
-        ? "You can use authorized OOO models for this engagement"
+        ? "Authorized OOO model access for this engagement only"
         : "Echo / OOO model access is provisioned by an Esi admin after you sign",
       href: props.oooModelsGranted ? "/echo" : null,
       hrefLabel: "Open OOO models →",
@@ -129,8 +132,8 @@ export function TempEngineerPortalClient(props: TempEngineerPortalProps) {
       <section className="esi-admin__panel">
         <h2 className="esi-admin__panel-title">What you need access to</h2>
         <p className="esi-admin__panel-note">
-          Your engagement checklist. Contract first, then OOO models, GitHub, and documents as an
-          admin grants them. Access is revoked when the engagement ends.
+          Contract / NDA first (IP stays with Esi; no use or sale of what we show). Then OOO models,
+          GitHub, and documents as an admin grants them.
         </p>
         <ul className="esi-admin-finance__ladder" style={{ marginTop: "1rem" }}>
           {accessItems.map((item) => (
@@ -157,23 +160,33 @@ export function TempEngineerPortalClient(props: TempEngineerPortalProps) {
         </ul>
       </section>
 
-      {!props.live ? (
-        <section className="esi-admin__panel">
-          <h2 className="esi-admin__panel-title">Access not active yet</h2>
-          <p className="esi-admin__panel-note">
-            {props.status === "invited"
-              ? "Sign the contract above to unlock provisioning for OOO models, GitHub, and documents."
-              : "Your temporary access is not currently live. Contact the Esi admin who invited you if you need an extension."}
+      <section className="esi-admin__panel" id="agreement">
+        <h2 className="esi-admin__panel-title">{TEMP_ENGINEER_AGREEMENT.shortTitle}</h2>
+        <p className="esi-admin__panel-note">
+          Version {TEMP_ENGINEER_AGREEMENT.version}. Read the full text here, then accept below if
+          you have not signed yet.
+        </p>
+        <div className="esi-careers-role__prose" style={{ marginTop: "1rem" }}>
+          <TempEngineerAgreementBody />
+        </div>
+        {!contractSigned && props.signToken ? (
+          <div className="esi-legal-accept-block" style={{ marginTop: "1.25rem" }}>
+            <TempEngineerSignClient token={props.signToken} embedded />
+          </div>
+        ) : null}
+        {!contractSigned && !props.signToken ? (
+          <p className="esi-admin__panel-note" style={{ marginTop: "1rem" }}>
+            Ask the Esi admin to resend your personal sign link, or open{" "}
+            <Link href={props.agreementHref}>the agreement page</Link> from your invite email.
           </p>
-          {props.status === "invited" && props.signHref ? (
-            <p style={{ marginTop: "0.75rem" }}>
-              <Link href={props.signHref} className="esi-admin__btn">
-                Review &amp; sign contract →
-              </Link>
-            </p>
-          ) : null}
-        </section>
-      ) : null}
+        ) : null}
+        {contractSigned ? (
+          <p className="esi-admin__panel-note" style={{ marginTop: "1rem" }} role="status">
+            You signed on {formatWhen(props.signedAt)}. Your NDA and IP assignment remain in force.
+            An Esi admin can download the signed PDF packet from Legal.
+          </p>
+        ) : null}
+      </section>
     </div>
   );
 }
