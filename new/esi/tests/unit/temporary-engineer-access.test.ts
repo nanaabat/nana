@@ -25,6 +25,7 @@ function row(partial: Partial<TempEngineerAccessRow>): TempEngineerAccessRow {
     github_username: null,
     github_provisioned_at: null,
     docs_access_granted_at: null,
+    ooo_models_granted_at: null,
     admin_note: null,
     invited_by: "admin@tryesi.com",
     terminated_at: null,
