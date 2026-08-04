@@ -10,17 +10,21 @@ describe("buildSimpleTextPdf", () => {
       engineerName: "Joachim Asare",
       engineerEmail: "asare.joachim@gmail.com",
       status: "active",
-      agreementVersion: "2026-08-04",
+      agreementVersion: "2026-08-04.5",
       signedAt: "2026-08-04T00:00:00.000Z",
       signedIp: "1.2.3.4",
       signedUserAgent: "TestAgent",
       accessStartAt: "2026-08-04T00:00:00.000Z",
       accessEndAt: null,
       systemsInScope: "GitHub, OOO models, docs",
-      compensationSummary: "Unpaid",
+      compensationSummary: "Unpaid / limited voluntary assistance",
       invitedBy: "admin@tryesi.com",
       generatedAt: "2026-08-04T01:00:00.000Z",
     });
+    expect(plain).toContain("What stays yours");
+    expect(plain).toContain("Company-protected work");
+    expect(plain).toContain("not employment");
+    expect(plain).not.toContain("independent contractor");
     const pdf = buildSimpleTextPdf(plain);
     const asText = Buffer.from(pdf).toString("latin1");
     expect(asText.startsWith("%PDF-1.4")).toBe(true);
@@ -35,14 +39,14 @@ describe("buildSimpleTextPdf", () => {
       user_id: null,
       agreement_sign_token: null,
       agreement_email_sent_at: null,
-      agreement_version: "2026-08-04",
+      agreement_version: "2026-08-04.5",
       agreement_signed_ip: null,
       agreement_signed_user_agent: null,
       access_start_at: null,
       access_end_at: null,
       systems_in_scope: "GitHub",
       scope_notes: null,
-      compensation_summary: "Unpaid",
+      compensation_summary: "Unpaid / limited voluntary assistance",
       github_username: null,
       github_provisioned_at: null,
       docs_access_granted_at: null,

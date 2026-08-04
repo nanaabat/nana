@@ -53,7 +53,7 @@ function mapRow(row: Record<string, unknown>): TempEngineerAccessRow {
         "GitHub, OOO models, and product documents as authorized by Esi.",
     ),
     scope_notes: (row.scope_notes as string | null) ?? null,
-    compensation_summary: String(row.compensation_summary ?? "Unpaid / volunteer assistance"),
+    compensation_summary: String(row.compensation_summary ?? "Unpaid / limited voluntary assistance"),
     github_username: (row.github_username as string | null) ?? null,
     github_provisioned_at: (row.github_provisioned_at as string | null) ?? null,
     docs_access_granted_at: (row.docs_access_granted_at as string | null) ?? null,
@@ -216,7 +216,7 @@ export async function inviteTempEngineer(params: {
       "GitHub, OOO models, and product documents as authorized by Esi.",
     scope_notes: params.scopeNotes?.trim() || null,
     compensation_summary:
-      params.compensationSummary?.trim() || "Unpaid / volunteer assistance",
+      params.compensationSummary?.trim() || "Unpaid / limited voluntary assistance",
     github_username: params.githubUsername?.trim().replace(/^@/, "") || null,
     admin_note: params.adminNote?.trim() || null,
     access_start_at: params.accessStartAt?.trim() || null,
