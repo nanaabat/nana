@@ -184,12 +184,13 @@ export function AdminTempEngineers({ adminEmail }: { adminEmail: string }) {
           Temporary engineer agreements
         </h2>
         <p className="esi-admin__panel-note">
-          Invite an outside engineer to sign in, accept the{" "}
+          Invite an outside engineer to sign in, read and accept the{" "}
           <Link href={TEMP_ENGINEER_AGREEMENT.href} target="_blank" rel="noreferrer">
             {TEMP_ENGINEER_AGREEMENT.shortTitle}
-          </Link>
-          , then get GitHub/docs access. They never get Admin OS. After signature you see the
-          record here and can terminate. Signed in as {adminEmail}.
+          </Link>{" "}
+          (NDA + IP: Company owns what they see; no use or sale), then get OOO models / GitHub /
+          docs. They never get Admin OS. After they sign, download the agreement PDF here. Signed
+          in as {adminEmail}.
         </p>
         <p className="esi-admin__panel-note">
           Engineer portal (non-admin): <Link href="/engineer">/engineer</Link>
@@ -321,6 +322,14 @@ export function AdminTempEngineers({ adminEmail }: { adminEmail: string }) {
                     : ""}
                 </span>
                 <div style={{ marginTop: "0.5rem", display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
+                  <a
+                    className="esi-admin__btn"
+                    href={`/api/admin/temp-engineers/${encodeURIComponent(row.id)}/agreement-pdf`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Download agreement PDF
+                  </a>
                   {row.status !== "terminated" ? (
                     <>
                       <button
