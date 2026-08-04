@@ -1271,33 +1271,73 @@ public static class CaptureService
         string? syncedRecordId)
     {
         var projectId = session.ProjectId!;
-        var syncedMatrixByNode = TryLoadMatricesAt(client, session, projectId, syncedRecordId);
+        var identityRecordId = syncedRecordId ?? session.TimelineHead ?? genesisRecordId;
+        var identityPull = TryLoadConfigurationAt(client, session, projectId, identityRecordId);
+        var syncedMatrixByNode = identityPull is null
+            ? null
+            : ObjectRegistry.MatricesByNode(identityPull);
+        var aliveNodes = syncedMatrixByNode is null
+            ? new HashSet<string>(StringComparer.Ordinal)
+            : new HashSet<string>(syncedMatrixByNode.Keys, StringComparer.Ordinal);
+        var claimedNodes = new HashSet<string>(StringComparer.Ordinal);
+        var stampCounts = new Dictionary<string, int>(StringComparer.Ordinal);
+        Dictionary<string, GeometryBase>? legacyGeometryByNode = null;
+
+        foreach (var candidate in doc.Objects.GetObjectList(ObjectType.AnyObject))
+        {
+            if (candidate.IsDeleted || candidate.Geometry is null) continue;
+            if (SealGeometryCache.IsCacheObject(candidate)) continue;
+            var stamp = OooObjectIdentity.Read(candidate);
+            if (string.IsNullOrEmpty(stamp)) continue;
+            stampCounts[stamp!] = stampCounts.TryGetValue(stamp!, out var count) ? count + 1 : 1;
+        }
 
         foreach (var obj in doc.Objects.GetObjectList(ObjectType.AnyObject))
         {
             if (obj.IsDeleted || obj.Geometry is null) continue;
+            if (SealGeometryCache.IsCacheObject(obj)) continue;
 
             var guid = obj.Id;
             var nativeRef = RecordBuilder.NativeRef(guid);
-            var resolved = client.ResolveNodeAsync(projectId, nativeRef).GetAwaiter().GetResult();
+            var stamp = OooObjectIdentity.Read(obj);
+            var stampIsUnique = !string.IsNullOrEmpty(stamp)
+                                && stampCounts.TryGetValue(stamp!, out var count)
+                                && count == 1;
+            var existingNodeId = OooObjectIdentity.ChooseExistingNode(
+                stamp,
+                stampIsUnique,
+                OfflineNodeResolve.LocalNodeId(nativeRef),
+                aliveNodes,
+                claimedNodes);
+            if (existingNodeId is null && identityPull is not null && aliveNodes.Count > 0)
+            {
+                legacyGeometryByNode ??= LoadIdentityGeometryByNode(
+                    client, projectId, identityPull);
+                existingNodeId = MatchUniqueExistingNodeByGeometry(
+                    obj, syncedMatrixByNode!, legacyGeometryByNode, claimedNodes);
+            }
+            var nodeId = existingNodeId
+                         ?? client.ResolveNodeAsync(projectId, nativeRef).GetAwaiter().GetResult().NodeId;
+            if (string.IsNullOrEmpty(nodeId)) continue;
+            claimedNodes.Add(nodeId);
 
             if (syncedMatrixByNode is not null
-                && syncedMatrixByNode.TryGetValue(resolved.NodeId, out var syncMatrix))
+                && syncedMatrixByNode.TryGetValue(nodeId, out var syncMatrix))
             {
                 ObjectRegistry.RegisterFromSyncedMatrix(
                     session,
                     obj,
-                    resolved.NodeId,
+                    nodeId,
                     syncMatrix,
                     genesisRecordId);
             }
             else
             {
-                ObjectRegistry.RegisterFromDocumentPose(session, obj, resolved.NodeId, genesisRecordId);
+                ObjectRegistry.RegisterFromDocumentPose(session, obj, nodeId, genesisRecordId);
             }
 
-            MaterialCaptureService.SeedFingerprint(session, obj, resolved.NodeId);
-            SeedGeometryShape(doc, session, client, obj, resolved.NodeId);
+            MaterialCaptureService.SeedFingerprint(session, obj, nodeId);
+            SeedGeometryShape(doc, session, client, obj, nodeId);
         }
 
         return System.Threading.Tasks.Task.CompletedTask;
@@ -1359,24 +1399,100 @@ public static class CaptureService
         string projectId,
         string? atRecordId)
     {
+        var pull = TryLoadConfigurationAt(client, session, projectId, atRecordId);
+        if (pull is null) return null;
+
+        var map = ObjectRegistry.MatricesByNode(pull);
+        return map.Count > 0 ? map : null;
+    }
+
+    private static PullConfigurationResponse? TryLoadConfigurationAt(
+        OooHttpClient client,
+        DocumentSession session,
+        string projectId,
+        string? atRecordId)
+    {
         if (string.IsNullOrEmpty(atRecordId)) return null;
 
         try
         {
-            var pull = client.PullConfigurationAsync(
+            return client.PullConfigurationAsync(
                     projectId,
                     atRecordId,
                     "rhino",
                     session.TimelineId)
                 .GetAwaiter()
                 .GetResult();
-
-            var map = ObjectRegistry.MatricesByNode(pull);
-            return map.Count > 0 ? map : null;
         }
         catch
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// Pre-stamp migration only: load identity-pose shapes for alive nodes at the saved record.
+    /// Exact stamps remain authoritative; geometry is used only when one historical node is an
+    /// unambiguous pure-shape match for an unstamped object.
+    /// </summary>
+    private static Dictionary<string, GeometryBase> LoadIdentityGeometryByNode(
+        OooHttpClient client,
+        string projectId,
+        PullConfigurationResponse pull)
+    {
+        var result = new Dictionary<string, GeometryBase>(StringComparer.Ordinal);
+        foreach (var entity in pull.Configuration.Entities)
+        {
+            if (entity.Removed || string.IsNullOrEmpty(entity.NodeId)) continue;
+            var hash = entity.GeometryContentHash;
+            if (string.IsNullOrWhiteSpace(hash)) continue;
+
+            try
+            {
+                byte[] bytes;
+                if (LocalGeometryPool.TryGet(projectId, hash!, out var local) && local.Length > 0)
+                    bytes = local;
+                else
+                    bytes = client.PoolGetAsync(projectId, hash!).GetAwaiter().GetResult();
+
+                if (bytes.Length == 0) continue;
+                if (RhinoGeometryBlob.TryDeserialize(bytes, out var geometry, out _)
+                    && geometry is not null)
+                    result[entity.NodeId] = geometry;
+            }
+            catch
+            {
+                // Missing legacy pool data is not permission to guess an identity.
+            }
+        }
+
+        return result;
+    }
+
+    private static string? MatchUniqueExistingNodeByGeometry(
+        RhinoObject obj,
+        IReadOnlyDictionary<string, double[]> matrixByNode,
+        IReadOnlyDictionary<string, GeometryBase> identityGeometryByNode,
+        ISet<string> claimedNodes)
+    {
+        if (obj.Geometry is null) return null;
+
+        string? match = null;
+        foreach (var kvp in identityGeometryByNode)
+        {
+            var nodeId = kvp.Key;
+            if (claimedNodes.Contains(nodeId)) continue;
+            if (!matrixByNode.TryGetValue(nodeId, out var matrix) || matrix.Length != 16) continue;
+
+            var observed = obj.Geometry.Duplicate();
+            if (!RhinoTransformUtil.FromMatrix(matrix).TryGetInverse(out var inverse)) continue;
+            observed.Transform(inverse);
+
+            if (!GeometryBase.GeometryEquals(observed, kvp.Value)) continue;
+            if (match is not null) return null; // ambiguous: never guess between identical nodes
+            match = nodeId;
+        }
+
+        return match;
     }
 }
