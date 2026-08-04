@@ -32,4 +32,5 @@ export type LegalAcceptanceSource =
   | "beta_sign"
   | "head_lead_sign"
   | "head_lead_apply"
-  | "admin";
+  | "admin"
+  | "temp_engineer_sign";
