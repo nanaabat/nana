@@ -159,6 +159,19 @@ export async function POST(request: Request) {
     });
   }
 
+  // If Legal already marked OOO models, activate the complimentary seat now that they signed in.
+  if (result.row.ooo_models_granted_at) {
+    try {
+      const { grantTempEngineerOooSeat } = await import("@/lib/billing/grant-temp-engineer-ooo");
+      await grantTempEngineerOooSeat({
+        email,
+        accessEndAt: result.row.access_end_at,
+      });
+    } catch (err) {
+      console.error("[temp-engineer/sign] ooo seat grant failed", err);
+    }
+  }
+
   return jsonOk(request, {
     ok: true,
     already_signed: Boolean(result.already_signed),
