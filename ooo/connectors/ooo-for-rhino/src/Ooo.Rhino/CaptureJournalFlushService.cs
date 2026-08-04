@@ -97,6 +97,32 @@ internal static class CaptureJournalFlushService
                 return;
             }
 
+            // Remint hosted Core bearer before flush. Stale Core JWT looks like "sign-in expired"
+            // even when ~/.esi access/refresh tokens are fine (Retry sync used to skip remint).
+            if (EsiPlatformClient.IsConfigured)
+            {
+                try
+                {
+                    var gate = await EsiPlatformClient.EnsureConnectAllowedAsync().ConfigureAwait(false);
+                    if (gate.Ok && !string.IsNullOrWhiteSpace(gate.CoreToken))
+                    {
+                        client.SetBearerToken(gate.CoreToken);
+                        DocumentSession.ClearAccessPause();
+                    }
+                    else if (gate.AccessDenied)
+                    {
+                        OfflineGapGuards.HandleFlushAuthOrRevoke(
+                            vaults[0],
+                            gate.Message ?? "Esi session expired");
+                        return;
+                    }
+                }
+                catch
+                {
+                    // Keep trying with the existing bearer; item-level errors still surface.
+                }
+            }
+
             var flushed = 0;
             var failures = 0;
             foreach (var vaultId in vaults)

@@ -3370,6 +3370,36 @@ public partial class HistoryPanel : Panel, IPanel
             ["journal"] = detail.JournalCount,
             ["outbox"] = detail.OutboxCount,
         });
+
+        // Remint Core bearer before flush so Retry sync recovers without Echo Setup
+        // when only the hosted Core JWT expired.
+        try
+        {
+            if (EsiPlatformClient.IsConfigured)
+            {
+                var gate = EsiPlatformClient.EnsureConnectAllowedAsync().GetAwaiter().GetResult();
+                var plugin = OooRhinoPlugin.Instance;
+                if (gate.Ok && plugin?.Client is not null && !string.IsNullOrWhiteSpace(gate.CoreToken))
+                {
+                    plugin.Client.SetBearerToken(gate.CoreToken);
+                    DocumentSession.ClearAccessPause();
+                }
+                else if (!gate.Ok && gate.AccessDenied)
+                {
+                    _status.Text = "Sign-in expired. Re-run Echo Setup from Esi -> /echo, then Retry sync.";
+                    OfflineGapGuards.HandleFlushAuthOrRevoke(
+                        session.ProjectId ?? "",
+                        gate.Message ?? "Esi session expired");
+                    RefreshHistory();
+                    return;
+                }
+            }
+        }
+        catch
+        {
+            // Fall through to flush; item errors still report.
+        }
+
         CaptureJournalFlushService.RequestFlush("history_retry");
         EsiOutboxFlushService.RequestFlush("history_retry");
         CoreSyncService.RequestSync("history_retry");
