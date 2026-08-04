@@ -39,6 +39,20 @@ export const HEAD_LEAD_AGREEMENT = {
     "Independent contractor agreement for Head Beta Leads: scope, agreed monthly pay per managed tester (rate set in your signed offer), one-level only, IP assignment, and confidentiality.",
 } as const;
 
+export const TEMP_ENGINEER_AGREEMENT = {
+  slug: "temporary-engineer-agreement",
+  href: "/legal/temporary-engineer-agreement",
+  title: "Temporary Engineer Access, Confidentiality & IP Assignment Agreement",
+  shortTitle: "Temp Engineer Agreement",
+  meta: "Temporary access, confidentiality, and IP assignment for outside engineers",
+  lastUpdated: "August 3, 2026",
+  version: "2026-08-03",
+  visibility: "invite_only" as const,
+  emailSubject: "Esi: sign temporary engineer access agreement",
+  summary:
+    "Temporary limited access for an outside engineer. Sign in, accept confidentiality and IP assignment to Aba, Inc (Esi). No Admin OS access. Company may terminate access at any time.",
+} as const;
+
 export type BetaLegalDocId = "beta_agreement" | "head_lead_agreement";
 
 export function getBetaLegalDoc(id: BetaLegalDocId) {
