@@ -14,7 +14,9 @@ export type TempEngineerPortalProps = {
   githubUsername: string | null;
   githubProvisioned: boolean;
   docsAccessGranted: boolean;
+  oooModelsGranted: boolean;
   agreementHref: string;
+  signHref?: string | null;
 };
 
 function formatWhen(iso: string | null): string {
@@ -32,7 +34,63 @@ function formatWhen(iso: string | null): string {
   }
 }
 
+type AccessItem = {
+  label: string;
+  status: string;
+  detail?: string | null;
+  href?: string | null;
+  hrefLabel?: string;
+};
+
 export function TempEngineerPortalClient(props: TempEngineerPortalProps) {
+  const contractSigned = Boolean(props.signedAt) && props.status === "active";
+  const accessItems: AccessItem[] = [
+    {
+      label: "Contract",
+      status: contractSigned ? "Signed" : "Needs signature",
+      detail: contractSigned
+        ? `Signed ${formatWhen(props.signedAt)}`
+        : "Sign the temporary engineer agreement to continue",
+      href: props.signHref || props.agreementHref,
+      hrefLabel: contractSigned ? "Read agreement →" : "Sign agreement →",
+    },
+    {
+      label: "OOO models",
+      status: props.oooModelsGranted
+        ? "Granted"
+        : contractSigned
+          ? "Pending admin grant"
+          : "After contract",
+      detail: props.oooModelsGranted
+        ? "You can use authorized OOO models for this engagement"
+        : "Echo / OOO model access is provisioned by an Esi admin after you sign",
+      href: props.oooModelsGranted ? "/echo" : null,
+      hrefLabel: "Open OOO models →",
+    },
+    {
+      label: "GitHub",
+      status: props.githubProvisioned
+        ? "Provisioned"
+        : contractSigned
+          ? "Pending admin invite"
+          : "After contract",
+      detail: props.githubUsername
+        ? `@${props.githubUsername}`
+        : "Repo access for code and reviews",
+    },
+    {
+      label: "Documents",
+      status: props.docsAccessGranted
+        ? "Granted"
+        : contractSigned
+          ? "Pending admin grant"
+          : "After contract",
+      detail: "Internal product docs and materials for the engagement",
+      href: "/docs",
+      hrefLabel: "Open /docs →",
+    },
+  ];
+
   return (
     <div className="esi-admin" style={{ padding: "1rem 0 3rem" }}>
       <section className="esi-admin__panel">
@@ -52,15 +110,11 @@ export function TempEngineerPortalClient(props: TempEngineerPortalProps) {
             </span>
           </li>
           <li>
-            <strong>Signed</strong>
-            <span> · {formatWhen(props.signedAt)}</span>
-          </li>
-          <li>
             <strong>Access end</strong>
             <span> · {formatWhen(props.accessEndAt)}</span>
           </li>
           <li>
-            <strong>Systems in scope</strong>
+            <strong>In scope</strong>
             <span> · {props.systemsInScope}</span>
           </li>
           {props.scopeNotes ? (
@@ -73,55 +127,51 @@ export function TempEngineerPortalClient(props: TempEngineerPortalProps) {
       </section>
 
       <section className="esi-admin__panel">
-        <h2 className="esi-admin__panel-title">GitHub &amp; documents</h2>
+        <h2 className="esi-admin__panel-title">What you need access to</h2>
         <p className="esi-admin__panel-note">
-          After you sign, an Esi admin provisions GitHub and document access. When access ends or is
-          terminated, those invites are revoked.
+          Your engagement checklist. Contract first, then OOO models, GitHub, and documents as an
+          admin grants them. Access is revoked when the engagement ends.
         </p>
-        <ul className="esi-admin-finance__ladder">
-          <li>
-            <strong>GitHub</strong>
-            <span>
-              {" "}
-              ·{" "}
-              {props.githubProvisioned
-                ? "Provisioned"
-                : "Pending admin invite"}
-              {props.githubUsername ? ` · @${props.githubUsername}` : ""}
-            </span>
-          </li>
-          <li>
-            <strong>Documents</strong>
-            <span>
-              {" "}
-              · {props.docsAccessGranted ? "Granted" : "Pending admin grant"}
-            </span>
-          </li>
-          <li>
-            <strong>Public product docs</strong>
-            <span>
-              {" "}
-              · <Link href="/docs">Open /docs →</Link>
-            </span>
-          </li>
-          <li>
-            <strong>Agreement</strong>
-            <span>
-              {" "}
-              · <Link href={props.agreementHref}>Read signed agreement →</Link>
-            </span>
-          </li>
+        <ul className="esi-admin-finance__ladder" style={{ marginTop: "1rem" }}>
+          {accessItems.map((item) => (
+            <li key={item.label} style={{ marginBottom: "0.85rem" }}>
+              <strong>{item.label}</strong>
+              <span>
+                {" "}
+                · {item.status}
+                {item.detail ? (
+                  <>
+                    <br />
+                    <span className="esi-admin__panel-note">{item.detail}</span>
+                  </>
+                ) : null}
+                {item.href ? (
+                  <>
+                    <br />
+                    <Link href={item.href}>{item.hrefLabel || "Open →"}</Link>
+                  </>
+                ) : null}
+              </span>
+            </li>
+          ))}
         </ul>
       </section>
 
       {!props.live ? (
         <section className="esi-admin__panel">
-          <h2 className="esi-admin__panel-title">Access not active</h2>
+          <h2 className="esi-admin__panel-title">Access not active yet</h2>
           <p className="esi-admin__panel-note">
             {props.status === "invited"
-              ? "Sign the agreement from your email link to unlock access status."
+              ? "Sign the contract above to unlock provisioning for OOO models, GitHub, and documents."
               : "Your temporary access is not currently live. Contact the Esi admin who invited you if you need an extension."}
           </p>
+          {props.status === "invited" && props.signHref ? (
+            <p style={{ marginTop: "0.75rem" }}>
+              <Link href={props.signHref} className="esi-admin__btn">
+                Review &amp; sign contract →
+              </Link>
+            </p>
+          ) : null}
         </section>
       ) : null}
     </div>

@@ -15,6 +15,7 @@ type EngineerRow = {
   github_username: string | null;
   github_provisioned_at: string | null;
   docs_access_granted_at: string | null;
+  ooo_models_granted_at: string | null;
   invited_by: string | null;
   terminated_at: string | null;
   terminate_reason: string | null;
@@ -47,7 +48,7 @@ export function AdminTempEngineers({ adminEmail }: { adminEmail: string }) {
   const [email, setEmail] = useState("");
   const [accessEnd, setAccessEnd] = useState("");
   const [systems, setSystems] = useState(
-    "GitHub repositories and internal product documents as authorized by Esi.",
+    "GitHub, OOO models, and product documents as authorized by Esi.",
   );
   const [scopeNotes, setScopeNotes] = useState("");
   const [compensation, setCompensation] = useState("Unpaid / volunteer assistance");
@@ -151,7 +152,11 @@ export function AdminTempEngineers({ adminEmail }: { adminEmail: string }) {
 
   async function provision(
     id: string,
-    patch: { github_provisioned?: boolean; docs_access_granted?: boolean },
+    patch: {
+      github_provisioned?: boolean;
+      docs_access_granted?: boolean;
+      ooo_models_granted?: boolean;
+    },
   ) {
     setBusy(true);
     setError(null);
@@ -293,10 +298,14 @@ export function AdminTempEngineers({ adminEmail }: { adminEmail: string }) {
                 <span>
                   <br />
                   Status: {row.status}
-                  {row.agreement_signed_at
-                    ? ` · signed ${formatWhen(row.agreement_signed_at)}`
-                    : " · not signed"}
                   {row.access_end_at ? ` · ends ${formatWhen(row.access_end_at)}` : ""}
+                  <br />
+                  Contract:{" "}
+                  {row.agreement_signed_at
+                    ? `signed ${formatWhen(row.agreement_signed_at)}`
+                    : "not signed"}
+                  {" · "}
+                  OOO models: {row.ooo_models_granted_at ? "granted" : "pending"}
                   <br />
                   GitHub:{" "}
                   {row.github_provisioned_at
@@ -314,6 +323,20 @@ export function AdminTempEngineers({ adminEmail }: { adminEmail: string }) {
                 <div style={{ marginTop: "0.5rem", display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
                   {row.status !== "terminated" ? (
                     <>
+                      <button
+                        type="button"
+                        className="esi-admin__btn"
+                        disabled={busy}
+                        onClick={() =>
+                          void provision(row.id, {
+                            ooo_models_granted: !row.ooo_models_granted_at,
+                          })
+                        }
+                      >
+                        {row.ooo_models_granted_at
+                          ? "Clear OOO models mark"
+                          : "Mark OOO models granted"}
+                      </button>
                       <button
                         type="button"
                         className="esi-admin__btn"
