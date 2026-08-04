@@ -1,0 +1,42 @@
+name: Invite temp engineer on esi-test (one-off)
+
+# Grants temporary technical assistance + OOO models on staging Supabase (esi-test).
+on:
+  workflow_dispatch:
+    inputs:
+      email:
+        description: Volunteer email
+        required: true
+        default: asare.joachim@gmail.com
+      name:
+        description: Volunteer name
+        required: true
+        default: Joachim Asare
+
+jobs:
+  invite:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: new/esi
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install deps
+        run: npm ci --ignore-scripts
+      - name: Invite + grant OOO on esi-test
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.ESI_TEST_NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_URL: ${{ secrets.ESI_TEST_NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ESI_TEST_SUPABASE_SERVICE_ROLE_KEY }}
+          NEXT_PUBLIC_APP_URL: https://m7k9n2.tryesi.com
+          ESI_APP_URL: https://m7k9n2.tryesi.com
+        run: |
+          set -euo pipefail
+          test -n "${NEXT_PUBLIC_SUPABASE_URL}"
+          test -n "${SUPABASE_SERVICE_ROLE_KEY}"
+          node -e "console.log('target_host', new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).host)"
+          node scripts/invite-temp-engineer-once.mjs --email="${{ inputs.email }}" --name="${{ inputs.name }}"
+          node scripts/grant-temp-engineer-ooo-once.mjs --email="${{ inputs.email }}"
