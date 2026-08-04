@@ -51,7 +51,9 @@ export function AdminTempEngineers({ adminEmail }: { adminEmail: string }) {
     "GitHub, OOO models, and product documents as authorized by Esi.",
   );
   const [scopeNotes, setScopeNotes] = useState("");
-  const [compensation, setCompensation] = useState("Unpaid / volunteer assistance");
+  const [compensation, setCompensation] = useState(
+    "Unpaid / limited voluntary assistance",
+  );
   const [githubUsername, setGithubUsername] = useState("");
   const [lastSignUrl, setLastSignUrl] = useState<string | null>(null);
 
@@ -232,10 +234,11 @@ export function AdminTempEngineers({ adminEmail }: { adminEmail: string }) {
             />
           </label>
           <label>
-            Compensation
+            Engagement
             <input
               value={compensation}
               onChange={(e) => setCompensation(e.target.value)}
+              placeholder="Unpaid / limited voluntary assistance"
             />
           </label>
           <label>

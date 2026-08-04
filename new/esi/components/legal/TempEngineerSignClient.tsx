@@ -189,7 +189,7 @@ export function TempEngineerSignClient({ token, embedded = false }: Props) {
             </p>
           ) : null}
           {snap?.compensation_summary ? (
-            <p className="esi-head-lead-apply__hint">Compensation: {snap.compensation_summary}</p>
+            <p className="esi-head-lead-apply__hint">Engagement: {snap.compensation_summary}</p>
           ) : null}
         </>
       )}

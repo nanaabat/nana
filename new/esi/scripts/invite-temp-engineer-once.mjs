@@ -101,7 +101,7 @@ if (existing?.status === "invited") {
       agreement_sign_token: token,
       agreement_email_sent_at: now,
       systems_in_scope: systems,
-      compensation_summary: "Unpaid / volunteer assistance",
+      compensation_summary: "Unpaid / limited voluntary assistance",
       invited_by: "script:invite-temp-engineer-once",
       updated_at: now,
     })
@@ -124,7 +124,7 @@ if (existing?.status === "invited") {
       agreement_sign_token: token,
       agreement_email_sent_at: now,
       systems_in_scope: systems,
-      compensation_summary: "Unpaid / volunteer assistance",
+      compensation_summary: "Unpaid / limited voluntary assistance",
       invited_by: "script:invite-temp-engineer-once",
     })
     .select("*")
