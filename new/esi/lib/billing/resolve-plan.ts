@@ -18,6 +18,9 @@ export {
 
 /** Map stored / Stripe product key onto PlanSlug (vault/collab caps). */
 export function planSlugFromProduct(raw: string | null | undefined): PlanSlug {
+  const key = (raw ?? "").trim().toLowerCase();
+  // Complimentary temporary engineer OOO seat (no Admin OS).
+  if (key === "temp_engineer") return "beta";
   const individual = individualPlanFromStripeProduct(raw);
   if (individual === "pro") return "pro";
   if (individual === "pro-beta") return "beta";

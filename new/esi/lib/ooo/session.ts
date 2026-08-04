@@ -153,13 +153,17 @@ export async function buildOooSessionPayload(
   const { DEFAULT_ALL_MODEL_USAGE_LIMIT, DEFAULT_COMBO_USAGE_LIMIT } = await import(
     "@/lib/ooo/host-models"
   );
-  const plan = userId
+  const { hasTempEngineerOooGrant } = await import("@/lib/billing/grant-temp-engineer-ooo");
+  const isTempEngineerOoo = Boolean(email) && (await hasTempEngineerOooGrant(email));
+  const planRaw = userId
     ? await resolvePlanForUser(userId, email ?? null)
     : ("free" as const);
+  // Temp engineers with Legal OOO grant get Pro Beta model set even before seat row exists.
+  const plan = isTempEngineerOoo && planRaw === "free" ? ("beta" as const) : planRaw;
   const subRow = userId ? await fetchUserSubscription(userId) : null;
   const entitled_products = entitledProductsForSubscription(
     plan,
-    subRow?.product,
+    subRow?.product ?? (isTempEngineerOoo ? "temp_engineer" : null),
     resolveEntitledProducts(entitlements),
   );
   const local_products = opts?.localProducts ?? null;
@@ -187,6 +191,7 @@ export async function buildOooSessionPayload(
     subscription,
     hasCommitModule,
     isStaff,
+    isTempEngineerOoo,
   });
 
   const hostedCoreMissing = isHostedEsiDeployment() && !ooo_endpoint;

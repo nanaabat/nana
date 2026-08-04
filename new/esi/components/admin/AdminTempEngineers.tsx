@@ -364,8 +364,8 @@ export function AdminTempEngineers({ adminEmail }: { adminEmail: string }) {
                         }
                       >
                         {row.ooo_models_granted_at
-                          ? "Clear OOO models mark"
-                          : "Mark OOO models granted"}
+                          ? "Revoke OOO models access"
+                          : "Grant OOO models access"}
                       </button>
                       <button
                         type="button"
