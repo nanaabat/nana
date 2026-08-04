@@ -811,6 +811,28 @@ public class OooSelfTestCommand : Command
                 string.IsNullOrEmpty(unstampedPoolAttrs.GetUserString(OooObjectIdentity.UserKey)),
                 OooObjectIdentity.UserKey));
 
+            // File3dm byte hashes may drift across serialization/reopen. Shape recovery must compare
+            // Rhino geometry by value before emitting a false Recovered edit: Reshape record.
+            var hashDriftBox = new BoundingBox(
+                new Point3d(-1, -1, -1),
+                new Point3d(1, 1, 1));
+            using var hashDriftGeometry = Mesh.CreateFromBox(hashDriftBox, 1, 1, 1);
+            using var hashDriftSame = hashDriftGeometry?.DuplicateMesh();
+            using var hashDriftChanged = hashDriftGeometry?.DuplicateMesh();
+            hashDriftChanged?.Translate(0.25, 0, 0);
+            results.Add(("geometry hash drift: equal shape is not a reshape",
+                hashDriftGeometry is not null
+                && hashDriftSame is not null
+                && !CaptureService.IsShapeChange(
+                    "sha256:old", "sha256:new", hashDriftGeometry, hashDriftSame),
+                "different blob hashes + GeometryEquals"));
+            results.Add(("geometry hash drift: changed shape remains a reshape",
+                hashDriftGeometry is not null
+                && hashDriftChanged is not null
+                && CaptureService.IsShapeChange(
+                    "sha256:old", "sha256:new", hashDriftGeometry, hashDriftChanged),
+                "different blob hashes + changed geometry"));
+
             // CaptureMute must raise SuppressCapture + MaterialCaptureSuspended while held.
             var muteSession = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
             var beforeSuppress = muteSession.SuppressCapture;

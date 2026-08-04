@@ -277,8 +277,8 @@ public static class CaptureService
             MaterialCaptureService.CollectLayerChanges(doc, session, client, appearanceCandidates, materials, labels);
 
             // 5. In-place geometry reshapes (1D): Fillet, Offset, control-point edits — same GUID,
-            //    new shape. Flush ReshapeWatch plus any surviving pre-command objects whose identity-pose
-            //    hash changed (command-agnostic; works even when Rhino never named the command).
+            //    new shape. Trust Rhino's ReplaceRhinoObject signal; scanning every survivor makes
+            //    selection and other non-modeling commands compare volatile File3dm byte hashes.
             var modifies = new List<RecordBuilder.GeometryModifyPayload>();
             var reshapeCandidates = new HashSet<Guid>();
             var createdSet = new HashSet<Guid>(createdGuids);
@@ -304,30 +304,6 @@ public static class CaptureService
                     reshapeCandidates.Add(id);
                 }
                 session.ReshapeWatch.Clear();
-            }
-
-            if (session.PreCommandObjectIds is { } beforeIds
-                && !TreatAsDestructive(commandName, createdCount, removedCount, movedCount)
-                && !TreatAsSpawn(commandName, createdCount, removedCount, movedCount))
-            {
-                // Gumball/Move/Rotate: only objects Rhino flagged via ReshapeWatch can reshape.
-                // Scanning every survivor after Land was the BranchExplore bug — stale identity
-                // hashes looked like reshapes, Core land then rebuilt the wrong fork geometry.
-                var transformOnly = movedCount > 0
-                    && createdCount == 0
-                    && removedCount == 0
-                    && session.PendingTransformItems is { Length: > 0 };
-
-                if (!transformOnly)
-                {
-                    foreach (var id in beforeIds)
-                    {
-                        if (movedGuids.Contains(id) || removedGuids.Contains(id) || createdSet.Contains(id))
-                            continue;
-                        if (doc.Objects.FindId(id) is { IsDeleted: false })
-                            reshapeCandidates.Add(id);
-                    }
-                }
             }
 
             if (reshapeCandidates.Count > 0)
@@ -790,6 +766,44 @@ public static class CaptureService
     }
 
     /// <summary>
+    /// Decide whether two pool hashes represent a real shape change. File3dm blobs contain archive and
+    /// object metadata, so byte hashes can differ after reopen even when Rhino geometry is identical.
+    /// Pure geometry equality is authoritative when the previous pool geometry is available.
+    /// </summary>
+    internal static bool IsShapeChange(
+        string previousHash,
+        string currentHash,
+        GeometryBase? previousGeometry,
+        GeometryBase currentGeometry)
+    {
+        if (string.Equals(previousHash, currentHash, StringComparison.Ordinal)) return false;
+        if (previousGeometry is null || currentGeometry is null) return true;
+        return !GeometryBase.GeometryEquals(previousGeometry, currentGeometry);
+    }
+
+    /// <summary>
+    /// Resolve the prior content-addressed geometry for a semantic equality check. Capture runs on
+    /// Rhino's UI thread, so this is deliberately cache/local-only and never waits on Core.
+    /// </summary>
+    private static GeometryBase? LoadPreviousShape(
+        DocumentSession session,
+        string projectId,
+        string contentHash)
+    {
+        if (session.TryGetGenesisByHash(contentHash, out var cached))
+            return cached.Duplicate();
+
+        if (!LocalGeometryPool.TryGet(projectId, contentHash, out var bytes)
+            || !LocalGeometryPool.MatchesHash(bytes, contentHash)
+            || !RhinoGeometryBlob.TryDeserialize(bytes, out var geometry, out _)
+            || geometry is null)
+            return null;
+
+        session.CacheGenesisByHash(contentHash, geometry);
+        return geometry;
+    }
+
+    /// <summary>
     /// Seed the baseline geometry-shape fingerprint for a node and ensure its current shape blob is in the
     /// pool, so a later reshape can be detected AND the pre-reshape shape can still be rebuilt at old records.
     /// Best-effort; never blocks tracking.
@@ -865,6 +879,16 @@ public static class CaptureService
                 continue;
             }
             if (string.Equals(prev, hash, StringComparison.Ordinal)) continue; // moved/no-op, not reshaped
+
+            using (var previousGeometry = LoadPreviousShape(session, projectId, prev))
+            {
+                if (!IsShapeChange(prev, hash, previousGeometry, geo))
+                {
+                    OooLog.Debug(
+                        $"OOO: ignored File3dm hash drift for {node}; pure geometry is unchanged.");
+                    continue;
+                }
+            }
 
             CorePoolUpload.PutLocalAndUploadAsync(client, projectId, bytes);
             var box = geo.GetBoundingBox(true);
