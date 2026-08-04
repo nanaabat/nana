@@ -21,12 +21,15 @@ internal static class ObjectRegistry
         {
             session.SetGenesisSnapshot(guid, genesisGeo, TransformMatrix.Identity());
             session.SetObject(guid, nodeId, syncMatrix, firstSeenRecordId: firstSeenRecordId);
-            return;
+        }
+        else
+        {
+            genesisGeo.Transform(invSync);
+            session.SetGenesisSnapshot(guid, genesisGeo, TransformMatrix.Identity());
+            session.SetObject(guid, nodeId, syncMatrix, firstSeenRecordId: firstSeenRecordId);
         }
 
-        genesisGeo.Transform(invSync);
-        session.SetGenesisSnapshot(guid, genesisGeo, TransformMatrix.Identity());
-        session.SetObject(guid, nodeId, syncMatrix, firstSeenRecordId: firstSeenRecordId);
+        OooObjectIdentity.Stamp(obj.Document, session, obj, nodeId);
     }
 
     internal static void RegisterFromDocumentPose(
@@ -43,12 +46,15 @@ internal static class ObjectRegistry
         {
             session.SetGenesisSnapshot(guid, genesisGeo, TransformMatrix.Identity());
             session.SetObject(guid, nodeId, matrix, firstSeenRecordId: firstSeenRecordId);
-            return;
+        }
+        else
+        {
+            genesisGeo.Transform(inv);
+            session.SetGenesisSnapshot(guid, genesisGeo, TransformMatrix.Identity());
+            session.SetObject(guid, nodeId, matrix, firstSeenRecordId: firstSeenRecordId);
         }
 
-        genesisGeo.Transform(inv);
-        session.SetGenesisSnapshot(guid, genesisGeo, TransformMatrix.Identity());
-        session.SetObject(guid, nodeId, matrix, firstSeenRecordId: firstSeenRecordId);
+        OooObjectIdentity.Stamp(obj.Document, session, obj, nodeId);
     }
 
     internal static Dictionary<string, double[]> MatricesByNode(PullConfigurationResponse pull)

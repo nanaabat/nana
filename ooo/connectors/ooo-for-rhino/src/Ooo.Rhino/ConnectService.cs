@@ -481,7 +481,7 @@ public static class ConnectService
                 {
                     var repairedHead = TimelineRepair.SyncMissingCreatesToCore(
                         doc, session, plugin.Client,
-                        session.GenesisRecordId!, session.TimelineHead!);
+                        baselineRecord!, session.TimelineHead!);
                     if (repairedHead is not null)
                     {
                         session.TimelineHead = repairedHead;
