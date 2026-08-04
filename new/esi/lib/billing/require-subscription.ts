@@ -69,9 +69,17 @@ export function resolveOooAccess(params: {
   hasCommitModule: boolean;
   /** ESI_ADMIN_EMAILS / team admins unlock beta without Stripe. */
   isStaff?: boolean;
+  /**
+   * Temporary engineer with Legal “OOO models granted” (and usually a complimentary
+   * temp_engineer seat). Unlocks models without Admin OS.
+   */
+  isTempEngineerOoo?: boolean;
 }): { ready: boolean; block_reason?: AccessBlockReason } {
   // Staff / admins unlock Echo + models without Stripe or module quirks.
   if (params.isStaff) {
+    return { ready: true };
+  }
+  if (params.isTempEngineerOoo) {
     return { ready: true };
   }
   if (!params.hasCommitModule) {

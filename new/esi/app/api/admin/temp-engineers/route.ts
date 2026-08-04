@@ -145,7 +145,13 @@ export async function POST(request: Request) {
         message: result.detail ?? "Could not terminate",
       });
     }
-    return jsonOk(request, { ok: true, engineer: result.row });
+    const { revokeTempEngineerOooSeat } = await import("@/lib/billing/grant-temp-engineer-ooo");
+    const revoked = await revokeTempEngineerOooSeat(result.row.email);
+    return jsonOk(request, {
+      ok: true,
+      engineer: result.row,
+      ooo_seat_revoked: revoked.ok ? revoked.revoked : false,
+    });
   }
 
   if (action === "provision") {
@@ -165,7 +171,25 @@ export async function POST(request: Request) {
         message: result.detail ?? "Could not update provisioning",
       });
     }
-    return jsonOk(request, { ok: true, engineer: result.row });
+
+    let ooo_seat:
+      | { ok: true; userId: string; current_period_end: string }
+      | { ok: false; reason: string; detail?: string }
+      | { ok: true; revoked: boolean }
+      | null = null;
+
+    if (body.ooo_models_granted === true) {
+      const { grantTempEngineerOooSeat } = await import("@/lib/billing/grant-temp-engineer-ooo");
+      ooo_seat = await grantTempEngineerOooSeat({
+        email: result.row.email,
+        accessEndAt: result.row.access_end_at,
+      });
+    } else if (body.ooo_models_granted === false) {
+      const { revokeTempEngineerOooSeat } = await import("@/lib/billing/grant-temp-engineer-ooo");
+      ooo_seat = await revokeTempEngineerOooSeat(result.row.email);
+    }
+
+    return jsonOk(request, { ok: true, engineer: result.row, ooo_seat });
   }
 
   return jsonError(request, 400, {
