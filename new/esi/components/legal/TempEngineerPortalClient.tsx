@@ -132,8 +132,8 @@ export function TempEngineerPortalClient(props: TempEngineerPortalProps) {
       <section className="esi-admin__panel">
         <h2 className="esi-admin__panel-title">What you need access to</h2>
         <p className="esi-admin__panel-note">
-          Contract / NDA first (IP stays with Esi; no use or sale of what we show). Then OOO models,
-          GitHub, and documents as an admin grants them.
+          Contract / NDA first (Esi owns what we show and everything you write or contribute; no use
+          or sale). Then OOO models, GitHub, and documents as an admin grants them.
         </p>
         <ul className="esi-admin-finance__ladder" style={{ marginTop: "1rem" }}>
           {accessItems.map((item) => (
