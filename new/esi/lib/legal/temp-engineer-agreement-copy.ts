@@ -54,16 +54,18 @@ export function getTempEngineerAgreementSections(): TempEngineerAgreementSection
     },
     {
       id: "ip",
-      title: "4. Intellectual property (Company owns what you see and what you create)",
+      title: "4. Intellectual property (Company owns what you see, write, and contribute)",
       paragraphs: [
         `All intellectual property in ${COMPANY_DBA} products, software, OOO models, documents, designs, know-how, and related materials remains the exclusive property of ${COMPANY_LEGAL_NAME} and its licensors. Access does not transfer ownership to you.`,
         "You may not use, copy, modify, publish, license, sell, commercialize, or otherwise exploit anything Company shows you, or any derivative of it, for your own benefit or for anyone else, except as needed to perform the Services for Company during the access period.",
+        `Everything you write, code, design, document, suggest, review, commit, push, or otherwise contribute during this engagement (including pull requests, comments, configs, prompts, and feedback) is Work Product owned by ${COMPANY_LEGAL_NAME}.`,
       ],
       bullets: [
-        `You assign to ${COMPANY_LEGAL_NAME} all right, title, and interest in work product, inventions, code, scripts, documentation, fixes, ideas, feedback, and materials you create in connection with the Services or using Confidential Information ("Work Product"), including all IP rights in Work Product.`,
-        "To the extent eligible, Work Product is a work made for hire. If not, the assignment still applies.",
-        "You keep pre-existing IP developed before this engagement without use of Confidential Information. If you include it in Work Product, you grant Company a perpetual, royalty-free license to use it as part of Company products.",
-        "You will not file patents, trademarks, or other IP claims based on Confidential Information or Company materials.",
+        `You hereby irrevocably assign to ${COMPANY_LEGAL_NAME} all right, title, and interest worldwide in Work Product, including inventions, code, scripts, documentation, fixes, ideas, feedback, designs, and materials you create or contribute in connection with the Services or using Confidential Information, including all intellectual property rights in Work Product.`,
+        "To the extent eligible, Work Product is a work made for hire for Company under U.S. copyright law. If any Work Product is not a work made for hire, the assignment still applies.",
+        "You keep only pre-existing IP you developed before this engagement without use of Confidential Information. If you include it in Work Product, you grant Company a perpetual, irrevocable, worldwide, royalty-free, transferable, sublicensable license to use, modify, distribute, and commercialize it as part of Company products.",
+        "You will not claim ownership of, or file patents, trademarks, or other IP claims based on, Confidential Information, Company materials, or Work Product.",
+        "You may not reuse Work Product for yourself or others after the engagement ends.",
       ],
     },
     {

@@ -188,9 +188,9 @@ export function AdminTempEngineers({ adminEmail }: { adminEmail: string }) {
           <Link href={TEMP_ENGINEER_AGREEMENT.href} target="_blank" rel="noreferrer">
             {TEMP_ENGINEER_AGREEMENT.shortTitle}
           </Link>{" "}
-          (NDA + IP: Company owns what they see; no use or sale), then get OOO models / GitHub /
-          docs. They never get Admin OS. After they sign, download the agreement PDF here. Signed
-          in as {adminEmail}.
+          (NDA + IP: Company owns what they see and everything they write or contribute; no use or
+          sale), then get OOO models / GitHub / docs. They never get Admin OS. Download each signed
+          PDF or all signed agreements at once. Signed in as {adminEmail}.
         </p>
         <p className="esi-admin__panel-note">
           Engineer portal (non-admin): <Link href="/engineer">/engineer</Link>
@@ -278,15 +278,36 @@ export function AdminTempEngineers({ adminEmail }: { adminEmail: string }) {
         <h2 id="temp-eng-roster" className="esi-admin__panel-title">
           Roster &amp; signatures
         </h2>
-        <button
-          type="button"
-          className="esi-admin__btn"
-          onClick={() => void load()}
-          disabled={loading}
-          style={{ marginBottom: "0.75rem" }}
+        <div
+          style={{
+            marginBottom: "0.75rem",
+            display: "flex",
+            flexWrap: "wrap",
+            gap: "0.5rem",
+            alignItems: "center",
+          }}
         >
-          {loading ? "Loading…" : "Refresh"}
-        </button>
+          <button
+            type="button"
+            className="esi-admin__btn"
+            onClick={() => void load()}
+            disabled={loading}
+          >
+            {loading ? "Loading…" : "Refresh"}
+          </button>
+          <a
+            className="esi-admin__btn"
+            href="/api/admin/temp-engineers/agreements-pdf"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Download all signed agreements PDF
+          </a>
+        </div>
+        <p className="esi-admin__panel-note" style={{ marginBottom: "0.75rem" }}>
+          Per-person PDF anytime. &quot;Download all signed&quot; packs every engineer who has
+          submitted a signature into one file.
+        </p>
         {rows.length === 0 && !loading ? (
           <p className="esi-admin__panel-note">No temporary engineers yet.</p>
         ) : (
