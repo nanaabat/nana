@@ -146,7 +146,7 @@ export const ADMIN_CONSOLES: AdminConsoleDef[] = [
     id: "legal",
     path: "/admin/legal",
     label: "Legal",
-    blurb: "Agreements, acceptances, and invite-only contracts",
+    blurb: "Temp engineer agreements, beta contracts, and acceptances",
     capability: "beta_program",
     status: "live",
     category: "company",
