@@ -773,6 +773,9 @@ public class OooSelfTestCommand : Command
             results.Add(("id remap: FindLocalRecord reverse lookup",
                 IdRemapFindLocalSelfTest(),
                 "server id → local id"));
+            results.Add(("reconnect identity: reuse alive saved node",
+                OooObjectIdentity.SelfTestReconnectSelection(),
+                "saved stamp / legacy node must not mint a duplicate"));
             var localOnlyOk = LocalOnlyRecordSelfTest(out var localOnlyDetail);
             results.Add(("offline status: local-only only while journaled (not remapped, not orphan)",
                 localOnlyOk, localOnlyDetail));
@@ -801,6 +804,12 @@ public class OooSelfTestCommand : Command
             results.Add(("scrub layers: pool attrs use neutral LayerIndex 0",
                 poolAttrs.LayerIndex == 0,
                 $"LayerIndex={poolAttrs.LayerIndex}"));
+            var stampedPoolSource = new global::Rhino.DocObjects.ObjectAttributes();
+            stampedPoolSource.SetUserString(OooObjectIdentity.UserKey, "node_pool_selftest");
+            var unstampedPoolAttrs = AppearanceState.ForGeometryPool(stampedPoolSource);
+            results.Add(("reconnect identity: pool blobs exclude node stamp",
+                string.IsNullOrEmpty(unstampedPoolAttrs.GetUserString(OooObjectIdentity.UserKey)),
+                OooObjectIdentity.UserKey));
 
             // CaptureMute must raise SuppressCapture + MaterialCaptureSuspended while held.
             var muteSession = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
