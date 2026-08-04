@@ -160,6 +160,25 @@ internal static class OfflineGapGuards
             return;
         }
 
+        if (OfflineQueueStatus.LooksLikeMissingVaultGrant(error))
+        {
+            var nowTicks = DateTime.UtcNow.Ticks;
+            var last = Interlocked.Read(ref _authStuckWarnedUtcTicks);
+            if (last == 0 || new TimeSpan(nowTicks - last) >= TimeSpan.FromSeconds(45))
+            {
+                Interlocked.Exchange(ref _authStuckWarnedUtcTicks, nowTicks);
+                RhinoApp.WriteLine(
+                    "OOO: Core rejected writes for this vault (missing grant). "
+                    + "Run OooConnect to link + remint, then Retry sync.");
+            }
+            EsiPlatformClient.EmitFireAndForget("offline.vault_grant_missing", new Dictionary<string, object>
+            {
+                ["vault_id"] = vaultId,
+                ["error"] = Truncate(error, 120),
+            });
+            return;
+        }
+
         if (OfflineQueueStatus.LooksLikeAuthStuck(error))
         {
             // Debounce: timer flush used to spam the command line every few seconds.

@@ -118,13 +118,31 @@ public static class OfflineQueueStatus
     {
         if (string.IsNullOrWhiteSpace(error)) return false;
         var e = error!;
+        // Do not treat Core vault-grant 403 as Echo Setup / sign-in death.
+        // Missing mist grant is fixed by LinkVault + remint (OooConnect / flush).
+        if (LooksLikeMissingVaultGrant(e)) return false;
         return e.IndexOf("401", StringComparison.OrdinalIgnoreCase) >= 0
-               || e.IndexOf("403", StringComparison.OrdinalIgnoreCase) >= 0
                || e.IndexOf("unauthorized", StringComparison.OrdinalIgnoreCase) >= 0
-               || e.IndexOf("forbidden", StringComparison.OrdinalIgnoreCase) >= 0
                || e.IndexOf("refresh", StringComparison.OrdinalIgnoreCase) >= 0
                || e.IndexOf("not signed in", StringComparison.OrdinalIgnoreCase) >= 0
-               || e.IndexOf("Echo Setup", StringComparison.OrdinalIgnoreCase) >= 0;
+               || e.IndexOf("Echo Setup", StringComparison.OrdinalIgnoreCase) >= 0
+               || e.IndexOf("session expired", StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
+    /// <summary>
+    /// Hosted Core v2 rejected a vault write because the bearer lacks that vault in mist grants.
+    /// </summary>
+    public static bool LooksLikeMissingVaultGrant(string? error)
+    {
+        if (string.IsNullOrWhiteSpace(error)) return false;
+        var e = error!;
+        var forbidden = e.IndexOf("403", StringComparison.OrdinalIgnoreCase) >= 0
+                        || e.IndexOf("Forbidden", StringComparison.OrdinalIgnoreCase) >= 0;
+        if (!forbidden) return false;
+        return e.IndexOf("/records", StringComparison.OrdinalIgnoreCase) >= 0
+               || e.IndexOf("v1/projects", StringComparison.OrdinalIgnoreCase) >= 0
+               || e.IndexOf("mist", StringComparison.OrdinalIgnoreCase) >= 0
+               || e.IndexOf("grant", StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
     public static bool LooksLikeRevoked(string? error)
