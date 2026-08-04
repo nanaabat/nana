@@ -104,6 +104,11 @@ export function TempEngineerSignClient({ token, embedded = false }: Props) {
         return;
       }
       setDone(true);
+      if (embedded) {
+        window.setTimeout(() => {
+          window.location.assign("/engineer");
+        }, 600);
+      }
     } catch {
       setError("Network error signing");
     } finally {
@@ -196,10 +201,12 @@ export function TempEngineerSignClient({ token, embedded = false }: Props) {
           required
         />
         <span>
-          I accept the {TEMP_ENGINEER_AGREEMENT.shortTitle},{" "}
+          I accept the {TEMP_ENGINEER_AGREEMENT.shortTitle} (including NDA),{" "}
           <Link href="/legal/terms">Terms</Link>, and{" "}
-          <Link href="/legal/privacy">Privacy Policy</Link>. Work product I create for this
-          engagement belongs to Aba, Inc (Esi). <span className="esi-careers-field__req">*</span>
+          <Link href="/legal/privacy">Privacy Policy</Link>. Everything Company shows me, and all
+          work product I create for this engagement, belongs to Aba, Inc (Esi). I will not use, sell,
+          or commercialize that information.{" "}
+          <span className="esi-careers-field__req">*</span>
         </span>
       </label>
       {error ? (

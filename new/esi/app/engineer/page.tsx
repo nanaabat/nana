@@ -56,8 +56,8 @@ export default async function TempEngineerPortalPage() {
               {row.terminated_at
                 ? ` (${new Date(row.terminated_at).toLocaleDateString("en-US")})`
                 : ""}
-              . Contract, OOO models, GitHub, and document access should be revoked. This is not
-              Admin OS.
+              . Contract, OOO models, GitHub, and document access should be revoked. NDA and IP
+              terms still apply. This is not Admin OS.
             </p>
             {row.terminate_reason ? (
               <p className="esi-admin__panel-note">Reason: {row.terminate_reason}</p>
@@ -68,10 +68,6 @@ export default async function TempEngineerPortalPage() {
     );
   }
 
-  const signHref =
-    row.status === "invited" && row.agreement_sign_token
-      ? `${TEMP_ENGINEER_AGREEMENT.href}?token=${encodeURIComponent(row.agreement_sign_token)}#acceptance`
-      : TEMP_ENGINEER_AGREEMENT.href;
   const live = isTempEngineerAccessLive(row);
 
   return (
@@ -90,7 +86,7 @@ export default async function TempEngineerPortalPage() {
         docsAccessGranted={Boolean(row.docs_access_granted_at)}
         oooModelsGranted={Boolean(row.ooo_models_granted_at)}
         agreementHref={TEMP_ENGINEER_AGREEMENT.href}
-        signHref={signHref}
+        signToken={row.status === "invited" ? row.agreement_sign_token : null}
       />
     </CareersShell>
   );
