@@ -1,5 +1,6 @@
 import {
   getTempEngineerAgreementAcceptanceBlurb,
+  getTempEngineerAgreementAcceptanceTitle,
   getTempEngineerAgreementIntro,
   getTempEngineerAgreementSections,
 } from "@/lib/legal/temp-engineer-agreement-copy";
@@ -25,7 +26,7 @@ export function TempEngineerAgreementBody() {
         </section>
       ))}
       <section id="acceptance-copy">
-        <h2>9. Acceptance</h2>
+        <h2>{getTempEngineerAgreementAcceptanceTitle()}</h2>
         <p>{getTempEngineerAgreementAcceptanceBlurb()}</p>
       </section>
     </>
