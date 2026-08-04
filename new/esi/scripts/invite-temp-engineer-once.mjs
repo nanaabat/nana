@@ -67,8 +67,7 @@ const admin = createClient(url, serviceKey, {
 
 const token = crypto.randomUUID();
 const now = new Date().toISOString();
-const systems =
-  "GitHub repositories and internal product documents as authorized by Esi.";
+const systems = "GitHub, OOO models, and product documents as authorized by Esi.";
 
 const { data: existing, error: findErr } = await admin
   .from("temporary_engineer_access")
