@@ -35,6 +35,27 @@ internal static class GeometryLock
         if (Rule.IndexOf("EchoHistory.Clear", StringComparison.OrdinalIgnoreCase) < 0)
             return false;
         if (!EchoHistory.SelfTestApiPolicy()) return false;
+        var historicalLand = new DocumentSession
+        {
+            TimelineHead = "record_head",
+            LandedRecordId = "record_past",
+            HistoryPreviewActive = false,
+        };
+        if (ViewportAlreadyAtTip(historicalLand, "record_head")) return false;
+        historicalLand.LandedRecordId = null;
+        if (!ViewportAlreadyAtTip(historicalLand, "record_head")) return false;
+        if (LandService.ShouldSkipRebuild(
+                force: true,
+                lastLandSkipped: 0,
+                viewportAlreadyAtTip: true,
+                viewportShowsRecord: true))
+            return false;
+        if (!LandService.ShouldSkipRebuild(
+                force: false,
+                lastLandSkipped: 0,
+                viewportAlreadyAtTip: true,
+                viewportShowsRecord: true))
+            return false;
         return SealGeometryCache.SelfTestHardLockPolicy();
     }
 
@@ -48,8 +69,9 @@ internal static class GeometryLock
         if (!string.Equals(session.TimelineHead, recordId, StringComparison.Ordinal))
             return false;
 
-        if (session.HistoryPreviewActive
-            && !string.IsNullOrEmpty(session.LandedRecordId)
+        // A committed historical Land also sets HistoryPreviewActive=false. LandedRecordId is
+        // therefore the authoritative indication that Working is still on an older record.
+        if (!string.IsNullOrEmpty(session.LandedRecordId)
             && !string.Equals(session.LandedRecordId, session.TimelineHead, StringComparison.Ordinal))
             return false;
 
