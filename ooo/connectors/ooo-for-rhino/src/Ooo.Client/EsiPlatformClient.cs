@@ -369,13 +369,20 @@ public static class EsiPlatformClient
     {
         get
         {
-            if (!string.IsNullOrWhiteSpace(_cachedToken)) return _cachedToken;
+            // Prefer a non-expired disk token when the in-memory cache is stale.
+            // External Echo Setup / refresh can rewrite ~/.esi while Rhino is open.
+            if (!string.IsNullOrWhiteSpace(_cachedToken)
+                && !TokenExpiresWithin(_cachedToken!, TimeSpan.FromMinutes(1)))
+                return _cachedToken;
+
             var fromConfig = TryLoadConfig()?.AccessToken;
             if (!string.IsNullOrWhiteSpace(fromConfig))
             {
                 _cachedToken = fromConfig.Trim();
                 return _cachedToken;
             }
+            if (!string.IsNullOrWhiteSpace(_cachedToken))
+                return _cachedToken;
             var env = Environment.GetEnvironmentVariable("ESI_ACCESS_TOKEN")
                       ?? Environment.GetEnvironmentVariable("OOO_ESI_TOKEN");
             if (!string.IsNullOrWhiteSpace(env))

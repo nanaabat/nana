@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Ooo.Client;
 using Rhino;
@@ -21,6 +22,8 @@ internal static class OfflineGapGuards
     private static int _corruptAlerted;
     private static int _diskAlerted;
     private static int _cloudPathWarned;
+    private static int _authStuckWarned;
+    private static long _authStuckWarnedUtcTicks;
 
     public static async Task<bool> EnsurePoolCompleteForLandAsync(
         OooHttpClient client,
@@ -159,8 +162,17 @@ internal static class OfflineGapGuards
 
         if (OfflineQueueStatus.LooksLikeAuthStuck(error))
         {
-            RhinoApp.WriteLine(
-                "OOO: queue cannot flush - sign-in expired. Re-run Echo Setup from Esi -> /echo, then Retry sync.");
+            // Debounce: timer flush used to spam the command line every few seconds.
+            var nowTicks = DateTime.UtcNow.Ticks;
+            var last = Interlocked.Read(ref _authStuckWarnedUtcTicks);
+            if (last == 0 || new TimeSpan(nowTicks - last) >= TimeSpan.FromSeconds(45))
+            {
+                Interlocked.Exchange(ref _authStuckWarnedUtcTicks, nowTicks);
+                Interlocked.Exchange(ref _authStuckWarned, 1);
+                RhinoApp.WriteLine(
+                    "OOO: queue cannot flush - auth expired. Run OooConnect (or Retry sync), "
+                    + "or re-run Echo Setup from Esi -> /echo if that fails.");
+            }
             EsiPlatformClient.EmitFireAndForget("offline.auth_stuck", new Dictionary<string, object>
             {
                 ["vault_id"] = vaultId,
