@@ -45,12 +45,12 @@ export const TEMP_ENGINEER_AGREEMENT = {
   title: "Temporary Engineer Access, NDA, Confidentiality & IP Assignment Agreement",
   shortTitle: "Temp Engineer Agreement",
   meta: "Temporary access, NDA, no-sell restrictions, and IP assignment for outside engineers",
-  lastUpdated: "August 3, 2026",
-  version: "2026-08-03b",
+  lastUpdated: "August 4, 2026",
+  version: "2026-08-04",
   visibility: "invite_only" as const,
   emailSubject: "Esi: sign temporary engineer access agreement",
   summary:
-    "Temporary limited access for an outside engineer. Sign in, accept NDA, confidentiality, and IP assignment to Aba, Inc (Esi). You may not use or sell anything related to what we show you. No Admin OS access. Company may terminate access at any time.",
+    "Temporary limited access for an outside engineer. Sign in, accept NDA, confidentiality, and IP assignment to Aba, Inc (Esi). ESI owns what we show you and everything you write or contribute. You may not use or sell that information. No Admin OS access. Company may terminate access at any time.",
 } as const;
 
 export type BetaLegalDocId = "beta_agreement" | "head_lead_agreement";

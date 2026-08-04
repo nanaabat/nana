@@ -171,7 +171,10 @@ export function TempEngineerSignClient({ token, embedded = false }: Props) {
           <ul className="esi-head-lead__rules">
             <li>Temporary access only. Company may terminate at any time.</li>
             <li>No Admin OS access.</li>
-            <li>Confidentiality + IP assignment to Aba, Inc (Esi).</li>
+            <li>
+              Confidentiality + IP: Aba, Inc (Esi) owns what you see and everything you write or
+              contribute.
+            </li>
             {snap?.systems_in_scope ? <li>Systems: {snap.systems_in_scope}</li> : null}
             {snap?.access_end_at ? (
               <li>Access end: {formatWhen(snap.access_end_at)}</li>
@@ -203,9 +206,9 @@ export function TempEngineerSignClient({ token, embedded = false }: Props) {
         <span>
           I accept the {TEMP_ENGINEER_AGREEMENT.shortTitle} (including NDA),{" "}
           <Link href="/legal/terms">Terms</Link>, and{" "}
-          <Link href="/legal/privacy">Privacy Policy</Link>. Everything Company shows me, and all
-          work product I create for this engagement, belongs to Aba, Inc (Esi). I will not use, sell,
-          or commercialize that information.{" "}
+          <Link href="/legal/privacy">Privacy Policy</Link>. Everything Company shows me, and
+          everything I write or contribute for this engagement, belongs to Aba, Inc (Esi). I will
+          not use, sell, or commercialize that information.{" "}
           <span className="esi-careers-field__req">*</span>
         </span>
       </label>
