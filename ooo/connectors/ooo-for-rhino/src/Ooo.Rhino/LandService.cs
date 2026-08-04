@@ -307,6 +307,7 @@ public static class LandService
                         keptGuids.Add(placed);
                         if (doc.Objects.FindId(placed) is { IsDeleted: false } realizedInst)
                         {
+                            OooObjectIdentity.Stamp(doc, session, realizedInst, node);
                             var baseline = session.GetAppearanceBaseline(node) ?? AppearanceState.NeutralBaseline();
                             AppearanceState.ApplyAtRecord(
                                 doc, realizedInst, entity.Appearance.Properties, baseline, landMode: true);
@@ -351,6 +352,7 @@ public static class LandService
                     if (resultGuid != Guid.Empty
                         && doc.Objects.FindId(resultGuid) is { IsDeleted: false } realized)
                     {
+                        OooObjectIdentity.Stamp(doc, session, realized, node);
                         var baseline = session.GetAppearanceBaseline(node) ?? AppearanceState.NeutralBaseline();
                         AppearanceState.ApplyAtRecord(
                             doc, realized, entity.Appearance.Properties, baseline, landMode: true);

@@ -377,6 +377,21 @@ public static class AppearanceState
     public static ObjectAttributes ForGeometryPool(ObjectAttributes? source)
     {
         var attrs = source?.Duplicate() ?? new ObjectAttributes();
+        try
+        {
+            var keys = attrs.GetUserStrings()?.AllKeys ?? Array.Empty<string>();
+            foreach (var key in keys)
+            {
+                if (string.IsNullOrWhiteSpace(key)) continue;
+                if (key.StartsWith("ooo_", StringComparison.OrdinalIgnoreCase)
+                    || key.StartsWith("OOO", StringComparison.Ordinal))
+                    attrs.SetUserString(key, null);
+            }
+        }
+        catch
+        {
+            // best-effort; pool geometry must not depend on connector bookkeeping
+        }
         attrs.ObjectColor = System.Drawing.Color.FromArgb(255, 128, 128, 128);
         attrs.ColorSource = ObjectColorSource.ColorFromObject;
         attrs.MaterialIndex = -1;
