@@ -31,8 +31,8 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.ESI_TEST_NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_URL: ${{ secrets.ESI_TEST_NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ESI_TEST_SUPABASE_SERVICE_ROLE_KEY }}
-          NEXT_PUBLIC_APP_URL: https://m7k9n2.tryesi.com
-          ESI_APP_URL: https://m7k9n2.tryesi.com
+          NEXT_PUBLIC_APP_URL: https://esi-test.vercel.app
+          ESI_APP_URL: https://esi-test.vercel.app
         run: |
           set -euo pipefail
           test -n "${NEXT_PUBLIC_SUPABASE_URL}"
