@@ -53,8 +53,8 @@ jobs:
       - name: List migration files changed vs base
         working-directory: ${{ github.workspace }}
         env:
-          BASE: origin/${{ github.base_ref }}
+          BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          git fetch origin "${{ github.base_ref }}" --depth=1 || true
+          git cat-file -e "${BASE}^{commit}" 2>/dev/null || git fetch origin "$BASE"
           node new/esi/scripts/check-pending-supabase-migrations.mjs "$BASE"
           echo "::notice::If migrations are listed, apply them on the target Supabase project before merging/shipping."
