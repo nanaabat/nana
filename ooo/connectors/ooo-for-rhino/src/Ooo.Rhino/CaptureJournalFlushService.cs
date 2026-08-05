@@ -133,6 +133,28 @@ internal static class CaptureJournalFlushService
                         && s.AccessPaused))
                     continue;
 
+                // Hosted Core v2 only allows writes for vaults in mist grants.
+                // Link + remint here so flush matches OooConnect (avoids forever-403 queues).
+                if (EsiPlatformClient.IsConfigured)
+                {
+                    try
+                    {
+                        var title = DocumentSession.ConnectedSessions()
+                            .FirstOrDefault(s =>
+                                string.Equals(s.ProjectId, vaultId, StringComparison.Ordinal))
+                            ?.VaultDisplayTitle;
+                        await EsiPlatformClient.LinkVaultAsync(vaultId, title).ConfigureAwait(false);
+                        var remint = await EsiPlatformClient.EnsureConnectAllowedAsync()
+                            .ConfigureAwait(false);
+                        if (remint.Ok && !string.IsNullOrWhiteSpace(remint.CoreToken))
+                            client.SetBearerToken(remint.CoreToken);
+                    }
+                    catch
+                    {
+                        // Item submit still reports the real Core error.
+                    }
+                }
+
                 foreach (var item in CaptureJournal.PeekOrdered(vaultId))
                 {
                     try
@@ -143,7 +165,28 @@ internal static class CaptureJournalFlushService
                         // Pool completeness: push any local blobs referenced by the record first.
                         await UploadReferencedBlobsAsync(client, vaultId, payload).ConfigureAwait(false);
 
-                        var resp = await client.SubmitRecordAsync(vaultId, payload).ConfigureAwait(false);
+                        SubmitRecordResponse resp;
+                        try
+                        {
+                            resp = await client.SubmitRecordAsync(vaultId, payload).ConfigureAwait(false);
+                        }
+                        catch (Exception submitEx)
+                            when (OfflineQueueStatus.LooksLikeMissingVaultGrant(submitEx.Message)
+                                  && EsiPlatformClient.IsConfigured)
+                        {
+                            // One shot: link + remint, then retry this record.
+                            var title = DocumentSession.ConnectedSessions()
+                                .FirstOrDefault(s =>
+                                    string.Equals(s.ProjectId, vaultId, StringComparison.Ordinal))
+                                ?.VaultDisplayTitle;
+                            await EsiPlatformClient.LinkVaultAsync(vaultId, title).ConfigureAwait(false);
+                            var remint = await EsiPlatformClient.EnsureConnectAllowedAsync()
+                                .ConfigureAwait(false);
+                            if (!remint.Ok || string.IsNullOrWhiteSpace(remint.CoreToken))
+                                throw;
+                            client.SetBearerToken(remint.CoreToken);
+                            resp = await client.SubmitRecordAsync(vaultId, payload).ConfigureAwait(false);
+                        }
 
                         // ADR-006: Core may auto-create tl_concurrent_* when predecessor is stale.
                         // Solo Echo must never adopt that fork (Seal / modeling / Land are not BranchExplore).
