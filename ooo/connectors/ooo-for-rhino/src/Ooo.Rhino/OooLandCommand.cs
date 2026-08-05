@@ -62,7 +62,10 @@ public class OooLandCommand : Command
             }
         }
 
-        var result = LandService.ApplySpatial(doc, session, plugin.Client, recordId);
+        // OooLand is an explicit travel request. Do not let preview/session flags short-circuit
+        // the rebuild; every other explicit Land entry point already uses force: true.
+        var result = LandService.ApplySpatial(
+            doc, session, plugin.Client, recordId, force: true, previewOnly: false);
         if (!result.Ok)
         {
             RhinoApp.WriteLine($"OOO Land failed: {result.Error}");
