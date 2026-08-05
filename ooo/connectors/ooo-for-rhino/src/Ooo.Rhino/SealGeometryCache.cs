@@ -610,6 +610,28 @@ internal static class SealGeometryCache
     }
 
     /// <summary>
+    /// Leave the Echo stage before Land rebuilds Working. Warm cache objects remain available for
+    /// later previews, but none may stay visible beside the newly materialized Working geometry.
+    /// The full tagged-object sweep also covers an orphaned cache set whose active key was lost.
+    /// </summary>
+    internal static void PrepareForAbsoluteLand(RhinoDoc doc, DocumentSession session)
+    {
+        if (doc is null || session is null) return;
+        RestoreWorking(doc, session);
+
+        using (CaptureMute.Begin(session))
+        {
+            foreach (var obj in doc.Objects.GetObjectList(ObjectType.AnyObject).ToList())
+            {
+                if (obj.IsDeleted || !IsCacheObject(obj) || !obj.Attributes.Visible) continue;
+                var attrs = obj.Attributes.Duplicate();
+                attrs.Visible = false;
+                doc.Objects.ModifyAttributes(obj, attrs, quiet: true);
+            }
+        }
+    }
+
+    /// <summary>
     /// Drop Echo cache Guids from session tracking and point each node back at Working.
     /// </summary>
     private static void RemapSessionIdentityToWorking(RhinoDoc doc, DocumentSession session)

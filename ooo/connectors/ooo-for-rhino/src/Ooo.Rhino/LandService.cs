@@ -134,9 +134,11 @@ public static class LandService
         // HARD LOCK: Seal / tip highlight must never Purge+rebuild when the canvas already
         // shows this moment (wrong-direction geometry after Seal came from tip re-Land).
         // Still rebuild when the last Land skipped pool blobs (retry path).
-        if (session.LastLandSkipped == 0
-            && (GeometryLock.ViewportAlreadyAtTip(session, atRecordId)
-                || GeometryLock.ViewportShowsRecord(session, atRecordId)))
+        if (ShouldSkipRebuild(
+                force,
+                session.LastLandSkipped,
+                GeometryLock.ViewportAlreadyAtTip(session, atRecordId),
+                GeometryLock.ViewportShowsRecord(session, atRecordId)))
         {
             session.ViewingRecordId = atRecordId;
             if (GeometryLock.ViewportAlreadyAtTip(session, atRecordId))
@@ -255,6 +257,10 @@ public static class LandService
             landUsedUndoRecord = undo > 0;
             try
             {
+                // Land writes Echo back into Working. Exit preview first so a visible warm-cache
+                // object cannot survive the purge and overlap the newly materialized geometry.
+                SealGeometryCache.PrepareForAbsoluteLand(doc, session);
+
                 // Absolute rebuild: wipe the viewport and remap from Core — incremental Replace left orphans
                 // when jumping between history rows (Mirror → Trim showed wrong shapes).
                 // Trace ghosts survive: the pad stays on the desk while Looking (Phase C).
@@ -454,6 +460,13 @@ public static class LandService
             session.MaterialCaptureSuspended = false;
         }
     }
+
+    internal static bool ShouldSkipRebuild(
+        bool force,
+        int lastLandSkipped,
+        bool viewportAlreadyAtTip,
+        bool viewportShowsRecord) =>
+        !force && lastLandSkipped == 0 && (viewportAlreadyAtTip || viewportShowsRecord);
 
     private static Guid TryLandBlockInstance(
         RhinoDoc doc,
