@@ -63,8 +63,10 @@ public static class MaterialCaptureService
         if (doc is null) return;
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         if (session.SuppressCapture || session.MaterialCaptureSuspended) return;
-        if (!session.TryGetObject(e.ObjectId, out var st) || string.IsNullOrEmpty(st.NodeId)) return;
-        session.ReshapeWatch.Add(e.ObjectId);
+        var durableId = e.OldRhinoObject is GripObject grip ? grip.OwnerId : e.ObjectId;
+        if (durableId == Guid.Empty) return;
+        if (!session.TryGetObject(durableId, out var st) || string.IsNullOrEmpty(st.NodeId)) return;
+        session.ReshapeWatch.Add(durableId);
         if (session.CommandCaptureDepth > 0) return;
         ScheduleReconcile();
     }
@@ -77,7 +79,9 @@ public static class MaterialCaptureService
         // Seal/Moment scrub parks Working + restores layers via ModifyAttributes — never capture that.
         if (session.SuppressCapture || session.MaterialCaptureSuspended || session.HistoryPreviewActive)
             return;
-        if (e.RhinoObject is not null && SealGeometryCache.IsCacheObject(e.RhinoObject))
+        if (e.RhinoObject is not null
+            && (!CaptureService.IsDurableHistoryObject(e.RhinoObject)
+                || SealGeometryCache.IsCacheObject(e.RhinoObject)))
             return;
         // Selection toggles also raise this event with no real change — reconcile ignores no-ops.
         ScheduleReconcile();
