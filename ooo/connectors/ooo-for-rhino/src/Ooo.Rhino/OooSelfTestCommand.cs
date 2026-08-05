@@ -833,6 +833,21 @@ public class OooSelfTestCommand : Command
                     "sha256:old", "sha256:new", hashDriftGeometry, hashDriftChanged),
                 "different blob hashes + changed geometry"));
 
+            // PointsOn creates Rhino GripObject editing handles. They are not durable model objects;
+            // the owning curve/surface remains durable and receives the reshape after a grip move.
+            results.Add(("capture fidelity: control grips are transient",
+                !CaptureService.IsDurableHistoryObjectType(typeof(global::Rhino.DocObjects.GripObject)),
+                "GripObject excluded from timeline nodes"));
+            results.Add(("capture fidelity: owner geometry remains durable",
+                CaptureService.IsDurableHistoryObjectType(typeof(global::Rhino.DocObjects.CurveObject)),
+                "CurveObject retained for owner reshape"));
+            results.Add(("capture fidelity: reshape suppresses inferred move",
+                !CaptureService.ShouldInferObservedMove(hasPendingIntrinsicReshape: true),
+                "bbox drift from grip edit is not a spatial move"));
+            results.Add(("capture fidelity: ordinary move inference remains enabled",
+                CaptureService.ShouldInferObservedMove(hasPendingIntrinsicReshape: false),
+                "non-reshape transforms still use observed movement"));
+
             // CaptureMute must raise SuppressCapture + MaterialCaptureSuspended while held.
             var muteSession = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
             var beforeSuppress = muteSession.SuppressCapture;
