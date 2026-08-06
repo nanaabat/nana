@@ -54,10 +54,13 @@ internal static class TipCadUploadService
         string? label = null,
         string? preferSavedSheetPath = null)
     {
-        if (!EsiPlatformClient.IsConfigured)
+        if (!EsiPlatformClient.IsConfigured || OooRhinoPlugin.Instance.LocalDevOverrideActive)
         {
-            WriteLine("OOO: tip CAD skipped - Esi not configured (sign in / EchoSetup).");
-            SealChroniclePackage.ReportTipFailed("Esi not configured", recordId);
+            var reason = OooRhinoPlugin.Instance.LocalDevOverrideActive
+                ? "local Core override active"
+                : "Esi not configured";
+            WriteLine($"OOO: tip CAD skipped - {reason}.");
+            SealChroniclePackage.ReportTipFailed(reason, recordId);
             return;
         }
 

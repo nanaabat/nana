@@ -34,6 +34,20 @@ public class OooSelfTestCommand : Command
             return Result.Failure;
         }
 
+        if (!CoreEndpointPolicy.SelfTest())
+        {
+            RhinoApp.WriteLine("OOO self-test ERROR: Core endpoint policy checks failed.");
+            return Result.Failure;
+        }
+
+        if (!CoreEndpointPolicy.IsLoopback(client.BaseAddress.ToString()))
+        {
+            RhinoApp.WriteLine(
+                "OOO self-test: local Core required; hosted history was not touched. "
+                + "Set OOO_API=http://127.0.0.1:8080 before starting Rhino, then retry.");
+            return Result.Failure;
+        }
+
         PrintLearnedBehavior();
 
         var sandboxId = SandboxGuard.NewSandboxId();
