@@ -76,7 +76,8 @@ internal static class SelfLearnService
 
         foreach (var obj in doc.Objects.GetObjectList(ObjectType.AnyObject))
         {
-            if (obj.IsDeleted || obj.Geometry is null) continue;
+            if (obj.IsDeleted || obj.Geometry is null || !CaptureService.IsDurableHistoryObject(obj))
+                continue;
             if (SealGeometryCache.IsCacheObject(obj)) continue;
             if (!session.TryGetObject(obj.Id, out var st) || string.IsNullOrEmpty(st.NodeId)) continue;
 

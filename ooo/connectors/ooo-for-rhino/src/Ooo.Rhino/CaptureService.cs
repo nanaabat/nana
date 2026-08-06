@@ -72,6 +72,17 @@ public static class CaptureService
         return commandName.StartsWith("Ooo", StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// Rhino grips are transient editing handles owned by a durable curve, surface, or cage. They appear
+    /// in <see cref="ObjectType.AnyObject"/> while PointsOn is active, but must never become timeline nodes.
+    /// A moved grip is captured as a reshape of its owner instead (see <see cref="OnBeforeTransformObjects"/>).
+    /// </summary>
+    internal static bool IsDurableHistoryObject(RhinoObject? obj) =>
+        obj is not null && IsDurableHistoryObjectType(obj.GetType());
+
+    internal static bool IsDurableHistoryObjectType(Type? objectType) =>
+        objectType is not null && !typeof(GripObject).IsAssignableFrom(objectType);
+
     private static bool IsUndoLike(string? commandName) =>
         !string.IsNullOrWhiteSpace(commandName)
         && commandName.IndexOf("Undo", StringComparison.OrdinalIgnoreCase) >= 0;
@@ -147,7 +158,7 @@ public static class CaptureService
         var ids = new HashSet<Guid>();
         foreach (var obj in e.Document.Objects.GetObjectList(ObjectType.AnyObject))
         {
-            if (obj.IsDeleted) continue;
+            if (obj.IsDeleted || !IsDurableHistoryObject(obj)) continue;
             ids.Add(obj.Id);
         }
         session.PreCommandObjectIds = ids;
@@ -171,8 +182,18 @@ public static class CaptureService
         // The new duplicates are captured at EndCommand by the created-object diff (CollectCreatedObjects).
         if (e.ObjectsWillBeCopied) return;
 
+        // A grip move changes the intrinsic shape of its owner; it is not a spatial move of the grip.
+        // Queue the durable owner for the same hash/value comparison used by Fillet/Rebuild/etc.
+        foreach (var grip in e.Objects.OfType<GripObject>())
+        {
+            if (grip.OwnerId == Guid.Empty) continue;
+            if (!session.TryGetObject(grip.OwnerId, out var owner) || string.IsNullOrEmpty(owner.NodeId))
+                continue;
+            session.ReshapeWatch.Add(grip.OwnerId);
+        }
+
         var items = e.Objects
-            .Where(o => o is not null && !o.IsDeleted)
+            .Where(o => o is not null && !o.IsDeleted && IsDurableHistoryObject(o))
             .Select(o => (o!.Id, Label: o.Name ?? o.ShortDescription(false)))
             .ToArray();
         if (items.Length == 0) return;
@@ -183,7 +204,7 @@ public static class CaptureService
 
         foreach (var o in e.Objects)
         {
-            if (o is null || o.IsDeleted) continue;
+            if (o is null || o.IsDeleted || !IsDurableHistoryObject(o)) continue;
 
             if (!session.HasGenesisSnapshot(o.Id) && o.Geometry is not null)
                 session.EnsureGenesisSnapshot(o.Id, o.Geometry, TransformMatrix.Identity());
@@ -551,6 +572,12 @@ public static class CaptureService
     {
         foreach (var id in session.TrackedObjectIds.ToList())
         {
+            // A grip edit changes the owner's intrinsic geometry. Its bounding-box center can move
+            // even though the owner has not been spatially translated. ReshapeWatch is populated
+            // before this fallback scan and consumed later by CollectReshapes, so do not infer a
+            // second, false move for the same durable object.
+            if (!ShouldInferObservedMove(session.ReshapeWatch.Contains(id))) continue;
+
             var obj = doc.Objects.FindId(id);
             if (obj is null || obj.IsDeleted) continue;
             if (SealGeometryCache.IsCacheObject(obj)) continue;
@@ -568,6 +595,9 @@ public static class CaptureService
             movedGuids.Add(id);
         }
     }
+
+    internal static bool ShouldInferObservedMove(bool hasPendingIntrinsicReshape) =>
+        !hasPendingIntrinsicReshape;
 
     /// <summary>Existing objects transformed via BeforeTransformObjects (Move/Rotate/Scale, multi-select).</summary>
     private static void CollectPendingMoves(
@@ -643,7 +673,7 @@ public static class CaptureService
 
         foreach (var obj in doc.Objects.GetObjectList(ObjectType.AnyObject))
         {
-            if (obj.IsDeleted || obj.Geometry is null) continue;
+            if (obj.IsDeleted || obj.Geometry is null || !IsDurableHistoryObject(obj)) continue;
             // Echo warm/cache duplicates are not modeling births (were recorded as creates → Seal doubles).
             if (SealGeometryCache.IsCacheObject(obj)) continue;
 
@@ -1309,7 +1339,8 @@ public static class CaptureService
 
         foreach (var candidate in doc.Objects.GetObjectList(ObjectType.AnyObject))
         {
-            if (candidate.IsDeleted || candidate.Geometry is null) continue;
+            if (candidate.IsDeleted || candidate.Geometry is null || !IsDurableHistoryObject(candidate))
+                continue;
             if (SealGeometryCache.IsCacheObject(candidate)) continue;
             var stamp = OooObjectIdentity.Read(candidate);
             if (string.IsNullOrEmpty(stamp)) continue;
@@ -1318,7 +1349,7 @@ public static class CaptureService
 
         foreach (var obj in doc.Objects.GetObjectList(ObjectType.AnyObject))
         {
-            if (obj.IsDeleted || obj.Geometry is null) continue;
+            if (obj.IsDeleted || obj.Geometry is null || !IsDurableHistoryObject(obj)) continue;
             if (SealGeometryCache.IsCacheObject(obj)) continue;
 
             var guid = obj.Id;
@@ -1404,7 +1435,7 @@ public static class CaptureService
         var projectId = session.ProjectId!;
         foreach (var obj in doc.Objects.GetObjectList(ObjectType.AnyObject))
         {
-            if (obj.IsDeleted || obj.Geometry is null) continue;
+            if (obj.IsDeleted || obj.Geometry is null || !IsDurableHistoryObject(obj)) continue;
             if (session.IsTraceGhost(obj.Id)) continue;
             if (session.TryGetObject(obj.Id, out _)) continue;
 
