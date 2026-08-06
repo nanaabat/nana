@@ -62,7 +62,7 @@ export async function GET(request: Request) {
     if (format === "rhp") {
       // Always resolve via readRhinoPluginRhp (GitHub release first, bundle fallback).
       // Streaming the on-disk bundle skipped newer GitHub builds after version bumps.
-      const rhp = await readRhinoPluginRhp(version, platform);
+      const rhp = await readRhinoPluginRhp(version, platform, ECHO_SETUP_VERSION);
       if (!rhp) {
         return jsonError(request, 503, {
           code: "plugin_not_published",
@@ -84,7 +84,7 @@ export async function GET(request: Request) {
       });
     }
 
-    const upstream = await fetchRhinoPluginZip(version, platform);
+    const upstream = await fetchRhinoPluginZip(version, platform, ECHO_SETUP_VERSION);
     if (!upstream) {
       return jsonError(request, 503, {
         code: "plugin_not_published",

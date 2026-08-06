@@ -14,7 +14,7 @@ import {
   echoSetupFilenameMac,
   echoSetupVersionPayload,
 } from "@/lib/rhino/echo-setup-version";
-import { parseRhinoPlatformParam } from "@/lib/rhino/plugin-release";
+import { fetchRhinoPluginZip, parseRhinoPlatformParam } from "@/lib/rhino/plugin-release";
 import { resolveOooCoreEndpoint } from "@/lib/ooo/session";
 
 function buildSetupScript(
@@ -125,6 +125,19 @@ export async function GET(request: Request) {
     }
 
     if (download === "auto" || download === "cmd" || download === "command") {
+      const artifact = await fetchRhinoPluginZip(
+        rhinoVersion,
+        platform,
+        ECHO_SETUP_VERSION,
+      );
+      if (!artifact) {
+        return jsonError(request, 503, {
+          code: "plugin_release_pending",
+          message: `Echo v${ECHO_SETUP_VERSION} is still publishing. Wait a minute, then try the download again.`,
+          details: { version: ECHO_SETUP_VERSION, rhinoVersion, platform },
+        });
+      }
+
       if (platform === "mac") {
         const filename = echoSetupFilenameMac();
         return new Response(buildEchoSetupCommand(appUrl, token, refreshToken), {
