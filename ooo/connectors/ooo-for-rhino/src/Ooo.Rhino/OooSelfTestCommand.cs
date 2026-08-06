@@ -776,6 +776,9 @@ public class OooSelfTestCommand : Command
             results.Add(("reconnect identity: reuse alive saved node",
                 OooObjectIdentity.SelfTestReconnectSelection(),
                 "saved stamp / legacy node must not mint a duplicate"));
+            results.Add(("legacy vault repair: exact geometry + pose matching",
+                LegacyVaultRepair.SelfTestAnalyzer(),
+                "only an exact unclaimed twin is eligible"));
             var localOnlyOk = LocalOnlyRecordSelfTest(out var localOnlyDetail);
             results.Add(("offline status: local-only only while journaled (not remapped, not orphan)",
                 localOnlyOk, localOnlyDetail));
