@@ -81,6 +81,7 @@ internal static class CaptureJournalFlushService
             var plugin = OooRhinoPlugin.Instance;
             var client = plugin?.Client;
             if (client is null) return;
+            var localDevOverride = plugin?.LocalDevOverrideActive == true;
 
             var vaults = CaptureJournal.VaultIdsWithPending();
             EmitQueueDepth();
@@ -99,7 +100,7 @@ internal static class CaptureJournalFlushService
 
             // Remint hosted Core bearer before flush. Stale Core JWT looks like "sign-in expired"
             // even when ~/.esi access/refresh tokens are fine (Retry sync used to skip remint).
-            if (EsiPlatformClient.IsConfigured)
+            if (EsiPlatformClient.IsConfigured && !localDevOverride)
             {
                 try
                 {
@@ -291,7 +292,7 @@ internal static class CaptureJournalFlushService
                             HostTool = CadHostTool.Rhino,
                         };
                         var esiProjectId = EsiPlatformClient.ResolveEsiProjectId(vaultId, null) ?? "";
-                        if (EsiPlatformClient.IsConfigured)
+                        if (EsiPlatformClient.IsConfigured && !localDevOverride)
                         {
                             try
                             {
