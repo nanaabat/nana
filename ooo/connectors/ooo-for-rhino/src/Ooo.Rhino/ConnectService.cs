@@ -601,9 +601,12 @@ public static class ConnectService
                     + $" ({BranchService.ShortVaultId(projectId)}).");
                 if (esiLinkedForVault)
                 {
+                    var hostLabel = EsiPlatformClient.ActiveProfileId
+                        ?? EsiPlatformClient.AppUrl
+                        ?? "Esi";
                     OooLog.Info(
                         "OOO: this PC is on the same Chronicle vault. Seal / Save here syncs History "
-                        + "to tryesi and other machines that OooConnect the same vault.");
+                        + $"to {hostLabel} and other machines that OooConnect the same vault.");
                 }
                 OooLog.Debug(
                     $"OOO connected detail: {projectId} head={history.TimelineHead}"

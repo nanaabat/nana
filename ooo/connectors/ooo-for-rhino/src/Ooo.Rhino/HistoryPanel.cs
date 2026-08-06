@@ -370,6 +370,8 @@ public partial class HistoryPanel : Panel, IPanel
     private DateTime _lastHostModelAccountSync = DateTime.MinValue;
     /// <summary>Last Seal/Moment record id hover-previewed (skip repeat MouseMove work).</summary>
     private string? _hoverPreviewRecordId;
+    /// <summary>Local records projected into the open panel before the deferred Core reload.</summary>
+    private readonly HashSet<string> _optimisticMomentIds = new(StringComparer.Ordinal);
     /// <summary>Seals tab (default) vs Moments tab (full capture log).</summary>
     private enum HistoryTabKind { Seals, Moments }
 
@@ -1224,8 +1226,8 @@ public partial class HistoryPanel : Panel, IPanel
         UpdateHistoryTabChrome();
         RefreshHistory();
         _status.Text = tab == HistoryTabKind.Moments
-            ? "Moments · full capture log · hover to preview (~0s warm) · click to travel"
-            : "Seals · hover to preview (~0s warm) · click to travel · → Open moments";
+            ? "Moments · captured model states · ◆ marks a Moment named by a Seal · click to travel"
+            : "Seals · named Moments (no duplicate snapshot) · → Open moments · click to travel";
     }
 
     private void CloseSealOpen()
@@ -1236,7 +1238,7 @@ public partial class HistoryPanel : Panel, IPanel
         var session = DocumentSession.ForDocument(_docSerial);
         ResumeWorkingCapture(session);
         RefreshHistory();
-        _status.Text = "Seals · hover to preview (~0s warm) · click to travel · → Open moments";
+        _status.Text = "Seals · named Moments (no duplicate snapshot) · → Open moments · click to travel";
     }
 
     private void UpdateHistoryTabChrome()
@@ -1527,7 +1529,98 @@ public partial class HistoryPanel : Panel, IPanel
         ResumeWorkingCapture(session);
         session.ViewingRecordId = recordId;
         _status.Text =
-            $"Seal \"{name}\" - on Seals list. Geometry unchanged ({GeometryLock.Rule}).";
+            $"Seal \"{name}\" now names this Moment; no duplicate snapshot was created. "
+            + $"Geometry unchanged ({GeometryLock.Rule}).";
+    }
+
+    /// <summary>
+    /// Project a journaled capture into the visible list without waiting for the intentionally
+    /// deferred remote History reload. This is display-only; the journal/Core remain authoritative.
+    /// </summary>
+    internal void OnMomentCaptured(
+        string projectId,
+        string recordId,
+        string? label,
+        string? actor,
+        string timestamp)
+    {
+        var session = DocumentSession.ForDocument(_docSerial);
+        if (!string.Equals(session.ProjectId, projectId, StringComparison.Ordinal)) return;
+
+        if (_grid.DataStore is not IEnumerable<HistoryRow> store) return;
+        var rows = store.ToList();
+        if (rows.Any(r => string.Equals(r.RecordId, recordId, StringComparison.Ordinal))) return;
+        if (!_optimisticMomentIds.Add(recordId)) return;
+
+        var moment = new HistoryRow
+        {
+            RecordId = recordId,
+            Time = timestamp,
+            Label = string.IsNullOrWhiteSpace(label) ? recordId : label!,
+            Actor = actor ?? "rhino-user",
+            Kind = HistoryRowKind.Moment,
+        };
+
+        var showingFullMoments = _historyTab == HistoryTabKind.Moments;
+        var showingWorkingSpan = string.Equals(
+            _sealFocusTipId,
+            WorkingFocusKey,
+            StringComparison.Ordinal);
+        if (showingFullMoments || showingWorkingSpan)
+        {
+            rows.RemoveAll(r => string.IsNullOrEmpty(r.RecordId));
+            rows.Add(moment);
+            _suppressPreview = true;
+            try { _grid.DataStore = rows; }
+            finally { _suppressPreview = false; }
+            _status.Text = $"Moment captured: {moment.Label} · ready locally; cloud sync continues in background.";
+            return;
+        }
+
+        // On the top-level Seals list, expose new work immediately without inventing a Seal.
+        if (_historyTab == HistoryTabKind.Seals && string.IsNullOrEmpty(_sealFocusTipId))
+        {
+            var prior = rows.FirstOrDefault(r => r.Kind == HistoryRowKind.Working);
+            var count = prior is null ? 0 : WorkingMomentCount(prior.Label);
+            rows.RemoveAll(r => r.Kind == HistoryRowKind.Working);
+            rows.Add(new HistoryRow
+            {
+                RecordId = recordId,
+                Time = timestamp,
+                Label = count + 1 == 1
+                    ? "Working (1 unsealed moment)"
+                    : $"Working ({count + 1} unsealed moments)",
+                Actor = actor ?? "rhino-user",
+                Kind = HistoryRowKind.Working,
+            });
+            _suppressPreview = true;
+            try { _grid.DataStore = rows; }
+            finally { _suppressPreview = false; }
+            _status.Text = "New Moment captured locally · Seal names it; sync continues in background.";
+        }
+    }
+
+    internal static int WorkingMomentCount(string? label)
+    {
+        if (string.IsNullOrWhiteSpace(label)) return 0;
+        var match = System.Text.RegularExpressions.Regex.Match(
+            label!,
+            @"Working \((\d+) unsealed moment");
+        return match.Success && int.TryParse(match.Groups[1].Value, out var count)
+            ? count
+            : 0;
+    }
+
+    private void ReconcileOptimisticMoments(string projectId, HistoryResponse history)
+    {
+        if (_optimisticMomentIds.Count == 0) return;
+
+        var authoritativeIds = (history.Entries ?? Array.Empty<HistoryEntry>())
+            .Select(entry => entry.RecordId)
+            .ToHashSet(StringComparer.Ordinal);
+        _optimisticMomentIds.RemoveWhere(recordId =>
+            authoritativeIds.Contains(recordId)
+            || authoritativeIds.Contains(IdRemapStore.ResolveRecord(projectId, recordId)));
     }
 
     private void OnAutoSeal()
@@ -3481,6 +3574,7 @@ public partial class HistoryPanel : Panel, IPanel
                     session.TimelineHead = TimelineTip.MergeAfterRefresh(session.TimelineHead, history);
                     history = EchoSheetScope.FilterHistory(
                         session, history, RhinoDoc.FromRuntimeSerialNumber(_docSerial));
+                    ReconcileOptimisticMoments(session.ProjectId!, history);
                 }
                 catch
                 {
@@ -3582,6 +3676,7 @@ public partial class HistoryPanel : Panel, IPanel
             // Filter BEFORE tip merge so another sheet's tip cannot become Working / Land target.
             history = EchoSheetScope.FilterHistory(
                 session, history, RhinoDoc.FromRuntimeSerialNumber(_docSerial));
+            ReconcileOptimisticMoments(session.ProjectId!, history);
             // Never rewind tip after a just-submitted moment (that forced concurrent forks).
             session.TimelineHead = TimelineTip.MergeAfterRefresh(session.TimelineHead, history);
 
@@ -4633,6 +4728,30 @@ internal static class HistoryPanelHost
 
             foreach (var p in Panels.ToList())
                 p.OnSealCreated(recordId, name);
+        }
+
+        try
+        {
+            RhinoApp.InvokeOnUiThread(new Action(Apply));
+        }
+        catch
+        {
+            Apply();
+        }
+    }
+
+    /// <summary>Show a newly journaled Moment immediately; Core refresh stays deferred.</summary>
+    public static void NotifyMomentCaptured(
+        string projectId,
+        string recordId,
+        string? label,
+        string? actor,
+        string timestamp)
+    {
+        void Apply()
+        {
+            foreach (var p in Panels.ToList())
+                p.OnMomentCaptured(projectId, recordId, label, actor, timestamp);
         }
 
         try
