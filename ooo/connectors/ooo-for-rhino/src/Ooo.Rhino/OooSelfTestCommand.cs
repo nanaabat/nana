@@ -850,6 +850,12 @@ public class OooSelfTestCommand : Command
             results.Add(("capture fidelity: ordinary move inference remains enabled",
                 CaptureService.ShouldInferObservedMove(hasPendingIntrinsicReshape: false),
                 "non-reshape transforms still use observed movement"));
+            results.Add(("history UX: optimistic Working count parses singular",
+                HistoryPanel.WorkingMomentCount("Working (1 unsealed moment)") == 1,
+                "1 local Moment"));
+            results.Add(("history UX: optimistic Working count parses plural",
+                HistoryPanel.WorkingMomentCount("Working (12 unsealed moments)") == 12,
+                "12 local Moments"));
 
             // CaptureMute must raise SuppressCapture + MaterialCaptureSuspended while held.
             var muteSession = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
