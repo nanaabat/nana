@@ -38,7 +38,13 @@ public static class ConnectService
         if (!quiet)
             RhinoApp.WriteLine("OOO: connecting...");
 
-        if (!EsiPlatformClient.IsConfigured && !IsLocalDevBypass())
+        var oooApi = Environment.GetEnvironmentVariable("OOO_API");
+        var localDevBypass = CoreEndpointPolicy.AllowsLocalDevBypass(
+            oooApi,
+            EsiPlatformClient.IsConfigured);
+        var useHostedEsi = EsiPlatformClient.IsConfigured && !localDevBypass;
+
+        if (!useHostedEsi && !localDevBypass)
         {
             if (!quiet)
             {
@@ -49,7 +55,7 @@ public static class ConnectService
         }
 
         EsiPlatformClient.OooSessionResponse? esiSession = null;
-        if (EsiPlatformClient.IsConfigured)
+        if (useHostedEsi)
         {
             var gate = EsiPlatformClient.EnsureConnectAllowedAsync().GetAwaiter().GetResult();
             if (!gate.Ok)
@@ -66,7 +72,7 @@ public static class ConnectService
                     gate.OooEndpoint,
                     StringComparison.OrdinalIgnoreCase))
             {
-                plugin.ResetClient(gate.OooEndpoint);
+                plugin.ResetClient(gate.OooEndpoint!);
                 if (!quiet) RhinoApp.WriteLine($"OOO: using Esi Core endpoint → {gate.OooEndpoint}");
             }
 
@@ -302,6 +308,7 @@ public static class ConnectService
             // If this file already has a vault, prefer the Core URL stamped on the anchor when the
             // live Esi session points elsewhere - switching Cores is what made History look wiped.
             if (!string.IsNullOrWhiteSpace(doc.Path)
+                && !plugin.LocalDevOverrideActive
                 && VaultAnchor.TryLoad(doc.Path, out var reconnectAnchor)
                 && !string.IsNullOrWhiteSpace(reconnectAnchor.OooEndpoint)
                 && !string.IsNullOrWhiteSpace(reconnectAnchor.VaultId)
@@ -320,7 +327,7 @@ public static class ConnectService
                                 $"OOO: vault not on live Core ({liveEp}) - trying anchor Core {anchorEp} to keep History.");
                         }
                         plugin.ResetClient(anchorEp);
-                        if (EsiPlatformClient.IsConfigured && esiSession?.CoreToken is not null)
+                        if (useHostedEsi && esiSession?.CoreToken is not null)
                             plugin.Client.SetBearerToken(esiSession.CoreToken);
                     }
                 }
@@ -328,7 +335,7 @@ public static class ConnectService
 
             // Hosted Core v2 tokens only allow tl_main writes for vaults in mist grants.
             // Link + remint BEFORE bootstrap / genesis so a brand-new vault is not 403 Forbidden.
-            if (EsiPlatformClient.IsConfigured)
+            if (useHostedEsi)
             {
                 var earlyTitle = !string.IsNullOrWhiteSpace(session.VaultDisplayTitle)
                     ? session.VaultDisplayTitle!.Trim()
@@ -368,7 +375,7 @@ public static class ConnectService
 
             // Dual-laptop / Core wipe: if Esi still has this vault linked (Chronicle + tip CAD),
             // recreate the same Core shell so OooConnect / recover can rejoin History.
-            var esiLinkedForVault = EsiPlatformClient.IsConfigured
+            var esiLinkedForVault = useHostedEsi
                 && (!string.IsNullOrWhiteSpace(session.EsiProjectId)
                     || !string.IsNullOrWhiteSpace(
                         EsiPlatformClient.ResolveEsiProjectId(projectId)));
@@ -506,7 +513,7 @@ public static class ConnectService
 
             string? esiProjectUrl = Environment.GetEnvironmentVariable("ESI_PROJECT_URL");
             string? esiProjectId = null;
-            if (EsiPlatformClient.IsConfigured)
+            if (useHostedEsi)
             {
                 var linkTitle = !string.IsNullOrWhiteSpace(session.VaultDisplayTitle)
                     ? session.VaultDisplayTitle!.Trim()
@@ -539,56 +546,61 @@ public static class ConnectService
                 session.EsiProjectUrl = esiProjectUrl;
             }
 
-            esiProjectId = EsiPlatformClient.ResolveEsiProjectId(projectId, esiProjectId ?? session.EsiProjectId);
-            if (!string.IsNullOrWhiteSpace(esiProjectId))
+            if (useHostedEsi)
             {
-                session.EsiProjectId = esiProjectId;
-                if (string.IsNullOrWhiteSpace(session.EsiProjectUrl))
-                    session.EsiProjectUrl = EsiPlatformClient.ResolveEsiProjectUrl(projectId);
-
-                // Only push an intentional vault display title. Never stomp Desk/web names
-                // with the open .3dm filename stem (vault naming was finicky because of this).
-                if (!string.IsNullOrWhiteSpace(session.VaultDisplayTitle))
+                esiProjectId = EsiPlatformClient.ResolveEsiProjectId(
+                    projectId,
+                    esiProjectId ?? session.EsiProjectId);
+                if (!string.IsNullOrWhiteSpace(esiProjectId))
                 {
-                    var displayTitle = session.VaultDisplayTitle!.Trim();
-                    if (!displayTitle.Equals("Untitled vault", StringComparison.OrdinalIgnoreCase)
-                        && !displayTitle.Equals("rhino-session", StringComparison.OrdinalIgnoreCase))
-                        EsiPlatformClient.SyncVaultTitleFireAndForget(projectId, displayTitle);
+                    session.EsiProjectId = esiProjectId;
+                    if (string.IsNullOrWhiteSpace(session.EsiProjectUrl))
+                        session.EsiProjectUrl = EsiPlatformClient.ResolveEsiProjectUrl(projectId);
+
+                    // Only push an intentional vault display title. Never stomp Desk/web names
+                    // with the open .3dm filename stem (vault naming was finicky because of this).
+                    if (!string.IsNullOrWhiteSpace(session.VaultDisplayTitle))
+                    {
+                        var displayTitle = session.VaultDisplayTitle!.Trim();
+                        if (!displayTitle.Equals("Untitled vault", StringComparison.OrdinalIgnoreCase)
+                            && !displayTitle.Equals("rhino-session", StringComparison.OrdinalIgnoreCase))
+                            EsiPlatformClient.SyncVaultTitleFireAndForget(projectId, displayTitle);
+                    }
+                    var docTitle = !string.IsNullOrWhiteSpace(session.VaultDisplayTitle)
+                        ? session.VaultDisplayTitle!.Trim()
+                        : VaultTitleFromDocument(doc);
+
+                    var branchLabel = BranchService.ChronicleBranchLabel(projectId, session.TimelineId);
+                    EsiPlatformClient.SyncChronicleHistoryFireAndForget(
+                        esiProjectId,
+                        docTitle,
+                        history.Entries,
+                        branchLabel);
+
+                    if (!string.IsNullOrWhiteSpace(session.TimelineHead))
+                    {
+                        var headEntry = history.Entries.Length > 0
+                            ? history.Entries[history.Entries.Length - 1]
+                            : null;
+                        var headLabel = headEntry?.Label ?? "Connected";
+                        ViewportCaptureService.UploadForRecord(doc, session, session.TimelineHead, headLabel);
+
+                        // Always mirror tip CAD: saved sheet = disk read; Untitled = Idle Write3dm.
+                        var tipPath = ExistingSheetPath(doc.Path, session.ConnectedDocumentPath);
+                        TipCadUploadService.UploadTipCadFireAndForget(
+                            session,
+                            doc,
+                            session.SyncedRecordId ?? session.TimelineHead,
+                            VaultTitleFromDocument(doc),
+                            preferSavedSheetPath: tipPath);
+                    }
+
+                    OooLog.Debug($"OOO: viewport + title sync -> {esiProjectId}");
                 }
-                var docTitle = !string.IsNullOrWhiteSpace(session.VaultDisplayTitle)
-                    ? session.VaultDisplayTitle!.Trim()
-                    : VaultTitleFromDocument(doc);
-
-                var branchLabel = BranchService.ChronicleBranchLabel(projectId, session.TimelineId);
-                EsiPlatformClient.SyncChronicleHistoryFireAndForget(
-                    esiProjectId,
-                    docTitle,
-                    history.Entries,
-                    branchLabel);
-
-                if (!string.IsNullOrWhiteSpace(session.TimelineHead))
+                else if (!quiet)
                 {
-                    var headEntry = history.Entries.Length > 0
-                        ? history.Entries[history.Entries.Length - 1]
-                        : null;
-                    var headLabel = headEntry?.Label ?? "Connected";
-                    ViewportCaptureService.UploadForRecord(doc, session, session.TimelineHead, headLabel);
-
-                    // Always mirror tip CAD: saved sheet = disk read; Untitled = Idle Write3dm.
-                    var tipPath = ExistingSheetPath(doc.Path, session.ConnectedDocumentPath);
-                    TipCadUploadService.UploadTipCadFireAndForget(
-                        session,
-                        doc,
-                        session.SyncedRecordId ?? session.TimelineHead,
-                        VaultTitleFromDocument(doc),
-                        preferSavedSheetPath: tipPath);
+                    OooLog.Info("OOO: vault link missing. Re-download Echo Setup, then OooConnect.");
                 }
-
-                OooLog.Debug($"OOO: viewport + title sync -> {esiProjectId}");
-            }
-            else if (EsiPlatformClient.IsConfigured && !quiet)
-            {
-                OooLog.Info("OOO: vault link missing. Re-download Echo Setup, then OooConnect.");
             }
 
             WriteVaultAnchor(doc, plugin.Client, projectId, session, quiet, preserveSavedSync: true, esiProjectUrl);
@@ -1015,11 +1027,4 @@ public static class ConnectService
         return null;
     }
 
-    /// <summary>Local MVP: OOO_API on localhost without Esi config.json.</summary>
-    private static bool IsLocalDevBypass()
-    {
-        var oooApi = Environment.GetEnvironmentVariable("OOO_API") ?? "http://127.0.0.1:8080";
-        return oooApi.IndexOf("127.0.0.1", StringComparison.OrdinalIgnoreCase) >= 0
-            || oooApi.IndexOf("localhost", StringComparison.OrdinalIgnoreCase) >= 0;
-    }
 }
