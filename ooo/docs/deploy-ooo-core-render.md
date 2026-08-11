@@ -1,11 +1,11 @@
 # Deploy OOO Core on Render (primary host)
 
-**Primary** OOO Core URL for esi-test: `https://ooo-esi-test.onrender.com`  
-(Canonical: `new/esi/lib/config/ooo-hosts.ts`. Fly is secondary/manual; see [deploy-ooo-core-fly.md](deploy-ooo-core-fly.md).)
+**Primary** OOO Core URL for esi-test: `https://ooo-esi-test.tryesi.com` (AWS).  
+Render (`*.onrender.com`) is legacy/rollback. Canonical: `new/esi/lib/config/ooo-hosts.ts`.
 
-Prod / tryesi uses a **separate** service: `https://ooo-esi-main.onrender.com`.
+Prod / tryesi uses: `https://ooo-esi-main.tryesi.com`.
 
-Related: [deploy-ooo-core-fly.md](deploy-ooo-core-fly.md) · [esi-test-ooo-go-live.md](../../new/esi/docs/esi-test-ooo-go-live.md)
+Related: [deploy-ooo-core-aws.md](deploy-ooo-core-aws.md) · [deploy-ooo-core-fly.md](deploy-ooo-core-fly.md) · [esi-test-ooo-go-live.md](../../new/esi/docs/esi-test-ooo-go-live.md)
 
 ---
 

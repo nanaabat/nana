@@ -3,23 +3,23 @@
   "crons": [
     {
       "path": "/api/cron/issue-prompts",
-      "schedule": "5 * * * *"
+      "schedule": "5 14 * * *"
     },
     {
       "path": "/api/cron/meeting-reminders",
-      "schedule": "*/5 * * * *"
+      "schedule": "10 14 * * *"
     },
     {
       "path": "/api/cron/engagement-refresh",
-      "schedule": "20 * * * *"
+      "schedule": "20 14 * * *"
     },
     {
       "path": "/api/cron/ooo-core-health",
-      "schedule": "* * * * *"
+      "schedule": "0 15 * * *"
     },
     {
       "path": "/api/cron/desktop-auth-purge",
-      "schedule": "35 * * * *"
+      "schedule": "35 15 * * *"
     },
     {
       "path": "/api/cron/expire-complimentary",
