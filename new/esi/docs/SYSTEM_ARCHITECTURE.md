@@ -44,25 +44,26 @@ Hard rules:
 flowchart LR
   branch[Branch] --> pr[PR_CI]
   pr --> staging[Merge_staging_esi_test]
-  staging --> qa[QA_on_esi_test]
+  staging --> qa[QA_esi_test_staff_ring]
   qa --> main[Merge_main_p4x2q8]
-  main --> migrate[Prod_migrations_if_needed]
+  main --> betaQa[QA_p4x2q8_allowlist]
+  betaQa --> migrate[Prod_migrations_if_needed]
   migrate --> promote[GitHub_Promote_tryesi]
-  promote --> rings[Widen_feature_rings]
+  promote --> rings[Widen_rings_on_prod_DB]
 ```
 
 1. Branch from current `staging` (or `main` for docs-only / hotfixes that immediately merge back).
-2. Wrap new user-visible work in a **feature key** (default `staff` or `off` on prod).
+2. Wrap new user-visible work in a **feature key** (default `staff` or `off` on **prod** DB).
 3. **PR into `staging`**; CI must pass: typecheck, Vitest, migration filename hygiene ([`esi-pr-checks.yml`](../../../.github/workflows/esi-pr-checks.yml)). Lint may be advisory until flat-config is fixed.
-4. Merge → `staging` → QA on esi-test / m7k9n2.
-5. **PR `staging` → `main`** → verify on p4x2q8.
+4. Merge → `staging` → QA on esi-test / m7k9n2 with travel `on_test` and ring `staff` (test DB).
+5. **PR `staging` → `main`** → verify on p4x2q8; travel `on_beta`; keep prod ring tight (`staff` / `allowlist`).
 6. Apply **prod** Supabase migrations manually when required (promote requires confirmation).
 7. Release owner runs **Promote to tryesi.com**.
-8. Widen audience in Admin → Products (rings / geo / grants). No second promote unless code changed.
+8. Widen audience in Admin → Products on the **prod** DB (`allowlist` → `beta` → `public` / geo). No second promote unless code changed.
 
 **Hotfix on `main`:** merge `main` back into `staging` immediately so test does not drift (auto FF via `esi-sync-staging-from-main.yml` when safe).
 
-**Promote ≠ rings.** Promote moves the whole site build. Rings control who sees each feature on that build.
+**Promote moves the build; rings move the audience.** Both follow the same host stages — rings are not a skip path around esi-test.
 
 ### Ops To-do station
 
@@ -76,7 +77,7 @@ Dated stored todos sync to the calendar as `ops_block` bookings. Product stage w
 
 ---
 
-## Feature rings + Release Travel
+## Feature rings + Release Travel (tied to hosts)
 
 | Dimension | Values | Source |
 |-----------|--------|--------|
@@ -84,16 +85,19 @@ Dated stored todos sync to the calendar as `ops_block` bookings. Product stage w
 | Ring | `off` → `staff` → `allowlist` → `beta` → `public` | `feature_flags.default_ring` |
 | Email grants | named testers | `feature_flag_grants` |
 | Geo | ISO countries / continents | `feature_flags.countries` / `continents` (empty = worldwide) |
+| Host stage | `developer` → `admin-beta` → `production` | `lib/auth/release-stage.ts` + opaque hosts |
 
 Evaluation: enabled → ring → geo. Geo uses best-effort IP (`x-vercel-ip-country`); fine for gradual rollout, not legal geo-blocking.
 
 Server helper: `isFeatureEnabled(key, { email, country })` in `lib/features/flags.ts`.
 
-Admin: **Products** console: rings, grants, geo, and **Release Travel** stages:
+| Host stage | URL | Travel mark | Ring intent |
+|------------|-----|-------------|-------------|
+| developer | m7k9n2 / esi-test | `on_test` | `staff` (+ optional allowlist) on **test** DB |
+| admin-beta | p4x2q8 | `on_beta` | `staff` / `allowlist` on **prod** DB; host edge still admin-only |
+| production | tryesi.com | `on_prod` | after Promote, widen toward `beta` / `public` on **prod** DB |
 
-`started` → `on_test` (esi-test) → `on_beta` (p4x2q8) → `rings_configured` → `on_prod` (tryesi.com)
-
-Travel marks are operator signals in v1; they do not run Promote.
+Admin: **Products** console. Travel marks are operator signals in v1; they do not run Promote. Test and prod Supabase do not share flag rows — configure each DB for the host you are on.
 
 ---
 

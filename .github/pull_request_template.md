@@ -8,6 +8,7 @@
 - [ ] Target is correct: feature work → **`staging`**; release promote → **`main`** from `staging`
 - [ ] Will QA on **m7k9n2 / esi-test** before asking for `main`
 - [ ] Does **not** assume merge to `main` updates **tryesi.com** (Promote workflow only)
+- [ ] Feature ring / travel: mark `on_test` (or `on_beta`) on the correct DB; do not jump to prod `public` without host QA
 - [ ] Migrations: listed vs base; applied on the target Supabase project before ship
 - [ ] Hotfix on `main`: confirm `esi-sync-staging-from-main` can FF, or open sync PR
 
