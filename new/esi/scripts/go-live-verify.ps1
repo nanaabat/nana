@@ -1,10 +1,10 @@
 # Smoke-check esi-test OOO go-live (no secrets required).
 # Usage: .\scripts\go-live-verify.ps1
-#        .\scripts\go-live-verify.ps1 -CoreUrl https://ooo-esi-test.onrender.com
+#        .\scripts\go-live-verify.ps1 -CoreUrl https://ooo-esi-test.tryesi.com
 
 param(
   [string]$AppUrl = "https://esi-test.vercel.app",
-  [string]$CoreUrl = "https://ooo-esi-test.onrender.com"
+  [string]$CoreUrl = "https://ooo-esi-test.tryesi.com"
 )
 
 $ErrorActionPreference = "Continue"
@@ -100,7 +100,7 @@ try {
 
 Write-Host ""
 Write-Host "Manual checks:" -ForegroundColor Yellow
-Write-Host "  1. Vercel esi-test env: ESI_OOO_CORE_URL (Render), ESI_RHINO_*, ESI_REVIT_* release URLs"
+Write-Host "  1. Vercel esi-test env: ESI_OOO_CORE_URL (AWS ooo-esi-*.tryesi.com), ESI_RHINO_*, ESI_REVIT_* release URLs"
 Write-Host "  2. GitHub: ooo-core-render-deploy, ooo-rhino-plugin-release, ooo-revit-plugin-release"
 Write-Host "  3. Supabase test: run 20260618120000_ooo_connect.sql"
 Write-Host "  4. Releases: rhino-beta + revit-beta on GitHub"

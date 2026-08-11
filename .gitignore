@@ -23,3 +23,9 @@ hardware/**/backup
 
 .vercel
 .env*
+
+# AWS OOO bootstrap output (account ids / resource ids)
+ooo/aws/bootstrap-out.json
+ooo/aws/.auth-secrets.local
+ooo/aws/.auth-secrets.local.ps1
+ooo/aws/launch-out.json

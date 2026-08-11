@@ -1,14 +1,18 @@
 /**
  * Primary OOO Core hosts per ESI web tier.
- * Render is canonical; Fly (`*.fly.dev`) is legacy/alternate only.
+ * AWS (tryesi.com subdomains) is canonical; Render/Fly are legacy/rollback only.
  * Never cross-wire: test web → test Core, prod web → main Core.
  */
 
-export const OOO_TEST_CORE_HOST = "ooo-esi-test.onrender.com";
-export const OOO_MAIN_CORE_HOST = "ooo-esi-main.onrender.com";
+export const OOO_TEST_CORE_HOST = "ooo-esi-test.tryesi.com";
+export const OOO_MAIN_CORE_HOST = "ooo-esi-main.tryesi.com";
 
 export const OOO_TEST_CORE_URL = `https://${OOO_TEST_CORE_HOST}`;
 export const OOO_MAIN_CORE_URL = `https://${OOO_MAIN_CORE_HOST}`;
+
+/** Legacy Render hosts — keep warm briefly after cutover for rollback only. */
+export const OOO_TEST_CORE_RENDER_URL = "https://ooo-esi-test.onrender.com";
+export const OOO_MAIN_CORE_RENDER_URL = "https://ooo-esi-main.onrender.com";
 
 /** Legacy Fly host — do not use as default for new env sync. */
 export const OOO_TEST_CORE_FLY_URL = "https://ooo-esi-test.fly.dev";

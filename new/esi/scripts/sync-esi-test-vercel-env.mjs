@@ -3,8 +3,8 @@
  * Push esi-test production env vars to Vercel (from GitHub Actions secrets or local export).
  * Required for real auth + Rhino OOO sync without these, esi-test shows "Continue as demo".
  *
- * Primary OOO Core default: https://ooo-esi-test.onrender.com
- * (see new/esi/lib/config/ooo-hosts.ts — do not default to Fly).
+ * Primary OOO Core default: https://ooo-esi-test.tryesi.com
+ * (see new/esi/lib/config/ooo-hosts.ts — do not default to Render/Fly).
  */
 
 const PROJECT_ID = process.env.VERCEL_PROJECT_ID;
@@ -37,12 +37,12 @@ const DEFAULTS = {
   ESI_OOO_CORE_URL:
     process.env.ESI_TEST_OOO_CORE_URL?.trim() ||
     process.env.ESI_OOO_CORE_URL?.trim() ||
-    "https://ooo-esi-test.onrender.com",
+    "https://ooo-esi-test.tryesi.com",
   NEXT_PUBLIC_ESI_OOO_CORE_URL:
     process.env.ESI_TEST_OOO_CORE_URL?.trim() ||
     process.env.NEXT_PUBLIC_ESI_OOO_CORE_URL?.trim() ||
     process.env.ESI_OOO_CORE_URL?.trim() ||
-    "https://ooo-esi-test.onrender.com",
+    "https://ooo-esi-test.tryesi.com",
   ESI_RHINO_PLUGIN_RELEASE_BASE_URL:
     "https://github.com/nanaabat/nana/releases/download/rhino-beta/",
   ESI_BETA_REQUIRE_SUBSCRIPTION: "1",
