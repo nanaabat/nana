@@ -1,0 +1,50 @@
+# One-shot: mint admin session and verify tryesi.com ooo_endpoint → AWS Core.
+name: Verify signed-in OOO endpoint
+
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: "ESI web base URL"
+        required: false
+        default: "https://tryesi.com"
+        type: string
+      expected_ooo_endpoint:
+        description: "Expected ooo_endpoint"
+        required: false
+        default: "https://ooo-esi-main.tryesi.com"
+        type: string
+
+concurrency:
+  group: verify-signed-in-ooo-endpoint
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Sign in + check ooo_endpoint
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: new/esi
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: new/esi/package-lock.json
+
+      - name: Install deps
+        run: npm ci --omit=dev
+
+      - name: Mint session and verify
+        env:
+          BASE: ${{ inputs.base || 'https://tryesi.com' }}
+          EXPECTED_OOO_ENDPOINT: ${{ inputs.expected_ooo_endpoint || 'https://ooo-esi-main.tryesi.com' }}
+          SUPABASE_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ESI_MAIN_SUPABASE_SERVICE_ROLE_KEY }}
+          ESI_ADMIN_EMAILS: ${{ secrets.ESI_MAIN_ESI_ADMIN_EMAILS }}
+        run: node scripts/verify-signed-in-ooo-endpoint.mjs
