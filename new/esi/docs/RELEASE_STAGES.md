@@ -2,6 +2,8 @@
 
 Four URLs, three gates. **Public users only see tryesi.com after gate 3.**
 
+**Feature owners:** how one engineer ships one feature (deploy ≠ release, rings, DoD) → [`FEATURE_SHIPPING.md`](FEATURE_SHIPPING.md).
+
 Stage hosts are **opaque subdomains** (not `dev` / `beta` / `staging`) so they are not easy to guess. **Do not link these from the public site or marketing.** Share only with the team (password manager / internal doc).
 
 | Stage | URL | Git branch | Backends | Who |
