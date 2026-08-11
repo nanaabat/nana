@@ -47,7 +47,7 @@ if (-not $authSecret) {
 }
 
 $oooUrl = $env:ESI_TEST_OOO_CORE_URL
-if (-not $oooUrl) { $oooUrl = "https://ooo-esi-test.onrender.com" }
+if (-not $oooUrl) { $oooUrl = "https://ooo-esi-test.tryesi.com" }
 
 $env:VERCEL_ORG_ID = $orgId
 $env:VERCEL_PROJECT_ID = $meta.projectId
