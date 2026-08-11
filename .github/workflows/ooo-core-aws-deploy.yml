@@ -18,8 +18,8 @@ on:
       - "ooo/Dockerfile"
       - "ooo/.dockerignore"
       - "ooo/rust-toolchain.toml"
-      - ".github/workflows/ooo-core-aws-deploy.yml"
       - ".github/scripts/ooo-aws-ec2-pull-restart.sh"
+      # Intentionally omit this workflow file from paths so YAML-only edits do not deploy.
   workflow_dispatch:
     inputs:
       tier:
@@ -44,6 +44,12 @@ permissions:
 
 env:
   AWS_REGION: ${{ vars.AWS_REGION || 'us-east-2' }}
+  # Secrets cannot be referenced directly in if: — export first.
+  AWS_ROLE_TO_ASSUME: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+  OOO_AWS_TEST_INSTANCE_ID: ${{ secrets.OOO_AWS_TEST_INSTANCE_ID }}
+  OOO_AWS_MAIN_INSTANCE_ID: ${{ secrets.OOO_AWS_MAIN_INSTANCE_ID }}
 
 jobs:
   deploy:
@@ -57,8 +63,6 @@ jobs:
         env:
           REF: ${{ github.ref }}
           DISPATCH_TIER: ${{ github.event.inputs.tier || '' }}
-          TEST_INSTANCE: ${{ secrets.OOO_AWS_TEST_INSTANCE_ID }}
-          MAIN_INSTANCE: ${{ secrets.OOO_AWS_MAIN_INSTANCE_ID }}
         run: |
           if [ -n "$DISPATCH_TIER" ]; then TIER="$DISPATCH_TIER"
           elif [ "$REF" = "refs/heads/main" ]; then TIER=main
@@ -68,11 +72,11 @@ jobs:
           if [ "$TIER" = "main" ]; then
             echo "ecr_repo=ooo-esi-main" >> "$GITHUB_OUTPUT"
             echo "health_url=https://ooo-esi-main.tryesi.com/health" >> "$GITHUB_OUTPUT"
-            echo "instance_id=$MAIN_INSTANCE" >> "$GITHUB_OUTPUT"
+            echo "instance_id=${OOO_AWS_MAIN_INSTANCE_ID}" >> "$GITHUB_OUTPUT"
           else
             echo "ecr_repo=ooo-esi-test" >> "$GITHUB_OUTPUT"
             echo "health_url=https://ooo-esi-test.tryesi.com/health" >> "$GITHUB_OUTPUT"
-            echo "instance_id=$TEST_INSTANCE" >> "$GITHUB_OUTPUT"
+            echo "instance_id=${OOO_AWS_TEST_INSTANCE_ID}" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Require instance id secret
@@ -82,12 +86,12 @@ jobs:
           exit 1
 
       - name: Preflight test Core (before main)
-        if: ${{ steps.tier.outputs.tier == 'main' && github.event.inputs.skip_test_gate != 'true' }}
+        if: ${{ steps.tier.outputs.tier == 'main' && (github.event_name != 'workflow_dispatch' || github.event.inputs.skip_test_gate != 'true') }}
         run: |
           set -euo pipefail
           CODE=$(curl -sS -o /tmp/test-health.json -w "%{http_code}" --max-time 20 \
             https://ooo-esi-test.tryesi.com/health || true)
-          echo "ooo-esi-test /health → HTTP $CODE"
+          echo "ooo-esi-test /health HTTP $CODE"
           cat /tmp/test-health.json || true
           if [ "$CODE" != "200" ]; then
             echo "::error::ooo-esi-test unhealthy; refuse main AWS deploy"
@@ -96,19 +100,19 @@ jobs:
           node -e "const j=require('/tmp/test-health.json'); if(j.status!=='ok'||j.ha_profile!=='durable_single') process.exit(2)"
 
       - name: Configure AWS credentials (OIDC)
-        if: ${{ secrets.AWS_ROLE_TO_ASSUME != '' }}
+        if: ${{ env.AWS_ROLE_TO_ASSUME != '' }}
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          role-to-assume: ${{ env.AWS_ROLE_TO_ASSUME }}
           aws-region: ${{ env.AWS_REGION }}
           role-session-name: ooo-core-aws-deploy
 
       - name: Configure AWS credentials (access keys)
-        if: ${{ secrets.AWS_ROLE_TO_ASSUME == '' }}
+        if: ${{ env.AWS_ROLE_TO_ASSUME == '' }}
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-access-key-id: ${{ env.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ env.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Login to Amazon ECR
