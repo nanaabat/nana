@@ -11,12 +11,14 @@ Stage hosts are **opaque subdomains** (not `dev` / `beta` / `staging`) so they a
 | **3. Production** | [tryesi.com](https://tryesi.com) | `main` (promoted) | Production | Everyone |
 
 ```
-push staging  →  m7k9n2.tryesi.com / esi-test
-merge main    →  p4x2q8.tryesi.com  (+ auto FF staging when safe)
-promote workflow → tryesi.com  (blocked unless staging contains main)
+feature PR → staging  →  m7k9n2.tryesi.com / esi-test
+release PR staging → main  →  p4x2q8.tryesi.com  (+ auto FF staging when safe)
+Promote workflow → tryesi.com  (blocked unless staging contains main)
 ```
 
 Canonical host constants: `new/esi/lib/config/public-hosts.ts` (`ESI_DEV_PREVIEW_HOST`, `ESI_BETA_PREVIEW_HOST`).
+
+**Prefer PRs over direct pushes** to `staging` / `main`. Cutover or emergency direct pushes are allowed only when a PR would block recovery; sync `staging` afterward and prefer a follow-up PR note.
 
 ---
 
@@ -29,37 +31,92 @@ node scripts/setup-release-stages.mjs
 
 ---
 
-## Daily flow
+## Daily flow (PR-based)
 
 ### Gate 1 developer
 
-```bash
-git push origin staging
-```
-
-Test on **https://m7k9n2.tryesi.com** (or esi-test).
+1. Branch from current **`staging`**.
+2. Open a **PR into `staging`** (CI: `esi-pr-checks.yml`).
+3. Merge → GitHub Actions deploys **esi-test** / **m7k9n2.tryesi.com**.
+4. QA on **https://m7k9n2.tryesi.com** (or esi-test). Set travel `on_test`; dogfood at ring `staff` on **test** Supabase.
 
 ### Gate 2 admin preview
 
-```bash
-git merge staging → main && git push origin main
-```
-
-Sign in on **https://p4x2q8.tryesi.com** with an admin email.
+1. Open a **PR `staging` → `main`** (title often `chore(release): …`).
+2. Merge → deploy aliases **p4x2q8.tryesi.com** only (not tryesi.com).
+3. Sign in on **https://p4x2q8.tryesi.com** with an admin email. Travel `on_beta`; keep prod ring at `staff` / `allowlist`.
 
 ```bash
 npm run promote:check
+npm run release:train-check
 ```
+
+Push to `main` also runs **Sync staging from main** (fast-forward only) so esi-test does not drift behind hotfixes.
 
 ### Gate 3 production
 
 GitHub → **Promote to tryesi.com (production)** → Run workflow.
+
+After Promote: widen rings / geo / grants on **prod** Supabase (`allowlist` → `beta` → `public`). That is audience expansion on the promoted build, not a substitute for gates 1–3.
+
+Requires:
+
+- `prod_migrations_applied=true` (you applied prod Supabase migrations)
+- `staging` contains `main` (`release:train-check`)
+- Parity gate (esi-test vs p4x2q8)
+
+---
+
+## Gates cheat sheet
+
+| Gate | Trigger | Host updated | Must pass |
+|------|---------|--------------|-----------|
+| 1 | Merge PR → `staging` | m7k9n2 / esi-test | PR CI; esi-test migration gate when SQL changes |
+| 2 | Merge PR → `main` | p4x2q8 / esi-main | PR CI; env sync; parity vs esi-test |
+| 3 | Manual Promote workflow | tryesi.com + www | Migrations checkbox; staging contains main; parity; smoke |
+
+**Hobby / Vercel (team `esi-57eb`, stay on Hobby — do not assume Pro):**
+
+| Cap | Hobby (docs 2026) | Scope |
+|-----|-------------------|--------|
+| Deployments / day | **100** | `owner` (whole team, not per project) |
+| Concurrent builds | **1** | queue across projects |
+| Builds / hour | **100** | Hobby |
+| Cron jobs | up to 100 / project; **once per day** min interval | per project |
+| Fast data transfer | ~100 GB / month | plan usage |
+
+Sources: [Vercel Hobby plan](https://vercel.com/docs/plans/hobby), [Limits](https://vercel.com/docs/limits), [Cron usage](https://vercel.com/docs/cron-jobs/usage-and-pricing).
+
+**Burn per feature ship (typical):** 1× esi-test deploy (`staging` merge) + 1× esi-main deploy (`main` merge) ≈ **2 production CLI deploys**. Promote / attach-domains are **alias-only** (no new build). Each Git-integration preview on a PR push can add **extra** deployments — treat those as real budget burn. `fix-esi-main-ooo-core-env` is `workflow_dispatch` only (good). Desktop release does not consume Vercel deploy quota.
+
+**Realistic cadence on Hobby:** about **3–8 full train ships / day** if you batch and avoid preview spam; safer weekly target **10–20** feature ships with batched `staging` merges. Concurrent=1 means staging and main deploys serialize — do not expect parallel esi-test + esi-main builds.
+
+**Hobby author gate:** deploy workflows must not amend the checkout commit to a local-only SHA. Commits that ship via CI should be authored by an account that can deploy on the Vercel team.
+
+**Feature rings on this train:** see `feature-rings.mdc`. Host stage is the progressive test lane; Admin rings widen audience **on that host's DB** after the build is there — not instead of Promote.
+
+**Branch protection:** private repos need **GitHub Pro** (or public) for classic branch protection / rulesets. Until then, enforce the PR train by habit + this checklist. When Pro is available: require PRs + status checks on `staging` and `main` (see end of this doc).
 
 ---
 
 ## Retired hostnames
 
 `dev.tryesi.com` and `beta.tryesi.com` are deprecated remove their Vercel domain bindings and GoDaddy CNAMEs when convenient so old URLs stop working.
+
+---
+
+## When Pro is available: branch protection clicks
+
+GitHub → **Settings** → **Branches** (or **Rules** → **Rulesets**):
+
+For **`staging`** and **`main`**:
+
+- [ ] Require a pull request before merging
+- [ ] Require status checks: `lint · typecheck · test · migrations` (esi-pr-checks)
+- [ ] Do not allow bypassing for admins if you want hard enforcement
+- [ ] Restrict who can push (optional)
+
+Do **not** block the `esi-sync-staging-from-main` bot from fast-forwarding `staging` when it is a pure FF from `main` (allow GitHub Actions write, or leave sync as a required manual FF if protection blocks the token).
 
 ---
 
