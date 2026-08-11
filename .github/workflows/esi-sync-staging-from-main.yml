@@ -29,6 +29,7 @@ jobs:
           # Default GITHUB_TOKEN can push to staging within this repo.
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
           git fetch origin main staging
           MAIN=$(git rev-parse origin/main)
           STAGING=$(git rev-parse origin/staging)

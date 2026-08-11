@@ -10,7 +10,9 @@
 
 ## 1. Web (Next.js) shows on esi-test after deploy
 
-From the repo root (`new/esi` if that is your app root):
+**Preferred:** branch from `staging`, open a **PR into `staging`**, merge after CI. See [`RELEASE_STAGES.md`](RELEASE_STAGES.md).
+
+Emergency / solo cutover only:
 
 ```bash
 git checkout staging
@@ -19,9 +21,7 @@ git pull origin staging
 git push origin staging
 ```
 
-Vercel will build and deploy **`esi-test`** to **`https://esi-test.vercel.app`** when the push lands on `staging` (if Git integration is enabled).
-
-If you use **GitHub Actions** `esi-web-deploy-test-and-main.yml`, the same `staging` push triggers that workflow complete the TODO deploy step or rely on **Vercel Git** alone (don’t double-deploy unless intended).
+GitHub Actions **`esi-web-deploy-test.yml`** (and/or Vercel Git if enabled) deploys **`esi-test`** to **`https://esi-test.vercel.app`** / **m7k9n2** when `staging` updates.
 
 ## 2. Desktop (Windows) version + CI artifacts
 
@@ -76,10 +76,10 @@ TEST_ESI_WEB_BASE_URL=https://esi-test.vercel.app MAIN_ESI_WEB_BASE_URL=https://
 
 ## 3. One-liner checklist
 
-1. `git checkout staging && git pull`
-2. Commit web + version bumps with a clear message.
-3. `git push origin staging`
-4. Wait for Vercel deploy → open **`https://esi-test.vercel.app`**
+1. Branch from current `origin/staging`
+2. Commit web + version bumps with a clear message
+3. Open PR → `staging` (or emergency `git push origin staging`)
+4. Wait for deploy → open **m7k9n2** / **`https://esi-test.vercel.app`**
 5. Confirm **`/api/desktop/info`** if you configured `ESI_DESKTOP_RELEASE_BASE_URL`
 
 See also: `docs/esi-test-desktop-release.md`, `docs/esi-push-security-checklist.md`.

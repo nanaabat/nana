@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   deploy:
-    name: Deploy to tryesi.com (esi-main)
+    name: Deploy p4x2q8 / esi-main (not tryesi.com)
     runs-on: ubuntu-latest
     defaults:
       run:
