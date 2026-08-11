@@ -57,13 +57,38 @@ jobs:
           add_domain "$VERCEL_PROJECT_ID_ESI_TEST" "m7k9n2.tryesi.com"
           add_domain "$VERCEL_PROJECT_ID_ESI_MAIN" "p4x2q8.tryesi.com"
 
+          verify_domain() {
+            local project_id="$1"
+            local domain="$2"
+            echo "=== Verify ${domain} ==="
+            for i in 1 2 3 4 5 6; do
+              CODE=$(curl -sS -o /tmp/domain-verify.json -w "%{http_code}" -X POST \
+                -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+                "https://api.vercel.com/v9/projects/${project_id}/domains/${domain}/verify?teamId=${VERCEL_ORG_ID}" || true)
+              echo "verify HTTP ${CODE}"
+              cat /tmp/domain-verify.json || true
+              echo
+              if node -e "const j=require('/tmp/domain-verify.json'); process.exit(j.verified?0:1)" 2>/dev/null; then
+                echo "verified ${domain}"
+                return 0
+              fi
+              echo "waiting for DNS TXT… (${i}/6)"
+              sleep 10
+            done
+            echo "::error::Domain ${domain} still unverified — ensure GoDaddy TXT _vercel includes vc-domain-verify=${domain},…"
+            return 1
+          }
+
+          verify_domain "$VERCEL_PROJECT_ID_ESI_TEST" "m7k9n2.tryesi.com"
+
           TEST_URL=$(latest_prod "$VERCEL_PROJECT_ID_ESI_TEST")
           MAIN_URL=$(latest_prod "$VERCEL_PROJECT_ID_ESI_MAIN")
           echo "esi-test production: $TEST_URL"
           echo "esi-main production: $MAIN_URL"
 
           vercel alias set "$TEST_URL" m7k9n2.tryesi.com --token="$VERCEL_TOKEN" --scope="$VERCEL_ORG_ID"
-          vercel alias set "$MAIN_URL" p4x2q8.tryesi.com --token="$VERCEL_TOKEN" --scope="$VERCEL_ORG_ID"
+          vercel alias set "$MAIN_URL" p4x2q8.tryesi.com --token="$VERCEL_TOKEN" --scope="$VERCEL_ORG_ID" || \
+            echo "::warning::p4x2q8 alias skipped (already attached elsewhere is ok)"
 
           echo "=== Probe ==="
           for u in \
