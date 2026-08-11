@@ -16,6 +16,13 @@ public class OooRhinoPlugin : PlugIn
 
     public OooHttpClient? Client { get; private set; }
 
+    /// <summary>
+    /// True when this Rhino process explicitly requested a loopback Core through OOO_API.
+    /// A saved Esi profile remains intact, but hosted auth/watch services stay out of the
+    /// local development session.
+    /// </summary>
+    internal bool LocalDevOverrideActive { get; private set; }
+
     /// <summary>Point the Core client at a new endpoint (after Esi session gate).</summary>
     public void ResetClient(string baseUrl)
     {
@@ -30,19 +37,10 @@ public class OooRhinoPlugin : PlugIn
 
     protected override LoadReturnCode OnLoad(ref string errorMessage)
     {
-        // Prefer hosted Core from ~/.esi/config.json (Echo/ORWD Setup).
-        // Only honor OOO_API when it is an explicit non-localhost override (local Core dev).
         var fromEnv = Environment.GetEnvironmentVariable("OOO_API");
         var fromConfig = EsiPlatformClient.ConfiguredCoreEndpoint;
-        var envIsLocal =
-            !string.IsNullOrWhiteSpace(fromEnv)
-            && (fromEnv!.IndexOf("127.0.0.1", StringComparison.OrdinalIgnoreCase) >= 0
-                || fromEnv.IndexOf("localhost", StringComparison.OrdinalIgnoreCase) >= 0);
-        var baseUrl = !string.IsNullOrWhiteSpace(fromConfig) && (string.IsNullOrWhiteSpace(fromEnv) || envIsLocal)
-            ? fromConfig
-            : (fromEnv
-                ?? fromConfig
-                ?? "http://127.0.0.1:8080");
+        LocalDevOverrideActive = CoreEndpointPolicy.HasExplicitLocalOverride(fromEnv);
+        var baseUrl = CoreEndpointPolicy.ResolveInitialEndpoint(fromEnv, fromConfig);
         try
         {
             Client = new OooHttpClient(baseUrl);
@@ -81,7 +79,7 @@ public class OooRhinoPlugin : PlugIn
                 "OOO History",
                 System.Drawing.SystemIcons.Information,
                 PanelType.PerDoc);
-            if (EsiPlatformClient.IsConfigured)
+            if (EsiPlatformClient.IsConfigured && !LocalDevOverrideActive)
             {
                 var signedIn = !string.IsNullOrWhiteSpace(EsiPlatformClient.AccessToken);
                 var hasRefresh = EsiPlatformClient.HasRefreshToken;
@@ -97,15 +95,18 @@ public class OooRhinoPlugin : PlugIn
                 }
                 AccessRecheckService.Start();
                 HostModelLiveSyncService.Start();
-                CoreWatchService.Start();
                 EsiOutboxFlushService.Start();
-                CaptureJournalFlushService.Start();
-                AutoSealService.Start();
             }
             else
             {
-                OooLog.Info("OOO: install Echo Setup from Esi -> /echo to sync History.");
+                OooLog.Info(LocalDevOverrideActive
+                    ? $"OOO: local Core override active at {Client?.BaseAddress}; hosted Esi sync is paused."
+                    : "OOO: install Echo Setup from Esi -> /echo to sync History.");
             }
+            // Core capture services are required for both hosted and local development sessions.
+            CoreWatchService.Start();
+            CaptureJournalFlushService.Start();
+            AutoSealService.Start();
             OooLog.Debug(OooRhinoFeature.LandEnabled
                 ? "Mode: MVP 1B-1D (Land on)."
                 : "Mode: MVP 1A (Land off).");

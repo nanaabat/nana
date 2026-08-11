@@ -54,6 +54,14 @@ internal static class OfflineRecordSubmit
         if (string.IsNullOrWhiteSpace(sheetId))
             sheetId = EchoSheetScope.ResolveSheetId(doc: null, session);
         SheetMomentStore.Remember(projectId, recordId, sheetId);
+        // The durable record is already in the local journal. Reflect it in an open History
+        // panel immediately; the deferred Core reload remains the eventual reconciliation.
+        HistoryPanelHost.NotifyMomentCaptured(
+            projectId,
+            recordId,
+            label,
+            session.Actor,
+            DateTime.UtcNow.ToString("o"));
         EmitEnqueued(projectId, recordId, CoreWatchService.IsCoreDown ? "core_down_or_backlog" : "modeling_zero_lag");
         OooLog.Debug($"OOO: Queued locally - {OfflineQueueStatus.StatusLine(projectId)}");
         // Debounced flush - never start Core HTTP on every Extrude/Move EndCommand.

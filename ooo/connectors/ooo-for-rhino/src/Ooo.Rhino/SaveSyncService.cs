@@ -52,7 +52,9 @@ public static class SaveSyncService
             EnsureVaultHomeOnSave(doc, session, client);
             MaybeSyncVaultTitle(session, doc);
             // Same tip mirror as normal overwrite - first Save must unlock Chronicle Download.
-            if (EsiPlatformClient.IsConfigured && !string.IsNullOrEmpty(session.ProjectId))
+            if (EsiPlatformClient.IsConfigured
+                && !OooRhinoPlugin.Instance.LocalDevOverrideActive
+                && !string.IsNullOrEmpty(session.ProjectId))
             {
                 TipCadUploadService.UploadTipCadFireAndForget(
                     session,
@@ -75,7 +77,9 @@ public static class SaveSyncService
         Sync(doc, client, session);
         EnsureVaultHomeOnSave(doc, session, client);
         MaybeSyncVaultTitle(session, doc);
-        if (EsiPlatformClient.IsConfigured && !string.IsNullOrEmpty(session.ProjectId))
+        if (EsiPlatformClient.IsConfigured
+            && !OooRhinoPlugin.Instance.LocalDevOverrideActive
+            && !string.IsNullOrEmpty(session.ProjectId))
         {
             // Background only: read the .3dm Rhino just wrote. Never re-export (no lag).
             TipCadUploadService.UploadTipCadFireAndForget(
@@ -138,7 +142,9 @@ public static class SaveSyncService
 
     private static void MaybeSyncVaultTitle(DocumentSession session, RhinoDoc doc)
     {
-        if (!EsiPlatformClient.IsConfigured || string.IsNullOrEmpty(session.ProjectId))
+        if (!EsiPlatformClient.IsConfigured
+            || OooRhinoPlugin.Instance.LocalDevOverrideActive
+            || string.IsNullOrEmpty(session.ProjectId))
             return;
         // Sheet filename must never rename the vault. Only explicit display title
         // (Rename / New vault / vault.json label mirrored into VaultDisplayTitle).

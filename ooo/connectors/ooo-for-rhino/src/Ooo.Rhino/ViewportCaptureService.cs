@@ -38,7 +38,8 @@ public static class ViewportCaptureService
         string recordId,
         string? label)
     {
-        if (!EsiPlatformClient.IsConfigured) return;
+        if (!EsiPlatformClient.IsConfigured || OooRhinoPlugin.Instance.LocalDevOverrideActive)
+            return;
         if (string.IsNullOrWhiteSpace(recordId)) return;
         if (session.SuppressCapture) return;
 
