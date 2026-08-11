@@ -203,6 +203,7 @@ internal static class VaultReachability
 
         var plugin = OooRhinoPlugin.Instance;
         if (plugin is null) return false;
+        if (plugin.LocalDevOverrideActive) return false;
 
         RhinoApp.WriteLine(
             $"OOO: vault not on live Core ({liveEp}) - trying anchor Core {anchorEp} to keep History.");

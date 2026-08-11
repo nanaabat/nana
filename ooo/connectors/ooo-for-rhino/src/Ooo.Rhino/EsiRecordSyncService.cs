@@ -21,9 +21,11 @@ internal static class EsiRecordSyncService
         string[]? channels = null,
         string[]? affectedLayers = null)
     {
-        if (!EsiPlatformClient.IsConfigured)
+        if (!EsiPlatformClient.IsConfigured || OooRhinoPlugin.Instance.LocalDevOverrideActive)
         {
-            OooLog.Debug("OOO: Esi sync skipped - Echo not configured (install from Esi → /echo)");
+            OooLog.Debug(OooRhinoPlugin.Instance.LocalDevOverrideActive
+                ? "OOO: Esi sync skipped - local Core override active"
+                : "OOO: Esi sync skipped - Echo not configured (install from Esi → /echo)");
             return;
         }
 

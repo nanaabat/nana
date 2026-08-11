@@ -34,6 +34,20 @@ public class OooSelfTestCommand : Command
             return Result.Failure;
         }
 
+        if (!CoreEndpointPolicy.SelfTest())
+        {
+            RhinoApp.WriteLine("OOO self-test ERROR: Core endpoint policy checks failed.");
+            return Result.Failure;
+        }
+
+        if (!CoreEndpointPolicy.IsLoopback(client.BaseAddress.ToString()))
+        {
+            RhinoApp.WriteLine(
+                "OOO self-test: local Core required; hosted history was not touched. "
+                + "Set OOO_API=http://127.0.0.1:8080 before starting Rhino, then retry.");
+            return Result.Failure;
+        }
+
         PrintLearnedBehavior();
 
         var sandboxId = SandboxGuard.NewSandboxId();
@@ -776,6 +790,9 @@ public class OooSelfTestCommand : Command
             results.Add(("reconnect identity: reuse alive saved node",
                 OooObjectIdentity.SelfTestReconnectSelection(),
                 "saved stamp / legacy node must not mint a duplicate"));
+            results.Add(("legacy vault repair: exact geometry + pose matching",
+                LegacyVaultRepair.SelfTestAnalyzer(),
+                "only an exact unclaimed twin is eligible"));
             var localOnlyOk = LocalOnlyRecordSelfTest(out var localOnlyDetail);
             results.Add(("offline status: local-only only while journaled (not remapped, not orphan)",
                 localOnlyOk, localOnlyDetail));
@@ -847,6 +864,12 @@ public class OooSelfTestCommand : Command
             results.Add(("capture fidelity: ordinary move inference remains enabled",
                 CaptureService.ShouldInferObservedMove(hasPendingIntrinsicReshape: false),
                 "non-reshape transforms still use observed movement"));
+            results.Add(("history UX: optimistic Working count parses singular",
+                HistoryPanel.WorkingMomentCount("Working (1 unsealed moment)") == 1,
+                "1 local Moment"));
+            results.Add(("history UX: optimistic Working count parses plural",
+                HistoryPanel.WorkingMomentCount("Working (12 unsealed moments)") == 12,
+                "12 local Moments"));
 
             // CaptureMute must raise SuppressCapture + MaterialCaptureSuspended while held.
             var muteSession = DocumentSession.ForDocument(doc.RuntimeSerialNumber);

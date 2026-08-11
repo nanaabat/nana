@@ -73,7 +73,9 @@ public static class CoreWatchService
                 }
 
                 // Page ESI team once per outage (deduped server-side). Never alarm the CAD user.
-                if (Interlocked.Exchange(ref _reportedDown, 1) == 0)
+                if (EsiPlatformClient.IsConfigured
+                    && !plugin.LocalDevOverrideActive
+                    && Interlocked.Exchange(ref _reportedDown, 1) == 0)
                 {
                     EsiPlatformClient.ReportCoreHealthFireAndForget(
                         "down",
@@ -108,29 +110,36 @@ public static class CoreWatchService
             if (wasDown || Interlocked.Exchange(ref _reportedDown, 0) == 1)
             {
                 SetInterval(HealthyInterval);
-                EsiPlatformClient.ReportCoreHealthFireAndForget("up", endpoint, "rhino_health_poll");
-                EsiPlatformClient.EmitFireAndForget("core.recovered", new System.Collections.Generic.Dictionary<string, object>
+                if (EsiPlatformClient.IsConfigured && !plugin.LocalDevOverrideActive)
                 {
-                    ["endpoint"] = endpoint,
-                });
+                    EsiPlatformClient.ReportCoreHealthFireAndForget("up", endpoint, "rhino_health_poll");
+                    EsiPlatformClient.EmitFireAndForget("core.recovered", new System.Collections.Generic.Dictionary<string, object>
+                    {
+                        ["endpoint"] = endpoint,
+                    });
+                }
 
                 // Refresh Core bearer so capture resumes without OooConnect.
-                try
+                if (EsiPlatformClient.IsConfigured && !plugin.LocalDevOverrideActive)
                 {
-                    var gate = EsiPlatformClient.EnsureConnectAllowedAsync().GetAwaiter().GetResult();
-                    if (gate.Ok)
-                        plugin.Client.SetBearerToken(gate.CoreToken);
-                }
-                catch
-                {
-                    // resume capture even if token refresh soft-fails; next AccessRecheck will retry
+                    try
+                    {
+                        var gate = EsiPlatformClient.EnsureConnectAllowedAsync().GetAwaiter().GetResult();
+                        if (gate.Ok)
+                            plugin.Client.SetBearerToken(gate.CoreToken);
+                    }
+                    catch
+                    {
+                        // Resume capture even if token refresh soft-fails; AccessRecheck will retry.
+                    }
                 }
 
                 DocumentSession.ClearAccessPause();
                 HistoryPanelHost.RefreshAll();
                 OooLog.Debug($"OOO: Core recovered at {endpoint}.");
                 CaptureJournalFlushService.RequestFlush("core_recovered");
-                EsiOutboxFlushService.RequestFlush("core_recovered");
+                if (!plugin.LocalDevOverrideActive)
+                    EsiOutboxFlushService.RequestFlush("core_recovered");
             }
         }
         catch

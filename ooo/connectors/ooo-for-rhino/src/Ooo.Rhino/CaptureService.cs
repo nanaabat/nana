@@ -290,8 +290,10 @@ public static class CaptureService
             //    timeline material channel (MVP 1C).
             var materials = new List<RecordBuilder.MaterialChangePayload>();
             var client = OooRhinoPlugin.Instance.Client!;
+            // Created objects already contribute a geometry label; initial
+            // appearance is another payload channel for the same objects.
             MaterialCaptureService.CollectInitialAppearanceForCreates(
-                doc, session, client, creates, createdGuids, materials, labels);
+                doc, session, client, creates, createdGuids, materials);
             var appearanceCandidates = session.TrackedObjectIds.ToList();
             MaterialCaptureService.CollectAppearanceChanges(doc, session, appearanceCandidates, materials, labels);
             MaterialCaptureService.CollectRenderMaterialChanges(doc, session, client, appearanceCandidates, materials, labels);

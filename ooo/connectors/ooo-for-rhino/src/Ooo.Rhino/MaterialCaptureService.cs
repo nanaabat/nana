@@ -224,8 +224,7 @@ public static class MaterialCaptureService
         OooHttpClient client,
         IReadOnlyList<RecordBuilder.SpatialCreatePayload> creates,
         IReadOnlyList<Guid> createdGuids,
-        List<RecordBuilder.MaterialChangePayload> materials,
-        List<string> labels)
+        List<RecordBuilder.MaterialChangePayload> materials)
     {
         if (creates.Count == 0 || createdGuids.Count == 0) return;
         var projectId = session.ProjectId!;
@@ -245,13 +244,9 @@ public static class MaterialCaptureService
             // (PreAppearanceBaseline includes that layer, so Diff would otherwise skip it).
             baseline.Remove(AppearanceState.Layer);
             var now = AppearanceState.Snapshot(obj);
-            var emitted = false;
 
             foreach (var change in AppearanceState.Diff(node, baseline, now))
-            {
                 materials.Add(change);
-                emitted = true;
-            }
 
             var fingerprint = MaterialAsset.Fingerprint(obj);
             if (fingerprint != 0)
@@ -267,13 +262,9 @@ public static class MaterialCaptureService
                         materials.Add(new RecordBuilder.MaterialChangePayload(node, "material", "null", newJson));
                         session.SetMaterialFingerprint(node, fingerprint);
                         session.SetMaterialJson(node, newJson);
-                        emitted = true;
                     }
                 }
             }
-
-            if (emitted)
-                labels.Add(obj.Name is { Length: > 0 } n ? n : "object");
 
             session.SetAppearanceSnapshot(node, now);
             session.EnsureAppearanceBaseline(node, baseline);
