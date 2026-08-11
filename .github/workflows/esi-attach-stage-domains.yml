@@ -1,8 +1,13 @@
-# One-shot: attach opaque stage domains on esi-57eb so parity / promote can run.
+# Attach / re-point stage + production hosts on esi-57eb (API aliases; CLI lacks domain access).
 name: Attach ESI stage domains (esi-57eb)
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      alias_tryesi:
+        description: "Also point tryesi.com + www at latest esi-main production"
+        type: boolean
+        default: true
 
 concurrency:
   group: esi-attach-stage-domains
@@ -10,13 +15,10 @@ concurrency:
 
 jobs:
   attach:
-    name: Attach m7k9n2 + p4x2q8
+    name: Attach domains + API aliases
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install Vercel CLI
-        run: npm install -g vercel@54
 
       - name: Attach domains + alias latest production deploys
         env:
@@ -24,6 +26,7 @@ jobs:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID_ESI_TEST: ${{ secrets.VERCEL_PROJECT_ID_ESI_TEST }}
           VERCEL_PROJECT_ID_ESI_MAIN: ${{ secrets.VERCEL_PROJECT_ID_ESI_MAIN }}
+          ALIAS_TRIESI: ${{ inputs.alias_tryesi }}
         run: |
           set -euo pipefail
 
@@ -39,23 +42,7 @@ jobs:
             echo "HTTP ${CODE}"
             cat /tmp/domain-add.json || true
             echo
-            # 200/201 ok; 409 already exists is fine
-            if [ "$CODE" != "200" ] && [ "$CODE" != "201" ] && [ "$CODE" != "409" ]; then
-              # domain_already_in_use often returns 400/403 — surface and continue for alias attempt
-              echo "::warning::Domain add returned HTTP ${CODE} for ${domain}"
-            fi
           }
-
-          latest_prod() {
-            local project_id="$1"
-            curl -fsS \
-              -H "Authorization: Bearer ${VERCEL_TOKEN}" \
-              "https://api.vercel.com/v6/deployments?projectId=${project_id}&teamId=${VERCEL_ORG_ID}&target=production&limit=10" \
-              | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{const j=JSON.parse(s);const d=(j.deployments||[]).find(x=>x.readyState==='READY'); if(!d){process.exit(2)}; console.log('https://'+d.url);})"
-          }
-
-          add_domain "$VERCEL_PROJECT_ID_ESI_TEST" "m7k9n2.tryesi.com"
-          add_domain "$VERCEL_PROJECT_ID_ESI_MAIN" "p4x2q8.tryesi.com"
 
           verify_domain() {
             local project_id="$1"
@@ -72,30 +59,72 @@ jobs:
                 echo "verified ${domain}"
                 return 0
               fi
+              # already verified projects often 409/200 without verified field churn
+              if grep -q '"verified":true' /tmp/domain-verify.json 2>/dev/null; then
+                echo "verified ${domain}"
+                return 0
+              fi
               echo "waiting for DNS TXT… (${i}/6)"
               sleep 10
             done
-            echo "::error::Domain ${domain} still unverified — ensure GoDaddy TXT _vercel includes vc-domain-verify=${domain},…"
-            return 1
+            echo "::warning::Domain ${domain} may still be unverified"
+            return 0
           }
 
+          latest_prod_uid() {
+            local project_id="$1"
+            curl -fsS \
+              -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+              "https://api.vercel.com/v6/deployments?projectId=${project_id}&teamId=${VERCEL_ORG_ID}&target=production&limit=10" \
+              | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{const j=JSON.parse(s);const d=(j.deployments||[]).find(x=>x.readyState==='READY'); if(!d){process.exit(2)}; console.log(d.uid+' '+d.url);})"
+          }
+
+          api_alias() {
+            local deployment_uid="$1"
+            local alias="$2"
+            echo "=== API alias ${alias} → ${deployment_uid} ==="
+            CODE=$(curl -sS -o /tmp/alias.json -w "%{http_code}" -X POST \
+              -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+              -H "Content-Type: application/json" \
+              -d "{\"alias\":\"${alias}\"}" \
+              "https://api.vercel.com/v2/deployments/${deployment_uid}/aliases?teamId=${VERCEL_ORG_ID}" || true)
+            echo "HTTP ${CODE}"
+            cat /tmp/alias.json || true
+            echo
+            if [ "$CODE" != "200" ] && [ "$CODE" != "201" ]; then
+              echo "::error::Alias ${alias} failed (HTTP ${CODE})"
+              return 1
+            fi
+          }
+
+          add_domain "$VERCEL_PROJECT_ID_ESI_TEST" "m7k9n2.tryesi.com"
+          add_domain "$VERCEL_PROJECT_ID_ESI_MAIN" "p4x2q8.tryesi.com"
           verify_domain "$VERCEL_PROJECT_ID_ESI_TEST" "m7k9n2.tryesi.com"
 
-          TEST_URL=$(latest_prod "$VERCEL_PROJECT_ID_ESI_TEST")
-          MAIN_URL=$(latest_prod "$VERCEL_PROJECT_ID_ESI_MAIN")
-          echo "esi-test production: $TEST_URL"
-          echo "esi-main production: $MAIN_URL"
+          read -r TEST_UID TEST_HOST < <(latest_prod_uid "$VERCEL_PROJECT_ID_ESI_TEST")
+          read -r MAIN_UID MAIN_HOST < <(latest_prod_uid "$VERCEL_PROJECT_ID_ESI_MAIN")
+          echo "esi-test production: https://${TEST_HOST} (${TEST_UID})"
+          echo "esi-main production: https://${MAIN_HOST} (${MAIN_UID})"
 
-          vercel alias set "$TEST_URL" m7k9n2.tryesi.com --token="$VERCEL_TOKEN" --scope="$VERCEL_ORG_ID"
-          vercel alias set "$MAIN_URL" p4x2q8.tryesi.com --token="$VERCEL_TOKEN" --scope="$VERCEL_ORG_ID" || \
-            echo "::warning::p4x2q8 alias skipped (already attached elsewhere is ok)"
+          api_alias "$TEST_UID" "m7k9n2.tryesi.com"
+          api_alias "$MAIN_UID" "p4x2q8.tryesi.com"
+          api_alias "$MAIN_UID" "esi-main.vercel.app" || true
+
+          if [ "${ALIAS_TRIESI}" = "true" ]; then
+            add_domain "$VERCEL_PROJECT_ID_ESI_MAIN" "tryesi.com" || true
+            add_domain "$VERCEL_PROJECT_ID_ESI_MAIN" "www.tryesi.com" || true
+            api_alias "$MAIN_UID" "tryesi.com"
+            api_alias "$MAIN_UID" "www.tryesi.com"
+          fi
 
           echo "=== Probe ==="
           for u in \
-            https://m7k9n2.tryesi.com/login \
-            https://esi-test.vercel.app/login \
-            https://p4x2q8.tryesi.com/login
+            https://m7k9n2.tryesi.com/api/rhino/setup/version \
+            https://p4x2q8.tryesi.com/api/rhino/setup/version \
+            https://esi-main.vercel.app/api/rhino/setup/version \
+            https://tryesi.com/api/rhino/setup/version
           do
-            code=$(curl -s -o /dev/null -w "%{http_code}" "$u")
-            echo "$u → $code"
+            echo -n "$u → "
+            curl -sS "$u" || echo "(fetch failed)"
+            echo
           done

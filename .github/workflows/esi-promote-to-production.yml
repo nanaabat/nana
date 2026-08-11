@@ -93,12 +93,27 @@ jobs:
       - name: Alias tryesi.com + www
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           DEPLOY_URL: ${{ steps.dep.outputs.url }}
         run: |
-          vercel alias set "$DEPLOY_URL" tryesi.com --token="$VERCEL_TOKEN" --scope="${{ secrets.VERCEL_ORG_ID }}"
-          vercel alias set "$DEPLOY_URL" www.tryesi.com --token="$VERCEL_TOKEN" --scope="${{ secrets.VERCEL_ORG_ID }}"
-          vercel alias set "$DEPLOY_URL" p4x2q8.tryesi.com --token="$VERCEL_TOKEN" --scope="${{ secrets.VERCEL_ORG_ID }}"
-          echo "Aliased tryesi.com, www.tryesi.com, p4x2q8.tryesi.com → $DEPLOY_URL"
+          DEPLOY_HOST="${DEPLOY_URL#https://}"
+          DEPLOY_UID=$(curl -fsS -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+            "https://api.vercel.com/v13/deployments/${DEPLOY_HOST}?teamId=${VERCEL_ORG_ID}" \
+            | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{const j=JSON.parse(s); if(!j.uid) process.exit(2); console.log(j.uid);})")
+          for alias in tryesi.com www.tryesi.com p4x2q8.tryesi.com; do
+            CODE=$(curl -sS -o /tmp/alias.json -w "%{http_code}" -X POST \
+              -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+              -H "Content-Type: application/json" \
+              -d "{\"alias\":\"${alias}\"}" \
+              "https://api.vercel.com/v2/deployments/${DEPLOY_UID}/aliases?teamId=${VERCEL_ORG_ID}" || true)
+            echo "API alias ${alias} → HTTP ${CODE}"
+            cat /tmp/alias.json || true
+            if [ "$CODE" != "200" ] && [ "$CODE" != "201" ]; then
+              echo "::error::Could not alias ${alias}"
+              exit 1
+            fi
+          done
+          echo "Aliased tryesi.com, www.tryesi.com, p4x2q8.tryesi.com → $DEPLOY_URL ($DEPLOY_UID)"
 
       - name: Post-promote smoke
         env:
