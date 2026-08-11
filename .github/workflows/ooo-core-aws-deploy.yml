@@ -1,0 +1,191 @@
+# Primary OOO Core deploy on AWS (ECR + EC2 pull via SSM).
+# Render stays warm for rollback; ooo-core-render-deploy.yml is workflow_dispatch only.
+#
+# Secrets:
+#   AWS_ROLE_TO_ASSUME (OIDC, preferred) OR AWS_ACCESS_KEY_ID + AWS_SECRET_ACCESS_KEY
+#   OOO_AWS_TEST_INSTANCE_ID
+#   OOO_AWS_MAIN_INSTANCE_ID
+# Vars (optional): AWS_REGION (default us-east-2)
+name: OOO Core deploy (AWS)
+
+on:
+  push:
+    branches: [main, staging]
+    paths:
+      - "ooo/crates/**"
+      - "ooo/Cargo.toml"
+      - "ooo/Cargo.lock"
+      - "ooo/Dockerfile"
+      - "ooo/.dockerignore"
+      - "ooo/rust-toolchain.toml"
+      - ".github/workflows/ooo-core-aws-deploy.yml"
+      - ".github/scripts/ooo-aws-ec2-pull-restart.sh"
+  workflow_dispatch:
+    inputs:
+      tier:
+        description: "Which Core to deploy"
+        type: choice
+        default: test
+        options:
+          - test
+          - main
+      skip_test_gate:
+        description: "Allow main deploy even if ooo-esi-test /health is red"
+        type: boolean
+        default: false
+
+concurrency:
+  group: ooo-core-aws-${{ github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION || 'us-east-2' }}
+
+jobs:
+  deploy:
+    name: Build ECR + restart EC2
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve tier
+        id: tier
+        env:
+          REF: ${{ github.ref }}
+          DISPATCH_TIER: ${{ github.event.inputs.tier || '' }}
+          TEST_INSTANCE: ${{ secrets.OOO_AWS_TEST_INSTANCE_ID }}
+          MAIN_INSTANCE: ${{ secrets.OOO_AWS_MAIN_INSTANCE_ID }}
+        run: |
+          if [ -n "$DISPATCH_TIER" ]; then TIER="$DISPATCH_TIER"
+          elif [ "$REF" = "refs/heads/main" ]; then TIER=main
+          else TIER=test
+          fi
+          echo "tier=$TIER" >> "$GITHUB_OUTPUT"
+          if [ "$TIER" = "main" ]; then
+            echo "ecr_repo=ooo-esi-main" >> "$GITHUB_OUTPUT"
+            echo "health_url=https://ooo-esi-main.tryesi.com/health" >> "$GITHUB_OUTPUT"
+            echo "instance_id=$MAIN_INSTANCE" >> "$GITHUB_OUTPUT"
+          else
+            echo "ecr_repo=ooo-esi-test" >> "$GITHUB_OUTPUT"
+            echo "health_url=https://ooo-esi-test.tryesi.com/health" >> "$GITHUB_OUTPUT"
+            echo "instance_id=$TEST_INSTANCE" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Require instance id secret
+        if: ${{ steps.tier.outputs.instance_id == '' }}
+        run: |
+          echo "::error::Set OOO_AWS_TEST_INSTANCE_ID / OOO_AWS_MAIN_INSTANCE_ID"
+          exit 1
+
+      - name: Preflight test Core (before main)
+        if: ${{ steps.tier.outputs.tier == 'main' && github.event.inputs.skip_test_gate != 'true' }}
+        run: |
+          set -euo pipefail
+          CODE=$(curl -sS -o /tmp/test-health.json -w "%{http_code}" --max-time 20 \
+            https://ooo-esi-test.tryesi.com/health || true)
+          echo "ooo-esi-test /health → HTTP $CODE"
+          cat /tmp/test-health.json || true
+          if [ "$CODE" != "200" ]; then
+            echo "::error::ooo-esi-test unhealthy; refuse main AWS deploy"
+            exit 1
+          fi
+          node -e "const j=require('/tmp/test-health.json'); if(j.status!=='ok'||j.ha_profile!=='durable_single') process.exit(2)"
+
+      - name: Configure AWS credentials (OIDC)
+        if: ${{ secrets.AWS_ROLE_TO_ASSUME != '' }}
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: ooo-core-aws-deploy
+
+      - name: Configure AWS credentials (access keys)
+        if: ${{ secrets.AWS_ROLE_TO_ASSUME == '' }}
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push image
+        id: image
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          REPO: ${{ steps.tier.outputs.ecr_repo }}
+          SHA: ${{ github.sha }}
+        working-directory: ooo
+        run: |
+          set -euo pipefail
+          IMAGE="$REGISTRY/$REPO"
+          docker build -t "$IMAGE:$SHA" -t "$IMAGE:latest" .
+          docker push "$IMAGE:$SHA"
+          docker push "$IMAGE:latest"
+          echo "uri=$IMAGE:$SHA" >> "$GITHUB_OUTPUT"
+
+      - name: SSM pull + restart Core on EC2
+        env:
+          INSTANCE_ID: ${{ steps.tier.outputs.instance_id }}
+          ECR_IMAGE: ${{ steps.image.outputs.uri }}
+          AWS_REGION: ${{ env.AWS_REGION }}
+        run: |
+          set -euo pipefail
+          PARAMS=$(python3 - <<PY
+          import json, os
+          script = open(".github/scripts/ooo-aws-ec2-pull-restart.sh").read()
+          # Inject env at top for SSM (instance role can call ECR)
+          preamble = (
+            f"export AWS_REGION={os.environ['AWS_REGION']!r}\n"
+            f"export ECR_IMAGE={os.environ['ECR_IMAGE']!r}\n"
+          )
+          print(json.dumps({"commands": [preamble + script]}))
+          PY
+          )
+          echo "$PARAMS" > /tmp/ssm-params.json
+          CMD_ID=$(aws ssm send-command \
+            --instance-ids "$INSTANCE_ID" \
+            --document-name "AWS-RunShellScript" \
+            --comment "OOO Core ${{ github.sha }}" \
+            --parameters file:///tmp/ssm-params.json \
+            --query "Command.CommandId" --output text)
+          echo "SSM command $CMD_ID"
+          for i in $(seq 1 40); do
+            STATUS=$(aws ssm get-command-invocation \
+              --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" \
+              --query "Status" --output text 2>/dev/null || echo Pending)
+            echo "SSM status=$STATUS"
+            case "$STATUS" in
+              Success) break ;;
+              Failed|Cancelled|TimedOut)
+                aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" --query "StandardOutputContent" --output text || true
+                aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" --query "StandardErrorContent" --output text || true
+                exit 1
+                ;;
+            esac
+            sleep 6
+          done
+          test "$STATUS" = "Success"
+
+      - name: Public /health gate
+        env:
+          HEALTH_URL: ${{ steps.tier.outputs.health_url }}
+        run: |
+          set -euo pipefail
+          for i in 1 2 3 4 5 6 7 8; do
+            CODE=$(curl -sS -o /tmp/health.json -w "%{http_code}" --max-time 20 "$HEALTH_URL" || true)
+            echo "$HEALTH_URL → $CODE"
+            if [ "$CODE" = "200" ]; then
+              cat /tmp/health.json
+              node -e "const j=require('/tmp/health.json'); if(j.status!=='ok') process.exit(2); if(j.ha_profile!=='durable_single') process.exit(3); if(j.disk_writable!==true) process.exit(4);"
+              exit 0
+            fi
+            sleep 8
+          done
+          exit 1

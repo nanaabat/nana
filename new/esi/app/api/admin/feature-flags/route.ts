@@ -3,6 +3,7 @@ import { requireAdminCapability } from "@/lib/auth/require-capability";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import {
   addFlagGrant,
+  getFeatureFlag,
   listFeatureFlags,
   listFlagGrants,
   removeFlagGrant,
@@ -11,6 +12,7 @@ import {
   type FeatureRing,
   type FeatureTravelStage,
 } from "@/lib/db/feature-flags";
+import { planFeaturePromote, planFeatureRollback } from "@/lib/features/promote";
 
 export const runtime = "nodejs";
 
@@ -89,6 +91,26 @@ export async function POST(request: NextRequest) {
     if (action === "revoke") {
       await removeFlagGrant(String(body.grant_id ?? ""));
       return jsonOk(request, { ok: true });
+    }
+
+    if (action === "feature_promote" || action === "feature_rollback") {
+      const key = String(body.key ?? "").trim();
+      if (!key) {
+        return jsonError(request, 400, { code: "key_required", message: "key required" });
+      }
+      const current = await getFeatureFlag(key);
+      if (!current) {
+        return jsonError(request, 404, { code: "flag_not_found", message: "Unknown feature key" });
+      }
+      const plan =
+        action === "feature_promote"
+          ? planFeaturePromote(current)
+          : planFeatureRollback(current);
+      if (!plan.ok) {
+        return jsonError(request, 400, { code: "feature_promote_blocked", message: plan.error });
+      }
+      const flag = await updateFeatureFlag(key, plan.patch);
+      return jsonOk(request, { ok: true, flag, summary: plan.summary });
     }
 
     return jsonError(request, 400, { code: "unknown_action", message: "Unknown action" });

@@ -53,7 +53,7 @@ brief → PR → staging (m7k9n2) → main (p4x2q8) → Promote (tryesi) → wid
 | 1 Dogfood | **m7k9n2** | PR → **`staging`** | CI green; QA yourself; travel `on_test` | `staff` (optional allowlist) on **test** Supabase |
 | 2 Internal prod | **p4x2q8** | PR **`staging` → `main`** | QA on prod backends; travel `on_beta` | `staff` / tight allowlist on **prod** Supabase |
 | 3 Public host | **tryesi.com** | **Promote** (shared) | Confirm your flag still dark or intentional | Usually still `staff` until you widen |
-| 4 Feature GA | tryesi.com | Admin Products | Widen **your** key only | `allowlist` → `beta` → `public` |
+| 4 Feature GA | tryesi.com | Admin → Products → **Feature promote** | Advance **your** key only | `allowlist` → `beta` → `public` |
 
 Test and prod Supabase do **not** share flag rows. Flip rings on the DB that backs the host you are validating.
 
@@ -83,12 +83,12 @@ Test and prod Supabase do **not** share flag rows. Flip rings on the DB that bac
 - [ ] You do **not** block every feature on its own Promote
 - [ ] If your feature must not appear yet: leave prod ring `off`/`staff`
 
-### Gate 4 — your feature GA
+### Gate 4 — your feature GA (Feature promote)
 
-- [ ] Build already on tryesi.com (after some Promote)
-- [ ] Widen **only your** flag; watch errors / Issue Care
-- [ ] Travel `on_prod` / `rings_configured` as appropriate
-- [ ] Rollback plan: ring down or `enabled=false` (no redeploy)
+- [ ] Build already on tryesi.com (after some GitHub Promote)
+- [ ] Admin → Products → **Feature promote** on **prod** DB (or Rollback audience)
+- [ ] Or use `<FeatureGate flag="…">` in UI so rings actually hide surfaces
+- [ ] Watch errors / Issue Care; rollback is one click (no redeploy)
 
 ---
 

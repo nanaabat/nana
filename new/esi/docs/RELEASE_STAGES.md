@@ -89,7 +89,11 @@ Requires:
 
 Sources: [Vercel Hobby plan](https://vercel.com/docs/plans/hobby), [Limits](https://vercel.com/docs/limits), [Cron usage](https://vercel.com/docs/cron-jobs/usage-and-pricing).
 
-**Burn per feature ship (typical):** 1× esi-test deploy (`staging` merge) + 1× esi-main deploy (`main` merge) ≈ **2 production CLI deploys**. Promote / attach-domains are **alias-only** (no new build). Each Git-integration preview on a PR push can add **extra** deployments — treat those as real budget burn. `fix-esi-main-ooo-core-env` is `workflow_dispatch` only (good). Desktop release does not consume Vercel deploy quota.
+**CI-only Production (Hobby):** `new/esi/vercel.json` sets `git.deploymentEnabled: false` so GitHub→Vercel auto-deploys / PR previews do not burn the 100/day quota. Only Actions (`esi-web-deploy-test.yml` / `esi-web-deploy-main.yml`) run `vercel deploy --prod`.
+
+**Burn per feature ship (typical):** 1× esi-test + 1× esi-main ≈ **2** deploys; main→staging FF adds **1** more esi-test deploy (accepted). Promote / attach-domains are **alias-only**. Desktop release does not use Vercel quota.
+
+**OOO Core:** AWS via `ooo-core-aws-deploy.yml` (primary). Render workflow is **manual-only** while instances stay warm for rollback.
 
 **Realistic cadence on Hobby:** about **3–8 full train ships / day** if you batch and avoid preview spam; safer weekly target **10–20** feature ships with batched `staging` merges. Concurrent=1 means staging and main deploys serialize — do not expect parallel esi-test + esi-main builds.
 
