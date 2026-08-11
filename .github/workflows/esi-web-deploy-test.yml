@@ -150,6 +150,7 @@ jobs:
 
       - name: Deploy to Vercel (esi-test production)
         working-directory: ${{ github.workspace }}
+        id: deploy
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ steps.vercel_meta.outputs.project_id }}
@@ -157,19 +158,31 @@ jobs:
         run: |
           vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
           vercel build --prod --token="$VERCEL_TOKEN"
-          vercel deploy --prebuilt --prod --yes --token="$VERCEL_TOKEN"
+          DEPLOY_URL=$(vercel deploy --prebuilt --prod --yes --token="$VERCEL_TOKEN")
+          echo "deployment_url=$DEPLOY_URL" >> "$GITHUB_OUTPUT"
+          echo "Deployed: $DEPLOY_URL"
+          # Ensure developer-stage host lives on this project (idempotent).
+          curl -sS -o /tmp/m7k9n2-domain.json -w "%{http_code}\n" -X POST \
+            -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d '{"name":"m7k9n2.tryesi.com"}' \
+            "https://api.vercel.com/v10/projects/${VERCEL_PROJECT_ID}/domains?teamId=${VERCEL_ORG_ID}" || true
+          vercel alias set "$DEPLOY_URL" m7k9n2.tryesi.com --token="$VERCEL_TOKEN" --scope="$VERCEL_ORG_ID" || \
+            echo "::warning::Could not alias m7k9n2.tryesi.com — remove from old Vercel team if still claimed"
 
       - name: Smoke check
         env:
           EXPECTED_VERSION: ${{ steps.vercel_meta.outputs.expected_version }}
         run: |
-          for path in /api/ooo/session /echo /api/echo/status /api/rhino/setup/version /q8n4x2; do
-            code=$(curl -s -o /dev/null -w "%{http_code}" "https://esi-test.vercel.app${path}")
-            if [ "$code" = "404" ]; then
-              echo "FAIL: ${path} still 404 after deploy"
-              exit 1
-            fi
-            echo "OK: ${path} returned $code"
+          for base in https://esi-test.vercel.app https://m7k9n2.tryesi.com; do
+            for path in /api/ooo/session /echo /api/echo/status /api/rhino/setup/version /q8n4x2; do
+              code=$(curl -s -o /dev/null -w "%{http_code}" "${base}${path}")
+              if [ "$code" = "404" ]; then
+                echo "FAIL: ${base}${path} still 404 after deploy"
+                exit 1
+              fi
+              echo "OK: ${base}${path} returned $code"
+            done
           done
           LIVE_VERSION=$(curl -sf "https://esi-test.vercel.app/api/rhino/setup/version" | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).version")
           echo "Live EchoSetup version: $LIVE_VERSION (expected $EXPECTED_VERSION)"
