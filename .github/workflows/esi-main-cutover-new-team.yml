@@ -1,0 +1,135 @@
+# One-shot / repeatable cutover: sync prod env + deploy esi-main on esi-57eb.
+# Strips Vercel crons for Hobby; upgrade to Pro later to restore vercel.json crons.
+name: Esi main cutover (esi-57eb)
+
+on:
+  workflow_dispatch:
+    inputs:
+      alias_tryesi:
+        description: "Also alias tryesi.com + www after deploy"
+        type: boolean
+        default: true
+
+concurrency:
+  group: esi-main-cutover
+  cancel-in-progress: false
+
+jobs:
+  cutover:
+    name: Sync + deploy esi-main on esi-57eb
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: new/esi
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: new/esi/package-lock.json
+
+      - name: Install
+        run: |
+          npm ci
+          npm install --no-save @tailwindcss/oxide-linux-x64-gnu@4.2.1
+
+      - name: Install Vercel CLI
+        working-directory: ${{ github.workspace }}
+        run: npm install -g vercel@54
+
+      - name: Resolve project
+        id: meta
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+        run: |
+          PROJECT_ID="${{ secrets.VERCEL_PROJECT_ID_ESI_MAIN }}"
+          if [ -z "$PROJECT_ID" ]; then
+            echo "::error::VERCEL_PROJECT_ID_ESI_MAIN missing"
+            exit 1
+          fi
+          echo "project_id=$PROJECT_ID" >> "$GITHUB_OUTPUT"
+          curl -fsS -X PATCH \
+            -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d '{"nodeVersion":"22.x","rootDirectory":null,"autoAssignCustomDomains":false}' \
+            "https://api.vercel.com/v9/projects/${PROJECT_ID}?teamId=${VERCEL_ORG_ID}" \
+            > /dev/null || echo "::warning::project pin failed"
+
+      - name: Sync esi-main env
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ steps.meta.outputs.project_id }}
+          ESI_MAIN_NEXT_PUBLIC_APP_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_APP_URL || 'https://tryesi.com' }}
+          ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL }}
+          ESI_MAIN_NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          ESI_MAIN_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ESI_MAIN_SUPABASE_SERVICE_ROLE_KEY }}
+          ESI_MAIN_NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}
+          ESI_MAIN_STRIPE_SECRET_KEY: ${{ secrets.ESI_MAIN_STRIPE_SECRET_KEY }}
+          ESI_MAIN_STRIPE_PRICE_BETA_MONTHLY: ${{ secrets.ESI_MAIN_STRIPE_PRICE_BETA_MONTHLY }}
+          ESI_MAIN_STRIPE_PRICE_GOS_MONTHLY: ${{ secrets.ESI_MAIN_STRIPE_PRICE_GOS_MONTHLY }}
+          ESI_MAIN_STRIPE_WEBHOOK_SECRET: ${{ secrets.ESI_MAIN_STRIPE_WEBHOOK_SECRET }}
+          ESI_MAIN_ESI_BETA_REQUIRE_SUBSCRIPTION: ${{ secrets.ESI_MAIN_ESI_BETA_REQUIRE_SUBSCRIPTION || '1' }}
+          ESI_MAIN_ESI_PRICE_BUFFER_PERCENT: ${{ secrets.ESI_MAIN_ESI_PRICE_BUFFER_PERCENT || '10.1' }}
+          ESI_MAIN_ESI_ADMIN_EMAILS: ${{ secrets.ESI_MAIN_ESI_ADMIN_EMAILS }}
+          ESI_MAIN_ESI_RESEND_API_KEY: ${{ secrets.ESI_MAIN_ESI_RESEND_API_KEY }}
+          ESI_MAIN_ESI_EMAIL_FROM: ${{ secrets.ESI_MAIN_ESI_EMAIL_FROM || 'Esi <admin@tryesi.com>' }}
+          ESI_MAIN_OOO_CORE_AUTH_SECRET: ${{ secrets.ESI_MAIN_OOO_CORE_AUTH_SECRET }}
+          ESI_MAIN_OOO_CORE_URL: ${{ secrets.ESI_MAIN_OOO_CORE_URL }}
+          ESI_MAIN_ESI_RHINO_PLUGIN_RELEASE_BASE_URL: ${{ secrets.ESI_MAIN_ESI_RHINO_PLUGIN_RELEASE_BASE_URL }}
+          ESI_MAIN_ESI_CRON_SECRET: ${{ secrets.ESI_MAIN_ESI_CRON_SECRET }}
+          ESI_MAIN_CRON_SECRET: ${{ secrets.ESI_MAIN_CRON_SECRET }}
+          ESI_MAIN_ESI_ISSUE_FORM_SECRET: ${{ secrets.ESI_MAIN_ESI_ISSUE_FORM_SECRET }}
+          ESI_MAIN_ESI_ISSUE_PROMPTS_ENABLED: ${{ secrets.ESI_MAIN_ESI_ISSUE_PROMPTS_ENABLED }}
+        run: node scripts/sync-esi-main-vercel-env.mjs
+
+      - name: Link + deploy (Hobby: strip crons)
+        id: deploy
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ steps.meta.outputs.project_id }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          ALIAS_TRIESI: ${{ inputs.alias_tryesi }}
+        run: |
+          mkdir -p .vercel
+          cat > .vercel/project.json <<EOF
+          {"projectId":"${VERCEL_PROJECT_ID}","orgId":"${VERCEL_ORG_ID}","projectName":"esi-main"}
+          EOF
+          node -e "const fs=require('fs'); const j=JSON.parse(fs.readFileSync('vercel.json','utf8')); delete j.crons; fs.writeFileSync('vercel.json', JSON.stringify(j,null,2));"
+          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          # Cloud build avoids local vercel build fsPath issues
+          DEPLOY_URL=$(vercel deploy --prod --yes --token="$VERCEL_TOKEN")
+          echo "deployment_url=$DEPLOY_URL" >> "$GITHUB_OUTPUT"
+          echo "Deployed: $DEPLOY_URL"
+          vercel alias set "$DEPLOY_URL" esi-main-kohl.vercel.app --token="$VERCEL_TOKEN" --scope="$VERCEL_ORG_ID" || true
+          if [ "$ALIAS_TRIESI" = "true" ]; then
+            for host in tryesi.com www.tryesi.com p4x2q8.tryesi.com esi-main.vercel.app; do
+              vercel alias set "$DEPLOY_URL" "$host" --token="$VERCEL_TOKEN" --scope="$VERCEL_ORG_ID" \
+                || echo "::warning::Could not alias $host (remove from old Vercel team / fix DNS first)"
+            done
+          fi
+
+      - name: Smoke
+        env:
+          BASE: ${{ steps.deploy.outputs.deployment_url }}
+        run: |
+          BASE="${BASE:-https://esi-main-kohl.vercel.app}"
+          BASE="${BASE%/}"
+          for path in / /api/ooo/session /api/rhino/setup/version /q8n4x2; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "${BASE}${path}")
+            echo "${BASE}${path} -> $code"
+          done
+          HTML=$(curl -fsS "$BASE/" || true)
+          if printf '%s' "$HTML" | grep -q 'II\.II'; then
+            echo "::warning::Marketing II.II landing detected; expected Aba II.I on tryesi hosts"
+          fi
+          if printf '%s' "$HTML" | grep -q 'II\.I'; then
+            echo "OK: Aba-style II.I greeting present"
+          fi
+          for host in https://tryesi.com https://esi-main-kohl.vercel.app; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "$host/")
+            echo "$host/ -> $code"
+          done

@@ -1,5 +1,7 @@
 {
-  "projectId": "prj_g1YjtrYQPYltOQEp9fPr0xHKuxdp",
+  "projectId": "prj_Dvf0lP2Ll1Uqifp1ceHtCzdp21Bl",
   "projectName": "esi-test",
-  "productionUrl": "https://esi-test.vercel.app"
+  "orgId": "team_Z7Z3MuDLXZQx4HqcbnW0WV2x",
+  "teamSlug": "esi-57eb",
+  "productionUrl": "https://esi-test-eta.vercel.app"
 }
