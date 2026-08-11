@@ -38,11 +38,9 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: npm install -g vercel@54
 
-      - name: Align git author for Vercel Hobby deploy gate
-        run: |
-          git config user.email "33605761+nanaabat@users.noreply.github.com"
-          git config user.name "nanaabat"
-          git commit --amend --no-edit --author="nanaabat <33605761+nanaabat@users.noreply.github.com>"
+      # Do not amend the checkout commit. A local amend creates a SHA that is not on
+      # GitHub, so Vercel Hobby cannot match the author and blocks the deploy.
+      # Commits on main/staging must already be authored by a team GitHub user.
 
       - name: Resolve Vercel project id
         id: vercel_meta
