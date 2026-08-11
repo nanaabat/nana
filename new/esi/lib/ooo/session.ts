@@ -54,6 +54,7 @@ import { isEmailAdmin } from "@/lib/auth/require-admin";
 import { fetchUserSubscription } from "@/lib/db/subscriptions";
 import { listVaultLinksForUser } from "@/lib/db/ooo-vault-links";
 import type { SubscriptionSummary } from "@/types/billing";
+import { defaultOooEndpointForApp } from "@/lib/ooo/vault-bind";
 
 export const OOO_PROTOCOL_VERSION = "1.0.0-mvp";
 
@@ -127,11 +128,16 @@ export function isHostedEsiDeployment(): boolean {
 }
 
 export function resolveOooCoreEndpoint(): string {
-  const hosted =
+  const raw =
     env.ESI_OOO_CORE_URL?.trim() || env.NEXT_PUBLIC_ESI_OOO_CORE_URL?.trim() || "";
-  if (hosted) return hosted.replace(/\/+$/, "");
-  if (isHostedEsiDeployment()) return "";
-  return "http://127.0.0.1:8080";
+  const hosted = raw.replace(/\/+$/, "");
+  const isLoopback = /^(https?:\/\/)?(127\.0\.0\.1|localhost)(:|\/|$)/i.test(hosted);
+  if (hosted && !isLoopback) return hosted;
+  if (isHostedEsiDeployment()) {
+    // Prefer tier default over empty/stale loopback left on Vercel.
+    return defaultOooEndpointForApp().replace(/\/+$/, "");
+  }
+  return hosted || "http://127.0.0.1:8080";
 }
 
 export async function buildOooSessionPayload(
