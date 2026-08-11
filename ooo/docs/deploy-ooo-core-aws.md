@@ -85,7 +85,17 @@ docker tag ooo-esi-test:latest <ACCOUNT_ID>.dkr.ecr.us-east-2.amazonaws.com/ooo-
 docker push <ACCOUNT_ID>.dkr.ecr.us-east-2.amazonaws.com/ooo-esi-test:latest
 ```
 
-Or use GitHub Action `ooo-core-aws-deploy.yml` (manual / staging) once secrets exist.
+Or use GitHub Action **`OOO Core deploy (AWS)`** (`.github/workflows/ooo-core-aws-deploy.yml`):
+
+| Secret / var | Purpose |
+|--------------|---------|
+| `AWS_ROLE_TO_ASSUME` | Preferred OIDC role for ECR + SSM |
+| or `AWS_ACCESS_KEY_ID` + `AWS_SECRET_ACCESS_KEY` | Fallback keys |
+| `OOO_AWS_TEST_INSTANCE_ID` | EC2 id (e.g. from `ooo/aws/launch-out.json`) |
+| `OOO_AWS_MAIN_INSTANCE_ID` | EC2 id for main |
+| `AWS_REGION` (var, optional) | Default `us-east-2` |
+
+Push to `staging`/`main` under `ooo/**` builds ECR and SSM-restarts the instance. Render deploy is **workflow_dispatch only** while Render stays warm for rollback.
 
 ---
 

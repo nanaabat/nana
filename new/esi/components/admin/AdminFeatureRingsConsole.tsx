@@ -102,10 +102,11 @@ export function AdminFeatureRingsConsole({ adminEmail }: { adminEmail: string })
       <div className="esi-admin__panel esi-rings">
         <p className="esi-admin__panel-title">Who can see each feature</p>
         <p className="esi-admin__lede esi-rings__lede">
-          Two separate things: <strong>audience</strong> (this page) and{" "}
-          <strong>website build</strong> (GitHub Promote). Changing a ring does not move tryesi.com.
-          You are signed in as <strong>{adminEmail}</strong>: staff always see enabled features,
-          even when a country list is set.
+          Two separate things: <strong>Feature promote</strong> (audience on this page) and{" "}
+          <strong>website build</strong> (GitHub Promote to tryesi.com). Feature promote does not
+          move tryesi.com. You are signed in as <strong>{adminEmail}</strong>: staff always see
+          enabled features, even when a country list is set. Editing applies to{" "}
+          <strong>this host&apos;s Supabase</strong> (test on m7k9n2, prod on p4x2q8/tryesi).
         </p>
 
         <ol className="esi-rings__howto">
@@ -226,9 +227,39 @@ export function AdminFeatureRingsConsole({ adminEmail }: { adminEmail: string })
                 </div>
 
                 <section className="esi-rings__section">
+                  <h3>0. Feature promote</h3>
+                  <p className="esi-admin__lede">
+                    One-click advance (travel, then audience ring). Rollback narrows audience or
+                    kills the switch. This is per-feature GA — not GitHub Promote.
+                  </p>
+                  <div className="esi-rings__pills">
+                    <button
+                      type="button"
+                      className="esi-admin__refresh"
+                      disabled={busy}
+                      onClick={() =>
+                        void post({ action: "feature_promote", key: flag.key })
+                      }
+                    >
+                      Feature promote
+                    </button>
+                    <button
+                      type="button"
+                      className="esi-admin__refresh"
+                      disabled={busy}
+                      onClick={() =>
+                        void post({ action: "feature_rollback", key: flag.key })
+                      }
+                    >
+                      Rollback audience
+                    </button>
+                  </div>
+                </section>
+
+                <section className="esi-rings__section">
                   <h3>1. Release travel</h3>
                   <p className="esi-admin__lede">
-                    Tap where this feature is. Checklist only: does not deploy or promote.
+                    Tap where this feature is. Checklist only: does not deploy or alias tryesi.com.
                   </p>
                   <div className="esi-rings__pills">
                     {STAGES.map((s, i) => {
