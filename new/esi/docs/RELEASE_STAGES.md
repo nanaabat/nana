@@ -38,13 +38,13 @@ node scripts/setup-release-stages.mjs
 1. Branch from current **`staging`**.
 2. Open a **PR into `staging`** (CI: `esi-pr-checks.yml`).
 3. Merge → GitHub Actions deploys **esi-test** / **m7k9n2.tryesi.com**.
-4. QA on **https://m7k9n2.tryesi.com** (or esi-test).
+4. QA on **https://m7k9n2.tryesi.com** (or esi-test). Set travel `on_test`; dogfood at ring `staff` on **test** Supabase.
 
 ### Gate 2 admin preview
 
 1. Open a **PR `staging` → `main`** (title often `chore(release): …`).
 2. Merge → deploy aliases **p4x2q8.tryesi.com** only (not tryesi.com).
-3. Sign in on **https://p4x2q8.tryesi.com** with an admin email.
+3. Sign in on **https://p4x2q8.tryesi.com** with an admin email. Travel `on_beta`; keep prod ring at `staff` / `allowlist`.
 
 ```bash
 npm run promote:check
@@ -56,6 +56,8 @@ Push to `main` also runs **Sync staging from main** (fast-forward only) so esi-t
 ### Gate 3 production
 
 GitHub → **Promote to tryesi.com (production)** → Run workflow.
+
+After Promote: widen rings / geo / grants on **prod** Supabase (`allowlist` → `beta` → `public`). That is audience expansion on the promoted build, not a substitute for gates 1–3.
 
 Requires:
 
@@ -73,7 +75,25 @@ Requires:
 | 2 | Merge PR → `main` | p4x2q8 / esi-main | PR CI; env sync; parity vs esi-test |
 | 3 | Manual Promote workflow | tryesi.com + www | Migrations checkbox; staging contains main; parity; smoke |
 
-**Hobby / Vercel:** deploy workflows must not amend the checkout commit to a local-only SHA (Hobby author matching fails). Commits that ship via CI should be authored by an account that can deploy on the Vercel team.
+**Hobby / Vercel (team `esi-57eb`, stay on Hobby — do not assume Pro):**
+
+| Cap | Hobby (docs 2026) | Scope |
+|-----|-------------------|--------|
+| Deployments / day | **100** | `owner` (whole team, not per project) |
+| Concurrent builds | **1** | queue across projects |
+| Builds / hour | **100** | Hobby |
+| Cron jobs | up to 100 / project; **once per day** min interval | per project |
+| Fast data transfer | ~100 GB / month | plan usage |
+
+Sources: [Vercel Hobby plan](https://vercel.com/docs/plans/hobby), [Limits](https://vercel.com/docs/limits), [Cron usage](https://vercel.com/docs/cron-jobs/usage-and-pricing).
+
+**Burn per feature ship (typical):** 1× esi-test deploy (`staging` merge) + 1× esi-main deploy (`main` merge) ≈ **2 production CLI deploys**. Promote / attach-domains are **alias-only** (no new build). Each Git-integration preview on a PR push can add **extra** deployments — treat those as real budget burn. `fix-esi-main-ooo-core-env` is `workflow_dispatch` only (good). Desktop release does not consume Vercel deploy quota.
+
+**Realistic cadence on Hobby:** about **3–8 full train ships / day** if you batch and avoid preview spam; safer weekly target **10–20** feature ships with batched `staging` merges. Concurrent=1 means staging and main deploys serialize — do not expect parallel esi-test + esi-main builds.
+
+**Hobby author gate:** deploy workflows must not amend the checkout commit to a local-only SHA. Commits that ship via CI should be authored by an account that can deploy on the Vercel team.
+
+**Feature rings on this train:** see `feature-rings.mdc`. Host stage is the progressive test lane; Admin rings widen audience **on that host's DB** after the build is there — not instead of Promote.
 
 **Branch protection:** private repos need **GitHub Pro** (or public) for classic branch protection / rulesets. Until then, enforce the PR train by habit + this checklist. When Pro is available: require PRs + status checks on `staging` and `main` (see end of this doc).
 
