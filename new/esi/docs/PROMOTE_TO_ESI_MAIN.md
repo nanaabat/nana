@@ -30,16 +30,14 @@ Verify: `node scripts/verify-tryesi-dns.mjs`
 
 ## 2. Daily flow: test → beta preview → tryesi.com
 
-**Full guide:** [`docs/PRODUCTION_PREVIEW.md`](PRODUCTION_PREVIEW.md) three gates so production never skips what esi-test validated.
+**Full guide:** [`docs/PRODUCTION_PREVIEW.md`](PRODUCTION_PREVIEW.md) and [`docs/RELEASE_STAGES.md`](RELEASE_STAGES.md). Prefer **PRs** so CI runs before each gate.
 
 ```bash
 # From repo root (nana)
 
-# 1) Ship to esi-test
-git checkout staging && git pull
-# ... commit features ...
-git push origin staging
-# Wait for esi-test deploy; test auth, /echo, studio, Rhino
+# 1) Ship to esi-test via PR
+#    Branch from origin/staging → open PR into staging → merge
+# Wait for esi-test / m7k9n2 deploy; test auth, /echo, studio, Rhino
 
 # 2) Check pending Supabase migrations
 npm run migrations:pending --prefix new/esi
@@ -48,19 +46,20 @@ npm run migrations:pending --prefix new/esi
 #    - esi-test:  yxpoedffiylcjpbhzumt
 #    - production: etboiirlkvsrlfgwwsaj
 #    Supabase → SQL Editor, or: supabase db push
+#    (esi-test may auto-apply on staging deploy when ESI_TEST_SUPABASE_DB_URL is set)
 
-# 4) Promote code to main (deploys p4x2q8.tryesi.com NOT tryesi.com yet)
-git checkout main && git pull
-git merge staging -m "Promote esi-test to main (beta)."
-git push origin main
+# 4) Promote code to main via PR staging → main
+#    (emergency only: merge staging locally and push main)
 # GitHub Actions → p4x2q8.tryesi.com (production Supabase + ooo-esi-main)
+# tryesi.com is NOT updated yet
 
 # 5) Parity + QA on production preview
-cd new/esi && npm run promote:check
+cd new/esi && npm run promote:check && npm run release:train-check
 # Open https://p4x2q8.tryesi.com login, /echo, Rhino with prod auth
 
 # 6) Ship to everyone (manual)
 # GitHub → Actions → "Promote to tryesi.com (production)" → Run workflow
+# Set prod_migrations_applied=true after prod SQL is applied
 ```
 
 ---

@@ -29,10 +29,25 @@ Geo is best-effort IP — not for legal geo-blocking.
 ## When shipping UI
 
 - Register a feature key (Admin Products or migration seed).
-- Default new risky surfaces to `staff` or `off` on prod.
+- Default new risky surfaces to `staff` or `off` on **prod** Supabase (p4x2q8 / tryesi share that DB).
 - Gate user-visible paths with `isFeatureEnabled` (server) — do not rely only on hiding nav links.
 - Email grants and geo are additive within the ring; staff always passes ring once past `off`.
 
+## Rings ride the host train (unified)
+
+Do **not** treat Admin ring widening as a bypass of staging → main → Promote.
+Code must land on each host before the audience for that host widens.
+
+| Host stage | Host | Travel mark | Typical ring on that host's DB |
+|------------|------|-------------|-------------------------------|
+| developer | m7k9n2 / esi-test | `on_test` | `staff` (dogfood); optional `allowlist` |
+| admin-beta | p4x2q8 | `on_beta` | `staff` → `allowlist` (edge already admin-gated) |
+| production | tryesi.com (after Promote) | `on_prod` / `rings_configured` | widen `allowlist` → `beta` → `public` |
+
+- Test and prod Supabase are **separate**: flip rings on the DB that backs the host you are validating.
+- Promote ships the **build**; ring / geo / grants ship the **audience** on that build.
+- Never set prod ring to `public` for code that skipped esi-test QA.
+
 ## Release travel
 
-Travel stages on `feature_flags` (`started` → `on_test` → `on_beta` → `rings_configured` → `on_prod`) are operator marks. They do **not** run GitHub Promote.
+Travel stages on `feature_flags` (`started` → `on_test` → `on_beta` → `rings_configured` → `on_prod`) are operator marks aligned to host stages. They do **not** run GitHub Promote.
