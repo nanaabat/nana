@@ -53,9 +53,9 @@ flowchart LR
 
 1. Branch from current `staging` (or `main` for docs-only / hotfixes that immediately merge back).
 2. Wrap new user-visible work in a **feature key** (default `staff` or `off` on prod).
-3. PR CI must pass: typecheck, Vitest, migration filename hygiene ([`esi-pr-checks.yml`](../../../.github/workflows/esi-pr-checks.yml)). Lint may be advisory until flat-config is fixed.
-4. Merge → `staging` → QA on esi-test.
-5. Merge → `main` → verify on p4x2q8.
+3. **PR into `staging`**; CI must pass: typecheck, Vitest, migration filename hygiene ([`esi-pr-checks.yml`](../../../.github/workflows/esi-pr-checks.yml)). Lint may be advisory until flat-config is fixed.
+4. Merge → `staging` → QA on esi-test / m7k9n2.
+5. **PR `staging` → `main`** → verify on p4x2q8.
 6. Apply **prod** Supabase migrations manually when required (promote requires confirmation).
 7. Release owner runs **Promote to tryesi.com**.
 8. Widen audience in Admin → Products (rings / geo / grants). No second promote unless code changed.
