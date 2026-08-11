@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       deployment_url:
-        description: "Vercel deployment URL (leave empty = latest esi-main production deployment)"
+        description: "Vercel deployment URL or dpl_* UID (leave empty = latest esi-main READY production)"
         required: false
         type: string
       prod_migrations_applied:
@@ -55,65 +55,55 @@ jobs:
       - name: Parity gate (developer stage vs admin preview)
         run: node scripts/promote-parity-check.mjs
 
-      - name: Install Vercel CLI
-        working-directory: ${{ github.workspace }}
-        run: npm install -g vercel@54
-
-      - name: Resolve deployment URL
+      # Same UID source as Attach: list READY production by project id, then API aliases.
+      # Do not rely on brittle v13 hostname lookup alone (failed runs 31525663653, 31527597341).
+      - name: Resolve deployment UID + URL
         id: dep
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID_ESI_MAIN: ${{ secrets.VERCEL_PROJECT_ID_ESI_MAIN }}
           INPUT_URL: ${{ inputs.deployment_url }}
         run: |
-          if [ -n "$INPUT_URL" ]; then
-            echo "url=$INPUT_URL" >> "$GITHUB_OUTPUT"
-            echo "Using input deployment: $INPUT_URL"
-            exit 0
-          fi
-          BETA="https://p4x2q8.tryesi.com"
-          URL=$(curl -sI "$BETA" | awk -F'[ /:]+' '/^location:/ {print $4"://"$5; exit}')
-          if [ -z "$URL" ]; then
-            URL=$(curl -fsS "$BETA" -o /dev/null -w '%{url_effective}' 2>/dev/null | sed 's|p4x2q8.tryesi.com|esi-main.vercel.app|' || true)
-          fi
-          PROJECT_ID="${{ secrets.VERCEL_PROJECT_ID_ESI_MAIN }}"
-          if [ -z "$URL" ] && [ -n "$PROJECT_ID" ]; then
-            URL=$(curl -fsS \
-              -H "Authorization: Bearer ${VERCEL_TOKEN}" \
-              "https://api.vercel.com/v6/deployments?projectId=${PROJECT_ID}&teamId=${VERCEL_ORG_ID}&limit=10" \
-              | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{const j=JSON.parse(s);const d=(j.deployments||[]).find(x=>x.readyState==='READY');if(d)console.log('https://'+d.url);})")
-          fi
-          if [ -z "$URL" ]; then
-            echo "::error::Pass deployment_url or ensure p4x2q8.tryesi.com is aliased"
+          set -euo pipefail
+          RESOLVED="$(node scripts/resolve-vercel-deployment-uid.mjs --input "${INPUT_URL}")"
+          DEPLOY_UID="$(echo "$RESOLVED" | awk '{print $1}')"
+          DEPLOY_HOST="$(echo "$RESOLVED" | awk '{print $2}')"
+          if [ -z "$DEPLOY_UID" ] || [ -z "$DEPLOY_HOST" ]; then
+            echo "::error::Could not resolve deployment UID/URL"
             exit 1
           fi
-          echo "url=$URL" >> "$GITHUB_OUTPUT"
-          echo "Promoting deployment: $URL"
+          echo "uid=${DEPLOY_UID}" >> "$GITHUB_OUTPUT"
+          echo "url=https://${DEPLOY_HOST}" >> "$GITHUB_OUTPUT"
+          echo "Promoting deployment: https://${DEPLOY_HOST} (${DEPLOY_UID})"
 
-      - name: Alias tryesi.com + www
+      - name: Alias tryesi.com + www + p4x2q8 (API)
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           DEPLOY_URL: ${{ steps.dep.outputs.url }}
+          DEPLOY_UID: ${{ steps.dep.outputs.uid }}
         run: |
-          DEPLOY_HOST="${DEPLOY_URL#https://}"
-          DEPLOY_UID=$(curl -fsS -H "Authorization: Bearer ${VERCEL_TOKEN}" \
-            "https://api.vercel.com/v13/deployments/${DEPLOY_HOST}?teamId=${VERCEL_ORG_ID}" \
-            | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{const j=JSON.parse(s); if(!j.uid) process.exit(2); console.log(j.uid);})")
+          set -euo pipefail
+          if [ -z "${DEPLOY_UID}" ]; then
+            echo "::error::Missing deployment UID from resolve step"
+            exit 1
+          fi
           for alias in tryesi.com www.tryesi.com p4x2q8.tryesi.com; do
             CODE=$(curl -sS -o /tmp/alias.json -w "%{http_code}" -X POST \
               -H "Authorization: Bearer ${VERCEL_TOKEN}" \
               -H "Content-Type: application/json" \
               -d "{\"alias\":\"${alias}\"}" \
               "https://api.vercel.com/v2/deployments/${DEPLOY_UID}/aliases?teamId=${VERCEL_ORG_ID}" || true)
-            echo "API alias ${alias} → HTTP ${CODE}"
+            echo "API alias ${alias} -> HTTP ${CODE}"
             cat /tmp/alias.json || true
+            echo
             if [ "$CODE" != "200" ] && [ "$CODE" != "201" ]; then
               echo "::error::Could not alias ${alias}"
               exit 1
             fi
           done
-          echo "Aliased tryesi.com, www.tryesi.com, p4x2q8.tryesi.com → $DEPLOY_URL ($DEPLOY_UID)"
+          echo "Aliased tryesi.com, www.tryesi.com, p4x2q8.tryesi.com -> ${DEPLOY_URL} (${DEPLOY_UID})"
 
       - name: Post-promote smoke
         env:
@@ -121,7 +111,7 @@ jobs:
         run: |
           for path in /echo /api/rhino/setup/version /api/ooo/session; do
             code=$(curl -s -o /dev/null -w "%{http_code}" "${PROD_BASE}${path}")
-            echo "${PROD_BASE}${path} → $code"
+            echo "${PROD_BASE}${path} -> $code"
             if [ "$code" = "404" ]; then exit 1; fi
           done
           node scripts/promote-parity-check.mjs --preview "$PROD_BASE"
