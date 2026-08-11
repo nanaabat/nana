@@ -1,18 +1,26 @@
-# One-shot: mint admin session and verify tryesi.com ooo_endpoint → AWS Core.
+# One-shot: mint admin session and verify ooo_endpoint → AWS Core.
 name: Verify signed-in OOO endpoint
 
 on:
   workflow_dispatch:
     inputs:
-      base:
-        description: "ESI web base URL"
+      tier:
+        description: "main (tryesi) or test (m7k9n2 / esi-test)"
         required: false
-        default: "https://tryesi.com"
+        default: "main"
+        type: choice
+        options:
+          - main
+          - test
+      base:
+        description: "Override ESI web base URL (optional)"
+        required: false
+        default: ""
         type: string
       expected_ooo_endpoint:
-        description: "Expected ooo_endpoint"
+        description: "Override expected ooo_endpoint (optional)"
         required: false
-        default: "https://ooo-esi-main.tryesi.com"
+        default: ""
         type: string
 
 concurrency:
@@ -40,11 +48,35 @@ jobs:
 
       - name: Mint session and verify
         env:
-          BASE: ${{ inputs.base || 'https://tryesi.com' }}
-          EXPECTED_OOO_ENDPOINT: ${{ inputs.expected_ooo_endpoint || 'https://ooo-esi-main.tryesi.com' }}
-          SUPABASE_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ESI_MAIN_SUPABASE_SERVICE_ROLE_KEY }}
-          ESI_ADMIN_EMAILS: ${{ secrets.ESI_MAIN_ESI_ADMIN_EMAILS }}
-        run: node scripts/verify-signed-in-ooo-endpoint.mjs
+          TIER: ${{ inputs.tier || 'main' }}
+          BASE_INPUT: ${{ inputs.base }}
+          EXPECTED_INPUT: ${{ inputs.expected_ooo_endpoint }}
+          ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL }}
+          ESI_MAIN_NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          ESI_MAIN_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ESI_MAIN_SUPABASE_SERVICE_ROLE_KEY }}
+          ESI_MAIN_ESI_ADMIN_EMAILS: ${{ secrets.ESI_MAIN_ESI_ADMIN_EMAILS }}
+          ESI_TEST_NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.ESI_TEST_NEXT_PUBLIC_SUPABASE_URL }}
+          ESI_TEST_NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.ESI_TEST_NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          ESI_TEST_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ESI_TEST_SUPABASE_SERVICE_ROLE_KEY }}
+          ESI_TEST_ESI_ADMIN_EMAILS: ${{ secrets.ESI_TEST_ESI_ADMIN_EMAILS }}
+        run: |
+          set -euo pipefail
+          if [ "$TIER" = "test" ]; then
+            export BASE="${BASE_INPUT:-https://m7k9n2.tryesi.com}"
+            export EXPECTED_OOO_ENDPOINT="${EXPECTED_INPUT:-https://ooo-esi-test.tryesi.com}"
+            export SUPABASE_URL="$ESI_TEST_NEXT_PUBLIC_SUPABASE_URL"
+            export NEXT_PUBLIC_SUPABASE_URL="$ESI_TEST_NEXT_PUBLIC_SUPABASE_URL"
+            export NEXT_PUBLIC_SUPABASE_ANON_KEY="$ESI_TEST_NEXT_PUBLIC_SUPABASE_ANON_KEY"
+            export SUPABASE_SERVICE_ROLE_KEY="$ESI_TEST_SUPABASE_SERVICE_ROLE_KEY"
+            export ESI_ADMIN_EMAILS="$ESI_TEST_ESI_ADMIN_EMAILS"
+          else
+            export BASE="${BASE_INPUT:-https://tryesi.com}"
+            export EXPECTED_OOO_ENDPOINT="${EXPECTED_INPUT:-https://ooo-esi-main.tryesi.com}"
+            export SUPABASE_URL="$ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL"
+            export NEXT_PUBLIC_SUPABASE_URL="$ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL"
+            export NEXT_PUBLIC_SUPABASE_ANON_KEY="$ESI_MAIN_NEXT_PUBLIC_SUPABASE_ANON_KEY"
+            export SUPABASE_SERVICE_ROLE_KEY="$ESI_MAIN_SUPABASE_SERVICE_ROLE_KEY"
+            export ESI_ADMIN_EMAILS="$ESI_MAIN_ESI_ADMIN_EMAILS"
+          fi
+          echo "tier=$TIER base=$BASE expected=$EXPECTED_OOO_ENDPOINT"
+          node scripts/verify-signed-in-ooo-endpoint.mjs
