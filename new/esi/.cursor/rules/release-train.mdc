@@ -23,20 +23,28 @@ Canonical detail: `new/esi/docs/SYSTEM_ARCHITECTURE.md`, `new/esi/docs/RELEASE_S
 ## Flow (required for anything that will hit tryesi.com)
 
 1. Branch from **`staging`** (not an old laptop tip).
-2. PR → CI → merge **`staging`** → QA on **esi-test**.
-3. Merge **`staging` → `main`** (or PR into main that already passed staging) → verify on **p4x2q8**.
+2. **PR into `staging`** → CI → merge → QA on **esi-test** / **m7k9n2**.
+3. **PR `staging` → `main`** (preferred over direct push) → verify on **p4x2q8**.
 4. Push to `main` **auto fast-forwards `staging`** when safe (`.github/workflows/esi-sync-staging-from-main.yml`) so esi-test does not drift.
 5. Prod migrations applied manually when needed.
 6. **Promote** only if `npm run release:train-check` passes (staging contains main) + parity gate.
-7. Widen **feature rings** in Admin (separate from promote).
+7. Widen **feature rings** on the prod DB only after the feature is on that host (p4x2q8, then tryesi). Rings are not a skip lane around the train — see `feature-rings.mdc`.
+
+Direct pushes to `staging` / `main` are for cutover/emergency only. Private-repo branch protection needs GitHub Pro; until then the PR template + this rule are the social gate. Detail: `new/esi/docs/RELEASE_STAGES.md`.
+
+## Hobby deploy budget (esi-57eb)
+
+Stay on Vercel Hobby. Owner-scoped caps (team = one owner): **100 deployments/day**, **1 concurrent build**, crons **once/day** max. Prefer batched merges to `staging`/`main`; avoid redundant Git+CI double deploys; use `workflow_dispatch` for rare ops (`fix-esi-main`, attach domains). Promote is alias-only (no new build). Detail: `RELEASE_STAGES.md` Hobby section.
 
 ## Do not
 
 - Ship a feature only on `main` / p4x2q8 and Promote without esi-test QA.
+- Widen a prod ring to `public` for code that never QA'd on m7k9n2.
 - Leave `staging` behind after a `main` hotfix: sync workflow should FF; if it fails, staging has unique commits (port them first).
 - Treat EchoSetup version match alone as "sites are equal."
+- Alias tryesi.com from the main deploy workflow (Promote only).
 
-**Promote ≠ rings.** Promote moves the whole build; rings control audience per feature.
+**Promote moves the build; rings move the audience** — both still follow the same host stages.
 
 Hotfix that must land on `main` first: still merge/FF back to `staging` before Promote.
 

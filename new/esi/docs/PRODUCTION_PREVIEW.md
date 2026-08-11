@@ -1,6 +1,6 @@
 # Production preview gate (`p4x2q8.tryesi.com`)
 
-Opaque admin-preview host (not `p4x2q8.tryesi.com`). See [`RELEASE_STAGES.md`](RELEASE_STAGES.md).
+Opaque admin-preview host for production backends before public alias. See [`RELEASE_STAGES.md`](RELEASE_STAGES.md).
 
 > **Full pipeline:** [`RELEASE_STAGES.md`](RELEASE_STAGES.md) developer → admin beta → production.
 
@@ -9,9 +9,9 @@ Opaque admin-preview host (not `p4x2q8.tryesi.com`). See [`RELEASE_STAGES.md`](R
 **Solution:** Three gates. Public users only see gate 3.
 
 ```
-staging push  →  m7k9n2.tryesi.com / esi-test   (developer test backends)
-merge main    →  p4x2q8.tryesi.com             (admin beta prod backends)
-manual promote → tryesi.com                  (everyone)
+feature PR → staging  →  m7k9n2.tryesi.com / esi-test   (developer test backends)
+release PR → main     →  p4x2q8.tryesi.com             (admin beta prod backends)
+manual Promote        →  tryesi.com                    (everyone)
 ```
 
 ---
@@ -24,7 +24,7 @@ GoDaddy → **tryesi.com** → DNS:
 
 | Type | Name | Value |
 |------|------|-------|
-| **CNAME** | `beta` | `cname.vercel-dns.com` |
+| **CNAME** | `p4x2q8` | `cname.vercel-dns.com` |
 
 Vercel → **esi-main** → **Domains** → add `p4x2q8.tryesi.com`.
 
@@ -48,21 +48,25 @@ If Vercel Git auto-deploys `--prod` on every `main` push, `tryesi.com` will bypa
 
 ---
 
-## Daily release train
+## Daily release train (PR-based)
 
 ### Gate 1 ship to test
 
 ```bash
-git checkout staging && git pull
+git fetch origin
+git checkout -b feat/your-change origin/staging
 # ... commit ...
-git push origin staging
+# open PR → staging; merge after CI
 ```
 
-Wait for [esi-test.vercel.app](https://esi-test.vercel.app). Test auth, `/echo`, Rhino, studio.
+Wait for [esi-test.vercel.app](https://esi-test.vercel.app) / **m7k9n2**. Test auth, `/echo`, Rhino, studio.
 
 ### Gate 2 production preview (beta)
 
+Open a **PR from `staging` into `main`** (preferred) and merge after review/CI.
+
 ```bash
+# Equivalent local merge only for emergencies:
 git checkout main && git pull
 git merge staging -m "Promote esi-test to main (beta)."
 git push origin main
@@ -77,6 +81,7 @@ Parity check (Echo version + routes must match esi-test):
 ```bash
 cd new/esi
 npm run promote:check
+npm run release:train-check
 ```
 
 ### Gate 3 ship to everyone
@@ -84,8 +89,8 @@ npm run promote:check
 When beta looks good:
 
 1. GitHub → **Actions** → **Promote to tryesi.com (production)**
-2. **Run workflow** (optional: paste deployment URL from the main deploy job)
-3. Workflow runs `promote:check` again, then aliases **`tryesi.com`** + **`www.tryesi.com`**
+2. **Run workflow** (set `prod_migrations_applied=true`; optional deployment URL)
+3. Workflow runs train + parity checks, then aliases **`tryesi.com`** + **`www.tryesi.com`**
 
 Or locally (with Vercel CLI linked):
 
@@ -102,6 +107,7 @@ npm run promote:check
 | Command | Purpose |
 |---------|---------|
 | `npm run promote:check` | Fail if esi-test ≠ p4x2q8.tryesi.com (Echo + routes) |
+| `npm run release:train-check` | Fail if staging does not contain main |
 | `npm run echo:smoke` | Smoke test + auth bundle on test + tryesi.com |
 | `npm run desktop:preflight` | Desktop contract on test + main URLs |
 
@@ -122,15 +128,17 @@ Beta and tryesi.com share **code** and **production backend** only the hostname 
 
 ## Fixing drift today
 
-If tryesi.com is **ahead** of esi-test (e.g. Echo 1.5.20 vs 1.5.18):
+If tryesi.com / `main` is **ahead** of esi-test (`staging`):
 
 ```bash
+# Preferred: let esi-sync-staging-from-main FF, or open PR main → staging
 git checkout staging && git pull
 git merge main -m "Sync staging with main before next feature."
+# PR into staging, or push only in emergency
 git push origin staging
 ```
 
-Then always use **staging → test → merge main → beta → promote** so test leads production.
+Then always use **feature PR → staging → release PR → main → Promote** so test leads production.
 
 ---
 
