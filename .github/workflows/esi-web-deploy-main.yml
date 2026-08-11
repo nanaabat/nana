@@ -116,6 +116,8 @@ jobs:
           ESI_MAIN_ESI_EMAIL_FROM: ${{ secrets.ESI_MAIN_ESI_EMAIL_FROM || 'Esi <admin@tryesi.com>' }}
           ESI_MAIN_OOO_CORE_AUTH_SECRET: ${{ secrets.ESI_MAIN_OOO_CORE_AUTH_SECRET }}
           ESI_MAIN_OOO_CORE_URL: ${{ secrets.ESI_MAIN_OOO_CORE_URL }}
+          ESI_OOO_CORE_URL: ${{ secrets.ESI_MAIN_OOO_CORE_URL }}
+          NEXT_PUBLIC_ESI_OOO_CORE_URL: ${{ secrets.ESI_MAIN_OOO_CORE_URL }}
           ESI_MAIN_ESI_RHINO_PLUGIN_RELEASE_BASE_URL: ${{ secrets.ESI_MAIN_ESI_RHINO_PLUGIN_RELEASE_BASE_URL }}
           ESI_MAIN_ESI_CRON_SECRET: ${{ secrets.ESI_MAIN_ESI_CRON_SECRET }}
           ESI_MAIN_CRON_SECRET: ${{ secrets.ESI_MAIN_CRON_SECRET }}
@@ -137,26 +139,31 @@ jobs:
           echo "deployment_url=$DEPLOY_URL" >> "$GITHUB_OUTPUT"
           echo "Preview deployment: $DEPLOY_URL"
           DEPLOY_HOST="${DEPLOY_URL#https://}"
+          DEPLOY_HOST="${DEPLOY_HOST%%/*}"
           DEPLOY_UID=$(curl -fsS -H "Authorization: Bearer ${VERCEL_TOKEN}" \
             "https://api.vercel.com/v13/deployments/${DEPLOY_HOST}?teamId=${VERCEL_ORG_ID}" \
-            | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{const j=JSON.parse(s); if(!j.uid) process.exit(2); console.log(j.uid);})")
-          echo "deployment_uid=$DEPLOY_UID"
-          for alias in p4x2q8.tryesi.com esi-main.vercel.app; do
-            CODE=$(curl -sS -o /tmp/alias.json -w "%{http_code}" -X POST \
-              -H "Authorization: Bearer ${VERCEL_TOKEN}" \
-              -H "Content-Type: application/json" \
-              -d "{\"alias\":\"${alias}\"}" \
-              "https://api.vercel.com/v2/deployments/${DEPLOY_UID}/aliases?teamId=${VERCEL_ORG_ID}" || true)
-            echo "API alias ${alias} → HTTP ${CODE}"
-            cat /tmp/alias.json || true
-            if [ "$CODE" != "200" ] && [ "$CODE" != "201" ]; then
-              echo "::warning::Could not alias ${alias} (HTTP ${CODE})"
-            fi
-          done
+            | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{try{const j=JSON.parse(s); if(j.uid) console.log(j.uid)}catch{}})" || true)
+          echo "deployment_uid=${DEPLOY_UID:-unknown}"
+          if [ -n "${DEPLOY_UID}" ]; then
+            for alias in p4x2q8.tryesi.com esi-main.vercel.app; do
+              CODE=$(curl -sS -o /tmp/alias.json -w "%{http_code}" -X POST \
+                -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+                -H "Content-Type: application/json" \
+                -d "{\"alias\":\"${alias}\"}" \
+                "https://api.vercel.com/v2/deployments/${DEPLOY_UID}/aliases?teamId=${VERCEL_ORG_ID}" || true)
+              echo "API alias ${alias} → HTTP ${CODE}"
+              cat /tmp/alias.json || true
+              if [ "$CODE" != "200" ] && [ "$CODE" != "201" ]; then
+                echo "::warning::Could not alias ${alias} (HTTP ${CODE})"
+              fi
+            done
+          else
+            echo "::warning::Could not resolve deployment uid for API aliases"
+          fi
           # Keep opaque ledger pinned on beta even if a concurrent Git deploy races production.
           sleep 5
           FIN_CODE=$(curl -s -o /dev/null -w "%{http_code}" "https://p4x2q8.tryesi.com/q8n4x2")
-          if [ "$FIN_CODE" = "404" ]; then
+          if [ "$FIN_CODE" = "404" ] && [ -n "${DEPLOY_UID}" ]; then
             echo "::error::p4x2q8 /q8n4x2 is 404 right after alias — re-aliasing via API"
             curl -sS -X POST \
               -H "Authorization: Bearer ${VERCEL_TOKEN}" \

@@ -101,11 +101,27 @@ const DEFAULTS = {
   ESI_EMAIL_FROM: "Esi <admin@tryesi.com>",
   /** 1000 generated single-use codes imported to Supabase. */
   ESI_BETA_INVITE_COHORT: "beta-2026-06-27",
+  /** AWS primary (ooo-hosts.ts). GitHub secret name is ESI_MAIN_OOO_CORE_URL. */
+  ESI_OOO_CORE_URL: "https://ooo-esi-main.tryesi.com",
+  NEXT_PUBLIC_ESI_OOO_CORE_URL: "https://ooo-esi-main.tryesi.com",
 };
 
 function resolveValue(key) {
   const mainKey = `ESI_MAIN_${key}`;
   let val = process.env[key] ?? process.env[mainKey] ?? DEFAULTS[key];
+  // Secrets use ESI_MAIN_OOO_CORE_URL (not ESI_MAIN_ESI_OOO_CORE_URL from ESI_MAIN_${key}).
+  if (!val?.trim() && (key === "ESI_OOO_CORE_URL" || key === "NEXT_PUBLIC_ESI_OOO_CORE_URL")) {
+    val =
+      process.env.ESI_OOO_CORE_URL ||
+      process.env.ESI_MAIN_OOO_CORE_URL ||
+      process.env.NEXT_PUBLIC_ESI_OOO_CORE_URL ||
+      DEFAULTS.ESI_OOO_CORE_URL;
+  }
+  if (!val?.trim() && key === "OOO_CORE_AUTH_SECRET") {
+    val =
+      process.env.OOO_CORE_AUTH_SECRET ||
+      process.env.ESI_MAIN_OOO_CORE_AUTH_SECRET;
+  }
   if (!val?.trim() && key === "NEXT_PUBLIC_ESI_OOO_CORE_URL") {
     val = process.env.ESI_OOO_CORE_URL ?? process.env.ESI_MAIN_OOO_CORE_URL;
   }
