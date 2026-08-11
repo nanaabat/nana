@@ -23,8 +23,8 @@ Link previews: `lib/seo/site-metadata.ts` (`buildPageMetadata`). Main/promote sm
 
 | Host | Updated when | Backends | Audience |
 |------|--------------|----------|----------|
-| **esi-test** / `m7k9n2.tryesi.com` | Push to `staging` | Test Supabase · `ooo-esi-test.onrender.com` | Team |
-| **p4x2q8.tryesi.com** | Merge/push to `main` | Prod Supabase · `ooo-esi-main.onrender.com` | Admins (edge gate) |
+| **esi-test** / `m7k9n2.tryesi.com` | Push to `staging` | Test Supabase · `ooo-esi-test.tryesi.com` | Team |
+| **p4x2q8.tryesi.com** | Merge/push to `main` | Prod Supabase · `ooo-esi-main.tryesi.com` | Admins (edge gate) |
 | **tryesi.com** / `www` | GitHub **Promote** only | Same as p4x2q8 | Public |
 
 Hard rules:
@@ -32,7 +32,7 @@ Hard rules:
 - **p4x2q8 ≠ tryesi.com.** Live on admin preview does not mean live for the public.
 - Only [`.github/workflows/esi-promote-to-production.yml`](../../../.github/workflows/esi-promote-to-production.yml) may alias `tryesi.com`. Main deploy must never do that.
 - **esi-test web → ooo-esi-test**; **p4x2q8 + tryesi → ooo-esi-main**. Never point prod web at test Core or vice versa.
-- **Primary OOO hosts (Render):** `https://ooo-esi-test.onrender.com` (test) and `https://ooo-esi-main.onrender.com` (main/prod). Constants: `lib/config/ooo-hosts.ts`. Fly is secondary (manual workflow only).
+- **Primary OOO hosts (AWS):** `https://ooo-esi-test.tryesi.com` (test) and `https://ooo-esi-main.tryesi.com` (main/prod). Constants: `lib/config/ooo-hosts.ts`. Render/Fly are legacy/rollback only.
 - Test and prod share **code + schema shape + env key matrix**, not production data.
 - **Features that will hit tryesi.com must pass through `staging` / esi-test first.** Push to `main` auto fast-forwards `staging` when safe. Promote fails if `staging` does not contain `main` (`npm run release:train-check`).
 
@@ -141,7 +141,7 @@ Field owners QA their surface on esi-test; only release owners promote tryesi.co
 | `esi-sync-staging-from-main.yml` | On push to `main`: fast-forward `staging` when safe (keeps esi-test current) |
 | `ooo-core-render-deploy.yml` | OOO Core deploy (Render): health gate, auto-rollback, Phase B durable disk |
 
-Primary OOO hosts are **Render** (`lib/config/ooo-hosts.ts`). Validate on **ooo-esi-test** before rolling **ooo-esi-main**. Deploy workflow refuses main when test `/health` is red, rolls back a bad live deploy, and keeps each Core on Starter + `/data` disk (`durable_single`). Multi-instance HA waits on shared storage (Phase B2). Fly deploy is secondary (manual workflow only).
+Primary OOO hosts are **AWS** (`lib/config/ooo-hosts.ts`: `ooo-esi-*.tryesi.com`). Validate on **ooo-esi-test** before rolling **ooo-esi-main**. Render deploy workflow remains for rollback until AWS CI is primary; keep Render warm briefly after cutover. Multi-instance HA waits on shared storage (Phase B2).
 
 ---
 

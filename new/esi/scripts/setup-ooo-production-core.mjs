@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Production OOO Core (ooo-esi-main) separate from esi-test.
- * Primary URL: https://ooo-esi-main.onrender.com (lib/config/ooo-hosts.ts).
+ * Primary URL: https://ooo-esi-main.tryesi.com (lib/config/ooo-hosts.ts).
  *
  * 1. Ensures GitHub secrets ESI_MAIN_OOO_CORE_* (not shared with test)
  * 2. Optionally creates Render service via API (RENDER_API_KEY in .env.local)
@@ -22,7 +22,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const MAIN_OOO_URL = "https://ooo-esi-main.onrender.com";
+const MAIN_OOO_URL = "https://ooo-esi-main.tryesi.com";
 const REPO = "https://github.com/nanaabat/nana";
 const SERVICE_NAME = "ooo-esi-main";
 
@@ -267,8 +267,8 @@ async function main() {
   }
 
   console.log("=== Production OOO Core (ooo-esi-main) ===\n");
-  console.log("Test stays on:  https://ooo-esi-test.onrender.com");
-  console.log("Prod will use:  https://ooo-esi-main.onrender.com\n");
+  console.log("Test stays on:  https://ooo-esi-test.tryesi.com");
+  console.log("Prod will use:  https://ooo-esi-main.tryesi.com\n");
 
   ensureMainSecretInEnvMainLocal(secret);
 
