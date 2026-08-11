@@ -6,6 +6,7 @@ alwaysApply: true
 # ESI release train
 
 Canonical detail: `new/esi/docs/SYSTEM_ARCHITECTURE.md`, `new/esi/docs/RELEASE_STAGES.md`.
+Feature owner playbook (one eng ↔ one feature): `new/esi/docs/FEATURE_SHIPPING.md`.
 
 ## Hosts
 
@@ -17,7 +18,7 @@ Canonical detail: `new/esi/docs/SYSTEM_ARCHITECTURE.md`, `new/esi/docs/RELEASE_S
 
 - Only `.github/workflows/esi-promote-to-production.yml` may `vercel alias` tryesi.com / www.
 - Do **not** add tryesi.com aliasing to main/esi-main deploy workflows.
-- OOO: esi-test web → `ooo-esi-test.onrender.com`; p4x2q8 + tryesi → `ooo-esi-main.onrender.com`.
+- OOO (AWS primary): esi-test web → `ooo-esi-test.tryesi.com`; p4x2q8 + tryesi → `ooo-esi-main.tryesi.com`. Render/Fly are rollback only (`lib/config/ooo-hosts.ts`).
 - **Ignore the legacy Vercel project `nana`.** It is not on the ESI train. Gates are `esi-test`, `esi-main`, and `lint · typecheck · test · migrations` only. Root `vercel.json` skips builds for that project (`ignoreCommand`). Do not spend time fixing `nana` Turbo/deploy errors.
 
 ## Flow (required for anything that will hit tryesi.com)
