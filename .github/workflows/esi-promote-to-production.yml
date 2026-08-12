@@ -105,6 +105,13 @@ jobs:
           done
           echo "Aliased tryesi.com, www.tryesi.com, p4x2q8.tryesi.com -> ${DEPLOY_URL} (${DEPLOY_UID})"
 
+      - name: Stamp ESI_LAST_TRYESI_PROMOTE_AT (Feature-promote evidence)
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID_ESI_MAIN: ${{ secrets.VERCEL_PROJECT_ID_ESI_MAIN }}
+        run: node scripts/stamp-tryesi-promote-at.mjs
+
       - name: Post-promote smoke
         env:
           PROD_BASE: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_APP_URL || 'https://tryesi.com' }}

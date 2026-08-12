@@ -1,0 +1,66 @@
+# One-shot / repeatable: seed Feature-promote env on esi-main (Vercel production).
+# - ESI_FEATURE_RELEASE_OWNERS ← secret or ESI_ADMIN_EMAILS fallback
+# - ESI_LAST_TRYESI_PROMOTE_AT ← now (UTC ISO), unless secret already set
+name: Seed Feature promote env (esi-main)
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: new/esi
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Resolve esi-main project id
+        id: vercel_meta
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+        run: |
+          PROJECT_ID="${{ secrets.VERCEL_PROJECT_ID_ESI_MAIN }}"
+          if [ -z "$PROJECT_ID" ]; then
+            PROJECT_ID=$(curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" \
+              "https://api.vercel.com/v9/projects/esi-main?teamId=${VERCEL_ORG_ID}" \
+              | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>{try{console.log(JSON.parse(d).id||'')}catch{console.log('')}})")
+          fi
+          if [ -z "$PROJECT_ID" ]; then
+            PROJECT_ID=$(node -e "console.log(require('./vercel-esi-main.project.json').projectId||'')")
+          fi
+          if [ -z "$PROJECT_ID" ]; then
+            echo "::error::Could not resolve esi-main project id"
+            exit 1
+          fi
+          echo "project_id=$PROJECT_ID" >> "$GITHUB_OUTPUT"
+          echo "Using project id: $PROJECT_ID"
+
+      - name: Sync Feature release owners (+ required keys for sync script)
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ steps.vercel_meta.outputs.project_id }}
+          ESI_MAIN_NEXT_PUBLIC_APP_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_APP_URL || 'https://tryesi.com' }}
+          ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL }}
+          ESI_MAIN_NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          ESI_MAIN_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ESI_MAIN_SUPABASE_SERVICE_ROLE_KEY }}
+          ESI_MAIN_NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}
+          ESI_MAIN_STRIPE_SECRET_KEY: ${{ secrets.ESI_MAIN_STRIPE_SECRET_KEY }}
+          ESI_MAIN_ESI_ADMIN_EMAILS: ${{ secrets.ESI_MAIN_ESI_ADMIN_EMAILS }}
+          ESI_MAIN_ESI_FEATURE_RELEASE_OWNERS: ${{ secrets.ESI_MAIN_ESI_FEATURE_RELEASE_OWNERS }}
+          ESI_MAIN_OOO_CORE_URL: ${{ secrets.ESI_MAIN_OOO_CORE_URL }}
+          ESI_MAIN_OOO_CORE_AUTH_SECRET: ${{ secrets.ESI_MAIN_OOO_CORE_AUTH_SECRET }}
+        run: node scripts/sync-esi-main-vercel-env.mjs
+
+      - name: Stamp ESI_LAST_TRYESI_PROMOTE_AT
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ steps.vercel_meta.outputs.project_id }}
+          ESI_MAIN_ESI_LAST_TRYESI_PROMOTE_AT: ${{ secrets.ESI_MAIN_ESI_LAST_TRYESI_PROMOTE_AT }}
+        run: node scripts/stamp-tryesi-promote-at.mjs
