@@ -6,6 +6,8 @@
 import type { FeatureFlag, FeatureRing, FeatureTravelStage } from "@/lib/db/feature-flags";
 import { RING_RANK, travelStageRank } from "@/lib/features/evaluate";
 
+export { nextPromoteIsPublic } from "@/lib/features/evaluate";
+
 const RING_STEPS: FeatureRing[] = ["off", "staff", "allowlist", "beta", "public"];
 const TRAVEL_STEPS: FeatureTravelStage[] = [
   "started",
@@ -24,6 +26,12 @@ export type FeaturePromotePatch = {
 export type FeaturePromoteResult =
   | { ok: true; patch: FeaturePromotePatch; summary: string }
   | { ok: false; error: string };
+
+/** Runtime guards for widening to audience ring `public`. */
+export type FeaturePublicPromoteGuards = {
+  isReleaseOwner: boolean;
+  tryesiEvidence: boolean;
+};
 
 function nextRing(ring: FeatureRing): FeatureRing | null {
   const i = RING_STEPS.indexOf(ring);
@@ -50,11 +58,52 @@ function prevTravel(stage: FeatureTravelStage): FeatureTravelStage | null {
 }
 
 /**
+ * Hard guards when a patch would set audience ring to `public`.
+ * - Release owner (ESI_FEATURE_RELEASE_OWNERS) required
+ * - Travel must have reached on_prod (tryesi travel note)
+ * - tryesi Promote evidence (env stamp or release_promote_events)
+ */
+export function assertPublicRingAllowed(
+  flag: FeatureFlag,
+  nextRingValue: FeatureRing | undefined,
+  guards: FeaturePublicPromoteGuards,
+): FeaturePromoteResult | null {
+  if (nextRingValue !== "public") return null;
+  if (flag.default_ring === "public") return null;
+
+  if (!guards.isReleaseOwner) {
+    return {
+      ok: false,
+      error:
+        "Only Feature release owners (ESI_FEATURE_RELEASE_OWNERS) may Feature-promote to public.",
+    };
+  }
+  if (travelStageRank(flag.travel_stage) < travelStageRank("on_prod")) {
+    return {
+      ok: false,
+      error:
+        "Cannot Feature-promote to public until travel reaches on_prod (tryesi.com travel note).",
+    };
+  }
+  if (!guards.tryesiEvidence) {
+    return {
+      ok: false,
+      error:
+        "Cannot Feature-promote to public until a tryesi.com Promote stamp exists (ESI_LAST_TRYESI_PROMOTE_AT or release_promote_events).",
+    };
+  }
+  return null;
+}
+
+/**
  * Advance one step toward public GA on this DB.
  * Travel advances until on_prod; then ring widens (staff → allowlist → beta → public).
- * Hard guard: never jump to public unless travel has reached on_test.
+ * Hard guards for public: release owner + on_prod travel + tryesi Promote evidence.
  */
-export function planFeaturePromote(flag: FeatureFlag): FeaturePromoteResult {
+export function planFeaturePromote(
+  flag: FeatureFlag,
+  guards: FeaturePublicPromoteGuards = { isReleaseOwner: false, tryesiEvidence: false },
+): FeaturePromoteResult {
   if (!flag.enabled) {
     return {
       ok: true,
@@ -83,12 +132,10 @@ export function planFeaturePromote(flag: FeatureFlag): FeaturePromoteResult {
   if (!ring) {
     return { ok: false, error: "Already at public. No further Feature promote." };
   }
-  if (ring === "public" && travelStageRank(flag.travel_stage) < travelStageRank("on_test")) {
-    return {
-      ok: false,
-      error: "Cannot Feature-promote to public until travel reaches on_test (m7k9n2 QA).",
-    };
-  }
+
+  const blocked = assertPublicRingAllowed(flag, ring, guards);
+  if (blocked) return blocked;
+
   return {
     ok: true,
     patch: { default_ring: ring },

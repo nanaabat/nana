@@ -90,6 +90,19 @@ Test and prod Supabase do **not** share flag rows. Flip rings on the DB that bac
 - [ ] Or use `<FeatureGate flag="…">` in UI so rings actually hide surfaces
 - [ ] Watch errors / Issue Care; rollback is one click (no redeploy)
 
+#### Feature promote → `public` (hardened)
+
+Earlier steps (`off` → `staff` → `allowlist` → `beta`, plus travel notes) stay available to Products admins with the usual capability. Widening the audience ring to **`public`** is release-owner-only and requires tryesi evidence:
+
+| Guard | How |
+|-------|-----|
+| **Release owner** | Email listed in **`ESI_FEATURE_RELEASE_OWNERS`** (comma-separated). Not the same as `ESI_ADMIN_EMAILS` / team Products admins unless you also list them here. Empty env → nobody may Feature-promote to `public`. |
+| **Travel** | Flag travel stage must already be **`on_prod`** (tryesi travel note). |
+| **Tryesi Promote stamp** | Either set **`ESI_LAST_TRYESI_PROMOTE_AT`** to an ISO timestamp after GitHub Promote succeeds, **or** a release owner clicks **Record tryesi Promote** in Admin → Products (writes `release_promote_events`). |
+| **Audit** | Each Feature promote / rollback writes `feature_promote_audit` (actor, key, from/to ring & travel, timestamp, summary). Service-role only. |
+
+This does **not** re-run GitHub Promote or move Vercel aliases. Apply migration `20260812120000_feature_promote_audit.sql` on the DB that backs the host where you Feature-promote.
+
 ---
 
 ## How this scales (1000+ engineers)
