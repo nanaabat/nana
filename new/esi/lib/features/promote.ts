@@ -63,11 +63,14 @@ function prevTravel(stage: FeatureTravelStage): FeatureTravelStage | null {
  * - Travel must have reached on_prod (tryesi travel note)
  * - tryesi Promote evidence (env stamp or release_promote_events)
  */
+export type FeaturePromoteBlock = Extract<FeaturePromoteResult, { ok: false }>;
+
+/** Returns a block reason when widening to `public` is not allowed; otherwise null. */
 export function assertPublicRingAllowed(
   flag: FeatureFlag,
   nextRingValue: FeatureRing | undefined,
   guards: FeaturePublicPromoteGuards,
-): FeaturePromoteResult | null {
+): FeaturePromoteBlock | null {
   if (nextRingValue !== "public") return null;
   if (flag.default_ring === "public") return null;
 
