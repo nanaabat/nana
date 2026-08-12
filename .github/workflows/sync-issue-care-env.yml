@@ -72,3 +72,16 @@ jobs:
             exit 0
           fi
           node scripts/stamp-tryesi-promote-at.mjs
+
+      - name: Disconnect legacy Vercel Git (blocked-account noise)
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          DRY_RUN: "false"
+        run: |
+          if [ ! -f scripts/disconnect-legacy-vercel-git.mjs ]; then
+            echo "disconnect script not on this ref — skip"
+            exit 0
+          fi
+          node scripts/disconnect-legacy-vercel-git.mjs
