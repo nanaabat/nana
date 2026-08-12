@@ -95,3 +95,16 @@ export function travelStageRank(stage: FeatureTravelStage): number {
   ];
   return order.indexOf(stage);
 }
+
+/** True when the next Feature promote step would set ring to public. */
+export function nextPromoteIsPublic(
+  flag: Pick<FeatureFlag, "enabled" | "travel_stage" | "default_ring">,
+): boolean {
+  if (!flag.enabled) return false;
+  if (travelStageRank(flag.travel_stage) < travelStageRank("on_prod")) return false;
+  const steps: FeatureRing[] = ["off", "staff", "allowlist", "beta", "public"];
+  const current = flag.default_ring === "off" ? "staff" : flag.default_ring;
+  const i = steps.indexOf(current);
+  if (i < 0 || i >= steps.length - 1) return false;
+  return steps[i + 1] === "public";
+}
