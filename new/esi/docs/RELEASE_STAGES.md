@@ -91,6 +91,15 @@ Sources: [Vercel Hobby plan](https://vercel.com/docs/plans/hobby), [Limits](http
 
 **CI-only Production (Hobby):** `new/esi/vercel.json` sets `git.deploymentEnabled: false` so GitHub→Vercel auto-deploys / PR previews do not burn the 100/day quota. Only Actions (`esi-web-deploy-test.yml` / `esi-web-deploy-main.yml`) run `vercel deploy --prod`.
 
+**Legacy Vercel “Account is blocked” PR noise:** Commit statuses named `Vercel – esi-main-legacy`, `Vercel – esi-test-legacy`, and `Vercel – nana` come from an **old blocked Vercel account**, not team `esi-57eb`. They are unrelated to real `esi-pr-checks` / `ooo-pr-checks`. The esi-57eb API token cannot see or unlink those projects (`scripts/disconnect-legacy-vercel-git.mjs` confirms only `esi-main` / `esi-test`). To stop the red X’s:
+
+1. Open [repo → Settings → Integrations / GitHub Apps](https://github.com/nanaabat/nana/settings/installations) (or [user Installations](https://github.com/settings/installations)).
+2. Find the **Vercel** installation tied to the **blocked** account (not the esi-57eb team).
+3. **Configure** → remove **`nanaabat/nana`** from repository access, or uninstall that installation.
+4. Optional: if you can still sign into the blocked Vercel account, disconnect Git (or delete) projects `esi-main-legacy`, `esi-test-legacy`, and `nana`.
+
+Branch protection / required-check cleanup needs **GitHub Pro** on this private repo (not available yet).
+
 **Burn per feature ship (typical):** 1× esi-test + 1× esi-main ≈ **2** deploys; main→staging FF adds **1** more esi-test deploy (accepted). Promote / attach-domains are **alias-only**. Desktop release does not use Vercel quota.
 
 **OOO Core:** AWS via `ooo-core-aws-deploy.yml` (primary). Render workflow is **manual-only** while instances stay warm for rollback.
