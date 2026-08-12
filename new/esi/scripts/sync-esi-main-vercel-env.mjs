@@ -79,6 +79,8 @@ const KEYS = [
   "ESI_BETA_REQUIRE_SUBSCRIPTION",
   "ESI_PRICE_BUFFER_PERCENT",
   "ESI_ADMIN_EMAILS",
+  "ESI_FEATURE_RELEASE_OWNERS",
+  "ESI_LAST_TRYESI_PROMOTE_AT",
   "ESI_RESEND_API_KEY",
   "ESI_EMAIL_FROM",
   "ESI_BETA_INVITE_COHORT",
@@ -138,6 +140,10 @@ function resolveValue(key) {
       process.env.ESI_MAIN_CRON_SECRET ??
       process.env.ESI_MAIN_ESI_CRON_SECRET;
   }
+  // Feature-promote public: default owners to OG admin list when unset (can narrow later).
+  if (!val?.trim() && key === "ESI_FEATURE_RELEASE_OWNERS") {
+    val = process.env.ESI_ADMIN_EMAILS ?? process.env.ESI_MAIN_ESI_ADMIN_EMAILS;
+  }
   return val;
 }
 
@@ -192,10 +198,12 @@ async function main() {
       continue;
     }
     // Preview shares prod Supabase — never enable prompt emails on preview targets.
-    const targets =
-      key === "ESI_ISSUE_PROMPTS_ENABLED" ? ["production"] : ["production", "preview"];
+    // tryesi Promote stamp is production-only evidence for Feature-promote → public.
+    const productionOnly =
+      key === "ESI_ISSUE_PROMPTS_ENABLED" || key === "ESI_LAST_TRYESI_PROMOTE_AT";
+    const targets = productionOnly ? ["production"] : ["production", "preview"];
     await upsertEnv(key, value.trim(), targets);
-    console.log(`synced ${key}${key === "ESI_ISSUE_PROMPTS_ENABLED" ? " (production only)" : ""}`);
+    console.log(`synced ${key}${productionOnly ? " (production only)" : ""}`);
     synced += 1;
   }
 
