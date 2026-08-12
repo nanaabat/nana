@@ -91,12 +91,13 @@ Sources: [Vercel Hobby plan](https://vercel.com/docs/plans/hobby), [Limits](http
 
 **CI-only Production (Hobby):** `new/esi/vercel.json` sets `git.deploymentEnabled: false` so GitHub→Vercel auto-deploys / PR previews do not burn the 100/day quota. Only Actions (`esi-web-deploy-test.yml` / `esi-web-deploy-main.yml`) run `vercel deploy --prod`.
 
-**Legacy Vercel “Account is blocked” PR noise:** Commit statuses named `Vercel – esi-main-legacy`, `Vercel – esi-test-legacy`, and `Vercel – nana` come from an **old blocked Vercel account**, not team `esi-57eb`. They are unrelated to real `esi-pr-checks` / `ooo-pr-checks`. The esi-57eb API token cannot see or unlink those projects (`scripts/disconnect-legacy-vercel-git.mjs` confirms only `esi-main` / `esi-test`). To stop the red X’s:
+**Legacy Vercel “Account is blocked” PR noise:** Commit statuses named `Vercel – esi-main-legacy`, `Vercel – esi-test-legacy`, and `Vercel – nana` come from an **old blocked Vercel account**, not team `esi-57eb`. They are unrelated to real `esi-pr-checks` / `ooo-pr-checks`. The esi-57eb API token cannot see or unlink those projects (`scripts/disconnect-legacy-vercel-git.mjs` confirms only `esi-main` / `esi-test`).
 
-1. Open [repo → Settings → Integrations / GitHub Apps](https://github.com/nanaabat/nana/settings/installations) (or [user Installations](https://github.com/settings/installations)).
-2. Find the **Vercel** installation tied to the **blocked** account (not the esi-57eb team).
-3. **Configure** → remove **`nanaabat/nana`** from repository access, or uninstall that installation.
-4. Optional: if you can still sign into the blocked Vercel account, disconnect Git (or delete) projects `esi-main-legacy`, `esi-test-legacy`, and `nana`.
+**If GitHub → Integrations cannot remove them** (common): do one of:
+
+1. **Preferred — reclaim GitHub auth on the good account:** In the **esi-57eb** Vercel account, open [Account → Authentication](https://vercel.com/account/settings/authentication) and reconnect GitHub. Vercel only allows one Vercel account per GitHub login; reconnecting on the good account drops the blocked account’s Git link so it should stop posting those statuses. Confirm `esi-main` / `esi-test` on esi-57eb still show the repo under Project → Settings → Git.
+2. **In-repo suppressor:** workflow `neutralize-legacy-vercel-statuses.yml` overwrites those three contexts with success on each PR (hack until the blocked account is gone).
+3. **Support:** [Vercel Help](https://vercel.com/help) — ask them to disconnect `nanaabat/nana` from the blocked account’s legacy projects.
 
 Branch protection / required-check cleanup needs **GitHub Pro** on this private repo (not available yet).
 
