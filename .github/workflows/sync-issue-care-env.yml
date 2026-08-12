@@ -52,9 +52,23 @@ jobs:
           ESI_MAIN_ESI_BETA_REQUIRE_SUBSCRIPTION: ${{ secrets.ESI_MAIN_ESI_BETA_REQUIRE_SUBSCRIPTION || '1' }}
           ESI_MAIN_ESI_PRICE_BUFFER_PERCENT: ${{ secrets.ESI_MAIN_ESI_PRICE_BUFFER_PERCENT || '10.1' }}
           ESI_MAIN_ESI_ADMIN_EMAILS: ${{ secrets.ESI_MAIN_ESI_ADMIN_EMAILS }}
+          ESI_MAIN_ESI_FEATURE_RELEASE_OWNERS: ${{ secrets.ESI_MAIN_ESI_FEATURE_RELEASE_OWNERS }}
           ESI_MAIN_ESI_RESEND_API_KEY: ${{ secrets.ESI_MAIN_ESI_RESEND_API_KEY }}
           ESI_MAIN_ESI_EMAIL_FROM: ${{ secrets.ESI_MAIN_ESI_EMAIL_FROM || 'Esi <admin@tryesi.com>' }}
           ESI_MAIN_OOO_CORE_AUTH_SECRET: ${{ secrets.ESI_MAIN_OOO_CORE_AUTH_SECRET }}
           ESI_MAIN_OOO_CORE_URL: ${{ secrets.ESI_MAIN_OOO_CORE_URL }}
           ESI_MAIN_ESI_RHINO_PLUGIN_RELEASE_BASE_URL: ${{ secrets.ESI_MAIN_ESI_RHINO_PLUGIN_RELEASE_BASE_URL }}
         run: node scripts/sync-esi-main-vercel-env.mjs
+
+      - name: Stamp ESI_LAST_TRYESI_PROMOTE_AT (Feature-promote evidence)
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ steps.vercel_meta.outputs.project_id }}
+          ESI_MAIN_ESI_LAST_TRYESI_PROMOTE_AT: ${{ secrets.ESI_MAIN_ESI_LAST_TRYESI_PROMOTE_AT }}
+        run: |
+          if [ ! -f scripts/stamp-tryesi-promote-at.mjs ]; then
+            echo "stamp script not on this ref — skip"
+            exit 0
+          fi
+          node scripts/stamp-tryesi-promote-at.mjs
