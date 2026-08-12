@@ -14,6 +14,7 @@ import type { OooSessionPayload } from "@/lib/ooo/session";
 type EchoSetupVersionInfo = {
   version: string;
   install_method: string;
+  artifact_ready: boolean;
   filenames: { rhino8: string; rhino7: string; rhino8Mac?: string };
 };
 
@@ -85,6 +86,7 @@ export function RhinoConnectWizard({ session }: Props) {
   const displayVersion = liveVersion ?? ECHO_SETUP_VERSION;
   const versionMismatch =
     liveVersion !== null && liveVersion !== ECHO_SETUP_VERSION;
+  const artifactReady = liveSetup?.artifact_ready === true;
 
   async function downloadEchoSetup() {
     setError(null);
@@ -162,8 +164,18 @@ export function RhinoConnectWizard({ session }: Props) {
         </label>
       )}
 
-      <Button variant="primary" onClick={downloadEchoSetup} disabled={loading}>
-        {loading ? "Preparing…" : `Download EchoSetup v${displayVersion}`}
+      <Button
+        variant="primary"
+        onClick={downloadEchoSetup}
+        disabled={loading || !artifactReady}
+      >
+        {loading
+          ? "Preparing…"
+          : !liveSetup
+            ? "Checking Echo release…"
+            : !artifactReady
+              ? `EchoSetup v${displayVersion} is publishing…`
+              : `Download EchoSetup v${displayVersion}`}
       </Button>
       <p className="text-xs text-[var(--esi-text-muted)]">
         Saves as <code className="text-[var(--esi-text)]">{setupFilename}</code>

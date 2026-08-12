@@ -190,7 +190,7 @@ function Assert-EchoRhpVersion([string]$RhpPath, [string]$Expected) {
   if (-not (Test-EchoRhpContainsVersion $RhpPath $Expected)) {
     Write-Host "  Installed plugin version mismatch." -ForegroundColor Red
     Write-Host "  Expected UTF-16 marker v$Expected inside Ooo.Rhino.rhp ($len bytes)." -ForegroundColor Red
-    Write-Host "  Close every Rhino window, delete the Plug-ins\\Ooo Echo folder if needed, then re-run Echo Setup from $AppUrl/echo (new EchoSetup-v$Expected .cmd)." -ForegroundColor Yellow
+    Write-Host "  Your existing installation was not intentionally removed. Close Rhino and run this setup again." -ForegroundColor Yellow
     return $false
   }
   Write-Host "  [OK] On-disk Ooo.Rhino.rhp contains v$Expected ($len bytes)" -ForegroundColor Green
@@ -364,36 +364,71 @@ function Install-EchoForRhino {
   $stageDir = Join-Path $env:TEMP ("echo-stage-" + [guid]::NewGuid().ToString("n"))
   $downloadUrl = "$AppUrl/api/rhino/download?version=$ApiVersion&format=zip&_v=$EchoSetupVersion"
 
-  try {
-    Write-Host "  Downloading plugin bundle (expects v$EchoSetupVersion)..." -ForegroundColor Cyan
-    New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
-    Invoke-WebRequest -Uri $downloadUrl -Headers $script:AuthHeaders -OutFile $zipPath -UseBasicParsing -TimeoutSec 120
-    Expand-Archive -Path $zipPath -DestinationPath $stageDir -Force
-  } catch {
-    $msg = "$($_.Exception.Message)"
-    Write-Host "  Failed to download plugin bundle for $Label" -ForegroundColor Red
-    Write-Host "  $msg" -ForegroundColor Red
-    if ($msg -match "401|Unauthorized") {
-      Write-Host "  Hint: session expired mid-setup. Re-download Echo Setup from $AppUrl/echo (do not re-run an old .cmd)." -ForegroundColor Yellow
-    }
+  $maxBundleAttempts = 8
+  $bundleReady = $false
+  for ($attempt = 1; $attempt -le $maxBundleAttempts; $attempt++) {
     Remove-Item -LiteralPath $stageDir -Recurse -Force -ErrorAction SilentlyContinue
-    return $false
-  } finally {
     Remove-Item -LiteralPath $zipPath -Force -ErrorAction SilentlyContinue
+    New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
+
+    try {
+      Write-Host "  Downloading plugin bundle (expects v$EchoSetupVersion, attempt $attempt/$maxBundleAttempts)..." -ForegroundColor Cyan
+      Invoke-WebRequest -Uri $downloadUrl -Headers $script:AuthHeaders -OutFile $zipPath -UseBasicParsing -TimeoutSec 120
+      Expand-Archive -Path $zipPath -DestinationPath $stageDir -Force
+    } catch {
+      $msg = "$($_.Exception.Message)"
+      $status = $null
+      try { $status = [int]$_.Exception.Response.StatusCode } catch {}
+      if ($status -eq 503) {
+        if ($attempt -lt $maxBundleAttempts) {
+          Write-Host "  Echo v$EchoSetupVersion is still publishing. Retrying in 15 seconds..." -ForegroundColor Yellow
+          Start-Sleep -Seconds 15
+          continue
+        }
+        Write-Host "  Echo v$EchoSetupVersion is still publishing. Your existing installation is unchanged." -ForegroundColor Red
+        Write-Host "  Wait one minute, then run this same setup file again." -ForegroundColor Yellow
+        Remove-Item -LiteralPath $stageDir -Recurse -Force -ErrorAction SilentlyContinue
+        return $false
+      }
+      Write-Host "  Failed to download plugin bundle for $Label" -ForegroundColor Red
+      Write-Host "  $msg" -ForegroundColor Red
+      if ($msg -match "401|Unauthorized") {
+        Write-Host "  Hint: session expired mid-setup. Re-download Echo Setup from $AppUrl/echo (do not re-run an old .cmd)." -ForegroundColor Yellow
+      }
+      Remove-Item -LiteralPath $stageDir -Recurse -Force -ErrorAction SilentlyContinue
+      return $false
+    } finally {
+      Remove-Item -LiteralPath $zipPath -Force -ErrorAction SilentlyContinue
+    }
+
+    if (-not (Test-ValidPluginBundle $stageDir)) {
+      Write-Host "  Invalid plugin bundle (need Ooo.Rhino.rhp + Ooo.Client.dll together)" -ForegroundColor Red
+      Remove-Item -LiteralPath $stageDir -Recurse -Force -ErrorAction SilentlyContinue
+      return $false
+    }
+
+    Remove-ExtraRhinoBundleFiles $stageDir
+    $stageRhp = Join-Path $stageDir "Ooo.Rhino.rhp"
+    if (Test-EchoRhpContainsVersion $stageRhp $EchoSetupVersion) {
+      [void](Assert-EchoRhpVersion $stageRhp $EchoSetupVersion)
+      $bundleReady = $true
+      break
+    }
+
+    if ($attempt -lt $maxBundleAttempts) {
+      Write-Host "  Echo v$EchoSetupVersion is still publishing. Retrying in 15 seconds..." -ForegroundColor Yellow
+      Start-Sleep -Seconds 15
+    }
   }
 
-  if (-not (Test-ValidPluginBundle $stageDir)) {
-    Write-Host "  Invalid plugin bundle (need Ooo.Rhino.rhp + Ooo.Client.dll together)" -ForegroundColor Red
+  if (-not $bundleReady) {
+    Write-Host "  Echo v$EchoSetupVersion is still publishing. Your existing installation is unchanged." -ForegroundColor Red
+    Write-Host "  Wait one minute, then run this same setup file again." -ForegroundColor Yellow
     Remove-Item -LiteralPath $stageDir -Recurse -Force -ErrorAction SilentlyContinue
     return $false
   }
 
-  Remove-ExtraRhinoBundleFiles $stageDir
   $stageRhp = Join-Path $stageDir "Ooo.Rhino.rhp"
-  if (-not (Assert-EchoRhpVersion $stageRhp $EchoSetupVersion)) {
-    Remove-Item -LiteralPath $stageDir -Recurse -Force -ErrorAction SilentlyContinue
-    return $false
-  }
 
   Stop-EchoRhinoProcesses
   if (-not (Wait-EchoFileWritable $existingRhp 25)) {
@@ -537,7 +572,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { $lines = Get-Con
 if errorlevel 1 (
   echo.
   echo   Setup failed. Sign in at ${appUrl}/echo and download Echo Setup again.
-  echo   Or open Rhino, open Explorer to %%ProgramData%%\\McNeel\\Rhinoceros\\8.0\\Plug-ins\\Ooo Echo (4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b), drag Ooo.Rhino.rhp in.
+  echo   Or open Rhino, open Explorer to %%ProgramData%%\\McNeel\\Rhinoceros\\8.0\\Plug-ins\\Ooo Echo ^(4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b^), drag Ooo.Rhino.rhp in.
   echo.
   pause
   exit /b 1

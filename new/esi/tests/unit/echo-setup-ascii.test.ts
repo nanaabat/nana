@@ -9,10 +9,23 @@ import {
 } from "@/lib/rhino/echo-setup-version";
 import {
   parseRhinoPlatformParam,
+  rhinoPluginBinaryContainsVersion,
+  rhinoPluginZipContainsVersion,
   rhinoPluginZipName,
 } from "@/lib/rhino/plugin-release";
 
 const ASCII_ONLY = /^[\x09\x0A\x0D\x20-\x7E]*$/;
+
+function storedZip(name: string, contents: Buffer): Buffer {
+  const encodedName = Buffer.from(name, "utf8");
+  const header = Buffer.alloc(30);
+  header.writeUInt32LE(0x04034b50, 0);
+  header.writeUInt16LE(0, 8);
+  header.writeUInt32LE(contents.length, 18);
+  header.writeUInt32LE(contents.length, 22);
+  header.writeUInt16LE(encodedName.length, 26);
+  return Buffer.concat([header, encodedName, contents]);
+}
 
 describe("EchoSetup payload ASCII safety", () => {
   it("buildFullInstallScript is ASCII-only (Windows PS 5.1)", () => {
@@ -34,6 +47,8 @@ describe("EchoSetup payload ASCII safety", () => {
     expect(ps1).toContain("echo-stage-");
     expect(ps1).toContain("On-disk Ooo.Rhino.rhp contains v");
     expect(ps1).toContain("Test-EchoRhpContainsVersion");
+    expect(ps1).toContain("is still publishing. Retrying in 15 seconds");
+    expect(ps1).toContain("$maxBundleAttempts = 8");
   });
 
   it("buildEchoSetupCmd succeeds and embeds base64 payload", () => {
@@ -41,6 +56,7 @@ describe("EchoSetup payload ASCII safety", () => {
     expect(cmd).toContain("@echo off");
     expect(cmd).toMatch(/[A-Za-z0-9+/=]{80,}\s*$/);
     expect(cmd).toMatch(ASCII_ONLY);
+    expect(cmd).toContain("Ooo Echo ^(4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b^)");
   });
 
   it("buildEchoSetupCommand is ASCII-only bash for macOS Rhino 8", () => {
@@ -61,7 +77,7 @@ describe("EchoSetup payload ASCII safety", () => {
 
 describe("EchoSetup Mac version payload", () => {
   it("exposes Mac filename and download URL", () => {
-    expect(ECHO_SETUP_VERSION).toBe("1.7.9");
+    expect(ECHO_SETUP_VERSION).toBe("1.7.10");
     expect(echoSetupFilename("8")).toBe(`EchoSetup-v${ECHO_SETUP_VERSION}-rh8.cmd`);
     expect(echoSetupFilenameMac()).toBe(`EchoSetup-v${ECHO_SETUP_VERSION}-rh8.command`);
     const payload = echoSetupVersionPayload();
@@ -82,5 +98,17 @@ describe("EchoSetup Mac version payload", () => {
     expect(rhinoPluginZipName("8", "mac")).toBe("rhino8-mac.zip");
     expect(rhinoPluginZipName("8", "windows")).toBe("rhino8.zip");
     expect(rhinoPluginZipName("7")).toBe("rhino7.zip");
+  });
+
+  it("rejects a release ZIP carrying an older plugin version", () => {
+    const currentRhp = Buffer.concat([Buffer.from("plugin"), Buffer.from("1.7.10", "utf16le")]);
+    const staleRhp = Buffer.concat([Buffer.from("plugin"), Buffer.from("1.7.9", "utf16le")]);
+
+    expect(rhinoPluginBinaryContainsVersion(currentRhp, "1.7.10")).toBe(true);
+    expect(rhinoPluginBinaryContainsVersion(staleRhp, "1.7.10")).toBe(false);
+    expect(rhinoPluginZipContainsVersion(storedZip("Ooo.Rhino.rhp", currentRhp), "1.7.10"))
+      .toBe(true);
+    expect(rhinoPluginZipContainsVersion(storedZip("Ooo.Rhino.rhp", staleRhp), "1.7.10"))
+      .toBe(false);
   });
 });
