@@ -34,6 +34,8 @@ describe("EchoSetup payload ASCII safety", () => {
     expect(ps1).toContain("echo-stage-");
     expect(ps1).toContain("On-disk Ooo.Rhino.rhp contains v");
     expect(ps1).toContain("Test-EchoRhpContainsVersion");
+    expect(ps1).toContain("if (-not (Ensure-EchoHostSession)) { return $false }");
+    expect(ps1).not.toContain("Ensure-EchoAccessToken");
   });
 
   it("buildEchoSetupCmd succeeds and embeds base64 payload", () => {
@@ -41,6 +43,10 @@ describe("EchoSetup payload ASCII safety", () => {
     expect(cmd).toContain("@echo off");
     expect(cmd).toMatch(/[A-Za-z0-9+/=]{80,}\s*$/);
     expect(cmd).toMatch(ASCII_ONLY);
+    expect(cmd).not.toMatch(/Ooo Echo \(/);
+    const failBlock = cmd.slice(cmd.indexOf("if errorlevel 1"), cmd.indexOf("Success!"));
+    expect(failBlock).not.toMatch(/drag was unexpected/);
+    expect(failBlock.split("\n").some((line) => /^\s+echo\s+.*\(/.test(line))).toBe(false);
   });
 
   it("buildEchoSetupCommand is ASCII-only bash for macOS Rhino 8", () => {
@@ -61,7 +67,7 @@ describe("EchoSetup payload ASCII safety", () => {
 
 describe("EchoSetup Mac version payload", () => {
   it("exposes Mac filename and download URL", () => {
-    expect(ECHO_SETUP_VERSION).toBe("1.8.0");
+    expect(ECHO_SETUP_VERSION).toBe("1.8.1");
     expect(echoSetupFilename("8")).toBe(`EchoSetup-v${ECHO_SETUP_VERSION}-rh8.cmd`);
     expect(echoSetupFilenameMac()).toBe(`EchoSetup-v${ECHO_SETUP_VERSION}-rh8.command`);
     const payload = echoSetupVersionPayload();
