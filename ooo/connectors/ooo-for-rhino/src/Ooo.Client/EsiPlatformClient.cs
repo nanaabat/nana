@@ -31,6 +31,8 @@ public static class EsiPlatformClient
     /// Supabase refresh token concurrently (that yields "Already Used" and hard-locks Connect).
     /// </summary>
     private static readonly Mutex RefreshMutex = new(false, @"Local\OooEsiDesktopRefresh");
+    private static readonly object ConnectGateFlightLock = new();
+    private static Task<ConnectGateResult>? _connectGateInFlight;
 
     /// <summary>Last refresh failure code for diagnostics (OooEsiStatus / Connect messages).</summary>
     public static string? LastRefreshFailure { get; private set; }
@@ -285,9 +287,137 @@ public static class EsiPlatformClient
         if (string.IsNullOrWhiteSpace(cfg.ActiveProfile) && !string.IsNullOrWhiteSpace(cfg.AppUrl))
             cfg.ActiveProfile = ResolveProfileId(cfg.AppUrl);
         var json = JsonSerializer.Serialize(cfg, JsonOptions);
-        File.WriteAllText(ConfigFilePath(), json);
+        AtomicWriteUtf8(ConfigFilePath(), json);
         if (!string.IsNullOrWhiteSpace(cfg.ActiveProfile))
-            File.WriteAllText(ProfileFilePath(cfg.ActiveProfile!), json);
+            AtomicWriteUtf8(ProfileFilePath(cfg.ActiveProfile!), json);
+    }
+
+    private static EsiLocalConfig? TryLoadConfigFileOnly()
+    {
+        try
+        {
+            var path = ConfigFilePath();
+            if (!File.Exists(path)) return null;
+            return JsonSerializer.Deserialize<EsiLocalConfig>(File.ReadAllText(path), JsonOptions);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static EsiLocalConfig? TryLoadProfileFile(string profileId)
+    {
+        try
+        {
+            var id = SanitizeProfileId(profileId);
+            var path = ProfileFilePath(id);
+            if (!File.Exists(path)) return null;
+            var cfg = JsonSerializer.Deserialize<EsiLocalConfig>(File.ReadAllText(path), JsonOptions);
+            if (cfg is not null)
+                cfg.ActiveProfile = id;
+            return cfg;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    internal static string RefreshLockPath(string profileId) =>
+        Path.Combine(ProfilesDir(), SanitizeProfileId(profileId) + ".refresh.lock");
+
+    internal static string RefreshLockDirPath(string profileId) =>
+        Path.Combine(ProfilesDir(), SanitizeProfileId(profileId) + ".refresh.lockdir");
+
+    private sealed class RefreshCrossLock : IDisposable
+    {
+        public FileStream? Stream;
+        public string? Dir;
+
+        public void Dispose()
+        {
+            try { Stream?.Dispose(); } catch { /* ignore */ }
+            try
+            {
+                if (!string.IsNullOrEmpty(Dir) && Directory.Exists(Dir))
+                    Directory.Delete(Dir, recursive: false);
+            }
+            catch { /* ignore */ }
+        }
+    }
+
+    private static RefreshCrossLock? TryAcquireRefreshFileLock(string profileId, TimeSpan timeout)
+    {
+        try
+        {
+            Directory.CreateDirectory(ProfilesDir());
+        }
+        catch
+        {
+            return null;
+        }
+
+        var lockDir = RefreshLockDirPath(profileId);
+        var lockFile = RefreshLockPath(profileId);
+        var deadline = DateTime.UtcNow + timeout;
+        while (DateTime.UtcNow <= deadline)
+        {
+            var createdDir = false;
+            try
+            {
+                if (Directory.Exists(lockDir))
+                {
+                    Thread.Sleep(250);
+                    continue;
+                }
+
+                Directory.CreateDirectory(lockDir);
+                createdDir = true;
+                var stream = new FileStream(
+                    lockFile,
+                    FileMode.OpenOrCreate,
+                    FileAccess.ReadWrite,
+                    FileShare.None);
+                return new RefreshCrossLock { Stream = stream, Dir = lockDir };
+            }
+            catch (IOException)
+            {
+                if (createdDir)
+                {
+                    try { Directory.Delete(lockDir, false); } catch { /* ignore */ }
+                }
+                Thread.Sleep(250);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        return null;
+    }
+
+    private static void AtomicWriteUtf8(string path, string contents)
+    {
+        var dir = Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(dir))
+            Directory.CreateDirectory(dir);
+        var utf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+        var tmp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        File.WriteAllText(tmp, contents, utf8);
+        try
+        {
+            if (File.Exists(path))
+                File.Replace(tmp, path, destinationBackupFileName: null);
+            else
+                File.Move(tmp, path);
+        }
+        catch
+        {
+            File.Copy(tmp, path, overwrite: true);
+            try { File.Delete(tmp); } catch { /* ignore */ }
+        }
     }
 
     public static string OrwdSetupFilePath() => Path.Combine(ConfigDir(), "orwd-setup.json");
@@ -423,27 +553,65 @@ public static class EsiPlatformClient
         }
     }
 
-    /// <summary>Persist access + refresh tokens to active config + matching host profile.</summary>
-    public static void PersistTokens(string accessToken, string? refreshToken = null)
-    {
-        try
-        {
-            var cfg = TryLoadConfig() ?? new EsiLocalConfig { AppUrl = AppUrl };
-            cfg.AccessToken = accessToken.Trim();
-            if (!string.IsNullOrWhiteSpace(refreshToken))
-                cfg.RefreshToken = refreshToken.Trim();
-            if (string.IsNullOrWhiteSpace(cfg.AppUrl) && !string.IsNullOrWhiteSpace(AppUrl))
-                cfg.AppUrl = AppUrl;
-            if (string.IsNullOrWhiteSpace(cfg.ActiveProfile) && !string.IsNullOrWhiteSpace(cfg.AppUrl))
-                cfg.ActiveProfile = ResolveProfileId(cfg.AppUrl);
+    /// <summary>
+    /// Persist access + refresh tokens to that host profile. Writes config.json only when
+    /// the profile is the active host so esi-test and tryesi never overwrite each other.
+    /// </summary>
+    public static void PersistTokens(string accessToken, string? refreshToken = null) =>
+        PersistTokens(accessToken, refreshToken, profileId: null);
 
-            WriteActiveAndProfile(cfg);
-            AccessToken = accessToken;
-        }
-        catch
+    public static void PersistTokens(string accessToken, string? refreshToken, string? profileId)
+    {
+        AccessToken = accessToken;
+        Exception? last = null;
+        for (var attempt = 0; attempt < 3; attempt++)
         {
-            // must not break modeling
+            try
+            {
+                var id = !string.IsNullOrWhiteSpace(profileId)
+                    ? SanitizeProfileId(profileId!)
+                    : ActiveProfileId;
+                var cfg = (!string.IsNullOrWhiteSpace(id) ? TryLoadProfileFile(id!) : null)
+                          ?? TryLoadConfig()
+                          ?? new EsiLocalConfig { AppUrl = AppUrl };
+                cfg.AccessToken = accessToken.Trim();
+                if (!string.IsNullOrWhiteSpace(refreshToken))
+                    cfg.RefreshToken = refreshToken.Trim();
+                if (string.IsNullOrWhiteSpace(cfg.AppUrl) && !string.IsNullOrWhiteSpace(AppUrl))
+                    cfg.AppUrl = AppUrl;
+                if (string.IsNullOrWhiteSpace(id) && !string.IsNullOrWhiteSpace(cfg.AppUrl))
+                    id = ResolveProfileId(cfg.AppUrl);
+                if (string.IsNullOrWhiteSpace(cfg.ActiveProfile))
+                    cfg.ActiveProfile = id;
+
+                Directory.CreateDirectory(ConfigDir());
+                Directory.CreateDirectory(ProfilesDir());
+                var json = JsonSerializer.Serialize(cfg, JsonOptions);
+                if (!string.IsNullOrWhiteSpace(id))
+                    AtomicWriteUtf8(ProfileFilePath(id!), json);
+
+                var activeFile = TryLoadConfigFileOnly();
+                var activeId = !string.IsNullOrWhiteSpace(activeFile?.ActiveProfile)
+                    ? SanitizeProfileId(activeFile!.ActiveProfile!)
+                    : (!string.IsNullOrWhiteSpace(activeFile?.AppUrl)
+                        ? ResolveProfileId(activeFile.AppUrl)
+                        : null);
+                if (string.IsNullOrWhiteSpace(activeId)
+                    || string.Equals(activeId, id, StringComparison.OrdinalIgnoreCase))
+                    AtomicWriteUtf8(ConfigFilePath(), json);
+
+                last = null;
+                break;
+            }
+            catch (Exception ex)
+            {
+                last = ex;
+                Thread.Sleep(50);
+            }
         }
+
+        if (last is not null)
+            LastRefreshFailure = "persist_failed";
     }
 
     private static bool TokenExpiresWithin(string jwt, TimeSpan within)
@@ -471,199 +639,212 @@ public static class EsiPlatformClient
     }
 
     /// <summary>Renew Supabase JWT using refresh_token stored by Echo Setup.</summary>
-    public static async Task<bool> TryRefreshAccessTokenAsync(CancellationToken ct = default)
+    public static Task<bool> TryRefreshAccessTokenAsync(CancellationToken ct = default)
     {
+        // Win32 Mutex is thread-affine: WaitOne and ReleaseMutex MUST run on the same
+        // thread. Acquiring in Task.Run then awaiting HTTP leaked the lock, so every
+        // later OooConnect hit "sign-in was busy".
+        return Task.Run(() => TryRefreshAccessTokenOnMutexThread(ct), ct);
+    }
+
+    private static bool TryRefreshAccessTokenOnMutexThread(CancellationToken ct)
+    {
+        var profileId = ActiveProfileId ?? "unknown";
         var acquired = false;
+        RefreshCrossLock? fileLock = null;
         try
         {
-            // Named mutex: serialize refresh across Rhino instances + other Esi desktop tools.
-            acquired = await Task.Run(() =>
-            {
-                try
-                {
-                    return RefreshMutex.WaitOne(TimeSpan.FromSeconds(30));
-                }
-                catch (AbandonedMutexException)
-                {
-                    return true;
-                }
-            }, ct).ConfigureAwait(false);
-
-            if (!acquired)
-            {
-                // Another Rhino/Desk is refreshing. Do NOT treat as a hard auth death:
-                // wait briefly and adopt whatever landed on disk.
-                LastRefreshFailure = "refresh_lock_timeout";
-                try { await Task.Delay(500, ct).ConfigureAwait(false); } catch { /* ignore */ }
-                var raced = TryLoadConfig();
-                var racedAccess = string.IsNullOrWhiteSpace(raced?.AccessToken)
-                    ? null
-                    : raced!.AccessToken!.Trim();
-                if (!string.IsNullOrWhiteSpace(racedAccess)
-                    && !TokenExpiresWithin(racedAccess, TimeSpan.FromMinutes(1)))
-                {
-                    AccessToken = racedAccess;
-                    LastRefreshFailure = null;
-                    return true;
-                }
-                return false;
-            }
-
-            // Re-read disk inside the lock: another process may have already rotated tokens.
-            var cfg = TryLoadConfig();
-            var appUrl = NormalizeBaseUrl(cfg?.AppUrl)
-                         ?? NormalizeBaseUrl(Environment.GetEnvironmentVariable("ESI_APP_URL")
-                                             ?? Environment.GetEnvironmentVariable("OOO_ESI_URL"));
-            var refresh = string.IsNullOrWhiteSpace(cfg?.RefreshToken) ? null : cfg!.RefreshToken!.Trim();
-            var accessOnDisk = string.IsNullOrWhiteSpace(cfg?.AccessToken) ? null : cfg!.AccessToken!.Trim();
-
-            if (!string.IsNullOrWhiteSpace(accessOnDisk)
-                && !TokenExpiresWithin(accessOnDisk, TimeSpan.FromMinutes(10)))
-            {
-                AccessToken = accessOnDisk;
-                LastRefreshFailure = null;
-                return true;
-            }
-
-            if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(refresh))
-            {
-                LastRefreshFailure = "missing_refresh_token";
-                return false;
-            }
-
             try
             {
-                using var http = new HttpClient
-                {
-                    BaseAddress = new Uri(appUrl.TrimEnd('/') + "/"),
-                    Timeout = TimeSpan.FromSeconds(15),
-                };
-                HttpResponseMessage? resp = null;
-                Exception? lastNet = null;
-                for (var attempt = 0; attempt < 2; attempt++)
-                {
-                    try
-                    {
-                        resp = await http
-                            .PostAsJsonAsync(
-                                "api/desktop/auth/refresh",
-                                new { refresh_token = refresh },
-                                JsonOptions,
-                                ct)
-                            .ConfigureAwait(false);
-                        lastNet = null;
-                        break;
-                    }
-                    catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-                    {
-                        lastNet = new TimeoutException("refresh timed out");
-                        LastRefreshFailure = "refresh_timeout";
-                    }
-                    catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
-                    {
-                        lastNet = ex;
-                        LastRefreshFailure = "refresh_network";
-                        try { await Task.Delay(400, ct).ConfigureAwait(false); } catch { /* ignore */ }
-                    }
-                }
-                if (resp is null)
-                {
-                    if (lastNet is TimeoutException)
-                        LastRefreshFailure = "refresh_timeout";
-                    else
-                        LastRefreshFailure = "refresh_network";
-                    return false;
-                }
-                if (resp.IsSuccessStatusCode)
-                {
-                    var body = await resp.Content.ReadFromJsonAsync<RefreshResponse>(JsonOptions, ct)
-                        .ConfigureAwait(false);
-                    if (body?.Token is null || string.IsNullOrWhiteSpace(body.Token))
-                    {
-                        LastRefreshFailure = "refresh_empty_token";
-                        return false;
-                    }
+                acquired = RefreshMutex.WaitOne(TimeSpan.FromSeconds(20));
+            }
+            catch (AbandonedMutexException)
+            {
+                acquired = true;
+            }
 
-                    PersistTokens(body.Token, body.RefreshToken ?? refresh);
-                    LastRefreshFailure = null;
-                    return true;
-                }
+            fileLock = TryAcquireRefreshFileLock(profileId, TimeSpan.FromSeconds(20));
 
-                var errBody = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
-                var alreadyUsed = errBody.IndexOf("Already Used", StringComparison.OrdinalIgnoreCase) >= 0
-                                  || errBody.IndexOf("Invalid Refresh Token", StringComparison.OrdinalIgnoreCase) >= 0;
-
-                if (alreadyUsed)
+            if (!acquired && fileLock is null)
+            {
+                LastRefreshFailure = "refresh_lock_timeout";
+                for (var i = 0; i < 8; i++)
                 {
-                    // Winner of the race should have written new tokens; adopt them if present.
-                    await Task.Delay(250, ct).ConfigureAwait(false);
-                    var again = TryLoadConfig();
-                    var newAccess = string.IsNullOrWhiteSpace(again?.AccessToken)
+                    Thread.Sleep(400);
+                    var raced = TryLoadProfileFile(profileId) ?? TryLoadConfig();
+                    var racedAccess = string.IsNullOrWhiteSpace(raced?.AccessToken)
                         ? null
-                        : again!.AccessToken!.Trim();
-                    var newRefresh = string.IsNullOrWhiteSpace(again?.RefreshToken)
-                        ? null
-                        : again!.RefreshToken!.Trim();
-                    if (!string.IsNullOrWhiteSpace(newAccess)
-                        && !string.Equals(newAccess, accessOnDisk, StringComparison.Ordinal)
-                        && !TokenExpiresWithin(newAccess, TimeSpan.FromMinutes(2)))
+                        : raced!.AccessToken!.Trim();
+                    if (!string.IsNullOrWhiteSpace(racedAccess)
+                        && !TokenExpiresWithin(racedAccess, TimeSpan.FromMinutes(1)))
                     {
-                        AccessToken = newAccess;
+                        AccessToken = racedAccess;
                         LastRefreshFailure = null;
                         return true;
                     }
-
-                    // Refresh was consumed but nothing useful landed on disk (or loser lost the write).
-                    if (!string.IsNullOrWhiteSpace(newRefresh)
-                        && !string.Equals(newRefresh, refresh, StringComparison.Ordinal))
-                    {
-                        // Disk has a different refresh token: retry once with that.
-                        using var http2 = new HttpClient { BaseAddress = new Uri(appUrl.TrimEnd('/') + "/") };
-                        var resp2 = await http2
-                            .PostAsJsonAsync(
-                                "api/desktop/auth/refresh",
-                                new { refresh_token = newRefresh },
-                                JsonOptions,
-                                ct)
-                            .ConfigureAwait(false);
-                        if (resp2.IsSuccessStatusCode)
-                        {
-                            var body2 = await resp2.Content
-                                .ReadFromJsonAsync<RefreshResponse>(JsonOptions, ct)
-                                .ConfigureAwait(false);
-                            if (body2?.Token is not null && !string.IsNullOrWhiteSpace(body2.Token))
-                            {
-                                PersistTokens(body2.Token, body2.RefreshToken ?? newRefresh);
-                                LastRefreshFailure = null;
-                                return true;
-                            }
-                        }
-                    }
-
-                    LastRefreshFailure = "refresh_token_already_used";
-                    return false;
                 }
+                return false;
+            }
 
-                LastRefreshFailure = $"refresh_http_{(int)resp.StatusCode}";
-                return false;
-            }
-            catch (OperationCanceledException)
-            {
-                throw;
-            }
-            catch
-            {
-                LastRefreshFailure = "refresh_network";
-                return false;
-            }
+            return RefreshAccessTokenWhileHoldingMutexAsync(ct, profileId).GetAwaiter().GetResult();
         }
         finally
         {
+            try { fileLock?.Dispose(); } catch { /* ignore */ }
             if (acquired)
             {
                 try { RefreshMutex.ReleaseMutex(); }
                 catch { /* ignore */ }
             }
+        }
+    }
+
+    private static async Task<bool> RefreshAccessTokenWhileHoldingMutexAsync(
+        CancellationToken ct,
+        string profileId)
+    {
+        var cfg = TryLoadProfileFile(profileId) ?? TryLoadConfig();
+        var appUrl = NormalizeBaseUrl(cfg?.AppUrl)
+                     ?? NormalizeBaseUrl(Environment.GetEnvironmentVariable("ESI_APP_URL")
+                                         ?? Environment.GetEnvironmentVariable("OOO_ESI_URL"));
+        var refresh = string.IsNullOrWhiteSpace(cfg?.RefreshToken) ? null : cfg!.RefreshToken!.Trim();
+        var accessOnDisk = string.IsNullOrWhiteSpace(cfg?.AccessToken) ? null : cfg!.AccessToken!.Trim();
+
+        if (!string.IsNullOrWhiteSpace(accessOnDisk)
+            && !TokenExpiresWithin(accessOnDisk, TimeSpan.FromMinutes(10)))
+        {
+            AccessToken = accessOnDisk;
+            LastRefreshFailure = null;
+            return true;
+        }
+
+        if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(refresh))
+        {
+            LastRefreshFailure = "missing_refresh_token";
+            return false;
+        }
+
+        try
+        {
+            using var http = new HttpClient
+            {
+                BaseAddress = new Uri(appUrl.TrimEnd('/') + "/"),
+                Timeout = TimeSpan.FromSeconds(15),
+            };
+            HttpResponseMessage? resp = null;
+            Exception? lastNet = null;
+            for (var attempt = 0; attempt < 2; attempt++)
+            {
+                try
+                {
+                    resp = await http
+                        .PostAsJsonAsync(
+                            "api/desktop/auth/refresh",
+                            new { refresh_token = refresh },
+                            JsonOptions,
+                            ct)
+                        .ConfigureAwait(false);
+                    lastNet = null;
+                    break;
+                }
+                catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+                {
+                    lastNet = new TimeoutException("refresh timed out");
+                    LastRefreshFailure = "refresh_timeout";
+                }
+                catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+                {
+                    lastNet = ex;
+                    LastRefreshFailure = "refresh_network";
+                    try { await Task.Delay(400, ct).ConfigureAwait(false); } catch { /* ignore */ }
+                }
+            }
+            if (resp is null)
+            {
+                if (lastNet is TimeoutException)
+                    LastRefreshFailure = "refresh_timeout";
+                else
+                    LastRefreshFailure = "refresh_network";
+                return false;
+            }
+            if (resp.IsSuccessStatusCode)
+            {
+                var body = await resp.Content.ReadFromJsonAsync<RefreshResponse>(JsonOptions, ct)
+                    .ConfigureAwait(false);
+                if (body?.Token is null || string.IsNullOrWhiteSpace(body.Token))
+                {
+                    LastRefreshFailure = "refresh_empty_token";
+                    return false;
+                }
+
+                PersistTokens(body.Token, body.RefreshToken ?? refresh, profileId);
+                LastRefreshFailure = null;
+                return true;
+            }
+
+            var errBody = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+            var alreadyUsed = errBody.IndexOf("Already Used", StringComparison.OrdinalIgnoreCase) >= 0
+                              || errBody.IndexOf("Invalid Refresh Token", StringComparison.OrdinalIgnoreCase) >= 0;
+
+            if (alreadyUsed)
+            {
+                await Task.Delay(250, ct).ConfigureAwait(false);
+                var again = TryLoadProfileFile(profileId) ?? TryLoadConfig();
+                var newAccess = string.IsNullOrWhiteSpace(again?.AccessToken)
+                    ? null
+                    : again!.AccessToken!.Trim();
+                var newRefresh = string.IsNullOrWhiteSpace(again?.RefreshToken)
+                    ? null
+                    : again!.RefreshToken!.Trim();
+                if (!string.IsNullOrWhiteSpace(newAccess)
+                    && !string.Equals(newAccess, accessOnDisk, StringComparison.Ordinal)
+                    && !TokenExpiresWithin(newAccess, TimeSpan.FromMinutes(2)))
+                {
+                    AccessToken = newAccess;
+                    LastRefreshFailure = null;
+                    return true;
+                }
+
+                if (!string.IsNullOrWhiteSpace(newRefresh)
+                    && !string.Equals(newRefresh, refresh, StringComparison.Ordinal))
+                {
+                    using var http2 = new HttpClient { BaseAddress = new Uri(appUrl.TrimEnd('/') + "/") };
+                    var resp2 = await http2
+                        .PostAsJsonAsync(
+                            "api/desktop/auth/refresh",
+                            new { refresh_token = newRefresh },
+                            JsonOptions,
+                            ct)
+                        .ConfigureAwait(false);
+                    if (resp2.IsSuccessStatusCode)
+                    {
+                        var body2 = await resp2.Content
+                            .ReadFromJsonAsync<RefreshResponse>(JsonOptions, ct)
+                            .ConfigureAwait(false);
+                        if (body2?.Token is not null && !string.IsNullOrWhiteSpace(body2.Token))
+                        {
+                            PersistTokens(body2.Token, body2.RefreshToken ?? newRefresh, profileId);
+                            LastRefreshFailure = null;
+                            return true;
+                        }
+                    }
+                }
+
+                LastRefreshFailure = "refresh_token_already_used";
+                return false;
+            }
+
+            LastRefreshFailure = $"refresh_http_{(int)resp.StatusCode}";
+            return false;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            LastRefreshFailure = "refresh_network";
+            return false;
         }
     }
 
@@ -2093,7 +2274,32 @@ public static class EsiPlatformClient
         public bool AccessDenied { get; set; }
     }
 
-    public static async Task<ConnectGateResult> EnsureConnectAllowedAsync(CancellationToken ct = default)
+    public static Task<ConnectGateResult> EnsureConnectAllowedAsync(CancellationToken ct = default)
+    {
+        // History vault fetch, SessionTest, and OooConnect used to each hit /session + refresh
+        // and fight the named mutex ("busy" / false "expired"). Join one in-flight gate.
+        lock (ConnectGateFlightLock)
+        {
+            if (_connectGateInFlight is { IsCompleted: false })
+                return _connectGateInFlight;
+
+            var started = EnsureConnectAllowedCoreAsync(ct);
+            _connectGateInFlight = started;
+            _ = started.ContinueWith(
+                _ =>
+                {
+                    lock (ConnectGateFlightLock)
+                    {
+                        if (ReferenceEquals(_connectGateInFlight, started))
+                            _connectGateInFlight = null;
+                    }
+                },
+                TaskScheduler.Default);
+            return started;
+        }
+    }
+
+    private static async Task<ConnectGateResult> EnsureConnectAllowedCoreAsync(CancellationToken ct = default)
     {
         var appUrl = AppUrl;
         if (string.IsNullOrWhiteSpace(appUrl))
@@ -2143,18 +2349,47 @@ public static class EsiPlatformClient
                 }
             }
 
+            // History vault fetch can hold the refresh mutex; wait and retry instead of
+            // a false "expired" / "busy" that asks for Echo Setup.
+            for (var retry = 0;
+                 retry < 3 && sessionResult.StatusCode == System.Net.HttpStatusCode.Unauthorized;
+                 retry++)
+            {
+                try { await Task.Delay(800 * (retry + 1), ct).ConfigureAwait(false); }
+                catch (OperationCanceledException) { break; }
+
+                if (await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false)
+                    && !string.IsNullOrWhiteSpace(AccessToken))
+                {
+                    token = AccessToken!;
+                    sessionResult = await FetchSessionAsync(appUrl, token, ct).ConfigureAwait(false);
+                    continue;
+                }
+
+                var laterDisk = TryLoadConfig()?.AccessToken?.Trim();
+                if (string.IsNullOrWhiteSpace(laterDisk)
+                    || string.Equals(laterDisk, token, StringComparison.Ordinal))
+                    continue;
+                AccessToken = laterDisk;
+                token = laterDisk;
+                sessionResult = await FetchSessionAsync(appUrl, token, ct).ConfigureAwait(false);
+            }
+
             if (sessionResult.StatusCode == System.Net.HttpStatusCode.Unauthorized)
             {
                 var echoUrl = appUrl.TrimEnd('/') + "/echo";
                 var transient = LastRefreshFailure is "refresh_network"
                     or "refresh_lock_timeout"
-                    or "refresh_timeout";
+                    or "refresh_timeout"
+                    or "persist_failed";
                 var msg = LastRefreshFailure switch
                 {
                     "missing_refresh_token" =>
                         "Esi auth missing refreshToken in ~/.esi/config.json. "
                         + "Open Esi -> Echo, download Echo Setup while signed in, and double-click it ("
                         + echoUrl + "). Geometry stays in the file.",
+                    "persist_failed" =>
+                        "Esi signed in but could not save keys to ~/.esi. Retry OooConnect. Echo Setup only if it keeps failing.",
                     "refresh_token_already_used" =>
                         "Esi refresh token was already used (another Esi client rotated it). "
                         + "Open Esi -> Echo, download Echo Setup once, and double-click it ("

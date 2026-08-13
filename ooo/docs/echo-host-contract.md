@@ -68,10 +68,14 @@ Rhino is the first shipping connector; Revit / Illustrator / others plug into th
 
 | Step | Endpoint / file | Requirement |
 |------|-----------------|-------------|
-| Setup | `~/.esi/config.json` | Must include `refreshToken` from Echo Setup |
+| Setup | `~/.esi/config.json` + `profiles/{id}.json` | Must include `refreshToken`; keep esi-test and tryesi side by side |
+| Lock | `profiles/{id}.refresh.lock` | Exclusive lock, then re-read that profile, then POST |
 | Proactive | JWT `exp` | Refresh if expiring within 10 minutes |
 | Reactive | `POST /api/desktop/auth/refresh` | On `401` from `/api/ooo/session`, retry once |
-| Persist | `config.json` + host copy | Write new `accessToken` + rotated `refreshToken` |
+| Server | reuse ledger | Predecessor refresh returns the same new pair; do not call GoTrue again |
+| Persist | atomic write | Temp + replace `profiles/{id}.json`; `config.json` only if that host is active |
 | Failure | Panel / command | Only then ask to re-run Echo Setup from `/echo` |
+
+Apply `echo_desktop_refresh_reuse` on **both** Supabase projects. Do not sync `~/.esi` across laptops.
 
 Canonical TypeScript constants: `new/esi/lib/echo/echo-session-contract.ts`.

@@ -54,7 +54,8 @@ export function echoProfileDisplayLabel(profileId: string): string {
 
 /**
  * PowerShell fragment: write profiles/{id}.json + active config.json without deleting siblings.
- * Expects $esiDir, $AppUrl, $Token, optional $RefreshToken, and $config hashtable with keys set.
+ * Also per-host refresh lock + Ensure-EchoHostSession (prefer disk, then refresh).
+ * Expects $esiDir, $AppUrl, $Token, optional $RefreshToken.
  */
 export function buildEchoProfilePersistPsFragment(): string {
   return `
@@ -73,23 +74,132 @@ function Resolve-EchoProfileId([string]$Url) {
   return $slug
 }
 
+function Echo-WriteUtf8NoBom([string]$Path, [string]$Text) {
+  $utf8 = New-Object System.Text.UTF8Encoding $false
+  $dir = Split-Path -Parent $Path
+  if ($dir) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
+  $tmp = $Path + '.' + [guid]::NewGuid().ToString('n') + '.tmp'
+  [IO.File]::WriteAllText($tmp, $Text, $utf8)
+  [IO.File]::Copy($tmp, $Path, $true)
+  Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
+}
+
+function Enter-EchoRefreshLock([string]$ProfileId) {
+  $profilesDir = Join-Path $esiDir 'profiles'
+  New-Item -ItemType Directory -Force -Path $profilesDir | Out-Null
+  $lockDir = Join-Path $profilesDir ($ProfileId + '.refresh.lockdir')
+  $lockPath = Join-Path $profilesDir ($ProfileId + '.refresh.lock')
+  $deadline = (Get-Date).AddSeconds(20)
+  while ((Get-Date) -lt $deadline) {
+    $createdDir = $false
+    try {
+      if (Test-Path $lockDir) { throw 'lockdir held' }
+      New-Item -ItemType Directory -Path $lockDir -ErrorAction Stop | Out-Null
+      $createdDir = $true
+      $script:EchoRefreshLockDir = $lockDir
+      $script:EchoRefreshLockStream = [IO.File]::Open($lockPath, 'OpenOrCreate', 'ReadWrite', 'None')
+      return $true
+    } catch {
+      if ($createdDir) {
+        try { Remove-Item -LiteralPath $lockDir -Force -ErrorAction SilentlyContinue } catch {}
+      }
+      Start-Sleep -Milliseconds 250
+    }
+  }
+  return $false
+}
+
+function Exit-EchoRefreshLock {
+  try {
+    if ($script:EchoRefreshLockStream) {
+      $script:EchoRefreshLockStream.Close()
+      $script:EchoRefreshLockStream.Dispose()
+      $script:EchoRefreshLockStream = $null
+    }
+  } catch {}
+  try {
+    if ($script:EchoRefreshLockDir -and (Test-Path $script:EchoRefreshLockDir)) {
+      Remove-Item -LiteralPath $script:EchoRefreshLockDir -Force -ErrorAction SilentlyContinue
+      $script:EchoRefreshLockDir = $null
+    }
+  } catch {}
+}
+
 function Save-EchoHostProfile($ConfigTable, [string]$AppUrlValue) {
   $profileId = Resolve-EchoProfileId $AppUrlValue
-  $profilesDir = Join-Path $esiDir "profiles"
+  $profilesDir = Join-Path $esiDir 'profiles'
   New-Item -ItemType Directory -Force -Path $profilesDir | Out-Null
   $ConfigTable.activeProfile = $profileId
-  $profilePath = Join-Path $profilesDir ($profileId + ".json")
-  $ConfigTable | ConvertTo-Json | Set-Content -Path $profilePath -Encoding UTF8
-  $ConfigTable | ConvertTo-Json | Set-Content -Path (Join-Path $esiDir "config.json") -Encoding UTF8
+  $json = $ConfigTable | ConvertTo-Json
+  $profilePath = Join-Path $profilesDir ($profileId + '.json')
+  Echo-WriteUtf8NoBom $profilePath $json
+  Echo-WriteUtf8NoBom (Join-Path $esiDir 'config.json') $json
   $otherKnown = @('esi-test','tryesi') | Where-Object { $_ -ne $profileId }
   $kept = @()
   foreach ($oid in $otherKnown) {
-    if (Test-Path (Join-Path $profilesDir ($oid + ".json"))) { $kept += $oid }
+    if (Test-Path (Join-Path $profilesDir ($oid + '.json'))) { $kept += $oid }
   }
   if ($kept.Count -gt 0) {
     Write-Host ("  [OK] Authorized " + $profileId + " (kept " + ($kept -join ', ') + " profile)") -ForegroundColor Green
   } else {
     Write-Host ("  [OK] Authorized " + $profileId + " (~/.esi/profiles/" + $profileId + ".json + config.json)") -ForegroundColor Green
+  }
+}
+
+function Ensure-EchoHostSession {
+  $profileId = Resolve-EchoProfileId $AppUrl
+  $null = Enter-EchoRefreshLock $profileId
+  try {
+    $profilePath = Join-Path (Join-Path $esiDir 'profiles') ($profileId + '.json')
+    if (Test-Path $profilePath) {
+      try {
+        $disk = Get-Content $profilePath -Raw | ConvertFrom-Json
+        if ($disk.accessToken) {
+          $script:AuthHeaders = @{ Authorization = ('Bearer ' + $disk.accessToken) }
+          try {
+            $null = Invoke-RestMethod -Uri ($AppUrl + '/api/ooo/session') -Headers $script:AuthHeaders -UseBasicParsing -TimeoutSec 30
+            $script:Token = $disk.accessToken
+            $Token = $script:Token
+            if ($disk.refreshToken) { $script:RefreshToken = $disk.refreshToken; $RefreshToken = $script:RefreshToken }
+            Write-Host ('  [OK] Using saved ' + $profileId + ' session') -ForegroundColor Green
+            return $true
+          } catch {}
+          if ($disk.refreshToken) { $script:RefreshToken = $disk.refreshToken; $RefreshToken = $disk.refreshToken }
+        }
+      } catch {}
+    }
+    $script:AuthHeaders = @{ Authorization = ('Bearer ' + $Token) }
+    try {
+      $null = Invoke-RestMethod -Uri ($AppUrl + '/api/ooo/session') -Headers $script:AuthHeaders -UseBasicParsing -TimeoutSec 30
+      return $true
+    } catch {
+      $status = $null
+      try { $status = [int]$_.Exception.Response.StatusCode } catch {}
+      if ($status -ne 401 -and $status -ne 403) { return $true }
+    }
+    if (-not $RefreshToken) {
+      Write-Host ('  Session expired. Re-download from ' + $AppUrl + '/echo') -ForegroundColor Red
+      return $false
+    }
+    Write-Host '  Refreshing Esi session...' -ForegroundColor Yellow
+    $body = @{ refresh_token = $RefreshToken } | ConvertTo-Json
+    $refreshed = Invoke-RestMethod -Method Post -Uri ($AppUrl + '/api/desktop/auth/refresh') -Body $body -ContentType 'application/json' -UseBasicParsing -TimeoutSec 45
+    if (-not $refreshed.token) { throw 'refresh returned no token' }
+    $script:Token = $refreshed.token
+    $Token = $script:Token
+    if ($refreshed.refresh_token) { $script:RefreshToken = $refreshed.refresh_token; $RefreshToken = $script:RefreshToken }
+    $script:AuthHeaders = @{ Authorization = ('Bearer ' + $Token) }
+    $cfg = @{ appUrl = $AppUrl; accessToken = $Token }
+    if ($RefreshToken) { $cfg.refreshToken = $RefreshToken }
+    Save-EchoHostProfile $cfg $AppUrl
+    Write-Host '  [OK] Session refreshed' -ForegroundColor Green
+    return $true
+  } catch {
+    Write-Host ('  Could not refresh session: ' + $_.Exception.Message) -ForegroundColor Red
+    Write-Host ('  Sign in again at ' + $AppUrl + '/echo and re-download Echo Setup.') -ForegroundColor Yellow
+    return $false
+  } finally {
+    Exit-EchoRefreshLock
   }
 }
 `.trim();
@@ -117,6 +227,65 @@ resolve_echo_profile_id() {
   slug=$(printf '%s' "$host" | sed -E 's/[^a-z0-9.-]+/-/g; s/^-+//; s/-+$//' | cut -c1-64)
   if [ -z "$slug" ]; then slug="unknown"; fi
   printf '%s' "$slug"
+}
+
+lock_echo_refresh() {
+  local profile_id="$1"
+  mkdir -p "$ESI_DIR/profiles"
+  local lockdir="$ESI_DIR/profiles/\${profile_id}.refresh.lockdir"
+  local i=0
+  while ! mkdir "$lockdir" 2>/dev/null; do
+    i=$((i+1))
+    if [ "$i" -gt 80 ]; then return 1; fi
+    sleep 0.25
+  done
+  return 0
+}
+
+unlock_echo_refresh() {
+  local profile_id="$1"
+  rmdir "$ESI_DIR/profiles/\${profile_id}.refresh.lockdir" 2>/dev/null || true
+}
+
+try_saved_echo_session() {
+  local profile_id
+  profile_id=$(resolve_echo_profile_id "$APP_URL")
+  local p="$ESI_DIR/profiles/\${profile_id}.json"
+  if [ ! -f "$p" ]; then return 1; fi
+  local disk_token disk_rt
+  disk_token=$(python3 - <<PY
+import json
+try:
+  d=json.load(open("$p"))
+  print(d.get("accessToken") or "")
+except Exception:
+  print("")
+PY
+)
+  disk_rt=$(python3 - <<PY
+import json
+try:
+  d=json.load(open("$p"))
+  print(d.get("refreshToken") or "")
+except Exception:
+  print("")
+PY
+)
+  if [ -z "$disk_token" ]; then return 1; fi
+  local code
+  code=$(curl -sS -o /tmp/echo-session.json -w "%{http_code}" \\
+    -H "Authorization: Bearer \${disk_token}" \\
+    -H "Accept: application/json" \\
+    --connect-timeout 20 --max-time 45 \\
+    "\${APP_URL}/api/ooo/session" || true)
+  if [ "$code" = "200" ]; then
+    TOKEN="$disk_token"
+    if [ -n "$disk_rt" ]; then REFRESH_TOKEN="$disk_rt"; fi
+    echo "  [OK] Using saved \${profile_id} session"
+    return 0
+  fi
+  if [ -n "$disk_rt" ]; then REFRESH_TOKEN="$disk_rt"; fi
+  return 1
 }
 
 save_echo_host_profile() {
