@@ -35,47 +35,12 @@ Write-Host "  Mist Setup v$MistSetupVersion - Esi" -ForegroundColor Cyan
 Write-Host "  Enabling Mist canvas (Esi for Rhino + CAD auth)..." -ForegroundColor Cyan
 Write-Host ""
 
-function Update-MistAuthHeaders {
-  $script:AuthHeaders = @{ Authorization = "Bearer $Token" }
-}
-
-function Ensure-MistAccessToken {
-  Update-MistAuthHeaders
-  try {
-    $null = Invoke-RestMethod -Uri "$AppUrl/api/ooo/session" -Headers $script:AuthHeaders -UseBasicParsing -TimeoutSec 30
-    return $true
-  } catch {
-    $status = $null
-    try { $status = [int]$_.Exception.Response.StatusCode } catch {}
-    if ($status -ne 401 -and $status -ne 403) { return $true }
-  }
-  if (-not $RefreshToken) {
-    Write-Host "  Session expired. Sign in at $AppUrl/models/mist and re-download Mist Setup." -ForegroundColor Red
-    return $false
-  }
-  Write-Host "  Refreshing Esi session..." -ForegroundColor Yellow
-  try {
-    $body = @{ refresh_token = $RefreshToken } | ConvertTo-Json
-    $refreshed = Invoke-RestMethod -Method Post -Uri "$AppUrl/api/desktop/auth/refresh" -Body $body -ContentType "application/json" -UseBasicParsing -TimeoutSec 45
-    if (-not $refreshed.token) { throw "refresh returned no token" }
-    $script:Token = $refreshed.token
-    $Token = $script:Token
-    if ($refreshed.refresh_token) { $script:RefreshToken = $refreshed.refresh_token; $RefreshToken = $script:RefreshToken }
-    Update-MistAuthHeaders
-    return $true
-  } catch {
-    Write-Host "  Could not refresh session: $($_.Exception.Message)" -ForegroundColor Red
-    return $false
-  }
-}
-
-if (-not (Ensure-MistAccessToken)) { exit 1 }
-
 $esiDir = Join-Path $env:USERPROFILE ".esi"
 $installDir = Join-Path $env:ProgramData "Esi\\Echo"
 New-Item -ItemType Directory -Force -Path $esiDir | Out-Null
-
 ${buildEchoProfilePersistPsFragment()}
+if (-not (Ensure-EchoHostSession)) { exit 1 }
+
 $config = @{
   appUrl = $AppUrl
   accessToken = $Token

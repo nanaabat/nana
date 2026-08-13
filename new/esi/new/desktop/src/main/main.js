@@ -1456,6 +1456,120 @@ function hostModelPrefPath() {
   return path.join(home, ".esi", "host-model.json");
 }
 
+function esiHomeDir() {
+  return path.join(require("os").homedir(), ".esi");
+}
+
+function resolveEchoProfileId(appUrl) {
+  let raw = String(appUrl || "").trim();
+  let host = raw.toLowerCase();
+  try {
+    if (!raw.includes("://")) raw = `https://${raw}`;
+    host = new URL(raw).hostname.toLowerCase();
+  } catch {
+    host = raw.replace(/^https?:\/\//, "").split("/")[0] || raw;
+  }
+  if (host === "esi-test.vercel.app" || host.startsWith("esi-test") || host.startsWith("m7k9n2")) {
+    return "esi-test";
+  }
+  if (
+    host === "tryesi.com" ||
+    host === "www.tryesi.com" ||
+    host.startsWith("p4x2q8") ||
+    host.includes("tryesi")
+  ) {
+    return "tryesi";
+  }
+  const slug = host.replace(/[^a-z0-9.-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 64);
+  return slug || "unknown";
+}
+
+function echoProfilePath(profileId) {
+  return path.join(esiHomeDir(), "profiles", `${profileId}.json`);
+}
+
+function echoRefreshLockDir(profileId) {
+  return path.join(esiHomeDir(), "profiles", `${profileId}.refresh.lockdir`);
+}
+
+function tryAcquireEchoRefreshLock(profileId, timeoutMs = 20000) {
+  const lockDir = echoRefreshLockDir(profileId);
+  fs.mkdirSync(path.dirname(lockDir), { recursive: true });
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+      try {
+        fs.mkdirSync(lockDir);
+        return lockDir;
+      } catch {
+        const until = Date.now() + 250;
+        while (Date.now() < until) {
+          /* wait */
+        }
+      }
+  }
+  return null;
+}
+
+function releaseEchoRefreshLock(lockDir) {
+  if (!lockDir) return;
+  try {
+    fs.rmdirSync(lockDir);
+  } catch {
+    /* ignore */
+  }
+}
+
+function readEchoHomeTokens(profileId) {
+  try {
+    const p = echoProfilePath(profileId);
+    if (!fs.existsSync(p)) return null;
+    const cfg = JSON.parse(fs.readFileSync(p, "utf8").replace(/^\uFEFF/, ""));
+    const access =
+      typeof cfg.accessToken === "string" && cfg.accessToken.trim() ? cfg.accessToken.trim() : null;
+    const refresh =
+      typeof cfg.refreshToken === "string" && cfg.refreshToken.trim() ? cfg.refreshToken.trim() : null;
+    if (!access && !refresh) return null;
+    return { access_token: access, refresh_token: refresh, cfg };
+  } catch {
+    return null;
+  }
+}
+
+function writeEchoHomeTokens({ profileId, appUrl, access_token, refresh_token, extra = {} }) {
+  const dir = path.join(esiHomeDir(), "profiles");
+  fs.mkdirSync(dir, { recursive: true });
+  const existing = readEchoHomeTokens(profileId)?.cfg || {};
+  const cfg = {
+    ...existing,
+    ...extra,
+    appUrl: appUrl || existing.appUrl || "",
+    accessToken: access_token || existing.accessToken,
+    refreshToken: refresh_token || existing.refreshToken,
+    activeProfile: profileId,
+  };
+  const json = `${JSON.stringify(cfg, null, 2)}\n`;
+  const tmp = path.join(dir, `.tmp-${process.pid}-${Date.now()}.json`);
+  fs.writeFileSync(tmp, json, "utf8");
+  fs.copyFileSync(tmp, echoProfilePath(profileId));
+  const cfgPath = path.join(esiHomeDir(), "config.json");
+  let writeActive = true;
+  try {
+    if (fs.existsSync(cfgPath)) {
+      const cur = JSON.parse(fs.readFileSync(cfgPath, "utf8").replace(/^\uFEFF/, ""));
+      const curId = cur.activeProfile || resolveEchoProfileId(cur.appUrl);
+      if (curId && curId !== profileId) writeActive = false;
+    }
+  } catch {
+    /* ignore */
+  }
+  if (writeActive) fs.copyFileSync(tmp, cfgPath);
+  try {
+    fs.unlinkSync(tmp);
+  } catch {
+    /* ignore */
+  }
+}
+
 ipcMain.handle("esiDesktop.readHostModelPref", async () => {
   try {
     const p = hostModelPrefPath();
@@ -2811,10 +2925,25 @@ function decodeDeskAuthSecrets(buf) {
 
 ipcMain.handle("esiDesktop.saveAuthSecrets", async (_event, payload = {}) => {
   try {
-    return writeDeskAuthSecretsToDisk({
+    const written = writeDeskAuthSecretsToDisk({
       refresh_token: payload?.refresh_token,
       access_token: payload?.access_token,
     });
+    try {
+      const appUrl = requireWebBaseUrl();
+      const profileId = resolveEchoProfileId(appUrl);
+      if (payload?.refresh_token || payload?.access_token) {
+        writeEchoHomeTokens({
+          profileId,
+          appUrl,
+          access_token: payload?.access_token,
+          refresh_token: payload?.refresh_token,
+        });
+      }
+    } catch (e) {
+      mainWarn("[auth-secrets] ~/.esi persist failed:", e?.message ?? e);
+    }
+    return written;
   } catch (err) {
     mainWarn("[auth-secrets] save failed:", err?.message ?? err);
     return { ok: false, error: String(err?.message || err).slice(0, 400) };
@@ -2823,14 +2952,24 @@ ipcMain.handle("esiDesktop.saveAuthSecrets", async (_event, payload = {}) => {
 
 ipcMain.handle("esiDesktop.loadAuthSecrets", async () => {
   try {
+    let fromHome = null;
+    try {
+      const appUrl = requireWebBaseUrl();
+      fromHome = readEchoHomeTokens(resolveEchoProfileId(appUrl));
+    } catch {
+      fromHome = null;
+    }
     const target = deskAuthSecretsPath();
-    if (!fs.existsSync(target)) return { ok: true, refresh_token: null, access_token: null };
-    const buf = fs.readFileSync(target);
-    const decoded = decodeDeskAuthSecrets(buf);
+    let decoded = null;
+    if (fs.existsSync(target)) {
+      decoded = decodeDeskAuthSecrets(fs.readFileSync(target));
+    }
+    const refresh_token = fromHome?.refresh_token || decoded?.refresh_token || null;
+    const access_token = fromHome?.access_token || decoded?.access_token || null;
     return {
       ok: true,
-      refresh_token: decoded?.refresh_token ?? null,
-      access_token: decoded?.access_token ?? null,
+      refresh_token,
+      access_token,
       saved_at: decoded?.saved_at ?? null,
     };
   } catch (err) {
@@ -2840,17 +2979,24 @@ ipcMain.handle("esiDesktop.loadAuthSecrets", async () => {
 });
 
 ipcMain.handle("esiDesktop.refreshAuth", async (_event, { refresh_token }) => {
+  const appUrl = requireWebBaseUrl();
+  const profileId = resolveEchoProfileId(appUrl);
+  const lockDir = tryAcquireEchoRefreshLock(profileId);
   try {
-    const url = `${requireWebBaseUrl()}/api/desktop/auth/refresh`;
-    const json = await postJson(url, { refresh_token });
+    const disk = readEchoHomeTokens(profileId);
+    let presented =
+      (disk?.refresh_token && disk.refresh_token.trim()) ||
+      (typeof refresh_token === "string" && refresh_token.trim() ? refresh_token.trim() : "");
+    if (!presented) {
+      return { ok: false, status: 400, error: "refresh_token is required", code: "missing_refresh_token" };
+    }
+    const url = `${appUrl}/api/desktop/auth/refresh`;
+    const json = await postJson(url, { refresh_token: presented });
     const token = json.token ?? null;
     const nextRefresh =
       typeof json.refresh_token === "string" && json.refresh_token.trim()
         ? json.refresh_token.trim()
-        : typeof refresh_token === "string" && refresh_token.trim()
-          ? refresh_token.trim()
-          : null;
-    // Write rotated tokens before returning so force-kill cannot lose the new refresh.
+        : presented;
     try {
       writeDeskAuthSecretsToDisk({
         refresh_token: nextRefresh,
@@ -2859,10 +3005,20 @@ ipcMain.handle("esiDesktop.refreshAuth", async (_event, { refresh_token }) => {
     } catch (e) {
       mainWarn("[auth-secrets] refresh persist failed:", e?.message ?? e);
     }
+    try {
+      writeEchoHomeTokens({
+        profileId,
+        appUrl,
+        access_token: token,
+        refresh_token: nextRefresh,
+      });
+    } catch (e) {
+      mainWarn("[auth-secrets] ~/.esi refresh persist failed:", e?.message ?? e);
+    }
     return {
       ok: true,
       token,
-      refresh_token: json.refresh_token ?? null,
+      refresh_token: json.refresh_token ?? nextRefresh,
       token_type: json.token_type ?? null,
     };
   } catch (err) {
@@ -2879,6 +3035,8 @@ ipcMain.handle("esiDesktop.refreshAuth", async (_event, { refresh_token }) => {
       code,
       details,
     };
+  } finally {
+    releaseEchoRefreshLock(lockDir);
   }
 });
 

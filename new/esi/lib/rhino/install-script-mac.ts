@@ -56,6 +56,13 @@ fi
 ${profileFragment}
 
 ensure_echo_access_token() {
+  local profile_id
+  profile_id=$(resolve_echo_profile_id "\$APP_URL")
+  lock_echo_refresh "\$profile_id" || true
+  trap 'unlock_echo_refresh "$profile_id"' RETURN
+  if try_saved_echo_session; then
+    return 0
+  fi
   local code
   code=$(curl -sS -o /tmp/echo-session.json -w "%{http_code}" \\
     -H "Authorization: Bearer \${TOKEN}" \\

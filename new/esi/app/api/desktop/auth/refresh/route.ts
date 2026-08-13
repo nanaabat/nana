@@ -2,6 +2,18 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { checkLandingRateLimit, clientIpKey } from "@/lib/analytics/landing-security";
 import { env } from "@/config/env";
+import {
+  lookupDesktopRefreshReuse,
+  recordDesktopRefreshReuse,
+} from "@/lib/echo/desktop-refresh-reuse";
+
+function jsonSession(token: string, refreshToken: string) {
+  return NextResponse.json({
+    token,
+    refresh_token: refreshToken,
+    token_type: "Bearer",
+  });
+}
 
 export async function POST(request: Request) {
   const ip = clientIpKey(request);
@@ -16,6 +28,11 @@ export async function POST(request: Request) {
   }
   if (refreshToken.length > 4096) {
     return NextResponse.json({ error: "Invalid refresh token" }, { status: 400 });
+  }
+
+  const cached = await lookupDesktopRefreshReuse(refreshToken);
+  if (cached) {
+    return jsonSession(cached.token, cached.refresh_token);
   }
 
   const url = env.NEXT_PUBLIC_SUPABASE_URL;
@@ -36,11 +53,13 @@ export async function POST(request: Request) {
   });
   if (error || !data?.session?.access_token) {
     const message = error?.message || "Could not refresh desktop auth session";
+    const alreadyUsed = /already used/i.test(message);
+    if (alreadyUsed) {
+      const raced = await lookupDesktopRefreshReuse(refreshToken);
+      if (raced) return jsonSession(raced.token, raced.refresh_token);
+    }
     console.error("[desktop/auth/refresh] failed", message.slice(0, 200));
-    const code = /already used/i.test(message)
-      ? "refresh_token_already_used"
-      : "refresh_failed";
-    // Opaque client error: do not echo Supabase message (may include sensitive context).
+    const code = alreadyUsed ? "refresh_token_already_used" : "refresh_failed";
     return NextResponse.json(
       {
         error: "Could not refresh desktop auth session",
@@ -50,9 +69,7 @@ export async function POST(request: Request) {
     );
   }
 
-  return NextResponse.json({
-    token: data.session.access_token,
-    refresh_token: data.session.refresh_token || refreshToken,
-    token_type: "Bearer",
-  });
+  const nextRefresh = data.session.refresh_token || refreshToken;
+  await recordDesktopRefreshReuse(refreshToken, data.session.access_token, nextRefresh);
+  return jsonSession(data.session.access_token, nextRefresh);
 }
