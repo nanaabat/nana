@@ -6,7 +6,7 @@
 |-------|-------------------------------------|----------------------|
 | **Vercel** `esi-test` | Add env vars below → Redeploy | App code, `/get-ooo`, APIs |
 | **GitHub** `nanaabat/nana` | Add secrets below | Workflows: Fly deploy, Rhino release, esi-test deploy |
-| **Supabase (test project)** | Run SQL migration in dashboard | `supabase/migrations/20260618120000_ooo_connect.sql` |
+| **Supabase (test project)** | Run SQL migration in dashboard | `supabase/migrations/20260618120000_ooo_connect.sql` and `20260813120000_echo_desktop_refresh_reuse.sql` (same file on **tryesi** Supabase too) |
 | **Fly.io** | `flyctl auth login` + add `FLY_API_TOKEN` to GitHub | `ooo/fly.toml`, `ooo-core-fly-deploy.yml` |
 | **Render** (Fly alternative) | [deploy-ooo-core-render.md](../../ooo/docs/deploy-ooo-core-render.md) free or ~$7/mo | `ooo/render.yaml`, `ooo-core-render-deploy.yml` |
 

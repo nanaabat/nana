@@ -32,61 +32,12 @@ Write-Host "  Echo Setup v$EchoSetupVersion - Esi" -ForegroundColor Cyan
 Write-Host "  Installing Echo for Rhino..." -ForegroundColor Cyan
 Write-Host ""
 
-# --- 0. Ensure Bearer is still valid (Setup .cmd may sit idle past JWT TTL) ---
-function Update-EchoAuthHeaders {
-  $script:AuthHeaders = @{ Authorization = "Bearer $Token" }
-}
-
-function Ensure-EchoAccessToken {
-  Update-EchoAuthHeaders
-  try {
-    $null = Invoke-RestMethod -Uri "$AppUrl/api/ooo/session" -Headers $script:AuthHeaders -UseBasicParsing -TimeoutSec 30
-    return $true
-  } catch {
-    $status = $null
-    try { $status = [int]$_.Exception.Response.StatusCode } catch {}
-    if ($status -ne 401 -and $status -ne 403) {
-      Write-Host "  Note: session check failed ($_) - will retry download with current token" -ForegroundColor Yellow
-      return $true
-    }
-  }
-
-  if (-not $RefreshToken) {
-    Write-Host "  Session expired. Sign in again at $AppUrl/echo and re-download Echo Setup." -ForegroundColor Red
-    return $false
-  }
-
-  Write-Host "  Refreshing Esi session..." -ForegroundColor Yellow
-  try {
-    $body = @{ refresh_token = $RefreshToken } | ConvertTo-Json
-    $refreshed = Invoke-RestMethod -Method Post -Uri "$AppUrl/api/desktop/auth/refresh" -Body $body -ContentType "application/json" -UseBasicParsing -TimeoutSec 45
-    if (-not $refreshed.token) { throw "refresh returned no token" }
-    $script:Token = $refreshed.token
-    $Token = $script:Token
-    if ($refreshed.refresh_token) { $script:RefreshToken = $refreshed.refresh_token; $RefreshToken = $script:RefreshToken }
-    Update-EchoAuthHeaders
-    Write-Host "  [OK] Session refreshed" -ForegroundColor Green
-    try {
-      $cfgPath = Join-Path (Join-Path $env:USERPROFILE ".esi") "config.json"
-      if (Test-Path $cfgPath) {
-        $cfg = Get-Content $cfgPath -Raw | ConvertFrom-Json
-        $cfg.accessToken = $Token
-        if ($RefreshToken) { $cfg.refreshToken = $RefreshToken }
-        $cfg | ConvertTo-Json | Set-Content -Path $cfgPath -Encoding UTF8
-      }
-    } catch {}
-    return $true
-  } catch {
-    Write-Host "  Could not refresh session: $($_.Exception.Message)" -ForegroundColor Red
-    Write-Host "  Sign in again at $AppUrl/echo and re-download Echo Setup." -ForegroundColor Yellow
-    return $false
-  }
-}
-
-if (-not (Ensure-EchoAccessToken)) { exit 1 }
+$esiDir = Join-Path $env:USERPROFILE ".esi"
+New-Item -ItemType Directory -Force -Path $esiDir | Out-Null
+${buildEchoProfilePersistPsFragment()}
+if (-not (Ensure-EchoHostSession)) { exit 1 }
 
 # --- 1. Authorize this PC + fetch Esi cloud endpoint ---
-$esiDir = Join-Path $env:USERPROFILE ".esi"
 $EchoPluginGuid = "4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b"
 function Get-EchoRhinoInstallDir([string]$Major) {
   $folder = "Ooo Echo ($EchoPluginGuid)"
@@ -97,8 +48,6 @@ function Remove-ExtraRhinoBundleFiles([string]$Dir) {
     Where-Object { $_.Name -notin @("Ooo.Rhino.rhp", "Ooo.Client.dll") } |
     Remove-Item -Force -ErrorAction SilentlyContinue
 }
-New-Item -ItemType Directory -Force -Path $esiDir | Out-Null
-${buildEchoProfilePersistPsFragment()}
 $config = @{
   appUrl = $AppUrl
   accessToken = $Token

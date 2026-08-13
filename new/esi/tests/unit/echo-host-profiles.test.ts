@@ -24,7 +24,9 @@ describe("echo host profiles", () => {
   it("PowerShell persist fragment is ASCII and keeps sibling profiles", () => {
     const ps = buildEchoProfilePersistPsFragment();
     expect(ps).toMatch(ASCII_ONLY);
-    expect(ps).toContain("Save-EchoHostProfile");
+    expect(ps).toContain("Ensure-EchoHostSession");
+    expect(ps).toContain(".refresh.lockdir");
+    expect(ps).toContain("Enter-EchoRefreshLock");
     expect(ps).toContain("profiles");
     expect(ps).toContain("activeProfile");
     expect(ps).toContain("kept");
