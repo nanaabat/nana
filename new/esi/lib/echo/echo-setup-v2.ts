@@ -123,36 +123,11 @@ Write-Host "  Echo Setup v2 ($EchoSetupV2Version) - all live CAD hosts" -Foregro
 Write-Host "  Authorize once -> install every detected app with a live Echo lane" -ForegroundColor Cyan
 Write-Host ""
 
-function Ensure-EchoAccessToken {
-  $script:AuthHeaders = @{ Authorization = "Bearer $Token" }
-  try {
-    $null = Invoke-RestMethod -Uri "$AppUrl/api/ooo/session" -Headers $script:AuthHeaders -UseBasicParsing -TimeoutSec 30
-    return $true
-  } catch {
-    $status = $null
-    try { $status = [int]$_.Exception.Response.StatusCode } catch {}
-    if ($status -ne 401 -and $status -ne 403) { return $true }
-  }
-  if (-not $RefreshToken) {
-    Write-Host "  Session expired. Re-download from $AppUrl/echo" -ForegroundColor Red
-    return $false
-  }
-  try {
-    $body = @{ refresh_token = $RefreshToken } | ConvertTo-Json
-    $refreshed = Invoke-RestMethod -Method Post -Uri "$AppUrl/api/desktop/auth/refresh" -Body $body -ContentType "application/json" -UseBasicParsing -TimeoutSec 45
-    $script:Token = $refreshed.token
-    $Token = $script:Token
-    if ($refreshed.refresh_token) { $script:RefreshToken = $refreshed.refresh_token }
-    $script:AuthHeaders = @{ Authorization = "Bearer $Token" }
-    return $true
-  } catch { return $false }
-}
-
-if (-not (Ensure-EchoAccessToken)) { exit 1 }
-
 $esiDir = Join-Path $env:USERPROFILE ".esi"
 New-Item -ItemType Directory -Force -Path $esiDir | Out-Null
 ${buildEchoProfilePersistPsFragment()}
+if (-not (Ensure-EchoHostSession)) { exit 1 }
+
 $config = @{ appUrl = $AppUrl; accessToken = $Token }
 if ($RefreshToken) { $config.refreshToken = $RefreshToken }
 try {
