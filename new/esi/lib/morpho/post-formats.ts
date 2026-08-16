@@ -74,10 +74,12 @@ export type Ii1Post = {
   feedLens?: "counterview" | "devoted" | "circle" | null;
   /** True when the author appended a process stamp after the original publish. */
   processContinued?: boolean;
-  /** When set, this card is a reshare of another public moment. */
+  /** When set, this card is a reshare. Header author is the original; label credits the reposter. */
   repostOf?: {
     targetId: string;
     originalHandle?: string;
+    /** Handle of the user who reshared (shown as "Reposted by @handle"). */
+    repostedByHandle?: string;
   };
   /** When set, this card surfaces a like from someone you follow. */
   likedOf?: {

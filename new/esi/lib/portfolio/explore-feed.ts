@@ -17,6 +17,8 @@ export type ExploreFeedItem = ProfileMoment & {
   feedLens?: ExploreFeedLens;
   /** Present when this feed row is a reshare. */
   repostOfTargetId?: string;
+  /** Handle of the user who reshared (credit label: Reposted by @handle). */
+  repostedByHandle?: string;
   /** Present when this feed row is a following-like surfacing. */
   likedOfTargetId?: string;
   originalAuthorHandle?: string;
@@ -37,6 +39,7 @@ export type PortfolioFeedMoment = ProfileMoment & {
   viewerFollowing?: boolean;
   feedLens?: ExploreFeedLens;
   repostOfTargetId?: string;
+  repostedByHandle?: string;
   likedOfTargetId?: string;
   originalAuthorHandle?: string;
   likes?: number;

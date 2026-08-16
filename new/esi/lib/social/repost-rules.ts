@@ -44,6 +44,27 @@ export function assertCanRepost(opts: {
   return { ok: true };
 }
 
+/**
+ * Whether a reshare row may appear in the viewer's Explore feed.
+ *
+ * Rules:
+ * - Signed-out / no viewer: hide reshare rows (public originals still show).
+ * - Never show a reshare on the reposter's own feed.
+ * - Show when the viewer follows the reposter, or when the viewer is the original author.
+ */
+export function canViewerSeeRepost(opts: {
+  viewerUserId: string | null | undefined;
+  reposterUserId: string;
+  originalAuthorUserId: string;
+  viewerFollowsReposter: boolean;
+}): boolean {
+  const viewer = opts.viewerUserId?.trim() || "";
+  if (!viewer) return false;
+  if (viewer === opts.reposterUserId) return false;
+  if (viewer === opts.originalAuthorUserId) return true;
+  return opts.viewerFollowsReposter;
+}
+
 /** Synthetic feed id for a repost edge so cards stay unique in lists. */
 export function repostFeedItemId(reposterUserId: string, targetId: string): string {
   return `repost:${reposterUserId}:${targetId}`;
