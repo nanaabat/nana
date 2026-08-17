@@ -36,47 +36,12 @@ Write-Host "  ORWD Setup v$OrwdSetupVersion - Esi" -ForegroundColor Cyan
 Write-Host "  Enabling ORWD explore (requires Echo)..." -ForegroundColor Cyan
 Write-Host ""
 
-function Update-OrwdAuthHeaders {
-  $script:AuthHeaders = @{ Authorization = "Bearer $Token" }
-}
-
-function Ensure-OrwdAccessToken {
-  Update-OrwdAuthHeaders
-  try {
-    $null = Invoke-RestMethod -Uri "$AppUrl/api/ooo/session" -Headers $script:AuthHeaders -UseBasicParsing -TimeoutSec 30
-    return $true
-  } catch {
-    $status = $null
-    try { $status = [int]$_.Exception.Response.StatusCode } catch {}
-    if ($status -ne 401 -and $status -ne 403) { return $true }
-  }
-  if (-not $RefreshToken) {
-    Write-Host "  Session expired. Sign in at $AppUrl/echo and re-download ORWD Setup." -ForegroundColor Red
-    return $false
-  }
-  Write-Host "  Refreshing Esi session..." -ForegroundColor Yellow
-  try {
-    $body = @{ refresh_token = $RefreshToken } | ConvertTo-Json
-    $refreshed = Invoke-RestMethod -Method Post -Uri "$AppUrl/api/desktop/auth/refresh" -Body $body -ContentType "application/json" -UseBasicParsing -TimeoutSec 45
-    if (-not $refreshed.token) { throw "refresh returned no token" }
-    $script:Token = $refreshed.token
-    $Token = $script:Token
-    if ($refreshed.refresh_token) { $script:RefreshToken = $refreshed.refresh_token; $RefreshToken = $script:RefreshToken }
-    Update-OrwdAuthHeaders
-    return $true
-  } catch {
-    Write-Host "  Could not refresh session: $($_.Exception.Message)" -ForegroundColor Red
-    return $false
-  }
-}
-
-if (-not (Ensure-OrwdAccessToken)) { exit 1 }
-
 $esiDir = Join-Path $env:USERPROFILE ".esi"
 $installDir = Join-Path $env:ProgramData "Esi\\Echo"
 New-Item -ItemType Directory -Force -Path $esiDir | Out-Null
-
 ${buildEchoProfilePersistPsFragment()}
+if (-not (Ensure-EchoHostSession)) { exit 1 }
+
 $config = @{
   appUrl = $AppUrl
   accessToken = $Token

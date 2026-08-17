@@ -1,0 +1,70 @@
+# One-shot: add ii.tryesi.com to esi-main and alias the current production deploy.
+# Does not move tryesi.com / www.
+name: Attach ii.tryesi.com
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: esi-attach-ii-tryesi
+  cancel-in-progress: false
+
+jobs:
+  attach:
+    name: Attach ii.tryesi.com
+    runs-on: ubuntu-latest
+    steps:
+      - name: Add domain + alias latest esi-main production
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID_ESI_MAIN: ${{ secrets.VERCEL_PROJECT_ID_ESI_MAIN }}
+        run: |
+          set -euo pipefail
+          DOMAIN="ii.tryesi.com"
+
+          echo "=== Add ${DOMAIN} ==="
+          CODE=$(curl -sS -o /tmp/domain-add.json -w "%{http_code}" -X POST \
+            -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d "{\"name\":\"${DOMAIN}\"}" \
+            "https://api.vercel.com/v10/projects/${VERCEL_PROJECT_ID_ESI_MAIN}/domains?teamId=${VERCEL_ORG_ID}" || true)
+          echo "HTTP ${CODE}"
+          cat /tmp/domain-add.json || true
+          echo
+
+          echo "=== Verify ${DOMAIN} ==="
+          curl -sS -o /tmp/domain-verify.json -w "verify HTTP %{http_code}\n" -X POST \
+            -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+            "https://api.vercel.com/v9/projects/${VERCEL_PROJECT_ID_ESI_MAIN}/domains/${DOMAIN}/verify?teamId=${VERCEL_ORG_ID}" || true
+          cat /tmp/domain-verify.json || true
+          echo
+
+          echo "=== Latest READY esi-main production ==="
+          curl -fsS \
+            -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+            "https://api.vercel.com/v6/deployments?projectId=${VERCEL_PROJECT_ID_ESI_MAIN}&teamId=${VERCEL_ORG_ID}&target=production&limit=10" \
+            > /tmp/deps.json
+          DEPLOY_UID=$(node -e "const j=require('/tmp/deps.json'); const d=(j.deployments||[]).find(x=>x.readyState==='READY'); if(!d) process.exit(2); console.log(d.uid);")
+          DEPLOY_URL=$(node -e "const j=require('/tmp/deps.json'); const d=(j.deployments||[]).find(x=>x.readyState==='READY'); console.log(d.url);")
+          echo "${DEPLOY_UID} ${DEPLOY_URL}"
+
+          echo "=== Alias ${DOMAIN} ==="
+          CODE=$(curl -sS -o /tmp/alias.json -w "%{http_code}" -X POST \
+            -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d "{\"alias\":\"${DOMAIN}\"}" \
+            "https://api.vercel.com/v2/deployments/${DEPLOY_UID}/aliases?teamId=${VERCEL_ORG_ID}" || true)
+          echo "HTTP ${CODE}"
+          cat /tmp/alias.json || true
+          echo
+          if [ "$CODE" != "200" ] && [ "$CODE" != "201" ]; then
+            echo "::error::Alias ${DOMAIN} failed (HTTP ${CODE})"
+            exit 1
+          fi
+
+          echo "=== Probe ==="
+          for u in "https://${DOMAIN}/" "https://${DOMAIN}/explore"; do
+            echo -n "$u → "
+            curl -sS -o /dev/null -w "%{http_code}\n" "$u" || echo "(fetch failed)"
+          done

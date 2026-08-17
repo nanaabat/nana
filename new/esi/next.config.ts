@@ -1,6 +1,12 @@
+import path from "node:path";
 import type { NextConfig } from "next";
+import { ESI_II1_BRAND_PATHS } from "./lib/config/public-hosts";
 
 const nextConfig: NextConfig = {
+  /** Keep Turbopack inside new/esi (parent nana/pnpm-lock.yaml otherwise becomes the watch root). */
+  turbopack: {
+    root: path.join(__dirname),
+  },
   /** Bundle Echo plugin files for /api/rhino/download on Vercel serverless. */
   outputFileTracingIncludes: {
     "/api/rhino/download": ["./data/rhino-beta/**/*"],
@@ -114,6 +120,10 @@ const nextConfig: NextConfig = {
     return [
       { source: "/demo", destination: "/explore" },
       { source: "/demo/:path*", destination: "/explore" },
+      ...ESI_II1_BRAND_PATHS.map((source) => ({
+        source,
+        destination: "/explore",
+      })),
       { source: "/@nana-studio", destination: "/demo/profile" },
       { source: "/@:handle", destination: "/u/:handle" },
     ];

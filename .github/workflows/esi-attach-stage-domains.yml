@@ -99,7 +99,9 @@ jobs:
 
           add_domain "$VERCEL_PROJECT_ID_ESI_TEST" "m7k9n2.tryesi.com"
           add_domain "$VERCEL_PROJECT_ID_ESI_MAIN" "p4x2q8.tryesi.com"
+          add_domain "$VERCEL_PROJECT_ID_ESI_MAIN" "ii.tryesi.com"
           verify_domain "$VERCEL_PROJECT_ID_ESI_TEST" "m7k9n2.tryesi.com"
+          verify_domain "$VERCEL_PROJECT_ID_ESI_MAIN" "ii.tryesi.com"
 
           read -r TEST_UID TEST_HOST < <(latest_prod_uid "$VERCEL_PROJECT_ID_ESI_TEST")
           read -r MAIN_UID MAIN_HOST < <(latest_prod_uid "$VERCEL_PROJECT_ID_ESI_MAIN")
@@ -108,6 +110,7 @@ jobs:
 
           api_alias "$TEST_UID" "m7k9n2.tryesi.com"
           api_alias "$MAIN_UID" "p4x2q8.tryesi.com"
+          api_alias "$MAIN_UID" "ii.tryesi.com"
           api_alias "$MAIN_UID" "esi-main.vercel.app" || true
 
           if [ "${ALIAS_TRIESI}" = "true" ]; then

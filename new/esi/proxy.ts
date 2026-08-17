@@ -14,7 +14,7 @@ import {
   resolveLandingThemeFromInputs,
   THEME_COOKIE,
 } from "@/lib/theme/resolve-server-landing-theme";
-import { ESI_BETA_PREVIEW_HOST } from "@/lib/config/public-hosts";
+import { ESI_BETA_PREVIEW_HOST, isIi1ProductHost } from "@/lib/config/public-hosts";
 import { isOgAdminEmailEdge } from "@/lib/auth/admin-edge";
 import { authEntryPath } from "@/lib/auth/auth-entry";
 import {
@@ -134,6 +134,13 @@ export async function proxy(request: NextRequest) {
         "Cache-Control": "private, no-store",
       },
     });
+  }
+
+  // ii.tryesi.com opens II.I at the apex (bare ii.i is not a public DNS name).
+  if (isIi1ProductHost(request.nextUrl.hostname) && pathname === "/") {
+    const ii1 = request.nextUrl.clone();
+    ii1.pathname = "/explore";
+    return NextResponse.rewrite(ii1);
   }
 
   const requestHeaders = new Headers(request.headers);

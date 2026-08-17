@@ -291,20 +291,99 @@
     return null;
   }
 
+  function resolveEchoProfileId(appUrl) {
+    var raw = String(appUrl || "").trim();
+    var host = raw.toLowerCase();
+    try {
+      if (raw.indexOf("://") < 0) raw = "https://" + raw;
+      host = new URL(raw).hostname.toLowerCase();
+    } catch (e) {
+      host = raw.replace(/^https?:\/\//, "").split("/")[0] || raw;
+    }
+    if (host === "esi-test.vercel.app" || host.indexOf("esi-test") === 0 || host.indexOf("m7k9n2") === 0) {
+      return "esi-test";
+    }
+    if (host === "tryesi.com" || host === "www.tryesi.com" || host.indexOf("p4x2q8") === 0 || host.indexOf("tryesi") >= 0) {
+      return "tryesi";
+    }
+    return host.replace(/[^a-z0-9.-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 64) || "unknown";
+  }
+
+  function esiHomeDir() {
+    var path = require("path");
+    var home = process.env.USERPROFILE || process.env.HOME || "";
+    return home ? path.join(home, ".esi") : "";
+  }
+
+  function enterEchoRefreshLock(profileId) {
+    try {
+      var fs = require("fs");
+      var path = require("path");
+      var lockDir = path.join(esiHomeDir(), "profiles", profileId + ".refresh.lockdir");
+      fs.mkdirSync(path.join(esiHomeDir(), "profiles"), { recursive: true });
+      function tryOnce() {
+        try {
+          fs.mkdirSync(lockDir);
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+      if (tryOnce()) return Promise.resolve(lockDir);
+      return new Promise(function (resolve) {
+        var start = Date.now();
+        var timer = setInterval(function () {
+          if (tryOnce()) {
+            clearInterval(timer);
+            resolve(lockDir);
+          } else if (Date.now() - start > 20000) {
+            clearInterval(timer);
+            resolve(null);
+          }
+        }, 250);
+      });
+    } catch (e) {
+      return Promise.resolve(null);
+    }
+  }
+
+  function exitEchoRefreshLock(lockDir) {
+    if (!lockDir) return;
+    try {
+      require("fs").rmdirSync(lockDir);
+    } catch (e) {}
+  }
+
   function writeConfigToNode(cfg) {
     try {
       var fs = require("fs");
       var path = require("path");
-      var home = process.env.USERPROFILE || process.env.HOME || "";
-      if (home) {
-        var dir = path.join(home, ".esi");
-        fs.mkdirSync(dir, { recursive: true });
-        fs.writeFileSync(path.join(dir, "config.json"), JSON.stringify(cfg, null, 2), "utf8");
-      }
+      var home = esiHomeDir();
+      if (!home) return;
+      var dir = home;
+      var profiles = path.join(dir, "profiles");
+      fs.mkdirSync(profiles, { recursive: true });
+      var profileId = resolveEchoProfileId(cfg.appUrl);
+      cfg.activeProfile = profileId;
+      var json = JSON.stringify(cfg, null, 2);
+      var tmp = path.join(profiles, ".tmp-" + Date.now() + ".json");
+      fs.writeFileSync(tmp, json, "utf8");
+      fs.copyFileSync(tmp, path.join(profiles, profileId + ".json"));
+      var cfgPath = path.join(dir, "config.json");
+      var writeActive = true;
+      try {
+        if (fs.existsSync(cfgPath)) {
+          var cur = JSON.parse(fs.readFileSync(cfgPath, "utf8").replace(/^\uFEFF/, ""));
+          var curId = cur.activeProfile || resolveEchoProfileId(cur.appUrl);
+          if (curId && curId !== profileId) writeActive = false;
+        }
+      } catch (e3) {}
+      if (writeActive) fs.copyFileSync(tmp, cfgPath);
+      try { fs.unlinkSync(tmp); } catch (e4) {}
       try {
         if (window.__adobe_cep__ && window.__adobe_cep__.getSystemPath) {
           var extPath = window.__adobe_cep__.getSystemPath("extension");
-          fs.writeFileSync(path.join(extPath, "esi-config.json"), JSON.stringify(cfg, null, 2), "utf8");
+          fs.writeFileSync(path.join(extPath, "esi-config.json"), json, "utf8");
         }
       } catch (e2) {}
       esiConfig = cfg;
@@ -327,25 +406,49 @@
 
   function refreshEsiAccessToken(cfg) {
     if (!cfg || !cfg.refreshToken || !cfg.appUrl) return Promise.resolve(false);
-    return fetch(cfg.appUrl.replace(/\/+$/, "") + "/api/desktop/auth/refresh", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refresh_token: cfg.refreshToken }),
-    })
-      .then(function (res) {
-        if (!res.ok) return null;
-        return res.json();
-      })
-      .then(function (body) {
-        if (!body || !body.token) return false;
-        cfg.accessToken = body.token;
-        if (body.refresh_token) cfg.refreshToken = body.refresh_token;
+    var profileId = resolveEchoProfileId(cfg.appUrl);
+    return enterEchoRefreshLock(profileId).then(function (lockDir) {
+      try {
+        var fs = require("fs");
+        var path = require("path");
+        var profilePath = path.join(esiHomeDir(), "profiles", profileId + ".json");
+        if (fs.existsSync(profilePath)) {
+          try {
+            var disk = JSON.parse(fs.readFileSync(profilePath, "utf8").replace(/^\uFEFF/, ""));
+            if (disk.refreshToken) cfg.refreshToken = disk.refreshToken;
+            if (disk.accessToken) cfg.accessToken = disk.accessToken;
+          } catch (e) {}
+        }
+      } catch (e) {}
+      if (cfg.accessToken && !tokenExpiresWithin(cfg.accessToken, 600)) {
+        exitEchoRefreshLock(lockDir);
         writeConfigToNode(cfg);
         return true;
+      }
+      return fetch(cfg.appUrl.replace(/\/+$/, "") + "/api/desktop/auth/refresh", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: cfg.refreshToken }),
       })
-      .catch(function () {
-        return false;
-      });
+        .then(function (res) {
+          if (!res.ok) return null;
+          return res.json();
+        })
+        .then(function (body) {
+          if (!body || !body.token) return false;
+          cfg.accessToken = body.token;
+          if (body.refresh_token) cfg.refreshToken = body.refresh_token;
+          writeConfigToNode(cfg);
+          return true;
+        })
+        .catch(function () {
+          return false;
+        })
+        .then(function (ok) {
+          exitEchoRefreshLock(lockDir);
+          return ok;
+        });
+    });
   }
 
   function requestOooSession(cfg) {

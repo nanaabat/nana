@@ -113,10 +113,11 @@ Connectors must **never** block modeling with “session expired” while the ma
    - Proactively refresh when the access JWT expires within **10 minutes**
    - On `401` from `GET /api/ooo/session`, call `POST /api/desktop/auth/refresh`, persist new tokens, retry once
 3. **No student-facing expiry copy** during normal use — renewal is automatic; users keep working in CAD.
-4. **Re-setup only when refresh fails** (revoked refresh token, billing block, or missing `refreshToken` on old installs).
-5. **Same rule everywhere** — Rhino, Illustrator, Revit, InDesign, and future hosts share this contract (`lib/echo/echo-session-contract.ts` on Esi).
-6. **Serialize refresh** — one named mutex / lock per machine before `POST /api/desktop/auth/refresh`. Concurrent refresh burns Supabase tokens (`Already Used`) and hard-locks Connect.
+4. **Same rule everywhere** — Rhino, Illustrator, Revit, InDesign, Desk, and future hosts share this contract (`lib/echo/echo-session-contract.ts` on Esi).
+5. **Serialize refresh** — per-host lock (`~/.esi/profiles/{esi-test|tryesi}.refresh.lockdir`) plus named mutex before `POST /api/desktop/auth/refresh`. Concurrent refresh burns Supabase tokens (`Already Used`) and hard-locks Connect. esi-test and tryesi are separate key rings; never write one host's tokens into the other.
+6. **Reuse, do not revoke** — `POST /api/desktop/auth/refresh` must return the successor pair if the presented refresh was already rotated (ledger on both esi-test and tryesi Supabase). Never call GoTrue on a known predecessor (that revokes the family).
 7. **Soft pause, not wipe** — on auth or Core failure: keep geometry + vault id, pause capture, alert once. `OooConnect` resumes the same History after re-auth / Core recovery.
+8. **Re-setup only when refresh fails** after lock + ledger (revoked account, missing `refreshToken`, or billing). Overnight and host-switch must not require Echo Setup.
 
 ---
 

@@ -3,7 +3,7 @@
  * All tokens use --esi-* prefix so engineers and AI can find and change theme in one place.
  * See docs/esi-brand-design-language.md (monochrome) and docs/esi-mvp-ui-requirements.md §2.
  */
-@import "../node_modules/tailwindcss/index.css";
+@import "tailwindcss";
 
 :root {
   /* ─── Surfaces (dark instrument panel) ─── */

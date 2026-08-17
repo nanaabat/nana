@@ -32,13 +32,13 @@ export function exploreFeedScore(
   const slideBoost = Math.min(4, item.mediaSlides?.length ?? 0) * 0.05;
   const mediaBoost = item.mediaUrl ? 0.2 : 0;
   const videoBoost = item.mediaKind === "video" ? 0.15 : 0;
-  // Fresh process updates should land near the top for followers and discover.
+  // Light nudge only: continued process should surface, not pin one post as the home landing.
   const continuedBoost = item.processContinued
     ? ageHours < 6
-      ? 4.2
+      ? 0.85
       : ageHours < 36
-        ? 2.2
-        : 0.55
+        ? 0.35
+        : 0.1
     : 0;
 
   const relationBias = relationSortBias(relation) * 0.55;

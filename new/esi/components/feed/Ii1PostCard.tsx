@@ -25,14 +25,13 @@ import {
   latestFilledStepOnType,
   nextFilledStepOnType,
   processTypeCount,
-  processTypeLabel,
   resolveProcessCursor,
   showProcessBoard,
   type Ii1Post,
 } from "@/lib/morpho/post-formats";
 import type { ProcessStampRecord } from "@/types/profile";
 
-type ProcessAppendAxis = "x" | "y";
+type ProcessAppendAxis = "x" | "y" | "cell";
 
 export type Ii1ProcessContinuedPayload = {
   momentId: string;
@@ -245,6 +244,8 @@ export function Ii1PostCard({
   /** Which matrix axis the next file/camera capture appends to. */
   const processAppendAxisRef = useRef<ProcessAppendAxis>("x");
   const [appendAxis, setAppendAxis] = useState<ProcessAppendAxis>("x");
+  /** Target cell when filling a hole (axis=cell). */
+  const fillTargetRef = useRef<{ step: number; type: number } | null>(null);
   /** After append, jump cursor once the parent refreshes stamps. */
   const pendingCursorRef = useRef<{ step: number; type: number } | null>(null);
   const [collabHandle, setCollabHandle] = useState("");
@@ -329,11 +330,14 @@ export function Ii1PostCard({
     Boolean(handle) &&
     viewerHandle!.toLowerCase() === handle!.toLowerCase();
   const isDemo = post.id.startsWith("ii1-demo-");
+  // Real append only for owner / collab. Demo chrome keeps + visible in local so lane UI is testable.
   const canAddProcess = (isOwnAuthor || Boolean(post.canAddProcess)) && !isDemo;
+  const showAddChrome =
+    canAddProcess || (isDemo && process.env.NODE_ENV === "development");
   const showAuthorFollow = shouldShowAuthor && Boolean(handle) && !isOwnAuthor;
   const hasProcess = stamps.length > 0;
   const boardVisible = showProcessBoard(stamps);
-  const showMatrix = boardVisible || (canAddProcess && hasProcess);
+  const showMatrix = boardVisible || (showAddChrome && hasProcess);
   const commentTargetId = post.repostOf?.targetId ?? post.likedOf?.targetId ?? post.id;
   const commentsEnabled = !commentTargetId.startsWith("ii1-demo-");
 
@@ -431,8 +435,12 @@ export function Ii1PostCard({
     setCommentsOpen(true);
   }
 
-  function beginProcessPick(axis: ProcessAppendAxis) {
+  function beginProcessPick(axis: ProcessAppendAxis, cell?: { step: number; type: number }) {
     if (continuingProcess) return;
+    if (isDemo) {
+      setProcessError("Demo board. Publish your own post to add process.");
+      return;
+    }
     if (axis === "x" && stamps.length >= II1_PROCESS_MAX_STEPS) {
       setProcessError(`This process already has ${II1_PROCESS_MAX_STEPS} moments.`);
       return;
@@ -444,11 +452,22 @@ export function Ii1PostCard({
     setProcessError(null);
     setAppendAxis(axis);
     processAppendAxisRef.current = axis;
+    fillTargetRef.current = axis === "cell" && cell ? cell : null;
     processFileRef.current?.click();
+  }
+
+  function beginFillEmptyCell(step: number, type: number) {
+    setStepIndex(step);
+    setTypeIndex(type);
+    beginProcessPick("cell", { step, type });
   }
 
   function beginProcessCamera(axis: ProcessAppendAxis, mode: Ii1CameraMode) {
     if (continuingProcess) return;
+    if (isDemo) {
+      setProcessError("Demo board. Publish your own post to add process.");
+      return;
+    }
     if (axis === "x" && stamps.length >= II1_PROCESS_MAX_STEPS) {
       setProcessError(`This process already has ${II1_PROCESS_MAX_STEPS} moments.`);
       return;
@@ -460,6 +479,8 @@ export function Ii1PostCard({
     setProcessError(null);
     setAppendAxis(axis);
     processAppendAxisRef.current = axis;
+    // Keep fill target when continuing a cell fill via Camera / Video.
+    if (axis !== "cell") fillTargetRef.current = null;
     setProcessCameraMode(mode);
     setProcessCameraOpen(true);
   }
@@ -467,6 +488,7 @@ export function Ii1PostCard({
   async function onProcessFilePicked(picked: File | null) {
     if (!picked || isDemo) return;
     const axis = processAppendAxisRef.current;
+    const fillTarget = fillTargetRef.current;
     setProcessError(null);
     setContinuingProcess(true);
     try {
@@ -484,18 +506,20 @@ export function Ii1PostCard({
       form.set("axis", axis);
       form.set("process_file_0", file);
 
-      if (axis === "y") {
+      if (axis === "cell" && fillTarget) {
+        form.set("stepIndex", String(fillTarget.step));
+        form.set("typeIndex", String(fillTarget.type));
+      } else if (axis === "y") {
         form.set(
           "typeLabel",
           `T${Math.min(II1_PROCESS_MAX_TYPES, Math.max(2, typeCount + 1))}`,
         );
+        form.set("stepIndex", String(safeStep));
         const stampId = activeStamp?.id;
         if (stampId && !stampId.startsWith("ii1-")) {
           form.set("stampId", stampId);
         }
       } else {
-        // "START" is reserved for the cover stamp the server seeds automatically
-        // the first time a post with zero stamps gets continued.
         const label = stamps.length === 0 ? "UPDATE" : `STEP ${stamps.length + 1}`;
         form.set("process", JSON.stringify([{ label }]));
         form.set("typeIndex", String(safeType));
@@ -525,7 +549,9 @@ export function Ii1PostCard({
         mediaKind: post.mediaKind === "video" ? "video" : "image",
         label: post.main.label ?? "COMPLETE",
       });
-      if (axis === "y") {
+      if (axis === "cell" && fillTarget) {
+        pendingCursorRef.current = { step: fillTarget.step, type: fillTarget.type };
+      } else if (axis === "y") {
         pendingCursorRef.current = {
           step: safeStep,
           type: Math.max(0, highestFilledTypeIndex(mapped)),
@@ -541,6 +567,7 @@ export function Ii1PostCard({
       setProcessError(err instanceof Error ? err.message : "Could not add to process. Try again.");
     } finally {
       setContinuingProcess(false);
+      fillTargetRef.current = null;
       if (processFileRef.current) processFileRef.current.value = "";
     }
   }
@@ -635,20 +662,6 @@ export function Ii1PostCard({
                   {II1_BRAND.mark}
                 </span>
                 <span className="ii1-post__handle">{displayName}</span>
-                {post.feedLens ? (
-                  <>
-                    <span className="ii1-post__dot" aria-hidden>
-                      ·
-                    </span>
-                    <span className="ii1-post__lens">
-                      {post.feedLens === "counterview"
-                        ? "Counterview"
-                        : post.feedLens === "devoted"
-                          ? "Devoted"
-                          : "Circle"}
-                    </span>
-                  </>
-                ) : null}
                 <span className="ii1-post__dot" aria-hidden>
                   ·
                 </span>
@@ -686,7 +699,7 @@ export function Ii1PostCard({
           stepIndex={safeStep}
           typeIndex={safeType}
           playing={playing}
-          canAddProcess={canAddProcess}
+          canAddProcess={showAddChrome}
           continuingProcess={continuingProcess}
           variant="card"
           onSelectStep={selectStep}
@@ -697,6 +710,7 @@ export function Ii1PostCard({
           onTogglePlay={() => setPlaying((p) => !p)}
           onAddStep={() => beginProcessPick("x")}
           onAddType={() => beginProcessPick("y")}
+          onFillEmptyCell={showAddChrome ? beginFillEmptyCell : undefined}
         >
           <div
             className={`ii1-post__stage${post.mediaKind === "pdf" ? " ii1-post__stage--book" : ""}`}
@@ -898,7 +912,7 @@ export function Ii1PostCard({
         />
       ) : null}
 
-      {canAddProcess ? (
+      {showAddChrome ? (
         <div className="ii1-process-continue">
           <input
             ref={processFileRef}
@@ -910,11 +924,15 @@ export function Ii1PostCard({
           <p className="ii1-process-continue__hint">
             {continuingProcess
               ? "Uploading…"
+              : isDemo
+                ? "Demo board. + adds are local-only preview until you publish."
+              : appendAxis === "cell"
+                ? "Next capture fills the empty cell you tapped."
               : appendAxis === "y"
-                ? `Next capture adds an experience track (Y). Max ${II1_PROCESS_MAX_TYPES}.`
+                ? `Next capture adds a lane at this moment. Other moments on that lane can stay empty.`
                 : hasProcess
-                  ? `Next capture adds a moment on ${processTypeLabel(stamps, safeType)} (X).`
-                  : "Add a moment (X timeline) or an experience track (Y)."}
+                  ? "Next capture extends this lane (or tap an empty cell to fill a hole)."
+                  : "Add a moment, a lane, or tap any empty cell."}
           </p>
           <div className="ii1-process-continue__row">
             <button
