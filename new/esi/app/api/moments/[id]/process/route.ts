@@ -4,9 +4,10 @@ import { fileToDataUrl } from "@/lib/media/form-file-data-url";
 import {
   appendMomentProcessStamps,
   appendMomentProcessType,
+  fillMomentProcessCell,
   parseProcessDrafts,
 } from "@/lib/db/process-stamps";
-import { II1_PROCESS_MAX_TYPES } from "@/lib/morpho/post-formats";
+import { II1_PROCESS_MAX_STEPS, II1_PROCESS_MAX_TYPES } from "@/lib/morpho/post-formats";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -14,11 +15,12 @@ type RouteContext = { params: Promise<{ id: string }> };
  * Continue/Start process on an owned (or collab) post.
  *
  * FormData:
- * - `axis`: `x` (default) append a step, or `y` append a type track
- * - `typeIndex`: Y track to fill when axis=x (default 0)
+ * - `axis`: `x` tip-append step, `y` new lane, or `cell` fill any empty TnSm
+ * - `typeIndex`: Y track (default 0)
+ * - `stepIndex`: S column when axis=cell (or plant new lane / fill hole)
  * - `typeLabel`: label when axis=y
  * - `process`: JSON drafts (labels); required for axis=x
- * - `process_file_N`: media files for drafts / the new type
+ * - `process_file_N`: media files
  */
 export async function POST(request: Request, context: RouteContext) {
   const user = await getCurrentUser();
@@ -34,13 +36,68 @@ export async function POST(request: Request, context: RouteContext) {
   try {
     const form = await request.formData();
     const axisRaw = String(form.get("axis") ?? "x").trim().toLowerCase();
-    const axis = axisRaw === "y" ? "y" : "x";
+    const axis = axisRaw === "y" ? "y" : axisRaw === "cell" ? "cell" : "x";
 
     const typeIndexRaw = form.get("typeIndex");
     const typeIndex =
       typeof typeIndexRaw === "string" && typeIndexRaw.trim() !== ""
         ? Math.max(0, Math.min(II1_PROCESS_MAX_TYPES - 1, Number.parseInt(typeIndexRaw, 10) || 0))
         : 0;
+
+    const stepIndexRaw = form.get("stepIndex");
+    const stepIndexParsed =
+      typeof stepIndexRaw === "string" && stepIndexRaw.trim() !== ""
+        ? Number.parseInt(stepIndexRaw, 10)
+        : NaN;
+    const stepIndex = Number.isFinite(stepIndexParsed)
+      ? Math.max(0, Math.min(II1_PROCESS_MAX_STEPS - 1, stepIndexParsed))
+      : undefined;
+
+    async function readProcessFile0(): Promise<{ mediaUrl: string; mediaKind: "photo" | "video" }> {
+      const stepFile = form.get("process_file_0");
+      if (!(stepFile instanceof File) || stepFile.size <= 0) {
+        throw Object.assign(new Error("Media is required"), { code: "file_required" as const });
+      }
+      try {
+        const parsed = await fileToDataUrl(stepFile);
+        return { mediaUrl: parsed.dataUrl, mediaKind: parsed.mediaKind };
+      } catch (err) {
+        throw Object.assign(
+          new Error(err instanceof Error ? err.message : "Media must be under 3 MB."),
+          { code: "file_too_large" as const },
+        );
+      }
+    }
+
+    if (axis === "cell") {
+      if (stepIndex == null) {
+        return jsonError(request, 400, {
+          code: "step_required",
+          message: "stepIndex is required to fill a cell",
+        });
+      }
+      let media: { mediaUrl: string; mediaKind: "photo" | "video" };
+      try {
+        media = await readProcessFile0();
+      } catch (err) {
+        const code =
+          (err as { code?: string }).code === "file_too_large" ? "file_too_large" : "file_required";
+        return jsonError(request, 400, {
+          code,
+          message: err instanceof Error ? err.message : "Media is required",
+        });
+      }
+      const processStamps = await fillMomentProcessCell({
+        momentId: id,
+        ownerUserId: user.id,
+        stepIndex,
+        typeIndex,
+        mediaUrl: media.mediaUrl,
+        mediaKind: media.mediaKind,
+        label: "STEP",
+      });
+      return jsonOk(request, { processStamps, axis: "cell", stepIndex, typeIndex }, { status: 201 });
+    }
 
     if (axis === "y") {
       const typeLabel =
@@ -62,24 +119,15 @@ export async function POST(request: Request, context: RouteContext) {
           return "";
         })();
 
-      const stepFile = form.get("process_file_0");
-      if (!(stepFile instanceof File) || stepFile.size <= 0) {
-        return jsonError(request, 400, {
-          code: "file_required",
-          message: "Media is required to add a type",
-        });
-      }
-
-      let mediaUrl: string;
-      let mediaKind: "photo" | "video";
+      let media: { mediaUrl: string; mediaKind: "photo" | "video" };
       try {
-        const parsed = await fileToDataUrl(stepFile);
-        mediaUrl = parsed.dataUrl;
-        mediaKind = parsed.mediaKind;
+        media = await readProcessFile0();
       } catch (err) {
+        const code =
+          (err as { code?: string }).code === "file_too_large" ? "file_too_large" : "file_required";
         return jsonError(request, 400, {
-          code: "file_too_large",
-          message: err instanceof Error ? err.message : "Media must be under 3 MB.",
+          code,
+          message: err instanceof Error ? err.message : "Media is required to add a type",
         });
       }
 
@@ -91,9 +139,10 @@ export async function POST(request: Request, context: RouteContext) {
         momentId: id,
         ownerUserId: user.id,
         typeLabel,
-        mediaUrl,
-        mediaKind,
+        mediaUrl: media.mediaUrl,
+        mediaKind: media.mediaKind,
         stampId,
+        stepIndex,
       });
 
       return jsonOk(request, { processStamps, axis: "y" }, { status: 201 });
@@ -155,15 +204,16 @@ export async function POST(request: Request, context: RouteContext) {
       ownerUserId: user.id,
       drafts,
       typeIndex,
+      stepIndex,
     });
 
-    return jsonOk(request, { processStamps, axis: "x", typeIndex }, { status: 201 });
+    return jsonOk(request, { processStamps, axis: "x", typeIndex, stepIndex }, { status: 201 });
   } catch (e) {
     const message = e instanceof Error ? e.message : "Could not append process";
     const status =
       message === "Forbidden"
         ? 403
-        : /full|already has|does not exist|required/i.test(message)
+        : /full|already has|does not exist|required|already filled|skipping ahead/i.test(message)
           ? 400
           : 503;
     return jsonError(request, status, { code: "moment_process_append_failed", message });

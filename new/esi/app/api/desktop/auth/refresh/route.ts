@@ -54,9 +54,13 @@ export async function POST(request: Request) {
   if (error || !data?.session?.access_token) {
     const message = error?.message || "Could not refresh desktop auth session";
     const alreadyUsed = /already used/i.test(message);
+    // Winner may still be writing the ledger; poll briefly before hard-fail.
     if (alreadyUsed) {
-      const raced = await lookupDesktopRefreshReuse(refreshToken);
-      if (raced) return jsonSession(raced.token, raced.refresh_token);
+      for (let i = 0; i < 6; i++) {
+        if (i > 0) await new Promise((r) => setTimeout(r, 80 * i));
+        const raced = await lookupDesktopRefreshReuse(refreshToken);
+        if (raced) return jsonSession(raced.token, raced.refresh_token);
+      }
     }
     console.error("[desktop/auth/refresh] failed", message.slice(0, 200));
     const code = alreadyUsed ? "refresh_token_already_used" : "refresh_failed";

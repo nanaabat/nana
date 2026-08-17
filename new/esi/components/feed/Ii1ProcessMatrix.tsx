@@ -7,7 +7,6 @@ import {
   cellAt,
   filledStepIndicesOnType,
   processTypeCount,
-  processTypeLabel,
   type Ii1ProcessStamp,
 } from "@/lib/morpho/post-formats";
 
@@ -18,11 +17,9 @@ function padIndex(i: number): string {
 function CellMedia({
   url,
   mediaKind,
-  emptyLabel,
 }: {
   url?: string;
   mediaKind?: "image" | "video" | "pdf";
-  emptyLabel?: string;
 }) {
   if (url) {
     return (
@@ -37,11 +34,7 @@ function CellMedia({
       </>
     );
   }
-  return (
-    <span className="ii1-process__cell-empty" aria-hidden>
-      {emptyLabel ? <em>{emptyLabel}</em> : null}
-    </span>
-  );
+  return <span className="ii1-process__cell-empty" aria-hidden />;
 }
 
 export type Ii1ProcessMatrixProps = {
@@ -64,11 +57,14 @@ export type Ii1ProcessMatrixProps = {
   onTogglePlay: () => void;
   onAddStep?: () => void;
   onAddType?: () => void;
+  /** Owner tapped an empty cell: fill that hole. */
+  onFillEmptyCell?: (stepIndex: number, typeIndex: number) => void;
 };
 
 /**
- * Quiet XY process navigator: media first, filmstrip for moments (X),
- * slim experience chips (Y). Play is opt-in only.
+ * Quiet XY navigator: no T/S names on chrome.
+ * Vertical rail = T lanes; horizontal strip = S on active T.
+ * Swipe up/down / left/right handled by parent stage; keyboard here.
  */
 export function Ii1ProcessMatrix({
   stamps,
@@ -87,29 +83,28 @@ export function Ii1ProcessMatrix({
   onTogglePlay,
   onAddStep,
   onAddType,
+  onFillEmptyCell,
 }: Ii1ProcessMatrixProps) {
   const xStackRef = useRef<HTMLDivElement | null>(null);
   const typeCount = processTypeCount(stamps);
   const hasTypes = typeCount > 1 || canAddProcess;
   const filledOnType = filledStepIndicesOnType(stamps, typeIndex);
-  const experienceLabel = processTypeLabel(stamps, typeIndex);
-  const momentLabel =
-    stamps[stepIndex]?.label?.trim() ||
-    cellAt(stamps, stepIndex, typeIndex)?.label?.trim() ||
-    `Moment ${padIndex(stepIndex)}`;
   const showY = hasTypes;
   const showXBar = stamps.length > 1 || canAddProcess;
   const canPlay = filledOnType.length > 1;
-  /** Dots when a long strip would dominate the post. */
   const useDots = stamps.length > 12;
 
   useEffect(() => {
     const stack = xStackRef.current;
     if (!stack) return;
     const active = stack.querySelector<HTMLElement>(
-      ".ii1-process__x-cell.is-active, .ii1-process__dot.is-active"
+      ".ii1-process__x-cell.is-active, .ii1-process__dot.is-active",
     );
-    active?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    if (!active) return;
+    // Scroll only the filmstrip. scrollIntoView jumps the whole Explore page onto that post.
+    const target =
+      active.offsetLeft - stack.clientWidth / 2 + active.clientWidth / 2;
+    stack.scrollTo({ left: Math.max(0, target), behavior: "smooth" });
   }, [stepIndex, typeIndex]);
 
   function onBoardKeyDown(e: KeyboardEvent<HTMLElement>) {
@@ -135,7 +130,7 @@ export function Ii1ProcessMatrix({
 
   return (
     <section
-      className={`ii1-process ii1-process--quiet ii1-process--${variant}${
+      className={`ii1-process ii1-process--quiet ii1-process--nameless ii1-process--${variant}${
         children ? " ii1-process--with-media" : ""
       }`}
       aria-label="Process navigator"
@@ -144,13 +139,12 @@ export function Ii1ProcessMatrix({
     >
       <div className="ii1-process__viewport">
         {showY ? (
-          <aside className="ii1-process__y" aria-label="Experiences">
-            {typeCount > 1 ? (
+          <aside className="ii1-process__y" aria-label="Lanes">
+            {typeCount > 0 ? (
               <div className="ii1-process__y-chips" role="list">
                 {Array.from({ length: typeCount }, (_, i) => {
                   const on = i === typeIndex;
                   const cell = cellAt(stamps, stepIndex, i);
-                  const label = processTypeLabel(stamps, i);
                   return (
                     <button
                       key={`type-${i}`}
@@ -160,15 +154,19 @@ export function Ii1ProcessMatrix({
                         cell ? "" : " is-empty"
                       }`}
                       onClick={() => {
+                        if (!cell && canAddProcess && onFillEmptyCell) {
+                          onFillEmptyCell(stepIndex, i);
+                          return;
+                        }
                         if (onSelectCell) onSelectCell(stepIndex, i);
                         else onSelectType(i);
                       }}
-                      aria-label={`Experience ${label}`}
+                      aria-label={
+                        !cell && canAddProcess ? `Fill lane ${i + 1}` : `Lane ${i + 1}`
+                      }
                       aria-current={on ? "true" : undefined}
-                      title={label}
                     >
                       <span className="ii1-process__y-chip-mark" aria-hidden />
-                      <span className="ii1-process__y-chip-label">{label}</span>
                     </button>
                   );
                 })}
@@ -180,11 +178,11 @@ export function Ii1ProcessMatrix({
                 className="ii1-process__axis-add ii1-process__axis-add--y"
                 onClick={onAddType}
                 disabled={continuingProcess || typeCount >= II1_PROCESS_MAX_TYPES}
-                aria-label="Add experience"
+                aria-label="Add"
                 title={
                   typeCount >= II1_PROCESS_MAX_TYPES
-                    ? `Max ${II1_PROCESS_MAX_TYPES} experiences`
-                    : "Add experience"
+                    ? `Max ${II1_PROCESS_MAX_TYPES}`
+                    : "Add"
                 }
               >
                 <span aria-hidden>+</span>
@@ -204,14 +202,6 @@ export function Ii1ProcessMatrix({
               <span className="ii1-process__meta-sep">/</span>
               {stamps.length}
             </span>
-            {typeCount > 1 ? (
-              <span className="ii1-process__meta-exp" title={experienceLabel}>
-                {experienceLabel}
-              </span>
-            ) : null}
-            <span className="ii1-process__meta-label" title={momentLabel}>
-              {momentLabel}
-            </span>
           </p>
 
           <div className="ii1-process__x-row">
@@ -220,7 +210,7 @@ export function Ii1ProcessMatrix({
                 type="button"
                 className="ii1-process__play"
                 aria-pressed={playing}
-                aria-label={playing ? "Pause" : "Play moments"}
+                aria-label={playing ? "Pause" : "Play"}
                 title={playing ? "Pause" : "Play"}
                 onClick={onTogglePlay}
               >
@@ -238,6 +228,13 @@ export function Ii1ProcessMatrix({
                 const on = i === stepIndex;
                 const cell = cellAt(stamps, i, typeIndex);
                 const thumb = cell ?? s.face;
+                const onCellClick = () => {
+                  if (!cell && canAddProcess && onFillEmptyCell) {
+                    onFillEmptyCell(i, typeIndex);
+                    return;
+                  }
+                  onSelectStep(i);
+                };
                 if (useDots) {
                   return (
                     <button
@@ -247,10 +244,9 @@ export function Ii1ProcessMatrix({
                       className={`ii1-process__dot${on ? " is-active" : ""}${
                         cell ? "" : " is-empty"
                       }`}
-                      onClick={() => onSelectStep(i)}
-                      aria-label={`${padIndex(i)} ${s.label ?? thumb.label ?? "moment"}`}
+                      onClick={onCellClick}
+                      aria-label={!cell && canAddProcess ? `Fill ${padIndex(i)}` : padIndex(i)}
                       aria-current={on ? "true" : undefined}
-                      title={s.label ?? thumb.label ?? padIndex(i)}
                     />
                   );
                 }
@@ -262,15 +258,11 @@ export function Ii1ProcessMatrix({
                     className={`ii1-process__x-cell${on ? " is-active" : ""}${
                       cell ? "" : " is-empty"
                     }`}
-                    onClick={() => onSelectStep(i)}
-                    aria-label={`${padIndex(i)} ${s.label ?? thumb.label ?? "moment"}`}
+                    onClick={onCellClick}
+                    aria-label={!cell && canAddProcess ? `Fill ${padIndex(i)}` : padIndex(i)}
                     aria-current={on ? "true" : undefined}
                   >
-                    <CellMedia
-                      url={thumb.url}
-                      mediaKind={thumb.mediaKind}
-                      emptyLabel={padIndex(i)}
-                    />
+                    <CellMedia url={thumb.url} mediaKind={thumb.mediaKind} />
                   </button>
                 );
               })}
@@ -282,11 +274,11 @@ export function Ii1ProcessMatrix({
                 className="ii1-process__axis-add ii1-process__axis-add--x"
                 onClick={onAddStep}
                 disabled={continuingProcess || stamps.length >= II1_PROCESS_MAX_STEPS}
-                aria-label="Add moment"
+                aria-label="Add"
                 title={
                   stamps.length >= II1_PROCESS_MAX_STEPS
-                    ? `Max ${II1_PROCESS_MAX_STEPS} moments`
-                    : `Add moment on ${experienceLabel}`
+                    ? `Max ${II1_PROCESS_MAX_STEPS}`
+                    : "Add"
                 }
               >
                 <span aria-hidden>+</span>
