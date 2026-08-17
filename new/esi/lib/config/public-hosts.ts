@@ -18,6 +18,26 @@ export const ESI_BETA_PREVIEW_HOST = "p4x2q8.tryesi.com";
 
 export const ESI_BETA_PREVIEW_WEB_URL = `https://${ESI_BETA_PREVIEW_HOST}`;
 
+/**
+ * II.I product host. Browsers cannot open bare `ii.i` (.i is not a public TLD).
+ * `ii.tryesi.com` is the typeable URL; `/ii.i` works on every ESI host.
+ */
+export const ESI_II1_HOST = "ii.tryesi.com";
+
+export const ESI_II1_WEB_URL = `https://${ESI_II1_HOST}`;
+
+/** Brand paths that open II.I Explore on tryesi.com and stage hosts. */
+export const ESI_II1_BRAND_PATHS = ["/ii.i", "/II.I", "/ii", "/III"] as const;
+
+export function isIi1ProductHost(host: string | null | undefined): boolean {
+  if (!host) return false;
+  return host.split(":")[0].toLowerCase() === ESI_II1_HOST;
+}
+
+export function isIi1BrandPath(pathname: string): boolean {
+  return (ESI_II1_BRAND_PATHS as readonly string[]).includes(pathname);
+}
+
 /** Production Supabase custom auth domain (Google OAuth branding). */
 export const ESI_MAIN_SUPABASE_AUTH_URL = "https://auth.tryesi.com";
 
@@ -32,6 +52,7 @@ export const ESI_OS_FOLLOW_HOSTS = [
   "esi-main.vercel.app",
   "tryesi.com",
   "www.tryesi.com",
+  ESI_II1_HOST,
   ESI_DEV_PREVIEW_HOST,
   ESI_BETA_PREVIEW_HOST,
 ] as const;
@@ -42,6 +63,7 @@ export const ESI_AUTH_REDIRECT_WILDCARDS = [
   `${ESI_DEV_PREVIEW_WEB_URL}/**`,
   "https://esi-main.vercel.app/**",
   `${ESI_MAIN_WEB_URL}/**`,
+  `${ESI_II1_WEB_URL}/**`,
   `${ESI_BETA_PREVIEW_WEB_URL}/**`,
   "https://www.tryesi.com/**",
   "http://localhost:3000/**",

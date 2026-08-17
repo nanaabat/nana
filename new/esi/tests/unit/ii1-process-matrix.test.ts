@@ -16,7 +16,7 @@ import {
   type Ii1MediaStep,
   type Ii1ProcessStamp,
 } from "@/lib/morpho/post-formats";
-import { dbProcessTypeCount, parseProcessDrafts } from "@/lib/db/process-stamps";
+import { dbProcessTypeCount, dbLastFilledStepOnType, dbNextStepOnType, dbCellFilled, parseProcessDrafts } from "@/lib/db/process-stamps";
 import type { ProcessStampRecord } from "@/types/profile";
 
 function m(id: string, url: string, label?: string): Ii1MediaStep {
@@ -170,10 +170,104 @@ describe("II.I process matrix (3T × 20S)", () => {
     expect(drafts[0]?.label).toBe("STEP 2");
   });
 
+  it("computes last and next S on a T lane (append to last of that T)", () => {
+    const records: ProcessStampRecord[] = [
+      {
+        id: "a",
+        label: "S1",
+        sortOrder: 0,
+        faceMediaUrl: "/t1s1.png",
+        options: [
+          { id: "o0", label: "T1", mediaUrl: "/t1s1.png", sortOrder: 0 },
+          { id: "o1", label: "T2", mediaUrl: "/t2s1.png", sortOrder: 1 },
+        ],
+      },
+      {
+        id: "b",
+        label: "S2",
+        sortOrder: 1,
+        faceMediaUrl: "/t1s2.png",
+        options: [{ id: "o2", label: "T1", mediaUrl: "/t1s2.png", sortOrder: 0 }],
+      },
+      {
+        id: "c",
+        label: "S3",
+        sortOrder: 2,
+        faceMediaUrl: "/t1s3.png",
+        options: [{ id: "o3", label: "T1", mediaUrl: "/t1s3.png", sortOrder: 0 }],
+      },
+    ];
+    expect(dbLastFilledStepOnType(records, 0)).toBe(2);
+    expect(dbNextStepOnType(records, 0)).toBe(3);
+    expect(dbLastFilledStepOnType(records, 1)).toBe(0);
+    expect(dbNextStepOnType(records, 1)).toBe(1);
+    expect(dbLastFilledStepOnType(records, 2)).toBe(-1);
+    expect(dbNextStepOnType(records, 2)).toBe(0);
+  });
+
+  it("detects filled vs empty cells anywhere in the sparse board", () => {
+    const records: ProcessStampRecord[] = [
+      {
+        id: "a",
+        label: "S1",
+        sortOrder: 0,
+        faceMediaUrl: "/t1s1.png",
+        options: [
+          { id: "o0", label: "T1", mediaUrl: "/t1s1.png", sortOrder: 0 },
+          { id: "o1", label: "T2", mediaUrl: "/t2s1.png", sortOrder: 1 },
+        ],
+      },
+      {
+        id: "b",
+        label: "S2",
+        sortOrder: 1,
+        faceMediaUrl: "/t1s2.png",
+        options: [{ id: "o2", label: "T1", mediaUrl: "/t1s2.png", sortOrder: 0 }],
+      },
+      {
+        id: "c",
+        label: "S3",
+        sortOrder: 2,
+        faceMediaUrl: "/t1s3.png",
+        options: [{ id: "o3", label: "T1", mediaUrl: "/t1s3.png", sortOrder: 0 }],
+      },
+    ];
+    expect(dbCellFilled(records, 0, 0)).toBe(true);
+    expect(dbCellFilled(records, 0, 1)).toBe(true);
+    expect(dbCellFilled(records, 1, 0)).toBe(true);
+    expect(dbCellFilled(records, 1, 1)).toBe(false);
+    expect(dbCellFilled(records, 2, 1)).toBe(false);
+    expect(dbCellFilled(records, 2, 0)).toBe(true);
+    expect(dbCellFilled(records, 99, 0)).toBe(false);
+  });
+
+  it("treats face-only stamp as T1 filled when options are empty", () => {
+    const records: ProcessStampRecord[] = [
+      {
+        id: "solo",
+        label: "S1",
+        sortOrder: 0,
+        faceMediaUrl: "/face.png",
+        options: [],
+      },
+    ];
+    expect(dbCellFilled(records, 0, 0)).toBe(true);
+    expect(dbCellFilled(records, 0, 1)).toBe(false);
+  });
+
+  it("does not clone face across typeLabels in parse+draft options (T1 only)", () => {
+    const drafts = parseProcessDrafts([
+      { label: "STEP", faceMediaUrl: "/a.png", typeLabels: ["A", "B", "C"] },
+    ]);
+    expect(drafts).toHaveLength(1);
+    expect(drafts[0]?.typeLabels).toEqual(["A", "B", "C"]);
+    expect(drafts[0]?.options).toEqual([]);
+  });
+
   it("does not prepend demo posts when the real feed has moments", () => {
     const real: PortfolioFeedMoment = {
       id: "real-1",
-      kind: "cover",
+      kind: "media",
       mediaUrl: "https://cdn/real.png",
       createdAt: "2026-08-01T00:00:00.000Z",
       author: { handle: "maker", displayName: "Maker" },

@@ -9,6 +9,7 @@ import {
   updateProfileForUser,
 } from "@/lib/db/profiles";
 import { parseProcessDrafts, replaceMomentProcessStamps } from "@/lib/db/process-stamps";
+import { II1_PROCESS_MAX_TYPES } from "@/lib/morpho/post-formats";
 
 export async function GET(request: Request) {
   const user = await getCurrentUser();
@@ -99,8 +100,8 @@ export async function POST(request: Request) {
       }
     }
 
-    // Earlier steps come with their own photo (process_file_N); the final
-    // step in the chain has no file and inherits the main upload as its face.
+    // process_file_N = T1 face for step N.
+    // process_cell_S_T = optional sparse cell (any lane) as draft.options.
     const enrichedProcessDrafts: unknown[] = [];
     for (let i = 0; i < rawProcessDrafts.length; i++) {
       const item = rawProcessDrafts[i];
@@ -119,6 +120,38 @@ export async function POST(request: Request) {
           });
         }
       }
+
+      const cellOptions: Array<{
+        label: string;
+        mediaUrl: string;
+        mediaKind?: string;
+        sortOrder: number;
+      }> = [];
+      for (let t = 0; t < II1_PROCESS_MAX_TYPES; t++) {
+        const cellFile = form.get(`process_cell_${i}_${t}`);
+        if (!(cellFile instanceof File) || cellFile.size <= 0) continue;
+        try {
+          const result = await fileToDataUrl(cellFile);
+          cellOptions.push({
+            label: `T${t + 1}`,
+            mediaUrl: result.dataUrl,
+            mediaKind: result.mediaKind,
+            sortOrder: t,
+          });
+          if (t === 0 && !row.faceMediaUrl) {
+            row.faceMediaUrl = result.dataUrl;
+            row.faceMediaKind = result.mediaKind;
+          }
+        } catch (err) {
+          return jsonError(request, 400, {
+            code: "file_too_large",
+            message: err instanceof Error ? err.message : "Media must be under 2 MB.",
+          });
+        }
+      }
+      if (cellOptions.length > 0) {
+        row.options = cellOptions;
+      }
       enrichedProcessDrafts.push(row);
     }
 
@@ -136,14 +169,17 @@ export async function POST(request: Request) {
       mediaObjectPosition,
     });
 
-    // Single-photo posts write no process stamps (no rail on the card). Only
-    // persist a chain when there are at least two real faces: an earlier
-    // step's own photo plus the main upload it leads into.
-    const draftsWithOwnFace = processDrafts.filter((d) => d.faceMediaUrl).length;
-    const hasFallbackFace = processDrafts.some((d) => !d.faceMediaUrl) && Boolean(mediaUrl);
-    const totalFaces = draftsWithOwnFace + (hasFallbackFace ? 1 : 0);
+    // Persist a process board when there are ≥2 cell faces (files or inherit).
+    const draftsWithOwnFace = processDrafts.filter(
+      (d) => d.faceMediaUrl || d.options.some((o) => o.mediaUrl),
+    ).length;
+    const optionFaces = processDrafts.reduce((n, d) => n + d.options.filter((o) => o.mediaUrl).length, 0);
+    const hasFallbackFace = processDrafts.some((d) => !d.faceMediaUrl && d.options.length === 0) && Boolean(mediaUrl);
+    const totalFaces = Math.max(draftsWithOwnFace, optionFaces) + (hasFallbackFace ? 1 : 0);
+    const wantBoard =
+      (processDrafts.length >= 2 && totalFaces >= 2) || optionFaces >= 2;
 
-    if (processDrafts.length > 0 && totalFaces >= 2) {
+    if (wantBoard) {
       try {
         const stamps = await replaceMomentProcessStamps({
           momentId: moment.id,

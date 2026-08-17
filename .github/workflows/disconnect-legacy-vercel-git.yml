@@ -1,0 +1,29 @@
+# One-shot: list Vercel projects + unlink Git for known legacy names.
+# Uses repo secrets VERCEL_TOKEN + VERCEL_ORG_ID (esi-57eb). Also tries token without teamId
+# in case legacy projects live on the same token's personal scope.
+name: Disconnect legacy Vercel Git
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "If true, only list matches — do not unlink"
+        required: true
+        type: boolean
+        default: false
+
+jobs:
+  unlink:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Find + unlink legacy Git connections
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        working-directory: new/esi
+        run: node scripts/disconnect-legacy-vercel-git.mjs

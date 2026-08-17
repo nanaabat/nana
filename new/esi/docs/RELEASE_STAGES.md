@@ -2,6 +2,8 @@
 
 Four URLs, three gates. **Public users only see tryesi.com after gate 3.**
 
+**Feature owners:** how one engineer ships one feature (deploy ≠ release, rings, DoD) → [`FEATURE_SHIPPING.md`](FEATURE_SHIPPING.md).
+
 Stage hosts are **opaque subdomains** (not `dev` / `beta` / `staging`) so they are not easy to guess. **Do not link these from the public site or marketing.** Share only with the team (password manager / internal doc).
 
 | Stage | URL | Git branch | Backends | Who |
@@ -87,7 +89,21 @@ Requires:
 
 Sources: [Vercel Hobby plan](https://vercel.com/docs/plans/hobby), [Limits](https://vercel.com/docs/limits), [Cron usage](https://vercel.com/docs/cron-jobs/usage-and-pricing).
 
-**Burn per feature ship (typical):** 1× esi-test deploy (`staging` merge) + 1× esi-main deploy (`main` merge) ≈ **2 production CLI deploys**. Promote / attach-domains are **alias-only** (no new build). Each Git-integration preview on a PR push can add **extra** deployments — treat those as real budget burn. `fix-esi-main-ooo-core-env` is `workflow_dispatch` only (good). Desktop release does not consume Vercel deploy quota.
+**CI-only Production (Hobby):** `new/esi/vercel.json` sets `git.deploymentEnabled: false` so GitHub→Vercel auto-deploys / PR previews do not burn the 100/day quota. Only Actions (`esi-web-deploy-test.yml` / `esi-web-deploy-main.yml`) run `vercel deploy --prod`.
+
+**Legacy Vercel “Account is blocked” PR noise:** Commit statuses named `Vercel – esi-main-legacy`, `Vercel – esi-test-legacy`, and `Vercel – nana` come from an **old blocked Vercel account**, not team `esi-57eb`. They are unrelated to real `esi-pr-checks` / `ooo-pr-checks`. The esi-57eb API token cannot see or unlink those projects (`scripts/disconnect-legacy-vercel-git.mjs` confirms only `esi-main` / `esi-test`).
+
+**If GitHub → Integrations cannot remove them** (common): do one of:
+
+1. **Preferred — reclaim GitHub auth on the good account:** In the **esi-57eb** Vercel account, open [Account → Authentication](https://vercel.com/account/settings/authentication) and reconnect GitHub. Vercel only allows one Vercel account per GitHub login; reconnecting on the good account drops the blocked account’s Git link so it should stop posting those statuses. Confirm `esi-main` / `esi-test` on esi-57eb still show the repo under Project → Settings → Git.
+2. **In-repo suppressor:** workflow `neutralize-legacy-vercel-statuses.yml` overwrites those three contexts with success on each PR (hack until the blocked account is gone).
+3. **Support:** [Vercel Help](https://vercel.com/help) — ask them to disconnect `nanaabat/nana` from the blocked account’s legacy projects.
+
+Branch protection / required-check cleanup needs **GitHub Pro** on this private repo (not available yet).
+
+**Burn per feature ship (typical):** 1× esi-test + 1× esi-main ≈ **2** deploys; main→staging FF adds **1** more esi-test deploy (accepted). Promote / attach-domains are **alias-only**. Desktop release does not use Vercel quota.
+
+**OOO Core:** AWS via `ooo-core-aws-deploy.yml` (primary). Render workflow is **manual-only** while instances stay warm for rollback.
 
 **Realistic cadence on Hobby:** about **3–8 full train ships / day** if you batch and avoid preview spam; safer weekly target **10–20** feature ships with batched `staging` merges. Concurrent=1 means staging and main deploys serialize — do not expect parallel esi-test + esi-main builds.
 

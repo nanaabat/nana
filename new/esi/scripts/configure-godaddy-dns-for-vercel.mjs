@@ -133,6 +133,9 @@ async function main() {
   await deleteRecord("CNAME", "www");
   await replaceRecord("CNAME", "www", [{ data: VERCEL_WWW_CNAME, ttl: 600 }]);
 
+  // II.I product host (typeable stand-in for ii.i)
+  await replaceRecord("CNAME", "ii", [{ data: VERCEL_WWW_CNAME, ttl: 600 }]);
+
   // Remove common GoDaddy parking A records on www if present
   try {
     await deleteRecord("A", "www");

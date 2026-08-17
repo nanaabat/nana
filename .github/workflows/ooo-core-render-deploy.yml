@@ -1,14 +1,10 @@
-name: OOO Core deploy (Render → primary per tier)
+name: OOO Core deploy (Render · rollback warm)
 
-# Primary OOO Core hosts (one Render service each):
-#   staging → esi-test web → https://ooo-esi-test.onrender.com
-#     secret: RENDER_OOO_CORE_DEPLOY_HOOK
-#     service id: RENDER_OOO_CORE_SERVICE_ID
-#   main    → p4x2q8/tryesi → https://ooo-esi-main.onrender.com
-#     secret: RENDER_OOO_CORE_MAIN_DEPLOY_HOOK
-#     service id: RENDER_OOO_CORE_MAIN_SERVICE_ID
+# AWS is primary (`ooo-core-aws-deploy.yml` → ooo-esi-*.tryesi.com).
+# This workflow is manual-only while Render stays warm for rollback.
+#   secret: RENDER_OOO_CORE_DEPLOY_HOOK / RENDER_OOO_CORE_MAIN_DEPLOY_HOOK
 # Canonical constants: new/esi/lib/config/ooo-hosts.ts
-# Never point tryesi.com at ooo-esi-test. Each branch deploys only its own tier.
+# Never point tryesi.com at ooo-esi-test.
 #
 # Phase A reliability:
 #   1) main preflight: ooo-esi-test /health must be OK (override: skip_test_gate)
@@ -20,27 +16,10 @@ name: OOO Core deploy (Render → primary per tier)
 # Hook success only starts the build. RENDER_API_KEY required for wait + rollback + ensure.
 
 on:
-  push:
-    branches: [main, staging]
-    # Core image only. Connector/plugin churn must not fire Render deploy hooks
-    # (deploy hooks ignore buildFilter and would still rebuild).
-    paths:
-      - "ooo/crates/**"
-      - "ooo/Cargo.toml"
-      - "ooo/Cargo.lock"
-      - "ooo/Dockerfile"
-      - "ooo/.dockerignore"
-      - "ooo/rust-toolchain.toml"
-      - "ooo/render.yaml"
-      - "render.yaml"
-      - ".github/workflows/ooo-core-render-deploy.yml"
-      - ".github/scripts/parse-render-deploys.py"
-      - ".github/scripts/rollback-render-deploy.py"
-      - ".github/scripts/ensure-ooo-core-durable.py"
   workflow_dispatch:
     inputs:
       tier:
-        description: "Which Core to deploy"
+        description: "Which Core to deploy (Render rollback path)"
         type: choice
         default: test
         options:

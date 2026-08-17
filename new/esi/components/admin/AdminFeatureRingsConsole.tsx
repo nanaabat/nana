@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { AdminConsoleShell } from "@/components/admin/AdminConsoleShell";
 import { getConsole } from "@/lib/admin/consoles";
-import { describeAudience } from "@/lib/features/evaluate";
+import { describeAudience, nextPromoteIsPublic } from "@/lib/features/evaluate";
 import { FEATURE_CONTINENTS } from "@/lib/geo/request-country";
 import type {
   FeatureFlag,
@@ -11,6 +11,7 @@ import type {
   FeatureRing,
   FeatureTravelStage,
 } from "@/lib/db/feature-flags";
+import type { FeaturePromoteAuditRow } from "@/lib/db/feature-promote-audit";
 
 const RING_OPTIONS: { id: FeatureRing; label: string; blurb: string }[] = [
   { id: "off", label: "Off", blurb: "Hidden from everyone" },
@@ -45,6 +46,10 @@ export function AdminFeatureRingsConsole({ adminEmail }: { adminEmail: string })
   const console = getConsole("products");
   const [flags, setFlags] = useState<FeatureFlag[]>([]);
   const [grants, setGrants] = useState<FeatureFlagGrant[]>([]);
+  const [audit, setAudit] = useState<FeaturePromoteAuditRow[]>([]);
+  const [releaseOwner, setReleaseOwner] = useState(false);
+  const [tryesiEvidence, setTryesiEvidence] = useState(false);
+  const [tryesiEvidenceDetail, setTryesiEvidenceDetail] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -58,6 +63,10 @@ export function AdminFeatureRingsConsole({ adminEmail }: { adminEmail: string })
     const json = (await res.json()) as {
       flags?: FeatureFlag[];
       grants?: FeatureFlagGrant[];
+      audit?: FeaturePromoteAuditRow[];
+      releaseOwner?: boolean;
+      tryesiEvidence?: boolean;
+      tryesiEvidenceDetail?: string;
       error?: string;
     };
     if (!res.ok) {
@@ -66,6 +75,10 @@ export function AdminFeatureRingsConsole({ adminEmail }: { adminEmail: string })
     }
     setFlags(json.flags ?? []);
     setGrants(json.grants ?? []);
+    setAudit(json.audit ?? []);
+    setReleaseOwner(Boolean(json.releaseOwner));
+    setTryesiEvidence(Boolean(json.tryesiEvidence));
+    setTryesiEvidenceDetail(json.tryesiEvidenceDetail ?? "");
     if (!selected && json.flags?.[0]) setSelected(json.flags[0].key);
   }, [selected]);
 
@@ -96,16 +109,22 @@ export function AdminFeatureRingsConsole({ adminEmail }: { adminEmail: string })
   const flag = flags.find((f) => f.key === selected) ?? null;
   const flagGrants = grants.filter((g) => g.flag_key === selected);
   const youSeeIt = Boolean(flag && flag.enabled && flag.default_ring !== "off");
+  const publicStepBlocked =
+    Boolean(flag && nextPromoteIsPublic(flag)) &&
+    (!releaseOwner || !tryesiEvidence);
+  const publicRingBlocked = !releaseOwner || !tryesiEvidence;
+  const flagAudit = audit.filter((a) => a.flag_key === selected).slice(0, 8);
 
   return (
     <AdminConsoleShell console={console} adminEmail={adminEmail}>
       <div className="esi-admin__panel esi-rings">
         <p className="esi-admin__panel-title">Who can see each feature</p>
         <p className="esi-admin__lede esi-rings__lede">
-          Two separate things: <strong>audience</strong> (this page) and{" "}
-          <strong>website build</strong> (GitHub Promote). Changing a ring does not move tryesi.com.
-          You are signed in as <strong>{adminEmail}</strong>: staff always see enabled features,
-          even when a country list is set.
+          Two separate things: <strong>Feature promote</strong> (audience on this page) and{" "}
+          <strong>website build</strong> (GitHub Promote to tryesi.com). Feature promote does not
+          move tryesi.com. You are signed in as <strong>{adminEmail}</strong>: staff always see
+          enabled features, even when a country list is set. Editing applies to{" "}
+          <strong>this host&apos;s Supabase</strong> (test on m7k9n2, prod on p4x2q8/tryesi).
         </p>
 
         <ol className="esi-rings__howto">
@@ -226,9 +245,70 @@ export function AdminFeatureRingsConsole({ adminEmail }: { adminEmail: string })
                 </div>
 
                 <section className="esi-rings__section">
+                  <h3>0. Feature promote</h3>
+                  <p className="esi-admin__lede">
+                    One-click advance (travel, then audience ring). Rollback narrows audience or
+                    kills the switch. This is per-feature GA — not GitHub Promote. Widening to{" "}
+                    <strong>public</strong> requires a Feature release owner (
+                    <code>ESI_FEATURE_RELEASE_OWNERS</code>) and a tryesi.com Promote stamp.
+                  </p>
+                  <p className="esi-admin__lede">
+                    Tryesi evidence:{" "}
+                    {tryesiEvidence ? "recorded" : "missing"}
+                    {tryesiEvidenceDetail ? ` — ${tryesiEvidenceDetail}` : ""}. You are{" "}
+                    {releaseOwner ? "" : "not "}a Feature release owner.
+                  </p>
+                  {publicStepBlocked ? (
+                    <p className="esi-admin__error" role="status">
+                      {!releaseOwner
+                        ? "Next step is public: only Feature release owners may advance."
+                        : "Next step is public: record a tryesi Promote stamp first (env ESI_LAST_TRYESI_PROMOTE_AT or “Record tryesi Promote”)."}
+                    </p>
+                  ) : null}
+                  <div className="esi-rings__pills">
+                    <button
+                      type="button"
+                      className="esi-admin__refresh"
+                      disabled={busy || publicStepBlocked}
+                      onClick={() =>
+                        void post({ action: "feature_promote", key: flag.key })
+                      }
+                    >
+                      Feature promote
+                    </button>
+                    <button
+                      type="button"
+                      className="esi-admin__refresh"
+                      disabled={busy}
+                      onClick={() =>
+                        void post({ action: "feature_rollback", key: flag.key })
+                      }
+                    >
+                      Rollback audience
+                    </button>
+                    {releaseOwner ? (
+                      <button
+                        type="button"
+                        className="esi-admin__refresh"
+                        disabled={busy}
+                        title="Stamp that GitHub Promote aliased tryesi.com (prod DB evidence)"
+                        onClick={() =>
+                          void post({
+                            action: "record_tryesi_promote",
+                            note: "Manual stamp after GitHub Promote",
+                          })
+                        }
+                      >
+                        Record tryesi Promote
+                      </button>
+                    ) : null}
+                  </div>
+                </section>
+
+                <section className="esi-rings__section">
                   <h3>1. Release travel</h3>
                   <p className="esi-admin__lede">
-                    Tap where this feature is. Checklist only: does not deploy or promote.
+                    Tap where this feature is. Checklist only: does not deploy or alias tryesi.com.
                   </p>
                   <div className="esi-rings__pills">
                     {STAGES.map((s, i) => {
@@ -283,14 +363,24 @@ export function AdminFeatureRingsConsole({ adminEmail }: { adminEmail: string })
 
                 <section className="esi-rings__section">
                   <h3>3. Who (ring)</h3>
+                  {publicRingBlocked && flag.default_ring !== "public" ? (
+                    <p className="esi-admin__lede">
+                      Public ring is locked until you are a Feature release owner and tryesi
+                      Promote evidence exists.
+                    </p>
+                  ) : null}
                   <div className="esi-rings__ring-grid">
                     {RING_OPTIONS.map((r) => {
                       const on = flag.default_ring === r.id;
+                      const blockPublic =
+                        r.id === "public" &&
+                        flag.default_ring !== "public" &&
+                        publicRingBlocked;
                       return (
                         <button
                           key={r.id}
                           type="button"
-                          disabled={busy || !flag.enabled}
+                          disabled={busy || !flag.enabled || blockPublic}
                           onClick={() =>
                             void post({
                               action: "update",
@@ -299,6 +389,11 @@ export function AdminFeatureRingsConsole({ adminEmail }: { adminEmail: string })
                             })
                           }
                           className={on ? "esi-rings__ring-card is-on" : "esi-rings__ring-card"}
+                          title={
+                            blockPublic
+                              ? "Release owners + tryesi Promote stamp required"
+                              : undefined
+                          }
                         >
                           <strong>{r.label}</strong>
                           <span>{r.blurb}</span>
@@ -360,7 +455,33 @@ export function AdminFeatureRingsConsole({ adminEmail }: { adminEmail: string })
                 </section>
 
                 <section className="esi-rings__section">
-                  <h3>5. Named people (email list)</h3>
+                  <h3>5. Feature promote audit</h3>
+                  <p className="esi-admin__lede">
+                    Recent Feature promote / rollback actions for this key (who, from→to, when).
+                  </p>
+                  <ul className="esi-rings__grants">
+                    {flagAudit.length === 0 ? (
+                      <li className="esi-rings__grants-empty">No Feature promote audit yet</li>
+                    ) : null}
+                    {flagAudit.map((a) => (
+                      <li key={a.id}>
+                        <strong>{a.action === "feature_rollback" ? "Rollback" : "Promote"}</strong>{" "}
+                        by {a.actor_email}
+                        {a.from_ring || a.to_ring
+                          ? ` · ring ${a.from_ring ?? "—"} → ${a.to_ring ?? "—"}`
+                          : ""}
+                        {a.from_travel_stage || a.to_travel_stage
+                          ? ` · travel ${a.from_travel_stage ?? "—"} → ${a.to_travel_stage ?? "—"}`
+                          : ""}
+                        {a.created_at ? ` · ${new Date(a.created_at).toLocaleString()}` : ""}
+                        {a.summary ? ` — ${a.summary}` : ""}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+
+                <section className="esi-rings__section">
+                  <h3>6. Named people (email list)</h3>
                   <p className="esi-admin__lede">
                     Used for Allowlist and Beta rings. These people also skip geography.
                   </p>

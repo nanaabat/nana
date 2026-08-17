@@ -30,11 +30,14 @@ describe("ai crawler policy", () => {
     expect(pathNeedsNoIndex("/studio")).toBe(true);
     expect(pathNeedsNoIndex("/")).toBe(false);
     expect(pathNeedsNoIndex("/careers")).toBe(false);
+    expect(pathNeedsNoIndex("/ii.i")).toBe(true);
+    expect(pathNeedsNoIndex("/ii")).toBe(true);
   });
 
   it("treats non-production hosts as noindex", () => {
     expect(isNonProductionIndexHost("tryesi.com")).toBe(false);
     expect(isNonProductionIndexHost("www.tryesi.com")).toBe(false);
+    expect(isNonProductionIndexHost("ii.tryesi.com")).toBe(false);
     expect(isNonProductionIndexHost("esi-test.vercel.app")).toBe(true);
     expect(isNonProductionIndexHost("p4x2q8.tryesi.com")).toBe(true);
   });

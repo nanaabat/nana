@@ -24,6 +24,12 @@ internal static class OfflineGapGuards
     private static int _cloudPathWarned;
     private static int _authStuckWarned;
     private static long _authStuckWarnedUtcTicks;
+    private static long _orphanQueueWarnedUtcTicks;
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> OrphanAuthFails =
+        new(StringComparer.Ordinal);
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> OrphanFlushPaused =
+        new(StringComparer.Ordinal);
+    private const int OrphanPauseAfterFailures = 3;
 
     public static async Task<bool> EnsurePoolCompleteForLandAsync(
         OooHttpClient client,
@@ -142,7 +148,43 @@ internal static class OfflineGapGuards
         });
     }
 
-    public static void HandleFlushAuthOrRevoke(string vaultId, string? error)
+    /// <summary>
+    /// True when this vault's offline journal should be skipped after repeated
+    /// auth-like failures while Esi remint still succeeds (orphan / unlinked vault).
+    /// </summary>
+    public static bool IsOrphanFlushPaused(string? vaultId)
+    {
+        if (string.IsNullOrWhiteSpace(vaultId)) return false;
+        return OrphanFlushPaused.ContainsKey(vaultId!);
+    }
+
+    public static void ClearOrphanFlushPause(string? vaultId = null)
+    {
+        if (string.IsNullOrWhiteSpace(vaultId))
+        {
+            OrphanFlushPaused.Clear();
+            OrphanAuthFails.Clear();
+            return;
+        }
+        OrphanFlushPaused.TryRemove(vaultId!, out _);
+        OrphanAuthFails.TryRemove(vaultId!, out _);
+    }
+
+    private static bool IsVaultConnected(string? vaultId)
+    {
+        if (string.IsNullOrWhiteSpace(vaultId)) return false;
+        return DocumentSession.ConnectedSessions().Any(s =>
+            string.Equals(s.ProjectId, vaultId, StringComparison.Ordinal));
+    }
+
+    /// <param name="remintSucceededThisCycle">
+    /// True when <c>EnsureConnectAllowedAsync</c> already reminted a Core bearer this flush.
+    /// Item-level 401/403 on non-connected vaults must not look like Echo Setup.
+    /// </param>
+    public static void HandleFlushAuthOrRevoke(
+        string vaultId,
+        string? error,
+        bool remintSucceededThisCycle = false)
     {
         if (OfflineQueueStatus.LooksLikeRevoked(error))
         {
@@ -160,25 +202,69 @@ internal static class OfflineGapGuards
             return;
         }
 
-        if (OfflineQueueStatus.LooksLikeAuthStuck(error))
+        if (!OfflineQueueStatus.LooksLikeAuthStuck(error))
+            return;
+
+        var connected = IsVaultConnected(vaultId);
+        // Remint OK + orphan vault: not "sign-in expired" — queue targets a vault Core rejects.
+        if (remintSucceededThisCycle && !connected)
         {
-            // Debounce: timer flush used to spam the command line every few seconds.
+            var fails = OrphanAuthFails.AddOrUpdate(vaultId, 1, (_, n) => n + 1);
+            if (fails >= OrphanPauseAfterFailures)
+            {
+                if (OrphanFlushPaused.TryAdd(vaultId, 1))
+                {
+                    RhinoApp.WriteLine(
+                        $"OOO: paused offline queue for {BranchService.ShortVaultId(vaultId)} "
+                        + "(not the connected sheet; Core rejected sync). "
+                        + "History Clear queue removes it, or OooVaults that vault to resume.");
+                    EsiPlatformClient.EmitFireAndForget("offline.orphan_queue_paused", new Dictionary<string, object>
+                    {
+                        ["vault_id"] = vaultId,
+                        ["error"] = Truncate(error, 120),
+                        ["failures"] = fails,
+                    });
+                }
+                return;
+            }
+
             var nowTicks = DateTime.UtcNow.Ticks;
-            var last = Interlocked.Read(ref _authStuckWarnedUtcTicks);
+            var last = Interlocked.Read(ref _orphanQueueWarnedUtcTicks);
             if (last == 0 || new TimeSpan(nowTicks - last) >= TimeSpan.FromSeconds(45))
             {
-                Interlocked.Exchange(ref _authStuckWarnedUtcTicks, nowTicks);
-                Interlocked.Exchange(ref _authStuckWarned, 1);
+                Interlocked.Exchange(ref _orphanQueueWarnedUtcTicks, nowTicks);
                 RhinoApp.WriteLine(
-                    "OOO: queue cannot flush - auth expired. Run OooConnect (or Retry sync), "
-                    + "or re-run Echo Setup from Esi -> /echo if that fails.");
+                    $"OOO: cannot sync queued vault {BranchService.ShortVaultId(vaultId)} "
+                    + "(session is OK; this queue is not the connected sheet). "
+                    + "Clear queue or OooVaults that vault.");
             }
-            EsiPlatformClient.EmitFireAndForget("offline.auth_stuck", new Dictionary<string, object>
+            EsiPlatformClient.EmitFireAndForget("offline.orphan_queue_reject", new Dictionary<string, object>
             {
                 ["vault_id"] = vaultId,
                 ["error"] = Truncate(error, 120),
+                ["failures"] = fails,
             });
+            return;
         }
+
+        // Debounce: timer flush used to spam the command line every few seconds.
+        var stuckNow = DateTime.UtcNow.Ticks;
+        var stuckLast = Interlocked.Read(ref _authStuckWarnedUtcTicks);
+        if (stuckLast == 0 || new TimeSpan(stuckNow - stuckLast) >= TimeSpan.FromSeconds(45))
+        {
+            Interlocked.Exchange(ref _authStuckWarnedUtcTicks, stuckNow);
+            Interlocked.Exchange(ref _authStuckWarned, 1);
+            RhinoApp.WriteLine(
+                "OOO: queue cannot flush - auth expired. Run OooConnect (or Retry sync), "
+                + "or re-run Echo Setup from Esi -> /echo if that fails.");
+        }
+        EsiPlatformClient.EmitFireAndForget("offline.auth_stuck", new Dictionary<string, object>
+        {
+            ["vault_id"] = vaultId,
+            ["error"] = Truncate(error, 120),
+            ["remint_ok"] = remintSucceededThisCycle,
+            ["connected"] = connected,
+        });
     }
 
     public static void ClearDeadQueues(string? vaultId)
@@ -187,11 +273,13 @@ internal static class OfflineGapGuards
         {
             CaptureJournal.ClearVault(vaultId!);
             EsiChronicleOutbox.ClearVault(vaultId!);
+            ClearOrphanFlushPause(vaultId);
         }
         else
         {
             CaptureJournal.ClearAll();
             EsiChronicleOutbox.ClearAll();
+            ClearOrphanFlushPause();
         }
         EsiPlatformClient.EmitFireAndForget("offline.queue_cleared", new Dictionary<string, object>
         {
