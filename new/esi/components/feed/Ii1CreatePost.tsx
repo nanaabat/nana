@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Ii1CameraCapture, type Ii1CameraMode } from "@/components/feed/Ii1CameraCapture";
 import { MAX_MOMENT_MEDIA_BYTES } from "@/lib/media/form-file-data-url";
@@ -8,103 +8,119 @@ import {
   II1_PROCESS_MAX_STEPS,
   II1_PROCESS_MAX_TYPES,
   type Ii1Aspect,
-  type Ii1MediaKind,
 } from "@/lib/morpho/post-formats";
 
-const ASPECTS: { id: Ii1Aspect; label: string; ratio: string }[] = [
-  { id: "portrait", label: "Portrait", ratio: "4:5" },
-  { id: "landscape", label: "Landscape", ratio: "16:9" },
-  { id: "story", label: "Story", ratio: "9:16" },
-];
+type CellKey = `${number}-${number}`;
 
-const KINDS: { id: Ii1MediaKind; label: string }[] = [
-  { id: "image", label: "Image" },
-  { id: "video", label: "Video" },
-  { id: "pdf", label: "PDF" },
-];
+type CellMedia = {
+  file: File;
+  previewUrl: string;
+};
 
-type StepDraft = { id: string; label: string };
+function cellKey(typeIndex: number, stepIndex: number): CellKey {
+  return `${typeIndex}-${stepIndex}`;
+}
 
 export function Ii1CreatePost() {
   const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [aspect, setAspect] = useState<Ii1Aspect>("portrait");
-  const [kind, setKind] = useState<Ii1MediaKind>("image");
   const [caption, setCaption] = useState("");
-  const [files, setFiles] = useState<File[]>([]);
-  const [fileName, setFileName] = useState<string | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [stepCount, setStepCount] = useState(1);
+  const [typeCount, setTypeCount] = useState(1);
+  const [activeType, setActiveType] = useState(0);
+  const [activeStep, setActiveStep] = useState(0);
+  const [cells, setCells] = useState<Partial<Record<CellKey, CellMedia>>>({});
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraMode, setCameraMode] = useState<Ii1CameraMode>("photo");
-  const [steps, setSteps] = useState<StepDraft[]>([
-    { id: "s1", label: "SKETCH" },
-    { id: "s2", label: "BUILD" },
-    { id: "s3", label: "COMPLETE" },
-  ]);
-  const [typeLabels, setTypeLabels] = useState<string[]>([""]);
-  const [hint, setHint] = useState(
-    "Steps are shared across type tracks (max 20). Types are free labels (max 3). Face media inherits your main design until you fill cells.",
-  );
   const [posted, setPosted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
 
-  const aspectMeta = useMemo(() => ASPECTS.find((a) => a.id === aspect)!, [aspect]);
-  const primaryFile = files[0] ?? null;
-  const isVideoFile = Boolean(
-    primaryFile?.type.startsWith("video/") || (kind === "video" && previewUrl),
-  );
-
-  function onFiles(nextList: FileList | File[] | null, replace = false) {
-    const incoming = nextList ? Array.from(nextList) : [];
-    if (incoming.length === 0) return;
-    for (const next of incoming) {
-      if (next.size > MAX_MOMENT_MEDIA_BYTES) {
-        setError(`Media must be under ${Math.round(MAX_MOMENT_MEDIA_BYTES / (1024 * 1024))} MB.`);
-        return;
+  const activeKey = cellKey(activeType, activeStep);
+  const activeCell = cells[activeKey];
+  const filledCount = useMemo(() => Object.keys(cells).length, [cells]);
+  const collageCells = useMemo(() => {
+    const list: Array<{ key: CellKey; typeIndex: number; stepIndex: number; media: CellMedia }> =
+      [];
+    for (let t = 0; t < typeCount; t++) {
+      for (let s = 0; s < stepCount; s++) {
+        const key = cellKey(t, s);
+        const media = cells[key];
+        if (media) list.push({ key, typeIndex: t, stepIndex: s, media });
       }
     }
+    return list;
+  }, [cells, stepCount, typeCount]);
+
+  useEffect(() => {
+    return () => {
+      for (const cell of Object.values(cells)) {
+        if (cell?.previewUrl) URL.revokeObjectURL(cell.previewUrl);
+      }
+    };
+    // Only on unmount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function setCellMedia(typeIndex: number, stepIndex: number, file: File) {
+    if (file.size > MAX_MOMENT_MEDIA_BYTES) {
+      setError(`Media must be under ${Math.round(MAX_MOMENT_MEDIA_BYTES / (1024 * 1024))} MB.`);
+      return;
+    }
     setError(null);
-    setFiles((prev) => {
-      const merged = replace ? incoming : [...prev, ...incoming];
-      return merged.slice(0, 10);
+    const key = cellKey(typeIndex, stepIndex);
+    const previewUrl = URL.createObjectURL(file);
+    setCells((prev) => {
+      const old = prev[key];
+      if (old?.previewUrl) URL.revokeObjectURL(old.previewUrl);
+      return { ...prev, [key]: { file, previewUrl } };
     });
-    const first = incoming[0]!;
-    setFileName(
-      incoming.length > 1 ? `${incoming.length} slides` : first.name,
-    );
-    if (first.type.startsWith("video/")) setKind("video");
-    else if (first.type.startsWith("image/")) setKind("image");
-    const url = URL.createObjectURL(first);
-    setPreviewUrl((prev) => {
-      if (prev) URL.revokeObjectURL(prev);
-      return url;
+    setActiveType(typeIndex);
+    setActiveStep(stepIndex);
+  }
+
+  function clearCell(typeIndex: number, stepIndex: number) {
+    const key = cellKey(typeIndex, stepIndex);
+    setCells((prev) => {
+      const old = prev[key];
+      if (old?.previewUrl) URL.revokeObjectURL(old.previewUrl);
+      const next = { ...prev };
+      delete next[key];
+      return next;
     });
   }
 
-  function onFile(next: File | null) {
-    if (!next) return;
-    onFiles([next], files.length === 0);
+  function pickForActive() {
+    fileInputRef.current?.click();
+  }
+
+  function onFilePicked(list: FileList | null) {
+    const file = list?.[0];
+    if (!file) return;
+    setCellMedia(activeType, activeStep, file);
+    if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
   function openCamera(mode: Ii1CameraMode) {
     setCameraMode(mode);
-    setKind(mode === "video" ? "video" : "image");
     setCameraOpen(true);
     setError(null);
   }
 
   function addStep() {
-    setSteps((prev) => {
-      if (prev.length >= II1_PROCESS_MAX_STEPS) return prev;
-      return [...prev, { id: `s${prev.length + 1}`, label: `STEP ${prev.length + 1}` }];
-    });
+    if (stepCount >= II1_PROCESS_MAX_STEPS) return;
+    const next = stepCount;
+    setStepCount(next + 1);
+    setActiveStep(next);
   }
 
   function addType() {
-    setTypeLabels((prev) => {
-      if (prev.length >= II1_PROCESS_MAX_TYPES) return prev;
-      return [...prev, ""];
-    });
+    if (typeCount >= II1_PROCESS_MAX_TYPES) return;
+    const next = typeCount;
+    setTypeCount(next + 1);
+    setActiveType(next);
+    setActiveStep(0);
   }
 
   async function publish() {
@@ -113,6 +129,20 @@ export function Ii1CreatePost() {
       setError("Caption is required");
       return;
     }
+    if (filledCount === 0) {
+      setError("Add at least one cell to the matrix.");
+      return;
+    }
+
+    const cover =
+      cells[cellKey(0, 0)]?.file ||
+      cells[cellKey(activeType, activeStep)]?.file ||
+      collageCells[0]?.media.file;
+    if (!cover) {
+      setError("Add media before publishing.");
+      return;
+    }
+
     setPublishing(true);
     setError(null);
     try {
@@ -120,27 +150,32 @@ export function Ii1CreatePost() {
       form.set("caption", text);
       form.set("visibility", "public");
       form.set("kind", "media");
-      const totalBytes = files.reduce((n, f) => n + f.size, 0);
-      if (totalBytes > MAX_MOMENT_MEDIA_BYTES) {
+      form.set("file", cover);
+
+      const maxStep = Math.max(
+        0,
+        ...Object.keys(cells).map((k) => Number(k.split("-")[1] ?? 0)),
+      );
+      const columns = Math.max(stepCount, maxStep + 1);
+      const process = Array.from({ length: columns }, (_, s) => ({
+        label: "STEP",
+      }));
+      form.set("process", JSON.stringify(process));
+
+      let totalBytes = cover.size;
+      for (let s = 0; s < columns; s++) {
+        for (let t = 0; t < typeCount; t++) {
+          const media = cells[cellKey(t, s)];
+          if (!media) continue;
+          totalBytes += media.file.size;
+          form.set(`process_cell_${s}_${t}`, media.file);
+          if (t === 0) form.set(`process_file_${s}`, media.file);
+        }
+      }
+      if (totalBytes > MAX_MOMENT_MEDIA_BYTES * 4) {
         throw new Error(
-          `Media must be under ${Math.round(MAX_MOMENT_MEDIA_BYTES / (1024 * 1024))} MB total so it can upload on this host.`,
+          `Media is too large (over ${Math.round((MAX_MOMENT_MEDIA_BYTES * 4) / (1024 * 1024))} MB). Use fewer or smaller clips.`,
         );
-      }
-      if (files.length === 1) {
-        form.set("file", files[0]!);
-      } else {
-        for (const f of files) form.append("files", f);
-      }
-      const types = typeLabels.map((t) => t.trim()).filter(Boolean).slice(0, II1_PROCESS_MAX_TYPES);
-      const process = steps
-        .slice(0, II1_PROCESS_MAX_STEPS)
-        .map((s) => ({
-          label: s.label.trim(),
-          ...(types.length > 0 ? { typeLabels: types } : {}),
-        }))
-        .filter((s) => s.label.length > 0);
-      if (process.length > 0) {
-        form.set("process", JSON.stringify(process));
       }
 
       const res = await fetch("/api/moments", {
@@ -188,78 +223,253 @@ export function Ii1CreatePost() {
     }
   }
 
+  const stageRatio =
+    aspect === "portrait" ? "4 / 5" : aspect === "story" ? "9 / 16" : "16 / 9";
+  const showCollage = collageCells.length >= 2;
+
   return (
     <section className="ii1-create" aria-label="Create post">
       <header className="ii1-create__head">
-        <h1 className="ii1-create__title">New post</h1>
+        <h1 className="ii1-create__title">New process post</h1>
         <p className="ii1-create__lede">
-          Take a photo or video, or upload slides from your library (up to{" "}
-          {Math.round(MAX_MOMENT_MEDIA_BYTES / (1024 * 1024))} MB total). Matrix cap:{" "}
-          {II1_PROCESS_MAX_TYPES} × {II1_PROCESS_MAX_STEPS}.
+          Build the same matrix people scrub on the feed. Columns are moments in time. Rows are
+          lanes. Tap a cell, add media, then share.
         </p>
       </header>
 
-      <div className="ii1-create__grid">
-        <div className="ii1-create__stage">
-          <p className="ii1-create__label">
-            Main · {aspectMeta.ratio}
-            {files.length > 1 ? ` · ${files.length} slides` : ""}
-          </p>
-          <label
-            className={`ii1-create__drop ii1-create__drop--${aspect}`}
-            style={{
-              aspectRatio: aspect === "portrait" ? "4 / 5" : aspect === "story" ? "9 / 16" : "16 / 9",
-            }}
-          >
-            {previewUrl ? (
-              isVideoFile ? (
-                <video src={previewUrl} className="ii1-create__preview" controls playsInline muted />
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={previewUrl} alt="" className="ii1-create__preview" />
-              )
-            ) : (
-              <span className="ii1-create__drop-copy">
-                Drop finished design
-                <small>
-                  {kind.toUpperCase()} · {aspectMeta.label}
-                </small>
-              </span>
-            )}
-            <input
-              type="file"
-              multiple
-              accept={kind === "video" ? "video/*" : kind === "pdf" ? "application/pdf" : "image/*,video/*"}
-              className="ii1-create__file"
-              onChange={(e) => onFiles(e.target.files, true)}
-            />
-          </label>
-          <div className="ii1-create__capture-row">
-            <button type="button" className="ii1-create__capture-btn" onClick={() => openCamera("photo")}>
-              Camera photo
-            </button>
-            <button type="button" className="ii1-create__capture-btn" onClick={() => openCamera("video")}>
-              Camera video
-            </button>
-            <label className="ii1-create__capture-btn ii1-create__capture-btn--file">
-              Library
-              <input
-                type="file"
-                multiple
-                accept="image/*,video/*"
-                className="ii1-create__file"
-                onChange={(e) => onFiles(e.target.files, files.length === 0)}
+      <div className="ii1-create__composer">
+        <div className="ii1-create__board" aria-label="Process matrix">
+          <aside className="ii1-create__t-rail" aria-label="Lanes">
+            {Array.from({ length: typeCount }, (_, t) => (
+              <button
+                key={`lane-${t}`}
+                type="button"
+                className={`ii1-create__t-dot${t === activeType ? " is-active" : ""}`}
+                aria-label={`Lane ${t + 1}`}
+                aria-current={t === activeType ? "true" : undefined}
+                onClick={() => setActiveType(t)}
               />
-            </label>
+            ))}
+            <button
+              type="button"
+              className="ii1-create__axis-add"
+              onClick={addType}
+              disabled={typeCount >= II1_PROCESS_MAX_TYPES}
+              aria-label="Add lane"
+              title={
+                typeCount >= II1_PROCESS_MAX_TYPES
+                  ? `Max ${II1_PROCESS_MAX_TYPES} lanes`
+                  : "Add lane (starts at first moment)"
+              }
+            >
+              +
+            </button>
+          </aside>
+
+          <div className="ii1-create__stage-wrap">
+            <div
+              className={`ii1-create__stage-card ii1-create__stage-card--${aspect}`}
+              style={{ aspectRatio: stageRatio }}
+            >
+              {showCollage ? (
+                <div
+                  className="ii1-create__collage"
+                  style={{
+                    gridTemplateColumns: `repeat(${Math.min(3, stepCount)}, minmax(0, 1fr))`,
+                    gridTemplateRows: `repeat(${Math.min(3, typeCount)}, minmax(0, 1fr))`,
+                  }}
+                >
+                  {Array.from({ length: Math.min(3, typeCount) }, (_, t) =>
+                    Array.from({ length: Math.min(3, stepCount) }, (_, s) => {
+                      const media = cells[cellKey(t, s)];
+                      const on = t === activeType && s === activeStep;
+                      return (
+                        <button
+                          key={`c-${t}-${s}`}
+                          type="button"
+                          className={`ii1-create__collage-cell${on ? " is-active" : ""}${
+                            media ? "" : " is-empty"
+                          }`}
+                          onClick={() => {
+                            setActiveType(t);
+                            setActiveStep(s);
+                            if (!media) {
+                              setTimeout(() => pickForActive(), 0);
+                            }
+                          }}
+                          aria-label={
+                            media
+                              ? `Lane ${t + 1}, moment ${s + 1}`
+                              : `Add media · lane ${t + 1}, moment ${s + 1}`
+                          }
+                        >
+                          {media ? (
+                            media.file.type.startsWith("video/") ? (
+                              <video
+                                src={media.previewUrl}
+                                className="ii1-create__collage-media"
+                                muted
+                                playsInline
+                              />
+                            ) : (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={media.previewUrl}
+                                alt=""
+                                className="ii1-create__collage-media"
+                              />
+                            )
+                          ) : (
+                            <span className="ii1-create__collage-empty">+</span>
+                          )}
+                        </button>
+                      );
+                    }),
+                  ).flat()}
+                  <p className="ii1-create__collage-cue" aria-hidden>
+                    Tap any cell
+                  </p>
+                </div>
+              ) : activeCell ? (
+                <button
+                  type="button"
+                  className="ii1-create__focal"
+                  onClick={pickForActive}
+                  aria-label="Replace media in this cell"
+                >
+                  {activeCell.file.type.startsWith("video/") ? (
+                    <video
+                      src={activeCell.previewUrl}
+                      className="ii1-create__focal-media"
+                      controls
+                      playsInline
+                      muted
+                    />
+                  ) : (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={activeCell.previewUrl} alt="" className="ii1-create__focal-media" />
+                  )}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="ii1-create__focal ii1-create__focal--empty"
+                  onClick={pickForActive}
+                >
+                  <span className="ii1-create__focal-copy">
+                    Tap to add this cell
+                    <small>
+                      Lane {activeType + 1} · Moment {activeStep + 1}
+                    </small>
+                  </span>
+                </button>
+              )}
+            </div>
+
+            <div className="ii1-create__s-bar">
+              <p className="ii1-create__meta" aria-live="polite">
+                {activeStep + 1}
+                <span>/</span>
+                {stepCount}
+              </p>
+              <div className="ii1-create__s-row">
+                <div className="ii1-create__s-stack" role="list" aria-label="Moments">
+                  {Array.from({ length: stepCount }, (_, s) => {
+                    const media = cells[cellKey(activeType, s)];
+                    const on = s === activeStep;
+                    return (
+                      <button
+                        key={`s-${s}`}
+                        type="button"
+                        role="listitem"
+                        className={`ii1-create__s-cell${on ? " is-active" : ""}${
+                          media ? "" : " is-empty"
+                        }`}
+                        onClick={() => setActiveStep(s)}
+                        aria-label={`Moment ${s + 1}`}
+                        aria-current={on ? "true" : undefined}
+                      >
+                        {media ? (
+                          media.file.type.startsWith("video/") ? (
+                            <video
+                              src={media.previewUrl}
+                              className="ii1-create__s-thumb"
+                              muted
+                              playsInline
+                            />
+                          ) : (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={media.previewUrl} alt="" className="ii1-create__s-thumb" />
+                          )
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
+                <button
+                  type="button"
+                  className="ii1-create__axis-add ii1-create__axis-add--s"
+                  onClick={addStep}
+                  disabled={stepCount >= II1_PROCESS_MAX_STEPS}
+                  aria-label="Add moment"
+                  title={
+                    stepCount >= II1_PROCESS_MAX_STEPS
+                      ? `Max ${II1_PROCESS_MAX_STEPS} moments`
+                      : "Add moment on this lane"
+                  }
+                >
+                  +
+                </button>
+              </div>
+            </div>
           </div>
-          {fileName ? <p className="ii1-create__file-name">{fileName}</p> : null}
         </div>
 
-        <div className="ii1-create__form">
+        <div className="ii1-create__side">
+          <p className="ii1-create__status">
+            Active cell: lane {activeType + 1}, moment {activeStep + 1}
+            {filledCount > 0 ? ` · ${filledCount} filled` : ""}
+          </p>
+
+          <div className="ii1-create__capture-row">
+            <button type="button" className="ii1-create__capture-btn" onClick={pickForActive}>
+              Library
+            </button>
+            <button
+              type="button"
+              className="ii1-create__capture-btn"
+              onClick={() => openCamera("photo")}
+            >
+              Camera
+            </button>
+            <button
+              type="button"
+              className="ii1-create__capture-btn"
+              onClick={() => openCamera("video")}
+            >
+              Video
+            </button>
+            {activeCell ? (
+              <button
+                type="button"
+                className="ii1-create__capture-btn ii1-create__capture-btn--ghost"
+                onClick={() => clearCell(activeType, activeStep)}
+              >
+                Clear cell
+              </button>
+            ) : null}
+          </div>
+
           <fieldset className="ii1-create__fieldset">
             <legend>Aspect</legend>
             <div className="ii1-create__chips">
-              {ASPECTS.map((a) => (
+              {(
+                [
+                  { id: "portrait", label: "Portrait", ratio: "4:5" },
+                  { id: "landscape", label: "Landscape", ratio: "16:9" },
+                  { id: "story", label: "Story", ratio: "9:16" },
+                ] as const
+              ).map((a) => (
                 <button
                   key={a.id}
                   type="button"
@@ -273,101 +483,20 @@ export function Ii1CreatePost() {
             </div>
           </fieldset>
 
-          <fieldset className="ii1-create__fieldset">
-            <legend>Media</legend>
-            <div className="ii1-create__chips">
-              {KINDS.map((k) => (
-                <button
-                  key={k.id}
-                  type="button"
-                  className={`ii1-create__chip${kind === k.id ? " is-active" : ""}`}
-                  onClick={() => setKind(k.id)}
-                >
-                  {k.label}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-
           <label className="ii1-create__field">
             <span>Caption</span>
             <textarea
               rows={3}
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
-              placeholder="What became, and what you want people to scrub."
+              placeholder="What should people scrub through?"
             />
           </label>
 
-          <div className="ii1-create__process">
-            <div className="ii1-create__process-head">
-              <p>Steps (time · max {II1_PROCESS_MAX_STEPS})</p>
-              <button
-                type="button"
-                className="ii1-create__link"
-                onClick={addStep}
-                disabled={steps.length >= II1_PROCESS_MAX_STEPS}
-              >
-                Add step
-              </button>
-            </div>
-            <ol className="ii1-create__stamps">
-              {steps.map((s, i) => (
-                <li key={s.id}>
-                  <span>{String(i + 1).padStart(2, "0")}</span>
-                  <input
-                    value={s.label}
-                    onChange={(e) =>
-                      setSteps((prev) =>
-                        prev.map((x) => (x.id === s.id ? { ...x, label: e.target.value } : x)),
-                      )
-                    }
-                  />
-                </li>
-              ))}
-            </ol>
-
-            <div className="ii1-create__process-head" style={{ marginTop: "1rem" }}>
-              <p>Types (tracks · max {II1_PROCESS_MAX_TYPES})</p>
-              <button
-                type="button"
-                className="ii1-create__link"
-                onClick={addType}
-                disabled={typeLabels.length >= II1_PROCESS_MAX_TYPES}
-              >
-                Add type
-              </button>
-            </div>
-            <ol className="ii1-create__stamps">
-              {typeLabels.map((label, i) => (
-                <li key={`t${i}`}>
-                  <span>T{i + 1}</span>
-                  <input
-                    value={label}
-                    placeholder={i === 0 ? "Primary track name" : "Optional track name"}
-                    onChange={(e) =>
-                      setTypeLabels((prev) =>
-                        prev.map((x, idx) => (idx === i ? e.target.value : x)),
-                      )
-                    }
-                  />
-                </li>
-              ))}
-            </ol>
-
-            <p className="ii1-create__hint">{hint}</p>
-            <button
-              type="button"
-              className="ii1-create__link"
-              onClick={() =>
-                setHint(
-                  "Shared steps align types in columns (t1s1 with t2s1). Play walks steps on the active type. Empty cells are skipped when scrubbing.",
-                )
-              }
-            >
-              About the process matrix
-            </button>
-          </div>
+          <p className="ii1-create__hint">
+            Left + adds a lane (starts at moment 1). Bottom + adds the next moment on the active
+            lane. Fill at least two cells for a scrubbable board.
+          </p>
 
           {error ? <p className="ii1-profile__error">{error}</p> : null}
 
@@ -380,18 +509,32 @@ export function Ii1CreatePost() {
             >
               {posted ? "Posted · opening feed…" : publishing ? "Publishing…" : "Share to II.I"}
             </button>
-            <button type="button" className="ii1-create__cancel" onClick={() => router.push("/explore")}>
+            <button
+              type="button"
+              className="ii1-create__cancel"
+              onClick={() => router.push("/explore")}
+            >
               Cancel
             </button>
           </div>
         </div>
       </div>
 
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*,video/*"
+        className="ii1-create__file"
+        onChange={(e) => onFilePicked(e.target.files)}
+      />
+
       <Ii1CameraCapture
         open={cameraOpen}
         mode={cameraMode}
         onClose={() => setCameraOpen(false)}
-        onCapture={onFile}
+        onCapture={(file) => {
+          if (file) setCellMedia(activeType, activeStep, file);
+        }}
       />
     </section>
   );

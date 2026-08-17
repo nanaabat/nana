@@ -113,6 +113,7 @@ if (-not (AwsOk @("iam", "get-role", "--role-name", $RoleName))) {
   AwsJson @("iam", "create-role", "--role-name", $RoleName, "--assume-role-policy-document", "file://$trustPath") | Out-Null
   AwsJson @("iam", "attach-role-policy", "--role-name", $RoleName, "--policy-arn", "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly") | Out-Null
   AwsJson @("iam", "attach-role-policy", "--role-name", $RoleName, "--policy-arn", "arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy") | Out-Null
+  AwsJson @("iam", "attach-role-policy", "--role-name", $RoleName, "--policy-arn", "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore") | Out-Null
   AwsJson @("iam", "create-instance-profile", "--instance-profile-name", $RoleName) | Out-Null
   AwsJson @("iam", "add-role-to-instance-profile", "--instance-profile-name", $RoleName, "--role-name", $RoleName) | Out-Null
   Start-Sleep -Seconds 8

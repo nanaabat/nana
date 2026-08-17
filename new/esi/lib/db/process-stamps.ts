@@ -58,7 +58,7 @@ export function parseProcessDrafts(raw: unknown): ProcessStampDraft[] {
       .map((t) => String(t ?? "").trim().slice(0, 64))
       .filter(Boolean);
     const optionsRaw = Array.isArray(row.options) ? row.options : [];
-    const options = optionsRaw.slice(0, II1_PROCESS_MAX_TYPES).flatMap((opt) => {
+    const options = optionsRaw.slice(0, II1_PROCESS_MAX_TYPES).flatMap((opt, j) => {
       if (!opt || typeof opt !== "object") return [];
       const o = opt as Record<string, unknown>;
       const mediaUrl =
@@ -68,9 +68,19 @@ export function parseProcessDrafts(raw: unknown): ProcessStampDraft[] {
             ? o.media_url.trim()
             : "";
       if (!mediaUrl) return [];
+      const sortRaw =
+        typeof o.sortOrder === "number"
+          ? o.sortOrder
+          : typeof o.sort_order === "number"
+            ? o.sort_order
+            : j;
+      const sortOrder = Math.max(
+        0,
+        Math.min(II1_PROCESS_MAX_TYPES - 1, Math.floor(Number(sortRaw) || 0)),
+      );
       return [
         {
-          label: String(o.label ?? "T1").trim().slice(0, 64) || "T1",
+          label: String(o.label ?? `T${sortOrder + 1}`).trim().slice(0, 64) || `T${sortOrder + 1}`,
           mediaUrl,
           mediaKind: normalizeMediaKind(
             typeof o.mediaKind === "string"
@@ -79,6 +89,7 @@ export function parseProcessDrafts(raw: unknown): ProcessStampDraft[] {
                 ? o.media_kind
                 : undefined,
           ),
+          sortOrder,
         },
       ];
     });
@@ -120,17 +131,13 @@ function optionsForDraft(
   if (draft.options.length > 0) {
     return draft.options.slice(0, II1_PROCESS_MAX_TYPES).map((opt, j) => ({
       ...opt,
-      sortOrder: j,
+      sortOrder:
+        opt.sortOrder != null
+          ? Math.max(0, Math.min(II1_PROCESS_MAX_TYPES - 1, Math.floor(opt.sortOrder)))
+          : j,
     }));
   }
-  if (faceUrl && typeLabels.length > 0) {
-    return typeLabels.map((typeLabel, j) => ({
-      label: typeLabel,
-      mediaUrl: faceUrl,
-      mediaKind: faceKind,
-      sortOrder: j,
-    }));
-  }
+  // T1 only at create: do not clone the same face across every typeLabel.
   if (faceUrl) {
     const typeIndex =
       draft.typeIndex != null
@@ -138,11 +145,186 @@ function optionsForDraft(
         : 0;
     const label =
       typeIndex === 0
-        ? draft.label
+        ? draft.label || typeLabels[0] || "STEP"
         : typeLabels[typeIndex] || `T${typeIndex + 1}`;
     return [{ label, mediaUrl: faceUrl, mediaKind: faceKind, sortOrder: typeIndex }];
   }
   return [];
+}
+
+/** Last filled S index (stamp sort_order) on a T lane; -1 if none. */
+export function dbLastFilledStepOnType(
+  stamps: ProcessStampRecord[],
+  typeIndex: number,
+): number {
+  const t = Math.max(0, Math.min(II1_PROCESS_MAX_TYPES - 1, Math.floor(typeIndex)));
+  let last = -1;
+  for (const s of stamps) {
+    const step = Number(s.sortOrder) || 0;
+    const onType = s.options.some((o) => (Number(o.sortOrder) || 0) === t);
+    const faceAsT1 = t === 0 && s.options.length === 0 && Boolean(s.faceMediaUrl);
+    if (onType || faceAsT1) last = Math.max(last, step);
+  }
+  return last;
+}
+
+/** Next S index to write on a T lane (append to last of that T). */
+export function dbNextStepOnType(stamps: ProcessStampRecord[], typeIndex: number): number {
+  return dbLastFilledStepOnType(stamps, typeIndex) + 1;
+}
+
+/** True when that T lane already has media on this S column. */
+export function dbCellFilled(
+  stamps: ProcessStampRecord[],
+  stepIndex: number,
+  typeIndex: number,
+): boolean {
+  const step = Math.max(0, Math.floor(stepIndex));
+  const t = Math.max(0, Math.min(II1_PROCESS_MAX_TYPES - 1, Math.floor(typeIndex)));
+  const stamp = stamps.find((s) => (Number(s.sortOrder) || 0) === step);
+  if (!stamp) return false;
+  if (stamp.options.some((o) => (Number(o.sortOrder) || 0) === t)) return true;
+  return t === 0 && stamp.options.length === 0 && Boolean(stamp.faceMediaUrl);
+}
+
+/**
+ * Place media in any empty cell TnSm (holes allowed anywhere).
+ * Creates missing S columns up to stepIndex when needed (contiguous X).
+ * typeIndex may equal current type count to start a new lane at that S.
+ */
+export async function fillMomentProcessCell(opts: {
+  momentId: string;
+  ownerUserId: string;
+  stepIndex: number;
+  typeIndex: number;
+  mediaUrl: string;
+  mediaKind?: MomentMediaKind;
+  label?: string;
+}): Promise<ProcessStampRecord[]> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
+
+  const current = async () =>
+    listProcessStampsForMoments([opts.momentId]).then((map) => map.get(opts.momentId) ?? []);
+
+  const moment = await assertCanAppendProcess({
+    admin,
+    momentId: opts.momentId,
+    actorUserId: opts.ownerUserId,
+  });
+
+  const mediaUrl = opts.mediaUrl.trim();
+  if (!mediaUrl) throw new Error("Media is required to fill a cell.");
+
+  const stepIndex = Math.max(0, Math.min(MAX_STAMPS_PER_MOMENT - 1, Math.floor(opts.stepIndex)));
+  const typeIndex = Math.max(0, Math.min(II1_PROCESS_MAX_TYPES - 1, Math.floor(opts.typeIndex)));
+
+  let stamps = await current();
+  const coverUrl = moment.media_url || undefined;
+  const coverKind = normalizeMediaKind(moment.media_kind ?? undefined);
+
+  if (stamps.length === 0 && coverUrl) {
+    const { data: inserted, error: stampErr } = await admin
+      .from("esi_moment_process_stamps")
+      .insert({
+        moment_id: opts.momentId,
+        sort_order: 0,
+        label: "STEP",
+        face_media_url: coverUrl,
+        face_media_kind: dbMediaKind(coverKind),
+      })
+      .select("id")
+      .maybeSingle();
+    if (stampErr) {
+      if (missing(stampErr.message)) return [];
+      throw new Error(stampErr.message);
+    }
+    if (inserted?.id) {
+      const { error: optErr } = await admin.from("esi_moment_process_options").insert({
+        stamp_id: String(inserted.id),
+        sort_order: 0,
+        label: "STEP",
+        media_url: coverUrl,
+        media_kind: dbMediaKind(coverKind),
+      });
+      if (optErr && !missing(optErr.message)) throw new Error(optErr.message);
+    }
+    stamps = await current();
+  }
+
+  const typeCount = Math.max(1, dbProcessTypeCount(stamps));
+  if (typeIndex > typeCount) {
+    throw new Error("Add the next lane before skipping ahead.");
+  }
+
+  let maxOrder =
+    stamps.length > 0 ? Math.max(...stamps.map((s) => Number(s.sortOrder) || 0)) : -1;
+  if (stepIndex > maxOrder + 1) {
+    throw new Error("Add the next moment before skipping ahead on the timeline.");
+  }
+
+  // Create contiguous empty S columns up to the target (holes live on Y inside columns).
+  while (maxOrder < stepIndex) {
+    const nextOrder = maxOrder + 1;
+    const faceUrl = typeIndex === 0 && nextOrder === stepIndex ? mediaUrl : coverUrl ?? mediaUrl;
+    const { data: inserted, error: stampErr } = await admin
+      .from("esi_moment_process_stamps")
+      .insert({
+        moment_id: opts.momentId,
+        sort_order: nextOrder,
+        label: "STEP",
+        face_media_url: faceUrl ?? null,
+        face_media_kind: dbMediaKind(
+          typeIndex === 0 && nextOrder === stepIndex ? opts.mediaKind ?? coverKind : coverKind,
+        ),
+      })
+      .select("id")
+      .maybeSingle();
+    if (stampErr) {
+      if (missing(stampErr.message)) return [];
+      throw new Error(stampErr.message);
+    }
+    if (!inserted?.id) throw new Error("Could not extend the process timeline.");
+    maxOrder = nextOrder;
+    stamps = await current();
+  }
+
+  stamps = await current();
+  if (dbCellFilled(stamps, stepIndex, typeIndex)) {
+    throw new Error("That cell is already filled.");
+  }
+
+  const stamp = stamps.find((s) => (Number(s.sortOrder) || 0) === stepIndex);
+  if (!stamp) throw new Error("Could not find that moment column.");
+
+  const label =
+    (opts.label || typeLabelAt(stamps, typeIndex, `T${typeIndex + 1}`)).slice(0, 64) ||
+    `T${typeIndex + 1}`;
+
+  const { error: optErr } = await admin.from("esi_moment_process_options").insert({
+    stamp_id: stamp.id,
+    sort_order: typeIndex,
+    label,
+    media_url: mediaUrl,
+    media_kind: dbMediaKind(opts.mediaKind ?? coverKind),
+  });
+  if (optErr) {
+    if (missing(optErr.message)) return [];
+    throw new Error(optErr.message);
+  }
+
+  const coverUpdate =
+    typeIndex === 0
+      ? { mediaUrl, mediaKind: dbMediaKind(opts.mediaKind ?? coverKind) }
+      : undefined;
+
+  await bumpProcessUpdatedAt({
+    admin,
+    momentId: opts.momentId,
+    cover: coverUpdate,
+  });
+
+  return current();
 }
 
 export async function replaceMomentProcessStamps(opts: {
@@ -343,13 +525,9 @@ async function bumpProcessUpdatedAt(opts: {
 }
 
 /**
- * Append process stamps to an existing moment (Continue/Start process).
- * When the moment has zero stamps yet, seeds a leading `START` stamp from the
- * moment's current cover media so the append always lands on a real chain.
- * Bumps `process_updated_at` (and the cover media when filling type 0) so Explore
- * resurfaces the post.
- *
- * `typeIndex` selects the Y track to fill on each new X step (default 0).
+ * Append process on a T lane: always to the last of that T (next Sm).
+ * Reuses an existing S column when present; otherwise appends a new stamp.
+ * Seeds S1 from cover when the board is empty. Bumps process_updated_at.
  */
 export async function appendMomentProcessStamps(opts: {
   momentId: string;
@@ -358,7 +536,55 @@ export async function appendMomentProcessStamps(opts: {
   drafts: ProcessStampDraft[];
   /** Y type track to fill (0 = primary). */
   typeIndex?: number;
+  /**
+   * When set, fill this S column on the type lane if empty (holes OK).
+   * When omitted, append to the last of that T (tip).
+   */
+  stepIndex?: number;
 }): Promise<ProcessStampRecord[]> {
+  if (opts.drafts.length === 0) {
+    return listProcessStampsForMoments([opts.momentId]).then((map) => map.get(opts.momentId) ?? []);
+  }
+  const draft = opts.drafts[0]!;
+  const typeIndex = Math.max(
+    0,
+    Math.min(II1_PROCESS_MAX_TYPES - 1, Math.floor(opts.typeIndex ?? 0)),
+  );
+
+  if (opts.stepIndex != null) {
+    const mediaUrl = (draft.faceMediaUrl ?? "").trim();
+    if (!mediaUrl) throw new Error("Could not add process step.");
+    return fillMomentProcessCell({
+      momentId: opts.momentId,
+      ownerUserId: opts.ownerUserId,
+      stepIndex: opts.stepIndex,
+      typeIndex,
+      mediaUrl,
+      mediaKind: draft.faceMediaKind,
+      label: draft.label,
+    });
+  }
+
+  const existingBefore = await listProcessStampsForMoments([opts.momentId]).then(
+    (map) => map.get(opts.momentId) ?? [],
+  );
+  const nextStep = dbNextStepOnType(existingBefore, typeIndex);
+  const mediaUrl = (draft.faceMediaUrl ?? "").trim();
+  if (!mediaUrl) {
+    // Fall through to legacy path that may inherit cover.
+  } else {
+    return fillMomentProcessCell({
+      momentId: opts.momentId,
+      ownerUserId: opts.ownerUserId,
+      stepIndex: nextStep,
+      typeIndex,
+      mediaUrl,
+      mediaKind: draft.faceMediaKind,
+      label: draft.label,
+    });
+  }
+
+  // Legacy cover-inherit path when draft has no face (seeded continue).
   const admin = createSupabaseServiceRoleClient();
   if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
 
@@ -370,201 +596,22 @@ export async function appendMomentProcessStamps(opts: {
     momentId: opts.momentId,
     actorUserId: opts.ownerUserId,
   });
-  if (opts.drafts.length === 0) return current();
-
-  const existingBefore = await current();
-  const typeCount = Math.max(1, dbProcessTypeCount(existingBefore));
-  const typeIndex = Math.max(
-    0,
-    Math.min(II1_PROCESS_MAX_TYPES - 1, Math.floor(opts.typeIndex ?? 0)),
-  );
-  if (existingBefore.length > 0 && typeIndex >= typeCount) {
-    throw new Error("That type track does not exist yet. Add a type first.");
-  }
-
-  const { data: lastStamp, error: lastErr } = await admin
-    .from("esi_moment_process_stamps")
-    .select("sort_order")
-    .eq("moment_id", opts.momentId)
-    .order("sort_order", { ascending: false })
-    .limit(1);
-
-  if (lastErr) {
-    if (missing(lastErr.message)) return [];
-    throw new Error(lastErr.message);
-  }
-
-  const { count: existingCount, error: countErr } = await admin
-    .from("esi_moment_process_stamps")
-    .select("id", { count: "exact", head: true })
-    .eq("moment_id", opts.momentId);
-
-  if (countErr) {
-    if (missing(countErr.message)) return [];
-    throw new Error(countErr.message);
-  }
-
-  let nextOrder = lastStamp && lastStamp.length > 0 ? Number(lastStamp[0]!.sort_order) + 1 : 0;
   const coverUrl = moment.media_url || undefined;
-  const coverKind = normalizeMediaKind(moment.media_kind ?? undefined);
-
-  type StampRow = {
-    moment_id: string;
-    sort_order: number;
-    label: string;
-    face_media_url: string | null;
-    face_media_kind: "photo" | "video" | null;
-  };
-
-  const stampRows: StampRow[] = [];
-
-  // Seed a START stamp from the cover when this post has never had a process chain.
-  if ((existingCount ?? 0) === 0 && coverUrl) {
-    stampRows.push({
-      moment_id: opts.momentId,
-      sort_order: nextOrder,
-      label: "START",
-      face_media_url: coverUrl,
-      face_media_kind: dbMediaKind(coverKind),
-    });
-    nextOrder += 1;
-  }
-
-  const seededStart = stampRows.length > 0;
-  const room = Math.max(0, MAX_STAMPS_PER_MOMENT - (existingCount ?? 0) - stampRows.length);
-  const draftsToInsert = opts.drafts.slice(0, room);
-
-  for (const d of draftsToInsert) {
-    const mediaUrl = d.faceMediaUrl ?? coverUrl ?? null;
-    // Primary track owns the stamp face / feed cover. Other tracks stay sparse on Y.
-    const faceUrl = typeIndex === 0 ? mediaUrl : coverUrl ?? mediaUrl;
-    stampRows.push({
-      moment_id: opts.momentId,
-      sort_order: nextOrder,
-      label: d.label.slice(0, 64),
-      face_media_url: faceUrl,
-      face_media_kind: dbMediaKind(
-        typeIndex === 0 ? (d.faceMediaKind ?? coverKind) : coverKind ?? d.faceMediaKind,
-      ),
-    });
-    nextOrder += 1;
-  }
-
-  if (stampRows.length === 0) {
-    if ((existingCount ?? 0) >= MAX_STAMPS_PER_MOMENT) {
-      throw new Error("This process is full. Start a new post to continue.");
-    }
-    throw new Error("Could not add process step.");
-  }
-
-  const { data: inserted, error: stampErr } = await admin
-    .from("esi_moment_process_stamps")
-    .insert(stampRows)
-    .select("id, sort_order, label, face_media_url, face_media_kind");
-
-  if (stampErr) {
-    if (missing(stampErr.message)) return [];
-    throw new Error(stampErr.message);
-  }
-
-  const byOrder = new Map((inserted ?? []).map((row) => [Number(row.sort_order), row] as const));
-
-  const optionInserts: Array<{
-    stamp_id: string;
-    sort_order: number;
-    label: string;
-    media_url: string;
-    media_kind: "photo" | "video" | null;
-  }> = [];
-
-  if (seededStart && coverUrl) {
-    const startRow = byOrder.get(stampRows[0]!.sort_order);
-    if (startRow) {
-      optionInserts.push({
-        stamp_id: String(startRow.id),
-        sort_order: 0,
-        label: "START",
-        media_url: coverUrl,
-        media_kind: dbMediaKind(coverKind),
-      });
-    }
-  }
-
-  const inheritedTypeLabel = typeLabelAt(
-    existingBefore,
-    typeIndex,
-    typeIndex === 0 ? "T1" : `T${typeIndex + 1}`,
-  );
-
-  const draftRows = seededStart ? stampRows.slice(1) : stampRows;
-  for (let i = 0; i < draftsToInsert.length; i++) {
-    const draft = draftsToInsert[i]!;
-    const row = draftRows[i];
-    if (!row) continue;
-    const stamp = byOrder.get(row.sort_order);
-    if (!stamp) continue;
-    const stampId = String(stamp.id);
-    const mediaUrl =
-      draft.faceMediaUrl ||
-      (typeof stamp.face_media_url === "string" && stamp.face_media_url) ||
-      "";
-    if (!mediaUrl) continue;
-    const mediaKind = normalizeMediaKind(
-      draft.faceMediaKind ??
-        (stamp.face_media_kind != null ? String(stamp.face_media_kind) : undefined),
-    );
-
-    if (typeIndex === 0) {
-      const optsList = optionsForDraft(draft, mediaUrl, mediaKind);
-      optsList.forEach((opt) => {
-        optionInserts.push({
-          stamp_id: stampId,
-          sort_order: opt.sortOrder,
-          label: opt.label.slice(0, 64),
-          media_url: opt.mediaUrl,
-          media_kind: dbMediaKind(opt.mediaKind),
-        });
-      });
-    } else {
-      const label =
-        (draft.typeLabels?.[0] || draft.options[0]?.label || inheritedTypeLabel).slice(0, 64) ||
-        `T${typeIndex + 1}`;
-      optionInserts.push({
-        stamp_id: stampId,
-        sort_order: typeIndex,
-        label,
-        media_url: mediaUrl,
-        media_kind: dbMediaKind(mediaKind),
-      });
-    }
-  }
-
-  if (optionInserts.length > 0) {
-    const { error: optErr } = await admin.from("esi_moment_process_options").insert(optionInserts);
-    if (optErr && !missing(optErr.message)) throw new Error(optErr.message);
-  }
-
-  const lastDraftRow = draftRows[draftRows.length - 1] ?? stampRows[stampRows.length - 1]!;
-  const coverUpdate =
-    typeIndex === 0 && lastDraftRow.face_media_url
-      ? {
-          mediaUrl: lastDraftRow.face_media_url,
-          mediaKind: lastDraftRow.face_media_kind,
-        }
-      : undefined;
-
-  await bumpProcessUpdatedAt({
-    admin,
+  if (!coverUrl) throw new Error("Could not add process step.");
+  return fillMomentProcessCell({
     momentId: opts.momentId,
-    cover: coverUpdate,
+    ownerUserId: opts.ownerUserId,
+    stepIndex: nextStep,
+    typeIndex,
+    mediaUrl: coverUrl,
+    mediaKind: normalizeMediaKind(moment.media_kind ?? undefined),
+    label: draft.label,
   });
-
-  return current();
 }
 
 /**
- * Append a new Y type track: inserts one option cell on an existing (or seeded)
- * stamp at the next sort_order. Other steps stay sparse until X is added on that type.
+ * Add a new T lane at a chosen S column (default S1).
+ * Other moments on that lane stay empty until filled (holes OK anywhere).
  */
 export async function appendMomentProcessType(opts: {
   momentId: string;
@@ -572,8 +619,10 @@ export async function appendMomentProcessType(opts: {
   typeLabel: string;
   mediaUrl: string;
   mediaKind?: MomentMediaKind;
-  /** Prefer this stamp; otherwise the latest step. */
+  /** Prefer this stamp; otherwise stepIndex / S1. */
   stampId?: string;
+  /** Column to plant the new lane (default 0). Holes elsewhere on the lane are OK. */
+  stepIndex?: number;
 }): Promise<ProcessStampRecord[]> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
@@ -581,7 +630,7 @@ export async function appendMomentProcessType(opts: {
   const current = async () =>
     listProcessStampsForMoments([opts.momentId]).then((map) => map.get(opts.momentId) ?? []);
 
-  const moment = await assertCanAppendProcess({
+  await assertCanAppendProcess({
     admin,
     momentId: opts.momentId,
     actorUserId: opts.ownerUserId,
@@ -591,78 +640,28 @@ export async function appendMomentProcessType(opts: {
   if (!mediaUrl) throw new Error("Media is required to add a type.");
 
   let stamps = await current();
-  const coverUrl = moment.media_url || undefined;
-  const coverKind = normalizeMediaKind(moment.media_kind ?? undefined);
-
-  // Seed START when the post has never had a process chain.
-  if (stamps.length === 0) {
-    if (!coverUrl) throw new Error("Could not add type without cover media.");
-    const { data: inserted, error: stampErr } = await admin
-      .from("esi_moment_process_stamps")
-      .insert({
-        moment_id: opts.momentId,
-        sort_order: 0,
-        label: "START",
-        face_media_url: coverUrl,
-        face_media_kind: dbMediaKind(coverKind),
-      })
-      .select("id")
-      .maybeSingle();
-    if (stampErr) {
-      if (missing(stampErr.message)) return [];
-      throw new Error(stampErr.message);
-    }
-    if (inserted?.id) {
-      const { error: optErr } = await admin.from("esi_moment_process_options").insert({
-        stamp_id: String(inserted.id),
-        sort_order: 0,
-        label: "START",
-        media_url: coverUrl,
-        media_kind: dbMediaKind(coverKind),
-      });
-      if (optErr && !missing(optErr.message)) throw new Error(optErr.message);
-    }
-    stamps = await current();
-  }
-
   const typeCount = dbProcessTypeCount(stamps);
   if (typeCount >= II1_PROCESS_MAX_TYPES) {
     throw new Error(`This process already has ${II1_PROCESS_MAX_TYPES} types.`);
   }
-  const newTypeIndex = Math.max(1, typeCount);
-  const typeLabel =
-    opts.typeLabel.trim().slice(0, 64) || `T${Math.min(II1_PROCESS_MAX_TYPES, newTypeIndex + 1)}`;
 
-  let target =
-    (opts.stampId ? stamps.find((s) => s.id === opts.stampId) : undefined) ??
-    stamps[stamps.length - 1];
-  if (!target) throw new Error("Could not add type.");
-
-  // Avoid unique (stamp_id, sort_order) collisions if a sparse hole already exists.
-  const occupied = new Set(target.options.map((o) => Number(o.sortOrder) || 0));
-  if (occupied.has(newTypeIndex)) {
-    const earlier = [...stamps].reverse().find((s) => {
-      const taken = new Set(s.options.map((o) => Number(o.sortOrder) || 0));
-      return !taken.has(newTypeIndex);
-    });
-    if (!earlier) throw new Error("Could not place the new type on this process.");
-    target = earlier;
+  let stepIndex = 0;
+  if (opts.stampId) {
+    const found = stamps.find((s) => s.id === opts.stampId);
+    if (found) stepIndex = Number(found.sortOrder) || 0;
+  } else if (opts.stepIndex != null) {
+    stepIndex = Math.max(0, Math.floor(opts.stepIndex));
   }
 
-  const { error: optErr } = await admin.from("esi_moment_process_options").insert({
-    stamp_id: target.id,
-    sort_order: newTypeIndex,
-    label: typeLabel,
-    media_url: mediaUrl,
-    media_kind: dbMediaKind(opts.mediaKind),
+  return fillMomentProcessCell({
+    momentId: opts.momentId,
+    ownerUserId: opts.ownerUserId,
+    stepIndex,
+    typeIndex: Math.max(1, typeCount),
+    mediaUrl,
+    mediaKind: opts.mediaKind,
+    label: opts.typeLabel.trim().slice(0, 64) || `T${Math.min(II1_PROCESS_MAX_TYPES, typeCount + 1)}`,
   });
-  if (optErr) {
-    if (missing(optErr.message)) return [];
-    throw new Error(optErr.message);
-  }
-
-  await bumpProcessUpdatedAt({ admin, momentId: opts.momentId });
-  return current();
 }
 
 export async function listProcessStampsForMoments(

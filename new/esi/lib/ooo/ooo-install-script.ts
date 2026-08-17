@@ -3,6 +3,7 @@
  */
 
 import { ILLUSTRATOR_PLUGIN_INSTALL_PS } from "@/lib/illustrator/install-plugin-powershell";
+import { buildEchoProfilePersistPsFragment } from "@/lib/echo/echo-host-profiles";
 import { OOO_SETUP_CONFIG_BASENAME, OOO_SETUP_VERSION } from "@/lib/ooo/ooo-setup-model";
 import type { OooProductSku } from "@/lib/ooo/product-capabilities";
 import type { OooSetupHostsScope } from "@/lib/ooo/setup-hosts";
@@ -161,44 +162,10 @@ Write-Host "  OOO Setup v$OooSetupVersion - Esi" -ForegroundColor Cyan
 Write-Host "  Installing ${scopeLabel}; enabling: $($EnableProducts -join ', ')" -ForegroundColor Cyan
 Write-Host ""
 
-function Update-OooAuthHeaders {
-  $script:AuthHeaders = @{ Authorization = "Bearer $Token" }
-}
-
-function Ensure-OooAccessToken {
-  Update-OooAuthHeaders
-  try {
-    $null = Invoke-RestMethod -Uri "$AppUrl/api/ooo/session" -Headers $script:AuthHeaders -UseBasicParsing -TimeoutSec 30
-    return $true
-  } catch {
-    $status = $null
-    try { $status = [int]$_.Exception.Response.StatusCode } catch {}
-    if ($status -ne 401 -and $status -ne 403) { return $true }
-  }
-  if (-not $RefreshToken) {
-    Write-Host "  Session expired. Sign in at $AppUrl/models/ooo and re-download OOO Setup." -ForegroundColor Red
-    return $false
-  }
-  Write-Host "  Refreshing Esi session..." -ForegroundColor Yellow
-  try {
-    $body = @{ refresh_token = $RefreshToken } | ConvertTo-Json
-    $refreshed = Invoke-RestMethod -Method Post -Uri "$AppUrl/api/desktop/auth/refresh" -Body $body -ContentType "application/json" -UseBasicParsing -TimeoutSec 45
-    if (-not $refreshed.token) { throw "refresh returned no token" }
-    $script:Token = $refreshed.token
-    $Token = $script:Token
-    if ($refreshed.refresh_token) { $script:RefreshToken = $refreshed.refresh_token; $RefreshToken = $script:RefreshToken }
-    Update-OooAuthHeaders
-    return $true
-  } catch {
-    Write-Host "  Could not refresh session: $($_.Exception.Message)" -ForegroundColor Red
-    return $false
-  }
-}
-
-if (-not (Ensure-OooAccessToken)) { exit 1 }
-
 $esiDir = Join-Path $env:USERPROFILE ".esi"
 New-Item -ItemType Directory -Force -Path $esiDir | Out-Null
+${buildEchoProfilePersistPsFragment()}
+if (-not (Ensure-EchoHostSession)) { exit 1 }
 
 $config = @{
   appUrl = $AppUrl
@@ -209,9 +176,7 @@ try {
   $session = Invoke-RestMethod -Uri "$AppUrl/api/ooo/session" -Headers $script:AuthHeaders -UseBasicParsing -TimeoutSec 30
   if ($session.ooo_endpoint) { $config.ooo_endpoint = $session.ooo_endpoint }
 } catch {}
-$configPath = Join-Path $esiDir "config.json"
-$config | ConvertTo-Json | Set-Content -Path $configPath -Encoding UTF8
-Write-Host "  [OK] Wrote ~/.esi/config.json (CAD auth)" -ForegroundColor Green
+Save-EchoHostProfile $config $AppUrl
 
 ${OOO_HOST_INSTALLERS}
 

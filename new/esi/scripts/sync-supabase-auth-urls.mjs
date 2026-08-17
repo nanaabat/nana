@@ -52,6 +52,7 @@ const REQUIRED = [
   "https://esi-test.vercel.app/**",
   "https://esi-main.vercel.app/**",
   "https://tryesi.com/**",
+  "https://ii.tryesi.com/**",
   "https://m7k9n2.tryesi.com/**",
   "https://p4x2q8.tryesi.com/**",
   "https://www.tryesi.com/**",

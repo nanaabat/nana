@@ -3,6 +3,8 @@
  * robots.txt is advisory; proxy enforces User-Agent blocks.
  */
 
+import { ESI_II1_BRAND_PATHS, ESI_II1_HOST } from "@/lib/config/public-hosts";
+
 /** Known AI training / data-collection bots (case-insensitive substring match). */
 export const AI_TRAINING_BOT_UA_PATTERNS = [
   "GPTBot",
@@ -65,6 +67,7 @@ export const CRAWLER_DISALLOW_PATHS = [
   "/get-ooo",
   "/echo",
   "/explore",
+  ...ESI_II1_BRAND_PATHS,
   "/login",
   "/signup",
   "/begin",
@@ -108,7 +111,9 @@ export function pathNeedsNoIndex(pathname: string): boolean {
 
 export function isNonProductionIndexHost(hostname: string): boolean {
   const host = hostname.toLowerCase();
-  if (host === "tryesi.com" || host === "www.tryesi.com") return false;
+  if (host === "tryesi.com" || host === "www.tryesi.com" || host === ESI_II1_HOST) {
+    return false;
+  }
   if (host === "localhost" || host === "127.0.0.1") return true;
   if (host.endsWith(".vercel.app")) return true;
   if (host === "m7k9n2.tryesi.com" || host === "p4x2q8.tryesi.com") return true;

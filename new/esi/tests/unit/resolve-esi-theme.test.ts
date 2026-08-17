@@ -16,6 +16,7 @@ describe("landing theme (esi-test + esi-main + tryesi.com)", () => {
     expect(OS_FOLLOW_HOSTS).toContain("esi-main.vercel.app");
     expect(OS_FOLLOW_HOSTS).toContain(mainHost);
     expect(OS_FOLLOW_HOSTS).toContain("www.tryesi.com");
+    expect(OS_FOLLOW_HOSTS).toContain("ii.tryesi.com");
   });
 
   it("follows OS on esi-test landing", () => {
