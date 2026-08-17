@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Eto.Forms;
 using Ooo.Client;
 using Rhino;
@@ -56,6 +58,7 @@ public partial class HistoryPanel
     private static readonly object LinkedVaultCacheGate = new();
     private static List<(string Id, string Title)> _linkedVaultCache = new();
     private static DateTime _linkedVaultCacheAt = DateTime.MinValue;
+    private static int _linkedVaultFetchPending;
 
     private StackLayout? _vaultSetupExtras;
     private StackLayout? _vaultPrimaryRow;
@@ -426,13 +429,24 @@ public partial class HistoryPanel
 
     private static List<(string Id, string Title)> GetLinkedVaultChoices()
     {
+        List<(string Id, string Title)> cached;
+        var stale = true;
         lock (LinkedVaultCacheGate)
         {
-            if ((DateTime.UtcNow - _linkedVaultCacheAt).TotalSeconds < 45
-                && _linkedVaultCache.Count > 0)
-                return _linkedVaultCache;
+            cached = _linkedVaultCache;
+            stale = _linkedVaultCacheAt == DateTime.MinValue
+                || (DateTime.UtcNow - _linkedVaultCacheAt).TotalSeconds >= 45;
         }
 
+        if (stale && Interlocked.CompareExchange(ref _linkedVaultFetchPending, 1, 0) == 0)
+            _ = Task.Run(FetchLinkedVaultsInBackground);
+
+        // Never GetAwaiter().GetResult() here: OpenPanel / RefreshHistory run on the Rhino UI thread.
+        return cached;
+    }
+
+    private static void FetchLinkedVaultsInBackground()
+    {
         try
         {
             var gate = EsiPlatformClient.EnsureConnectAllowedAsync().GetAwaiter().GetResult();
@@ -453,13 +467,21 @@ public partial class HistoryPanel
             {
                 _linkedVaultCache = next;
                 _linkedVaultCacheAt = DateTime.UtcNow;
-                return _linkedVaultCache;
             }
+
+            HistoryPanelHost.RefreshAll();
         }
         catch
         {
             lock (LinkedVaultCacheGate)
-                return _linkedVaultCache;
+            {
+                if (_linkedVaultCacheAt == DateTime.MinValue)
+                    _linkedVaultCacheAt = DateTime.UtcNow;
+            }
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _linkedVaultFetchPending, 0);
         }
     }
 

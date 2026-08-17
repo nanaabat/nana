@@ -100,6 +100,7 @@ internal static class CaptureJournalFlushService
 
             // Remint hosted Core bearer before flush. Stale Core JWT looks like "sign-in expired"
             // even when ~/.esi access/refresh tokens are fine (Retry sync used to skip remint).
+            var remintOk = false;
             if (EsiPlatformClient.IsConfigured && !localDevOverride)
             {
                 try
@@ -109,12 +110,14 @@ internal static class CaptureJournalFlushService
                     {
                         client.SetBearerToken(gate.CoreToken);
                         DocumentSession.ClearAccessPause();
+                        remintOk = true;
                     }
                     else if (gate.AccessDenied)
                     {
                         OfflineGapGuards.HandleFlushAuthOrRevoke(
                             vaults[0],
-                            gate.Message ?? "Esi session expired");
+                            gate.Message ?? "Esi session expired",
+                            remintSucceededThisCycle: false);
                         return;
                     }
                 }
@@ -126,13 +129,28 @@ internal static class CaptureJournalFlushService
 
             var flushed = 0;
             var failures = 0;
-            foreach (var vaultId in vaults)
+            var connectedIds = new HashSet<string>(
+                DocumentSession.ConnectedSessions()
+                    .Select(s => s.ProjectId ?? "")
+                    .Where(id => !string.IsNullOrWhiteSpace(id)),
+                StringComparer.Ordinal);
+            // Connected sheet first; orphan AppData journals must not starve or mislabel auth.
+            var orderedVaults = vaults
+                .OrderByDescending(v => connectedIds.Contains(v))
+                .ToList();
+            foreach (var vaultId in orderedVaults)
             {
+                if (OfflineGapGuards.IsOrphanFlushPaused(vaultId))
+                    continue;
+
                 // Soft-paused vaults stay journal-only until Retry sync / OooConnect.
                 if (DocumentSession.ConnectedSessions().Any(s =>
                         string.Equals(s.ProjectId, vaultId, StringComparison.Ordinal)
                         && s.AccessPaused))
                     continue;
+
+                if (connectedIds.Contains(vaultId))
+                    OfflineGapGuards.ClearOrphanFlushPause(vaultId);
 
                 foreach (var item in CaptureJournal.PeekOrdered(vaultId))
                 {
@@ -375,7 +393,8 @@ internal static class CaptureJournalFlushService
                             item.RecordId,
                             ex.Message,
                             BackoffFor(item.Attempts));
-                        OfflineGapGuards.HandleFlushAuthOrRevoke(vaultId, ex.Message);
+                        OfflineGapGuards.HandleFlushAuthOrRevoke(
+                            vaultId, ex.Message, remintSucceededThisCycle: remintOk);
                         EsiPlatformClient.EmitFireAndForget("offline.journal_flush_failed", new Dictionary<string, object>
                         {
                             ["vault_id"] = vaultId,

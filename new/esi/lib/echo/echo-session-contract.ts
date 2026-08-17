@@ -11,7 +11,7 @@ import {
 } from "@/lib/echo/echo-host-profiles";
 
 /** Monotonic contract version - bump when renewal rules change. */
-export const ECHO_SESSION_CONTRACT_VERSION = "1.2.0";
+export const ECHO_SESSION_CONTRACT_VERSION = "1.2.1";
 
 /** Proactive refresh when JWT exp is within this many seconds. */
 export const ECHO_SESSION_PROACTIVE_REFRESH_SEC = 600;

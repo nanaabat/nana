@@ -84,6 +84,13 @@ export function PortfolioFeed({
     return () => window.clearTimeout(t);
   }, [feedContext, liveMoments]);
 
+  useEffect(() => {
+    if (feedContext !== "explore" || typeof window === "undefined") return;
+    if (new URLSearchParams(window.location.search).get("posted")?.trim()) return;
+    // Open Explore at the top. Filmstrip cells must not jump the page mid-feed.
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, [feedContext]);
+
   async function refreshFeed() {
     if (refreshing || feedContext !== "explore") return;
     setRefreshing(true);

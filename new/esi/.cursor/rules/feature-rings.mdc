@@ -7,6 +7,7 @@ alwaysApply: false
 # Feature rings
 
 See `new/esi/docs/SYSTEM_ARCHITECTURE.md`.
+Feature owner lifecycle (stages + DoD): `new/esi/docs/FEATURE_SHIPPING.md`.
 
 ## Modules
 
@@ -30,7 +31,8 @@ Geo is best-effort IP — not for legal geo-blocking.
 
 - Register a feature key (Admin Products or migration seed).
 - Default new risky surfaces to `staff` or `off` on **prod** Supabase (p4x2q8 / tryesi share that DB).
-- Gate user-visible paths with `isFeatureEnabled` (server) — do not rely only on hiding nav links.
+- Gate user-visible paths with `isFeatureEnabled` (server) or `<FeatureGate flag="…">` — do not rely only on hiding nav links.
+- **Feature promote** (Admin → Products) advances travel then audience ring on **this host's DB**. It is not GitHub Promote.
 - Email grants and geo are additive within the ring; staff always passes ring once past `off`.
 
 ## Rings ride the host train (unified)

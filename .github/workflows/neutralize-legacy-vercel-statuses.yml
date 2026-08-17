@@ -1,0 +1,45 @@
+# Neutralize commit statuses from a blocked legacy Vercel account.
+# Those projects (esi-main-legacy, esi-test-legacy, nana) are not on esi-57eb and
+# cannot be unlinked with the team token. GitHub Integrations UI often cannot
+# remove them either. Latest status per context wins — we post success after a
+# short wait so the red X's do not stick on PRs.
+name: Neutralize legacy Vercel statuses
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  statuses: write
+  contents: read
+
+concurrency:
+  group: neutralize-legacy-vercel-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  neutralize:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait for blocked-account Vercel statuses
+        run: sleep 45
+
+      - name: Overwrite legacy Vercel commit statuses
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          for ctx in \
+            "Vercel – esi-main-legacy" \
+            "Vercel – esi-test-legacy" \
+            "Vercel – nana"
+          do
+            gh api --method POST "repos/${REPO}/statuses/${SHA}" \
+              -f state=success \
+              -f context="$ctx" \
+              -f description="Suppressed: legacy blocked Vercel account (not esi-57eb)." \
+              -f target_url="https://github.com/${REPO}/blob/staging/new/esi/docs/RELEASE_STAGES.md"
+            echo "Posted success for: $ctx"
+          done

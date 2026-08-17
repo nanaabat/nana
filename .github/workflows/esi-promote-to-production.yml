@@ -89,7 +89,7 @@ jobs:
             echo "::error::Missing deployment UID from resolve step"
             exit 1
           fi
-          for alias in tryesi.com www.tryesi.com p4x2q8.tryesi.com; do
+          for alias in tryesi.com www.tryesi.com p4x2q8.tryesi.com ii.tryesi.com; do
             CODE=$(curl -sS -o /tmp/alias.json -w "%{http_code}" -X POST \
               -H "Authorization: Bearer ${VERCEL_TOKEN}" \
               -H "Content-Type: application/json" \
@@ -103,7 +103,14 @@ jobs:
               exit 1
             fi
           done
-          echo "Aliased tryesi.com, www.tryesi.com, p4x2q8.tryesi.com -> ${DEPLOY_URL} (${DEPLOY_UID})"
+          echo "Aliased tryesi.com, www.tryesi.com, p4x2q8.tryesi.com, ii.tryesi.com -> ${DEPLOY_URL} (${DEPLOY_UID})"
+
+      - name: Stamp ESI_LAST_TRYESI_PROMOTE_AT (Feature-promote evidence)
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID_ESI_MAIN: ${{ secrets.VERCEL_PROJECT_ID_ESI_MAIN }}
+        run: node scripts/stamp-tryesi-promote-at.mjs
 
       - name: Post-promote smoke
         env:
