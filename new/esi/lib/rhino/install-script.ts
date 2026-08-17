@@ -307,7 +307,7 @@ function Install-EchoForRhino {
     return $false
   }
 
-  if (-not (Ensure-EchoAccessToken)) { return $false }
+  if (-not (Ensure-EchoHostSession)) { return $false }
 
   $zipPath = Join-Path $env:TEMP ("echo-rhino-" + [guid]::NewGuid().ToString("n") + ".zip")
   $stageDir = Join-Path $env:TEMP ("echo-stage-" + [guid]::NewGuid().ToString("n"))
@@ -486,7 +486,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { $lines = Get-Con
 if errorlevel 1 (
   echo.
   echo   Setup failed. Sign in at ${appUrl}/echo and download Echo Setup again.
-  echo   Or open Rhino, open Explorer to %%ProgramData%%\\McNeel\\Rhinoceros\\8.0\\Plug-ins\\Ooo Echo (4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b), drag Ooo.Rhino.rhp in.
+  echo   Or open Rhino and drag Ooo.Rhino.rhp from:
+  echo   %%ProgramData%%\\McNeel\\Rhinoceros\\8.0\\Plug-ins\\Ooo Echo
   echo.
   pause
   exit /b 1
