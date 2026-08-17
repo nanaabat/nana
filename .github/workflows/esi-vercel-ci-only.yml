@@ -1,0 +1,31 @@
+# One-shot / repeatable: ensure esi-test + esi-main do not Git-auto-deploy (Hobby).
+# vercel.json already sets git.deploymentEnabled=false; this PATCHes project settings too.
+name: Vercel CI-only (disable Git auto-deploy)
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: PATCH esi-test + esi-main
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          TEST_ID: ${{ secrets.VERCEL_PROJECT_ID_ESI_TEST }}
+          MAIN_ID: ${{ secrets.VERCEL_PROJECT_ID_ESI_MAIN }}
+        run: |
+          set -euo pipefail
+          for PROJECT_ID in "$TEST_ID" "$MAIN_ID"; do
+            echo "=== PATCH $PROJECT_ID ==="
+            CODE=$(curl -sS -o /tmp/vercel-patch.json -w "%{http_code}" -X PATCH \
+              -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+              -H "Content-Type: application/json" \
+              -d '{"commandForIgnoringBuildStep":"exit 0"}' \
+              "https://api.vercel.com/v9/projects/${PROJECT_ID}?teamId=${VERCEL_ORG_ID}" || true)
+            echo "HTTP $CODE"
+            cat /tmp/vercel-patch.json || true
+            echo
+          done
+          echo "Also rely on new/esi/vercel.json git.deploymentEnabled=false after next CI deploy."

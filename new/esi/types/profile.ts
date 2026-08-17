@@ -31,6 +31,8 @@ export type ProcessStampDraft = {
     label: string;
     mediaUrl: string;
     mediaKind?: MomentMediaKind;
+    /** Y track index when sparse (defaults to array order). */
+    sortOrder?: number;
   }>;
   /**
    * Type track labels (Y), max 3. When `options` is empty, expand with inherited face media.

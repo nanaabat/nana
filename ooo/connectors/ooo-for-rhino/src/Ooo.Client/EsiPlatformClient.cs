@@ -556,11 +556,12 @@ public static class EsiPlatformClient
     /// <summary>
     /// Persist access + refresh tokens to that host profile. Writes config.json only when
     /// the profile is the active host so esi-test and tryesi never overwrite each other.
+    /// Returns false if disk write failed (caller must not treat refresh as durable).
     /// </summary>
-    public static void PersistTokens(string accessToken, string? refreshToken = null) =>
+    public static bool PersistTokens(string accessToken, string? refreshToken = null) =>
         PersistTokens(accessToken, refreshToken, profileId: null);
 
-    public static void PersistTokens(string accessToken, string? refreshToken, string? profileId)
+    public static bool PersistTokens(string accessToken, string? refreshToken, string? profileId)
     {
         AccessToken = accessToken;
         Exception? last = null;
@@ -611,7 +612,12 @@ public static class EsiPlatformClient
         }
 
         if (last is not null)
+        {
             LastRefreshFailure = "persist_failed";
+            return false;
+        }
+
+        return true;
     }
 
     private static bool TokenExpiresWithin(string jwt, TimeSpan within)
@@ -777,60 +783,112 @@ public static class EsiPlatformClient
                     return false;
                 }
 
-                PersistTokens(body.Token, body.RefreshToken ?? refresh, profileId);
+                if (!PersistTokens(body.Token, body.RefreshToken ?? refresh, profileId))
+                    return false;
                 LastRefreshFailure = null;
                 return true;
             }
 
             var errBody = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
-            var alreadyUsed = errBody.IndexOf("Already Used", StringComparison.OrdinalIgnoreCase) >= 0
+            var errCode = TryParseRefreshErrorCode(errBody);
+            var alreadyUsed = string.Equals(errCode, "refresh_token_already_used", StringComparison.OrdinalIgnoreCase)
+                              || errBody.IndexOf("already_used", StringComparison.OrdinalIgnoreCase) >= 0
+                              || errBody.IndexOf("Already Used", StringComparison.OrdinalIgnoreCase) >= 0
                               || errBody.IndexOf("Invalid Refresh Token", StringComparison.OrdinalIgnoreCase) >= 0;
 
             if (alreadyUsed)
             {
-                await Task.Delay(250, ct).ConfigureAwait(false);
-                var again = TryLoadProfileFile(profileId) ?? TryLoadConfig();
-                var newAccess = string.IsNullOrWhiteSpace(again?.AccessToken)
-                    ? null
-                    : again!.AccessToken!.Trim();
-                var newRefresh = string.IsNullOrWhiteSpace(again?.RefreshToken)
-                    ? null
-                    : again!.RefreshToken!.Trim();
-                if (!string.IsNullOrWhiteSpace(newAccess)
-                    && !string.Equals(newAccess, accessOnDisk, StringComparison.Ordinal)
-                    && !TokenExpiresWithin(newAccess, TimeSpan.FromMinutes(2)))
+                // Another Echo host may have won the rotation. Prefer disk, then ledger
+                // via the same predecessor token, then a newer refresh on disk.
+                for (var recover = 0; recover < 4; recover++)
                 {
-                    AccessToken = newAccess;
-                    LastRefreshFailure = null;
-                    return true;
-                }
-
-                if (!string.IsNullOrWhiteSpace(newRefresh)
-                    && !string.Equals(newRefresh, refresh, StringComparison.Ordinal))
-                {
-                    using var http2 = new HttpClient { BaseAddress = new Uri(appUrl.TrimEnd('/') + "/") };
-                    var resp2 = await http2
-                        .PostAsJsonAsync(
-                            "api/desktop/auth/refresh",
-                            new { refresh_token = newRefresh },
-                            JsonOptions,
-                            ct)
-                        .ConfigureAwait(false);
-                    if (resp2.IsSuccessStatusCode)
+                    await Task.Delay(200 * (recover + 1), ct).ConfigureAwait(false);
+                    var again = TryLoadProfileFile(profileId) ?? TryLoadConfig();
+                    var newAccess = string.IsNullOrWhiteSpace(again?.AccessToken)
+                        ? null
+                        : again!.AccessToken!.Trim();
+                    var newRefresh = string.IsNullOrWhiteSpace(again?.RefreshToken)
+                        ? null
+                        : again!.RefreshToken!.Trim();
+                    if (!string.IsNullOrWhiteSpace(newAccess)
+                        && !string.Equals(newAccess, accessOnDisk, StringComparison.Ordinal)
+                        && !TokenExpiresWithin(newAccess, TimeSpan.FromMinutes(2)))
                     {
-                        var body2 = await resp2.Content
-                            .ReadFromJsonAsync<RefreshResponse>(JsonOptions, ct)
+                        AccessToken = newAccess;
+                        LastRefreshFailure = null;
+                        return true;
+                    }
+
+                    // Same predecessor: server reuse ledger returns the successor pair.
+                    using (var httpLedger = new HttpClient
+                           {
+                               BaseAddress = new Uri(appUrl.TrimEnd('/') + "/"),
+                               Timeout = TimeSpan.FromSeconds(15),
+                           })
+                    {
+                        var ledgerResp = await httpLedger
+                            .PostAsJsonAsync(
+                                "api/desktop/auth/refresh",
+                                new { refresh_token = refresh },
+                                JsonOptions,
+                                ct)
                             .ConfigureAwait(false);
-                        if (body2?.Token is not null && !string.IsNullOrWhiteSpace(body2.Token))
+                        if (ledgerResp.IsSuccessStatusCode)
                         {
-                            PersistTokens(body2.Token, body2.RefreshToken ?? newRefresh, profileId);
-                            LastRefreshFailure = null;
-                            return true;
+                            var ledgerBody = await ledgerResp.Content
+                                .ReadFromJsonAsync<RefreshResponse>(JsonOptions, ct)
+                                .ConfigureAwait(false);
+                            if (ledgerBody?.Token is not null
+                                && !string.IsNullOrWhiteSpace(ledgerBody.Token)
+                                && PersistTokens(
+                                    ledgerBody.Token,
+                                    ledgerBody.RefreshToken ?? refresh,
+                                    profileId))
+                            {
+                                LastRefreshFailure = null;
+                                return true;
+                            }
+                        }
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(newRefresh)
+                        && !string.Equals(newRefresh, refresh, StringComparison.Ordinal))
+                    {
+                        using var http2 = new HttpClient
+                        {
+                            BaseAddress = new Uri(appUrl.TrimEnd('/') + "/"),
+                            Timeout = TimeSpan.FromSeconds(15),
+                        };
+                        var resp2 = await http2
+                            .PostAsJsonAsync(
+                                "api/desktop/auth/refresh",
+                                new { refresh_token = newRefresh },
+                                JsonOptions,
+                                ct)
+                            .ConfigureAwait(false);
+                        if (resp2.IsSuccessStatusCode)
+                        {
+                            var body2 = await resp2.Content
+                                .ReadFromJsonAsync<RefreshResponse>(JsonOptions, ct)
+                                .ConfigureAwait(false);
+                            if (body2?.Token is not null
+                                && !string.IsNullOrWhiteSpace(body2.Token)
+                                && PersistTokens(body2.Token, body2.RefreshToken ?? newRefresh, profileId))
+                            {
+                                LastRefreshFailure = null;
+                                return true;
+                            }
                         }
                     }
                 }
 
                 LastRefreshFailure = "refresh_token_already_used";
+                return false;
+            }
+
+            if (string.Equals(errCode, "refresh_failed", StringComparison.OrdinalIgnoreCase))
+            {
+                LastRefreshFailure = "refresh_failed";
                 return false;
             }
 
@@ -896,6 +954,29 @@ public static class EsiPlatformClient
 
         [JsonPropertyName("refresh_token")]
         public string? RefreshToken { get; set; }
+    }
+
+    private sealed class RefreshErrorResponse
+    {
+        [JsonPropertyName("error")]
+        public string? Error { get; set; }
+
+        [JsonPropertyName("code")]
+        public string? Code { get; set; }
+    }
+
+    private static string? TryParseRefreshErrorCode(string? errBody)
+    {
+        if (string.IsNullOrWhiteSpace(errBody)) return null;
+        try
+        {
+            var parsed = JsonSerializer.Deserialize<RefreshErrorResponse>(errBody, JsonOptions);
+            return string.IsNullOrWhiteSpace(parsed?.Code) ? null : parsed!.Code!.Trim();
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     public sealed class VaultLinkResponse
@@ -2312,7 +2393,7 @@ public static class EsiPlatformClient
             {
                 Ok = false,
                 Message =
-                    "Esi sign-in required — open Esi → Echo to download Echo Setup and authorize this PC, "
+                    "Esi sign-in required. Open Esi -> Echo to download Echo Setup and authorize this PC, "
                     + $"or save config to {ConfigFilePath()}",
             };
         }
@@ -2378,11 +2459,14 @@ public static class EsiPlatformClient
             if (sessionResult.StatusCode == System.Net.HttpStatusCode.Unauthorized)
             {
                 var echoUrl = appUrl.TrimEnd('/') + "/echo";
-                var transient = LastRefreshFailure is "refresh_network"
+                var failure = LastRefreshFailure ?? "";
+                var transient = failure is "refresh_network"
                     or "refresh_lock_timeout"
                     or "refresh_timeout"
-                    or "persist_failed";
-                var msg = LastRefreshFailure switch
+                    or "persist_failed"
+                    or "refresh_empty_token"
+                    || failure.StartsWith("refresh_http_", StringComparison.Ordinal);
+                var msg = failure switch
                 {
                     "missing_refresh_token" =>
                         "Esi auth missing refreshToken in ~/.esi/config.json. "
@@ -2392,14 +2476,24 @@ public static class EsiPlatformClient
                         "Esi signed in but could not save keys to ~/.esi. Retry OooConnect. Echo Setup only if it keeps failing.",
                     "refresh_token_already_used" =>
                         "Esi refresh token was already used (another Esi client rotated it). "
-                        + "Open Esi -> Echo, download Echo Setup once, and double-click it ("
+                        + "Retry OooConnect once. If it still fails, open Esi -> Echo, download Echo Setup once ("
                         + echoUrl + "). Then OooConnect resumes History on this .3dm.",
                     "refresh_lock_timeout" =>
                         "Esi sign-in was busy (another Echo app refreshing). Retry OooConnect - no Setup needed.",
                     "refresh_timeout" or "refresh_network" =>
                         "Could not renew Esi sign-in briefly. Retry OooConnect - no Echo Setup needed.",
+                    "refresh_empty_token" =>
+                        "Esi renew returned an empty token. Retry OooConnect - no Echo Setup needed unless it keeps failing.",
+                    "refresh_failed" =>
+                        "Esi could not renew this PC's sign-in (refresh rejected). "
+                        + "Open Esi -> Echo, download Echo Setup while signed in, and double-click it ("
+                        + echoUrl + "). Geometry stays; OooConnect resumes History after re-auth.",
+                    _ when failure.StartsWith("refresh_http_", StringComparison.Ordinal) =>
+                        "Could not renew Esi sign-in (" + failure + "). Retry OooConnect. "
+                        + "Echo Setup only if retries keep failing (" + echoUrl + ").",
                     _ =>
-                        "Esi session expired. Open Esi -> Echo, download Echo Setup again, and double-click it ("
+                        "Esi session expired. Retry OooConnect first (silent renew). "
+                        + "Only if that fails: open Esi -> Echo, download Echo Setup again ("
                         + echoUrl + "). Geometry stays; OooConnect resumes History after re-auth.",
                 };
                 return new ConnectGateResult

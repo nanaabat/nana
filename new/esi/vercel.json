@@ -1,5 +1,8 @@
 {
   "installCommand": "npm ci && npm install --no-save @tailwindcss/oxide-linux-x64-gnu@4.2.1",
+  "git": {
+    "deploymentEnabled": false
+  },
   "crons": [
     {
       "path": "/api/cron/issue-prompts",

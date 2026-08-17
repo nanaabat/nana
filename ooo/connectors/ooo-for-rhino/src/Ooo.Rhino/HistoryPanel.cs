@@ -775,8 +775,17 @@ public partial class HistoryPanel : Panel, IPanel
 
         HistoryPanelHost.Register(this);
 
-        RefreshHistory();
+        // OpenPanel constructs this on the command thread. Paint local chrome first;
+        // Esi session / vault list load on Idle + background (GetLinkedVaultChoices).
+        _status.Text = "Not connected — run OooConnect";
+        RhinoApp.Idle += OnFirstHistoryPaint;
 
+    }
+
+    private void OnFirstHistoryPaint(object? sender, EventArgs e)
+    {
+        RhinoApp.Idle -= OnFirstHistoryPaint;
+        RefreshHistory();
     }
 
     /// <summary>
@@ -4658,6 +4667,9 @@ internal static class HistoryPanelHost
 
         RefreshAllNow();
     }
+
+    /// <summary>Immediate History reload for session tests (not for EndCommand).</summary>
+    public static void RefreshNowForSessionTest() => RefreshAllNow();
 
     /// <summary>
     /// After journal flush: defer remote History reload so Move/Extrude never block on

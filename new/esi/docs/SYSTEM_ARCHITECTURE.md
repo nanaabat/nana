@@ -65,6 +65,8 @@ flowchart LR
 
 **Promote moves the build; rings move the audience.** Both follow the same host stages — rings are not a skip path around esi-test.
 
+Developer playbook (own one feature end-to-end, industry-style): [`FEATURE_SHIPPING.md`](FEATURE_SHIPPING.md).
+
 ### Ops To-do station
 
 Admin → Operations → To-do station aggregates:

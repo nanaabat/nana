@@ -4,9 +4,9 @@
 ## What you need locally
 
 - Git remote with **`staging`** branch.
-- **Vercel** project **`esi-test`** connected to this repo, **Production branch = `staging`**.
+- **Vercel** project **`esi-test`** on team **esi-57eb**. Production deploys are **CI-only** (`esi-web-deploy-test.yml`); `vercel.json` sets `git.deploymentEnabled: false` so Git pushes do not double-burn Hobby.
 - Env vars on **esi-test** (see `docs/esi-environments-test-vs-main.md`), especially  
-  `NEXT_PUBLIC_APP_URL=https://esi-test.vercel.app`.
+  `NEXT_PUBLIC_APP_URL=https://m7k9n2.tryesi.com` (or esi-test.vercel.app).
 
 ## 1. Web (Next.js) shows on esi-test after deploy
 
@@ -21,7 +21,7 @@ git pull origin staging
 git push origin staging
 ```
 
-GitHub Actions **`esi-web-deploy-test.yml`** (and/or Vercel Git if enabled) deploys **`esi-test`** to **`https://esi-test.vercel.app`** / **m7k9n2** when `staging` updates.
+GitHub Actions **`esi-web-deploy-test.yml`** is the **only** Production deployer for **esi-test** → **m7k9n2** / esi-test.vercel.app when `staging` updates.
 
 ## 2. Desktop (Windows) version + CI artifacts
 

@@ -83,6 +83,16 @@ export const env = {
   /** Comma-separated admin emails for beta metrics API. */
   ESI_ADMIN_EMAILS: getEnv("ESI_ADMIN_EMAILS"),
   /**
+   * Comma-separated emails allowed to Feature-promote a flag ring to `public`.
+   * Distinct from ESI_ADMIN_EMAILS / Products admins (earlier rings). Empty = nobody.
+   */
+  ESI_FEATURE_RELEASE_OWNERS: getEnv("ESI_FEATURE_RELEASE_OWNERS"),
+  /**
+   * ISO timestamp of the last successful GitHub Promote to tryesi.com.
+   * Used as evidence before Feature-promote to `public` (alt: release_promote_events table).
+   */
+  ESI_LAST_TRYESI_PROMOTE_AT: getEnv("ESI_LAST_TRYESI_PROMOTE_AT"),
+  /**
    * Comma-separated invite codes that grant beta access without Stripe (owner / QA testing).
    * Example: ESI-PILOT-TEST
    */
