@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { ESI_II1_BRAND_PATHS } from "./lib/config/public-hosts";
 
 const nextConfig: NextConfig = {
   /** Bundle Echo plugin files for /api/rhino/download on Vercel serverless. */
@@ -114,6 +115,10 @@ const nextConfig: NextConfig = {
     return [
       { source: "/demo", destination: "/explore" },
       { source: "/demo/:path*", destination: "/explore" },
+      ...ESI_II1_BRAND_PATHS.map((source) => ({
+        source,
+        destination: "/explore",
+      })),
       { source: "/@nana-studio", destination: "/demo/profile" },
       { source: "/@:handle", destination: "/u/:handle" },
     ];
