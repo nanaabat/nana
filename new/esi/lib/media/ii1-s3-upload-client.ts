@@ -3,6 +3,7 @@
 import { apiErrorMessage, readJsonResponse } from "@/lib/api/read-json-response";
 import { validateIi1ProcessFile } from "@/lib/media/ii1-process-media";
 import { parseIi1PresignResponse } from "@/lib/media/ii1-s3-presign-parse";
+import { usableIi1S3MediaRef } from "@/lib/media/ii1-s3-media-ref";
 
 export type Ii1UploadedMediaRef = {
   mode: "ref";
@@ -92,7 +93,7 @@ export async function uploadIi1ProcessMedia(file: File, momentId?: string): Prom
     }
 
     let parsed = parseIi1PresignResponse(presignData);
-    if (!parsed.signedUrl || !parsed.mediaRef) {
+    if (!parsed.signedUrl) {
       const retryRes = await requestPresign(file, validation.mime, momentId);
       const retryData = await readJsonResponse(retryRes);
       if (retryRes.status === 503) {
@@ -108,8 +109,8 @@ export async function uploadIi1ProcessMedia(file: File, momentId?: string): Prom
       typeof presignData.content_type === "string" && presignData.content_type.trim()
         ? presignData.content_type
         : validation.mime;
-    if (!parsed.signedUrl || !parsed.mediaRef) {
-      throw new Error("Could not open an upload slot. Try Post again.");
+    if (!parsed.signedUrl) {
+      return { mode: "file", file, mediaKind: validation.kind === "video" ? "video" : "photo" };
     }
 
     const put = await fetch(parsed.signedUrl, {
@@ -121,9 +122,14 @@ export async function uploadIi1ProcessMedia(file: File, momentId?: string): Prom
       throw new Error(`Upload failed for ${file.name} (${put.status})`);
     }
 
+    const mediaRef = usableIi1S3MediaRef(parsed.mediaRef) || usableIi1S3MediaRef(parsed.signedUrl);
+    if (!mediaRef) {
+      return { mode: "file", file, mediaKind: validation.kind === "video" ? "video" : "photo" };
+    }
+
     return {
       mode: "ref",
-      mediaRef: parsed.mediaRef,
+      mediaRef,
       mediaKind: validation.kind === "video" ? "video" : "photo",
     };
   });
