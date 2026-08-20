@@ -92,9 +92,8 @@ export function Ii1SocialGraph({
 
   function openPrivateCount(kind: "friends" | "haters" | "lovers") {
     setPanel("private");
-    setMsg(
-      `${kind[0]!.toUpperCase()}${kind.slice(1)} are private. Only the count is visible.`,
-    );
+    const label = `${kind[0]!.toUpperCase()}${kind.slice(1)}`;
+    setMsg(`${label} is private.`);
   }
 
   async function setEdge(edgeType: SocialStanceType, on: boolean) {
@@ -156,32 +155,34 @@ export function Ii1SocialGraph({
       </div>
 
       {!isOwner && canRelate ? (
-        <div className="ii1-social__actions" aria-label="Your stance">
-          <button
-            type="button"
-            className={`ii1-profile__btn${stance === "friend" ? " is-on" : ""}`}
-            disabled={busy != null}
-            onClick={() => void setEdge("friend", stance !== "friend")}
-          >
-            Friend
-          </button>
-          <button
-            type="button"
-            className={`ii1-profile__btn${stance === "lover" ? " is-on" : ""}`}
-            disabled={busy != null}
-            onClick={() => void setEdge("lover", stance !== "lover")}
-          >
-            Lover
-          </button>
-          <button
-            type="button"
-            className={`ii1-profile__btn${stance === "hater" ? " is-on" : ""}`}
-            disabled={busy != null}
-            onClick={() => void setEdge("hater", stance !== "hater")}
-          >
-            Hater
-          </button>
-        </div>
+        <>
+          <div className="ii1-social__actions" aria-label="Your stance">
+            <button
+              type="button"
+              className={`ii1-profile__btn${stance === "friend" ? " is-on" : ""}`}
+              disabled={busy != null}
+              onClick={() => void setEdge("friend", stance !== "friend")}
+            >
+              Friend
+            </button>
+            <button
+              type="button"
+              className={`ii1-profile__btn${stance === "lover" ? " is-on" : ""}`}
+              disabled={busy != null}
+              onClick={() => void setEdge("lover", stance !== "lover")}
+            >
+              Lover
+            </button>
+            <button
+              type="button"
+              className={`ii1-profile__btn${stance === "hater" ? " is-on" : ""}`}
+              disabled={busy != null}
+              onClick={() => void setEdge("hater", stance !== "hater")}
+            >
+              Hater
+            </button>
+          </div>
+        </>
       ) : null}
 
       {panel === "followers" ? (

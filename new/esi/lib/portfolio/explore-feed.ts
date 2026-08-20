@@ -5,6 +5,8 @@ export type ExploreFeedAuthor = {
   handle: string;
   displayName: string;
   avatarUrl?: string;
+  /** Author auth user id (For You taste / less-like-this signals). */
+  userId?: string;
 };
 
 export type ExploreFeedLens = "counterview" | "devoted" | "circle" | null;
@@ -29,6 +31,8 @@ export type ExploreFeedItem = ProfileMoment & {
   processContinued?: boolean;
   /** Viewer may append process steps on this moment. */
   canAddProcess?: boolean;
+  assignedLane?: number | null;
+  viewerForkProjectId?: string;
 };
 
 export type PortfolioFeedMoment = ProfileMoment & {
@@ -48,4 +52,6 @@ export type PortfolioFeedMoment = ProfileMoment & {
   processContinued?: boolean;
   /** Viewer may append process steps on this moment. */
   canAddProcess?: boolean;
+  assignedLane?: number | null;
+  viewerForkProjectId?: string;
 };
