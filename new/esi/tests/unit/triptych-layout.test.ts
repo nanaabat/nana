@@ -64,15 +64,19 @@ describe("triptych layout", () => {
     expect(pickTriptychClass(1, "landscape")).toBe("one");
   });
 
-  it("stacks landscape bands in portrait and story, splits portrait columns in landscape", () => {
+  it("stacks tall frames and splits wide frames, including 1:1 and long strips", () => {
     expect(triptychAxisForAspect("portrait")).toBe("stack");
     expect(triptychAxisForAspect("story")).toBe("stack");
+    expect(triptychAxisForAspect("1:1")).toBe("stack");
     expect(triptychAxisForAspect("landscape")).toBe("split");
+    expect(triptychAxisForAspect("2.39:1")).toBe("split");
     expect(pickTriptychClass(1, "portrait")).toBe("one");
     expect(pickTriptychClass(2, "portrait")).toBe("two-stack");
     expect(pickTriptychClass(3, "portrait")).toBe("three-stack");
     expect(pickTriptychClass(2, "landscape")).toBe("two-split");
     expect(pickTriptychClass(3, "landscape")).toBe("three-split");
     expect(pickTriptychClass(3, "story")).toBe("three-stack");
+    expect(pickTriptychClass(2, "1:1")).toBe("two-stack");
+    expect(pickTriptychClass(2, "2.39:1")).toBe("two-split");
   });
 });

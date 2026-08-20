@@ -23,6 +23,7 @@ import {
   II1_BRAND,
   clampProcessStamps,
   filledStepIndicesOnType,
+  ii1AspectIsWide,
   latestFilledStepOnType,
   nextFilledStepOnType,
   primaryProcessFace,
@@ -73,7 +74,7 @@ function feedItemToMoment(item: ExploreFeedItem) {
 }
 
 function mediaFit(aspect: Ii1Post["aspect"]): "cover" | "contain" {
-  if (aspect === "landscape") return "contain";
+  if (ii1AspectIsWide(aspect)) return "contain";
   return "cover";
 }
 

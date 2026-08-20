@@ -3,6 +3,7 @@ import { resolveMomentMediaRef } from "@/lib/media/moment-media-ref";
 import {
   II1_PROCESS_MAX_TYPES,
   clampProcessStamps,
+  normalizeIi1Aspect,
   type Ii1Aspect,
   type Ii1MediaKind,
   type Ii1MediaStep,
@@ -56,8 +57,8 @@ function stamp(
   return { id, label: label ?? face.label, face, options: withFace };
 }
 
-function inferAspect(_moment: PortfolioFeedMoment): Ii1Aspect {
-  return "portrait";
+function inferAspect(moment: PortfolioFeedMoment): Ii1Aspect {
+  return normalizeIi1Aspect(moment.aspect);
 }
 
 function inferMediaKind(moment: PortfolioFeedMoment): Ii1MediaKind {

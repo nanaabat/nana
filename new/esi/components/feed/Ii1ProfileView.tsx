@@ -36,7 +36,7 @@ import { parseIi1PostHash, syncIi1PostHash } from "@/lib/social/ii1-post-hash";
 import type { SocialCounts, SocialStanceType } from "@/lib/social/relationship-types";
 import type { PrivateProfile, ProfileMoment, PublicProfile, PublicPulseSummary } from "@/types/profile";
 
-type Tab = "feed" | "process" | "saved" | "messages";
+type Tab = "feed" | "process" | "tagged" | "saved" | "messages";
 
 const MONTHS = ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun"];
 
@@ -44,6 +44,7 @@ export type Ii1ProfileViewProps = {
   profile?: PublicProfile;
   privateProfile?: PrivateProfile;
   moments?: ProfileMoment[];
+  taggedMoments?: ProfileMoment[];
   publicProjects?: PublicProjectSummary[];
   isOwner?: boolean;
   pulse?: PublicPulseSummary | null;
@@ -117,6 +118,7 @@ export function Ii1ProfileView({
   profile: initialProfile,
   privateProfile: initialPrivate,
   moments = [],
+  taggedMoments = [],
   publicProjects = [],
   isOwner = false,
   pulse = null,
@@ -291,11 +293,17 @@ export function Ii1ProfileView({
     }
     const asFeed: PortfolioFeedMoment[] = feedMoments.map((m) => ({
       ...m,
-      author: {
-        handle: profile.handle,
-        displayName: profile.displayName,
-        avatarUrl: profile.avatarUrl,
-      },
+      author: m.author?.handle
+        ? {
+            handle: m.author.handle,
+            displayName: m.author.displayName || m.author.handle,
+            avatarUrl: m.author.avatarUrl,
+          }
+        : {
+            handle: profile.handle,
+            displayName: profile.displayName,
+            avatarUrl: profile.avatarUrl,
+          },
       viewerRelation: isOwner ? "none" : viewerRelation,
     }));
     return momentsToIi1Posts(asFeed, { includeDemoWhenEmpty: false, prependDemo: false }).map(
@@ -323,6 +331,25 @@ export function Ii1ProfileView({
     // Process tab is boards / BTS — never fall back to the full posts grid.
     return filtered;
   }, [demo, posts, moments, showProcessTab]);
+
+  const taggedPosts = useMemo(() => {
+    if (demo || taggedMoments.length === 0) return [];
+    const asFeed: PortfolioFeedMoment[] = taggedMoments.map((m) => ({
+      ...m,
+      author: m.author?.handle
+        ? {
+            handle: m.author.handle,
+            displayName: m.author.displayName || m.author.handle,
+            avatarUrl: m.author.avatarUrl,
+          }
+        : {
+            handle: profile.handle,
+            displayName: profile.displayName,
+            avatarUrl: profile.avatarUrl,
+          },
+    }));
+    return momentsToIi1Posts(asFeed, { includeDemoWhenEmpty: false, prependDemo: false });
+  }, [demo, taggedMoments, profile]);
 
   useEffect(() => {
     if (tab === "saved" && !showOwnerPrivateTabs) setTab("feed");
@@ -803,7 +830,7 @@ export function Ii1ProfileView({
     </button>
   ) : null;
 
-  const tabItems: Array<[Tab, string]> = [["feed", "Posts"]];
+  const tabItems: Array<[Tab, string]> = [["feed", "Posts"], ["tagged", "Tagged"]];
   if (showProcessTab) tabItems.push(["process", "Process"]);
   if (showOwnerPrivateTabs) {
     tabItems.push(["saved", "Saved"], ["messages", "Messages"]);
@@ -832,7 +859,7 @@ export function Ii1ProfileView({
   const stream = (
     <div
       className={
-        tab === "feed"
+        tab === "feed" || tab === "tagged"
           ? "ii1-profile__grid-wrap"
           : isSide
             ? "ii1-profile__ig"
@@ -852,6 +879,14 @@ export function Ii1ProfileView({
             }
           />
         </>
+      ) : null}
+
+      {tab === "tagged" ? (
+        <Ii1PostGrid
+          posts={taggedPosts}
+          onOpen={openPostFromGrid}
+          empty={<p className="ii1-profile__empty">No tagged posts yet.</p>}
+        />
       ) : null}
 
       {tab === "process" && showProcessTab ? (
