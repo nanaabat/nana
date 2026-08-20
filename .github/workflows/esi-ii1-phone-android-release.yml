@@ -31,7 +31,8 @@ jobs:
     name: Build and publish II.I Phone APK
     runs-on: ubuntu-latest
     env:
-      ESI_II1_PHONE_ORIGIN: ${{ inputs.origin }}
+      ESI_II1_PHONE_ORIGIN: ${{ inputs.origin || 'https://m7k9n2.tryesi.com' }}
+      TAG: ${{ inputs.tag || 'ii1-phone-test' }}
 
     steps:
       - name: Checkout
@@ -74,9 +75,9 @@ jobs:
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
+          TAG="${TAG:-ii1-phone-test}"
           apk="new/esi/new/phone/dist/II.I-Phone.apk"
           test -f "$apk"
           if gh release view "$TAG" --repo "${{ github.repository }}"; then
