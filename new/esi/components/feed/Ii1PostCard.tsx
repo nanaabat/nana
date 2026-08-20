@@ -800,6 +800,8 @@ export function Ii1PostCard({
     <article
       ref={articleRef}
       className={`ii1-post ii1-post--${post.aspect} ii1-post--${feedContext}${
+        showMatrixLook ? " ii1-post--triptych-look" : ""
+      }${
         post.viewerRelation && post.viewerRelation !== "none" && post.viewerRelation !== "following"
           ? ` ii1-post--rel-${post.viewerRelation}`
           : ""
@@ -1260,10 +1262,10 @@ export function Ii1PostCard({
           <div className="ii1-add-chooser__panel">
             <p className="ii1-add-chooser__title">
               {addChooser.axis === "y"
-                ? "Add a lane"
+                ? "Add a lane after the last one"
                 : addChooser.axis === "cell"
-                  ? "Fill this cell"
-                  : "Add a moment"}
+                  ? "Fill this empty cell"
+                  : "Add a moment after the last one"}
             </p>
             <p className="ii1-add-chooser__hint">{formatIi1ProcessMediaHint()}</p>
             <div className="ii1-add-chooser__row">
