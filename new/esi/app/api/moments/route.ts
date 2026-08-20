@@ -12,7 +12,7 @@ import {
 } from "@/lib/db/profiles";
 import { parseProcessDrafts, replaceMomentProcessStamps } from "@/lib/db/process-stamps";
 import { bindIi1CadVault, ii1CreateNeedsPaidPlan, requireIi1CadAttachAccess } from "@/lib/ii1/cad-attach";
-import { II1_PROCESS_MAX_TYPES } from "@/lib/morpho/post-formats";
+import { II1_PROCESS_MAX_TYPES, normalizeIi1Aspect } from "@/lib/morpho/post-formats";
 
 export async function GET(request: Request) {
   const user = await getCurrentUser();
@@ -49,6 +49,8 @@ export async function POST(request: Request) {
       String(form.get("createCadVault") ?? "").trim() === "1";
     const mediaObjectPosition = String(form.get("mediaObjectPosition") ?? "50% 50%").trim();
     const feedLayout = String(form.get("feedLayout") ?? "single") === "triptych" ? "triptych" : "single";
+    const aspect = normalizeIi1Aspect(String(form.get("aspect") ?? "portrait"));
+    const cadSheetKey = String(form.get("cad_sheet_key") ?? "").trim();
     const file = form.get("file");
     const fileRef = form.get("file_ref");
     const processRaw = form.get("process");
@@ -126,6 +128,8 @@ export async function POST(request: Request) {
       projectId,
       mediaObjectPosition,
       feedLayout,
+      aspect,
+      cadSheetKey: cadSheetKey || undefined,
     });
 
     try {

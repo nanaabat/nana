@@ -2,8 +2,12 @@ import type { User } from "@supabase/supabase-js";
 import { requireGosWriteAccess } from "@/lib/gos/access";
 import { GOS_CORE_MONTHLY_USD } from "@/lib/constants/gos";
 import { canGosSealVault, getProjectRole } from "@/lib/db/project-access";
+import { getVaultLinkByProjectId } from "@/lib/db/ooo-vault-links";
 import { createProject } from "@/lib/db/projects";
+import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import type { ProjectRole } from "@/lib/db/project-access-types";
+
+export { ii1SheetKeyFromFilename } from "@/lib/ii1/cad-sheet-key";
 
 export const II1_CAD_CHECKOUT_PATH = "/gos/start";
 
@@ -13,6 +17,11 @@ const UUID_RE =
 export type Ii1CadAttachVault = {
   id: string;
   title: string;
+};
+
+export type Ii1CadSheet = {
+  sheetKey: string;
+  filename: string;
 };
 
 export function canWriteIi1CadVault(role: string | undefined): boolean {
@@ -103,4 +112,35 @@ export async function bindIi1CadVault(input: {
     code: "vault_limit",
     message: "Vault limit reached. Attach an existing vault or upgrade.",
   };
+}
+
+/** Distinct CAD sheets (GOS seals) on a vault. Empty when the vault has no sheet yet. */
+export async function listIi1CadSheets(projectId: string): Promise<Ii1CadSheet[]> {
+  const id = String(projectId || "").trim();
+  if (!UUID_RE.test(id)) return [];
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [];
+
+  const vaultIds = new Set<string>([id]);
+  const link = await getVaultLinkByProjectId(id).catch(() => null);
+  if (link?.vault_id) vaultIds.add(link.vault_id);
+
+  const seen = new Map<string, string>();
+  for (const vaultId of vaultIds) {
+    const { data, error } = await admin
+      .from("gos_moments")
+      .select("sheet_key, manifest, created_at")
+      .eq("vault_id", vaultId)
+      .order("created_at", { ascending: false })
+      .limit(80);
+    if (error || !data?.length) continue;
+    for (const row of data) {
+      const key = String((row as { sheet_key?: string }).sheet_key || "").trim();
+      if (!key || seen.has(key)) continue;
+      const manifest = (row as { manifest?: { original_filename?: string } }).manifest;
+      const filename = String(manifest?.original_filename || key).trim() || key;
+      seen.set(key, filename);
+    }
+  }
+  return [...seen.entries()].map(([sheetKey, filename]) => ({ sheetKey, filename }));
 }

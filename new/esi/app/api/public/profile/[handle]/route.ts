@@ -3,6 +3,7 @@ import { assertPublicIntakeRateLimit } from "@/lib/api/public-intake-rate-limit"
 import {
   getProfileByHandle,
   listPublicMomentsForUser,
+  listTaggedMomentsForUser,
   listPublicProjectsForUser,
   toProfileApiResponse,
 } from "@/lib/db/profiles";
@@ -40,8 +41,9 @@ export async function GET(request: Request, context: RouteContext) {
       return jsonError(request, 404, { code: "not_found", message: "Profile not found" });
     }
 
-    const [moments, publicProjects, socialCounts] = await Promise.all([
+    const [moments, taggedMoments, publicProjects, socialCounts] = await Promise.all([
       listPublicMomentsForUser(row.user_id),
+      listTaggedMomentsForUser(row.user_id),
       listPublicProjectsForUser(row.user_id),
       getSocialCountsForUser(row.user_id).catch(() => emptySocialCounts()),
     ]);
@@ -54,9 +56,14 @@ export async function GET(request: Request, context: RouteContext) {
       moments as unknown as Array<Record<string, unknown>>,
     );
 
+    const publicTagged = filterPublicMoments(
+      taggedMoments as unknown as Array<Record<string, unknown>>,
+    );
+
     const payload = {
       profile,
       moments: publicMoments,
+      taggedMoments: publicTagged,
       publicProjects,
       socialCounts,
       socialLists: {

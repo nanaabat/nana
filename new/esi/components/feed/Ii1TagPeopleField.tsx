@@ -16,9 +16,18 @@ type Props = {
   onChange: (next: TagDraft[]) => void;
   excludeUserId?: string | null;
   disabled?: boolean;
+  label?: string;
+  placeholder?: string;
 };
 
-export function Ii1TagPeopleField({ value, onChange, excludeUserId = null, disabled = false }: Props) {
+export function Ii1TagPeopleField({
+  value,
+  onChange,
+  excludeUserId = null,
+  disabled = false,
+  label = "Tag people",
+  placeholder,
+}: Props) {
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<Hit[]>([]);
   const [busy, setBusy] = useState(false);
@@ -78,14 +87,17 @@ export function Ii1TagPeopleField({ value, onChange, excludeUserId = null, disab
   return (
     <div className="ii1-tags">
       <label className="ii1-tags__label">
-        Tag people
+        {label}
         <input
           className="ii1-collab-invite__input"
           value={q}
           disabled={disabled || value.length >= II1_TAG_MAX}
           onChange={(e) => setQ(e.target.value)}
-          placeholder={value.length >= II1_TAG_MAX ? `Max ${II1_TAG_MAX}` : "Search @handle"}
-          aria-label="Tag people"
+          placeholder={
+            placeholder ??
+            (value.length >= II1_TAG_MAX ? `Max ${II1_TAG_MAX}` : "Search @handle")
+          }
+          aria-label={label}
           autoCapitalize="none"
           autoCorrect="off"
         />
