@@ -19,7 +19,8 @@ import { onHardNavClick } from "@/lib/nav/hard-navigate";
 import {
   formatIi1ProcessMediaHint,
   II1_PROCESS_MEDIA_ACCEPT,
-  validateIi1LaneMediaBatch,
+  takeIi1LaneFiles,
+  validateIi1ProcessFile,
 } from "@/lib/media/ii1-process-media";
 import { uploadIi1ProcessMedia } from "@/lib/media/ii1-s3-upload-client";
 import { processStampsToIi1 } from "@/lib/morpho/moment-to-ii1";
@@ -625,22 +626,52 @@ export function Ii1PostCard({
     setProcessError(null);
     const alreadyOnLane =
       axis === "y" ? 0 : filledStepIndicesOnType(stamps, fillTarget?.type ?? safeType).length;
-    const batch = validateIi1LaneMediaBatch(
-      files.map((f) => ({ contentType: f.type, byteSize: f.size })),
-      alreadyOnLane,
-    );
-    if (!batch.ok) {
-      setProcessError(batch.message);
+    const valid: File[] = [];
+    let skippedInvalid = 0;
+    let firstInvalid: string | null = null;
+    for (const file of files) {
+      const check = validateIi1ProcessFile({
+        contentType: file.type,
+        byteSize: file.size,
+        filename: file.name,
+      });
+      if (check.ok) valid.push(file);
+      else {
+        skippedInvalid += 1;
+        if (!firstInvalid) firstInvalid = check.message;
+      }
+    }
+    const taken = takeIi1LaneFiles(valid, alreadyOnLane);
+    if (taken.kept.length === 0) {
+      setProcessError(
+        alreadyOnLane >= II1_PROCESS_MAX_STEPS
+          ? `This lane already has ${II1_PROCESS_MAX_STEPS} moments`
+          : firstInvalid || "Pick a photo or video from your library",
+      );
       if (processFileRef.current) processFileRef.current.value = "";
       return;
     }
+    const notes: string[] = [];
+    if (taken.skipped > 0) {
+      notes.push(
+        `Added ${taken.kept.length}. ${taken.skipped} extra ${
+          taken.skipped === 1 ? "file was" : "files were"
+        } past the 20-moment cap.`,
+      );
+    }
+    if (skippedInvalid > 0 && firstInvalid) {
+      notes.push(
+        `${skippedInvalid} ${skippedInvalid === 1 ? "file was" : "files were"} skipped (${firstInvalid}).`,
+      );
+    }
+    if (notes.length > 0) setProcessError(notes.join(" "));
     setContinuingProcess(true);
     try {
       const form = new FormData();
       form.set("axis", axis);
 
       const uploaded = [];
-      for (const file of files) {
+      for (const file of taken.kept) {
         uploaded.push(await uploadIi1ProcessMedia(file, commentTargetId));
       }
       uploaded.forEach((item, i) => {
