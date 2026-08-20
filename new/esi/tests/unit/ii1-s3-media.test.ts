@@ -6,6 +6,7 @@ import {
   ii1MediaS3Configured,
   ii1S3MediaObjectKey,
   isIi1S3MediaRef,
+  usableIi1S3MediaRef,
 } from "@/lib/media/ii1-s3-media";
 import { resolveMomentMediaRef } from "@/lib/media/moment-media-ref";
 
@@ -89,6 +90,16 @@ describe("ii1 s3 media refs", () => {
       "https://esi-ii1.s3.us-east-2.amazonaws.com/user-1/pending-abc/face.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256";
     expect(assertOwnedIi1S3MediaRef("user-1", url)).toBe("user-1/pending-abc/face.jpg");
     expect(assertOwnedIi1S3MediaRef("user-1", `s3m:${url}`)).toBe("user-1/pending-abc/face.jpg");
+  });
+
+  it("does not treat blob URLs as refs", () => {
+    expect(usableIi1S3MediaRef("blob:https://tryesi.com/abc", "user-1")).toBe("");
+  });
+
+  it("strips query strings and recovers the owner folder from a path-style URL", () => {
+    const url =
+      "https://s3.us-east-2.amazonaws.com/esi-ii1/user-1/pending-abc/face.jpg?X-Amz-Credential=AKIA%2F2026";
+    expect(assertOwnedIi1S3MediaRef("user-1", url)).toBe("user-1/pending-abc/face.jpg");
   });
 
   it("accepts a doubled s3m prefix", () => {

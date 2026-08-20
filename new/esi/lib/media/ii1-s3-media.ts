@@ -10,6 +10,7 @@ export {
   isIi1S3MediaRef,
   isPlausibleIi1MediaObjectKey,
   normalizeIi1MediaObjectKey,
+  usableIi1S3MediaRef,
   ii1S3MediaKindFromKey,
 } from "@/lib/media/ii1-s3-media-ref";
 
