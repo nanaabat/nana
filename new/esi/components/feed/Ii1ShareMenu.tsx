@@ -93,7 +93,7 @@ export function Ii1ShareMenu({ handle, postId, caption, mediaUrl, open, onClose 
           text: caption?.slice(0, 120) || permalink,
           url: permalink,
         });
-        setStoryHint("Share sheet opened — pick Instagram if your device offers it");
+        setStoryHint("Share sheet opened. Pick Stories if your device offers it.");
         window.setTimeout(() => {
           setCopied(false);
           setStoryHint(null);
@@ -105,11 +105,7 @@ export function Ii1ShareMenu({ handle, postId, caption, mediaUrl, open, onClose 
     }
 
     window.open(plan.openHref, "_blank", "noopener,noreferrer");
-    setStoryHint(
-      plan.strategy === "mobile_intent"
-        ? "Link copied — paste into your Instagram Story"
-        : "Link copied — paste into your Instagram Story",
-    );
+    setStoryHint("Link copied. Paste it in Stories so people open this process on II.I.");
     window.setTimeout(() => {
       setCopied(false);
       setStoryHint(null);
@@ -144,6 +140,26 @@ export function Ii1ShareMenu({ handle, postId, caption, mediaUrl, open, onClose 
       }
       return;
     }
+    if (channel === "tiktok" || channel === "instagram") {
+      const pasteWhere = channel === "tiktok" ? "TikTok" : "Instagram";
+      try {
+        await navigator.clipboard.writeText(permalink);
+        setCopied(true);
+        setStoryHint(`Link copied. Paste it in ${pasteWhere} so people open this process on II.I.`);
+      } catch {
+        setStoryHint(`Copy the link, then paste it in ${pasteWhere}.`);
+      }
+      window.open(
+        channel === "tiktok" ? "https://www.tiktok.com/" : "https://www.instagram.com/",
+        "_blank",
+        "noopener,noreferrer",
+      );
+      window.setTimeout(() => {
+        setCopied(false);
+        setStoryHint(null);
+      }, 2800);
+      return;
+    }
     const target = targets.find((t) => t.channel === channel);
     if (target?.href) {
       window.open(target.href, "_blank", "noopener,noreferrer");
@@ -175,7 +191,9 @@ export function Ii1ShareMenu({ handle, postId, caption, mediaUrl, open, onClose 
           </p>
         ) : null}
         <p className="ii1-share__fineprint">
-          Instagram Stories cannot be posted directly from the web without Meta&apos;s native SDK.
+          Share one post. The link opens this process on II.I, so people can scrub every moment.
+          Stories, Reels, TikTok, Facebook, Messages, and WhatsApp status cannot be published
+          directly from the web. We copy the link for you to paste.
         </p>
       </div>
     </div>

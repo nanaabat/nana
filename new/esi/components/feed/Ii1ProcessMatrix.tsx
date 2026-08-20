@@ -53,6 +53,11 @@ export type Ii1ProcessMatrixProps = {
    */
   look?: "single" | "matrix";
   /**
+   * `lanes` = one filmstrip per T, even when the stage is look 1.
+   * Defaults to lanes when look is matrix.
+   */
+  stripMode?: "active-lane" | "lanes";
+  /**
    * Declared T count, including empty lanes. Create and collab keep holes in the strip
    * even when some faces are still unfilled.
    */
@@ -86,6 +91,7 @@ export function Ii1ProcessMatrix({
   continuingProcess = false,
   variant = "card",
   look = "single",
+  stripMode,
   laneCount,
   children,
   onSelectStep,
@@ -102,9 +108,10 @@ export function Ii1ProcessMatrix({
   const typeCount = Math.max(1, laneCount ?? processTypeCount(stamps));
   const filledOnType = filledStepIndicesOnType(stamps, typeIndex);
   const matrixLook = look === "matrix";
-  const showY = stamps.length > 0 && !matrixLook;
+  const laneStrips = stripMode === "lanes" || (stripMode == null && matrixLook);
+  const showY = stamps.length > 0 && !matrixLook && !laneStrips;
   const showXBar = stamps.length > 0;
-  const canPlay = matrixLook ? stamps.length > 1 : filledOnType.length > 1;
+  const canPlay = laneStrips || matrixLook ? stamps.length > 1 : filledOnType.length > 1;
   const useDots = !matrixLook && stamps.length > 12;
 
   useEffect(() => {
@@ -147,7 +154,7 @@ export function Ii1ProcessMatrix({
     <section
       className={`ii1-process ii1-process--quiet ii1-process--nameless ii1-process--${variant}${
         children ? " ii1-process--with-media" : ""
-      }${matrixLook ? " ii1-process--st-matrix" : ""}`}
+      }${matrixLook ? " ii1-process--st-matrix" : ""}${laneStrips ? " ii1-process--lane-strips" : ""}`}
       aria-label="Process navigator"
       tabIndex={0}
       onKeyDown={onBoardKeyDown}
@@ -233,7 +240,7 @@ export function Ii1ProcessMatrix({
               </button>
             ) : null}
 
-            {matrixLook ? (
+            {laneStrips ? (
               <div
                 ref={xStackRef}
                 className="ii1-process__strips"
@@ -335,7 +342,7 @@ export function Ii1ProcessMatrix({
             </div>
             )}
 
-            {matrixLook && canAddProcess && onAddType ? (
+            {laneStrips && canAddProcess && onAddType ? (
               <button
                 type="button"
                 className="ii1-process__axis-add ii1-process__axis-add--y"
