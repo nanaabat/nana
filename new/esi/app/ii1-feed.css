@@ -1132,7 +1132,39 @@
 }
 
 .ii1-process--st-matrix .ii1-process__x-row {
-  align-items: stretch;
+  align-items: center;
+}
+
+.ii1-process__strips {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow-x: auto;
+  overflow-y: visible;
+  padding: 0 0 0.35rem;
+  scrollbar-width: auto;
+  scrollbar-gutter: stable;
+  scrollbar-color: color-mix(in srgb, var(--esi-text, var(--ii1-text)) 45%, transparent)
+    color-mix(in srgb, var(--esi-text, var(--ii1-text)) 10%, transparent);
+}
+
+.ii1-process__strips::-webkit-scrollbar {
+  height: 10px;
+  display: block;
+}
+
+.ii1-process__strips::-webkit-scrollbar-thumb {
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--esi-text, var(--ii1-text)) 40%, transparent);
+}
+
+.ii1-process__strips .ii1-process__x-stack {
+  overflow: visible;
+  flex: 0 0 auto;
+  width: max-content;
+  padding-bottom: 0;
 }
 
 .ii1-process__st-wrap {
@@ -1448,6 +1480,11 @@
   opacity: 1;
   border-color: var(--esi-accent, var(--ii1-accent));
   transform: translateY(-1px);
+}
+
+.ii1-process__x-cell.is-col-on:not(.is-active) {
+  opacity: 0.95;
+  border-color: color-mix(in srgb, var(--esi-text, var(--ii1-text)) 55%, transparent);
 }
 
 .ii1-process__dot.is-active {
@@ -6577,12 +6614,14 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 
 .ii1-post-sheet .ii1-process__st,
 .ii1-post-sheet .ii1-process__x-stack,
+.ii1-post-sheet .ii1-process__strips,
 .ii1-post-sheet .ii1-create__s-stack {
   scrollbar-width: auto;
 }
 
 .ii1-post-sheet .ii1-process__st::-webkit-scrollbar,
-.ii1-post-sheet .ii1-process__x-stack::-webkit-scrollbar {
+.ii1-post-sheet .ii1-process__x-stack::-webkit-scrollbar,
+.ii1-post-sheet .ii1-process__strips::-webkit-scrollbar {
   display: block;
   height: 10px;
 }
