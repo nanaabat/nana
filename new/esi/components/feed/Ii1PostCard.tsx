@@ -1208,6 +1208,18 @@ export function Ii1PostCard({
         </p>
       ) : null}
 
+      {post.projectId && !post.id.startsWith("ii1-demo-") ? (
+        <p className="ii1-post__cad">
+          <Link
+            href={`/projects/${encodeURIComponent(post.projectId)}#chronicle`}
+            className="ii1-post__cad-link"
+          >
+            CAD attached
+          </Link>
+          {post.projectTitle ? ` · ${post.projectTitle}` : ""}
+        </p>
+      ) : null}
+
       {taggedPeople.length > 0 ? (
         <p className="ii1-post__with">
           with{" "}

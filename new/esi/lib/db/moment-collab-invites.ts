@@ -248,18 +248,23 @@ export async function acceptMomentCollabInviteWithRemake(input: {
   const inviterHandle = inviterProfile?.handle ? String(inviterProfile.handle) : "creator";
 
   const { createProfileMoment } = await import("@/lib/db/profiles");
+  const { requireIi1CadAttachAccess } = await import("@/lib/ii1/cad-attach");
   const sourceCaption = String(source.caption ?? "").trim();
   const remakeCaption = `Remake of @${inviterHandle}${sourceCaption ? ` · ${sourceCaption}` : ""}`.slice(
     0,
     480,
   );
 
+  const sourceKind = (source.kind as "media" | "project" | "live" | "behind") ?? "media";
+  const sourceProjectId = source.project_id != null ? String(source.project_id) : undefined;
+  const paid = await requireIi1CadAttachAccess({ userId: input.inviteeUserId });
+  const remakePaid = paid.ok;
   const remake = await createProfileMoment({
     userId: input.inviteeUserId,
-    kind: (source.kind as "media" | "project" | "live" | "behind") ?? "media",
+    kind: remakePaid ? sourceKind : "media",
     visibility: "public",
     caption: remakeCaption,
-    projectId: source.project_id != null ? String(source.project_id) : undefined,
+    projectId: remakePaid ? sourceProjectId : undefined,
     mediaUrl: source.media_url != null ? String(source.media_url) : undefined,
     mediaKind:
       source.media_kind === "video"

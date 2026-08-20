@@ -531,6 +531,24 @@
   text-decoration: underline;
 }
 
+.ii1-post__cad {
+  margin: 0;
+  padding: 0 0.95rem 0.55rem;
+  font-size: 0.78rem;
+  color: var(--ii1-muted);
+}
+
+.ii1-post__cad-link {
+  color: var(--ii1-text);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.ii1-post__cad-link:hover,
+.ii1-post__cad-link:focus-visible {
+  text-decoration: underline;
+}
+
 .ii1-post__delete {
   margin-top: 0.5rem;
   border: none;
@@ -4487,6 +4505,12 @@ a.ii1-follow-btn--inline {
   border-color: var(--ii1-accent);
 }
 
+.ii1-create__chip:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  color: var(--ii1-muted);
+}
+
 .ii1-create__chip.is-active span {
   color: #444;
 }
@@ -4510,7 +4534,8 @@ a.ii1-follow-btn--inline {
   display: block;
 }
 
-.ii1-create__field textarea {
+.ii1-create__field textarea,
+.ii1-create__field select {
   font: inherit;
   font-size: 0.92rem;
   letter-spacing: normal;
@@ -4520,8 +4545,16 @@ a.ii1-follow-btn--inline {
   border: 1px solid var(--ii1-border);
   border-radius: 0.65rem;
   padding: 0.75rem 0.85rem;
-  resize: vertical;
   outline: none;
+}
+
+.ii1-create__field textarea {
+  resize: vertical;
+}
+
+.ii1-create__cad-upgrade {
+  color: var(--ii1-text);
+  font-weight: 650;
 }
 
 .ii1-create__process {
@@ -6249,6 +6282,16 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   font-size: 0.88rem;
   line-height: 1.4;
   color: var(--ii1-on-media);
+}
+
+.ii1-immersive__cad {
+  margin: 0.35rem 0 0;
+  font-size: 0.78rem;
+}
+
+.ii1-immersive__cad a {
+  color: var(--ii1-on-media);
+  font-weight: 650;
 }
 
 .ii1-immersive__rail {

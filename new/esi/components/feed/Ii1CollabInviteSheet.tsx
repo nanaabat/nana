@@ -9,7 +9,7 @@ type Props = {
   typeCount?: number;
 };
 
-export function Ii1CollabInviteSheet({ open, onClose, momentId, typeCount = 1 }: Props) {
+export function Ii1CollabInviteSheet({ open, onClose, momentId }: Props) {
   const laneName = useId();
   const [handle, setHandle] = useState("");
   const [lane, setLane] = useState<1 | 2>(1);
@@ -21,14 +21,12 @@ export function Ii1CollabInviteSheet({ open, onClose, momentId, typeCount = 1 }:
     if (!open) return;
     setHandle("");
     setLane(1);
-    setMode(typeCount < 3 ? "lane" : "remake");
+    setMode("lane");
     setBusy(false);
     setMsg(null);
-  }, [open, momentId, typeCount]);
+  }, [open, momentId]);
 
   if (!open) return null;
-
-  const canLane = typeCount < 3;
 
   async function send() {
     const inviteeHandle = handle.trim().replace(/^@/, "");
@@ -83,14 +81,13 @@ export function Ii1CollabInviteSheet({ open, onClose, momentId, typeCount = 1 }:
           </button>
         </header>
         <p className="ii1-invite-sheet__lede">
-          Lane collab lets a friend fill T2 or T3. Remake gives them their own copy. This is not a
-          fourth lane.
+          Lane collab lets a friend own T2 or T3 on this post. They accept from Explore, then only
+          they add moments on that lane. Remake gives them their own copy.
         </p>
         <div className="ii1-collab-invite__modes">
           <button
             type="button"
             className={`ii1-profile__btn${mode === "lane" ? " is-on" : ""}`}
-            disabled={!canLane && mode !== "lane"}
             onClick={() => setMode("lane")}
           >
             Lane
@@ -103,10 +100,7 @@ export function Ii1CollabInviteSheet({ open, onClose, momentId, typeCount = 1 }:
             Remake
           </button>
         </div>
-        {!canLane && mode === "lane" ? (
-          <p className="ii1-collab-invite__msg">This process already has three lanes. Use remake.</p>
-        ) : null}
-        {mode === "lane" && canLane ? (
+        {mode === "lane" ? (
           <div className="ii1-collab-invite__lanes">
             <label className="ii1-collab-invite__lane-opt">
               <input
@@ -147,7 +141,7 @@ export function Ii1CollabInviteSheet({ open, onClose, momentId, typeCount = 1 }:
           <button
             type="button"
             className="ii1-process-continue__btn"
-            disabled={busy || !handle.trim() || (mode === "lane" && !canLane)}
+            disabled={busy || !handle.trim()}
             onClick={() => void send()}
           >
             {busy ? "Sending…" : "Invite"}

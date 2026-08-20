@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: "Fair-use limits and beta capacity for Esi, Echo for Rhino, and hosted cloud sync.",
 };
 
-const LAST_UPDATED = "July 12, 2026";
+const LAST_UPDATED = "August 20, 2026";
 
 export default function UsageLimitsPage() {
   return (
@@ -27,7 +27,7 @@ export default function UsageLimitsPage() {
           <h2>Plans (beta)</h2>
           <ul>
             <li>
-              Free Plan: account and /explore (browse public work). Looking is free. No GOS Seal, private vault
+              Free Plan: account, /explore, and II.I photo/video posts. No CAD posts, GOS Seal, private vault
               storage, or paid collaboration.
             </li>
             <li>
