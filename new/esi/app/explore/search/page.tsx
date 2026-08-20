@@ -4,6 +4,7 @@ import { listExploreFeedItems } from "@/lib/db/explore-feed";
 import { listLikedIds, listSavedIds } from "@/lib/db/ii1-engagement";
 import { listRepostedIds } from "@/lib/db/ii1-reposts";
 import { exploreItemsToPins } from "@/lib/morpho/ii1-pins";
+import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,7 @@ export default async function ExploreSearchPage() {
   return (
     <Ii1SearchMasonry
       pins={exploreItemsToPins(feedItems)}
+      posts={momentsToIi1Posts(feedItems)}
       viewerSignedIn={Boolean(user)}
       initialLikedIds={initialLikedIds}
       initialSavedIds={initialSavedIds}

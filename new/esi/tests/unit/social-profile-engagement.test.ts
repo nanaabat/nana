@@ -129,6 +129,41 @@ describe("public profile filter", () => {
     ]);
     expect(moments[0]?.processStamps?.[0]?.label).toBe("SKETCH");
   });
+
+  it("keeps collage frame, aspect, and owner crop on public moments", () => {
+    const moments = filterPublicMoments([
+      {
+        id: "1",
+        kind: "media",
+        visibility: "public",
+        caption: "ok",
+        createdAt: "2026-01-01",
+        aspect: "portrait",
+        feedLayout: "triptych",
+        collage: "hero-right",
+        processStamps: [
+          {
+            id: "s1",
+            label: "SKETCH",
+            sortOrder: 0,
+            options: [
+              {
+                id: "o1",
+                label: "SKETCH",
+                mediaUrl: "https://x/a.png",
+                sortOrder: 0,
+                focal: "30.0 70.0 1.40",
+              },
+            ],
+          },
+        ],
+      },
+    ]);
+    expect(moments[0]?.aspect).toBe("portrait");
+    expect(moments[0]?.feedLayout).toBe("triptych");
+    expect(moments[0]?.collage).toBe("hero-right");
+    expect(moments[0]?.processStamps?.[0]?.options[0]?.focal).toBe("30.0 70.0 1.40");
+  });
 });
 
 describe("share links", () => {
