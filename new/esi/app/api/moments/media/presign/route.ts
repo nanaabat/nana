@@ -74,7 +74,7 @@ export async function POST(request: Request) {
       return jsonError(request, 400, { code: "validation_error", message: validation.message });
     }
 
-    assertChatRateLimit(`ii1-media:${user.id}`, 80);
+    assertChatRateLimit(`ii1-media:${user.id}`, 240);
 
     const momentId =
       typeof body.moment_id === "string" && /^[a-zA-Z0-9_-]{1,64}$/.test(body.moment_id.trim())

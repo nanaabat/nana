@@ -2,11 +2,7 @@
 
 import { apiErrorMessage, readJsonResponse } from "@/lib/api/read-json-response";
 import { validateIi1ProcessFile } from "@/lib/media/ii1-process-media";
-import {
-  asIi1S3MediaRef,
-  isPlausibleIi1MediaObjectKey,
-  normalizeIi1MediaObjectKey,
-} from "@/lib/media/ii1-s3-media-ref";
+import { parseIi1PresignResponse } from "@/lib/media/ii1-s3-presign-parse";
 
 export type Ii1UploadedMediaRef = {
   mode: "ref";
@@ -22,52 +18,55 @@ export type Ii1UploadedMediaFile = {
 
 export type Ii1UploadedMedia = Ii1UploadedMediaRef | Ii1UploadedMediaFile;
 
-type PresignOk = {
-  signedUrl?: string;
-  signed_url?: string;
-  objectKey?: string;
-  object_key?: string;
-  mediaRef?: string;
-  media_ref?: string;
-  content_type?: string;
-  data?: PresignOk;
-};
+const MAX_PARALLEL_UPLOADS = 4;
 
-function firstString(...values: unknown[]): string {
-  for (const value of values) {
-    if (typeof value !== "string") continue;
-    const trimmed = value.trim();
-    if (trimmed && trimmed !== "[object Object]") return trimmed;
+let activeUploads = 0;
+const uploadWaiters: Array<() => void> = [];
+
+async function withUploadSlot<T>(fn: () => Promise<T>): Promise<T> {
+  while (activeUploads >= MAX_PARALLEL_UPLOADS) {
+    await new Promise<void>((resolve) => uploadWaiters.push(resolve));
   }
-  return "";
-}
-
-function mediaRefFromPresign(data: PresignOk & Record<string, unknown>): string {
-  const nested =
-    data.data && typeof data.data === "object" && !Array.isArray(data.data) ? data.data : null;
-  const raw = firstString(
-    data.mediaRef,
-    data.media_ref,
-    nested?.mediaRef,
-    nested?.media_ref,
-    data.objectKey,
-    data.object_key,
-    nested?.objectKey,
-    nested?.object_key,
-  );
-  const ref = asIi1S3MediaRef(raw);
-  const key = normalizeIi1MediaObjectKey(ref);
-  return isPlausibleIi1MediaObjectKey(key) ? ref : "";
-}
-
-function signedUrlFromPresign(data: PresignOk & Record<string, unknown>): string {
-  const nested =
-    data.data && typeof data.data === "object" && !Array.isArray(data.data) ? data.data : null;
-  return firstString(data.signedUrl, data.signed_url, nested?.signedUrl, nested?.signed_url);
+  activeUploads += 1;
+  try {
+    return await fn();
+  } finally {
+    activeUploads -= 1;
+    const next = uploadWaiters.shift();
+    if (next) next();
+  }
 }
 
 function mediaKindFromFile(file: File): "photo" | "video" {
   return file.type.startsWith("video/") ? "video" : "photo";
+}
+
+async function sleep(ms: number): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function requestPresign(file: File, mime: string, momentId?: string): Promise<Response> {
+  let last: Response | null = null;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const res = await fetch("/api/moments/media/presign", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        content_type: mime,
+        byte_size: file.size,
+        original_filename: file.name,
+        moment_id: momentId,
+      }),
+    });
+    last = res;
+    if (res.status === 429 && attempt < 2) {
+      await sleep(400 * (attempt + 1));
+      continue;
+    }
+    return res;
+  }
+  return last as Response;
 }
 
 /**
@@ -82,45 +81,91 @@ export async function uploadIi1ProcessMedia(file: File, momentId?: string): Prom
   });
   if (!validation.ok) throw new Error(validation.message);
 
-  const presignRes = await fetch("/api/moments/media/presign", {
-    method: "POST",
-    credentials: "include",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      content_type: validation.mime,
-      byte_size: file.size,
-      original_filename: file.name,
-      moment_id: momentId,
-    }),
-  });
-  const presignData = (await readJsonResponse(presignRes)) as PresignOk & Record<string, unknown>;
-  if (presignRes.status === 503) {
-    return { mode: "file", file, mediaKind: validation.kind === "video" ? "video" : "photo" };
-  }
-  if (!presignRes.ok) {
-    throw new Error(apiErrorMessage(presignData, "Could not prepare upload"));
-  }
+  return withUploadSlot(async () => {
+    const presignRes = await requestPresign(file, validation.mime, momentId);
+    const presignData = await readJsonResponse(presignRes);
+    if (presignRes.status === 503) {
+      return { mode: "file", file, mediaKind: validation.kind === "video" ? "video" : "photo" };
+    }
+    if (!presignRes.ok) {
+      throw new Error(apiErrorMessage(presignData, "Could not prepare upload"));
+    }
 
-  const signedUrl = signedUrlFromPresign(presignData);
-  const mediaRef = mediaRefFromPresign(presignData);
-  const contentType = String(presignData.content_type ?? validation.mime);
-  if (!signedUrl || !mediaRef) {
-    throw new Error("Upload slot missing signed URL");
-  }
+    let parsed = parseIi1PresignResponse(presignData);
+    if (!parsed.signedUrl || !parsed.mediaRef) {
+      const retryRes = await requestPresign(file, validation.mime, momentId);
+      const retryData = await readJsonResponse(retryRes);
+      if (retryRes.status === 503) {
+        return { mode: "file", file, mediaKind: validation.kind === "video" ? "video" : "photo" };
+      }
+      if (!retryRes.ok) {
+        throw new Error(apiErrorMessage(retryData, "Could not prepare upload"));
+      }
+      parsed = parseIi1PresignResponse(retryData);
+    }
 
-  const put = await fetch(signedUrl, {
-    method: "PUT",
-    headers: { "Content-Type": contentType },
-    body: file,
+    const contentType =
+      typeof presignData.content_type === "string" && presignData.content_type.trim()
+        ? presignData.content_type
+        : validation.mime;
+    if (!parsed.signedUrl || !parsed.mediaRef) {
+      throw new Error("Could not open an upload slot. Try Post again.");
+    }
+
+    const put = await fetch(parsed.signedUrl, {
+      method: "PUT",
+      headers: { "Content-Type": contentType },
+      body: file,
+    });
+    if (!put.ok) {
+      throw new Error(`Upload failed for ${file.name} (${put.status})`);
+    }
+
+    return {
+      mode: "ref",
+      mediaRef: parsed.mediaRef,
+      mediaKind: validation.kind === "video" ? "video" : "photo",
+    };
   });
-  if (!put.ok) {
-    throw new Error(`Upload failed for ${file.name} (${put.status})`);
+}
+
+export type Ii1UploadSession = {
+  batchId: string;
+  queue(key: string, file: File): Promise<Ii1UploadedMedia>;
+  drop(key: string): void;
+  pendingCount(): number;
+  awaitCell(key: string, file: File): Promise<Ii1UploadedMedia>;
+};
+
+export function createIi1UploadSession(): Ii1UploadSession {
+  const batchId = crypto.randomUUID();
+  const jobs = new Map<string, { file: File; promise: Promise<Ii1UploadedMedia> }>();
+  const pending = new Set<string>();
+
+  function queue(key: string, file: File): Promise<Ii1UploadedMedia> {
+    const existing = jobs.get(key);
+    if (existing?.file === file) return existing.promise;
+    pending.add(key);
+    const promise = uploadIi1ProcessMedia(file, batchId).finally(() => {
+      pending.delete(key);
+    });
+    jobs.set(key, { file, promise });
+    return promise;
   }
 
   return {
-    mode: "ref",
-    mediaRef,
-    mediaKind: validation.kind === "video" ? "video" : "photo",
+    batchId,
+    queue,
+    drop(key: string) {
+      pending.delete(key);
+      jobs.delete(key);
+    },
+    pendingCount() {
+      return pending.size;
+    },
+    awaitCell(key: string, file: File) {
+      return queue(key, file);
+    },
   };
 }
 
@@ -128,11 +173,7 @@ export async function uploadIi1ProcessMediaMany(
   files: File[],
   momentId?: string,
 ): Promise<Ii1UploadedMedia[]> {
-  const out: Ii1UploadedMedia[] = [];
-  for (const file of files) {
-    out.push(await uploadIi1ProcessMedia(file, momentId));
-  }
-  return out;
+  return Promise.all(files.map((file) => uploadIi1ProcessMedia(file, momentId)));
 }
 
 export { mediaKindFromFile };

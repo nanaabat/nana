@@ -13,7 +13,7 @@ import {
   takeIi1LaneFiles,
   validateIi1ProcessFile,
 } from "@/lib/media/ii1-process-media";
-import { uploadIi1ProcessMedia } from "@/lib/media/ii1-s3-upload-client";
+import { createIi1UploadSession } from "@/lib/media/ii1-s3-upload-client";
 import {
   II1_PROCESS_MAX_STEPS,
   II1_PROCESS_MAX_TYPES,
@@ -90,6 +90,8 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
   const [cadProjectId, setCadProjectId] = useState("");
   const swipeOrigin = useRef<{ x: number; y: number } | null>(null);
   const swipedRef = useRef(false);
+  const uploadSessionRef = useRef(createIi1UploadSession());
+  const [uploadPending, setUploadPending] = useState(0);
 
   const activeKey = cellKey(activeType, activeStep);
   const activeCell = cells[activeKey];
@@ -189,6 +191,16 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
     return () => window.clearInterval(id);
   }, [playing, showMatrixLook, stepCount, activeType, stamps]);
 
+  function syncUploadPending() {
+    setUploadPending(uploadSessionRef.current.pendingCount());
+  }
+
+  function queueCellUpload(key: CellKey, file: File) {
+    const promise = uploadSessionRef.current.queue(key, file);
+    syncUploadPending();
+    void promise.finally(syncUploadPending);
+  }
+
   function filledStepsOnLane(typeIndex: number, map = cells): number[] {
     const filled: number[] = [];
     for (const [key, media] of Object.entries(map)) {
@@ -218,6 +230,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
     }
     setError(null);
     const previewUrl = URL.createObjectURL(file);
+    queueCellUpload(key, file);
     setCells((prev) => {
       const old = prev[key];
       if (old?.previewUrl) URL.revokeObjectURL(old.previewUrl);
@@ -283,6 +296,11 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
       );
     }
     setError(notes.length > 0 ? notes.join(" ") : null);
+    assignment.slots.forEach((slot, i) => {
+      const file = taken.kept[i];
+      if (!file) return;
+      queueCellUpload(cellKey(typeIndex, slot), file);
+    });
     setCells((prev) => {
       const next = { ...prev };
       assignment.slots.forEach((slot, i) => {
@@ -303,6 +321,8 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
 
   function clearCell(typeIndex: number, stepIndex: number) {
     const key = cellKey(typeIndex, stepIndex);
+    uploadSessionRef.current.drop(key);
+    syncUploadPending();
     setCells((prev) => {
       const old = prev[key];
       if (old?.previewUrl) URL.revokeObjectURL(old.previewUrl);
@@ -447,16 +467,23 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
     setPublishing(true);
     setError(null);
     try {
-      const batchId = crypto.randomUUID();
+      const storedCells = await Promise.all(
+        filledCells.map(async (cell) => {
+          const stored = await uploadSessionRef.current.awaitCell(cell.key, cell.media.file);
+          return [cell.key, stored] as const;
+        }),
+      );
       const uploaded = new Map<
         CellKey,
         { mode: "ref" | "file"; mediaRef?: string; file?: File; mediaKind: "photo" | "video" }
       >();
-      for (const cell of filledCells) {
-        const stored = await uploadIi1ProcessMedia(cell.media.file, batchId);
-        uploaded.set(cell.key, stored.mode === "ref"
-          ? { mode: "ref", mediaRef: stored.mediaRef, mediaKind: stored.mediaKind }
-          : { mode: "file", file: stored.file, mediaKind: stored.mediaKind });
+      for (const [key, stored] of storedCells) {
+        uploaded.set(
+          key,
+          stored.mode === "ref"
+            ? { mode: "ref", mediaRef: stored.mediaRef, mediaKind: stored.mediaKind }
+            : { mode: "file", file: stored.file, mediaKind: stored.mediaKind },
+        );
       }
 
       const form = new FormData();
@@ -995,6 +1022,9 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
 
           <p className="ii1-create__hint">
             Tap an empty cell to fill it. Bottom + adds after the last moment on this lane.
+            {uploadPending > 0
+              ? ` Uploading ${uploadPending} ${uploadPending === 1 ? "file" : "files"} in the background.`
+              : " Photos are already up. Post goes live now."}
           </p>
 
           {error ? <p className="ii1-profile__error">{error}</p> : null}
@@ -1006,7 +1036,13 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
               onClick={() => void publish()}
               disabled={posted || publishing}
             >
-              {posted ? "Posted · opening feed…" : publishing ? "Posting…" : "Post"}
+              {posted
+                ? "Posted · opening feed…"
+                : publishing && uploadPending > 0
+                  ? "Uploading…"
+                  : publishing
+                    ? "Posting…"
+                    : "Post"}
             </button>
             <button type="button" className="ii1-create__cancel" onClick={goBackToMedia}>
               Back
