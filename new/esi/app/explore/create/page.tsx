@@ -11,7 +11,7 @@ export default async function ExploreCreatePage() {
       <div className="ii1-profile ii1-profile--setup">
         <h1 className="ii1-profile__setup-title">Create</h1>
         <p className="ii1-profile__setup-lede">
-          Sign in to publish a moment — you stay in Explore.
+        Sign in to publish a moment. You stay in Explore.
         </p>
         <Link
           href="/login?next=/explore/create"
@@ -23,5 +23,5 @@ export default async function ExploreCreatePage() {
     );
   }
 
-  return <Ii1CreatePost />;
+  return <Ii1CreatePost viewerUserId={user.id} />;
 }

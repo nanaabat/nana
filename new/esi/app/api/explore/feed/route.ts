@@ -23,11 +23,15 @@ export async function GET(request: Request) {
   const reshuffle =
     url.searchParams.get("refresh") === "1" || url.searchParams.get("reshuffle") === "1";
 
+  const scopeRaw = url.searchParams.get("scope");
+  const scope = scopeRaw === "following" ? "following" : "all";
+
   try {
     const user = await getCurrentUser();
     const items = await listExploreFeedItems(limit, {
       viewerUserId: user?.id ?? null,
       reshuffle,
+      scope,
     });
     return jsonOk(request, { items });
   } catch {

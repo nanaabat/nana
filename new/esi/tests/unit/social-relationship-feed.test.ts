@@ -61,10 +61,10 @@ describe("social relationship feed", () => {
 
   it("maps relation to feed tier matrix", () => {
     expect(relationFeedTier("lover")).toBe("full_process");
-    expect(relationFeedTier("friend")).toBe("light_process");
-    expect(relationFeedTier("hater")).toBe("posts_only");
-    expect(relationFeedTier("none")).toBe("standard");
-    expect(relationFeedTier("following")).toBe("standard");
+    expect(relationFeedTier("friend")).toBe("full_process");
+    expect(relationFeedTier("hater")).toBe("full_process");
+    expect(relationFeedTier("none")).toBe("full_process");
+    expect(relationFeedTier("following")).toBe("full_process");
   });
 
   it("sorts lovers above neutrals and haters below", () => {
@@ -97,15 +97,15 @@ describe("social relationship feed", () => {
     expect(shaped[1]?.feedLens).toBe("counterview");
   });
 
-  it("applies matrix: hater strips process, friend teasers, lover keeps full", () => {
+  it("keeps full S×T process for every relation; hater only changes the lens", () => {
     const post = samplePost();
 
     const hater = applyRelationLensToPost(post, "hater");
-    expect(hater.process).toHaveLength(0);
+    expect(hater.process).toHaveLength(2);
     expect(hater.feedLens).toBe("counterview");
 
     const friend = applyRelationLensToPost(post, "friend");
-    expect(friend.process).toHaveLength(1);
+    expect(friend.process).toHaveLength(2);
     expect(friend.feedLens).toBe("circle");
 
     const lover = applyRelationLensToPost(post, "lover");
@@ -114,6 +114,9 @@ describe("social relationship feed", () => {
 
     const none = applyRelationLensToPost(post, "none");
     expect(none.process).toHaveLength(2);
+
+    const owner = applyRelationLensToPost(post, "none", { isOwner: true });
+    expect(owner.process).toHaveLength(2);
   });
 
   it("shows process tab only for owner, lover, or friend viewers", () => {

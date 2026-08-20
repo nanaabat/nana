@@ -647,6 +647,9 @@ function mapMomentRow(raw: Record<string, unknown>): ProfileMoment {
     mediaObjectPosition:
       raw.media_object_position != null ? String(raw.media_object_position) : "50% 50%",
     processUpdatedAt: raw.process_updated_at != null ? String(raw.process_updated_at) : undefined,
+    collabMode:
+      raw.collab_mode === "lane_triptych" ? "lane_triptych" : ("none" as const),
+    feedLayout: raw.feed_layout === "triptych" ? "triptych" : ("single" as const),
   };
 }
 
@@ -689,7 +692,17 @@ export async function listMomentsForUser(userId: string): Promise<ProfileMoment[
 
   const moments = (data ?? []).map((row) => mapMomentRow(row as Record<string, unknown>));
   const { attachProcessStampsToMoments } = await import("@/lib/db/process-stamps");
-  return attachProcessStampsToMoments(moments);
+  const withStamps = await attachProcessStampsToMoments(moments);
+  try {
+    const { listTagsForMoments } = await import("@/lib/db/ii1-moment-tags");
+    const tagsByMoment = await listTagsForMoments(withStamps.map((m) => m.id));
+    return withStamps.map((m) => ({
+      ...m,
+      taggedPeople: tagsByMoment.get(m.id) ?? m.taggedPeople,
+    }));
+  } catch {
+    return withStamps;
+  }
 }
 
 export async function listPublicMomentsForUser(userId: string): Promise<ProfileMoment[]> {
@@ -730,6 +743,7 @@ export async function createProfileMoment(input: {
   mediaKind?: ProfileMoment["mediaKind"];
   mediaSlides?: MomentMediaSlide[];
   mediaObjectPosition?: string;
+  feedLayout?: "single" | "triptych";
 }): Promise<ProfileMoment> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
@@ -757,6 +771,16 @@ export async function createProfileMoment(input: {
   // Insert cover fields first so posting never depends on media_slides migration.
   const { data, error } = await admin.from("esi_profile_moments").insert(baseRow).select("*").single();
   if (error) throw new Error(error.message);
+
+  if (input.feedLayout === "triptych" && data?.id) {
+    const { error: layoutErr } = await admin
+      .from("esi_profile_moments")
+      .update({ feed_layout: "triptych" })
+      .eq("id", String(data.id));
+    if (layoutErr && !/feed_layout|schema cache|PGRST204|Could not find/i.test(layoutErr.message)) {
+      console.error("[createProfileMoment] feed_layout update failed", layoutErr.message);
+    }
+  }
 
   // Multi-slide gallery is best-effort; single-slide posts already use media_url.
   if (slides.length > 1 && data?.id) {
@@ -796,6 +820,7 @@ export async function updateProfileMoment(
     media_url?: string;
     media_kind?: ProfileMoment["mediaKind"];
     process_updated_at?: string;
+    feed_layout?: "single" | "triptych";
   },
 ): Promise<ProfileMoment> {
   const admin = createSupabaseServiceRoleClient();
@@ -808,6 +833,9 @@ export async function updateProfileMoment(
   if (patch.media_url !== undefined) updates.media_url = patch.media_url;
   if (patch.media_kind !== undefined) updates.media_kind = patch.media_kind;
   if (patch.process_updated_at !== undefined) updates.process_updated_at = patch.process_updated_at;
+  if (patch.feed_layout === "single" || patch.feed_layout === "triptych") {
+    updates.feed_layout = patch.feed_layout;
+  }
 
   const { data, error } = await admin
     .from("esi_profile_moments")

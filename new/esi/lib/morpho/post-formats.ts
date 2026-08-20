@@ -59,6 +59,8 @@ export type Ii1Post = {
   projectTitle?: string;
   /** Viewer may append process (owner, accepted collab, or vault collaborator). */
   canAddProcess?: boolean;
+  /** Assigned T lane for lane collab (0-2). */
+  assignedLane?: number | null;
   likes?: number;
   saves?: number;
   reposts?: number;
@@ -84,6 +86,24 @@ export type Ii1Post = {
     targetId: string;
     originalHandle?: string;
   };
+  /** Three-lane friend collab: triptych view instead of single main. */
+  collabMode?: "none" | "lane_triptych";
+  /** Owner chose 3-up on feed; viewers can still toggle. */
+  feedLayout?: "single" | "triptych";
+  laneAssignments?: Array<{
+    typeIndex: number;
+    userId: string;
+    handle?: string;
+    displayName?: string;
+    avatarUrl?: string;
+  }>;
+  /** Viewer's fork of linked vault (Zip rejoin). */
+  viewerForkProjectId?: string;
+  taggedPeople?: Array<{
+    userId: string;
+    handle: string;
+    displayName: string;
+  }>;
 };
 
 export const II1_ASPECT_RATIO: Record<Ii1Aspect, string> = {
@@ -173,8 +193,9 @@ export function latestFilledStepOnType(stamps: Ii1ProcessStamp[], typeIndex: num
 }
 
 /**
- * Resolve (step, type) to a filled cell.
- * Prefer exact; else nearest filled on that type with step ≤ target; else nearest any on type.
+ * Resolve (step, type) to a filled cell on the requested lane only.
+ * Prefer exact; else nearest filled on that type with step ≤ target; else first filled on lane.
+ * Never falls back to another T lane (sparse lanes stay isolated).
  */
 export function resolveProcessCursor(
   stamps: Ii1ProcessStamp[],
@@ -190,17 +211,7 @@ export function resolveProcessCursor(
   if (exact) return { step, type, media: exact };
 
   const filled = filledStepIndicesOnType(stamps, type);
-  if (filled.length === 0) {
-    // Type empty: fall back to primary type at same step, then any cell
-    if (type !== 0) return resolveProcessCursor(stamps, step, 0);
-    for (let s = stamps.length - 1; s >= 0; s--) {
-      for (let t = 0; t < typeCount; t++) {
-        const m = cellAt(stamps, s, t);
-        if (m) return { step: s, type: t, media: m };
-      }
-    }
-    return null;
-  }
+  if (filled.length === 0) return null;
 
   let best = filled[0]!;
   for (const s of filled) {
@@ -252,4 +263,12 @@ export function primaryProcessFace(stamps: Ii1ProcessStamp[]): Ii1MediaStep | nu
 
 export function showProcessBoard(stamps: Ii1ProcessStamp[]): boolean {
   return stamps.length > 1 || processTypeCount(stamps) > 1;
+}
+
+/** Render S×T matrix chrome even for single-stamp Explore teasers. */
+export function showProcessMatrix(stamps: Ii1ProcessStamp[]): boolean {
+  if (stamps.length === 0) return false;
+  return stamps.some(
+    (s) => Boolean(s.face?.url?.trim()) || s.options.some((o) => Boolean(o.url?.trim())),
+  );
 }

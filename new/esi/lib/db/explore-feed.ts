@@ -11,15 +11,119 @@ import { countCommentsForMoments } from "@/lib/db/ii1-comments";
 import { countEngagementForTargets, listRecentLikesFromFollowing } from "@/lib/db/ii1-engagement";
 import { listRecentPublicReposts } from "@/lib/db/ii1-reposts";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
-import { buildViewerAuthorStates, getViewerEdgeState } from "@/lib/db/social-edges";
+import { buildViewerAuthorStates, getViewerEdgeState, listFollowingUsers } from "@/lib/db/social-edges";
 import { likeFeedItemId, parseRepostFeedItemId, repostFeedItemId } from "@/lib/social/repost-rules";
 import { diversifyExploreFeed } from "@/lib/social/explore-feed-diversity";
 import { rankExploreFeedItems } from "@/lib/social/explore-feed-rank";
+import { feedSurfaceIso, passesForYouHardExpiry } from "@/lib/social/feed-for-you";
+import {
+  buildViewerAuthorAffinityByHandle,
+  listLessLikeThisAuthorIds,
+} from "@/lib/db/feed-viewer-taste";
+import { listBlockedUserIds } from "@/lib/db/content-moderation";
+import { assignedLaneForUser, listLaneAssignmentsForMoments, type LaneAssignment } from "@/lib/db/moment-lane-collab";
+import { listTagsForMoments, type MomentTagPerson } from "@/lib/db/ii1-moment-tags";
+import { attachProcessStampsToMoments } from "@/lib/db/process-stamps";
 import { shapeExploreFeedForViewer, type ShapedExploreItem } from "@/lib/social/relationship-feed";
 import type { MomentKind, MomentMediaKind } from "@/types/profile";
 
 function isMissingTable(message: string): boolean {
   return /esi_profiles|esi_profile_moments|relation|does not exist/i.test(message);
+}
+
+async function enrichExploreItems(
+  items: ShapedExploreItem[],
+  viewerUserId: string | null,
+): Promise<ShapedExploreItem[]> {
+  if (items.length === 0) return items;
+
+  let blocked = new Set<string>();
+  if (viewerUserId) {
+    try {
+      blocked = await listBlockedUserIds(viewerUserId);
+    } catch {
+      /* unmigrated */
+    }
+  }
+
+  const filtered = blocked.size
+    ? items.filter((item) => !item.author.userId || !blocked.has(item.author.userId))
+    : items;
+
+  const laneIds = filtered
+    .filter((i) => i.collabMode === "lane_triptych")
+    .map((i) => i.id);
+  let laneByMoment = new Map<string, LaneAssignment[]>();
+  if (laneIds.length > 0) {
+    try {
+      laneByMoment = await listLaneAssignmentsForMoments(laneIds);
+    } catch {
+      /* unmigrated */
+    }
+  }
+
+  const forkCache = new Map<string, string | undefined>();
+  const admin = createSupabaseServiceRoleClient();
+  const enriched: ShapedExploreItem[] = [];
+  for (const item of filtered) {
+    const laneAssignments = laneByMoment.get(item.id);
+    let assignedLane: number | null = null;
+    if (viewerUserId && item.collabMode === "lane_triptych") {
+      assignedLane = await assignedLaneForUser(item.id, viewerUserId);
+    }
+    let viewerForkProjectId: string | undefined;
+    if (viewerUserId && item.projectId) {
+      const cached = forkCache.get(item.projectId);
+      if (cached !== undefined) {
+        viewerForkProjectId = cached;
+      } else if (admin) {
+        const { data: forkRow } = await admin
+          .from("projects")
+          .select("id")
+          .eq("owner_id", viewerUserId)
+          .eq("fork_parent_id", item.projectId)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        viewerForkProjectId = forkRow?.id ? String(forkRow.id) : undefined;
+        forkCache.set(item.projectId, viewerForkProjectId);
+      }
+    }
+    enriched.push({
+      ...item,
+      laneAssignments: laneAssignments?.map((l) => ({
+        typeIndex: l.typeIndex,
+        userId: l.userId,
+        handle: l.handle,
+        displayName: l.displayName,
+        avatarUrl: l.avatarUrl,
+      })),
+      assignedLane,
+      viewerForkProjectId,
+    });
+  }
+
+  const stampSource = enriched.map((item) => ({
+    ...item,
+    id: item.repostOfTargetId || item.likedOfTargetId || realMomentId(item.id),
+  }));
+  const withStamps = await attachProcessStampsToMoments(stampSource);
+  let tagsByMoment = new Map<string, MomentTagPerson[]>();
+  try {
+    tagsByMoment = await listTagsForMoments(
+      enriched.map((item) => item.repostOfTargetId || item.likedOfTargetId || realMomentId(item.id)),
+    );
+  } catch {
+    /* unmigrated */
+  }
+  return enriched.map((item, i) => {
+    const sourceId = item.repostOfTargetId || item.likedOfTargetId || realMomentId(item.id);
+    return {
+      ...item,
+      processStamps: withStamps[i]?.processStamps ?? item.processStamps ?? [],
+      taggedPeople: tagsByMoment.get(sourceId) ?? item.taggedPeople,
+    };
+  });
 }
 
 type AuthorRow = {
@@ -88,7 +192,7 @@ async function attachEngagementCounts(items: ExploreFeedItem[]): Promise<Explore
  */
 export async function listExploreFeedItems(
   limit = 64,
-  opts?: { viewerUserId?: string | null; reshuffle?: boolean },
+  opts?: { viewerUserId?: string | null; reshuffle?: boolean; scope?: "all" | "following" },
 ): Promise<ShapedExploreItem[]> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return [];
@@ -199,6 +303,7 @@ export async function listExploreFeedItems(
           handle: row.handle,
           displayName: row.display_name,
           avatarUrl: row.avatar_url ?? undefined,
+          userId,
         };
 
         const momentsRaw = await listPublicMomentsForUser(userId);
@@ -347,10 +452,17 @@ export async function listExploreFeedItems(
 
     const withCounts = await attachEngagementCounts(sorted);
 
+    const nowMs = Date.now();
+    const scopeFollowing = opts?.scope === "following";
+    const pool =
+      scopeFollowing
+        ? withCounts
+        : withCounts.filter((item) => passesForYouHardExpiry(feedSurfaceIso(item), nowMs));
+
     const viewerUserId = opts?.viewerUserId ?? null;
     if (!viewerUserId) {
       return diversifyExploreFeed(
-        rankExploreFeedItems(withCounts, null, Date.now(), { reshuffle: opts?.reshuffle }),
+        rankExploreFeedItems(pool, null, nowMs, { reshuffle: opts?.reshuffle }),
       )
         .slice(0, limit)
         .map((item) => ({
@@ -372,15 +484,41 @@ export async function listExploreFeedItems(
       [...authorStates.entries()].map(([handle, state]) => [handle, state.following]),
     );
 
-    const shaped = shapeExploreFeedForViewer(withCounts, relations, followingByHandle, {
+    let taste: { affinityByHandle: Map<string, number>; lessAuthorIds: Set<string> } | null = null;
+    if (!scopeFollowing) {
+      try {
+        const [affinityByHandle, lessAuthorIds] = await Promise.all([
+          buildViewerAuthorAffinityByHandle(viewerUserId),
+          listLessLikeThisAuthorIds(viewerUserId),
+        ]);
+        taste = { affinityByHandle, lessAuthorIds };
+      } catch {
+        /* taste tables may be unmigrated */
+      }
+    }
+
+    const shaped = shapeExploreFeedForViewer(pool, relations, followingByHandle, {
       reshuffle: opts?.reshuffle,
+      taste,
     }).slice(0, limit);
+
+    let result = shaped;
+    if (opts?.scope === "following" && viewerUserId) {
+      const following = await listFollowingUsers(viewerUserId, 200);
+      const allowed = new Set(following.map((f) => f.handle.toLowerCase()));
+      result = shaped.filter((item) => {
+        const h = item.author.handle.toLowerCase();
+        return allowed.has(h);
+      });
+    } else if (opts?.scope === "following" && !viewerUserId) {
+      result = [];
+    }
 
     try {
       const { listAcceptedCollabMomentIdsForUser } = await import("@/lib/db/moment-collab-invites");
       const accepted = await listAcceptedCollabMomentIdsForUser(viewerUserId);
       if (accepted.size > 0) {
-        return shaped.map((item) =>
+        result = result.map((item) =>
           accepted.has(item.id) ||
           (item.repostOfTargetId && accepted.has(item.repostOfTargetId))
             ? { ...item, canAddProcess: true }
@@ -391,7 +529,7 @@ export async function listExploreFeedItems(
       /* collab table may be unmigrated */
     }
 
-    return shaped;
+    return enrichExploreItems(result, viewerUserId);
   } catch (err) {
     console.error("[listExploreFeedItems]", err instanceof Error ? err.message : err);
     return [];

@@ -207,17 +207,18 @@ export async function fillMomentProcessCell(opts: {
   const current = async () =>
     listProcessStampsForMoments([opts.momentId]).then((map) => map.get(opts.momentId) ?? []);
 
+  const stepIndex = Math.max(0, Math.min(MAX_STAMPS_PER_MOMENT - 1, Math.floor(opts.stepIndex)));
+  const typeIndex = Math.max(0, Math.min(II1_PROCESS_MAX_TYPES - 1, Math.floor(opts.typeIndex)));
+
   const moment = await assertCanAppendProcess({
     admin,
     momentId: opts.momentId,
     actorUserId: opts.ownerUserId,
+    typeIndex,
   });
 
   const mediaUrl = opts.mediaUrl.trim();
   if (!mediaUrl) throw new Error("Media is required to fill a cell.");
-
-  const stepIndex = Math.max(0, Math.min(MAX_STAMPS_PER_MOMENT - 1, Math.floor(opts.stepIndex)));
-  const typeIndex = Math.max(0, Math.min(II1_PROCESS_MAX_TYPES - 1, Math.floor(opts.typeIndex)));
 
   let stamps = await current();
   const coverUrl = moment.media_url || undefined;
@@ -460,14 +461,16 @@ async function assertCanAppendProcess(opts: {
   admin: NonNullable<ReturnType<typeof createSupabaseServiceRoleClient>>;
   momentId: string;
   actorUserId: string;
+  typeIndex?: number;
 }): Promise<{
   media_url: string | null;
   media_kind: string | null;
   user_id: string;
+  collab_mode: string | null;
 }> {
   const { data: moment, error: momentErr } = await opts.admin
     .from("esi_profile_moments")
-    .select("id, user_id, media_url, media_kind")
+    .select("id, user_id, media_url, media_kind, collab_mode")
     .eq("id", opts.momentId)
     .maybeSingle();
 
@@ -477,17 +480,29 @@ async function assertCanAppendProcess(opts: {
   }
   if (!moment) throw new Error("Forbidden");
   if (String(moment.user_id) !== opts.actorUserId) {
-    const { canUserAddProcessToMoment } = await import("@/lib/db/moment-collab-invites");
-    const allowed = await canUserAddProcessToMoment({
-      momentId: opts.momentId,
-      userId: opts.actorUserId,
-    });
-    if (!allowed) throw new Error("Forbidden");
+    const collabMode = String(moment.collab_mode ?? "none");
+    if (collabMode === "lane_triptych" && opts.typeIndex != null) {
+      const { canUserAppendToLane } = await import("@/lib/db/moment-lane-collab");
+      const laneOk = await canUserAppendToLane({
+        momentId: opts.momentId,
+        userId: opts.actorUserId,
+        typeIndex: opts.typeIndex,
+      });
+      if (!laneOk) throw new Error("Forbidden");
+    } else {
+      const { canUserAddProcessToMoment } = await import("@/lib/db/moment-collab-invites");
+      const allowed = await canUserAddProcessToMoment({
+        momentId: opts.momentId,
+        userId: opts.actorUserId,
+      });
+      if (!allowed) throw new Error("Forbidden");
+    }
   }
   return {
     media_url: moment.media_url != null ? String(moment.media_url) : null,
     media_kind: moment.media_kind != null ? String(moment.media_kind) : null,
     user_id: String(moment.user_id),
+    collab_mode: moment.collab_mode != null ? String(moment.collab_mode) : null,
   };
 }
 
@@ -668,7 +683,9 @@ export async function listProcessStampsForMoments(
   momentIds: string[],
 ): Promise<Map<string, ProcessStampRecord[]>> {
   const result = new Map<string, ProcessStampRecord[]>();
-  const ids = [...new Set(momentIds.filter(Boolean))].slice(0, 200);
+  const uuidRe =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  const ids = [...new Set(momentIds.filter((id) => Boolean(id) && uuidRe.test(id)))].slice(0, 200);
   if (ids.length === 0) return result;
 
   const admin = createSupabaseServiceRoleClient();
