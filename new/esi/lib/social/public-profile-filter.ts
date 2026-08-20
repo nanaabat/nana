@@ -24,6 +24,9 @@ export type PublicSafeMoment = {
   mediaKind?: string;
   stateCount?: number;
   mediaObjectPosition?: string;
+  aspect?: string;
+  feedLayout?: string;
+  collage?: string;
   processStamps?: Array<{
     id: string;
     label: string;
@@ -36,6 +39,7 @@ export type PublicSafeMoment = {
       mediaUrl: string;
       mediaKind?: string;
       sortOrder: number;
+      focal?: string;
     }>;
   }>;
 };
@@ -124,6 +128,20 @@ export function filterPublicMoments(
       mediaObjectPosition:
         (raw as { mediaObjectPosition?: unknown }).mediaObjectPosition != null
           ? String((raw as { mediaObjectPosition?: unknown }).mediaObjectPosition)
+          : undefined,
+      aspect:
+        (raw as { aspect?: unknown }).aspect != null
+          ? String((raw as { aspect?: unknown }).aspect)
+          : undefined,
+      feedLayout:
+        (raw as { feedLayout?: unknown; feed_layout?: unknown }).feedLayout != null
+          ? String((raw as { feedLayout?: unknown }).feedLayout)
+          : (raw as { feed_layout?: unknown }).feed_layout != null
+            ? String((raw as { feed_layout?: unknown }).feed_layout)
+            : undefined,
+      collage:
+        (raw as { collage?: unknown }).collage != null
+          ? String((raw as { collage?: unknown }).collage)
           : undefined,
       processStamps: Array.isArray((raw as { processStamps?: unknown }).processStamps)
         ? ((raw as { processStamps: PublicSafeMoment["processStamps"] }).processStamps)

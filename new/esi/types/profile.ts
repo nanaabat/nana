@@ -33,6 +33,8 @@ export type ProcessStampDraft = {
     mediaKind?: MomentMediaKind;
     /** Y track index when sparse (defaults to array order). */
     sortOrder?: number;
+    /** Owner crop "x y zoom" for this face in the collage slot. */
+    focal?: string;
   }>;
   /**
    * Type track labels (Y), max 3. When `options` is empty, expand with inherited face media.
@@ -59,6 +61,8 @@ export type ProcessStampRecord = {
     mediaUrl: string;
     mediaKind?: MomentMediaKind;
     sortOrder: number;
+    /** Owner crop "x y zoom" for this face in the collage slot. */
+    focal?: string;
   }>;
 };
 
@@ -84,6 +88,7 @@ export interface ProfileMoment {
   collabMode?: "none" | "lane_triptych";
   /** How this card should look on the feed when 2+ lanes exist. */
   feedLayout?: "single" | "triptych";
+  collage?: "ribbon" | "strip" | "tower" | "hero-right" | "cap" | "base";
   /** Stored frame ratio id (4:5, 1:1, 16:9, 9:16, 1.43:1, 1.90:1, 2.39:1). */
   aspect?: string;
   /** Present when this row is not the profile owner's own post (tag / collab). */

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/db/server";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
-import { getProjectById } from "@/lib/db/projects";
+import { canOpenPr, getProjectRole } from "@/lib/db/project-access";
 import { casBlobStorageObjectPath, CAS_BUCKET } from "@/lib/cas/blob-path";
 
 /**
@@ -37,10 +37,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid byte_size" }, { status: 400 });
   }
 
-  const project = await getProjectById(projectId, user.id);
-  if (!project) {
+  const role = await getProjectRole(projectId, user.id);
+  if (!canOpenPr(role)) {
     return NextResponse.json(
-      { error: "Project not found or you are not the vault owner." },
+      { error: "Project not found or you do not have access." },
       { status: 400 }
     );
   }

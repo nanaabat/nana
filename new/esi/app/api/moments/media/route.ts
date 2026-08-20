@@ -3,6 +3,11 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { filterMomentsForViewer } from "@/lib/db/profiles";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import {
+  mediaUrlCandidates,
+  parseMediaStorageParts,
+  resolveMomentForMediaAccess,
+} from "@/lib/media/ii1-media-access";
+import {
   decodeIi1S3MediaRef,
   ii1MediaS3Configured,
   isIi1S3MediaRef,
@@ -24,13 +29,12 @@ export async function GET(request: Request) {
   const storagePath = s3Ref
     ? decodeIi1S3MediaRef(path)
     : decodeMomentMediaRef(path.startsWith("mm:") ? path : `mm:${path}`);
-  const parts = storagePath.split("/");
-  if (parts.length < 3) {
+  const parts = parseMediaStorageParts(storagePath);
+  if (!parts) {
     return jsonError(request, 400, { code: "invalid_path", message: "Invalid media path" });
   }
 
-  const ownerUserId = parts[0]!;
-  const momentId = parts[1]!;
+  const { ownerUserId, folderId } = parts;
 
   const admin = createSupabaseServiceRoleClient();
   if (!admin) {
@@ -38,12 +42,17 @@ export async function GET(request: Request) {
   }
 
   const viewer = await getCurrentUser();
-  const { data: moment, error: mErr } = await admin
-    .from("esi_profile_moments")
-    .select("id, user_id, visibility")
-    .eq("id", momentId)
-    .maybeSingle();
-  if (mErr || !moment) {
+  const moment = await resolveMomentForMediaAccess(
+    admin,
+    ownerUserId,
+    folderId,
+    mediaUrlCandidates(path, storagePath),
+  );
+
+  if (!moment) {
+    if (viewer?.id === ownerUserId) {
+      return redirectToObject(request, s3Ref, storagePath);
+    }
     return jsonError(request, 404, { code: "not_found", message: "Media not found" });
   }
   if (String(moment.user_id) !== ownerUserId) {
@@ -59,7 +68,7 @@ export async function GET(request: Request) {
       const filtered = filterMomentsForViewer(
         [
           {
-            id: momentId,
+            id: moment.id,
             kind: "media",
             visibility: visibility as "followers" | "friends",
             caption: "",
@@ -81,19 +90,36 @@ export async function GET(request: Request) {
     }
   }
 
+  return redirectToObject(request, s3Ref, storagePath);
+}
+
+async function redirectToObject(request: Request, s3Ref: boolean, storagePath: string) {
   if (s3Ref) {
     if (!ii1MediaS3Configured()) {
-      return jsonError(request, 503, { code: "storage_unavailable", message: "Storage unavailable" });
+      return jsonError(request, 503, {
+        code: "storage_unavailable",
+        message: "Storage unavailable",
+      });
     }
     try {
       const signedUrl = await signedIi1S3MediaGetUrl(storagePath);
       return Response.redirect(signedUrl, 302);
     } catch {
-      return jsonError(request, 404, { code: "not_found", message: "Media not found" });
+      return jsonError(request, 404, {
+        code: "not_found",
+        message: "Media not found",
+      });
     }
   }
 
-  const { data, error } = await admin.storage.from(BUCKET).createSignedUrl(storagePath, 60 * 15);
+  const storage = createSupabaseServiceRoleClient();
+  if (!storage) {
+    return jsonError(request, 503, {
+      code: "storage_unavailable",
+      message: "Storage unavailable",
+    });
+  }
+  const { data, error } = await storage.storage.from(BUCKET).createSignedUrl(storagePath, 60 * 15);
   if (error || !data?.signedUrl) {
     return jsonError(request, 404, { code: "not_found", message: "Media not found" });
   }
