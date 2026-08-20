@@ -1,5 +1,6 @@
 import {
   cellAt,
+  isIi1StripAspect,
   processTypeCount,
   type Ii1Aspect,
   type Ii1MediaStep,
@@ -11,8 +12,8 @@ export type TriptychLayout = "one" | "two" | "three";
 
 /**
  * How those faces sit in the chosen post frame.
- * Tall frames (portrait / story) stack landscape bands.
- * Wide frames (landscape) split portrait columns.
+ * Tall frames (square) stack landscape bands.
+ * Wide frames (IMAX strip) split portrait columns.
  */
 export type TriptychAxis = "split" | "stack";
 
@@ -54,7 +55,7 @@ export function pickTriptychLayout(filledCount: number): TriptychLayout {
 }
 
 export function triptychAxisForAspect(aspect: Ii1Aspect): TriptychAxis {
-  return aspect === "landscape" ? "split" : "stack";
+  return isIi1StripAspect(aspect) ? "split" : "stack";
 }
 
 /** CSS modifier: one full pane, or 2/3 tiled on the axis that fits the post aspect. */

@@ -73,7 +73,7 @@ function feedItemToMoment(item: ExploreFeedItem) {
 }
 
 function mediaFit(aspect: Ii1Post["aspect"]): "cover" | "contain" {
-  if (aspect === "landscape") return "contain";
+  if (aspect === "landscape" || aspect === "strip") return "contain";
   return "cover";
 }
 

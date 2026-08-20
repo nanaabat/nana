@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Ii1CadSheetPicker, type Ii1CadSheetDraft } from "@/components/feed/Ii1CadSheetPicker";
 import { Ii1CameraCapture, type Ii1CameraMode } from "@/components/feed/Ii1CameraCapture";
 import { Ii1ProcessMatrix } from "@/components/feed/Ii1ProcessMatrix";
 import { Ii1TagPeopleField, type TagDraft } from "@/components/feed/Ii1TagPeopleField";
@@ -15,10 +16,12 @@ import {
 } from "@/lib/media/ii1-process-media";
 import { createIi1UploadSession } from "@/lib/media/ii1-s3-upload-client";
 import {
+  II1_ASPECT_RATIO,
   II1_PROCESS_MAX_STEPS,
   II1_PROCESS_MAX_TYPES,
   nextFilledStepOnType,
-  type Ii1Aspect,
+  normalizeIi1Aspect,
+  type Ii1FeedAspect,
   type Ii1MediaStep,
   type Ii1ProcessStamp,
 } from "@/lib/morpho/post-formats";
@@ -64,7 +67,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const pickModeRef = useRef<"append" | "active-or-next">("active-or-next");
   const preferStartRef = useRef<number | undefined>(undefined);
-  const [aspect, setAspect] = useState<Ii1Aspect>("portrait");
+  const [aspect, setAspect] = useState<Ii1FeedAspect>("square");
   const [caption, setCaption] = useState("");
   const [stepCount, setStepCount] = useState(1);
   const [typeCount, setTypeCount] = useState(1);
@@ -88,6 +91,9 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
   const [cadVaults, setCadVaults] = useState<Array<{ id: string; title: string }>>([]);
   const [cadMode, setCadMode] = useState<"off" | "pick" | "new">("off");
   const [cadProjectId, setCadProjectId] = useState("");
+  const [cadSheetKey, setCadSheetKey] = useState("");
+  const [cadVaultLabel, setCadVaultLabel] = useState("");
+  const [cadSheetOpen, setCadSheetOpen] = useState<"pick" | "new" | null>(null);
   const swipeOrigin = useRef<{ x: number; y: number } | null>(null);
   const swipedRef = useRef(false);
   const uploadSessionRef = useRef(createIi1UploadSession());
@@ -450,8 +456,8 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
       setError("Add at least one cell to the matrix.");
       return;
     }
-    if (cadMode === "pick" && !cadProjectId) {
-      setError("Pick a vault to attach, or choose None.");
+    if ((cadMode === "pick" || cadMode === "new") && !cadProjectId) {
+      setError("Pick a vault and sheet, or choose None.");
       return;
     }
 
@@ -491,8 +497,10 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
       form.set("visibility", "public");
       form.set("kind", "media");
       if (typeCount >= 2) form.set("feedLayout", feedLook);
-      if (cadMode === "pick" && cadProjectId) form.set("projectId", cadProjectId);
-      if (cadMode === "new") form.set("create_cad_vault", "1");
+      form.set("aspect", normalizeIi1Aspect(aspect));
+      if (cadMode !== "off" && cadProjectId) form.set("projectId", cadProjectId);
+      else if (cadMode === "new" && !cadProjectId) form.set("create_cad_vault", "1");
+      if (cadMode !== "off" && cadSheetKey) form.set("sheet_key", cadSheetKey);
 
       const maxStep = Math.max(
         0,
@@ -622,8 +630,8 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
     }
   }
 
-  const stageRatio =
-    aspect === "portrait" ? "4 / 5" : aspect === "story" ? "9 / 16" : "16 / 9";
+  const frame = normalizeIi1Aspect(aspect);
+  const stageRatio = II1_ASPECT_RATIO[frame];
   const onCaption = composeStep === "caption";
 
   return (
@@ -636,7 +644,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
         <p className="ii1-create__lede">
           {onCaption
             ? "This is how the post plays on the feed. Scrub the lane, then Post."
-            : "Pick from Library like Instagram. Review one moment at a time. With extra lanes, 1 stays a single face and 3 tiles only the lanes that have media."}
+            : "Same column width for every post. Square is 1:1. IMAX strip is 1.90:1, lens-fit, shorter. Pick from Library, then Post."}
         </p>
       </header>
 
@@ -721,7 +729,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
             }
           >
             <div
-              className={`ii1-create__stage-card ii1-create__stage-card--${aspect}${
+              className={`ii1-create__stage-card ii1-create__stage-card--${frame}${
                 showMatrixLook ? " is-triptych" : ""
               }`}
               style={{ aspectRatio: stageRatio }}
@@ -739,7 +747,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
                   {triptychCells.some((cell) => cell?.url) ? (
                     <Ii1TriptychStage
                       cells={triptychCells}
-                      aspect={aspect}
+                      aspect={frame}
                       activeLane={activeType}
                       onSelectLane={(t) => {
                         if (consumeSwipe()) return;
@@ -831,32 +839,32 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
           </div>
 
           <fieldset className="ii1-create__fieldset">
-            <legend>Aspect</legend>
-            <div className="ii1-create__chips">
-              {(
-                [
-                  { id: "portrait", label: "Portrait", ratio: "4:5" },
-                  { id: "landscape", label: "Landscape", ratio: "16:9" },
-                  { id: "story", label: "Story", ratio: "9:16" },
-                ] as const
-              ).map((a) => (
-                <button
-                  key={a.id}
-                  type="button"
-                  className={`ii1-create__chip${aspect === a.id ? " is-active" : ""}`}
-                  onClick={() => setAspect(a.id)}
-                >
-                  {a.label}
-                  <span>{a.ratio}</span>
-                </button>
-              ))}
+            <legend>Frame</legend>
+            <div className="ii1-create__formats">
+              <button
+                type="button"
+                className={`ii1-create__format${frame === "square" ? " is-active" : ""}`}
+                onClick={() => setAspect("square")}
+              >
+                <span className="ii1-create__format-frame ii1-create__format-frame--square" />
+                Square
+                <span>1:1</span>
+              </button>
+              <button
+                type="button"
+                className={`ii1-create__format${frame === "strip" ? " is-active" : ""}`}
+                onClick={() => setAspect("strip")}
+              >
+                <span className="ii1-create__format-frame ii1-create__format-frame--strip" />
+                IMAX strip
+                <span>1.90 · lens fit</span>
+              </button>
             </div>
           </fieldset>
 
           <p className="ii1-create__hint">
-            1 is a single face, like the feed. 3 tiles only lanes that have media at this moment:
-            one fills the frame, two or three split it. Portrait stacks landscape bands. Landscape
-            splits portrait columns. {formatIi1ProcessMediaHint()}.
+            1 is a single face. 3 tiles only lanes with media at this moment. Square stacks bands.
+            Strip splits columns. {formatIi1ProcessMediaHint()}.
           </p>
 
           {error ? <p className="ii1-profile__error">{error}</p> : null}
@@ -903,14 +911,19 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
             {cadAllowed === true ? (
               <>
                 <p className="ii1-create__hint">
-                  Attach a vault. Versions are seals on that vault, not files in this post. Restore
-                  any seal from History. Photos and video stay on the filmstrip.
+                  Attach a vault sheet. Fork gives people this post plus that CAD. Versions are Echo
+                  seals on the sheet, not files in the filmstrip.
                 </p>
                 <div className="ii1-collab-invite__modes">
                   <button
                     type="button"
                     className={`ii1-create__chip${cadMode === "off" ? " is-active" : ""}`}
-                    onClick={() => setCadMode("off")}
+                    onClick={() => {
+                      setCadMode("off");
+                      setCadProjectId("");
+                      setCadSheetKey("");
+                      setCadVaultLabel("");
+                    }}
                     disabled={publishing || posted}
                   >
                     None
@@ -918,7 +931,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
                   <button
                     type="button"
                     className={`ii1-create__chip${cadMode === "pick" ? " is-active" : ""}`}
-                    onClick={() => setCadMode("pick")}
+                    onClick={() => setCadSheetOpen("pick")}
                     disabled={publishing || posted || cadVaults.length === 0}
                   >
                     Existing vault
@@ -926,33 +939,16 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
                   <button
                     type="button"
                     className={`ii1-create__chip${cadMode === "new" ? " is-active" : ""}`}
-                    onClick={() => setCadMode("new")}
+                    onClick={() => setCadSheetOpen("new")}
                     disabled={publishing || posted}
                   >
                     New vault
                   </button>
                 </div>
-                {cadMode === "pick" ? (
-                  <label className="ii1-create__field">
-                    <span>Vault</span>
-                    <select
-                      className="ii1-collab-invite__input"
-                      value={cadProjectId}
-                      onChange={(e) => setCadProjectId(e.target.value)}
-                      disabled={publishing || posted}
-                    >
-                      {cadVaults.map((vault) => (
-                        <option key={vault.id} value={vault.id}>
-                          {vault.title}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                ) : null}
-                {cadMode === "new" ? (
-                  <p className="ii1-create__hint">
-                    Creates a vault for this post. Seal in Rhino to keep restore points. This does
-                    not Land geometry.
+                {cadProjectId ? (
+                  <p className="ii1-create__cad-bound">
+                    {cadVaultLabel || "Vault linked"}
+                    {cadSheetKey ? ` · ${cadSheetKey}` : " · Seal a sheet from Rhino"}
                   </p>
                 ) : null}
               </>
@@ -1072,6 +1068,20 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
           if (!file) return;
           if (cells[activeKey]) appendFilesToLane(activeType, [file]);
           else setCellMedia(activeType, activeStep, file, { replace: true });
+        }}
+      />
+      <Ii1CadSheetPicker
+        open={cadSheetOpen != null}
+        mode={cadSheetOpen}
+        vaults={cadVaults}
+        initialProjectId={cadProjectId}
+        disabled={publishing || posted}
+        onClose={() => setCadSheetOpen(null)}
+        onBound={(draft: Ii1CadSheetDraft) => {
+          setCadMode(draft.createdVault ? "new" : "pick");
+          setCadProjectId(draft.projectId);
+          setCadSheetKey(draft.sheetKey);
+          setCadVaultLabel(draft.vaultTitle);
         }}
       />
     </section>

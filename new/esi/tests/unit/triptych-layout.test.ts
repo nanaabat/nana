@@ -60,19 +60,20 @@ describe("triptych layout", () => {
     ]);
     const filled = filledTriptychPanes(cells);
     expect(filled.map((p) => p.typeIndex)).toEqual([0, 2]);
-    expect(pickTriptychClass(filled.length, "portrait")).toBe("two-stack");
-    expect(pickTriptychClass(1, "landscape")).toBe("one");
+    expect(pickTriptychClass(filled.length, "square")).toBe("two-stack");
+    expect(pickTriptychClass(1, "strip")).toBe("one");
   });
 
-  it("stacks landscape bands in portrait and story, splits portrait columns in landscape", () => {
+  it("stacks bands on square and splits columns on the IMAX strip", () => {
+    expect(triptychAxisForAspect("square")).toBe("stack");
     expect(triptychAxisForAspect("portrait")).toBe("stack");
     expect(triptychAxisForAspect("story")).toBe("stack");
+    expect(triptychAxisForAspect("strip")).toBe("split");
     expect(triptychAxisForAspect("landscape")).toBe("split");
-    expect(pickTriptychClass(1, "portrait")).toBe("one");
-    expect(pickTriptychClass(2, "portrait")).toBe("two-stack");
-    expect(pickTriptychClass(3, "portrait")).toBe("three-stack");
-    expect(pickTriptychClass(2, "landscape")).toBe("two-split");
-    expect(pickTriptychClass(3, "landscape")).toBe("three-split");
-    expect(pickTriptychClass(3, "story")).toBe("three-stack");
+    expect(pickTriptychClass(1, "square")).toBe("one");
+    expect(pickTriptychClass(2, "square")).toBe("two-stack");
+    expect(pickTriptychClass(3, "square")).toBe("three-stack");
+    expect(pickTriptychClass(2, "strip")).toBe("two-split");
+    expect(pickTriptychClass(3, "strip")).toBe("three-split");
   });
 });

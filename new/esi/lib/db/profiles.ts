@@ -12,6 +12,7 @@ import {
   slidesToJson,
   type MomentMediaSlide,
 } from "@/lib/db/moment-media-slides";
+import { normalizeIi1Aspect } from "@/lib/morpho/post-formats";
 import type { Visibility } from "@/types/project";
 import type { PrivateProfile, ProfileMoment, PublicProfile } from "@/types/profile";
 
@@ -650,6 +651,8 @@ function mapMomentRow(raw: Record<string, unknown>): ProfileMoment {
     collabMode:
       raw.collab_mode === "lane_triptych" ? "lane_triptych" : ("none" as const),
     feedLayout: raw.feed_layout === "triptych" ? "triptych" : ("single" as const),
+    aspect: normalizeIi1Aspect(raw.aspect != null ? String(raw.aspect) : ""),
+    sheetKey: raw.sheet_key != null ? String(raw.sheet_key).trim() || undefined : undefined,
   };
 }
 
@@ -744,6 +747,8 @@ export async function createProfileMoment(input: {
   mediaSlides?: MomentMediaSlide[];
   mediaObjectPosition?: string;
   feedLayout?: "single" | "triptych";
+  aspect?: "square" | "strip";
+  sheetKey?: string;
 }): Promise<ProfileMoment> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
@@ -779,6 +784,24 @@ export async function createProfileMoment(input: {
       .eq("id", String(data.id));
     if (layoutErr && !/feed_layout|schema cache|PGRST204|Could not find/i.test(layoutErr.message)) {
       console.error("[createProfileMoment] feed_layout update failed", layoutErr.message);
+    }
+  }
+
+  if (data?.id && (input.aspect === "square" || input.aspect === "strip" || input.sheetKey)) {
+    const patch: Record<string, string> = {};
+    if (input.aspect === "square" || input.aspect === "strip") patch.aspect = input.aspect;
+    if (input.sheetKey?.trim()) patch.sheet_key = input.sheetKey.trim().slice(0, 180);
+    if (Object.keys(patch).length > 0) {
+      const { error: frameErr } = await admin
+        .from("esi_profile_moments")
+        .update(patch)
+        .eq("id", String(data.id));
+      if (
+        frameErr &&
+        !/aspect|sheet_key|schema cache|PGRST204|Could not find/i.test(frameErr.message)
+      ) {
+        console.error("[createProfileMoment] aspect/sheet update failed", frameErr.message);
+      }
     }
   }
 
