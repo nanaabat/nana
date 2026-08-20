@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Ii1CameraCapture, type Ii1CameraMode } from "@/components/feed/Ii1CameraCapture";
 import { Ii1CadSheetPanel, type CadSheetChoice } from "@/components/feed/Ii1CadSheetPanel";
+import { Ii1FrameMedia } from "@/components/feed/Ii1FrameMedia";
 import { Ii1PhotoTagOverlay, type PhotoTag } from "@/components/feed/Ii1PhotoTagOverlay";
 import { Ii1ProcessMatrix } from "@/components/feed/Ii1ProcessMatrix";
 import { Ii1TagPeopleField, type TagDraft } from "@/components/feed/Ii1TagPeopleField";
@@ -37,7 +38,6 @@ import {
   type Ii1Collage,
 } from "@/lib/morpho/triptych-layout";
 import {
-  II1_FOCAL_DEFAULT,
   isDefaultIi1Focal,
   serializeIi1Focal,
   type Ii1MediaFocal,
@@ -480,14 +480,6 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
     setComposeStep("media");
   }
 
-  function renderCellMedia(media: CellMedia, className: string) {
-    if (media.file.type.startsWith("video/")) {
-      return <video src={media.previewUrl} className={className} muted playsInline />;
-    }
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={media.previewUrl} alt="" className={className} />;
-  }
-
   async function publish() {
     const text = caption.trim();
     if (filledCount === 0) {
@@ -740,7 +732,9 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
 
   return (
     <section
-      className={`ii1-create${onCaption ? " ii1-create--caption" : ""}`}
+      className={`ii1-create${onCaption ? " ii1-create--caption" : ""}${
+        typeCount >= 2 ? " ii1-create--lanes" : ""
+      }`}
       aria-label="Create post"
     >
       <header className="ii1-create__head">
@@ -748,7 +742,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
         <p className="ii1-create__lede">
           {onCaption
             ? "Tap a face on the photo to tag people. Post publishes the photos already on the filmstrip."
-            : "Pick from Library. Review one moment at a time. Two or three faces sit inside the same frame. Empty cells stay off."}
+            : "Pick from Library. Review one moment at a time. Two or three faces sit inside the same frame. The three lanes stay on the filmstrip while you add."}
         </p>
       </header>
 
@@ -799,11 +793,11 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
               type="button"
               className="ii1-post__look ii1-create__look"
               aria-pressed={showMatrixLook}
-              aria-label={showMatrixLook ? "Show single look" : "Show collage look"}
-              title={showMatrixLook ? "Show single look" : "Show collage look"}
+              aria-label={showMatrixLook ? "Show 1" : "Show 3"}
+              title={showMatrixLook ? "Show 1" : "Show 3"}
               onClick={toggleLook}
             >
-              {showMatrixLook ? "Collage" : "1"}
+              {showMatrixLook ? "3" : "1"}
             </button>
           ) : null}
           <Ii1ProcessMatrix
@@ -813,6 +807,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
             playing={playing}
             canAddProcess={!onCaption}
             look={showMatrixLook ? "matrix" : "single"}
+            stripMode={typeCount >= 2 ? "lanes" : "active-lane"}
             laneCount={typeCount}
             onSelectStep={goToStep}
             onSelectType={setActiveType}
@@ -877,10 +872,22 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
                       onChange={setTags}
                       excludeUserId={viewerUserId}
                     >
-                      {renderCellMedia(activeCell, "ii1-create__focal-media")}
+                      <Ii1FrameMedia
+                        url={activeCell.previewUrl}
+                        mediaKind={activeCell.file.type.startsWith("video/") ? "video" : "image"}
+                        className="ii1-create__focal-media"
+                        focal={activeCell.focal}
+                      />
                     </Ii1PhotoTagOverlay>
                   ) : (
-                    renderCellMedia(activeCell, "ii1-create__focal-media")
+                    <Ii1FrameMedia
+                      url={activeCell.previewUrl}
+                      mediaKind={activeCell.file.type.startsWith("video/") ? "video" : "image"}
+                      className="ii1-create__focal-media"
+                      focal={activeCell.focal}
+                      editable
+                      onFocalChange={(next) => setCellFocal(activeType, next)}
+                    />
                   )}
                 </div>
               ) : (
@@ -906,12 +913,12 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
           <p className="ii1-create__status">
             {canMatrixLook
               ? `Moment ${activeStep + 1} of ${stepCount} · ${typeCount} lanes · ${
-                  showMatrixLook ? "collage" : "1"
+                  showMatrixLook ? "3" : "1"
                 }${filledCount > 0 ? ` · ${filledCount} filled` : ""}`
               : `Moment ${activeStep + 1} of ${stepCount}${filledCount > 0 ? ` · ${filledCount} filled` : ""}`}
           </p>
           {showMatrixLook && filledAtStep >= 2 ? (
-            <div className="ii1-create__frames" role="group" aria-label="Collage frame">
+            <div className="ii1-create__frames" role="group" aria-label="Frame layout">
               {collageOptionsForCount(filledAtStep).map((opt) => {
                 const active = isCollageOptionActive(collage, opt.id, filledAtStep);
                 const ticks = filledAtStep === 2 ? 2 : 3;
@@ -943,25 +950,10 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
             </div>
           ) : null}
 
-          {showMatrixLook && filledAtStep >= 2 && activeCell && !onCaption ? (
-            <label className="ii1-create__frame-zoom">
-              <span>Frame this slot</span>
-              <input
-                type="range"
-                min={1}
-                max={3}
-                step={0.01}
-                value={activeCell.focal?.zoom ?? II1_FOCAL_DEFAULT.zoom}
-                onChange={(e) =>
-                  setCellFocal(activeType, {
-                    ...(activeCell.focal ?? II1_FOCAL_DEFAULT),
-                    zoom: Number(e.target.value),
-                  })
-                }
-                aria-label="Zoom this slot"
-              />
-              <small>Drag the photo left, right, up, or down. This crop is yours. Viewers see it as you framed it.</small>
-            </label>
+          {!onCaption && activeCell ? (
+            <p className="ii1-create__frame-hint">
+              Drag left or right, or pinch, to fit the frame. Viewers see it as you left it.
+            </p>
           ) : null}
 
           {!onCaption ? (
@@ -1025,24 +1017,6 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
           </p>
 
           {error ? <p className="ii1-profile__error">{error}</p> : null}
-
-          <div className="ii1-create__actions">
-            <button
-              type="button"
-              className="ii1-create__publish"
-              onClick={goNext}
-              disabled={posted || publishing}
-            >
-              Next
-            </button>
-            <button
-              type="button"
-              className="ii1-create__cancel"
-              onClick={() => router.push("/explore")}
-            >
-              Cancel
-            </button>
-          </div>
             </>
           ) : (
             <>
@@ -1225,8 +1199,14 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
           </p>
 
           {error ? <p className="ii1-profile__error">{error}</p> : null}
+            </>
+          )}
+        </div>
+      </div>
 
-          <div className="ii1-create__actions">
+      <div className="ii1-create__actions">
+        {onCaption ? (
+          <>
             <button
               type="button"
               className="ii1-create__publish"
@@ -1244,10 +1224,26 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
             <button type="button" className="ii1-create__cancel" onClick={goBackToMedia}>
               Back
             </button>
-          </div>
-            </>
-          )}
-        </div>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="ii1-create__publish"
+              onClick={goNext}
+              disabled={posted || publishing}
+            >
+              Next
+            </button>
+            <button
+              type="button"
+              className="ii1-create__cancel"
+              onClick={() => router.push("/explore")}
+            >
+              Cancel
+            </button>
+          </>
+        )}
       </div>
 
       <input

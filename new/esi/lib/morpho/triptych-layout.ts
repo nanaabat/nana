@@ -49,6 +49,12 @@ export type CollagePlan = {
   preview: CollagePreview;
   /** CSS aspect-ratio of each pane (same as the chosen single). */
   paneCss: string;
+  /**
+   * Inner cluster aspect when a strip/stack would otherwise stretch faces
+   * into skinny towers. The outer card still stays `frameCss`.
+   */
+  clusterCss: string;
+  letterbox: boolean;
 };
 
 const UNIT_FRAC: Record<Ii1Aspect, { w: number; h: number }> = {
@@ -190,6 +196,8 @@ export function collagePlan(
     layoutHint: layoutHintFor(count, className),
     preview: previewFor(count, kind),
     paneCss: frameCss,
+    clusterCss: frameCss,
+    letterbox: false,
   };
 }
 
