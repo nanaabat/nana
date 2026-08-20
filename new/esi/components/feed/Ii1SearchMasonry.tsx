@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Ii1ProcessViewer } from "@/components/feed/Ii1ProcessViewer";
+import { useRouter } from "next/navigation";
+import { Ii1PostSheet } from "@/components/feed/Ii1PostSheet";
 import type { Ii1Pin } from "@/lib/morpho/ii1-pins";
 import { pinToIi1Post } from "@/lib/morpho/ii1-pins";
 import { II1_ASPECT_RATIO, II1_BRAND } from "@/lib/morpho/post-formats";
@@ -11,6 +12,10 @@ type Props = {
   pins?: Ii1Pin[];
   /** Discover grid: images only, no search field */
   hideSearch?: boolean;
+  viewerSignedIn?: boolean;
+  initialLikedIds?: string[];
+  initialSavedIds?: string[];
+  initialRepostedIds?: string[];
   /**
    * `masonry` = Explore / Discover pin grid.
    * `chronicle` = timeline rows for Chronicle-oriented search (process over time).
@@ -62,12 +67,49 @@ function PersonAvatar({ person }: { person: SearchPerson }) {
 export function Ii1SearchMasonry({
   pins = [],
   hideSearch = false,
+  viewerSignedIn = false,
+  initialLikedIds = [],
+  initialSavedIds = [],
+  initialRepostedIds = [],
   layout = "masonry",
 }: Props) {
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const [people, setPeople] = useState<SearchPerson[]>([]);
   const [peopleLoading, setPeopleLoading] = useState(false);
+  const [likedIds, setLikedIds] = useState(() => new Set(initialLikedIds));
+  const [savedIds, setSavedIds] = useState(() => new Set(initialSavedIds));
+  const [repostedIds, setRepostedIds] = useState(() => new Set(initialRepostedIds));
+
+  useEffect(() => {
+    setLikedIds(new Set(initialLikedIds));
+  }, [initialLikedIds]);
+  useEffect(() => {
+    setSavedIds(new Set(initialSavedIds));
+  }, [initialSavedIds]);
+  useEffect(() => {
+    setRepostedIds(new Set(initialRepostedIds));
+  }, [initialRepostedIds]);
+
+  useEffect(() => {
+    if (!viewerSignedIn) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/ii1/repost", { credentials: "include", cache: "no-store" });
+        if (!res.ok || cancelled) return;
+        const data = await res.json().catch(() => ({}));
+        const ids = Array.isArray(data.reposted) ? data.reposted.map(String) : [];
+        if (!cancelled) setRepostedIds(new Set(ids));
+      } catch {
+        // table may not exist yet
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [viewerSignedIn]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -164,6 +206,84 @@ export function Ii1SearchMasonry({
   const showPeople = !hideSearch && query.trim().length > 0;
   const openPin = openId ? (pins.find((p) => p.id === openId) ?? null) : null;
   const openPost = openPin ? pinToIi1Post(openPin) : null;
+
+  async function toggleEngagement(kind: "like" | "save", targetId: string, on: boolean) {
+    if (kind === "like") {
+      setLikedIds((prev) => {
+        const n = new Set(prev);
+        if (on) n.add(targetId);
+        else n.delete(targetId);
+        return n;
+      });
+    } else {
+      setSavedIds((prev) => {
+        const n = new Set(prev);
+        if (on) n.add(targetId);
+        else n.delete(targetId);
+        return n;
+      });
+    }
+    try {
+      const res = await fetch("/api/ii1/engagement", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind, targetId, on }),
+      });
+      if (res.status === 401) {
+        router.push(`/login?next=${encodeURIComponent("/explore/search")}`);
+      }
+    } catch {
+      // optimistic UI already applied
+    }
+  }
+
+  async function toggleRepost(targetId: string, on: boolean) {
+    setRepostedIds((prev) => {
+      const n = new Set(prev);
+      if (on) n.add(targetId);
+      else n.delete(targetId);
+      return n;
+    });
+    try {
+      const res = await fetch("/api/ii1/repost", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ targetId, on }),
+      });
+      if (res.status === 401) {
+        router.push(`/login?next=${encodeURIComponent("/explore/search")}`);
+        return;
+      }
+      if (!res.ok) {
+        setRepostedIds((prev) => {
+          const n = new Set(prev);
+          if (on) n.delete(targetId);
+          else n.add(targetId);
+          return n;
+        });
+      }
+    } catch {
+      setRepostedIds((prev) => {
+        const n = new Set(prev);
+        if (on) n.delete(targetId);
+        else n.add(targetId);
+        return n;
+      });
+    }
+  }
+
+  function engagementProps(postId: string) {
+    return {
+      liked: likedIds.has(postId),
+      saved: savedIds.has(postId),
+      reposted: repostedIds.has(postId),
+      onLike: (on: boolean) => void toggleEngagement("like", postId, on),
+      onSave: (on: boolean) => void toggleEngagement("save", postId, on),
+      onRepost: (on: boolean) => void toggleRepost(postId, on),
+    };
+  }
 
   const empty =
     (!showPeople || mergedPeople.length === 0) &&
@@ -319,10 +439,13 @@ export function Ii1SearchMasonry({
         </p>
       ) : null}
 
-      <Ii1ProcessViewer
+      <Ii1PostSheet
         open={Boolean(openPost)}
-        seedPost={openPost}
+        post={openPost}
         onClose={() => setOpenId(null)}
+        engagementProps={engagementProps}
+        viewerSignedIn={viewerSignedIn}
+        feedContext="explore"
       />
     </section>
   );

@@ -1,4 +1,6 @@
+import { listProcessStampsForMoments, replaceMomentProcessStamps } from "@/lib/db/process-stamps";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import type { ProcessStampDraft, ProcessStampRecord } from "@/types/profile";
 
 export type MomentCollabInvite = {
   id: string;
@@ -36,6 +38,8 @@ export async function createMomentCollabInvite(input: {
   inviterUserId: string;
   inviteeUserId: string;
   note?: string;
+  inviteMode?: "remake" | "lane";
+  assignedTypeIndex?: number;
 }): Promise<MomentCollabInvite> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
@@ -54,6 +58,30 @@ export async function createMomentCollabInvite(input: {
     throw new Error("Cannot invite yourself");
   }
 
+  const inviteMode = input.inviteMode === "lane" ? "lane" : "remake";
+  const typeIndex =
+    inviteMode === "lane" && input.assignedTypeIndex != null
+      ? Math.max(0, Math.min(2, Math.floor(input.assignedTypeIndex)))
+      : null;
+
+  if (inviteMode === "lane") {
+    const { setMomentCollabMode, upsertLaneAssignment } = await import("@/lib/db/moment-lane-collab");
+    await setMomentCollabMode(input.sourceMomentId, "lane_triptych");
+    await upsertLaneAssignment({
+      momentId: input.sourceMomentId,
+      typeIndex: 0,
+      userId: input.inviterUserId,
+      invitedBy: input.inviterUserId,
+      status: "active",
+    });
+    if (typeIndex == null) {
+      throw new Error("Lane collab requires assignedTypeIndex (1 or 2)");
+    }
+    if (typeIndex === 0) {
+      throw new Error("Lane T1 is reserved for the post owner");
+    }
+  }
+
   const { data, error } = await admin
     .from("esi_moment_collab_invites")
     .insert({
@@ -62,6 +90,8 @@ export async function createMomentCollabInvite(input: {
       invitee_user_id: input.inviteeUserId,
       note: input.note?.trim().slice(0, 280) || null,
       status: "pending",
+      invite_mode: inviteMode,
+      assigned_type_index: typeIndex,
       updated_at: new Date().toISOString(),
     })
     .select("*")
@@ -123,11 +153,24 @@ export async function listPendingCollabInvitesForUser(
   return invites;
 }
 
-export async function respondMomentCollabInvite(input: {
+export function processStampRecordsToDrafts(records: ProcessStampRecord[]): ProcessStampDraft[] {
+  return records.map((r) => ({
+    label: r.label,
+    faceMediaUrl: r.faceMediaUrl,
+    faceMediaKind: r.faceMediaKind,
+    options: (r.options ?? []).map((o) => ({
+      label: o.label,
+      mediaUrl: o.mediaUrl,
+      mediaKind: o.mediaKind,
+      sortOrder: o.sortOrder,
+    })),
+  }));
+}
+
+export async function acceptMomentCollabInviteWithLane(input: {
   inviteId: string;
   inviteeUserId: string;
-  accept: boolean;
-}): Promise<MomentCollabInvite> {
+}): Promise<{ invite: MomentCollabInvite }> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
 
@@ -141,10 +184,166 @@ export async function respondMomentCollabInvite(input: {
   if (String(row.invitee_user_id) !== input.inviteeUserId) throw new Error("Forbidden");
   if (String(row.status) !== "pending") throw new Error("Invite is no longer pending");
 
-  const status = input.accept ? "accepted" : "declined";
+  const sourceMomentId = String(row.source_moment_id);
+  const typeIndex = Math.max(0, Math.min(2, Number(row.assigned_type_index ?? 1)));
+  if (typeIndex === 0) throw new Error("Invalid lane assignment");
+
+  const { upsertLaneAssignment } = await import("@/lib/db/moment-lane-collab");
+  await upsertLaneAssignment({
+    momentId: sourceMomentId,
+    typeIndex,
+    userId: input.inviteeUserId,
+    invitedBy: String(row.inviter_user_id),
+    status: "active",
+  });
+
   const { data: updated, error: uErr } = await admin
     .from("esi_moment_collab_invites")
-    .update({ status, updated_at: new Date().toISOString() })
+    .update({
+      status: "accepted",
+      accepted_moment_id: sourceMomentId,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", input.inviteId)
+    .select("*")
+    .single();
+  if (uErr) throw new Error(uErr.message);
+
+  return { invite: mapRow(updated as Record<string, unknown>) };
+}
+
+export async function acceptMomentCollabInviteWithRemake(input: {
+  inviteId: string;
+  inviteeUserId: string;
+}): Promise<{ invite: MomentCollabInvite; remakeMomentId: string }> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
+
+  const { data: row, error } = await admin
+    .from("esi_moment_collab_invites")
+    .select("*")
+    .eq("id", input.inviteId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!row) throw new Error("Invite not found");
+  if (String(row.invitee_user_id) !== input.inviteeUserId) throw new Error("Forbidden");
+  if (String(row.status) !== "pending") throw new Error("Invite is no longer pending");
+
+  const sourceMomentId = String(row.source_moment_id);
+  const inviterUserId = String(row.inviter_user_id);
+
+  const { data: source, error: sourceErr } = await admin
+    .from("esi_profile_moments")
+    .select("id, user_id, caption, media_url, media_kind, project_id, kind, visibility")
+    .eq("id", sourceMomentId)
+    .maybeSingle();
+  if (sourceErr) throw new Error(sourceErr.message);
+  if (!source) throw new Error("Source post not found");
+
+  const { data: inviterProfile } = await admin
+    .from("esi_profiles")
+    .select("handle")
+    .eq("user_id", inviterUserId)
+    .maybeSingle();
+  const inviterHandle = inviterProfile?.handle ? String(inviterProfile.handle) : "creator";
+
+  const { createProfileMoment } = await import("@/lib/db/profiles");
+  const sourceCaption = String(source.caption ?? "").trim();
+  const remakeCaption = `Remake of @${inviterHandle}${sourceCaption ? ` · ${sourceCaption}` : ""}`.slice(
+    0,
+    480,
+  );
+
+  const remake = await createProfileMoment({
+    userId: input.inviteeUserId,
+    kind: (source.kind as "media" | "project" | "live" | "behind") ?? "media",
+    visibility: "public",
+    caption: remakeCaption,
+    projectId: source.project_id != null ? String(source.project_id) : undefined,
+    mediaUrl: source.media_url != null ? String(source.media_url) : undefined,
+    mediaKind:
+      source.media_kind === "video"
+        ? "video"
+        : source.media_kind === "photo" || source.media_kind === "image"
+          ? "photo"
+          : undefined,
+  });
+
+  const sourceStamps = await listProcessStampsForMoments([sourceMomentId]).then(
+    (map) => map.get(sourceMomentId) ?? [],
+  );
+  if (sourceStamps.length > 0) {
+    const drafts = processStampRecordsToDrafts(sourceStamps);
+    await replaceMomentProcessStamps({
+      momentId: remake.id,
+      ownerUserId: input.inviteeUserId,
+      drafts,
+      inheritMediaUrl: remake.mediaUrl ?? undefined,
+      inheritMediaKind: remake.mediaKind,
+    });
+  }
+
+  const { data: updated, error: uErr } = await admin
+    .from("esi_moment_collab_invites")
+    .update({
+      status: "accepted",
+      accepted_moment_id: remake.id,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", input.inviteId)
+    .select("*")
+    .single();
+  if (uErr) throw new Error(uErr.message);
+
+  return {
+    invite: mapRow(updated as Record<string, unknown>),
+    remakeMomentId: remake.id,
+  };
+}
+
+export async function respondMomentCollabInvite(input: {
+  inviteId: string;
+  inviteeUserId: string;
+  accept: boolean;
+}): Promise<MomentCollabInvite> {
+  if (input.accept) {
+    const admin = createSupabaseServiceRoleClient();
+    if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
+    const { data: row } = await admin
+      .from("esi_moment_collab_invites")
+      .select("invite_mode")
+      .eq("id", input.inviteId)
+      .maybeSingle();
+    if (row && String(row.invite_mode) === "lane") {
+      const { invite } = await acceptMomentCollabInviteWithLane({
+        inviteId: input.inviteId,
+        inviteeUserId: input.inviteeUserId,
+      });
+      return invite;
+    }
+    const { invite } = await acceptMomentCollabInviteWithRemake({
+      inviteId: input.inviteId,
+      inviteeUserId: input.inviteeUserId,
+    });
+    return invite;
+  }
+
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
+
+  const { data: row, error } = await admin
+    .from("esi_moment_collab_invites")
+    .select("*")
+    .eq("id", input.inviteId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!row) throw new Error("Invite not found");
+  if (String(row.invitee_user_id) !== input.inviteeUserId) throw new Error("Forbidden");
+  if (String(row.status) !== "pending") throw new Error("Invite is no longer pending");
+
+  const { data: updated, error: uErr } = await admin
+    .from("esi_moment_collab_invites")
+    .update({ status: "declined", updated_at: new Date().toISOString() })
     .eq("id", input.inviteId)
     .select("*")
     .single();
@@ -152,14 +351,14 @@ export async function respondMomentCollabInvite(input: {
   return mapRow(updated as Record<string, unknown>);
 }
 
-/** Moment ids where the viewer has an accepted remake collab invite. */
+/** Moment ids where the viewer may append process (source + accepted remake). */
 export async function listAcceptedCollabMomentIdsForUser(userId: string): Promise<Set<string>> {
   const out = new Set<string>();
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return out;
   const { data, error } = await admin
     .from("esi_moment_collab_invites")
-    .select("source_moment_id")
+    .select("source_moment_id, accepted_moment_id")
     .eq("invitee_user_id", userId)
     .eq("status", "accepted")
     .limit(200);
@@ -167,7 +366,10 @@ export async function listAcceptedCollabMomentIdsForUser(userId: string): Promis
     if (!missing(error.message)) console.error("[collab accepted]", error.message);
     return out;
   }
-  for (const row of data ?? []) out.add(String(row.source_moment_id));
+  for (const row of data ?? []) {
+    out.add(String(row.source_moment_id));
+    if (row.accepted_moment_id) out.add(String(row.accepted_moment_id));
+  }
   return out;
 }
 
@@ -181,18 +383,24 @@ export async function canUserAddProcessToMoment(input: {
 
   const { data: moment, error } = await admin
     .from("esi_profile_moments")
-    .select("id, user_id, project_id")
+    .select("id, user_id, project_id, collab_mode")
     .eq("id", input.momentId)
     .maybeSingle();
   if (error || !moment) return false;
   if (String(moment.user_id) === input.userId) return true;
 
+  const collabMode = String(moment.collab_mode ?? "none");
+  if (collabMode === "lane_triptych") {
+    const { assignedLaneForUser } = await import("@/lib/db/moment-lane-collab");
+    return (await assignedLaneForUser(input.momentId, input.userId)) != null;
+  }
+
   const { data: collab } = await admin
     .from("esi_moment_collab_invites")
-    .select("id")
-    .eq("source_moment_id", input.momentId)
+    .select("id, source_moment_id, accepted_moment_id")
     .eq("invitee_user_id", input.userId)
     .eq("status", "accepted")
+    .or(`source_moment_id.eq.${input.momentId},accepted_moment_id.eq.${input.momentId}`)
     .maybeSingle();
   if (collab?.id) return true;
 

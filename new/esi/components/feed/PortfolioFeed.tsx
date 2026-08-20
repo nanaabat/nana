@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Ii1PostCard } from "@/components/feed/Ii1PostCard";
+import { Ii1PostSheet } from "@/components/feed/Ii1PostSheet";
 import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
 import {
   applyRelationLensToPost,
@@ -53,6 +54,7 @@ export function PortfolioFeed({
   const [likedIds, setLikedIds] = useState(() => new Set(initialLikedIds));
   const [savedIds, setSavedIds] = useState(() => new Set(initialSavedIds));
   const [repostedIds, setRepostedIds] = useState(() => new Set(initialRepostedIds));
+  const [expandedPostId, setExpandedPostId] = useState<string | null>(null);
   const [pullPx, setPullPx] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const touchStartY = useRef<number | null>(null);
@@ -216,6 +218,11 @@ export function PortfolioFeed({
   }).map((post) => {
     const source = withAuthor.find((m) => m.id === post.id);
     const relation = (source?.viewerRelation ?? post.viewerRelation ?? "none") as ViewerAuthorRelation;
+    const authorHandle = post.author?.handle?.toLowerCase() ?? "";
+    const isOwner =
+      Boolean(viewerHandle) &&
+      Boolean(authorHandle) &&
+      viewerHandle!.toLowerCase() === authorHandle;
     const shaped = applyRelationLensToPost(
       {
         ...post,
@@ -225,6 +232,7 @@ export function PortfolioFeed({
         canAddProcess: source?.canAddProcess ?? post.canAddProcess,
       },
       relation,
+      { isOwner },
     );
     return shaped;
   });
@@ -291,6 +299,23 @@ export function PortfolioFeed({
     }
   }
 
+  const expandedPost = useMemo(
+    () => posts.find((p) => p.id === expandedPostId) ?? null,
+    [posts, expandedPostId],
+  );
+
+  function engagementPropsForPost(postId: string) {
+    const realId = postId.startsWith("repost:") ? postId.split(":").slice(2).join(":") : postId;
+    return {
+      liked: likedIds.has(realId),
+      saved: savedIds.has(realId),
+      reposted: repostedIds.has(realId),
+      onLike: (on: boolean) => void toggleEngagement("like", realId, on),
+      onSave: (on: boolean) => void toggleEngagement("save", realId, on),
+      onRepost: (on: boolean) => void toggleRepost(realId, on),
+    };
+  }
+
   if (posts.length === 0) {
     return (
       <div className="esi-feed__empty">
@@ -348,11 +373,25 @@ export function PortfolioFeed({
                 onProcessContinued={({ momentId, processStamps }) => {
                   bumpProcessContinued(momentId, processStamps);
                 }}
+                onOpenImmersive={
+                  feedContext === "explore" ? () => setExpandedPostId(post.id) : undefined
+                }
               />
             </div>
           );
         })}
       </div>
+      {feedContext === "explore" ? (
+        <Ii1PostSheet
+          open={Boolean(expandedPost)}
+          post={expandedPost}
+          onClose={() => setExpandedPostId(null)}
+          engagementProps={(postId) => engagementPropsForPost(postId)}
+          viewerSignedIn={viewerSignedIn}
+          viewerHandle={viewerHandle}
+          feedContext="explore"
+        />
+      ) : null}
     </div>
   );
 }

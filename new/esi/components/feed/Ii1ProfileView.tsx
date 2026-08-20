@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { FollowHandleButton } from "@/components/feed/FollowHandleButton";
 import { Ii1PostCard } from "@/components/feed/Ii1PostCard";
 import { Ii1PostGrid } from "@/components/feed/Ii1PostGrid";
-import { Ii1ProcessViewer } from "@/components/feed/Ii1ProcessViewer";
+import { Ii1PostSheet } from "@/components/feed/Ii1PostSheet";
 import { Ii1ProfileMessages } from "@/components/feed/Ii1ProfileMessages";
 import { Ii1SocialGraph } from "@/components/feed/Ii1SocialGraph";
 import { ProfileAvatarCrop } from "@/components/ui/ImageFrameEditor";
@@ -32,6 +32,7 @@ import {
   profileProcessTabVisible,
   resolveViewerAuthorRelation,
 } from "@/lib/social/relationship-feed";
+import { parseIi1PostHash, syncIi1PostHash } from "@/lib/social/ii1-post-hash";
 import type { SocialCounts, SocialStanceType } from "@/lib/social/relationship-types";
 import type { PrivateProfile, ProfileMoment, PublicProfile, PublicPulseSummary } from "@/types/profile";
 
@@ -227,17 +228,38 @@ export function Ii1ProfileView({
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const hash = window.location.hash.replace(/^#/, "");
-    if (hash.startsWith("ii1-post-")) {
-      const rest = hash.slice("ii1-post-".length);
-      const [postId, flag] = rest.split(":");
-      if (postId) {
-        setExpandedPostId(postId);
-        setOpenCommentsPostId(flag === "comments" ? postId : null);
-        setTab("feed");
-      }
+
+    function applyHash() {
+      const parsed = parseIi1PostHash(window.location.hash);
+      if (!parsed) return;
+      setExpandedPostId(parsed.postId);
+      setOpenCommentsPostId(parsed.openComments ? parsed.postId : null);
+      setTab("feed");
     }
+
+    applyHash();
+    window.addEventListener("hashchange", applyHash);
+    return () => window.removeEventListener("hashchange", applyHash);
   }, []);
+
+  function loginNextWithHash(): string {
+    if (typeof window === "undefined") {
+      return `/u/${encodeURIComponent(profile.handle)}`;
+    }
+    return `${window.location.pathname}${window.location.search}${window.location.hash}`;
+  }
+
+  function openPostFromGrid(id: string) {
+    setExpandedPostId(id);
+    setOpenCommentsPostId(null);
+    syncIi1PostHash(id);
+  }
+
+  function closeExpandedPost() {
+    setExpandedPostId(null);
+    setOpenCommentsPostId(null);
+    syncIi1PostHash(null);
+  }
 
   const feedMoments = useMemo(
     () => buildPublicPortfolioFeed(moments, profileProjects),
@@ -277,7 +299,7 @@ export function Ii1ProfileView({
       viewerRelation: isOwner ? "none" : viewerRelation,
     }));
     return momentsToIi1Posts(asFeed, { includeDemoWhenEmpty: false, prependDemo: false }).map(
-      (post) => applyRelationLensToPost(post, isOwner ? "none" : viewerRelation),
+      (post) => applyRelationLensToPost(post, isOwner ? "none" : viewerRelation, { isOwner }),
     );
   }, [demo, feedMoments, profile, isOwner, viewerRelation]);
 
@@ -505,7 +527,7 @@ export function Ii1ProfileView({
       });
       if (res.status === 401) {
         setStatusMsg("Sign in to love and save");
-        router.push(`/login?next=/u/${profile.handle}`);
+        router.push(`/login?next=${encodeURIComponent(loginNextWithHash())}`);
       }
     } catch {
       setStatusMsg("Could not update");
@@ -529,7 +551,7 @@ export function Ii1ProfileView({
       });
       if (res.status === 401) {
         setStatusMsg("Sign in to repost");
-        router.push(`/login?next=/u/${profile.handle}`);
+        router.push(`/login?next=${encodeURIComponent(loginNextWithHash())}`);
         return;
       }
       const data = await res.json().catch(() => ({}));
@@ -821,26 +843,13 @@ export function Ii1ProfileView({
         <>
           <Ii1PostGrid
             posts={posts}
-            onOpen={(id) => setExpandedPostId(id)}
+            onOpen={openPostFromGrid}
             empty={
               <p className="ii1-profile__empty">
                 No public posts yet.{" "}
                 {isOwner ? <Link href={createHref}>Share your first process.</Link> : null}
               </p>
             }
-          />
-          <Ii1ProcessViewer
-            open={Boolean(expandedPost)}
-            seedPost={expandedPost}
-            onClose={() => {
-              setExpandedPostId(null);
-              setOpenCommentsPostId(null);
-            }}
-            engagementProps={engagementProps}
-            initialCommentsOpen={Boolean(
-              expandedPost && openCommentsPostId === expandedPost.id,
-            )}
-            viewerSignedIn={viewerSignedIn || isOwner || demo}
           />
         </>
       ) : null}
@@ -1232,6 +1241,19 @@ export function Ii1ProfileView({
           {stream}
         </>
       )}
+      <Ii1PostSheet
+        open={Boolean(expandedPost)}
+        post={expandedPost}
+        onClose={closeExpandedPost}
+        engagementProps={engagementProps}
+        initialCommentsOpen={Boolean(
+          expandedPost && openCommentsPostId === expandedPost.id,
+        )}
+        viewerSignedIn={viewerSignedIn || isOwner || demo}
+        viewerHandle={isOwner ? profile.handle : null}
+        profileHandle={profile.handle}
+        feedContext="profile"
+      />
     </section>
   );
 }

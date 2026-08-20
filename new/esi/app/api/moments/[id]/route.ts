@@ -26,6 +26,8 @@ export async function PATCH(request: Request, context: RouteContext) {
     const moment = await updateProfileMoment(user.id, id, {
       media_object_position:
         typeof body.mediaObjectPosition === "string" ? body.mediaObjectPosition : undefined,
+      feed_layout:
+        body.feedLayout === "single" || body.feedLayout === "triptych" ? body.feedLayout : undefined,
     });
     return jsonOk(request, { moment });
   } catch (e) {
