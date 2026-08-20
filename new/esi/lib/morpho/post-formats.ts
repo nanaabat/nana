@@ -169,6 +169,9 @@ export type Ii1Post = {
     userId: string;
     handle: string;
     displayName: string;
+    x?: number;
+    y?: number;
+    cellKey?: string;
   }>;
 };
 

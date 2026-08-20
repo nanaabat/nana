@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Ii1CameraCapture, type Ii1CameraMode } from "@/components/feed/Ii1CameraCapture";
 import { Ii1CadSheetPanel, type CadSheetChoice } from "@/components/feed/Ii1CadSheetPanel";
+import { Ii1PhotoTagOverlay, type PhotoTag } from "@/components/feed/Ii1PhotoTagOverlay";
 import { Ii1ProcessMatrix } from "@/components/feed/Ii1ProcessMatrix";
 import { Ii1TagPeopleField, type TagDraft } from "@/components/feed/Ii1TagPeopleField";
 import { Ii1TriptychStage } from "@/components/feed/Ii1TriptychStage";
@@ -16,6 +17,7 @@ import {
 } from "@/lib/media/ii1-process-media";
 import { uploadIi1CadSheet } from "@/lib/media/ii1-cad-sheet-upload";
 import { createIi1UploadSession } from "@/lib/media/ii1-s3-upload-client";
+import { usableIi1S3MediaRef } from "@/lib/media/ii1-s3-media-ref";
 import {
   II1_ASPECT_OPTIONS,
   II1_ASPECT_RATIO,
@@ -81,7 +83,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
   const [posted, setPosted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
-  const [tags, setTags] = useState<TagDraft[]>([]);
+  const [tags, setTags] = useState<PhotoTag[]>([]);
   const [inviteHandle, setInviteHandle] = useState("");
   const [inviteMode, setInviteMode] = useState<"lane" | "remake" | "collaborator">("lane");
   const [inviteLane, setInviteLane] = useState<1 | 2>(1);
@@ -205,7 +207,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
   function queueCellUpload(key: CellKey, file: File) {
     const promise = uploadSessionRef.current.queue(key, file);
     syncUploadPending();
-    void promise.finally(syncUploadPending);
+    void promise.finally(syncUploadPending).catch(() => undefined);
   }
 
   function filledStepsOnLane(typeIndex: number, map = cells): number[] {
@@ -386,6 +388,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
     setTypeCount(next + 1);
     setActiveType(next);
     setActiveStep(0);
+    setFeedLook("triptych");
   }
 
   function nudgeType(direction: 1 | -1) {
@@ -435,6 +438,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
     }
     setPlaying(false);
     setError(null);
+    if (typeCount >= 2) setFeedLook("triptych");
     setComposeStep("caption");
   }
 
@@ -476,8 +480,27 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
     try {
       const storedCells = await Promise.all(
         filledCells.map(async (cell) => {
-          const stored = await uploadSessionRef.current.awaitCell(cell.key, cell.media.file);
-          return [cell.key, stored] as const;
+          const kind = cell.media.file.type.startsWith("video/") ? "video" : "photo";
+          try {
+            const stored = await uploadSessionRef.current.awaitCell(cell.key, cell.media.file);
+            const mediaRef =
+              stored.mode === "ref" && stored.mediaRef
+                ? usableIi1S3MediaRef(stored.mediaRef, viewerUserId ?? undefined)
+                : "";
+            if (mediaRef) {
+              return [cell.key, { mode: "ref" as const, mediaRef, mediaKind: stored.mediaKind }] as const;
+            }
+            return [
+              cell.key,
+              {
+                mode: "file" as const,
+                file: stored.mode === "file" ? stored.file : cell.media.file,
+                mediaKind: stored.mediaKind,
+              },
+            ] as const;
+          } catch {
+            return [cell.key, { mode: "file" as const, file: cell.media.file, mediaKind: kind }] as const;
+          }
         }),
       );
       const uploaded = new Map<
@@ -485,12 +508,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
         { mode: "ref" | "file"; mediaRef?: string; file?: File; mediaKind: "photo" | "video" }
       >();
       for (const [key, stored] of storedCells) {
-        uploaded.set(
-          key,
-          stored.mode === "ref"
-            ? { mode: "ref", mediaRef: stored.mediaRef, mediaKind: stored.mediaKind }
-            : { mode: "file", file: stored.file, mediaKind: stored.mediaKind },
-        );
+        uploaded.set(key, stored);
       }
 
       const form = new FormData();
@@ -599,7 +617,14 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
             method: "PUT",
             credentials: "include",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ taggedUserIds: tags.map((t) => t.userId) }),
+            body: JSON.stringify({
+              tags: tags.map((t) => ({
+                userId: t.userId,
+                x: t.x,
+                y: t.y,
+                cellKey: t.cellKey,
+              })),
+            }),
           });
           if (!tagRes.ok) warnings.push("Tags did not save.");
         } catch {
@@ -680,8 +705,8 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
         <h1 className="ii1-create__title">{onCaption ? "Caption" : "New post"}</h1>
         <p className="ii1-create__lede">
           {onCaption
-            ? "Scrub the lane, tag people like Instagram, then Post."
-            : "Pick from Library like Instagram. Review one moment at a time. With extra lanes, 1 stays a single face and 3 tiles only the lanes that have media."}
+            ? "Tap a face on the photo to tag people. Post publishes the photos already on the filmstrip."
+            : "Pick from Library. Review one moment at a time. Extra lanes: tap 3-up to see how they sit in the frame."}
         </p>
       </header>
 
@@ -732,11 +757,11 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
               type="button"
               className="ii1-post__look ii1-create__look"
               aria-pressed={showMatrixLook}
-              aria-label={showMatrixLook ? "Show single" : "Show matrix"}
-              title={showMatrixLook ? "Show single" : "Show matrix"}
+              aria-label={showMatrixLook ? "Show single look" : "Show triptych look"}
+              title={showMatrixLook ? "Show single look" : "Show triptych look"}
               onClick={toggleLook}
             >
-              {showMatrixLook ? "3" : "1"}
+              {showMatrixLook ? "3-up" : "1"}
             </button>
           ) : null}
           <Ii1ProcessMatrix
@@ -781,35 +806,37 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
             >
               {showMatrixLook ? (
                 <div className="ii1-create__triptych">
-                  {triptychCells.some((cell) => cell?.url) ? (
-                    <Ii1TriptychStage
-                      cells={triptychCells}
-                      aspect={aspect}
-                      activeLane={activeType}
-                      onSelectLane={(t) => {
-                        if (consumeSwipe()) return;
-                        setActiveType(t);
-                      }}
-                    />
-                  ) : (
-                    <button
-                      type="button"
-                      className="ii1-create__focal ii1-create__focal--empty"
-                      onClick={() => {
-                        if (consumeSwipe()) return;
-                        pickForActive();
-                      }}
-                    >
-                      <span className="ii1-create__focal-copy">
-                        Fill this moment
-                        <small>Only lanes with media tile here. Empty cells stay in the strip.</small>
-                      </span>
-                    </button>
-                  )}
+                  <Ii1TriptychStage
+                    cells={triptychCells}
+                    aspect={aspect}
+                    activeLane={activeType}
+                    keepEmpty
+                    mediaFit="contain"
+                    stepIndex={activeStep}
+                    tags={tags}
+                    onTagsChange={onCaption ? setTags : undefined}
+                    excludeUserId={viewerUserId}
+                    taggable={onCaption}
+                    onSelectLane={(t) => {
+                      if (consumeSwipe()) return;
+                      setActiveType(t);
+                    }}
+                  />
                 </div>
               ) : activeCell ? (
                 <div className="ii1-create__focal" aria-label="Current moment">
-                  {renderCellMedia(activeCell, "ii1-create__focal-media")}
+                  {onCaption ? (
+                    <Ii1PhotoTagOverlay
+                      tags={tags}
+                      cellKey={activeKey}
+                      onChange={setTags}
+                      excludeUserId={viewerUserId}
+                    >
+                      {renderCellMedia(activeCell, "ii1-create__focal-media")}
+                    </Ii1PhotoTagOverlay>
+                  ) : (
+                    renderCellMedia(activeCell, "ii1-create__focal-media")
+                  )}
                 </div>
               ) : (
                 <button
@@ -834,10 +861,9 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
           <p className="ii1-create__status">
             {canMatrixLook
               ? `Moment ${activeStep + 1} of ${stepCount} · ${typeCount} lanes · ${
-                  showMatrixLook ? "3" : "1"
-                }`
-              : `Moment ${activeStep + 1} of ${stepCount}`}
-            {filledCount > 0 ? ` · ${filledCount} filled` : ""}
+                  showMatrixLook ? "3-up" : "1"
+                }${filledCount > 0 ? ` · ${filledCount} filled` : ""}`
+              : `Moment ${activeStep + 1} of ${stepCount}${filledCount > 0 ? ` · ${filledCount} filled` : ""}`}
           </p>
 
           {!onCaption ? (
@@ -928,18 +954,14 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
               rows={3}
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
-              placeholder="Write a caption. Use @ to tag people."
+              placeholder="Write a caption."
             />
           </label>
 
-          <Ii1TagPeopleField
-            value={tags}
-            onChange={setTags}
-            excludeUserId={viewerUserId}
-            disabled={publishing || posted}
-            label="Tag people"
-            placeholder="Search @handle, like Instagram"
-          />
+          <p className="ii1-create__hint">
+            Tap a person on the photo to pin them. Search who it is. Separate from collaborators and
+            from a lane (T2 / T3).
+          </p>
 
           <fieldset className="ii1-create__fieldset">
             <legend>Collaborators</legend>

@@ -110,6 +110,9 @@ export interface ProfileMoment {
     userId: string;
     handle: string;
     displayName: string;
+    x?: number;
+    y?: number;
+    cellKey?: string;
   }>;
 }
 
