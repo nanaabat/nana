@@ -1397,8 +1397,10 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-.ii1-process--st-matrix .ii1-process__x-row {
-  align-items: center;
+.ii1-process--st-matrix .ii1-process__x-row,
+.ii1-process--lane-strips .ii1-process__x-row {
+  /* Keep stacked lane thumbs full height; center was collapsing them next to owner +. */
+  align-items: flex-start;
 }
 
 .ii1-process__strips {
@@ -1406,6 +1408,8 @@
   flex-direction: column;
   gap: 0.28rem;
   min-width: 0;
+  /* Three 4:5 thumbs (~2.4rem) + gaps; do not let owner + chrome squash this to empty. */
+  min-height: calc(3 * 2.4rem * 5 / 4 + 0.56rem);
   flex: 1 1 auto;
   overflow-x: auto;
   overflow-y: visible;
@@ -1783,6 +1787,15 @@
   width: 100%;
   min-height: 1.45rem;
   border-radius: 999px;
+}
+
+/* Look 3 puts Add lane beside the filmstrips. width:100% there ate the row and hid thumbs. */
+.ii1-process__x-row > .ii1-process__axis-add--y {
+  width: 1.55rem;
+  min-width: 1.55rem;
+  height: 1.55rem;
+  min-height: 1.55rem;
+  align-self: center;
 }
 
 .ii1-process__axis-add--x {
@@ -2444,6 +2457,13 @@
   .ii1-process__axis-add--y {
     min-height: 2.75rem;
     min-width: 2.75rem;
+  }
+
+  .ii1-process__x-row > .ii1-process__axis-add--y {
+    width: 2.75rem;
+    min-width: 2.75rem;
+    height: 2.75rem;
+    min-height: 2.75rem;
   }
 
   .ii1-process__play {
