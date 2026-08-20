@@ -48,7 +48,7 @@ export function ii1S3MediaObjectKey(input: {
 }): string {
   const ext = extFromContentType(input.contentType);
   const raw = input.filename?.replace(/[^\w.-]+/g, "_").slice(0, 48) || "";
-  const stem = raw.replace(/\.(jpe?g|png|webp|gif|mp4|mov|webm)$/i, "");
+  const stem = raw.replace(/\.(jpe?g|png|webp|gif|heic|heif|mp4|mov|webm)$/i, "");
   const base = stem || crypto.randomUUID();
   return `${input.userId}/${input.momentId}/${base}.${ext}`;
 }
@@ -57,6 +57,8 @@ function extFromContentType(contentType: string): string {
   if (contentType.includes("video")) return "mp4";
   if (contentType.includes("png")) return "png";
   if (contentType.includes("webp")) return "webp";
+  if (contentType.includes("gif")) return "gif";
+  if (contentType.includes("heic") || contentType.includes("heif")) return "heic";
   return "jpg";
 }
 
