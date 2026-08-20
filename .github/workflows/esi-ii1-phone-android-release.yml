@@ -31,8 +31,9 @@ jobs:
     name: Build and publish II.I Phone APK
     runs-on: ubuntu-latest
     env:
-      ESI_II1_PHONE_ORIGIN: ${{ inputs.origin || 'https://m7k9n2.tryesi.com' }}
-      TAG: ${{ inputs.tag || 'ii1-phone-test' }}
+      # Prefer workflow_dispatch inputs; on push those are empty so fall back.
+      ESI_II1_PHONE_ORIGIN: ${{ github.event.inputs.origin || 'https://m7k9n2.tryesi.com' }}
+      TAG: ${{ github.event.inputs.tag || 'ii1-phone-test' }}
 
     steps:
       - name: Checkout
@@ -71,6 +72,7 @@ jobs:
         run: |
           mkdir -p dist
           cp android/app/build/outputs/apk/debug/app-debug.apk dist/II.I-Phone.apk
+          ls -la dist/II.I-Phone.apk
 
       - name: Publish GitHub Release
         env:
@@ -78,9 +80,14 @@ jobs:
         run: |
           set -euo pipefail
           TAG="${TAG:-ii1-phone-test}"
+          ORIGIN="${ESI_II1_PHONE_ORIGIN:-https://m7k9n2.tryesi.com}"
+          if [ -z "$TAG" ]; then
+            echo "TAG is empty"
+            exit 1
+          fi
           apk="new/esi/new/phone/dist/II.I-Phone.apk"
           test -f "$apk"
-          if gh release view "$TAG" --repo "${{ github.repository }}"; then
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release delete "$TAG" --repo "${{ github.repository }}" --yes
           fi
           git tag -f "$TAG" "${{ github.sha }}"
@@ -88,5 +95,9 @@ jobs:
           gh release create "$TAG" "$apk" \
             --repo "${{ github.repository }}" \
             --title "II.I Phone (Android)" \
-            --notes "Sideload II.I-Phone.apk. On the phone: allow installs from the browser, then open the file. Native iOS binary needs Xcode on a Mac (TestFlight)." \
+            --notes "$(printf '%s\n\n%s\n%s\n%s' \
+              "Sideload II.I-Phone.apk on Android." \
+              "Opens ${ORIGIN}/explore inside the native Aba OS shell." \
+              "Install: allow unknown apps from the browser, open the APK, then launch II.I." \
+              "iOS native binary needs a Mac + Xcode / TestFlight (not built on this runner).")" \
             --target "${{ github.sha }}"
