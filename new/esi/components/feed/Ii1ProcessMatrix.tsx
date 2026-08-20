@@ -48,7 +48,8 @@ export type Ii1ProcessMatrixProps = {
   variant?: "card" | "immersive";
   /**
    * `single` (default): one face plus S filmstrip and T chips.
-   * `matrix`: main stage is the triptych; navigator is the S×T grid with a horizontal scrollbar.
+   * `matrix`: triptych on the main stage; navigator is one filmstrip per lane
+   * (same cells as look 1, stacked), with a horizontal scrollbar when S overflows.
    */
   look?: "single" | "matrix";
   /**
@@ -74,7 +75,7 @@ export type Ii1ProcessMatrixProps = {
 /**
  * Quiet XY navigator: no T/S names on chrome.
  * Single look: one face, T chips, S filmstrip.
- * Matrix look: triptych on the main stage, S×T grid under it (scrollbar when S overflows).
+ * Matrix look: triptych on the main stage, one filmstrip per lane under it (same cells as look 1).
  */
 export function Ii1ProcessMatrix({
   stamps,
@@ -104,18 +105,20 @@ export function Ii1ProcessMatrix({
   const showY = stamps.length > 0 && !matrixLook;
   const showXBar = stamps.length > 0;
   const canPlay = matrixLook ? stamps.length > 1 : filledOnType.length > 1;
-  const useDots = stamps.length > 12;
+  const useDots = !matrixLook && stamps.length > 12;
 
   useEffect(() => {
     const stack = xStackRef.current;
     if (!stack) return;
     const active = stack.querySelector<HTMLElement>(
-      ".ii1-process__st-cell.is-col-on, .ii1-process__x-cell.is-active, .ii1-process__dot.is-active",
+      ".ii1-process__x-cell.is-active, .ii1-process__st-cell.is-col-on, .ii1-process__dot.is-active",
     );
     if (!active) return;
     // Scroll only the filmstrip. scrollIntoView jumps the whole Explore page onto that post.
+    const rowLeft = stack.getBoundingClientRect().left;
+    const cellLeft = active.getBoundingClientRect().left;
     const target =
-      active.offsetLeft - stack.clientWidth / 2 + active.clientWidth / 2;
+      stack.scrollLeft + (cellLeft - rowLeft) - stack.clientWidth / 2 + active.clientWidth / 2;
     stack.scrollTo({ left: Math.max(0, target), behavior: "smooth" });
   }, [stepIndex, typeIndex]);
 
@@ -231,58 +234,55 @@ export function Ii1ProcessMatrix({
             ) : null}
 
             {matrixLook ? (
-              <div className="ii1-process__st-wrap">
-                <div
-                  ref={xStackRef}
-                  className="ii1-process__st"
-                  role="grid"
-                  aria-label="Process matrix"
-                >
+              <div
+                ref={xStackRef}
+                className="ii1-process__strips"
+                role="grid"
+                aria-label="Lane filmstrips"
+              >
+                {Array.from({ length: typeCount }, (_, t) => (
                   <div
-                    className="ii1-process__st-grid"
-                    style={{
-                      gridTemplateColumns: `repeat(${stamps.length}, var(--ii1-st-cell, 2.75rem))`,
-                      gridTemplateRows: `repeat(${typeCount}, var(--ii1-st-row, 2.45rem))`,
-                    }}
+                    key={`strip-${t}`}
+                    className="ii1-process__x-stack ii1-process__x-stack--lane"
+                    role="row"
+                    aria-label={`Lane ${t + 1}`}
                   >
-                    {Array.from({ length: typeCount }, (_, t) =>
-                      stamps.map((stamp, s) => {
-                        const cell = cellAt(stamps, s, t);
-                        const colOn = s === stepIndex;
-                        const cellOn = colOn && t === typeIndex;
-                        return (
-                          <button
-                            key={`${stamp.id}-${t}`}
-                            type="button"
-                            role="gridcell"
-                            className={`ii1-process__st-cell${colOn ? " is-col-on" : ""}${
-                              cellOn ? " is-active" : ""
-                            }${cell ? "" : " is-empty"}`}
-                            onClick={() => {
-                              if (!cell && canAddProcess && onFillEmptyCell) {
-                                onFillEmptyCell(s, t);
-                                return;
-                              }
-                              if (onSelectCell) onSelectCell(s, t);
-                              else {
-                                onSelectStep(s);
-                                onSelectType(t);
-                              }
-                            }}
-                            aria-label={
-                              !cell && canAddProcess
-                                ? `Fill lane ${t + 1}, moment ${padIndex(s)}`
-                                : `Lane ${t + 1}, moment ${padIndex(s)}`
+                    {stamps.map((stamp, s) => {
+                      const cell = cellAt(stamps, s, t);
+                      const colOn = s === stepIndex;
+                      const cellOn = colOn && t === typeIndex;
+                      return (
+                        <button
+                          key={`${stamp.id}-${t}`}
+                          type="button"
+                          role="gridcell"
+                          className={`ii1-process__x-cell${cellOn ? " is-active" : ""}${
+                            colOn && !cellOn ? " is-col-on" : ""
+                          }${cell ? "" : " is-empty"}`}
+                          onClick={() => {
+                            if (!cell && canAddProcess && onFillEmptyCell) {
+                              onFillEmptyCell(s, t);
+                              return;
                             }
-                            aria-current={cellOn ? "true" : undefined}
-                          >
-                            <CellMedia url={cell?.url} mediaKind={cell?.mediaKind} />
-                          </button>
-                        );
-                      }),
-                    )}
+                            if (onSelectCell) onSelectCell(s, t);
+                            else {
+                              onSelectStep(s);
+                              onSelectType(t);
+                            }
+                          }}
+                          aria-label={
+                            !cell && canAddProcess
+                              ? `Fill lane ${t + 1}, moment ${padIndex(s)}`
+                              : `Lane ${t + 1}, moment ${padIndex(s)}`
+                          }
+                          aria-current={cellOn ? "true" : undefined}
+                        >
+                          <CellMedia url={cell?.url} mediaKind={cell?.mediaKind} />
+                        </button>
+                      );
+                    })}
                   </div>
-                </div>
+                ))}
               </div>
             ) : (
             <div
