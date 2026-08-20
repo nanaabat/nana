@@ -5,7 +5,7 @@ import {
   ii1S3MediaKindFromKey,
   isIi1S3MediaRef,
   normalizeIi1MediaObjectKey,
-} from "@/lib/media/ii1-s3-media";
+} from "@/lib/media/ii1-s3-media-ref";
 import { isMomentMediaRef } from "@/lib/media/moment-media-ref";
 
 export type MomentMediaIngested = {
@@ -20,8 +20,12 @@ function kindFromForm(raw: FormDataEntryValue | null, objectKey: string): "photo
 }
 
 function looksLikeOwnedObjectKey(userId: string, ref: string): boolean {
-  const key = normalizeIi1MediaObjectKey(ref);
-  return Boolean(userId && key.startsWith(`${userId}/`) && key.split("/").filter(Boolean).length >= 3);
+  const key = normalizeIi1MediaObjectKey(ref, userId);
+  return Boolean(
+    userId &&
+      key.toLowerCase().startsWith(`${userId.toLowerCase()}/`) &&
+      key.split("/").filter(Boolean).length >= 3,
+  );
 }
 
 /** Read either an S3 media ref or an uploaded File for one process/cover slot. */
@@ -42,7 +46,10 @@ export async function readMomentMediaInput(opts: {
     }
     const key = assertOwnedIi1S3MediaRef(opts.userId, ref);
     const kindRaw = opts.kindKey ? opts.form.get(opts.kindKey) : null;
-    const mediaUrl = isMomentMediaRef(ref) ? ref : asIi1S3MediaRef(ref);
+    const mediaUrl =
+      isMomentMediaRef(ref) && !ref.trim().startsWith("s3m:")
+        ? ref
+        : asIi1S3MediaRef(ref, opts.userId);
     return { mediaUrl, mediaKind: kindFromForm(kindRaw, key) };
   }
 
