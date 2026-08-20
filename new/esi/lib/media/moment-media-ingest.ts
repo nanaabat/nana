@@ -1,5 +1,5 @@
 import { fileToDataUrl, MAX_MOMENT_MEDIA_BYTES } from "@/lib/media/form-file-data-url";
-import { validateInstagramMediaFile } from "@/lib/media/instagram-limits";
+import { validateIi1ProcessFile } from "@/lib/media/ii1-process-media";
 import { ii1MediaS3Configured } from "@/lib/media/ii1-s3-media";
 import { uploadMomentMedia } from "@/lib/media/moment-media-upload";
 
@@ -9,9 +9,10 @@ export async function ingestMomentMediaFile(
   userId: string,
   momentId: string,
 ): Promise<{ mediaUrl: string; mediaKind: "photo" | "video" }> {
-  const check = validateInstagramMediaFile({
-    contentType: file.type || "application/octet-stream",
+  const check = validateIi1ProcessFile({
+    contentType: file.type,
     byteSize: file.size,
+    filename: file.name,
   });
   if (!check.ok) {
     throw new Error(check.message);
