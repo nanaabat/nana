@@ -13,6 +13,7 @@ import {
   processTypeLabel,
   resolveProcessCursor,
   showProcessBoard,
+  showProcessMatrix,
   type Ii1MediaStep,
   type Ii1ProcessStamp,
 } from "@/lib/morpho/post-formats";
@@ -71,6 +72,19 @@ describe("II.I process matrix (3T × 20S)", () => {
     expect(processTypeLabel(stamps, 1)).toBe("Model");
     expect(processTypeLabel(stamps, 2)).toBe("Studio");
     expect(showProcessBoard(stamps)).toBe(true);
+    expect(showProcessMatrix(stamps)).toBe(true);
+  });
+
+  it("shows matrix chrome for a single-stamp teaser but not full board scrub", () => {
+    const teaser = clampProcessStamps([
+      {
+        id: "s1",
+        face: m("t1s1", "/t1s1.png"),
+        options: [m("t1s1", "/t1s1.png")],
+      },
+    ]);
+    expect(showProcessMatrix(teaser)).toBe(true);
+    expect(showProcessBoard(teaser)).toBe(false);
   });
 
   it("keeps step when switching type when cell is filled", () => {
@@ -102,6 +116,26 @@ describe("II.I process matrix (3T × 20S)", () => {
   it("uses latest filled t1 cell as primary face", () => {
     const stamps = matrix();
     expect(primaryProcessFace(stamps)?.url).toBe("/t1s4.png");
+  });
+
+  it("does not fall back to another lane when the requested T is empty", () => {
+    const stamps = matrix();
+    expect(resolveProcessCursor(stamps, 2, 1)).not.toBeNull();
+    const sparseLane: Ii1ProcessStamp[] = [
+      {
+        id: "s1",
+        face: m("t1s1", "/t1s1.png"),
+        options: [
+          m("t1s1", "/t1s1.png"),
+          { id: "empty", url: "", mediaKind: "image" },
+          m("t3s1", "/t3s1.png"),
+        ],
+      },
+    ];
+    expect(processTypeCount(sparseLane)).toBe(3);
+    expect(resolveProcessCursor(sparseLane, 0, 1)).toBeNull();
+    expect(resolveProcessCursor(sparseLane, 0, 2)?.media.url).toBe("/t3s1.png");
+    expect(resolveProcessCursor(sparseLane, 0, 0)?.media.url).toBe("/t1s1.png");
   });
 
   it("defaults the Time Machine cursor to the latest filled moment on a track", () => {
@@ -275,6 +309,22 @@ describe("II.I process matrix (3T × 20S)", () => {
     const posts = momentsToIi1Posts([real], { prependDemo: true });
     expect(posts.some((p) => p.id.startsWith("ii1-demo-"))).toBe(false);
     expect(posts.map((p) => p.id)).toEqual(["real-1"]);
+  });
+
+  it("copies tagged people onto the feed post (credits, not lanes)", () => {
+    const real: PortfolioFeedMoment = {
+      id: "real-1",
+      kind: "media",
+      mediaUrl: "https://cdn/real.png",
+      createdAt: "2026-08-01T00:00:00.000Z",
+      caption: "process",
+      author: { handle: "maker", displayName: "Maker" },
+      taggedPeople: [{ userId: "u2", handle: "friend", displayName: "Friend" }],
+    };
+    const posts = momentsToIi1Posts([real], { prependDemo: true });
+    expect(posts[0]?.taggedPeople).toEqual([
+      { userId: "u2", handle: "friend", displayName: "Friend" },
+    ]);
   });
 
   it("allows demos only when the mapped feed is empty", () => {

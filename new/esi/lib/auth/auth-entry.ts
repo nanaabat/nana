@@ -1,14 +1,8 @@
-import { sanitizeLoginNext } from "@/lib/auth/login-next-cookie";
 import { isReturningVisitor, RETURNING_VISITOR_COOKIE } from "@/lib/auth/returning-visitor";
+import { authEntryPath } from "@/lib/auth/auth-entry-client";
 import { cookies } from "next/headers";
 
-/** Primary CTA for logged-out users server picks signup vs sign-in. */
-export function authEntryPath(next?: string | null, returning?: boolean): string {
-  const safe = sanitizeLoginNext(next) ?? "/choose-plan";
-  const enc = encodeURIComponent(safe);
-  if (returning) return `/login?redirect=${enc}`;
-  return `/signup?next=${enc}`;
-}
+export { authEntryPath, authEntryPathFromCookie } from "@/lib/auth/auth-entry-client";
 
 export async function readReturningVisitor(): Promise<boolean> {
   const cookieStore = await cookies();

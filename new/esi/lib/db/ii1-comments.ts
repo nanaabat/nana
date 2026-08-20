@@ -57,11 +57,20 @@ function fallbackAuthor(): MomentCommentAuthor {
   return { handle: "user", displayName: "User" };
 }
 
+const MOMENT_UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 export async function countCommentsForMoments(
   momentIds: string[],
 ): Promise<Map<string, number>> {
   const map = new Map<string, number>();
-  const unique = [...new Set(momentIds.map((id) => id.trim()).filter(Boolean))];
+  const unique = [
+    ...new Set(
+      momentIds
+        .map((id) => id.trim())
+        .filter((id) => Boolean(id) && MOMENT_UUID_RE.test(id)),
+    ),
+  ];
   if (unique.length === 0) return map;
 
   const admin = createSupabaseServiceRoleClient();

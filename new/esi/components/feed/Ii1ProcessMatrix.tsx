@@ -46,6 +46,11 @@ export type Ii1ProcessMatrixProps = {
   continuingProcess?: boolean;
   /** Compact chrome for immersive viewer. */
   variant?: "card" | "immersive";
+  /**
+   * `single` (default): one face plus S filmstrip and T chips.
+   * `matrix`: main stage is the triptych; navigator is the S×T grid.
+   */
+  look?: "single" | "matrix";
   /** Focal media (or stage). Navigator hugs it quietly. */
   children?: ReactNode;
   onSelectStep: (index: number) => void;
@@ -63,8 +68,8 @@ export type Ii1ProcessMatrixProps = {
 
 /**
  * Quiet XY navigator: no T/S names on chrome.
- * Vertical rail = T lanes; horizontal strip = S on active T.
- * Swipe up/down / left/right handled by parent stage; keyboard here.
+ * Single look: one face, T chips, S filmstrip.
+ * Matrix look: triptych on the main stage, S×T grid in the strip. Press S to see every T.
  */
 export function Ii1ProcessMatrix({
   stamps,
@@ -74,6 +79,7 @@ export function Ii1ProcessMatrix({
   canAddProcess = false,
   continuingProcess = false,
   variant = "card",
+  look = "single",
   children,
   onSelectStep,
   onSelectType,
@@ -86,19 +92,19 @@ export function Ii1ProcessMatrix({
   onFillEmptyCell,
 }: Ii1ProcessMatrixProps) {
   const xStackRef = useRef<HTMLDivElement | null>(null);
-  const typeCount = processTypeCount(stamps);
-  const hasTypes = typeCount > 1 || canAddProcess;
+  const typeCount = Math.max(1, processTypeCount(stamps));
   const filledOnType = filledStepIndicesOnType(stamps, typeIndex);
-  const showY = hasTypes;
-  const showXBar = stamps.length > 1 || canAddProcess;
-  const canPlay = filledOnType.length > 1;
+  const matrixLook = look === "matrix" && typeCount >= 2;
+  const showY = stamps.length > 0 && !matrixLook;
+  const showXBar = stamps.length > 0;
+  const canPlay = matrixLook ? stamps.length > 1 : filledOnType.length > 1;
   const useDots = stamps.length > 12;
 
   useEffect(() => {
     const stack = xStackRef.current;
     if (!stack) return;
     const active = stack.querySelector<HTMLElement>(
-      ".ii1-process__x-cell.is-active, .ii1-process__dot.is-active",
+      ".ii1-process__st-cell.is-col-on, .ii1-process__x-cell.is-active, .ii1-process__dot.is-active",
     );
     if (!active) return;
     // Scroll only the filmstrip. scrollIntoView jumps the whole Explore page onto that post.
@@ -132,7 +138,7 @@ export function Ii1ProcessMatrix({
     <section
       className={`ii1-process ii1-process--quiet ii1-process--nameless ii1-process--${variant}${
         children ? " ii1-process--with-media" : ""
-      }`}
+      }${matrixLook ? " ii1-process--st-matrix" : ""}`}
       aria-label="Process navigator"
       tabIndex={0}
       onKeyDown={onBoardKeyDown}
@@ -218,6 +224,77 @@ export function Ii1ProcessMatrix({
               </button>
             ) : null}
 
+            {matrixLook ? (
+              <div className="ii1-process__st-wrap">
+                <div
+                  ref={xStackRef}
+                  className="ii1-process__st"
+                  role="grid"
+                  aria-label="Process matrix"
+                >
+                  <div
+                    className="ii1-process__st-grid"
+                    style={{
+                      gridTemplateColumns: `repeat(${stamps.length}, minmax(2.55rem, 1fr))`,
+                      gridTemplateRows: `repeat(${typeCount}, minmax(2.35rem, 2.6rem))`,
+                    }}
+                  >
+                    {Array.from({ length: typeCount }, (_, t) =>
+                      stamps.map((stamp, s) => {
+                        const cell = cellAt(stamps, s, t);
+                        const colOn = s === stepIndex;
+                        const cellOn = colOn && t === typeIndex;
+                        return (
+                          <button
+                            key={`${stamp.id}-t${t}`}
+                            type="button"
+                            role="gridcell"
+                            className={`ii1-process__st-cell${colOn ? " is-col-on" : ""}${
+                              cellOn ? " is-active" : ""
+                            }${cell ? "" : " is-empty"}`}
+                            onClick={() => {
+                              if (!cell && canAddProcess && onFillEmptyCell) {
+                                onFillEmptyCell(s, t);
+                                return;
+                              }
+                              if (onSelectCell) onSelectCell(s, t);
+                              else {
+                                onSelectStep(s);
+                                onSelectType(t);
+                              }
+                            }}
+                            aria-label={
+                              !cell && canAddProcess
+                                ? `Fill moment ${s + 1}, lane ${t + 1}`
+                                : `Moment ${s + 1}, lane ${t + 1}`
+                            }
+                            aria-current={cellOn ? "true" : undefined}
+                          >
+                            <CellMedia url={cell?.url} mediaKind={cell?.mediaKind} />
+                          </button>
+                        );
+                      }),
+                    )}
+                  </div>
+                </div>
+                {canAddProcess && onAddType ? (
+                  <button
+                    type="button"
+                    className="ii1-process__axis-add ii1-process__axis-add--y"
+                    onClick={onAddType}
+                    disabled={continuingProcess || typeCount >= II1_PROCESS_MAX_TYPES}
+                    aria-label="Add"
+                    title={
+                      typeCount >= II1_PROCESS_MAX_TYPES
+                        ? `Max ${II1_PROCESS_MAX_TYPES}`
+                        : "Add"
+                    }
+                  >
+                    <span aria-hidden>+</span>
+                  </button>
+                ) : null}
+              </div>
+            ) : (
             <div
               ref={xStackRef}
               className={`ii1-process__x-stack${useDots ? " ii1-process__x-stack--dots" : ""}`}
@@ -227,7 +304,6 @@ export function Ii1ProcessMatrix({
               {stamps.map((s, i) => {
                 const on = i === stepIndex;
                 const cell = cellAt(stamps, i, typeIndex);
-                const thumb = cell ?? s.face;
                 const onCellClick = () => {
                   if (!cell && canAddProcess && onFillEmptyCell) {
                     onFillEmptyCell(i, typeIndex);
@@ -262,11 +338,12 @@ export function Ii1ProcessMatrix({
                     aria-label={!cell && canAddProcess ? `Fill ${padIndex(i)}` : padIndex(i)}
                     aria-current={on ? "true" : undefined}
                   >
-                    <CellMedia url={thumb.url} mediaKind={thumb.mediaKind} />
+                    <CellMedia url={cell?.url} mediaKind={cell?.mediaKind} />
                   </button>
                 );
               })}
             </div>
+            )}
 
             {canAddProcess && onAddStep ? (
               <button

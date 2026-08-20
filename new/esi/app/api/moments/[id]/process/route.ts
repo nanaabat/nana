@@ -1,6 +1,9 @@
+import { after } from "next/server";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getCurrentUser } from "@/lib/auth/session";
-import { fileToDataUrl } from "@/lib/media/form-file-data-url";
+import { ingestMomentMediaFile } from "@/lib/media/moment-media-ingest";
+import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import { notifyEngagementRecipient } from "@/lib/social/engagement-notify";
 import {
   appendMomentProcessStamps,
   appendMomentProcessType,
@@ -10,6 +13,31 @@ import {
 import { II1_PROCESS_MAX_STEPS, II1_PROCESS_MAX_TYPES } from "@/lib/morpho/post-formats";
 
 type RouteContext = { params: Promise<{ id: string }> };
+
+function scheduleProcessContinueNotify(momentId: string, actorId: string) {
+  after(async () => {
+    try {
+      const admin = createSupabaseServiceRoleClient();
+      if (!admin) return;
+      const { data } = await admin
+        .from("esi_profile_moments")
+        .select("user_id")
+        .eq("id", momentId)
+        .maybeSingle();
+      if (!data?.user_id) return;
+      const ownerId = String(data.user_id);
+      if (ownerId === actorId) return;
+      await notifyEngagementRecipient({
+        recipientId: ownerId,
+        actorId,
+        kind: "process_continue",
+        targetId: momentId,
+      });
+    } catch (err) {
+      console.error("[process] notify failed", err instanceof Error ? err.message : err);
+    }
+  });
+}
 
 /**
  * Continue/Start process on an owned (or collab) post.
@@ -59,8 +87,8 @@ export async function POST(request: Request, context: RouteContext) {
         throw Object.assign(new Error("Media is required"), { code: "file_required" as const });
       }
       try {
-        const parsed = await fileToDataUrl(stepFile);
-        return { mediaUrl: parsed.dataUrl, mediaKind: parsed.mediaKind };
+        const parsed = await ingestMomentMediaFile(stepFile, user.id, id);
+        return { mediaUrl: parsed.mediaUrl, mediaKind: parsed.mediaKind };
       } catch (err) {
         throw Object.assign(
           new Error(err instanceof Error ? err.message : "Media must be under 3 MB."),
@@ -96,6 +124,7 @@ export async function POST(request: Request, context: RouteContext) {
         mediaKind: media.mediaKind,
         label: "STEP",
       });
+      scheduleProcessContinueNotify(id, user.id);
       return jsonOk(request, { processStamps, axis: "cell", stepIndex, typeIndex }, { status: 201 });
     }
 
@@ -145,6 +174,7 @@ export async function POST(request: Request, context: RouteContext) {
         stepIndex,
       });
 
+      scheduleProcessContinueNotify(id, user.id);
       return jsonOk(request, { processStamps, axis: "y" }, { status: 201 });
     }
 
@@ -178,9 +208,9 @@ export async function POST(request: Request, context: RouteContext) {
       const stepFile = form.get(`process_file_${i}`);
       if (stepFile instanceof File && stepFile.size > 0) {
         try {
-          const { dataUrl, mediaKind } = await fileToDataUrl(stepFile);
-          row.faceMediaUrl = dataUrl;
-          row.faceMediaKind = mediaKind;
+          const parsed = await ingestMomentMediaFile(stepFile, user.id, id);
+          row.faceMediaUrl = parsed.mediaUrl;
+          row.faceMediaKind = parsed.mediaKind;
         } catch (err) {
           return jsonError(request, 400, {
             code: "file_too_large",
@@ -207,6 +237,7 @@ export async function POST(request: Request, context: RouteContext) {
       stepIndex,
     });
 
+    scheduleProcessContinueNotify(id, user.id);
     return jsonOk(request, { processStamps, axis: "x", typeIndex, stepIndex }, { status: 201 });
   } catch (e) {
     const message = e instanceof Error ? e.message : "Could not append process";

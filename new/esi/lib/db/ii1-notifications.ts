@@ -12,7 +12,12 @@ export type SocialNotificationKind =
   | "message"
   | "comment"
   | "comment_reply"
-  | "comment_like";
+  | "comment_like"
+  | "collab_invite"
+  | "collab_accept"
+  | "process_continue"
+  | "zip_proposed"
+  | "tag";
 export type SocialNotificationTargetKind = "moment" | "project" | "dm_thread" | "comment";
 
 export type SocialNotificationRow = {

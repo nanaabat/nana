@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Ii1CameraCapture, type Ii1CameraMode } from "@/components/feed/Ii1CameraCapture";
+import { Ii1TagPeopleField, type TagDraft } from "@/components/feed/Ii1TagPeopleField";
 import { MAX_MOMENT_MEDIA_BYTES } from "@/lib/media/form-file-data-url";
 import {
   II1_PROCESS_MAX_STEPS,
@@ -21,7 +22,7 @@ function cellKey(typeIndex: number, stepIndex: number): CellKey {
   return `${typeIndex}-${stepIndex}`;
 }
 
-export function Ii1CreatePost() {
+export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string | null }) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [aspect, setAspect] = useState<Ii1Aspect>("portrait");
@@ -36,6 +37,11 @@ export function Ii1CreatePost() {
   const [posted, setPosted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
+  const [feedLayout, setFeedLayout] = useState<"single" | "triptych">("single");
+  const [tags, setTags] = useState<TagDraft[]>([]);
+  const [inviteHandle, setInviteHandle] = useState("");
+  const [inviteMode, setInviteMode] = useState<"lane" | "remake">("lane");
+  const [inviteLane, setInviteLane] = useState<1 | 2>(1);
 
   const activeKey = cellKey(activeType, activeStep);
   const activeCell = cells[activeKey];
@@ -121,6 +127,7 @@ export function Ii1CreatePost() {
     setTypeCount(next + 1);
     setActiveType(next);
     setActiveStep(0);
+    if (next + 1 >= II1_PROCESS_MAX_TYPES) setInviteMode("remake");
   }
 
   async function publish() {
@@ -151,6 +158,7 @@ export function Ii1CreatePost() {
       form.set("visibility", "public");
       form.set("kind", "media");
       form.set("file", cover);
+      if (typeCount >= 2) form.set("feedLayout", feedLayout);
 
       const maxStep = Math.max(
         0,
@@ -200,13 +208,54 @@ export function Ii1CreatePost() {
           "Could not publish";
         throw new Error(msg);
       }
-      setPosted(true);
       const momentId =
         data?.moment?.id != null
           ? String(data.moment.id)
           : data?.data?.moment?.id != null
             ? String(data.data.moment.id)
-            : "";
+            : data?.id != null
+              ? String(data.id)
+              : "";
+      const warnings: string[] = [];
+      if (momentId && tags.length > 0) {
+        try {
+          const tagRes = await fetch(`/api/moments/${encodeURIComponent(momentId)}/tags`, {
+            method: "PUT",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ taggedUserIds: tags.map((t) => t.userId) }),
+          });
+          if (!tagRes.ok) warnings.push("Tags did not save.");
+        } catch {
+          warnings.push("Tags did not save.");
+        }
+      }
+      const invitee = inviteHandle.trim().replace(/^@/, "");
+      if (momentId && invitee) {
+        const laneCollab = inviteMode === "lane" && typeCount < 3;
+        try {
+          const invRes = await fetch("/api/moments/collab-invites", {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "create",
+              momentId,
+              inviteeHandle: invitee,
+              inviteMode: laneCollab ? "lane" : "remake",
+              assignedTypeIndex: laneCollab ? inviteLane : undefined,
+            }),
+          });
+          if (!invRes.ok) warnings.push("Invite did not send.");
+        } catch {
+          warnings.push("Invite did not send.");
+        }
+      }
+      setPosted(true);
+      if (warnings.length > 0) {
+        setError(`Posted. ${warnings.join(" ")}`);
+        setPublishing(false);
+      }
       const next =
         typeof window !== "undefined" && window.location.pathname.startsWith("/portfolio")
           ? "/dashboard"
@@ -216,7 +265,7 @@ export function Ii1CreatePost() {
       window.setTimeout(() => {
         router.push(next);
         router.refresh();
-      }, 500);
+      }, warnings.length > 0 ? 1600 : 500);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Publish failed");
       setPublishing(false);
@@ -492,6 +541,97 @@ export function Ii1CreatePost() {
               placeholder="What should people scrub through?"
             />
           </label>
+
+          <Ii1TagPeopleField
+            value={tags}
+            onChange={setTags}
+            excludeUserId={viewerUserId}
+            disabled={publishing || posted}
+          />
+
+          <fieldset className="ii1-create__fieldset">
+            <legend>Invite (optional)</legend>
+            <p className="ii1-create__hint">
+              Lane collab lets a friend fill T2 or T3. Remake gives them their own copy. Tags above
+              are credits only.
+            </p>
+            <div className="ii1-collab-invite__modes">
+              <button
+                type="button"
+                className={`ii1-create__chip${inviteMode === "lane" ? " is-active" : ""}`}
+                disabled={typeCount >= II1_PROCESS_MAX_TYPES}
+                onClick={() => setInviteMode("lane")}
+              >
+                Lane
+              </button>
+              <button
+                type="button"
+                className={`ii1-create__chip${inviteMode === "remake" ? " is-active" : ""}`}
+                onClick={() => setInviteMode("remake")}
+              >
+                Remake
+              </button>
+            </div>
+            {typeCount >= II1_PROCESS_MAX_TYPES ? (
+              <p className="ii1-create__hint">This matrix already has three lanes. Invite as remake.</p>
+            ) : null}
+            {inviteMode === "lane" && typeCount < II1_PROCESS_MAX_TYPES ? (
+              <div className="ii1-collab-invite__lanes">
+                <label className="ii1-collab-invite__lane-opt">
+                  <input
+                    type="radio"
+                    name="create-invite-lane"
+                    checked={inviteLane === 1}
+                    onChange={() => setInviteLane(1)}
+                  />
+                  Lane T2
+                </label>
+                <label className="ii1-collab-invite__lane-opt">
+                  <input
+                    type="radio"
+                    name="create-invite-lane"
+                    checked={inviteLane === 2}
+                    onChange={() => setInviteLane(2)}
+                  />
+                  Lane T3
+                </label>
+              </div>
+            ) : null}
+            <input
+              className="ii1-collab-invite__input"
+              value={inviteHandle}
+              onChange={(e) => setInviteHandle(e.target.value)}
+              placeholder="@handle"
+              aria-label="Invite handle"
+              autoCapitalize="none"
+              autoCorrect="off"
+              disabled={publishing || posted}
+            />
+          </fieldset>
+
+          {typeCount >= 2 ? (
+            <fieldset className="ii1-create__fieldset">
+              <legend>Feed look</legend>
+              <div className="ii1-create__chips">
+                <button
+                  type="button"
+                  className={`ii1-create__chip${feedLayout === "single" ? " is-active" : ""}`}
+                  onClick={() => setFeedLayout("single")}
+                >
+                  Single
+                  <span>One image. That is the default.</span>
+                </button>
+                <button
+                  type="button"
+                  className={`ii1-create__chip${feedLayout === "triptych" ? " is-active" : ""}`}
+                  onClick={() => setFeedLayout("triptych")}
+                >
+                  3
+                  <span>Triptych on the main. Matrix under it. Tap a moment to see every lane.</span>
+                </button>
+              </div>
+            </fieldset>
+          ) : null}
 
           <p className="ii1-create__hint">
             Left + adds a lane (starts at moment 1). Bottom + adds the next moment on the active
