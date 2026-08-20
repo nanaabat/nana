@@ -83,6 +83,12 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
   const [composeStep, setComposeStep] = useState<"media" | "caption">("media");
   const [playing, setPlaying] = useState(false);
   const [feedLook, setFeedLook] = useState<"single" | "triptych">("single");
+  const [cadAllowed, setCadAllowed] = useState<boolean | null>(null);
+  const [cadCheckout, setCadCheckout] = useState("/account/plan");
+  const [cadMessage, setCadMessage] = useState("");
+  const [cadVaults, setCadVaults] = useState<Array<{ id: string; title: string }>>([]);
+  const [cadMode, setCadMode] = useState<"off" | "pick" | "new">("off");
+  const [cadProjectId, setCadProjectId] = useState("");
   const swipeOrigin = useRef<{ x: number; y: number } | null>(null);
   const swipedRef = useRef(false);
 
@@ -121,6 +127,47 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
     // Only on unmount
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (composeStep !== "caption") return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/ii1/cad-attach", { credentials: "include" });
+        const data = (await res.json().catch(() => ({}))) as {
+          allowed?: unknown;
+          checkoutPath?: unknown;
+          message?: unknown;
+          vaults?: unknown;
+        };
+        if (cancelled) return;
+        setCadAllowed(Boolean(data.allowed));
+        if (typeof data.checkoutPath === "string" && data.checkoutPath.startsWith("/")) {
+          setCadCheckout(data.checkoutPath);
+        }
+        setCadMessage(typeof data.message === "string" ? data.message : "");
+        const vaults = Array.isArray(data.vaults)
+          ? data.vaults
+              .map((row) => {
+                if (!row || typeof row !== "object") return null;
+                const id = "id" in row ? String(row.id || "").trim() : "";
+                const title = "title" in row ? String(row.title || "Vault") : "Vault";
+                return id ? { id, title } : null;
+              })
+              .filter((row): row is { id: string; title: string } => Boolean(row))
+          : [];
+        setCadVaults(vaults);
+        if (vaults.length > 0) {
+          setCadProjectId((prev) => prev || vaults[0]!.id);
+        }
+      } catch {
+        if (!cancelled) setCadAllowed(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [composeStep]);
 
   useEffect(() => {
     if (!playing) return;
@@ -315,7 +362,6 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
     setTypeCount(next + 1);
     setActiveType(next);
     setActiveStep(0);
-    if (next + 1 >= II1_PROCESS_MAX_TYPES) setInviteMode("remake");
   }
 
   function nudgeType(direction: 1 | -1) {
@@ -391,6 +437,10 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
       setError("Add at least one cell to the matrix.");
       return;
     }
+    if (cadMode === "pick" && !cadProjectId) {
+      setError("Pick a vault to attach, or turn CAD off.");
+      return;
+    }
 
     const cover =
       cells[cellKey(0, 0)]?.file ||
@@ -421,6 +471,8 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
       form.set("visibility", "public");
       form.set("kind", "media");
       if (typeCount >= 2) form.set("feedLayout", feedLook);
+      if (cadMode === "pick" && cadProjectId) form.set("projectId", cadProjectId);
+      if (cadMode === "new") form.set("create_cad_vault", "1");
 
       const maxStep = Math.max(
         0,
@@ -510,7 +562,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
       }
       const invitee = inviteHandle.trim().replace(/^@/, "");
       if (momentId && invitee) {
-        const laneCollab = inviteMode === "lane" && typeCount < 3;
+        const laneCollab = inviteMode === "lane";
         try {
           const invRes = await fetch("/api/moments/collab-invites", {
             method: "POST",
@@ -827,16 +879,84 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
           />
 
           <fieldset className="ii1-create__fieldset">
+            <legend>CAD (paid)</legend>
+            <p className="ii1-create__hint">
+              Image and video posts are free. CAD, live, behind, and other acting posts need a paid
+              plan. Photos still fill the filmstrip. Geometry stays on the vault.
+            </p>
+            {cadAllowed === false ? (
+              <p className="ii1-create__hint">
+                {cadMessage || "Paid plan required for CAD and other acting posts."}{" "}
+                <a className="ii1-create__cad-upgrade" href={cadCheckout}>
+                  Upgrade
+                </a>
+              </p>
+            ) : (
+              <>
+                <div className="ii1-collab-invite__modes">
+                  <button
+                    type="button"
+                    className={`ii1-create__chip${cadMode === "off" ? " is-active" : ""}`}
+                    onClick={() => setCadMode("off")}
+                    disabled={publishing || posted}
+                  >
+                    Off
+                  </button>
+                  <button
+                    type="button"
+                    className={`ii1-create__chip${cadMode === "pick" ? " is-active" : ""}`}
+                    onClick={() => setCadMode("pick")}
+                    disabled={publishing || posted || cadAllowed !== true || cadVaults.length === 0}
+                  >
+                    Existing vault
+                  </button>
+                  <button
+                    type="button"
+                    className={`ii1-create__chip${cadMode === "new" ? " is-active" : ""}`}
+                    onClick={() => setCadMode("new")}
+                    disabled={publishing || posted || cadAllowed !== true}
+                  >
+                    New vault
+                  </button>
+                </div>
+                {cadMode === "pick" ? (
+                  <label className="ii1-create__field">
+                    <span>Vault</span>
+                    <select
+                      className="ii1-collab-invite__input"
+                      value={cadProjectId}
+                      onChange={(e) => setCadProjectId(e.target.value)}
+                      disabled={publishing || posted}
+                    >
+                      {cadVaults.map((vault) => (
+                        <option key={vault.id} value={vault.id}>
+                          {vault.title}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : null}
+                {cadMode === "new" ? (
+                  <p className="ii1-create__hint">
+                    Creates a public vault from this caption. Open it in Studio after share. This
+                    does not Land Rhino.
+                  </p>
+                ) : null}
+              </>
+            )}
+          </fieldset>
+
+          <fieldset className="ii1-create__fieldset">
             <legend>Invite (optional)</legend>
             <p className="ii1-create__hint">
-              Lane collab lets a friend fill T2 or T3. Remake gives them their own copy. Tags above
-              are credits only.
+              Lane collab lets a friend own T2 or T3 on this post. They accept from Explore, then
+              only they add moments on that lane. Remake gives them their own copy. Tags above are
+              credits only.
             </p>
             <div className="ii1-collab-invite__modes">
               <button
                 type="button"
                 className={`ii1-create__chip${inviteMode === "lane" ? " is-active" : ""}`}
-                disabled={typeCount >= II1_PROCESS_MAX_TYPES}
                 onClick={() => setInviteMode("lane")}
               >
                 Lane
@@ -849,10 +969,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
                 Remake
               </button>
             </div>
-            {typeCount >= II1_PROCESS_MAX_TYPES ? (
-              <p className="ii1-create__hint">This matrix already has three lanes. Invite as remake.</p>
-            ) : null}
-            {inviteMode === "lane" && typeCount < II1_PROCESS_MAX_TYPES ? (
+            {inviteMode === "lane" ? (
               <div className="ii1-collab-invite__lanes">
                 <label className="ii1-collab-invite__lane-opt">
                   <input

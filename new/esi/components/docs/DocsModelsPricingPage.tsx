@@ -135,7 +135,7 @@ export function DocsModelsPricingPage() {
               <td>Free Plan</td>
               <td>$0</td>
               <td>Available</td>
-              <td>Account + /explore. Looking is free</td>
+              <td>Account, /explore, II.I photo/video posts</td>
             </tr>
             <tr>
               <td>Individual GOS</td>
