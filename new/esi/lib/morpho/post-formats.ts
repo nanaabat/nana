@@ -11,32 +11,74 @@ export const II1_PROCESS_MAX_TYPES = 3;
 /** Max shared process steps (X): process over time. */
 export const II1_PROCESS_MAX_STEPS = 20;
 
-/** Feed frames. Square and IMAX strip share one column width; only height changes. */
-export type Ii1FeedAspect = "square" | "strip";
-/** Legacy aliases still parse from older posts. */
-export type Ii1Aspect = Ii1FeedAspect | "portrait" | "landscape" | "story";
+/**
+ * Post frame ids. UI shows ratios only (no Portrait / Square labels).
+ * `portrait` / `landscape` / `story` stay as stored aliases for 4:5, 16:9, 9:16.
+ */
+export type Ii1Aspect =
+  | "portrait"
+  | "landscape"
+  | "story"
+  | "1:1"
+  | "1.43:1"
+  | "1.90:1"
+  | "2.39:1";
+
+export type Ii1AspectOption = {
+  id: Ii1Aspect;
+  ratio: string;
+  css: string;
+};
+
+/** Same feed width for every format. Height (length) follows the ratio. */
+export const II1_FEED_FRAME_WIDTH = "28rem";
+
+export const II1_ASPECT_OPTIONS: readonly Ii1AspectOption[] = [
+  { id: "portrait", ratio: "4:5", css: "4 / 5" },
+  { id: "1:1", ratio: "1:1", css: "1 / 1" },
+  { id: "story", ratio: "9:16", css: "9 / 16" },
+  { id: "landscape", ratio: "16:9", css: "16 / 9" },
+  { id: "1.43:1", ratio: "1.43:1", css: "143 / 100" },
+  { id: "1.90:1", ratio: "1.90:1", css: "19 / 10" },
+  { id: "2.39:1", ratio: "2.39:1", css: "239 / 100" },
+] as const;
+
+const ASPECT_ALIASES: Record<string, Ii1Aspect> = {
+  portrait: "portrait",
+  "4:5": "portrait",
+  "4/5": "portrait",
+  landscape: "landscape",
+  "16:9": "landscape",
+  "16/9": "landscape",
+  story: "story",
+  "9:16": "story",
+  "9/16": "story",
+  square: "1:1",
+  "1:1": "1:1",
+  "1/1": "1:1",
+  "1.43:1": "1.43:1",
+  "1.43/1": "1.43:1",
+  "1.90:1": "1.90:1",
+  "1.9:1": "1.90:1",
+  "1.90/1": "1.90:1",
+  "2.39:1": "2.39:1",
+  "2.39/1": "2.39:1",
+  "2.35:1": "2.39:1",
+};
+
+export function normalizeIi1Aspect(raw: string | null | undefined): Ii1Aspect {
+  const key = String(raw ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, "");
+  return ASPECT_ALIASES[key] ?? "portrait";
+}
+
+export function ii1AspectIsWide(aspect: Ii1Aspect): boolean {
+  const id = normalizeIi1Aspect(aspect);
+  return id === "landscape" || id === "1.43:1" || id === "1.90:1" || id === "2.39:1";
+}
 export type Ii1MediaKind = "image" | "video" | "pdf";
-
-/** IMAX Digital / GT widescreen (1.90:1). Photos use contain so any lens fits this width. */
-export const II1_IMAX_STRIP_RATIO = "1.9 / 1";
-
-export function normalizeIi1Aspect(raw: string | null | undefined): Ii1FeedAspect {
-  const value = String(raw || "").trim().toLowerCase();
-  if (
-    value === "strip" ||
-    value === "landscape" ||
-    value === "imax" ||
-    value === "lens" ||
-    value === "scope"
-  ) {
-    return "strip";
-  }
-  return "square";
-}
-
-export function isIi1StripAspect(aspect: Ii1Aspect): boolean {
-  return normalizeIi1Aspect(aspect) === "strip";
-}
 
 export type Ii1MediaStep = {
   id: string;
@@ -131,20 +173,23 @@ export type Ii1Post = {
 };
 
 export const II1_ASPECT_RATIO: Record<Ii1Aspect, string> = {
-  square: "1 / 1",
-  strip: II1_IMAX_STRIP_RATIO,
-  portrait: "1 / 1",
-  landscape: II1_IMAX_STRIP_RATIO,
-  story: "1 / 1",
+  portrait: "4 / 5",
+  landscape: "16 / 9",
+  story: "9 / 16",
+  "1:1": "1 / 1",
+  "1.43:1": "143 / 100",
+  "1.90:1": "19 / 10",
+  "2.39:1": "239 / 100",
 };
 
-/** Same feed column for every frame. Strip is shorter; square is taller. */
 export const II1_MAIN_MAX_WIDTH: Record<Ii1Aspect, string> = {
-  square: "28rem",
-  strip: "28rem",
-  portrait: "28rem",
-  landscape: "28rem",
-  story: "28rem",
+  portrait: II1_FEED_FRAME_WIDTH,
+  landscape: II1_FEED_FRAME_WIDTH,
+  story: II1_FEED_FRAME_WIDTH,
+  "1:1": II1_FEED_FRAME_WIDTH,
+  "1.43:1": II1_FEED_FRAME_WIDTH,
+  "1.90:1": II1_FEED_FRAME_WIDTH,
+  "2.39:1": II1_FEED_FRAME_WIDTH,
 };
 
 export function stampOptions(stamp: Ii1ProcessStamp): Ii1MediaStep[] {

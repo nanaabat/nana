@@ -9,6 +9,7 @@ import {
   ensureProfileForUser,
   getProfileByUserId,
   listPublicMomentsForUser,
+  listTaggedMomentsForUser,
   listProfileProjectsForViewer,
   profileNeedsOnboarding,
 } from "@/lib/db/profiles";
@@ -47,9 +48,10 @@ export default async function PortfolioProfilePage() {
     );
   }
 
-  const [momentsRaw, publicProjects, pulse, initialSavedIds, initialLikedIds, socialCounts] =
+  const [momentsRaw, taggedRaw, publicProjects, pulse, initialSavedIds, initialLikedIds, socialCounts] =
     await Promise.all([
       listPublicMomentsForUser(row.user_id),
+      listTaggedMomentsForUser(row.user_id),
       listProfileProjectsForViewer(row.user_id, { viewerIsOwner: true }),
       getPublicPulseSummary(row.user_id).catch(() => null),
       listSavedIds(user.id).catch(() => [] as string[]),
@@ -58,6 +60,7 @@ export default async function PortfolioProfilePage() {
     ]);
 
   const moments = await enrichMomentsWithEngagement(momentsRaw);
+  const taggedMoments = await enrichMomentsWithEngagement(taggedRaw);
 
   return (
     <PortfolioIi1Frame>
@@ -78,6 +81,7 @@ export default async function PortfolioProfilePage() {
           pulsePublic: row.pulse_public,
         }}
         moments={moments}
+        taggedMoments={taggedMoments}
         publicProjects={publicProjects}
         isOwner
         pulsePublic={row.pulse_public}

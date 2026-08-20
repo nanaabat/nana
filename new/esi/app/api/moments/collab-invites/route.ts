@@ -85,7 +85,12 @@ export async function POST(request: Request) {
       .trim()
       .replace(/^@/, "")
       .toLowerCase();
-    const inviteMode = body.inviteMode === "lane" ? "lane" : "remake";
+    const inviteMode =
+      body.inviteMode === "lane"
+        ? "lane"
+        : body.inviteMode === "collaborator"
+          ? "collaborator"
+          : "remake";
     const assignedTypeIndex =
       body.assignedTypeIndex != null ? Number(body.assignedTypeIndex) : undefined;
 

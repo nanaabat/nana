@@ -49,8 +49,8 @@ export async function POST(request: Request) {
       String(form.get("createCadVault") ?? "").trim() === "1";
     const mediaObjectPosition = String(form.get("mediaObjectPosition") ?? "50% 50%").trim();
     const feedLayout = String(form.get("feedLayout") ?? "single") === "triptych" ? "triptych" : "single";
-    const aspect = normalizeIi1Aspect(String(form.get("aspect") ?? "square"));
-    const sheetKey = String(form.get("sheet_key") ?? form.get("sheetKey") ?? "").trim().slice(0, 180);
+    const aspect = normalizeIi1Aspect(String(form.get("aspect") ?? "portrait"));
+    const cadSheetKey = String(form.get("cad_sheet_key") ?? "").trim();
     const file = form.get("file");
     const fileRef = form.get("file_ref");
     const processRaw = form.get("process");
@@ -129,7 +129,7 @@ export async function POST(request: Request) {
       mediaObjectPosition,
       feedLayout,
       aspect,
-      sheetKey: sheetKey || undefined,
+      cadSheetKey: cadSheetKey || undefined,
     });
 
     try {
