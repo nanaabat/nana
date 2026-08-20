@@ -172,7 +172,7 @@ async function panFirstMedia(page, selector) {
   await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
   await page.mouse.wheel(0, -360);
   await page.mouse.down();
-  await page.mouse.move(box.x + box.width * 0.18, box.y + box.height * 0.55, { steps: 8 });
+  await page.mouse.move(box.x + box.width * 0.18, box.y + box.height * 0.18, { steps: 10 });
   await page.mouse.up();
   await page.waitForTimeout(200);
   const after = await page.evaluate((sel) => {
@@ -181,6 +181,33 @@ async function panFirstMedia(page, selector) {
   }, selector);
   if (!after || after === before) fail(`pan did not move crop (${before} -> ${after})`);
   else ok(`pan moved crop (${before} -> ${after})`);
+  const [bx, by] = String(before || "50% 50%").split(/\s+/);
+  const [ax, ay] = String(after || "").split(/\s+/);
+  if (ax && ax !== bx && ay && ay !== by) ok("pan moved crop on x and y");
+  else notes.push(`pan axes before=${before} after=${after}`);
+}
+
+async function assertLookChrome(page, look, lanes) {
+  const scope = page.locator(".ii1-create, article.ii1-post, .ii1-post").first();
+  const strips = await scope.locator(".ii1-process__x-stack--lane").count();
+  const single = await scope.locator(".ii1-process__x-stack:not(.ii1-process__x-stack--lane)").count();
+  const chips = await scope.locator(".ii1-process__y-chip").count();
+  const tri = await scope.locator(".ii1-triptych").count();
+  if (look === 1) {
+    if (tri > 0) fail("look 1 still shows 3-up");
+    else ok("look 1 hides the 3-up");
+    if (strips > 0) fail(`look 1 should have 1 strip, got ${strips} lane strips`);
+    else if (single === 0) fail("look 1 missing the single filmstrip");
+    else ok("look 1 shows one filmstrip");
+    if (lanes >= 2 && chips < lanes) fail(`look 1 missing lane circles (got ${chips})`);
+    else if (lanes >= 2) ok("look 1 shows lane circles");
+  } else {
+    if (tri === 0) fail("look 3 did not restore 3-up");
+    else ok("look 3 restores the 3-up");
+    if (strips !== lanes) fail(`look 3 should show ${lanes} filmstrips, got ${strips}`);
+    else ok(`look 3 shows ${lanes} filmstrips`);
+    if (chips > 0) fail("look 3 should hide lane circles");
+  }
 }
 
 async function assertCardFilled(page, label) {
@@ -355,6 +382,10 @@ async function main() {
   }
   await shot(page, "02-one-face");
   await panFirstMedia(page, ".ii1-create__focal img, .ii1-create__focal-media");
+  const look1Pos = await page.evaluate(() => {
+    const img = document.querySelector(".ii1-create__focal img, .ii1-create__focal-media");
+    return img ? img.style.objectPosition || getComputedStyle(img).objectPosition : "";
+  });
   await shot(page, "02b-one-panned");
 
   await page.getByRole("button", { name: "Add next lane" }).click();
@@ -376,12 +407,19 @@ async function main() {
   else {
     await look3.click();
     await page.waitForTimeout(200);
-    if ((await page.locator(".ii1-triptych").count()) > 0) fail("look 1 still shows 3-up");
-    else ok("look 1 hides the 3-up");
+    await assertLookChrome(page, 1, 2);
     await page.getByRole("button", { name: "Show 3" }).click();
     await page.waitForTimeout(200);
-    if ((await page.locator(".ii1-triptych").count()) === 0) fail("look 3 did not restore 3-up");
-    else ok("look 3 restores the 3-up");
+    await assertLookChrome(page, 3, 2);
+  }
+  const look3Start = await page.evaluate(() => {
+    const img = document.querySelector(".ii1-triptych img");
+    return img ? img.style.objectPosition || getComputedStyle(img).objectPosition : "";
+  });
+  if (look1Pos && look3Start && look3Start === look1Pos) {
+    fail(`look 3 inherited look 1 crop (${look3Start})`);
+  } else {
+    ok("look 3 crop starts independent of look 1");
   }
   await page.locator(".ii1-triptych__pane").first().click();
   await page.waitForTimeout(150);
@@ -430,6 +468,39 @@ async function main() {
   } else {
     ok(`owner pan moved crop (${beforePos} -> ${afterPos})`);
   }
+  const look3Pos = afterPos;
+  await page.getByRole("button", { name: "Show 1" }).click();
+  await page.waitForTimeout(200);
+  const look1After3 = await page.evaluate(() => {
+    const img = document.querySelector(".ii1-create__focal img, .ii1-create__focal-media");
+    return img ? img.style.objectPosition || getComputedStyle(img).objectPosition : "";
+  });
+  if (look1Pos && look1After3 && look1After3 === look1Pos) ok("look 1 crop stayed after look 3 pan");
+  else fail(`look 1 crop changed after look 3 pan (${look1Pos} -> ${look1After3})`);
+  await page.getByRole("button", { name: "Show 3" }).click();
+  await page.waitForTimeout(200);
+  const look3Back = await page.evaluate(() => {
+    const img = document.querySelector(".ii1-triptych img");
+    return img ? img.style.objectPosition || getComputedStyle(img).objectPosition : "";
+  });
+  if (look3Pos && look3Back && look3Back === look3Pos) ok("look 3 crop stayed after look 1");
+  else fail(`look 3 crop changed after look 1 (${look3Pos} -> ${look3Back})`);
+  const pane2 = page.locator(".ii1-triptych__pane").nth(1);
+  const box2 = await pane2.boundingBox();
+  const pane1Before = look3Back;
+  if (box2) {
+    await page.mouse.move(box2.x + box2.width * 0.5, box2.y + box2.height * 0.5);
+    await page.mouse.down();
+    await page.mouse.move(box2.x + box2.width * 0.8, box2.y + box2.height * 0.2, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForTimeout(200);
+  }
+  const pane1After = await page.evaluate(() => {
+    const img = document.querySelector(".ii1-triptych__pane img");
+    return img ? img.style.objectPosition || getComputedStyle(img).objectPosition : "";
+  });
+  if (pane1Before && pane1After === pane1Before) ok("look 3 faces keep independent crops");
+  else notes.push(`lane 2 pan may have moved lane 1 (${pane1Before} -> ${pane1After})`);
   await shot(page, "05-two-cropped");
 
   await page.getByRole("button", { name: "Add next lane" }).click();
@@ -437,12 +508,7 @@ async function main() {
   await pickFiles(page, [photos.c]);
   await page.waitForTimeout(400);
 
-  const laneStrips = page.locator(".ii1-process__x-stack--lane");
-  if ((await laneStrips.count()) !== 3) {
-    fail(`adding 3 faces should show 3 filmstrips, got ${await laneStrips.count()}`);
-  } else {
-    ok("3 filmstrips are visible while adding");
-  }
+  await assertLookChrome(page, 3, 3);
 
   const threeLabels = ["Horizontal", "Vertical", "Board", "Board right", "One over two", "Two over one"];
   for (const label of threeLabels) {
@@ -504,7 +570,9 @@ async function main() {
   ok("Next opened caption");
   const captionFrames = page.locator(".ii1-create__frames");
   if ((await captionFrames.count()) > 0 && (await captionFrames.isVisible())) {
-    notes.push("frame picker still visible on caption (owner crop should be locked for viewers, composer can hide)");
+    fail("caption still shows frame picker (crop is locked on this step)");
+  } else {
+    ok("caption hides the frame picker");
   }
   const captionZoom = page.getByRole("slider", { name: "Zoom this slot" });
   if ((await captionZoom.count()) > 0 && (await captionZoom.isVisible().catch(() => false))) {
@@ -513,11 +581,7 @@ async function main() {
     ok("caption step does not offer crop controls");
   }
   await page.locator('textarea[placeholder="Write a caption."]').fill("Human QA post");
-  if ((await page.locator(".ii1-process__x-stack--lane").count()) !== 3) {
-    fail("caption step lost the 3 filmstrips");
-  } else {
-    ok("caption still shows 3 filmstrips");
-  }
+  await assertLookChrome(page, 3, 3);
   await shot(page, "09-caption");
 
   await page.getByRole("button", { name: "Post", exact: true }).click();
@@ -537,9 +601,12 @@ async function main() {
     else ok("posted feedLayout=triptych");
     if (!focal) fail("posted body missing owner focal");
     else {
-      const x = Number(String(focal).trim().split(/\s+/)[0]);
-      if (!Number.isFinite(x) || Math.abs(x - 50) < 0.2) fail(`posted focal did not keep pan (${focal})`);
-      else ok(`posted owner focal ${focal}`);
+      const parts = String(focal).trim().split(/\s+/);
+      const x = Number(parts[0]);
+      const mx = Number(parts[3]);
+      if (!Number.isFinite(x) || Math.abs(x - 50) < 0.2) fail(`posted look 1 focal did not keep pan (${focal})`);
+      else if (parts.length < 6 || !Number.isFinite(mx)) fail(`posted focal missing look 3 crop (${focal})`);
+      else ok(`posted owner focals 1 and 3 ${focal}`);
     }
   }
 
@@ -565,6 +632,13 @@ async function main() {
     notes.push("feed look 3 toggle not visible (may be look 1 default)");
   } else {
     ok("feed shows look 3");
+    await assertLookChrome(page, 3, 3);
+    await page.getByRole("button", { name: "Show 1" }).click();
+    await page.waitForTimeout(200);
+    await assertLookChrome(page, 1, 3);
+    await page.getByRole("button", { name: "Show 3" }).click();
+    await page.waitForTimeout(200);
+    await assertLookChrome(page, 3, 3);
   }
   await assertShareSheet(page);
   await shot(page, "10b-feed-share");
@@ -650,11 +724,13 @@ async function main() {
   await page.waitForSelector(".ii1-create__frames", { timeout: 8_000 });
   await clickFrame(page, "Vertical");
   await assertStage(page, { className: "two-stack", ratio: "4:5" });
-  if ((await page.locator(".ii1-process__x-stack--lane").count()) < 2) {
-    fail("phone adding does not show lane filmstrips");
-  } else {
-    ok("phone shows lane filmstrips while adding");
-  }
+  await assertLookChrome(page, 3, 2);
+  await page.getByRole("button", { name: "Show 1" }).click();
+  await page.waitForTimeout(200);
+  await assertLookChrome(page, 1, 2);
+  await page.getByRole("button", { name: "Show 3" }).click();
+  await page.waitForTimeout(200);
+  await assertLookChrome(page, 3, 2);
   const nextBox = await page.getByRole("button", { name: "Next", exact: true }).boundingBox();
   if (!nextBox || nextBox.y >= 844 || nextBox.y + nextBox.height <= 0) {
     fail(`phone Next is off-screen (y=${nextBox ? nextBox.y.toFixed(0) : "missing"})`);
@@ -664,11 +740,7 @@ async function main() {
   await page.getByRole("button", { name: "Add next lane" }).click();
   await pickFiles(page, [photos.c]);
   await page.waitForTimeout(300);
-  if ((await page.locator(".ii1-process__x-stack--lane").count()) !== 3) {
-    fail("phone adding missing 3 filmstrips");
-  } else {
-    ok("phone shows 3 filmstrips while adding");
-  }
+  await assertLookChrome(page, 3, 3);
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.waitForSelector("text=Caption", { timeout: 8_000 });
   const postBox = await page.getByRole("button", { name: "Post", exact: true }).boundingBox();
