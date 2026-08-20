@@ -89,7 +89,7 @@ export interface ProfileMoment {
   /** Present when this row is not the profile owner's own post (tag / collab). */
   author?: {
     handle: string;
-    displayName?: string;
+    displayName: string;
     avatarUrl?: string;
   };
   laneAssignments?: Array<{

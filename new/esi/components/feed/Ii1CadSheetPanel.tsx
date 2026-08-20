@@ -8,7 +8,7 @@ export type CadSheetChoice = {
   file: File | null;
 };
 
-type SheetRow = { filename: string; sheet_key?: string };
+type SheetRow = { filename: string; sheet_key: string };
 
 type Props = {
   vaultId: string | null;
@@ -36,17 +36,18 @@ export function Ii1CadSheetPanel({ vaultId, isNewVault, disabled = false, value,
         });
         const data = (await res.json().catch(() => ({}))) as { sheets?: unknown };
         if (cancelled) return;
-        const list = Array.isArray(data.sheets)
-          ? data.sheets
-              .map((row) => {
-                if (!row || typeof row !== "object") return null;
-                const filename =
-                  "filename" in row ? String((row as { filename?: unknown }).filename || "").trim() : "";
-                const sheet_key =
-                  "sheet_key" in row ? String((row as { sheet_key?: unknown }).sheet_key || filename) : filename;
-                return filename ? { filename, sheet_key } : null;
-              })
-              .filter((row): row is SheetRow => Boolean(row))
+        const list: SheetRow[] = Array.isArray(data.sheets)
+          ? data.sheets.flatMap((row) => {
+              if (!row || typeof row !== "object") return [];
+              const filename =
+                "filename" in row ? String((row as { filename?: unknown }).filename || "").trim() : "";
+              if (!filename) return [];
+              const sheet_key =
+                "sheet_key" in row
+                  ? String((row as { sheet_key?: unknown }).sheet_key || filename)
+                  : filename;
+              return [{ filename, sheet_key }];
+            })
           : [];
         setSheets(list);
         if (list[0] && value.mode === "existing" && !value.sheetKey) {
