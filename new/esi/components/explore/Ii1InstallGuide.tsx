@@ -2,37 +2,40 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import {
+  ABA_OS,
+  II1_PRODUCT,
+  abaOsHostFromUserAgent,
+  isAbaOsStandaloneDisplay,
+} from "@/lib/abaos/runtime";
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
 };
 
+type Host = ReturnType<typeof abaOsHostFromUserAgent>;
+
 function isStandalone(): boolean {
   if (typeof window === "undefined") return false;
-  const mq = window.matchMedia?.("(display-mode: standalone)")?.matches;
-  const ios = "standalone" in navigator && (navigator as Navigator & { standalone?: boolean }).standalone;
-  return Boolean(mq || ios);
+  return isAbaOsStandaloneDisplay({
+    displayModeStandalone: Boolean(window.matchMedia?.("(display-mode: standalone)")?.matches),
+    iosNavigatorStandalone: Boolean(
+      "standalone" in navigator && (navigator as Navigator & { standalone?: boolean }).standalone,
+    ),
+  });
 }
 
-function detectPlatform(): "ios" | "android" | "other" {
-  if (typeof navigator === "undefined") return "other";
-  const ua = navigator.userAgent;
-  if (/iphone|ipad|ipod/i.test(ua)) return "ios";
-  if (/android/i.test(ua)) return "android";
-  return "other";
-}
-
-/** In-shell install guide for iPhone (Add to Home Screen) and Android (Install app). */
+/** Install II.I Phone on Aba OS (iPhone and Android hosts). */
 export function Ii1InstallGuide() {
-  const [platform, setPlatform] = useState<"ios" | "android" | "other">("other");
+  const [platform, setPlatform] = useState<Host>("other");
   const [installed, setInstalled] = useState(false);
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
   const [updateReady, setUpdateReady] = useState(false);
   const [checking, setChecking] = useState(false);
 
   useEffect(() => {
-    setPlatform(detectPlatform());
+    setPlatform(abaOsHostFromUserAgent(navigator.userAgent));
     setInstalled(isStandalone());
 
     function onPrompt(e: BeforeInstallPromptEvent) {
@@ -98,20 +101,27 @@ export function Ii1InstallGuide() {
   }
 
   return (
-    <section className="ii1-install" aria-label="Install II.I">
-      <p className="ii1-install__eyebrow">II.I</p>
-      <h1 className="ii1-install__title">Get the app on your phone</h1>
+    <section className="ii1-install" aria-label={`Install ${II1_PRODUCT.phone.label}`}>
+      <p className="ii1-install__eyebrow">{ABA_OS.name}</p>
+      <h1 className="ii1-install__title">Get {II1_PRODUCT.phone.label}</h1>
       <p className="ii1-install__lede">
-        II.I installs from your browser. No App Store wait: open this page on your phone, then add it
-        to your Home Screen.
+        {II1_PRODUCT.phone.label} is the phone version of {II1_PRODUCT.mark}. It runs on {ABA_OS.name},
+        Esi&apos;s runtime for iPhone and Android. You install it on this phone. Esi ships the updates.
+        No store listing.
       </p>
+
+      {!installed ? (
+        <a href="/api/phone/download/android" className="ii1-install__cta">
+          Download Android app
+        </a>
+      ) : null}
 
       {installed ? (
         <div className="ii1-install__done" role="status">
-          II.I is already installed on this device.
+          {II1_PRODUCT.phone.label} is installed on {ABA_OS.name} on this device.
           <div className="ii1-install__done-actions">
             <Link href="/explore" className="ii1-install__cta">
-              Open Home
+              Open {II1_PRODUCT.mark}
             </Link>
             <button
               type="button"
@@ -124,15 +134,15 @@ export function Ii1InstallGuide() {
           </div>
           {updateReady ? (
             <div className="ii1-install__update">
-              <p>New phone shell is ready (nav, camera, process viewer).</p>
+              <p>A new {II1_PRODUCT.phone.label} build is ready on {ABA_OS.name}.</p>
               <button type="button" className="ii1-install__cta" onClick={() => void applyUpdate()}>
                 Update now
               </button>
             </div>
           ) : (
             <p className="ii1-install__hint">
-              After a tryesi promote, open Install and tap Check for update, or reopen the Home Screen
-              app once.
+              After Esi promotes a build, open this screen and tap Check for update, or reopen the
+              Home Screen icon once.
             </p>
           )}
         </div>
@@ -141,36 +151,39 @@ export function Ii1InstallGuide() {
       {!installed && platform === "ios" ? (
         <ol className="ii1-install__steps">
           <li>
-            Tap the <strong>Share</strong> button in Safari (square with an arrow).
+            Tap <strong>Share</strong> (square with an arrow).
           </li>
           <li>
-            Scroll and tap <strong>Add to Home Screen</strong>.
+            Tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.
           </li>
           <li>
-            Tap <strong>Add</strong>. The II.I icon appears on your Home Screen.
+            Open the {II1_PRODUCT.mark} icon. {ABA_OS.name} launches {II1_PRODUCT.phone.label}.
           </li>
         </ol>
       ) : null}
 
       {!installed && platform === "android" ? (
         <>
+          <a href="/api/phone/download/android" className="ii1-install__cta">
+            Download {II1_PRODUCT.phone.label}
+          </a>
           <ol className="ii1-install__steps">
-            <li>Open this page in Chrome on your phone.</li>
+            <li>Tap Download. Chrome saves <strong>II.I-Phone.apk</strong>.</li>
             <li>
-              Tap <strong>Install</strong> below, or use the browser menu → <strong>Install app</strong>{" "}
-              / <strong>Add to Home screen</strong>.
+              Allow this browser to install apps, then open the APK.
+            </li>
+            <li>
+              Open the {II1_PRODUCT.mark} icon. That is the native phone app.
             </li>
           </ol>
+          <p className="ii1-install__hint">
+            If Download is not ready yet, use the browser menu → Install app as a fallback.
+          </p>
           {deferred ? (
-            <button type="button" className="ii1-install__cta" onClick={() => void installAndroid()}>
-              Install II.I
+            <button type="button" className="ii1-install__cta ii1-install__cta--secondary" onClick={() => void installAndroid()}>
+              Install from browser
             </button>
-          ) : (
-            <p className="ii1-install__hint">
-              If Install is not ready yet, use Chrome menu → Install app. Stay on Explore for a moment
-              so the app can register.
-            </p>
-          )}
+          ) : null}
         </>
       ) : null}
 
@@ -179,28 +192,31 @@ export function Ii1InstallGuide() {
           <div>
             <h2>iPhone</h2>
             <ol>
-              <li>Open tryesi.com/explore in Safari.</li>
+              <li>Open this page on the phone.</li>
               <li>Share → Add to Home Screen → Add.</li>
             </ol>
           </div>
           <div>
             <h2>Android</h2>
             <ol>
-              <li>Open tryesi.com/explore in Chrome.</li>
-              <li>Menu → Install app (or Add to Home screen).</li>
+              <li>On the phone, tap Download II.I Phone.</li>
+              <li>Allow the install, then open the APK.</li>
             </ol>
           </div>
           {deferred ? (
             <button type="button" className="ii1-install__cta" onClick={() => void installAndroid()}>
-              Install II.I
+              Install from browser
             </button>
           ) : null}
+          <a href="/api/phone/download/android" className="ii1-install__cta">
+            Download Android app
+          </a>
         </div>
       ) : null}
 
       <div className="ii1-install__links">
         <Link href="/explore">Back to Home</Link>
-        <Link href="/explore/phone">iPhone preview</Link>
+        <Link href="/explore/phone">II.I Phone preview</Link>
       </div>
     </section>
   );
