@@ -427,6 +427,7 @@
   display: flex;
   justify-content: stretch;
   width: 100%;
+  touch-action: none;
 }
 
 .ii1-post__main {
@@ -437,7 +438,7 @@
   background: var(--ii1-media);
   overflow: hidden;
   border-radius: 0;
-  touch-action: pan-y;
+  touch-action: none;
 }
 
 .ii1-post--portrait .ii1-post__main,
@@ -4440,6 +4441,7 @@ a.ii1-follow-btn--inline {
   background: var(--esi-surface, var(--ii1-surface));
   border: 1px solid var(--esi-border-subtle, transparent);
   touch-action: none;
+  overscroll-behavior: none;
   user-select: none;
 }
 
@@ -4554,6 +4556,12 @@ a.ii1-follow-btn--inline {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.ii1-create__focal,
+.ii1-create__focal .ii1-frame,
+.ii1-create .ii1-process__media {
+  touch-action: none;
 }
 
 .ii1-create__focal .ii1-frame {
