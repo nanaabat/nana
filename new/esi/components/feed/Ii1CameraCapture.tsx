@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { canvasToJpegFile } from "@/lib/media/camera-still";
-import { INSTAGRAM_IMAGE_MAX_BYTES, INSTAGRAM_VIDEO_MAX_BYTES } from "@/lib/media/instagram-limits";
+import { II1_IMAGE_MAX_BYTES, II1_VIDEO_MAX_BYTES } from "@/lib/media/ii1-process-media";
 
 export type Ii1CameraMode = "photo" | "video";
 
@@ -131,7 +131,7 @@ export function Ii1CameraCapture({ open, mode, onClose, onCapture }: Ii1CameraCa
         ctx.scale(-1, 1);
       }
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const file = await canvasToJpegFile(canvas, `ii1-capture-${Date.now()}.jpg`, INSTAGRAM_IMAGE_MAX_BYTES);
+      const file = await canvasToJpegFile(canvas, `ii1-capture-${Date.now()}.jpg`, II1_IMAGE_MAX_BYTES);
       onCapture(file);
       onClose();
     } catch (e) {
@@ -195,8 +195,8 @@ export function Ii1CameraCapture({ open, mode, onClose, onCapture }: Ii1CameraCa
       const blob = new Blob(chunksRef.current, { type: mimeType });
       chunksRef.current = [];
       if (blob.size === 0) throw new Error("Recording was empty. Try again.");
-      if (blob.size > INSTAGRAM_VIDEO_MAX_BYTES) {
-        throw new Error("Clip must be 100 MB or smaller. Record a shorter clip (max 15s).");
+      if (blob.size > II1_VIDEO_MAX_BYTES) {
+        throw new Error("Clip must be 300 MB or smaller. Record a shorter clip (max 15s).");
       }
       const ext = mimeType.includes("mp4") ? "mp4" : "webm";
       const file = new File([blob], `ii1-clip-${Date.now()}.${ext}`, {
@@ -244,8 +244,8 @@ export function Ii1CameraCapture({ open, mode, onClose, onCapture }: Ii1CameraCa
         {error ? <p className="ii1-camera__error">{error}</p> : null}
         <p className="ii1-camera__hint">
           {mode === "photo"
-            ? "Photos up to 8 MB."
-            : "Clips max 15 seconds (videos up to 100 MB)."}
+            ? "Photos up to 30 MB."
+            : "Clips max 15 seconds (library videos up to 300 MB)."}
         </p>
 
         <div className="ii1-camera__actions">
