@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
+import { II1_PROCESS_MAX_STEPS } from "@/lib/morpho/post-formats";
 import type { MomentAudience } from "@/types/profile";
 import { audienceToVisibility } from "@/types/profile";
 
@@ -25,18 +26,22 @@ const AUDIENCES: { id: MomentAudience; label: string; hint: string }[] = [
   { id: "friends", label: "Friends", hint: "People you marked as friend" },
 ];
 
-const MAX_PROCESS_STEPS = 24;
+function frameKey(frame: PublicChronicleFrame): string {
+  return `${frame.stateId}-${frame.index}`;
+}
 
-function sampleFrames(frames: PublicChronicleFrame[]): PublicChronicleFrame[] {
-  const withVisual = frames.filter(
+function defaultSelectedKeys(frames: PublicChronicleFrame[]): Set<string> {
+  const visual = frames.filter(
     (f) => f.previewUrl && (f.previewKind === "image" || f.previewKind === "video"),
   );
-  const source = withVisual.length >= 2 ? withVisual : frames;
-  if (source.length <= MAX_PROCESS_STEPS) return source;
-  const out: PublicChronicleFrame[] = [];
-  for (let i = 0; i < MAX_PROCESS_STEPS; i++) {
-    const idx = Math.round((i * (source.length - 1)) / (MAX_PROCESS_STEPS - 1));
-    out.push(source[idx]!);
+  const source = visual.length > 0 ? visual : frames;
+  if (source.length <= II1_PROCESS_MAX_STEPS) {
+    return new Set(source.map((f) => frameKey(f)));
+  }
+  const out = new Set<string>();
+  for (let i = 0; i < II1_PROCESS_MAX_STEPS; i++) {
+    const idx = Math.round((i * (source.length - 1)) / (II1_PROCESS_MAX_STEPS - 1));
+    out.add(frameKey(source[idx]!));
   }
   return out;
 }
@@ -49,7 +54,6 @@ async function compressPreviewToDataUrl(url: string): Promise<string | null> {
     const blob = await res.blob();
     if (blob.size <= 0) return null;
     if (!blob.type.startsWith("image/")) {
-      // Videos stay as URL only if tiny - skip otherwise (process stamps prefer images).
       return null;
     }
     const bitmap = await createImageBitmap(blob);
@@ -70,7 +74,7 @@ async function compressPreviewToDataUrl(url: string): Promise<string | null> {
   }
 }
 
-/** Post the full Time Machine process (beginning → end) to ii.1 / Explore. */
+/** Post selected Time Machine frames (up to 20) to ii.1 / Explore. */
 export function TimeMachinePostModal({
   open,
   onClose,
@@ -82,7 +86,23 @@ export function TimeMachinePostModal({
   stateId,
   frames = [],
 }: TimeMachinePostModalProps) {
-  const processFrames = useMemo(() => sampleFrames(frames), [frames]);
+  const eligibleFrames = useMemo(
+    () =>
+      frames.filter(
+        (f) => f.previewUrl && (f.previewKind === "image" || f.previewKind === "video"),
+      ),
+    [frames],
+  );
+
+  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(() =>
+    defaultSelectedKeys(frames),
+  );
+
+  const processFrames = useMemo(() => {
+    const list = eligibleFrames.length > 0 ? eligibleFrames : frames;
+    return list.filter((f) => selectedKeys.has(frameKey(f)));
+  }, [eligibleFrames, frames, selectedKeys]);
+
   const stepCount = processFrames.length;
 
   const defaultCaption = useMemo(() => {
@@ -102,15 +122,39 @@ export function TimeMachinePostModal({
 
   useEffect(() => {
     if (!open) return;
+    setSelectedKeys(defaultSelectedKeys(frames));
     setCaption(defaultCaption);
     setAudience("everyone");
     setError(null);
     setDoneHref(null);
     setLoading(false);
     setProgress(null);
-  }, [open, defaultCaption]);
+  }, [open, frames, defaultCaption]);
 
   if (!open) return null;
+
+  function toggleFrame(frame: PublicChronicleFrame) {
+    const key = frameKey(frame);
+    setSelectedKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) {
+        next.delete(key);
+        return next;
+      }
+      if (next.size >= II1_PROCESS_MAX_STEPS) {
+        setError(`Pick up to ${II1_PROCESS_MAX_STEPS} moments for II.I.`);
+        return prev;
+      }
+      setError(null);
+      next.add(key);
+      return next;
+    });
+  }
+
+  function selectAllSpread() {
+    setSelectedKeys(defaultSelectedKeys(frames));
+    setError(null);
+  }
 
   async function submit() {
     const text = caption.trim();
@@ -118,10 +162,18 @@ export function TimeMachinePostModal({
       setError("Add a short caption.");
       return;
     }
+    if (processFrames.length === 0) {
+      setError("Select at least one moment to publish.");
+      return;
+    }
     setLoading(true);
     setError(null);
     setDoneHref(null);
-    setProgress(stepCount > 1 ? `Packing ${stepCount} process steps…` : "Posting…");
+    setProgress(
+      processFrames.length > 1
+        ? `Packing ${processFrames.length} process steps…`
+        : "Posting…",
+    );
     try {
       const form = new FormData();
       form.set("caption", text);
@@ -152,12 +204,10 @@ export function TimeMachinePostModal({
         processDrafts.push({ label, faceMediaUrl, faceMediaKind });
       }
 
-      // Prefer packed process so Explore can scrub + animate end-to-end.
       if (processDrafts.length > 0) {
         form.set("process", JSON.stringify(processDrafts));
       }
 
-      // Cover image = last visual step (or current scrub preview).
       const cover =
         [...processDrafts].reverse().find((d) => d.faceMediaUrl)?.faceMediaUrl ??
         (previewUrl && previewKind === "image"
@@ -195,9 +245,9 @@ export function TimeMachinePostModal({
     }
   }
 
-  const imagePreviews = processFrames.filter((f) => f.previewUrl && f.previewKind === "image");
+  const listForPicker = eligibleFrames.length > 0 ? eligibleFrames : frames;
   const coverPreview =
-    imagePreviews[imagePreviews.length - 1]?.previewUrl ??
+    processFrames.filter((f) => f.previewKind === "image").at(-1)?.previewUrl ??
     (previewKind === "image" ? previewUrl : null);
 
   return (
@@ -210,14 +260,14 @@ export function TimeMachinePostModal({
         if (e.target === e.currentTarget && !loading) onClose();
       }}
     >
-      <div className="w-full max-w-lg rounded-2xl border border-[var(--esi-border)] bg-[var(--esi-surface)] shadow-2xl">
+      <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-[var(--esi-border)] bg-[var(--esi-surface)] shadow-2xl">
         <div className="border-b border-[var(--esi-border)] p-6">
           <h2 id="tm-post-ii1-title" className="text-xl font-semibold text-[var(--esi-text)]">
             Post to ii.1
           </h2>
           <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-            Publishes the whole vault process (beginning to end). People on Explore can scrub and watch
-            it play, then love, save, share, or repost.
+            Choose up to {II1_PROCESS_MAX_STEPS} vault moments for the II.I process matrix. People
+            on Explore can scrub lanes and moments on your post.
           </p>
         </div>
 
@@ -231,11 +281,58 @@ export function TimeMachinePostModal({
             />
           ) : null}
 
-          <p className="text-sm text-[var(--esi-text-muted)]">
-            {stepCount > 1
-              ? `${stepCount} process steps from this vault will ship with the post.`
-              : "Only one previewable moment yet. Connect more History frames for a fuller scrub."}
-          </p>
+          <div className="ii1-tm-picker">
+            <div className="ii1-tm-picker__head">
+              <p className="text-sm text-[var(--esi-text-muted)]">
+                {selectedKeys.size} / {II1_PROCESS_MAX_STEPS} selected
+              </p>
+              <button
+                type="button"
+                className="ii1-tm-picker__spread"
+                disabled={loading || Boolean(doneHref)}
+                onClick={selectAllSpread}
+              >
+                Spread pick
+              </button>
+            </div>
+            <ul className="ii1-tm-picker__grid" aria-label="Vault moments">
+              {listForPicker.map((frame, index) => {
+                const key = frameKey(frame);
+                const on = selectedKeys.has(key);
+                return (
+                  <li key={key}>
+                    <button
+                      type="button"
+                      className={`ii1-tm-picker__cell${on ? " is-on" : ""}`}
+                      disabled={loading || Boolean(doneHref)}
+                      onClick={() => toggleFrame(frame)}
+                      aria-pressed={on}
+                      aria-label={`${on ? "Deselect" : "Select"} ${frame.label || `moment ${index + 1}`}`}
+                    >
+                      {frame.previewUrl ? (
+                        frame.previewKind === "video" ? (
+                          <video
+                            src={frame.previewUrl}
+                            className="ii1-tm-picker__thumb"
+                            muted
+                            playsInline
+                          />
+                        ) : (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={frame.previewUrl} alt="" className="ii1-tm-picker__thumb" />
+                        )
+                      ) : (
+                        <span className="ii1-tm-picker__empty">{index + 1}</span>
+                      )}
+                      <span className="ii1-tm-picker__label">
+                        {(frame.label || `S${index + 1}`).slice(0, 24)}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
 
           <label className="block text-sm text-[var(--esi-text-muted)]" htmlFor="tm-post-caption">
             Caption
@@ -269,9 +366,6 @@ export function TimeMachinePostModal({
                 </button>
               ))}
             </div>
-            <p className="text-xs text-[var(--esi-text-muted)]">
-              {AUDIENCES.find((a) => a.id === audience)?.hint}
-            </p>
           </fieldset>
 
           {progress ? <p className="text-sm text-[var(--esi-text-muted)]">{progress}</p> : null}

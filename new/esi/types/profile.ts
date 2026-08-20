@@ -79,6 +79,17 @@ export interface ProfileMoment {
   mediaObjectPosition?: string;
   /** Structured process chain. Empty/absent means single-photo: no rail, no stamps. */
   processStamps?: ProcessStampRecord[];
+  /** lane_triptych: three friends, one lane each. */
+  collabMode?: "none" | "lane_triptych";
+  /** How this card should look on the feed when 2+ lanes exist. */
+  feedLayout?: "single" | "triptych";
+  laneAssignments?: Array<{
+    typeIndex: number;
+    userId: string;
+    handle?: string;
+    displayName?: string;
+    avatarUrl?: string;
+  }>;
   /** Set when the owner appends a stamp after publish (Continue/Start process). */
   processUpdatedAt?: string;
   likes?: number;
@@ -86,6 +97,11 @@ export interface ProfileMoment {
   reposts?: number;
   forks?: number;
   comments?: number;
+  taggedPeople?: Array<{
+    userId: string;
+    handle: string;
+    displayName: string;
+  }>;
 }
 
 export interface PublicProfile {

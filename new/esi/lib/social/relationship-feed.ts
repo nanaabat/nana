@@ -1,7 +1,7 @@
 import type { ExploreFeedItem } from "@/lib/portfolio/explore-feed";
 import type { Ii1Post } from "@/lib/morpho/post-formats";
 import { diversifyExploreFeed } from "@/lib/social/explore-feed-diversity";
-import { rankExploreFeedItems } from "@/lib/social/explore-feed-rank";
+import { rankExploreFeedItems, type ExploreFeedTaste } from "@/lib/social/explore-feed-rank";
 import type { ViewerAuthorRelation } from "@/lib/social/relationship-types";
 
 export type RelationMap = Map<string, ViewerAuthorRelation>;
@@ -11,21 +11,20 @@ export type RelationMap = Map<string, ViewerAuthorRelation>;
  *
  * | Relation | What the viewer sees from that author |
  * |----------|----------------------------------------|
- * | lover    | Full public posts + full process boards |
- * | friend   | Public posts + light process (teaser stamp) |
- * | hater    | Sparse posts only — no process boards |
- * | none/public / following-only | Standard public posts (no private tabs) |
+ * | lover / friend / following / none | Full public posts + full S×T process |
+ * | hater | Full process, ranked lower, grayscale lens |
+ * | owner (any) | Full matrix on own posts |
  */
 export type RelationFeedTier = "full_process" | "light_process" | "posts_only" | "standard";
 
 export function relationFeedTier(relation: ViewerAuthorRelation): RelationFeedTier {
   switch (relation) {
     case "lover":
-      return "full_process";
     case "friend":
-      return "light_process";
     case "hater":
-      return "posts_only";
+    case "following":
+    case "none":
+      return "full_process";
     default:
       return "standard";
   }
@@ -43,7 +42,7 @@ export function resolveViewerAuthorRelation(opts: {
 
 /**
  * Sort key bias by relation.
- * Lovers float up; haters sink (still visible, but deprioritized).
+ * Lovers float up; legacy hater stance sinks (ranking only, not content stripping).
  */
 export function relationSortBias(relation: ViewerAuthorRelation): number {
   switch (relation) {
@@ -85,7 +84,7 @@ export function shapeExploreFeedForViewer(
   items: ExploreFeedItem[],
   relationsByHandle: RelationMap,
   followingByHandle?: Map<string, boolean>,
-  opts?: { reshuffle?: boolean },
+  opts?: { reshuffle?: boolean; taste?: ExploreFeedTaste | null },
 ): ShapedExploreItem[] {
   const annotated: ShapedExploreItem[] = items.map((item) => {
     const key = item.author.handle.toLowerCase();
@@ -106,64 +105,37 @@ export function shapeExploreFeedForViewer(
   });
   const ranked = rankExploreFeedItems(annotated, relationsByHandle, Date.now(), {
     reshuffle: opts?.reshuffle,
+    taste: opts?.taste,
   }) as ShapedExploreItem[];
   return diversifyExploreFeed(ranked, 4);
 }
 
 /**
  * Mutate II.I post presentation by viewer↔author relation.
- * Lover: full process boards.
- * Friend: light process teaser (first stamp only).
- * Hater: posts only — strip all process.
- * None / following: leave public post as authored (standard).
+ * Keep the full S×T process on every feed card. Lenses only change rank and chrome.
  */
 export function applyRelationLensToPost(
   post: Ii1Post,
   relation: ViewerAuthorRelation,
+  opts?: { isOwner?: boolean },
 ): Ii1Post {
-  const tier = relationFeedTier(relation);
-  if (tier === "posts_only") {
-    return {
-      ...post,
-      process: [],
-      viewerRelation: relation,
-      feedLens: "counterview",
-      aspect: post.aspect === "story" ? "portrait" : post.aspect,
-    };
-  }
-  if (tier === "light_process") {
-    const first = post.process[0];
-    const teaser = first
-      ? [
-          {
-            ...first,
-            // Friend lens: primary type only (t1), first step
-            options: first.options.slice(0, 1),
-          },
-        ]
-      : [];
-    return {
-      ...post,
-      process: teaser,
-      viewerRelation: relation,
-      feedLens: "circle",
-    };
-  }
-  if (tier === "full_process") {
-    return {
-      ...post,
-      viewerRelation: relation,
-      feedLens: "devoted",
-    };
-  }
-  return { ...post, viewerRelation: relation, feedLens: post.feedLens ?? null };
+  const feedLens =
+    opts?.isOwner
+      ? post.feedLens ?? null
+      : relation === "hater"
+        ? "counterview"
+        : relation === "lover"
+          ? "devoted"
+          : relation === "friend"
+            ? "circle"
+            : post.feedLens ?? null;
+  return { ...post, viewerRelation: relation, feedLens };
 }
 
 /** Whether the profile Process tab should show for a non-owner viewer. */
 export function profileProcessTabVisible(relation: ViewerAuthorRelation, isOwner: boolean): boolean {
   if (isOwner) return true;
-  const tier = relationFeedTier(relation);
-  return tier === "full_process" || tier === "light_process";
+  return relation === "lover" || relation === "friend";
 }
 
 export function relationCssModifier(relation: ViewerAuthorRelation): string {

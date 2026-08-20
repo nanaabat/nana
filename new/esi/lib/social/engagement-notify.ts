@@ -48,6 +48,11 @@ const KIND_LABEL: Record<SocialNotificationKind, string> = {
   comment: "commented on your process",
   comment_reply: "replied to your comment",
   comment_like: "loved your comment",
+  collab_invite: "invited you to collab on a post",
+  collab_accept: "joined your lane collab",
+  process_continue: "continued your process",
+  zip_proposed: "proposed a Zip rejoin",
+  tag: "tagged you in a process",
 };
 
 export async function notifyEngagementRecipient(input: {

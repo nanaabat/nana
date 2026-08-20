@@ -4,12 +4,18 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import Link from "next/link";
 import { FollowHandleButton } from "@/components/feed/FollowHandleButton";
 import { Ii1CameraCapture, type Ii1CameraMode } from "@/components/feed/Ii1CameraCapture";
+import { Ii1CollabInviteSheet } from "@/components/feed/Ii1CollabInviteSheet";
 import { Ii1CommentsSheet } from "@/components/feed/Ii1CommentsSheet";
 import { Ii1MediaCarousel } from "@/components/feed/Ii1MediaCarousel";
 import { Ii1PdfBookFlip } from "@/components/feed/Ii1PdfBookFlip";
 import { Ii1ProcessMatrix } from "@/components/feed/Ii1ProcessMatrix";
+import { Ii1TagPeopleSheet } from "@/components/feed/Ii1TagPeopleSheet";
+import { Ii1TriptychStage } from "@/components/feed/Ii1TriptychStage";
 import { Ii1ShareMenu } from "@/components/feed/Ii1ShareMenu";
 import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
+import { ZipVaultModal } from "@/components/projects/ZipVaultModal";
+import { triptychCellsAtStep } from "@/lib/morpho/triptych-layout";
+import { onHardNavClick } from "@/lib/nav/hard-navigate";
 import { compressMomentMediaFile } from "@/lib/media/camera-still";
 import { MAX_MOMENT_MEDIA_BYTES } from "@/lib/media/form-file-data-url";
 import { processStampsToIi1 } from "@/lib/morpho/moment-to-ii1";
@@ -27,6 +33,7 @@ import {
   processTypeCount,
   resolveProcessCursor,
   showProcessBoard,
+  showProcessMatrix,
   type Ii1Post,
 } from "@/lib/morpho/post-formats";
 import type { ProcessStampRecord } from "@/types/profile";
@@ -58,6 +65,8 @@ type Props = {
   initialCommentsOpen?: boolean;
   /** Called after a process step is appended (move post to feed top). */
   onProcessContinued?: (payload: Ii1ProcessContinuedPayload) => void;
+  /** Explore feed: open the full-screen process viewer. */
+  onOpenImmersive?: () => void;
 };
 
 function relativeWhen(iso: string): string {
@@ -218,6 +227,7 @@ export function Ii1PostCard({
   onRepost,
   initialCommentsOpen = false,
   onProcessContinued,
+  onOpenImmersive,
 }: Props) {
   const stamps = useMemo(() => clampProcessStamps(post.process), [post.process]);
   const typeCount = processTypeCount(stamps);
@@ -233,6 +243,7 @@ export function Ii1PostCard({
   const [forkCount] = useState(post.forks ?? 0);
   const [shareOpen, setShareOpen] = useState(false);
   const [forkOpen, setForkOpen] = useState(false);
+  const [zipOpen, setZipOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(Boolean(initialCommentsOpen));
   /** Play along S on the current type track; off until the user presses Play. Scrub pauses. */
   const [playing, setPlaying] = useState(false);
@@ -243,14 +254,23 @@ export function Ii1PostCard({
   const [processCameraMode, setProcessCameraMode] = useState<Ii1CameraMode>("photo");
   /** Which matrix axis the next file/camera capture appends to. */
   const processAppendAxisRef = useRef<ProcessAppendAxis>("x");
-  const [appendAxis, setAppendAxis] = useState<ProcessAppendAxis>("x");
   /** Target cell when filling a hole (axis=cell). */
   const fillTargetRef = useRef<{ step: number; type: number } | null>(null);
   /** After append, jump cursor once the parent refreshes stamps. */
   const pendingCursorRef = useRef<{ step: number; type: number } | null>(null);
-  const [collabHandle, setCollabHandle] = useState("");
-  const [collabBusy, setCollabBusy] = useState(false);
-  const [collabMsg, setCollabMsg] = useState<string | null>(null);
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [tagOpen, setTagOpen] = useState(false);
+  const [addChooser, setAddChooser] = useState<{
+    axis: ProcessAppendAxis;
+    cell?: { step: number; type: number };
+  } | null>(null);
+  const [taggedPeople, setTaggedPeople] = useState(post.taggedPeople ?? []);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [feedLook, setFeedLook] = useState<"single" | "triptych">(() =>
+    post.feedLayout === "triptych" ? "triptych" : "single",
+  );
+  const [feedSignalMsg, setFeedSignalMsg] = useState<string | null>(null);
+  const moreWrapRef = useRef<HTMLDivElement>(null);
   const processFileRef = useRef<HTMLInputElement>(null);
   const articleRef = useRef<HTMLElement | null>(null);
   const impressedRef = useRef(false);
@@ -303,15 +323,36 @@ export function Ii1PostCard({
     setCommentCount(post.comments ?? 0);
   }, [post.comments]);
 
-  const cursor = resolveProcessCursor(stamps, stepIndex, typeIndex);
-  const safeStep = cursor?.step ?? 0;
-  const safeType = cursor?.type ?? 0;
-  const displayMain = cursor?.media ?? post.main;
+  useEffect(() => {
+    setTaggedPeople(post.taggedPeople ?? []);
+  }, [post.id, post.taggedPeople]);
+
+  const hasProcess = stamps.length > 0;
+  const boardVisible = showProcessBoard(stamps);
+  const matrixVisible = showProcessMatrix(stamps);
+  const activeType = Math.max(0, Math.min(Math.max(typeCount, 1) - 1, typeIndex));
+  const isLaneTriptych = post.collabMode === "lane_triptych";
+  const canMatrixLook = isLaneTriptych || typeCount >= 2;
+  const showMatrixLook = canMatrixLook && feedLook === "triptych";
+  const cursor = resolveProcessCursor(stamps, stepIndex, activeType);
+  const safeStep = showMatrixLook
+    ? Math.max(0, Math.min(Math.max(stamps.length, 1) - 1, stepIndex))
+    : cursor?.step ?? Math.max(0, Math.min(stamps.length - 1, stepIndex));
+  const safeType = activeType;
+  const displayMain = boardVisible ? cursor?.media : post.main;
   const activeStamp = stamps[safeStep];
   const filledOnType = filledStepIndicesOnType(stamps, safeType);
 
   useEffect(() => {
-    if (!playing || filledOnType.length < 2) return;
+    if (!playing) return;
+    if (showMatrixLook) {
+      if (stamps.length < 2) return;
+      const id = window.setInterval(() => {
+        setStepIndex((prev) => (prev + 1) % stamps.length);
+      }, 900);
+      return () => window.clearInterval(id);
+    }
+    if (filledOnType.length < 2) return;
     const id = window.setInterval(() => {
       setStepIndex((prev) => {
         const next = nextFilledStepOnType(stamps, safeType, prev, 1, true);
@@ -319,7 +360,7 @@ export function Ii1PostCard({
       });
     }, 900);
     return () => window.clearInterval(id);
-  }, [playing, filledOnType.length, safeType, stamps]);
+  }, [playing, showMatrixLook, filledOnType.length, safeType, stamps]);
 
   const author = post.author;
   const handle = author?.handle ?? profileHandle;
@@ -330,16 +371,38 @@ export function Ii1PostCard({
     Boolean(handle) &&
     viewerHandle!.toLowerCase() === handle!.toLowerCase();
   const isDemo = post.id.startsWith("ii1-demo-");
+  const isRepostOrLikedOf = Boolean(post.repostOf || post.likedOf);
+  // Invite / Tag only for the process owner, never from a reshare card or demo.
+  const canManagePeople = isOwnAuthor && !isDemo && !isRepostOrLikedOf;
   // Real append only for owner / collab. Demo chrome keeps + visible in local so lane UI is testable.
   const canAddProcess = (isOwnAuthor || Boolean(post.canAddProcess)) && !isDemo;
   const showAddChrome =
     canAddProcess || (isDemo && process.env.NODE_ENV === "development");
   const showAuthorFollow = shouldShowAuthor && Boolean(handle) && !isOwnAuthor;
-  const hasProcess = stamps.length > 0;
-  const boardVisible = showProcessBoard(stamps);
-  const showMatrix = boardVisible || (showAddChrome && hasProcess);
+  const showMatrix = matrixVisible || (showAddChrome && hasProcess);
+  const triptychCells = useMemo(
+    () => (showMatrixLook ? triptychCellsAtStep(stamps, safeStep, typeCount) : []),
+    [showMatrixLook, stamps, safeStep, typeCount],
+  );
   const commentTargetId = post.repostOf?.targetId ?? post.likedOf?.targetId ?? post.id;
   const commentsEnabled = !commentTargetId.startsWith("ii1-demo-");
+
+  async function setLook(next: "single" | "triptych") {
+    setFeedLook(next);
+    setPlaying(false);
+    if (next === "single") setTypeIndex(0);
+    if (!isOwnAuthor || isDemo) return;
+    try {
+      await fetch(`/api/moments/${encodeURIComponent(post.id)}`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ feedLayout: next }),
+      });
+    } catch {
+      /* keep local toggle */
+    }
+  }
 
   useEffect(() => {
     if (isDemo || !viewerSignedIn || impressedRef.current) return;
@@ -368,34 +431,76 @@ export function Ii1PostCard({
     return () => io.disconnect();
   }, [commentTargetId, isDemo, viewerSignedIn]);
 
+  useEffect(() => {
+    if (!moreOpen) return;
+    function onDocClick(e: MouseEvent) {
+      if (!moreWrapRef.current?.contains(e.target as Node)) setMoreOpen(false);
+    }
+    document.addEventListener("click", onDocClick);
+    return () => document.removeEventListener("click", onDocClick);
+  }, [moreOpen]);
+
+  async function sendFeedSignal(signal: "more" | "less") {
+    if (!viewerSignedIn) {
+      window.location.href = `/login?next=${encodeURIComponent(typeof window !== "undefined" ? window.location.pathname : "/explore")}`;
+      return;
+    }
+    setFeedSignalMsg(null);
+    try {
+      const res = await fetch("/api/explore/signals", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ momentId: commentTargetId, signal }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.message || "Could not update feed");
+      setFeedSignalMsg(signal === "less" ? "We will show less like this." : "We will show more like this.");
+      setMoreOpen(false);
+    } catch (e) {
+      setFeedSignalMsg(e instanceof Error ? e.message : "Could not update feed");
+    }
+  }
+
   function selectStep(index: number) {
     if (stamps.length === 0) return;
     setPlaying(false);
+    if (showMatrixLook) {
+      setStepIndex(Math.max(0, Math.min(stamps.length - 1, index)));
+      return;
+    }
     const resolved = resolveProcessCursor(stamps, index, safeType);
-    if (!resolved) return;
-    setStepIndex(resolved.step);
-    setTypeIndex(resolved.type);
+    setStepIndex(resolved?.step ?? index);
   }
 
   function selectType(index: number) {
     if (typeCount === 0) return;
     setPlaying(false);
-    const resolved = resolveProcessCursor(stamps, safeStep, index);
-    if (!resolved) return;
-    setStepIndex(resolved.step);
-    setTypeIndex(resolved.type);
+    const clamped = Math.max(0, Math.min(typeCount - 1, index));
+    setTypeIndex(clamped);
+    const resolved = resolveProcessCursor(stamps, stepIndex, clamped);
+    if (resolved) setStepIndex(resolved.step);
   }
 
   function selectCell(step: number, type: number) {
     setPlaying(false);
+    setTypeIndex(Math.max(0, Math.min(typeCount - 1, type)));
+    if (showMatrixLook) {
+      setStepIndex(Math.max(0, Math.min(stamps.length - 1, step)));
+      return;
+    }
     const resolved = resolveProcessCursor(stamps, step, type);
-    if (!resolved) return;
-    setStepIndex(resolved.step);
-    setTypeIndex(resolved.type);
+    setStepIndex(resolved?.step ?? step);
   }
 
   function nudgeStep(direction: 1 | -1) {
     setPlaying(false);
+    if (showMatrixLook) {
+      const next = safeStep + direction;
+      if (next < 0 || next >= stamps.length) return;
+      setStepIndex(next);
+      return;
+    }
     const next = nextFilledStepOnType(stamps, safeType, safeStep, direction, false);
     if (next == null) return;
     setStepIndex(next);
@@ -404,8 +509,8 @@ export function Ii1PostCard({
   function nudgeType(direction: 1 | -1) {
     if (typeCount < 2) return;
     setPlaying(false);
-    const next = Math.max(0, Math.min(typeCount - 1, safeType + direction));
-    if (next === safeType) return;
+    const next = Math.max(0, Math.min(typeCount - 1, typeIndex + direction));
+    if (next === typeIndex) return;
     selectType(next);
   }
 
@@ -435,34 +540,50 @@ export function Ii1PostCard({
     setCommentsOpen(true);
   }
 
-  function beginProcessPick(axis: ProcessAppendAxis, cell?: { step: number; type: number }) {
-    if (continuingProcess) return;
+  function armProcessAppend(axis: ProcessAppendAxis, cell?: { step: number; type: number }): boolean {
+    if (continuingProcess) return false;
     if (isDemo) {
       setProcessError("Demo board. Publish your own post to add process.");
-      return;
+      return false;
     }
     if (axis === "x" && stamps.length >= II1_PROCESS_MAX_STEPS) {
       setProcessError(`This process already has ${II1_PROCESS_MAX_STEPS} moments.`);
-      return;
+      return false;
     }
     if (axis === "y" && typeCount >= II1_PROCESS_MAX_TYPES) {
       setProcessError(`This process already has ${II1_PROCESS_MAX_TYPES} experiences.`);
-      return;
+      return false;
     }
     setProcessError(null);
-    setAppendAxis(axis);
     processAppendAxisRef.current = axis;
     fillTargetRef.current = axis === "cell" && cell ? cell : null;
+    if (cell) {
+      setStepIndex(cell.step);
+      setTypeIndex(cell.type);
+    }
+    return true;
+  }
+
+  function beginProcessPick(axis: ProcessAppendAxis, cell?: { step: number; type: number }) {
+    if (!armProcessAppend(axis, cell)) return;
     processFileRef.current?.click();
   }
 
   function beginFillEmptyCell(step: number, type: number) {
-    setStepIndex(step);
-    setTypeIndex(type);
-    beginProcessPick("cell", { step, type });
+    openAddChooser("cell", { step, type });
   }
 
-  function beginProcessCamera(axis: ProcessAppendAxis, mode: Ii1CameraMode) {
+  function beginProcessCamera(
+    axis: ProcessAppendAxis,
+    mode: Ii1CameraMode,
+    cell?: { step: number; type: number },
+  ) {
+    if (!armProcessAppend(axis, cell)) return;
+    setProcessCameraMode(mode);
+    setProcessCameraOpen(true);
+  }
+
+  function openAddChooser(axis: ProcessAppendAxis, cell?: { step: number; type: number }) {
     if (continuingProcess) return;
     if (isDemo) {
       setProcessError("Demo board. Publish your own post to add process.");
@@ -477,12 +598,19 @@ export function Ii1PostCard({
       return;
     }
     setProcessError(null);
-    setAppendAxis(axis);
-    processAppendAxisRef.current = axis;
-    // Keep fill target when continuing a cell fill via Camera / Video.
-    if (axis !== "cell") fillTargetRef.current = null;
-    setProcessCameraMode(mode);
-    setProcessCameraOpen(true);
+    if (cell) {
+      setStepIndex(cell.step);
+      setTypeIndex(cell.type);
+    }
+    setAddChooser({ axis, cell });
+  }
+
+  function confirmAddChooser(source: "library" | "photo" | "video") {
+    if (!addChooser) return;
+    const { axis, cell } = addChooser;
+    setAddChooser(null);
+    if (source === "library") beginProcessPick(axis, cell);
+    else beginProcessCamera(axis, source === "photo" ? "photo" : "video", cell);
   }
 
   async function onProcessFilePicked(picked: File | null) {
@@ -508,8 +636,12 @@ export function Ii1PostCard({
 
       if (axis === "cell" && fillTarget) {
         form.set("stepIndex", String(fillTarget.step));
-        form.set("typeIndex", String(fillTarget.type));
+        form.set("typeIndex", String(post.assignedLane ?? fillTarget.type));
       } else if (axis === "y") {
+        if (isLaneTriptych && !isOwnAuthor) {
+          setProcessError("Only the owner adds lanes on lane collab posts.");
+          return;
+        }
         form.set(
           "typeLabel",
           `T${Math.min(II1_PROCESS_MAX_TYPES, Math.max(2, typeCount + 1))}`,
@@ -572,30 +704,43 @@ export function Ii1PostCard({
     }
   }
 
-  async function inviteCollab() {
-    const handleValue = collabHandle.trim().replace(/^@/, "");
-    if (!handleValue || !isOwnAuthor) return;
-    setCollabBusy(true);
-    setCollabMsg(null);
+  async function reportPost() {
+    setMoreOpen(false);
+    if (!viewerSignedIn) return;
     try {
-      const res = await fetch("/api/moments/collab-invites", {
+      const res = await fetch("/api/social/report", {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          action: "create",
-          momentId: commentTargetId,
-          inviteeHandle: handleValue,
+          targetKind: "moment",
+          targetId: commentTargetId,
+          reason: "other",
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.message || "Invite failed");
-      setCollabMsg(`Invite sent to @${handleValue}`);
-      setCollabHandle("");
+      if (!res.ok) throw new Error(data?.message || "Report failed");
+      setFeedSignalMsg("Report submitted. Thank you.");
     } catch (e) {
-      setCollabMsg(e instanceof Error ? e.message : "Invite failed");
-    } finally {
-      setCollabBusy(false);
+      setFeedSignalMsg(e instanceof Error ? e.message : "Report failed");
+    }
+  }
+
+  async function blockAuthor() {
+    setMoreOpen(false);
+    if (!handle || !viewerSignedIn) return;
+    try {
+      const res = await fetch("/api/social/block", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ handle, on: true }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.message || "Block failed");
+      setFeedSignalMsg(`Blocked @${handle}. Their posts will leave your feed.`);
+    } catch (e) {
+      setFeedSignalMsg(e instanceof Error ? e.message : "Block failed");
     }
   }
 
@@ -607,7 +752,7 @@ export function Ii1PostCard({
   const gallerySlides =
     !boardVisible && post.slides && post.slides.length > 0
       ? post.slides
-      : displayMain.url
+      : displayMain?.url
         ? [displayMain]
         : [];
 
@@ -648,7 +793,20 @@ export function Ii1PostCard({
       <header className="ii1-post__head">
         {shouldShowAuthor && handle ? (
           <div className="ii1-post__author-row">
-            <Link href={`/u/${handle}`} className="ii1-post__user">
+            <Link
+              href="/explore"
+              className="ii1-post__origin"
+              title="II.I feed"
+              aria-label="II.I feed"
+            >
+              {II1_BRAND.mark}
+            </Link>
+            <a
+              href={`/u/${encodeURIComponent(handle)}`}
+              className="ii1-post__user"
+              aria-label={`${displayName} profile`}
+              onClick={(e) => onHardNavClick(`/u/${encodeURIComponent(handle)}`, e)}
+            >
               <span className="ii1-post__avatar" aria-hidden>
                 {author?.avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -658,9 +816,6 @@ export function Ii1PostCard({
                 )}
               </span>
               <span className="ii1-post__user-meta">
-                <span className="ii1-post__origin" title={II1_BRAND.name}>
-                  {II1_BRAND.mark}
-                </span>
                 <span className="ii1-post__handle">{displayName}</span>
                 <span className="ii1-post__dot" aria-hidden>
                   ·
@@ -669,7 +824,7 @@ export function Ii1PostCard({
                   {relativeWhen(post.createdAt)}
                 </time>
               </span>
-            </Link>
+            </a>
             {showAuthorFollow ? (
               <FollowHandleButton
                 handle={handle}
@@ -682,16 +837,108 @@ export function Ii1PostCard({
           </div>
         ) : (
           <div className="ii1-post__user ii1-post__user--static">
-            <span className="ii1-post__mark">{II1_BRAND.mark}</span>
+            <Link href="/explore" className="ii1-post__mark" aria-label="II.I feed">
+              {II1_BRAND.mark}
+            </Link>
             <time className="ii1-post__when" dateTime={post.createdAt}>
               {relativeWhen(post.createdAt)}
             </time>
           </div>
         )}
-        <button type="button" className="ii1-post__more" aria-label="More">
-          ···
-        </button>
+        <div className="ii1-post__more-wrap" ref={moreWrapRef}>
+          {canMatrixLook ? (
+            <button
+              type="button"
+              className="ii1-post__look"
+              aria-pressed={showMatrixLook}
+              aria-label={showMatrixLook ? "Show single" : "Show matrix"}
+              title={showMatrixLook ? "Show single" : "Show matrix"}
+              onClick={() => void setLook(showMatrixLook ? "single" : "triptych")}
+            >
+              {showMatrixLook ? "3" : "1"}
+            </button>
+          ) : null}
+          {onOpenImmersive ? (
+            <button
+              type="button"
+              className="ii1-post__expand"
+              aria-label="Open full view"
+              onClick={onOpenImmersive}
+            >
+              ⤢
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className="ii1-post__more"
+            aria-label="More"
+            aria-expanded={moreOpen}
+            onClick={() => setMoreOpen((o) => !o)}
+          >
+            ···
+          </button>
+          {moreOpen ? (
+            <div className="ii1-post__menu" role="menu">
+              {feedContext === "explore" && !isOwnAuthor ? (
+                <>
+                  <button
+                    type="button"
+                    className="ii1-post__menu-item"
+                    role="menuitem"
+                    onClick={() => void sendFeedSignal("more")}
+                  >
+                    More like this
+                  </button>
+                  <button
+                    type="button"
+                    className="ii1-post__menu-item"
+                    role="menuitem"
+                    onClick={() => void sendFeedSignal("less")}
+                  >
+                    Less like this
+                  </button>
+                </>
+              ) : null}
+              {canManagePeople ? (
+                <>
+                  <button
+                    type="button"
+                    className="ii1-post__menu-item"
+                    role="menuitem"
+                    onClick={() => {
+                      setMoreOpen(false);
+                      setInviteOpen(true);
+                    }}
+                  >
+                    Invite
+                  </button>
+                  <button
+                    type="button"
+                    className="ii1-post__menu-item"
+                    role="menuitem"
+                    onClick={() => {
+                      setMoreOpen(false);
+                      setTagOpen(true);
+                    }}
+                  >
+                    Tag people
+                  </button>
+                </>
+              ) : null}
+              <button type="button" className="ii1-post__menu-item" role="menuitem" onClick={() => void reportPost()}>
+                Report post
+              </button>
+              {handle && !isOwnAuthor ? (
+                <button type="button" className="ii1-post__menu-item" role="menuitem" onClick={() => void blockAuthor()}>
+                  Block @{handle}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
       </header>
+
+      {feedSignalMsg ? <p className="ii1-post__feed-signal">{feedSignalMsg}</p> : null}
 
       {showMatrix ? (
         <Ii1ProcessMatrix
@@ -702,18 +949,19 @@ export function Ii1PostCard({
           canAddProcess={showAddChrome}
           continuingProcess={continuingProcess}
           variant="card"
+          look={showMatrixLook ? "matrix" : "single"}
           onSelectStep={selectStep}
           onSelectType={selectType}
           onSelectCell={selectCell}
           onNudgeStep={nudgeStep}
           onNudgeType={nudgeType}
           onTogglePlay={() => setPlaying((p) => !p)}
-          onAddStep={() => beginProcessPick("x")}
-          onAddType={() => beginProcessPick("y")}
+          onAddStep={showAddChrome ? () => openAddChooser("x") : undefined}
+          onAddType={showAddChrome ? () => openAddChooser("y") : undefined}
           onFillEmptyCell={showAddChrome ? beginFillEmptyCell : undefined}
         >
           <div
-            className={`ii1-post__stage${post.mediaKind === "pdf" ? " ii1-post__stage--book" : ""}`}
+            className={`ii1-post__stage${post.mediaKind === "pdf" ? " ii1-post__stage--book" : ""}${showMatrixLook ? " ii1-post__stage--triptych" : ""}`}
             style={stageStyle}
             onPointerDown={(e) => {
               if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -723,9 +971,18 @@ export function Ii1PostCard({
             onPointerCancel={() => setSwipeOrigin(null)}
           >
             <div
-              className={`ii1-post__main${post.mediaKind === "pdf" ? " ii1-post__main--book" : ""}`}
+              className={`ii1-post__main${post.mediaKind === "pdf" ? " ii1-post__main--book" : ""}${showMatrixLook ? " ii1-post__main--triptych" : ""}`}
             >
-              {media}
+              {showMatrixLook ? (
+                <Ii1TriptychStage
+                  cells={triptychCells}
+                  lanes={post.laneAssignments}
+                  activeLane={safeType}
+                  onSelectLane={selectType}
+                />
+              ) : (
+                media
+              )}
             </div>
           </div>
         </Ii1ProcessMatrix>
@@ -816,16 +1073,17 @@ export function Ii1PostCard({
               {forkCount > 0 ? <span className="ii1-post__count">{forkCount}</span> : null}
             </span>
           ) : null}
-          <button
-            type="button"
-            className="ii1-post__action"
-            aria-label="Zip (rejoin later)"
-            title="Zip rejoins to the parent later"
-            disabled
-            style={{ opacity: 0.45 }}
-          >
-            <ZipIcon />
-          </button>
+          {post.viewerForkProjectId ? (
+            <button
+              type="button"
+              className="ii1-post__action"
+              aria-label="Zip rejoin to parent vault"
+              title="Zip rejoin"
+              onClick={() => setZipOpen(true)}
+            >
+              <ZipIcon />
+            </button>
+          ) : null}
         </div>
         <span className="ii1-post__action-wrap">
           <button
@@ -882,7 +1140,34 @@ export function Ii1PostCard({
 
       {post.caption ? (
         <p className="ii1-post__caption">
-          {handle ? <strong>{displayName}</strong> : null} {post.caption}
+          {handle ? (
+            <a
+              href={`/u/${encodeURIComponent(handle)}`}
+              className="ii1-post__caption-name"
+              onClick={(e) => onHardNavClick(`/u/${encodeURIComponent(handle)}`, e)}
+            >
+              {displayName}
+            </a>
+          ) : null}{" "}
+          {post.caption}
+        </p>
+      ) : null}
+
+      {taggedPeople.length > 0 ? (
+        <p className="ii1-post__with">
+          with{" "}
+          {taggedPeople.map((person, i) => (
+            <span key={person.userId}>
+              {i > 0 ? ", " : ""}
+              <a
+                href={`/u/${encodeURIComponent(person.handle)}`}
+                className="ii1-post__with-handle"
+                onClick={(e) => onHardNavClick(`/u/${encodeURIComponent(person.handle)}`, e)}
+              >
+                @{person.handle}
+              </a>
+            </span>
+          ))}
         </p>
       ) : null}
 
@@ -912,6 +1197,24 @@ export function Ii1PostCard({
         />
       ) : null}
 
+      {canManagePeople ? (
+        <>
+          <Ii1CollabInviteSheet
+            open={inviteOpen}
+            onClose={() => setInviteOpen(false)}
+            momentId={post.id}
+            typeCount={typeCount}
+          />
+          <Ii1TagPeopleSheet
+            open={tagOpen}
+            onClose={() => setTagOpen(false)}
+            momentId={post.id}
+            initial={taggedPeople}
+            onSaved={(tags) => setTaggedPeople(tags)}
+          />
+        </>
+      ) : null}
+
       {showAddChrome ? (
         <div className="ii1-process-continue">
           <input
@@ -921,88 +1224,38 @@ export function Ii1PostCard({
             className="ii1-process-continue__file"
             onChange={(e) => void onProcessFilePicked(e.target.files?.[0] ?? null)}
           />
-          <p className="ii1-process-continue__hint">
-            {continuingProcess
-              ? "Uploading…"
-              : isDemo
-                ? "Demo board. + adds are local-only preview until you publish."
-              : appendAxis === "cell"
-                ? "Next capture fills the empty cell you tapped."
-              : appendAxis === "y"
-                ? `Next capture adds a lane at this moment. Other moments on that lane can stay empty.`
-                : hasProcess
-                  ? "Next capture extends this lane (or tap an empty cell to fill a hole)."
-                  : "Add a moment, a lane, or tap any empty cell."}
-          </p>
-          <div className="ii1-process-continue__row">
-            <button
-              type="button"
-              className={`ii1-process-continue__btn${appendAxis === "x" ? " is-active" : ""}`}
-              disabled={continuingProcess || stamps.length >= II1_PROCESS_MAX_STEPS}
-              onClick={() => beginProcessPick("x")}
-              title={
-                stamps.length >= II1_PROCESS_MAX_STEPS
-                  ? `Max ${II1_PROCESS_MAX_STEPS} moments`
-                  : "Add moment (X)"
-              }
-            >
-              Add moment
-            </button>
-            <button
-              type="button"
-              className={`ii1-process-continue__btn${appendAxis === "y" ? " is-active" : ""}`}
-              disabled={continuingProcess || typeCount >= II1_PROCESS_MAX_TYPES}
-              onClick={() => beginProcessPick("y")}
-              title={
-                typeCount >= II1_PROCESS_MAX_TYPES
-                  ? `Max ${II1_PROCESS_MAX_TYPES} experiences`
-                  : "Add experience (Y)"
-              }
-            >
-              Add experience
-            </button>
-            <button
-              type="button"
-              className="ii1-process-continue__btn ii1-process-continue__btn--secondary"
-              disabled={continuingProcess}
-              onClick={() => beginProcessCamera(appendAxis, "photo")}
-            >
-              Camera
-            </button>
-            <button
-              type="button"
-              className="ii1-process-continue__btn ii1-process-continue__btn--secondary"
-              disabled={continuingProcess}
-              onClick={() => beginProcessCamera(appendAxis, "video")}
-            >
-              Video
-            </button>
-          </div>
           {processError ? <p className="ii1-process-continue__error">{processError}</p> : null}
         </div>
       ) : null}
 
-      {isOwnAuthor && !isDemo ? (
-        <div className="ii1-collab-invite">
-          <p className="ii1-collab-invite__label">Invite remake collaborator</p>
-          <div className="ii1-collab-invite__row">
-            <input
-              className="ii1-collab-invite__input"
-              value={collabHandle}
-              onChange={(e) => setCollabHandle(e.target.value)}
-              placeholder="@handle"
-              aria-label="Collaborator handle"
-            />
-            <button
-              type="button"
-              className="ii1-process-continue__btn"
-              disabled={collabBusy || !collabHandle.trim()}
-              onClick={() => void inviteCollab()}
-            >
-              {collabBusy ? "Sending…" : "Invite"}
-            </button>
+      {addChooser ? (
+        <div className="ii1-add-chooser" role="dialog" aria-modal="true" aria-label="Add to process">
+          <button
+            type="button"
+            className="ii1-add-chooser__backdrop"
+            aria-label="Cancel"
+            onClick={() => setAddChooser(null)}
+          />
+          <div className="ii1-add-chooser__panel">
+            <p className="ii1-add-chooser__title">
+              {addChooser.axis === "y"
+                ? "Add a lane"
+                : addChooser.axis === "cell"
+                  ? "Fill this cell"
+                  : "Add a moment"}
+            </p>
+            <div className="ii1-add-chooser__row">
+              <button type="button" className="ii1-process-continue__btn" onClick={() => confirmAddChooser("library")}>
+                Library
+              </button>
+              <button type="button" className="ii1-process-continue__btn" onClick={() => confirmAddChooser("photo")}>
+                Photo
+              </button>
+              <button type="button" className="ii1-process-continue__btn" onClick={() => confirmAddChooser("video")}>
+                Video
+              </button>
+            </div>
           </div>
-          {collabMsg ? <p className="ii1-collab-invite__msg">{collabMsg}</p> : null}
         </div>
       ) : null}
 
@@ -1032,6 +1285,15 @@ export function Ii1PostCard({
           onClose={() => setForkOpen(false)}
           parentProjectId={post.projectId}
           parentTitle={post.projectTitle}
+        />
+      ) : null}
+
+      {post.viewerForkProjectId ? (
+        <ZipVaultModal
+          open={zipOpen}
+          onClose={() => setZipOpen(false)}
+          childProjectId={post.viewerForkProjectId}
+          childTitle={post.projectTitle}
         />
       ) : null}
     </article>

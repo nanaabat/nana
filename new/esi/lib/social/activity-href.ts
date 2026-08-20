@@ -1,4 +1,6 @@
 import { getCommentById } from "@/lib/db/ii1-comments";
+import { getMomentTarget } from "@/lib/db/ii1-reposts";
+import { getProfileByUserId } from "@/lib/db/profiles";
 import type {
   SocialNotificationKind,
   SocialNotificationTargetKind,
@@ -52,6 +54,29 @@ export async function resolveMomentIdsForNotifications(
         if (c?.momentId) map.set(id, c.momentId);
       } catch {
         // ignore missing comments
+      }
+    }),
+  );
+  return map;
+}
+
+/** Resolve `/u/{handle}#ii1-post-{id}` permalinks for saved/liked activity rows. */
+export async function momentPermalinkForIds(
+  momentIds: string[],
+): Promise<Map<string, string>> {
+  const map = new Map<string, string>();
+  const unique = [...new Set(momentIds.map((id) => id.trim()).filter(Boolean))];
+  await Promise.all(
+    unique.map(async (momentId) => {
+      try {
+        const moment = await getMomentTarget(momentId);
+        if (!moment?.userId) return;
+        const profile = await getProfileByUserId(moment.userId);
+        const handle = profile?.handle?.trim();
+        if (!handle) return;
+        map.set(momentId, `/u/${encodeURIComponent(handle)}#ii1-post-${encodeURIComponent(momentId)}`);
+      } catch {
+        // skip missing rows
       }
     }),
   );

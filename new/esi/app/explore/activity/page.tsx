@@ -11,6 +11,7 @@ import {
 import { ensureProfileForUser, getProfileByUserId, listMomentsForUser } from "@/lib/db/profiles";
 import {
   activityHrefForNotification,
+  momentPermalinkForIds,
   resolveMomentIdsForNotifications,
 } from "@/lib/social/activity-href";
 
@@ -25,6 +26,11 @@ const KIND_TEXT: Record<string, string> = {
   comment: "commented on your process",
   comment_reply: "replied to your comment",
   comment_like: "loved your comment",
+  collab_invite: "invited you to collab",
+  collab_accept: "joined your lane collab",
+  process_continue: "continued your process",
+  zip_proposed: "proposed a Zip rejoin",
+  tag: "tagged you in a process",
 };
 
 export default async function ExploreActivityPage() {
@@ -59,6 +65,8 @@ export default async function ExploreActivityPage() {
 
   const items: Ii1ActivityItem[] = [];
   const momentByCommentId = await resolveMomentIdsForNotifications(notifications);
+  const engagementIds = [...new Set([...saved.slice(0, 12), ...liked.slice(0, 12)])];
+  const momentPermalinks = await momentPermalinkForIds(engagementIds);
 
   for (const n of notifications) {
     const who = n.actorHandle ?? "someone";
@@ -96,7 +104,7 @@ export default async function ExploreActivityPage() {
       who: handle,
       text: "saved a process",
       when: new Date().toISOString(),
-      href: "/explore",
+      href: momentPermalinks.get(id) ?? "/explore",
     });
   }
 
@@ -106,7 +114,7 @@ export default async function ExploreActivityPage() {
       who: handle,
       text: "loved a process",
       when: new Date().toISOString(),
-      href: "/explore",
+      href: momentPermalinks.get(id) ?? "/explore",
     });
   }
 

@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getCurrentUser } from "@/lib/auth/session";
 import {
@@ -6,6 +7,7 @@ import {
   respondMomentCollabInvite,
 } from "@/lib/db/moment-collab-invites";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import { notifyEngagementRecipient } from "@/lib/social/engagement-notify";
 
 export async function GET(request: Request) {
   const user = await getCurrentUser();
@@ -36,6 +38,8 @@ export async function POST(request: Request) {
       inviteeHandle?: string;
       inviteId?: string;
       note?: string;
+      inviteMode?: string;
+      assignedTypeIndex?: number;
     };
     const action = String(body.action ?? "create").trim();
 
@@ -44,12 +48,36 @@ export async function POST(request: Request) {
       if (!inviteId) {
         return jsonError(request, 400, { code: "invite_required", message: "Invite id required" });
       }
+
+      const admin = createSupabaseServiceRoleClient();
+      const { data: inviteRow } = admin
+        ? await admin
+            .from("esi_moment_collab_invites")
+            .select("inviter_user_id, source_moment_id, invite_mode")
+            .eq("id", inviteId)
+            .maybeSingle()
+        : { data: null };
+
       const invite = await respondMomentCollabInvite({
         inviteId,
         inviteeUserId: user.id,
         accept: action === "accept",
       });
-      return jsonOk(request, { invite });
+      const payload: { invite: typeof invite; remakeMomentId?: string } = { invite };
+      if (action === "accept" && invite.acceptedMomentId) {
+        payload.remakeMomentId = invite.acceptedMomentId;
+        if (inviteRow?.inviter_user_id) {
+          after(async () => {
+            await notifyEngagementRecipient({
+              recipientId: String(inviteRow.inviter_user_id),
+              actorId: user.id,
+              kind: "collab_accept",
+              targetId: String(inviteRow.source_moment_id),
+            });
+          });
+        }
+      }
+      return jsonOk(request, payload);
     }
 
     const momentId = String(body.momentId ?? "").trim();
@@ -57,6 +85,10 @@ export async function POST(request: Request) {
       .trim()
       .replace(/^@/, "")
       .toLowerCase();
+    const inviteMode = body.inviteMode === "lane" ? "lane" : "remake";
+    const assignedTypeIndex =
+      body.assignedTypeIndex != null ? Number(body.assignedTypeIndex) : undefined;
+
     if (!momentId || !handle) {
       return jsonError(request, 400, {
         code: "fields_required",
@@ -81,11 +113,25 @@ export async function POST(request: Request) {
       inviterUserId: user.id,
       inviteeUserId: String(profile.user_id),
       note: body.note,
+      inviteMode,
+      assignedTypeIndex,
     });
+
+    after(async () => {
+      await notifyEngagementRecipient({
+        recipientId: String(profile.user_id),
+        actorId: user.id,
+        kind: "collab_invite",
+        targetId: momentId,
+      });
+    });
+
     return jsonOk(request, { invite }, { status: 201 });
   } catch (e) {
     const message = e instanceof Error ? e.message : "Could not create invite";
-    const status = /Forbidden|Only the post|Cannot invite/i.test(message) ? 403 : 503;
+    const status = /Forbidden|Only the post|Cannot invite|Lane collab|reserved/i.test(message)
+      ? 403
+      : 503;
     return jsonError(request, status, { code: "collab_invite_failed", message });
   }
 }

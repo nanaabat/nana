@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { EsiLogoMark } from "@/components/brand/EsiLogo";
 import { createSupabaseBrowserClient } from "@/lib/db/client";
 import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
+import { authEntryPathFromCookie } from "@/lib/auth/auth-entry-client";
 import { onHardNavClick } from "@/lib/nav/hard-navigate";
 import { II1_BRAND } from "@/lib/morpho/post-formats";
 
@@ -297,12 +298,14 @@ export function Ii1DesktopShell({
   }
 
   const shellClass = `ii1-app${phonePreview ? " ii1-app--phone-preview" : ""}`;
+  const brandHref =
+    signedIn === true ? "/explore" : signedIn === false ? authEntryPathFromCookie("/explore") : "/explore";
 
   return (
     <div className={shellClass}>
       {/* Desktop left rail */}
       <aside className="ii1-nav ii1-nav--desktop" aria-label="II.I">
-        <Link href="/welcome" className="ii1-nav__brand" aria-label={`${II1_BRAND.mark} welcome`}>
+        <Link href={brandHref} className="ii1-nav__brand" aria-label={`${II1_BRAND.mark} home`}>
           <span className="ii1-nav__mark">{II1_BRAND.mark}</span>
         </Link>
 
@@ -387,7 +390,7 @@ export function Ii1DesktopShell({
             {II1_BRAND.mark}
           </button>
         ) : (
-          <Link href="/welcome" className="ii1-phone-top__brand" aria-label={`${II1_BRAND.mark} welcome`}>
+          <Link href={brandHref} className="ii1-phone-top__brand" aria-label={`${II1_BRAND.mark} home`}>
             {II1_BRAND.mark}
           </Link>
         )}
