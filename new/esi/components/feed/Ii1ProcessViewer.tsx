@@ -19,7 +19,7 @@ import { Ii1ShareMenu } from "@/components/feed/Ii1ShareMenu";
 import { Ii1TriptychStage } from "@/components/feed/Ii1TriptychStage";
 import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
 import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
-import { filledTriptychPanes, triptychCellsAtStep } from "@/lib/morpho/triptych-layout";
+import { filledTriptychPanes, triptychCellsAtStep, unitFrac } from "@/lib/morpho/triptych-layout";
 import { ii1FocalStyle } from "@/lib/morpho/media-focal";
 import {
   II1_ASPECT_RATIO,
@@ -145,8 +145,11 @@ function ImmersiveSlide({
   const fit = mediaFit(post.aspect);
   const handle = post.author?.handle;
   const displayName = (post.author?.displayName || handle || "Member").trim();
+  const frac = unitFrac(post.aspect);
   const stageStyle = {
     "--ii1-aspect": II1_ASPECT_RATIO[post.aspect],
+    "--ii1-aw": String(frac.w),
+    "--ii1-ah": String(frac.h),
   } as CSSProperties;
   const triptychCells = triptychCellsAtStep(stamps, safeStep, typeCount);
   const showCollage = filledTriptychPanes(triptychCells).length >= 2;
@@ -240,6 +243,7 @@ function ImmersiveSlide({
           playing={playing && active}
           variant="immersive"
           look={showCollage ? "matrix" : "single"}
+          stripMode={showCollage ? "lanes" : "active-lane"}
           onSelectStep={selectStep}
           onSelectType={selectType}
           onSelectCell={selectCell}

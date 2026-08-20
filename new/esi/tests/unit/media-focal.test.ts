@@ -3,6 +3,7 @@ import {
   isDefaultIi1Focal,
   normalizeIi1Focal,
   panIi1Focal,
+  pinchIi1Focal,
   serializeIi1Focal,
   zoomIi1Focal,
 } from "@/lib/morpho/media-focal";
@@ -20,9 +21,14 @@ describe("media focal", () => {
   });
 
   it("pans and zooms inside the slot", () => {
-    const panned = panIi1Focal({ x: 50, y: 50, zoom: 1 }, 40, 0, { w: 100, h: 100 });
+    const panned = panIi1Focal({ x: 50, y: 50, zoom: 1.4 }, 40, 0, { w: 100, h: 100 });
     expect(panned.x).toBeLessThan(50);
     expect(zoomIi1Focal(panned, 2.2).zoom).toBe(2.2);
+  });
+
+  it("pinches out to zoom", () => {
+    const next = pinchIi1Focal({ x: 50, y: 50, zoom: 1 }, 40, 80);
+    expect(next.zoom).toBe(2);
   });
 
   it("keeps focal on process drafts so the owner crop posts with the cell", () => {

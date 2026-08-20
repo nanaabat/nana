@@ -915,11 +915,11 @@ export function Ii1PostCard({
               type="button"
               className="ii1-post__look"
               aria-pressed={showMatrixLook}
-              aria-label={showMatrixLook ? "Show single" : "Show collage"}
-              title={showMatrixLook ? "Show single" : "Show collage"}
+              aria-label={showMatrixLook ? "Show 1" : "Show 3"}
+              title={showMatrixLook ? "Show 1" : "Show 3"}
               onClick={() => void setLook(showMatrixLook ? "single" : "triptych")}
             >
-              {showMatrixLook ? "Collage" : "1"}
+              {showMatrixLook ? "3" : "1"}
             </button>
           ) : null}
           {onOpenImmersive ? (
@@ -1014,6 +1014,7 @@ export function Ii1PostCard({
           continuingProcess={continuingProcess}
           variant="card"
           look={showMatrixLook ? "matrix" : "single"}
+          stripMode={canMatrixLook ? "lanes" : "active-lane"}
           laneCount={declaredLanes}
           onSelectStep={selectStep}
           onSelectType={selectType}
