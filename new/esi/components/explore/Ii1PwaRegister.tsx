@@ -1,12 +1,39 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
+const INSTALL_DISMISS_KEY = "esi-ii1-install-banner";
+
+type BeforeInstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
+};
+
+function isStandalone(): boolean {
+  if (typeof window === "undefined") return false;
+  const mq = window.matchMedia?.("(display-mode: standalone)")?.matches;
+  const ios =
+    "standalone" in navigator && (navigator as Navigator & { standalone?: boolean }).standalone;
+  return Boolean(mq || ios);
+}
+
+function isPhoneBrowse(): boolean {
+  if (typeof window === "undefined") return false;
+  const ua = navigator.userAgent;
+  if (/iphone|ipad|ipod|android/i.test(ua)) return true;
+  const coarse = window.matchMedia?.("(pointer: coarse)")?.matches;
+  return Boolean(coarse && window.innerWidth <= 860);
+}
+
 /**
- * Registers the II.I service worker on Explore and surfaces when a new install shell is ready.
+ * Registers the II.I service worker on Explore, offers Add to Home Screen on phones,
+ * and surfaces when a new install shell is ready.
  */
 export function Ii1PwaRegister() {
   const [updateReady, setUpdateReady] = useState(false);
+  const [showInstall, setShowInstall] = useState(false);
+  const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
 
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
@@ -51,6 +78,25 @@ export function Ii1PwaRegister() {
     };
   }, []);
 
+  useEffect(() => {
+    if (isStandalone()) return;
+    if (window.location.pathname.startsWith("/explore/install")) return;
+    if (!isPhoneBrowse()) return;
+    try {
+      if (sessionStorage.getItem(INSTALL_DISMISS_KEY) === "1") return;
+    } catch {
+      // ignore
+    }
+    setShowInstall(true);
+
+    function onPrompt(e: Event) {
+      e.preventDefault();
+      setDeferred(e as BeforeInstallPromptEvent);
+    }
+    window.addEventListener("beforeinstallprompt", onPrompt);
+    return () => window.removeEventListener("beforeinstallprompt", onPrompt);
+  }, []);
+
   async function applyUpdate() {
     const reg = await navigator.serviceWorker.getRegistration("/explore/");
     const waiting = reg?.waiting;
@@ -60,14 +106,61 @@ export function Ii1PwaRegister() {
     window.location.reload();
   }
 
-  if (!updateReady) return null;
+  function dismissInstall() {
+    try {
+      sessionStorage.setItem(INSTALL_DISMISS_KEY, "1");
+    } catch {
+      // ignore
+    }
+    setShowInstall(false);
+  }
+
+  async function installAndroid() {
+    if (!deferred) return;
+    await deferred.prompt();
+    try {
+      await deferred.userChoice;
+    } catch {
+      // ignore
+    }
+    setDeferred(null);
+    if (isStandalone()) setShowInstall(false);
+  }
+
+  if (updateReady) {
+    return (
+      <div className="ii1-pwa-update" role="status">
+        <p className="ii1-pwa-update__text">A new II.I phone build is ready.</p>
+        <button type="button" className="ii1-pwa-update__btn" onClick={() => void applyUpdate()}>
+          Update now
+        </button>
+      </div>
+    );
+  }
+
+  if (!showInstall) return null;
 
   return (
-    <div className="ii1-pwa-update" role="status">
-      <p className="ii1-pwa-update__text">A new II.I phone build is ready.</p>
-      <button type="button" className="ii1-pwa-update__btn" onClick={() => void applyUpdate()}>
-        Update now
-      </button>
+    <div className="ii1-pwa-install" role="region" aria-label="Add II.I to your phone">
+      <p className="ii1-pwa-install__text">Add II.I to your Home Screen for a one-tap app.</p>
+      <div className="ii1-pwa-install__actions">
+        {deferred ? (
+          <button
+            type="button"
+            className="ii1-pwa-install__btn"
+            onClick={() => void installAndroid()}
+          >
+            Add
+          </button>
+        ) : (
+          <Link href="/explore/install" className="ii1-pwa-install__btn">
+            Add
+          </Link>
+        )}
+        <button type="button" className="ii1-pwa-install__btn ii1-pwa-install__btn--ghost" onClick={dismissInstall}>
+          Not now
+        </button>
+      </div>
     </div>
   );
 }
