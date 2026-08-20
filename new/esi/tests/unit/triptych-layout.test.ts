@@ -172,4 +172,17 @@ describe("seller collages", () => {
     expect(isCollageOptionActive("ribbon", "ribbon", 3)).toBe(true);
     expect(isCollageOptionActive("tower", "strip", 2)).toBe(false);
   });
+
+  it("keeps 3-across inside the chosen card so the frame never grows or letterboxes", () => {
+    const portrait = collagePlan("portrait", 3, "strip");
+    expect(portrait.letterbox).toBe(false);
+    expect(portrait.frameCss).toBe("4 / 5");
+    expect(portrait.clusterCss).toBe("4 / 5");
+    const story = collagePlan("story", 3, "strip");
+    expect(story.frameCss).toBe("9 / 16");
+    expect(story.clusterCss).toBe("9 / 16");
+    const landscape = collagePlan("landscape", 3, "tower");
+    expect(landscape.frameCss).toBe("16 / 9");
+    expect(landscape.clusterCss).toBe("16 / 9");
+  });
 });

@@ -4,11 +4,15 @@ export type ShareChannel =
   | "copy"
   | "native"
   | "whatsapp"
+  | "sms"
+  | "facebook"
   | "linkedin"
   | "twitter"
+  | "tiktok"
+  | "instagram"
   | "instagram_story";
 
-/** How Instagram Story should be attempted on web (honest tiers). */
+/** How Story compose should be attempted on web (honest tiers). */
 export type InstagramStoryStrategy = "web_share_file" | "clipboard_open" | "mobile_intent";
 
 export type ShareTarget = {
@@ -16,18 +20,21 @@ export type ShareTarget = {
   label: string;
   /** Absolute URL to open, or null when the client should copy / native-share. */
   href: string | null;
-  /** Present for instagram_story — client picks the best available strategy. */
+  /** Present for instagram_story: client picks the best available strategy. */
   strategies?: InstagramStoryStrategy[];
   hint?: string;
 };
 
-export function buildPostPermalink(origin: string, handle: string, postId: string): string {
+/**
+ * Crawlable process URL. One post is the time machine: the face they share,
+ * plus every moment behind it when they open II.I.
+ */
+export function buildPostPermalink(origin: string, _handle: string, postId: string): string {
   const base = origin.replace(/\/$/, "");
-  const h = handle.replace(/^@/, "").trim();
-  return `${base}/u/${encodeURIComponent(h)}#ii1-post-${encodeURIComponent(postId)}`;
+  return `${base}/m/${encodeURIComponent(postId)}`;
 }
 
-/** Mobile Instagram story-camera scheme (best-effort; not a Meta contract). */
+/** Mobile story-camera scheme (best-effort; not a Meta contract). */
 export function instagramStoryCameraHref(): string {
   return "instagram://story-camera";
 }
@@ -39,11 +46,21 @@ export function buildShareTargets(permalink: string, caption?: string): ShareTar
 
   return [
     { channel: "copy", label: "Copy link", href: null },
-    { channel: "native", label: "System share", href: null },
+    { channel: "native", label: "Share sheet", href: null },
     {
       channel: "whatsapp",
       label: "WhatsApp",
       href: `https://wa.me/?text=${encodedText}`,
+    },
+    {
+      channel: "sms",
+      label: "Messages",
+      href: `sms:?&body=${encodedText}`,
+    },
+    {
+      channel: "facebook",
+      label: "Facebook",
+      href: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`,
     },
     {
       channel: "linkedin",
@@ -58,13 +75,23 @@ export function buildShareTargets(permalink: string, caption?: string): ShareTar
       }`,
     },
     {
+      channel: "tiktok",
+      label: "TikTok",
+      href: "https://www.tiktok.com/",
+      hint: "Link copied. Paste it in TikTok so people open this process on II.I.",
+    },
+    {
+      channel: "instagram",
+      label: "Instagram",
+      href: "https://www.instagram.com/",
+      hint: "Link copied. Paste it on a post, Reel, or Story so people open this process on II.I.",
+    },
+    {
       channel: "instagram_story",
-      label: "Instagram Story",
-      // Web cannot post Stories via official API without Meta native partnership.
-      // Strategies (client picks): Web Share Level 2 with file → clipboard + open → mobile intent.
+      label: "Stories",
       href: "https://www.instagram.com/",
       strategies: ["web_share_file", "clipboard_open", "mobile_intent"],
-      hint: "Web cannot publish Stories directly. We copy your link and open Instagram so you can paste it into a Story.",
+      hint: "Web cannot publish Stories directly. We copy your II.I link so you can paste it.",
     },
   ];
 }
@@ -74,8 +101,8 @@ export function isMobileUserAgent(ua: string): boolean {
 }
 
 /**
- * Resolve the best Instagram Story attempt for this environment.
- * Pure helper for UI + tests — does not claim native Stories compose.
+ * Resolve the best Story attempt for this environment.
+ * Pure helper for UI + tests. Does not claim native Stories compose.
  */
 export function resolveInstagramStoryPlan(input: {
   userAgent: string;
