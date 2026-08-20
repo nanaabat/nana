@@ -811,6 +811,13 @@
   font-weight: 700;
 }
 
+.ii1-add-chooser__hint {
+  margin: 0 0 0.65rem;
+  font-size: 0.72rem;
+  color: var(--esi-text-muted, var(--ii1-muted));
+  line-height: 1.35;
+}
+
 .ii1-add-chooser__row {
   display: flex;
   flex-wrap: wrap;
@@ -1068,6 +1075,7 @@
   display: flex;
   flex-direction: column;
   gap: 0;
+  min-height: 0;
 }
 
 .ii1-process__viewport {
@@ -1085,6 +1093,7 @@
 .ii1-process__media {
   min-width: 0;
   min-height: 0;
+  flex: 1 1 auto;
 }
 
 .ii1-process__media .ii1-post__stage,
@@ -1112,13 +1121,28 @@
   min-width: 0;
   flex: 1 1 auto;
   overflow-x: auto;
-  padding: 0;
-  scrollbar-width: thin;
+  overflow-y: hidden;
+  padding: 0 0 0.35rem;
+  scrollbar-width: auto;
+  scrollbar-gutter: stable;
+  scrollbar-color: color-mix(in srgb, var(--esi-text, var(--ii1-text)) 45%, transparent)
+    color-mix(in srgb, var(--esi-text, var(--ii1-text)) 10%, transparent);
+}
+
+.ii1-process__st::-webkit-scrollbar {
+  height: 10px;
+  display: block;
+}
+
+.ii1-process__st::-webkit-scrollbar-thumb {
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--esi-text, var(--ii1-text)) 40%, transparent);
 }
 
 .ii1-process__st-grid {
   display: grid;
   gap: 0.2rem;
+  width: max-content;
   min-height: 0;
 }
 
@@ -1265,6 +1289,7 @@
   gap: 0.35rem;
   padding: 0.4rem 0.85rem 0.55rem;
   min-width: 0;
+  flex: 0 0 auto;
 }
 
 .ii1-process__meta {
@@ -1337,8 +1362,20 @@
   min-width: 0;
   flex: 1;
   overflow-x: auto;
-  scrollbar-width: thin;
-  padding: 0.1rem 0.05rem;
+  scrollbar-width: auto;
+  scrollbar-color: color-mix(in srgb, var(--esi-text, var(--ii1-text)) 45%, transparent)
+    color-mix(in srgb, var(--esi-text, var(--ii1-text)) 10%, transparent);
+  padding: 0.1rem 0.05rem 0.35rem;
+}
+
+.ii1-process__x-stack::-webkit-scrollbar {
+  height: 10px;
+  display: block;
+}
+
+.ii1-process__x-stack::-webkit-scrollbar-thumb {
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--esi-text, var(--ii1-text)) 40%, transparent);
 }
 
 .ii1-process__x-stack--dots {
@@ -3868,10 +3905,22 @@ a.ii1-follow-btn--inline {
   display: flex;
   gap: 0.35rem;
   overflow-x: auto;
-  scrollbar-width: thin;
+  scrollbar-width: auto;
+  scrollbar-color: color-mix(in srgb, var(--esi-text, var(--ii1-text)) 45%, transparent)
+    color-mix(in srgb, var(--esi-text, var(--ii1-text)) 10%, transparent);
   min-width: 0;
   flex: 1;
-  padding-bottom: 0.15rem;
+  padding-bottom: 0.35rem;
+}
+
+.ii1-create__s-stack::-webkit-scrollbar {
+  height: 10px;
+  display: block;
+}
+
+.ii1-create__s-stack::-webkit-scrollbar-thumb {
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--esi-text, var(--ii1-text)) 40%, transparent);
 }
 
 .ii1-create__s-cell {
@@ -6146,7 +6195,7 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   z-index: 82;
   display: grid;
   place-items: start center;
-  overflow: auto;
+  overflow: hidden;
   overscroll-behavior: contain;
 }
 
@@ -6164,8 +6213,12 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   position: relative;
   z-index: 1;
   width: min(100%, 28rem);
-  min-height: 100%;
+  min-height: 0;
+  max-height: 100%;
   margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background: var(--ii1-bg, var(--esi-bg));
   color: var(--ii1-text, var(--esi-text));
 }
@@ -6194,6 +6247,33 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 
 .ii1-post-sheet .ii1-post {
   border-bottom: none;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: none;
+}
+
+.ii1-post-sheet .ii1-post::-webkit-scrollbar {
+  display: none;
+}
+
+.ii1-post-sheet .ii1-process__st,
+.ii1-post-sheet .ii1-process__x-stack,
+.ii1-post-sheet .ii1-create__s-stack {
+  scrollbar-width: auto;
+}
+
+.ii1-post-sheet .ii1-process__st::-webkit-scrollbar,
+.ii1-post-sheet .ii1-process__x-stack::-webkit-scrollbar {
+  display: block;
+  height: 10px;
+}
+
+.ii1-post-sheet .ii1-process__xbar {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  background: var(--ii1-bg, var(--esi-bg));
 }
 
 @media (min-width: 820px) {
@@ -6205,7 +6285,7 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   .ii1-post-sheet__panel {
     min-height: 0;
     max-height: min(92vh, 56rem);
-    overflow: auto;
+    overflow: hidden;
     width: min(92vw, 28rem);
     border: 1px solid var(--ii1-border, var(--esi-border-subtle));
     border-radius: var(--ii1-radius-lg, 0.85rem);

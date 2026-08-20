@@ -1,6 +1,7 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getCurrentUser } from "@/lib/auth/session";
 import { ingestMomentMediaFile } from "@/lib/media/moment-media-ingest";
+import { readMomentMediaInput } from "@/lib/media/moment-media-from-form";
 import {
   createProfileMoment,
   ensureProfileForUser,
@@ -45,6 +46,7 @@ export async function POST(request: Request) {
     const mediaObjectPosition = String(form.get("mediaObjectPosition") ?? "50% 50%").trim();
     const feedLayout = String(form.get("feedLayout") ?? "single") === "triptych" ? "triptych" : "single";
     const file = form.get("file");
+    const fileRef = form.get("file_ref");
     const processRaw = form.get("process");
 
     if (!caption) {
@@ -56,8 +58,10 @@ export async function POST(request: Request) {
     const mediaSlides: Array<{ url: string; mediaKind: "photo" | "video"; sortOrder: number }> = [];
 
     const slideFiles = form.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
+    const hasCoverFile = file instanceof File && file.size > 0;
+    const hasCoverRef = typeof fileRef === "string" && fileRef.trim().startsWith("s3m:");
     const filesToEncode =
-      slideFiles.length > 0 ? slideFiles.slice(0, 10) : file instanceof File && file.size > 0 ? [file] : [];
+      slideFiles.length > 0 ? slideFiles.slice(0, 10) : hasCoverFile ? [file] : [];
 
     const resolvedVisibility =
       visibilityRaw === "private"
@@ -83,13 +87,39 @@ export async function POST(request: Request) {
 
     const momentShell = await createProfileMoment({
       userId: user.id,
-      kind: filesToEncode.length > 0 ? "media" : (kind as "media" | "project" | "live" | "behind"),
+      kind:
+        filesToEncode.length > 0 || hasCoverRef || rawProcessDrafts.length > 0
+          ? "media"
+          : (kind as "media" | "project" | "live" | "behind"),
       visibility: resolvedVisibility,
       caption,
       projectId,
       mediaObjectPosition,
       feedLayout,
     });
+
+    try {
+      const cover = await readMomentMediaInput({
+        form,
+        fileKey: "file",
+        refKey: "file_ref",
+        kindKey: "file_kind",
+        userId: user.id,
+        momentId: momentShell.id,
+      });
+      if (cover && filesToEncode.length === 0) {
+        mediaSlides.push({
+          url: cover.mediaUrl,
+          mediaKind: cover.mediaKind,
+          sortOrder: 0,
+        });
+      }
+    } catch (err) {
+      return jsonError(request, 400, {
+        code: "file_too_large",
+        message: err instanceof Error ? err.message : "Could not store cover media.",
+      });
+    }
 
     for (let i = 0; i < filesToEncode.length; i++) {
       const slideFile = filesToEncode[i]!;
@@ -103,7 +133,7 @@ export async function POST(request: Request) {
       } catch (err) {
         return jsonError(request, 400, {
           code: "file_too_large",
-          message: err instanceof Error ? err.message : "Media must be under 3 MB.",
+          message: err instanceof Error ? err.message : "Could not store media.",
         });
       }
     }
@@ -119,18 +149,24 @@ export async function POST(request: Request) {
       const item = rawProcessDrafts[i];
       const row: Record<string, unknown> =
         item && typeof item === "object" ? { ...(item as Record<string, unknown>) } : {};
-      const stepFile = form.get(`process_file_${i}`);
-      if (stepFile instanceof File && stepFile.size > 0) {
-        try {
-          const result = await ingestMomentMediaFile(stepFile, user.id, momentShell.id);
-          row.faceMediaUrl = result.mediaUrl;
-          row.faceMediaKind = result.mediaKind;
-        } catch (err) {
-          return jsonError(request, 400, {
-            code: "file_too_large",
-            message: err instanceof Error ? err.message : "Media must be under 3 MB.",
-          });
+      try {
+        const stepMedia = await readMomentMediaInput({
+          form,
+          fileKey: `process_file_${i}`,
+          refKey: `process_file_ref_${i}`,
+          kindKey: `process_file_kind_${i}`,
+          userId: user.id,
+          momentId: momentShell.id,
+        });
+        if (stepMedia) {
+          row.faceMediaUrl = stepMedia.mediaUrl;
+          row.faceMediaKind = stepMedia.mediaKind;
         }
+      } catch (err) {
+        return jsonError(request, 400, {
+          code: "file_too_large",
+          message: err instanceof Error ? err.message : "Could not store media.",
+        });
       }
 
       const cellOptions: Array<{
@@ -140,24 +176,30 @@ export async function POST(request: Request) {
         sortOrder: number;
       }> = [];
       for (let t = 0; t < II1_PROCESS_MAX_TYPES; t++) {
-        const cellFile = form.get(`process_cell_${i}_${t}`);
-        if (!(cellFile instanceof File) || cellFile.size <= 0) continue;
         try {
-          const result = await ingestMomentMediaFile(cellFile, user.id, momentShell.id);
+          const cellMedia = await readMomentMediaInput({
+            form,
+            fileKey: `process_cell_${i}_${t}`,
+            refKey: `process_cell_ref_${i}_${t}`,
+            kindKey: `process_cell_kind_${i}_${t}`,
+            userId: user.id,
+            momentId: momentShell.id,
+          });
+          if (!cellMedia) continue;
           cellOptions.push({
             label: `T${t + 1}`,
-            mediaUrl: result.mediaUrl,
-            mediaKind: result.mediaKind,
+            mediaUrl: cellMedia.mediaUrl,
+            mediaKind: cellMedia.mediaKind,
             sortOrder: t,
           });
           if (t === 0 && !row.faceMediaUrl) {
-            row.faceMediaUrl = result.mediaUrl;
-            row.faceMediaKind = result.mediaKind;
+            row.faceMediaUrl = cellMedia.mediaUrl;
+            row.faceMediaKind = cellMedia.mediaKind;
           }
         } catch (err) {
           return jsonError(request, 400, {
             code: "file_too_large",
-            message: err instanceof Error ? err.message : "Media must be under 3 MB.",
+            message: err instanceof Error ? err.message : "Could not store media.",
           });
         }
       }
