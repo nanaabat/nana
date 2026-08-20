@@ -54,6 +54,15 @@ new/desktop/node_modules/
 new/desktop/dist/
 new/desktop/src/renderer/dist/
 
+# II.I Phone native shell (Capacitor)
+new/phone/node_modules/
+new/phone/android/.gradle/
+new/phone/android/app/build/
+new/phone/android/build/
+new/phone/ios/App/Pods/
+new/phone/ios/App/build/
+new/phone/dist/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
