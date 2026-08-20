@@ -1,4 +1,4 @@
-/** Stored in DB as mm:{userId}/{momentId}/{filename} — resolved via /api/moments/media */
+/** Stored in DB as mm:{userId}/{momentId}/{filename}. Resolved via /api/moments/media. */
 
 export const MOMENT_MEDIA_PREFIX = "mm:";
 
@@ -21,6 +21,9 @@ export function momentMediaProxyUrl(storagePath: string): string {
 
 export function resolveMomentMediaRef(ref: string | undefined | null): string | undefined {
   if (!ref) return undefined;
+  if (ref.startsWith("s3m:")) {
+    return `/api/moments/media?path=${encodeURIComponent(ref)}`;
+  }
   if (isMomentMediaRef(ref)) return momentMediaProxyUrl(decodeMomentMediaRef(ref));
   return ref;
 }
