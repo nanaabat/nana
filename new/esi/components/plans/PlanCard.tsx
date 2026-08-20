@@ -11,7 +11,7 @@ interface PlanCardProps {
 }
 
 const PLAN_TAGLINES: Record<PlanSlug, string> = {
-  free: "Get started · Looking is free",
+  free: "Get started · photo and video posts are free",
   pro: "GOS · Seal, store, restore",
   beta: "Pro Beta · GOS + all models",
   pro_plus: "Pro+ · Higher model limits",
