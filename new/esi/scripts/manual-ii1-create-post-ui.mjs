@@ -207,6 +207,22 @@ async function assertLookChrome(page, look, lanes) {
     if (strips !== lanes) fail(`look 3 should show ${lanes} filmstrips, got ${strips}`);
     else ok(`look 3 shows ${lanes} filmstrips`);
     if (chips > 0) fail("look 3 should hide lane circles");
+    const size = await scope.evaluate((root) => {
+      const box = root.querySelector(".ii1-process__strips");
+      const cell = root.querySelector(".ii1-process__x-stack--lane .ii1-process__x-cell");
+      if (!box || !cell) return null;
+      const b = box.getBoundingClientRect();
+      const c = cell.getBoundingClientRect();
+      return { bh: b.height, bw: b.width, ch: c.height, cw: c.width };
+    });
+    if (!size) fail("look 3 filmstrip box or cell missing");
+    else if (size.bh < 48 || size.bw < 48 || size.ch < 24 || size.cw < 24) {
+      fail(
+        `look 3 filmstrips collapsed (box ${size.bw.toFixed(0)}x${size.bh.toFixed(0)}, cell ${size.cw.toFixed(0)}x${size.ch.toFixed(0)})`,
+      );
+    } else {
+      ok("look 3 filmstrips have visible size");
+    }
   }
 }
 
