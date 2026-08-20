@@ -560,19 +560,55 @@ export async function appendMomentProcessStamps(opts: {
   if (opts.drafts.length === 0) {
     return listProcessStampsForMoments([opts.momentId]).then((map) => map.get(opts.momentId) ?? []);
   }
-  const draft = opts.drafts[0]!;
   const typeIndex = Math.max(
     0,
     Math.min(II1_PROCESS_MAX_TYPES - 1, Math.floor(opts.typeIndex ?? 0)),
   );
 
-  if (opts.stepIndex != null) {
+  let stamps: ProcessStampRecord[] | undefined;
+  for (let i = 0; i < opts.drafts.length; i++) {
+    const draft = opts.drafts[i]!;
     const mediaUrl = (draft.faceMediaUrl ?? "").trim();
-    if (!mediaUrl) throw new Error("Could not add process step.");
-    return fillMomentProcessCell({
+    if (!mediaUrl) {
+      if (i === 0 && opts.stepIndex == null) {
+        const existingBefore = await listProcessStampsForMoments([opts.momentId]).then(
+          (map) => map.get(opts.momentId) ?? [],
+        );
+        const nextStep = dbNextStepOnType(existingBefore, typeIndex);
+        const admin = createSupabaseServiceRoleClient();
+        if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
+        const moment = await assertCanAppendProcess({
+          admin,
+          momentId: opts.momentId,
+          actorUserId: opts.ownerUserId,
+        });
+        const coverUrl = moment.media_url || undefined;
+        if (!coverUrl) throw new Error("Could not add process step.");
+        stamps = await fillMomentProcessCell({
+          momentId: opts.momentId,
+          ownerUserId: opts.ownerUserId,
+          stepIndex: nextStep,
+          typeIndex,
+          mediaUrl: coverUrl,
+          mediaKind: normalizeMediaKind(moment.media_kind ?? undefined),
+          label: draft.label,
+        });
+        continue;
+      }
+      throw new Error("Could not add process step.");
+    }
+
+    const existing =
+      stamps ??
+      (await listProcessStampsForMoments([opts.momentId]).then(
+        (map) => map.get(opts.momentId) ?? [],
+      ));
+    const stepIndex =
+      i === 0 && opts.stepIndex != null ? opts.stepIndex : dbNextStepOnType(existing, typeIndex);
+    stamps = await fillMomentProcessCell({
       momentId: opts.momentId,
       ownerUserId: opts.ownerUserId,
-      stepIndex: opts.stepIndex,
+      stepIndex,
       typeIndex,
       mediaUrl,
       mediaKind: draft.faceMediaKind,
@@ -580,48 +616,10 @@ export async function appendMomentProcessStamps(opts: {
     });
   }
 
-  const existingBefore = await listProcessStampsForMoments([opts.momentId]).then(
-    (map) => map.get(opts.momentId) ?? [],
+  return (
+    stamps ??
+    (await listProcessStampsForMoments([opts.momentId]).then((map) => map.get(opts.momentId) ?? []))
   );
-  const nextStep = dbNextStepOnType(existingBefore, typeIndex);
-  const mediaUrl = (draft.faceMediaUrl ?? "").trim();
-  if (!mediaUrl) {
-    // Fall through to legacy path that may inherit cover.
-  } else {
-    return fillMomentProcessCell({
-      momentId: opts.momentId,
-      ownerUserId: opts.ownerUserId,
-      stepIndex: nextStep,
-      typeIndex,
-      mediaUrl,
-      mediaKind: draft.faceMediaKind,
-      label: draft.label,
-    });
-  }
-
-  // Legacy cover-inherit path when draft has no face (seeded continue).
-  const admin = createSupabaseServiceRoleClient();
-  if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
-
-  const current = async () =>
-    listProcessStampsForMoments([opts.momentId]).then((map) => map.get(opts.momentId) ?? []);
-
-  const moment = await assertCanAppendProcess({
-    admin,
-    momentId: opts.momentId,
-    actorUserId: opts.ownerUserId,
-  });
-  const coverUrl = moment.media_url || undefined;
-  if (!coverUrl) throw new Error("Could not add process step.");
-  return fillMomentProcessCell({
-    momentId: opts.momentId,
-    ownerUserId: opts.ownerUserId,
-    stepIndex: nextStep,
-    typeIndex,
-    mediaUrl: coverUrl,
-    mediaKind: normalizeMediaKind(moment.media_kind ?? undefined),
-    label: draft.label,
-  });
 }
 
 /**

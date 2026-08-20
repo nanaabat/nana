@@ -4,7 +4,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Ii1CameraCapture, type Ii1CameraMode } from "@/components/feed/Ii1CameraCapture";
 import { Ii1TagPeopleField, type TagDraft } from "@/components/feed/Ii1TagPeopleField";
-import { MAX_MOMENT_MEDIA_BYTES } from "@/lib/media/form-file-data-url";
+import {
+  assignIi1LaneSlots,
+  formatIi1ProcessMediaHint,
+  II1_PROCESS_MEDIA_ACCEPT,
+  validateIi1LaneMediaBatch,
+} from "@/lib/media/ii1-process-media";
+import { uploadIi1ProcessMedia } from "@/lib/media/ii1-s3-upload-client";
+import { validateInstagramMediaFile } from "@/lib/media/instagram-limits";
 import {
   II1_PROCESS_MAX_STEPS,
   II1_PROCESS_MAX_TYPES,
@@ -25,6 +32,7 @@ function cellKey(typeIndex: number, stepIndex: number): CellKey {
 export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string | null }) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const pickModeRef = useRef<"append" | "active-or-next">("active-or-next");
   const [aspect, setAspect] = useState<Ii1Aspect>("portrait");
   const [caption, setCaption] = useState("");
   const [stepCount, setStepCount] = useState(1);
@@ -69,13 +77,26 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function setCellMedia(typeIndex: number, stepIndex: number, file: File) {
-    if (file.size > MAX_MOMENT_MEDIA_BYTES) {
-      setError(`Media must be under ${Math.round(MAX_MOMENT_MEDIA_BYTES / (1024 * 1024))} MB.`);
+  function filledStepsOnLane(typeIndex: number, map = cells, count = stepCount): number[] {
+    const filled: number[] = [];
+    for (let s = 0; s < Math.max(count, 1); s++) {
+      if (map[cellKey(typeIndex, s)]) filled.push(s);
+    }
+    return filled;
+  }
+
+  function setCellMedia(typeIndex: number, stepIndex: number, file: File, opts?: { replace?: boolean }) {
+    const check = validateInstagramMediaFile({ contentType: file.type, byteSize: file.size });
+    if (!check.ok) {
+      setError(check.message);
+      return;
+    }
+    const key = cellKey(typeIndex, stepIndex);
+    if (!opts?.replace && cells[key]) {
+      appendFilesToLane(typeIndex, [file], { preferStart: undefined });
       return;
     }
     setError(null);
-    const key = cellKey(typeIndex, stepIndex);
     const previewUrl = URL.createObjectURL(file);
     setCells((prev) => {
       const old = prev[key];
@@ -84,6 +105,50 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
     });
     setActiveType(typeIndex);
     setActiveStep(stepIndex);
+    if (stepIndex >= stepCount) setStepCount(stepIndex + 1);
+  }
+
+  function appendFilesToLane(
+    typeIndex: number,
+    files: File[],
+    opts?: { preferStart?: number },
+  ) {
+    if (files.length === 0) return;
+    const batch = validateIi1LaneMediaBatch(
+      files.map((f) => ({ contentType: f.type, byteSize: f.size })),
+      filledStepsOnLane(typeIndex).length,
+    );
+    if (!batch.ok) {
+      setError(batch.message);
+      return;
+    }
+    const assignment = assignIi1LaneSlots({
+      stepCount,
+      filledSteps: filledStepsOnLane(typeIndex),
+      fileCount: files.length,
+      preferStart: opts?.preferStart,
+    });
+    if (!assignment.ok) {
+      setError(assignment.message);
+      return;
+    }
+    setError(null);
+    setCells((prev) => {
+      const next = { ...prev };
+      assignment.slots.forEach((slot, i) => {
+        const file = files[i];
+        if (!file) return;
+        const key = cellKey(typeIndex, slot);
+        const old = next[key];
+        if (old?.previewUrl) URL.revokeObjectURL(old.previewUrl);
+        next[key] = { file, previewUrl: URL.createObjectURL(file) };
+      });
+      return next;
+    });
+    setStepCount((c) => Math.max(c, assignment.nextStepCount));
+    setActiveType(typeIndex);
+    const last = assignment.slots[assignment.slots.length - 1];
+    if (last != null) setActiveStep(last);
   }
 
   function clearCell(typeIndex: number, stepIndex: number) {
@@ -98,14 +163,19 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
   }
 
   function pickForActive() {
+    pickModeRef.current = cells[activeKey] ? "append" : "active-or-next";
     fileInputRef.current?.click();
   }
 
   function onFilePicked(list: FileList | null) {
-    const file = list?.[0];
-    if (!file) return;
-    setCellMedia(activeType, activeStep, file);
+    const files = Array.from(list ?? []);
     if (fileInputRef.current) fileInputRef.current.value = "";
+    if (files.length === 0) return;
+    const mode = pickModeRef.current;
+    pickModeRef.current = "active-or-next";
+    const preferStart =
+      mode === "append" ? undefined : cells[activeKey] ? undefined : activeStep;
+    appendFilesToLane(activeType, files, { preferStart });
   }
 
   function openCamera(mode: Ii1CameraMode) {
@@ -115,10 +185,10 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
   }
 
   function addStep() {
-    if (stepCount >= II1_PROCESS_MAX_STEPS) return;
-    const next = stepCount;
-    setStepCount(next + 1);
-    setActiveStep(next);
+    const filled = filledStepsOnLane(activeType);
+    if (filled.length >= II1_PROCESS_MAX_STEPS) return;
+    pickModeRef.current = "append";
+    fileInputRef.current?.click();
   }
 
   function addType() {
@@ -153,11 +223,22 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
     setPublishing(true);
     setError(null);
     try {
+      const batchId = crypto.randomUUID();
+      const uploaded = new Map<
+        CellKey,
+        { mode: "ref" | "file"; mediaRef?: string; file?: File; mediaKind: "photo" | "video" }
+      >();
+      for (const cell of collageCells) {
+        const stored = await uploadIi1ProcessMedia(cell.media.file, batchId);
+        uploaded.set(cell.key, stored.mode === "ref"
+          ? { mode: "ref", mediaRef: stored.mediaRef, mediaKind: stored.mediaKind }
+          : { mode: "file", file: stored.file, mediaKind: stored.mediaKind });
+      }
+
       const form = new FormData();
       form.set("caption", text);
       form.set("visibility", "public");
       form.set("kind", "media");
-      form.set("file", cover);
       if (typeCount >= 2) form.set("feedLayout", feedLayout);
 
       const maxStep = Math.max(
@@ -170,20 +251,36 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
       }));
       form.set("process", JSON.stringify(process));
 
-      let totalBytes = cover.size;
+      const coverKey =
+        (cells[cellKey(0, 0)] ? cellKey(0, 0) : null) ||
+        (cells[cellKey(activeType, activeStep)] ? cellKey(activeType, activeStep) : null) ||
+        collageCells[0]?.key;
+      const coverStored = coverKey ? uploaded.get(coverKey) : undefined;
+      if (coverStored?.mode === "ref" && coverStored.mediaRef) {
+        form.set("file_ref", coverStored.mediaRef);
+        form.set("file_kind", coverStored.mediaKind);
+      } else if (coverStored?.file) {
+        form.set("file", coverStored.file);
+      } else if (cover) {
+        form.set("file", cover);
+      }
+
       for (let s = 0; s < columns; s++) {
         for (let t = 0; t < typeCount; t++) {
-          const media = cells[cellKey(t, s)];
-          if (!media) continue;
-          totalBytes += media.file.size;
-          form.set(`process_cell_${s}_${t}`, media.file);
-          if (t === 0) form.set(`process_file_${s}`, media.file);
+          const stored = uploaded.get(cellKey(t, s));
+          if (!stored) continue;
+          if (stored.mode === "ref" && stored.mediaRef) {
+            form.set(`process_cell_ref_${s}_${t}`, stored.mediaRef);
+            form.set(`process_cell_kind_${s}_${t}`, stored.mediaKind);
+            if (t === 0) {
+              form.set(`process_file_ref_${s}`, stored.mediaRef);
+              form.set(`process_file_kind_${s}`, stored.mediaKind);
+            }
+          } else if (stored.file) {
+            form.set(`process_cell_${s}_${t}`, stored.file);
+            if (t === 0) form.set(`process_file_${s}`, stored.file);
+          }
         }
-      }
-      if (totalBytes > MAX_MOMENT_MEDIA_BYTES * 4) {
-        throw new Error(
-          `Media is too large (over ${Math.round((MAX_MOMENT_MEDIA_BYTES * 4) / (1024 * 1024))} MB). Use fewer or smaller clips.`,
-        );
       }
 
       const res = await fetch("/api/moments", {
@@ -198,7 +295,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
       }
       if (res.status === 413) {
         throw new Error(
-          `Media is too large for upload (max ${Math.round(MAX_MOMENT_MEDIA_BYTES / (1024 * 1024))} MB). Try a smaller photo or shorter clip.`,
+          "Media is too large for this host. Use images ≤ 8 MB and videos ≤ 100 MB.",
         );
       }
       if (!res.ok) {
@@ -455,18 +552,18 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
                     );
                   })}
                 </div>
-                <button
-                  type="button"
-                  className="ii1-create__axis-add ii1-create__axis-add--s"
-                  onClick={addStep}
-                  disabled={stepCount >= II1_PROCESS_MAX_STEPS}
-                  aria-label="Add moment"
-                  title={
-                    stepCount >= II1_PROCESS_MAX_STEPS
-                      ? `Max ${II1_PROCESS_MAX_STEPS} moments`
-                      : "Add moment on this lane"
-                  }
-                >
+            <button
+              type="button"
+              className="ii1-create__axis-add ii1-create__axis-add--s"
+              onClick={addStep}
+              disabled={filledStepsOnLane(activeType).length >= II1_PROCESS_MAX_STEPS}
+              aria-label="Add moment"
+              title={
+                filledStepsOnLane(activeType).length >= II1_PROCESS_MAX_STEPS
+                  ? `Max ${II1_PROCESS_MAX_STEPS} moments`
+                  : "Add photos or videos to this lane"
+              }
+            >
                   +
                 </button>
               </div>
@@ -634,8 +731,9 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
           ) : null}
 
           <p className="ii1-create__hint">
-            Left + adds a lane (starts at moment 1). Bottom + adds the next moment on the active
-            lane. Fill at least two cells for a scrubbable board.
+            Left + adds a lane (starts at moment 1). Bottom + adds new moments on this lane (does not
+            replace filled cells). Select up to 20 photos or videos for one lane.{" "}
+            {formatIi1ProcessMediaHint()}.
           </p>
 
           {error ? <p className="ii1-profile__error">{error}</p> : null}
@@ -663,7 +761,8 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*,video/*"
+        accept={II1_PROCESS_MEDIA_ACCEPT}
+        multiple
         className="ii1-create__file"
         onChange={(e) => onFilePicked(e.target.files)}
       />
@@ -673,7 +772,9 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
         mode={cameraMode}
         onClose={() => setCameraOpen(false)}
         onCapture={(file) => {
-          if (file) setCellMedia(activeType, activeStep, file);
+          if (!file) return;
+          if (cells[activeKey]) appendFilesToLane(activeType, [file]);
+          else setCellMedia(activeType, activeStep, file, { replace: true });
         }}
       />
     </section>
