@@ -2823,6 +2823,10 @@ a.ii1-follow-btn--inline {
   }
 }
 
+.ii1-create__stage {
+  position: relative;
+}
+
 .ii1-create__label {
   margin: 0 0 0.45rem;
   font-size: 0.68rem;
@@ -2842,6 +2846,11 @@ a.ii1-follow-btn--inline {
   background: var(--ii1-card);
   overflow: hidden;
   cursor: pointer;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  appearance: none;
+  -webkit-appearance: none;
 }
 
 .ii1-create__drop-copy {
@@ -2851,6 +2860,7 @@ a.ii1-follow-btn--inline {
   color: var(--ii1-muted);
   font-size: 0.9rem;
   padding: 1.5rem;
+  pointer-events: none;
 }
 
 .ii1-create__drop-copy small {
@@ -2864,19 +2874,35 @@ a.ii1-follow-btn--inline {
   height: 100%;
   object-fit: cover;
   display: block;
+  pointer-events: none;
 }
 
+/* Never overlay the picker: iOS expands opacity-0 file inputs past the drop zone,
+   so scroll and Share were opening the photo library. Open only via the drop button. */
 .ii1-create__file {
   position: absolute;
-  inset: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
   opacity: 0;
-  cursor: pointer;
+  pointer-events: none;
+  font-size: 0;
 }
 
 .ii1-create__file-name {
   margin: 0.45rem 0 0;
   font-size: 0.75rem;
   color: var(--ii1-muted);
+}
+
+.ii1-create__form {
+  touch-action: pan-y;
 }
 
 .ii1-create__fieldset {

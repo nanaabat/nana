@@ -79,13 +79,18 @@ export function MomentComposer({ visibility, projects, onPost }: MomentComposerP
           ref={fileRef}
           type="file"
           accept="image/*,video/*"
-          className="sr-only"
-          id={`moment-file-${visibility}`}
+          className="esi-feed__composer-file"
+          tabIndex={-1}
+          aria-hidden="true"
           onChange={(e) => handleFile(e.target.files?.[0] ?? null)}
         />
-        <label htmlFor={`moment-file-${visibility}`} className="esi-feed__composer-btn">
+        <button
+          type="button"
+          className="esi-feed__composer-btn"
+          onClick={() => fileRef.current?.click()}
+        >
           Photo / video
-        </label>
+        </button>
 
         {projects.length > 0 ? (
           <select

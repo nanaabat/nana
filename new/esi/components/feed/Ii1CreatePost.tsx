@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Ii1Aspect, Ii1MediaKind } from "@/lib/morpho/post-formats";
 
@@ -20,6 +20,7 @@ type StepDraft = { id: string; label: string };
 
 export function Ii1CreatePost() {
   const router = useRouter();
+  const fileRef = useRef<HTMLInputElement>(null);
   const [aspect, setAspect] = useState<Ii1Aspect>("portrait");
   const [kind, setKind] = useState<Ii1MediaKind>("image");
   const [caption, setCaption] = useState("");
@@ -49,6 +50,10 @@ export function Ii1CreatePost() {
       if (prev) URL.revokeObjectURL(prev);
       return url;
     });
+  }
+
+  function openLibrary() {
+    fileRef.current?.click();
   }
 
   function addStep() {
@@ -120,10 +125,18 @@ export function Ii1CreatePost() {
       <div className="ii1-create__grid">
         <div className="ii1-create__stage">
           <p className="ii1-create__label">Main · {aspectMeta.ratio}</p>
-          <label
+          <button
+            type="button"
             className={`ii1-create__drop ii1-create__drop--${aspect}`}
             style={{
               aspectRatio: aspect === "portrait" ? "4 / 5" : aspect === "story" ? "9 / 16" : "16 / 9",
+            }}
+            aria-label="Add media from library"
+            onClick={openLibrary}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              onFile(e.dataTransfer.files?.[0] ?? null);
             }}
           >
             {previewUrl ? (
@@ -137,13 +150,16 @@ export function Ii1CreatePost() {
                 </small>
               </span>
             )}
-            <input
-              type="file"
-              accept={kind === "video" ? "video/*" : kind === "pdf" ? "application/pdf" : "image/*"}
-              className="ii1-create__file"
-              onChange={(e) => onFile(e.target.files?.[0] ?? null)}
-            />
-          </label>
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept={kind === "video" ? "video/*" : kind === "pdf" ? "application/pdf" : "image/*"}
+            className="ii1-create__file"
+            tabIndex={-1}
+            aria-hidden="true"
+            onChange={(e) => onFile(e.target.files?.[0] ?? null)}
+          />
           {fileName ? <p className="ii1-create__file-name">{fileName}</p> : null}
         </div>
 
