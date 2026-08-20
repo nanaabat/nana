@@ -48,7 +48,7 @@ export type Ii1ProcessMatrixProps = {
   variant?: "card" | "immersive";
   /**
    * `single` (default): one face plus S filmstrip and T chips.
-   * `matrix`: main stage is the triptych; navigator is the S×T grid.
+   * `matrix`: main stage is the triptych; navigator is the S×T grid with a horizontal scrollbar.
    */
   look?: "single" | "matrix";
   /** Focal media (or stage). Navigator hugs it quietly. */
@@ -69,7 +69,7 @@ export type Ii1ProcessMatrixProps = {
 /**
  * Quiet XY navigator: no T/S names on chrome.
  * Single look: one face, T chips, S filmstrip.
- * Matrix look: triptych on the main stage, S×T grid in the strip. Press S to see every T.
+ * Matrix look: triptych on the main stage, S×T grid under it (scrollbar when S overflows).
  */
 export function Ii1ProcessMatrix({
   stamps,
@@ -235,8 +235,8 @@ export function Ii1ProcessMatrix({
                   <div
                     className="ii1-process__st-grid"
                     style={{
-                      gridTemplateColumns: `repeat(${stamps.length}, minmax(2.55rem, 1fr))`,
-                      gridTemplateRows: `repeat(${typeCount}, minmax(2.35rem, 2.6rem))`,
+                      gridTemplateColumns: `repeat(${stamps.length}, 2.75rem)`,
+                      gridTemplateRows: `repeat(${typeCount}, 2.45rem)`,
                     }}
                   >
                     {Array.from({ length: typeCount }, (_, t) =>
@@ -246,7 +246,7 @@ export function Ii1ProcessMatrix({
                         const cellOn = colOn && t === typeIndex;
                         return (
                           <button
-                            key={`${stamp.id}-t${t}`}
+                            key={`${stamp.id}-${t}`}
                             type="button"
                             role="gridcell"
                             className={`ii1-process__st-cell${colOn ? " is-col-on" : ""}${
@@ -265,8 +265,8 @@ export function Ii1ProcessMatrix({
                             }}
                             aria-label={
                               !cell && canAddProcess
-                                ? `Fill moment ${s + 1}, lane ${t + 1}`
-                                : `Moment ${s + 1}, lane ${t + 1}`
+                                ? `Fill lane ${t + 1}, moment ${padIndex(s)}`
+                                : `Lane ${t + 1}, moment ${padIndex(s)}`
                             }
                             aria-current={cellOn ? "true" : undefined}
                           >
@@ -277,22 +277,6 @@ export function Ii1ProcessMatrix({
                     )}
                   </div>
                 </div>
-                {canAddProcess && onAddType ? (
-                  <button
-                    type="button"
-                    className="ii1-process__axis-add ii1-process__axis-add--y"
-                    onClick={onAddType}
-                    disabled={continuingProcess || typeCount >= II1_PROCESS_MAX_TYPES}
-                    aria-label="Add"
-                    title={
-                      typeCount >= II1_PROCESS_MAX_TYPES
-                        ? `Max ${II1_PROCESS_MAX_TYPES}`
-                        : "Add"
-                    }
-                  >
-                    <span aria-hidden>+</span>
-                  </button>
-                ) : null}
               </div>
             ) : (
             <div
@@ -344,6 +328,23 @@ export function Ii1ProcessMatrix({
               })}
             </div>
             )}
+
+            {matrixLook && canAddProcess && onAddType ? (
+              <button
+                type="button"
+                className="ii1-process__axis-add ii1-process__axis-add--y"
+                onClick={onAddType}
+                disabled={continuingProcess || typeCount >= II1_PROCESS_MAX_TYPES}
+                aria-label="Add"
+                title={
+                  typeCount >= II1_PROCESS_MAX_TYPES
+                    ? `Max ${II1_PROCESS_MAX_TYPES}`
+                    : "Add"
+                }
+              >
+                <span aria-hidden>+</span>
+              </button>
+            ) : null}
 
             {canAddProcess && onAddStep ? (
               <button

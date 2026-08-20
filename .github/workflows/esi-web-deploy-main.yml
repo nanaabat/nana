@@ -125,6 +125,10 @@ jobs:
           ESI_MAIN_CRON_SECRET: ${{ secrets.ESI_MAIN_CRON_SECRET }}
           ESI_MAIN_ESI_ISSUE_FORM_SECRET: ${{ secrets.ESI_MAIN_ESI_ISSUE_FORM_SECRET }}
           ESI_MAIN_ESI_ISSUE_PROMPTS_ENABLED: ${{ secrets.ESI_MAIN_ESI_ISSUE_PROMPTS_ENABLED }}
+          ESI_II1_MEDIA_S3_BUCKET: esi-ii1-media-main
+          ESI_II1_MEDIA_S3_REGION: us-east-2
+          ESI_II1_MEDIA_AWS_ACCESS_KEY_ID: ${{ secrets.ESI_II1_MEDIA_AWS_ACCESS_KEY_ID }}
+          ESI_II1_MEDIA_AWS_SECRET_ACCESS_KEY: ${{ secrets.ESI_II1_MEDIA_AWS_SECRET_ACCESS_KEY }}
         run: node scripts/sync-esi-main-vercel-env.mjs
 
       - name: Deploy to Vercel (esi-main — beta preview only)

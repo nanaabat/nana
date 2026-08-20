@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getCurrentUser } from "@/lib/auth/session";
-import { ingestMomentMediaFile } from "@/lib/media/moment-media-ingest";
+import { readMomentMediaInput } from "@/lib/media/moment-media-from-form";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { notifyEngagementRecipient } from "@/lib/social/engagement-notify";
 import {
@@ -82,20 +82,32 @@ export async function POST(request: Request, context: RouteContext) {
       ? Math.max(0, Math.min(II1_PROCESS_MAX_STEPS - 1, stepIndexParsed))
       : undefined;
 
-    async function readProcessFile0(): Promise<{ mediaUrl: string; mediaKind: "photo" | "video" }> {
-      const stepFile = form.get("process_file_0");
-      if (!(stepFile instanceof File) || stepFile.size <= 0) {
-        throw Object.assign(new Error("Media is required"), { code: "file_required" as const });
-      }
+    async function readProcessMedia(index = 0): Promise<{ mediaUrl: string; mediaKind: "photo" | "video" }> {
       try {
-        const parsed = await ingestMomentMediaFile(stepFile, userId, id);
-        return { mediaUrl: parsed.mediaUrl, mediaKind: parsed.mediaKind };
+        const parsed = await readMomentMediaInput({
+          form,
+          fileKey: `process_file_${index}`,
+          refKey: `process_file_ref_${index}`,
+          kindKey: `process_file_kind_${index}`,
+          userId,
+          momentId: id,
+        });
+        if (!parsed) {
+          throw Object.assign(new Error("Media is required"), { code: "file_required" as const });
+        }
+        return parsed;
       } catch (err) {
+        const code = (err as { code?: string }).code;
+        if (code === "file_required" || code === "invalid_media_ref") throw err;
         throw Object.assign(
-          new Error(err instanceof Error ? err.message : "Media must be under 3 MB."),
+          new Error(err instanceof Error ? err.message : "Could not store media."),
           { code: "file_too_large" as const },
         );
       }
+    }
+
+    function mediaErrorCode(err: unknown): "file_too_large" | "file_required" {
+      return (err as { code?: string }).code === "file_too_large" ? "file_too_large" : "file_required";
     }
 
     if (axis === "cell") {
@@ -107,16 +119,34 @@ export async function POST(request: Request, context: RouteContext) {
       }
       let media: { mediaUrl: string; mediaKind: "photo" | "video" };
       try {
-        media = await readProcessFile0();
+        media = await readProcessMedia(0);
       } catch (err) {
-        const code =
-          (err as { code?: string }).code === "file_too_large" ? "file_too_large" : "file_required";
         return jsonError(request, 400, {
-          code,
+          code: mediaErrorCode(err),
           message: err instanceof Error ? err.message : "Media is required",
         });
       }
-      const processStamps = await fillMomentProcessCell({
+      const extras: Array<{ mediaUrl: string; mediaKind: "photo" | "video" }> = [];
+      try {
+        for (let i = 1; i < II1_PROCESS_MAX_STEPS; i++) {
+          const extra = await readMomentMediaInput({
+            form,
+            fileKey: `process_file_${i}`,
+            refKey: `process_file_ref_${i}`,
+            kindKey: `process_file_kind_${i}`,
+            userId,
+            momentId: id,
+          });
+          if (!extra) break;
+          extras.push(extra);
+        }
+      } catch (err) {
+        return jsonError(request, 400, {
+          code: mediaErrorCode(err),
+          message: err instanceof Error ? err.message : "Could not store media.",
+        });
+      }
+      let processStamps = await fillMomentProcessCell({
         momentId: id,
         ownerUserId: user.id,
         stepIndex,
@@ -125,6 +155,19 @@ export async function POST(request: Request, context: RouteContext) {
         mediaKind: media.mediaKind,
         label: "STEP",
       });
+      if (extras.length > 0) {
+        processStamps = await appendMomentProcessStamps({
+          momentId: id,
+          ownerUserId: user.id,
+          typeIndex,
+          drafts: extras.map((item) => ({
+            label: "STEP",
+            faceMediaUrl: item.mediaUrl,
+            faceMediaKind: item.mediaKind,
+            options: [],
+          })),
+        });
+      }
       scheduleProcessContinueNotify(id, user.id);
       return jsonOk(request, { processStamps, axis: "cell", stepIndex, typeIndex }, { status: 201 });
     }
@@ -151,13 +194,32 @@ export async function POST(request: Request, context: RouteContext) {
 
       let media: { mediaUrl: string; mediaKind: "photo" | "video" };
       try {
-        media = await readProcessFile0();
+        media = await readProcessMedia(0);
       } catch (err) {
-        const code =
-          (err as { code?: string }).code === "file_too_large" ? "file_too_large" : "file_required";
         return jsonError(request, 400, {
-          code,
+          code: mediaErrorCode(err),
           message: err instanceof Error ? err.message : "Media is required to add a type",
+        });
+      }
+
+      const extrasY: Array<{ mediaUrl: string; mediaKind: "photo" | "video" }> = [];
+      try {
+        for (let i = 1; i < II1_PROCESS_MAX_STEPS; i++) {
+          const extra = await readMomentMediaInput({
+            form,
+            fileKey: `process_file_${i}`,
+            refKey: `process_file_ref_${i}`,
+            kindKey: `process_file_kind_${i}`,
+            userId,
+            momentId: id,
+          });
+          if (!extra) break;
+          extrasY.push(extra);
+        }
+      } catch (err) {
+        return jsonError(request, 400, {
+          code: mediaErrorCode(err),
+          message: err instanceof Error ? err.message : "Could not store media.",
         });
       }
 
@@ -165,7 +227,7 @@ export async function POST(request: Request, context: RouteContext) {
       const stampId =
         typeof stampIdRaw === "string" && stampIdRaw.trim() ? stampIdRaw.trim() : undefined;
 
-      const processStamps = await appendMomentProcessType({
+      let processStamps = await appendMomentProcessType({
         momentId: id,
         ownerUserId: user.id,
         typeLabel,
@@ -174,6 +236,26 @@ export async function POST(request: Request, context: RouteContext) {
         stampId,
         stepIndex,
       });
+      if (extrasY.length > 0) {
+        const plantedType = Math.max(
+          1,
+          processStamps.reduce((max, s) => {
+            const hi = s.options.reduce((m, o) => Math.max(m, Number(o.sortOrder) || 0), 0);
+            return Math.max(max, hi);
+          }, 0),
+        );
+        processStamps = await appendMomentProcessStamps({
+          momentId: id,
+          ownerUserId: user.id,
+          typeIndex: plantedType,
+          drafts: extrasY.map((item) => ({
+            label: "STEP",
+            faceMediaUrl: item.mediaUrl,
+            faceMediaKind: item.mediaKind,
+            options: [],
+          })),
+        });
+      }
 
       scheduleProcessContinueNotify(id, user.id);
       return jsonOk(request, { processStamps, axis: "y" }, { status: 201 });
@@ -195,10 +277,26 @@ export async function POST(request: Request, context: RouteContext) {
     }
 
     if (rawDrafts.length === 0) {
-      return jsonError(request, 400, {
-        code: "step_required",
-        message: "At least one step with a label is required",
-      });
+      const file0 = form.get("process_file_0");
+      const ref0 = form.get("process_file_ref_0");
+      const hasFile = file0 instanceof File && file0.size > 0;
+      const hasRef = typeof ref0 === "string" && ref0.trim().length > 0;
+      if (!hasFile && !hasRef) {
+        return jsonError(request, 400, {
+          code: "step_required",
+          message: "At least one step with a label is required",
+        });
+      }
+      rawDrafts.push({ label: "STEP" });
+    }
+    while (rawDrafts.length < II1_PROCESS_MAX_STEPS) {
+      const i = rawDrafts.length;
+      const file = form.get(`process_file_${i}`);
+      const ref = form.get(`process_file_ref_${i}`);
+      const hasFile = file instanceof File && file.size > 0;
+      const hasRef = typeof ref === "string" && ref.trim().length > 0;
+      if (!hasFile && !hasRef) break;
+      rawDrafts.push({ label: "STEP" });
     }
 
     const enrichedDrafts: unknown[] = [];
@@ -206,18 +304,24 @@ export async function POST(request: Request, context: RouteContext) {
       const item = rawDrafts[i];
       const row: Record<string, unknown> =
         item && typeof item === "object" ? { ...(item as Record<string, unknown>) } : {};
-      const stepFile = form.get(`process_file_${i}`);
-      if (stepFile instanceof File && stepFile.size > 0) {
-        try {
-          const parsed = await ingestMomentMediaFile(stepFile, userId, id);
+      try {
+        const parsed = await readMomentMediaInput({
+          form,
+          fileKey: `process_file_${i}`,
+          refKey: `process_file_ref_${i}`,
+          kindKey: `process_file_kind_${i}`,
+          userId,
+          momentId: id,
+        });
+        if (parsed) {
           row.faceMediaUrl = parsed.mediaUrl;
           row.faceMediaKind = parsed.mediaKind;
-        } catch (err) {
-          return jsonError(request, 400, {
-            code: "file_too_large",
-            message: err instanceof Error ? err.message : "Media must be under 3 MB.",
-          });
         }
+      } catch (err) {
+        return jsonError(request, 400, {
+          code: "file_too_large",
+          message: err instanceof Error ? err.message : "Could not store media.",
+        });
       }
       enrichedDrafts.push(row);
     }

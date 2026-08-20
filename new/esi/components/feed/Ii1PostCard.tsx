@@ -16,8 +16,12 @@ import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
 import { ZipVaultModal } from "@/components/projects/ZipVaultModal";
 import { triptychCellsAtStep } from "@/lib/morpho/triptych-layout";
 import { onHardNavClick } from "@/lib/nav/hard-navigate";
-import { compressMomentMediaFile } from "@/lib/media/camera-still";
-import { MAX_MOMENT_MEDIA_BYTES } from "@/lib/media/form-file-data-url";
+import {
+  formatIi1ProcessMediaHint,
+  II1_PROCESS_MEDIA_ACCEPT,
+  validateIi1LaneMediaBatch,
+} from "@/lib/media/ii1-process-media";
+import { uploadIi1ProcessMedia } from "@/lib/media/ii1-s3-upload-client";
 import { processStampsToIi1 } from "@/lib/morpho/moment-to-ii1";
 import {
   II1_ASPECT_RATIO,
@@ -613,26 +617,40 @@ export function Ii1PostCard({
     else beginProcessCamera(axis, source === "photo" ? "photo" : "video", cell);
   }
 
-  async function onProcessFilePicked(picked: File | null) {
-    if (!picked || isDemo) return;
+  async function onProcessFilePicked(picked: FileList | File | null) {
+    const files = picked instanceof File ? [picked] : Array.from(picked ?? []);
+    if (files.length === 0 || isDemo) return;
     const axis = processAppendAxisRef.current;
     const fillTarget = fillTargetRef.current;
     setProcessError(null);
+    const alreadyOnLane =
+      axis === "y" ? 0 : filledStepIndicesOnType(stamps, fillTarget?.type ?? safeType).length;
+    const batch = validateIi1LaneMediaBatch(
+      files.map((f) => ({ contentType: f.type, byteSize: f.size })),
+      alreadyOnLane,
+    );
+    if (!batch.ok) {
+      setProcessError(batch.message);
+      if (processFileRef.current) processFileRef.current.value = "";
+      return;
+    }
     setContinuingProcess(true);
     try {
-      let file = picked;
-      if (file.type.startsWith("image/")) {
-        file = await compressMomentMediaFile(file);
-      }
-      if (file.size > MAX_MOMENT_MEDIA_BYTES) {
-        setProcessError(
-          `Media must be under ${Math.round(MAX_MOMENT_MEDIA_BYTES / (1024 * 1024))} MB. Try a smaller photo or shorter clip.`,
-        );
-        return;
-      }
       const form = new FormData();
       form.set("axis", axis);
-      form.set("process_file_0", file);
+
+      const uploaded = [];
+      for (const file of files) {
+        uploaded.push(await uploadIi1ProcessMedia(file, commentTargetId));
+      }
+      uploaded.forEach((item, i) => {
+        if (item.mode === "ref") {
+          form.set(`process_file_ref_${i}`, item.mediaRef);
+          form.set(`process_file_kind_${i}`, item.mediaKind);
+        } else {
+          form.set(`process_file_${i}`, item.file);
+        }
+      });
 
       if (axis === "cell" && fillTarget) {
         form.set("stepIndex", String(fillTarget.step));
@@ -652,8 +670,10 @@ export function Ii1PostCard({
           form.set("stampId", stampId);
         }
       } else {
-        const label = stamps.length === 0 ? "UPDATE" : `STEP ${stamps.length + 1}`;
-        form.set("process", JSON.stringify([{ label }]));
+        const process = uploaded.map((_, i) => ({
+          label: stamps.length === 0 && i === 0 ? "UPDATE" : "STEP",
+        }));
+        form.set("process", JSON.stringify(process));
         form.set("typeIndex", String(safeType));
       }
 
@@ -1220,9 +1240,10 @@ export function Ii1PostCard({
           <input
             ref={processFileRef}
             type="file"
-            accept="image/*,video/*"
+            accept={II1_PROCESS_MEDIA_ACCEPT}
+            multiple
             className="ii1-process-continue__file"
-            onChange={(e) => void onProcessFilePicked(e.target.files?.[0] ?? null)}
+            onChange={(e) => void onProcessFilePicked(e.target.files)}
           />
           {processError ? <p className="ii1-process-continue__error">{processError}</p> : null}
         </div>
@@ -1244,6 +1265,7 @@ export function Ii1PostCard({
                   ? "Fill this cell"
                   : "Add a moment"}
             </p>
+            <p className="ii1-add-chooser__hint">{formatIi1ProcessMediaHint()}</p>
             <div className="ii1-add-chooser__row">
               <button type="button" className="ii1-process-continue__btn" onClick={() => confirmAddChooser("library")}>
                 Library

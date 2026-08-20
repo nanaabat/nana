@@ -2,11 +2,17 @@ import { jsonError } from "@/lib/api/http-error";
 import { getCurrentUser } from "@/lib/auth/session";
 import { filterMomentsForViewer } from "@/lib/db/profiles";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import {
+  decodeIi1S3MediaRef,
+  ii1MediaS3Configured,
+  isIi1S3MediaRef,
+  signedIi1S3MediaGetUrl,
+} from "@/lib/media/ii1-s3-media";
 import { decodeMomentMediaRef } from "@/lib/media/moment-media-ref";
 
 const BUCKET = "moment-media";
 
-/** Redirect to a short-lived signed URL for moment-media bucket objects. */
+/** Redirect to a short-lived signed URL for Supabase moment-media or II.I S3 objects. */
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const path = url.searchParams.get("path")?.trim();
@@ -14,7 +20,10 @@ export async function GET(request: Request) {
     return jsonError(request, 400, { code: "invalid_path", message: "Invalid media path" });
   }
 
-  const storagePath = decodeMomentMediaRef(path.startsWith("mm:") ? path : `mm:${path}`);
+  const s3Ref = isIi1S3MediaRef(path);
+  const storagePath = s3Ref
+    ? decodeIi1S3MediaRef(path)
+    : decodeMomentMediaRef(path.startsWith("mm:") ? path : `mm:${path}`);
   const parts = storagePath.split("/");
   if (parts.length < 3) {
     return jsonError(request, 400, { code: "invalid_path", message: "Invalid media path" });
@@ -69,6 +78,18 @@ export async function GET(request: Request) {
       }
     } else if (visibility !== "public") {
       return jsonError(request, 401, { code: "unauthorized", message: "Sign in to view" });
+    }
+  }
+
+  if (s3Ref) {
+    if (!ii1MediaS3Configured()) {
+      return jsonError(request, 503, { code: "storage_unavailable", message: "Storage unavailable" });
+    }
+    try {
+      const signedUrl = await signedIi1S3MediaGetUrl(storagePath);
+      return Response.redirect(signedUrl, 302);
+    } catch {
+      return jsonError(request, 404, { code: "not_found", message: "Media not found" });
     }
   }
 
