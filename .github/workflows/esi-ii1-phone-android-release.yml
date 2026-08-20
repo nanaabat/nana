@@ -3,6 +3,11 @@
 name: II.I Phone Android
 
 on:
+  push:
+    branches: ["staging"]
+    paths:
+      - "new/esi/new/phone/**"
+      - ".github/workflows/esi-ii1-phone-android-release.yml"
   workflow_dispatch:
     inputs:
       origin:
