@@ -1211,10 +1211,10 @@ export function Ii1PostCard({
       {post.projectId && !post.id.startsWith("ii1-demo-") ? (
         <p className="ii1-post__cad">
           <Link
-            href={`/projects/${encodeURIComponent(post.projectId)}#chronicle`}
+            href={`/echo/seals?vault_id=${encodeURIComponent(post.projectId)}`}
             className="ii1-post__cad-link"
           >
-            CAD attached
+            CAD seals
           </Link>
           {post.projectTitle ? ` · ${post.projectTitle}` : ""}
         </p>

@@ -2,6 +2,11 @@
 
 import { apiErrorMessage, readJsonResponse } from "@/lib/api/read-json-response";
 import { validateIi1ProcessFile } from "@/lib/media/ii1-process-media";
+import {
+  asIi1S3MediaRef,
+  isPlausibleIi1MediaObjectKey,
+  normalizeIi1MediaObjectKey,
+} from "@/lib/media/ii1-s3-media-ref";
 
 export type Ii1UploadedMediaRef = {
   mode: "ref";
@@ -28,37 +33,37 @@ type PresignOk = {
   data?: PresignOk;
 };
 
-function asS3MediaRef(raw: string): string {
-  let value = raw.trim();
-  if (!value) return "";
-  try {
-    value = decodeURIComponent(value);
-  } catch {
-    /* keep */
+function firstString(...values: unknown[]): string {
+  for (const value of values) {
+    if (typeof value !== "string") continue;
+    const trimmed = value.trim();
+    if (trimmed && trimmed !== "[object Object]") return trimmed;
   }
-  if (value.startsWith("s3m:") || value.startsWith("mm:")) return value;
-  if (value.includes("/")) return `s3m:${value.replace(/^\/+/, "")}`;
-  return value;
+  return "";
 }
 
 function mediaRefFromPresign(data: PresignOk & Record<string, unknown>): string {
-  const nested = data.data && typeof data.data === "object" ? data.data : null;
-  const raw =
-    data.mediaRef ??
-    data.media_ref ??
-    nested?.mediaRef ??
-    nested?.media_ref ??
-    data.objectKey ??
-    data.object_key ??
-    nested?.objectKey ??
-    nested?.object_key ??
-    "";
-  return asS3MediaRef(String(raw));
+  const nested =
+    data.data && typeof data.data === "object" && !Array.isArray(data.data) ? data.data : null;
+  const raw = firstString(
+    data.mediaRef,
+    data.media_ref,
+    nested?.mediaRef,
+    nested?.media_ref,
+    data.objectKey,
+    data.object_key,
+    nested?.objectKey,
+    nested?.object_key,
+  );
+  const ref = asIi1S3MediaRef(raw);
+  const key = normalizeIi1MediaObjectKey(ref);
+  return isPlausibleIi1MediaObjectKey(key) ? ref : "";
 }
 
 function signedUrlFromPresign(data: PresignOk & Record<string, unknown>): string {
-  const nested = data.data && typeof data.data === "object" ? data.data : null;
-  return String(data.signedUrl ?? data.signed_url ?? nested?.signedUrl ?? nested?.signed_url ?? "");
+  const nested =
+    data.data && typeof data.data === "object" && !Array.isArray(data.data) ? data.data : null;
+  return firstString(data.signedUrl, data.signed_url, nested?.signedUrl, nested?.signed_url);
 }
 
 function mediaKindFromFile(file: File): "photo" | "video" {
