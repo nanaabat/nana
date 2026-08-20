@@ -236,6 +236,7 @@ export function Ii1PostCard({
 }: Props) {
   const stamps = useMemo(() => clampProcessStamps(post.process), [post.process]);
   const typeCount = processTypeCount(stamps);
+  const declaredLanes = Math.max(typeCount, post.laneAssignments?.length ?? 0);
   const [stepIndex, setStepIndex] = useState(() => latestFilledStepOnType(stamps, 0));
   const [typeIndex, setTypeIndex] = useState(0);
   const [liked, setLiked] = useState(Boolean(likedProp));
@@ -337,7 +338,7 @@ export function Ii1PostCard({
   const matrixVisible = showProcessMatrix(stamps);
   const activeType = Math.max(0, Math.min(Math.max(typeCount, 1) - 1, typeIndex));
   const isLaneTriptych = post.collabMode === "lane_triptych";
-  const canMatrixLook = isLaneTriptych || typeCount >= 2;
+  const canMatrixLook = isLaneTriptych || declaredLanes >= 2;
   const showMatrixLook = canMatrixLook && feedLook === "triptych";
   const cursor = resolveProcessCursor(stamps, stepIndex, activeType);
   const safeStep = showMatrixLook
@@ -386,8 +387,8 @@ export function Ii1PostCard({
   const showAuthorFollow = shouldShowAuthor && Boolean(handle) && !isOwnAuthor;
   const showMatrix = matrixVisible || (showAddChrome && hasProcess);
   const triptychCells = useMemo(
-    () => (showMatrixLook ? triptychCellsAtStep(stamps, safeStep, typeCount) : []),
-    [showMatrixLook, stamps, safeStep, typeCount],
+    () => (showMatrixLook ? triptychCellsAtStep(stamps, safeStep, declaredLanes) : []),
+    [showMatrixLook, stamps, safeStep, declaredLanes],
   );
   const commentTargetId = post.repostOf?.targetId ?? post.likedOf?.targetId ?? post.id;
   const commentsEnabled = !commentTargetId.startsWith("ii1-demo-");
@@ -395,7 +396,6 @@ export function Ii1PostCard({
   async function setLook(next: "single" | "triptych") {
     setFeedLook(next);
     setPlaying(false);
-    if (next === "single") setTypeIndex(0);
     if (!isOwnAuthor || isDemo) return;
     try {
       await fetch(`/api/moments/${encodeURIComponent(post.id)}`, {
@@ -1003,6 +1003,7 @@ export function Ii1PostCard({
           continuingProcess={continuingProcess}
           variant="card"
           look={showMatrixLook ? "matrix" : "single"}
+          laneCount={declaredLanes}
           onSelectStep={selectStep}
           onSelectType={selectType}
           onSelectCell={selectCell}
@@ -1029,6 +1030,7 @@ export function Ii1PostCard({
               {showMatrixLook ? (
                 <Ii1TriptychStage
                   cells={triptychCells}
+                  aspect={post.aspect}
                   lanes={post.laneAssignments}
                   activeLane={safeType}
                   onSelectLane={selectType}

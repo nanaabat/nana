@@ -51,6 +51,11 @@ export type Ii1ProcessMatrixProps = {
    * `matrix`: main stage is the triptych; navigator is the S×T grid with a horizontal scrollbar.
    */
   look?: "single" | "matrix";
+  /**
+   * Declared T count, including empty lanes. Create and collab keep holes in the strip
+   * even when some faces are still unfilled.
+   */
+  laneCount?: number;
   /** Focal media (or stage). Navigator hugs it quietly. */
   children?: ReactNode;
   onSelectStep: (index: number) => void;
@@ -80,6 +85,7 @@ export function Ii1ProcessMatrix({
   continuingProcess = false,
   variant = "card",
   look = "single",
+  laneCount,
   children,
   onSelectStep,
   onSelectType,
@@ -92,7 +98,7 @@ export function Ii1ProcessMatrix({
   onFillEmptyCell,
 }: Ii1ProcessMatrixProps) {
   const xStackRef = useRef<HTMLDivElement | null>(null);
-  const typeCount = Math.max(1, processTypeCount(stamps));
+  const typeCount = Math.max(1, laneCount ?? processTypeCount(stamps));
   const filledOnType = filledStepIndicesOnType(stamps, typeIndex);
   const matrixLook = look === "matrix";
   const showY = stamps.length > 0 && !matrixLook;

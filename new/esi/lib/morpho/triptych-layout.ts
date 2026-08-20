@@ -1,7 +1,29 @@
-import { cellAt, processTypeCount, type Ii1MediaStep, type Ii1ProcessStamp } from "@/lib/morpho/post-formats";
+import {
+  cellAt,
+  processTypeCount,
+  type Ii1Aspect,
+  type Ii1MediaStep,
+  type Ii1ProcessStamp,
+} from "@/lib/morpho/post-formats";
 
 /** How many filled faces at this S: one fills the frame, two split it, three tile it. */
 export type TriptychLayout = "one" | "two" | "three";
+
+/**
+ * How those faces sit in the chosen post frame.
+ * Tall frames (portrait / story) stack landscape bands.
+ * Wide frames (landscape) split portrait columns.
+ */
+export type TriptychAxis = "split" | "stack";
+
+export type TriptychClass =
+  | "one"
+  | "two"
+  | "three"
+  | "two-split"
+  | "two-stack"
+  | "three-split"
+  | "three-stack";
 
 /** All T cells at one S. Main stage skips empties; the matrix keeps holes. */
 export function triptychCellsAtStep(
@@ -29,4 +51,15 @@ export function pickTriptychLayout(filledCount: number): TriptychLayout {
   if (filledCount <= 1) return "one";
   if (filledCount === 2) return "two";
   return "three";
+}
+
+export function triptychAxisForAspect(aspect: Ii1Aspect): TriptychAxis {
+  return aspect === "landscape" ? "split" : "stack";
+}
+
+/** CSS modifier: one full pane, or 2/3 tiled on the axis that fits the post aspect. */
+export function pickTriptychClass(filledCount: number, aspect: Ii1Aspect): TriptychClass {
+  const layout = pickTriptychLayout(filledCount);
+  if (layout === "one") return "one";
+  return `${layout}-${triptychAxisForAspect(aspect)}`;
 }
