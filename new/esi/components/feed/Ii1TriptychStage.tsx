@@ -2,12 +2,19 @@
 
 import { useMemo } from "react";
 import type { Ii1MediaStep } from "@/lib/morpho/post-formats";
-import type { LaneAssignment } from "@/lib/db/moment-lane-collab";
 import { filledTriptychPanes, pickTriptychLayout } from "@/lib/morpho/triptych-layout";
+
+type LaneFace = {
+  typeIndex: number;
+  userId: string;
+  handle?: string;
+  displayName?: string;
+  avatarUrl?: string;
+};
 
 type Props = {
   cells: Array<Ii1MediaStep | null>;
-  lanes?: LaneAssignment[];
+  lanes?: LaneFace[];
   activeLane?: number | null;
   onSelectLane?: (typeIndex: number) => void;
 };

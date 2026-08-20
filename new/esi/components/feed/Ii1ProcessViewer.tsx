@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { onHardNavClick } from "@/lib/nav/hard-navigate";
 import {
   Ii1CommentIcon,
