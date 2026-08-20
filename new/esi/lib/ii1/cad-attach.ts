@@ -94,13 +94,13 @@ export async function bindIi1CadVault(input: {
       "CAD attached from an II.I process post. Photos stay on the feed. Geometry stays on this vault.",
     visibility: "public",
   });
-  if ("limitReached" in created && created.limitReached) {
-    return {
-      ok: false,
-      status: 403,
-      code: "vault_limit",
-      message: "Vault limit reached. Attach an existing vault or upgrade.",
-    };
+  if ("project" in created) {
+    return { ok: true, projectId: created.project.id };
   }
-  return { ok: true, projectId: created.project.id };
+  return {
+    ok: false,
+    status: 403,
+    code: "vault_limit",
+    message: "Vault limit reached. Attach an existing vault or upgrade.",
+  };
 }
