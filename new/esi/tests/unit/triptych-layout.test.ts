@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   filledTriptychPanes,
+  pickTriptychClass,
   pickTriptychLayout,
+  triptychAxisForAspect,
   triptychCellsAtStep,
 } from "@/lib/morpho/triptych-layout";
 import type { Ii1ProcessStamp } from "@/lib/morpho/post-formats";
@@ -36,5 +38,41 @@ describe("triptych layout", () => {
     expect(pickTriptychLayout(2)).toBe("two");
     expect(pickTriptychLayout(3)).toBe("three");
     expect(pickTriptychLayout(0)).toBe("one");
+  });
+
+  it("tiles only filled faces, so 1 or 2 of 3 still fit the chosen frame", () => {
+    const sparse: Ii1ProcessStamp[] = [
+      {
+        id: "s0",
+        face: { id: "a", url: "/a.png", mediaKind: "image" },
+        options: [
+          { id: "a", url: "/a.png", mediaKind: "image" },
+          { id: "b", url: "", mediaKind: "image" },
+          { id: "c", url: "/c.png", mediaKind: "image" },
+        ],
+      },
+    ];
+    const cells = triptychCellsAtStep(sparse, 0, 3);
+    expect(cells).toEqual([
+      expect.objectContaining({ url: "/a.png" }),
+      null,
+      expect.objectContaining({ url: "/c.png" }),
+    ]);
+    const filled = filledTriptychPanes(cells);
+    expect(filled.map((p) => p.typeIndex)).toEqual([0, 2]);
+    expect(pickTriptychClass(filled.length, "portrait")).toBe("two-stack");
+    expect(pickTriptychClass(1, "landscape")).toBe("one");
+  });
+
+  it("stacks landscape bands in portrait and story, splits portrait columns in landscape", () => {
+    expect(triptychAxisForAspect("portrait")).toBe("stack");
+    expect(triptychAxisForAspect("story")).toBe("stack");
+    expect(triptychAxisForAspect("landscape")).toBe("split");
+    expect(pickTriptychClass(1, "portrait")).toBe("one");
+    expect(pickTriptychClass(2, "portrait")).toBe("two-stack");
+    expect(pickTriptychClass(3, "portrait")).toBe("three-stack");
+    expect(pickTriptychClass(2, "landscape")).toBe("two-split");
+    expect(pickTriptychClass(3, "landscape")).toBe("three-split");
+    expect(pickTriptychClass(3, "story")).toBe("three-stack");
   });
 });

@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
-import type { Ii1MediaStep } from "@/lib/morpho/post-formats";
-import { filledTriptychPanes, pickTriptychLayout } from "@/lib/morpho/triptych-layout";
+import type { Ii1Aspect, Ii1MediaStep } from "@/lib/morpho/post-formats";
+import { filledTriptychPanes, pickTriptychClass } from "@/lib/morpho/triptych-layout";
 
 type LaneFace = {
   typeIndex: number;
@@ -14,6 +14,7 @@ type LaneFace = {
 
 type Props = {
   cells: Array<Ii1MediaStep | null>;
+  aspect?: Ii1Aspect;
   lanes?: LaneFace[];
   activeLane?: number | null;
   onSelectLane?: (typeIndex: number) => void;
@@ -38,9 +39,15 @@ function TriptychMedia({ cell }: { cell: Ii1MediaStep }) {
   );
 }
 
-export function Ii1TriptychStage({ cells, lanes, activeLane, onSelectLane }: Props) {
+export function Ii1TriptychStage({
+  cells,
+  aspect = "portrait",
+  lanes,
+  activeLane,
+  onSelectLane,
+}: Props) {
   const panes = useMemo(() => filledTriptychPanes(cells), [cells]);
-  const layout = pickTriptychLayout(panes.length);
+  const layout = pickTriptychClass(panes.length, aspect);
 
   if (panes.length === 0) return null;
 
@@ -50,6 +57,7 @@ export function Ii1TriptychStage({ cells, lanes, activeLane, onSelectLane }: Pro
       role="group"
       aria-label="Process triptych"
       data-count={panes.length}
+      data-aspect={aspect}
     >
       {panes.map((pane) => {
         const lane = lanes?.find((l) => l.typeIndex === pane.typeIndex);

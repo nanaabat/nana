@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Ii1CameraCapture, type Ii1CameraMode } from "@/components/feed/Ii1CameraCapture";
+import { Ii1ProcessMatrix } from "@/components/feed/Ii1ProcessMatrix";
 import { Ii1TagPeopleField, type TagDraft } from "@/components/feed/Ii1TagPeopleField";
+import { Ii1TriptychStage } from "@/components/feed/Ii1TriptychStage";
 import {
   assignIi1LaneSlots,
   formatIi1ProcessMediaHint,
@@ -15,9 +17,12 @@ import { uploadIi1ProcessMedia } from "@/lib/media/ii1-s3-upload-client";
 import {
   II1_PROCESS_MAX_STEPS,
   II1_PROCESS_MAX_TYPES,
+  nextFilledStepOnType,
   type Ii1Aspect,
+  type Ii1MediaStep,
+  type Ii1ProcessStamp,
 } from "@/lib/morpho/post-formats";
-import { pickTriptychLayout } from "@/lib/morpho/triptych-layout";
+import { triptychCellsAtStep } from "@/lib/morpho/triptych-layout";
 
 type CellKey = `${number}-${number}`;
 
@@ -28,6 +33,30 @@ type CellMedia = {
 
 function cellKey(typeIndex: number, stepIndex: number): CellKey {
   return `${typeIndex}-${stepIndex}`;
+}
+
+function composeStamps(
+  cells: Partial<Record<CellKey, CellMedia>>,
+  stepCount: number,
+  typeCount: number,
+): Ii1ProcessStamp[] {
+  const steps = Math.max(1, stepCount);
+  const types = Math.max(1, typeCount);
+  return Array.from({ length: steps }, (_, s) => {
+    const options: Ii1MediaStep[] = Array.from({ length: types }, (_, t) => {
+      const media = cells[cellKey(t, s)];
+      if (!media) {
+        return { id: `${t}-${s}`, url: "", mediaKind: "image" };
+      }
+      return {
+        id: cellKey(t, s),
+        url: media.previewUrl,
+        mediaKind: media.file.type.startsWith("video/") ? "video" : "image",
+      };
+    });
+    const face = options.find((opt) => opt.url) ?? options[0]!;
+    return { id: `s-${s}`, face, options };
+  });
 }
 
 export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string | null }) {
@@ -53,14 +82,23 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
   const [inviteLane, setInviteLane] = useState<1 | 2>(1);
   const [composeStep, setComposeStep] = useState<"media" | "caption">("media");
   const [playing, setPlaying] = useState(false);
+  const [feedLook, setFeedLook] = useState<"single" | "triptych">("single");
   const swipeOrigin = useRef<{ x: number; y: number } | null>(null);
   const swipedRef = useRef(false);
 
   const activeKey = cellKey(activeType, activeStep);
   const activeCell = cells[activeKey];
   const filledCount = useMemo(() => Object.keys(cells).length, [cells]);
-  const showTriptych = typeCount >= 2;
-  const feedLayout = showTriptych ? "triptych" : "single";
+  const canMatrixLook = typeCount >= 2;
+  const showMatrixLook = canMatrixLook && feedLook === "triptych";
+  const stamps = useMemo(
+    () => composeStamps(cells, stepCount, typeCount),
+    [cells, stepCount, typeCount],
+  );
+  const triptychCells = useMemo(
+    () => (showMatrixLook ? triptychCellsAtStep(stamps, activeStep, typeCount) : []),
+    [showMatrixLook, stamps, activeStep, typeCount],
+  );
   const filledCells = useMemo(() => {
     const list: Array<{ key: CellKey; typeIndex: number; stepIndex: number; media: CellMedia }> =
       [];
@@ -86,15 +124,26 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
 
   useEffect(() => {
     if (!playing) return;
-    if (stepCount < 2) {
+    if (showMatrixLook) {
+      if (stepCount < 2) {
+        setPlaying(false);
+        return;
+      }
+      const id = window.setInterval(() => {
+        setActiveStep((s) => (s + 1) % stepCount);
+      }, 900);
+      return () => window.clearInterval(id);
+    }
+    const filled = filledStepsOnLane(activeType);
+    if (filled.length < 2) {
       setPlaying(false);
       return;
     }
     const id = window.setInterval(() => {
-      setActiveStep((s) => (s + 1) % stepCount);
+      setActiveStep((s) => nextFilledStepOnType(stamps, activeType, s, 1, true) ?? s);
     }, 900);
     return () => window.clearInterval(id);
-  }, [playing, stepCount]);
+  }, [playing, showMatrixLook, stepCount, activeType, stamps]);
 
   function filledStepsOnLane(typeIndex: number, map = cells): number[] {
     const filled: number[] = [];
@@ -269,6 +318,15 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
     if (next + 1 >= II1_PROCESS_MAX_TYPES) setInviteMode("remake");
   }
 
+  function nudgeType(direction: 1 | -1) {
+    setActiveType((t) => Math.max(0, Math.min(typeCount - 1, t + direction)));
+  }
+
+  function toggleLook() {
+    setPlaying(false);
+    setFeedLook((prev) => (prev === "triptych" ? "single" : "triptych"));
+  }
+
   function goToStep(index: number) {
     setPlaying(false);
     setActiveStep(Math.max(0, Math.min(stepCount - 1, index)));
@@ -362,7 +420,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
       form.set("caption", text);
       form.set("visibility", "public");
       form.set("kind", "media");
-      if (typeCount >= 2) form.set("feedLayout", feedLayout);
+      if (typeCount >= 2) form.set("feedLayout", feedLook);
 
       const maxStep = Math.max(
         0,
@@ -494,8 +552,6 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
 
   const stageRatio =
     aspect === "portrait" ? "4 / 5" : aspect === "story" ? "9 / 16" : "16 / 9";
-  const triptychLayout = pickTriptychLayout(typeCount);
-  const canPlay = stepCount > 1;
   const onCaption = composeStep === "caption";
 
   return (
@@ -508,7 +564,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
         <p className="ii1-create__lede">
           {onCaption
             ? "This is how the post plays on the feed. Scrub the lane, then write a caption and share."
-            : "Pick from Library like Instagram. Review one moment at a time. Swipe or play to scrub the lane. Extra lanes become the triptych."}
+            : "Pick from Library like Instagram. Review one moment at a time. With extra lanes, 1 stays a single face and 3 tiles only the lanes that have media."}
         </p>
       </header>
 
@@ -554,39 +610,47 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
         ) : null}
 
         <div className="ii1-create__board" aria-label="Process preview">
-          <aside className="ii1-create__t-rail" aria-label="Lanes">
-            {Array.from({ length: typeCount }, (_, t) => (
-              <button
-                key={`lane-${t}`}
-                type="button"
-                className={`ii1-create__t-dot${t === activeType ? " is-active" : ""}`}
-                aria-label={`Lane ${t + 1}`}
-                aria-current={t === activeType ? "true" : undefined}
-                onClick={() => setActiveType(t)}
-              />
-            ))}
-            {!onCaption ? (
+          {canMatrixLook ? (
             <button
               type="button"
-              className="ii1-create__axis-add"
-              onClick={addType}
-              disabled={typeCount >= II1_PROCESS_MAX_TYPES}
-              aria-label="Add lane"
-              title={
-                typeCount >= II1_PROCESS_MAX_TYPES
-                  ? `Max ${II1_PROCESS_MAX_TYPES} lanes`
-                  : "Add a lane. That is when the feed becomes a triptych."
-              }
+              className="ii1-post__look ii1-create__look"
+              aria-pressed={showMatrixLook}
+              aria-label={showMatrixLook ? "Show single" : "Show matrix"}
+              title={showMatrixLook ? "Show single" : "Show matrix"}
+              onClick={toggleLook}
             >
-              +
+              {showMatrixLook ? "3" : "1"}
             </button>
-            ) : null}
-          </aside>
-
-          <div className="ii1-create__stage-wrap">
+          ) : null}
+          <Ii1ProcessMatrix
+            stamps={stamps}
+            stepIndex={activeStep}
+            typeIndex={activeType}
+            playing={playing}
+            canAddProcess={!onCaption}
+            look={showMatrixLook ? "matrix" : "single"}
+            laneCount={typeCount}
+            onSelectStep={goToStep}
+            onSelectType={setActiveType}
+            onSelectCell={(step, type) => {
+              setPlaying(false);
+              setActiveStep(step);
+              setActiveType(type);
+            }}
+            onNudgeStep={nudgeStep}
+            onNudgeType={nudgeType}
+            onTogglePlay={() => setPlaying((p) => !p)}
+            onAddStep={!onCaption ? addStep : undefined}
+            onAddType={!onCaption ? addType : undefined}
+            onFillEmptyCell={
+              !onCaption
+                ? (step, type) => pickEmptyCell(type, step)
+                : undefined
+            }
+          >
             <div
               className={`ii1-create__stage-card ii1-create__stage-card--${aspect}${
-                showTriptych ? " is-triptych" : ""
+                showMatrixLook ? " is-triptych" : ""
               }`}
               style={{ aspectRatio: stageRatio }}
               onPointerDown={(e) => {
@@ -598,41 +662,33 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
                 swipeOrigin.current = null;
               }}
             >
-              {showTriptych ? (
-                <div
-                  className={`ii1-triptych ii1-triptych--${triptychLayout} ii1-create__triptych`}
-                  role="group"
-                  aria-label="Lanes at this moment"
-                >
-                  {Array.from({ length: typeCount }, (_, t) => {
-                    const media = cells[cellKey(t, activeStep)];
-                    const on = t === activeType;
-                    return (
-                      <button
-                        key={`t-${t}`}
-                        type="button"
-                        className={`ii1-triptych__pane${on ? " is-active" : ""}${
-                          media ? "" : " is-empty"
-                        }`}
-                        onClick={() => {
-                          if (consumeSwipe()) return;
-                          setActiveType(t);
-                          if (!media && !onCaption) pickEmptyCell(t, activeStep);
-                        }}
-                        aria-label={
-                          media
-                            ? `Lane ${t + 1}, moment ${activeStep + 1}`
-                            : `Add media · lane ${t + 1}, moment ${activeStep + 1}`
-                        }
-                      >
-                        {media ? (
-                          renderCellMedia(media, "ii1-triptych__media")
-                        ) : (
-                          <span className="ii1-create__collage-empty">+</span>
-                        )}
-                      </button>
-                    );
-                  })}
+              {showMatrixLook ? (
+                <div className="ii1-create__triptych">
+                  {triptychCells.some((cell) => cell?.url) ? (
+                    <Ii1TriptychStage
+                      cells={triptychCells}
+                      aspect={aspect}
+                      activeLane={activeType}
+                      onSelectLane={(t) => {
+                        if (consumeSwipe()) return;
+                        setActiveType(t);
+                      }}
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      className="ii1-create__focal ii1-create__focal--empty"
+                      onClick={() => {
+                        if (consumeSwipe()) return;
+                        pickForActive();
+                      }}
+                    >
+                      <span className="ii1-create__focal-copy">
+                        Fill this moment
+                        <small>Only lanes with media tile here. Empty cells stay in the strip.</small>
+                      </span>
+                    </button>
+                  )}
                 </div>
               ) : activeCell ? (
                 <div className="ii1-create__focal" aria-label="Current moment">
@@ -654,77 +710,17 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
                 </button>
               )}
             </div>
-
-            <div className="ii1-create__s-bar">
-              <p className="ii1-create__meta" aria-live="polite">
-                {activeStep + 1}
-                <span>/</span>
-                {stepCount}
-              </p>
-              <div className="ii1-create__s-row">
-                {canPlay ? (
-                  <button
-                    type="button"
-                    className="ii1-process__play ii1-create__play"
-                    aria-pressed={playing}
-                    aria-label={playing ? "Pause" : "Play"}
-                    title={playing ? "Pause" : "Play"}
-                    onClick={() => setPlaying((p) => !p)}
-                  >
-                    <span aria-hidden>{playing ? "❚❚" : "▶"}</span>
-                  </button>
-                ) : null}
-                <div className="ii1-create__s-stack" role="list" aria-label="Moments">
-                  {Array.from({ length: stepCount }, (_, s) => {
-                    const media = cells[cellKey(activeType, s)];
-                    const on = s === activeStep;
-                    return (
-                      <button
-                        key={`s-${s}`}
-                        type="button"
-                        role="listitem"
-                        className={`ii1-create__s-cell${on ? " is-active" : ""}${
-                          media ? "" : " is-empty"
-                        }`}
-                        onClick={() => {
-                          goToStep(s);
-                          if (!media) pickEmptyCell(activeType, s);
-                        }}
-                        aria-label={media ? `Moment ${s + 1}` : `Fill moment ${s + 1}`}
-                        aria-current={on ? "true" : undefined}
-                      >
-                        {media ? renderCellMedia(media, "ii1-create__s-thumb") : null}
-                      </button>
-                    );
-                  })}
-                </div>
-            {!onCaption ? (
-            <button
-              type="button"
-              className="ii1-create__axis-add ii1-create__axis-add--s"
-              onClick={addStep}
-              disabled={filledStepsOnLane(activeType).length >= II1_PROCESS_MAX_STEPS}
-              aria-label="Add next moment"
-              title={
-                filledStepsOnLane(activeType).length >= II1_PROCESS_MAX_STEPS
-                  ? `Max ${II1_PROCESS_MAX_STEPS} moments`
-                  : "Add after the last moment on this lane"
-              }
-            >
-                  +
-                </button>
-            ) : null}
-              </div>
-            </div>
-          </div>
+          </Ii1ProcessMatrix>
         </div>
 
         <div className="ii1-create__side">
           <p className="ii1-create__status">
-            {showTriptych
-              ? `Moment ${activeStep + 1} of ${stepCount} · ${typeCount} lanes`
+            {canMatrixLook
+              ? `Moment ${activeStep + 1} of ${stepCount} · ${typeCount} lanes · ${
+                  showMatrixLook ? "3" : "1"
+                }`
               : `Moment ${activeStep + 1} of ${stepCount}`}
-            {filledCount > 0 ? ` · ${filledCount} in lane` : ""}
+            {filledCount > 0 ? ` · ${filledCount} filled` : ""}
           </p>
 
           {!onCaption ? (
@@ -786,8 +782,9 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
           </fieldset>
 
           <p className="ii1-create__hint">
-            Tap an empty cell to fill that hole. Bottom + adds after the last moment on this lane.
-            Left + adds a lane, and that is when the stage becomes a triptych. {formatIi1ProcessMediaHint()}.
+            1 is a single face, like the feed. 3 tiles only lanes that have media at this moment:
+            one fills the frame, two or three split it. Portrait stacks landscape bands. Landscape
+            splits portrait columns. {formatIi1ProcessMediaHint()}.
           </p>
 
           {error ? <p className="ii1-profile__error">{error}</p> : null}

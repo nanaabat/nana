@@ -844,12 +844,26 @@
   grid-template-columns: 1fr;
 }
 
-.ii1-triptych--two {
+.ii1-triptych--two,
+.ii1-triptych--two-split {
   grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr;
 }
 
-.ii1-triptych--three {
+.ii1-triptych--three,
+.ii1-triptych--three-split {
   grid-template-columns: 1fr 1fr 1fr;
+  grid-template-rows: 1fr;
+}
+
+.ii1-triptych--two-stack {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+
+.ii1-triptych--three-stack {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr 1fr 1fr;
 }
 
 .ii1-triptych__pane {
@@ -891,11 +905,6 @@
 
 .ii1-post__stage--triptych {
   width: 100%;
-  max-height: min(58vh, 28rem);
-}
-
-.ii1-post--triptych-look .ii1-post__main--triptych {
-  max-height: min(58vh, 28rem);
 }
 
 .ii1-post__main--triptych {
@@ -2082,17 +2091,6 @@
   .ii1-process__play {
     width: 2.75rem;
     height: 2.75rem;
-  }
-
-  .ii1-post--triptych-look .ii1-post__stage--triptych,
-  .ii1-post--triptych-look .ii1-post__main--triptych {
-    max-height: min(42dvh, 22rem);
-  }
-
-  .ii1-post-sheet .ii1-process--st-matrix .ii1-post__stage,
-  .ii1-post-sheet .ii1-post--triptych-look .ii1-post__main--triptych {
-    max-height: min(38dvh, 18rem);
-    height: min(38dvh, 18rem);
   }
 
   .ii1-process__st-cell,
@@ -3937,10 +3935,18 @@ a.ii1-follow-btn--inline {
 }
 
 .ii1-create__board {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.55rem;
-  align-items: stretch;
+  position: relative;
+  display: block;
+}
+
+.ii1-create__look {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  z-index: 6;
+  min-width: 2.2rem;
+  min-height: 2.2rem;
+  background: color-mix(in srgb, var(--esi-surface, var(--ii1-surface)) 88%, transparent);
 }
 
 .ii1-create__t-rail {
@@ -4013,6 +4019,14 @@ a.ii1-follow-btn--inline {
   border: 1px solid var(--esi-border-subtle, transparent);
   touch-action: pan-y;
   user-select: none;
+}
+
+.ii1-create__stage-card--landscape {
+  max-width: 42rem;
+}
+
+.ii1-create__stage-card--story {
+  max-width: 24rem;
 }
 
 .ii1-create__triptych {
@@ -6541,12 +6555,6 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 .ii1-post-sheet .ii1-process__media {
   min-height: 0;
   flex: 1 1 auto;
-}
-
-.ii1-post-sheet .ii1-process--st-matrix .ii1-post__stage,
-.ii1-post-sheet .ii1-post--triptych-look .ii1-post__main--triptych {
-  max-height: min(42dvh, 22rem);
-  height: min(42dvh, 22rem);
 }
 
 .ii1-post-sheet .ii1-process__xbar {
