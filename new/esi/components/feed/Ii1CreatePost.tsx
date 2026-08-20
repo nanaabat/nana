@@ -84,8 +84,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
   const [playing, setPlaying] = useState(false);
   const [feedLook, setFeedLook] = useState<"single" | "triptych">("single");
   const [cadAllowed, setCadAllowed] = useState<boolean | null>(null);
-  const [cadCheckout, setCadCheckout] = useState("/account/plan");
-  const [cadMessage, setCadMessage] = useState("");
+  const [cadCheckout, setCadCheckout] = useState("/gos/start");
   const [cadVaults, setCadVaults] = useState<Array<{ id: string; title: string }>>([]);
   const [cadMode, setCadMode] = useState<"off" | "pick" | "new">("off");
   const [cadProjectId, setCadProjectId] = useState("");
@@ -137,7 +136,6 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
         const data = (await res.json().catch(() => ({}))) as {
           allowed?: unknown;
           checkoutPath?: unknown;
-          message?: unknown;
           vaults?: unknown;
         };
         if (cancelled) return;
@@ -145,7 +143,6 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
         if (typeof data.checkoutPath === "string" && data.checkoutPath.startsWith("/")) {
           setCadCheckout(data.checkoutPath);
         }
-        setCadMessage(typeof data.message === "string" ? data.message : "");
         const vaults = Array.isArray(data.vaults)
           ? data.vaults
               .map((row) => {
@@ -429,16 +426,12 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
 
   async function publish() {
     const text = caption.trim();
-    if (!text) {
-      setError("Caption is required");
-      return;
-    }
     if (filledCount === 0) {
       setError("Add at least one cell to the matrix.");
       return;
     }
     if (cadMode === "pick" && !cadProjectId) {
-      setError("Pick a vault to attach, or turn CAD off.");
+      setError("Pick a vault to attach, or choose None.");
       return;
     }
 
@@ -615,7 +608,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
         <h1 className="ii1-create__title">{onCaption ? "Caption" : "New post"}</h1>
         <p className="ii1-create__lede">
           {onCaption
-            ? "This is how the post plays on the feed. Scrub the lane, then write a caption and share."
+            ? "This is how the post plays on the feed. Scrub the lane, then Post."
             : "Pick from Library like Instagram. Review one moment at a time. With extra lanes, 1 stays a single face and 3 tiles only the lanes that have media."}
         </p>
       </header>
@@ -862,7 +855,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
           ) : (
             <>
           <label className="ii1-create__field">
-            <span>Caption</span>
+            <span>Caption (optional)</span>
             <textarea
               rows={3}
               value={caption}
@@ -879,20 +872,13 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
           />
 
           <fieldset className="ii1-create__fieldset">
-            <legend>CAD (paid)</legend>
-            <p className="ii1-create__hint">
-              Image and video posts are free. CAD, live, behind, and other acting posts need a paid
-              plan. Photos still fill the filmstrip. Geometry stays on the vault.
-            </p>
-            {cadAllowed === false ? (
-              <p className="ii1-create__hint">
-                {cadMessage || "Paid plan required for CAD and other acting posts."}{" "}
-                <a className="ii1-create__cad-upgrade" href={cadCheckout}>
-                  Upgrade
-                </a>
-              </p>
-            ) : (
+            <legend>CAD</legend>
+            {cadAllowed === true ? (
               <>
+                <p className="ii1-create__hint">
+                  Attach a vault. Versions are seals on that vault, not files in this post. Restore
+                  any seal from History. Photos and video stay on the filmstrip.
+                </p>
                 <div className="ii1-collab-invite__modes">
                   <button
                     type="button"
@@ -900,13 +886,13 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
                     onClick={() => setCadMode("off")}
                     disabled={publishing || posted}
                   >
-                    Off
+                    None
                   </button>
                   <button
                     type="button"
                     className={`ii1-create__chip${cadMode === "pick" ? " is-active" : ""}`}
                     onClick={() => setCadMode("pick")}
-                    disabled={publishing || posted || cadAllowed !== true || cadVaults.length === 0}
+                    disabled={publishing || posted || cadVaults.length === 0}
                   >
                     Existing vault
                   </button>
@@ -914,7 +900,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
                     type="button"
                     className={`ii1-create__chip${cadMode === "new" ? " is-active" : ""}`}
                     onClick={() => setCadMode("new")}
-                    disabled={publishing || posted || cadAllowed !== true}
+                    disabled={publishing || posted}
                   >
                     New vault
                   </button>
@@ -938,11 +924,15 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
                 ) : null}
                 {cadMode === "new" ? (
                   <p className="ii1-create__hint">
-                    Creates a public vault from this caption. Open it in Studio after share. This
-                    does not Land Rhino.
+                    Creates a vault for this post. Seal in Rhino to keep restore points. This does
+                    not Land geometry.
                   </p>
                 ) : null}
               </>
+            ) : (
+              <a className="ii1-create__chip ii1-create__cad-subscribe" href={cadCheckout}>
+                CAD Subscribe
+              </a>
             )}
           </fieldset>
 
@@ -1016,7 +1006,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
               onClick={() => void publish()}
               disabled={posted || publishing}
             >
-              {posted ? "Posted · opening feed…" : publishing ? "Publishing…" : "Share to II.I"}
+              {posted ? "Posted · opening feed…" : publishing ? "Posting…" : "Post"}
             </button>
             <button type="button" className="ii1-create__cancel" onClick={goBackToMedia}>
               Back
