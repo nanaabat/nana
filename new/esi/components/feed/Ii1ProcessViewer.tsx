@@ -20,7 +20,7 @@ import { Ii1TriptychStage } from "@/components/feed/Ii1TriptychStage";
 import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
 import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
 import { filledTriptychPanes, triptychCellsAtStep, unitFrac } from "@/lib/morpho/triptych-layout";
-import { ii1FocalStyle } from "@/lib/morpho/media-focal";
+import { focalForLook, ii1FocalStyle } from "@/lib/morpho/media-focal";
 import {
   II1_ASPECT_RATIO,
   II1_BRAND,
@@ -218,7 +218,7 @@ function ImmersiveSlide({
             src={mediaUrl}
             alt=""
             className="ii1-immersive__media"
-            style={face?.focal ? ii1FocalStyle(face.focal) : undefined}
+            style={face ? ii1FocalStyle(focalForLook(face, "single")) : undefined}
           />
         )
       ) : (
@@ -243,7 +243,6 @@ function ImmersiveSlide({
           playing={playing && active}
           variant="immersive"
           look={showCollage ? "matrix" : "single"}
-          stripMode={showCollage ? "lanes" : "active-lane"}
           onSelectStep={selectStep}
           onSelectType={selectType}
           onSelectCell={selectCell}

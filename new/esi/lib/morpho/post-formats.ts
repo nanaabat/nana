@@ -96,8 +96,10 @@ export type Ii1MediaStep = {
   url: string;
   mediaKind: Ii1MediaKind;
   label?: string;
-  /** Owner crop in the collage slot. Viewers replay this. */
+  /** Owner crop for look 1. Viewers replay this. */
   focal?: Ii1MediaFocal;
+  /** Owner crop for look 3. Independent of look 1. */
+  focalMatrix?: Ii1MediaFocal;
 };
 
 /**
