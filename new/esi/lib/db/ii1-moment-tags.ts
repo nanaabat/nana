@@ -113,3 +113,19 @@ export async function replaceMomentTags(input: {
   const listed = await listTagsForMoments([input.momentId]);
   return listed.get(input.momentId) ?? [];
 }
+
+export async function listMomentIdsTaggedForUser(userId: string): Promise<string[]> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin || !userId) return [];
+  const { data, error } = await admin
+    .from("esi_moment_tags")
+    .select("moment_id")
+    .eq("tagged_user_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(80);
+  if (error) {
+    if (missing(error.message)) return [];
+    throw new Error(error.message);
+  }
+  return [...new Set((data ?? []).map((row) => String(row.moment_id)))];
+}

@@ -12,6 +12,7 @@ import {
   getProfileByHandle,
   getProfileByUserId,
   listPublicMomentsForUser,
+  listTaggedMomentsForUser,
   listProfileProjectsForViewer,
   filterMomentsForViewer,
 } from "@/lib/db/profiles";
@@ -47,8 +48,9 @@ export default async function PublicProfilePage({ params }: PageProps) {
 
   const isOwner = user?.id === row.user_id;
 
-  const [momentsRaw, publicProjects, socialCounts] = await Promise.all([
+  const [momentsRaw, taggedRaw, publicProjects, socialCounts] = await Promise.all([
     listPublicMomentsForUser(row.user_id),
+    listTaggedMomentsForUser(row.user_id),
     listProfileProjectsForViewer(row.user_id, { viewerIsOwner: isOwner }),
     getSocialCountsForUser(row.user_id).catch(() => emptySocialCounts()),
   ]);
@@ -92,8 +94,10 @@ export default async function PublicProfilePage({ params }: PageProps) {
     viewerFollowing: isOwner || viewerFollowing,
     viewerIsFriend: isOwner || viewerStance === "friend",
   });
+  const filteredTagged = taggedRaw.filter((m) => m.visibility === "public" || isOwner);
 
   const moments = await enrichMomentsWithEngagement(filtered);
+  const taggedMoments = await enrichMomentsWithEngagement(filteredTagged);
 
   return (
     <PublicProfileView
@@ -116,6 +120,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
           : undefined
       }
       moments={moments}
+      taggedMoments={taggedMoments}
       publicProjects={publicProjects}
       isOwner={isOwner}
       pulsePublic={row.pulse_public}
