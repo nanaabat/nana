@@ -2,13 +2,16 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { Ii1ProcessViewer } from "@/components/feed/Ii1ProcessViewer";
 import type { Ii1Pin } from "@/lib/morpho/ii1-pins";
-import { II1_ASPECT_RATIO, II1_BRAND } from "@/lib/morpho/post-formats";
+import { pinToIi1Post } from "@/lib/morpho/ii1-pins";
+import { II1_ASPECT_RATIO, II1_BRAND, type Ii1Post } from "@/lib/morpho/post-formats";
 import { onHardNavClick } from "@/lib/nav/hard-navigate";
-import { ii1PostProfileHref } from "@/lib/social/ii1-post-hash";
 
 type Props = {
   pins?: Ii1Pin[];
+  /** Full posts so a tap opens process, not the profile. */
+  posts?: Ii1Post[];
   /** Discover grid: images only, no search field */
   hideSearch?: boolean;
   viewerSignedIn?: boolean;
@@ -65,12 +68,21 @@ function PersonAvatar({ person }: { person: SearchPerson }) {
 
 export function Ii1SearchMasonry({
   pins = [],
+  posts = [],
   hideSearch = false,
   layout = "masonry",
+  viewerSignedIn = false,
+  initialLikedIds = [],
+  initialSavedIds = [],
+  initialRepostedIds = [],
 }: Props) {
   const [query, setQuery] = useState("");
   const [people, setPeople] = useState<SearchPerson[]>([]);
   const [peopleLoading, setPeopleLoading] = useState(false);
+  const [openPost, setOpenPost] = useState<Ii1Post | null>(null);
+  const [likedIds, setLikedIds] = useState(() => new Set(initialLikedIds));
+  const [savedIds, setSavedIds] = useState(() => new Set(initialSavedIds));
+  const [repostedIds, setRepostedIds] = useState(() => new Set(initialRepostedIds));
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -166,8 +178,46 @@ export function Ii1SearchMasonry({
 
   const showPeople = !hideSearch && query.trim().length > 0;
 
-  function openPinAsProfilePost(pin: Ii1Pin) {
-    window.location.assign(ii1PostProfileHref(pin.handle, pin.id));
+  const postsById = useMemo(() => {
+    const map = new Map<string, Ii1Post>();
+    for (const post of posts) map.set(post.id, post);
+    return map;
+  }, [posts]);
+
+  function openPinProcess(pin: Ii1Pin) {
+    setOpenPost(postsById.get(pin.id) ?? pinToIi1Post(pin));
+  }
+
+  function engagementPropsFor(postId: string) {
+    return {
+      liked: likedIds.has(postId),
+      saved: savedIds.has(postId),
+      reposted: repostedIds.has(postId),
+      onLike: (on: boolean) => {
+        setLikedIds((prev) => {
+          const next = new Set(prev);
+          if (on) next.add(postId);
+          else next.delete(postId);
+          return next;
+        });
+      },
+      onSave: (on: boolean) => {
+        setSavedIds((prev) => {
+          const next = new Set(prev);
+          if (on) next.add(postId);
+          else next.delete(postId);
+          return next;
+        });
+      },
+      onRepost: (on: boolean) => {
+        setRepostedIds((prev) => {
+          const next = new Set(prev);
+          if (on) next.add(postId);
+          else next.delete(postId);
+          return next;
+        });
+      },
+    };
   }
 
   const empty =
@@ -266,7 +316,7 @@ export function Ii1SearchMasonry({
                   type="button"
                   className="ii1-chron-search__card"
                   aria-label={pin.title || `Open process by @${pin.handle}`}
-                  onClick={() => openPinAsProfilePost(pin)}
+                  onClick={() => openPinProcess(pin)}
                 >
                   <span className="ii1-chron-search__thumb">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -303,7 +353,7 @@ export function Ii1SearchMasonry({
                 type="button"
                 className="ii1-pin__media"
                 aria-label={pin.title || `Open work by @${pin.handle}`}
-                onClick={() => openPinAsProfilePost(pin)}
+                onClick={() => openPinProcess(pin)}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -324,6 +374,14 @@ export function Ii1SearchMasonry({
             : "No matches."}
         </p>
       ) : null}
+
+      <Ii1ProcessViewer
+        open={Boolean(openPost)}
+        seedPost={openPost}
+        onClose={() => setOpenPost(null)}
+        viewerSignedIn={viewerSignedIn}
+        engagementProps={(postId) => engagementPropsFor(postId)}
+      />
     </section>
   );
 }

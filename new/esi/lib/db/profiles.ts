@@ -4,6 +4,7 @@ import { RESERVED_PROFILE_HANDLES } from "@/lib/copy/free-signup";
 import { navUserPayloadFromUser } from "@/lib/auth/nav-user";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { createSupabaseServerClient } from "@/lib/db/server";
+import { normalizeIi1Collage } from "@/lib/morpho/triptych-layout";
 import { isPlaceholderProfileHandle, ownerSlugFromEmail, slugify } from "@/lib/utils/slug";
 import type { PublicProjectSummary } from "@/lib/portfolio/build-public-feed";
 import {
@@ -651,6 +652,7 @@ function mapMomentRow(raw: Record<string, unknown>): ProfileMoment {
     collabMode:
       raw.collab_mode === "lane_triptych" ? "lane_triptych" : ("none" as const),
     feedLayout: raw.feed_layout === "triptych" ? "triptych" : ("single" as const),
+    collage: normalizeIi1Collage(raw.collage != null ? String(raw.collage) : "ribbon"),
     aspect: raw.aspect != null ? String(raw.aspect) : undefined,
   };
 }
@@ -772,6 +774,7 @@ export async function createProfileMoment(input: {
   mediaSlides?: MomentMediaSlide[];
   mediaObjectPosition?: string;
   feedLayout?: "single" | "triptych";
+  collage?: import("@/lib/morpho/post-formats").Ii1Collage;
   aspect?: string;
   cadSheetKey?: string;
 }): Promise<ProfileMoment> {
@@ -809,6 +812,16 @@ export async function createProfileMoment(input: {
       .eq("id", String(data.id));
     if (layoutErr && !/feed_layout|schema cache|PGRST204|Could not find/i.test(layoutErr.message)) {
       console.error("[createProfileMoment] feed_layout update failed", layoutErr.message);
+    }
+  }
+
+  if (input.collage && input.collage !== "ribbon" && data?.id) {
+    const { error: collageErr } = await admin
+      .from("esi_profile_moments")
+      .update({ collage: input.collage })
+      .eq("id", String(data.id));
+    if (collageErr && !/collage|schema cache|PGRST204|Could not find/i.test(collageErr.message)) {
+      console.error("[createProfileMoment] collage update failed", collageErr.message);
     }
   }
 

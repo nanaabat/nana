@@ -6,6 +6,7 @@ import { ExploreTimeMachineFeed } from "@/components/explore/ExploreTimeMachineF
 import { Ii1DesktopShell, type Ii1NavId } from "@/components/feed/Ii1DesktopShell";
 import { Ii1SearchMasonry } from "@/components/feed/Ii1SearchMasonry";
 import type { Ii1Pin } from "@/lib/morpho/ii1-pins";
+import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
 import type { ExploreFeedItem } from "@/lib/portfolio/explore-feed";
 import type { ShapedExploreItem } from "@/lib/social/relationship-feed";
 
@@ -55,7 +56,7 @@ export function Ii1IphonePreview({
 
   let body: ReactNode;
   if (tab === "search") {
-    body = <Ii1SearchMasonry pins={searchPins} />;
+    body = <Ii1SearchMasonry pins={searchPins} posts={momentsToIi1Posts(feedItems)} />;
   } else if (tab === "messages") {
     body = (
       <PhonePanel
