@@ -3,11 +3,12 @@ import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getCurrentUser } from "@/lib/auth/session";
 import { ChatRateLimitError, assertChatRateLimit } from "@/lib/chat/rate-limit";
 import {
-  INSTAGRAM_IMAGE_MAX_BYTES,
-  INSTAGRAM_VIDEO_MAX_BYTES,
-  validateInstagramMediaFile,
-} from "@/lib/media/instagram-limits";
-import { II1_LANE_MEDIA_MAX, formatIi1ProcessMediaHint } from "@/lib/media/ii1-process-media";
+  II1_IMAGE_MAX_BYTES,
+  II1_LANE_MEDIA_MAX,
+  II1_VIDEO_MAX_BYTES,
+  formatIi1ProcessMediaHint,
+  validateIi1ProcessFile,
+} from "@/lib/media/ii1-process-media";
 import {
   encodeIi1S3MediaRef,
   ii1MediaS3Configured,
@@ -21,8 +22,8 @@ export const maxDuration = 60;
 export async function GET(request: Request) {
   return jsonOk(request, {
     s3: ii1MediaS3Configured(),
-    imageMaxBytes: INSTAGRAM_IMAGE_MAX_BYTES,
-    videoMaxBytes: INSTAGRAM_VIDEO_MAX_BYTES,
+    imageMaxBytes: II1_IMAGE_MAX_BYTES,
+    videoMaxBytes: II1_VIDEO_MAX_BYTES,
     laneMax: II1_LANE_MEDIA_MAX,
     hint: formatIi1ProcessMediaHint(),
   });
@@ -60,14 +61,15 @@ export async function POST(request: Request) {
 
     const contentType = String(body.content_type ?? "");
     const byteSize = Number(body.byte_size ?? 0);
-    if (byteSize > INSTAGRAM_VIDEO_MAX_BYTES) {
+    const filename = String(body.original_filename ?? "");
+    if (byteSize > II1_VIDEO_MAX_BYTES) {
       return jsonError(request, 400, {
         code: "file_too_large",
-        message: "File must be 100 MB or smaller",
+        message: "File must be 300 MB or smaller",
       });
     }
 
-    const validation = validateInstagramMediaFile({ contentType, byteSize });
+    const validation = validateIi1ProcessFile({ contentType, byteSize, filename });
     if (!validation.ok) {
       return jsonError(request, 400, { code: "validation_error", message: validation.message });
     }

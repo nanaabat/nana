@@ -1,7 +1,7 @@
 "use client";
 
 import { apiErrorMessage, readJsonResponse } from "@/lib/api/read-json-response";
-import { validateInstagramMediaFile } from "@/lib/media/instagram-limits";
+import { validateIi1ProcessFile } from "@/lib/media/ii1-process-media";
 
 export type Ii1UploadedMediaRef = {
   mode: "ref";
@@ -29,13 +29,14 @@ function mediaKindFromFile(file: File): "photo" | "video" {
 }
 
 /**
- * Browser PUT to S3 via presign so II.I can use Instagram 8 MB / 100 MB caps.
+ * Browser PUT to S3 via presign so II.I can use 30 MB image / 300 MB video caps.
  * Falls back to returning the File for the host FormData path when S3 is off.
  */
 export async function uploadIi1ProcessMedia(file: File, momentId?: string): Promise<Ii1UploadedMedia> {
-  const validation = validateInstagramMediaFile({
+  const validation = validateIi1ProcessFile({
     contentType: file.type,
     byteSize: file.size,
+    filename: file.name,
   });
   if (!validation.ok) throw new Error(validation.message);
 
