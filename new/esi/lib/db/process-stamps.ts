@@ -598,7 +598,7 @@ export async function appendMomentProcessStamps(opts: {
       throw new Error("Could not add process step.");
     }
 
-    const existing =
+    const existing: ProcessStampRecord[] =
       stamps ??
       (await listProcessStampsForMoments([opts.momentId]).then(
         (map) => map.get(opts.momentId) ?? [],

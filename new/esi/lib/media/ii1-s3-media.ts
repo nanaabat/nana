@@ -32,7 +32,7 @@ export function encodeIi1S3MediaRef(objectKey: string): string {
   return `${II1_S3_MEDIA_PREFIX}${objectKey}`;
 }
 
-export function isIi1S3MediaRef(url: string | undefined | null): url is string {
+export function isIi1S3MediaRef(url: string | undefined | null): boolean {
   return typeof url === "string" && url.startsWith(II1_S3_MEDIA_PREFIX);
 }
 
