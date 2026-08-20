@@ -33,7 +33,7 @@ export type ProcessStampDraft = {
     mediaKind?: MomentMediaKind;
     /** Y track index when sparse (defaults to array order). */
     sortOrder?: number;
-    /** Owner crop "x y zoom" for this face in the collage slot. */
+    /** Owner crop: look 1 as "x y zoom", look 3 as a second triple when framed on its own. */
     focal?: string;
   }>;
   /**
@@ -61,7 +61,7 @@ export type ProcessStampRecord = {
     mediaUrl: string;
     mediaKind?: MomentMediaKind;
     sortOrder: number;
-    /** Owner crop "x y zoom" for this face in the collage slot. */
+    /** Owner crop: look 1 as "x y zoom", look 3 as a second triple when framed on its own. */
     focal?: string;
   }>;
 };

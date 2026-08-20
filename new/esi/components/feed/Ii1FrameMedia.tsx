@@ -60,6 +60,7 @@ export function Ii1FrameMedia({
   function onPointerDown(e: PointerEvent<HTMLDivElement>) {
     if (!editable || !onFocalChange) return;
     if (e.pointerType === "mouse" && e.button !== 0) return;
+    e.preventDefault();
     e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });

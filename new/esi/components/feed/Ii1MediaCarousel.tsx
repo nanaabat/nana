@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { Ii1FeedVideo } from "@/components/feed/Ii1FeedVideo";
 import type { Ii1MediaStep } from "@/lib/morpho/post-formats";
+import { focalForLook, ii1FocalStyle } from "@/lib/morpho/media-focal";
 
 type Props = {
   slides: Ii1MediaStep[];
@@ -67,9 +68,10 @@ function renderSlide(slide: Ii1MediaStep, alt: string, active: boolean): ReactNo
     return <Ii1FeedVideo src={slide.url} className="ii1-post__visual" active={active} />;
   }
   if (slide.url) {
+    const style = ii1FocalStyle(focalForLook(slide, "single"));
     return (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={slide.url} alt={slide.label ?? alt} className="ii1-post__visual" />
+      <img src={slide.url} alt={slide.label ?? alt} className="ii1-post__visual" style={style} />
     );
   }
   return null;
