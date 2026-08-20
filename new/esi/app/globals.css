@@ -6740,10 +6740,27 @@ html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-drawer {
 }
 
 .esi-feed__composer {
+  position: relative;
   padding: 1.25rem;
   border-radius: 1rem;
   border: 1px solid var(--esi-border);
   background: var(--esi-surface);
+}
+
+.esi-feed__composer-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+  font-size: 0;
 }
 
 .esi-feed__composer-label {
@@ -6791,6 +6808,7 @@ html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-drawer {
 .esi-feed__composer-post {
   border-radius: 9999px;
   padding: 0.55rem 1rem;
+  font: inherit;
   font-size: 0.82rem;
   font-weight: 500;
   cursor: pointer;
