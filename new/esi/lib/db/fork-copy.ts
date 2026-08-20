@@ -296,7 +296,7 @@ export async function copyProjectMemoryForFork(
             created_at: f.created_at,
           };
         })
-        .filter(Boolean);
+        .filter((row): row is NonNullable<typeof row> => Boolean(row));
       if (fileInserts.length > 0) {
         const { error: insErr } = await admin.from("state_files").insert(fileInserts);
         if (insErr) throw new Error(insErr.message);
@@ -325,7 +325,7 @@ export async function copyProjectMemoryForFork(
             created_at: f.created_at,
           };
         })
-        .filter(Boolean);
+        .filter((row): row is NonNullable<typeof row> => Boolean(row));
       if (fileInserts.length > 0) {
         const { error: insErr } = await admin.from("state_files").insert(fileInserts);
         if (insErr) throw new Error(insErr.message);

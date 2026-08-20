@@ -2,6 +2,7 @@ import { Ii1SearchMasonry } from "@/components/feed/Ii1SearchMasonry";
 import { PortfolioIi1Frame } from "@/components/portfolio/PortfolioIi1Frame";
 import { listExploreFeedItems } from "@/lib/db/explore-feed";
 import type { Ii1Pin } from "@/lib/morpho/ii1-pins";
+import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
 import type { Ii1Aspect } from "@/lib/morpho/post-formats";
 
 export const dynamic = "force-dynamic";
@@ -35,7 +36,7 @@ export default async function PortfolioDiscoverPage() {
 
   return (
     <PortfolioIi1Frame>
-      <Ii1SearchMasonry pins={toPins(feedItems)} hideSearch />
+      <Ii1SearchMasonry pins={toPins(feedItems)} posts={momentsToIi1Posts(feedItems)} hideSearch />
     </PortfolioIi1Frame>
   );
 }

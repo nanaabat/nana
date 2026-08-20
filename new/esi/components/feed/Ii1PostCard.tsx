@@ -388,8 +388,8 @@ export function Ii1PostCard({
   const showAuthorFollow = shouldShowAuthor && Boolean(handle) && !isOwnAuthor;
   const showMatrix = matrixVisible || (showAddChrome && hasProcess);
   const triptychCells = useMemo(
-    () => (showMatrixLook ? triptychCellsAtStep(stamps, safeStep, declaredLanes) : []),
-    [showMatrixLook, stamps, safeStep, declaredLanes],
+    () => triptychCellsAtStep(stamps, safeStep, declaredLanes),
+    [stamps, safeStep, declaredLanes],
   );
   const commentTargetId = post.repostOf?.targetId ?? post.likedOf?.targetId ?? post.id;
   const commentsEnabled = !commentTargetId.startsWith("ii1-demo-");
@@ -795,8 +795,9 @@ export function Ii1PostCard({
     }
   }
 
+  const collageFrame = II1_ASPECT_RATIO[post.aspect];
   const stageStyle = {
-    "--ii1-aspect": II1_ASPECT_RATIO[post.aspect],
+    "--ii1-aspect": collageFrame,
     "--ii1-main-max": II1_MAIN_MAX_WIDTH[post.aspect],
   } as CSSProperties;
 
@@ -914,11 +915,11 @@ export function Ii1PostCard({
               type="button"
               className="ii1-post__look"
               aria-pressed={showMatrixLook}
-              aria-label={showMatrixLook ? "Show single" : "Show matrix"}
-              title={showMatrixLook ? "Show single" : "Show matrix"}
+              aria-label={showMatrixLook ? "Show single" : "Show collage"}
+              title={showMatrixLook ? "Show single" : "Show collage"}
               onClick={() => void setLook(showMatrixLook ? "single" : "triptych")}
             >
-              {showMatrixLook ? "3" : "1"}
+              {showMatrixLook ? "Collage" : "1"}
             </button>
           ) : null}
           {onOpenImmersive ? (
@@ -1044,8 +1045,9 @@ export function Ii1PostCard({
                   lanes={post.laneAssignments}
                   activeLane={safeType}
                   onSelectLane={selectType}
-                  keepEmpty={declaredLanes >= 2}
-                  mediaFit="contain"
+                  collage={post.collage}
+                  keepEmpty={false}
+                  mediaFit="cover"
                   stepIndex={safeStep}
                   tags={photoTags}
                 />
