@@ -14,6 +14,7 @@ export type MomentCollabInvite = {
   inviterHandle?: string;
   inviteeHandle?: string;
   sourceCaption?: string;
+  inviteMode?: "remake" | "lane" | "collaborator";
 };
 
 function missing(message: string): boolean {
@@ -30,6 +31,12 @@ function mapRow(raw: Record<string, unknown>): MomentCollabInvite {
     acceptedMomentId: raw.accepted_moment_id != null ? String(raw.accepted_moment_id) : undefined,
     note: raw.note != null ? String(raw.note) : undefined,
     createdAt: String(raw.created_at),
+    inviteMode:
+      raw.invite_mode === "lane"
+        ? "lane"
+        : raw.invite_mode === "collaborator"
+          ? "collaborator"
+          : "remake",
   };
 }
 
@@ -38,7 +45,7 @@ export async function createMomentCollabInvite(input: {
   inviterUserId: string;
   inviteeUserId: string;
   note?: string;
-  inviteMode?: "remake" | "lane";
+  inviteMode?: "remake" | "lane" | "collaborator";
   assignedTypeIndex?: number;
 }): Promise<MomentCollabInvite> {
   const admin = createSupabaseServiceRoleClient();
@@ -58,7 +65,12 @@ export async function createMomentCollabInvite(input: {
     throw new Error("Cannot invite yourself");
   }
 
-  const inviteMode = input.inviteMode === "lane" ? "lane" : "remake";
+  const inviteMode =
+    input.inviteMode === "lane"
+      ? "lane"
+      : input.inviteMode === "collaborator"
+        ? "collaborator"
+        : "remake";
   const typeIndex =
     inviteMode === "lane" && input.assignedTypeIndex != null
       ? Math.max(0, Math.min(2, Math.floor(input.assignedTypeIndex)))
@@ -212,6 +224,38 @@ export async function acceptMomentCollabInviteWithLane(input: {
   return { invite: mapRow(updated as Record<string, unknown>) };
 }
 
+export async function acceptMomentCollabInviteAsCollaborator(input: {
+  inviteId: string;
+  inviteeUserId: string;
+}): Promise<{ invite: MomentCollabInvite }> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
+
+  const { data: row, error } = await admin
+    .from("esi_moment_collab_invites")
+    .select("*")
+    .eq("id", input.inviteId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!row) throw new Error("Invite not found");
+  if (String(row.invitee_user_id) !== input.inviteeUserId) throw new Error("Forbidden");
+  if (String(row.status) !== "pending") throw new Error("Invite is no longer pending");
+
+  const sourceMomentId = String(row.source_moment_id);
+  const { data: updated, error: uErr } = await admin
+    .from("esi_moment_collab_invites")
+    .update({
+      status: "accepted",
+      accepted_moment_id: sourceMomentId,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", input.inviteId)
+    .select("*")
+    .single();
+  if (uErr) throw new Error(uErr.message);
+  return { invite: mapRow(updated as Record<string, unknown>) };
+}
+
 export async function acceptMomentCollabInviteWithRemake(input: {
   inviteId: string;
   inviteeUserId: string;
@@ -319,8 +363,16 @@ export async function respondMomentCollabInvite(input: {
       .select("invite_mode")
       .eq("id", input.inviteId)
       .maybeSingle();
-    if (row && String(row.invite_mode) === "lane") {
+    const mode = String(row?.invite_mode ?? "remake");
+    if (mode === "lane") {
       const { invite } = await acceptMomentCollabInviteWithLane({
+        inviteId: input.inviteId,
+        inviteeUserId: input.inviteeUserId,
+      });
+      return invite;
+    }
+    if (mode === "collaborator") {
+      const { invite } = await acceptMomentCollabInviteAsCollaborator({
         inviteId: input.inviteId,
         inviteeUserId: input.inviteeUserId,
       });
@@ -376,6 +428,24 @@ export async function listAcceptedCollabMomentIdsForUser(userId: string): Promis
     if (row.accepted_moment_id) out.add(String(row.accepted_moment_id));
   }
   return out;
+}
+
+/** Source posts that should appear on the invitee's profile grid (Instagram collab + lane). */
+export async function listProfileCollabMomentIdsForUser(userId: string): Promise<string[]> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [];
+  const { data, error } = await admin
+    .from("esi_moment_collab_invites")
+    .select("source_moment_id, invite_mode")
+    .eq("invitee_user_id", userId)
+    .eq("status", "accepted")
+    .in("invite_mode", ["collaborator", "lane"])
+    .limit(80);
+  if (error) {
+    if (!missing(error.message)) console.error("[collab profile]", error.message);
+    return [];
+  }
+  return [...new Set((data ?? []).map((row) => String(row.source_moment_id)))];
 }
 
 /** True when user may append process: owner, accepted collab, or vault collaborator. */

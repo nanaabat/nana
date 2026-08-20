@@ -8,6 +8,7 @@ type PublicProfileViewProps = {
   profile: PublicProfile;
   privateProfile?: PrivateProfile;
   moments: ProfileMoment[];
+  taggedMoments?: ProfileMoment[];
   publicProjects: PublicProjectSummary[];
   isOwner?: boolean;
   pulsePublic?: boolean;
@@ -28,6 +29,7 @@ export function PublicProfileView({
   profile,
   privateProfile,
   moments,
+  taggedMoments,
   publicProjects,
   isOwner = false,
   pulsePublic = false,
@@ -48,6 +50,7 @@ export function PublicProfileView({
         profile={profile}
         privateProfile={privateProfile}
         moments={moments}
+        taggedMoments={taggedMoments}
         publicProjects={publicProjects}
         isOwner={isOwner}
         pulse={pulse}

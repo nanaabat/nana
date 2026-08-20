@@ -636,6 +636,7 @@ function mapMomentRow(raw: Record<string, unknown>): ProfileMoment {
   const mediaSlides = parseMediaSlides(raw.media_slides);
   return {
     id: String(raw.id),
+    userId: raw.user_id != null ? String(raw.user_id) : undefined,
     kind: raw.kind as ProfileMoment["kind"],
     visibility: raw.visibility as ProfileMoment["visibility"],
     caption: String(raw.caption ?? ""),
@@ -650,6 +651,7 @@ function mapMomentRow(raw: Record<string, unknown>): ProfileMoment {
     collabMode:
       raw.collab_mode === "lane_triptych" ? "lane_triptych" : ("none" as const),
     feedLayout: raw.feed_layout === "triptych" ? "triptych" : ("single" as const),
+    aspect: raw.aspect != null ? String(raw.aspect) : undefined,
   };
 }
 
@@ -707,10 +709,36 @@ export async function listMomentsForUser(userId: string): Promise<ProfileMoment[
 
 export async function listPublicMomentsForUser(userId: string): Promise<ProfileMoment[]> {
   const moments = await listMomentsForUser(userId);
-  // Profile stream: public + circle audiences (followers/friends). Filter for viewers below.
-  return moments.filter(
+  const visible = moments.filter(
     (m) => m.visibility === "public" || m.visibility === "followers" || m.visibility === "friends",
   );
+  try {
+    const { listProfileCollabMomentIdsForUser } = await import("@/lib/db/moment-collab-invites");
+    const collabIds = await listProfileCollabMomentIdsForUser(userId);
+    if (collabIds.length === 0) return visible;
+    const extra = (await loadMomentsByIds(collabIds)).filter(
+      (m) => m.visibility === "public" || m.visibility === "followers" || m.visibility === "friends",
+    );
+    const byId = new Map(visible.map((m) => [m.id, m]));
+    for (const row of extra) {
+      if (!byId.has(row.id)) byId.set(row.id, row);
+    }
+    return [...byId.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  } catch {
+    return visible;
+  }
+}
+
+export async function listTaggedMomentsForUser(userId: string): Promise<ProfileMoment[]> {
+  try {
+    const { listMomentIdsTaggedForUser } = await import("@/lib/db/ii1-moment-tags");
+    const ids = await listMomentIdsTaggedForUser(userId);
+    return (await loadMomentsByIds(ids)).filter(
+      (m) => m.visibility === "public" || m.visibility === "followers" || m.visibility === "friends",
+    );
+  } catch {
+    return [];
+  }
 }
 
 /** Narrow explore/profile moments by viewer relationship (service-role lists need this). */
@@ -744,6 +772,8 @@ export async function createProfileMoment(input: {
   mediaSlides?: MomentMediaSlide[];
   mediaObjectPosition?: string;
   feedLayout?: "single" | "triptych";
+  aspect?: string;
+  cadSheetKey?: string;
 }): Promise<ProfileMoment> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
@@ -779,6 +809,26 @@ export async function createProfileMoment(input: {
       .eq("id", String(data.id));
     if (layoutErr && !/feed_layout|schema cache|PGRST204|Could not find/i.test(layoutErr.message)) {
       console.error("[createProfileMoment] feed_layout update failed", layoutErr.message);
+    }
+  }
+
+  if (input.aspect && data?.id) {
+    const { error: aspectErr } = await admin
+      .from("esi_profile_moments")
+      .update({ aspect: input.aspect })
+      .eq("id", String(data.id));
+    if (aspectErr && !/aspect|schema cache|PGRST204|Could not find/i.test(aspectErr.message)) {
+      console.error("[createProfileMoment] aspect update failed", aspectErr.message);
+    }
+  }
+
+  if (input.cadSheetKey && data?.id) {
+    const { error: sheetErr } = await admin
+      .from("esi_profile_moments")
+      .update({ cad_sheet_key: input.cadSheetKey.slice(0, 180) })
+      .eq("id", String(data.id));
+    if (sheetErr && !/cad_sheet_key|schema cache|PGRST204|Could not find/i.test(sheetErr.message)) {
+      console.error("[createProfileMoment] cad_sheet_key update failed", sheetErr.message);
     }
   }
 
@@ -889,4 +939,56 @@ export async function getProfileForSessionUser(userId: string): Promise<ProfileR
   }
 
   return data ? mapRow(data as Record<string, unknown>) : null;
+}
+
+async function attachAuthorsToMoments(moments: ProfileMoment[]): Promise<ProfileMoment[]> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return moments;
+  const userIds = [...new Set(moments.map((m) => m.userId).filter((id): id is string => Boolean(id)))];
+  if (userIds.length === 0) return moments;
+  const { data } = await admin
+    .from("esi_profiles")
+    .select("user_id, handle, display_name, avatar_url")
+    .in("user_id", userIds);
+  const byId = new Map(
+    (data ?? []).map((p) => [
+      String(p.user_id),
+      {
+        handle: String(p.handle ?? ""),
+        displayName: String(p.display_name ?? p.handle ?? ""),
+        avatarUrl: p.avatar_url != null ? String(p.avatar_url) : undefined,
+      },
+    ]),
+  );
+  return moments.map((m) => {
+    const author = m.userId ? byId.get(m.userId) : undefined;
+    if (!author?.handle) return m;
+    return { ...m, author };
+  });
+}
+
+export async function loadMomentsByIds(ids: string[]): Promise<ProfileMoment[]> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [];
+  const unique = [...new Set(ids.map((id) => id.trim()).filter(Boolean))];
+  if (unique.length === 0) return [];
+  const { data, error } = await admin.from("esi_profile_moments").select("*").in("id", unique);
+  if (error) {
+    if (isMissingTable(error.message)) return [];
+    throw new Error(error.message);
+  }
+  let moments = (data ?? []).map((row) => mapMomentRow(row as Record<string, unknown>));
+  const { attachProcessStampsToMoments } = await import("@/lib/db/process-stamps");
+  moments = await attachProcessStampsToMoments(moments);
+  try {
+    const { listTagsForMoments } = await import("@/lib/db/ii1-moment-tags");
+    const tagsByMoment = await listTagsForMoments(moments.map((m) => m.id));
+    moments = moments.map((m) => ({
+      ...m,
+      taggedPeople: tagsByMoment.get(m.id) ?? m.taggedPeople,
+    }));
+  } catch {
+    /* tags optional */
+  }
+  return attachAuthorsToMoments(moments);
 }
