@@ -1,41 +1,34 @@
 "use client";
 
-import { ii1SheetKeyFromFilename } from "@/lib/ii1/cad-sheet-key";
-
-const MAX_SHEET_BYTES = 80 * 1024 * 1024;
-
-function hexFromBuffer(buffer: ArrayBuffer): string {
-  return [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
 async function sha256Hex(file: File): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
-  return hexFromBuffer(digest);
+  const buf = await file.arrayBuffer();
+  const digest = await crypto.subtle.digest("SHA-256", buf);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
 }
 
-function apiMessage(data: Record<string, unknown>, fallback: string): string {
-  if (typeof data.error === "string" && data.error.trim()) return data.error;
-  if (typeof data.message === "string" && data.message.trim()) return data.message;
+function errorMessage(data: unknown, fallback: string): string {
+  if (data && typeof data === "object" && "error" in data && typeof (data as { error: unknown }).error === "string") {
+    return (data as { error: string }).error;
+  }
+  if (data && typeof data === "object" && "message" in data && typeof (data as { message: unknown }).message === "string") {
+    return (data as { message: string }).message;
+  }
   return fallback;
 }
 
-/**
- * Put a CAD sheet on a vault (CAS then tip-cad). Does not Land geometry.
- * Fork of the linked post copies this vault, including the sheet.
- */
+/** Hash, CAS PUT, then tip-cad commit so the sheet Lands with Fork of this vault. */
 export async function uploadIi1CadSheet(input: {
   projectId: string;
   file: File;
-}): Promise<{ sheetKey: string }> {
-  if (input.file.size <= 0) throw new Error("Pick a CAD file to upload.");
-  if (input.file.size > MAX_SHEET_BYTES) {
-    throw new Error("Sheet must be 80 MB or smaller. Larger files Seal from Rhino.");
-  }
+}): Promise<{ filename: string }> {
+  const name = input.file.name.toLowerCase().endsWith(".3dm")
+    ? input.file.name
+    : `${input.file.name.replace(/\.[^.]+$/, "") || "sheet"}.3dm`;
+  if (input.file.size <= 0) throw new Error("Pick a CAD sheet (.3dm) to upload.");
 
-  const sheetKey = ii1SheetKeyFromFilename(input.file.name);
-  const sha256 = await sha256Hex(input.file);
-  const mime = input.file.type || "application/octet-stream";
-
+  const blobHash = await sha256Hex(input.file);
   const presignRes = await fetch("/api/cas/presign", {
     method: "POST",
     credentials: "include",
@@ -43,22 +36,25 @@ export async function uploadIi1CadSheet(input: {
     body: JSON.stringify({
       project_id: input.projectId,
       hash_algo: "sha256",
-      blob_hash: sha256,
+      blob_hash: blobHash,
       byte_size: input.file.size,
-      mime_type: mime,
+      mime_type: "application/octet-stream",
     }),
   });
-  const presign = (await presignRes.json().catch(() => ({}))) as Record<string, unknown>;
-  if (!presignRes.ok) {
-    throw new Error(apiMessage(presign, "Could not open a CAD upload slot"));
-  }
+  const presign = (await presignRes.json().catch(() => ({}))) as {
+    exists?: boolean;
+    signedUrl?: string;
+    error?: string;
+    message?: string;
+  };
+  if (!presignRes.ok) throw new Error(errorMessage(presign, "Could not prepare CAD upload"));
 
   if (!presign.exists) {
-    const signedUrl = typeof presign.signedUrl === "string" ? presign.signedUrl : "";
-    if (!signedUrl) throw new Error("Could not open a CAD upload slot");
+    const signedUrl = String(presign.signedUrl ?? "");
+    if (!signedUrl) throw new Error("CAD upload slot missing signed URL");
     const put = await fetch(signedUrl, {
       method: "PUT",
-      headers: { "Content-Type": mime },
+      headers: { "Content-Type": "application/octet-stream" },
       body: input.file,
     });
     if (!put.ok) throw new Error(`CAD upload failed (${put.status})`);
@@ -71,32 +67,27 @@ export async function uploadIi1CadSheet(input: {
     body: JSON.stringify({
       project_id: input.projectId,
       hash_algo: "sha256",
-      blob_hash: sha256,
+      blob_hash: blobHash,
       byte_size: input.file.size,
-      mime_type: mime,
-      filename: sheetKey,
+      filename: name,
+      mime_type: "application/octet-stream",
     }),
   });
-  if (!completeRes.ok) {
-    const data = (await completeRes.json().catch(() => ({}))) as Record<string, unknown>;
-    throw new Error(apiMessage(data, "Could not register the CAD sheet"));
-  }
+  const complete = await completeRes.json().catch(() => ({}));
+  if (!completeRes.ok) throw new Error(errorMessage(complete, "Could not finish CAD upload"));
 
   const tipRes = await fetch(`/api/projects/${encodeURIComponent(input.projectId)}/ooo/tip-cad`, {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      sha256,
+      sha256: blobHash,
       byte_size: input.file.size,
-      filename: sheetKey,
-      commit_message: `II.I sheet ${sheetKey}`,
+      filename: name,
+      commit_message: `II.I sheet ${name}`,
     }),
   });
-  if (!tipRes.ok) {
-    const data = (await tipRes.json().catch(() => ({}))) as Record<string, unknown>;
-    throw new Error(apiMessage(data, "Could not link the CAD sheet"));
-  }
-
-  return { sheetKey };
+  const tip = await tipRes.json().catch(() => ({}));
+  if (!tipRes.ok) throw new Error(errorMessage(tip, "Could not bind CAD sheet to the vault"));
+  return { filename: name };
 }

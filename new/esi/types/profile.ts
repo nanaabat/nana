@@ -68,6 +68,7 @@ export interface ProfileMoment {
   visibility: MomentVisibility;
   caption: string;
   createdAt: string;
+  userId?: string;
   projectId?: string;
   projectTitle?: string;
   mediaUrl?: string;
@@ -83,10 +84,14 @@ export interface ProfileMoment {
   collabMode?: "none" | "lane_triptych";
   /** How this card should look on the feed when 2+ lanes exist. */
   feedLayout?: "single" | "triptych";
-  /** square 1:1 or IMAX strip 1.90:1. */
-  aspect?: "square" | "strip" | "portrait" | "landscape" | "story";
-  /** CAD sheet filename on the linked vault. */
-  sheetKey?: string;
+  /** Stored frame ratio id (4:5, 1:1, 16:9, 9:16, 1.43:1, 1.90:1, 2.39:1). */
+  aspect?: string;
+  /** Present when this row is not the profile owner's own post (tag / collab). */
+  author?: {
+    handle: string;
+    displayName?: string;
+    avatarUrl?: string;
+  };
   laneAssignments?: Array<{
     typeIndex: number;
     userId: string;

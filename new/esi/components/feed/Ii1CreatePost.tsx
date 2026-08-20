@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Ii1CadSheetPicker, type Ii1CadSheetDraft } from "@/components/feed/Ii1CadSheetPicker";
 import { Ii1CameraCapture, type Ii1CameraMode } from "@/components/feed/Ii1CameraCapture";
+import { Ii1CadSheetPanel, type CadSheetChoice } from "@/components/feed/Ii1CadSheetPanel";
 import { Ii1ProcessMatrix } from "@/components/feed/Ii1ProcessMatrix";
 import { Ii1TagPeopleField, type TagDraft } from "@/components/feed/Ii1TagPeopleField";
 import { Ii1TriptychStage } from "@/components/feed/Ii1TriptychStage";
@@ -14,14 +14,16 @@ import {
   takeIi1LaneFiles,
   validateIi1ProcessFile,
 } from "@/lib/media/ii1-process-media";
+import { uploadIi1CadSheet } from "@/lib/media/ii1-cad-sheet-upload";
 import { createIi1UploadSession } from "@/lib/media/ii1-s3-upload-client";
 import {
+  II1_ASPECT_OPTIONS,
   II1_ASPECT_RATIO,
   II1_PROCESS_MAX_STEPS,
   II1_PROCESS_MAX_TYPES,
+  ii1AspectIsWide,
   nextFilledStepOnType,
-  normalizeIi1Aspect,
-  type Ii1FeedAspect,
+  type Ii1Aspect,
   type Ii1MediaStep,
   type Ii1ProcessStamp,
 } from "@/lib/morpho/post-formats";
@@ -67,7 +69,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const pickModeRef = useRef<"append" | "active-or-next">("active-or-next");
   const preferStartRef = useRef<number | undefined>(undefined);
-  const [aspect, setAspect] = useState<Ii1FeedAspect>("square");
+  const [aspect, setAspect] = useState<Ii1Aspect>("portrait");
   const [caption, setCaption] = useState("");
   const [stepCount, setStepCount] = useState(1);
   const [typeCount, setTypeCount] = useState(1);
@@ -81,8 +83,9 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
   const [publishing, setPublishing] = useState(false);
   const [tags, setTags] = useState<TagDraft[]>([]);
   const [inviteHandle, setInviteHandle] = useState("");
-  const [inviteMode, setInviteMode] = useState<"lane" | "remake">("lane");
+  const [inviteMode, setInviteMode] = useState<"lane" | "remake" | "collaborator">("lane");
   const [inviteLane, setInviteLane] = useState<1 | 2>(1);
+  const [collaborators, setCollaborators] = useState<TagDraft[]>([]);
   const [composeStep, setComposeStep] = useState<"media" | "caption">("media");
   const [playing, setPlaying] = useState(false);
   const [feedLook, setFeedLook] = useState<"single" | "triptych">("single");
@@ -91,9 +94,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
   const [cadVaults, setCadVaults] = useState<Array<{ id: string; title: string }>>([]);
   const [cadMode, setCadMode] = useState<"off" | "pick" | "new">("off");
   const [cadProjectId, setCadProjectId] = useState("");
-  const [cadSheetKey, setCadSheetKey] = useState("");
-  const [cadVaultLabel, setCadVaultLabel] = useState("");
-  const [cadSheetOpen, setCadSheetOpen] = useState<"pick" | "new" | null>(null);
+  const [cadSheet, setCadSheet] = useState<CadSheetChoice>({ mode: "upload", sheetKey: "", file: null });
   const swipeOrigin = useRef<{ x: number; y: number } | null>(null);
   const swipedRef = useRef(false);
   const uploadSessionRef = useRef(createIi1UploadSession());
@@ -456,8 +457,8 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
       setError("Add at least one cell to the matrix.");
       return;
     }
-    if ((cadMode === "pick" || cadMode === "new") && !cadProjectId) {
-      setError("Pick a vault and sheet, or choose None.");
+    if (cadMode === "pick" && !cadProjectId) {
+      setError("Pick a vault to attach, or choose None.");
       return;
     }
 
@@ -496,11 +497,13 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
       form.set("caption", text);
       form.set("visibility", "public");
       form.set("kind", "media");
+      form.set("aspect", aspect);
       if (typeCount >= 2) form.set("feedLayout", feedLook);
-      form.set("aspect", normalizeIi1Aspect(aspect));
-      if (cadMode !== "off" && cadProjectId) form.set("projectId", cadProjectId);
-      else if (cadMode === "new" && !cadProjectId) form.set("create_cad_vault", "1");
-      if (cadMode !== "off" && cadSheetKey) form.set("sheet_key", cadSheetKey);
+      if (cadMode === "pick" && cadProjectId) form.set("projectId", cadProjectId);
+      if (cadMode === "new") form.set("create_cad_vault", "1");
+      if (cadSheet.mode === "existing" && cadSheet.sheetKey) {
+        form.set("cad_sheet_key", cadSheet.sheetKey);
+      }
 
       const maxStep = Math.max(
         0,
@@ -574,7 +577,22 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
             : data?.id != null
               ? String(data.id)
               : "";
+      const postedProjectId =
+        data?.moment?.projectId != null
+          ? String(data.moment.projectId)
+          : data?.data?.moment?.projectId != null
+            ? String(data.data.moment.projectId)
+            : cadMode === "pick"
+              ? cadProjectId
+              : "";
       const warnings: string[] = [];
+      if (cadSheet.file && postedProjectId) {
+        try {
+          await uploadIi1CadSheet({ projectId: postedProjectId, file: cadSheet.file });
+        } catch (err) {
+          warnings.push(err instanceof Error ? err.message : "CAD sheet did not upload.");
+        }
+      }
       if (momentId && tags.length > 0) {
         try {
           const tagRes = await fetch(`/api/moments/${encodeURIComponent(momentId)}/tags`, {
@@ -589,6 +607,26 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
         }
       }
       const invitee = inviteHandle.trim().replace(/^@/, "");
+      if (momentId && collaborators.length > 0) {
+        for (const person of collaborators) {
+          try {
+            const invRes = await fetch("/api/moments/collab-invites", {
+              method: "POST",
+              credentials: "include",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                action: "create",
+                momentId,
+                inviteeHandle: person.handle,
+                inviteMode: "collaborator",
+              }),
+            });
+            if (!invRes.ok) warnings.push(`Collaborator @${person.handle} did not send.`);
+          } catch {
+            warnings.push(`Collaborator @${person.handle} did not send.`);
+          }
+        }
+      }
       if (momentId && invitee) {
         const laneCollab = inviteMode === "lane";
         try {
@@ -630,8 +668,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
     }
   }
 
-  const frame = normalizeIi1Aspect(aspect);
-  const stageRatio = II1_ASPECT_RATIO[frame];
+  const stageRatio = II1_ASPECT_RATIO[aspect];
   const onCaption = composeStep === "caption";
 
   return (
@@ -643,8 +680,8 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
         <h1 className="ii1-create__title">{onCaption ? "Caption" : "New post"}</h1>
         <p className="ii1-create__lede">
           {onCaption
-            ? "This is how the post plays on the feed. Scrub the lane, then Post."
-            : "Same column width for every post. Square is 1:1. IMAX strip is 1.90:1, lens-fit, shorter. Pick from Library, then Post."}
+            ? "Scrub the lane, tag people like Instagram, then Post."
+            : "Pick from Library like Instagram. Review one moment at a time. With extra lanes, 1 stays a single face and 3 tiles only the lanes that have media."}
         </p>
       </header>
 
@@ -729,7 +766,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
             }
           >
             <div
-              className={`ii1-create__stage-card ii1-create__stage-card--${frame}${
+              className={`ii1-create__stage-card${ii1AspectIsWide(aspect) ? " ii1-create__stage-card--wide" : ""}${
                 showMatrixLook ? " is-triptych" : ""
               }`}
               style={{ aspectRatio: stageRatio }}
@@ -747,7 +784,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
                   {triptychCells.some((cell) => cell?.url) ? (
                     <Ii1TriptychStage
                       cells={triptychCells}
-                      aspect={frame}
+                      aspect={aspect}
                       activeLane={activeType}
                       onSelectLane={(t) => {
                         if (consumeSwipe()) return;
@@ -840,31 +877,27 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
 
           <fieldset className="ii1-create__fieldset">
             <legend>Frame</legend>
-            <div className="ii1-create__formats">
-              <button
-                type="button"
-                className={`ii1-create__format${frame === "square" ? " is-active" : ""}`}
-                onClick={() => setAspect("square")}
-              >
-                <span className="ii1-create__format-frame ii1-create__format-frame--square" />
-                Square
-                <span>1:1</span>
-              </button>
-              <button
-                type="button"
-                className={`ii1-create__format${frame === "strip" ? " is-active" : ""}`}
-                onClick={() => setAspect("strip")}
-              >
-                <span className="ii1-create__format-frame ii1-create__format-frame--strip" />
-                IMAX strip
-                <span>1.90 · lens fit</span>
-              </button>
+            <div className="ii1-create__ratios" role="radiogroup" aria-label="Frame ratio">
+              {II1_ASPECT_OPTIONS.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={aspect === option.id}
+                  className={`ii1-create__ratio${aspect === option.id ? " is-active" : ""}`}
+                  onClick={() => setAspect(option.id)}
+                >
+                  <span className="ii1-create__ratio-frame" style={{ aspectRatio: option.css }} />
+                  <span>{option.ratio}</span>
+                </button>
+              ))}
             </div>
           </fieldset>
 
           <p className="ii1-create__hint">
-            1 is a single face. 3 tiles only lanes with media at this moment. Square stacks bands.
-            Strip splits columns. {formatIi1ProcessMediaHint()}.
+            1 is a single face, like the feed. 3 tiles only lanes that have media at this moment:
+            one fills the frame, two or three split it. Tall ratios stack bands. Wide ratios split
+            columns. {formatIi1ProcessMediaHint()}.
           </p>
 
           {error ? <p className="ii1-profile__error">{error}</p> : null}
@@ -895,7 +928,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
               rows={3}
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
-              placeholder="What should people scrub through?"
+              placeholder="Write a caption. Use @ to tag people."
             />
           </label>
 
@@ -904,26 +937,39 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
             onChange={setTags}
             excludeUserId={viewerUserId}
             disabled={publishing || posted}
+            label="Tag people"
+            placeholder="Search @handle, like Instagram"
           />
+
+          <fieldset className="ii1-create__fieldset">
+            <legend>Collaborators</legend>
+            <p className="ii1-create__hint">
+              They share this post on their profile and can add to the process. Separate from tags
+              (credits) and from a lane (T2 / T3).
+            </p>
+            <Ii1TagPeopleField
+              value={collaborators}
+              onChange={setCollaborators}
+              excludeUserId={viewerUserId}
+              disabled={publishing || posted}
+              label="Add collaborators"
+              placeholder="Search @handle to collab"
+            />
+          </fieldset>
 
           <fieldset className="ii1-create__fieldset">
             <legend>CAD</legend>
             {cadAllowed === true ? (
               <>
                 <p className="ii1-create__hint">
-                  Attach a vault sheet. Fork gives people this post plus that CAD. Versions are Echo
-                  seals on the sheet, not files in the filmstrip.
+                  Attach a vault. Versions are seals on that vault, not files in this post. Restore
+                  any seal from History. Photos and video stay on the filmstrip.
                 </p>
                 <div className="ii1-collab-invite__modes">
                   <button
                     type="button"
                     className={`ii1-create__chip${cadMode === "off" ? " is-active" : ""}`}
-                    onClick={() => {
-                      setCadMode("off");
-                      setCadProjectId("");
-                      setCadSheetKey("");
-                      setCadVaultLabel("");
-                    }}
+                    onClick={() => setCadMode("off")}
                     disabled={publishing || posted}
                   >
                     None
@@ -931,7 +977,14 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
                   <button
                     type="button"
                     className={`ii1-create__chip${cadMode === "pick" ? " is-active" : ""}`}
-                    onClick={() => setCadSheetOpen("pick")}
+                    onClick={() => {
+                      setCadMode("pick");
+                      setCadSheet({
+                        mode: cadVaults.length > 0 ? "existing" : "upload",
+                        sheetKey: "",
+                        file: null,
+                      });
+                    }}
                     disabled={publishing || posted || cadVaults.length === 0}
                   >
                     Existing vault
@@ -939,17 +992,46 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
                   <button
                     type="button"
                     className={`ii1-create__chip${cadMode === "new" ? " is-active" : ""}`}
-                    onClick={() => setCadSheetOpen("new")}
+                    onClick={() => {
+                      setCadMode("new");
+                      setCadSheet({ mode: "upload", sheetKey: "", file: null });
+                    }}
                     disabled={publishing || posted}
                   >
                     New vault
                   </button>
                 </div>
-                {cadProjectId ? (
-                  <p className="ii1-create__cad-bound">
-                    {cadVaultLabel || "Vault linked"}
-                    {cadSheetKey ? ` · ${cadSheetKey}` : " · Seal a sheet from Rhino"}
+                {cadMode === "pick" ? (
+                  <label className="ii1-create__field">
+                    <span>Vault</span>
+                    <select
+                      className="ii1-collab-invite__input"
+                      value={cadProjectId}
+                      onChange={(e) => setCadProjectId(e.target.value)}
+                      disabled={publishing || posted}
+                    >
+                      {cadVaults.map((vault) => (
+                        <option key={vault.id} value={vault.id}>
+                          {vault.title}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : null}
+                {cadMode === "new" ? (
+                  <p className="ii1-create__hint">
+                    Creates a vault for this post, then binds the sheet you upload. This does not
+                    Land geometry.
                   </p>
+                ) : null}
+                {cadMode === "pick" || cadMode === "new" ? (
+                  <Ii1CadSheetPanel
+                    vaultId={cadMode === "pick" ? cadProjectId || null : null}
+                    isNewVault={cadMode === "new"}
+                    disabled={publishing || posted}
+                    value={cadSheet}
+                    onChange={setCadSheet}
+                  />
                 ) : null}
               </>
             ) : (
@@ -960,11 +1042,10 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
           </fieldset>
 
           <fieldset className="ii1-create__fieldset">
-            <legend>Invite (optional)</legend>
+            <legend>Lane invite (optional)</legend>
             <p className="ii1-create__hint">
-              Lane collab lets a friend own T2 or T3 on this post. They accept from Explore, then
-              only they add moments on that lane. Remake gives them their own copy. Tags above are
-              credits only.
+              A friend owns T2 or T3 on this post. They accept from Explore, then only they add
+              moments on that lane. Remake gives them their own copy.
             </p>
             <div className="ii1-collab-invite__modes">
               <button
@@ -1068,20 +1149,6 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
           if (!file) return;
           if (cells[activeKey]) appendFilesToLane(activeType, [file]);
           else setCellMedia(activeType, activeStep, file, { replace: true });
-        }}
-      />
-      <Ii1CadSheetPicker
-        open={cadSheetOpen != null}
-        mode={cadSheetOpen}
-        vaults={cadVaults}
-        initialProjectId={cadProjectId}
-        disabled={publishing || posted}
-        onClose={() => setCadSheetOpen(null)}
-        onBound={(draft: Ii1CadSheetDraft) => {
-          setCadMode(draft.createdVault ? "new" : "pick");
-          setCadProjectId(draft.projectId);
-          setCadSheetKey(draft.sheetKey);
-          setCadVaultLabel(draft.vaultTitle);
         }}
       />
     </section>
