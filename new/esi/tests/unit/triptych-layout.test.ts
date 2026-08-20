@@ -5,6 +5,7 @@ import {
   pickTriptychLayout,
   triptychAxisForAspect,
   triptychCellsAtStep,
+  triptychPanesForLook,
 } from "@/lib/morpho/triptych-layout";
 import type { Ii1ProcessStamp } from "@/lib/morpho/post-formats";
 
@@ -78,5 +79,19 @@ describe("triptych layout", () => {
     expect(pickTriptychClass(3, "story")).toBe("three-stack");
     expect(pickTriptychClass(2, "1:1")).toBe("two-stack");
     expect(pickTriptychClass(2, "2.39:1")).toBe("two-split");
+  });
+
+  it("keeps empty lanes when previewing 3-up", () => {
+    const panes = triptychPanesForLook(
+      [
+        { id: "a", url: "/a.png", mediaKind: "image" },
+        null,
+        { id: "c", url: "/c.png", mediaKind: "image" },
+      ],
+      true,
+    );
+    expect(panes).toHaveLength(3);
+    expect(panes[1]?.cell).toBeNull();
+    expect(pickTriptychClass(3, "portrait")).toBe("three-stack");
   });
 });

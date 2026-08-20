@@ -7,17 +7,28 @@ export type MomentTagPerson = {
   handle: string;
   displayName: string;
   avatarUrl?: string;
+  x?: number;
+  y?: number;
+  cellKey?: string;
 };
 
-/** Drop blanks, self-tags, and dupes. Cap at II1_TAG_MAX. */
-export function sanitizeTaggedUserIds(ids: string[], ownerUserId: string): string[] {
-  return [
-    ...new Set(ids.map((id) => id.trim()).filter((id) => id && id !== ownerUserId)),
-  ].slice(0, II1_TAG_MAX);
+export type MomentTagDraft = {
+  userId: string;
+  x?: number;
+  y?: number;
+  cellKey?: string;
+};
+
+function clampPct(value: unknown): number | undefined {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return undefined;
+  return Math.min(100, Math.max(0, n));
 }
 
 function missing(message: string): boolean {
-  return /esi_moment_tags|does not exist|relation|schema cache|PGRST204/i.test(message);
+  return /esi_moment_tags|does not exist|relation|schema cache|PGRST204|x_pct|y_pct|cell_key/i.test(
+    message,
+  );
 }
 
 function mapPerson(row: Record<string, unknown>): MomentTagPerson {
@@ -29,6 +40,32 @@ function mapPerson(row: Record<string, unknown>): MomentTagPerson {
   };
 }
 
+export function sanitizeTagDrafts(drafts: MomentTagDraft[], ownerUserId: string): MomentTagDraft[] {
+  const out: MomentTagDraft[] = [];
+  const seen = new Set<string>();
+  for (const draft of drafts) {
+    const userId = String(draft.userId ?? "").trim();
+    if (!userId || userId === ownerUserId || seen.has(userId)) continue;
+    seen.add(userId);
+    out.push({
+      userId,
+      x: clampPct(draft.x),
+      y: clampPct(draft.y),
+      cellKey: String(draft.cellKey ?? "").trim() || undefined,
+    });
+    if (out.length >= II1_TAG_MAX) break;
+  }
+  return out;
+}
+
+/** Drop blanks, self-tags, and dupes. Cap at II1_TAG_MAX. */
+export function sanitizeTaggedUserIds(ids: string[], ownerUserId: string): string[] {
+  return sanitizeTagDrafts(
+    ids.map((userId) => ({ userId })),
+    ownerUserId,
+  ).map((d) => d.userId);
+}
+
 export async function listTagsForMoments(
   momentIds: string[],
 ): Promise<Map<string, MomentTagPerson[]>> {
@@ -38,15 +75,29 @@ export async function listTagsForMoments(
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return map;
 
-  const { data, error } = await admin
+  let rows: Array<Record<string, unknown>> = [];
+  const withPins = await admin
     .from("esi_moment_tags")
-    .select("moment_id, tagged_user_id")
+    .select("moment_id, tagged_user_id, x_pct, y_pct, cell_key")
     .in("moment_id", ids);
-  if (error) {
-    if (missing(error.message)) return map;
-    throw new Error(error.message);
+  if (withPins.error) {
+    if (missing(withPins.error.message)) {
+      const fallback = await admin
+        .from("esi_moment_tags")
+        .select("moment_id, tagged_user_id")
+        .in("moment_id", ids);
+      if (fallback.error) {
+        if (missing(fallback.error.message)) return map;
+        throw new Error(fallback.error.message);
+      }
+      rows = (fallback.data ?? []) as Array<Record<string, unknown>>;
+    } else {
+      throw new Error(withPins.error.message);
+    }
+  } else {
+    rows = (withPins.data ?? []) as Array<Record<string, unknown>>;
   }
-  const userIds = [...new Set((data ?? []).map((r) => String(r.tagged_user_id)))];
+  const userIds = [...new Set(rows.map((r) => String(r.tagged_user_id)))];
   const people = new Map<string, MomentTagPerson>();
   if (userIds.length > 0) {
     const { data: profiles } = await admin
@@ -58,12 +109,17 @@ export async function listTagsForMoments(
       people.set(person.userId, person);
     }
   }
-  for (const row of data ?? []) {
+  for (const row of rows) {
     const momentId = String(row.moment_id);
     const person = people.get(String(row.tagged_user_id));
     if (!person?.handle) continue;
     const list = map.get(momentId) ?? [];
-    list.push(person);
+    list.push({
+      ...person,
+      x: clampPct(row.x_pct),
+      y: clampPct(row.y_pct),
+      cellKey: row.cell_key != null ? String(row.cell_key) : undefined,
+    });
     map.set(momentId, list);
   }
   return map;
@@ -72,7 +128,8 @@ export async function listTagsForMoments(
 export async function replaceMomentTags(input: {
   momentId: string;
   ownerUserId: string;
-  taggedUserIds: string[];
+  taggedUserIds?: string[];
+  tags?: MomentTagDraft[];
 }): Promise<MomentTagPerson[]> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
@@ -88,7 +145,12 @@ export async function replaceMomentTags(input: {
     throw new Error("Only the post owner can tag people");
   }
 
-  const unique = sanitizeTaggedUserIds(input.taggedUserIds, input.ownerUserId);
+  const unique = sanitizeTagDrafts(
+    input.tags?.length
+      ? input.tags
+      : (input.taggedUserIds ?? []).map((userId) => ({ userId })),
+    input.ownerUserId,
+  );
 
   const { error: delErr } = await admin.from("esi_moment_tags").delete().eq("moment_id", input.momentId);
   if (delErr) {
@@ -98,13 +160,26 @@ export async function replaceMomentTags(input: {
 
   if (unique.length === 0) return [];
 
-  const { error: insErr } = await admin.from("esi_moment_tags").insert(
-    unique.map((tagged_user_id) => ({
-      moment_id: input.momentId,
-      tagged_user_id,
-      tagged_by: input.ownerUserId,
-    })),
-  );
+  const withPins = unique.map((tag) => ({
+    moment_id: input.momentId,
+    tagged_user_id: tag.userId,
+    tagged_by: input.ownerUserId,
+    x_pct: tag.x ?? null,
+    y_pct: tag.y ?? null,
+    cell_key: tag.cellKey ?? null,
+  }));
+  let insErr = (await admin.from("esi_moment_tags").insert(withPins)).error;
+  if (insErr && missing(insErr.message)) {
+    insErr = (
+      await admin.from("esi_moment_tags").insert(
+        unique.map((tag) => ({
+          moment_id: input.momentId,
+          tagged_user_id: tag.userId,
+          tagged_by: input.ownerUserId,
+        })),
+      )
+    ).error;
+  }
   if (insErr) {
     if (missing(insErr.message)) return [];
     throw new Error(insErr.message);
