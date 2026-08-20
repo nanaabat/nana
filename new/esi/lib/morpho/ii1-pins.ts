@@ -1,4 +1,4 @@
-import type { Ii1Aspect, Ii1MediaKind, Ii1Post } from "@/lib/morpho/post-formats";
+import { normalizeIi1Aspect, type Ii1Aspect, type Ii1MediaKind, type Ii1Post } from "@/lib/morpho/post-formats";
 
 export type Ii1Pin = {
   id: string;
@@ -42,11 +42,7 @@ function aspectFromItem(item: {
   mediaKind?: string | null;
   aspect?: string | null;
 }): Ii1Aspect {
-  if (item.aspect === "landscape" || item.aspect === "story" || item.aspect === "portrait") {
-    return item.aspect;
-  }
-  if (item.mediaKind === "video") return "portrait";
-  return "portrait";
+  return normalizeIi1Aspect(item.aspect);
 }
 
 /** Map explore feed rows into search / Discover masonry pins. */
