@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
+  assertOwnedIi1S3MediaRef,
   decodeIi1S3MediaRef,
   encodeIi1S3MediaRef,
   ii1MediaS3Configured,
@@ -81,5 +82,18 @@ describe("ii1 s3 media refs", () => {
     process.env.ESI_II1_MEDIA_AWS_ACCESS_KEY_ID = "AKIAEXAMPLE";
     process.env.ESI_II1_MEDIA_AWS_SECRET_ACCESS_KEY = "secret";
     expect(ii1MediaS3Configured()).toBe(true);
+  });
+
+  it("accepts signed S3 URLs as owned refs", () => {
+    const url =
+      "https://esi-ii1.s3.us-east-2.amazonaws.com/user-1/pending-abc/face.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256";
+    expect(assertOwnedIi1S3MediaRef("user-1", url)).toBe("user-1/pending-abc/face.jpg");
+    expect(assertOwnedIi1S3MediaRef("user-1", `s3m:${url}`)).toBe("user-1/pending-abc/face.jpg");
+  });
+
+  it("accepts a doubled s3m prefix", () => {
+    expect(assertOwnedIi1S3MediaRef("user-1", "s3m:s3m:user-1/m1/face.jpg")).toBe(
+      "user-1/m1/face.jpg",
+    );
   });
 });

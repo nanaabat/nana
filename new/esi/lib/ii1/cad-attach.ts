@@ -5,7 +5,7 @@ import { canGosSealVault, getProjectRole } from "@/lib/db/project-access";
 import { createProject } from "@/lib/db/projects";
 import type { ProjectRole } from "@/lib/db/project-access-types";
 
-export const II1_CAD_CHECKOUT_PATH = "/account/plan";
+export const II1_CAD_CHECKOUT_PATH = "/gos/start";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -91,7 +91,7 @@ export async function bindIi1CadVault(input: {
   const created = await createProject(input.user, {
     title,
     description:
-      "CAD attached from an II.I process post. Photos stay on the feed. Geometry stays on this vault.",
+      "CAD linked from an II.I process post. Versions are Echo seals on this vault, not files in the post.",
     visibility: "public",
   });
   if ("project" in created) {
