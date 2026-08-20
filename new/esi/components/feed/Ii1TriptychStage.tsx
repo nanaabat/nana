@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { Ii1FrameMedia } from "@/components/feed/Ii1FrameMedia";
 import { Ii1PhotoTagOverlay, type PhotoTag } from "@/components/feed/Ii1PhotoTagOverlay";
 import type { Ii1Aspect, Ii1MediaStep } from "@/lib/morpho/post-formats";
-import type { Ii1MediaFocal } from "@/lib/morpho/media-focal";
+import { focalForLook, type Ii1MediaFocal } from "@/lib/morpho/media-focal";
 import { collagePlan, triptychPanesForLook, type Ii1Collage } from "@/lib/morpho/triptych-layout";
 
 type LaneFace = {
@@ -31,6 +31,8 @@ type Props = {
   taggable?: boolean;
   frameEditable?: boolean;
   onFocalChange?: (typeIndex: number, focal: Ii1MediaFocal) => void;
+  /** Compose: look 3 crop starts fresh. Feed: older posts may reuse look 1. */
+  inheritLookFocal?: boolean;
 };
 
 export function Ii1TriptychStage({
@@ -49,6 +51,7 @@ export function Ii1TriptychStage({
   taggable = false,
   frameEditable = false,
   onFocalChange,
+  inheritLookFocal = true,
 }: Props) {
   const panes = useMemo(() => triptychPanesForLook(cells, keepEmpty), [cells, keepEmpty]);
   const plan = collagePlan(aspect, keepEmpty ? Math.max(cells.length, 1) : panes.length, collage);
@@ -79,7 +82,7 @@ export function Ii1TriptychStage({
             mediaKind={pane.cell.mediaKind}
             className={`ii1-triptych__media${mediaFit === "contain" ? " ii1-triptych__media--contain" : ""}`}
             alt={pane.cell.label ?? ""}
-            focal={pane.cell.focal}
+            focal={focalForLook(pane.cell, "matrix", { inheritSingle: inheritLookFocal })}
             editable={framing}
             onFocalChange={framing ? (next) => onFocalChange?.(pane.typeIndex, next) : undefined}
           />

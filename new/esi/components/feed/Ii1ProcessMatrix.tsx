@@ -53,8 +53,8 @@ export type Ii1ProcessMatrixProps = {
    */
   look?: "single" | "matrix";
   /**
-   * `lanes` = one filmstrip per T, even when the stage is look 1.
-   * Defaults to lanes when look is matrix.
+   * Follows `look` when omitted: look 1 is one filmstrip plus lane circles,
+   * look 3 is one filmstrip per lane. Do not force lanes onto look 1.
    */
   stripMode?: "active-lane" | "lanes";
   /**

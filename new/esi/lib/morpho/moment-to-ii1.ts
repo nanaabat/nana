@@ -1,6 +1,6 @@
 import type { PortfolioFeedMoment } from "@/lib/portfolio/explore-feed";
 import { resolveMomentMediaRef } from "@/lib/media/moment-media-ref";
-import { normalizeIi1Focal } from "@/lib/morpho/media-focal";
+import { parseIi1StoredFocal } from "@/lib/morpho/media-focal";
 import { normalizeIi1Collage } from "@/lib/morpho/triptych-layout";
 import {
   II1_PROCESS_MAX_TYPES,
@@ -49,8 +49,16 @@ function media(
   mediaKind: Ii1MediaKind = "image",
   label?: string,
   focal?: Ii1MediaStep["focal"],
+  focalMatrix?: Ii1MediaStep["focalMatrix"],
 ): Ii1MediaStep {
-  return { id, url, mediaKind, label, ...(focal ? { focal } : {}) };
+  return {
+    id,
+    url,
+    mediaKind,
+    label,
+    ...(focal ? { focal } : {}),
+    ...(focalMatrix ? { focalMatrix } : {}),
+  };
 }
 
 function stamp(
@@ -101,18 +109,21 @@ export function processStampsToIi1(
               0,
               Math.min(II1_PROCESS_MAX_TYPES - 1, Number(o.sortOrder) || 0),
             );
+            const parsed = o.focal ? parseIi1StoredFocal(o.focal) : undefined;
             options[idx] = media(
               idx === 0 ? faceId : o.id,
               resolveMomentMediaRef(o.mediaUrl) ?? o.mediaUrl,
               toIi1MediaKind(o.mediaKind),
               o.label || s.label,
-              o.focal ? normalizeIi1Focal(o.focal) : undefined,
+              parsed?.single,
+              parsed?.matrix,
             );
           }
         } else if (faceUrl) {
           options[0] = face;
         }
         if (options[0]?.focal) face.focal = options[0].focal;
+        if (options[0]?.focalMatrix) face.focalMatrix = options[0].focalMatrix;
         return {
           id: s.id || `${momentId}-t${i}`,
           label: s.label,

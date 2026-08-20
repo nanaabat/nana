@@ -1014,7 +1014,6 @@ export function Ii1PostCard({
           continuingProcess={continuingProcess}
           variant="card"
           look={showMatrixLook ? "matrix" : "single"}
-          stripMode={canMatrixLook ? "lanes" : "active-lane"}
           laneCount={declaredLanes}
           onSelectStep={selectStep}
           onSelectType={selectType}
