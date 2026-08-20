@@ -29,13 +29,26 @@ import {
   type Ii1MediaStep,
   type Ii1ProcessStamp,
 } from "@/lib/morpho/post-formats";
-import { triptychCellsAtStep } from "@/lib/morpho/triptych-layout";
+import {
+  collageOptionsForCount,
+  filledTriptychPanes,
+  isCollageOptionActive,
+  triptychCellsAtStep,
+  type Ii1Collage,
+} from "@/lib/morpho/triptych-layout";
+import {
+  II1_FOCAL_DEFAULT,
+  isDefaultIi1Focal,
+  serializeIi1Focal,
+  type Ii1MediaFocal,
+} from "@/lib/morpho/media-focal";
 
 type CellKey = `${number}-${number}`;
 
 type CellMedia = {
   file: File;
   previewUrl: string;
+  focal?: Ii1MediaFocal;
 };
 
 function cellKey(typeIndex: number, stepIndex: number): CellKey {
@@ -59,6 +72,7 @@ function composeStamps(
         id: cellKey(t, s),
         url: media.previewUrl,
         mediaKind: media.file.type.startsWith("video/") ? "video" : "image",
+        focal: media.focal,
       };
     });
     const face = options.find((opt) => opt.url) ?? options[0]!;
@@ -91,6 +105,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
   const [composeStep, setComposeStep] = useState<"media" | "caption">("media");
   const [playing, setPlaying] = useState(false);
   const [feedLook, setFeedLook] = useState<"single" | "triptych">("single");
+  const [collage, setCollage] = useState<Ii1Collage>("ribbon");
   const [cadAllowed, setCadAllowed] = useState<boolean | null>(null);
   const [cadCheckout, setCadCheckout] = useState("/gos/start");
   const [cadVaults, setCadVaults] = useState<Array<{ id: string; title: string }>>([]);
@@ -112,9 +127,11 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
     [cells, stepCount, typeCount],
   );
   const triptychCells = useMemo(
-    () => (showMatrixLook ? triptychCellsAtStep(stamps, activeStep, typeCount) : []),
-    [showMatrixLook, stamps, activeStep, typeCount],
+    () => triptychCellsAtStep(stamps, activeStep, typeCount),
+    [stamps, activeStep, typeCount],
   );
+  const filledAtStep = useMemo(() => filledTriptychPanes(triptychCells).length, [triptychCells]);
+  const prevFilledAtStep = useRef(0);
   const filledCells = useMemo(() => {
     const list: Array<{ key: CellKey; typeIndex: number; stepIndex: number; media: CellMedia }> =
       [];
@@ -127,6 +144,13 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
     }
     return list;
   }, [cells, stepCount, typeCount]);
+
+  useEffect(() => {
+    if (filledAtStep >= 2 && prevFilledAtStep.current < 2) {
+      setFeedLook("triptych");
+    }
+    prevFilledAtStep.current = filledAtStep;
+  }, [filledAtStep]);
 
   useEffect(() => {
     return () => {
@@ -328,6 +352,15 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
     if (first != null) setActiveStep(first);
   }
 
+  function setCellFocal(typeIndex: number, focal: Ii1MediaFocal) {
+    const key = cellKey(typeIndex, activeStep);
+    setCells((prev) => {
+      const media = prev[key];
+      if (!media) return prev;
+      return { ...prev, [key]: { ...media, focal } };
+    });
+  }
+
   function clearCell(typeIndex: number, stepIndex: number) {
     const key = cellKey(typeIndex, stepIndex);
     uploadSessionRef.current.drop(key);
@@ -517,6 +550,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
       form.set("kind", "media");
       form.set("aspect", aspect);
       if (typeCount >= 2) form.set("feedLayout", feedLook);
+      if (typeCount >= 2) form.set("collage", collage);
       if (cadMode === "pick" && cadProjectId) form.set("projectId", cadProjectId);
       if (cadMode === "new") form.set("create_cad_vault", "1");
       if (cadSheet.mode === "existing" && cadSheet.sheetKey) {
@@ -562,6 +596,10 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
             form.set(`process_cell_${s}_${t}`, stored.file);
             if (t === 0) form.set(`process_file_${s}`, stored.file);
           }
+          const focal = cells[cellKey(t, s)]?.focal;
+          if (focal && !isDefaultIi1Focal(focal)) {
+            form.set(`process_cell_focal_${s}_${t}`, serializeIi1Focal(focal));
+          }
         }
       }
 
@@ -598,18 +636,22 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
       const postedProjectId =
         data?.moment?.projectId != null
           ? String(data.moment.projectId)
+          : data?.moment?.project_id != null
+            ? String(data.moment.project_id)
           : data?.data?.moment?.projectId != null
             ? String(data.data.moment.projectId)
             : cadMode === "pick"
               ? cadProjectId
               : "";
       const warnings: string[] = [];
-      if (cadSheet.file && postedProjectId) {
+      if ((cadMode === "pick" || cadMode === "new") && cadSheet.file && postedProjectId) {
         try {
           await uploadIi1CadSheet({ projectId: postedProjectId, file: cadSheet.file });
         } catch (err) {
           warnings.push(err instanceof Error ? err.message : "CAD sheet did not upload.");
         }
+      } else if ((cadMode === "pick" || cadMode === "new") && cadSheet.file && !postedProjectId) {
+        warnings.push("Vault was not ready, so the CAD sheet did not bind.");
       }
       if (momentId && tags.length > 0) {
         try {
@@ -706,7 +748,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
         <p className="ii1-create__lede">
           {onCaption
             ? "Tap a face on the photo to tag people. Post publishes the photos already on the filmstrip."
-            : "Pick from Library. Review one moment at a time. Extra lanes: tap 3-up to see how they sit in the frame."}
+            : "Pick from Library. Review one moment at a time. Two or three faces sit inside the same frame. Empty cells stay off."}
         </p>
       </header>
 
@@ -757,11 +799,11 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
               type="button"
               className="ii1-post__look ii1-create__look"
               aria-pressed={showMatrixLook}
-              aria-label={showMatrixLook ? "Show single look" : "Show triptych look"}
-              title={showMatrixLook ? "Show single look" : "Show triptych look"}
+              aria-label={showMatrixLook ? "Show single look" : "Show collage look"}
+              title={showMatrixLook ? "Show single look" : "Show collage look"}
               onClick={toggleLook}
             >
-              {showMatrixLook ? "3-up" : "1"}
+              {showMatrixLook ? "Collage" : "1"}
             </button>
           ) : null}
           <Ii1ProcessMatrix
@@ -810,8 +852,11 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
                     cells={triptychCells}
                     aspect={aspect}
                     activeLane={activeType}
-                    keepEmpty
-                    mediaFit="contain"
+                    keepEmpty={false}
+                    collage={collage}
+                    mediaFit="cover"
+                    frameEditable={!onCaption}
+                    onFocalChange={!onCaption ? setCellFocal : undefined}
                     stepIndex={activeStep}
                     tags={tags}
                     onTagsChange={onCaption ? setTags : undefined}
@@ -861,10 +906,63 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
           <p className="ii1-create__status">
             {canMatrixLook
               ? `Moment ${activeStep + 1} of ${stepCount} · ${typeCount} lanes · ${
-                  showMatrixLook ? "3-up" : "1"
+                  showMatrixLook ? "collage" : "1"
                 }${filledCount > 0 ? ` · ${filledCount} filled` : ""}`
               : `Moment ${activeStep + 1} of ${stepCount}${filledCount > 0 ? ` · ${filledCount} filled` : ""}`}
           </p>
+          {showMatrixLook && filledAtStep >= 2 ? (
+            <div className="ii1-create__frames" role="group" aria-label="Collage frame">
+              {collageOptionsForCount(filledAtStep).map((opt) => {
+                const active = isCollageOptionActive(collage, opt.id, filledAtStep);
+                const ticks = filledAtStep === 2 ? 2 : 3;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    className={`ii1-create__frame${active ? " is-active" : ""}`}
+                    aria-pressed={active}
+                    title={opt.hint}
+                    onClick={() => setCollage(opt.id)}
+                  >
+                    <span
+                      className={`ii1-create__frame-preview ii1-create__frame-preview--${
+                        filledAtStep === 2 && (opt.preview === "row" || opt.preview === "col")
+                          ? `${opt.preview}-2`
+                          : opt.preview
+                      }`}
+                      aria-hidden
+                    >
+                      {Array.from({ length: ticks }, (_, i) => (
+                        <i key={i} />
+                      ))}
+                    </span>
+                    <span className="ii1-create__frame-label">{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+
+          {showMatrixLook && filledAtStep >= 2 && activeCell && !onCaption ? (
+            <label className="ii1-create__frame-zoom">
+              <span>Frame this slot</span>
+              <input
+                type="range"
+                min={1}
+                max={3}
+                step={0.01}
+                value={activeCell.focal?.zoom ?? II1_FOCAL_DEFAULT.zoom}
+                onChange={(e) =>
+                  setCellFocal(activeType, {
+                    ...(activeCell.focal ?? II1_FOCAL_DEFAULT),
+                    zoom: Number(e.target.value),
+                  })
+                }
+                aria-label="Zoom this slot"
+              />
+              <small>Drag the photo left, right, up, or down. This crop is yours. Viewers see it as you framed it.</small>
+            </label>
+          ) : null}
 
           {!onCaption ? (
             <>
@@ -921,9 +1019,9 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
           </fieldset>
 
           <p className="ii1-create__hint">
-            1 is a single face, like the feed. 3 tiles only lanes that have media at this moment:
-            one fills the frame, two or three split it. Tall ratios stack bands. Wide ratios split
-            columns. {formatIi1ProcessMediaHint()}.
+            The post stays the ratio you picked. Horizontal and vertical work in portrait
+            and landscape. With 3 faces, pick a triptych frame, then drag each slot to
+            compose it. {formatIi1ProcessMediaHint()}.
           </p>
 
           {error ? <p className="ii1-profile__error">{error}</p> : null}
