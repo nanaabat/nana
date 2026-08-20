@@ -30,22 +30,37 @@ function unwrapPrefix(raw: string): string {
   return value;
 }
 
+function stripQueryHash(value: string): string {
+  return value.split("?")[0]?.split("#")[0] ?? value;
+}
+
 function keyFromUrl(raw: string): string | null {
   try {
     if (/^https?:\/\//i.test(raw)) {
       const url = new URL(raw);
+      const fromQuery = url.searchParams.get("key") || url.searchParams.get("Key");
+      if (fromQuery?.includes("/")) return decodeURIComponent(fromQuery.replace(/^\/+/, ""));
       return decodeURIComponent(url.pathname.replace(/^\/+/, ""));
     }
     if (/^s3:\/\//i.test(raw)) {
       const without = raw.replace(/^s3:\/\//i, "");
       const slash = without.indexOf("/");
       if (slash < 0) return null;
-      return decodeURIComponent(without.slice(slash + 1));
+      return decodeURIComponent(stripQueryHash(without.slice(slash + 1)));
     }
   } catch {
     return null;
   }
   return null;
+}
+
+function sliceToOwner(raw: string, userId?: string): string {
+  const owner = String(userId || "").trim();
+  if (!owner) return raw;
+  const marker = `${owner.toLowerCase()}/`;
+  const idx = raw.toLowerCase().indexOf(marker);
+  if (idx >= 0) return raw.slice(idx);
+  return raw;
 }
 
 /**
@@ -54,27 +69,26 @@ function keyFromUrl(raw: string): string | null {
  */
 export function normalizeIi1MediaObjectKey(ref: string, userId?: string): string {
   let raw = String(ref ?? "").trim().replace(/^['"]+|['"]+$/g, "");
-  if (!raw || raw === "[object Object]") return "";
-  try {
-    raw = decodeURIComponent(raw);
-  } catch {
-    /* keep raw */
-  }
-  raw = unwrapPrefix(raw).replace(/^\/+/, "");
+  if (!raw || raw === "[object Object]" || /^blob:|^data:/i.test(raw)) return "";
 
-  const fromUrl = keyFromUrl(raw);
-  if (fromUrl) raw = fromUrl;
-
-  raw = unwrapPrefix(raw).replace(/^\/+/, "").replace(/\/{2,}/g, "/");
-
-  const owner = String(userId || "").trim();
-  if (owner) {
-    const marker = `${owner.toLowerCase()}/`;
-    const idx = raw.toLowerCase().indexOf(marker);
-    if (idx > 0) raw = raw.slice(idx);
+  const fromUrlFirst = keyFromUrl(unwrapPrefix(raw));
+  if (fromUrlFirst) {
+    raw = fromUrlFirst;
+  } else {
+    try {
+      if (!/^https?:\/\//i.test(raw) && !/^s3:\/\//i.test(raw)) {
+        raw = decodeURIComponent(raw);
+      }
+    } catch {
+      /* keep raw */
+    }
+    raw = unwrapPrefix(raw).replace(/^\/+/, "");
+    const fromUrl = keyFromUrl(raw);
+    if (fromUrl) raw = fromUrl;
   }
 
-  return raw;
+  raw = unwrapPrefix(stripQueryHash(raw)).replace(/^\/+/, "").replace(/\/{2,}/g, "/");
+  return sliceToOwner(raw, userId);
 }
 
 export function asIi1S3MediaRef(ref: string, userId?: string): string {
@@ -84,12 +98,20 @@ export function asIi1S3MediaRef(ref: string, userId?: string): string {
 }
 
 export function isPlausibleIi1MediaObjectKey(key: string, userId?: string): boolean {
-  if (!key || key.includes("..") || key.includes("://")) return false;
+  if (!key || key.includes("..") || key.includes("://") || key.includes("?")) return false;
   const parts = key.split("/").filter(Boolean);
-  if (parts.length < 3) return false;
+  if (parts.length < 2) return false;
   const owner = String(userId || "").trim();
-  if (!owner) return true;
+  if (!owner) return parts.length >= 2;
   return key.toLowerCase().startsWith(`${owner.toLowerCase()}/`);
+}
+
+/** Clean s3m: ref the server will accept, or empty (caller should send the File instead). */
+export function usableIi1S3MediaRef(ref: string, userId?: string): string {
+  const encoded = asIi1S3MediaRef(ref, userId);
+  const key = normalizeIi1MediaObjectKey(encoded, userId);
+  if (!isPlausibleIi1MediaObjectKey(key, userId)) return "";
+  return encodeIi1S3MediaRef(key);
 }
 
 /** True when ref is an object owned by this user. */

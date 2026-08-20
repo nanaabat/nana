@@ -9,6 +9,7 @@ import { Ii1CommentsSheet } from "@/components/feed/Ii1CommentsSheet";
 import { Ii1MediaCarousel } from "@/components/feed/Ii1MediaCarousel";
 import { Ii1PdfBookFlip } from "@/components/feed/Ii1PdfBookFlip";
 import { Ii1ProcessMatrix } from "@/components/feed/Ii1ProcessMatrix";
+import { Ii1PhotoTagOverlay, type PhotoTag } from "@/components/feed/Ii1PhotoTagOverlay";
 import { Ii1TagPeopleSheet } from "@/components/feed/Ii1TagPeopleSheet";
 import { Ii1TriptychStage } from "@/components/feed/Ii1TriptychStage";
 import { Ii1ShareMenu } from "@/components/feed/Ii1ShareMenu";
@@ -806,6 +807,16 @@ export function Ii1PostCard({
         ? [displayMain]
         : [];
 
+  const photoTags: PhotoTag[] = taggedPeople
+    .filter((person) => person.x != null && person.y != null)
+    .map((person) => ({
+      userId: person.userId,
+      handle: person.handle,
+      displayName: person.displayName,
+      x: person.x as number,
+      y: person.y as number,
+      cellKey: person.cellKey || `${safeType}-${safeStep}`,
+    }));
   let media: ReactNode;
   if (post.mediaKind === "pdf" && post.pdfPages && post.pdfPages.length > 0) {
     media = (
@@ -1033,7 +1044,15 @@ export function Ii1PostCard({
                   lanes={post.laneAssignments}
                   activeLane={safeType}
                   onSelectLane={selectType}
+                  keepEmpty={declaredLanes >= 2}
+                  mediaFit="contain"
+                  stepIndex={safeStep}
+                  tags={photoTags}
                 />
+              ) : photoTags.length > 0 ? (
+                <Ii1PhotoTagOverlay tags={photoTags} cellKey={`${safeType}-${safeStep}`}>
+                  {media}
+                </Ii1PhotoTagOverlay>
               ) : (
                 media
               )}

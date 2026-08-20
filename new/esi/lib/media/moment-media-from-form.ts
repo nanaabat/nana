@@ -1,10 +1,8 @@
 import { ingestMomentMediaFile } from "@/lib/media/moment-media-ingest";
 import {
   asIi1S3MediaRef,
-  assertOwnedIi1S3MediaRef,
   ii1S3MediaKindFromKey,
-  isIi1S3MediaRef,
-  normalizeIi1MediaObjectKey,
+  usableIi1S3MediaRef,
 } from "@/lib/media/ii1-s3-media-ref";
 import { isMomentMediaRef } from "@/lib/media/moment-media-ref";
 
@@ -19,15 +17,6 @@ function kindFromForm(raw: FormDataEntryValue | null, objectKey: string): "photo
   return ii1S3MediaKindFromKey(objectKey);
 }
 
-function looksLikeOwnedObjectKey(userId: string, ref: string): boolean {
-  const key = normalizeIi1MediaObjectKey(ref, userId);
-  return Boolean(
-    userId &&
-      key.toLowerCase().startsWith(`${userId.toLowerCase()}/`) &&
-      key.split("/").filter(Boolean).length >= 3,
-  );
-}
-
 /** Read either an S3 media ref or an uploaded File for one process/cover slot. */
 export async function readMomentMediaInput(opts: {
   form: FormData;
@@ -40,17 +29,17 @@ export async function readMomentMediaInput(opts: {
   const refRaw = opts.form.get(opts.refKey);
   if (typeof refRaw === "string" && refRaw.trim()) {
     const ref = refRaw.trim();
-    const isKnownPrefix = isIi1S3MediaRef(ref) || isMomentMediaRef(ref);
-    if (!isKnownPrefix && !looksLikeOwnedObjectKey(opts.userId, ref)) {
-      throw Object.assign(new Error("Invalid media reference"), { code: "invalid_media_ref" as const });
-    }
-    const key = assertOwnedIi1S3MediaRef(opts.userId, ref);
     const kindRaw = opts.kindKey ? opts.form.get(opts.kindKey) : null;
-    const mediaUrl =
-      isMomentMediaRef(ref) && !ref.trim().startsWith("s3m:")
-        ? ref
-        : asIi1S3MediaRef(ref, opts.userId);
-    return { mediaUrl, mediaKind: kindFromForm(kindRaw, key) };
+    if (isMomentMediaRef(ref) && !ref.startsWith("s3m:")) {
+      return { mediaUrl: ref, mediaKind: kindFromForm(kindRaw, ref) };
+    }
+    const owned = usableIi1S3MediaRef(ref, opts.userId);
+    if (owned) {
+      return {
+        mediaUrl: asIi1S3MediaRef(owned, opts.userId),
+        mediaKind: kindFromForm(kindRaw, owned),
+      };
+    }
   }
 
   const file = opts.form.get(opts.fileKey);
