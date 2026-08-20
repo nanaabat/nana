@@ -4552,9 +4552,17 @@ a.ii1-follow-btn--inline {
   resize: vertical;
 }
 
-.ii1-create__cad-upgrade {
-  color: var(--ii1-text);
-  font-weight: 650;
+.ii1-create__cad-subscribe {
+  display: inline-flex;
+  text-decoration: none;
+  background: var(--ii1-accent);
+  color: var(--ii1-on-accent);
+  border-color: var(--ii1-accent);
+}
+
+.ii1-create__cad-subscribe:hover,
+.ii1-create__cad-subscribe:focus-visible {
+  filter: brightness(1.08);
 }
 
 .ii1-create__process {

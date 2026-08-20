@@ -1,8 +1,17 @@
 import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
-/** Stored in DB as s3m:{userId}/{momentId}/{filename}. Old posts keep mm: on Supabase. */
-export const II1_S3_MEDIA_PREFIX = "s3m:";
+export {
+  II1_S3_MEDIA_PREFIX,
+  asIi1S3MediaRef,
+  assertOwnedIi1S3MediaRef,
+  decodeIi1S3MediaRef,
+  encodeIi1S3MediaRef,
+  isIi1S3MediaRef,
+  isPlausibleIi1MediaObjectKey,
+  normalizeIi1MediaObjectKey,
+  ii1S3MediaKindFromKey,
+} from "@/lib/media/ii1-s3-media-ref";
 
 const SIGNED_GET_SECONDS = 60 * 15;
 const SIGNED_PUT_SECONDS = 60 * 15;
@@ -26,18 +35,6 @@ function secretAccessKey(): string {
 /** True when II.I media can land in AWS instead of Supabase moment-media. */
 export function ii1MediaS3Configured(): boolean {
   return Boolean(ii1MediaS3Bucket() && accessKeyId() && secretAccessKey());
-}
-
-export function encodeIi1S3MediaRef(objectKey: string): string {
-  return `${II1_S3_MEDIA_PREFIX}${objectKey}`;
-}
-
-export function isIi1S3MediaRef(url: string | undefined | null): boolean {
-  return typeof url === "string" && url.startsWith(II1_S3_MEDIA_PREFIX);
-}
-
-export function decodeIi1S3MediaRef(ref: string): string {
-  return ref.startsWith(II1_S3_MEDIA_PREFIX) ? ref.slice(II1_S3_MEDIA_PREFIX.length) : ref;
 }
 
 export function ii1S3MediaObjectKey(input: {
@@ -114,53 +111,4 @@ export async function signedIi1S3MediaPutUrl(input: {
     }),
     { expiresIn: SIGNED_PUT_SECONDS },
   );
-}
-
-/** True when ref is an s3m: object owned by this user. */
-export function assertOwnedIi1S3MediaRef(userId: string, ref: string): string {
-  const key = normalizeIi1MediaObjectKey(ref);
-  if (
-    !userId ||
-    !key ||
-    key.includes("..") ||
-    key.includes("//") ||
-    !key.startsWith(`${userId}/`)
-  ) {
-    throw new Error("Invalid media reference");
-  }
-  const parts = key.split("/").filter(Boolean);
-  if (parts.length < 3) {
-    throw new Error("Invalid media reference");
-  }
-  return key;
-}
-
-/**
- * Accept s3m: refs, mm: refs, raw object keys, and URI-encoded values.
- * Share was failing when a client sent the object key without the s3m: prefix.
- */
-export function normalizeIi1MediaObjectKey(ref: string): string {
-  let raw = ref.trim();
-  if (!raw) return "";
-  try {
-    raw = decodeURIComponent(raw);
-  } catch {
-    /* keep raw */
-  }
-  if (raw.startsWith(II1_S3_MEDIA_PREFIX)) {
-    raw = decodeIi1S3MediaRef(raw);
-  } else if (raw.startsWith("mm:")) {
-    raw = raw.slice(3);
-  }
-  return raw.replace(/^\/+/, "");
-}
-
-export function asIi1S3MediaRef(ref: string): string {
-  const key = normalizeIi1MediaObjectKey(ref);
-  if (!key) return "";
-  return encodeIi1S3MediaRef(key);
-}
-
-export function ii1S3MediaKindFromKey(objectKey: string): "photo" | "video" {
-  return /\.(mp4|mov|webm)$/i.test(objectKey) ? "video" : "photo";
 }

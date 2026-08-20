@@ -246,8 +246,8 @@ function ImmersiveSlide({
           {post.caption ? <p className="ii1-immersive__caption">{post.caption}</p> : null}
           {post.projectId && !post.id.startsWith("ii1-demo-") ? (
             <p className="ii1-immersive__cad">
-              <Link href={`/projects/${encodeURIComponent(post.projectId)}#chronicle`}>
-                CAD attached
+              <Link href={`/echo/seals?vault_id=${encodeURIComponent(post.projectId)}`}>
+                CAD seals
               </Link>
             </p>
           ) : null}
