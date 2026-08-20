@@ -117,6 +117,10 @@ jobs:
           ESI_OOO_CORE_URL: ${{ secrets.ESI_TEST_OOO_CORE_URL }}
           NEXT_PUBLIC_ESI_OOO_CORE_URL: ${{ secrets.ESI_TEST_OOO_CORE_URL }}
           ESI_TEST_OOO_CORE_URL: ${{ secrets.ESI_TEST_OOO_CORE_URL }}
+          ESI_II1_MEDIA_S3_BUCKET: esi-ii1-media-test
+          ESI_II1_MEDIA_S3_REGION: us-east-2
+          ESI_II1_MEDIA_AWS_ACCESS_KEY_ID: ${{ secrets.ESI_II1_MEDIA_AWS_ACCESS_KEY_ID }}
+          ESI_II1_MEDIA_AWS_SECRET_ACCESS_KEY: ${{ secrets.ESI_II1_MEDIA_AWS_SECRET_ACCESS_KEY }}
         run: node scripts/sync-esi-test-vercel-env.mjs
 
       - name: Migration gate (esi-test DB)

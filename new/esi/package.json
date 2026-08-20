@@ -44,6 +44,8 @@
     "generate:beta-invites": "node scripts/generate-beta-invite-codes.mjs"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1114.0",
+    "@aws-sdk/s3-request-presigner": "^3.1114.0",
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.6.1",
     "@stripe/react-stripe-js": "^6.6.0",

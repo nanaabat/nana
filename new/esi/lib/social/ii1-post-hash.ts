@@ -16,6 +16,11 @@ export function buildIi1PostHash(postId: string, openComments = false): string {
   return openComments ? `${base}:comments` : base;
 }
 
+/** Same destination as tapping a username post: profile + expanded card. */
+export function ii1PostProfileHref(handle: string, postId: string, openComments = false): string {
+  return `/u/${encodeURIComponent(handle)}#${buildIi1PostHash(postId, openComments)}`;
+}
+
 /** Update the URL hash without a full navigation (profile post deep links). */
 export function syncIi1PostHash(postId: string | null, openComments = false): void {
   if (typeof window === "undefined") return;
