@@ -665,6 +665,8 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
         type="file"
         accept="image/*,video/*"
         className="ii1-create__file"
+        tabIndex={-1}
+        aria-hidden="true"
         onChange={(e) => onFilePicked(e.target.files)}
       />
 
