@@ -6836,6 +6836,12 @@ html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-drawer {
   color: var(--esi-on-accent);
 }
 
+.esi-feed__composer-error {
+  margin: 0.65rem 0 0;
+  font-size: 0.82rem;
+  color: var(--esi-text);
+}
+
 .esi-feed__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));

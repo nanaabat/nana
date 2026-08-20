@@ -244,6 +244,13 @@ function ImmersiveSlide({
             </a>
           ) : null}
           {post.caption ? <p className="ii1-immersive__caption">{post.caption}</p> : null}
+          {post.projectId && !post.id.startsWith("ii1-demo-") ? (
+            <p className="ii1-immersive__cad">
+              <Link href={`/projects/${encodeURIComponent(post.projectId)}#chronicle`}>
+                CAD attached
+              </Link>
+            </p>
+          ) : null}
         </div>
 
         <aside className="ii1-immersive__rail" aria-label="Post actions">

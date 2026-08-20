@@ -165,6 +165,9 @@ describe("owned s3m refs", () => {
   it("accepts a key under the user folder", () => {
     const ref = encodeIi1S3MediaRef("user-1/pending-abc/face.jpg");
     expect(assertOwnedIi1S3MediaRef("user-1", ref)).toBe("user-1/pending-abc/face.jpg");
+    expect(assertOwnedIi1S3MediaRef("user-1", "user-1/pending-abc/face.jpg")).toBe(
+      "user-1/pending-abc/face.jpg",
+    );
   });
 
   it("rejects another user's key", () => {

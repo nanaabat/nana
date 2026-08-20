@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { PostMomentInput } from "@/hooks/useEsiProfile";
 import type { MomentVisibility } from "@/types/profile";
 
@@ -15,13 +15,32 @@ export function MomentComposer({ visibility, projects, onPost }: MomentComposerP
   const [projectId, setProjectId] = useState("");
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [mediaKind, setMediaKind] = useState<"photo" | "video" | null>(null);
+  const [cadAllowed, setCadAllowed] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/ii1/cad-attach", { credentials: "include" });
+        const data = (await res.json().catch(() => ({}))) as { allowed?: unknown };
+        if (!cancelled) setCadAllowed(Boolean(data.allowed));
+      } catch {
+        if (!cancelled) setCadAllowed(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   function handleFile(file: File | null) {
     if (!file) return;
     const url = URL.createObjectURL(file);
     setPreviewUrl(url);
     setMediaKind(file.type.startsWith("video/") ? "video" : "photo");
+    setError(null);
   }
 
   async function submit() {
@@ -29,11 +48,22 @@ export function MomentComposer({ visibility, projects, onPost }: MomentComposerP
     const file = fileRef.current?.files?.[0] ?? null;
     if (!trimmed && !previewUrl && !file) return;
 
+    const hasMedia = Boolean(previewUrl || file);
+    const wantsCad = Boolean(projectId);
+    if (!hasMedia && !cadAllowed) {
+      setError("Add a photo or video. Live and CAD posts need a paid plan.");
+      return;
+    }
+    if (wantsCad && !cadAllowed) {
+      setError("CAD posts need a paid plan.");
+      return;
+    }
+
     await onPost({
-      kind: previewUrl || file ? "media" : "live",
+      kind: hasMedia ? "media" : "live",
       visibility,
       caption: trimmed || (visibility === "public" ? "Live moment" : "Behind the scenes"),
-      projectId: projectId || undefined,
+      projectId: cadAllowed ? projectId || undefined : undefined,
       file,
       previewUrl,
     });
@@ -42,8 +72,11 @@ export function MomentComposer({ visibility, projects, onPost }: MomentComposerP
     setProjectId("");
     setPreviewUrl(null);
     setMediaKind(null);
+    setError(null);
     if (fileRef.current) fileRef.current.value = "";
   }
+
+  const showVaults = cadAllowed && projects.length > 0;
 
   return (
     <section className="esi-feed__composer" aria-label="Share a moment">
@@ -92,7 +125,7 @@ export function MomentComposer({ visibility, projects, onPost }: MomentComposerP
           Photo / video
         </button>
 
-        {projects.length > 0 ? (
+        {showVaults ? (
           <select
             className="esi-feed__composer-select"
             value={projectId}
@@ -108,10 +141,11 @@ export function MomentComposer({ visibility, projects, onPost }: MomentComposerP
           </select>
         ) : null}
 
-        <button type="button" className="esi-feed__composer-post" onClick={submit}>
+        <button type="button" className="esi-feed__composer-post" onClick={() => void submit()}>
           Post moment
         </button>
       </div>
+      {error ? <p className="esi-feed__composer-error">{error}</p> : null}
     </section>
   );
 }

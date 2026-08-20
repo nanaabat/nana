@@ -118,12 +118,10 @@ export async function signedIi1S3MediaPutUrl(input: {
 
 /** True when ref is an s3m: object owned by this user. */
 export function assertOwnedIi1S3MediaRef(userId: string, ref: string): string {
-  if (!isIi1S3MediaRef(ref)) {
-    throw new Error("Invalid media reference");
-  }
-  const key = decodeIi1S3MediaRef(ref).replace(/^\/+/, "");
+  const key = normalizeIi1MediaObjectKey(ref);
   if (
     !userId ||
+    !key ||
     key.includes("..") ||
     key.includes("//") ||
     !key.startsWith(`${userId}/`)
@@ -135,6 +133,32 @@ export function assertOwnedIi1S3MediaRef(userId: string, ref: string): string {
     throw new Error("Invalid media reference");
   }
   return key;
+}
+
+/**
+ * Accept s3m: refs, mm: refs, raw object keys, and URI-encoded values.
+ * Share was failing when a client sent the object key without the s3m: prefix.
+ */
+export function normalizeIi1MediaObjectKey(ref: string): string {
+  let raw = ref.trim();
+  if (!raw) return "";
+  try {
+    raw = decodeURIComponent(raw);
+  } catch {
+    /* keep raw */
+  }
+  if (raw.startsWith(II1_S3_MEDIA_PREFIX)) {
+    raw = decodeIi1S3MediaRef(raw);
+  } else if (raw.startsWith("mm:")) {
+    raw = raw.slice(3);
+  }
+  return raw.replace(/^\/+/, "");
+}
+
+export function asIi1S3MediaRef(ref: string): string {
+  const key = normalizeIi1MediaObjectKey(ref);
+  if (!key) return "";
+  return encodeIi1S3MediaRef(key);
 }
 
 export function ii1S3MediaKindFromKey(objectKey: string): "photo" | "video" {
