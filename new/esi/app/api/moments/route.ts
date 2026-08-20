@@ -53,10 +53,6 @@ export async function POST(request: Request) {
     const fileRef = form.get("file_ref");
     const processRaw = form.get("process");
 
-    if (!caption) {
-      return jsonError(request, 400, { code: "caption_required", message: "Caption is required" });
-    }
-
     if (ii1CreateNeedsPaidPlan({
       projectId: requestedProjectId,
       createVault: createCadVault,
