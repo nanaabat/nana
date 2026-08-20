@@ -55,6 +55,7 @@ export async function POST(request: Request, context: RouteContext) {
   if (!user) {
     return jsonError(request, 401, { code: "unauthorized", message: "Unauthorized" });
   }
+  const userId = user.id;
 
   const { id } = await context.params;
   if (!id?.trim()) {
@@ -87,7 +88,7 @@ export async function POST(request: Request, context: RouteContext) {
         throw Object.assign(new Error("Media is required"), { code: "file_required" as const });
       }
       try {
-        const parsed = await ingestMomentMediaFile(stepFile, user.id, id);
+        const parsed = await ingestMomentMediaFile(stepFile, userId, id);
         return { mediaUrl: parsed.mediaUrl, mediaKind: parsed.mediaKind };
       } catch (err) {
         throw Object.assign(
@@ -208,7 +209,7 @@ export async function POST(request: Request, context: RouteContext) {
       const stepFile = form.get(`process_file_${i}`);
       if (stepFile instanceof File && stepFile.size > 0) {
         try {
-          const parsed = await ingestMomentMediaFile(stepFile, user.id, id);
+          const parsed = await ingestMomentMediaFile(stepFile, userId, id);
           row.faceMediaUrl = parsed.mediaUrl;
           row.faceMediaKind = parsed.mediaKind;
         } catch (err) {
