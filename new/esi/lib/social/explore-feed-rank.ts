@@ -1,13 +1,24 @@
 /**
  * Explore home feed ranking.
- * Score mixes recency, engagement, process richness, and viewer relation bias.
+ * Score mixes recency + TTL decay, engagement, taste affinity, and relation bias.
  */
 
 import type { ExploreFeedItem } from "@/lib/portfolio/explore-feed";
+import {
+  affinityBoost,
+  feedSurfaceIso,
+  feedTtlMultiplier,
+  lessLikeThisPenalty,
+} from "@/lib/social/feed-for-you";
 import { relationSortBias, type RelationMap } from "@/lib/social/relationship-feed";
 import type { ViewerAuthorRelation } from "@/lib/social/relationship-types";
 
 const HOUR_MS = 3_600_000;
+
+export type ExploreFeedTaste = {
+  affinityByHandle?: Map<string, number> | null;
+  lessAuthorIds?: Set<string> | null;
+};
 
 export function exploreFeedScore(
   item: ExploreFeedItem,
@@ -15,10 +26,13 @@ export function exploreFeedScore(
   nowMs = Date.now(),
   /** Small random offset so a pull-to-refresh reshuffles near-tied posts. */
   jitter = 0,
+  taste?: ExploreFeedTaste | null,
 ): number {
-  const created = Date.parse(item.createdAt) || nowMs;
+  const surfaceIso = feedSurfaceIso(item);
+  const created = Date.parse(surfaceIso) || nowMs;
   const ageHours = Math.max(0, (nowMs - created) / HOUR_MS);
-  const recency = Math.exp(-ageHours / 36);
+  const ttl = feedTtlMultiplier(surfaceIso, nowMs);
+  const recency = Math.exp(-ageHours / 36) * ttl;
 
   const likes = Number(item.likes ?? 0);
   const comments = Number(item.comments ?? 0);
@@ -44,6 +58,9 @@ export function exploreFeedScore(
   const relationBias = relationSortBias(relation) * 0.55;
   const followingBoost = item.viewerFollowing ? 0.45 : 0;
   const friendBoost = relation === "friend" ? 0.35 : 0;
+  const handleKey = item.author?.handle?.toLowerCase() ?? "";
+  const tasteBoost = affinityBoost(handleKey, taste?.affinityByHandle ?? null);
+  const lessPenalty = lessLikeThisPenalty(item.author?.userId, taste?.lessAuthorIds ?? null);
 
   return (
     recency * 4 +
@@ -57,6 +74,8 @@ export function exploreFeedScore(
     relationBias +
     followingBoost +
     friendBoost +
+    tasteBoost +
+    lessPenalty +
     jitter
   );
 }
@@ -65,7 +84,7 @@ export function rankExploreFeedItems<T extends ExploreFeedItem>(
   items: T[],
   relationsByHandle?: RelationMap | null,
   nowMs = Date.now(),
-  opts?: { reshuffle?: boolean },
+  opts?: { reshuffle?: boolean; taste?: ExploreFeedTaste | null },
 ): T[] {
   const jitterById = new Map<string, number>();
   if (opts?.reshuffle) {
@@ -77,8 +96,8 @@ export function rankExploreFeedItems<T extends ExploreFeedItem>(
     const ra = relationsByHandle?.get(a.author?.handle?.toLowerCase() ?? "") ?? "none";
     const rb = relationsByHandle?.get(b.author?.handle?.toLowerCase() ?? "") ?? "none";
     const diff =
-      exploreFeedScore(b, rb, nowMs, jitterById.get(b.id) ?? 0) -
-      exploreFeedScore(a, ra, nowMs, jitterById.get(a.id) ?? 0);
+      exploreFeedScore(b, rb, nowMs, jitterById.get(b.id) ?? 0, opts?.taste) -
+      exploreFeedScore(a, ra, nowMs, jitterById.get(a.id) ?? 0, opts?.taste);
     if (Math.abs(diff) > 0.0001) return diff;
     return b.createdAt.localeCompare(a.createdAt);
   });

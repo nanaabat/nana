@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { onHardNavClick } from "@/lib/nav/hard-navigate";
 import {
   Ii1CommentIcon,
   Ii1ForkActionIcon,
@@ -27,7 +28,7 @@ import {
   primaryProcessFace,
   processTypeCount,
   resolveProcessCursor,
-  showProcessBoard,
+  showProcessMatrix,
   type Ii1Post,
 } from "@/lib/morpho/post-formats";
 import type { ExploreFeedItem } from "@/lib/portfolio/explore-feed";
@@ -103,7 +104,7 @@ function ImmersiveSlide({
 }) {
   const stamps = useMemo(() => clampProcessStamps(post.process), [post.process]);
   const typeCount = processTypeCount(stamps);
-  const boardVisible = showProcessBoard(stamps);
+  const matrixVisible = showProcessMatrix(stamps);
   const [stepIndex, setStepIndex] = useState(() => latestFilledStepOnType(stamps, 0));
   const [typeIndex, setTypeIndex] = useState(0);
   /** Off until Play; auto-start was wrapping latest→first and looked broken. */
@@ -117,9 +118,10 @@ function ImmersiveSlide({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional post-id reset
   }, [post.id]);
 
-  const cursor = resolveProcessCursor(stamps, stepIndex, typeIndex);
-  const safeStep = cursor?.step ?? 0;
-  const safeType = cursor?.type ?? 0;
+  const activeType = Math.max(0, Math.min(Math.max(typeCount, 1) - 1, typeIndex));
+  const cursor = resolveProcessCursor(stamps, stepIndex, activeType);
+  const safeStep = cursor?.step ?? Math.max(0, Math.min(stamps.length - 1, stepIndex));
+  const safeType = activeType;
   const filledOnType = filledStepIndicesOnType(stamps, safeType);
 
   useEffect(() => {
@@ -133,7 +135,7 @@ function ImmersiveSlide({
     return () => window.clearInterval(id);
   }, [active, playing, filledOnType.length, safeType, stamps]);
 
-  const face = boardVisible ? cursor?.media : primaryProcessFace(post.process);
+  const face = cursor?.media ?? primaryProcessFace(post.process);
   const mediaUrl = face?.url || post.main.url || "";
   const mediaKind = face?.mediaKind || post.mediaKind;
   const fit = mediaFit(post.aspect);
@@ -146,25 +148,22 @@ function ImmersiveSlide({
   function selectStep(index: number) {
     setPlaying(false);
     const resolved = resolveProcessCursor(stamps, index, safeType);
-    if (!resolved) return;
-    setStepIndex(resolved.step);
-    setTypeIndex(resolved.type);
+    setStepIndex(resolved?.step ?? index);
   }
 
   function selectType(index: number) {
     setPlaying(false);
-    const resolved = resolveProcessCursor(stamps, safeStep, index);
-    if (!resolved) return;
-    setStepIndex(resolved.step);
-    setTypeIndex(resolved.type);
+    const clamped = Math.max(0, Math.min(typeCount - 1, index));
+    setTypeIndex(clamped);
+    const resolved = resolveProcessCursor(stamps, stepIndex, clamped);
+    if (resolved) setStepIndex(resolved.step);
   }
 
   function selectCell(step: number, type: number) {
     setPlaying(false);
+    setTypeIndex(Math.max(0, Math.min(typeCount - 1, type)));
     const resolved = resolveProcessCursor(stamps, step, type);
-    if (!resolved) return;
-    setStepIndex(resolved.step);
-    setTypeIndex(resolved.type);
+    setStepIndex(resolved?.step ?? step);
   }
 
   function nudgeStep(direction: 1 | -1) {
@@ -177,8 +176,8 @@ function ImmersiveSlide({
   function nudgeType(direction: 1 | -1) {
     if (typeCount < 2) return;
     setPlaying(false);
-    const next = Math.max(0, Math.min(typeCount - 1, safeType + direction));
-    if (next === safeType) return;
+    const next = Math.max(0, Math.min(typeCount - 1, typeIndex + direction));
+    if (next === typeIndex) return;
     selectType(next);
   }
 
@@ -209,7 +208,7 @@ function ImmersiveSlide({
       className={`ii1-immersive__slide ii1-immersive__slide--${post.aspect} ii1-immersive__slide--fit-${fit}`}
       style={stageStyle}
     >
-      {boardVisible ? (
+      {matrixVisible ? (
         <Ii1ProcessMatrix
           stamps={stamps}
           stepIndex={safeStep}
@@ -231,22 +230,29 @@ function ImmersiveSlide({
 
       <div className="ii1-immersive__chrome">
         <div className="ii1-immersive__meta">
-          <p className="ii1-immersive__mark">{II1_BRAND.mark}</p>
+          <Link href="/explore" className="ii1-immersive__mark" aria-label="II.I feed">
+            {II1_BRAND.mark}
+          </Link>
           {handle ? (
-            <Link href={`/u/${handle}`} className="ii1-immersive__author">
+            <a
+              href={`/u/${encodeURIComponent(handle)}`}
+              className="ii1-immersive__author"
+              onClick={(e) => onHardNavClick(`/u/${encodeURIComponent(handle)}`, e)}
+            >
               <strong>{displayName}</strong>
               <span>@{handle}</span>
-            </Link>
+            </a>
           ) : null}
           {post.caption ? <p className="ii1-immersive__caption">{post.caption}</p> : null}
         </div>
 
         <aside className="ii1-immersive__rail" aria-label="Post actions">
           {handle ? (
-            <Link
-              href={`/u/${handle}`}
+            <a
+              href={`/u/${encodeURIComponent(handle)}`}
               className="ii1-immersive__avatar"
-              aria-label={`@${handle}`}
+              aria-label={`@${handle} profile`}
+              onClick={(e) => onHardNavClick(`/u/${encodeURIComponent(handle)}`, e)}
             >
               {post.author?.avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -254,7 +260,7 @@ function ImmersiveSlide({
               ) : (
                 <span>{handle.slice(0, 1).toUpperCase()}</span>
               )}
-            </Link>
+            </a>
           ) : null}
 
           <button
@@ -421,7 +427,7 @@ export function Ii1ProcessViewer({
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind, momentId: postId, on: next }),
+        body: JSON.stringify({ kind, targetId: postId, on: next }),
       });
     } catch {
       /* ignore */
@@ -439,7 +445,7 @@ export function Ii1ProcessViewer({
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ momentId: postId, on: next }),
+        body: JSON.stringify({ targetId: postId, on: next }),
       });
     } catch {
       /* ignore */
@@ -470,7 +476,9 @@ export function Ii1ProcessViewer({
         >
           ←
         </button>
-        <p className="ii1-immersive__title">{II1_BRAND.mark}</p>
+          <Link href="/explore" className="ii1-immersive__title" aria-label="II.I feed">
+            {II1_BRAND.mark}
+          </Link>
         <span className="ii1-immersive__spacer" />
       </header>
 

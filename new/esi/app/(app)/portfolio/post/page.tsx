@@ -12,7 +12,7 @@ export default async function PortfolioPostPage() {
 
   return (
     <PortfolioIi1Frame>
-      <Ii1CreatePost />
+      <Ii1CreatePost viewerUserId={user.id} />
     </PortfolioIi1Frame>
   );
 }

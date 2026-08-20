@@ -1,4 +1,5 @@
 import type { PortfolioFeedMoment } from "@/lib/portfolio/explore-feed";
+import { resolveMomentMediaRef } from "@/lib/media/moment-media-ref";
 import {
   II1_PROCESS_MAX_TYPES,
   clampProcessStamps,
@@ -78,7 +79,7 @@ export function processStampsToIi1(
   if (stamps && stamps.length > 0) {
     return clampProcessStamps(
       stamps.map((s, i) => {
-        const faceUrl = s.faceMediaUrl || fallback.url;
+        const faceUrl = resolveMomentMediaRef(s.faceMediaUrl) || resolveMomentMediaRef(fallback.url) || fallback.url;
         const faceKind = toIi1MediaKind(s.faceMediaKind ?? fallback.mediaKind);
         const faceId = `${s.id}-face`;
         const face = media(faceId, faceUrl, faceKind, s.label);
@@ -93,7 +94,7 @@ export function processStampsToIi1(
             );
             options[idx] = media(
               idx === 0 ? faceId : o.id,
-              o.mediaUrl,
+              resolveMomentMediaRef(o.mediaUrl) ?? o.mediaUrl,
               toIi1MediaKind(o.mediaKind),
               o.label || s.label,
             );
@@ -129,7 +130,7 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
 
   const mediaKind = inferMediaKind(moment);
   const aspect = inferAspect(moment);
-  const mainUrl = moment.mediaUrl ?? "";
+  const mainUrl = resolveMomentMediaRef(moment.mediaUrl) ?? "";
   const mainLabel = moment.projectTitle ?? "COMPLETE";
   const main = media(`${moment.id}-main`, mainUrl, mediaKind, mainLabel);
   const slides =
@@ -137,7 +138,7 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
       ? moment.mediaSlides.map((s, i) =>
           media(
             `${moment.id}-slide-${i}`,
-            s.url,
+            resolveMomentMediaRef(s.url) ?? s.url,
             s.mediaKind === "video" ? "video" : "image",
             mainLabel,
           ),
@@ -168,6 +169,12 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
     feedLens: moment.feedLens,
     processContinued: moment.processContinued,
     canAddProcess: moment.canAddProcess,
+    collabMode: moment.collabMode,
+    feedLayout: moment.feedLayout,
+    laneAssignments: moment.laneAssignments,
+    viewerForkProjectId: moment.viewerForkProjectId,
+    taggedPeople: moment.taggedPeople,
+    assignedLane: moment.assignedLane,
     repostOf: moment.repostOfTargetId
       ? {
           targetId: moment.repostOfTargetId,

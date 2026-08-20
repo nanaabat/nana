@@ -1,16 +1,10 @@
 import { cookies } from "next/headers";
+import { sanitizeLoginNext } from "@/lib/auth/login-next-path";
+
+export { sanitizeLoginNext } from "@/lib/auth/login-next-path";
 
 export const LOGIN_NEXT_COOKIE = "esi_auth_next";
 const DEFAULT_DEST = "/workspace";
-
-/** Safe in-app path for post-login redirect. */
-export function sanitizeLoginNext(path: string | null | undefined): string | null {
-  const value = path?.trim();
-  if (!value || !value.startsWith("/") || value.startsWith("//")) {
-    return null;
-  }
-  return value;
-}
 
 export async function readLoginNextCookie(): Promise<string | null> {
   const cookieStore = await cookies();

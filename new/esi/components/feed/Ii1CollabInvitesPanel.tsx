@@ -42,7 +42,17 @@ export function Ii1CollabInvitesPanel() {
         body: JSON.stringify({ action, inviteId }),
       });
       if (res.ok) {
+        const data = (await res.json().catch(() => ({}))) as {
+          invite?: { sourceMomentId?: string };
+          remakeMomentId?: string;
+        };
         setInvites((prev) => prev.filter((i) => i.id !== inviteId));
+        const remakeId = data.remakeMomentId;
+        if (remakeId) {
+          router.push(`/explore?posted=${encodeURIComponent(remakeId)}`);
+          router.refresh();
+          return;
+        }
         router.refresh();
       }
     } finally {
