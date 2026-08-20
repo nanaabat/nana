@@ -1,9 +1,12 @@
 import { ingestMomentMediaFile } from "@/lib/media/moment-media-ingest";
 import {
+  asIi1S3MediaRef,
   assertOwnedIi1S3MediaRef,
   ii1S3MediaKindFromKey,
   isIi1S3MediaRef,
+  normalizeIi1MediaObjectKey,
 } from "@/lib/media/ii1-s3-media";
+import { isMomentMediaRef } from "@/lib/media/moment-media-ref";
 
 export type MomentMediaIngested = {
   mediaUrl: string;
@@ -14,6 +17,11 @@ function kindFromForm(raw: FormDataEntryValue | null, objectKey: string): "photo
   if (raw === "video" || raw === "image") return raw === "video" ? "video" : "photo";
   if (raw === "photo") return "photo";
   return ii1S3MediaKindFromKey(objectKey);
+}
+
+function looksLikeOwnedObjectKey(userId: string, ref: string): boolean {
+  const key = normalizeIi1MediaObjectKey(ref);
+  return Boolean(userId && key.startsWith(`${userId}/`) && key.split("/").filter(Boolean).length >= 3);
 }
 
 /** Read either an S3 media ref or an uploaded File for one process/cover slot. */
@@ -28,12 +36,14 @@ export async function readMomentMediaInput(opts: {
   const refRaw = opts.form.get(opts.refKey);
   if (typeof refRaw === "string" && refRaw.trim()) {
     const ref = refRaw.trim();
-    if (!isIi1S3MediaRef(ref)) {
+    const isKnownPrefix = isIi1S3MediaRef(ref) || isMomentMediaRef(ref);
+    if (!isKnownPrefix && !looksLikeOwnedObjectKey(opts.userId, ref)) {
       throw Object.assign(new Error("Invalid media reference"), { code: "invalid_media_ref" as const });
     }
     const key = assertOwnedIi1S3MediaRef(opts.userId, ref);
     const kindRaw = opts.kindKey ? opts.form.get(opts.kindKey) : null;
-    return { mediaUrl: ref, mediaKind: kindFromForm(kindRaw, key) };
+    const mediaUrl = isMomentMediaRef(ref) ? ref : asIi1S3MediaRef(ref);
+    return { mediaUrl, mediaKind: kindFromForm(kindRaw, key) };
   }
 
   const file = opts.form.get(opts.fileKey);

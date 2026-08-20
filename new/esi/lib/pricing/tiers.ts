@@ -198,9 +198,10 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
     features: [
       "Create an account",
       "Browse public work on /explore",
+      "Post photos and video on II.I",
       "Public profile",
       "Desktop app download",
-      "Looking is free; acting is paid",
+      "CAD posts, GOS, and other acting are paid",
       "No credit card required",
     ],
   },
@@ -518,13 +519,13 @@ export const pricingFaq = [
   {
     id: "cost",
     question: "How much does it cost to use?",
-    answer: `Free Plan is $0 for an account and /explore. Individual Pro is $${PRO_MONTHLY_USD}/month flat. Pro Beta is $${PRO_BETA_MONTHLY_USD}/month, Pro+ $${PRO_PLUS_MONTHLY_USD}/month, and Plus $${PLUS_MONTHLY_USD}/month (invite required for those three). See pricing for Teams and Enterprise.`,
+    answer: `Free Plan is $0 for an account, /explore, and II.I photo and video posts. Individual Pro is $${PRO_MONTHLY_USD}/month flat. Pro Beta is $${PRO_BETA_MONTHLY_USD}/month, Pro+ $${PRO_PLUS_MONTHLY_USD}/month, and Plus $${PLUS_MONTHLY_USD}/month (invite required for those three). See pricing for Teams and Enterprise.`,
   },
   {
     id: "desktop-free",
     question: "Can I use the desktop app on Free?",
     answer:
-      "Yes. Download Desk and sign in with the same account. Looking on /explore stays free. GOS Seal, private vaults, storage, and collaboration require a paid plan; see usage limits for what Free Plan includes.",
+      "Yes. Download Desk and sign in with the same account. II.I photo and video posts stay free. CAD posts, GOS Seal, private vaults, storage, and collaboration require a paid plan; see usage limits for what Free Plan includes.",
   },
   {
     id: "formats",

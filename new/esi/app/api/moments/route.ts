@@ -11,6 +11,7 @@ import {
   updateProfileMoment,
 } from "@/lib/db/profiles";
 import { parseProcessDrafts, replaceMomentProcessStamps } from "@/lib/db/process-stamps";
+import { bindIi1CadVault, ii1CreateNeedsPaidPlan, requireIi1CadAttachAccess } from "@/lib/ii1/cad-attach";
 import { II1_PROCESS_MAX_TYPES } from "@/lib/morpho/post-formats";
 
 export async function GET(request: Request) {
@@ -42,7 +43,10 @@ export async function POST(request: Request) {
     const caption = String(form.get("caption") ?? "").trim();
     const visibilityRaw = String(form.get("visibility") ?? "public");
     const kind = String(form.get("kind") ?? "media");
-    const projectId = form.get("projectId") ? String(form.get("projectId")) : undefined;
+    const requestedProjectId = form.get("projectId") ? String(form.get("projectId")) : undefined;
+    const createCadVault =
+      String(form.get("create_cad_vault") ?? "").trim() === "1" ||
+      String(form.get("createCadVault") ?? "").trim() === "1";
     const mediaObjectPosition = String(form.get("mediaObjectPosition") ?? "50% 50%").trim();
     const feedLayout = String(form.get("feedLayout") ?? "single") === "triptych" ? "triptych" : "single";
     const file = form.get("file");
@@ -53,13 +57,43 @@ export async function POST(request: Request) {
       return jsonError(request, 400, { code: "caption_required", message: "Caption is required" });
     }
 
+    if (ii1CreateNeedsPaidPlan({
+      projectId: requestedProjectId,
+      createVault: createCadVault,
+      kind,
+    })) {
+      const paid = await requireIi1CadAttachAccess({ userId: user.id, email: user.email });
+      if (!paid.ok) {
+        return jsonError(request, paid.status, { code: paid.code, message: paid.error });
+      }
+    }
+
+    const cadBind = await bindIi1CadVault({
+      user,
+      projectId: requestedProjectId,
+      createVault: createCadVault,
+      caption,
+    });
+    if (!cadBind.ok) {
+      return jsonError(request, cadBind.status, {
+        code: cadBind.code,
+        message: cadBind.message,
+      });
+    }
+    const projectId = cadBind.projectId;
+
     let mediaUrl: string | undefined;
     let mediaKind: "photo" | "video" | undefined;
     const mediaSlides: Array<{ url: string; mediaKind: "photo" | "video"; sortOrder: number }> = [];
 
     const slideFiles = form.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
     const hasCoverFile = file instanceof File && file.size > 0;
-    const hasCoverRef = typeof fileRef === "string" && fileRef.trim().startsWith("s3m:");
+    const hasCoverRef =
+      typeof fileRef === "string" &&
+      fileRef.trim().length > 0 &&
+      (fileRef.trim().startsWith("s3m:") ||
+        fileRef.trim().startsWith("mm:") ||
+        fileRef.includes("/"));
     const filesToEncode =
       slideFiles.length > 0 ? slideFiles.slice(0, 10) : hasCoverFile ? [file] : [];
 

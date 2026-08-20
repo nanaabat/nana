@@ -49,7 +49,7 @@ function CheckIcon() {
 }
 
 const COLUMN_BLURBS: Record<PricingColumnId, string> = {
-  free: "Looking is free: account and /explore. Acting is paid.",
+  free: "Account, /explore, and II.I photo/video posts. CAD and other acting are paid.",
   individual: "GOS first, then Beta Test, then Pro and up on the waitlist.",
   teams: "Invite-gated studio seats: Core, Beta Core, Premium.",
   enterprise: "Core starts with contact sales for GOS. Custom is waitlist.",
@@ -57,14 +57,14 @@ const COLUMN_BLURBS: Record<PricingColumnId, string> = {
 
 /** Lounge-style rail hints short channel descriptions under each plan tab. */
 const COLUMN_RAIL_HINTS: Record<PricingColumnId, string> = {
-  free: "Look only",
+  free: "Look + posts",
   individual: "Pro ladder",
   teams: "Studio seats",
   enterprise: "Org GOS",
 };
 
 const TIER_BLURBS: Partial<Record<PricingTierId, string>> = {
-  free: "Account + /explore. Looking is free.",
+  free: "Account, /explore, and II.I photo/video posts.",
   gos: "Pro: GOS Seal, store, restore. Flat monthly.",
   "beta-test": "Pro Beta: GOS + all models. Invite required.",
   pro: "Pro: GOS Seal, store, restore. Flat $22.99/mo.",

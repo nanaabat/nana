@@ -6,18 +6,18 @@ export const FREE_SIGNUP = {
   title: "Begin your public Chronicle.",
   appleLead: {
     strong: "Free Plan.",
-    soft: "Create an account and browse public work on /explore. Looking is free; acting is paid.",
+    soft: "Create an account, browse /explore, and post photos or video on II.I. CAD posts and other acting are paid.",
   },
   lede:
-    "Sign up once. Claim your @handle. Browse public work on /explore. No credit card. GOS, vaults, and collaboration are paid.",
+    "Sign up once. Claim your @handle. Browse public work on /explore and post photos or video on II.I. No credit card. CAD, GOS, vaults, and collaboration are paid.",
   features: pricingTiers.free.features,
   ctaNote: "Google or email. Your account is created on first sign-in.",
   card: {
     kicker: "Free Plan",
     title: "Create your account",
-    lede: "Account + /explore. Looking is free. Google or email, no credit card.",
+    lede: "Account, /explore, and II.I photo/video posts. Google or email, no credit card.",
     footnote:
-      "Free Plan: account and /explore. No credit card. Want GOS? Get started on Individual GOS from pricing. Plans and features may change.",
+      "Free Plan: account, /explore, and II.I photo/video posts. No credit card. CAD, GOS, and other acting are paid. Plans and features may change.",
   },
   welcome: {
     title: "Claim your handle",
@@ -28,7 +28,7 @@ export const FREE_SIGNUP = {
   },
   explore: {
     title: "Browse designers",
-    lede: "Public work on /explore: looking is free. GOS, vaults, and collaboration are paid.",
+    lede: "Public work on /explore: looking and II.I photo/video posts are free. CAD, GOS, vaults, and collaboration are paid.",
   },
 } as const;
 

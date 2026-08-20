@@ -19,10 +19,47 @@ export type Ii1UploadedMedia = Ii1UploadedMediaRef | Ii1UploadedMediaFile;
 
 type PresignOk = {
   signedUrl?: string;
+  signed_url?: string;
   objectKey?: string;
+  object_key?: string;
   mediaRef?: string;
+  media_ref?: string;
   content_type?: string;
+  data?: PresignOk;
 };
+
+function asS3MediaRef(raw: string): string {
+  let value = raw.trim();
+  if (!value) return "";
+  try {
+    value = decodeURIComponent(value);
+  } catch {
+    /* keep */
+  }
+  if (value.startsWith("s3m:") || value.startsWith("mm:")) return value;
+  if (value.includes("/")) return `s3m:${value.replace(/^\/+/, "")}`;
+  return value;
+}
+
+function mediaRefFromPresign(data: PresignOk & Record<string, unknown>): string {
+  const nested = data.data && typeof data.data === "object" ? data.data : null;
+  const raw =
+    data.mediaRef ??
+    data.media_ref ??
+    nested?.mediaRef ??
+    nested?.media_ref ??
+    data.objectKey ??
+    data.object_key ??
+    nested?.objectKey ??
+    nested?.object_key ??
+    "";
+  return asS3MediaRef(String(raw));
+}
+
+function signedUrlFromPresign(data: PresignOk & Record<string, unknown>): string {
+  const nested = data.data && typeof data.data === "object" ? data.data : null;
+  return String(data.signedUrl ?? data.signed_url ?? nested?.signedUrl ?? nested?.signed_url ?? "");
+}
 
 function mediaKindFromFile(file: File): "photo" | "video" {
   return file.type.startsWith("video/") ? "video" : "photo";
@@ -59,8 +96,8 @@ export async function uploadIi1ProcessMedia(file: File, momentId?: string): Prom
     throw new Error(apiErrorMessage(presignData, "Could not prepare upload"));
   }
 
-  const signedUrl = String(presignData.signedUrl ?? "");
-  const mediaRef = String(presignData.mediaRef ?? "");
+  const signedUrl = signedUrlFromPresign(presignData);
+  const mediaRef = mediaRefFromPresign(presignData);
   const contentType = String(presignData.content_type ?? validation.mime);
   if (!signedUrl || !mediaRef) {
     throw new Error("Upload slot missing signed URL");
