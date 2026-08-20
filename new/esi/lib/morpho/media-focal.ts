@@ -63,7 +63,7 @@ export function ii1FocalStyle(focal?: Ii1MediaFocal | null): {
   const n = normalizeIi1Focal(focal ?? II1_FOCAL_DEFAULT);
   return {
     objectPosition: `${n.x}% ${n.y}%`,
-    transformOrigin: `${n.x}% ${n.y}%`,
+    transformOrigin: "50% 50%",
     transform: n.zoom === 1 ? undefined : `scale(${n.zoom})`,
   };
 }
@@ -77,11 +77,23 @@ export function panIi1Focal(
   const n = normalizeIi1Focal(start);
   const w = Math.max(1, paneSize.w);
   const h = Math.max(1, paneSize.h);
-  const x = clamp(n.x - (dxPx / w) * 80, 0, 100);
-  const y = clamp(n.y - (dyPx / h) * 80, 0, 100);
+  const reach = 140 * Math.max(1, n.zoom);
+  const x = clamp(n.x - (dxPx / w) * reach, 0, 100);
+  const y = clamp(n.y - (dyPx / h) * reach, 0, 100);
   return { ...n, x, y };
 }
 
 export function zoomIi1Focal(focal: Ii1MediaFocal, nextZoom: number): Ii1MediaFocal {
   return { ...normalizeIi1Focal(focal), zoom: clamp(nextZoom, 1, 3) };
+}
+
+export function pinchIi1Focal(
+  start: Ii1MediaFocal,
+  startDistance: number,
+  nextDistance: number,
+): Ii1MediaFocal {
+  const n = normalizeIi1Focal(start);
+  const from = Math.max(8, startDistance);
+  const to = Math.max(8, nextDistance);
+  return zoomIi1Focal(n, n.zoom * (to / from));
 }

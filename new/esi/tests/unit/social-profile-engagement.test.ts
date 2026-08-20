@@ -169,14 +169,18 @@ describe("public profile filter", () => {
 describe("share links", () => {
   it("builds permalink and share destinations", () => {
     const url = buildPostPermalink("https://tryesi.com", "@ada", "post-1");
-    expect(url).toBe("https://tryesi.com/u/ada#ii1-post-post-1");
+    expect(url).toBe("https://tryesi.com/m/post-1");
     const targets = buildShareTargets(url, "Hello");
     expect(targets.map((t) => t.channel)).toEqual([
       "copy",
       "native",
       "whatsapp",
+      "sms",
+      "facebook",
       "linkedin",
       "twitter",
+      "tiktok",
+      "instagram",
       "instagram_story",
     ]);
     expect(targets.find((t) => t.channel === "whatsapp")?.href).toContain("wa.me");

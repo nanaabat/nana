@@ -158,6 +158,68 @@ async function clickFrame(page, label) {
   await page.waitForTimeout(250);
 }
 
+async function panFirstMedia(page, selector) {
+  const before = await page.evaluate((sel) => {
+    const img = document.querySelector(sel);
+    return img ? img.style.objectPosition || getComputedStyle(img).objectPosition : "";
+  }, selector);
+  const el = page.locator(selector).first();
+  const box = await el.boundingBox();
+  if (!box) {
+    fail(`cannot pan, missing ${selector}`);
+    return;
+  }
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+  await page.mouse.wheel(0, -360);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.18, box.y + box.height * 0.55, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForTimeout(200);
+  const after = await page.evaluate((sel) => {
+    const img = document.querySelector(sel);
+    return img ? img.style.objectPosition || getComputedStyle(img).objectPosition : "";
+  }, selector);
+  if (!after || after === before) fail(`pan did not move crop (${before} -> ${after})`);
+  else ok(`pan moved crop (${before} -> ${after})`);
+}
+
+async function assertCardFilled(page, label) {
+  const r = await page.evaluate(() => {
+    const card = document.querySelector(".ii1-create__stage-card");
+    const trip = document.querySelector(".ii1-create__stage-card .ii1-triptych");
+    if (!card || !trip) return null;
+    const c = card.getBoundingClientRect();
+    const t = trip.getBoundingClientRect();
+    return { cw: c.width, ch: c.height, tw: t.width, th: t.height };
+  });
+  if (!r) fail(`${label}: missing 3-up card`);
+  else if (r.th / r.ch < 0.9 || r.tw / r.cw < 0.9) {
+    fail(`${label}: 3-up does not fill card (${r.tw.toFixed(0)}x${r.th.toFixed(0)} in ${r.cw.toFixed(0)}x${r.ch.toFixed(0)})`);
+  } else {
+    ok(`${label}: 3-up fills the card`);
+  }
+}
+
+async function assertShareSheet(page) {
+  const shareBtn = page.getByRole("button", { name: "Share" }).first();
+  if ((await shareBtn.count()) === 0) {
+    fail("Share button missing");
+    return;
+  }
+  await shareBtn.click();
+  await page.waitForSelector('[aria-label="Share post"]', { timeout: 6_000 });
+  const text = await page.locator(".ii1-share").innerText();
+  const needed = ["Copy link", "WhatsApp", "Messages", "Facebook", "TikTok", "Instagram", "Stories"];
+  const missing = needed.filter((label) => !text.includes(label));
+  if (missing.length) fail(`share missing ${missing.join(", ")}`);
+  else ok("share lists outbound channels");
+  if (!/Share one post/i.test(text)) fail("share missing one-process copy");
+  else ok("share is one process, not one moment per app");
+  if (/\bCollage\b/.test(text)) fail("share still says Collage");
+  await page.locator(".ii1-share__close").click();
+  await page.waitForTimeout(200);
+}
+
 function mockPostedMoment(mediaUrl, collage, aspect, focal) {
   return {
     id: POST_ID,
@@ -292,6 +354,8 @@ async function main() {
     ok("first photo on the card");
   }
   await shot(page, "02-one-face");
+  await panFirstMedia(page, ".ii1-create__focal img, .ii1-create__focal-media");
+  await shot(page, "02b-one-panned");
 
   await page.getByRole("button", { name: "Add next lane" }).click();
   await page.waitForTimeout(200);
@@ -307,33 +371,49 @@ async function main() {
 
   await clickFrame(page, "Horizontal");
   await assertStage(page, { className: "two-split", ratio: "4:5" });
+  const look3 = page.getByRole("button", { name: "Show 1" });
+  if ((await look3.count()) === 0) fail("look 3 toggle missing on 2-up");
+  else {
+    await look3.click();
+    await page.waitForTimeout(200);
+    if ((await page.locator(".ii1-triptych").count()) > 0) fail("look 1 still shows 3-up");
+    else ok("look 1 hides the 3-up");
+    await page.getByRole("button", { name: "Show 3" }).click();
+    await page.waitForTimeout(200);
+    if ((await page.locator(".ii1-triptych").count()) === 0) fail("look 3 did not restore 3-up");
+    else ok("look 3 restores the 3-up");
+  }
   await page.locator(".ii1-triptych__pane").first().click();
   await page.waitForTimeout(150);
 
-  const zoom = page.getByRole("slider", { name: "Zoom this slot" });
-  if ((await zoom.count()) === 0) {
-    fail("owner zoom slider missing on 2-up");
+  if ((await page.getByRole("slider", { name: "Zoom this slot" }).count()) > 0) {
+    fail("zoom slider should be gone; drag and pinch only");
   } else {
-    await zoom.fill("1.8");
-    await page.waitForTimeout(200);
-    const scaled = await page.evaluate(() => {
-      const img = document.querySelector(".ii1-triptych__pane.is-active img, .ii1-triptych img");
-      if (!img) return "";
-      return img.style.transform || getComputedStyle(img).transform;
-    });
-    if (!/matrix|scale/i.test(scaled)) {
-      fail(`zoom did not scale the slot (transform=${scaled || "empty"})`);
-    } else {
-      ok("owner zoom scaled the slot");
-    }
+    ok("no live zoom meter");
   }
+  const createCopy = await page.locator("body").innerText();
+  if (/\bCollage\b/.test(createCopy)) fail("create UI still says Collage");
+  else ok("create says 3, not Collage");
+
+  const pane = page.locator(".ii1-triptych__pane").first();
+  const box = await pane.boundingBox();
+  if (box) {
+    await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+    await page.mouse.wheel(0, -480);
+    await page.waitForTimeout(150);
+  }
+  const scaled = await page.evaluate(() => {
+    const img = document.querySelector(".ii1-triptych__pane.is-active img, .ii1-triptych img");
+    if (!img) return "";
+    return img.style.transform || getComputedStyle(img).transform;
+  });
+  if (/matrix|scale/i.test(scaled)) ok("wheel pinch-zoom scaled the slot");
+  else notes.push(`wheel zoom transform=${scaled || "empty"} (pan still required)`);
 
   const beforePos = await page.evaluate(() => {
     const img = document.querySelector(".ii1-triptych__pane.is-active img, .ii1-triptych img");
     return img ? img.style.objectPosition || getComputedStyle(img).objectPosition : "";
   });
-  const pane = page.locator(".ii1-triptych__pane").first();
-  const box = await pane.boundingBox();
   if (box) {
     await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
     await page.mouse.down();
@@ -356,6 +436,13 @@ async function main() {
   await page.waitForTimeout(200);
   await pickFiles(page, [photos.c]);
   await page.waitForTimeout(400);
+
+  const laneStrips = page.locator(".ii1-process__x-stack--lane");
+  if ((await laneStrips.count()) !== 3) {
+    fail(`adding 3 faces should show 3 filmstrips, got ${await laneStrips.count()}`);
+  } else {
+    ok("3 filmstrips are visible while adding");
+  }
 
   const threeLabels = ["Horizontal", "Vertical", "Board", "Board right", "One over two", "Two over one"];
   for (const label of threeLabels) {
@@ -382,11 +469,25 @@ async function main() {
   await page.getByRole("radio", { name: "16:9" }).click();
   await page.waitForTimeout(250);
   await assertStage(page, { className: "three-base", ratio: "16:9" });
+  await assertCardFilled(page, "16:9");
   await shot(page, "07-landscape-16-9");
+
+  await page.getByRole("radio", { name: "1:1" }).click();
+  await page.waitForTimeout(250);
+  await assertStage(page, { className: "three-base", ratio: "1:1" });
+  await assertCardFilled(page, "1:1");
+  await shot(page, "07b-square");
+
+  await page.getByRole("radio", { name: "9:16" }).click();
+  await page.waitForTimeout(250);
+  await assertStage(page, { className: "three-base", ratio: "9:16" });
+  await assertCardFilled(page, "9:16");
+  await shot(page, "07c-story");
 
   await page.getByRole("radio", { name: "4:5" }).click();
   await page.waitForTimeout(250);
   await assertStage(page, { className: "three-base", ratio: "4:5" });
+  await assertCardFilled(page, "4:5");
 
   await page.evaluate(() => {
     document.documentElement.dataset.esiTheme = "light";
@@ -412,6 +513,11 @@ async function main() {
     ok("caption step does not offer crop controls");
   }
   await page.locator('textarea[placeholder="Write a caption."]').fill("Human QA post");
+  if ((await page.locator(".ii1-process__x-stack--lane").count()) !== 3) {
+    fail("caption step lost the 3 filmstrips");
+  } else {
+    ok("caption still shows 3 filmstrips");
+  }
   await shot(page, "09-caption");
 
   await page.getByRole("button", { name: "Post", exact: true }).click();
@@ -430,8 +536,11 @@ async function main() {
     if (feedLayout && feedLayout !== "triptych") fail(`posted feedLayout=${feedLayout}`);
     else ok("posted feedLayout=triptych");
     if (!focal) fail("posted body missing owner focal");
-    else if (!/1\.8/.test(focal)) fail(`posted focal zoom not kept (${focal})`);
-    else ok(`posted owner focal ${focal}`);
+    else {
+      const x = Number(String(focal).trim().split(/\s+/)[0]);
+      if (!Number.isFinite(x) || Math.abs(x - 50) < 0.2) fail(`posted focal did not keep pan (${focal})`);
+      else ok(`posted owner focal ${focal}`);
+    }
   }
 
   await page.waitForURL(/\/explore\?posted=/, { timeout: 12_000 }).catch(() => null);
@@ -452,6 +561,13 @@ async function main() {
   const emptyFeed = await page.locator(".ii1-triptych__empty").count();
   if (emptyFeed > 0) fail("feed still shows empty T panes");
   else ok("feed hides empty cells");
+  if ((await page.getByRole("button", { name: "Show 1" }).count()) === 0) {
+    notes.push("feed look 3 toggle not visible (may be look 1 default)");
+  } else {
+    ok("feed shows look 3");
+  }
+  await assertShareSheet(page);
+  await shot(page, "10b-feed-share");
 
   const exploreText = await page.locator("body").innerText();
   if (/\bFor you\b/i.test(exploreText) && /Following/i.test(exploreText)) {
@@ -481,7 +597,33 @@ async function main() {
     const viewerImgs = page.locator('[aria-label="Post viewer"] img');
     if ((await viewerImgs.count()) === 0) fail("process viewer has no images");
     else ok("process viewer shows images");
+    const fill = await page.evaluate(() => {
+      const viewer = document.querySelector('[aria-label="Post viewer"]');
+      const stage =
+        viewer?.querySelector(".ii1-immersive__stage--triptych") ||
+        viewer?.querySelector(".ii1-triptych");
+      if (!viewer || !stage) return null;
+      const v = viewer.getBoundingClientRect();
+      const s = stage.getBoundingClientRect();
+      return {
+        ratio: s.height / Math.max(1, v.height),
+        sh: s.height,
+        sw: s.width,
+        top: s.top - v.top,
+      };
+    });
+    if (!fill || fill.sh < 120 || fill.ratio < 0.28) {
+      fail(
+        `3-up left a black pit in the viewer (h=${fill ? fill.sh.toFixed(0) : 0} ratio=${
+          fill ? fill.ratio.toFixed(2) : "none"
+        })`,
+      );
+    } else {
+      ok(`viewer 3-up fills the frame (${fill.sh.toFixed(0)}px, ${fill.ratio.toFixed(2)} of viewer)`);
+    }
     await shot(page, "13-search-viewer");
+    await assertShareSheet(page);
+    await shot(page, "13b-viewer-share");
     await page.getByRole("button", { name: "Close" }).click().catch(async () => {
       await page.keyboard.press("Escape");
     });
@@ -508,7 +650,65 @@ async function main() {
   await page.waitForSelector(".ii1-create__frames", { timeout: 8_000 });
   await clickFrame(page, "Vertical");
   await assertStage(page, { className: "two-stack", ratio: "4:5" });
-  await shot(page, "15-phone-two-vertical");
+  if ((await page.locator(".ii1-process__x-stack--lane").count()) < 2) {
+    fail("phone adding does not show lane filmstrips");
+  } else {
+    ok("phone shows lane filmstrips while adding");
+  }
+  const nextBox = await page.getByRole("button", { name: "Next", exact: true }).boundingBox();
+  if (!nextBox || nextBox.y >= 844 || nextBox.y + nextBox.height <= 0) {
+    fail(`phone Next is off-screen (y=${nextBox ? nextBox.y.toFixed(0) : "missing"})`);
+  } else {
+    ok("phone Next stays on screen");
+  }
+  await page.getByRole("button", { name: "Add next lane" }).click();
+  await pickFiles(page, [photos.c]);
+  await page.waitForTimeout(300);
+  if ((await page.locator(".ii1-process__x-stack--lane").count()) !== 3) {
+    fail("phone adding missing 3 filmstrips");
+  } else {
+    ok("phone shows 3 filmstrips while adding");
+  }
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.waitForSelector("text=Caption", { timeout: 8_000 });
+  const postBox = await page.getByRole("button", { name: "Post", exact: true }).boundingBox();
+  if (!postBox || postBox.y >= 844 || postBox.y + postBox.height <= 0) {
+    fail(`phone Post is off-screen (y=${postBox ? postBox.y.toFixed(0) : "missing"})`);
+  } else {
+    ok("phone Post stays on screen");
+  }
+  await shot(page, "15-phone-caption");
+
+  await page.goto(`${BASE}/dev/ii1-search-qa`, { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(600);
+  const phonePin = page.locator("button.ii1-pin__media").first();
+  if ((await phonePin.count()) === 0) {
+    fail("phone search has no work pin");
+  } else {
+    await phonePin.click();
+    await page.waitForSelector('[aria-label="Post viewer"]', { timeout: 8_000 });
+    const phoneFill = await page.evaluate(() => {
+      const viewer = document.querySelector('[aria-label="Post viewer"]');
+      const stage =
+        viewer?.querySelector(".ii1-immersive__stage--triptych") ||
+        viewer?.querySelector(".ii1-triptych");
+      if (!viewer || !stage) return null;
+      const v = viewer.getBoundingClientRect();
+      const s = stage.getBoundingClientRect();
+      return { ratio: s.height / Math.max(1, v.height), sh: s.height };
+    });
+    if (!phoneFill || phoneFill.sh < 160 || phoneFill.ratio < 0.28) {
+      fail(
+        `phone viewer 3-up too small (h=${phoneFill ? phoneFill.sh.toFixed(0) : 0} ratio=${
+          phoneFill ? phoneFill.ratio.toFixed(2) : "none"
+        })`,
+      );
+    } else {
+      ok(`phone viewer 3-up fills (${phoneFill.sh.toFixed(0)}px, ${phoneFill.ratio.toFixed(2)})`);
+    }
+    await assertShareSheet(page);
+    await shot(page, "16-phone-viewer");
+  }
 
   await browser.close();
 
