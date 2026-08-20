@@ -38,8 +38,9 @@ import {
   type Ii1Collage,
 } from "@/lib/morpho/triptych-layout";
 import {
-  isDefaultIi1Focal,
-  serializeIi1Focal,
+  II1_FOCAL_DEFAULT,
+  serializeIi1StoredFocal,
+  type Ii1LookKind,
   type Ii1MediaFocal,
 } from "@/lib/morpho/media-focal";
 
@@ -49,6 +50,7 @@ type CellMedia = {
   file: File;
   previewUrl: string;
   focal?: Ii1MediaFocal;
+  focalMatrix?: Ii1MediaFocal;
 };
 
 function cellKey(typeIndex: number, stepIndex: number): CellKey {
@@ -73,6 +75,7 @@ function composeStamps(
         url: media.previewUrl,
         mediaKind: media.file.type.startsWith("video/") ? "video" : "image",
         focal: media.focal,
+        focalMatrix: media.focalMatrix,
       };
     });
     const face = options.find((opt) => opt.url) ?? options[0]!;
@@ -352,11 +355,12 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
     if (first != null) setActiveStep(first);
   }
 
-  function setCellFocal(typeIndex: number, focal: Ii1MediaFocal) {
+  function setCellFocal(typeIndex: number, focal: Ii1MediaFocal, look: Ii1LookKind = "single") {
     const key = cellKey(typeIndex, activeStep);
     setCells((prev) => {
       const media = prev[key];
       if (!media) return prev;
+      if (look === "matrix") return { ...prev, [key]: { ...media, focalMatrix: focal } };
       return { ...prev, [key]: { ...media, focal } };
     });
   }
@@ -588,10 +592,13 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
             form.set(`process_cell_${s}_${t}`, stored.file);
             if (t === 0) form.set(`process_file_${s}`, stored.file);
           }
-          const focal = cells[cellKey(t, s)]?.focal;
-          if (focal && !isDefaultIi1Focal(focal)) {
-            form.set(`process_cell_focal_${s}_${t}`, serializeIi1Focal(focal));
-          }
+          const packed = serializeIi1StoredFocal(
+            cells[cellKey(t, s)]?.focal,
+            typeCount >= 2
+              ? (cells[cellKey(t, s)]?.focalMatrix ?? II1_FOCAL_DEFAULT)
+              : cells[cellKey(t, s)]?.focalMatrix,
+          );
+          if (packed) form.set(`process_cell_focal_${s}_${t}`, packed);
         }
       }
 
@@ -742,7 +749,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
         <p className="ii1-create__lede">
           {onCaption
             ? "Tap a face on the photo to tag people. Post publishes the photos already on the filmstrip."
-            : "Pick from Library. Review one moment at a time. Two or three faces sit inside the same frame. The three lanes stay on the filmstrip while you add."}
+            : "Pick from Library. Review one moment at a time. Look 1 is one filmstrip and the lane circles. Look 3 is the 3-up and three filmstrips. Drag the photo to frame it."}
         </p>
       </header>
 
@@ -807,7 +814,6 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
             playing={playing}
             canAddProcess={!onCaption}
             look={showMatrixLook ? "matrix" : "single"}
-            stripMode={typeCount >= 2 ? "lanes" : "active-lane"}
             laneCount={typeCount}
             onSelectStep={goToStep}
             onSelectType={setActiveType}
@@ -850,8 +856,9 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
                     keepEmpty={false}
                     collage={collage}
                     mediaFit="cover"
+                    inheritLookFocal={false}
                     frameEditable={!onCaption}
-                    onFocalChange={!onCaption ? setCellFocal : undefined}
+                    onFocalChange={!onCaption ? (t, next) => setCellFocal(t, next, "matrix") : undefined}
                     stepIndex={activeStep}
                     tags={tags}
                     onTagsChange={onCaption ? setTags : undefined}
@@ -886,7 +893,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
                       className="ii1-create__focal-media"
                       focal={activeCell.focal}
                       editable
-                      onFocalChange={(next) => setCellFocal(activeType, next)}
+                      onFocalChange={(next) => setCellFocal(activeType, next, "single")}
                     />
                   )}
                 </div>
@@ -917,7 +924,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
                 }${filledCount > 0 ? ` · ${filledCount} filled` : ""}`
               : `Moment ${activeStep + 1} of ${stepCount}${filledCount > 0 ? ` · ${filledCount} filled` : ""}`}
           </p>
-          {showMatrixLook && filledAtStep >= 2 ? (
+          {!onCaption && showMatrixLook && filledAtStep >= 2 ? (
             <div className="ii1-create__frames" role="group" aria-label="Frame layout">
               {collageOptionsForCount(filledAtStep).map((opt) => {
                 const active = isCollageOptionActive(collage, opt.id, filledAtStep);

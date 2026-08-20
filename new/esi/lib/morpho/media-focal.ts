@@ -55,6 +55,82 @@ export function serializeIi1Focal(focal: Ii1MediaFocal): string {
   return `${n.x.toFixed(1)} ${n.y.toFixed(1)} ${n.zoom.toFixed(2)}`;
 }
 
+export type Ii1LookKind = "single" | "matrix";
+
+export type Ii1StoredFocal = {
+  single: Ii1MediaFocal;
+  /** Present when look 3 was framed on its own. Legacy 3-number strings omit this. */
+  matrix?: Ii1MediaFocal;
+};
+
+function triple(x: unknown, y: unknown, zoom: unknown): Ii1MediaFocal {
+  return {
+    x: Number.isFinite(Number(x)) ? clamp(Number(x), 0, 100) : 50,
+    y: Number.isFinite(Number(y)) ? clamp(Number(y), 0, 100) : 50,
+    zoom: Number.isFinite(Number(zoom)) ? clamp(Number(zoom), 1, 3) : 1,
+  };
+}
+
+/** Look 1 is the first triple. Look 3 is an optional second triple. */
+export function parseIi1StoredFocal(raw: unknown): Ii1StoredFocal {
+  if (typeof raw === "string") {
+    const nums = raw.trim().split(/[\s,]+/).map(Number);
+    const single = triple(nums[0], nums[1], nums[2]);
+    if (
+      nums.length >= 6 &&
+      Number.isFinite(nums[3]) &&
+      Number.isFinite(nums[4]) &&
+      Number.isFinite(nums[5])
+    ) {
+      return { single, matrix: triple(nums[3], nums[4], nums[5]) };
+    }
+    return { single };
+  }
+  if (raw && typeof raw === "object") {
+    const row = raw as Record<string, unknown>;
+    if (row.single != null || row.matrix != null) {
+      return {
+        single: normalizeIi1Focal(row.single),
+        matrix: row.matrix != null ? normalizeIi1Focal(row.matrix) : undefined,
+      };
+    }
+    return {
+      single: normalizeIi1Focal(row),
+      matrix: row.focalMatrix != null ? normalizeIi1Focal(row.focalMatrix) : undefined,
+    };
+  }
+  return { single: { ...II1_FOCAL_DEFAULT } };
+}
+
+/** 3 numbers when only look 1 exists. 6 numbers when look 3 has its own crop. */
+export function serializeIi1StoredFocal(
+  single?: Ii1MediaFocal | null,
+  matrix?: Ii1MediaFocal | null,
+): string | undefined {
+  const s = normalizeIi1Focal(single);
+  const hasMatrix = matrix != null;
+  const m = hasMatrix ? normalizeIi1Focal(matrix) : null;
+  const sDef = isDefaultIi1Focal(s);
+  const mDef = !m || isDefaultIi1Focal(m);
+  if (sDef && mDef) return undefined;
+  if (!m) return serializeIi1Focal(s);
+  return `${serializeIi1Focal(s)} ${serializeIi1Focal(m)}`;
+}
+
+export function focalForLook(
+  step: { focal?: Ii1MediaFocal; focalMatrix?: Ii1MediaFocal } | null | undefined,
+  look: Ii1LookKind,
+  opts?: { inheritSingle?: boolean },
+): Ii1MediaFocal | undefined {
+  if (!step) return undefined;
+  if (look === "matrix") {
+    if (step.focalMatrix) return step.focalMatrix;
+    if (opts?.inheritSingle === false) return undefined;
+    return step.focal;
+  }
+  return step.focal;
+}
+
 export function ii1FocalStyle(focal?: Ii1MediaFocal | null): {
   objectPosition: string;
   transformOrigin: string;

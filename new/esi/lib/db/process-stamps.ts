@@ -1,10 +1,6 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { II1_PROCESS_MAX_STEPS, II1_PROCESS_MAX_TYPES } from "@/lib/morpho/post-formats";
-import {
-  isDefaultIi1Focal,
-  normalizeIi1Focal,
-  serializeIi1Focal,
-} from "@/lib/morpho/media-focal";
+import { parseIi1StoredFocal, serializeIi1StoredFocal } from "@/lib/morpho/media-focal";
 import type { MomentMediaKind, ProcessStampDraft, ProcessStampRecord } from "@/types/profile";
 
 function missing(message: string): boolean {
@@ -24,9 +20,8 @@ function missingFocalColumn(message: string): boolean {
 
 function focalFromUnknown(raw: unknown): string | undefined {
   if (raw == null || raw === "") return undefined;
-  const n = normalizeIi1Focal(raw);
-  if (isDefaultIi1Focal(n)) return undefined;
-  return serializeIi1Focal(n);
+  const parsed = parseIi1StoredFocal(raw);
+  return serializeIi1StoredFocal(parsed.single, parsed.matrix);
 }
 
 function normalizeMediaKind(raw: string | null | undefined): MomentMediaKind | undefined {
