@@ -13,6 +13,7 @@ import {
 import { parseProcessDrafts, replaceMomentProcessStamps } from "@/lib/db/process-stamps";
 import { bindIi1CadVault, ii1CreateNeedsPaidPlan, requireIi1CadAttachAccess } from "@/lib/ii1/cad-attach";
 import { II1_PROCESS_MAX_TYPES, normalizeIi1Aspect } from "@/lib/morpho/post-formats";
+import { normalizeIi1Collage } from "@/lib/morpho/triptych-layout";
 
 export async function GET(request: Request) {
   const user = await getCurrentUser();
@@ -49,6 +50,7 @@ export async function POST(request: Request) {
       String(form.get("createCadVault") ?? "").trim() === "1";
     const mediaObjectPosition = String(form.get("mediaObjectPosition") ?? "50% 50%").trim();
     const feedLayout = String(form.get("feedLayout") ?? "single") === "triptych" ? "triptych" : "single";
+    const collage = normalizeIi1Collage(String(form.get("collage") ?? "ribbon"));
     const aspect = normalizeIi1Aspect(String(form.get("aspect") ?? "portrait"));
     const cadSheetKey = String(form.get("cad_sheet_key") ?? "").trim();
     const file = form.get("file");
@@ -128,6 +130,7 @@ export async function POST(request: Request) {
       projectId,
       mediaObjectPosition,
       feedLayout,
+      collage,
       aspect,
       cadSheetKey: cadSheetKey || undefined,
     });
@@ -208,6 +211,7 @@ export async function POST(request: Request) {
         mediaUrl: string;
         mediaKind?: string;
         sortOrder: number;
+        focal?: string;
       }> = [];
       for (let t = 0; t < II1_PROCESS_MAX_TYPES; t++) {
         try {
@@ -225,6 +229,7 @@ export async function POST(request: Request) {
             mediaUrl: cellMedia.mediaUrl,
             mediaKind: cellMedia.mediaKind,
             sortOrder: t,
+            focal: String(form.get(`process_cell_focal_${i}_${t}`) ?? "").trim() || undefined,
           });
           if (t === 0 && !row.faceMediaUrl) {
             row.faceMediaUrl = cellMedia.mediaUrl;

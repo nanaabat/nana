@@ -1,5 +1,10 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { II1_PROCESS_MAX_STEPS, II1_PROCESS_MAX_TYPES } from "@/lib/morpho/post-formats";
+import {
+  isDefaultIi1Focal,
+  normalizeIi1Focal,
+  serializeIi1Focal,
+} from "@/lib/morpho/media-focal";
 import type { MomentMediaKind, ProcessStampDraft, ProcessStampRecord } from "@/types/profile";
 
 function missing(message: string): boolean {
@@ -11,6 +16,17 @@ function missing(message: string): boolean {
 /** True when an update failed only because process_updated_at isn't migrated yet. */
 function missingProcessUpdatedAtColumn(message: string): boolean {
   return /process_updated_at/i.test(message);
+}
+
+function missingFocalColumn(message: string): boolean {
+  return /focal|schema cache|PGRST204|Could not find/i.test(message);
+}
+
+function focalFromUnknown(raw: unknown): string | undefined {
+  if (raw == null || raw === "") return undefined;
+  const n = normalizeIi1Focal(raw);
+  if (isDefaultIi1Focal(n)) return undefined;
+  return serializeIi1Focal(n);
 }
 
 function normalizeMediaKind(raw: string | null | undefined): MomentMediaKind | undefined {
@@ -90,6 +106,7 @@ export function parseProcessDrafts(raw: unknown): ProcessStampDraft[] {
                 : undefined,
           ),
           sortOrder,
+          focal: focalFromUnknown(o.focal ?? o.objectPosition ?? o.object_position),
         },
       ];
     });
@@ -123,7 +140,13 @@ function optionsForDraft(
   draft: ProcessStampDraft,
   faceUrl: string,
   faceKind: MomentMediaKind | undefined,
-): Array<{ label: string; mediaUrl: string; mediaKind?: MomentMediaKind; sortOrder: number }> {
+): Array<{
+  label: string;
+  mediaUrl: string;
+  mediaKind?: MomentMediaKind;
+  sortOrder: number;
+  focal?: string;
+}> {
   const typeLabels = (draft.typeLabels ?? [])
     .slice(0, II1_PROCESS_MAX_TYPES)
     .map((t) => t.trim())
@@ -393,6 +416,7 @@ export async function replaceMomentProcessStamps(opts: {
     label: string;
     media_url: string;
     media_kind: "photo" | "video" | null;
+    focal?: string;
   }> = [];
 
   for (let i = 0; i < opts.drafts.length; i++) {
@@ -417,13 +441,20 @@ export async function replaceMomentProcessStamps(opts: {
         label: opt.label.slice(0, 64),
         media_url: opt.mediaUrl,
         media_kind: dbMediaKind(opt.mediaKind),
+        ...(opt.focal ? { focal: opt.focal } : {}),
       });
     });
   }
 
   if (optionInserts.length > 0) {
     const { error: optErr } = await admin.from("esi_moment_process_options").insert(optionInserts);
-    if (optErr && !missing(optErr.message)) throw new Error(optErr.message);
+    if (optErr && missingFocalColumn(optErr.message)) {
+      const stripped = optionInserts.map(({ focal: _focal, ...rest }) => rest);
+      const retry = await admin.from("esi_moment_process_options").insert(stripped);
+      if (retry.error && !missing(retry.error.message)) throw new Error(retry.error.message);
+    } else if (optErr && !missing(optErr.message)) {
+      throw new Error(optErr.message);
+    }
   }
 
   return listProcessStampsForMoments([opts.momentId]).then(
@@ -710,15 +741,26 @@ export async function listProcessStampsForMoments(
       mediaUrl: string;
       mediaKind?: MomentMediaKind;
       sortOrder: number;
+      focal?: string;
     }>
   >();
 
   if (stampIds.length > 0) {
-    const { data: options, error: optErr } = await admin
+    let { data: options, error: optErr } = await admin
       .from("esi_moment_process_options")
-      .select("id, stamp_id, sort_order, label, media_url, media_kind")
+      .select("id, stamp_id, sort_order, label, media_url, media_kind, focal")
       .in("stamp_id", stampIds)
       .order("sort_order", { ascending: true });
+
+    if (optErr && missingFocalColumn(optErr.message)) {
+      const retry = await admin
+        .from("esi_moment_process_options")
+        .select("id, stamp_id, sort_order, label, media_url, media_kind")
+        .in("stamp_id", stampIds)
+        .order("sort_order", { ascending: true });
+      options = retry.data as typeof options;
+      optErr = retry.error;
+    }
 
     if (optErr && !missing(optErr.message)) throw new Error(optErr.message);
 
@@ -733,6 +775,7 @@ export async function listProcessStampsForMoments(
           opt.media_kind != null ? String(opt.media_kind) : undefined,
         ),
         sortOrder: Number(opt.sort_order),
+        focal: focalFromUnknown((opt as { focal?: unknown }).focal),
       });
       optionsByStamp.set(sid, list);
     }

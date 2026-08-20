@@ -1,5 +1,7 @@
 /** ESI II.I post format tokens: aspect × media for the public feed card. */
 
+import type { Ii1MediaFocal } from "@/lib/morpho/media-focal";
+
 export const II1_BRAND = {
   mark: "II.I",
   name: "ESI II.I",
@@ -80,11 +82,22 @@ export function ii1AspectIsWide(aspect: Ii1Aspect): boolean {
 }
 export type Ii1MediaKind = "image" | "video" | "pdf";
 
+/** How 2+ faces tile on the feed. Same options for portrait and landscape. */
+export type Ii1Collage =
+  | "ribbon"
+  | "strip"
+  | "tower"
+  | "hero-right"
+  | "cap"
+  | "base";
+
 export type Ii1MediaStep = {
   id: string;
   url: string;
   mediaKind: Ii1MediaKind;
   label?: string;
+  /** Owner crop in the collage slot. Viewers replay this. */
+  focal?: Ii1MediaFocal;
 };
 
 /**
@@ -156,6 +169,8 @@ export type Ii1Post = {
   collabMode?: "none" | "lane_triptych";
   /** Owner chose 3-up on feed; viewers can still toggle. */
   feedLayout?: "single" | "triptych";
+  /** How 2+ faces tile when collage look is on. */
+  collage?: Ii1Collage;
   laneAssignments?: Array<{
     typeIndex: number;
     userId: string;

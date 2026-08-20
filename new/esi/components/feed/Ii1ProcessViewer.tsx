@@ -16,8 +16,11 @@ import { Ii1CommentsSheet } from "@/components/feed/Ii1CommentsSheet";
 import { Ii1FeedVideo } from "@/components/feed/Ii1FeedVideo";
 import { Ii1ProcessMatrix } from "@/components/feed/Ii1ProcessMatrix";
 import { Ii1ShareMenu } from "@/components/feed/Ii1ShareMenu";
+import { Ii1TriptychStage } from "@/components/feed/Ii1TriptychStage";
 import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
 import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
+import { filledTriptychPanes, triptychCellsAtStep } from "@/lib/morpho/triptych-layout";
+import { ii1FocalStyle } from "@/lib/morpho/media-focal";
 import {
   II1_ASPECT_RATIO,
   II1_BRAND,
@@ -145,6 +148,8 @@ function ImmersiveSlide({
   const stageStyle = {
     "--ii1-aspect": II1_ASPECT_RATIO[post.aspect],
   } as CSSProperties;
+  const triptychCells = triptychCellsAtStep(stamps, safeStep, typeCount);
+  const showCollage = filledTriptychPanes(triptychCells).length >= 2;
 
   function selectStep(index: number) {
     setPlaying(false);
@@ -182,7 +187,20 @@ function ImmersiveSlide({
     selectType(next);
   }
 
-  const stageMedia = (
+  const stageMedia = showCollage ? (
+    <div className="ii1-immersive__stage ii1-immersive__stage--triptych">
+      <Ii1TriptychStage
+        cells={triptychCells}
+        aspect={post.aspect}
+        collage={post.collage}
+        keepEmpty={false}
+        mediaFit="cover"
+        activeLane={safeType}
+        onSelectLane={selectType}
+        stepIndex={safeStep}
+      />
+    </div>
+  ) : (
     <div className="ii1-immersive__stage">
       {mediaUrl ? (
         mediaKind === "video" ? (
@@ -193,7 +211,12 @@ function ImmersiveSlide({
           />
         ) : (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={mediaUrl} alt="" className="ii1-immersive__media" />
+          <img
+            src={mediaUrl}
+            alt=""
+            className="ii1-immersive__media"
+            style={face?.focal ? ii1FocalStyle(face.focal) : undefined}
+          />
         )
       ) : (
         <div className="ii1-immersive__placeholder">
@@ -216,6 +239,7 @@ function ImmersiveSlide({
           typeIndex={safeType}
           playing={playing && active}
           variant="immersive"
+          look={showCollage ? "matrix" : "single"}
           onSelectStep={selectStep}
           onSelectType={selectType}
           onSelectCell={selectCell}

@@ -57,13 +57,23 @@ export function PortfolioFeed({
   const [expandedPostId, setExpandedPostId] = useState<string | null>(null);
   const [pullPx, setPullPx] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
+  const [awaitingPosted, setAwaitingPosted] = useState(false);
   const touchStartY = useRef<number | null>(null);
   const pulling = useRef(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    setLiveMoments(moments);
-  }, [moments]);
+    setLiveMoments((prev) => {
+      if (feedContext !== "explore" || typeof window === "undefined") return moments;
+      const postedId = new URLSearchParams(window.location.search).get("posted")?.trim() || "";
+      if (!postedId) return moments;
+      const pinned = prev.find((m) => m.id === postedId);
+      if (pinned && !moments.some((m) => m.id === postedId)) {
+        return [pinned, ...moments];
+      }
+      return moments;
+    });
+  }, [moments, feedContext]);
   useEffect(() => {
     setLikedIds(new Set(initialLikedIds));
   }, [initialLikedIds]);
@@ -78,13 +88,82 @@ export function PortfolioFeed({
     if (feedContext !== "explore" || typeof window === "undefined") return;
     const postedId = new URLSearchParams(window.location.search).get("posted")?.trim() || "";
     if (!postedId) return;
-    const el = document.getElementById(`ii1-post-${postedId}`);
-    if (!el) return;
-    el.classList.add("is-just-posted");
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
-    const t = window.setTimeout(() => el.classList.remove("is-just-posted"), 4000);
-    return () => window.clearTimeout(t);
-  }, [feedContext, liveMoments]);
+    let cancelled = false;
+
+    function hasPosted(list: PortfolioFeedMoment[]) {
+      return list.some((m) => m.id === postedId);
+    }
+
+    function highlight() {
+      const el = document.getElementById(`ii1-post-${postedId}`);
+      if (!el) return;
+      el.classList.add("is-just-posted");
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      window.setTimeout(() => el.classList.remove("is-just-posted"), 4000);
+    }
+
+    async function pinPosted() {
+      if (hasPosted(liveMoments)) {
+        highlight();
+        return;
+      }
+      setAwaitingPosted(true);
+      setRefreshing(true);
+      try {
+        const res = await fetch("/api/explore/feed?limit=48&refresh=1", {
+          credentials: "include",
+          cache: "no-store",
+        });
+        const data = await res.json().catch(() => ({}));
+        const items = Array.isArray(data?.items)
+          ? (data.items as PortfolioFeedMoment[])
+          : Array.isArray(data?.data?.items)
+            ? (data.data.items as PortfolioFeedMoment[])
+            : [];
+        if (!cancelled && res.ok && items.length > 0) {
+          setLiveMoments(items);
+        }
+        if (!cancelled && !hasPosted(items)) {
+          const mineRes = await fetch("/api/moments", { credentials: "include", cache: "no-store" });
+          const mineData = await mineRes.json().catch(() => ({}));
+          const mineList = Array.isArray(mineData?.moments)
+            ? mineData.moments
+            : Array.isArray(mineData?.data?.moments)
+              ? mineData.data.moments
+              : [];
+          const mine = (mineList as PortfolioFeedMoment[]).find((m) => m.id === postedId) ?? null;
+          if (mine) {
+            setLiveMoments((prev) => {
+              if (prev.some((m) => m.id === postedId)) return prev;
+              const withAuthor: PortfolioFeedMoment = {
+                ...mine,
+                author: mine.author || {
+                  handle: viewerHandle || "you",
+                  displayName: viewerHandle || "You",
+                },
+              };
+              return [withAuthor, ...prev];
+            });
+          }
+        }
+      } catch {
+        /* keep current feed */
+      } finally {
+        if (!cancelled) {
+          setRefreshing(false);
+          setAwaitingPosted(false);
+          window.setTimeout(highlight, 80);
+        }
+      }
+    }
+
+    void pinPosted();
+    return () => {
+      cancelled = true;
+    };
+    // Pin once after Post lands on Explore.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [feedContext]);
 
   useEffect(() => {
     if (feedContext !== "explore" || typeof window === "undefined") return;
@@ -316,7 +395,9 @@ export function PortfolioFeed({
     };
   }
 
-  if (posts.length === 0) {
+  const loadingFeed = refreshing || awaitingPosted;
+
+  if (posts.length === 0 && !loadingFeed) {
     return (
       <div className="esi-feed__empty">
         <p className="esi-feed__empty-title">{emptyTitle}</p>
@@ -338,17 +419,25 @@ export function PortfolioFeed({
     >
       {feedContext === "explore" ? (
         <div
-          className={`ii1-feed__pull${refreshing ? " is-refreshing" : ""}${
+          className={`ii1-feed__pull${loadingFeed ? " is-refreshing" : ""}${
             pullPx > 0 ? " is-pulling" : ""
           }`}
-          style={{ height: refreshing ? 48 : pullPx }}
-          aria-hidden={!refreshing && pullPx === 0}
+          style={{ height: loadingFeed ? 56 : pullPx }}
+          aria-hidden={!loadingFeed && pullPx === 0}
         >
           <span
             className="ii1-feed__pull-spinner"
-            style={{ opacity: refreshing ? 1 : pullProgress }}
+            style={{ opacity: loadingFeed ? 1 : pullProgress }}
           />
+          {loadingFeed ? (
+            <p className="ii1-feed__loading-copy">
+              {awaitingPosted ? "Loading your post…" : "Loading feed…"}
+            </p>
+          ) : null}
         </div>
+      ) : null}
+      {loadingFeed && posts.length === 0 ? (
+        <div className="ii1-feed__skeleton" aria-hidden />
       ) : null}
       <div className="ii1-feed__list" role="list">
         {posts.map((post) => {

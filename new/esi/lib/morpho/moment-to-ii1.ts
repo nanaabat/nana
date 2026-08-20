@@ -1,5 +1,7 @@
 import type { PortfolioFeedMoment } from "@/lib/portfolio/explore-feed";
 import { resolveMomentMediaRef } from "@/lib/media/moment-media-ref";
+import { normalizeIi1Focal } from "@/lib/morpho/media-focal";
+import { normalizeIi1Collage } from "@/lib/morpho/triptych-layout";
 import {
   II1_PROCESS_MAX_TYPES,
   clampProcessStamps,
@@ -41,8 +43,14 @@ const DEMO = {
   rejoinVid: "/ii1/demo/process-rejoin.mp4",
 } as const;
 
-function media(id: string, url: string, mediaKind: Ii1MediaKind = "image", label?: string): Ii1MediaStep {
-  return { id, url, mediaKind, label };
+function media(
+  id: string,
+  url: string,
+  mediaKind: Ii1MediaKind = "image",
+  label?: string,
+  focal?: Ii1MediaStep["focal"],
+): Ii1MediaStep {
+  return { id, url, mediaKind, label, ...(focal ? { focal } : {}) };
 }
 
 function stamp(
@@ -98,11 +106,13 @@ export function processStampsToIi1(
               resolveMomentMediaRef(o.mediaUrl) ?? o.mediaUrl,
               toIi1MediaKind(o.mediaKind),
               o.label || s.label,
+              o.focal ? normalizeIi1Focal(o.focal) : undefined,
             );
           }
         } else if (faceUrl) {
           options[0] = face;
         }
+        if (options[0]?.focal) face.focal = options[0].focal;
         return {
           id: s.id || `${momentId}-t${i}`,
           label: s.label,
@@ -172,6 +182,7 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
     canAddProcess: moment.canAddProcess,
     collabMode: moment.collabMode,
     feedLayout: moment.feedLayout,
+    collage: normalizeIi1Collage(moment.collage),
     laneAssignments: moment.laneAssignments,
     viewerForkProjectId: moment.viewerForkProjectId,
     taggedPeople: moment.taggedPeople,

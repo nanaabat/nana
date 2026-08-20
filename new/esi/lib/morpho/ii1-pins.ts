@@ -21,12 +21,19 @@ export type Ii1Pin = {
 export function pinToIi1Post(pin: Ii1Pin): Ii1Post {
   const mediaKind: Ii1MediaKind =
     pin.mediaKind ?? (/\.(mp4|webm|mov)(\?|$)/i.test(pin.src) ? "video" : "image");
+  const face = { id: `${pin.id}-main`, url: pin.src, mediaKind };
   return {
     id: pin.id,
     aspect: pin.aspect,
     mediaKind,
-    main: { id: `${pin.id}-main`, url: pin.src, mediaKind },
-    process: [],
+    main: face,
+    process: [
+      {
+        id: `${pin.id}-t0`,
+        face,
+        options: [face],
+      },
+    ],
     caption: pin.caption || pin.title || "",
     createdAt: pin.createdAt || new Date().toISOString(),
     author: {

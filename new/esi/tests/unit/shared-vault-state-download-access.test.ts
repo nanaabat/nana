@@ -41,6 +41,13 @@ describe("shared vault Download / Open access", () => {
     expect(src).toContain("getProjectForMember");
   });
 
+  it("CAS complete allows vault members who can open PRs, not owner-only", () => {
+    const src = readFileSync(join(process.cwd(), "app/api/cas/complete/route.ts"), "utf8");
+    expect(src).toContain("getProjectRole");
+    expect(src).toContain("canOpenPr");
+    expect(src).not.toContain("getProjectById");
+  });
+
   it("vault-package API is member-readable (Download vault)", () => {
     const src = readFileSync(
       join(process.cwd(), "app/api/projects/[id]/vault-package/route.ts"),
@@ -48,5 +55,11 @@ describe("shared vault Download / Open access", () => {
     );
     expect(src).toContain("buildVaultPackageManifest");
     expect(src).toMatch(/any vault member/i);
+  });
+
+  it("moment media GET resolves batch-folder keys by stored ref", () => {
+    const src = readFileSync(join(process.cwd(), "app/api/moments/media/route.ts"), "utf8");
+    expect(src).toContain("resolveMomentForMediaAccess");
+    expect(src).toContain("mediaUrlCandidates");
   });
 });
