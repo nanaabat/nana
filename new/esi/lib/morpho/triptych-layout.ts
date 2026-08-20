@@ -47,6 +47,15 @@ export function filledTriptychPanes(
   return out;
 }
 
+/** Create / look-3 preview: keep empty lanes so the 3-up composition is visible. */
+export function triptychPanesForLook(
+  cells: Array<Ii1MediaStep | null>,
+  keepEmpty: boolean,
+): Array<{ typeIndex: number; cell: Ii1MediaStep | null }> {
+  if (!keepEmpty) return filledTriptychPanes(cells);
+  return cells.map((cell, typeIndex) => ({ typeIndex, cell }));
+}
+
 export function pickTriptychLayout(filledCount: number): TriptychLayout {
   if (filledCount <= 1) return "one";
   if (filledCount === 2) return "two";

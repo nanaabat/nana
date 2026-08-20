@@ -1,8 +1,4 @@
-import {
-  asIi1S3MediaRef,
-  isPlausibleIi1MediaObjectKey,
-  normalizeIi1MediaObjectKey,
-} from "@/lib/media/ii1-s3-media-ref";
+import { usableIi1S3MediaRef } from "@/lib/media/ii1-s3-media-ref";
 
 function coerceJson(data: unknown): unknown {
   if (typeof data !== "string") return data;
@@ -76,9 +72,6 @@ export function parseIi1PresignResponse(data: unknown): { signedUrl: string; med
   const rawKey = firstString(
     ...bagLookup(bag, ["mediaRef", "media_ref", "objectKey", "object_key", "key"]),
   );
-  let mediaRef = asIi1S3MediaRef(rawKey);
-  if (!isPlausibleIi1MediaObjectKey(normalizeIi1MediaObjectKey(mediaRef)) && signedUrl) {
-    mediaRef = asIi1S3MediaRef(signedUrl);
-  }
+  const mediaRef = usableIi1S3MediaRef(rawKey) || usableIi1S3MediaRef(signedUrl);
   return { signedUrl, mediaRef };
 }
