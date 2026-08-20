@@ -1,0 +1,87 @@
+# Canonical copy lives at repo root: .github/workflows/esi-ii1-phone-android-release.yml
+# (GitHub only loads workflows from the default branch's root .github/workflows/.)
+
+name: II.I Phone Android
+
+on:
+  workflow_dispatch:
+    inputs:
+      origin:
+        description: ESI origin the native app opens
+        default: https://m7k9n2.tryesi.com
+        type: string
+      tag:
+        description: GitHub release tag
+        default: ii1-phone-test
+        type: string
+
+concurrency:
+  group: ii1-phone-android
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build_android_apk:
+    name: Build and publish II.I Phone APK
+    runs-on: ubuntu-latest
+    env:
+      ESI_II1_PHONE_ORIGIN: ${{ inputs.origin }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install phone shell
+        working-directory: new/esi/new/phone
+        run: npm ci
+
+      - name: Capacitor sync
+        working-directory: new/esi/new/phone
+        run: npx cap sync android
+
+      - name: Assemble debug APK
+        working-directory: new/esi/new/phone/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Stage APK
+        working-directory: new/esi/new/phone
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist/II.I-Phone.apk
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          apk="new/esi/new/phone/dist/II.I-Phone.apk"
+          test -f "$apk"
+          if gh release view "$TAG" --repo "${{ github.repository }}"; then
+            gh release delete "$TAG" --repo "${{ github.repository }}" --yes
+          fi
+          git tag -f "$TAG" "${{ github.sha }}"
+          git push origin "refs/tags/$TAG" --force
+          gh release create "$TAG" "$apk" \
+            --repo "${{ github.repository }}" \
+            --title "II.I Phone (Android)" \
+            --notes "Sideload II.I-Phone.apk. On the phone: allow installs from the browser, then open the file. Native iOS binary needs Xcode on a Mac (TestFlight)." \
+            --target "${{ github.sha }}"
