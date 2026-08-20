@@ -670,10 +670,9 @@ export function Ii1PostCard({
       const form = new FormData();
       form.set("axis", axis);
 
-      const uploaded = [];
-      for (const file of taken.kept) {
-        uploaded.push(await uploadIi1ProcessMedia(file, commentTargetId));
-      }
+      const uploaded = await Promise.all(
+        taken.kept.map((file) => uploadIi1ProcessMedia(file, commentTargetId)),
+      );
       uploaded.forEach((item, i) => {
         if (item.mode === "ref") {
           form.set(`process_file_ref_${i}`, item.mediaRef);
