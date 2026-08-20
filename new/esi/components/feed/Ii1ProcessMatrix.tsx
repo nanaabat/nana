@@ -94,7 +94,7 @@ export function Ii1ProcessMatrix({
   const xStackRef = useRef<HTMLDivElement | null>(null);
   const typeCount = Math.max(1, processTypeCount(stamps));
   const filledOnType = filledStepIndicesOnType(stamps, typeIndex);
-  const matrixLook = look === "matrix" && typeCount >= 2;
+  const matrixLook = look === "matrix";
   const showY = stamps.length > 0 && !matrixLook;
   const showXBar = stamps.length > 0;
   const canPlay = matrixLook ? stamps.length > 1 : filledOnType.length > 1;
@@ -184,11 +184,11 @@ export function Ii1ProcessMatrix({
                 className="ii1-process__axis-add ii1-process__axis-add--y"
                 onClick={onAddType}
                 disabled={continuingProcess || typeCount >= II1_PROCESS_MAX_TYPES}
-                aria-label="Add"
+                aria-label="Add next lane"
                 title={
                   typeCount >= II1_PROCESS_MAX_TYPES
                     ? `Max ${II1_PROCESS_MAX_TYPES}`
-                    : "Add"
+                    : "Add after the last lane"
                 }
               >
                 <span aria-hidden>+</span>
@@ -235,8 +235,8 @@ export function Ii1ProcessMatrix({
                   <div
                     className="ii1-process__st-grid"
                     style={{
-                      gridTemplateColumns: `repeat(${stamps.length}, 2.75rem)`,
-                      gridTemplateRows: `repeat(${typeCount}, 2.45rem)`,
+                      gridTemplateColumns: `repeat(${stamps.length}, var(--ii1-st-cell, 2.75rem))`,
+                      gridTemplateRows: `repeat(${typeCount}, var(--ii1-st-row, 2.45rem))`,
                     }}
                   >
                     {Array.from({ length: typeCount }, (_, t) =>
@@ -335,11 +335,11 @@ export function Ii1ProcessMatrix({
                 className="ii1-process__axis-add ii1-process__axis-add--y"
                 onClick={onAddType}
                 disabled={continuingProcess || typeCount >= II1_PROCESS_MAX_TYPES}
-                aria-label="Add"
+                aria-label="Add next lane"
                 title={
                   typeCount >= II1_PROCESS_MAX_TYPES
                     ? `Max ${II1_PROCESS_MAX_TYPES}`
-                    : "Add"
+                    : "Add after the last lane"
                 }
               >
                 <span aria-hidden>+</span>
@@ -352,11 +352,11 @@ export function Ii1ProcessMatrix({
                 className="ii1-process__axis-add ii1-process__axis-add--x"
                 onClick={onAddStep}
                 disabled={continuingProcess || stamps.length >= II1_PROCESS_MAX_STEPS}
-                aria-label="Add"
+                aria-label="Add next moment"
                 title={
                   stamps.length >= II1_PROCESS_MAX_STEPS
                     ? `Max ${II1_PROCESS_MAX_STEPS}`
-                    : "Add"
+                    : "Add after the last moment"
                 }
               >
                 <span aria-hidden>+</span>

@@ -34,6 +34,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const pickModeRef = useRef<"append" | "active-or-next">("active-or-next");
+  const preferStartRef = useRef<number | undefined>(undefined);
   const [aspect, setAspect] = useState<Ii1Aspect>("portrait");
   const [caption, setCaption] = useState("");
   const [stepCount, setStepCount] = useState(1);
@@ -220,6 +221,15 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
 
   function pickForActive() {
     pickModeRef.current = cells[activeKey] ? "append" : "active-or-next";
+    preferStartRef.current = cells[activeKey] ? undefined : activeStep;
+    fileInputRef.current?.click();
+  }
+
+  function pickEmptyCell(typeIndex: number, stepIndex: number) {
+    setActiveType(typeIndex);
+    setActiveStep(stepIndex);
+    pickModeRef.current = "active-or-next";
+    preferStartRef.current = stepIndex;
     fileInputRef.current?.click();
   }
 
@@ -228,9 +238,11 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
     if (fileInputRef.current) fileInputRef.current.value = "";
     if (files.length === 0) return;
     const mode = pickModeRef.current;
+    const preferFromRef = preferStartRef.current;
     pickModeRef.current = "active-or-next";
+    preferStartRef.current = undefined;
     const preferStart =
-      mode === "append" ? undefined : cells[activeKey] ? undefined : activeStep;
+      mode === "append" ? undefined : preferFromRef ?? (cells[activeKey] ? undefined : activeStep);
     appendFilesToLane(activeType, files, { preferStart });
   }
 
@@ -244,6 +256,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
     const filled = filledStepsOnLane(activeType);
     if (filled.length >= II1_PROCESS_MAX_STEPS) return;
     pickModeRef.current = "append";
+    preferStartRef.current = undefined;
     fileInputRef.current?.click();
   }
 
@@ -604,12 +617,12 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
                         onClick={() => {
                           if (consumeSwipe()) return;
                           setActiveType(t);
-                          if (!media && !onCaption) pickForActive();
+                          if (!media && !onCaption) pickEmptyCell(t, activeStep);
                         }}
                         aria-label={
                           media
                             ? `Lane ${t + 1}, moment ${activeStep + 1}`
-                            : `Add media · lane ${t + 1}`
+                            : `Add media · lane ${t + 1}, moment ${activeStep + 1}`
                         }
                       >
                         {media ? (
@@ -673,8 +686,11 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
                         className={`ii1-create__s-cell${on ? " is-active" : ""}${
                           media ? "" : " is-empty"
                         }`}
-                        onClick={() => goToStep(s)}
-                        aria-label={`Moment ${s + 1}`}
+                        onClick={() => {
+                          goToStep(s);
+                          if (!media) pickEmptyCell(activeType, s);
+                        }}
+                        aria-label={media ? `Moment ${s + 1}` : `Fill moment ${s + 1}`}
                         aria-current={on ? "true" : undefined}
                       >
                         {media ? renderCellMedia(media, "ii1-create__s-thumb") : null}
@@ -688,11 +704,11 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
               className="ii1-create__axis-add ii1-create__axis-add--s"
               onClick={addStep}
               disabled={filledStepsOnLane(activeType).length >= II1_PROCESS_MAX_STEPS}
-              aria-label="Add moment"
+              aria-label="Add next moment"
               title={
                 filledStepsOnLane(activeType).length >= II1_PROCESS_MAX_STEPS
                   ? `Max ${II1_PROCESS_MAX_STEPS} moments`
-                  : "Add photos or videos to this lane"
+                  : "Add after the last moment on this lane"
               }
             >
                   +
@@ -770,8 +786,8 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
           </fieldset>
 
           <p className="ii1-create__hint">
-            Library fills the lane. Play or swipe to preview how it scrubs. Left + adds a lane, and
-            that is when the stage becomes a triptych. {formatIi1ProcessMediaHint()}.
+            Tap an empty cell to fill that hole. Bottom + adds after the last moment on this lane.
+            Left + adds a lane, and that is when the stage becomes a triptych. {formatIi1ProcessMediaHint()}.
           </p>
 
           {error ? <p className="ii1-profile__error">{error}</p> : null}
@@ -872,6 +888,10 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
               disabled={publishing || posted}
             />
           </fieldset>
+
+          <p className="ii1-create__hint">
+            Tap an empty cell to fill it. Bottom + adds after the last moment on this lane.
+          </p>
 
           {error ? <p className="ii1-profile__error">{error}</p> : null}
 
