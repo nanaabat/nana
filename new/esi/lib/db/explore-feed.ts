@@ -500,6 +500,7 @@ export async function listExploreFeedItems(
     const shaped = shapeExploreFeedForViewer(pool, relations, followingByHandle, {
       reshuffle: opts?.reshuffle,
       taste,
+      viewerUserId,
     }).slice(0, limit);
 
     let result = shaped;
