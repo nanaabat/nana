@@ -13,6 +13,9 @@ type DockThread = {
   lastBody?: string;
 };
 
+/** Desktop / laptop only. Phone uses the Messages tab. */
+const DESKTOP_MQ = "(min-width: 821px)";
+
 /**
  * Instagram / Line style floating Messages popup (bottom-right).
  * Collapsed pill + expand panel with recent threads.
@@ -20,18 +23,36 @@ type DockThread = {
 export function Ii1MessagesDock() {
   const pathname = usePathname() ?? "";
   const [open, setOpen] = useState(false);
+  const [desktop, setDesktop] = useState(false);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [threads, setThreads] = useState<DockThread[]>([]);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
-  const hide =
+  const hidePath =
     pathname.startsWith("/explore/messages") ||
     pathname.startsWith("/portfolio/messages") ||
     pathname.startsWith("/explore/phone") ||
     pathname.startsWith("/login");
 
   useEffect(() => {
-    if (hide) return;
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia(DESKTOP_MQ);
+    const apply = () => {
+      setDesktop(mq.matches);
+      if (!mq.matches) setOpen(false);
+    };
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
+
+  const hide = hidePath || !desktop;
+
+  useEffect(() => {
+    if (hide) {
+      setOpen(false);
+      return;
+    }
     let cancelled = false;
     void (async () => {
       try {
@@ -81,7 +102,10 @@ export function Ii1MessagesDock() {
     }))
     .slice(0, 3);
 
-  const href = signedIn === false ? `/login?next=${encodeURIComponent("/explore/messages")}` : "/explore/messages";
+  const href =
+    signedIn === false
+      ? `/login?next=${encodeURIComponent("/explore/messages")}`
+      : "/explore/messages";
 
   return (
     <div className={`ii1-msg-dock${open ? " is-open" : ""}`} ref={rootRef}>
@@ -107,7 +131,7 @@ export function Ii1MessagesDock() {
               {threads.map((t) => (
                 <li key={t.id}>
                   <Link
-                    href={`/explore/messages`}
+                    href="/explore/messages"
                     className="ii1-msg-dock__row"
                     onClick={(e) => onHardNavClick("/explore/messages", e)}
                   >

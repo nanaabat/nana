@@ -7,6 +7,7 @@ import type { Ii1Pin } from "@/lib/morpho/ii1-pins";
 import { pinToIi1Post } from "@/lib/morpho/ii1-pins";
 import { II1_ASPECT_RATIO, II1_BRAND, type Ii1Post } from "@/lib/morpho/post-formats";
 import { onHardNavClick } from "@/lib/nav/hard-navigate";
+import { rankIi1PinsForSearch } from "@/lib/social/ii1-work-search";
 
 type Props = {
   pins?: Ii1Pin[];
@@ -24,8 +25,6 @@ type Props = {
    */
   layout?: "masonry" | "chronicle";
 };
-
-const FILTER_CHIPS = ["All", "Process", "Vault", "Architecture", "Sketch"] as const;
 
 type SearchPerson = {
   handle: string;
@@ -85,24 +84,8 @@ export function Ii1SearchMasonry({
   const [likedIds, setLikedIds] = useState(() => new Set(initialLikedIds));
   const [savedIds, setSavedIds] = useState(() => new Set(initialSavedIds));
   const [repostedIds, setRepostedIds] = useState(() => new Set(initialRepostedIds));
-  const [chip, setChip] = useState<(typeof FILTER_CHIPS)[number]>("All");
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const chipKey = chip === "All" ? "" : chip.toLowerCase();
-    return pins.filter((p) => {
-      const hay = `${p.title} ${p.handle} ${p.displayName ?? ""} ${p.caption ?? ""} ${
-        p.projectId ? "vault" : ""
-      }`.toLowerCase();
-      if (q && !hay.includes(q)) return false;
-      if (!chipKey) return true;
-      if (chipKey === "vault") return Boolean(p.projectId);
-      if (chipKey === "process") {
-        return Boolean(p.caption || (p.title && p.title !== "Process"));
-      }
-      return hay.includes(chipKey);
-    });
-  }, [pins, query, chip]);
+  const filtered = useMemo(() => rankIi1PinsForSearch(pins, query), [pins, query]);
 
   const chronicleSorted = useMemo(() => {
     if (layout !== "chronicle") return filtered;
@@ -114,12 +97,12 @@ export function Ii1SearchMasonry({
   }, [filtered, layout]);
 
   const pinAuthors = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = query.trim().toLowerCase().replace(/^@+/, "");
     if (!q) return [] as SearchPerson[];
     const byHandle = new Map<string, SearchPerson>();
     for (const p of pins) {
       const hay = `${p.handle} ${p.displayName ?? ""}`.toLowerCase();
-      if (!hay.includes(q)) continue;
+      if (!hay.includes(q) && !p.handle.toLowerCase().startsWith(q)) continue;
       if (byHandle.has(p.handle)) continue;
       byHandle.set(p.handle, {
         handle: p.handle,
@@ -258,7 +241,7 @@ export function Ii1SearchMasonry({
               placeholder={
                 layout === "chronicle"
                   ? "Search process, vaults, and people…"
-                  : "Search"
+                  : "Search people and work"
               }
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -268,31 +251,8 @@ export function Ii1SearchMasonry({
               autoFocus
             />
           </div>
-
-          {layout !== "chronicle" ? (
-            <div className="ii1-search__chips" role="tablist" aria-label="Filters">
-              {FILTER_CHIPS.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  role="tab"
-                  aria-selected={chip === c}
-                  className={`ii1-search__chip${chip === c ? " is-active" : ""}`}
-                  onClick={() => setChip(c)}
-                >
-                  {c}
-                </button>
-              ))}
-            </div>
-          ) : null}
         </div>
       )}
-
-      {layout === "chronicle" && !hideSearch ? (
-        <p className="ii1-search__chronicle-lede">
-          Chronicle view: process over time, not an explore grid.
-        </p>
-      ) : null}
 
       {showPeople && (mergedPeople.length > 0 || peopleLoading) ? (
         <div className="ii1-search__people ii1-search__people--list">
