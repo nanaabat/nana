@@ -26,6 +26,8 @@ type PortfolioFeedProps = {
   onMediaPositionChange?: (momentId: string, position: string) => void;
   layout?: "instagram" | "masonry";
   feedContext?: "explore" | "profile";
+  /** Explore tab: all = For You, following = chrono following. */
+  feedScope?: "all" | "following";
   prependDemo?: boolean;
   initialLikedIds?: string[];
   initialSavedIds?: string[];
@@ -43,6 +45,7 @@ export function PortfolioFeed({
   profileDisplayName,
   profileAvatarUrl,
   feedContext = "profile",
+  feedScope = "all",
   viewerHandle = null,
   viewerSignedIn = false,
   prependDemo = false,
@@ -119,7 +122,8 @@ export function PortfolioFeed({
       setRefreshing(true);
       try {
         // No refresh=1: reshuffle jitter can bury a brand-new post under engaged cards.
-        const res = await fetch("/api/explore/feed?limit=48", {
+        const scopeQ = feedScope === "following" ? "&scope=following" : "";
+        const res = await fetch(`/api/explore/feed?limit=48${scopeQ}`, {
           credentials: "include",
           cache: "no-store",
         });
@@ -185,7 +189,8 @@ export function PortfolioFeed({
     if (refreshing || feedContext !== "explore") return;
     setRefreshing(true);
     try {
-      const res = await fetch("/api/explore/feed?limit=32&refresh=1", {
+      const scopeQ = feedScope === "following" ? "&scope=following" : "";
+      const res = await fetch(`/api/explore/feed?limit=32&refresh=1${scopeQ}`, {
         credentials: "include",
         cache: "no-store",
       });
