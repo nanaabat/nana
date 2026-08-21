@@ -8,8 +8,6 @@ import { pinToIi1Post } from "@/lib/morpho/ii1-pins";
 import { II1_ASPECT_RATIO, II1_BRAND, type Ii1Post } from "@/lib/morpho/post-formats";
 import { onHardNavClick } from "@/lib/nav/hard-navigate";
 
-type GridMode = "pins" | "crisps";
-
 type Props = {
   pins?: Ii1Pin[];
   /** Full posts so a tap opens process, not the profile. */
@@ -87,7 +85,6 @@ export function Ii1SearchMasonry({
   const [likedIds, setLikedIds] = useState(() => new Set(initialLikedIds));
   const [savedIds, setSavedIds] = useState(() => new Set(initialSavedIds));
   const [repostedIds, setRepostedIds] = useState(() => new Set(initialRepostedIds));
-  const [gridMode, setGridMode] = useState<GridMode>("pins");
   const [chip, setChip] = useState<(typeof FILTER_CHIPS)[number]>("All");
 
   const filtered = useMemo(() => {
@@ -273,46 +270,20 @@ export function Ii1SearchMasonry({
           </div>
 
           {layout !== "chronicle" ? (
-            <>
-              <div className="ii1-search__chips" role="tablist" aria-label="Filters">
-                {FILTER_CHIPS.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    role="tab"
-                    aria-selected={chip === c}
-                    className={`ii1-search__chip${chip === c ? " is-active" : ""}`}
-                    onClick={() => setChip(c)}
-                  >
-                    {c}
-                  </button>
-                ))}
-              </div>
-              <div className="ii1-search__modes" role="group" aria-label="Grid layout">
+            <div className="ii1-search__chips" role="tablist" aria-label="Filters">
+              {FILTER_CHIPS.map((c) => (
                 <button
+                  key={c}
                   type="button"
-                  className={`ii1-search__mode${gridMode === "pins" ? " is-active" : ""}`}
-                  aria-pressed={gridMode === "pins"}
-                  onClick={() => setGridMode("pins")}
+                  role="tab"
+                  aria-selected={chip === c}
+                  className={`ii1-search__chip${chip === c ? " is-active" : ""}`}
+                  onClick={() => setChip(c)}
                 >
-                  Pins
+                  {c}
                 </button>
-                <button
-                  type="button"
-                  className={`ii1-search__mode${gridMode === "crisps" ? " is-active" : ""}`}
-                  aria-pressed={gridMode === "crisps"}
-                  onClick={() => setGridMode("crisps")}
-                >
-                  Crisps
-                </button>
-              </div>
-              <p className="ii1-search__crisp-lede">
-                {gridMode === "pins"
-                  ? "Pinterest: different heights."
-                  : "Instagram: 3-up crisps."}{" "}
-                People appear when you type.
-              </p>
-            </>
+              ))}
+            </div>
           ) : null}
         </div>
       )}
@@ -408,33 +379,12 @@ export function Ii1SearchMasonry({
             );
           })}
         </div>
-      ) : gridMode === "crisps" ? (
-        <div className="ii1-crisps" role="list" aria-label="Work crisps">
-          {filtered.map((pin) => (
-            <article key={pin.id} className="ii1-crisp" role="listitem">
-              <button
-                type="button"
-                className="ii1-crisp__media"
-                aria-label={pin.title || `Open work by @${pin.handle}`}
-                onClick={() => openPinProcess(pin)}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={pin.src} alt="" />
-                {pin.mediaKind === "video" ? (
-                  <span className="ii1-crisp__badge" aria-hidden>
-                    ▶
-                  </span>
-                ) : null}
-              </button>
-            </article>
-          ))}
-        </div>
       ) : (
-        <div className="ii1-masonry ii1-masonry--pins" role="list" aria-label="Work pins">
+        <div className="ii1-masonry ii1-masonry--crisp3" role="list" aria-label="Work">
           {filtered.map((pin) => (
             <article
               key={pin.id}
-              className={`ii1-pin ii1-pin--pins ii1-pin--${pin.aspect}`}
+              className={`ii1-pin ii1-pin--crisp3 ii1-pin--${pin.aspect}`}
               role="listitem"
             >
               <button
@@ -449,11 +399,12 @@ export function Ii1SearchMasonry({
                   alt=""
                   style={{ aspectRatio: II1_ASPECT_RATIO[pin.aspect] }}
                 />
+                {pin.mediaKind === "video" ? (
+                  <span className="ii1-crisp__badge" aria-hidden>
+                    ▶
+                  </span>
+                ) : null}
               </button>
-              <div className="ii1-pin__caption">
-                <strong>{pin.title || "Process"}</strong>
-                <span>@{pin.handle}</span>
-              </div>
             </article>
           ))}
         </div>

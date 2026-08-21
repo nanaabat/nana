@@ -7756,85 +7756,34 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   }
 }
 
-/* Pinterest pins (varied heights) */
-.ii1-masonry--pins {
+/* 3-up Instagram crisps with Pinterest varied heights (no captions) */
+.ii1-masonry--crisp3 {
   column-count: 3;
-  column-gap: 12px;
+  column-gap: 2px;
 }
 
-.ii1-pin--pins {
-  margin: 0 0 1rem;
+.ii1-pin--crisp3 {
+  margin: 0 0 2px;
   break-inside: avoid;
+  width: 100%;
+  display: inline-block;
 }
 
-.ii1-pin--pins .ii1-pin__media {
-  border-radius: 0.85rem;
-  overflow: hidden;
-  background: var(--esi-surface, var(--ii1-soft));
-}
-
-.ii1-pin__caption {
-  display: grid;
-  gap: 0.1rem;
-  padding: 0.45rem 0.15rem 0;
-}
-
-.ii1-pin__caption strong {
-  font-size: 0.82rem;
-  font-weight: 650;
-  color: var(--esi-text, var(--ii1-text));
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.ii1-pin__caption span {
-  font-size: 0.72rem;
-  color: var(--esi-text-muted, var(--ii1-muted));
-}
-
-@media (min-width: 900px) {
-  .ii1-masonry--pins {
-    column-count: 5;
-    column-gap: 14px;
-  }
-}
-
-@media (min-width: 1280px) {
-  .ii1-masonry--pins {
-    column-count: 7;
-  }
-}
-
-/* Instagram 3-up crisps */
-.ii1-crisps {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 2px;
-}
-
-.ii1-crisp__media {
+.ii1-pin--crisp3 .ii1-pin__media {
   position: relative;
-  display: block;
-  width: 100%;
-  aspect-ratio: 4 / 5;
-  padding: 0;
-  border: none;
+  border-radius: 0;
   overflow: hidden;
   background: var(--esi-surface, var(--ii1-soft));
-  cursor: pointer;
-  color: inherit;
 }
 
-.ii1-crisp__media img {
+.ii1-pin--crisp3 .ii1-pin__media img {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  height: auto;
   display: block;
+  vertical-align: middle;
 }
 
-.ii1-crisp__badge {
+.ii1-pin--crisp3 .ii1-crisp__badge {
   position: absolute;
   top: 0.45rem;
   right: 0.45rem;
@@ -7844,10 +7793,14 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 }
 
 @media (min-width: 1100px) {
-  .ii1-crisps {
+  .ii1-masonry--crisp3 {
     max-width: 58rem;
     margin: 0 auto;
-    gap: 3px;
+    column-gap: 3px;
+  }
+
+  .ii1-pin--crisp3 {
+    margin: 0 0 3px;
   }
 }
 
@@ -8010,10 +7963,5 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   .ii1-msg-dock {
     bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
     right: 0.75rem;
-  }
-
-  .ii1-masonry--pins {
-    column-count: 2;
-    column-gap: 10px;
   }
 }
