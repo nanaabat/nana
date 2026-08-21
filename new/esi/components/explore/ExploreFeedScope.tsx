@@ -26,7 +26,7 @@ export function ExploreFeedScope({ signedIn }: { signedIn: boolean }) {
         role="tab"
         aria-selected={scope === "all"}
       >
-        For you
+        For You
       </Link>
       <Link
         href={

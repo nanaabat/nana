@@ -219,7 +219,7 @@ export function metaForWorkspacePath(pathname: string): WorkspacePageMeta {
       return { title: "Search", chromeMode: "portfolio" };
     }
     if (pathname.startsWith("/portfolio/discover")) {
-      return { title: "Discover", chromeMode: "portfolio" };
+      return { title: "Chronicle", chromeMode: "portfolio" };
     }
     if (pathname.startsWith("/portfolio/activity")) {
       return { title: "Activity", chromeMode: "portfolio" };

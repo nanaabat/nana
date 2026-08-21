@@ -149,17 +149,35 @@ export function Ii1InstallGuide() {
       ) : null}
 
       {!installed && platform === "ios" ? (
-        <ol className="ii1-install__steps">
-          <li>
-            Tap <strong>Share</strong> (square with an arrow).
-          </li>
-          <li>
-            Tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.
-          </li>
-          <li>
-            Open the {II1_PRODUCT.mark} icon. {ABA_OS.name} launches {II1_PRODUCT.phone.label}.
-          </li>
-        </ol>
+        <>
+          <a href="/api/phone/download/ios" className="ii1-install__cta">
+            Download {II1_PRODUCT.phone.label} (iPhone)
+          </a>
+          <ol className="ii1-install__steps">
+            <li>
+              Download <strong>II.I-Phone.ipa</strong> (built on Esi&apos;s virtual Mac in CI).
+            </li>
+            <li>
+              On a computer, open <strong>Sideloadly</strong> or <strong>AltStore</strong>, plug in
+              this iPhone, sign in with your Apple ID, and install the IPA.
+            </li>
+            <li>
+              Open the {II1_PRODUCT.mark} icon. That is the native phone app on {ABA_OS.name}.
+            </li>
+          </ol>
+          <p className="ii1-install__hint">
+            No computer right now? Use Share → Add to Home Screen for the browser shell until you
+            can sideload the IPA.
+          </p>
+          <ol className="ii1-install__steps">
+            <li>
+              Tap <strong>Share</strong> (square with an arrow).
+            </li>
+            <li>
+              Tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.
+            </li>
+          </ol>
+        </>
       ) : null}
 
       {!installed && platform === "android" ? (
@@ -192,9 +210,12 @@ export function Ii1InstallGuide() {
           <div>
             <h2>iPhone</h2>
             <ol>
-              <li>Open this page on the phone.</li>
-              <li>Share → Add to Home Screen → Add.</li>
+              <li>Download II.I-Phone.ipa from this page.</li>
+              <li>Sideloadly or AltStore on a computer installs it on the phone.</li>
             </ol>
+            <a href="/api/phone/download/ios" className="ii1-install__cta">
+              Download iPhone app
+            </a>
           </div>
           <div>
             <h2>Android</h2>

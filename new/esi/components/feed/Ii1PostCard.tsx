@@ -1229,15 +1229,26 @@ export function Ii1PostCard({
       ) : null}
 
       {post.projectId && !post.id.startsWith("ii1-demo-") ? (
-        <p className="ii1-post__cad">
+        <div className="ii1-post__chronicle-row">
+          <Link
+            href={`/projects/${encodeURIComponent(post.projectId)}#chronicle`}
+            className="ii1-post__chronicle-btn"
+            onClick={(e) =>
+              onHardNavClick(`/projects/${encodeURIComponent(post.projectId!)}#chronicle`, e)
+            }
+          >
+            Chronicle
+          </Link>
           <Link
             href={`/echo/seals?vault_id=${encodeURIComponent(post.projectId)}`}
             className="ii1-post__cad-link"
           >
-            CAD seals
+            Seals
           </Link>
-          {post.projectTitle ? ` · ${post.projectTitle}` : ""}
-        </p>
+          {post.projectTitle ? (
+            <span className="ii1-post__chronicle-title">{post.projectTitle}</span>
+          ) : null}
+        </div>
       ) : null}
 
       {taggedPeople.length > 0 ? (

@@ -273,11 +273,20 @@ function ImmersiveSlide({
           ) : null}
           {post.caption ? <p className="ii1-immersive__caption">{post.caption}</p> : null}
           {post.projectId && !post.id.startsWith("ii1-demo-") ? (
-            <p className="ii1-immersive__cad">
-              <Link href={`/echo/seals?vault_id=${encodeURIComponent(post.projectId)}`}>
-                CAD seals
+            <div className="ii1-immersive__chronicle-row">
+              <Link
+                href={`/projects/${encodeURIComponent(post.projectId)}#chronicle`}
+                className="ii1-immersive__chronicle-btn"
+                onClick={(e) =>
+                  onHardNavClick(`/projects/${encodeURIComponent(post.projectId!)}#chronicle`, e)
+                }
+              >
+                Chronicle
               </Link>
-            </p>
+              <Link href={`/echo/seals?vault_id=${encodeURIComponent(post.projectId)}`}>
+                Seals
+              </Link>
+            </div>
           ) : null}
         </div>
 
