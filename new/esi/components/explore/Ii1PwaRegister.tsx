@@ -146,7 +146,7 @@ export function Ii1PwaRegister() {
     <div className="ii1-pwa-install" role="region" aria-label="Add II.I to your phone">
       <p className="ii1-pwa-install__text">
         {isIos
-          ? "Install II.I on this iPhone: Share → Add to Home Screen."
+          ? "Install II.I on this iPhone: TestFlight or Share → Add to Home Screen."
           : "Add II.I to your Home Screen for a one-tap app."}
       </p>
       <div className="ii1-pwa-install__actions">
