@@ -73,8 +73,8 @@ function folderGroups(folder: ProductFolderId): FolderNavGroup[] {
             },
             {
               href: "/portfolio/discover",
-              label: "Discover",
-              hint: "Browse public process",
+              label: "Chronicle",
+              hint: "Reels of public vaults with CAD",
               isActive: (p) => p === "/portfolio/discover",
             },
             {

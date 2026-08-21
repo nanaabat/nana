@@ -121,18 +121,18 @@ const DESKTOP_LINKS: { id: Ii1NavId; href: string; label: string; icon: ReactNod
   { id: "home", href: "/explore", label: "Home", icon: ICONS.home },
   { id: "profile", href: "/explore/profile", label: "Profile", icon: ICONS.profile },
   { id: "messages", href: "/explore/messages", label: "Messages", icon: ICONS.messages },
-  { id: "explore", href: "/explore/discover", label: "Discover", icon: ICONS.discover },
+  { id: "explore", href: "/explore/discover", label: "Chronicle", icon: ICONS.discover },
   { id: "search", href: "/explore/search", label: "Search", icon: ICONS.search },
   { id: "create", href: "/explore/create", label: "Create", icon: ICONS.create },
   { id: "activity", href: "/explore/activity", label: "Activity", icon: ICONS.activity },
 ];
 
-/** Phone bottom tabs: Home · Profile · Message · Discover · Search */
+/** Phone bottom tabs: Home · Profile · Message · Chronicle · Search */
 const PHONE_TABS: { id: Ii1NavId; href: string; label: string; icon: ReactNode }[] = [
   { id: "home", href: "/explore", label: "Home", icon: ICONS.home },
   { id: "profile", href: "/explore/profile", label: "Profile", icon: ICONS.profile },
   { id: "messages", href: "/explore/messages", label: "Messages", icon: ICONS.messages },
-  { id: "explore", href: "/explore/discover", label: "Discover", icon: ICONS.discover },
+  { id: "explore", href: "/explore/discover", label: "Chronicle", icon: ICONS.discover },
   { id: "search", href: "/explore/search", label: "Search", icon: ICONS.search },
 ];
 
@@ -169,7 +169,7 @@ function activeFromPath(pathname: string | null): Ii1NavId | null {
 const MENU_LINKS = [
   { href: "/explore/install", label: "Install II.I" },
   { href: "/explore/phone", label: "II.I iPhone" },
-  { href: "/explore/discover", label: "Discover" },
+  { href: "/explore/discover", label: "Chronicle" },
   { href: "/dashboard", label: "II.I feed" },
   { href: "/studio", label: "Time machine" },
   { href: "/account/profile", label: "Account settings" },
