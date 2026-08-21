@@ -140,9 +140,15 @@ export function Ii1PwaRegister() {
 
   if (!showInstall) return null;
 
+  const isIos = typeof navigator !== "undefined" && /iphone|ipad|ipod/i.test(navigator.userAgent);
+
   return (
     <div className="ii1-pwa-install" role="region" aria-label="Add II.I to your phone">
-      <p className="ii1-pwa-install__text">Add II.I to your Home Screen for a one-tap app.</p>
+      <p className="ii1-pwa-install__text">
+        {isIos
+          ? "Install II.I on this iPhone: TestFlight or Share → Add to Home Screen."
+          : "Add II.I to your Home Screen for a one-tap app."}
+      </p>
       <div className="ii1-pwa-install__actions">
         {deferred ? (
           <button
@@ -154,7 +160,7 @@ export function Ii1PwaRegister() {
           </button>
         ) : (
           <Link href="/explore/install" className="ii1-pwa-install__btn">
-            Add
+            {isIos ? "How" : "Add"}
           </Link>
         )}
         <button type="button" className="ii1-pwa-install__btn ii1-pwa-install__btn--ghost" onClick={dismissInstall}>

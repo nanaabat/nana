@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ABA_OS,
@@ -8,6 +8,12 @@ import {
   abaOsHostFromUserAgent,
   isAbaOsStandaloneDisplay,
 } from "@/lib/abaos/runtime";
+import {
+  ii1AltStoreInstallUrl,
+  ii1IosHomeScreenSteps,
+  ii1IosIpaDownloadUrl,
+  ii1TestFlightUrlFromEnv,
+} from "@/lib/phone/ios-install";
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -33,10 +39,14 @@ export function Ii1InstallGuide() {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
   const [updateReady, setUpdateReady] = useState(false);
   const [checking, setChecking] = useState(false);
+  const [origin, setOrigin] = useState("");
+
+  const testFlightUrl = useMemo(() => ii1TestFlightUrlFromEnv(), []);
 
   useEffect(() => {
     setPlatform(abaOsHostFromUserAgent(navigator.userAgent));
     setInstalled(isStandalone());
+    setOrigin(window.location.origin);
 
     function onPrompt(e: BeforeInstallPromptEvent) {
       e.preventDefault();
@@ -67,6 +77,12 @@ export function Ii1InstallGuide() {
       window.removeEventListener("beforeinstallprompt", onPrompt as EventListener);
     };
   }, []);
+
+  const iosSteps = useMemo(() => ii1IosHomeScreenSteps(), []);
+  const altStoreUrl = useMemo(() => {
+    if (!origin) return "";
+    return ii1AltStoreInstallUrl(ii1IosIpaDownloadUrl(origin));
+  }, [origin]);
 
   async function checkForUpdate() {
     if (!("serviceWorker" in navigator)) return;
@@ -106,15 +122,8 @@ export function Ii1InstallGuide() {
       <h1 className="ii1-install__title">Get {II1_PRODUCT.phone.label}</h1>
       <p className="ii1-install__lede">
         {II1_PRODUCT.phone.label} is the phone version of {II1_PRODUCT.mark}. It runs on {ABA_OS.name},
-        Esi&apos;s runtime for iPhone and Android. You install it on this phone. Esi ships the updates.
-        No store listing.
+        Esi&apos;s runtime for iPhone and Android. Install it on this phone. Esi ships the updates.
       </p>
-
-      {!installed ? (
-        <a href="/api/phone/download/android" className="ii1-install__cta">
-          Download Android app
-        </a>
-      ) : null}
 
       {installed ? (
         <div className="ii1-install__done" role="status">
@@ -150,33 +159,42 @@ export function Ii1InstallGuide() {
 
       {!installed && platform === "ios" ? (
         <>
-          <a href="/api/phone/download/ios" className="ii1-install__cta">
-            Download {II1_PRODUCT.phone.label} (iPhone)
-          </a>
-          <ol className="ii1-install__steps">
-            <li>
-              Download <strong>II.I-Phone.ipa</strong> (built on Esi&apos;s virtual Mac in CI).
-            </li>
-            <li>
-              On a computer, open <strong>Sideloadly</strong> or <strong>AltStore</strong>, plug in
-              this iPhone, sign in with your Apple ID, and install the IPA.
-            </li>
-            <li>
-              Open the {II1_PRODUCT.mark} icon. That is the native phone app on {ABA_OS.name}.
-            </li>
-          </ol>
+          {testFlightUrl ? (
+            <>
+              <a href={testFlightUrl} className="ii1-install__cta">
+                Get {II1_PRODUCT.phone.label} on TestFlight
+              </a>
+              <p className="ii1-install__hint">
+                Opens Apple TestFlight. Install II.I like a normal app on this iPhone.
+              </p>
+            </>
+          ) : null}
+          <Link href="/explore" className="ii1-install__cta ii1-install__cta--secondary">
+            Open {II1_PRODUCT.mark} on this iPhone
+          </Link>
           <p className="ii1-install__hint">
-            No computer right now? Use Share → Add to Home Screen for the browser shell until you
-            can sideload the IPA.
+            {testFlightUrl
+              ? "Or install without TestFlight: Share → Add to Home Screen."
+              : "Install on this iPhone (no computer). Safari only. TestFlight appears here once Apple signing secrets are set and a build is published."}
           </p>
           <ol className="ii1-install__steps">
-            <li>
-              Tap <strong>Share</strong> (square with an arrow).
-            </li>
-            <li>
-              Tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.
-            </li>
+            {iosSteps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
           </ol>
+          {altStoreUrl ? (
+            <>
+              <a href={altStoreUrl} className="ii1-install__cta ii1-install__cta--secondary">
+                Install native IPA with AltStore
+              </a>
+              <p className="ii1-install__hint">
+                Requires AltStore or SideStore already on this iPhone.
+              </p>
+            </>
+          ) : null}
+          <a href="/api/phone/download/ios" className="ii1-install__cta ii1-install__cta--secondary">
+            Download IPA (Sideloadly on a computer)
+          </a>
         </>
       ) : null}
 
@@ -186,19 +204,20 @@ export function Ii1InstallGuide() {
             Download {II1_PRODUCT.phone.label}
           </a>
           <ol className="ii1-install__steps">
-            <li>Tap Download. Chrome saves <strong>II.I-Phone.apk</strong>.</li>
             <li>
-              Allow this browser to install apps, then open the APK.
+              Tap Download. Chrome saves <strong>II.I-Phone.apk</strong>.
             </li>
+            <li>Allow this browser to install apps, then open the APK.</li>
             <li>
               Open the {II1_PRODUCT.mark} icon. That is the native phone app.
             </li>
           </ol>
-          <p className="ii1-install__hint">
-            If Download is not ready yet, use the browser menu → Install app as a fallback.
-          </p>
           {deferred ? (
-            <button type="button" className="ii1-install__cta ii1-install__cta--secondary" onClick={() => void installAndroid()}>
+            <button
+              type="button"
+              className="ii1-install__cta ii1-install__cta--secondary"
+              onClick={() => void installAndroid()}
+            >
               Install from browser
             </button>
           ) : null}
@@ -209,12 +228,18 @@ export function Ii1InstallGuide() {
         <div className="ii1-install__steps ii1-install__steps--blocks">
           <div>
             <h2>iPhone</h2>
+            {testFlightUrl ? (
+              <a href={testFlightUrl} className="ii1-install__cta">
+                TestFlight
+              </a>
+            ) : null}
             <ol>
-              <li>Download II.I-Phone.ipa from this page.</li>
-              <li>Sideloadly or AltStore on a computer installs it on the phone.</li>
+              {iosSteps.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
             </ol>
             <a href="/api/phone/download/ios" className="ii1-install__cta">
-              Download iPhone app
+              Download iPhone IPA
             </a>
           </div>
           <div>
@@ -223,15 +248,10 @@ export function Ii1InstallGuide() {
               <li>On the phone, tap Download II.I Phone.</li>
               <li>Allow the install, then open the APK.</li>
             </ol>
+            <a href="/api/phone/download/android" className="ii1-install__cta">
+              Download Android app
+            </a>
           </div>
-          {deferred ? (
-            <button type="button" className="ii1-install__cta" onClick={() => void installAndroid()}>
-              Install from browser
-            </button>
-          ) : null}
-          <a href="/api/phone/download/android" className="ii1-install__cta">
-            Download Android app
-          </a>
         </div>
       ) : null}
 
