@@ -31,11 +31,6 @@ export function ExploreTimeMachineFeed({
       <Suspense fallback={null}>
         <ExploreFeedScope signedIn={viewerSignedIn} />
       </Suspense>
-      <p className="ii1-feed-scope__hint">
-        {feedScope === "following"
-          ? "Following: people you follow, newest first."
-          : "For You: ranked process. Seen cards move down."}
-      </p>
       {viewerSignedIn ? <Ii1CollabInvitesPanel /> : null}
       <PortfolioFeed
         moments={items}
@@ -44,7 +39,7 @@ export function ExploreTimeMachineFeed({
         }
         emptyBody={
           feedScope === "following"
-            ? "Follow designers to fill this tab. For You still ranks public process."
+            ? "Follow designers to fill this tab."
             : "When designers publish moments, they appear here."
         }
         feedContext="explore"

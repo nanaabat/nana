@@ -25,6 +25,8 @@ type Props = {
   layout?: "masonry" | "chronicle";
 };
 
+const FILTER_CHIPS = ["All", "Process", "Vault", "Architecture", "Sketch"] as const;
+
 type SearchPerson = {
   handle: string;
   displayName: string;
@@ -83,18 +85,24 @@ export function Ii1SearchMasonry({
   const [likedIds, setLikedIds] = useState(() => new Set(initialLikedIds));
   const [savedIds, setSavedIds] = useState(() => new Set(initialSavedIds));
   const [repostedIds, setRepostedIds] = useState(() => new Set(initialRepostedIds));
+  const [chip, setChip] = useState<(typeof FILTER_CHIPS)[number]>("All");
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return pins;
-    return pins.filter(
-      (p) =>
-        p.title.toLowerCase().includes(q) ||
-        p.handle.toLowerCase().includes(q) ||
-        (p.displayName?.toLowerCase().includes(q) ?? false) ||
-        (p.caption?.toLowerCase().includes(q) ?? false),
-    );
-  }, [pins, query]);
+    const chipKey = chip === "All" ? "" : chip.toLowerCase();
+    return pins.filter((p) => {
+      const hay = `${p.title} ${p.handle} ${p.displayName ?? ""} ${p.caption ?? ""} ${
+        p.projectId ? "vault" : ""
+      }`.toLowerCase();
+      if (q && !hay.includes(q)) return false;
+      if (!chipKey) return true;
+      if (chipKey === "vault") return Boolean(p.projectId);
+      if (chipKey === "process") {
+        return Boolean(p.caption || (p.title && p.title !== "Process"));
+      }
+      return hay.includes(chipKey);
+    });
+  }, [pins, query, chip]);
 
   const chronicleSorted = useMemo(() => {
     if (layout !== "chronicle") return filtered;
@@ -233,32 +241,52 @@ export function Ii1SearchMasonry({
       aria-label={hideSearch ? "Work grid" : layout === "chronicle" ? "Chronicle search" : "Search"}
     >
       {hideSearch ? null : (
-        <div className="ii1-search__bar">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-            <circle cx="11" cy="11" r="6.25" stroke="currentColor" strokeWidth="1.5" />
-            <path d="m16 16 3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-          </svg>
-          <input
-            type="search"
-            className="ii1-search__input"
-            placeholder={
-              layout === "chronicle"
-                ? "Search process, vaults, and people…"
-                : "Search people and work…"
-            }
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            aria-label={layout === "chronicle" ? "Search process and people" : "Search people and work"}
-            autoFocus
-          />
+        <div className="ii1-search__top">
+          <div className="ii1-search__bar ii1-search__bar--pill">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+              <circle cx="11" cy="11" r="6.25" stroke="currentColor" strokeWidth="1.5" />
+              <path
+                d="m16 16 3.5 3.5"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+              />
+            </svg>
+            <input
+              type="search"
+              className="ii1-search__input"
+              placeholder={
+                layout === "chronicle"
+                  ? "Search process, vaults, and people…"
+                  : "Search"
+              }
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              aria-label={
+                layout === "chronicle" ? "Search process and people" : "Search people and work"
+              }
+              autoFocus
+            />
+          </div>
+
+          {layout !== "chronicle" ? (
+            <div className="ii1-search__chips" role="tablist" aria-label="Filters">
+              {FILTER_CHIPS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  role="tab"
+                  aria-selected={chip === c}
+                  className={`ii1-search__chip${chip === c ? " is-active" : ""}`}
+                  onClick={() => setChip(c)}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
       )}
-
-      {layout !== "chronicle" && !hideSearch ? (
-        <p className="ii1-search__crisp-lede">
-          People on top. Work below in a dense visual grid.
-        </p>
-      ) : null}
 
       {layout === "chronicle" && !hideSearch ? (
         <p className="ii1-search__chronicle-lede">
@@ -352,9 +380,13 @@ export function Ii1SearchMasonry({
           })}
         </div>
       ) : (
-        <div className="ii1-masonry ii1-masonry--crisp" role="list" aria-label="Work">
+        <div className="ii1-masonry ii1-masonry--crisp3" role="list" aria-label="Work">
           {filtered.map((pin) => (
-            <article key={pin.id} className={`ii1-pin ii1-pin--crisp ii1-pin--${pin.aspect}`} role="listitem">
+            <article
+              key={pin.id}
+              className={`ii1-pin ii1-pin--crisp3 ii1-pin--${pin.aspect}`}
+              role="listitem"
+            >
               <button
                 type="button"
                 className="ii1-pin__media"
@@ -367,11 +399,11 @@ export function Ii1SearchMasonry({
                   alt=""
                   style={{ aspectRatio: II1_ASPECT_RATIO[pin.aspect] }}
                 />
-                <span className="ii1-pin__crisp-veil" aria-hidden />
-                <span className="ii1-pin__crisp-meta">
-                  <strong>@{pin.handle}</strong>
-                  {pin.projectId ? <small>Vault</small> : null}
-                </span>
+                {pin.mediaKind === "video" ? (
+                  <span className="ii1-crisp__badge" aria-hidden>
+                    ▶
+                  </span>
+                ) : null}
               </button>
             </article>
           ))}
