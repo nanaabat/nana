@@ -8,7 +8,6 @@ import {
   Ii1HeartIcon,
   Ii1ShareIcon,
 } from "@/components/feed/Ii1ActionIcons";
-import { Ii1FeedVideo } from "@/components/feed/Ii1FeedVideo";
 import { Ii1ProcessViewer } from "@/components/feed/Ii1ProcessViewer";
 import { Ii1ShareMenu } from "@/components/feed/Ii1ShareMenu";
 import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
@@ -31,6 +30,8 @@ type Props = {
   initialSavedIds?: string[];
   initialRepostedIds?: string[];
 };
+
+const IMAGE_MOMENT_MS = 1600;
 
 function realMomentId(postId: string): string {
   return postId.startsWith("repost:") ? postId.split(":").slice(2).join(":") : postId;
@@ -60,6 +61,8 @@ function ReelSlide({
   const stamps = useMemo(() => clampProcessStamps(post.process), [post.process]);
   const filledSteps = useMemo(() => filledStepIndicesOnType(stamps, 0), [stamps]);
   const [stepIndex, setStepIndex] = useState(() => latestFilledStepOnType(stamps, 0));
+  const [muted, setMuted] = useState(true);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
     setStepIndex(latestFilledStepOnType(stamps, 0));
@@ -79,136 +82,215 @@ function ReelSlide({
   const canFork = Boolean(post.projectId) && !post.id.startsWith("ii1-demo-");
   const showFilm = filledSteps.length > 1;
 
+  function advanceMoment() {
+    if (filledSteps.length < 2) return;
+    setStepIndex((prev) => {
+      const i = filledSteps.indexOf(prev);
+      const nextI = i < 0 ? 0 : (i + 1) % filledSteps.length;
+      return filledSteps[nextI]!;
+    });
+  }
+
+  // Auto-play image moments while this reel is active.
+  useEffect(() => {
+    if (!active) return;
+    if (filledSteps.length < 2) return;
+    if (mediaKind === "video") return;
+    const id = window.setInterval(() => {
+      setStepIndex((prev) => {
+        const i = filledSteps.indexOf(prev);
+        const nextI = i < 0 ? 0 : (i + 1) % filledSteps.length;
+        return filledSteps[nextI]!;
+      });
+    }, IMAGE_MOMENT_MS);
+    return () => window.clearInterval(id);
+  }, [active, filledSteps, mediaKind, post.id]);
+
+  // Play / pause video for the active reel + moment.
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el || mediaKind !== "video") return;
+    el.muted = muted;
+    if (!active) {
+      el.pause();
+      return;
+    }
+    const play = el.play();
+    if (play && typeof play.catch === "function") {
+      play.catch(() => {
+        el.muted = true;
+        setMuted(true);
+        void el.play().catch(() => undefined);
+      });
+    }
+  }, [active, mediaKind, mediaUrl, muted, stepIndex]);
+
+  function openPrimary() {
+    if (chronicleHref) {
+      window.location.assign(chronicleHref);
+      return;
+    }
+    onOpenImmersive();
+  }
+
   return (
     <article className="ii1-chron-reels__slide" role="listitem">
-      <button
-        type="button"
-        className="ii1-chron-reels__stage"
-        aria-label={chronicleHref ? "Open Chronicle" : "Open process"}
-        onClick={() => {
-          if (chronicleHref) {
-            window.location.assign(chronicleHref);
-            return;
-          }
-          onOpenImmersive();
-        }}
-      >
-        {mediaUrl ? (
-          mediaKind === "video" ? (
-            <Ii1FeedVideo src={mediaUrl} className="ii1-chron-reels__media" active={active} />
-          ) : (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img className="ii1-chron-reels__media" src={mediaUrl} alt="" />
-          )
-        ) : (
-          <div className="ii1-chron-reels__placeholder" aria-hidden />
-        )}
-        <div className="ii1-chron-reels__veil" aria-hidden />
-      </button>
-
-      {showFilm ? (
-        <div className="ii1-chron-reels__film" aria-label="Moments">
-          {filledSteps.map((step) => {
-            const thumb =
-              resolveProcessCursor(stamps, step, 0)?.media?.url ||
-              stamps[step]?.face?.url ||
-              mediaUrl;
-            return (
-              <button
-                key={step}
-                type="button"
-                className={`ii1-chron-reels__frame${step === stepIndex ? " is-on" : ""}`}
-                aria-label={`Moment ${step + 1}`}
-                aria-pressed={step === stepIndex}
+      <div className="ii1-chron-reels__card">
+        <div
+          className="ii1-chron-reels__stage"
+          role="button"
+          tabIndex={0}
+          aria-label={chronicleHref ? "Open Chronicle" : "Open process"}
+          onClick={openPrimary}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              openPrimary();
+            }
+          }}
+        >
+          {mediaUrl ? (
+            mediaKind === "video" ? (
+              <video
+                ref={videoRef}
+                key={mediaUrl}
+                className="ii1-chron-reels__media"
+                src={mediaUrl}
+                playsInline
+                muted={muted}
+                preload="metadata"
+                disablePictureInPicture
+                onEnded={() => {
+                  if (filledSteps.length > 1) advanceMoment();
+                  else if (videoRef.current) {
+                    videoRef.current.currentTime = 0;
+                    void videoRef.current.play().catch(() => undefined);
+                  }
+                }}
                 onClick={(e) => {
                   e.stopPropagation();
-                  setStepIndex(step);
+                  setMuted((m) => !m);
                 }}
-              >
-                {thumb ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={thumb} alt="" />
-                ) : (
-                  <span />
-                )}
-              </button>
-            );
-          })}
+              />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img className="ii1-chron-reels__media" src={mediaUrl} alt="" />
+            )
+          ) : (
+            <div className="ii1-chron-reels__placeholder" aria-hidden />
+          )}
+          <div className="ii1-chron-reels__veil" aria-hidden />
         </div>
-      ) : null}
 
-      <div className="ii1-chron-reels__chrome">
-        {profileHref ? (
-          <Link
-            href={profileHref}
-            className="ii1-chron-reels__author"
-            onClick={(e) => onHardNavClick(profileHref, e)}
-          >
-            <span className="ii1-chron-reels__avatar" aria-hidden>
-              {post.author?.avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={post.author.avatarUrl} alt="" />
-              ) : (
-                (handle || "?").slice(0, 1).toUpperCase()
-              )}
-            </span>
-            <span className="ii1-chron-reels__meta">
-              <strong>@{handle}</strong>
-              {oneLine ? <span>{oneLine}</span> : null}
-            </span>
-          </Link>
-        ) : oneLine ? (
-          <p className="ii1-chron-reels__oneline">{oneLine}</p>
+        {showFilm ? (
+          <div className="ii1-chron-reels__film" aria-label="Moments">
+            {filledSteps.map((step) => {
+              const thumb =
+                resolveProcessCursor(stamps, step, 0)?.media?.url ||
+                stamps[step]?.face?.url ||
+                mediaUrl;
+              return (
+                <button
+                  key={step}
+                  type="button"
+                  className={`ii1-chron-reels__frame${step === stepIndex ? " is-on" : ""}`}
+                  aria-label={`Moment ${step + 1}`}
+                  aria-pressed={step === stepIndex}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setStepIndex(step);
+                  }}
+                >
+                  {thumb ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={thumb} alt="" />
+                  ) : (
+                    <span />
+                  )}
+                </button>
+              );
+            })}
+          </div>
         ) : null}
 
-        {chronicleHref ? (
-          <Link
-            href={chronicleHref}
-            className="ii1-chron-reels__quiet"
-            onClick={(e) => onHardNavClick(chronicleHref, e)}
-          >
-            Chronicle
-          </Link>
-        ) : null}
-      </div>
+        <div className="ii1-chron-reels__chrome">
+          {profileHref ? (
+            <Link
+              href={profileHref}
+              className="ii1-chron-reels__author"
+              onClick={(e) => onHardNavClick(profileHref, e)}
+            >
+              <span className="ii1-chron-reels__avatar" aria-hidden>
+                {post.author?.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={post.author.avatarUrl} alt="" />
+                ) : (
+                  (handle || "?").slice(0, 1).toUpperCase()
+                )}
+              </span>
+              <span className="ii1-chron-reels__meta">
+                <strong>@{handle}</strong>
+                {oneLine ? <span>{oneLine}</span> : null}
+              </span>
+            </Link>
+          ) : oneLine ? (
+            <p className="ii1-chron-reels__oneline">{oneLine}</p>
+          ) : null}
 
-      <aside className="ii1-chron-reels__rail" aria-label="Post actions">
-        <button
-          type="button"
-          className={`ii1-chron-reels__rail-btn${liked ? " is-on" : ""}`}
-          aria-pressed={liked}
-          aria-label="Love"
-          onClick={onToggleLove}
-        >
-          <Ii1HeartIcon filled={liked} />
-          {loveLabel ? <small>{loveLabel}</small> : <small>Love</small>}
-        </button>
-        <button
-          type="button"
-          className="ii1-chron-reels__rail-btn"
-          aria-label="Share"
-          onClick={onOpenShare}
-        >
-          <Ii1ShareIcon />
-          <small>Share</small>
-        </button>
-        {canFork ? (
+          {chronicleHref ? (
+            <Link
+              href={chronicleHref}
+              className="ii1-chron-reels__quiet"
+              onClick={(e) => onHardNavClick(chronicleHref, e)}
+            >
+              Chronicle
+            </Link>
+          ) : null}
+        </div>
+
+        <aside className="ii1-chron-reels__rail" aria-label="Post actions">
+          <button
+            type="button"
+            className={`ii1-chron-reels__rail-btn${liked ? " is-on" : ""}`}
+            aria-pressed={liked}
+            aria-label="Love"
+            onClick={onToggleLove}
+          >
+            <Ii1HeartIcon filled={liked} />
+            {loveLabel ? <small>{loveLabel}</small> : <small>Love</small>}
+          </button>
           <button
             type="button"
             className="ii1-chron-reels__rail-btn"
-            aria-label="Fork vault"
-            onClick={() => {
-              if (!requireEngagementSignedIn(viewerSignedIn, chronicleHref || "/explore/discover")) {
-                return;
-              }
-              onOpenFork();
-            }}
+            aria-label="Share"
+            onClick={onOpenShare}
           >
-            <Ii1ForkActionIcon />
-            <small>{softRailCount(post.forks) ?? "Fork"}</small>
+            <Ii1ShareIcon />
+            <small>Share</small>
           </button>
-        ) : null}
-      </aside>
+          {canFork ? (
+            <button
+              type="button"
+              className="ii1-chron-reels__rail-btn"
+              aria-label="Fork vault"
+              onClick={() => {
+                if (
+                  !requireEngagementSignedIn(
+                    viewerSignedIn,
+                    chronicleHref || "/explore/discover",
+                  )
+                ) {
+                  return;
+                }
+                onOpenFork();
+              }}
+            >
+              <Ii1ForkActionIcon />
+              <small>{softRailCount(post.forks) ?? "Fork"}</small>
+            </button>
+          ) : null}
+        </aside>
+      </div>
     </article>
   );
 }
@@ -221,6 +303,7 @@ export function Ii1ChronicleReels({
   initialRepostedIds = [],
 }: Props) {
   const router = useRouter();
+  const rootRef = useRef<HTMLElement | null>(null);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [likedIds, setLikedIds] = useState(() => new Set(initialLikedIds));
   const [savedIds, setSavedIds] = useState(() => new Set(initialSavedIds));
@@ -256,15 +339,20 @@ export function Ii1ChronicleReels({
     if (!el) return;
     function syncHeight() {
       if (!el) return;
-      el.style.setProperty("--chron-slide-h", `${el.clientHeight}px`);
+      const h = Math.max(1, Math.floor(el.clientHeight));
+      el.style.setProperty("--chron-slide-h", `${h}px`);
     }
     syncHeight();
     const ro = new ResizeObserver(syncHeight);
     ro.observe(el);
+    if (rootRef.current) ro.observe(rootRef.current);
     window.addEventListener("resize", syncHeight);
+    // Layout settles after fonts / nav paint.
+    const t = window.setTimeout(syncHeight, 80);
     return () => {
       ro.disconnect();
       window.removeEventListener("resize", syncHeight);
+      window.clearTimeout(t);
     };
   }, [posts.length]);
 
@@ -341,7 +429,11 @@ export function Ii1ChronicleReels({
   const shareHandle = sharePost?.author?.handle ?? "";
 
   return (
-    <section className="ii1-chron-reels ii1-chron-reels--reels" aria-label="Chronicle">
+    <section
+      ref={rootRef}
+      className="ii1-chron-reels ii1-chron-reels--reels"
+      aria-label="Chronicle"
+    >
       <div
         ref={scrollerRef}
         className="ii1-chron-reels__scroller"

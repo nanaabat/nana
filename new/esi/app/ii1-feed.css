@@ -246,14 +246,6 @@
   max-width: 100%;
 }
 
-.ii1-app__body:has(.ii1-chron-reels) {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  padding: 0;
-  min-height: 0;
-}
-
 .ii1-feed {
   display: flex;
   flex-direction: column;
@@ -7569,6 +7561,21 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 }
 
 /* Chronicle Reels: full-bleed media, minimal chrome */
+.ii1-app:has(.ii1-chron-reels) {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+
+.ii1-app__body:has(.ii1-chron-reels) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  min-height: 0;
+  height: 100%;
+}
+
 .ii1-chron-reels {
   display: flex;
   flex-direction: column;
@@ -7611,16 +7618,20 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   scroll-snap-stop: always;
   overflow: hidden;
   background: #000;
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  box-sizing: border-box;
 }
 
-@supports (height: 100dvh) {
-  .ii1-chron-reels--reels .ii1-chron-reels__slide {
-    height: var(--chron-slide-h, 100%);
-    min-height: var(--chron-slide-h, 100%);
-  }
+.ii1-chron-reels__card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
 }
 
-/* Phone: fill body under top + tabs. Desktop: full body height. */
 .ii1-chron-reels__stage {
   position: absolute;
   inset: 0;
@@ -7659,7 +7670,6 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   );
 }
 
-/* Thin filmstrip on the media (moments) */
 .ii1-chron-reels__film {
   position: absolute;
   left: 0.75rem;
@@ -7704,7 +7714,6 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   box-shadow: 0 0 0 1px var(--esi-accent, #c4f542);
 }
 
-/* Bottom: avatar + @handle + one line + quiet Chronicle */
 .ii1-chron-reels__chrome {
   position: absolute;
   left: 0;
@@ -7788,7 +7797,6 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   color: #fff;
 }
 
-/* Side rail: Love · Share · Fork */
 .ii1-chron-reels__rail {
   position: absolute;
   right: 0.55rem;
@@ -7846,15 +7854,20 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   color: var(--esi-text-muted, #9a9aa0);
 }
 
+/* Desktop / laptop: portrait card centered in the main column */
 @media (min-width: 821px) {
-  .ii1-chron-reels--reels .ii1-chron-reels__slide {
-    width: min(100%, 26.5rem);
-    margin-inline: auto;
+  .ii1-chron-reels__slide {
+    padding: 0.85rem 0;
+  }
+
+  .ii1-chron-reels__card {
+    width: min(26rem, calc(100% - 3rem));
+    border-radius: 0.85rem;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
   }
 
   .ii1-chron-reels__film {
     bottom: 5.1rem;
-    right: 4.5rem;
   }
 
   .ii1-chron-reels__rail {
@@ -7863,6 +7876,12 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 
   .ii1-chron-reels__chrome {
     padding-bottom: 1.15rem;
+  }
+}
+
+@media (max-width: 820px) {
+  .ii1-chron-reels__card {
+    border-radius: 0;
   }
 }
 
