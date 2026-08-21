@@ -1980,39 +1980,63 @@
 }
 
 .ii1-feed-scope {
-  display: flex;
-  gap: 0.35rem;
-  padding: 0.65rem 1rem 0;
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
   margin: 0 auto;
   max-width: 36rem;
+  padding: 0;
+  border-bottom: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  background: color-mix(in srgb, var(--esi-bg, var(--ii1-bg, #0a0a0a)) 92%, transparent);
+  backdrop-filter: blur(10px);
 }
 
 .ii1-feed-scope__tab {
-  flex: 1;
-  text-align: center;
-  padding: 0.45rem 0.75rem;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--ii1-text) 14%, transparent);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.65rem 0.5rem;
+  border: none;
+  border-radius: 0;
   background: transparent;
-  color: var(--ii1-muted);
-  font-size: 0.82rem;
+  color: var(--esi-text-muted, var(--ii1-muted));
+  font-size: 0.92rem;
   font-weight: 600;
+  letter-spacing: -0.01em;
   text-decoration: none;
+  text-align: center;
+}
+
+.ii1-feed-scope__tab:hover,
+.ii1-feed-scope__tab:focus-visible {
+  color: var(--esi-text, var(--ii1-text));
 }
 
 .ii1-feed-scope__tab.is-active {
-  background: var(--ii1-accent);
-  color: var(--ii1-on-accent);
+  background: transparent;
+  color: var(--esi-text, var(--ii1-text));
   border-color: transparent;
+  font-weight: 700;
+}
+
+.ii1-feed-scope__tab.is-active::after {
+  content: "";
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--esi-accent, var(--ii1-accent));
 }
 
 .ii1-feed-scope__hint {
-  margin: 0.35rem auto 0.25rem;
-  max-width: 36rem;
-  padding: 0 1rem;
-  font-size: 0.72rem;
-  letter-spacing: 0.02em;
-  color: var(--esi-text-muted, var(--ii1-muted));
+  display: none;
 }
 
 .ii1-tm-picker__head {
@@ -2913,6 +2937,75 @@
   border: 1px solid var(--esi-border, var(--ii1-border));
   color: var(--ii1-muted);
   margin-bottom: 1.25rem;
+}
+
+.ii1-search__top {
+  margin-bottom: 1rem;
+}
+
+.ii1-search__bar--pill {
+  border-radius: 999px;
+  margin-bottom: 0.75rem;
+  padding: 0.75rem 1.1rem;
+  background: color-mix(in srgb, var(--esi-surface, var(--ii1-card)) 88%, var(--esi-bg, transparent));
+}
+
+.ii1-search__chips {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  padding: 0.15rem 0.1rem 0.55rem;
+  margin-bottom: 0.35rem;
+  scrollbar-width: thin;
+}
+
+.ii1-search__chip {
+  flex: 0 0 auto;
+  appearance: none;
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  background: transparent;
+  color: var(--esi-text-muted, var(--ii1-muted));
+  border-radius: 999px;
+  padding: 0.4rem 0.9rem;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ii1-search__chip.is-active {
+  background: var(--esi-accent, var(--ii1-accent));
+  color: var(--esi-on-accent, var(--ii1-on-accent));
+  border-color: transparent;
+}
+
+.ii1-search__modes {
+  display: inline-flex;
+  gap: 0.25rem;
+  padding: 0.2rem;
+  margin-bottom: 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  background: var(--esi-surface, var(--ii1-card));
+}
+
+.ii1-search__mode {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--esi-text-muted, var(--ii1-muted));
+  border-radius: 999px;
+  padding: 0.35rem 0.85rem;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.ii1-search__mode.is-active {
+  background: var(--esi-accent, var(--ii1-accent));
+  color: var(--esi-on-accent, var(--ii1-on-accent));
 }
 
 .ii1-search__input {
@@ -5980,6 +6073,11 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   background: color-mix(in srgb, var(--ii1-text) 6%, transparent);
 }
 
+.ii1-share__item.is-on {
+  color: var(--esi-accent, var(--ii1-accent));
+  font-weight: 650;
+}
+
 .ii1-share__status {
   margin: 0.55rem 0 0;
   font-size: 0.78rem;
@@ -7684,6 +7782,216 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 
   .ii1-chron-reels__scroller {
     padding-bottom: 1rem;
+  }
+}
+
+/* 3-up Instagram crisps with Pinterest varied heights (no captions) */
+.ii1-masonry--crisp3 {
+  column-count: 3;
+  column-gap: 2px;
+}
+
+.ii1-pin--crisp3 {
+  margin: 0 0 2px;
+  break-inside: avoid;
+  width: 100%;
+  display: inline-block;
+}
+
+.ii1-pin--crisp3 .ii1-pin__media {
+  position: relative;
+  border-radius: 0;
+  overflow: hidden;
+  background: var(--esi-surface, var(--ii1-soft));
+}
+
+.ii1-pin--crisp3 .ii1-pin__media img {
+  width: 100%;
+  height: auto;
+  display: block;
+  vertical-align: middle;
+}
+
+.ii1-pin--crisp3 .ii1-crisp__badge {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+  font-size: 0.7rem;
+  color: #f5f5f7;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+@media (min-width: 1100px) {
+  .ii1-masonry--crisp3 {
+    max-width: 58rem;
+    margin: 0 auto;
+    column-gap: 3px;
+  }
+
+  .ii1-pin--crisp3 {
+    margin: 0 0 3px;
+  }
+}
+
+/* Messages dock (IG / Line popup) */
+.ii1-msg-dock {
+  position: fixed;
+  right: 1rem;
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.55rem;
+  pointer-events: none;
+}
+
+.ii1-msg-dock > * {
+  pointer-events: auto;
+}
+
+.ii1-msg-dock__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.85rem 0.45rem 0.75rem;
+  border: 1px solid var(--esi-border-subtle, rgba(255, 255, 255, 0.14));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--esi-surface, #1c1c1e) 88%, transparent);
+  color: var(--esi-text, var(--ii1-text));
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 650;
+  cursor: pointer;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(10px);
+}
+
+.ii1-msg-dock__faces {
+  display: inline-flex;
+  margin-left: 0.15rem;
+}
+
+.ii1-msg-dock__face {
+  width: 1.45rem;
+  height: 1.45rem;
+  border-radius: 999px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  margin-left: -0.35rem;
+  border: 1.5px solid var(--esi-surface, #1c1c1e);
+  background: var(--esi-surface-elevated, #262628);
+  font-size: 0.62rem;
+  font-weight: 700;
+}
+
+.ii1-msg-dock__face:first-child {
+  margin-left: 0;
+}
+
+.ii1-msg-dock__face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ii1-msg-dock__panel {
+  width: min(22rem, calc(100vw - 2rem));
+  max-height: min(50dvh, 26rem);
+  overflow: auto;
+  border-radius: 1rem;
+  border: 1px solid var(--esi-border-subtle, rgba(255, 255, 255, 0.14));
+  background: var(--esi-surface, var(--ii1-surface));
+  color: var(--esi-text, var(--ii1-text));
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+}
+
+.ii1-msg-dock__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border-bottom: 1px solid var(--esi-border-subtle, rgba(255, 255, 255, 0.1));
+}
+
+.ii1-msg-dock__open-all {
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--esi-text-muted, var(--ii1-muted));
+  text-decoration: none;
+}
+
+.ii1-msg-dock__empty {
+  margin: 0;
+  padding: 1rem 0.9rem 1.1rem;
+  font-size: 0.88rem;
+  color: var(--esi-text-muted, var(--ii1-muted));
+  line-height: 1.4;
+}
+
+.ii1-msg-dock__list {
+  list-style: none;
+  margin: 0;
+  padding: 0.35rem 0;
+}
+
+.ii1-msg-dock__row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.9rem;
+  text-decoration: none;
+  color: inherit;
+}
+
+.ii1-msg-dock__row:hover {
+  background: color-mix(in srgb, var(--esi-accent, #c4f542) 12%, transparent);
+}
+
+.ii1-msg-dock__avatar {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--esi-surface-elevated, #262628);
+  font-weight: 650;
+  flex: 0 0 auto;
+}
+
+.ii1-msg-dock__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ii1-msg-dock__meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.ii1-msg-dock__meta strong {
+  font-size: 0.88rem;
+}
+
+.ii1-msg-dock__meta small {
+  font-size: 0.75rem;
+  color: var(--esi-text-muted, var(--ii1-muted));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .ii1-msg-dock {
+    bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
+    right: 0.75rem;
   }
 }
 

@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { EsiLogoMark } from "@/components/brand/EsiLogo";
+import { Ii1MessagesDock } from "@/components/feed/Ii1MessagesDock";
 import { createSupabaseBrowserClient } from "@/lib/db/client";
 import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
 import { authEntryPathFromCookie } from "@/lib/auth/auth-entry-client";
@@ -433,6 +434,8 @@ export function Ii1DesktopShell({
       </header>
 
       <div className="ii1-app__body">{children}</div>
+
+      {!phonePreview ? <Ii1MessagesDock /> : null}
 
       {/* iPhone bottom tab bar */}
       <nav className="ii1-phone-tabs" aria-label="II.I tabs">

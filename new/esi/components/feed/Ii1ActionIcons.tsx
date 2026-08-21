@@ -92,3 +92,26 @@ export function Ii1ForkActionIcon() {
     </svg>
   );
 }
+
+/** Zipper / rejoin: two rails closing into one pull. */
+export function Ii1ZipActionIcon() {
+  return (
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M8 4v7.5L12 15l4-3.5V4"
+        stroke="currentColor"
+        strokeWidth="1.55"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M8 7.5h3.5M12.5 7.5H16M8.75 10.5H11.5M12.5 10.5h2.75"
+        stroke="currentColor"
+        strokeWidth="1.55"
+        strokeLinecap="round"
+      />
+      <path d="M12 15v5" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" />
+      <circle cx="12" cy="20.25" r="1.35" stroke="currentColor" strokeWidth="1.55" />
+    </svg>
+  );
+}

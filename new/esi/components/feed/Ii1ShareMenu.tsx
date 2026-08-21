@@ -7,6 +7,7 @@ import {
   resolveInstagramStoryPlan,
   type ShareChannel,
 } from "@/lib/social/share-links";
+import { requireEngagementSignedIn } from "@/lib/social/ii1-engagement-rail";
 
 type Props = {
   handle: string;
@@ -16,6 +17,12 @@ type Props = {
   mediaUrl?: string;
   open: boolean;
   onClose: () => void;
+  /** Secondary verb (IG: repost lives off the primary rail). */
+  canRepost?: boolean;
+  reposted?: boolean;
+  onRepost?: (on: boolean) => void;
+  viewerSignedIn?: boolean;
+  loginNext?: string | null;
 };
 
 async function tryFetchShareFile(mediaUrl: string): Promise<File | null> {
@@ -39,7 +46,19 @@ async function tryFetchShareFile(mediaUrl: string): Promise<File | null> {
   return null;
 }
 
-export function Ii1ShareMenu({ handle, postId, caption, mediaUrl, open, onClose }: Props) {
+export function Ii1ShareMenu({
+  handle,
+  postId,
+  caption,
+  mediaUrl,
+  open,
+  onClose,
+  canRepost = false,
+  reposted = false,
+  onRepost,
+  viewerSignedIn = false,
+  loginNext = null,
+}: Props) {
   const panelRef = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
   const [storyHint, setStoryHint] = useState<string | null>(null);
@@ -177,6 +196,21 @@ export function Ii1ShareMenu({ handle, postId, caption, mediaUrl, open, onClose 
           </button>
         </header>
         <ul className="ii1-share__list">
+          {canRepost && onRepost ? (
+            <li>
+              <button
+                type="button"
+                className={`ii1-share__item${reposted ? " is-on" : ""}`}
+                onClick={() => {
+                  if (!requireEngagementSignedIn(viewerSignedIn, loginNext)) return;
+                  onRepost(!reposted);
+                  onClose();
+                }}
+              >
+                {reposted ? "Undo repost" : "Repost to your feed"}
+              </button>
+            </li>
+          ) : null}
           {targets.map((t) => (
             <li key={t.channel}>
               <button type="button" className="ii1-share__item" onClick={() => void run(t.channel)}>
