@@ -34,6 +34,39 @@ describe("explore feed rank", () => {
     expect(ranked[0]?.id).toBe("1");
     expect(exploreFeedScore(freshProcess, "none")).toBeGreaterThan(exploreFeedScore(oldQuiet, "none"));
   });
+
+  it("puts the viewer's brand-new post above a hot older card", () => {
+    const now = Date.parse("2026-07-31T18:00:00.000Z");
+    const mine = item({
+      id: "mine",
+      caption: "just posted",
+      createdAt: "2026-07-31T17:55:00.000Z",
+      author: { handle: "me", displayName: "Me", userId: "u-me" },
+      mediaUrl: "data:image/png;base64,aa",
+    });
+    const lily = item({
+      id: "lily",
+      caption: "hot process",
+      createdAt: "2026-07-31T17:50:00.000Z",
+      author: { handle: "lily", displayName: "Lily", userId: "u-lily" },
+      likes: 120,
+      comments: 40,
+      saves: 30,
+      processStamps: [
+        { id: "s1", label: "A", sortOrder: 0, options: [] },
+        { id: "s2", label: "B", sortOrder: 1, options: [] },
+      ],
+      processContinued: true,
+      mediaUrl: "data:image/png;base64,bb",
+      viewerFollowing: true,
+    });
+    const taste = { viewerUserId: "u-me" };
+    const ranked = rankExploreFeedItems([lily, mine], null, now, { taste });
+    expect(ranked[0]?.id).toBe("mine");
+    expect(exploreFeedScore(mine, "none", now, 0, taste)).toBeGreaterThan(
+      exploreFeedScore(lily, "none", now, 0, taste),
+    );
+  });
 });
 
 describe("similar posts", () => {
