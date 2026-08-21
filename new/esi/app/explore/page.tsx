@@ -14,11 +14,19 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function ExplorePage() {
+type SearchParams = { scope?: string };
+
+export default async function ExplorePage({
+  searchParams,
+}: {
+  searchParams?: Promise<SearchParams> | SearchParams;
+}) {
+  const sp = (await Promise.resolve(searchParams ?? {})) as SearchParams;
+  const scope = sp.scope === "following" ? "following" : "all";
   const user = await getCurrentUser();
   const feedItems = await listExploreFeedItems(48, {
     viewerUserId: user?.id ?? null,
-    scope: "all",
+    scope,
   });
 
   let initialLikedIds: string[] = [];
@@ -43,6 +51,7 @@ export default async function ExplorePage() {
       items={feedItems}
       viewerHandle={viewerHandle}
       viewerSignedIn={Boolean(user)}
+      feedScope={scope}
       initialLikedIds={initialLikedIds}
       initialSavedIds={initialSavedIds}
       initialRepostedIds={initialRepostedIds}

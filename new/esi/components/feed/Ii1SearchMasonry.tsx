@@ -230,7 +230,7 @@ export function Ii1SearchMasonry({
   return (
     <section
       className={`ii1-search${layout === "chronicle" ? " ii1-search--chronicle" : ""}`}
-      aria-label={hideSearch ? "Discover" : layout === "chronicle" ? "Chronicle search" : "Search"}
+      aria-label={hideSearch ? "Work grid" : layout === "chronicle" ? "Chronicle search" : "Search"}
     >
       {hideSearch ? null : (
         <div className="ii1-search__bar">
@@ -253,6 +253,12 @@ export function Ii1SearchMasonry({
           />
         </div>
       )}
+
+      {layout !== "chronicle" && !hideSearch ? (
+        <p className="ii1-search__crisp-lede">
+          People on top. Work below in a dense visual grid.
+        </p>
+      ) : null}
 
       {layout === "chronicle" && !hideSearch ? (
         <p className="ii1-search__chronicle-lede">
@@ -346,9 +352,9 @@ export function Ii1SearchMasonry({
           })}
         </div>
       ) : (
-        <div className="ii1-masonry">
+        <div className="ii1-masonry ii1-masonry--crisp" role="list" aria-label="Work">
           {filtered.map((pin) => (
-            <article key={pin.id} className={`ii1-pin ii1-pin--${pin.aspect}`}>
+            <article key={pin.id} className={`ii1-pin ii1-pin--crisp ii1-pin--${pin.aspect}`} role="listitem">
               <button
                 type="button"
                 className="ii1-pin__media"
@@ -361,6 +367,11 @@ export function Ii1SearchMasonry({
                   alt=""
                   style={{ aspectRatio: II1_ASPECT_RATIO[pin.aspect] }}
                 />
+                <span className="ii1-pin__crisp-veil" aria-hidden />
+                <span className="ii1-pin__crisp-meta">
+                  <strong>@{pin.handle}</strong>
+                  {pin.projectId ? <small>Vault</small> : null}
+                </span>
               </button>
             </article>
           ))}

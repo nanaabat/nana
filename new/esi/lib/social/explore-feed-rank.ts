@@ -20,6 +20,8 @@ export type ExploreFeedTaste = {
   lessAuthorIds?: Set<string> | null;
   /** When set, the viewer's own brand-new posts pin above engaged older cards. */
   viewerUserId?: string | null;
+  /** Moments the viewer already lingered on (soft demotion, not hard hide). */
+  seenMomentIds?: Set<string> | null;
 };
 
 export function exploreFeedScore(
@@ -74,6 +76,13 @@ export function exploreFeedScore(
     else if (ageHours < 36) ownFreshBoost = 1.5;
   }
 
+  // Already seen: push down so a hot card does not own home forever.
+  // Skip demotion on the viewer's own fresh posts.
+  let seenPenalty = 0;
+  if (ownFreshBoost < 4 && taste?.seenMomentIds?.has(item.id)) {
+    seenPenalty = -4.25;
+  }
+
   return (
     recency * 4 +
     engagement * 0.85 +
@@ -89,6 +98,7 @@ export function exploreFeedScore(
     tasteBoost +
     lessPenalty +
     ownFreshBoost +
+    seenPenalty +
     jitter
   );
 }
