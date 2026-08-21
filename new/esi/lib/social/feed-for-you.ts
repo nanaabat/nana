@@ -18,9 +18,15 @@ export const II1_FEED_HARD_TTL_DAYS = 90;
 
 export type ViewerAuthorAffinity = Map<string, number>;
 
-/** Surface time for ranking: latest activity on the post (create or process continue). */
+/** Surface time for ranking: create or later process continue. */
 export function feedSurfaceIso(item: ExploreFeedItem): string {
-  return item.createdAt;
+  const createdAt = item.createdAt;
+  const processUpdatedAt = item.processUpdatedAt;
+  if (!processUpdatedAt) return createdAt;
+  const created = Date.parse(createdAt);
+  const updated = Date.parse(processUpdatedAt);
+  if (!Number.isFinite(updated) || !Number.isFinite(created) || updated <= created) return createdAt;
+  return processUpdatedAt;
 }
 
 export function feedAgeDays(iso: string, nowMs = Date.now()): number {

@@ -1,19 +1,20 @@
-import { Ii1SearchMasonry } from "@/components/feed/Ii1SearchMasonry";
+import { Ii1ChronicleReels } from "@/components/feed/Ii1ChronicleReels";
+import { getCurrentUser } from "@/lib/auth/session";
 import { listExploreFeedItems } from "@/lib/db/explore-feed";
-import { exploreItemsToPins } from "@/lib/morpho/ii1-pins";
-import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
+import { exploreItemsToChronicleReels } from "@/lib/morpho/chronicle-reels";
 
 export const dynamic = "force-dynamic";
 
-/** Compass Explore: image grid of public work (no search chrome). */
-export default async function ExploreDiscoverPage() {
-  const feedItems = await listExploreFeedItems(64);
+/**
+ * Chronicle Reels: full-viewport projects with vault Chronicle + Fork (CAD).
+ * Nav icon is the list+dot glyph (formerly Discover masonry).
+ */
+export default async function ExploreChronicleReelsPage() {
+  const [user, feedItems] = await Promise.all([
+    getCurrentUser(),
+    listExploreFeedItems(64),
+  ]);
+  const items = exploreItemsToChronicleReels(feedItems, 48);
 
-  return (
-    <Ii1SearchMasonry
-      pins={exploreItemsToPins(feedItems)}
-      posts={momentsToIi1Posts(feedItems)}
-      hideSearch
-    />
-  );
+  return <Ii1ChronicleReels items={items} viewerSignedIn={Boolean(user)} />;
 }

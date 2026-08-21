@@ -18,6 +18,10 @@ const HOUR_MS = 3_600_000;
 export type ExploreFeedTaste = {
   affinityByHandle?: Map<string, number> | null;
   lessAuthorIds?: Set<string> | null;
+  /** When set, the viewer's own brand-new posts pin above engaged older cards. */
+  viewerUserId?: string | null;
+  /** Moments the viewer already lingered on (soft demotion, not hard hide). */
+  seenMomentIds?: Set<string> | null;
 };
 
 export function exploreFeedScore(
@@ -62,6 +66,23 @@ export function exploreFeedScore(
   const tasteBoost = affinityBoost(handleKey, taste?.affinityByHandle ?? null);
   const lessPenalty = lessLikeThisPenalty(item.author?.userId, taste?.lessAuthorIds ?? null);
 
+  // Your own fresh publish must beat an older high-engagement card (lily problem).
+  let ownFreshBoost = 0;
+  const viewerId = taste?.viewerUserId?.trim();
+  const authorId = item.author?.userId?.trim() || item.userId?.trim();
+  if (viewerId && authorId && viewerId === authorId) {
+    if (ageHours < 2) ownFreshBoost = 8;
+    else if (ageHours < 12) ownFreshBoost = 4;
+    else if (ageHours < 36) ownFreshBoost = 1.5;
+  }
+
+  // Already seen: push down so a hot card does not own home forever.
+  // Skip demotion on the viewer's own fresh posts.
+  let seenPenalty = 0;
+  if (ownFreshBoost < 4 && taste?.seenMomentIds?.has(item.id)) {
+    seenPenalty = -4.25;
+  }
+
   return (
     recency * 4 +
     engagement * 0.85 +
@@ -76,6 +97,8 @@ export function exploreFeedScore(
     friendBoost +
     tasteBoost +
     lessPenalty +
+    ownFreshBoost +
+    seenPenalty +
     jitter
   );
 }
@@ -99,6 +122,6 @@ export function rankExploreFeedItems<T extends ExploreFeedItem>(
       exploreFeedScore(b, rb, nowMs, jitterById.get(b.id) ?? 0, opts?.taste) -
       exploreFeedScore(a, ra, nowMs, jitterById.get(a.id) ?? 0, opts?.taste);
     if (Math.abs(diff) > 0.0001) return diff;
-    return b.createdAt.localeCompare(a.createdAt);
+    return feedSurfaceIso(b).localeCompare(feedSurfaceIso(a));
   });
 }
