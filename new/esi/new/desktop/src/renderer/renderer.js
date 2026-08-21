@@ -644,9 +644,27 @@ function hexFromArrayBuffer(buf) {
 }
 
 async function sha256HexString(input) {
-  const data = new TextEncoder().encode(input);
-  const digest = await crypto.subtle.digest("SHA-256", data);
-  return hexFromArrayBuffer(digest);
+  try {
+    if (globalThis.crypto?.subtle) {
+      const data = new TextEncoder().encode(input);
+      const digest = await crypto.subtle.digest("SHA-256", data);
+      return hexFromArrayBuffer(digest);
+    }
+  } catch {
+    /* fall through to main-process hash */
+  }
+  if (typeof window.esiDesktopApi?.sha256Utf8Hex === "function") {
+    return window.esiDesktopApi.sha256Utf8Hex(String(input ?? ""));
+  }
+  throw new Error("Cannot hash sign-in key on this Desk build.");
+}
+
+/** ASCII-only secret. Binary fromCharCode keys can contain NUL and fail JSON/HTTP exchange. */
+function createDesktopExchangeKey() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
 }
 
 /**
@@ -706,9 +724,9 @@ function newTabId() {
   return `t-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
 }
 
-/** Tab label for a new draft Seal (avoids duplicate titles when multiple drafts exist). */
+/** Tab label for a new draft commit (avoids duplicate titles when multiple drafts exist). */
 function nextNewCommitTitle() {
-  const base = "New Seal";
+  const base = "New commit";
   const titles = new Set(state.tabs.map((t) => t.title));
   if (!titles.has(base)) return base;
   let n = 2;
@@ -884,7 +902,6 @@ function bumpVaultMetaAsyncAndHydrateUrl(projectId) {
     if (webRow && urlPres?.ready) {
       webRow.className = "contents-meta-kv contents-meta-kv--web";
       webRow.innerHTML = `
-            <span class="contents-meta-kv-ico" aria-hidden="true">🔗</span>
             <div class="contents-meta-kv-text">
               <span class="contents-meta-kv-label">Open on web</span>
               <a class="contents-meta-web-card" id="projectMetaAboutLink" href="${escapeHtml(urlPres.href)}" title="${escapeHtml(urlPres.title)}" rel="noopener noreferrer">
@@ -1028,7 +1045,7 @@ function hydrateVaultInspectorPreview(projectId, relativePath) {
   }
   const scanRoot = getActiveScanFolderPath(projectId);
   if (!scanRoot) {
-    mount.innerHTML = `<div class="vault-preview-muted">Clone vault or Open vault folder to preview local files.</div>`;
+    mount.innerHTML = `<div class="vault-preview-muted">Link a folder (status bar) to preview local files.</div>`;
     return;
   }
   if (!window.esiDesktopApi?.readBinaryFileInFolder) {
@@ -1555,20 +1572,6 @@ function chronicleFrameCanDownload(frame) {
   return Boolean(frame?.canDownload) || Boolean(gosMomentIdFromFrame(frame));
 }
 
-/** Same repair as web: tip uploads used vault titles without .3dm (Windows Type: File). */
-function ensureDeskCadFilename(name, fallback = "tip.3dm") {
-  let base = String(name || "")
-    .trim()
-    .replace(/[/\\?%*:|"<>]/g, "_")
-    .replace(/^\/+/, "")
-    .replace(/\\/g, "/")
-    .split("/")
-    .pop();
-  if (!base || base === "." || base === "..") base = fallback;
-  if (!/\.[a-z0-9]{2,8}$/i.test(base)) base = `${base}.3dm`;
-  return base;
-}
-
 function chronicleOpenInCadLabel(frame) {
   return String(frame?.openInCadLabel || "").trim() || "Open in CAD";
 }
@@ -1800,35 +1803,13 @@ async function handleGosSeal() {
         msg += " · PDF attach is local-only (use PNG/JPG for Chronicle preview)";
       }
       if (state.projectId) void refreshSheetChronicle(state.projectId, { preserveIndex: false }).catch(() => null);
-      void postDesignActivityToTeamChat(
-        state.projectId,
-        formatSealActivityBody({
-          label,
-          momentId: result.moment_id,
-          sheetKey: result.sheet_key || sheetKey,
-        })
-      );
     } catch (bridgeErr) {
       const be = bridgeErr?.message || String(bridgeErr);
       msg += ` · Chronicle stamp failed: ${be}`;
       appendCommitActivityLine(`GOS Seal Chronicle stamp failed: ${be}`);
-      void postDesignActivityToTeamChat(
-        state.projectId,
-        formatSealActivityBody({
-          label,
-          momentId: result.moment_id,
-          sheetKey: result.sheet_key || sheetKey,
-        })
-      );
     }
     await refreshProjectVaultSnapshot(state.projectId, { force: true }).catch(() => null);
     if (typeof rerenderActiveProjectMap === "function") rerenderActiveProjectMap();
-    // Clear optional Seal note after success so Enter is ready for the next Seal.
-    const noteEl = getComposerTextarea();
-    if (noteEl && String(noteEl.value || "").trim()) {
-      noteEl.value = "";
-      if (typeof syncComposerSendChrome === "function") syncComposerSendChrome();
-    }
     setComposerSurfaceStatus(msg);
     appendCommitActivityLine(msg);
   } catch (e) {
@@ -1894,216 +1875,43 @@ async function handleGosPullMoment(momentId, sheetKeyHint, options = {}) {
   }
 }
 
-/** Live tip CAD readiness for a vault (same gate as web Chronicle Download). */
-async function fetchTipCadReadinessForProject(projectId) {
-  const pid = String(projectId || "").trim();
-  if (!pid) return null;
-  try {
-    const res = await apiFetch(`/api/projects/${encodeURIComponent(pid)}/ooo/tip-cad`, {
-      method: "GET",
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) return null;
-    const tipStateId = String(data.tip_state_id || data.tipStateId || "").trim();
-    const tipReady = Boolean(data.tip_ready ?? data.tipReady) && Boolean(tipStateId);
-    const oooVaultId = String(data.ooo_vault_id || data.oooVaultId || data.vaultId || "").trim();
-    const vaultBind = data.vault_bind || data.vaultBind || null;
-    return {
-      tipReady,
-      tipStateId: tipStateId || null,
-      tipFilename: String(data.tip_filename || data.tipFilename || "").trim() || null,
-      oooVaultId: String(vaultBind?.vault_id || oooVaultId || "").trim() || null,
-      vaultBind: vaultBind && typeof vaultBind === "object" ? vaultBind : null,
-      reason: String(data.reason || (tipReady ? "ready" : "no_tip_on_project")),
-    };
-  } catch {
-    return null;
-  }
-}
-
-/** Write .ooo/<filename>.json beside a downloaded tip so Rhino OooConnect rejoins the vault. */
-async function writeOooVaultAnchorBesideFile(fullPath, oooVaultId, esiProjectId, options = {}) {
-  const api = window.esiDesktopApi;
-  if (!api?.writeBinaryFileInFolder || !fullPath || !oooVaultId) return false;
-  const normalized = String(fullPath).replace(/\\/g, "/");
-  const slash = normalized.lastIndexOf("/");
-  if (slash < 0) return false;
-  const folderPath = normalized.slice(0, slash);
-  const fileName = normalized.slice(slash + 1);
-  if (!folderPath || !fileName) return false;
-  const hostPath = String(fullPath);
-  const esiUrl = esiProjectId
-    ? `${String(state.apiBase || state.appUrl || "https://tryesi.com").replace(/\/+$/, "")}/projects/${esiProjectId}`
-    : null;
-  const endpoint =
-    String(options.oooEndpoint || "").trim() || "https://ooo-esi-main.onrender.com";
-  const anchor = {
-    vault_id: String(oooVaultId).trim(),
-    ooo_endpoint: endpoint,
-    protocol: "1.0.0-mvp",
-    engine_profile_id: "OOO-ECHO-r1",
-    esi_project_url: esiUrl,
-    host_path: hostPath,
-    fork_rebind: options.forkRebind ? true : undefined,
-  };
-  const relativePath = `.ooo/${fileName}.json`;
-  const json = `${JSON.stringify(anchor, null, 2)}\n`;
-  const b64 = btoa(unescape(encodeURIComponent(json)));
-  const write = await api
-    .writeBinaryFileInFolder({
-      folderPath,
-      relativePath,
-      base64: b64,
-      overwrite: true,
-    })
-    .catch(() => null);
-  return Boolean(write?.ok);
-}
-
-function setSheetChronicleCadStatus(msg) {
-  const text = String(msg || "").trim();
-  const el = $("sheetChronicleCadStatus");
-  if (el) el.textContent = text;
-  if (commitStatus && text) commitStatus.textContent = text;
-}
-
-/** Web "Open in Rhino" → esi://chronicle/open?project=&state=&open=1 */
-async function handleEsiChronicleDeepLink(rawUrl) {
-  let u = null;
-  try {
-    u = new URL(String(rawUrl || "").replace(/^esi:/i, "https:"));
-  } catch {
-    return;
-  }
-  const hostPath = `${u.hostname}${u.pathname}`.replace(/^\/+/, "").toLowerCase();
-  if (hostPath !== "chronicle/open" && !hostPath.endsWith("chronicle/open")) return;
-  const projectId = String(u.searchParams.get("project") || "").trim();
-  const stateId = String(u.searchParams.get("state") || "").trim();
-  const openAfter = String(u.searchParams.get("open") || "1") !== "0";
-  if (!projectId || !stateId) {
-    setSheetChronicleCadStatus("Open in CAD link missing project or state.");
-    return;
-  }
-  if (projectId !== centerStage.activeProjectId) {
-    try {
-      if (typeof openVaultSheetSurface === "function") {
-        await openVaultSheetSurface(projectId);
-      } else if (typeof selectWebProject === "function") {
-        selectWebProject(projectId);
-      }
-    } catch {
-      /* continue with download anyway */
-    }
-  }
-  setSheetChronicleCadStatus(openAfter ? "Opening tip CAD from web…" : "Downloading tip CAD from web…");
-  const result = await openForkTipCad(projectId, stateId, "tip.3dm", {
-    openAfter,
-    downloadsSubdir: "ESI Chronicle",
-  });
-  if (result?.ok) {
-    const where = result.where === "folder" ? "the linked folder" : "Downloads/ESI Chronicle";
-    setSheetChronicleCadStatus(
-      result.opened
-        ? `Opened ${result.filename} in CAD from ${where}.`
-        : `Saved ${result.filename} to ${where}${
-            result.openError ? ` (could not open: ${result.openError})` : ""
-          }.`,
-    );
-    return;
-  }
-  setSheetChronicleCadStatus(
-    result?.message || "Could not open tip CAD from web link. Sign in on Desk and try again.",
-  );
-}
-
-/** Download exact Chronicle CAD into the linked folder (or Downloads); optionally open in CAD. */
+/** Download exact Chronicle CAD into the linked folder; optionally open in the OS/CAD host. */
 async function handleChronicleOpenExactCad(frame, options = {}) {
   const openAfter = options.openAfter !== false;
+  const el = $("commitStatus");
   const pid = centerStage.activeProjectId || state.projectId;
   if (!pid) {
-    setSheetChronicleCadStatus("Open a vault first.");
+    if (el) el.textContent = "Open a vault first.";
     return;
   }
-
-  // Match web: only GOS path when this frame is explicitly a GOS sheet download.
   const gosId = gosMomentIdFromFrame(frame);
-  if (frame?.downloadKind === "gos_sheet" && gosId && frame?.gosVaultId) {
-    await handleGosPullMoment(gosId, frame?.downloadFilename || frame?.filename, { openAfter });
-    return;
-  }
-
-  const finishOk = (result) => {
-    const name = ensureDeskCadFilename(result?.filename || "tip.3dm");
-    const where =
-      result?.where === "folder" ? "the linked folder" : "Downloads/ESI Chronicle";
-    let msg = openAfter
-      ? result?.opened
-        ? `Opened ${name} in CAD from ${where}.`
-        : `Saved ${name} to ${where}, but could not open CAD${
-            result?.openError ? ` (${result.openError})` : ""
-          }. Double-click the file.`
-      : `Saved ${name} into ${where}.`;
-    setSheetChronicleCadStatus(msg);
-    appendCommitActivityLine(
-      `${openAfter ? "Open in CAD" : "Download exact"}: ${name} (${where})`,
-    );
-  };
-
-  const tryState = async (stateId, hint) => {
-    setSheetChronicleCadStatus(openAfter ? `Opening ${hint}…` : `Downloading ${hint}…`);
-    return openForkTipCad(pid, stateId, hint, {
+  if (gosId || frame?.downloadKind === "gos_sheet") {
+    await handleGosPullMoment(gosId || frame?.gosMomentId, frame?.downloadFilename || frame?.filename, {
       openAfter,
-      downloadsSubdir: "ESI Chronicle",
     });
-  };
-
-  // Prefer frame state when it looks like a real tip download; else click-time tip-cad.
-  const frameStateId = String(frame?.stateId || "").trim();
-  const frameLooksDownloadable =
-    (frame?.downloadKind === "state_primary" || frame?.canDownload) &&
-    frameStateId &&
-    !frameStateId.startsWith("gos:") &&
-    !frameStateId.startsWith("local");
-
-  let lastErr = null;
-  if (frameLooksDownloadable) {
-    const hint = ensureDeskCadFilename(
-      frame?.downloadFilename || frame?.filename || "tip.3dm",
-    );
-    const result = await tryState(frameStateId, hint);
-    if (result?.ok) {
-      finishOk(result);
-      return;
-    }
-    lastErr = result?.message || result?.error || null;
-  }
-
-  // Click-time tip readiness: unlock even when Studio enricher left canDownload false.
-  setSheetChronicleCadStatus("Checking exact CAD on this vault…");
-  const readiness = await fetchTipCadReadinessForProject(pid);
-  if (readiness?.tipReady && readiness.tipStateId) {
-    const hint = ensureDeskCadFilename(
-      readiness.tipFilename || frame?.downloadFilename || frame?.filename || "tip.3dm",
-    );
-    const result = await tryState(readiness.tipStateId, hint);
-    if (result?.ok) {
-      finishOk(result);
-      return;
-    }
-    lastErr = result?.message || result?.error || lastErr;
-    setSheetChronicleCadStatus(
-      lastErr
-        ? `Could not save exact CAD: ${lastErr}`
-        : "Could not save exact CAD. Sign in again, or update Desk.",
-    );
     return;
   }
-
-  setSheetChronicleCadStatus(
-    lastErr
-      ? `No tip CAD yet (${lastErr}). In Rhino Echo 1.5.98+: Seal once, wait for Chronicle ready, refresh.`
-      : "No exact file on Desk yet. In Rhino Echo 1.5.98+: Seal once, wait for Chronicle ready (file + still), then refresh Chronicle.",
-  );
+  if (frame?.downloadKind === "state_primary" || frame?.canDownload) {
+    const tipStateId = String(frame?.stateId || "").trim();
+    const name = String(frame?.downloadFilename || frame?.filename || "tip.cad").trim();
+    if (el) el.textContent = openAfter ? `Opening ${name}…` : `Downloading ${name}…`;
+    const ok = await openForkTipCad(pid, tipStateId, name, { openAfter });
+    if (ok) {
+      if (el) {
+        el.textContent = openAfter
+          ? `Opened ${name} in CAD from the linked folder.`
+          : `Saved ${name} into the linked folder.`;
+      }
+      appendCommitActivityLine(`${openAfter ? "Opened" : "Downloaded"} Chronicle CAD: ${name}`);
+      return;
+    }
+    if (el) el.textContent = "Could not save exact CAD. Link a vault folder, then try again.";
+    return;
+  }
+  if (el) {
+    el.textContent =
+      "No exact file on Desk yet. In Rhino (Echo 1.5.91+): Save or Seal, wait for tip CAD mirrored with a state id, then refresh Chronicle.";
+  }
 }
 
 function uint8ToBase64(u8) {
@@ -2116,807 +1924,16 @@ function uint8ToBase64(u8) {
 }
 
 /**
- * Safe tip write into linked folder.
- * - never writes empty bytes
- * - skips when file is locked / open
- * - when local exists and force=false:
- *   - if expectedSha provided and local sha matches → sha_equal skip
- *   - else → kept_local (conflict; use Take cloud / force=true to overwrite)
- */
-async function safeWriteVaultSheetFile(folderPath, relativePath, bytes, options = {}) {
-  const force = options.force === true;
-  const expectedSha = String(options.expectedSha || "").trim().toLowerCase();
-  if (!bytes || !bytes.byteLength) {
-    return { ok: false, error: "empty_file", skipped: true };
-  }
-  const api = window.esiDesktopApi;
-  if (!api?.writeBinaryFileInFolder) {
-    return { ok: false, error: "no_write_api" };
-  }
-  const rel = String(relativePath || "").replace(/\\/g, "/").replace(/^\/+/, "");
-  if (!rel || rel.includes("..")) return { ok: false, error: "invalid_path" };
-
-  if (!force && api.statFileInFolder) {
-    const st = await api.statFileInFolder({ folderPath, relativePath: rel }).catch(() => null);
-    if (st?.ok && Number(st.size || 0) > 0) {
-      if (expectedSha && api.readBinaryFileInFolder) {
-        try {
-          const raw = await api.readBinaryFileInFolder({ folderPath, relativePath: rel });
-          if (raw?.ok && raw.base64) {
-            const localBytes = Uint8Array.from(atob(raw.base64), (c) => c.charCodeAt(0));
-            const localSha = await sha256HexBytes(
-              localBytes.buffer.slice(localBytes.byteOffset, localBytes.byteOffset + localBytes.byteLength),
-            );
-            if (String(localSha || "").toLowerCase() === expectedSha) {
-              return { ok: false, error: "sha_equal", skipped: true, shaEqual: true };
-            }
-          }
-        } catch {
-          /* fall through to kept_local */
-        }
-      }
-      return { ok: false, error: "kept_local", skipped: true, keptLocal: true };
-    }
-  }
-
-  try {
-    const write = await api.writeBinaryFileInFolder({
-      folderPath,
-      relativePath: rel,
-      base64: uint8ToBase64(bytes),
-      overwrite: true,
-    });
-    if (!write?.ok) {
-      const code = String(write?.error || "");
-      if (/EBUSY|EPERM|EACCES|locked/i.test(code) || /EBUSY|EPERM|locked|in use/i.test(write?.message || "")) {
-        return { ok: false, error: "open_in_rhino", skipped: true };
-      }
-      return { ok: false, error: write?.error || write?.message || "write_failed" };
-    }
-    return { ok: true, filePath: write.filePath };
-  } catch (e) {
-    const msg = e?.message || String(e);
-    if (/EBUSY|EPERM|EACCES|locked|in use/i.test(msg)) {
-      return { ok: false, error: "open_in_rhino", skipped: true };
-    }
-    return { ok: false, error: msg };
-  }
-}
-
-async function fetchVaultPackageManifest(projectId) {
-  const res = await apiFetch(
-    `/api/projects/${encodeURIComponent(projectId)}/vault-package?lane_key=main`,
-    { method: "GET" },
-  );
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `Vault package failed (${res.status})`);
-  return data;
-}
-
-/** Read `.ooo/vault.json` from a local folder (disk truth for Clone/Open). */
-async function readOooVaultJson(folderPath) {
-  const api = window.esiDesktopApi;
-  if (!api?.readTextFileInFolder || !folderPath) return null;
-  try {
-    const res = await api.readTextFileInFolder({
-      folderPath,
-      relativePath: ".ooo/vault.json",
-    });
-    if (!res?.ok || !res.content) return null;
-    const j = JSON.parse(res.content);
-    return j && typeof j === "object" ? j : null;
-  } catch {
-    return null;
-  }
-}
-
-/** Read `.ooo/sheets.json` tip snapshot for dirty Seal filtering. */
-async function readOooSheetsJson(folderPath) {
-  const api = window.esiDesktopApi;
-  if (!api?.readTextFileInFolder || !folderPath) return null;
-  try {
-    const res = await api.readTextFileInFolder({
-      folderPath,
-      relativePath: ".ooo/sheets.json",
-    });
-    if (!res?.ok || !res.content) return null;
-    const j = JSON.parse(res.content);
-    return j && typeof j === "object" ? j : null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * True when folder already has tip-like files (not only .ooo/.gos/README).
- * Clone prefers an empty working folder.
- */
-async function folderHasWorkingTipFiles(folderPath) {
-  const api = window.esiDesktopApi;
-  if (!api?.scanProjectFolder || !folderPath) return false;
-  const scan = await api.scanProjectFolder({ folderPath, maxFiles: 200 }).catch(() => null);
-  const files = Array.isArray(scan?.files) ? scan.files : [];
-  return files.some((f) => {
-    const rel = String(f.relative_path || f.relativePath || f.path || f.filename || f.name || "")
-      .replace(/\\/g, "/")
-      .replace(/^\/+/, "");
-    if (!rel) return false;
-    if (rel.startsWith(".ooo/") || rel.startsWith(".gos/") || rel.startsWith(".git/")) return false;
-    if (/^readme(\.|$)/i.test(rel.split("/").pop() || "")) return false;
-    return true;
-  });
-}
-
-function vaultJsonMatchesProject(vaultJson, projectId) {
-  if (!vaultJson || !projectId) return false;
-  const pid = String(projectId);
-  const esi = String(vaultJson.esi_project_id || vaultJson.esiProjectId || "").trim();
-  const vid = String(vaultJson.vault_id || vaultJson.ooo_vault_id || vaultJson.oooVaultId || "").trim();
-  if (esi && esi === pid) return true;
-  // Some older binds stored ESI UUID in vault_id.
-  if (vid && vid === pid) return true;
-  return false;
-}
-
-async function writeVaultPackageBind(folderPath, manifest) {
-  const bind = manifest?.vault_bind;
-  if (!window.esiDesktopApi?.writeBinaryFileInFolder) return;
-  const oooVaultId = String(bind?.vault_id || "").trim() || null;
-  const esiProjectId = String(bind?.esi_project_id || manifest?.project_id || "").trim() || null;
-  const body = {
-    // Both ids: ESI project + OOO Core vault (never ambiguous naked vault.id alone).
-    esi_project_id: esiProjectId,
-    ooo_vault_id: oooVaultId,
-    vault_id: oooVaultId || esiProjectId,
-    ooo_endpoint: bind?.ooo_endpoint || null,
-    protocol: bind?.protocol || "1.0.0-mvp",
-    engine_profile_id: bind?.engine_profile_id || "OOO-ECHO-r1",
-    esi_project_url: bind?.esi_project_url || null,
-    fork_rebind: bind?.fork_rebind || undefined,
-    label: manifest?.title || undefined,
-    desk_model: "clone_vault_v1",
-  };
-  const json = `${JSON.stringify(body, null, 2)}\n`;
-  const b64 = btoa(unescape(encodeURIComponent(json)));
-  await window.esiDesktopApi.writeBinaryFileInFolder({
-    folderPath,
-    relativePath: ".ooo/vault.json",
-    base64: b64,
-    overwrite: true,
-  }).catch(() => null);
-  const sheetsJson = `${JSON.stringify(
-    {
-      project_id: manifest.project_id,
-      title: manifest.title,
-      lane_key: manifest.lane_key || "main",
-      sheets: (manifest.sheets || []).map((s) => ({
-        sheet_key: s.sheet_key,
-        filename: s.filename,
-        source: s.source,
-        state_id: s.state_id || null,
-        moment_id: s.moment_id || null,
-        sha256: s.sha256 || null,
-        byte_size: s.byte_size ?? null,
-      })),
-    },
-    null,
-    2,
-  )}\n`;
-  await window.esiDesktopApi.writeBinaryFileInFolder({
-    folderPath,
-    relativePath: ".ooo/sheets.json",
-    base64: btoa(unescape(encodeURIComponent(sheetsJson))),
-    overwrite: true,
-  }).catch(() => null);
-  if (window.esiDesktopApi.writeReadmeInFolder) {
-    const readme =
-      `# ${manifest.title || "Vault"}\n\n` +
-      `This folder is a Desk **clone** of an Esi vault (working files on disk).\n\n` +
-      `## What each action does\n\n` +
-      `- **Clone vault** = create this folder + download tip sheets + write \`.ooo/vault.json\`.\n` +
-      `- **Open vault folder** = point Desk at a folder that already has this vault’s \`.ooo\` anchors.\n` +
-      `- **Pull vault** = refresh tip sheets from the cloud (keeps local when bytes differ; optional Take cloud).\n` +
-      `- **Seal** = publish a Landable tip to Chronicle (does not rebuild CAD geometry).\n` +
-      `- **Open Exact / Land** = materialize tip bytes into CAD (explicit only).\n\n` +
-      `1. Open a tip sheet in Rhino.\n` +
-      `2. OooConnect (bind is in .ooo/).\n` +
-      `3. Seal when you want a Chronicle moment.\n` +
-      `4. On Desk: Pull vault to refresh tips from teammates.\n`;
-    await window.esiDesktopApi
-      .writeReadmeInFolder({
-        folderPath,
-        relativePath: "README.md",
-        text: readme,
-        overwrite: false,
-      })
-      .catch(() => null);
-  }
-}
-
-async function materializeVaultPackageSheet(manifest, sheet, projectId) {
-  let bytes = null;
-  if (sheet.source === "tip_cad" && sheet.download_url) {
-    const res = await fetch(sheet.download_url);
-    if (!res.ok) throw new Error(`fetch ${res.status}`);
-    bytes = new Uint8Array(await res.arrayBuffer());
-  } else if (sheet.source === "gos_tip" && sheet.moment_id && window.EsiGos?.pullSheet) {
-    const pulled = await window.EsiGos.pullSheet({
-      apiJson,
-      vaultId: manifest.vault_bind?.vault_id || projectId,
-      momentId: sheet.moment_id,
-      sheetKey: sheet.sheet_key || sheet.filename,
-    });
-    bytes = pulled?.bytes ? new Uint8Array(pulled.bytes) : null;
-  } else {
-    throw new Error("no download source");
-  }
-  return bytes;
-}
-
-function summarizeVaultWriteResults(results) {
-  return {
-    written: results.filter((r) => r.ok).length,
-    shaEqual: results.filter((r) => r.shaEqual).length,
-    kept: results.filter((r) => r.keptLocal).length,
-    skippedOpen: results.filter((r) => r.error === "open_in_rhino").length,
-    failed: results.filter((r) => !r.ok && !r.skipped).length,
-    conflicts: results.filter((r) => r.keptLocal).map((r) => r.filename),
-  };
-}
-
-/**
- * Clone vault: pick an empty folder, write anchors (both vault ids), download tip sheets.
- * This replaces Bind/Link as the primary “get a local working tree” verb.
- */
-async function handleCloneVault() {
-  const el = $("commitStatus");
-  const pid = state.projectId || centerStage.activeProjectId;
-  if (!state.token) {
-    if (el) el.textContent = "Sign in to Clone vault.";
-    return;
-  }
-  if (!pid) {
-    if (el) el.textContent = "Select a vault first.";
-    return;
-  }
-  if (!window.esiDesktopApi?.writeBinaryFileInFolder || !window.esiDesktopApi?.pickProjectFolder) {
-    if (el) el.textContent = "Update Desk to Clone vault.";
-    return;
-  }
-
-  if (el) el.textContent = "Clone vault: loading package…";
-  let manifest;
-  try {
-    manifest = await fetchVaultPackageManifest(pid);
-  } catch (e) {
-    if (el) el.textContent = `Clone vault failed: ${e?.message || e}`;
-    return;
-  }
-
-  const picked = await window.esiDesktopApi.pickProjectFolder().catch(() => null);
-  if (!picked || picked.canceled || !picked.folderPath) {
-    if (el) el.textContent = "Clone vault canceled.";
-    return;
-  }
-  const folderPath = picked.folderPath;
-
-  const existing = await readOooVaultJson(folderPath);
-  if (existing && !vaultJsonMatchesProject(existing, pid)) {
-    const other = existing.esi_project_id || existing.vault_id || "another vault";
-    if (el) {
-      el.textContent = `Clone refused: folder already belongs to ${other}. Pick an empty folder.`;
-    }
-    return;
-  }
-
-  const hasTips = await folderHasWorkingTipFiles(folderPath);
-  let forceWrite = true;
-  if (hasTips) {
-    const ok = window.confirm(
-      "This folder already has design files.\n\n" +
-        "Clone prefers an empty folder.\n\n" +
-        "OK = continue and only fill missing tip files (keep existing files).\n" +
-        "Cancel = stop so you can pick an empty folder.",
-    );
-    if (!ok) {
-      if (el) el.textContent = "Clone vault canceled (folder not empty).";
-      return;
-    }
-    forceWrite = false;
-  }
-
-  if (window.esiDesktopApi.bindOooFolder && manifest.vault_bind?.vault_id) {
-    await window.esiDesktopApi
-      .bindOooFolder({
-        folderPath,
-        vaultId: manifest.vault_bind.vault_id,
-        projectId: pid,
-        label: manifest.title,
-      })
-      .catch(() => null);
-  }
-  persistVaultFolderLink(pid, folderPath, manifest.folder_name || manifest.title || picked.folderName || null);
-  await writeVaultPackageBind(folderPath, manifest);
-  await ensureGosBindInFolder(pid, folderPath).catch(() => null);
-
-  if (manifest.empty) {
-    const msg = `Cloned · no tip sheets yet. Seal once, then teammates can Pull. → ${folderPath}`;
-    if (el) el.textContent = msg;
-    appendCommitActivityLine(msg);
-    await refreshProjectFolderPreview(pid, folderPath).catch(() => null);
-    return;
-  }
-
-  const results = [];
-  const sheets = Array.isArray(manifest.sheets) ? manifest.sheets : [];
-  for (let i = 0; i < sheets.length; i += 1) {
-    const sheet = sheets[i];
-    if (el) el.textContent = `Clone vault ${i + 1}/${sheets.length}: ${sheet.filename}`;
-    try {
-      const bytes = await materializeVaultPackageSheet(manifest, sheet, pid);
-      const write = await safeWriteVaultSheetFile(folderPath, sheet.filename, bytes, {
-        force: forceWrite,
-        expectedSha: sheet.sha256 || "",
-      });
-      if (write.ok) {
-        const full = write.filePath || `${folderPath.replace(/[/\\]+$/, "")}/${sheet.filename}`;
-        const oooId = manifest.vault_bind?.vault_id;
-        if (oooId) {
-          await writeOooVaultAnchorBesideFile(full, oooId, pid, {
-            oooEndpoint: manifest.vault_bind?.ooo_endpoint,
-            forkRebind: Boolean(manifest.vault_bind?.fork_rebind),
-          }).catch(() => false);
-        }
-        results.push({ ok: true, filename: sheet.filename });
-      } else {
-        results.push({
-          ok: false,
-          filename: sheet.filename,
-          error: write.error,
-          skipped: Boolean(write.skipped),
-          keptLocal: Boolean(write.keptLocal),
-          shaEqual: Boolean(write.shaEqual),
-        });
-      }
-    } catch (e) {
-      results.push({ ok: false, filename: sheet.filename, error: e?.message || String(e) });
-    }
-  }
-
-  const s = summarizeVaultWriteResults(results);
-  const warn = (manifest.warnings || []).length ? ` · ${manifest.warnings[0]}` : "";
-  const msg =
-    `Cloned: ${s.written} sheets` +
-    (s.shaEqual ? `, ${s.shaEqual} already matched` : "") +
-    (s.kept ? `, ${s.kept} kept local` : "") +
-    (s.skippedOpen ? `, ${s.skippedOpen} open in CAD` : "") +
-    (s.failed ? `, ${s.failed} failed` : "") +
-    ` → ${folderPath}${warn}`;
-  if (el) el.textContent = msg;
-  appendCommitActivityLine(msg);
-  await refreshProjectFolderPreview(pid, folderPath).catch(() => null);
-}
-
-/**
- * Open vault folder: reuse a folder that already has this vault’s .ooo anchors.
- * Does not download tips by itself (offer Pull after).
- */
-async function handleOpenVaultFolder() {
-  const el = $("commitStatus");
-  const pid = state.projectId || centerStage.activeProjectId;
-  if (!pid) {
-    if (el) el.textContent = "Select a vault first.";
-    return;
-  }
-  if (!window.esiDesktopApi?.pickProjectFolder) {
-    if (el) el.textContent = "Update Desk to Open vault folder.";
-    return;
-  }
-
-  const picked = await window.esiDesktopApi.pickProjectFolder().catch(() => null);
-  if (!picked || picked.canceled || !picked.folderPath) {
-    if (el) el.textContent = "Open vault folder canceled.";
-    return;
-  }
-  const folderPath = picked.folderPath;
-  const vaultJson = await readOooVaultJson(folderPath);
-  if (!vaultJson) {
-    const cloneInstead = window.confirm(
-      "This folder has no .ooo/vault.json (not a Desk clone yet).\n\n" +
-        "OK = Clone vault into this folder (download tip sheets).\n" +
-        "Cancel = stop.",
-    );
-    if (cloneInstead) {
-      persistVaultFolderLink(pid, folderPath, picked.folderName || pathBasenameOnly(folderPath));
-      await handleCloneVaultIntoExistingPath(folderPath);
-      return;
-    }
-    if (el) el.textContent = "Open vault folder canceled (no .ooo/vault.json).";
-    return;
-  }
-  if (!vaultJsonMatchesProject(vaultJson, pid)) {
-    const other = vaultJson.esi_project_id || vaultJson.ooo_vault_id || vaultJson.vault_id || "another vault";
-    if (el) {
-      el.textContent = `Open refused: folder belongs to ${other}, not this vault. Clone elsewhere.`;
-    }
-    return;
-  }
-
-  persistVaultFolderLink(pid, folderPath, picked.folderName || pathBasenameOnly(folderPath));
-  state.folderPath = folderPath;
-  state.folderLabel = picked.folderName || pathBasenameOnly(folderPath);
-  if (statusFolderHint) {
-    statusFolderHint.textContent = state.folderLabel
-      ? `Folder: ${state.folderLabel}`
-      : "Clone or open vault folder";
-  }
-  await ensureGosBindInFolder(pid, folderPath).catch(() => null);
-  await refreshProjectFolderPreview(pid, folderPath).catch(() => null);
-  const msg = `Opened vault folder → ${folderPath}`;
-  if (el) el.textContent = msg;
-  appendCommitActivityLine(msg);
-
-  const doPull = window.confirm(
-    "Folder linked for this vault.\n\nPull vault now to refresh tip sheets from the cloud?",
-  );
-  if (doPull) await handleGosPullVault();
-}
-
-/** Clone tips into a path already chosen (used when Open finds no anchors). */
-async function handleCloneVaultIntoExistingPath(folderPath) {
-  const el = $("commitStatus");
-  const pid = state.projectId || centerStage.activeProjectId;
-  if (!pid || !folderPath) return;
-  if (el) el.textContent = "Clone vault: loading package…";
-  let manifest;
-  try {
-    manifest = await fetchVaultPackageManifest(pid);
-  } catch (e) {
-    if (el) el.textContent = `Clone vault failed: ${e?.message || e}`;
-    return;
-  }
-  if (window.esiDesktopApi.bindOooFolder && manifest.vault_bind?.vault_id) {
-    await window.esiDesktopApi
-      .bindOooFolder({
-        folderPath,
-        vaultId: manifest.vault_bind.vault_id,
-        projectId: pid,
-        label: manifest.title,
-      })
-      .catch(() => null);
-  }
-  persistVaultFolderLink(pid, folderPath, manifest.folder_name || manifest.title || null);
-  await writeVaultPackageBind(folderPath, manifest);
-  await ensureGosBindInFolder(pid, folderPath).catch(() => null);
-  if (manifest.empty) {
-    const msg = `Cloned · no tip sheets yet. Seal once, then teammates can Pull. → ${folderPath}`;
-    if (el) el.textContent = msg;
-    appendCommitActivityLine(msg);
-    return;
-  }
-  const hasTips = await folderHasWorkingTipFiles(folderPath);
-  const forceWrite = !hasTips;
-  const results = [];
-  const sheets = Array.isArray(manifest.sheets) ? manifest.sheets : [];
-  for (let i = 0; i < sheets.length; i += 1) {
-    const sheet = sheets[i];
-    if (el) el.textContent = `Clone vault ${i + 1}/${sheets.length}: ${sheet.filename}`;
-    try {
-      const bytes = await materializeVaultPackageSheet(manifest, sheet, pid);
-      const write = await safeWriteVaultSheetFile(folderPath, sheet.filename, bytes, {
-        force: forceWrite,
-        expectedSha: sheet.sha256 || "",
-      });
-      results.push({
-        ok: Boolean(write.ok),
-        filename: sheet.filename,
-        error: write.error,
-        skipped: Boolean(write.skipped),
-        keptLocal: Boolean(write.keptLocal),
-        shaEqual: Boolean(write.shaEqual),
-      });
-      if (write.ok && write.filePath && manifest.vault_bind?.vault_id) {
-        await writeOooVaultAnchorBesideFile(write.filePath, manifest.vault_bind.vault_id, pid, {
-          oooEndpoint: manifest.vault_bind.ooo_endpoint,
-          forkRebind: Boolean(manifest.vault_bind.fork_rebind),
-        }).catch(() => false);
-      }
-    } catch (e) {
-      results.push({ ok: false, filename: sheet.filename, error: e?.message || String(e) });
-    }
-  }
-  const s = summarizeVaultWriteResults(results);
-  const msg =
-    `Cloned: ${s.written} sheets` +
-    (s.kept ? `, ${s.kept} kept local` : "") +
-    ` → ${folderPath}`;
-  if (el) el.textContent = msg;
-  appendCommitActivityLine(msg);
-  await refreshProjectFolderPreview(pid, folderPath).catch(() => null);
-}
-
-/** Status-bar / empty-state chooser: Clone (download) vs Open (existing anchors). */
-function chooseCloneOrOpenVaultFolder() {
-  const mode = String(
-    window.prompt(
-      "Local vault folder — type one:\n\n" +
-        "clone   = empty folder + download tip sheets\n" +
-        "connect = existing folder with files → attach to this vault (gos init)\n" +
-        "open    = folder already cloned for this vault",
-      "clone",
-    ) || "",
-  )
-    .trim()
-    .toLowerCase();
-  if (!mode) return;
-  if (mode.startsWith("con")) void handleConnectFolder();
-  else if (mode.startsWith("o")) void handleOpenVaultFolder();
-  else void handleCloneVault();
-}
-
-/**
- * Connect folder (gos init on Desk): vault exists; folder already has design files.
- * Writes anchors only; keeps files; optional Pull / Seal dirty.
- */
-async function handleConnectFolder(options = {}) {
-  const el = $("commitStatus");
-  const pid = options.projectId || state.projectId || centerStage.activeProjectId;
-  if (!state.token) {
-    if (el) el.textContent = "Sign in to Connect folder.";
-    return null;
-  }
-  if (!pid) {
-    if (el) el.textContent = "Select a vault first, then Connect folder.";
-    return null;
-  }
-  if (!window.esiDesktopApi?.pickProjectFolder && !options.folderPath) {
-    if (el) el.textContent = "Update Desk to Connect folder.";
-    return null;
-  }
-
-  const project = (state.projects || []).find((p) => p.id === pid) || null;
-  const vaultTitle = String(project?.title || options.vaultTitle || "vault").trim();
-
-  let folderPath = String(options.folderPath || "").trim();
-  let folderLabel = options.folderLabel || null;
-  if (!folderPath) {
-    const picked = await window.esiDesktopApi.pickProjectFolder().catch(() => null);
-    if (!picked || picked.canceled || !picked.folderPath) {
-      if (el) el.textContent = "Connect folder canceled.";
-      return null;
-    }
-    folderPath = picked.folderPath;
-    folderLabel = picked.folderName || pathBasenameOnly(folderPath);
-  }
-  if (!folderLabel) folderLabel = pathBasenameOnly(folderPath);
-
-  const existing = await readOooVaultJson(folderPath);
-  if (existing && !vaultJsonMatchesProject(existing, pid)) {
-    const other = existing.esi_project_id || existing.ooo_vault_id || existing.vault_id || "another vault";
-    if (el) el.textContent = `Connect refused: folder belongs to ${other}.`;
-    return null;
-  }
-
-  const base = String(folderLabel || "").trim();
-  const nameMatch =
-    base &&
-    vaultTitle &&
-    base.toLowerCase() === vaultTitle.toLowerCase();
-  if (!options.skipConfirm) {
-    const ok = window.confirm(
-      "Connect folder to vault (gos init)\n\n" +
-        `Vault: ${vaultTitle}\n` +
-        `Folder: ${folderPath}\n\n` +
-        (nameMatch
-          ? "Folder name matches this vault title.\n\n"
-          : "Folder name does not match the vault title (ids still win).\n\n") +
-        "OK = write .ooo / .gos anchors and keep your files.\n" +
-        "Cancel = stop.\n\n" +
-        "This does not download tip sheets unless you Pull next.",
-    );
-    if (!ok) {
-      if (el) el.textContent = "Connect folder canceled.";
-      return null;
-    }
-  }
-
-  if (el) el.textContent = "Connect folder: writing anchors…";
-  let manifest = null;
-  try {
-    manifest = await fetchVaultPackageManifest(pid);
-  } catch (e) {
-    // Still connect with ESI project id when package API is unavailable.
-    manifest = {
-      project_id: pid,
-      title: vaultTitle,
-      folder_name: folderLabel,
-      lane_key: "main",
-      sheets: [],
-      empty: true,
-      vault_bind: {
-        vault_id: null,
-        esi_project_id: pid,
-        esi_project_url: null,
-        ooo_endpoint: null,
-      },
-      warnings: [e?.message || String(e)],
-    };
-  }
-
-  if (window.esiDesktopApi.bindOooFolder && manifest.vault_bind?.vault_id) {
-    await window.esiDesktopApi
-      .bindOooFolder({
-        folderPath,
-        vaultId: manifest.vault_bind.vault_id,
-        projectId: pid,
-        label: vaultTitle,
-      })
-      .catch(() => null);
-  }
-  persistVaultFolderLink(pid, folderPath, folderLabel);
-  state.folderPath = folderPath;
-  state.folderLabel = folderLabel;
-  if (statusFolderHint) {
-    statusFolderHint.textContent = folderLabel
-      ? `Folder: ${folderLabel}`
-      : "Clone or open vault folder";
-  }
-  await writeVaultPackageBind(folderPath, manifest);
-  await ensureGosBindInFolder(pid, folderPath).catch(() => null);
-  await refreshProjectFolderPreview(pid, folderPath).catch(() => null);
-
-  const msg = `Connected folder → ${folderPath} (anchors written; files kept)`;
-  if (el) el.textContent = msg;
-  appendCommitActivityLine(msg);
-
-  if (!options.skipFollowUps) {
-    const doPull = window.confirm(
-      "Folder connected.\n\nPull vault now to refresh tip sheets from the cloud?\n\n" +
-        "OK = Pull (keeps local when different; optional Take cloud).\n" +
-        "Cancel = skip Pull.",
-    );
-    if (doPull) await handleGosPullVault();
-    const doSeal = window.confirm(
-      "Seal dirty local sheets to Chronicle now?\n\n" +
-        "OK = Seal dirty (new/changed only; no geometry Land).\n" +
-        "Cancel = skip.",
-    );
-    if (doSeal) await handleGosSealVault();
-  }
-  return { ok: true, folderPath, projectId: pid };
-}
-
-/**
- * New vault from folder: create ESI vault titled like the folder, then Connect (gos init).
- */
-async function handleNewVaultFromFolder() {
-  const el = $("commitStatus");
-  if (!state.token) {
-    if (el) el.textContent = "Sign in to create a vault from a folder.";
-    return;
-  }
-  if (!window.esiDesktopApi?.pickProjectFolder) {
-    if (el) el.textContent = "Update Desk to create a vault from a folder.";
-    return;
-  }
-
-  const picked = await window.esiDesktopApi.pickProjectFolder().catch(() => null);
-  if (!picked || picked.canceled || !picked.folderPath) {
-    if (el) el.textContent = "New vault from folder canceled.";
-    return;
-  }
-  const folderPath = picked.folderPath;
-  const folderLabel = picked.folderName || pathBasenameOnly(folderPath) || "Vault";
-  const title = String(folderLabel).trim() || "Vault";
-
-  const existing = await readOooVaultJson(folderPath);
-  if (existing?.esi_project_id || existing?.vault_id) {
-    const bound = existing.esi_project_id || existing.ooo_vault_id || existing.vault_id;
-    const openBound = window.confirm(
-      `This folder already has vault anchors (${bound}).\n\n` +
-        "OK = open/select that vault if you have access.\n" +
-        "Cancel = stop (do not create a second vault).",
-    );
-    if (openBound && existing.esi_project_id) {
-      state.projectId = existing.esi_project_id;
-      persistState();
-      await refreshProjectList().catch(() => null);
-      selectWebProject(existing.esi_project_id);
-      persistVaultFolderLink(existing.esi_project_id, folderPath, folderLabel);
-      if (el) el.textContent = `Opened existing connected vault → ${folderPath}`;
-      return;
-    }
-    if (el) el.textContent = "New vault from folder canceled (folder already connected).";
-    return;
-  }
-
-  const ok = window.confirm(
-    "New vault from folder\n\n" +
-      `Create vault “${title}” from:\n${folderPath}\n\n` +
-      "OK = create vault, then Connect this folder (keep files).\n" +
-      "Cancel = stop.",
-  );
-  if (!ok) {
-    if (el) el.textContent = "New vault from folder canceled.";
-    return;
-  }
-
-  if (el) el.textContent = `Creating vault “${title}”…`;
-  try {
-    const res = await apiFetch("/api/projects", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        title,
-        visibility: "private",
-        template_key: "none",
-      }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      throw new Error(
-        normalizeApiErrorMessage(data?.error, res.status, `Could not create vault (${res.status})`),
-      );
-    }
-    const project = data.project;
-    if (!project?.id) throw new Error("Invalid response from server.");
-    state.projectId = project.id;
-    const createdUi = getProjectArtifactUi(project.id);
-    createdUi.preferSetup = false;
-    createdUi.shellPage = "contents";
-    createdUi.tab = "map";
-    persistState();
-    await refreshProjectList();
-    selectWebProject(project.id);
-    ensureCreateTabVisible(false);
-    openProjectVaultContents(project.id);
-
-    await handleConnectFolder({
-      projectId: project.id,
-      folderPath,
-      folderLabel,
-      vaultTitle: project.title || title,
-      skipConfirm: true,
-      skipFollowUps: true,
-    });
-
-    const doSeal = window.confirm(
-      `Vault “${project.title || title}” created and folder connected.\n\n` +
-        "Seal dirty local sheets to Chronicle now?\n\n" +
-        "OK = Seal dirty.\nCancel = skip (you can Seal later).",
-    );
-    if (doSeal) await handleGosSealVault();
-    else if (el) {
-      el.textContent = `Vault “${project.title || title}” ready → ${folderPath}`;
-    }
-  } catch (e) {
-    const err = e?.message || String(e);
-    if (el) el.textContent = `New vault from folder failed: ${err}`;
-    appendCommitActivityLine(`New vault from folder failed: ${err}`);
-  }
-}
-
-/**
- * Download vault (legacy name): same as Clone when no folder linked;
- * if already linked, behaves like Pull into that folder.
- */
-async function handleDownloadVault() {
-  const pid = state.projectId || centerStage.activeProjectId;
-  if (pid && getVaultLinkedPath(pid)) {
-    await handleGosPullVault();
-    return;
-  }
-  await handleCloneVault();
-}
-
-/**
- * Pull vault: refresh tip sheets into the cloned folder.
- * sha match → skip; differs → keep local then offer Take cloud; locked → skip.
+ * GOS Pull vault: materialize all main tip sheets into the linked folder.
  */
 async function handleGosPullVault() {
   const el = $("commitStatus");
+  if (!window.EsiGos?.pullVault) {
+    if (el) el.textContent = "GOS client not loaded.";
+    return;
+  }
   if (!state.token) {
-    if (el) el.textContent = "Sign in to Pull vault.";
+    if (el) el.textContent = "Sign in to use GOS Pull vault.";
     return;
   }
   if (!state.projectId) {
@@ -2925,145 +1942,48 @@ async function handleGosPullVault() {
   }
   const folderPath = getVaultLinkedPath(state.projectId);
   if (!folderPath) {
-    if (el) el.textContent = "Clone vault or Open vault folder first, then Pull.";
+    if (el) el.textContent = "Link a local folder to this vault, then GOS Pull vault.";
     return;
   }
-
-  const diskBind = await readOooVaultJson(folderPath);
-  if (diskBind && !vaultJsonMatchesProject(diskBind, state.projectId)) {
-    const other = diskBind.esi_project_id || diskBind.ooo_vault_id || diskBind.vault_id || "another vault";
-    if (el) el.textContent = `Pull refused: folder belongs to ${other}.`;
-    return;
-  }
-
-  if (el) el.textContent = "Pull vault: loading tips…";
-  appendCommitActivityLine("Pull vault started");
-  let manifest;
+  await ensureGosBindInFolder(state.projectId, folderPath);
+  if (el) el.textContent = "GOS Pull vault: fetching tips…";
+  appendCommitActivityLine("GOS Pull vault started");
   try {
-    manifest = await fetchVaultPackageManifest(state.projectId);
-  } catch (e) {
-    if (!window.EsiGos?.pullVault) {
-      if (el) el.textContent = `Pull vault failed: ${e?.message || e}`;
-      return;
-    }
-    await ensureGosBindInFolder(state.projectId, folderPath);
-    try {
-      const report = await window.EsiGos.pullVault({
-        apiJson,
-        vaultId: state.projectId,
-        laneKey: "main",
-        onProgress: ({ index, total, sheet_key }) => {
-          if (el) el.textContent = `Pull vault ${index + 1}/${total}: ${sheet_key}`;
-        },
+    const report = await window.EsiGos.pullVault({
+      apiJson,
+      vaultId: state.projectId,
+      laneKey: "main",
+      onProgress: ({ index, total, sheet_key }) => {
+        if (el) el.textContent = `GOS Pull vault ${index + 1}/${total}: ${sheet_key}`;
+      },
+    });
+    for (const row of report.results || []) {
+      if (!row.ok || !row.bytes) continue;
+      const write = await window.esiDesktopApi.writeBinaryFileInFolder({
+        folderPath,
+        relativePath: row.sheet_key,
+        base64: uint8ToBase64(row.bytes),
+        overwrite: true,
       });
-      for (const row of report.results || []) {
-        if (!row.ok || !row.bytes) continue;
-        const write = await safeWriteVaultSheetFile(folderPath, row.sheet_key, row.bytes, {
-          force: false,
-        });
-        if (!write.ok) {
-          row.ok = false;
-          row.error = write.error;
-        }
+      if (!write?.ok) {
+        row.ok = false;
+        row.error = write?.error || write?.message || "write_failed";
       }
-      const pulled = (report.results || []).filter((r) => r.ok).length;
-      const failed = (report.results || []).filter((r) => !r.ok).length;
-      const msg = `Pull vault done: ${pulled} sheets${failed ? `, ${failed} skipped/failed` : ""} → ${folderPath}`;
-      if (el) el.textContent = msg;
-      appendCommitActivityLine(msg);
-    } catch (err) {
-      if (el) el.textContent = `Pull vault failed: ${err?.message || err}`;
-      appendCommitActivityLine(`Pull vault failed: ${err?.message || err}`);
     }
-    return;
-  }
-
-  await writeVaultPackageBind(folderPath, manifest);
-  await ensureGosBindInFolder(state.projectId, folderPath).catch(() => null);
-
-  if (manifest.empty) {
-    const msg = "Pull vault: no tip sheets on main yet. Seal once, then retry.";
+    const pulled = (report.results || []).filter((r) => r.ok).length;
+    const failed = (report.results || []).filter((r) => !r.ok).length;
+    const msg = `GOS Pull vault done: ${pulled} sheets${failed ? `, ${failed} failed` : ""} → ${folderPath}`;
     if (el) el.textContent = msg;
     appendCommitActivityLine(msg);
-    return;
+  } catch (e) {
+    const err = e?.message || String(e);
+    if (el) el.textContent = `GOS Pull vault failed: ${err}`;
+    appendCommitActivityLine(`GOS Pull vault failed: ${err}`);
   }
-
-  const results = [];
-  const sheets = Array.isArray(manifest.sheets) ? manifest.sheets : [];
-  for (let i = 0; i < sheets.length; i += 1) {
-    const sheet = sheets[i];
-    if (el) el.textContent = `Pull vault ${i + 1}/${sheets.length}: ${sheet.filename}`;
-    try {
-      const bytes = await materializeVaultPackageSheet(manifest, sheet, state.projectId);
-      const write = await safeWriteVaultSheetFile(folderPath, sheet.filename, bytes, {
-        force: false,
-        expectedSha: sheet.sha256 || "",
-      });
-      results.push({
-        ok: Boolean(write.ok),
-        filename: sheet.filename,
-        error: write.error,
-        skipped: Boolean(write.skipped),
-        keptLocal: Boolean(write.keptLocal),
-        shaEqual: Boolean(write.shaEqual),
-        bytes,
-        sheet,
-      });
-      if (write.ok && write.filePath && manifest.vault_bind?.vault_id) {
-        await writeOooVaultAnchorBesideFile(write.filePath, manifest.vault_bind.vault_id, state.projectId, {
-          oooEndpoint: manifest.vault_bind.ooo_endpoint,
-          forkRebind: Boolean(manifest.vault_bind.fork_rebind),
-        }).catch(() => false);
-      }
-    } catch (e) {
-      results.push({ ok: false, filename: sheet.filename, error: e?.message || String(e) });
-    }
-  }
-
-  let s = summarizeVaultWriteResults(results);
-  if (s.conflicts.length) {
-    const take = window.confirm(
-      `Pull kept ${s.conflicts.length} local file(s) that differ from the cloud tip:\n` +
-        `${s.conflicts.slice(0, 8).join("\n")}${s.conflicts.length > 8 ? "\n…" : ""}\n\n` +
-        "OK = Take cloud tip (overwrite those files).\n" +
-        "Cancel = keep your local copies.",
-    );
-    if (take) {
-      for (const row of results) {
-        if (!row.keptLocal || !row.bytes) continue;
-        const write = await safeWriteVaultSheetFile(folderPath, row.filename, row.bytes, {
-          force: true,
-        });
-        row.ok = Boolean(write.ok);
-        row.keptLocal = false;
-        row.skipped = Boolean(write.skipped);
-        row.error = write.error;
-        if (write.ok && write.filePath && manifest.vault_bind?.vault_id) {
-          await writeOooVaultAnchorBesideFile(write.filePath, manifest.vault_bind.vault_id, state.projectId, {
-            oooEndpoint: manifest.vault_bind.ooo_endpoint,
-            forkRebind: Boolean(manifest.vault_bind.fork_rebind),
-          }).catch(() => false);
-        }
-      }
-      s = summarizeVaultWriteResults(results);
-    }
-  }
-
-  const msg =
-    `Pull vault: ${s.written} updated` +
-    (s.shaEqual ? `, ${s.shaEqual} already matched` : "") +
-    (s.kept ? `, ${s.kept} kept local` : "") +
-    (s.skippedOpen ? `, ${s.skippedOpen} open in CAD` : "") +
-    (s.failed ? `, ${s.failed} failed` : "") +
-    ` → ${folderPath}`;
-  if (el) el.textContent = msg;
-  appendCommitActivityLine(msg);
-  await refreshProjectFolderPreview(state.projectId, folderPath).catch(() => null);
 }
 
 /**
- * Seal dirty: batch-Seal only local sheets that are new or differ from last Pull snapshot.
- * Never Lands / rebuilds canvas geometry.
+ * GOS Seal vault: Seal dirty/untracked sheets under the linked folder (batch sheet Seals).
  */
 async function handleGosSealVault() {
   const el = $("commitStatus");
@@ -3072,7 +1992,7 @@ async function handleGosSealVault() {
     return;
   }
   if (!state.token) {
-    if (el) el.textContent = "Sign in to Seal dirty sheets.";
+    if (el) el.textContent = "Sign in to use GOS Seal vault.";
     return;
   }
   if (!state.projectId) {
@@ -3081,7 +2001,7 @@ async function handleGosSealVault() {
   }
   const folderPath = getVaultLinkedPath(state.projectId);
   if (!folderPath) {
-    if (el) el.textContent = "Clone vault or Open vault folder first, then Seal dirty.";
+    if (el) el.textContent = "Link a local folder to this vault, then GOS Seal vault.";
     return;
   }
   await ensureGosBindInFolder(state.projectId, folderPath);
@@ -3102,26 +2022,13 @@ async function handleGosSealVault() {
         !/^readme(\.|$)/i.test(rel.split("/").pop() || "")
     );
   if (!sheetRels.length) {
-    if (el) el.textContent = "No local sheets in vault folder. Refresh, then try again.";
+    if (el) el.textContent = "No local sheets in linked folder. Refresh vault map, then try again.";
     return;
   }
-
-  const snap = await readOooSheetsJson(folderPath);
-  const byKey = new Map();
-  for (const s of Array.isArray(snap?.sheets) ? snap.sheets : []) {
-    const key = String(s.sheet_key || s.filename || "")
-      .replace(/\\/g, "/")
-      .replace(/^\/+/, "");
-    if (key) byKey.set(key, s);
-    const fn = String(s.filename || "").replace(/\\/g, "/").replace(/^\/+/, "");
-    if (fn) byKey.set(fn, s);
-  }
-
-  if (el) el.textContent = `Seal dirty: checking ${sheetRels.length} sheets…`;
-  appendCommitActivityLine(`Seal dirty started (${sheetRels.length} candidates)`);
+  if (el) el.textContent = `GOS Seal vault: reading ${sheetRels.length} sheets…`;
+  appendCommitActivityLine(`GOS Seal vault started (${sheetRels.length} candidates)`);
   try {
     const sheets = [];
-    let clean = 0;
     for (const rel of sheetRels) {
       const raw = await window.esiDesktopApi.readBinaryFileInFolder({
         folderPath,
@@ -3129,27 +2036,15 @@ async function handleGosSealVault() {
       }).catch(() => null);
       if (!raw?.ok || !raw.base64) continue;
       const bin = Uint8Array.from(atob(raw.base64), (c) => c.charCodeAt(0));
-      const buf = bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength);
-      const localSha = await sha256HexBytes(buf);
-      const known = byKey.get(rel);
-      const knownSha = String(known?.sha256 || "").trim().toLowerCase();
-      if (knownSha && knownSha === String(localSha || "").toLowerCase()) {
-        clean += 1;
-        continue;
-      }
       sheets.push({
-        bytes: buf,
+        bytes: bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength),
         filename: rel.split("/").pop() || rel,
         sheetKey: rel,
-        label: known ? `Dirty Seal ${rel}` : `Untracked Seal ${rel}`,
+        label: `Vault Seal ${rel}`,
       });
     }
     if (!sheets.length) {
-      const msg = clean
-        ? `Seal dirty: nothing to publish (${clean} sheet${clean === 1 ? "" : "s"} already match last Pull).`
-        : "Seal dirty: no readable sheets.";
-      if (el) el.textContent = msg;
-      appendCommitActivityLine(msg);
+      if (el) el.textContent = "GOS Seal vault: no readable sheets.";
       return;
     }
     const report = await window.EsiGos.sealVault({
@@ -3158,25 +2053,16 @@ async function handleGosSealVault() {
       laneKey: "main",
       sheets,
       onProgress: ({ index, total, sheet_key }) => {
-        if (el) el.textContent = `Seal dirty ${index + 1}/${total}: ${sheet_key}`;
+        if (el) el.textContent = `GOS Seal vault ${index + 1}/${total}: ${sheet_key}`;
       },
     });
-    const msg =
-      `Seal dirty done: ${report.sealed} sealed` +
-      (report.failed ? `, ${report.failed} failed` : "") +
-      (clean ? `, ${clean} already clean` : "");
+    const msg = `GOS Seal vault done: ${report.sealed} sealed${report.failed ? `, ${report.failed} failed` : ""}`;
     if (el) el.textContent = msg;
     appendCommitActivityLine(msg);
-    if (report.sealed > 0) {
-      void postDesignActivityToTeamChat(
-        state.projectId,
-        `🔒 Sealed · Dirty batch (${report.sealed} tip${report.sealed === 1 ? "" : "s"})\ndesk-seal:vault-batch`
-      );
-    }
   } catch (e) {
     const err = e?.message || String(e);
-    if (el) el.textContent = `Seal dirty failed: ${err}`;
-    appendCommitActivityLine(`Seal dirty failed: ${err}`);
+    if (el) el.textContent = `GOS Seal vault failed: ${err}`;
+    appendCommitActivityLine(`GOS Seal vault failed: ${err}`);
   }
 }
 
@@ -3548,7 +2434,7 @@ let vaultQuickAddrMode = "name";
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
 /** Keep in sync with package.json · fallback when IPC version is unavailable. */
-const DESK_PACKAGE_VERSION = "0.7.104";
+const DESK_PACKAGE_VERSION = "0.7.93";
 const LS_DESK_WHATS_NEW = "esi.desk.whatsNewSeenVersion";
 /** @type {"update"|"whatsnew"|null} */
 let deskAnnounceMode = null;
@@ -3566,15 +2452,13 @@ function deskSessionRenewal() {
 }
 
 function persistAuthSecretsToMain() {
-  if (typeof window.esiDesktopApi?.saveAuthSecrets !== "function") {
-    return Promise.resolve({ ok: false, skipped: true });
-  }
-  return window.esiDesktopApi
+  if (typeof window.esiDesktopApi?.saveAuthSecrets !== "function") return;
+  void window.esiDesktopApi
     .saveAuthSecrets({
       refresh_token: state.refreshToken || null,
       access_token: state.token || null,
     })
-    .catch(() => ({ ok: false }));
+    .catch(() => null);
 }
 
 function persistState() {
@@ -3584,7 +2468,7 @@ function persistState() {
   else localStorage.removeItem(LS_REFRESH_TOKEN);
   if (state.projectId) localStorage.setItem(LS_PROJECT, state.projectId);
   else localStorage.removeItem(LS_PROJECT);
-  void persistAuthSecretsToMain();
+  persistAuthSecretsToMain();
   try {
     localStorage.setItem(
       LS_TABS,
@@ -3612,78 +2496,28 @@ function loadPersistedAuth() {
   state.projectId = localStorage.getItem(LS_PROJECT);
 }
 
-/**
- * Restore refresh/access from main-process encrypted backup.
- * When LS and backup diverge (OTA force-kill race), prefer the durable backup.
- * Pass force:true after refresh_token_already_used so a stale LS token is replaced.
- */
-async function hydrateAuthSecretsFromMain({ force = false } = {}) {
-  if (typeof window.esiDesktopApi?.loadAuthSecrets !== "function") return { changed: false };
+/** Restore refresh/access from main-process encrypted backup if localStorage is incomplete. */
+async function hydrateAuthSecretsFromMain() {
+  if (typeof window.esiDesktopApi?.loadAuthSecrets !== "function") return;
   try {
     const secrets = await window.esiDesktopApi.loadAuthSecrets();
-    if (!secrets?.ok) return { changed: false };
-    const backupRefresh =
-      typeof secrets.refresh_token === "string" && secrets.refresh_token.trim()
-        ? secrets.refresh_token.trim()
-        : null;
-    const backupAccess =
-      typeof secrets.access_token === "string" && secrets.access_token.trim()
-        ? secrets.access_token.trim()
-        : null;
+    if (!secrets?.ok) return;
     let changed = false;
-    if (backupRefresh && (force || !state.refreshToken || backupRefresh !== state.refreshToken)) {
-      if (state.refreshToken !== backupRefresh) {
-        state.refreshToken = backupRefresh;
-        changed = true;
-      }
+    if (!state.refreshToken && typeof secrets.refresh_token === "string" && secrets.refresh_token.trim()) {
+      state.refreshToken = secrets.refresh_token.trim();
+      changed = true;
     }
-    if (backupAccess && (force || !state.token || (changed && backupAccess !== state.token))) {
-      if (state.token !== backupAccess) {
-        state.token = backupAccess;
-        changed = true;
-      }
+    if (!state.token && typeof secrets.access_token === "string" && secrets.access_token.trim()) {
+      state.token = secrets.access_token.trim();
+      changed = true;
     }
     if (changed) {
       if (state.token) localStorage.setItem(LS_TOKEN, state.token);
-      else localStorage.removeItem(LS_TOKEN);
       if (state.refreshToken) localStorage.setItem(LS_REFRESH_TOKEN, state.refreshToken);
-      else localStorage.removeItem(LS_REFRESH_TOKEN);
     }
-    return { changed, refreshToken: state.refreshToken || null };
   } catch {
-    return { changed: false };
+    /* ignore */
   }
-}
-
-/** Flush LS + encrypted backup before OTA quitAndInstall so Sign-in survives restart. */
-async function flushAuthForUpdateRestart() {
-  if (sessionKeepAliveIntervalId) {
-    clearInterval(sessionKeepAliveIntervalId);
-    sessionKeepAliveIntervalId = null;
-  }
-  // Wait out any in-flight refresh so we do not kill mid-rotation.
-  if (authRefreshInFlight) {
-    try {
-      await authRefreshInFlight;
-    } catch {
-      /* ignore */
-    }
-  }
-  if (state.token) localStorage.setItem(LS_TOKEN, state.token);
-  else localStorage.removeItem(LS_TOKEN);
-  if (state.refreshToken) localStorage.setItem(LS_REFRESH_TOKEN, state.refreshToken);
-  else localStorage.removeItem(LS_REFRESH_TOKEN);
-  await persistAuthSecretsToMain();
-  return {
-    ok: true,
-    hasRefresh: Boolean(state.refreshToken),
-    hasAccess: Boolean(state.token),
-  };
-}
-try {
-  window.__esiFlushAuthForUpdate = flushAuthForUpdateRestart;
-} catch {
-  /* ignore */
 }
 
 /**
@@ -3730,12 +2564,11 @@ async function refreshDesktopAccessToken() {
           ? helper.classifyRefreshFailure(res)
           : null) || "refresh_failed";
 
-      // OTA kill / multi-instance: LS may hold a burned token while backup has the new one.
+      // Another Desk/Rhino instance may have rotated tokens onto disk backup.
       if (code === "refresh_token_already_used") {
         await sleep(300);
-        const before = state.refreshToken;
-        const hydrated = await hydrateAuthSecretsFromMain({ force: true });
-        if (state.refreshToken && state.refreshToken !== before) {
+        await hydrateAuthSecretsFromMain();
+        if (state.refreshToken) {
           res = await attempt(state.refreshToken);
           if (res?.ok && res?.token) {
             state.token = String(res.token);
@@ -3747,8 +2580,6 @@ async function refreshDesktopAccessToken() {
             persistState();
             return true;
           }
-        } else if (hydrated?.changed) {
-          // Backup matched what we already tried; do not loop on the same burned token.
         }
       }
 
@@ -4090,7 +2921,7 @@ function loadPersistedTabs() {
       if (Array.isArray(parsed) && parsed.length) {
         state.tabs = parsed.map((t) => ({
           id: t.id || newTabId(),
-          title: t.title || "New Seal",
+          title: t.title || "New commit",
           snapshot: t.snapshot || "",
           message: t.message || "",
           laneKey: t.laneKey || "model",
@@ -4107,7 +2938,7 @@ function loadPersistedTabs() {
   state.tabs = [
     {
       id: newTabId(),
-      title: "New Seal",
+      title: "New commit",
       snapshot: "",
       message: "",
       laneKey: "model",
@@ -4492,6 +3323,7 @@ function syncProjectsToolbar() {
     search.placeholder = signedIn ? "Search vaults" : "Sign in to search";
     search.title = signedIn ? "Filter loaded vaults" : "Sign in first vaults load from the web API";
   }
+  syncRailWorkspaceLabel();
 }
 
 /** Quiet API probe for OOO manifest; host is shown under Settings → Network / General. */
@@ -4955,108 +3787,6 @@ function appendRailStatus(mount, kind) {
   }
 }
 
-function normalizeRailChildPath(path) {
-  return String(path || "")
-    .replace(/\\/g, "/")
-    .replace(/^\/+/, "")
-    .trim()
-    .toLowerCase();
-}
-
-/** Basename of a relative path (last segment). */
-function railPathBasename(path) {
-  const norm = normalizeRailChildPath(path);
-  if (!norm) return "";
-  const parts = norm.split("/").filter(Boolean);
-  return parts[parts.length - 1] || "";
-}
-
-/**
- * Rail selection for highlight: sheet path, else folder path (vault parent when both empty).
- * @returns {{ kind: "sheet"|"folder"|"vault", path: string }}
- */
-function getRailVaultSelection(projectId) {
-  const pid = String(projectId || "").trim();
-  if (!pid) return { kind: "vault", path: "" };
-  if (centerStage.active !== "project" || centerStage.activeProjectId !== pid) {
-    return { kind: "vault", path: "" };
-  }
-  const ui = getProjectArtifactUi(pid);
-  if (!ui?.sheetSurface) return { kind: "vault", path: "" };
-  const sheet = String(ui.activeSheetPath || "").trim();
-  if (sheet) return { kind: "sheet", path: sheet };
-  const folder = String(ui.activeFolderPath || "").trim();
-  if (folder) return { kind: "folder", path: folder };
-  return { kind: "vault", path: "" };
-}
-
-/** @deprecated use getRailVaultSelection · kept for call sites expecting a sheet path string */
-function getRailActiveSheetPath(projectId) {
-  const sel = getRailVaultSelection(projectId);
-  return sel.kind === "sheet" ? sel.path : "";
-}
-
-/** Keys on a Chronicle frame that may identify its sheet world. */
-function chronicleFrameSheetKeys(frame) {
-  const keys = [
-    frame?.filename,
-    frame?.downloadFilename,
-    frame?.sheetKey,
-    frame?.sheet_key,
-    frame?.hostModelId,
-  ]
-    .map((v) => normalizeRailChildPath(v))
-    .filter(Boolean);
-  return [...new Set(keys)];
-}
-
-function chronicleFrameMatchesSheet(frame, sheetPath) {
-  const want = normalizeRailChildPath(sheetPath);
-  if (!want) return true;
-  const wantBase = railPathBasename(want);
-  for (const key of chronicleFrameSheetKeys(frame)) {
-    if (key === want || key === wantBase) return true;
-    if (key.endsWith(`/${wantBase}`) || want.endsWith(`/${key}`)) return true;
-  }
-  return false;
-}
-
-function chronicleFrameMatchesFolder(frame, folderPath) {
-  const folder = normalizeRailChildPath(folderPath);
-  if (!folder) return true;
-  for (const key of chronicleFrameSheetKeys(frame)) {
-    if (key === folder || key.startsWith(`${folder}/`)) return true;
-    if (key.split("/")[0] === folder) return true;
-  }
-  return false;
-}
-
-/** Filter vault Chronicle frames to the active sheet or folder scope. */
-function filterChronicleFramesForScope(projectId, frames) {
-  const list = Array.isArray(frames) ? frames : [];
-  const sel = getRailVaultSelection(projectId);
-  if (sel.kind === "sheet" && sel.path) {
-    const matched = list.filter((f) => chronicleFrameMatchesSheet(f, sel.path));
-    // If nothing matches (legacy frames without filenames), keep full vault timeline.
-    return matched.length ? matched : list;
-  }
-  if (sel.kind === "folder" && sel.path) {
-    const matched = list.filter((f) => chronicleFrameMatchesFolder(f, sel.path));
-    return matched.length ? matched : list;
-  }
-  return list;
-}
-
-function reindexChronicleFrames(frames) {
-  const list = Array.isArray(frames) ? frames : [];
-  const total = list.length;
-  return list.map((f, i) => ({
-    ...f,
-    index: i + 1,
-    isLatest: total > 0 && i === total - 1,
-  }));
-}
-
 function renderRailVaultChildren(childrenEl, projectId) {
   childrenEl.innerHTML = "";
   const data = railVaultChildrenById[projectId];
@@ -5073,171 +3803,70 @@ function renderRailVaultChildren(childrenEl, projectId) {
     const tip = document.createElement("p");
     tip.className = "tm-child-empty";
     tip.textContent = data.error
-      ? "Could not load vault contents. Seal a sheet or pair a folder, then expand again."
-      : "Empty vault. Sheets and sealed folders show here after you Seal.";
+      ? "Could not load sheets. Seal a sheet or pair a folder, then expand again."
+      : "No folders or sheets yet. They appear here after you Seal.";
     childrenEl.appendChild(tip);
     return;
   }
-  const sel = getRailVaultSelection(projectId);
-  const activePathNorm = normalizeRailChildPath(sel.path);
-  const sheetExactAtRender =
-    sel.kind === "sheet" &&
-    Boolean(activePathNorm) &&
-    (sheets || []).some((s) => normalizeRailChildPath(s.path) === activePathNorm);
   for (const folder of folders) {
-    const folderPath = String(folder.path || folder.name || "").trim();
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "tm-child tm-child--folder";
-    btn.dataset.railChildKind = "folder";
-    btn.dataset.railChildPath = folderPath;
-    const folderNorm = normalizeRailChildPath(folderPath);
-    const folderOn =
-      Boolean(activePathNorm) &&
-      ((sel.kind === "folder" && folderNorm === activePathNorm) ||
-        (sel.kind === "sheet" &&
-          !sheetExactAtRender &&
-          (folderNorm === activePathNorm || activePathNorm.startsWith(`${folderNorm}/`))));
-    btn.classList.toggle("is-active", folderOn);
-    btn.setAttribute("aria-current", folderOn ? "true" : "false");
     btn.innerHTML = `<span class="tm-child-ico" aria-hidden="true">▢</span><span class="tm-child-title">${escapeHtml(
       folder.name
     )}</span>`;
-    btn.title = folder.path || folder.name || "Sealed folder";
+    btn.title = folder.path || folder.name;
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
-      // Folder = Chronicle of sheet worlds under this folder (not a single sheet).
-      syncRailVaultActiveHighlight(projectId, { childPath: folderPath, childKind: "folder" });
-      void openVaultFolderSurface(projectId, folder);
+      // Folder row still opens Chronicle (main page); vault container tab is Design.
+      void openVaultSheetSurface(projectId);
     });
     childrenEl.appendChild(btn);
   }
   for (const sheet of sheets) {
-    const sheetPath = String(sheet.path || "").trim();
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "tm-child tm-child--sheet";
-    btn.dataset.railChildKind = "sheet";
-    btn.dataset.railChildPath = sheetPath;
-    const sheetOn =
-      sel.kind === "sheet" &&
-      Boolean(activePathNorm) &&
-      normalizeRailChildPath(sheetPath) === activePathNorm;
-    btn.classList.toggle("is-active", sheetOn);
-    btn.setAttribute("aria-current", sheetOn ? "true" : "false");
     btn.innerHTML = `<span class="tm-child-ico" aria-hidden="true">◌</span><span class="tm-child-title">${escapeHtml(
       sheet.name
     )}</span><span class="tm-child-age">${escapeHtml(sheet.age || "")}</span>`;
-    btn.title = sheet.path || sheet.name || "Sheet";
+    btn.title = sheet.path;
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
-      // Sheet = Chronicle for that specific sheet world.
-      syncRailVaultActiveHighlight(projectId, { childPath: sheetPath, childKind: "sheet" });
       void openVaultSheetSurface(projectId, sheet);
     });
     childrenEl.appendChild(btn);
   }
 }
 
-/**
- * Keep Vaults rail highlight on the open vault, and on the selected sheet/folder inside it.
- * @param {string} [projectId]
- * @param {{ childPath?: string, childKind?: string }} [opts] immediate child paint before ui state settles
- */
-function syncRailVaultActiveHighlight(projectId, opts = {}) {
+/** Keep Vaults rail highlight on the open vault (click must stick). */
+function syncRailVaultActiveHighlight(projectId) {
   const pid = String(projectId || centerStage.activeProjectId || state.projectId || "").trim();
-  const live = getRailVaultSelection(pid);
-  const hintPath = String(opts?.childPath || "").trim();
-  const hintKind = String(opts?.childKind || "").trim();
-  const kind = hintKind === "sheet" || hintKind === "folder" ? hintKind : live.kind;
-  const activeChildPath = hintPath || (kind === "vault" ? "" : live.path);
-  const activeChildNorm = normalizeRailChildPath(activeChildPath);
-  const preferFolderOnly = kind === "folder";
   for (const root of [elProjectList, elPinnedList].filter(Boolean)) {
     root.querySelectorAll(".tm-vault").forEach((wrap) => {
-      const vaultOn = Boolean(pid) && wrap.dataset.projectId === pid;
-      const childSelected = vaultOn && Boolean(activeChildNorm) && kind !== "vault";
-      wrap.classList.toggle("is-active", vaultOn && !childSelected);
-      wrap.classList.toggle("has-child-selection", childSelected);
+      const on = Boolean(pid) && wrap.dataset.projectId === pid;
+      wrap.classList.toggle("is-active", on);
       const row = wrap.querySelector(":scope > .tm-vault-row");
-      if (row) row.setAttribute("aria-current", vaultOn && !childSelected ? "true" : "false");
-
-      const children = [...wrap.querySelectorAll(":scope > .tm-vault-children .tm-child")];
-      const sheetExactMatch = children.some(
-        (c) =>
-          c.dataset.railChildKind === "sheet" &&
-          normalizeRailChildPath(c.dataset.railChildPath) === activeChildNorm
-      );
-      for (const child of children) {
-        const childNorm = normalizeRailChildPath(child.dataset.railChildPath);
-        const childKind = String(child.dataset.railChildKind || "").trim();
-        let on = false;
-        if (vaultOn && activeChildNorm && childNorm) {
-          if (childKind === "sheet") {
-            on = !preferFolderOnly && childNorm === activeChildNorm;
-          } else if (childKind === "folder") {
-            on =
-              preferFolderOnly
-                ? childNorm === activeChildNorm
-                : !sheetExactMatch &&
-                  (childNorm === activeChildNorm || activeChildNorm.startsWith(`${childNorm}/`));
-          }
-        }
-        child.classList.toggle("is-active", on);
-        child.setAttribute("aria-current", on ? "true" : "false");
-      }
+      if (row) row.setAttribute("aria-current", on ? "true" : "false");
     });
   }
 }
 
-/** Owned vs Shared with me (mirrors web partitionVaultMembership). */
-function partitionDeskVaultMembership(projects) {
-  const list = Array.isArray(projects) ? projects : [];
-  const hasRole = list.some((p) => String(p?.membership_role || "").trim());
-  const owned = [];
-  const shared = [];
-  for (const p of list) {
-    if (!hasRole) {
-      const ownerId = p?.owner_id != null ? String(p.owner_id).trim() : "";
-      const viewerId = state.userId != null ? String(state.userId).trim() : "";
-      if (ownerId && viewerId && ownerId !== viewerId) shared.push(p);
-      else owned.push(p);
-      continue;
-    }
-    const role = String(p?.membership_role || "").trim();
-    if (!role || role === "owner") owned.push(p);
-    else shared.push(p);
-  }
-  return { owned, shared };
+function railWorkspaceLabel() {
+  const handle = String(state.webProfile?.handle || "").replace(/^@+/, "").trim();
+  if (handle) return handle;
+  const slug = String(state.projects?.[0]?.owner_slug || "").trim();
+  if (slug && slug !== "user") return slug;
+  const name = String(state.userDisplayName || "").trim();
+  if (name) return name.split(/\s+/)[0];
+  const email = String(state.userEmail || "").trim();
+  if (email.includes("@")) return email.split("@")[0];
+  return "Vaults";
 }
 
-function isDeskOwnedVault(p) {
-  const role = String(p?.membership_role || "").trim();
-  if (role) return role === "owner";
-  const ownerId = p?.owner_id != null ? String(p.owner_id).trim() : "";
-  const viewerId = state.userId != null ? String(state.userId).trim() : "";
-  if (ownerId && viewerId) return ownerId === viewerId;
-  return true;
-}
-
-function appendRailSectionLabel(root, { shared = false } = {}) {
-  if (!root) return;
-  const el = document.createElement("div");
-  el.className = "tm-label tm-label--rail-section";
-  el.setAttribute("role", "presentation");
-  const label = shared ? "Shared vaults" : "Your vaults";
-  el.title = label;
-  el.setAttribute("aria-label", label);
-  el.innerHTML = shared
-    ? `<span class="tm-label-ico" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><circle cx="5.2" cy="5" r="2.1" stroke="currentColor" stroke-width="1.25"/><circle cx="10.8" cy="5" r="2.1" stroke="currentColor" stroke-width="1.25"/><path d="M1.8 13.2c.4-2 1.9-3.2 3.4-3.2s3 1.2 3.4 3.2M7.4 13.2c.4-2 1.9-3.2 3.4-3.2s3 1.2 3.4 3.2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg></span>`
-    : `<span class="tm-label-ico" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="5.2" r="2.4" stroke="currentColor" stroke-width="1.25"/><path d="M3.2 13.4c.55-2.35 2.35-3.7 4.8-3.7s4.25 1.35 4.8 3.7" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg></span>`;
-  root.appendChild(el);
-}
-
-function deskMembershipIconSvg(shared) {
-  return shared
-    ? '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="5.2" cy="5" r="2.1" stroke="currentColor" stroke-width="1.25"/><circle cx="10.8" cy="5" r="2.1" stroke="currentColor" stroke-width="1.25"/><path d="M1.8 13.2c.4-2 1.9-3.2 3.4-3.2s3 1.2 3.4 3.2M7.4 13.2c.4-2 1.9-3.2 3.4-3.2s3 1.2 3.4 3.2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg>'
-    : '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="5.2" r="2.4" stroke="currentColor" stroke-width="1.25"/><path d="M3.2 13.4c.55-2.35 2.35-3.7 4.8-3.7s4.25 1.35 4.8 3.7" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg>';
+function syncRailWorkspaceLabel() {
+  const el = $("accountWorkspaceName");
+  if (el) el.textContent = railWorkspaceLabel();
 }
 
 function createRailVaultNode(p, { showInPinned = false } = {}) {
@@ -5245,71 +3874,33 @@ function createRailVaultNode(p, { showInPinned = false } = {}) {
   const expanded = readRailExpandedVaultIds();
   const isOpen = expanded.has(id);
   const pinned = isVaultPinned(id);
-  const owned = isDeskOwnedVault(p);
-  const role = String(p?.membership_role || "").trim();
   const activeId = String(centerStage.activeProjectId || state.projectId || "").trim();
-  const railSel = id === activeId ? getRailVaultSelection(id) : { kind: "vault", path: "" };
-  const childSelected = railSel.kind === "sheet" || railSel.kind === "folder";
   const wrap = document.createElement("div");
-  wrap.className = `tm-vault${id === activeId && !childSelected ? " is-active" : ""}${
-    id === activeId && childSelected ? " has-child-selection" : ""
-  }${isOpen ? " is-open" : ""}${owned ? "" : " is-shared"}`;
+  wrap.className = `tm-vault${id === activeId ? " is-active" : ""}${isOpen ? " is-open" : ""}`;
   wrap.dataset.projectId = id;
-  wrap.dataset.membership = owned ? "owned" : "shared";
   const title = p.title || "Untitled";
   const age = shortAgeFromIso(p.updated_at);
-  const ownerSlug = String(p.owner_slug || "").trim();
   wrap.dataset.filterName = title.toLowerCase();
-  wrap.dataset.filterMeta = `${id} ${age} ${p.state_count ?? 0} ${role} ${ownerSlug} shared owned`.toLowerCase();
+  wrap.dataset.filterMeta = `${id} ${age} ${p.state_count ?? 0}`.toLowerCase();
 
   const row = document.createElement("div");
   row.className = "tm-vault-row";
-  row.setAttribute("role", "treeitem");
+  row.setAttribute("role", "button");
   row.tabIndex = 0;
-  row.setAttribute("aria-current", id === activeId && !childSelected ? "true" : "false");
-  row.setAttribute("aria-expanded", isOpen ? "true" : "false");
-  row.title = "Open vault Chronicle (all sheet worlds). Chevron expands folders and sheets.";
+  row.setAttribute("aria-current", id === activeId ? "true" : "false");
 
-  const chev = document.createElement("button");
-  chev.type = "button";
+  const chev = document.createElement("span");
   chev.className = "tm-vault-chev";
-  chev.setAttribute("aria-label", isOpen ? "Collapse vault folder" : "Expand vault folder");
-  chev.title = isOpen ? "Hide vault contents" : "Show sheets and sealed items in this vault";
+  chev.setAttribute("aria-hidden", "true");
   chev.textContent = isOpen ? "▾" : "▸";
-
-  const folderIco = document.createElement("span");
-  folderIco.className = "tm-vault-folder";
-  folderIco.setAttribute("aria-hidden", "true");
-  const folderSvgClosed =
-    '<svg viewBox="0 0 16 16" fill="none"><path d="M2.5 4.5h4.1l1.2 1.2H13.5v7.3a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1V4.5Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>';
-  const folderSvgOpen =
-    '<svg viewBox="0 0 16 16" fill="none"><path d="M2 6.2h12l-1.1 6.1a1 1 0 0 1-1 .8H4.1a1 1 0 0 1-1-.8L2 6.2Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M2.4 6.2 3.3 3.8a1 1 0 0 1 .9-.6h3.1l1.1 1.1h4.2" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>';
-  const syncFolderIcon = (open) => {
-    folderIco.innerHTML = open ? folderSvgOpen : folderSvgClosed;
-  };
-  syncFolderIcon(isOpen);
-
-  const memberIco = document.createElement("span");
-  memberIco.className = "tm-vault-member";
-  memberIco.setAttribute("role", "img");
-  memberIco.setAttribute("aria-label", owned ? "Your vault" : "Shared vault");
-  memberIco.title = owned
-    ? "Your vault"
-    : role
-      ? `Shared vault · ${role}${ownerSlug ? ` · @${ownerSlug}` : ""}`
-      : "Shared vault";
-  memberIco.innerHTML = deskMembershipIconSvg(!owned);
 
   const titleEl = document.createElement("span");
   titleEl.className = "tm-vault-title";
   titleEl.textContent = title;
 
-  const metaEl = document.createElement("span");
-  metaEl.className = "tm-vault-meta";
   const ageEl = document.createElement("span");
   ageEl.className = "tm-vault-age";
   ageEl.textContent = age;
-  metaEl.appendChild(ageEl);
 
   const pinBtn = document.createElement("button");
   pinBtn.type = "button";
@@ -5334,17 +3925,13 @@ function createRailVaultNode(p, { showInPinned = false } = {}) {
   });
 
   row.appendChild(chev);
-  row.appendChild(folderIco);
-  row.appendChild(memberIco);
   row.appendChild(titleEl);
-  row.appendChild(metaEl);
+  row.appendChild(ageEl);
   row.appendChild(pinBtn);
-  if (!showInPinned && owned) row.appendChild(del);
+  if (!showInPinned) row.appendChild(del);
 
   const children = document.createElement("div");
   children.className = "tm-vault-children";
-  children.setAttribute("role", "group");
-  children.setAttribute("aria-label", `${title} vault contents`);
 
   const openVault = () => {
     // Paint selection immediately so the highlight sticks before Chronicle finishes opening.
@@ -5360,10 +3947,6 @@ function createRailVaultNode(p, { showInPinned = false } = {}) {
     const nowOpen = set.has(id);
     wrap.classList.toggle("is-open", nowOpen);
     chev.textContent = nowOpen ? "▾" : "▸";
-    chev.setAttribute("aria-label", nowOpen ? "Collapse vault folder" : "Expand vault folder");
-    chev.title = nowOpen ? "Hide vault contents" : "Show sheets and sealed items in this vault";
-    row.setAttribute("aria-expanded", nowOpen ? "true" : "false");
-    syncFolderIcon(nowOpen);
     if (nowOpen) {
       renderRailVaultChildren(children, id);
       void ensureRailVaultChildren(id).then(() => {
@@ -5372,11 +3955,7 @@ function createRailVaultNode(p, { showInPinned = false } = {}) {
     }
   };
 
-  row.addEventListener("click", (e) => {
-    // Chevron is its own control; row click opens the vault folder.
-    if (e.target === chev || chev.contains(/** @type {Node} */ (e.target))) return;
-    openVault();
-  });
+  row.addEventListener("click", () => openVault());
   row.addEventListener("dblclick", (e) => {
     e.preventDefault();
     toggleExpand();
@@ -5448,23 +4027,11 @@ function renderProjectList() {
     }
   }
 
-  const { owned, shared } = partitionDeskVaultMembership(state.projects);
-  if (shared.length > 0) {
-    appendRailSectionLabel(elProjectList, { shared: false });
-    if (owned.length === 0) {
-      const empty = document.createElement("p");
-      empty.className = "tm-empty tm-empty--rail";
-      empty.textContent = "No vaults here yet.";
-      elProjectList.appendChild(empty);
-    } else {
-      for (const p of owned) elProjectList.appendChild(createRailVaultNode(p));
-    }
-    appendRailSectionLabel(elProjectList, { shared: true });
-    for (const p of shared) elProjectList.appendChild(createRailVaultNode(p));
-  } else {
-    for (const p of owned) elProjectList.appendChild(createRailVaultNode(p));
+  for (const p of state.projects) {
+    elProjectList.appendChild(createRailVaultNode(p));
   }
   syncRailVaultActiveHighlight();
+  syncRailWorkspaceLabel();
   syncMenuDisabledStates();
   syncProjectsToolbar();
   applyAccountRailSearchFilter();
@@ -5478,22 +4045,6 @@ function applyAccountRailSearchFilter() {
       const name = row.dataset.filterName || "";
       const meta = row.dataset.filterMeta || "";
       row.classList.toggle("hidden", Boolean(q) && !name.includes(q) && !meta.includes(q));
-    });
-    root.querySelectorAll(".tm-label--rail-section").forEach((label) => {
-      let next = label.nextElementSibling;
-      let anyVisible = false;
-      while (next && !next.classList.contains("tm-label--rail-section")) {
-        if (next.classList.contains("tm-vault") && !next.classList.contains("hidden")) {
-          anyVisible = true;
-          break;
-        }
-        if (next.classList.contains("tm-empty") && !q) {
-          anyVisible = true;
-          break;
-        }
-        next = next.nextElementSibling;
-      }
-      label.classList.toggle("hidden", Boolean(q) && !anyVisible);
     });
   }
 }
@@ -5929,7 +4480,7 @@ function loadActiveTabToDom() {
 function syncCommitPanelTitle() {
   const tab = getActiveTab();
   const el = $("commitPanelTitle");
-  if (el && tab) el.textContent = tab.title || "New Seal";
+  if (el && tab) el.textContent = tab.title || "New commit";
 }
 
 function setCommitPanelOpen(open) {
@@ -5955,7 +4506,7 @@ function applyCommitDockSide() {
   if (main) main.classList.toggle("commit-dock-right", side === "right");
   const btn = $("btnDockCommitSide");
   if (btn) {
-    btn.title = side === "right" ? "Dock Seal panel on the left" : "Dock Seal panel on the right";
+    btn.title = side === "right" ? "Dock commit panel on the left" : "Dock commit panel on the right";
     btn.setAttribute("aria-label", btn.title);
   }
 }
@@ -5976,7 +4527,7 @@ function renderCommitTabs() {
     btn.setAttribute("role", "tab");
     btn.dataset.tabId = tab.id;
     const label = document.createElement("span");
-    label.textContent = tab.title || "New Seal";
+    label.textContent = tab.title || "New commit";
     label.style.overflow = "hidden";
     label.style.textOverflow = "ellipsis";
     btn.appendChild(label);
@@ -6432,12 +4983,11 @@ function updateCollabTitlebarChrome() {
     btnChat.title = `Side panel requires Desk ${COLLAB_MIN_VERSION}+ (you have ${v}).`;
   } else if (!collabOk) {
     btnInvite.title = "Invite collaborators: upgrade to a plan with collaboration seats";
-    btnChat.title = "Side panel: Chat / Critics / Vault";
+    btnChat.title = "Side panel: Chat / Crit / Vault";
   } else {
     btnInvite.title = "Invite collaborators to this vault";
-    btnChat.title = auxOpen ? "Close side panel" : "Open Chat, Critics, Vault panel";
+    btnChat.title = auxOpen ? "Close side panel" : "Open Chat, Crit, Vault panel";
   }
-  updateVaultTeamChatUnreadChrome();
 }
 
 function openVaultCollaboratorsInvite(projectId) {
@@ -6614,284 +5164,6 @@ function bindDeskInvitePopoverUi() {
 
 let vaultTeamChatProjectId = null;
 let vaultTeamChatPollTimer = null;
-/** @type {Set<string>} */
-let vaultTeamChatKnownIds = new Set();
-let vaultTeamChatUnread = 0;
-let vaultTeamChatBootstrapped = false;
-let deskTeamToastHideTimer = null;
-
-const LS_VAULT_CHAT_READ = "desk.vaultChat.read.v1";
-const VAULT_CHAT_INTENT_PROMPTS = {
-  form: "Form: ",
-  clearance: "Clearance: ",
-  material: "Material: ",
-  build: "Build: ",
-};
-
-function vaultChatReadKey(projectId) {
-  return `${LS_VAULT_CHAT_READ}:${String(projectId || "")}`;
-}
-
-function loadVaultChatReadCursor(projectId) {
-  try {
-    return String(localStorage.getItem(vaultChatReadKey(projectId)) || "").trim();
-  } catch {
-    return "";
-  }
-}
-
-function saveVaultChatReadCursor(projectId, messageId) {
-  const id = String(messageId || "").trim();
-  if (!projectId || !id) return;
-  try {
-    localStorage.setItem(vaultChatReadKey(projectId), id);
-  } catch {
-    /* ignore */
-  }
-}
-
-function isVaultChatViewingLive() {
-  return isDeskAuxOpen() && deskAuxTab === "chat";
-}
-
-function previewVaultChatBody(body) {
-  return String(body || "")
-    .split("\n")
-    .filter((line) => {
-      const t = line.trim();
-      if (!t) return false;
-      if (/^desk-chronicle:/i.test(t) || /^desk-seal:/i.test(t)) return false;
-      if (/^desk-chronicle-preview:/i.test(t)) return false;
-      if (/^🖼\s*Chronicle\b/i.test(t)) return false;
-      if (/^🔒\s*Sealed\b/i.test(t)) return false;
-      return true;
-    })
-    .join(" ")
-    .trim()
-    .slice(0, 140);
-}
-
-function isVaultChatSealBody(body) {
-  return /^🔒\s*Sealed\b/im.test(String(body || "")) || /^desk-seal:/im.test(String(body || ""));
-}
-
-function updateVaultTeamChatUnreadChrome() {
-  const n = Math.max(0, Number(vaultTeamChatUnread) || 0);
-  const tabBtn = document.querySelector('[data-desk-aux-tab="chat"]');
-  const badge = $("deskAuxChatUnread");
-  const tb = $("btnTitlebarTeamChat");
-  if (tabBtn) tabBtn.classList.toggle("has-unread", n > 0);
-  if (badge) {
-    badge.textContent = n > 99 ? "99+" : String(n);
-    badge.hidden = n <= 0;
-  }
-  if (!tb) return;
-  tb.classList.toggle("has-unread", n > 0);
-  if (n > 0) tb.setAttribute("data-unread", n > 99 ? "99+" : String(n));
-  else tb.removeAttribute("data-unread");
-  const base = String(tb.title || "")
-    .replace(/\s*·\s*\d+\+?\s*new team messages?/i, "")
-    .trim();
-  if (!base) return;
-  tb.title = n > 0 ? `${base} · ${n} new team message${n === 1 ? "" : "s"}` : base;
-}
-
-function markVaultTeamChatRead(messages) {
-  const list = Array.isArray(messages) ? messages : [];
-  vaultTeamChatUnread = 0;
-  for (const m of list) {
-    const id = String(m?.id || "").trim();
-    if (id) vaultTeamChatKnownIds.add(id);
-  }
-  const last = list.length ? list[list.length - 1] : null;
-  if (last?.id && vaultTeamChatProjectId) {
-    saveVaultChatReadCursor(vaultTeamChatProjectId, last.id);
-  }
-  updateVaultTeamChatUnreadChrome();
-}
-
-function hideDeskTeamToast() {
-  const toast = $("deskTeamToast");
-  if (toast) toast.hidden = true;
-  if (deskTeamToastHideTimer) {
-    clearTimeout(deskTeamToastHideTimer);
-    deskTeamToastHideTimer = null;
-  }
-}
-
-function showDeskTeamToast({ title, body, kind = "message", projectId }) {
-  const toast = $("deskTeamToast");
-  if (!toast) return;
-  const titleEl = $("deskTeamToastTitle");
-  const subEl = $("deskTeamToastSub");
-  const markEl = $("deskTeamToastMark");
-  if (titleEl) titleEl.textContent = title || "Team";
-  if (subEl) subEl.textContent = body || "";
-  if (markEl) {
-    markEl.textContent = kind === "seal" ? "🔒" : "💬";
-    markEl.classList.toggle("desk-team-toast__mark--seal", kind === "seal");
-  }
-  toast.dataset.projectId = String(projectId || vaultTeamChatProjectId || "");
-  toast.hidden = false;
-  if (deskTeamToastHideTimer) clearTimeout(deskTeamToastHideTimer);
-  deskTeamToastHideTimer = setTimeout(() => hideDeskTeamToast(), 9000);
-}
-
-function ingestVaultTeamChatMessages(messages, { render = true } = {}) {
-  const list = Array.isArray(messages) ? messages : [];
-  const pid = vaultTeamChatProjectId || centerStage.activeProjectId;
-  const me = String(state.userId || "");
-  const viewing = isVaultChatViewingLive();
-
-  if (!vaultTeamChatBootstrapped) {
-    vaultTeamChatBootstrapped = true;
-    const cursor = loadVaultChatReadCursor(pid);
-    if (!cursor) {
-      // First visit on this Desk: catch up quietly, then notify only on new activity.
-      for (const m of list) {
-        const id = String(m?.id || "").trim();
-        if (id) vaultTeamChatKnownIds.add(id);
-      }
-      const last = list.length ? list[list.length - 1] : null;
-      if (last?.id && pid) saveVaultChatReadCursor(pid, last.id);
-      vaultTeamChatUnread = 0;
-      updateVaultTeamChatUnreadChrome();
-      if (render && viewing) {
-        renderVaultTeamChatMessages(list);
-        markVaultTeamChatRead(list);
-      }
-      return list;
-    }
-    let afterCursor = false;
-    for (const m of list) {
-      const id = String(m?.id || "").trim();
-      if (!id) continue;
-      vaultTeamChatKnownIds.add(id);
-      if (id === cursor) {
-        afterCursor = true;
-        continue;
-      }
-      if (!afterCursor) continue;
-      if (me && String(m.author_id) === me) continue;
-      vaultTeamChatUnread += 1;
-    }
-    if (viewing) markVaultTeamChatRead(list);
-    else updateVaultTeamChatUnreadChrome();
-    if (render && viewing) renderVaultTeamChatMessages(list);
-    return list;
-  }
-
-  const incoming = [];
-  for (const m of list) {
-    const id = String(m?.id || "").trim();
-    if (!id || vaultTeamChatKnownIds.has(id)) continue;
-    vaultTeamChatKnownIds.add(id);
-    if (me && String(m.author_id) === me) continue;
-    incoming.push(m);
-  }
-
-  if (viewing) {
-    markVaultTeamChatRead(list);
-    if (render) renderVaultTeamChatMessages(list);
-    return list;
-  }
-
-  if (incoming.length) {
-    vaultTeamChatUnread += incoming.length;
-    updateVaultTeamChatUnreadChrome();
-    const latest = incoming[incoming.length - 1];
-    const author = String(latest.author_display_name || "Teammate");
-    const seal = isVaultChatSealBody(latest.body);
-    const preview = previewVaultChatBody(latest.body);
-    showDeskTeamToast({
-      title: seal ? `${author} sealed a tip` : `${author} on design`,
-      body: preview || (seal ? "Open Team to scrub to the sealed tip." : "New note on this vault."),
-      kind: seal ? "seal" : "message",
-      projectId: pid,
-    });
-  } else {
-    updateVaultTeamChatUnreadChrome();
-  }
-
-  if (render && viewing) renderVaultTeamChatMessages(list);
-  return list;
-}
-
-function ensureVaultTeamChatPolling(projectId) {
-  const pid = projectId || vaultTeamChatProjectId || centerStage.activeProjectId;
-  if (!pid || !state.token) return;
-  vaultTeamChatProjectId = pid;
-  if (vaultTeamChatPollTimer) clearInterval(vaultTeamChatPollTimer);
-  vaultTeamChatPollTimer = setInterval(() => {
-    const active = vaultTeamChatProjectId || centerStage.activeProjectId;
-    if (!active || !state.token) return;
-    void refreshVaultTeamChat(active, { silent: true });
-  }, 12000);
-}
-
-function stopVaultTeamChatPolling() {
-  if (vaultTeamChatPollTimer) {
-    clearInterval(vaultTeamChatPollTimer);
-    vaultTeamChatPollTimer = null;
-  }
-}
-
-function resetVaultTeamChatSession(projectId) {
-  vaultTeamChatProjectId = projectId || null;
-  vaultTeamChatKnownIds = new Set();
-  vaultTeamChatUnread = 0;
-  vaultTeamChatBootstrapped = false;
-  hideDeskTeamToast();
-  updateVaultTeamChatUnreadChrome();
-}
-
-function applyVaultChatIntent(intent) {
-  const prompt = VAULT_CHAT_INTENT_PROMPTS[intent];
-  const input = $("vaultTeamChatInput");
-  if (!prompt || !input) return;
-  const cur = String(input.value || "");
-  if (cur.startsWith(prompt)) {
-    input.focus?.();
-    return;
-  }
-  input.value = cur.trim() ? `${prompt}${cur}` : prompt;
-  input.focus?.();
-  try {
-    const len = input.value.length;
-    input.setSelectionRange(len, len);
-  } catch {
-    /* ignore */
-  }
-}
-
-async function postDesignActivityToTeamChat(projectId, body) {
-  const pid = projectId || centerStage.activeProjectId || state.projectId;
-  const text = String(body || "").trim();
-  if (!pid || !text || !state.token) return null;
-  try {
-    const json = await apiJson(`/api/projects/${pid}/chat`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ body: text }),
-    });
-    if (vaultTeamChatProjectId === pid || centerStage.activeProjectId === pid) {
-      void refreshVaultTeamChat(pid, { silent: true });
-    }
-    return json?.message || null;
-  } catch {
-    return null;
-  }
-}
-
-function formatSealActivityBody({ label, momentId, sheetKey }) {
-  const tip = String(label || "tip").trim() || "tip";
-  const mid = String(momentId || "").trim();
-  const sheet = String(sheetKey || "").trim();
-  const lines = [`🔒 Sealed · ${tip}`];
-  if (mid) lines.push(`desk-seal:${mid}`);
-  if (sheet) lines.push(sheet);
-  return lines.join("\n");
-}
 
 function setDeskAuxTab(tab) {
   const next = ["chat", "critics", "vault"].includes(tab) ? tab : "chat";
@@ -6924,14 +5196,16 @@ function setDeskAuxOpen(open, tab) {
   main?.classList.toggle("desk-aux-open", wantOpen);
   if (!wantOpen) {
     panel.classList.remove("desk-aux-panel--focused");
-    // Keep background poll so Vault / CAD work still hears team notes and Seals.
+    if (vaultTeamChatPollTimer) {
+      clearInterval(vaultTeamChatPollTimer);
+      vaultTeamChatPollTimer = null;
+    }
   } else {
     restoreDeskAuxWidth();
     if (tab) setDeskAuxTab(tab);
     else setDeskAuxTab(deskAuxTab || "chat");
   }
   updateCollabTitlebarChrome();
-  updateVaultTeamChatUnreadChrome();
 }
 
 function setVaultTeamChatOpen(open) {
@@ -7099,8 +5373,8 @@ function renderCritiqueDraft(target) {
         <p class="desk-critique-draft__label">${escapeHtml(draft.label || "Chronicle frame")}</p>
       </div>
     </div>
-                <textarea class="desk-critique-draft__note" id="deskCritiqueNote" placeholder="${
-      target === "critics" ? "Mark what to change on this tip…" : "Note form, fit, material, or build on this tip…"
+    <textarea class="desk-critique-draft__note" id="deskCritiqueNote" placeholder="${
+      target === "critics" ? "Note or mark up this step…" : "Comment on this Chronicle step…"
     }" rows="3"></textarea>
     ${
       target === "critics"
@@ -7123,7 +5397,7 @@ function renderCritiqueDraft(target) {
     const sketch = typeof exportSketch === "function" ? exportSketch() : null;
     if (target === "chat") {
       const input = $("vaultTeamChatInput");
-      const stamp = buildChronicleChatStamp(draft);
+      const stamp = `🖼 Chronicle ${draft.version}${draft.label ? ` · ${draft.label}` : ""}\ndesk-chronicle:${draft.stateId || draft.index}`;
       if (input) {
         const prior = String(input.value || "").trim();
         input.value = prior ? `${stamp}\n${note}\n${prior}` : note ? `${stamp}\n${note}` : stamp;
@@ -7247,20 +5521,20 @@ async function refreshDeskAuxCritics(projectId) {
       <h4 style="margin:16px 0 8px;font-size:12px;font-weight:600">Open reviews</h4>
       ${rows}
       <div class="desk-aux-pane__actions">
-        <button type="button" class="btn-secondary" id="deskAuxOpenCriticsHub">Open Critics Studio</button>
+        <button type="button" class="btn-secondary" id="deskAuxOpenCriticsHub">Open Crit</button>
       </div>`;
   } catch (e) {
     mount.innerHTML = `${pinsHtml}
       <p class="cp-hint">${escapeHtml(e instanceof Error ? e.message : "Failed to load reviews")}</p>
       <div class="desk-aux-pane__actions">
-        <button type="button" class="btn-secondary" id="deskAuxOpenCriticsHub">Open Critics Studio</button>
+        <button type="button" class="btn-secondary" id="deskAuxOpenCriticsHub">Open Crit</button>
       </div>`;
   }
   $("deskAuxOpenCriticsHub")?.addEventListener("click", () => {
     if (!pid) return;
     closeSheetWorkspace(pid);
     const ui = getProjectArtifactUi(pid);
-    ui.vaultHubTab = "pull_requests";
+    ui.vaultHubTab = "crit";
     ui.shellPage = "contents";
     renderProjectTab(pid);
   });
@@ -7326,8 +5600,8 @@ async function refreshDeskAuxVault(projectId) {
       </div>
       <nav class="desk-gh-repo__tabs" aria-label="Vault sections">
         <button type="button" class="desk-gh-repo__tab is-active" data-desk-gh-tab="chronicle">Chronicle</button>
-        <button type="button" class="desk-gh-repo__tab" data-desk-gh-tab="team">Team</button>
-        <button type="button" class="desk-gh-repo__tab" data-desk-gh-tab="critics">Critics</button>
+        <button type="button" class="desk-gh-repo__tab" data-desk-gh-tab="team">Vault Line</button>
+        <button type="button" class="desk-gh-repo__tab" data-desk-gh-tab="critics">Crit</button>
         <button type="button" class="desk-gh-repo__tab" data-desk-gh-tab="settings">Settings</button>
       </nav>
     </div>`;
@@ -7366,255 +5640,64 @@ function escapeChatHtml(s) {
     .replace(/"/g, "&quot;");
 }
 
-/** Stamp Chronicle tip into chat: label + jump ref + optional preview (image + link in one chip). */
-function buildChronicleChatStamp(draft) {
-  const ver = String(draft?.version || "").trim();
-  const label = String(draft?.label || "").trim();
-  const ref = String(draft?.stateId || (Number.isFinite(draft?.index) ? draft.index : "")).trim();
-  const head = `🖼 Chronicle ${ver || "tip"}${label ? ` · ${label}` : ""}`;
-  const lines = [head, `desk-chronicle:${ref || "0"}`];
-  const preview = String(draft?.previewUrl || "").trim();
-  if (preview) {
-    const okHttp = /^https?:\/\//i.test(preview);
-    const okBlob = /^blob:/i.test(preview);
-    const okData = /^data:image\//i.test(preview) && preview.length <= 2200;
-    if (okHttp || okBlob || okData) lines.push(`desk-chronicle-preview:${preview}`);
-  }
-  return lines.join("\n");
-}
-
-function resolveChronicleFrameFromChat(projectId, chronicleRef, chronicleLine) {
-  const st = projectId ? ensureSheetChronicleState(projectId) : null;
-  const frames = Array.isArray(st?.frames) ? st.frames : [];
-  let idx = -1;
-  const ref = String(chronicleRef || "").trim();
-  if (ref) {
-    idx = frames.findIndex((f) => String(f?.stateId || "") === ref);
-    if (idx < 0 && /^\d+$/.test(ref)) {
-      const n = Number(ref);
-      if (Number.isFinite(n) && n >= 0 && n < frames.length) idx = n;
-    }
-  }
-  if (idx < 0 && chronicleLine) {
-    const m = /\bv0*(\d+)\b/i.exec(String(chronicleLine));
-    if (m) {
-      const n = Number(m[1]) - 1;
-      if (Number.isFinite(n) && n >= 0 && n < frames.length) idx = n;
-    }
-  }
-  const frame = idx >= 0 && idx < frames.length ? frames[idx] : null;
-  return { frame, idx, frames };
-}
-
 function formatVaultChatBodyHtml(body, projectId) {
   const text = String(body || "");
   const lines = text.split("\n");
   let chronicleLine = "";
-  let chronicleRef = "";
-  let chroniclePreview = "";
-  let sealLine = "";
-  let sealRef = "";
+  let ref = "";
+  let pinupTitle = "";
+  let pinupId = "";
   const rest = [];
   for (const line of lines) {
     if (!chronicleLine && /^🖼\s*Chronicle\b/i.test(line)) {
       chronicleLine = line.replace(/^🖼\s*/, "").trim();
       continue;
     }
-    if (!chronicleRef && /^desk-chronicle:/i.test(line)) {
-      chronicleRef = line.replace(/^desk-chronicle:/i, "").trim();
+    if (!ref && /^desk-chronicle:/i.test(line)) {
+      ref = line.replace(/^desk-chronicle:/i, "").trim();
       continue;
     }
-    if (!chroniclePreview && /^desk-chronicle-preview:/i.test(line)) {
-      chroniclePreview = line.replace(/^desk-chronicle-preview:/i, "").trim();
+    if (!pinupTitle && /^📌\s*Pinup\b/i.test(line)) {
+      pinupTitle = line.replace(/^📌\s*Pinup\s*/i, "").trim();
       continue;
     }
-    if (!sealLine && /^🔒\s*Sealed\b/i.test(line)) {
-      sealLine = line.replace(/^🔒\s*/, "").trim();
-      continue;
-    }
-    if (!sealRef && /^desk-seal:/i.test(line)) {
-      sealRef = line.replace(/^desk-seal:/i, "").trim();
+    if (!pinupId && /^line-pinup:/i.test(line)) {
+      pinupId = line.replace(/^line-pinup:/i, "").trim();
       continue;
     }
     rest.push(line);
   }
-  const st = projectId ? ensureSheetChronicleState(projectId) : null;
-  const frames = Array.isArray(st?.frames) ? st.frames : [];
   let chip = "";
-  if (sealLine || sealRef) {
-    let idx = -1;
-    if (sealRef) {
-      idx = frames.findIndex((f) => gosMomentIdFromFrame(f) === sealRef);
-      if (idx < 0) {
-        idx = frames.findIndex((f) => String(f?.stateId || "") === sealRef || String(f?.stateId || "") === `gos:${sealRef}`);
-      }
-    }
-    chip = `<button type="button" class="vault-team-chat-msg__seal" data-desk-chat-seal-ref="${escapeChatHtml(
-      sealRef
-    )}" data-desk-chat-chronicle-index="${Number.isFinite(idx) && idx >= 0 ? idx : ""}">
-      <span class="vault-team-chat-msg__seal-mark" aria-hidden="true">🔒</span>
-      <span class="vault-team-chat-msg__seal-label">${escapeChatHtml(sealLine || `Sealed ${sealRef}`)}</span>
+  if (pinupId) {
+    chip = `<button type="button" class="vault-team-chat-msg__chronicle" data-desk-chat-pinup="${escapeChatHtml(
+      pinupId
+    )}">
+      <span class="vault-team-chat-msg__chronicle-label">${escapeChatHtml(
+        pinupTitle ? `Pinup · ${pinupTitle}` : "Open Thread Line"
+      )}</span>
     </button>`;
-  } else if (chronicleLine || chronicleRef) {
-    const resolved = resolveChronicleFrameFromChat(projectId, chronicleRef, chronicleLine);
-    const frame = resolved.frame;
-    const idx = resolved.idx;
-    const previewSrc = chroniclePreview || String(frame?.previewUrl || "").trim();
-    const idxAttr = Number.isFinite(idx) && idx >= 0 ? String(idx) : "";
-    const labelText = chronicleLine || `Chronicle ${chronicleRef}`;
-    const thumbInner = previewSrc
-      ? `<img class="vault-team-chat-msg__chronicle-thumb" src="${escapeChatHtml(previewSrc)}" alt="" />`
-      : `<span class="vault-team-chat-msg__chronicle-thumb vault-team-chat-msg__chronicle-thumb--empty" aria-hidden="true"></span>`;
-    chip = `<div class="vault-team-chat-msg__chronicle">
-      <button type="button" class="vault-team-chat-msg__chronicle-thumb-btn" data-desk-chat-chronicle-lightbox="1" data-desk-chat-chronicle-index="${idxAttr}" data-desk-chat-chronicle-preview="${escapeChatHtml(
-      previewSrc
-    )}" data-desk-chat-chronicle-label="${escapeChatHtml(labelText)}" title="Expand preview">
-        ${thumbInner}
-      </button>
-      <button type="button" class="vault-team-chat-msg__chronicle-open" data-desk-chat-chronicle-index="${idxAttr}" title="Open this Chronicle tip">
-        <span class="vault-team-chat-msg__chronicle-copy">
-          <span class="vault-team-chat-msg__chronicle-label">${escapeChatHtml(labelText)}</span>
-          <span class="vault-team-chat-msg__chronicle-jump">Open tip</span>
-        </span>
-      </button>
-    </div>`;
+  } else if (chronicleLine || ref) {
+    const st = projectId ? ensureSheetChronicleState(projectId) : null;
+    const frames = Array.isArray(st?.frames) ? st.frames : [];
+    let frame = null;
+    let idx = -1;
+    if (ref) {
+      idx = frames.findIndex((f) => String(f?.stateId || "") === ref);
+      if (idx < 0 && /^\d+$/.test(ref)) idx = Number(ref);
+      frame = idx >= 0 ? frames[idx] : null;
+    }
+    const thumb = frame?.previewUrl
+      ? `<img class="vault-team-chat-msg__chronicle-thumb" src="${escapeChatHtml(frame.previewUrl)}" alt="" />`
+      : "";
+    chip = `<button type="button" class="vault-team-chat-msg__chronicle" data-desk-chat-chronicle-index="${
+      Number.isFinite(idx) && idx >= 0 ? idx : ""
+    }">
+      ${thumb}
+      <span class="vault-team-chat-msg__chronicle-label">${escapeChatHtml(chronicleLine || `Chronicle ${ref}`)}</span>
+    </button>`;
   }
   const bodyHtml = escapeChatHtml(rest.join("\n").trim());
   return `${chip}${bodyHtml ? `<div class="vault-team-chat-msg__body">${bodyHtml}</div>` : ""}`;
-}
-
-function jumpVaultChatToChronicleIndex(projectId, idx) {
-  if (!projectId || !Number.isFinite(idx) || idx < 0) return;
-  void openVaultSheetSurface(projectId);
-  setTimeout(() => setSheetChronicleIndex(projectId, idx), 80);
-}
-
-/** Team chat Chronicle preview lightbox (expand in place; Open Exact uses Land path). */
-let vaultTeamChatLightboxState = null;
-
-function closeVaultTeamChatLightbox() {
-  vaultTeamChatLightboxState = null;
-  const root = $("vaultTeamChatLightbox");
-  if (root) root.hidden = true;
-  const img = $("vaultTeamChatLightboxImg");
-  if (img) {
-    img.hidden = true;
-    img.removeAttribute("src");
-  }
-  const empty = $("vaultTeamChatLightboxEmpty");
-  if (empty) empty.hidden = true;
-}
-
-function openVaultTeamChatLightbox({ projectId, idx, previewUrl, label }) {
-  const root = $("vaultTeamChatLightbox");
-  if (!root) return;
-  const pid = projectId || vaultTeamChatProjectId || centerStage.activeProjectId;
-  let frame = null;
-  let resolvedIdx = Number.isFinite(idx) ? idx : -1;
-  if (pid && resolvedIdx >= 0) {
-    const st = ensureSheetChronicleState(pid);
-    const frames = Array.isArray(st?.frames) ? st.frames : [];
-    frame = frames[resolvedIdx] || null;
-  }
-  const preview = String(previewUrl || frame?.previewUrl || "").trim();
-  const title = String(label || frame?.label || "Chronicle tip").trim() || "Chronicle tip";
-  vaultTeamChatLightboxState = { projectId: pid || null, idx: resolvedIdx, frame, previewUrl: preview };
-  const titleEl = $("vaultTeamChatLightboxTitle");
-  if (titleEl) titleEl.textContent = title;
-  const img = $("vaultTeamChatLightboxImg");
-  const empty = $("vaultTeamChatLightboxEmpty");
-  if (preview && img) {
-    img.src = preview;
-    img.alt = title;
-    img.hidden = false;
-    if (empty) empty.hidden = true;
-  } else {
-    if (img) {
-      img.hidden = true;
-      img.removeAttribute("src");
-    }
-    if (empty) empty.hidden = false;
-  }
-  const openExact = $("vaultTeamChatLightboxOpenExact");
-  const download = $("vaultTeamChatLightboxDownload");
-  const openTip = $("vaultTeamChatLightboxOpenTip");
-  if (openExact) openExact.disabled = !frame;
-  if (download) download.disabled = !frame;
-  if (openTip) openTip.disabled = !(pid && Number.isFinite(resolvedIdx) && resolvedIdx >= 0);
-  root.hidden = false;
-}
-
-function bindVaultTeamChatLightboxUi() {
-  const root = $("vaultTeamChatLightbox");
-  if (!root || root.dataset.bound === "1") return;
-  root.dataset.bound = "1";
-  const close = () => closeVaultTeamChatLightbox();
-  $("vaultTeamChatLightboxBackdrop")?.addEventListener("click", close);
-  $("vaultTeamChatLightboxClose")?.addEventListener("click", close);
-  document.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape") return;
-    if (root.hidden) return;
-    e.preventDefault();
-    close();
-  });
-  $("vaultTeamChatLightboxOpenTip")?.addEventListener("click", () => {
-    const st = vaultTeamChatLightboxState;
-    if (!st?.projectId || !Number.isFinite(st.idx) || st.idx < 0) return;
-    close();
-    jumpVaultChatToChronicleIndex(st.projectId, st.idx);
-  });
-  $("vaultTeamChatLightboxOpenExact")?.addEventListener("click", () => {
-    const st = vaultTeamChatLightboxState;
-    if (!st?.frame) return;
-    void handleChronicleOpenExactCad(st.frame, { openAfter: true });
-  });
-  $("vaultTeamChatLightboxDownload")?.addEventListener("click", () => {
-    const st = vaultTeamChatLightboxState;
-    if (!st?.frame) return;
-    void handleChronicleOpenExactCad(st.frame, { openAfter: false });
-  });
-}
-
-function bindVaultChatDesignJump(mount, projectId) {
-  if (!mount) return;
-  mount.querySelectorAll("[data-desk-chat-chronicle-lightbox]").forEach((btn) => {
-    btn.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const pid = projectId || vaultTeamChatProjectId || centerStage.activeProjectId;
-      const idxRaw = btn.getAttribute("data-desk-chat-chronicle-index");
-      const idx = idxRaw === "" || idxRaw == null ? NaN : Number(idxRaw);
-      openVaultTeamChatLightbox({
-        projectId: pid,
-        idx,
-        previewUrl: btn.getAttribute("data-desk-chat-chronicle-preview") || "",
-        label: btn.getAttribute("data-desk-chat-chronicle-label") || "",
-      });
-    });
-  });
-  mount.querySelectorAll(".vault-team-chat-msg__chronicle-open[data-desk-chat-chronicle-index]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const idx = Number(btn.getAttribute("data-desk-chat-chronicle-index"));
-      const pid = projectId || vaultTeamChatProjectId || centerStage.activeProjectId;
-      if (!pid || !Number.isFinite(idx) || idx < 0) return;
-      jumpVaultChatToChronicleIndex(pid, idx);
-    });
-  });
-  mount.querySelectorAll("[data-desk-chat-seal-ref]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const pid = projectId || vaultTeamChatProjectId || centerStage.activeProjectId;
-      if (!pid) return;
-      let idx = Number(btn.getAttribute("data-desk-chat-chronicle-index"));
-      if (!Number.isFinite(idx) || idx < 0) {
-        const ref = String(btn.getAttribute("data-desk-chat-seal-ref") || "").trim();
-        const st = ensureSheetChronicleState(pid);
-        const frames = Array.isArray(st?.frames) ? st.frames : [];
-        idx = frames.findIndex((f) => gosMomentIdFromFrame(f) === ref);
-      }
-      if (Number.isFinite(idx) && idx >= 0) jumpVaultChatToChronicleIndex(pid, idx);
-      else void openVaultSheetSurface(pid);
-    });
-  });
 }
 
 function renderVaultTeamChatMessages(messages) {
@@ -7623,7 +5706,7 @@ function renderVaultTeamChatMessages(messages) {
   const list = Array.isArray(messages) ? messages : [];
   if (!list.length) {
     mount.innerHTML =
-      '<p class="vault-team-chat-empty">No design notes yet. Drop a Chronicle tip, Seal a milestone, or ask about form, clearance, material, or build.</p>';
+      '<p class="vault-team-chat-empty">No messages yet. Drop a Chronicle frame here or say hello.</p>';
     return;
   }
   const me = String(state.userId || "");
@@ -7633,39 +5716,48 @@ function renderVaultTeamChatMessages(messages) {
       const mine = me && String(m.author_id) === me;
       const name = escapeChatHtml(m.author_display_name || "Member");
       const when = m.created_at ? new Date(m.created_at).toLocaleString() : "";
-      const activity = isVaultChatSealBody(m.body);
-      return `<div class="vault-team-chat-msg${mine ? " vault-team-chat-msg--mine" : ""}${
-        activity ? " vault-team-chat-msg--activity" : ""
-      }">
-        <div class="vault-team-chat-msg__meta">${name}${when ? ` · ${escapeChatHtml(when)}` : ""}${
-        activity ? " · Seal" : ""
-      }</div>
+      return `<div class="vault-team-chat-msg${mine ? " vault-team-chat-msg--mine" : ""}">
+        <div class="vault-team-chat-msg__meta">${name}${when ? ` · ${escapeChatHtml(when)}` : ""}</div>
         ${formatVaultChatBodyHtml(m.body, pid)}
       </div>`;
     })
     .join("");
-  bindVaultChatDesignJump(mount, pid);
+  mount.querySelectorAll("[data-desk-chat-chronicle-index]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.getAttribute("data-desk-chat-chronicle-index"));
+      const projectId = vaultTeamChatProjectId || centerStage.activeProjectId;
+      if (!projectId || !Number.isFinite(idx)) return;
+      void openVaultSheetSurface(projectId);
+      setTimeout(() => setSheetChronicleIndex(projectId, idx), 80);
+    });
+  });
+  mount.querySelectorAll("[data-desk-chat-pinup]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const pinupId = btn.getAttribute("data-desk-chat-pinup");
+      const projectId = vaultTeamChatProjectId || centerStage.activeProjectId;
+      if (!projectId || !pinupId) return;
+      const ui = getProjectArtifactUi(projectId);
+      ui.vaultHubTab = "pinups";
+      ui.shellPage = "contents";
+      renderProjectTab(projectId);
+      setTimeout(() => {
+        void loadPullRequestDetail(projectId, pinupId).catch(() => null);
+      }, 120);
+    });
+  });
   mount.scrollTop = mount.scrollHeight;
 }
 
-async function refreshVaultTeamChat(projectId, options = {}) {
+async function refreshVaultTeamChat(projectId) {
   const pid = projectId || vaultTeamChatProjectId;
-  const silent = Boolean(options.silent);
   if (!pid || !state.token) return;
   try {
     const json = await apiJson(`/api/projects/${pid}/chat`, { method: "GET" });
-    const messages = json?.messages || [];
-    ingestVaultTeamChatMessages(messages, { render: isVaultChatViewingLive() });
-    if (!silent && isVaultChatViewingLive()) {
-      /* render already handled when viewing */
-    } else if (!silent && !isVaultChatViewingLive()) {
-      /* keep current pane; toast/badge only */
-    }
+    renderVaultTeamChatMessages(json?.messages || []);
   } catch (e) {
-    if (silent) return;
     const msg = e?.message || String(e);
     const mount = $("vaultTeamChatMessages");
-    if (mount && isVaultChatViewingLive()) {
+    if (mount) {
       mount.innerHTML = `<p class="vault-team-chat-empty">${escapeChatHtml(msg)}</p>`;
     }
   }
@@ -7674,24 +5766,23 @@ async function refreshVaultTeamChat(projectId, options = {}) {
 async function openVaultTeamChat(projectId) {
   const pid = projectId || centerStage.activeProjectId;
   if (!pid) {
-    window.alert("Open a vault first to use team chat.");
+    window.alert("Open a vault first to use Vault Line.");
     return;
-  }
-  if (vaultTeamChatProjectId && vaultTeamChatProjectId !== pid) {
-    resetVaultTeamChatSession(pid);
-  } else {
-    vaultTeamChatProjectId = pid;
   }
   const p = (state.projects || []).find((x) => x.id === pid);
   const title = p?.title || "Vault";
   const sub = $("vaultTeamChatSub");
   const heading = $("vaultTeamChatTitle");
-  if (heading) heading.textContent = "Team";
-  if (sub) sub.textContent = `${title} · point at Chronicle or Seal, then talk the work`;
+  if (heading) heading.textContent = "Vault Line";
+  if (sub) sub.textContent = `${title} · private Line for this vault`;
+  vaultTeamChatProjectId = pid;
   setDeskAuxOpen(true, "chat");
-  hideDeskTeamToast();
   await refreshVaultTeamChat(pid);
-  ensureVaultTeamChatPolling(pid);
+  if (vaultTeamChatPollTimer) clearInterval(vaultTeamChatPollTimer);
+  vaultTeamChatPollTimer = setInterval(() => {
+    if (!isDeskAuxOpen() || deskAuxTab !== "chat") return;
+    void refreshVaultTeamChat(pid);
+  }, 12000);
   $("vaultTeamChatInput")?.focus?.();
 }
 
@@ -7705,17 +5796,11 @@ async function openDeskAuxPanel(tab = "chat", projectId) {
     await openVaultTeamChat(pid);
     return;
   }
-  if (vaultTeamChatProjectId && vaultTeamChatProjectId !== pid) {
-    resetVaultTeamChatSession(pid);
-  } else {
-    vaultTeamChatProjectId = pid;
-  }
+  vaultTeamChatProjectId = pid;
   const p = (state.projects || []).find((x) => x.id === pid);
   const sub = $("vaultTeamChatSub");
   if (sub) sub.textContent = p?.title || "Vault";
   setDeskAuxOpen(true, tab);
-  ensureVaultTeamChatPolling(pid);
-  void refreshVaultTeamChat(pid, { silent: true });
 }
 
 async function handleTitlebarInvite() {
@@ -7803,7 +5888,6 @@ async function handleTitlebarTeamChat() {
 }
 
 function bindVaultTeamChatUi() {
-  bindVaultTeamChatLightboxUi();
   bindDeskChronicleDropZones();
   $("btnDeskAuxClose")?.addEventListener("click", () => setDeskAuxOpen(false));
   $("deskAuxPanel")?.addEventListener("click", (e) => {
@@ -7811,37 +5895,17 @@ function bindVaultTeamChatUi() {
     if (!tabBtn) return;
     const tab = String(tabBtn.getAttribute("data-desk-aux-tab") || "chat");
     setDeskAuxTab(tab);
-    const pid = vaultTeamChatProjectId || centerStage.activeProjectId;
-    if (pid) ensureVaultTeamChatPolling(pid);
     if (tab === "chat") {
+      const pid = vaultTeamChatProjectId || centerStage.activeProjectId;
       if (pid) {
-        hideDeskTeamToast();
-        void refreshVaultTeamChat(pid);
+        if (vaultTeamChatPollTimer) clearInterval(vaultTeamChatPollTimer);
+        vaultTeamChatPollTimer = setInterval(() => {
+          if (!isDeskAuxOpen() || deskAuxTab !== "chat") return;
+          void refreshVaultTeamChat(pid);
+        }, 12000);
         $("vaultTeamChatInput")?.focus?.();
       }
     }
-  });
-  $("vaultTeamChatIntents")?.addEventListener("click", (e) => {
-    const btn = e.target?.closest?.("[data-chat-intent]");
-    if (!btn) return;
-    applyVaultChatIntent(String(btn.getAttribute("data-chat-intent") || ""));
-  });
-  $("deskTeamToast")?.addEventListener("click", (e) => {
-    if (e.target?.closest?.("#deskTeamToastClose")) {
-      e.stopPropagation();
-      hideDeskTeamToast();
-      return;
-    }
-    const pid =
-      String($("deskTeamToast")?.dataset?.projectId || "") ||
-      vaultTeamChatProjectId ||
-      centerStage.activeProjectId;
-    hideDeskTeamToast();
-    if (pid) void openVaultTeamChat(pid);
-  });
-  $("deskTeamToastClose")?.addEventListener("click", (e) => {
-    e.stopPropagation();
-    hideDeskTeamToast();
   });
   $("vaultTeamChatForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
@@ -8102,19 +6166,12 @@ function getVaultCollaborationDesktop(projectId) {
   const proj = state.projects.find((p) => p.id === projectId) || null;
   const ownerId = proj?.owner_id != null ? String(proj.owner_id).trim() : null;
   const viewerId = state.userId != null ? String(state.userId).trim() : null;
-  const membership = String(proj?.membership_role || "").trim();
   if (!viewerId || !ownerId) {
-    return {
-      role: membership || "unknown",
-      ownerId,
-      viewerId,
-      isCollaborator: Boolean(membership && membership !== "owner"),
-      isOwner: membership === "owner" || false,
-    };
+    return { role: "unknown", ownerId, viewerId, isCollaborator: false, isOwner: false };
   }
-  const isOwner = membership ? membership === "owner" : viewerId === ownerId;
+  const isOwner = viewerId === ownerId;
   return {
-    role: membership || (isOwner ? "owner" : "collaborator"),
+    role: isOwner ? "owner" : "collaborator",
     ownerId,
     viewerId,
     isCollaborator: !isOwner,
@@ -8253,6 +6310,13 @@ async function ensureGosBindInFolder(projectId, folderPath) {
     }
   } catch {
     existing = null;
+  }
+  const existingId = existing && existing.vault_id ? String(existing.vault_id).trim() : "";
+  if (existingId && existingId !== String(projectId)) {
+    if (typeof window.alert === "function") {
+      window.alert("This folder already belongs to another vault. Pick a different folder.");
+    }
+    return;
   }
   const cfg = {
     schema_version: 2,
@@ -8441,15 +6505,13 @@ function getProjectArtifactUi(projectId) {
       /** OOO working branch; persisted in .ooo/config.json as vault.working_branch when bound. */
       workingBranch: "main",
       /** Vault hub tab (Code = vault contents). */
-      vaultHubTab: "code",
+      vaultHubTab: "overview",
       /** Settings pane: general | collaborators | branches */
       settingsPane: "general",
       /** Cursor-like sheet workspace (chronicle + right rail). */
       sheetSurface: false,
       activeSheetPath: null,
       activeSheetName: null,
-      /** Sealed folder scope for vault-level Chronicle (sheet worlds under this folder). */
-      activeFolderPath: null,
       sheetRailTab: "changes",
     };
   }
@@ -8460,12 +6522,11 @@ function getProjectArtifactUi(projectId) {
   if (u.readmeEditorRelPath === undefined) u.readmeEditorRelPath = "README.md";
   if (u.readmeEditorBaseline === undefined) u.readmeEditorBaseline = "";
   if (u.workingBranch === undefined) u.workingBranch = "main";
-  if (u.vaultHubTab === undefined) u.vaultHubTab = "code";
+  if (u.vaultHubTab === undefined) u.vaultHubTab = "overview";
   if (u.settingsPane === undefined) u.settingsPane = "general";
   if (u.sheetSurface === undefined) u.sheetSurface = false;
   if (u.activeSheetPath === undefined) u.activeSheetPath = null;
   if (u.activeSheetName === undefined) u.activeSheetName = null;
-  if (u.activeFolderPath === undefined) u.activeFolderPath = null;
   if (u.sheetRailTab === undefined) u.sheetRailTab = "changes";
   return u;
 }
@@ -8698,16 +6759,6 @@ function renderSheetChronicleMachine(projectId) {
   if (!st) return;
   const p = state.projects.find((x) => x.id === pid);
   const vaultTitle = p?.title || "Vault";
-  const ui = getProjectArtifactUi(pid);
-  const sel = getRailVaultSelection(pid);
-  const scopeLabel =
-    sel.kind === "sheet" ? "Sheet" : sel.kind === "folder" ? "Folder" : "Vault";
-  const scopeTitle =
-    sel.kind === "sheet"
-      ? String(ui.activeSheetName || railPathBasename(sel.path) || vaultTitle)
-      : sel.kind === "folder"
-        ? String(ui.activeSheetName || railPathBasename(sel.path) || "Folder")
-        : vaultTitle;
   const frames = Array.isArray(st.frames) ? st.frames : [];
   const count = frames.length;
   const index = Math.max(0, Math.min(count ? count - 1 : 0, st.index || 0));
@@ -8721,7 +6772,7 @@ function renderSheetChronicleMachine(projectId) {
 
   const machineShell = (inner) => `
     <div class="desk-tm">
-      <div class="desk-tm-machine" aria-label="Chronicle for ${escapeHtml(scopeTitle)}">
+      <div class="desk-tm-machine" aria-label="Chronicle for ${escapeHtml(vaultTitle)}">
         ${inner}
       </div>
     </div>`;
@@ -8729,8 +6780,8 @@ function renderSheetChronicleMachine(projectId) {
   const bezelHtml = (ver, total, showNow) => `
     <div class="desk-tm-machine__bezel">
       <div class="desk-tm-machine__bezel-left">
-        <span class="desk-tm-machine__bezel-label">${escapeHtml(scopeLabel)}</span>
-        <span class="desk-tm-machine__bezel-vault">${escapeHtml(scopeTitle)}</span>
+        <span class="desk-tm-machine__bezel-label">Vault</span>
+        <span class="desk-tm-machine__bezel-vault">${escapeHtml(vaultTitle)}</span>
       </div>
       <div class="desk-tm-machine__bezel-right">
         <span class="desk-tm-machine__bezel-ver">${escapeHtml(ver)}</span>
@@ -8740,36 +6791,6 @@ function renderSheetChronicleMachine(projectId) {
       </div>
     </div>`;
 
-  const chronicleActionsHtml = (activeFrame) => {
-    // Always show Download / Open in CAD (same click-time tip-cad gate as web).
-    // Hiding them when canDownload was stale made Desk look broken after Seal.
-    const fileHint = escapeHtml(
-      ensureDeskCadFilename(
-        activeFrame?.downloadFilename || activeFrame?.filename || "tip.3dm",
-      ),
-    );
-    const openCad = activeFrame
-      ? `<button type="button" class="desk-tm__action desk-tm__action--primary" data-desk-tm-open-cad="1" title="Save ${fileHint} into the linked folder (or Downloads) and open it in CAD">
-            <span class="desk-tm__action-label">${escapeHtml(chronicleOpenInCadLabel(activeFrame))}</span>
-          </button>`
-      : "";
-    const downloadExact = activeFrame
-      ? `<button type="button" class="desk-tm__action" data-desk-tm-download-cad="1" title="Save ${fileHint} into the linked folder or Downloads/ESI Chronicle">
-            <span class="desk-tm__action-label">Download exact</span>
-          </button>`
-      : "";
-    const openWeb = `<button type="button" class="desk-tm__action" data-desk-tm-open-studio="${escapeHtml(
-      pid
-    )}" title="Open this Chronicle on the web">
-            <span class="desk-tm__action-label">Open on web</span>
-          </button>`;
-    return `<div class="desk-tm__footer">
-      <div class="desk-tm__actions" role="group" aria-label="Chronicle actions">
-        ${openCad}${downloadExact}${openWeb}
-      </div>
-      <p id="sheetChronicleCadStatus" class="desk-tm__cad-status" aria-live="polite"></p>
-    </div>`;
-  };
   if (!count || !frame) {
     mount.innerHTML = machineShell(`
       ${bezelHtml("·", "·", false)}
@@ -8778,7 +6799,9 @@ function renderSheetChronicleMachine(projectId) {
           <p class="desk-tm-machine__empty-copy">No Chronicle states yet. GOS Seal a model (attach an image for context), or sync History from Rhino with OooConnect.</p>
         </div>
       </div>
-      ${chronicleActionsHtml(null)}`);
+      <div class="desk-tm__footer">
+        <button type="button" class="desk-tm__link" data-desk-tm-open-studio="${escapeHtml(pid)}">Open on web</button>
+      </div>`);
     return;
   }
 
@@ -8860,7 +6883,23 @@ function renderSheetChronicleMachine(projectId) {
         <div class="desk-tm-scrub__thumb" style="left:${progress * 100}%" aria-hidden="true"></div>
       </div>
     </div>
-    ${chronicleActionsHtml(frame)}`);
+    <div class="desk-tm__footer">
+      ${
+        chronicleFrameCanDownload(frame)
+          ? `<button type="button" class="desk-tm__link desk-tm__link--pull" data-desk-tm-open-cad="1" title="Save the exact host file into the linked folder and open it in CAD">${escapeHtml(
+              chronicleOpenInCadLabel(frame)
+            )}</button>
+          <button type="button" class="desk-tm__link" data-desk-tm-download-cad="1" title="Save the exact host file (${escapeHtml(
+            String(frame.downloadFilename || frame.filename || "CAD")
+          )}) into the linked folder">Download exact</button>`
+          : frame.canOpenInCad
+            ? `<button type="button" class="desk-tm__link" data-desk-tm-open-cad="1" title="Land / Open Exact in the CAD host for this History step">${escapeHtml(
+                chronicleOpenInCadLabel(frame)
+              )}</button>`
+            : ""
+      }
+      <button type="button" class="desk-tm__link" data-desk-tm-open-studio="${escapeHtml(pid)}">Open on web</button>
+    </div>`);
 
   const strip = mount.querySelector(".desk-tm-machine__filmstrip");
   const activeFrame = strip?.querySelector(".desk-tm-machine__frame.is-active");
@@ -8892,33 +6931,20 @@ function setSheetComposerDock(active) {
   if (!on) relocateCommitChromeForSheet(false);
 }
 
-function openSheetWorkspace(projectId, sheet, options = {}) {
+function openSheetWorkspace(projectId, sheet) {
   const pid = projectId || centerStage.activeProjectId;
   if (!pid) return;
   const path = String(sheet?.path || "").trim();
   const name = String(sheet?.name || path.split("/").pop() || "Chronicle").trim();
-  const folderPath = String(options?.folderPath || "").trim();
-  const scope = String(options?.scope || "").trim(); // vault | folder | sheet
   const ui = getProjectArtifactUi(pid);
   ui.preferSetup = false;
   ui.shellPage = "contents";
   ui.sheetSurface = true;
-  if (scope === "vault") {
-    ui.activeSheetPath = null;
-    ui.activeSheetName = name || "Chronicle";
-    ui.activeFolderPath = null;
-  } else if (scope === "folder" || (folderPath && !path)) {
-    ui.activeSheetPath = null;
-    ui.activeSheetName = name || folderPath || "Folder";
-    ui.activeFolderPath = folderPath || path || null;
-  } else {
-    ui.activeSheetPath = path || null;
-    ui.activeSheetName = name || "Chronicle";
-    ui.activeFolderPath = null;
-  }
+  ui.activeSheetPath = path || null;
+  ui.activeSheetName = name || "Chronicle";
   ui.sheetRailTab = ui.sheetRailTab || "changes";
-  ui.vaultHubTab = "code";
-  if (path && scope !== "vault" && scope !== "folder") {
+  ui.vaultHubTab = "chronicle";
+  if (path) {
     vaultSelectionByProjectId[pid] = path;
     rememberSheetOpenTab(pid, { path, name });
   }
@@ -8955,13 +6981,12 @@ function openSheetWorkspace(projectId, sheet, options = {}) {
     void refreshSheetChronicle(pid);
     void renderSheetRailPanel(pid);
     renderCenterStageTabs();
-    syncRailVaultActiveHighlight(pid);
     $("composerBody")?.focus?.();
     syncComposerTextareaHeight?.();
   });
 }
 
-/** Open vault-level Chronicle (all sheet worlds). Does not auto-pick a sheet. */
+/** Open Cursor-like sheet workspace for a vault (default to first sealed sheet when available). */
 async function openVaultSheetSurface(projectId, sheetHint) {
   const pid = String(projectId || "").trim();
   if (!pid) return;
@@ -8970,27 +6995,26 @@ async function openVaultSheetSurface(projectId, sheetHint) {
   const p = state.projects.find((x) => x.id === pid);
   const fallbackTitle = String(p?.title || sheet?.name || "Vault").trim() || "Vault";
 
+  // Activate Chronicle immediately so Home cannot linger while sheet list loads.
   if (!hintPath) {
-    // Vault row: Chronicle of every sheet world in this vault.
-    openSheetWorkspace(pid, { name: fallbackTitle, path: "", age: "" }, { scope: "vault" });
-    void ensureRailVaultChildren(pid).catch(() => null);
+    sheetOpenBootstraps.add(pid);
+    openSheetWorkspace(pid, sheet || { name: fallbackTitle, path: "", age: "" });
+    try {
+      await ensureRailVaultChildren(pid);
+    } catch {
+      /* ignore · vault-level Chronicle already open */
+    } finally {
+      sheetOpenBootstraps.delete(pid);
+    }
+    if (centerStage.active !== "project" || centerStage.activeProjectId !== pid) return;
+    if (!getProjectArtifactUi(pid).sheetSurface) return;
+    const data = railVaultChildrenById[pid];
+    const firstSheet = Array.isArray(data?.sheets) && data.sheets.length ? data.sheets[0] : null;
+    if (firstSheet) openSheetWorkspace(pid, firstSheet);
+    else renderCenterStageTabs();
     return;
   }
-  // Specific sheet: Chronicle for that sheet only.
-  openSheetWorkspace(pid, sheet, { scope: "sheet" });
-}
-
-/** Open folder-scoped Chronicle (sheet worlds under a sealed folder). */
-function openVaultFolderSurface(projectId, folder) {
-  const pid = String(projectId || "").trim();
-  if (!pid) return;
-  const folderPath = String(folder?.path || folder?.name || "").trim();
-  const name = String(folder?.name || folderPath || "Folder").trim();
-  openSheetWorkspace(
-    pid,
-    { name, path: "", age: "" },
-    { scope: "folder", folderPath }
-  );
+  openSheetWorkspace(pid, sheet);
 }
 
 /**
@@ -9011,11 +7035,10 @@ function openVaultDesignSurface(projectId) {
   ui.shellPage = "contents";
   ui.tab = "map";
   ui.mapContentSplit = false;
-  ui.vaultHubTab = "code";
+  ui.vaultHubTab = "sheets";
   ui.sheetSurface = false;
   ui.activeSheetPath = null;
   ui.activeSheetName = null;
-  ui.activeFolderPath = null;
   setSheetComposerDock(false);
   const body = $("composerBody");
   if (body) body.placeholder = defaultComposerPlaceholder();
@@ -9037,7 +7060,7 @@ function activateVaultOpenTab(projectId) {
   openVaultDesignSurface(projectId);
 }
 
-/** Chronicle / sheet open-tab → vault Chronicle when no sheet hint; else that sheet. */
+/** Chronicle / sheet open-tab → always Chronicle. */
 function activateChronicleOpenTab(projectId, sheetHint) {
   const pid = String(projectId || "").trim();
   if (!pid) return;
@@ -9045,7 +7068,11 @@ function activateChronicleOpenTab(projectId, sheetHint) {
     void openVaultSheetSurface(pid, sheetHint);
     return;
   }
-  // Vault / folder Chronicle (all sheet worlds), not auto-jump to a sheet tab.
+  const sheets = Array.isArray(sheetOpenTabsByProjectId[pid]) ? sheetOpenTabsByProjectId[pid] : [];
+  if (sheets[0]) {
+    void openVaultSheetSurface(pid, sheets[0]);
+    return;
+  }
   void openVaultSheetSurface(pid);
 }
 
@@ -9089,23 +7116,11 @@ function syncSheetWorkspaceUi(projectId) {
   const sub = $("sheetWorkspaceSub");
   const onLabel = $("sheetOnVaultLabel");
   const p = state.projects.find((x) => x.id === pid);
-  const vaultTitle = p?.title || "Vault";
-  const sel = getRailVaultSelection(pid);
-  const headline =
-    sel.kind === "sheet"
-      ? String(ui.activeSheetName || railPathBasename(sel.path) || vaultTitle)
-      : sel.kind === "folder"
-        ? String(ui.activeSheetName || railPathBasename(sel.path) || "Folder")
-        : vaultTitle;
-  if (title) title.textContent = headline;
+  const vaultTitle = p?.title || ui.activeSheetName || "Vault";
+  if (title) title.textContent = vaultTitle;
   if (sub) {
     sub.hidden = false;
-    sub.textContent =
-      sel.kind === "sheet"
-        ? "Sheet Chronicle"
-        : sel.kind === "folder"
-          ? "Folder Chronicle"
-          : "Vault Chronicle";
+    sub.textContent = "Chronicle";
   }
   if (onLabel) onLabel.textContent = `On ${vaultTitle}`;
   // Open tabs live in the top center-stage strip (Cursor-style) · not duplicated here.
@@ -9269,9 +7284,7 @@ async function refreshSheetChronicle(projectId, options = {}) {
     const qs = branch && branch !== "main" ? `?branch=${encodeURIComponent(branch)}` : "";
     const json = await apiJson(`/api/projects/${pid}/chronicle${qs}`, { method: "GET" });
     if (gen !== sheetChronicleGen) return;
-    const frames = reindexChronicleFrames(
-      filterChronicleFramesForScope(pid, Array.isArray(json?.frames) ? json.frames : [])
-    );
+    const frames = Array.isArray(json?.frames) ? json.frames : [];
     const branches = Array.isArray(json?.branches) && json.branches.length ? json.branches : ["main"];
     const prevFrames = Array.isArray(st?.frames) ? st.frames : [];
     const prevIndex = st?.index ?? 0;
@@ -9314,11 +7327,7 @@ async function refreshSheetChronicle(projectId, options = {}) {
     if (copy) copy.textContent = msg;
     const footer = mount.querySelector(".desk-tm__footer");
     if (footer && !footer.querySelector("[data-desk-tm-open-studio]")) {
-      footer.innerHTML = `<div class="desk-tm__actions" role="group" aria-label="Chronicle actions">
-        <button type="button" class="desk-tm__action" data-desk-tm-open-studio="${escapeHtml(pid)}" title="Open this Chronicle on the web">
-          <span class="desk-tm__action-label">Open on web</span>
-        </button>
-      </div>`;
+      footer.innerHTML = `<button type="button" class="desk-tm__link" data-desk-tm-open-studio="${escapeHtml(pid)}">Open Chronicle on web</button>`;
     }
   }
 }
@@ -9363,9 +7372,9 @@ async function renderSheetRailPanel(projectId) {
         <li>${escapeHtml(String(states))} Chronicle states</li>
         <li>Sheet ${escapeHtml(ui.activeSheetName || "·")}</li>
       </ul>
-      <p class="cp-hint" style="margin-top:10px"><button type="button" class="btn-ghost btn-ghost--compact" id="sheetRailOpenFullDetails">Open full vault details</button></p>`;
+      <p class="cp-hint" style="margin-top:10px"><button type="button" class="btn-ghost btn-ghost--compact" id="sheetRailOpenFullDetails">Open full vault details (web)</button></p>`;
     $("sheetRailOpenFullDetails")?.addEventListener("click", () => {
-      closeSheetWorkspace(pid);
+      void openProjectOnWeb(`/projects/${pid}?tab=chronicle&from=desktop`);
     });
     return;
   }
@@ -9373,8 +7382,10 @@ async function renderSheetRailPanel(projectId) {
   if (tab === "messages") {
     mount.innerHTML = `<h4>Team messages</h4><p class="cp-hint">Loading…</p>`;
     try {
-      // Every vault member can use team chat; API enforces membership + owner's plan seats.
-      // Do not gate on the actor's personal plan (shared Free users on a paid vault must work).
+      if (!canUseDeskVaultCollaboration(state.plan)) {
+        mount.innerHTML = `<h4>Team messages</h4><p class="cp-hint">Collaboration seats required for vault team chat.</p>`;
+        return;
+      }
       const json = await apiJson(`/api/projects/${pid}/chat`, { method: "GET" });
       const messages = Array.isArray(json?.messages) ? json.messages : [];
       const rows = messages
@@ -9387,7 +7398,7 @@ async function renderSheetRailPanel(projectId) {
         .join("");
       mount.innerHTML = `<h4>Team messages</h4>
         <div class="sheet-chronicle-feed" style="gap:8px;margin-bottom:10px">${
-          rows || `<p class="cp-hint">No messages yet. Open team chat to share with everyone on this vault.</p>`
+          rows || `<p class="cp-hint">No messages yet.</p>`
         }</div>
         <button type="button" class="btn-secondary" id="sheetRailOpenTeamChat">Open team chat</button>`;
       $("sheetRailOpenTeamChat")?.addEventListener("click", () => {
@@ -9412,7 +7423,7 @@ async function renderSheetRailPanel(projectId) {
       $("sheetRailOpenReviews")?.addEventListener("click", () => {
         closeSheetWorkspace(pid);
         const u = getProjectArtifactUi(pid);
-        u.vaultHubTab = "pull_requests";
+        u.vaultHubTab = "pinups";
         renderProjectTab(pid);
       });
     };
@@ -9457,29 +7468,39 @@ async function renderSheetRailPanel(projectId) {
 }
 
 const VAULT_HUB_TAB_KEYS = [
-  "code",
-  "issues",
-  "pull_requests",
-  "actions",
-  "projects",
-  "security",
-  "insights",
+  "sheets",
+  "chronicle",
+  "office_hours",
+  "checks",
+  "crit",
+  "pinups",
+  "people",
   "settings",
 ];
 
 function normalizeVaultHubTab(tab) {
   const t = String(tab || "").trim();
-  return VAULT_HUB_TAB_KEYS.includes(t) ? t : "code";
+  if (t === "code" || t === "design" || t === "overview") return "sheets";
+  if (t === "pull_requests" || t === "reviews" || t === "office_hours" || t === "office-hours") {
+    return "office_hours";
+  }
+  if (t === "pinups" || t === "pinup" || t === "progress") return "pinups";
+  if (t === "checks" || t === "check") return "checks";
+  if (t === "crit" || t === "critics") return "crit";
+  if (t === "issues" || t === "actions" || t === "projects" || t === "security" || t === "insights") {
+    return "chronicle";
+  }
+  return VAULT_HUB_TAB_KEYS.includes(t) ? t : "chronicle";
 }
 
 const VAULT_HUB_PANEL_IDS = {
-  code: "vaultHubPanelCode",
-  issues: "vaultHubPanelIssues",
-  pull_requests: "vaultHubPanelPullRequests",
-  actions: "vaultHubPanelActions",
-  projects: "vaultHubPanelProjects",
-  security: "vaultHubPanelSecurity",
-  insights: "vaultHubPanelInsights",
+  sheets: "vaultHubPanelCode",
+  chronicle: "vaultHubPanelInsights",
+  office_hours: "vaultHubPanelPullRequests",
+  checks: "vaultHubPanelChecks",
+  crit: "vaultHubPanelOfficeHours",
+  pinups: "vaultHubPanelPinupProgress",
+  people: "vaultHubPanelPeople",
   settings: "vaultHubPanelSettings",
 };
 
@@ -9497,8 +7518,8 @@ function syncVaultHubUi(projectId, shellPage) {
     hubNav.classList.toggle("vault-hub-nav--make-focus", makeFocus);
     hubNav.querySelectorAll("[data-vault-hub]").forEach((btn) => {
       const k = btn.getAttribute("data-vault-hub");
-      // Empty vault Make cockpit: keep Code + Settings; demote hub noise.
-      if (makeFocus && k && k !== "code" && k !== "settings") {
+      // Empty vault: keep Sheets + Settings (bind folder empty state).
+      if (makeFocus && k && k !== "settings" && k !== "sheets") {
         btn.classList.add("vault-hub-tab--demoted");
       } else {
         btn.classList.remove("vault-hub-tab--demoted");
@@ -9507,8 +7528,8 @@ function syncVaultHubUi(projectId, shellPage) {
       btn.classList.toggle("is-active", active);
       btn.setAttribute("aria-selected", active ? "true" : "false");
     });
-    if (makeFocus && hub !== "code" && hub !== "settings") {
-      artifactUi.vaultHubTab = "code";
+    if (makeFocus && hub !== "settings" && hub !== "sheets") {
+      artifactUi.vaultHubTab = "sheets";
     }
   }
   const hubActive = normalizeVaultHubTab(artifactUi.vaultHubTab);
@@ -9521,7 +7542,7 @@ function syncVaultHubUi(projectId, shellPage) {
       btn.setAttribute("aria-selected", active ? "true" : "false");
     });
   }
-  if (onContents && hubActive !== "code") {
+  if (onContents && hubActive !== "sheets") {
     artifactUi.mapContentSplit = false;
   }
   for (const [key, id] of Object.entries(VAULT_HUB_PANEL_IDS)) {
@@ -9546,17 +7567,22 @@ function syncVaultHubUi(projectId, shellPage) {
     dbgBtn.textContent = on ? "Disable branch debug" : "Enable branch debug";
     dbgBtn.setAttribute("aria-pressed", on ? "true" : "false");
   }
-  if (onContents && hub === "pull_requests") {
+  if (onContents && hub === "pinups") {
     void refreshPullRequestsPanel(projectId);
   }
-  if (onContents && hub === "insights") {
-    void refreshReplayPanel(projectId);
+  if (onContents && hubActive === "chronicle") {
+    // Vault details Chronicle = same Time Machine as Studio / web (sheet surface), not the old insights panel.
+    if (!artifactUi.sheetSurface) {
+      void openVaultSheetSurface(projectId);
+    } else {
+      void refreshSheetChronicle(projectId, { quiet: true, preserveIndex: true });
+    }
   }
   if (onContents && hub === "settings") {
     void renderVaultSettingsPanel(projectId);
   }
-  if (onContents && hub === "security") {
-    void renderVaultSecurityPanel(projectId);
+  if (onContents && hub === "people") {
+    void renderVaultPeoplePanel(projectId);
   }
 }
 
@@ -9614,6 +7640,46 @@ function collaboratorLabel(c) {
   const name = String(c?.display_name || "").trim();
   if (name) return name;
   return String(c?.user_id || "").trim() || "Collaborator";
+}
+
+function productRoleLabelDesk(role) {
+  const r = String(role || "").trim().toLowerCase();
+  if (r === "owner") return "Owner";
+  if (r === "maintainer") return "Maintainer";
+  if (r === "contributor") return "Contributor";
+  if (r === "reviewer") return "Reviewer";
+  if (r === "viewer") return "Viewer";
+  return "Member";
+}
+
+async function renderVaultPeoplePanel(projectId) {
+  const mount = $("vaultHubPeopleList");
+  if (!mount || !projectId) return;
+  mount.innerHTML = `<p class="cp-hint">Loading people…</p>`;
+  try {
+    const data = await fetchVaultCollaborators(projectId);
+    vaultCollaboratorsByProjectId[projectId] = data.collaborators || [];
+    vaultPendingInvitesByProjectId[projectId] = data.pending_invites || [];
+    const rows = (data.collaborators || [])
+      .map((c) => {
+        const label = collaboratorLabel(c);
+        const role = productRoleLabelDesk(c.role);
+        return `<div class="cp-row" style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--esi-border-subtle, var(--border))">
+          <div><div class="cp-label" style="margin:0">${escapeHtml(label)}</div>
+          <div class="cp-hint" style="margin:0">${escapeHtml(role)}</div></div>
+        </div>`;
+      })
+      .join("");
+    const pending = (data.pending_invites || [])
+      .map((inv) => `<div class="cp-hint">pending · ${escapeHtml(String(inv.email || ""))} · ${escapeHtml(productRoleLabelDesk(inv.role))}</div>`)
+      .join("");
+    mount.innerHTML =
+      rows || pending
+        ? `${rows}${pending}`
+        : `<p class="cp-hint">No people yet. Invite Contributors and Reviewers from this tab.</p>`;
+  } catch (e) {
+    mount.innerHTML = `<p class="cp-hint">${escapeHtml(e instanceof Error ? e.message : "Failed to load people.")}</p>`;
+  }
 }
 
 let vaultCollabSuggestTimer = null;
@@ -10107,7 +8173,7 @@ async function renderVaultSettingsPanel(projectId) {
     if (mount) {
       const vaultRoot = getVaultLinkedPath(projectId);
       if (!vaultRoot) {
-        mount.innerHTML = `<p class="cp-hint">Clone vault or Open vault folder to manage branches.</p>`;
+        mount.innerHTML = `<p class="cp-hint">Link a folder to manage branches.</p>`;
       } else {
         const cfg = await loadOooConfigParsed(vaultRoot);
         const names = Object.keys(cfg?.branch_roots || {}).sort((a, b) => a.localeCompare(b));
@@ -11162,7 +9228,7 @@ async function populateVaultBranchPanel(projectId) {
   const ui = getProjectArtifactUi(projectId);
   if (nameEl) nameEl.textContent = ui.workingBranch || "main";
   if (!vaultRoot) {
-    mount.innerHTML = `<div class="vault-branch-empty">Clone vault or Open vault folder to use branches.</div>`;
+    mount.innerHTML = `<div class="vault-branch-empty">Link a folder to use branches.</div>`;
     return;
   }
   const cfg = await loadOooConfigParsed(vaultRoot);
@@ -11283,7 +9349,7 @@ async function vaultRepoPromptCreateBranch() {
   if (!pid) return;
   const vaultRoot = getVaultLinkedPath(pid);
   if (!vaultRoot) {
-    if (commitStatus) commitStatus.textContent = "Clone vault or Open vault folder first.";
+    if (commitStatus) commitStatus.textContent = "Link a folder first.";
     return;
   }
   const name = window.prompt("New branch name (e.g. design-v2):");
@@ -11425,7 +9491,7 @@ async function vaultRepoCreateNewFileForActiveVault() {
   if (!pid) return;
   const root = getActiveScanFolderPath(pid);
   if (!root) {
-    if (commitStatus) commitStatus.textContent = "Clone vault or Open vault folder first.";
+    if (commitStatus) commitStatus.textContent = "Link a folder first.";
     return;
   }
   const rel = window.prompt("New file path under the vault folder (e.g. notes.txt):");
@@ -11462,7 +9528,7 @@ async function vaultRepoUploadFilesForActiveVault() {
   if (!pid) return;
   const root = getActiveScanFolderPath(pid);
   if (!root) {
-    if (commitStatus) commitStatus.textContent = "Clone vault or Open vault folder first.";
+    if (commitStatus) commitStatus.textContent = "Link a folder first.";
     return;
   }
   const api = window.esiDesktopApi;
@@ -12468,7 +10534,7 @@ async function commitReadmeEditorForActiveProject() {
   const body = ta?.value ?? "";
   const api = window.esiDesktopApi;
   if (!folderRoot || !api?.writeReadmeInFolder) {
-    if (commitStatus) commitStatus.textContent = "Clone vault or Open vault folder to save README.";
+    if (commitStatus) commitStatus.textContent = "Link a folder to save README.";
     return;
   }
   const res = await api.writeReadmeInFolder({
@@ -12498,7 +10564,7 @@ async function openReadmeEditorForProject(projectId) {
     if (commitStatus) {
       commitStatus.textContent = !window.esiDesktopApi?.readTextFileInFolder
         ? "Restart the app to enable README on disk."
-        : "Clone vault or Open vault folder to add or edit README.";
+        : "Link a folder to add or edit README.";
     }
     return;
   }
@@ -12756,202 +10822,60 @@ function hideVaultForkModal() {
   $("vaultForkModal")?.classList.add("hidden");
 }
 
-/**
- * Save tip CAD beside the vault (or Downloads), write vault bind, optionally open in CAD.
- * Prefers main-process download (avoids file:// CORS + large base64 IPC failures).
- * @returns {Promise<{ok:boolean, filename?:string, filePath?:string, opened?:boolean, openError?:string, where?:string, error?:string, message?:string}|null>}
- */
 async function openForkTipCad(projectId, tipStateId, filenameHint, options = {}) {
   const openAfter = options.openAfter !== false;
-  const downloadsSubdir = String(options.downloadsSubdir || "ESI Forks").trim() || "ESI Forks";
-  if (!tipStateId) return { ok: false, error: "no_state", message: "No tip state id." };
-
-  const attachVaultBind = async (full, vaultBindFromDownload) => {
-    if (!full) return;
-    const readiness = await fetchTipCadReadinessForProject(projectId);
-    const bind =
-      vaultBindFromDownload && typeof vaultBindFromDownload === "object"
-        ? vaultBindFromDownload
-        : readiness?.vaultBind || null;
-    const vaultId = String(bind?.vault_id || readiness?.oooVaultId || "").trim() || null;
-    const oooEndpoint = String(bind?.ooo_endpoint || "").trim() || null;
-    if (vaultId) {
-      await writeOooVaultAnchorBesideFile(full, vaultId, projectId, {
-        oooEndpoint,
-        forkRebind: Boolean(bind?.fork_rebind),
-      }).catch(() => false);
-    }
-  };
-
-  // Primary path: main process net.fetch + write + shell.openPath.
-  if (
-    typeof window.esiDesktopApi?.downloadStateCadAndOpen === "function" &&
-    state.token &&
-    (state.apiBase || state.appUrl)
-  ) {
-    const apiBase = String(state.apiBase || state.appUrl || "").replace(/\/+$/, "");
-    const folderPath = getVaultLinkedPath(projectId) || "";
-    try {
-      const result = await window.esiDesktopApi.downloadStateCadAndOpen({
-        apiBase,
-        token: state.token,
-        stateId: tipStateId,
-        filenameHint: ensureDeskCadFilename(filenameHint || "tip.3dm"),
-        folderPath,
-        downloadsSubdir,
-        openAfter,
-      });
-      if (result?.ok && result.filePath) {
-        await attachVaultBind(result.filePath, result.vaultBind);
-        return {
-          ok: true,
-          filename: ensureDeskCadFilename(result.filename || filenameHint || "tip.3dm"),
-          filePath: result.filePath,
-          opened: Boolean(result.opened),
-          openError: result.openError || null,
-          where: result.where || (folderPath ? "folder" : "downloads"),
-        };
-      }
-      if (result && result.ok === false) {
-        // Fall through to legacy only for missing API; otherwise surface error.
-        if (result.error !== "missing_args") {
-          return {
-            ok: false,
-            error: result.error || "download_failed",
-            message: result.message || "Download failed.",
-            stage: result.stage,
-          };
-        }
-      }
-    } catch (e) {
-      // Fall through to legacy renderer path.
-      console.warn("[desk] downloadStateCadAndOpen failed", e);
-    }
-  }
-
+  if (!tipStateId) return false;
   const canWriteFolder = Boolean(window.esiDesktopApi?.writeBinaryFileInFolder);
   const canWriteDownloads = Boolean(window.esiDesktopApi?.writeBinaryFileToDownloads);
-  if (!canWriteFolder && !canWriteDownloads) {
-    return {
-      ok: false,
-      error: "no_write_api",
-      message: "Desk write APIs missing. Update Desk.",
-    };
-  }
+  if (!canWriteFolder && !canWriteDownloads) return false;
   try {
     let name = String(filenameHint || "").trim();
     let downloadUrl = null;
-    let vaultBindFromDownload = null;
-    const metaRes = await apiFetch(
-      `/api/states/${encodeURIComponent(tipStateId)}/download?format=json`,
-      { method: "GET" },
-    );
-    if (!metaRes.ok) {
-      return {
-        ok: false,
-        error: "meta_failed",
-        message: `Download not available (${metaRes.status}).`,
-      };
+    const metaRes = await apiFetch(`/api/states/${tipStateId}/download?format=json`, {
+      method: "GET",
+    });
+    if (metaRes.ok) {
+      const meta = await metaRes.json().catch(() => ({}));
+      if (meta?.url) downloadUrl = String(meta.url);
+      if (!name && meta?.filename) name = String(meta.filename).trim();
     }
-    const meta = await metaRes.json().catch(() => ({}));
-    if (meta?.url) downloadUrl = String(meta.url);
-    if (meta?.filename) name = String(meta.filename).trim();
-    vaultBindFromDownload = meta?.vault_bind || meta?.vaultBind || null;
-    const declared =
-      meta?.byte_size != null
-        ? Number(meta.byte_size)
-        : meta?.byteSize != null
-          ? Number(meta.byteSize)
-          : null;
-    if (declared === 0) {
-      return {
-        ok: false,
-        error: "empty_file",
-        message: "Tip CAD on the server is empty. Seal again in Rhino, then retry.",
-      };
-    }
-    if (!downloadUrl) {
-      return { ok: false, error: "no_url", message: "Download URL missing." };
-    }
-
-    let res = await fetch(downloadUrl).catch(() => null);
-    if (!res?.ok) {
-      res = await apiFetch(`/api/states/${encodeURIComponent(tipStateId)}/download`, {
-        method: "GET",
-        redirect: "follow",
-      }).catch(() => null);
-    }
-    if (!res?.ok) {
-      return {
-        ok: false,
-        error: "fetch_failed",
-        message: `Could not fetch CAD bytes (${res?.status || "network"}).`,
-      };
-    }
+    const res = downloadUrl
+      ? await fetch(downloadUrl)
+      : await apiFetch(`/api/states/${tipStateId}/download`, { method: "GET", redirect: "follow" });
+    if (!res.ok) return false;
     const buf = new Uint8Array(await res.arrayBuffer());
-    if (!buf.byteLength) {
-      return { ok: false, error: "empty_file", message: "Downloaded CAD was empty." };
+    if (!buf.byteLength) return false;
+    if (!name) {
+      name = String(res.url || "").toLowerCase().includes(".3dm") ? "fork-tip.3dm" : "fork-tip.bin";
     }
-    name = ensureDeskCadFilename(name || filenameHint || "tip.3dm");
+    name = name.replace(/^\/+/, "").replace(/\\/g, "/").split("/").pop() || "fork-tip.bin";
     const b64 = uint8ToBase64(buf);
     const folderPath = getVaultLinkedPath(projectId);
     let write = null;
-    let where = "downloads";
     if (folderPath && canWriteFolder) {
-      try {
-        write = await window.esiDesktopApi.writeBinaryFileInFolder({
-          folderPath,
-          relativePath: name,
-          base64: b64,
-          overwrite: true,
-        });
-        if (write?.ok) where = "folder";
-      } catch (e) {
-        write = { ok: false, message: e?.message || String(e) };
-      }
+      write = await window.esiDesktopApi.writeBinaryFileInFolder({
+        folderPath,
+        relativePath: name,
+        base64: b64,
+        overwrite: true,
+      });
     }
     if (!write?.ok && canWriteDownloads) {
-      try {
-        write = await window.esiDesktopApi.writeBinaryFileToDownloads({
-          filename: name,
-          base64: b64,
-          overwrite: true,
-          subdir: downloadsSubdir,
-        });
-        where = "downloads";
-      } catch (e) {
-        return {
-          ok: false,
-          error: "write_failed",
-          message: e?.message || "Could not write CAD file.",
-        };
-      }
+      write = await window.esiDesktopApi.writeBinaryFileToDownloads({
+        filename: name,
+        base64: b64,
+        overwrite: true,
+        subdir: "ESI Forks",
+      });
     }
-    if (!write?.ok) {
-      return {
-        ok: false,
-        error: write?.error || "write_failed",
-        message: write?.message || "Could not write CAD file.",
-      };
-    }
+    if (!write?.ok) return false;
     const full = write.filePath || write.fullPath || write.path || null;
-    await attachVaultBind(full, vaultBindFromDownload);
-    let opened = false;
-    let openError = null;
     if (openAfter && full && window.esiDesktopApi?.openPathInShell) {
-      const openRes = await window.esiDesktopApi
-        .openPathInShell({ targetPath: full })
-        .catch((e) => ({ ok: false, message: e?.message || String(e) }));
-      opened = Boolean(openRes?.ok);
-      if (!opened) openError = openRes?.message || openRes?.error || "open_failed";
+      await window.esiDesktopApi.openPathInShell({ targetPath: full }).catch(() => null);
     }
-    return { ok: true, filename: name, filePath: full, opened, openError, where };
-  } catch (e) {
-    return {
-      ok: false,
-      error: "exception",
-      message: e?.message || String(e),
-    };
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -13012,16 +10936,11 @@ async function submitVaultForkModal() {
     if (newProjectId) {
       selectWebProject(newProjectId);
       if (tipId) {
-        const opened = await openForkTipCad(newProjectId, tipId, tipName, {
-          openAfter: true,
-          downloadsSubdir: "ESI Forks",
-        });
+        const opened = await openForkTipCad(newProjectId, tipId, tipName);
         if (commitStatus) {
-          commitStatus.textContent = opened?.ok
-            ? `Vault forked with ${n}. Opened ${opened.filename} (linked folder or Downloads/ESI Forks).`
-            : `Vault forked with ${n}. Tip CAD download failed${
-                opened?.message ? `: ${opened.message}` : ""
-              }; use Download exact on Chronicle.`;
+          commitStatus.textContent = opened
+            ? `Vault forked with ${n}. Tip CAD opened (linked folder or Downloads/ESI Forks).`
+            : `Vault forked with ${n}. Tip CAD download failed; open the tip from Chronicle.`;
         }
       }
     } else renderCenterStage();
@@ -13684,7 +11603,7 @@ function renderProjectTab(projectId, opts = {}) {
           if (readmeLoadGen !== readmeDocLoadGen) return;
           bodyEl.removeAttribute("aria-busy");
           bodyEl.innerHTML = `<p class="readme-md-p readme-md-muted">${escapeHtml(
-            "Clone vault or Open vault folder to load README text from disk."
+            "Link a folder to load README text from disk."
           )}</p>`;
           return;
         }
@@ -13711,7 +11630,7 @@ function renderProjectTab(projectId, opts = {}) {
           <li>${
             folderRoot
               ? `Open <strong>Add README</strong> to write in the editor, then <strong>Commit changes</strong> to save and return here. Or copy the starter to the clipboard.`
-              : `Copy the Markdown starter, then save as <kbd>README.md</kbd> next to your files. Clone vault or Open vault folder in Setup to use the editor on disk.`
+              : `Copy the Markdown starter, then save as <kbd>README.md</kbd> next to your files. Link a folder in Setup to use the editor on disk.`
           }</li>
           <li>If you change files outside the app, press <strong>Refresh</strong> in the vault map toolbar.</li>
         </ol>
@@ -13726,7 +11645,7 @@ function renderProjectTab(projectId, opts = {}) {
         <p class="readme-panel-foot">${
           folderRoot
             ? "Keep it brief: purpose, conventions, and who to ask."
-            : "Clone vault or Open vault folder in Setup to create README.md on disk from here."
+            : "Link a folder in Setup to create README.md on disk from here."
         }</p>
       </div>`;
     $("projectReadmeCreateBtn")?.addEventListener("click", () => {
@@ -13764,15 +11683,15 @@ function renderProjectTab(projectId, opts = {}) {
     metaPanel.innerHTML = `
       <section class="contents-meta-section">
         <div class="contents-meta-section-head">
-          <h4 class="contents-meta-title">About</h4>
+          <h4 class="contents-meta-title">Vault</h4>
           <button type="button" class="contents-meta-gear" id="projectMetaAboutGear" title="Open vault on web">⚙</button>
         </div>
-        <p class="contents-meta-lead">Stars show appreciation. Alerts set how you’re notified. Copies are vaults created from this one. Visits count public page opens.</p>
+        <p class="contents-meta-lead">Identity, folder link, and Chronicle activity for this vault.</p>
         <ul class="contents-meta-list contents-meta-list--about">
           <li class="contents-meta-kv">
             <span class="contents-meta-kv-ico" aria-hidden="true">◇</span>
             <div class="contents-meta-kv-text">
-              <span class="contents-meta-kv-label">Vault</span>
+              <span class="contents-meta-kv-label">Name</span>
               <span class="contents-meta-kv-value contents-meta-kv-value--title">${escapeHtml(p?.title || "Vault")}</span>
             </div>
           </li>
@@ -13800,7 +11719,6 @@ function renderProjectTab(projectId, opts = {}) {
           ${
             webPres.ready
               ? `<li class="contents-meta-kv contents-meta-kv--web" id="projectMetaWebRow">
-            <span class="contents-meta-kv-ico" aria-hidden="true">🔗</span>
             <div class="contents-meta-kv-text">
               <span class="contents-meta-kv-label">Open on web</span>
               <a class="contents-meta-web-card" id="projectMetaAboutLink" href="${escapeHtml(webPres.href)}" title="${escapeHtml(webPres.title)}" rel="noopener noreferrer">
@@ -13828,75 +11746,49 @@ function renderProjectTab(projectId, opts = {}) {
               <a class="contents-meta-link contents-meta-link--inline" id="projectMetaActivityLink" href="${escapeHtml(aboutHref || "#")}" title="Open the full vault timeline on the web">${aboutHref ? "Open Chronicle on web" : "Sign in open Chronicle on web"}</a>
             </div>
           </li>
-          <li class="contents-meta-kv">
-            <span class="contents-meta-kv-ico" aria-hidden="true">☆</span>
-            <div class="contents-meta-kv-text">
-              <span class="contents-meta-kv-label">Stars</span>
-              <span class="contents-meta-kv-value">${escapeHtml(starLine)}${stargazerHint ? `<span class="contents-meta-kv-sub">${escapeHtml(stargazerHint)}</span>` : ""}</span>
-            </div>
+        </ul>
+        <ul class="contents-meta-stats" aria-label="Vault stats">
+          <li class="contents-meta-stat-cell">
+            <span class="contents-meta-kv-label">Stars</span>
+            <span class="contents-meta-kv-value">${escapeHtml(starLine)}</span>
           </li>
-          <li class="contents-meta-kv">
-            <span class="contents-meta-kv-ico" aria-hidden="true">◉</span>
-            <div class="contents-meta-kv-text">
-              <span class="contents-meta-kv-label">Visits</span>
-              <span class="contents-meta-kv-value">${escapeHtml(watchLine)}</span>
-            </div>
+          <li class="contents-meta-stat-cell">
+            <span class="contents-meta-kv-label">Visits</span>
+            <span class="contents-meta-kv-value">${escapeHtml(watchLine)}</span>
           </li>
-          <li class="contents-meta-kv">
-            <span class="contents-meta-kv-ico" aria-hidden="true">⎇</span>
-            <div class="contents-meta-kv-text">
-              <span class="contents-meta-kv-label">Copies</span>
-              <span class="contents-meta-kv-value">${escapeHtml(forkLine)}</span>
-            </div>
+          <li class="contents-meta-stat-cell">
+            <span class="contents-meta-kv-label">Copies</span>
+            <span class="contents-meta-kv-value">${escapeHtml(forkLine)}</span>
           </li>
-          <li class="contents-meta-kv">
-            <span class="contents-meta-kv-ico" aria-hidden="true">▦</span>
-            <div class="contents-meta-kv-text">
-              <span class="contents-meta-kv-label">Sheets</span>
-              <span class="contents-meta-kv-value">${escapeHtml(String(sheetCount))} sheets</span>
-              <span class="contents-meta-file-types">Rhino 3DM · PDF · PNG · JPEG · WebP · TIFF</span>
-            </div>
+          <li class="contents-meta-stat-cell">
+            <span class="contents-meta-kv-label">Sheets</span>
+            <span class="contents-meta-kv-value">${escapeHtml(String(sheetCount))}</span>
           </li>
         </ul>
+        <p class="contents-meta-file-types" style="margin-top:10px">Rhino 3DM · PDF · PNG · JPEG · WebP · TIFF</p>
       </section>
-      <section class="contents-meta-section">
-        <h4 class="contents-meta-title">Releases</h4>
+      <section class="contents-meta-section contents-meta-section--foot">
+        <h4 class="contents-meta-title">Chronicle</h4>
         <ul class="contents-meta-list">
-          <li>${escapeHtml(String(releases))} Chronicle states</li>
-        </ul>
-      </section>
-      <section class="contents-meta-section">
-        <h4 class="contents-meta-title">Deployments</h4>
-        <ul class="contents-meta-list">
-          <li>${escapeHtml(String(deployments))} local push events</li>
-        </ul>
-      </section>
-      <section class="contents-meta-section">
-        <h4 class="contents-meta-title">Packages</h4>
-        <ul class="contents-meta-list">
+          <li>${escapeHtml(String(releases))} sealed states · ${escapeHtml(String(deployments))} local pushes</li>
           <li>${escapeHtml(packageLine)}</li>
-        </ul>
-      </section>
-      <section class="contents-meta-section">
-        <h4 class="contents-meta-title">Contributors</h4>
-        <ul class="contents-meta-list">
           <li>${escapeHtml(contributorLabel)}</li>
         </ul>
       </section>
-      <section class="contents-meta-section">
+      <section class="contents-meta-section contents-meta-section--foot">
         <h4 class="contents-meta-title">Vault lane mix</h4>
         <p class="cp-hint" style="margin:0 0 8px;font-size:11px">How files distribute across OOO lanes (scan sample).</p>
         ${renderUsageBlock(laneMix)}
       </section>
-      <section class="contents-meta-section">
+      <section class="contents-meta-section contents-meta-section--foot">
         <h4 class="contents-meta-title">Languages</h4>
         ${renderUsageBlock(usage.languages)}
       </section>
-      <section class="contents-meta-section">
+      <section class="contents-meta-section contents-meta-section--foot">
         <h4 class="contents-meta-title">Software</h4>
         ${renderUsageBlock(usage.software)}
       </section>
-      <section class="contents-meta-section">
+      <section class="contents-meta-section contents-meta-section--foot">
         <h4 class="contents-meta-title">File types</h4>
         <p class="cp-hint" style="margin:0 0 8px;font-size:11px">By extension useful for exchange packages and build targets.</p>
         ${renderUsageBlock(usage.fileTypes)}
@@ -13945,22 +11837,19 @@ function renderProjectTab(projectId, opts = {}) {
         folderEmpty.innerHTML = `
           <div class="vault-empty-connect">
             <p class="vault-empty-connect-title">Folder missing</p>
-            <p class="vault-empty-connect-copy">This vault still remembers <code>${escapeHtml(linkedPath)}</code>, but that path is gone or moved. Open the folder again (or Clone into a new empty folder). Chronicle history stays on the vault.</p>
+            <p class="vault-empty-connect-copy">This vault still remembers <code>${escapeHtml(linkedPath)}</code>, but that path is gone or moved. Rebind the folder where your sheets live. Chronicle history stays on the vault.</p>
             <div class="vault-empty-connect-actions">
-              <button type="button" class="btn-primary" id="vaultEmptyRebindFolder">Open vault folder…</button>
-              <button type="button" class="btn-secondary" id="vaultEmptyConnectFolderMissing">Connect folder…</button>
-              <button type="button" class="btn-secondary" id="vaultEmptyCloneFolder">Clone vault…</button>
+              <button type="button" class="btn-primary" id="vaultEmptyRebindFolder">Rebind folder</button>
               <button type="button" class="btn-secondary" id="vaultEmptyOpenWeb">Open vault on web</button>
             </div>
             <ul class="vault-empty-glossary" aria-label="Make glossary">
-              <li><strong>Connect</strong> = attach another folder that has your files</li>
-              <li><strong>Clone</strong> = empty folder + download tip sheets</li>
-              <li><strong>Seal</strong> = Landable Chronicle tip (no geometry Land)</li>
+              <li><strong>Save</strong> = working copy on disk</li>
+              <li><strong>Seal</strong> = immutable Chronicle moment</li>
             </ul>
           </div>`;
-        $("vaultEmptyRebindFolder")?.addEventListener("click", () => void handleOpenVaultFolder());
-        $("vaultEmptyConnectFolderMissing")?.addEventListener("click", () => void handleConnectFolder());
-        $("vaultEmptyCloneFolder")?.addEventListener("click", () => void handleCloneVault());
+        $("vaultEmptyRebindFolder")?.addEventListener("click", () =>
+          void triggerFolderPicker({ openContentsAfterBind: true })
+        );
         $("vaultEmptyOpenWeb")?.addEventListener("click", () =>
           void openProjectOnWeb(`/projects/${projectId}`)
         );
@@ -13968,35 +11857,31 @@ function renderProjectTab(projectId, opts = {}) {
         folderEmpty.innerHTML = `
           <div class="vault-empty-connect">
             <p class="vault-empty-connect-title">No sheets detected yet</p>
-            <p class="vault-empty-connect-copy">This vault folder is open. Save a CAD or design file here, then Refresh. Seal only when you want a Chronicle moment. Pull to get cloud tips.</p>
+            <p class="vault-empty-connect-copy">This working folder is linked. Save a CAD or design file here, then Refresh. Seal only when you want a Chronicle moment.</p>
             <ul class="vault-empty-glossary" aria-label="Make glossary">
               <li><strong>Save</strong> = working copy on disk (overwritable)</li>
-              <li><strong>Seal</strong> = Landable GOS tip on Chronicle</li>
-              <li><strong>Pull</strong> = refresh tip sheets from the cloud</li>
+              <li><strong>Seal</strong> = immutable GOS moment on Chronicle</li>
             </ul>
           </div>`;
       } else {
         folderEmpty.innerHTML = `
           <div class="vault-empty-connect">
-            <p class="vault-empty-connect-title">Get a working folder</p>
-            <p class="vault-empty-connect-copy"><strong>Clone</strong> downloads tips into an empty folder. <strong>Connect folder</strong> attaches a folder that already has your files (gos init; keep files). <strong>Open</strong> reuses a folder already cloned for this vault.</p>
+            <p class="vault-empty-connect-title">Connect a working folder</p>
+            <p class="vault-empty-connect-copy">Pick the folder where you already design. Desktop shows saved files as sheets. No plugin required.</p>
             <div class="vault-empty-connect-actions">
-              <button type="button" class="btn-primary" id="vaultEmptyBindFolder">Clone vault…</button>
-              <button type="button" class="btn-secondary" id="vaultEmptyConnectFolder">Connect folder…</button>
-              <button type="button" class="btn-secondary" id="vaultEmptyOpenFolder">Open vault folder…</button>
+              <button type="button" class="btn-primary" id="vaultEmptyBindFolder">Bind folder</button>
               <button type="button" class="btn-secondary" id="vaultEmptyOpenWeb">Open vault on web</button>
             </div>
             <ul class="vault-empty-glossary" aria-label="Make glossary">
-              <li><strong>Clone</strong> = empty folder + tip sheets + .ooo anchors</li>
-              <li><strong>Connect</strong> = existing folder → anchors only (keep files)</li>
-              <li><strong>Seal</strong> = publish a Landable tip (no geometry Land)</li>
-              <li><strong>Pull</strong> = refresh tips from teammates</li>
+              <li><strong>Save</strong> = working copy on disk</li>
+              <li><strong>Seal</strong> = immutable Chronicle moment (you choose)</li>
+              <li><strong>Branch</strong> = parallel line of work (later)</li>
             </ul>
-            <p class="vault-empty-connect-note">Same-name folder can Connect; Desk still confirms by vault id.</p>
+            <p class="vault-empty-connect-note">Optional later: Rhino + OOO for live, object-aware moments.</p>
           </div>`;
-        $("vaultEmptyBindFolder")?.addEventListener("click", () => void handleCloneVault());
-        $("vaultEmptyConnectFolder")?.addEventListener("click", () => void handleConnectFolder());
-        $("vaultEmptyOpenFolder")?.addEventListener("click", () => void handleOpenVaultFolder());
+        $("vaultEmptyBindFolder")?.addEventListener("click", () =>
+          void triggerFolderPicker({ openContentsAfterBind: true })
+        );
         $("vaultEmptyOpenWeb")?.addEventListener("click", () =>
           void openProjectOnWeb(`/projects/${projectId}`)
         );
@@ -14274,7 +12159,6 @@ function closeProjectTab(projectId) {
   u.sheetSurface = false;
   u.activeSheetPath = null;
   u.activeSheetName = null;
-  u.activeFolderPath = null;
   delete sheetOpenTabsByProjectId[projectId];
   centerStage.projectTabIds = centerStage.projectTabIds.filter((x) => x !== projectId);
   persistCenterVaultTabs();
@@ -14321,7 +12205,6 @@ function setActiveProject(projectId) {
     const uPrev = getProjectArtifactUi(prev);
     uPrev.readmeEditorOpen = false;
     syncReadmeEditorShell(prev);
-    resetVaultTeamChatSession(projectId);
   }
   centerStage.active = "project";
   centerStage.activeProjectId = projectId;
@@ -14340,11 +12223,6 @@ function setActiveProject(projectId) {
   renderCenterStage();
   void hydrateVaultFolderFromStorage(projectId);
   syncRailVaultActiveHighlight(projectId);
-  if (state.token) {
-    vaultTeamChatProjectId = projectId;
-    ensureVaultTeamChatPolling(projectId);
-    void refreshVaultTeamChat(projectId, { silent: true });
-  }
 }
 
 function renderCenterStageTabs() {
@@ -14416,23 +12294,6 @@ function renderCenterStageTabs() {
     const statusLetter = preview?.vaultRootPath || preview?.folderPath ? null : "U";
     const openSheets = Array.isArray(sheetOpenTabsByProjectId[pid]) ? sheetOpenTabsByProjectId[pid] : [];
     // Chronicle tabs first (main page), vault container last as an optional Design tab.
-    const vaultChronicleActive =
-      onThisVault &&
-      Boolean(vaultUi.sheetSurface) &&
-      !String(vaultUi.activeSheetPath || "").trim();
-    // Always keep a vault Chronicle tab so clicking the vault row stays visible vs sheet tabs.
-    elCenterStageTabs.appendChild(
-      makeTab({
-        id: `centerTabChronicle-${pid}`,
-        label: vaultUi.activeFolderPath
-          ? String(vaultUi.activeSheetName || vaultUi.activeFolderPath || "Folder")
-          : label,
-        icon: "sheet",
-        active: vaultChronicleActive,
-        onClick: () => activateChronicleOpenTab(pid),
-        closable: openSheets.length ? undefined : () => closeProjectTab(pid),
-      })
-    );
     if (openSheets.length) {
       for (const sheet of openSheets) {
         const sheetPath = String(sheet.path || "").trim();
@@ -14453,6 +12314,19 @@ function renderCenterStageTabs() {
           })
         );
       }
+    } else {
+      // No sealed sheet tab yet · keep a Chronicle tab so the main page stays reachable.
+      const chronicleActive = onThisVault && Boolean(vaultUi.sheetSurface);
+      elCenterStageTabs.appendChild(
+        makeTab({
+          id: `centerTabChronicle-${pid}`,
+          label: vaultUi.activeSheetName || "Chronicle",
+          icon: "sheet",
+          active: chronicleActive,
+          onClick: () => activateChronicleOpenTab(pid),
+          closable: () => closeProjectTab(pid),
+        })
+      );
     }
     elCenterStageTabs.appendChild(
       makeTab({
@@ -14791,7 +12665,7 @@ async function populateVaultQuickSetup(project) {
     `# Ensure vault in .ooo/config.json matches this vault (init usually writes this):`,
     `"vault": { "id": "${id}", "title": "${titleEsc}", "slug": "${slugEsc}" }`,
     ``,
-    `# Desktop + GOS: Clone vault above works without the CLI.`,
+    `# Desktop + GOS: "Bind folder to vault" above works without the CLI.`,
   ].join("\n");
   const exSnippet = [
     `# Readable vault: ${ownerEsc}/${slugEsc}`,
@@ -14819,9 +12693,9 @@ function bindVaultQuickSetupUi() {
       setCenterStageView("home");
     }
   });
-  $("btnVaultQuickSetupLinkFolder")?.addEventListener("click", () => void handleCloneVault());
-  $("btnVaultQuickSetupConnectFolder")?.addEventListener("click", () => void handleConnectFolder());
-  $("btnVaultQuickSetupOpenFolder")?.addEventListener("click", () => void handleOpenVaultFolder());
+  $("btnVaultQuickSetupLinkFolder")?.addEventListener("click", () =>
+    void triggerFolderPicker({ openContentsAfterBind: true })
+  );
   $("btnVaultQuickSetupOpenWeb")?.addEventListener("click", () => {
     if (!quickSetupVaultId) return;
     void openProjectOnWeb(`/projects/${quickSetupVaultId}`);
@@ -15015,19 +12889,26 @@ async function submitCreateProject() {
     persistState();
     await refreshProjectList();
     selectWebProject(project.id);
+    if (pendingCreateFolderPath) {
+      persistVaultFolderLink(project.id, pendingCreateFolderPath, pendingCreateFolderLabel);
+      await ensureGosBindInFolder(project.id, pendingCreateFolderPath);
+      await refreshProjectFolderPreview(project.id, pendingCreateFolderPath).catch(() => null);
+      pendingCreateFolderPath = null;
+      pendingCreateFolderLabel = null;
+    }
     const showQuick = $("createVaultShowQuickSetup")?.checked !== false;
     if (showQuick) {
       await populateVaultQuickSetup(project);
       setCenterStageView("createVault");
       showCreateVaultWizardStep("quick");
       if (commitStatus) {
-        commitStatus.textContent = `Vault “${project.title || title}” created. Clone, Connect folder, or Open vault folder when ready.`;
+        commitStatus.textContent = `Vault “${project.title || title}” created. Link a working folder for Desktop + GOS.`;
       }
     } else {
       ensureCreateTabVisible(false);
       openProjectVaultContents(project.id);
       if (commitStatus) {
-        commitStatus.textContent = `Vault “${project.title || title}” created. Clone, Connect folder, or Open vault folder when ready.`;
+        commitStatus.textContent = `Vault “${project.title || title}” created. Link a working folder when you are ready.`;
       }
     }
   } catch (e) {
@@ -15313,13 +13194,16 @@ async function handleCancelSignIn() {
 async function startCursorStyleBrowserLogin() {
   signInStatus.textContent = "Opening browser…";
 
-  const exchangeKeyBytes = crypto.getRandomValues(new Uint8Array(32));
-  const exchangeKey = Array.from(exchangeKeyBytes)
-    .map((b) => String.fromCharCode(b))
-    .join("");
-
-  state.exchangeKey = exchangeKey;
-  const exchangeKeyHash = await sha256HexString(exchangeKey);
+  let exchangeKey;
+  let exchangeKeyHash;
+  try {
+    exchangeKey = createDesktopExchangeKey();
+    state.exchangeKey = exchangeKey;
+    exchangeKeyHash = await sha256HexString(exchangeKey);
+  } catch (e) {
+    signInStatus.textContent = `Sign-in failed: ${e?.message ?? e}`;
+    return;
+  }
 
   let authUrl;
   try {
@@ -15520,7 +13404,7 @@ function resetToSignIn() {
   state.tabs = [
     {
       id: newTabId(),
-      title: "New Seal",
+      title: "New commit",
       snapshot: "",
       message: "",
       laneKey: "model",
@@ -15765,15 +13649,17 @@ async function handleComposerPrimaryAction() {
     await handleComposerAsk();
     return;
   }
-  // Seal path: GOS Seal (Landable tip). Do not Land / rebuild geometry here.
+  // On a vault file / Chronicle sheet: Enter and ↑ Seal that file (not legacy commit).
   if (composerIsSheetDocked()) {
     const attach = await ensurePrimaryFromActiveSheet();
     if (!attach.ok) {
       setComposerSurfaceStatus(gosReadFailureStatus(attach));
       return;
     }
+    await handleGosSeal();
+    return;
   }
-  await handleGosSeal();
+  await handleCreateCommit();
 }
 
 async function handleCreateCommit() {
@@ -16148,6 +14034,28 @@ async function bindOooFolderToVaultForCurrentSelection() {
   return res1 || { ok: false, error: "bind_failed" };
 }
 
+let pendingCreateFolderPath = null;
+let pendingCreateFolderLabel = null;
+
+async function pickFolderForCreateVault() {
+  if (typeof window.esiDesktopApi?.pickProjectFolder !== "function") {
+    if (commitStatus) commitStatus.textContent = "Folder picker is only in Desktop.";
+    return;
+  }
+  const r = await window.esiDesktopApi.pickProjectFolder();
+  if (!r || r.canceled || !r.folderPath) return;
+  pendingCreateFolderPath = r.folderPath;
+  pendingCreateFolderLabel = r.folderName || pathBasenameOnly(r.folderPath);
+  const titleInput = $("createProjectTitleInput");
+  if (titleInput && pendingCreateFolderLabel) {
+    titleInput.value = pendingCreateFolderLabel;
+    updateCreateProjectFormState();
+  }
+  if (commitStatus) {
+    commitStatus.textContent = `Create vault from folder ${pendingCreateFolderLabel}. Title defaults to the folder name.`;
+  }
+}
+
 async function triggerFolderPicker(options = {}) {
   const openContentsAfterBind = Boolean(options?.openContentsAfterBind);
   const connectOoo = Boolean(options?.connectOoo);
@@ -16299,7 +14207,7 @@ async function openWebAppEntry() {
   }
 }
 
-/** Welcome / home: "New Seal" sign-in + project checks before opening the composer. */
+/** Welcome / home: "New commit" sign-in + project checks before opening the composer. */
 function handleWelcomeNewCommit() {
   setCenterStageView("home");
   if (!state.token) {
@@ -16462,7 +14370,7 @@ function renderVaultCloneList() {
           <button type="button" class="btn-primary btn-clone-vault" data-clone-parent-id="${escapeHtml(
             String(p.id)
           )}">
-            ${(typeof EsiForkZipIcons !== "undefined" ? EsiForkZipIcons.labeled("fork", "Fork", 14) : "Fork")}
+            Fork
           </button>
         </div>
       `;
@@ -17196,7 +15104,7 @@ function closeAllCommitTabsToOne() {
   state.tabs = [
     {
       id: newTabId(),
-      title: "New Seal",
+      title: "New commit",
       snapshot: "",
       message: "",
       laneKey: lane,
@@ -17217,7 +15125,7 @@ function getComposerTextarea() {
 function findInComposer() {
   const ta = getComposerTextarea();
   if (!ta) return;
-  const q = window.prompt("Find in Seal note:", "");
+  const q = window.prompt("Find in commit note:", "");
   if (q == null || q === "") return;
   const i = ta.value.indexOf(q);
   if (i < 0) {
@@ -17401,9 +15309,12 @@ async function showAboutDesktop() {
 
 /** @type {{ status?: string, version?: string|null, currentVersion?: string|null, percent?: number|null, error?: string|null, packaged?: boolean }|null} */
 let deskUpdateState = null;
-/** Version key for which bottom restart banner was dismissed ("Later"). Status chip remains. */
+/** Version key for which the announce card was snoozed ("Later"). Toast still shows. */
+let deskUpdateModalSnoozedFor = null;
+/** Version key for which toast was dismissed · status bar chip remains until Restart. */
 let deskUpdateToastDismissedFor = null;
 let deskUpdateFocusCheckAt = 0;
+let deskUpdateModalShownFor = null;
 
 const DESK_ANNOUNCE_PLACES = ["br", "bl", "tr", "tl", "bc"];
 const DESK_ANNOUNCE_STYLES = ["card", "bubble", "slim"];
@@ -17459,39 +15370,62 @@ function renderDeskUpdateUi(state) {
   const ready = s.status === "ready";
   const downloading = s.status === "downloading" || s.status === "available";
   const vKey = deskUpdateVersionKey(s);
+  const modalSnoozed = deskUpdateModalSnoozedFor === vKey;
   const toastDismissed = deskUpdateToastDismissedFor === vKey;
 
-  // OTA restart prompt: bottom banner only (What's New keeps the announce card).
-  if (ready) {
-    if (deskAnnounceMode === "whatsnew") {
-      dismissDeskWhatsNew();
+  // Download is silent (status bar only). Surface UI only when ready.
+  // Cute white card first · Later → toast + status chip · toast Later → status chip only.
+  const showUpdateModal = ready && !modalSnoozed;
+
+  if (showUpdateModal) {
+    deskAnnounceMode = "update";
+    if (modal) {
+      if (deskUpdateModalShownFor !== vKey) {
+        deskUpdateModalShownFor = vKey;
+        applyDeskAnnounceLayout(modal, vKey);
+      }
+      modal.hidden = false;
+      modal.dataset.announce = "update";
     }
-    if (modal && modal.dataset.announce === "update") {
-      modal.hidden = true;
-      delete modal.dataset.announce;
-    }
-    if (deskAnnounceMode === "update") deskAnnounceMode = null;
+    fillDeskAnnounceCard({
+      kicker: "Now available",
+      title: s.version ? `Desk ${s.version}` : "Desk update",
+      heroTitle: "Chronicle",
+      cta: "Restart",
+      features: [
+        {
+          ico: "◇",
+          title: "Restart applies the download",
+          copy: "Same install on this machine · not a website reinstall.",
+        },
+        {
+          ico: "▸",
+          title: "OTA already on disk",
+          copy: "No browser download. Restart when you are ready.",
+        },
+      ],
+    });
   } else if (deskAnnounceMode === "whatsnew") {
+    // Keep What's New visible while OTA is idle / downloading.
     if (modal) modal.hidden = false;
   } else if (modal && modal.dataset.announce === "update") {
     modal.hidden = true;
     delete modal.dataset.announce;
     if (deskAnnounceMode === "update") deskAnnounceMode = null;
   }
-
   if (modalBody) {
     modalBody.textContent = s.version
       ? `Desk ${s.version} finished downloading in the background. Restart to apply · same install, no website redownload.`
       : "Update finished downloading in the background. Restart to apply · same install, no website redownload.";
   }
 
-  // Bottom-center restart banner when ready (until Restart or Later).
-  const showToast = ready && !toastDismissed;
+  // Persistent toast after Later on the card (until Restart or Later on the toast).
+  const showToast = ready && modalSnoozed && !toastDismissed;
   if (toast) toast.hidden = !showToast;
   if (toastText) {
     toastText.innerHTML = s.version
-      ? `<strong>Desk ${escapeHtml(s.version)} ready</strong> Restart to apply the update.`
-      : `<strong>Update ready</strong> Restart Desk to apply.`;
+      ? `<strong>Desk ${escapeHtml(s.version)} ready</strong> Restart to apply (OTA).`
+      : `<strong>Update ready</strong> Restart Desk to apply (OTA).`;
   }
 
   if (statusBtn) {
@@ -17511,7 +15445,7 @@ function renderDeskUpdateUi(state) {
       settingsLine.textContent = `Update ${s.version || ""} ready on this machine. Restart to apply (OTA · not a website reinstall).`;
     } else if (s.status === "downloading") {
       const pct = typeof s.percent === "number" ? ` (${Math.round(s.percent)}%)` : "";
-      settingsLine.textContent = `Downloading ${s.version || "update"} in the background${pct}… bottom banner when ready.`;
+      settingsLine.textContent = `Downloading ${s.version || "update"} in the background${pct}… popup when ready.`;
     } else if (s.status === "checking") {
       settingsLine.textContent = "Checking for updates…";
     } else if (s.status === "unsupported") {
@@ -17535,14 +15469,17 @@ function snoozeDeskUpdateModal() {
     dismissDeskWhatsNew();
     return;
   }
-  // OTA uses the bottom banner; "Later" on any leftover update chrome dismisses it.
-  dismissDeskUpdateToast();
+  const s = deskUpdateState || {};
+  deskUpdateModalSnoozedFor = deskUpdateVersionKey(s);
+  deskUpdateToastDismissedFor = null;
+  if (deskAnnounceMode === "update") deskAnnounceMode = null;
+  renderDeskUpdateUi(deskUpdateState);
 }
 
 function dismissDeskUpdateToast() {
   const s = deskUpdateState || {};
   deskUpdateToastDismissedFor = deskUpdateVersionKey(s);
-  // Status bar chip stays · no second restart popup until chip click.
+  // Status bar chip stays · no blue banner, no second restart popup.
   renderDeskUpdateUi(deskUpdateState);
 }
 
@@ -17612,7 +15549,7 @@ function showDeskWhatsNewAnnounce({ force = false } = {}) {
       },
       {
         ico: "▸",
-        title: "Chat, Critics, Vault beside it",
+        title: "Chat, Crit, Vault beside it",
         copy: "Open the side panel from the titlebar while Chronicle stays in view.",
       },
     ],
@@ -17691,19 +15628,15 @@ function bindDeskUpdateUi() {
   $("deskUpdateToastLater")?.addEventListener("click", () => dismissDeskUpdateToast());
   $("deskUpdateStatusBtn")?.addEventListener("click", () => {
     if (deskUpdateState?.status === "ready") {
-      // Re-show bottom banner if dismissed; second click (or Restart on banner) applies.
-      if (deskUpdateToastDismissedFor === deskUpdateVersionKey(deskUpdateState)) {
-        deskUpdateToastDismissedFor = null;
-        renderDeskUpdateUi(deskUpdateState);
-        return;
-      }
       void installDeskUpdateAndRestart();
       return;
     }
+    deskUpdateModalSnoozedFor = null;
     deskUpdateToastDismissedFor = null;
     renderDeskUpdateUi(deskUpdateState);
   });
   $("desktopCheckForUpdatesBtn")?.addEventListener("click", () => {
+    deskUpdateModalSnoozedFor = null;
     deskUpdateToastDismissedFor = null;
     void runDesktopVersionCheck({ triggerUpdater: false }).then((r) => {
       if (typeof window.esiDesktopApi?.checkForUpdates !== "function") {
@@ -17749,9 +15682,9 @@ function showShortcutsHelp() {
     [
       "Keyboard shortcuts",
       "",
-      "Ctrl+Z / Ctrl+Y Undo / Redo (in Seal note when focused)",
+      "Ctrl+Z / Ctrl+Y Undo / Redo (in commit note when focused)",
       "Ctrl+X / C / V Cut / Copy / Paste",
-      "Ctrl+A Select all (in Seal note)",
+      "Ctrl+A Select all (in commit note)",
       "Enter Push commit (when enabled). Shift+Enter new line. Ctrl/⌘+Enter also sends.",
       "Ctrl+V Paste text or image into the composer",
       "",
@@ -17787,13 +15720,9 @@ function dispatchAppMenuAction(action, el) {
       closeAllAppMenus();
       openCreateProjectModal();
       break;
-    case "file-new-vault-from-folder":
-      closeAllAppMenus();
-      void handleNewVaultFromFolder();
-      break;
     case "file-open-folder":
       closeAllAppMenus();
-      chooseCloneOrOpenVaultFolder();
+      triggerFolderPicker();
       break;
     case "file-open-web-project":
       closeAllAppMenus();
@@ -17930,7 +15859,7 @@ function dispatchAppMenuAction(action, el) {
       break;
     case "commit-submit":
       closeAllAppMenus();
-      void handleGosSeal();
+      handleCreateCommit();
       break;
     case "gos-seal":
       closeAllAppMenus();
@@ -18109,7 +16038,7 @@ function initExplorerSidebarUi() {
   bindToggle("explorerToggleOutline", "explorerSectionOutline");
   bindToggle("explorerToggleTimeline", "explorerSectionTimeline");
 
-  $("btnExplorerOpenFolder")?.addEventListener("click", () => chooseCloneOrOpenVaultFolder());
+  $("btnExplorerOpenFolder")?.addEventListener("click", () => triggerFolderPicker());
   $("btnExplorerImportFolder")?.addEventListener("click", () => void runImportFolderScanAndStage());
   $("btnExplorerCloneRepo")?.addEventListener("click", async () => {
     commitStatus.textContent = "Clone project: use your local toolchain or open the Esi web app for team vaults.";
@@ -18159,7 +16088,7 @@ function initExplorerSidebarUi() {
       } else if (cmd === "commit") {
         setLayoutSidebarOpen(false);
         openCommitPanel(false);
-        commitStatus.textContent = msg || "Open Seal panel.";
+        commitStatus.textContent = msg || "Open commit panel.";
       } else if (msg) {
         commitStatus.textContent = msg;
       }
@@ -18260,7 +16189,6 @@ function bindWindowControls() {
 function bindWelcomeHomeActions() {
   $("welcomeCreateProject")?.addEventListener("click", () => openCreateProjectModal());
   $("welcomeOpenWeb")?.addEventListener("click", () => handleWelcomeOpenVault());
-  $("welcomeNewFromFolder")?.addEventListener("click", () => void handleNewVaultFromFolder());
   $("welcomeNewCommit")?.addEventListener("click", () => openVaultCloneModal());
   $("welcomeOpenSettings")?.addEventListener("click", () => {
     setCenterStageView("settings");
@@ -19047,9 +16975,7 @@ function bindUi() {
   bindDeskUpdateUi();
   bindDeskInvitePopoverUi();
 
-  $("btnProjectTabBindFolder")?.addEventListener("click", () => void handleCloneVault());
-  $("btnProjectTabConnectFolder")?.addEventListener("click", () => void handleConnectFolder());
-  $("btnProjectTabOpenVaultFolder")?.addEventListener("click", () => void handleOpenVaultFolder());
+  $("btnProjectTabBindFolder")?.addEventListener("click", () => void triggerFolderPicker());
   $("btnProjectTabImportFolder")?.addEventListener("click", () => void runImportFolderScanAndStage());
   $("btnProjectTabRefreshFolder")?.addEventListener("click", async () => {
     if (!centerStage.activeProjectId) return;
@@ -19148,6 +17074,7 @@ function bindUi() {
       if (pid) {
         const relPath = String(chron.getAttribute("data-vault-chronicle-path") || "").trim();
         const qs = new URLSearchParams();
+        qs.set("tab", "chronicle");
         qs.set("chronicle", "1");
         qs.set("from", "desktop");
         if (relPath) qs.set("file", relPath);
@@ -19177,7 +17104,7 @@ function bindUi() {
     const ui = getProjectArtifactUi(centerStage.activeProjectId);
     ui.preferSetup = false;
     ui.shellPage = "contents";
-    ui.vaultHubTab = "code";
+    ui.vaultHubTab = "sheets";
     ui.tab = "map";
     rerenderActiveProjectMap();
   });
@@ -19192,7 +17119,7 @@ function bindUi() {
     const ui = getProjectArtifactUi(centerStage.activeProjectId);
     ui.preferSetup = false;
     ui.shellPage = "contents";
-    ui.vaultHubTab = "code";
+    ui.vaultHubTab = "sheets";
     ui.mapContentSplit = false;
     ui.tab = "map";
     rerenderActiveProjectMap();
@@ -19202,7 +17129,7 @@ function bindUi() {
     const ui = getProjectArtifactUi(centerStage.activeProjectId);
     ui.preferSetup = false;
     ui.shellPage = "contents";
-    ui.vaultHubTab = "code";
+    ui.vaultHubTab = "sheets";
     ui.mapContentSplit = false;
     ui.tab = "drawings";
     rerenderActiveProjectMap();
@@ -19212,11 +17139,70 @@ function bindUi() {
     const ui = getProjectArtifactUi(centerStage.activeProjectId);
     ui.preferSetup = false;
     ui.shellPage = "contents";
-    ui.vaultHubTab = "code";
+    ui.vaultHubTab = "sheets";
     ui.mapContentSplit = false;
     ui.tab = "content";
     rerenderActiveProjectMap();
   });
+  $("vaultHubPeopleInvite")?.addEventListener("click", () => {
+    if (!centerStage.activeProjectId) return;
+    openVaultCollaboratorsInvite(centerStage.activeProjectId);
+  });
+  $("vaultHubOfficeHoursOpenAux")?.addEventListener("click", () => {
+    if (!centerStage.activeProjectId) return;
+    setDeskAuxOpen(true, "critics");
+    void refreshDeskAuxCritics(centerStage.activeProjectId);
+  });
+  $("vaultHubOfficeHoursPinups")?.addEventListener("click", () => {
+    if (!centerStage.activeProjectId) return;
+    const ui = getProjectArtifactUi(centerStage.activeProjectId);
+    ui.vaultHubTab = "office_hours";
+    ui.shellPage = "contents";
+    renderCenterStage();
+  });
+  $("vaultHubCritOpenChecks")?.addEventListener("click", () => {
+    if (!centerStage.activeProjectId) return;
+    const ui = getProjectArtifactUi(centerStage.activeProjectId);
+    ui.vaultHubTab = "checks";
+    ui.shellPage = "contents";
+    renderCenterStage();
+  });
+  $("vaultHubChecksOpenPinups")?.addEventListener("click", () => {
+    if (!centerStage.activeProjectId) return;
+    const ui = getProjectArtifactUi(centerStage.activeProjectId);
+    ui.vaultHubTab = "office_hours";
+    ui.shellPage = "contents";
+    renderCenterStage();
+  });
+  $("vaultHubChecksOpenCrit")?.addEventListener("click", () => {
+    if (!centerStage.activeProjectId) return;
+    const ui = getProjectArtifactUi(centerStage.activeProjectId);
+    ui.vaultHubTab = "crit";
+    ui.shellPage = "contents";
+    renderCenterStage();
+  });
+  $("vaultHubChecksOpenPinupProgress")?.addEventListener("click", () => {
+    if (!centerStage.activeProjectId) return;
+    const ui = getProjectArtifactUi(centerStage.activeProjectId);
+    ui.vaultHubTab = "pinups";
+    ui.shellPage = "contents";
+    renderCenterStage();
+  });
+  $("vaultHubPinupOpenOfficeHours")?.addEventListener("click", () => {
+    if (!centerStage.activeProjectId) return;
+    const ui = getProjectArtifactUi(centerStage.activeProjectId);
+    ui.vaultHubTab = "office_hours";
+    ui.shellPage = "contents";
+    renderCenterStage();
+  });
+  $("vaultHubPinupOpenChecks")?.addEventListener("click", () => {
+    if (!centerStage.activeProjectId) return;
+    const ui = getProjectArtifactUi(centerStage.activeProjectId);
+    ui.vaultHubTab = "checks";
+    ui.shellPage = "contents";
+    renderCenterStage();
+  });
+  $("btnCreateVaultFromFolder")?.addEventListener("click", () => void pickFolderForCreateVault());
   $("vaultHubNav")?.addEventListener("click", (e) => {
     const btn = e.target?.closest?.("[data-vault-hub]");
     if (!btn || !centerStage.activeProjectId) return;
@@ -19224,9 +17210,20 @@ function bindUi() {
     if (!tab) return;
     const ui = getProjectArtifactUi(centerStage.activeProjectId);
     const next = normalizeVaultHubTab(tab);
-    if (normalizeVaultHubTab(ui.vaultHubTab) === next) return;
+    if (normalizeVaultHubTab(ui.vaultHubTab) === next && (next !== "chronicle" || ui.sheetSurface)) return;
     ui.vaultHubTab = next;
+    if (next === "chronicle") {
+      void openVaultSheetSurface(centerStage.activeProjectId);
+      return;
+    }
+    if (ui.sheetSurface && next !== "chronicle") {
+      closeSheetWorkspace(centerStage.activeProjectId);
+    }
     renderCenterStage();
+  });
+  document.getElementById("vaultHubOpenChronicleMachine")?.addEventListener("click", () => {
+    if (!centerStage.activeProjectId) return;
+    void openVaultSheetSurface(centerStage.activeProjectId);
   });
   $("vaultSettingsTabGeneral")?.addEventListener("click", () => {
     if (!centerStage.activeProjectId) return;
@@ -20830,7 +18827,7 @@ function bindUi() {
     alert("More actions: coming soon (open web, settings).");
   });
 
-  $("btnLocalScope")?.addEventListener("click", () => chooseCloneOrOpenVaultFolder());
+  $("btnLocalScope")?.addEventListener("click", () => triggerFolderPicker());
   $("btnComposerPlus")?.addEventListener("click", () => {
     // Attach / replace image context for Seal timestamps.
     $("previewFile")?.click?.();
@@ -20984,13 +18981,10 @@ function bindUi() {
     if (e.key === "Escape") closeAccountDockMenus();
   });
   if (typeof window.esiDesktopApi?.onAuthDeepLink === "function") {
-    window.esiDesktopApi.onAuthDeepLink((payload) => {
+    window.esiDesktopApi.onAuthDeepLink(() => {
       if (state.pendingWebSignIn) {
         signInStatus.textContent = "Finishing login…";
       }
-      const raw = String(payload?.url || "").trim();
-      if (!raw || !/^esi:/i.test(raw)) return;
-      void handleEsiChronicleDeepLink(raw);
     });
   }
   $("btnRefreshVersion")?.addEventListener("click", refreshDesktopInfo);
@@ -21000,10 +18994,6 @@ function bindUi() {
   $("btnGosPull")?.addEventListener("click", () => void handleGosPull());
   $("btnGosZip")?.addEventListener("click", () => void handleGosZip());
   $("btnGosSealVault")?.addEventListener("click", () => void handleGosSealVault());
-  $("btnCloneVault")?.addEventListener("click", () => void handleCloneVault());
-  $("btnConnectFolder")?.addEventListener("click", () => void handleConnectFolder());
-  $("btnOpenVaultFolder")?.addEventListener("click", () => void handleOpenVaultFolder());
-  $("btnDownloadVault")?.addEventListener("click", () => void handleDownloadVault());
   $("btnGosPullVault")?.addEventListener("click", () => void handleGosPullVault());
   $("btnSignOut").addEventListener("click", resetToSignIn);
   $("btnImportCancel")?.addEventListener("click", closeImportModal);
@@ -21032,7 +19022,7 @@ function bindUi() {
   });
   $("vaultWatchCustomSaveBtn")?.addEventListener("click", () => void submitVaultWatchCustomModal());
 
-  $("statusFolderHint")?.addEventListener("click", () => void chooseCloneOrOpenVaultFolder());
+  $("statusFolderHint")?.addEventListener("click", () => void triggerFolderPicker());
 
   $("filesCountLabel")?.addEventListener("click", () => {
     toggleComposerFilesDrawer();

@@ -38,6 +38,9 @@
         --accent-hover: #d4d4d4;
         --accent-muted: rgba(255, 255, 255, 0.06);
         --accent-text: #c6c6c6;
+        /* ESI brand: blueish black. Use in at most 2 chrome accents on Design. */
+        --esi-ink: #0c0e14;
+        --esi-on-ink: #f2f2f4;
         --radius-xs: 4px;
         --radius-sm: 6px;
         --radius-md: 10px;
@@ -494,8 +497,8 @@
       .explorer-btn-primary {
         padding: 8px 12px;
         border-radius: var(--radius-sm);
-        border: 1px solid rgba(100, 130, 200, 0.45);
-        background: rgba(70, 100, 160, 0.35);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.08);
         color: var(--text);
         font-size: 12px;
         font-weight: 600;
@@ -503,7 +506,7 @@
         font-family: inherit;
       }
       .explorer-btn-primary:hover {
-        background: rgba(90, 120, 190, 0.45);
+        background: rgba(255, 255, 255, 0.12);
       }
       .explorer-link {
         background: none;
@@ -641,7 +644,7 @@
       }
       .bottom-terminal-resize-handle:hover,
       body.is-resizing-bottom-terminal .bottom-terminal-resize-handle {
-        background: rgba(100, 150, 255, 0.32);
+        background: rgba(255, 255, 255, 0.22);
       }
       .bottom-terminal-header {
         display: flex;
@@ -1175,6 +1178,35 @@
       .account-repos-tool.is-loading {
         animation: account-refresh-spin 0.85s linear infinite;
       }
+      .account-workspace-label {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 2px 12px 8px;
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 500;
+        letter-spacing: -0.01em;
+        min-width: 0;
+      }
+      .account-workspace-ico {
+        width: 14px;
+        height: 14px;
+        color: var(--muted);
+        flex-shrink: 0;
+        display: inline-flex;
+      }
+      .account-workspace-ico svg {
+        display: block;
+        width: 14px;
+        height: 14px;
+      }
+      .account-workspace-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
       .account-search-wrap {
         position: relative;
         padding: 0 10px 8px;
@@ -1225,51 +1257,17 @@
         color: var(--text);
         font-weight: 500;
       }
-      .tm-vault.has-child-selection > .tm-vault-row .tm-vault-title {
-        color: var(--text);
-      }
       .tm-vault-chev {
-        width: 14px;
-        height: 18px;
-        padding: 0;
-        margin: 0;
-        border: none;
-        background: transparent;
+        width: 10px;
         color: var(--dim);
         flex-shrink: 0;
-        font: inherit;
         font-size: 9px;
         line-height: 1;
-        opacity: 0.55;
-        cursor: pointer;
-        border-radius: 3px;
-        text-align: center;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
+        opacity: 0;
       }
-      .tm-vault-chev:hover,
+      .tm-vault-row:hover .tm-vault-chev,
       .tm-vault.is-open > .tm-vault-row .tm-vault-chev {
         opacity: 1;
-        color: var(--text);
-        background: var(--bg-hover);
-      }
-      .tm-vault-folder {
-        width: 14px;
-        height: 14px;
-        color: var(--muted);
-        flex-shrink: 0;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-      }
-      .tm-vault-folder svg {
-        display: block;
-        width: 14px;
-        height: 14px;
-      }
-      .tm-vault.is-open > .tm-vault-row .tm-vault-folder {
-        color: var(--text);
       }
       .tm-vault-title {
         flex: 1;
@@ -1282,59 +1280,11 @@
         letter-spacing: -0.01em;
         line-height: 1.35;
       }
-      .tm-vault-meta {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        flex-shrink: 0;
-        margin-left: auto;
-      }
-      .tm-vault-member {
-        width: 14px;
-        height: 14px;
-        color: var(--muted);
-        flex-shrink: 0;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-      }
-      .tm-vault-member svg {
-        display: block;
-        width: 14px;
-        height: 14px;
-      }
-      .tm-vault.is-shared > .tm-vault-row .tm-vault-member {
-        color: var(--text);
-      }
       .tm-vault-age {
         flex-shrink: 0;
         font-size: 11px;
         color: var(--dim);
         font-variant-numeric: tabular-nums;
-      }
-      .tm-label--rail-section {
-        display: flex;
-        align-items: center;
-        margin: 8px 8px 4px;
-        color: var(--dim);
-      }
-      .tm-label--rail-section:first-child {
-        margin-top: 2px;
-      }
-      .tm-label-ico {
-        width: 14px;
-        height: 14px;
-        display: inline-flex;
-      }
-      .tm-label-ico svg {
-        display: block;
-        width: 14px;
-        height: 14px;
-      }
-      .tm-empty--rail {
-        margin: 0 8px 6px;
-        font-size: 12px;
-        color: var(--dim);
       }
       .tm-vault-pin,
       .tm-vault-del {
@@ -1367,7 +1317,7 @@
       }
       .tm-vault-children {
         display: none;
-        padding: 0 0 2px 22px;
+        padding: 0 0 2px 14px;
         flex-direction: column;
         gap: 0;
         border: 0;
@@ -1397,18 +1347,6 @@
       .tm-child:hover {
         background: rgba(255, 255, 255, 0.04);
         color: var(--text);
-      }
-      .tm-child.is-active {
-        background: var(--bg-active, rgba(128, 128, 128, 0.18));
-        color: var(--text);
-      }
-      .tm-child.is-active .tm-child-title {
-        color: var(--text);
-        font-weight: 500;
-      }
-      .tm-child.is-active .tm-child-ico,
-      .tm-child.is-active .tm-child-age {
-        color: var(--muted);
       }
       .tm-child-ico {
         width: 12px;
@@ -2133,7 +2071,7 @@
         flex-shrink: 0;
         font-size: 10px;
         font-weight: 500;
-        color: #79c0ff;
+        color: var(--text);
         opacity: 0.95;
         letter-spacing: 0.02em;
         font-family: "Segoe UI", "Segoe UI Variable Text", Inter, system-ui, sans-serif;
@@ -2252,8 +2190,8 @@
         background: rgba(255, 255, 255, 0.08);
       }
       .center-stage-editor-tab-ico--map {
-        background: rgba(121, 192, 255, 0.12);
-        color: #b8d4f0;
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--text);
       }
       .center-stage-editor-tab-ico--content {
         background: rgba(255, 255, 255, 0.1);
@@ -2620,7 +2558,7 @@
       }
       .commit-workspace-splitter:hover,
       body.is-resizing-commit-panel .commit-workspace-splitter {
-        background: rgba(100, 150, 255, 0.35);
+        background: rgba(255, 255, 255, 0.22);
       }
       .commit-side-panel-inner {
         width: 100%;
@@ -3213,7 +3151,7 @@
         color: #f59e0b;
       }
       .esi-settings-agent-h--blue {
-        color: #60a5fa;
+        color: var(--text);
       }
       .esi-settings-agent .esi-settings-gen-select {
         max-width: 260px;
@@ -3379,10 +3317,11 @@
         padding: 6px 2px;
         background: none;
         border: none;
-        color: #60a5fa;
+        color: var(--text);
         font-size: 12px;
         cursor: pointer;
         text-align: left;
+        opacity: 0.88;
       }
       .esi-settings-models-viewall:hover {
         text-decoration: underline;
@@ -4197,14 +4136,16 @@
         margin: 0;
         font: inherit;
         font-size: inherit;
-        color: #60a5fa;
+        color: var(--text);
         cursor: pointer;
         text-decoration: underline;
         text-underline-offset: 2px;
+        opacity: 0.88;
       }
       .esi-settings-id-desc a:hover,
       .esi-settings-inline-link:hover {
-        color: #93c5fd;
+        color: var(--text);
+        opacity: 1;
       }
       .esi-settings-id-progress-meta {
         display: flex;
@@ -5187,26 +5128,10 @@
         border-radius: 5px;
         cursor: pointer;
         transition: color 0.15s ease, background 0.15s ease;
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
       }
       .composer-action-text:hover {
         color: #ececf0;
         background: rgba(255, 255, 255, 0.07);
-      }
-      .composer-action-text .esi-icon,
-      .btn-ghost .esi-icon,
-      .btn-fork-create .esi-icon,
-      .btn-clone-vault .esi-icon,
-      .btn-primary .esi-icon {
-        flex-shrink: 0;
-        display: block;
-      }
-      .esi-icon-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
       }
       .composer-action-review {
         border: none;
@@ -6317,14 +6242,16 @@
       .btn-linklike {
         border: none;
         background: none;
-        color: var(--cursor-accent, #3b82f6);
+        color: var(--text);
         font: inherit;
         font-size: 11px;
         cursor: pointer;
         padding: 2px 4px;
         border-radius: 4px;
+        opacity: 0.85;
       }
       .btn-linklike:hover {
+        opacity: 1;
         text-decoration: underline;
       }
       .echo-push-list {
@@ -7239,7 +7166,6 @@
         padding: 0 12px;
         cursor: pointer;
         border-right: 1px solid rgba(255, 255, 255, 0.04);
-        position: relative;
       }
       .desk-aux-panel__tab:hover {
         color: var(--editor-tab-fg-active);
@@ -7546,8 +7472,7 @@
         white-space: pre-wrap;
         word-break: break-word;
       }
-      .vault-team-chat-msg__chronicle,
-      .vault-team-chat-msg__seal {
+      .vault-team-chat-msg__chronicle {
         appearance: none;
         display: flex;
         gap: 8px;
@@ -7563,344 +7488,24 @@
         color: inherit;
         font: inherit;
       }
-      .vault-team-chat-msg__chronicle {
-        cursor: default;
-        padding: 4px 6px;
-      }
-      .vault-team-chat-msg__chronicle:hover,
-      .vault-team-chat-msg__seal:hover {
+      .vault-team-chat-msg__chronicle:hover {
         border-color: rgba(121, 184, 255, 0.4);
         background: rgba(121, 184, 255, 0.1);
       }
-      .vault-team-chat-msg__seal {
-        border-color: rgba(212, 168, 75, 0.28);
-        background: rgba(212, 168, 75, 0.08);
-      }
-      .vault-team-chat-msg__seal:hover {
-        border-color: rgba(212, 168, 75, 0.45);
-        background: rgba(212, 168, 75, 0.14);
-      }
-      .vault-team-chat-msg__chronicle-thumb-btn,
-      .vault-team-chat-msg__chronicle-open {
-        appearance: none;
-        border: 0;
-        background: transparent;
-        color: inherit;
-        font: inherit;
-        padding: 0;
-        margin: 0;
-        cursor: pointer;
-        text-align: left;
-      }
-      .vault-team-chat-msg__chronicle-thumb-btn {
-        flex-shrink: 0;
-        border-radius: 4px;
-        overflow: hidden;
-        line-height: 0;
-      }
-      .vault-team-chat-msg__chronicle-thumb-btn:focus-visible,
-      .vault-team-chat-msg__chronicle-open:focus-visible {
-        outline: 1px solid rgba(121, 184, 255, 0.55);
-        outline-offset: 1px;
-      }
       .vault-team-chat-msg__chronicle-thumb {
-        width: 48px;
-        height: 36px;
+        width: 40px;
+        height: 30px;
         object-fit: cover;
         border-radius: 4px;
         background: #111;
-        flex-shrink: 0;
-        display: block;
       }
-      .vault-team-chat-msg__chronicle-thumb--empty {
-        display: inline-block;
-        width: 48px;
-        height: 36px;
-        border: 1px dashed rgba(121, 184, 255, 0.28);
-        background: rgba(121, 184, 255, 0.06);
-        border-radius: 4px;
-      }
-      .vault-team-chat-msg__seal-mark {
-        flex-shrink: 0;
-        width: 28px;
-        height: 28px;
-        display: grid;
-        place-items: center;
-        border-radius: 6px;
-        background: rgba(212, 168, 75, 0.16);
-        color: #e8c97a;
-        font-size: 13px;
-        line-height: 1;
-      }
-      .vault-team-chat-msg__chronicle-copy {
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-      }
-      .vault-team-chat-msg__chronicle-open {
-        min-width: 0;
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-        padding: 2px 0;
-      }
-      .vault-team-chat-msg__chronicle-label,
-      .vault-team-chat-msg__seal-label {
+      .vault-team-chat-msg__chronicle-label {
         font-size: 11px;
         color: #cde4ff;
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-      }
-      .vault-team-chat-msg__chronicle-jump {
-        font-size: 10px;
-        color: var(--dim);
-      }
-      .vault-team-chat-msg__chronicle-open:hover .vault-team-chat-msg__chronicle-jump {
-        color: #cde4ff;
-      }
-      .vault-team-chat-msg__seal-label {
-        color: #e8c97a;
-      }
-      .vault-team-chat-lightbox {
-        position: fixed;
-        inset: 0;
-        z-index: 12000;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 24px;
-        box-sizing: border-box;
-      }
-      .vault-team-chat-lightbox[hidden] {
-        display: none !important;
-      }
-      .vault-team-chat-lightbox__backdrop {
-        position: absolute;
-        inset: 0;
-        border: 0;
-        padding: 0;
-        margin: 0;
-        background: rgba(0, 0, 0, 0.72);
-        cursor: pointer;
-      }
-      .vault-team-chat-lightbox__dialog {
-        position: relative;
-        z-index: 1;
-        width: min(920px, 100%);
-        max-height: min(88vh, 900px);
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-        padding: 14px;
-        border-radius: 12px;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        background: #1a1a1a;
-        box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
-        box-sizing: border-box;
-      }
-      .vault-team-chat-lightbox__head {
-        display: flex;
-        align-items: flex-start;
-        gap: 12px;
-      }
-      .vault-team-chat-lightbox__title {
-        margin: 0;
-        flex: 1;
-        min-width: 0;
-        font-size: 13px;
-        font-weight: 600;
-        color: var(--text);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .vault-team-chat-lightbox__close {
-        appearance: none;
-        flex-shrink: 0;
-        width: 28px;
-        height: 28px;
-        border-radius: 6px;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        background: rgba(255, 255, 255, 0.04);
-        color: var(--text);
-        cursor: pointer;
-        font-size: 16px;
-        line-height: 1;
-      }
-      .vault-team-chat-lightbox__close:hover {
-        background: rgba(255, 255, 255, 0.1);
-      }
-      .vault-team-chat-lightbox__figure {
-        margin: 0;
-        flex: 1;
-        min-height: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 8px;
-        background: #0f0f0f;
-        border: 1px solid rgba(255, 255, 255, 0.06);
-        overflow: hidden;
-      }
-      .vault-team-chat-lightbox__img {
-        display: block;
-        max-width: 100%;
-        max-height: min(64vh, 720px);
-        width: auto;
-        height: auto;
-        object-fit: contain;
-      }
-      .vault-team-chat-lightbox__empty {
-        margin: 0;
-        padding: 48px 20px;
-        color: var(--dim);
-        font-size: 13px;
-        text-align: center;
-      }
-      .vault-team-chat-lightbox__actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-      }
-      .vault-team-chat-lightbox__actions .btn-primary,
-      .vault-team-chat-lightbox__actions .btn-ghost {
-        font-size: 12px;
-      }
-      .vault-team-chat-msg--activity .vault-team-chat-msg__meta {
-        color: rgba(232, 201, 122, 0.75);
-      }
-      .vault-team-chat-intents {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        padding: 0 14px 8px;
-        flex-shrink: 0;
-      }
-      .vault-team-chat-intent {
-        appearance: none;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        background: rgba(255, 255, 255, 0.03);
-        color: var(--dim);
-        font: inherit;
-        font-size: 10px;
-        letter-spacing: 0.02em;
-        padding: 4px 8px;
-        border-radius: 999px;
-        cursor: pointer;
-      }
-      .vault-team-chat-intent:hover {
-        color: var(--text);
-        border-color: rgba(255, 255, 255, 0.2);
-        background: rgba(255, 255, 255, 0.06);
-      }
-      .desk-aux-unread {
-        display: none;
-        margin-left: 6px;
-        min-width: 16px;
-        height: 16px;
-        padding: 0 4px;
-        border-radius: 999px;
-        background: var(--accent, #79b8ff);
-        color: var(--bg-deep, #0b0d10);
-        font-size: 10px;
-        font-weight: 600;
-        line-height: 16px;
-        text-align: center;
-        vertical-align: middle;
-      }
-      .desk-aux-panel__tab.has-unread .desk-aux-unread {
-        display: inline-block;
-      }
-      #btnTitlebarTeamChat.has-unread {
-        position: relative;
-      }
-      #btnTitlebarTeamChat.has-unread::after {
-        content: attr(data-unread);
-        position: absolute;
-        top: 2px;
-        right: 2px;
-        min-width: 14px;
-        height: 14px;
-        padding: 0 3px;
-        border-radius: 999px;
-        background: var(--accent, #79b8ff);
-        color: var(--bg-deep, #0b0d10);
-        font-size: 9px;
-        font-weight: 700;
-        line-height: 14px;
-        text-align: center;
-      }
-      .desk-team-toast {
-        position: fixed;
-        right: 18px;
-        top: 52px;
-        z-index: 240;
-        display: flex;
-        align-items: flex-start;
-        gap: 10px;
-        max-width: min(340px, calc(100vw - 28px));
-        padding: 10px 12px;
-        border-radius: 10px;
-        border: 1px solid var(--border-strong);
-        background: var(--bg-elevated);
-        box-shadow: var(--shadow-float);
-        color: var(--text);
-        cursor: pointer;
-      }
-      .desk-team-toast[hidden] {
-        display: none !important;
-      }
-      .desk-team-toast__mark {
-        flex-shrink: 0;
-        width: 28px;
-        height: 28px;
-        display: grid;
-        place-items: center;
-        border-radius: 8px;
-        background: rgba(121, 184, 255, 0.12);
-        color: #cde4ff;
-        font-size: 13px;
-      }
-      .desk-team-toast__mark--seal {
-        background: rgba(212, 168, 75, 0.14);
-        color: #e8c97a;
-      }
-      .desk-team-toast__body {
-        min-width: 0;
-        flex: 1;
-      }
-      .desk-team-toast__title {
-        margin: 0;
-        font-size: 12px;
-        font-weight: 600;
-        line-height: 1.3;
-      }
-      .desk-team-toast__sub {
-        margin: 2px 0 0;
-        font-size: 11px;
-        line-height: 1.35;
-        color: var(--dim);
-        overflow: hidden;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-      }
-      .desk-team-toast__close {
-        appearance: none;
-        border: 0;
-        background: transparent;
-        color: var(--muted);
-        font-size: 14px;
-        line-height: 1;
-        cursor: pointer;
-        padding: 0 2px;
-      }
-      .desk-team-toast__close:hover {
-        color: var(--text);
       }
       .vault-team-chat-panel__messages {
         flex: 1;
@@ -7969,36 +7574,29 @@
         color: var(--text);
         background: rgba(255, 255, 255, 0.08);
       }
-      /* Bottom restart banner when OTA package is ready */
+      /* Compact toast after "Later" so updates stay visible */
       .desk-update-toast {
         position: fixed;
-        left: 50%;
-        right: auto;
-        bottom: 52px;
-        transform: translateX(-50%);
+        right: 18px;
+        bottom: 18px;
         z-index: 230;
         display: flex;
         align-items: center;
-        gap: 12px;
-        max-width: min(440px, calc(100vw - 28px));
-        padding: 12px 14px;
-        border-radius: 12px;
+        gap: 10px;
+        max-width: min(360px, calc(100vw - 28px));
+        padding: 10px 12px;
+        border-radius: 10px;
         border: 1px solid var(--border-strong);
         background: var(--bg-elevated);
         box-shadow: var(--shadow-float);
         color: var(--text);
-        animation: deskUpdateToastIn 0.28s ease-out;
-      }
-      @keyframes deskUpdateToastIn {
-        from { opacity: 0; transform: translateX(-50%) translateY(10px); }
-        to { opacity: 1; transform: translateX(-50%) translateY(0); }
       }
       .desk-update-toast[hidden] {
         display: none !important;
       }
       .desk-update-toast__text {
         min-width: 0;
-        font-size: 12.5px;
+        font-size: 12px;
         line-height: 1.35;
       }
       .desk-update-toast__text strong {
@@ -8019,15 +7617,15 @@
       .modal-overlay {
         position: fixed;
         inset: 0;
-        background: rgba(0, 0, 0, 0.25);
+        background: rgba(0, 0, 0, 0.45);
         backdrop-filter: blur(6px);
         display: flex;
         align-items: center;
         justify-content: center;
-        z-index: 200;
+        z-index: 12000;
         padding: 24px;
-        /* Let the user still see (and even click) what’s behind the sign-in modal. */
-        pointer-events: none;
+        pointer-events: auto;
+        -webkit-app-region: no-drag;
       }
       .modal-overlay.hidden {
         display: none !important;
@@ -8281,39 +7879,62 @@
         font-weight: 600;
       }
       .vault-empty-connect {
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        background: var(--bg-panel);
-        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-height: min(42vh, 360px);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 14px;
+        background: linear-gradient(165deg, rgba(255, 255, 255, 0.03) 0%, rgba(0, 0, 0, 0.28) 100%);
+        padding: 28px 28px 24px;
         color: var(--text);
       }
       .vault-empty-connect-title {
         margin: 0;
-        font-size: 13px;
+        font-family: var(--desk-tm-display);
+        font-size: 18px;
         font-weight: 600;
+        letter-spacing: -0.03em;
+        line-height: 1.25;
       }
       .vault-empty-connect-copy,
       .vault-empty-connect-note {
-        margin: 6px 0 0;
+        margin: 8px 0 0;
+        max-width: 36rem;
         color: var(--muted);
-        font-size: 11px;
-        line-height: 1.5;
+        font-size: 12px;
+        line-height: 1.55;
       }
       .vault-empty-connect-actions {
         display: flex;
         flex-wrap: wrap;
-        gap: 8px;
-        margin-top: 14px;
+        gap: 10px;
+        margin-top: 18px;
+      }
+      .vault-empty-connect-actions .btn-primary {
+        background: var(--bg-elevated);
+        border-color: rgba(255, 255, 255, 0.16);
+        color: var(--text);
+        padding: 9px 16px;
+        border-radius: 8px;
+      }
+      .vault-empty-connect-actions .btn-primary:hover {
+        background: var(--bg-hover);
+        border-color: rgba(255, 255, 255, 0.22);
       }
       .vault-empty-glossary {
-        margin: 14px 0 0;
-        padding: 0 0 0 18px;
+        margin: 18px 0 0;
+        padding: 12px 0 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+        list-style: none;
+        display: grid;
+        gap: 6px;
         color: var(--muted);
         font-size: 11px;
         line-height: 1.55;
       }
       .vault-empty-glossary li {
-        margin: 0 0 4px;
+        margin: 0;
       }
       .vault-empty-glossary strong {
         color: var(--text);
@@ -8564,8 +8185,8 @@
       }
       .contents-page-layout {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(272px, 320px);
-        gap: 16px;
+        grid-template-columns: minmax(0, 1fr) minmax(260px, 300px);
+        gap: 20px;
         align-items: start;
       }
 
@@ -9106,69 +8727,9 @@
         pointer-events: none;
         box-shadow: 0 0 0 3px rgba(20, 19, 17, 0.55);
       }
-      .desk-tm__cad-status {
-        margin: 0.35rem 0 0;
-        min-height: 1.1em;
-        font-size: 0.78rem;
-        line-height: 1.35;
-        color: rgba(230, 236, 245, 0.78);
-        word-break: break-word;
-      }
       .desk-tm__footer {
         display: flex;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 8px;
-        margin-top: 16px;
-        padding-top: 14px;
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
-      }
-      .desk-tm__actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        width: 100%;
-        align-items: stretch;
-      }
-      .desk-tm__action {
-        flex: 1 1 0;
-        min-width: 120px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        margin: 0;
-        padding: 9px 12px;
-        border-radius: 8px;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        background: rgba(255, 255, 255, 0.04);
-        color: var(--desk-tm-ink, var(--text));
-        font-family: var(--desk-tm-mono, inherit);
-        font-size: 11px;
-        font-weight: 500;
-        letter-spacing: 0.02em;
-        line-height: 1.2;
-        text-transform: none;
-        cursor: pointer;
-        white-space: nowrap;
-      }
-      .desk-tm__action:hover {
-        background: rgba(255, 255, 255, 0.08);
-        border-color: rgba(255, 255, 255, 0.18);
-        color: var(--desk-tm-ink, var(--text));
-      }
-      .desk-tm__action--primary {
-        background: var(--bg-active, rgba(128, 128, 128, 0.28));
-        border-color: rgba(255, 255, 255, 0.2);
-        color: var(--desk-tm-ink, var(--text));
-      }
-      .desk-tm__action--primary:hover {
-        background: rgba(255, 255, 255, 0.14);
-        border-color: rgba(255, 255, 255, 0.28);
-      }
-      .desk-tm__action-label {
-        overflow: hidden;
-        text-overflow: ellipsis;
+        margin-top: 18px;
       }
       .desk-tm__link {
         border: 0;
@@ -9444,22 +9005,60 @@
         min-width: 0;
       }
       .contents-meta-panel {
-        border: 1px solid rgba(255, 255, 255, 0.09);
-        border-radius: 12px;
-        background: rgba(255, 255, 255, 0.02);
-        padding: 16px 14px;
+        border: none;
+        border-radius: 14px;
+        background: rgba(0, 0, 0, 0.22);
+        padding: 18px 16px 20px;
         font-size: 12px;
       }
       .contents-meta-section + .contents-meta-section {
-        margin-top: 14px;
-        padding-top: 14px;
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        margin-top: 16px;
+        padding-top: 16px;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      .contents-meta-section--foot {
+        opacity: 0.72;
+      }
+      .contents-meta-section--foot .contents-meta-title {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--dim);
       }
       .contents-meta-title {
         margin: 0 0 8px;
-        font-size: 12px;
-        font-weight: 700;
+        font-family: var(--desk-tm-display);
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
         color: var(--text);
+      }
+      .contents-meta-stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin: 4px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      .contents-meta-stat-cell {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 10px 10px 9px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+      }
+      .contents-meta-stat-cell .contents-meta-kv-label {
+        margin: 0;
+      }
+      .contents-meta-stat-cell .contents-meta-kv-value {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text);
+        line-height: 1.3;
       }
       .contents-meta-list {
         margin: 0;
@@ -9612,34 +9211,35 @@
         border-radius: 6px;
         cursor: default;
       }
+      /* Accent 1 of 2: ESI blueish-black Open on web */
       .contents-meta-web-card {
         display: flex;
         flex-direction: column;
         align-items: flex-start;
-        gap: 3px;
-        padding: 10px 12px;
+        gap: 4px;
+        padding: 12px 14px;
         margin: 0;
-        border-radius: 8px;
-        border: 1px solid rgba(130, 180, 230, 0.28);
-        background: rgba(80, 140, 200, 0.08);
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        background: var(--esi-ink);
         text-decoration: none;
-        transition: border-color 0.15s ease, background 0.15s ease;
+        transition: filter 0.15s ease, border-color 0.15s ease;
       }
       .contents-meta-web-card:hover {
-        border-color: rgba(160, 200, 240, 0.45);
-        background: rgba(100, 160, 220, 0.12);
+        border-color: rgba(255, 255, 255, 0.12);
+        filter: brightness(1.12);
       }
       .contents-meta-web-host {
         font-size: 13px;
         font-weight: 600;
-        color: var(--text);
+        color: var(--esi-on-ink);
         letter-spacing: 0.01em;
       }
       .contents-meta-web-path {
         font-family: var(--font-mono);
         font-size: 10px;
         line-height: 1.4;
-        color: #9ec5ea;
+        color: rgba(242, 242, 244, 0.62);
         word-break: break-all;
       }
       .contents-meta-file-types {
@@ -9696,7 +9296,7 @@
         font-size: 10px;
       }
       .contents-meta-link {
-        color: #9ec5ea;
+        color: var(--muted);
         text-decoration: none;
         word-break: break-all;
       }
@@ -9704,9 +9304,12 @@
         word-break: normal;
         font-weight: 500;
         text-decoration: none;
+        color: var(--text);
+        opacity: 0.82;
       }
       .contents-meta-link:hover {
-        color: #c7def2;
+        color: var(--text);
+        opacity: 1;
         text-decoration: underline;
       }
       .contents-meta-section-head {
@@ -9747,10 +9350,23 @@
         font-size: 12px;
       }
       .contents-meta-lead {
-        margin: 0 0 12px;
+        margin: 0 0 14px;
         font-size: 11px;
         color: var(--dim);
         line-height: 1.55;
+      }
+      .contents-meta-kv--web {
+        padding-top: 12px;
+        padding-bottom: 12px;
+      }
+      .contents-meta-kv--web .contents-meta-kv-ico {
+        display: none;
+      }
+      .contents-meta-kv--web .contents-meta-kv-text {
+        grid-column: 1 / -1;
+      }
+      .contents-meta-list--about .contents-meta-kv--web {
+        grid-template-columns: 1fr;
       }
       .project-tab-heading-row {
         display: flex;
@@ -9917,7 +9533,7 @@
         text-align: left;
         border: none;
         background: transparent;
-        color: #9ec5ea;
+        color: var(--muted);
         font-size: 12px;
         padding: 8px 14px;
         cursor: pointer;
@@ -9925,7 +9541,7 @@
       }
       .vault-eng-fork-row:hover {
         background: rgba(255, 255, 255, 0.06);
-        color: #c7def2;
+        color: var(--text);
       }
       .vault-eng-menu-divider {
         height: 1px;
@@ -10079,17 +9695,9 @@
         cursor: pointer;
         font-family: inherit;
         font-size: 13px;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
       }
       .vault-fork-modal .btn-fork-create:hover {
         filter: brightness(1.08);
-      }
-      .vault-fork-modal .btn-ghost.esi-icon-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
       }
 
       .vault-clone-modal .vault-clone-list {
@@ -10136,9 +9744,6 @@
         flex-shrink: 0;
         padding: 8px 14px;
         border-radius: 10px;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
       }
       .vault-watch-custom-modal .vault-watch-event-list {
         margin: 12px 0 0;
@@ -10594,27 +10199,36 @@
         background: rgba(255, 255, 255, 0.06);
       }
       .vault-contents-card {
-        padding: 14px 16px 16px;
-        border-color: rgba(255, 255, 255, 0.1);
-        background: rgba(13, 17, 23, 0.55);
+        padding: 16px 18px 18px;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 14px;
+        background: rgba(0, 0, 0, 0.18);
       }
       .vault-contents-head {
         display: flex;
         align-items: flex-start;
         justify-content: space-between;
-        gap: 12px;
+        gap: 14px;
         flex-wrap: wrap;
-        margin-bottom: 2px;
+        margin-bottom: 4px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
       }
-      /* Vault hub tabs (Design, Settings, …) · GitHub-style underline on vault contents */
+      .vault-contents-head-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      /* Vault hub tabs (Design, Settings) · ESI underline, no chroma */
       .vault-hub-nav {
         display: flex;
         flex-wrap: wrap;
         align-items: stretch;
         gap: 0 2px;
-        margin: 2px 0 12px;
-        padding: 0 2px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        margin: 0 0 14px;
+        padding: 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         background: transparent;
         border-radius: 0;
       }
@@ -10622,7 +10236,7 @@
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        padding: 10px 12px 11px;
+        padding: 10px 14px 12px;
         margin: 0;
         border: none;
         border-bottom: 2px solid transparent;
@@ -10640,7 +10254,7 @@
       .vault-hub-tab.is-active {
         color: var(--text);
         font-weight: 600;
-        border-bottom-color: #f78166;
+        border-bottom-color: rgba(255, 255, 255, 0.88);
       }
       .vault-hub-ico {
         display: flex;
@@ -10738,23 +10352,23 @@
       .vault-hub-nav.hidden {
         display: none !important;
       }
-      /* Repo-style chrome (branch, Go to file, Add file, Code) */
+      /* Repo chrome (branch, Go to file, Add file, Design) */
       .vault-repo-chrome {
         display: flex;
         align-items: flex-start;
         justify-content: space-between;
-        gap: 16px;
+        gap: 14px;
         flex-wrap: wrap;
-        padding: 10px 0 14px;
-        margin: 0 0 2px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        padding: 12px 0 12px;
+        margin: 0 0 0;
+        border-bottom: none;
       }
       .vault-repo-chrome-left,
       .vault-repo-chrome-right {
         display: flex;
         align-items: center;
         flex-wrap: wrap;
-        gap: 10px;
+        gap: 8px;
       }
       .vault-repo-chrome-right {
         margin-left: auto;
@@ -10797,20 +10411,24 @@
         border: none;
         background: transparent;
         color: var(--muted);
-        font-size: 13px;
+        font-size: 12px;
         font-family: inherit;
         cursor: default;
-        padding: 6px 4px;
+        padding: 6px 6px;
         display: inline-flex;
         align-items: center;
         gap: 6px;
+        border-radius: 6px;
       }
       .vault-repo-meta-link:not(:disabled) {
         cursor: pointer;
-        color: #79c0ff;
+        color: var(--text);
+        opacity: 0.88;
       }
       .vault-repo-meta-link:not(:disabled):hover {
-        text-decoration: underline;
+        text-decoration: none;
+        background: rgba(255, 255, 255, 0.05);
+        opacity: 1;
       }
       .vault-repo-gtf-wrap {
         position: relative;
@@ -10839,8 +10457,8 @@
         outline: none;
       }
       .vault-repo-gtf-input:focus {
-        border-color: rgba(121, 192, 255, 0.45);
-        box-shadow: 0 0 0 1px rgba(121, 192, 255, 0.12);
+        border-color: var(--border-focus);
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
       }
       .vault-repo-kbd {
         position: absolute;
@@ -10885,7 +10503,7 @@
         padding: 10px 0;
         border-radius: 10px;
         border: 1px solid rgba(255, 255, 255, 0.12);
-        background: #1c2128;
+        background: var(--bg-elevated);
         box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
         z-index: 80;
       }
@@ -10917,7 +10535,7 @@
         cursor: pointer;
       }
       .vault-repo-dropdown-item:hover:not(:disabled) {
-        background: rgba(121, 192, 255, 0.08);
+        background: rgba(255, 255, 255, 0.06);
       }
       .vault-repo-dropdown-item:disabled {
         opacity: 0.45;
@@ -11040,10 +10658,10 @@
         cursor: pointer;
       }
       .vault-branch-row:hover {
-        background: rgba(121, 192, 255, 0.08);
+        background: rgba(255, 255, 255, 0.06);
       }
       .vault-branch-row.is-active {
-        background: rgba(121, 192, 255, 0.12);
+        background: rgba(255, 255, 255, 0.08);
       }
       .vault-branch-check {
         grid-row: 1 / span 2;
@@ -11089,13 +10707,14 @@
       .vault-branch-foot-link {
         border: none;
         background: transparent;
-        color: #79c0ff;
+        color: var(--muted);
         font-size: 12px;
         font-family: inherit;
         cursor: pointer;
         padding: 4px 0;
       }
       .vault-branch-foot-link:hover {
+        color: var(--text);
         text-decoration: underline;
       }
       .vault-branch-foot-btn {
@@ -11197,7 +10816,7 @@
         display: flex;
         flex-direction: column;
         gap: 10px;
-        margin: 14px 0 12px;
+        margin: 4px 0 10px;
       }
       .vault-map-tools {
         display: flex;
@@ -11236,8 +10855,8 @@
         outline: none;
       }
       .vault-map-search-input:focus {
-        border-color: rgba(121, 192, 255, 0.45);
-        box-shadow: 0 0 0 1px rgba(121, 192, 255, 0.15);
+        border-color: var(--border-focus);
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
       }
       .vault-map-select {
         width: auto;
@@ -11275,9 +10894,13 @@
       }
       .vault-map-layout {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
-        gap: 16px;
-        align-items: start;
+        grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+        gap: 14px;
+        align-items: stretch;
+        padding: 12px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        background: rgba(0, 0, 0, 0.2);
       }
       .vault-contents-panes-grid {
         display: block;
@@ -11313,8 +10936,13 @@
         margin-top: 0;
       }
       .vault-map-inspector {
-        display: block;
+        display: flex;
+        flex-direction: column;
         min-width: 0;
+        padding: 12px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid rgba(255, 255, 255, 0.05);
       }
       .vault-inspector-aside-title {
         font-size: 10px;
@@ -11328,15 +10956,19 @@
         margin-top: 0;
         max-height: min(58vh, 520px);
         overflow: auto;
+        border: none;
+        background: transparent;
+        padding: 0;
+        border-radius: 0;
       }
       /* Vault folder: lane cards + nested path tree */
       .vault-folder-map-scroll {
         margin-top: 0;
         max-height: min(58vh, 560px);
         overflow: auto;
-        border: 1px solid rgba(255, 255, 255, 0.07);
-        border-radius: 12px;
-        background: rgba(0, 0, 0, 0.22);
+        border: none;
+        border-radius: 10px;
+        background: transparent;
       }
       .vault-map-no-match {
         padding: 20px 16px;
@@ -11424,8 +11056,8 @@
         overflow: hidden;
       }
       .vault-lane-details[open] {
-        border-color: rgba(121, 192, 255, 0.2);
-        background: rgba(121, 192, 255, 0.04);
+        border-color: rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.03);
       }
       .vault-lane-summary {
         display: flex;
@@ -11518,7 +11150,7 @@
         flex: 1;
         min-width: 120px;
         max-width: 100%;
-        color: #c8dcf0;
+        color: var(--text);
         opacity: 0.88;
         font-weight: 500;
         text-transform: none;
@@ -11549,7 +11181,7 @@
         border-radius: 999px;
         padding: 1px 7px;
         font-size: 10px;
-        color: #cdd9e5;
+        color: var(--muted);
         background: rgba(255, 255, 255, 0.04);
         flex-shrink: 0;
       }
@@ -11560,8 +11192,8 @@
         border-radius: 999px;
         padding: 1px 6px;
         font-size: 9px;
-        color: #9fb3c8;
-        background: rgba(36, 52, 68, 0.35);
+        color: var(--dim);
+        background: rgba(255, 255, 255, 0.05);
         flex-shrink: 0;
       }
       .vault-lane-latest-time {
@@ -11615,7 +11247,7 @@
         display: none;
       }
       .tm-tree-folder {
-        color: #b8d4f0;
+        color: var(--text);
         font-weight: 500;
       }
       .tm-tree-node {
@@ -11637,7 +11269,7 @@
         display: block;
       }
       .tm-tree-item--file .tm-tree-file {
-        color: #c8dcf0;
+        color: var(--text);
       }
       .tm-tree-item--file .tm-tree-row {
         display: grid;
@@ -11652,7 +11284,7 @@
       .tm-tree-commit-msg {
         min-width: 0;
         max-width: none;
-        color: #d5dbe3;
+        color: var(--muted);
         opacity: 0.86;
         display: block;
         margin-left: 0;
@@ -11680,7 +11312,7 @@
         border-radius: 999px;
         padding: 1px 6px;
         font-size: 10px;
-        color: #cdd9e5;
+        color: var(--muted);
         background: rgba(255, 255, 255, 0.04);
         flex-shrink: 0;
       }
@@ -11691,8 +11323,8 @@
         border-radius: 999px;
         padding: 1px 5px;
         font-size: 9px;
-        color: #9fb3c8;
-        background: rgba(36, 52, 68, 0.35);
+        color: var(--dim);
+        background: rgba(255, 255, 255, 0.05);
         flex-shrink: 0;
       }
       .tm-tree-commit-time {
@@ -11702,15 +11334,28 @@
         min-width: 64px;
         text-align: right;
       }
-      /* Commit/time columns stay globally aligned across nested depths. */
+      /* Accent 2 of 2: ESI blueish-black active mode chip */
       .project-artifact-tabs {
         display: inline-flex;
-        gap: 8px;
+        gap: 6px;
+        padding: 3px;
+        border-radius: 10px;
+        background: rgba(0, 0, 0, 0.28);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      .project-artifact-tabs .btn-ghost {
+        border-color: transparent;
+        background: transparent;
+        border-radius: 7px;
       }
       .project-artifact-tabs .btn-ghost.is-active {
-        background: rgba(121, 192, 255, 0.14);
-        border-color: rgba(121, 192, 255, 0.35);
-        color: #b8d4f0;
+        background: var(--esi-ink);
+        border-color: rgba(255, 255, 255, 0.06);
+        color: var(--esi-on-ink);
+        font-weight: 600;
+      }
+      .project-artifact-tabs .btn-ghost.is-active:hover {
+        filter: brightness(1.1);
       }
       .vault-inspector-shell {
         margin-top: 10px;
@@ -11739,7 +11384,7 @@
         margin-top: 4px;
         font-family: var(--font-mono);
         font-size: 11px;
-        color: #99b9d8;
+        color: var(--muted);
         word-break: break-all;
       }
       .vault-inspector-meta {
@@ -11830,9 +11475,9 @@
         color: var(--text);
       }
       .artifact-drawing-item.is-active {
-        border-color: rgba(121, 192, 255, 0.35);
-        background: rgba(121, 192, 255, 0.1);
-        color: #cfe5f8;
+        border-color: rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.07);
+        color: var(--text);
       }
       .vault-drawings-pane {
         border: 1px solid var(--border);
@@ -12242,9 +11887,9 @@
         color: #fff;
       }
       #commitChrome.commit-panel-composer .composer-plus-btn.has-image {
-        border-color: rgba(120, 180, 255, 0.45);
-        background: rgba(80, 130, 220, 0.2);
-        color: #dcecff;
+        border-color: rgba(255, 255, 255, 0.22);
+        background: rgba(255, 255, 255, 0.1);
+        color: var(--text);
       }
       #commitChrome.commit-panel-composer .composer-pill {
         height: 26px;
@@ -12661,16 +12306,15 @@
           <div class="menu-root">
             <button type="button" class="menubar-trigger" id="menuTriggerFile" aria-expanded="false" aria-haspopup="true" aria-controls="menuPanelFile">File</button>
             <div class="menu-panel hidden no-drag" id="menuPanelFile" role="menu" aria-hidden="true">
-              <button type="button" class="menu-item" role="menuitem" data-action="file-new-commit-tab">New Seal tab</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="file-new-commit-tab">New commit tab</button>
               <button type="button" class="menu-item" role="menuitem" data-action="file-new-project">New vault…</button>
-              <button type="button" class="menu-item" role="menuitem" data-action="file-new-vault-from-folder">New vault from folder…</button>
-              <button type="button" class="menu-item" role="menuitem" data-action="file-open-folder">Clone / connect / open folder…</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="file-open-folder">Open folder…</button>
               <button type="button" class="menu-item" role="menuitem" data-action="file-open-web-project">Open vault on web</button>
               <div class="menu-label">Recent vaults</div>
               <div id="menuFileRecent" class="menu-sub-list" role="presentation"></div>
               <div class="menu-sep"></div>
-              <button type="button" class="menu-item" role="menuitem" data-action="file-close-tab" id="menuFileCloseTab">Close Seal tab</button>
-              <button type="button" class="menu-item" role="menuitem" data-action="file-close-all-tabs">Close all Seal tabs</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="file-close-tab" id="menuFileCloseTab">Close commit tab</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="file-close-all-tabs">Close all commit tabs</button>
               <div class="menu-sep"></div>
               <button type="button" class="menu-item" role="menuitem" data-action="file-sign-out">Sign out</button>
               <button type="button" class="menu-item" role="menuitem" data-action="file-quit">Quit Desk</button>
@@ -12687,14 +12331,14 @@
               <button type="button" class="menu-item" role="menuitem" data-action="edit-paste">Paste <span class="menu-kbd">Ctrl+V</span></button>
               <div class="menu-sep"></div>
               <button type="button" class="menu-item" role="menuitem" data-action="edit-select-all">Select all <span class="menu-kbd">Ctrl+A</span></button>
-              <button type="button" class="menu-item" role="menuitem" data-action="edit-find">Find in Seal note…</button>
-              <button type="button" class="menu-item" role="menuitem" data-action="edit-replace">Replace in Seal note…</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="edit-find">Find in commit note…</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="edit-replace">Replace in commit note…</button>
             </div>
           </div>
           <div class="menu-root">
             <button type="button" class="menubar-trigger" id="menuTriggerSelection" aria-expanded="false" aria-haspopup="true" aria-controls="menuPanelSelection">Selection</button>
             <div class="menu-panel hidden no-drag" id="menuPanelSelection" role="menu" aria-hidden="true">
-              <button type="button" class="menu-item" role="menuitem" data-action="sel-select-all">Select all in Seal note</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="sel-select-all">Select all in commit note</button>
               <div class="menu-sep"></div>
               <div class="menu-label">Lane</div>
               <button type="button" class="menu-item" role="menuitem" data-action="sel-lane" data-lane="model">model</button>
@@ -12711,8 +12355,8 @@
               <button type="button" class="menu-item" role="menuitem" data-action="view-toggle-terminal">Toggle terminal panel</button>
               <button type="button" class="menu-item" role="menuitem" data-action="view-welcome-home">Welcome home</button>
               <div class="menu-sep"></div>
-              <button type="button" class="menu-item" role="menuitem" data-action="view-dock-left">Dock Seal panel left</button>
-              <button type="button" class="menu-item" role="menuitem" data-action="view-dock-right">Dock Seal panel right</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="view-dock-left">Dock commit panel left</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="view-dock-right">Dock commit panel right</button>
               <div class="menu-sep"></div>
               <button type="button" class="menu-item" role="menuitem" data-action="view-zoom-in">Zoom in</button>
               <button type="button" class="menu-item" role="menuitem" data-action="view-zoom-out">Zoom out</button>
@@ -12732,12 +12376,12 @@
             </div>
           </div>
           <div class="menu-root">
-            <button type="button" class="menubar-trigger emphasis" id="menuTriggerCommit" aria-expanded="false" aria-haspopup="true" aria-controls="menuPanelCommit">Seal</button>
+            <button type="button" class="menubar-trigger emphasis" id="menuTriggerCommit" aria-expanded="false" aria-haspopup="true" aria-controls="menuPanelCommit">Commit</button>
             <div class="menu-panel hidden no-drag" id="menuPanelCommit" role="menu" aria-hidden="true">
-              <button type="button" class="menu-item" role="menuitem" data-action="commit-new">New Seal <span class="menu-kbd">+ tab</span></button>
-              <button type="button" class="menu-item" role="menuitem" data-action="commit-open-panel">Open Seal panel</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="commit-new">New commit <span class="menu-kbd">+ tab</span></button>
+              <button type="button" class="menu-item" role="menuitem" data-action="commit-open-panel">Open commit panel</button>
               <div class="menu-sep"></div>
-              <button type="button" class="menu-item" role="menuitem" data-action="commit-submit">Seal to Chronicle</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="commit-submit">Submit to Chronicle</button>
               <div class="menu-sep"></div>
               <div class="menu-label">Lane</div>
               <button type="button" class="menu-item" role="menuitem" data-action="commit-lane" data-lane="model">model</button>
@@ -12748,7 +12392,7 @@
               <button type="button" class="menu-item" role="menuitem" data-action="commit-attach-primary">Attach primary file…</button>
               <button type="button" class="menu-item" role="menuitem" data-action="commit-attach-preview">Attach preview file…</button>
               <div class="menu-sep"></div>
-              <button type="button" class="menu-item" role="menuitem" data-action="commit-clear">Clear Seal note</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="commit-clear">Clear commit note</button>
             </div>
           </div>
           <div class="menu-root">
@@ -12799,8 +12443,8 @@
           type="button"
           class="tb-icon tb-collab-muted"
           id="btnTitlebarTeamChat"
-          title="Chat, Critics, Vault panel"
-          aria-label="Open Chat, Critics, Vault panel"
+          title="Chat, Crit, Vault panel"
+          aria-label="Open Chat, Crit, Vault panel"
           aria-pressed="false"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -12812,7 +12456,7 @@
           </svg>
         </button>
         <button type="button" class="tb-icon" id="tbLayout" title="Layout">▢</button>
-        <button type="button" class="tb-icon" id="tbNewCommit" title="New Seal" aria-label="New Seal">+</button>
+        <button type="button" class="tb-icon" id="tbNewCommit" title="New commit" aria-label="New commit">+</button>
         <button type="button" class="tb-icon tb-book tb-book-terminal" id="tbBookHome" title="Toggle terminal panel" aria-expanded="false" aria-controls="bottomTerminalDock" aria-label="Toggle terminal">
           <svg class="tb-book-terminal-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6">
             <rect x="5" y="4" width="6" height="16" rx="1.2" />
@@ -12883,7 +12527,7 @@
             <li class="desk-update-modal__feature">
               <span class="desk-update-modal__feature-ico" aria-hidden="true">▸</span>
               <div>
-                <p class="desk-update-modal__feature-title">Chat, Critics, Vault beside it</p>
+                <p class="desk-update-modal__feature-title">Chat, Crit, Vault beside it</p>
                 <p class="desk-update-modal__feature-copy">Open the side panel from the titlebar while Chronicle stays centered.</p>
               </div>
             </li>
@@ -12942,17 +12586,8 @@
       </div>
       <div class="desk-update-toast__actions">
         <button type="button" class="btn-ghost" id="deskUpdateToastLater" title="Later">Later</button>
-        <button type="button" class="btn-primary" id="deskUpdateToastRestart">Restart to update</button>
+        <button type="button" class="btn-primary" id="deskUpdateToastRestart">Restart</button>
       </div>
-    </div>
-
-    <div id="deskTeamToast" class="desk-team-toast no-drag" role="status" aria-live="polite" hidden>
-      <div class="desk-team-toast__mark" id="deskTeamToastMark" aria-hidden="true">💬</div>
-      <div class="desk-team-toast__body">
-        <p class="desk-team-toast__title" id="deskTeamToastTitle">Team</p>
-        <p class="desk-team-toast__sub" id="deskTeamToastSub"></p>
-      </div>
-      <button type="button" class="desk-team-toast__close" id="deskTeamToastClose" title="Dismiss" aria-label="Dismiss">×</button>
     </div>
 
     <div class="content-zone" id="contentZone">
@@ -12985,6 +12620,12 @@
           <div class="account-search-wrap" id="accountSearchWrap" hidden>
             <span class="account-search-glyph" aria-hidden="true">⌕</span>
             <input type="search" class="account-search-input" id="accountSearchProjects" placeholder="Search vaults" autocomplete="off" />
+          </div>
+          <div class="account-workspace-label no-drag" id="accountWorkspaceLabel">
+            <span class="account-workspace-ico" aria-hidden="true">
+              <svg viewBox="0 0 16 16" fill="none"><path d="M2.5 4.5h4.1l1.2 1.2H13.5v7.3a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1V4.5Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="account-workspace-name" id="accountWorkspaceName">Vaults</span>
           </div>
           <div class="account-scroll">
             <div class="account-rail-section" id="accountPinnedSection" hidden>
@@ -13043,15 +12684,15 @@
       </aside>
 
       <div class="workspace-main" id="workspaceMain">
-        <aside id="commitSidePanel" class="commit-side-panel" aria-label="Seal panel">
+        <aside id="commitSidePanel" class="commit-side-panel" aria-label="Commit panel">
           <div class="commit-side-panel-inner">
             <div class="commit-panel-header no-drag">
-              <span id="commitPanelTitle">New Seal</span>
+              <span id="commitPanelTitle">New commit</span>
               <div class="commit-panel-header-actions">
-                <button type="button" class="tb-icon" id="btnHeaderTabAdd" title="New Seal" aria-label="New Seal">+</button>
-                <button type="button" class="tb-icon" id="btnDockCommitSide" title="Move panel to right" aria-label="Dock Seal panel on the other side">⇄</button>
+                <button type="button" class="tb-icon" id="btnHeaderTabAdd" title="New commit" aria-label="New commit">+</button>
+                <button type="button" class="tb-icon" id="btnDockCommitSide" title="Move panel to right" aria-label="Dock commit panel on the other side">⇄</button>
                 <button type="button" class="tb-icon" id="btnHeaderTabHistory" title="Open vault on web">◷</button>
-                <button type="button" class="tb-icon" id="btnTabClosePane" title="Hide Seal panel">×</button>
+                <button type="button" class="tb-icon" id="btnTabClosePane" title="Hide commit panel">×</button>
               </div>
             </div>
             <div class="commit-tabs-bar no-drag">
@@ -13077,12 +12718,9 @@
                       <button type="button" class="composer-action-text" id="btnComposerKeepAll" title="Keep draft on this tab">Keep All</button>
                       <button type="button" class="composer-action-text" id="btnGosSeal" title="GOS Seal: store this CAD sheet as pieces (exact restore later). Monthly sub; no beta code.">GOS Seal</button>
                       <button type="button" class="composer-action-text" id="btnGosPull" title="GOS Pull: download the exact last sealed sheet into the linked folder">GOS Pull</button>
-                      <button type="button" class="composer-action-text" id="btnGosZip" title="GOS Zip: same-sheet rejoin. Apply merge in CAD first, then Seal the merged file onto main."><svg class="esi-icon esi-icon--zip" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 4v7.5L12 15l4-3.5V4" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M8 7.5h3.5M12.5 7.5H16M8.75 10.5H11.5M12.5 10.5h2.75" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" fill="none"/><path d="M12 15v5" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" fill="none"/><circle cx="12" cy="20.25" r="1.35" stroke="currentColor" stroke-width="1.55" fill="none"/></svg><span>Zip</span></button>
-                      <button type="button" class="composer-action-text" id="btnCloneVault" title="Clone vault: pick an empty folder, download tip sheets, write .ooo anchors">Clone vault</button>
-                      <button type="button" class="composer-action-text" id="btnConnectFolder" title="Connect folder: attach existing design folder to this vault (gos init; keep files)">Connect folder</button>
-                      <button type="button" class="composer-action-text" id="btnOpenVaultFolder" title="Open vault folder: use a folder already cloned for this vault on this PC">Open vault folder</button>
-                      <button type="button" class="composer-action-text" id="btnGosSealVault" title="Seal dirty: publish only new or changed local tip sheets (does not Land / rebuild CAD)">Seal dirty</button>
-                      <button type="button" class="composer-action-text" id="btnGosPullVault" title="Pull vault: refresh tip sheets from the cloud; keep local when different; optional Take cloud tip">Pull vault</button>
+                      <button type="button" class="composer-action-text" id="btnGosZip" title="GOS Zip: same-sheet rejoin. Apply merge in CAD first, then Seal the merged file onto main.">GOS Zip</button>
+                      <button type="button" class="composer-action-text" id="btnGosSealVault" title="GOS Seal vault: Seal all sheets in the linked folder (batch sheet Seals)">Seal vault</button>
+                      <button type="button" class="composer-action-text" id="btnGosPullVault" title="GOS Pull vault: download all sealed tip sheets into the linked folder">Pull vault</button>
                       <button type="button" class="composer-action-review composer-ref-review" id="btnComposerReview" title="Review before push">Review</button>
                     </div>
                   </div>
@@ -13335,7 +12973,7 @@
           id="commitSideResizeHandle"
           role="separator"
           aria-orientation="vertical"
-          aria-label="Resize Seal panel"
+          aria-label="Resize commit panel"
           title="Drag to resize"
         ></div>
 
@@ -13392,15 +13030,6 @@
                         </svg>
                       </span>
                       <span class="cta-label">Open vault</span>
-                    </button>
-                    <button type="button" class="welcome-cta-card cursor-card" id="welcomeNewFromFolder">
-                      <span class="cta-icon cursor-icon">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                          <path d="M4 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6z"/>
-                          <path d="M12 10v6M9 13h6" opacity="0.85"/>
-                        </svg>
-                      </span>
-                      <span class="cta-label">From folder</span>
                     </button>
                     <button type="button" class="welcome-cta-card cursor-card" id="welcomeNewCommit">
                       <span class="cta-icon cursor-icon">
@@ -14613,17 +14242,13 @@
                 <p class="cp-lead vault-repo-header__meta" id="projectTabMeta" style="margin-top: 0">·</p>
                 <div id="projectTabSetupSection" class="project-shell-page vault-setup-stage" role="dialog" aria-modal="true" aria-labelledby="projectTabHeadingText">
                   <div class="vault-setup-dialog">
-                    <p class="vault-setup-dialog__kicker">Get a local working folder</p>
+                    <p class="vault-setup-dialog__kicker">Link this vault</p>
                     <p class="vault-setup-dialog__lead">
-                      <strong>Clone</strong> = empty folder + download tips.
-                      <strong>Connect folder</strong> = folder already has files (gos init; keep files).
-                      <strong>Open</strong> = folder already cloned for this vault.
+                      Keep design files on disk. Bind a folder so Desk can Seal and open the same vault on the web.
                     </p>
                     <div class="vault-setup-dialog__actions">
-                      <button type="button" class="btn-primary" id="btnProjectTabBindFolder" title="Pick an empty folder and download tip sheets">Clone vault…</button>
-                      <button type="button" class="btn-secondary" id="btnProjectTabConnectFolder" title="Attach an existing design folder to this vault (write anchors; keep files)">Connect folder…</button>
-                      <button type="button" class="btn-secondary" id="btnProjectTabOpenVaultFolder" title="Point Desk at a folder that already has this vault’s .ooo anchors">Open vault folder…</button>
-                      <button type="button" class="btn-secondary" id="btnProjectTabImportFolder" title="Publish a local design tree into Chronicle (MAP-1; opposite of Pull)">Import folder</button>
+                      <button type="button" class="btn-primary" id="btnProjectTabBindFolder">Bind folder</button>
+                      <button type="button" class="btn-secondary" id="btnProjectTabImportFolder">Import folder</button>
                       <button type="button" class="btn-ghost" id="btnProjectTabOpenWeb">Open on web</button>
                     </div>
                     <div class="vault-setup-dialog__addr vqs-addr">
@@ -14636,11 +14261,10 @@
                       </div>
                     </div>
                     <p class="vault-setup-dialog__hint">
-                      Connect writes <code>.ooo/vault.json</code> (ESI + Core ids) and keeps your files.
-                      Clone also downloads tip sheets. Import publishes to Chronicle; Pull retrieves tips. Seal never rebuilds CAD geometry.
+                      Binding writes <code>.ooo/config.json</code> in that folder. Import and Seal create Chronicle snapshots; this is not two-way cloud sync.
                     </p>
                     <div class="vault-setup-dialog__footer">
-                      <button type="button" class="btn-ghost" id="projectTabNextToContents">Continue without a local folder</button>
+                      <button type="button" class="btn-ghost" id="projectTabNextToContents">Continue without binding</button>
                     </div>
                   </div>
                 </div>
@@ -14665,7 +14289,7 @@
                         </div>
                       </div>
                     </div>
-                    <div id="sheetComposerHost" class="sheet-composer-host" aria-label="Seal note"></div>
+                    <div id="sheetComposerHost" class="sheet-composer-host" aria-label="Commit message"></div>
                   </div>
                   <aside class="sheet-right-rail" id="sheetRightRail" aria-label="Vault context">
                     <div>
@@ -14681,7 +14305,7 @@
                         </button>
                         <button type="button" class="sheet-rail-item" data-sheet-rail="messages" role="tab" aria-selected="false">
                           <span class="sheet-rail-item__ico" aria-hidden="true">◇</span>
-                          <span class="sheet-rail-item__label">Team messages</span>
+                          <span class="sheet-rail-item__label">Vault Line</span>
                         </button>
                         <button type="button" class="sheet-rail-item" data-sheet-rail="reviewers" role="tab" aria-selected="false">
                           <span class="sheet-rail-item__ico" aria-hidden="true">◎</span>
@@ -14698,73 +14322,66 @@
                 </div>
                 <div class="contents-page-layout" id="contentsPageLayout">
                 <div class="contents-main-column" id="contentsMainColumn">
-                <nav class="vault-hub-nav" id="vaultHubNav" aria-label="OOO vault navigation">
-                  <button type="button" class="vault-hub-tab is-active" data-vault-hub="code" role="tab" aria-selected="true">
-                    <span class="vault-hub-ico" aria-hidden="true"
-                      ><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M4.72 3.22a.75.75 0 011.06 0l4 4a.75.75 0 010 1.06l-4 4a.75.75 0 11-1.06-1.06L8.19 8 4.72 4.28a.75.75 0 010-1.06z"/><path d="M11.28 3.22a.75.75 0 00-1.06 0l-4 4a.75.75 0 000 1.06l4 4a.75.75 0 101.06-1.06L7.81 8l3.47-3.72a.75.75 0 000-1.06z"/></svg
-                    ></span>
-                    <span>Design</span>
+                <nav class="vault-hub-nav" id="vaultHubNav" aria-label="Vault">
+                  <button type="button" class="vault-hub-tab is-active" data-vault-hub="sheets" role="tab" aria-selected="true">
+                    <span>Sheets</span>
                   </button>
-                  <button type="button" class="vault-hub-tab" data-vault-hub="issues" role="tab" aria-selected="false">
-                    <span class="vault-hub-ico" aria-hidden="true"
-                      ><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM1.5 8a6.5 6.5 0 1113 0 6.5 6.5 0 01-13 0z"/><path d="M8 4.75a1.25 1.25 0 100 2.5 1.25 1.25 0 000-2.5z"/></svg
-                    ></span>
-                    <span>Issues</span>
+                  <button type="button" class="vault-hub-tab" data-vault-hub="chronicle" role="tab" aria-selected="false">
+                    <span>Chronicle</span>
                   </button>
-                  <button type="button" class="vault-hub-tab" data-vault-hub="pull_requests" role="tab" aria-selected="false">
-                    <span class="vault-hub-ico" aria-hidden="true"
-                      ><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M5 3.254a3 3 0 00-4.5 2.622v.37c0 .83.672 1.5 1.5 1.5h1.75v2.25a.75.75 0 001.5 0V7.646H5a.75.75 0 00.75-.75v-1.5a1.75 1.75 0 011.5-1.732V11.5a.75.75 0 001.5 0V4.415a1.75 1.75 0 011.5 1.731v1.5a.75.75 0 00.75.75h1.75a1.5 1.5 0 001.5-1.5v-.37a3 3 0 00-4.5-2.622A3.001 3.001 0 0011 3.254z"/></svg
-                    ></span>
-                    <span>Reviews</span>
+                  <button type="button" class="vault-hub-tab" data-vault-hub="office_hours" role="tab" aria-selected="false">
+                    <span>Office Hours</span>
                   </button>
-                  <button type="button" class="vault-hub-tab" data-vault-hub="actions" role="tab" aria-selected="false">
-                    <span class="vault-hub-ico" aria-hidden="true"
-                      ><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM1.5 8a6.5 6.5 0 1113 0 6.5 6.5 0 01-13 0z"/><path d="M6.75 5.25v5.5l4.25-2.75L6.75 5.25z"/></svg
-                    ></span>
-                    <span>Automation</span>
+                  <button type="button" class="vault-hub-tab" data-vault-hub="checks" role="tab" aria-selected="false">
+                    <span>Checks</span>
                   </button>
-                  <button type="button" class="vault-hub-tab" data-vault-hub="projects" role="tab" aria-selected="false">
-                    <span class="vault-hub-ico" aria-hidden="true"
-                      ><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M1.75 1.5a.75.75 0 00-.75.75v3.5c0 .414.336.75.75.75h3.5a.75.75 0 00.75-.75v-3.5a.75.75 0 00-.75-.75h-3.5zm9 0a.75.75 0 00-.75.75v3.5c0 .414.336.75.75.75h3.5a.75.75 0 00.75-.75v-3.5a.75.75 0 00-.75-.75h-3.5zm-9 9a.75.75 0 00-.75.75v3.5c0 .414.336.75.75.75h3.5a.75.75 0 00.75-.75v-3.5a.75.75 0 00-.75-.75h-3.5zm9 0a.75.75 0 00-.75.75v3.5c0 .414.336.75.75.75h3.5a.75.75 0 00.75-.75v-3.5a.75.75 0 00-.75-.75h-3.5z"/></svg
-                    ></span>
-                    <span>Projects</span>
+                  <button type="button" class="vault-hub-tab" data-vault-hub="crit" role="tab" aria-selected="false">
+                    <span>Crit</span>
                   </button>
-                  <button type="button" class="vault-hub-tab" data-vault-hub="security" role="tab" aria-selected="false">
-                    <span class="vault-hub-ico" aria-hidden="true"
-                      ><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.5l5.5 2.2v4.55c0 3.5-2.36 6.74-5.5 7.7-3.14-.96-5.5-4.2-5.5-7.7V3.7L8 1.5zm0 1.15L3.5 4.25v3.99c0 2.9 1.95 5.58 4.5 6.45 2.55-.87 4.5-3.55 4.5-6.45V4.25L8 2.65z"/><path d="M7.25 6.75h1.5v3.5h-1.5v-3.5zm.75-1a1 1 0 100 2 1 1 0 000-2z"/></svg
-                    ></span>
-                    <span>Security</span>
+                  <button type="button" class="vault-hub-tab" data-vault-hub="pinups" role="tab" aria-selected="false">
+                    <span>Pinup</span>
                   </button>
-                  <button type="button" class="vault-hub-tab" data-vault-hub="insights" role="tab" aria-selected="false">
-                    <span class="vault-hub-ico" aria-hidden="true"
-                      ><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M1.75 12.5h12.5v1.25H1.75V12.5z"/><path d="M3 10.5h2v2H3v-2zm3.5-3h2v5h-2v-5zm3.5-4h2v9h-2v-9z"/></svg
-                    ></span>
-                    <span>Insights</span>
+                  <button type="button" class="vault-hub-tab" data-vault-hub="people" role="tab" aria-selected="false">
+                    <span>People</span>
                   </button>
                   <button type="button" class="vault-hub-tab" data-vault-hub="settings" role="tab" aria-selected="false">
-                    <span class="vault-hub-ico" aria-hidden="true"
-                      ><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 9.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/><path d="M9.596 1.342l.13.433.433.13a2.25 2.25 0 011.43 1.43l.13.433.433.13a2.25 2.25 0 010 4.19l-.433.13-.13.433a2.25 2.25 0 01-1.43 1.43l-.433.13-.13.433a2.25 2.25 0 01-4.19 0l-.13-.433-.433-.13a2.25 2.25 0 01-1.43-1.43l-.13-.433-.433-.13a2.25 2.25 0 010-4.19l.433-.13.13-.433a2.25 2.25 0 011.43-1.43l.433-.13.13-.433a2.25 2.25 0 014.19 0zM8 5.25a2.75 2.75 0 100 5.5 2.75 2.75 0 000-5.5z"/></svg
-                    ></span>
                     <span>Settings</span>
                   </button>
                 </nav>
+                <div id="vaultHubPanelOverview" class="vault-hub-panel vault-hub-panel--placeholder hidden" role="tabpanel" aria-hidden="true" data-vault-hub-panel="overview">
+                  <div class="cp-card" style="margin-top: 0">
+                    <p class="cp-label" style="margin-top:0">Overview</p>
+                    <p class="cp-hint" id="vaultHubOverviewCopy">Sheets stay first-class. Seal on a lane, Pin up to main, Fold after Zip. Bind a folder, then Pull vault. Do not treat a synced disk folder as the share path.</p>
+                    <p class="cp-hint">Open vault joins this same vault_id. Knife stays in this vault (new sheet or window). Fork makes a new vault; Zip inbox is fork rejoin, not Pinups. People live on Esi.</p>
+                  </div>
+                </div>
+                <div id="vaultHubPanelPeople" class="vault-hub-panel vault-hub-panel--placeholder hidden" role="tabpanel" aria-hidden="true" data-vault-hub-panel="people">
+                  <div class="cp-card" style="margin-top: 0">
+                    <p class="cp-label" style="margin-top:0">People</p>
+                    <p class="cp-hint">Roles: Owner, Maintainer, Contributor, Reviewer, Viewer. Invite before first Seal is OK.</p>
+                    <div class="desk-aux-pane__actions" style="margin:8px 0">
+                      <button type="button" class="btn-primary" id="vaultHubPeopleInvite">Invite</button>
+                    </div>
+                    <div id="vaultHubPeopleList"></div>
+                  </div>
+                </div>
                 <div id="vaultHubPanelCode" class="vault-hub-panel vault-hub-panel--code">
                 <div id="contentsMainVaultViews" class="contents-main-vault-views">
                 <div class="cp-card vault-contents-card" style="margin-top: 0" id="projectTabVaultContentsCard">
                   <div class="vault-contents-head">
                     <div>
-                      <div class="cp-label" style="margin:0">Files</div>
-                      <p class="cp-hint" id="projectTabFolderMeta" style="margin:6px 0 0">Bind a folder to browse this vault like a repo.</p>
+                      <div class="cp-label" style="margin:0">Working files</div>
+                      <p class="cp-hint" id="projectTabFolderMeta" style="margin:6px 0 0">Bind a folder to browse sheets in this vault.</p>
                     </div>
-                    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-                      <button type="button" class="btn-ghost btn-ghost--compact" id="btnProjectTabFolderSetup" title="Clone vault, open vault folder, import, or change remote address">
-                        Folder setup
-                      </button>
+                    <div class="vault-contents-head-actions">
                       <div class="project-artifact-tabs" role="tablist" id="projectTabHeaderTablist">
                         <button type="button" class="btn-ghost is-active" id="projectTabNavMap" role="tab">Vault map</button>
                         <button type="button" class="btn-ghost hidden" id="projectTabNavContent" role="tab">Content</button>
                         <button type="button" class="btn-ghost" id="projectTabNavDrawings" role="tab">Artifact drawings</button>
                       </div>
+                      <button type="button" class="btn-ghost btn-ghost--compact" id="btnProjectTabFolderSetup" title="Bind folder, import, or change remote address">
+                        Folder setup
+                      </button>
                       <button type="button" class="btn-ghost btn-ghost--icon hidden" id="projectTabSplitMapContent" title="Split Vault map and Content">⧉</button>
                     </div>
                   </div>
@@ -15031,35 +14648,69 @@
                     </div>
                   </div>
                 </div>
-                <div id="vaultHubPanelPullRequests" class="vault-hub-panel vault-hub-panel--placeholder hidden" role="tabpanel" aria-hidden="true" data-vault-hub-panel="pull_requests">
+                <div id="vaultHubPanelPullRequests" class="vault-hub-panel vault-hub-panel--placeholder hidden" role="tabpanel" aria-hidden="true" data-vault-hub-panel="office_hours">
                   <div class="cp-card" style="margin-top: 0">
                     <div class="cp-block" style="margin-bottom:10px">
-                      <p class="cp-label">Create review</p>
+                      <p class="cp-label">Office Hours</p>
                       <div style="display:flex;gap:8px;flex-wrap:wrap">
-                        <input id="prSourceBranch" class="cp-input" placeholder="Source branch (e.g. feature-window-layout)" style="min-width:220px;flex:1" />
-                        <input id="prTargetBranch" class="cp-input" placeholder="Target branch (default main)" style="min-width:180px;max-width:240px" value="main" />
+                        <input id="prSourceBranch" class="cp-input" placeholder="From lane (not main)" style="min-width:220px;flex:1" />
+                        <input id="prTargetBranch" class="cp-input" placeholder="Into main" style="min-width:180px;max-width:240px" value="main" />
                       </div>
                       <input id="prTitle" class="cp-input" placeholder="Title" style="margin-top:8px" />
-                      <textarea id="prDescription" class="cp-textarea" rows="3" placeholder="Describe the changes and why (review context)." style="margin-top:8px"></textarea>
+                      <textarea id="prDescription" class="cp-textarea" rows="3" placeholder="Describe the lane and why it should land on main." style="margin-top:8px"></textarea>
                       <div style="display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:8px">
-                        <button type="button" class="btn-primary" id="btnCreatePullRequest">Create review</button>
+                        <button type="button" class="btn-primary" id="btnCreatePullRequest">Start Office Hours</button>
                       </div>
                     </div>
                     <div id="prPanelMsg" class="cp-hint" style="margin:0 0 8px"></div>
                     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
-                      <input id="prFilterSourceBranch" class="cp-input" placeholder="Filter source branch…" style="min-width:200px;flex:1" />
-                      <input id="prFilterTargetBranch" class="cp-input" placeholder="Filter target branch…" style="min-width:200px;flex:1" />
+                      <input id="prFilterSourceBranch" class="cp-input" placeholder="Filter from lane…" style="min-width:200px;flex:1" />
+                      <input id="prFilterTargetBranch" class="cp-input" placeholder="Filter into lane…" style="min-width:200px;flex:1" />
                       <button type="button" class="btn-ghost btn-ghost--compact" id="btnPrFilterClear">Clear filters</button>
                     </div>
                     <div style="display:grid;grid-template-columns:minmax(260px, 36%) minmax(340px, 1fr);gap:10px">
                       <div>
-                        <p class="cp-label" style="margin:0 0 6px">Reviews</p>
+                        <p class="cp-label" style="margin:0 0 6px">Office Hours</p>
+                        <p class="cp-hint">Open session for a lane onto this vault's main. After Fold, see Pinup for folders and updates on main.</p>
                         <div id="prList" class="vault-drawings-list" style="max-height:420px;overflow:auto"></div>
                       </div>
                       <div>
-                        <p class="cp-label" style="margin:0 0 6px">Review</p>
+                        <p class="cp-label" style="margin:0 0 6px">Session</p>
                         <div id="prDetail" class="vault-drawings-pane" style="min-height:420px;max-height:420px;overflow:auto"></div>
                       </div>
+                    </div>
+                  </div>
+                </div>
+                <div id="vaultHubPanelOfficeHours" class="vault-hub-panel vault-hub-panel--placeholder hidden" role="tabpanel" aria-hidden="true" data-vault-hub-panel="crit">
+                  <div class="cp-card" style="margin-top: 0">
+                    <p class="cp-label" style="margin-top:0">Crit</p>
+                    <p class="cp-hint">Studio looking together. Comment and Trace on a Chronicle Seal or open Office Hours. Checks are the gate; Crit is people; Pinup shows folders and updates on main after Fold.</p>
+                    <div class="desk-aux-pane__actions" style="margin:8px 0;display:flex;gap:8px;flex-wrap:wrap">
+                      <button type="button" class="btn-primary" id="vaultHubOfficeHoursOpenAux">Open Crit panel</button>
+                      <button type="button" class="btn-secondary" id="vaultHubOfficeHoursPinups">Go to Pinups</button>
+                      <button type="button" class="btn-secondary" id="vaultHubCritOpenChecks">Go to Checks</button>
+                    </div>
+                  </div>
+                </div>
+                <div id="vaultHubPanelChecks" class="vault-hub-panel vault-hub-panel--placeholder hidden" role="tabpanel" aria-hidden="true" data-vault-hub-panel="checks">
+                  <div class="cp-card" style="margin-top: 0">
+                    <p class="cp-label" style="margin-top:0">Checks</p>
+                    <p class="cp-hint">Gate before Fold: look readiness, format gate, Zip risk, spatial. After Fold, open Pinup for Office Hours folders and updates on main.</p>
+                    <div class="desk-aux-pane__actions" style="margin:8px 0;display:flex;gap:8px;flex-wrap:wrap">
+                      <button type="button" class="btn-primary" id="vaultHubChecksOpenPinups">Open Office Hours</button>
+                      <button type="button" class="btn-secondary" id="vaultHubChecksOpenCrit">Open Crit</button>
+                      <button type="button" class="btn-secondary" id="vaultHubChecksOpenPinupProgress">Open Pinup</button>
+                    </div>
+                    <div id="vaultHubChecksBody" class="cp-hint" style="margin-top:8px">Open Office Hours load Checks from the vault when you refresh this tab.</div>
+                  </div>
+                </div>
+                <div id="vaultHubPanelPinupProgress" class="vault-hub-panel vault-hub-panel--placeholder hidden" role="tabpanel" aria-hidden="true" data-vault-hub-panel="pinups">
+                  <div class="cp-card" style="margin-top: 0">
+                    <p class="cp-label" style="margin-top:0">Pinup</p>
+                    <p class="cp-hint">After Fold: Office Hours folders, then updates on main. Pull the sheet to match.</p>
+                    <div class="desk-aux-pane__actions" style="margin:8px 0;display:flex;gap:8px;flex-wrap:wrap">
+                      <button type="button" class="btn-primary" id="vaultHubPinupOpenOfficeHours">Open Office Hours</button>
+                      <button type="button" class="btn-secondary" id="vaultHubPinupOpenChecks">Open Checks</button>
                     </div>
                   </div>
                 </div>
@@ -15148,6 +14799,10 @@
                 </div>
                 <div id="vaultHubPanelInsights" class="vault-hub-panel vault-hub-panel--placeholder hidden" role="tabpanel" aria-hidden="true" data-vault-hub-panel="insights">
                   <div class="cp-card" style="margin-top: 0">
+                    <p class="cp-label" style="margin:0 0 8px">Chronicle</p>
+                    <p class="cp-hint">Same Time Machine as Studio and web vault details: scrub, Download tip, Open in CAD.</p>
+                    <button type="button" class="btn-secondary" id="vaultHubOpenChronicleMachine">Open Chronicle machine</button>
+                    <p class="cp-hint" style="margin-top:12px">Legacy replay stays available for debug:</p>
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
                       <p class="cp-label" style="margin:0">Chronicle replay</p>
                       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
@@ -15650,6 +15305,11 @@
                       <p class="cp-hint">Public path when your vault is public (owner comes from your account).</p>
 
                       <label class="cp-label" for="createProjectTitleInput">Vault name *</label>
+                      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
+                        <button type="button" class="btn-ghost btn-ghost--compact" id="btnCreateVaultFromFolder">
+                          Create from this folder
+                        </button>
+                      </div>
                       <input
                         class="cp-input"
                         id="createProjectTitleInput"
@@ -15750,29 +15410,24 @@
               </div>
               <div id="createVaultQuickPanel" class="vault-quick-setup hidden" aria-live="polite">
                 <div class="vault-quick-setup-inner">
-                <h2 id="vaultQuickSetupHeading">Local working folder</h2>
+                <h2 id="vaultQuickSetupHeading">Connect working folder</h2>
                   <p class="vqs-lead">
-                  <strong>Clone</strong> downloads tips into an empty folder.
-                  <strong>Connect folder</strong> attaches a folder that already has your files (gos init).
-                  <strong>Open</strong> reuses a folder already cloned for this vault.
+                  Your vault exists on Esi. Bind the folder where you already design. No plugin required.
                 </p>
                 <p class="vqs-lead" style="margin-top: -8px">
                   Vault: <strong id="vaultQuickSetupTitle" style="color: var(--text)">Not selected</strong>
                 </p>
                   <div class="vqs-actions">
-                  <button type="button" class="btn-primary" id="btnVaultQuickSetupLinkFolder" title="Pick an empty folder and download tip sheets">Clone vault…</button>
-                  <button type="button" class="btn-secondary" id="btnVaultQuickSetupConnectFolder" title="Attach an existing design folder; keep files; write anchors">Connect folder…</button>
-                  <button type="button" class="btn-secondary" id="btnVaultQuickSetupOpenFolder" title="Use a folder that already has this vault’s .ooo anchors">Open vault folder…</button>
+                  <button type="button" class="btn-primary" id="btnVaultQuickSetupLinkFolder">Bind folder to vault</button>
                   <button type="button" class="btn-secondary" id="btnVaultQuickSetupOpenWeb">Open vault on web</button>
                 </div>
                 <ul class="vault-empty-glossary" aria-label="Make glossary" style="margin-top: 12px">
-                  <li><strong>Clone</strong> = empty folder + tip sheets + .ooo anchors</li>
-                  <li><strong>Connect</strong> = existing folder → anchors only (gos init; keep files)</li>
-                  <li><strong>Pull</strong> = refresh tips from the cloud</li>
-                  <li><strong>Seal</strong> = publish a Landable tip (no geometry Land)</li>
+                  <li><strong>Save</strong> = working copy on disk (overwritable)</li>
+                  <li><strong>Seal</strong> = immutable Chronicle moment (you choose)</li>
+                  <li><strong>Branch</strong> = parallel line of work (later)</li>
                 </ul>
                 <p class="vqs-lead" style="margin-top: 12px; font-size: 12px">
-                  Same-name folders can Connect to this vault; Desk still confirms by vault id.
+                  Once linked, saved files appear as sheets. Seal only when you mean to keep a moment.
                 </p>
                 <details class="vqs-advanced">
                   <summary>Advanced: vault address and optional OOO CLI</summary>
@@ -15834,10 +15489,10 @@
           ></div>
           <div class="desk-aux-panel__tabs" role="tablist" aria-label="Side panel">
             <button type="button" class="desk-aux-panel__tab is-active" role="tab" data-desk-aux-tab="chat" aria-selected="true">
-              Chat<span class="desk-aux-unread" id="deskAuxChatUnread" aria-hidden="true">0</span>
+              Chat
             </button>
             <button type="button" class="desk-aux-panel__tab" role="tab" data-desk-aux-tab="critics" aria-selected="false">
-              Critics
+              Crit
             </button>
             <button type="button" class="desk-aux-panel__tab" role="tab" data-desk-aux-tab="vault" aria-selected="false">
               Vault
@@ -15850,31 +15505,25 @@
           <div class="desk-aux-panel__body">
             <div class="desk-aux-pane" id="vaultTeamChatPanel" data-desk-aux-pane="chat" role="tabpanel">
               <div class="desk-aux-pane__head">
-                <h2 class="desk-aux-pane__title" id="vaultTeamChatTitle">Team</h2>
-                <p class="desk-aux-pane__sub" id="vaultTeamChatSub">Point at Chronicle or Seal, then talk form, fit, and build</p>
+                <h2 class="desk-aux-pane__title" id="vaultTeamChatTitle">Vault Line</h2>
+                <p class="desk-aux-pane__sub" id="vaultTeamChatSub">Private Line for this vault</p>
               </div>
               <div id="vaultTeamChatDraft" class="desk-critique-draft" hidden></div>
               <div class="desk-drop-zone desk-drop-zone--chat" id="vaultTeamChatDrop" data-desk-drop="chat">
-                <div class="desk-drop-zone__hint">Drop a Chronicle tip to attach design context</div>
+                <div class="desk-drop-zone__hint">Drop Chronicle image to link a comment</div>
                 <div class="vault-team-chat-panel__messages" id="vaultTeamChatMessages" aria-live="polite">
-                  <p class="vault-team-chat-empty">Open a vault to talk about the work with your team.</p>
+                  <p class="vault-team-chat-empty">Open a vault to chat with collaborators.</p>
                 </div>
               </div>
-              <div class="vault-team-chat-intents" id="vaultTeamChatIntents" aria-label="Design prompts">
-                <button type="button" class="vault-team-chat-intent" data-chat-intent="form">Form</button>
-                <button type="button" class="vault-team-chat-intent" data-chat-intent="clearance">Clearance</button>
-                <button type="button" class="vault-team-chat-intent" data-chat-intent="material">Material</button>
-                <button type="button" class="vault-team-chat-intent" data-chat-intent="build">Build</button>
-              </div>
               <form class="vault-team-chat-panel__compose" id="vaultTeamChatForm">
-                <textarea id="vaultTeamChatInput" rows="2" placeholder="Ask about this tip, clearance, material, or build…" maxlength="4000"></textarea>
+                <textarea id="vaultTeamChatInput" rows="2" placeholder="Message this vault…" maxlength="4000"></textarea>
                 <button type="submit" class="btn-primary" id="vaultTeamChatSend">Send</button>
               </form>
             </div>
             <div class="desk-aux-pane" data-desk-aux-pane="critics" role="tabpanel" hidden>
               <div class="desk-aux-pane__head">
-                <h2 class="desk-aux-pane__title">Critics</h2>
-                <p class="desk-aux-pane__sub" id="deskAuxCriticsSub">Drop Chronicle frames to sketch or note</p>
+                <h2 class="desk-aux-pane__title">Crit</h2>
+                <p class="desk-aux-pane__sub" id="deskAuxCriticsSub">Drop Chronicle frames to comment or Trace</p>
               </div>
               <div id="deskAuxCriticsDraft" class="desk-critique-draft" hidden></div>
               <div class="desk-drop-zone desk-drop-zone--critics desk-aux-pane__scroll" id="deskAuxCriticsDrop" data-desk-drop="critics">
@@ -15895,46 +15544,6 @@
             </div>
           </div>
         </aside>
-
-        <div
-          id="vaultTeamChatLightbox"
-          class="vault-team-chat-lightbox"
-          hidden
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="vaultTeamChatLightboxTitle"
-        >
-          <button
-            type="button"
-            class="vault-team-chat-lightbox__backdrop"
-            id="vaultTeamChatLightboxBackdrop"
-            aria-label="Close preview"
-          ></button>
-          <div class="vault-team-chat-lightbox__dialog">
-            <div class="vault-team-chat-lightbox__head">
-              <p class="vault-team-chat-lightbox__title" id="vaultTeamChatLightboxTitle">Chronicle tip</p>
-              <button
-                type="button"
-                class="vault-team-chat-lightbox__close"
-                id="vaultTeamChatLightboxClose"
-                aria-label="Close preview"
-              >
-                ×
-              </button>
-            </div>
-            <figure class="vault-team-chat-lightbox__figure" id="vaultTeamChatLightboxFigure">
-              <img class="vault-team-chat-lightbox__img" id="vaultTeamChatLightboxImg" alt="" hidden />
-              <p class="vault-team-chat-lightbox__empty" id="vaultTeamChatLightboxEmpty" hidden>
-                No preview image for this tip.
-              </p>
-            </figure>
-            <div class="vault-team-chat-lightbox__actions">
-              <button type="button" class="btn-primary" id="vaultTeamChatLightboxOpenExact">Open Exact</button>
-              <button type="button" class="btn-ghost" id="vaultTeamChatLightboxDownload">Download exact</button>
-              <button type="button" class="btn-ghost" id="vaultTeamChatLightboxOpenTip">Open tip</button>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
 
@@ -15993,7 +15602,7 @@
               placeholder="Search projects"
               autocomplete="off"
             />
-            <button type="button" class="layout-new-agent no-drag" id="btnLayoutNewCommit">+ New Seal</button>
+            <button type="button" class="layout-new-agent no-drag" id="btnLayoutNewCommit">+ New commit</button>
             <div>
               <div class="layout-section-label">VAULTS</div>
               <div id="layoutSidebarProjectsList" class="tm-list"></div>
@@ -16035,7 +15644,7 @@
                 <p class="explorer-muted">You have not yet opened a folder.</p>
                 <p class="explorer-muted">You can clone a project locally when your workflow supports it.</p>
                 <div class="explorer-btn-row">
-                  <button type="button" class="explorer-btn-primary" id="btnExplorerOpenFolder">Clone / open folder</button>
+                  <button type="button" class="explorer-btn-primary" id="btnExplorerOpenFolder">Open folder</button>
                   <button type="button" class="explorer-btn-primary" id="btnExplorerImportFolder">Import folder</button>
                   <button type="button" class="explorer-btn-primary" id="btnExplorerCloneRepo">Clone project</button>
                   <button type="button" class="explorer-btn-primary" id="btnExplorerOpenWeb">Open vault on web</button>
@@ -16238,8 +15847,8 @@
         </p>
         <div class="vault-fork-actions">
           <button type="button" class="btn-ghost" id="vaultForkCancelBtn">Cancel</button>
-          <button type="button" class="btn-ghost esi-icon-btn" id="vaultForkZipBtn" disabled title="Zip rejoins to the parent later"><svg class="esi-icon esi-icon--zip" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 4v7.5L12 15l4-3.5V4" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M8 7.5h3.5M12.5 7.5H16M8.75 10.5H11.5M12.5 10.5h2.75" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" fill="none"/><path d="M12 15v5" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" fill="none"/><circle cx="12" cy="20.25" r="1.35" stroke="currentColor" stroke-width="1.55" fill="none"/></svg><span>Zip</span></button>
-          <button type="button" class="btn-fork-create" id="vaultForkSubmitBtn"><svg class="esi-icon esi-icon--fork" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="6" cy="6" r="2.25" stroke="currentColor" stroke-width="1.55" fill="none"/><circle cx="18" cy="6" r="2.25" stroke="currentColor" stroke-width="1.55" fill="none"/><circle cx="6" cy="18" r="2.25" stroke="currentColor" stroke-width="1.55" fill="none"/><path d="M6 8.25v7.5M18 8.25v1.5A5.25 5.25 0 0 1 12.75 15H6" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span>Fork</span></button>
+          <button type="button" class="btn-ghost" id="vaultForkZipBtn" disabled title="Zip rejoins to the parent later">Zip</button>
+          <button type="button" class="btn-fork-create" id="vaultForkSubmitBtn">Fork</button>
         </div>
       </div>
     </div>
@@ -16298,7 +15907,6 @@
     <script src="./desktop-help.js"></script>
     <script src="./gos-client.js"></script>
     <script src="./session-renewal.js"></script>
-    <script src="./icons-fork-zip.js"></script>
     <script src="./renderer.js"></script>
   </body>
 </html>

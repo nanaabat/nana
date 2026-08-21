@@ -344,6 +344,12 @@ export async function listOooChronicleTimeline(
       actorLabel: actorLabel(String(row.actor_type || "human"), payload),
       oooEventId: clientEventId ?? String(row.id),
       branchName: normalizeBranchName(row.branch_name),
+      sealNote:
+        (typeof payload.seal_note === "string" && payload.seal_note.trim()) ||
+        (typeof payload.note === "string" && payload.note.trim()) ||
+        (row.intent != null && String(row.intent).trim()) ||
+        (row.change_unit_label != null && String(row.change_unit_label).trim()) ||
+        null,
       ...orwdFieldsFromEventRow(row),
     });
   }
