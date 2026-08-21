@@ -7,6 +7,7 @@ import {
   ii1MediaS3Bucket,
   ii1MediaS3Configured,
   ii1MediaS3Region,
+  ii1PhoneSignedGetSeconds,
   signedIi1S3MediaGetUrl,
 } from "@/lib/media/ii1-s3-media";
 
@@ -94,7 +95,10 @@ async function redirectFromS3(
 ): Promise<{ filename: string; redirectUrl: string } | { error: string }> {
   const filename = ii1PhoneAssetName(kind);
   try {
-    const redirectUrl = await signedIi1S3MediaGetUrl(ii1PhoneS3ObjectKey(kind));
+    const redirectUrl = await signedIi1S3MediaGetUrl(
+      ii1PhoneS3ObjectKey(kind),
+      ii1PhoneSignedGetSeconds(),
+    );
     return { filename, redirectUrl };
   } catch {
     return { error: `${filename} is not published to phone release storage yet.` };
