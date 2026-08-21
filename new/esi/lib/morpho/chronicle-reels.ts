@@ -5,6 +5,8 @@ export type ChronicleReelItem = {
   /** Stable key: project id. */
   id: string;
   projectId: string;
+  /** Source II.I moment id (for engagement + process scrub). */
+  momentId: string;
   title: string;
   caption?: string;
   mediaUrl?: string;
@@ -20,27 +22,51 @@ export type ChronicleReelItem = {
   hasAttachedVault: boolean;
 };
 
+function scoreItem(item: ExploreFeedItem): number {
+  const media = item.mediaUrl ? 2 : 0;
+  const process = Math.min(4, item.processStamps?.length ?? 0) * 0.35;
+  return media + process + Date.parse(item.createdAt) / 1e15;
+}
+
 /**
- * Build Reels inventory: public vaults only, one card per project.
- * Prefers the freshest moment that attached that vault (cover + CAD fork path).
+ * Build Reels inventory: public vaults only, one moment per project.
+ * Prefers the freshest vault-linked moment with media + process depth (scrub + CAD fork).
  */
-export function exploreItemsToChronicleReels(
+export function exploreItemsToChronicleMoments(
   items: ExploreFeedItem[],
   limit = 48,
-): ChronicleReelItem[] {
-  const byProject = new Map<string, ChronicleReelItem>();
+): ExploreFeedItem[] {
+  const byProject = new Map<string, ExploreFeedItem>();
 
   for (const item of items) {
     const projectId = item.projectId?.trim();
     if (!projectId) continue;
     if (item.id.startsWith("ii1-demo-")) continue;
 
-    const title =
-      (item.projectTitle || item.caption || "Chronicle").trim().slice(0, 96) || "Chronicle";
-    const next: ChronicleReelItem = {
+    const prev = byProject.get(projectId);
+    if (!prev || scoreItem(item) >= scoreItem(prev)) {
+      byProject.set(projectId, item);
+    }
+  }
+
+  return [...byProject.values()]
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, limit);
+}
+
+/** Thin reel meta (tests / legacy). Prefer exploreItemsToChronicleMoments for UI. */
+export function exploreItemsToChronicleReels(
+  items: ExploreFeedItem[],
+  limit = 48,
+): ChronicleReelItem[] {
+  return exploreItemsToChronicleMoments(items, limit).map((item) => {
+    const projectId = item.projectId!.trim();
+    return {
       id: projectId,
       projectId,
-      title,
+      momentId: item.id,
+      title:
+        (item.projectTitle || item.caption || "Chronicle").trim().slice(0, 96) || "Chronicle",
       caption: item.caption?.trim() || undefined,
       mediaUrl: item.mediaUrl || undefined,
       mediaKind: item.mediaKind === "video" ? "video" : item.mediaUrl ? "photo" : undefined,
@@ -53,19 +79,5 @@ export function exploreItemsToChronicleReels(
       forks: item.forks,
       hasAttachedVault: true,
     };
-
-    const prev = byProject.get(projectId);
-    if (!prev) {
-      byProject.set(projectId, next);
-      continue;
-    }
-    // Prefer a card with media; then fresher surface time.
-    const prevScore = (prev.mediaUrl ? 2 : 0) + Date.parse(prev.createdAt) / 1e15;
-    const nextScore = (next.mediaUrl ? 2 : 0) + Date.parse(next.createdAt) / 1e15;
-    if (nextScore >= prevScore) byProject.set(projectId, next);
-  }
-
-  return [...byProject.values()]
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .slice(0, limit);
+  });
 }
