@@ -12,6 +12,7 @@ import {
   ii1AltStoreInstallUrl,
   ii1IosHomeScreenSteps,
   ii1IosIpaDownloadUrl,
+  ii1TestFlightUrlFromEnv,
 } from "@/lib/phone/ios-install";
 
 type BeforeInstallPromptEvent = Event & {
@@ -39,6 +40,8 @@ export function Ii1InstallGuide() {
   const [updateReady, setUpdateReady] = useState(false);
   const [checking, setChecking] = useState(false);
   const [origin, setOrigin] = useState("");
+
+  const testFlightUrl = useMemo(() => ii1TestFlightUrlFromEnv(), []);
 
   useEffect(() => {
     setPlatform(abaOsHostFromUserAgent(navigator.userAgent));
@@ -156,41 +159,42 @@ export function Ii1InstallGuide() {
 
       {!installed && platform === "ios" ? (
         <>
-          <Link href="/explore" className="ii1-install__cta">
+          {testFlightUrl ? (
+            <>
+              <a href={testFlightUrl} className="ii1-install__cta">
+                Get {II1_PRODUCT.phone.label} on TestFlight
+              </a>
+              <p className="ii1-install__hint">
+                Opens Apple TestFlight. Install II.I like a normal app on this iPhone.
+              </p>
+            </>
+          ) : null}
+          <Link href="/explore" className="ii1-install__cta ii1-install__cta--secondary">
             Open {II1_PRODUCT.mark} on this iPhone
           </Link>
           <p className="ii1-install__hint">
-            Install on this iPhone (no computer). Safari only.
+            {testFlightUrl
+              ? "Or install without TestFlight: Share → Add to Home Screen."
+              : "Install on this iPhone (no computer). Safari only. TestFlight appears here once Apple signing secrets are set and a build is published."}
           </p>
           <ol className="ii1-install__steps">
             {iosSteps.map((step) => (
               <li key={step}>{step}</li>
             ))}
           </ol>
-          <p className="ii1-install__hint">
-            That Home Screen icon is {II1_PRODUCT.phone.label} on {ABA_OS.name}. Full screen, one tap.
-          </p>
           {altStoreUrl ? (
             <>
               <a href={altStoreUrl} className="ii1-install__cta ii1-install__cta--secondary">
                 Install native IPA with AltStore
               </a>
               <p className="ii1-install__hint">
-                Requires AltStore or SideStore already on this iPhone. Otherwise use Share → Add to
-                Home Screen above.
+                Requires AltStore or SideStore already on this iPhone.
               </p>
             </>
           ) : null}
           <a href="/api/phone/download/ios" className="ii1-install__cta ii1-install__cta--secondary">
             Download IPA (Sideloadly on a computer)
           </a>
-          <ol className="ii1-install__steps">
-            <li>
-              On a computer, open Sideloadly, plug in this iPhone, sign in with your Apple ID, and
-              install <strong>II.I-Phone.ipa</strong>.
-            </li>
-            <li>Open the {II1_PRODUCT.mark} icon for the Capacitor native shell.</li>
-          </ol>
         </>
       ) : null}
 
@@ -208,9 +212,6 @@ export function Ii1InstallGuide() {
               Open the {II1_PRODUCT.mark} icon. That is the native phone app.
             </li>
           </ol>
-          <p className="ii1-install__hint">
-            If Download is not ready yet, use the browser menu → Install app as a fallback.
-          </p>
           {deferred ? (
             <button
               type="button"
@@ -227,11 +228,15 @@ export function Ii1InstallGuide() {
         <div className="ii1-install__steps ii1-install__steps--blocks">
           <div>
             <h2>iPhone</h2>
+            {testFlightUrl ? (
+              <a href={testFlightUrl} className="ii1-install__cta">
+                TestFlight
+              </a>
+            ) : null}
             <ol>
               {iosSteps.map((step) => (
                 <li key={step}>{step}</li>
               ))}
-              <li>Or Sideloadly / AltStore with II.I-Phone.ipa for the native shell.</li>
             </ol>
             <a href="/api/phone/download/ios" className="ii1-install__cta">
               Download iPhone IPA

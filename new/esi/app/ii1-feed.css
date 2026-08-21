@@ -7994,3 +7994,37 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
     right: 0.75rem;
   }
 }
+
+/* Full moment post cards (scrub + love/fork/zip) */
+.ii1-chron-reels--moments .ii1-chron-reels__slide--post {
+  height: auto;
+  min-height: min(92dvh, 900px);
+  overflow-y: auto;
+  background: var(--esi-bg, var(--ii1-bg));
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+
+.ii1-chron-reels--moments .ii1-chron-reels__slide--post .ii1-post {
+  margin: 0 auto;
+  width: min(100%, 36rem);
+  border-bottom: none;
+  background: var(--esi-surface, var(--ii1-surface));
+}
+
+.ii1-chron-reels--moments .ii1-chron-reels__slide--post .ii1-post__actions,
+.ii1-chron-reels--moments .ii1-chron-reels__slide--post .ii1-post__chronicle-row {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: color-mix(in srgb, var(--esi-surface, var(--ii1-surface)) 92%, transparent);
+  backdrop-filter: blur(8px);
+}
+
+@media (min-width: 900px) {
+  .ii1-chron-reels--moments .ii1-chron-reels__slide--post {
+    min-height: min(88dvh, 920px);
+    height: auto;
+  }
+}

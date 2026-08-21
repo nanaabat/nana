@@ -9,6 +9,7 @@
     "cap:sync": "npx cap sync",
     "build:android": "npx cap sync android",
     "build:ios": "bash scripts/build-ios-ipa.sh",
+    "upload:ios:testflight": "bash scripts/upload-ios-testflight.sh",
     "android": "npx cap add android && npx cap sync && npx cap open android",
     "ios": "npx cap add ios && npx cap sync && npx cap open ios",
     "android:open": "npx cap open android",

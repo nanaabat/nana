@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { exploreItemsToChronicleReels } from "@/lib/morpho/chronicle-reels";
+import { exploreItemsToChronicleMoments } from "@/lib/morpho/chronicle-reels";
 import type { ExploreFeedItem } from "@/lib/portfolio/explore-feed";
 
 function item(
@@ -15,8 +15,8 @@ function item(
 }
 
 describe("chronicle reels inventory", () => {
-  it("keeps one card per project and drops posts without a vault", () => {
-    const reels = exploreItemsToChronicleReels([
+  it("keeps one moment per project and drops posts without a vault", () => {
+    const moments = exploreItemsToChronicleMoments([
       item({
         id: "m1",
         caption: "first",
@@ -32,6 +32,7 @@ describe("chronicle reels inventory", () => {
         projectId: "p1",
         projectTitle: "Pavilion",
         mediaUrl: "https://example.com/b.jpg",
+        processStamps: [{ id: "s1", label: "A", sortOrder: 0, options: [] }],
         createdAt: "2026-07-31T12:00:00.000Z",
         author: { handle: "nana", displayName: "Nana" },
       }),
@@ -50,8 +51,8 @@ describe("chronicle reels inventory", () => {
       }),
     ]);
 
-    expect(reels.map((r) => r.projectId)).toEqual(["p1", "p2"]);
-    expect(reels[0]?.mediaUrl).toBe("https://example.com/b.jpg");
-    expect(reels[0]?.title).toBe("Pavilion");
+    expect(moments.map((m) => m.projectId)).toEqual(["p1", "p2"]);
+    expect(moments[0]?.id).toBe("m2");
+    expect(moments[0]?.mediaUrl).toBe("https://example.com/b.jpg");
   });
 });
