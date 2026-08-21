@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { fetchIi1PhoneApk, getIi1PhoneApkMeta } from "@/lib/phone/release";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 function downloadHeaders(filename: string): HeadersInit {
   const safe = filename.replace(/"/g, "");
@@ -25,6 +26,9 @@ export async function GET(request: Request) {
   const apk = await fetchIi1PhoneApk();
   if ("error" in apk) {
     return NextResponse.json({ error: apk.error }, { status: 503 });
+  }
+  if ("redirectUrl" in apk) {
+    return NextResponse.redirect(apk.redirectUrl, 302);
   }
 
   return new NextResponse(Buffer.from(apk.body), {
