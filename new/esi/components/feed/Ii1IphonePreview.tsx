@@ -69,10 +69,10 @@ export function Ii1IphonePreview({
   } else if (tab === "explore") {
     body = (
       <PhonePanel
-        title="Discover"
-        body="Chronicle-style discovery feed for public process across II.I."
+        title="Chronicle"
+        body="Reels-style vault feed. Open Chronicle or Fork to take project CAD."
         href="/explore/discover"
-        cta="Open Discover"
+        cta="Open Chronicle"
       />
     );
   } else if (tab === "profile") {
