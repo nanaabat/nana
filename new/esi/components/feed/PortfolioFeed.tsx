@@ -67,11 +67,11 @@ export function PortfolioFeed({
       if (feedContext !== "explore" || typeof window === "undefined") return moments;
       const postedId = new URLSearchParams(window.location.search).get("posted")?.trim() || "";
       if (!postedId) return moments;
-      const pinned = prev.find((m) => m.id === postedId);
-      if (pinned && !moments.some((m) => m.id === postedId)) {
-        return [pinned, ...moments];
-      }
-      return moments;
+      const pinned =
+        prev.find((m) => m.id === postedId) ?? moments.find((m) => m.id === postedId) ?? null;
+      if (!pinned) return moments;
+      // Just-posted card always leads the feed, even when ranking prefers an older hit.
+      return [pinned, ...moments.filter((m) => m.id !== postedId)];
     });
   }, [moments, feedContext]);
   useEffect(() => {
@@ -90,6 +90,12 @@ export function PortfolioFeed({
     if (!postedId) return;
     let cancelled = false;
 
+    function pinFirst(list: PortfolioFeedMoment[]): PortfolioFeedMoment[] {
+      const hit = list.find((m) => m.id === postedId);
+      if (!hit) return list;
+      return [hit, ...list.filter((m) => m.id !== postedId)];
+    }
+
     function hasPosted(list: PortfolioFeedMoment[]) {
       return list.some((m) => m.id === postedId);
     }
@@ -98,19 +104,22 @@ export function PortfolioFeed({
       const el = document.getElementById(`ii1-post-${postedId}`);
       if (!el) return;
       el.classList.add("is-just-posted");
-      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
       window.setTimeout(() => el.classList.remove("is-just-posted"), 4000);
     }
 
     async function pinPosted() {
+      // Already in the SSR/live list: still force top (do not only highlight mid-feed).
       if (hasPosted(liveMoments)) {
-        highlight();
+        setLiveMoments((prev) => pinFirst(prev));
+        window.setTimeout(highlight, 80);
         return;
       }
       setAwaitingPosted(true);
       setRefreshing(true);
       try {
-        const res = await fetch("/api/explore/feed?limit=48&refresh=1", {
+        // No refresh=1: reshuffle jitter can bury a brand-new post under engaged cards.
+        const res = await fetch("/api/explore/feed?limit=48", {
           credentials: "include",
           cache: "no-store",
         });
@@ -121,7 +130,7 @@ export function PortfolioFeed({
             ? (data.data.items as PortfolioFeedMoment[])
             : [];
         if (!cancelled && res.ok && items.length > 0) {
-          setLiveMoments(items);
+          setLiveMoments(pinFirst(items));
         }
         if (!cancelled && !hasPosted(items)) {
           const mineRes = await fetch("/api/moments", { credentials: "include", cache: "no-store" });
@@ -134,7 +143,7 @@ export function PortfolioFeed({
           const mine = (mineList as PortfolioFeedMoment[]).find((m) => m.id === postedId) ?? null;
           if (mine) {
             setLiveMoments((prev) => {
-              if (prev.some((m) => m.id === postedId)) return prev;
+              if (prev.some((m) => m.id === postedId)) return pinFirst(prev);
               const withAuthor: PortfolioFeedMoment = {
                 ...mine,
                 author: mine.author || {

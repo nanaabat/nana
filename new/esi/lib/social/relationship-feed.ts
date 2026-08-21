@@ -84,7 +84,11 @@ export function shapeExploreFeedForViewer(
   items: ExploreFeedItem[],
   relationsByHandle: RelationMap,
   followingByHandle?: Map<string, boolean>,
-  opts?: { reshuffle?: boolean; taste?: ExploreFeedTaste | null },
+  opts?: {
+    reshuffle?: boolean;
+    taste?: ExploreFeedTaste | null;
+    viewerUserId?: string | null;
+  },
 ): ShapedExploreItem[] {
   const annotated: ShapedExploreItem[] = items.map((item) => {
     const key = item.author.handle.toLowerCase();
@@ -103,9 +107,13 @@ export function shapeExploreFeedForViewer(
               : null,
     };
   });
+  const taste: ExploreFeedTaste | null = {
+    ...(opts?.taste ?? {}),
+    viewerUserId: opts?.viewerUserId ?? opts?.taste?.viewerUserId ?? null,
+  };
   const ranked = rankExploreFeedItems(annotated, relationsByHandle, Date.now(), {
     reshuffle: opts?.reshuffle,
-    taste: opts?.taste,
+    taste,
   }) as ShapedExploreItem[];
   return diversifyExploreFeed(ranked, 4);
 }
