@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { fetchIi1PhoneIpa, getIi1PhoneIpaMeta } from "@/lib/phone/release";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 function downloadHeaders(filename: string): HeadersInit {
   const safe = filename.replace(/"/g, "");
@@ -25,6 +26,9 @@ export async function GET(request: Request) {
   const ipa = await fetchIi1PhoneIpa();
   if ("error" in ipa) {
     return NextResponse.json({ error: ipa.error }, { status: 503 });
+  }
+  if ("redirectUrl" in ipa) {
+    return NextResponse.redirect(ipa.redirectUrl, 302);
   }
 
   return new NextResponse(Buffer.from(ipa.body), {
