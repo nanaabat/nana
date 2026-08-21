@@ -484,35 +484,46 @@ export async function listExploreFeedItems(
       [...authorStates.entries()].map(([handle, state]) => [handle, state.following]),
     );
 
-    let taste: { affinityByHandle: Map<string, number>; lessAuthorIds: Set<string> } | null = null;
+    let taste: {
+      affinityByHandle: Map<string, number>;
+      lessAuthorIds: Set<string>;
+      seenMomentIds?: Set<string>;
+    } | null = null;
     if (!scopeFollowing) {
       try {
-        const [affinityByHandle, lessAuthorIds] = await Promise.all([
+        const { listRecentlySeenMomentIds } = await import("@/lib/db/moment-impressions");
+        const [affinityByHandle, lessAuthorIds, seenMomentIds] = await Promise.all([
           buildViewerAuthorAffinityByHandle(viewerUserId),
           listLessLikeThisAuthorIds(viewerUserId),
+          listRecentlySeenMomentIds(viewerUserId),
         ]);
-        taste = { affinityByHandle, lessAuthorIds };
+        taste = { affinityByHandle, lessAuthorIds, seenMomentIds };
       } catch {
         /* taste tables may be unmigrated */
       }
     }
 
     const shaped = shapeExploreFeedForViewer(pool, relations, followingByHandle, {
-      reshuffle: opts?.reshuffle,
+      reshuffle: opts?.reshuffle && !scopeFollowing,
       taste,
       viewerUserId,
-    }).slice(0, limit);
+      mode: scopeFollowing ? "following" : "for_you",
+    }).slice(0, Math.max(limit * 2, limit));
 
     let result = shaped;
     if (opts?.scope === "following" && viewerUserId) {
       const following = await listFollowingUsers(viewerUserId, 200);
       const allowed = new Set(following.map((f) => f.handle.toLowerCase()));
-      result = shaped.filter((item) => {
-        const h = item.author.handle.toLowerCase();
-        return allowed.has(h);
-      });
+      result = shaped
+        .filter((item) => {
+          const h = item.author.handle.toLowerCase();
+          return allowed.has(h);
+        })
+        .slice(0, limit);
     } else if (opts?.scope === "following" && !viewerUserId) {
       result = [];
+    } else {
+      result = shaped.slice(0, limit);
     }
 
     try {
