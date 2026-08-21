@@ -1,20 +1,51 @@
 import { Ii1ChronicleReels } from "@/components/feed/Ii1ChronicleReels";
 import { getCurrentUser } from "@/lib/auth/session";
 import { listExploreFeedItems } from "@/lib/db/explore-feed";
-import { exploreItemsToChronicleReels } from "@/lib/morpho/chronicle-reels";
+import { listLikedIds, listSavedIds } from "@/lib/db/ii1-engagement";
+import { listRepostedIds } from "@/lib/db/ii1-reposts";
+import { getProfileByUserId } from "@/lib/db/profiles";
+import { exploreItemsToChronicleMoments } from "@/lib/morpho/chronicle-reels";
+import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Chronicle Reels: full-viewport projects with vault Chronicle + Fork (CAD).
+ * Chronicle Reels: vault-linked moments with scrub, love/repost, Fork, Zip.
  * Nav icon is the list+dot glyph (formerly Discover masonry).
  */
 export default async function ExploreChronicleReelsPage() {
-  const [user, feedItems] = await Promise.all([
-    getCurrentUser(),
-    listExploreFeedItems(64),
-  ]);
-  const items = exploreItemsToChronicleReels(feedItems, 48);
+  const user = await getCurrentUser();
+  const feedItems = await listExploreFeedItems(64, {
+    viewerUserId: user?.id ?? null,
+  });
+  const moments = exploreItemsToChronicleMoments(feedItems, 48);
+  const posts = momentsToIi1Posts(moments);
 
-  return <Ii1ChronicleReels items={items} viewerSignedIn={Boolean(user)} />;
+  let initialLikedIds: string[] = [];
+  let initialSavedIds: string[] = [];
+  let initialRepostedIds: string[] = [];
+  let viewerHandle: string | null = null;
+  if (user?.id) {
+    const [liked, saved, reposted, profile] = await Promise.all([
+      listLikedIds(user.id).catch(() => [] as string[]),
+      listSavedIds(user.id).catch(() => [] as string[]),
+      listRepostedIds(user.id).catch(() => [] as string[]),
+      getProfileByUserId(user.id).catch(() => null),
+    ]);
+    initialLikedIds = liked;
+    initialSavedIds = saved;
+    initialRepostedIds = reposted;
+    viewerHandle = profile?.handle ?? null;
+  }
+
+  return (
+    <Ii1ChronicleReels
+      posts={posts}
+      viewerHandle={viewerHandle}
+      viewerSignedIn={Boolean(user)}
+      initialLikedIds={initialLikedIds}
+      initialSavedIds={initialSavedIds}
+      initialRepostedIds={initialRepostedIds}
+    />
+  );
 }
