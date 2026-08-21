@@ -3,6 +3,7 @@ import {
   ii1AltStoreInstallUrl,
   ii1IosHomeScreenSteps,
   ii1IosIpaDownloadUrl,
+  ii1TestFlightUrlFromEnv,
 } from "@/lib/phone/ios-install";
 
 describe("II.I iPhone on-device install", () => {
@@ -20,5 +21,19 @@ describe("II.I iPhone on-device install", () => {
 
   it("lists Home Screen steps for Safari", () => {
     expect(ii1IosHomeScreenSteps().length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("accepts TestFlight invite URLs only", () => {
+    expect(
+      ii1TestFlightUrlFromEnv({
+        NEXT_PUBLIC_ESI_II1_TESTFLIGHT_URL: "https://testflight.apple.com/join/AbCdEfGh",
+      }),
+    ).toBe("https://testflight.apple.com/join/AbCdEfGh");
+    expect(
+      ii1TestFlightUrlFromEnv({
+        NEXT_PUBLIC_ESI_II1_TESTFLIGHT_URL: "https://evil.example/join",
+      }),
+    ).toBeNull();
+    expect(ii1TestFlightUrlFromEnv({})).toBeNull();
   });
 });

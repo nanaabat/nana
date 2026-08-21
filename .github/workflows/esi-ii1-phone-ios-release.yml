@@ -1,4 +1,5 @@
-# II.I Phone iOS IPA. Uses GitHub macos runners as the virtual Mac (no local Mac required).
+# II.I Phone iOS IPA + optional TestFlight upload.
+# GitHub macos runners = virtual Mac (no local Mac required).
 # GitHub loads workflows from the repo-root copy of this file.
 
 name: II.I Phone iOS
@@ -19,6 +20,10 @@ on:
         description: GitHub release tag (shared with Android APK)
         default: ii1-phone-test
         type: string
+      upload_testflight:
+        description: Upload signed IPA to TestFlight when ASC secrets are set
+        default: true
+        type: boolean
 
 concurrency:
   group: ii1-phone-ios
@@ -34,10 +39,14 @@ jobs:
     env:
       ESI_II1_PHONE_ORIGIN: ${{ github.event.inputs.origin || 'https://m7k9n2.tryesi.com' }}
       TAG: ${{ github.event.inputs.tag || 'ii1-phone-test' }}
+      ESI_IOS_BUNDLE_ID: com.esi.ii1
       ESI_IOS_TEAM_ID: ${{ secrets.ESI_IOS_TEAM_ID }}
       ESI_IOS_BUILD_CERTIFICATE_BASE64: ${{ secrets.ESI_IOS_BUILD_CERTIFICATE_BASE64 }}
       ESI_IOS_P12_PASSWORD: ${{ secrets.ESI_IOS_P12_PASSWORD }}
       ESI_IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.ESI_IOS_PROVISIONING_PROFILE_BASE64 }}
+      ESI_IOS_ASC_KEY_ID: ${{ secrets.ESI_IOS_ASC_KEY_ID }}
+      ESI_IOS_ASC_ISSUER_ID: ${{ secrets.ESI_IOS_ASC_ISSUER_ID }}
+      ESI_IOS_ASC_KEY_P8_BASE64: ${{ secrets.ESI_IOS_ASC_KEY_P8_BASE64 }}
 
     steps:
       - name: Checkout
@@ -58,8 +67,13 @@ jobs:
       - name: Build IPA (virtual Mac)
         working-directory: new/esi/new/phone
         run: |
-          chmod +x scripts/build-ios-ipa.sh
+          chmod +x scripts/build-ios-ipa.sh scripts/upload-ios-testflight.sh
           ./scripts/build-ios-ipa.sh
+
+      - name: Upload to TestFlight
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.upload_testflight != false }}
+        working-directory: new/esi/new/phone
+        run: ./scripts/upload-ios-testflight.sh
 
       - name: Publish IPA on GitHub Release
         env:
@@ -70,11 +84,16 @@ jobs:
           ORIGIN="${ESI_II1_PHONE_ORIGIN:-https://m7k9n2.tryesi.com}"
           ipa="new/esi/new/phone/dist/II.I-Phone.ipa"
           test -f "$ipa"
-          NOTES="$(printf '%s\n\n%s\n%s\n%s\n%s' \
+          SIGNED="unsigned"
+          if [[ -f new/esi/new/phone/dist/ii1-ios-build.meta ]] && grep -q 'signed=1' new/esi/new/phone/dist/ii1-ios-build.meta; then
+            SIGNED="signed (TestFlight upload attempted when ASC secrets are set)"
+          fi
+          NOTES="$(printf '%s\n\n%s\n%s\n%s\n%s\n%s' \
             "II.I Phone native binaries." \
             "Android: II.I-Phone.apk (sideload on phone)." \
-            "iPhone: II.I-Phone.ipa (built on GitHub macOS = virtual Mac)." \
-            "Install IPA with Sideloadly or AltStore using your Apple ID, or use signed TestFlight when Apple certs are configured." \
+            "iPhone: II.I-Phone.ipa (${SIGNED})." \
+            "Signed builds: install from TestFlight after ASC processing." \
+            "Unsigned builds: Sideloadly / AltStore with your Apple ID." \
             "App opens ${ORIGIN}/explore inside Aba OS.")"
           if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release upload "$TAG" "$ipa" --repo "${{ github.repository }}" --clobber
@@ -88,3 +107,21 @@ jobs:
               --notes "$NOTES" \
               --target "${{ github.sha }}"
           fi
+
+      - name: Publish binaries to S3
+        continue-on-error: true
+        working-directory: new/esi
+        env:
+          ESI_II1_PHONE_RELEASE_TAG: ${{ env.TAG }}
+          ESI_II1_PHONE_S3_BUCKETS: esi-ii1-media-test,esi-ii1-media-main
+          ESI_II1_MEDIA_S3_REGION: us-east-2
+          ESI_II1_MEDIA_AWS_ACCESS_KEY_ID: ${{ secrets.ESI_II1_MEDIA_AWS_ACCESS_KEY_ID }}
+          ESI_II1_MEDIA_AWS_SECRET_ACCESS_KEY: ${{ secrets.ESI_II1_MEDIA_AWS_SECRET_ACCESS_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -z "${ESI_II1_MEDIA_AWS_ACCESS_KEY_ID:-}" ]; then
+            echo "No II.I media AWS key; skip S3 publish"
+            exit 0
+          fi
+          npm ci --omit=dev --no-audit --no-fund
+          node new/phone/scripts/publish-phone-binaries-s3.cjs
