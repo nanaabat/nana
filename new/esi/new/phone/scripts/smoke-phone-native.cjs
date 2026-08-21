@@ -28,13 +28,14 @@ function mustExist(rel) {
 const pkgPath = mustExist("package.json");
 const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
 const scripts = pkg.scripts || {};
-for (const name of ["test:smoke", "android", "ios", "cap:sync"]) {
+for (const name of ["test:smoke", "android", "ios", "cap:sync", "build:ios"]) {
   if (!scripts[name]) fail(`package.json scripts.${name} missing`);
   else ok(`scripts.${name}`);
 }
 
 mustExist("www/index.html");
 mustExist("android/build.gradle");
+mustExist("scripts/build-ios-ipa.sh");
 mustExist("capacitor.config.js");
 
 let config;
