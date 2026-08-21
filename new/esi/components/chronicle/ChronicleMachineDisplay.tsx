@@ -8,24 +8,16 @@ import { TimeMachinePostModal } from "@/components/chronicle/TimeMachinePostModa
 import { PublicChronicleScrubber } from "@/components/feed/PublicChronicleScrubber";
 import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
 import { ZipVaultModal } from "@/components/projects/ZipVaultModal";
-import { ForkIcon, ZipIcon } from "@/components/icons/ForkZipIcons";
 import { TimeMachineEngineDial } from "@/components/studio/TimeMachineEngineDial";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import {
   downloadChronicleExactCad,
-  downloadVaultPackage,
-  fetchTipCadReadiness,
   openChronicleInCad,
-  type TipCadLiveReadiness,
 } from "@/lib/ooo/chronicle-exact-download";
 import { VAULT_SHEET_COPY } from "@/lib/ooo/vault-sheet";
 import { formatRelativeTime } from "@/lib/utils/format";
-
-function shortProjectId(id: string | null | undefined): string {
-  const s = String(id || "").trim();
-  if (s.length < 12) return s || "-";
-  return `${s.slice(0, 8)}…${s.slice(-4)}`;
-}
+import { lookingDiffIndices } from "@/lib/projects/looking-diff";
+import { LOOKING_DIFF_COPY, SEAL_NOTE_COPY } from "@/lib/projects/studio-field-practices";
 
 function frameSheetName(frame: PublicChronicleFrame): string {
   return (frame.filename || frame.downloadFilename || "").trim();
@@ -48,8 +40,11 @@ type ChronicleMachineDisplayProps = {
   creatorHandle?: string | null;
   /** When set, Zip proposes rejoin to this parent vault. */
   forkParentId?: string | null;
-  /** When true, empty state skips the "Open vault" CTA (already on the vault page). */
-  hideEmptyOpenVault?: boolean;
+  /** Manual refresh (new Seal sync). Shown next to Download. */
+  onRefresh?: () => void;
+  refreshing?: boolean;
+  /** Banner when a new Seal tip arrived automatically. */
+  newSealNotice?: string | null;
 };
 
 function ViewportContent({ frame, versionLabel }: { frame: PublicChronicleFrame; versionLabel: string }) {
@@ -85,8 +80,8 @@ function ViewportContent({ frame, versionLabel }: { frame: PublicChronicleFrame;
         {frame.actorLabel ? <p className="esi-tm-machine__file-ver">{frame.actorLabel}</p> : null}
         <p className="esi-tm-machine__file-ver">{versionLabel}</p>
         <p className="esi-tm-machine__file-ver">
-          No viewport still yet. In Rhino Echo 1.5.93+: Seal once, wait for Chronicle ready
-          (file + still), then refresh.
+          No viewport still yet. In Rhino Echo 1.5.91+: Seal once, or pause modeling a few seconds after a
+          command so the still can sync, then refresh.
         </p>
       </div>
     );
@@ -119,7 +114,9 @@ export function ChronicleMachineDisplay({
   onBranchChange,
   creatorHandle = null,
   forkParentId = null,
-  hideEmptyOpenVault = false,
+  onRefresh,
+  refreshing = false,
+  newSealNotice = null,
 }: ChronicleMachineDisplayProps) {
   const filmstripRef = useRef<HTMLDivElement>(null);
   const [forkOpen, setForkOpen] = useState(false);
@@ -129,8 +126,8 @@ export function ChronicleMachineDisplay({
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [downloadNote, setDownloadNote] = useState<string | null>(null);
   const [sheetFilter, setSheetFilter] = useState("");
-  const [tipReadiness, setTipReadiness] = useState<TipCadLiveReadiness | null>(null);
-  const [tipReadinessLoading, setTipReadinessLoading] = useState(false);
+  const [lookingDiff, setLookingDiff] = useState(false);
+  const [compareIndex, setCompareIndex] = useState(0);
   const isFeed = variant === "feed";
   const machineClass = `esi-tm-machine${isFeed ? " esi-tm-machine--feed" : ""}${loading ? " esi-tm-machine--loading" : ""}`;
 
@@ -152,6 +149,9 @@ export function ChronicleMachineDisplay({
   const frame = visibleFrames[safeIndex];
   const count = visibleFrames.length;
   const title = projectTitle || VAULT_SHEET_COPY.untitledVault;
+  const diffPair = lookingDiffIndices(count, compareIndex, safeIndex);
+  const leftFrame = visibleFrames[diffPair.left] || frame;
+  const rightFrame = visibleFrames[diffPair.right] || frame;
 
   useEffect(() => {
     if (index !== safeIndex) onIndexChange(safeIndex);
@@ -170,37 +170,6 @@ export function ChronicleMachineDisplay({
     setDownloadNote(null);
   }, [safeIndex, frame?.stateId]);
 
-  useEffect(() => {
-    if (demoMode || !projectId?.trim()) {
-      setTipReadiness(null);
-      return;
-    }
-    let cancelled = false;
-    setTipReadinessLoading(true);
-    void fetchTipCadReadiness(projectId)
-      .then((r) => {
-        if (!cancelled) setTipReadiness(r);
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setTipReadiness({
-            tip_ready: false,
-            tip_state_id: null,
-            tip_filename: null,
-            project_id: projectId,
-            ooo_vault_id: null,
-            reason: "no_tip_on_project",
-          });
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setTipReadinessLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [demoMode, projectId, frames.length, frame?.oooEventId, frame?.stateId]);
-
   if (loading) {
     return (
       <div className={machineClass} aria-busy="true">
@@ -217,7 +186,7 @@ export function ChronicleMachineDisplay({
           {emptyCopy
             ?? "Waiting for first History sync. In Rhino, OooConnect binds a sheet to this vault."}
         </p>
-        {!demoMode && !hideEmptyOpenVault ? (
+        {!demoMode ? (
           <Link href={`/projects/${projectId}`} className="esi-workspace__cta esi-workspace__cta--primary">
             Open vault
           </Link>
@@ -232,30 +201,11 @@ export function ChronicleMachineDisplay({
   const momentHref = demoMode ? "#demo-moment" : `/projects/${projectId}#state-${frame.stateId}`;
   const chronicleHref = demoMode ? "/demo/studio" : `/projects/${projectId}#chronicle`;
   const showBranches = branches.length > 1 && onBranchChange;
-  const tipReady = Boolean(tipReadiness?.tip_ready && tipReadiness.tip_state_id);
-  const exactCadAvailable = Boolean(frame.canDownload) || tipReady;
   const downloadLabel = frame.downloadFilename
     ? `Download ${frame.downloadFilename}`
-    : tipReadiness?.tip_filename
-      ? `Download ${tipReadiness.tip_filename}`
-      : frame.ext
-        ? `Download .${frame.ext}`
-        : "Download exact CAD";
-
-  const tipBanner = (() => {
-    if (demoMode) return null;
-    if (tipReadinessLoading && !tipReadiness) {
-      return "Checking exact CAD on this vault…";
-    }
-    if (tipReady) {
-      const name = tipReadiness?.tip_filename || "tip file";
-      return `Exact CAD ready: ${name} (vault ${shortProjectId(projectId)}). Download uses this tip file.`;
-    }
-    if (tipReadiness?.reason === "project_missing") {
-      return `Vault project missing for exact CAD (${shortProjectId(projectId)}).`;
-    }
-    return `Waiting for Seal on vault ${shortProjectId(projectId)}. In Rhino Echo 1.5.93+: Seal once, wait for Chronicle ready (file + still), then refresh.`;
-  })();
+    : frame.ext
+      ? `Download .${frame.ext}`
+      : "Download exact CAD";
 
   async function onDownloadExact() {
     if (demoMode || downloadBusy) return;
@@ -263,15 +213,10 @@ export function ChronicleMachineDisplay({
     setDownloadNote(null);
     setDownloadBusy(true);
     try {
-      await downloadChronicleExactCad(frame, projectId);
-      const name =
-        frame.downloadFilename ||
-        tipReadiness?.tip_filename ||
-        frame.filename ||
-        "CAD file";
-      setDownloadNote(`Saved ${name} with the original extension.`);
-      const next = await fetchTipCadReadiness(projectId).catch(() => null);
-      if (next) setTipReadiness(next);
+      await downloadChronicleExactCad(frame);
+      setDownloadNote(
+        `Saved ${frame.downloadFilename || frame.filename || "CAD file"} with the original extension.`,
+      );
     } catch (e) {
       setDownloadError(e instanceof Error ? e.message : "Download failed");
     } finally {
@@ -285,27 +230,10 @@ export function ChronicleMachineDisplay({
     setDownloadNote(null);
     setDownloadBusy(true);
     try {
-      const note = await openChronicleInCad(frame, projectId);
+      const note = await openChronicleInCad(frame);
       setDownloadNote(note);
-      const next = await fetchTipCadReadiness(projectId).catch(() => null);
-      if (next) setTipReadiness(next);
     } catch (e) {
       setDownloadError(e instanceof Error ? e.message : "Could not open in CAD");
-    } finally {
-      setDownloadBusy(false);
-    }
-  }
-
-  async function onDownloadVault() {
-    if (demoMode || downloadBusy) return;
-    setDownloadError(null);
-    setDownloadNote(null);
-    setDownloadBusy(true);
-    try {
-      const note = await downloadVaultPackage(projectId);
-      setDownloadNote(note);
-    } catch (e) {
-      setDownloadError(e instanceof Error ? e.message : "Download vault failed");
     } finally {
       setDownloadBusy(false);
     }
@@ -348,35 +276,46 @@ export function ChronicleMachineDisplay({
         </div>
       ) : null}
 
-      {sheetOptions.length > 1 ? (
+      {sheetOptions.length >= 1 ? (
         <div className="esi-tm-machine__branch-tabs" role="tablist" aria-label="Sheets in this vault">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={!sheetFilter}
-            className={`esi-tm-machine__branch-tab${!sheetFilter ? " is-active" : ""}`}
-            onClick={() => {
-              setSheetFilter("");
-              onIndexChange(0);
-            }}
-          >
-            {VAULT_SHEET_COPY.sheetFilterAll}
-          </button>
-          {sheetOptions.map((sheet) => (
-            <button
-              key={sheet}
-              type="button"
-              role="tab"
-              aria-selected={sheetFilter === sheet}
-              className={`esi-tm-machine__branch-tab${sheetFilter === sheet ? " is-active" : ""}`}
-              onClick={() => {
-                setSheetFilter(sheet);
-                onIndexChange(0);
-              }}
-            >
-              {sheet}
-            </button>
-          ))}
+          <p className="esi-tm-machine__bezel-label" style={{ margin: "0 0.5rem 0 0", alignSelf: "center" }}>
+            Sheet: {sheetFilter || sheetOptions[0] || VAULT_SHEET_COPY.untitledSheet}
+          </p>
+          {sheetOptions.length > 1 ? (
+            <>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={!sheetFilter}
+                className={`esi-tm-machine__branch-tab${!sheetFilter ? " is-active" : ""}`}
+                onClick={() => {
+                  setSheetFilter("");
+                  onIndexChange(0);
+                }}
+              >
+                {VAULT_SHEET_COPY.sheetFilterAll}
+              </button>
+              {sheetOptions.map((sheet) => (
+                <button
+                  key={sheet}
+                  type="button"
+                  role="tab"
+                  aria-selected={sheetFilter === sheet}
+                  className={`esi-tm-machine__branch-tab${sheetFilter === sheet ? " is-active" : ""}`}
+                  onClick={() => {
+                    setSheetFilter(sheet);
+                    onIndexChange(0);
+                  }}
+                >
+                  {sheet}
+                </button>
+              ))}
+            </>
+          ) : (
+            <span className={`esi-tm-machine__branch-tab is-active`} aria-current="true">
+              {sheetOptions[0]}
+            </span>
+          )}
         </div>
       ) : null}
 
@@ -413,12 +352,40 @@ export function ChronicleMachineDisplay({
           <span className="esi-tm-machine__corner esi-tm-machine__corner--bl" aria-hidden />
           <span className="esi-tm-machine__corner esi-tm-machine__corner--br" aria-hidden />
 
-          <div className="esi-tm-machine__screen">
-            <ViewportContent frame={frame} versionLabel={versionLabel} />
-          </div>
+          {lookingDiff && leftFrame && rightFrame ? (
+            <div className="esi-tm-looking-diff" aria-label="Looking Diff">
+              <div className="esi-tm-looking-diff__pane">
+                <span className="esi-tm-looking-diff__tag">A</span>
+                <div className="esi-tm-machine__screen">
+                  <ViewportContent
+                    frame={leftFrame}
+                    versionLabel={`v${String(diffPair.left + 1).padStart(2, "0")}`}
+                  />
+                </div>
+                <p className="esi-tm-looking-diff__label">{leftFrame.label}</p>
+              </div>
+              <div className="esi-tm-looking-diff__pane">
+                <span className="esi-tm-looking-diff__tag">B</span>
+                <div className="esi-tm-machine__screen">
+                  <ViewportContent
+                    frame={rightFrame}
+                    versionLabel={`v${String(diffPair.right + 1).padStart(2, "0")}`}
+                  />
+                </div>
+                <p className="esi-tm-looking-diff__label">{rightFrame.label}</p>
+              </div>
+            </div>
+          ) : (
+            <div className="esi-tm-machine__screen">
+              <ViewportContent frame={frame} versionLabel={versionLabel} />
+            </div>
+          )}
 
           <div className="esi-tm-machine__screen-meta">
             <p className="esi-tm-machine__moment-title">{frame.label}</p>
+            {frame.sealNote ? (
+              <p className="esi-tm-machine__moment-time">Seal note · {frame.sealNote}</p>
+            ) : null}
             <p className="esi-tm-machine__moment-time">
               {frame.actorLabel ? `${frame.actorLabel} · ` : ""}
               {formatRelativeTime(frame.createdAt)}
@@ -464,27 +431,67 @@ export function ChronicleMachineDisplay({
             ? "Live tip on this sheet. Modeling syncs as moments; Land / Seal are explicit travel."
             : "Scrub this sheet's History. Same vault id matches Rhino on any paired machine."}
         </p>
-        {tipBanner ? (
-          <p
-            className={`esi-tm-machine__readout-copy${exactCadAvailable ? "" : " esi-tm-machine__download-error"}`}
-            role="status"
-          >
-            {tipBanner}
+        {!demoMode && !frame.canDownload ? (
+          <p className="esi-tm-machine__readout-copy">
+            Exact CAD is not on web yet. In Rhino (Echo 1.5.91+): stay signed in, Save the .3dm
+            or Seal (OooConnect also mirrors Untitled via Idle export). Watch the command line
+            for &quot;tip CAD mirrored&quot; with a state id, then Refresh. Viewport stills sync
+            after Seal or a modeling pause; Download uses the tip file, not every scrub step.
           </p>
         ) : null}
+        {newSealNotice ? (
+          <p className="esi-tm-machine__download-note" role="status">
+            {newSealNotice}
+          </p>
+        ) : null}
+        <p className="esi-tm-machine__readout-copy">{SEAL_NOTE_COPY}</p>
+        {lookingDiff ? <p className="esi-tm-machine__readout-copy">{LOOKING_DIFF_COPY}</p> : null}
         <div className="esi-tm-machine__readout-actions">
+          <button
+            type="button"
+            className={`esi-workspace__cta${lookingDiff ? " esi-workspace__cta--primary" : ""}`}
+            disabled={count < 2}
+            title={LOOKING_DIFF_COPY}
+            onClick={() => {
+              if (!lookingDiff) setCompareIndex(Math.max(0, safeIndex - 1));
+              setLookingDiff((v) => !v);
+            }}
+          >
+            {lookingDiff ? "Exit Looking Diff" : "Looking Diff"}
+          </button>
+          {lookingDiff ? (
+            <button
+              type="button"
+              className="esi-workspace__cta"
+              onClick={() => setCompareIndex(safeIndex)}
+              title="Set left pane (A) to current scrub"
+            >
+              Pin A here
+            </button>
+          ) : null}
           <Link href={momentHref} className="esi-workspace__cta esi-workspace__cta--primary">
             {demoMode ? "Preview moment" : "Open moment"}
           </Link>
+          {!demoMode && onRefresh ? (
+            <button
+              type="button"
+              className="esi-workspace__cta esi-workspace__cta--primary"
+              disabled={refreshing}
+              title="Pull latest Seals and History into this Time Machine"
+              onClick={() => onRefresh()}
+            >
+              {refreshing ? "Refreshing…" : "Refresh"}
+            </button>
+          ) : null}
           {!demoMode ? (
             <button
               type="button"
               className="esi-workspace__cta esi-workspace__cta--primary"
-              disabled={downloadBusy}
+              disabled={!frame.canDownload || downloadBusy}
               title={
-                exactCadAvailable
-                  ? `Save the exact host file (${frame.downloadFilename || tipReadiness?.tip_filename || "CAD"})`
-                  : "Seal in Rhino, wait for Chronicle ready, then try Download (checks tip live)."
+                frame.canDownload
+                  ? `Save the exact host file (${frame.downloadFilename ?? "CAD"})`
+                  : "No tip CAD on web yet. In Rhino: Save the .3dm (or Seal) while connected, then Refresh."
               }
               onClick={() => void onDownloadExact()}
             >
@@ -497,24 +504,13 @@ export function ChronicleMachineDisplay({
               className="esi-workspace__cta esi-workspace__cta--primary"
               disabled={downloadBusy}
               title={
-                exactCadAvailable
-                  ? `Open in Desk / ${frame.openInCadLabel?.replace(/^Open in\s+/i, "") || "CAD"} (does not re-download in the browser)`
-                  : "Checks tip CAD live, then opens Desk to launch CAD. Use Download exact to save in the browser."
+                frame.canDownload
+                  ? `Download exact CAD, then open in ${frame.openInCadLabel?.replace(/^Open in\s+/i, "") || "CAD"}`
+                  : "Land this History row in your CAD host (Open Exact), or commit a tip file to unlock Download."
               }
               onClick={() => void onOpenInCad()}
             >
-              {downloadBusy ? "Opening…" : frame.openInCadLabel || "Open in CAD"}
-            </button>
-          ) : null}
-          {!demoMode ? (
-            <button
-              type="button"
-              className="esi-workspace__cta"
-              disabled={downloadBusy}
-              title="Download tip sheets for this vault. For a full folder + .ooo bind (same PC / other laptop), use Desk Download vault."
-              onClick={() => void onDownloadVault()}
-            >
-              {downloadBusy ? "Preparing…" : "Download vault"}
+              {downloadBusy ? "Preparing…" : frame.openInCadLabel || "Open in CAD"}
             </button>
           ) : null}
           {!frame.isLatest && !demoMode ? (
@@ -542,15 +538,14 @@ export function ChronicleMachineDisplay({
               </button>
               <button
                 type="button"
-                className="esi-workspace__cta esi-workspace__cta--primary esi-workspace__cta--icon"
+                className="esi-workspace__cta esi-workspace__cta--primary"
                 onClick={() => setForkOpen(true)}
               >
-                <ForkIcon size={16} />
-                <span>Fork</span>
+                Fork
               </button>
               <button
                 type="button"
-                className="esi-workspace__cta esi-workspace__cta--icon"
+                className="esi-workspace__cta"
                 disabled={!forkParentId}
                 title={
                   forkParentId
@@ -561,8 +556,7 @@ export function ChronicleMachineDisplay({
                   if (forkParentId) setZipOpen(true);
                 }}
               >
-                <ZipIcon size={16} />
-                <span>Zip</span>
+                Zip
               </button>
             </>
           ) : null}

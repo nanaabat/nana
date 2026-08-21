@@ -13,6 +13,8 @@
     "dev:alt": "next dev -p 3001",
     "preview:neo": "node scripts/open-neo-preview.mjs",
     "preview:desktop": "node scripts/open-desktop-preview.mjs",
+    "preview:studio": "node scripts/open-studio-preview.mjs",
+    "test:studio": "vitest run tests/unit/vault-five-humans-process.test.ts tests/unit/vault-studio-local.test.ts tests/unit/vault-collab-five-person.test.ts tests/unit/vault-process.test.ts tests/unit/vault-crit-pinup.test.ts tests/unit/vault-studio-feel.test.ts",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

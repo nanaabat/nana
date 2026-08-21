@@ -47,6 +47,8 @@ export type PublicChronicleFrame = {
   openInCadLabel?: string;
   /** Why Download is blocked when canDownload is false. */
   tipCadBlockedReason?: "no_tip_on_project" | "service_role_unavailable";
+  /** One-line Seal note (what changed). */
+  sealNote?: string | null;
 };
 
 export type ProjectChronicleResult = {

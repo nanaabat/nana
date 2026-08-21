@@ -2,6 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { planLabels, planLimits } from "@/lib/constants/plans";
+import { productRoleLabel } from "@/lib/projects/vault-hub";
+import { inviteRoleHint } from "@/lib/projects/vault-vocab";
+import { VAULT_LINE_COPY, directLineInboxHref, vaultLineHref } from "@/lib/projects/line";
+import Link from "next/link";
 import type { PlanSlug } from "@/types/user";
 
 type CollabRole = "maintainer" | "reviewer" | "contributor" | "viewer";
@@ -302,8 +306,14 @@ export function VaultCollaboratorsPanel({
       <div className="esi-vault-collab__head">
         <h2 className="esi-vault-collab__title">People</h2>
         <p className="esi-vault-collab__muted">
-          {canManage ? seatHint(plan) : `Your role: ${role}.`}
+          {canManage ? `${inviteRoleHint()} ${seatHint(plan)}` : `Your role: ${productRoleLabel(role)}.`}
         </p>
+        <p className="esi-vault-collab__muted">{VAULT_LINE_COPY}</p>
+        <div className="esi-vault-collab__row-actions" style={{ marginTop: "0.5rem" }}>
+          <Link href={vaultLineHref(projectId)} className="esi-vault-desk__chip esi-vault-desk__chip--on">
+            Vault Line
+          </Link>
+        </div>
       </div>
 
       {canManage ? (
@@ -416,18 +426,29 @@ export function VaultCollaboratorsPanel({
                     ))}
                   </select>
                 ) : (
-                  <span className="esi-vault-collab__role">{c.role}</span>
+                  <span className="esi-vault-collab__role">{productRoleLabel(c.role)}</span>
                 )}
               </div>
-              {canManage || isSelf ? (
-                <button
-                  type="button"
-                  className="esi-vault-collab__remove"
-                  onClick={() => void removeCollaborator(c.user_id)}
-                >
-                  {isSelf ? "Leave" : "Remove"}
-                </button>
-              ) : null}
+              <div className="esi-vault-collab__row-actions">
+                {!isSelf ? (
+                  <Link
+                    href={directLineInboxHref(handle || null)}
+                    className="esi-vault-collab__remove"
+                    title="Direct Line"
+                  >
+                    Line
+                  </Link>
+                ) : null}
+                {canManage || isSelf ? (
+                  <button
+                    type="button"
+                    className="esi-vault-collab__remove"
+                    onClick={() => void removeCollaborator(c.user_id)}
+                  >
+                    {isSelf ? "Leave" : "Remove"}
+                  </button>
+                ) : null}
+              </div>
             </li>
           );
         })}
@@ -436,7 +457,7 @@ export function VaultCollaboratorsPanel({
               <li key={inv.id} className="esi-vault-collab__row">
                 <div>
                   <span className="esi-vault-collab__name">{inv.email}</span>
-                  <span className="esi-vault-collab__role">pending · {inv.role}</span>
+                  <span className="esi-vault-collab__role">pending · {productRoleLabel(inv.role)}</span>
                 </div>
                 <div className="esi-vault-collab__row-actions">
                   <button

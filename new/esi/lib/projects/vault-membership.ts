@@ -14,6 +14,11 @@ export function canMergePr(role: ProjectRole): boolean {
   return role === "owner" || role === "maintainer";
 }
 
+/** Critique notes: collaborators and critics. Viewers watch only. */
+export function canCritiquePinup(role: ProjectRole): boolean {
+  return canReviewPr(role) || canOpenPr(role);
+}
+
 export function canReadProject(role: ProjectRole): boolean {
   return role !== "none";
 }
@@ -33,6 +38,14 @@ export function canManageCollaborators(role: ProjectRole): boolean {
   return role === "owner" || role === "maintainer";
 }
 
+/**
+ * Practice Fold (branch / thinking): Contributors may dry-run Fold gates
+ * (Checks, stale, host) without committing to main. Real Fold stays Owner/Maintainer.
+ */
+export function canPracticeFold(role: ProjectRole): boolean {
+  return canOpenPr(role) || canMergePr(role);
+}
+
 /** Visibility, title, transfer, delete vault. */
 export function canChangeVaultSettings(role: ProjectRole): boolean {
   return role === "owner";
@@ -42,9 +55,9 @@ export function canDeleteVault(role: ProjectRole): boolean {
   return role === "owner";
 }
 
-/** Vault team chat: every member can read and send (including viewer). */
-export function canUseVaultChat(role: ProjectRole): boolean {
-  return role !== "none";
+/** Logged-in non-member (including after revoke) is 403, not a leaked 404. */
+export function memberProjectHttpStatus(role: ProjectRole): 200 | 403 {
+  return canReadProject(role) ? 200 : 403;
 }
 
 /** Partition accessible vaults for My vaults / Shared with me UI. */

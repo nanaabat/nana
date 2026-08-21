@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import "../workspace.css";
 import "../beta-lounge.css";
 import "../beta-lounge-slack.css";
+import "../vault-hub.css";
 import { AppLayoutClient } from "@/components/layout/AppLayoutClient";
 import { redirectToAuth } from "@/lib/auth/redirect-to-auth";
 import { requestedAppPath } from "@/lib/auth/login-redirect";
