@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  Ii1ForkActionIcon,
   Ii1HeartIcon,
   Ii1ShareIcon,
 } from "@/components/feed/Ii1ActionIcons";
@@ -11,12 +12,11 @@ import { Ii1FeedVideo } from "@/components/feed/Ii1FeedVideo";
 import { Ii1ProcessViewer } from "@/components/feed/Ii1ProcessViewer";
 import { Ii1ShareMenu } from "@/components/feed/Ii1ShareMenu";
 import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
-import { ForkIcon } from "@/components/icons/ForkZipIcons";
 import { onHardNavClick } from "@/lib/nav/hard-navigate";
 import {
   clampProcessStamps,
+  filledStepIndicesOnType,
   latestFilledStepOnType,
-  nextFilledStepOnType,
   primaryProcessFace,
   resolveProcessCursor,
   type Ii1Post,
@@ -32,19 +32,8 @@ type Props = {
   initialRepostedIds?: string[];
 };
 
-function ChronicleGlyph() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <rect x="4.5" y="5" width="15" height="14" rx="0" stroke="currentColor" strokeWidth="1.5" />
-      <path
-        d="M8 9.5h8M8 12.5h5M8 15.5h6"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-      <circle cx="16.5" cy="15.5" r="1.25" fill="currentColor" />
-    </svg>
-  );
+function realMomentId(postId: string): string {
+  return postId.startsWith("repost:") ? postId.split(":").slice(2).join(":") : postId;
 }
 
 function ReelSlide({
@@ -69,6 +58,7 @@ function ReelSlide({
   onOpenFork: () => void;
 }) {
   const stamps = useMemo(() => clampProcessStamps(post.process), [post.process]);
+  const filledSteps = useMemo(() => filledStepIndicesOnType(stamps, 0), [stamps]);
   const [stepIndex, setStepIndex] = useState(() => latestFilledStepOnType(stamps, 0));
 
   useEffect(() => {
@@ -80,75 +70,70 @@ function ReelSlide({
   const mediaUrl = face?.url || post.main.url || "";
   const mediaKind = face?.mediaKind || post.mediaKind;
   const handle = post.author?.handle;
-  const displayName = (post.author?.displayName || handle || "Member").trim();
+  const oneLine = (post.projectTitle || post.caption || "").trim().slice(0, 72);
   const chronicleHref = post.projectId
     ? `/projects/${encodeURIComponent(post.projectId)}#chronicle`
     : null;
   const profileHref = handle ? `/u/${encodeURIComponent(handle)}` : null;
-  const loveLabel = softRailCount(likeCount) ?? "Love";
-  const stepCount = Math.max(1, stamps.length);
+  const loveLabel = softRailCount(likeCount);
+  const canFork = Boolean(post.projectId) && !post.id.startsWith("ii1-demo-");
+  const showFilm = filledSteps.length > 1;
 
   return (
     <article className="ii1-chron-reels__slide" role="listitem">
       <button
         type="button"
         className="ii1-chron-reels__stage"
-        aria-label="Open process"
-        onClick={onOpenImmersive}
+        aria-label={chronicleHref ? "Open Chronicle" : "Open process"}
+        onClick={() => {
+          if (chronicleHref) {
+            window.location.assign(chronicleHref);
+            return;
+          }
+          onOpenImmersive();
+        }}
       >
         {mediaUrl ? (
           mediaKind === "video" ? (
-            <Ii1FeedVideo
-              src={mediaUrl}
-              className="ii1-chron-reels__media"
-              active={active}
-            />
+            <Ii1FeedVideo src={mediaUrl} className="ii1-chron-reels__media" active={active} />
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
             <img className="ii1-chron-reels__media" src={mediaUrl} alt="" />
           )
         ) : (
-          <div className="ii1-chron-reels__placeholder" aria-hidden>
-            <ChronicleGlyph />
-          </div>
+          <div className="ii1-chron-reels__placeholder" aria-hidden />
         )}
         <div className="ii1-chron-reels__veil" aria-hidden />
       </button>
 
-      {stepCount > 1 ? (
-        <div className="ii1-chron-reels__scrub" aria-label="Moments">
-          <button
-            type="button"
-            className="ii1-chron-reels__scrub-btn"
-            aria-label="Previous moment"
-            onClick={(e) => {
-              e.stopPropagation();
-              const next = nextFilledStepOnType(stamps, 0, stepIndex, -1, false);
-              if (next != null) setStepIndex(next);
-            }}
-          >
-            ‹
-          </button>
-          <div className="ii1-chron-reels__dots" aria-hidden>
-            {Array.from({ length: Math.min(stepCount, 12) }, (_, i) => (
-              <span
-                key={i}
-                className={`ii1-chron-reels__dot${i === Math.min(stepIndex, 11) ? " is-on" : ""}`}
-              />
-            ))}
-          </div>
-          <button
-            type="button"
-            className="ii1-chron-reels__scrub-btn"
-            aria-label="Next moment"
-            onClick={(e) => {
-              e.stopPropagation();
-              const next = nextFilledStepOnType(stamps, 0, stepIndex, 1, false);
-              if (next != null) setStepIndex(next);
-            }}
-          >
-            ›
-          </button>
+      {showFilm ? (
+        <div className="ii1-chron-reels__film" aria-label="Moments">
+          {filledSteps.map((step) => {
+            const thumb =
+              resolveProcessCursor(stamps, step, 0)?.media?.url ||
+              stamps[step]?.face?.url ||
+              mediaUrl;
+            return (
+              <button
+                key={step}
+                type="button"
+                className={`ii1-chron-reels__frame${step === stepIndex ? " is-on" : ""}`}
+                aria-label={`Moment ${step + 1}`}
+                aria-pressed={step === stepIndex}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setStepIndex(step);
+                }}
+              >
+                {thumb ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={thumb} alt="" />
+                ) : (
+                  <span />
+                )}
+              </button>
+            );
+          })}
         </div>
       ) : null}
 
@@ -164,60 +149,27 @@ function ReelSlide({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={post.author.avatarUrl} alt="" />
               ) : (
-                displayName.slice(0, 1).toUpperCase()
+                (handle || "?").slice(0, 1).toUpperCase()
               )}
             </span>
-            <span className="ii1-chron-reels__author-meta">
-              <strong>{displayName}</strong>
-              {handle ? <span>@{handle}</span> : null}
+            <span className="ii1-chron-reels__meta">
+              <strong>@{handle}</strong>
+              {oneLine ? <span>{oneLine}</span> : null}
             </span>
           </Link>
+        ) : oneLine ? (
+          <p className="ii1-chron-reels__oneline">{oneLine}</p>
         ) : null}
 
-        <h2 className="ii1-chron-reels__title">
-          {(post.projectTitle || post.caption || "Chronicle").slice(0, 96)}
-        </h2>
-        {post.caption && post.caption !== post.projectTitle ? (
-          <p className="ii1-chron-reels__caption">{post.caption.slice(0, 160)}</p>
+        {chronicleHref ? (
+          <Link
+            href={chronicleHref}
+            className="ii1-chron-reels__quiet"
+            onClick={(e) => onHardNavClick(chronicleHref, e)}
+          >
+            Chronicle
+          </Link>
         ) : null}
-        <p className="ii1-chron-reels__cad-note">
-          Vault Chronicle{post.projectId ? " · CAD on fork" : ""}
-        </p>
-
-        <div className="ii1-chron-reels__actions">
-          {chronicleHref ? (
-            <Link
-              href={chronicleHref}
-              className="ii1-chron-reels__btn ii1-chron-reels__btn--primary"
-              onClick={(e) => onHardNavClick(chronicleHref, e)}
-            >
-              <ChronicleGlyph />
-              Chronicle
-            </Link>
-          ) : null}
-          {post.projectId && !post.id.startsWith("ii1-demo-") ? (
-            <button
-              type="button"
-              className="ii1-chron-reels__btn"
-              aria-label="Fork vault and CAD"
-              onClick={() => {
-                if (
-                  !requireEngagementSignedIn(
-                    viewerSignedIn,
-                    chronicleHref || `/explore/discover`,
-                  )
-                ) {
-                  return;
-                }
-                onOpenFork();
-              }}
-            >
-              <ForkIcon size={18} />
-              Fork
-              {(post.forks ?? 0) > 0 ? <span>{softRailCount(post.forks)}</span> : null}
-            </button>
-          ) : null}
-        </div>
       </div>
 
       <aside className="ii1-chron-reels__rail" aria-label="Post actions">
@@ -229,7 +181,7 @@ function ReelSlide({
           onClick={onToggleLove}
         >
           <Ii1HeartIcon filled={liked} />
-          <small>{loveLabel}</small>
+          {loveLabel ? <small>{loveLabel}</small> : <small>Love</small>}
         </button>
         <button
           type="button"
@@ -240,17 +192,22 @@ function ReelSlide({
           <Ii1ShareIcon />
           <small>Share</small>
         </button>
-        <button
-          type="button"
-          className="ii1-chron-reels__rail-btn"
-          aria-label="Open full process"
-          onClick={onOpenImmersive}
-        >
-          <span className="ii1-chron-reels__expand" aria-hidden>
-            ⤢
-          </span>
-          <small>Open</small>
-        </button>
+        {canFork ? (
+          <button
+            type="button"
+            className="ii1-chron-reels__rail-btn"
+            aria-label="Fork vault"
+            onClick={() => {
+              if (!requireEngagementSignedIn(viewerSignedIn, chronicleHref || "/explore/discover")) {
+                return;
+              }
+              onOpenFork();
+            }}
+          >
+            <Ii1ForkActionIcon />
+            <small>{softRailCount(post.forks) ?? "Fork"}</small>
+          </button>
+        ) : null}
       </aside>
     </article>
   );
@@ -264,6 +221,7 @@ export function Ii1ChronicleReels({
   initialRepostedIds = [],
 }: Props) {
   const router = useRouter();
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [likedIds, setLikedIds] = useState(() => new Set(initialLikedIds));
   const [savedIds, setSavedIds] = useState(() => new Set(initialSavedIds));
   const [repostedIds, setRepostedIds] = useState(() => new Set(initialRepostedIds));
@@ -293,16 +251,31 @@ export function Ii1ChronicleReels({
     setActiveId(posts[0]?.id ?? null);
   }, [posts]);
 
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    function syncHeight() {
+      if (!el) return;
+      el.style.setProperty("--chron-slide-h", `${el.clientHeight}px`);
+    }
+    syncHeight();
+    const ro = new ResizeObserver(syncHeight);
+    ro.observe(el);
+    window.addEventListener("resize", syncHeight);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", syncHeight);
+    };
+  }, [posts.length]);
+
   async function toggleLove(post: Ii1Post) {
-    const realId = post.id.startsWith("repost:")
-      ? post.id.split(":").slice(2).join(":")
-      : post.id;
-    if (!requireEngagementSignedIn(viewerSignedIn, `/explore/discover`)) return;
-    const next = !likedIds.has(realId);
+    const id = realMomentId(post.id);
+    if (!requireEngagementSignedIn(viewerSignedIn, "/explore/discover")) return;
+    const next = !likedIds.has(id);
     setLikedIds((prev) => {
       const n = new Set(prev);
-      if (next) n.add(realId);
-      else n.delete(realId);
+      if (next) n.add(id);
+      else n.delete(id);
       return n;
     });
     setLikeCounts((prev) => ({
@@ -314,7 +287,7 @@ export function Ii1ChronicleReels({
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind: "like", targetId: realId, on: next }),
+        body: JSON.stringify({ kind: "like", targetId: id, on: next }),
       });
     } catch {
       /* optimistic */
@@ -322,32 +295,32 @@ export function Ii1ChronicleReels({
   }
 
   function engagementPropsFor(postId: string) {
-    const realId = postId.startsWith("repost:") ? postId.split(":").slice(2).join(":") : postId;
+    const id = realMomentId(postId);
     return {
-      liked: likedIds.has(realId),
-      saved: savedIds.has(realId),
-      reposted: repostedIds.has(realId),
+      liked: likedIds.has(id),
+      saved: savedIds.has(id),
+      reposted: repostedIds.has(id),
       onLike: (on: boolean) => {
         setLikedIds((prev) => {
           const n = new Set(prev);
-          if (on) n.add(realId);
-          else n.delete(realId);
+          if (on) n.add(id);
+          else n.delete(id);
           return n;
         });
       },
       onSave: (on: boolean) => {
         setSavedIds((prev) => {
           const n = new Set(prev);
-          if (on) n.add(realId);
-          else n.delete(realId);
+          if (on) n.add(id);
+          else n.delete(id);
           return n;
         });
       },
       onRepost: (on: boolean) => {
         setRepostedIds((prev) => {
           const n = new Set(prev);
-          if (on) n.add(realId);
-          else n.delete(realId);
+          if (on) n.add(id);
+          else n.delete(id);
           return n;
         });
       },
@@ -359,8 +332,7 @@ export function Ii1ChronicleReels({
       <section className="ii1-chron-reels ii1-chron-reels--empty" aria-label="Chronicle">
         <p className="ii1-chron-reels__empty-title">No public Chronicles yet</p>
         <p className="ii1-chron-reels__empty-body">
-          When designers attach a vault to process, those projects appear here. Open Chronicle or
-          Fork to take the project and its CAD.
+          When designers attach a vault to process, those projects appear here.
         </p>
       </section>
     );
@@ -369,8 +341,9 @@ export function Ii1ChronicleReels({
   const shareHandle = sharePost?.author?.handle ?? "";
 
   return (
-    <section className="ii1-chron-reels ii1-chron-reels--reels" aria-label="Chronicle projects">
+    <section className="ii1-chron-reels ii1-chron-reels--reels" aria-label="Chronicle">
       <div
+        ref={scrollerRef}
         className="ii1-chron-reels__scroller"
         role="list"
         onScroll={(e) => {
@@ -394,15 +367,13 @@ export function Ii1ChronicleReels({
         }}
       >
         {posts.map((post) => {
-          const realId = post.id.startsWith("repost:")
-            ? post.id.split(":").slice(2).join(":")
-            : post.id;
+          const id = realMomentId(post.id);
           return (
             <ReelSlide
               key={post.id}
               post={post}
               active={post.id === activeId}
-              liked={likedIds.has(realId)}
+              liked={likedIds.has(id)}
               likeCount={likeCounts[post.id] ?? post.likes ?? 0}
               viewerSignedIn={viewerSignedIn}
               onToggleLove={() => void toggleLove(post)}
