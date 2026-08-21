@@ -6073,6 +6073,11 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   background: color-mix(in srgb, var(--ii1-text) 6%, transparent);
 }
 
+.ii1-share__item.is-on {
+  color: var(--esi-accent, var(--ii1-accent));
+  font-weight: 650;
+}
+
 .ii1-share__status {
   margin: 0.55rem 0 0;
   font-size: 0.78rem;
