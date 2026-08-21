@@ -18,6 +18,10 @@ on:
         description: GitHub release tag
         default: ii1-phone-test
         type: string
+      publish_s3_only:
+        description: Skip APK rebuild; copy existing release assets to II.I media S3
+        default: false
+        type: boolean
 
 concurrency:
   group: ii1-phone-android
@@ -27,8 +31,34 @@ permissions:
   contents: write
 
 jobs:
+  publish_s3:
+    name: Publish phone binaries to S3
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_s3_only == true }}
+    runs-on: ubuntu-latest
+    env:
+      ESI_II1_PHONE_RELEASE_TAG: ${{ github.event.inputs.tag || 'ii1-phone-test' }}
+      ESI_II1_PHONE_S3_BUCKETS: esi-ii1-media-test,esi-ii1-media-main
+      ESI_II1_MEDIA_S3_REGION: us-east-2
+      ESI_II1_MEDIA_AWS_ACCESS_KEY_ID: ${{ secrets.ESI_II1_MEDIA_AWS_ACCESS_KEY_ID }}
+      ESI_II1_MEDIA_AWS_SECRET_ACCESS_KEY: ${{ secrets.ESI_II1_MEDIA_AWS_SECRET_ACCESS_KEY }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install deps
+        working-directory: new/esi
+        run: npm ci --omit=dev --no-audit --no-fund
+      - name: Copy release assets to S3
+        working-directory: new/esi
+        run: node new/phone/scripts/publish-phone-binaries-s3.cjs
+
   build_android_apk:
     name: Build and publish II.I Phone APK
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.publish_s3_only != true }}
     runs-on: ubuntu-latest
     env:
       # Prefer workflow_dispatch inputs; on push those are empty so fall back.

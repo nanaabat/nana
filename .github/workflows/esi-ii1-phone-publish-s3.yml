@@ -1,0 +1,50 @@
+# Publish II.I Phone APK/IPA from GitHub Releases into II.I media S3
+# so /api/phone/download/* works without ESI_DESKTOP_RELEASE_AUTH_TOKEN on Vercel.
+
+name: II.I Phone publish S3
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: GitHub release tag to copy from
+        default: ii1-phone-test
+        type: string
+  release:
+    types: [published, edited]
+
+concurrency:
+  group: ii1-phone-s3
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish_s3:
+    name: Copy phone binaries to S3
+    runs-on: ubuntu-latest
+    env:
+      ESI_II1_PHONE_RELEASE_TAG: ${{ github.event.inputs.tag || github.event.release.tag_name || 'ii1-phone-test' }}
+      ESI_II1_PHONE_S3_BUCKETS: esi-ii1-media-test,esi-ii1-media-main
+      ESI_II1_MEDIA_S3_REGION: us-east-2
+      ESI_II1_MEDIA_AWS_ACCESS_KEY_ID: ${{ secrets.ESI_II1_MEDIA_AWS_ACCESS_KEY_ID }}
+      ESI_II1_MEDIA_AWS_SECRET_ACCESS_KEY: ${{ secrets.ESI_II1_MEDIA_AWS_SECRET_ACCESS_KEY }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install AWS SDK
+        working-directory: new/esi
+        run: npm ci --omit=dev --no-audit --no-fund
+
+      - name: Publish to S3
+        working-directory: new/esi
+        run: node new/phone/scripts/publish-phone-binaries-s3.cjs
