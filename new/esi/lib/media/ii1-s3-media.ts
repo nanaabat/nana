@@ -15,6 +15,8 @@ export {
 } from "@/lib/media/ii1-s3-media-ref";
 
 const SIGNED_GET_SECONDS = 60 * 15;
+/** Longer window for AltStore / Sideloadly to pull phone binaries. */
+const SIGNED_PHONE_GET_SECONDS = 60 * 60;
 const SIGNED_PUT_SECONDS = 60 * 15;
 
 export function ii1MediaS3Bucket(): string {
@@ -87,14 +89,22 @@ export async function putIi1S3MediaObject(input: {
   );
 }
 
-export async function signedIi1S3MediaGetUrl(objectKey: string): Promise<string> {
+export async function signedIi1S3MediaGetUrl(
+  objectKey: string,
+  expiresInSeconds: number = SIGNED_GET_SECONDS,
+): Promise<string> {
   const bucket = ii1MediaS3Bucket();
   if (!bucket) throw new Error("ESI_II1_MEDIA_S3_BUCKET is not set");
+  const expiresIn = Math.min(Math.max(60, expiresInSeconds), 60 * 60 * 12);
   return getSignedUrl(
     s3Client(),
     new GetObjectCommand({ Bucket: bucket, Key: objectKey }),
-    { expiresIn: SIGNED_GET_SECONDS },
+    { expiresIn },
   );
+}
+
+export function ii1PhoneSignedGetSeconds(): number {
+  return SIGNED_PHONE_GET_SECONDS;
 }
 
 export async function signedIi1S3MediaPutUrl(input: {
