@@ -88,6 +88,8 @@ export function shapeExploreFeedForViewer(
     reshuffle?: boolean;
     taste?: ExploreFeedTaste | null;
     viewerUserId?: string | null;
+    /** Following tab: near-chrono, not For You rank. */
+    mode?: "for_you" | "following";
   },
 ): ShapedExploreItem[] {
   const annotated: ShapedExploreItem[] = items.map((item) => {
@@ -107,6 +109,11 @@ export function shapeExploreFeedForViewer(
               : null,
     };
   });
+
+  if (opts?.mode === "following") {
+    return orderFeedByViewerRelation(annotated, relationsByHandle) as ShapedExploreItem[];
+  }
+
   const taste: ExploreFeedTaste | null = {
     ...(opts?.taste ?? {}),
     viewerUserId: opts?.viewerUserId ?? opts?.taste?.viewerUserId ?? null,

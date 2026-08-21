@@ -67,6 +67,27 @@ describe("explore feed rank", () => {
       exploreFeedScore(lily, "none", now, 0, taste),
     );
   });
+
+  it("demotes a already-seen card under a fresh unseen one", () => {
+    const now = Date.parse("2026-07-31T18:00:00.000Z");
+    const seen = item({
+      id: "seen",
+      caption: "already watched",
+      createdAt: "2026-07-31T16:00:00.000Z",
+      likes: 40,
+      mediaUrl: "data:image/png;base64,aa",
+    });
+    const fresh = item({
+      id: "fresh",
+      caption: "new to you",
+      createdAt: "2026-07-31T15:00:00.000Z",
+      likes: 2,
+      mediaUrl: "data:image/png;base64,bb",
+    });
+    const taste = { seenMomentIds: new Set(["seen"]) };
+    const ranked = rankExploreFeedItems([seen, fresh], null, now, { taste });
+    expect(ranked[0]?.id).toBe("fresh");
+  });
 });
 
 describe("similar posts", () => {
