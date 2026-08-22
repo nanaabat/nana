@@ -1,0 +1,921 @@
+<!doctype html>
+<html lang="en" data-esi-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Chinatown studio · vault preview</title>
+    <link rel="stylesheet" href="./_vault-hub-preview.css" />
+    <style>
+      :root {
+        --esi-bg: #1a1a1c;
+        --esi-surface: #252526;
+        --esi-border: #3a3a3d;
+        --esi-border-subtle: #3a3a3d;
+        --esi-text: #e4e4e7;
+        --esi-text-muted: #9d9da3;
+        --esi-accent: #f4f4f5;
+        --esi-on-accent: #141414;
+        --esi-ok: #3d8f63;
+        --esi-ok-bg: color-mix(in srgb, #3d8f63 18%, var(--esi-surface));
+        --esi-fail: #c45c5c;
+        --esi-fail-bg: color-mix(in srgb, #c45c5c 16%, var(--esi-surface));
+        --esi-warn: #b45309;
+        --esi-warn-bg: color-mix(in srgb, #b45309 16%, var(--esi-surface));
+        --esi-pending: #7a7a82;
+      }
+      html[data-esi-theme="light"] {
+        --esi-bg: #f4f4f5;
+        --esi-surface: #ffffff;
+        --esi-border: #d4d4d8;
+        --esi-border-subtle: #e4e4e7;
+        --esi-text: #18181b;
+        --esi-text-muted: #71717a;
+        --esi-accent: #18181b;
+        --esi-on-accent: #fafafa;
+        --esi-ok: #166534;
+        --esi-ok-bg: #dcfce7;
+        --esi-fail: #b91c1c;
+        --esi-fail-bg: #fee2e2;
+        --esi-warn: #b45309;
+        --esi-warn-bg: #ffedd5;
+        --esi-pending: #71717a;
+      }
+      html, body { margin: 0; min-height: 100%; background: var(--esi-bg); color: var(--esi-text); font: 15px/1.45 "Segoe UI", system-ui, sans-serif; }
+      .wrap { max-width: 1240px; margin: 0 auto; padding: 1rem 1.25rem 2.5rem; }
+      .toolbar { display: flex; flex-wrap: wrap; gap: 0.45rem 0.65rem; align-items: center; margin: 0 0 0.85rem; padding: 0.7rem 0.85rem; border: 1px solid var(--esi-border-subtle); border-radius: 10px; background: var(--esi-surface); }
+      .toolbar strong { font-size: 0.72rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--esi-text-muted); }
+      .toolbar button { appearance: none; border: 1px solid var(--esi-border-subtle); background: transparent; color: var(--esi-text); font: inherit; font-size: 0.78rem; padding: 0.28rem 0.55rem; border-radius: 999px; cursor: pointer; }
+      .toolbar button.is-on { background: var(--esi-accent); color: var(--esi-on-accent); border-color: transparent; }
+      .story { margin: 0 0 0.85rem; padding: 0.85rem 1rem; border-radius: 10px; border: 1px solid var(--esi-border-subtle); background: var(--esi-surface); font-size: 0.88rem; }
+      .story b { font-weight: 650; }
+      .story em { font-style: normal; color: var(--esi-text-muted); }
+      .you-are { margin: 0 0 0.75rem; font-size: 0.85rem; color: var(--esi-text-muted); }
+      .you-are b { color: var(--esi-text); }
+      .branch-bar { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin: 0 0 0.85rem; }
+      .branch-bar .lbl { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--esi-text-muted); margin-right: 0.25rem; }
+      .branch-pill { appearance: none; border: 1px solid var(--esi-border-subtle); background: var(--esi-bg); color: var(--esi-text); font: inherit; font-size: 0.78rem; font-weight: 600; padding: 0.35rem 0.7rem; border-radius: 0.5rem; cursor: pointer; font-family: ui-monospace, Consolas, monospace; }
+      .branch-pill.is-on { background: var(--esi-accent); color: var(--esi-on-accent); border-color: transparent; }
+      .branch-pill.is-main { border-style: solid; }
+      .modal { position: fixed; inset: 0; background: color-mix(in srgb, #000 45%, transparent); display: grid; place-items: center; z-index: 40; padding: 1rem; }
+      .modal[hidden] { display: none !important; }
+      .modal__card { width: min(420px, 100%); background: var(--esi-surface); color: var(--esi-text); border: 1px solid var(--esi-border-subtle); border-radius: 12px; padding: 1.1rem 1.15rem 1.2rem; }
+      .modal__card h2 { margin: 0 0 0.35rem; font-size: 1.05rem; }
+      .modal__card p { margin: 0.35rem 0; font-size: 0.84rem; color: var(--esi-text-muted); }
+      .modal__steps { margin: 0.75rem 0; padding-left: 1.1rem; color: var(--esi-text); font-size: 0.84rem; }
+      .modal__steps li { margin: 0.35rem 0; }
+      .modal__actions { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.9rem; }
+      .pr-card { border: 1px solid var(--esi-border-subtle); border-radius: 10px; padding: 0.75rem 0.85rem; margin: 0.5rem 0; background: color-mix(in srgb, var(--esi-bg) 55%, var(--esi-surface)); }
+      .pr-card__head { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; justify-content: space-between; }
+      .pr-card__title { margin: 0; font-size: 0.95rem; font-weight: 650; }
+      .pr-meta { font-size: 0.78rem; color: var(--esi-text-muted); font-family: ui-monospace, Consolas, monospace; }
+      .badge { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.12rem 0.45rem; border-radius: 999px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+      .badge--open { background: var(--esi-warn-bg); color: var(--esi-warn); }
+      .badge--folded { background: var(--esi-ok-bg); color: var(--esi-ok); }
+      .checks { list-style: none; margin: 0.55rem 0 0; padding: 0; display: grid; gap: 0.35rem; }
+      .checks li { display: grid; grid-template-columns: 7.5rem 3.6rem 1fr; gap: 0.4rem; align-items: start; font-size: 0.78rem; padding: 0.4rem 0.5rem; border-radius: 0.45rem; border: 1px solid var(--esi-border-subtle); }
+      .checks .name { font-weight: 650; }
+      .checks .st { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; }
+      .checks .sum { color: var(--esi-text-muted); }
+      .checks li.is-pass { background: var(--esi-ok-bg); border-color: color-mix(in srgb, var(--esi-ok) 35%, var(--esi-border-subtle)); }
+      .checks li.is-pass .st { color: var(--esi-ok); }
+      .checks li.is-fail { background: var(--esi-fail-bg); border-color: color-mix(in srgb, var(--esi-fail) 40%, var(--esi-border-subtle)); }
+      .checks li.is-fail .st { color: var(--esi-fail); }
+      .checks li.is-warn, .checks li.is-pending { background: var(--esi-warn-bg); border-color: color-mix(in srgb, var(--esi-warn) 35%, var(--esi-border-subtle)); }
+      .checks li.is-warn .st, .checks li.is-pending .st { color: var(--esi-warn); }
+      .people-row { display: grid; gap: 0.45rem; margin-top: 0.75rem; }
+      .people-row article { display: grid; grid-template-columns: 2rem 1fr auto; gap: 0.65rem; align-items: center; padding: 0.55rem 0.65rem; border: 1px solid var(--esi-border-subtle); border-radius: 8px; background: color-mix(in srgb, var(--esi-bg) 40%, var(--esi-surface)); }
+      .people-row .who { font-weight: 650; }
+      .people-row .meta { font-size: 0.78rem; color: var(--esi-text-muted); }
+      .line-btn { appearance: none; border: 1px solid var(--esi-border-subtle); background: var(--esi-surface); color: var(--esi-text); font: inherit; font-size: 0.75rem; font-weight: 600; padding: 0.3rem 0.55rem; border-radius: 0.45rem; cursor: pointer; }
+      .chronicle-row { display: grid; gap: 0.35rem; margin-top: 0.65rem; }
+      .chronicle-row article { padding: 0.55rem 0.65rem; border: 1px solid var(--esi-border-subtle); border-radius: 8px; background: var(--esi-bg); }
+      .chronicle-row .when { font-size: 0.72rem; color: var(--esi-text-muted); text-transform: uppercase; letter-spacing: 0.03em; }
+      .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem; margin-top: 0.75rem; }
+      .compare > div { min-height: 4.5rem; padding: 0.65rem; border-radius: 0.55rem; border: 1px dashed var(--esi-border-subtle); background: var(--esi-bg); }
+      .compare span { display: block; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--esi-text-muted); }
+      .compare strong { display: block; margin-top: 0.25rem; font-size: 0.88rem; }
+      .compare em { display: block; margin-top: 0.2rem; font-style: normal; font-size: 0.78rem; color: var(--esi-text-muted); }
+      .tm-stage {
+        margin-top: 0.75rem;
+        border: 1px solid var(--esi-border-subtle);
+        border-radius: 12px;
+        overflow: hidden;
+        background: color-mix(in srgb, var(--esi-bg) 70%, var(--esi-surface));
+      }
+      .tm-viewport {
+        min-height: 11rem;
+        padding: 1.1rem 1.15rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        gap: 0.25rem;
+        background:
+          radial-gradient(ellipse at 30% 20%, color-mix(in srgb, var(--esi-accent) 12%, transparent), transparent 55%),
+          var(--esi-bg);
+      }
+      .tm-viewport .kind {
+        font-size: 0.68rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--esi-text-muted);
+      }
+      .tm-viewport strong { font-size: 1.15rem; font-weight: 650; }
+      .tm-viewport .look { color: var(--esi-text-muted); font-size: 0.88rem; }
+      .tm-scrub {
+        padding: 0.65rem 1rem 0.9rem;
+        border-top: 1px solid var(--esi-border-subtle);
+      }
+      .tm-scrub__labels {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.7rem;
+        color: var(--esi-text-muted);
+        margin-bottom: 0.35rem;
+        font-family: ui-monospace, Consolas, monospace;
+      }
+      .tm-scrub__track {
+        position: relative;
+        height: 1.15rem;
+        border-radius: 999px;
+        background: var(--esi-surface);
+        border: 1px solid var(--esi-border-subtle);
+        cursor: pointer;
+      }
+      .tm-scrub__fill {
+        position: absolute;
+        left: 0; top: 0; bottom: 0;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--esi-accent) 35%, var(--esi-border-subtle));
+        pointer-events: none;
+      }
+      .tm-scrub__thumb {
+        position: absolute;
+        top: 50%;
+        width: 0.85rem;
+        height: 0.85rem;
+        margin-top: -0.42rem;
+        margin-left: -0.42rem;
+        border-radius: 50%;
+        background: var(--esi-accent);
+        pointer-events: none;
+      }
+      .tm-pages {
+        display: flex;
+        gap: 0.35rem;
+        overflow-x: auto;
+        padding: 0.55rem 1rem 0.85rem;
+      }
+      .tm-pages button {
+        flex: 0 0 auto;
+        width: 4.6rem;
+        appearance: none;
+        border: 1px solid var(--esi-border-subtle);
+        border-radius: 0.45rem;
+        background: var(--esi-surface);
+        color: var(--esi-text-muted);
+        font: inherit;
+        font-size: 0.65rem;
+        padding: 0.4rem 0.35rem;
+        cursor: pointer;
+        text-align: left;
+      }
+      .tm-pages button.is-on {
+        border-color: var(--esi-accent);
+        color: var(--esi-text);
+        background: color-mix(in srgb, var(--esi-accent) 12%, var(--esi-surface));
+      }
+      .crit-wall, .pinup-wall {
+        display: grid;
+        gap: 0.55rem;
+        margin-top: 0.75rem;
+      }
+      .crit-card, .pinup-card {
+        padding: 0.7rem 0.8rem;
+        border-radius: 10px;
+        border: 1px solid var(--esi-border-subtle);
+        background: color-mix(in srgb, var(--esi-bg) 45%, var(--esi-surface));
+      }
+      .crit-card .mark {
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--esi-warn);
+        font-weight: 700;
+      }
+      .line-box {
+        margin-top: 0.75rem;
+        border: 1px solid var(--esi-border-subtle);
+        border-radius: 10px;
+        background: var(--esi-bg);
+        max-height: 14rem;
+        overflow: auto;
+        padding: 0.55rem 0.65rem;
+        display: grid;
+        gap: 0.45rem;
+      }
+      .line-box .msg {
+        font-size: 0.82rem;
+      }
+      .line-box .from {
+        font-weight: 650;
+        margin-right: 0.35rem;
+      }
+      .line-box .meta {
+        font-size: 0.68rem;
+        color: var(--esi-text-muted);
+      }
+      .line-compose {
+        display: flex;
+        gap: 0.4rem;
+        margin-top: 0.55rem;
+      }
+      .line-compose input {
+        flex: 1;
+        border: 1px solid var(--esi-border-subtle);
+        border-radius: 0.45rem;
+        background: var(--esi-surface);
+        color: var(--esi-text);
+        font: inherit;
+        padding: 0.4rem 0.55rem;
+      }
+      [hidden] { display: none !important; }
+      .toast { margin: 0.55rem 0 0; font-size: 0.8rem; color: var(--esi-ok); }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="toolbar" aria-label="Local preview controls">
+        <strong>See as</strong>
+        <button type="button" class="is-on" data-role="A">A Lead</button>
+        <button type="button" data-role="B">B Arch</button>
+        <button type="button" data-role="C">C Fashion</button>
+        <button type="button" data-role="D">D Fashion</button>
+        <button type="button" data-role="E">E Eng</button>
+        <button type="button" data-role="F">F Eng</button>
+        <span style="flex:1"></span>
+        <strong>Theme</strong>
+        <button type="button" class="is-on" data-theme="dark">Dark</button>
+        <button type="button" data-theme="light">Light</button>
+      </div>
+
+      <div class="story">
+        <b>Competition vault · Chinatown building</b>
+        Architects mass the site in Rhino. Fashion designers shape look + lookbook.
+        Engineers run structure CAD + specs. Submit as one vault, not a Dropbox pile.
+        <em> · Office Hours = open PR · Fold → Pinup · Checks = workflow · Chronicle = Rhino</em>
+      </div>
+      <p class="you-are">You are <b id="roleLabel">A · Owner / competition lead</b> · vault <b>chinatown-comp</b></p>
+
+      <div class="esi-vault-desk">
+        <header class="esi-vault-desk__crumb">
+          <span class="esi-vault-desk__owner">nana-aba-turkson</span>
+          <span class="esi-vault-desk__slash">/</span>
+          <h1 class="esi-vault-desk__name">chinatown-comp</h1>
+          <span class="esi-vault-desk__vis esi-vault-desk__vis--public">Private</span>
+          <span class="esi-vault-desk__role-pill" id="rolePill">Owner</span>
+        </header>
+
+        <nav class="esi-vault-desk__tabs" aria-label="Vault">
+          <button type="button" class="esi-vault-desk__tab" data-tab="chronicle">Chronicle</button>
+          <button type="button" class="esi-vault-desk__tab is-active" data-tab="sheets">Sheets</button>
+          <button type="button" class="esi-vault-desk__tab" data-tab="office_hours">
+            Office Hours <span class="esi-vault-desk__badge">4</span>
+          </button>
+          <button type="button" class="esi-vault-desk__tab" data-tab="checks">Checks</button>
+          <button type="button" class="esi-vault-desk__tab" data-tab="crit">Crit</button>
+          <button type="button" class="esi-vault-desk__tab" data-tab="pinups">Pinup</button>
+          <button type="button" class="esi-vault-desk__tab" data-tab="people">
+            People <span class="esi-vault-desk__badge">6</span>
+          </button>
+          <button type="button" class="esi-vault-desk__tab" data-tab="settings">Settings</button>
+        </nav>
+
+        <div class="esi-vault-desk__grid">
+          <div class="esi-vault-desk__main">
+            <!-- Chronicle Time Machine display -->
+            <section class="esi-vault-desk__card" data-panel="chronicle" hidden>
+              <div class="esi-vault-desk__card-head">
+                <div>
+                  <p class="esi-vault-desk__kicker">Chronicle</p>
+                  <p class="esi-vault-desk__lede">
+                    Scrub process, download exact tip, Open in CAD when Desk/Echo can open the sheet. Same Time Machine as Studio.
+                  </p>
+                </div>
+                <div class="esi-vault-desk__head-actions">
+                  <button type="button" class="esi-vault-desk__chip esi-vault-desk__chip--on" id="tmRefresh">Refresh</button>
+                  <button type="button" class="esi-vault-desk__chip" id="tmDownload">Download</button>
+                  <a class="esi-vault-desk__btn esi-vault-desk__btn--primary" href="#">Open in Studio</a>
+                </div>
+              </div>
+              <p class="esi-vault-desk__hint" id="tmSealNote" hidden>New Seal on Chronicle. Download exact CAD when ready.</p>
+              <div class="tm-stage">
+                <div class="tm-viewport" id="tmViewport">
+                  <span class="kind" id="tmKind">RHINO · CREATE SHEET</span>
+                  <strong id="tmTitle">Create sheet in Rhino</strong>
+                  <span class="look" id="tmLook">Empty canvas → Chinatown lot bound</span>
+                  <span class="look" id="tmMeta">B · Architect · chinatown-massing.3dm · Day 1 · 09:12</span>
+                </div>
+                <div class="tm-scrub">
+                  <div class="tm-scrub__labels">
+                    <span>v01</span>
+                    <span id="tmNow">v01 · NOW scrub</span>
+                    <span id="tmLast">v10</span>
+                  </div>
+                  <div class="tm-scrub__track" id="tmTrack" role="slider" aria-valuemin="0" aria-valuemax="9" aria-valuenow="0">
+                    <div class="tm-scrub__fill" id="tmFill" style="width: 0%"></div>
+                    <div class="tm-scrub__thumb" id="tmThumb" style="left: 0%"></div>
+                  </div>
+                </div>
+                <div class="tm-pages" id="tmPages" aria-label="Chronicle pages"></div>
+              </div>
+              <p class="esi-vault-desk__hint">Scrub only looks. Land / Pull when you mean to change the canvas.</p>
+            </section>
+
+            <!-- Sheets -->
+            <div data-panel="sheets">
+              <section class="esi-vault-desk__card">
+                <div class="esi-vault-desk__card-head">
+                  <div>
+                    <p class="esi-vault-desk__kicker">Sheets</p>
+                    <p class="esi-vault-desk__hint">
+                      One file per discipline. See <b>main</b> or a Contributor <b>lane</b> (branch). Add sheet below.
+                    </p>
+                  </div>
+                  <div class="esi-vault-desk__head-actions">
+                    <button type="button" class="esi-vault-desk__chip esi-vault-desk__chip--on" id="addSheetBtn">Add sheet</button>
+                  </div>
+                </div>
+                <div class="branch-bar">
+                  <span class="lbl">Lane</span>
+                  <button type="button" class="branch-pill is-on is-main" data-sheet-branch="main">main</button>
+                  <button type="button" class="branch-pill" data-sheet-branch="studio-b">studio-b</button>
+                  <button type="button" class="branch-pill" data-sheet-branch="studio-c">studio-c</button>
+                  <button type="button" class="branch-pill" data-sheet-branch="studio-d">studio-d</button>
+                  <button type="button" class="branch-pill" data-sheet-branch="studio-e">studio-e</button>
+                  <button type="button" class="branch-pill" data-sheet-branch="studio-f">studio-f</button>
+                </div>
+                <table class="esi-vault-sheets">
+                  <thead>
+                    <tr>
+                      <th>Sheet</th>
+                      <th>Craft</th>
+                      <th>Who</th>
+                      <th>Lane tip</th>
+                      <th>Main tip</th>
+                      <th>Open</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="is-selected" data-sheet="chinatown-massing.3dm">
+                      <td>chinatown-massing.3dm</td>
+                      <td>Architect</td>
+                      <td>B</td>
+                      <td>Canopy (studio-b)</td>
+                      <td>Canopy (Folded)</td>
+                      <td>Open in Rhino</td>
+                    </tr>
+                    <tr data-sheet="runway-look.ai">
+                      <td>runway-look.ai</td>
+                      <td>Fashion</td>
+                      <td>C</td>
+                      <td>Look v3</td>
+                      <td>none yet</td>
+                      <td>Open in Illustrator</td>
+                    </tr>
+                    <tr data-sheet="lookbook.indd">
+                      <td>lookbook.indd</td>
+                      <td>Fashion</td>
+                      <td>D</td>
+                      <td>Boards draft</td>
+                      <td>none yet</td>
+                      <td>Open in InDesign</td>
+                    </tr>
+                    <tr data-sheet="structure.3dm">
+                      <td>structure.3dm</td>
+                      <td>Engineer</td>
+                      <td>E</td>
+                      <td>Grid Seal</td>
+                      <td>none yet</td>
+                      <td>Open in Rhino</td>
+                    </tr>
+                    <tr data-sheet="specs.pdf">
+                      <td>specs.pdf</td>
+                      <td>Engineer</td>
+                      <td>F</td>
+                      <td>Spec pack</td>
+                      <td>none yet</td>
+                      <td>Download / look</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <div class="esi-vault-look">
+                  <p class="esi-vault-desk__kicker">Selected · Compare Looking</p>
+                  <h2 class="esi-vault-desk__empty-title" id="selectedSheet">chinatown-massing.3dm</h2>
+                  <p class="esi-vault-desk__lede" id="sheetLaneTip">Viewing lane: main</p>
+                  <div class="compare">
+                    <div>
+                      <span>Main</span>
+                      <strong id="cmpMain">Canopy (Folded)</strong>
+                      <em>Competition tip everyone Pulls</em>
+                    </div>
+                    <div>
+                      <span id="cmpLaneLabel">Branch lane</span>
+                      <strong id="cmpLane">studio-b · Canopy</strong>
+                      <em>Contributor work before Fold</em>
+                    </div>
+                  </div>
+                  <p class="esi-vault-desk__hint" id="roleSheetHint">As lead: Fold CAD in Rhino Zip after Checks are green.</p>
+                </div>
+              </section>
+            </div>
+
+            <!-- Office Hours = open PR only -->
+            <section class="esi-vault-desk__card" data-panel="office_hours" hidden>
+              <div class="esi-vault-desk__card-head">
+                <div>
+                  <p class="esi-vault-desk__kicker">Office Hours</p>
+                  <p class="esi-vault-desk__lede">
+                    Open proposals only. Folded sessions leave this list (like a merged PR) and land on Pinup.
+                  </p>
+                </div>
+              </div>
+              <div class="pr-card">
+                <div class="pr-card__head">
+                  <h3 class="pr-card__title">Runway look for jury night</h3>
+                  <span class="badge badge--open">Open</span>
+                </div>
+                <p class="pr-meta">studio-c → main · runway-look.ai · C fashion</p>
+                <ul class="checks">
+                  <li class="is-pass"><span class="name">Look</span><span class="st">pass</span><span class="sum">Still mapped</span></li>
+                  <li class="is-pass"><span class="name">Format</span><span class="st">pass</span><span class="sum">Mode B ready</span></li>
+                  <li class="is-warn"><span class="name">Crit</span><span class="st">pending</span><span class="sum">Waiting Crit</span></li>
+                </ul>
+              </div>
+              <div class="pr-card">
+                <div class="pr-card__head">
+                  <h3 class="pr-card__title">Lookbook boards</h3>
+                  <span class="badge badge--open">Open</span>
+                </div>
+                <p class="pr-meta">studio-d → main · lookbook.indd · D fashion</p>
+                <ul class="checks">
+                  <li class="is-fail"><span class="name">Look</span><span class="st">fail</span><span class="sum">Missing PDF look</span></li>
+                  <li class="is-pending"><span class="name">Format</span><span class="st">pending</span><span class="sum">Blocked</span></li>
+                  <li class="is-pending"><span class="name">Crit</span><span class="st">pending</span><span class="sum">Not started</span></li>
+                </ul>
+              </div>
+              <div class="pr-card">
+                <div class="pr-card__head">
+                  <h3 class="pr-card__title">Structure grid</h3>
+                  <span class="badge badge--open">Open</span>
+                </div>
+                <p class="pr-meta">studio-e → main · structure.3dm · E engineer</p>
+                <ul class="checks">
+                  <li class="is-pass"><span class="name">Look</span><span class="st">pass</span><span class="sum">ok</span></li>
+                  <li class="is-fail"><span class="name">Format</span><span class="st">fail</span><span class="sum">Host Zip required</span></li>
+                  <li class="is-pass"><span class="name">Crit</span><span class="st">pass</span><span class="sum">ok</span></li>
+                </ul>
+              </div>
+              <div class="pr-card">
+                <div class="pr-card__head">
+                  <h3 class="pr-card__title">Spec pack</h3>
+                  <span class="badge badge--open">Open</span>
+                </div>
+                <p class="pr-meta">studio-f → main · specs.pdf · F engineer</p>
+                <ul class="checks">
+                  <li class="is-pass"><span class="name">Look</span><span class="st">pass</span><span class="sum">ok</span></li>
+                  <li class="is-pass"><span class="name">Format</span><span class="st">pass</span><span class="sum">ok</span></li>
+                  <li class="is-pass"><span class="name">Crit</span><span class="st">pass</span><span class="sum">Ready to Fold</span></li>
+                </ul>
+              </div>
+              <p class="esi-vault-desk__hint" id="ohRoleHint">Fold moves a session to Pinup. It disappears here.</p>
+            </section>
+
+            <!-- Checks = workflow -->
+            <section class="esi-vault-desk__card" data-panel="checks" hidden>
+              <p class="esi-vault-desk__kicker">Checks</p>
+              <p class="esi-vault-desk__lede">Workflow on open Office Hours.</p>
+              <ol class="esi-vault-process">
+                <li class="esi-vault-process__step">Seal</li>
+                <li class="esi-vault-process__step">Office Hours</li>
+                <li class="esi-vault-process__step">Checks</li>
+                <li class="esi-vault-process__step">Crit</li>
+                <li class="esi-vault-process__step">Fold</li>
+                <li class="esi-vault-process__step">Pinup</li>
+              </ol>
+              <div class="pr-card">
+                <p class="pr-meta">structure.3dm · studio-e → main</p>
+                <ul class="checks">
+                  <li class="is-pass"><span class="name">Look</span><span class="st">pass</span><span class="sum">ok</span></li>
+                  <li class="is-fail"><span class="name">Format</span><span class="st">fail</span><span class="sum">Host Zip · blocks Fold</span></li>
+                  <li class="is-pass"><span class="name">Crit</span><span class="st">pass</span><span class="sum">ok</span></li>
+                </ul>
+              </div>
+              <div class="pr-card">
+                <p class="pr-meta">lookbook.indd · studio-d → main</p>
+                <ul class="checks">
+                  <li class="is-fail"><span class="name">Look</span><span class="st">fail</span><span class="sum">Add lookbook.pdf</span></li>
+                  <li class="is-pending"><span class="name">Format</span><span class="st">pending</span><span class="sum">Waiting</span></li>
+                </ul>
+              </div>
+              <div class="pr-card">
+                <p class="pr-meta">specs.pdf · studio-f → main</p>
+                <ul class="checks">
+                  <li class="is-pass"><span class="name">Look</span><span class="st">pass</span><span class="sum">ok</span></li>
+                  <li class="is-pass"><span class="name">Format</span><span class="st">pass</span><span class="sum">ok</span></li>
+                  <li class="is-pass"><span class="name">Crit</span><span class="st">pass</span><span class="sum">ok</span></li>
+                </ul>
+              </div>
+            </section>
+
+            <section class="esi-vault-desk__card" data-panel="crit" hidden>
+              <p class="esi-vault-desk__kicker">Crit</p>
+              <p class="esi-vault-desk__lede">
+                Desk Crit: stand at the wall, Trace the look, talk on Thread Line. Open sessions only.
+              </p>
+              <div class="crit-wall">
+                <div class="crit-card">
+                  <div class="mark">Trace</div>
+                  <strong>C → Structure grid</strong>
+                  <p class="esi-vault-desk__hint">Grid fights canopy setback on main. Soften south bay.</p>
+                </div>
+                <div class="crit-card">
+                  <div class="mark">Note</div>
+                  <strong>A → Runway look</strong>
+                  <p class="esi-vault-desk__hint">Look length crops wrong on the jury board. Raise hem line.</p>
+                </div>
+                <div class="crit-card">
+                  <div class="mark">Trace</div>
+                  <strong>D → Runway look</strong>
+                  <p class="esi-vault-desk__hint">Night-market red next to massing still.</p>
+                </div>
+                <div class="crit-card">
+                  <div class="mark">Note</div>
+                  <strong>E → Spec pack</strong>
+                  <p class="esi-vault-desk__hint">Fire egress on PDF page 2 matches structure Seal.</p>
+                </div>
+              </div>
+              <p class="esi-vault-desk__hint">Canopy is Folded → on Pinup wall, not Crit.</p>
+            </section>
+
+            <section class="esi-vault-desk__card" data-panel="pinups" hidden>
+              <p class="esi-vault-desk__kicker">Pinup</p>
+              <p class="esi-vault-desk__lede">The wall after Fold. Walk the boards, then Pull first before the next Seal.</p>
+              <div class="pinup-wall">
+                <div class="pinup-card">
+                  <span class="badge badge--folded">Folded</span>
+                  <strong style="display:block;margin-top:0.35rem">chinatown-massing.3dm</strong>
+                  <p class="esi-vault-desk__hint">Chinatown canopy entry · A Folded · studio-b → main</p>
+                  <p class="esi-vault-desk__hint"><b>Pull first</b> chinatown-massing.3dm · main tip Canopy</p>
+                </div>
+              </div>
+              <p class="esi-vault-desk__hint"><b>Still open</b> · 4 craft sessions (Office Hours / Crit)</p>
+            </section>
+
+            <!-- People + working Line -->
+            <section class="esi-vault-desk__card" data-panel="people" hidden>
+              <div class="esi-vault-desk__card-head">
+                <div>
+                  <p class="esi-vault-desk__kicker">People</p>
+                  <p class="esi-vault-desk__lede">Line stays open during Crit and Pinup. Vault Line = room. Direct = 1:1.</p>
+                </div>
+              </div>
+              <div class="people-row">
+                <article>
+                  <span class="who">A</span>
+                  <div>
+                    <div class="who">Owner · competition lead</div>
+                    <div class="meta">Invite · Fold · settings</div>
+                  </div>
+                  <button type="button" class="line-btn" data-dm="A">Line</button>
+                </article>
+                <article>
+                  <span class="who">B</span>
+                  <div>
+                    <div class="who">Architect</div>
+                    <div class="meta">chinatown-massing.3dm · studio-b</div>
+                  </div>
+                  <button type="button" class="line-btn" data-dm="B">Line</button>
+                </article>
+                <article>
+                  <span class="who">C</span>
+                  <div>
+                    <div class="who">Fashion designer</div>
+                    <div class="meta">runway-look.ai · studio-c</div>
+                  </div>
+                  <button type="button" class="line-btn" data-dm="C">Line</button>
+                </article>
+                <article>
+                  <span class="who">D</span>
+                  <div>
+                    <div class="who">Fashion designer</div>
+                    <div class="meta">lookbook.indd · studio-d</div>
+                  </div>
+                  <button type="button" class="line-btn" data-dm="D">Line</button>
+                </article>
+                <article>
+                  <span class="who">E</span>
+                  <div>
+                    <div class="who">Engineer · CAD</div>
+                    <div class="meta">structure.3dm · studio-e</div>
+                  </div>
+                  <button type="button" class="line-btn" data-dm="E">Line</button>
+                </article>
+                <article>
+                  <span class="who">F</span>
+                  <div>
+                    <div class="who">Engineer · docs</div>
+                    <div class="meta">specs.pdf · studio-f</div>
+                  </div>
+                  <button type="button" class="line-btn" data-dm="F">Line</button>
+                </article>
+              </div>
+              <p class="esi-vault-desk__kicker" style="margin-top:1rem">Vault Line</p>
+              <div class="line-box" id="lineBox" aria-live="polite"></div>
+              <div class="line-compose">
+                <input id="lineInput" type="text" placeholder="Message the room…" />
+                <button type="button" class="esi-vault-desk__btn esi-vault-desk__btn--primary" id="lineSend">Send</button>
+              </div>
+              <p class="toast" id="lineToast" hidden></p>
+            </section>
+
+            <section class="esi-vault-desk__card" data-panel="settings" hidden>
+              <p class="esi-vault-desk__kicker">Settings</p>
+              <p class="esi-vault-desk__lede" id="settingsLede">Owner changes visibility. Members Leave from People.</p>
+            </section>
+          </div>
+
+          <aside class="esi-vault-desk__about">
+            <section>
+              <h2 class="esi-vault-desk__about-title">About</h2>
+              <p class="esi-vault-desk__hint" id="aboutHint">You lead the Chinatown competition vault.</p>
+              <dl class="esi-vault-desk__kv">
+                <div><dt>Vault</dt><dd>chinatown-comp</dd></div>
+                <div><dt>Your role</dt><dd id="aboutRole">Owner</dd></div>
+                <div><dt>Your sheet</dt><dd id="aboutSheet">Fold after Checks green</dd></div>
+                <div><dt>GOS</dt><dd>CAD git (lanes + tips)</dd></div>
+                <div><dt>Desk</dt><dd>Shell only</dd></div>
+              </dl>
+              <div class="esi-vault-desk__about-actions">
+                <button type="button" class="esi-vault-desk__btn esi-vault-desk__btn--primary" data-goto="office_hours">Office Hours</button>
+                <button type="button" class="esi-vault-desk__btn" data-goto="checks">Checks</button>
+                <button type="button" class="esi-vault-desk__btn" data-goto="people">People + Line</button>
+                <button type="button" class="esi-vault-desk__btn" id="inviteBtn" data-goto="people">Invite</button>
+              </div>
+            </section>
+            <section>
+              <h3 class="esi-vault-desk__about-title">Activity</h3>
+              <p class="esi-vault-desk__hint">Competition · architect + fashion + engineers</p>
+              <p class="esi-vault-desk__hint">4 open Office Hours · 1 Folded · Checks mixed</p>
+            </section>
+            <ul class="esi-vault-desk__stats">
+              <li><span>Sheets</span><strong>5</strong></li>
+              <li><span>Lanes</span><strong>6</strong></li>
+              <li><span>Open OH</span><strong>4</strong></li>
+              <li><span>People</span><strong>6</strong></li>
+            </ul>
+          </aside>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal" id="addSheetModal" hidden>
+      <div class="modal__card" role="dialog" aria-labelledby="addSheetTitle">
+        <h2 id="addSheetTitle">Add a sheet</h2>
+        <p>Not Dropbox upload. You bind a CAD / design file into this GOS vault as one sheet.</p>
+        <ol class="modal__steps">
+          <li><b>Pick host file</b> · .3dm / .ai / .indd / .pdf already in the linked folder (or bind folder first).</li>
+          <li><b>Seal on your lane</b> · creates the first tip on <span id="addLane">studio-?</span> (branch). Main stays untouched.</li>
+          <li><b>Optional</b> · start Office Hours when ready for Checks + Crit + Fold (like opening a PR).</li>
+        </ol>
+        <p>Architects / engineers often Seal from Rhino Echo. Fashion Seals from Desk or Illustrator host.</p>
+        <div class="modal__actions">
+          <button type="button" class="esi-vault-desk__btn esi-vault-desk__btn--primary" id="addSheetConfirm">Seal new sheet</button>
+          <button type="button" class="esi-vault-desk__btn" id="addSheetCancel">Cancel</button>
+        </div>
+        <p class="toast" id="addSheetToast" hidden></p>
+      </div>
+    </div>
+
+    <script>
+      const CAST = {
+        A: { role: "Owner", craft: "Competition lead", sheet: "Fold after Checks green", about: "You lead Chinatown-comp. Invite craft leads. Fold when Checks are green.", sheetHint: "As lead: Fold CAD in Rhino Zip after Checks are green.", oh: "You commit Fold. Contributors only Practice Fold.", invite: true, lane: "main" },
+        B: { role: "Contributor", craft: "Architect", sheet: "chinatown-massing.3dm · studio-b", about: "You mass Chinatown in Rhino. Seal on studio-b. Chronicle shows your create-sheet pages.", sheetHint: "Your massing is Folded on main. Pull before next Extrude.", oh: "Canopy left Office Hours · on Pinup wall.", invite: false, lane: "studio-b" },
+        C: { role: "Contributor", craft: "Fashion designer", sheet: "runway-look.ai · studio-c", about: "You design the look for jury night. Crit like a desk review.", sheetHint: "Your Office Hours is open. Crit marks on the wall.", oh: "Runway look OH open.", invite: false, lane: "studio-c" },
+        D: { role: "Contributor", craft: "Fashion designer", sheet: "lookbook.indd · studio-d", about: "You build lookbook boards. Line DMs with C during Crit.", sheetHint: "Add lookbook.pdf still so Look Check turns green.", oh: "Lookbook OH blocked on red Look.", invite: false, lane: "studio-d" },
+        E: { role: "Contributor", craft: "Engineer · CAD", sheet: "structure.3dm · studio-e", about: "You engineer structure in Rhino. Chronicle scrub shows Grid Seal.", sheetHint: "Structure needs host Zip.", oh: "Structure OH open. Format fail blocks Fold.", invite: false, lane: "studio-e" },
+        F: { role: "Contributor", craft: "Engineer · docs", sheet: "specs.pdf · studio-f", about: "You own specs. Scrub PDF pages on Chronicle like a book.", sheetHint: "Specs ready. Ping lead on Line.", oh: "Spec pack OH all green.", invite: false, lane: "studio-f" },
+      };
+
+      const TM_PAGES = [
+        { kind: "RHINO · CREATE SHEET", title: "Create sheet in Rhino", look: "Empty canvas → Chinatown lot bound", meta: "B · Architect · chinatown-massing.3dm · Day 1 · 09:12", chip: "Rhino create" },
+        { kind: "RHINO · COMMAND", title: "Extrude street edge", look: "Mass along Grant Ave", meta: "B · Architect · Day 1 · 11:40", chip: "Extrude" },
+        { kind: "RHINO · SEAL", title: "Seal · Canopy", look: "Named Seal viewport", meta: "B · studio-b · Day 1 · 16:05", chip: "Seal" },
+        { kind: "FOLD · MAIN", title: "Fold Canopy to main", look: "Competition tip on main", meta: "A · Lead · Day 2 · 10:20", chip: "Fold" },
+        { kind: "FASHION · LOOK", title: "Fashion look page", look: "Illustrator still · jury night", meta: "C · runway-look.ai · Day 2 · 14:00", chip: "Fashion" },
+        { kind: "FASHION · BOARD", title: "Lookbook board page", look: "InDesign spread", meta: "D · lookbook.indd · Day 2 · 15:30", chip: "Board" },
+        { kind: "RHINO · CREATE SHEET", title: "Create structure sheet in Rhino", look: "Grid start", meta: "E · structure.3dm · Day 3 · 09:00", chip: "Rhino create" },
+        { kind: "RHINO · SEAL", title: "Seal · Grid", look: "Structure Seal viewport", meta: "E · studio-e · Day 3 · 12:15", chip: "Seal" },
+        { kind: "PDF · PAGE", title: "Spec pack PDF page 1", look: "Materials", meta: "F · specs.pdf · Day 3 · 17:40", chip: "PDF 1" },
+        { kind: "PDF · PAGE", title: "Spec pack PDF page 2", look: "Fire egress", meta: "F · specs.pdf · Day 3 · 17:41", chip: "PDF 2" },
+      ];
+
+      let tmIndex = 0;
+      const lineMsgs = [
+        { from: "A", meta: "Vault Line · Day 3 · 13:50", body: "Crit in 10. Bring structure + runway to the wall." },
+        { from: "B", meta: "Vault Line · Day 3 · 13:52", body: "Canopy is on Pinup. Watching Crit on structure." },
+        { from: "C", meta: "Direct → D · Day 3 · 14:05", body: "Can you Trace the hem on my runway OH?" },
+        { from: "E", meta: "Thread · Structure grid · Day 3 · 14:12", body: "Host Zip still red on Format. Holding Fold." },
+        { from: "F", meta: "Vault Line · Day 3 · 14:18", body: "Specs PDF pages scrub clean on Chronicle." },
+      ];
+
+      function showTab(name) {
+        document.querySelectorAll("[data-tab]").forEach((btn) => {
+          btn.classList.toggle("is-active", btn.getAttribute("data-tab") === name);
+        });
+        document.querySelectorAll("[data-panel]").forEach((panel) => {
+          panel.hidden = panel.getAttribute("data-panel") !== name;
+        });
+      }
+
+      function setRole(id) {
+        const cast = CAST[id];
+        document.querySelectorAll("[data-role]").forEach((btn) => {
+          btn.classList.toggle("is-on", btn.getAttribute("data-role") === id);
+        });
+        document.getElementById("roleLabel").textContent = id + " · " + cast.role + " / " + cast.craft;
+        document.getElementById("rolePill").textContent = cast.role;
+        document.getElementById("aboutRole").textContent = cast.role + " · " + cast.craft;
+        document.getElementById("aboutSheet").textContent = cast.sheet;
+        document.getElementById("aboutHint").textContent = cast.about;
+        document.getElementById("roleSheetHint").textContent = cast.sheetHint;
+        const oh = document.getElementById("ohRoleHint");
+        if (oh) oh.textContent = cast.oh;
+        document.getElementById("inviteBtn").hidden = !cast.invite;
+        document.getElementById("settingsLede").textContent = cast.invite
+          ? "Owner changes visibility. Members Leave from People."
+          : "Ask Owner for visibility changes. Use Leave on People.";
+        document.getElementById("addLane").textContent = cast.lane === "main" ? "studio-? (your new lane)" : cast.lane;
+      }
+
+      function setTm(i) {
+        tmIndex = Math.max(0, Math.min(TM_PAGES.length - 1, i));
+        const p = TM_PAGES[tmIndex];
+        document.getElementById("tmKind").textContent = p.kind;
+        document.getElementById("tmTitle").textContent = p.title;
+        document.getElementById("tmLook").textContent = p.look;
+        document.getElementById("tmMeta").textContent = p.meta;
+        const pct = TM_PAGES.length <= 1 ? 0 : (tmIndex / (TM_PAGES.length - 1)) * 100;
+        document.getElementById("tmFill").style.width = pct + "%";
+        document.getElementById("tmThumb").style.left = pct + "%";
+        document.getElementById("tmNow").textContent = "v" + String(tmIndex + 1).padStart(2, "0") + (tmIndex === TM_PAGES.length - 1 ? " · NOW" : "");
+        document.getElementById("tmLast").textContent = "v" + String(TM_PAGES.length).padStart(2, "0");
+        document.getElementById("tmTrack").setAttribute("aria-valuenow", String(tmIndex));
+        document.querySelectorAll("#tmPages button").forEach((btn, idx) => {
+          btn.classList.toggle("is-on", idx === tmIndex);
+        });
+      }
+
+      function buildTmPages() {
+        const wrap = document.getElementById("tmPages");
+        wrap.innerHTML = "";
+        TM_PAGES.forEach((p, idx) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = p.chip;
+          b.addEventListener("click", () => setTm(idx));
+          wrap.appendChild(b);
+        });
+      }
+
+      function renderLine() {
+        const box = document.getElementById("lineBox");
+        box.innerHTML = lineMsgs
+          .map(
+            (m) =>
+              `<div class="msg"><span class="from">${m.from}</span><span class="meta">${m.meta}</span><div>${m.body}</div></div>`
+          )
+          .join("");
+        box.scrollTop = box.scrollHeight;
+      }
+
+      function setSheetBranch(name) {
+        document.querySelectorAll("[data-sheet-branch]").forEach((btn) => {
+          btn.classList.toggle("is-on", btn.getAttribute("data-sheet-branch") === name);
+        });
+        document.getElementById("sheetLaneTip").textContent = "Viewing lane: " + name;
+        document.getElementById("cmpLaneLabel").textContent = name === "main" ? "Main (same)" : "Branch " + name;
+        const tips = {
+          main: "Canopy (Folded)",
+          "studio-b": "Canopy · architect",
+          "studio-c": "Look v3 · fashion",
+          "studio-d": "Boards draft · fashion",
+          "studio-e": "Grid Seal · engineer",
+          "studio-f": "Spec pack · engineer",
+        };
+        document.getElementById("cmpLane").textContent = tips[name] || name;
+      }
+
+      document.querySelectorAll("[data-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => showTab(btn.getAttribute("data-tab")));
+      });
+      document.querySelectorAll("[data-goto]").forEach((btn) => {
+        btn.addEventListener("click", () => showTab(btn.getAttribute("data-goto")));
+      });
+      document.querySelectorAll("[data-role]").forEach((btn) => {
+        btn.addEventListener("click", () => setRole(btn.getAttribute("data-role")));
+      });
+      document.querySelectorAll("[data-theme]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const t = btn.getAttribute("data-theme");
+          document.documentElement.setAttribute("data-esi-theme", t);
+          document.querySelectorAll("[data-theme]").forEach((b) => {
+            b.classList.toggle("is-on", b.getAttribute("data-theme") === t);
+          });
+        });
+      });
+      document.querySelectorAll("[data-sheet-branch]").forEach((btn) => {
+        btn.addEventListener("click", () => setSheetBranch(btn.getAttribute("data-sheet-branch")));
+      });
+      document.querySelectorAll("tr[data-sheet]").forEach((row) => {
+        row.addEventListener("click", () => {
+          document.querySelectorAll("tr[data-sheet]").forEach((r) => r.classList.remove("is-selected"));
+          row.classList.add("is-selected");
+          document.getElementById("selectedSheet").textContent = row.getAttribute("data-sheet");
+        });
+      });
+
+      const modal = document.getElementById("addSheetModal");
+      document.getElementById("addSheetBtn").addEventListener("click", () => {
+        modal.hidden = false;
+        document.getElementById("addSheetToast").hidden = true;
+      });
+      document.getElementById("addSheetCancel").addEventListener("click", () => { modal.hidden = true; });
+      document.getElementById("addSheetConfirm").addEventListener("click", () => {
+        const toast = document.getElementById("addSheetToast");
+        toast.hidden = false;
+        toast.textContent = "Local preview: Seal would create a sheet tip on your lane. Main stays clean until Fold.";
+      });
+      modal.addEventListener("click", (e) => { if (e.target === modal) modal.hidden = true; });
+
+      const track = document.getElementById("tmTrack");
+      function scrubFromX(clientX) {
+        const rect = track.getBoundingClientRect();
+        const r = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        setTm(Math.round(r * (TM_PAGES.length - 1)));
+      }
+      track.addEventListener("pointerdown", (e) => {
+        scrubFromX(e.clientX);
+        track.setPointerCapture(e.pointerId);
+      });
+      track.addEventListener("pointermove", (e) => {
+        if (!track.hasPointerCapture(e.pointerId)) return;
+        scrubFromX(e.clientX);
+      });
+      document.getElementById("tmRefresh").addEventListener("click", () => {
+        setTm(TM_PAGES.length - 1);
+        const note = document.getElementById("tmSealNote");
+        note.hidden = false;
+        note.textContent = "New Seal on Chronicle. Download exact CAD when ready.";
+      });
+      document.getElementById("tmDownload").addEventListener("click", () => {
+        const note = document.getElementById("tmSealNote");
+        note.hidden = false;
+        note.textContent = "Download · tip CAD for " + (TM_PAGES[tmIndex]?.sheet || "sheet") + " (preview).";
+      });
+
+      document.querySelectorAll("[data-dm]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const who = btn.getAttribute("data-dm");
+          lineMsgs.push({
+            from: document.getElementById("rolePill").textContent === "Owner" ? "A" : "You",
+            meta: "Direct → " + who + " · now",
+            body: "Line open · ready to Crit / Pull.",
+          });
+          renderLine();
+          const t = document.getElementById("lineToast");
+          t.hidden = false;
+          t.textContent = "Direct Line → @" + who;
+          showTab("people");
+        });
+      });
+      document.getElementById("lineSend").addEventListener("click", () => {
+        const input = document.getElementById("lineInput");
+        const body = input.value.trim();
+        if (!body) return;
+        lineMsgs.push({ from: "You", meta: "Vault Line · now", body });
+        input.value = "";
+        renderLine();
+      });
+      document.getElementById("lineInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") document.getElementById("lineSend").click();
+      });
+
+      buildTmPages();
+      setTm(0);
+      renderLine();
+      setRole("A");
+      showTab("chronicle");
+      setSheetBranch("main");
+    </script>
+  </body>
+</html>

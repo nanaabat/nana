@@ -1078,10 +1078,10 @@ export function Ii1PostCard({
       {post.projectId && !post.id.startsWith("ii1-demo-") ? (
         <div className="ii1-post__chronicle-row">
           <Link
-            href={`/projects/${encodeURIComponent(post.projectId)}#chronicle`}
+            href={`/projects/${encodeURIComponent(post.projectId)}?tab=chronicle`}
             className="ii1-post__chronicle-btn"
             onClick={(e) =>
-              onHardNavClick(`/projects/${encodeURIComponent(post.projectId!)}#chronicle`, e)
+              onHardNavClick(`/projects/${encodeURIComponent(post.projectId!)}?tab=chronicle`, e)
             }
           >
             Chronicle

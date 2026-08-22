@@ -169,6 +169,15 @@ export async function POST(request: Request) {
       message: "vault_id, tip_record_id, and name required",
     });
   }
+  const { assertSealNoteRequired } = await import("@/lib/projects/seal-note");
+  const noteRaw = body.note?.trim() || name;
+  const noteCheck = assertSealNoteRequired(noteRaw);
+  if (!noteCheck.ok) {
+    return jsonError(request, 400, {
+      code: "seal_note_required",
+      message: noteCheck.message || "Seal note required",
+    });
+  }
 
   const links = await listVaultLinksForUser(user!.id);
   const link = links.find((l) => l.vault_id === vaultId);
@@ -191,7 +200,7 @@ export async function POST(request: Request) {
       kind: body.kind,
       promise: body.promise,
       span_from_record_id: body.span_from_record_id,
-      note: body.note ?? null,
+      note: noteCheck.note,
       actor: body.actor ?? null,
       pin_status: body.pin_status,
       core_marker_id: body.core_marker_id ?? null,
