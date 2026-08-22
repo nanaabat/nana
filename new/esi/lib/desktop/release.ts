@@ -79,9 +79,35 @@ function getDesktopReleaseDir(): string {
 
 export function getDesktopReleaseBaseUrl(): string | null {
   const v = process.env.ESI_DESKTOP_RELEASE_BASE_URL;
-  if (!v) return null;
-  // Normalize by removing trailing slashes.
-  return v.replace(/\/+$/, "");
+  if (v && v.trim()) {
+    // Normalize by removing trailing slashes.
+    return v.replace(/\/+$/, "");
+  }
+
+  // Default GitHub release channel when env was cleared (e.g. during auth cutover).
+  // Private repos still need ESI_DESKTOP_RELEASE_AUTH_TOKEN.
+  const ownerRepo = (process.env.ESI_DESKTOP_RELEASE_GITHUB_REPO || "nanaabat/nana").trim();
+  if (!ownerRepo || ownerRepo.includes("://")) return null;
+  const tier = (process.env.NEXT_PUBLIC_ESI_SITE_TIER || "").trim().toLowerCase();
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "").toLowerCase();
+  const useTest =
+    tier === "test" ||
+    appUrl.includes("esi-test") ||
+    appUrl.includes("m7k9n2.tryesi.com");
+  const useMain =
+    tier === "main" ||
+    tier === "prod" ||
+    tier === "production" ||
+    appUrl.includes("tryesi.com") ||
+    appUrl.includes("p4x2q8.tryesi.com") ||
+    appUrl.includes("esi-main");
+  if (useTest) {
+    return `https://github.com/${ownerRepo}/releases/download/desktop-test`;
+  }
+  if (useMain) {
+    return `https://github.com/${ownerRepo}/releases/download/desktop-main`;
+  }
+  return null;
 }
 
 function getDesktopReleaseAuthToken(): string | null {
@@ -318,7 +344,8 @@ async function readRemoteOrLocalFirstYmlText(candidates: string[]): Promise<stri
       const text = await res.text();
       if (text && text.trim().length > 0) return text;
     }
-    return null;
+    // Fall through to local so a missing/private remote does not blank the feed
+    // when public/desktop-release has channel files (helps existing Desk OTA).
   }
   for (const c of candidates) {
     const text = readTextFileSafe(getDesktopReleaseAssetFsPath(c));
