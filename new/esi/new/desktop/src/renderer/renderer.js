@@ -7490,7 +7490,7 @@ function normalizeVaultHubTab(tab) {
   if (t === "issues" || t === "actions" || t === "projects" || t === "security" || t === "insights") {
     return "chronicle";
   }
-  return VAULT_HUB_TAB_KEYS.includes(t) ? t : "chronicle";
+  return VAULT_HUB_TAB_KEYS.includes(t) ? t : "sheets";
 }
 
 const VAULT_HUB_PANEL_IDS = {
@@ -11683,15 +11683,14 @@ function renderProjectTab(projectId, opts = {}) {
     metaPanel.innerHTML = `
       <section class="contents-meta-section">
         <div class="contents-meta-section-head">
-          <h4 class="contents-meta-title">Vault</h4>
+          <h4 class="contents-meta-title">About</h4>
           <button type="button" class="contents-meta-gear" id="projectMetaAboutGear" title="Open vault on web">⚙</button>
         </div>
-        <p class="contents-meta-lead">Identity, folder link, and Chronicle activity for this vault.</p>
         <ul class="contents-meta-list contents-meta-list--about">
           <li class="contents-meta-kv">
             <span class="contents-meta-kv-ico" aria-hidden="true">◇</span>
             <div class="contents-meta-kv-text">
-              <span class="contents-meta-kv-label">Name</span>
+              <span class="contents-meta-kv-label">Vault</span>
               <span class="contents-meta-kv-value contents-meta-kv-value--title">${escapeHtml(p?.title || "Vault")}</span>
             </div>
           </li>
@@ -11712,7 +11711,7 @@ function renderProjectTab(projectId, opts = {}) {
           <li class="contents-meta-kv">
             <span class="contents-meta-kv-ico" aria-hidden="true">⌂</span>
             <div class="contents-meta-kv-text">
-              <span class="contents-meta-kv-label">Linked folder</span>
+              <span class="contents-meta-kv-label">Folder</span>
               <span class="contents-meta-kv-value">${escapeHtml(linkedLabel)}</span>
             </div>
           </li>
@@ -11735,66 +11734,29 @@ function renderProjectTab(projectId, opts = {}) {
             </div>
           </li>`
           }
-          <li class="contents-meta-kv contents-meta-kv--activity">
-            <span class="contents-meta-kv-ico" aria-hidden="true">〰</span>
-            <div class="contents-meta-kv-text contents-meta-kv-text--activity">
-              <span class="contents-meta-kv-label">Activity</span>
-              <div id="projectMetaActivityMount" class="contents-meta-activity-mount" aria-live="polite">${
-                vaultActivityHtmlByProjectId[projectId] ||
-                `<p class="contents-meta-activity-muted">Loading recent activity…</p>`
-              }</div>
-              <a class="contents-meta-link contents-meta-link--inline" id="projectMetaActivityLink" href="${escapeHtml(aboutHref || "#")}" title="Open the full vault timeline on the web">${aboutHref ? "Open Chronicle on web" : "Sign in open Chronicle on web"}</a>
-            </div>
-          </li>
         </ul>
         <ul class="contents-meta-stats" aria-label="Vault stats">
-          <li class="contents-meta-stat-cell">
+          <li class="contents-meta-stat-cell" title="Stars show appreciation">
             <span class="contents-meta-kv-label">Stars</span>
-            <span class="contents-meta-kv-value">${escapeHtml(starLine)}</span>
+            <span class="contents-meta-kv-value">${escapeHtml(String(eng.starCount))}</span>
           </li>
-          <li class="contents-meta-stat-cell">
+          <li class="contents-meta-stat-cell" title="Public page visits">
             <span class="contents-meta-kv-label">Visits</span>
-            <span class="contents-meta-kv-value">${escapeHtml(watchLine)}</span>
+            <span class="contents-meta-kv-value">${escapeHtml(String(eng.visitCount))}</span>
           </li>
-          <li class="contents-meta-stat-cell">
+          <li class="contents-meta-stat-cell" title="Fork copies">
             <span class="contents-meta-kv-label">Copies</span>
-            <span class="contents-meta-kv-value">${escapeHtml(forkLine)}</span>
+            <span class="contents-meta-kv-value">${escapeHtml(String(eng.forkCount))}</span>
           </li>
           <li class="contents-meta-stat-cell">
             <span class="contents-meta-kv-label">Sheets</span>
             <span class="contents-meta-kv-value">${escapeHtml(String(sheetCount))}</span>
           </li>
         </ul>
-        <p class="contents-meta-file-types" style="margin-top:10px">Rhino 3DM · PDF · PNG · JPEG · WebP · TIFF</p>
-      </section>
-      <section class="contents-meta-section contents-meta-section--foot">
-        <h4 class="contents-meta-title">Chronicle</h4>
-        <ul class="contents-meta-list">
-          <li>${escapeHtml(String(releases))} sealed states · ${escapeHtml(String(deployments))} local pushes</li>
-          <li>${escapeHtml(packageLine)}</li>
-          <li>${escapeHtml(contributorLabel)}</li>
-        </ul>
-      </section>
-      <section class="contents-meta-section contents-meta-section--foot">
-        <h4 class="contents-meta-title">Vault lane mix</h4>
-        <p class="cp-hint" style="margin:0 0 8px;font-size:11px">How files distribute across OOO lanes (scan sample).</p>
-        ${renderUsageBlock(laneMix)}
-      </section>
-      <section class="contents-meta-section contents-meta-section--foot">
-        <h4 class="contents-meta-title">Languages</h4>
-        ${renderUsageBlock(usage.languages)}
-      </section>
-      <section class="contents-meta-section contents-meta-section--foot">
-        <h4 class="contents-meta-title">Software</h4>
-        ${renderUsageBlock(usage.software)}
-      </section>
-      <section class="contents-meta-section contents-meta-section--foot">
-        <h4 class="contents-meta-title">File types</h4>
-        <p class="cp-hint" style="margin:0 0 8px;font-size:11px">By extension useful for exchange packages and build targets.</p>
-        ${renderUsageBlock(usage.fileTypes)}
-        <ul class="contents-meta-list" style="margin-top:8px">
-          <li><strong>Total:</strong> ${escapeHtml(String(totalFiles || 0))} files scanned</li>
-        </ul>
+        <p class="contents-meta-activity-muted" style="margin:10px 0 0;font-size:11px">
+          ${escapeHtml(String(releases))} Seals · ${escapeHtml(String(deployments))} local pushes
+          ${aboutHref ? ` · <a class="contents-meta-link contents-meta-link--inline" id="projectMetaActivityLink" href="${escapeHtml(aboutHref)}">Chronicle on web</a>` : ""}
+        </p>
       </section>
     `;
     $("projectMetaAboutGear")?.addEventListener("click", () => {
@@ -11855,29 +11817,48 @@ function renderProjectTab(projectId, opts = {}) {
         );
       } else if (linkedPath) {
         folderEmpty.innerHTML = `
-          <div class="vault-empty-connect">
-            <p class="vault-empty-connect-title">No sheets detected yet</p>
-            <p class="vault-empty-connect-copy">This working folder is linked. Save a CAD or design file here, then Refresh. Seal only when you want a Chronicle moment.</p>
-            <ul class="vault-empty-glossary" aria-label="Make glossary">
-              <li><strong>Save</strong> = working copy on disk (overwritable)</li>
-              <li><strong>Seal</strong> = immutable GOS moment on Chronicle</li>
-            </ul>
+          <div class="vault-empty-connect vault-empty-quest">
+            <p class="vault-empty-quest-step">2 · Save a sheet</p>
+            <p class="vault-empty-connect-title">Save a file in this folder</p>
+            <p class="vault-empty-connect-copy">This folder is linked. Save a CAD or design file here, then Refresh. Seal when you want a Chronicle tip.</p>
+            <ol class="vault-empty-quest-trail" aria-label="Next steps">
+              <li>Bind folder</li>
+              <li class="is-now">Save a sheet</li>
+              <li>Seal once</li>
+              <li>Invite people</li>
+            </ol>
+            <details class="vault-empty-glossary-details">
+              <summary>What do these mean?</summary>
+              <ul class="vault-empty-glossary" aria-label="Make glossary">
+                <li><strong>Save</strong> = working copy on disk</li>
+                <li><strong>Seal</strong> = immutable Chronicle moment</li>
+              </ul>
+            </details>
           </div>`;
       } else {
         folderEmpty.innerHTML = `
-          <div class="vault-empty-connect">
-            <p class="vault-empty-connect-title">Connect a working folder</p>
-            <p class="vault-empty-connect-copy">Pick the folder where you already design. Desktop shows saved files as sheets. No plugin required.</p>
+          <div class="vault-empty-connect vault-empty-quest">
+            <p class="vault-empty-quest-step">1 · Bind folder</p>
+            <p class="vault-empty-connect-title">Click Bind folder</p>
+            <p class="vault-empty-connect-copy">Pick the folder where you design. Saved files become sheets. Seal when you want a Chronicle tip.</p>
             <div class="vault-empty-connect-actions">
-              <button type="button" class="btn-primary" id="vaultEmptyBindFolder">Bind folder</button>
+              <button type="button" class="btn-primary vault-empty-quest-cta" id="vaultEmptyBindFolder">Bind folder</button>
               <button type="button" class="btn-secondary" id="vaultEmptyOpenWeb">Open vault on web</button>
             </div>
-            <ul class="vault-empty-glossary" aria-label="Make glossary">
-              <li><strong>Save</strong> = working copy on disk</li>
-              <li><strong>Seal</strong> = immutable Chronicle moment (you choose)</li>
-              <li><strong>Branch</strong> = parallel line of work (later)</li>
-            </ul>
-            <p class="vault-empty-connect-note">Optional later: Rhino + OOO for live, object-aware moments.</p>
+            <ol class="vault-empty-quest-trail" aria-label="Next steps">
+              <li class="is-now">Bind folder</li>
+              <li>Save a sheet</li>
+              <li>Seal once</li>
+              <li>Invite people</li>
+            </ol>
+            <details class="vault-empty-glossary-details">
+              <summary>What do these mean?</summary>
+              <ul class="vault-empty-glossary" aria-label="Make glossary">
+                <li><strong>Save</strong> = working copy on disk</li>
+                <li><strong>Seal</strong> = immutable Chronicle moment</li>
+                <li><strong>Branch</strong> = parallel line of work (later)</li>
+              </ul>
+            </details>
           </div>`;
         $("vaultEmptyBindFolder")?.addEventListener("click", () =>
           void triggerFolderPicker({ openContentsAfterBind: true })

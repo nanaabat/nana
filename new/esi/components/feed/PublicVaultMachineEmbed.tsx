@@ -56,7 +56,8 @@ export function PublicVaultMachineEmbed({ projectId, projectTitle }: Props) {
       branches={branches}
       activeBranch={activeBranch}
       onBranchChange={setActiveBranch}
-      emptyCopy="Waiting for first History sync public viewers see the same timeline once Rhino or web syncs."
+      emptyCopy="Waiting for first History sync. Public viewers see the same timeline once Rhino or web syncs."
+      hideEmptyOpenVault
     />
   );
 }
