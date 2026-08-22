@@ -17,9 +17,14 @@ type HandleStatus = "idle" | "checking" | "available" | "taken" | "invalid";
 type Props = {
   initialHandle: string;
   initialDisplayName: string;
+  defaultNext?: string;
 };
 
-export function WelcomeOnboarding({ initialHandle, initialDisplayName }: Props) {
+export function WelcomeOnboarding({
+  initialHandle,
+  initialDisplayName,
+  defaultNext = "/explore",
+}: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [handle, setHandle] = useState(initialHandle);
@@ -101,7 +106,12 @@ export function WelcomeOnboarding({ initialHandle, initialDisplayName }: Props) 
       });
       const data = await readJsonResponse(res);
       if (!res.ok) throw new Error(apiErrorMessage(data, "Could not save profile"));
-      const destination = sanitizeNext(searchParams.get("next")) ?? "/workspace";
+      try {
+        await fetch("/api/auth/remember-ii1-handle", { method: "POST", credentials: "include" });
+      } catch {
+        /* remember cookie is best-effort */
+      }
+      const destination = sanitizeNext(searchParams.get("next")) ?? defaultNext;
       router.push(destination);
       router.refresh();
     } catch (err) {
@@ -242,8 +252,8 @@ export function WelcomeOnboarding({ initialHandle, initialDisplayName }: Props) 
       </button>
 
       <p className="esi-welcome-page__hint">
-        You can edit this anytime in <Link href="/account/profile">Settings</Link>. Next up: your
-        dashboard. Free and Pro both include it.
+        You can edit this anytime in <Link href="/account/profile">Settings</Link>. Next up: the II.I
+        feed.
       </p>
     </form>
   );

@@ -3,6 +3,7 @@ import {
   isAiTrainingCrawler,
   isBlockedProductSourcePath,
   isNonProductionIndexHost,
+  isSharePreviewCrawler,
   pathNeedsNoIndex,
 } from "@/lib/security/ai-crawlers";
 
@@ -14,6 +15,20 @@ describe("ai crawler policy", () => {
     expect(isAiTrainingCrawler("CCBot/2.0")).toBe(true);
     expect(isAiTrainingCrawler("Mozilla/5.0 (compatible; Googlebot/2.1)")).toBe(false);
     expect(isAiTrainingCrawler("Mozilla/5.0 Chrome/120")).toBe(false);
+  });
+
+  it("lets X, Instagram, and iMessage preview bots fetch /m posts", () => {
+    expect(
+      isSharePreviewCrawler(
+        "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
+      ),
+    ).toBe(true);
+    expect(isAiTrainingCrawler("facebookexternalhit/1.1")).toBe(false);
+    expect(isAiTrainingCrawler("Twitterbot/1.0")).toBe(false);
+    expect(isAiTrainingCrawler("FacebookBot/1.0")).toBe(true);
+    expect(isAiTrainingCrawler("Facebot")).toBe(false);
+    expect(isSharePreviewCrawler("Facebot")).toBe(true);
+    expect(isAiTrainingCrawler("Mozilla/5.0 (compatible; Bytespider)")).toBe(true);
   });
 
   it("blocks generative source files under /product", () => {
@@ -32,6 +47,8 @@ describe("ai crawler policy", () => {
     expect(pathNeedsNoIndex("/careers")).toBe(false);
     expect(pathNeedsNoIndex("/ii.i")).toBe(true);
     expect(pathNeedsNoIndex("/ii")).toBe(true);
+    expect(pathNeedsNoIndex("/m/abc")).toBe(false);
+    expect(pathNeedsNoIndex("/m/")).toBe(false);
   });
 
   it("treats non-production hosts as noindex", () => {

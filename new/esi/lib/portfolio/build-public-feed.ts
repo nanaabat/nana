@@ -35,18 +35,14 @@ export function projectToPortfolioMoment(p: PublicProjectSummary): ProfileMoment
 /** Single source for public portfolio feed dashboard + public profile stay in sync. */
 export function buildPublicPortfolioFeed(
   moments: ProfileMoment[],
-  publicProjects: PublicProjectSummary[],
+  _publicProjects: PublicProjectSummary[],
 ): ProfileMoment[] {
   const publicMoments = moments.filter(
     (m) => m.visibility === "public" || m.visibility === "followers" || m.visibility === "friends",
   );
-  // Never synthesize feed cards from private/unlisted owner-only vaults (e.g. private forks).
-  const projectMoments = publicProjects
-    .filter((p) => (p.visibility ?? "public") === "public")
-    .map(projectToPortfolioMoment);
-  return [...publicMoments, ...projectMoments].sort((a, b) =>
-    b.createdAt.localeCompare(a.createdAt),
-  );
+  // Do not synthesize caption-only vault tiles into Posts (black "timeline starting" cards).
+  // Vaults stay on Pins; real media moments already cover published work.
+  return [...publicMoments].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 export function isSyntheticProjectMoment(id: string): boolean {
