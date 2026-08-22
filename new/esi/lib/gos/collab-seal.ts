@@ -95,10 +95,15 @@ export function resolveSealLane(input: {
     return { ok: false, error: VIEWER_SEAL_DENIED, code: "viewer_seal_denied", status: 403 };
   }
 
-  const requested = String(input.requestedLaneKey || "").trim() || GOS_LANE_MAIN;
+  const requestedRaw = String(input.requestedLaneKey || "").trim();
+  const requested = requestedRaw || GOS_LANE_MAIN;
+  const isMainLane =
+    requested === GOS_LANE_MAIN ||
+    requested.toLowerCase() === "main" ||
+    requested.toLowerCase() === "tl_main";
   const isOwnerLike = role === "owner" || role === "maintainer";
 
-  if (requested === GOS_LANE_MAIN || requested.toLowerCase() === "main") {
+  if (isMainLane) {
     if (!isOwnerLike) {
       return {
         ok: false,
@@ -107,7 +112,7 @@ export function resolveSealLane(input: {
         status: 403,
       };
     }
-    return { ok: true, lane_key: GOS_LANE_MAIN, assigned_personal: false };
+    return { ok: true, lane_key: isMainLane && requestedRaw ? requested : GOS_LANE_MAIN, assigned_personal: false };
   }
 
   return { ok: true, lane_key: requested, assigned_personal: false };
