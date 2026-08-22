@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 import { Ii1CameraCapture, type Ii1CameraMode } from "@/components/feed/Ii1CameraCapture";
 import { Ii1CadSheetPanel, type CadSheetChoice } from "@/components/feed/Ii1CadSheetPanel";
 import { Ii1FrameMedia } from "@/components/feed/Ii1FrameMedia";
@@ -609,7 +610,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) {
-        router.push("/login?next=/explore/create");
+        router.push(ii1WelcomeHref({ tab: "signup", next: "/explore/create" }));
         return;
       }
       if (res.status === 413) {

@@ -8,6 +8,7 @@ import {
   showBrowserChatNotification,
   writeBrowserNotifyEnabled,
 } from "@/lib/chat/browser-notifications";
+import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 
 type Thread = {
   id: string;
@@ -165,7 +166,10 @@ export function Ii1ProfileMessages({
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) {
-        window.location.href = `/login?next=/u/${peerHandle}`;
+        window.location.href = ii1WelcomeHref({
+          tab: "signin",
+          next: `/u/${peerHandle}`,
+        });
         return;
       }
       if (!res.ok) throw new Error(data?.message || "Could not start chat");
@@ -247,14 +251,23 @@ export function Ii1ProfileMessages({
   }
 
   if (!viewerSignedIn) {
+    const next = peerHandle ? `/u/${encodeURIComponent(peerHandle)}` : "/explore/profile";
     return (
-      <div className="ii1-msgs">
+      <div className="ii1-msgs ii1-msgs--guest">
         <p className="ii1-profile__empty">
-          Sign in to message creators.{" "}
-          <a href={`/login?next=${encodeURIComponent(peerHandle ? `/u/${peerHandle}` : "/explore/profile")}`}>
+          Talk is for accounts. Sign up or Sign in to message, then come back here.
+        </p>
+        <div className="ii1-profile__setup-actions">
+          <a
+            href={ii1WelcomeHref({ tab: "signup", next })}
+            className="ii1-profile__btn ii1-profile__btn--primary"
+          >
+            Sign up
+          </a>
+          <a href={ii1WelcomeHref({ tab: "signin", next })} className="ii1-profile__btn">
             Sign in
           </a>
-        </p>
+        </div>
       </div>
     );
   }
@@ -284,7 +297,7 @@ export function Ii1ProfileMessages({
           {!loading && threads.length === 0 ? (
             <p className="ii1-msgs__hint">
               {isOwner
-                ? "No conversations yet. When someone messages you, threads appear here."
+                ? "No conversations yet. Follow someone, then lean in to Talk."
                 : "Starting conversation…"}
             </p>
           ) : null}

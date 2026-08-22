@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth/session";
+import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 import { getCreatorInsightsForUser } from "@/lib/db/creator-insights";
 import { ensureProfileForUser } from "@/lib/db/profiles";
 
@@ -15,7 +16,7 @@ export default async function ExploreInsightsPage() {
           Sign in to see views, likes, and comments on your II.I posts.
         </p>
         <Link
-          href="/login?next=/explore/insights"
+          href={ii1WelcomeHref({ tab: "signin", next: "/explore/insights" })}
           className="ii1-profile__btn ii1-profile__btn--primary"
         >
           Sign in

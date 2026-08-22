@@ -11,6 +11,7 @@ import {
   publicPayloadLeaksPrivate,
 } from "@/lib/social/public-profile-filter";
 import {
+  buildOutgoingShareText,
   buildPostPermalink,
   buildShareTargets,
   resolveInstagramStoryPlan,
@@ -174,19 +175,35 @@ describe("share links", () => {
     expect(targets.map((t) => t.channel)).toEqual([
       "copy",
       "native",
+      "twitter",
       "whatsapp",
       "sms",
       "facebook",
       "linkedin",
-      "twitter",
-      "tiktok",
       "instagram",
+      "tiktok",
       "instagram_story",
     ]);
     expect(targets.find((t) => t.channel === "whatsapp")?.href).toContain("wa.me");
+    const x = targets.find((t) => t.channel === "twitter");
+    expect(x?.href).toContain("twitter.com/intent/tweet");
+    expect(x?.href).toContain("url=");
+    expect(x?.href).not.toMatch(/text=Hello%0Ahttps/);
+    expect(x?.surface).toBe("unfurl");
+    expect(targets.find((t) => t.channel === "instagram")?.surface).toBe("paste_media");
+    expect(targets.find((t) => t.channel === "tiktok")?.surface).toBe("paste_media");
     const ig = targets.find((t) => t.channel === "instagram_story");
     expect(ig?.strategies).toEqual(["web_share_file", "clipboard_open", "mobile_intent"]);
-    expect(ig?.hint).toMatch(/cannot publish Stories directly/i);
+    expect(ig?.hint).toMatch(/link sticker/i);
+  });
+
+  it("builds paste text for Instagram and TikTok", () => {
+    const text = buildOutgoingShareText({
+      permalink: "https://tryesi.com/m/post-1",
+      handle: "@ada",
+      caption: "First sketch",
+    });
+    expect(text).toBe("First sketch\n\n@ada on II.I\n\nhttps://tryesi.com/m/post-1");
   });
 
   it("resolves Instagram Story strategies honestly", () => {

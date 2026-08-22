@@ -93,7 +93,7 @@ html[data-esi-theme="dark"] {
   --esi-heat-5: var(--esi-text);
 }
 
-html[data-esi-theme="light"]:has(.esi-checkout-page),
+html[data-esi-theme="light"]:has(.esi-checkout-page):not(:has(.esi-welcome-page)),
 html[data-esi-theme="light"]:has(.esi-waitlist-page) {
   --co-page-bg: #ffffff;
   --co-sum-bg: #f4f4f5;

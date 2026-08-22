@@ -1,10 +1,12 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import { ExploreTimeMachineFeed } from "@/components/explore/ExploreTimeMachineFeed";
 import { getCurrentUser } from "@/lib/auth/session";
 import { listExploreFeedItems } from "@/lib/db/explore-feed";
 import { listLikedIds, listSavedIds } from "@/lib/db/ii1-engagement";
 import { listRepostedIds } from "@/lib/db/ii1-reposts";
-import { getProfileByUserId } from "@/lib/db/profiles";
+import { getProfileByUserId, profileNeedsOnboarding } from "@/lib/db/profiles";
+import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +26,12 @@ export default async function ExplorePage({
   const sp = (await Promise.resolve(searchParams ?? {})) as SearchParams;
   const scope = sp.scope === "following" ? "following" : "all";
   const user = await getCurrentUser();
+  if (!user && scope === "following") {
+    redirect(ii1WelcomeHref({ tab: "signin", next: "/explore?scope=following" }));
+  }
+  if (user?.id && (await profileNeedsOnboarding(user.id))) {
+    redirect("/welcome?next=/explore");
+  }
   const feedItems = await listExploreFeedItems(48, {
     viewerUserId: user?.id ?? null,
     scope,

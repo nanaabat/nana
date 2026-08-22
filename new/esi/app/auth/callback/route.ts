@@ -34,8 +34,21 @@ import {
   recordLegalAcceptance,
 } from "@/lib/db/legal-acceptances";
 import { PRIVACY_POLICY, TERMS_OF_SERVICE } from "@/lib/legal/legal-docs";
+import { applyPendingIi1Handle } from "@/lib/auth/apply-ii1-handle";
+import { readPendingIi1Handle } from "@/lib/auth/ii1-handle-cookie";
+import {
+  II1_HANDLE_COOKIE,
+  II1_HANDLE_MAX_AGE,
+  ii1AfterAuthPath,
+  isIi1AuthNext,
+  sanitizeIi1Handle,
+} from "@/lib/auth/ii1-handle";
 
-function redirectWithReturning(origin: string, path: string): NextResponse {
+function redirectWithReturning(
+  origin: string,
+  path: string,
+  handle?: string | null,
+): NextResponse {
   const response = NextResponse.redirect(`${origin}${path}`);
   response.cookies.set(RETURNING_VISITOR_COOKIE, "1", {
     path: "/",
@@ -43,13 +56,24 @@ function redirectWithReturning(origin: string, path: string): NextResponse {
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
   });
+  const remembered = sanitizeIi1Handle(handle);
+  if (remembered) {
+    response.cookies.set(II1_HANDLE_COOKIE, remembered, {
+      path: "/",
+      maxAge: II1_HANDLE_MAX_AGE,
+      sameSite: "lax",
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+    });
+  }
   response.cookies.delete(AUTH_INTENT_COOKIE);
   response.cookies.delete(TERMS_ACCEPT_COOKIE);
   return response;
 }
 
-function redirectNoAccount(origin: string): NextResponse {
-  const response = NextResponse.redirect(`${origin}/signup?error=no_account`);
+function redirectNoAccount(origin: string, ii1 = false): NextResponse {
+  const path = ii1 ? "/welcome?tab=signup&error=no_account" : "/signup?error=no_account";
+  const response = NextResponse.redirect(`${origin}${path}`);
   response.cookies.delete(AUTH_INTENT_COOKIE);
   return response;
 }
@@ -58,6 +82,7 @@ async function rejectLoginWithoutSignup(
   origin: string,
   supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
   user: User,
+  ii1 = false,
 ): Promise<NextResponse> {
   const admin = createSupabaseServiceRoleClient();
   if (admin) {
@@ -66,7 +91,7 @@ async function rejectLoginWithoutSignup(
   await supabase.auth.signOut().catch(() => undefined);
   await clearLoginNextCookie();
   await clearAuthIntentCookie();
-  return redirectNoAccount(origin);
+  return redirectNoAccount(origin, ii1);
 }
 
 export async function GET(request: Request) {
@@ -103,7 +128,7 @@ export async function GET(request: Request) {
           if (intent === "login") {
             // tryesi.com rule: /login only works after /signup (profile exists).
             if (!existingProfile) {
-              return rejectLoginWithoutSignup(origin, supabase, user);
+              return rejectLoginWithoutSignup(origin, supabase, user, isIi1AuthNext(next));
             }
           } else {
             // Must finish before redirect so /login can find this account.
@@ -168,6 +193,20 @@ export async function GET(request: Request) {
         await clearLoginNextCookie();
         await clearAuthIntentCookie();
 
+        const fromIi1 = isIi1AuthNext(next) || Boolean(await readPendingIi1Handle());
+        if (user && fromIi1) {
+          if (intent === "signup") {
+            await applyPendingIi1Handle(user.id).catch(() => null);
+          }
+          const profile = await getProfileByUserId(user.id).catch(() => null);
+          const complete = Boolean(profile?.onboarding_complete && profile.handle);
+          return redirectWithReturning(
+            origin,
+            ii1AfterAuthPath({ onboardingComplete: complete, next }),
+            profile?.handle,
+          );
+        }
+
         const destination =
           intent === "signup" &&
           (next === "/dashboard" ||
@@ -177,7 +216,9 @@ export async function GET(request: Request) {
             ? "/choose-plan"
             : next;
 
-        return redirectWithReturning(origin, destination);
+        const remembered =
+          user ? (await getProfileByUserId(user.id).catch(() => null))?.handle : null;
+        return redirectWithReturning(origin, destination, remembered);
       }
     } catch {
       // Supabase not configured or exchange failed

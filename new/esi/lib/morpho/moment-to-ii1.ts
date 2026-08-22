@@ -14,7 +14,6 @@ import {
 } from "@/lib/morpho/post-formats";
 import { II1_PORTFOLIO_PAGES } from "@/lib/morpho/ii1-profiles";
 import { momentHasVisualContent } from "@/lib/morpho/moment-has-visual";
-import { publicVaultDetailsHref } from "@/lib/projects/public-vault-href";
 import type { ProcessStampRecord } from "@/types/profile";
 
 const FASHION = {
@@ -189,15 +188,10 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
     aspect,
     slides: slides.length > 0 ? slides : undefined,
     process,
+    caption: moment.caption,
     createdAt: moment.createdAt,
     author: moment.author,
-    href: moment.projectId
-      ? publicVaultDetailsHref({
-          handle: moment.author?.handle,
-          vaultId: moment.projectId,
-          visibility: "public",
-        })
-      : undefined,
+    href: moment.projectId ? `/projects/${moment.projectId}#chronicle` : undefined,
     projectId: moment.projectId,
     projectTitle: moment.projectTitle,
     viewerRelation: moment.viewerRelation,
@@ -236,7 +230,7 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
       ...base,
       mediaKind: "image" as const,
       main: media(`${moment.id}-main`, "", "image", moment.projectTitle ?? "Post"),
-      caption: caption || moment.projectTitle || "Chronicle",
+      caption: moment.caption || moment.projectTitle || "Chronicle",
     };
   }
 
@@ -244,7 +238,6 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
     ...base,
     mediaKind,
     main,
-    caption: moment.caption,
   };
 }
 
@@ -516,6 +509,14 @@ export const II1_DEMO_POSTS: Ii1Post[] = [
     comments: 31,
   },
 ];
+
+export function isIi1DemoPostId(id: string): boolean {
+  return id.startsWith("ii1-demo-");
+}
+
+export function getIi1DemoPost(id: string): Ii1Post | null {
+  return II1_DEMO_POSTS.find((post) => post.id === id) ?? null;
+}
 
 export function momentsToIi1Posts(
   moments: PortfolioFeedMoment[],

@@ -26,7 +26,7 @@ export const ESI_II1_HOST = "ii.tryesi.com";
 
 export const ESI_II1_WEB_URL = `https://${ESI_II1_HOST}`;
 
-/** Brand paths that open II.I Explore on tryesi.com and stage hosts. */
+/** Brand paths that open the II.I front door (welcome, or feed when signed in). */
 export const ESI_II1_BRAND_PATHS = ["/ii.i", "/II.I", "/ii", "/III"] as const;
 
 export function isIi1ProductHost(host: string | null | undefined): boolean {

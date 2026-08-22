@@ -5,6 +5,23 @@
 
 import { ESI_II1_BRAND_PATHS, ESI_II1_HOST } from "@/lib/config/public-hosts";
 
+/**
+ * Link-preview fetchers for X, Instagram DMs, iMessage, Slack, LinkedIn, WhatsApp.
+ * Never treat these as training bots (FacebookBot / Bytespider stay blocked).
+ * Facebot is a separate token from FacebookBot; do not substring-match "Facebot".
+ */
+export const SHARE_PREVIEW_BOT_UA_PATTERNS = [
+  "facebookexternalhit",
+  "twitterbot",
+  "slackbot",
+  "linkedinbot",
+  "whatsapp",
+  "telegrambot",
+  "discordbot",
+] as const;
+
+const SHARE_PREVIEW_FACEBOT = /\bfacebot\b/i;
+
 /** Known AI training / data-collection bots (case-insensitive substring match). */
 export const AI_TRAINING_BOT_UA_PATTERNS = [
   "GPTBot",
@@ -81,9 +98,18 @@ export const CRAWLER_DISALLOW_PATHS = [
   "/u/",
 ] as const;
 
+export function isSharePreviewCrawler(userAgent: string | null | undefined): boolean {
+  const ua = userAgent?.trim() ?? "";
+  if (!ua) return false;
+  if (SHARE_PREVIEW_FACEBOT.test(ua)) return true;
+  const lower = ua.toLowerCase();
+  return SHARE_PREVIEW_BOT_UA_PATTERNS.some((p) => lower.includes(p));
+}
+
 export function isAiTrainingCrawler(userAgent: string | null | undefined): boolean {
   const ua = userAgent?.trim() ?? "";
   if (!ua) return false;
+  if (isSharePreviewCrawler(ua)) return false;
   const lower = ua.toLowerCase();
   return AI_TRAINING_BOT_UA_PATTERNS.some((p) => lower.includes(p.toLowerCase()));
 }

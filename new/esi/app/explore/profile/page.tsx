@@ -12,6 +12,7 @@ import {
   profileNeedsOnboarding,
 } from "@/lib/db/profiles";
 import { emptySocialCounts, getSocialCountsForUser } from "@/lib/db/social-edges";
+import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 
 export const dynamic = "force-dynamic";
 
@@ -27,10 +28,10 @@ export default async function ExploreProfilePage() {
       <div className="ii1-profile ii1-profile--setup">
           <h1 className="ii1-profile__setup-title">Your profile</h1>
           <p className="ii1-profile__setup-lede">
-            Sign in to see your posts, pulse, and pins here — without leaving Explore.
+            Sign in to see your posts, pulse, and pins here, without leaving Explore.
           </p>
           <Link
-            href="/login?next=/explore/profile"
+            href={ii1WelcomeHref({ tab: "signin", next: "/explore/profile" })}
             className="ii1-profile__btn ii1-profile__btn--primary"
           >
             Sign in
@@ -47,7 +48,7 @@ export default async function ExploreProfilePage() {
       <div className="ii1-profile ii1-profile--setup">
           <h1 className="ii1-profile__setup-title">Set up your profile</h1>
           <p className="ii1-profile__setup-lede">
-            Claim a handle and choose how people see your posts and vaults. This stays in Explore.
+            Pick your handle and choose how people see your posts and vaults. This stays in Explore.
           </p>
           <Link href="/welcome?next=/explore/profile" className="ii1-profile__btn ii1-profile__btn--primary">
             Set up profile

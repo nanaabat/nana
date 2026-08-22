@@ -23,6 +23,11 @@ export type ShareTarget = {
   /** Present for instagram_story: client picks the best available strategy. */
   strategies?: InstagramStoryStrategy[];
   hint?: string;
+  /**
+   * unfurl: the other app shows our photo card from the URL (X, Facebook, iMessage).
+   * paste_media: they post the photo/video themselves; captions are not tappable (Instagram, TikTok).
+   */
+  surface?: "unfurl" | "paste_media" | "copy";
 };
 
 /**
@@ -32,6 +37,18 @@ export type ShareTarget = {
 export function buildPostPermalink(origin: string, _handle: string, postId: string): string {
   const base = origin.replace(/\/$/, "");
   return `${base}/m/${encodeURIComponent(postId)}`;
+}
+
+/** Caption people paste on Instagram / TikTok. Handle + II.I + link. */
+export function buildOutgoingShareText(input: {
+  permalink: string;
+  handle?: string;
+  caption?: string;
+}): string {
+  const caption = (input.caption ?? "").trim();
+  const handle = (input.handle ?? "").replace(/^@+/g, "").trim();
+  const by = handle ? `@${handle} on II.I` : "On II.I";
+  return [caption, by, input.permalink].filter((part) => part.length > 0).join("\n\n");
 }
 
 /** Mobile story-camera scheme (best-effort; not a Meta contract). */
@@ -45,53 +62,62 @@ export function buildShareTargets(permalink: string, caption?: string): ShareTar
   const encodedText = encodeURIComponent(text ? `${text}\n${permalink}` : permalink);
 
   return [
-    { channel: "copy", label: "Copy link", href: null },
-    { channel: "native", label: "Share sheet", href: null },
-    {
-      channel: "whatsapp",
-      label: "WhatsApp",
-      href: `https://wa.me/?text=${encodedText}`,
-    },
-    {
-      channel: "sms",
-      label: "Messages",
-      href: `sms:?&body=${encodedText}`,
-    },
-    {
-      channel: "facebook",
-      label: "Facebook",
-      href: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`,
-    },
-    {
-      channel: "linkedin",
-      label: "LinkedIn",
-      href: `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`,
-    },
+    { channel: "copy", label: "Copy link", href: null, surface: "copy" },
+    { channel: "native", label: "Share sheet", href: null, surface: "copy" },
     {
       channel: "twitter",
       label: "X",
       href: `https://twitter.com/intent/tweet?url=${encodedUrl}${
         text ? `&text=${encodeURIComponent(text)}` : ""
       }`,
+      surface: "unfurl",
+      hint: "X shows a large photo from this link. Tap opens the post on II.I.",
     },
     {
-      channel: "tiktok",
-      label: "TikTok",
-      href: "https://www.tiktok.com/",
-      hint: "Link copied. Paste it in TikTok so people open this process on II.I.",
+      channel: "whatsapp",
+      label: "WhatsApp",
+      href: `https://wa.me/?text=${encodedText}`,
+      surface: "unfurl",
+    },
+    {
+      channel: "sms",
+      label: "Messages",
+      href: `sms:?&body=${encodedText}`,
+      surface: "unfurl",
+    },
+    {
+      channel: "facebook",
+      label: "Facebook",
+      href: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`,
+      surface: "unfurl",
+    },
+    {
+      channel: "linkedin",
+      label: "LinkedIn",
+      href: `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`,
+      surface: "unfurl",
     },
     {
       channel: "instagram",
       label: "Instagram",
       href: "https://www.instagram.com/",
-      hint: "Link copied. Paste it on a post, Reel, or Story so people open this process on II.I.",
+      surface: "paste_media",
+      hint: "Captions are not tappable. We copy the II.I link for your Story or bio.",
+    },
+    {
+      channel: "tiktok",
+      label: "TikTok",
+      href: "https://www.tiktok.com/",
+      surface: "paste_media",
+      hint: "Captions are not tappable. Paste the link in your bio, or share the video from your phone.",
     },
     {
       channel: "instagram_story",
       label: "Stories",
       href: "https://www.instagram.com/",
+      surface: "paste_media",
       strategies: ["web_share_file", "clipboard_open", "mobile_intent"],
-      hint: "Web cannot publish Stories directly. We copy your II.I link so you can paste it.",
+      hint: "Add a link sticker on a phone. We copy the II.I link and try to hand off the photo.",
     },
   ];
 }
