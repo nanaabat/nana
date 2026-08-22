@@ -376,8 +376,8 @@ export function Ii1ProfileView({
 
   const pins = useMemo(() => {
     if (demo) return demoPinsNeutral();
-    return projectsToPins(profileProjects, pinIds);
-  }, [demo, profileProjects, pinIds]);
+    return projectsToPins(profileProjects, pinIds, profile.handle);
+  }, [demo, profileProjects, pinIds, profile.handle]);
 
   async function patchProfileFields(body: Record<string, unknown>) {
     const res = await fetch("/api/profile", {
@@ -735,7 +735,9 @@ export function Ii1ProfileView({
   const pinsGrid = (
     <div className="ii1-pins__grid">
       {pins.map((pin) => {
-        const chronographHref = pin.href ?? `/projects/${pin.id}#chronicle`;
+        const chronographHref =
+          pin.href ??
+          `/u/${encodeURIComponent(profile.handle)}/vaults/${encodeURIComponent(pin.id)}`;
         const visLabel =
           pin.visibility === "private"
             ? "Private"

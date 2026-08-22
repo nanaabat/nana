@@ -20,9 +20,9 @@ export function ForkCreditLine({ credit, forkParentId, parentTitle, licenseKey }
   const basedHref =
     credit?.based_on.url ||
     (credit?.based_on.project_id
-      ? `/projects/${credit.based_on.project_id}`
+      ? `/projects/${credit.based_on.project_id}?tab=chronicle`
       : forkParentId
-        ? `/projects/${forkParentId}`
+        ? `/projects/${forkParentId}?tab=chronicle`
         : null);
   const continued = credit?.continued_by.display_name || "you";
   const license = (licenseKey || "").trim();

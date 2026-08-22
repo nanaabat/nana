@@ -13,6 +13,7 @@ import {
   type Ii1ProcessStamp,
 } from "@/lib/morpho/post-formats";
 import { II1_PORTFOLIO_PAGES } from "@/lib/morpho/ii1-profiles";
+import { publicVaultDetailsHref } from "@/lib/projects/public-vault-href";
 import type { ProcessStampRecord } from "@/types/profile";
 
 const FASHION = {
@@ -183,7 +184,13 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
     process,
     createdAt: moment.createdAt,
     author: moment.author,
-    href: moment.projectId ? `/projects/${moment.projectId}#chronicle` : undefined,
+    href: moment.projectId
+      ? publicVaultDetailsHref({
+          handle: moment.author?.handle,
+          vaultId: moment.projectId,
+          visibility: "public",
+        })
+      : undefined,
     projectId: moment.projectId,
     projectTitle: moment.projectTitle,
     viewerRelation: moment.viewerRelation,

@@ -7,6 +7,7 @@ import type {
   Ii1ChronicleYear,
   Ii1PinnedProject,
 } from "@/lib/morpho/ii1-profile-chronicle";
+import { publicVaultDetailsHref } from "@/lib/projects/public-vault-href";
 
 const ACCENT = "#f5f5f5";
 
@@ -37,6 +38,7 @@ export function encodePinnedProjectIds(pinIds: string[] | null): string[] {
 export function projectsToPins(
   projects: PublicProjectSummary[],
   pinnedIds?: string[] | null,
+  ownerHandle?: string | null,
 ): Ii1PinnedProject[] {
   const ordered =
     pinnedIds == null
@@ -74,7 +76,11 @@ export function projectsToPins(
       kind: isFork ? "Fork" : "Project",
       accent: ACCENT,
       meta: `${p.state_count} stamps`,
-      href: `/projects/${p.id}#chronicle`,
+      href: publicVaultDetailsHref({
+        handle: ownerHandle,
+        vaultId: p.id,
+        visibility,
+      }),
       visibility,
       isFork,
       forkHostTool: p.forkHostTool ?? null,
