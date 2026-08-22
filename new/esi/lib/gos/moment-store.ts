@@ -60,6 +60,7 @@ export function buildGosSheetManifest(input: {
   file_blob_hash: string;
   chunks: GosChunkRef[];
   zip?: GosZipRecord | null;
+  collab?: GosSheetManifest["collab"];
 }): GosSheetManifest {
   const sheet_key = normalizeGosSheetKey(input.sheet_key);
   const original_filename = String(input.original_filename || "").trim() || sheet_key;
@@ -85,6 +86,9 @@ export function buildGosSheetManifest(input: {
       throw new Error("zip.sheet_key must match manifest sheet_key");
     }
     manifest.zip = input.zip;
+  }
+  if (input.collab) {
+    manifest.collab = input.collab;
   }
   return manifest;
 }
