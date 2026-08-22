@@ -1,0 +1,794 @@
+/**
+ * II.I living mark (welcome + feed).
+ * Four actors only. Acid-lime period. No glow. No external drawings.
+ *
+ * Beat % of 36s hero:
+ * 0-4   off-stage ready
+ * 4-20  hurried walk L→R; stems first, · last
+ * 20-32 bully: try I₁ → between I₁·I₂ → settle I₂·I₃
+ * 32-42 lean in (talk / laugh / excite); · carries mood
+ * 42-56 comment: · visits each I as a reply pill; stems react
+ * 56-88 design: tip join → snake line → gather into triangle; · scrubs through
+ * 88-100 rest lockup
+ */
+
+.ii1-live {
+  --ii1-dot: #d4ff00;
+  --ii1-live-dur: 36s;
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  color: inherit;
+}
+
+.ii1-live--hero {
+  width: 100%;
+}
+
+.ii1-live--compact {
+  width: 2.55rem;
+  --ii1-live-dur: 30s;
+}
+
+.ii1-live--still {
+  width: 2.55rem;
+}
+
+.ii1-live__char {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+
+.ii1-live__i {
+  fill: currentColor;
+  transform-box: fill-box;
+  transform-origin: center center;
+}
+
+.ii1-live__dot {
+  fill: var(--ii1-dot);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Still / reduced-motion: lockup only */
+.ii1-live--still .ii1-live__char,
+.ii1-live--still .ii1-live__i,
+.ii1-live--still .ii1-live__dot {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ii1-live__char,
+  .ii1-live__i,
+  .ii1-live__dot {
+    animation: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ii1-live:not(.ii1-live--still) .ii1-live__char--a {
+    animation: ii1-a var(--ii1-live-dur) ease-in-out infinite;
+  }
+
+  .ii1-live:not(.ii1-live--still) .ii1-live__char--b {
+    animation: ii1-b var(--ii1-live-dur) ease-in-out infinite;
+  }
+
+  .ii1-live:not(.ii1-live--still) .ii1-live__char--c {
+    animation: ii1-c var(--ii1-live-dur) ease-in-out infinite;
+  }
+
+  .ii1-live:not(.ii1-live--still) .ii1-live__char--a .ii1-live__i {
+    animation: ii1-step-a var(--ii1-live-dur) ease-in-out infinite;
+  }
+
+  .ii1-live:not(.ii1-live--still) .ii1-live__char--b .ii1-live__i {
+    animation: ii1-step-b var(--ii1-live-dur) ease-in-out infinite;
+  }
+
+  .ii1-live:not(.ii1-live--still) .ii1-live__char--c .ii1-live__i {
+    animation: ii1-step-c var(--ii1-live-dur) ease-in-out infinite;
+  }
+
+  .ii1-live:not(.ii1-live--still) .ii1-live__dot {
+    animation: ii1-dot var(--ii1-live-dur) ease-in-out infinite;
+  }
+
+  /* Feed: play once, end on rest */
+  .ii1-live--compact:not(.ii1-live--still) .ii1-live__char--a,
+  .ii1-live--compact:not(.ii1-live--still) .ii1-live__char--b,
+  .ii1-live--compact:not(.ii1-live--still) .ii1-live__char--c,
+  .ii1-live--compact:not(.ii1-live--still) .ii1-live__char--a .ii1-live__i,
+  .ii1-live--compact:not(.ii1-live--still) .ii1-live__char--b .ii1-live__i,
+  .ii1-live--compact:not(.ii1-live--still) .ii1-live__char--c .ii1-live__i,
+  .ii1-live--compact:not(.ii1-live--still) .ii1-live__dot {
+    animation-iteration-count: 1;
+    animation-fill-mode: forwards;
+  }
+}
+
+/* ——— I₁ ——— */
+@keyframes ii1-a {
+  /* off left */
+  0%,
+  3% {
+    translate: -240px 14px;
+    rotate: -8deg;
+    scale: 1;
+  }
+  /* hurried walk steps */
+  6% {
+    translate: -180px 2px;
+    rotate: 7deg;
+  }
+  8% {
+    translate: -130px 0;
+    rotate: -6deg;
+  }
+  10% {
+    translate: -85px 2px;
+    rotate: 5deg;
+  }
+  12% {
+    translate: -45px 0;
+    rotate: -4deg;
+  }
+  14% {
+    translate: -18px 2px;
+    rotate: 3deg;
+  }
+  17%,
+  20% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  /* bully: lean toward · at beginning, then ease */
+  22% {
+    translate: 3px 0;
+    rotate: 6deg;
+  }
+  25% {
+    translate: 5px 0;
+    rotate: 8deg;
+  }
+  28%,
+  31% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  /* lean in / laugh / excite */
+  33% {
+    translate: 5px 0;
+    rotate: 10deg;
+  }
+  35% {
+    translate: 2px 0;
+    rotate: 4deg;
+  }
+  37% {
+    translate: 6px 0;
+    rotate: 11deg;
+  }
+  40%,
+  42% {
+    translate: 4px 0;
+    rotate: 8deg;
+  }
+  /* comment: react when · is at I₁ */
+  44%,
+  46% {
+    translate: 6px -3px;
+    rotate: 12deg;
+    scale: 1.04;
+  }
+  48% {
+    translate: 2px 0;
+    rotate: 3deg;
+    scale: 1;
+  }
+  /* still slightly leaned while · visits others */
+  50%,
+  54% {
+    translate: 3px 0;
+    rotate: 5deg;
+  }
+  55% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
+  /* design: tip join */
+  57% {
+    translate: 28px -36px;
+    rotate: 42deg;
+    scale: 0.92;
+  }
+  /* snake line: left segment, wave phase A→B→A→B */
+  59% {
+    translate: -52px 8px;
+    rotate: 72deg;
+    scale: 1.25 0.38;
+  }
+  62% {
+    translate: -52px 42px;
+    rotate: 108deg;
+    scale: 1.25 0.38;
+  }
+  65% {
+    translate: -52px 8px;
+    rotate: 72deg;
+    scale: 1.25 0.38;
+  }
+  68% {
+    translate: -52px 42px;
+    rotate: 108deg;
+    scale: 1.25 0.38;
+  }
+  /* gather into triangle: left leg */
+  71% {
+    translate: -8px 4px;
+    rotate: 12deg;
+    scale: 1;
+  }
+  74%,
+  84% {
+    translate: -26px 14px;
+    rotate: 32deg;
+    scale: 1;
+  }
+  /* unwind */
+  87% {
+    translate: -10px 6px;
+    rotate: 12deg;
+    scale: 1;
+  }
+  90%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
+}
+
+/* ——— I₂ ——— */
+@keyframes ii1-b {
+  0%,
+  3% {
+    translate: -270px 10px;
+    rotate: 5deg;
+    scale: 1;
+  }
+  7% {
+    translate: -200px 2px;
+    rotate: -6deg;
+  }
+  9% {
+    translate: -145px 0;
+    rotate: 5deg;
+  }
+  11% {
+    translate: -95px 2px;
+    rotate: -4deg;
+  }
+  13% {
+    translate: -50px 0;
+    rotate: 3deg;
+  }
+  15% {
+    translate: -18px 2px;
+    rotate: -2deg;
+  }
+  18%,
+  20% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  /* bully: open a bit when · tries between I₁·I₂, then between I₂·I₃ */
+  22% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  25% {
+    translate: -3px 0;
+    rotate: -5deg;
+  }
+  28% {
+    translate: 2px 0;
+    rotate: 4deg;
+  }
+  31% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  /* lean / laugh */
+  33% {
+    translate: -5px 0;
+    rotate: -10deg;
+  }
+  35% {
+    translate: -2px 0;
+    rotate: -4deg;
+  }
+  37% {
+    translate: -6px 0;
+    rotate: -11deg;
+  }
+  40%,
+  42% {
+    translate: -4px 0;
+    rotate: -8deg;
+  }
+  /* comment react when · at I₂ */
+  44%,
+  46% {
+    translate: -2px 0;
+    rotate: -3deg;
+    scale: 1;
+  }
+  48%,
+  50% {
+    translate: -6px -3px;
+    rotate: -12deg;
+    scale: 1.04;
+  }
+  52% {
+    translate: -3px 0;
+    rotate: -5deg;
+    scale: 1;
+  }
+  54%,
+  55% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
+  /* tip join */
+  57% {
+    translate: 10px -42px;
+    rotate: 0deg;
+    scale: 0.88;
+  }
+  /* snake line: center segment, opposite wave phase */
+  59% {
+    translate: 16px 42px;
+    rotate: 108deg;
+    scale: 1.25 0.38;
+  }
+  62% {
+    translate: 16px 8px;
+    rotate: 72deg;
+    scale: 1.25 0.38;
+  }
+  65% {
+    translate: 16px 42px;
+    rotate: 108deg;
+    scale: 1.25 0.38;
+  }
+  68% {
+    translate: 16px 8px;
+    rotate: 72deg;
+    scale: 1.25 0.38;
+  }
+  /* gather into triangle: base */
+  71% {
+    translate: 16px 28px;
+    rotate: 90deg;
+    scale: 1.2 0.4;
+  }
+  74%,
+  84% {
+    translate: 16px 52px;
+    rotate: 90deg;
+    scale: 1.55 0.28;
+  }
+  /* unwind */
+  87% {
+    translate: 6px 20px;
+    rotate: 45deg;
+    scale: 1.15 0.55;
+  }
+  90%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
+}
+
+/* ——— I₃ ——— */
+@keyframes ii1-c {
+  0%,
+  3% {
+    translate: -310px 12px;
+    rotate: 8deg;
+    scale: 1;
+  }
+  8% {
+    translate: -230px 2px;
+    rotate: -5deg;
+  }
+  10% {
+    translate: -170px 0;
+    rotate: 6deg;
+  }
+  12% {
+    translate: -110px 2px;
+    rotate: -4deg;
+  }
+  14% {
+    translate: -55px 0;
+    rotate: 3deg;
+  }
+  16% {
+    translate: -20px 2px;
+    rotate: -2deg;
+  }
+  19%,
+  20% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  /* bully: lean when · arrives between I₂·I₃ */
+  22%,
+  25% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  28% {
+    translate: -4px 0;
+    rotate: -7deg;
+  }
+  31% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  /* lean late / laugh */
+  34% {
+    translate: -5px 0;
+    rotate: -7deg;
+  }
+  36% {
+    translate: -2px 0;
+    rotate: -3deg;
+  }
+  38% {
+    translate: -6px 0;
+    rotate: -9deg;
+  }
+  40%,
+  42% {
+    translate: -4px 0;
+    rotate: -6deg;
+  }
+  /* comment: react when · at I₃ */
+  44%,
+  50% {
+    translate: -2px 0;
+    rotate: -3deg;
+    scale: 1;
+  }
+  52%,
+  54% {
+    translate: -6px -3px;
+    rotate: -11deg;
+    scale: 1.04;
+  }
+  55% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
+  /* tip join */
+  57% {
+    translate: -10px -36px;
+    rotate: -42deg;
+    scale: 0.92;
+  }
+  /* snake line: right segment, same phase as I₁ */
+  59% {
+    translate: 84px 8px;
+    rotate: 72deg;
+    scale: 1.25 0.38;
+  }
+  62% {
+    translate: 84px 42px;
+    rotate: 108deg;
+    scale: 1.25 0.38;
+  }
+  65% {
+    translate: 84px 8px;
+    rotate: 72deg;
+    scale: 1.25 0.38;
+  }
+  68% {
+    translate: 84px 42px;
+    rotate: 108deg;
+    scale: 1.25 0.38;
+  }
+  /* gather into triangle: right leg */
+  71% {
+    translate: 20px 4px;
+    rotate: -12deg;
+    scale: 1;
+  }
+  74%,
+  84% {
+    translate: 48px 14px;
+    rotate: -32deg;
+    scale: 1;
+  }
+  /* unwind */
+  87% {
+    translate: 14px 6px;
+    rotate: -12deg;
+    scale: 1;
+  }
+  90%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
+}
+
+/* Step bounce: hurried human gait (stems) */
+@keyframes ii1-step-a {
+  0%,
+  3%,
+  17%,
+  100% {
+    translate: 0 0;
+  }
+  5%,
+  7%,
+  9%,
+  11%,
+  13%,
+  15% {
+    translate: 0 -11px;
+  }
+  6%,
+  8%,
+  10%,
+  12%,
+  14%,
+  16% {
+    translate: 0 0;
+  }
+}
+
+@keyframes ii1-step-b {
+  0%,
+  3%,
+  18%,
+  100% {
+    translate: 0 0;
+  }
+  6%,
+  8%,
+  10%,
+  12%,
+  14%,
+  16% {
+    translate: 0 -11px;
+  }
+  7%,
+  9%,
+  11%,
+  13%,
+  15%,
+  17% {
+    translate: 0 0;
+  }
+}
+
+@keyframes ii1-step-c {
+  0%,
+  3%,
+  19%,
+  100% {
+    translate: 0 0;
+  }
+  7%,
+  9%,
+  11%,
+  13%,
+  15%,
+  17% {
+    translate: 0 -11px;
+  }
+  8%,
+  10%,
+  12%,
+  14%,
+  16%,
+  18% {
+    translate: 0 0;
+  }
+}
+
+/* ——— · period (lime) ——— */
+@keyframes ii1-dot {
+  /* wait off left while stems hurry in (· last) */
+  0%,
+  10% {
+    translate: -320px 8px;
+    scale: 1;
+  }
+  /* catch-up run */
+  12% {
+    translate: -240px -2px;
+    scale: 1.06;
+  }
+  14% {
+    translate: -160px 4px;
+    scale: 1;
+  }
+  16% {
+    translate: -90px -2px;
+    scale: 1.08;
+  }
+  18% {
+    translate: -40px 2px;
+  }
+  /* arrive near pack, NOT period seat yet */
+  20% {
+    translate: -70px -8px;
+    scale: 1;
+  }
+  /* bully: try beginning (I₁) */
+  22% {
+    translate: -76px -20px;
+    scale: 1.1;
+  }
+  23.5% {
+    translate: -76px -14px;
+    scale: 1;
+  }
+  /* try between I₁ and I₂ */
+  25% {
+    translate: -52px -26px;
+    scale: 1.1;
+  }
+  26.5% {
+    translate: -52px -18px;
+    scale: 1;
+  }
+  /* try true middle (I₂ · I₃) and settle */
+  28% {
+    translate: 0 -10px;
+    scale: 1.12;
+  }
+  30%,
+  32% {
+    translate: 0 0;
+    scale: 1;
+  }
+  /* lean mood: listen → excited → laugh pop */
+  33% {
+    translate: 0 -5px;
+    scale: 1.06;
+  }
+  34.5% {
+    translate: 0 0;
+    scale: 1;
+  }
+  36% {
+    translate: 0 -8px;
+    scale: 1.14;
+  }
+  37% {
+    translate: 0 -2px;
+    scale: 0.95;
+  }
+  38% {
+    translate: 0 -10px;
+    scale: 1.18;
+  }
+  39.5% {
+    translate: 0 0;
+    scale: 1;
+  }
+  41%,
+  42% {
+    translate: 0 -4px;
+    scale: 1.05;
+  }
+  /* comment: move to I₁ and shape into reply */
+  44% {
+    translate: -72px -42px;
+    scale: 2.7 0.5;
+  }
+  46% {
+    translate: -72px -38px;
+    scale: 2.7 0.5;
+  }
+  /* to I₂ as comment */
+  48% {
+    translate: -30px -48px;
+    scale: 2.7 0.5;
+  }
+  50% {
+    translate: -30px -44px;
+    scale: 2.7 0.5;
+  }
+  /* to I₃ as comment */
+  52% {
+    translate: 44px -42px;
+    scale: 2.7 0.5;
+  }
+  54% {
+    translate: 44px -38px;
+    scale: 2.7 0.5;
+  }
+  /* collapse toward tip join */
+  55.5% {
+    translate: 8px -20px;
+    scale: 1.2;
+  }
+  /* tip */
+  57% {
+    translate: 10px -58px;
+    scale: 1.15;
+  }
+  /* scrub along the snake (follow the wave) */
+  59% {
+    translate: -52px 8px;
+    scale: 1.2;
+  }
+  61% {
+    translate: -20px 42px;
+    scale: 1.05;
+  }
+  63% {
+    translate: 16px 8px;
+    scale: 1.15;
+  }
+  65% {
+    translate: 50px 42px;
+    scale: 1.05;
+  }
+  67% {
+    translate: 84px 8px;
+    scale: 1.2;
+  }
+  69% {
+    translate: 50px 42px;
+    scale: 1.1;
+  }
+  /* ride gather into triangle apex */
+  71% {
+    translate: 10px -20px;
+    scale: 1.1;
+  }
+  74%,
+  78% {
+    translate: 10px -48px;
+    scale: 1.2;
+  }
+  /* scrub triangle sides once */
+  80% {
+    translate: -30px 40px;
+    scale: 1.05;
+  }
+  82% {
+    translate: 50px 40px;
+    scale: 1.1;
+  }
+  84% {
+    translate: 10px -48px;
+    scale: 1.15;
+  }
+  /* unwind toward period seat */
+  87% {
+    translate: 4px -12px;
+    scale: 1.05;
+  }
+  90%,
+  100% {
+    translate: 0 0;
+    scale: 1;
+  }
+}

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { requireIi1Account } from "@/lib/ii1/welcome-href";
 import { FollowHandleButton } from "@/components/feed/FollowHandleButton";
 import { Ii1PostCard } from "@/components/feed/Ii1PostCard";
 import { Ii1PostGrid } from "@/components/feed/Ii1PostGrid";
@@ -10,6 +11,7 @@ import { Ii1PostSheet } from "@/components/feed/Ii1PostSheet";
 import { Ii1ProfileMessages } from "@/components/feed/Ii1ProfileMessages";
 import { Ii1SocialGraph } from "@/components/feed/Ii1SocialGraph";
 import { ProfileAvatarCrop } from "@/components/ui/ImageFrameEditor";
+import { Ii1AnimatedMark } from "@/components/brand/Ii1AnimatedMark";
 import { II1_DEMO_POSTS } from "@/lib/morpho/moment-to-ii1";
 import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
 import { II1_CHRONICLE_YEARS } from "@/lib/morpho/ii1-profile-chronicle";
@@ -25,7 +27,6 @@ import {
   yearsFromPulse,
 } from "@/lib/morpho/ii1-profile-data";
 import { buildPublicPortfolioFeed, type PublicProjectSummary } from "@/lib/portfolio/build-public-feed";
-import { II1_BRAND } from "@/lib/morpho/post-formats";
 import type { PortfolioFeedMoment } from "@/lib/portfolio/explore-feed";
 import {
   applyRelationLensToPost,
@@ -376,8 +377,8 @@ export function Ii1ProfileView({
 
   const pins = useMemo(() => {
     if (demo) return demoPinsNeutral();
-    return projectsToPins(profileProjects, pinIds, profile.handle);
-  }, [demo, profileProjects, pinIds, profile.handle]);
+    return projectsToPins(profileProjects, pinIds);
+  }, [demo, profileProjects, pinIds]);
 
   async function patchProfileFields(body: Record<string, unknown>) {
     const res = await fetch("/api/profile", {
@@ -530,6 +531,7 @@ export function Ii1ProfileView({
   }
 
   async function toggleEngagement(kind: "like" | "save", targetId: string, on: boolean) {
+    if (!requireIi1Account(viewerSignedIn, loginNextWithHash())) return;
     if (kind === "like") {
       setLikedIds((prev) => {
         const n = new Set(prev);
@@ -553,8 +555,8 @@ export function Ii1ProfileView({
         body: JSON.stringify({ kind, targetId, on }),
       });
       if (res.status === 401) {
-        setStatusMsg("Sign in to love and save");
-        router.push(`/login?next=${encodeURIComponent(loginNextWithHash())}`);
+        requireIi1Account(false, loginNextWithHash());
+        return;
       }
     } catch {
       setStatusMsg("Could not update");
@@ -562,6 +564,7 @@ export function Ii1ProfileView({
   }
 
   async function toggleRepost(targetId: string, on: boolean) {
+    if (!requireIi1Account(viewerSignedIn, loginNextWithHash())) return;
     const realId = targetId.startsWith("repost:") ? targetId.split(":").slice(2).join(":") : targetId;
     setRepostedIds((prev) => {
       const n = new Set(prev);
@@ -577,8 +580,7 @@ export function Ii1ProfileView({
         body: JSON.stringify({ targetId: realId, on }),
       });
       if (res.status === 401) {
-        setStatusMsg("Sign in to repost");
-        router.push(`/login?next=${encodeURIComponent(loginNextWithHash())}`);
+        requireIi1Account(false, loginNextWithHash());
         return;
       }
       const data = await res.json().catch(() => ({}));
@@ -735,9 +737,7 @@ export function Ii1ProfileView({
   const pinsGrid = (
     <div className="ii1-pins__grid">
       {pins.map((pin) => {
-        const chronographHref =
-          pin.href ??
-          `/u/${encodeURIComponent(profile.handle)}/vaults/${encodeURIComponent(pin.id)}`;
+        const chronographHref = pin.href ?? `/projects/${pin.id}#chronicle`;
         const visLabel =
           pin.visibility === "private"
             ? "Private"
@@ -1058,7 +1058,9 @@ export function Ii1ProfileView({
           ) : null}
         </div>
         <div className="ii1-profile__identity">
-          <p className="ii1-profile__mark">{II1_BRAND.mark}</p>
+          <p className="ii1-profile__mark">
+            <Ii1AnimatedMark mode="still" className="ii1-profile__mark-live" />
+          </p>
           {editing ? (
             <div className="ii1-profile__edit">
               <label>

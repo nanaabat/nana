@@ -8,6 +8,7 @@ import type {
   SocialCounts,
   SocialStanceType,
 } from "@/lib/social/relationship-types";
+import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 
 type Panel = "following" | "followers" | "private" | null;
 
@@ -109,7 +110,10 @@ export function Ii1SocialGraph({
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) {
-        window.location.href = `/login?next=/u/${encodeURIComponent(handle)}`;
+        window.location.href = ii1WelcomeHref({
+          tab: "signin",
+          next: `/u/${encodeURIComponent(handle)}`,
+        });
         return;
       }
       if (!res.ok) throw new Error(data?.message || "Could not update");
@@ -237,7 +241,9 @@ export function Ii1SocialGraph({
               ))}
             </ul>
           ) : (
-            <p className="ii1-social__hint">Not following anyone yet.</p>
+            <p className="ii1-social__hint">
+              Not Following anyone yet. Find people on For You, then lean in here.
+            </p>
           )}
         </div>
       ) : null}

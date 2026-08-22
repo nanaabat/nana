@@ -49,9 +49,9 @@ describe("profile forks on pins", () => {
     expect(fork?.openExactReady).toBe(true);
   });
 
-  it("does not put private forks into the public feed synthesis", () => {
+  it("does not synthesize vault cards into the posts feed (avoids black tiles)", () => {
     const feed = buildPublicPortfolioFeed([], [publicVault, privateFork]);
-    expect(feed.map((m) => m.projectId)).toEqual(["p1"]);
+    expect(feed).toEqual([]);
   });
 });
 

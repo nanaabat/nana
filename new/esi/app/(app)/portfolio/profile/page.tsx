@@ -34,7 +34,7 @@ export default async function PortfolioProfilePage() {
         <div className="ii1-profile ii1-profile--setup">
           <h1 className="ii1-profile__setup-title">Set up your profile</h1>
           <p className="ii1-profile__setup-lede">
-            Claim a handle and choose how people see your posts and vaults. This stays in Portfolio;
+            Pick your handle and choose how people see your posts and vaults. This stays in Portfolio;
             your public Explore page is separate.
           </p>
           <Link

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 import type { SocialCounts } from "@/lib/social/relationship-types";
 
 type Props = {
@@ -45,7 +46,7 @@ export function FollowHandleButton({
   if (!signedIn && !demo) {
     return (
       <Link
-        href={`/login?next=${encodeURIComponent(next)}`}
+        href={ii1WelcomeHref({ tab: "signin", next })}
         className={
           variant === "profile"
             ? "ii1-profile__btn ii1-profile__btn--primary ii1-follow-btn"
@@ -77,7 +78,7 @@ export function FollowHandleButton({
         message?: string;
       };
       if (res.status === 401) {
-        window.location.href = `/login?next=${encodeURIComponent(next)}`;
+        window.location.href = ii1WelcomeHref({ tab: "signin", next });
         return;
       }
       if (!res.ok) throw new Error(data.message || "Could not update follow");
