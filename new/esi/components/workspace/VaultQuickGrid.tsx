@@ -20,7 +20,7 @@ export function VaultQuickGrid({ projects, canCreate }: VaultQuickGridProps) {
       {sorted.map((project) => {
         const dots = Math.min(project.state_count, 8);
         return (
-          <Link key={project.id} href={`/projects/${project.id}#chronicle`} className="esi-workspace-vault-card">
+          <Link key={project.id} href={`/projects/${project.id}?tab=chronicle`} className="esi-workspace-vault-card">
             <h4 className="esi-workspace-vault-card__title">{project.title}</h4>
             <p className="esi-workspace-vault-card__meta">
               {project.state_count > 0
