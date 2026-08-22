@@ -6,7 +6,7 @@ import {
   DEFAULT_PUBLIC_PROFILE,
   loadProfileState,
 } from "@/lib/client/profile-store";
-import { buildPublicPortfolioFeed, projectToPortfolioMoment } from "@/lib/portfolio/build-public-feed";
+import { buildPublicPortfolioFeed } from "@/lib/portfolio/build-public-feed";
 import { isPlaceholderProfileHandle } from "@/lib/utils/slug";
 import type { EsiProfileState, PrivateProfile, ProfileMoment, PublicProfile } from "@/types/profile";
 import type { ProjectWithMeta } from "@/types/project";
@@ -20,37 +20,6 @@ export type PostMomentInput = {
   file?: File | null;
   previewUrl?: string | null;
 };
-
-function projectMoments(projects: ProjectWithMeta[], visibility: "public" | "private"): ProfileMoment[] {
-  return projects
-    .filter((p) => {
-      if (visibility === "public") return p.visibility === "public";
-      return p.visibility !== "public";
-    })
-    .filter((p) => p.state_count > 0 || visibility === "private")
-    .map((p) =>
-      projectToPortfolioMoment({
-        id: p.id,
-        title: p.title,
-        slug: p.slug ?? p.title,
-        state_count: p.state_count,
-        last_state_at: p.last_state_at ?? p.updated_at ?? p.created_at,
-      }),
-    )
-    .map((m) => {
-      const stateCount = projects.find((p) => p.id === m.projectId)?.state_count ?? 0;
-      return {
-        ...m,
-        visibility: visibility === "public" ? ("public" as const) : ("private" as const),
-        caption:
-          stateCount > 0
-            ? m.caption
-            : visibility === "private"
-              ? "Vault initialized first commit coming soon"
-              : m.caption,
-      };
-    });
-}
 
 function resolveHandle(publicHandle: string, ownerHandle: string): string {
   if (!isPlaceholderProfileHandle(publicHandle)) return publicHandle;
@@ -243,10 +212,9 @@ export function useEsiProfile(projects: ProjectWithMeta[]) {
       })),
   );
 
-  const privateMoments = [
-    ...userMoments.filter((m) => m.visibility === "private"),
-    ...projectMoments(projects, "private"),
-  ].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const privateMoments = userMoments
+    .filter((m) => m.visibility === "private")
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   const resolvedHandle = resolveHandle(profile?.public.handle ?? "", meHandle);
   const resolvedName = profile?.public.displayName || meName || "Account";
