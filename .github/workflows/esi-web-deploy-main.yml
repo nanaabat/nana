@@ -129,6 +129,8 @@ jobs:
           ESI_II1_MEDIA_S3_REGION: us-east-2
           ESI_II1_MEDIA_AWS_ACCESS_KEY_ID: ${{ secrets.ESI_II1_MEDIA_AWS_ACCESS_KEY_ID }}
           ESI_II1_MEDIA_AWS_SECRET_ACCESS_KEY: ${{ secrets.ESI_II1_MEDIA_AWS_SECRET_ACCESS_KEY }}
+          ESI_DESKTOP_RELEASE_BASE_URL: https://github.com/nanaabat/nana/releases/download/desktop-main/
+          ESI_DESKTOP_RELEASE_AUTH_TOKEN: ${{ secrets.ESI_DESKTOP_RELEASE_AUTH_TOKEN }}
         run: node scripts/sync-esi-main-vercel-env.mjs
 
       - name: Deploy to Vercel (esi-main — beta preview only)
