@@ -457,6 +457,22 @@ html:has(.esi-auth-page) body {
   color: var(--esi-text);
 }
 
+.esi-auth__text-link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: color-mix(in srgb, var(--esi-text) 82%, transparent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.esi-auth__text-link:hover {
+  color: var(--esi-text);
+}
+
 .esi-auth__legal {
   margin: 1rem 0 0;
   font-size: 0.68rem;
@@ -1161,8 +1177,7 @@ html:has(.esi-auth-page) body {
 /* ─── Pro checkout Cursor-style 50/50 split, centered columns ─── */
 
 html:has(.esi-checkout-page),
-html:has(.esi-waitlist-page),
-html:has(.esi-welcome-page) {
+html:has(.esi-waitlist-page) {
   --co-page-bg: #000000;
   --co-sum-bg: #000000;
   --co-sum-fg: #ffffff;
@@ -1180,6 +1195,28 @@ html:has(.esi-welcome-page) {
   --co-sum-toggle-knob: #ffffff;
   --co-pay-bg: #ffffff;
   --co-pay-fg: #000000;
+}
+
+html:has(.esi-welcome-page),
+html[data-esi-theme="light"]:has(.esi-welcome-page),
+html[data-esi-theme="dark"]:has(.esi-welcome-page) {
+  --co-page-bg: #0c0c0e;
+  --co-sum-bg: #0c0c0e;
+  --co-sum-fg: #f5f5f7;
+  --co-sum-muted: rgba(245, 245, 247, 0.52);
+  --co-sum-soft: rgba(245, 245, 247, 0.72);
+  --co-sum-faint: rgba(245, 245, 247, 0.48);
+  --co-sum-dim: rgba(245, 245, 247, 0.45);
+  --co-sum-dimmer: rgba(245, 245, 247, 0.42);
+  --co-sum-dimmest: rgba(245, 245, 247, 0.35);
+  --co-sum-border: rgba(245, 245, 247, 0.1);
+  --co-sum-border-light: rgba(245, 245, 247, 0.08);
+  --co-sum-surface: #161618;
+  --co-sum-input-bg: #0a0a0a;
+  --co-sum-toggle-track: rgba(245, 245, 247, 0.06);
+  --co-sum-toggle-knob: #f5f5f7;
+  --co-pay-bg: #ffffff;
+  --co-pay-fg: #141414;
 }
 
 html:has(.esi-checkout-page) body,
@@ -2591,90 +2628,56 @@ html:has(.esi-waitlist-page) body {
 
 /* ─── Welcome / claim handle — Instagram-style split (checkout aesthetic) ─── */
 
-.esi-welcome-page .esi-checkout-split__summary-inner,
-.esi-welcome-page .esi-checkout-split__payment-inner {
-  max-width: 22.5rem;
+.esi-welcome-page {
+  --ii1-you: #ff5722;
+  --ii1-meet: #d4ff00;
+  --ii1-partner: #7c4dff;
 }
 
 .esi-welcome-page .esi-checkout-split__payment-inner {
+  max-width: 22.5rem;
   padding-block: 0.25rem;
 }
 
-.esi-welcome-page__hook {
-  font-size: clamp(1.65rem, 3.8vw, 2.35rem);
-  line-height: 1.12;
-  letter-spacing: -0.03em;
-  display: block;
+.esi-welcome-page .esi-checkout-split__summary-inner {
+  max-width: none;
+  width: auto;
 }
 
-.esi-welcome-page__brand {
+.esi-welcome-page .esi-checkout-split__summary {
+  align-items: center;
+  justify-content: center;
+  min-height: 52svh;
+  color: var(--co-sum-fg);
+  overflow: hidden;
+}
+
+@media (min-width: 900px) {
+  .esi-welcome-page .esi-checkout-split__summary {
+    min-height: 100svh;
+    padding-right: clamp(1.5rem, 4vw, 2.5rem);
+  }
+
+  .esi-welcome-page .esi-checkout-split__summary-inner {
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+.esi-welcome-page__hero-mark {
+  display: block;
+  width: min(82vw, 28rem);
+  margin: 0 auto;
+  text-decoration: none;
+  color: inherit;
   line-height: 0;
 }
 
-.esi-welcome-page__lead {
-  margin: 0 0 0.75rem;
-  font-size: 0.95rem;
-  line-height: 1.55;
-  color: var(--co-sum-soft);
+.esi-welcome-page__hero-mark:focus-visible {
+  outline: 2px solid var(--co-sum-fg);
+  outline-offset: 10px;
 }
 
-.esi-welcome-page__lead-strong {
-  color: var(--co-sum-fg);
-  font-weight: 600;
-}
-
-.esi-welcome-page__sub {
-  margin: 0 0 1.25rem;
-  font-size: 0.84rem;
-  line-height: 1.55;
-  color: var(--co-sum-muted);
-}
-
-.esi-welcome-page__stage {
-  position: relative;
-  height: 16.5rem;
-  margin-top: 1.5rem;
-}
-
-.esi-welcome-page__shot {
-  position: absolute;
-  width: 9.5rem;
-  border-radius: 0.85rem;
-  border: 1px solid var(--co-sum-border);
-  overflow: hidden;
-  background: var(--co-sum-surface);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
-}
-
-.esi-welcome-page__shot img {
-  display: block;
-  width: 100%;
-  height: auto;
-  vertical-align: top;
-}
-
-.esi-welcome-page__shot--back {
-  left: 0;
-  top: 1.6rem;
-  transform: rotate(-7deg);
-  opacity: 0.62;
-  width: 8.25rem;
-}
-
-.esi-welcome-page__shot--mid {
-  left: 3.1rem;
-  top: 0.55rem;
-  transform: rotate(3.5deg);
-  opacity: 0.86;
-  width: 8.75rem;
-}
-
-.esi-welcome-page__shot--front {
-  left: 6.35rem;
-  top: 0;
-  width: 9.75rem;
-  border-color: color-mix(in srgb, var(--co-sum-fg) 22%, transparent);
-}
 
 .esi-welcome-page__form {
   display: flex;
@@ -2843,50 +2846,103 @@ html:has(.esi-waitlist-page) body {
   text-underline-offset: 2px;
 }
 
-@media (max-width: 899px) {
-  .esi-welcome-page__stage {
-    height: 14.5rem;
-    margin-bottom: 0.5rem;
-  }
-
-  .esi-welcome-page__shot--back {
-    width: 7rem;
-    left: 0;
-  }
-
-  .esi-welcome-page__shot--mid {
-    width: 7.5rem;
-    left: 2.5rem;
-  }
-
-  .esi-welcome-page__shot--front {
-    width: 8.25rem;
-    left: 5.1rem;
-  }
+.esi-welcome-page__tabs {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0 0 1.1rem;
+  padding: 0.2rem;
+  border: 1px solid color-mix(in srgb, var(--co-pay-fg) 16%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--co-pay-fg) 4%, var(--co-pay-bg));
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .esi-welcome-page__shot--back {
-    animation: esi-welcome-float 7s ease-in-out infinite;
-  }
-
-  .esi-welcome-page__shot--mid {
-    animation: esi-welcome-float 7s ease-in-out infinite 0.4s;
-  }
-
-  .esi-welcome-page__shot--front {
-    animation: esi-welcome-float 7s ease-in-out infinite 0.8s;
-  }
+.esi-welcome-page__tab {
+  flex: 1;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.55rem 0.75rem;
+  background: transparent;
+  color: color-mix(in srgb, var(--co-pay-fg) 62%, transparent);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
 }
 
-@keyframes esi-welcome-float {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-  50% {
-    translate: 0 -0.35rem;
-  }
+.esi-welcome-page__tab.is-on {
+  background: var(--co-pay-fg);
+  color: var(--co-pay-bg);
 }
+
+.esi-welcome-page__saved {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.45rem 0.75rem;
+  margin: 0 0 0.65rem;
+  font-size: 0.92rem;
+  color: var(--co-pay-fg);
+}
+
+.esi-welcome-page__not-you {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: color-mix(in srgb, var(--co-pay-fg) 55%, transparent);
+  font-size: 0.78rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.esi-welcome-page__signin-note {
+  display: none;
+}
+
+.esi-welcome-page .esi-auth__google {
+  border: 1px solid color-mix(in srgb, var(--co-pay-fg) 18%, transparent);
+  background: var(--co-pay-bg);
+  color: var(--co-pay-fg);
+}
+
+.esi-welcome-page .esi-auth__google:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--co-pay-fg) 5%, var(--co-pay-bg));
+  border-color: color-mix(in srgb, var(--co-pay-fg) 32%, transparent);
+}
+
+.esi-welcome-page .esi-auth__input {
+  border: 1px solid color-mix(in srgb, var(--co-pay-fg) 16%, transparent);
+  background: var(--co-pay-bg);
+  color: var(--co-pay-fg);
+}
+
+.esi-welcome-page .esi-auth__input::placeholder {
+  color: color-mix(in srgb, var(--co-pay-fg) 45%, transparent);
+}
+
+.esi-welcome-page .esi-auth__submit {
+  background: var(--co-pay-fg);
+  color: var(--co-pay-bg);
+}
+
+.esi-welcome-page .esi-auth__legal-check,
+.esi-welcome-page .esi-auth__divider,
+.esi-welcome-page .esi-auth__signup-note,
+.esi-welcome-page .esi-auth__hint,
+.esi-welcome-page .esi-auth__error {
+  color: color-mix(in srgb, var(--co-pay-fg) 70%, transparent);
+}
+
+.esi-welcome-page .esi-auth__legal-check a,
+.esi-welcome-page .esi-auth__signup-note a,
+.esi-welcome-page .esi-auth__text-link {
+  color: var(--co-pay-fg);
+}
+
+.esi-welcome-page .esi-auth__divider::before,
+.esi-welcome-page .esi-auth__divider::after {
+  background: color-mix(in srgb, var(--co-pay-fg) 12%, transparent);
+}
+
+
 
 

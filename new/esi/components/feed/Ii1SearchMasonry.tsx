@@ -3,11 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Ii1ProcessViewer } from "@/components/feed/Ii1ProcessViewer";
+import { Ii1AnimatedMark } from "@/components/brand/Ii1AnimatedMark";
 import type { Ii1Pin } from "@/lib/morpho/ii1-pins";
 import { pinToIi1Post } from "@/lib/morpho/ii1-pins";
-import { II1_ASPECT_RATIO, II1_BRAND, type Ii1Post } from "@/lib/morpho/post-formats";
+import { II1_ASPECT_RATIO, type Ii1Post } from "@/lib/morpho/post-formats";
 import { onHardNavClick } from "@/lib/nav/hard-navigate";
-import { rankIi1PinsForSearch } from "@/lib/social/ii1-work-search";
 
 type Props = {
   pins?: Ii1Pin[];
@@ -16,6 +16,7 @@ type Props = {
   /** Discover grid: images only, no search field */
   hideSearch?: boolean;
   viewerSignedIn?: boolean;
+  viewerHandle?: string | null;
   initialLikedIds?: string[];
   initialSavedIds?: string[];
   initialRepostedIds?: string[];
@@ -73,6 +74,7 @@ export function Ii1SearchMasonry({
   hideSearch = false,
   layout = "masonry",
   viewerSignedIn = false,
+  viewerHandle = null,
   initialLikedIds = [],
   initialSavedIds = [],
   initialRepostedIds = [],
@@ -85,7 +87,17 @@ export function Ii1SearchMasonry({
   const [savedIds, setSavedIds] = useState(() => new Set(initialSavedIds));
   const [repostedIds, setRepostedIds] = useState(() => new Set(initialRepostedIds));
 
-  const filtered = useMemo(() => rankIi1PinsForSearch(pins, query), [pins, query]);
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return pins;
+    return pins.filter(
+      (p) =>
+        p.title.toLowerCase().includes(q) ||
+        p.handle.toLowerCase().includes(q) ||
+        (p.displayName?.toLowerCase().includes(q) ?? false) ||
+        (p.caption?.toLowerCase().includes(q) ?? false),
+    );
+  }, [pins, query]);
 
   const chronicleSorted = useMemo(() => {
     if (layout !== "chronicle") return filtered;
@@ -97,12 +109,12 @@ export function Ii1SearchMasonry({
   }, [filtered, layout]);
 
   const pinAuthors = useMemo(() => {
-    const q = query.trim().toLowerCase().replace(/^@+/, "");
+    const q = query.trim().toLowerCase();
     if (!q) return [] as SearchPerson[];
     const byHandle = new Map<string, SearchPerson>();
     for (const p of pins) {
       const hay = `${p.handle} ${p.displayName ?? ""}`.toLowerCase();
-      if (!hay.includes(q) && !p.handle.toLowerCase().startsWith(q)) continue;
+      if (!hay.includes(q)) continue;
       if (byHandle.has(p.handle)) continue;
       byHandle.set(p.handle, {
         handle: p.handle,
@@ -224,35 +236,38 @@ export function Ii1SearchMasonry({
       aria-label={hideSearch ? "Work grid" : layout === "chronicle" ? "Chronicle search" : "Search"}
     >
       {hideSearch ? null : (
-        <div className="ii1-search__top">
-          <div className="ii1-search__bar ii1-search__bar--pill">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-              <circle cx="11" cy="11" r="6.25" stroke="currentColor" strokeWidth="1.5" />
-              <path
-                d="m16 16 3.5 3.5"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-              />
-            </svg>
-            <input
-              type="search"
-              className="ii1-search__input"
-              placeholder={
-                layout === "chronicle"
-                  ? "Search process, vaults, and people…"
-                  : "Search people and work"
-              }
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              aria-label={
-                layout === "chronicle" ? "Search process and people" : "Search people and work"
-              }
-              autoFocus
-            />
-          </div>
+        <div className="ii1-search__bar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+            <circle cx="11" cy="11" r="6.25" stroke="currentColor" strokeWidth="1.5" />
+            <path d="m16 16 3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+          <input
+            type="search"
+            className="ii1-search__input"
+            placeholder={
+              layout === "chronicle"
+                ? "Search process, vaults, and people…"
+                : "Search people and work…"
+            }
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            aria-label={layout === "chronicle" ? "Search process and people" : "Search people and work"}
+            autoFocus
+          />
         </div>
       )}
+
+      {layout !== "chronicle" && !hideSearch ? (
+        <p className="ii1-search__crisp-lede">
+          People on top. Work below in a dense visual grid.
+        </p>
+      ) : null}
+
+      {layout === "chronicle" && !hideSearch ? (
+        <p className="ii1-search__chronicle-lede">
+          Chronicle view: process over time, not an explore grid.
+        </p>
+      ) : null}
 
       {showPeople && (mergedPeople.length > 0 || peopleLoading) ? (
         <div className="ii1-search__people ii1-search__people--list">
@@ -321,7 +336,9 @@ export function Ii1SearchMasonry({
                     />
                   </span>
                   <span className="ii1-chron-search__body">
-                    <span className="ii1-chron-search__mark">{II1_BRAND.mark}</span>
+                    <span className="ii1-chron-search__mark">
+                      <Ii1AnimatedMark mode="still" className="ii1-chron-search__mark-live" />
+                    </span>
                     <strong className="ii1-chron-search__title">
                       {pin.title || "Process"}
                     </strong>
@@ -340,13 +357,9 @@ export function Ii1SearchMasonry({
           })}
         </div>
       ) : (
-        <div className="ii1-masonry ii1-masonry--crisp3" role="list" aria-label="Work">
+        <div className="ii1-masonry ii1-masonry--crisp" role="list" aria-label="Work">
           {filtered.map((pin) => (
-            <article
-              key={pin.id}
-              className={`ii1-pin ii1-pin--crisp3 ii1-pin--${pin.aspect}`}
-              role="listitem"
-            >
+            <article key={pin.id} className={`ii1-pin ii1-pin--crisp ii1-pin--${pin.aspect}`} role="listitem">
               <button
                 type="button"
                 className="ii1-pin__media"
@@ -359,11 +372,11 @@ export function Ii1SearchMasonry({
                   alt=""
                   style={{ aspectRatio: II1_ASPECT_RATIO[pin.aspect] }}
                 />
-                {pin.mediaKind === "video" ? (
-                  <span className="ii1-crisp__badge" aria-hidden>
-                    ▶
-                  </span>
-                ) : null}
+                <span className="ii1-pin__crisp-veil" aria-hidden />
+                <span className="ii1-pin__crisp-meta">
+                  <strong>@{pin.handle}</strong>
+                  {pin.projectId ? <small>Vault</small> : null}
+                </span>
               </button>
             </article>
           ))}
@@ -383,6 +396,7 @@ export function Ii1SearchMasonry({
         seedPost={openPost}
         onClose={() => setOpenPost(null)}
         viewerSignedIn={viewerSignedIn}
+        viewerHandle={viewerHandle}
         engagementProps={(postId) => engagementPropsFor(postId)}
       />
     </section>

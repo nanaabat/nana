@@ -4,6 +4,7 @@ import { ingestMomentMediaFile } from "@/lib/media/moment-media-ingest";
 import { readMomentMediaInput } from "@/lib/media/moment-media-from-form";
 import {
   createProfileMoment,
+  deleteProfileMoment,
   ensureProfileForUser,
   getProfileByUserId,
   listMomentsForUser,
@@ -135,6 +136,15 @@ export async function POST(request: Request) {
       cadSheetKey: cadSheetKey || undefined,
     });
 
+    const abortShell = async (status: number, code: string, message: string) => {
+      try {
+        await deleteProfileMoment(user.id, momentShell.id);
+      } catch {
+        /* best-effort cleanup */
+      }
+      return jsonError(request, status, { code, message });
+    };
+
     try {
       const cover = await readMomentMediaInput({
         form,
@@ -152,10 +162,11 @@ export async function POST(request: Request) {
         });
       }
     } catch (err) {
-      return jsonError(request, 400, {
-        code: "file_too_large",
-        message: err instanceof Error ? err.message : "Could not store cover media.",
-      });
+      return abortShell(
+        400,
+        "file_too_large",
+        err instanceof Error ? err.message : "Could not store cover media.",
+      );
     }
 
     for (let i = 0; i < filesToEncode.length; i++) {
@@ -168,10 +179,11 @@ export async function POST(request: Request) {
           sortOrder: i,
         });
       } catch (err) {
-        return jsonError(request, 400, {
-          code: "file_too_large",
-          message: err instanceof Error ? err.message : "Could not store media.",
-        });
+        return abortShell(
+          400,
+          "file_too_large",
+          err instanceof Error ? err.message : "Could not store media.",
+        );
       }
     }
     if (mediaSlides[0]) {
@@ -200,10 +212,11 @@ export async function POST(request: Request) {
           row.faceMediaKind = stepMedia.mediaKind;
         }
       } catch (err) {
-        return jsonError(request, 400, {
-          code: "file_too_large",
-          message: err instanceof Error ? err.message : "Could not store media.",
-        });
+        return abortShell(
+          400,
+          "file_too_large",
+          err instanceof Error ? err.message : "Could not store media.",
+        );
       }
 
       const cellOptions: Array<{
@@ -236,10 +249,11 @@ export async function POST(request: Request) {
             row.faceMediaKind = cellMedia.mediaKind;
           }
         } catch (err) {
-          return jsonError(request, 400, {
-            code: "file_too_large",
-            message: err instanceof Error ? err.message : "Could not store media.",
-          });
+          return abortShell(
+            400,
+            "file_too_large",
+            err instanceof Error ? err.message : "Could not store media.",
+          );
         }
       }
       if (cellOptions.length > 0) {
@@ -249,6 +263,24 @@ export async function POST(request: Request) {
     }
 
     const processDrafts = parseProcessDrafts(enrichedProcessDrafts);
+
+    // Persist a process board when at least one cell has media (1×1 boards scrub on II.I).
+    const draftsWithOwnFace = processDrafts.filter(
+      (d) => d.faceMediaUrl || d.options.some((o) => o.mediaUrl),
+    ).length;
+    const optionFaces = processDrafts.reduce((n, d) => n + d.options.filter((o) => o.mediaUrl).length, 0);
+    const hasFallbackFace = processDrafts.some((d) => !d.faceMediaUrl && d.options.length === 0) && Boolean(mediaUrl);
+    const totalFaces = Math.max(draftsWithOwnFace, optionFaces) + (hasFallbackFace ? 1 : 0);
+    const wantBoard = processDrafts.length > 0 && totalFaces >= 1;
+
+    const hasVisual =
+      Boolean(mediaUrl) ||
+      mediaSlides.some((s) => s.url) ||
+      wantBoard;
+
+    if (!hasVisual) {
+      return abortShell(400, "media_required", "Add a photo, video, or process face before posting.");
+    }
 
     let moment =
       mediaUrl != null
@@ -268,15 +300,6 @@ export async function POST(request: Request) {
           .eq("user_id", user.id);
       }
     }
-
-    // Persist a process board when at least one cell has media (1×1 boards scrub on II.I).
-    const draftsWithOwnFace = processDrafts.filter(
-      (d) => d.faceMediaUrl || d.options.some((o) => o.mediaUrl),
-    ).length;
-    const optionFaces = processDrafts.reduce((n, d) => n + d.options.filter((o) => o.mediaUrl).length, 0);
-    const hasFallbackFace = processDrafts.some((d) => !d.faceMediaUrl && d.options.length === 0) && Boolean(mediaUrl);
-    const totalFaces = Math.max(draftsWithOwnFace, optionFaces) + (hasFallbackFace ? 1 : 0);
-    const wantBoard = processDrafts.length > 0 && totalFaces >= 1;
 
     if (wantBoard) {
       try {

@@ -14,7 +14,8 @@ import {
   resolveLandingThemeFromInputs,
   THEME_COOKIE,
 } from "@/lib/theme/resolve-server-landing-theme";
-import { ESI_BETA_PREVIEW_HOST, isIi1ProductHost } from "@/lib/config/public-hosts";
+import { ESI_BETA_PREVIEW_HOST } from "@/lib/config/public-hosts";
+import { isIi1FrontDoor, ii1FrontDoorDestination } from "@/lib/auth/ii1-entry";
 import { isOgAdminEmailEdge } from "@/lib/auth/admin-edge";
 import { authEntryPath } from "@/lib/auth/auth-entry";
 import {
@@ -136,10 +137,12 @@ export async function proxy(request: NextRequest) {
     });
   }
 
-  // ii.tryesi.com opens II.I at the apex (bare ii.i is not a public DNS name).
-  if (isIi1ProductHost(request.nextUrl.hostname) && pathname === "/") {
+  // ii.tryesi.com / /ii.i / /II.I: welcome unless this browser already has a session.
+  if (isIi1FrontDoor(request.nextUrl.hostname, pathname)) {
     const ii1 = request.nextUrl.clone();
-    ii1.pathname = "/explore";
+    const hasSession = hasSupabaseAuthCookies(request.cookies.getAll());
+    ii1.pathname = ii1FrontDoorDestination(hasSession);
+    ii1.search = "";
     return NextResponse.rewrite(ii1);
   }
 
@@ -242,9 +245,9 @@ export async function proxy(request: NextRequest) {
     const mightHaveSession = hasSupabaseAuthCookies(request.cookies.getAll());
 
     if (!mightHaveSession) {
-      if ((isWelcomePage || isChoosePlanPage) && !isWelcomePreview) {
+      if (isChoosePlanPage && !isWelcomePreview) {
         const signupUrl = new URL("/signup", request.url);
-        signupUrl.searchParams.set("next", isChoosePlanPage ? "/choose-plan" : "/welcome");
+        signupUrl.searchParams.set("next", "/choose-plan");
         return NextResponse.redirect(signupUrl);
       }
 
@@ -265,9 +268,9 @@ export async function proxy(request: NextRequest) {
 
     const isLoggedIn = Boolean(user);
 
-    if ((isWelcomePage || isChoosePlanPage) && !isLoggedIn && !isWelcomePreview) {
+    if (isChoosePlanPage && !isLoggedIn && !isWelcomePreview) {
       const signupUrl = new URL("/signup", request.url);
-      signupUrl.searchParams.set("next", isChoosePlanPage ? "/choose-plan" : "/welcome");
+      signupUrl.searchParams.set("next", "/choose-plan");
       return NextResponse.redirect(signupUrl);
     }
 

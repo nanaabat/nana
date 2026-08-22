@@ -7,6 +7,7 @@
 import { createSupabaseServerClient } from "@/lib/db/server";
 import { createSupabaseBrowserClient } from "@/lib/db/client";
 import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
+import { isIncompatibleSupabaseAccessToken } from "@/lib/auth/jwt-compat";
 import {
   hasSupabaseAuthCookies,
   withSupabaseTimeout,
@@ -38,6 +39,10 @@ export async function getCurrentUser(): Promise<User | null> {
     // Rhino / desktop send Authorization: Bearer <jwt>. Validate explicitly cookie
     // getUser() without a jwt can hang or return null while PostgREST headers are set.
     if (bearerToken) {
+      // Cloud ES256 / wrong-issuer leftovers after AWS cutover: skip GoTrue round-trip
+      // (otherwise Desk/API waits ~8s per call and feels frozen).
+      if (isIncompatibleSupabaseAccessToken(bearerToken)) return null;
+
       const url = env.NEXT_PUBLIC_SUPABASE_URL;
       const key = env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
       if (!url || !key) return null;

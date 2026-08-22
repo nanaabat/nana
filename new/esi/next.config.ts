@@ -122,7 +122,7 @@ const nextConfig: NextConfig = {
       { source: "/demo/:path*", destination: "/explore" },
       ...ESI_II1_BRAND_PATHS.map((source) => ({
         source,
-        destination: "/explore",
+        destination: "/welcome",
       })),
       { source: "/@nana-studio", destination: "/demo/profile" },
       { source: "/@:handle", destination: "/u/:handle" },

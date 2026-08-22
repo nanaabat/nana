@@ -192,7 +192,7 @@ export function ForkVaultModal({
       <div className="w-full max-w-lg rounded-2xl border border-[var(--esi-border-subtle)] bg-[var(--esi-surface)] shadow-2xl">
         <div className="border-b border-[var(--esi-border-subtle)] p-6">
           <h2 id="fork-vault-title" className="text-xl font-semibold text-[var(--esi-text)]">
-            Fork vault
+            Fork
           </h2>
           <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
             Creates your own vault with full History and tip CAD so you can open the same process on
