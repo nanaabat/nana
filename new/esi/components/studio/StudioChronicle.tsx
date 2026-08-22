@@ -85,7 +85,7 @@ export function StudioChronicle({ projects }: StudioChronicleProps) {
             Use web upload only if the work never had OOO History.
           </p>
           {projects.length > 0 ? (
-            <Link href={`/projects/${projects[0].id}`} className="esi-studio__cta">
+            <Link href={`/projects/${projects[0].id}?tab=chronicle`} className="esi-studio__cta">
               Open {projects[0].title}
             </Link>
           ) : (
@@ -107,7 +107,7 @@ export function StudioChronicle({ projects }: StudioChronicleProps) {
                 <header className="esi-studio-chronicle__vault-head">
                   <div>
                     <h4 className="esi-studio-chronicle__vault-title">
-                      <Link href={`/projects/${vault.project.id}`}>{vault.project.title}</Link>
+                      <Link href={`/projects/${vault.project.id}?tab=chronicle`}>{vault.project.title}</Link>
                     </h4>
                     <p className="esi-studio-chronicle__vault-meta">
                       {stepCount} {stepCount === 1 ? "step" : "steps"}
@@ -119,8 +119,8 @@ export function StudioChronicle({ projects }: StudioChronicleProps) {
                       ) : null}
                     </p>
                   </div>
-                  <Link href={`/projects/${vault.project.id}#chronicle`} className="esi-studio-chronicle__open">
-                    Open timeline →
+                  <Link href={`/projects/${vault.project.id}?tab=chronicle`} className="esi-studio-chronicle__open">
+                    Vault details →
                   </Link>
                 </header>
 
@@ -168,7 +168,7 @@ export function StudioChronicle({ projects }: StudioChronicleProps) {
           <ul>
             {emptyVaults.map((p) => (
               <li key={p.id}>
-                <Link href={`/projects/${p.id}`}>{p.title}</Link>
+                <Link href={`/projects/${p.id}?tab=chronicle`}>{p.title}</Link>
               </li>
             ))}
           </ul>

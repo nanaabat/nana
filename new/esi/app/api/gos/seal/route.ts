@@ -11,7 +11,20 @@ import {
   GOS_MODE_HOST_DELTA,
   GOS_MODE_SHEET_FILE,
   type GosChunkRef,
+  type GosManifest,
 } from "@/lib/gos/types";
+import {
+  buildGosCollabStamp,
+  buildSealResponse,
+  normalizeSealKind,
+  normalizeSealTool,
+  resolveSealLane,
+} from "@/lib/gos/collab-seal";
+import { advanceOpenPinupTip } from "@/lib/db/pinups";
+
+function withCollab(manifest: GosManifest, stamp: ReturnType<typeof buildGosCollabStamp>): GosManifest {
+  return { ...manifest, collab: stamp } as GosManifest;
+}
 
 /** POST /api/gos/seal — create a GOS moment after all pieces are pooled. */
 export async function POST(request: Request) {
@@ -23,15 +36,85 @@ export async function POST(request: Request) {
   if (!gate.ok) return gate.response;
 
   try {
-    const label = String(parsed.body.label || "").trim();
+    const label = String(parsed.body.label || parsed.body.note || "").trim();
+    const { assertSealNoteRequired } = await import("@/lib/projects/seal-note");
+    const noteCheck = assertSealNoteRequired(label);
+    if (!noteCheck.ok) {
+      return NextResponse.json(
+        { error: noteCheck.message || "Seal note required", code: "seal_note_required" },
+        { status: 400 }
+      );
+    }
     const modeRaw = String(parsed.body.mode || GOS_MODE_SHEET_FILE).trim();
     const mode = modeRaw === GOS_MODE_HOST_DELTA ? GOS_MODE_HOST_DELTA : GOS_MODE_SHEET_FILE;
-    const laneKey = String(parsed.body.lane_key || GOS_LANE_MAIN).trim() || GOS_LANE_MAIN;
+    const laneResolved = resolveSealLane({
+      role: gate.role,
+      requestedLaneKey: String(parsed.body.lane_key || "").trim() || null,
+      actorUserId: gate.user.id,
+    });
+    if (!laneResolved.ok) {
+      return NextResponse.json(
+        { error: laneResolved.error, code: laneResolved.code },
+        { status: laneResolved.status }
+      );
+    }
+    const laneKey = laneResolved.lane_key;
     const parentMomentId = String(parsed.body.parent_moment_id || "").trim() || null;
+    const tool = normalizeSealTool(String(parsed.body.tool || parsed.body.host_tool || "").trim() || null);
+    const sealKind = normalizeSealKind(String(parsed.body.seal_kind || parsed.body.kind || "work"));
+    const pinupId = String(parsed.body.pinup_id || "").trim() || null;
+    const stamp = buildGosCollabStamp({
+      role: gate.role,
+      tool,
+      sealKind,
+      pinupId,
+    });
+
+    const respond = async (
+      result: Awaited<ReturnType<typeof createGosMoment>>,
+      sheetKey: string
+    ) => {
+      const main = await getGosHeadMoment({
+        vaultId: gate.vaultId,
+        sheetKey,
+        laneKey: GOS_LANE_MAIN,
+      }).catch(() => null);
+      const advanced = await advanceOpenPinupTip({
+        vaultId: gate.vaultId,
+        sheetKey,
+        laneKey: result.moment.lane_key,
+        newMomentId: result.moment.id,
+      }).catch(() => null);
+      const payload = buildSealResponse({
+        momentId: result.moment.id,
+        sheetKey,
+        laneKey: result.moment.lane_key,
+        parentMomentId: result.moment.parent_moment_id,
+        actorRoleAtSeal: stamp.actor_role_at_seal,
+        sealKind: stamp.seal_kind,
+        concurrent: result.concurrent,
+        yourLaneKey: result.concurrent && result.concurrent_submit
+          ? result.concurrent_submit.your_lane_key
+          : result.moment.lane_key,
+        mainHeadId: main?.id ?? null,
+        pinupId: stamp.pinup_id,
+        role: gate.role,
+        extra: {
+          ok: true,
+          moment: result.moment,
+          tool: stamp.tool,
+          assigned_personal_lane: laneResolved.assigned_personal,
+          pinup_tip_advanced: Boolean(advanced?.updated),
+          look_again: advanced && advanced.updated > 0 ? advanced.look_again : null,
+          ...(result.concurrent && result.concurrent_submit ? result.concurrent_submit : {}),
+        },
+      });
+      return NextResponse.json(payload);
+    };
 
     if (mode === GOS_MODE_HOST_DELTA) {
       const sheetKey = String(parsed.body.sheet_key || "").trim();
-      const hostTool = String(parsed.body.host_tool || "").trim();
+      const hostTool = String(parsed.body.host_tool || tool || "").trim();
       const documentKey = String(parsed.body.document_key || sheetKey).trim();
       const rawPieces = parsed.body.pieces ?? parsed.body.chunks;
       if (!Array.isArray(rawPieces) || !rawPieces.length) {
@@ -50,16 +133,18 @@ export async function POST(request: Request) {
         parsed.body.host_payload && typeof parsed.body.host_payload === "object"
           ? (parsed.body.host_payload as Record<string, unknown>)
           : null;
-      const baseline =
-        String(parsed.body.baseline_moment_id || "").trim() || null;
-      const manifest = prepareGosHostDeltaManifest({
-        sheet_key: sheetKey,
-        host_tool: hostTool,
-        document_key: documentKey,
-        pieces,
-        baseline_moment_id: baseline,
-        host_payload: hostPayload,
-      });
+      const baseline = String(parsed.body.baseline_moment_id || "").trim() || null;
+      const manifest = withCollab(
+        prepareGosHostDeltaManifest({
+          sheet_key: sheetKey,
+          host_tool: hostTool,
+          document_key: documentKey,
+          pieces,
+          baseline_moment_id: baseline,
+          host_payload: hostPayload,
+        }),
+        stamp
+      );
 
       const result = await createGosMoment({
         vaultId: gate.vaultId,
@@ -70,20 +155,9 @@ export async function POST(request: Request) {
         mode: GOS_MODE_HOST_DELTA,
         manifest,
       });
-
-      // 200 even when concurrent: moment was saved on a lane (not a failed request).
-      if (result.concurrent && result.concurrent_submit) {
-        return NextResponse.json({
-          ok: true,
-          concurrent: true,
-          moment: result.moment,
-          ...result.concurrent_submit,
-        });
-      }
-      return NextResponse.json({ ok: true, concurrent: false, moment: result.moment });
+      return respond(result, sheetKey);
     }
 
-    // Mode B: sheet_file (any CAD binary)
     const sheetKey = String(parsed.body.sheet_key || parsed.body.original_filename || "").trim();
     const originalFilename = String(
       parsed.body.original_filename || sheetKey || "sheet.bin"
@@ -117,16 +191,18 @@ export async function POST(request: Request) {
       return { index, blob_hash, byte_size, kind };
     });
 
-    const manifest = buildGosSheetManifest({
-      sheet_key: sheetKey || originalFilename,
-      original_filename: originalFilename,
-      total_size: totalSize,
-      chunk_size: Number.isFinite(chunk_size as number) ? (chunk_size as number) : null,
-      file_blob_hash: fileBlobHash,
-      chunks,
-    });
+    const manifest = withCollab(
+      buildGosSheetManifest({
+        sheet_key: sheetKey || originalFilename,
+        original_filename: originalFilename,
+        total_size: totalSize,
+        chunk_size: Number.isFinite(chunk_size as number) ? (chunk_size as number) : null,
+        file_blob_hash: fileBlobHash,
+        chunks,
+      }),
+      stamp
+    );
 
-    // If client omitted parent, attach current main tip (genesis if none).
     let parent = parentMomentId;
     if (!parent) {
       const head = await getGosHeadMoment({
@@ -146,17 +222,7 @@ export async function POST(request: Request) {
       mode: GOS_MODE_SHEET_FILE,
       manifest,
     });
-
-    if (result.concurrent && result.concurrent_submit) {
-      return NextResponse.json({
-        ok: true,
-        concurrent: true,
-        moment: result.moment,
-        ...result.concurrent_submit,
-      });
-    }
-
-    return NextResponse.json({ ok: true, concurrent: false, moment: result.moment });
+    return respond(result, manifest.sheet_key);
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Seal failed";
     return NextResponse.json({ error: msg }, { status: 400 });
