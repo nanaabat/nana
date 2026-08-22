@@ -54,6 +54,10 @@ export async function POST(request: Request) {
   if (error || !data?.session?.access_token) {
     const message = error?.message || "Could not refresh desktop auth session";
     const alreadyUsed = /already used/i.test(message);
+    const providerChanged =
+      /Invalid Refresh Token|Refresh Token Not Found|invalid_grant|signing method|ES256/i.test(
+        message,
+      );
     // Winner may still be writing the ledger; poll briefly before hard-fail.
     if (alreadyUsed) {
       for (let i = 0; i < 6; i++) {
@@ -63,11 +67,20 @@ export async function POST(request: Request) {
       }
     }
     console.error("[desktop/auth/refresh] failed", message.slice(0, 200));
-    const code = alreadyUsed ? "refresh_token_already_used" : "refresh_failed";
+    const code = alreadyUsed
+      ? "refresh_token_already_used"
+      : providerChanged
+        ? "auth_provider_changed"
+        : "refresh_failed";
     return NextResponse.json(
       {
         error: "Could not refresh desktop auth session",
         code,
+        ...(providerChanged
+          ? {
+              hint: "Auth host was updated. Open Connect once in Desk to link again.",
+            }
+          : {}),
       },
       { status: 401 },
     );
