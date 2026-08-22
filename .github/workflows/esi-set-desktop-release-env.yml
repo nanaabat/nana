@@ -1,0 +1,121 @@
+# One-shot: set Desk OTA release feed env on esi-test + esi-main.
+# Private GitHub releases need ESI_DESKTOP_RELEASE_AUTH_TOKEN (repo PAT).
+name: Set Desk release env on Vercel
+
+on:
+  workflow_dispatch: {}
+
+concurrency:
+  group: set-desk-release-env
+  cancel-in-progress: false
+
+jobs:
+  set-env:
+    name: Upsert ESI_DESKTOP_RELEASE_* on esi-test + esi-main
+    runs-on: ubuntu-latest
+    steps:
+      - name: Upsert desktop release env
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID_ESI_TEST: ${{ secrets.VERCEL_PROJECT_ID_ESI_TEST }}
+          VERCEL_PROJECT_ID_ESI_MAIN: ${{ secrets.VERCEL_PROJECT_ID_ESI_MAIN }}
+          ESI_DESKTOP_RELEASE_AUTH_TOKEN: ${{ secrets.ESI_DESKTOP_RELEASE_AUTH_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${VERCEL_TOKEN:-}" ] || [ -z "${VERCEL_ORG_ID:-}" ]; then
+            echo "Missing VERCEL_TOKEN or VERCEL_ORG_ID"
+            exit 1
+          fi
+          if [ -z "${ESI_DESKTOP_RELEASE_AUTH_TOKEN:-}" ]; then
+            echo "Missing ESI_DESKTOP_RELEASE_AUTH_TOKEN secret (repo-scoped PAT for private releases)"
+            exit 1
+          fi
+
+          node <<'NODE'
+          const token = process.env.VERCEL_TOKEN;
+          const teamId = process.env.VERCEL_ORG_ID;
+          const authTok = process.env.ESI_DESKTOP_RELEASE_AUTH_TOKEN;
+          const projects = [
+            {
+              id: process.env.VERCEL_PROJECT_ID_ESI_TEST,
+              label: "esi-test",
+              vars: {
+                ESI_DESKTOP_RELEASE_BASE_URL:
+                  "https://github.com/nanaabat/nana/releases/download/desktop-test/",
+                NEXT_PUBLIC_ESI_SITE_TIER: "test",
+                ESI_DESKTOP_RELEASE_AUTH_TOKEN: authTok,
+              },
+            },
+            {
+              id: process.env.VERCEL_PROJECT_ID_ESI_MAIN,
+              label: "esi-main",
+              vars: {
+                ESI_DESKTOP_RELEASE_BASE_URL:
+                  "https://github.com/nanaabat/nana/releases/download/desktop-main/",
+                NEXT_PUBLIC_ESI_SITE_TIER: "main",
+                ESI_DESKTOP_RELEASE_AUTH_TOKEN: authTok,
+              },
+            },
+          ];
+
+          async function listEnv(projectId) {
+            const res = await fetch(
+              `https://api.vercel.com/v9/projects/${projectId}/env?teamId=${teamId}`,
+              { headers: { Authorization: `Bearer ${token}` } },
+            );
+            if (!res.ok) throw new Error(`list env ${projectId}: ${res.status} ${await res.text()}`);
+            const json = await res.json();
+            return json.envs || [];
+          }
+
+          async function upsert(projectId, key, value, type) {
+            const existing = (await listEnv(projectId)).filter((e) => e.key === key);
+            for (const row of existing) {
+              const del = await fetch(
+                `https://api.vercel.com/v9/projects/${projectId}/env/${row.id}?teamId=${teamId}`,
+                { method: "DELETE", headers: { Authorization: `Bearer ${token}` } },
+              );
+              if (!del.ok) {
+                console.warn(`delete ${key} on ${projectId} failed: ${await del.text()}`);
+              }
+            }
+            const res = await fetch(
+              `https://api.vercel.com/v10/projects/${projectId}/env?teamId=${teamId}`,
+              {
+                method: "POST",
+                headers: {
+                  Authorization: `Bearer ${token}`,
+                  "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                  key,
+                  value,
+                  type,
+                  target: ["production", "preview", "development"],
+                }),
+              },
+            );
+            if (!res.ok) throw new Error(`upsert ${key} on ${projectId}: ${res.status} ${await res.text()}`);
+            console.log(`upserted ${key} (${type}) on ${projectId}`);
+          }
+
+          (async () => {
+            for (const p of projects) {
+              if (!p.id) throw new Error(`missing project id for ${p.label}`);
+              console.log(`--- ${p.label} ---`);
+              await upsert(p.id, "ESI_DESKTOP_RELEASE_BASE_URL", p.vars.ESI_DESKTOP_RELEASE_BASE_URL, "plain");
+              await upsert(p.id, "NEXT_PUBLIC_ESI_SITE_TIER", p.vars.NEXT_PUBLIC_ESI_SITE_TIER, "plain");
+              await upsert(
+                p.id,
+                "ESI_DESKTOP_RELEASE_AUTH_TOKEN",
+                p.vars.ESI_DESKTOP_RELEASE_AUTH_TOKEN,
+                "encrypted",
+              );
+            }
+            console.log("Done. Redeploy esi-test / esi-main so the feed is live.");
+          })().catch((err) => {
+            console.error(err);
+            process.exit(1);
+          });
+          NODE
