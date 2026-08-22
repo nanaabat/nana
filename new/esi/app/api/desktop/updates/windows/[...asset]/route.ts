@@ -34,16 +34,21 @@ export async function GET(request: Request, { params }: { params: Promise<{ asse
   const latestAny = await readLatestInfoAny();
   if (!latestAny) {
     const base = remoteBase || getDesktopReleaseBaseUrl();
+    const authHint = process.env.ESI_DESKTOP_RELEASE_AUTH_TOKEN
+      ? " Confirm the GitHub release tag has latest.yml / latest-x64.yml and the token can read private release assets."
+      : " For private GitHub releases set ESI_DESKTOP_RELEASE_AUTH_TOKEN (repo-scoped PAT).";
     return NextResponse.json(
       base
         ? {
             error:
-              "Desktop release assets not published yet (missing remote latest.yml or x64|ia32 channel files).",
+              "Desktop release assets not reachable yet (missing remote latest.yml or x64|ia32 channel files)." +
+              authHint,
             remoteLatestYmlUrl: `${base}/latest.yml`,
+            remoteBaseUrl: base,
           }
         : {
             error:
-              "Desktop release assets not published yet (add public/desktop-release/x64/latest.yml, ia32/latest.yml, or legacy latest.yml).",
+              "Desktop release assets not published yet. Set ESI_DESKTOP_RELEASE_BASE_URL (or NEXT_PUBLIC_ESI_SITE_TIER) and ESI_DESKTOP_RELEASE_AUTH_TOKEN for private GitHub releases, or add public/desktop-release/x64/latest.yml.",
           },
       { status: 503 }
     );
