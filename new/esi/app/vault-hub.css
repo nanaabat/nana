@@ -1102,3 +1102,47 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
 .esi-public-vault__muted {
   color: var(--esi-text-muted);
 }
+
+/* Gamer quest empty state (Sheets) */
+.esi-vault-quest {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 1rem 0.15rem 0.35rem;
+}
+
+.esi-vault-quest__step {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--esi-accent);
+}
+
+.esi-vault-quest__cta {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--esi-accent) 35%, transparent);
+}
+
+.esi-vault-quest__trail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.65rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-vault-quest__trail li {
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--esi-border-subtle);
+}
+
+.esi-vault-quest__trail li.is-now {
+  border-color: var(--esi-accent);
+  color: var(--esi-text);
+  background: color-mix(in srgb, var(--esi-accent) 12%, transparent);
+}

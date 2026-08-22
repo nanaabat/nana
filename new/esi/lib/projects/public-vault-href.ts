@@ -17,12 +17,12 @@ export function publicVaultDetailsHref(input: {
     return `/u/${encodeURIComponent(handle)}/vaults/${encodeURIComponent(id)}`;
   }
   if (!id) return "/projects";
-  return `/projects/${encodeURIComponent(id)}?tab=chronicle`;
+  return `/projects/${encodeURIComponent(id)}?tab=sheets`;
 }
 
-/** Member desk for the same vault (Settings, People, Fold). */
+/** Member desk for the same vault (Sheets-first, Settings / People / Fold). */
 export function memberVaultDeskHref(vaultId: string): string {
   const id = String(vaultId || "").trim();
   if (!id) return "/projects";
-  return `/projects/${encodeURIComponent(id)}?tab=chronicle`;
+  return `/projects/${encodeURIComponent(id)}?tab=sheets`;
 }

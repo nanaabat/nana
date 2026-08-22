@@ -50,7 +50,7 @@ describe("vault hub chrome", () => {
     expect(normalizeVaultHubTab("reviews")).toBe("office_hours");
     expect(normalizeVaultHubTab("critics")).toBe("crit");
     expect(normalizeVaultHubTab("checks")).toBe("checks");
-    expect(normalizeVaultHubTab(null)).toBe("chronicle");
+    expect(normalizeVaultHubTab(null)).toBe("sheets");
   });
 
   it("shortens vault ids like Desk About", () => {

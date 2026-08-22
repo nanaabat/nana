@@ -24,8 +24,8 @@ describe("public vault details href", () => {
         vaultId: "vault-1",
         visibility: "private",
       })
-    ).toBe("/projects/vault-1?tab=chronicle");
-    expect(memberVaultDeskHref("vault-1")).toBe("/projects/vault-1?tab=chronicle");
+    ).toBe("/projects/vault-1?tab=sheets");
+    expect(memberVaultDeskHref("vault-1")).toBe("/projects/vault-1?tab=sheets");
   });
 
   it("pins public projects to the username vault page", () => {
