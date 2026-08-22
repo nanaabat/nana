@@ -96,6 +96,8 @@ const KEYS = [
   "ESI_II1_MEDIA_S3_REGION",
   "ESI_II1_MEDIA_AWS_ACCESS_KEY_ID",
   "ESI_II1_MEDIA_AWS_SECRET_ACCESS_KEY",
+  "ESI_DESKTOP_RELEASE_BASE_URL",
+  "ESI_DESKTOP_RELEASE_AUTH_TOKEN",
 ];
 
 const DEFAULTS = {
@@ -110,6 +112,8 @@ const DEFAULTS = {
   /** AWS primary (ooo-hosts.ts). GitHub secret name is ESI_MAIN_OOO_CORE_URL. */
   ESI_OOO_CORE_URL: "https://ooo-esi-main.tryesi.com",
   NEXT_PUBLIC_ESI_OOO_CORE_URL: "https://ooo-esi-main.tryesi.com",
+  ESI_DESKTOP_RELEASE_BASE_URL:
+    "https://github.com/nanaabat/nana/releases/download/desktop-main/",
 };
 
 function resolveValue(key) {
@@ -143,6 +147,17 @@ function resolveValue(key) {
       process.env.CRON_SECRET ??
       process.env.ESI_MAIN_CRON_SECRET ??
       process.env.ESI_MAIN_ESI_CRON_SECRET;
+  }
+  if (!val?.trim() && key === "ESI_DESKTOP_RELEASE_AUTH_TOKEN") {
+    val =
+      process.env.ESI_DESKTOP_RELEASE_AUTH_TOKEN ||
+      process.env.ESI_MAIN_ESI_DESKTOP_RELEASE_AUTH_TOKEN;
+  }
+  if (!val?.trim() && key === "ESI_DESKTOP_RELEASE_BASE_URL") {
+    val =
+      process.env.ESI_DESKTOP_RELEASE_BASE_URL ||
+      process.env.ESI_MAIN_ESI_DESKTOP_RELEASE_BASE_URL ||
+      DEFAULTS.ESI_DESKTOP_RELEASE_BASE_URL;
   }
   // Feature-promote public: default owners to OG admin list when unset (can narrow later).
   if (!val?.trim() && key === "ESI_FEATURE_RELEASE_OWNERS") {
