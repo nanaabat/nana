@@ -123,7 +123,7 @@ export function ProjectCard({
 
   return (
     <div className="esi-project-card relative">
-      <Link href={`/projects/${project.id}`} className="block">
+      <Link href={`/projects/${project.id}?tab=chronicle`} className="block">
         <Card className="esi-project-card__inner hover:border-[var(--esi-accent)]/50 transition">
           <div className="flex items-start gap-2">
             <VaultMembershipIcon shared={isShared} className="mt-0.5" />

@@ -21,7 +21,7 @@ export const GOS_VAULT_COPY = {
   glossarySave: "Save = working copy on disk (overwritable)",
   glossarySeal: "Seal = immutable moment on Chronicle (you choose)",
   glossaryBranch: "Branch = parallel line of work (later)",
-  inviteHint: "You can invite teammates anytime, even before the first Seal.",
+  inviteHint: "Invite Contributors anytime (even before the first Seal). Owner Folds to main.",
   advancedEcho: "Echo History (optional)",
   legacyTitle: "Web seed (optional)",
   legacyBody:

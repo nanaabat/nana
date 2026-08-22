@@ -4,6 +4,7 @@ import type { ProjectRole } from "@/lib/db/project-access-types";
 export type { ProjectRole } from "@/lib/db/project-access-types";
 export {
   canChangeVaultSettings,
+  canCritiquePinup,
   canDeleteVault,
   canGosReadVault,
   canGosSealVault,
@@ -12,6 +13,7 @@ export {
   canOpenPr,
   canReadProject,
   canReviewPr,
+  canUseVaultChat,
   partitionVaultMembership,
 } from "@/lib/projects/vault-membership";
 

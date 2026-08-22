@@ -75,18 +75,18 @@ export async function POST(request: Request, context: RouteContext) {
 
   const admin = createSupabaseServiceRoleClient();
   if (admin) {
-    await admin
-      .from("esi_vault_activity")
-      .insert({
+    try {
+      await admin.from("esi_vault_activity").insert({
         project_id: projectId,
         kind: "pinup_opened",
         actor_id: user.id,
         recipient_id: user.id,
         body: `Sheet Claim · ${sheetKey} · ${lane}`,
         pinup_id: null,
-      })
-      .then(() => undefined)
-      .catch(() => undefined);
+      });
+    } catch {
+      /* activity is best-effort */
+    }
   }
 
   return NextResponse.json({

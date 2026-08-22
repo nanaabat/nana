@@ -45,6 +45,8 @@ type ChronicleMachineDisplayProps = {
   refreshing?: boolean;
   /** Banner when a new Seal tip arrived automatically. */
   newSealNotice?: string | null;
+  /** Hide empty-state Open vault CTA (vault details already is the vault). */
+  hideEmptyOpenVault?: boolean;
 };
 
 function ViewportContent({ frame, versionLabel }: { frame: PublicChronicleFrame; versionLabel: string }) {
@@ -117,6 +119,7 @@ export function ChronicleMachineDisplay({
   onRefresh,
   refreshing = false,
   newSealNotice = null,
+  hideEmptyOpenVault = false,
 }: ChronicleMachineDisplayProps) {
   const filmstripRef = useRef<HTMLDivElement>(null);
   const [forkOpen, setForkOpen] = useState(false);
@@ -186,8 +189,8 @@ export function ChronicleMachineDisplay({
           {emptyCopy
             ?? "Waiting for first History sync. In Rhino, OooConnect binds a sheet to this vault."}
         </p>
-        {!demoMode ? (
-          <Link href={`/projects/${projectId}`} className="esi-workspace__cta esi-workspace__cta--primary">
+        {!demoMode && !hideEmptyOpenVault ? (
+          <Link href={`/projects/${projectId}?tab=chronicle`} className="esi-workspace__cta esi-workspace__cta--primary">
             Open vault
           </Link>
         ) : null}
@@ -198,8 +201,8 @@ export function ChronicleMachineDisplay({
   const versionLabel = `v${String(safeIndex + 1).padStart(2, "0")}`;
   const totalLabel = `v${String(count).padStart(2, "0")}`;
   const dialRotation = count > 1 ? (safeIndex / (count - 1)) * 300 - 150 : -150;
-  const momentHref = demoMode ? "#demo-moment" : `/projects/${projectId}#state-${frame.stateId}`;
-  const chronicleHref = demoMode ? "/demo/studio" : `/projects/${projectId}#chronicle`;
+  const momentHref = demoMode ? "#demo-moment" : `/projects/${projectId}?tab=chronicle#state-${frame.stateId}`;
+  const chronicleHref = demoMode ? "/demo/studio" : `/projects/${projectId}?tab=chronicle`;
   const showBranches = branches.length > 1 && onBranchChange;
   const downloadLabel = frame.downloadFilename
     ? `Download ${frame.downloadFilename}`
@@ -328,20 +331,35 @@ export function ChronicleMachineDisplay({
       <div className="esi-tm-machine__body">
         <div className="esi-tm-machine__ring" aria-hidden>
           <svg viewBox="0 0 200 200" className="esi-tm-machine__ring-svg">
-            <circle cx="100" cy="100" r="96" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="1" />
+            <circle
+              cx="100"
+              cy="100"
+              r="96"
+              fill="none"
+              stroke="rgba(var(--esi-tm-ink-r), var(--esi-tm-ink-g), var(--esi-tm-ink-b), 0.12)"
+              strokeWidth="1"
+            />
             <circle
               cx="100"
               cy="100"
               r="88"
               fill="none"
-              stroke="rgba(255,255,255,0.1)"
+              stroke="rgba(var(--esi-tm-ink-r), var(--esi-tm-ink-g), var(--esi-tm-ink-b), 0.22)"
               strokeWidth="1"
               strokeDasharray="2 6"
               className="esi-tm-machine__ring-spin"
             />
             <g style={{ transform: `rotate(${dialRotation}deg)`, transformOrigin: "100px 100px" }}>
-              <line x1="100" y1="100" x2="100" y2="18" stroke="rgba(255,255,255,0.7)" strokeWidth="1.4" strokeLinecap="round" />
-              <circle cx="100" cy="18" r="3" fill="#ffffff" />
+              <line
+                x1="100"
+                y1="100"
+                x2="100"
+                y2="18"
+                stroke="rgba(var(--esi-tm-ink-r), var(--esi-tm-ink-g), var(--esi-tm-ink-b), 0.85)"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+              />
+              <circle cx="100" cy="18" r="3" fill="var(--esi-tm-hub-fill)" className="esi-tm-machine__hub" />
             </g>
           </svg>
         </div>
@@ -560,8 +578,8 @@ export function ChronicleMachineDisplay({
               </button>
             </>
           ) : null}
-          {isFeed ? (
-            <Link href={`/projects/${projectId}`} className="esi-workspace__cta">
+          {isFeed && !hideEmptyOpenVault ? (
+            <Link href={`/projects/${projectId}?tab=chronicle`} className="esi-workspace__cta">
               Open vault
             </Link>
           ) : null}

@@ -55,6 +55,11 @@ export function canDeleteVault(role: ProjectRole): boolean {
   return role === "owner";
 }
 
+/** Vault team chat: every member can read and send (including viewer). */
+export function canUseVaultChat(role: ProjectRole): boolean {
+  return role !== "none";
+}
+
 /** Logged-in non-member (including after revoke) is 403, not a leaked 404. */
 export function memberProjectHttpStatus(role: ProjectRole): 200 | 403 {
   return canReadProject(role) ? 200 : 403;
