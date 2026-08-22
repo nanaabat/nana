@@ -27,6 +27,7 @@ import {
 } from "@/lib/media/ii1-process-media";
 import { uploadIi1ProcessMedia } from "@/lib/media/ii1-s3-upload-client";
 import { processStampsToIi1 } from "@/lib/morpho/moment-to-ii1";
+import { publicVaultDetailsHref } from "@/lib/projects/public-vault-href";
 import {
   II1_ASPECT_RATIO,
   II1_BRAND,
@@ -1078,10 +1079,21 @@ export function Ii1PostCard({
       {post.projectId && !post.id.startsWith("ii1-demo-") ? (
         <div className="ii1-post__chronicle-row">
           <Link
-            href={`/projects/${encodeURIComponent(post.projectId)}?tab=chronicle`}
+            href={publicVaultDetailsHref({
+              handle,
+              vaultId: post.projectId,
+              visibility: "public",
+            })}
             className="ii1-post__chronicle-btn"
             onClick={(e) =>
-              onHardNavClick(`/projects/${encodeURIComponent(post.projectId!)}?tab=chronicle`, e)
+              onHardNavClick(
+                publicVaultDetailsHref({
+                  handle,
+                  vaultId: post.projectId!,
+                  visibility: "public",
+                }),
+                e
+              )
             }
           >
             Chronicle

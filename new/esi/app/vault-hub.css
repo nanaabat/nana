@@ -965,3 +965,140 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
   padding-top: 0.55rem;
   border-top: 1px solid var(--esi-border-subtle);
 }
+
+/* Public vault page (/u/{handle}/vaults/{id}): same machine, lighter chrome */
+.esi-public-vault-page {
+  min-height: 100vh;
+  background: var(--esi-bg);
+  color: var(--esi-text);
+}
+
+.esi-public-vault-page__wrap {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1.25rem 1.15rem 2.5rem;
+}
+
+.esi-public-vault {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.esi-public-vault__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.esi-public-vault__crumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.45rem;
+  min-width: 0;
+}
+
+.esi-public-vault__owner,
+.esi-public-vault__name {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--esi-accent);
+  text-decoration: none;
+}
+
+.esi-public-vault__owner:hover {
+  text-decoration: underline;
+}
+
+.esi-public-vault__slash {
+  color: var(--esi-text-muted);
+  font-size: 1.15rem;
+}
+
+.esi-public-vault__vis {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--esi-border-subtle);
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--esi-text-muted);
+  text-transform: capitalize;
+}
+
+.esi-public-vault__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.esi-public-vault__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.35rem 0.75rem;
+  border-radius: 0.45rem;
+  border: 1px solid var(--esi-border-subtle);
+  background: transparent;
+  color: var(--esi-text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.esi-public-vault__btn--primary {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+  border-color: transparent;
+}
+
+.esi-public-vault__desc,
+.esi-public-vault__lede {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--esi-text-muted);
+  max-width: 42rem;
+}
+
+.esi-public-vault__machine {
+  margin-top: 0.35rem;
+  border: 1px solid var(--esi-border-subtle);
+  border-radius: 0.65rem;
+  overflow: hidden;
+  background: var(--esi-surface);
+}
+
+.esi-public-vault__machine .esi-tm-machine {
+  border: 0;
+  border-radius: 0;
+}
+
+.esi-public-vault__machine .esi-tm-machine__ring,
+.esi-public-vault__machine .esi-tm-machine__hub {
+  filter: none;
+}
+
+.esi-public-vault__foot {
+  margin: 0.5rem 0 0;
+  font-size: 0.8rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-public-vault__foot a {
+  color: var(--esi-accent);
+  text-decoration: none;
+}
+
+.esi-public-vault__foot a:hover {
+  text-decoration: underline;
+}
+
+.esi-public-vault__muted {
+  color: var(--esi-text-muted);
+}
