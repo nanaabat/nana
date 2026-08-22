@@ -68,7 +68,7 @@ export function ChronicleVaultList({ projects: projectsProp, maxItems = 24 }: Ch
           {vaults.map((v) => (
             <li key={v.id} className="esi-ooo-history__row">
               <div className="esi-ooo-history__info">
-                <Link href={`/projects/${v.id}`} className="esi-ooo-history__title">
+                <Link href={`/projects/${v.id}?tab=chronicle`} className="esi-ooo-history__title">
                   {v.title || VAULT_SHEET_COPY.untitledVault}
                 </Link>
                 <p className="esi-ooo-history__meta">
@@ -78,8 +78,14 @@ export function ChronicleVaultList({ projects: projectsProp, maxItems = 24 }: Ch
               </div>
               <div className="esi-ooo-history__actions">
                 <Link
-                  href={`/studio?vault=${encodeURIComponent(v.id)}`}
+                  href={`/projects/${v.id}?tab=chronicle`}
                   className="esi-ooo-history__action esi-ooo-history__action--primary"
+                >
+                  Vault details
+                </Link>
+                <Link
+                  href={`/studio?vault=${encodeURIComponent(v.id)}`}
+                  className="esi-ooo-history__action"
                 >
                   Open Time Machine
                 </Link>

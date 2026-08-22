@@ -154,7 +154,12 @@ export function VaultHub({
     const nextTab = normalizeVaultHubTab(q.get("tab"));
     const pinup = String(q.get("pinup") || q.get("review") || "").trim();
     const line = normalizeLineQuery(q.get("line"));
-    const wantChronicle = q.get("chronicle") === "1" || q.get("from") === "desktop";
+    const hash = window.location.hash.replace(/^#/, "");
+    const wantChronicle =
+      q.get("chronicle") === "1" ||
+      q.get("from") === "desktop" ||
+      hash === "chronicle" ||
+      hash.startsWith("state-");
     setPinupFromUrl(pinup || null);
     setFocusVaultLine(line === "vault");
     if (pinup || line === "thread") setTab("office_hours");

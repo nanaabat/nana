@@ -45,11 +45,11 @@ export default function ProjectPage() {
     }
   }, [id]);
 
+  const [showAdvancedSetup, setShowAdvancedSetup] = useState(false);
+
   useEffect(() => {
     setOrigin(typeof window !== "undefined" ? window.location.origin : "");
   }, []);
-
-  const [showAdvancedSetup, setShowAdvancedSetup] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -65,8 +65,22 @@ export default function ProjectPage() {
       params.delete("forked");
       params.delete("tip");
     }
+    // Vault details lands on Chronicle Time Machine unless another surface is explicit.
+    const hasOtherSurface =
+      Boolean(params.get("pinup")) ||
+      Boolean(params.get("review")) ||
+      Boolean(params.get("line")) ||
+      params.get("setup") === "1" ||
+      window.location.hash === "#connect";
+    if (!params.get("tab") && !hasOtherSurface) {
+      params.set("tab", "chronicle");
+    }
     const q = params.toString();
-    window.history.replaceState({}, "", `${window.location.pathname}${q ? `?${q}` : ""}`);
+    window.history.replaceState(
+      {},
+      "",
+      `${window.location.pathname}${q ? `?${q}` : ""}${window.location.hash || ""}`
+    );
     setShowAdvancedSetup(params.get("setup") === "1" || window.location.hash === "#connect");
   }, []);
 

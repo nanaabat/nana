@@ -72,6 +72,15 @@ export type GosZipRecord = {
   accepted_at: string;
 };
 
+/** Optional collab stamp carried on sealed moments (see lib/gos/collab-seal). */
+export type GosManifestCollab = {
+  schema: "gos_collab_v1";
+  actor_role_at_seal: string;
+  seal_kind: string;
+  tool: string | null;
+  pinup_id: string | null;
+};
+
 export type GosSheetManifest = {
   schema: "gos_sheet_manifest_v1";
   sheet_key: string;
@@ -85,6 +94,7 @@ export type GosSheetManifest = {
   chunks: GosChunkRef[];
   /** Present when this moment is an accepted Zip result (Mode B). */
   zip?: GosZipRecord | null;
+  collab?: GosManifestCollab | null;
 };
 
 /** Mode A: host geometry pieces (same pool). Universal contract; adapters per CAD. */
@@ -99,6 +109,7 @@ export type GosHostDeltaManifest = {
   pieces: GosChunkRef[];
   /** Host-private payload (entity ids, spatial refs). Opaque to GOS core. */
   host_payload?: Record<string, unknown> | null;
+  collab?: GosManifestCollab | null;
 };
 
 export type GosManifest = GosSheetManifest | GosHostDeltaManifest;
