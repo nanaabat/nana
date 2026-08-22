@@ -7,8 +7,8 @@ import type { ProjectRole } from "@/lib/db/project-access-types";
 import { ESI_DESK_DOWNLOAD_HREF } from "@/lib/nav/site-nav";
 
 export const VAULT_HUB_TABS = [
-  "chronicle",
   "sheets",
+  "chronicle",
   "office_hours",
   "checks",
   "crit",
@@ -18,6 +18,9 @@ export const VAULT_HUB_TABS = [
 ] as const;
 
 export type VaultHubTab = (typeof VAULT_HUB_TABS)[number];
+
+/** Default hub tab: Sheets (Desk source of truth). Chronicle is explicit travel. */
+export const VAULT_HUB_DEFAULT_TAB: VaultHubTab = "sheets";
 
 /** Map leftover GitHub / older hub keys onto CAD tabs. */
 export function normalizeVaultHubTab(raw: string | null | undefined): VaultHubTab {
@@ -35,7 +38,7 @@ export function normalizeVaultHubTab(raw: string | null | undefined): VaultHubTa
     return "chronicle";
   }
   if ((VAULT_HUB_TABS as readonly string[]).includes(t)) return t as VaultHubTab;
-  return "chronicle";
+  return VAULT_HUB_DEFAULT_TAB;
 }
 
 export function vaultHubTabLabel(tab: VaultHubTab): string {
