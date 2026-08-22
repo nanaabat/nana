@@ -13,6 +13,7 @@ import {
   type Ii1ProcessStamp,
 } from "@/lib/morpho/post-formats";
 import { II1_PORTFOLIO_PAGES } from "@/lib/morpho/ii1-profiles";
+import { momentHasVisualContent } from "@/lib/morpho/moment-has-visual";
 import { publicVaultDetailsHref } from "@/lib/projects/public-vault-href";
 import type { ProcessStampRecord } from "@/types/profile";
 
@@ -146,8 +147,14 @@ export function processStampsToIi1(
 
 /** Map a portfolio / explore moment into an II.I post card model. */
 export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
-  const caption = (moment.caption || moment.projectTitle || "").trim();
-  if (!moment.mediaUrl && !(moment.projectId && moment.projectTitle) && !caption) {
+  // Black caption-only / vault-placeholder tiles are not posts.
+  if (
+    !momentHasVisualContent({
+      mediaUrl: moment.mediaUrl,
+      mediaSlides: moment.mediaSlides,
+      processStamps: moment.processStamps,
+    })
+  ) {
     return null;
   }
 
