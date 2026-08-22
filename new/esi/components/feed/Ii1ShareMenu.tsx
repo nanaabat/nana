@@ -2,52 +2,43 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  buildOutgoingShareText,
   buildPostPermalink,
   buildShareTargets,
   resolveInstagramStoryPlan,
   type ShareChannel,
 } from "@/lib/social/share-links";
+import { requireEngagementSignedIn } from "@/lib/social/ii1-engagement-rail";
 
 type Props = {
   handle: string;
   postId: string;
   caption?: string;
-  /** Optional media URL for Web Share Level 2 (Stories / TikTok / Instagram handoff). */
+  /** Optional media URL for Web Share Level 2 (Stories handoff when the OS allows). */
   mediaUrl?: string;
   open: boolean;
   onClose: () => void;
+  /** Secondary verb (IG: repost lives off the primary rail). */
+  canRepost?: boolean;
+  reposted?: boolean;
+  onRepost?: (on: boolean) => void;
+  viewerSignedIn?: boolean;
+  loginNext?: string | null;
 };
 
-async function tryFetchShareFile(
-  mediaUrl: string,
-  allowVideo: boolean,
-): Promise<File | null> {
+async function tryFetchShareFile(mediaUrl: string): Promise<File | null> {
   try {
     if (mediaUrl.startsWith("data:")) {
       const res = await fetch(mediaUrl);
       const blob = await res.blob();
-      const isVideo = blob.type.startsWith("video/");
-      if (isVideo && !allowVideo) return null;
-      if (!isVideo && !blob.type.startsWith("image/")) return null;
-      const ext = isVideo
-        ? "mp4"
-        : blob.type.includes("png")
-          ? "png"
-          : blob.type.includes("webp")
-            ? "webp"
-            : "jpg";
-      return new File([blob], `ii1-post.${ext}`, { type: blob.type || (isVideo ? "video/mp4" : "image/jpeg") });
+      const ext = blob.type.includes("png") ? "png" : blob.type.includes("webp") ? "webp" : "jpg";
+      return new File([blob], `esi-post.${ext}`, { type: blob.type || "image/jpeg" });
     }
     if (mediaUrl.startsWith("http://") || mediaUrl.startsWith("https://") || mediaUrl.startsWith("/")) {
       const res = await fetch(mediaUrl);
       if (!res.ok) return null;
       const blob = await res.blob();
-      const isVideo = blob.type.startsWith("video/");
-      if (isVideo && !allowVideo) return null;
-      if (!isVideo && !blob.type.startsWith("image/")) return null;
-      const ext = isVideo ? "mp4" : "jpg";
-      return new File([blob], `ii1-post.${ext}`, { type: blob.type || (isVideo ? "video/mp4" : "image/jpeg") });
+      if (!blob.type.startsWith("image/")) return null;
+      return new File([blob], "esi-post.jpg", { type: blob.type || "image/jpeg" });
     }
   } catch {
     return null;
@@ -55,7 +46,19 @@ async function tryFetchShareFile(
   return null;
 }
 
-export function Ii1ShareMenu({ handle, postId, caption, mediaUrl, open, onClose }: Props) {
+export function Ii1ShareMenu({
+  handle,
+  postId,
+  caption,
+  mediaUrl,
+  open,
+  onClose,
+  canRepost = false,
+  reposted = false,
+  onRepost,
+  viewerSignedIn = false,
+  loginNext = null,
+}: Props) {
   const panelRef = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
   const [storyHint, setStoryHint] = useState<string | null>(null);
@@ -79,45 +82,10 @@ export function Ii1ShareMenu({ handle, postId, caption, mediaUrl, open, onClose 
   if (!open || typeof window === "undefined") return null;
 
   const permalink = buildPostPermalink(window.location.origin, handle, postId);
-  const pasteText = buildOutgoingShareText({ permalink, handle, caption });
   const targets = buildShareTargets(permalink, caption);
 
-  async function copyText(value: string) {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  function flashHint(message: string) {
-    setStoryHint(message);
-    window.setTimeout(() => {
-      setCopied(false);
-      setStoryHint(null);
-    }, 3200);
-  }
-
-  async function shareFileIfPossible(file: File, text: string): Promise<boolean> {
-    const canShareFiles =
-      typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
-    if (!canShareFiles || typeof navigator.share !== "function") return false;
-    try {
-      await navigator.share({
-        files: [file],
-        title: handle ? `@${handle.replace(/^@+/, "")} on II.I` : "II.I",
-        text,
-      });
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
   async function runInstagramStory() {
-    const file = mediaUrl ? await tryFetchShareFile(mediaUrl, false) : null;
+    const file = mediaUrl ? await tryFetchShareFile(mediaUrl) : null;
     const canShareFiles =
       typeof navigator.canShare === "function" &&
       !!file &&
@@ -129,46 +97,38 @@ export function Ii1ShareMenu({ handle, postId, caption, mediaUrl, open, onClose 
       hasMediaFile: !!file,
     });
 
-    await copyText(permalink);
+    try {
+      await navigator.clipboard.writeText(permalink);
+      setCopied(true);
+    } catch {
+      // clipboard may be blocked; continue
+    }
 
-    if (plan.strategy === "web_share_file" && file) {
-      const shared = await shareFileIfPossible(file, pasteText);
-      if (shared) {
-        flashHint("Share sheet opened. Pick Stories if your device offers it. Link is copied for a sticker.");
+    if (plan.strategy === "web_share_file" && file && typeof navigator.share === "function") {
+      try {
+        await navigator.share({
+          files: [file],
+          title: "ESI II.I",
+          text: caption?.slice(0, 120) || permalink,
+          url: permalink,
+        });
+        setStoryHint("Share sheet opened. Pick Stories if your device offers it.");
+        window.setTimeout(() => {
+          setCopied(false);
+          setStoryHint(null);
+        }, 2800);
         return;
+      } catch {
+        // fall through to open
       }
     }
 
     window.open(plan.openHref, "_blank", "noopener,noreferrer");
-    flashHint("Link copied. Add it as a Story sticker or paste it in your bio. Captions are not tappable.");
-  }
-
-  async function runPasteMedia(channel: "tiktok" | "instagram") {
-    const allowVideo = channel === "tiktok" || channel === "instagram";
-    const file = mediaUrl ? await tryFetchShareFile(mediaUrl, allowVideo) : null;
-    const copiedOk = await copyText(pasteText);
-    const where = channel === "tiktok" ? "TikTok" : "Instagram";
-
-    if (file) {
-      const shared = await shareFileIfPossible(file, pasteText);
-      if (shared) {
-        flashHint(
-          `${where} captions are not tappable. Photo or video handed off. Link is copied for your bio or Story.`,
-        );
-        return;
-      }
-    }
-
-    window.open(
-      channel === "tiktok" ? "https://www.tiktok.com/" : "https://www.instagram.com/",
-      "_blank",
-      "noopener,noreferrer",
-    );
-    flashHint(
-      copiedOk
-        ? `Caption and link copied. ${where} does not open links in captions. Paste the link in your bio or Story.`
-        : `Copy the II.I link, then paste it in your ${where} bio or Story.`,
-    );
+    setStoryHint("Link copied. Paste it in Stories so people open this process on II.I.");
+    window.setTimeout(() => {
+      setCopied(false);
+      setStoryHint(null);
+    }, 2800);
   }
 
   async function run(channel: ShareChannel) {
@@ -177,19 +137,20 @@ export function Ii1ShareMenu({ handle, postId, caption, mediaUrl, open, onClose 
       return;
     }
     if (channel === "copy") {
-      const ok = await copyText(permalink);
-      flashHint(
-        ok
-          ? "Link copied. X, WhatsApp, and Messages show a photo card from this URL."
-          : "Could not copy. Long-press the address or try Copy link again.",
-      );
+      try {
+        await navigator.clipboard.writeText(permalink);
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 2200);
+      } catch {
+        // ignore
+      }
       return;
     }
     if (channel === "native" && typeof navigator.share === "function") {
       try {
         await navigator.share({
-          title: handle ? `@${handle.replace(/^@+/, "")} on II.I` : "II.I",
-          text: (caption ?? "").trim().slice(0, 180) || undefined,
+          title: "ESI II.I",
+          text: caption?.slice(0, 120) || undefined,
           url: permalink,
         });
         onClose();
@@ -199,7 +160,23 @@ export function Ii1ShareMenu({ handle, postId, caption, mediaUrl, open, onClose 
       return;
     }
     if (channel === "tiktok" || channel === "instagram") {
-      await runPasteMedia(channel);
+      const pasteWhere = channel === "tiktok" ? "TikTok" : "Instagram";
+      try {
+        await navigator.clipboard.writeText(permalink);
+        setCopied(true);
+        setStoryHint(`Link copied. Paste it in ${pasteWhere} so people open this process on II.I.`);
+      } catch {
+        setStoryHint(`Copy the link, then paste it in ${pasteWhere}.`);
+      }
+      window.open(
+        channel === "tiktok" ? "https://www.tiktok.com/" : "https://www.instagram.com/",
+        "_blank",
+        "noopener,noreferrer",
+      );
+      window.setTimeout(() => {
+        setCopied(false);
+        setStoryHint(null);
+      }, 2800);
       return;
     }
     const target = targets.find((t) => t.channel === channel);
@@ -219,22 +196,38 @@ export function Ii1ShareMenu({ handle, postId, caption, mediaUrl, open, onClose 
           </button>
         </header>
         <ul className="ii1-share__list">
+          {canRepost && onRepost ? (
+            <li>
+              <button
+                type="button"
+                className={`ii1-share__item${reposted ? " is-on" : ""}`}
+                onClick={() => {
+                  if (!requireEngagementSignedIn(viewerSignedIn, loginNext)) return;
+                  onRepost(!reposted);
+                  onClose();
+                }}
+              >
+                {reposted ? "Undo repost" : "Repost to your feed"}
+              </button>
+            </li>
+          ) : null}
           {targets.map((t) => (
             <li key={t.channel}>
               <button type="button" className="ii1-share__item" onClick={() => void run(t.channel)}>
-                <span className="ii1-share__item-label">{t.label}</span>
-                {t.hint ? <span className="ii1-share__item-hint">{t.hint}</span> : null}
+                {t.label}
               </button>
             </li>
           ))}
         </ul>
         {copied || storyHint ? (
-          <p className="ii1-share__status">{storyHint ?? "Link copied"}</p>
+          <p className="ii1-share__status">
+            {storyHint ?? "Link copied"}
+          </p>
         ) : null}
         <p className="ii1-share__fineprint">
-          X, WhatsApp, Messages, Facebook, and LinkedIn show a photo from this II.I link. Instagram and
-          TikTok captions are not tappable, so we copy the link for your Story or bio and try to share
-          the photo or video on a phone.
+          Share one post. The link opens this process on II.I, so people can scrub every moment.
+          Stories, Reels, TikTok, Facebook, Messages, and WhatsApp status cannot be published
+          directly from the web. We copy the link for you to paste.
         </p>
       </div>
     </div>
