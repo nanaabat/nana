@@ -7,9 +7,11 @@ import type { Ii1Post } from "@/lib/morpho/post-formats";
 export function Ii1MomentOpen({
   post,
   viewerSignedIn,
+  viewerHandle = null,
 }: {
   post: Ii1Post;
   viewerSignedIn: boolean;
+  viewerHandle?: string | null;
 }) {
   const router = useRouter();
   const handle = post.author?.handle;
@@ -19,7 +21,12 @@ export function Ii1MomentOpen({
       open
       seedPost={post}
       viewerSignedIn={viewerSignedIn}
+      viewerHandle={viewerHandle}
       onClose={() => {
+        if (post.id.startsWith("ii1-demo-")) {
+          router.push("/explore");
+          return;
+        }
         router.push(handle ? `/u/${encodeURIComponent(handle)}` : "/explore");
       }}
     />

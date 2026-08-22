@@ -3,38 +3,35 @@ import { notFound } from "next/navigation";
 import { Ii1MomentOpen } from "@/app/m/[id]/Ii1MomentOpen";
 import { Ii1DesktopShell } from "@/components/feed/Ii1DesktopShell";
 import { getCurrentUser } from "@/lib/auth/session";
-import { loadMomentsByIds } from "@/lib/db/profiles";
-import { resolveMomentMediaRef } from "@/lib/media/moment-media-ref";
-import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
-import { getSiteMetadataBase } from "@/lib/seo/site-metadata";
+import { loadMomentsByIds, getProfileByUserId } from "@/lib/db/profiles";
+import { getIi1DemoPost, momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
+import { loadPublicMomentOgPreview } from "@/lib/social/ii1-post-og";
 import "@/app/ii1-feed.css";
 
 type PageProps = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params;
-  const [moment] = await loadMomentsByIds([id]);
-  if (!moment || moment.visibility !== "public") {
-    return { title: "II.I" };
+  const preview = await loadPublicMomentOgPreview(id).catch(() => null);
+  if (!preview) {
+    return { title: "II.I", robots: { index: false, follow: false } };
   }
-  const title = (moment.caption || "Process").slice(0, 70);
-  const handle = moment.author?.handle;
-  const raw = resolveMomentMediaRef(moment.mediaUrl);
-  const base = getSiteMetadataBase();
-  const image =
-    raw && raw.startsWith("http")
-      ? raw
-      : raw
-        ? new URL(raw, base).toString()
-        : undefined;
+  const path = `/m/${encodeURIComponent(id)}`;
   return {
-    title: handle ? `@${handle} · ${title}` : title,
-    description: "Open this process on II.I. Scrub every moment behind the post.",
+    title: preview.ogTitle,
+    description: preview.ogDescription,
+    alternates: { canonical: path },
     openGraph: {
-      title,
-      description: "A process on II.I",
-      url: `/m/${encodeURIComponent(id)}`,
-      images: image ? [{ url: image }] : undefined,
+      type: "article",
+      siteName: "II.I",
+      title: preview.ogTitle,
+      description: preview.ogDescription,
+      url: path,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: preview.ogTitle,
+      description: preview.ogDescription,
     },
   };
 }
@@ -42,17 +39,21 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function MomentSharePage({ params }: PageProps) {
   const { id } = await params;
   const user = await getCurrentUser();
-  const [moment] = await loadMomentsByIds([id]);
-  if (!moment) notFound();
-  const owner = Boolean(user?.id && moment.userId && user.id === moment.userId);
-  if (moment.visibility !== "public" && !owner) notFound();
-
-  const [post] = momentsToIi1Posts([moment]);
+  const viewerHandle = user?.id
+    ? ((await getProfileByUserId(user.id).catch(() => null))?.handle ?? null)
+    : null;
+  const demo = getIi1DemoPost(id);
+  const [moment] = demo ? [null] : await loadMomentsByIds([id]);
+  const post = demo ?? momentsToIi1Posts(moment ? [moment] : [])[0];
   if (!post) notFound();
+  if (!demo) {
+    const owner = Boolean(user?.id && moment?.userId && user.id === moment.userId);
+    if (moment && moment.visibility !== "public" && !owner) notFound();
+  }
 
   return (
     <Ii1DesktopShell>
-      <Ii1MomentOpen post={post} viewerSignedIn={Boolean(user)} />
+      <Ii1MomentOpen post={post} viewerSignedIn={Boolean(user)} viewerHandle={viewerHandle} />
     </Ii1DesktopShell>
   );
 }

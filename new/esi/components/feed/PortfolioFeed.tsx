@@ -9,6 +9,7 @@ import {
 } from "@/lib/social/relationship-feed";
 import type { PortfolioFeedMoment } from "@/lib/portfolio/explore-feed";
 import type { ViewerAuthorRelation } from "@/lib/social/relationship-types";
+import { requireIi1Account } from "@/lib/ii1/welcome-href";
 
 type PortfolioFeedProps = {
   moments: PortfolioFeedMoment[];
@@ -307,7 +308,10 @@ export function PortfolioFeed({
 
   const posts = momentsToIi1Posts(withAuthor, {
     prependDemo: prependDemo,
-    includeDemoWhenEmpty: false,
+    includeDemoWhenEmpty:
+      process.env.NODE_ENV === "development" &&
+      feedContext === "explore" &&
+      feedScope === "all",
   }).map((post) => {
     const source = withAuthor.find((m) => m.id === post.id);
     const relation = (source?.viewerRelation ?? post.viewerRelation ?? "none") as ViewerAuthorRelation;
@@ -332,6 +336,8 @@ export function PortfolioFeed({
 
   async function toggleEngagement(kind: "like" | "save", targetId: string, on: boolean) {
     const realId = targetId.startsWith("repost:") ? targetId.split(":").slice(2).join(":") : targetId;
+    const guestNext = `/m/${realId}`;
+    if (!requireIi1Account(viewerSignedIn, guestNext)) return;
     if (kind === "like") {
       setLikedIds((prev) => {
         const n = new Set(prev);
@@ -361,6 +367,8 @@ export function PortfolioFeed({
 
   async function toggleRepost(targetId: string, on: boolean) {
     const realId = targetId.startsWith("repost:") ? targetId.split(":").slice(2).join(":") : targetId;
+    const guestNext = `/m/${realId}`;
+    if (!requireIi1Account(viewerSignedIn, guestNext)) return;
     setRepostedIds((prev) => {
       const n = new Set(prev);
       if (on) n.add(realId);

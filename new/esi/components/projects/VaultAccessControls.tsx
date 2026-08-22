@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Visibility, ProjectWithMeta } from "@/types/project";
 import { ForkIcon } from "@/components/icons/ForkZipIcons";
 import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
+import { II1_FORK_LABEL } from "@/lib/ii1/fork-copy";
 import {
   fetchDecodedPinnedProjectIds,
   softDefaultPinIds,
@@ -178,7 +179,7 @@ export function VaultAccessControls({ project, onUpdated }: VaultAccessControlsP
           onClick={() => setForkOpen(true)}
         >
           <ForkIcon size={14} />
-          <span>Fork vault</span>
+          <span>{II1_FORK_LABEL}</span>
         </button>
       </div>
       {message ? <p className="esi-vault-access__msg">{message}</p> : null}

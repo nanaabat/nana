@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
   II1_PROCESS_MAX_STEPS,
   II1_PROCESS_MAX_TYPES,
@@ -105,6 +105,7 @@ export function Ii1ProcessMatrix({
   onFillEmptyCell,
 }: Ii1ProcessMatrixProps) {
   const xStackRef = useRef<HTMLDivElement | null>(null);
+  const [showScrubHint, setShowScrubHint] = useState(false);
   const typeCount = Math.max(1, laneCount ?? processTypeCount(stamps));
   const filledOnType = filledStepIndicesOnType(stamps, typeIndex);
   const matrixLook = look === "matrix";
@@ -113,6 +114,26 @@ export function Ii1ProcessMatrix({
   const showXBar = stamps.length > 0;
   const canPlay = laneStrips || matrixLook ? stamps.length > 1 : filledOnType.length > 1;
   const useDots = !matrixLook && stamps.length > 12;
+  const teachScrub = variant === "card" && canPlay;
+
+  useEffect(() => {
+    if (!teachScrub || typeof window === "undefined") return;
+    try {
+      if (localStorage.getItem("ii1-scrub-hint-seen") === "1") return;
+    } catch {
+      return;
+    }
+    setShowScrubHint(true);
+  }, [teachScrub]);
+
+  function dismissScrubHint() {
+    setShowScrubHint(false);
+    try {
+      localStorage.setItem("ii1-scrub-hint-seen", "1");
+    } catch {
+      /* ignore */
+    }
+  }
 
   useEffect(() => {
     const stack = xStackRef.current;
@@ -218,6 +239,14 @@ export function Ii1ProcessMatrix({
 
       {showXBar ? (
         <div className="ii1-process__xbar">
+          {showScrubHint ? (
+            <p className="ii1-process__scrub-hint" role="status">
+              Scrub the filmstrip, or Play through the process.{" "}
+              <button type="button" className="ii1-process__scrub-hint-dismiss" onClick={dismissScrubHint}>
+                Got it
+              </button>
+            </p>
+          ) : null}
           <p className="ii1-process__meta" aria-live="polite">
             <span>
               {stepIndex + 1}
@@ -234,7 +263,10 @@ export function Ii1ProcessMatrix({
                 aria-pressed={playing}
                 aria-label={playing ? "Pause" : "Play"}
                 title={playing ? "Pause" : "Play"}
-                onClick={onTogglePlay}
+                onClick={() => {
+                  dismissScrubHint();
+                  onTogglePlay();
+                }}
               >
                 <span aria-hidden>{playing ? "❚❚" : "▶"}</span>
               </button>

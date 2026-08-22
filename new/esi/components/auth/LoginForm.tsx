@@ -88,11 +88,19 @@ export function LoginForm({
   variant = "login",
   returning = false,
   authNext,
+  surface = "default",
+  onBeforeAuth,
+  onNeedSignup,
+  onNeedSignin,
 }: {
   variant?: "login" | "signup";
   returning?: boolean;
   /** Post-auth path stored via /api/auth/set-next before OAuth/magic link. */
   authNext?: string;
+  surface?: "default" | "ii1";
+  onBeforeAuth?: () => Promise<void>;
+  onNeedSignup?: () => void;
+  onNeedSignin?: () => void;
 }) {
   const searchParams = useSearchParams();
   const errorParam = searchParams.get("error");
@@ -177,6 +185,13 @@ export function LoginForm({
 
     setIsLoadingMagicLink(true);
     setError(null);
+    try {
+      if (onBeforeAuth) await onBeforeAuth();
+    } catch (err) {
+      setIsLoadingMagicLink(false);
+      setError(err instanceof Error ? err.message : "Could not continue.");
+      return;
+    }
     const intent = isSignup ? "signup" : "login";
     await persistAuthIntent(intent);
     if (isSignup) await persistTermsAccepted();
@@ -195,6 +210,7 @@ export function LoginForm({
       if (err) {
         if (!isSignup && isNoAccountError(err.message)) {
           setError("No account found for that email. Sign up first, then sign in.");
+          onNeedSignup?.();
           return;
         }
         setError(err.message);
@@ -216,6 +232,13 @@ export function LoginForm({
 
     setIsLoadingGoogle(true);
     setError(null);
+    try {
+      if (onBeforeAuth) await onBeforeAuth();
+    } catch (err) {
+      setIsLoadingGoogle(false);
+      setError(err instanceof Error ? err.message : "Could not continue.");
+      return;
+    }
     const intent = isSignup ? "signup" : "login";
     await persistAuthIntent(intent);
     if (isSignup) await persistTermsAccepted();
@@ -266,14 +289,18 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
         <p className="esi-auth__hint esi-auth__hint--sm">
           Get these from your Supabase project dashboard → Settings → API.
         </p>
-        <Link href="/workspace" className="esi-auth__demo-cta">
-          <Button variant="primary" className="esi-auth__submit w-full">
-            Continue as demo
-          </Button>
-        </Link>
-        <p className="esi-auth__hint esi-auth__hint--center">
-          Skip setup and test the workspace (no real auth)
-        </p>
+        {surface === "ii1" ? null : (
+          <>
+            <Link href="/workspace" className="esi-auth__demo-cta">
+              <Button variant="primary" className="esi-auth__submit w-full">
+                Continue as demo
+              </Button>
+            </Link>
+            <p className="esi-auth__hint esi-auth__hint--center">
+              Skip setup and test the workspace (no real auth)
+            </p>
+          </>
+        )}
       </div>
     );
   }
@@ -306,11 +333,19 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
         <div className="esi-auth__error-block">
           <p className="esi-auth__error">{error}</p>
           {errorParam === "no_account" || /sign up first/i.test(error) ? (
-            <Link href="/signup" className="block pt-1">
-              <Button variant="primary" className="w-full">
-                Sign up free
-              </Button>
-            </Link>
+            onNeedSignup ? (
+              <div className="pt-1">
+                <Button type="button" variant="primary" className="w-full" onClick={onNeedSignup}>
+                  Sign up
+                </Button>
+              </div>
+            ) : (
+              <Link href={surface === "ii1" ? "/welcome?tab=signup" : "/signup"} className="block pt-1">
+                <Button variant="primary" className="w-full">
+                  Sign up
+                </Button>
+              </Link>
+            )
           ) : /Accept the Terms/i.test(error) ? null : (
             <>
               <p className="esi-auth__hint esi-auth__hint--sm">
@@ -318,11 +353,13 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
                 <code className="esi-auth__code">{callbackUrl ?? "…/auth/callback"}</code> to Redirect
                 URLs for this host.
               </p>
-              <Link href="/workspace" className="block pt-1">
-                <Button variant="secondary" className="w-full">
-                  Continue as demo
-                </Button>
-              </Link>
+              {surface === "ii1" ? null : (
+                <Link href="/workspace" className="block pt-1">
+                  <Button variant="secondary" className="w-full">
+                    Continue as demo
+                  </Button>
+                </Link>
+              )}
             </>
           )}
         </div>
@@ -392,26 +429,62 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
 
       <p className="esi-auth__signup-note">
         {isSignup ? (
-          <>
-            After you sign up, you&apos;ll pick Free or Pro, then land in your dashboard. Want Pro
-            details first? <Link href="/pricing">See pricing</Link> or{" "}
-            <Link href={buildBetaProgramPath()}>join the beta program</Link>.
-          </>
+          surface === "ii1" ? null : (
+            <>
+              After you sign up, you&apos;ll pick Free or Pro, then land in your dashboard. Want Pro
+              details first? <Link href="/pricing">See pricing</Link> or{" "}
+              <Link href={buildBetaProgramPath()}>join the beta program</Link>.
+            </>
+          )
         ) : returning ? (
-          "Same Google or email as when you signed up. Your vaults and profile are waiting."
+          surface === "ii1" ? null : "Same Google or email as when you signed up."
+        ) : surface === "ii1" ? (
+          <>
+            New here?{" "}
+            {onNeedSignup ? (
+              <button type="button" className="esi-auth__text-link" onClick={onNeedSignup}>
+                Sign up
+              </button>
+            ) : (
+              <Link href="/welcome?tab=signup">Sign up</Link>
+            )}
+          </>
         ) : (
           <>
             Sign-in is for existing accounts only. New here?{" "}
-            <Link href="/signup">Sign up free</Link>.
+            {onNeedSignup ? (
+              <button type="button" className="esi-auth__text-link" onClick={onNeedSignup}>
+                Sign up
+              </button>
+            ) : (
+              <Link href="/signup">Sign up</Link>
+            )}
+            .
           </>
         )}{" "}
         {isSignup ? (
           <>
-            Already have an account? <Link href="/login">Sign in</Link>.
+            Already have an account?{" "}
+            {onNeedSignin ? (
+              <button type="button" className="esi-auth__text-link" onClick={onNeedSignin}>
+                Sign in
+              </button>
+            ) : (
+              <Link href={surface === "ii1" ? "/welcome?tab=signin" : "/login"}>Sign in</Link>
+            )}
+            .
           </>
         ) : returning ? (
           <>
-            New here? <Link href="/signup">Sign up</Link>.
+            New here?{" "}
+            {onNeedSignup ? (
+              <button type="button" className="esi-auth__text-link" onClick={onNeedSignup}>
+                Sign up
+              </button>
+            ) : (
+              <Link href={surface === "ii1" ? "/welcome?tab=signup" : "/signup"}>Sign up</Link>
+            )}
+            .
           </>
         ) : null}
       </p>

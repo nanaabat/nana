@@ -9,7 +9,7 @@ export const FREE_SIGNUP = {
     soft: "Create an account, browse /explore, and post photos or video on II.I. CAD posts and other acting are paid.",
   },
   lede:
-    "Sign up once. Claim your @handle. Browse public work on /explore and post photos or video on II.I. No credit card. CAD, GOS, vaults, and collaboration are paid.",
+    "Sign up once. Pick your @handle. Browse public work on /explore and post photos or video on II.I. No credit card. CAD, GOS, vaults, and collaboration are paid.",
   features: pricingTiers.free.features,
   ctaNote: "Google or email. Your account is created on first sign-in.",
   card: {
@@ -20,8 +20,8 @@ export const FREE_SIGNUP = {
       "Free Plan: account, /explore, and II.I photo/video posts. No credit card. CAD, GOS, and other acting are paid. Plans and features may change.",
   },
   welcome: {
-    title: "Claim your handle",
-    lede: "This is your public II.I: how other designers find and follow your work on Esi.",
+    title: "Pick your handle",
+    lede: "Your public II.I name: how people Find, Follow, and walk into your process.",
     submit: "Setup done",
     eyebrow: "II.I",
     publicHost: "iii",

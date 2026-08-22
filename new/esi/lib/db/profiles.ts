@@ -46,6 +46,9 @@ function isMissingTable(message: string): boolean {
   return /esi_profiles|esi_profile_moments|relation|does not exist/i.test(message);
 }
 
+const MOMENT_UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 export function normalizeProfileHandle(raw: string): string {
   return slugify(raw.replace(/^@+/, "").trim(), 40);
 }
@@ -983,11 +986,15 @@ async function attachAuthorsToMoments(moments: ProfileMoment[]): Promise<Profile
 export async function loadMomentsByIds(ids: string[]): Promise<ProfileMoment[]> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return [];
-  const unique = [...new Set(ids.map((id) => id.trim()).filter(Boolean))];
+  const unique = [
+    ...new Set(ids.map((id) => id.trim()).filter((id) => MOMENT_UUID_RE.test(id))),
+  ];
   if (unique.length === 0) return [];
   const { data, error } = await admin.from("esi_profile_moments").select("*").in("id", unique);
   if (error) {
-    if (isMissingTable(error.message)) return [];
+    if (isMissingTable(error.message) || /invalid input syntax for type uuid/i.test(error.message)) {
+      return [];
+    }
     throw new Error(error.message);
   }
   let moments = (data ?? []).map((row) => mapMomentRow(row as Record<string, unknown>));

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 
 type Scope = "all" | "following";
 
@@ -32,7 +33,7 @@ export function ExploreFeedScope({ signedIn }: { signedIn: boolean }) {
         href={
           signedIn
             ? hrefFor("following")
-            : `/login?next=${encodeURIComponent("/explore?scope=following")}`
+            : ii1WelcomeHref({ tab: "signin", next: "/explore?scope=following" })
         }
         className={`ii1-feed-scope__tab${scope === "following" ? " is-active" : ""}`}
         role="tab"
