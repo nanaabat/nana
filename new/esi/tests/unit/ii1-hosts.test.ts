@@ -15,7 +15,7 @@ describe("II.I brand URLs", () => {
     expect(isIi1ProductHost("www.tryesi.com")).toBe(false);
   });
 
-  it("opens Explore from brand paths", () => {
+  it("recognizes brand paths as the II.I front door", () => {
     expect(isIi1BrandPath("/ii.i")).toBe(true);
     expect(isIi1BrandPath("/II.I")).toBe(true);
     expect(isIi1BrandPath("/ii")).toBe(true);

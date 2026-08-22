@@ -10,6 +10,7 @@ import {
 } from "react";
 import Link from "next/link";
 import type { MomentComment } from "@/lib/db/ii1-comments";
+import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 
 type Props = {
   open: boolean;
@@ -194,7 +195,7 @@ export function Ii1CommentsSheet({
   function requireSignIn(): boolean {
     if (viewerSignedIn) return true;
     const next = loginNext || `/u/${postAuthorHandle ?? ""}`;
-    window.location.href = `/login?next=${encodeURIComponent(next)}`;
+    window.location.href = ii1WelcomeHref({ tab: "signin", next });
     return false;
   }
 

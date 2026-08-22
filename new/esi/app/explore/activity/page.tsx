@@ -3,6 +3,7 @@ import { after } from "next/server";
 import { Ii1ActivityView, type Ii1ActivityItem } from "@/components/feed/Ii1ActivityView";
 import { Ii1CollabInvitesPanel } from "@/components/feed/Ii1CollabInvitesPanel";
 import { getCurrentUser } from "@/lib/auth/session";
+import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 import { listLikedIds, listSavedIds } from "@/lib/db/ii1-engagement";
 import {
   listSocialNotificationsForUser,
@@ -43,7 +44,7 @@ export default async function ExploreActivityPage() {
           Sign in to see likes, comments, forks, message alerts, and publishes without leaving Explore.
         </p>
         <Link
-          href="/login?next=/explore/activity"
+          href={ii1WelcomeHref({ tab: "signin", next: "/explore/activity" })}
           className="ii1-profile__btn ii1-profile__btn--primary"
         >
           Sign in

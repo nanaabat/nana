@@ -14,7 +14,22 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/careers", "/changelog", "/product/", "/docs/", "/enterprise", "/contact-sales", "/beta-leads", "/legal/terms", "/legal/privacy", "/join-beta", "/beta", "/pricing"],
+        allow: [
+          "/",
+          "/m/",
+          "/careers",
+          "/changelog",
+          "/product/",
+          "/docs/",
+          "/enterprise",
+          "/contact-sales",
+          "/beta-leads",
+          "/legal/terms",
+          "/legal/privacy",
+          "/join-beta",
+          "/beta",
+          "/pricing",
+        ],
         disallow,
       },
       ...AI_TRAINING_BOT_UA_PATTERNS.map((userAgent) => ({

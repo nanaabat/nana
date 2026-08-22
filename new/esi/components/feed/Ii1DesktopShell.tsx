@@ -4,12 +4,13 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { EsiLogoMark } from "@/components/brand/EsiLogo";
-import { Ii1MessagesDock } from "@/components/feed/Ii1MessagesDock";
+import { Ii1AnimatedMark } from "@/components/brand/Ii1AnimatedMark";
 import { createSupabaseBrowserClient } from "@/lib/db/client";
 import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
 import { authEntryPathFromCookie } from "@/lib/auth/auth-entry-client";
 import { onHardNavClick } from "@/lib/nav/hard-navigate";
 import { II1_BRAND } from "@/lib/morpho/post-formats";
+import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 
 export type Ii1NavId =
   | "home"
@@ -217,7 +218,7 @@ function MenuPanel({
         </button>
       ) : (
         <Link
-          href={`/login?next=${encodeURIComponent(pathname || "/explore")}`}
+          href={ii1WelcomeHref({ tab: "signin", next: pathname || "/explore" })}
           className="ii1-nav__panel-link"
           role="menuitem"
           onClick={onClose}
@@ -307,7 +308,7 @@ export function Ii1DesktopShell({
       {/* Desktop left rail */}
       <aside className="ii1-nav ii1-nav--desktop" aria-label="II.I">
         <Link href={brandHref} className="ii1-nav__brand" aria-label={`${II1_BRAND.mark} home`}>
-          <span className="ii1-nav__mark">{II1_BRAND.mark}</span>
+          <Ii1AnimatedMark mode="compact" className="ii1-nav__live" />
         </Link>
 
         <nav className="ii1-nav__links">
@@ -388,11 +389,11 @@ export function Ii1DesktopShell({
             aria-label={`${II1_BRAND.mark} home`}
             onClick={() => onPhoneTabSelect("home")}
           >
-            {II1_BRAND.mark}
+            <Ii1AnimatedMark mode="compact" className="ii1-phone-top__live" />
           </button>
         ) : (
           <Link href={brandHref} className="ii1-phone-top__brand" aria-label={`${II1_BRAND.mark} home`}>
-            {II1_BRAND.mark}
+            <Ii1AnimatedMark mode="compact" className="ii1-phone-top__live" />
           </Link>
         )}
         <div className="ii1-phone-top__actions" ref={phoneMenuRef}>
@@ -434,8 +435,6 @@ export function Ii1DesktopShell({
       </header>
 
       <div className="ii1-app__body">{children}</div>
-
-      {!phonePreview ? <Ii1MessagesDock /> : null}
 
       {/* iPhone bottom tab bar */}
       <nav className="ii1-phone-tabs" aria-label="II.I tabs">

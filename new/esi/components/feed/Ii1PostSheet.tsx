@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { Ii1PostCard } from "@/components/feed/Ii1PostCard";
+import { Ii1GuestAccountGate } from "@/components/feed/Ii1GuestAccountGate";
 import type { Ii1Post } from "@/lib/morpho/post-formats";
 
 type Engagement = {
@@ -83,6 +84,12 @@ export function Ii1PostSheet({
           onSave={eng?.onSave}
           onRepost={eng?.onRepost}
         />
+        {!viewerSignedIn ? (
+          <Ii1GuestAccountGate
+            signedIn={false}
+            nextPath={`/m/${post.id}`}
+          />
+        ) : null}
       </div>
     </div>
   );
