@@ -181,9 +181,12 @@ describe("share links", () => {
       "facebook",
       "linkedin",
       "instagram",
+      "instagram_reels",
       "tiktok",
       "instagram_story",
     ]);
+    expect(targets.find((t) => t.channel === "instagram_reels")?.label).toBe("Reels");
+    expect(targets.find((t) => t.channel === "instagram_reels")?.surface).toBe("paste_media");
     expect(targets.find((t) => t.channel === "whatsapp")?.href).toContain("wa.me");
     const x = targets.find((t) => t.channel === "twitter");
     expect(x?.href).toContain("twitter.com/intent/tweet");

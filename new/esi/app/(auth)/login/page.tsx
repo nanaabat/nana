@@ -11,8 +11,13 @@ import {
   resolveLoginDestination,
   sanitizeLoginNext,
 } from "@/lib/auth/login-next-cookie";
+import { isIi1AuthNext } from "@/lib/auth/ii1-handle";
+import { sanitizeIi1Next } from "@/lib/ii1/post-auth";
+import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
+import { isIi1ProductHost } from "@/lib/config/public-hosts";
 import { normalizeDesktopExchangeKeyHash } from "@/lib/desktop/exchange-key-hash";
 import { hasPendingDesktopExchange } from "@/lib/desktop/pending-exchange";
+import { headers } from "next/headers";
 
 /**
  * Sign-in page for returning members. New visitors: use /signup or /begin.
@@ -43,6 +48,21 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
     }
   }
   const user = await getCurrentUser();
+  const host = (await headers()).get("host");
+
+  // II.I host, or any feed/deep-link next: stay on /welcome (not ESI workspace).
+  if (
+    isIi1ProductHost(host) ||
+    isIi1AuthNext(params.next ?? params.redirect) ||
+    isIi1AuthNext(next)
+  ) {
+    redirect(
+      ii1WelcomeHref({
+        tab: "signin",
+        next: sanitizeIi1Next(params.next ?? params.redirect ?? "/explore"),
+      }),
+    );
+  }
 
   if (user) {
     // Confirm on /desktop/connect (short cancel window), not silent finalize from a bare query.
