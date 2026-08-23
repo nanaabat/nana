@@ -84,9 +84,9 @@ function feedItemToMoment(item: ExploreFeedItem) {
   };
 }
 
-/** Image-1 framing: keep aspect, contain media (no black pit / forced crop). */
+/** Fill the stage frame; letterboxing left empty bands around CAD/photos. */
 function mediaFit(_aspect: Ii1Post["aspect"]): "cover" | "contain" {
-  return "contain";
+  return "cover";
 }
 
 function ImmersiveSlide({
@@ -116,9 +116,26 @@ function ImmersiveSlide({
   onToggleSave: () => void;
   onToggleRepost: () => void;
 }) {
-  const stamps = useMemo(() => clampProcessStamps(post.process), [post.process]);
+  const stamps = useMemo(() => {
+    const raw = clampProcessStamps(post.process);
+    if (raw.length > 0) return raw;
+    // Share / plain posts: still show a filmstrip from main + slides.
+    const faces = [
+      ...(post.main?.url ? [post.main] : []),
+      ...(post.slides ?? []).filter((s) => s.url && s.url !== post.main?.url),
+    ];
+    if (faces.length === 0) return [];
+    return clampProcessStamps(
+      faces.map((face, i) => ({
+        id: `${post.id}-share-${i}`,
+        label: face.label,
+        face,
+        options: [face],
+      })),
+    );
+  }, [post.id, post.main, post.process, post.slides]);
   const typeCount = processTypeCount(stamps);
-  const matrixVisible = showProcessMatrix(stamps);
+  const matrixVisible = showProcessMatrix(stamps) || stamps.length > 0;
   const [stepIndex, setStepIndex] = useState(() => latestFilledStepOnType(stamps, 0));
   const [typeIndex, setTypeIndex] = useState(0);
   /** Off until Play; auto-start was wrapping latest→first and looked broken. */
@@ -228,8 +245,8 @@ function ImmersiveSlide({
         cells={triptychCells}
         aspect={post.aspect}
         collage={post.collage}
-        keepEmpty={false}
-        mediaFit="contain"
+        keepEmpty={true}
+        mediaFit="cover"
         activeLane={safeType}
         onSelectLane={selectType}
         stepIndex={safeStep}
