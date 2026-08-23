@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { loadMomentsByIds, getProfileByUserId } from "@/lib/db/profiles";
 import { getIi1DemoPost, momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
 import { loadPublicMomentOgPreview } from "@/lib/social/ii1-post-og";
+import { getSiteMetadataBase } from "@/lib/seo/site-metadata";
 import "@/app/ii1-feed.css";
 
 type PageProps = { params: Promise<{ id: string }> };
@@ -17,6 +18,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return { title: "II.I", robots: { index: false, follow: false } };
   }
   const path = `/m/${encodeURIComponent(id)}`;
+  const base = getSiteMetadataBase();
+  const ogImage = new URL(`${path}/opengraph-image`, base).toString();
   return {
     title: preview.ogTitle,
     description: preview.ogDescription,
@@ -27,11 +30,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       title: preview.ogTitle,
       description: preview.ogDescription,
       url: path,
+      images: [{ url: ogImage, width: 1200, height: 630, alt: preview.ogTitle }],
     },
     twitter: {
       card: "summary_large_image",
       title: preview.ogTitle,
       description: preview.ogDescription,
+      images: [ogImage],
     },
   };
 }
