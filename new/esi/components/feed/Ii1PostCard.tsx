@@ -40,7 +40,6 @@ import {
   processTypeCount,
   resolveProcessCursor,
   showProcessBoard,
-  showProcessMatrix,
   type Ii1Post,
 } from "@/lib/morpho/post-formats";
 import type { ProcessStampRecord } from "@/types/profile";
@@ -348,7 +347,6 @@ export function Ii1PostCard({
 
   const hasProcess = stamps.length > 0;
   const boardVisible = showProcessBoard(stamps);
-  const matrixVisible = showProcessMatrix(stamps);
   const activeType = Math.max(0, Math.min(Math.max(typeCount, 1) - 1, typeIndex));
   const isLaneTriptych = post.collabMode === "lane_triptych";
   const canMatrixLook = isLaneTriptych || declaredLanes >= 2;
@@ -399,7 +397,7 @@ export function Ii1PostCard({
     canAddProcess || (isDemo && process.env.NODE_ENV === "development");
   const showAuthorFollow = shouldShowAuthor && Boolean(handle) && !isOwnAuthor && !isDemo;
   const showFork = canShowIi1Fork({ isDemo, isOwn: isOwnAuthor });
-  const showMatrix = matrixVisible || (showAddChrome && hasProcess);
+  const showMatrix = boardVisible || (showAddChrome && hasProcess);
   const triptychCells = useMemo(
     () => triptychCellsAtStep(stamps, safeStep, declaredLanes),
     [stamps, safeStep, declaredLanes],
@@ -1170,8 +1168,8 @@ export function Ii1PostCard({
                   activeLane={safeType}
                   onSelectLane={selectType}
                   collage={post.collage}
-                  keepEmpty={true}
-                  mediaFit="cover"
+                  keepEmpty={false}
+                  mediaFit="contain"
                   stepIndex={safeStep}
                   tags={photoTags}
                 />
@@ -1272,11 +1270,9 @@ export function Ii1PostCard({
                   setForkBusy(true);
                   setForkError(null);
                   void requestIi1MediaFork(commentTargetId)
-                    .then(() => {
+                    .then(({ id }) => {
                       setForkCount((c) => c + 1);
-                      if (viewerHandle) {
-                        router.push(`/u/${encodeURIComponent(viewerHandle)}`);
-                      }
+                      router.push(`/m/${encodeURIComponent(id)}`);
                     })
                     .catch((err: unknown) => {
                       setForkError(err instanceof Error ? err.message : "Could not Fork");
