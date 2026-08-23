@@ -244,7 +244,7 @@ export async function listExploreFeedItems(
         .not("process_updated_at", "is", null)
         .order("process_updated_at", { ascending: false })
         .limit(recentTake);
-      let data: Array<{ user_id: unknown }> | null = withArchive.data;
+      let data = withArchive.data;
       let processMomentsError = withArchive.error;
       if (processMomentsError && /archived_at/i.test(processMomentsError.message)) {
         const fallback = await admin
