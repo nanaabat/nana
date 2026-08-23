@@ -942,7 +942,7 @@ export function Ii1PostCard({
           {canMatrixLook ? (
             <button
               type="button"
-              className="ii1-post__look ii1-post__head-tool"
+              className="ii1-post__look"
               aria-pressed={showMatrixLook}
               aria-label={showMatrixLook ? "Show 1" : "Show 3"}
               title={showMatrixLook ? "Show 1" : "Show 3"}
