@@ -299,7 +299,13 @@ export function Ii1DesktopShell({
     router.refresh();
   }
 
-  const shellClass = `ii1-app${phonePreview ? " ii1-app--phone-preview" : ""}`;
+  const shellClass = [
+    "ii1-app",
+    phonePreview ? "ii1-app--phone-preview" : "",
+    pathname?.startsWith("/m/") ? "ii1-app--share" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
   const brandHref =
     signedIn === true ? "/explore" : signedIn === false ? authEntryPathFromCookie("/explore") : "/explore";
 
@@ -437,7 +443,7 @@ export function Ii1DesktopShell({
       <div className="ii1-app__body">{children}</div>
 
       {/* iPhone bottom tab bar */}
-      <nav className="ii1-phone-tabs" aria-label="II.I tabs">
+      <nav className="ii1-phone-tabs" aria-label="II.I tabs" hidden={Boolean(pathname?.startsWith("/m/"))}>
         {PHONE_TABS.map((tab) => (
           <Link
             key={tab.id}
