@@ -372,11 +372,6 @@ export function Ii1SearchMasonry({
                   alt=""
                   style={{ aspectRatio: II1_ASPECT_RATIO[pin.aspect] }}
                 />
-                <span className="ii1-pin__crisp-veil" aria-hidden />
-                <span className="ii1-pin__crisp-meta">
-                  <strong>@{pin.handle}</strong>
-                  {pin.projectId ? <small>Vault</small> : null}
-                </span>
               </button>
             </article>
           ))}
