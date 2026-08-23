@@ -84,9 +84,9 @@ function feedItemToMoment(item: ExploreFeedItem) {
   };
 }
 
-/** Feed + share always fill the stage. Letterboxing made CAD posts look empty. */
+/** Image-1 framing: keep aspect, contain media (no black pit / forced crop). */
 function mediaFit(_aspect: Ii1Post["aspect"]): "cover" | "contain" {
-  return "cover";
+  return "contain";
 }
 
 function ImmersiveSlide({
@@ -123,6 +123,7 @@ function ImmersiveSlide({
   const [typeIndex, setTypeIndex] = useState(0);
   /** Off until Play; auto-start was wrapping latest→first and looked broken. */
   const [playing, setPlaying] = useState(false);
+  const [swipeOrigin, setSwipeOrigin] = useState<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     setStepIndex(latestFilledStepOnType(stamps, 0));
@@ -200,6 +201,27 @@ function ImmersiveSlide({
     selectType(next);
   }
 
+  function onStagePointerDown(clientX: number, clientY: number) {
+    setSwipeOrigin({ x: clientX, y: clientY });
+  }
+
+  function onStagePointerUp(clientX: number, clientY: number) {
+    if (swipeOrigin == null) return;
+    const dx = clientX - swipeOrigin.x;
+    const dy = clientY - swipeOrigin.y;
+    setSwipeOrigin(null);
+    const ax = Math.abs(dx);
+    const ay = Math.abs(dy);
+    if (ax < 40 && ay < 40) return;
+    if (ax >= ay * 1.15) {
+      nudgeStep(dx < 0 ? 1 : -1);
+      return;
+    }
+    if (ay >= ax * 1.15 && typeCount > 1) {
+      nudgeType(dy < 0 ? -1 : 1);
+    }
+  }
+
   const stageMedia = showCollage ? (
     <div className="ii1-immersive__stage ii1-immersive__stage--triptych">
       <Ii1TriptychStage
@@ -207,7 +229,7 @@ function ImmersiveSlide({
         aspect={post.aspect}
         collage={post.collage}
         keepEmpty={false}
-        mediaFit="cover"
+        mediaFit="contain"
         activeLane={safeType}
         onSelectLane={selectType}
         stepIndex={safeStep}
@@ -260,7 +282,31 @@ function ImmersiveSlide({
           onNudgeType={nudgeType}
           onTogglePlay={() => setPlaying((p) => !p)}
         >
-          {stageMedia}
+          <div
+            className={typeCount > 1 ? "ii1-immersive__swipe ii1-immersive__swipe--lanes" : "ii1-immersive__swipe"}
+            onPointerDown={(e) => {
+              if (e.pointerType === "mouse" && e.button !== 0) return;
+              try {
+                e.currentTarget.setPointerCapture(e.pointerId);
+              } catch {
+                /* ignore */
+              }
+              onStagePointerDown(e.clientX, e.clientY);
+            }}
+            onPointerUp={(e) => {
+              if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+                try {
+                  e.currentTarget.releasePointerCapture(e.pointerId);
+                } catch {
+                  /* ignore */
+                }
+              }
+              onStagePointerUp(e.clientX, e.clientY);
+            }}
+            onPointerCancel={() => setSwipeOrigin(null)}
+          >
+            {stageMedia}
+          </div>
         </Ii1ProcessMatrix>
       ) : (
         stageMedia
