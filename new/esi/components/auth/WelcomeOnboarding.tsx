@@ -12,7 +12,13 @@ function sanitizeNext(path: string | null | undefined): string | null {
   return value;
 }
 
-type HandleStatus = "idle" | "checking" | "available" | "taken" | "invalid";
+function maxBirthdayIso(): string {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() - 13);
+  return d.toISOString().slice(0, 10);
+}
+
+type UsernameStatus = "idle" | "checking" | "available" | "taken" | "invalid";
 
 type Props = {
   initialHandle: string;
@@ -20,6 +26,10 @@ type Props = {
   defaultNext?: string;
 };
 
+/**
+ * II.I profile finish: username, first name, last name, birthday.
+ * Country is captured from IP on the server when you save.
+ */
 export function WelcomeOnboarding({
   initialHandle,
   initialDisplayName,
@@ -27,48 +37,44 @@ export function WelcomeOnboarding({
 }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [handle, setHandle] = useState(initialHandle);
-  const [displayName, setDisplayName] = useState(initialDisplayName);
-  const [tagline, setTagline] = useState("");
-  const [bio, setBio] = useState("");
+  const nameParts = initialDisplayName.trim().split(/\s+/).filter(Boolean);
+  const [username, setUsername] = useState(initialHandle);
+  const [firstName, setFirstName] = useState(nameParts[0] ?? "");
+  const [lastName, setLastName] = useState(nameParts.slice(1).join(" "));
+  const [birthday, setBirthday] = useState("");
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
-  const [handleStatus, setHandleStatus] = useState<HandleStatus>("idle");
+  const [usernameStatus, setUsernameStatus] = useState<UsernameStatus>("idle");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const cleanHandle = handle.replace(/^@/, "");
+  const cleanUsername = username.replace(/^@/, "").trim().toLowerCase();
   const publicHost = FREE_SIGNUP.welcome.publicHost;
+  const maxBirthday = maxBirthdayIso();
 
   useEffect(() => {
-    const value = cleanHandle.trim();
+    const value = cleanUsername;
     if (value.length < 3) {
-      setHandleStatus(value.length === 0 ? "idle" : "invalid");
+      setUsernameStatus(value.length === 0 ? "idle" : "invalid");
       return;
     }
 
     let cancelled = false;
-    setHandleStatus("checking");
+    setUsernameStatus("checking");
     const timer = setTimeout(async () => {
       try {
         const res = await fetch(
           `/api/profile/handle?handle=${encodeURIComponent(value)}`,
-          { credentials: "include" }
+          { credentials: "include" },
         );
         const data = await readJsonResponse(res);
         if (cancelled) return;
-        if (!res.ok) {
-          setHandleStatus("invalid");
+        if (!res.ok || data.reason === "invalid") {
+          setUsernameStatus("invalid");
           return;
         }
-        if (data.reason === "invalid") {
-          setHandleStatus("invalid");
-        } else if (data.available === true) {
-          setHandleStatus("available");
-        } else {
-          setHandleStatus("taken");
-        }
+        setUsernameStatus(data.available === true ? "available" : "taken");
       } catch {
-        if (!cancelled) setHandleStatus("invalid");
+        if (!cancelled) setUsernameStatus("invalid");
       }
     }, 350);
 
@@ -76,38 +82,53 @@ export function WelcomeOnboarding({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [cleanHandle]);
+  }, [cleanUsername]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (handleStatus !== "available") {
+    if (usernameStatus !== "available") {
       setError(
-        handleStatus === "taken"
-          ? "That handle is already taken."
-          : "Choose an available handle to continue."
+        usernameStatus === "taken"
+          ? "That username is already taken."
+          : "Choose an available username to continue.",
       );
       return;
     }
+    if (!firstName.trim() || !lastName.trim()) {
+      setError("First name and last name are required.");
+      return;
+    }
+    if (!birthday || birthday > maxBirthday) {
+      setError("Enter a valid birthday. You must be at least 13.");
+      return;
+    }
+
     setSaving(true);
     setError(null);
     try {
+      const displayName = `${firstName.trim()} ${lastName.trim()}`.trim();
       const res = await fetch("/api/profile", {
         method: "PATCH",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          handle: cleanHandle,
-          displayName: displayName.trim(),
-          tagline: tagline.trim(),
-          bio: bio.trim(),
+          handle: cleanUsername,
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          birthday,
+          displayName,
           avatarUrl: avatarPreview,
+          captureCountry: true,
           onboardingComplete: true,
         }),
       });
       const data = await readJsonResponse(res);
       if (!res.ok) throw new Error(apiErrorMessage(data, "Could not save profile"));
       try {
-        await fetch("/api/auth/remember-ii1-handle", { method: "POST", credentials: "include" });
+        await fetch("/api/auth/remember-ii1-handle", {
+          method: "POST",
+          credentials: "include",
+        });
       } catch {
         /* remember cookie is best-effort */
       }
@@ -121,71 +142,99 @@ export function WelcomeOnboarding({
     }
   }
 
-  const handleHint =
-    handleStatus === "checking"
+  const usernameHint =
+    usernameStatus === "checking"
       ? "Checking availability…"
-      : handleStatus === "available"
-        ? "Handle is available"
-        : handleStatus === "taken"
-          ? "That handle is taken"
-          : handleStatus === "invalid"
+      : usernameStatus === "available"
+        ? "Username is available"
+        : usernameStatus === "taken"
+          ? "That username is taken"
+          : usernameStatus === "invalid"
             ? "Use 3–40 letters, numbers, dots, dashes, or underscores"
             : null;
 
   return (
-    <form className="esi-welcome-page__form" onSubmit={submit}>
+    <form className="esi-welcome-page__form" onSubmit={(e) => void submit(e)}>
       <p className="esi-welcome-page__url">
         Your public URL:{" "}
         <strong>
-          {publicHost}/@{cleanHandle || "your-handle"}
+          {publicHost}/@{cleanUsername || "username"}
         </strong>
       </p>
 
       <label className="esi-checkout-split__field esi-checkout-split__field--plain">
-        <span className="esi-welcome-page__label">Handle</span>
+        <span className="esi-welcome-page__label">Username</span>
         <div className="esi-welcome-page__handle">
           <span aria-hidden>@</span>
           <input
             className="esi-checkout-split__input"
-            value={cleanHandle}
-            onChange={(e) => setHandle(e.target.value.replace(/^@/, ""))}
+            value={cleanUsername}
+            onChange={(e) => setUsername(e.target.value.replace(/^@/, ""))}
             required
             minLength={3}
             maxLength={40}
             autoComplete="username"
             pattern="[a-zA-Z0-9][a-zA-Z0-9._-]*"
-            aria-describedby="esi-welcome-handle-status"
+            aria-describedby="esi-welcome-username-status"
           />
         </div>
-        {handleHint ? (
+        {usernameHint ? (
           <p
-            id="esi-welcome-handle-status"
+            id="esi-welcome-username-status"
             className={`esi-welcome-page__handle-status${
-              handleStatus === "available"
+              usernameStatus === "available"
                 ? " is-ok"
-                : handleStatus === "taken" || handleStatus === "invalid"
+                : usernameStatus === "taken" || usernameStatus === "invalid"
                   ? " is-bad"
                   : ""
             }`}
           >
-            {handleHint}
+            {usernameHint}
           </p>
         ) : (
-          <span id="esi-welcome-handle-status" className="sr-only">
-            Enter a handle to check availability
+          <span id="esi-welcome-username-status" className="sr-only">
+            Enter a username to check availability
           </span>
         )}
       </label>
 
+      <div className="esi-welcome-page__name-row">
+        <label className="esi-checkout-split__field esi-checkout-split__field--plain">
+          <span className="esi-welcome-page__label">First name</span>
+          <input
+            className="esi-checkout-split__input"
+            value={firstName}
+            onChange={(e) => setFirstName(e.target.value)}
+            required
+            maxLength={80}
+            autoComplete="given-name"
+          />
+        </label>
+        <label className="esi-checkout-split__field esi-checkout-split__field--plain">
+          <span className="esi-welcome-page__label">Last name</span>
+          <input
+            className="esi-checkout-split__input"
+            value={lastName}
+            onChange={(e) => setLastName(e.target.value)}
+            required
+            maxLength={80}
+            autoComplete="family-name"
+          />
+        </label>
+      </div>
+
       <label className="esi-checkout-split__field esi-checkout-split__field--plain">
-        <span className="esi-welcome-page__label">Display name</span>
+        <span className="esi-welcome-page__label">Birthday</span>
         <input
           className="esi-checkout-split__input"
-          value={displayName}
-          onChange={(e) => setDisplayName(e.target.value)}
+          type="date"
+          value={birthday}
+          onChange={(e) => setBirthday(e.target.value)}
           required
-          maxLength={80}
+          max={maxBirthday}
+          autoComplete="bday"
         />
+        <p className="esi-welcome-page__hint">Used for insights. Not shown on your public profile.</p>
       </label>
 
       <div className="esi-checkout-split__field esi-checkout-split__field--plain">
@@ -196,7 +245,9 @@ export function WelcomeOnboarding({
               // eslint-disable-next-line @next/next/no-img-element
               <img src={avatarPreview} alt="" />
             ) : (
-              <span>{(displayName.trim()[0] || cleanHandle[0] || "?").toUpperCase()}</span>
+              <span>
+                {(firstName.trim()[0] || cleanUsername[0] || "?").toUpperCase()}
+              </span>
             )}
           </div>
           <label className="esi-welcome-page__photo-pick">
@@ -218,41 +269,23 @@ export function WelcomeOnboarding({
         </div>
       </div>
 
-      <label className="esi-checkout-split__field esi-checkout-split__field--plain">
-        <span className="esi-welcome-page__label">Tagline</span>
-        <input
-          className="esi-checkout-split__input"
-          value={tagline}
-          onChange={(e) => setTagline(e.target.value)}
-          placeholder="Optional"
-          maxLength={120}
-        />
-      </label>
-
-      <label className="esi-checkout-split__field esi-checkout-split__field--plain">
-        <span className="esi-welcome-page__label">Bio</span>
-        <textarea
-          className="esi-checkout-split__input esi-welcome-page__bio"
-          rows={3}
-          value={bio}
-          onChange={(e) => setBio(e.target.value)}
-          placeholder="Optional"
-          maxLength={500}
-        />
-      </label>
+      <p className="esi-welcome-page__hint">
+        We detect your country from this connection for insights. You can change profile details
+        later in Settings.
+      </p>
 
       {error ? <p className="esi-checkout-split__error">{error}</p> : null}
 
       <button
         type="submit"
         className="esi-checkout-split__submit"
-        disabled={saving || handleStatus !== "available"}
+        disabled={saving || usernameStatus !== "available"}
       >
         {saving ? "Saving…" : FREE_SIGNUP.welcome.submit}
       </button>
 
       <p className="esi-welcome-page__hint">
-        You can edit this anytime in <Link href="/account/profile">Settings</Link>. Next up: the II.I
+        You can edit this anytime in <Link href="/account/profile">Settings</Link>. Next: the II.I
         feed.
       </p>
     </form>
