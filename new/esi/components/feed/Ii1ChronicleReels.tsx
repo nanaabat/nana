@@ -19,8 +19,8 @@ function realPostId(id: string): string {
 }
 
 /**
- * Chronicle Discover: same process-card scroll as profile Process,
- * not a shallow cover-reel scrub. Per-post S/T slides live on Ii1PostCard.
+ * Chronicle Discover: same process-card scroll as profile Process.
+ * Document scroll (like Home) so the phone tab bar stays fixed.
  */
 export function Ii1ChronicleReels({
   posts,
@@ -83,8 +83,7 @@ export function Ii1ChronicleReels({
       <section className="ii1-chron-reels ii1-chron-reels--empty" aria-label="Chronicle">
         <p className="ii1-chron-reels__empty-title">No public Chronicles yet</p>
         <p className="ii1-chron-reels__empty-body">
-          When designers attach a vault to process, those projects appear here. Open Chronicle or
-          Fork to take the project and its CAD.
+          When designers attach a vault to process, those projects appear here.
         </p>
       </section>
     );
@@ -92,9 +91,6 @@ export function Ii1ChronicleReels({
 
   return (
     <section className="ii1-chron-reels ii1-chron-reels--process" aria-label="Chronicle projects">
-      <p className="ii1-chron-reels__hint">
-        Process scroll · left/right for steps · up/down for lanes
-      </p>
       <div className="ii1-chron-reels__scroller" role="list">
         {posts.map((post) => (
           <div key={post.id} className="ii1-chron-reels__snap" role="listitem">

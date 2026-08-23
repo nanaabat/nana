@@ -4,9 +4,10 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 
-const KEEP_LOOKING_KEY = "esi_ii1_guest_keep_looking";
-/** Let guests see the process filmstrip before the account prompt. */
-const SHOW_AFTER_MS = 14000;
+/** Guests can look at a few moments, then must sign in (Instagram-style). */
+const SHOW_AFTER_MS = 4500;
+const LOOK_COUNT_KEY = "esi_ii1_guest_look_count";
+const MAX_FREE_LOOKS = 1;
 
 type Props = {
   signedIn: boolean;
@@ -15,8 +16,9 @@ type Props = {
 };
 
 /**
- * Shared post stays open for guests. After they have looked, ask for an account.
- * Love, comment, Fork, and follow still require Sign in or Sign up immediately.
+ * Shared post stays open briefly for guests, then asks for an account.
+ * No permanent "keep looking" skip: full experience needs Sign in / Sign up.
+ * Love, comment, Fork, and follow still require an account immediately.
  */
 export function Ii1GuestAccountGate({ signedIn, nextPath }: Props) {
   const [open, setOpen] = useState(false);
@@ -27,24 +29,29 @@ export function Ii1GuestAccountGate({ signedIn, nextPath }: Props) {
       return;
     }
     if (typeof window === "undefined") return;
-    try {
-      if (sessionStorage.getItem(KEEP_LOOKING_KEY) === "1") return;
-    } catch {
-      /* private mode */
-    }
     const t = window.setTimeout(() => setOpen(true), SHOW_AFTER_MS);
     return () => window.clearTimeout(t);
   }, [signedIn, nextPath]);
 
   if (signedIn || !open) return null;
 
-  function keepLooking() {
+  function dismissOnce() {
     try {
-      sessionStorage.setItem(KEEP_LOOKING_KEY, "1");
+      const n = Number(sessionStorage.getItem(LOOK_COUNT_KEY) || "0");
+      if (n >= MAX_FREE_LOOKS) return;
+      sessionStorage.setItem(LOOK_COUNT_KEY, String(n + 1));
+      setOpen(false);
+      window.setTimeout(() => setOpen(true), SHOW_AFTER_MS);
     } catch {
-      /* ignore */
+      /* private mode: cannot dismiss */
     }
-    setOpen(false);
+  }
+
+  let canDismiss = false;
+  try {
+    canDismiss = Number(sessionStorage.getItem(LOOK_COUNT_KEY) || "0") < MAX_FREE_LOOKS;
+  } catch {
+    canDismiss = false;
   }
 
   const signInHref = ii1WelcomeHref({ tab: "signin", next: nextPath });
@@ -57,7 +64,7 @@ export function Ii1GuestAccountGate({ signedIn, nextPath }: Props) {
           Keep going on II.I
         </p>
         <p className="ii1-guest-gate__lede">
-          Look freely. Sign in to love, comment, Fork, and follow.
+          Sign in or Sign up to love, comment, Fork, and keep scrolling.
         </p>
         <div className="ii1-guest-gate__actions">
           <Link href={signUpHref} className="ii1-guest-gate__btn ii1-guest-gate__btn--primary">
@@ -67,9 +74,11 @@ export function Ii1GuestAccountGate({ signedIn, nextPath }: Props) {
             Sign in
           </Link>
         </div>
-        <button type="button" className="ii1-guest-gate__look" onClick={keepLooking}>
-          Keep looking
-        </button>
+        {canDismiss ? (
+          <button type="button" className="ii1-guest-gate__look" onClick={dismissOnce}>
+            Look a little more
+          </button>
+        ) : null}
       </div>
     </div>
   );
