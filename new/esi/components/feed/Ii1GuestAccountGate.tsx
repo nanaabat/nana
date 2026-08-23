@@ -5,7 +5,8 @@ import Link from "next/link";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 
 const KEEP_LOOKING_KEY = "esi_ii1_guest_keep_looking";
-const SHOW_AFTER_MS = 8000;
+/** Let guests see the process filmstrip before the account prompt. */
+const SHOW_AFTER_MS = 14000;
 
 type Props = {
   signedIn: boolean;
@@ -56,7 +57,7 @@ export function Ii1GuestAccountGate({ signedIn, nextPath }: Props) {
           Keep going on II.I
         </p>
         <p className="ii1-guest-gate__lede">
-          This post is open to look at. Sign in or Sign up to love, comment, Fork, and follow.
+          Look freely. Sign in to love, comment, Fork, and follow.
         </p>
         <div className="ii1-guest-gate__actions">
           <Link href={signUpHref} className="ii1-guest-gate__btn ii1-guest-gate__btn--primary">
