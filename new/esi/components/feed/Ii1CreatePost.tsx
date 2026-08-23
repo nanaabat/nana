@@ -12,7 +12,6 @@ import { Ii1TagPeopleField, type TagDraft } from "@/components/feed/Ii1TagPeople
 import { Ii1TriptychStage } from "@/components/feed/Ii1TriptychStage";
 import {
   assignIi1LaneSlots,
-  formatIi1ProcessMediaHint,
   II1_PROCESS_MEDIA_ACCEPT,
   takeIi1LaneFiles,
   validateIi1ProcessFile,
@@ -746,55 +745,44 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
       aria-label="Create post"
     >
       <header className="ii1-create__head">
-        <h1 className="ii1-create__title">{onCaption ? "Caption" : "New post"}</h1>
+        <div className="ii1-create__bar" role="toolbar" aria-label="Create">
+          <button
+            type="button"
+            className="ii1-create__bar-side"
+            onClick={onCaption ? goBackToMedia : () => router.push("/explore")}
+          >
+            {onCaption ? "Back" : "Cancel"}
+          </button>
+          <h1 className="ii1-create__title">{onCaption ? "Caption" : "New post"}</h1>
+          {onCaption ? (
+            <button
+              type="button"
+              className="ii1-create__bar-next"
+              onClick={() => void publish()}
+              disabled={posted || publishing}
+            >
+              {posted ? "Done" : publishing ? "…" : "Post"}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="ii1-create__bar-next"
+              onClick={goNext}
+              disabled={posted || publishing}
+            >
+              Next
+            </button>
+          )}
+        </div>
+        <h1 className="ii1-create__title ii1-create__title--desk">
+          {onCaption ? "Caption" : "New post"}
+        </h1>
         <p className="ii1-create__lede">
-          {onCaption
-            ? "Tap a face on the photo to tag people. Post publishes the photos already on the filmstrip."
-            : "Pick from Library. Review one moment at a time. Look 1 is one filmstrip and the lane circles. Look 3 is the 3-up and three filmstrips. Drag the photo to frame it."}
+          {onCaption ? "Tag faces, then Post." : "Library, frame, then Next."}
         </p>
       </header>
 
       <div className="ii1-create__composer">
-        {!onCaption ? (
-        <div className="ii1-create__library-dock">
-          <button
-            type="button"
-            className="ii1-create__library-primary"
-            onClick={pickForActive}
-          >
-            Library
-          </button>
-          <p className="ii1-create__library-dock-hint">
-            Select all 20 at once, or one at a time. {formatIi1ProcessMediaHint()}.
-          </p>
-          <div className="ii1-create__capture-row ii1-create__capture-row--phone">
-            <button
-              type="button"
-              className="ii1-create__capture-btn"
-              onClick={() => openCamera("photo")}
-            >
-              Camera
-            </button>
-            <button
-              type="button"
-              className="ii1-create__capture-btn"
-              onClick={() => openCamera("video")}
-            >
-              Video
-            </button>
-            {activeCell ? (
-              <button
-                type="button"
-                className="ii1-create__capture-btn ii1-create__capture-btn--ghost"
-                onClick={() => clearCell(activeType, activeStep)}
-              >
-                Clear cell
-              </button>
-            ) : null}
-          </div>
-        </div>
-        ) : null}
-
         <div className="ii1-create__board" aria-label="Process preview">
           {canMatrixLook ? (
             <button
@@ -908,8 +896,8 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
                   }}
                 >
                   <span className="ii1-create__focal-copy">
-                    Open Library
-                    <small>Pick 1 to 20. Then swipe or play to scrub, one at a time.</small>
+                    Library
+                    <small>Tap to add</small>
                   </span>
                 </button>
               )}
@@ -959,9 +947,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
           ) : null}
 
           {!onCaption && activeCell ? (
-            <p className="ii1-create__frame-hint">
-              Drag left or right, or pinch, to fit the frame. Viewers see it as you left it.
-            </p>
+            <p className="ii1-create__frame-hint">Drag or pinch to frame.</p>
           ) : null}
 
           {!onCaption ? (
@@ -1018,7 +1004,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
             </div>
           </fieldset>
 
-          <p className="ii1-create__hint">Frame locks at publish. Add to process keeps the same ratio.</p>
+          <p className="ii1-create__hint">Frame locks at publish.</p>
 
           {error ? <p className="ii1-profile__error">{error}</p> : null}
             </>
@@ -1196,10 +1182,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
           </fieldset>
 
           <p className="ii1-create__hint">
-            Tap an empty cell to fill it. Bottom + adds after the last moment on this lane.
-            {uploadPending > 0
-              ? ` Uploading ${uploadPending} ${uploadPending === 1 ? "file" : "files"} in the background.`
-              : " Photos are already up. Post goes live now."}
+            {uploadPending > 0 ? `Uploading ${uploadPending}…` : "Ready to Post."}
           </p>
 
           {error ? <p className="ii1-profile__error">{error}</p> : null}
@@ -1207,6 +1190,44 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
           )}
         </div>
       </div>
+
+      {!onCaption ? (
+        <div className="ii1-create__library-dock">
+          <button
+            type="button"
+            className="ii1-create__library-primary"
+            onClick={pickForActive}
+          >
+            Library
+          </button>
+          <p className="ii1-create__library-dock-hint">Add up to 20.</p>
+          <div className="ii1-create__capture-row ii1-create__capture-row--phone">
+            <button
+              type="button"
+              className="ii1-create__capture-btn"
+              onClick={() => openCamera("photo")}
+            >
+              Camera
+            </button>
+            <button
+              type="button"
+              className="ii1-create__capture-btn"
+              onClick={() => openCamera("video")}
+            >
+              Video
+            </button>
+            {activeCell ? (
+              <button
+                type="button"
+                className="ii1-create__capture-btn ii1-create__capture-btn--ghost"
+                onClick={() => clearCell(activeType, activeStep)}
+              >
+                Clear
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
 
       <div className="ii1-create__actions">
         {onCaption ? (
