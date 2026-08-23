@@ -50,7 +50,7 @@ import {
   II1_FORK_LABEL,
   requestIi1MediaFork,
 } from "@/lib/ii1/fork-client";
-import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
+import { ii1WelcomeHref, requireIi1Account } from "@/lib/ii1/welcome-href";
 
 type ProcessAppendAxis = "x" | "y" | "cell";
 
@@ -266,6 +266,7 @@ export function Ii1PostCard({
   /** Play along S on the current type track; off until the user presses Play. Scrub pauses. */
   const [playing, setPlaying] = useState(false);
   const [swipeOrigin, setSwipeOrigin] = useState<{ x: number; y: number } | null>(null);
+  const lastTapRef = useRef(0);
   const [continuingProcess, setContinuingProcess] = useState(false);
   const [processError, setProcessError] = useState<string | null>(null);
   const [processCameraOpen, setProcessCameraOpen] = useState(false);
@@ -544,6 +545,7 @@ export function Ii1PostCard({
    * Instagram-style per-post slides: horizontal = S (steps), vertical = T (lanes).
    * Stage claims both axes when multi-lane (`touch-action: none` via `.ii1-post--lanes`).
    * Single-lane keeps pan-y so the feed still scrolls from the photo.
+   * Double-tap loves the post (Instagram).
    */
   function onStagePointerUp(clientX: number, clientY: number) {
     if (swipeOrigin == null || !boardVisible) {
@@ -555,7 +557,16 @@ export function Ii1PostCard({
     setSwipeOrigin(null);
     const ax = Math.abs(dx);
     const ay = Math.abs(dy);
-    if (ax < 40 && ay < 40) return;
+    if (ax < 40 && ay < 40) {
+      const now = Date.now();
+      if (now - lastTapRef.current < 320) {
+        lastTapRef.current = 0;
+        void toggleLove();
+      } else {
+        lastTapRef.current = now;
+      }
+      return;
+    }
     // Need a clear winner so diagonal drags don't steal the wrong axis.
     if (ax >= ay * 1.15) {
       nudgeStep(dx < 0 ? 1 : -1);
@@ -566,8 +577,55 @@ export function Ii1PostCard({
     }
   }
 
+  async function toggleLove() {
+    if (isDemo) return;
+    const guestNext = `/m/${commentTargetId}`;
+    if (!requireIi1Account(viewerSignedIn, guestNext)) return;
+    const next = !liked;
+    setLiked(next);
+    setLikeCount((c) => Math.max(0, c + (next ? 1 : -1)));
+    onLike?.(next);
+    try {
+      await fetch("/api/ii1/engagement", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "like", targetId: commentTargetId, on: next }),
+      });
+    } catch {
+      /* optimistic */
+    }
+  }
+
+  async function toggleRepost() {
+    if (isDemo || post.likedOf || post.id.startsWith("ii1-demo-")) return;
+    const guestNext = `/m/${commentTargetId}`;
+    if (!requireIi1Account(viewerSignedIn, guestNext)) return;
+    const next = !reposted;
+    setReposted(next);
+    setRepostCount((c) => Math.max(0, c + (next ? 1 : -1)));
+    onRepost?.(next);
+    try {
+      const res = await fetch("/api/ii1/repost", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ targetId: commentTargetId, on: next }),
+      });
+      if (!res.ok) {
+        setReposted(!next);
+        setRepostCount((c) => Math.max(0, c + (next ? -1 : 1)));
+      }
+    } catch {
+      setReposted(!next);
+      setRepostCount((c) => Math.max(0, c + (next ? -1 : 1)));
+    }
+  }
+
   function openComments() {
     if (!commentsEnabled) return;
+    const guestNext = `/m/${commentTargetId}`;
+    if (!requireIi1Account(viewerSignedIn, guestNext)) return;
     setCommentsOpen(true);
   }
 
@@ -992,7 +1050,7 @@ export function Ii1PostCard({
                     onOpenImmersive();
                   }}
                 >
-                  Open process
+                  Expand
                 </button>
               ) : null}
               {feedContext === "explore" && !isOwnAuthor ? (
@@ -1112,8 +1170,8 @@ export function Ii1PostCard({
                   activeLane={safeType}
                   onSelectLane={selectType}
                   collage={post.collage}
-                  keepEmpty={false}
-                  mediaFit="contain"
+                  keepEmpty={true}
+                  mediaFit="cover"
                   stepIndex={safeStep}
                   tags={photoTags}
                 />
@@ -1148,10 +1206,7 @@ export function Ii1PostCard({
               aria-label="Love"
               title="Love"
               onClick={() => {
-                const next = !liked;
-                setLiked(next);
-                setLikeCount((c) => Math.max(0, c + (next ? 1 : -1)));
-                onLike?.(next);
+                void toggleLove();
               }}
             >
               <HeartIcon filled={liked} />
@@ -1180,11 +1235,7 @@ export function Ii1PostCard({
               title={reposted ? "Undo repost" : "Repost"}
               disabled={Boolean(post.likedOf) || post.id.startsWith("ii1-demo-")}
               onClick={() => {
-                if (post.likedOf || post.id.startsWith("ii1-demo-")) return;
-                const next = !reposted;
-                setReposted(next);
-                setRepostCount((c) => Math.max(0, c + (next ? 1 : -1)));
-                onRepost?.(next);
+                void toggleRepost();
               }}
             >
               <RepostIcon />
