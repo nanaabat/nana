@@ -34,10 +34,11 @@ import {
   resolveViewerAuthorRelation,
 } from "@/lib/social/relationship-feed";
 import { parseIi1PostHash, syncIi1PostHash } from "@/lib/social/ii1-post-hash";
+import { isIi1MediaForkPost } from "@/lib/ii1/fork-copy";
 import type { SocialCounts, SocialStanceType } from "@/lib/social/relationship-types";
 import type { PrivateProfile, ProfileMoment, PublicProfile, PublicPulseSummary } from "@/types/profile";
 
-type Tab = "feed" | "process" | "tagged" | "saved" | "messages";
+type Tab = "feed" | "forks" | "process" | "tagged" | "saved" | "messages";
 
 const MONTHS = ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun"];
 
@@ -312,10 +313,20 @@ export function Ii1ProfileView({
     );
   }, [demo, feedMoments, profile, isOwner, viewerRelation]);
 
+  const ownPosts = useMemo(
+    () => posts.filter((p) => !isIi1MediaForkPost(p.caption)),
+    [posts],
+  );
+
+  const forkPosts = useMemo(
+    () => posts.filter((p) => isIi1MediaForkPost(p.caption)),
+    [posts],
+  );
+
   const processPosts = useMemo(() => {
     if (!showProcessTab) return [];
     if (demo) {
-      return posts.filter(
+      return ownPosts.filter(
         (p) =>
           showProcessBoard(p.process) ||
           p.id.includes("atelier") ||
@@ -323,7 +334,7 @@ export function Ii1ProfileView({
       );
     }
     const behindIds = new Set(moments.filter((m) => m.kind === "behind").map((m) => m.id));
-    const filtered = posts.filter(
+    const filtered = ownPosts.filter(
       (p) =>
         showProcessBoard(p.process) ||
         behindIds.has(p.id) ||
@@ -331,7 +342,7 @@ export function Ii1ProfileView({
     );
     // Process tab is boards / BTS — never fall back to the full posts grid.
     return filtered;
-  }, [demo, posts, moments, showProcessTab]);
+  }, [demo, ownPosts, moments, showProcessTab]);
 
   const taggedPosts = useMemo(() => {
     if (demo || taggedMoments.length === 0) return [];
@@ -364,8 +375,13 @@ export function Ii1ProfileView({
   );
 
   const expandedPost = useMemo(
-    () => posts.find((p) => p.id === expandedPostId) ?? processPosts.find((p) => p.id === expandedPostId) ?? null,
-    [posts, processPosts, expandedPostId],
+    () =>
+      ownPosts.find((p) => p.id === expandedPostId) ??
+      forkPosts.find((p) => p.id === expandedPostId) ??
+      processPosts.find((p) => p.id === expandedPostId) ??
+      taggedPosts.find((p) => p.id === expandedPostId) ??
+      null,
+    [ownPosts, forkPosts, processPosts, taggedPosts, expandedPostId],
   );
 
   const chronicle = useMemo(() => {
@@ -832,7 +848,11 @@ export function Ii1ProfileView({
     </button>
   ) : null;
 
-  const tabItems: Array<[Tab, string]> = [["feed", "Posts"], ["tagged", "Tagged"]];
+  const tabItems: Array<[Tab, string]> = [
+    ["feed", "Posts"],
+    ["forks", "Forks"],
+    ["tagged", "Tagged"],
+  ];
   if (showProcessTab) tabItems.push(["process", "Process"]);
   if (showOwnerPrivateTabs) {
     tabItems.push(["saved", "Saved"], ["messages", "Messages"]);
@@ -861,7 +881,7 @@ export function Ii1ProfileView({
   const stream = (
     <div
       className={
-        tab === "feed" || tab === "tagged"
+        tab === "feed" || tab === "tagged" || tab === "forks"
           ? "ii1-profile__grid-wrap"
           : isSide
             ? "ii1-profile__ig"
@@ -871,7 +891,7 @@ export function Ii1ProfileView({
       {tab === "feed" ? (
         <>
           <Ii1PostGrid
-            posts={posts}
+            posts={ownPosts}
             onOpen={openPostFromGrid}
             empty={
               <p className="ii1-profile__empty">
@@ -881,6 +901,20 @@ export function Ii1ProfileView({
             }
           />
         </>
+      ) : null}
+
+      {tab === "forks" ? (
+        <Ii1PostGrid
+          posts={forkPosts}
+          onOpen={openPostFromGrid}
+          empty={
+            <p className="ii1-profile__empty">
+              {isOwner
+                ? "Forks of other posts land here, not in Posts."
+                : "No forks yet."}
+            </p>
+          }
+        />
       ) : null}
 
       {tab === "tagged" ? (
