@@ -540,6 +540,11 @@ export function Ii1PostCard({
     setSwipeOrigin({ x: clientX, y: clientY });
   }
 
+  /**
+   * Instagram-style per-post slides: horizontal = S (steps), vertical = T (lanes).
+   * Stage claims both axes when multi-lane (`touch-action: none` via `.ii1-post--lanes`).
+   * Single-lane keeps pan-y so the feed still scrolls from the photo.
+   */
   function onStagePointerUp(clientX: number, clientY: number) {
     if (swipeOrigin == null || !boardVisible) {
       setSwipeOrigin(null);
@@ -548,10 +553,15 @@ export function Ii1PostCard({
     const dx = clientX - swipeOrigin.x;
     const dy = clientY - swipeOrigin.y;
     setSwipeOrigin(null);
-    if (Math.abs(dx) < 48 && Math.abs(dy) < 48) return;
-    if (Math.abs(dx) >= Math.abs(dy)) {
+    const ax = Math.abs(dx);
+    const ay = Math.abs(dy);
+    if (ax < 40 && ay < 40) return;
+    // Need a clear winner so diagonal drags don't steal the wrong axis.
+    if (ax >= ay * 1.15) {
       nudgeStep(dx < 0 ? 1 : -1);
-    } else if (typeCount > 1) {
+      return;
+    }
+    if (ay >= ax * 1.15 && typeCount > 1) {
       nudgeType(dy < 0 ? -1 : 1);
     }
   }
@@ -858,7 +868,7 @@ export function Ii1PostCard({
       ref={articleRef}
       className={`ii1-post ii1-post--${post.aspect} ii1-post--${feedContext}${
         showMatrixLook ? " ii1-post--triptych-look" : ""
-      }${
+      }${typeCount > 1 ? " ii1-post--lanes" : ""}${
         post.viewerRelation && post.viewerRelation !== "none" && post.viewerRelation !== "following"
           ? ` ii1-post--rel-${post.viewerRelation}`
           : ""
@@ -1072,9 +1082,23 @@ export function Ii1PostCard({
             style={stageStyle}
             onPointerDown={(e) => {
               if (e.pointerType === "mouse" && e.button !== 0) return;
+              try {
+                e.currentTarget.setPointerCapture(e.pointerId);
+              } catch {
+                /* some browsers reject capture mid-gesture */
+              }
               onStagePointerDown(e.clientX, e.clientY);
             }}
-            onPointerUp={(e) => onStagePointerUp(e.clientX, e.clientY)}
+            onPointerUp={(e) => {
+              if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+                try {
+                  e.currentTarget.releasePointerCapture(e.pointerId);
+                } catch {
+                  /* ignore */
+                }
+              }
+              onStagePointerUp(e.clientX, e.clientY);
+            }}
             onPointerCancel={() => setSwipeOrigin(null)}
           >
             <div
@@ -1089,7 +1113,7 @@ export function Ii1PostCard({
                   onSelectLane={selectType}
                   collage={post.collage}
                   keepEmpty={false}
-                  mediaFit="cover"
+                  mediaFit="contain"
                   stepIndex={safeStep}
                   tags={photoTags}
                 />
