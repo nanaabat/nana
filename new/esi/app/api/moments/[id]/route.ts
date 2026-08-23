@@ -28,6 +28,7 @@ export async function PATCH(request: Request, context: RouteContext) {
         typeof body.mediaObjectPosition === "string" ? body.mediaObjectPosition : undefined,
       feed_layout:
         body.feedLayout === "single" || body.feedLayout === "triptych" ? body.feedLayout : undefined,
+      archived: typeof body.archived === "boolean" ? body.archived : undefined,
     });
     return jsonOk(request, { moment });
   } catch (e) {
@@ -38,6 +39,7 @@ export async function PATCH(request: Request, context: RouteContext) {
   }
 }
 
+/** Hard delete kept for admin/tools. II.I product UI archives instead. */
 export async function DELETE(request: Request, context: RouteContext) {
   const user = await getCurrentUser();
   if (!user) {
