@@ -14,6 +14,7 @@ import {
 } from "@/components/feed/Ii1ActionIcons";
 import { Ii1CommentsSheet } from "@/components/feed/Ii1CommentsSheet";
 import { Ii1FeedVideo } from "@/components/feed/Ii1FeedVideo";
+import { Ii1MediaCarousel } from "@/components/feed/Ii1MediaCarousel";
 import { Ii1ProcessMatrix } from "@/components/feed/Ii1ProcessMatrix";
 import { Ii1ShareMenu } from "@/components/feed/Ii1ShareMenu";
 import { Ii1TriptychStage } from "@/components/feed/Ii1TriptychStage";
@@ -32,7 +33,7 @@ import {
   primaryProcessFace,
   processTypeCount,
   resolveProcessCursor,
-  showProcessMatrix,
+  showProcessBoard,
   type Ii1Post,
 } from "@/lib/morpho/post-formats";
 import type { ExploreFeedItem } from "@/lib/portfolio/explore-feed";
@@ -84,9 +85,9 @@ function feedItemToMoment(item: ExploreFeedItem) {
   };
 }
 
-/** Fill the stage frame; letterboxing left empty bands around CAD/photos. */
+/** Show the full image; post box hugs media (no zoom crop). */
 function mediaFit(_aspect: Ii1Post["aspect"]): "cover" | "contain" {
-  return "cover";
+  return "contain";
 }
 
 function ImmersiveSlide({
@@ -116,26 +117,10 @@ function ImmersiveSlide({
   onToggleSave: () => void;
   onToggleRepost: () => void;
 }) {
-  const stamps = useMemo(() => {
-    const raw = clampProcessStamps(post.process);
-    if (raw.length > 0) return raw;
-    // Share / plain posts: still show a filmstrip from main + slides.
-    const faces = [
-      ...(post.main?.url ? [post.main] : []),
-      ...(post.slides ?? []).filter((s) => s.url && s.url !== post.main?.url),
-    ];
-    if (faces.length === 0) return [];
-    return clampProcessStamps(
-      faces.map((face, i) => ({
-        id: `${post.id}-share-${i}`,
-        label: face.label,
-        face,
-        options: [face],
-      })),
-    );
-  }, [post.id, post.main, post.process, post.slides]);
+  const stamps = useMemo(() => clampProcessStamps(post.process), [post.process]);
   const typeCount = processTypeCount(stamps);
-  const matrixVisible = showProcessMatrix(stamps) || stamps.length > 0;
+  /* Process chrome only for real multi-step / multi-lane boards, not plain images. */
+  const matrixVisible = showProcessBoard(stamps);
   const [stepIndex, setStepIndex] = useState(() => latestFilledStepOnType(stamps, 0));
   const [typeIndex, setTypeIndex] = useState(0);
   /** Off until Play; auto-start was wrapping latest→first and looked broken. */
@@ -180,7 +165,13 @@ function ImmersiveSlide({
     "--ii1-ah": String(frac.h),
   } as CSSProperties;
   const triptychCells = triptychCellsAtStep(stamps, safeStep, typeCount);
-  const showCollage = filledTriptychPanes(triptychCells).length >= 2;
+  const showCollage = matrixVisible && filledTriptychPanes(triptychCells).length >= 2;
+  const gallerySlides =
+    !matrixVisible && post.slides && post.slides.length > 0
+      ? post.slides
+      : !matrixVisible && post.main?.url
+        ? [post.main]
+        : [];
 
   function selectStep(index: number) {
     setPlaying(false);
@@ -245,15 +236,19 @@ function ImmersiveSlide({
         cells={triptychCells}
         aspect={post.aspect}
         collage={post.collage}
-        keepEmpty={true}
-        mediaFit="cover"
+        keepEmpty={false}
+        mediaFit="contain"
         activeLane={safeType}
         onSelectLane={selectType}
         stepIndex={safeStep}
       />
     </div>
+  ) : gallerySlides.length > 1 ? (
+    <div className="ii1-immersive__stage ii1-immersive__stage--natural">
+      <Ii1MediaCarousel slides={gallerySlides} alt={post.caption} />
+    </div>
   ) : (
-    <div className="ii1-immersive__stage">
+    <div className="ii1-immersive__stage ii1-immersive__stage--natural">
       {mediaUrl ? (
         mediaKind === "video" ? (
           <Ii1FeedVideo
@@ -538,12 +533,14 @@ export function Ii1ProcessViewer({
     if (!open) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    document.documentElement.classList.add("ii1-immersive-open");
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") onClose();
     }
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = prev;
+      document.documentElement.classList.remove("ii1-immersive-open");
       window.removeEventListener("keydown", onKey);
     };
   }, [open, onClose]);
@@ -684,11 +681,9 @@ export function Ii1ProcessViewer({
                 if (forkBusy) return;
                 setForkBusy(true);
                 void requestIi1MediaFork(post.id)
-                  .then(() => {
-                    if (viewerHandle) {
-                      onClose();
-                      router.push(`/u/${encodeURIComponent(viewerHandle)}`);
-                    }
+                  .then(({ id }) => {
+                    onClose();
+                    router.push(`/m/${encodeURIComponent(id)}`);
                   })
                   .finally(() => setForkBusy(false));
               }}

@@ -1,7 +1,7 @@
 import { apiErrorMessage, readJsonResponse } from "@/lib/api/read-json-response";
 import { ii1ForkSignInHref } from "@/lib/ii1/fork-copy";
 
-export { II1_FORK_LABEL, canShowIi1Fork, ii1ForkSignInHref } from "@/lib/ii1/fork-copy";
+export { II1_FORK_LABEL, canShowIi1Fork, ii1ForkSignInHref, isIi1MediaForkPost } from "@/lib/ii1/fork-copy";
 
 export async function requestIi1MediaFork(momentId: string): Promise<{ id: string }> {
   const res = await fetch(`/api/moments/${encodeURIComponent(momentId)}/fork`, {
