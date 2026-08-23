@@ -1264,6 +1264,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
       <Ii1CameraCapture
         open={cameraOpen}
         mode={cameraMode}
+        aspect={aspect}
         onClose={() => setCameraOpen(false)}
         onCapture={(file) => {
           if (!file) return;

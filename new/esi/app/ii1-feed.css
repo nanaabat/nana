@@ -7137,8 +7137,8 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   position: relative;
   overflow: hidden;
   border-radius: 0;
-  background: var(--esi-bg);
-  aspect-ratio: 3 / 4;
+  background: var(--ii1-media, var(--esi-bg));
+  aspect-ratio: var(--ii1-aspect, 4 / 5);
 }
 
 .ii1-camera__video {
@@ -8517,13 +8517,19 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
     padding: max(0.75rem, env(safe-area-inset-top, 0px)) 0.85rem max(0.85rem, env(safe-area-inset-bottom, 0px));
     display: flex;
     flex-direction: column;
+    justify-content: flex-start;
+    gap: 0.75rem;
     box-sizing: border-box;
   }
 
+  /* Viewfinder keeps the chosen create ratio (no full-bleed empty slab). */
   .ii1-camera__stage {
-    flex: 1 1 auto;
-    min-height: 0;
-    aspect-ratio: auto;
+    flex: 0 0 auto;
+    width: min(100%, 28rem);
+    max-height: min(70dvh, 34rem);
+    margin-inline: auto;
+    aspect-ratio: var(--ii1-aspect, 4 / 5);
+    background: var(--ii1-media, #0a0a0a);
   }
 
   .ii1-add-chooser {
@@ -8585,10 +8591,16 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
     color: var(--ii1-text, #f5f5f7);
   }
 
-  .ii1-create__stage-card,
+  /* Only the ratio stage card is a surface pit; chrome stays on app bg (no slab wash). */
   .ii1-create__library-dock,
-  .ii1-create__composer {
-    background: var(--ii1-surface, #1c1c1e);
+  .ii1-create__composer,
+  .ii1-create__side {
+    background: transparent;
+    color: var(--ii1-text, #f5f5f7);
+  }
+
+  .ii1-create__stage-card {
+    background: var(--ii1-media, #0a0a0a);
     color: var(--ii1-text, #f5f5f7);
   }
 }
