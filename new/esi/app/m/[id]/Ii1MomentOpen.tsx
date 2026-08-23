@@ -22,6 +22,7 @@ export function Ii1MomentOpen({
       seedPost={post}
       viewerSignedIn={viewerSignedIn}
       viewerHandle={viewerHandle}
+      loadSimilar={false}
       onClose={() => {
         if (post.id.startsWith("ii1-demo-")) {
           router.push("/explore");

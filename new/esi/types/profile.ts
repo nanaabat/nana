@@ -106,6 +106,8 @@ export interface ProfileMoment {
   }>;
   /** Set when the owner appends a stamp after publish (Continue/Start process). */
   processUpdatedAt?: string;
+  /** Soft-hide from feeds and profile. Null/undefined = live. */
+  archivedAt?: string | null;
   likes?: number;
   saves?: number;
   reposts?: number;

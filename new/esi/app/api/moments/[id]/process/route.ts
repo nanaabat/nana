@@ -14,6 +14,10 @@ import { II1_PROCESS_MAX_STEPS, II1_PROCESS_MAX_TYPES } from "@/lib/morpho/post-
 
 type RouteContext = { params: Promise<{ id: string }> };
 
+/**
+ * Append process media only. Frame ratio (aspect), collage, and feedLayout stay locked
+ * from create / first publish. Never rewrite those fields here.
+ */
 function scheduleProcessContinueNotify(momentId: string, actorId: string) {
   after(async () => {
     try {
