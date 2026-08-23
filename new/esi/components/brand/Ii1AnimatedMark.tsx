@@ -2,13 +2,18 @@
 
 import { useEffect, useState } from "react";
 import "@/app/ii1-mark.css";
+import {
+  II1_MARK_STORY_MS,
+  II1_MARK_WORD_MS,
+  pickIi1WelcomeWord,
+} from "@/lib/ii1/welcome-words";
 
 export type Ii1MarkMode = "hero" | "compact" | "still";
 
 type Props = {
   className?: string;
   /**
-   * hero: welcome, full loop (restarts cleanly from off-stage).
+   * hero: welcome story, then spell a welcome word, then II.I again.
    * compact: feed chrome, play once then rest.
    * still: static lockup.
    */
@@ -19,19 +24,41 @@ type Props = {
 
 /**
  * II.I living mark. Only four actors: I₁, I₂, lime ·, I₃.
- * Hero remounts each cycle so the walk always starts from the left edge.
+ * Hero remounts each story cycle, then briefly spells a welcome word.
  */
 export function Ii1AnimatedMark({ className = "", mode, compact = false }: Props) {
   const resolved: Ii1MarkMode = mode ?? (compact ? "compact" : "hero");
   const [loopKey, setLoopKey] = useState(0);
+  const [phase, setPhase] = useState<"story" | "word">("story");
+  const [word, setWord] = useState("Welcome");
 
   useEffect(() => {
     if (resolved !== "hero") return;
-    const ms = 36000;
-    const id = window.setInterval(() => {
+    let cancelled = false;
+    let storyTimer: number | undefined;
+    let wordTimer: number | undefined;
+
+    const runStory = () => {
+      if (cancelled) return;
+      setPhase("story");
       setLoopKey((k) => k + 1);
-    }, ms);
-    return () => window.clearInterval(id);
+      storyTimer = window.setTimeout(() => {
+        if (cancelled) return;
+        setWord(pickIi1WelcomeWord());
+        setPhase("word");
+        wordTimer = window.setTimeout(() => {
+          if (cancelled) return;
+          runStory();
+        }, II1_MARK_WORD_MS);
+      }, II1_MARK_STORY_MS);
+    };
+
+    runStory();
+    return () => {
+      cancelled = true;
+      if (storyTimer) window.clearTimeout(storyTimer);
+      if (wordTimer) window.clearTimeout(wordTimer);
+    };
   }, [resolved]);
 
   const cls = [
@@ -43,6 +70,16 @@ export function Ii1AnimatedMark({ className = "", mode, compact = false }: Props
   ]
     .filter(Boolean)
     .join(" ");
+
+  if (resolved === "hero" && phase === "word") {
+    return (
+      <div className={`ii1-live-word ${className}`.trim()} role="img" aria-label={word}>
+        <span className="ii1-live-word__text" key={word}>
+          {word}
+        </span>
+      </div>
+    );
+  }
 
   return (
     <svg
