@@ -1412,7 +1412,7 @@ export function Ii1PostCard({
       {handle ? (
         <Ii1ShareMenu
           handle={handle}
-          postId={post.repostOf?.targetId ?? post.id}
+          postId={commentTargetId}
           caption={post.caption}
           mediaUrl={post.main.url || undefined}
           open={shareOpen}

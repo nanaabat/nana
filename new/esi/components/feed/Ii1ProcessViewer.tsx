@@ -63,6 +63,11 @@ type Props = {
   initialCommentsOpen?: boolean;
   viewerSignedIn?: boolean;
   viewerHandle?: string | null;
+  /**
+   * When false (share /m/{id} open), keep the linked post only so the stage
+   * cannot snap to a similar neighbor and feel like the wrong moment.
+   */
+  loadSimilar?: boolean;
 };
 
 function feedItemToMoment(item: ExploreFeedItem) {
@@ -153,8 +158,8 @@ function ImmersiveSlide({
   }, [active, playing, filledOnType.length, safeType, stamps]);
 
   const face = cursor?.media ?? primaryProcessFace(post.process);
-  const mediaUrl = face?.url || post.main.url || "";
-  const mediaKind = face?.mediaKind || post.mediaKind;
+  const mediaUrl = (face?.url || post.main.url || "").trim();
+  const mediaKind = face?.mediaKind || post.main.mediaKind || post.mediaKind;
   const fit = mediaFit(post.aspect);
   const handle = post.author?.handle;
   const displayName = (post.author?.displayName || handle || "Member").trim();
@@ -472,6 +477,7 @@ export function Ii1ProcessViewer({
   initialCommentsOpen = false,
   viewerSignedIn = false,
   viewerHandle = null,
+  loadSimilar = true,
 }: Props) {
   const router = useRouter();
   const [similar, setSimilar] = useState<Ii1Post[]>([]);
@@ -497,6 +503,12 @@ export function Ii1ProcessViewer({
     setSavedMap({ [seedPost.id]: Boolean(eng?.saved) });
     setRepostedMap({ [seedPost.id]: Boolean(eng?.reposted) });
 
+    if (!loadSimilar) {
+      setSimilar([]);
+      setLoading(false);
+      return;
+    }
+
     let cancelled = false;
     setLoading(true);
     void (async () => {
@@ -521,7 +533,7 @@ export function Ii1ProcessViewer({
     };
     // engagementProps is read once when the seed opens; avoid refetch loops
     // eslint-disable-next-line react-hooks/exhaustive-deps -- seed open only
-  }, [open, seedPost?.id, initialCommentsOpen]);
+  }, [open, seedPost?.id, initialCommentsOpen, loadSimilar]);
 
   const stack = useMemo(() => {
     if (!seedPost) return [];
