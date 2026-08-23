@@ -10,3 +10,11 @@ export function ii1ForkSignInHref(next = "/explore"): string {
 export function canShowIi1Fork(opts: { isDemo: boolean; isOwn: boolean }): boolean {
   return !opts.isDemo && !opts.isOwn;
 }
+
+/** Media forks use caption `Fork of @handle` (see ii1-media-fork). */
+export function isIi1MediaForkPost(caption: string | null | undefined): boolean {
+  const c = (caption ?? "").trim();
+  if (!c) return false;
+  if (/^fork of @/i.test(c)) return true;
+  return c.toLowerCase() === "fork";
+}
