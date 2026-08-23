@@ -146,38 +146,34 @@ jobs:
           DEPLOY_URL=$(vercel deploy --prebuilt --prod --yes --token="$VERCEL_TOKEN")
           echo "deployment_url=$DEPLOY_URL" >> "$GITHUB_OUTPUT"
           echo "Preview deployment: $DEPLOY_URL"
-          DEPLOY_HOST="${DEPLOY_URL#https://}"
-          DEPLOY_HOST="${DEPLOY_HOST%%/*}"
-          DEPLOY_UID=$(curl -fsS -H "Authorization: Bearer ${VERCEL_TOKEN}" \
-            "https://api.vercel.com/v13/deployments/${DEPLOY_HOST}?teamId=${VERCEL_ORG_ID}" \
-            | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{try{const j=JSON.parse(s); if(j.uid) console.log(j.uid)}catch{}})" || true)
-          echo "deployment_uid=${DEPLOY_UID:-unknown}"
-          if [ -n "${DEPLOY_UID}" ]; then
-            for alias in p4x2q8.tryesi.com esi-main.vercel.app; do
-              CODE=$(curl -sS -o /tmp/alias.json -w "%{http_code}" -X POST \
-                -H "Authorization: Bearer ${VERCEL_TOKEN}" \
-                -H "Content-Type: application/json" \
-                -d "{\"alias\":\"${alias}\"}" \
-                "https://api.vercel.com/v2/deployments/${DEPLOY_UID}/aliases?teamId=${VERCEL_ORG_ID}" || true)
-              echo "API alias ${alias} → HTTP ${CODE}"
-              cat /tmp/alias.json || true
-              if [ "$CODE" != "200" ] && [ "$CODE" != "201" ]; then
-                echo "::warning::Could not alias ${alias} (HTTP ${CODE})"
+          # Prefer CLI alias (reliable). API uid lookup by host often returns empty on Hobby.
+          for alias in p4x2q8.tryesi.com esi-main.vercel.app; do
+            if vercel alias set "$DEPLOY_URL" "$alias" --token="$VERCEL_TOKEN" --scope="$VERCEL_ORG_ID"; then
+              echo "CLI alias OK: $alias → $DEPLOY_URL"
+            else
+              echo "::warning::CLI alias failed for ${alias}; trying API fallback"
+              DEPLOY_HOST="${DEPLOY_URL#https://}"
+              DEPLOY_HOST="${DEPLOY_HOST%%/*}"
+              DEPLOY_UID=$(curl -fsS -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+                "https://api.vercel.com/v13/deployments/${DEPLOY_HOST}?teamId=${VERCEL_ORG_ID}" \
+                | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{try{const j=JSON.parse(s); if(j.uid) console.log(j.uid)}catch{}})" || true)
+              if [ -n "${DEPLOY_UID}" ]; then
+                curl -sS -X POST \
+                  -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+                  -H "Content-Type: application/json" \
+                  -d "{\"alias\":\"${alias}\"}" \
+                  "https://api.vercel.com/v2/deployments/${DEPLOY_UID}/aliases?teamId=${VERCEL_ORG_ID}" || true
+              else
+                echo "::warning::Could not resolve deployment uid for ${alias}"
               fi
-            done
-          else
-            echo "::warning::Could not resolve deployment uid for API aliases"
-          fi
+            fi
+          done
           # Keep opaque ledger pinned on beta even if a concurrent Git deploy races production.
           sleep 5
           FIN_CODE=$(curl -s -o /dev/null -w "%{http_code}" "https://p4x2q8.tryesi.com/q8n4x2")
-          if [ "$FIN_CODE" = "404" ] && [ -n "${DEPLOY_UID}" ]; then
-            echo "::error::p4x2q8 /q8n4x2 is 404 right after alias — re-aliasing via API"
-            curl -sS -X POST \
-              -H "Authorization: Bearer ${VERCEL_TOKEN}" \
-              -H "Content-Type: application/json" \
-              -d '{"alias":"p4x2q8.tryesi.com"}' \
-              "https://api.vercel.com/v2/deployments/${DEPLOY_UID}/aliases?teamId=${VERCEL_ORG_ID}" || true
+          if [ "$FIN_CODE" = "404" ]; then
+            echo "::error::p4x2q8 /q8n4x2 is 404 right after alias — re-aliasing via CLI"
+            vercel alias set "$DEPLOY_URL" p4x2q8.tryesi.com --token="$VERCEL_TOKEN" --scope="$VERCEL_ORG_ID" || true
             FIN_CODE=$(curl -s -o /dev/null -w "%{http_code}" "https://p4x2q8.tryesi.com/q8n4x2")
           fi
           echo "Post-alias /q8n4x2 => $FIN_CODE"
