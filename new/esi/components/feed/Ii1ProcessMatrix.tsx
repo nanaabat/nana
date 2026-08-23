@@ -110,7 +110,7 @@ export function Ii1ProcessMatrix({
   const filledOnType = filledStepIndicesOnType(stamps, typeIndex);
   const matrixLook = look === "matrix";
   const laneStrips = stripMode === "lanes" || (stripMode == null && matrixLook);
-  const showY = stamps.length > 0 && !matrixLook && !laneStrips;
+  const showY = stamps.length > 0 && !matrixLook && !laneStrips && (typeCount > 1 || Boolean(canAddProcess && onAddType));
   const showXBar = stamps.length > 0;
   const canPlay = laneStrips || matrixLook ? stamps.length > 1 : filledOnType.length > 1;
   const useDots = !matrixLook && stamps.length > 12;

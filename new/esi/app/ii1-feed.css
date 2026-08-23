@@ -451,12 +451,18 @@
   touch-action: pan-y;
 }
 
+/* Multi-lane posts: stage owns S + T (Instagram-style per-post slides). */
+.ii1-post--lanes .ii1-post__stage,
+.ii1-post--lanes .ii1-post__main {
+  touch-action: none;
+}
+
 .ii1-post__main {
   position: relative;
   width: 100%;
   max-width: none;
   aspect-ratio: var(--ii1-aspect, 16 / 9);
-  background: var(--ii1-media);
+  background: var(--ii1-surface, var(--esi-surface, var(--ii1-media)));
   overflow: hidden;
   border-radius: 0;
   touch-action: pan-y;
@@ -475,8 +481,9 @@
 .ii1-post__visual {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  background: var(--esi-bg, var(--ii1-bg));
+  /* Image-1: keep full artwork readable inside the aspect box (chrome wraps it). */
+  object-fit: contain;
+  background: var(--esi-surface, var(--ii1-surface, var(--esi-bg, var(--ii1-bg))));
   display: block;
 }
 
@@ -2578,7 +2585,7 @@
   .ii1-feed-video video {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
   }
 
   .ii1-post__action,
@@ -2631,20 +2638,49 @@
   }
 
   /*
-   * Process on cards: media full width + always-visible filmstrip thumbs.
-   * Dots-only hid the II.I process identity; keep strip compact, not gone.
+   * Process on cards: filmstrip (S) + lane chips (T) stay visible.
+   * Scrub hint stays quiet; T chips are compact for phone Home.
    */
-  .ii1-post .ii1-process__y,
   .ii1-post .ii1-process__scrub-hint {
     display: none !important;
   }
 
+  .ii1-post .ii1-process__y {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.28rem;
+    max-width: none;
+    padding: 0.15rem 0.75rem 0;
+    align-self: stretch;
+  }
+
+  .ii1-post .ii1-process__y-chips {
+    flex-direction: row;
+    flex-wrap: wrap;
+    max-height: none;
+    gap: 0.28rem;
+  }
+
+  .ii1-post .ii1-process__y-chip {
+    padding: 0.2rem 0.45rem;
+    min-height: 1.7rem;
+  }
+
   .ii1-post .ii1-process__viewport {
-    display: block;
+    display: flex;
+    flex-direction: column;
   }
 
   .ii1-post .ii1-process__media {
+    order: 1;
     width: 100%;
+  }
+
+  .ii1-post .ii1-process__y {
+    order: 2;
   }
 
   .ii1-post .ii1-process__xbar {
@@ -7191,11 +7227,25 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   object-fit: cover;
 }
 
+.ii1-immersive__swipe {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  touch-action: pan-y;
+}
+
+.ii1-immersive__swipe--lanes {
+  touch-action: none;
+}
+
 .ii1-immersive__slide--fit-contain .ii1-immersive__media,
 .ii1-immersive__slide--fit-contain .ii1-feed-video {
   width: 100%;
   height: 100%;
   max-height: 100%;
+  display: grid;
+  place-items: center;
+  background: var(--esi-surface, var(--ii1-surface, #111));
 }
 
 .ii1-immersive__slide--fit-contain .ii1-immersive__media,
@@ -7203,7 +7253,7 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   width: 100%;
   height: 100%;
   max-height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .ii1-immersive__slide--portrait.ii1-immersive__slide--fit-cover .ii1-immersive__media,
@@ -7633,13 +7683,13 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
     width: 100%;
     height: 100%;
     max-height: none;
-    background: #111;
+    background: var(--esi-surface, var(--ii1-surface, #111));
   }
 
   .ii1-process--immersive .ii1-process__media {
     left: 0;
     right: 0;
-    background: #0a0a0a;
+    background: var(--esi-surface, var(--ii1-surface, #111));
   }
 
   .ii1-process--immersive .ii1-process__media img,
@@ -7648,7 +7698,7 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
     height: 100%;
     max-width: none;
     max-height: none;
-    object-fit: cover;
+    object-fit: contain;
   }
 
   .ii1-immersive__chrome {
@@ -7727,8 +7777,9 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow: auto;
   padding-bottom: 0;
+  -webkit-overflow-scrolling: touch;
 }
 
 .ii1-post-sheet .ii1-post__head {
@@ -7752,12 +7803,14 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 .ii1-post-sheet .ii1-process__media,
 .ii1-post-sheet .ii1-post__stage,
 .ii1-post-sheet .ii1-post__main {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   min-height: 0;
   width: 100%;
   max-width: none;
-  aspect-ratio: auto;
-  height: 100%;
+  /* Image-1: keep post aspect; chrome (username + love) wraps the frame. */
+  aspect-ratio: var(--ii1-aspect, 4 / 5);
+  height: auto;
+  background: var(--esi-surface, var(--ii1-surface, var(--ii1-bg, var(--esi-bg))));
 }
 
 .ii1-post-sheet .ii1-post__visual,
@@ -7767,7 +7820,7 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 .ii1-post-sheet .ii1-feed-video video {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .ii1-post-sheet .ii1-process__xbar {
@@ -8066,6 +8119,42 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   border-color: transparent;
 }
 
+/* Chronicle Discover: profile-style process scroll (cards + full S/T), not cover reels */
+.ii1-chron-reels--process {
+  background: var(--esi-bg, var(--ii1-bg));
+  color: var(--esi-text, var(--ii1-text));
+}
+
+.ii1-chron-reels--process .ii1-chron-reels__hint {
+  margin: 0;
+  padding: 0.55rem 0.9rem 0.35rem;
+  font-size: 0.74rem;
+  letter-spacing: 0.02em;
+  color: var(--esi-text-muted, var(--ii1-muted));
+  flex: 0 0 auto;
+}
+
+.ii1-chron-reels--process .ii1-chron-reels__scroller {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scroll-snap-type: y proximity;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 1rem;
+}
+
+.ii1-chron-reels--process .ii1-chron-reels__snap {
+  scroll-snap-align: start;
+  padding: 0 0 0.85rem;
+  border-bottom: 1px solid var(--esi-border-subtle, var(--ii1-border));
+}
+
+.ii1-chron-reels--process .ii1-chron-reels__snap .ii1-post {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
 .ii1-chron-reels--empty {
   justify-content: center;
   align-items: flex-start;
@@ -8088,26 +8177,10 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 }
 
 @media (min-width: 900px) {
-  .ii1-chron-reels {
+  .ii1-chron-reels--process {
     max-width: 42rem;
     margin-inline: auto;
     width: 100%;
-  }
-
-  .ii1-chron-reels__slide {
-    min-height: 100%;
-    height: 100%;
-    border-radius: 0.75rem;
-    margin: 0 0.75rem 0.75rem;
-    overflow: hidden;
-  }
-
-  .ii1-chron-reels__scroller {
-    padding-bottom: 0.75rem;
-  }
-
-  .ii1-chron-reels__media {
-    object-fit: cover;
   }
 }
 
