@@ -872,14 +872,6 @@ export function Ii1PostCard({
       <header className="ii1-post__head">
         {shouldShowAuthor && handle ? (
           <div className="ii1-post__author-row">
-            <Link
-              href="/explore"
-              className="ii1-post__origin"
-              title="II.I feed"
-              aria-label="II.I feed"
-            >
-              <Ii1AnimatedMark mode="still" className="ii1-post__origin-live" />
-            </Link>
             {isDemo ? (
               <span className="ii1-post__user">
                 <span className="ii1-post__avatar" aria-hidden>
@@ -950,7 +942,7 @@ export function Ii1PostCard({
           {canMatrixLook ? (
             <button
               type="button"
-              className="ii1-post__look"
+              className="ii1-post__look ii1-post__head-tool"
               aria-pressed={showMatrixLook}
               aria-label={showMatrixLook ? "Show 1" : "Show 3"}
               title={showMatrixLook ? "Show 1" : "Show 3"}
@@ -962,7 +954,7 @@ export function Ii1PostCard({
           {onOpenImmersive ? (
             <button
               type="button"
-              className="ii1-post__expand"
+              className="ii1-post__expand ii1-post__head-tool"
               aria-label="Open full view"
               onClick={onOpenImmersive}
             >
@@ -980,6 +972,19 @@ export function Ii1PostCard({
           </button>
           {moreOpen ? (
             <div className="ii1-post__menu" role="menu">
+              {onOpenImmersive ? (
+                <button
+                  type="button"
+                  className="ii1-post__menu-item ii1-post__menu-item--phone"
+                  role="menuitem"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    onOpenImmersive();
+                  }}
+                >
+                  Open process
+                </button>
+              ) : null}
               {feedContext === "explore" && !isOwnAuthor ? (
                 <>
                   <button
@@ -1172,7 +1177,7 @@ export function Ii1PostCard({
             <ShareIcon />
           </button>
           {showFork ? (
-            <span className="ii1-post__action-wrap">
+            <span className="ii1-post__action-wrap ii1-post__action-wrap--extra">
               <button
                 type="button"
                 className="ii1-post__action"
@@ -1212,7 +1217,7 @@ export function Ii1PostCard({
           {post.viewerForkProjectId ? (
             <button
               type="button"
-              className="ii1-post__action"
+              className="ii1-post__action ii1-post__action--extra"
               aria-label="Zip rejoin to parent vault"
               title="Zip rejoin"
               onClick={() => setZipOpen(true)}
