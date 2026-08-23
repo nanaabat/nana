@@ -2,7 +2,6 @@
 
 import {
   primaryProcessFace,
-  showProcessBoard,
   type Ii1Post,
 } from "@/lib/morpho/post-formats";
 
@@ -21,7 +20,7 @@ export function Ii1PostGrid({ posts, onOpen, empty }: Props) {
     <div className="ii1-post-grid" role="list" aria-label="Posts">
       {posts.map((post) => {
         const face = primaryProcessFace(post.process);
-        const thumb = face?.url || post.main.url || post.process[0]?.face.url || "";
+        const thumb = post.main.url || face?.url || post.process[0]?.face.url || "";
         const isVideo =
           post.mediaKind === "video" ||
           face?.mediaKind === "video" ||
@@ -46,9 +45,6 @@ export function Ii1PostGrid({ posts, onOpen, empty }: Props) {
               <span className="ii1-post-grid__placeholder">{post.caption.slice(0, 40) || "Post"}</span>
             )}
             {post.repostOf ? <span className="ii1-post-grid__badge">Repost</span> : null}
-            {showProcessBoard(post.process) ? (
-              <span className="ii1-post-grid__badge ii1-post-grid__badge--process">Process</span>
-            ) : null}
           </button>
         );
       })}
