@@ -9,20 +9,20 @@ export const FREE_SIGNUP = {
     soft: "Create an account, browse /explore, and post photos or video on II.I. CAD posts and other acting are paid.",
   },
   lede:
-    "Sign up once. Pick your @handle. Browse public work on /explore and post photos or video on II.I. No credit card. CAD, GOS, vaults, and collaboration are paid.",
+    "Sign up once. Pick your @username. Browse public work on /explore and post photos or video on II.I. No credit card. CAD, GOS, vaults, and collaboration are paid.",
   features: pricingTiers.free.features,
-  ctaNote: "Google or email. Your account is created on first sign-in.",
+  ctaNote: "Google or email + password. Your account is created on first sign-in.",
   card: {
     kicker: "Free Plan",
     title: "Create your account",
-    lede: "Account, /explore, and II.I photo/video posts. Google or email, no credit card.",
+    lede: "Account, /explore, and II.I photo/video posts. Google or email + password, no credit card.",
     footnote:
       "Free Plan: account, /explore, and II.I photo/video posts. No credit card. CAD, GOS, and other acting are paid. Plans and features may change.",
   },
   welcome: {
-    title: "Pick your handle",
-    lede: "Your public II.I name: how people Find, Follow, and walk into your process.",
-    submit: "Setup done",
+    title: "Pick your username",
+    lede: "Your public II.I name: how people Find, Follow, and walk into your process. Then add first name, last name, and birthday.",
+    submit: "Enter II.I",
     eyebrow: "II.I",
     publicHost: "iii",
   },

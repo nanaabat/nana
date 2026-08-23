@@ -197,6 +197,17 @@ export async function GET(request: Request) {
         if (user && fromIi1) {
           if (intent === "signup") {
             await applyPendingIi1Handle(user.id).catch(() => null);
+            const provider = user.app_metadata?.provider === "google" ||
+              (user.identities ?? []).some((i) => i.provider === "google")
+              ? "google"
+              : "email";
+            const { getRequestCountry } = await import("@/lib/geo/request-country");
+            const country = getRequestCountry(request.headers);
+            const { updateProfileForUser } = await import("@/lib/db/profiles");
+            await updateProfileForUser(user.id, {
+              signup_provider: provider,
+              ...(country ? { country_code: country } : {}),
+            }).catch(() => null);
           }
           const profile = await getProfileByUserId(user.id).catch(() => null);
           const complete = Boolean(profile?.onboarding_complete && profile.handle);
