@@ -27,7 +27,6 @@ import {
   II1_ASPECT_RATIO,
   clampProcessStamps,
   filledStepIndicesOnType,
-  ii1AspectIsWide,
   latestFilledStepOnType,
   nextFilledStepOnType,
   primaryProcessFace,
@@ -85,8 +84,8 @@ function feedItemToMoment(item: ExploreFeedItem) {
   };
 }
 
-function mediaFit(aspect: Ii1Post["aspect"]): "cover" | "contain" {
-  if (ii1AspectIsWide(aspect)) return "contain";
+/** Feed + share always fill the stage. Letterboxing made CAD posts look empty. */
+function mediaFit(_aspect: Ii1Post["aspect"]): "cover" | "contain" {
   return "cover";
 }
 
