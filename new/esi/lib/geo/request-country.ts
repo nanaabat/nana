@@ -65,8 +65,12 @@ export function getRequestCountry(headers: Headers): string | null {
     headers.get("x-vercel-ip-country") ||
     headers.get("cf-ipcountry") ||
     headers.get("x-country-code");
-  if (!raw) return null;
-  const c = raw.trim().toUpperCase();
-  if (c.length !== 2 || c === "XX" || c === "T1") return null;
-  return c;
+  if (raw) {
+    const c = raw.trim().toUpperCase();
+    if (c.length === 2 && c !== "XX" && c !== "T1") return c;
+  }
+  // Local / non-edge: optional stub for insights QA (never use in prod logic as truth).
+  const dev = process.env.ESI_DEV_COUNTRY?.trim().toUpperCase();
+  if (dev && /^[A-Z]{2}$/.test(dev)) return dev;
+  return null;
 }

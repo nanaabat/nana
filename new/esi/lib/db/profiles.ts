@@ -20,6 +20,11 @@ export type ProfileRow = {
   user_id: string;
   handle: string;
   display_name: string;
+  first_name: string;
+  last_name: string;
+  birthday: string | null;
+  country_code: string | null;
+  signup_provider: "email" | "google" | null;
   bio: string;
   tagline: string;
   avatar_url: string | null;
@@ -145,6 +150,11 @@ export function profileRowFromUser(user: User): Omit<ProfileRow, "created_at" | 
     user_id: user.id,
     handle,
     display_name: defaultDisplayName(user),
+    first_name: "",
+    last_name: "",
+    birthday: null,
+    country_code: null,
+    signup_provider: null,
     bio: DEFAULT_PUBLIC_PROFILE.bio,
     tagline: DEFAULT_PUBLIC_PROFILE.tagline,
     avatar_url: null,
@@ -159,10 +169,20 @@ export function profileRowFromUser(user: User): Omit<ProfileRow, "created_at" | 
 }
 
 function mapRow(raw: Record<string, unknown>): ProfileRow {
+  const providerRaw = raw.signup_provider != null ? String(raw.signup_provider) : null;
+  const signup_provider =
+    providerRaw === "email" || providerRaw === "google" ? providerRaw : null;
+  const birthdayRaw = raw.birthday != null ? String(raw.birthday).slice(0, 10) : null;
+  const countryRaw = raw.country_code != null ? String(raw.country_code).toUpperCase() : null;
   return {
     user_id: String(raw.user_id),
     handle: String(raw.handle),
     display_name: String(raw.display_name ?? ""),
+    first_name: String(raw.first_name ?? ""),
+    last_name: String(raw.last_name ?? ""),
+    birthday: birthdayRaw && /^\d{4}-\d{2}-\d{2}$/.test(birthdayRaw) ? birthdayRaw : null,
+    country_code: countryRaw && /^[A-Z]{2}$/.test(countryRaw) ? countryRaw : null,
+    signup_provider,
     bio: String(raw.bio ?? ""),
     tagline: String(raw.tagline ?? ""),
     avatar_url: raw.avatar_url != null ? String(raw.avatar_url) : null,
@@ -410,6 +430,11 @@ export async function updateProfileForUser(
   patch: Partial<{
     handle: string;
     display_name: string;
+    first_name: string;
+    last_name: string;
+    birthday: string | null;
+    country_code: string | null;
+    signup_provider: "email" | "google" | null;
     bio: string;
     tagline: string;
     avatar_url: string | null;
@@ -428,6 +453,29 @@ export async function updateProfileForUser(
   const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
   if (patch.handle != null) updates.handle = normalizeProfileHandle(patch.handle);
   if (patch.display_name != null) updates.display_name = patch.display_name.trim().slice(0, 80);
+  if (patch.first_name != null) updates.first_name = patch.first_name.trim().slice(0, 80);
+  if (patch.last_name != null) updates.last_name = patch.last_name.trim().slice(0, 80);
+  if (patch.birthday !== undefined) {
+    if (patch.birthday === null || patch.birthday === "") {
+      updates.birthday = null;
+    } else if (/^\d{4}-\d{2}-\d{2}$/.test(patch.birthday)) {
+      updates.birthday = patch.birthday;
+    }
+  }
+  if (patch.country_code !== undefined) {
+    if (patch.country_code === null || patch.country_code === "") {
+      updates.country_code = null;
+    } else {
+      const c = patch.country_code.trim().toUpperCase();
+      if (/^[A-Z]{2}$/.test(c)) updates.country_code = c;
+    }
+  }
+  if (patch.signup_provider !== undefined) {
+    updates.signup_provider =
+      patch.signup_provider === "email" || patch.signup_provider === "google"
+        ? patch.signup_provider
+        : null;
+  }
   if (patch.bio != null) updates.bio = patch.bio.trim().slice(0, 500);
   if (patch.tagline != null) updates.tagline = patch.tagline.trim().slice(0, 120);
   if (patch.avatar_url !== undefined) updates.avatar_url = patch.avatar_url;
