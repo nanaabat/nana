@@ -439,9 +439,10 @@ export function Ii1DesktopShell({
       {/* iPhone bottom tab bar */}
       <nav className="ii1-phone-tabs" aria-label="II.I tabs">
         {PHONE_TABS.map((tab) => (
-          <a
+          <Link
             key={tab.id}
             href={tab.href}
+            prefetch
             className={`ii1-phone-tabs__item${resolved === tab.id ? " is-active" : ""}`}
             aria-label={tab.label}
             aria-current={resolved === tab.id ? "page" : undefined}
@@ -451,11 +452,14 @@ export function Ii1DesktopShell({
                 onPhoneTabSelect(tab.id);
                 return;
               }
-              onHardNavClick(tab.href, e);
+              // Soft Link nav on phone tabs (Instagram-speed). Hard nav stays on desktop rail.
+              if (resolved === tab.id) {
+                e.preventDefault();
+              }
             }}
           >
             {tab.icon}
-          </a>
+          </Link>
         ))}
       </nav>
     </div>

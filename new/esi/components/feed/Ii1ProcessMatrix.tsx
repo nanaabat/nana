@@ -241,7 +241,6 @@ export function Ii1ProcessMatrix({
         <div className="ii1-process__xbar">
           {showScrubHint ? (
             <p className="ii1-process__scrub-hint" role="status">
-              Scrub the filmstrip, or Play through the process.{" "}
               <button type="button" className="ii1-process__scrub-hint-dismiss" onClick={dismissScrubHint}>
                 Got it
               </button>

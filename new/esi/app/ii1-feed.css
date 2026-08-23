@@ -481,8 +481,8 @@
 .ii1-post__visual {
   width: 100%;
   height: 100%;
-  /* Image-1: keep full artwork readable inside the aspect box (chrome wraps it). */
-  object-fit: contain;
+  /* Fill the aspect frame (no letterbox bands). */
+  object-fit: cover;
   background: var(--esi-surface, var(--ii1-surface, var(--esi-bg, var(--ii1-bg))));
   display: block;
 }
@@ -2464,6 +2464,13 @@
     z-index: 40;
   }
 
+  // Instagram-style: Search, Chronicle, and full-screen share have no top brand chrome.
+  .ii1-app:has(.ii1-search) .ii1-phone-top,
+  .ii1-app:has(.ii1-chron-reels) .ii1-phone-top,
+  .ii1-app:has(.ii1-immersive) .ii1-phone-top {
+    display: none !important;
+  }
+
   .ii1-phone-tabs {
     display: grid;
     position: fixed;
@@ -2471,7 +2478,10 @@
     right: 0;
     bottom: 0;
     width: 100%;
-    z-index: 40;
+    z-index: 80;
+    /* Stay painted over nested scrollers (Chronicle). */
+    transform: translateZ(0);
+    -webkit-transform: translateZ(0);
   }
 
   .ii1-app__body {
@@ -2492,17 +2502,15 @@
     padding: 0.75rem 0.75rem 1rem;
   }
 
-  /* Create + Chronicle still need a locked viewport. */
-  .ii1-app:has(.ii1-create),
-  .ii1-app:has(.ii1-chron-reels) {
+  /* Create stays locked. Chronicle uses document scroll like Home so tabs stay glued. */
+  .ii1-app:has(.ii1-create) {
     height: 100svh;
     max-height: 100svh;
     min-height: 100svh;
     overflow: hidden;
   }
 
-  .ii1-app__body:has(.ii1-create),
-  .ii1-app__body:has(.ii1-chron-reels) {
+  .ii1-app__body:has(.ii1-create) {
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;
@@ -2511,9 +2519,25 @@
     padding-bottom: calc(3.45rem + env(safe-area-inset-bottom, 0px));
   }
 
-  .ii1-app__body:has(.ii1-chron-reels) > .ii1-chron-reels {
-    flex: 1 1 auto;
+  .ii1-app:has(.ii1-chron-reels) {
+    height: auto;
+    max-height: none;
+    min-height: 100svh;
+    overflow: visible;
+  }
+
+  .ii1-app__body:has(.ii1-chron-reels) {
+    display: block;
+    flex: 1 0 auto;
+    overflow: visible;
     min-height: 0;
+    padding-bottom: calc(3.45rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .ii1-app__body:has(.ii1-chron-reels) > .ii1-chron-reels {
+    flex: none;
+    min-height: 0;
+    height: auto;
   }
 
   .ii1-create {
@@ -2585,7 +2609,7 @@
   .ii1-feed-video video {
     width: 100%;
     height: 100%;
-    object-fit: contain;
+    object-fit: cover;
   }
 
   .ii1-post__action,
@@ -2595,10 +2619,7 @@
     min-width: 2.75rem;
   }
 
-  .ii1-post__action-wrap--extra,
-  .ii1-post__action--extra {
-    display: none !important;
-  }
+  /* Fork + Zip stay on the action row (phone Home / Chronicle). */
 
   .ii1-share {
     padding: 0;
@@ -3334,17 +3355,11 @@
 }
 
 @media (hover: none) {
+  /* Phone search: media only, no handle overlays. */
   .ii1-pin__crisp-veil,
   .ii1-pin__crisp-meta {
-    opacity: 1;
-  }
-
-  .ii1-pin__crisp-veil {
-    background: linear-gradient(
-      to top,
-      color-mix(in srgb, var(--esi-bg, #0a0a0a) 55%, transparent) 0%,
-      transparent 40%
-    );
+    display: none !important;
+    opacity: 0;
   }
 }
 
@@ -7253,7 +7268,7 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   width: 100%;
   height: 100%;
   max-height: 100%;
-  object-fit: contain;
+  object-fit: cover;
 }
 
 .ii1-immersive__slide--portrait.ii1-immersive__slide--fit-cover .ii1-immersive__media,
@@ -7698,7 +7713,7 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
     height: 100%;
     max-width: none;
     max-height: none;
-    object-fit: contain;
+    object-fit: cover;
   }
 
   .ii1-immersive__chrome {
@@ -7807,7 +7822,6 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   min-height: 0;
   width: 100%;
   max-width: none;
-  /* Image-1: keep post aspect; chrome (username + love) wraps the frame. */
   aspect-ratio: var(--ii1-aspect, 4 / 5);
   height: auto;
   background: var(--esi-surface, var(--ii1-surface, var(--ii1-bg, var(--esi-bg))));
@@ -7820,7 +7834,7 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 .ii1-post-sheet .ii1-feed-video video {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
 }
 
 .ii1-post-sheet .ii1-process__xbar {
@@ -8123,36 +8137,32 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 .ii1-chron-reels--process {
   background: var(--esi-bg, var(--ii1-bg));
   color: var(--esi-text, var(--ii1-text));
+  height: auto;
+  min-height: 0;
 }
 
 .ii1-chron-reels--process .ii1-chron-reels__hint {
-  margin: 0;
-  padding: 0.55rem 0.9rem 0.35rem;
-  font-size: 0.74rem;
-  letter-spacing: 0.02em;
-  color: var(--esi-text-muted, var(--ii1-muted));
-  flex: 0 0 auto;
+  display: none;
 }
 
 .ii1-chron-reels--process .ii1-chron-reels__scroller {
-  flex: 1 1 auto;
+  flex: none;
   min-height: 0;
-  overflow-y: auto;
-  scroll-snap-type: y proximity;
-  overscroll-behavior-y: contain;
-  -webkit-overflow-scrolling: touch;
-  padding-bottom: 1rem;
+  overflow: visible;
+  scroll-snap-type: none;
+  overscroll-behavior-y: auto;
+  padding-bottom: 0;
 }
 
 .ii1-chron-reels--process .ii1-chron-reels__snap {
-  scroll-snap-align: start;
-  padding: 0 0 0.85rem;
+  scroll-snap-align: none;
+  padding: 0;
   border-bottom: 1px solid var(--esi-border-subtle, var(--ii1-border));
 }
 
 .ii1-chron-reels--process .ii1-chron-reels__snap .ii1-post {
   border-bottom: none;
-  padding-bottom: 0;
+  padding-bottom: 0.55rem;
 }
 
 .ii1-chron-reels--empty {
