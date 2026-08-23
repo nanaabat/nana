@@ -16,9 +16,10 @@ export async function applyPendingIi1Handle(userId: string): Promise<string | nu
   if (!pending || !isValidProfileHandle(pending)) return null;
   const free = await isProfileHandleAvailable(pending, userId);
   if (!free) return null;
+  // Handle only. Names / birthday / country finish on Welcome onboarding.
   await updateProfileForUser(userId, {
     handle: pending,
-    onboarding_complete: true,
+    onboarding_complete: false,
   });
   await setRememberedIi1Handle(pending);
   return pending;

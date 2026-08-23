@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import "@/app/ii1-mark.css";
 
 export type Ii1MarkMode = "hero" | "compact" | "still";
@@ -5,9 +8,9 @@ export type Ii1MarkMode = "hero" | "compact" | "still";
 type Props = {
   className?: string;
   /**
-   * hero: welcome, full loop.
+   * hero: welcome, full loop (restarts cleanly from off-stage).
    * compact: feed chrome, play once then rest.
-   * still: static lockup (favicon surfaces, reduced-motion fallback).
+   * still: static lockup.
    */
   mode?: Ii1MarkMode;
   /** @deprecated use mode="compact" */
@@ -16,15 +19,21 @@ type Props = {
 
 /**
  * II.I living mark. Only four actors: I₁, I₂, lime ·, I₃.
- *
- * Walk (hurried; · last) → bully (try start → between → settle middle)
- * → lean (talk / laugh; · carries mood) → comment (· visits as reply pill)
- * → design (tip join → snake line → gather triangle; · scrubs) → rest.
- *
- * Lime period only. No glow, no extra drawings.
+ * Hero remounts each cycle so the walk always starts from the left edge.
  */
 export function Ii1AnimatedMark({ className = "", mode, compact = false }: Props) {
   const resolved: Ii1MarkMode = mode ?? (compact ? "compact" : "hero");
+  const [loopKey, setLoopKey] = useState(0);
+
+  useEffect(() => {
+    if (resolved !== "hero") return;
+    const ms = 36000;
+    const id = window.setInterval(() => {
+      setLoopKey((k) => k + 1);
+    }, ms);
+    return () => window.clearInterval(id);
+  }, [resolved]);
+
   const cls = [
     "ii1-live",
     resolved === "compact" ? "ii1-live--compact" : "",
@@ -36,7 +45,13 @@ export function Ii1AnimatedMark({ className = "", mode, compact = false }: Props
     .join(" ");
 
   return (
-    <svg className={cls} viewBox="0 0 480 300" role="img" aria-label="II.I">
+    <svg
+      key={resolved === "hero" ? `ii1-hero-${loopKey}` : "ii1-mark"}
+      className={cls}
+      viewBox="0 0 480 300"
+      role="img"
+      aria-label="II.I"
+    >
       <g className="ii1-live__char ii1-live__char--a">
         <rect className="ii1-live__i" x="171" y="76" width="20" height="100" rx="3.5" />
       </g>
