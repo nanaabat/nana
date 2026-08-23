@@ -792,3 +792,53 @@
     scale: 1;
   }
 }
+
+/* Hero spell phase: story ends, word appears, then remounts as II.I */
+.ii1-live-word {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 12rem;
+  color: inherit;
+}
+
+.ii1-live-word__text {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(2.4rem, 8vw, 4.5rem);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  text-align: center;
+  color: inherit;
+  animation: ii1-word-in 0.7s ease-out both;
+}
+
+.ii1-live-word__text::after {
+  content: "";
+  display: inline-block;
+  width: 0.28em;
+  height: 0.28em;
+  margin-left: 0.12em;
+  margin-bottom: 0.08em;
+  border-radius: 0.08em;
+  background: #d4ff00;
+  vertical-align: baseline;
+}
+
+@keyframes ii1-word-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ii1-live-word__text {
+    animation: none !important;
+  }
+}
