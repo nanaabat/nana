@@ -2464,7 +2464,7 @@
     z-index: 40;
   }
 
-  // Instagram-style: Search, Chronicle, and full-screen share have no top brand chrome.
+  /* Instagram-style: Search, Chronicle, and full-screen share have no top brand chrome. */
   .ii1-app:has(.ii1-search) .ii1-phone-top,
   .ii1-app:has(.ii1-chron-reels) .ii1-phone-top,
   .ii1-app:has(.ii1-immersive) .ii1-phone-top {

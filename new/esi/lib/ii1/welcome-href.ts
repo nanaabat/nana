@@ -1,11 +1,11 @@
 /** II.I welcome URLs for guests who followed a post or feed link. */
 
+import { sanitizeIi1Next as sanitizeIi1PostAuthNext } from "@/lib/ii1/post-auth";
+
 export type Ii1WelcomeTab = "signin" | "signup";
 
 export function sanitizeIi1Next(path: string | null | undefined): string {
-  const value = path?.trim() ?? "";
-  if (!value.startsWith("/") || value.startsWith("//")) return "/explore";
-  return value;
+  return sanitizeIi1PostAuthNext(path);
 }
 
 export function ii1WelcomeHref(opts?: {

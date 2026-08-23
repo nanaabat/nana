@@ -9,8 +9,13 @@ import {
   resolveLoginDestination,
   sanitizeLoginNext,
 } from "@/lib/auth/login-next-cookie";
+import { isIi1AuthNext } from "@/lib/auth/ii1-handle";
+import { sanitizeIi1Next } from "@/lib/ii1/post-auth";
+import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
+import { isIi1ProductHost } from "@/lib/config/public-hosts";
 import { ensureProfileForUser, profileNeedsOnboarding } from "@/lib/db/profiles";
 import { withSupabaseTimeout } from "@/lib/db/supabase-timeout";
+import { headers } from "next/headers";
 
 type SignupPageProps = {
   searchParams: Promise<{ next?: string; redirect?: string; error?: string }>;
@@ -19,8 +24,23 @@ type SignupPageProps = {
 export default async function SignupPage({ searchParams }: SignupPageProps) {
   const params = await searchParams;
   const user = await getCurrentUser();
+  const host = (await headers()).get("host");
 
   const next = resolveLoginDestination(params.next, params.redirect, "/choose-plan");
+
+  // II.I host or feed/deep-link next: one account door on /welcome (not choose-plan).
+  if (
+    isIi1ProductHost(host) ||
+    isIi1AuthNext(params.next ?? params.redirect) ||
+    isIi1AuthNext(next)
+  ) {
+    redirect(
+      ii1WelcomeHref({
+        tab: "signup",
+        next: sanitizeIi1Next(params.next ?? params.redirect ?? "/explore"),
+      }),
+    );
+  }
 
   if (user) {
     try {

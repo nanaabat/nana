@@ -159,8 +159,9 @@ export function Ii1ShareMenu({
       }
       return;
     }
-    if (channel === "tiktok" || channel === "instagram") {
-      const pasteWhere = channel === "tiktok" ? "TikTok" : "Instagram";
+    if (channel === "tiktok" || channel === "instagram" || channel === "instagram_reels") {
+      const pasteWhere =
+        channel === "tiktok" ? "TikTok" : channel === "instagram_reels" ? "Reels" : "Instagram";
       try {
         await navigator.clipboard.writeText(permalink);
         setCopied(true);
@@ -169,7 +170,11 @@ export function Ii1ShareMenu({
         setStoryHint(`Copy the link, then paste it in ${pasteWhere}.`);
       }
       window.open(
-        channel === "tiktok" ? "https://www.tiktok.com/" : "https://www.instagram.com/",
+        channel === "tiktok"
+          ? "https://www.tiktok.com/"
+          : channel === "instagram_reels"
+            ? "https://www.instagram.com/reels/create/"
+            : "https://www.instagram.com/",
         "_blank",
         "noopener,noreferrer",
       );
