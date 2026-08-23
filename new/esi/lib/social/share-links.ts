@@ -10,6 +10,7 @@ export type ShareChannel =
   | "twitter"
   | "tiktok"
   | "instagram"
+  | "instagram_reels"
   | "instagram_story";
 
 /** How Story compose should be attempted on web (honest tiers). */
@@ -103,6 +104,13 @@ export function buildShareTargets(permalink: string, caption?: string): ShareTar
       href: "https://www.instagram.com/",
       surface: "paste_media",
       hint: "Captions are not tappable. We copy the II.I link for your Story or bio.",
+    },
+    {
+      channel: "instagram_reels",
+      label: "Reels",
+      href: "https://www.instagram.com/reels/create/",
+      surface: "paste_media",
+      hint: "Same as Instagram: we hand off the video or photo and copy the II.I link for your bio.",
     },
     {
       channel: "tiktok",

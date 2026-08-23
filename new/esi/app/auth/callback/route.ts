@@ -43,6 +43,7 @@ import {
   isIi1AuthNext,
   sanitizeIi1Handle,
 } from "@/lib/auth/ii1-handle";
+import { sanitizeIi1Next } from "@/lib/ii1/post-auth";
 
 function redirectWithReturning(
   origin: string,
@@ -164,7 +165,7 @@ export async function GET(request: Request) {
                   }),
                 ]);
               } catch {
-                // Cookie malformed — skip; user can re-accept later at checkout.
+                // Cookie malformed - skip; user can re-accept later at checkout.
               }
               cookieStore.delete(TERMS_ACCEPT_COOKIE);
             }
@@ -193,7 +194,13 @@ export async function GET(request: Request) {
         await clearLoginNextCookie();
         await clearAuthIntentCookie();
 
-        const fromIi1 = isIi1AuthNext(next) || Boolean(await readPendingIi1Handle());
+        const pendingIi1 = await readPendingIi1Handle();
+        const ii1Next = sanitizeIi1Next(next);
+        const fromIi1 =
+          isIi1AuthNext(next) ||
+          isIi1AuthNext(ii1Next) ||
+          Boolean(pendingIi1) ||
+          next === "/welcome";
         if (user && fromIi1) {
           if (intent === "signup") {
             await applyPendingIi1Handle(user.id).catch(() => null);
@@ -213,7 +220,7 @@ export async function GET(request: Request) {
           const complete = Boolean(profile?.onboarding_complete && profile.handle);
           return redirectWithReturning(
             origin,
-            ii1AfterAuthPath({ onboardingComplete: complete, next }),
+            ii1AfterAuthPath({ onboardingComplete: complete, next: ii1Next }),
             profile?.handle,
           );
         }
