@@ -461,8 +461,8 @@
   position: relative;
   width: 100%;
   max-width: none;
-  /* Hug the media: no fixed-ratio letterbox pit around landscape photos. */
-  aspect-ratio: auto;
+  /* Locked create ratio (Frame picker). Media contains inside; no cover zoom. */
+  aspect-ratio: var(--ii1-aspect, 4 / 5);
   height: auto;
   background: var(--esi-bg, var(--ii1-bg, transparent));
   overflow: hidden;
@@ -487,8 +487,7 @@
 
 .ii1-post__visual {
   width: 100%;
-  height: auto;
-  max-height: min(85dvh, 56rem);
+  height: 100%;
   object-fit: contain;
   object-position: center;
   background: var(--esi-surface, var(--ii1-surface, var(--esi-bg, var(--ii1-bg))));
@@ -503,8 +502,8 @@
 .ii1-post__main .ii1-media-carousel img,
 .ii1-post__main .ii1-media-carousel video {
   width: 100%;
-  height: auto;
-  max-height: min(85dvh, 56rem);
+  height: 100%;
+  max-height: none;
   object-fit: contain;
   display: block;
 }
@@ -2506,6 +2505,12 @@
     display: none !important;
   }
 
+  /* When brand chrome is hidden, keep content clear of the status bar. */
+  .ii1-app:has(.ii1-search) .ii1-app__body,
+  .ii1-app:has(.ii1-chron-reels) .ii1-app__body {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
   .ii1-app:has(.ii1-immersive) .ii1-phone-tabs,
   .ii1-app--share .ii1-phone-tabs,
   html.ii1-immersive-open .ii1-phone-tabs {
@@ -2663,8 +2668,8 @@
   .ii1-post__main video,
   .ii1-feed-video video {
     width: 100%;
-    height: auto;
-    max-height: min(85dvh, 56rem);
+    height: 100%;
+    max-height: none;
     object-fit: contain;
   }
 
@@ -2957,7 +2962,7 @@
 .ii1-phone-tabs__item {
   display: grid;
   place-items: center;
-  height: 2.75rem;
+  height: 2.85rem;
   color: var(--ii1-muted);
   text-decoration: none;
   border-radius: var(--ii1-radius-sm);
@@ -2966,6 +2971,19 @@
 .ii1-phone-tabs__item.is-active {
   color: var(--ii1-text);
   background: color-mix(in srgb, var(--ii1-text) 10%, transparent);
+}
+
+.ii1-phone-tabs__avatar {
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+  border: 2px solid transparent;
+}
+
+.ii1-phone-tabs__item--avatar.is-active .ii1-phone-tabs__avatar {
+  border-color: var(--esi-text, var(--ii1-text));
 }
 
 .ii1-phone-tabs__item--create {
@@ -6573,7 +6591,7 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 .ii1-comments {
   position: fixed;
   inset: 0;
-  z-index: 80;
+  z-index: 85;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -6597,14 +6615,23 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   z-index: 1;
   display: flex;
   flex-direction: column;
-  width: min(100%, 28rem);
-  max-height: min(85vh, 40rem);
-  background: var(--ii1-surface);
-  color: var(--ii1-text);
-  border-radius: var(--ii1-radius-lg) var(--ii1-radius-lg) 0 0;
+  width: 100%;
+  max-width: 100%;
+  height: min(78dvh, 36rem);
+  max-height: min(78dvh, 36rem);
+  background: var(--esi-surface, var(--ii1-surface));
+  color: var(--esi-text, var(--ii1-text));
+  border-radius: 1rem 1rem 0 0;
   box-shadow: 0 -8px 32px color-mix(in srgb, var(--ii1-bg) 40%, transparent);
   overscroll-behavior: contain;
   touch-action: pan-y;
+  transform: translateY(0);
+  transition: transform 0.22s ease-out;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.ii1-comments__sheet.is-dragging {
+  transition: none;
 }
 
 .ii1-comments__head {
@@ -6612,18 +6639,20 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0.65rem 2.5rem 0.55rem;
-  border-bottom: 1px solid var(--ii1-border);
+  padding: 0.85rem 2.5rem 0.55rem;
+  border-bottom: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  touch-action: none;
+  cursor: grab;
 }
 
 .ii1-comments__grab {
   position: absolute;
-  top: 0.35rem;
+  top: 0.4rem;
   left: 50%;
-  width: 2.25rem;
-  height: 0.25rem;
+  width: 2.5rem;
+  height: 0.28rem;
   border-radius: 999px;
-  background: var(--ii1-track);
+  background: var(--esi-text-muted, var(--ii1-track));
   transform: translateX(-50%);
 }
 
@@ -6896,15 +6925,26 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 @media (min-width: 720px) {
   .ii1-comments {
     align-items: center;
+    padding: 1.5rem;
   }
 
   .ii1-comments__sheet {
-    border-radius: 0;
-    max-height: min(80vh, 36rem);
+    width: min(26rem, 92vw);
+    height: min(72vh, 38rem);
+    max-height: min(72vh, 38rem);
+    border-radius: 0.85rem;
+    border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+    box-shadow: 0 18px 48px color-mix(in srgb, var(--ii1-bg) 45%, transparent);
+    padding-bottom: 0;
   }
 
   .ii1-comments__grab {
     display: none;
+  }
+
+  .ii1-comments__head {
+    cursor: default;
+    padding-top: 0.75rem;
   }
 }
 
@@ -7191,6 +7231,9 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   flex-direction: column;
   background: var(--ii1-media);
   color: var(--ii1-on-media);
+  /* Keep media under the status bar (time / wifi), Instagram-style. */
+  padding-top: env(safe-area-inset-top, 0px);
+  box-sizing: border-box;
 }
 
 .ii1-immersive__top {
@@ -7272,10 +7315,13 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 .ii1-immersive__stage--natural {
   position: relative;
   inset: auto;
-  width: 100%;
+  width: min(100%, calc((100dvh - 10rem - env(safe-area-inset-top, 0px)) * var(--ii1-aw, 4) / var(--ii1-ah, 5)));
+  max-width: 100%;
+  aspect-ratio: var(--ii1-aspect, 4 / 5);
   height: auto;
-  max-height: calc(100dvh - 8rem);
+  max-height: calc(100dvh - 8rem - env(safe-area-inset-top, 0px));
   background: var(--esi-bg, var(--ii1-bg));
+  overflow: hidden;
 }
 
 .ii1-immersive__stage--triptych {
@@ -7321,8 +7367,8 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 .ii1-immersive__stage--natural .ii1-media-carousel img,
 .ii1-immersive__stage--natural .ii1-media-carousel video {
   width: 100%;
-  height: auto;
-  max-height: calc(100dvh - 8rem);
+  height: 100%;
+  max-height: none;
   object-fit: contain;
   display: block;
 }

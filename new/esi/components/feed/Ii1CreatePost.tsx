@@ -1018,11 +1018,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
             </div>
           </fieldset>
 
-          <p className="ii1-create__hint">
-            The post stays the ratio you picked. Horizontal and vertical work in portrait
-            and landscape. With 3 faces, pick a triptych frame, then drag each slot to
-            compose it. {formatIi1ProcessMediaHint()}.
-          </p>
+          <p className="ii1-create__hint">Frame locks at publish. Add to process keeps the same ratio.</p>
 
           {error ? <p className="ii1-profile__error">{error}</p> : null}
             </>
