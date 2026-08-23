@@ -67,6 +67,27 @@ export async function PATCH(request: Request) {
 
     if (typeof body.displayName === "string") patch.display_name = body.displayName;
     if (typeof body.display_name === "string") patch.display_name = body.display_name;
+    if (typeof body.firstName === "string") patch.first_name = body.firstName;
+    if (typeof body.first_name === "string") patch.first_name = body.first_name;
+    if (typeof body.lastName === "string") patch.last_name = body.lastName;
+    if (typeof body.last_name === "string") patch.last_name = body.last_name;
+    if (typeof body.birthday === "string" || body.birthday === null) {
+      patch.birthday = body.birthday === null ? null : String(body.birthday).slice(0, 10);
+    }
+    if (typeof body.countryCode === "string" || body.countryCode === null) {
+      patch.country_code =
+        body.countryCode === null ? null : String(body.countryCode).toUpperCase().slice(0, 2);
+    }
+    if (typeof body.country_code === "string" || body.country_code === null) {
+      patch.country_code =
+        body.country_code === null ? null : String(body.country_code).toUpperCase().slice(0, 2);
+    }
+    if (body.signupProvider === "email" || body.signupProvider === "google") {
+      patch.signup_provider = body.signupProvider;
+    }
+    if (body.signup_provider === "email" || body.signup_provider === "google") {
+      patch.signup_provider = body.signup_provider;
+    }
     if (typeof body.bio === "string") patch.bio = body.bio;
     if (typeof body.tagline === "string") patch.tagline = body.tagline;
     if (typeof body.avatarUrl === "string") patch.avatar_url = body.avatarUrl;
@@ -74,6 +95,11 @@ export async function PATCH(request: Request) {
     if (typeof body.avatarObjectPosition === "string") patch.avatar_object_position = body.avatarObjectPosition;
     if (typeof body.pulseNote === "string") patch.pulse_note = body.pulseNote;
     if (typeof body.studioNote === "string") patch.studio_note = body.studioNote;
+    if (body.captureCountry === true || body.capture_country === true) {
+      const { getRequestCountry } = await import("@/lib/geo/request-country");
+      const country = getRequestCountry(request.headers);
+      if (country) patch.country_code = country;
+    }
     if (typeof body.defaultVaultVisibility === "string") {
       const v = body.defaultVaultVisibility;
       if (v === "public" || v === "unlisted" || v === "private") {
