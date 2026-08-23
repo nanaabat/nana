@@ -633,7 +633,7 @@ export function Ii1ProfileView({
   const yearNav = (variant: "row" | "rail") => (
     <nav
       className={variant === "row" ? "ii1-years ii1-years--row" : "ii1-years ii1-years--rail"}
-      aria-label={variant === "row" ? "Year" : "Year time machine"}
+      aria-label={variant === "row" ? "Year" : "Years"}
     >
       {yearOptions.map((y) => (
         <button
@@ -802,7 +802,7 @@ export function Ii1ProfileView({
                 {pin.kind}
               </span>
               <Link href={chronographHref} className="ii1-pin-card__tm">
-                Time machine
+                Chronicle
               </Link>
               {showMakePublic ? (
                 <button
@@ -1250,7 +1250,7 @@ export function Ii1ProfileView({
           {tabs}
           <div className="ii1-profile__split">
             {stream}
-            <aside className="ii1-profile__gh" aria-label="Chronicle time machine">
+            <aside className="ii1-profile__gh" aria-label="Chronicle">
               <div className="ii1-profile__gh-main">
                 <div className="ii1-pins">
                   <div className="ii1-pins__head">
@@ -1283,7 +1283,6 @@ export function Ii1ProfileView({
               <header className="ii1-profile__panel-head">
                 <div className="ii1-profile__panel-titles">
                   <h2 className="ii1-profile__panel-title">Pulse</h2>
-                  <p className="ii1-profile__panel-lede">Your year on the timeline</p>
                 </div>
                 <div className="ii1-profile__panel-tools">
                   {yearNav("row")}
@@ -1302,7 +1301,6 @@ export function Ii1ProfileView({
               <header className="ii1-profile__panel-head">
                 <div className="ii1-profile__panel-titles">
                   <h2 className="ii1-profile__panel-title">Pinned</h2>
-                  <p className="ii1-profile__panel-lede">Featured vaults and projects</p>
                 </div>
                 {pinsCustomize}
               </header>

@@ -461,8 +461,8 @@
   position: relative;
   width: 100%;
   max-width: none;
-  /* Hug the media: no fixed-ratio letterbox pit around landscape photos. */
-  aspect-ratio: auto;
+  /* Locked create ratio (Frame picker). Media contains inside; no cover zoom. */
+  aspect-ratio: var(--ii1-aspect, 4 / 5);
   height: auto;
   background: var(--esi-bg, var(--ii1-bg, transparent));
   overflow: hidden;
@@ -487,8 +487,7 @@
 
 .ii1-post__visual {
   width: 100%;
-  height: auto;
-  max-height: min(85dvh, 56rem);
+  height: 100%;
   object-fit: contain;
   object-position: center;
   background: var(--esi-surface, var(--ii1-surface, var(--esi-bg, var(--ii1-bg))));
@@ -503,8 +502,8 @@
 .ii1-post__main .ii1-media-carousel img,
 .ii1-post__main .ii1-media-carousel video {
   width: 100%;
-  height: auto;
-  max-height: min(85dvh, 56rem);
+  height: 100%;
+  max-height: none;
   object-fit: contain;
   display: block;
 }
@@ -2047,7 +2046,10 @@
 }
 
 .ii1-process--immersive .ii1-process__media > .ii1-immersive__stage,
-.ii1-process--immersive .ii1-process__media > .ii1-immersive__stage--triptych {
+.ii1-process--immersive .ii1-process__media > .ii1-immersive__stage--triptych,
+.ii1-process--immersive .ii1-process__media .ii1-immersive__stage,
+.ii1-process--immersive .ii1-process__media .ii1-immersive__stage--triptych,
+.ii1-process--immersive .ii1-process__media .ii1-immersive__stage--natural {
   width: 100%;
   height: 100%;
   max-width: none;
@@ -2503,6 +2505,12 @@
     display: none !important;
   }
 
+  /* When brand chrome is hidden, keep content clear of the status bar. */
+  .ii1-app:has(.ii1-search) .ii1-app__body,
+  .ii1-app:has(.ii1-chron-reels) .ii1-app__body {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
   .ii1-app:has(.ii1-immersive) .ii1-phone-tabs,
   .ii1-app--share .ii1-phone-tabs,
   html.ii1-immersive-open .ii1-phone-tabs {
@@ -2660,8 +2668,8 @@
   .ii1-post__main video,
   .ii1-feed-video video {
     width: 100%;
-    height: auto;
-    max-height: min(85dvh, 56rem);
+    height: 100%;
+    max-height: none;
     object-fit: contain;
   }
 
@@ -2954,7 +2962,7 @@
 .ii1-phone-tabs__item {
   display: grid;
   place-items: center;
-  height: 2.75rem;
+  height: 2.85rem;
   color: var(--ii1-muted);
   text-decoration: none;
   border-radius: var(--ii1-radius-sm);
@@ -2963,6 +2971,19 @@
 .ii1-phone-tabs__item.is-active {
   color: var(--ii1-text);
   background: color-mix(in srgb, var(--ii1-text) 10%, transparent);
+}
+
+.ii1-phone-tabs__avatar {
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+  border: 2px solid transparent;
+}
+
+.ii1-phone-tabs__item--avatar.is-active .ii1-phone-tabs__avatar {
+  border-color: var(--esi-text, var(--ii1-text));
 }
 
 .ii1-phone-tabs__item--create {
@@ -6570,7 +6591,7 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 .ii1-comments {
   position: fixed;
   inset: 0;
-  z-index: 80;
+  z-index: 85;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -6594,14 +6615,23 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   z-index: 1;
   display: flex;
   flex-direction: column;
-  width: min(100%, 28rem);
-  max-height: min(85vh, 40rem);
-  background: var(--ii1-surface);
-  color: var(--ii1-text);
-  border-radius: var(--ii1-radius-lg) var(--ii1-radius-lg) 0 0;
+  width: 100%;
+  max-width: 100%;
+  height: min(78dvh, 36rem);
+  max-height: min(78dvh, 36rem);
+  background: var(--esi-surface, var(--ii1-surface));
+  color: var(--esi-text, var(--ii1-text));
+  border-radius: 1rem 1rem 0 0;
   box-shadow: 0 -8px 32px color-mix(in srgb, var(--ii1-bg) 40%, transparent);
   overscroll-behavior: contain;
   touch-action: pan-y;
+  transform: translateY(0);
+  transition: transform 0.22s ease-out;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.ii1-comments__sheet.is-dragging {
+  transition: none;
 }
 
 .ii1-comments__head {
@@ -6609,18 +6639,20 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0.65rem 2.5rem 0.55rem;
-  border-bottom: 1px solid var(--ii1-border);
+  padding: 0.85rem 2.5rem 0.55rem;
+  border-bottom: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  touch-action: none;
+  cursor: grab;
 }
 
 .ii1-comments__grab {
   position: absolute;
-  top: 0.35rem;
+  top: 0.4rem;
   left: 50%;
-  width: 2.25rem;
-  height: 0.25rem;
+  width: 2.5rem;
+  height: 0.28rem;
   border-radius: 999px;
-  background: var(--ii1-track);
+  background: var(--esi-text-muted, var(--ii1-track));
   transform: translateX(-50%);
 }
 
@@ -6893,15 +6925,26 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 @media (min-width: 720px) {
   .ii1-comments {
     align-items: center;
+    padding: 1.5rem;
   }
 
   .ii1-comments__sheet {
-    border-radius: 0;
-    max-height: min(80vh, 36rem);
+    width: min(26rem, 92vw);
+    height: min(72vh, 38rem);
+    max-height: min(72vh, 38rem);
+    border-radius: 0.85rem;
+    border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+    box-shadow: 0 18px 48px color-mix(in srgb, var(--ii1-bg) 45%, transparent);
+    padding-bottom: 0;
   }
 
   .ii1-comments__grab {
     display: none;
+  }
+
+  .ii1-comments__head {
+    cursor: default;
+    padding-top: 0.75rem;
   }
 }
 
@@ -7188,6 +7231,9 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   flex-direction: column;
   background: var(--ii1-media);
   color: var(--ii1-on-media);
+  /* Keep media under the status bar (time / wifi), Instagram-style. */
+  padding-top: env(safe-area-inset-top, 0px);
+  box-sizing: border-box;
 }
 
 .ii1-immersive__top {
@@ -7200,7 +7246,7 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.65rem 0.85rem;
+  padding: max(0.65rem, env(safe-area-inset-top, 0px)) max(0.85rem, env(safe-area-inset-right, 0px)) 0.65rem max(0.85rem, env(safe-area-inset-left, 0px));
   background: linear-gradient(
     to bottom,
     color-mix(in srgb, var(--ii1-media) 78%, transparent),
@@ -7269,10 +7315,13 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 .ii1-immersive__stage--natural {
   position: relative;
   inset: auto;
-  width: 100%;
+  width: min(100%, calc((100dvh - 10rem - env(safe-area-inset-top, 0px)) * var(--ii1-aw, 4) / var(--ii1-ah, 5)));
+  max-width: 100%;
+  aspect-ratio: var(--ii1-aspect, 4 / 5);
   height: auto;
-  max-height: calc(100dvh - 8rem);
+  max-height: calc(100dvh - 8rem - env(safe-area-inset-top, 0px));
   background: var(--esi-bg, var(--ii1-bg));
+  overflow: hidden;
 }
 
 .ii1-immersive__stage--triptych {
@@ -7318,8 +7367,8 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 .ii1-immersive__stage--natural .ii1-media-carousel img,
 .ii1-immersive__stage--natural .ii1-media-carousel video {
   width: 100%;
-  height: auto;
-  max-height: calc(100dvh - 8rem);
+  height: 100%;
+  max-height: none;
   object-fit: contain;
   display: block;
 }
@@ -8376,4 +8425,198 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 
 .ii1-immersive:has(.ii1-guest-gate) .ii1-process--immersive .ii1-process__media {
   bottom: calc(7.25rem + 4.25rem);
+}
+
+
+/* == II.I phone frame + share stage fixes == */
+
+/* Immersive stage under swipe collapsed to 0 height (direct-child selector miss). */
+.ii1-process--immersive .ii1-process__media > .ii1-immersive__swipe,
+.ii1-process--immersive .ii1-process__media .ii1-immersive__swipe {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.ii1-process--immersive .ii1-process__media .ii1-immersive__stage,
+.ii1-process--immersive .ii1-process__media .ii1-immersive__stage--triptych,
+.ii1-process--immersive .ii1-process__media .ii1-immersive__stage--natural {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+}
+
+.ii1-process--immersive .ii1-immersive__stage--natural {
+  position: relative;
+  inset: auto;
+  background: var(--ii1-media, #0a0a0a);
+  display: grid;
+  place-items: center;
+}
+
+.ii1-process--immersive .ii1-immersive__stage--natural .ii1-immersive__media,
+.ii1-process--immersive .ii1-immersive__stage--natural .ii1-feed-video,
+.ii1-process--immersive .ii1-immersive__stage--natural .ii1-feed-video video,
+.ii1-process--immersive .ii1-immersive__stage--natural .ii1-media-carousel,
+.ii1-process--immersive .ii1-immersive__stage--natural .ii1-media-carousel img,
+.ii1-process--immersive .ii1-immersive__stage--natural .ii1-media-carousel video,
+.ii1-process--immersive .ii1-immersive__stage--natural img,
+.ii1-process--immersive .ii1-immersive__stage--natural video {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: contain;
+  display: block;
+}
+
+/* Close / search chrome inside phone safe area */
+.ii1-immersive__top {
+  padding-top: max(0.65rem, env(safe-area-inset-top, 0px));
+  padding-left: max(0.85rem, env(safe-area-inset-left, 0px));
+  padding-right: max(0.85rem, env(safe-area-inset-right, 0px));
+}
+
+.ii1-immersive__chrome {
+  padding-left: max(0.85rem, env(safe-area-inset-left, 0px));
+  padding-right: max(0.85rem, env(safe-area-inset-right, 0px));
+  padding-bottom: max(0.85rem, env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 820px) {
+  .ii1-app:has(.ii1-search) .ii1-search {
+    padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
+    box-sizing: border-box;
+  }
+
+  .ii1-app:has(.ii1-search) .ii1-search__bar {
+    position: sticky;
+    top: 0;
+    z-index: 6;
+  }
+
+  /* Create / camera / chooser / sheets: fill phone, no light slab outside frame */
+  .ii1-camera {
+    padding: 0;
+    place-items: stretch;
+    background: var(--ii1-bg, #121212);
+  }
+
+  .ii1-camera__panel {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    border-radius: 0;
+    border: none;
+    background: var(--ii1-bg, #121212);
+    color: var(--ii1-text, #f5f5f7);
+    padding: max(0.75rem, env(safe-area-inset-top, 0px)) 0.85rem max(0.85rem, env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+  }
+
+  .ii1-camera__stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+
+  .ii1-add-chooser {
+    place-items: stretch end;
+  }
+
+  .ii1-add-chooser__panel {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    border-radius: var(--ii1-radius-lg, 0.85rem) var(--ii1-radius-lg, 0.85rem) 0 0;
+    background: var(--ii1-surface, #1c1c1e);
+    color: var(--ii1-text, #f5f5f7);
+    padding-bottom: max(1.15rem, env(safe-area-inset-bottom, 0px));
+  }
+
+  .ii1-post-sheet {
+    place-items: stretch;
+    background: var(--ii1-bg, #121212);
+  }
+
+  .ii1-post-sheet__panel {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    border-radius: 0;
+    background: var(--ii1-bg, #121212);
+    color: var(--ii1-text, #f5f5f7);
+  }
+
+  .ii1-post-sheet__top {
+    padding-top: max(0.55rem, env(safe-area-inset-top, 0px));
+    background: var(--ii1-bg, #121212);
+  }
+
+  .ii1-comments__sheet {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+    background: var(--ii1-surface, #1c1c1e);
+    color: var(--ii1-text, #f5f5f7);
+  }
+
+  .ii1-share {
+    padding: 0;
+    background: color-mix(in srgb, #000 45%, transparent);
+  }
+
+  .ii1-share__panel {
+    width: 100%;
+    max-width: none;
+    border-radius: var(--ii1-radius-lg, 0.85rem) var(--ii1-radius-lg, 0.85rem) 0 0;
+    background: var(--ii1-surface, #1c1c1e);
+    color: var(--ii1-text, #f5f5f7);
+    padding-bottom: max(1.1rem, env(safe-area-inset-bottom, 0px));
+  }
+
+  .ii1-create {
+    background: var(--ii1-bg, #121212);
+    color: var(--ii1-text, #f5f5f7);
+  }
+
+  .ii1-create__stage-card,
+  .ii1-create__library-dock,
+  .ii1-create__composer {
+    background: var(--ii1-surface, #1c1c1e);
+    color: var(--ii1-text, #f5f5f7);
+  }
+}
+
+/* Desktop phone bezel: trap fixed overlays inside the screen */
+.ii1-iphone__app {
+  transform: translateZ(0);
+  isolation: isolate;
+}
+
+.ii1-app--phone-preview {
+  transform: translateZ(0);
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.ii1-app--phone-preview .ii1-camera,
+.ii1-app--phone-preview .ii1-add-chooser,
+.ii1-app--phone-preview .ii1-post-sheet,
+.ii1-app--phone-preview .ii1-comments,
+.ii1-app--phone-preview .ii1-share,
+.ii1-app--phone-preview .ii1-immersive {
+  position: absolute;
+}
+
+
+/* Keep immersive natural stage on the media pit (never light surface wash). */
+.ii1-immersive .ii1-immersive__stage--natural,
+.ii1-immersive .ii1-immersive__stage--triptych {
+  background: var(--ii1-media, #0a0a0a);
 }

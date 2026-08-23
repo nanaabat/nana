@@ -5,7 +5,7 @@ import type { Ii1MediaFocal } from "@/lib/morpho/media-focal";
 export const II1_BRAND = {
   mark: "II.I",
   name: "ESI II.I",
-  tagline: "Time Machine for moments and experiences",
+  tagline: "Moments and process",
 } as const;
 
 /** Max type tracks (Y): variant over type. */

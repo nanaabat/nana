@@ -205,28 +205,58 @@ export async function listExploreFeedItems(
       : Math.min(120, Math.max(limit * 3, 48));
     const authorCap = fast ? 18 : 40;
 
-    const { data: recentMoments, error: momentsError } = await admin
-      .from("esi_profile_moments")
-      .select("user_id, created_at, process_updated_at, visibility")
-      .in("visibility", ["public", "followers", "friends"])
-      .order("created_at", { ascending: false })
-      .limit(recentTake);
-
-    if (momentsError && !isMissingTable(momentsError.message)) {
-      console.error("[listExploreFeedItems] moments", momentsError.message);
+    let recentMoments: Array<{ user_id: unknown }> | null = null;
+    {
+      const first = await admin
+        .from("esi_profile_moments")
+        .select("user_id, created_at, process_updated_at, visibility, archived_at")
+        .in("visibility", ["public", "followers", "friends"])
+        .is("archived_at", null)
+        .order("created_at", { ascending: false })
+        .limit(recentTake);
+      if (first.error && /archived_at/i.test(first.error.message)) {
+        const fallback = await admin
+          .from("esi_profile_moments")
+          .select("user_id, created_at, process_updated_at, visibility")
+          .in("visibility", ["public", "followers", "friends"])
+          .order("created_at", { ascending: false })
+          .limit(recentTake);
+        if (fallback.error && !isMissingTable(fallback.error.message)) {
+          console.error("[listExploreFeedItems] moments", fallback.error.message);
+        }
+        recentMoments = fallback.data;
+      } else if (first.error && !isMissingTable(first.error.message)) {
+        console.error("[listExploreFeedItems] moments", first.error.message);
+      } else {
+        recentMoments = first.data;
+      }
     }
 
     // Authors who continued an older post (process_updated_at) should also surface,
     // even when that post's created_at has scrolled out of the recent window above.
     let recentProcessMoments: Array<{ user_id: unknown }> = [];
     try {
-      const { data, error: processMomentsError } = await admin
+      const withArchive = await admin
         .from("esi_profile_moments")
-        .select("user_id, process_updated_at, visibility")
+        .select("user_id, process_updated_at, visibility, archived_at")
         .in("visibility", ["public", "followers", "friends"])
+        .is("archived_at", null)
         .not("process_updated_at", "is", null)
         .order("process_updated_at", { ascending: false })
         .limit(recentTake);
+      let data: Array<{ user_id: unknown }> | null = withArchive.data;
+      let processMomentsError = withArchive.error;
+      if (processMomentsError && /archived_at/i.test(processMomentsError.message)) {
+        const fallback = await admin
+          .from("esi_profile_moments")
+          .select("user_id, process_updated_at, visibility")
+          .in("visibility", ["public", "followers", "friends"])
+          .not("process_updated_at", "is", null)
+          .order("process_updated_at", { ascending: false })
+          .limit(recentTake);
+        data = fallback.data;
+        processMomentsError = fallback.error;
+      }
       if (processMomentsError) {
         if (!isMissingTable(processMomentsError.message)) {
           console.error("[listExploreFeedItems] process moments", processMomentsError.message);

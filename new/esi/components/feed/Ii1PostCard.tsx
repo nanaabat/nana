@@ -68,6 +68,8 @@ type Props = {
   /** When false, Follow still shows and routes to login. */
   viewerSignedIn?: boolean;
   onDelete?: (id: string) => void;
+  /** After owner archives; remove card from local lists. */
+  onArchived?: (id: string) => void;
   liked?: boolean;
   saved?: boolean;
   reposted?: boolean;
@@ -232,6 +234,7 @@ export function Ii1PostCard({
   viewerHandle = null,
   viewerSignedIn = false,
   onDelete,
+  onArchived,
   liked: likedProp,
   saved: savedProp,
   reposted: repostedProp,
@@ -260,6 +263,8 @@ export function Ii1PostCard({
   const [forkOpen, setForkOpen] = useState(false);
   const [forkBusy, setForkBusy] = useState(false);
   const [forkError, setForkError] = useState<string | null>(null);
+  const [archiveBusy, setArchiveBusy] = useState(false);
+  const [archivedGone, setArchivedGone] = useState(false);
   const [zipOpen, setZipOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(Boolean(initialCommentsOpen));
   /** Play along S on the current type track; off until the user presses Play. Scrub pauses. */
@@ -836,6 +841,30 @@ export function Ii1PostCard({
     }
   }
 
+  async function archivePost() {
+    setMoreOpen(false);
+    if (!isOwnAuthor || archiveBusy || post.id.startsWith("ii1-demo-")) return;
+    setArchiveBusy(true);
+    setFeedSignalMsg(null);
+    try {
+      const res = await fetch(`/api/moments/${encodeURIComponent(commentTargetId)}`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ archived: true }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.message || "Could not archive");
+      setArchivedGone(true);
+      onArchived?.(commentTargetId);
+      onDelete?.(commentTargetId);
+    } catch (e) {
+      setFeedSignalMsg(e instanceof Error ? e.message : "Could not archive");
+    } finally {
+      setArchiveBusy(false);
+    }
+  }
+
   async function reportPost() {
     setMoreOpen(false);
     if (!viewerSignedIn) return;
@@ -918,6 +947,8 @@ export function Ii1PostCard({
       </div>
     );
   }
+
+  if (archivedGone) return null;
 
   return (
     <article
@@ -1096,6 +1127,17 @@ export function Ii1PostCard({
                     Tag people
                   </button>
                 </>
+              ) : null}
+              {isOwnAuthor && !post.id.startsWith("ii1-demo-") ? (
+                <button
+                  type="button"
+                  className="ii1-post__menu-item"
+                  role="menuitem"
+                  disabled={archiveBusy}
+                  onClick={() => void archivePost()}
+                >
+                  Archive
+                </button>
               ) : null}
               <button type="button" className="ii1-post__menu-item" role="menuitem" onClick={() => void reportPost()}>
                 Report post
@@ -1412,7 +1454,7 @@ export function Ii1PostCard({
       {handle ? (
         <Ii1ShareMenu
           handle={handle}
-          postId={post.repostOf?.targetId ?? post.id}
+          postId={commentTargetId}
           caption={post.caption}
           mediaUrl={post.main.url || undefined}
           open={shareOpen}
@@ -1509,13 +1551,14 @@ export function Ii1PostCard({
         }}
       />
 
-      {onDelete && !post.id.startsWith("ii1-demo-") ? (
+      {isOwnAuthor && !post.id.startsWith("ii1-demo-") && (onDelete || onArchived) ? (
         <button
           type="button"
           className="ii1-post__delete"
-          onClick={() => onDelete(post.id)}
+          disabled={archiveBusy}
+          onClick={() => void archivePost()}
         >
-          Remove
+          Archive
         </button>
       ) : null}
 
