@@ -41,79 +41,78 @@ function NavIcon({ children, label }: { children: ReactNode; label: string }) {
 
 const ICONS = {
   home: (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden>
       <path
-        d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5.5v-6h-3v6H5a1 1 0 0 1-1-1v-9.5Z"
+        d="M3.5 10.2 12 3.2l8.5 7V20a1.3 1.3 0 0 1-1.3 1.3h-5.2v-6.2h-4V21.3H4.8A1.3 1.3 0 0 1 3.5 20v-9.8Z"
         stroke="currentColor"
-        strokeWidth="1.5"
+        strokeWidth="2.15"
         strokeLinejoin="round"
       />
     </svg>
   ),
   search: (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-      <circle cx="11" cy="11" r="6.25" stroke="currentColor" strokeWidth="1.5" />
-      <path d="m16 16 3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <circle cx="11" cy="11" r="6.6" stroke="currentColor" strokeWidth="2.15" />
+      <path d="m16.2 16.2 4 4" stroke="currentColor" strokeWidth="2.15" strokeLinecap="round" />
     </svg>
   ),
   explore: (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-      <circle cx="12" cy="12" r="8.25" stroke="currentColor" strokeWidth="1.5" />
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <circle cx="12" cy="12" r="8.4" stroke="currentColor" strokeWidth="2.15" />
       <path
-        d="m14.8 9.2-1.6 4.6-4.6 1.6 1.6-4.6 4.6-1.6Z"
+        d="m15.1 8.9-1.8 5.1-5.1 1.8 1.8-5.1 5.1-1.8Z"
         stroke="currentColor"
-        strokeWidth="1.5"
+        strokeWidth="2.15"
         strokeLinejoin="round"
       />
     </svg>
   ),
   activity: (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden>
       <path
-        d="M12 20s-7-4.4-7-9.2A3.8 3.8 0 0 1 12 7.5a3.8 3.8 0 0 1 7 3.3C19 15.6 12 20 12 20Z"
+        d="M12 20.4s-7.4-4.5-7.4-9.5A4 4 0 0 1 12 7.2a4 4 0 0 1 7.4 3.7c0 5-7.4 9.5-7.4 9.5Z"
         stroke="currentColor"
-        strokeWidth="1.5"
+        strokeWidth="2.15"
         strokeLinejoin="round"
       />
     </svg>
   ),
   profile: (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-      <circle cx="12" cy="9" r="3.25" stroke="currentColor" strokeWidth="1.5" />
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <circle cx="12" cy="8.6" r="3.6" stroke="currentColor" strokeWidth="2.15" />
       <path
-        d="M5.5 19.2c1.6-2.6 3.8-3.9 6.5-3.9s4.9 1.3 6.5 3.9"
+        d="M4.6 19.6c1.7-2.8 4.1-4.2 7.4-4.2s5.7 1.4 7.4 4.2"
         stroke="currentColor"
-        strokeWidth="1.5"
+        strokeWidth="2.15"
         strokeLinecap="round"
       />
     </svg>
   ),
   create: (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-      <rect x="4.5" y="4.5" width="15" height="15" rx="0" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M12 8.5v7M8.5 12h7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <rect x="4" y="4" width="16" height="16" rx="0" stroke="currentColor" strokeWidth="2.15" />
+      <path d="M12 8v8M8 12h8" stroke="currentColor" strokeWidth="2.15" strokeLinecap="round" />
     </svg>
   ),
   messages: (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden>
       <path
-        d="M4.5 6.5h15v9.5H9.2L4.5 20v-13.5Z"
+        d="M3.8 5.8h16.4v10.6H9.1L3.8 21V5.8Z"
         stroke="currentColor"
-        strokeWidth="1.5"
+        strokeWidth="2.15"
         strokeLinejoin="round"
       />
     </svg>
   ),
   discover: (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-      <rect x="4.5" y="5" width="15" height="14" rx="0" stroke="currentColor" strokeWidth="1.5" />
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden>
       <path
-        d="M8 9.5h8M8 12.5h5M8 15.5h6"
+        d="M5 4.5h14v15H5V4.5Z"
         stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
+        strokeWidth="2.15"
+        strokeLinejoin="round"
       />
-      <circle cx="16.5" cy="15.5" r="1.25" fill="currentColor" />
+      <path d="M8 9h8M8 12.5h5.5M8 16h7" stroke="currentColor" strokeWidth="2.15" strokeLinecap="round" />
     </svg>
   ),
 } as const;
@@ -173,7 +172,7 @@ const MENU_LINKS = [
   { href: "/explore/phone", label: "II.I iPhone" },
   { href: "/explore/discover", label: "Chronicle" },
   { href: "/dashboard", label: "II.I feed" },
-  { href: "/studio", label: "Time machine" },
+  { href: "/studio", label: "Chronicle" },
   { href: "/account/profile", label: "Account settings" },
   { href: "/account/plan", label: "Plan" },
   { href: "/", label: "Esi landing" },
@@ -243,6 +242,7 @@ export function Ii1DesktopShell({
     : (activeFromPath(pathname) ?? active ?? "home");
   const [menuOpen, setMenuOpen] = useState(false);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [viewerAvatarUrl, setViewerAvatarUrl] = useState<string | null>(null);
   const menuId = useId();
   const menuRef = useRef<HTMLDivElement>(null);
   const phoneMenuRef = useRef<HTMLDivElement>(null);
@@ -253,8 +253,20 @@ export function Ii1DesktopShell({
       try {
         const res = await fetch("/api/profile", { credentials: "include" });
         if (!cancelled) setSignedIn(res.ok);
+        if (!res.ok) {
+          if (!cancelled) setViewerAvatarUrl(null);
+          return;
+        }
+        const data = (await res.json().catch(() => ({}))) as {
+          public?: { avatarUrl?: string | null };
+        };
+        const url = data.public?.avatarUrl?.trim() || null;
+        if (!cancelled) setViewerAvatarUrl(url);
       } catch {
-        if (!cancelled) setSignedIn(false);
+        if (!cancelled) {
+          setSignedIn(false);
+          setViewerAvatarUrl(null);
+        }
       }
     }
     void check();
@@ -449,7 +461,9 @@ export function Ii1DesktopShell({
             key={tab.id}
             href={tab.href}
             prefetch
-            className={`ii1-phone-tabs__item${resolved === tab.id ? " is-active" : ""}`}
+            className={`ii1-phone-tabs__item${resolved === tab.id ? " is-active" : ""}${
+              tab.id === "profile" && viewerAvatarUrl ? " ii1-phone-tabs__item--avatar" : ""
+            }`}
             aria-label={tab.label}
             aria-current={resolved === tab.id ? "page" : undefined}
             onClick={(e) => {
@@ -464,7 +478,12 @@ export function Ii1DesktopShell({
               }
             }}
           >
-            {tab.icon}
+            {tab.id === "profile" && viewerAvatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={viewerAvatarUrl} alt="" className="ii1-phone-tabs__avatar" />
+            ) : (
+              tab.icon
+            )}
           </Link>
         ))}
       </nav>

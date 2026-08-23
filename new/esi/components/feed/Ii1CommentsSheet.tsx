@@ -103,6 +103,9 @@ export function Ii1CommentsSheet({
   const titleId = useId();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const dragOriginY = useRef<number | null>(null);
+  const dragDeltaY = useRef(0);
   const onCountChangeRef = useRef(onCountChange);
   onCountChangeRef.current = onCountChange;
 
@@ -115,6 +118,8 @@ export function Ii1CommentsSheet({
   const [replyTo, setReplyTo] = useState<MomentComment | null>(null);
   const [posting, setPosting] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [dragY, setDragY] = useState(0);
+  const [dragging, setDragging] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -190,7 +195,40 @@ export function Ii1CommentsSheet({
     setDraft("");
     setReplyTo(null);
     setError(null);
+    setDragY(0);
+    setDragging(false);
+    dragOriginY.current = null;
+    dragDeltaY.current = 0;
   }, [open]);
+
+  function onSheetPointerDown(clientY: number) {
+    if (typeof window !== "undefined" && window.matchMedia("(min-width: 720px)").matches) {
+      return;
+    }
+    dragOriginY.current = clientY;
+    dragDeltaY.current = 0;
+    setDragging(true);
+  }
+
+  function onSheetPointerMove(clientY: number) {
+    if (dragOriginY.current == null) return;
+    const dy = Math.max(0, clientY - dragOriginY.current);
+    dragDeltaY.current = dy;
+    setDragY(dy);
+  }
+
+  function onSheetPointerUp() {
+    if (dragOriginY.current == null) return;
+    const dy = dragDeltaY.current;
+    dragOriginY.current = null;
+    setDragging(false);
+    if (dy > 110) {
+      setDragY(0);
+      onClose();
+      return;
+    }
+    setDragY(0);
+  }
 
   function requireSignIn(): boolean {
     if (viewerSignedIn) return true;
@@ -398,12 +436,28 @@ export function Ii1CommentsSheet({
         onClick={onClose}
       />
       <div
-        className="ii1-comments__sheet"
+        ref={sheetRef}
+        className={`ii1-comments__sheet${dragging ? " is-dragging" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        style={dragY > 0 ? { transform: `translateY(${dragY}px)` } : undefined}
       >
-        <header className="ii1-comments__head">
+        <header
+          className="ii1-comments__head"
+          onPointerDown={(e) => {
+            if (e.pointerType === "mouse" && e.button !== 0) return;
+            try {
+              e.currentTarget.setPointerCapture(e.pointerId);
+            } catch {
+              /* ignore */
+            }
+            onSheetPointerDown(e.clientY);
+          }}
+          onPointerMove={(e) => onSheetPointerMove(e.clientY)}
+          onPointerUp={() => onSheetPointerUp()}
+          onPointerCancel={() => onSheetPointerUp()}
+        >
           <div className="ii1-comments__grab" aria-hidden />
           <h2 id={titleId} className="ii1-comments__title">
             Comments

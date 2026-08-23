@@ -705,6 +705,7 @@ function mapMomentRow(raw: Record<string, unknown>): ProfileMoment {
     feedLayout: raw.feed_layout === "triptych" ? "triptych" : ("single" as const),
     collage: normalizeIi1Collage(raw.collage != null ? String(raw.collage) : "ribbon"),
     aspect: raw.aspect != null ? String(raw.aspect) : undefined,
+    archivedAt: raw.archived_at != null ? String(raw.archived_at) : null,
   };
 }
 
@@ -745,7 +746,9 @@ export async function listMomentsForUser(userId: string): Promise<ProfileMoment[
     throw new Error(error.message);
   }
 
-  const moments = (data ?? []).map((row) => mapMomentRow(row as Record<string, unknown>));
+  const moments = (data ?? [])
+    .map((row) => mapMomentRow(row as Record<string, unknown>))
+    .filter((m) => !m.archivedAt);
   const { attachProcessStampsToMoments } = await import("@/lib/db/process-stamps");
   const withStamps = await attachProcessStampsToMoments(moments);
   try {
@@ -935,6 +938,8 @@ export async function updateProfileMoment(
     media_kind?: ProfileMoment["mediaKind"];
     process_updated_at?: string;
     feed_layout?: "single" | "triptych";
+    /** Soft-hide. Pass true to archive; false to restore. */
+    archived?: boolean;
   },
 ): Promise<ProfileMoment> {
   const admin = createSupabaseServiceRoleClient();
@@ -950,6 +955,8 @@ export async function updateProfileMoment(
   if (patch.feed_layout === "single" || patch.feed_layout === "triptych") {
     updates.feed_layout = patch.feed_layout;
   }
+  if (patch.archived === true) updates.archived_at = new Date().toISOString();
+  if (patch.archived === false) updates.archived_at = null;
 
   const { data, error } = await admin
     .from("esi_profile_moments")
@@ -1045,7 +1052,9 @@ export async function loadMomentsByIds(ids: string[]): Promise<ProfileMoment[]> 
     }
     throw new Error(error.message);
   }
-  let moments = (data ?? []).map((row) => mapMomentRow(row as Record<string, unknown>));
+  let moments = (data ?? [])
+    .map((row) => mapMomentRow(row as Record<string, unknown>))
+    .filter((m) => !m.archivedAt);
   const { attachProcessStampsToMoments } = await import("@/lib/db/process-stamps");
   moments = await attachProcessStampsToMoments(moments);
   try {
