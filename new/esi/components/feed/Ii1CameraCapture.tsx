@@ -3,12 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import { canvasToJpegFile } from "@/lib/media/camera-still";
 import { II1_IMAGE_MAX_BYTES, II1_VIDEO_MAX_BYTES } from "@/lib/media/ii1-process-media";
+import { II1_ASPECT_RATIO, type Ii1Aspect } from "@/lib/morpho/post-formats";
 
 export type Ii1CameraMode = "photo" | "video";
 
 type Ii1CameraCaptureProps = {
   open: boolean;
   mode: Ii1CameraMode;
+  /** Create-frame aspect so the viewfinder matches the post size. */
+  aspect?: Ii1Aspect;
   onClose: () => void;
   onCapture: (file: File) => void;
 };
@@ -26,7 +29,7 @@ function pickRecorderMime(): string | undefined {
   return candidates.find((t) => MediaRecorder.isTypeSupported(t));
 }
 
-export function Ii1CameraCapture({ open, mode, onClose, onCapture }: Ii1CameraCaptureProps) {
+export function Ii1CameraCapture({ open, mode, aspect = "portrait", onClose, onCapture }: Ii1CameraCaptureProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -213,6 +216,8 @@ export function Ii1CameraCapture({ open, mode, onClose, onCapture }: Ii1CameraCa
 
   if (!open) return null;
 
+  const stageRatio = II1_ASPECT_RATIO[aspect] ?? "4 / 5";
+
   const seconds = (elapsedMs / 1000).toFixed(1);
 
   return (
@@ -225,7 +230,10 @@ export function Ii1CameraCapture({ open, mode, onClose, onCapture }: Ii1CameraCa
           </button>
         </header>
 
-        <div className="ii1-camera__stage">
+        <div
+          className="ii1-camera__stage"
+          style={{ aspectRatio: stageRatio, ["--ii1-aspect" as string]: stageRatio }}
+        >
           <video
             ref={videoRef}
             className={`ii1-camera__video${facing === "user" ? " is-mirror" : ""}`}
