@@ -455,7 +455,15 @@ export function Ii1DesktopShell({
       <div className="ii1-app__body">{children}</div>
 
       {/* iPhone bottom tab bar */}
-      <nav className="ii1-phone-tabs" aria-label="II.I tabs" hidden={Boolean(pathname?.startsWith("/m/"))}>
+      <nav
+        className="ii1-phone-tabs"
+        aria-label="II.I tabs"
+        hidden={Boolean(
+          pathname?.startsWith("/m/") ||
+            pathname?.startsWith("/explore/create") ||
+            pathname?.startsWith("/portfolio/post"),
+        )}
+      >
         {PHONE_TABS.map((tab) => (
           <Link
             key={tab.id}
