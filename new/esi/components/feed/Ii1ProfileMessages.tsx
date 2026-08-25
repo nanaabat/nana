@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   isBrowserNotificationSupported,
   readBrowserNotifyEnabled,
@@ -47,6 +47,7 @@ export function Ii1ProfileMessages({
   const [messages, setMessages] = useState<Message[]>([]);
   const [viewerId, setViewerId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  const [threadQuery, setThreadQuery] = useState("");
   const [status, setStatus] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
@@ -70,6 +71,15 @@ export function Ii1ProfileMessages({
   useEffect(() => {
     setBrowserNotifyOn(readBrowserNotifyEnabled());
   }, []);
+
+  const filteredThreads = useMemo(() => {
+    const q = threadQuery.trim().toLowerCase();
+    if (!q) return threads;
+    return threads.filter((t) => {
+      const hay = `${t.peerHandle} ${t.peerDisplayName} ${t.lastBody ?? ""}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [threads, threadQuery]);
 
   const loadThreads = useCallback(async () => {
     if (!viewerSignedIn) {
@@ -288,6 +298,19 @@ export function Ii1ProfileMessages({
               </button>
             )}
           </header>
+          {isOwner ? (
+            <label className="ii1-msgs__search">
+              <span className="sr-only">Search messages</span>
+              <input
+                type="search"
+                className="ii1-msgs__search-input"
+                placeholder="Search messages…"
+                value={threadQuery}
+                onChange={(e) => setThreadQuery(e.target.value)}
+                aria-label="Search messages"
+              />
+            </label>
+          ) : null}
           {isBrowserNotificationSupported() ? (
             <button type="button" className="ii1-msgs__notify" onClick={() => void toggleBrowserNotify()}>
               {browserNotifyOn ? "Browser alerts on" : "Enable browser alerts"}
@@ -301,8 +324,11 @@ export function Ii1ProfileMessages({
                 : "Starting conversation…"}
             </p>
           ) : null}
+          {!loading && threads.length > 0 && filteredThreads.length === 0 ? (
+            <p className="ii1-msgs__hint">No matches.</p>
+          ) : null}
           <ul className="ii1-msgs__thread-list">
-            {threads.map((t) => (
+            {filteredThreads.map((t) => (
               <li key={t.id}>
                 <button
                   type="button"
