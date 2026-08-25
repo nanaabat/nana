@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { Ii1PostCard } from "@/components/feed/Ii1PostCard";
 import { Ii1GuestAccountGate } from "@/components/feed/Ii1GuestAccountGate";
+import { lockBodyScroll } from "@/lib/ui/body-scroll-lock";
 import type { Ii1Post } from "@/lib/morpho/post-formats";
 
 type Engagement = {
@@ -40,14 +41,13 @@ export function Ii1PostSheet({
 }: Props) {
   useEffect(() => {
     if (!open) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlock = lockBodyScroll();
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") onClose();
     }
     window.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = prev;
+      unlock();
       window.removeEventListener("keydown", onKey);
     };
   }, [open, onClose]);
