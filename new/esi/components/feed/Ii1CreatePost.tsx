@@ -760,6 +760,15 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
   const stageRatio = II1_ASPECT_RATIO[aspect];
   const onCaption = composeStep === "caption";
 
+  /** Leave create: prefer prior route; fall back to explore when no history. */
+  function leaveCreate() {
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      router.back();
+      return;
+    }
+    router.push("/explore");
+  }
+
   function applyCaptureFile(file: File) {
     if (cells[activeKey]) appendFilesToLane(activeType, [file]);
     else setCellMedia(activeType, activeStep, file, { replace: true });
@@ -774,7 +783,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
         onAspectChange={setAspect}
         onClose={() => {
           if (filledCount > 0) setCameraOpen(false);
-          else router.push("/explore");
+          else leaveCreate();
         }}
         onCapture={applyCaptureFile}
         onPickLibrary={(files) => {
@@ -797,7 +806,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
           <button
             type="button"
             className="ii1-create__bar-side"
-            onClick={onCaption ? goBackToMedia : () => router.push("/explore")}
+            onClick={onCaption ? goBackToMedia : leaveCreate}
           >
             {onCaption ? "Back" : "Cancel"}
           </button>
@@ -1335,7 +1344,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
             <button
               type="button"
               className="ii1-create__cancel"
-              onClick={() => router.push("/explore")}
+              onClick={leaveCreate}
             >
               Cancel
             </button>
