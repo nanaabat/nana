@@ -35,6 +35,7 @@ import {
   clampProcessStamps,
   filledStepIndicesOnType,
   highestFilledTypeIndex,
+  ii1PostFrameLocked,
   latestFilledStepOnType,
   nextFilledStepOnType,
   processTypeCount,
@@ -293,6 +294,8 @@ export function Ii1PostCard({
     post.feedLayout === "triptych" ? "triptych" : "single",
   );
   const [feedSignalMsg, setFeedSignalMsg] = useState<string | null>(null);
+  /** Chronicle hug: intrinsic media ratio so the stage collapses (no black letterbox). */
+  const [hugAr, setHugAr] = useState<string | undefined>(undefined);
   const moreWrapRef = useRef<HTMLDivElement>(null);
   const processFileRef = useRef<HTMLInputElement>(null);
   const articleRef = useRef<HTMLElement | null>(null);
@@ -303,6 +306,7 @@ export function Ii1PostCard({
     setStepIndex(latestFilledStepOnType(stamps, 0));
     setTypeIndex(0);
     setPlaying(false);
+    setHugAr(undefined);
     // Only reset when switching posts; appends use pendingCursorRef.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional post-id reset
   }, [post.id]);
@@ -906,10 +910,17 @@ export function Ii1PostCard({
   }
 
   const collageFrame = II1_ASPECT_RATIO[post.aspect];
-  const stageStyle = {
-    "--ii1-aspect": collageFrame,
-    "--ii1-main-max": II1_MAIN_MAX_WIDTH[post.aspect],
-  } as CSSProperties;
+  const frameLocked = ii1PostFrameLocked(post);
+  const stageStyle = (
+    frameLocked
+      ? {
+          "--ii1-aspect": collageFrame,
+          "--ii1-main-max": II1_MAIN_MAX_WIDTH[post.aspect],
+        }
+      : hugAr
+        ? { "--ii1-hug-ar": hugAr }
+        : {}
+  ) as CSSProperties;
 
   const gallerySlides =
     !boardVisible && post.slides && post.slides.length > 0
@@ -928,6 +939,13 @@ export function Ii1PostCard({
       y: person.y as number,
       cellKey: person.cellKey || `${safeType}-${safeStep}`,
     }));
+
+  function onHugNaturalSize(width: number, height: number) {
+    if (frameLocked || width <= 0 || height <= 0) return;
+    const next = `${width} / ${height}`;
+    setHugAr((prev) => (prev === next ? prev : next));
+  }
+
   let media: ReactNode;
   if (post.mediaKind === "pdf" && post.pdfPages && post.pdfPages.length > 0) {
     media = (
@@ -938,7 +956,13 @@ export function Ii1PostCard({
       />
     );
   } else if (gallerySlides.length > 0) {
-    media = <Ii1MediaCarousel slides={gallerySlides} alt={post.caption} />;
+    media = (
+      <Ii1MediaCarousel
+        slides={gallerySlides}
+        alt={post.caption}
+        onNaturalSize={frameLocked ? undefined : onHugNaturalSize}
+      />
+    );
   } else {
     media = (
       <div className="ii1-post__placeholder">
@@ -953,7 +977,11 @@ export function Ii1PostCard({
   return (
     <article
       ref={articleRef}
-      className={`ii1-post ii1-post--${post.aspect} ii1-post--${feedContext}${
+      className={`ii1-post${
+        frameLocked ? ` ii1-post--${post.aspect}` : " ii1-post--natural"
+      } ii1-post--${feedContext}${
+        frameLocked ? " ii1-post--frame-locked" : " ii1-post--hug"
+      }${
         showMatrixLook ? " ii1-post--triptych-look" : ""
       }${typeCount > 1 ? " ii1-post--lanes" : ""}${
         post.viewerRelation && post.viewerRelation !== "none" && post.viewerRelation !== "following"
@@ -965,6 +993,7 @@ export function Ii1PostCard({
       data-type={safeType}
       data-relation={post.viewerRelation ?? "none"}
       data-lens={post.feedLens ?? undefined}
+      data-frame={frameLocked ? "locked" : "hug"}
     >
       <header className="ii1-post__head">
         {shouldShowAuthor && handle ? (
@@ -1211,7 +1240,7 @@ export function Ii1PostCard({
                   onSelectLane={selectType}
                   collage={post.collage}
                   keepEmpty={false}
-                  mediaFit="contain"
+                  mediaFit={frameLocked ? "cover" : "contain"}
                   stepIndex={safeStep}
                   tags={photoTags}
                 />

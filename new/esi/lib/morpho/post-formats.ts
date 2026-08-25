@@ -138,6 +138,11 @@ export type Ii1Post = {
   /** Esi vault id when this post is backed by a real project (enables Fork). */
   projectId?: string;
   projectTitle?: string;
+  /**
+   * True when Frame picker (+ create) chose the card ratio.
+   * False / unset with projectId: chronicle/vault and other posts hug intrinsic media.
+   */
+  frameLocked?: boolean;
   /** Viewer may append process (owner, accepted collab, or vault collaborator). */
   canAddProcess?: boolean;
   /** Assigned T lane for lane collab (0-2). */
@@ -211,6 +216,18 @@ export const II1_MAIN_MAX_WIDTH: Record<Ii1Aspect, string> = {
   "1.90:1": II1_FEED_FRAME_WIDTH,
   "2.39:1": II1_FEED_FRAME_WIDTH,
 };
+
+/**
+ * Frame picker (+ create) locks card ratio.
+ * Chronicle/vault posts (projectId) hug intrinsic media — no white letterbox.
+ */
+export function ii1PostFrameLocked(
+  post: Pick<Ii1Post, "frameLocked" | "projectId">,
+): boolean {
+  if (typeof post.frameLocked === "boolean") return post.frameLocked;
+  /* Vault-backed / Chronicle publish always carries projectId → hug. */
+  return !post.projectId;
+}
 
 export function stampOptions(stamp: Ii1ProcessStamp): Ii1MediaStep[] {
   if (stamp.options.length > 0) return stamp.options.slice(0, II1_PROCESS_MAX_TYPES);

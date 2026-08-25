@@ -194,6 +194,8 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
     href: moment.projectId ? `/projects/${moment.projectId}#chronicle` : undefined,
     projectId: moment.projectId,
     projectTitle: moment.projectTitle,
+    /** + create has no vault; chronicle/vault posts hug. CAD-bound create also has projectId and hugs until an explicit flag exists. */
+    frameLocked: !moment.projectId,
     viewerRelation: moment.viewerRelation,
     viewerFollowing: moment.viewerFollowing,
     feedLens: moment.feedLens,
@@ -246,6 +248,7 @@ export const II1_DEMO_POSTS: Ii1Post[] = [
   {
     id: "ii1-demo-portfolio-pdf",
     aspect: "landscape",
+    frameLocked: true,
     mediaKind: "pdf",
     main: media("pdf-main", II1_PORTFOLIO_PAGES[0], "pdf", "Portfolio"),
     pdfPages: [...II1_PORTFOLIO_PAGES],
@@ -303,6 +306,7 @@ export const II1_DEMO_POSTS: Ii1Post[] = [
   {
     id: "ii1-demo-archivist",
     aspect: "landscape",
+    frameLocked: true,
     mediaKind: "image",
     main: media("arch-main", DEMO.pavilion, "image", "COMPLETE"),
     process: [
@@ -370,6 +374,7 @@ export const II1_DEMO_POSTS: Ii1Post[] = [
   {
     id: "ii1-demo-fork-video",
     aspect: "portrait",
+    frameLocked: true,
     mediaKind: "video",
     main: media("fork-vid", DEMO.forkVid, "video", "FORK"),
     process: [
@@ -405,6 +410,7 @@ export const II1_DEMO_POSTS: Ii1Post[] = [
   {
     id: "ii1-demo-atelier",
     aspect: "portrait",
+    frameLocked: true,
     mediaKind: "image",
     main: media("atelier-main", DEMO.atelier, "image", "COMPLETE"),
     process: [
@@ -462,6 +468,7 @@ export const II1_DEMO_POSTS: Ii1Post[] = [
   {
     id: "ii1-demo-story",
     aspect: "story",
+    frameLocked: true,
     mediaKind: "image",
     main: media("story-main", FASHION.dresses, "image", "COMPLETE"),
     process: [

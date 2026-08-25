@@ -57,7 +57,11 @@ export const ESI_OS_FOLLOW_HOSTS = [
   ESI_BETA_PREVIEW_HOST,
 ] as const;
 
-/** Supabase Auth redirect URL wildcards keep in sync with scripts/sync-supabase-auth-urls.mjs */
+/**
+ * GoTrue redirect allow list (AWS self-host at auth.tryesi.com).
+ * Keep in sync with `/opt/esi-supabase/.env` → `ADDITIONAL_REDIRECT_URLS_MAIN`
+ * on `esi-supabase-test`, and with `scripts/sync-aws-gotrue-redirects.mjs`.
+ */
 export const ESI_AUTH_REDIRECT_WILDCARDS = [
   `${ESI_TEST_WEB_URL}/**`,
   `${ESI_DEV_PREVIEW_WEB_URL}/**`,
