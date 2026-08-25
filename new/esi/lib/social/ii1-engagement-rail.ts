@@ -52,9 +52,14 @@ export function requireEngagementSignedIn(
 export const II1_ENGAGEMENT_RAIL_ORDER = [
   "love",
   "comment",
-  "share",
+  "repost",
+  "send",
   "fork",
-  "zip",
+  "join",
 ] as const;
 
-export type Ii1EngagementRailVerb = (typeof II1_ENGAGEMENT_RAIL_ORDER)[number] | "save" | "repost";
+export type Ii1EngagementRailVerb =
+  | (typeof II1_ENGAGEMENT_RAIL_ORDER)[number]
+  | "save"
+  | "share"
+  | "zip";
