@@ -35,7 +35,6 @@ import type { ExploreFeedItem } from "@/lib/portfolio/explore-feed";
 import {
   canShowIi1Fork,
   goIi1ForkSignIn,
-  II1_FORK_LABEL,
   requestIi1MediaFork,
 } from "@/lib/ii1/fork-client";
 import { requireIi1Account } from "@/lib/ii1/welcome-href";
