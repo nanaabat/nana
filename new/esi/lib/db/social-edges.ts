@@ -158,6 +158,56 @@ export async function listFollowerUsers(userId: string, limit = 100): Promise<Fo
   return out;
 }
 
+/** Owner-only lovers list: people with an incoming lover stance. Identities only. */
+export async function listLoverUsers(userId: string, limit = 100): Promise<FollowerUser[]> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [];
+
+  const { data: edges, error } = await admin
+    .from("esi_social_edges")
+    .select("from_user_id, created_at")
+    .eq("to_user_id", userId)
+    .eq("edge_type", "lover")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  if (error) {
+    if (missing(error.message)) return [];
+    throw new Error(error.message);
+  }
+
+  const ids = (edges ?? []).map((e) => String(e.from_user_id));
+  if (ids.length === 0) return [];
+
+  const { data: profiles, error: profileError } = await admin
+    .from("esi_profiles")
+    .select("user_id, handle, display_name, avatar_url")
+    .in("user_id", ids);
+
+  if (profileError) {
+    if (missing(profileError.message)) return [];
+    throw new Error(profileError.message);
+  }
+
+  const byId = new Map(
+    (profiles ?? []).map((p) => [
+      String(p.user_id),
+      {
+        handle: String(p.handle),
+        displayName: String(p.display_name),
+        avatarUrl: p.avatar_url != null ? String(p.avatar_url) : undefined,
+      } satisfies FollowerUser,
+    ]),
+  );
+
+  const out: FollowerUser[] = [];
+  for (const id of ids) {
+    const user = byId.get(id);
+    if (user) out.push(user);
+  }
+  return out;
+}
+
 /** Following list may reveal usernames (outgoing follows). */
 export async function listFollowingUsers(userId: string, limit = 100): Promise<FollowingUser[]> {
   const admin = createSupabaseServiceRoleClient();

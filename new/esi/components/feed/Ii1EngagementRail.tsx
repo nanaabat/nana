@@ -5,6 +5,7 @@ import {
   Ii1CommentIcon,
   Ii1ForkActionIcon,
   Ii1HeartIcon,
+  Ii1RepostIcon,
   Ii1SaveIcon,
   Ii1ShareIcon,
   Ii1ZipActionIcon,
@@ -16,53 +17,63 @@ export type Ii1EngagementRailProps = {
   variant: "feed" | "immersive";
   liked: boolean;
   saved: boolean;
+  reposted?: boolean;
   likeCount: number;
   commentCount: number;
   saveCount: number;
+  repostCount?: number;
   forkCount?: number;
   /** Hide soft numbers on the viewer's own posts. */
   hideCounts?: boolean;
   commentsEnabled?: boolean;
+  canRepost?: boolean;
   canFork?: boolean;
-  canZip?: boolean;
+  /** Join = Zip rejoin when the viewer has a fork of this vault. */
+  canJoin?: boolean;
   /** Immersive: avatar (or other chrome) above Love. */
   leading?: ReactNode;
   onLove: () => void;
   onComment: () => void;
-  onShare: () => void;
+  onRepost?: () => void;
+  /** Send opens II.I DM picker (not external share). */
+  onSend: () => void;
   onSave: () => void;
   onFork?: () => void;
-  onZip?: () => void;
+  onJoin?: () => void;
 };
 
 /**
- * Canonical II.I action order (IG + vault):
- * Love · Comment · Share · [Fork] · [Zip]  ……  Save
- * Same icons and order on feed and immersive.
+ * Canonical II.I action order:
+ * Love · Comment · Repost · Send · [Fork] · [Join]  ……  Save
  */
 export function Ii1EngagementRail({
   variant,
   liked,
   saved,
+  reposted = false,
   likeCount,
   commentCount,
   saveCount,
+  repostCount = 0,
   forkCount = 0,
   hideCounts = false,
   commentsEnabled = true,
+  canRepost = true,
   canFork = false,
-  canZip = false,
+  canJoin = false,
   leading = null,
   onLove,
   onComment,
-  onShare,
+  onRepost,
+  onSend,
   onSave,
   onFork,
-  onZip,
+  onJoin,
 }: Ii1EngagementRailProps) {
   const countOpts = { hideCount: hideCounts };
   const loveLabel = softRailCount(likeCount, countOpts);
   const commentLabel = softRailCount(commentCount, countOpts);
+  const repostLabel = softRailCount(repostCount, countOpts);
   const saveLabel = softRailCount(saveCount, countOpts);
   const forkLabel = softRailCount(forkCount, countOpts);
 
@@ -90,9 +101,21 @@ export function Ii1EngagementRail({
           <Ii1CommentIcon />
           <small>{commentLabel ?? "Comment"}</small>
         </button>
-        <button type="button" className="ii1-immersive__action" aria-label="Share" onClick={onShare}>
+        {canRepost ? (
+          <button
+            type="button"
+            className={`ii1-immersive__action${reposted ? " is-on" : ""}`}
+            aria-pressed={reposted}
+            aria-label={reposted ? "Undo repost" : "Repost"}
+            onClick={onRepost}
+          >
+            <Ii1RepostIcon />
+            <small>{repostLabel ?? "Repost"}</small>
+          </button>
+        ) : null}
+        <button type="button" className="ii1-immersive__action" aria-label="Send" onClick={onSend}>
           <Ii1ShareIcon />
-          <small>Share</small>
+          <small>Send</small>
         </button>
         {canFork ? (
           <button
@@ -105,15 +128,15 @@ export function Ii1EngagementRail({
             <small>{forkLabel ?? "Fork"}</small>
           </button>
         ) : null}
-        {canZip ? (
+        {canJoin ? (
           <button
             type="button"
             className="ii1-immersive__action"
-            aria-label="Zip rejoin to parent vault"
-            onClick={onZip}
+            aria-label="Join rejoin to parent vault"
+            onClick={onJoin}
           >
             <Ii1ZipActionIcon />
-            <small>Zip</small>
+            <small>Join</small>
           </button>
         ) : null}
         <button
@@ -159,12 +182,27 @@ export function Ii1EngagementRail({
           </button>
           {commentLabel ? <span className="ii1-post__count">{commentLabel}</span> : null}
         </span>
+        {canRepost ? (
+          <span className="ii1-post__action-wrap">
+            <button
+              type="button"
+              className={`ii1-post__action${reposted ? " is-on" : ""}`}
+              aria-pressed={reposted}
+              aria-label={reposted ? "Undo repost" : "Repost"}
+              title={reposted ? "Undo repost" : "Repost"}
+              onClick={onRepost}
+            >
+              <Ii1RepostIcon />
+            </button>
+            {repostLabel ? <span className="ii1-post__count">{repostLabel}</span> : null}
+          </span>
+        ) : null}
         <button
           type="button"
           className="ii1-post__action"
-          aria-label="Share"
-          title="Share"
-          onClick={onShare}
+          aria-label="Send"
+          title="Send"
+          onClick={onSend}
         >
           <Ii1ShareIcon />
         </button>
@@ -182,13 +220,13 @@ export function Ii1EngagementRail({
             {forkLabel ? <span className="ii1-post__count">{forkLabel}</span> : null}
           </span>
         ) : null}
-        {canZip ? (
+        {canJoin ? (
           <button
             type="button"
             className="ii1-post__action"
-            aria-label="Zip rejoin to parent vault"
-            title="Zip rejoin"
-            onClick={onZip}
+            aria-label="Join rejoin to parent vault"
+            title="Join"
+            onClick={onJoin}
           >
             <Ii1ZipActionIcon />
           </button>
