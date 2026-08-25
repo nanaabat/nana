@@ -69,7 +69,7 @@ export async function forkMediaMoment(
   const copy = await createProfileMoment({
     userId: viewerUserId,
     kind: source.kind === "project" ? "media" : source.kind,
-    visibility: "public",
+    visibility: "private",
     caption: forkCaption(author),
     mediaUrl: source.mediaUrl,
     mediaKind: source.mediaKind,
@@ -78,6 +78,7 @@ export async function forkMediaMoment(
     feedLayout: source.feedLayout,
     collage: source.collage,
     aspect: source.aspect,
+    forkParentMomentId: sourceMomentId,
   });
 
   const stamps = source.processStamps ?? [];

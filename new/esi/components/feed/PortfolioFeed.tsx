@@ -181,8 +181,57 @@ export function PortfolioFeed({
 
   useEffect(() => {
     if (feedContext !== "explore" || typeof window === "undefined") return;
-    if (new URLSearchParams(window.location.search).get("posted")?.trim()) return;
-    // Open Explore at the top. Filmstrip cells must not jump the page mid-feed.
+    const params = new URLSearchParams(window.location.search);
+    const openId = params.get("open")?.trim() || params.get("post")?.trim() || "";
+    if (!openId) return;
+    let cancelled = false;
+
+    function stripOpenParam() {
+      params.delete("open");
+      params.delete("post");
+      const q = params.toString();
+      window.history.replaceState(null, "", q ? `${window.location.pathname}?${q}` : window.location.pathname);
+    }
+
+    async function openFromDeepLink() {
+      const inFeed = liveMoments.some((m) => m.id === openId);
+      if (inFeed) {
+        setExpandedPostId(openId);
+        stripOpenParam();
+        return;
+      }
+      try {
+        const res = await fetch(`/api/moments/${encodeURIComponent(openId)}`, {
+          credentials: "include",
+          cache: "no-store",
+        });
+        const data = await res.json().catch(() => ({}));
+        const moment = data?.moment ?? data?.data?.moment ?? null;
+        if (!cancelled && res.ok && moment?.id) {
+          setLiveMoments((prev) => {
+            if (prev.some((m) => m.id === moment.id)) return prev;
+            return [moment as PortfolioFeedMoment, ...prev];
+          });
+          setExpandedPostId(String(moment.id));
+        }
+      } catch {
+        /* keep feed as-is */
+      } finally {
+        if (!cancelled) stripOpenParam();
+      }
+    }
+
+    void openFromDeepLink();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- open once from URL
+  }, [feedContext]);
+
+  useEffect(() => {
+    if (feedContext !== "explore" || typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("posted")?.trim() || params.get("open")?.trim() || params.get("post")?.trim()) return;
     window.scrollTo({ top: 0, behavior: "auto" });
   }, [feedContext]);
 

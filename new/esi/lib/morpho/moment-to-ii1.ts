@@ -14,6 +14,7 @@ import {
 } from "@/lib/morpho/post-formats";
 import { II1_PORTFOLIO_PAGES } from "@/lib/morpho/ii1-profiles";
 import { momentHasVisualContent } from "@/lib/morpho/moment-has-visual";
+import { parseIi1ForkParentHandle, isIi1ForkDraftMoment } from "@/lib/ii1/fork-copy";
 import type { ProcessStampRecord } from "@/types/profile";
 
 const FASHION = {
@@ -207,6 +208,9 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
     collage: normalizeIi1Collage(moment.collage),
     laneAssignments: moment.laneAssignments,
     viewerForkProjectId: moment.viewerForkProjectId,
+    forkParentMomentId: moment.forkParentMomentId ?? undefined,
+    forkParentHandle: parseIi1ForkParentHandle(moment.caption),
+    isForkDraft: isIi1ForkDraftMoment(moment),
     taggedPeople: moment.taggedPeople,
     assignedLane: moment.assignedLane,
     repostOf: moment.repostOfTargetId
