@@ -162,6 +162,8 @@ export type Ii1Post = {
   feedLens?: "counterview" | "devoted" | "circle" | null;
   /** True when the author appended a process stamp after the original publish. */
   processContinued?: boolean;
+  /** Owner pin for profile Pinned tab. */
+  pinnedAt?: string | null;
   /** When set, this card is a reshare of another public moment. */
   repostOf?: {
     targetId: string;

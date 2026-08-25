@@ -39,7 +39,7 @@ import { isIi1MediaForkPost } from "@/lib/ii1/fork-copy";
 import type { SocialCounts, SocialStanceType } from "@/lib/social/relationship-types";
 import type { PrivateProfile, ProfileMoment, PublicProfile, PublicPulseSummary } from "@/types/profile";
 
-type Tab = "feed" | "forks" | "process" | "tagged" | "saved" | "messages" | "pulse";
+type Tab = "feed" | "forks" | "process" | "tagged" | "saved" | "messages" | "pulse" | "pinned";
 
 const MONTHS = ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun"];
 
@@ -375,6 +375,14 @@ export function Ii1ProfileView({
     [posts, savedIds],
   );
 
+  const pinnedPosts = useMemo(() => {
+    const pinnedIds = new Set(
+      moments.filter((m) => Boolean(m.pinnedAt)).map((m) => m.id),
+    );
+    if (pinnedIds.size === 0) return [];
+    return ownPosts.filter((p) => pinnedIds.has(p.id));
+  }, [moments, ownPosts]);
+
   const expandedPost = useMemo(
     () =>
       ownPosts.find((p) => p.id === expandedPostId) ??
@@ -382,8 +390,9 @@ export function Ii1ProfileView({
       processPosts.find((p) => p.id === expandedPostId) ??
       taggedPosts.find((p) => p.id === expandedPostId) ??
       savedPosts.find((p) => p.id === expandedPostId) ??
+      pinnedPosts.find((p) => p.id === expandedPostId) ??
       null,
-    [ownPosts, forkPosts, processPosts, taggedPosts, savedPosts, expandedPostId],
+    [ownPosts, forkPosts, processPosts, taggedPosts, savedPosts, pinnedPosts, expandedPostId],
   );
 
   const chronicle = useMemo(() => {
@@ -862,6 +871,7 @@ export function Ii1ProfileView({
 
   const tabItems: Array<[Tab, string]> = [
     ["feed", "Posts"],
+    ["pinned", "Pinned"],
     ["forks", "Forks"],
     ["tagged", "Tagged"],
   ];
@@ -894,7 +904,12 @@ export function Ii1ProfileView({
   const stream = (
     <div
       className={
-        tab === "feed" || tab === "tagged" || tab === "forks" || tab === "process" || tab === "saved"
+        tab === "feed" ||
+        tab === "tagged" ||
+        tab === "forks" ||
+        tab === "process" ||
+        tab === "saved" ||
+        tab === "pinned"
           ? "ii1-profile__grid-wrap"
           : isSide
             ? "ii1-profile__ig"
@@ -914,6 +929,20 @@ export function Ii1ProfileView({
             }
           />
         </>
+      ) : null}
+
+      {tab === "pinned" ? (
+        <Ii1PostGrid
+          posts={pinnedPosts}
+          onOpen={openPostFromGrid}
+          empty={
+            <p className="ii1-profile__empty">
+              {isOwner
+                ? "Pin posts from your post menu. They show here first."
+                : "No pinned posts yet."}
+            </p>
+          }
+        />
       ) : null}
 
       {tab === "forks" ? (

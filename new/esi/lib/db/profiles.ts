@@ -712,6 +712,7 @@ function mapMomentRow(raw: Record<string, unknown>): ProfileMoment {
     collage: normalizeIi1Collage(raw.collage != null ? String(raw.collage) : "ribbon"),
     aspect: raw.aspect != null ? String(raw.aspect) : undefined,
     archivedAt: raw.archived_at != null ? String(raw.archived_at) : null,
+    pinnedAt: raw.pinned_at != null ? String(raw.pinned_at) : null,
   };
 }
 
@@ -956,6 +957,8 @@ export async function updateProfileMoment(
     feed_layout?: "single" | "triptych";
     /** Soft-hide. Pass true to archive; false to restore. */
     archived?: boolean;
+    /** Profile post pin. Pass true to pin; false to unpin. */
+    pinned?: boolean;
   },
 ): Promise<ProfileMoment> {
   const admin = createSupabaseServiceRoleClient();
@@ -973,6 +976,22 @@ export async function updateProfileMoment(
   }
   if (patch.archived === true) updates.archived_at = new Date().toISOString();
   if (patch.archived === false) updates.archived_at = null;
+  if (patch.pinned === true) {
+    const { count, error: countErr } = await admin
+      .from("esi_profile_moments")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .not("pinned_at", "is", null)
+      .is("archived_at", null);
+    if (countErr && !/pinned_at|column/i.test(countErr.message)) {
+      throw new Error(countErr.message);
+    }
+    if ((count ?? 0) >= 12) {
+      throw new Error("You can pin up to 12 posts");
+    }
+    updates.pinned_at = new Date().toISOString();
+  }
+  if (patch.pinned === false) updates.pinned_at = null;
 
   const { data, error } = await admin
     .from("esi_profile_moments")
@@ -982,7 +1001,12 @@ export async function updateProfileMoment(
     .select("*")
     .single();
 
-  if (error) throw new Error(error.message);
+  if (error) {
+    if (/pinned_at/i.test(error.message)) {
+      throw new Error("Pinning is not available on this host yet");
+    }
+    throw new Error(error.message);
+  }
   return mapMomentRow(data as Record<string, unknown>);
 }
 
