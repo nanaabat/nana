@@ -200,6 +200,7 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
     viewerFollowing: moment.viewerFollowing,
     feedLens: moment.feedLens,
     processContinued: moment.processContinued,
+    pinnedAt: moment.pinnedAt ?? null,
     canAddProcess: moment.canAddProcess,
     collabMode: moment.collabMode,
     feedLayout: moment.feedLayout,

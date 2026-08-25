@@ -14,6 +14,8 @@ import { Ii1PhotoTagOverlay, type PhotoTag } from "@/components/feed/Ii1PhotoTag
 import { Ii1TagPeopleSheet } from "@/components/feed/Ii1TagPeopleSheet";
 import { Ii1TriptychStage } from "@/components/feed/Ii1TriptychStage";
 import { Ii1ShareMenu } from "@/components/feed/Ii1ShareMenu";
+import { Ii1EngagementRail } from "@/components/feed/Ii1EngagementRail";
+import { Ii1SendToDmSheet } from "@/components/feed/Ii1SendToDmSheet";
 import { Ii1AnimatedMark } from "@/components/brand/Ii1AnimatedMark";
 import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
 import { ZipVaultModal } from "@/components/projects/ZipVaultModal";
@@ -261,11 +263,14 @@ export function Ii1PostCard({
   const [commentCount, setCommentCount] = useState(post.comments ?? 0);
   const [forkCount, setForkCount] = useState(post.forks ?? 0);
   const [shareOpen, setShareOpen] = useState(false);
+  const [sendOpen, setSendOpen] = useState(false);
   const [forkOpen, setForkOpen] = useState(false);
   const [forkBusy, setForkBusy] = useState(false);
   const [forkError, setForkError] = useState<string | null>(null);
   const [archiveBusy, setArchiveBusy] = useState(false);
   const [archivedGone, setArchivedGone] = useState(false);
+  const [pinned, setPinned] = useState(Boolean(post.pinnedAt));
+  const [pinBusy, setPinBusy] = useState(false);
   const [zipOpen, setZipOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(Boolean(initialCommentsOpen));
   /** Play along S on the current type track; off until the user presses Play. Scrub pauses. */
@@ -869,6 +874,30 @@ export function Ii1PostCard({
     }
   }
 
+  async function togglePinPost() {
+    setMoreOpen(false);
+    if (!isOwnAuthor || pinBusy || post.id.startsWith("ii1-demo-")) return;
+    setPinBusy(true);
+    setFeedSignalMsg(null);
+    try {
+      const next = !pinned;
+      const res = await fetch(`/api/moments/${encodeURIComponent(commentTargetId)}`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pinned: next }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.message || "Could not update pin");
+      setPinned(next);
+      setFeedSignalMsg(next ? "Pinned to profile" : "Unpinned");
+    } catch (e) {
+      setFeedSignalMsg(e instanceof Error ? e.message : "Could not update pin");
+    } finally {
+      setPinBusy(false);
+    }
+  }
+
   async function reportPost() {
     setMoreOpen(false);
     if (!viewerSignedIn) return;
@@ -1158,15 +1187,26 @@ export function Ii1PostCard({
                 </>
               ) : null}
               {isOwnAuthor && !post.id.startsWith("ii1-demo-") ? (
-                <button
-                  type="button"
-                  className="ii1-post__menu-item"
-                  role="menuitem"
-                  disabled={archiveBusy}
-                  onClick={() => void archivePost()}
-                >
-                  Archive
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="ii1-post__menu-item"
+                    role="menuitem"
+                    disabled={pinBusy}
+                    onClick={() => void togglePinPost()}
+                  >
+                    {pinned ? "Unpin from profile" : "Pin to profile"}
+                  </button>
+                  <button
+                    type="button"
+                    className="ii1-post__menu-item"
+                    role="menuitem"
+                    disabled={archiveBusy}
+                    onClick={() => void archivePost()}
+                  >
+                    Archive
+                  </button>
+                </>
               ) : null}
               <button type="button" className="ii1-post__menu-item" role="menuitem" onClick={() => void reportPost()}>
                 Report post
@@ -1265,127 +1305,59 @@ export function Ii1PostCard({
         </div>
       )}
 
-      <div className="ii1-post__actions">
-        <div className="ii1-post__actions-left">
-          <span className="ii1-post__action-wrap">
-            <button
-              type="button"
-              className={`ii1-post__action${liked ? " is-on" : ""}`}
-              aria-pressed={liked}
-              aria-label="Love"
-              title="Love"
-              onClick={() => {
-                void toggleLove();
-              }}
-            >
-              <HeartIcon filled={liked} />
-            </button>
-            {likeCount > 0 ? <span className="ii1-post__count">{likeCount}</span> : null}
-          </span>
-          <span className="ii1-post__action-wrap">
-            <button
-              type="button"
-              className="ii1-post__action"
-              aria-label="Comment"
-              title="Comment"
-              disabled={!commentsEnabled}
-              onClick={openComments}
-            >
-              <CommentIcon />
-            </button>
-            {commentCount > 0 ? <span className="ii1-post__count">{commentCount}</span> : null}
-          </span>
-          <span className="ii1-post__action-wrap">
-            <button
-              type="button"
-              className={`ii1-post__action${reposted ? " is-on" : ""}`}
-              aria-pressed={reposted}
-              aria-label={reposted ? "Undo repost" : "Repost"}
-              title={reposted ? "Undo repost" : "Repost"}
-              disabled={Boolean(post.likedOf) || post.id.startsWith("ii1-demo-")}
-              onClick={() => {
-                void toggleRepost();
-              }}
-            >
-              <RepostIcon />
-            </button>
-            {repostCount > 0 ? <span className="ii1-post__count">{repostCount}</span> : null}
-          </span>
-          <button
-            type="button"
-            className="ii1-post__action"
-            aria-label="Share"
-            title="Share"
-            onClick={() => setShareOpen(true)}
-          >
-            <ShareIcon />
-          </button>
-          {showFork ? (
-            <span className="ii1-post__action-wrap ii1-post__action-wrap--extra">
-              <button
-                type="button"
-                className="ii1-post__action"
-                aria-label={II1_FORK_LABEL}
-                title={II1_FORK_LABEL}
-                disabled={forkBusy}
-                onClick={() => {
-                  if (!viewerSignedIn) {
-                    goIi1ForkSignIn(`/m/${commentTargetId}`);
-                    return;
-                  }
-                  if (post.projectId) {
-                    setForkOpen(true);
-                    return;
-                  }
-                  if (forkBusy) return;
-                  setForkBusy(true);
-                  setForkError(null);
-                  void requestIi1MediaFork(commentTargetId)
-                    .then(({ id }) => {
-                      setForkCount((c) => c + 1);
-                      router.push(`/m/${encodeURIComponent(id)}`);
-                    })
-                    .catch((err: unknown) => {
-                      setForkError(err instanceof Error ? err.message : "Could not Fork");
-                    })
-                    .finally(() => setForkBusy(false));
-                }}
-              >
-                <ForkIcon />
-              </button>
-              {forkCount > 0 ? <span className="ii1-post__count">{forkCount}</span> : null}
-            </span>
-          ) : null}
-          {post.viewerForkProjectId ? (
-            <button
-              type="button"
-              className="ii1-post__action ii1-post__action--extra"
-              aria-label="Zip rejoin to parent vault"
-              title="Zip rejoin"
-              onClick={() => setZipOpen(true)}
-            >
-              <ZipIcon />
-            </button>
-          ) : null}
-        </div>
-        <span className="ii1-post__action-wrap">
-          <button
-            type="button"
-            className={`ii1-post__action${saved ? " is-on" : ""}`}
-            aria-pressed={saved}
-            aria-label="Save"
-            onClick={() => {
-              const next = !saved;
-              setSaved(next);
-              setSaveCount((c) => Math.max(0, c + (next ? 1 : -1)));
-              onSave?.(next);
-            }}
-          >
-            <SaveIcon filled={saved} />
-          </button>
-          {saveCount > 0 ? <span className="ii1-post__count">{saveCount}</span> : null}
-        </span>
-      </div>
+      <Ii1EngagementRail
+        variant="feed"
+        liked={liked}
+        saved={saved}
+        reposted={reposted}
+        likeCount={likeCount}
+        commentCount={commentCount}
+        saveCount={saveCount}
+        repostCount={repostCount}
+        forkCount={forkCount}
+        hideCounts={isOwnAuthor}
+        commentsEnabled={commentsEnabled}
+        canRepost={!Boolean(post.likedOf) && !post.id.startsWith("ii1-demo-")}
+        canFork={showFork}
+        canJoin={Boolean(post.viewerForkProjectId)}
+        onLove={() => {
+          void toggleLove();
+        }}
+        onComment={openComments}
+        onRepost={() => {
+          void toggleRepost();
+        }}
+        onSend={() => setSendOpen(true)}
+        onSave={() => {
+          const next = !saved;
+          setSaved(next);
+          setSaveCount((c) => Math.max(0, c + (next ? 1 : -1)));
+          onSave?.(next);
+        }}
+        onFork={() => {
+          if (!viewerSignedIn) {
+            goIi1ForkSignIn(`/m/${commentTargetId}`);
+            return;
+          }
+          if (post.projectId) {
+            setForkOpen(true);
+            return;
+          }
+          if (forkBusy) return;
+          setForkBusy(true);
+          setForkError(null);
+          void requestIi1MediaFork(commentTargetId)
+            .then(({ id }) => {
+              setForkCount((c) => c + 1);
+              router.push(`/m/${encodeURIComponent(id)}`);
+            })
+            .catch((err: unknown) => {
+              setForkError(err instanceof Error ? err.message : "Could not Fork");
+            })
+            .finally(() => setForkBusy(false));
+        }}
+        onJoin={() => setZipOpen(true)}
+      />
       {forkError ? <p className="ii1-process-continue__error">{forkError}</p> : null}
 
       {post.repostOf ? (
@@ -1490,6 +1462,16 @@ export function Ii1PostCard({
           onClose={() => setShareOpen(false)}
         />
       ) : null}
+
+      <Ii1SendToDmSheet
+        open={sendOpen}
+        onClose={() => setSendOpen(false)}
+        postId={commentTargetId}
+        authorHandle={handle || "ii1"}
+        caption={post.caption}
+        viewerSignedIn={viewerSignedIn}
+        onShareExternally={() => setShareOpen(true)}
+      />
 
       {commentsEnabled ? (
         <Ii1CommentsSheet

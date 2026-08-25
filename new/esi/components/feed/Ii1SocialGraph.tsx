@@ -11,7 +11,7 @@ import type {
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 
-type Panel = "following" | "followers" | "private" | null;
+type Panel = "following" | "followers" | "lovers" | "private" | null;
 
 type Props = {
   handle: string;
@@ -39,6 +39,7 @@ export function Ii1SocialGraph({
   const [panel, setPanel] = useState<Panel>(null);
   const [followingUsers, setFollowingUsers] = useState<FollowingUser[] | null>(null);
   const [followerUsers, setFollowerUsers] = useState<FollowerUser[] | null>(null);
+  const [loverUsers, setLoverUsers] = useState<FollowerUser[] | null>(null);
   const [loadingList, setLoadingList] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -93,9 +94,33 @@ export function Ii1SocialGraph({
   }
 
   function openPrivateCount(kind: "friends" | "haters" | "lovers") {
+    if (kind === "lovers" && isOwner) {
+      void openLovers();
+      return;
+    }
     setPanel("private");
     const label = `${kind[0]!.toUpperCase()}${kind.slice(1)}`;
     setMsg(`${label} is private.`);
+  }
+
+  async function openLovers() {
+    setPanel("lovers");
+    setMsg(null);
+    if (loverUsers) return;
+    setLoadingList(true);
+    try {
+      const res = await fetch(`/api/social/${encodeURIComponent(handle)}/lovers`, {
+        credentials: "include",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.message || "Could not load lovers");
+      setLoverUsers(Array.isArray(data.users) ? data.users : []);
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Could not load lovers");
+      setLoverUsers([]);
+    } finally {
+      setLoadingList(false);
+    }
   }
 
   async function setEdge(edgeType: SocialStanceType, on: boolean) {
@@ -151,7 +176,11 @@ export function Ii1SocialGraph({
         <button type="button" className="ii1-social__stat" onClick={() => openPrivateCount("haters")}>
           <strong>{counts.haters}</strong> haters
         </button>
-        <button type="button" className="ii1-social__stat" onClick={() => openPrivateCount("lovers")}>
+        <button
+          type="button"
+          className={`ii1-social__stat${isOwner ? " ii1-social__stat--open" : ""}`}
+          onClick={() => openPrivateCount("lovers")}
+        >
           <strong>{counts.lovers}</strong> lovers
         </button>
         <button type="button" className="ii1-social__stat ii1-social__stat--open" onClick={() => void openFollowing()}>
@@ -231,6 +260,49 @@ export function Ii1SocialGraph({
             </ul>
           ) : (
             <p className="ii1-social__hint">No followers yet.</p>
+          )}
+        </div>
+      ) : null}
+
+      {panel === "lovers" && isOwner ? (
+        <div className="ii1-social__panel" role="dialog" aria-label="Lovers">
+          <header className="ii1-social__panel-head">
+            <h3 className="ii1-social__panel-title">Lovers</h3>
+            <button type="button" className="ii1-social__close" onClick={() => setPanel(null)}>
+              Close
+            </button>
+          </header>
+          <p className="ii1-social__hint">Only you can see this list.</p>
+          {loadingList ? (
+            <p className="ii1-social__hint">Loading…</p>
+          ) : loverUsers && loverUsers.length > 0 ? (
+            <ul className="ii1-social__list">
+              {loverUsers.map((u) => (
+                <li key={u.handle}>
+                  <Link href={`/u/${u.handle}`} className="ii1-social__user">
+                    <span className="ii1-social__user-avatar" aria-hidden>
+                      {sanitizeAvatarUrl(u.avatarUrl) ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={sanitizeAvatarUrl(u.avatarUrl) as string}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      ) : (
+                        <span>{(u.displayName || u.handle).slice(0, 1).toUpperCase()}</span>
+                      )}
+                    </span>
+                    <span className="ii1-social__user-copy">
+                      @{u.handle}
+                      <span className="ii1-social__user-name">{u.displayName}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="ii1-social__hint">No lovers yet.</p>
           )}
         </div>
       ) : null}
