@@ -10,9 +10,9 @@ Two truths. Do not collapse them into one CSS rule.
 
 | Post kind | Behavior |
 |-----------|----------|
-| Chronicle / vault (`projectId`) | **Hug** intrinsic media (`ii1-post--hug`, `object-fit: contain`, `aspect-ratio: auto`). No tall grey letterbox. |
+| Chronicle / vault (`projectId`) | **Hug** media tightly (`ii1-post--hug`, `height: auto`, transparent bg). No white/grey letterbox bands. |
 | `+` create (Frame picker) | **Lock** chosen ratio (`ii1-post--frame-locked`, `--ii1-aspect`, `object-fit: cover`). Size stays what they picked. |
 
 Use `ii1PostFrameLocked(post)` / `frameLocked` from `momentToIi1Post`. Heuristic: `frameLocked: !projectId` unless an explicit boolean is set.
 
-Never re-lock every `.ii1-post__main` to `4/5` + `contain` — that invents letterbox on Chronicle images.
+Never force every `.ii1-post__main img` to `height: 100%` + `contain` in phone media queries — that reintroduces white bands on Chronicle. Phone overrides must keep hug = `height: auto` and only frame-locked = `height: 100%` + cover.
