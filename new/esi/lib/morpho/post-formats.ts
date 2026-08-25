@@ -218,13 +218,14 @@ export const II1_MAIN_MAX_WIDTH: Record<Ii1Aspect, string> = {
 };
 
 /**
- * Frame picker (+ create) locks card ratio. Chronicle/vault (projectId) and
- * other non-create posts hug intrinsic media unless frameLocked is set.
+ * Frame picker (+ create) locks card ratio.
+ * Chronicle/vault posts (projectId) hug intrinsic media — no white letterbox.
  */
 export function ii1PostFrameLocked(
   post: Pick<Ii1Post, "frameLocked" | "projectId">,
 ): boolean {
   if (typeof post.frameLocked === "boolean") return post.frameLocked;
+  /* Vault-backed / Chronicle publish always carries projectId → hug. */
   return !post.projectId;
 }
 
