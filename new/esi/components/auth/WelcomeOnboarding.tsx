@@ -107,6 +107,24 @@ export function WelcomeOnboarding({
     setError(null);
     try {
       const displayName = `${firstName.trim()} ${lastName.trim()}`.trim();
+      let avatarUrl: string | null = null;
+      if (avatarPreview) {
+        if (/^data:/i.test(avatarPreview)) {
+          const resBlob = await fetch(avatarPreview);
+          const blob = await resBlob.blob();
+          const file = new File([blob], `avatar-${Date.now()}.jpg`, {
+            type: blob.type || "image/jpeg",
+          });
+          const { uploadIi1ProcessMedia } = await import("@/lib/media/ii1-s3-upload-client");
+          const { sanitizeAvatarUrl } = await import("@/lib/profile/avatar-url");
+          const uploaded = await uploadIi1ProcessMedia(file);
+          if (uploaded.mode === "ref") {
+            avatarUrl = sanitizeAvatarUrl(uploaded.mediaRef) || uploaded.mediaRef;
+          }
+        } else {
+          avatarUrl = avatarPreview;
+        }
+      }
       const res = await fetch("/api/profile", {
         method: "PATCH",
         credentials: "include",
@@ -117,7 +135,7 @@ export function WelcomeOnboarding({
           lastName: lastName.trim(),
           birthday,
           displayName,
-          avatarUrl: avatarPreview,
+          ...(avatarUrl ? { avatarUrl } : {}),
           captureCountry: true,
           onboardingComplete: true,
         }),

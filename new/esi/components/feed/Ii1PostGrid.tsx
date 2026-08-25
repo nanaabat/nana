@@ -34,13 +34,19 @@ export function Ii1PostGrid({ posts, onOpen, empty }: Props) {
             onClick={() => onOpen(post.id)}
             aria-label={post.caption ? `Open post: ${post.caption.slice(0, 80)}` : "Open post"}
           >
-            {thumb ? (
-              isVideo ? (
-                <video src={thumb} className="ii1-post-grid__media" muted playsInline />
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={thumb} alt="" className="ii1-post-grid__media" />
-              )
+            {thumb && !isVideo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={thumb}
+                alt=""
+                className="ii1-post-grid__media"
+                loading="lazy"
+                decoding="async"
+              />
+            ) : isVideo ? (
+              <span className="ii1-post-grid__media ii1-post-grid__media--video" aria-hidden>
+                <span className="ii1-post-grid__play" />
+              </span>
             ) : (
               <span className="ii1-post-grid__placeholder">{post.caption.slice(0, 40) || "Post"}</span>
             )}

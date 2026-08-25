@@ -185,7 +185,13 @@ function mapRow(raw: Record<string, unknown>): ProfileRow {
     signup_provider,
     bio: String(raw.bio ?? ""),
     tagline: String(raw.tagline ?? ""),
-    avatar_url: raw.avatar_url != null ? String(raw.avatar_url) : null,
+    avatar_url: (() => {
+      const rawAvatar = raw.avatar_url != null ? String(raw.avatar_url) : null;
+      if (!rawAvatar) return null;
+      // Lazy import avoided: keep map sync; strip data: here to stop Safari OOM on SSR.
+      if (/^data:/i.test(rawAvatar)) return null;
+      return rawAvatar;
+    })(),
     studio_note: String(raw.studio_note ?? DEFAULT_PRIVATE_PROFILE.studioNote),
     default_vault_visibility:
       raw.default_vault_visibility === "public" || raw.default_vault_visibility === "unlisted"
@@ -731,15 +737,22 @@ export function momentProcessContinued(moment: MomentProcessTiming): boolean {
   return !Number.isNaN(updated) && updated > created;
 }
 
-export async function listMomentsForUser(userId: string): Promise<ProfileMoment[]> {
+export async function listMomentsForUser(
+  userId: string,
+  opts?: { limit?: number; offset?: number },
+): Promise<ProfileMoment[]> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return [];
+
+  const limit = Math.min(Math.max(opts?.limit ?? 48, 1), 120);
+  const offset = Math.max(opts?.offset ?? 0, 0);
 
   const { data, error } = await admin
     .from("esi_profile_moments")
     .select("*")
     .eq("user_id", userId)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .range(offset, offset + limit - 1);
 
   if (error) {
     if (isMissingTable(error.message)) return [];
@@ -763,8 +776,11 @@ export async function listMomentsForUser(userId: string): Promise<ProfileMoment[
   }
 }
 
-export async function listPublicMomentsForUser(userId: string): Promise<ProfileMoment[]> {
-  const moments = await listMomentsForUser(userId);
+export async function listPublicMomentsForUser(
+  userId: string,
+  opts?: { limit?: number; offset?: number },
+): Promise<ProfileMoment[]> {
+  const moments = await listMomentsForUser(userId, opts);
   const visible = moments.filter(
     (m) => m.visibility === "public" || m.visibility === "followers" || m.visibility === "friends",
   );
