@@ -172,7 +172,17 @@ export async function GET(request: Request) {
         supabase.auth.exchangeCodeForSession(code),
       );
 
-      if (!error) {
+      if (error) {
+        console.error("[auth/callback] exchangeCodeForSession failed", error.message);
+        const expired =
+          /flow.?state|oauth.?state|expired|verifier|pkce/i.test(error.message) ||
+          /database error granting user/i.test(error.message);
+        return NextResponse.redirect(
+          `${origin}/login?error=${expired ? "oauth_expired" : "auth"}`,
+        );
+      }
+
+      {
         const {
           data: { user },
         } = await withSupabaseTimeout("auth.getUser", supabase.auth.getUser());
