@@ -4316,6 +4316,13 @@ a.ii1-follow-btn--inline {
   top: 0;
   z-index: 5;
   background: var(--esi-bg, var(--ii1-bg));
+  scroll-padding-inline: 0.5rem;
+}
+
+.ii1-profile__tabs--phone {
+  gap: 0;
+  margin-inline: -0.15rem;
+  padding-inline: 0.15rem;
 }
 
 .ii1-profile__tabs::-webkit-scrollbar {
@@ -4337,12 +4344,33 @@ a.ii1-follow-btn--inline {
   cursor: pointer;
   white-space: nowrap;
   flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.ii1-profile__tabs--phone .ii1-profile__tab {
+  padding: 0.65rem 0.7rem;
+  font-size: 0.76rem;
+}
+
+.ii1-profile__tab-pin {
+  display: inline-grid;
+  place-items: center;
+  line-height: 0;
+  color: inherit;
 }
 
 .ii1-profile__tab.is-active {
   color: var(--esi-text, var(--ii1-text));
   font-weight: 650;
   border-bottom-color: var(--esi-accent, var(--ii1-accent));
+}
+
+@media (min-width: 1101px) {
+  .ii1-profile--side .ii1-profile__tab--pin {
+    display: none;
+  }
 }
 
 .ii1-profile__feed {
