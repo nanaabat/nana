@@ -26,9 +26,23 @@ export type Ii1PhoneCreateCameraProps = {
 
 const MAX_VIDEO_MS = 60_000;
 const MAX_VIDEO_SEC = MAX_VIDEO_MS / 1000;
+const HOLD_RECORD_MS = 260;
+const SWIPE_MODE_PX = 56;
+const DOUBLE_TAP_MS = 280;
 const PHONE_ASPECTS = II1_ASPECT_OPTIONS.filter(
   (o) => o.id === "story" || o.id === "portrait" || o.id === "1:1" || o.id === "landscape",
 );
+const CAPTURE_MODES = [
+  { id: "photo" as const, label: "Photo" },
+  { id: "video" as const, label: "60s" },
+];
+
+function formatRecTime(ms: number): string {
+  const totalSec = Math.floor(ms / 1000);
+  const m = Math.floor(totalSec / 60);
+  const s = totalSec % 60;
+  return `${m}:${s.toString().padStart(2, "0")}`;
+}
 
 type LibraryItem = { id: string; file: File; url: string };
 
@@ -94,6 +108,12 @@ export function Ii1PhoneCreateCamera({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const sheetStartY = useRef<number | null>(null);
   const libraryItemsRef = useRef<LibraryItem[]>([]);
+  const holdTimerRef = useRef<number | null>(null);
+  const holdRecordingRef = useRef(false);
+  const shutterPressRef = useRef(false);
+  const stageSwipeRef = useRef<{ x: number; y: number; t: number } | null>(null);
+  const lastTapRef = useRef(0);
+  const modesRef = useRef<HTMLDivElement | null>(null);
 
   const [facing, setFacing] = useState<"user" | "environment">("environment");
   const [mode, setMode] = useState<"photo" | "video">("photo");
@@ -107,6 +127,7 @@ export function Ii1PhoneCreateCamera({
   const [torchOn, setTorchOn] = useState(false);
   const [libraryItems, setLibraryItems] = useState<LibraryItem[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [shutterPressed, setShutterPressed] = useState(false);
 
   useEffect(() => {
     libraryItemsRef.current = libraryItems;
@@ -135,7 +156,7 @@ export function Ii1PhoneCreateCamera({
           throw new Error("Camera is not available in this browser.");
         }
         const stream = await navigator.mediaDevices.getUserMedia({
-          audio: mode === "video",
+          audio: true,
           video: {
             facingMode: { ideal: facing },
             width: { ideal: 1280 },
@@ -277,13 +298,20 @@ export function Ii1PhoneCreateCamera({
   }
 
   function stopRecording() {
-    if (!recording) return;
     if (timerRef.current != null) {
       window.clearInterval(timerRef.current);
       timerRef.current = null;
     }
     const rec = recorderRef.current;
-    if (rec && rec.state !== "inactive") rec.stop();
+    if (!rec || rec.state === "inactive") {
+      setRecording(false);
+      return;
+    }
+    try {
+      rec.stop();
+    } catch {
+      // ignore
+    }
     setRecording(false);
   }
 
@@ -316,6 +344,89 @@ export function Ii1PhoneCreateCamera({
 
   function closeLibrary() {
     setLibraryOpen(false);
+  }
+
+  function clearHoldTimer() {
+    if (holdTimerRef.current != null) {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+  }
+
+  function onShutterPointerDown(e: ReactPointerEvent) {
+    if (!ready || busy || libraryOpen) return;
+    e.preventDefault();
+    shutterPressRef.current = true;
+    setShutterPressed(true);
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    if (mode === "video") return;
+    clearHoldTimer();
+    holdTimerRef.current = window.setTimeout(() => {
+      holdRecordingRef.current = true;
+      startRecording();
+    }, HOLD_RECORD_MS);
+  }
+
+  function onShutterPointerUp(e: ReactPointerEvent) {
+    if (!shutterPressRef.current) return;
+    shutterPressRef.current = false;
+    setShutterPressed(false);
+    (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
+    if (mode === "video") {
+      if (recording) stopRecording();
+      else startRecording();
+      return;
+    }
+    clearHoldTimer();
+    if (holdRecordingRef.current) {
+      holdRecordingRef.current = false;
+      stopRecording();
+      return;
+    }
+    if (!recording && !busy) void takePhoto();
+  }
+
+  function onShutterPointerCancel() {
+    shutterPressRef.current = false;
+    setShutterPressed(false);
+    clearHoldTimer();
+    if (holdRecordingRef.current) {
+      holdRecordingRef.current = false;
+      stopRecording();
+    }
+  }
+
+  function onStagePointerDown(e: ReactPointerEvent) {
+    if (libraryOpen || busy) return;
+    stageSwipeRef.current = { x: e.clientX, y: e.clientY, t: Date.now() };
+  }
+
+  function onStagePointerUp(e: ReactPointerEvent) {
+    const start = stageSwipeRef.current;
+    stageSwipeRef.current = null;
+    if (!start || recording || busy) return;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    const dt = Date.now() - start.t;
+    if (Math.abs(dx) < 12 && Math.abs(dy) < 12 && dt < DOUBLE_TAP_MS) {
+      const since = Date.now() - lastTapRef.current;
+      lastTapRef.current = Date.now();
+      if (since < DOUBLE_TAP_MS && !busy) {
+        setFacing((f) => (f === "user" ? "environment" : "user"));
+      }
+      return;
+    }
+    if (Math.abs(dx) < SWIPE_MODE_PX || Math.abs(dy) > Math.abs(dx)) return;
+    const next = dx < 0 ? "video" : "photo";
+    if (next !== mode) {
+      setMode(next);
+      scrollModeIntoView(next);
+    }
+  }
+
+  function scrollModeIntoView(next: "photo" | "video") {
+    const el = modesRef.current?.querySelector<HTMLButtonElement>(`[data-mode="${next}"]`);
+    el?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
   }
 
   function exitCreate() {
@@ -369,13 +480,30 @@ export function Ii1PhoneCreateCamera({
     setLibraryOpen(false);
   }
 
+  useEffect(() => {
+    if (open) return;
+    clearHoldTimer();
+    holdRecordingRef.current = false;
+    shutterPressRef.current = false;
+    setShutterPressed(false);
+    stageSwipeRef.current = null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    scrollModeIntoView(mode);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, mode]);
+
   const galleryThumbUrl = useMemo(() => libraryItems[0]?.url ?? null, [libraryItems]);
   const selectedCount = selectedIds.length;
+  const recordProgress = Math.min(1, elapsedMs / MAX_VIDEO_MS);
+  const showFrame = aspect !== "story";
 
   if (!open) return null;
 
   const stageRatio = II1_ASPECT_RATIO[aspect] ?? "4 / 5";
-  const seconds = (elapsedMs / 1000).toFixed(1);
 
   return (
     <div
@@ -393,7 +521,20 @@ export function Ii1PhoneCreateCamera({
           autoPlay
         />
         <div className="ii1-phone-cam__vignette" aria-hidden />
-        <div className="ii1-phone-cam__frame" style={{ aspectRatio: stageRatio }} aria-hidden />
+        {showFrame ? (
+          <div className="ii1-phone-cam__frame" style={{ aspectRatio: stageRatio }} aria-hidden />
+        ) : null}
+        <button
+          type="button"
+          className="ii1-phone-cam__stage-tap"
+          aria-label="Double tap to flip camera. Swipe for mode."
+          onPointerDown={onStagePointerDown}
+          onPointerUp={onStagePointerUp}
+          onPointerCancel={() => {
+            stageSwipeRef.current = null;
+          }}
+          disabled={busy || libraryOpen}
+        />
       </div>
 
       <header className="ii1-phone-cam__top">
@@ -450,7 +591,8 @@ export function Ii1PhoneCreateCamera({
 
       {recording ? (
         <p className="ii1-phone-cam__rec" aria-live="polite">
-          {seconds}s / {MAX_VIDEO_SEC}s
+          <span className="ii1-phone-cam__rec-dot" aria-hidden />
+          {formatRecTime(elapsedMs)} / {formatRecTime(MAX_VIDEO_MS)}
         </p>
       ) : null}
       {error ? <p className="ii1-phone-cam__error">{error}</p> : null}
@@ -480,30 +622,45 @@ export function Ii1PhoneCreateCamera({
           )}
         </button>
 
-        {mode === "photo" ? (
+        <div className="ii1-phone-cam__shutter-wrap">
+          {recording ? (
+            <svg className="ii1-phone-cam__shutter-progress" viewBox="0 0 100 100" aria-hidden>
+              <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="3.5" />
+              <circle
+                cx="50"
+                cy="50"
+                r="46"
+                fill="none"
+                stroke="#ff3b30"
+                strokeWidth="3.5"
+                strokeLinecap="round"
+                strokeDasharray={`${2 * Math.PI * 46}`}
+                strokeDashoffset={`${2 * Math.PI * 46 * (1 - recordProgress)}`}
+                transform="rotate(-90 50 50)"
+              />
+            </svg>
+          ) : null}
           <button
             type="button"
-            className="ii1-phone-cam__shutter"
-            aria-label="Capture"
-            onClick={() => void takePhoto()}
+            className={`ii1-phone-cam__shutter${mode === "video" ? " is-video" : ""}${
+              recording ? " is-stop is-recording" : ""
+            }${shutterPressed ? " is-pressing" : ""}`}
+            aria-label={
+              mode === "photo"
+                ? recording
+                  ? "Release to stop"
+                  : "Tap for photo, hold for clip"
+                : recording
+                  ? "Stop clip"
+                  : "Record clip"
+            }
             disabled={!ready || busy}
+            onPointerDown={onShutterPointerDown}
+            onPointerUp={onShutterPointerUp}
+            onPointerCancel={onShutterPointerCancel}
+            onContextMenu={(e) => e.preventDefault()}
           />
-        ) : recording ? (
-          <button
-            type="button"
-            className="ii1-phone-cam__shutter is-stop"
-            aria-label="Stop"
-            onClick={stopRecording}
-          />
-        ) : (
-          <button
-            type="button"
-            className="ii1-phone-cam__shutter is-video"
-            aria-label="Record"
-            onClick={startRecording}
-            disabled={!ready || busy}
-          />
-        )}
+        </div>
 
         <button
           type="button"
@@ -530,27 +687,29 @@ export function Ii1PhoneCreateCamera({
         </button>
       </div>
 
-      <div className="ii1-phone-cam__modes" role="tablist" aria-label="Capture mode">
-        <button
-          type="button"
-          role="tab"
-          className={`ii1-phone-cam__mode-btn${mode === "photo" ? " is-active" : ""}`}
-          aria-selected={mode === "photo"}
-          onClick={() => setMode("photo")}
-          disabled={recording || busy}
-        >
-          Post
-        </button>
-        <button
-          type="button"
-          role="tab"
-          className={`ii1-phone-cam__mode-btn${mode === "video" ? " is-active" : ""}`}
-          aria-selected={mode === "video"}
-          onClick={() => setMode("video")}
-          disabled={recording || busy}
-        >
-          Video
-        </button>
+      <div className="ii1-phone-cam__modes" ref={modesRef} role="tablist" aria-label="Capture mode">
+        <div className="ii1-phone-cam__modes-track">
+          {CAPTURE_MODES.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              role="tab"
+              data-mode={opt.id}
+              className={`ii1-phone-cam__mode-btn${mode === opt.id ? " is-active" : ""}`}
+              aria-selected={mode === opt.id}
+              onClick={() => {
+                setMode(opt.id);
+                scrollModeIntoView(opt.id);
+              }}
+              disabled={recording || busy}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+        <p className="ii1-phone-cam__modes-hint">
+          {mode === "photo" ? "Tap or hold shutter" : "Tap shutter to record"}
+        </p>
       </div>
 
       <div

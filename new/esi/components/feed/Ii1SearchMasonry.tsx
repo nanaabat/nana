@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Ii1PostSheet } from "@/components/feed/Ii1PostSheet";
 import type { Ii1Pin } from "@/lib/morpho/ii1-pins";
 import { pinToIi1Post } from "@/lib/morpho/ii1-pins";
@@ -33,6 +33,9 @@ type SearchPerson = {
   /** Newest public post ISO for new-post ring. */
   latestPostAt?: string;
 };
+
+const FILM_STRIP_ROWS = 2;
+const FILM_STRIP_PER_ROW = 9;
 
 function initialsFor(name: string, handle: string): string {
   const source = name.trim() || handle;
@@ -104,39 +107,49 @@ function hasNewPostRing(person: SearchPerson): boolean {
   return Date.now() - t < NEW_POST_MS;
 }
 
-type WorldBand =
-  | { kind: "pair"; pins: Ii1Pin[]; tallLeft: boolean }
-  | { kind: "stack"; pins: Ii1Pin[]; largeLeft: boolean }
-  | { kind: "collage"; pins: Ii1Pin[] };
+function isRenderablePin(pin: Ii1Pin): boolean {
+  const src = pin.src?.trim() ?? "";
+  if (!src) return false;
+  if (src === "about:blank") return false;
+  if (/^data:image\/(?:gif|png|jpeg|webp);base64,?$/i.test(src)) return false;
+  return true;
+}
 
-/**
- * Pack pins into a dense cinematic mosaic:
- * asymmetric pairs, 1+2 stacks, and occasional 2x2 collage.
- */
-function packWorldBands(pins: Ii1Pin[]): WorldBand[] {
-  const bands: WorldBand[] = [];
-  let i = 0;
-  let cycle = 0;
-  while (i < pins.length) {
-    const slot = cycle % 5;
-    if (slot === 2 && i + 3 <= pins.length) {
-      bands.push({ kind: "stack", pins: pins.slice(i, i + 3), largeLeft: true });
-      i += 3;
-    } else if (slot === 3 && i + 4 <= pins.length) {
-      bands.push({ kind: "collage", pins: pins.slice(i, i + 4) });
-      i += 4;
-    } else if (slot === 4 && i + 3 <= pins.length) {
-      bands.push({ kind: "stack", pins: pins.slice(i, i + 3), largeLeft: false });
-      i += 3;
-    } else {
-      const a = pins[i++];
-      const b = pins[i++];
-      if (a && b) bands.push({ kind: "pair", pins: [a, b], tallLeft: slot === 0 });
-      else if (a) bands.push({ kind: "pair", pins: [a], tallLeft: true });
-    }
-    cycle += 1;
+/** Split pool: film strips get a diverse slice; grid gets the rest (no overlap). */
+function splitFilmStripsAndGrid(pins: Ii1Pin[]): { strips: Ii1Pin[][]; gridPins: Ii1Pin[] } {
+  const usable = pins.filter(isRenderablePin);
+  const stripTotal = FILM_STRIP_ROWS * FILM_STRIP_PER_ROW;
+  const stripPins: Ii1Pin[] = [];
+  const seenAuthors = new Set<string>();
+  const seenIds = new Set<string>();
+
+  for (let stride = 3, offset = 0; stripPins.length < stripTotal && offset < usable.length * 2; offset += 1) {
+    const index = (offset * stride) % usable.length;
+    const pin = usable[index];
+    if (!pin || seenIds.has(pin.id)) continue;
+    const authorKey = pin.handle.toLowerCase();
+    if (seenAuthors.has(authorKey) && stripPins.length < stripTotal * 0.55) continue;
+    stripPins.push(pin);
+    seenIds.add(pin.id);
+    seenAuthors.add(authorKey);
   }
-  return bands;
+
+  for (const pin of usable) {
+    if (stripPins.length >= stripTotal) break;
+    if (seenIds.has(pin.id)) continue;
+    stripPins.push(pin);
+    seenIds.add(pin.id);
+  }
+
+  const stripIdSet = new Set(stripPins.map((p) => p.id));
+  const gridPins = usable.filter((p) => !stripIdSet.has(p.id));
+
+  const strips: Ii1Pin[][] = [];
+  for (let row = 0; row < FILM_STRIP_ROWS; row += 1) {
+    strips.push(stripPins.slice(row * FILM_STRIP_PER_ROW, (row + 1) * FILM_STRIP_PER_ROW));
+  }
+
+  return { strips, gridPins };
 }
 
 function strongSingleAuthorMatch(people: SearchPerson[], pinAuthors: SearchPerson[], query: string): string | null {
@@ -163,32 +176,39 @@ export function Ii1SearchMasonry({
   initialRepostedIds = [],
 }: Props) {
   const [query, setQuery] = useState("");
-  const [barFocused, setBarFocused] = useState(false);
   const [focusHandle, setFocusHandle] = useState<string | null>(null);
   const [people, setPeople] = useState<SearchPerson[]>([]);
   const [peopleLoading, setPeopleLoading] = useState(false);
   const [openPost, setOpenPost] = useState<Ii1Post | null>(null);
+  const [brokenIds, setBrokenIds] = useState<Set<string>>(() => new Set());
   const [likedIds, setLikedIds] = useState(() => new Set(initialLikedIds));
   const [savedIds, setSavedIds] = useState(() => new Set(initialSavedIds));
   const [repostedIds, setRepostedIds] = useState(() => new Set(initialRepostedIds));
 
+  const renderablePins = useMemo(() => pins.filter(isRenderablePin), [pins]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return pins;
-    return pins.filter(
+    if (!q) return renderablePins;
+    return renderablePins.filter(
       (p) =>
         p.title.toLowerCase().includes(q) ||
         p.handle.toLowerCase().includes(q) ||
         (p.displayName?.toLowerCase().includes(q) ?? false) ||
         (p.caption?.toLowerCase().includes(q) ?? false),
     );
-  }, [pins, query]);
+  }, [renderablePins, query]);
+
+  const visiblePins = useMemo(
+    () => filtered.filter((p) => !brokenIds.has(p.id)),
+    [filtered, brokenIds],
+  );
 
   const pinAuthors = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return [] as SearchPerson[];
     const byHandle = new Map<string, SearchPerson>();
-    for (const p of pins) {
+    for (const p of renderablePins) {
       const hay = `${p.handle} ${p.displayName ?? ""}`.toLowerCase();
       if (!hay.includes(q)) continue;
       if (byHandle.has(p.handle)) continue;
@@ -200,7 +220,7 @@ export function Ii1SearchMasonry({
       });
     }
     return [...byHandle.values()];
-  }, [pins, query]);
+  }, [renderablePins, query]);
 
   useEffect(() => {
     const q = query.trim();
@@ -270,7 +290,7 @@ export function Ii1SearchMasonry({
   const focusPins = useMemo(() => {
     if (!focusHandle) return [] as Ii1Pin[];
     const handle = focusHandle.toLowerCase();
-    const source = filtered.length > 0 ? filtered : pins;
+    const source = visiblePins.length > 0 ? visiblePins : renderablePins;
     return [...source]
       .filter((p) => p.handle.toLowerCase() === handle)
       .sort((a, b) => {
@@ -278,13 +298,13 @@ export function Ii1SearchMasonry({
         const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
         return tb - ta;
       });
-  }, [focusHandle, filtered, pins]);
+  }, [focusHandle, visiblePins, renderablePins]);
 
   const mosaicPins = useMemo(() => {
-    if (layout === "chronicle") return filtered;
+    if (layout === "chronicle") return visiblePins;
     if (focusHandle && focusPins.length > 0) return focusPins;
-    return filtered;
-  }, [layout, focusHandle, focusPins, filtered]);
+    return visiblePins;
+  }, [layout, focusHandle, focusPins, visiblePins]);
 
   const chronicleSorted = useMemo(() => {
     return [...mosaicPins].sort((a, b) => {
@@ -294,6 +314,13 @@ export function Ii1SearchMasonry({
     });
   }, [mosaicPins]);
 
+  const showBrowseLayout = layout === "masonry" && !focusHandle && query.trim().length === 0;
+
+  const { strips: filmStrips, gridPins } = useMemo(() => {
+    if (!showBrowseLayout) return { strips: [] as Ii1Pin[][], gridPins: mosaicPins };
+    return splitFilmStripsAndGrid(mosaicPins);
+  }, [showBrowseLayout, mosaicPins]);
+
   const postsById = useMemo(() => {
     const map = new Map<string, Ii1Post>();
     for (const post of posts) map.set(post.id, post);
@@ -302,6 +329,15 @@ export function Ii1SearchMasonry({
 
   function openPinPost(pin: Ii1Pin) {
     setOpenPost(postFromPin(pin, postsById.get(pin.id)));
+  }
+
+  function markBroken(id: string) {
+    setBrokenIds((prev) => {
+      if (prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.add(id);
+      return next;
+    });
   }
 
   function engagementPropsFor(postId: string) {
@@ -338,27 +374,50 @@ export function Ii1SearchMasonry({
 
   const showFocusSpine = Boolean(focusHandle && focusPins.length > 0 && layout !== "chronicle");
 
-  const worldBands = useMemo(
-    () => (layout === "chronicle" || showFocusSpine ? [] : packWorldBands(mosaicPins)),
-    [layout, showFocusSpine, mosaicPins],
-  );
-
   const empty =
     (!showPeople || mergedPeople.length === 0) &&
     mosaicPins.length === 0 &&
     !peopleLoading &&
     !showFocusSpine;
 
+  function renderPinMedia(pin: Ii1Pin) {
+    const isVideo = pin.mediaKind === "video" || /\.(mp4|webm|mov)(\?|$)/i.test(pin.src);
+    if (isVideo) {
+      return (
+        <video
+          src={pin.src}
+          muted
+          playsInline
+          loop
+          autoPlay
+          preload="metadata"
+          aria-hidden
+          onError={() => markBroken(pin.id)}
+        />
+      );
+    }
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={pin.src}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        style={{ aspectRatio: II1_ASPECT_RATIO[pin.aspect] }}
+        onError={() => markBroken(pin.id)}
+      />
+    );
+  }
+
   function renderPinTile(pin: Ii1Pin, className = "") {
     return (
       <button
         type="button"
-        className={`ii1-world__tile${className ? ` ${className}` : ""}`}
+        className={`ii1-search__tile${className ? ` ${className}` : ""}`}
         aria-label={pin.title || `Open work by @${pin.handle}`}
         onClick={() => openPinPost(pin)}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={pin.src} alt="" loading="lazy" decoding="async" />
+        {renderPinMedia(pin)}
       </button>
     );
   }
@@ -383,14 +442,7 @@ export function Ii1SearchMasonry({
               onClick={() => openPinPost(pin)}
             >
               <span className="ii1-chron-search__thumb">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={pin.src}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  style={{ aspectRatio: II1_ASPECT_RATIO[pin.aspect] }}
-                />
+                {renderPinMedia(pin)}
               </span>
             </button>
           </article>
@@ -401,24 +453,18 @@ export function Ii1SearchMasonry({
 
   return (
     <section
-      className={`ii1-search ii1-search--bleed ii1-search--world-sharp${
+      className={`ii1-search ii1-search--bleed ii1-search--world-soft${
         layout === "chronicle" ? " ii1-search--chronicle" : ""
       }${focusHandle ? " ii1-search--focused" : ""}`}
       aria-label={hideSearch ? "Work grid" : layout === "chronicle" ? "Chronicle search" : "Search"}
     >
       {hideSearch ? null : (
-        <div
-          className={`ii1-search__bar ii1-search__bar--world${barFocused ? " is-focused" : ""}${
-            query.trim() ? " has-query" : ""
-          }`}
-        >
-          <div className="ii1-search__bar-shell">
-            <span className="ii1-search__icon" aria-hidden>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                <circle cx="11" cy="11" r="6.25" stroke="currentColor" strokeWidth="1.5" />
-                <path d="m16 16 3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-              </svg>
-            </span>
+        <div className="ii1-search__header">
+          <div className="ii1-search__bar ii1-search__bar--world">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+              <circle cx="11" cy="11" r="6.25" stroke="currentColor" strokeWidth="1.5" />
+              <path d="m16 16 3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
             <input
               type="search"
               className="ii1-search__input"
@@ -428,134 +474,91 @@ export function Ii1SearchMasonry({
                 setQuery(e.target.value);
                 if (!e.target.value.trim()) setFocusHandle(null);
               }}
-              onFocus={() => setBarFocused(true)}
-              onBlur={() => setBarFocused(false)}
               aria-label="Search the world"
               autoFocus
-              autoComplete="off"
-              spellCheck={false}
-              enterKeyHint="search"
             />
             {query.trim().length > 0 ? (
               <button
                 type="button"
                 className="ii1-search__clear"
                 aria-label="Clear search"
-                onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   setQuery("");
                   setFocusHandle(null);
                 }}
               >
-                Clear
+                ×
               </button>
-            ) : null}
+            ) : (
+              <span className="ii1-search__clear-slot" aria-hidden />
+            )}
           </div>
+
+          {showPeople && (mergedPeople.length > 0 || peopleLoading) ? (
+            <div className="ii1-search__people ii1-search__people--avatars" role="list" aria-label="People">
+              {mergedPeople.map((person) => {
+                const focused = focusHandle?.toLowerCase() === person.handle.toLowerCase();
+                return (
+                  <button
+                    key={person.handle}
+                    type="button"
+                    role="listitem"
+                    className={`ii1-search__avatar-btn${
+                      hasNewPostRing(person) ? " ii1-search__person--story" : ""
+                    }${focused ? " is-active" : ""}`}
+                    aria-label={`@${person.handle}`}
+                    aria-pressed={focused}
+                    onClick={() => setFocusHandle(person.handle)}
+                    onDoubleClick={() => {
+                      window.location.assign(`/u/${person.handle}`);
+                    }}
+                  >
+                    <span className="ii1-search__person-avatar">
+                      <PersonAvatar person={person} />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
         </div>
       )}
-
-      {showPeople && (mergedPeople.length > 0 || peopleLoading) ? (
-        <div className="ii1-search__people ii1-search__people--avatars" role="list" aria-label="People">
-          {mergedPeople.map((person) => {
-            const focused = focusHandle?.toLowerCase() === person.handle.toLowerCase();
-            return (
-              <button
-                key={person.handle}
-                type="button"
-                role="listitem"
-                className={`ii1-search__avatar-btn${
-                  hasNewPostRing(person) ? " ii1-search__person--story" : ""
-                }${focused ? " is-active" : ""}`}
-                aria-label={`@${person.handle}`}
-                aria-pressed={focused}
-                onClick={() => setFocusHandle(person.handle)}
-                onDoubleClick={() => {
-                  window.location.assign(`/u/${person.handle}`);
-                }}
-              >
-                <span className="ii1-search__person-avatar">
-                  <PersonAvatar person={person} />
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      ) : null}
 
       {showFocusSpine ? renderChronicleRows(focusPins) : null}
 
       {layout === "chronicle" ? (
         renderChronicleRows(chronicleSorted)
       ) : showFocusSpine ? null : (
-        <div className="ii1-world" role="list" aria-label="Search world">
-          {worldBands.map((band, bi) => {
-            const style = { ["--ii1-world-i" as string]: bi } as CSSProperties;
-            if (band.kind === "collage") {
-              return (
-                <div
-                  key={`c-${bi}`}
-                  className="ii1-world__band ii1-world__band--collage"
-                  role="listitem"
-                  style={style}
-                >
-                  <div className="ii1-world__collage">
-                    {band.pins.map((pin) => (
-                      <div key={pin.id} className="ii1-world__collage-cell">
-                        {renderPinTile(pin)}
+        <>
+          {showBrowseLayout && filmStrips.some((row) => row.length > 0) ? (
+            <div className="ii1-search__strips" aria-label="Featured work">
+              {filmStrips.map((row, rowIndex) =>
+                row.length > 0 ? (
+                  <div
+                    key={`strip-${rowIndex}`}
+                    className="ii1-search__strip"
+                    role="list"
+                    aria-label={`Featured row ${rowIndex + 1}`}
+                  >
+                    {row.map((pin) => (
+                      <div key={pin.id} className="ii1-search__strip-cell" role="listitem">
+                        {renderPinTile(pin, "ii1-search__tile--strip")}
                       </div>
                     ))}
                   </div>
-                </div>
-              );
-            }
-            if (band.kind === "stack") {
-              const [hero, a, b] = band.pins;
-              return (
-                <div
-                  key={`s-${bi}`}
-                  className={`ii1-world__band ii1-world__band--stack${
-                    band.largeLeft ? " is-large-left" : " is-large-right"
-                  }`}
-                  role="listitem"
-                  style={style}
-                >
-                  {hero ? (
-                    <div className="ii1-world__cell ii1-world__cell--hero">{renderPinTile(hero)}</div>
-                  ) : null}
-                  {a ? (
-                    <div className="ii1-world__cell ii1-world__cell--stack-a">{renderPinTile(a)}</div>
-                  ) : null}
-                  {b ? (
-                    <div className="ii1-world__cell ii1-world__cell--stack-b">{renderPinTile(b)}</div>
-                  ) : null}
-                </div>
-              );
-            }
-            return (
-              <div
-                key={`p-${bi}`}
-                className={`ii1-world__band ii1-world__band--pair${
-                  band.tallLeft ? " is-tall-left" : " is-tall-right"
-                }`}
-                role="listitem"
-                style={style}
-              >
-                {band.pins.map((pin, pi) => (
-                  <div
-                    key={pin.id}
-                    className={`ii1-world__cell${
-                      (band.tallLeft && pi === 0) || (!band.tallLeft && pi === 1)
-                        ? " ii1-world__cell--tall"
-                        : " ii1-world__cell--short"
-                    }`}
-                  >
-                    {renderPinTile(pin)}
-                  </div>
-                ))}
+                ) : null,
+              )}
+            </div>
+          ) : null}
+
+          <div className="ii1-search__masonry" role="list" aria-label="Search world">
+            {gridPins.map((pin) => (
+              <div key={pin.id} className="ii1-search__masonry-item" role="listitem">
+                {renderPinTile(pin)}
               </div>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        </>
       )}
 
       {empty ? <p className="ii1-search__empty ii1-search__empty--quiet" aria-live="polite" /> : null}

@@ -1,7 +1,15 @@
 import { apiErrorMessage, readJsonResponse } from "@/lib/api/read-json-response";
-import { ii1ForkSignInHref } from "@/lib/ii1/fork-copy";
+import { ii1ForkDraftHref, ii1ForkSignInHref } from "@/lib/ii1/fork-copy";
 
-export { II1_FORK_LABEL, canShowIi1Fork, ii1ForkSignInHref, isIi1MediaForkPost } from "@/lib/ii1/fork-copy";
+export {
+  II1_FORK_LABEL,
+  canShowIi1Fork,
+  ii1ForkDraftHref,
+  ii1ForkSignInHref,
+  isIi1MediaForkPost,
+  isIi1MediaForkMoment,
+  isIi1ForkDraftMoment,
+} from "@/lib/ii1/fork-copy";
 
 export async function requestIi1MediaFork(momentId: string): Promise<{ id: string }> {
   const res = await fetch(`/api/moments/${encodeURIComponent(momentId)}/fork`, {
@@ -22,4 +30,8 @@ export async function requestIi1MediaFork(momentId: string): Promise<{ id: strin
 
 export function goIi1ForkSignIn(next = "/explore"): void {
   window.location.href = ii1ForkSignInHref(next);
+}
+
+export function goIi1ForkDraftComposer(momentId: string): void {
+  window.location.href = ii1ForkDraftHref(momentId);
 }
