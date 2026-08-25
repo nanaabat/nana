@@ -353,13 +353,13 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
             <p className="esi-auth__hint esi-auth__hint--sm">
               Close any leftover Google tabs, then use Continue with Google again.
             </p>
+          ) : errorParam === "auth" ? (
+            <p className="esi-auth__hint esi-auth__hint--sm">
+              Close leftover Google tabs and try Continue with Google again. If it still fails,
+              sign up first or try email.
+            </p>
           ) : /Accept the Terms/i.test(error) ? null : (
             <>
-              <p className="esi-auth__hint esi-auth__hint--sm">
-                Auth redirect for this host must include{" "}
-                <code className="esi-auth__code">{callbackUrl ?? "…/auth/callback"}</code> on the
-                AWS GoTrue allow list (`ADDITIONAL_REDIRECT_URLS_MAIN`).
-              </p>
               {surface === "ii1" ? null : (
                 <Link href="/workspace" className="block pt-1">
                   <Button variant="secondary" className="w-full">
