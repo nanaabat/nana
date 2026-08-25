@@ -117,6 +117,9 @@ export function LoginForm({
     if (errorParam === "no_account") {
       return "No account found for that sign-in. Sign up first, then come back.";
     }
+    if (errorParam === "oauth_expired") {
+      return "That sign-in link expired or was interrupted. Try again.";
+    }
     if (errorParam === "auth") return "Sign-in failed. Please try again.";
     return null;
   });
@@ -346,12 +349,16 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
                 </Button>
               </Link>
             )
+          ) : errorParam === "oauth_expired" ? (
+            <p className="esi-auth__hint esi-auth__hint--sm">
+              Close any leftover Google tabs, then use Continue with Google again.
+            </p>
           ) : /Accept the Terms/i.test(error) ? null : (
             <>
               <p className="esi-auth__hint esi-auth__hint--sm">
-                In Supabase: Auth → URL Configuration → add{" "}
-                <code className="esi-auth__code">{callbackUrl ?? "…/auth/callback"}</code> to Redirect
-                URLs for this host.
+                Auth redirect for this host must include{" "}
+                <code className="esi-auth__code">{callbackUrl ?? "…/auth/callback"}</code> on the
+                AWS GoTrue allow list (`ADDITIONAL_REDIRECT_URLS_MAIN`).
               </p>
               {surface === "ii1" ? null : (
                 <Link href="/workspace" className="block pt-1">

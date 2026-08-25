@@ -28,6 +28,11 @@ import {
   isNonProductionIndexHost,
   pathNeedsNoIndex,
 } from "@/lib/security/ai-crawlers";
+import {
+  isSupabaseAuthErrorRedirect,
+  loginErrorFromSupabaseAuth,
+  readSupabaseAuthErrorParams,
+} from "@/lib/auth/oauth-error";
 
 const APP_ROUTES = [
   "/workspace",
@@ -112,6 +117,25 @@ function applyEsiTheme(
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const ua = request.headers.get("user-agent");
+  const host = request.nextUrl.hostname.toLowerCase();
+
+  // Keep production on apex so OAuth Site URL / cookies stay on one host.
+  if (host === "www.tryesi.com") {
+    const apex = request.nextUrl.clone();
+    apex.hostname = "tryesi.com";
+    return NextResponse.redirect(apex, 308);
+  }
+
+  // GoTrue failure redirects land on Site URL with raw ?error_code=…
+  // Send users to login with a clean, recoverable message instead.
+  if (pathname === "/" || pathname === "/login" || pathname === "/signup") {
+    const authErr = readSupabaseAuthErrorParams(request.nextUrl.searchParams);
+    if (isSupabaseAuthErrorRedirect(authErr)) {
+      const login = new URL("/login", request.url);
+      login.searchParams.set("error", loginErrorFromSupabaseAuth(authErr));
+      return NextResponse.redirect(login);
+    }
+  }
 
   // Block AI training / aggressive scrapers before any app work.
   if (isAiTrainingCrawler(ua)) {
@@ -161,7 +185,6 @@ export async function proxy(request: NextRequest) {
   applyEsiTheme(request, requestHeaders, response);
   applyCrawlHeaders(request, response);
 
-  const host = request.nextUrl.hostname;
   const isAdminBetaHost = host === ESI_BETA_PREVIEW_HOST;
 
   if (isAdminBetaHost && !isBetaPublicPath(pathname) && !pathname.startsWith("/auth/")) {
