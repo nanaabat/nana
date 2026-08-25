@@ -544,11 +544,18 @@
 }
 
 /* Chronicle / vault: hug media tightly — no letterbox, no surface bands. */
+.ii1-post--hug .ii1-process__media,
+.ii1-post--hug .ii1-post__stage,
 .ii1-post--hug .ii1-post__main,
 .ii1-post--hug .ii1-post__main--triptych {
-  aspect-ratio: auto;
-  height: auto;
-  background: transparent;
+  flex: 0 0 auto !important;
+  align-self: stretch;
+  width: 100%;
+  max-width: none;
+  min-height: 0 !important;
+  height: auto !important;
+  aspect-ratio: var(--ii1-hug-ar, auto) !important;
+  background: transparent !important;
 }
 
 .ii1-post--hug .ii1-post__visual,
@@ -561,12 +568,17 @@
 .ii1-post--hug .ii1-post__main .ii1-media-carousel video,
 .ii1-post--hug .ii1-post__main--triptych .ii1-triptych,
 .ii1-post--hug .ii1-post__main--triptych .ii1-triptych img,
-.ii1-post--hug .ii1-post__main--triptych .ii1-triptych video {
-  width: 100%;
-  height: auto;
-  max-height: none;
-  object-fit: contain;
-  background: transparent;
+.ii1-post--hug .ii1-post__main--triptych .ii1-triptych video,
+.ii1-post--hug .ii1-carousel,
+.ii1-post--hug .ii1-carousel__stage {
+  position: relative !important;
+  inset: auto !important;
+  width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+  object-fit: contain !important;
+  background: transparent !important;
+  display: block;
 }
 
 .ii1-post__main--book .ii1-post__visual,
@@ -2732,6 +2744,17 @@
     margin: 0;
   }
 
+  .ii1-post--hug .ii1-process__media,
+  .ii1-post--hug .ii1-post__stage,
+  .ii1-post--hug .ii1-post__main,
+  .ii1-post--hug .ii1-post__main--triptych {
+    flex: 0 0 auto !important;
+    min-height: 0 !important;
+    height: auto !important;
+    aspect-ratio: var(--ii1-hug-ar, auto) !important;
+    background: transparent !important;
+  }
+
   .ii1-post__visual,
   .ii1-post__main img,
   .ii1-post__main video,
@@ -2754,10 +2777,13 @@
   .ii1-post--hug .ii1-post__visual,
   .ii1-post--hug .ii1-post__main img,
   .ii1-post--hug .ii1-post__main video,
-  .ii1-post--hug .ii1-feed-video video {
-    height: auto;
-    object-fit: contain;
-    background: transparent;
+  .ii1-post--hug .ii1-feed-video video,
+  .ii1-post--hug .ii1-carousel,
+  .ii1-post--hug .ii1-carousel__stage {
+    height: auto !important;
+    max-height: none !important;
+    object-fit: contain !important;
+    background: transparent !important;
   }
 
   .ii1-post__main--triptych .ii1-triptych img,
