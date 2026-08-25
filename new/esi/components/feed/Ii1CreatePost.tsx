@@ -97,6 +97,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
   const [cells, setCells] = useState<Partial<Record<CellKey, CellMedia>>>({});
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraMode, setCameraMode] = useState<Ii1CameraMode>("photo");
+  const [phoneCreate, setPhoneCreate] = useState(false);
   const [posted, setPosted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
@@ -154,6 +155,25 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
     }
     prevFilledAtStep.current = filledAtStep;
   }, [filledAtStep]);
+
+  /** Phone home create: open camera immediately; Library stays available in the dock. */
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(max-width: 820px)");
+    const apply = () => {
+      const phone = mq.matches;
+      setPhoneCreate(phone);
+      if (phone && composeStep === "media" && !posted) {
+        setCameraMode("photo");
+        setCameraOpen(true);
+      }
+    };
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+    // Only on mount / phone breakpoint — do not re-open after user closes camera.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -778,7 +798,11 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
           {onCaption ? "Caption" : "New post"}
         </h1>
         <p className="ii1-create__lede">
-          {onCaption ? "Tag faces, then Post." : "Library, frame, then Next."}
+          {onCaption
+            ? "Tag faces, then Post."
+            : phoneCreate
+              ? "Camera first. Library when you need it."
+              : "Library, frame, then Next."}
         </p>
       </header>
 
@@ -896,7 +920,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
                   }}
                 >
                   <span className="ii1-create__focal-copy">
-                    Library
+                    Camera or Library
                     <small>Tap to add</small>
                   </span>
                 </button>
@@ -1193,18 +1217,10 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
 
       {!onCaption ? (
         <div className="ii1-create__library-dock">
-          <button
-            type="button"
-            className="ii1-create__library-primary"
-            onClick={pickForActive}
-          >
-            Library
-          </button>
-          <p className="ii1-create__library-dock-hint">Add up to 20.</p>
           <div className="ii1-create__capture-row ii1-create__capture-row--phone">
             <button
               type="button"
-              className="ii1-create__capture-btn"
+              className="ii1-create__capture-btn ii1-create__capture-btn--primary"
               onClick={() => openCamera("photo")}
             >
               Camera
@@ -1216,6 +1232,13 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
             >
               Video
             </button>
+            <button
+              type="button"
+              className="ii1-create__capture-btn ii1-create__capture-btn--library"
+              onClick={pickForActive}
+            >
+              Library
+            </button>
             {activeCell ? (
               <button
                 type="button"
@@ -1226,6 +1249,9 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
               </button>
             ) : null}
           </div>
+          <p className="ii1-create__library-dock-hint">
+            Camera clips max 60s. Library up to 20 files.
+          </p>
         </div>
       ) : null}
 

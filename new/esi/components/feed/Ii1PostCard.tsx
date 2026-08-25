@@ -363,7 +363,7 @@ export function Ii1PostCard({
   const boardVisible = showProcessBoard(stamps);
   const activeType = Math.max(0, Math.min(Math.max(typeCount, 1) - 1, typeIndex));
   const isLaneTriptych = post.collabMode === "lane_triptych";
-  const canMatrixLook = isLaneTriptych || declaredLanes >= 2;
+  const canMatrixLook = isLaneTriptych || declaredLanes >= 2 || stamps.length >= 2;
   const showMatrixLook = canMatrixLook && feedLook === "triptych";
   const cursor = resolveProcessCursor(stamps, stepIndex, activeType);
   const safeStep = showMatrixLook
@@ -412,10 +412,31 @@ export function Ii1PostCard({
   const showAuthorFollow = shouldShowAuthor && Boolean(handle) && !isOwnAuthor && !isDemo;
   const showFork = canShowIi1Fork({ isDemo, isOwn: isOwnAuthor });
   const showMatrix = boardVisible || (showAddChrome && hasProcess);
-  const triptychCells = useMemo(
-    () => triptychCellsAtStep(stamps, safeStep, declaredLanes),
-    [stamps, safeStep, declaredLanes],
-  );
+  const triptychCells = useMemo(() => {
+    const atStep = triptychCellsAtStep(stamps, safeStep, declaredLanes);
+    const filledAtStep = atStep.filter((c) => c?.url).length;
+    if (filledAtStep >= 2) return atStep;
+
+    /** Look 3: build a collage from process faces when the current step is sparse. */
+    const faces: Array<(typeof atStep)[number]> = [];
+    for (const stamp of stamps) {
+      for (const opt of stamp.options ?? []) {
+        if (opt?.url) faces.push(opt);
+        if (faces.length >= 3) break;
+      }
+      if (faces.length >= 3) break;
+      if (stamp.face?.url && !faces.some((f) => f?.url === stamp.face.url)) {
+        faces.push(stamp.face);
+      }
+      if (faces.length >= 3) break;
+    }
+    if (faces.length >= 2) return faces;
+    if (faces.length === 1 && post.main?.url && post.main.url !== faces[0]?.url) {
+      return [faces[0], post.main];
+    }
+    return atStep;
+  }, [stamps, safeStep, declaredLanes, post.main]);
+
   const commentTargetId = post.repostOf?.targetId ?? post.likedOf?.targetId ?? post.id;
   const commentsEnabled = !commentTargetId.startsWith("ii1-demo-");
 
@@ -1110,7 +1131,7 @@ export function Ii1PostCard({
             <button
               type="button"
               className="ii1-post__expand ii1-post__head-tool"
-              aria-label="Open full view"
+              aria-label="Expand"
               onClick={onOpenImmersive}
             >
               ⤢
