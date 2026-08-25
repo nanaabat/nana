@@ -1,0 +1,452 @@
+"use client";
+
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { canvasToJpegFile } from "@/lib/media/camera-still";
+import { II1_IMAGE_MAX_BYTES, II1_PROCESS_MEDIA_ACCEPT, II1_VIDEO_MAX_BYTES } from "@/lib/media/ii1-process-media";
+import { II1_ASPECT_OPTIONS, II1_ASPECT_RATIO, type Ii1Aspect } from "@/lib/morpho/post-formats";
+
+export type Ii1PhoneCreateCameraProps = {
+  open: boolean;
+  aspect: Ii1Aspect;
+  onAspectChange: (next: Ii1Aspect) => void;
+  onClose: () => void;
+  onCapture: (file: File) => void;
+  onPickLibrary: (files: FileList | null) => void;
+};
+
+const MAX_VIDEO_MS = 60_000;
+const MAX_VIDEO_SEC = MAX_VIDEO_MS / 1000;
+const PHONE_ASPECTS = II1_ASPECT_OPTIONS.filter((o) =>
+  o.id === "story" || o.id === "portrait" || o.id === "1:1" || o.id === "landscape",
+);
+
+function pickRecorderMime(): string | undefined {
+  if (typeof MediaRecorder === "undefined") return undefined;
+  const candidates = [
+    "video/webm;codecs=vp9,opus",
+    "video/webm;codecs=vp8,opus",
+    "video/webm",
+    "video/mp4",
+  ];
+  return candidates.find((t) => MediaRecorder.isTypeSupported(t));
+}
+
+function AspectGlyph({ id }: { id: Ii1Aspect }) {
+  const box =
+    id === "story"
+      ? { w: 10, h: 16 }
+      : id === "1:1"
+        ? { w: 12, h: 12 }
+        : id === "landscape"
+          ? { w: 16, h: 10 }
+          : { w: 12, h: 15 };
+  const x = (24 - box.w) / 2;
+  const y = (24 - box.h) / 2;
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <rect
+        x={x}
+        y={y}
+        width={box.w}
+        height={box.h}
+        stroke="currentColor"
+        strokeWidth="2"
+      />
+    </svg>
+  );
+}
+
+/**
+ * Phone-home create: full-bleed camera with ratio rail and pull-up library.
+ * Desktop create keeps the separate modal / dock flow.
+ */
+export function Ii1PhoneCreateCamera({
+  open,
+  aspect,
+  onAspectChange,
+  onClose,
+  onCapture,
+  onPickLibrary,
+}: Ii1PhoneCreateCameraProps) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const timerRef = useRef<number | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const sheetStartY = useRef<number | null>(null);
+
+  const [facing, setFacing] = useState<"user" | "environment">("environment");
+  const [mode, setMode] = useState<"photo" | "video">("photo");
+  const [ready, setReady] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [elapsedMs, setElapsedMs] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+
+    async function start() {
+      setError(null);
+      setReady(false);
+      setRecording(false);
+      setElapsedMs(0);
+      stopStream();
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new Error("Camera is not available in this browser.");
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: mode === "video",
+          video: {
+            facingMode: { ideal: facing },
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
+        });
+        if (cancelled) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        streamRef.current = stream;
+        const el = videoRef.current;
+        if (el) {
+          el.srcObject = stream;
+          await el.play().catch(() => undefined);
+        }
+        setReady(true);
+      } catch (e) {
+        const msg =
+          e instanceof DOMException && e.name === "NotAllowedError"
+            ? "Camera permission denied. Allow camera access and try again."
+            : e instanceof Error
+              ? e.message
+              : "Could not open camera";
+        setError(msg);
+      }
+    }
+
+    void start();
+    return () => {
+      cancelled = true;
+      stopRecorder();
+      stopStream();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, mode, facing]);
+
+  function stopStream() {
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    if (videoRef.current) videoRef.current.srcObject = null;
+  }
+
+  function stopRecorder() {
+    if (timerRef.current != null) {
+      window.clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    const rec = recorderRef.current;
+    if (rec && rec.state !== "inactive") {
+      try {
+        rec.stop();
+      } catch {
+        // ignore
+      }
+    }
+    recorderRef.current = null;
+  }
+
+  async function takePhoto() {
+    const video = videoRef.current;
+    if (!video || !ready || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth || 1280;
+      canvas.height = video.videoHeight || 720;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Could not capture photo");
+      if (facing === "user") {
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const file = await canvasToJpegFile(canvas, `ii1-capture-${Date.now()}.jpg`, II1_IMAGE_MAX_BYTES);
+      onCapture(file);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not capture photo");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function startRecording() {
+    const stream = streamRef.current;
+    if (!stream || !ready || busy || recording) return;
+    setError(null);
+    chunksRef.current = [];
+    const mime = pickRecorderMime();
+    let recorder: MediaRecorder;
+    try {
+      recorder = mime
+        ? new MediaRecorder(stream, {
+            mimeType: mime,
+            videoBitsPerSecond: 1_200_000,
+            audioBitsPerSecond: 96_000,
+          })
+        : new MediaRecorder(stream);
+    } catch {
+      setError("Video recording is not supported in this browser.");
+      return;
+    }
+    recorderRef.current = recorder;
+    recorder.ondataavailable = (ev) => {
+      if (ev.data.size > 0) chunksRef.current.push(ev.data);
+    };
+    recorder.onstop = () => {
+      void finalizeRecording(recorder.mimeType || mime || "video/webm");
+    };
+    recorder.start(250);
+    setRecording(true);
+    setElapsedMs(0);
+    const started = Date.now();
+    timerRef.current = window.setInterval(() => {
+      const ms = Date.now() - started;
+      setElapsedMs(ms);
+      if (ms >= MAX_VIDEO_MS) stopRecording();
+    }, 100);
+  }
+
+  function stopRecording() {
+    if (!recording) return;
+    if (timerRef.current != null) {
+      window.clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    const rec = recorderRef.current;
+    if (rec && rec.state !== "inactive") rec.stop();
+    setRecording(false);
+  }
+
+  async function finalizeRecording(mimeType: string) {
+    setBusy(true);
+    try {
+      const blob = new Blob(chunksRef.current, { type: mimeType });
+      chunksRef.current = [];
+      if (blob.size === 0) throw new Error("Recording was empty. Try again.");
+      if (blob.size > II1_VIDEO_MAX_BYTES) {
+        throw new Error(`Clip must be 300 MB or smaller. Record a shorter clip (max ${MAX_VIDEO_SEC}s).`);
+      }
+      const ext = mimeType.includes("mp4") ? "mp4" : "webm";
+      const file = new File([blob], `ii1-clip-${Date.now()}.${ext}`, {
+        type: mimeType.split(";")[0] || `video/${ext}`,
+      });
+      onCapture(file);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save video");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function onSheetPointerDown(e: ReactPointerEvent) {
+    sheetStartY.current = e.clientY;
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+  }
+
+  function onSheetPointerUp(e: ReactPointerEvent) {
+    const start = sheetStartY.current;
+    sheetStartY.current = null;
+    if (start == null) return;
+    const dy = e.clientY - start;
+    if (dy < -48) setLibraryOpen(true);
+    if (dy > 56 && libraryOpen) setLibraryOpen(false);
+  }
+
+  if (!open) return null;
+
+  const stageRatio = II1_ASPECT_RATIO[aspect] ?? "4 / 5";
+  const seconds = (elapsedMs / 1000).toFixed(1);
+
+  return (
+    <div
+      className={`ii1-phone-cam${libraryOpen ? " is-library" : ""}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Create"
+    >
+      <div className="ii1-phone-cam__stage" style={{ ["--ii1-aspect" as string]: stageRatio }}>
+        <video
+          ref={videoRef}
+          className={`ii1-phone-cam__video${facing === "user" ? " is-mirror" : ""}`}
+          playsInline
+          muted
+          autoPlay
+        />
+        <div className="ii1-phone-cam__frame" style={{ aspectRatio: stageRatio }} aria-hidden />
+      </div>
+
+      <header className="ii1-phone-cam__top">
+        <button type="button" className="ii1-phone-cam__icon-btn" aria-label="Close" onClick={onClose} disabled={busy}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
+            <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+          </svg>
+        </button>
+        <div className="ii1-phone-cam__mode" role="tablist" aria-label="Capture mode">
+          <button
+            type="button"
+            role="tab"
+            className={`ii1-phone-cam__mode-btn${mode === "photo" ? " is-active" : ""}`}
+            aria-selected={mode === "photo"}
+            onClick={() => setMode("photo")}
+            disabled={recording || busy}
+          >
+            Photo
+          </button>
+          <button
+            type="button"
+            role="tab"
+            className={`ii1-phone-cam__mode-btn${mode === "video" ? " is-active" : ""}`}
+            aria-selected={mode === "video"}
+            onClick={() => setMode("video")}
+            disabled={recording || busy}
+          >
+            Video
+          </button>
+        </div>
+        <span className="ii1-phone-cam__top-spacer" aria-hidden />
+      </header>
+
+      <aside className="ii1-phone-cam__rail" aria-label="Frame ratio">
+        {PHONE_ASPECTS.map((opt) => (
+          <button
+            key={opt.id}
+            type="button"
+            className={`ii1-phone-cam__rail-btn${aspect === opt.id ? " is-active" : ""}`}
+            aria-label={`Frame ${opt.ratio}`}
+            aria-pressed={aspect === opt.id}
+            onClick={() => onAspectChange(opt.id)}
+            disabled={recording || busy}
+          >
+            <AspectGlyph id={opt.id} />
+          </button>
+        ))}
+      </aside>
+
+      {recording ? (
+        <p className="ii1-phone-cam__rec" aria-live="polite">
+          {seconds}s / {MAX_VIDEO_SEC}s
+        </p>
+      ) : null}
+      {error ? <p className="ii1-phone-cam__error">{error}</p> : null}
+      {!ready && !error ? <p className="ii1-phone-cam__status">Starting camera…</p> : null}
+
+      <div className="ii1-phone-cam__bottom">
+        <button
+          type="button"
+          className="ii1-phone-cam__library-thumb"
+          aria-label="Open library"
+          onClick={() => setLibraryOpen(true)}
+          disabled={busy || recording}
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
+            <rect x="4" y="5" width="16" height="14" stroke="currentColor" strokeWidth="2" />
+            <path d="m7 15 3.2-3.5 2.4 2.4L16 10l3 5" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+          </svg>
+        </button>
+
+        {mode === "photo" ? (
+          <button
+            type="button"
+            className="ii1-phone-cam__shutter"
+            aria-label="Capture"
+            onClick={() => void takePhoto()}
+            disabled={!ready || busy}
+          />
+        ) : recording ? (
+          <button
+            type="button"
+            className="ii1-phone-cam__shutter is-stop"
+            aria-label="Stop"
+            onClick={stopRecording}
+          />
+        ) : (
+          <button
+            type="button"
+            className="ii1-phone-cam__shutter is-video"
+            aria-label="Record"
+            onClick={startRecording}
+            disabled={!ready || busy}
+          />
+        )}
+
+        <button
+          type="button"
+          className="ii1-phone-cam__flip"
+          aria-label="Flip camera"
+          onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))}
+          disabled={!ready || busy || recording}
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
+            <path
+              d="M7 8V5.5h10.5M17 16v2.5H6.5"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+            <path d="m15.5 4 2 1.5-2 1.5M8.5 20l-2-1.5 2-1.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      </div>
+
+      <div
+        className={`ii1-phone-cam__sheet${libraryOpen ? " is-open" : ""}`}
+        onPointerDown={onSheetPointerDown}
+        onPointerUp={onSheetPointerUp}
+        onPointerCancel={() => {
+          sheetStartY.current = null;
+        }}
+      >
+        <button
+          type="button"
+          className="ii1-phone-cam__sheet-handle"
+          aria-label={libraryOpen ? "Close library" : "Open library"}
+          onClick={() => setLibraryOpen((v) => !v)}
+        >
+          <span />
+        </button>
+        <div className="ii1-phone-cam__sheet-body">
+          <button
+            type="button"
+            className="ii1-phone-cam__sheet-pick"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={busy || recording}
+          >
+            Library
+          </button>
+          <p className="ii1-phone-cam__sheet-hint">Pull up for library. Camera clips max {MAX_VIDEO_SEC}s.</p>
+        </div>
+      </div>
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept={II1_PROCESS_MEDIA_ACCEPT}
+        multiple
+        className="ii1-phone-cam__file"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(e) => {
+          onPickLibrary(e.target.files);
+          e.target.value = "";
+          setLibraryOpen(false);
+        }}
+      />
+    </div>
+  );
+}

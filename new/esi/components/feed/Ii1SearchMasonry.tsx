@@ -1,14 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { Ii1PostSheet } from "@/components/feed/Ii1PostSheet";
-import { Ii1AnimatedMark } from "@/components/brand/Ii1AnimatedMark";
 import type { Ii1Pin } from "@/lib/morpho/ii1-pins";
 import { pinToIi1Post } from "@/lib/morpho/ii1-pins";
 import { II1_ASPECT_RATIO, type Ii1Post } from "@/lib/morpho/post-formats";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
-import { onHardNavClick } from "@/lib/nav/hard-navigate";
 
 type Props = {
   pins?: Ii1Pin[];
@@ -36,18 +33,6 @@ type SearchPerson = {
   /** Newest public post ISO for new-post ring. */
   latestPostAt?: string;
 };
-
-function relativeWhen(iso?: string): string | null {
-  if (!iso) return null;
-  const diff = Date.now() - new Date(iso).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 60) return `${Math.max(1, mins)}m`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h`;
-  const days = Math.floor(hours / 24);
-  if (days < 14) return `${days}d`;
-  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-}
 
 function initialsFor(name: string, handle: string): string {
   const source = name.trim() || handle;
@@ -117,6 +102,31 @@ function hasNewPostRing(person: SearchPerson): boolean {
   const t = new Date(person.latestPostAt).getTime();
   if (Number.isNaN(t)) return false;
   return Date.now() - t < NEW_POST_MS;
+}
+
+type WorldBand =
+  | { kind: "pair"; pins: Ii1Pin[]; tallLeft: boolean }
+  | { kind: "collage"; pins: Ii1Pin[] };
+
+/** Pack pins into sharp mosaic bands: pairs + occasional 2x2 collage (refs). */
+function packWorldBands(pins: Ii1Pin[]): WorldBand[] {
+  const bands: WorldBand[] = [];
+  let i = 0;
+  let cycle = 0;
+  while (i < pins.length) {
+    const wantCollage = cycle % 3 === 2 && i + 4 <= pins.length;
+    if (wantCollage) {
+      bands.push({ kind: "collage", pins: pins.slice(i, i + 4) });
+      i += 4;
+    } else {
+      const a = pins[i++];
+      const b = pins[i++];
+      if (a && b) bands.push({ kind: "pair", pins: [a, b], tallLeft: cycle % 2 === 0 });
+      else if (a) bands.push({ kind: "pair", pins: [a], tallLeft: true });
+    }
+    cycle += 1;
+  }
+  return bands;
 }
 
 function strongSingleAuthorMatch(people: SearchPerson[], pinAuthors: SearchPerson[], query: string): string | null {
@@ -317,70 +327,72 @@ export function Ii1SearchMasonry({
 
   const showFocusSpine = Boolean(focusHandle && focusPins.length > 0 && layout !== "chronicle");
 
+  const worldBands = useMemo(
+    () => (layout === "chronicle" || showFocusSpine ? [] : packWorldBands(mosaicPins)),
+    [layout, showFocusSpine, mosaicPins],
+  );
+
   const empty =
     (!showPeople || mergedPeople.length === 0) &&
     mosaicPins.length === 0 &&
     !peopleLoading &&
     !showFocusSpine;
 
-  const workLabel = layout === "chronicle" ? "Process" : "Work";
+  function renderPinTile(pin: Ii1Pin, className = "") {
+    return (
+      <button
+        type="button"
+        className={`ii1-world__tile${className ? ` ${className}` : ""}`}
+        aria-label={pin.title || `Open work by @${pin.handle}`}
+        onClick={() => openPinPost(pin)}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={pin.src} alt="" loading="lazy" decoding="async" />
+      </button>
+    );
+  }
 
   function renderChronicleRows(source: Ii1Pin[]) {
     return (
-      <div className="ii1-chron-search" role="list" aria-label="Process spine">
-        {source.map((pin, index) => {
-          const when = relativeWhen(pin.createdAt);
-          return (
-            <article
-              key={pin.id}
-              className={`ii1-chron-search__row ii1-chron-search__row--${pin.aspect}`}
-              role="listitem"
+      <div className="ii1-chron-search ii1-chron-search--media" role="list" aria-label="Process">
+        {source.map((pin, index) => (
+          <article
+            key={pin.id}
+            className={`ii1-chron-search__row ii1-chron-search__row--${pin.aspect}`}
+            role="listitem"
+          >
+            <div className="ii1-chron-search__spine" aria-hidden>
+              <span className="ii1-chron-search__dot" />
+              {index < source.length - 1 ? <span className="ii1-chron-search__line" /> : null}
+            </div>
+            <button
+              type="button"
+              className="ii1-chron-search__card ii1-chron-search__card--media"
+              aria-label={pin.title || `Open process by @${pin.handle}`}
+              onClick={() => openPinPost(pin)}
             >
-              <div className="ii1-chron-search__spine" aria-hidden>
-                <span className="ii1-chron-search__dot" />
-                {index < source.length - 1 ? <span className="ii1-chron-search__line" /> : null}
-              </div>
-              <button
-                type="button"
-                className="ii1-chron-search__card"
-                aria-label={pin.title || `Open process by @${pin.handle}`}
-                onClick={() => openPinPost(pin)}
-              >
-                <span className="ii1-chron-search__thumb">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={pin.src}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    style={{ aspectRatio: II1_ASPECT_RATIO[pin.aspect] }}
-                  />
-                </span>
-                <span className="ii1-chron-search__body">
-                  <span className="ii1-chron-search__mark">
-                    <Ii1AnimatedMark mode="still" className="ii1-chron-search__mark-live" />
-                  </span>
-                  <strong className="ii1-chron-search__title">{pin.title || "Process"}</strong>
-                  <span className="ii1-chron-search__meta">
-                    @{pin.handle}
-                    {when ? ` · ${when}` : ""}
-                    {pin.projectId ? " · Vault" : ""}
-                  </span>
-                  {pin.caption && pin.caption !== pin.title ? (
-                    <span className="ii1-chron-search__caption">{pin.caption}</span>
-                  ) : null}
-                </span>
-              </button>
-            </article>
-          );
-        })}
+              <span className="ii1-chron-search__thumb">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={pin.src}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  style={{ aspectRatio: II1_ASPECT_RATIO[pin.aspect] }}
+                />
+              </span>
+            </button>
+          </article>
+        ))}
       </div>
     );
   }
 
   return (
     <section
-      className={`ii1-search ii1-search--bleed${layout === "chronicle" ? " ii1-search--chronicle" : ""}${focusHandle ? " ii1-search--focused" : ""}`}
+      className={`ii1-search ii1-search--bleed ii1-search--world-sharp${
+        layout === "chronicle" ? " ii1-search--chronicle" : ""
+      }${focusHandle ? " ii1-search--focused" : ""}`}
       aria-label={hideSearch ? "Work grid" : layout === "chronicle" ? "Chronicle search" : "Search"}
     >
       {hideSearch ? null : (
@@ -418,96 +430,77 @@ export function Ii1SearchMasonry({
       )}
 
       {showPeople && (mergedPeople.length > 0 || peopleLoading) ? (
-        <div className="ii1-search__people ii1-search__people--list">
-          <p className="ii1-search__section-label">People</p>
-          <div className="ii1-search__people-rows">
-            {mergedPeople.map((person) => {
-              const focused = focusHandle?.toLowerCase() === person.handle.toLowerCase();
-              return (
-                <div
-                  key={person.handle}
-                  className={`ii1-search__person-row-wrap${focused ? " is-focused" : ""}`}
-                >
-                  <button
-                    type="button"
-                    className={`ii1-search__person ii1-search__person--row${
-                      hasNewPostRing(person) ? " ii1-search__person--story" : ""
-                    }${focused ? " is-active" : ""}`}
-                    onClick={() => setFocusHandle(person.handle)}
-                  >
-                    <span className="ii1-search__person-avatar">
-                      <PersonAvatar person={person} />
-                    </span>
-                    <span className="ii1-search__person-meta">
-                      <strong>{person.displayName || person.handle}</strong>
-                      <small>
-                        @{person.handle}
-                        {person.tagline ? ` · ${person.tagline}` : ""}
-                      </small>
-                    </span>
-                  </button>
-                  <Link
-                    href={`/u/${person.handle}`}
-                    className="ii1-search__person-profile"
-                    aria-label={`Open @${person.handle} profile`}
-                    onClick={(e) => onHardNavClick(`/u/${person.handle}`, e)}
-                  >
-                    Profile
-                  </Link>
-                </div>
-              );
-            })}
-          </div>
-          {peopleLoading && mergedPeople.length === 0 ? (
-            <p className="ii1-search__meta">Finding people…</p>
-          ) : null}
+        <div className="ii1-search__people ii1-search__people--avatars" role="list" aria-label="People">
+          {mergedPeople.map((person) => {
+            const focused = focusHandle?.toLowerCase() === person.handle.toLowerCase();
+            return (
+              <button
+                key={person.handle}
+                type="button"
+                role="listitem"
+                className={`ii1-search__avatar-btn${
+                  hasNewPostRing(person) ? " ii1-search__person--story" : ""
+                }${focused ? " is-active" : ""}`}
+                aria-label={`@${person.handle}`}
+                aria-pressed={focused}
+                onClick={() => setFocusHandle(person.handle)}
+                onDoubleClick={() => {
+                  window.location.assign(`/u/${person.handle}`);
+                }}
+              >
+                <span className="ii1-search__person-avatar">
+                  <PersonAvatar person={person} />
+                </span>
+              </button>
+            );
+          })}
         </div>
       ) : null}
 
-      {showFocusSpine ? (
-        <>
-          <p className="ii1-search__section-label">
-            Process · @{focusHandle}
-          </p>
-          {renderChronicleRows(focusPins)}
-        </>
-      ) : null}
-
-      {mosaicPins.length > 0 && showPeople && mergedPeople.length > 0 && !showFocusSpine ? (
-        <p className="ii1-search__section-label">{workLabel}</p>
-      ) : null}
+      {showFocusSpine ? renderChronicleRows(focusPins) : null}
 
       {layout === "chronicle" ? (
         renderChronicleRows(chronicleSorted)
       ) : showFocusSpine ? null : (
-        <div className="ii1-masonry ii1-masonry--crisp" role="list" aria-label="Work">
-          {mosaicPins.map((pin) => (
-            <article key={pin.id} className={`ii1-pin ii1-pin--crisp ii1-pin--${pin.aspect}`} role="listitem">
-              <button
-                type="button"
-                className="ii1-pin__media"
-                aria-label={pin.title || `Open work by @${pin.handle}`}
-                onClick={() => openPinPost(pin)}
+        <div className="ii1-world" role="list" aria-label="Search world">
+          {worldBands.map((band, bi) =>
+            band.kind === "collage" ? (
+              <div key={`c-${bi}`} className="ii1-world__band ii1-world__band--collage" role="listitem">
+                <div className="ii1-world__collage">
+                  {band.pins.map((pin) => (
+                    <div key={pin.id} className="ii1-world__collage-cell">
+                      {renderPinTile(pin)}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div
+                key={`p-${bi}`}
+                className={`ii1-world__band ii1-world__band--pair${
+                  band.tallLeft ? " is-tall-left" : " is-tall-right"
+                }`}
+                role="listitem"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={pin.src}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  style={{ aspectRatio: II1_ASPECT_RATIO[pin.aspect] }}
-                />
-              </button>
-            </article>
-          ))}
+                {band.pins.map((pin, pi) => (
+                  <div
+                    key={pin.id}
+                    className={`ii1-world__cell${
+                      (band.tallLeft && pi === 0) || (!band.tallLeft && pi === 1)
+                        ? " ii1-world__cell--tall"
+                        : " ii1-world__cell--short"
+                    }`}
+                  >
+                    {renderPinTile(pin)}
+                  </div>
+                ))}
+              </div>
+            ),
+          )}
         </div>
       )}
 
-      {empty ? (
-        <p className="ii1-search__empty">
-          {pins.length === 0 && query.trim().length === 0 ? "No public work yet." : "No matches."}
-        </p>
-      ) : null}
+      {empty ? <p className="ii1-search__empty ii1-search__empty--quiet" aria-live="polite" /> : null}
 
       <Ii1PostSheet
         open={Boolean(openPost)}
