@@ -461,17 +461,17 @@
   position: relative;
   width: 100%;
   max-width: none;
-  /* Locked create ratio (Frame picker). Media contains inside; no cover zoom. */
-  aspect-ratio: var(--ii1-aspect, 4 / 5);
+  /* Default hug (Chronicle / vault). + create adds --frame-locked. */
+  aspect-ratio: auto;
   height: auto;
-  background: var(--esi-bg, var(--ii1-bg, transparent));
+  background: transparent;
   overflow: hidden;
   border-radius: 0;
   touch-action: pan-y;
 }
 
 .ii1-post__main--triptych {
-  aspect-ratio: var(--ii1-aspect, 4 / 5);
+  aspect-ratio: auto;
   height: auto;
 }
 
@@ -487,10 +487,10 @@
 
 .ii1-post__visual {
   width: 100%;
-  height: 100%;
+  height: auto;
   object-fit: contain;
   object-position: center;
-  background: var(--esi-surface, var(--ii1-surface, var(--esi-bg, var(--ii1-bg))));
+  background: transparent;
   display: block;
 }
 
@@ -502,19 +502,83 @@
 .ii1-post__main .ii1-media-carousel img,
 .ii1-post__main .ii1-media-carousel video {
   width: 100%;
-  height: 100%;
+  height: auto;
   max-height: none;
   object-fit: contain;
   display: block;
+  background: transparent;
 }
 
 .ii1-post__main--triptych .ii1-triptych,
 .ii1-post__main--triptych .ii1-triptych img,
 .ii1-post__main--triptych .ii1-triptych video {
   width: 100%;
-  height: 100%;
+  height: auto;
   max-height: none;
   object-fit: contain;
+  background: transparent;
+}
+
+/* + create only: keep chosen Frame ratio; fill the frame (no empty bands). */
+.ii1-post--frame-locked .ii1-post__main,
+.ii1-post--frame-locked .ii1-post__main--triptych {
+  aspect-ratio: var(--ii1-aspect, 4 / 5);
+  background: var(--esi-bg, var(--ii1-bg, transparent));
+}
+
+.ii1-post--frame-locked .ii1-post__visual,
+.ii1-post--frame-locked .ii1-post__main img,
+.ii1-post--frame-locked .ii1-post__main video,
+.ii1-post--frame-locked .ii1-post__main .ii1-feed-video,
+.ii1-post--frame-locked .ii1-post__main .ii1-feed-video video,
+.ii1-post--frame-locked .ii1-post__main .ii1-media-carousel,
+.ii1-post--frame-locked .ii1-post__main .ii1-media-carousel img,
+.ii1-post--frame-locked .ii1-post__main .ii1-media-carousel video,
+.ii1-post--frame-locked .ii1-post__main--triptych .ii1-triptych,
+.ii1-post--frame-locked .ii1-post__main--triptych .ii1-triptych img,
+.ii1-post--frame-locked .ii1-post__main--triptych .ii1-triptych video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: var(--esi-bg, var(--ii1-bg, transparent));
+}
+
+/* Chronicle / vault: hug media tightly — no letterbox, no surface bands. */
+.ii1-post--hug .ii1-process__media,
+.ii1-post--hug .ii1-post__stage,
+.ii1-post--hug .ii1-post__main,
+.ii1-post--hug .ii1-post__main--triptych {
+  flex: 0 0 auto !important;
+  align-self: stretch;
+  width: 100%;
+  max-width: none;
+  min-height: 0 !important;
+  height: auto !important;
+  aspect-ratio: var(--ii1-hug-ar, auto) !important;
+  background: transparent !important;
+}
+
+.ii1-post--hug .ii1-post__visual,
+.ii1-post--hug .ii1-post__main img,
+.ii1-post--hug .ii1-post__main video,
+.ii1-post--hug .ii1-post__main .ii1-feed-video,
+.ii1-post--hug .ii1-post__main .ii1-feed-video video,
+.ii1-post--hug .ii1-post__main .ii1-media-carousel,
+.ii1-post--hug .ii1-post__main .ii1-media-carousel img,
+.ii1-post--hug .ii1-post__main .ii1-media-carousel video,
+.ii1-post--hug .ii1-post__main--triptych .ii1-triptych,
+.ii1-post--hug .ii1-post__main--triptych .ii1-triptych img,
+.ii1-post--hug .ii1-post__main--triptych .ii1-triptych video,
+.ii1-post--hug .ii1-carousel,
+.ii1-post--hug .ii1-carousel__stage {
+  position: relative !important;
+  inset: auto !important;
+  width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+  object-fit: contain !important;
+  background: transparent !important;
+  display: block;
 }
 
 .ii1-post__main--book .ii1-post__visual,
@@ -2680,21 +2744,59 @@
     margin: 0;
   }
 
+  .ii1-post--hug .ii1-process__media,
+  .ii1-post--hug .ii1-post__stage,
+  .ii1-post--hug .ii1-post__main,
+  .ii1-post--hug .ii1-post__main--triptych {
+    flex: 0 0 auto !important;
+    min-height: 0 !important;
+    height: auto !important;
+    aspect-ratio: var(--ii1-hug-ar, auto) !important;
+    background: transparent !important;
+  }
+
   .ii1-post__visual,
   .ii1-post__main img,
   .ii1-post__main video,
   .ii1-feed-video video {
     width: 100%;
-    height: 100%;
+    height: auto;
     max-height: none;
     object-fit: contain;
+    background: transparent;
+  }
+
+  .ii1-post--frame-locked .ii1-post__visual,
+  .ii1-post--frame-locked .ii1-post__main img,
+  .ii1-post--frame-locked .ii1-post__main video,
+  .ii1-post--frame-locked .ii1-feed-video video {
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .ii1-post--hug .ii1-post__visual,
+  .ii1-post--hug .ii1-post__main img,
+  .ii1-post--hug .ii1-post__main video,
+  .ii1-post--hug .ii1-feed-video video,
+  .ii1-post--hug .ii1-carousel,
+  .ii1-post--hug .ii1-carousel__stage {
+    height: auto !important;
+    max-height: none !important;
+    object-fit: contain !important;
+    background: transparent !important;
   }
 
   .ii1-post__main--triptych .ii1-triptych img,
   .ii1-post__main--triptych .ii1-triptych video {
-    height: 100%;
+    height: auto;
     max-height: none;
     object-fit: contain;
+  }
+
+  .ii1-post--frame-locked .ii1-post__main--triptych .ii1-triptych img,
+  .ii1-post--frame-locked .ii1-post__main--triptych .ii1-triptych video {
+    height: 100%;
+    object-fit: cover;
   }
 
   .ii1-post__action,
@@ -7453,6 +7555,27 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   overflow: hidden;
 }
 
+/* Chronicle/other immersive: stage hugs media, not the Frame chip. */
+.ii1-immersive__slide--hug .ii1-immersive__stage--natural,
+.ii1-immersive__slide--hug .ii1-immersive__stage--hug {
+  width: 100%;
+  max-width: 100%;
+  aspect-ratio: auto;
+  background: transparent;
+}
+
+.ii1-immersive__slide--hug .ii1-immersive__stage--natural .ii1-immersive__media,
+.ii1-immersive__slide--hug .ii1-immersive__stage--natural .ii1-feed-video,
+.ii1-immersive__slide--hug .ii1-immersive__stage--natural .ii1-feed-video video,
+.ii1-immersive__slide--hug .ii1-immersive__stage--natural .ii1-media-carousel,
+.ii1-immersive__slide--hug .ii1-immersive__stage--natural .ii1-media-carousel img,
+.ii1-immersive__slide--hug .ii1-immersive__stage--natural .ii1-media-carousel video {
+  width: 100%;
+  height: auto;
+  max-height: calc(100dvh - 8rem - env(safe-area-inset-top, 0px));
+  object-fit: contain;
+}
+
 .ii1-immersive__stage--triptych {
   position: relative;
   inset: auto;
@@ -8095,8 +8218,15 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   min-height: 0;
   width: 100%;
   max-width: none;
-  aspect-ratio: var(--ii1-aspect, 4 / 5);
+  aspect-ratio: auto;
   height: auto;
+  background: transparent;
+}
+
+.ii1-post-sheet .ii1-post--frame-locked .ii1-process__media,
+.ii1-post-sheet .ii1-post--frame-locked .ii1-post__stage,
+.ii1-post-sheet .ii1-post--frame-locked .ii1-post__main {
+  aspect-ratio: var(--ii1-aspect, 4 / 5);
   background: var(--esi-surface, var(--ii1-surface, var(--ii1-bg, var(--esi-bg))));
 }
 
@@ -8106,6 +8236,16 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 .ii1-post-sheet .ii1-feed-video,
 .ii1-post-sheet .ii1-feed-video video {
   width: 100%;
+  height: auto;
+  object-fit: contain;
+  background: transparent;
+}
+
+.ii1-post-sheet .ii1-post--frame-locked .ii1-post__visual,
+.ii1-post-sheet .ii1-post--frame-locked .ii1-post__main img,
+.ii1-post-sheet .ii1-post--frame-locked .ii1-post__main video,
+.ii1-post-sheet .ii1-post--frame-locked .ii1-feed-video,
+.ii1-post-sheet .ii1-post--frame-locked .ii1-feed-video video {
   height: 100%;
   object-fit: cover;
 }

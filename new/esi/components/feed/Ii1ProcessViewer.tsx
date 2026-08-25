@@ -28,6 +28,7 @@ import {
   II1_ASPECT_RATIO,
   clampProcessStamps,
   filledStepIndicesOnType,
+  ii1PostFrameLocked,
   latestFilledStepOnType,
   nextFilledStepOnType,
   primaryProcessFace,
@@ -90,9 +91,9 @@ function feedItemToMoment(item: ExploreFeedItem) {
   };
 }
 
-/** Show the full image; post box hugs media (no zoom crop). */
-function mediaFit(_aspect: Ii1Post["aspect"]): "cover" | "contain" {
-  return "contain";
+/** + create locks Frame with cover; Chronicle/other hug with contain. */
+function mediaFitForPost(post: Pick<Ii1Post, "frameLocked" | "projectId">): "cover" | "contain" {
+  return ii1PostFrameLocked(post) ? "cover" : "contain";
 }
 
 function ImmersiveSlide({
@@ -160,15 +161,20 @@ function ImmersiveSlide({
   const face = cursor?.media ?? primaryProcessFace(post.process);
   const mediaUrl = (face?.url || post.main.url || "").trim();
   const mediaKind = face?.mediaKind || post.main.mediaKind || post.mediaKind;
-  const fit = mediaFit(post.aspect);
+  const frameLocked = ii1PostFrameLocked(post);
+  const fit = mediaFitForPost(post);
   const handle = post.author?.handle;
   const displayName = (post.author?.displayName || handle || "Member").trim();
   const frac = unitFrac(post.aspect);
-  const stageStyle = {
-    "--ii1-aspect": II1_ASPECT_RATIO[post.aspect],
-    "--ii1-aw": String(frac.w),
-    "--ii1-ah": String(frac.h),
-  } as CSSProperties;
+  const stageStyle = (
+    frameLocked
+      ? {
+          "--ii1-aspect": II1_ASPECT_RATIO[post.aspect],
+          "--ii1-aw": String(frac.w),
+          "--ii1-ah": String(frac.h),
+        }
+      : {}
+  ) as CSSProperties;
   const triptychCells = triptychCellsAtStep(stamps, safeStep, typeCount);
   const showCollage = matrixVisible && filledTriptychPanes(triptychCells).length >= 2;
   const gallerySlides =
@@ -236,24 +242,36 @@ function ImmersiveSlide({
   }
 
   const stageMedia = showCollage ? (
-    <div className="ii1-immersive__stage ii1-immersive__stage--triptych">
+    <div
+      className={`ii1-immersive__stage ii1-immersive__stage--triptych${
+        frameLocked ? " ii1-immersive__stage--frame-locked" : " ii1-immersive__stage--hug"
+      }`}
+    >
       <Ii1TriptychStage
         cells={triptychCells}
         aspect={post.aspect}
         collage={post.collage}
         keepEmpty={false}
-        mediaFit="contain"
+        mediaFit={fit}
         activeLane={safeType}
         onSelectLane={selectType}
         stepIndex={safeStep}
       />
     </div>
   ) : gallerySlides.length > 1 ? (
-    <div className="ii1-immersive__stage ii1-immersive__stage--natural">
+    <div
+      className={`ii1-immersive__stage${
+        frameLocked ? "" : " ii1-immersive__stage--natural"
+      }`}
+    >
       <Ii1MediaCarousel slides={gallerySlides} alt={post.caption} />
     </div>
   ) : (
-    <div className="ii1-immersive__stage ii1-immersive__stage--natural">
+    <div
+      className={`ii1-immersive__stage${
+        frameLocked ? "" : " ii1-immersive__stage--natural"
+      }`}
+    >
       {mediaUrl ? (
         mediaKind === "video" ? (
           <Ii1FeedVideo
@@ -281,7 +299,9 @@ function ImmersiveSlide({
 
   return (
     <section
-      className={`ii1-immersive__slide ii1-immersive__slide--${post.aspect} ii1-immersive__slide--fit-${fit}`}
+      className={`ii1-immersive__slide ii1-immersive__slide--${post.aspect} ii1-immersive__slide--fit-${fit}${
+        frameLocked ? " ii1-immersive__slide--frame-locked" : " ii1-immersive__slide--hug"
+      }`}
       style={stageStyle}
     >
       {matrixVisible ? (

@@ -9,21 +9,23 @@ type Props = {
   slides: Ii1MediaStep[];
   aspectClassName?: string;
   alt: string;
+  /** Chronicle hug: report intrinsic media size so the card can shrink to the image. */
+  onNaturalSize?: (width: number, height: number) => void;
 };
 
-export function Ii1MediaCarousel({ slides, alt }: Props) {
+export function Ii1MediaCarousel({ slides, alt, onNaturalSize }: Props) {
   const [index, setIndex] = useState(0);
   const safe = Math.min(Math.max(0, index), Math.max(0, slides.length - 1));
   const current = slides[safe];
 
   if (!current) return null;
   if (slides.length === 1) {
-    return renderSlide(current, alt, true);
+    return renderSlide(current, alt, true, onNaturalSize);
   }
 
   return (
     <div className="ii1-carousel">
-      <div className="ii1-carousel__stage">{renderSlide(current, alt, true)}</div>
+      <div className="ii1-carousel__stage">{renderSlide(current, alt, true, onNaturalSize)}</div>
       <div className="ii1-carousel__nav">
         <button
           type="button"
@@ -63,7 +65,12 @@ export function Ii1MediaCarousel({ slides, alt }: Props) {
   );
 }
 
-function renderSlide(slide: Ii1MediaStep, alt: string, active: boolean): ReactNode {
+function renderSlide(
+  slide: Ii1MediaStep,
+  alt: string,
+  active: boolean,
+  onNaturalSize?: (width: number, height: number) => void,
+): ReactNode {
   if (slide.mediaKind === "video" && slide.url) {
     return <Ii1FeedVideo src={slide.url} className="ii1-post__visual" active={active} />;
   }
@@ -71,7 +78,18 @@ function renderSlide(slide: Ii1MediaStep, alt: string, active: boolean): ReactNo
     const style = ii1FocalStyle(focalForLook(slide, "single"));
     return (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={slide.url} alt={slide.label ?? alt} className="ii1-post__visual" style={style} />
+      <img
+        src={slide.url}
+        alt={slide.label ?? alt}
+        className="ii1-post__visual"
+        style={style}
+        onLoad={(e) => {
+          const img = e.currentTarget;
+          if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+            onNaturalSize?.(img.naturalWidth, img.naturalHeight);
+          }
+        }}
+      />
     );
   }
   return null;
