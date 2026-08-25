@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, Suspense, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { EsiLogoMark } from "@/components/brand/EsiLogo";
 import { Ii1AnimatedMark } from "@/components/brand/Ii1AnimatedMark";
-import { ExploreFeedScopeChevron } from "@/components/explore/ExploreFeedScopeChevron";
 import { createSupabaseBrowserClient } from "@/lib/db/client";
 import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
 import { authEntryPathFromCookie } from "@/lib/auth/auth-entry-client";
@@ -44,12 +43,10 @@ function NavIcon({ children, label }: { children: ReactNode; label: string }) {
 const ICONS = {
   home: (
     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path
-        d="M3.5 10.2 12 3.2l8.5 7V20a1.3 1.3 0 0 1-1.3 1.3h-5.2v-6.2h-4V21.3H4.8A1.3 1.3 0 0 1 3.5 20v-9.8Z"
-        stroke="currentColor"
-        strokeWidth="2.15"
-        strokeLinejoin="round"
-      />
+      <rect x="3.5" y="4.5" width="7.2" height="7.2" rx="1.2" stroke="currentColor" strokeWidth="2" />
+      <rect x="13.3" y="4.5" width="7.2" height="7.2" rx="1.2" stroke="currentColor" strokeWidth="2" />
+      <rect x="3.5" y="14.3" width="7.2" height="7.2" rx="1.2" stroke="currentColor" strokeWidth="2" />
+      <rect x="13.3" y="14.3" width="7.2" height="7.2" rx="1.2" stroke="currentColor" strokeWidth="2" />
     </svg>
   ),
   search: (
@@ -60,13 +57,13 @@ const ICONS = {
   ),
   explore: (
     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <circle cx="12" cy="12" r="8.4" stroke="currentColor" strokeWidth="2.15" />
       <path
-        d="m15.1 8.9-1.8 5.1-5.1 1.8 1.8-5.1 5.1-1.8Z"
+        d="M12 3.2v17.6M8.2 6.4c2.1-1.2 5.5-1.2 7.6 0M8.2 12c2.1-1.2 5.5-1.2 7.6 0M8.2 17.6c2.1-1.2 5.5-1.2 7.6 0"
         stroke="currentColor"
-        strokeWidth="2.15"
-        strokeLinejoin="round"
+        strokeWidth="2"
+        strokeLinecap="round"
       />
+      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" />
     </svg>
   ),
   activity: (
@@ -99,22 +96,23 @@ const ICONS = {
   messages: (
     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden>
       <path
-        d="M3.8 5.8h16.4v10.6H9.1L3.8 21V5.8Z"
+        d="M4.2 6.2h15.6v9.4H8.4L4.2 19.2V6.2Z"
         stroke="currentColor"
-        strokeWidth="2.15"
+        strokeWidth="2.1"
         strokeLinejoin="round"
       />
+      <path d="M8 10.2h8M8 13h5.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
     </svg>
   ),
   discover: (
     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden>
       <path
-        d="M5 4.5h14v15H5V4.5Z"
+        d="M12 3.2v17.6M8.2 6.4c2.1-1.2 5.5-1.2 7.6 0M8.2 12c2.1-1.2 5.5-1.2 7.6 0M8.2 17.6c2.1-1.2 5.5-1.2 7.6 0"
         stroke="currentColor"
-        strokeWidth="2.15"
-        strokeLinejoin="round"
+        strokeWidth="2"
+        strokeLinecap="round"
       />
-      <path d="M8 9h8M8 12.5h5.5M8 16h7" stroke="currentColor" strokeWidth="2.15" strokeLinecap="round" />
+      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" />
     </svg>
   ),
 } as const;
@@ -124,19 +122,19 @@ const DESKTOP_LINKS: { id: Ii1NavId; href: string; label: string; icon: ReactNod
   { id: "home", href: "/explore", label: "Home", icon: ICONS.home },
   { id: "profile", href: "/explore/profile", label: "Profile", icon: ICONS.profile },
   { id: "messages", href: "/explore/messages", label: "Messages", icon: ICONS.messages },
-  { id: "explore", href: "/explore/discover", label: "Chronicle", icon: ICONS.discover },
   { id: "search", href: "/explore/search", label: "Search", icon: ICONS.search },
+  { id: "explore", href: "/explore/discover", label: "Chronicle", icon: ICONS.discover },
   { id: "create", href: "/explore/create", label: "Create", icon: ICONS.create },
   { id: "activity", href: "/explore/activity", label: "Activity", icon: ICONS.activity },
 ];
 
-/** Phone bottom tabs: Home · Profile · Message · Chronicle · Search */
+/** Phone bottom tabs: Home · Profile · Messages · Search · Chronicle */
 const PHONE_TABS: { id: Ii1NavId; href: string; label: string; icon: ReactNode }[] = [
   { id: "home", href: "/explore", label: "Home", icon: ICONS.home },
   { id: "profile", href: "/explore/profile", label: "Profile", icon: ICONS.profile },
   { id: "messages", href: "/explore/messages", label: "Messages", icon: ICONS.messages },
-  { id: "explore", href: "/explore/discover", label: "Chronicle", icon: ICONS.discover },
   { id: "search", href: "/explore/search", label: "Search", icon: ICONS.search },
+  { id: "explore", href: "/explore/discover", label: "Chronicle", icon: ICONS.discover },
 ];
 
 function activeFromPath(pathname: string | null): Ii1NavId | null {
@@ -417,9 +415,6 @@ export function Ii1DesktopShell({
           </Link>
         )}
         <div className="ii1-phone-top__actions" ref={phoneMenuRef}>
-          <Suspense fallback={null}>
-            <ExploreFeedScopeChevron signedIn={Boolean(signedIn)} />
-          </Suspense>
           {phonePreview && onPhoneTabSelect ? (
             <button
               type="button"
@@ -485,7 +480,7 @@ export function Ii1DesktopShell({
                 onPhoneTabSelect(tab.id);
                 return;
               }
-              // Soft Link nav on phone tabs (Instagram-speed). Hard nav stays on desktop rail.
+              // Soft Link nav on phone tabs.
               if (resolved === tab.id) {
                 e.preventDefault();
               }

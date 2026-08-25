@@ -39,7 +39,65 @@ import { isIi1MediaForkPost } from "@/lib/ii1/fork-copy";
 import type { SocialCounts, SocialStanceType } from "@/lib/social/relationship-types";
 import type { PrivateProfile, ProfileMoment, PublicProfile, PublicPulseSummary } from "@/types/profile";
 
-type Tab = "feed" | "forks" | "process" | "tagged" | "saved" | "messages" | "pulse" | "pinned";
+type Tab = "feed" | "forks" | "process" | "tagged" | "saved" | "pulse" | "pinned";
+
+function ProfileTabIcon({ id }: { id: Tab }) {
+  const cn = "ii1-profile__tab--icon";
+  switch (id) {
+    case "feed":
+      return (
+        <svg className={cn} width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+          <rect x="3" y="3" width="7" height="7" rx="1.25" stroke="currentColor" strokeWidth="1.5" />
+          <rect x="14" y="3" width="7" height="7" rx="1.25" stroke="currentColor" strokeWidth="1.5" />
+          <rect x="3" y="14" width="7" height="7" rx="1.25" stroke="currentColor" strokeWidth="1.5" />
+          <rect x="14" y="14" width="7" height="7" rx="1.25" stroke="currentColor" strokeWidth="1.5" />
+        </svg>
+      );
+    case "process":
+      return (
+        <svg className={cn} width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+          <path d="M4 18V6l8-3 8 3v12l-8 3-8-3Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+          <path d="M12 3v18M4 6l8 3 8-3" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+        </svg>
+      );
+    case "pinned":
+      return (
+        <svg className={cn} width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+          <path d="M16 3v4.5L14 12l2 4.5V21l-4-2-4 2v-4.5L6 12l2-4.5V3h8Z" />
+        </svg>
+      );
+    case "pulse":
+      return (
+        <svg className={cn} width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+          <rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M7 15l3-3 2 2 5-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    case "forks":
+      return (
+        <svg className={cn} width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+          <path d="M6 4v6a3 3 0 0 0 3 3h6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          <path d="M18 20v-6a3 3 0 0 0-3-3H9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+      );
+    case "tagged":
+      return (
+        <svg className={cn} width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+          <circle cx="9" cy="8" r="3.25" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M4 19c0-2.8 2.2-5 5-5s5 2.2 5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          <path d="M16 11h5M18.5 8.5v5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+      );
+    case "saved":
+      return (
+        <svg className={cn} width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+          <path d="M6 4h12v16l-6-3.5L6 20V4Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+        </svg>
+      );
+    default:
+      return null;
+  }
+}
 
 const MONTHS = ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun"];
 
@@ -141,9 +199,11 @@ export function Ii1ProfileView({
   const isSide = layout === "side";
   const router = useRouter();
   const avatarFileRef = useRef<HTMLInputElement>(null);
+  const settingsRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<Tab>("feed");
-  /** Phone / narrow: Pinned posts as a profile tab. Wide desktop side: vault pins stay in the rail. */
+  /** Phone / narrow: Vault posts as a profile tab. Wide desktop side: vault pins stay in the rail. */
   const [phoneChrome, setPhoneChrome] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   /** Non-owner DM composer (Messages tab stays owner-only). */
   const [dmOpen, setDmOpen] = useState(false);
   const [profile, setProfile] = useState(
@@ -226,6 +286,15 @@ export function Ii1ProfileView({
   useEffect(() => {
     if (tab === "pinned" && isSide && !phoneChrome) setTab("feed");
   }, [tab, isSide, phoneChrome]);
+
+  useEffect(() => {
+    if (!settingsOpen) return;
+    function onDocClick(e: MouseEvent) {
+      if (!settingsRef.current?.contains(e.target as Node)) setSettingsOpen(false);
+    }
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, [settingsOpen]);
 
   useEffect(() => {
     if (!viewerSignedIn && !isOwner) return;
@@ -381,7 +450,6 @@ export function Ii1ProfileView({
 
   useEffect(() => {
     if (tab === "saved" && !showOwnerPrivateTabs) setTab("feed");
-    if (tab === "messages" && !showOwnerPrivateTabs) setTab("feed");
     if (tab === "process" && !showProcessTab) setTab("feed");
   }, [tab, showOwnerPrivateTabs, showProcessTab]);
 
@@ -884,53 +952,96 @@ export function Ii1ProfileView({
     </button>
   ) : null;
 
-  /** Phone profile strip includes Pinned. Wide desktop side keeps vault pins in the rail. */
+  /** Phone profile strip includes Vault. Wide desktop side keeps vault pins in the rail. */
   const showPinnedTab = !isSide || phoneChrome;
+  const isTight = phoneChrome || !isSide;
 
-  const tabItems: Array<[Tab, string]> = [
-    ["feed", "Posts"],
-    ...(showPinnedTab ? ([["pinned", "Pinned"]] as Array<[Tab, string]>) : []),
-    ["forks", "Forks"],
-    ["tagged", "Tagged"],
-  ];
+  const tabItems: Array<[Tab, string]> = [["feed", "Posts"]];
   if (showProcessTab) tabItems.push(["process", "Process"]);
+  if (showPinnedTab) tabItems.push(["pinned", "Vault"]);
   if (showPinnedTab && (pulse || isOwner || demo)) tabItems.push(["pulse", "Pulse"]);
-  if (showOwnerPrivateTabs) {
-    tabItems.push(["saved", "Saved"], ["messages", "Messages"]);
-  }
+  tabItems.push(["forks", "Forks"], ["tagged", "Tagged"]);
+  if (showOwnerPrivateTabs) tabItems.push(["saved", "Saved"]);
 
   const tabs = (
-    <div
-      className={`ii1-profile__tabs${showPinnedTab ? " ii1-profile__tabs--phone" : ""}`}
-      role="tablist"
-      aria-label="Profile sections"
-    >
-      {tabItems.map(([id, label]) => (
-        <button
-          key={id}
-          type="button"
-          className={`ii1-profile__tab${tab === id ? " is-active" : ""}${
-            id === "pinned" ? " ii1-profile__tab--pin" : ""
-          }`}
-          role="tab"
-          aria-selected={tab === id}
-          onClick={() => {
-            setDmOpen(false);
-            setTab(id);
-          }}
-        >
-          {id === "pinned" ? (
-            <span className="ii1-profile__tab-pin" aria-hidden>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M16 3v4.5L14 12l2 4.5V21l-4-2-4 2v-4.5L6 12l2-4.5V3h8Z" />
-              </svg>
-            </span>
+    <div className="ii1-profile__tabs-row">
+      <div
+        className={`ii1-profile__tabs${showPinnedTab ? " ii1-profile__tabs--phone" : ""}`}
+        role="tablist"
+        aria-label="Profile sections"
+      >
+        {tabItems.map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            className={`ii1-profile__tab${tab === id ? " is-active" : ""}${
+              id === "pinned" ? " ii1-profile__tab--pin" : ""
+            }`}
+            role="tab"
+            aria-selected={tab === id}
+            aria-label={label}
+            onClick={() => {
+              setDmOpen(false);
+              setTab(id);
+            }}
+          >
+            <ProfileTabIcon id={id} />
+            <span className="ii1-profile__tab-label">{label}</span>
+          </button>
+        ))}
+      </div>
+      {isOwner ? (
+        <div className="ii1-profile__settings" ref={settingsRef}>
+          <button
+            type="button"
+            className="ii1-profile__settings-trigger"
+            aria-label="Profile settings"
+            aria-expanded={settingsOpen}
+            aria-haspopup="menu"
+            onClick={() => setSettingsOpen((v) => !v)}
+          >
+            ···
+          </button>
+          {settingsOpen ? (
+            <div className="ii1-profile__settings-menu" role="menu">
+              <button
+                type="button"
+                role="menuitem"
+                className="ii1-profile__settings-item"
+                onClick={() => {
+                  setDraft(profile);
+                  setEditing(true);
+                  setSettingsOpen(false);
+                }}
+              >
+                Edit profile
+              </button>
+              <Link
+                href="/explore/profile/archive"
+                role="menuitem"
+                className="ii1-profile__settings-item"
+                onClick={() => setSettingsOpen(false)}
+              >
+                Archive
+              </Link>
+              <Link
+                href="/account/profile"
+                role="menuitem"
+                className="ii1-profile__settings-item"
+                onClick={() => setSettingsOpen(false)}
+              >
+                Account
+              </Link>
+            </div>
           ) : null}
-          {label}
-        </button>
-      ))}
+        </div>
+      ) : null}
     </div>
   );
+
+  const gridBleed =
+    isTight && (tab === "feed" || tab === "pinned" || tab === "forks" || tab === "process" || tab === "tagged" || tab === "saved");
+  const gridWrapClass = `ii1-profile__grid-wrap${gridBleed ? " ii1-profile__grid-wrap--bleed" : ""}`;
 
   const stream = (
     <div
@@ -941,7 +1052,7 @@ export function Ii1ProfileView({
         tab === "process" ||
         tab === "saved" ||
         tab === "pinned"
-          ? "ii1-profile__grid-wrap"
+          ? gridWrapClass
           : isSide
             ? "ii1-profile__ig"
             : "ii1-profile__stream"
@@ -969,8 +1080,8 @@ export function Ii1ProfileView({
           empty={
             <p className="ii1-profile__empty">
               {isOwner
-                ? "Pin posts from your post menu. They show here first."
-                : "No pinned posts yet."}
+                ? "Vault posts from your post menu show here first."
+                : "No vault posts yet."}
             </p>
           }
         />
@@ -1038,15 +1149,6 @@ export function Ii1ProfileView({
         </div>
       ) : null}
 
-      {tab === "messages" && showOwnerPrivateTabs ? (
-        <Ii1ProfileMessages
-          peerHandle={undefined}
-          profileHandle={profile.handle}
-          isOwner
-          viewerSignedIn={viewerSignedIn || isOwner || demo}
-        />
-      ) : null}
-
       {dmOpen && !showOwnerPrivateTabs ? (
         <div className="ii1-msgs-popup" role="dialog" aria-modal="true" aria-label="Message">
           <div className="ii1-msgs-popup__panel">
@@ -1077,7 +1179,7 @@ export function Ii1ProfileView({
 
   return (
     <section
-      className={`ii1-profile ii1-profile--${isSide ? "side" : "stacked"}`}
+      className={`ii1-profile ii1-profile--${isSide ? "side" : "stacked"}${isTight ? " ii1-profile--tight" : ""}`}
       aria-label="Profile"
       data-layout={isSide ? "side" : "stacked"}
     >
@@ -1324,9 +1426,9 @@ export function Ii1ProfileView({
             <aside className="ii1-profile__gh" aria-label="Chronicle">
               <div className="ii1-profile__gh-main">
                 {pinnedPosts.length > 0 ? (
-                  <div className="ii1-pins ii1-pins--posts" aria-label="Pinned posts">
+                  <div className="ii1-pins ii1-pins--posts" aria-label="Vault posts">
                     <div className="ii1-pins__head">
-                      <h2 className="ii1-pins__title">Pinned posts</h2>
+                      <h2 className="ii1-pins__title">Vault posts</h2>
                     </div>
                     <Ii1PostGrid posts={pinnedPosts} onOpen={openPostFromGrid} />
                   </div>

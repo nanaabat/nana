@@ -16,7 +16,9 @@ type Ii1CameraCaptureProps = {
   onCapture: (file: File) => void;
 };
 
-const MAX_VIDEO_MS = 15_000;
+/** In-app camera clips only. Library uploads keep the separate size cap. */
+const MAX_VIDEO_MS = 60_000;
+const MAX_VIDEO_SEC = MAX_VIDEO_MS / 1000;
 
 function pickRecorderMime(): string | undefined {
   if (typeof MediaRecorder === "undefined") return undefined;
@@ -199,7 +201,7 @@ export function Ii1CameraCapture({ open, mode, aspect = "portrait", onClose, onC
       chunksRef.current = [];
       if (blob.size === 0) throw new Error("Recording was empty. Try again.");
       if (blob.size > II1_VIDEO_MAX_BYTES) {
-        throw new Error("Clip must be 300 MB or smaller. Record a shorter clip (max 15s).");
+        throw new Error(`Clip must be 300 MB or smaller. Record a shorter clip (max ${MAX_VIDEO_SEC}s).`);
       }
       const ext = mimeType.includes("mp4") ? "mp4" : "webm";
       const file = new File([blob], `ii1-clip-${Date.now()}.${ext}`, {
@@ -244,7 +246,7 @@ export function Ii1CameraCapture({ open, mode, aspect = "portrait", onClose, onC
           {!ready && !error ? <p className="ii1-camera__status">Starting camera…</p> : null}
           {recording ? (
             <p className="ii1-camera__rec" aria-live="polite">
-              REC {seconds}s / 15s
+              REC {seconds}s / {MAX_VIDEO_SEC}s
             </p>
           ) : null}
         </div>
@@ -253,7 +255,7 @@ export function Ii1CameraCapture({ open, mode, aspect = "portrait", onClose, onC
         <p className="ii1-camera__hint">
           {mode === "photo"
             ? "Photos up to 30 MB."
-            : "Clips max 15 seconds (library videos up to 300 MB)."}
+            : `Camera clips max ${MAX_VIDEO_SEC} seconds. Library videos up to 300 MB.`}
         </p>
 
         <div className="ii1-camera__actions">
