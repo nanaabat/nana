@@ -166,11 +166,15 @@ function ImmersiveSlide({
   const handle = post.author?.handle;
   const displayName = (post.author?.displayName || handle || "Member").trim();
   const frac = unitFrac(post.aspect);
-  const stageStyle = {
-    "--ii1-aspect": II1_ASPECT_RATIO[post.aspect],
-    "--ii1-aw": String(frac.w),
-    "--ii1-ah": String(frac.h),
-  } as CSSProperties;
+  const stageStyle = (
+    frameLocked
+      ? {
+          "--ii1-aspect": II1_ASPECT_RATIO[post.aspect],
+          "--ii1-aw": String(frac.w),
+          "--ii1-ah": String(frac.h),
+        }
+      : {}
+  ) as CSSProperties;
   const triptychCells = triptychCellsAtStep(stamps, safeStep, typeCount);
   const showCollage = matrixVisible && filledTriptychPanes(triptychCells).length >= 2;
   const gallerySlides =

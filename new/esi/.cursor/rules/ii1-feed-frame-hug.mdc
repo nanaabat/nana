@@ -1,6 +1,6 @@
 ---
 description: II.I feed frame hug vs + create aspect lock
-globs: app/ii1-feed.css,components/feed/Ii1PostCard.tsx,components/feed/Ii1ProcessViewer.tsx,lib/morpho/post-formats.ts,lib/morpho/moment-to-ii1.ts
+globs: app/ii1-feed.css,components/feed/Ii1PostCard.tsx,components/feed/Ii1ProcessViewer.tsx,components/feed/Ii1MediaCarousel.tsx,lib/morpho/post-formats.ts,lib/morpho/moment-to-ii1.ts
 alwaysApply: false
 ---
 
@@ -10,9 +10,9 @@ Two truths. Do not collapse them into one CSS rule.
 
 | Post kind | Behavior |
 |-----------|----------|
-| Chronicle / vault (`projectId`) | **Hug** media tightly (`ii1-post--hug`, `height: auto`, transparent bg). No white/grey letterbox bands. |
-| `+` create (Frame picker) | **Lock** chosen ratio (`ii1-post--frame-locked`, `--ii1-aspect`, `object-fit: cover`). Size stays what they picked. |
+| Chronicle / vault (`projectId`) | **Hug** media tightly (`ii1-post--hug`). Stage/main use `height: auto` and `--ii1-hug-ar` from natural media size. Never apply `--ii1-aspect` / Frame picker. No black letterbox. |
+| `+` create (Frame picker) | **Lock** chosen ratio (`ii1-post--frame-locked`, `--ii1-aspect`, `object-fit: cover`). |
 
-Use `ii1PostFrameLocked(post)` / `frameLocked` from `momentToIi1Post`. Heuristic: `frameLocked: !projectId` unless an explicit boolean is set.
+Use `ii1PostFrameLocked(post)` / `frameLocked: !projectId` from `momentToIi1Post`.
 
-Never force every `.ii1-post__main img` to `height: 100%` + `contain` in phone media queries — that reintroduces white bands on Chronicle. Phone overrides must keep hug = `height: auto` and only frame-locked = `height: 100%` + cover.
+Never force hug cards to `height: 100%` + `contain` in phone media queries. Never set `--ii1-aspect` on hug `stageStyle`.
