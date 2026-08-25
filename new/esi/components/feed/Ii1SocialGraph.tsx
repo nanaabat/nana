@@ -9,6 +9,7 @@ import type {
   SocialStanceType,
 } from "@/lib/social/relationship-types";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
+import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 
 type Panel = "following" | "followers" | "private" | null;
 
@@ -207,8 +208,23 @@ export function Ii1SocialGraph({
               {followerUsers.map((u) => (
                 <li key={u.handle}>
                   <Link href={`/u/${u.handle}`} className="ii1-social__user">
-                    @{u.handle}
-                    <span className="ii1-social__user-name">{u.displayName}</span>
+                    <span className="ii1-social__user-avatar" aria-hidden>
+                      {sanitizeAvatarUrl(u.avatarUrl) ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={sanitizeAvatarUrl(u.avatarUrl) as string}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      ) : (
+                        <span>{(u.displayName || u.handle).slice(0, 1).toUpperCase()}</span>
+                      )}
+                    </span>
+                    <span className="ii1-social__user-copy">
+                      @{u.handle}
+                      <span className="ii1-social__user-name">{u.displayName}</span>
+                    </span>
                   </Link>
                 </li>
               ))}
@@ -234,8 +250,23 @@ export function Ii1SocialGraph({
               {followingUsers.map((u) => (
                 <li key={u.handle}>
                   <Link href={`/u/${u.handle}`} className="ii1-social__user">
-                    @{u.handle}
-                    <span className="ii1-social__user-name">{u.displayName}</span>
+                    <span className="ii1-social__user-avatar" aria-hidden>
+                      {sanitizeAvatarUrl(u.avatarUrl) ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={sanitizeAvatarUrl(u.avatarUrl) as string}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      ) : (
+                        <span>{(u.displayName || u.handle).slice(0, 1).toUpperCase()}</span>
+                      )}
+                    </span>
+                    <span className="ii1-social__user-copy">
+                      @{u.handle}
+                      <span className="ii1-social__user-name">{u.displayName}</span>
+                    </span>
                   </Link>
                 </li>
               ))}

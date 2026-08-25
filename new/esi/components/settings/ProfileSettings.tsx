@@ -59,16 +59,21 @@ export function ProfileSettings() {
     }
   }
 
-  function saveAvatar(file: File | null) {
+  async function saveAvatar(file: File | null) {
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setPublicProfile((prev) => (prev ? { ...prev, avatarUrl: reader.result as string } : prev));
-        void patchProfile({ avatarUrl: reader.result as string });
+    try {
+      const { uploadIi1ProcessMedia } = await import("@/lib/media/ii1-s3-upload-client");
+      const { sanitizeAvatarUrl } = await import("@/lib/profile/avatar-url");
+      const uploaded = await uploadIi1ProcessMedia(file);
+      if (uploaded.mode !== "ref") {
+        throw new Error("Upload unavailable");
       }
-    };
-    reader.readAsDataURL(file);
+      const avatarUrl = sanitizeAvatarUrl(uploaded.mediaRef) || uploaded.mediaRef;
+      setPublicProfile((prev) => (prev ? { ...prev, avatarUrl } : prev));
+      await patchProfile({ avatarUrl });
+    } catch {
+      /* keep previous avatar */
+    }
   }
 
   return (
@@ -164,7 +169,7 @@ export function ProfileSettings() {
                 type="file"
                 accept="image/*"
                 className="esi-account-settings__file"
-                onChange={(e) => saveAvatar(e.target.files?.[0] ?? null)}
+                onChange={(e) => void saveAvatar(e.target.files?.[0] ?? null)}
               />
             </div>
           </div>
