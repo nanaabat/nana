@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 import { Ii1CameraCapture, type Ii1CameraMode } from "@/components/feed/Ii1CameraCapture";
+import { Ii1PhoneCreateCamera } from "@/components/feed/Ii1PhoneCreateCamera";
 import { Ii1CadSheetPanel, type CadSheetChoice } from "@/components/feed/Ii1CadSheetPanel";
 import { Ii1FrameMedia } from "@/components/feed/Ii1FrameMedia";
 import { Ii1PhotoTagOverlay, type PhotoTag } from "@/components/feed/Ii1PhotoTagOverlay";
@@ -175,6 +176,8 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const showPhoneCam =
+    phoneCreate && composeStep === "media" && !posted && (cameraOpen || filledCount === 0);
   useEffect(() => {
     return () => {
       for (const cell of Object.values(cells)) {
@@ -757,6 +760,31 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
   const stageRatio = II1_ASPECT_RATIO[aspect];
   const onCaption = composeStep === "caption";
 
+  function applyCaptureFile(file: File) {
+    if (cells[activeKey]) appendFilesToLane(activeType, [file]);
+    else setCellMedia(activeType, activeStep, file, { replace: true });
+    setCameraOpen(false);
+  }
+
+  if (showPhoneCam) {
+    return (
+      <Ii1PhoneCreateCamera
+        open
+        aspect={aspect}
+        onAspectChange={setAspect}
+        onClose={() => {
+          if (filledCount > 0) setCameraOpen(false);
+          else router.push("/explore");
+        }}
+        onCapture={applyCaptureFile}
+        onPickLibrary={(files) => {
+          onFilePicked(files);
+          setCameraOpen(false);
+        }}
+      />
+    );
+  }
+
   return (
     <section
       className={`ii1-create${onCaption ? " ii1-create--caption" : ""}${
@@ -1215,7 +1243,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
         </div>
       </div>
 
-      {!onCaption ? (
+      {!onCaption && !phoneCreate ? (
         <div className="ii1-create__library-dock">
           <div className="ii1-create__capture-row ii1-create__capture-row--phone">
             <button
@@ -1252,6 +1280,24 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
           <p className="ii1-create__library-dock-hint">
             Camera clips max 60s. Library up to 20 files.
           </p>
+        </div>
+      ) : null}
+
+      {!onCaption && phoneCreate ? (
+        <div className="ii1-create__library-dock ii1-create__library-dock--phone-return">
+          <button
+            type="button"
+            className="ii1-create__capture-btn ii1-create__capture-btn--primary"
+            onClick={() => {
+              setCameraMode("photo");
+              setCameraOpen(true);
+            }}
+          >
+            Camera
+          </button>
+          <button type="button" className="ii1-create__capture-btn" onClick={pickForActive}>
+            Library
+          </button>
         </div>
       ) : null}
 
@@ -1309,14 +1355,13 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
       />
 
       <Ii1CameraCapture
-        open={cameraOpen}
+        open={!phoneCreate && cameraOpen}
         mode={cameraMode}
         aspect={aspect}
         onClose={() => setCameraOpen(false)}
         onCapture={(file) => {
           if (!file) return;
-          if (cells[activeKey]) appendFilesToLane(activeType, [file]);
-          else setCellMedia(activeType, activeStep, file, { replace: true });
+          applyCaptureFile(file);
         }}
       />
     </section>

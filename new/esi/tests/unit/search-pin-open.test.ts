@@ -10,6 +10,8 @@ describe("search pin open", () => {
     expect(src).toContain("postFromPin");
     expect(src).not.toContain("Ii1ProcessViewer");
     expect(src).not.toContain("ii1PostProfileHref");
-    expect(src).not.toContain("window.location.assign");
+    // Pin tiles must open the sheet; profile navigate is only on person double-click.
+    expect(src).toMatch(/onClick=\{\(\) => openPinPost\(pin\)\}/);
+    expect(src).toMatch(/onDoubleClick=\{\(\) => \{\s*window\.location\.assign\(`\/u\/\$\{person\.handle\}`\);/);
   });
 });
