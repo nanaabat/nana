@@ -4,19 +4,13 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { onHardNavClick } from "@/lib/nav/hard-navigate";
-import {
-  Ii1CommentIcon,
-  Ii1ForkActionIcon,
-  Ii1HeartIcon,
-  Ii1RepostIcon,
-  Ii1SaveIcon,
-  Ii1ShareIcon,
-} from "@/components/feed/Ii1ActionIcons";
 import { Ii1CommentsSheet } from "@/components/feed/Ii1CommentsSheet";
 import { Ii1FeedVideo } from "@/components/feed/Ii1FeedVideo";
 import { Ii1MediaCarousel } from "@/components/feed/Ii1MediaCarousel";
 import { Ii1ProcessMatrix } from "@/components/feed/Ii1ProcessMatrix";
 import { Ii1ShareMenu } from "@/components/feed/Ii1ShareMenu";
+import { Ii1EngagementRail } from "@/components/feed/Ii1EngagementRail";
+import { Ii1SendToDmSheet } from "@/components/feed/Ii1SendToDmSheet";
 import { Ii1TriptychStage } from "@/components/feed/Ii1TriptychStage";
 import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
 import { Ii1GuestAccountGate } from "@/components/feed/Ii1GuestAccountGate";
@@ -100,7 +94,7 @@ function ImmersiveSlide({
   post,
   active,
   onOpenComments,
-  onOpenShare,
+  onSend,
   onOpenFork,
   showFork,
   localLiked,
@@ -109,11 +103,12 @@ function ImmersiveSlide({
   onToggleLike,
   onToggleSave,
   onToggleRepost,
+  viewerHandle,
 }: {
   post: Ii1Post;
   active: boolean;
   onOpenComments: () => void;
-  onOpenShare: () => void;
+  onSend: () => void;
   onOpenFork: () => void;
   showFork: boolean;
   localLiked: boolean;
@@ -122,6 +117,7 @@ function ImmersiveSlide({
   onToggleLike: () => void;
   onToggleSave: () => void;
   onToggleRepost: () => void;
+  viewerHandle?: string | null;
 }) {
   const stamps = useMemo(() => clampProcessStamps(post.process), [post.process]);
   const typeCount = processTypeCount(stamps);
@@ -390,100 +386,60 @@ function ImmersiveSlide({
           ) : null}
         </div>
 
-        <aside className="ii1-immersive__rail" aria-label="Post actions">
-          {handle ? (
-            post.id.startsWith("ii1-demo-") ? (
-              <span className="ii1-immersive__avatar" aria-label={`@${handle} profile`}>
-                {post.author?.avatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={post.author.avatarUrl} alt="" />
-                ) : (
-                  <span>{handle.slice(0, 1).toUpperCase()}</span>
-                )}
-              </span>
-            ) : (
-              <a
-                href={`/u/${encodeURIComponent(handle)}`}
-                className="ii1-immersive__avatar"
-                aria-label={`@${handle} profile`}
-                onClick={(e) => onHardNavClick(`/u/${encodeURIComponent(handle)}`, e)}
-              >
-                {post.author?.avatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={post.author.avatarUrl} alt="" />
-                ) : (
-                  <span>{handle.slice(0, 1).toUpperCase()}</span>
-                )}
-              </a>
-            )
-          ) : null}
-
-          <button
-            type="button"
-            className={`ii1-immersive__action${localLiked ? " is-on" : ""}`}
-            aria-pressed={localLiked}
-            aria-label="Love"
-            onClick={onToggleLike}
-          >
-            <Ii1HeartIcon filled={localLiked} />
-            <small>{(post.likes ?? 0) > 0 ? post.likes : "Love"}</small>
-          </button>
-
-          <button
-            type="button"
-            className="ii1-immersive__action"
-            aria-label="Comment"
-            onClick={onOpenComments}
-          >
-            <Ii1CommentIcon />
-            <small>{(post.comments ?? 0) > 0 ? post.comments : "Comment"}</small>
-          </button>
-
-          <button
-            type="button"
-            className={`ii1-immersive__action${localReposted ? " is-on" : ""}`}
-            aria-pressed={localReposted}
-            aria-label={localReposted ? "Undo repost" : "Repost"}
-            disabled={Boolean(post.likedOf) || post.id.startsWith("ii1-demo-")}
-            onClick={onToggleRepost}
-          >
-            <Ii1RepostIcon />
-            <small>{(post.reposts ?? 0) > 0 ? post.reposts : "Repost"}</small>
-          </button>
-
-          <button
-            type="button"
-            className="ii1-immersive__action"
-            aria-label="Share"
-            onClick={onOpenShare}
-          >
-            <Ii1ShareIcon />
-            <small>Share</small>
-          </button>
-
-          <button
-            type="button"
-            className={`ii1-immersive__action${localSaved ? " is-on" : ""}`}
-            aria-pressed={localSaved}
-            aria-label="Save"
-            onClick={onToggleSave}
-          >
-            <Ii1SaveIcon filled={localSaved} />
-            <small>{(post.saves ?? 0) > 0 ? post.saves : "Save"}</small>
-          </button>
-
-          {showFork ? (
-            <button
-              type="button"
-              className="ii1-immersive__action"
-              aria-label={II1_FORK_LABEL}
-              onClick={onOpenFork}
-            >
-              <Ii1ForkActionIcon />
-              <small>{(post.forks ?? 0) > 0 ? post.forks : II1_FORK_LABEL}</small>
-            </button>
-          ) : null}
-        </aside>
+        <Ii1EngagementRail
+          variant="immersive"
+          liked={localLiked}
+          saved={localSaved}
+          reposted={localReposted}
+          likeCount={post.likes ?? 0}
+          commentCount={post.comments ?? 0}
+          saveCount={post.saves ?? 0}
+          repostCount={post.reposts ?? 0}
+          forkCount={post.forks ?? 0}
+          hideCounts={
+            Boolean(viewerHandle) &&
+            Boolean(handle) &&
+            viewerHandle!.toLowerCase() === handle!.toLowerCase()
+          }
+          canRepost={!Boolean(post.likedOf) && !post.id.startsWith("ii1-demo-")}
+          canFork={showFork}
+          canJoin={Boolean(post.viewerForkProjectId)}
+          leading={
+            handle ? (
+              post.id.startsWith("ii1-demo-") ? (
+                <span className="ii1-immersive__avatar" aria-label={`@${handle} profile`}>
+                  {post.author?.avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={post.author.avatarUrl} alt="" />
+                  ) : (
+                    <span>{handle.slice(0, 1).toUpperCase()}</span>
+                  )}
+                </span>
+              ) : (
+                <a
+                  href={`/u/${encodeURIComponent(handle)}`}
+                  className="ii1-immersive__avatar"
+                  aria-label={`@${handle} profile`}
+                  onClick={(e) => onHardNavClick(`/u/${encodeURIComponent(handle)}`, e)}
+                >
+                  {post.author?.avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={post.author.avatarUrl} alt="" />
+                  ) : (
+                    <span>{handle.slice(0, 1).toUpperCase()}</span>
+                  )}
+                </a>
+              )
+            ) : null
+          }
+          onLove={onToggleLike}
+          onComment={onOpenComments}
+          onRepost={onToggleRepost}
+          onSend={onSend}
+          onSave={onToggleSave}
+          onFork={onOpenFork}
+          onJoin={onOpenFork}
+        />
       </div>
     </section>
   );
@@ -504,6 +460,7 @@ export function Ii1ProcessViewer({
   const [loading, setLoading] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [sendOpen, setSendOpen] = useState(false);
   const [forkOpen, setForkOpen] = useState(false);
   const [forkBusy, setForkBusy] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -690,9 +647,9 @@ export function Ii1ProcessViewer({
                 setActiveId(post.id);
                 setCommentsOpen(true);
               }}
-              onOpenShare={() => {
+              onSend={() => {
                 setActiveId(post.id);
-                setShareOpen(true);
+                setSendOpen(true);
               }}
               onOpenFork={() => {
                 const isDemo = post.id.startsWith("ii1-demo-");
@@ -729,6 +686,7 @@ export function Ii1ProcessViewer({
               onToggleLike={() => void toggleEngagement("like", post.id, !liked)}
               onToggleSave={() => void toggleEngagement("save", post.id, !saved)}
               onToggleRepost={() => void toggleRepost(post.id, !reposted)}
+              viewerHandle={viewerHandle}
             />
           );
         })}
@@ -749,6 +707,16 @@ export function Ii1ProcessViewer({
           onClose={() => setShareOpen(false)}
         />
       ) : null}
+
+      <Ii1SendToDmSheet
+        open={sendOpen}
+        onClose={() => setSendOpen(false)}
+        postId={commentTargetId}
+        authorHandle={shareHandle || "ii1"}
+        caption={focusPost.caption}
+        viewerSignedIn={viewerSignedIn}
+        onShareExternally={() => setShareOpen(true)}
+      />
 
       {commentsEnabled ? (
         <Ii1CommentsSheet
