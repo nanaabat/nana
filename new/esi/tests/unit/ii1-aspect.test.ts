@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   II1_ASPECT_OPTIONS,
   ii1AspectIsWide,
+  ii1PostFrameLocked,
   normalizeIi1Aspect,
 } from "@/lib/morpho/post-formats";
 
@@ -31,5 +32,13 @@ describe("II.I aspect frames", () => {
     ]);
     expect(ii1AspectIsWide("2.39:1")).toBe(true);
     expect(ii1AspectIsWide("1:1")).toBe(false);
+  });
+
+  it("locks Frame for + create and hugs Chronicle/vault posts", () => {
+    expect(ii1PostFrameLocked({ frameLocked: true })).toBe(true);
+    expect(ii1PostFrameLocked({ frameLocked: false, projectId: "vault-1" })).toBe(false);
+    expect(ii1PostFrameLocked({ projectId: "vault-1" })).toBe(false);
+    expect(ii1PostFrameLocked({})).toBe(true);
+    expect(ii1PostFrameLocked({ projectId: undefined })).toBe(true);
   });
 });
