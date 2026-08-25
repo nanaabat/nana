@@ -108,6 +108,8 @@ export interface ProfileMoment {
   processUpdatedAt?: string;
   /** Soft-hide from feeds and profile. Null/undefined = live. */
   archivedAt?: string | null;
+  /** Owner pin for profile Pinned tab (IG-style). */
+  pinnedAt?: string | null;
   likes?: number;
   saves?: number;
   reposts?: number;

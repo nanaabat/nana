@@ -29,6 +29,7 @@ export async function PATCH(request: Request, context: RouteContext) {
       feed_layout:
         body.feedLayout === "single" || body.feedLayout === "triptych" ? body.feedLayout : undefined,
       archived: typeof body.archived === "boolean" ? body.archived : undefined,
+      pinned: typeof body.pinned === "boolean" ? body.pinned : undefined,
     });
     return jsonOk(request, { moment });
   } catch (e) {
