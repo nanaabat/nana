@@ -740,7 +740,7 @@ export function momentProcessContinued(moment: MomentProcessTiming): boolean {
 
 export async function listMomentsForUser(
   userId: string,
-  opts?: { limit?: number; offset?: number },
+  opts?: { limit?: number; offset?: number; archivedOnly?: boolean },
 ): Promise<ProfileMoment[]> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return [];
@@ -760,9 +760,10 @@ export async function listMomentsForUser(
     throw new Error(error.message);
   }
 
+  const archivedOnly = Boolean(opts?.archivedOnly);
   const moments = (data ?? [])
     .map((row) => mapMomentRow(row as Record<string, unknown>))
-    .filter((m) => !m.archivedAt);
+    .filter((m) => (archivedOnly ? Boolean(m.archivedAt) : !m.archivedAt));
   const { attachProcessStampsToMoments } = await import("@/lib/db/process-stamps");
   const withStamps = await attachProcessStampsToMoments(moments);
   try {
