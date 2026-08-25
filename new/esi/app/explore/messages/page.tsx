@@ -23,18 +23,11 @@ export default async function ExploreMessagesPage() {
   }
 
   return (
-    <section className="ii1-msgs-sheet" aria-label="Messages">
-      <header className="ii1-msgs-sheet__head">
-        <h1 className="ii1-msgs-sheet__title">@{profile.handle}</h1>
-        <p className="ii1-msgs-sheet__lede">Messages</p>
-      </header>
-      <div className="ii1-msgs-sheet__body">
-        <Ii1ProfileMessages
-          profileHandle={profile.handle}
-          isOwner
-          viewerSignedIn
-        />
-      </div>
-    </section>
+    <Ii1ProfileMessages
+      layout="sheet"
+      profileHandle={profile.handle}
+      isOwner
+      viewerSignedIn
+    />
   );
 }
