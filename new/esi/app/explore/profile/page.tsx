@@ -6,6 +6,7 @@ import { getPublicPulseSummary } from "@/lib/db/public-pulse";
 import {
   ensureProfileForUser,
   getProfileByUserId,
+  listMomentsForUser,
   listPublicMomentsForUser,
   listTaggedMomentsForUser,
   listProfileProjectsForViewer,
@@ -60,7 +61,7 @@ export default async function ExploreProfilePage() {
 
   const [momentsRaw, taggedRaw, publicProjects, pulse, initialSavedIds, initialLikedIds, socialCounts] =
     await Promise.all([
-      listPublicMomentsForUser(row.user_id, { limit: 48 }),
+      listMomentsForUser(row.user_id, { limit: 120 }),
       listTaggedMomentsForUser(row.user_id),
       listProfileProjectsForViewer(row.user_id, { viewerIsOwner: true }),
       getPublicPulseSummary(row.user_id).catch(() => null),

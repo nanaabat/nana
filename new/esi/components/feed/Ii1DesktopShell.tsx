@@ -96,12 +96,11 @@ const ICONS = {
   messages: (
     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden>
       <path
-        d="M4.2 6.2h15.6v9.4H8.4L4.2 19.2V6.2Z"
+        d="M5.5 6.5h13a2.2 2.2 0 0 1 2.2 2.2v6.3a2.2 2.2 0 0 1-2.2 2.2H9.6L5.5 19.5V8.7a2.2 2.2 0 0 1 2-2.2Z"
         stroke="currentColor"
-        strokeWidth="2.1"
+        strokeWidth="2.15"
         strokeLinejoin="round"
       />
-      <path d="M8 10.2h8M8 13h5.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
     </svg>
   ),
   discover: (
@@ -137,6 +136,12 @@ const PHONE_TABS: { id: Ii1NavId; href: string; label: string; icon: ReactNode }
   { id: "search", href: "/explore/search", label: "Search", icon: ICONS.search },
   { id: "explore", href: "/explore/discover", label: "Chronicle", icon: ICONS.discover },
 ];
+
+const PHONE_SWIPE_BLOCK =
+  ".ii1-process__x-stack, .ii1-process__strips, .ii1-search__strip, .ii1-post__stage, .ii1-triptych, .ii1-post-sheet, .ii1-comments, .ii1-create, .ii1-phone-cam, input, textarea, select, [contenteditable=true]";
+
+const PHONE_SWIPE_MIN_PX = 56;
+const PHONE_SWIPE_MAX_DRIFT_PX = 64;
 
 const PROFILE_SETTINGS_HREF = "/explore/profile/settings";
 
@@ -288,6 +293,69 @@ export function Ii1DesktopShell({
   useEffect(() => {
     setMenuOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (phonePreview || typeof window === "undefined") return;
+    const mq = window.matchMedia("(max-width: 820px)");
+    if (!mq.matches) return;
+
+    let origin: { x: number; y: number } | null = null;
+
+    function blocked(target: EventTarget | null): boolean {
+      if (!(target instanceof Element)) return false;
+      return Boolean(target.closest(PHONE_SWIPE_BLOCK));
+    }
+
+    function onTouchStart(e: TouchEvent) {
+      if (blocked(e.target)) return;
+      if (document.documentElement.classList.contains("ii1-immersive-open")) return;
+      if (
+        pathname?.startsWith("/explore/create") ||
+        pathname?.startsWith("/m/") ||
+        pathname?.startsWith("/portfolio/post")
+      ) {
+        return;
+      }
+      const t = e.touches[0];
+      if (!t) return;
+      origin = { x: t.clientX, y: t.clientY };
+    }
+
+    function onTouchEnd(e: TouchEvent) {
+      if (!origin || blocked(e.target)) {
+        origin = null;
+        return;
+      }
+      const t = e.changedTouches[0];
+      if (!t) {
+        origin = null;
+        return;
+      }
+      const dx = t.clientX - origin.x;
+      const dy = t.clientY - origin.y;
+      origin = null;
+      if (Math.abs(dx) < PHONE_SWIPE_MIN_PX) return;
+      if (Math.abs(dy) > PHONE_SWIPE_MAX_DRIFT_PX) return;
+      if (Math.abs(dx) <= Math.abs(dy)) return;
+
+      const tabs = PHONE_TABS.map((tab) => tab.id);
+      const cur = activeFromPath(pathname) ?? resolved;
+      const idx = tabs.indexOf(cur);
+      if (idx < 0) return;
+      const nextIdx = dx < 0 ? idx + 1 : idx - 1;
+      if (nextIdx < 0 || nextIdx >= PHONE_TABS.length) return;
+      const next = PHONE_TABS[nextIdx];
+      if (!next || next.href === pathname) return;
+      router.push(next.href);
+    }
+
+    document.addEventListener("touchstart", onTouchStart, { passive: true });
+    document.addEventListener("touchend", onTouchEnd, { passive: true });
+    return () => {
+      document.removeEventListener("touchstart", onTouchStart);
+      document.removeEventListener("touchend", onTouchEnd);
+    };
+  }, [pathname, phonePreview, resolved, router]);
 
   useEffect(() => {
     if (!menuOpen) return;
