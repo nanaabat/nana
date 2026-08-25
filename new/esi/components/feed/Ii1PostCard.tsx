@@ -35,6 +35,7 @@ import {
   clampProcessStamps,
   filledStepIndicesOnType,
   highestFilledTypeIndex,
+  ii1PostFrameLocked,
   latestFilledStepOnType,
   nextFilledStepOnType,
   processTypeCount,
@@ -906,6 +907,7 @@ export function Ii1PostCard({
   }
 
   const collageFrame = II1_ASPECT_RATIO[post.aspect];
+  const frameLocked = ii1PostFrameLocked(post);
   const stageStyle = {
     "--ii1-aspect": collageFrame,
     "--ii1-main-max": II1_MAIN_MAX_WIDTH[post.aspect],
@@ -954,6 +956,8 @@ export function Ii1PostCard({
     <article
       ref={articleRef}
       className={`ii1-post ii1-post--${post.aspect} ii1-post--${feedContext}${
+        frameLocked ? " ii1-post--frame-locked" : " ii1-post--hug"
+      }${
         showMatrixLook ? " ii1-post--triptych-look" : ""
       }${typeCount > 1 ? " ii1-post--lanes" : ""}${
         post.viewerRelation && post.viewerRelation !== "none" && post.viewerRelation !== "following"
@@ -1211,7 +1215,7 @@ export function Ii1PostCard({
                   onSelectLane={selectType}
                   collage={post.collage}
                   keepEmpty={false}
-                  mediaFit="contain"
+                  mediaFit={frameLocked ? "cover" : "contain"}
                   stepIndex={safeStep}
                   tags={photoTags}
                 />
