@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Ii1ProcessViewer } from "@/components/feed/Ii1ProcessViewer";
+import { Ii1PostSheet } from "@/components/feed/Ii1PostSheet";
 import { Ii1AnimatedMark } from "@/components/brand/Ii1AnimatedMark";
 import type { Ii1Pin } from "@/lib/morpho/ii1-pins";
 import { pinToIi1Post } from "@/lib/morpho/ii1-pins";
 import { II1_ASPECT_RATIO, type Ii1Post } from "@/lib/morpho/post-formats";
+import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import { onHardNavClick } from "@/lib/nav/hard-navigate";
 
 type Props = {
@@ -32,6 +33,8 @@ type SearchPerson = {
   displayName: string;
   avatarUrl?: string | null;
   tagline?: string;
+  /** Newest public post ISO for new-post ring. */
+  latestPostAt?: string;
 };
 
 function relativeWhen(iso?: string): string | null {
@@ -57,15 +60,63 @@ function initialsFor(name: string, handle: string): string {
 }
 
 function PersonAvatar({ person }: { person: SearchPerson }) {
-  if (person.avatarUrl) {
+  const src = sanitizeAvatarUrl(person.avatarUrl);
+  if (src) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={person.avatarUrl} alt="" />;
+    return <img src={src} alt="" loading="lazy" decoding="async" />;
   }
   return (
     <span className="ii1-search__person-initials" aria-hidden>
       {initialsFor(person.displayName, person.handle)}
     </span>
   );
+}
+
+/** Prefer pin cover media so open never lands on an empty dark stage. */
+function postFromPin(pin: Ii1Pin, fromFeed?: Ii1Post): Ii1Post {
+  const fromPin = pinToIi1Post(pin);
+  if (!fromFeed) return fromPin;
+  const mainUrl = fromFeed.main?.url?.trim();
+  if (mainUrl) {
+    return {
+      ...fromFeed,
+      main: { ...fromFeed.main, url: mainUrl },
+      author: {
+        handle: fromFeed.author?.handle || pin.handle,
+        displayName: fromFeed.author?.displayName || pin.displayName,
+        avatarUrl:
+          sanitizeAvatarUrl(fromFeed.author?.avatarUrl) ||
+          sanitizeAvatarUrl(pin.avatarUrl) ||
+          undefined,
+      },
+    };
+  }
+  return {
+    ...fromFeed,
+    main: fromPin.main,
+    mediaKind: fromPin.mediaKind,
+    process:
+      fromFeed.process?.length && fromFeed.process.some((s) => s.face?.url)
+        ? fromFeed.process
+        : fromPin.process,
+    author: {
+      handle: fromFeed.author?.handle || pin.handle,
+      displayName: fromFeed.author?.displayName || fromPin.author?.displayName || pin.displayName,
+      avatarUrl:
+        sanitizeAvatarUrl(fromFeed.author?.avatarUrl) ||
+        sanitizeAvatarUrl(pin.avatarUrl) ||
+        undefined,
+    },
+  };
+}
+
+const NEW_POST_MS = 24 * 60 * 60 * 1000;
+
+function hasNewPostRing(person: SearchPerson): boolean {
+  if (!person.latestPostAt) return false;
+  const t = new Date(person.latestPostAt).getTime();
+  if (Number.isNaN(t)) return false;
+  return Date.now() - t < NEW_POST_MS;
 }
 
 export function Ii1SearchMasonry({
@@ -119,64 +170,68 @@ export function Ii1SearchMasonry({
       byHandle.set(p.handle, {
         handle: p.handle,
         displayName: p.displayName || p.handle,
+        avatarUrl: p.avatarUrl,
+        latestPostAt: p.createdAt,
       });
     }
-    return Array.from(byHandle.values());
+    return [...byHandle.values()];
   }, [pins, query]);
 
   useEffect(() => {
-    if (hideSearch) return;
     const q = query.trim();
     if (q.length < 1) {
       setPeople([]);
       setPeopleLoading(false);
       return;
     }
-
     let cancelled = false;
-    const timer = window.setTimeout(async () => {
-      setPeopleLoading(true);
-      try {
-        const res = await fetch(`/api/explore/users/search?q=${encodeURIComponent(q)}`, {
-          credentials: "same-origin",
-        });
-        const data = (await res.json().catch(() => null)) as {
-          users?: Array<{
-            handle: string;
-            displayName: string;
-            avatarUrl?: string | null;
-            tagline?: string;
-          }>;
-        } | null;
-        if (cancelled) return;
-        const fromApi: SearchPerson[] = (data?.users ?? []).map((u) => ({
-          handle: u.handle,
-          displayName: u.displayName || u.handle,
-          avatarUrl: u.avatarUrl,
-          tagline: u.tagline,
-        }));
-        setPeople(fromApi);
-      } catch {
-        if (!cancelled) setPeople([]);
-      } finally {
-        if (!cancelled) setPeopleLoading(false);
-      }
+    setPeopleLoading(true);
+    const t = window.setTimeout(() => {
+      void (async () => {
+        try {
+          const res = await fetch(
+            `/api/explore/users/search?q=${encodeURIComponent(q)}`,
+            { credentials: "include" },
+          );
+          const data = (await res.json().catch(() => ({}))) as {
+            users?: Array<{
+              handle: string;
+              displayName?: string;
+              avatarUrl?: string | null;
+              tagline?: string;
+            }>;
+          };
+          if (cancelled) return;
+          setPeople(
+            (data.users ?? []).map((u) => ({
+              handle: u.handle,
+              displayName: u.displayName || u.handle,
+              avatarUrl: u.avatarUrl,
+              tagline: u.tagline,
+            })),
+          );
+        } catch {
+          if (!cancelled) setPeople([]);
+        } finally {
+          if (!cancelled) setPeopleLoading(false);
+        }
+      })();
     }, 220);
-
     return () => {
       cancelled = true;
-      window.clearTimeout(timer);
+      window.clearTimeout(t);
     };
-  }, [query, hideSearch]);
+  }, [query]);
 
   const mergedPeople = useMemo(() => {
     const byHandle = new Map<string, SearchPerson>();
-    for (const p of people) byHandle.set(p.handle.toLowerCase(), p);
-    for (const p of pinAuthors) {
+    for (const p of pinAuthors) byHandle.set(p.handle.toLowerCase(), p);
+    for (const p of people) {
       const key = p.handle.toLowerCase();
-      if (!byHandle.has(key)) byHandle.set(key, p);
+      const prev = byHandle.get(key);
+      byHandle.set(key, prev ? { ...p, latestPostAt: prev.latestPostAt ?? p.latestPostAt } : p);
     }
-    return Array.from(byHandle.values());
+    return [...byHandle.values()];
   }, [people, pinAuthors]);
 
   const showPeople = !hideSearch && query.trim().length > 0;
@@ -187,8 +242,8 @@ export function Ii1SearchMasonry({
     return map;
   }, [posts]);
 
-  function openPinProcess(pin: Ii1Pin) {
-    setOpenPost(postsById.get(pin.id) ?? pinToIi1Post(pin));
+  function openPinPost(pin: Ii1Pin) {
+    setOpenPost(postFromPin(pin, postsById.get(pin.id)));
   }
 
   function engagementPropsFor(postId: string) {
@@ -232,7 +287,7 @@ export function Ii1SearchMasonry({
 
   return (
     <section
-      className={`ii1-search${layout === "chronicle" ? " ii1-search--chronicle" : ""}`}
+      className={`ii1-search ii1-search--bleed${layout === "chronicle" ? " ii1-search--chronicle" : ""}`}
       aria-label={hideSearch ? "Work grid" : layout === "chronicle" ? "Chronicle search" : "Search"}
     >
       {hideSearch ? null : (
@@ -259,13 +314,13 @@ export function Ii1SearchMasonry({
 
       {layout !== "chronicle" && !hideSearch ? (
         <p className="ii1-search__crisp-lede">
-          People on top. Work below in a dense visual grid.
+          People on top. Curated process below, edge to edge.
         </p>
       ) : null}
 
       {layout === "chronicle" && !hideSearch ? (
         <p className="ii1-search__chronicle-lede">
-          Chronicle view: process over time, not an explore grid.
+          Chronicle view: process over time, image first.
         </p>
       ) : null}
 
@@ -277,7 +332,9 @@ export function Ii1SearchMasonry({
               <Link
                 key={person.handle}
                 href={`/u/${person.handle}`}
-                className="ii1-search__person ii1-search__person--row"
+                className={`ii1-search__person ii1-search__person--row${
+                  hasNewPostRing(person) ? " ii1-search__person--story" : ""
+                }`}
                 onClick={(e) => onHardNavClick(`/u/${person.handle}`, e)}
               >
                 <span className="ii1-search__person-avatar">
@@ -325,13 +382,15 @@ export function Ii1SearchMasonry({
                   type="button"
                   className="ii1-chron-search__card"
                   aria-label={pin.title || `Open process by @${pin.handle}`}
-                  onClick={() => openPinProcess(pin)}
+                  onClick={() => openPinPost(pin)}
                 >
                   <span className="ii1-chron-search__thumb">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={pin.src}
                       alt=""
+                      loading="lazy"
+                      decoding="async"
                       style={{ aspectRatio: II1_ASPECT_RATIO[pin.aspect] }}
                     />
                   </span>
@@ -364,12 +423,14 @@ export function Ii1SearchMasonry({
                 type="button"
                 className="ii1-pin__media"
                 aria-label={pin.title || `Open work by @${pin.handle}`}
-                onClick={() => openPinProcess(pin)}
+                onClick={() => openPinPost(pin)}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={pin.src}
                   alt=""
+                  loading="lazy"
+                  decoding="async"
                   style={{ aspectRatio: II1_ASPECT_RATIO[pin.aspect] }}
                 />
               </button>
@@ -386,13 +447,14 @@ export function Ii1SearchMasonry({
         </p>
       ) : null}
 
-      <Ii1ProcessViewer
+      <Ii1PostSheet
         open={Boolean(openPost)}
-        seedPost={openPost}
+        post={openPost}
         onClose={() => setOpenPost(null)}
+        engagementProps={engagementPropsFor}
         viewerSignedIn={viewerSignedIn}
         viewerHandle={viewerHandle}
-        engagementProps={(postId) => engagementPropsFor(postId)}
+        feedContext="explore"
       />
     </section>
   );

@@ -112,7 +112,7 @@ export function Ii1ShareMenu({
           text: caption?.slice(0, 120) || permalink,
           url: permalink,
         });
-        setStoryHint("Share sheet opened. Pick Stories if your device offers it.");
+        setStoryHint("Share sheet opened. Save the image or pick Stories if your device offers it.");
         window.setTimeout(() => {
           setCopied(false);
           setStoryHint(null);
@@ -230,9 +230,10 @@ export function Ii1ShareMenu({
           </p>
         ) : null}
         <p className="ii1-share__fineprint">
-          Share one post. The link opens this process on II.I, so people can scrub every moment.
-          Stories, Reels, TikTok, Facebook, Messages, and WhatsApp status cannot be published
-          directly from the web. We copy the link for you to paste.
+          Share one post. The link opens this process on II.I so people can scrub every moment.
+          Instagram Stories stickers need the II.I Phone app later. On web we save or share the
+          image file, copy the link, or open Instagram&apos;s camera when the device allows it.
+          Snapchat Stories cannot be published from the web.
         </p>
       </div>
     </div>
