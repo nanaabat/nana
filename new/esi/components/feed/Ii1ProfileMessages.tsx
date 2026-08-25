@@ -9,6 +9,7 @@ import {
   writeBrowserNotifyEnabled,
 } from "@/lib/chat/browser-notifications";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
+import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 
 type Thread = {
   id: string;
@@ -27,6 +28,12 @@ type Message = {
   createdAt: string;
 };
 
+type ComposePeer = {
+  handle: string;
+  displayName: string;
+  avatarUrl?: string | null;
+};
+
 type Props = {
   /** When messaging someone else (not via Messages tab), open/create a thread with this handle. */
   peerHandle?: string;
@@ -34,14 +41,82 @@ type Props = {
   profileHandle?: string;
   isOwner: boolean;
   viewerSignedIn: boolean;
+  /** Full-page /explore/messages layout with integrated header. */
+  layout?: "default" | "sheet";
 };
+
+const READ_STORAGE_KEY = "ii1-msgs-read-v1";
+
+function readMapFromStorage(): Map<string, string> {
+  if (typeof window === "undefined") return new Map();
+  try {
+    const raw = sessionStorage.getItem(READ_STORAGE_KEY);
+    if (!raw) return new Map();
+    const parsed = JSON.parse(raw) as Record<string, string>;
+    return new Map(Object.entries(parsed));
+  } catch {
+    return new Map();
+  }
+}
+
+function writeMapToStorage(map: Map<string, string>) {
+  if (typeof window === "undefined") return;
+  try {
+    sessionStorage.setItem(READ_STORAGE_KEY, JSON.stringify(Object.fromEntries(map)));
+  } catch {
+    /* ignore quota */
+  }
+}
+
+function formatThreadListTime(iso?: string): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const now = new Date();
+  const sameDay = d.toDateString() === now.toDateString();
+  const diffMs = now.getTime() - d.getTime();
+  const diffDays = Math.floor(diffMs / 86_400_000);
+  if (sameDay) {
+    return d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  }
+  if (diffDays < 7) {
+    return d.toLocaleDateString(undefined, { weekday: "short" });
+  }
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+function peerInitials(name: string): string {
+  return name
+    .split(/\s+/)
+    .map((p) => p[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+}
+
+function ThreadAvatar({ thread }: { thread: Thread }) {
+  const label = thread.peerDisplayName || thread.peerHandle;
+  const src = sanitizeAvatarUrl(thread.peerAvatarUrl);
+  return (
+    <span className="ii1-msgs__avatar" aria-hidden>
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt="" />
+      ) : (
+        <span className="ii1-msgs__avatar-fallback">{peerInitials(label)}</span>
+      )}
+    </span>
+  );
+}
 
 export function Ii1ProfileMessages({
   peerHandle,
   profileHandle,
   isOwner,
   viewerSignedIn,
+  layout = "default",
 }: Props) {
+  const sheet = layout === "sheet";
   const [threads, setThreads] = useState<Thread[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -52,10 +127,16 @@ export function Ii1ProfileMessages({
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [browserNotifyOn, setBrowserNotifyOn] = useState(false);
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [composeQuery, setComposeQuery] = useState("");
+  const [composePeers, setComposePeers] = useState<ComposePeer[]>([]);
+  const [composeBusy, setComposeBusy] = useState<string | null>(null);
   const seenMessageIds = useRef<Set<string>>(new Set());
   const activeIdRef = useRef<string | null>(null);
   const viewerIdRef = useRef<string | null>(null);
   const threadsRef = useRef<Thread[]>([]);
+  const readAtRef = useRef<Map<string, string>>(readMapFromStorage());
+  const [, bumpRead] = useState(0);
   /** Avoid re-POSTing /api/messages when callback identities churn. */
   const peerBootstrappedRef = useRef<string | null>(null);
 
@@ -72,6 +153,11 @@ export function Ii1ProfileMessages({
     setBrowserNotifyOn(readBrowserNotifyEnabled());
   }, []);
 
+  const activeThread = useMemo(
+    () => threads.find((t) => t.id === activeId) ?? null,
+    [threads, activeId],
+  );
+
   const filteredThreads = useMemo(() => {
     const q = threadQuery.trim().toLowerCase();
     if (!q) return threads;
@@ -80,6 +166,24 @@ export function Ii1ProfileMessages({
       return hay.includes(q);
     });
   }, [threads, threadQuery]);
+
+  const markThreadRead = useCallback((threadId: string, at?: string) => {
+    const stamp = at ?? new Date().toISOString();
+    readAtRef.current.set(threadId, stamp);
+    writeMapToStorage(readAtRef.current);
+    bumpRead((n) => n + 1);
+  }, []);
+
+  const isThreadUnread = useCallback(
+    (thread: Thread) => {
+      if (!thread.lastAt) return false;
+      if (activeIdRef.current === thread.id) return false;
+      const readAt = readAtRef.current.get(thread.id);
+      if (!readAt) return true;
+      return new Date(thread.lastAt).getTime() > new Date(readAt).getTime();
+    },
+    [],
+  );
 
   const loadThreads = useCallback(async () => {
     if (!viewerSignedIn) {
@@ -132,6 +236,8 @@ export function Ii1ProfileMessages({
           setMessages(nextMessages);
           setViewerId(nextViewer);
           for (const m of nextMessages) seenMessageIds.current.add(m.id);
+          const last = nextMessages[nextMessages.length - 1];
+          markThreadRead(threadId, last?.createdAt ?? new Date().toISOString());
           return;
         }
         const me = nextViewer ?? viewerIdRef.current;
@@ -147,13 +253,15 @@ export function Ii1ProfileMessages({
               title: `New message from @${peer}`,
               body: "Open Messages to read it.",
               tag: `esi-dm-${m.id}`,
-              href: "/explore/profile?messages=1",
+              href: "/explore/messages",
             });
           }
         }
         if (activeIdRef.current === threadId) {
           setMessages(nextMessages);
           if (nextViewer) setViewerId(nextViewer);
+          const last = nextMessages[nextMessages.length - 1];
+          markThreadRead(threadId, last?.createdAt ?? new Date().toISOString());
         }
       } catch (e) {
         if (!opts?.silent) {
@@ -161,7 +269,7 @@ export function Ii1ProfileMessages({
         }
       }
     },
-    [peerHandle],
+    [peerHandle, markThreadRead],
   );
 
   const startWithPeer = useCallback(async () => {
@@ -190,6 +298,33 @@ export function Ii1ProfileMessages({
     }
   }, [peerHandle, viewerSignedIn, loadThreads, openThread]);
 
+  const startComposeWith = useCallback(
+    async (handle: string) => {
+      if (!viewerSignedIn || composeBusy) return;
+      setComposeBusy(handle);
+      setStatus(null);
+      try {
+        const res = await fetch("/api/messages", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ handle }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data?.message || "Could not start chat");
+        setComposeOpen(false);
+        setComposeQuery("");
+        await loadThreads();
+        if (typeof data.threadId === "string") await openThread(data.threadId);
+      } catch (e) {
+        setStatus(e instanceof Error ? e.message : "Could not start chat");
+      } finally {
+        setComposeBusy(null);
+      }
+    },
+    [viewerSignedIn, composeBusy, loadThreads, openThread],
+  );
+
   useEffect(() => {
     void loadThreads();
   }, [loadThreads]);
@@ -201,7 +336,6 @@ export function Ii1ProfileMessages({
     void startWithPeer();
   }, [isOwner, peerHandle, viewerSignedIn, startWithPeer]);
 
-  // Light in-session poll for browser notifications (not Web Push).
   useEffect(() => {
     if (!viewerSignedIn || !activeId) return;
     const id = window.setInterval(() => {
@@ -209,6 +343,53 @@ export function Ii1ProfileMessages({
     }, 20000);
     return () => window.clearInterval(id);
   }, [viewerSignedIn, activeId, openThread]);
+
+  useEffect(() => {
+    if (!composeOpen || !viewerSignedIn) return;
+    const q = composeQuery.trim();
+    if (q.length < 1) {
+      setComposePeers(
+        threads.map((t) => ({
+          handle: t.peerHandle,
+          displayName: t.peerDisplayName || t.peerHandle,
+          avatarUrl: t.peerAvatarUrl,
+        })),
+      );
+      return;
+    }
+    let cancelled = false;
+    const t = window.setTimeout(() => {
+      void (async () => {
+        try {
+          const res = await fetch(
+            `/api/explore/users/search?q=${encodeURIComponent(q)}`,
+            { credentials: "include" },
+          );
+          const data = (await res.json().catch(() => ({}))) as {
+            users?: Array<{
+              handle: string;
+              displayName?: string;
+              avatarUrl?: string | null;
+            }>;
+          };
+          if (cancelled) return;
+          setComposePeers(
+            (data.users ?? []).map((u) => ({
+              handle: u.handle,
+              displayName: u.displayName || u.handle,
+              avatarUrl: u.avatarUrl,
+            })),
+          );
+        } catch {
+          if (!cancelled) setComposePeers([]);
+        }
+      })();
+    }, 220);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(t);
+    };
+  }, [composeOpen, composeQuery, viewerSignedIn, threads]);
 
   async function toggleBrowserNotify() {
     if (!isBrowserNotificationSupported()) {
@@ -249,6 +430,7 @@ export function Ii1ProfileMessages({
         const msg = data.message as Message;
         seenMessageIds.current.add(msg.id);
         setMessages((prev) => [...prev, msg]);
+        markThreadRead(activeId, msg.createdAt);
       } else {
         await openThread(activeId);
       }
@@ -282,36 +464,99 @@ export function Ii1ProfileMessages({
     );
   }
 
+  const chatOpen = Boolean(activeId);
+  const layoutClass = sheet ? " ii1-msgs--sheet" : "";
+  const chatClass = chatOpen ? " is-chat-open" : "";
+
+  const inboxHead = sheet ? (
+    <header className="ii1-msgs__topbar">
+      <div className="ii1-msgs__topbar-main">
+        <h1 className="ii1-msgs__topbar-title">Messages</h1>
+        {profileHandle ? (
+          <p className="ii1-msgs__topbar-sub">@{profileHandle}</p>
+        ) : null}
+      </div>
+      <div className="ii1-msgs__topbar-actions">
+        {isBrowserNotificationSupported() ? (
+          <button
+            type="button"
+            className={`ii1-msgs__icon-btn${browserNotifyOn ? " is-on" : ""}`}
+            aria-label={browserNotifyOn ? "Browser alerts on" : "Enable browser alerts"}
+            title={browserNotifyOn ? "Browser alerts on" : "Enable browser alerts"}
+            onClick={() => void toggleBrowserNotify()}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+              <path
+                d="M12 4.5a4.5 4.5 0 0 0-4.5 4.5v3.2l-1.4 2.3h11.8l-1.4-2.3V9A4.5 4.5 0 0 0 12 4.5Z"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+              <path d="M10 18.5a2 2 0 0 0 4 0" stroke="currentColor" strokeWidth="1.5" />
+            </svg>
+          </button>
+        ) : null}
+        {isOwner ? (
+          <button
+            type="button"
+            className="ii1-msgs__icon-btn"
+            aria-label="New message"
+            onClick={() => setComposeOpen(true)}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+              <path
+                d="M4.5 6.5h15v9.5H9.2L4.5 20v-13.5Z"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+              <path d="M12 8.5v7M8.5 12h7" stroke="currentColor" strokeWidth="1.5" />
+            </svg>
+          </button>
+        ) : null}
+      </div>
+    </header>
+  ) : (
+    <header className="ii1-msgs__inbox-head">
+      <h3>{isOwner ? "Inbox" : "Conversation"}</h3>
+      {!isOwner && peerHandle ? (
+        <button type="button" className="ii1-msgs__refresh" onClick={() => void startWithPeer()}>
+          Refresh
+        </button>
+      ) : (
+        <button type="button" className="ii1-msgs__refresh" onClick={() => void loadThreads()}>
+          Refresh
+        </button>
+      )}
+    </header>
+  );
+
   return (
-    <div className="ii1-msgs" aria-label="Messages">
-      <div className="ii1-msgs__layout">
+    <section className={`ii1-msgs${layoutClass}`} aria-label="Messages">
+      {sheet ? inboxHead : null}
+      <div className={`ii1-msgs__layout${chatClass}`}>
         <aside className="ii1-msgs__inbox" aria-label="Inbox">
-          <header className="ii1-msgs__inbox-head">
-            <h3>{isOwner ? "Inbox" : "Conversation"}</h3>
-            {!isOwner && peerHandle ? (
-              <button type="button" className="ii1-msgs__refresh" onClick={() => void startWithPeer()}>
-                Refresh
-              </button>
-            ) : (
-              <button type="button" className="ii1-msgs__refresh" onClick={() => void loadThreads()}>
-                Refresh
-              </button>
-            )}
-          </header>
+          {!sheet ? inboxHead : null}
           {isOwner ? (
             <label className="ii1-msgs__search">
               <span className="sr-only">Search messages</span>
+              <span className="ii1-msgs__search-icon" aria-hidden>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                  <circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="1.5" />
+                  <path d="M16 16l4.5 4.5" stroke="currentColor" strokeWidth="1.5" />
+                </svg>
+              </span>
               <input
                 type="search"
                 className="ii1-msgs__search-input"
-                placeholder="Search messages…"
+                placeholder="Search messages"
                 value={threadQuery}
                 onChange={(e) => setThreadQuery(e.target.value)}
                 aria-label="Search messages"
               />
             </label>
           ) : null}
-          {isBrowserNotificationSupported() ? (
+          {!sheet && isBrowserNotificationSupported() ? (
             <button type="button" className="ii1-msgs__notify" onClick={() => void toggleBrowserNotify()}>
               {browserNotifyOn ? "Browser alerts on" : "Enable browser alerts"}
             </button>
@@ -328,24 +573,72 @@ export function Ii1ProfileMessages({
             <p className="ii1-msgs__hint">No matches.</p>
           ) : null}
           <ul className="ii1-msgs__thread-list">
-            {filteredThreads.map((t) => (
-              <li key={t.id}>
-                <button
-                  type="button"
-                  className={`ii1-msgs__thread${activeId === t.id ? " is-active" : ""}`}
-                  onClick={() => void openThread(t.id)}
-                >
-                  <span className="ii1-msgs__peer">@{t.peerHandle}</span>
-                  <span className="ii1-msgs__preview">{t.lastBody || "Say hello"}</span>
-                </button>
-              </li>
-            ))}
+            {filteredThreads.map((t) => {
+              const unread = isThreadUnread(t);
+              const timeLabel = formatThreadListTime(t.lastAt ?? t.updatedAt);
+              return (
+                <li key={t.id}>
+                  <button
+                    type="button"
+                    className={`ii1-msgs__thread${activeId === t.id ? " is-active" : ""}${unread ? " is-unread" : ""}`}
+                    onClick={() => void openThread(t.id)}
+                  >
+                    <ThreadAvatar thread={t} />
+                    <span className="ii1-msgs__thread-body">
+                      <span className="ii1-msgs__thread-top">
+                        <span className="ii1-msgs__thread-name">
+                          {t.peerDisplayName || t.peerHandle}
+                        </span>
+                        {timeLabel ? (
+                          <time className="ii1-msgs__thread-time" dateTime={t.lastAt ?? t.updatedAt}>
+                            {timeLabel}
+                          </time>
+                        ) : null}
+                      </span>
+                      <span className="ii1-msgs__thread-bottom">
+                        <span className="ii1-msgs__preview">{t.lastBody || "Say hello"}</span>
+                        {unread ? <span className="ii1-msgs__unread" aria-label="Unread" /> : null}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </aside>
 
         <section className="ii1-msgs__pane" aria-label="Thread">
+          {sheet && chatOpen ? (
+            <header className="ii1-msgs__chat-head">
+              <button
+                type="button"
+                className="ii1-msgs__back"
+                aria-label="Back to inbox"
+                onClick={() => setActiveId(null)}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+                  <path
+                    d="M14.5 6.5 9 12l5.5 5.5"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+              {activeThread ? (
+                <>
+                  <ThreadAvatar thread={activeThread} />
+                  <div className="ii1-msgs__chat-peer">
+                    <strong>{activeThread.peerDisplayName || activeThread.peerHandle}</strong>
+                    <span>@{activeThread.peerHandle}</span>
+                  </div>
+                </>
+              ) : null}
+            </header>
+          ) : null}
           {!activeId ? (
-            <p className="ii1-msgs__hint">Select a conversation</p>
+            <p className="ii1-msgs__hint ii1-msgs__hint--pane">Select a conversation</p>
           ) : (
             <>
               <div className="ii1-msgs__log" role="log">
@@ -388,7 +681,82 @@ export function Ii1ProfileMessages({
           )}
         </section>
       </div>
+
+      {composeOpen ? (
+        <div className="ii1-msgs__compose-modal" role="dialog" aria-modal="true" aria-label="New message">
+          <button
+            type="button"
+            className="ii1-msgs__compose-backdrop"
+            aria-label="Close"
+            onClick={() => {
+              setComposeOpen(false);
+              setComposeQuery("");
+            }}
+          />
+          <div className="ii1-msgs__compose-panel">
+            <header className="ii1-msgs__compose-head">
+              <h2>New message</h2>
+              <button
+                type="button"
+                className="ii1-msgs__compose-close"
+                onClick={() => {
+                  setComposeOpen(false);
+                  setComposeQuery("");
+                }}
+              >
+                Close
+              </button>
+            </header>
+            <label className="ii1-msgs__search ii1-msgs__search--compose">
+              <span className="sr-only">Search people</span>
+              <input
+                type="search"
+                className="ii1-msgs__search-input"
+                placeholder="Search by handle or name"
+                value={composeQuery}
+                onChange={(e) => setComposeQuery(e.target.value)}
+                autoFocus
+              />
+            </label>
+            <ul className="ii1-msgs__compose-list">
+              {composePeers.length === 0 ? (
+                <li className="ii1-msgs__hint">Search for someone to message.</li>
+              ) : (
+                composePeers.map((p) => {
+                  const src = sanitizeAvatarUrl(p.avatarUrl);
+                  return (
+                    <li key={p.handle}>
+                      <button
+                        type="button"
+                        className="ii1-msgs__compose-row"
+                        disabled={composeBusy === p.handle}
+                        onClick={() => void startComposeWith(p.handle)}
+                      >
+                        <span className="ii1-msgs__avatar" aria-hidden>
+                          {src ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={src} alt="" />
+                          ) : (
+                            <span className="ii1-msgs__avatar-fallback">
+                              {peerInitials(p.displayName)}
+                            </span>
+                          )}
+                        </span>
+                        <span className="ii1-msgs__compose-meta">
+                          <strong>{p.displayName}</strong>
+                          <small>@{p.handle}</small>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })
+              )}
+            </ul>
+          </div>
+        </div>
+      ) : null}
+
       {status ? <p className="ii1-profile__status">{status}</p> : null}
-    </div>
+    </section>
   );
 }

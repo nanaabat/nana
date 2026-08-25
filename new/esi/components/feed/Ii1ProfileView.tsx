@@ -119,8 +119,8 @@ export type Ii1ProfileViewProps = {
   createHref?: string;
   /**
    * Profile body layout:
-   * - `stacked` — Pulse + Pins panels under hero, then feed (Portfolio)
-   * - `side` — feed + side Pulse/Pins/year rail (Explore GitHub-style split)
+   * - `stacked` — tabs + feed (Portfolio)
+   * - `side` — feed + desktop side Pulse/Pins/year rail (Explore split; rail hides on narrow when tabs take over)
    */
   layout?: "side" | "stacked";
   socialCounts?: SocialCounts;
@@ -199,11 +199,9 @@ export function Ii1ProfileView({
   const isSide = layout === "side";
   const router = useRouter();
   const avatarFileRef = useRef<HTMLInputElement>(null);
-  const settingsRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<Tab>("feed");
   /** Phone / narrow: Vault posts as a profile tab. Wide desktop side: vault pins stay in the rail. */
   const [phoneChrome, setPhoneChrome] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
   /** Non-owner DM composer (Messages tab stays owner-only). */
   const [dmOpen, setDmOpen] = useState(false);
   const [profile, setProfile] = useState(
@@ -288,13 +286,11 @@ export function Ii1ProfileView({
   }, [tab, isSide, phoneChrome]);
 
   useEffect(() => {
-    if (!settingsOpen) return;
-    function onDocClick(e: MouseEvent) {
-      if (!settingsRef.current?.contains(e.target as Node)) setSettingsOpen(false);
-    }
-    document.addEventListener("mousedown", onDocClick);
-    return () => document.removeEventListener("mousedown", onDocClick);
-  }, [settingsOpen]);
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const requested = params.get("tab");
+    if (requested === "saved" && isOwner) setTab("saved");
+  }, [isOwner]);
 
   useEffect(() => {
     if (!viewerSignedIn && !isOwner) return;
@@ -991,50 +987,15 @@ export function Ii1ProfileView({
         ))}
       </div>
       {isOwner ? (
-        <div className="ii1-profile__settings" ref={settingsRef}>
-          <button
-            type="button"
-            className="ii1-profile__settings-trigger"
-            aria-label="Profile settings"
-            aria-expanded={settingsOpen}
-            aria-haspopup="menu"
-            onClick={() => setSettingsOpen((v) => !v)}
-          >
-            ···
-          </button>
-          {settingsOpen ? (
-            <div className="ii1-profile__settings-menu" role="menu">
-              <button
-                type="button"
-                role="menuitem"
-                className="ii1-profile__settings-item"
-                onClick={() => {
-                  setDraft(profile);
-                  setEditing(true);
-                  setSettingsOpen(false);
-                }}
-              >
-                Edit profile
-              </button>
-              <Link
-                href="/explore/profile/archive"
-                role="menuitem"
-                className="ii1-profile__settings-item"
-                onClick={() => setSettingsOpen(false)}
-              >
-                Archive
-              </Link>
-              <Link
-                href="/account/profile"
-                role="menuitem"
-                className="ii1-profile__settings-item"
-                onClick={() => setSettingsOpen(false)}
-              >
-                Account
-              </Link>
-            </div>
-          ) : null}
-        </div>
+        <Link
+          href="/explore/profile/settings"
+          className="ii1-profile__settings-trigger"
+          aria-label="Settings and activity"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+            <path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+          </svg>
+        </Link>
       ) : null}
     </div>
   );
@@ -1265,9 +1226,6 @@ export function Ii1ProfileView({
           ) : null}
         </div>
         <div className="ii1-profile__identity">
-          <p className="ii1-profile__mark">
-            <Ii1AnimatedMark mode="still" className="ii1-profile__mark-live" />
-          </p>
           {editing ? (
             <div className="ii1-profile__edit">
               <label>
@@ -1324,7 +1282,10 @@ export function Ii1ProfileView({
             </div>
           ) : (
             <>
-              <h1 className="ii1-profile__name">{profile.displayName}</h1>
+              <div className="ii1-profile__name-row">
+                <Ii1AnimatedMark mode="still" className="ii1-profile__mark-live" aria-hidden />
+                <h1 className="ii1-profile__name">{profile.displayName}</h1>
+              </div>
               <div className="ii1-profile__handle-row">
                 <p className="ii1-profile__handle">@{profile.handle}</p>
                 {!isOwner && profile.handle ? (
@@ -1340,35 +1301,34 @@ export function Ii1ProfileView({
                   />
                 ) : null}
               </div>
-              <p className="ii1-profile__tagline">{profile.tagline}</p>
-              <p className="ii1-profile__bio">{profile.bio}</p>
-              <div className="ii1-profile__stats">
-                <span>
-                  <strong>{posts.length}</strong> posts
-                </span>
-                <span>
-                  <strong>{pins.length}</strong> pinned
-                </span>
-                <span>
-                  <strong>{chronicle.contributions}</strong> contributions
-                </span>
+              {profile.tagline ? <p className="ii1-profile__tagline">{profile.tagline}</p> : null}
+              {profile.bio ? <p className="ii1-profile__bio">{profile.bio}</p> : null}
+              <div className="ii1-profile__metrics">
+                <div className="ii1-profile__stats" aria-label="Profile stats">
+                  <span>
+                    <strong>{posts.length}</strong> posts
+                  </span>
+                  <span>
+                    <strong>{chronicle.contributions}</strong> contributions
+                  </span>
+                </div>
+                {profile.handle ? (
+                  <Ii1SocialGraph
+                    handle={profile.handle}
+                    counts={
+                      demo
+                        ? { friends: 12, haters: 3, lovers: 8, followers: 23, following: 24 }
+                        : liveCounts
+                    }
+                    isOwner={isOwner}
+                    viewerFollowing={liveFollowing}
+                    viewerStance={viewerStance}
+                    canRelate={canRelate || demo}
+                    onFollowingChange={setLiveFollowing}
+                    onCountsChange={setLiveCounts}
+                  />
+                ) : null}
               </div>
-              {profile.handle ? (
-                <Ii1SocialGraph
-                  handle={profile.handle}
-                  counts={
-                    demo
-                      ? { friends: 12, haters: 3, lovers: 8, followers: 23, following: 24 }
-                      : liveCounts
-                  }
-                  isOwner={isOwner}
-                  viewerFollowing={liveFollowing}
-                  viewerStance={viewerStance}
-                  canRelate={canRelate || demo}
-                  onFollowingChange={setLiveFollowing}
-                  onCountsChange={setLiveCounts}
-                />
-              ) : null}
               <div className="ii1-profile__actions">
                 {isOwner || demo ? (
                   <>
@@ -1423,73 +1383,45 @@ export function Ii1ProfileView({
           {tabs}
           <div className="ii1-profile__split">
             {stream}
-            <aside className="ii1-profile__gh" aria-label="Chronicle">
-              <div className="ii1-profile__gh-main">
-                {pinnedPosts.length > 0 ? (
-                  <div className="ii1-pins ii1-pins--posts" aria-label="Vault posts">
-                    <div className="ii1-pins__head">
-                      <h2 className="ii1-pins__title">Vault posts</h2>
+            {!phoneChrome ? (
+              <aside className="ii1-profile__gh" aria-label="Chronicle">
+                <div className="ii1-profile__gh-main">
+                  {pinnedPosts.length > 0 ? (
+                    <div className="ii1-pins ii1-pins--posts" aria-label="Vault posts">
+                      <div className="ii1-pins__head">
+                        <h2 className="ii1-pins__title">Vault posts</h2>
+                      </div>
+                      <Ii1PostGrid posts={pinnedPosts} onOpen={openPostFromGrid} />
                     </div>
-                    <Ii1PostGrid posts={pinnedPosts} onOpen={openPostFromGrid} />
+                  ) : null}
+
+                  <div className="ii1-pins">
+                    <div className="ii1-pins__head">
+                      <h2 className="ii1-pins__title">Pinned</h2>
+                      {pinsCustomize}
+                    </div>
+                    {pinsPicker}
+                    {pinsGrid}
                   </div>
-                ) : null}
 
-                <div className="ii1-pins">
-                  <div className="ii1-pins__head">
-                    <h2 className="ii1-pins__title">Pinned</h2>
-                    {pinsCustomize}
+                  <div className="ii1-heat-wrap">
+                    <div className="ii1-heat__settings-row">{pulseToggle}</div>
+                    <Heatmap
+                      contributions={chronicle.contributions}
+                      year={chronicle.year}
+                      heatmap={chronicle.heatmap}
+                    />
                   </div>
-                  {pinsPicker}
-                  {pinsGrid}
-                </div>
 
-                <div className="ii1-heat-wrap">
-                  <div className="ii1-heat__settings-row">{pulseToggle}</div>
-                  <Heatmap
-                    contributions={chronicle.contributions}
-                    year={chronicle.year}
-                    heatmap={chronicle.heatmap}
-                  />
+                  {activityBlock}
                 </div>
-
-                {activityBlock}
-              </div>
-              {yearNav("rail")}
-            </aside>
+                {yearNav("rail")}
+              </aside>
+            ) : null}
           </div>
         </>
       ) : (
         <>
-          <div className="ii1-profile__instruments">
-            <section className="ii1-profile__panel ii1-profile__panel--pulse" aria-label="Pulse">
-              <header className="ii1-profile__panel-head">
-                <div className="ii1-profile__panel-titles">
-                  <h2 className="ii1-profile__panel-title">Pulse</h2>
-                </div>
-                <div className="ii1-profile__panel-tools">
-                  {yearNav("row")}
-                  {pulseToggle}
-                </div>
-              </header>
-              <Heatmap
-                contributions={chronicle.contributions}
-                year={chronicle.year}
-                heatmap={chronicle.heatmap}
-              />
-              {activityBlock}
-            </section>
-
-            <section className="ii1-profile__panel ii1-profile__panel--pins" aria-label="Pinned">
-              <header className="ii1-profile__panel-head">
-                <div className="ii1-profile__panel-titles">
-                  <h2 className="ii1-profile__panel-title">Pinned</h2>
-                </div>
-                {pinsCustomize}
-              </header>
-              {pinsPicker}
-              {pinsGrid}
-            </section>
-          </div>
           {tabs}
           {stream}
         </>

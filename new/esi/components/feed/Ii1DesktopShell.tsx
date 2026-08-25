@@ -106,13 +106,14 @@ const ICONS = {
   ),
   discover: (
     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <circle cx="12" cy="12" r="8.4" stroke="currentColor" strokeWidth="2.1" />
       <path
-        d="M12 3.2v17.6M8.2 6.4c2.1-1.2 5.5-1.2 7.6 0M8.2 12c2.1-1.2 5.5-1.2 7.6 0M8.2 17.6c2.1-1.2 5.5-1.2 7.6 0"
+        d="M12 7.2v5.1l3.4 2"
         stroke="currentColor"
-        strokeWidth="2"
+        strokeWidth="2.1"
         strokeLinecap="round"
+        strokeLinejoin="round"
       />
-      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" />
     </svg>
   ),
 } as const;
@@ -136,6 +137,15 @@ const PHONE_TABS: { id: Ii1NavId; href: string; label: string; icon: ReactNode }
   { id: "search", href: "/explore/search", label: "Search", icon: ICONS.search },
   { id: "explore", href: "/explore/discover", label: "Chronicle", icon: ICONS.discover },
 ];
+
+const PROFILE_SETTINGS_HREF = "/explore/profile/settings";
+
+/** Profile main: hamburger opens settings instead of the generic menu panel. */
+function isProfileSettingsEntry(pathname: string | null): boolean {
+  if (!pathname) return false;
+  if (pathname === "/explore/profile" || pathname === "/explore/profile/") return true;
+  return false;
+}
 
 function activeFromPath(pathname: string | null): Ii1NavId | null {
   if (!pathname) return null;
@@ -297,6 +307,15 @@ export function Ii1DesktopShell({
     };
   }, [menuOpen]);
 
+  function openMenuOrProfileSettings() {
+    if (isProfileSettingsEntry(pathname)) {
+      setMenuOpen(false);
+      router.push(PROFILE_SETTINGS_HREF);
+      return;
+    }
+    setMenuOpen((v) => !v);
+  }
+
   async function signOut() {
     try {
       if (isSupabaseConfigured()) {
@@ -376,16 +395,16 @@ export function Ii1DesktopShell({
             <button
               type="button"
               className={`ii1-nav__menu${menuOpen ? " is-open" : ""}`}
-              aria-label="Menu"
+              aria-label={isProfileSettingsEntry(pathname) ? "Settings and activity" : "Menu"}
               aria-expanded={menuOpen}
               aria-controls={menuId}
-              onClick={() => setMenuOpen((v) => !v)}
+              onClick={openMenuOrProfileSettings}
             >
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
                 <path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
               </svg>
             </button>
-            {menuOpen ? (
+            {menuOpen && !isProfileSettingsEntry(pathname) ? (
               <MenuPanel
                 menuId={menuId}
                 signedIn={signedIn}
@@ -432,15 +451,15 @@ export function Ii1DesktopShell({
           <button
             type="button"
             className={`ii1-phone-top__btn${menuOpen ? " is-open" : ""}`}
-            aria-label="Menu"
+            aria-label={isProfileSettingsEntry(pathname) ? "Settings and activity" : "Menu"}
             aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((v) => !v)}
+            onClick={openMenuOrProfileSettings}
           >
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
               <path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
             </svg>
           </button>
-          {menuOpen ? (
+          {menuOpen && !isProfileSettingsEntry(pathname) ? (
             <MenuPanel
               menuId={`${menuId}-phone`}
               signedIn={signedIn}
