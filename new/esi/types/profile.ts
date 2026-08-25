@@ -106,6 +106,8 @@ export interface ProfileMoment {
   }>;
   /** Set when the owner appends a stamp after publish (Continue/Start process). */
   processUpdatedAt?: string;
+  /** Source moment when this row is a media fork. */
+  forkParentMomentId?: string | null;
   /** Soft-hide from feeds and profile. Null/undefined = live. */
   archivedAt?: string | null;
   /** Owner pin for profile Pinned tab (IG-style). */

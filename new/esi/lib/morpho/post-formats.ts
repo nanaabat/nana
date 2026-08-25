@@ -189,6 +189,12 @@ export type Ii1Post = {
   }>;
   /** Viewer's fork of linked vault (Zip rejoin). */
   viewerForkProjectId?: string;
+  /** Source moment when this post is a media fork. */
+  forkParentMomentId?: string;
+  /** Handle of the original author when forked from another post. */
+  forkParentHandle?: string;
+  /** Private fork row waiting for publish. */
+  isForkDraft?: boolean;
   taggedPeople?: Array<{
     userId: string;
     handle: string;

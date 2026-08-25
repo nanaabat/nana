@@ -1,7 +1,5 @@
 "use client";
 
-import { Suspense } from "react";
-import { ExploreFeedScope } from "@/components/explore/ExploreFeedScope";
 import { Ii1CollabInvitesPanel } from "@/components/feed/Ii1CollabInvitesPanel";
 import { PortfolioFeed } from "@/components/feed/PortfolioFeed";
 import type { ExploreFeedItem } from "@/lib/portfolio/explore-feed";
@@ -28,9 +26,6 @@ export function ExploreTimeMachineFeed({
 }: Props) {
   return (
     <section className="esi-explore-feed" aria-label="II.I feed">
-      <Suspense fallback={null}>
-        <ExploreFeedScope signedIn={viewerSignedIn} />
-      </Suspense>
       {viewerSignedIn ? <Ii1CollabInvitesPanel /> : null}
       <PortfolioFeed
         moments={items}

@@ -50,6 +50,7 @@ import {
   canShowIi1Fork,
   goIi1ForkSignIn,
   II1_FORK_LABEL,
+  ii1ForkDraftHref,
   requestIi1MediaFork,
 } from "@/lib/ii1/fork-client";
 import { ii1WelcomeHref, requireIi1Account } from "@/lib/ii1/welcome-href";
@@ -1369,8 +1370,7 @@ export function Ii1PostCard({
           setForkError(null);
           void requestIi1MediaFork(commentTargetId)
             .then(({ id }) => {
-              setForkCount((c) => c + 1);
-              router.push(`/m/${encodeURIComponent(id)}`);
+              router.push(ii1ForkDraftHref(id));
             })
             .catch((err: unknown) => {
               setForkError(err instanceof Error ? err.message : "Could not Fork");
@@ -1413,6 +1413,21 @@ export function Ii1PostCard({
 
       {post.processContinued ? (
         <p className="ii1-post__repost-label ii1-post__continued-label">Continued the process</p>
+      ) : null}
+
+      {post.forkParentMomentId || post.forkParentHandle ? (
+        <p className="ii1-post__repost-label ii1-post__fork-label">
+          Forked post
+          {post.forkParentHandle ? (
+            <>
+              {" "}
+              from{" "}
+              <Link href={`/u/${encodeURIComponent(post.forkParentHandle)}`}>
+                @{post.forkParentHandle}
+              </Link>
+            </>
+          ) : null}
+        </p>
       ) : null}
 
       {post.caption ? (

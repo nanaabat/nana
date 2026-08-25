@@ -713,6 +713,8 @@ function mapMomentRow(raw: Record<string, unknown>): ProfileMoment {
     aspect: raw.aspect != null ? String(raw.aspect) : undefined,
     archivedAt: raw.archived_at != null ? String(raw.archived_at) : null,
     pinnedAt: raw.pinned_at != null ? String(raw.pinned_at) : null,
+    forkParentMomentId:
+      raw.fork_parent_moment_id != null ? String(raw.fork_parent_moment_id) : null,
   };
 }
 
@@ -849,6 +851,7 @@ export async function createProfileMoment(input: {
   collage?: import("@/lib/morpho/post-formats").Ii1Collage;
   aspect?: string;
   cadSheetKey?: string;
+  forkParentMomentId?: string;
 }): Promise<ProfileMoment> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
@@ -931,7 +934,24 @@ export async function createProfileMoment(input: {
     }
   }
 
-  return mapMomentRow(data as Record<string, unknown>);
+  if (input.forkParentMomentId && data?.id) {
+    const { error: forkErr } = await admin
+      .from("esi_profile_moments")
+      .update({ fork_parent_moment_id: input.forkParentMomentId })
+      .eq("id", String(data.id));
+    if (
+      forkErr &&
+      !/fork_parent_moment_id|schema cache|PGRST204|Could not find/i.test(forkErr.message)
+    ) {
+      console.error("[createProfileMoment] fork_parent_moment_id update failed", forkErr.message);
+    }
+  }
+
+  const mapped = mapMomentRow(data as Record<string, unknown>);
+  if (input.forkParentMomentId) {
+    mapped.forkParentMomentId = input.forkParentMomentId;
+  }
+  return mapped;
 }
 
 export async function deleteProfileMoment(userId: string, momentId: string): Promise<void> {
@@ -956,6 +976,8 @@ export async function updateProfileMoment(
     media_kind?: ProfileMoment["mediaKind"];
     process_updated_at?: string;
     feed_layout?: "single" | "triptych";
+    caption?: string;
+    visibility?: ProfileMoment["visibility"];
     /** Soft-hide. Pass true to archive; false to restore. */
     archived?: boolean;
     /** Profile post pin. Pass true to pin; false to unpin. */
@@ -974,6 +996,17 @@ export async function updateProfileMoment(
   if (patch.process_updated_at !== undefined) updates.process_updated_at = patch.process_updated_at;
   if (patch.feed_layout === "single" || patch.feed_layout === "triptych") {
     updates.feed_layout = patch.feed_layout;
+  }
+  if (patch.caption !== undefined) {
+    updates.caption = patch.caption.trim().slice(0, 500);
+  }
+  if (
+    patch.visibility === "public" ||
+    patch.visibility === "private" ||
+    patch.visibility === "followers" ||
+    patch.visibility === "friends"
+  ) {
+    updates.visibility = patch.visibility;
   }
   if (patch.archived === true) updates.archived_at = new Date().toISOString();
   if (patch.archived === false) updates.archived_at = null;

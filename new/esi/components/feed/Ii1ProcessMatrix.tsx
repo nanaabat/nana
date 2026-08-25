@@ -218,11 +218,19 @@ export function Ii1ProcessMatrix({
 
       {showXBar ? (
         <div className="ii1-process__xbar">
-          <p className="ii1-process__meta" aria-live="polite">
-            <span>
-              {stepIndex + 1}
-              <span className="ii1-process__meta-sep">/</span>
-              {stamps.length}
+          <p
+            className="ii1-process__meta"
+            aria-live="polite"
+            aria-label={`Step ${stepIndex + 1} of ${Math.max(stamps.length, stepIndex + 1)}`}
+          >
+            <span className="ii1-process__meta-count">
+              <span className="ii1-process__meta-current">{stepIndex + 1}</span>
+              <span className="ii1-process__meta-sep" aria-hidden>
+                /
+              </span>
+              <span className="ii1-process__meta-total">
+                {Math.max(stamps.length, stepIndex + 1)}
+              </span>
             </span>
           </p>
 
