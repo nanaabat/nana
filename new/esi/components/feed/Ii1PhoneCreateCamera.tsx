@@ -1,8 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import { canvasToJpegFile } from "@/lib/media/camera-still";
-import { II1_IMAGE_MAX_BYTES, II1_PROCESS_MEDIA_ACCEPT, II1_VIDEO_MAX_BYTES } from "@/lib/media/ii1-process-media";
+import {
+  II1_IMAGE_MAX_BYTES,
+  II1_PROCESS_MEDIA_ACCEPT,
+  II1_VIDEO_MAX_BYTES,
+} from "@/lib/media/ii1-process-media";
 import { II1_ASPECT_OPTIONS, II1_ASPECT_RATIO, type Ii1Aspect } from "@/lib/morpho/post-formats";
 
 export type Ii1PhoneCreateCameraProps = {
@@ -16,9 +26,11 @@ export type Ii1PhoneCreateCameraProps = {
 
 const MAX_VIDEO_MS = 60_000;
 const MAX_VIDEO_SEC = MAX_VIDEO_MS / 1000;
-const PHONE_ASPECTS = II1_ASPECT_OPTIONS.filter((o) =>
-  o.id === "story" || o.id === "portrait" || o.id === "1:1" || o.id === "landscape",
+const PHONE_ASPECTS = II1_ASPECT_OPTIONS.filter(
+  (o) => o.id === "story" || o.id === "portrait" || o.id === "1:1" || o.id === "landscape",
 );
+
+type LibraryItem = { id: string; file: File; url: string };
 
 function pickRecorderMime(): string | undefined {
   if (typeof MediaRecorder === "undefined") return undefined;
@@ -29,6 +41,12 @@ function pickRecorderMime(): string | undefined {
     "video/mp4",
   ];
   return candidates.find((t) => MediaRecorder.isTypeSupported(t));
+}
+
+function toFileList(files: File[]): FileList {
+  const dt = new DataTransfer();
+  for (const file of files) dt.items.add(file);
+  return dt.files;
 }
 
 function AspectGlyph({ id }: { id: Ii1Aspect }) {
@@ -75,6 +93,7 @@ export function Ii1PhoneCreateCamera({
   const timerRef = useRef<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const sheetStartY = useRef<number | null>(null);
+  const libraryItemsRef = useRef<LibraryItem[]>([]);
 
   const [facing, setFacing] = useState<"user" | "environment">("environment");
   const [mode, setMode] = useState<"photo" | "video">("photo");
@@ -84,6 +103,20 @@ export function Ii1PhoneCreateCamera({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [torchSupported, setTorchSupported] = useState(false);
+  const [torchOn, setTorchOn] = useState(false);
+  const [libraryItems, setLibraryItems] = useState<LibraryItem[]>([]);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    libraryItemsRef.current = libraryItems;
+  }, [libraryItems]);
+
+  useEffect(() => {
+    return () => {
+      for (const item of libraryItemsRef.current) URL.revokeObjectURL(item.url);
+    };
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -94,6 +127,8 @@ export function Ii1PhoneCreateCamera({
       setReady(false);
       setRecording(false);
       setElapsedMs(0);
+      setTorchOn(false);
+      setTorchSupported(false);
       stopStream();
       try {
         if (!navigator.mediaDevices?.getUserMedia) {
@@ -112,6 +147,9 @@ export function Ii1PhoneCreateCamera({
           return;
         }
         streamRef.current = stream;
+        const track = stream.getVideoTracks()[0];
+        const caps = track?.getCapabilities?.() as MediaTrackCapabilities & { torch?: boolean } | undefined;
+        setTorchSupported(Boolean(caps && "torch" in caps && caps.torch));
         const el = videoRef.current;
         if (el) {
           el.srcObject = stream;
@@ -158,6 +196,22 @@ export function Ii1PhoneCreateCamera({
       }
     }
     recorderRef.current = null;
+  }
+
+  async function toggleTorch() {
+    const track = streamRef.current?.getVideoTracks()[0];
+    if (!track || !torchSupported) return;
+    const next = !torchOn;
+    try {
+      // Torch is a non-standard ImageCapture constraint supported on many mobile browsers.
+      await track.applyConstraints({
+        advanced: [{ torch: next } as unknown as MediaTrackConstraintSet],
+      });
+      setTorchOn(next);
+    } catch {
+      setTorchSupported(false);
+      setTorchOn(false);
+    }
   }
 
   async function takePhoto() {
@@ -254,6 +308,21 @@ export function Ii1PhoneCreateCamera({
     }
   }
 
+  function clearLibraryPreviews() {
+    for (const item of libraryItemsRef.current) URL.revokeObjectURL(item.url);
+    setLibraryItems([]);
+    setSelectedIds([]);
+  }
+
+  function closeLibrary() {
+    setLibraryOpen(false);
+  }
+
+  function exitCreate() {
+    clearLibraryPreviews();
+    onClose();
+  }
+
   function onSheetPointerDown(e: ReactPointerEvent) {
     sheetStartY.current = e.clientY;
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
@@ -265,8 +334,43 @@ export function Ii1PhoneCreateCamera({
     if (start == null) return;
     const dy = e.clientY - start;
     if (dy < -48) setLibraryOpen(true);
-    if (dy > 56 && libraryOpen) setLibraryOpen(false);
+    if (dy > 56 && libraryOpen) closeLibrary();
   }
+
+  function ingestLibraryFiles(list: FileList | null) {
+    if (!list || list.length === 0) return;
+    const next: LibraryItem[] = [];
+    const ids: string[] = [];
+    for (let i = 0; i < list.length; i++) {
+      const file = list.item(i);
+      if (!file) continue;
+      const id = `${file.name}-${file.size}-${file.lastModified}-${i}-${Date.now()}`;
+      next.push({ id, file, url: URL.createObjectURL(file) });
+      ids.push(id);
+    }
+    if (next.length === 0) return;
+    setLibraryItems((prev) => {
+      for (const item of prev) URL.revokeObjectURL(item.url);
+      return next;
+    });
+    setSelectedIds(ids);
+    setLibraryOpen(true);
+  }
+
+  function toggleSelected(id: string) {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
+
+  function confirmLibrary() {
+    const chosen = libraryItems.filter((item) => selectedIds.includes(item.id)).map((item) => item.file);
+    if (chosen.length === 0) return;
+    onPickLibrary(toFileList(chosen));
+    clearLibraryPreviews();
+    setLibraryOpen(false);
+  }
+
+  const galleryThumbUrl = useMemo(() => libraryItems[0]?.url ?? null, [libraryItems]);
+  const selectedCount = selectedIds.length;
 
   if (!open) return null;
 
@@ -288,38 +392,44 @@ export function Ii1PhoneCreateCamera({
           muted
           autoPlay
         />
+        <div className="ii1-phone-cam__vignette" aria-hidden />
         <div className="ii1-phone-cam__frame" style={{ aspectRatio: stageRatio }} aria-hidden />
       </div>
 
       <header className="ii1-phone-cam__top">
-        <button type="button" className="ii1-phone-cam__icon-btn" aria-label="Close" onClick={onClose} disabled={busy}>
+        <button
+          type="button"
+          className="ii1-phone-cam__icon-btn"
+          aria-label="Cancel"
+          onClick={exitCreate}
+          disabled={busy}
+        >
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
             <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
           </svg>
         </button>
-        <div className="ii1-phone-cam__mode" role="tablist" aria-label="Capture mode">
+
+        {torchSupported ? (
           <button
             type="button"
-            role="tab"
-            className={`ii1-phone-cam__mode-btn${mode === "photo" ? " is-active" : ""}`}
-            aria-selected={mode === "photo"}
-            onClick={() => setMode("photo")}
-            disabled={recording || busy}
+            className={`ii1-phone-cam__icon-btn${torchOn ? " is-on" : ""}`}
+            aria-label={torchOn ? "Flash off" : "Flash on"}
+            aria-pressed={torchOn}
+            onClick={() => void toggleTorch()}
+            disabled={!ready || busy || recording || facing === "user"}
           >
-            Photo
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
+              <path
+                d="M8 2h8l-2 7h3L9 22l1.5-8H8L8 2z"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinejoin="round"
+              />
+            </svg>
           </button>
-          <button
-            type="button"
-            role="tab"
-            className={`ii1-phone-cam__mode-btn${mode === "video" ? " is-active" : ""}`}
-            aria-selected={mode === "video"}
-            onClick={() => setMode("video")}
-            disabled={recording || busy}
-          >
-            Video
-          </button>
-        </div>
-        <span className="ii1-phone-cam__top-spacer" aria-hidden />
+        ) : (
+          <span className="ii1-phone-cam__top-spacer" aria-hidden />
+        )}
       </header>
 
       <aside className="ii1-phone-cam__rail" aria-label="Frame ratio">
@@ -354,10 +464,20 @@ export function Ii1PhoneCreateCamera({
           onClick={() => setLibraryOpen(true)}
           disabled={busy || recording}
         >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
-            <rect x="4" y="5" width="16" height="14" stroke="currentColor" strokeWidth="2" />
-            <path d="m7 15 3.2-3.5 2.4 2.4L16 10l3 5" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-          </svg>
+          {galleryThumbUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={galleryThumbUrl} alt="" />
+          ) : (
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
+              <rect x="4" y="5" width="16" height="14" stroke="currentColor" strokeWidth="2" />
+              <path
+                d="m7 15 3.2-3.5 2.4 2.4L16 10l3 5"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinejoin="round"
+              />
+            </svg>
+          )}
         </button>
 
         {mode === "photo" ? (
@@ -399,8 +519,37 @@ export function Ii1PhoneCreateCamera({
               strokeWidth="2"
               strokeLinecap="round"
             />
-            <path d="m15.5 4 2 1.5-2 1.5M8.5 20l-2-1.5 2-1.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <path
+              d="m15.5 4 2 1.5-2 1.5M8.5 20l-2-1.5 2-1.5"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           </svg>
+        </button>
+      </div>
+
+      <div className="ii1-phone-cam__modes" role="tablist" aria-label="Capture mode">
+        <button
+          type="button"
+          role="tab"
+          className={`ii1-phone-cam__mode-btn${mode === "photo" ? " is-active" : ""}`}
+          aria-selected={mode === "photo"}
+          onClick={() => setMode("photo")}
+          disabled={recording || busy}
+        >
+          Post
+        </button>
+        <button
+          type="button"
+          role="tab"
+          className={`ii1-phone-cam__mode-btn${mode === "video" ? " is-active" : ""}`}
+          aria-selected={mode === "video"}
+          onClick={() => setMode("video")}
+          disabled={recording || busy}
+        >
+          Video
         </button>
       </div>
 
@@ -412,24 +561,94 @@ export function Ii1PhoneCreateCamera({
           sheetStartY.current = null;
         }}
       >
-        <button
-          type="button"
-          className="ii1-phone-cam__sheet-handle"
-          aria-label={libraryOpen ? "Close library" : "Open library"}
-          onClick={() => setLibraryOpen((v) => !v)}
-        >
-          <span />
-        </button>
-        <div className="ii1-phone-cam__sheet-body">
+        <div className="ii1-phone-cam__sheet-grab">
           <button
             type="button"
-            className="ii1-phone-cam__sheet-pick"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={busy || recording}
+            className="ii1-phone-cam__sheet-handle"
+            aria-label={libraryOpen ? "Close library" : "Open library"}
+            onClick={() => (libraryOpen ? closeLibrary() : setLibraryOpen(true))}
           >
-            Library
+            <span />
           </button>
-          <p className="ii1-phone-cam__sheet-hint">Pull up for library. Camera clips max {MAX_VIDEO_SEC}s.</p>
+        </div>
+
+        <div className="ii1-phone-cam__sheet-head">
+          <button
+            type="button"
+            className="ii1-phone-cam__sheet-x"
+            aria-label="Close library"
+            onClick={closeLibrary}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
+              <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+            </svg>
+          </button>
+          <p className="ii1-phone-cam__sheet-title">Recents</p>
+          <button
+            type="button"
+            className="ii1-phone-cam__sheet-add"
+            disabled={selectedCount === 0 || busy}
+            onClick={confirmLibrary}
+          >
+            {selectedCount > 0 ? `Add (${selectedCount})` : "Add"}
+          </button>
+        </div>
+
+        <div className="ii1-phone-cam__sheet-body">
+          <div className="ii1-phone-cam__grid" role="list">
+            <button
+              type="button"
+              className="ii1-phone-cam__grid-cell ii1-phone-cam__grid-cell--camera"
+              aria-label="Return to camera"
+              onClick={closeLibrary}
+            >
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden>
+                <rect x="3" y="6" width="18" height="13" stroke="currentColor" strokeWidth="1.8" />
+                <circle cx="12" cy="12.5" r="3.2" stroke="currentColor" strokeWidth="1.8" />
+                <path d="M8 6l1.2-2h5.6L16 6" stroke="currentColor" strokeWidth="1.8" />
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              className="ii1-phone-cam__grid-cell ii1-phone-cam__grid-cell--browse"
+              aria-label="Choose from library"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={busy || recording}
+            >
+              <span>+</span>
+              <small>Library</small>
+            </button>
+
+            {libraryItems.map((item) => {
+              const selected = selectedIds.includes(item.id);
+              const isVideo = item.file.type.startsWith("video/");
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="listitem"
+                  className={`ii1-phone-cam__grid-cell${selected ? " is-selected" : ""}`}
+                  aria-pressed={selected}
+                  aria-label={selected ? "Deselect media" : "Select media"}
+                  onClick={() => toggleSelected(item.id)}
+                >
+                  {isVideo ? (
+                    <video src={item.url} muted playsInline preload="metadata" />
+                  ) : (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={item.url} alt="" />
+                  )}
+                  <span className="ii1-phone-cam__grid-check" aria-hidden>
+                    {selected ? "✓" : ""}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="ii1-phone-cam__sheet-hint">
+            Multi-select from your library. Camera clips max {MAX_VIDEO_SEC}s.
+          </p>
         </div>
       </div>
 
@@ -442,9 +661,8 @@ export function Ii1PhoneCreateCamera({
         tabIndex={-1}
         aria-hidden="true"
         onChange={(e) => {
-          onPickLibrary(e.target.files);
+          ingestLibraryFiles(e.target.files);
           e.target.value = "";
-          setLibraryOpen(false);
         }}
       />
     </div>
