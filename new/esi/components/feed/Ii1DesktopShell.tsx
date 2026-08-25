@@ -1,16 +1,18 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { EsiLogoMark } from "@/components/brand/EsiLogo";
 import { Ii1AnimatedMark } from "@/components/brand/Ii1AnimatedMark";
+import { ExploreFeedScopeChevron } from "@/components/explore/ExploreFeedScopeChevron";
 import { createSupabaseBrowserClient } from "@/lib/db/client";
 import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
 import { authEntryPathFromCookie } from "@/lib/auth/auth-entry-client";
 import { onHardNavClick } from "@/lib/nav/hard-navigate";
 import { II1_BRAND } from "@/lib/morpho/post-formats";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
+import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 
 export type Ii1NavId =
   | "home"
@@ -260,7 +262,7 @@ export function Ii1DesktopShell({
         const data = (await res.json().catch(() => ({}))) as {
           public?: { avatarUrl?: string | null };
         };
-        const url = data.public?.avatarUrl?.trim() || null;
+        const url = sanitizeAvatarUrl(data.public?.avatarUrl ?? null);
         if (!cancelled) setViewerAvatarUrl(url);
       } catch {
         if (!cancelled) {
@@ -415,6 +417,9 @@ export function Ii1DesktopShell({
           </Link>
         )}
         <div className="ii1-phone-top__actions" ref={phoneMenuRef}>
+          <Suspense fallback={null}>
+            <ExploreFeedScopeChevron signedIn={Boolean(signedIn)} />
+          </Suspense>
           {phonePreview && onPhoneTabSelect ? (
             <button
               type="button"

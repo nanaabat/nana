@@ -5,13 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { requireIi1Account } from "@/lib/ii1/welcome-href";
 import { FollowHandleButton } from "@/components/feed/FollowHandleButton";
-import { Ii1PostCard } from "@/components/feed/Ii1PostCard";
 import { Ii1PostGrid } from "@/components/feed/Ii1PostGrid";
 import { Ii1PostSheet } from "@/components/feed/Ii1PostSheet";
 import { Ii1ProfileMessages } from "@/components/feed/Ii1ProfileMessages";
 import { Ii1SocialGraph } from "@/components/feed/Ii1SocialGraph";
 import { ProfileAvatarCrop } from "@/components/ui/ImageFrameEditor";
 import { Ii1AnimatedMark } from "@/components/brand/Ii1AnimatedMark";
+import { uploadIi1ProcessMedia } from "@/lib/media/ii1-s3-upload-client";
+import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import { II1_DEMO_POSTS } from "@/lib/morpho/moment-to-ii1";
 import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
 import { II1_CHRONICLE_YEARS } from "@/lib/morpho/ii1-profile-chronicle";
@@ -38,7 +39,7 @@ import { isIi1MediaForkPost } from "@/lib/ii1/fork-copy";
 import type { SocialCounts, SocialStanceType } from "@/lib/social/relationship-types";
 import type { PrivateProfile, ProfileMoment, PublicProfile, PublicPulseSummary } from "@/types/profile";
 
-type Tab = "feed" | "forks" | "process" | "tagged" | "saved" | "messages";
+type Tab = "feed" | "forks" | "process" | "tagged" | "saved" | "messages" | "pulse";
 
 const MONTHS = ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun"];
 
@@ -380,8 +381,9 @@ export function Ii1ProfileView({
       forkPosts.find((p) => p.id === expandedPostId) ??
       processPosts.find((p) => p.id === expandedPostId) ??
       taggedPosts.find((p) => p.id === expandedPostId) ??
+      savedPosts.find((p) => p.id === expandedPostId) ??
       null,
-    [ownPosts, forkPosts, processPosts, taggedPosts, expandedPostId],
+    [ownPosts, forkPosts, processPosts, taggedPosts, savedPosts, expandedPostId],
   );
 
   const chronicle = useMemo(() => {
@@ -441,7 +443,17 @@ export function Ii1ProfileView({
     setSaving(true);
     setEditError(null);
     try {
-      await patchProfileFields({ avatarUrl: dataUrl, avatarObjectPosition: "50% 50%" });
+      const res = await fetch(dataUrl);
+      const blob = await res.blob();
+      const file = new File([blob], `avatar-${Date.now()}.jpg`, {
+        type: blob.type || "image/jpeg",
+      });
+      const uploaded = await uploadIi1ProcessMedia(file);
+      if (uploaded.mode !== "ref") {
+        throw new Error("Could not upload photo. Try again in a moment.");
+      }
+      const avatarUrl = sanitizeAvatarUrl(uploaded.mediaRef) || uploaded.mediaRef;
+      await patchProfileFields({ avatarUrl, avatarObjectPosition: "50% 50%" });
       setStatusMsg("Photo saved");
       router.refresh();
     } catch (e) {
@@ -854,6 +866,7 @@ export function Ii1ProfileView({
     ["tagged", "Tagged"],
   ];
   if (showProcessTab) tabItems.push(["process", "Process"]);
+  if (pulse || isOwner || demo) tabItems.push(["pulse", "Pulse"]);
   if (showOwnerPrivateTabs) {
     tabItems.push(["saved", "Saved"], ["messages", "Messages"]);
   }
@@ -881,7 +894,7 @@ export function Ii1ProfileView({
   const stream = (
     <div
       className={
-        tab === "feed" || tab === "tagged" || tab === "forks"
+        tab === "feed" || tab === "tagged" || tab === "forks" || tab === "process" || tab === "saved"
           ? "ii1-profile__grid-wrap"
           : isSide
             ? "ii1-profile__ig"
@@ -926,45 +939,43 @@ export function Ii1ProfileView({
       ) : null}
 
       {tab === "process" && showProcessTab ? (
-        processPosts.length > 0 ? (
-          <div className={isSide ? "ii1-profile__ig" : "ii1-profile__stream"} role="list">
-            {processPosts.map((post) => (
-              <div key={post.id}>
-                <Ii1PostCard
-                  post={post}
-                  feedContext="profile"
-                  profileHandle={profile.handle}
-                  {...engagementProps(post.id)}
-                />
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="ii1-profile__empty">
-            Process boards appear here. Publish a post with multiple process stamps, or a
-            behind-the-scenes moment.
-          </p>
-        )
+        <Ii1PostGrid
+          posts={processPosts}
+          onOpen={openPostFromGrid}
+          empty={
+            <p className="ii1-profile__empty">
+              Process boards appear here. Publish a post with multiple process stamps, or a
+              behind-the-scenes moment.
+            </p>
+          }
+        />
       ) : null}
 
       {tab === "saved" && showOwnerPrivateTabs ? (
-        savedPosts.length > 0 ? (
-          <div className={isSide ? "ii1-profile__ig" : "ii1-profile__stream"} role="list">
-            {savedPosts.map((post) => (
-              <div key={post.id}>
-                <Ii1PostCard
-                  post={post}
-                  feedContext="profile"
-                  profileHandle={profile.handle}
-                  {...engagementProps(post.id)}
-                  saved
-                />
-              </div>
-            ))}
+        <Ii1PostGrid
+          posts={savedPosts}
+          onOpen={openPostFromGrid}
+          empty={
+            <p className="ii1-profile__empty">Saved posts appear here. Tap the bookmark on any post.</p>
+          }
+        />
+      ) : null}
+
+      {tab === "pulse" ? (
+        <div className="ii1-profile__pulse-tab" aria-label="Pulse">
+          <div className="ii1-heat-wrap">
+            <div className="ii1-heat__settings-row">
+              {yearNav("row")}
+              {isOwner ? pulseToggle : null}
+            </div>
+            <Heatmap
+              contributions={chronicle.contributions}
+              year={chronicle.year}
+              heatmap={chronicle.heatmap}
+            />
           </div>
-        ) : (
-          <p className="ii1-profile__empty">Saved posts appear here. Tap the bookmark on any post.</p>
-        )
+          {activityBlock}
+        </div>
       ) : null}
 
       {tab === "messages" && showOwnerPrivateTabs ? (

@@ -90,7 +90,16 @@ export async function PATCH(request: Request) {
     }
     if (typeof body.bio === "string") patch.bio = body.bio;
     if (typeof body.tagline === "string") patch.tagline = body.tagline;
-    if (typeof body.avatarUrl === "string") patch.avatar_url = body.avatarUrl;
+    if (typeof body.avatarUrl === "string") {
+      const { isDataAvatarUrl } = await import("@/lib/profile/avatar-url");
+      if (isDataAvatarUrl(body.avatarUrl)) {
+        return jsonError(request, 400, {
+          code: "avatar_data_url",
+          message: "Avatar must be an uploaded image URL, not an embedded data URL.",
+        });
+      }
+      patch.avatar_url = body.avatarUrl;
+    }
     if (body.avatarUrl === null) patch.avatar_url = null;
     if (typeof body.avatarObjectPosition === "string") patch.avatar_object_position = body.avatarObjectPosition;
     if (typeof body.pulseNote === "string") patch.pulse_note = body.pulseNote;
@@ -126,13 +135,14 @@ export async function PATCH(request: Request) {
     const handle = isPlaceholderProfileHandle(row.handle) ? row.handle : row.handle;
     const hasBeta = await isBetaEngineerUser(user.id, user.email);
 
+    const { sanitizeAvatarUrl } = await import("@/lib/profile/avatar-url");
     return jsonOk(request, {
       public: {
         handle: row.handle,
         displayName: row.display_name,
         bio: row.bio,
         tagline: row.tagline,
-        avatarUrl: row.avatar_url ?? undefined,
+        avatarUrl: sanitizeAvatarUrl(row.avatar_url) ?? undefined,
         avatarObjectPosition: row.avatar_object_position,
         pulseNote: row.pulse_note || undefined,
       },

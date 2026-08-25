@@ -13,6 +13,7 @@ import {
 } from "@/lib/db/profiles";
 import { emptySocialCounts, getSocialCountsForUser } from "@/lib/db/social-edges";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
+import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 
 export const dynamic = "force-dynamic";
 
@@ -59,7 +60,7 @@ export default async function ExploreProfilePage() {
 
   const [momentsRaw, taggedRaw, publicProjects, pulse, initialSavedIds, initialLikedIds, socialCounts] =
     await Promise.all([
-      listPublicMomentsForUser(row.user_id),
+      listPublicMomentsForUser(row.user_id, { limit: 48 }),
       listTaggedMomentsForUser(row.user_id),
       listProfileProjectsForViewer(row.user_id, { viewerIsOwner: true }),
       getPublicPulseSummary(row.user_id).catch(() => null),
@@ -79,7 +80,7 @@ export default async function ExploreProfilePage() {
           displayName: row.display_name,
           bio: row.bio,
           tagline: row.tagline,
-          avatarUrl: row.avatar_url ?? undefined,
+          avatarUrl: sanitizeAvatarUrl(row.avatar_url) ?? undefined,
           pulseNote: row.pulse_note || undefined,
           avatarObjectPosition: row.avatar_object_position || "50% 50%",
         }}

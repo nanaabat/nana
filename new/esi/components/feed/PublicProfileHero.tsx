@@ -93,11 +93,31 @@ export function PublicProfileHero({ profile, isOwner = false, onProfileChange }:
     setCropExistingUrl(display.avatarUrl);
   }
 
-  function saveAvatarDataUrl(dataUrl: string) {
+  async function saveAvatarDataUrl(dataUrl: string) {
     setCropFile(null);
     setCropExistingUrl(null);
-    setDraft((prev) => ({ ...prev, avatarUrl: dataUrl, avatarObjectPosition: "50% 50%" }));
-    void patchProfile({ avatarUrl: dataUrl, avatarObjectPosition: "50% 50%" });
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await fetch(dataUrl);
+      const blob = await res.blob();
+      const file = new File([blob], `avatar-${Date.now()}.jpg`, {
+        type: blob.type || "image/jpeg",
+      });
+      const { uploadIi1ProcessMedia } = await import("@/lib/media/ii1-s3-upload-client");
+      const { sanitizeAvatarUrl } = await import("@/lib/profile/avatar-url");
+      const uploaded = await uploadIi1ProcessMedia(file);
+      if (uploaded.mode !== "ref") {
+        throw new Error("Could not upload photo. Try again in a moment.");
+      }
+      const avatarUrl = sanitizeAvatarUrl(uploaded.mediaRef) || uploaded.mediaRef;
+      setDraft((prev) => ({ ...prev, avatarUrl, avatarObjectPosition: "50% 50%" }));
+      await patchProfile({ avatarUrl, avatarObjectPosition: "50% 50%" });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save photo");
+    } finally {
+      setSaving(false);
+    }
   }
 
   const showCrop = Boolean(cropFile || cropExistingUrl);
@@ -112,7 +132,7 @@ export function PublicProfileHero({ profile, isOwner = false, onProfileChange }:
             setCropFile(null);
             setCropExistingUrl(null);
           }}
-          onConfirm={saveAvatarDataUrl}
+          onConfirm={(dataUrl) => void saveAvatarDataUrl(dataUrl)}
         />
       ) : null}
       <section className="esi-public-profile__hero">
