@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Ii1PostCard } from "@/components/feed/Ii1PostCard";
-import { Ii1ProcessViewer } from "@/components/feed/Ii1ProcessViewer";
+import { Ii1PostSheet } from "@/components/feed/Ii1PostSheet";
 import type { Ii1Post } from "@/lib/morpho/post-formats";
 
 type Props = {
@@ -33,7 +33,7 @@ export function Ii1ChronicleReels({
   const [likedIds, setLikedIds] = useState(() => new Set(initialLikedIds));
   const [savedIds, setSavedIds] = useState(() => new Set(initialSavedIds));
   const [repostedIds, setRepostedIds] = useState(() => new Set(initialRepostedIds));
-  const [immersivePost, setImmersivePost] = useState<Ii1Post | null>(null);
+  const [expandedPost, setExpandedPost] = useState<Ii1Post | null>(null);
 
   useEffect(() => {
     setLikedIds(new Set(initialLikedIds));
@@ -100,17 +100,19 @@ export function Ii1ChronicleReels({
               viewerHandle={viewerHandle}
               viewerSignedIn={viewerSignedIn}
               {...engagementFor(post.id)}
-              onOpenImmersive={() => setImmersivePost(post)}
+              onOpenImmersive={() => setExpandedPost(post)}
             />
           </div>
         ))}
       </div>
 
-      <Ii1ProcessViewer
-        open={Boolean(immersivePost)}
-        seedPost={immersivePost}
-        onClose={() => setImmersivePost(null)}
+      <Ii1PostSheet
+        open={Boolean(expandedPost)}
+        post={expandedPost}
+        onClose={() => setExpandedPost(null)}
         viewerSignedIn={viewerSignedIn}
+        viewerHandle={viewerHandle}
+        feedContext="explore"
         engagementProps={(postId) => engagementFor(postId)}
       />
     </section>

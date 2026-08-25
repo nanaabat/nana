@@ -35,11 +35,11 @@ import {
   resolveViewerAuthorRelation,
 } from "@/lib/social/relationship-feed";
 import { parseIi1PostHash, syncIi1PostHash } from "@/lib/social/ii1-post-hash";
-import { isIi1MediaForkPost } from "@/lib/ii1/fork-copy";
+import { isIi1ForkDraftMoment, isIi1MediaForkMoment } from "@/lib/ii1/fork-copy";
 import type { SocialCounts, SocialStanceType } from "@/lib/social/relationship-types";
 import type { PrivateProfile, ProfileMoment, PublicProfile, PublicPulseSummary } from "@/types/profile";
 
-type Tab = "feed" | "forks" | "process" | "tagged" | "saved" | "pulse" | "pinned";
+type Tab = "feed" | "forks" | "drafts" | "process" | "tagged" | "saved" | "pulse" | "pinned";
 
 function ProfileTabIcon({ id }: { id: Tab }) {
   const cn = "ii1-profile__tab--icon";
@@ -78,6 +78,18 @@ function ProfileTabIcon({ id }: { id: Tab }) {
         <svg className={cn} width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
           <path d="M6 4v6a3 3 0 0 0 3 3h6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
           <path d="M18 20v-6a3 3 0 0 0-3-3H9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+      );
+    case "drafts":
+      return (
+        <svg className={cn} width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+          <path
+            d="M7 4h10l3 3v13H7V4Z"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+          />
+          <path d="M17 4v3h3M9 12h6M9 16h4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
         </svg>
       );
     case "tagged":
@@ -313,6 +325,23 @@ export function Ii1ProfileView({
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    const tabParam = new URLSearchParams(window.location.search).get("tab");
+    if (
+      tabParam === "drafts" ||
+      tabParam === "forks" ||
+      tabParam === "feed" ||
+      tabParam === "process" ||
+      tabParam === "tagged" ||
+      tabParam === "saved" ||
+      tabParam === "pulse" ||
+      tabParam === "pinned"
+    ) {
+      setTab(tabParam);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
 
     function applyHash() {
       const parsed = parseIi1PostHash(window.location.hash);
@@ -340,16 +369,26 @@ export function Ii1ProfileView({
     syncIi1PostHash(id);
   }
 
+  function openDraftFromGrid(id: string) {
+    router.push(`/explore/create?draft=${encodeURIComponent(id)}`);
+  }
+
   function closeExpandedPost() {
     setExpandedPostId(null);
     setOpenCommentsPostId(null);
     syncIi1PostHash(null);
   }
 
-  const feedMoments = useMemo(
-    () => buildPublicPortfolioFeed(moments, profileProjects),
-    [moments, profileProjects],
-  );
+  const feedMoments = useMemo(() => {
+    const publicFeed = buildPublicPortfolioFeed(moments, profileProjects);
+    if (!isOwner) return publicFeed;
+    const draftForks = moments.filter((m) => isIi1ForkDraftMoment(m) && !m.archivedAt);
+    const byId = new Map(publicFeed.map((m) => [m.id, m]));
+    for (const row of draftForks) {
+      if (!byId.has(row.id)) byId.set(row.id, row);
+    }
+    return [...byId.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }, [moments, profileProjects, isOwner]);
 
   const viewerRelation = useMemo(
     () =>
@@ -395,12 +434,27 @@ export function Ii1ProfileView({
   }, [demo, feedMoments, profile, isOwner, viewerRelation]);
 
   const ownPosts = useMemo(
-    () => posts.filter((p) => !isIi1MediaForkPost(p.caption)),
+    () =>
+      posts.filter(
+        (p) =>
+          !isIi1MediaForkMoment({ caption: p.caption, forkParentMomentId: p.forkParentMomentId }) &&
+          !p.isForkDraft,
+      ),
     [posts],
   );
 
   const forkPosts = useMemo(
-    () => posts.filter((p) => isIi1MediaForkPost(p.caption)),
+    () =>
+      posts.filter(
+        (p) =>
+          isIi1MediaForkMoment({ caption: p.caption, forkParentMomentId: p.forkParentMomentId }) &&
+          !p.isForkDraft,
+      ),
+    [posts],
+  );
+
+  const draftForkPosts = useMemo(
+    () => posts.filter((p) => p.isForkDraft),
     [posts],
   );
 
@@ -446,6 +500,7 @@ export function Ii1ProfileView({
 
   useEffect(() => {
     if (tab === "saved" && !showOwnerPrivateTabs) setTab("feed");
+    if (tab === "drafts" && !showOwnerPrivateTabs) setTab("feed");
     if (tab === "process" && !showProcessTab) setTab("feed");
   }, [tab, showOwnerPrivateTabs, showProcessTab]);
 
@@ -957,7 +1012,7 @@ export function Ii1ProfileView({
   if (showPinnedTab) tabItems.push(["pinned", "Vault"]);
   if (showPinnedTab && (pulse || isOwner || demo)) tabItems.push(["pulse", "Pulse"]);
   tabItems.push(["forks", "Forks"], ["tagged", "Tagged"]);
-  if (showOwnerPrivateTabs) tabItems.push(["saved", "Saved"]);
+  if (showOwnerPrivateTabs) tabItems.push(["drafts", "Drafts"], ["saved", "Saved"]);
 
   const tabs = (
     <div className="ii1-profile__tabs-row">
@@ -1001,7 +1056,7 @@ export function Ii1ProfileView({
   );
 
   const gridBleed =
-    isTight && (tab === "feed" || tab === "pinned" || tab === "forks" || tab === "process" || tab === "tagged" || tab === "saved");
+    isTight && (tab === "feed" || tab === "pinned" || tab === "forks" || tab === "drafts" || tab === "process" || tab === "tagged" || tab === "saved");
   const gridWrapClass = `ii1-profile__grid-wrap${gridBleed ? " ii1-profile__grid-wrap--bleed" : ""}`;
 
   const stream = (
@@ -1010,6 +1065,7 @@ export function Ii1ProfileView({
         tab === "feed" ||
         tab === "tagged" ||
         tab === "forks" ||
+        tab === "drafts" ||
         tab === "process" ||
         tab === "saved" ||
         tab === "pinned"
@@ -1055,8 +1111,20 @@ export function Ii1ProfileView({
           empty={
             <p className="ii1-profile__empty">
               {isOwner
-                ? "Forks of other posts land here, not in Posts."
+                ? "Published forks of other posts show here, not in Posts."
                 : "No forks yet."}
+            </p>
+          }
+        />
+      ) : null}
+
+      {tab === "drafts" && showOwnerPrivateTabs ? (
+        <Ii1PostGrid
+          posts={draftForkPosts}
+          onOpen={openDraftFromGrid}
+          empty={
+            <p className="ii1-profile__empty">
+              Fork drafts stay here until you post. Tap Fork on a post to start one.
             </p>
           }
         />

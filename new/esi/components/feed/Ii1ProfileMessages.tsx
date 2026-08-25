@@ -8,8 +8,10 @@ import {
   showBrowserChatNotification,
   writeBrowserNotifyEnabled,
 } from "@/lib/chat/browser-notifications";
+import { Ii1DmPostPreview } from "@/components/feed/Ii1DmPostPreview";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
+import { dmThreadPreviewLabel, parseDmPostShare } from "@/lib/social/dm-post-link";
 
 type Thread = {
   id: string;
@@ -94,6 +96,35 @@ function peerInitials(name: string): string {
     .toUpperCase();
 }
 
+function MessageBubble({
+  message,
+  viewerId,
+}: {
+  message: Message;
+  viewerId: string | null;
+}) {
+  const share = useMemo(() => parseDmPostShare(message.body), [message.body]);
+  const mine = message.senderId === viewerId;
+
+  return (
+    <div className={`ii1-msgs__bubble${mine ? " is-mine" : ""}`}>
+      {share ? (
+        <Ii1DmPostPreview share={share} />
+      ) : (
+        <p className="ii1-msgs__bubble-text">{message.body}</p>
+      )}
+      <time dateTime={message.createdAt}>
+        {new Date(message.createdAt).toLocaleString(undefined, {
+          month: "short",
+          day: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+        })}
+      </time>
+    </div>
+  );
+}
+
 function ThreadAvatar({ thread }: { thread: Thread }) {
   const label = thread.peerDisplayName || thread.peerHandle;
   const src = sanitizeAvatarUrl(thread.peerAvatarUrl);
@@ -136,6 +167,8 @@ export function Ii1ProfileMessages({
   const viewerIdRef = useRef<string | null>(null);
   const threadsRef = useRef<Thread[]>([]);
   const readAtRef = useRef<Map<string, string>>(readMapFromStorage());
+  const logRef = useRef<HTMLDivElement | null>(null);
+  const logEndRef = useRef<HTMLDivElement | null>(null);
   const [, bumpRead] = useState(0);
   /** Avoid re-POSTing /api/messages when callback identities churn. */
   const peerBootstrappedRef = useRef<string | null>(null);
@@ -152,6 +185,15 @@ export function Ii1ProfileMessages({
   useEffect(() => {
     setBrowserNotifyOn(readBrowserNotifyEnabled());
   }, []);
+
+  const scrollLogToBottom = useCallback((behavior: ScrollBehavior = "auto") => {
+    logEndRef.current?.scrollIntoView({ block: "end", behavior });
+  }, []);
+
+  useEffect(() => {
+    if (!activeId || messages.length === 0) return;
+    scrollLogToBottom("auto");
+  }, [activeId, messages, scrollLogToBottom]);
 
   const activeThread = useMemo(
     () => threads.find((t) => t.id === activeId) ?? null,
@@ -391,6 +433,12 @@ export function Ii1ProfileMessages({
     };
   }, [composeOpen, composeQuery, viewerSignedIn, threads]);
 
+  useEffect(() => {
+    if (!status) return;
+    const t = window.setTimeout(() => setStatus(null), 4200);
+    return () => window.clearTimeout(t);
+  }, [status]);
+
   async function toggleBrowserNotify() {
     if (!isBrowserNotificationSupported()) {
       setStatus("Browser notifications are not supported here");
@@ -431,6 +479,7 @@ export function Ii1ProfileMessages({
         seenMessageIds.current.add(msg.id);
         setMessages((prev) => [...prev, msg]);
         markThreadRead(activeId, msg.createdAt);
+        requestAnimationFrame(() => scrollLogToBottom("smooth"));
       } else {
         await openThread(activeId);
       }
@@ -596,7 +645,7 @@ export function Ii1ProfileMessages({
                         ) : null}
                       </span>
                       <span className="ii1-msgs__thread-bottom">
-                        <span className="ii1-msgs__preview">{t.lastBody || "Say hello"}</span>
+                        <span className="ii1-msgs__preview">{dmThreadPreviewLabel(t.lastBody)}</span>
                         {unread ? <span className="ii1-msgs__unread" aria-label="Unread" /> : null}
                       </span>
                     </span>
@@ -641,23 +690,11 @@ export function Ii1ProfileMessages({
             <p className="ii1-msgs__hint ii1-msgs__hint--pane">Select a conversation</p>
           ) : (
             <>
-              <div className="ii1-msgs__log" role="log">
+              <div className="ii1-msgs__log" role="log" ref={logRef}>
                 {messages.map((m) => (
-                  <div
-                    key={m.id}
-                    className={`ii1-msgs__bubble${m.senderId === viewerId ? " is-mine" : ""}`}
-                  >
-                    <p>{m.body}</p>
-                    <time dateTime={m.createdAt}>
-                      {new Date(m.createdAt).toLocaleString(undefined, {
-                        month: "short",
-                        day: "numeric",
-                        hour: "numeric",
-                        minute: "2-digit",
-                      })}
-                    </time>
-                  </div>
+                  <MessageBubble key={m.id} message={m} viewerId={viewerId} />
                 ))}
+                <div ref={logEndRef} className="ii1-msgs__log-anchor" aria-hidden />
               </div>
               <form
                 className="ii1-msgs__compose"
@@ -756,7 +793,11 @@ export function Ii1ProfileMessages({
         </div>
       ) : null}
 
-      {status ? <p className="ii1-profile__status">{status}</p> : null}
+      {status ? (
+        <p className="ii1-msgs__toast" role="status">
+          {status}
+        </p>
+      ) : null}
     </section>
   );
 }

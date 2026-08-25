@@ -15,6 +15,7 @@ import { Ii1TriptychStage } from "@/components/feed/Ii1TriptychStage";
 import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
 import { Ii1GuestAccountGate } from "@/components/feed/Ii1GuestAccountGate";
 import { Ii1AnimatedMark } from "@/components/brand/Ii1AnimatedMark";
+import { lockBodyScroll } from "@/lib/ui/body-scroll-lock";
 import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
 import { filledTriptychPanes, triptychCellsAtStep, unitFrac } from "@/lib/morpho/triptych-layout";
 import { focalForLook, ii1FocalStyle } from "@/lib/morpho/media-focal";
@@ -35,6 +36,7 @@ import type { ExploreFeedItem } from "@/lib/portfolio/explore-feed";
 import {
   canShowIi1Fork,
   goIi1ForkSignIn,
+  ii1ForkDraftHref,
   requestIi1MediaFork,
 } from "@/lib/ii1/fork-client";
 import { requireIi1Account } from "@/lib/ii1/welcome-href";
@@ -346,7 +348,11 @@ function ImmersiveSlide({
 
       <div className="ii1-immersive__chrome">
         <div className="ii1-immersive__meta">
-          <Link href="/explore" className="ii1-immersive__mark" aria-label="II.I feed">
+          <Link
+            href={`/explore?open=${encodeURIComponent(post.id)}`}
+            className="ii1-immersive__mark"
+            aria-label="II.I feed"
+          >
             <Ii1AnimatedMark mode="compact" />
           </Link>
           {handle ? (
@@ -519,15 +525,14 @@ export function Ii1ProcessViewer({
 
   useEffect(() => {
     if (!open) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlock = lockBodyScroll();
     document.documentElement.classList.add("ii1-immersive-open");
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") onClose();
     }
     window.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = prev;
+      unlock();
       document.documentElement.classList.remove("ii1-immersive-open");
       window.removeEventListener("keydown", onKey);
     };
@@ -602,7 +607,11 @@ export function Ii1ProcessViewer({
         >
           ←
         </button>
-          <Link href="/explore" className="ii1-immersive__title" aria-label="II.I feed">
+          <Link
+            href={seedPost ? `/explore?open=${encodeURIComponent(seedPost.id)}` : "/explore"}
+            className="ii1-immersive__title"
+            aria-label="II.I feed"
+          >
             <Ii1AnimatedMark mode="compact" />
           </Link>
         <span className="ii1-immersive__spacer" />
@@ -671,7 +680,7 @@ export function Ii1ProcessViewer({
                 void requestIi1MediaFork(post.id)
                   .then(({ id }) => {
                     onClose();
-                    router.push(`/m/${encodeURIComponent(id)}`);
+                    router.push(ii1ForkDraftHref(id));
                   })
                   .finally(() => setForkBusy(false));
               }}

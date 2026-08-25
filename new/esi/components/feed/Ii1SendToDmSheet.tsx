@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { buildPostPermalink } from "@/lib/social/share-links";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
+import { lockBodyScroll } from "@/lib/ui/body-scroll-lock";
 
 type Peer = {
   handle: string;
@@ -40,14 +41,13 @@ export function Ii1SendToDmSheet({
 
   useEffect(() => {
     if (!open) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlock = lockBodyScroll();
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") onClose();
     }
     window.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = prev;
+      unlock();
       window.removeEventListener("keydown", onKey);
     };
   }, [open, onClose]);

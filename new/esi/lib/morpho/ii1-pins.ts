@@ -74,7 +74,10 @@ export function exploreItemsToPins(
   }>,
 ): Ii1Pin[] {
   return feedItems
-    .filter((item) => Boolean(item.mediaUrl))
+    .filter((item) => {
+      const url = typeof item.mediaUrl === "string" ? item.mediaUrl.trim() : "";
+      return url.length > 0 && !/^data:image\/(?:gif|png|jpeg|webp);base64,?$/i.test(url);
+    })
     .map((item) => ({
       id: item.id,
       title: (item.projectTitle || item.caption || "Process").slice(0, 96),

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Ii1ProcessViewer } from "@/components/feed/Ii1ProcessViewer";
+import { Ii1PostSheet } from "@/components/feed/Ii1PostSheet";
 import type { Ii1Post } from "@/lib/morpho/post-formats";
 
 export function Ii1MomentOpen({
@@ -17,12 +17,12 @@ export function Ii1MomentOpen({
   const handle = post.author?.handle;
 
   return (
-    <Ii1ProcessViewer
+    <Ii1PostSheet
       open
-      seedPost={post}
+      post={post}
+      feedContext="explore"
       viewerSignedIn={viewerSignedIn}
       viewerHandle={viewerHandle}
-      loadSimilar={false}
       onClose={() => {
         if (post.id.startsWith("ii1-demo-")) {
           router.push("/explore");
