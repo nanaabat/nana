@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Ii1PostSheet } from "@/components/feed/Ii1PostSheet";
 import type { Ii1Pin } from "@/lib/morpho/ii1-pins";
 import { pinToIi1Post } from "@/lib/morpho/ii1-pins";
@@ -106,22 +106,32 @@ function hasNewPostRing(person: SearchPerson): boolean {
 
 type WorldBand =
   | { kind: "pair"; pins: Ii1Pin[]; tallLeft: boolean }
+  | { kind: "stack"; pins: Ii1Pin[]; largeLeft: boolean }
   | { kind: "collage"; pins: Ii1Pin[] };
 
-/** Pack pins into sharp mosaic bands: pairs + occasional 2x2 collage (refs). */
+/**
+ * Pack pins into a dense cinematic mosaic:
+ * asymmetric pairs, 1+2 stacks, and occasional 2x2 collage.
+ */
 function packWorldBands(pins: Ii1Pin[]): WorldBand[] {
   const bands: WorldBand[] = [];
   let i = 0;
   let cycle = 0;
   while (i < pins.length) {
-    const wantCollage = cycle % 3 === 2 && i + 4 <= pins.length;
-    if (wantCollage) {
+    const slot = cycle % 5;
+    if (slot === 2 && i + 3 <= pins.length) {
+      bands.push({ kind: "stack", pins: pins.slice(i, i + 3), largeLeft: true });
+      i += 3;
+    } else if (slot === 3 && i + 4 <= pins.length) {
       bands.push({ kind: "collage", pins: pins.slice(i, i + 4) });
       i += 4;
+    } else if (slot === 4 && i + 3 <= pins.length) {
+      bands.push({ kind: "stack", pins: pins.slice(i, i + 3), largeLeft: false });
+      i += 3;
     } else {
       const a = pins[i++];
       const b = pins[i++];
-      if (a && b) bands.push({ kind: "pair", pins: [a, b], tallLeft: cycle % 2 === 0 });
+      if (a && b) bands.push({ kind: "pair", pins: [a, b], tallLeft: slot === 0 });
       else if (a) bands.push({ kind: "pair", pins: [a], tallLeft: true });
     }
     cycle += 1;
@@ -153,6 +163,7 @@ export function Ii1SearchMasonry({
   initialRepostedIds = [],
 }: Props) {
   const [query, setQuery] = useState("");
+  const [barFocused, setBarFocused] = useState(false);
   const [focusHandle, setFocusHandle] = useState<string | null>(null);
   const [people, setPeople] = useState<SearchPerson[]>([]);
   const [peopleLoading, setPeopleLoading] = useState(false);
@@ -396,36 +407,50 @@ export function Ii1SearchMasonry({
       aria-label={hideSearch ? "Work grid" : layout === "chronicle" ? "Chronicle search" : "Search"}
     >
       {hideSearch ? null : (
-        <div className="ii1-search__bar ii1-search__bar--world">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-            <circle cx="11" cy="11" r="6.25" stroke="currentColor" strokeWidth="1.5" />
-            <path d="m16 16 3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-          </svg>
-          <input
-            type="search"
-            className="ii1-search__input"
-            placeholder="Search the world"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              if (!e.target.value.trim()) setFocusHandle(null);
-            }}
-            aria-label="Search the world"
-            autoFocus
-          />
-          {query.trim().length > 0 ? (
-            <button
-              type="button"
-              className="ii1-search__clear"
-              aria-label="Clear search"
-              onClick={() => {
-                setQuery("");
-                setFocusHandle(null);
+        <div
+          className={`ii1-search__bar ii1-search__bar--world${barFocused ? " is-focused" : ""}${
+            query.trim() ? " has-query" : ""
+          }`}
+        >
+          <div className="ii1-search__bar-shell">
+            <span className="ii1-search__icon" aria-hidden>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <circle cx="11" cy="11" r="6.25" stroke="currentColor" strokeWidth="1.5" />
+                <path d="m16 16 3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              </svg>
+            </span>
+            <input
+              type="search"
+              className="ii1-search__input"
+              placeholder="Search the world"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                if (!e.target.value.trim()) setFocusHandle(null);
               }}
-            >
-              ×
-            </button>
-          ) : null}
+              onFocus={() => setBarFocused(true)}
+              onBlur={() => setBarFocused(false)}
+              aria-label="Search the world"
+              autoFocus
+              autoComplete="off"
+              spellCheck={false}
+              enterKeyHint="search"
+            />
+            {query.trim().length > 0 ? (
+              <button
+                type="button"
+                className="ii1-search__clear"
+                aria-label="Clear search"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  setQuery("");
+                  setFocusHandle(null);
+                }}
+              >
+                Clear
+              </button>
+            ) : null}
+          </div>
         </div>
       )}
 
@@ -463,24 +488,57 @@ export function Ii1SearchMasonry({
         renderChronicleRows(chronicleSorted)
       ) : showFocusSpine ? null : (
         <div className="ii1-world" role="list" aria-label="Search world">
-          {worldBands.map((band, bi) =>
-            band.kind === "collage" ? (
-              <div key={`c-${bi}`} className="ii1-world__band ii1-world__band--collage" role="listitem">
-                <div className="ii1-world__collage">
-                  {band.pins.map((pin) => (
-                    <div key={pin.id} className="ii1-world__collage-cell">
-                      {renderPinTile(pin)}
-                    </div>
-                  ))}
+          {worldBands.map((band, bi) => {
+            const style = { ["--ii1-world-i" as string]: bi } as CSSProperties;
+            if (band.kind === "collage") {
+              return (
+                <div
+                  key={`c-${bi}`}
+                  className="ii1-world__band ii1-world__band--collage"
+                  role="listitem"
+                  style={style}
+                >
+                  <div className="ii1-world__collage">
+                    {band.pins.map((pin) => (
+                      <div key={pin.id} className="ii1-world__collage-cell">
+                        {renderPinTile(pin)}
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ) : (
+              );
+            }
+            if (band.kind === "stack") {
+              const [hero, a, b] = band.pins;
+              return (
+                <div
+                  key={`s-${bi}`}
+                  className={`ii1-world__band ii1-world__band--stack${
+                    band.largeLeft ? " is-large-left" : " is-large-right"
+                  }`}
+                  role="listitem"
+                  style={style}
+                >
+                  {hero ? (
+                    <div className="ii1-world__cell ii1-world__cell--hero">{renderPinTile(hero)}</div>
+                  ) : null}
+                  {a ? (
+                    <div className="ii1-world__cell ii1-world__cell--stack-a">{renderPinTile(a)}</div>
+                  ) : null}
+                  {b ? (
+                    <div className="ii1-world__cell ii1-world__cell--stack-b">{renderPinTile(b)}</div>
+                  ) : null}
+                </div>
+              );
+            }
+            return (
               <div
                 key={`p-${bi}`}
                 className={`ii1-world__band ii1-world__band--pair${
                   band.tallLeft ? " is-tall-left" : " is-tall-right"
                 }`}
                 role="listitem"
+                style={style}
               >
                 {band.pins.map((pin, pi) => (
                   <div
@@ -495,8 +553,8 @@ export function Ii1SearchMasonry({
                   </div>
                 ))}
               </div>
-            ),
-          )}
+            );
+          })}
         </div>
       )}
 
