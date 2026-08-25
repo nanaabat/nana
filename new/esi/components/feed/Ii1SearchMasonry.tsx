@@ -119,6 +119,18 @@ function hasNewPostRing(person: SearchPerson): boolean {
   return Date.now() - t < NEW_POST_MS;
 }
 
+function strongSingleAuthorMatch(people: SearchPerson[], pinAuthors: SearchPerson[], query: string): string | null {
+  const q = query.trim().toLowerCase();
+  if (!q) return null;
+  if (people.length === 1) return people[0].handle;
+  if (pinAuthors.length === 1) {
+    const author = pinAuthors[0];
+    const hay = `${author.handle} ${author.displayName}`.toLowerCase();
+    if (hay.includes(q) || q.includes(author.handle.toLowerCase())) return author.handle;
+  }
+  return null;
+}
+
 export function Ii1SearchMasonry({
   pins = [],
   posts = [],
@@ -131,6 +143,7 @@ export function Ii1SearchMasonry({
   initialRepostedIds = [],
 }: Props) {
   const [query, setQuery] = useState("");
+  const [focusHandle, setFocusHandle] = useState<string | null>(null);
   const [people, setPeople] = useState<SearchPerson[]>([]);
   const [peopleLoading, setPeopleLoading] = useState(false);
   const [openPost, setOpenPost] = useState<Ii1Post | null>(null);
@@ -149,15 +162,6 @@ export function Ii1SearchMasonry({
         (p.caption?.toLowerCase().includes(q) ?? false),
     );
   }, [pins, query]);
-
-  const chronicleSorted = useMemo(() => {
-    if (layout !== "chronicle") return filtered;
-    return [...filtered].sort((a, b) => {
-      const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-      const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-      return tb - ta;
-    });
-  }, [filtered, layout]);
 
   const pinAuthors = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -182,6 +186,7 @@ export function Ii1SearchMasonry({
     if (q.length < 1) {
       setPeople([]);
       setPeopleLoading(false);
+      setFocusHandle(null);
       return;
     }
     let cancelled = false;
@@ -234,7 +239,39 @@ export function Ii1SearchMasonry({
     return [...byHandle.values()];
   }, [people, pinAuthors]);
 
+  useEffect(() => {
+    const match = strongSingleAuthorMatch(mergedPeople, pinAuthors, query);
+    if (match) setFocusHandle(match);
+  }, [mergedPeople, pinAuthors, query]);
+
   const showPeople = !hideSearch && query.trim().length > 0;
+
+  const focusPins = useMemo(() => {
+    if (!focusHandle) return [] as Ii1Pin[];
+    const handle = focusHandle.toLowerCase();
+    const source = filtered.length > 0 ? filtered : pins;
+    return [...source]
+      .filter((p) => p.handle.toLowerCase() === handle)
+      .sort((a, b) => {
+        const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        return tb - ta;
+      });
+  }, [focusHandle, filtered, pins]);
+
+  const mosaicPins = useMemo(() => {
+    if (layout === "chronicle") return filtered;
+    if (focusHandle && focusPins.length > 0) return focusPins;
+    return filtered;
+  }, [layout, focusHandle, focusPins, filtered]);
+
+  const chronicleSorted = useMemo(() => {
+    return [...mosaicPins].sort((a, b) => {
+      const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      return tb - ta;
+    });
+  }, [mosaicPins]);
 
   const postsById = useMemo(() => {
     const map = new Map<string, Ii1Post>();
@@ -278,20 +315,76 @@ export function Ii1SearchMasonry({
     };
   }
 
+  const showFocusSpine = Boolean(focusHandle && focusPins.length > 0 && layout !== "chronicle");
+
   const empty =
     (!showPeople || mergedPeople.length === 0) &&
-    (layout === "chronicle" ? chronicleSorted : filtered).length === 0 &&
-    !peopleLoading;
+    mosaicPins.length === 0 &&
+    !peopleLoading &&
+    !showFocusSpine;
 
   const workLabel = layout === "chronicle" ? "Process" : "Work";
 
+  function renderChronicleRows(source: Ii1Pin[]) {
+    return (
+      <div className="ii1-chron-search" role="list" aria-label="Process spine">
+        {source.map((pin, index) => {
+          const when = relativeWhen(pin.createdAt);
+          return (
+            <article
+              key={pin.id}
+              className={`ii1-chron-search__row ii1-chron-search__row--${pin.aspect}`}
+              role="listitem"
+            >
+              <div className="ii1-chron-search__spine" aria-hidden>
+                <span className="ii1-chron-search__dot" />
+                {index < source.length - 1 ? <span className="ii1-chron-search__line" /> : null}
+              </div>
+              <button
+                type="button"
+                className="ii1-chron-search__card"
+                aria-label={pin.title || `Open process by @${pin.handle}`}
+                onClick={() => openPinPost(pin)}
+              >
+                <span className="ii1-chron-search__thumb">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={pin.src}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    style={{ aspectRatio: II1_ASPECT_RATIO[pin.aspect] }}
+                  />
+                </span>
+                <span className="ii1-chron-search__body">
+                  <span className="ii1-chron-search__mark">
+                    <Ii1AnimatedMark mode="still" className="ii1-chron-search__mark-live" />
+                  </span>
+                  <strong className="ii1-chron-search__title">{pin.title || "Process"}</strong>
+                  <span className="ii1-chron-search__meta">
+                    @{pin.handle}
+                    {when ? ` · ${when}` : ""}
+                    {pin.projectId ? " · Vault" : ""}
+                  </span>
+                  {pin.caption && pin.caption !== pin.title ? (
+                    <span className="ii1-chron-search__caption">{pin.caption}</span>
+                  ) : null}
+                </span>
+              </button>
+            </article>
+          );
+        })}
+      </div>
+    );
+  }
+
   return (
     <section
-      className={`ii1-search ii1-search--bleed${layout === "chronicle" ? " ii1-search--chronicle" : ""}`}
+      className={`ii1-search ii1-search--bleed${layout === "chronicle" ? " ii1-search--chronicle" : ""}${focusHandle ? " ii1-search--focused" : ""}`}
       aria-label={hideSearch ? "Work grid" : layout === "chronicle" ? "Chronicle search" : "Search"}
     >
       {hideSearch ? null : (
-        <div className="ii1-search__bar">
+        <div className="ii1-search__bar ii1-search__bar--world">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
             <circle cx="11" cy="11" r="6.25" stroke="currentColor" strokeWidth="1.5" />
             <path d="m16 16 3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
@@ -299,56 +392,71 @@ export function Ii1SearchMasonry({
           <input
             type="search"
             className="ii1-search__input"
-            placeholder={
-              layout === "chronicle"
-                ? "Search process, vaults, and people…"
-                : "Search people and work…"
-            }
+            placeholder="Search the world"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            aria-label={layout === "chronicle" ? "Search process and people" : "Search people and work"}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              if (!e.target.value.trim()) setFocusHandle(null);
+            }}
+            aria-label="Search the world"
             autoFocus
           />
+          {query.trim().length > 0 ? (
+            <button
+              type="button"
+              className="ii1-search__clear"
+              aria-label="Clear search"
+              onClick={() => {
+                setQuery("");
+                setFocusHandle(null);
+              }}
+            >
+              ×
+            </button>
+          ) : null}
         </div>
       )}
-
-      {layout !== "chronicle" && !hideSearch ? (
-        <p className="ii1-search__crisp-lede">
-          People on top. Curated process below, edge to edge.
-        </p>
-      ) : null}
-
-      {layout === "chronicle" && !hideSearch ? (
-        <p className="ii1-search__chronicle-lede">
-          Chronicle view: process over time, image first.
-        </p>
-      ) : null}
 
       {showPeople && (mergedPeople.length > 0 || peopleLoading) ? (
         <div className="ii1-search__people ii1-search__people--list">
           <p className="ii1-search__section-label">People</p>
           <div className="ii1-search__people-rows">
-            {mergedPeople.map((person) => (
-              <Link
-                key={person.handle}
-                href={`/u/${person.handle}`}
-                className={`ii1-search__person ii1-search__person--row${
-                  hasNewPostRing(person) ? " ii1-search__person--story" : ""
-                }`}
-                onClick={(e) => onHardNavClick(`/u/${person.handle}`, e)}
-              >
-                <span className="ii1-search__person-avatar">
-                  <PersonAvatar person={person} />
-                </span>
-                <span className="ii1-search__person-meta">
-                  <strong>{person.displayName || person.handle}</strong>
-                  <small>
-                    @{person.handle}
-                    {person.tagline ? ` · ${person.tagline}` : ""}
-                  </small>
-                </span>
-              </Link>
-            ))}
+            {mergedPeople.map((person) => {
+              const focused = focusHandle?.toLowerCase() === person.handle.toLowerCase();
+              return (
+                <div
+                  key={person.handle}
+                  className={`ii1-search__person-row-wrap${focused ? " is-focused" : ""}`}
+                >
+                  <button
+                    type="button"
+                    className={`ii1-search__person ii1-search__person--row${
+                      hasNewPostRing(person) ? " ii1-search__person--story" : ""
+                    }${focused ? " is-active" : ""}`}
+                    onClick={() => setFocusHandle(person.handle)}
+                  >
+                    <span className="ii1-search__person-avatar">
+                      <PersonAvatar person={person} />
+                    </span>
+                    <span className="ii1-search__person-meta">
+                      <strong>{person.displayName || person.handle}</strong>
+                      <small>
+                        @{person.handle}
+                        {person.tagline ? ` · ${person.tagline}` : ""}
+                      </small>
+                    </span>
+                  </button>
+                  <Link
+                    href={`/u/${person.handle}`}
+                    className="ii1-search__person-profile"
+                    aria-label={`Open @${person.handle} profile`}
+                    onClick={(e) => onHardNavClick(`/u/${person.handle}`, e)}
+                  >
+                    Profile
+                  </Link>
+                </div>
+              );
+            })}
           </div>
           {peopleLoading && mergedPeople.length === 0 ? (
             <p className="ii1-search__meta">Finding people…</p>
@@ -356,68 +464,24 @@ export function Ii1SearchMasonry({
         </div>
       ) : null}
 
-      {(layout === "chronicle" ? chronicleSorted : filtered).length > 0 &&
-      showPeople &&
-      mergedPeople.length > 0 ? (
+      {showFocusSpine ? (
+        <>
+          <p className="ii1-search__section-label">
+            Process · @{focusHandle}
+          </p>
+          {renderChronicleRows(focusPins)}
+        </>
+      ) : null}
+
+      {mosaicPins.length > 0 && showPeople && mergedPeople.length > 0 && !showFocusSpine ? (
         <p className="ii1-search__section-label">{workLabel}</p>
       ) : null}
 
       {layout === "chronicle" ? (
-        <div className="ii1-chron-search" role="list" aria-label="Chronicle process">
-          {chronicleSorted.map((pin, index) => {
-            const when = relativeWhen(pin.createdAt);
-            return (
-              <article
-                key={pin.id}
-                className={`ii1-chron-search__row ii1-chron-search__row--${pin.aspect}`}
-                role="listitem"
-              >
-                <div className="ii1-chron-search__spine" aria-hidden>
-                  <span className="ii1-chron-search__dot" />
-                  {index < chronicleSorted.length - 1 ? (
-                    <span className="ii1-chron-search__line" />
-                  ) : null}
-                </div>
-                <button
-                  type="button"
-                  className="ii1-chron-search__card"
-                  aria-label={pin.title || `Open process by @${pin.handle}`}
-                  onClick={() => openPinPost(pin)}
-                >
-                  <span className="ii1-chron-search__thumb">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={pin.src}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      style={{ aspectRatio: II1_ASPECT_RATIO[pin.aspect] }}
-                    />
-                  </span>
-                  <span className="ii1-chron-search__body">
-                    <span className="ii1-chron-search__mark">
-                      <Ii1AnimatedMark mode="still" className="ii1-chron-search__mark-live" />
-                    </span>
-                    <strong className="ii1-chron-search__title">
-                      {pin.title || "Process"}
-                    </strong>
-                    <span className="ii1-chron-search__meta">
-                      @{pin.handle}
-                      {when ? ` · ${when}` : ""}
-                      {pin.projectId ? " · Vault" : ""}
-                    </span>
-                    {pin.caption && pin.caption !== pin.title ? (
-                      <span className="ii1-chron-search__caption">{pin.caption}</span>
-                    ) : null}
-                  </span>
-                </button>
-              </article>
-            );
-          })}
-        </div>
-      ) : (
+        renderChronicleRows(chronicleSorted)
+      ) : showFocusSpine ? null : (
         <div className="ii1-masonry ii1-masonry--crisp" role="list" aria-label="Work">
-          {filtered.map((pin) => (
+          {mosaicPins.map((pin) => (
             <article key={pin.id} className={`ii1-pin ii1-pin--crisp ii1-pin--${pin.aspect}`} role="listitem">
               <button
                 type="button"
@@ -441,9 +505,7 @@ export function Ii1SearchMasonry({
 
       {empty ? (
         <p className="ii1-search__empty">
-          {pins.length === 0 && query.trim().length === 0
-            ? "No public work yet."
-            : "No matches."}
+          {pins.length === 0 && query.trim().length === 0 ? "No public work yet." : "No matches."}
         </p>
       ) : null}
 
