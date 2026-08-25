@@ -142,6 +142,8 @@ export function Ii1ProfileView({
   const router = useRouter();
   const avatarFileRef = useRef<HTMLInputElement>(null);
   const [tab, setTab] = useState<Tab>("feed");
+  /** Phone / narrow: Pinned posts as a profile tab. Wide desktop side: vault pins stay in the rail. */
+  const [phoneChrome, setPhoneChrome] = useState(false);
   /** Non-owner DM composer (Messages tab stays owner-only). */
   const [dmOpen, setDmOpen] = useState(false);
   const [profile, setProfile] = useState(
@@ -211,6 +213,19 @@ export function Ii1ProfileView({
   useEffect(() => {
     if (!yearOptions.includes(year)) setYear(yearOptions[0] ?? year);
   }, [yearOptions, year]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(max-width: 1100px)");
+    const apply = () => setPhoneChrome(mq.matches);
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
+
+  useEffect(() => {
+    if (tab === "pinned" && isSide && !phoneChrome) setTab("feed");
+  }, [tab, isSide, phoneChrome]);
 
   useEffect(() => {
     if (!viewerSignedIn && !isOwner) return;
@@ -869,25 +884,34 @@ export function Ii1ProfileView({
     </button>
   ) : null;
 
+  /** Phone profile strip includes Pinned. Wide desktop side keeps vault pins in the rail. */
+  const showPinnedTab = !isSide || phoneChrome;
+
   const tabItems: Array<[Tab, string]> = [
     ["feed", "Posts"],
-    ["pinned", "Pinned"],
+    ...(showPinnedTab ? ([["pinned", "Pinned"]] as Array<[Tab, string]>) : []),
     ["forks", "Forks"],
     ["tagged", "Tagged"],
   ];
   if (showProcessTab) tabItems.push(["process", "Process"]);
-  if (pulse || isOwner || demo) tabItems.push(["pulse", "Pulse"]);
+  if (showPinnedTab && (pulse || isOwner || demo)) tabItems.push(["pulse", "Pulse"]);
   if (showOwnerPrivateTabs) {
     tabItems.push(["saved", "Saved"], ["messages", "Messages"]);
   }
 
   const tabs = (
-    <div className="ii1-profile__tabs" role="tablist" aria-label="Profile sections">
+    <div
+      className={`ii1-profile__tabs${showPinnedTab ? " ii1-profile__tabs--phone" : ""}`}
+      role="tablist"
+      aria-label="Profile sections"
+    >
       {tabItems.map(([id, label]) => (
         <button
           key={id}
           type="button"
-          className={`ii1-profile__tab${tab === id ? " is-active" : ""}`}
+          className={`ii1-profile__tab${tab === id ? " is-active" : ""}${
+            id === "pinned" ? " ii1-profile__tab--pin" : ""
+          }`}
           role="tab"
           aria-selected={tab === id}
           onClick={() => {
@@ -895,6 +919,13 @@ export function Ii1ProfileView({
             setTab(id);
           }}
         >
+          {id === "pinned" ? (
+            <span className="ii1-profile__tab-pin" aria-hidden>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M16 3v4.5L14 12l2 4.5V21l-4-2-4 2v-4.5L6 12l2-4.5V3h8Z" />
+              </svg>
+            </span>
+          ) : null}
           {label}
         </button>
       ))}
@@ -1292,6 +1323,15 @@ export function Ii1ProfileView({
             {stream}
             <aside className="ii1-profile__gh" aria-label="Chronicle">
               <div className="ii1-profile__gh-main">
+                {pinnedPosts.length > 0 ? (
+                  <div className="ii1-pins ii1-pins--posts" aria-label="Pinned posts">
+                    <div className="ii1-pins__head">
+                      <h2 className="ii1-pins__title">Pinned posts</h2>
+                    </div>
+                    <Ii1PostGrid posts={pinnedPosts} onOpen={openPostFromGrid} />
+                  </div>
+                ) : null}
+
                 <div className="ii1-pins">
                   <div className="ii1-pins__head">
                     <h2 className="ii1-pins__title">Pinned</h2>

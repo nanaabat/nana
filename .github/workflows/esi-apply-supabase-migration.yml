@@ -1,0 +1,50 @@
+name: Apply ESI Supabase migration (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Which database to push migrations to"
+        required: true
+        type: choice
+        options:
+          - esi-test
+          - esi-main
+        default: esi-test
+
+concurrency:
+  group: esi-supabase-migrate-${{ inputs.target }}
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    name: supabase db push (${{ inputs.target }})
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: new/esi
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Apply migrations
+        env:
+          TARGET: ${{ inputs.target }}
+          ESI_TEST_SUPABASE_DB_URL: ${{ secrets.ESI_TEST_SUPABASE_DB_URL }}
+          ESI_MAIN_SUPABASE_DB_URL: ${{ secrets.ESI_MAIN_SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          if [ "$TARGET" = "esi-test" ]; then
+            DB_URL="$ESI_TEST_SUPABASE_DB_URL"
+          else
+            DB_URL="$ESI_MAIN_SUPABASE_DB_URL"
+          fi
+          if [ -z "${DB_URL:-}" ]; then
+            echo "::error::Missing DB URL secret for $TARGET (ESI_TEST_SUPABASE_DB_URL or ESI_MAIN_SUPABASE_DB_URL)."
+            exit 1
+          fi
+          npx --yes supabase@2 db push --db-url "$DB_URL" --include-all
+          echo "Applied migrations to $TARGET."
