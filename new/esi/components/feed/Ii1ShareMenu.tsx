@@ -231,9 +231,8 @@ export function Ii1ShareMenu({
         ) : null}
         <p className="ii1-share__fineprint">
           Share one post. The link opens this process on II.I so people can scrub every moment.
-          Instagram Stories stickers need the II.I Phone app later. On web we save or share the
-          image file, copy the link, or open Instagram&apos;s camera when the device allows it.
-          Snapchat Stories cannot be published from the web.
+          Stories stickers need the II.I Phone app later. On web we save or share the image file,
+          copy the link, or open a camera share sheet when the device allows it.
         </p>
       </div>
     </div>
