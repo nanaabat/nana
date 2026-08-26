@@ -21,19 +21,25 @@ type Props = {
   onClose: () => void;
   engagementProps?: (postId: string) => Engagement;
   initialCommentsOpen?: boolean;
+  /**
+   * Share / DM open: start process play so the sheet lands in play mode
+   * (hero + filmstrip scrub). Search expand leaves this false until Play.
+   */
+  initialPlaying?: boolean;
   viewerSignedIn?: boolean;
   viewerHandle?: string | null;
   profileHandle?: string;
   feedContext?: "explore" | "profile";
 };
 
-/** Profile / search open: same feed card, not a second dark viewer. */
+/** Profile / search / share open: same feed card chrome (hero + filmstrip), not a second dark viewer. */
 export function Ii1PostSheet({
   open,
   post,
   onClose,
   engagementProps,
   initialCommentsOpen = false,
+  initialPlaying,
   viewerSignedIn = false,
   viewerHandle = null,
   profileHandle,
@@ -55,9 +61,15 @@ export function Ii1PostSheet({
   if (!open || !post) return null;
 
   const eng = engagementProps?.(post.id);
+  const startPlaying = Boolean(initialPlaying);
 
   return (
-    <div className="ii1-post-sheet" role="dialog" aria-modal="true" aria-label="Post">
+    <div
+      className={`ii1-post-sheet${viewerSignedIn ? "" : " ii1-post-sheet--guest"}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Post"
+    >
       <button
         type="button"
         className="ii1-post-sheet__backdrop"
@@ -71,12 +83,14 @@ export function Ii1PostSheet({
           </button>
         </header>
         <Ii1PostCard
+          key={`${post.id}:${startPlaying ? "play" : "still"}`}
           post={post}
           feedContext={feedContext}
           profileHandle={profileHandle}
           viewerHandle={viewerHandle}
           viewerSignedIn={viewerSignedIn}
           initialCommentsOpen={initialCommentsOpen}
+          initialPlaying={startPlaying}
           liked={eng?.liked}
           saved={eng?.saved}
           reposted={eng?.reposted}

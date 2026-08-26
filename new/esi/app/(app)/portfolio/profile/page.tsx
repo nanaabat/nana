@@ -14,6 +14,7 @@ import {
   profileNeedsOnboarding,
 } from "@/lib/db/profiles";
 import { emptySocialCounts, getSocialCountsForUser } from "@/lib/db/social-edges";
+import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 
 export const dynamic = "force-dynamic";
 
@@ -71,7 +72,7 @@ export default async function PortfolioProfilePage() {
           displayName: row.display_name,
           bio: row.bio,
           tagline: row.tagline,
-          avatarUrl: row.avatar_url ?? undefined,
+          avatarUrl: sanitizeAvatarUrl(row.avatar_url) ?? undefined,
           pulseNote: row.pulse_note || undefined,
           avatarObjectPosition: row.avatar_object_position || "50% 50%",
         }}
