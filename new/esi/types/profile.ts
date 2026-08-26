@@ -104,6 +104,13 @@ export interface ProfileMoment {
     displayName?: string;
     avatarUrl?: string;
   }>;
+  /** Accepted whole-post / lane co-authors for header bubbles. */
+  collaborators?: Array<{
+    userId: string;
+    handle?: string;
+    displayName?: string;
+    avatarUrl?: string;
+  }>;
   /** Set when the owner appends a stamp after publish (Continue/Start process). */
   processUpdatedAt?: string;
   /** Source moment when this row is a media fork. */
@@ -117,6 +124,8 @@ export interface ProfileMoment {
   reposts?: number;
   forks?: number;
   comments?: number;
+  /** Impression / view count (owner-facing insights). */
+  views?: number;
   taggedPeople?: Array<{
     userId: string;
     handle: string;

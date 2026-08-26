@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useState } from "react";
 
+type InviteMode = "collaborator" | "lane" | "remake";
+
 type Props = {
   open: boolean;
   onClose: () => void;
@@ -13,7 +15,7 @@ export function Ii1CollabInviteSheet({ open, onClose, momentId }: Props) {
   const laneName = useId();
   const [handle, setHandle] = useState("");
   const [lane, setLane] = useState<1 | 2>(1);
-  const [mode, setMode] = useState<"lane" | "remake">("lane");
+  const [mode, setMode] = useState<InviteMode>("collaborator");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -21,7 +23,7 @@ export function Ii1CollabInviteSheet({ open, onClose, momentId }: Props) {
     if (!open) return;
     setHandle("");
     setLane(1);
-    setMode("lane");
+    setMode("collaborator");
     setBusy(false);
     setMsg(null);
   }, [open, momentId]);
@@ -61,7 +63,13 @@ export function Ii1CollabInviteSheet({ open, onClose, momentId }: Props) {
             "Could not invite",
         );
       }
-      setMsg(mode === "lane" ? `Invited @${inviteeHandle} to a lane.` : `Invited @${inviteeHandle} to remake.`);
+      const ok =
+        mode === "collaborator"
+          ? `Invited @${inviteeHandle} as a collaborator on this post.`
+          : mode === "lane"
+            ? `Invited @${inviteeHandle} to lane T${lane + 1}.`
+            : `Invited @${inviteeHandle} to remake.`;
+      setMsg(ok);
       setHandle("");
     } catch (e) {
       setMsg(e instanceof Error ? e.message : "Could not invite");
@@ -81,10 +89,18 @@ export function Ii1CollabInviteSheet({ open, onClose, momentId }: Props) {
           </button>
         </header>
         <p className="ii1-invite-sheet__lede">
-          Lane collab lets a friend own T2 or T3 on this post. They accept from Explore, then only
-          they add moments on that lane. Remake gives them their own copy.
+          <strong>Collaborator</strong> co-authors the whole post (shared profile credit, can add
+          process). <strong>Lane</strong> gives them T2 or T3 only. <strong>Remake</strong> copies
+          the post to their account (not the same as co-author).
         </p>
         <div className="ii1-collab-invite__modes">
+          <button
+            type="button"
+            className={`ii1-profile__btn${mode === "collaborator" ? " is-on" : ""}`}
+            onClick={() => setMode("collaborator")}
+          >
+            Collaborator
+          </button>
           <button
             type="button"
             className={`ii1-profile__btn${mode === "lane" ? " is-on" : ""}`}

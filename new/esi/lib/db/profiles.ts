@@ -676,12 +676,22 @@ async function queryProfileProjects(
   // Older schemas without fork_count: count child vaults whose fork_parent_id points here.
   if (!hasForkCountColumn && mapped.length > 0) {
     const ids = mapped.map((p) => p.id);
-    const { count, error: countErr } = await db
+    const { data: children, error: countErr } = await db
       .from("projects")
-      .select("id", { count: "exact", head: true })
+      .select("fork_parent_id")
       .in("fork_parent_id", ids);
-    if (!countErr && typeof count === "number" && count > 0 && mapped[0]) {
-      mapped[0] = { ...mapped[0], forkCount: count };
+    if (!countErr && children?.length) {
+      const byParent = new Map<string, number>();
+      for (const row of children) {
+        const parent = String(row.fork_parent_id ?? "");
+        if (!parent) continue;
+        byParent.set(parent, (byParent.get(parent) ?? 0) + 1);
+      }
+      for (let i = 0; i < mapped.length; i++) {
+        const id = mapped[i]?.id;
+        if (!id) continue;
+        mapped[i] = { ...mapped[i], forkCount: byParent.get(id) ?? 0 };
+      }
     }
   }
 
