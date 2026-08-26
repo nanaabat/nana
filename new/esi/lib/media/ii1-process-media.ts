@@ -38,7 +38,7 @@ export type Ii1MediaValidationErr = {
 };
 
 export function formatIi1ProcessMediaHint(): string {
-  return "Images ≤ 30 MB · videos ≤ 300 MB · pick 1 to 20 on a lane";
+  return "Images up to 30 MB · videos up to 300 MB · 1 to 20 stamps on a lane";
 }
 
 export function ii1ProcessImageMaxBytes(): number {

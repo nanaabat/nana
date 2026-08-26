@@ -1028,13 +1028,6 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
             >
               Camera
             </button>
-            <button
-              type="button"
-              className="ii1-create__capture-btn"
-              onClick={() => openCamera("video")}
-            >
-              Video
-            </button>
             {activeCell ? (
               <button
                 type="button"
@@ -1264,13 +1257,6 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
             </button>
             <button
               type="button"
-              className="ii1-create__capture-btn"
-              onClick={() => openCamera("video")}
-            >
-              Video
-            </button>
-            <button
-              type="button"
               className="ii1-create__capture-btn ii1-create__capture-btn--library"
               onClick={pickForActive}
             >
@@ -1287,7 +1273,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
             ) : null}
           </div>
           <p className="ii1-create__library-dock-hint">
-            Camera clips max 60s. Library up to 20 files.
+            Camera: Photo or Video (max 60s). Library up to 20 files.
           </p>
         </div>
       ) : null}
@@ -1370,6 +1356,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
         onClose={() => setCameraOpen(false)}
         onCapture={(file) => {
           if (!file) return;
+          setCameraOpen(false);
           applyCaptureFile(file);
         }}
       />

@@ -13,6 +13,16 @@ import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 
 type Panel = "following" | "followers" | "lovers" | "private" | null;
 
+export type ProfileStatMetrics = {
+  seals: number;
+  posts: number;
+  vaults: number;
+  contributions: number;
+  onPosts?: () => void;
+  onVaults?: () => void;
+  onContributions?: () => void;
+};
+
 type Props = {
   handle: string;
   counts: SocialCounts;
@@ -23,6 +33,8 @@ type Props = {
   canRelate?: boolean;
   onFollowingChange?: (following: boolean) => void;
   onCountsChange?: (counts: SocialCounts) => void;
+  /** When set, render the II.I 3×3 profile stat matrix (followers → lovers). */
+  metrics?: ProfileStatMetrics;
 };
 
 export function Ii1SocialGraph({
@@ -33,6 +45,7 @@ export function Ii1SocialGraph({
   canRelate = false,
   onFollowingChange,
   onCountsChange,
+  metrics,
 }: Props) {
   const [counts, setCounts] = useState(initialCounts);
   const [stance, setStance] = useState<SocialStanceType | null>(viewerStance);
@@ -166,27 +179,94 @@ export function Ii1SocialGraph({
 
   return (
     <div className="ii1-social">
-      <div className="ii1-profile__stats ii1-social__counts" aria-label="Social graph">
-        <button type="button" className="ii1-social__stat ii1-social__stat--open" onClick={() => void openFollowers()}>
-          <strong>{counts.followers ?? 0}</strong> followers
-        </button>
-        <button type="button" className="ii1-social__stat" onClick={() => openPrivateCount("friends")}>
-          <strong>{counts.friends}</strong> friends
-        </button>
-        <button type="button" className="ii1-social__stat" onClick={() => openPrivateCount("haters")}>
-          <strong>{counts.haters}</strong> haters
-        </button>
-        <button
-          type="button"
-          className={`ii1-social__stat${isOwner ? " ii1-social__stat--open" : ""}`}
-          onClick={() => openPrivateCount("lovers")}
-        >
-          <strong>{counts.lovers}</strong> lovers
-        </button>
-        <button type="button" className="ii1-social__stat ii1-social__stat--open" onClick={() => void openFollowing()}>
-          <strong>{counts.following}</strong> following
-        </button>
-      </div>
+      {metrics ? (
+        <div className="ii1-profile__stat-grid" aria-label="Profile stats">
+          <button
+            type="button"
+            className="ii1-social__stat ii1-social__stat--open"
+            onClick={() => void openFollowers()}
+          >
+            <strong>{counts.followers ?? 0}</strong>
+            <span>followers</span>
+          </button>
+          <button
+            type="button"
+            className="ii1-social__stat ii1-social__stat--open"
+            onClick={() => void openFollowing()}
+          >
+            <strong>{counts.following}</strong>
+            <span>following</span>
+          </button>
+          <span className="ii1-social__stat ii1-social__stat--static">
+            <strong>{metrics.seals}</strong>
+            <span>seals</span>
+          </span>
+
+          <button
+            type="button"
+            className={`ii1-social__stat${metrics.onPosts ? " ii1-social__stat--open" : ""}`}
+            onClick={() => metrics.onPosts?.()}
+          >
+            <strong>{metrics.posts}</strong>
+            <span>posts</span>
+          </button>
+          <button
+            type="button"
+            className={`ii1-social__stat${metrics.onVaults ? " ii1-social__stat--open" : ""}`}
+            onClick={() => metrics.onVaults?.()}
+          >
+            <strong>{metrics.vaults}</strong>
+            <span>vaults</span>
+          </button>
+          <button
+            type="button"
+            className={`ii1-social__stat${metrics.onContributions ? " ii1-social__stat--open" : ""}`}
+            onClick={() => metrics.onContributions?.()}
+          >
+            <strong>{metrics.contributions}</strong>
+            <span>contributions</span>
+          </button>
+
+          <button type="button" className="ii1-social__stat" onClick={() => openPrivateCount("friends")}>
+            <strong>{counts.friends}</strong>
+            <span>friends</span>
+          </button>
+          <button type="button" className="ii1-social__stat" onClick={() => openPrivateCount("haters")}>
+            <strong>{counts.haters}</strong>
+            <span>haters</span>
+          </button>
+          <button
+            type="button"
+            className={`ii1-social__stat${isOwner ? " ii1-social__stat--open" : ""}`}
+            onClick={() => openPrivateCount("lovers")}
+          >
+            <strong>{counts.lovers}</strong>
+            <span>lovers</span>
+          </button>
+        </div>
+      ) : (
+        <div className="ii1-profile__stats ii1-social__counts" aria-label="Social graph">
+          <button type="button" className="ii1-social__stat ii1-social__stat--open" onClick={() => void openFollowers()}>
+            <strong>{counts.followers ?? 0}</strong> followers
+          </button>
+          <button type="button" className="ii1-social__stat" onClick={() => openPrivateCount("friends")}>
+            <strong>{counts.friends}</strong> friends
+          </button>
+          <button type="button" className="ii1-social__stat" onClick={() => openPrivateCount("haters")}>
+            <strong>{counts.haters}</strong> haters
+          </button>
+          <button
+            type="button"
+            className={`ii1-social__stat${isOwner ? " ii1-social__stat--open" : ""}`}
+            onClick={() => openPrivateCount("lovers")}
+          >
+            <strong>{counts.lovers}</strong> lovers
+          </button>
+          <button type="button" className="ii1-social__stat ii1-social__stat--open" onClick={() => void openFollowing()}>
+            <strong>{counts.following}</strong> following
+          </button>
+        </div>
+      )}
 
       {!isOwner && canRelate ? (
         <>

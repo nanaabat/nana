@@ -616,7 +616,7 @@ const PROFILE_PROJECT_SELECT_BASIC =
 
 async function queryProfileProjects(
   userId: string,
-  mode: "public_only" | "owner_with_forks",
+  mode: "public_only" | "owner_all",
 ): Promise<PublicProjectSummary[]> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return [];
@@ -630,9 +630,8 @@ async function queryProfileProjects(
       .order("updated_at", { ascending: false });
     if (mode === "public_only") {
       q = q.eq("visibility", "public");
-    } else {
-      q = q.or("visibility.eq.public,fork_parent_id.not.is.null");
     }
+    // owner_all: every vault they own (public, unlisted, private, fork or not)
     return q;
   }
 
@@ -667,10 +666,9 @@ export async function listPublicProjectsForUser(userId: string) {
 }
 
 /**
- * Profile pins/source list.
+ * Profile vaults / pins source list.
  * Visitors: public vaults only.
- * Owner: public vaults plus every fork (private/unlisted/public) so forks show on your page
- * before you choose to publish them.
+ * Owner: every vault they own (any visibility), including private non-fork vaults.
  */
 export async function listProfileProjectsForViewer(
   userId: string,
@@ -678,7 +676,7 @@ export async function listProfileProjectsForViewer(
 ) {
   const viewerIsOwner = Boolean(opts?.viewerIsOwner);
   if (!viewerIsOwner) return listPublicProjectsForUser(userId);
-  return queryProfileProjects(userId, "owner_with_forks");
+  return queryProfileProjects(userId, "owner_all");
 }
 
 export function toProfileApiResponse(row: ProfileRow) {
