@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sumInboundVaultForks } from "@/lib/db/profiles";
+import { sumInboundVaultForks } from "@/lib/profile/inbound-forks";
 import { buildPublicPortfolioFeed, type PublicProjectSummary } from "@/lib/portfolio/build-public-feed";
 import {
   decodePinnedProjectIds,
