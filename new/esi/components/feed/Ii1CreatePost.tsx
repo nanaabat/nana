@@ -1028,13 +1028,6 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
             >
               Camera
             </button>
-            <button
-              type="button"
-              className="ii1-create__capture-btn"
-              onClick={() => openCamera("video")}
-            >
-              Video
-            </button>
             {activeCell ? (
               <button
                 type="button"
@@ -1261,13 +1254,6 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
               onClick={() => openCamera("photo")}
             >
               Camera
-            </button>
-            <button
-              type="button"
-              className="ii1-create__capture-btn"
-              onClick={() => openCamera("video")}
-            >
-              Video
             </button>
             <button
               type="button"
