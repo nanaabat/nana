@@ -18,6 +18,7 @@ import {
   filterMomentsForViewer,
 } from "@/lib/db/profiles";
 import { emptySocialCounts, getSocialCountsForUser, getViewerEdgeState } from "@/lib/db/social-edges";
+import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import "@/app/signup-chronicle.css";
 import "@/app/ii1-feed.css";
 
@@ -109,7 +110,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
         displayName: row.display_name,
         bio: row.bio,
         tagline: row.tagline,
-        avatarUrl: row.avatar_url ?? undefined,
+        avatarUrl: sanitizeAvatarUrl(row.avatar_url) ?? undefined,
         pulseNote: row.pulse_note || undefined,
         avatarObjectPosition: row.avatar_object_position || "50% 50%",
       }}
