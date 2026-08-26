@@ -113,14 +113,26 @@ export async function proposeZip(opts: {
   const role = await getProjectRole(opts.childProjectId, opts.userId);
   if (!role || role === "none" || role === "viewer") return { error: "Forbidden" };
 
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return { error: "Database unavailable" };
+
+  const { data: openZip } = await admin
+    .from("esi_zip_requests")
+    .select("id, status")
+    .eq("child_project_id", opts.childProjectId)
+    .eq("status", "open")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (openZip?.id) {
+    return { error: "A Zip is already pending on this fork. Wait for the parent to accept or decline." };
+  }
+
   const parentId = child.fork_parent_id;
   // Parent is often another account's public vault after Explore fork.
   // getProjectById is owner-scoped and would falsely return "Parent vault not found".
   const parent = await loadForkParentProject(parentId);
   if (!parent) return { error: "Parent vault not found" };
-
-  const admin = createSupabaseServiceRoleClient();
-  if (!admin) return { error: "Database unavailable" };
 
   const childLink = await getVaultLinkByProjectId(opts.childProjectId).catch(() => null);
   const parentLink = await getVaultLinkByProjectId(parentId).catch(() => null);
@@ -193,6 +205,37 @@ export async function listZipsForProject(
 
   const rows = (data ?? []).map((r) => mapRow(r as Record<string, unknown>));
   return rows;
+}
+
+/** Latest Zip status per child fork project (newest request wins). */
+export async function mapLatestZipStatusByChildProject(
+  childProjectIds: string[],
+): Promise<Map<string, ZipStatus>> {
+  const unique = [...new Set(childProjectIds.filter(Boolean))];
+  const out = new Map<string, ZipStatus>();
+  if (unique.length === 0) return out;
+
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return out;
+
+  const { data, error } = await admin
+    .from("esi_zip_requests")
+    .select("child_project_id, status, created_at")
+    .in("child_project_id", unique)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    if (missing(error.message)) return out;
+    throw new Error(error.message);
+  }
+
+  for (const row of data ?? []) {
+    const id = String((row as { child_project_id: string }).child_project_id);
+    if (!out.has(id)) {
+      out.set(id, String((row as { status: string }).status) as ZipStatus);
+    }
+  }
+  return out;
 }
 
 export async function resolveZip(opts: {

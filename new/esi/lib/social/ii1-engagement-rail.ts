@@ -55,11 +55,11 @@ export const II1_ENGAGEMENT_RAIL_ORDER = [
   "repost",
   "send",
   "fork",
-  "join",
+  "zip",
 ] as const;
 
 export type Ii1EngagementRailVerb =
   | (typeof II1_ENGAGEMENT_RAIL_ORDER)[number]
   | "save"
   | "share"
-  | "zip";
+  | "join";

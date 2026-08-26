@@ -139,10 +139,10 @@ export function PublicProfileHero({ profile, isOwner = false, onProfileChange }:
         <div className="esi-public-profile__avatar-wrap">
           <button
             type="button"
-            className={`esi-feed__avatar esi-public-profile__avatar${isOwner ? " is-editable" : ""}`}
-            onClick={() => isOwner && openAdjustExisting()}
-            disabled={!isOwner}
-            aria-label={isOwner ? "Change profile photo" : undefined}
+            className={`esi-feed__avatar esi-public-profile__avatar${isOwner && editing ? " is-editable" : ""}`}
+            onClick={() => isOwner && editing && openAdjustExisting()}
+            disabled={!isOwner || !editing}
+            aria-label={isOwner && editing ? "Change profile photo" : undefined}
           >
             {display.avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -151,7 +151,7 @@ export function PublicProfileHero({ profile, isOwner = false, onProfileChange }:
               <span className="esi-feed__avatar-fallback">{initials}</span>
             )}
           </button>
-          {isOwner ? (
+          {isOwner && editing ? (
             <>
               <input
                 ref={fileRef}
@@ -161,7 +161,7 @@ export function PublicProfileHero({ profile, isOwner = false, onProfileChange }:
                 onChange={(e) => onFilePicked(e.target.files?.[0] ?? null)}
               />
               <button type="button" className="esi-public-profile__avatar-hint" onClick={openAdjustExisting}>
-                {display.avatarUrl ? "Adjust photo" : "Add photo"}
+                {display.avatarUrl ? "Change photo" : "Add photo"}
               </button>
               {display.avatarUrl ? (
                 <button

@@ -40,6 +40,7 @@ import {
 } from "@/lib/social/relationship-feed";
 import { parseIi1PostHash, syncIi1PostHash } from "@/lib/social/ii1-post-hash";
 import { isIi1ForkDraftMoment, isIi1MediaForkMoment } from "@/lib/ii1/fork-copy";
+import { sumInboundVaultForks } from "@/lib/db/profiles";
 import type { SocialCounts, SocialStanceType } from "@/lib/social/relationship-types";
 import type { PrivateProfile, ProfileMoment, PublicProfile, PublicPulseSummary } from "@/types/profile";
 
@@ -49,31 +50,49 @@ function ProfileTabIcon({ id }: { id: Tab }) {
   const cn = "ii1-profile__tab--icon";
   switch (id) {
     case "feed":
+      /* Posts: solid 3×3 grid */
       return (
-        <svg className={cn} width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-          <rect x="3" y="3" width="7" height="7" rx="1.25" stroke="currentColor" strokeWidth="1.5" />
-          <rect x="14" y="3" width="7" height="7" rx="1.25" stroke="currentColor" strokeWidth="1.5" />
-          <rect x="3" y="14" width="7" height="7" rx="1.25" stroke="currentColor" strokeWidth="1.5" />
-          <rect x="14" y="14" width="7" height="7" rx="1.25" stroke="currentColor" strokeWidth="1.5" />
+        <svg className={cn} width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+          <rect x="3" y="3" width="5" height="5" rx="0.4" />
+          <rect x="9.5" y="3" width="5" height="5" rx="0.4" />
+          <rect x="16" y="3" width="5" height="5" rx="0.4" />
+          <rect x="3" y="9.5" width="5" height="5" rx="0.4" />
+          <rect x="9.5" y="9.5" width="5" height="5" rx="0.4" />
+          <rect x="16" y="9.5" width="5" height="5" rx="0.4" />
+          <rect x="3" y="16" width="5" height="5" rx="0.4" />
+          <rect x="9.5" y="16" width="5" height="5" rx="0.4" />
+          <rect x="16" y="16" width="5" height="5" rx="0.4" />
         </svg>
       );
     case "process":
+      /* Process: filmstrip / seal timeline (not vault) */
       return (
         <svg className={cn} width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-          <path d="M4 18V6l8-3 8 3v12l-8 3-8-3Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-          <path d="M12 3v18M4 6l8 3 8-3" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+          <rect x="3" y="5" width="18" height="14" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M7 5v14M17 5v14" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M3 9h4M3 15h4M17 9h4M17 15h4" stroke="currentColor" strokeWidth="1.5" />
+          <path
+            d="M10.2 9.6 15 12l-4.8 2.4V9.6Z"
+            fill="currentColor"
+            stroke="currentColor"
+            strokeWidth="0.4"
+            strokeLinejoin="round"
+          />
         </svg>
       );
     case "pinned":
+      /* Vault: locked chest / safe (distinct from process filmstrip) */
       return (
         <svg className={cn} width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+          <rect x="4" y="8" width="16" height="12" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
           <path
-            d="M4 7.5 12 4l8 3.5v9L12 20l-8-3.5v-9Z"
+            d="M8 8V6.5a4 4 0 0 1 8 0V8"
             stroke="currentColor"
             strokeWidth="1.5"
-            strokeLinejoin="round"
+            strokeLinecap="round"
           />
-          <path d="M12 4v16M4 7.5l8 3.5 8-3.5" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+          <circle cx="12" cy="14" r="1.6" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M12 15.6v1.6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
         </svg>
       );
     case "pulse":
@@ -113,9 +132,14 @@ function ProfileTabIcon({ id }: { id: Tab }) {
     case "tagged":
       return (
         <svg className={cn} width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-          <circle cx="9" cy="8" r="3.25" stroke="currentColor" strokeWidth="1.5" />
-          <path d="M4 19c0-2.8 2.2-5 5-5s5 2.2 5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-          <path d="M16 11h5M18.5 8.5v5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          <rect x="4" y="4" width="16" height="16" rx="2" stroke="currentColor" strokeWidth="1.5" />
+          <circle cx="12" cy="10" r="2.5" stroke="currentColor" strokeWidth="1.5" />
+          <path
+            d="M7.5 17.5c.8-2 2.5-3 4.5-3s3.7 1 4.5 3"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
         </svg>
       );
     case "saved":
@@ -152,13 +176,14 @@ function ProfileForkGlyph({ size = 14 }: { size?: number }) {
 function ProfileVaultGlyph({ size = 14 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
+      <rect x="4" y="8" width="16" height="12" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
       <path
-        d="M4 7.5 12 4l8 3.5v9L12 20l-8-3.5v-9Z"
+        d="M8 8V6.5a4 4 0 0 1 8 0V8"
         stroke="currentColor"
         strokeWidth="1.5"
-        strokeLinejoin="round"
+        strokeLinecap="round"
       />
-      <path d="M12 4v16M4 7.5l8 3.5 8-3.5" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+      <circle cx="12" cy="14" r="1.6" stroke="currentColor" strokeWidth="1.5" />
     </svg>
   );
 }
@@ -502,6 +527,32 @@ export function Ii1ProfileView({
     syncIi1PostHash(null);
   }
 
+  async function shareProfile() {
+    if (!profile.handle) return;
+    const url =
+      typeof window !== "undefined"
+        ? `${window.location.origin}/u/${encodeURIComponent(profile.handle)}`
+        : `/u/${encodeURIComponent(profile.handle)}`;
+    try {
+      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+        await navigator.share({
+          title: `@${profile.handle} on II.I`,
+          text: profile.displayName || `@${profile.handle}`,
+          url,
+        });
+        return;
+      }
+      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        setStatusMsg("Profile link copied");
+        return;
+      }
+      setStatusMsg(url);
+    } catch {
+      /* user cancelled share sheet */
+    }
+  }
+
   const feedMoments = useMemo(() => {
     const publicFeed = buildPublicPortfolioFeed(moments, profileProjects);
     if (!isOwner) return publicFeed;
@@ -670,10 +721,8 @@ export function Ii1ProfileView({
     return projectsToPins(profileProjects, null, profile.handle, { max: 200 });
   }, [demo, profileProjects, profile.handle]);
 
-  const forksCount = useMemo(
-    () => profileProjects.reduce((n, p) => n + Math.max(0, Math.floor(Number(p.forkCount ?? 0))), 0),
-    [profileProjects],
-  );
+  /** Inbound vault forks: child projects whose fork_parent_id points at this user's vaults. */
+  const forksCount = useMemo(() => sumInboundVaultForks(profileProjects), [profileProjects]);
 
   async function patchProfileFields(body: Record<string, unknown>) {
     const res = await fetch("/api/profile", {
@@ -1156,7 +1205,7 @@ export function Ii1ProfileView({
 
   const tabItems: Array<[Tab, string]> = [["feed", "Posts"]];
   if (showProcessTab) tabItems.push(["process", "Process"]);
-  if (showPinnedTab) tabItems.push(["pinned", "Vaults"]);
+  if (showPinnedTab) tabItems.push(["pinned", "Vault"]);
   if (showPinnedTab && (pulse || isOwner || demo)) tabItems.push(["pulse", "Pulse"]);
   tabItems.push(["forks", "Forks"], ["tagged", "Tagged"]);
   if (showOwnerPrivateTabs) tabItems.push(["drafts", "Drafts"], ["saved", "Saved"]);
@@ -1216,6 +1265,7 @@ export function Ii1ProfileView({
           <Ii1PostGrid
             posts={ownPosts}
             onOpen={openPostFromGrid}
+            showOwnerViews={isOwner || demo}
             empty={
               <p className="ii1-profile__empty">
                 No public posts yet.{" "}
@@ -1227,9 +1277,9 @@ export function Ii1ProfileView({
       ) : null}
 
       {tab === "pinned" ? (
-        <div className="ii1-pins ii1-pins--vault-tab" aria-label="Vaults">
+        <div className="ii1-pins ii1-pins--vault-tab" aria-label="Vault">
           <div className="ii1-pins__head">
-            <h2 className="ii1-pins__title">Vaults</h2>
+            <h2 className="ii1-pins__title">Vault</h2>
             {isOwner ? pinsCustomize : null}
           </div>
           {pinsPicker}
@@ -1241,6 +1291,7 @@ export function Ii1ProfileView({
         <Ii1PostGrid
           posts={forkPosts}
           onOpen={openPostFromGrid}
+          showOwnerViews={isOwner || demo}
           empty={
             <p className="ii1-profile__empty">
               {isOwner
@@ -1267,6 +1318,7 @@ export function Ii1ProfileView({
         <Ii1PostGrid
           posts={taggedPosts}
           onOpen={openPostFromGrid}
+          showOwnerViews={isOwner || demo}
           empty={<p className="ii1-profile__empty">No tagged posts yet.</p>}
         />
       ) : null}
@@ -1358,7 +1410,7 @@ export function Ii1ProfileView({
       ) : null}
       <header className="ii1-profile__hero">
         <div className="ii1-profile__avatar-wrap">
-          {isOwner ? (
+          {isOwner && editing ? (
             <button
               type="button"
               className="ii1-profile__avatar is-editable"
@@ -1399,7 +1451,7 @@ export function Ii1ProfileView({
               )}
             </div>
           )}
-          {isOwner ? (
+          {isOwner && editing ? (
             <>
               <input
                 ref={avatarFileRef}
@@ -1410,7 +1462,7 @@ export function Ii1ProfileView({
               />
               <div className="ii1-profile__avatar-actions">
                 <button type="button" className="ii1-profile__avatar-hint" onClick={openAdjustAvatar}>
-                  {profile.avatarUrl ? "Adjust photo" : "Add photo"}
+                  {profile.avatarUrl ? "Change photo" : "Add photo"}
                 </button>
                 {profile.avatarUrl ? (
                   <button
@@ -1422,7 +1474,6 @@ export function Ii1ProfileView({
                   </button>
                 ) : null}
               </div>
-              {!editing && editError ? <p className="ii1-profile__error">{editError}</p> : null}
             </>
           ) : null}
         </div>
@@ -1560,7 +1611,7 @@ export function Ii1ProfileView({
                   <>
                     <Link
                       href={createHref}
-                      className="ii1-profile__btn ii1-profile__btn--circle ii1-profile__btn--primary"
+                      className="ii1-profile__btn ii1-profile__btn--square ii1-profile__btn--primary"
                       aria-label="New post"
                       title="New post"
                     >
@@ -1573,12 +1624,17 @@ export function Ii1ProfileView({
                         />
                       </svg>
                     </Link>
-                    <Link href="/explore/insights" className="ii1-profile__btn">
+                    <Link
+                      href="/explore/insights"
+                      className="ii1-profile__btn ii1-profile__btn--square ii1-profile__btn--primary"
+                      title="Insights"
+                    >
                       Insights
                     </Link>
                     <button
                       type="button"
-                      className="ii1-profile__btn"
+                      className="ii1-profile__btn ii1-profile__btn--square ii1-profile__btn--primary"
+                      title="Edit profile"
                       onClick={() => {
                         if (!isOwner && !demo) return;
                         if (!isOwner) {
@@ -1590,6 +1646,14 @@ export function Ii1ProfileView({
                       }}
                     >
                       Edit profile
+                    </button>
+                    <button
+                      type="button"
+                      className="ii1-profile__btn ii1-profile__btn--square ii1-profile__btn--primary"
+                      title="Share profile"
+                      onClick={() => void shareProfile()}
+                    >
+                      Share profile
                     </button>
                   </>
                 ) : (
