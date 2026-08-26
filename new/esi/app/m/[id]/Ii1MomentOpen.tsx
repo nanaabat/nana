@@ -1,39 +1,29 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { Ii1PostSheet } from "@/components/feed/Ii1PostSheet";
+import { Ii1SharedMomentFeed } from "@/components/feed/Ii1SharedMomentFeed";
 import type { Ii1Post } from "@/lib/morpho/post-formats";
+import type { ShareViewPresentation } from "@/lib/social/share-modes";
 
 export function Ii1MomentOpen({
-  post,
+  seedId,
+  posts,
   viewerSignedIn,
   viewerHandle = null,
+  shareView = "post",
 }: {
-  post: Ii1Post;
+  seedId: string;
+  posts: Ii1Post[];
   viewerSignedIn: boolean;
   viewerHandle?: string | null;
+  shareView?: ShareViewPresentation;
 }) {
-  const router = useRouter();
-  const handle = post.author?.handle;
-
   return (
-    <Ii1PostSheet
-      open
-      post={post}
-      feedContext="explore"
+    <Ii1SharedMomentFeed
+      seedId={seedId}
+      posts={posts}
       viewerSignedIn={viewerSignedIn}
       viewerHandle={viewerHandle}
-      onClose={() => {
-        if (typeof window !== "undefined" && window.history.length > 1) {
-          router.back();
-          return;
-        }
-        if (post.id.startsWith("ii1-demo-")) {
-          router.push("/explore");
-          return;
-        }
-        router.push(handle ? `/u/${encodeURIComponent(handle)}` : "/explore");
-      }}
+      shareView={shareView}
     />
   );
 }

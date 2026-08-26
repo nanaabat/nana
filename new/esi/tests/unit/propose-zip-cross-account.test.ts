@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+﻿import { beforeEach, describe, expect, it, vi } from "vitest";
 import { proposeZip } from "@/lib/db/zips";
 
 const getProjectById = vi.fn();
@@ -33,6 +33,17 @@ vi.mock("@/lib/ooo/session", () => ({
 vi.mock("@/lib/ooo/core-token", () => ({
   mintOooCoreToken: (...args: unknown[]) => mintOooCoreToken(...args),
 }));
+
+function openZipNoneChain() {
+  const self = {
+    select: () => self,
+    eq: () => self,
+    order: () => self,
+    limit: () => self,
+    maybeSingle: () => Promise.resolve({ data: null, error: null }),
+  };
+  return self;
+}
 
 function insertChain(result: { data: unknown; error: unknown }) {
   const self = {
@@ -78,7 +89,7 @@ describe("proposeZip cross-account", () => {
       parent_project_id: "parent-1",
       proposed_by: "user-b",
       status: "open",
-      title: "Zip · My fork",
+      title: "Zip to My fork",
       note: null,
       child_vault_id: null,
       parent_vault_id: null,
@@ -90,14 +101,20 @@ describe("proposeZip cross-account", () => {
       resolved_at: null,
       resolved_by: null,
     };
+    let zipFromCalls = 0;
     createSupabaseServiceRoleClient.mockReturnValue({
-      from: () => insertChain({ data: inserted, error: null }),
+      from: (table: string) => {
+        expect(table).toBe("esi_zip_requests");
+        zipFromCalls += 1;
+        if (zipFromCalls === 1) return openZipNoneChain();
+        return insertChain({ data: inserted, error: null });
+      },
     });
 
     const result = await proposeZip({
       userId: "user-b",
       childProjectId: "child-1",
-      title: "Zip · My fork",
+      title: "Zip to My fork",
     });
 
     expect(loadForkParentProject).toHaveBeenCalledWith("parent-1");
@@ -117,6 +134,9 @@ describe("proposeZip cross-account", () => {
     });
     getProjectRole.mockResolvedValue("owner");
     loadForkParentProject.mockResolvedValue(null);
+    createSupabaseServiceRoleClient.mockReturnValue({
+      from: () => openZipNoneChain(),
+    });
 
     const result = await proposeZip({
       userId: "user-b",

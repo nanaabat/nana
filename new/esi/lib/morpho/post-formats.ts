@@ -152,6 +152,8 @@ export type Ii1Post = {
   reposts?: number;
   forks?: number;
   comments?: number;
+  /** Impression views; owner-only overlays on profile grid. */
+  views?: number;
   /** When mediaKind is pdf: page images for book flip */
   pdfPages?: string[];
   pdfTitle?: string;
@@ -187,8 +189,24 @@ export type Ii1Post = {
     displayName?: string;
     avatarUrl?: string;
   }>;
+  /**
+   * Accepted whole-post / lane co-authors (excluding primary author).
+   * Used for header avatar bubbles; distinct from taggedPeople and fork attribution.
+   */
+  collaborators?: Array<{
+    userId: string;
+    handle?: string;
+    displayName?: string;
+    avatarUrl?: string;
+  }>;
   /** Viewer's fork of linked vault (Zip rejoin). */
   viewerForkProjectId?: string;
+  /** Latest Zip request for viewerForkProjectId. */
+  viewerZipStatus?: "open" | "accepted" | "declined" | "conflicted";
+  /** Who reposted this card into the viewer feed (original stays in author). */
+  repostedBy?: Ii1PostAuthor & { userId?: string };
+  /** Who liked (following surfacing). */
+  likedBy?: Ii1PostAuthor & { userId?: string };
   /** Source moment when this post is a media fork. */
   forkParentMomentId?: string;
   /** Handle of the original author when forked from another post. */

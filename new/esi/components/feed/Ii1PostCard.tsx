@@ -52,7 +52,23 @@ import {
   ii1ForkDraftHref,
   requestIi1MediaFork,
 } from "@/lib/ii1/fork-client";
+import {
+  formatIi1CollabHeaderNames,
+  isIi1ForkAttribution,
+  isIi1LikedSurfacingCard,
+  isIi1RepostCard,
+  resolveIi1AuthorStack,
+  resolveIi1Collaborators,
+  resolveIi1HeaderAuthor,
+} from "@/lib/ii1/post-authorship";
+import {
+  ii1ZipRailEnabled,
+  ii1ZipShowPendingChip,
+  resolveIi1ZipUiState,
+} from "@/lib/ii1/zip-ui-state";
 import { ii1WelcomeHref, requireIi1Account } from "@/lib/ii1/welcome-href";
+import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
+import type { ShareViewPresentation } from "@/lib/social/share-modes";
 
 type ProcessAppendAxis = "x" | "y" | "cell";
 
@@ -85,6 +101,8 @@ type Props = {
   onProcessContinued?: (payload: Ii1ProcessContinuedPayload) => void;
   /** Explore feed: open the full-screen process viewer. */
   onOpenImmersive?: () => void;
+  /** Shared `/m/{id}` link presentation (`?view=`). */
+  initialPresentation?: ShareViewPresentation;
 };
 
 function relativeWhen(iso: string): string {
@@ -105,6 +123,111 @@ function initials(name: string): string {
     .join("")
     .slice(0, 2)
     .toUpperCase();
+}
+
+function AvatarBubble({
+  person,
+  fallback,
+}: {
+  person: { displayName?: string; handle?: string; avatarUrl?: string };
+  fallback: string;
+}) {
+  const avatarSrc = sanitizeAvatarUrl(person.avatarUrl);
+  return (
+    <span className="ii1-post__avatar">
+      {avatarSrc ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={avatarSrc} alt="" />
+      ) : (
+        initials(person.displayName ?? person.handle ?? fallback)
+      )}
+    </span>
+  );
+}
+
+function CollabHeaderNames({
+  primary,
+  collaborators,
+}: {
+  primary: string;
+  collaborators: Array<{ displayName?: string; handle?: string }>;
+}) {
+  if (collaborators.length === 0) {
+    return <span className="ii1-post__handle">{primary}</span>;
+  }
+  const first =
+    collaborators[0].displayName || collaborators[0].handle || "Member";
+  if (collaborators.length === 1) {
+    return (
+      <span className="ii1-post__handle">
+        {primary}
+        <span className="ii1-post__collab-and"> and </span>
+        {first}
+      </span>
+    );
+  }
+  const second =
+    collaborators[1].displayName || collaborators[1].handle || "Member";
+  if (collaborators.length === 2) {
+    return (
+      <span className="ii1-post__handle">
+        {primary}
+        <span className="ii1-post__collab-and"> and </span>
+        {first}
+        <span className="ii1-post__collab-and"> and </span>
+        {second}
+      </span>
+    );
+  }
+  return (
+    <span className="ii1-post__handle">
+      {primary}
+      <span className="ii1-post__collab-and"> and </span>
+      {first}
+      <span className="ii1-post__collab-more"> +{collaborators.length - 1}</span>
+    </span>
+  );
+}
+
+function FeedAttributionRow({
+  actor,
+  verb,
+}: {
+  actor: { handle?: string; displayName?: string; avatarUrl?: string };
+  verb: "reposted" | "loved";
+}) {
+  const label = (actor.displayName || actor.handle || "Member").trim();
+  const handle = actor.handle;
+  const inner = (
+    <>
+      <span className="ii1-post__attrib-avatar" aria-hidden>
+        {actor.avatarUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={actor.avatarUrl} alt="" />
+        ) : (
+          initials(label)
+        )}
+      </span>
+      <span className="ii1-post__attrib-text">
+        <strong>{label}</strong> {verb}
+      </span>
+    </>
+  );
+  if (!handle) {
+    return <div className="ii1-post__attrib">{inner}</div>;
+  }
+  return (
+    <div className="ii1-post__attrib">
+      <a
+        href={`/u/${encodeURIComponent(handle)}`}
+        className="ii1-post__attrib-link"
+        aria-label={`${label} profile`}
+        onClick={(e) => onHardNavClick(`/u/${encodeURIComponent(handle)}`, e)}
+      >
+        {inner}
+      </a>
+    </div>
+  );
 }
 
 function HeartIcon({ filled = false }: { filled?: boolean }) {
@@ -247,6 +370,7 @@ export function Ii1PostCard({
   initialCommentsOpen = false,
   onProcessContinued,
   onOpenImmersive,
+  initialPresentation,
 }: Props) {
   const router = useRouter();
   const stamps = useMemo(() => clampProcessStamps(post.process), [post.process]);
@@ -271,6 +395,7 @@ export function Ii1PostCard({
   const [pinned, setPinned] = useState(Boolean(post.pinnedAt));
   const [pinBusy, setPinBusy] = useState(false);
   const [zipOpen, setZipOpen] = useState(false);
+  const [localZipStatus, setLocalZipStatus] = useState<Ii1Post["viewerZipStatus"]>();
   const [commentsOpen, setCommentsOpen] = useState(Boolean(initialCommentsOpen));
   /** Play along S on the current type track; off until the user presses Play. Scrub pauses. */
   const [playing, setPlaying] = useState(false);
@@ -311,6 +436,13 @@ export function Ii1PostCard({
     setTypeIndex(0);
     setPlaying(false);
     setHugAr(undefined);
+    if (initialPresentation === "playstrip" && post.slides && post.slides.length > 1) {
+      setPlaying(true);
+    }
+    if (initialPresentation === "process" && stamps.length > 0) {
+      setFeedLook("single");
+      setPlaying(false);
+    }
     // Only reset when switching posts; appends use pendingCursorRef.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional post-id reset
   }, [post.id]);
@@ -403,16 +535,36 @@ export function Ii1PostCard({
     return () => window.clearInterval(id);
   }, [playing, showMatrixLook, filledOnType.length, safeType, stamps]);
 
-  const author = post.author;
-  const handle = author?.handle ?? profileHandle;
-  const displayName = (author?.displayName || handle || "").trim() || handle || "Member";
+  const authorPerson = resolveIi1HeaderAuthor(post);
+  const handle = authorPerson?.handle ?? profileHandle;
+  const displayName = (authorPerson?.displayName || handle || "").trim() || handle || "Member";
   const shouldShowAuthor = showAuthor ?? feedContext === "explore";
+  const isRepostCard = isIi1RepostCard(post);
+  const isLikedSurfacing = isIi1LikedSurfacingCard(post);
+  const zipUiState = resolveIi1ZipUiState({
+    projectId: post.projectId,
+    forkParentMomentId: post.forkParentMomentId,
+    forkParentHandle: post.forkParentHandle,
+    viewerForkProjectId: post.viewerForkProjectId,
+    viewerZipStatus: localZipStatus ?? post.viewerZipStatus,
+  });
   const isOwnAuthor =
     Boolean(viewerHandle) &&
     Boolean(handle) &&
     viewerHandle!.toLowerCase() === handle!.toLowerCase();
   const isDemo = post.id.startsWith("ii1-demo-");
   const isRepostOrLikedOf = Boolean(post.repostOf || post.likedOf);
+  const collaborators = resolveIi1Collaborators(post);
+  const hasCollabAuthors = collaborators.length > 0;
+  const authorStack = resolveIi1AuthorStack(post, { maxBubbles: 3 });
+  const headerNames = hasCollabAuthors
+    ? formatIi1CollabHeaderNames(
+        { handle: handle ?? undefined, displayName, avatarUrl: authorPerson?.avatarUrl },
+        collaborators,
+        { maxNamed: 2 },
+      )
+    : displayName;
+  const showForkAttribution = isIi1ForkAttribution(post) && !isRepostOrLikedOf;
   // Invite / Tag only for the process owner, never from a reshare card or demo.
   const canManagePeople = isOwnAuthor && !isDemo && !isRepostOrLikedOf;
   // Real append only for owner / collab. Demo chrome keeps + visible in local so lane UI is testable.
@@ -1099,21 +1251,25 @@ export function Ii1PostCard({
       data-lens={post.feedLens ?? undefined}
       data-frame={frameLocked ? "locked" : "hug"}
     >
+      {isRepostCard && post.repostedBy ? (
+        <FeedAttributionRow actor={post.repostedBy} verb="reposted" />
+      ) : null}
+      {isLikedSurfacing && post.likedBy ? (
+        <FeedAttributionRow actor={post.likedBy} verb="loved" />
+      ) : null}
       <header className="ii1-post__head">
         {shouldShowAuthor && handle ? (
           <div className="ii1-post__author-row">
-            {isDemo ? (
-              <span className="ii1-post__user">
-                <span className="ii1-post__avatar" aria-hidden>
-                  {author?.avatarUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={author.avatarUrl} alt="" />
-                  ) : (
-                    initials(author?.displayName ?? handle)
-                  )}
-                </span>
+            {(() => {
+              const meta = (
                 <span className="ii1-post__user-meta">
-                  <span className="ii1-post__handle">{displayName}</span>
+                  <CollabHeaderNames primary={displayName} collaborators={collaborators} />
+                  {showForkAttribution ? (
+                    <span className="ii1-post__attr-chip ii1-post__attr-chip--fork">Fork</span>
+                  ) : null}
+                  {ii1ZipShowPendingChip(zipUiState) ? (
+                    <span className="ii1-post__attr-chip ii1-post__attr-chip--zip">Zip pending</span>
+                  ) : null}
                   <span className="ii1-post__dot" aria-hidden>
                     ·
                   </span>
@@ -1121,33 +1277,45 @@ export function Ii1PostCard({
                     {relativeWhen(post.createdAt)}
                   </time>
                 </span>
-              </span>
-            ) : (
-              <a
-                href={`/u/${encodeURIComponent(handle)}`}
-                className="ii1-post__user"
-                aria-label={`${displayName} profile`}
-                onClick={(e) => onHardNavClick(`/u/${encodeURIComponent(handle)}`, e)}
-              >
-                <span className="ii1-post__avatar" aria-hidden>
-                  {author?.avatarUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={author.avatarUrl} alt="" />
-                  ) : (
-                    initials(author?.displayName ?? handle)
-                  )}
+              );
+              const stack = (
+                <span
+                  className={`ii1-post__avatar-stack${hasCollabAuthors ? " is-collab" : ""}`}
+                  aria-hidden
+                >
+                  {authorStack.map((person, idx) => (
+                    <span
+                      key={person.userId || person.handle || `a-${idx}`}
+                      className="ii1-post__avatar-wrap"
+                      style={{ zIndex: authorStack.length - idx }}
+                    >
+                      <AvatarBubble person={person} fallback={displayName} />
+                    </span>
+                  ))}
                 </span>
-                <span className="ii1-post__user-meta">
-                  <span className="ii1-post__handle">{displayName}</span>
-                  <span className="ii1-post__dot" aria-hidden>
-                    ·
+              );
+              if (isDemo) {
+                return (
+                  <span className="ii1-post__user">
+                    {stack}
+                    {meta}
                   </span>
-                  <time className="ii1-post__when" dateTime={post.createdAt}>
-                    {relativeWhen(post.createdAt)}
-                  </time>
-                </span>
-              </a>
-            )}
+                );
+              }
+              return (
+                <a
+                  href={`/u/${encodeURIComponent(handle)}`}
+                  className="ii1-post__user"
+                  aria-label={
+                    hasCollabAuthors ? `${headerNames} profile` : `${displayName} profile`
+                  }
+                  onClick={(e) => onHardNavClick(`/u/${encodeURIComponent(handle)}`, e)}
+                >
+                  {stack}
+                  {meta}
+                </a>
+              );
+            })()}
             {showAuthorFollow ? (
               <FollowHandleButton
                 handle={handle}
@@ -1395,7 +1563,8 @@ export function Ii1PostCard({
         commentsEnabled={commentsEnabled}
         canRepost={!Boolean(post.likedOf) && !post.id.startsWith("ii1-demo-")}
         canFork={showFork}
-        canJoin={Boolean(post.viewerForkProjectId)}
+        canJoin={ii1ZipRailEnabled(zipUiState)}
+        zipPending={zipUiState === "pending"}
         onLove={() => {
           void toggleLove();
         }}
@@ -1435,52 +1604,31 @@ export function Ii1PostCard({
       />
       {forkError ? <p className="ii1-process-continue__error">{forkError}</p> : null}
 
-      {post.repostOf ? (
-        <p className="ii1-post__repost-label">
-          Reposted
-          {post.repostOf.originalHandle ? (
-            <>
-              {" "}
-              from{" "}
-              <Link href={`/u/${post.repostOf.originalHandle}`}>
-                @{post.repostOf.originalHandle}
-              </Link>
-            </>
-          ) : null}
-        </p>
-      ) : null}
-
-      {post.likedOf ? (
-        <p className="ii1-post__repost-label ii1-post__liked-label">
-          Loved
-          {post.likedOf.originalHandle ? (
-            <>
-              {" "}
-              from{" "}
-              <Link href={`/u/${post.likedOf.originalHandle}`}>
-                @{post.likedOf.originalHandle}
-              </Link>
-            </>
-          ) : null}
-        </p>
-      ) : null}
-
       {post.processContinued ? (
         <p className="ii1-post__repost-label ii1-post__continued-label">Continued the process</p>
       ) : null}
 
-      {post.forkParentMomentId || post.forkParentHandle ? (
+      {showForkAttribution ? (
         <p className="ii1-post__repost-label ii1-post__fork-label">
-          Forked post
+          Fork of
           {post.forkParentHandle ? (
             <>
               {" "}
-              from{" "}
               <Link href={`/u/${encodeURIComponent(post.forkParentHandle)}`}>
                 @{post.forkParentHandle}
               </Link>
             </>
-          ) : null}
+          ) : (
+            " another post"
+          )}
+        </p>
+      ) : null}
+
+      {hasCollabAuthors && !showForkAttribution ? (
+        <p className="ii1-post__repost-label ii1-post__collab-label">
+          {post.collabMode === "lane_triptych"
+            ? "Lane collab"
+            : "Collaborators on this post"}
         </p>
       ) : null}
 
@@ -1550,6 +1698,14 @@ export function Ii1PostCard({
         caption={post.caption}
         viewerSignedIn={viewerSignedIn}
         mediaUrl={post.main.url || undefined}
+        projectId={post.projectId}
+        projectTitle={post.projectTitle}
+        slideUrls={post.slides?.map((s) => s.url).filter(Boolean)}
+        processThumbUrls={stamps
+          .flatMap((stamp) => stamp.options?.map((o) => o.url) ?? [stamp.face?.url])
+          .filter((url): url is string => Boolean(url))
+          .slice(0, 6)}
+        hasProcess={stamps.length > 0}
       />
 
       {commentsEnabled ? (
@@ -1682,6 +1838,10 @@ export function Ii1PostCard({
           onClose={() => setZipOpen(false)}
           childProjectId={post.viewerForkProjectId}
           childTitle={post.projectTitle}
+          onProposed={() => {
+            setLocalZipStatus("open");
+            setZipOpen(false);
+          }}
         />
       ) : null}
     </article>
