@@ -34,10 +34,15 @@ type SearchPerson = {
   latestPostAt?: string;
 };
 
-const FILM_STRIP_ROWS = 4;
-const FILM_STRIP_PER_ROW = 10;
-/** Cap masonry so the world stays a curated slice, not the full corpus. */
-const MASONRY_CAP = 36;
+type CrossBand = {
+  spine: Ii1Pin;
+  branch: Ii1Pin[];
+};
+
+/** Branch lengths after each spine cell (0 = spine-only row). Matches cross / branching feel. */
+const BRANCH_PATTERN = [0, 10, 6, 3, 0, 0, 8, 4, 0, 9, 5, 2, 0, 7, 0, 11, 4, 0, 6, 3] as const;
+/** Cap so the world stays a curated slice, not the full corpus. */
+const CROSS_CAP = 96;
 
 function initialsFor(name: string, handle: string): string {
   const source = name.trim() || handle;
@@ -117,67 +122,56 @@ function isRenderablePin(pin: Ii1Pin): boolean {
   return true;
 }
 
-/** Split pool: film strips get a diverse slice; grid gets a curated remainder (no overlap). */
-function splitFilmStripsAndGrid(pins: Ii1Pin[]): { strips: Ii1Pin[][]; gridPins: Ii1Pin[] } {
+/** Diverse curated pool: prefer unseen authors early, then fill to cap. */
+function curateDiversePins(pins: Ii1Pin[], cap: number): Ii1Pin[] {
   const usable = pins.filter(isRenderablePin);
-  const stripTotal = FILM_STRIP_ROWS * FILM_STRIP_PER_ROW;
-  const stripPins: Ii1Pin[] = [];
+  const out: Ii1Pin[] = [];
   const seenAuthors = new Set<string>();
   const seenIds = new Set<string>();
 
-  for (let stride = 3, offset = 0; stripPins.length < stripTotal && offset < usable.length * 3; offset += 1) {
+  for (let stride = 3, offset = 0; out.length < cap && offset < usable.length * 3; offset += 1) {
     const index = (offset * stride) % usable.length;
     const pin = usable[index];
     if (!pin || seenIds.has(pin.id)) continue;
     const authorKey = pin.handle.toLowerCase();
-    if (seenAuthors.has(authorKey) && stripPins.length < stripTotal * 0.6) continue;
-    stripPins.push(pin);
+    if (seenAuthors.has(authorKey) && out.length < cap * 0.55) continue;
+    out.push(pin);
     seenIds.add(pin.id);
     seenAuthors.add(authorKey);
   }
 
   for (const pin of usable) {
-    if (stripPins.length >= stripTotal) break;
+    if (out.length >= cap) break;
     if (seenIds.has(pin.id)) continue;
-    stripPins.push(pin);
+    out.push(pin);
     seenIds.add(pin.id);
   }
 
-  const stripIdSet = new Set(stripPins.map((p) => p.id));
-  const remainder = usable.filter((p) => !stripIdSet.has(p.id));
-
-  // Diversity pass for masonry: prefer unseen authors, then fill.
-  const gridPins: Ii1Pin[] = [];
-  const gridAuthors = new Set<string>();
-  for (const pin of remainder) {
-    if (gridPins.length >= MASONRY_CAP) break;
-    const authorKey = pin.handle.toLowerCase();
-    if (gridAuthors.has(authorKey) && gridPins.length < MASONRY_CAP * 0.55) continue;
-    gridPins.push(pin);
-    gridAuthors.add(authorKey);
-  }
-  for (const pin of remainder) {
-    if (gridPins.length >= MASONRY_CAP) break;
-    if (gridPins.some((p) => p.id === pin.id)) continue;
-    gridPins.push(pin);
-  }
-
-  const strips: Ii1Pin[][] = [];
-  for (let row = 0; row < FILM_STRIP_ROWS; row += 1) {
-    strips.push(stripPins.slice(row * FILM_STRIP_PER_ROW, (row + 1) * FILM_STRIP_PER_ROW));
-  }
-
-  return { strips, gridPins };
+  return out;
 }
 
-const STRIP_SIZE_CYCLE = ["sm", "md", "lg", "tall", "wide"] as const;
-type StripSize = (typeof STRIP_SIZE_CYCLE)[number];
+/** Vertical spine + horizontal branches (Image 4 cross / branching grid). */
+function buildCrossBands(pins: Ii1Pin[]): CrossBand[] {
+  const pool = curateDiversePins(pins, CROSS_CAP);
+  const bands: CrossBand[] = [];
+  let i = 0;
+  let patternIdx = 0;
 
-function stripSizeFor(index: number, rowIndex: number): StripSize {
-  return STRIP_SIZE_CYCLE[(index + rowIndex * 2) % STRIP_SIZE_CYCLE.length]!;
+  while (i < pool.length) {
+    const spine = pool[i]!;
+    i += 1;
+    const branchLen = BRANCH_PATTERN[patternIdx % BRANCH_PATTERN.length]!;
+    patternIdx += 1;
+    const branch: Ii1Pin[] = [];
+    for (let b = 0; b < branchLen && i < pool.length; b += 1) {
+      branch.push(pool[i]!);
+      i += 1;
+    }
+    bands.push({ spine, branch });
+  }
+
+  return bands;
 }
-
-const MASONRY_SPAN_CYCLE = ["", "ii1-search__masonry-item--tall", "ii1-search__masonry-item--wide", ""] as const;
 
 function strongSingleAuthorMatch(people: SearchPerson[], pinAuthors: SearchPerson[], query: string): string | null {
   const q = query.trim().toLowerCase();
@@ -341,12 +335,12 @@ export function Ii1SearchMasonry({
     });
   }, [mosaicPins]);
 
-  const showBrowseLayout = layout === "masonry" && !focusHandle && query.trim().length === 0;
+  const showCrossLayout = layout === "masonry" && !focusHandle;
 
-  const { strips: filmStrips, gridPins } = useMemo(() => {
-    if (!showBrowseLayout) return { strips: [] as Ii1Pin[][], gridPins: mosaicPins };
-    return splitFilmStripsAndGrid(mosaicPins);
-  }, [showBrowseLayout, mosaicPins]);
+  const crossBands = useMemo(() => {
+    if (!showCrossLayout) return [] as CrossBand[];
+    return buildCrossBands(mosaicPins);
+  }, [showCrossLayout, mosaicPins]);
 
   const postsById = useMemo(() => {
     const map = new Map<string, Ii1Post>();
@@ -449,11 +443,29 @@ export function Ii1SearchMasonry({
     );
   }
 
-  function renderStripTile(pin: Ii1Pin, index: number, rowIndex: number) {
-    const size = stripSizeFor(index, rowIndex);
+  function renderCrossBands(bands: CrossBand[]) {
     return (
-      <div key={pin.id} className={`ii1-search__strip-cell ii1-search__strip-cell--${size}`} role="listitem">
-        {renderPinTile(pin, `ii1-search__tile--strip ii1-search__tile--strip-${size}`)}
+      <div className="ii1-search__cross" aria-label="Search world">
+        {bands.map((band, rowIndex) => {
+          const hasBranch = band.branch.length > 0;
+          return (
+            <div
+              key={`band-${band.spine.id}-${rowIndex}`}
+              className={`ii1-search__band${hasBranch ? " ii1-search__band--branch" : " ii1-search__band--spine"}`}
+              role="list"
+              aria-label={hasBranch ? `Row ${rowIndex + 1} branch` : `Row ${rowIndex + 1}`}
+            >
+              <div className="ii1-search__cell ii1-search__cell--spine" role="listitem">
+                {renderPinTile(band.spine, "ii1-search__tile--cell")}
+              </div>
+              {band.branch.map((pin) => (
+                <div key={pin.id} className="ii1-search__cell" role="listitem">
+                  {renderPinTile(pin, "ii1-search__tile--cell")}
+                </div>
+              ))}
+            </div>
+          );
+        })}
       </div>
     );
   }
@@ -489,7 +501,7 @@ export function Ii1SearchMasonry({
 
   return (
     <section
-      className={`ii1-search ii1-search--bleed ii1-search--world-soft${
+      className={`ii1-search ii1-search--bleed ii1-search--world-cross${
         layout === "chronicle" ? " ii1-search--chronicle" : ""
       }${focusHandle ? " ii1-search--focused" : ""}`}
       aria-label={hideSearch ? "Work grid" : layout === "chronicle" ? "Chronicle search" : "Search"}
@@ -564,36 +576,7 @@ export function Ii1SearchMasonry({
       {layout === "chronicle" ? (
         renderChronicleRows(chronicleSorted)
       ) : showFocusSpine ? null : (
-        <>
-          {showBrowseLayout && filmStrips.some((row) => row.length > 0) ? (
-            <div className="ii1-search__strips" aria-label="Featured work">
-              {filmStrips.map((row, rowIndex) =>
-                row.length > 0 ? (
-                  <div
-                    key={`strip-${rowIndex}`}
-                    className={`ii1-search__strip ii1-search__strip--r${rowIndex % 4}`}
-                    role="list"
-                    aria-label={`Featured row ${rowIndex + 1}`}
-                  >
-                    {row.map((pin, index) => renderStripTile(pin, index, rowIndex))}
-                  </div>
-                ) : null,
-              )}
-            </div>
-          ) : null}
-
-          <div className="ii1-search__masonry" role="list" aria-label="Search world">
-            {gridPins.map((pin, index) => (
-              <div
-                key={pin.id}
-                className={`ii1-search__masonry-item${MASONRY_SPAN_CYCLE[index % MASONRY_SPAN_CYCLE.length] ? ` ${MASONRY_SPAN_CYCLE[index % MASONRY_SPAN_CYCLE.length]}` : ""}`}
-                role="listitem"
-              >
-                {renderPinTile(pin)}
-              </div>
-            ))}
-          </div>
-        </>
+        renderCrossBands(crossBands)
       )}
 
       {empty ? <p className="ii1-search__empty ii1-search__empty--quiet" aria-live="polite" /> : null}

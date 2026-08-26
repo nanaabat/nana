@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export default async function ExploreSearchPage() {
   const user = await getCurrentUser();
-  const feedItems = await listExploreFeedItems(60);
+  const feedItems = await listExploreFeedItems(96);
 
   let initialLikedIds: string[] = [];
   let initialSavedIds: string[] = [];

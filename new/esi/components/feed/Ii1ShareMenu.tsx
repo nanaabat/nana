@@ -8,6 +8,7 @@ import {
   type ShareChannel,
 } from "@/lib/social/share-links";
 import { requireEngagementSignedIn } from "@/lib/social/ii1-engagement-rail";
+import { lockBodyScroll } from "@/lib/ui/body-scroll-lock";
 
 type Props = {
   handle: string;
@@ -65,6 +66,7 @@ export function Ii1ShareMenu({
 
   useEffect(() => {
     if (!open) return;
+    const unlock = lockBodyScroll();
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") onClose();
     }
@@ -74,6 +76,7 @@ export function Ii1ShareMenu({
     window.addEventListener("keydown", onKey);
     window.addEventListener("mousedown", onPointer);
     return () => {
+      unlock();
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("mousedown", onPointer);
     };
@@ -231,8 +234,8 @@ export function Ii1ShareMenu({
         ) : null}
         <p className="ii1-share__fineprint">
           Share one post. The link opens this process on II.I so people can scrub every moment.
-          Stories stickers need the II.I Phone app later. On web we save or share the image file,
-          copy the link, or open a camera share sheet when the device allows it.
+          On web we save or share the image file, copy the link, or open the device share sheet
+          when the device allows it.
         </p>
       </div>
     </div>
