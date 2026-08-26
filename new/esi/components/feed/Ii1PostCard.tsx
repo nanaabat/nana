@@ -333,6 +333,15 @@ export function Ii1PostCard({
   }, [likedProp]);
 
   useEffect(() => {
+    if (!addChooser && !processCameraOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [addChooser, processCameraOpen]);
+
+  useEffect(() => {
     if (savedProp != null) setSaved(savedProp);
   }, [savedProp]);
 
@@ -364,6 +373,8 @@ export function Ii1PostCard({
   const boardVisible = showProcessBoard(stamps);
   const activeType = Math.max(0, Math.min(Math.max(typeCount, 1) - 1, typeIndex));
   const isLaneTriptych = post.collabMode === "lane_triptych";
+  /* Process look (1 vs matrix) still applies when a PDF has stamps/lanes.
+   * Page vs two-page spread lives on Ii1PdfBookFlip (1 / 2), separate from look. */
   const canMatrixLook = isLaneTriptych || declaredLanes >= 2 || stamps.length >= 2;
   const showMatrixLook = canMatrixLook && feedLook === "triptych";
   const cursor = resolveProcessCursor(stamps, stepIndex, activeType);
@@ -678,12 +689,17 @@ export function Ii1PostCard({
       setProcessError("Demo board. Publish your own post to add process.");
       return false;
     }
+    if (!requireIi1Account(viewerSignedIn, `/m/${commentTargetId}`)) return false;
+    if (!canAddProcess) {
+      setProcessError("Only the owner or invited collab can stamp this process.");
+      return false;
+    }
     if (axis === "x" && stamps.length >= II1_PROCESS_MAX_STEPS) {
-      setProcessError(`This process already has ${II1_PROCESS_MAX_STEPS} moments.`);
+      setProcessError(`This process already has ${II1_PROCESS_MAX_STEPS} stamps.`);
       return false;
     }
     if (axis === "y" && typeCount >= II1_PROCESS_MAX_TYPES) {
-      setProcessError(`This process already has ${II1_PROCESS_MAX_TYPES} experiences.`);
+      setProcessError(`This process already has ${II1_PROCESS_MAX_TYPES} lanes.`);
       return false;
     }
     setProcessError(null);
@@ -715,18 +731,28 @@ export function Ii1PostCard({
     setProcessCameraOpen(true);
   }
 
+  function dismissAddChooser() {
+    setAddChooser(null);
+    fillTargetRef.current = null;
+  }
+
   function openAddChooser(axis: ProcessAppendAxis, cell?: { step: number; type: number }) {
     if (continuingProcess) return;
+    if (!requireIi1Account(viewerSignedIn, `/m/${commentTargetId}`)) return;
     if (isDemo) {
       setProcessError("Demo board. Publish your own post to add process.");
       return;
     }
+    if (!canAddProcess) {
+      setProcessError("Only the owner or invited collab can stamp this process.");
+      return;
+    }
     if (axis === "x" && stamps.length >= II1_PROCESS_MAX_STEPS) {
-      setProcessError(`This process already has ${II1_PROCESS_MAX_STEPS} moments.`);
+      setProcessError(`This process already has ${II1_PROCESS_MAX_STEPS} stamps.`);
       return;
     }
     if (axis === "y" && typeCount >= II1_PROCESS_MAX_TYPES) {
-      setProcessError(`This process already has ${II1_PROCESS_MAX_TYPES} experiences.`);
+      setProcessError(`This process already has ${II1_PROCESS_MAX_TYPES} lanes.`);
       return;
     }
     setProcessError(null);
@@ -737,17 +763,37 @@ export function Ii1PostCard({
     setAddChooser({ axis, cell });
   }
 
-  function confirmAddChooser(source: "library" | "photo" | "video") {
+  function confirmAddChooser(source: "library" | "camera") {
     if (!addChooser) return;
     const { axis, cell } = addChooser;
     setAddChooser(null);
     if (source === "library") beginProcessPick(axis, cell);
-    else beginProcessCamera(axis, source === "photo" ? "photo" : "video", cell);
+    else beginProcessCamera(axis, "photo", cell);
+  }
+
+  function addChooserTitle(axis: ProcessAppendAxis): string {
+    if (axis === "y") return "Add a lane";
+    if (axis === "cell") return "Stamp this empty cell";
+    return "Add a stamp";
+  }
+
+  function addChooserDetail(axis: ProcessAppendAxis): string {
+    if (axis === "y") {
+      return "Opens a new lane after the last one. Camera clips max 60s.";
+    }
+    if (axis === "cell") {
+      return "Stamps this hole in place. Extra library picks append on the lane (not replace). Camera clips max 60s.";
+    }
+    return "Appends after the tip on this lane. Camera clips max 60s.";
   }
 
   async function onProcessFilePicked(picked: FileList | File | null) {
     const files = picked instanceof File ? [picked] : Array.from(picked ?? []);
-    if (files.length === 0 || isDemo) return;
+    if (files.length === 0 || isDemo) {
+      fillTargetRef.current = null;
+      if (processFileRef.current) processFileRef.current.value = "";
+      return;
+    }
     const axis = processAppendAxisRef.current;
     const fillTarget = fillTargetRef.current;
     setProcessError(null);
@@ -1272,7 +1318,9 @@ export function Ii1PostCard({
           onFillEmptyCell={showAddChrome ? beginFillEmptyCell : undefined}
         >
           <div
-            className={`ii1-post__stage${post.mediaKind === "pdf" ? " ii1-post__stage--book" : ""}${showMatrixLook ? " ii1-post__stage--triptych" : ""}`}
+            className={`ii1-post__stage${post.mediaKind === "pdf" ? " ii1-post__stage--book" : ""}${
+              showMatrixLook && post.mediaKind !== "pdf" ? " ii1-post__stage--triptych" : ""
+            }`}
             style={stageStyle}
             onPointerDown={(e) => {
               if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -1296,9 +1344,12 @@ export function Ii1PostCard({
             onPointerCancel={() => setSwipeOrigin(null)}
           >
             <div
-              className={`ii1-post__main${post.mediaKind === "pdf" ? " ii1-post__main--book" : ""}${showMatrixLook ? " ii1-post__main--triptych" : ""}`}
+              className={`ii1-post__main${post.mediaKind === "pdf" ? " ii1-post__main--book" : ""}${
+                showMatrixLook && post.mediaKind !== "pdf" ? " ii1-post__main--triptych" : ""
+              }`}
             >
-              {showMatrixLook ? (
+              {/* PDF keeps book page/spread (1/2). Process look still drives the matrix chrome around it. */}
+              {showMatrixLook && post.mediaKind !== "pdf" ? (
                 <Ii1TriptychStage
                   cells={triptychCells}
                   aspect={post.aspect}
@@ -1311,7 +1362,7 @@ export function Ii1PostCard({
                   stepIndex={safeStep}
                   tags={photoTags}
                 />
-              ) : photoTags.length > 0 ? (
+              ) : photoTags.length > 0 && post.mediaKind !== "pdf" ? (
                 <Ii1PhotoTagOverlay tags={photoTags} cellKey={`${safeType}-${safeStep}`}>
                   {media}
                 </Ii1PhotoTagOverlay>
@@ -1567,26 +1618,38 @@ export function Ii1PostCard({
             type="button"
             className="ii1-add-chooser__backdrop"
             aria-label="Cancel"
-            onClick={() => setAddChooser(null)}
+            onClick={dismissAddChooser}
           />
           <div className="ii1-add-chooser__panel">
-            <p className="ii1-add-chooser__title">
-              {addChooser.axis === "y"
-                ? "Add a lane after the last one"
-                : addChooser.axis === "cell"
-                  ? "Fill this empty cell"
-                  : "Add a moment after the last one"}
+            <span className="ii1-add-chooser__grab" aria-hidden />
+            <div className="ii1-add-chooser__head">
+              <p className="ii1-add-chooser__title">{addChooserTitle(addChooser.axis)}</p>
+              <button
+                type="button"
+                className="ii1-add-chooser__close"
+                aria-label="Close"
+                onClick={dismissAddChooser}
+              >
+                ×
+              </button>
+            </div>
+            <p className="ii1-add-chooser__hint">
+              {addChooserDetail(addChooser.axis)} {formatIi1ProcessMediaHint()}
             </p>
-            <p className="ii1-add-chooser__hint">{formatIi1ProcessMediaHint()}</p>
             <div className="ii1-add-chooser__row">
-              <button type="button" className="ii1-process-continue__btn" onClick={() => confirmAddChooser("library")}>
+              <button
+                type="button"
+                className="ii1-process-continue__btn"
+                onClick={() => confirmAddChooser("library")}
+              >
                 Library
               </button>
-              <button type="button" className="ii1-process-continue__btn" onClick={() => confirmAddChooser("photo")}>
-                Photo
-              </button>
-              <button type="button" className="ii1-process-continue__btn" onClick={() => confirmAddChooser("video")}>
-                Video
+              <button
+                type="button"
+                className="ii1-process-continue__btn ii1-process-continue__btn--primary"
+                onClick={() => confirmAddChooser("camera")}
+              >
+                Camera
               </button>
             </div>
           </div>
@@ -1596,7 +1659,10 @@ export function Ii1PostCard({
       <Ii1CameraCapture
         open={processCameraOpen}
         mode={processCameraMode}
-        onClose={() => setProcessCameraOpen(false)}
+        onClose={() => {
+          setProcessCameraOpen(false);
+          fillTargetRef.current = null;
+        }}
         onCapture={(file) => {
           setProcessCameraOpen(false);
           void onProcessFilePicked(file);

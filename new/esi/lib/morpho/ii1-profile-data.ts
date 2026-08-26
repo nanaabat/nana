@@ -39,6 +39,7 @@ export function projectsToPins(
   projects: PublicProjectSummary[],
   pinnedIds?: string[] | null,
   ownerHandle?: string | null,
+  opts?: { max?: number },
 ): Ii1PinnedProject[] {
   const ordered =
     pinnedIds == null
@@ -47,7 +48,8 @@ export function projectsToPins(
           .map((id) => projects.find((p) => p.id === id))
           .filter((p): p is PublicProjectSummary => Boolean(p));
 
-  return ordered.slice(0, PIN_GRID_MAX).map((p) => {
+  const max = opts?.max ?? PIN_GRID_MAX;
+  return ordered.slice(0, max).map((p) => {
     const isFork = Boolean(p.forkParentId);
     const visibility = p.visibility ?? "public";
     const host = p.forkHostTool?.trim();
