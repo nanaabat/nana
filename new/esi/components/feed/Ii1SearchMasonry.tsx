@@ -40,9 +40,9 @@ type CrossBand = {
 };
 
 /** Branch lengths after each spine cell (0 = spine-only row). Matches cross / branching feel. */
-const BRANCH_PATTERN = [0, 10, 6, 3, 0, 0, 8, 4, 0, 9, 5, 2, 0, 7, 0, 11, 4, 0, 6, 3] as const;
+const BRANCH_PATTERN = [0, 11, 7, 3, 0, 0, 9, 5, 2, 0, 12, 6, 4, 0, 8, 1, 0, 10, 5, 3, 0, 7, 0, 14, 4, 0, 6, 2] as const;
 /** Cap so the world stays a curated slice, not the full corpus. */
-const CROSS_CAP = 96;
+const CROSS_CAP = 120;
 
 function initialsFor(name: string, handle: string): string {
   const source = name.trim() || handle;
@@ -125,21 +125,24 @@ function isRenderablePin(pin: Ii1Pin): boolean {
 /** Diverse curated pool: prefer unseen authors early, then fill to cap. */
 function curateDiversePins(pins: Ii1Pin[], cap: number): Ii1Pin[] {
   const usable = pins.filter(isRenderablePin);
+  if (usable.length === 0) return [];
   const out: Ii1Pin[] = [];
   const seenAuthors = new Set<string>();
   const seenIds = new Set<string>();
 
-  for (let stride = 3, offset = 0; out.length < cap && offset < usable.length * 3; offset += 1) {
-    const index = (offset * stride) % usable.length;
+  // Pass 1: stride through pool for author diversity (curated, not chronological dump).
+  for (let stride = 5, offset = 0; out.length < Math.min(cap, usable.length) && offset < usable.length * 4; offset += 1) {
+    const index = (offset * stride + Math.floor(offset / 7)) % usable.length;
     const pin = usable[index];
     if (!pin || seenIds.has(pin.id)) continue;
     const authorKey = pin.handle.toLowerCase();
-    if (seenAuthors.has(authorKey) && out.length < cap * 0.55) continue;
+    if (seenAuthors.has(authorKey) && out.length < cap * 0.62) continue;
     out.push(pin);
     seenIds.add(pin.id);
     seenAuthors.add(authorKey);
   }
 
+  // Pass 2: fill remaining slots without blank gaps.
   for (const pin of usable) {
     if (out.length >= cap) break;
     if (seenIds.has(pin.id)) continue;
@@ -510,19 +513,22 @@ export function Ii1SearchMasonry({
         <div className="ii1-search__header">
           <div className="ii1-search__bar ii1-search__bar--world">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-              <circle cx="11" cy="11" r="6.25" stroke="currentColor" strokeWidth="1.5" />
-              <path d="m16 16 3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              <circle cx="11" cy="11" r="6.25" stroke="currentColor" strokeWidth="1.65" />
+              <path d="m16 16 3.5 3.5" stroke="currentColor" strokeWidth="1.65" strokeLinecap="square" />
             </svg>
             <input
               type="search"
               className="ii1-search__input"
-              placeholder="Search the world"
+              placeholder="Search II.I"
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
                 if (!e.target.value.trim()) setFocusHandle(null);
               }}
-              aria-label="Search the world"
+              aria-label="Search II.I"
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
             />
             {query.trim().length > 0 ? (
               <button

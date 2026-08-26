@@ -1,5 +1,6 @@
 import type { PortfolioFeedMoment } from "@/lib/portfolio/explore-feed";
 import { resolveMomentMediaRef } from "@/lib/media/moment-media-ref";
+import { resolveAvatarPerson } from "@/lib/profile/avatar-url";
 import { parseIi1StoredFocal } from "@/lib/morpho/media-focal";
 import { normalizeIi1Collage } from "@/lib/morpho/triptych-layout";
 import {
@@ -184,6 +185,11 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
     kind: moment.kind,
   });
 
+  const author = resolveAvatarPerson(moment.author);
+  const collaborators = moment.collaborators?.map((c) => resolveAvatarPerson(c)!).filter(Boolean);
+  const repostedBy = resolveAvatarPerson(moment.repostedBy);
+  const likedBy = resolveAvatarPerson(moment.likedBy);
+
   const base = {
     id: moment.id,
     aspect,
@@ -191,7 +197,7 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
     process,
     caption: moment.caption,
     createdAt: moment.createdAt,
-    author: moment.author,
+    author,
     href: moment.projectId ? `/projects/${moment.projectId}#chronicle` : undefined,
     projectId: moment.projectId,
     projectTitle: moment.projectTitle,
@@ -207,12 +213,30 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
     feedLayout: moment.feedLayout,
     collage: normalizeIi1Collage(moment.collage),
     laneAssignments: moment.laneAssignments,
+    collaborators,
     viewerForkProjectId: moment.viewerForkProjectId,
+    viewerZipStatus: moment.viewerZipStatus,
     forkParentMomentId: moment.forkParentMomentId ?? undefined,
     forkParentHandle: parseIi1ForkParentHandle(moment.caption),
     isForkDraft: isIi1ForkDraftMoment(moment),
     taggedPeople: moment.taggedPeople,
     assignedLane: moment.assignedLane,
+    repostedBy: repostedBy
+      ? {
+          handle: repostedBy.handle,
+          displayName: repostedBy.displayName,
+          avatarUrl: repostedBy.avatarUrl,
+          userId: repostedBy.userId,
+        }
+      : undefined,
+    likedBy: likedBy
+      ? {
+          handle: likedBy.handle,
+          displayName: likedBy.displayName,
+          avatarUrl: likedBy.avatarUrl,
+          userId: likedBy.userId,
+        }
+      : undefined,
     repostOf: moment.repostOfTargetId
       ? {
           targetId: moment.repostOfTargetId,
@@ -224,6 +248,7 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
     reposts: moment.reposts,
     forks: moment.forks,
     comments: moment.comments,
+    views: moment.views,
     likedOf: moment.likedOfTargetId
       ? {
           targetId: moment.likedOfTargetId,

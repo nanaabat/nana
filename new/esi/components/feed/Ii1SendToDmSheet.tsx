@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { buildPostPermalink } from "@/lib/social/share-links";
+import {
+  availableShareModes,
+  buildModeShareText,
+  buildShareUrl,
+  type Ii1ShareMode,
+} from "@/lib/social/share-modes";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import { lockBodyScroll } from "@/lib/ui/body-scroll-lock";
@@ -22,6 +27,11 @@ type Props = {
   viewerSignedIn: boolean;
   /** Face / key-frame URL for Download and image Share when available. */
   mediaUrl?: string | null;
+  projectId?: string | null;
+  projectTitle?: string | null;
+  slideUrls?: string[];
+  processThumbUrls?: string[];
+  hasProcess?: boolean;
   /** Show a fixed-size shareable preview card (OG still). Default true. */
   showPreview?: boolean;
 };
@@ -32,14 +42,14 @@ async function tryFetchShareFile(mediaUrl: string): Promise<File | null> {
       const res = await fetch(mediaUrl);
       const blob = await res.blob();
       const ext = blob.type.includes("png") ? "png" : blob.type.includes("webp") ? "webp" : "jpg";
-      return new File([blob], `esi-post.${ext}`, { type: blob.type || "image/jpeg" });
+      return new File([blob], `ii1-post.${ext}`, { type: blob.type || "image/jpeg" });
     }
     if (mediaUrl.startsWith("http://") || mediaUrl.startsWith("https://") || mediaUrl.startsWith("/")) {
       const res = await fetch(mediaUrl);
       if (!res.ok) return null;
       const blob = await res.blob();
       if (!blob.type.startsWith("image/")) return null;
-      return new File([blob], "esi-post.jpg", { type: blob.type || "image/jpeg" });
+      return new File([blob], "ii1-post.jpg", { type: blob.type || "image/jpeg" });
     }
   } catch {
     return null;
@@ -116,8 +126,104 @@ function IconShareImage() {
   );
 }
 
+function ShareModePreview({
+  mode,
+  postId,
+  mediaUrl,
+  slideUrls,
+  processThumbUrls,
+  projectTitle,
+  previewFailed,
+  onPreviewError,
+}: {
+  mode: Ii1ShareMode;
+  postId: string;
+  mediaUrl?: string | null;
+  slideUrls: string[];
+  processThumbUrls: string[];
+  projectTitle?: string | null;
+  previewFailed: boolean;
+  onPreviewError: () => void;
+}) {
+  const ogSrc = `/m/${encodeURIComponent(postId)}/opengraph-image`;
+  const fallback = mediaUrl?.trim() || slideUrls[0] || processThumbUrls[0] || "";
+
+  if (mode === "playstrip") {
+    const frames = slideUrls.length > 0 ? slideUrls.slice(0, 3) : fallback ? [fallback] : [];
+    return (
+      <div className="ii1-send-dm__preview-playstrip" aria-hidden>
+        {frames.length > 0 ? (
+          frames.map((url, i) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={`${url}-${i}`} src={url} alt="" />
+          ))
+        ) : (
+          <span className="ii1-send-dm__preview-fallback">II.I</span>
+        )}
+        <span className="ii1-send-dm__preview-dots">
+          {[0, 1, 2].map((i) => (
+            <span key={i} className={i === 0 ? "is-on" : undefined} />
+          ))}
+        </span>
+      </div>
+    );
+  }
+
+  if (mode === "process") {
+    const cells = processThumbUrls.length > 0 ? processThumbUrls.slice(0, 4) : fallback ? [fallback] : [];
+    return (
+      <div className="ii1-send-dm__preview-process" aria-hidden>
+        {cells.length > 0 ? (
+          cells.map((url, i) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={`${url}-${i}`} src={url} alt="" />
+          ))
+        ) : (
+          <span className="ii1-send-dm__preview-fallback">II.I</span>
+        )}
+      </div>
+    );
+  }
+
+  if (mode === "vault" || mode === "chronicle") {
+    return (
+      <div className="ii1-send-dm__preview-link" aria-hidden>
+        <span className="ii1-send-dm__preview-mark">II.I</span>
+        <span className="ii1-send-dm__preview-link-title">
+          {projectTitle?.trim() || "Project"}
+        </span>
+        <span className="ii1-send-dm__preview-link-kind">
+          {mode === "chronicle" ? "Chronicle line" : "Vault room"}
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {!previewFailed ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={ogSrc}
+          alt=""
+          width={240}
+          height={300}
+          loading="eager"
+          decoding="async"
+          onError={onPreviewError}
+        />
+      ) : fallback ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={fallback} alt="" width={240} height={300} />
+      ) : (
+        <span className="ii1-send-dm__preview-fallback">II.I</span>
+      )}
+    </>
+  );
+}
+
 /**
- * Stable II.I share sheet: preview + people Send + bottom actions.
+ * Stable II.I share sheet: mode preview + people Send + bottom actions.
  * One sheet only (no hop to a second share menu) to avoid layout jump and scroll-lock flicker.
  */
 export function Ii1SendToDmSheet({
@@ -128,6 +234,11 @@ export function Ii1SendToDmSheet({
   caption,
   viewerSignedIn,
   mediaUrl,
+  projectId,
+  projectTitle,
+  slideUrls,
+  processThumbUrls,
+  hasProcess = false,
   showPreview = true,
 }: Props) {
   const [peers, setPeers] = useState<Peer[]>([]);
@@ -137,10 +248,24 @@ export function Ii1SendToDmSheet({
   const [status, setStatus] = useState<string | null>(null);
   const [previewFailed, setPreviewFailed] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
+  const [shareMode, setShareMode] = useState<Ii1ShareMode>("post");
+
+  const slides = slideUrls ?? [];
+  const processThumbs = processThumbUrls ?? [];
+  const modes = useMemo(
+    () =>
+      availableShareModes({
+        projectId,
+        slideCount: slides.length,
+        hasProcess,
+      }),
+    [projectId, slides.length, hasProcess],
+  );
+  const activeMode = modes.find((m) => m.mode === shareMode) ?? modes[0];
 
   const canNativeShare =
     typeof navigator !== "undefined" && typeof navigator.share === "function";
-  const hasMedia = Boolean(mediaUrl?.trim());
+  const hasMedia = Boolean(mediaUrl?.trim() || slides[0] || processThumbs[0]);
 
   useEffect(() => {
     if (!open) return;
@@ -165,7 +290,14 @@ export function Ii1SendToDmSheet({
     setSending(null);
     setPreviewFailed(false);
     setActionBusy(false);
+    setShareMode("post");
   }, [open, postId]);
+
+  useEffect(() => {
+    if (!modes.some((m) => m.mode === shareMode)) {
+      setShareMode(modes[0]?.mode ?? "post");
+    }
+  }, [modes, shareMode]);
 
   useEffect(() => {
     if (!open || !viewerSignedIn) return;
@@ -255,9 +387,26 @@ export function Ii1SendToDmSheet({
     );
   }, [peers, query]);
 
-  function permalink(): string {
+  function sharePayload() {
     const origin = typeof window !== "undefined" ? window.location.origin : "";
-    return buildPostPermalink(origin, authorHandle, postId);
+    const mode = activeMode?.mode ?? "post";
+    const link = buildShareUrl({
+      origin,
+      postId,
+      handle: authorHandle,
+      mode,
+      projectId,
+    });
+    const text = buildModeShareText({
+      origin,
+      postId,
+      handle: authorHandle,
+      mode,
+      projectId,
+      projectTitle,
+      caption,
+    });
+    return { link, text, mode };
   }
 
   async function sendTo(peer: Peer) {
@@ -282,15 +431,12 @@ export function Ii1SendToDmSheet({
         }
         threadId = startData.threadId;
       }
-      const link = permalink();
-      const body = caption?.trim()
-        ? `${caption.trim().slice(0, 160)}\n${link}`
-        : link;
+      const { text } = sharePayload();
       const send = await fetch(`/api/messages/${encodeURIComponent(threadId)}`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body }),
+        body: JSON.stringify({ body: text }),
       });
       const sendData = (await send.json().catch(() => ({}))) as { message?: string };
       if (!send.ok) throw new Error(sendData.message || "Could not send");
@@ -308,8 +454,9 @@ export function Ii1SendToDmSheet({
     setActionBusy(true);
     setStatus(null);
     try {
-      await navigator.clipboard.writeText(permalink());
-      setStatus("Link copied");
+      const { text } = sharePayload();
+      await navigator.clipboard.writeText(text);
+      setStatus("Link copied with II.I tag");
       window.setTimeout(() => setStatus(null), 2200);
     } catch {
       setStatus("Could not copy link");
@@ -319,11 +466,22 @@ export function Ii1SendToDmSheet({
   }
 
   async function downloadMedia() {
-    if (actionBusy || !mediaUrl?.trim()) return;
+    if (actionBusy) return;
     setActionBusy(true);
     setStatus(null);
+    const asset =
+      shareMode === "playstrip"
+        ? slides[0]
+        : shareMode === "process"
+          ? processThumbs[0]
+          : mediaUrl?.trim();
+    if (!asset) {
+      setStatus("Nothing to save for this mode");
+      setActionBusy(false);
+      return;
+    }
     try {
-      const file = await tryFetchShareFile(mediaUrl.trim());
+      const file = await tryFetchShareFile(asset);
       if (!file) throw new Error("Could not download");
       const url = URL.createObjectURL(file);
       const a = document.createElement("a");
@@ -347,19 +505,19 @@ export function Ii1SendToDmSheet({
     if (actionBusy) return;
     setActionBusy(true);
     setStatus(null);
-    const link = permalink();
+    const { link, text } = sharePayload();
     try {
       if (typeof navigator.share === "function") {
         await navigator.share({
-          title: "ESI II.I",
-          text: caption?.slice(0, 120) || undefined,
+          title: "II.I",
+          text,
           url: link,
         });
         onClose();
         return;
       }
-      await navigator.clipboard.writeText(link);
-      setStatus("Link copied");
+      await navigator.clipboard.writeText(text);
+      setStatus("Link copied with II.I tag");
       window.setTimeout(() => setStatus(null), 2200);
     } catch {
       /* user cancelled or share blocked */
@@ -369,13 +527,19 @@ export function Ii1SendToDmSheet({
   }
 
   async function shareImage() {
-    if (actionBusy || !mediaUrl?.trim()) return;
+    if (actionBusy) return;
     setActionBusy(true);
     setStatus(null);
-    const link = permalink();
+    const { link, text } = sharePayload();
+    const asset =
+      shareMode === "playstrip"
+        ? slides[0]
+        : shareMode === "process"
+          ? processThumbs[0]
+          : mediaUrl?.trim();
     try {
-      await navigator.clipboard.writeText(link).catch(() => undefined);
-      const file = await tryFetchShareFile(mediaUrl.trim());
+      await navigator.clipboard.writeText(text).catch(() => undefined);
+      const file = asset ? await tryFetchShareFile(asset) : null;
       const canShareFiles =
         typeof navigator.canShare === "function" &&
         !!file &&
@@ -384,26 +548,26 @@ export function Ii1SendToDmSheet({
       if (canShareFiles && file && typeof navigator.share === "function") {
         await navigator.share({
           files: [file],
-          title: "ESI II.I",
-          text: caption?.slice(0, 120) || link,
+          title: "II.I",
+          text,
           url: link,
         });
-        setStatus("Share opened. Link is on your clipboard.");
+        setStatus("Share opened. II.I link is on your clipboard.");
         window.setTimeout(() => setStatus(null), 2400);
         return;
       }
 
       if (typeof navigator.share === "function") {
         await navigator.share({
-          title: "ESI II.I",
-          text: caption?.slice(0, 120) || undefined,
+          title: "II.I",
+          text,
           url: link,
         });
         onClose();
         return;
       }
 
-      setStatus("Link copied");
+      setStatus("Link copied with II.I tag");
       window.setTimeout(() => setStatus(null), 2200);
     } catch {
       /* cancelled */
@@ -414,37 +578,51 @@ export function Ii1SendToDmSheet({
 
   if (!open) return null;
 
-  const ogSrc = `/m/${encodeURIComponent(postId)}/opengraph-image`;
-
   return (
-    <div className="ii1-send-dm" role="dialog" aria-modal="true" aria-label="Send post">
+    <div className="ii1-send-dm" role="dialog" aria-modal="true" aria-label="Share post">
       <button type="button" className="ii1-send-dm__backdrop" aria-label="Close" onClick={onClose} />
       <div className="ii1-send-dm__panel">
         <div className="ii1-send-dm__grab" aria-hidden />
 
         {showPreview ? (
-          <div className="ii1-send-dm__preview" aria-hidden>
-            <div className="ii1-send-dm__preview-card">
-              {!previewFailed ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={ogSrc}
-                  alt=""
-                  width={240}
-                  height={300}
-                  loading="eager"
-                  decoding="async"
-                  onError={() => setPreviewFailed(true)}
+          <div className="ii1-send-dm__preview-wrap">
+            <p className="ii1-send-dm__preview-label">
+              {activeMode?.surfaceLabel ?? "Feed card"}
+            </p>
+            <div className="ii1-send-dm__preview" aria-hidden>
+              <div className="ii1-send-dm__preview-card">
+                <ShareModePreview
+                  mode={activeMode?.mode ?? "post"}
+                  postId={postId}
+                  mediaUrl={mediaUrl}
+                  slideUrls={slides}
+                  processThumbUrls={processThumbs}
+                  projectTitle={projectTitle}
+                  previewFailed={previewFailed}
+                  onPreviewError={() => setPreviewFailed(true)}
                 />
-              ) : mediaUrl?.trim() ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={mediaUrl.trim()} alt="" width={240} height={300} />
-              ) : (
-                <span className="ii1-send-dm__preview-fallback">II.I</span>
-              )}
+              </div>
             </div>
+            {activeMode?.hint ? (
+              <p className="ii1-send-dm__preview-hint">{activeMode.hint}</p>
+            ) : null}
           </div>
         ) : null}
+
+        <div className="ii1-send-dm__modes" role="tablist" aria-label="Share format">
+          {modes.map((m) => (
+            <button
+              key={m.mode}
+              type="button"
+              role="tab"
+              aria-selected={shareMode === m.mode}
+              className={`ii1-send-dm__mode${shareMode === m.mode ? " is-on" : ""}`}
+              onClick={() => setShareMode(m.mode)}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
 
         {!viewerSignedIn ? (
           <div className="ii1-send-dm__guest">
@@ -570,7 +748,7 @@ export function Ii1SendToDmSheet({
               <span className="ii1-send-dm__action-icon ii1-send-dm__action-icon--warm">
                 <IconShareImage />
               </span>
-              <span className="ii1-send-dm__action-label">Share image</span>
+              <span className="ii1-send-dm__action-label">Share asset</span>
             </button>
           ) : null}
         </div>

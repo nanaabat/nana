@@ -197,7 +197,7 @@ export function Ii1SocialGraph({
             <strong>{counts.following}</strong>
             <span>following</span>
           </button>
-          <span className="ii1-social__stat ii1-social__stat--static">
+          <span className="ii1-social__stat ii1-social__stat--static" title="Vaults others forked from you">
             <strong>{metrics.forks}</strong>
             <span>forks</span>
           </span>

@@ -15,3 +15,18 @@ export function sanitizeAvatarUrl(url: string | null | undefined): string | null
   if (!trimmed || isDataAvatarUrl(trimmed)) return null;
   return resolveMomentMediaRef(trimmed) ?? trimmed;
 }
+
+type AvatarPerson = {
+  handle?: string;
+  displayName?: string;
+  avatarUrl?: string | null;
+  userId?: string;
+};
+
+/** Resolve mm:/s3m: avatar refs for feed cards and share surfaces. */
+export function resolveAvatarPerson<T extends AvatarPerson>(person: T | undefined | null): T | undefined {
+  if (!person) return undefined;
+  const avatarUrl = sanitizeAvatarUrl(person.avatarUrl) ?? undefined;
+  if (avatarUrl === person.avatarUrl) return person;
+  return { ...person, avatarUrl };
+}
