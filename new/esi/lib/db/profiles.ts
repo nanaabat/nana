@@ -698,10 +698,8 @@ async function queryProfileProjects(
   return mapped;
 }
 
-/** Sum of inbound vault forks (others forked this user's projects). */
-export function sumInboundVaultForks(projects: { forkCount?: number }[]): number {
-  return projects.reduce((n, p) => n + Math.max(0, Math.floor(Number(p.forkCount ?? 0))), 0);
-}
+/** @deprecated Import from `@/lib/profile/inbound-forks` in client code. */
+export { sumInboundVaultForks } from "@/lib/profile/inbound-forks";
 
 /** Public vaults only (explore feed, visitor profiles). */
 export async function listPublicProjectsForUser(userId: string) {
