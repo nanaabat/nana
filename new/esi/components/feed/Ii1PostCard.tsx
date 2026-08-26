@@ -12,15 +12,14 @@ import { Ii1PdfBookFlip } from "@/components/feed/Ii1PdfBookFlip";
 import { Ii1ProcessMatrix } from "@/components/feed/Ii1ProcessMatrix";
 import { Ii1PhotoTagOverlay, type PhotoTag } from "@/components/feed/Ii1PhotoTagOverlay";
 import { Ii1TagPeopleSheet } from "@/components/feed/Ii1TagPeopleSheet";
-import { Ii1TriptychStage } from "@/components/feed/Ii1TriptychStage";
 import { Ii1ShareMenu } from "@/components/feed/Ii1ShareMenu";
 import { Ii1EngagementRail } from "@/components/feed/Ii1EngagementRail";
 import { Ii1SendToDmSheet } from "@/components/feed/Ii1SendToDmSheet";
 import { Ii1AnimatedMark } from "@/components/brand/Ii1AnimatedMark";
 import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
 import { ZipVaultModal } from "@/components/projects/ZipVaultModal";
-import { triptychCellsAtStep } from "@/lib/morpho/triptych-layout";
 import { onHardNavClick } from "@/lib/nav/hard-navigate";
+import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import {
   formatIi1ProcessMediaHint,
   II1_PROCESS_MEDIA_ACCEPT,
@@ -43,6 +42,7 @@ import {
   processTypeCount,
   resolveProcessCursor,
   showProcessBoard,
+  showProcessMatrix,
   type Ii1Post,
 } from "@/lib/morpho/post-formats";
 import type { ProcessStampRecord } from "@/types/profile";
@@ -82,6 +82,8 @@ type Props = {
   onRepost?: (on: boolean) => void;
   /** Open the comments sheet on mount (Activity deep links). */
   initialCommentsOpen?: boolean;
+  /** Share / PostSheet: start process play so recipients land in scrub-ready play mode. */
+  initialPlaying?: boolean;
   /** Called after a process step is appended (move post to feed top). */
   onProcessContinued?: (payload: Ii1ProcessContinuedPayload) => void;
   /** Explore feed: open the full-screen process viewer. */
@@ -246,6 +248,7 @@ export function Ii1PostCard({
   onSave,
   onRepost,
   initialCommentsOpen = false,
+  initialPlaying = false,
   onProcessContinued,
   onOpenImmersive,
 }: Props) {
@@ -274,8 +277,8 @@ export function Ii1PostCard({
   const [pinBusy, setPinBusy] = useState(false);
   const [zipOpen, setZipOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(Boolean(initialCommentsOpen));
-  /** Play along S on the current type track; off until the user presses Play. Scrub pauses. */
-  const [playing, setPlaying] = useState(false);
+  /** Play along S on the current type track; share sheets may start on. Scrub pauses. */
+  const [playing, setPlaying] = useState(Boolean(initialPlaying));
   const [swipeOrigin, setSwipeOrigin] = useState<{ x: number; y: number } | null>(null);
   const lastTapRef = useRef(0);
   const [continuingProcess, setContinuingProcess] = useState(false);
@@ -296,9 +299,6 @@ export function Ii1PostCard({
   } | null>(null);
   const [taggedPeople, setTaggedPeople] = useState(post.taggedPeople ?? []);
   const [moreOpen, setMoreOpen] = useState(false);
-  const [feedLook, setFeedLook] = useState<"single" | "triptych">(() =>
-    post.feedLayout === "triptych" ? "triptych" : "single",
-  );
   const [feedSignalMsg, setFeedSignalMsg] = useState<string | null>(null);
   /** Chronicle hug: intrinsic media ratio so the stage collapses (no black letterbox). */
   const [hugAr, setHugAr] = useState<string | undefined>(undefined);
@@ -364,12 +364,14 @@ export function Ii1PostCard({
   const boardVisible = showProcessBoard(stamps);
   const activeType = Math.max(0, Math.min(Math.max(typeCount, 1) - 1, typeIndex));
   const isLaneTriptych = post.collabMode === "lane_triptych";
-  const canMatrixLook = isLaneTriptych || declaredLanes >= 2 || stamps.length >= 2;
-  const showMatrixLook = canMatrixLook && feedLook === "triptych";
+  /**
+   * Feed / Chronicle always use look 1: one hero + one S filmstrip (+ T chips).
+   * Look 3 (triptych + stacked lane strips) stays Create-only; the old "1"/"3"
+   * header badge read like a hallucinated step count.
+   */
   const cursor = resolveProcessCursor(stamps, stepIndex, activeType);
-  const safeStep = showMatrixLook
-    ? Math.max(0, Math.min(Math.max(stamps.length, 1) - 1, stepIndex))
-    : cursor?.step ?? Math.max(0, Math.min(stamps.length - 1, stepIndex));
+  const safeStep =
+    cursor?.step ?? Math.max(0, Math.min(stamps.length - 1, stepIndex));
   const safeType = activeType;
   const displayMain = boardVisible ? cursor?.media : post.main;
   const activeStamp = stamps[safeStep];
@@ -377,13 +379,6 @@ export function Ii1PostCard({
 
   useEffect(() => {
     if (!playing) return;
-    if (showMatrixLook) {
-      if (stamps.length < 2) return;
-      const id = window.setInterval(() => {
-        setStepIndex((prev) => (prev + 1) % stamps.length);
-      }, 900);
-      return () => window.clearInterval(id);
-    }
     if (filledOnType.length < 2) return;
     const id = window.setInterval(() => {
       setStepIndex((prev) => {
@@ -392,7 +387,7 @@ export function Ii1PostCard({
       });
     }, 900);
     return () => window.clearInterval(id);
-  }, [playing, showMatrixLook, filledOnType.length, safeType, stamps]);
+  }, [playing, filledOnType.length, safeType, stamps]);
 
   const author = post.author;
   const handle = author?.handle ?? profileHandle;
@@ -412,31 +407,10 @@ export function Ii1PostCard({
     canAddProcess || (isDemo && process.env.NODE_ENV === "development");
   const showAuthorFollow = shouldShowAuthor && Boolean(handle) && !isOwnAuthor && !isDemo;
   const showFork = canShowIi1Fork({ isDemo, isOwn: isOwnAuthor });
-  const showMatrix = boardVisible || (showAddChrome && hasProcess);
-  const triptychCells = useMemo(() => {
-    const atStep = triptychCellsAtStep(stamps, safeStep, declaredLanes);
-    const filledAtStep = atStep.filter((c) => c?.url).length;
-    if (filledAtStep >= 2) return atStep;
-
-    /** Look 3: build a collage from process faces when the current step is sparse. */
-    const faces: Array<(typeof atStep)[number]> = [];
-    for (const stamp of stamps) {
-      for (const opt of stamp.options ?? []) {
-        if (opt?.url) faces.push(opt);
-        if (faces.length >= 3) break;
-      }
-      if (faces.length >= 3) break;
-      if (stamp.face?.url && !faces.some((f) => f?.url === stamp.face.url)) {
-        faces.push(stamp.face);
-      }
-      if (faces.length >= 3) break;
-    }
-    if (faces.length >= 2) return faces;
-    if (faces.length === 1 && post.main?.url && post.main.url !== faces[0]?.url) {
-      return [faces[0], post.main];
-    }
-    return atStep;
-  }, [stamps, safeStep, declaredLanes, post.main]);
+  const showMatrix =
+    showProcessBoard(stamps) ||
+    showProcessMatrix(stamps) ||
+    (showAddChrome && hasProcess);
 
   const commentTargetId = post.repostOf?.targetId ?? post.likedOf?.targetId ?? post.id;
   const commentsEnabled = !commentTargetId.startsWith("ii1-demo-");
@@ -448,22 +422,6 @@ export function Ii1PostCard({
     }
     /* Shared framing: same pull-up sheet as Search via /m/{id} → Ii1PostSheet. */
     router.push(`/m/${encodeURIComponent(commentTargetId)}`);
-  }
-
-  async function setLook(next: "single" | "triptych") {
-    setFeedLook(next);
-    setPlaying(false);
-    if (!isOwnAuthor || isDemo) return;
-    try {
-      await fetch(`/api/moments/${encodeURIComponent(post.id)}`, {
-        method: "PATCH",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ feedLayout: next }),
-      });
-    } catch {
-      /* keep local toggle */
-    }
   }
 
   useEffect(() => {
@@ -530,10 +488,6 @@ export function Ii1PostCard({
   function selectStep(index: number) {
     if (stamps.length === 0) return;
     setPlaying(false);
-    if (showMatrixLook) {
-      setStepIndex(Math.max(0, Math.min(stamps.length - 1, index)));
-      return;
-    }
     const resolved = resolveProcessCursor(stamps, index, safeType);
     setStepIndex(resolved?.step ?? index);
   }
@@ -550,22 +504,12 @@ export function Ii1PostCard({
   function selectCell(step: number, type: number) {
     setPlaying(false);
     setTypeIndex(Math.max(0, Math.min(typeCount - 1, type)));
-    if (showMatrixLook) {
-      setStepIndex(Math.max(0, Math.min(stamps.length - 1, step)));
-      return;
-    }
     const resolved = resolveProcessCursor(stamps, step, type);
     setStepIndex(resolved?.step ?? step);
   }
 
   function nudgeStep(direction: 1 | -1) {
     setPlaying(false);
-    if (showMatrixLook) {
-      const next = safeStep + direction;
-      if (next < 0 || next >= stamps.length) return;
-      setStepIndex(next);
-      return;
-    }
     const next = nextFilledStepOnType(stamps, safeType, safeStep, direction, false);
     if (next == null) return;
     setStepIndex(next);
@@ -737,12 +681,12 @@ export function Ii1PostCard({
     setAddChooser({ axis, cell });
   }
 
-  function confirmAddChooser(source: "library" | "photo" | "video") {
+  function confirmAddChooser(source: "library" | "camera") {
     if (!addChooser) return;
     const { axis, cell } = addChooser;
     setAddChooser(null);
     if (source === "library") beginProcessPick(axis, cell);
-    else beginProcessCamera(axis, source === "photo" ? "photo" : "video", cell);
+    else beginProcessCamera(axis, "photo", cell);
   }
 
   async function onProcessFilePicked(picked: FileList | File | null) {
@@ -1041,8 +985,6 @@ export function Ii1PostCard({
         frameLocked ? ` ii1-post--${post.aspect}` : " ii1-post--natural"
       } ii1-post--${feedContext}${
         frameLocked ? " ii1-post--frame-locked" : " ii1-post--hug"
-      }${
-        showMatrixLook ? " ii1-post--triptych-look" : ""
       }${typeCount > 1 ? " ii1-post--lanes" : ""}${
         post.viewerRelation && post.viewerRelation !== "none" && post.viewerRelation !== "following"
           ? ` ii1-post--rel-${post.viewerRelation}`
@@ -1061,12 +1003,15 @@ export function Ii1PostCard({
             {isDemo ? (
               <span className="ii1-post__user">
                 <span className="ii1-post__avatar" aria-hidden>
-                  {author?.avatarUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={author.avatarUrl} alt="" />
-                  ) : (
-                    initials(author?.displayName ?? handle)
-                  )}
+                  {(() => {
+                    const src = sanitizeAvatarUrl(author?.avatarUrl);
+                    return src ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={src} alt="" referrerPolicy="no-referrer" />
+                    ) : (
+                      initials(author?.displayName ?? handle)
+                    );
+                  })()}
                 </span>
                 <span className="ii1-post__user-meta">
                   <span className="ii1-post__handle">{displayName}</span>
@@ -1086,12 +1031,15 @@ export function Ii1PostCard({
                 onClick={(e) => onHardNavClick(`/u/${encodeURIComponent(handle)}`, e)}
               >
                 <span className="ii1-post__avatar" aria-hidden>
-                  {author?.avatarUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={author.avatarUrl} alt="" />
-                  ) : (
-                    initials(author?.displayName ?? handle)
-                  )}
+                  {(() => {
+                    const src = sanitizeAvatarUrl(author?.avatarUrl);
+                    return src ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={src} alt="" referrerPolicy="no-referrer" />
+                    ) : (
+                      initials(author?.displayName ?? handle)
+                    );
+                  })()}
                 </span>
                 <span className="ii1-post__user-meta">
                   <span className="ii1-post__handle">{displayName}</span>
@@ -1125,18 +1073,6 @@ export function Ii1PostCard({
           </div>
         )}
         <div className="ii1-post__more-wrap" ref={moreWrapRef}>
-          {canMatrixLook ? (
-            <button
-              type="button"
-              className="ii1-post__look"
-              aria-pressed={showMatrixLook}
-              aria-label={showMatrixLook ? "Show 1" : "Show 3"}
-              title={showMatrixLook ? "Show 1" : "Show 3"}
-              onClick={() => void setLook(showMatrixLook ? "single" : "triptych")}
-            >
-              {showMatrixLook ? "3" : "1"}
-            </button>
-          ) : null}
           <button
             type="button"
             className="ii1-post__expand ii1-post__head-tool"
@@ -1259,7 +1195,8 @@ export function Ii1PostCard({
           canAddProcess={showAddChrome}
           continuingProcess={continuingProcess}
           variant="card"
-          look={showMatrixLook ? "matrix" : "single"}
+          look="single"
+          stripMode="active-lane"
           laneCount={declaredLanes}
           onSelectStep={selectStep}
           onSelectType={selectType}
@@ -1272,7 +1209,7 @@ export function Ii1PostCard({
           onFillEmptyCell={showAddChrome ? beginFillEmptyCell : undefined}
         >
           <div
-            className={`ii1-post__stage${post.mediaKind === "pdf" ? " ii1-post__stage--book" : ""}${showMatrixLook ? " ii1-post__stage--triptych" : ""}`}
+            className={`ii1-post__stage${post.mediaKind === "pdf" ? " ii1-post__stage--book" : ""}`}
             style={stageStyle}
             onPointerDown={(e) => {
               if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -1296,22 +1233,9 @@ export function Ii1PostCard({
             onPointerCancel={() => setSwipeOrigin(null)}
           >
             <div
-              className={`ii1-post__main${post.mediaKind === "pdf" ? " ii1-post__main--book" : ""}${showMatrixLook ? " ii1-post__main--triptych" : ""}`}
+              className={`ii1-post__main${post.mediaKind === "pdf" ? " ii1-post__main--book" : ""}`}
             >
-              {showMatrixLook ? (
-                <Ii1TriptychStage
-                  cells={triptychCells}
-                  aspect={post.aspect}
-                  lanes={post.laneAssignments}
-                  activeLane={safeType}
-                  onSelectLane={selectType}
-                  collage={post.collage}
-                  keepEmpty={false}
-                  mediaFit={frameLocked ? "cover" : "contain"}
-                  stepIndex={safeStep}
-                  tags={photoTags}
-                />
-              ) : photoTags.length > 0 ? (
+              {photoTags.length > 0 ? (
                 <Ii1PhotoTagOverlay tags={photoTags} cellKey={`${safeType}-${safeStep}`}>
                   {media}
                 </Ii1PhotoTagOverlay>
@@ -1582,11 +1506,8 @@ export function Ii1PostCard({
               <button type="button" className="ii1-process-continue__btn" onClick={() => confirmAddChooser("library")}>
                 Library
               </button>
-              <button type="button" className="ii1-process-continue__btn" onClick={() => confirmAddChooser("photo")}>
-                Photo
-              </button>
-              <button type="button" className="ii1-process-continue__btn" onClick={() => confirmAddChooser("video")}>
-                Video
+              <button type="button" className="ii1-process-continue__btn" onClick={() => confirmAddChooser("camera")}>
+                Camera
               </button>
             </div>
           </div>

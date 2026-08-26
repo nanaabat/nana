@@ -23,6 +23,7 @@ export function Ii1MomentOpen({
       feedContext="explore"
       viewerSignedIn={viewerSignedIn}
       viewerHandle={viewerHandle}
+      initialPlaying
       onClose={() => {
         if (typeof window !== "undefined" && window.history.length > 1) {
           router.back();
