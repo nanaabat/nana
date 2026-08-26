@@ -441,6 +441,15 @@ export function Ii1PostCard({
   const commentTargetId = post.repostOf?.targetId ?? post.likedOf?.targetId ?? post.id;
   const commentsEnabled = !commentTargetId.startsWith("ii1-demo-");
 
+  function expandPost() {
+    if (onOpenImmersive) {
+      onOpenImmersive();
+      return;
+    }
+    /* Shared framing: same pull-up sheet as Search via /m/{id} → Ii1PostSheet. */
+    router.push(`/m/${encodeURIComponent(commentTargetId)}`);
+  }
+
   async function setLook(next: "single" | "triptych") {
     setFeedLook(next);
     setPlaying(false);
@@ -1128,16 +1137,14 @@ export function Ii1PostCard({
               {showMatrixLook ? "3" : "1"}
             </button>
           ) : null}
-          {onOpenImmersive ? (
-            <button
-              type="button"
-              className="ii1-post__expand ii1-post__head-tool"
-              aria-label="Expand"
-              onClick={onOpenImmersive}
-            >
-              ⤢
-            </button>
-          ) : null}
+          <button
+            type="button"
+            className="ii1-post__expand ii1-post__head-tool"
+            aria-label="Expand"
+            onClick={expandPost}
+          >
+            ⤢
+          </button>
           <button
             type="button"
             className="ii1-post__more"
@@ -1149,19 +1156,17 @@ export function Ii1PostCard({
           </button>
           {moreOpen ? (
             <div className="ii1-post__menu" role="menu">
-              {onOpenImmersive ? (
-                <button
-                  type="button"
-                  className="ii1-post__menu-item ii1-post__menu-item--phone"
-                  role="menuitem"
-                  onClick={() => {
-                    setMoreOpen(false);
-                    onOpenImmersive();
-                  }}
-                >
-                  Expand
-                </button>
-              ) : null}
+              <button
+                type="button"
+                className="ii1-post__menu-item ii1-post__menu-item--phone"
+                role="menuitem"
+                onClick={() => {
+                  setMoreOpen(false);
+                  expandPost();
+                }}
+              >
+                Expand
+              </button>
               {feedContext === "explore" && !isOwnAuthor ? (
                 <>
                   <button
