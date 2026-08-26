@@ -231,7 +231,6 @@ export function Ii1ProfileView({
   const [editError, setEditError] = useState<string | null>(null);
   const [cropFile, setCropFile] = useState<File | null>(null);
   const [cropExistingUrl, setCropExistingUrl] = useState<string | null>(null);
-  const [avatarBroken, setAvatarBroken] = useState(false);
   /** null = never customized (soft-default all); string[] = explicit pin order (may be empty). */
   const [pinIds, setPinIds] = useState<string[] | null>(() => decodePinnedProjectIds(initialPinned));
   const [customizingPins, setCustomizingPins] = useState(false);
@@ -258,10 +257,6 @@ export function Ii1ProfileView({
   useEffect(() => {
     if (initialProfile) setProfile(initialProfile);
   }, [initialProfile]);
-
-  useEffect(() => {
-    setAvatarBroken(false);
-  }, [profile.avatarUrl]);
 
   useEffect(() => {
     setPrivateProfile(initialPrivate);
@@ -424,12 +419,12 @@ export function Ii1ProfileView({
         ? {
             handle: m.author.handle,
             displayName: m.author.displayName || m.author.handle,
-            avatarUrl: sanitizeAvatarUrl(m.author.avatarUrl) ?? undefined,
+            avatarUrl: m.author.avatarUrl,
           }
         : {
             handle: profile.handle,
             displayName: profile.displayName,
-            avatarUrl: sanitizeAvatarUrl(profile.avatarUrl) ?? undefined,
+            avatarUrl: profile.avatarUrl,
           },
       viewerRelation: isOwner ? "none" : viewerRelation,
     }));
@@ -492,12 +487,12 @@ export function Ii1ProfileView({
         ? {
             handle: m.author.handle,
             displayName: m.author.displayName || m.author.handle,
-            avatarUrl: sanitizeAvatarUrl(m.author.avatarUrl) ?? undefined,
+            avatarUrl: m.author.avatarUrl,
           }
         : {
             handle: profile.handle,
             displayName: profile.displayName,
-            avatarUrl: sanitizeAvatarUrl(profile.avatarUrl) ?? undefined,
+            avatarUrl: profile.avatarUrl,
           },
     }));
     return momentsToIi1Posts(asFeed, { includeDemoWhenEmpty: false, prependDemo: false });
@@ -1210,8 +1205,6 @@ export function Ii1ProfileView({
     .join("")
     .slice(0, 2)
     .toUpperCase();
-  const avatarSrc = sanitizeAvatarUrl(profile.avatarUrl);
-  const showAvatarImg = Boolean(avatarSrc) && !avatarBroken;
 
   return (
     <section
@@ -1240,13 +1233,11 @@ export function Ii1ProfileView({
               disabled={saving}
               aria-label="Change profile photo"
             >
-              {showAvatarImg ? (
+              {profile.avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={avatarSrc!}
+                  src={profile.avatarUrl}
                   alt=""
-                  referrerPolicy="no-referrer"
-                  onError={() => setAvatarBroken(true)}
                   style={
                     profile.avatarObjectPosition
                       ? { objectPosition: profile.avatarObjectPosition }
@@ -1259,13 +1250,11 @@ export function Ii1ProfileView({
             </button>
           ) : (
             <div className="ii1-profile__avatar" aria-hidden>
-              {showAvatarImg ? (
+              {profile.avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={avatarSrc!}
+                  src={profile.avatarUrl}
                   alt=""
-                  referrerPolicy="no-referrer"
-                  onError={() => setAvatarBroken(true)}
                   style={
                     profile.avatarObjectPosition
                       ? { objectPosition: profile.avatarObjectPosition }
@@ -1288,9 +1277,9 @@ export function Ii1ProfileView({
               />
               <div className="ii1-profile__avatar-actions">
                 <button type="button" className="ii1-profile__avatar-hint" onClick={openAdjustAvatar}>
-                  {avatarSrc ? "Adjust photo" : "Add photo"}
+                  {profile.avatarUrl ? "Adjust photo" : "Add photo"}
                 </button>
-                {avatarSrc ? (
+                {profile.avatarUrl ? (
                   <button
                     type="button"
                     className="ii1-profile__avatar-hint"
