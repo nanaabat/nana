@@ -145,7 +145,7 @@ const PHONE_SWIPE_MAX_DRIFT_PX = 64;
 
 const PROFILE_SETTINGS_HREF = "/explore/profile/settings";
 
-/** Profile main: hamburger opens settings instead of the generic menu panel. */
+/** Profile main: hamburger is a Link to settings (same pattern as phone tabs), not a menu toggle. */
 function isProfileSettingsEntry(pathname: string | null): boolean {
   if (!pathname) return false;
   if (pathname === "/explore/profile" || pathname === "/explore/profile/") return true;
@@ -376,11 +376,6 @@ export function Ii1DesktopShell({
   }, [menuOpen]);
 
   function openMenuOrProfileSettings() {
-    if (isProfileSettingsEntry(pathname)) {
-      setMenuOpen(false);
-      router.push(PROFILE_SETTINGS_HREF);
-      return;
-    }
     setMenuOpen((v) => !v);
   }
 
@@ -460,18 +455,31 @@ export function Ii1DesktopShell({
           </a>
 
           <div className="ii1-nav__menu-wrap" ref={menuRef}>
-            <button
-              type="button"
-              className={`ii1-nav__menu${menuOpen ? " is-open" : ""}`}
-              aria-label={isProfileSettingsEntry(pathname) ? "Settings and activity" : "Menu"}
-              aria-expanded={menuOpen}
-              aria-controls={menuId}
-              onClick={openMenuOrProfileSettings}
-            >
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
-                <path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-              </svg>
-            </button>
+            {isProfileSettingsEntry(pathname) ? (
+              <Link
+                href={PROFILE_SETTINGS_HREF}
+                className="ii1-nav__menu"
+                aria-label="Settings and activity"
+                onClick={() => setMenuOpen(false)}
+              >
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
+                  <path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+              </Link>
+            ) : (
+              <button
+                type="button"
+                className={`ii1-nav__menu${menuOpen ? " is-open" : ""}`}
+                aria-label="Menu"
+                aria-expanded={menuOpen}
+                aria-controls={menuId}
+                onClick={openMenuOrProfileSettings}
+              >
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
+                  <path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+              </button>
+            )}
             {menuOpen && !isProfileSettingsEntry(pathname) ? (
               <MenuPanel
                 menuId={menuId}
@@ -516,17 +524,30 @@ export function Ii1DesktopShell({
               {ICONS.create}
             </Link>
           )}
-          <button
-            type="button"
-            className={`ii1-phone-top__btn${menuOpen ? " is-open" : ""}`}
-            aria-label={isProfileSettingsEntry(pathname) ? "Settings and activity" : "Menu"}
-            aria-expanded={menuOpen}
-            onClick={openMenuOrProfileSettings}
-          >
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
-              <path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-          </button>
+          {isProfileSettingsEntry(pathname) ? (
+            <Link
+              href={PROFILE_SETTINGS_HREF}
+              className="ii1-phone-top__btn"
+              aria-label="Settings and activity"
+              onClick={() => setMenuOpen(false)}
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
+                <path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              </svg>
+            </Link>
+          ) : (
+            <button
+              type="button"
+              className={`ii1-phone-top__btn${menuOpen ? " is-open" : ""}`}
+              aria-label="Menu"
+              aria-expanded={menuOpen}
+              onClick={openMenuOrProfileSettings}
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
+                <path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              </svg>
+            </button>
+          )}
           {menuOpen && !isProfileSettingsEntry(pathname) ? (
             <MenuPanel
               menuId={`${menuId}-phone`}
