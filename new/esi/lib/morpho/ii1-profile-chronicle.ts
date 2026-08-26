@@ -73,7 +73,7 @@ export const II1_PINNED_PROJECTS: Ii1PinnedProject[] = [
   {
     id: "pin-fda",
     name: "march-fda-portfolio",
-    description: "MArch I FDA book: flip spreads, scrub process stamps",
+    description: "MArch I FDA book: flip spreads, scrub process seals",
     kind: "Portfolio",
     accent: "#f5f5f5",
     meta: "40 pages",
@@ -84,7 +84,7 @@ export const II1_PINNED_PROJECTS: Ii1PinnedProject[] = [
     description: "Brutal form · silent material · built to observe",
     kind: "Architecture",
     accent: "#f5f5f5",
-    meta: "5 stamps",
+    meta: "5 seals",
   },
   {
     id: "pin-atelier",
@@ -92,7 +92,7 @@ export const II1_PINNED_PROJECTS: Ii1PinnedProject[] = [
     description: "Couture merge: dresses × shoes on one line",
     kind: "Fashion",
     accent: "#f5f5f5",
-    meta: "4 stamps",
+    meta: "4 seals",
   },
   {
     id: "pin-game",
@@ -130,7 +130,7 @@ export const II1_CHRONICLE_YEARS: Ii1ChronicleYear[] = [
       {
         id: "a1",
         kind: "commits",
-        summary: "Published 47 process stamps across 4 projects",
+        summary: "Published 47 process seals across 4 projects",
         detail: "nanaabat / march-fda-portfolio",
         bar: 88,
       },
@@ -159,7 +159,7 @@ export const II1_CHRONICLE_YEARS: Ii1ChronicleYear[] = [
       {
         id: "b1",
         kind: "commits",
-        summary: "Sketched 28 early stamps",
+        summary: "Sketched 28 early seals",
         detail: "studio / isolation-pavilion",
         bar: 62,
       },
@@ -169,7 +169,7 @@ export const II1_CHRONICLE_YEARS: Ii1ChronicleYear[] = [
         summary: "First public process post",
         title: "Isolation as a form",
         body: "Silence as material. Built to observe. Made to endure.",
-        delta: "+5 stamps",
+        delta: "+5 seals",
       },
     ],
   },

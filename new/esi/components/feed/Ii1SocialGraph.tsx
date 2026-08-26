@@ -14,7 +14,7 @@ import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 type Panel = "following" | "followers" | "lovers" | "private" | null;
 
 export type ProfileStatMetrics = {
-  seals: number;
+  forks: number;
   posts: number;
   vaults: number;
   contributions: number;
@@ -198,8 +198,8 @@ export function Ii1SocialGraph({
             <span>following</span>
           </button>
           <span className="ii1-social__stat ii1-social__stat--static">
-            <strong>{metrics.seals}</strong>
-            <span>seals</span>
+            <strong>{metrics.forks}</strong>
+            <span>forks</span>
           </span>
 
           <button
