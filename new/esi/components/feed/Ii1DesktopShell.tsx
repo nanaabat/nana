@@ -138,7 +138,7 @@ const PHONE_TABS: { id: Ii1NavId; href: string; label: string; icon: ReactNode }
 ];
 
 const PHONE_SWIPE_BLOCK =
-  ".ii1-process__x-stack, .ii1-process__strips, .ii1-search__strip, .ii1-post__stage, .ii1-triptych, .ii1-post-sheet, .ii1-comments, .ii1-create, .ii1-phone-cam, input, textarea, select, [contenteditable=true]";
+  ".ii1-process__x-stack, .ii1-process__strips, .ii1-search__strip, .ii1-search__band--branch, .ii1-post__stage, .ii1-triptych, .ii1-post-sheet, .ii1-comments, .ii1-create, .ii1-phone-cam, input, textarea, select, [contenteditable=true]";
 
 const PHONE_SWIPE_MIN_PX = 56;
 const PHONE_SWIPE_MAX_DRIFT_PX = 64;
@@ -258,6 +258,7 @@ export function Ii1DesktopShell({
   const [menuOpen, setMenuOpen] = useState(false);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [viewerAvatarUrl, setViewerAvatarUrl] = useState<string | null>(null);
+  const [viewerHandle, setViewerHandle] = useState<string | null>(null);
   const menuId = useId();
   const menuRef = useRef<HTMLDivElement>(null);
   const phoneMenuRef = useRef<HTMLDivElement>(null);
@@ -269,18 +270,27 @@ export function Ii1DesktopShell({
         const res = await fetch("/api/profile", { credentials: "include" });
         if (!cancelled) setSignedIn(res.ok);
         if (!res.ok) {
-          if (!cancelled) setViewerAvatarUrl(null);
+          if (!cancelled) {
+            setViewerAvatarUrl(null);
+            setViewerHandle(null);
+          }
           return;
         }
         const data = (await res.json().catch(() => ({}))) as {
-          public?: { avatarUrl?: string | null };
+          public?: { avatarUrl?: string | null; handle?: string | null };
         };
         const url = sanitizeAvatarUrl(data.public?.avatarUrl ?? null);
-        if (!cancelled) setViewerAvatarUrl(url);
+        const handle =
+          typeof data.public?.handle === "string" ? data.public.handle.replace(/^@/, "").trim() : "";
+        if (!cancelled) {
+          setViewerAvatarUrl(url);
+          setViewerHandle(handle || null);
+        }
       } catch {
         if (!cancelled) {
           setSignedIn(false);
           setViewerAvatarUrl(null);
+          setViewerHandle(null);
         }
       }
     }
@@ -403,6 +413,19 @@ export function Ii1DesktopShell({
   const brandHref =
     signedIn === true ? "/explore" : signedIn === false ? authEntryPathFromCookie("/explore") : "/explore";
 
+  const pathProfileHandle = (() => {
+    if (!pathname?.startsWith("/u/")) return null;
+    const raw = pathname.split("/")[2] ?? "";
+    try {
+      return decodeURIComponent(raw).replace(/^@/, "").trim() || null;
+    } catch {
+      return raw.replace(/^@/, "").trim() || null;
+    }
+  })();
+  const phoneTopProfile =
+    resolved === "profile" && !pathname?.startsWith("/explore/profile/settings");
+  const phoneProfileHandle = pathProfileHandle || viewerHandle;
+
   return (
     <div className={shellClass}>
       {/* Desktop left rail */}
@@ -494,8 +517,26 @@ export function Ii1DesktopShell({
       </aside>
 
       {/* iPhone top bar */}
-      <header className="ii1-phone-top" aria-label="II.I phone">
-        {phonePreview && onPhoneTabSelect ? (
+      <header
+        className={`ii1-phone-top${phoneTopProfile ? " ii1-phone-top--profile" : ""}`}
+        aria-label="II.I phone"
+      >
+        {phoneTopProfile ? (
+          phonePreview && onPhoneTabSelect ? (
+            <button
+              type="button"
+              className="ii1-phone-top__btn ii1-phone-top__create"
+              aria-label="Create"
+              onClick={() => onPhoneTabSelect("create")}
+            >
+              {ICONS.create}
+            </button>
+          ) : (
+            <Link href="/explore/create" className="ii1-phone-top__btn ii1-phone-top__create" aria-label="Create">
+              {ICONS.create}
+            </Link>
+          )
+        ) : phonePreview && onPhoneTabSelect ? (
           <button
             type="button"
             className="ii1-phone-top__brand"
@@ -509,21 +550,28 @@ export function Ii1DesktopShell({
             <Ii1AnimatedMark mode="compact" className="ii1-phone-top__live" />
           </Link>
         )}
+        {phoneTopProfile && phoneProfileHandle ? (
+          <p className="ii1-phone-top__handle" aria-label={`@${phoneProfileHandle}`}>
+            @{phoneProfileHandle}
+          </p>
+        ) : null}
         <div className="ii1-phone-top__actions" ref={phoneMenuRef}>
-          {phonePreview && onPhoneTabSelect ? (
-            <button
-              type="button"
-              className="ii1-phone-top__btn"
-              aria-label="Create"
-              onClick={() => onPhoneTabSelect("create")}
-            >
-              {ICONS.create}
-            </button>
-          ) : (
-            <Link href="/explore/create" className="ii1-phone-top__btn" aria-label="Create">
-              {ICONS.create}
-            </Link>
-          )}
+          {!phoneTopProfile ? (
+            phonePreview && onPhoneTabSelect ? (
+              <button
+                type="button"
+                className="ii1-phone-top__btn"
+                aria-label="Create"
+                onClick={() => onPhoneTabSelect("create")}
+              >
+                {ICONS.create}
+              </button>
+            ) : (
+              <Link href="/explore/create" className="ii1-phone-top__btn" aria-label="Create">
+                {ICONS.create}
+              </Link>
+            )
+          ) : null}
           {isProfileSettingsEntry(pathname) ? (
             <Link
               href={PROFILE_SETTINGS_HREF}

@@ -8,7 +8,6 @@ import { Ii1CommentsSheet } from "@/components/feed/Ii1CommentsSheet";
 import { Ii1FeedVideo } from "@/components/feed/Ii1FeedVideo";
 import { Ii1MediaCarousel } from "@/components/feed/Ii1MediaCarousel";
 import { Ii1ProcessMatrix } from "@/components/feed/Ii1ProcessMatrix";
-import { Ii1ShareMenu } from "@/components/feed/Ii1ShareMenu";
 import { Ii1EngagementRail } from "@/components/feed/Ii1EngagementRail";
 import { Ii1SendToDmSheet } from "@/components/feed/Ii1SendToDmSheet";
 import { Ii1TriptychStage } from "@/components/feed/Ii1TriptychStage";
@@ -464,7 +463,6 @@ export function Ii1ProcessViewer({
   const [similar, setSimilar] = useState<Ii1Post[]>([]);
   const [loading, setLoading] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
-  const [shareOpen, setShareOpen] = useState(false);
   const [sendOpen, setSendOpen] = useState(false);
   const [forkOpen, setForkOpen] = useState(false);
   const [forkBusy, setForkBusy] = useState(false);
@@ -705,17 +703,6 @@ export function Ii1ProcessViewer({
         ) : null}
       </div>
 
-      {shareHandle ? (
-        <Ii1ShareMenu
-          handle={shareHandle}
-          postId={commentTargetId}
-          caption={focusPost.caption}
-          mediaUrl={focusPost.main.url || undefined}
-          open={shareOpen}
-          onClose={() => setShareOpen(false)}
-        />
-      ) : null}
-
       <Ii1SendToDmSheet
         open={sendOpen}
         onClose={() => setSendOpen(false)}
@@ -723,7 +710,7 @@ export function Ii1ProcessViewer({
         authorHandle={shareHandle || "ii1"}
         caption={focusPost.caption}
         viewerSignedIn={viewerSignedIn}
-        onShareExternally={() => setShareOpen(true)}
+        mediaUrl={focusPost.main.url || undefined}
       />
 
       {commentsEnabled ? (
