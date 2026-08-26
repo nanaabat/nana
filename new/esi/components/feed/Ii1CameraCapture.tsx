@@ -39,11 +39,18 @@ export function Ii1CameraCapture({ open, mode, aspect = "portrait", onClose, onC
   const timerRef = useRef<number | null>(null);
 
   const [facing, setFacing] = useState<"user" | "environment">("environment");
+  /** Photo / video lives inside the camera (chooser only offers Library or Camera). */
+  const [activeMode, setActiveMode] = useState<Ii1CameraMode>(mode);
   const [ready, setReady] = useState(false);
   const [recording, setRecording] = useState(false);
   const [elapsedMs, setElapsedMs] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    setActiveMode(mode);
+  }, [open, mode]);
 
   useEffect(() => {
     if (!open) return;
@@ -60,7 +67,7 @@ export function Ii1CameraCapture({ open, mode, aspect = "portrait", onClose, onC
           throw new Error("Camera is not available in this browser.");
         }
         const stream = await navigator.mediaDevices.getUserMedia({
-          audio: mode === "video",
+          audio: activeMode === "video",
           video: {
             facingMode: { ideal: facing },
             width: { ideal: 1280 },
@@ -96,7 +103,7 @@ export function Ii1CameraCapture({ open, mode, aspect = "portrait", onClose, onC
       stopStream();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- restart when open/mode/facing change
-  }, [open, mode, facing]);
+  }, [open, activeMode, facing]);
 
   function stopStream() {
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -120,6 +127,11 @@ export function Ii1CameraCapture({ open, mode, aspect = "portrait", onClose, onC
     recorderRef.current = null;
   }
 
+  function switchMode(next: Ii1CameraMode) {
+    if (next === activeMode || busy || recording) return;
+    setActiveMode(next);
+  }
+
   async function takePhoto() {
     const video = videoRef.current;
     if (!video || !ready || busy) return;
@@ -138,7 +150,6 @@ export function Ii1CameraCapture({ open, mode, aspect = "portrait", onClose, onC
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
       const file = await canvasToJpegFile(canvas, `ii1-capture-${Date.now()}.jpg`, II1_IMAGE_MAX_BYTES);
       onCapture(file);
-      onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not capture photo");
     } finally {
@@ -208,7 +219,6 @@ export function Ii1CameraCapture({ open, mode, aspect = "portrait", onClose, onC
         type: mimeType.split(";")[0] || `video/${ext}`,
       });
       onCapture(file);
-      onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save video");
     } finally {
@@ -226,11 +236,36 @@ export function Ii1CameraCapture({ open, mode, aspect = "portrait", onClose, onC
     <div className="ii1-camera" role="dialog" aria-modal="true" aria-label="Camera capture">
       <div className="ii1-camera__panel">
         <header className="ii1-camera__head">
-          <p className="ii1-camera__title">{mode === "photo" ? "Take photo" : "Record video"}</p>
+          <p className="ii1-camera__title">
+            {activeMode === "photo" ? "Stamp a photo" : "Record a stamp"}
+          </p>
           <button type="button" className="ii1-camera__close" onClick={onClose} disabled={busy}>
             Close
           </button>
         </header>
+
+        <div className="ii1-camera__modes" role="tablist" aria-label="Capture mode">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeMode === "photo"}
+            className={`ii1-camera__mode${activeMode === "photo" ? " is-active" : ""}`}
+            onClick={() => switchMode("photo")}
+            disabled={busy || recording}
+          >
+            Photo
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeMode === "video"}
+            className={`ii1-camera__mode${activeMode === "video" ? " is-active" : ""}`}
+            onClick={() => switchMode("video")}
+            disabled={busy || recording}
+          >
+            Video · 60s
+          </button>
+        </div>
 
         <div
           className="ii1-camera__stage"
@@ -253,7 +288,7 @@ export function Ii1CameraCapture({ open, mode, aspect = "portrait", onClose, onC
 
         {error ? <p className="ii1-camera__error">{error}</p> : null}
         <p className="ii1-camera__hint">
-          {mode === "photo"
+          {activeMode === "photo"
             ? "Photos up to 30 MB."
             : `Camera clips max ${MAX_VIDEO_SEC} seconds. Library videos up to 300 MB.`}
         </p>
@@ -267,7 +302,7 @@ export function Ii1CameraCapture({ open, mode, aspect = "portrait", onClose, onC
           >
             Flip
           </button>
-          {mode === "photo" ? (
+          {activeMode === "photo" ? (
             <button
               type="button"
               className="ii1-camera__shutter"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { requireIi1Account } from "@/lib/ii1/welcome-href";
@@ -10,13 +10,17 @@ import { Ii1PostSheet } from "@/components/feed/Ii1PostSheet";
 import { Ii1ProfileMessages } from "@/components/feed/Ii1ProfileMessages";
 import { Ii1SocialGraph } from "@/components/feed/Ii1SocialGraph";
 import { ProfileAvatarCrop } from "@/components/ui/ImageFrameEditor";
-import { Ii1AnimatedMark } from "@/components/brand/Ii1AnimatedMark";
 import { uploadIi1ProcessMedia } from "@/lib/media/ii1-s3-upload-client";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import { II1_DEMO_POSTS } from "@/lib/morpho/moment-to-ii1";
 import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
 import { II1_CHRONICLE_YEARS } from "@/lib/morpho/ii1-profile-chronicle";
-import { showProcessBoard } from "@/lib/morpho/post-formats";
+import {
+  clampProcessStamps,
+  primaryProcessFace,
+  showProcessBoard,
+  type Ii1Post,
+} from "@/lib/morpho/post-formats";
 import {
   buildChronicleYear,
   decodePinnedProjectIds,
@@ -62,8 +66,14 @@ function ProfileTabIcon({ id }: { id: Tab }) {
       );
     case "pinned":
       return (
-        <svg className={cn} width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-          <path d="M16 3v4.5L14 12l2 4.5V21l-4-2-4 2v-4.5L6 12l2-4.5V3h8Z" />
+        <svg className={cn} width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+          <path
+            d="M4 7.5 12 4l8 3.5v9L12 20l-8-3.5v-9Z"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+          />
+          <path d="M12 4v16M4 7.5l8 3.5 8-3.5" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
         </svg>
       );
     case "pulse":
@@ -76,8 +86,16 @@ function ProfileTabIcon({ id }: { id: Tab }) {
     case "forks":
       return (
         <svg className={cn} width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-          <path d="M6 4v6a3 3 0 0 0 3 3h6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-          <path d="M18 20v-6a3 3 0 0 0-3-3H9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          <circle cx="6" cy="6" r="2" stroke="currentColor" strokeWidth="1.5" />
+          <circle cx="18" cy="6" r="2" stroke="currentColor" strokeWidth="1.5" />
+          <circle cx="6" cy="18" r="2" stroke="currentColor" strokeWidth="1.5" />
+          <path
+            d="M6 8v8M18 8v1.25A5 5 0 0 1 13 14.25H6"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
       );
     case "drafts":
@@ -112,6 +130,100 @@ function ProfileTabIcon({ id }: { id: Tab }) {
 }
 
 const MONTHS = ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun"];
+
+/** Git-fork mark for vault cards and fork tabs. */
+function ProfileForkGlyph({ size = 14 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
+      <circle cx="6" cy="6" r="2.25" stroke="currentColor" strokeWidth="1.55" />
+      <circle cx="18" cy="6" r="2.25" stroke="currentColor" strokeWidth="1.55" />
+      <circle cx="6" cy="18" r="2.25" stroke="currentColor" strokeWidth="1.55" />
+      <path
+        d="M6 8.25v7.5M18 8.25v1.5A5.25 5.25 0 0 1 12.75 15H6"
+        stroke="currentColor"
+        strokeWidth="1.55"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function ProfileVaultGlyph({ size = 14 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M4 7.5 12 4l8 3.5v9L12 20l-8-3.5v-9Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <path d="M12 4v16M4 7.5l8 3.5 8-3.5" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** Process tab: filmstrip cards, not the Posts square grid. */
+function ProfileProcessRail({
+  posts,
+  onOpen,
+  empty,
+}: {
+  posts: Ii1Post[];
+  onOpen: (id: string) => void;
+  empty: ReactNode;
+}) {
+  if (posts.length === 0) return <>{empty}</>;
+  return (
+    <div className="ii1-profile__process-rail" role="list" aria-label="Process">
+      {posts.map((post) => {
+        const stamps = clampProcessStamps(post.process);
+        const faces = stamps
+          .map((s) => s.face?.url || primaryProcessFace([s])?.url || "")
+          .filter(Boolean)
+          .slice(0, 8);
+        const lead = post.main.url || faces[0] || "";
+        return (
+          <button
+            key={post.id}
+            type="button"
+            role="listitem"
+            className="ii1-profile__process-card"
+            onClick={() => onOpen(post.id)}
+            aria-label={post.caption ? `Open process: ${post.caption.slice(0, 80)}` : "Open process"}
+          >
+            <div className="ii1-profile__process-card__lead">
+              {lead ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={lead} alt="" loading="lazy" decoding="async" />
+              ) : (
+                <span className="ii1-profile__process-card__ph">Process</span>
+              )}
+            </div>
+            <div className="ii1-profile__process-card__body">
+              <div className="ii1-profile__process-strip" aria-hidden>
+                {faces.length > 0 ? (
+                  faces.map((url, i) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img key={`${post.id}-s${i}`} src={url} alt="" loading="lazy" decoding="async" />
+                  ))
+                ) : (
+                  <span className="ii1-profile__process-strip__empty">No stamps yet</span>
+                )}
+              </div>
+              <p className="ii1-profile__process-card__cap">
+                {post.caption?.trim() || "Process board"}
+              </p>
+              <span className="ii1-profile__process-card__meta">
+                {stamps.length} stamp{stamps.length === 1 ? "" : "s"}
+              </span>
+            </div>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 export type Ii1ProfileViewProps = {
   profile?: PublicProfile;
@@ -212,7 +324,7 @@ export function Ii1ProfileView({
   const router = useRouter();
   const avatarFileRef = useRef<HTMLInputElement>(null);
   const [tab, setTab] = useState<Tab>("feed");
-  /** Phone / narrow: Vault posts as a profile tab. Wide desktop side: vault pins stay in the rail. */
+  /** Phone / narrow: Vaults as a profile tab. Wide desktop side: vault pins stay in the rail. */
   const [phoneChrome, setPhoneChrome] = useState(false);
   /** Non-owner DM composer (Messages tab stays owner-only). */
   const [dmOpen, setDmOpen] = useState(false);
@@ -538,8 +650,19 @@ export function Ii1ProfileView({
 
   const pins = useMemo(() => {
     if (demo) return demoPinsNeutral();
-    return projectsToPins(profileProjects, pinIds);
-  }, [demo, profileProjects, pinIds]);
+    return projectsToPins(profileProjects, pinIds, profile.handle);
+  }, [demo, profileProjects, pinIds, profile.handle]);
+
+  /** Vault tab lists every vault (not the soft-pin subset used on the desktop rail). */
+  const vaultList = useMemo(() => {
+    if (demo) return demoPinsNeutral();
+    return projectsToPins(profileProjects, null, profile.handle, { max: 200 });
+  }, [demo, profileProjects, profile.handle]);
+
+  const sealsCount = useMemo(
+    () => profileProjects.reduce((n, p) => n + (p.state_count ?? 0), 0),
+    [profileProjects],
+  );
 
   async function patchProfileFields(body: Record<string, unknown>) {
     const res = await fetch("/api/profile", {
@@ -905,9 +1028,14 @@ export function Ii1ProfileView({
       </div>
     ) : null;
 
-  const pinsGrid = (
+  const pinsGridFor = (
+    pinRows: typeof pins,
+    emptyOwner: string,
+    emptyVisitor: string,
+    opts?: { allowUnpin?: boolean },
+  ) => (
     <div className="ii1-pins__grid">
-      {pins.map((pin) => {
+      {pinRows.map((pin) => {
         const chronographHref = pin.href ?? `/projects/${pin.id}#chronicle`;
         const visLabel =
           pin.visibility === "private"
@@ -917,11 +1045,12 @@ export function Ii1ProfileView({
               : "Public";
         const showMakePublic =
           isOwner && pin.isFork && pin.visibility && pin.visibility !== "public";
+        const allowUnpin = Boolean(opts?.allowUnpin);
         return (
           <article key={pin.id} className="ii1-pin-card">
             <div className="ii1-pin-card__top">
               <span className="ii1-pin-card__icon" aria-hidden>
-                ▤
+                {pin.isFork ? <ProfileForkGlyph /> : <ProfileVaultGlyph />}
               </span>
               <h3 className="ii1-pin-card__name">
                 <Link href={chronographHref} className="ii1-pin-card__link">
@@ -929,7 +1058,7 @@ export function Ii1ProfileView({
                 </Link>
               </h3>
               <span className="ii1-pin-card__vis">{visLabel}</span>
-              {isOwner ? (
+              {allowUnpin && isOwner ? (
                 <button
                   type="button"
                   className="ii1-pin-card__more"
@@ -945,9 +1074,7 @@ export function Ii1ProfileView({
                   ···
                 </button>
               ) : (
-                <span className="ii1-pin-card__more" aria-hidden>
-                  ···
-                </span>
+                <span className="ii1-pin-card__more" aria-hidden />
               )}
             </div>
             <p className="ii1-pin-card__desc">{pin.description}</p>
@@ -973,14 +1100,23 @@ export function Ii1ProfileView({
           </article>
         );
       })}
-      {pins.length === 0 ? (
-        <p className="ii1-profile__empty">
-          {isOwner
-            ? "No pinned projects yet. Forks you own show here even while private."
-            : "No pinned projects yet."}
-        </p>
+      {pinRows.length === 0 ? (
+        <p className="ii1-profile__empty">{isOwner ? emptyOwner : emptyVisitor}</p>
       ) : null}
     </div>
+  );
+
+  const pinsGrid = pinsGridFor(
+    pins,
+    "No pinned projects yet. Forks you own show here even while private.",
+    "No pinned projects yet.",
+    { allowUnpin: true },
+  );
+
+  const vaultsGrid = pinsGridFor(
+    vaultList,
+    "No vaults yet. Create a vault from Desk or Chronicle, then it appears here.",
+    "No public vaults yet.",
   );
 
   const pulseToggle = isOwner ? (
@@ -1009,7 +1145,7 @@ export function Ii1ProfileView({
 
   const tabItems: Array<[Tab, string]> = [["feed", "Posts"]];
   if (showProcessTab) tabItems.push(["process", "Process"]);
-  if (showPinnedTab) tabItems.push(["pinned", "Vault"]);
+  if (showPinnedTab) tabItems.push(["pinned", "Vaults"]);
   if (showPinnedTab && (pulse || isOwner || demo)) tabItems.push(["pulse", "Pulse"]);
   tabItems.push(["forks", "Forks"], ["tagged", "Tagged"]);
   if (showOwnerPrivateTabs) tabItems.push(["drafts", "Drafts"], ["saved", "Saved"]);
@@ -1041,22 +1177,11 @@ export function Ii1ProfileView({
           </button>
         ))}
       </div>
-      {isOwner ? (
-        <Link
-          href="/explore/profile/settings"
-          className="ii1-profile__settings-trigger"
-          aria-label="Settings and activity"
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-            <path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
-          </svg>
-        </Link>
-      ) : null}
     </div>
   );
 
   const gridBleed =
-    isTight && (tab === "feed" || tab === "pinned" || tab === "forks" || tab === "drafts" || tab === "process" || tab === "tagged" || tab === "saved");
+    isTight && (tab === "feed" || tab === "forks" || tab === "drafts" || tab === "tagged" || tab === "saved");
   const gridWrapClass = `ii1-profile__grid-wrap${gridBleed ? " ii1-profile__grid-wrap--bleed" : ""}`;
 
   const stream = (
@@ -1066,13 +1191,13 @@ export function Ii1ProfileView({
         tab === "tagged" ||
         tab === "forks" ||
         tab === "drafts" ||
-        tab === "process" ||
-        tab === "saved" ||
-        tab === "pinned"
+        tab === "saved"
           ? gridWrapClass
-          : isSide
-            ? "ii1-profile__ig"
-            : "ii1-profile__stream"
+          : tab === "pinned" || tab === "process"
+            ? "ii1-profile__vault-wrap"
+            : isSide
+              ? "ii1-profile__ig"
+              : "ii1-profile__stream"
       }
     >
       {tab === "feed" ? (
@@ -1091,17 +1216,14 @@ export function Ii1ProfileView({
       ) : null}
 
       {tab === "pinned" ? (
-        <Ii1PostGrid
-          posts={pinnedPosts}
-          onOpen={openPostFromGrid}
-          empty={
-            <p className="ii1-profile__empty">
-              {isOwner
-                ? "Vault posts from your post menu show here first."
-                : "No vault posts yet."}
-            </p>
-          }
-        />
+        <div className="ii1-pins ii1-pins--vault-tab" aria-label="Vaults">
+          <div className="ii1-pins__head">
+            <h2 className="ii1-pins__title">Vaults</h2>
+            {isOwner ? pinsCustomize : null}
+          </div>
+          {pinsPicker}
+          {vaultsGrid}
+        </div>
       ) : null}
 
       {tab === "forks" ? (
@@ -1139,13 +1261,13 @@ export function Ii1ProfileView({
       ) : null}
 
       {tab === "process" && showProcessTab ? (
-        <Ii1PostGrid
+        <ProfileProcessRail
           posts={processPosts}
           onOpen={openPostFromGrid}
           empty={
             <p className="ii1-profile__empty">
-              Process boards appear here. Publish a post with multiple process stamps, or a
-              behind-the-scenes moment.
+              Process boards appear here as stamp strips, not the Posts grid. Publish a post with
+              multiple process stamps, or a behind-the-scenes moment.
             </p>
           }
         />
@@ -1350,11 +1472,7 @@ export function Ii1ProfileView({
             </div>
           ) : (
             <>
-              <div className="ii1-profile__name-row">
-                <Ii1AnimatedMark mode="still" className="ii1-profile__mark-live" aria-hidden />
-                <h1 className="ii1-profile__name">{profile.displayName}</h1>
-              </div>
-              <div className="ii1-profile__handle-row">
+              <div className="ii1-profile__handle-row ii1-profile__handle-row--top">
                 <p className="ii1-profile__handle">@{profile.handle}</p>
                 {!isOwner && profile.handle ? (
                   <FollowHandleButton
@@ -1369,17 +1487,10 @@ export function Ii1ProfileView({
                   />
                 ) : null}
               </div>
+              <h1 className="ii1-profile__name">{profile.displayName}</h1>
               {profile.tagline ? <p className="ii1-profile__tagline">{profile.tagline}</p> : null}
               {profile.bio ? <p className="ii1-profile__bio">{profile.bio}</p> : null}
               <div className="ii1-profile__metrics">
-                <div className="ii1-profile__stats" aria-label="Profile stats">
-                  <span>
-                    <strong>{posts.length}</strong> posts
-                  </span>
-                  <span>
-                    <strong>{chronicle.contributions}</strong> contributions
-                  </span>
-                </div>
                 {profile.handle ? (
                   <Ii1SocialGraph
                     handle={profile.handle}
@@ -1394,6 +1505,26 @@ export function Ii1ProfileView({
                     canRelate={canRelate || demo}
                     onFollowingChange={setLiveFollowing}
                     onCountsChange={setLiveCounts}
+                    metrics={{
+                      seals: demo ? 18 : sealsCount,
+                      posts: ownPosts.length,
+                      vaults: demo ? vaultList.length || 3 : profileProjects.length,
+                      contributions: chronicle.contributions,
+                      onPosts: () => {
+                        setDmOpen(false);
+                        setTab("feed");
+                      },
+                      onVaults: () => {
+                        if (!showPinnedTab) return;
+                        setDmOpen(false);
+                        setTab("pinned");
+                      },
+                      onContributions: () => {
+                        if (!(pulse || isOwner || demo)) return;
+                        setDmOpen(false);
+                        setTab("pulse");
+                      },
+                    }}
                   />
                 ) : null}
               </div>
