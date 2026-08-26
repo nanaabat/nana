@@ -430,6 +430,76 @@ export async function listAcceptedCollabMomentIdsForUser(userId: string): Promis
   return out;
 }
 
+export type MomentPostCollaborator = {
+  momentId: string;
+  userId: string;
+  handle?: string;
+  displayName?: string;
+  avatarUrl?: string;
+  inviteMode: "collaborator" | "lane";
+};
+
+/**
+ * Accepted whole-post and lane collaborators for header bubbles.
+ * Remake invitees are not co-authors of the source post.
+ */
+export async function listAcceptedPostCollaboratorsForMoments(
+  momentIds: string[],
+): Promise<Map<string, MomentPostCollaborator[]>> {
+  const out = new Map<string, MomentPostCollaborator[]>();
+  if (momentIds.length === 0) return out;
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return out;
+
+  const { data, error } = await admin
+    .from("esi_moment_collab_invites")
+    .select("source_moment_id, invitee_user_id, invite_mode")
+    .in("source_moment_id", momentIds.slice(0, 100))
+    .eq("status", "accepted")
+    .in("invite_mode", ["collaborator", "lane"]);
+
+  if (error) {
+    if (!missing(error.message)) console.error("[collab roster]", error.message);
+    return out;
+  }
+
+  const userIds = [...new Set((data ?? []).map((r) => String(r.invitee_user_id)))];
+  const profiles = new Map<string, { handle: string; displayName: string; avatarUrl?: string }>();
+  if (userIds.length > 0) {
+    const { data: rows } = await admin
+      .from("esi_profiles")
+      .select("user_id, handle, display_name, avatar_url")
+      .in("user_id", userIds);
+    for (const p of rows ?? []) {
+      profiles.set(String(p.user_id), {
+        handle: String(p.handle),
+        displayName: String(p.display_name ?? p.handle),
+        avatarUrl: p.avatar_url != null ? String(p.avatar_url) : undefined,
+      });
+    }
+  }
+
+  for (const row of data ?? []) {
+    const mode = String(row.invite_mode);
+    if (mode !== "collaborator" && mode !== "lane") continue;
+    const momentId = String(row.source_moment_id);
+    const userId = String(row.invitee_user_id);
+    const profile = profiles.get(userId);
+    const item: MomentPostCollaborator = {
+      momentId,
+      userId,
+      handle: profile?.handle,
+      displayName: profile?.displayName,
+      avatarUrl: profile?.avatarUrl,
+      inviteMode: mode,
+    };
+    const list = out.get(momentId) ?? [];
+    if (!list.some((c) => c.userId === userId)) list.push(item);
+    out.set(momentId, list);
+  }
+  return out;
+}
+
 /** Source posts that should appear on the invitee's profile grid (Instagram collab + lane). */
 export async function listProfileCollabMomentIdsForUser(userId: string): Promise<string[]> {
   const admin = createSupabaseServiceRoleClient();

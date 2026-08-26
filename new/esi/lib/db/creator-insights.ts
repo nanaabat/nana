@@ -14,6 +14,12 @@ export type CreatorInsightRow = {
   dwellMs: number;
 };
 
+export type CreatorInsightsDay = {
+  /** YYYY-MM-DD (UTC) */
+  day: string;
+  views: number;
+};
+
 export type CreatorInsightsSummary = {
   posts: number;
   likes: number;
@@ -21,17 +27,72 @@ export type CreatorInsightsSummary = {
   saves: number;
   views: number;
   rows: CreatorInsightRow[];
+  /** Daily impressions over the last N days (owner graph). */
+  series: CreatorInsightsDay[];
 };
 
-export async function getCreatorInsightsForUser(userId: string): Promise<CreatorInsightsSummary> {
-  const empty: CreatorInsightsSummary = {
+function emptySummary(): CreatorInsightsSummary {
+  return {
     posts: 0,
     likes: 0,
     comments: 0,
     saves: 0,
     views: 0,
     rows: [],
+    series: [],
   };
+}
+
+function dayKey(iso: string): string {
+  return iso.slice(0, 10);
+}
+
+function buildEmptySeries(days: number): CreatorInsightsDay[] {
+  const out: CreatorInsightsDay[] = [];
+  const now = new Date();
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - i));
+    out.push({ day: d.toISOString().slice(0, 10), views: 0 });
+  }
+  return out;
+}
+
+async function impressionsSeriesForMoments(
+  momentIds: string[],
+  days = 28,
+): Promise<CreatorInsightsDay[]> {
+  const series = buildEmptySeries(days);
+  if (momentIds.length === 0) return series;
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return series;
+
+  const since = series[0]?.day ? `${series[0].day}T00:00:00.000Z` : null;
+  if (!since) return series;
+
+  const { data, error } = await admin
+    .from("esi_moment_impressions")
+    .select("moment_id, created_at")
+    .in("moment_id", momentIds.slice(0, 200))
+    .gte("created_at", since);
+
+  if (error) {
+    if (!/esi_moment_impressions|relation|does not exist/i.test(error.message)) {
+      console.error("[insights series]", error.message);
+    }
+    return series;
+  }
+
+  const byDay = new Map(series.map((s) => [s.day, 0]));
+  for (const row of data ?? []) {
+    const key = dayKey(String(row.created_at ?? ""));
+    if (!key || !byDay.has(key)) continue;
+    byDay.set(key, (byDay.get(key) ?? 0) + 1);
+  }
+  return series.map((s) => ({ day: s.day, views: byDay.get(s.day) ?? 0 }));
+}
+
+export async function getCreatorInsightsForUser(userId: string): Promise<CreatorInsightsSummary> {
+  const empty = emptySummary();
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return empty;
 
@@ -42,14 +103,15 @@ export async function getCreatorInsightsForUser(userId: string): Promise<Creator
     .order("created_at", { ascending: false })
     .limit(40);
 
-  if (error || !moments?.length) return empty;
+  if (error || !moments?.length) return { ...empty, series: buildEmptySeries(28) };
 
   const ids = moments.map((m) => String(m.id));
-  const [likesRes, commentsRes, savesRes, impressions] = await Promise.all([
+  const [likesRes, commentsRes, savesRes, impressions, series] = await Promise.all([
     admin.from("esi_profile_likes").select("target_id").in("target_id", ids),
     admin.from("esi_moment_comments").select("moment_id").in("moment_id", ids),
     admin.from("esi_profile_saves").select("target_id").in("target_id", ids),
     summarizeImpressionsForMoments(ids),
+    impressionsSeriesForMoments(ids, 28),
   ]);
 
   const countByTarget = (rows: Array<{ target_id?: unknown; moment_id?: unknown }> | null) => {
@@ -92,5 +154,6 @@ export async function getCreatorInsightsForUser(userId: string): Promise<Creator
     saves: rows.reduce((a, r) => a + r.saves, 0),
     views: rows.reduce((a, r) => a + r.views, 0),
     rows,
+    series,
   };
 }

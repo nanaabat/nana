@@ -1,10 +1,62 @@
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth/session";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
-import { getCreatorInsightsForUser } from "@/lib/db/creator-insights";
+import { getCreatorInsightsForUser, type CreatorInsightsDay } from "@/lib/db/creator-insights";
 import { ensureProfileForUser } from "@/lib/db/profiles";
 
 export const dynamic = "force-dynamic";
+
+function InsightsViewsChart({ series }: { series: CreatorInsightsDay[] }) {
+  const max = Math.max(1, ...series.map((d) => d.views));
+  const total = series.reduce((a, d) => a + d.views, 0);
+  const w = 560;
+  const h = 160;
+  const padX = 8;
+  const padY = 12;
+  const innerW = w - padX * 2;
+  const innerH = h - padY * 2;
+  const n = Math.max(1, series.length - 1);
+  const points = series.map((d, i) => {
+    const x = padX + (i / n) * innerW;
+    const y = padY + innerH - (d.views / max) * innerH;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  const area = `M ${padX},${padY + innerH} L ${points.join(" L ")} L ${padX + innerW},${padY + innerH} Z`;
+  const line = `M ${points.join(" L ")}`;
+  const first = series[0]?.day?.slice(5) ?? "";
+  const last = series[series.length - 1]?.day?.slice(5) ?? "";
+
+  return (
+    <div className="ii1-insights__chart" aria-label="Views over the last 28 days">
+      <div className="ii1-insights__chart-head">
+        <h2 className="ii1-insights__chart-title">Views over time</h2>
+        <p className="ii1-insights__chart-meta">
+          {total} views in 28 days (owner only)
+        </p>
+      </div>
+      <svg
+        className="ii1-insights__svg"
+        viewBox={`0 0 ${w} ${h}`}
+        role="img"
+        aria-label={`Views chart, ${total} total over 28 days`}
+      >
+        <line
+          x1={padX}
+          y1={padY + innerH}
+          x2={padX + innerW}
+          y2={padY + innerH}
+          className="ii1-insights__axis"
+        />
+        <path d={area} className="ii1-insights__area" />
+        <path d={line} className="ii1-insights__line" fill="none" />
+      </svg>
+      <div className="ii1-insights__chart-foot">
+        <span>{first}</span>
+        <span>{last}</span>
+      </div>
+    </div>
+  );
+}
 
 export default async function ExploreInsightsPage() {
   const user = await getCurrentUser();
@@ -58,6 +110,8 @@ export default async function ExploreInsightsPage() {
         </div>
       </div>
 
+      <InsightsViewsChart series={summary.series} />
+
       {summary.rows.length === 0 ? (
         <p className="ii1-search__empty">Publish a post to start collecting insights.</p>
       ) : (
@@ -75,6 +129,8 @@ export default async function ExploreInsightsPage() {
 
       <p className="ii1-insights__foot">
         <Link href="/explore/profile">Back to profile</Link>
+        {" · "}
+        <Link href="/explore/profile/settings">Profile settings</Link>
         {" · "}
         <Link href="/account/profile">Account settings</Link>
       </p>

@@ -12,6 +12,7 @@ import { Ii1EngagementRail } from "@/components/feed/Ii1EngagementRail";
 import { Ii1SendToDmSheet } from "@/components/feed/Ii1SendToDmSheet";
 import { Ii1TriptychStage } from "@/components/feed/Ii1TriptychStage";
 import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
+import { ZipVaultModal } from "@/components/projects/ZipVaultModal";
 import { Ii1GuestAccountGate } from "@/components/feed/Ii1GuestAccountGate";
 import { Ii1AnimatedMark } from "@/components/brand/Ii1AnimatedMark";
 import { lockBodyScroll } from "@/lib/ui/body-scroll-lock";
@@ -38,7 +39,9 @@ import {
   ii1ForkDraftHref,
   requestIi1MediaFork,
 } from "@/lib/ii1/fork-client";
+import { ii1ZipRailEnabled, resolveIi1ZipUiState } from "@/lib/ii1/zip-ui-state";
 import { requireIi1Account } from "@/lib/ii1/welcome-href";
+import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 
 type Engagement = {
   liked?: boolean;
@@ -96,6 +99,7 @@ function ImmersiveSlide({
   onOpenComments,
   onSend,
   onOpenFork,
+  onOpenZip,
   showFork,
   localLiked,
   localSaved,
@@ -110,6 +114,7 @@ function ImmersiveSlide({
   onOpenComments: () => void;
   onSend: () => void;
   onOpenFork: () => void;
+  onOpenZip: () => void;
   showFork: boolean;
   localLiked: boolean;
   localSaved: boolean;
@@ -160,6 +165,13 @@ function ImmersiveSlide({
   const frameLocked = ii1PostFrameLocked(post);
   const fit = mediaFitForPost(post);
   const handle = post.author?.handle;
+  const zipUiState = resolveIi1ZipUiState({
+    projectId: post.projectId,
+    forkParentMomentId: post.forkParentMomentId,
+    forkParentHandle: post.forkParentHandle,
+    viewerForkProjectId: post.viewerForkProjectId,
+    viewerZipStatus: post.viewerZipStatus,
+  });
   const displayName = (post.author?.displayName || handle || "Member").trim();
   const frac = unitFrac(post.aspect);
   const stageStyle = (
@@ -407,14 +419,15 @@ function ImmersiveSlide({
           }
           canRepost={!Boolean(post.likedOf) && !post.id.startsWith("ii1-demo-")}
           canFork={showFork}
-          canJoin={Boolean(post.viewerForkProjectId)}
+          canJoin={ii1ZipRailEnabled(zipUiState)}
+          zipPending={zipUiState === "pending"}
           leading={
             handle ? (
               post.id.startsWith("ii1-demo-") ? (
                 <span className="ii1-immersive__avatar" aria-label={`@${handle} profile`}>
-                  {post.author?.avatarUrl ? (
+                  {sanitizeAvatarUrl(post.author?.avatarUrl) ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={post.author.avatarUrl} alt="" />
+                    <img src={sanitizeAvatarUrl(post.author?.avatarUrl) as string} alt="" />
                   ) : (
                     <span>{handle.slice(0, 1).toUpperCase()}</span>
                   )}
@@ -426,9 +439,9 @@ function ImmersiveSlide({
                   aria-label={`@${handle} profile`}
                   onClick={(e) => onHardNavClick(`/u/${encodeURIComponent(handle)}`, e)}
                 >
-                  {post.author?.avatarUrl ? (
+                  {sanitizeAvatarUrl(post.author?.avatarUrl) ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={post.author.avatarUrl} alt="" />
+                    <img src={sanitizeAvatarUrl(post.author?.avatarUrl) as string} alt="" />
                   ) : (
                     <span>{handle.slice(0, 1).toUpperCase()}</span>
                   )}
@@ -442,7 +455,7 @@ function ImmersiveSlide({
           onSend={onSend}
           onSave={onToggleSave}
           onFork={onOpenFork}
-          onJoin={onOpenFork}
+          onJoin={onOpenZip}
         />
       </div>
     </section>
@@ -465,6 +478,7 @@ export function Ii1ProcessViewer({
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [sendOpen, setSendOpen] = useState(false);
   const [forkOpen, setForkOpen] = useState(false);
+  const [zipOpen, setZipOpen] = useState(false);
   const [forkBusy, setForkBusy] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [likedMap, setLikedMap] = useState<Record<string, boolean>>({});
@@ -682,6 +696,15 @@ export function Ii1ProcessViewer({
                   })
                   .finally(() => setForkBusy(false));
               }}
+              onOpenZip={() => {
+                if (!post.viewerForkProjectId) return;
+                if (!viewerSignedIn) {
+                  goIi1ForkSignIn(`/m/${post.id}`);
+                  return;
+                }
+                setActiveId(post.id);
+                setZipOpen(true);
+              }}
               showFork={canShowIi1Fork({
                 isDemo: post.id.startsWith("ii1-demo-"),
                 isOwn:
@@ -711,6 +734,14 @@ export function Ii1ProcessViewer({
         caption={focusPost.caption}
         viewerSignedIn={viewerSignedIn}
         mediaUrl={focusPost.main.url || undefined}
+        projectId={focusPost.projectId}
+        projectTitle={focusPost.projectTitle}
+        slideUrls={focusPost.slides?.map((s) => s.url).filter(Boolean)}
+        processThumbUrls={focusPost.process
+          ?.flatMap((stamp) => stamp.options?.map((o) => o.url) ?? [stamp.face?.url])
+          .filter((url): url is string => Boolean(url))
+          .slice(0, 6)}
+        hasProcess={Boolean(focusPost.process?.length)}
       />
 
       {commentsEnabled ? (
@@ -740,6 +771,19 @@ export function Ii1ProcessViewer({
             const q = new URLSearchParams({ forked: "1" });
             if (tip) q.set("tip", tip);
             router.push(`/projects/${id}?${q.toString()}#chronicle`);
+          }}
+        />
+      ) : null}
+
+      {zipOpen && focusPost.viewerForkProjectId ? (
+        <ZipVaultModal
+          open
+          childProjectId={focusPost.viewerForkProjectId}
+          childTitle={focusPost.projectTitle || focusPost.caption || "Fork"}
+          parentTitle={focusPost.projectTitle || focusPost.caption || "Parent"}
+          onClose={() => setZipOpen(false)}
+          onProposed={() => {
+            setZipOpen(false);
           }}
         />
       ) : null}

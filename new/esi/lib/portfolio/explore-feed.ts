@@ -22,6 +22,10 @@ export type ExploreFeedItem = ProfileMoment & {
   /** Present when this feed row is a following-like surfacing. */
   likedOfTargetId?: string;
   originalAuthorHandle?: string;
+  /** Who reposted (feed edge actor). Original author stays in `author`. */
+  repostedBy?: ExploreFeedAuthor;
+  /** Who liked (following surfacing actor). Original author stays in `author`. */
+  likedBy?: ExploreFeedAuthor;
   likes?: number;
   saves?: number;
   reposts?: number;
@@ -33,6 +37,7 @@ export type ExploreFeedItem = ProfileMoment & {
   canAddProcess?: boolean;
   assignedLane?: number | null;
   viewerForkProjectId?: string;
+  viewerZipStatus?: "open" | "accepted" | "declined" | "conflicted";
 };
 
 export type PortfolioFeedMoment = ProfileMoment & {
@@ -43,6 +48,8 @@ export type PortfolioFeedMoment = ProfileMoment & {
   repostOfTargetId?: string;
   likedOfTargetId?: string;
   originalAuthorHandle?: string;
+  repostedBy?: ExploreFeedAuthor;
+  likedBy?: ExploreFeedAuthor;
   likes?: number;
   saves?: number;
   reposts?: number;
@@ -54,4 +61,5 @@ export type PortfolioFeedMoment = ProfileMoment & {
   canAddProcess?: boolean;
   assignedLane?: number | null;
   viewerForkProjectId?: string;
+  viewerZipStatus?: "open" | "accepted" | "declined" | "conflicted";
 };

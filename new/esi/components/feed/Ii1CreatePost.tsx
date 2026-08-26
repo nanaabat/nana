@@ -1082,8 +1082,8 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
           <fieldset className="ii1-create__fieldset">
             <legend>Collaborators</legend>
             <p className="ii1-create__hint">
-              They share this post on their profile and can add to the process. Separate from tags
-              (credits) and from a lane (T2 / T3).
+              Whole-post co-authors: they share this post on their profile and can add to the
+              process. Separate from photo tags (credits) and from a lane invite (T2 / T3) below.
             </p>
             <Ii1TagPeopleField
               value={collaborators}
@@ -1182,8 +1182,8 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
           <fieldset className="ii1-create__fieldset">
             <legend>Lane invite (optional)</legend>
             <p className="ii1-create__hint">
-              A friend owns T2 or T3 on this post. They accept from Explore, then only they add
-              moments on that lane. Remake gives them their own copy.
+              Optional. Lane: a friend owns T2 or T3 only on this post. Remake: they get their own
+              copy. Whole-post co-authors use Collaborators above (not this field).
             </p>
             <div className="ii1-collab-invite__modes">
               <button
