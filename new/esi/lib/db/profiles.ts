@@ -558,6 +558,7 @@ type ProfileProjectRow = {
   last_state_at: string | null;
   visibility?: string | null;
   fork_parent_id?: string | null;
+  fork_count?: number | null;
   fork_package?: unknown;
 };
 
@@ -604,15 +605,21 @@ function mapProfileProjectRow(row: ProfileProjectRow): PublicProjectSummary {
     last_state_at: row.last_state_at ? String(row.last_state_at) : null,
     visibility,
     forkParentId: row.fork_parent_id != null ? String(row.fork_parent_id) : null,
+    forkCount:
+      row.fork_count != null && Number.isFinite(Number(row.fork_count))
+        ? Math.max(0, Math.floor(Number(row.fork_count)))
+        : 0,
     forkHostTool,
     openExactReady,
   };
 }
 
 const PROFILE_PROJECT_SELECT =
-  "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_package";
+  "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_count, fork_package";
 const PROFILE_PROJECT_SELECT_BASIC =
-  "id, title, slug, state_count, last_state_at, visibility, fork_parent_id";
+  "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_count";
+const PROFILE_PROJECT_SELECT_NO_FORK_COUNT =
+  "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_package";
 
 async function queryProfileProjects(
   userId: string,
@@ -640,6 +647,9 @@ async function queryProfileProjects(
     ({ data, error } = await run(PROFILE_PROJECT_SELECT_BASIC));
   }
   if (error) {
+    ({ data, error } = await run(PROFILE_PROJECT_SELECT_NO_FORK_COUNT));
+  }
+  if (error) {
     // Last resort: classic public list without fork columns.
     const fallback = await db
       .from("projects")
@@ -653,11 +663,34 @@ async function queryProfileProjects(
         ...(row as ProfileProjectRow),
         visibility: "public",
         fork_parent_id: null,
+        fork_count: 0,
       }),
     );
   }
 
-  return (data ?? []).map((row) => mapProfileProjectRow(row as unknown as ProfileProjectRow));
+  const mapped = (data ?? []).map((row) =>
+    mapProfileProjectRow(row as unknown as ProfileProjectRow),
+  );
+  const sample = data?.[0] as Record<string, unknown> | undefined;
+  const hasForkCountColumn = Boolean(sample && Object.prototype.hasOwnProperty.call(sample, "fork_count"));
+  // Older schemas without fork_count: count child vaults whose fork_parent_id points here.
+  if (!hasForkCountColumn && mapped.length > 0) {
+    const ids = mapped.map((p) => p.id);
+    const { count, error: countErr } = await db
+      .from("projects")
+      .select("id", { count: "exact", head: true })
+      .in("fork_parent_id", ids);
+    if (!countErr && typeof count === "number" && count > 0 && mapped[0]) {
+      mapped[0] = { ...mapped[0], forkCount: count };
+    }
+  }
+
+  return mapped;
+}
+
+/** Sum of inbound vault forks (others forked this user's projects). */
+export function sumInboundVaultForks(projects: { forkCount?: number }[]): number {
+  return projects.reduce((n, p) => n + Math.max(0, Math.floor(Number(p.forkCount ?? 0))), 0);
 }
 
 /** Public vaults only (explore feed, visitor profiles). */

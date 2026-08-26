@@ -13,7 +13,6 @@ import { Ii1ProcessMatrix } from "@/components/feed/Ii1ProcessMatrix";
 import { Ii1PhotoTagOverlay, type PhotoTag } from "@/components/feed/Ii1PhotoTagOverlay";
 import { Ii1TagPeopleSheet } from "@/components/feed/Ii1TagPeopleSheet";
 import { Ii1TriptychStage } from "@/components/feed/Ii1TriptychStage";
-import { Ii1ShareMenu } from "@/components/feed/Ii1ShareMenu";
 import { Ii1EngagementRail } from "@/components/feed/Ii1EngagementRail";
 import { Ii1SendToDmSheet } from "@/components/feed/Ii1SendToDmSheet";
 import { Ii1AnimatedMark } from "@/components/brand/Ii1AnimatedMark";
@@ -263,7 +262,6 @@ export function Ii1PostCard({
   const [repostCount, setRepostCount] = useState(post.reposts ?? 0);
   const [commentCount, setCommentCount] = useState(post.comments ?? 0);
   const [forkCount, setForkCount] = useState(post.forks ?? 0);
-  const [shareOpen, setShareOpen] = useState(false);
   const [sendOpen, setSendOpen] = useState(false);
   const [forkOpen, setForkOpen] = useState(false);
   const [forkBusy, setForkBusy] = useState(false);
@@ -1544,17 +1542,6 @@ export function Ii1PostCard({
         </p>
       ) : null}
 
-      {handle ? (
-        <Ii1ShareMenu
-          handle={handle}
-          postId={commentTargetId}
-          caption={post.caption}
-          mediaUrl={post.main.url || undefined}
-          open={shareOpen}
-          onClose={() => setShareOpen(false)}
-        />
-      ) : null}
-
       <Ii1SendToDmSheet
         open={sendOpen}
         onClose={() => setSendOpen(false)}
@@ -1562,7 +1549,7 @@ export function Ii1PostCard({
         authorHandle={handle || "ii1"}
         caption={post.caption}
         viewerSignedIn={viewerSignedIn}
-        onShareExternally={() => setShareOpen(true)}
+        mediaUrl={post.main.url || undefined}
       />
 
       {commentsEnabled ? (

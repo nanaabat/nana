@@ -208,14 +208,14 @@ function ProfileProcessRail({
                     <img key={`${post.id}-s${i}`} src={url} alt="" loading="lazy" decoding="async" />
                   ))
                 ) : (
-                  <span className="ii1-profile__process-strip__empty">No stamps yet</span>
+                  <span className="ii1-profile__process-strip__empty">No seals yet</span>
                 )}
               </div>
               <p className="ii1-profile__process-card__cap">
                 {post.caption?.trim() || "Process board"}
               </p>
               <span className="ii1-profile__process-card__meta">
-                {stamps.length} stamp{stamps.length === 1 ? "" : "s"}
+                {stamps.length} seal{stamps.length === 1 ? "" : "s"}
               </span>
             </div>
           </button>
@@ -326,6 +326,8 @@ export function Ii1ProfileView({
   const [tab, setTab] = useState<Tab>("feed");
   /** Phone / narrow: Vaults as a profile tab. Wide desktop side: vault pins stay in the rail. */
   const [phoneChrome, setPhoneChrome] = useState(false);
+  /** Match ≤820px phone top chrome so @handle lives in the shell, not the hero. */
+  const [phoneTopChrome, setPhoneTopChrome] = useState(false);
   /** Non-owner DM composer (Messages tab stays owner-only). */
   const [dmOpen, setDmOpen] = useState(false);
   const [profile, setProfile] = useState(
@@ -400,6 +402,15 @@ export function Ii1ProfileView({
     if (typeof window === "undefined") return;
     const mq = window.matchMedia("(max-width: 1100px)");
     const apply = () => setPhoneChrome(mq.matches);
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(max-width: 820px)");
+    const apply = () => setPhoneTopChrome(mq.matches);
     apply();
     mq.addEventListener("change", apply);
     return () => mq.removeEventListener("change", apply);
@@ -659,8 +670,8 @@ export function Ii1ProfileView({
     return projectsToPins(profileProjects, null, profile.handle, { max: 200 });
   }, [demo, profileProjects, profile.handle]);
 
-  const sealsCount = useMemo(
-    () => profileProjects.reduce((n, p) => n + (p.state_count ?? 0), 0),
+  const forksCount = useMemo(
+    () => profileProjects.reduce((n, p) => n + Math.max(0, Math.floor(Number(p.forkCount ?? 0))), 0),
     [profileProjects],
   );
 
@@ -1266,8 +1277,8 @@ export function Ii1ProfileView({
           onOpen={openPostFromGrid}
           empty={
             <p className="ii1-profile__empty">
-              Process boards appear here as stamp strips, not the Posts grid. Publish a post with
-              multiple process stamps, or a behind-the-scenes moment.
+              Process boards appear here as seal strips, not the Posts grid. Publish a post with
+              multiple process seals, or a behind-the-scenes moment.
             </p>
           }
         />
@@ -1472,9 +1483,26 @@ export function Ii1ProfileView({
             </div>
           ) : (
             <>
-              <div className="ii1-profile__handle-row ii1-profile__handle-row--top">
-                <p className="ii1-profile__handle">@{profile.handle}</p>
-                {!isOwner && profile.handle ? (
+              {!phoneTopChrome ? (
+                <div className="ii1-profile__handle-row ii1-profile__handle-row--top">
+                  <p className="ii1-profile__handle">@{profile.handle}</p>
+                  {!isOwner && profile.handle ? (
+                    <FollowHandleButton
+                      handle={profile.handle}
+                      initialFollowing={liveFollowing}
+                      variant="inline"
+                      demo={demo}
+                      signedIn={canRelate || demo || viewerSignedIn}
+                      loginNext={`/u/${profile.handle}`}
+                      onFollowingChange={setLiveFollowing}
+                      onCountsChange={setLiveCounts}
+                    />
+                  ) : null}
+                </div>
+              ) : null}
+              <div className="ii1-profile__name-row">
+                <h1 className="ii1-profile__name">{profile.displayName}</h1>
+                {phoneTopChrome && !isOwner && profile.handle ? (
                   <FollowHandleButton
                     handle={profile.handle}
                     initialFollowing={liveFollowing}
@@ -1487,7 +1515,6 @@ export function Ii1ProfileView({
                   />
                 ) : null}
               </div>
-              <h1 className="ii1-profile__name">{profile.displayName}</h1>
               {profile.tagline ? <p className="ii1-profile__tagline">{profile.tagline}</p> : null}
               {profile.bio ? <p className="ii1-profile__bio">{profile.bio}</p> : null}
               <div className="ii1-profile__metrics">
@@ -1506,7 +1533,7 @@ export function Ii1ProfileView({
                     onFollowingChange={setLiveFollowing}
                     onCountsChange={setLiveCounts}
                     metrics={{
-                      seals: demo ? 18 : sealsCount,
+                      forks: demo ? 18 : forksCount,
                       posts: ownPosts.length,
                       vaults: demo ? vaultList.length || 3 : profileProjects.length,
                       contributions: chronicle.contributions,
@@ -1531,8 +1558,20 @@ export function Ii1ProfileView({
               <div className="ii1-profile__actions">
                 {isOwner || demo ? (
                   <>
-                    <Link href={createHref} className="ii1-profile__btn ii1-profile__btn--primary">
-                      New post
+                    <Link
+                      href={createHref}
+                      className="ii1-profile__btn ii1-profile__btn--circle ii1-profile__btn--primary"
+                      aria-label="New post"
+                      title="New post"
+                    >
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+                        <path
+                          d="M12 5v14M5 12h14"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                        />
+                      </svg>
                     </Link>
                     <Link href="/explore/insights" className="ii1-profile__btn">
                       Insights
