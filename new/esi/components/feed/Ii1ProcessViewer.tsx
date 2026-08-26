@@ -11,13 +11,12 @@ import { Ii1ProcessMatrix } from "@/components/feed/Ii1ProcessMatrix";
 import { Ii1ShareMenu } from "@/components/feed/Ii1ShareMenu";
 import { Ii1EngagementRail } from "@/components/feed/Ii1EngagementRail";
 import { Ii1SendToDmSheet } from "@/components/feed/Ii1SendToDmSheet";
-import { Ii1TriptychStage } from "@/components/feed/Ii1TriptychStage";
 import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
 import { Ii1GuestAccountGate } from "@/components/feed/Ii1GuestAccountGate";
 import { Ii1AnimatedMark } from "@/components/brand/Ii1AnimatedMark";
 import { lockBodyScroll } from "@/lib/ui/body-scroll-lock";
 import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
-import { filledTriptychPanes, triptychCellsAtStep, unitFrac } from "@/lib/morpho/triptych-layout";
+import { unitFrac } from "@/lib/morpho/triptych-layout";
 import { focalForLook, ii1FocalStyle } from "@/lib/morpho/media-focal";
 import {
   II1_ASPECT_RATIO,
@@ -172,8 +171,6 @@ function ImmersiveSlide({
         }
       : {}
   ) as CSSProperties;
-  const triptychCells = triptychCellsAtStep(stamps, safeStep, typeCount);
-  const showCollage = matrixVisible && filledTriptychPanes(triptychCells).length >= 2;
   const gallerySlides =
     !matrixVisible && post.slides && post.slides.length > 0
       ? post.slides
@@ -238,24 +235,8 @@ function ImmersiveSlide({
     }
   }
 
-  const stageMedia = showCollage ? (
-    <div
-      className={`ii1-immersive__stage ii1-immersive__stage--triptych${
-        frameLocked ? " ii1-immersive__stage--frame-locked" : " ii1-immersive__stage--hug"
-      }`}
-    >
-      <Ii1TriptychStage
-        cells={triptychCells}
-        aspect={post.aspect}
-        collage={post.collage}
-        keepEmpty={false}
-        mediaFit={fit}
-        activeLane={safeType}
-        onSelectLane={selectType}
-        stepIndex={safeStep}
-      />
-    </div>
-  ) : gallerySlides.length > 1 ? (
+  const stageMedia =
+    gallerySlides.length > 1 ? (
     <div
       className={`ii1-immersive__stage${
         frameLocked ? "" : " ii1-immersive__stage--natural"
@@ -308,7 +289,8 @@ function ImmersiveSlide({
           typeIndex={safeType}
           playing={playing && active}
           variant="immersive"
-          look={showCollage ? "matrix" : "single"}
+          look="single"
+          stripMode="active-lane"
           onSelectStep={selectStep}
           onSelectType={selectType}
           onSelectCell={selectCell}
