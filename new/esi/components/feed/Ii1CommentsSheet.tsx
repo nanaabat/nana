@@ -101,6 +101,7 @@ export function Ii1CommentsSheet({
   onCountChange,
 }: Props) {
   const titleId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -189,6 +190,11 @@ export function Ii1CommentsSheet({
 
   useEffect(() => {
     if (open) {
+      /* Desktop only: phone autofocus opens the keyboard and leaves a mid-sheet void. */
+      const canHover =
+        typeof window !== "undefined" &&
+        window.matchMedia("(hover: hover) and (min-width: 720px)").matches;
+      if (!canHover) return;
       const t = window.setTimeout(() => inputRef.current?.focus(), 80);
       return () => window.clearTimeout(t);
     }
@@ -199,6 +205,29 @@ export function Ii1CommentsSheet({
     setDragging(false);
     dragOriginY.current = null;
     dragDeltaY.current = 0;
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const root = rootRef.current;
+    const vv = window.visualViewport;
+    if (!root || !vv) return;
+
+    const syncKeyboardInset = () => {
+      const gap = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      /* Ignore tiny chrome jitter; treat larger gaps as keyboard. */
+      const kb = gap > 80 ? Math.round(gap) : 0;
+      root.style.setProperty("--ii1-comments-kb", `${kb}px`);
+    };
+
+    syncKeyboardInset();
+    vv.addEventListener("resize", syncKeyboardInset);
+    vv.addEventListener("scroll", syncKeyboardInset);
+    return () => {
+      vv.removeEventListener("resize", syncKeyboardInset);
+      vv.removeEventListener("scroll", syncKeyboardInset);
+      root.style.removeProperty("--ii1-comments-kb");
+    };
   }, [open]);
 
   function onSheetPointerDown(clientY: number) {
@@ -428,7 +457,7 @@ export function Ii1CommentsSheet({
   const displayTotal = loading && total === 0 ? initialCount : total;
 
   return (
-    <div className="ii1-comments" role="presentation">
+    <div ref={rootRef} className="ii1-comments" role="presentation">
       <button
         type="button"
         className="ii1-comments__backdrop"

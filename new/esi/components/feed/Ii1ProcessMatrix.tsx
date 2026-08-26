@@ -25,7 +25,7 @@ function CellMedia({
     return (
       <>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={url} alt="" className="ii1-process__cell-media" />
+        <img src={url} alt="" className="ii1-process__cell-media" referrerPolicy="no-referrer" />
         {mediaKind === "video" ? (
           <span className="ii1-process__cell-video" aria-hidden>
             ▶
@@ -112,7 +112,10 @@ export function Ii1ProcessMatrix({
   const showY = stamps.length > 0 && !matrixLook && !laneStrips && (typeCount > 1 || Boolean(canAddProcess && onAddType));
   const showXBar = stamps.length > 0;
   const canPlay = laneStrips || matrixLook ? stamps.length > 1 : filledOnType.length > 1;
-  const useDots = !matrixLook && stamps.length > 12;
+  /** Always real thumbs. Dots hid scrub targets on long process boards (e.g. Chronicle 20S). */
+  const useDots = false;
+  const metaTotal = Math.max(stamps.length, stepIndex + 1);
+  const metaCurrent = Math.min(stepIndex + 1, metaTotal);
 
   useEffect(() => {
     const stack = xStackRef.current;
@@ -221,16 +224,14 @@ export function Ii1ProcessMatrix({
           <p
             className="ii1-process__meta"
             aria-live="polite"
-            aria-label={`Step ${stepIndex + 1} of ${Math.max(stamps.length, stepIndex + 1)}`}
+            aria-label={`Step ${metaCurrent} of ${metaTotal}`}
           >
             <span className="ii1-process__meta-count">
-              <span className="ii1-process__meta-current">{stepIndex + 1}</span>
+              <span className="ii1-process__meta-current">{metaCurrent}</span>
               <span className="ii1-process__meta-sep" aria-hidden>
                 /
               </span>
-              <span className="ii1-process__meta-total">
-                {Math.max(stamps.length, stepIndex + 1)}
-              </span>
+              <span className="ii1-process__meta-total">{metaTotal}</span>
             </span>
           </p>
 

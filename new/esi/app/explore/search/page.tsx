@@ -6,11 +6,12 @@ import { listRepostedIds } from "@/lib/db/ii1-reposts";
 import { exploreItemsToPins } from "@/lib/morpho/ii1-pins";
 import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
 
+/** Cap explore search at 80 so lock-scroll bands stay fed without dumping the corpus. */
 export const dynamic = "force-dynamic";
 
 export default async function ExploreSearchPage() {
   const user = await getCurrentUser();
-  const feedItems = await listExploreFeedItems(60);
+  const feedItems = await listExploreFeedItems(80);
 
   let initialLikedIds: string[] = [];
   let initialSavedIds: string[] = [];
