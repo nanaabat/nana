@@ -547,10 +547,12 @@ export function VaultHub({
               <span>Stars</span>
               <strong>{project.star_count || 0}</strong>
             </li>
-            <li title="Public page visits">
-              <span>Visits</span>
-              <strong>{project.public_page_visits || 0}</strong>
-            </li>
+            {isOwner ? (
+              <li title="Public page visits (only you can see this)">
+                <span>Visits</span>
+                <strong>{project.public_page_visits || 0}</strong>
+              </li>
+            ) : null}
             <li title="Fork copies">
               <span>Copies</span>
               <strong>{project.fork_count || 0}</strong>
