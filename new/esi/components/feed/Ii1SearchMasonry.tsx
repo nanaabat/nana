@@ -34,8 +34,10 @@ type SearchPerson = {
   latestPostAt?: string;
 };
 
-const FILM_STRIP_ROWS = 2;
-const FILM_STRIP_PER_ROW = 9;
+const FILM_STRIP_ROWS = 4;
+const FILM_STRIP_PER_ROW = 10;
+/** Cap masonry so the world stays a curated slice, not the full corpus. */
+const MASONRY_CAP = 36;
 
 function initialsFor(name: string, handle: string): string {
   const source = name.trim() || handle;
@@ -115,7 +117,7 @@ function isRenderablePin(pin: Ii1Pin): boolean {
   return true;
 }
 
-/** Split pool: film strips get a diverse slice; grid gets the rest (no overlap). */
+/** Split pool: film strips get a diverse slice; grid gets a curated remainder (no overlap). */
 function splitFilmStripsAndGrid(pins: Ii1Pin[]): { strips: Ii1Pin[][]; gridPins: Ii1Pin[] } {
   const usable = pins.filter(isRenderablePin);
   const stripTotal = FILM_STRIP_ROWS * FILM_STRIP_PER_ROW;
@@ -123,12 +125,12 @@ function splitFilmStripsAndGrid(pins: Ii1Pin[]): { strips: Ii1Pin[][]; gridPins:
   const seenAuthors = new Set<string>();
   const seenIds = new Set<string>();
 
-  for (let stride = 3, offset = 0; stripPins.length < stripTotal && offset < usable.length * 2; offset += 1) {
+  for (let stride = 3, offset = 0; stripPins.length < stripTotal && offset < usable.length * 3; offset += 1) {
     const index = (offset * stride) % usable.length;
     const pin = usable[index];
     if (!pin || seenIds.has(pin.id)) continue;
     const authorKey = pin.handle.toLowerCase();
-    if (seenAuthors.has(authorKey) && stripPins.length < stripTotal * 0.55) continue;
+    if (seenAuthors.has(authorKey) && stripPins.length < stripTotal * 0.6) continue;
     stripPins.push(pin);
     seenIds.add(pin.id);
     seenAuthors.add(authorKey);
@@ -142,7 +144,23 @@ function splitFilmStripsAndGrid(pins: Ii1Pin[]): { strips: Ii1Pin[][]; gridPins:
   }
 
   const stripIdSet = new Set(stripPins.map((p) => p.id));
-  const gridPins = usable.filter((p) => !stripIdSet.has(p.id));
+  const remainder = usable.filter((p) => !stripIdSet.has(p.id));
+
+  // Diversity pass for masonry: prefer unseen authors, then fill.
+  const gridPins: Ii1Pin[] = [];
+  const gridAuthors = new Set<string>();
+  for (const pin of remainder) {
+    if (gridPins.length >= MASONRY_CAP) break;
+    const authorKey = pin.handle.toLowerCase();
+    if (gridAuthors.has(authorKey) && gridPins.length < MASONRY_CAP * 0.55) continue;
+    gridPins.push(pin);
+    gridAuthors.add(authorKey);
+  }
+  for (const pin of remainder) {
+    if (gridPins.length >= MASONRY_CAP) break;
+    if (gridPins.some((p) => p.id === pin.id)) continue;
+    gridPins.push(pin);
+  }
 
   const strips: Ii1Pin[][] = [];
   for (let row = 0; row < FILM_STRIP_ROWS; row += 1) {
@@ -151,6 +169,15 @@ function splitFilmStripsAndGrid(pins: Ii1Pin[]): { strips: Ii1Pin[][]; gridPins:
 
   return { strips, gridPins };
 }
+
+const STRIP_SIZE_CYCLE = ["sm", "md", "lg", "tall", "wide"] as const;
+type StripSize = (typeof STRIP_SIZE_CYCLE)[number];
+
+function stripSizeFor(index: number, rowIndex: number): StripSize {
+  return STRIP_SIZE_CYCLE[(index + rowIndex * 2) % STRIP_SIZE_CYCLE.length]!;
+}
+
+const MASONRY_SPAN_CYCLE = ["", "ii1-search__masonry-item--tall", "ii1-search__masonry-item--wide", ""] as const;
 
 function strongSingleAuthorMatch(people: SearchPerson[], pinAuthors: SearchPerson[], query: string): string | null {
   const q = query.trim().toLowerCase();
@@ -422,6 +449,15 @@ export function Ii1SearchMasonry({
     );
   }
 
+  function renderStripTile(pin: Ii1Pin, index: number, rowIndex: number) {
+    const size = stripSizeFor(index, rowIndex);
+    return (
+      <div key={pin.id} className={`ii1-search__strip-cell ii1-search__strip-cell--${size}`} role="listitem">
+        {renderPinTile(pin, `ii1-search__tile--strip ii1-search__tile--strip-${size}`)}
+      </div>
+    );
+  }
+
   function renderChronicleRows(source: Ii1Pin[]) {
     return (
       <div className="ii1-chron-search ii1-chron-search--media" role="list" aria-label="Process">
@@ -536,15 +572,11 @@ export function Ii1SearchMasonry({
                 row.length > 0 ? (
                   <div
                     key={`strip-${rowIndex}`}
-                    className="ii1-search__strip"
+                    className={`ii1-search__strip ii1-search__strip--r${rowIndex % 4}`}
                     role="list"
                     aria-label={`Featured row ${rowIndex + 1}`}
                   >
-                    {row.map((pin) => (
-                      <div key={pin.id} className="ii1-search__strip-cell" role="listitem">
-                        {renderPinTile(pin, "ii1-search__tile--strip")}
-                      </div>
-                    ))}
+                    {row.map((pin, index) => renderStripTile(pin, index, rowIndex))}
                   </div>
                 ) : null,
               )}
@@ -552,8 +584,12 @@ export function Ii1SearchMasonry({
           ) : null}
 
           <div className="ii1-search__masonry" role="list" aria-label="Search world">
-            {gridPins.map((pin) => (
-              <div key={pin.id} className="ii1-search__masonry-item" role="listitem">
+            {gridPins.map((pin, index) => (
+              <div
+                key={pin.id}
+                className={`ii1-search__masonry-item${MASONRY_SPAN_CYCLE[index % MASONRY_SPAN_CYCLE.length] ? ` ${MASONRY_SPAN_CYCLE[index % MASONRY_SPAN_CYCLE.length]}` : ""}`}
+                role="listitem"
+              >
                 {renderPinTile(pin)}
               </div>
             ))}
