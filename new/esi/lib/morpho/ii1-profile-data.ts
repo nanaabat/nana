@@ -62,7 +62,7 @@ export function projectsToPins(
     if (isFork && host) {
       description =
         p.openExactReady
-          ? `Fork · open in ${host}${p.state_count > 0 ? ` · ${p.state_count} stamps` : ""}`
+          ? `Fork · open in ${host}${p.state_count > 0 ? ` · ${p.state_count} seals` : ""}`
           : `Fork · tip copy on file; open ${host} from the vault when ready`;
     } else if (isFork) {
       description =
@@ -77,7 +77,7 @@ export function projectsToPins(
       description,
       kind: isFork ? "Fork" : "Project",
       accent: ACCENT,
-      meta: `${p.state_count} stamps`,
+      meta: `${p.state_count} seal${p.state_count === 1 ? "" : "s"}`,
       href: publicVaultDetailsHref({
         handle: ownerHandle,
         vaultId: p.id,
@@ -185,7 +185,7 @@ export function buildChronicleYear(input: {
     activity.push({
       id: `pub-${m.id}`,
       kind: "publish",
-      summary: m.kind === "behind" ? "Behind-the-scenes stamp" : "Published to feed",
+      summary: m.kind === "behind" ? "Behind-the-scenes seal" : "Published to feed",
       title: m.projectTitle || m.caption.slice(0, 64) || "Moment",
       body: m.caption || "Process on II.I",
       delta: m.mediaKind === "video" ? "video" : m.mediaUrl ? "media" : "+1",
@@ -224,7 +224,7 @@ export function demoPinsNeutral(): Ii1PinnedProject[] {
     {
       id: "pin-fda",
       name: "march-fda-portfolio",
-      description: "MArch I FDA book: flip spreads, scrub process stamps",
+      description: "MArch I FDA book: flip spreads, scrub process seals",
       kind: "Portfolio",
       accent: ACCENT,
       meta: "40 pages",
@@ -235,7 +235,7 @@ export function demoPinsNeutral(): Ii1PinnedProject[] {
       description: "Brutal form · silent material · built to observe",
       kind: "Architecture",
       accent: ACCENT,
-      meta: "5 stamps",
+      meta: "5 seals",
     },
     {
       id: "pin-atelier",
@@ -243,7 +243,7 @@ export function demoPinsNeutral(): Ii1PinnedProject[] {
       description: "Couture merge: dresses × shoes on one line",
       kind: "Fashion",
       accent: ACCENT,
-      meta: "4 stamps",
+      meta: "4 seals",
     },
     {
       id: "pin-game",

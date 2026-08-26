@@ -10,6 +10,8 @@ export type PublicProjectSummary = {
   visibility?: Visibility;
   /** Set when this vault is a fork of another project. */
   forkParentId?: string | null;
+  /** How many child vaults point at this one via fork_parent_id. */
+  forkCount?: number;
   /** Host tool from fork_package when Open Exact tip is present (e.g. rhino). */
   forkHostTool?: string | null;
   /** True when fork_package has tip artifact for Open Exact in the source CAD host. */
