@@ -533,25 +533,22 @@ export function PortfolioFeed({
                 onProcessContinued={({ momentId, processStamps }) => {
                   bumpProcessContinued(momentId, processStamps);
                 }}
-                onOpenImmersive={
-                  feedContext === "explore" ? () => setExpandedPostId(post.id) : undefined
-                }
+                onOpenImmersive={() => setExpandedPostId(post.id)}
               />
             </div>
           );
         })}
       </div>
-      {feedContext === "explore" ? (
-        <Ii1PostSheet
-          open={Boolean(expandedPost)}
-          post={expandedPost}
-          onClose={() => setExpandedPostId(null)}
-          engagementProps={(postId) => engagementPropsForPost(postId)}
-          viewerSignedIn={viewerSignedIn}
-          viewerHandle={viewerHandle}
-          feedContext="explore"
-        />
-      ) : null}
+      <Ii1PostSheet
+        open={Boolean(expandedPost)}
+        post={expandedPost}
+        onClose={() => setExpandedPostId(null)}
+        engagementProps={(postId) => engagementPropsForPost(postId)}
+        viewerSignedIn={viewerSignedIn}
+        viewerHandle={viewerHandle}
+        feedContext={feedContext}
+        profileHandle={profileHandle}
+      />
     </div>
   );
 }

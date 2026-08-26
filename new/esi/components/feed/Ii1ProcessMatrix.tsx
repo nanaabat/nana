@@ -264,6 +264,8 @@ export function Ii1ProcessMatrix({
                   >
                     {stamps.map((stamp, s) => {
                       const cell = cellAt(stamps, s, t);
+                      const thumbUrl = cell?.url || stamp.face?.url;
+                      const thumbKind = cell?.mediaKind || stamp.face?.mediaKind;
                       const colOn = s === stepIndex;
                       const cellOn = colOn && t === typeIndex;
                       return (
@@ -273,7 +275,7 @@ export function Ii1ProcessMatrix({
                           role="gridcell"
                           className={`ii1-process__x-cell${cellOn ? " is-active" : ""}${
                             colOn && !cellOn ? " is-col-on" : ""
-                          }${cell ? "" : " is-empty"}`}
+                          }${thumbUrl ? "" : " is-empty"}`}
                           onClick={() => {
                             if (!cell && canAddProcess && onFillEmptyCell) {
                               onFillEmptyCell(s, t);
@@ -292,7 +294,7 @@ export function Ii1ProcessMatrix({
                           }
                           aria-current={cellOn ? "true" : undefined}
                         >
-                          <CellMedia url={cell?.url} mediaKind={cell?.mediaKind} />
+                          <CellMedia url={thumbUrl} mediaKind={thumbKind} />
                         </button>
                       );
                     })}
@@ -309,6 +311,8 @@ export function Ii1ProcessMatrix({
               {stamps.map((s, i) => {
                 const on = i === stepIndex;
                 const cell = cellAt(stamps, i, typeIndex);
+                const thumbUrl = cell?.url || s.face?.url;
+                const thumbKind = cell?.mediaKind || s.face?.mediaKind;
                 const onCellClick = () => {
                   if (!cell && canAddProcess && onFillEmptyCell) {
                     onFillEmptyCell(i, typeIndex);
@@ -323,7 +327,7 @@ export function Ii1ProcessMatrix({
                       type="button"
                       role="listitem"
                       className={`ii1-process__dot${on ? " is-active" : ""}${
-                        cell ? "" : " is-empty"
+                        thumbUrl ? "" : " is-empty"
                       }`}
                       onClick={onCellClick}
                       aria-label={!cell && canAddProcess ? `Fill ${padIndex(i)}` : padIndex(i)}
@@ -337,13 +341,13 @@ export function Ii1ProcessMatrix({
                     type="button"
                     role="listitem"
                     className={`ii1-process__x-cell${on ? " is-active" : ""}${
-                      cell ? "" : " is-empty"
+                      thumbUrl ? "" : " is-empty"
                     }`}
                     onClick={onCellClick}
                     aria-label={!cell && canAddProcess ? `Fill ${padIndex(i)}` : padIndex(i)}
                     aria-current={on ? "true" : undefined}
                   >
-                    <CellMedia url={cell?.url} mediaKind={cell?.mediaKind} />
+                    <CellMedia url={thumbUrl} mediaKind={thumbKind} />
                   </button>
                 );
               })}
