@@ -1,6 +1,7 @@
 import { countCommentsForMoments } from "@/lib/db/ii1-comments";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { getMomentTarget, type PublicMomentTarget } from "@/lib/db/ii1-reposts";
+import { summarizeImpressionsForMoments } from "@/lib/db/moment-impressions";
 import type { ProfileMoment } from "@/types/profile";
 
 function missing(message: string): boolean {
@@ -198,15 +199,72 @@ export async function enrichMomentsWithEngagement(moments: ProfileMoment[]): Pro
   if (moments.length === 0) return moments;
 
   const ids = moments.map((m) => m.id);
-  const [counts, commentsMap, forkByProject] = await Promise.all([
+  const [counts, commentsMap, forkByProject, impressions] = await Promise.all([
     countEngagementForTargets(ids),
     countCommentsForMoments(ids),
     forkCountsForProjects(moments.map((m) => m.projectId).filter((id): id is string => Boolean(id))),
+    summarizeImpressionsForMoments(ids),
   ]);
+
+  let laneByMoment = new Map<
+    string,
+    Array<{
+      typeIndex: number;
+      userId: string;
+      handle?: string;
+      displayName?: string;
+      avatarUrl?: string;
+    }>
+  >();
+  let collabByMoment = new Map<
+    string,
+    Array<{ userId: string; handle?: string; displayName?: string; avatarUrl?: string }>
+  >();
+  try {
+    const laneIds = moments.filter((m) => m.collabMode === "lane_triptych").map((m) => m.id);
+    if (laneIds.length > 0) {
+      const { listLaneAssignmentsForMoments } = await import("@/lib/db/moment-lane-collab");
+      const lanes = await listLaneAssignmentsForMoments(laneIds);
+      for (const [momentId, list] of lanes) {
+        laneByMoment.set(
+          momentId,
+          list.map((l) => ({
+            typeIndex: l.typeIndex,
+            userId: l.userId,
+            handle: l.handle,
+            displayName: l.displayName,
+            avatarUrl: l.avatarUrl,
+          })),
+        );
+      }
+    }
+  } catch {
+    /* unmigrated */
+  }
+  try {
+    const { listAcceptedPostCollaboratorsForMoments } = await import(
+      "@/lib/db/moment-collab-invites"
+    );
+    const raw = await listAcceptedPostCollaboratorsForMoments(ids);
+    for (const [momentId, list] of raw) {
+      collabByMoment.set(
+        momentId,
+        list.map((c) => ({
+          userId: c.userId,
+          handle: c.handle,
+          displayName: c.displayName,
+          avatarUrl: c.avatarUrl,
+        })),
+      );
+    }
+  } catch {
+    /* unmigrated */
+  }
 
   return moments.map((m) => {
     const c = counts.get(m.id) ?? EMPTY_COUNTS;
     const forks = m.projectId ? forkByProject.get(m.projectId) ?? 0 : 0;
+    const views = impressions.get(m.id)?.views ?? 0;
     return {
       ...m,
       likes: c.likes,
@@ -214,6 +272,9 @@ export async function enrichMomentsWithEngagement(moments: ProfileMoment[]): Pro
       reposts: c.reposts,
       forks,
       comments: commentsMap.get(m.id) ?? 0,
+      views,
+      laneAssignments: m.laneAssignments ?? laneByMoment.get(m.id),
+      collaborators: m.collaborators ?? collabByMoment.get(m.id),
     };
   });
 }

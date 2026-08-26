@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { sumInboundVaultForks } from "@/lib/db/profiles";
 import { buildPublicPortfolioFeed, type PublicProjectSummary } from "@/lib/portfolio/build-public-feed";
 import {
   decodePinnedProjectIds,
@@ -88,5 +89,18 @@ describe("pin id encode / decode", () => {
     const stored = encodePinnedProjectIds(["p2", "p1"]);
     expect(stored).toEqual(["p2", "p1"]);
     expect(decodePinnedProjectIds(stored)).toEqual(["p2", "p1"]);
+  });
+});
+
+describe("sumInboundVaultForks", () => {
+  it("sums forkCount on owned vaults (inbound children), not forks you created", () => {
+    expect(
+      sumInboundVaultForks([
+        { forkCount: 3 },
+        { forkCount: 2 },
+        { forkParentId: "someone-else", forkCount: 0 },
+      ]),
+    ).toBe(5);
+    expect(sumInboundVaultForks([{ forkCount: 0 }, {}])).toBe(0);
   });
 });

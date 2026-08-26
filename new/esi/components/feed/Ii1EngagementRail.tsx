@@ -30,6 +30,8 @@ export type Ii1EngagementRailProps = {
   canFork?: boolean;
   /** Join = Zip rejoin when the viewer has a fork of this vault. */
   canJoin?: boolean;
+  /** Open Zip request already proposed (disable propose, show Pending). */
+  zipPending?: boolean;
   /** Immersive: avatar (or other chrome) above Love. */
   leading?: ReactNode;
   onLove: () => void;
@@ -44,7 +46,9 @@ export type Ii1EngagementRailProps = {
 
 /**
  * Canonical II.I action order:
- * Love · Comment · Repost · Send · [Fork] · [Join]  ……  Save
+ * Love · Comment · Repost · Send · [Fork] · [Zip]  ……  Save
+ *
+ * Zip = rejoin the viewer's fork vault to this parent (prop still named canJoin).
  */
 export function Ii1EngagementRail({
   variant,
@@ -61,6 +65,7 @@ export function Ii1EngagementRail({
   canRepost = true,
   canFork = false,
   canJoin = false,
+  zipPending = false,
   leading = null,
   onLove,
   onComment,
@@ -121,22 +126,23 @@ export function Ii1EngagementRail({
           <button
             type="button"
             className="ii1-immersive__action"
-            aria-label="Fork vault"
+            aria-label="Fork"
             onClick={onFork}
           >
             <Ii1ForkActionIcon />
             <small>{forkLabel ?? "Fork"}</small>
           </button>
         ) : null}
-        {canJoin ? (
+        {canJoin || zipPending ? (
           <button
             type="button"
-            className="ii1-immersive__action"
-            aria-label="Join rejoin to parent vault"
-            onClick={onJoin}
+            className={`ii1-immersive__action${zipPending ? " is-pending" : ""}`}
+            aria-label={zipPending ? "Zip pending parent review" : "Zip rejoin to parent vault"}
+            disabled={zipPending}
+            onClick={zipPending ? undefined : onJoin}
           >
             <Ii1ZipActionIcon />
-            <small>Join</small>
+            <small>{zipPending ? "Pending" : "Zip"}</small>
           </button>
         ) : null}
         <button
@@ -211,7 +217,7 @@ export function Ii1EngagementRail({
             <button
               type="button"
               className="ii1-post__action"
-              aria-label="Fork vault"
+              aria-label="Fork"
               title="Fork"
               onClick={onFork}
             >
@@ -220,13 +226,14 @@ export function Ii1EngagementRail({
             {forkLabel ? <span className="ii1-post__count">{forkLabel}</span> : null}
           </span>
         ) : null}
-        {canJoin ? (
+        {canJoin || zipPending ? (
           <button
             type="button"
-            className="ii1-post__action"
-            aria-label="Join rejoin to parent vault"
-            title="Join"
-            onClick={onJoin}
+            className={`ii1-post__action${zipPending ? " is-pending" : ""}`}
+            aria-label={zipPending ? "Zip pending parent review" : "Zip rejoin to parent vault"}
+            title={zipPending ? "Zip pending" : "Zip"}
+            disabled={zipPending}
+            onClick={zipPending ? undefined : onJoin}
           >
             <Ii1ZipActionIcon />
           </button>

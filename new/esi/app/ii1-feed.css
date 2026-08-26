@@ -327,6 +327,108 @@
   font-weight: 700;
 }
 
+.ii1-post__attrib {
+  display: flex;
+  align-items: center;
+  padding: 0.35rem 0.95rem 0.15rem;
+  font-size: 0.78rem;
+  color: var(--esi-text-muted, var(--ii1-muted));
+}
+
+.ii1-post__attrib-link {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.ii1-post__attrib-link:hover .ii1-post__attrib-text strong {
+  color: var(--esi-text, var(--ii1-text));
+}
+
+.ii1-post__attrib-avatar {
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: var(--ii1-pill);
+  font-size: 0.55rem;
+  font-weight: 700;
+}
+
+.ii1-post__attrib-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ii1-post__attrib-text strong {
+  font-weight: 650;
+  color: var(--esi-text, var(--ii1-text));
+}
+
+.ii1-post__action.is-pending,
+.ii1-immersive__action.is-pending {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.ii1-post__avatar-stack {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.ii1-post__avatar-stack .ii1-post__avatar-wrap {
+  position: relative;
+  display: block;
+}
+
+.ii1-post__avatar-stack.is-collab .ii1-post__avatar-wrap + .ii1-post__avatar-wrap {
+  margin-left: -0.55rem;
+}
+
+.ii1-post__avatar-stack.is-collab .ii1-post__avatar {
+  box-shadow: 0 0 0 1.5px var(--esi-bg, var(--ii1-bg));
+}
+
+.ii1-post__collab-and {
+  font-weight: 450;
+  color: var(--esi-text-muted, var(--ii1-muted));
+}
+
+.ii1-post__collab-more {
+  font-weight: 550;
+  color: var(--esi-text-muted, var(--ii1-muted));
+}
+
+.ii1-post__attr-chip {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  padding: 0.12rem 0.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  color: var(--esi-text-muted, var(--ii1-muted));
+  background: var(--esi-surface, var(--ii1-surface));
+  line-height: 1.2;
+}
+
+.ii1-post__attr-chip--fork {
+  color: var(--esi-text, var(--ii1-text));
+}
+
+.ii1-post__attr-chip--zip {
+  color: var(--esi-accent, var(--ii1-accent));
+  border-color: color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 35%, transparent);
+}
+
 .ii1-post__avatar img {
   width: 100%;
   height: 100%;
@@ -2679,15 +2781,25 @@
     display: none !important;
   }
 
+  html:has(.ii1-app .ii1-search) {
+    overflow-x: hidden;
+  }
+
+  body:has(.ii1-app .ii1-search) {
+    overflow-x: hidden;
+  }
+
   .ii1-phone-tabs {
     display: grid;
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    width: 100%;
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    max-width: 100vw;
+    margin: 0;
     z-index: 80;
-    /* Stay painted over nested scrollers (Chronicle). No rubber-band pull. */
+    /* Stay painted over nested scrollers (Chronicle / Search). No rubber-band pull. */
     transform: translateZ(0);
     -webkit-transform: translateZ(0);
     overscroll-behavior: none;
@@ -2730,11 +2842,16 @@
     padding-right: 0;
     padding-top: 0;
     padding-bottom: 1rem;
+    max-width: none;
+    width: 100%;
+    overflow-x: hidden;
   }
 
   .ii1-app:has(.ii1-search--bleed) .ii1-app__body {
     padding-left: 0;
     padding-right: 0;
+    overflow-x: hidden;
+    max-width: 100%;
   }
 
   /* Create stays locked (no tab bar). Search / Chronicle / Messages keep document-stable fixed tabs. */
@@ -2762,7 +2879,8 @@
     height: auto;
     max-height: none;
     min-height: 100svh;
-    overflow: visible;
+    overflow-x: hidden;
+    overflow-y: visible;
   }
 
   .ii1-app__body:has(.ii1-chron-reels),
@@ -2770,8 +2888,11 @@
   .ii1-app__body:has(.ii1-msgs--sheet) {
     display: block;
     flex: 1 0 auto;
-    overflow: visible;
+    overflow-x: hidden;
+    overflow-y: visible;
+    min-width: 0;
     min-height: 0;
+    max-width: 100%;
     padding-bottom: calc(3.45rem + env(safe-area-inset-bottom, 0px));
   }
 
@@ -3236,8 +3357,9 @@
   z-index: 30;
 }
 
+/* Layout only: display:grid is scoped to phone / phone-preview so desktop
+ * grid placement is not stolen (nav | void). See max-width 820px + phone-preview. */
 .ii1-phone-top--profile {
-  display: grid;
   grid-template-columns: 2.4rem minmax(0, 1fr) auto;
   justify-content: stretch;
   gap: 0.35rem;
@@ -3369,9 +3491,9 @@
   gap: 0;
   padding: 0.35rem 0.4rem;
   padding-bottom: max(0.35rem, env(safe-area-inset-bottom, 0px));
-  border-top: none;
+  border-top: 1px solid var(--esi-border-subtle, var(--ii1-border));
   background: var(--esi-rail, var(--ii1-bg));
-  /* Must stay fixed on phone. Sticky after the ≤820px rule was un-pinning Search/Messages. */
+  /* Must stay fixed on phone. Never sticky: sticky scrolls away with tall Search worlds. */
   position: fixed;
   left: 0;
   right: 0;
@@ -3594,6 +3716,10 @@
   display: flex;
 }
 
+.ii1-iphone__app .ii1-phone-top--profile {
+  display: grid;
+}
+
 .ii1-iphone__app .ii1-phone-tabs {
   display: grid;
 }
@@ -3612,15 +3738,47 @@
   display: flex;
 }
 
+.ii1-app--phone-preview .ii1-phone-top--profile {
+  display: grid;
+}
+
 .ii1-app--phone-preview .ii1-phone-tabs {
   display: grid;
 }
 
 .ii1-app--phone-preview {
+  position: relative;
   grid-template-columns: 1fr;
   grid-template-rows: auto 1fr auto;
   min-height: 100%;
   height: 100%;
+  overflow: hidden;
+}
+
+/*
+ * Phone frame: viewport `fixed` escapes the device and scrolls away with tall Search.
+ * Pin tabs to the frame instead (same visual lock as Feed / Chronicle on device).
+ */
+.ii1-app--phone-preview .ii1-phone-tabs,
+.ii1-iphone__app .ii1-phone-tabs {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  max-width: none;
+  z-index: 80;
+  transform: none;
+  -webkit-transform: none;
+}
+
+.ii1-app--phone-preview .ii1-app__body,
+.ii1-iphone__app .ii1-app__body {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-bottom: calc(3.45rem + env(safe-area-inset-bottom, 0px));
+  -webkit-overflow-scrolling: touch;
 }
 
 /* Same full-bleed Home as ≤820px when framed on /explore/phone */
@@ -3661,6 +3819,13 @@
   padding: 0.65rem 0.7rem 0.85rem;
 }
 
+.ii1-app--phone-preview .ii1-search.ii1-search--bleed {
+  padding: 0 0 0.85rem;
+  max-width: none;
+  width: 100%;
+  overflow-x: hidden;
+}
+
 .ii1-app--phone-preview .ii1-profile {
   padding: 0.85rem 0.85rem 1.1rem;
 }
@@ -3693,11 +3858,8 @@
 }
 
 .ii1-search--bleed .ii1-search__header,
-.ii1-search--bleed .ii1-search__bar,
-.ii1-search--bleed .ii1-search__bar--world,
 .ii1-search--bleed .ii1-search__crisp-lede,
 .ii1-search--bleed .ii1-search__chronicle-lede,
-.ii1-search--bleed .ii1-search__people,
 .ii1-search--bleed .ii1-search__section-label,
 .ii1-search--bleed .ii1-search__empty,
 .ii1-search--bleed .ii1-chron-search {
@@ -3732,51 +3894,73 @@
   position: sticky;
   top: 0;
   z-index: 30;
-  padding-top: max(0.45rem, env(safe-area-inset-top, 0px));
-  padding-bottom: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding-top: max(0.55rem, env(safe-area-inset-top, 0px));
+  padding-bottom: 0.55rem;
   padding-inline: max(0.75rem, env(safe-area-inset-left, 0px)) max(0.75rem, env(safe-area-inset-right, 0px));
-  background: color-mix(in srgb, var(--esi-bg, var(--ii1-bg)) 88%, transparent);
-  backdrop-filter: blur(18px) saturate(1.15);
-  -webkit-backdrop-filter: blur(18px) saturate(1.15);
+  background: var(--esi-bg, var(--ii1-bg));
   border-bottom: 1px solid var(--esi-border-subtle, var(--ii1-border));
 }
 
 .ii1-search__header .ii1-search__people--avatars {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 100%;
-  z-index: 13;
-  margin-top: 0.2rem;
-  padding: 0.55rem max(0.75rem, env(safe-area-inset-right, 0px)) 0.65rem max(0.75rem, env(safe-area-inset-left, 0px));
-  background: color-mix(in srgb, var(--esi-bg, var(--ii1-bg)) 92%, transparent);
-  backdrop-filter: blur(16px) saturate(1.12);
-  -webkit-backdrop-filter: blur(16px) saturate(1.12);
+  position: relative;
+  left: auto;
+  right: auto;
+  top: auto;
+  z-index: 1;
+  margin-top: 0.55rem;
+  padding: 0.15rem 0 0.1rem;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   border-bottom: none;
-  box-shadow: 0 10px 24px color-mix(in srgb, var(--esi-bg, #000) 10%, transparent);
+  box-shadow: none;
 }
 
+/* II.I search chrome: sharp slab, not a rounded pill. */
 .ii1-search__bar--world {
+  position: relative;
   margin: 0;
-  min-height: 2.85rem;
-  padding: 0.55rem 0.85rem;
+  min-height: 3rem;
+  padding: 0.65rem 0.75rem 0.65rem 0.85rem;
   border-radius: 0;
-  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
-  background: color-mix(in srgb, var(--esi-surface, var(--ii1-card)) 92%, transparent);
+  border: 1.5px solid var(--esi-border-subtle, var(--ii1-border));
+  background: var(--esi-surface, var(--ii1-card));
   box-shadow: none;
   color: var(--esi-text-muted, var(--ii1-muted));
+  gap: 0.7rem;
+}
+
+.ii1-search__bar--world::before {
+  content: "";
+  flex: 0 0 3px;
+  align-self: stretch;
+  width: 3px;
+  min-height: 1.35rem;
+  background: var(--esi-accent, var(--ii1-accent));
+  border-radius: 0;
 }
 
 .ii1-search__bar--world:focus-within {
-  border-color: color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 42%, var(--esi-border-subtle, var(--ii1-border)));
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 18%, transparent);
+  border-color: var(--esi-accent, var(--ii1-accent));
+  background: color-mix(in srgb, var(--esi-surface, var(--ii1-card)) 88%, var(--esi-accent, var(--ii1-accent)));
+  color: var(--esi-text, var(--ii1-text));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 35%, transparent);
 }
 
 .ii1-search__bar--world .ii1-search__input {
-  font-size: 1rem;
+  font-size: 1.02rem;
+  font-weight: 560;
+  letter-spacing: -0.03em;
+  color: var(--esi-text, var(--ii1-text));
+}
+
+.ii1-search__bar--world .ii1-search__input::placeholder {
+  color: var(--esi-text-muted, var(--ii1-muted));
   font-weight: 500;
   letter-spacing: -0.02em;
-  color: var(--esi-text, var(--ii1-text));
 }
 
 .ii1-search__clear-slot {
@@ -3787,8 +3971,8 @@
 
 .ii1-search__clear {
   appearance: none;
-  border: none;
-  background: var(--esi-surface, var(--ii1-soft));
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  background: var(--esi-bg, var(--ii1-bg));
   color: var(--esi-text-muted, var(--ii1-muted));
   width: 1.65rem;
   height: 1.65rem;
@@ -3803,7 +3987,8 @@
 
 .ii1-search__clear:hover {
   color: var(--esi-text, var(--ii1-text));
-  background: color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 14%, var(--esi-surface, var(--ii1-soft)));
+  border-color: color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 40%, var(--esi-border-subtle, var(--ii1-border)));
+  background: color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 12%, var(--esi-bg, var(--ii1-bg)));
 }
 
 .ii1-search__person-row-wrap {
@@ -4398,13 +4583,28 @@
 .ii1-profile--tight .ii1-profile__metrics {
   width: 100%;
   margin-top: 0.55rem;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.ii1-profile--tight .ii1-profile__stat-grid {
+  margin-top: 0;
+  width: 100%;
+  max-width: 18rem;
+  justify-items: end;
+  text-align: right;
+  padding-inline: 0;
+}
+
+.ii1-profile--tight .ii1-profile__stat-grid .ii1-social__stat {
+  align-items: flex-end;
 }
 
 .ii1-profile--tight .ii1-profile__stats {
   gap: 0.5rem 1rem;
   margin-top: 0;
   font-size: 0.78rem;
-  justify-content: flex-start;
+  justify-content: flex-end;
   color: var(--esi-text-muted, var(--ii1-muted));
 }
 
@@ -4445,9 +4645,20 @@
 .ii1-profile--tight .ii1-profile__btn {
   font-size: 0.76rem;
   font-weight: 650;
-  padding: 0.4rem 0.85rem;
-  border-radius: 999px;
-  min-height: 2.05rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: var(--ii1-radius-sm);
+  min-height: 2.15rem;
+}
+
+.ii1-profile--tight .ii1-profile__btn--square {
+  min-height: 2.15rem;
+  padding: 0.4rem 0.7rem;
+}
+
+.ii1-profile--tight a.ii1-profile__btn--square.ii1-profile__btn--primary[aria-label="New post"] {
+  width: 2.15rem;
+  min-width: 2.15rem;
+  padding: 0;
 }
 
 .ii1-profile--tight .ii1-social__actions {
@@ -4480,7 +4691,7 @@
 
 .ii1-profile--side:not(.ii1-profile--tight) .ii1-profile__hero {
   gap: 1.1rem;
-  align-items: center;
+  align-items: start;
 }
 
 .ii1-profile--side:not(.ii1-profile--tight) .ii1-profile__avatar {
@@ -4488,8 +4699,28 @@
   height: 5rem;
 }
 
+.ii1-profile--side:not(.ii1-profile--tight) .ii1-profile__identity {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
 .ii1-profile--side:not(.ii1-profile--tight) .ii1-profile__metrics {
   margin-top: 0.35rem;
+  margin-left: auto;
+  width: min(100%, 22rem);
+  align-self: flex-end;
+}
+
+.ii1-profile--side:not(.ii1-profile--tight) .ii1-profile__stat-grid {
+  justify-items: end;
+  text-align: right;
+  padding-inline: 0;
+}
+
+.ii1-profile--side:not(.ii1-profile--tight) .ii1-profile__stat-grid .ii1-social__stat {
+  align-items: flex-end;
 }
 
 .ii1-profile--side:not(.ii1-profile--tight) .ii1-profile__actions {
@@ -5277,6 +5508,31 @@ a.ii1-follow-btn--inline {
   line-height: 0;
 }
 
+/* Solid square controls matching New post (+) language */
+.ii1-profile__btn--square {
+  min-height: 2.55rem;
+  padding: 0.55rem 0.95rem;
+  border-radius: var(--ii1-radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.ii1-profile__btn--square.ii1-profile__btn--primary {
+  background: var(--esi-accent, var(--ii1-accent));
+  color: var(--esi-on-accent, var(--ii1-on-accent));
+  border-color: var(--esi-accent, var(--ii1-accent));
+}
+
+a.ii1-profile__btn--square.ii1-profile__btn--primary[aria-label="New post"] {
+  width: 2.55rem;
+  min-width: 2.55rem;
+  padding: 0;
+}
+
 .ii1-profile__tabs {
   display: flex;
   gap: 0.15rem;
@@ -5344,11 +5600,11 @@ a.ii1-follow-btn--inline {
   }
 
   .ii1-search.ii1-search--bleed .ii1-search__header {
-    padding-inline: max(0.85rem, env(safe-area-inset-left, 0px)) max(0.85rem, env(safe-area-inset-right, 0px));
+    padding-inline: max(0.7rem, env(safe-area-inset-left, 0px)) max(0.7rem, env(safe-area-inset-right, 0px));
   }
 
   .ii1-search.ii1-search--bleed .ii1-search__bar--world {
-    padding-inline: 0.95rem;
+    padding: 0.65rem 0.7rem 0.65rem 0.75rem;
   }
 
   .ii1-profile__grid-wrap--bleed {
@@ -5392,8 +5648,12 @@ a.ii1-follow-btn--inline {
 
 /* Cross / branching search world: vertical bands, horizontal branch scroll */
 .ii1-search--world-cross {
-  --ii1-search-gutter: 2px;
+  --ii1-search-gutter: 1px;
+  /* % of constrained parent (never 100vw): 100vw widens the document and un-pins fixed tabs on WebKit. */
   --ii1-search-cell: calc((100% - 2 * var(--ii1-search-gutter)) / 3);
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
 }
 
 .ii1-search__cross {
@@ -5401,8 +5661,11 @@ a.ii1-follow-btn--inline {
   flex-direction: column;
   gap: var(--ii1-search-gutter);
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   margin: 0;
   padding: 0 0 calc(0.35rem + env(safe-area-inset-bottom, 0px));
+  overflow-x: hidden;
 }
 
 .ii1-search__band {
@@ -5412,7 +5675,10 @@ a.ii1-follow-btn--inline {
   align-items: stretch;
   gap: var(--ii1-search-gutter);
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   min-height: 0;
+  box-sizing: border-box;
 }
 
 .ii1-search__band--spine {
@@ -5422,11 +5688,12 @@ a.ii1-follow-btn--inline {
 .ii1-search__band--branch {
   overflow-x: auto;
   overflow-y: hidden;
-  scroll-snap-type: x proximity;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
   overscroll-behavior-x: contain;
-  touch-action: pan-x;
+  touch-action: pan-x pan-y;
 }
 
 .ii1-search__band--branch::-webkit-scrollbar {
@@ -5439,18 +5706,21 @@ a.ii1-follow-btn--inline {
   height: var(--ii1-search-cell);
   min-width: var(--ii1-search-cell);
   min-height: var(--ii1-search-cell);
+  max-width: var(--ii1-search-cell);
   scroll-snap-align: start;
   border-radius: 0;
   overflow: hidden;
-  background: var(--esi-surface, var(--ii1-soft));
+  background: var(--esi-bg, var(--ii1-bg));
+  contain: layout paint;
 }
 
 .ii1-search__cell--spine {
   /* Left-edge spine anchor for every band */
   position: sticky;
   left: 0;
-  z-index: 1;
-  box-shadow: 2px 0 0 color-mix(in srgb, var(--esi-bg, var(--ii1-bg)) 70%, transparent);
+  z-index: 2;
+  background: var(--esi-bg, var(--ii1-bg));
+  box-shadow: 1px 0 0 var(--esi-border-subtle, var(--ii1-border));
 }
 
 .ii1-search__tile {
@@ -5608,25 +5878,42 @@ a.ii1-follow-btn--inline {
 
   .ii1-search.ii1-search--bleed {
     /* Document scroll only; avoid nested scroll jump with keyboard / sheets. */
-    overflow: visible;
+    overflow-x: hidden;
+    overflow-y: visible;
     min-height: 0;
+    max-width: none;
+    width: 100%;
   }
 
-  /* Search keeps the same locked full-width tab bar as Feed / Chronicle. */
-  .ii1-app:has(.ii1-search) .ii1-phone-tabs {
-    display: grid;
+  /*
+   * Search keeps the same locked full-width tab bar as Feed / Chronicle.
+   * Do not use sticky here: sticky rides the document when Search overflows.
+   * Phone-preview uses absolute (frame-locked); exclude it from viewport fixed.
+   */
+  .ii1-app:has(.ii1-search):not(.ii1-app--phone-preview) .ii1-phone-tabs {
+    display: grid !important;
     position: fixed !important;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    width: 100%;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    max-width: 100vw;
     z-index: 80;
     transform: translateZ(0);
     -webkit-transform: translateZ(0);
   }
 
   .ii1-search--world-cross {
-    --ii1-search-cell: calc((100vw - 2 * var(--ii1-search-gutter)) / 3);
+    /* Parent is already viewport-width; % keeps bands from forcing page overflow. */
+    --ii1-search-cell: calc((100% - 2 * var(--ii1-search-gutter)) / 3);
+  }
+
+  .ii1-search.ii1-search--bleed .ii1-search__header {
+    padding-inline: max(0.7rem, env(safe-area-inset-left, 0px)) max(0.7rem, env(safe-area-inset-right, 0px));
+  }
+
+  .ii1-search.ii1-search--bleed .ii1-search__cross {
+    margin-inline: 0;
   }
 }
 
@@ -8138,6 +8425,7 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1px;
   width: 100%;
+  background: color-mix(in srgb, var(--esi-border-subtle, var(--ii1-border)) 55%, transparent);
 }
 
 .ii1-post-grid__cell {
@@ -8202,7 +8490,7 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 .ii1-post-grid__badge {
   position: absolute;
   top: 0.35rem;
-  right: 0.35rem;
+  left: 0.35rem;
   font-size: 0.62rem;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -8215,6 +8503,33 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 .ii1-post-grid__badge--process {
   left: 0.35rem;
   right: auto;
+}
+
+.ii1-post-grid__type {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  display: grid;
+  place-items: center;
+  color: color-mix(in srgb, var(--esi-on-accent, #fff) 96%, transparent);
+  filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--esi-bg, #000) 65%, transparent));
+  pointer-events: none;
+}
+
+.ii1-post-grid__views {
+  position: absolute;
+  left: 0.4rem;
+  bottom: 0.4rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: color-mix(in srgb, var(--esi-on-accent, #fff) 96%, transparent);
+  filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--esi-bg, #000) 65%, transparent));
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
 }
 
 .ii1-profile__expand {
@@ -9576,7 +9891,71 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 }
 
 .ii1-insights__foot a {
-  color: var(--ii1-text);
+  color: var(--esi-text, var(--ii1-text));
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.ii1-insights__chart {
+  margin: 0 0 1.35rem;
+  padding: 0.85rem 0.9rem 0.7rem;
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  background: var(--esi-surface, var(--ii1-surface));
+}
+
+.ii1-insights__chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+  margin-bottom: 0.55rem;
+}
+
+.ii1-insights__chart-title {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--esi-text, var(--ii1-text));
+}
+
+.ii1-insights__chart-meta {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--esi-text-muted, var(--ii1-muted));
+}
+
+.ii1-insights__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 11rem;
+}
+
+.ii1-insights__axis {
+  stroke: color-mix(in srgb, var(--esi-border-subtle, var(--ii1-border)) 90%, transparent);
+  stroke-width: 1;
+}
+
+.ii1-insights__area {
+  fill: color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 18%, transparent);
+}
+
+.ii1-insights__line {
+  stroke: var(--esi-accent, var(--ii1-accent));
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.ii1-insights__chart-foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.35rem;
+  font-size: 0.68rem;
+  color: var(--esi-text-muted, var(--ii1-muted));
+  font-variant-numeric: tabular-nums;
 }
 
 .ii1-collab-panel {
@@ -10800,6 +11179,187 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   white-space: nowrap;
 }
 
+.ii1-send-dm__preview-wrap {
+  flex-shrink: 0;
+  padding: 0 1rem 0.35rem;
+}
+
+.ii1-send-dm__preview-label {
+  margin: 0 0 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted, var(--ii1-muted));
+  text-align: center;
+}
+
+.ii1-send-dm__preview-hint {
+  margin: 0.45rem 0 0;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  text-align: center;
+  color: var(--esi-text-muted, var(--ii1-muted));
+}
+
+.ii1-send-dm__modes {
+  flex-shrink: 0;
+  display: flex;
+  gap: 0.35rem;
+  overflow-x: auto;
+  padding: 0 1rem 0.65rem;
+  scrollbar-width: none;
+}
+
+.ii1-send-dm__modes::-webkit-scrollbar {
+  display: none;
+}
+
+.ii1-send-dm__mode {
+  flex: 0 0 auto;
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  background: var(--esi-bg, var(--ii1-soft));
+  color: var(--esi-text, var(--ii1-text));
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 0.38rem 0.65rem;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ii1-send-dm__mode.is-on {
+  background: var(--esi-accent, var(--ii1-accent));
+  color: var(--esi-on-accent, var(--ii1-on-accent));
+  border-color: transparent;
+}
+
+.ii1-send-dm__preview-playstrip,
+.ii1-send-dm__preview-process {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  position: relative;
+  background: var(--esi-bg, var(--ii1-soft));
+}
+
+.ii1-send-dm__preview-playstrip {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.15rem;
+  padding: 0.35rem;
+}
+
+.ii1-send-dm__preview-playstrip img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0.25rem;
+  display: block;
+}
+
+.ii1-send-dm__preview-dots {
+  position: absolute;
+  bottom: 0.35rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0.2rem;
+}
+
+.ii1-send-dm__preview-dots span {
+  width: 0.28rem;
+  height: 0.28rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--esi-text-muted, var(--ii1-muted)) 55%, transparent);
+}
+
+.ii1-send-dm__preview-dots span.is-on {
+  background: var(--esi-accent, var(--ii1-accent));
+}
+
+.ii1-send-dm__preview-process {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.15rem;
+  padding: 0.35rem;
+}
+
+.ii1-send-dm__preview-process img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 0.2rem;
+  display: block;
+}
+
+.ii1-send-dm__preview-link {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.65rem;
+  text-align: center;
+  background: color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 12%, var(--esi-bg, var(--ii1-soft)));
+}
+
+.ii1-send-dm__preview-mark {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--esi-accent, var(--ii1-accent));
+}
+
+.ii1-send-dm__preview-link-title {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--esi-text, var(--ii1-text));
+  line-height: 1.25;
+}
+
+.ii1-send-dm__preview-link-kind {
+  font-size: 0.68rem;
+  color: var(--esi-text-muted, var(--ii1-muted));
+}
+
+.ii1-shared-feed {
+  width: 100%;
+  max-width: var(--ii1-feed-max, 36rem);
+  margin: 0 auto;
+  padding: 0.5rem 0 2rem;
+}
+
+.ii1-shared-feed__head {
+  padding: 0.65rem 1rem 0.35rem;
+  text-align: center;
+}
+
+.ii1-shared-feed__mark {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--esi-accent, var(--ii1-accent));
+}
+
+.ii1-shared-feed__lede {
+  margin: 0.35rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--esi-text-muted, var(--ii1-muted));
+}
+
+.ii1-shared-feed__seed {
+  scroll-margin-top: 0.75rem;
+}
+
+.ii1-shared-feed__seed .ii1-post {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 35%, transparent);
+}
+
 .ii1-post-sheet .ii1-post {
   border-bottom: none;
   flex: 1 1 auto;
@@ -11383,14 +11943,14 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 
 @media (max-width: 820px) {
   .ii1-app:has(.ii1-search) .ii1-search {
-    padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
+    padding-top: 0;
     box-sizing: border-box;
   }
 
   .ii1-app:has(.ii1-search) .ii1-search__bar {
-    position: sticky;
-    top: 0;
-    z-index: 6;
+    position: relative;
+    top: auto;
+    z-index: auto;
   }
 
   /* Create / camera / chooser / sheets: fill phone, no light slab outside frame */

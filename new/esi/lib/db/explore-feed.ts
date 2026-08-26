@@ -1,5 +1,5 @@
 import { buildPublicPortfolioFeed } from "@/lib/portfolio/build-public-feed";
-import type { ExploreFeedItem } from "@/lib/portfolio/explore-feed";
+import type { ExploreFeedAuthor, ExploreFeedItem } from "@/lib/portfolio/explore-feed";
 import {
   listPublicMomentsForUser,
   listPublicProjectsForUser,
@@ -24,6 +24,7 @@ import { listBlockedUserIds } from "@/lib/db/content-moderation";
 import { assignedLaneForUser, listLaneAssignmentsForMoments, type LaneAssignment } from "@/lib/db/moment-lane-collab";
 import { listTagsForMoments, type MomentTagPerson } from "@/lib/db/ii1-moment-tags";
 import { attachProcessStampsToMoments } from "@/lib/db/process-stamps";
+import { mapLatestZipStatusByChildProject } from "@/lib/db/zips";
 import { shapeExploreFeedForViewer, type ShapedExploreItem } from "@/lib/social/relationship-feed";
 import type { MomentKind, MomentMediaKind } from "@/types/profile";
 
@@ -62,11 +63,38 @@ async function enrichExploreItems(
     }
   }
 
+  let collabByMoment = new Map<
+    string,
+    Array<{ userId: string; handle?: string; displayName?: string; avatarUrl?: string }>
+  >();
+  try {
+    const { listAcceptedPostCollaboratorsForMoments } = await import(
+      "@/lib/db/moment-collab-invites"
+    );
+    const raw = await listAcceptedPostCollaboratorsForMoments(
+      filtered.map((i) => realMomentId(i.id)),
+    );
+    for (const [momentId, list] of raw) {
+      collabByMoment.set(
+        momentId,
+        list.map((c) => ({
+          userId: c.userId,
+          handle: c.handle,
+          displayName: c.displayName,
+          avatarUrl: c.avatarUrl,
+        })),
+      );
+    }
+  } catch {
+    /* unmigrated */
+  }
+
   const forkCache = new Map<string, string | undefined>();
   const admin = createSupabaseServiceRoleClient();
   const enriched: ShapedExploreItem[] = [];
   for (const item of filtered) {
-    const laneAssignments = laneByMoment.get(item.id);
+    const sourceId = realMomentId(item.id);
+    const laneAssignments = laneByMoment.get(item.id) ?? laneByMoment.get(sourceId);
     let assignedLane: number | null = null;
     if (viewerUserId && item.collabMode === "lane_triptych") {
       assignedLane = await assignedLaneForUser(item.id, viewerUserId);
@@ -98,12 +126,32 @@ async function enrichExploreItems(
         displayName: l.displayName,
         avatarUrl: l.avatarUrl,
       })),
+      collaborators: collabByMoment.get(sourceId) ?? collabByMoment.get(item.id),
       assignedLane,
       viewerForkProjectId,
     });
   }
 
-  const stampSource = enriched.map((item) => ({
+  let zipByChild = new Map<string, import("@/lib/db/zips").ZipStatus>();
+  try {
+    const forkIds = [
+      ...new Set(enriched.map((i) => i.viewerForkProjectId).filter(Boolean)),
+    ] as string[];
+    if (forkIds.length > 0) {
+      zipByChild = await mapLatestZipStatusByChildProject(forkIds);
+    }
+  } catch {
+    /* unmigrated */
+  }
+
+  const withZip = enriched.map((item) => ({
+    ...item,
+    viewerZipStatus: item.viewerForkProjectId
+      ? zipByChild.get(item.viewerForkProjectId)
+      : undefined,
+  }));
+
+  const stampSource = withZip.map((item) => ({
     ...item,
     id: item.repostOfTargetId || item.likedOfTargetId || realMomentId(item.id),
   }));
@@ -111,12 +159,12 @@ async function enrichExploreItems(
   let tagsByMoment = new Map<string, MomentTagPerson[]>();
   try {
     tagsByMoment = await listTagsForMoments(
-      enriched.map((item) => item.repostOfTargetId || item.likedOfTargetId || realMomentId(item.id)),
+      withZip.map((item) => item.repostOfTargetId || item.likedOfTargetId || realMomentId(item.id)),
     );
   } catch {
     /* unmigrated */
   }
-  return enriched.map((item, i) => {
+  return withZip.map((item, i) => {
     const sourceId = item.repostOfTargetId || item.likedOfTargetId || realMomentId(item.id);
     return {
       ...item,
@@ -385,6 +433,39 @@ export async function listExploreFeedItems(
           : "media";
         const mediaKind =
           r.moment.mediaKind === "video" ? ("video" as MomentMediaKind) : ("photo" as MomentMediaKind);
+
+        let originalAuthor: ExploreFeedAuthor | undefined;
+        const ownerCached = authorById.get(r.moment.userId);
+        if (ownerCached?.handle) {
+          originalAuthor = {
+            userId: r.moment.userId,
+            handle: ownerCached.handle,
+            displayName: ownerCached.display_name,
+            avatarUrl: ownerCached.avatar_url ?? undefined,
+          };
+        } else {
+          const { data: ownerRow } = await admin
+            .from("esi_profiles")
+            .select("user_id, handle, display_name, avatar_url, onboarding_complete")
+            .eq("user_id", r.moment.userId)
+            .maybeSingle();
+          if (ownerRow?.onboarding_complete && ownerRow.handle) {
+            originalAuthor = {
+              userId: r.moment.userId,
+              handle: String(ownerRow.handle),
+              displayName: String(ownerRow.display_name ?? ownerRow.handle),
+              avatarUrl: ownerRow.avatar_url != null ? String(ownerRow.avatar_url) : undefined,
+            };
+            authorById.set(r.moment.userId, {
+              user_id: r.moment.userId,
+              handle: originalAuthor.handle,
+              display_name: originalAuthor.displayName,
+              avatar_url: originalAuthor.avatarUrl ?? null,
+            });
+          }
+        }
+        if (!originalAuthor) continue;
+
         items.push({
           id: repostFeedItemId(r.userId, r.targetId),
           kind,
@@ -394,13 +475,15 @@ export async function listExploreFeedItems(
           mediaUrl: r.moment.mediaUrl,
           mediaKind: r.moment.mediaUrl ? mediaKind : undefined,
           projectId: r.moment.projectId,
-          author: {
+          author: originalAuthor,
+          repostedBy: {
+            userId: r.userId,
             handle: r.handle,
             displayName: r.displayName,
             avatarUrl: r.avatarUrl,
           },
           repostOfTargetId: r.targetId,
-          originalAuthorHandle: undefined,
+          originalAuthorHandle: originalAuthor.handle,
         });
         if (!authorById.has(r.userId)) {
           authorById.set(r.userId, {
@@ -430,18 +513,37 @@ export async function listExploreFeedItems(
           const mediaKind =
             l.moment.mediaKind === "video" ? ("video" as MomentMediaKind) : ("photo" as MomentMediaKind);
 
-          let originalAuthorHandle: string | undefined;
-          const ownerProfile = authorById.get(l.moment.userId);
-          if (ownerProfile) {
-            originalAuthorHandle = ownerProfile.handle;
+          let originalAuthor: ExploreFeedAuthor | undefined;
+          const ownerCached = authorById.get(l.moment.userId);
+          if (ownerCached?.handle) {
+            originalAuthor = {
+              userId: l.moment.userId,
+              handle: ownerCached.handle,
+              displayName: ownerCached.display_name,
+              avatarUrl: ownerCached.avatar_url ?? undefined,
+            };
           } else {
             const { data: ownerRow } = await admin
               .from("esi_profiles")
-              .select("handle")
+              .select("user_id, handle, display_name, avatar_url, onboarding_complete")
               .eq("user_id", l.moment.userId)
               .maybeSingle();
-            if (ownerRow?.handle) originalAuthorHandle = String(ownerRow.handle);
+            if (ownerRow?.onboarding_complete && ownerRow.handle) {
+              originalAuthor = {
+                userId: l.moment.userId,
+                handle: String(ownerRow.handle),
+                displayName: String(ownerRow.display_name ?? ownerRow.handle),
+                avatarUrl: ownerRow.avatar_url != null ? String(ownerRow.avatar_url) : undefined,
+              };
+              authorById.set(l.moment.userId, {
+                user_id: l.moment.userId,
+                handle: originalAuthor.handle,
+                display_name: originalAuthor.displayName,
+                avatar_url: originalAuthor.avatarUrl ?? null,
+              });
+            }
           }
+          if (!originalAuthor) continue;
 
           items.push({
             id: likeFeedItemId(l.userId, l.targetId),
@@ -452,13 +554,15 @@ export async function listExploreFeedItems(
             mediaUrl: l.moment.mediaUrl,
             mediaKind: l.moment.mediaUrl ? mediaKind : undefined,
             projectId: l.moment.projectId,
-            author: {
+            author: originalAuthor,
+            likedBy: {
+              userId: l.userId,
               handle: l.handle,
               displayName: l.displayName,
               avatarUrl: l.avatarUrl,
             },
             likedOfTargetId: l.targetId,
-            originalAuthorHandle,
+            originalAuthorHandle: originalAuthor.handle,
           });
           if (!authorById.has(l.userId)) {
             authorById.set(l.userId, {
