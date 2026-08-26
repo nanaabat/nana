@@ -511,7 +511,6 @@ export function Ii1SearchMasonry({
                 if (!e.target.value.trim()) setFocusHandle(null);
               }}
               aria-label="Search the world"
-              autoFocus
             />
             {query.trim().length > 0 ? (
               <button

@@ -24,6 +24,10 @@ export function Ii1MomentOpen({
       viewerSignedIn={viewerSignedIn}
       viewerHandle={viewerHandle}
       onClose={() => {
+        if (typeof window !== "undefined" && window.history.length > 1) {
+          router.back();
+          return;
+        }
         if (post.id.startsWith("ii1-demo-")) {
           router.push("/explore");
           return;
