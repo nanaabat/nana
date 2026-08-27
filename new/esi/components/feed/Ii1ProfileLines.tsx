@@ -11,11 +11,18 @@ type Props = {
   viewerSignedIn: boolean;
 };
 
+function apiErrorMessage(data: unknown, fallback: string): string {
+  if (!data || typeof data !== "object") return fallback;
+  const row = data as { error?: unknown; message?: unknown };
+  if (typeof row.error === "string" && row.error.trim()) return row.error;
+  if (typeof row.message === "string" && row.message.trim()) return row.message;
+  return fallback;
+}
+
 export function Ii1ProfileLines({ handle, isOwner, viewerSignedIn }: Props) {
   const [lines, setLines] = useState<Ii1ShippedLine[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [shipOpen, setShipOpen] = useState(false);
   const [archiving, setArchiving] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -27,12 +34,9 @@ export function Ii1ProfileLines({ handle, isOwner, viewerSignedIn }: Props) {
         `/api/ii1/lines/by-handle/${encodeURIComponent(handle)}${q}`,
         { credentials: "include", cache: "no-store" },
       );
-      const data = (await res.json().catch(() => ({}))) as {
-        lines?: Ii1ShippedLine[];
-        message?: string;
-      };
-      if (!res.ok) throw new Error(data.message || "Could not load Lines");
-      setLines(data.lines ?? []);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(apiErrorMessage(data, "Could not load Lines"));
+      setLines((data as { lines?: Ii1ShippedLine[] }).lines ?? []);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load Lines");
       setLines([]);
@@ -54,8 +58,8 @@ export function Ii1ProfileLines({ handle, isOwner, viewerSignedIn }: Props) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ archive: true }),
       });
-      const data = (await res.json().catch(() => ({}))) as { message?: string };
-      if (!res.ok) throw new Error(data.message || "Could not archive");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(apiErrorMessage(data, "Could not archive"));
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not archive");
@@ -67,15 +71,7 @@ export function Ii1ProfileLines({ handle, isOwner, viewerSignedIn }: Props) {
   return (
     <div className="ii1-profile-lines" aria-label="Lines">
       {isOwner && viewerSignedIn ? (
-        <div className="ii1-profile-lines__toolbar">
-          <button
-            type="button"
-            className="ii1-profile__btn ii1-profile__btn--primary"
-            onClick={() => setShipOpen(true)}
-          >
-            Ship a Line
-          </button>
-        </div>
+        <Ii1ShipLineComposer variant="inline" onShipped={() => void load()} />
       ) : null}
 
       {loading ? <p className="ii1-profile-lines__hint">Loading…</p> : null}
@@ -86,9 +82,7 @@ export function Ii1ProfileLines({ handle, isOwner, viewerSignedIn }: Props) {
       ) : null}
       {!loading && lines.length === 0 ? (
         <p className="ii1-profile-lines__hint">
-          {isOwner
-            ? "No Lines yet. Ship a short Line for your profile."
-            : "No active Lines."}
+          {isOwner ? "No Lines yet." : "No active Lines."}
         </p>
       ) : null}
 
@@ -101,8 +95,6 @@ export function Ii1ProfileLines({ handle, isOwner, viewerSignedIn }: Props) {
             <p className="ii1-profile-lines__body">{line.body}</p>
             <div className="ii1-profile-lines__meta">
               <span>{formatShippedLineMeta(line)}</span>
-              <span>·</span>
-              <span>{line.visibility === "followers" ? "Followers" : "Public"}</span>
               <time dateTime={line.createdAt}>
                 {new Date(line.createdAt).toLocaleString(undefined, {
                   month: "short",
@@ -125,12 +117,6 @@ export function Ii1ProfileLines({ handle, isOwner, viewerSignedIn }: Props) {
           </li>
         ))}
       </ul>
-
-      <Ii1ShipLineComposer
-        open={shipOpen}
-        onClose={() => setShipOpen(false)}
-        onShipped={() => void load()}
-      />
     </div>
   );
 }
