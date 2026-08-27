@@ -5,6 +5,7 @@ const PRECACHE = [
   "/explore/search",
   "/explore/discover",
   "/explore/profile",
+  "/explore/line",
   "/explore/messages",
   "/explore/install",
   "/ii1.webmanifest",

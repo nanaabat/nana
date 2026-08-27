@@ -18,6 +18,7 @@ import { VAULT_SHEET_COPY } from "@/lib/ooo/vault-sheet";
 import { formatRelativeTime } from "@/lib/utils/format";
 import { lookingDiffIndices } from "@/lib/projects/looking-diff";
 import { LOOKING_DIFF_COPY, SEAL_NOTE_COPY } from "@/lib/projects/studio-field-practices";
+import { buildShipLineAboutHref } from "@/lib/ii1/line-work-ref";
 
 function frameSheetName(frame: PublicChronicleFrame): string {
   return (frame.filename || frame.downloadFilename || "").trim();
@@ -554,6 +555,18 @@ export function ChronicleMachineDisplay({
               >
                 Post to ii.1
               </button>
+              <Link
+                href={buildShipLineAboutHref({
+                  projectId,
+                  projectTitle: title,
+                  momentLabel: frame.label || frame.filename || title,
+                  stateId: frame.stateId,
+                })}
+                className="esi-workspace__cta"
+                title="Ship a short public Line that links back to this Chronicle moment"
+              >
+                Ship a Line
+              </Link>
               <button
                 type="button"
                 className="esi-workspace__cta esi-workspace__cta--primary"

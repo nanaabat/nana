@@ -211,6 +211,9 @@ export type Ii1Post = {
   forkParentMomentId?: string;
   /** Handle of the original author when forked from another post. */
   forkParentHandle?: string;
+  /** Avatar of the original author (header fork-from circle). */
+  forkParentAvatarUrl?: string;
+  forkParentDisplayName?: string;
   /** Private fork row waiting for publish. */
   isForkDraft?: boolean;
   taggedPeople?: Array<{
@@ -256,12 +259,14 @@ export function ii1PostFrameLocked(
 }
 
 export function stampOptions(stamp: Ii1ProcessStamp): Ii1MediaStep[] {
-  if (stamp.options.length > 0) return stamp.options.slice(0, II1_PROCESS_MAX_TYPES);
-  return [stamp.face];
+  const options = Array.isArray(stamp?.options) ? stamp.options : [];
+  if (options.length > 0) return options.slice(0, II1_PROCESS_MAX_TYPES);
+  return stamp?.face ? [stamp.face] : [];
 }
 
 /** Clamp a process matrix to 3 types × 20 steps. */
-export function clampProcessStamps(stamps: Ii1ProcessStamp[]): Ii1ProcessStamp[] {
+export function clampProcessStamps(stamps: Ii1ProcessStamp[] | null | undefined): Ii1ProcessStamp[] {
+  if (!Array.isArray(stamps) || stamps.length === 0) return [];
   return stamps.slice(0, II1_PROCESS_MAX_STEPS).map((s) => ({
     ...s,
     options: stampOptions(s),
@@ -418,8 +423,9 @@ export function showProcessBoard(stamps: Ii1ProcessStamp[]): boolean {
 
 /** Render S×T matrix chrome even for single-stamp Explore teasers. */
 export function showProcessMatrix(stamps: Ii1ProcessStamp[]): boolean {
-  if (stamps.length === 0) return false;
-  return stamps.some(
-    (s) => Boolean(s.face?.url?.trim()) || s.options.some((o) => Boolean(o.url?.trim())),
-  );
+  if (!Array.isArray(stamps) || stamps.length === 0) return false;
+  return stamps.some((s) => {
+    if (Boolean(s.face?.url?.trim())) return true;
+    return stampOptions(s).some((o) => Boolean(o?.url?.trim()));
+  });
 }

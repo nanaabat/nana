@@ -4,6 +4,8 @@ import {
   canUseVaultCollaboration,
   totalProjectStorage,
 } from "@/lib/billing/plan-gates";
+import { planSlugFromProduct } from "@/lib/billing/resolve-plan";
+import { isVolunteerEngineerProduct } from "@/lib/billing/volunteer-engineer";
 import { planLimits, planStorageBytes } from "@/lib/constants/plans";
 import type { ProjectWithMeta } from "@/types/project";
 
@@ -32,6 +34,12 @@ function mockProject(storage = 0): ProjectWithMeta {
 }
 
 describe("resolve-plan limits", () => {
+  it("maps volunteer_engineer to Pro Beta caps", () => {
+    expect(planSlugFromProduct("volunteer_engineer")).toBe("beta");
+    expect(isVolunteerEngineerProduct("volunteer_engineer")).toBe(true);
+    expect(isVolunteerEngineerProduct("pro-beta")).toBe(false);
+  });
+
   it("blocks free users at 5 vaults", () => {
     const existing = Array.from({ length: planLimits.free.projects }, () => mockProject());
     expect(canAddProject("free", existing)).toBe(false);
