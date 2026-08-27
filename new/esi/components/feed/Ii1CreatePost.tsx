@@ -21,6 +21,11 @@ import { uploadIi1CadSheet } from "@/lib/media/ii1-cad-sheet-upload";
 import { createIi1UploadSession } from "@/lib/media/ii1-s3-upload-client";
 import { usableIi1S3MediaRef } from "@/lib/media/ii1-s3-media-ref";
 import {
+  composeCreateProcessStamps,
+  createProcessCellKey,
+  type CreateProcessCellKey,
+} from "@/lib/morpho/compose-create-stamps";
+import {
   II1_ASPECT_OPTIONS,
   II1_ASPECT_RATIO,
   II1_PROCESS_MAX_STEPS,
@@ -28,8 +33,6 @@ import {
   ii1AspectIsWide,
   nextFilledStepOnType,
   type Ii1Aspect,
-  type Ii1MediaStep,
-  type Ii1ProcessStamp,
 } from "@/lib/morpho/post-formats";
 import {
   collageOptionsForCount,
@@ -45,7 +48,7 @@ import {
   type Ii1MediaFocal,
 } from "@/lib/morpho/media-focal";
 
-type CellKey = `${number}-${number}`;
+type CellKey = CreateProcessCellKey;
 
 type CellMedia = {
   file: File;
@@ -55,33 +58,7 @@ type CellMedia = {
 };
 
 function cellKey(typeIndex: number, stepIndex: number): CellKey {
-  return `${typeIndex}-${stepIndex}`;
-}
-
-function composeStamps(
-  cells: Partial<Record<CellKey, CellMedia>>,
-  stepCount: number,
-  typeCount: number,
-): Ii1ProcessStamp[] {
-  const steps = Math.max(1, stepCount);
-  const types = Math.max(1, typeCount);
-  return Array.from({ length: steps }, (_, s) => {
-    const options: Ii1MediaStep[] = Array.from({ length: types }, (_, t) => {
-      const media = cells[cellKey(t, s)];
-      if (!media) {
-        return { id: `${t}-${s}`, url: "", mediaKind: "image" };
-      }
-      return {
-        id: cellKey(t, s),
-        url: media.previewUrl,
-        mediaKind: media.file.type.startsWith("video/") ? "video" : "image",
-        focal: media.focal,
-        focalMatrix: media.focalMatrix,
-      };
-    });
-    const face = options.find((opt) => opt.url) ?? options[0]!;
-    return { id: `s-${s}`, face, options };
-  });
+  return createProcessCellKey(typeIndex, stepIndex);
 }
 
 export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string | null }) {
@@ -127,10 +104,19 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
   const filledCount = useMemo(() => Object.keys(cells).length, [cells]);
   const canMatrixLook = typeCount >= 2;
   const showMatrixLook = canMatrixLook && feedLook === "triptych";
-  const stamps = useMemo(
-    () => composeStamps(cells, stepCount, typeCount),
-    [cells, stepCount, typeCount],
-  );
+  const stamps = useMemo(() => {
+    const mapped: Parameters<typeof composeCreateProcessStamps>[0] = {};
+    for (const [key, media] of Object.entries(cells)) {
+      if (!media) continue;
+      mapped[key] = {
+        previewUrl: media.previewUrl,
+        mediaKind: media.file.type.startsWith("video/") ? "video" : "image",
+        focal: media.focal,
+        focalMatrix: media.focalMatrix,
+      };
+    }
+    return composeCreateProcessStamps(mapped, stepCount, typeCount);
+  }, [cells, stepCount, typeCount]);
   const triptychCells = useMemo(
     () => triptychCellsAtStep(stamps, activeStep, typeCount),
     [stamps, activeStep, typeCount],
@@ -903,7 +889,7 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
                     cells={triptychCells}
                     aspect={aspect}
                     activeLane={activeType}
-                    keepEmpty={false}
+                    keepEmpty
                     collage={collage}
                     mediaFit="cover"
                     inheritLookFocal={false}

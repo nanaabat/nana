@@ -23,6 +23,7 @@ import {
   type Ii1Aspect,
 } from "@/lib/morpho/post-formats";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
+import { shareFileOrLink, shareLinkOnly } from "@/lib/social/web-share";
 import { lockBodyScroll } from "@/lib/ui/body-scroll-lock";
 
 type Peer = {
@@ -74,15 +75,20 @@ async function tryFetchShareFile(
     if (mediaUrl.startsWith("data:")) {
       const res = await fetch(mediaUrl);
       const blob = await res.blob();
-      const ext = blob.type.includes("png") ? "png" : blob.type.includes("webp") ? "webp" : "jpg";
-      return new File([blob], `ii1-post.${ext}`, { type: blob.type || "image/jpeg" });
+      const type =
+        !blob.type || blob.type === "image/jpg" ? "image/jpeg" : blob.type;
+      const ext = type.includes("png") ? "png" : type.includes("webp") ? "webp" : "jpg";
+      return new File([blob], `ii1-post.${ext}`, { type });
     }
     if (mediaUrl.startsWith("http://") || mediaUrl.startsWith("https://") || mediaUrl.startsWith("/")) {
       const res = await fetch(mediaUrl);
       if (!res.ok) return null;
       const blob = await res.blob();
       if (!blob.type.startsWith("image/")) return null;
-      return new File([blob], "ii1-post.jpg", { type: blob.type || "image/jpeg" });
+      const type =
+        !blob.type || blob.type === "image/jpg" ? "image/jpeg" : blob.type;
+      const ext = type.includes("png") ? "png" : type.includes("webp") ? "webp" : "jpg";
+      return new File([blob], `ii1-post.${ext}`, { type });
     }
   } catch {
     return null;
@@ -630,20 +636,25 @@ export function Ii1SendToDmSheet({
     setStatus(null);
     const { link, text } = sharePayload();
     try {
-      if (typeof navigator.share === "function") {
-        await navigator.share({
-          title: "II.I",
-          text,
-          url: link,
-        });
+      const outcome = await shareLinkOnly({
+        title: "II.I",
+        text,
+        url: link,
+      });
+      if (outcome === "shared_link") {
         onClose();
         return;
       }
-      await navigator.clipboard.writeText(text);
-      setStatus("Link copied with II.I tag");
-      window.setTimeout(() => setStatus(null), 2200);
+      if (outcome === "copied") {
+        setStatus("Link copied with II.I tag");
+        window.setTimeout(() => setStatus(null), 2200);
+        return;
+      }
+      if (outcome === "unavailable") {
+        setStatus("Could not share. Copy the link instead.");
+      }
     } catch {
-      /* user cancelled or share blocked */
+      setStatus("Could not share. Copy the link instead.");
     } finally {
       setActionBusy(false);
     }
@@ -658,43 +669,46 @@ export function Ii1SendToDmSheet({
     const asset = currentAssetUrl(mode);
     try {
       await navigator.clipboard.writeText(text).catch(() => undefined);
-      const file = asset
-        ? await tryFetchShareFile(asset, {
-            aspect,
-            focal: focalForUrl(asset, mode),
-          })
-        : null;
-      const canShareFiles =
-        typeof navigator.canShare === "function" &&
-        !!file &&
-        navigator.canShare({ files: [file] });
+      let file: File | null = null;
+      try {
+        file = asset
+          ? await tryFetchShareFile(asset, {
+              aspect,
+              focal: focalForUrl(asset, mode),
+            })
+          : null;
+      } catch {
+        file = null;
+      }
 
-      if (canShareFiles && file && typeof navigator.share === "function") {
-        await navigator.share({
-          files: [file],
-          title: "II.I",
-          text,
-          url: link,
-        });
+      const outcome = await shareFileOrLink({
+        file,
+        title: "II.I",
+        text,
+        url: link,
+      });
+
+      if (outcome === "shared_file") {
         setStatus("Share opened. II.I link is on your clipboard.");
         window.setTimeout(() => setStatus(null), 2400);
         return;
       }
-
-      if (typeof navigator.share === "function") {
-        await navigator.share({
-          title: "II.I",
-          text,
-          url: link,
-        });
+      if (outcome === "shared_link") {
         onClose();
         return;
       }
-
-      setStatus("Link copied with II.I tag");
-      window.setTimeout(() => setStatus(null), 2200);
+      if (outcome === "copied") {
+        setStatus("Link copied with II.I tag");
+        window.setTimeout(() => setStatus(null), 2200);
+        return;
+      }
+      if (outcome === "unavailable") {
+        setStatus("Could not share media. Link is on your clipboard.");
+        window.setTimeout(() => setStatus(null), 2400);
+      }
     } catch {
-      /* cancelled */
+      setStatus("Could not share media. Try Copy link.");
+      window.setTimeout(() => setStatus(null), 2400);
     } finally {
       setActionBusy(false);
     }

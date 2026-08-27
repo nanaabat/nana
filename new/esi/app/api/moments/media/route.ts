@@ -6,6 +6,7 @@ import {
   mediaUrlCandidates,
   parseMediaStorageParts,
   resolveMomentForMediaAccess,
+  resolveProfileAvatarForMediaAccess,
 } from "@/lib/media/ii1-media-access";
 import {
   decodeIi1S3MediaRef,
@@ -42,24 +43,32 @@ export async function GET(request: Request) {
   }
 
   const viewer = await getCurrentUser();
-  const moment = await resolveMomentForMediaAccess(
-    admin,
-    ownerUserId,
-    folderId,
-    mediaUrlCandidates(path, storagePath),
-  );
+  const candidates = mediaUrlCandidates(path, storagePath);
+  const moment = await resolveMomentForMediaAccess(admin, ownerUserId, folderId, candidates);
 
   if (!moment) {
+    // Avatars share the process-media bucket layout but are not moment-linked.
+    // Public profile chrome: any viewer who can see the avatar URL may load the bytes.
+    const isAvatar = await resolveProfileAvatarForMediaAccess(
+      admin,
+      ownerUserId,
+      storagePath,
+      candidates,
+    );
+    if (isAvatar) {
+      return redirectToObject(request, s3Ref, storagePath);
+    }
+    // Pending upload not yet attached to a visible post: owner only.
     if (viewer?.id === ownerUserId) {
       return redirectToObject(request, s3Ref, storagePath);
     }
     return jsonError(request, 404, { code: "not_found", message: "Media not found" });
   }
-  if (String(moment.user_id) !== ownerUserId) {
-    return jsonError(request, 404, { code: "not_found", message: "Media not found" });
-  }
 
-  if (viewer?.id !== ownerUserId) {
+  // Do not require moment.user_id === path owner. Collab / fork objects live under
+  // another user's folder while the visible post (and its visibility) is the gate.
+
+  if (viewer?.id !== moment.user_id && viewer?.id !== ownerUserId) {
     const visibility = String(moment.visibility ?? "public");
     if (visibility === "private") {
       return jsonError(request, 403, { code: "forbidden", message: "Private media" });
@@ -76,7 +85,7 @@ export async function GET(request: Request) {
           },
         ],
         {
-          ownerUserId,
+          ownerUserId: moment.user_id,
           viewerUserId: viewer.id,
           viewerFollowing: false,
           viewerIsFriend: false,

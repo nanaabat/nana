@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { requireIi1Account } from "@/lib/ii1/welcome-href";
 import { FollowHandleButton } from "@/components/feed/FollowHandleButton";
 import { Ii1PostGrid } from "@/components/feed/Ii1PostGrid";
-import { Ii1PostSheet } from "@/components/feed/Ii1PostSheet";
+import { Ii1ProfilePostsFeed } from "@/components/feed/Ii1ProfilePostsFeed";
 import { Ii1ProfileMessages } from "@/components/feed/Ii1ProfileMessages";
 import { Ii1SocialGraph } from "@/components/feed/Ii1SocialGraph";
 import { ProfileAvatarCrop } from "@/components/ui/ImageFrameEditor";
@@ -39,6 +39,7 @@ import {
   resolveViewerAuthorRelation,
 } from "@/lib/social/relationship-feed";
 import { parseIi1PostHash, syncIi1PostHash } from "@/lib/social/ii1-post-hash";
+import { shareLinkOnly } from "@/lib/social/web-share";
 import { isIi1ForkDraftMoment, isIi1MediaForkMoment } from "@/lib/ii1/fork-copy";
 import { sumInboundVaultForks } from "@/lib/profile/inbound-forks";
 import type { SocialCounts, SocialStanceType } from "@/lib/social/relationship-types";
@@ -587,22 +588,27 @@ export function Ii1ProfileView({
         ? `${window.location.origin}/u/${encodeURIComponent(profile.handle)}`
         : `/u/${encodeURIComponent(profile.handle)}`;
     try {
-      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
-        await navigator.share({
-          title: `@${profile.handle} on II.I`,
-          text: profile.displayName || `@${profile.handle}`,
-          url,
-        });
-        return;
-      }
-      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(url);
+      const outcome = await shareLinkOnly({
+        title: `@${profile.handle} on II.I`,
+        text: profile.displayName || `@${profile.handle}`,
+        url,
+      });
+      if (outcome === "copied") {
         setStatusMsg("Profile link copied");
-        return;
+      } else if (outcome === "unavailable") {
+        setStatusMsg(url);
+      }
+    } catch {
+      try {
+        if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(url);
+          setStatusMsg("Profile link copied");
+          return;
+        }
+      } catch {
+        /* soft-fail */
       }
       setStatusMsg(url);
-    } catch {
-      /* user cancelled share sheet */
     }
   }
 
@@ -744,17 +750,53 @@ export function Ii1ProfileView({
     return ownPosts.filter((p) => pinnedIds.has(p.id));
   }, [moments, ownPosts]);
 
-  const expandedPost = useMemo(
-    () =>
-      ownPosts.find((p) => p.id === expandedPostId) ??
-      forkPosts.find((p) => p.id === expandedPostId) ??
-      processPosts.find((p) => p.id === expandedPostId) ??
-      taggedPosts.find((p) => p.id === expandedPostId) ??
-      savedPosts.find((p) => p.id === expandedPostId) ??
-      pinnedPosts.find((p) => p.id === expandedPostId) ??
-      null,
-    [ownPosts, forkPosts, processPosts, taggedPosts, savedPosts, pinnedPosts, expandedPostId],
-  );
+  const expandedFeedPosts = useMemo(() => {
+    const byTab: Record<Tab, Ii1Post[]> = {
+      feed: ownPosts,
+      forks: forkPosts,
+      drafts: draftForkPosts,
+      process: processPosts,
+      tagged: taggedPosts,
+      saved: savedPosts,
+      pulse: ownPosts,
+      pinned: pinnedPosts,
+    };
+    const preferred = byTab[tab] ?? ownPosts;
+    if (expandedPostId && preferred.some((p) => p.id === expandedPostId)) return preferred;
+    const fallback = [
+      ownPosts,
+      forkPosts,
+      processPosts,
+      taggedPosts,
+      savedPosts,
+      pinnedPosts,
+      draftForkPosts,
+    ].find((list) => expandedPostId && list.some((p) => p.id === expandedPostId));
+    return fallback ?? preferred;
+  }, [
+    tab,
+    expandedPostId,
+    ownPosts,
+    forkPosts,
+    draftForkPosts,
+    processPosts,
+    taggedPosts,
+    savedPosts,
+    pinnedPosts,
+  ]);
+
+  const expandedFeedTitle =
+    tab === "forks"
+      ? "Forks"
+      : tab === "tagged"
+        ? "Tagged"
+        : tab === "saved"
+          ? "Saved"
+          : tab === "process"
+            ? "Process"
+            : tab === "pinned"
+              ? "Vault"
+              : "Posts";
 
   const chronicle = useMemo(() => {
     if (demo) {
@@ -812,7 +854,7 @@ export function Ii1ProfileView({
       return;
     }
     setCropFile(null);
-    setCropExistingUrl(profile.avatarUrl);
+    setCropExistingUrl(sanitizeAvatarUrl(profile.avatarUrl) || profile.avatarUrl || null);
   }
 
   async function saveAvatarDataUrl(dataUrl: string) {
@@ -1437,6 +1479,7 @@ export function Ii1ProfileView({
   );
 
   const showAvatarCrop = Boolean(cropFile || cropExistingUrl);
+  const avatarSrc = sanitizeAvatarUrl(profile.avatarUrl);
   const avatarInitials = (profile.displayName || profile.handle || "ES")
     .split(/\s+/)
     .map((p) => p[0])
@@ -1471,10 +1514,10 @@ export function Ii1ProfileView({
               disabled={saving}
               aria-label="Change profile photo"
             >
-              {profile.avatarUrl ? (
+              {avatarSrc ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={profile.avatarUrl}
+                  src={avatarSrc}
                   alt=""
                   style={
                     profile.avatarObjectPosition
@@ -1488,10 +1531,10 @@ export function Ii1ProfileView({
             </button>
           ) : (
             <div className="ii1-profile__avatar" aria-hidden>
-              {profile.avatarUrl ? (
+              {avatarSrc ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={profile.avatarUrl}
+                  src={avatarSrc}
                   alt=""
                   style={
                     profile.avatarObjectPosition
@@ -1777,18 +1820,36 @@ export function Ii1ProfileView({
           {stream}
         </>
       )}
-      <Ii1PostSheet
-        open={Boolean(expandedPost)}
-        post={expandedPost}
+      <Ii1ProfilePostsFeed
+        open={Boolean(
+          expandedPostId && expandedFeedPosts.some((p) => p.id === expandedPostId),
+        )}
+        posts={expandedFeedPosts}
+        seedId={expandedPostId}
         onClose={closeExpandedPost}
+        title={expandedFeedTitle}
+        handle={profile.handle}
+        headerAction={
+          !isOwner && profile.handle ? (
+            <FollowHandleButton
+              handle={profile.handle}
+              initialFollowing={liveFollowing}
+              variant="inline"
+              demo={demo}
+              signedIn={canRelate || demo || viewerSignedIn}
+              loginNext={`/u/${profile.handle}`}
+              onFollowingChange={setLiveFollowing}
+              onCountsChange={setLiveCounts}
+            />
+          ) : null
+        }
         engagementProps={engagementProps}
         initialCommentsOpen={Boolean(
-          expandedPost && openCommentsPostId === expandedPost.id,
+          expandedPostId && openCommentsPostId === expandedPostId,
         )}
         viewerSignedIn={viewerSignedIn || isOwner || demo}
         viewerHandle={isOwner ? profile.handle : null}
         profileHandle={profile.handle}
-        feedContext="profile"
       />
     </section>
   );
