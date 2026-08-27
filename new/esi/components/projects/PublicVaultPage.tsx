@@ -1,15 +1,19 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { PublicVaultMachineEmbed } from "@/components/feed/PublicVaultMachineEmbed";
 import { ForkCreditLine } from "@/components/projects/ForkCreditLine";
 import { memberVaultDeskHref } from "@/lib/projects/public-vault-href";
 import type { ForkPackageCredit } from "@/lib/ooo/fork-package";
+import type { Visibility } from "@/types/project";
 
 type Props = {
   vaultId: string;
   title: string;
+  slug: string;
   description?: string | null;
+  visibility: Visibility;
   ownerHandle: string;
   ownerSlug?: string;
   forkParentId?: string | null;
@@ -25,7 +29,9 @@ type Props = {
 export function PublicVaultPage({
   vaultId,
   title,
+  slug,
   description,
+  visibility,
   ownerHandle,
   ownerSlug,
   forkParentId = null,
@@ -33,7 +39,23 @@ export function PublicVaultPage({
   canOpenDesk = false,
 }: Props) {
   const handle = ownerHandle.replace(/^@/, "");
-  const crumbOwner = ownerSlug || handle;
+  const crumbName = slug || title;
+  const visLabel = visibility === "unlisted" ? "Unlisted" : "Public";
+
+  useEffect(() => {
+    if (visibility !== "public" && visibility !== "unlisted") return;
+    const k = `esi_public_view_${vaultId}`;
+    if (typeof sessionStorage !== "undefined" && sessionStorage.getItem(k)) return;
+    void fetch(`/api/public/projects/${encodeURIComponent(vaultId)}/view`, { method: "POST" }).then(
+      () => {
+        try {
+          sessionStorage.setItem(k, "1");
+        } catch {
+          /* quota / private mode */
+        }
+      }
+    );
+  }, [vaultId, visibility]);
 
   return (
     <div className="esi-public-vault">
@@ -43,8 +65,8 @@ export function PublicVaultPage({
             @{handle}
           </Link>
           <span className="esi-public-vault__slash">/</span>
-          <span className="esi-public-vault__name">{title}</span>
-          <span className="esi-public-vault__vis">Public</span>
+          <span className="esi-public-vault__name">{crumbName}</span>
+          <span className="esi-public-vault__vis">{visLabel}</span>
         </nav>
         <div className="esi-public-vault__actions">
           <Link href={`/studio?vault=${encodeURIComponent(vaultId)}`} className="esi-public-vault__btn">
@@ -57,6 +79,10 @@ export function PublicVaultPage({
           ) : null}
         </div>
       </header>
+
+      {title && title !== crumbName ? (
+        <h1 className="esi-public-vault__title">{title}</h1>
+      ) : null}
 
       {description ? <p className="esi-public-vault__desc">{description}</p> : null}
 
@@ -72,10 +98,10 @@ export function PublicVaultPage({
 
       <p className="esi-public-vault__foot">
         <Link href={`/u/${encodeURIComponent(handle)}`}>Back to @{handle}</Link>
-        {crumbOwner !== handle ? (
+        {ownerSlug && ownerSlug !== handle ? (
           <>
             {" · "}
-            <span className="esi-public-vault__muted">{crumbOwner}</span>
+            <span className="esi-public-vault__muted">{ownerSlug}</span>
           </>
         ) : null}
       </p>
