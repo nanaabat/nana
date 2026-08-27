@@ -3,19 +3,31 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 describe("profile posts phone-home frame", () => {
-  it("keeps Posts absolute inside .ii1-app (not fixed to the browser viewport)", () => {
+  it("uses viewport-fixed Posts on phone home (not absolute-only)", () => {
     const css = readFileSync(join(process.cwd(), "app/ii1-feed.css"), "utf8");
     const block = css.match(/\.ii1-profile-posts\s*\{[^}]+\}/);
     expect(block?.[0]).toBeTruthy();
-    expect(block![0]).toMatch(/position:\s*absolute/);
-    expect(block![0]).not.toMatch(/position:\s*fixed/);
+    expect(block![0]).toMatch(/position:\s*fixed/);
   });
 
-  it("locks the shell and hides phone chrome while Posts is open", () => {
+  it("keeps Posts absolute inside phone bezel / phone-preview", () => {
     const css = readFileSync(join(process.cwd(), "app/ii1-feed.css"), "utf8");
-    expect(css).toMatch(/\.ii1-app:has\(\.ii1-profile-posts\)\s*\{[^}]*overflow:\s*hidden/);
+    expect(css).toMatch(
+      /\.ii1-app--phone-preview\s+\.ii1-profile-posts[\s\S]*?position:\s*absolute/,
+    );
+  });
+
+  it("hides phone tabs while Posts is open", () => {
+    const css = readFileSync(join(process.cwd(), "app/ii1-feed.css"), "utf8");
     expect(css).toMatch(
       /\.ii1-app:has\(\.ii1-profile-posts\)\s+\.ii1-phone-tabs\s*\{[^}]*display:\s*none\s*!important/,
+    );
+  });
+
+  it("does not force 100svh shell lock for Posts on phone home", () => {
+    const css = readFileSync(join(process.cwd(), "app/ii1-feed.css"), "utf8");
+    expect(css).not.toMatch(
+      /\.ii1-app:has\(\.ii1-profile-posts\):not\(\.ii1-app--phone-preview\)\s*\{[^}]*height:\s*100svh/,
     );
   });
 });

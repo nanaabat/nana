@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ExploreTimeMachineFeed } from "@/components/explore/ExploreTimeMachineFeed";
 import { Ii1DesktopShell, type Ii1NavId } from "@/components/feed/Ii1DesktopShell";
+import { Ii1ProfileView } from "@/components/feed/Ii1ProfileView";
 import { Ii1SearchMasonry } from "@/components/feed/Ii1SearchMasonry";
 import type { Ii1Pin } from "@/lib/morpho/ii1-pins";
 import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
@@ -53,6 +54,7 @@ export function Ii1IphonePreview({
   initialRepostedIds,
 }: Props) {
   const [tab, setTab] = useState<Ii1NavId>("home");
+  const previewHandle = viewerHandle?.trim() || "ii1";
 
   let body: ReactNode;
   if (tab === "search") {
@@ -77,11 +79,17 @@ export function Ii1IphonePreview({
     );
   } else if (tab === "profile") {
     body = (
-      <PhonePanel
-        title="Profile"
-        body="Your posts, pulse, and pins stay inside the II.I shell."
-        href="/explore/profile"
-        cta="Open Profile"
+      <Ii1ProfileView
+        demo
+        layout="stacked"
+        isOwner
+        viewerSignedIn={viewerSignedIn}
+        profile={{
+          handle: previewHandle,
+          displayName: previewHandle,
+          tagline: "Phone home preview",
+          bio: "Tap a grid post to open Posts inside this frame.",
+        }}
       />
     );
   } else if (tab === "create") {
