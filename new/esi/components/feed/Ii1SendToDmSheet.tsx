@@ -869,7 +869,7 @@ export function Ii1SendToDmSheet({
 
         {!viewerSignedIn ? (
           <div className="ii1-send-dm__guest">
-            <p>Sign in to send this process in II.I messages.</p>
+            <p>Sign in to send this process in II.I Line.</p>
             <a
               href={ii1WelcomeHref({
                 tab: "signin",

@@ -62,10 +62,10 @@ export function Ii1IphonePreview({
   } else if (tab === "messages") {
     body = (
       <PhonePanel
-        title="Messages"
-        body="Inbox and threads open as a phone sheet in the live Messages tab."
-        href="/explore/messages"
-        cta="Open Messages"
+        title="Line"
+        body="Inbox and threads open as a phone sheet in the live Line tab."
+        href="/explore/line"
+        cta="Open Line"
       />
     );
   } else if (tab === "explore") {

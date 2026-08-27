@@ -1,5 +1,9 @@
 import { decryptDmBody, encryptDmBody } from "@/lib/chat/dm-crypto";
 import { sanitizeChatMessageBody } from "@/lib/chat/message-security";
+import {
+  listReactionsForMessages,
+  type DmReactionSummary,
+} from "@/lib/db/esi-dm-reactions";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { getProfileByHandle, getProfileByUserId } from "@/lib/db/profiles";
 
@@ -28,6 +32,7 @@ export type EsiDmMessage = {
   senderId: string;
   body: string;
   createdAt: string;
+  reactions?: DmReactionSummary[];
 };
 
 export async function listDmThreadsForUser(userId: string): Promise<EsiDmThreadSummary[]> {
@@ -162,13 +167,26 @@ export async function listDmMessages(
     throw new Error(error.message);
   }
 
-  return (data ?? []).map((row) => ({
+  const messages = (data ?? []).map((row) => ({
     id: String(row.id),
     threadId: String(row.thread_id),
     senderId: String(row.sender_id),
     body: decryptDmBody(String(row.body)),
     createdAt: String(row.created_at),
   }));
+
+  try {
+    const reactionMap = await listReactionsForMessages(
+      messages.map((m) => m.id),
+      viewerUserId,
+    );
+    return messages.map((m) => ({
+      ...m,
+      reactions: reactionMap.get(m.id) ?? [],
+    }));
+  } catch {
+    return messages.map((m) => ({ ...m, reactions: [] }));
+  }
 }
 
 export async function sendDmMessage(opts: {

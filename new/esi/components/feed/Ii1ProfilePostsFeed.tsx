@@ -36,6 +36,8 @@ function scrollSeedIntoPostsScroller(seedId: string) {
   const el = document.getElementById(`ii1-profile-post-${seedId}`);
   const scroller = el?.closest(".ii1-profile-posts__scroll");
   if (!el || !(scroller instanceof HTMLElement)) return;
+  /* Process rails can widen content; never leave a stuck horizontal offset. */
+  scroller.scrollLeft = 0;
   const elTop = el.getBoundingClientRect().top;
   const scrollerTop = scroller.getBoundingClientRect().top;
   scroller.scrollTop += elTop - scrollerTop;
@@ -87,6 +89,9 @@ export function Ii1ProfilePostsFeed({
     if (!open || !seedId || !host) return;
     window.requestAnimationFrame(() => {
       scrollSeedIntoPostsScroller(seedId);
+      window.requestAnimationFrame(() => {
+        scrollSeedIntoPostsScroller(seedId);
+      });
     });
   }, [open, seedId, posts, host]);
 

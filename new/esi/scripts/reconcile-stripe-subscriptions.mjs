@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Repair user_subscriptions from Stripe (after DB restore / migration).
+ * Repair user_subscriptions from Stripe (after AWS RDS restore / migration).
+ * Hits the web host Admin API (writes that host's AWS DB). Not Supabase Cloud.
  *
  * Usage:
  *   node scripts/reconcile-stripe-subscriptions.mjs --email user@example.com

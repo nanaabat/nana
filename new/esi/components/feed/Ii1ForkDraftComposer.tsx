@@ -7,7 +7,7 @@ import { Ii1FrameMedia } from "@/components/feed/Ii1FrameMedia";
 import { Ii1ProcessMatrix } from "@/components/feed/Ii1ProcessMatrix";
 import { Ii1TriptychStage } from "@/components/feed/Ii1TriptychStage";
 import { apiErrorMessage, readJsonResponse } from "@/lib/api/read-json-response";
-import { parseIi1ForkParentHandle } from "@/lib/ii1/fork-copy";
+import { ii1ForkDraftCaption, parseIi1ForkParentHandle } from "@/lib/ii1/fork-copy";
 import {
   II1_PROCESS_MEDIA_ACCEPT,
   takeIi1LaneFiles,
@@ -36,6 +36,7 @@ type ForkParentPreview = {
   handle?: string;
   displayName?: string;
   caption?: string;
+  avatarUrl?: string;
 };
 
 type DraftLoad = {
@@ -130,7 +131,12 @@ export function Ii1ForkDraftComposer({
       const mapped = mapStamps(moment);
       setDraft({ moment, forkParent });
       setStamps(mapped);
-      setCaption(moment.caption ?? "");
+      setCaption(
+        ii1ForkDraftCaption({
+          momentCaption: moment.caption,
+          parentCaption: forkParent?.caption,
+        }),
+      );
       setActiveStep(Math.max(0, mapped.length - 1));
       setActiveType(Math.max(0, highestFilledTypeIndex(mapped)));
       const types = processTypeCount(mapped);
