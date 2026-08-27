@@ -1,19 +1,29 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
-import { canOpenPr, getProjectRole } from "@/lib/db/project-access";
+import { canAccessProjectChronicle } from "@/lib/db/public-chronicle";
 import { loadOooViewportPng } from "@/lib/db/ooo-viewport-capture";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-/** Same-origin PNG for time machine avoids signed-URL / CORS issues in the browser. */
+/**
+ * Same-origin PNG for time machine / vault reel.
+ * Auth matches chronicle read (public vaults anonymous OK; private needs membership).
+ * Avoids signed-URL CORS issues when drawing frames to canvas.
+ */
 export async function GET(request: Request, context: RouteContext) {
-  const user = await getCurrentUser();
-  if (!user) return new NextResponse("Unauthorized", { status: 401 });
-
   const { id: projectId } = await context.params;
-  const role = await getProjectRole(projectId, user.id);
-  if (!canOpenPr(role)) return new NextResponse("Not found", { status: 404 });
+  if (!projectId?.trim()) {
+    return new NextResponse("Project id required", { status: 400 });
+  }
+
+  const user = await getCurrentUser();
+  const allowed = await canAccessProjectChronicle(projectId, user?.id ?? null);
+  if (!allowed) {
+    return new NextResponse(user ? "Not found" : "Unauthorized", {
+      status: user ? 404 : 401,
+    });
+  }
 
   const clientEventId = new URL(request.url).searchParams.get("client_event_id")?.trim();
   if (!clientEventId) {

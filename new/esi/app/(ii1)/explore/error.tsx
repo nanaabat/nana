@@ -1,15 +1,22 @@
 "use client";
 
+import { useEffect } from "react";
+
 /**
  * Explore / II.I segment error boundary.
  * Soft recovery without raw exception text (may contain paths or params).
  */
 export default function ExploreError({
+  error,
   reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => {
+    console.error("[explore/error]", error?.digest ?? error?.message ?? "unknown");
+  }, [error]);
+
   return (
     <div className="flex min-h-[70vh] flex-col items-center justify-center bg-[var(--esi-bg)] px-4">
       <div className="max-w-md rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface)] p-8 text-center">

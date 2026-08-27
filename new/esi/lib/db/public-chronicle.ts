@@ -56,7 +56,14 @@ export type ProjectChronicleResult = {
   branches: string[];
 };
 
-async function canReadChronicle(projectId: string, userId?: string | null): Promise<boolean> {
+/**
+ * Same gate as chronicle JSON + viewport PNG preview:
+ * public vaults are readable by anyone; private needs membership.
+ */
+export async function canAccessProjectChronicle(
+  projectId: string,
+  userId?: string | null,
+): Promise<boolean> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return false;
 
@@ -80,7 +87,7 @@ export async function listProjectChronicle(
   projectId: string,
   options?: { userId?: string | null; branchName?: string | null; limit?: number },
 ): Promise<ProjectChronicleResult | null> {
-  const allowed = await canReadChronicle(projectId, options?.userId ?? null);
+  const allowed = await canAccessProjectChronicle(projectId, options?.userId ?? null);
   if (!allowed) return null;
 
   const [rawFrames, branches] = await Promise.all([

@@ -7,7 +7,7 @@ import {
 import { findAuthUserIdByEmail } from "@/lib/db/vault-collaborator-invites";
 
 /**
- * Admin repair: re-sync user_subscriptions from Stripe after DB migration / restore.
+ * Admin repair: re-sync user_subscriptions from Stripe after AWS RDS migration / restore.
  * POST { email?, user_id?, all?: boolean, limit?: number }
  */
 export async function POST(request: Request) {

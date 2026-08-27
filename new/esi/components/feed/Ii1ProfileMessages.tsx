@@ -12,6 +12,7 @@ import { Ii1DmPostPreview } from "@/components/feed/Ii1DmPostPreview";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import { dmThreadPreviewLabel, parseDmPostShare } from "@/lib/social/dm-post-link";
+import { listAllowedDmReactionEmojis } from "@/lib/ii1/dm-reactions";
 
 type Thread = {
   id: string;
@@ -23,11 +24,18 @@ type Thread = {
   updatedAt: string;
 };
 
+type Reaction = {
+  emoji: string;
+  count: number;
+  reactedByMe: boolean;
+};
+
 type Message = {
   id: string;
   senderId: string;
   body: string;
   createdAt: string;
+  reactions?: Reaction[];
 };
 
 type ComposePeer = {
@@ -37,17 +45,20 @@ type ComposePeer = {
 };
 
 type Props = {
-  /** When messaging someone else (not via Messages tab), open/create a thread with this handle. */
+  /** When lining someone else (not via Line tab), open/create a thread with this handle. */
   peerHandle?: string;
-  /** Profile handle for owner-scoped inbox API (Messages tab). */
+  /** Profile handle for owner-scoped inbox API (Line tab). */
   profileHandle?: string;
   isOwner: boolean;
   viewerSignedIn: boolean;
-  /** Full-page /explore/messages layout with integrated header. */
+  /** Full-page /explore/line layout with integrated header. */
   layout?: "default" | "sheet";
+  /** When true inside Ii1LineSurface: skip outer Line chrome, ship, and friends chips. */
+  embedded?: boolean;
 };
 
 const READ_STORAGE_KEY = "ii1-msgs-read-v1";
+const REACTION_EMOJIS = listAllowedDmReactionEmojis();
 
 function readMapFromStorage(): Map<string, string> {
   if (typeof window === "undefined") return new Map();
@@ -99,28 +110,102 @@ function peerInitials(name: string): string {
 function MessageBubble({
   message,
   viewerId,
+  threadId,
+  onReact,
 }: {
   message: Message;
   viewerId: string | null;
+  threadId: string | null;
+  onReact: (messageId: string, emoji: string, on: boolean) => void;
 }) {
   const share = useMemo(() => parseDmPostShare(message.body), [message.body]);
   const mine = message.senderId === viewerId;
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const reactions = message.reactions ?? [];
 
   return (
-    <div className={`ii1-msgs__bubble${mine ? " is-mine" : ""}`}>
-      {share ? (
-        <Ii1DmPostPreview share={share} />
-      ) : (
-        <p className="ii1-msgs__bubble-text">{message.body}</p>
-      )}
-      <time dateTime={message.createdAt}>
-        {new Date(message.createdAt).toLocaleString(undefined, {
-          month: "short",
-          day: "numeric",
-          hour: "numeric",
-          minute: "2-digit",
-        })}
-      </time>
+    <div className={`ii1-msgs__bubble-wrap${mine ? " is-mine" : ""}`}>
+      <div className={`ii1-msgs__bubble${mine ? " is-mine" : ""}`}>
+        {share ? (
+          <Ii1DmPostPreview share={share} />
+        ) : (
+          <p className="ii1-msgs__bubble-text">{message.body}</p>
+        )}
+        <time dateTime={message.createdAt}>
+          {new Date(message.createdAt).toLocaleString(undefined, {
+            month: "short",
+            day: "numeric",
+            hour: "numeric",
+            minute: "2-digit",
+          })}
+        </time>
+      </div>
+      <div className="ii1-msgs__react-row">
+        {reactions.length > 0 ? (
+          <div className="ii1-msgs__react-chips" aria-label="Reactions">
+            {reactions.map((r) => (
+              <button
+                key={r.emoji}
+                type="button"
+                className={`ii1-msgs__react-chip${r.reactedByMe ? " is-mine" : ""}`}
+                disabled={!threadId || !viewerId}
+                onClick={() => onReact(message.id, r.emoji, !r.reactedByMe)}
+                aria-label={
+                  r.reactedByMe ? `Remove ${r.emoji} reaction` : `Add ${r.emoji} reaction`
+                }
+              >
+                <span aria-hidden>{r.emoji}</span>
+                {r.count > 1 ? <span>{r.count}</span> : null}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {threadId && viewerId ? (
+          <div className="ii1-msgs__react-actions">
+            <button
+              type="button"
+              className="ii1-msgs__react-toggle"
+              aria-expanded={pickerOpen}
+              aria-label="Add reaction"
+              onClick={() => setPickerOpen((v) => !v)}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
+                <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.5" />
+                <path
+                  d="M8.5 14.2c1.1 1.2 2.7 1.9 3.5 1.9s2.4-.7 3.5-1.9"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                />
+                <circle cx="9" cy="10" r="1" fill="currentColor" />
+                <circle cx="15" cy="10" r="1" fill="currentColor" />
+              </svg>
+            </button>
+            {pickerOpen ? (
+              <div className="ii1-msgs__react-picker" role="listbox" aria-label="Choose reaction">
+                {REACTION_EMOJIS.map((emoji) => {
+                  const existing = reactions.find((r) => r.emoji === emoji);
+                  const on = !(existing?.reactedByMe);
+                  return (
+                    <button
+                      key={emoji}
+                      type="button"
+                      role="option"
+                      aria-selected={Boolean(existing?.reactedByMe)}
+                      onClick={() => {
+                        onReact(message.id, emoji, on);
+                        setPickerOpen(false);
+                      }}
+                    >
+                      {emoji}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -146,6 +231,7 @@ export function Ii1ProfileMessages({
   isOwner,
   viewerSignedIn,
   layout = "default",
+  embedded = false,
 }: Props) {
   const sheet = layout === "sheet";
   const [threads, setThreads] = useState<Thread[]>([]);
@@ -240,12 +326,12 @@ export function Ii1ProfileMessages({
           : "/api/messages";
       const res = await fetch(inboxUrl, { credentials: "include", cache: "no-store" });
       if (res.status === 401) {
-        setStatus("Sign in to use messages");
+        setStatus("Sign in to use Line");
         setLoading(false);
         return;
       }
       if (res.status === 403) {
-        setStatus("Messages are private to the profile owner");
+        setStatus("Line is private to the profile owner");
         setLoading(false);
         return;
       }
@@ -258,6 +344,58 @@ export function Ii1ProfileMessages({
       setLoading(false);
     }
   }, [viewerSignedIn, isOwner, profileHandle]);
+
+  const reactToMessage = useCallback(
+    async (messageId: string, emoji: string, on: boolean) => {
+      const threadId = activeIdRef.current;
+      if (!threadId) return;
+      setMessages((prev) =>
+        prev.map((m) => {
+          if (m.id !== messageId) return m;
+          const reactions = [...(m.reactions ?? [])];
+          const idx = reactions.findIndex((r) => r.emoji === emoji);
+          if (on) {
+            if (idx >= 0) {
+              const cur = reactions[idx]!;
+              reactions[idx] = {
+                ...cur,
+                count: cur.reactedByMe ? cur.count : cur.count + 1,
+                reactedByMe: true,
+              };
+            } else {
+              reactions.push({ emoji, count: 1, reactedByMe: true });
+            }
+          } else if (idx >= 0) {
+            const cur = reactions[idx]!;
+            if (cur.count <= 1) reactions.splice(idx, 1);
+            else reactions[idx] = { ...cur, count: cur.count - 1, reactedByMe: false };
+          }
+          return { ...m, reactions };
+        }),
+      );
+      try {
+        const res = await fetch(`/api/messages/${encodeURIComponent(threadId)}/reactions`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ messageId, emoji, on }),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          reactions?: Reaction[];
+          message?: string;
+        };
+        if (!res.ok) throw new Error(data.message || "Could not react");
+        if (data.reactions) {
+          setMessages((prev) =>
+            prev.map((m) => (m.id === messageId ? { ...m, reactions: data.reactions } : m)),
+          );
+        }
+      } catch (e) {
+        setStatus(e instanceof Error ? e.message : "Could not react");
+      }
+    },
+    [],
+  );
 
   const openThread = useCallback(
     async (threadId: string, opts?: { silent?: boolean }) => {
@@ -292,10 +430,10 @@ export function Ii1ProfileMessages({
               peerHandle ||
               "someone";
             showBrowserChatNotification({
-              title: `New message from @${peer}`,
-              body: "Open Messages to read it.",
+              title: `New Line from @${peer}`,
+              body: "Open Line to read it.",
               tag: `esi-dm-${m.id}`,
-              href: "/explore/messages",
+              href: "/explore/line?surface=inbox",
             });
           }
         }
@@ -515,12 +653,15 @@ export function Ii1ProfileMessages({
 
   const chatOpen = Boolean(activeId);
   const layoutClass = sheet ? " ii1-msgs--sheet" : "";
+  const embeddedClass = embedded ? " ii1-msgs--embedded" : "";
   const chatClass = chatOpen ? " is-chat-open" : "";
 
-  const inboxHead = sheet ? (
+  const showSheetChrome = sheet && !embedded;
+
+  const inboxHead = showSheetChrome ? (
     <header className="ii1-msgs__topbar">
       <div className="ii1-msgs__topbar-main">
-        <h1 className="ii1-msgs__topbar-title">Messages</h1>
+        <h1 className="ii1-msgs__topbar-title">Inbox</h1>
         {profileHandle ? (
           <p className="ii1-msgs__topbar-sub">@{profileHandle}</p>
         ) : null}
@@ -549,7 +690,8 @@ export function Ii1ProfileMessages({
           <button
             type="button"
             className="ii1-msgs__icon-btn"
-            aria-label="New message"
+            aria-label="Send a Line"
+            title="Send a Line"
             onClick={() => setComposeOpen(true)}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
@@ -568,27 +710,47 @@ export function Ii1ProfileMessages({
   ) : (
     <header className="ii1-msgs__inbox-head">
       <h3>{isOwner ? "Inbox" : "Conversation"}</h3>
-      {!isOwner && peerHandle ? (
-        <button type="button" className="ii1-msgs__refresh" onClick={() => void startWithPeer()}>
-          Refresh
-        </button>
-      ) : (
-        <button type="button" className="ii1-msgs__refresh" onClick={() => void loadThreads()}>
-          Refresh
-        </button>
-      )}
+      <div className="ii1-msgs__inbox-head-actions">
+        {(embedded || !sheet) && isBrowserNotificationSupported() ? (
+          <button
+            type="button"
+            className="ii1-msgs__refresh"
+            onClick={() => void toggleBrowserNotify()}
+          >
+            {browserNotifyOn ? "Alerts on" : "Enable alerts"}
+          </button>
+        ) : null}
+        {embedded && isOwner ? (
+          <button
+            type="button"
+            className="ii1-msgs__refresh"
+            onClick={() => setComposeOpen(true)}
+          >
+            Send a Line
+          </button>
+        ) : null}
+        {!isOwner && peerHandle ? (
+          <button type="button" className="ii1-msgs__refresh" onClick={() => void startWithPeer()}>
+            Refresh
+          </button>
+        ) : (
+          <button type="button" className="ii1-msgs__refresh" onClick={() => void loadThreads()}>
+            Refresh
+          </button>
+        )}
+      </div>
     </header>
   );
 
   return (
-    <section className={`ii1-msgs${layoutClass}`} aria-label="Messages">
-      {sheet ? inboxHead : null}
+    <section className={`ii1-msgs${layoutClass}${embeddedClass}`} aria-label="Inbox">
+      {showSheetChrome ? inboxHead : null}
       <div className={`ii1-msgs__layout${chatClass}`}>
         <aside className="ii1-msgs__inbox" aria-label="Inbox">
-          {!sheet ? inboxHead : null}
+          {!showSheetChrome ? inboxHead : null}
           {isOwner ? (
             <label className="ii1-msgs__search">
-              <span className="sr-only">Search messages</span>
+              <span className="sr-only">Search inbox</span>
               <span className="ii1-msgs__search-icon" aria-hidden>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
                   <circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="1.5" />
@@ -598,10 +760,10 @@ export function Ii1ProfileMessages({
               <input
                 type="search"
                 className="ii1-msgs__search-input"
-                placeholder="Search messages"
+                placeholder="Search inbox"
                 value={threadQuery}
                 onChange={(e) => setThreadQuery(e.target.value)}
-                aria-label="Search messages"
+                aria-label="Search inbox"
               />
             </label>
           ) : null}
@@ -612,11 +774,22 @@ export function Ii1ProfileMessages({
           ) : null}
           {loading && threads.length === 0 ? <p className="ii1-msgs__hint">Loading…</p> : null}
           {!loading && threads.length === 0 ? (
-            <p className="ii1-msgs__hint">
-              {isOwner
-                ? "No conversations yet. Follow someone, then lean in to Talk."
-                : "Starting conversation…"}
-            </p>
+            <div className="ii1-msgs__empty">
+              <p className="ii1-msgs__hint">
+                {isOwner
+                  ? "No private threads yet. Send a Line to start a conversation."
+                  : "Starting conversation…"}
+              </p>
+              {isOwner ? (
+                <button
+                  type="button"
+                  className="ii1-profile__btn ii1-profile__btn--primary"
+                  onClick={() => setComposeOpen(true)}
+                >
+                  Send a Line
+                </button>
+              ) : null}
+            </div>
           ) : null}
           {!loading && threads.length > 0 && filteredThreads.length === 0 ? (
             <p className="ii1-msgs__hint">No matches.</p>
@@ -687,12 +860,20 @@ export function Ii1ProfileMessages({
             </header>
           ) : null}
           {!activeId ? (
-            <p className="ii1-msgs__hint ii1-msgs__hint--pane">Select a conversation</p>
+            <p className="ii1-msgs__hint ii1-msgs__hint--pane">
+              Select a conversation to send a Line
+            </p>
           ) : (
             <>
               <div className="ii1-msgs__log" role="log" ref={logRef}>
                 {messages.map((m) => (
-                  <MessageBubble key={m.id} message={m} viewerId={viewerId} />
+                  <MessageBubble
+                    key={m.id}
+                    message={m}
+                    viewerId={viewerId}
+                    threadId={activeId}
+                    onReact={(messageId, emoji, on) => void reactToMessage(messageId, emoji, on)}
+                  />
                 ))}
                 <div ref={logEndRef} className="ii1-msgs__log-anchor" aria-hidden />
               </div>
@@ -706,9 +887,9 @@ export function Ii1ProfileMessages({
                 <input
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
-                  placeholder="Write a message"
+                  placeholder="Send a Line..."
                   maxLength={4000}
-                  aria-label="Message"
+                  aria-label="Send a Line"
                 />
                 <button type="submit" disabled={sending || !draft.trim()}>
                   {sending ? "…" : "Send"}
@@ -720,7 +901,12 @@ export function Ii1ProfileMessages({
       </div>
 
       {composeOpen ? (
-        <div className="ii1-msgs__compose-modal" role="dialog" aria-modal="true" aria-label="New message">
+        <div
+          className="ii1-msgs__compose-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Send a Line"
+        >
           <button
             type="button"
             className="ii1-msgs__compose-backdrop"
@@ -732,7 +918,7 @@ export function Ii1ProfileMessages({
           />
           <div className="ii1-msgs__compose-panel">
             <header className="ii1-msgs__compose-head">
-              <h2>New message</h2>
+              <h2>Send a Line</h2>
               <button
                 type="button"
                 className="ii1-msgs__compose-close"
@@ -744,6 +930,9 @@ export function Ii1ProfileMessages({
                 Close
               </button>
             </header>
+            <p className="ii1-msgs__compose-hint">
+              Private thread with one person. Not posted to the public Lines feed.
+            </p>
             <label className="ii1-msgs__search ii1-msgs__search--compose">
               <span className="sr-only">Search people</span>
               <input
@@ -757,7 +946,7 @@ export function Ii1ProfileMessages({
             </label>
             <ul className="ii1-msgs__compose-list">
               {composePeers.length === 0 ? (
-                <li className="ii1-msgs__hint">Search for someone to message.</li>
+                <li className="ii1-msgs__hint">Search for someone to Line.</li>
               ) : (
                 composePeers.map((p) => {
                   const src = sanitizeAvatarUrl(p.avatarUrl);
