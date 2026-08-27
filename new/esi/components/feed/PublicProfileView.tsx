@@ -1,4 +1,3 @@
-import { Ii1DesktopShell } from "@/components/feed/Ii1DesktopShell";
 import { Ii1ProfileView } from "@/components/feed/Ii1ProfileView";
 import type { PublicProjectSummary } from "@/lib/portfolio/build-public-feed";
 import type { SocialCounts, SocialStanceType } from "@/lib/social/relationship-types";
@@ -24,7 +23,7 @@ type PublicProfileViewProps = {
   viewerSignedIn?: boolean;
 };
 
-/** Every account (free or paid) gets the II.I public profile. */
+/** Every account (free or paid) gets the II.I public profile inside the shared shell. */
 export function PublicProfileView({
   profile,
   privateProfile,
@@ -44,26 +43,24 @@ export function PublicProfileView({
   viewerSignedIn = false,
 }: PublicProfileViewProps) {
   return (
-    <Ii1DesktopShell active={isOwner ? "profile" : "explore"}>
-      <Ii1ProfileView
-        layout="side"
-        profile={profile}
-        privateProfile={privateProfile}
-        moments={moments}
-        taggedMoments={taggedMoments}
-        publicProjects={publicProjects}
-        isOwner={isOwner}
-        pulse={pulse}
-        pulsePublic={pulsePublic}
-        initialSavedIds={initialSavedIds}
-        initialLikedIds={initialLikedIds}
-        pinnedProjectIds={pinnedProjectIds}
-        socialCounts={socialCounts}
-        viewerFollowing={viewerFollowing}
-        viewerStance={viewerStance}
-        canRelate={canRelate}
-        viewerSignedIn={viewerSignedIn || isOwner}
-      />
-    </Ii1DesktopShell>
+    <Ii1ProfileView
+      layout="side"
+      profile={profile}
+      privateProfile={privateProfile}
+      moments={moments}
+      taggedMoments={taggedMoments}
+      publicProjects={publicProjects}
+      isOwner={isOwner}
+      pulse={pulse}
+      pulsePublic={pulsePublic}
+      initialSavedIds={initialSavedIds}
+      initialLikedIds={initialLikedIds}
+      pinnedProjectIds={pinnedProjectIds}
+      socialCounts={socialCounts}
+      viewerFollowing={viewerFollowing}
+      viewerStance={viewerStance}
+      canRelate={canRelate}
+      viewerSignedIn={viewerSignedIn || isOwner}
+    />
   );
 }

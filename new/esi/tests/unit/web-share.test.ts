@@ -5,7 +5,10 @@ import {
   canShareExact,
   isShareAbortError,
   isShareableImageFile,
+  isShareableMediaFile,
+  isShareableVideoFile,
   shareFileOrLink,
+  shareFilesOnly,
   shareLinkOnly,
 } from "@/lib/social/web-share";
 
@@ -27,6 +30,13 @@ describe("web-share helpers", () => {
     expect(isShareableImageFile(makeJpegFile(9 * 1024 * 1024))).toBe(false);
   });
 
+  it("accepts short video files for Photos-oriented share", () => {
+    const mp4 = new File([new Uint8Array(2000)], "clip.mp4", { type: "video/mp4" });
+    expect(isShareableVideoFile(mp4)).toBe(true);
+    expect(isShareableMediaFile(mp4)).toBe(true);
+    expect(isShareableMediaFile(makeJpegFile())).toBe(true);
+  });
+
   it("builds files-only payload without url/text (iOS-safe)", () => {
     const file = makeJpegFile();
     const data = buildFilesOnlyShareData(file);
@@ -34,6 +44,14 @@ describe("web-share helpers", () => {
     expect(data).not.toHaveProperty("url");
     expect(data).not.toHaveProperty("text");
     expect(data).not.toHaveProperty("title");
+  });
+
+  it("builds multi-file files-only payload", () => {
+    const a = makeJpegFile(100, "a.jpg");
+    const b = makeJpegFile(100, "b.jpg");
+    const data = buildFilesOnlyShareData([a, b]);
+    expect(data.files).toEqual([a, b]);
+    expect(data).not.toHaveProperty("url");
   });
 
   it("builds link share with url + optional text", () => {
@@ -159,5 +177,44 @@ describe("shareFileOrLink", () => {
       configurable: true,
     });
     expect(canShareExact({ url: "https://x" })).toBe(false);
+  });
+});
+
+describe("shareFilesOnly", () => {
+  const originalNavigator = globalThis.navigator;
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  afterEach(() => {
+    Object.defineProperty(globalThis, "navigator", {
+      value: originalNavigator,
+      configurable: true,
+      writable: true,
+    });
+  });
+
+  it("shares files-only and never falls back to a link", async () => {
+    const file = makeJpegFile();
+    const share = vi.fn().mockResolvedValue(undefined);
+    const canShare = vi.fn((data: ShareData) => Array.isArray(data.files) && !data.url);
+    Object.defineProperty(globalThis, "navigator", {
+      value: { share, canShare },
+      configurable: true,
+    });
+
+    const outcome = await shareFilesOnly([file]);
+    expect(outcome).toBe("shared");
+    expect(share).toHaveBeenCalledTimes(1);
+    expect(share.mock.calls[0][0]).toEqual({ files: [file] });
+  });
+
+  it("returns unavailable when share is missing (no link spam)", async () => {
+    Object.defineProperty(globalThis, "navigator", {
+      value: {},
+      configurable: true,
+    });
+    expect(await shareFilesOnly([makeJpegFile()])).toBe("unavailable");
   });
 });

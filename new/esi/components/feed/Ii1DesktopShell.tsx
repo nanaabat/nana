@@ -138,7 +138,7 @@ const PHONE_TABS: { id: Ii1NavId; href: string; label: string; icon: ReactNode }
 ];
 
 const PHONE_SWIPE_BLOCK =
-  ".ii1-process__x-stack, .ii1-process__strips, .ii1-search__strip, .ii1-search__band--branch, .ii1-post__stage, .ii1-triptych, .ii1-post-sheet, .ii1-comments, .ii1-create, .ii1-phone-cam, input, textarea, select, [contenteditable=true]";
+  ".ii1-process__x-stack, .ii1-process__strips, .ii1-search__strip, .ii1-search__band--branch, .ii1-search__band-track, .ii1-post__stage, .ii1-triptych, .ii1-post-sheet, .ii1-comments, .ii1-create, .ii1-phone-cam, input, textarea, select, [contenteditable=true]";
 
 const PHONE_SWIPE_MIN_PX = 56;
 const PHONE_SWIPE_MAX_DRIFT_PX = 64;
