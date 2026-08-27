@@ -329,6 +329,25 @@ export async function POST(request: Request) {
       }
     }
 
+    // Project-linked posts inherit vault members as Instagram-style co-authors.
+    if (projectId) {
+      try {
+        const { attachAcceptedProjectCollaboratorsToMoment } = await import(
+          "@/lib/ii1/project-post-collab"
+        );
+        await attachAcceptedProjectCollaboratorsToMoment({
+          momentId: moment.id,
+          projectId,
+          posterUserId: user.id,
+        });
+      } catch (err) {
+        console.error(
+          "[moments] project collab attach failed",
+          err instanceof Error ? err.message : err,
+        );
+      }
+    }
+
     return jsonOk(request, { moment }, { status: 201 });
   } catch (e) {
     const message = e instanceof Error ? e.message : "Could not create moment";

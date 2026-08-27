@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ii1FocalCoverRect,
   ii1ShareExportSize,
+  isIi1PhoneSaveSurface,
   pickIi1ShareAssetUrl,
 } from "@/lib/media/ii1-share-export";
 
@@ -59,5 +60,39 @@ describe("ii1 share export", () => {
     const z2 = ii1FocalCoverRect(1000, 1000, 500, 500, { x: 50, y: 50, zoom: 2 });
     expect(z2.dw).toBeCloseTo(z1.dw * 2, 0);
     expect(z2.dx).toBeLessThan(z1.dx);
+  });
+
+  it("treats iOS, Android, phone chrome path, and narrow viewport as Photos surface", () => {
+    expect(isIi1PhoneSaveSurface({ userAgent: "iPhone", width: 1400, pathname: "/explore" })).toBe(
+      true,
+    );
+    expect(
+      isIi1PhoneSaveSurface({
+        userAgent: "Mozilla/5.0 (Linux; Android 14)",
+        width: 1400,
+        pathname: "/explore",
+      }),
+    ).toBe(true);
+    expect(
+      isIi1PhoneSaveSurface({
+        userAgent: "Mozilla/5.0 (Macintosh)",
+        width: 1280,
+        pathname: "/explore/phone",
+      }),
+    ).toBe(true);
+    expect(
+      isIi1PhoneSaveSurface({
+        userAgent: "Mozilla/5.0 (Macintosh)",
+        width: 390,
+        pathname: "/explore",
+      }),
+    ).toBe(true);
+    expect(
+      isIi1PhoneSaveSurface({
+        userAgent: "Mozilla/5.0 (Macintosh)",
+        width: 1280,
+        pathname: "/explore",
+      }),
+    ).toBe(false);
   });
 });

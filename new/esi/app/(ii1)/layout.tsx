@@ -31,8 +31,11 @@ export const viewport: Viewport = {
   ],
 };
 
-/** Explore uses II.I icon chrome; brand tokens come from workspace-landing-theme via .ii1-app. */
-export default function ExploreLayout({ children }: { children: React.ReactNode }) {
+/**
+ * Shared II.I shell for Explore tabs and public `/u/[handle]` profiles.
+ * Keeps phone chrome mounted across soft navigations (no full-viewport flash).
+ */
+export default function Ii1AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <ExploreShellGate>
       <Ii1PwaRegister />
