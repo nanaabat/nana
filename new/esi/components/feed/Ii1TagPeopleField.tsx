@@ -18,6 +18,8 @@ type Props = {
   disabled?: boolean;
   label?: string;
   placeholder?: string;
+  /** Instagram-style rows with an explicit Remove control. */
+  listStyle?: "chips" | "rows";
 };
 
 export function Ii1TagPeopleField({
@@ -27,6 +29,7 @@ export function Ii1TagPeopleField({
   disabled = false,
   label = "Tag people",
   placeholder,
+  listStyle = "chips",
 }: Props) {
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<Hit[]>([]);
@@ -58,7 +61,10 @@ export function Ii1TagPeopleField({
                 displayName: String(u.displayName ?? u.handle ?? ""),
                 avatarUrl: u.avatarUrl != null ? String(u.avatarUrl) : null,
               }))
-              .filter((u: Hit) => u.userId && u.handle && u.userId !== excludeUserId && !taken.has(u.userId))
+              .filter(
+                (u: Hit) =>
+                  u.userId && u.handle && u.userId !== excludeUserId && !taken.has(u.userId),
+              )
               .slice(0, 8),
           );
         } catch {
@@ -88,32 +94,33 @@ export function Ii1TagPeopleField({
     <div className="ii1-tags">
       <label className="ii1-tags__label">
         {label}
-        <input
-          className="ii1-collab-invite__input"
-          value={q}
-          disabled={disabled || value.length >= II1_TAG_MAX}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder={
-            placeholder ??
-            (value.length >= II1_TAG_MAX ? `Max ${II1_TAG_MAX}` : "Search @handle")
-          }
-          aria-label={label}
-          autoCapitalize="none"
-          autoCorrect="off"
-        />
+        <div className="ii1-collab-invite__row">
+          <input
+            className="ii1-collab-invite__input"
+            value={q}
+            disabled={disabled || value.length >= II1_TAG_MAX}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={
+              placeholder ??
+              (value.length >= II1_TAG_MAX ? `Max ${II1_TAG_MAX}` : "Search for @username...")
+            }
+            aria-label={label}
+            autoCapitalize="none"
+            autoCorrect="off"
+          />
+          <button
+            type="button"
+            className="ii1-process-continue__btn"
+            disabled={disabled || busy || q.trim().length < 1}
+            onClick={() => {
+              /* search runs on debounce; button re-triggers by touching q */
+              setQ((prev) => prev.trim());
+            }}
+          >
+            Search
+          </button>
+        </div>
       </label>
-      {value.length > 0 ? (
-        <ul className="ii1-tags__chips">
-          {value.map((t) => (
-            <li key={t.userId}>
-              <button type="button" className="ii1-tags__chip" onClick={() => remove(t.userId)}>
-                @{t.handle}
-                <span aria-hidden> ×</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
       {busy ? <p className="ii1-tags__hint">Searching…</p> : null}
       {hits.length > 0 ? (
         <ul className="ii1-tags__hits" role="listbox">
@@ -126,6 +133,43 @@ export function Ii1TagPeopleField({
             </li>
           ))}
         </ul>
+      ) : null}
+      {value.length > 0 ? (
+        listStyle === "rows" ? (
+          <ul className="ii1-tags__rows" aria-label="Tagged people">
+            {value.map((t) => (
+              <li key={t.userId} className="ii1-tags__row">
+                <span className="ii1-tags__row-handle">@{t.handle}</span>
+                <button
+                  type="button"
+                  className="ii1-tags__row-remove"
+                  disabled={disabled}
+                  aria-label={`Remove @${t.handle}`}
+                  onClick={() => remove(t.userId)}
+                >
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <ul className="ii1-tags__chips">
+            {value.map((t) => (
+              <li key={t.userId}>
+                <button
+                  type="button"
+                  className="ii1-tags__chip"
+                  disabled={disabled}
+                  onClick={() => remove(t.userId)}
+                  aria-label={`Remove @${t.handle}`}
+                >
+                  @{t.handle}
+                  <span aria-hidden> ×</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )
       ) : null}
     </div>
   );

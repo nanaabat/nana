@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { onHardNavClick } from "@/lib/nav/hard-navigate";
+import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 
 type DockThread = {
   id: string;
@@ -97,7 +98,7 @@ export function Ii1MessagesDock() {
   const avatars = threads
     .map((t) => ({
       key: t.id,
-      url: t.peerAvatarUrl,
+      url: sanitizeAvatarUrl(t.peerAvatarUrl) ?? undefined,
       label: (t.peerDisplayName || t.peerHandle || "?").slice(0, 1).toUpperCase(),
     }))
     .slice(0, 3);
@@ -136,9 +137,9 @@ export function Ii1MessagesDock() {
                     onClick={(e) => onHardNavClick("/explore/messages", e)}
                   >
                     <span className="ii1-msg-dock__avatar" aria-hidden>
-                      {t.peerAvatarUrl ? (
+                      {sanitizeAvatarUrl(t.peerAvatarUrl) ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={t.peerAvatarUrl} alt="" />
+                        <img src={sanitizeAvatarUrl(t.peerAvatarUrl) as string} alt="" />
                       ) : (
                         (t.peerDisplayName || t.peerHandle).slice(0, 1).toUpperCase()
                       )}

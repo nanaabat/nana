@@ -99,10 +99,8 @@ export function processStampsToIi1(
   if (stamps && stamps.length > 0) {
     return clampProcessStamps(
       stamps.map((s, i) => {
-        const faceUrl = resolveMomentMediaRef(s.faceMediaUrl) || resolveMomentMediaRef(fallback.url) || fallback.url;
-        const faceKind = toIi1MediaKind(s.faceMediaKind ?? fallback.mediaKind);
+        const ownFaceUrl = resolveMomentMediaRef(s.faceMediaUrl);
         const faceId = `${s.id}-face`;
-        const face = media(faceId, faceUrl, faceKind, s.label);
         // Place options by sort_order so sparse Y cells keep their type index.
         // Do not fill T1 holes from face; an X step on T2 must stay empty on T1.
         const options: Ii1MediaStep[] = [];
@@ -122,7 +120,20 @@ export function processStampsToIi1(
               parsed?.matrix,
             );
           }
-        } else if (faceUrl) {
+        }
+        // Face = own faceMediaUrl, else T1 option. Never borrow post cover into sparse stamps
+        // (that filled Look 3 empty cells via filmstrip face fallback).
+        const faceUrl =
+          ownFaceUrl ||
+          options[0]?.url ||
+          (s.options.length === 0
+            ? resolveMomentMediaRef(fallback.url) || fallback.url
+            : "");
+        const faceKind = toIi1MediaKind(
+          s.faceMediaKind ?? (options[0]?.mediaKind || fallback.mediaKind),
+        );
+        const face = media(faceId, faceUrl, faceKind, s.label);
+        if (s.options.length === 0 && faceUrl) {
           options[0] = face;
         }
         if (options[0]?.focal) face.focal = options[0].focal;
@@ -221,22 +232,8 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
     isForkDraft: isIi1ForkDraftMoment(moment),
     taggedPeople: moment.taggedPeople,
     assignedLane: moment.assignedLane,
-    repostedBy: repostedBy
-      ? {
-          handle: repostedBy.handle,
-          displayName: repostedBy.displayName,
-          avatarUrl: repostedBy.avatarUrl,
-          userId: repostedBy.userId,
-        }
-      : undefined,
-    likedBy: likedBy
-      ? {
-          handle: likedBy.handle,
-          displayName: likedBy.displayName,
-          avatarUrl: likedBy.avatarUrl,
-          userId: likedBy.userId,
-        }
-      : undefined,
+    repostedBy,
+    likedBy,
     repostOf: moment.repostOfTargetId
       ? {
           targetId: moment.repostOfTargetId,

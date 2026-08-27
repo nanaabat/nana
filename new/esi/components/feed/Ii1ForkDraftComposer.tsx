@@ -529,7 +529,7 @@ export function Ii1ForkDraftComposer({
                     cells={triptychCells}
                     aspect={aspect}
                     activeLane={safeType}
-                    keepEmpty={false}
+                    keepEmpty
                     mediaFit="cover"
                     stepIndex={safeStep}
                     onSelectLane={setActiveType}
