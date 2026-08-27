@@ -137,10 +137,10 @@ export async function resolveMomentForMediaAccess(
       .select("id, user_id, visibility")
       .in("media_url", urlCandidates)
       .limit(8);
-    const coverRows = (coversAny.data ?? [])
+    const coverRows: MediaAccessMoment[] = (coversAny.data ?? [])
       .map((row: Record<string, unknown>) => asMoment(row))
       .filter((row: MediaAccessMoment | null): row is MediaAccessMoment => row != null);
-    const coverPublic = coverRows.find((row) => row.visibility === "public");
+    const coverPublic = coverRows.find((row: MediaAccessMoment) => row.visibility === "public");
     if (coverPublic) return coverPublic;
     if (coverRows[0]) return coverRows[0];
 
