@@ -8,6 +8,13 @@ import {
   type ShareChannel,
 } from "@/lib/social/share-links";
 import { requireEngagementSignedIn } from "@/lib/social/ii1-engagement-rail";
+import {
+  buildFilesOnlyShareData,
+  canShareExact,
+  isShareAbortError,
+  isShareableImageFile,
+  shareLinkOnly,
+} from "@/lib/social/web-share";
 import { lockBodyScroll } from "@/lib/ui/body-scroll-lock";
 
 type Props = {
@@ -31,15 +38,20 @@ async function tryFetchShareFile(mediaUrl: string): Promise<File | null> {
     if (mediaUrl.startsWith("data:")) {
       const res = await fetch(mediaUrl);
       const blob = await res.blob();
-      const ext = blob.type.includes("png") ? "png" : blob.type.includes("webp") ? "webp" : "jpg";
-      return new File([blob], `esi-post.${ext}`, { type: blob.type || "image/jpeg" });
+      const type =
+        !blob.type || blob.type === "image/jpg" ? "image/jpeg" : blob.type;
+      const ext = type.includes("png") ? "png" : type.includes("webp") ? "webp" : "jpg";
+      return new File([blob], `esi-post.${ext}`, { type });
     }
     if (mediaUrl.startsWith("http://") || mediaUrl.startsWith("https://") || mediaUrl.startsWith("/")) {
       const res = await fetch(mediaUrl);
       if (!res.ok) return null;
       const blob = await res.blob();
       if (!blob.type.startsWith("image/")) return null;
-      return new File([blob], "esi-post.jpg", { type: blob.type || "image/jpeg" });
+      const type =
+        !blob.type || blob.type === "image/jpg" ? "image/jpeg" : blob.type;
+      const ext = type.includes("png") ? "png" : type.includes("webp") ? "webp" : "jpg";
+      return new File([blob], `esi-post.${ext}`, { type });
     }
   } catch {
     return null;
@@ -88,11 +100,15 @@ export function Ii1ShareMenu({
   const targets = buildShareTargets(permalink, caption);
 
   async function runInstagramStory() {
-    const file = mediaUrl ? await tryFetchShareFile(mediaUrl) : null;
-    const canShareFiles =
-      typeof navigator.canShare === "function" &&
-      !!file &&
-      navigator.canShare({ files: [file] });
+    let file: File | null = null;
+    try {
+      file = mediaUrl ? await tryFetchShareFile(mediaUrl) : null;
+    } catch {
+      file = null;
+    }
+    const fileData =
+      file && isShareableImageFile(file) ? buildFilesOnlyShareData(file) : null;
+    const canShareFiles = !!fileData && canShareExact(fileData);
 
     const plan = resolveInstagramStoryPlan({
       userAgent: navigator.userAgent,
@@ -107,22 +123,23 @@ export function Ii1ShareMenu({
       // clipboard may be blocked; continue
     }
 
-    if (plan.strategy === "web_share_file" && file && typeof navigator.share === "function") {
+    if (
+      plan.strategy === "web_share_file" &&
+      fileData &&
+      typeof navigator.share === "function"
+    ) {
       try {
-        await navigator.share({
-          files: [file],
-          title: "ESI II.I",
-          text: caption?.slice(0, 120) || permalink,
-          url: permalink,
-        });
+        /* Files-only: iOS rejects files + url/text and shows "Can't send media". */
+        await navigator.share(fileData);
         setStoryHint("Share sheet opened. Save the image or pick Stories if your device offers it.");
         window.setTimeout(() => {
           setCopied(false);
           setStoryHint(null);
         }, 2800);
         return;
-      } catch {
-        // fall through to open
+      } catch (err) {
+        if (isShareAbortError(err)) return;
+        /* fall through to open Instagram / intent */
       }
     }
 
@@ -136,7 +153,12 @@ export function Ii1ShareMenu({
 
   async function run(channel: ShareChannel) {
     if (channel === "instagram_story") {
-      await runInstagramStory();
+      try {
+        await runInstagramStory();
+      } catch {
+        setStoryHint("Could not share. Link may still be on your clipboard.");
+        window.setTimeout(() => setStoryHint(null), 2800);
+      }
       return;
     }
     if (channel === "copy") {
@@ -149,16 +171,23 @@ export function Ii1ShareMenu({
       }
       return;
     }
-    if (channel === "native" && typeof navigator.share === "function") {
+    if (channel === "native") {
       try {
-        await navigator.share({
+        const outcome = await shareLinkOnly({
           title: "ESI II.I",
-          text: caption?.slice(0, 120) || undefined,
+          text: caption?.slice(0, 120) || permalink,
           url: permalink,
         });
-        onClose();
+        if (outcome === "shared_link" || outcome === "cancelled") {
+          if (outcome === "shared_link") onClose();
+          return;
+        }
+        if (outcome === "copied") {
+          setCopied(true);
+          window.setTimeout(() => setCopied(false), 2200);
+        }
       } catch {
-        // user cancelled
+        /* soft-fail */
       }
       return;
     }

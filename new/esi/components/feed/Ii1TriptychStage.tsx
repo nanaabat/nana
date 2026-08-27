@@ -87,7 +87,9 @@ export function Ii1TriptychStage({
             onFocalChange={framing ? (next) => onFocalChange?.(pane.typeIndex, next) : undefined}
           />
         ) : (
-          <span className="ii1-triptych__empty">T{pane.typeIndex + 1}</span>
+          <span className="ii1-triptych__empty">
+            {lane?.handle ? `@${lane.handle}` : `T${pane.typeIndex + 1}`}
+          </span>
         );
         return (
           <div

@@ -8,6 +8,10 @@ describe("search pin open", () => {
     expect(src).toContain("Ii1PostSheet");
     expect(src).toContain("openPinPost");
     expect(src).toContain("postFromPin");
+    expect(src).toContain("rankIi1PinsForSearch");
+    expect(src).toContain('ii1-search__tabs');
+    expect(src).toContain("Profiles");
+    expect(src).toContain("ii1-search__person--row");
     expect(src).not.toContain("Ii1ProcessViewer");
     expect(src).not.toContain("ii1PostProfileHref");
     // Pin tiles must open the sheet; profile navigate is only on person double-click.

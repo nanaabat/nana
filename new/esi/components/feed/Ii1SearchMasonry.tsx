@@ -6,6 +6,7 @@ import type { Ii1Pin } from "@/lib/morpho/ii1-pins";
 import { pinToIi1Post } from "@/lib/morpho/ii1-pins";
 import { II1_ASPECT_RATIO, type Ii1Post } from "@/lib/morpho/post-formats";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
+import { rankIi1PinsForSearch } from "@/lib/social/ii1-work-search";
 
 type Props = {
   pins?: Ii1Pin[];
@@ -24,6 +25,8 @@ type Props = {
    */
   layout?: "masonry" | "chronicle";
 };
+
+type SearchScope = "all" | "profiles" | "posts";
 
 type SearchPerson = {
   handle: string;
@@ -200,6 +203,7 @@ export function Ii1SearchMasonry({
   initialRepostedIds = [],
 }: Props) {
   const [query, setQuery] = useState("");
+  const [scope, setScope] = useState<SearchScope>("all");
   const [focusHandle, setFocusHandle] = useState<string | null>(null);
   const [people, setPeople] = useState<SearchPerson[]>([]);
   const [peopleLoading, setPeopleLoading] = useState(false);
@@ -211,17 +215,10 @@ export function Ii1SearchMasonry({
 
   const renderablePins = useMemo(() => pins.filter(isRenderablePin), [pins]);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return renderablePins;
-    return renderablePins.filter(
-      (p) =>
-        p.title.toLowerCase().includes(q) ||
-        p.handle.toLowerCase().includes(q) ||
-        (p.displayName?.toLowerCase().includes(q) ?? false) ||
-        (p.caption?.toLowerCase().includes(q) ?? false),
-    );
-  }, [renderablePins, query]);
+  const filtered = useMemo(
+    () => rankIi1PinsForSearch(renderablePins, query),
+    [renderablePins, query],
+  );
 
   const visiblePins = useMemo(
     () => filtered.filter((p) => !brokenIds.has(p.id)),
@@ -229,12 +226,13 @@ export function Ii1SearchMasonry({
   );
 
   const pinAuthors = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = query.trim().toLowerCase().replace(/^@+/, "");
     if (!q) return [] as SearchPerson[];
     const byHandle = new Map<string, SearchPerson>();
     for (const p of renderablePins) {
-      const hay = `${p.handle} ${p.displayName ?? ""}`.toLowerCase();
-      if (!hay.includes(q)) continue;
+      const handle = p.handle.toLowerCase();
+      const hay = `${handle} ${p.displayName ?? ""}`.toLowerCase();
+      if (!hay.includes(q) && !handle.startsWith(q)) continue;
       if (byHandle.has(p.handle)) continue;
       byHandle.set(p.handle, {
         handle: p.handle,
@@ -252,6 +250,7 @@ export function Ii1SearchMasonry({
       setPeople([]);
       setPeopleLoading(false);
       setFocusHandle(null);
+      setScope("all");
       return;
     }
     let cancelled = false;
@@ -309,7 +308,10 @@ export function Ii1SearchMasonry({
     if (match) setFocusHandle(match);
   }, [mergedPeople, pinAuthors, query]);
 
-  const showPeople = !hideSearch && query.trim().length > 0;
+  const hasQuery = query.trim().length > 0;
+  const showPeople =
+    !hideSearch && hasQuery && (scope === "all" || scope === "profiles");
+  const showPostsGrid = !hasQuery || scope === "all" || scope === "posts";
 
   const focusPins = useMemo(() => {
     if (!focusHandle) return [] as Ii1Pin[];
@@ -396,11 +398,13 @@ export function Ii1SearchMasonry({
     };
   }
 
-  const showFocusSpine = Boolean(focusHandle && focusPins.length > 0 && layout !== "chronicle");
+  const showFocusSpine = Boolean(
+    focusHandle && focusPins.length > 0 && layout !== "chronicle" && showPostsGrid,
+  );
 
   const empty =
     (!showPeople || mergedPeople.length === 0) &&
-    mosaicPins.length === 0 &&
+    (!showPostsGrid || mosaicPins.length === 0) &&
     !peopleLoading &&
     !showFocusSpine;
 
@@ -502,6 +506,48 @@ export function Ii1SearchMasonry({
     );
   }
 
+  function renderPeopleRows() {
+    if (!showPeople) return null;
+    if (peopleLoading && mergedPeople.length === 0) {
+      return <p className="ii1-search__empty">Looking up people…</p>;
+    }
+    if (mergedPeople.length === 0) return null;
+    return (
+      <div className="ii1-search__people ii1-search__people-rows" role="list" aria-label="Profiles">
+        {mergedPeople.map((person) => {
+          const focused = focusHandle?.toLowerCase() === person.handle.toLowerCase();
+          return (
+            <button
+              key={person.handle}
+              type="button"
+              role="listitem"
+              className={`ii1-search__person ii1-search__person--row${
+                hasNewPostRing(person) ? " ii1-search__person--story" : ""
+              }${focused ? " is-active" : ""}`}
+              aria-label={`@${person.handle}`}
+              aria-pressed={focused}
+              onClick={() => {
+                setFocusHandle(person.handle);
+                if (scope === "profiles") setScope("posts");
+              }}
+              onDoubleClick={() => {
+                window.location.assign(`/u/${person.handle}`);
+              }}
+            >
+              <span className="ii1-search__person-avatar">
+                <PersonAvatar person={person} />
+              </span>
+              <span className="ii1-search__person-meta">
+                <strong>@{person.handle}</strong>
+                <small>{person.displayName || person.handle}</small>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
   return (
     <section
       className={`ii1-search ii1-search--bleed ii1-search--world-cross${
@@ -523,7 +569,10 @@ export function Ii1SearchMasonry({
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
-                if (!e.target.value.trim()) setFocusHandle(null);
+                if (!e.target.value.trim()) {
+                  setFocusHandle(null);
+                  setScope("all");
+                }
               }}
               aria-label="Search II.I"
               autoCapitalize="off"
@@ -538,6 +587,7 @@ export function Ii1SearchMasonry({
                 onClick={() => {
                   setQuery("");
                   setFocusHandle(null);
+                  setScope("all");
                 }}
               >
                 ×
@@ -547,45 +597,51 @@ export function Ii1SearchMasonry({
             )}
           </div>
 
-          {showPeople && (mergedPeople.length > 0 || peopleLoading) ? (
-            <div className="ii1-search__people ii1-search__people--avatars" role="list" aria-label="People">
-              {mergedPeople.map((person) => {
-                const focused = focusHandle?.toLowerCase() === person.handle.toLowerCase();
-                return (
-                  <button
-                    key={person.handle}
-                    type="button"
-                    role="listitem"
-                    className={`ii1-search__avatar-btn${
-                      hasNewPostRing(person) ? " ii1-search__person--story" : ""
-                    }${focused ? " is-active" : ""}`}
-                    aria-label={`@${person.handle}`}
-                    aria-pressed={focused}
-                    onClick={() => setFocusHandle(person.handle)}
-                    onDoubleClick={() => {
-                      window.location.assign(`/u/${person.handle}`);
-                    }}
-                  >
-                    <span className="ii1-search__person-avatar">
-                      <PersonAvatar person={person} />
-                    </span>
-                  </button>
-                );
-              })}
+          {hasQuery ? (
+            <div className="ii1-search__tabs" role="tablist" aria-label="Search results">
+              {(
+                [
+                  { id: "all", label: "All" },
+                  { id: "profiles", label: "Profiles" },
+                  { id: "posts", label: "Posts" },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={scope === tab.id}
+                  className={`ii1-search__tab${scope === tab.id ? " ii1-search__tab--active" : ""}`}
+                  onClick={() => setScope(tab.id)}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
           ) : null}
         </div>
       )}
 
+      {renderPeopleRows()}
+
       {showFocusSpine ? renderChronicleRows(focusPins) : null}
 
-      {layout === "chronicle" ? (
-        renderChronicleRows(chronicleSorted)
-      ) : showFocusSpine ? null : (
-        renderCrossBands(crossBands)
-      )}
+      {showPostsGrid ? (
+        layout === "chronicle" ? (
+          renderChronicleRows(chronicleSorted)
+        ) : showFocusSpine ? null : (
+          renderCrossBands(crossBands)
+        )
+      ) : null}
 
-      {empty ? <p className="ii1-search__empty ii1-search__empty--quiet" aria-live="polite" /> : null}
+      {empty && hasQuery ? (
+        <p className="ii1-search__empty" aria-live="polite">
+          {`No matches for "${query.trim()}"`}
+        </p>
+      ) : null}
+      {empty && !hasQuery ? (
+        <p className="ii1-search__empty ii1-search__empty--quiet" aria-live="polite" />
+      ) : null}
 
       <Ii1PostSheet
         open={Boolean(openPost)}

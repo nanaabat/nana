@@ -314,6 +314,20 @@ export function cellAt(
   return opt;
 }
 
+/**
+ * Look 3 / filmstrip thumb grid: one URL (or null) per (type, step).
+ * Empty TnSm holes stay null. Never borrows stamp.face or another lane.
+ */
+export function processFilmstripUrls(
+  stamps: Ii1ProcessStamp[],
+  typeCount?: number,
+): Array<Array<string | null>> {
+  const n = Math.max(1, typeCount ?? processTypeCount(stamps));
+  return Array.from({ length: n }, (_, t) =>
+    stamps.map((_, s) => cellAt(stamps, s, t)?.url?.trim() || null),
+  );
+}
+
 export function filledStepIndicesOnType(stamps: Ii1ProcessStamp[], typeIndex: number): number[] {
   const out: number[] = [];
   for (let s = 0; s < stamps.length; s++) {

@@ -11,6 +11,7 @@ import {
 import Link from "next/link";
 import type { MomentComment } from "@/lib/db/ii1-comments";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
+import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 
 type Props = {
   open: boolean;
@@ -603,9 +604,9 @@ function CommentRow({
   return (
     <div className={`ii1-comments__item${depth > 0 ? " ii1-comments__item--reply" : ""}`}>
       <Link href={`/u/${author.handle}`} className="ii1-comments__avatar" tabIndex={-1}>
-        {author.avatarUrl ? (
+        {sanitizeAvatarUrl(author.avatarUrl) ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={author.avatarUrl} alt="" />
+          <img src={sanitizeAvatarUrl(author.avatarUrl) as string} alt="" />
         ) : (
           <span aria-hidden>{initials(name)}</span>
         )}

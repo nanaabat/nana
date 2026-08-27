@@ -106,6 +106,17 @@ describe("triptych layout", () => {
     expect(filledTriptychPanes(atStep1)).toHaveLength(1);
     expect(atStep1.some((c) => c?.url === "/step0-only.png")).toBe(false);
   });
+
+  it("keepEmpty preview keeps holes; stage mode still drops empties", () => {
+    const cells: Array<{ id: string; url: string; mediaKind: "image" } | null> = [
+      { id: "a", url: "/a.png", mediaKind: "image" },
+      null,
+      { id: "c", url: "/c.png", mediaKind: "image" },
+    ];
+    expect(triptychPanesForLook(cells, true)).toHaveLength(3);
+    expect(triptychPanesForLook(cells, true)[1]?.cell).toBeNull();
+    expect(triptychPanesForLook(cells, false)).toHaveLength(2);
+  });
 });
 
 describe("seller collages", () => {

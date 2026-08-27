@@ -27,6 +27,7 @@ import {
   validateIi1ProcessFile,
 } from "@/lib/media/ii1-process-media";
 import { uploadIi1ProcessMedia } from "@/lib/media/ii1-s3-upload-client";
+import { isLaneSeatTaken, processFillTypeIndex } from "@/lib/ii1/process-fill-type";
 import { processStampsToIi1 } from "@/lib/morpho/moment-to-ii1";
 import { focalForLook } from "@/lib/morpho/media-focal";
 import {
@@ -200,12 +201,13 @@ function FeedAttributionRow({
 }) {
   const label = (actor.displayName || actor.handle || "Member").trim();
   const handle = actor.handle;
+  const avatarSrc = sanitizeAvatarUrl(actor.avatarUrl);
   const inner = (
     <>
       <span className="ii1-post__attrib-avatar" aria-hidden>
-        {actor.avatarUrl ? (
+        {avatarSrc ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={actor.avatarUrl} alt="" />
+          <img src={avatarSrc} alt="" />
         ) : (
           initials(label)
         )}
@@ -414,7 +416,12 @@ export function Ii1PostCard({
   /** After append, jump cursor once the parent refreshes stamps. */
   const pendingCursorRef = useRef<{ step: number; type: number } | null>(null);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [inviteSeed, setInviteSeed] = useState<{
+    mode: "collaborator" | "lane" | "remake";
+    lane: 1 | 2;
+  }>({ mode: "collaborator", lane: 1 });
   const [tagOpen, setTagOpen] = useState(false);
+  const [leaveBusy, setLeaveBusy] = useState(false);
   const [addChooser, setAddChooser] = useState<{
     axis: ProcessAppendAxis;
     cell?: { step: number; type: number };
@@ -569,6 +576,19 @@ export function Ii1PostCard({
   const showForkAttribution = isIi1ForkAttribution(post) && !isRepostOrLikedOf;
   // Invite / Tag only for the process owner, never from a reshare card or demo.
   const canManagePeople = isOwnAuthor && !isDemo && !isRepostOrLikedOf;
+  const viewerIsAcceptedCollab =
+    !isOwnAuthor &&
+    !isDemo &&
+    !isRepostOrLikedOf &&
+    Boolean(
+      (viewerHandle &&
+        post.collaborators?.some(
+          (c) =>
+            c.handle &&
+            c.handle.toLowerCase() === viewerHandle.replace(/^@/, "").toLowerCase(),
+        )) ||
+        (isLaneTriptych && post.assignedLane != null && post.assignedLane > 0),
+    );
   // Real append only for owner / collab. Demo chrome keeps + visible in local so lane UI is testable.
   const canAddProcess = (isOwnAuthor || Boolean(post.canAddProcess)) && !isDemo;
   const showAddChrome =
@@ -849,8 +869,56 @@ export function Ii1PostCard({
     processFileRef.current?.click();
   }
 
+  function openInviteSheet(seed?: { mode?: "collaborator" | "lane" | "remake"; lane?: 1 | 2 }) {
+    setProcessError(null);
+    setAddChooser(null);
+    fillTargetRef.current = null;
+    setInviteSeed({
+      mode: seed?.mode ?? "collaborator",
+      lane: seed?.lane === 2 ? 2 : 1,
+    });
+    setInviteOpen(true);
+  }
+
   function beginFillEmptyCell(step: number, type: number) {
+    // Empty T2/T3 on lane collab without @username: invite a person, do not dead-end on media stamp.
+    if (
+      canManagePeople &&
+      isLaneTriptych &&
+      type >= 1 &&
+      type <= 2 &&
+      !isLaneSeatTaken(post.laneAssignments ?? [], type)
+    ) {
+      openInviteSheet({ mode: "lane", lane: type === 2 ? 2 : 1 });
+      return;
+    }
     openAddChooser("cell", { step, type });
+  }
+
+  async function leaveCollaboration() {
+    if (leaveBusy || isDemo) return;
+    setLeaveBusy(true);
+    setMoreOpen(false);
+    try {
+      const res = await fetch("/api/moments/collab-invites", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "leave", momentId: post.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setProcessError(
+          (typeof data?.message === "string" && data.message) || "Could not leave collaboration",
+        );
+        return;
+      }
+      router.refresh();
+    } catch {
+      setProcessError("Could not leave collaboration");
+    } finally {
+      setLeaveBusy(false);
+    }
   }
 
   function beginProcessCamera(
@@ -989,7 +1057,17 @@ export function Ii1PostCard({
 
       if (axis === "cell" && fillTarget) {
         form.set("stepIndex", String(fillTarget.step));
-        form.set("typeIndex", String(post.assignedLane ?? fillTarget.type));
+        form.set(
+          "typeIndex",
+          String(
+            processFillTypeIndex({
+              fillTargetType: fillTarget.type,
+              assignedLane: post.assignedLane,
+              isOwner: isOwnAuthor,
+              laneTriptych: isLaneTriptych,
+            }),
+          ),
+        );
       } else if (axis === "y") {
         if (isLaneTriptych && !isOwnAuthor) {
           setProcessError("Only the owner adds lanes on lane collab posts.");
@@ -1027,7 +1105,11 @@ export function Ii1PostCard({
           typeof data.error === "string"
             ? data.error
             : data.error?.message || data.message || "Could not add to process. Try again.";
-        setProcessError(errMsg);
+        setProcessError(
+          /already filled/i.test(errMsg) && canManagePeople
+            ? `${errMsg} To assign a person to a lane, open Collaborators and invite by @username.`
+            : errMsg,
+        );
         return;
       }
       const nextStamps = Array.isArray(data.processStamps) ? data.processStamps : [];
@@ -1389,10 +1471,10 @@ export function Ii1PostCard({
                     role="menuitem"
                     onClick={() => {
                       setMoreOpen(false);
-                      setInviteOpen(true);
+                      openInviteSheet({ mode: "collaborator", lane: 1 });
                     }}
                   >
-                    Invite
+                    Collaborators
                   </button>
                   <button
                     type="button"
@@ -1400,12 +1482,26 @@ export function Ii1PostCard({
                     role="menuitem"
                     onClick={() => {
                       setMoreOpen(false);
+                      setProcessError(null);
+                      setAddChooser(null);
+                      fillTargetRef.current = null;
                       setTagOpen(true);
                     }}
                   >
                     Tag people
                   </button>
                 </>
+              ) : null}
+              {viewerIsAcceptedCollab ? (
+                <button
+                  type="button"
+                  className="ii1-post__menu-item"
+                  role="menuitem"
+                  disabled={leaveBusy}
+                  onClick={() => void leaveCollaboration()}
+                >
+                  Leave collaboration
+                </button>
               ) : null}
               {isOwnAuthor && !post.id.startsWith("ii1-demo-") ? (
                 <>
@@ -1732,6 +1828,8 @@ export function Ii1PostCard({
             onClose={() => setInviteOpen(false)}
             momentId={post.id}
             typeCount={typeCount}
+            initialMode={inviteSeed.mode}
+            initialLane={inviteSeed.lane}
           />
           <Ii1TagPeopleSheet
             open={tagOpen}
@@ -1753,7 +1851,12 @@ export function Ii1PostCard({
             className="ii1-process-continue__file"
             onChange={(e) => void onProcessFilePicked(e.target.files)}
           />
-          {processError ? <p className="ii1-process-continue__error">{processError}</p> : null}
+          {/* Keep media-slot errors off people sheets (tag / collaborators). */}
+          {processError && !inviteOpen && !tagOpen ? (
+            <p className="ii1-process-continue__error" role="status">
+              {processError}
+            </p>
+          ) : null}
         </div>
       ) : null}
 

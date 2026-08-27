@@ -1,5 +1,7 @@
+import { resolveMomentMediaRef } from "@/lib/media/moment-media-ref";
 import type { Ii1Aspect, Ii1MediaKind, Ii1Post } from "@/lib/morpho/post-formats";
 import { normalizeIi1Aspect } from "@/lib/morpho/post-formats";
+import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 
 export type Ii1Pin = {
   id: string;
@@ -19,9 +21,10 @@ export type Ii1Pin = {
 
 /** Minimal II.I post model for immersive open from search pins. */
 export function pinToIi1Post(pin: Ii1Pin): Ii1Post {
+  const src = resolveMomentMediaRef(pin.src) ?? pin.src;
   const mediaKind: Ii1MediaKind =
-    pin.mediaKind ?? (/\.(mp4|webm|mov)(\?|$)/i.test(pin.src) ? "video" : "image");
-  const face = { id: `${pin.id}-main`, url: pin.src, mediaKind };
+    pin.mediaKind ?? (/\.(mp4|webm|mov)(\?|$)/i.test(src) ? "video" : "image");
+  const face = { id: `${pin.id}-main`, url: src, mediaKind };
   return {
     id: pin.id,
     aspect: pin.aspect,
@@ -39,7 +42,7 @@ export function pinToIi1Post(pin: Ii1Pin): Ii1Post {
     author: {
       handle: pin.handle,
       displayName: pin.displayName,
-      avatarUrl: pin.avatarUrl,
+      avatarUrl: sanitizeAvatarUrl(pin.avatarUrl) ?? undefined,
     },
     projectId: pin.projectId,
     projectTitle: pin.title,
@@ -78,19 +81,22 @@ export function exploreItemsToPins(
       const url = typeof item.mediaUrl === "string" ? item.mediaUrl.trim() : "";
       return url.length > 0 && !/^data:image\/(?:gif|png|jpeg|webp);base64,?$/i.test(url);
     })
-    .map((item) => ({
-      id: item.id,
-      title: (item.projectTitle || item.caption || "Process").slice(0, 96),
-      caption: item.caption || undefined,
-      handle: item.author.handle,
-      displayName: item.author.displayName ?? undefined,
-      avatarUrl: item.author.avatarUrl ?? undefined,
-      src: item.mediaUrl as string,
-      aspect: aspectFromItem(item),
-      mediaKind: item.mediaKind === "video" ? "video" : "image",
-      createdAt: item.createdAt,
-      projectId: item.projectId ?? undefined,
-    }));
+    .map((item) => {
+      const raw = (item.mediaUrl as string).trim();
+      return {
+        id: item.id,
+        title: (item.projectTitle || item.caption || "Process").slice(0, 96),
+        caption: item.caption || undefined,
+        handle: item.author.handle,
+        displayName: item.author.displayName ?? undefined,
+        avatarUrl: sanitizeAvatarUrl(item.author.avatarUrl) ?? undefined,
+        src: resolveMomentMediaRef(raw) ?? raw,
+        aspect: aspectFromItem(item),
+        mediaKind: item.mediaKind === "video" ? "video" : "image",
+        createdAt: item.createdAt,
+        projectId: item.projectId ?? undefined,
+      };
+    });
 }
 
 /** Mixed portrait + landscape pins for the II.I search masonry. */

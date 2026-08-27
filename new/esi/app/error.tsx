@@ -26,7 +26,13 @@ export default function Error({
           </a>
           <button
             type="button"
-            onClick={reset}
+            onClick={() => {
+              try {
+                reset();
+              } catch {
+                window.location.assign("/");
+              }
+            }}
             className="rounded-lg bg-[var(--esi-accent)] px-4 py-2 text-sm text-[var(--esi-on-accent)] hover:opacity-90"
           >
             Try again
