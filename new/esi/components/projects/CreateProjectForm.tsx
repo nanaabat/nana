@@ -213,7 +213,8 @@ export function CreateProjectForm() {
               <span className="text-[var(--esi-text-muted)]">{derivedSlug}</span>
             </div>
             <p className="mt-1 text-xs text-[var(--esi-text-muted)]">
-              Public path when your vault is public (handle comes from your account).
+              Public path: /u/{ownerHandle || "you"}/{derivedSlug || "vault-name"} when the vault is
+              public or unlisted.
             </p>
           </div>
 

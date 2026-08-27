@@ -510,7 +510,23 @@ export async function updateProfileForUser(
     throw new Error(error.message);
   }
 
-  return mapRow(data as Record<string, unknown>);
+  const row = mapRow(data as Record<string, unknown>);
+
+  // Keep vault public paths on the live handle (`/u/{handle}/{slug}`).
+  if (patch.handle != null && row.handle) {
+    const synced = normalizeProfileHandle(row.handle);
+    if (synced && !isPlaceholderProfileHandle(synced)) {
+      const { error: syncError } = await admin
+        .from("projects")
+        .update({ owner_slug: synced })
+        .eq("owner_id", userId);
+      if (syncError) {
+        console.error("[profiles] owner_slug sync failed", syncError.message);
+      }
+    }
+  }
+
+  return row;
 }
 
 export async function listExploreDesigners(limit = 24): Promise<ExploreDesigner[]> {
