@@ -337,7 +337,7 @@ export async function reconcileAllActiveStripeSubscriptions(options?: {
   let startingAfter: string | undefined;
 
   while (rows.length < cap) {
-    const page = await stripe.subscriptions.list({
+    const page: Stripe.ApiList<Stripe.Subscription> = await stripe.subscriptions.list({
       status: "active",
       limit: Math.min(100, cap - rows.length),
       starting_after: startingAfter,
@@ -385,7 +385,7 @@ export async function reconcileAllActiveStripeSubscriptions(options?: {
   // Trialing first-month-free seats
   startingAfter = undefined;
   while (rows.length < cap) {
-    const page = await stripe.subscriptions.list({
+    const page: Stripe.ApiList<Stripe.Subscription> = await stripe.subscriptions.list({
       status: "trialing",
       limit: Math.min(100, cap - rows.length),
       starting_after: startingAfter,
