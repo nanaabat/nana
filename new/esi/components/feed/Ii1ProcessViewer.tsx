@@ -21,6 +21,7 @@ import { filledTriptychPanes, triptychCellsAtStep, unitFrac } from "@/lib/morpho
 import { focalForLook, ii1FocalStyle } from "@/lib/morpho/media-focal";
 import {
   II1_ASPECT_RATIO,
+  cellAt,
   clampProcessStamps,
   filledStepIndicesOnType,
   ii1PostFrameLocked,
@@ -93,6 +94,19 @@ function mediaFitForPost(post: Pick<Ii1Post, "frameLocked" | "projectId">): "cov
   return ii1PostFrameLocked(post) ? "cover" : "contain";
 }
 
+type ImmersiveShareSnapshot = {
+  mediaUrl?: string;
+  mediaFocal?: ReturnType<typeof focalForLook>;
+  slideUrls: string[];
+  slideFrames: Array<{ url: string; focal: ReturnType<typeof focalForLook> }>;
+  processThumbUrls: string[];
+  processFrames: Array<{ url: string; focal: ReturnType<typeof focalForLook> }>;
+  activeSlideIndex: number;
+  activeProcessIndex: number;
+  hasProcess: boolean;
+  aspect: Ii1Post["aspect"];
+};
+
 function ImmersiveSlide({
   post,
   active,
@@ -112,7 +126,7 @@ function ImmersiveSlide({
   post: Ii1Post;
   active: boolean;
   onOpenComments: () => void;
-  onSend: () => void;
+  onSend: (snap: ImmersiveShareSnapshot) => void;
   onOpenFork: () => void;
   onOpenZip: () => void;
   showFork: boolean;
@@ -452,7 +466,29 @@ function ImmersiveSlide({
           onLove={onToggleLike}
           onComment={onOpenComments}
           onRepost={onToggleRepost}
-          onSend={onSend}
+          onSend={() => {
+            const processFrames = filledOnType
+              .map((step) => {
+                const media = cellAt(stamps, step, safeType);
+                if (!media?.url) return null;
+                return { url: media.url, focal: focalForLook(media, "single") };
+              })
+              .filter((f): f is NonNullable<typeof f> => Boolean(f));
+            onSend({
+              mediaUrl: mediaUrl || undefined,
+              mediaFocal: focalForLook(face ?? post.main, "single"),
+              aspect: post.aspect,
+              slideUrls: (post.slides ?? []).map((s) => s.url).filter(Boolean),
+              slideFrames: (post.slides ?? [])
+                .filter((s) => Boolean(s.url))
+                .map((s) => ({ url: s.url, focal: focalForLook(s, "single") })),
+              processThumbUrls: processFrames.map((f) => f.url).slice(0, 6),
+              processFrames,
+              activeSlideIndex: 0,
+              activeProcessIndex: Math.max(0, filledOnType.indexOf(safeStep)),
+              hasProcess: stamps.length > 0,
+            });
+          }}
           onSave={onToggleSave}
           onFork={onOpenFork}
           onJoin={onOpenZip}
@@ -477,6 +513,7 @@ export function Ii1ProcessViewer({
   const [loading, setLoading] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [sendOpen, setSendOpen] = useState(false);
+  const [shareSnap, setShareSnap] = useState<ImmersiveShareSnapshot | null>(null);
   const [forkOpen, setForkOpen] = useState(false);
   const [zipOpen, setZipOpen] = useState(false);
   const [forkBusy, setForkBusy] = useState(false);
@@ -667,8 +704,9 @@ export function Ii1ProcessViewer({
                 setActiveId(post.id);
                 setCommentsOpen(true);
               }}
-              onSend={() => {
+              onSend={(snap) => {
                 setActiveId(post.id);
+                setShareSnap(snap);
                 setSendOpen(true);
               }}
               onOpenFork={() => {
@@ -728,20 +766,40 @@ export function Ii1ProcessViewer({
 
       <Ii1SendToDmSheet
         open={sendOpen}
-        onClose={() => setSendOpen(false)}
+        onClose={() => {
+          setSendOpen(false);
+          setShareSnap(null);
+        }}
         postId={commentTargetId}
         authorHandle={shareHandle || "ii1"}
         caption={focusPost.caption}
         viewerSignedIn={viewerSignedIn}
-        mediaUrl={focusPost.main.url || undefined}
+        mediaUrl={shareSnap?.mediaUrl || focusPost.main.url || undefined}
+        mediaFocal={shareSnap?.mediaFocal}
+        aspect={shareSnap?.aspect ?? focusPost.aspect}
         projectId={focusPost.projectId}
         projectTitle={focusPost.projectTitle}
-        slideUrls={focusPost.slides?.map((s) => s.url).filter(Boolean)}
-        processThumbUrls={focusPost.process
-          ?.flatMap((stamp) => stamp.options?.map((o) => o.url) ?? [stamp.face?.url])
-          .filter((url): url is string => Boolean(url))
-          .slice(0, 6)}
-        hasProcess={Boolean(focusPost.process?.length)}
+        slideUrls={shareSnap?.slideUrls ?? focusPost.slides?.map((s) => s.url).filter(Boolean)}
+        slideFrames={shareSnap?.slideFrames}
+        processThumbUrls={
+          shareSnap?.processThumbUrls ??
+          focusPost.process
+            ?.flatMap((stamp) => stamp.options?.map((o) => o.url) ?? [stamp.face?.url])
+            .filter((url): url is string => Boolean(url))
+            .slice(0, 6)
+        }
+        processFrames={
+          shareSnap?.processFrames ??
+          (focusPost.process ?? []).flatMap((stamp) => {
+            const opts = stamp.options?.length ? stamp.options : stamp.face ? [stamp.face] : [];
+            return opts
+              .filter((o) => Boolean(o.url))
+              .map((o) => ({ url: o.url, focal: focalForLook(o, "single") }));
+          })
+        }
+        activeSlideIndex={shareSnap?.activeSlideIndex ?? 0}
+        activeProcessIndex={shareSnap?.activeProcessIndex ?? 0}
+        hasProcess={shareSnap?.hasProcess ?? Boolean(focusPost.process?.length)}
       />
 
       {commentsEnabled ? (

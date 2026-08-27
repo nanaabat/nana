@@ -228,10 +228,15 @@ export function ensureCadDownloadFilename(
   return base;
 }
 
+export function isCasPlaceholderStoragePath(path: string): boolean {
+  return String(path || "").trim().startsWith("cas://");
+}
+
 export async function createSignedUrlForStoragePath(
   effectiveStoragePath: string,
   options?: { download?: string | boolean }
 ): Promise<string | null> {
+  if (isCasPlaceholderStoragePath(effectiveStoragePath)) return null;
   const downloadOpt =
     options?.download === undefined
       ? undefined
@@ -278,7 +283,35 @@ async function signInlineAssetUrls(states: StateWithFile[]): Promise<StateWithFi
   return out;
 }
 
-async function attachCasStoragePaths(states: StateWithFile[]): Promise<StateWithFile[]> {
+async function loadCasStoragePathMap(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: { from: (table: string) => any },
+  ids: string[],
+): Promise<Map<string, string>> {
+  const byId = new Map<string, string>();
+  if (!ids.length) return byId;
+  const { data, error } = await supabase
+    .from("cas_objects")
+    .select("id, storage_path")
+    .in("id", ids);
+  if (error) {
+    const msg = String(error.message || "");
+    if (/cas_objects|relation .* does not exist|schema cache|PGRST/i.test(msg)) return byId;
+    throw new Error(`Failed to load CAS storage paths: ${msg}`);
+  }
+  for (const row of (data ?? []) as Record<string, unknown>[]) {
+    const id = String(row.id || "").trim();
+    const p = String(row.storage_path || "").trim();
+    if (id && p) byId.set(id, p);
+  }
+  return byId;
+}
+
+async function attachCasStoragePaths(
+  states: StateWithFile[],
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  preferredClient?: { from: (table: string) => any },
+): Promise<StateWithFile[]> {
   if (!states.length) return states;
   const ids = new Set<string>();
   for (const s of states) {
@@ -288,30 +321,28 @@ async function attachCasStoragePaths(states: StateWithFile[]): Promise<StateWith
     }
   }
   if (!ids.size) return states;
-  const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
-    .from("cas_objects")
-    .select("id, storage_path")
-    .in("id", [...ids]);
-  if (error) {
-    const msg = String(error.message || "");
-    if (/cas_objects|relation .* does not exist|schema cache|PGRST/i.test(msg)) return states;
-    throw new Error(`Failed to load CAS storage paths: ${msg}`);
-  }
-  const byId = new Map<string, string>();
-  for (const row of (data ?? []) as Record<string, unknown>[]) {
-    const id = String(row.id || "").trim();
-    const p = String(row.storage_path || "").trim();
-    if (id && p) byId.set(id, p);
+  const session = preferredClient ?? (await createSupabaseServerClient());
+  const byId = await loadCasStoragePathMap(session, [...ids]);
+  const missing = [...ids].filter((id) => !byId.has(id));
+  if (missing.length) {
+    const admin = createSupabaseServiceRoleClient();
+    if (admin && admin !== session) {
+      const srPaths = await loadCasStoragePathMap(admin, missing);
+      for (const [id, path] of srPaths) byId.set(id, path);
+    }
   }
   return states.map((s) => ({
     ...s,
     files: (s.files ?? []).map((f) => {
       const id = String(f.cas_object_id || "").trim();
       const resolved = id ? byId.get(id) || null : null;
+      const inlinePath = String(f.storage_path || "").trim();
+      const effectiveResolved =
+        resolved ||
+        (inlinePath && !isCasPlaceholderStoragePath(inlinePath) ? inlinePath : null);
       return {
         ...f,
-        resolved_storage_path: resolved || null,
+        resolved_storage_path: effectiveResolved,
       };
     }),
   }));
@@ -387,7 +418,7 @@ async function listStatesWithClient(
 
   const rows = (data ?? []) as unknown as Record<string, unknown>[];
   const states = rows.map(normalizeStateRow);
-  const withCas = await attachCasStoragePaths(states);
+  const withCas = await attachCasStoragePaths(states, supabase);
   const signed = await signInlineAssetUrls(withCas);
   return attachPreviewJobs(signed);
 }
@@ -443,9 +474,10 @@ async function fetchStateByIdWithClient(
     }
   }
   if (error || !data) return null;
-  const [withCas] = await attachCasStoragePaths([
-    normalizeStateRow(data as unknown as Record<string, unknown>),
-  ]);
+  const [withCas] = await attachCasStoragePaths(
+    [normalizeStateRow(data as unknown as Record<string, unknown>)],
+    supabase,
+  );
   const [state] = await signInlineAssetUrls([withCas]);
   if (!state) return null;
   const [withPreview] = await attachPreviewJobs([state]);
@@ -516,7 +548,7 @@ export async function getSignedDownloadUrlFromState(
     (state.files ?? [])[0];
   if (!file) return null;
   const effectiveStoragePath = String(file.resolved_storage_path || file.storage_path || "").trim();
-  if (!effectiveStoragePath) return null;
+  if (!effectiveStoragePath || isCasPlaceholderStoragePath(effectiveStoragePath)) return null;
   const byteSize =
     file.file_size_bytes != null && Number.isFinite(Number(file.file_size_bytes))
       ? Number(file.file_size_bytes)
