@@ -46,6 +46,59 @@ import type { PrivateProfile, ProfileMoment, PublicProfile, PublicPulseSummary }
 
 type Tab = "feed" | "forks" | "drafts" | "process" | "tagged" | "saved" | "pulse" | "pinned";
 
+const profileHeroIconBtn =
+  "ii1-profile__btn ii1-profile__btn--circle ii1-profile__btn--icon";
+
+function ProfileHeroPlusIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function ProfileHeroInsightsIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path d="M4 19V5M4 19h16" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      <path
+        d="M8 15V9M12 17V7M16 13v-2"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function ProfileHeroEditIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function ProfileHeroShareIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 function ProfileTabIcon({ id }: { id: Tab }) {
   const cn = "ii1-profile__tab--icon";
   switch (id) {
@@ -1462,7 +1515,7 @@ export function Ii1ProfileView({
               />
               <div className="ii1-profile__avatar-actions">
                 <button type="button" className="ii1-profile__avatar-hint" onClick={openAdjustAvatar}>
-                  {profile.avatarUrl ? "Change photo" : "Add photo"}
+                  {profile.avatarUrl ? "Adjust photo" : "Add photo"}
                 </button>
                 {profile.avatarUrl ? (
                   <button
@@ -1606,34 +1659,29 @@ export function Ii1ProfileView({
                   />
                 ) : null}
               </div>
-              <div className="ii1-profile__actions">
+              <div className="ii1-profile__actions ii1-profile__actions--icons">
                 {isOwner || demo ? (
                   <>
                     <Link
                       href={createHref}
-                      className="ii1-profile__btn ii1-profile__btn--square ii1-profile__btn--primary"
+                      className={`${profileHeroIconBtn} ii1-profile__btn--primary`}
                       aria-label="New post"
                       title="New post"
                     >
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-                        <path
-                          d="M12 5v14M5 12h14"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                        />
-                      </svg>
+                      <ProfileHeroPlusIcon />
                     </Link>
                     <Link
                       href="/explore/insights"
-                      className="ii1-profile__btn ii1-profile__btn--square ii1-profile__btn--primary"
+                      className={`${profileHeroIconBtn} ii1-profile__btn--icon-surface`}
+                      aria-label="Insights"
                       title="Insights"
                     >
-                      Insights
+                      <ProfileHeroInsightsIcon />
                     </Link>
                     <button
                       type="button"
-                      className="ii1-profile__btn ii1-profile__btn--square ii1-profile__btn--primary"
+                      className={`${profileHeroIconBtn} ii1-profile__btn--icon-surface`}
+                      aria-label="Edit profile"
                       title="Edit profile"
                       onClick={() => {
                         if (!isOwner && !demo) return;
@@ -1645,15 +1693,16 @@ export function Ii1ProfileView({
                         setEditing(true);
                       }}
                     >
-                      Edit profile
+                      <ProfileHeroEditIcon />
                     </button>
                     <button
                       type="button"
-                      className="ii1-profile__btn ii1-profile__btn--square ii1-profile__btn--primary"
+                      className={`${profileHeroIconBtn} ii1-profile__btn--icon-surface`}
+                      aria-label="Share profile"
                       title="Share profile"
                       onClick={() => void shareProfile()}
                     >
-                      Share profile
+                      <ProfileHeroShareIcon />
                     </button>
                   </>
                 ) : (

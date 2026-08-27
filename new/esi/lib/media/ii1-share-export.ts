@@ -1,0 +1,234 @@
+import {
+  II1_FOCAL_DEFAULT,
+  normalizeIi1Focal,
+  type Ii1MediaFocal,
+} from "@/lib/morpho/media-focal";
+import { normalizeIi1Aspect, type Ii1Aspect } from "@/lib/morpho/post-formats";
+import { unitFrac } from "@/lib/morpho/triptych-layout";
+
+export type Ii1ShareExportFrame = {
+  url: string;
+  focal?: Ii1MediaFocal | null;
+};
+
+const FRAME_MS = 900;
+const MAX_EDGE = 1440;
+
+/** Canvas size for the post's saved aspect (longest edge capped). */
+export function ii1ShareExportSize(aspect: Ii1Aspect | string | null | undefined): {
+  width: number;
+  height: number;
+} {
+  const id = normalizeIi1Aspect(aspect);
+  const { w, h } = unitFrac(id);
+  const scale = MAX_EDGE / Math.max(w, h);
+  return {
+    width: Math.max(1, Math.round(w * scale)),
+    height: Math.max(1, Math.round(h * scale)),
+  };
+}
+
+/** Pick the URL for a single-image share/download (current moment, not always [0]). */
+export function pickIi1ShareAssetUrl(input: {
+  mode: "post" | "playstrip" | "process" | string;
+  mediaUrl?: string | null;
+  slideUrls?: string[];
+  processUrls?: string[];
+  activeSlideIndex?: number;
+  activeProcessIndex?: number;
+}): string | null {
+  const slides = input.slideUrls ?? [];
+  const process = input.processUrls ?? [];
+  if (input.mode === "playstrip" && slides.length > 0) {
+    const i = clampIndex(input.activeSlideIndex, slides.length);
+    return slides[i] || slides[0] || null;
+  }
+  if (input.mode === "process" && process.length > 0) {
+    const i = clampIndex(input.activeProcessIndex, process.length);
+    return process[i] || process[0] || null;
+  }
+  const main = input.mediaUrl?.trim();
+  if (main) return main;
+  return slides[0] || process[0] || null;
+}
+
+function clampIndex(raw: number | undefined, len: number): number {
+  if (!Number.isFinite(raw) || len <= 0) return 0;
+  return Math.max(0, Math.min(len - 1, Math.floor(raw as number)));
+}
+
+function loadImage(url: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("Failed to load image"));
+    img.src = url;
+  });
+}
+
+/**
+ * Pure cover + object-position + centered zoom rect (matches CSS object-fit/cover
+ * then transform: scale(zoom) with transform-origin 50% 50%).
+ */
+export function ii1FocalCoverRect(
+  imgW: number,
+  imgH: number,
+  boxW: number,
+  boxH: number,
+  focal?: Ii1MediaFocal | null,
+): { dx: number; dy: number; dw: number; dh: number } {
+  const f = normalizeIi1Focal(focal ?? II1_FOCAL_DEFAULT);
+  const iw = Math.max(1, imgW);
+  const ih = Math.max(1, imgH);
+  const bw = Math.max(1, boxW);
+  const bh = Math.max(1, boxH);
+  const cover = Math.max(bw / iw, bh / ih);
+  const sw = iw * cover;
+  const sh = ih * cover;
+  const ox = (bw - sw) * (f.x / 100);
+  const oy = (bh - sh) * (f.y / 100);
+  const cx = bw / 2;
+  const cy = bh / 2;
+  const z = f.zoom;
+  return {
+    dx: cx + (ox - cx) * z,
+    dy: cy + (oy - cy) * z,
+    dw: sw * z,
+    dh: sh * z,
+  };
+}
+
+/**
+ * Draw object-fit:cover + object-position + zoom into a box (matches feed framing).
+ */
+export function drawIi1FocalCover(
+  ctx: CanvasRenderingContext2D,
+  img: CanvasImageSource & { width: number; height: number },
+  box: { width: number; height: number },
+  focal?: Ii1MediaFocal | null,
+): void {
+  const el = img as HTMLImageElement;
+  const iw = Math.max(1, Number(el.naturalWidth || img.width) || 1);
+  const ih = Math.max(1, Number(el.naturalHeight || img.height) || 1);
+  const rect = ii1FocalCoverRect(iw, ih, box.width, box.height, focal);
+  ctx.fillStyle = "#0a0a0b";
+  ctx.fillRect(0, 0, box.width, box.height);
+  ctx.drawImage(img, rect.dx, rect.dy, rect.dw, rect.dh);
+}
+
+/** One still at the post's saved crop/ratio. */
+export async function renderIi1CroppedShareFile(input: {
+  url: string;
+  aspect?: Ii1Aspect | string | null;
+  focal?: Ii1MediaFocal | null;
+  fileName?: string;
+}): Promise<File | null> {
+  try {
+    const img = await loadImage(input.url);
+    const size = ii1ShareExportSize(input.aspect);
+    const canvas = document.createElement("canvas");
+    canvas.width = size.width;
+    canvas.height = size.height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    drawIi1FocalCover(ctx, img, size, input.focal);
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob((b) => resolve(b), "image/jpeg", 0.92),
+    );
+    if (!blob) return null;
+    return new File([blob], input.fileName || "ii1-post.jpg", { type: "image/jpeg" });
+  } catch {
+    return null;
+  }
+}
+
+/** Play-video of process/playstrip frames at saved aspect + crop. */
+export async function exportIi1PlayVideoFile(input: {
+  frames: Ii1ShareExportFrame[];
+  aspect?: Ii1Aspect | string | null;
+  fileName?: string;
+  onProgress?: (label: string) => void;
+}): Promise<File | null> {
+  const frames = input.frames.filter((f) => f.url?.trim());
+  if (frames.length < 2) return null;
+  if (typeof MediaRecorder === "undefined") return null;
+
+  const size = ii1ShareExportSize(input.aspect);
+  const canvas = document.createElement("canvas");
+  canvas.width = size.width;
+  canvas.height = size.height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  input.onProgress?.("Loading frames…");
+  const images: { img: HTMLImageElement; focal?: Ii1MediaFocal | null }[] = [];
+  for (const frame of frames) {
+    const img = await loadImage(frame.url);
+    images.push({ img, focal: frame.focal });
+  }
+
+  const stream = canvas.captureStream(30);
+  const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+    ? "video/webm;codecs=vp9"
+    : MediaRecorder.isTypeSupported("video/webm")
+      ? "video/webm"
+      : "";
+  if (!mimeType) return null;
+
+  const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 4_000_000 });
+  const chunks: Blob[] = [];
+  recorder.ondataavailable = (e) => {
+    if (e.data.size > 0) chunks.push(e.data);
+  };
+
+  const done = new Promise<Blob>((resolve, reject) => {
+    recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType }));
+    recorder.onerror = () => reject(new Error("Recording failed"));
+  });
+
+  recorder.start();
+  for (let i = 0; i < images.length; i++) {
+    input.onProgress?.(`Rendering ${i + 1} / ${images.length}`);
+    drawIi1FocalCover(ctx, images[i].img, size, images[i].focal);
+    await new Promise((r) => setTimeout(r, FRAME_MS));
+  }
+  recorder.stop();
+  const blob = await done;
+  const name = input.fileName || "ii1-process.webm";
+  return new File([blob], name, { type: mimeType });
+}
+
+/** Trigger a browser download for a File/Blob. */
+export function triggerBrowserDownload(file: File | Blob, fileName?: string): void {
+  const url = URL.createObjectURL(file);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName || (file instanceof File ? file.name : "ii1-download");
+  a.rel = "noopener";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+/** Fallback when play-video is unavailable: each frame as a cropped JPEG. */
+export async function downloadIi1CroppedFrames(
+  frames: Ii1ShareExportFrame[],
+  aspect?: Ii1Aspect | string | null,
+): Promise<number> {
+  let saved = 0;
+  for (let i = 0; i < frames.length; i++) {
+    const file = await renderIi1CroppedShareFile({
+      url: frames[i].url,
+      aspect,
+      focal: frames[i].focal,
+      fileName: `ii1-process-${String(i + 1).padStart(2, "0")}.jpg`,
+    });
+    if (!file) continue;
+    triggerBrowserDownload(file);
+    saved += 1;
+    await new Promise((r) => setTimeout(r, 180));
+  }
+  return saved;
+}

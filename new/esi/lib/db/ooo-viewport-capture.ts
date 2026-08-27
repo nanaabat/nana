@@ -83,21 +83,50 @@ export async function attachOooViewportCapture(input: {
   return { storagePath, previewUrl };
 }
 
+/** Ordered storage paths to try when loading a forked or legacy viewport PNG. */
+export function viewportStoragePathCandidates(input: {
+  projectId: string;
+  clientEventId: string;
+  payloadStoragePath?: string | null;
+  forkParentProjectId?: string | null;
+}): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  const add = (path: string | null | undefined) => {
+    const trimmed = String(path || "").trim();
+    if (!trimmed || seen.has(trimmed)) return;
+    seen.add(trimmed);
+    out.push(trimmed);
+  };
+  add(oooViewportStoragePath(input.projectId, input.clientEventId));
+  add(input.payloadStoragePath);
+  if (input.forkParentProjectId) {
+    add(oooViewportStoragePath(input.forkParentProjectId, input.clientEventId));
+  }
+  return out;
+}
+
 /** Load a stored viewport PNG for same-origin preview (time machine spindle). */
 export async function loadOooViewportPng(input: {
   projectId: string;
   clientEventId: string;
+  /** Event payload path (often still on parent project after fork). */
+  payloadStoragePath?: string | null;
+  /** Parent project when child is a fork (canonical child PNG may be absent). */
+  forkParentProjectId?: string | null;
 }): Promise<{ bytes: Uint8Array; storagePath: string } | null> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return null;
 
-  const storagePath = oooViewportStoragePath(input.projectId, input.clientEventId);
-  const { data, error } = await admin.storage.from(STORAGE_BUCKET).download(storagePath);
-  if (error || !data) return null;
-
-  const bytes = new Uint8Array(await data.arrayBuffer());
-  if (bytes.length === 0) return null;
-  return { bytes, storagePath };
+  const candidates = viewportStoragePathCandidates(input);
+  for (const storagePath of candidates) {
+    const { data, error } = await admin.storage.from(STORAGE_BUCKET).download(storagePath);
+    if (error || !data) continue;
+    const bytes = new Uint8Array(await data.arrayBuffer());
+    if (bytes.length === 0) continue;
+    return { bytes, storagePath };
+  }
+  return null;
 }
 
 export async function previewUrlForViewportPayload(
