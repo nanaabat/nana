@@ -13,6 +13,8 @@ export type Ii1ShareExportFrame = {
 
 const FRAME_MS = 900;
 const MAX_EDGE = 1440;
+/** Cap frames so heavy process shares do not OOM the tab. */
+export const II1_SHARE_EXPORT_MAX_FRAMES = 24;
 
 /** Canvas size for the post's saved aspect (longest edge capped). */
 export function ii1ShareExportSize(aspect: Ii1Aspect | string | null | undefined): {
@@ -150,53 +152,67 @@ export async function exportIi1PlayVideoFile(input: {
   fileName?: string;
   onProgress?: (label: string) => void;
 }): Promise<File | null> {
-  const frames = input.frames.filter((f) => f.url?.trim());
-  if (frames.length < 2) return null;
-  if (typeof MediaRecorder === "undefined") return null;
+  try {
+    const frames = input.frames
+      .filter((f) => f.url?.trim())
+      .slice(0, II1_SHARE_EXPORT_MAX_FRAMES);
+    if (frames.length < 2) return null;
+    if (typeof MediaRecorder === "undefined") return null;
 
-  const size = ii1ShareExportSize(input.aspect);
-  const canvas = document.createElement("canvas");
-  canvas.width = size.width;
-  canvas.height = size.height;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return null;
+    const size = ii1ShareExportSize(input.aspect);
+    const canvas = document.createElement("canvas");
+    canvas.width = size.width;
+    canvas.height = size.height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
 
-  input.onProgress?.("Loading frames…");
-  const images: { img: HTMLImageElement; focal?: Ii1MediaFocal | null }[] = [];
-  for (const frame of frames) {
-    const img = await loadImage(frame.url);
-    images.push({ img, focal: frame.focal });
+    input.onProgress?.("Loading frames…");
+    const images: { img: HTMLImageElement; focal?: Ii1MediaFocal | null }[] = [];
+    for (const frame of frames) {
+      try {
+        const img = await loadImage(frame.url);
+        images.push({ img, focal: frame.focal });
+      } catch {
+        /* skip unloadable frame */
+      }
+    }
+    if (images.length < 2) return null;
+
+    const stream = canvas.captureStream(30);
+    const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+      ? "video/webm;codecs=vp9"
+      : MediaRecorder.isTypeSupported("video/webm")
+        ? "video/webm"
+        : "";
+    if (!mimeType) return null;
+
+    const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 4_000_000 });
+    const chunks: Blob[] = [];
+    recorder.ondataavailable = (e) => {
+      if (e.data.size > 0) chunks.push(e.data);
+    };
+
+    const done = new Promise<Blob>((resolve, reject) => {
+      recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType }));
+      recorder.onerror = () => reject(new Error("Recording failed"));
+    });
+
+    recorder.start();
+    for (let i = 0; i < images.length; i++) {
+      input.onProgress?.(`Rendering ${i + 1} / ${images.length}`);
+      drawIi1FocalCover(ctx, images[i].img, size, images[i].focal);
+      await new Promise((r) => setTimeout(r, FRAME_MS));
+    }
+    recorder.stop();
+    const blob = await done;
+    for (const track of stream.getTracks()) track.stop();
+    canvas.width = 0;
+    canvas.height = 0;
+    const name = input.fileName || "ii1-process.webm";
+    return new File([blob], name, { type: mimeType });
+  } catch {
+    return null;
   }
-
-  const stream = canvas.captureStream(30);
-  const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
-    ? "video/webm;codecs=vp9"
-    : MediaRecorder.isTypeSupported("video/webm")
-      ? "video/webm"
-      : "";
-  if (!mimeType) return null;
-
-  const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 4_000_000 });
-  const chunks: Blob[] = [];
-  recorder.ondataavailable = (e) => {
-    if (e.data.size > 0) chunks.push(e.data);
-  };
-
-  const done = new Promise<Blob>((resolve, reject) => {
-    recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType }));
-    recorder.onerror = () => reject(new Error("Recording failed"));
-  });
-
-  recorder.start();
-  for (let i = 0; i < images.length; i++) {
-    input.onProgress?.(`Rendering ${i + 1} / ${images.length}`);
-    drawIi1FocalCover(ctx, images[i].img, size, images[i].focal);
-    await new Promise((r) => setTimeout(r, FRAME_MS));
-  }
-  recorder.stop();
-  const blob = await done;
-  const name = input.fileName || "ii1-process.webm";
-  return new File([blob], name, { type: mimeType });
 }
 
 /** Trigger a browser download for a File/Blob. */
@@ -218,16 +234,21 @@ export async function downloadIi1CroppedFrames(
   aspect?: Ii1Aspect | string | null,
 ): Promise<number> {
   let saved = 0;
-  for (let i = 0; i < frames.length; i++) {
-    const file = await renderIi1CroppedShareFile({
-      url: frames[i].url,
-      aspect,
-      focal: frames[i].focal,
-      fileName: `ii1-process-${String(i + 1).padStart(2, "0")}.jpg`,
-    });
-    if (!file) continue;
-    triggerBrowserDownload(file);
-    saved += 1;
+  const capped = frames.slice(0, II1_SHARE_EXPORT_MAX_FRAMES);
+  for (let i = 0; i < capped.length; i++) {
+    try {
+      const file = await renderIi1CroppedShareFile({
+        url: capped[i].url,
+        aspect,
+        focal: capped[i].focal,
+        fileName: `ii1-process-${String(i + 1).padStart(2, "0")}.jpg`,
+      });
+      if (!file) continue;
+      triggerBrowserDownload(file);
+      saved += 1;
+    } catch {
+      /* skip frame; do not crash the tree */
+    }
     await new Promise((r) => setTimeout(r, 180));
   }
   return saved;
