@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Ii1FeedItemBoundary } from "@/components/feed/Ii1FeedItemBoundary";
 import { Ii1PostCard } from "@/components/feed/Ii1PostCard";
 import { Ii1PostSheet } from "@/components/feed/Ii1PostSheet";
 import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
@@ -355,33 +356,41 @@ export function PortfolioFeed({
     };
   });
 
-  const posts = momentsToIi1Posts(withAuthor, {
-    prependDemo: prependDemo,
-    includeDemoWhenEmpty:
-      process.env.NODE_ENV === "development" &&
-      feedContext === "explore" &&
-      feedScope === "all",
-  }).map((post) => {
-    const source = withAuthor.find((m) => m.id === post.id);
-    const relation = (source?.viewerRelation ?? post.viewerRelation ?? "none") as ViewerAuthorRelation;
-    const authorHandle = post.author?.handle?.toLowerCase() ?? "";
-    const isOwner =
-      Boolean(viewerHandle) &&
-      Boolean(authorHandle) &&
-      viewerHandle!.toLowerCase() === authorHandle;
-    const shaped = applyRelationLensToPost(
-      {
-        ...post,
-        viewerRelation: relation,
-        viewerFollowing: source?.viewerFollowing ?? post.viewerFollowing,
-        feedLens: source?.feedLens ?? post.feedLens ?? null,
-        canAddProcess: source?.canAddProcess ?? post.canAddProcess,
-      },
-      relation,
-      { isOwner },
-    );
-    return shaped;
-  });
+  let posts: ReturnType<typeof momentsToIi1Posts> = [];
+  try {
+    posts = momentsToIi1Posts(withAuthor, {
+      prependDemo: prependDemo,
+      includeDemoWhenEmpty:
+        process.env.NODE_ENV === "development" &&
+        feedContext === "explore" &&
+        feedScope === "all",
+    }).map((post) => {
+      try {
+        const source = withAuthor.find((m) => m.id === post.id);
+        const relation = (source?.viewerRelation ?? post.viewerRelation ?? "none") as ViewerAuthorRelation;
+        const authorHandle = post.author?.handle?.toLowerCase() ?? "";
+        const isOwner =
+          Boolean(viewerHandle) &&
+          Boolean(authorHandle) &&
+          viewerHandle!.toLowerCase() === authorHandle;
+        return applyRelationLensToPost(
+          {
+            ...post,
+            viewerRelation: relation,
+            viewerFollowing: source?.viewerFollowing ?? post.viewerFollowing,
+            feedLens: source?.feedLens ?? post.feedLens ?? null,
+            canAddProcess: source?.canAddProcess ?? post.canAddProcess,
+          },
+          relation,
+          { isOwner },
+        );
+      } catch {
+        return post;
+      }
+    });
+  } catch {
+    posts = [];
+  }
 
   async function toggleEngagement(kind: "like" | "save", targetId: string, on: boolean) {
     const realId = targetId.startsWith("repost:") ? targetId.split(":").slice(2).join(":") : targetId;
@@ -516,26 +525,28 @@ export function PortfolioFeed({
             ? post.id.split(":").slice(2).join(":")
             : post.id;
           return (
-            <div key={post.id} id={`ii1-post-${post.id}`}>
-              <Ii1PostCard
-                post={post}
-                feedContext={feedContext}
-                profileHandle={profileHandle}
-                viewerHandle={viewerHandle}
-                viewerSignedIn={viewerSignedIn}
-                onDelete={onDelete}
-                liked={likedIds.has(realId)}
-                saved={savedIds.has(realId)}
-                reposted={repostedIds.has(realId)}
-                onLike={(on) => void toggleEngagement("like", realId, on)}
-                onSave={(on) => void toggleEngagement("save", realId, on)}
-                onRepost={(on) => void toggleRepost(realId, on)}
-                onProcessContinued={({ momentId, processStamps }) => {
-                  bumpProcessContinued(momentId, processStamps);
-                }}
-                onOpenImmersive={() => setExpandedPostId(post.id)}
-              />
-            </div>
+            <Ii1FeedItemBoundary key={post.id} itemId={post.id}>
+              <div id={`ii1-post-${post.id}`}>
+                <Ii1PostCard
+                  post={post}
+                  feedContext={feedContext}
+                  profileHandle={profileHandle}
+                  viewerHandle={viewerHandle}
+                  viewerSignedIn={viewerSignedIn}
+                  onDelete={onDelete}
+                  liked={likedIds.has(realId)}
+                  saved={savedIds.has(realId)}
+                  reposted={repostedIds.has(realId)}
+                  onLike={(on) => void toggleEngagement("like", realId, on)}
+                  onSave={(on) => void toggleEngagement("save", realId, on)}
+                  onRepost={(on) => void toggleRepost(realId, on)}
+                  onProcessContinued={({ momentId, processStamps }) => {
+                    bumpProcessContinued(momentId, processStamps);
+                  }}
+                  onOpenImmersive={() => setExpandedPostId(post.id)}
+                />
+              </div>
+            </Ii1FeedItemBoundary>
           );
         })}
       </div>

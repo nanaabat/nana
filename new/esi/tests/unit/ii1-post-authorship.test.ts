@@ -6,6 +6,7 @@ import {
   isIi1RepostCard,
   resolveIi1AuthorStack,
   resolveIi1Collaborators,
+  resolveIi1ForkParentPerson,
   resolveIi1HeaderAuthor,
 } from "@/lib/ii1/post-authorship";
 
@@ -57,6 +58,7 @@ describe("ii1 post authorship", () => {
 
   it("distinguishes fork / repost / repost card signals", () => {
     expect(isIi1ForkAttribution({ forkParentHandle: "ori" })).toBe(true);
+    expect(isIi1ForkAttribution({ forkParentMomentId: "m-parent" })).toBe(true);
     expect(isIi1RepostAttribution({ repostOf: { targetId: "m1" } })).toBe(true);
     expect(
       isIi1RepostCard({
@@ -65,6 +67,20 @@ describe("ii1 post authorship", () => {
       }),
     ).toBe(true);
     expect(isIi1ForkAttribution({})).toBe(false);
+  });
+
+  it("maps fork parent person for the header circle", () => {
+    const parent = resolveIi1ForkParentPerson({
+      forkParentHandle: "turkson",
+      forkParentDisplayName: "Turkson",
+      forkParentAvatarUrl: "https://cdn.example/t.png",
+    });
+    expect(parent).toEqual({
+      handle: "turkson",
+      displayName: "Turkson",
+      avatarUrl: "https://cdn.example/t.png",
+    });
+    expect(resolveIi1ForkParentPerson({ forkParentMomentId: "x" })).toBeNull();
   });
 
   it("keeps original author in header on repost cards", () => {

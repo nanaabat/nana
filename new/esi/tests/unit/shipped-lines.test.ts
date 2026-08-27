@@ -1,0 +1,100 @@
+import { describe, expect, it } from "vitest";
+import {
+  assertLineBody,
+  computeLineExpiresAt,
+  formatShippedLineMeta,
+  II1_LINE_24H_MS,
+  II1_LINE_MAX_CHARS,
+  isLineActive,
+  lineRemainingMs,
+  parseIi1LineSurface,
+} from "@/lib/ii1/shipped-lines";
+
+describe("shipped Lines expiry helpers", () => {
+  const created = new Date("2026-08-27T12:00:00.000Z");
+
+  it("sets expires_at for 24h and null for until_archived", () => {
+    expect(computeLineExpiresAt("24h", created)).toBe(
+      new Date(created.getTime() + II1_LINE_24H_MS).toISOString(),
+    );
+    expect(computeLineExpiresAt("until_archived", created)).toBeNull();
+  });
+
+  it("treats 24h Lines as inactive after expires_at", () => {
+    const expiresAt = computeLineExpiresAt("24h", created)!;
+    const active = {
+      expiryMode: "24h" as const,
+      expiresAt,
+      archivedAt: null,
+    };
+    expect(isLineActive(active, new Date(created.getTime() + 1000))).toBe(true);
+    expect(isLineActive(active, new Date(new Date(expiresAt).getTime() + 1))).toBe(false);
+  });
+
+  it("keeps until_archived Lines active until archived", () => {
+    const open = {
+      expiryMode: "until_archived" as const,
+      expiresAt: null,
+      archivedAt: null,
+    };
+    const archived = { ...open, archivedAt: "2026-08-28T00:00:00.000Z" };
+    expect(isLineActive(open, created)).toBe(true);
+    expect(isLineActive(archived, created)).toBe(false);
+  });
+
+  it("reports remaining ms for active 24h Lines only", () => {
+    const expiresAt = computeLineExpiresAt("24h", created)!;
+    const line = {
+      expiryMode: "24h" as const,
+      expiresAt,
+      archivedAt: null,
+    };
+    const mid = new Date(created.getTime() + II1_LINE_24H_MS / 2);
+    expect(lineRemainingMs(line, mid)).toBe(II1_LINE_24H_MS / 2);
+    expect(
+      lineRemainingMs(
+        { expiryMode: "until_archived", expiresAt: null, archivedAt: null },
+        mid,
+      ),
+    ).toBeNull();
+  });
+
+  it("enforces body length", () => {
+    expect(assertLineBody("  hello  ")).toBe("hello");
+    expect(() => assertLineBody("   ")).toThrow(/empty/i);
+    expect(() => assertLineBody("x".repeat(II1_LINE_MAX_CHARS + 1))).toThrow(/too long/i);
+  });
+
+  it("formats shipped Line meta labels", () => {
+    const expiresAt = computeLineExpiresAt("24h", created)!;
+    expect(
+      formatShippedLineMeta(
+        { expiryMode: "24h", expiresAt, archivedAt: null, active: true },
+        new Date(created.getTime() + 1000),
+      ),
+    ).toMatch(/Expires in ~/);
+    expect(
+      formatShippedLineMeta({
+        expiryMode: "until_archived",
+        expiresAt: null,
+        archivedAt: null,
+        active: true,
+      }),
+    ).toBe("Until archived");
+    expect(
+      formatShippedLineMeta({
+        expiryMode: "24h",
+        expiresAt,
+        archivedAt: "2026-08-28T00:00:00.000Z",
+      }),
+    ).toBe("Archived");
+  });
+
+  it("parses Line surface query values", () => {
+    expect(parseIi1LineSurface("lines")).toBe("lines");
+    expect(parseIi1LineSurface("inbox")).toBe("inbox");
+    expect(parseIi1LineSurface("chats")).toBe("inbox");
+    expect(parseIi1LineSurface("messages")).toBe("inbox");
+    expect(parseIi1LineSurface(null)).toBe("lines");
+  });
+});

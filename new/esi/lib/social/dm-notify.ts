@@ -89,17 +89,17 @@ export async function notifyPlatformDmRecipient(input: {
       (senderProfile?.handle ? `@${senderProfile.handle}` : "Someone on ESI");
     const handle = senderProfile?.handle?.trim();
     const openPath = handle
-      ? `/explore/profile?messages=1&with=${encodeURIComponent(handle)}`
-      : "/explore/profile?messages=1";
+      ? `/explore/profile?line=1&with=${encodeURIComponent(handle)}`
+      : "/explore/line?surface=inbox";
 
     await sendChatEmailNotify({
       to: peerEmail,
-      subject: `You have a new message on ESI`,
+      subject: `You have a new Line on ESI`,
       sender_name: senderName,
-      context_label: "sent you a message on II.I",
-      body: "Open Messages to read it. Message content stays private.",
+      context_label: "sent you a Line on II.I",
+      body: "Open Line to read it. Line content stays private.",
       open_url: chatOpenUrl(openPath),
-      open_label: "Open messages",
+      open_label: "Open Line",
     });
   } catch (err) {
     console.error(

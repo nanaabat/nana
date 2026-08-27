@@ -1,16 +1,76 @@
 /**
- * Repair user_subscriptions when Supabase was restored or migrated without billing rows.
+ * Repair user_subscriptions when AWS RDS was restored or migrated without billing rows.
  * Stripe remains source of truth for paid Pro Beta / Individual seats.
+ * (App uses supabase-js against self-hosted GoTrue/PostgREST on AWS; not Supabase Cloud.)
  */
 import type Stripe from "stripe";
 import { redeemInviteCode } from "@/lib/db/invite-codes";
+import { isSubscriptionRowActive } from "@/lib/billing/require-subscription";
 import {
   fetchUserSubscription,
   findUserIdByStripeCustomerId,
   upsertUserSubscription,
 } from "@/lib/db/subscriptions";
 import { findAuthUserIdByEmail } from "@/lib/db/vault-collaborator-invites";
-import type { SubscriptionStatus } from "@/types/billing";
+import type { SubscriptionStatus, UserSubscriptionRow } from "@/types/billing";
+
+export type ReconcileResult = {
+  synced: boolean;
+  active: boolean;
+  status: SubscriptionStatus | null;
+  product: string | null;
+  subscription_id: string | null;
+  reason?: string;
+};
+
+/** Avoid Stripe round-trips on every layout render for free / already-healed users. */
+const healAttemptedAt = new Map<string, number>();
+const HEAL_COOLDOWN_MS = 5 * 60 * 1000;
+
+/**
+ * True when local mirror is missing or stale vs Stripe (typical after AWS RDS wipe / restore).
+ * Complimentary (no Stripe ids) seats are never healed from Stripe.
+ */
+export function subscriptionNeedsStripeRepair(
+  row: Pick<
+    UserSubscriptionRow,
+    "status" | "stripe_customer_id" | "stripe_subscription_id" | "current_period_end"
+  > | null | undefined
+): boolean {
+  if (!row) return true;
+  if (isSubscriptionRowActive(row)) return false;
+  return Boolean(row.stripe_customer_id || row.stripe_subscription_id);
+}
+
+/**
+ * Best-effort Stripe → user_subscriptions heal used by plan resolve and billing status.
+ * Throttled per user so unpaid accounts without a row do not hammer Stripe every request.
+ */
+export async function maybeReconcileUserSubscriptionFromStripe(params: {
+  userId: string;
+  email?: string | null;
+  /** Skip cooldown (admin / explicit billing status). */
+  force?: boolean;
+}): Promise<ReconcileResult | null> {
+  const existing = await fetchUserSubscription(params.userId);
+  if (!subscriptionNeedsStripeRepair(existing)) return null;
+
+  if (!params.force) {
+    const last = healAttemptedAt.get(params.userId) ?? 0;
+    if (Date.now() - last < HEAL_COOLDOWN_MS) return null;
+  }
+  healAttemptedAt.set(params.userId, Date.now());
+
+  try {
+    return await reconcileUserSubscriptionFromStripe({
+      userId: params.userId,
+      email: params.email,
+    });
+  } catch (err) {
+    console.warn("[billing] reconcile heal failed", err);
+    return null;
+  }
+}
 
 async function stripeClient() {
   const { getStripe } = await import("@/lib/billing/stripe");
@@ -21,15 +81,6 @@ async function stripeConfigured(): Promise<boolean> {
   const { isStripeConfigured } = await import("@/lib/billing/stripe");
   return isStripeConfigured();
 }
-
-export type ReconcileResult = {
-  synced: boolean;
-  active: boolean;
-  status: SubscriptionStatus | null;
-  product: string | null;
-  subscription_id: string | null;
-  reason?: string;
-};
 
 const ACTIVEISH: Stripe.Subscription.Status[] = ["active", "trialing", "past_due"];
 

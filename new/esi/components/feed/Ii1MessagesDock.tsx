@@ -14,11 +14,11 @@ type DockThread = {
   lastBody?: string;
 };
 
-/** Desktop / laptop only. Phone uses the Messages tab. */
+/** Desktop / laptop only. Phone uses the Line tab. */
 const DESKTOP_MQ = "(min-width: 821px)";
 
 /**
- * Instagram / Line style floating Messages popup (bottom-right).
+ * Instagram / Line style floating Line popup (bottom-right).
  * Collapsed pill + expand panel with recent threads.
  */
 export function Ii1MessagesDock() {
@@ -30,8 +30,10 @@ export function Ii1MessagesDock() {
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   const hidePath =
+    pathname.startsWith("/explore/line") ||
     pathname.startsWith("/explore/messages") ||
     pathname.startsWith("/portfolio/messages") ||
+    pathname.startsWith("/portfolio/line") ||
     pathname.startsWith("/explore/phone") ||
     pathname.startsWith("/login");
 
@@ -105,15 +107,15 @@ export function Ii1MessagesDock() {
 
   const href =
     signedIn === false
-      ? `/login?next=${encodeURIComponent("/explore/messages")}`
-      : "/explore/messages";
+      ? `/login?next=${encodeURIComponent("/explore/line?surface=inbox")}`
+      : "/explore/line?surface=inbox";
 
   return (
     <div className={`ii1-msg-dock${open ? " is-open" : ""}`} ref={rootRef}>
       {open ? (
-        <div className="ii1-msg-dock__panel" role="dialog" aria-label="Messages">
+        <div className="ii1-msg-dock__panel" role="dialog" aria-label="Line">
           <header className="ii1-msg-dock__head">
-            <strong>Messages</strong>
+            <strong>Line</strong>
             <Link href={href} className="ii1-msg-dock__open-all" onClick={(e) => onHardNavClick(href, e)}>
               Open inbox
             </Link>
@@ -126,15 +128,15 @@ export function Ii1MessagesDock() {
               to see threads.
             </p>
           ) : threads.length === 0 ? (
-            <p className="ii1-msg-dock__empty">No threads yet. Message someone from their profile.</p>
+            <p className="ii1-msg-dock__empty">No threads yet. Line someone from their profile.</p>
           ) : (
             <ul className="ii1-msg-dock__list">
               {threads.map((t) => (
                 <li key={t.id}>
                   <Link
-                    href="/explore/messages"
+                    href="/explore/line?surface=inbox"
                     className="ii1-msg-dock__row"
-                    onClick={(e) => onHardNavClick("/explore/messages", e)}
+                    onClick={(e) => onHardNavClick("/explore/line?surface=inbox", e)}
                   >
                     <span className="ii1-msg-dock__avatar" aria-hidden>
                       {sanitizeAvatarUrl(t.peerAvatarUrl) ? (
@@ -160,7 +162,7 @@ export function Ii1MessagesDock() {
         type="button"
         className="ii1-msg-dock__pill"
         aria-expanded={open}
-        aria-label="Messages"
+        aria-label="Line"
         onClick={() => setOpen((v) => !v)}
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
@@ -171,7 +173,7 @@ export function Ii1MessagesDock() {
             strokeLinejoin="round"
           />
         </svg>
-        <span>Messages</span>
+        <span>Line</span>
         {avatars.length > 0 ? (
           <span className="ii1-msg-dock__faces" aria-hidden>
             {avatars.map((a) => (

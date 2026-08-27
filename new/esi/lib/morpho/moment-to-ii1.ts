@@ -15,7 +15,7 @@ import {
 } from "@/lib/morpho/post-formats";
 import { II1_PORTFOLIO_PAGES } from "@/lib/morpho/ii1-profiles";
 import { momentHasVisualContent } from "@/lib/morpho/moment-has-visual";
-import { parseIi1ForkParentHandle, isIi1ForkDraftMoment } from "@/lib/ii1/fork-copy";
+import { parseIi1ForkParentHandle, isIi1ForkDraftMoment, ii1VisiblePostCaption } from "@/lib/ii1/fork-copy";
 import type { ProcessStampRecord } from "@/types/profile";
 
 const FASHION = {
@@ -97,55 +97,63 @@ export function processStampsToIi1(
   fallback: { url: string; mediaKind: Ii1MediaKind; label: string; kind?: string },
 ): Ii1ProcessStamp[] {
   if (stamps && stamps.length > 0) {
-    return clampProcessStamps(
-      stamps.map((s, i) => {
-        const ownFaceUrl = resolveMomentMediaRef(s.faceMediaUrl);
-        const faceId = `${s.id}-face`;
-        // Place options by sort_order so sparse Y cells keep their type index.
-        // Do not fill T1 holes from face; an X step on T2 must stay empty on T1.
-        const options: Ii1MediaStep[] = [];
-        if (s.options.length > 0) {
-          for (const o of s.options) {
-            const idx = Math.max(
-              0,
-              Math.min(II1_PROCESS_MAX_TYPES - 1, Number(o.sortOrder) || 0),
-            );
-            const parsed = o.focal ? parseIi1StoredFocal(o.focal) : undefined;
-            options[idx] = media(
-              idx === 0 ? faceId : o.id,
-              resolveMomentMediaRef(o.mediaUrl) ?? o.mediaUrl,
-              toIi1MediaKind(o.mediaKind),
-              o.label || s.label,
-              parsed?.single,
-              parsed?.matrix,
-            );
+    try {
+      return clampProcessStamps(
+        stamps.map((s, i) => {
+          const ownFaceUrl = resolveMomentMediaRef(s.faceMediaUrl);
+          const faceId = `${s.id}-face`;
+          // Place options by sort_order so sparse Y cells keep their type index.
+          // Do not fill T1 holes from face; an X step on T2 must stay empty on T1.
+          const options: Ii1MediaStep[] = [];
+          const rawOptions = Array.isArray(s.options) ? s.options : [];
+          if (rawOptions.length > 0) {
+            for (const o of rawOptions) {
+              if (!o) continue;
+              const idx = Math.max(
+                0,
+                Math.min(II1_PROCESS_MAX_TYPES - 1, Number(o.sortOrder) || 0),
+              );
+              const parsed = o.focal ? parseIi1StoredFocal(o.focal) : undefined;
+              const url = resolveMomentMediaRef(o.mediaUrl) ?? o.mediaUrl ?? "";
+              if (!url && idx !== 0) continue;
+              options[idx] = media(
+                idx === 0 ? faceId : o.id,
+                url,
+                toIi1MediaKind(o.mediaKind),
+                o.label || s.label,
+                parsed?.single,
+                parsed?.matrix,
+              );
+            }
           }
-        }
-        // Face = own faceMediaUrl, else T1 option. Never borrow post cover into sparse stamps
-        // (that filled Look 3 empty cells via filmstrip face fallback).
-        const faceUrl =
-          ownFaceUrl ||
-          options[0]?.url ||
-          (s.options.length === 0
-            ? resolveMomentMediaRef(fallback.url) || fallback.url
-            : "");
-        const faceKind = toIi1MediaKind(
-          s.faceMediaKind ?? (options[0]?.mediaKind || fallback.mediaKind),
-        );
-        const face = media(faceId, faceUrl, faceKind, s.label);
-        if (s.options.length === 0 && faceUrl) {
-          options[0] = face;
-        }
-        if (options[0]?.focal) face.focal = options[0].focal;
-        if (options[0]?.focalMatrix) face.focalMatrix = options[0].focalMatrix;
-        return {
-          id: s.id || `${momentId}-t${i}`,
-          label: s.label,
-          face,
-          options,
-        };
-      }),
-    );
+          // Face = own faceMediaUrl, else T1 option. Never borrow post cover into sparse stamps
+          // (that filled Look 3 empty cells via filmstrip face fallback).
+          const faceUrl =
+            ownFaceUrl ||
+            options[0]?.url ||
+            (rawOptions.length === 0
+              ? resolveMomentMediaRef(fallback.url) || fallback.url
+              : "");
+          const faceKind = toIi1MediaKind(
+            s.faceMediaKind ?? (options[0]?.mediaKind || fallback.mediaKind),
+          );
+          const face = media(faceId, faceUrl, faceKind, s.label);
+          if (rawOptions.length === 0 && faceUrl) {
+            options[0] = face;
+          }
+          if (options[0]?.focal) face.focal = options[0].focal;
+          if (options[0]?.focalMatrix) face.focalMatrix = options[0].focalMatrix;
+          return {
+            id: s.id || `${momentId}-t${i}`,
+            label: s.label,
+            face,
+            options,
+          };
+        }),
+      );
+    } catch {
+      /* malformed stamp rows must not crash Home */
+    }
   }
 
   if (!fallback.url) return [];
@@ -159,115 +167,128 @@ export function processStampsToIi1(
 
 /** Map a portfolio / explore moment into an II.I post card model. */
 export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
-  // Black caption-only / vault-placeholder tiles are not posts.
-  if (
-    !momentHasVisualContent({
-      mediaUrl: moment.mediaUrl,
-      mediaSlides: moment.mediaSlides,
-      processStamps: moment.processStamps,
-    })
-  ) {
-    return null;
-  }
+  try {
+    // Black caption-only / vault-placeholder tiles are not posts.
+    if (
+      !momentHasVisualContent({
+        mediaUrl: moment.mediaUrl,
+        mediaSlides: moment.mediaSlides,
+        processStamps: moment.processStamps,
+      })
+    ) {
+      return null;
+    }
 
-  const mediaKind = inferMediaKind(moment);
-  const aspect = inferAspect(moment);
-  const mainUrl = resolveMomentMediaRef(moment.mediaUrl) ?? "";
-  const mainLabel = moment.projectTitle ?? "COMPLETE";
-  const main = media(`${moment.id}-main`, mainUrl, mediaKind, mainLabel);
-  const slides =
-    moment.mediaSlides && moment.mediaSlides.length > 0
-      ? moment.mediaSlides.map((s, i) =>
-          media(
-            `${moment.id}-slide-${i}`,
-            resolveMomentMediaRef(s.url) ?? s.url,
-            s.mediaKind === "video" ? "video" : "image",
-            mainLabel,
-          ),
-        )
-      : mainUrl
-        ? [main]
-        : [];
+    const mediaKind = inferMediaKind(moment);
+    const aspect = inferAspect(moment);
+    const mainUrl = resolveMomentMediaRef(moment.mediaUrl) ?? "";
+    const mainLabel = moment.projectTitle ?? "COMPLETE";
+    const main = media(`${moment.id}-main`, mainUrl, mediaKind, mainLabel);
+    const slides =
+      moment.mediaSlides && moment.mediaSlides.length > 0
+        ? moment.mediaSlides.map((s, i) =>
+            media(
+              `${moment.id}-slide-${i}`,
+              resolveMomentMediaRef(s.url) ?? s.url ?? "",
+              s.mediaKind === "video" ? "video" : "image",
+              mainLabel,
+            ),
+          )
+        : mainUrl
+          ? [main]
+          : [];
 
-  const process = processStampsToIi1(moment.id, moment.processStamps, {
-    url: mainUrl,
-    mediaKind,
-    label: mainLabel,
-    kind: moment.kind,
-  });
+    const process = processStampsToIi1(moment.id, moment.processStamps, {
+      url: mainUrl,
+      mediaKind,
+      label: mainLabel,
+      kind: moment.kind,
+    });
 
-  const author = resolveAvatarPerson(moment.author);
-  const collaborators = moment.collaborators?.map((c) => resolveAvatarPerson(c)!).filter(Boolean);
-  const repostedBy = resolveAvatarPerson(moment.repostedBy);
-  const likedBy = resolveAvatarPerson(moment.likedBy);
+    const author = resolveAvatarPerson(moment.author);
+    const collaborators = moment.collaborators
+      ?.map((c) => resolveAvatarPerson(c))
+      .filter((c): c is NonNullable<typeof c> => Boolean(c));
+    const repostedBy = resolveAvatarPerson(moment.repostedBy);
+    const likedBy = resolveAvatarPerson(moment.likedBy);
+    const forkParentHandle =
+      moment.forkParentAuthor?.handle?.trim().replace(/^@+/, "") ||
+      parseIi1ForkParentHandle(moment.caption) ||
+      undefined;
+    const bodyCaption = ii1VisiblePostCaption(moment.caption);
 
-  const base = {
-    id: moment.id,
-    aspect,
-    slides: slides.length > 0 ? slides : undefined,
-    process,
-    caption: moment.caption,
-    createdAt: moment.createdAt,
-    author,
-    href: moment.projectId ? `/projects/${moment.projectId}#chronicle` : undefined,
-    projectId: moment.projectId,
-    projectTitle: moment.projectTitle,
-    /** + create has no vault; chronicle/vault posts hug. CAD-bound create also has projectId and hugs until an explicit flag exists. */
-    frameLocked: !moment.projectId,
-    viewerRelation: moment.viewerRelation,
-    viewerFollowing: moment.viewerFollowing,
-    feedLens: moment.feedLens,
-    processContinued: moment.processContinued,
-    pinnedAt: moment.pinnedAt ?? null,
-    canAddProcess: moment.canAddProcess,
-    collabMode: moment.collabMode,
-    feedLayout: moment.feedLayout,
-    collage: normalizeIi1Collage(moment.collage),
-    laneAssignments: moment.laneAssignments,
-    collaborators,
-    viewerForkProjectId: moment.viewerForkProjectId,
-    viewerZipStatus: moment.viewerZipStatus,
-    forkParentMomentId: moment.forkParentMomentId ?? undefined,
-    forkParentHandle: parseIi1ForkParentHandle(moment.caption),
-    isForkDraft: isIi1ForkDraftMoment(moment),
-    taggedPeople: moment.taggedPeople,
-    assignedLane: moment.assignedLane,
-    repostedBy,
-    likedBy,
-    repostOf: moment.repostOfTargetId
-      ? {
-          targetId: moment.repostOfTargetId,
-          originalHandle: moment.originalAuthorHandle,
-        }
-      : undefined,
-    likes: moment.likes,
-    saves: moment.saves,
-    reposts: moment.reposts,
-    forks: moment.forks,
-    comments: moment.comments,
-    views: moment.views,
-    likedOf: moment.likedOfTargetId
-      ? {
-          targetId: moment.likedOfTargetId,
-          originalHandle: moment.originalAuthorHandle,
-        }
-      : undefined,
-  };
+    const base = {
+      id: moment.id,
+      aspect,
+      slides: slides.length > 0 ? slides : undefined,
+      process,
+      caption: bodyCaption,
+      createdAt: moment.createdAt,
+      author,
+      href: moment.projectId ? `/projects/${moment.projectId}#chronicle` : undefined,
+      projectId: moment.projectId,
+      projectTitle: moment.projectTitle,
+      /** + create has no vault; chronicle/vault posts hug. CAD-bound create also has projectId and hugs until an explicit flag exists. */
+      frameLocked: !moment.projectId,
+      viewerRelation: moment.viewerRelation,
+      viewerFollowing: moment.viewerFollowing,
+      feedLens: moment.feedLens,
+      processContinued: moment.processContinued,
+      pinnedAt: moment.pinnedAt ?? null,
+      canAddProcess: moment.canAddProcess,
+      collabMode: moment.collabMode,
+      feedLayout: moment.feedLayout,
+      collage: normalizeIi1Collage(moment.collage),
+      laneAssignments: moment.laneAssignments,
+      collaborators,
+      viewerForkProjectId: moment.viewerForkProjectId,
+      viewerZipStatus: moment.viewerZipStatus,
+      forkParentMomentId: moment.forkParentMomentId ?? undefined,
+      forkParentHandle,
+      forkParentAvatarUrl: moment.forkParentAuthor?.avatarUrl,
+      forkParentDisplayName: moment.forkParentAuthor?.displayName,
+      isForkDraft: isIi1ForkDraftMoment(moment),
+      taggedPeople: moment.taggedPeople,
+      assignedLane: moment.assignedLane,
+      repostedBy,
+      likedBy,
+      repostOf: moment.repostOfTargetId
+        ? {
+            targetId: moment.repostOfTargetId,
+            originalHandle: moment.originalAuthorHandle,
+          }
+        : undefined,
+      likes: moment.likes,
+      saves: moment.saves,
+      reposts: moment.reposts,
+      forks: moment.forks,
+      comments: moment.comments,
+      views: moment.views,
+      likedOf: moment.likedOfTargetId
+        ? {
+            targetId: moment.likedOfTargetId,
+            originalHandle: moment.originalAuthorHandle,
+          }
+        : undefined,
+    };
 
-  if (!mainUrl) {
+    if (!mainUrl) {
+      return {
+        ...base,
+        mediaKind: "image" as const,
+        main: media(`${moment.id}-main`, "", "image", moment.projectTitle ?? "Post"),
+        caption: bodyCaption || moment.projectTitle || "Chronicle",
+      };
+    }
+
     return {
       ...base,
-      mediaKind: "image" as const,
-      main: media(`${moment.id}-main`, "", "image", moment.projectTitle ?? "Post"),
-      caption: moment.caption || moment.projectTitle || "Chronicle",
+      mediaKind,
+      main,
     };
+  } catch {
+    return null;
   }
-
-  return {
-    ...base,
-    mediaKind,
-    main,
-  };
 }
 
 /** Demo posts: X = shared steps over time; Y = type tracks (max 3) at each step. */
@@ -556,8 +577,15 @@ export function momentsToIi1Posts(
   moments: PortfolioFeedMoment[],
   opts?: { includeDemoWhenEmpty?: boolean; prependDemo?: boolean },
 ): Ii1Post[] {
-  const mapped = moments
-    .map(momentToIi1Post)
+  const list = Array.isArray(moments) ? moments : [];
+  const mapped = list
+    .map((m) => {
+      try {
+        return momentToIi1Post(m);
+      } catch {
+        return null;
+      }
+    })
     .filter((p): p is Ii1Post => p != null);
 
   // Never inject demos ahead of real posts (broken auto-scrub + fake feed noise).
