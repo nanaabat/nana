@@ -17,7 +17,6 @@ import {
 } from "@/lib/billing/checkout-estimate";
 import {
   fetchUserSubscription,
-  findUserIdByStripeCustomerId,
   upsertUserSubscription,
 } from "@/lib/db/subscriptions";
 import { createCompanyRevenue } from "@/lib/db/company-finance";
@@ -1114,34 +1113,10 @@ async function syncSubscriptionFromStripe(
   subscription: Stripe.Subscription,
   userIdHint?: string | null
 ): Promise<void> {
-  const userId =
-    userIdHint ??
-    subscription.metadata.user_id ??
-    (subscription.customer
-      ? await findUserIdByStripeCustomerId(String(subscription.customer))
-      : null);
-
-  if (!userId) return;
-
-  const status = mapStripeSubscriptionStatus(subscription.status);
-  const current_period_end = subscription.current_period_end
-    ? new Date(subscription.current_period_end * 1000).toISOString()
-    : null;
-  const canceled_at =
-    status === "canceled" && subscription.canceled_at
-      ? new Date(subscription.canceled_at * 1000).toISOString()
-      : null;
-
-  await upsertUserSubscription({
-    user_id: userId,
-    stripe_customer_id: String(subscription.customer),
-    stripe_subscription_id: subscription.id,
-    status,
-    current_period_end,
-    invite_code_id: subscription.metadata.invite_code_id ?? null,
-    canceled_at,
-    product: subscription.metadata.product?.trim() || null,
-  });
+  const { applyStripeSubscriptionMirror } = await import(
+    "@/lib/billing/reconcile-stripe-subscriptions"
+  );
+  await applyStripeSubscriptionMirror(subscription, userIdHint);
 }
 
 /**
@@ -1151,7 +1126,23 @@ async function syncSubscriptionFromStripe(
 export async function fulfillUserPaidSubscription(params: {
   userId: string;
   subscriptionId?: string | null;
+  email?: string | null;
 }): Promise<{ active: boolean; status: SubscriptionStatus | null }> {
+  const { reconcileUserSubscriptionFromStripe } = await import(
+    "@/lib/billing/reconcile-stripe-subscriptions"
+  );
+
+  const reconciled = await reconcileUserSubscriptionFromStripe({
+    userId: params.userId,
+    email: params.email,
+    subscriptionId: params.subscriptionId,
+  });
+
+  if (reconciled.synced) {
+    return { active: reconciled.active, status: reconciled.status };
+  }
+
+  // Legacy path: explicit subscription id from Payment Element return URL.
   const stripe = getStripe();
   const existing = await fetchUserSubscription(params.userId);
   let subscriptionId =
@@ -1171,7 +1162,7 @@ export async function fulfillUserPaidSubscription(params: {
   }
 
   if (!subscriptionId) {
-    return { active: false, status: existing?.status ?? null };
+    return { active: reconciled.active, status: reconciled.status ?? existing?.status ?? null };
   }
 
   const subscription = await stripe.subscriptions.retrieve(subscriptionId);

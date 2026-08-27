@@ -61,6 +61,67 @@ function hitFromPointer(row: {
   };
 }
 
+/** After fork copy: point child project at tip primary so Chronicle Download unlocks. */
+export async function syncTipCadPointerFromStateFile(input: {
+  projectId: string;
+  stateId: string;
+}): Promise<void> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return;
+
+  const { data: tipFile, error } = await admin
+    .from("state_files")
+    .select(
+      "original_filename, sha256, file_size_bytes, storage_path, cas_object_id, artifact_role",
+    )
+    .eq("state_id", input.stateId)
+    .eq("artifact_role", "primary")
+    .maybeSingle();
+  if (error || !tipFile) return;
+
+  const row = tipFile as {
+    original_filename?: string;
+    sha256?: string;
+    file_size_bytes?: number;
+    storage_path?: string;
+    cas_object_id?: string;
+  };
+
+  let byteSize = Number(row.file_size_bytes ?? 0);
+  if (!(byteSize > 0)) return;
+
+  let hash = String(row.sha256 || "").replace(/^sha256:/i, "").trim();
+  const inlinePath = String(row.storage_path || "").trim();
+  const casId = String(row.cas_object_id || "").trim();
+
+  if ((!inlinePath || inlinePath.startsWith("cas://")) && casId) {
+    const { data: cas } = await admin
+      .from("cas_objects")
+      .select("storage_path, byte_size")
+      .eq("id", casId)
+      .maybeSingle();
+    if (cas) {
+      const casPath = String((cas as { storage_path?: string }).storage_path || "").trim();
+      if (casPath && !casPath.startsWith("cas://")) {
+        if (!(byteSize > 0)) {
+          byteSize = Number((cas as { byte_size?: number }).byte_size ?? 0);
+        }
+      }
+    }
+  }
+
+  if (!hash || hash === "pending") return;
+
+  const filename = String(row.original_filename || "").trim() || "tip.3dm";
+  await setProjectTipCadPointer({
+    projectId: input.projectId,
+    stateId: input.stateId,
+    filename,
+    sha256: hash,
+    byteSize,
+  });
+}
+
 /** Persist tip pointer after tip-cad commit / reuse. Tolerates missing migration. */
 export async function setProjectTipCadPointer(input: {
   projectId: string;
