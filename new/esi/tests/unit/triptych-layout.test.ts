@@ -81,6 +81,31 @@ describe("triptych layout", () => {
     expect(panes).toHaveLength(2);
     expect(panes.map((p) => p.typeIndex)).toEqual([0, 2]);
   });
+
+  it("Look 3 never borrows media from other S steps (holes stay empty at this step)", () => {
+    const stamps: Ii1ProcessStamp[] = [
+      {
+        id: "s0",
+        face: { id: "s0t1", url: "/step0-only.png", mediaKind: "image" },
+        options: [{ id: "s0t1", url: "/step0-only.png", mediaKind: "image" }],
+      },
+      {
+        id: "s1",
+        face: { id: "s1t2", url: "/step1-lane2.png", mediaKind: "image" },
+        options: [
+          { id: "s1t1", url: "", mediaKind: "image" },
+          { id: "s1t2", url: "/step1-lane2.png", mediaKind: "image" },
+          { id: "s1t3", url: "", mediaKind: "image" },
+        ],
+      },
+    ];
+    const atStep1 = triptychCellsAtStep(stamps, 1, 3);
+    expect(atStep1[0]).toBeNull();
+    expect(atStep1[1]?.url).toBe("/step1-lane2.png");
+    expect(atStep1[2]).toBeNull();
+    expect(filledTriptychPanes(atStep1)).toHaveLength(1);
+    expect(atStep1.some((c) => c?.url === "/step0-only.png")).toBe(false);
+  });
 });
 
 describe("seller collages", () => {
