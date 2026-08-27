@@ -81,6 +81,7 @@ export function projectsToPins(
       href: publicVaultDetailsHref({
         handle: ownerHandle,
         vaultId: p.id,
+        slug: p.slug,
         visibility,
       }),
       visibility,

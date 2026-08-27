@@ -7,7 +7,9 @@ import { createSupabaseServerClient } from "@/lib/db/server";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { canAddProject, resolvePlanForUser } from "@/lib/billing/resolve-plan";
 import { DESCRIPTION_MAX_WORDS } from "@/lib/constants/project-create";
-import { ownerSlugFromEmail, ownerSlugFromUserMetadata, slugify } from "@/lib/utils/slug";
+import { getProfileByUserId, isValidProfileHandle, normalizeProfileHandle } from "@/lib/db/profiles";
+import { isReservedVaultPathSlug } from "@/lib/projects/public-vault-href";
+import { isPlaceholderProfileHandle, ownerSlugFromEmail, ownerSlugFromUserMetadata, slugify } from "@/lib/utils/slug";
 import type { Project, ProjectWithMeta, WatchLevel } from "@/types/project";
 import type { ForkPackage, ForkPackageCredit, ForkHostPackageInput } from "@/lib/ooo/fork-package";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
@@ -143,6 +145,28 @@ function publicOwnerHandle(user: User): string {
   return ownerSlugFromEmail(user.email);
 }
 
+/** Prefer live II.I handle so /u/{handle}/{slug} stays in sync with the profile. */
+async function ownerSlugForUser(user: User): Promise<string> {
+  try {
+    const profile = await getProfileByUserId(user.id);
+    const handle = profile?.handle ? normalizeProfileHandle(profile.handle) : "";
+    if (handle && !isPlaceholderProfileHandle(handle) && isValidProfileHandle(handle)) {
+      return handle;
+    }
+  } catch {
+    // Profile table may be unavailable in some local setups.
+  }
+  return publicOwnerHandle(user);
+}
+
+function allocateVaultSlug(base: string, attempt: number): string {
+  let candidate = attempt === 0 ? base : `${base}-${attempt + 1}`;
+  if (isReservedVaultPathSlug(candidate)) {
+    candidate = attempt === 0 ? `${base}-vault` : `${base}-vault-${attempt + 1}`;
+  }
+  return candidate;
+}
+
 export async function createProject(
   user: User,
   input: {
@@ -164,10 +188,13 @@ export async function createProject(
   const existing = await listProjectsForUser(ownerId);
   if (!canAddProject(plan, existing)) return { limitReached: true, existing };
 
-  const owner_slug = publicOwnerHandle(user);
+  const owner_slug = await ownerSlugForUser(user);
   let baseSlug = input.slugOverride?.trim()
     ? slugify(input.slugOverride)
     : slugify(input.title.trim());
+  if (isReservedVaultPathSlug(baseSlug)) {
+    baseSlug = `${baseSlug}-vault`;
+  }
 
   const license = input.license?.trim() || null;
   const readme = input.readme?.trim() || null;
@@ -181,7 +208,7 @@ export async function createProject(
   const writer = admin ?? supabase;
 
   for (let i = 0; i < 20; i++) {
-    const slug = i === 0 ? baseSlug : `${baseSlug}-${i + 1}`;
+    const slug = allocateVaultSlug(baseSlug, i);
     const { data, error } = await writer
       .from("projects")
       .insert({

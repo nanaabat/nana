@@ -15,7 +15,7 @@ export interface Project {
   visibility: Visibility;
   created_at: string;
   updated_at: string;
-  /** URL segment; public path preview: {owner_slug}/{slug} */
+  /** URL segment; public path: /u/{handle}/{slug} (owner_slug tracks live handle). */
   slug: string;
   owner_slug: string;
   license: string | null;
