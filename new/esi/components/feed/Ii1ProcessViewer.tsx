@@ -387,14 +387,14 @@ function ImmersiveSlide({
                 <span>@{handle}</span>
               </span>
             ) : (
-              <a
+              <Link
                 href={`/u/${encodeURIComponent(handle)}`}
                 className="ii1-immersive__author"
-                onClick={(e) => onHardNavClick(`/u/${encodeURIComponent(handle)}`, e)}
+                prefetch
               >
                 <strong>{displayName}</strong>
                 <span>@{handle}</span>
-              </a>
+              </Link>
             )
           ) : null}
           {post.caption ? <p className="ii1-immersive__caption">{post.caption}</p> : null}
@@ -447,11 +447,11 @@ function ImmersiveSlide({
                   )}
                 </span>
               ) : (
-                <a
+                <Link
                   href={`/u/${encodeURIComponent(handle)}`}
                   className="ii1-immersive__avatar"
                   aria-label={`@${handle} profile`}
-                  onClick={(e) => onHardNavClick(`/u/${encodeURIComponent(handle)}`, e)}
+                  prefetch
                 >
                   {sanitizeAvatarUrl(post.author?.avatarUrl) ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -459,7 +459,7 @@ function ImmersiveSlide({
                   ) : (
                     <span>{handle.slice(0, 1).toUpperCase()}</span>
                   )}
-                </a>
+                </Link>
               )
             ) : null
           }

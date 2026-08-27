@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Ii1PostCard } from "@/components/feed/Ii1PostCard";
 import { Ii1GuestAccountGate } from "@/components/feed/Ii1GuestAccountGate";
 import { lockBodyScroll } from "@/lib/ui/body-scroll-lock";
@@ -32,7 +33,8 @@ type Props = {
 
 /**
  * Profile grid open: vertical scroll of that tab's posts, focused on the tapped id.
- * Same card + scroll-to-seed pattern as `/m/{id}` Ii1SharedMomentFeed.
+ * Portaled onto `.ii1-app` so Posts stays inside phone home / bezel chrome
+ * (never position:fixed to the browser viewport).
  */
 export function Ii1ProfilePostsFeed({
   open,
@@ -48,6 +50,16 @@ export function Ii1ProfilePostsFeed({
   viewerHandle = null,
   profileHandle,
 }: Props) {
+  const [host, setHost] = useState<Element | null>(null);
+
+  useLayoutEffect(() => {
+    if (!open) {
+      setHost(null);
+      return;
+    }
+    setHost(document.querySelector(".ii1-app"));
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     const unlock = lockBodyScroll();
@@ -62,7 +74,7 @@ export function Ii1ProfilePostsFeed({
   }, [open, onClose]);
 
   useEffect(() => {
-    if (!open || !seedId) return;
+    if (!open || !seedId || !host) return;
     const el = document.getElementById(`ii1-profile-post-${seedId}`);
     if (!el) return;
     window.requestAnimationFrame(() => {
@@ -71,11 +83,11 @@ export function Ii1ProfilePostsFeed({
         behavior: "instant" in window ? ("instant" as ScrollBehavior) : "auto",
       });
     });
-  }, [open, seedId, posts]);
+  }, [open, seedId, posts, host]);
 
-  if (!open || !seedId || posts.length === 0) return null;
+  if (!open || !seedId || posts.length === 0 || !host) return null;
 
-  return (
+  const overlay = (
     <div className="ii1-profile-posts" role="dialog" aria-modal="true" aria-label={title}>
       <header className="ii1-profile-posts__top">
         <button type="button" className="ii1-profile-posts__back" onClick={onClose}>
@@ -125,4 +137,6 @@ export function Ii1ProfilePostsFeed({
       </div>
     </div>
   );
+
+  return createPortal(overlay, host);
 }

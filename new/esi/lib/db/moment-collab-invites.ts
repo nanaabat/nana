@@ -93,6 +93,21 @@ export async function createMomentCollabInvite(input: {
       ? Math.max(0, Math.min(2, Math.floor(input.assignedTypeIndex)))
       : null;
 
+  // Idempotent: project auto-attach (or a prior accept) already made them a co-author.
+  if (inviteMode === "collaborator") {
+    const { data: existingAccepted } = await admin
+      .from("esi_moment_collab_invites")
+      .select("*")
+      .eq("source_moment_id", input.sourceMomentId)
+      .eq("invitee_user_id", input.inviteeUserId)
+      .eq("invite_mode", "collaborator")
+      .eq("status", "accepted")
+      .maybeSingle();
+    if (existingAccepted) {
+      return mapRow(existingAccepted as Record<string, unknown>);
+    }
+  }
+
   if (inviteMode === "lane") {
     const {
       listLaneAssignmentsForMoments,

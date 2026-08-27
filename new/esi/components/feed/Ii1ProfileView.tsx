@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { requireIi1Account } from "@/lib/ii1/welcome-href";
@@ -405,8 +405,6 @@ export function Ii1ProfileView({
   const [tab, setTab] = useState<Tab>("feed");
   /** Phone / narrow: Vaults as a profile tab. Wide desktop side: vault pins stay in the rail. */
   const [phoneChrome, setPhoneChrome] = useState(false);
-  /** Match ≤820px phone top chrome so @handle lives in the shell, not the hero. */
-  const [phoneTopChrome, setPhoneTopChrome] = useState(false);
   /** Non-owner DM composer (Messages tab stays owner-only). */
   const [dmOpen, setDmOpen] = useState(false);
   const [profile, setProfile] = useState(
@@ -477,19 +475,13 @@ export function Ii1ProfileView({
     if (!yearOptions.includes(year)) setYear(yearOptions[0] ?? year);
   }, [yearOptions, year]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (typeof window === "undefined") return;
     const mq = window.matchMedia("(max-width: 1100px)");
-    const apply = () => setPhoneChrome(mq.matches);
-    apply();
-    mq.addEventListener("change", apply);
-    return () => mq.removeEventListener("change", apply);
-  }, []);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const mq = window.matchMedia("(max-width: 820px)");
-    const apply = () => setPhoneTopChrome(mq.matches);
+    const apply = () => {
+      const inPhonePreview = Boolean(document.querySelector(".ii1-app--phone-preview"));
+      setPhoneChrome(inPhonePreview || mq.matches);
+    };
     apply();
     mq.addEventListener("change", apply);
     return () => mq.removeEventListener("change", apply);
@@ -547,7 +539,12 @@ export function Ii1ProfileView({
 
     function applyHash() {
       const parsed = parseIi1PostHash(window.location.hash);
-      if (!parsed) return;
+      if (!parsed) {
+        // Username / bare profile opens: never leave a Posts overlay from a prior deep link.
+        setExpandedPostId(null);
+        setOpenCommentsPostId(null);
+        return;
+      }
       setExpandedPostId(parsed.postId);
       setOpenCommentsPostId(parsed.openComments ? parsed.postId : null);
       setTab("feed");
@@ -1630,26 +1627,12 @@ export function Ii1ProfileView({
             </div>
           ) : (
             <>
-              {!phoneTopChrome ? (
-                <div className="ii1-profile__handle-row ii1-profile__handle-row--top">
-                  <p className="ii1-profile__handle">@{profile.handle}</p>
-                  {!isOwner && profile.handle ? (
-                    <FollowHandleButton
-                      handle={profile.handle}
-                      initialFollowing={liveFollowing}
-                      variant="inline"
-                      demo={demo}
-                      signedIn={canRelate || demo || viewerSignedIn}
-                      loginNext={`/u/${profile.handle}`}
-                      onFollowingChange={setLiveFollowing}
-                      onCountsChange={setLiveCounts}
-                    />
-                  ) : null}
-                </div>
-              ) : null}
+              <div className="ii1-profile__handle-row ii1-profile__handle-row--top">
+                <p className="ii1-profile__handle">@{profile.handle}</p>
+              </div>
               <div className="ii1-profile__name-row">
                 <h1 className="ii1-profile__name">{profile.displayName}</h1>
-                {phoneTopChrome && !isOwner && profile.handle ? (
+                {!isOwner && profile.handle ? (
                   <FollowHandleButton
                     handle={profile.handle}
                     initialFollowing={liveFollowing}

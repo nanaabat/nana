@@ -26,6 +26,7 @@
   --ii1-radius-sm: var(--esi-workspace-radius-sm, 0.5rem);
   --ii1-radius: var(--esi-workspace-radius, 0.65rem);
   --ii1-radius-lg: var(--esi-workspace-radius-lg, 0.85rem);
+  position: relative;
   min-height: 100vh;
   display: grid;
   grid-template-columns: 4.25rem minmax(0, 1fr);
@@ -2857,21 +2858,23 @@
   .ii1-app:has(.ii1-create) .ii1-app__body,
   .ii1-app:has(.ii1-add-chooser) .ii1-app__body,
   .ii1-app:has(.ii1-camera) .ii1-app__body,
+  .ii1-app:has(.ii1-profile-posts) .ii1-app__body,
   .ii1-app--share .ii1-app__body,
   html.ii1-immersive-open .ii1-app__body {
     padding-bottom: 0;
   }
 
+  /* Posts: same viewport lock as Create so absolute overlay fills phone home. */
+  .ii1-app:has(.ii1-profile-posts):not(.ii1-app--phone-preview) {
+    height: 100svh;
+    max-height: 100svh;
+    min-height: 100svh;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
   html.ii1-immersive-open .ii1-phone-top {
     display: none !important;
-  }
-
-  html:has(.ii1-app .ii1-search) {
-    overflow-x: hidden;
-  }
-
-  body:has(.ii1-app .ii1-search) {
-    overflow-x: hidden;
   }
 
   .ii1-phone-tabs {
@@ -2929,13 +2932,15 @@
     padding-bottom: 1rem;
     max-width: none;
     width: 100%;
-    overflow-x: hidden;
+    overflow-x: clip;
+    overflow-y: visible;
   }
 
-  .ii1-app:has(.ii1-search--bleed) .ii1-app__body {
+  .ii1-app:has(.ii1-search--bleed):not(.ii1-app--phone-preview) .ii1-app__body {
     padding-left: 0;
     padding-right: 0;
-    overflow-x: hidden;
+    overflow-x: clip;
+    overflow-y: visible;
     max-width: 100%;
   }
 
@@ -2959,21 +2964,21 @@
   }
 
   .ii1-app:has(.ii1-chron-reels),
-  .ii1-app:has(.ii1-search),
+  .ii1-app:has(.ii1-search):not(.ii1-app--phone-preview),
   .ii1-app:has(.ii1-msgs--sheet) {
     height: auto;
     max-height: none;
     min-height: 100svh;
-    overflow-x: hidden;
+    overflow-x: clip;
     overflow-y: visible;
   }
 
   .ii1-app__body:has(.ii1-chron-reels),
-  .ii1-app__body:has(.ii1-search),
+  .ii1-app:not(.ii1-app--phone-preview) .ii1-app__body:has(.ii1-search),
   .ii1-app__body:has(.ii1-msgs--sheet) {
     display: block;
     flex: 1 0 auto;
-    overflow-x: hidden;
+    overflow-x: clip;
     overflow-y: visible;
     min-width: 0;
     min-height: 0;
@@ -3860,7 +3865,7 @@
 .ii1-app--phone-preview .ii1-app__body,
 .ii1-iphone__app .ii1-app__body {
   min-height: 0;
-  overflow-x: hidden;
+  overflow-x: clip;
   overflow-y: auto;
   padding-bottom: calc(3.45rem + env(safe-area-inset-bottom, 0px));
   -webkit-overflow-scrolling: touch;
@@ -3902,13 +3907,39 @@
 
 .ii1-app--phone-preview .ii1-search {
   padding: 0.65rem 0.7rem 0.85rem;
+  height: auto;
+  max-height: none;
+  overflow: visible;
 }
 
 .ii1-app--phone-preview .ii1-search.ii1-search--bleed {
   padding: 0 0 0.85rem;
   max-width: none;
   width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+/* Phone-home Search: keep the frame height so .ii1-app__body is the Y scroller. */
+.ii1-app.ii1-app--phone-preview:has(.ii1-search) {
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Phone-home Search: hide brand chrome; body is the vertical scroller. */
+.ii1-app--phone-preview:has(.ii1-search) .ii1-phone-top {
+  display: none !important;
+}
+
+.ii1-app--phone-preview:has(.ii1-search) .ii1-app__body,
+.ii1-iphone__app:has(.ii1-search) .ii1-app__body {
+  overflow-x: clip;
+  overflow-y: auto;
+  min-height: 0;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
 }
 
 .ii1-app--phone-preview .ii1-profile {
@@ -3948,6 +3979,7 @@
 .ii1-search--bleed .ii1-search__section-label,
 .ii1-search--bleed .ii1-search__empty,
 .ii1-search--bleed .ii1-search__people-rows,
+.ii1-search--bleed .ii1-search__result-meta,
 .ii1-search--bleed .ii1-chron-search {
   padding-inline: 0.75rem;
   box-sizing: border-box;
@@ -3993,6 +4025,10 @@
 .ii1-search__header:has(.ii1-search__tabs) {
   padding-bottom: 0;
   border-bottom: none;
+}
+
+.ii1-search__header:has(.ii1-search__result-meta) {
+  padding-bottom: 0.45rem;
 }
 
 .ii1-search__header .ii1-search__people--avatars {
@@ -5770,14 +5806,33 @@ a.ii1-profile__btn--square.ii1-profile__btn--primary[aria-label="New post"] {
   font-size: 0;
 }
 
-/* Cross / branching search world: vertical bands, horizontal branch scroll */
+/* Cross / branching search world: vertical page scroll + horizontal row tracks */
 .ii1-search--world-cross {
   --ii1-search-gutter: 1px;
   /* % of constrained parent (never 100vw): 100vw widens the document and un-pins fixed tabs on WebKit. */
   --ii1-search-cell: calc((100% - 2 * var(--ii1-search-gutter)) / 3);
   max-width: 100%;
   min-width: 0;
-  overflow-x: hidden;
+  /* clip (not hidden): avoid an extra scrollport that traps vertical wheel/touch */
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+.ii1-search__stage {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  /* Document / phone-body scrolls; do not nest another Y scroller here. */
+  overflow: visible;
+}
+
+.ii1-search__result-meta {
+  margin: 0.45rem 0 0;
+  padding: 0 0.05rem;
+  font-size: 0.72rem;
+  font-weight: 560;
+  letter-spacing: -0.01em;
+  color: var(--esi-text-muted, var(--ii1-muted));
 }
 
 .ii1-search__cross {
@@ -5788,11 +5843,31 @@ a.ii1-profile__btn--square.ii1-profile__btn--primary[aria-label="New post"] {
   max-width: 100%;
   min-width: 0;
   margin: 0;
-  padding: 0 0 calc(0.35rem + env(safe-area-inset-bottom, 0px));
-  overflow-x: hidden;
+  padding: 0 0 calc(0.85rem + env(safe-area-inset-bottom, 0px));
+  overflow-x: clip;
+  overflow-y: visible;
 }
 
 .ii1-search__band {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+  /* Outer band never scrolls; the inner track owns X only. */
+  overflow: visible;
+}
+
+.ii1-search__band--spine {
+  overflow: visible;
+}
+
+.ii1-search__band--branch {
+  overflow: visible;
+}
+
+.ii1-search__band-track {
   display: flex;
   flex-direction: row;
   flex-wrap: nowrap;
@@ -5801,26 +5876,27 @@ a.ii1-profile__btn--square.ii1-profile__btn--primary[aria-label="New post"] {
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  min-height: 0;
   box-sizing: border-box;
-}
-
-.ii1-search__band--spine {
-  overflow: hidden;
-}
-
-.ii1-search__band--branch {
   overflow-x: auto;
-  overflow-y: hidden;
+  /* clip Y (not hidden): still an X scroller, but Y does not create a dead scrollport */
+  overflow-y: clip;
   scroll-snap-type: x mandatory;
-  scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
   overscroll-behavior-x: contain;
-  touch-action: pan-x pan-y;
+  overscroll-behavior-y: auto;
+  /* Native X only. pan-x pan-y still lets this track eat vertical on iOS. JS forwards Y. */
+  touch-action: pan-x pinch-zoom;
 }
 
-.ii1-search__band--branch::-webkit-scrollbar {
+.ii1-search__band-track--spine {
+  overflow-x: clip;
+  overflow-y: visible;
+  scroll-snap-type: none;
+  touch-action: pan-y;
+}
+
+.ii1-search__band-track::-webkit-scrollbar {
   display: none;
 }
 
@@ -6003,7 +6079,7 @@ a.ii1-profile__btn--square.ii1-profile__btn--primary[aria-label="New post"] {
 
   .ii1-search.ii1-search--bleed {
     /* Document scroll only; avoid nested scroll jump with keyboard / sheets. */
-    overflow-x: hidden;
+    overflow-x: clip;
     overflow-y: visible;
     min-height: 0;
     max-width: none;
@@ -8432,6 +8508,7 @@ a.ii1-profile__btn--square.ii1-profile__btn--primary[aria-label="New post"] {
 .ii1-search__person-meta strong {
   font-size: 0.9rem;
   font-weight: 650;
+  color: var(--esi-text, var(--ii1-text));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -8439,7 +8516,7 @@ a.ii1-profile__btn--square.ii1-profile__btn--primary[aria-label="New post"] {
 
 .ii1-search__person-meta small {
   font-size: 0.75rem;
-  color: var(--ii1-muted);
+  color: var(--esi-text-muted, var(--ii1-muted));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -8662,6 +8739,7 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   pointer-events: none;
 }
 
+/* Forced light overlay on thumbnails (not themed product ink). Same on phone + desktop, light + dark. */
 .ii1-post-grid__views {
   position: absolute;
   left: 0.4rem;
@@ -8669,13 +8747,22 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   display: inline-flex;
   align-items: center;
   gap: 0.28rem;
+  padding: 0.18rem 0.42rem;
+  border-radius: 999px;
   font-size: 0.72rem;
   font-weight: 650;
   letter-spacing: -0.02em;
-  color: color-mix(in srgb, var(--esi-on-accent, #fff) 96%, transparent);
-  filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--esi-bg, #000) 65%, transparent));
+  color: #f8fafc;
+  background: color-mix(in srgb, #0f172a 58%, transparent);
+  box-shadow: 0 1px 2px color-mix(in srgb, #0f172a 35%, transparent);
   pointer-events: none;
   font-variant-numeric: tabular-nums;
+}
+
+html[data-esi-theme="light"] .ii1-post-grid__views,
+html[data-esi-theme="dark"] .ii1-post-grid__views {
+  color: #f8fafc;
+  background: color-mix(in srgb, #0f172a 58%, transparent);
 }
 
 .ii1-profile__expand {
@@ -11493,6 +11580,10 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   padding: 0.5rem 0 2rem;
 }
 
+.ii1-shared-feed--guest {
+  padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+}
+
 .ii1-shared-feed__head {
   padding: 0.65rem 1rem 0.35rem;
   text-align: center;
@@ -11521,9 +11612,82 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 35%, transparent);
 }
 
-/* Profile grid → vertical posts feed (same scroll-to-seed idea as shared /m feed). */
+/* End-of-feed Sign in / Sign up for shared-link guests (always in document flow). */
+.ii1-shared-feed__auth {
+  margin: 1.25rem 1rem 0.5rem;
+  padding: 1.1rem 1rem 1rem;
+  text-align: center;
+  border-radius: var(--ii1-radius-lg, 0.85rem);
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  background: var(--esi-surface, var(--ii1-surface));
+  color: var(--esi-text, var(--ii1-text));
+}
+
+.ii1-shared-feed__auth-mark {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--esi-accent, var(--ii1-accent));
+}
+
+.ii1-shared-feed__auth-title {
+  margin: 0.4rem 0 0;
+  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--esi-text, var(--ii1-text));
+}
+
+.ii1-shared-feed__auth-lede {
+  margin: 0.35rem 0 0.85rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--esi-text-muted, var(--ii1-muted));
+}
+
+.ii1-shared-feed__auth-actions {
+  display: flex;
+  gap: 0.45rem;
+  justify-content: center;
+}
+
+.ii1-shared-feed__auth-btn {
+  flex: 1;
+  max-width: 10rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.25rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  background: var(--esi-bg, var(--ii1-bg));
+  color: var(--esi-text, var(--ii1-text));
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.ii1-shared-feed__auth-btn--primary {
+  background: var(--esi-accent, var(--ii1-accent));
+  border-color: var(--esi-accent, var(--ii1-accent));
+  color: var(--esi-on-accent, var(--ii1-on-accent));
+}
+
+.ii1-guest-gate-anchor {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Profile grid → vertical posts feed (same scroll-to-seed idea as shared /m feed).
+ * Absolute inside `.ii1-app` (portaled), never fixed to the browser viewport, so Posts
+ * stays in phone home / bezel chrome. */
 .ii1-profile-posts {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 82;
   display: flex;
@@ -11532,6 +11696,31 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   overscroll-behavior: contain;
   background: var(--ii1-bg, var(--esi-bg));
   color: var(--ii1-text, var(--esi-text));
+}
+
+/* Lock the II.I shell while Posts is open so absolute inset matches the frame. */
+.ii1-app:has(.ii1-profile-posts) {
+  overflow: hidden;
+}
+
+.ii1-app:has(.ii1-profile-posts) .ii1-phone-top {
+  display: none !important;
+}
+
+.ii1-app:has(.ii1-profile-posts) .ii1-phone-tabs {
+  display: none !important;
+}
+
+.ii1-app:has(.ii1-profile-posts) .ii1-app__body {
+  overflow: hidden;
+  padding-bottom: 0;
+}
+
+@media (min-width: 821px) {
+  .ii1-app:has(.ii1-profile-posts):not(.ii1-app--phone-preview) {
+    height: 100dvh;
+    max-height: 100dvh;
+  }
 }
 
 .ii1-profile-posts__top {

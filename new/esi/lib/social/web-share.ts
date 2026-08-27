@@ -15,6 +15,8 @@ export type WebShareOutcome =
 
 /** Soft max for a single shareable still (bytes). Larger blobs flake on iOS. */
 export const II1_SHARE_FILE_MAX_BYTES = 8 * 1024 * 1024;
+/** Soft max for a short play-video share (bytes). */
+export const II1_SHARE_VIDEO_MAX_BYTES = 48 * 1024 * 1024;
 
 const SHAREABLE_IMAGE_TYPES = new Set([
   "image/jpeg",
@@ -23,6 +25,14 @@ const SHAREABLE_IMAGE_TYPES = new Set([
   "image/webp",
   "image/gif",
 ]);
+
+const SHAREABLE_VIDEO_TYPES = new Set([
+  "video/mp4",
+  "video/quicktime",
+  "video/webm",
+]);
+
+export type FilesOnlyShareOutcome = "shared" | "cancelled" | "unavailable";
 
 export function isShareAbortError(err: unknown): boolean {
   if (!err || typeof err !== "object") return false;
@@ -40,9 +50,64 @@ export function isShareableImageFile(
   return SHAREABLE_IMAGE_TYPES.has(type) || type === "image/jpg";
 }
 
+export function isShareableVideoFile(
+  file: File | null | undefined,
+  maxBytes: number = II1_SHARE_VIDEO_MAX_BYTES,
+): boolean {
+  if (!file || file.size <= 0 || file.size > maxBytes) return false;
+  const type = (file.type || "").toLowerCase().trim();
+  return SHAREABLE_VIDEO_TYPES.has(type);
+}
+
+/** Image or short video suitable for a files-only share sheet. */
+export function isShareableMediaFile(file: File | null | undefined): boolean {
+  return isShareableImageFile(file) || isShareableVideoFile(file);
+}
+
 /** Exact files-only payload. Do not add url/text here (breaks iOS). */
-export function buildFilesOnlyShareData(file: File): ShareData {
-  return { files: [file] };
+export function buildFilesOnlyShareData(files: File | File[]): ShareData {
+  const list = Array.isArray(files) ? files : [files];
+  return { files: list };
+}
+
+/**
+ * Share media via the OS sheet with files only (Save Image / Photos).
+ * Never attaches url/text (iOS "Can't send media"). Never falls back to link.
+ */
+export async function shareFilesOnly(files: File[]): Promise<FilesOnlyShareOutcome> {
+  const usable = files.filter((f) => isShareableMediaFile(f));
+  if (usable.length === 0) return "unavailable";
+
+  const shareFn =
+    typeof navigator !== "undefined" && typeof navigator.share === "function"
+      ? navigator.share.bind(navigator)
+      : null;
+  if (!shareFn) return "unavailable";
+
+  const data = buildFilesOnlyShareData(usable);
+  if (!canShareExact(data)) {
+    /* Some engines accept one file when a batch fails. */
+    if (usable.length > 1) {
+      const single = buildFilesOnlyShareData(usable[0]);
+      if (!canShareExact(single)) return "unavailable";
+      try {
+        await shareFn(single);
+        return "shared";
+      } catch (err) {
+        if (isShareAbortError(err)) return "cancelled";
+        return "unavailable";
+      }
+    }
+    return "unavailable";
+  }
+
+  try {
+    await shareFn(data);
+    return "shared";
+  } catch (err) {
+    if (isShareAbortError(err)) return "cancelled";
+    return "unavailable";
+  }
 }
 
 export function buildLinkShareData(input: {
@@ -83,7 +148,7 @@ export async function shareFileOrLink(input: {
       ? navigator.share.bind(navigator)
       : null;
 
-  if (!input.preferLink && input.file && isShareableImageFile(input.file) && shareFn) {
+  if (!input.preferLink && input.file && isShareableMediaFile(input.file) && shareFn) {
     const fileData = buildFilesOnlyShareData(input.file);
     if (canShareExact(fileData)) {
       try {

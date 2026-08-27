@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Ii1PostSheet } from "@/components/feed/Ii1PostSheet";
+import { bindSearchCrossScroll } from "@/lib/ii1/search-cross-scroll";
 import type { Ii1Pin } from "@/lib/morpho/ii1-pins";
 import { pinToIi1Post } from "@/lib/morpho/ii1-pins";
 import { II1_ASPECT_RATIO, type Ii1Post } from "@/lib/morpho/post-formats";
@@ -209,6 +210,7 @@ export function Ii1SearchMasonry({
   const [peopleLoading, setPeopleLoading] = useState(false);
   const [openPost, setOpenPost] = useState<Ii1Post | null>(null);
   const [brokenIds, setBrokenIds] = useState<Set<string>>(() => new Set());
+  const crossRef = useRef<HTMLDivElement>(null);
   const [likedIds, setLikedIds] = useState(() => new Set(initialLikedIds));
   const [savedIds, setSavedIds] = useState(() => new Set(initialSavedIds));
   const [repostedIds, setRepostedIds] = useState(() => new Set(initialRepostedIds));
@@ -347,6 +349,13 @@ export function Ii1SearchMasonry({
     return buildCrossBands(mosaicPins);
   }, [showCrossLayout, mosaicPins]);
 
+  useEffect(() => {
+    if (!showCrossLayout) return;
+    const el = crossRef.current;
+    if (!el) return;
+    return bindSearchCrossScroll(el);
+  }, [showCrossLayout, crossBands.length]);
+
   const postsById = useMemo(() => {
     const map = new Map<string, Ii1Post>();
     for (const post of posts) map.set(post.id, post);
@@ -452,16 +461,11 @@ export function Ii1SearchMasonry({
 
   function renderCrossBands(bands: CrossBand[]) {
     return (
-      <div className="ii1-search__cross" aria-label="Search world">
+      <div ref={crossRef} className="ii1-search__cross" aria-label="Search world">
         {bands.map((band, rowIndex) => {
           const hasBranch = band.branch.length > 0;
-          return (
-            <div
-              key={`band-${band.spine.id}-${rowIndex}`}
-              className={`ii1-search__band${hasBranch ? " ii1-search__band--branch" : " ii1-search__band--spine"}`}
-              role="list"
-              aria-label={hasBranch ? `Row ${rowIndex + 1} branch` : `Row ${rowIndex + 1}`}
-            >
+          const cells = (
+            <>
               <div className="ii1-search__cell ii1-search__cell--spine" role="listitem">
                 {renderPinTile(band.spine, "ii1-search__tile--cell")}
               </div>
@@ -470,6 +474,23 @@ export function Ii1SearchMasonry({
                   {renderPinTile(pin, "ii1-search__tile--cell")}
                 </div>
               ))}
+            </>
+          );
+          return (
+            <div
+              key={`band-${band.spine.id}-${rowIndex}`}
+              className={`ii1-search__band${hasBranch ? " ii1-search__band--branch" : " ii1-search__band--spine"}`}
+              aria-label={hasBranch ? `Row ${rowIndex + 1} branch` : `Row ${rowIndex + 1}`}
+            >
+              {hasBranch ? (
+                <div className="ii1-search__band-track" role="list">
+                  {cells}
+                </div>
+              ) : (
+                <div className="ii1-search__band-track ii1-search__band-track--spine" role="list">
+                  {cells}
+                </div>
+              )}
             </div>
           );
         })}
@@ -531,7 +552,7 @@ export function Ii1SearchMasonry({
                 if (scope === "profiles") setScope("posts");
               }}
               onDoubleClick={() => {
-                window.location.assign(`/u/${person.handle}`);
+                window.location.assign(`/u/${encodeURIComponent(person.handle)}`);
               }}
             >
               <span className="ii1-search__person-avatar">
@@ -547,6 +568,20 @@ export function Ii1SearchMasonry({
       </div>
     );
   }
+
+  const resultCountLabel = (() => {
+    if (!hasQuery) return null;
+    if (peopleLoading && mergedPeople.length === 0 && mosaicPins.length === 0) return "Searching…";
+    const parts: string[] = [];
+    if (showPeople && mergedPeople.length > 0) {
+      parts.push(`${mergedPeople.length} profile${mergedPeople.length === 1 ? "" : "s"}`);
+    }
+    if (showPostsGrid && mosaicPins.length > 0) {
+      parts.push(`${mosaicPins.length} post${mosaicPins.length === 1 ? "" : "s"}`);
+    }
+    if (parts.length === 0) return null;
+    return parts.join(" · ");
+  })();
 
   return (
     <section
@@ -565,7 +600,7 @@ export function Ii1SearchMasonry({
             <input
               type="search"
               className="ii1-search__input"
-              placeholder="Search II.I"
+              placeholder="Search people and posts"
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -574,7 +609,7 @@ export function Ii1SearchMasonry({
                   setScope("all");
                 }
               }}
-              aria-label="Search II.I"
+              aria-label="Search people and posts"
               autoCapitalize="off"
               autoCorrect="off"
               spellCheck={false}
@@ -619,29 +654,37 @@ export function Ii1SearchMasonry({
               ))}
             </div>
           ) : null}
+
+          {resultCountLabel ? (
+            <p className="ii1-search__result-meta" aria-live="polite">
+              {resultCountLabel}
+            </p>
+          ) : null}
         </div>
       )}
 
-      {renderPeopleRows()}
+      <div className="ii1-search__stage">
+        {renderPeopleRows()}
 
-      {showFocusSpine ? renderChronicleRows(focusPins) : null}
+        {showFocusSpine ? renderChronicleRows(focusPins) : null}
 
-      {showPostsGrid ? (
-        layout === "chronicle" ? (
-          renderChronicleRows(chronicleSorted)
-        ) : showFocusSpine ? null : (
-          renderCrossBands(crossBands)
-        )
-      ) : null}
+        {showPostsGrid ? (
+          layout === "chronicle" ? (
+            renderChronicleRows(chronicleSorted)
+          ) : showFocusSpine ? null : (
+            renderCrossBands(crossBands)
+          )
+        ) : null}
 
-      {empty && hasQuery ? (
-        <p className="ii1-search__empty" aria-live="polite">
-          {`No matches for "${query.trim()}"`}
-        </p>
-      ) : null}
-      {empty && !hasQuery ? (
-        <p className="ii1-search__empty ii1-search__empty--quiet" aria-live="polite" />
-      ) : null}
+        {empty && hasQuery ? (
+          <p className="ii1-search__empty" aria-live="polite">
+            {`No matches for "${query.trim()}"`}
+          </p>
+        ) : null}
+        {empty && !hasQuery ? (
+          <p className="ii1-search__empty ii1-search__empty--quiet" aria-live="polite" />
+        ) : null}
+      </div>
 
       <Ii1PostSheet
         open={Boolean(openPost)}
