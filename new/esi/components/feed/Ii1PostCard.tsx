@@ -28,11 +28,13 @@ import {
 } from "@/lib/media/ii1-process-media";
 import { uploadIi1ProcessMedia } from "@/lib/media/ii1-s3-upload-client";
 import { processStampsToIi1 } from "@/lib/morpho/moment-to-ii1";
+import { focalForLook } from "@/lib/morpho/media-focal";
 import {
   II1_ASPECT_RATIO,
   II1_MAIN_MAX_WIDTH,
   II1_PROCESS_MAX_STEPS,
   II1_PROCESS_MAX_TYPES,
+  cellAt,
   clampProcessStamps,
   filledStepIndicesOnType,
   highestFilledTypeIndex,
@@ -574,30 +576,10 @@ export function Ii1PostCard({
   const showAuthorFollow = shouldShowAuthor && Boolean(handle) && !isOwnAuthor && !isDemo;
   const showFork = canShowIi1Fork({ isDemo, isOwn: isOwnAuthor });
   const showMatrix = boardVisible || (showAddChrome && hasProcess);
-  const triptychCells = useMemo(() => {
-    const atStep = triptychCellsAtStep(stamps, safeStep, declaredLanes);
-    const filledAtStep = atStep.filter((c) => c?.url).length;
-    if (filledAtStep >= 2) return atStep;
-
-    /** Look 3: build a collage from process faces when the current step is sparse. */
-    const faces: Array<(typeof atStep)[number]> = [];
-    for (const stamp of stamps) {
-      for (const opt of stamp.options ?? []) {
-        if (opt?.url) faces.push(opt);
-        if (faces.length >= 3) break;
-      }
-      if (faces.length >= 3) break;
-      if (stamp.face?.url && !faces.some((f) => f?.url === stamp.face.url)) {
-        faces.push(stamp.face);
-      }
-      if (faces.length >= 3) break;
-    }
-    if (faces.length >= 2) return faces;
-    if (faces.length === 1 && post.main?.url && post.main.url !== faces[0]?.url) {
-      return [faces[0], post.main];
-    }
-    return atStep;
-  }, [stamps, safeStep, declaredLanes, post.main]);
+  const triptychCells = useMemo(
+    () => triptychCellsAtStep(stamps, safeStep, declaredLanes),
+    [stamps, safeStep, declaredLanes],
+  );
 
   const commentTargetId = post.repostOf?.targetId ?? post.likedOf?.targetId ?? post.id;
   const commentsEnabled = !commentTargetId.startsWith("ii1-demo-");
@@ -1697,14 +1679,34 @@ export function Ii1PostCard({
         authorHandle={handle || "ii1"}
         caption={post.caption}
         viewerSignedIn={viewerSignedIn}
-        mediaUrl={post.main.url || undefined}
+        mediaUrl={(displayMain?.url || post.main.url || "").trim() || undefined}
+        mediaFocal={focalForLook(displayMain ?? post.main, "single")}
+        aspect={post.aspect}
         projectId={post.projectId}
         projectTitle={post.projectTitle}
         slideUrls={post.slides?.map((s) => s.url).filter(Boolean)}
-        processThumbUrls={stamps
-          .flatMap((stamp) => stamp.options?.map((o) => o.url) ?? [stamp.face?.url])
+        slideFrames={(post.slides ?? [])
+          .filter((s) => Boolean(s.url))
+          .map((s) => ({
+            url: s.url,
+            focal: focalForLook(s, "single"),
+          }))}
+        processThumbUrls={filledOnType
+          .map((step) => cellAt(stamps, step, safeType)?.url)
           .filter((url): url is string => Boolean(url))
           .slice(0, 6)}
+        processFrames={filledOnType
+          .map((step) => {
+            const media = cellAt(stamps, step, safeType);
+            if (!media?.url) return null;
+            return {
+              url: media.url,
+              focal: focalForLook(media, "single"),
+            };
+          })
+          .filter((f): f is { url: string; focal: ReturnType<typeof focalForLook> } => Boolean(f))}
+        activeSlideIndex={0}
+        activeProcessIndex={Math.max(0, filledOnType.indexOf(safeStep))}
         hasProcess={stamps.length > 0}
       />
 

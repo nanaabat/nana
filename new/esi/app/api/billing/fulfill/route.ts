@@ -25,6 +25,7 @@ export async function POST(request: Request) {
     const result = await fulfillUserPaidSubscription({
       userId: user.id,
       subscriptionId: body.subscription_id?.trim() || null,
+      email: user.email,
     });
     return jsonOk(request, result);
   } catch (err) {
