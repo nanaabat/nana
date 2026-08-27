@@ -27,6 +27,7 @@ import { VaultChecksPanel } from "@/components/projects/VaultChecksPanel";
 import { VaultPinupProgressPanel } from "@/components/projects/VaultPinupProgressPanel";
 import { CritPanel } from "@/components/projects/CritPanel";
 import { FORK_COPY } from "@/lib/projects/vault-vocab";
+import { publicVaultDetailsHref } from "@/lib/projects/public-vault-href";
 import { normalizeLineQuery } from "@/lib/projects/line";
 import { ESI_DESK_DOWNLOAD_HREF } from "@/lib/nav/site-nav";
 import type { ProjectRole } from "@/lib/db/project-access-types";
@@ -180,7 +181,12 @@ export function VaultHub({
   const vis = String(project.visibility || "private");
   const visLabel = vis.charAt(0).toUpperCase() + vis.slice(1);
   const webHost = origin ? origin.replace(/^https?:\/\//, "") : "tryesi.com";
-  const webPath = `/projects/${project.id}`;
+  const webPath = publicVaultDetailsHref({
+    handle: project.owner_slug,
+    vaultId: project.id,
+    slug: project.slug,
+    visibility: project.visibility,
+  });
   const idShort = shortenVaultId(project.id);
 
   async function copyVaultId() {

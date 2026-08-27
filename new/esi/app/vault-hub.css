@@ -1032,6 +1032,14 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
   text-transform: capitalize;
 }
 
+.esi-public-vault__title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--esi-text);
+}
+
 .esi-public-vault__actions {
   display: flex;
   flex-wrap: wrap;

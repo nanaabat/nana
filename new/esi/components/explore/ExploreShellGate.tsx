@@ -14,8 +14,8 @@ export function ExploreShellGate({ children }: { children: ReactNode }) {
   if (pathname.startsWith("/explore/phone")) {
     return children;
   }
-  // /u/{handle}/vaults/{id} uses vault hub chrome, not the II.I phone shell.
-  if (/^\/u\/[^/]+\/vaults(\/|$)/.test(pathname)) {
+  // /u/{handle}/{slug} and legacy /u/{handle}/vaults/{id} use vault hub chrome, not the II.I phone shell.
+  if (/^\/u\/[^/]+\/.+/.test(pathname)) {
     return children;
   }
   return <Ii1DesktopShell>{children}</Ii1DesktopShell>;
