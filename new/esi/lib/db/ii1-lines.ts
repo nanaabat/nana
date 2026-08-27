@@ -169,6 +169,13 @@ export async function listShippedLinesForUser(opts: {
     });
   }
 
+  const profile = await getProfileByUserId(opts.userId);
+  for (const line of rows) {
+    line.authorHandle = profile?.handle ?? undefined;
+    line.authorDisplayName = profile?.display_name ?? undefined;
+    line.authorAvatarUrl = profile?.avatar_url ?? undefined;
+  }
+
   return rows;
 }
 
