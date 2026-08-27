@@ -1,0 +1,31 @@
+# Apply projects cover_media_* on AWS RDS (esi + esi_main) via SSM.
+# Uses existing repo secrets AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY
+# (same as OOO Core deploy). DB URLs stay on the EC2 box.
+name: Apply AWS cover_media migration
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION || 'us-east-2' }}
+
+jobs:
+  apply:
+    name: SSM apply cover_media
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Apply cover_media migration (test + main)
+        working-directory: new/esi
+        run: node scripts/apply-aws-cover-media-migration.mjs
