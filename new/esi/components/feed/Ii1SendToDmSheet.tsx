@@ -8,6 +8,20 @@ import {
   type Ii1ShareMode,
 } from "@/lib/social/share-modes";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
+import {
+  downloadIi1CroppedFrames,
+  exportIi1PlayVideoFile,
+  pickIi1ShareAssetUrl,
+  renderIi1CroppedShareFile,
+  triggerBrowserDownload,
+  type Ii1ShareExportFrame,
+} from "@/lib/media/ii1-share-export";
+import { ii1FocalStyle, type Ii1MediaFocal } from "@/lib/morpho/media-focal";
+import {
+  II1_ASPECT_RATIO,
+  normalizeIi1Aspect,
+  type Ii1Aspect,
+} from "@/lib/morpho/post-formats";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import { lockBodyScroll } from "@/lib/ui/body-scroll-lock";
 
@@ -25,18 +39,37 @@ type Props = {
   authorHandle: string;
   caption?: string;
   viewerSignedIn: boolean;
-  /** Face / key-frame URL for Download and image Share when available. */
+  /** Currently viewed face / slide (not always stamp 0). */
   mediaUrl?: string | null;
+  /** Saved crop for the current face. */
+  mediaFocal?: Ii1MediaFocal | null;
+  /** Post frame ratio used for cropped downloads / play-video. */
+  aspect?: Ii1Aspect | string | null;
   projectId?: string | null;
   projectTitle?: string | null;
   slideUrls?: string[];
+  /** Slide focals aligned with slideUrls (optional). */
+  slideFrames?: Ii1ShareExportFrame[];
   processThumbUrls?: string[];
+  /** Process filmstrip frames (url + focal) for play-video / multi download. */
+  processFrames?: Ii1ShareExportFrame[];
+  activeSlideIndex?: number;
+  activeProcessIndex?: number;
   hasProcess?: boolean;
   /** Show a fixed-size shareable preview card (OG still). Default true. */
   showPreview?: boolean;
 };
 
-async function tryFetchShareFile(mediaUrl: string): Promise<File | null> {
+async function tryFetchShareFile(
+  mediaUrl: string,
+  opts?: { aspect?: Ii1Aspect | string | null; focal?: Ii1MediaFocal | null },
+): Promise<File | null> {
+  const cropped = await renderIi1CroppedShareFile({
+    url: mediaUrl,
+    aspect: opts?.aspect,
+    focal: opts?.focal,
+  });
+  if (cropped) return cropped;
   try {
     if (mediaUrl.startsWith("data:")) {
       const res = await fetch(mediaUrl);
@@ -130,6 +163,8 @@ function ShareModePreview({
   mode,
   postId,
   mediaUrl,
+  mediaFocal,
+  aspect,
   slideUrls,
   processThumbUrls,
   projectTitle,
@@ -139,6 +174,8 @@ function ShareModePreview({
   mode: Ii1ShareMode;
   postId: string;
   mediaUrl?: string | null;
+  mediaFocal?: Ii1MediaFocal | null;
+  aspect?: Ii1Aspect | string | null;
   slideUrls: string[];
   processThumbUrls: string[];
   projectTitle?: string | null;
@@ -147,6 +184,10 @@ function ShareModePreview({
 }) {
   const ogSrc = `/m/${encodeURIComponent(postId)}/opengraph-image`;
   const fallback = mediaUrl?.trim() || slideUrls[0] || processThumbUrls[0] || "";
+  const focalStyle = ii1FocalStyle(mediaFocal);
+  const frameCss = aspect
+    ? { aspectRatio: II1_ASPECT_RATIO[normalizeIi1Aspect(aspect)] }
+    : undefined;
 
   if (mode === "playstrip") {
     const frames = slideUrls.length > 0 ? slideUrls.slice(0, 3) : fallback ? [fallback] : [];
@@ -199,6 +240,16 @@ function ShareModePreview({
     );
   }
 
+  /* Prefer the clicked/saved moment over OG cover (always stamp/cover 0). */
+  if (fallback) {
+    return (
+      <div className="ii1-send-dm__preview-moment" style={frameCss} aria-hidden>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={fallback} alt="" style={focalStyle} />
+      </div>
+    );
+  }
+
   return (
     <>
       {!previewFailed ? (
@@ -212,9 +263,6 @@ function ShareModePreview({
           decoding="async"
           onError={onPreviewError}
         />
-      ) : fallback ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={fallback} alt="" width={240} height={300} />
       ) : (
         <span className="ii1-send-dm__preview-fallback">II.I</span>
       )}
@@ -234,10 +282,16 @@ export function Ii1SendToDmSheet({
   caption,
   viewerSignedIn,
   mediaUrl,
+  mediaFocal,
+  aspect,
   projectId,
   projectTitle,
   slideUrls,
+  slideFrames,
   processThumbUrls,
+  processFrames,
+  activeSlideIndex = 0,
+  activeProcessIndex = 0,
   hasProcess = false,
   showPreview = true,
 }: Props) {
@@ -252,6 +306,14 @@ export function Ii1SendToDmSheet({
 
   const slides = slideUrls ?? [];
   const processThumbs = processThumbUrls ?? [];
+  const processExportFrames = useMemo<Ii1ShareExportFrame[]>(() => {
+    if (processFrames && processFrames.length > 0) return processFrames.filter((f) => f.url?.trim());
+    return processThumbs.map((url) => ({ url }));
+  }, [processFrames, processThumbs]);
+  const slideExportFrames = useMemo<Ii1ShareExportFrame[]>(() => {
+    if (slideFrames && slideFrames.length > 0) return slideFrames.filter((f) => f.url?.trim());
+    return slides.map((url) => ({ url }));
+  }, [slideFrames, slides]);
   const modes = useMemo(
     () =>
       availableShareModes({
@@ -266,6 +328,28 @@ export function Ii1SendToDmSheet({
   const canNativeShare =
     typeof navigator !== "undefined" && typeof navigator.share === "function";
   const hasMedia = Boolean(mediaUrl?.trim() || slides[0] || processThumbs[0]);
+
+  function currentAssetUrl(mode: Ii1ShareMode): string | null {
+    return pickIi1ShareAssetUrl({
+      mode,
+      mediaUrl,
+      slideUrls: slides,
+      processUrls: processExportFrames.map((f) => f.url),
+      activeSlideIndex,
+      activeProcessIndex,
+    });
+  }
+
+  function focalForUrl(url: string | null, mode: Ii1ShareMode): Ii1MediaFocal | null | undefined {
+    if (!url) return mediaFocal;
+    if (mode === "playstrip") {
+      return slideExportFrames.find((f) => f.url === url)?.focal ?? mediaFocal;
+    }
+    if (mode === "process") {
+      return processExportFrames.find((f) => f.url === url)?.focal ?? mediaFocal;
+    }
+    return mediaFocal;
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -469,29 +553,68 @@ export function Ii1SendToDmSheet({
     if (actionBusy) return;
     setActionBusy(true);
     setStatus(null);
-    const asset =
-      shareMode === "playstrip"
-        ? slides[0]
-        : shareMode === "process"
-          ? processThumbs[0]
-          : mediaUrl?.trim();
-    if (!asset) {
-      setStatus("Nothing to save for this mode");
-      setActionBusy(false);
-      return;
-    }
+    const mode = shareMode;
     try {
-      const file = await tryFetchShareFile(asset);
+      /* Prefer all frames at saved crop/ratio; play-video is heavier fallback. */
+      if (mode === "process" && processExportFrames.length >= 2) {
+        setStatus("Saving process frames…");
+        const n = await downloadIi1CroppedFrames(processExportFrames, aspect);
+        if (n > 0) {
+          setStatus(`Saved ${n} process frames`);
+          window.setTimeout(() => setStatus(null), 1800);
+          return;
+        }
+        setStatus("Building process play…");
+        const video = await exportIi1PlayVideoFile({
+          frames: processExportFrames,
+          aspect,
+          fileName: "ii1-process.webm",
+          onProgress: (label) => setStatus(label),
+        });
+        if (video) {
+          triggerBrowserDownload(video);
+          setStatus("Saved process play");
+          window.setTimeout(() => setStatus(null), 1800);
+          return;
+        }
+        throw new Error("Could not download");
+      }
+
+      if (mode === "playstrip" && slideExportFrames.length >= 2) {
+        setStatus("Saving playstrip…");
+        const n = await downloadIi1CroppedFrames(slideExportFrames, aspect);
+        if (n > 0) {
+          setStatus(`Saved ${n} slides`);
+          window.setTimeout(() => setStatus(null), 1800);
+          return;
+        }
+        setStatus("Building playstrip…");
+        const video = await exportIi1PlayVideoFile({
+          frames: slideExportFrames,
+          aspect,
+          fileName: "ii1-playstrip.webm",
+          onProgress: (label) => setStatus(label),
+        });
+        if (video) {
+          triggerBrowserDownload(video);
+          setStatus("Saved playstrip");
+          window.setTimeout(() => setStatus(null), 1800);
+          return;
+        }
+        throw new Error("Could not download");
+      }
+
+      const asset = currentAssetUrl(mode);
+      if (!asset) {
+        setStatus("Nothing to save for this mode");
+        return;
+      }
+      const file = await tryFetchShareFile(asset, {
+        aspect,
+        focal: focalForUrl(asset, mode),
+      });
       if (!file) throw new Error("Could not download");
-      const url = URL.createObjectURL(file);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = file.name;
-      a.rel = "noopener";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      triggerBrowserDownload(file);
       setStatus("Saved");
       window.setTimeout(() => setStatus(null), 1800);
     } catch {
@@ -531,15 +654,16 @@ export function Ii1SendToDmSheet({
     setActionBusy(true);
     setStatus(null);
     const { link, text } = sharePayload();
-    const asset =
-      shareMode === "playstrip"
-        ? slides[0]
-        : shareMode === "process"
-          ? processThumbs[0]
-          : mediaUrl?.trim();
+    const mode = shareMode;
+    const asset = currentAssetUrl(mode);
     try {
       await navigator.clipboard.writeText(text).catch(() => undefined);
-      const file = asset ? await tryFetchShareFile(asset) : null;
+      const file = asset
+        ? await tryFetchShareFile(asset, {
+            aspect,
+            focal: focalForUrl(asset, mode),
+          })
+        : null;
       const canShareFiles =
         typeof navigator.canShare === "function" &&
         !!file &&
@@ -594,7 +718,14 @@ export function Ii1SendToDmSheet({
                 <ShareModePreview
                   mode={activeMode?.mode ?? "post"}
                   postId={postId}
-                  mediaUrl={mediaUrl}
+                  mediaUrl={
+                    currentAssetUrl(activeMode?.mode ?? "post") || mediaUrl
+                  }
+                  mediaFocal={focalForUrl(
+                    currentAssetUrl(activeMode?.mode ?? "post") || mediaUrl || null,
+                    activeMode?.mode ?? "post",
+                  )}
+                  aspect={aspect}
                   slideUrls={slides}
                   processThumbUrls={processThumbs}
                   projectTitle={projectTitle}

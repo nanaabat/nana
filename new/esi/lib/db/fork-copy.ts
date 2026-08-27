@@ -462,6 +462,14 @@ export async function copyProjectMemoryForFork(
     })
     .eq("id", input.childProjectId);
 
+  if (tipStateId) {
+    const { syncTipCadPointerFromStateFile } = await import("@/lib/ooo/tip-cad-pointer");
+    await syncTipCadPointerFromStateFile({
+      projectId: input.childProjectId,
+      stateId: tipStateId,
+    }).catch(() => {});
+  }
+
   return {
     states_copied: states.length,
     events_copied: events.length,

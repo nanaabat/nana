@@ -33,6 +33,7 @@ function stampsToDrafts(records: ProcessStampRecord[]): ProcessStampDraft[] {
       mediaUrl: o.mediaUrl,
       mediaKind: o.mediaKind,
       sortOrder: o.sortOrder,
+      focal: o.focal,
     })),
   }));
 }
@@ -92,5 +93,6 @@ export async function forkMediaMoment(
     });
   }
 
-  return copy;
+  const [withStamps] = await loadMomentsByIds([copy.id]);
+  return withStamps ?? copy;
 }
