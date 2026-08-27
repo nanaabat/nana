@@ -35,15 +35,17 @@ export async function GET(request: Request, context: RouteContext) {
       handle?: string;
       displayName?: string;
       caption?: string;
+      avatarUrl?: string;
     } | null = null;
     if (moment.forkParentMomentId) {
       const [parent] = await loadMomentsByIds([moment.forkParentMomentId]);
       if (parent) {
         forkParent = {
           id: parent.id,
-          handle: parent.author?.handle,
-          displayName: parent.author?.displayName,
+          handle: parent.author?.handle ?? moment.forkParentAuthor?.handle,
+          displayName: parent.author?.displayName ?? moment.forkParentAuthor?.displayName,
           caption: parent.caption,
+          avatarUrl: parent.author?.avatarUrl ?? moment.forkParentAuthor?.avatarUrl,
         };
       }
     }

@@ -17,6 +17,18 @@ const MAX_EDGE = 1440;
 /** Cap frames so heavy process shares do not OOM the tab. */
 export const II1_SHARE_EXPORT_MAX_FRAMES = 24;
 
+/** Evenly sample a frame list (first + last preserved). Used by vault reel + II.I caps. */
+export function sampleExportFrames<T>(frames: T[], max = II1_SHARE_EXPORT_MAX_FRAMES): T[] {
+  if (frames.length <= max) return frames;
+  if (max <= 1) return frames.slice(0, 1);
+  const out: T[] = [];
+  for (let i = 0; i < max; i++) {
+    const idx = Math.round((i * (frames.length - 1)) / (max - 1));
+    out.push(frames[idx]!);
+  }
+  return out;
+}
+
 /** Canvas size for the post's saved aspect (longest edge capped). */
 export function ii1ShareExportSize(aspect: Ii1Aspect | string | null | undefined): {
   width: number;
@@ -60,14 +72,53 @@ function clampIndex(raw: number | undefined, len: number): number {
   return Math.max(0, Math.min(len - 1, Math.floor(raw as number)));
 }
 
-function loadImage(url: string): Promise<HTMLImageElement> {
+function loadImageElement(url: string, useCors: boolean): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.crossOrigin = "anonymous";
+    if (useCors) img.crossOrigin = "anonymous";
     img.onload = () => resolve(img);
     img.onerror = () => reject(new Error("Failed to load image"));
     img.src = url;
   });
+}
+
+/**
+ * Load an image for canvas draw/export.
+ * Prefer fetch+blob (credentials) so same-origin auth media like vault viewport
+ * PNGs work; Image+crossOrigin=anonymous strips cookies and fails those URLs.
+ */
+export async function loadImageViaFetch(url: string): Promise<HTMLImageElement> {
+  const trimmed = url.trim();
+  if (!trimmed) throw new Error("Failed to load image");
+
+  if (trimmed.startsWith("data:") || trimmed.startsWith("blob:")) {
+    return loadImageElement(trimmed, false);
+  }
+
+  try {
+    const res = await fetch(trimmed, { credentials: "include", mode: "cors" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const blob = await res.blob();
+    if (blob.size <= 0) throw new Error("Empty image");
+    const objectUrl = URL.createObjectURL(blob);
+    try {
+      const img = await loadImageElement(objectUrl, false);
+      /* Keep blob URL alive for drawImage; revoke on a delay after decode. */
+      const revoke = () => URL.revokeObjectURL(objectUrl);
+      if (typeof window !== "undefined") {
+        window.setTimeout(revoke, 60_000);
+      } else {
+        setTimeout(revoke, 60_000);
+      }
+      return img;
+    } catch (err) {
+      URL.revokeObjectURL(objectUrl);
+      throw err;
+    }
+  } catch {
+    /* Public CDN / signed URL fallback (CORS-enabled hosts). */
+    return loadImageElement(trimmed, true);
+  }
 }
 
 /**
@@ -128,7 +179,7 @@ export async function renderIi1CroppedShareFile(input: {
   fileName?: string;
 }): Promise<File | null> {
   try {
-    const img = await loadImage(input.url);
+    const img = await loadImageViaFetch(input.url);
     const size = ii1ShareExportSize(input.aspect);
     const canvas = document.createElement("canvas");
     canvas.width = size.width;
@@ -171,7 +222,7 @@ export async function exportIi1PlayVideoFile(input: {
     const images: { img: HTMLImageElement; focal?: Ii1MediaFocal | null }[] = [];
     for (const frame of frames) {
       try {
-        const img = await loadImage(frame.url);
+        const img = await loadImageViaFetch(frame.url);
         images.push({ img, focal: frame.focal });
       } catch {
         /* skip unloadable frame */

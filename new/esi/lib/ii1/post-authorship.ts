@@ -25,6 +25,8 @@ export type Ii1PostAuthorshipInput = {
   > | null;
   forkParentMomentId?: string | null;
   forkParentHandle?: string | null;
+  forkParentAvatarUrl?: string | null;
+  forkParentDisplayName?: string | null;
   repostOf?: { targetId: string; originalHandle?: string } | null;
   /** Who reshared this card (feed edge). Header keeps original author + collab bubbles. */
   repostedBy?: Ii1AuthorshipPerson | null;
@@ -125,6 +127,19 @@ export function formatIi1CollabHeaderNames(
 
 export function isIi1ForkAttribution(post: Ii1PostAuthorshipInput): boolean {
   return Boolean(post.forkParentMomentId || post.forkParentHandle);
+}
+
+/** Parent author for the small fork-from circle after the Fork chip. */
+export function resolveIi1ForkParentPerson(
+  post: Ii1PostAuthorshipInput,
+): Ii1AuthorshipPerson | null {
+  const handle = (post.forkParentHandle ?? "").trim().replace(/^@+/, "");
+  if (!handle) return null;
+  return {
+    handle,
+    displayName: (post.forkParentDisplayName ?? "").trim() || handle,
+    avatarUrl: post.forkParentAvatarUrl ?? undefined,
+  };
 }
 
 export function isIi1RepostAttribution(post: Ii1PostAuthorshipInput): boolean {
