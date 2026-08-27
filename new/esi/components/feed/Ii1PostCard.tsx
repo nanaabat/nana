@@ -222,14 +222,14 @@ function FeedAttributionRow({
   }
   return (
     <div className="ii1-post__attrib">
-      <a
+      <Link
         href={`/u/${encodeURIComponent(handle)}`}
         className="ii1-post__attrib-link"
         aria-label={`${label} profile`}
-        onClick={(e) => onHardNavClick(`/u/${encodeURIComponent(handle)}`, e)}
+        prefetch
       >
         {inner}
-      </a>
+      </Link>
     </div>
   );
 }
@@ -1367,17 +1367,17 @@ export function Ii1PostCard({
                 );
               }
               return (
-                <a
+                <Link
                   href={`/u/${encodeURIComponent(handle)}`}
                   className="ii1-post__user"
                   aria-label={
                     hasCollabAuthors ? `${headerNames} profile` : `${displayName} profile`
                   }
-                  onClick={(e) => onHardNavClick(`/u/${encodeURIComponent(handle)}`, e)}
+                  prefetch
                 >
                   {stack}
                   {meta}
-                </a>
+                </Link>
               );
             })()}
             {showAuthorFollow ? (
@@ -1713,13 +1713,9 @@ export function Ii1PostCard({
       {post.caption ? (
         <p className="ii1-post__caption">
           {handle && !isDemo ? (
-            <a
-              href={`/u/${encodeURIComponent(handle)}`}
-              className="ii1-post__caption-name"
-              onClick={(e) => onHardNavClick(`/u/${encodeURIComponent(handle)}`, e)}
-            >
+            <Link href={`/u/${encodeURIComponent(handle)}`} className="ii1-post__caption-name" prefetch>
               {displayName}
-            </a>
+            </Link>
           ) : handle ? (
             <span className="ii1-post__caption-name">{displayName}</span>
           ) : null}{" "}
@@ -1756,13 +1752,13 @@ export function Ii1PostCard({
           {taggedPeople.map((person, i) => (
             <span key={person.userId}>
               {i > 0 ? ", " : ""}
-              <a
+              <Link
                 href={`/u/${encodeURIComponent(person.handle)}`}
                 className="ii1-post__with-handle"
-                onClick={(e) => onHardNavClick(`/u/${encodeURIComponent(person.handle)}`, e)}
+                prefetch
               >
                 @{person.handle}
-              </a>
+              </Link>
             </span>
           ))}
         </p>

@@ -5,6 +5,7 @@ import {
 } from "@/lib/morpho/media-focal";
 import { normalizeIi1Aspect, type Ii1Aspect } from "@/lib/morpho/post-formats";
 import { unitFrac } from "@/lib/morpho/triptych-layout";
+import { shareFilesOnly } from "@/lib/social/web-share";
 
 export type Ii1ShareExportFrame = {
   url: string;
@@ -228,6 +229,82 @@ export function triggerBrowserDownload(file: File | Blob, fileName?: string): vo
   window.setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
+/**
+ * Phone home / real iOS-Android: Download should route to Photos via share sheet,
+ * not a browser Downloads dump (`<a download>` is ignored or goes to Files on iOS).
+ */
+export function isIi1PhoneSaveSurface(input?: {
+  userAgent?: string;
+  width?: number;
+  pathname?: string;
+}): boolean {
+  if (typeof window === "undefined" && !input) return false;
+  const ua = input?.userAgent ?? (typeof navigator !== "undefined" ? navigator.userAgent : "");
+  if (/iPhone|iPad|iPod|Android/i.test(ua)) return true;
+  const path =
+    input?.pathname ?? (typeof window !== "undefined" ? window.location.pathname : "");
+  if (path.startsWith("/explore/phone")) return true;
+
+  if (typeof input?.width === "number") {
+    return input.width > 0 && input.width <= 820;
+  }
+
+  if (typeof window === "undefined") return false;
+  if (window.matchMedia("(max-width: 820px)").matches) return true;
+  const w = window.innerWidth || window.screen?.width || 0;
+  return w > 0 && w <= 820;
+}
+
+/** Open a blob/file so iOS can long-press Save Image when share is unavailable. */
+export function openBlobInNewTab(file: Blob): void {
+  const url = URL.createObjectURL(file);
+  const opened = window.open(url, "_blank", "noopener,noreferrer");
+  if (!opened) {
+    /* Popup blocked: navigate current tab as last resort. */
+    window.location.assign(url);
+  }
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+export type Ii1SaveMediaOutcome =
+  | "shared"
+  | "downloaded"
+  | "opened"
+  | "cancelled"
+  | "unavailable";
+
+/**
+ * Desktop: real file download. Phone: files-only share (Photos) or open image for Save.
+ */
+export async function saveIi1MediaFilesToDevice(
+  files: File[],
+  opts?: { preferPhotos?: boolean },
+): Promise<Ii1SaveMediaOutcome> {
+  const list = files.filter((f) => f && f.size > 0);
+  if (list.length === 0) return "unavailable";
+
+  const preferPhotos = opts?.preferPhotos ?? isIi1PhoneSaveSurface();
+  if (!preferPhotos) {
+    for (const file of list) {
+      triggerBrowserDownload(file);
+      await new Promise((r) => setTimeout(r, 120));
+    }
+    return "downloaded";
+  }
+
+  const outcome = await shareFilesOnly(list);
+  if (outcome === "shared") return "shared";
+  if (outcome === "cancelled") return "cancelled";
+
+  const still = list.find((f) => (f.type || "").startsWith("image/")) || list[0];
+  if (still && (still.type || "").startsWith("image/")) {
+    openBlobInNewTab(still);
+    return "opened";
+  }
+
+  return "unavailable";
+}
+
 /** Fallback when play-video is unavailable: each frame as a cropped JPEG. */
 export async function downloadIi1CroppedFrames(
   frames: Ii1ShareExportFrame[],
@@ -252,4 +329,28 @@ export async function downloadIi1CroppedFrames(
     await new Promise((r) => setTimeout(r, 180));
   }
   return saved;
+}
+
+/** Build cropped JPEGs for phone Photos share (cap kept small for canShare). */
+export async function renderIi1CroppedShareFiles(
+  frames: Ii1ShareExportFrame[],
+  aspect?: Ii1Aspect | string | null,
+  maxFrames: number = 8,
+): Promise<File[]> {
+  const out: File[] = [];
+  const capped = frames.slice(0, Math.min(maxFrames, II1_SHARE_EXPORT_MAX_FRAMES));
+  for (let i = 0; i < capped.length; i++) {
+    try {
+      const file = await renderIi1CroppedShareFile({
+        url: capped[i].url,
+        aspect,
+        focal: capped[i].focal,
+        fileName: `ii1-process-${String(i + 1).padStart(2, "0")}.jpg`,
+      });
+      if (file) out.push(file);
+    } catch {
+      /* skip */
+    }
+  }
+  return out;
 }
