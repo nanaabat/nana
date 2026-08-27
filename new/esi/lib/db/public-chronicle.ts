@@ -67,7 +67,8 @@ async function canReadChronicle(projectId: string, userId?: string | null): Prom
     .maybeSingle();
 
   if (!project) return false;
-  if (project.visibility === "public") return true;
+  // Public + unlisted: anyone with the link (unlisted is not listed on profiles).
+  if (project.visibility === "public" || project.visibility === "unlisted") return true;
   if (!userId) return false;
 
   const role = await getProjectRole(projectId, userId);

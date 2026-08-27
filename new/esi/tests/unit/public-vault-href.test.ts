@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  isReservedVaultPathSlug,
   memberVaultDeskHref,
   publicVaultDetailsHref,
 } from "@/lib/projects/public-vault-href";
@@ -7,11 +8,41 @@ import { projectsToPins } from "@/lib/morpho/ii1-profile-data";
 import type { PublicProjectSummary } from "@/lib/portfolio/build-public-feed";
 
 describe("public vault details href", () => {
-  it("routes public vaults onto /u/{handle}/vaults/{id}", () => {
+  it("routes public vaults onto /u/{handle}/{slug}", () => {
     expect(
       publicVaultDetailsHref({
         handle: "@maya",
         vaultId: "vault-1",
+        slug: "chinatown",
+        visibility: "public",
+      })
+    ).toBe("/u/maya/chinatown");
+  });
+
+  it("routes unlisted vaults onto the same handle/slug path", () => {
+    expect(
+      publicVaultDetailsHref({
+        handle: "maya",
+        vaultId: "vault-1",
+        slug: "secret-study",
+        visibility: "unlisted",
+      })
+    ).toBe("/u/maya/secret-study");
+  });
+
+  it("falls back to legacy /vaults/{id} when slug is missing or reserved", () => {
+    expect(
+      publicVaultDetailsHref({
+        handle: "maya",
+        vaultId: "vault-1",
+        visibility: "public",
+      })
+    ).toBe("/u/maya/vaults/vault-1");
+    expect(
+      publicVaultDetailsHref({
+        handle: "maya",
+        vaultId: "vault-1",
+        slug: "vaults",
         visibility: "public",
       })
     ).toBe("/u/maya/vaults/vault-1");
@@ -22,13 +53,14 @@ describe("public vault details href", () => {
       publicVaultDetailsHref({
         handle: "maya",
         vaultId: "vault-1",
+        slug: "chinatown",
         visibility: "private",
       })
     ).toBe("/projects/vault-1?tab=sheets");
     expect(memberVaultDeskHref("vault-1")).toBe("/projects/vault-1?tab=sheets");
   });
 
-  it("pins public projects to the username vault page", () => {
+  it("pins public projects to the username/slug vault page", () => {
     const projects: PublicProjectSummary[] = [
       {
         id: "vault-1",
@@ -40,6 +72,11 @@ describe("public vault details href", () => {
       },
     ];
     const pins = projectsToPins(projects, null, "maya");
-    expect(pins[0]?.href).toBe("/u/maya/vaults/vault-1");
+    expect(pins[0]?.href).toBe("/u/maya/chinatown");
+  });
+
+  it("marks vaults as a reserved path slug", () => {
+    expect(isReservedVaultPathSlug("vaults")).toBe(true);
+    expect(isReservedVaultPathSlug("chinatown")).toBe(false);
   });
 });
