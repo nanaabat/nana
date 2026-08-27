@@ -6483,8 +6483,48 @@ a.ii1-profile__btn--square.ii1-profile__btn--primary[aria-label="New post"] {
   border: 1px solid var(--esi-border, var(--ii1-border));
   border-radius: var(--ii1-radius, 0.65rem);
   background: var(--ii1-bg);
-  padding: 0.75rem 0.85rem 0.7rem;
+  padding: 0;
   min-width: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.ii1-pin-card__media {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 10;
+  background: var(--esi-surface, var(--ii1-elevated, rgba(127, 127, 127, 0.12)));
+  color: var(--ii1-muted);
+  overflow: hidden;
+}
+
+.ii1-pin-card__media-el {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ii1-pin-card__media-empty {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ii1-muted);
+}
+
+.ii1-pin-card__media-play {
+  position: absolute;
+  right: 0.45rem;
+  bottom: 0.45rem;
+  font-size: 0.55rem;
+  line-height: 1;
+  padding: 0.28rem 0.34rem;
+  border-radius: var(--ii1-radius-sm, 0.4rem);
+  background: color-mix(in srgb, var(--esi-bg, #111) 72%, transparent);
+  color: var(--esi-text, var(--ii1-text));
 }
 
 .ii1-pin-card__top {
@@ -6492,6 +6532,7 @@ a.ii1-profile__btn--square.ii1-profile__btn--primary[aria-label="New post"] {
   grid-template-columns: auto 1fr auto auto;
   gap: 0.35rem;
   align-items: center;
+  padding: 0.65rem 0.85rem 0;
 }
 
 .ii1-pin-card__icon {
@@ -6538,6 +6579,7 @@ a.ii1-profile__btn--square.ii1-profile__btn--primary[aria-label="New post"] {
 
 .ii1-pin-card__desc {
   margin: 0.45rem 0 0.55rem;
+  padding: 0 0.85rem;
   font-size: 0.72rem;
   line-height: 1.4;
   color: var(--ii1-muted);
@@ -6553,6 +6595,7 @@ a.ii1-profile__btn--square.ii1-profile__btn--primary[aria-label="New post"] {
   gap: 0.75rem;
   font-size: 0.68rem;
   color: var(--ii1-muted);
+  padding: 0 0.85rem 0.7rem;
 }
 
 .ii1-pin-card__meta span {
@@ -6566,6 +6609,43 @@ a.ii1-profile__btn--square.ii1-profile__btn--primary[aria-label="New post"] {
   height: 0.55rem;
   border-radius: 50%;
   display: inline-block;
+}
+
+.ii1-pin-card__cover {
+  border: none;
+  background: none;
+  color: var(--ii1-text);
+  cursor: pointer;
+  font-size: 0.68rem;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.ii1-pin-card__cover:hover:not(:disabled) {
+  color: var(--esi-text, var(--ii1-text));
+}
+
+.ii1-pin-card__cover:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.ii1-pin-card__cover--clear {
+  color: var(--ii1-muted);
+  text-decoration: none;
+}
+
+.ii1-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* Contribution heatmap — sits inside Pulse panel, no double card */

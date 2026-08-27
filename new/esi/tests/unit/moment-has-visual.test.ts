@@ -50,4 +50,23 @@ describe("momentToIi1Post empty tiles", () => {
     expect(momentToIi1Post(empty)).toBeNull();
     expect(momentToIi1Post(vaultPlaceholder)).toBeNull();
   });
+
+  it("marks visual synthetic vault cards for the Posts grid", () => {
+    const vault: PortfolioFeedMoment = {
+      id: "public-project-p1",
+      kind: "project",
+      visibility: "public",
+      caption: "Public vault",
+      createdAt: "2026-08-01T00:00:00.000Z",
+      projectId: "p1",
+      projectTitle: "Studio",
+      stateCount: 1,
+      mediaUrl: "s3m:u/cover.jpg",
+      mediaKind: "photo",
+    };
+    const post = momentToIi1Post(vault);
+    expect(post).not.toBeNull();
+    expect(post?.vaultCard).toBe(true);
+    expect(post?.main.url).toContain("/api/moments/media");
+  });
 });

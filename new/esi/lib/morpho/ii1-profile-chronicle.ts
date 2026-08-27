@@ -12,6 +12,10 @@ export type Ii1PinnedProject = {
   isFork?: boolean;
   forkHostTool?: string | null;
   openExactReady?: boolean;
+  /** Resolved visual "in" (cover or linked moment). Proxy URL when mm:/s3m:. */
+  displayMediaUrl?: string;
+  displayMediaKind?: "photo" | "video";
+  displayMediaSource?: "cover" | "moment" | "none";
 };
 
 export type Ii1ChronicleActivity =

@@ -50,9 +50,21 @@ describe("profile forks on pins", () => {
     expect(fork?.openExactReady).toBe(true);
   });
 
-  it("does not synthesize vault cards into the posts feed (avoids black tiles)", () => {
-    const feed = buildPublicPortfolioFeed([], [publicVault, privateFork]);
-    expect(feed).toEqual([]);
+  it("synthesizes public vaults into the posts feed only when they have visual media", () => {
+    const bare = buildPublicPortfolioFeed([], [publicVault, privateFork]);
+    expect(bare).toEqual([]);
+
+    const withMedia: PublicProjectSummary = {
+      ...publicVault,
+      displayMediaUrl: "s3m:u/cover.jpg",
+      displayMediaKind: "photo",
+      displayMediaSource: "cover",
+    };
+    const feed = buildPublicPortfolioFeed([], [withMedia, privateFork]);
+    expect(feed).toHaveLength(1);
+    expect(feed[0]?.id).toBe("public-project-p1");
+    expect(feed[0]?.kind).toBe("project");
+    expect(feed[0]?.mediaUrl).toBe("s3m:u/cover.jpg");
   });
 });
 

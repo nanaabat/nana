@@ -13,6 +13,7 @@ import {
   slidesToJson,
   type MomentMediaSlide,
 } from "@/lib/db/moment-media-slides";
+import { missingSchemaColumn } from "@/lib/db/schema-compat";
 import type { Visibility } from "@/types/project";
 import type { PrivateProfile, ProfileMoment, PublicProfile } from "@/types/profile";
 
@@ -576,7 +577,16 @@ type ProfileProjectRow = {
   fork_parent_id?: string | null;
   fork_count?: number | null;
   fork_package?: unknown;
+  cover_media_url?: string | null;
+  cover_media_kind?: string | null;
+  cover_from_moment_id?: string | null;
 };
+
+function mapCoverKind(raw: string | null | undefined): "photo" | "video" | null {
+  if (raw === "video") return "video";
+  if (raw === "photo") return "photo";
+  return null;
+}
 
 function mapProfileProjectRow(row: ProfileProjectRow): PublicProjectSummary {
   const visibilityRaw = String(row.visibility ?? "public");
@@ -613,6 +623,12 @@ function mapProfileProjectRow(row: ProfileProjectRow): PublicProjectSummary {
     );
   }
 
+  const coverMediaUrl =
+    row.cover_media_url != null && String(row.cover_media_url).trim()
+      ? String(row.cover_media_url).trim()
+      : null;
+  const coverMediaKind = mapCoverKind(row.cover_media_kind ?? null);
+
   return {
     id: String(row.id),
     title: String(row.title),
@@ -627,14 +643,24 @@ function mapProfileProjectRow(row: ProfileProjectRow): PublicProjectSummary {
         : 0,
     forkHostTool,
     openExactReady,
+    coverMediaUrl,
+    coverMediaKind,
+    coverFromMomentId:
+      row.cover_from_moment_id != null ? String(row.cover_from_moment_id) : null,
   };
 }
 
 const PROFILE_PROJECT_SELECT =
-  "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_count, fork_package";
+  "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_count, fork_package, cover_media_url, cover_media_kind, cover_from_moment_id";
 const PROFILE_PROJECT_SELECT_BASIC =
-  "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_count";
+  "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_count, cover_media_url, cover_media_kind, cover_from_moment_id";
 const PROFILE_PROJECT_SELECT_NO_FORK_COUNT =
+  "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_package, cover_media_url, cover_media_kind, cover_from_moment_id";
+const PROFILE_PROJECT_SELECT_LEGACY =
+  "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_count, fork_package";
+const PROFILE_PROJECT_SELECT_LEGACY_BASIC =
+  "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_count";
+const PROFILE_PROJECT_SELECT_LEGACY_NO_FORK_COUNT =
   "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_package";
 
 async function queryProfileProjects(
@@ -659,11 +685,20 @@ async function queryProfileProjects(
   }
 
   let { data, error } = await run(PROFILE_PROJECT_SELECT);
+  if (error && missingSchemaColumn(error.message, "cover_media_url")) {
+    ({ data, error } = await run(PROFILE_PROJECT_SELECT_LEGACY));
+  }
   if (error) {
     ({ data, error } = await run(PROFILE_PROJECT_SELECT_BASIC));
   }
+  if (error && missingSchemaColumn(error.message, "cover_media_url")) {
+    ({ data, error } = await run(PROFILE_PROJECT_SELECT_LEGACY_BASIC));
+  }
   if (error) {
     ({ data, error } = await run(PROFILE_PROJECT_SELECT_NO_FORK_COUNT));
+  }
+  if (error && missingSchemaColumn(error.message, "cover_media_url")) {
+    ({ data, error } = await run(PROFILE_PROJECT_SELECT_LEGACY_NO_FORK_COUNT));
   }
   if (error) {
     // Last resort: classic public list without fork columns.

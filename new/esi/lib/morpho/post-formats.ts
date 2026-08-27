@@ -154,6 +154,8 @@ export type Ii1Post = {
   comments?: number;
   /** Impression views; owner-only overlays on profile grid. */
   views?: number;
+  /** Synthetic public vault card in profile Posts (not a published moment). */
+  vaultCard?: boolean;
   /** When mediaKind is pdf: page images for book flip */
   pdfPages?: string[];
   pdfTitle?: string;

@@ -7,6 +7,7 @@ import type {
   Ii1ChronicleYear,
   Ii1PinnedProject,
 } from "@/lib/morpho/ii1-profile-chronicle";
+import { resolveMomentMediaRef } from "@/lib/media/moment-media-ref";
 import { publicVaultDetailsHref } from "@/lib/projects/public-vault-href";
 
 const ACCENT = "#f5f5f5";
@@ -71,6 +72,10 @@ export function projectsToPins(
           : "Fork of another vault";
     }
 
+    const displayMediaUrl = p.displayMediaUrl
+      ? resolveMomentMediaRef(p.displayMediaUrl) ?? p.displayMediaUrl
+      : undefined;
+
     return {
       id: p.id,
       name: p.slug || p.title.toLowerCase().replace(/\s+/g, "-"),
@@ -88,6 +93,9 @@ export function projectsToPins(
       isFork,
       forkHostTool: p.forkHostTool ?? null,
       openExactReady: Boolean(p.openExactReady),
+      displayMediaUrl,
+      displayMediaKind: p.displayMediaKind,
+      displayMediaSource: p.displayMediaSource ?? (displayMediaUrl ? "cover" : "none"),
     };
   });
 }

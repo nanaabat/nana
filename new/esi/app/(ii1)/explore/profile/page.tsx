@@ -7,11 +7,11 @@ import {
   ensureProfileForUser,
   getProfileByUserId,
   listMomentsForUser,
-  listPublicMomentsForUser,
   listTaggedMomentsForUser,
   listProfileProjectsForViewer,
   profileNeedsOnboarding,
 } from "@/lib/db/profiles";
+import { enrichProjectsWithVaultDisplayMedia } from "@/lib/morpho/vault-display-media";
 import { emptySocialCounts, getSocialCountsForUser } from "@/lib/db/social-edges";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
@@ -59,7 +59,7 @@ export default async function ExploreProfilePage() {
     );
   }
 
-  const [momentsRaw, taggedRaw, publicProjects, pulse, initialSavedIds, initialLikedIds, socialCounts] =
+  const [momentsRaw, taggedRaw, publicProjectsRaw, pulse, initialSavedIds, initialLikedIds, socialCounts] =
     await Promise.all([
       listMomentsForUser(row.user_id, { limit: 120 }),
       listTaggedMomentsForUser(row.user_id),
@@ -72,6 +72,10 @@ export default async function ExploreProfilePage() {
 
   const moments = await enrichMomentsWithEngagement(momentsRaw);
   const taggedMoments = await enrichMomentsWithEngagement(taggedRaw);
+  const publicProjects = enrichProjectsWithVaultDisplayMedia(publicProjectsRaw, [
+    ...moments,
+    ...taggedMoments,
+  ]);
 
   return (
     <Ii1ProfileView

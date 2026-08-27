@@ -31,7 +31,9 @@ import {
   pulseYearOptions,
   yearsFromPulse,
 } from "@/lib/morpho/ii1-profile-data";
-import { buildPublicPortfolioFeed, type PublicProjectSummary } from "@/lib/portfolio/build-public-feed";
+import { buildPublicPortfolioFeed, isSyntheticProjectMoment, type PublicProjectSummary } from "@/lib/portfolio/build-public-feed";
+import { enrichProjectsWithVaultDisplayMedia, pickBestVaultLinkedMoment } from "@/lib/morpho/vault-display-media";
+import { resolveMomentMediaRef } from "@/lib/media/moment-media-ref";
 import type { PortfolioFeedMoment } from "@/lib/portfolio/explore-feed";
 import {
   applyRelationLensToPost,
@@ -428,6 +430,9 @@ export function Ii1ProfileView({
   const initialPinnedKey = initialPinned.join("\0");
   const [profileProjects, setProfileProjects] = useState(publicProjects);
   const [visibilityBusyId, setVisibilityBusyId] = useState<string | null>(null);
+  const [coverBusyId, setCoverBusyId] = useState<string | null>(null);
+  const coverFileInputRef = useRef<HTMLInputElement | null>(null);
+  const coverTargetIdRef = useRef<string | null>(null);
   const [activityLimit, setActivityLimit] = useState(4);
   const [savedIds, setSavedIds] = useState<Set<string>>(() => new Set(initialSavedIds));
   const [likedIds, setLikedIds] = useState<Set<string>>(() => new Set(initialLikedIds));
@@ -438,10 +443,15 @@ export function Ii1ProfileView({
   const [liveCounts, setLiveCounts] = useState(socialCounts);
   const [liveFollowing, setLiveFollowing] = useState(viewerFollowing);
 
+  const enrichedProjects = useMemo(
+    () => enrichProjectsWithVaultDisplayMedia(profileProjects, moments),
+    [profileProjects, moments],
+  );
+
   const yearOptions = useMemo(() => {
     if (demo) return pulseYearOptions();
-    return yearsFromPulse(pulse, moments, profileProjects);
-  }, [demo, pulse, moments, profileProjects]);
+    return yearsFromPulse(pulse, moments, enrichedProjects);
+  }, [demo, pulse, moments, enrichedProjects]);
 
   const [year, setYear] = useState(yearOptions[0] ?? new Date().getFullYear());
 
@@ -563,6 +573,14 @@ export function Ii1ProfileView({
   }
 
   function openPostFromGrid(id: string) {
+    if (isSyntheticProjectMoment(id)) {
+      const projectId = id.replace(/^public-project-/, "").replace(/^project-/, "");
+      const pin = projectsToPins(enrichedProjects, [projectId], profile.handle)[0];
+      if (pin?.href) {
+        router.push(pin.href);
+        return;
+      }
+    }
     setExpandedPostId(id);
     setOpenCommentsPostId(null);
     syncIi1PostHash(id);
@@ -610,7 +628,7 @@ export function Ii1ProfileView({
   }
 
   const feedMoments = useMemo(() => {
-    const publicFeed = buildPublicPortfolioFeed(moments, profileProjects);
+    const publicFeed = buildPublicPortfolioFeed(moments, enrichedProjects);
     if (!isOwner) return publicFeed;
     const draftForks = moments.filter((m) => isIi1ForkDraftMoment(m) && !m.archivedAt);
     const byId = new Map(publicFeed.map((m) => [m.id, m]));
@@ -618,7 +636,7 @@ export function Ii1ProfileView({
       if (!byId.has(row.id)) byId.set(row.id, row);
     }
     return [...byId.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  }, [moments, profileProjects, isOwner]);
+  }, [moments, enrichedProjects, isOwner]);
 
   const viewerRelation = useMemo(
     () =>
@@ -799,22 +817,22 @@ export function Ii1ProfileView({
     if (demo) {
       return II1_CHRONICLE_YEARS.find((y) => y.year === year) ?? II1_CHRONICLE_YEARS[0];
     }
-    return buildChronicleYear({ year, pulse, moments, projects: profileProjects });
-  }, [demo, year, pulse, moments, profileProjects]);
+    return buildChronicleYear({ year, pulse, moments, projects: enrichedProjects });
+  }, [demo, year, pulse, moments, enrichedProjects]);
 
   const pins = useMemo(() => {
     if (demo) return demoPinsNeutral();
-    return projectsToPins(profileProjects, pinIds, profile.handle);
-  }, [demo, profileProjects, pinIds, profile.handle]);
+    return projectsToPins(enrichedProjects, pinIds, profile.handle);
+  }, [demo, enrichedProjects, pinIds, profile.handle]);
 
   /** Vault tab lists every vault (not the soft-pin subset used on the desktop rail). */
   const vaultList = useMemo(() => {
     if (demo) return demoPinsNeutral();
-    return projectsToPins(profileProjects, null, profile.handle, { max: 200 });
-  }, [demo, profileProjects, profile.handle]);
+    return projectsToPins(enrichedProjects, null, profile.handle, { max: 200 });
+  }, [demo, enrichedProjects, profile.handle]);
 
   /** Inbound vault forks: child projects whose fork_parent_id points at this user's vaults. */
-  const forksCount = useMemo(() => sumInboundVaultForks(profileProjects), [profileProjects]);
+  const forksCount = useMemo(() => sumInboundVaultForks(enrichedProjects), [enrichedProjects]);
 
   async function patchProfileFields(body: Record<string, unknown>) {
     const res = await fetch("/api/profile", {
@@ -973,6 +991,151 @@ export function Ii1ProfileView({
       setStatusMsg(e instanceof Error ? e.message : "Could not make public");
     } finally {
       setVisibilityBusyId(null);
+    }
+  }
+
+  function pickVaultCover(projectId: string) {
+    if (!isOwner || demo) return;
+    coverTargetIdRef.current = projectId;
+    coverFileInputRef.current?.click();
+  }
+
+  async function onVaultCoverFileChange(fileList: FileList | null) {
+    const projectId = coverTargetIdRef.current;
+    const file = fileList?.[0];
+    coverTargetIdRef.current = null;
+    if (coverFileInputRef.current) coverFileInputRef.current.value = "";
+    if (!projectId || !file || !isOwner || demo) return;
+
+    setCoverBusyId(projectId);
+    setStatusMsg(null);
+    try {
+      const form = new FormData();
+      form.set("file", file);
+      const res = await fetch(`/api/projects/${projectId}/cover`, {
+        method: "POST",
+        credentials: "include",
+        body: form,
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        project?: {
+          coverMediaUrl?: string | null;
+          coverMediaKind?: "photo" | "video" | null;
+          coverFromMomentId?: string | null;
+          displayMediaUrl?: string;
+          displayMediaKind?: "photo" | "video";
+          displayMediaSource?: "cover" | "moment" | "none";
+        };
+      };
+      if (!res.ok) throw new Error(data.error || "Could not set cover");
+      const next = data.project;
+      setProfileProjects((prev) =>
+        prev.map((p) =>
+          p.id === projectId
+            ? {
+                ...p,
+                coverMediaUrl: next?.coverMediaUrl ?? p.coverMediaUrl,
+                coverMediaKind: next?.coverMediaKind ?? p.coverMediaKind,
+                coverFromMomentId: next?.coverFromMomentId ?? null,
+                displayMediaUrl: next?.displayMediaUrl ?? next?.coverMediaUrl ?? p.displayMediaUrl,
+                displayMediaKind: next?.displayMediaKind ?? next?.coverMediaKind ?? p.displayMediaKind,
+                displayMediaSource: next?.displayMediaSource ?? "cover",
+              }
+            : p,
+        ),
+      );
+      setStatusMsg("Vault cover updated");
+    } catch (e) {
+      setStatusMsg(e instanceof Error ? e.message : "Could not set cover");
+    } finally {
+      setCoverBusyId(null);
+    }
+  }
+
+  async function saveLinkedMomentAsCover(projectId: string) {
+    if (!isOwner || demo) return;
+    const byProject = moments.filter((m) => m.projectId === projectId && !m.archivedAt);
+    const bestId = pickBestVaultLinkedMoment(byProject)?.id;
+    if (!bestId) {
+      setStatusMsg("No linked post media to save as cover");
+      return;
+    }
+
+    setCoverBusyId(projectId);
+    setStatusMsg(null);
+    try {
+      const form = new FormData();
+      form.set("momentId", bestId);
+      const res = await fetch(`/api/projects/${projectId}/cover`, {
+        method: "POST",
+        credentials: "include",
+        body: form,
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        project?: {
+          coverMediaUrl?: string | null;
+          coverMediaKind?: "photo" | "video" | null;
+          coverFromMomentId?: string | null;
+          displayMediaUrl?: string;
+          displayMediaKind?: "photo" | "video";
+          displayMediaSource?: "cover" | "moment" | "none";
+        };
+      };
+      if (!res.ok) throw new Error(data.error || "Could not set cover");
+      const next = data.project;
+      setProfileProjects((prev) =>
+        prev.map((p) =>
+          p.id === projectId
+            ? {
+                ...p,
+                coverMediaUrl: next?.coverMediaUrl ?? p.coverMediaUrl,
+                coverMediaKind: next?.coverMediaKind ?? p.coverMediaKind,
+                coverFromMomentId: next?.coverFromMomentId ?? bestId,
+                displayMediaUrl: next?.displayMediaUrl ?? next?.coverMediaUrl ?? p.displayMediaUrl,
+                displayMediaKind: next?.displayMediaKind ?? next?.coverMediaKind ?? p.displayMediaKind,
+                displayMediaSource: next?.displayMediaSource ?? "cover",
+              }
+            : p,
+        ),
+      );
+      setStatusMsg("Post media saved as vault cover");
+    } catch (e) {
+      setStatusMsg(e instanceof Error ? e.message : "Could not set cover");
+    } finally {
+      setCoverBusyId(null);
+    }
+  }
+
+  async function clearVaultCover(projectId: string) {
+    if (!isOwner || demo) return;
+    setCoverBusyId(projectId);
+    setStatusMsg(null);
+    try {
+      const res = await fetch(`/api/projects/${projectId}/cover`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(data.error || "Could not clear cover");
+      setProfileProjects((prev) =>
+        prev.map((p) =>
+          p.id === projectId
+            ? {
+                ...p,
+                coverMediaUrl: null,
+                coverMediaKind: null,
+                coverFromMomentId: null,
+              }
+            : p,
+        ),
+      );
+      setStatusMsg("Vault cover cleared");
+    } catch (e) {
+      setStatusMsg(e instanceof Error ? e.message : "Could not clear cover");
+    } finally {
+      setCoverBusyId(null);
     }
   }
 
@@ -1187,6 +1350,15 @@ export function Ii1ProfileView({
     opts?: { allowUnpin?: boolean },
   ) => (
     <div className="ii1-pins__grid">
+      <input
+        ref={coverFileInputRef}
+        type="file"
+        accept="image/*,video/*"
+        className="ii1-sr-only"
+        aria-hidden
+        tabIndex={-1}
+        onChange={(e) => void onVaultCoverFileChange(e.target.files)}
+      />
       {pinRows.map((pin) => {
         const chronographHref = pin.href ?? `/projects/${pin.id}#chronicle`;
         const visLabel =
@@ -1198,8 +1370,37 @@ export function Ii1ProfileView({
         const showMakePublic =
           isOwner && pin.isFork && pin.visibility && pin.visibility !== "public";
         const allowUnpin = Boolean(opts?.allowUnpin);
+        const mediaUrl = pin.displayMediaUrl
+          ? resolveMomentMediaRef(pin.displayMediaUrl) ?? pin.displayMediaUrl
+          : "";
+        const isVideo = pin.displayMediaKind === "video";
         return (
           <article key={pin.id} className="ii1-pin-card">
+            <Link href={chronographHref} className="ii1-pin-card__media" aria-label={`Open ${pin.name}`}>
+              {mediaUrl && !isVideo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={mediaUrl} alt="" className="ii1-pin-card__media-el" loading="lazy" decoding="async" />
+              ) : mediaUrl && isVideo ? (
+                <video
+                  className="ii1-pin-card__media-el"
+                  src={mediaUrl}
+                  muted
+                  playsInline
+                  loop
+                  autoPlay
+                  preload="metadata"
+                />
+              ) : (
+                <span className="ii1-pin-card__media-empty" aria-hidden>
+                  {pin.isFork ? <ProfileForkGlyph size={22} /> : <ProfileVaultGlyph size={22} />}
+                </span>
+              )}
+              {isVideo && mediaUrl ? (
+                <span className="ii1-pin-card__media-play" aria-hidden>
+                  ▶
+                </span>
+              ) : null}
+            </Link>
             <div className="ii1-pin-card__top">
               <span className="ii1-pin-card__icon" aria-hidden>
                 {pin.isFork ? <ProfileForkGlyph /> : <ProfileVaultGlyph />}
@@ -1238,6 +1439,40 @@ export function Ii1ProfileView({
               <Link href={chronographHref} className="ii1-pin-card__tm">
                 Chronicle
               </Link>
+              {isOwner && !demo ? (
+                <button
+                  type="button"
+                  className="ii1-pin-card__cover"
+                  disabled={coverBusyId === pin.id}
+                  onClick={() => pickVaultCover(pin.id)}
+                >
+                  {coverBusyId === pin.id
+                    ? "Saving…"
+                    : pin.displayMediaSource === "cover"
+                      ? "Change cover"
+                      : "Set cover"}
+                </button>
+              ) : null}
+              {isOwner && !demo && pin.displayMediaSource === "moment" ? (
+                <button
+                  type="button"
+                  className="ii1-pin-card__cover"
+                  disabled={coverBusyId === pin.id}
+                  onClick={() => void saveLinkedMomentAsCover(pin.id)}
+                >
+                  Save post as cover
+                </button>
+              ) : null}
+              {isOwner && !demo && pin.displayMediaSource === "cover" ? (
+                <button
+                  type="button"
+                  className="ii1-pin-card__cover ii1-pin-card__cover--clear"
+                  disabled={coverBusyId === pin.id}
+                  onClick={() => void clearVaultCover(pin.id)}
+                >
+                  Clear cover
+                </button>
+              ) : null}
               {showMakePublic ? (
                 <button
                   type="button"

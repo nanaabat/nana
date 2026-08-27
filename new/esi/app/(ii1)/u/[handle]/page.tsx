@@ -17,6 +17,7 @@ import {
   listProfileProjectsForViewer,
   filterMomentsForViewer,
 } from "@/lib/db/profiles";
+import { enrichProjectsWithVaultDisplayMedia } from "@/lib/morpho/vault-display-media";
 import { emptySocialCounts, getSocialCountsForUser, getViewerEdgeState } from "@/lib/db/social-edges";
 import "@/app/signup-chronicle.css";
 import "@/app/ii1-feed.css";
@@ -49,7 +50,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
 
   const isOwner = user?.id === row.user_id;
 
-  const [momentsRaw, taggedRaw, publicProjects, socialCounts] = await Promise.all([
+  const [momentsRaw, taggedRaw, publicProjectsRaw, socialCounts] = await Promise.all([
     isOwner
       ? listMomentsForUser(row.user_id, { limit: 120 })
       : listPublicMomentsForUser(row.user_id),
@@ -101,6 +102,10 @@ export default async function PublicProfilePage({ params }: PageProps) {
 
   const moments = await enrichMomentsWithEngagement(filtered);
   const taggedMoments = await enrichMomentsWithEngagement(filteredTagged);
+  const publicProjects = enrichProjectsWithVaultDisplayMedia(publicProjectsRaw, [
+    ...moments,
+    ...taggedMoments,
+  ]);
 
   return (
     <PublicProfileView

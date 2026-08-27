@@ -7,6 +7,7 @@ import {
   loadProfileState,
 } from "@/lib/client/profile-store";
 import { buildPublicPortfolioFeed } from "@/lib/portfolio/build-public-feed";
+import { enrichProjectsWithVaultDisplayMedia } from "@/lib/morpho/vault-display-media";
 import { isPlaceholderProfileHandle } from "@/lib/utils/slug";
 import type { EsiProfileState, PrivateProfile, ProfileMoment, PublicProfile } from "@/types/profile";
 import type { ProjectWithMeta } from "@/types/project";
@@ -201,15 +202,21 @@ export function useEsiProfile(projects: ProjectWithMeta[]) {
 
   const publicMoments = buildPublicPortfolioFeed(
     userMoments,
-    projects
-      .filter((p) => p.visibility === "public")
-      .map((p) => ({
-        id: p.id,
-        title: p.title,
-        slug: p.slug ?? p.title,
-        state_count: p.state_count,
-        last_state_at: p.last_state_at ?? p.updated_at ?? p.created_at,
-      })),
+    enrichProjectsWithVaultDisplayMedia(
+      projects
+        .filter((p) => p.visibility === "public")
+        .map((p) => ({
+          id: p.id,
+          title: p.title,
+          slug: p.slug ?? p.title,
+          state_count: p.state_count,
+          last_state_at: p.last_state_at ?? p.updated_at ?? p.created_at,
+          coverMediaUrl: p.cover_media_url ?? null,
+          coverMediaKind: p.cover_media_kind ?? null,
+          coverFromMomentId: p.cover_from_moment_id ?? null,
+        })),
+      userMoments,
+    ),
   );
 
   const privateMoments = userMoments

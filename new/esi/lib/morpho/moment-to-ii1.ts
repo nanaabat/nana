@@ -16,6 +16,7 @@ import {
 import { II1_PORTFOLIO_PAGES } from "@/lib/morpho/ii1-profiles";
 import { momentHasVisualContent } from "@/lib/morpho/moment-has-visual";
 import { parseIi1ForkParentHandle, isIi1ForkDraftMoment } from "@/lib/ii1/fork-copy";
+import { isSyntheticProjectMoment } from "@/lib/portfolio/build-public-feed";
 import type { ProcessStampRecord } from "@/types/profile";
 
 const FASHION = {
@@ -214,6 +215,7 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
     projectTitle: moment.projectTitle,
     /** + create has no vault; chronicle/vault posts hug. CAD-bound create also has projectId and hugs until an explicit flag exists. */
     frameLocked: !moment.projectId,
+    vaultCard: isSyntheticProjectMoment(moment.id),
     viewerRelation: moment.viewerRelation,
     viewerFollowing: moment.viewerFollowing,
     feedLens: moment.feedLens,

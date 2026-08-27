@@ -39,7 +39,15 @@ export function Ii1PostGrid({ posts, onOpen, empty, showOwnerViews = false }: Pr
             role="listitem"
             className="ii1-post-grid__cell"
             onClick={() => onOpen(post.id)}
-            aria-label={post.caption ? `Open post: ${post.caption.slice(0, 80)}` : "Open post"}
+            aria-label={
+              post.vaultCard
+                ? post.projectTitle
+                  ? `Open vault: ${post.projectTitle}`
+                  : "Open vault"
+                : post.caption
+                  ? `Open post: ${post.caption.slice(0, 80)}`
+                  : "Open post"
+            }
           >
             {thumb && !isVideo ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -63,6 +71,7 @@ export function Ii1PostGrid({ posts, onOpen, empty, showOwnerViews = false }: Pr
               <span className="ii1-post-grid__placeholder">{post.caption.slice(0, 40) || "Post"}</span>
             )}
             {post.repostOf ? <span className="ii1-post-grid__badge">Repost</span> : null}
+            {post.vaultCard ? <span className="ii1-post-grid__badge">Vault</span> : null}
             {showOwnerViews && views > 0 ? (
               <span className="ii1-post-grid__views" title="Views (only you see this)">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden>

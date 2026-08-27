@@ -21,6 +21,11 @@ export interface Project {
   license: string | null;
   readme: string | null;
   template_key: string | null;
+  /** Manual II cover media ref (mm: / s3m:). Not Echo viewport or tip CAD. */
+  cover_media_url?: string | null;
+  cover_media_kind?: "photo" | "video" | null;
+  /** Source moment when cover was copied from a published post. */
+  cover_from_moment_id?: string | null;
 }
 
 export interface ProjectWithMeta extends Project {
