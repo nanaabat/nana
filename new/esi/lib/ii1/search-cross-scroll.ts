@@ -25,11 +25,11 @@ export function nearestSearchYScroller(from: Element): HTMLElement | Window {
 }
 
 function scrollYBy(scroller: HTMLElement | Window, dy: number) {
-  if (scroller === window) {
-    window.scrollBy(0, dy);
+  if (scroller instanceof HTMLElement) {
+    scroller.scrollTop += dy;
     return;
   }
-  scroller.scrollTop += dy;
+  scroller.scrollBy(0, dy);
 }
 
 /** Forward vertical pan/wheel to the page (or phone-frame body) while rows keep native X. */
