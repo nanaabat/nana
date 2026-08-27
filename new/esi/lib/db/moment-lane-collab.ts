@@ -60,6 +60,7 @@ export async function listLaneAssignmentsForMoments(
     .from("esi_moment_lane_assignments")
     .select("moment_id, type_index, user_id, status")
     .in("moment_id", momentIds.slice(0, 100))
+    .eq("status", "active")
     .order("type_index", { ascending: true });
 
   if (error) {
@@ -116,6 +117,22 @@ export async function assignedLaneForUser(
     .maybeSingle();
   if (error || !data) return null;
   return Number(data.type_index);
+}
+
+/** Soft-leave a lane so the seat can be reassigned. */
+export async function clearLaneAssignmentForUser(input: {
+  momentId: string;
+  userId: string;
+}): Promise<void> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return;
+  const { error } = await admin
+    .from("esi_moment_lane_assignments")
+    .update({ status: "left" })
+    .eq("moment_id", input.momentId)
+    .eq("user_id", input.userId)
+    .eq("status", "active");
+  if (error && !missing(error.message)) throw new Error(error.message);
 }
 
 export async function canUserAppendToLane(input: {

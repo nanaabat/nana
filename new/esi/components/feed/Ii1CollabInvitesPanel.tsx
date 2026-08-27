@@ -2,12 +2,19 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import {
+  collabInviteInboxTitle,
+  formatCollabInviteInboxCopy,
+  shouldNavigateAfterCollabAccept,
+} from "@/lib/ii1/collab-invite-copy";
 
 type Invite = {
   id: string;
   inviterHandle?: string;
   sourceCaption?: string;
   createdAt: string;
+  inviteMode?: string;
+  assignedTypeIndex?: number;
 };
 
 export function Ii1CollabInvitesPanel() {
@@ -43,12 +50,13 @@ export function Ii1CollabInvitesPanel() {
       });
       if (res.ok) {
         const data = (await res.json().catch(() => ({}))) as {
-          invite?: { sourceMomentId?: string };
+          invite?: { sourceMomentId?: string; inviteMode?: string };
           remakeMomentId?: string;
         };
         setInvites((prev) => prev.filter((i) => i.id !== inviteId));
+        const mode = data.invite?.inviteMode;
         const remakeId = data.remakeMomentId;
-        if (remakeId) {
+        if (remakeId && shouldNavigateAfterCollabAccept(mode)) {
           router.push(`/explore?posted=${encodeURIComponent(remakeId)}`);
           router.refresh();
           return;
@@ -62,15 +70,21 @@ export function Ii1CollabInvitesPanel() {
 
   if (invites.length === 0) return null;
 
+  const title = collabInviteInboxTitle(invites);
+
   return (
-    <section className="ii1-collab-panel" aria-label="Remake invites">
-      <h2 className="ii1-collab-panel__title">Remake invites</h2>
+    <section className="ii1-collab-panel" aria-label={title}>
+      <h2 className="ii1-collab-panel__title">{title}</h2>
       <ul className="ii1-collab-panel__list">
         {invites.map((inv) => (
           <li key={inv.id} className="ii1-collab-panel__item">
             <p>
-              <strong>@{inv.inviterHandle ?? "someone"}</strong> invited you to remake
-              {inv.sourceCaption ? `: ${inv.sourceCaption.slice(0, 80)}` : ""}
+              {formatCollabInviteInboxCopy({
+                inviterHandle: inv.inviterHandle,
+                inviteMode: inv.inviteMode,
+                assignedTypeIndex: inv.assignedTypeIndex,
+                sourceCaption: inv.sourceCaption,
+              })}
             </p>
             <div className="ii1-collab-panel__actions">
               <button
