@@ -11,8 +11,11 @@ import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 import {
   downloadIi1CroppedFrames,
   exportIi1PlayVideoFile,
+  isIi1PhoneSaveSurface,
   pickIi1ShareAssetUrl,
   renderIi1CroppedShareFile,
+  renderIi1CroppedShareFiles,
+  saveIi1MediaFilesToDevice,
   triggerBrowserDownload,
   type Ii1ShareExportFrame,
 } from "@/lib/media/ii1-share-export";
@@ -560,16 +563,15 @@ export function Ii1SendToDmSheet({
     setActionBusy(true);
     setStatus(null);
     const mode = shareMode;
+    const preferPhotos = isIi1PhoneSaveSurface();
     try {
-      /* Prefer all frames at saved crop/ratio; play-video is heavier fallback. */
+      if (preferPhotos) {
+        await downloadMediaForPhotos(mode);
+        return;
+      }
+
+      /* Desktop: real image/video file download at saved crop/ratio. */
       if (mode === "process" && processExportFrames.length >= 2) {
-        setStatus("Saving process frames…");
-        const n = await downloadIi1CroppedFrames(processExportFrames, aspect);
-        if (n > 0) {
-          setStatus(`Saved ${n} process frames`);
-          window.setTimeout(() => setStatus(null), 1800);
-          return;
-        }
         setStatus("Building process play…");
         const video = await exportIi1PlayVideoFile({
           frames: processExportFrames,
@@ -583,17 +585,17 @@ export function Ii1SendToDmSheet({
           window.setTimeout(() => setStatus(null), 1800);
           return;
         }
+        setStatus("Saving process frames…");
+        const n = await downloadIi1CroppedFrames(processExportFrames, aspect);
+        if (n > 0) {
+          setStatus(`Saved ${n} process frames`);
+          window.setTimeout(() => setStatus(null), 1800);
+          return;
+        }
         throw new Error("Could not download");
       }
 
       if (mode === "playstrip" && slideExportFrames.length >= 2) {
-        setStatus("Saving playstrip…");
-        const n = await downloadIi1CroppedFrames(slideExportFrames, aspect);
-        if (n > 0) {
-          setStatus(`Saved ${n} slides`);
-          window.setTimeout(() => setStatus(null), 1800);
-          return;
-        }
         setStatus("Building playstrip…");
         const video = await exportIi1PlayVideoFile({
           frames: slideExportFrames,
@@ -604,6 +606,13 @@ export function Ii1SendToDmSheet({
         if (video) {
           triggerBrowserDownload(video);
           setStatus("Saved playstrip");
+          window.setTimeout(() => setStatus(null), 1800);
+          return;
+        }
+        setStatus("Saving playstrip…");
+        const n = await downloadIi1CroppedFrames(slideExportFrames, aspect);
+        if (n > 0) {
+          setStatus(`Saved ${n} slides`);
           window.setTimeout(() => setStatus(null), 1800);
           return;
         }
@@ -628,6 +637,95 @@ export function Ii1SendToDmSheet({
     } finally {
       setActionBusy(false);
     }
+  }
+
+  /** Phone home / iOS-Android: share sheet → Photos, never blob Downloads dump. */
+  async function downloadMediaForPhotos(mode: Ii1ShareMode) {
+    const multiFrames =
+      mode === "process" && processExportFrames.length >= 2
+        ? processExportFrames
+        : mode === "playstrip" && slideExportFrames.length >= 2
+          ? slideExportFrames
+          : null;
+
+    if (multiFrames) {
+      setStatus("Preparing for Photos…");
+
+      const activeIdx =
+        mode === "process"
+          ? Math.max(0, Math.min(activeProcessIndex, multiFrames.length - 1))
+          : Math.max(0, Math.min(activeSlideIndex, multiFrames.length - 1));
+
+      /* Current still first (Photos-native), then neighbors for a multi-file share. */
+      const ordered = [
+        multiFrames[activeIdx],
+        ...multiFrames.filter((_, i) => i !== activeIdx),
+      ];
+      const stills = await renderIi1CroppedShareFiles(ordered, aspect, 8);
+      if (stills.length > 0) {
+        const stillOutcome = await saveIi1MediaFilesToDevice(stills, { preferPhotos: true });
+        if (stillOutcome === "shared") {
+          setStatus(
+            stills.length > 1
+              ? "Share sheet opened. Save images to Photos."
+              : "Share sheet opened. Choose Save Image.",
+          );
+          window.setTimeout(() => setStatus(null), 2400);
+          return;
+        }
+        if (stillOutcome === "opened") {
+          setStatus("Opened image. Long-press to Save to Photos.");
+          window.setTimeout(() => setStatus(null), 2800);
+          return;
+        }
+        if (stillOutcome === "cancelled") return;
+      }
+
+      /* Play-video when still share is unavailable (some Android WebViews). */
+      setStatus("Building play for Photos…");
+      const video = await exportIi1PlayVideoFile({
+        frames: multiFrames,
+        aspect,
+        fileName: mode === "playstrip" ? "ii1-playstrip.webm" : "ii1-process.webm",
+        onProgress: (label) => setStatus(label),
+      });
+      if (video) {
+        const videoOutcome = await saveIi1MediaFilesToDevice([video], { preferPhotos: true });
+        if (videoOutcome === "shared") {
+          setStatus("Share sheet opened. Save to Photos.");
+          window.setTimeout(() => setStatus(null), 2400);
+          return;
+        }
+        if (videoOutcome === "cancelled") return;
+      }
+
+      throw new Error("Could not download");
+    }
+
+    const asset = currentAssetUrl(mode);
+    if (!asset) {
+      setStatus("Nothing to save for this mode");
+      return;
+    }
+    setStatus("Preparing for Photos…");
+    const file = await tryFetchShareFile(asset, {
+      aspect,
+      focal: focalForUrl(asset, mode),
+    });
+    if (!file) throw new Error("Could not download");
+    const outcome = await saveIi1MediaFilesToDevice([file], { preferPhotos: true });
+    if (outcome === "shared") {
+      setStatus("Share sheet opened. Choose Save Image.");
+      window.setTimeout(() => setStatus(null), 2400);
+      return;
+    }
+    if (outcome === "opened") {
+      setStatus("Opened image. Long-press to Save to Photos.");
+      window.setTimeout(() => setStatus(null), 2800);
+      return;
+    }
+    if (outcome === "cancelled") return;
+    throw new Error("Could not download");
   }
 
   async function shareNative() {
