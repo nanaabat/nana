@@ -1062,6 +1062,88 @@
   margin-top: 0.75rem;
 }
 
+.ii1-tags__rows,
+.ii1-collab-roster__list {
+  list-style: none;
+  margin: 0.55rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.ii1-tags__row,
+.ii1-collab-roster__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  padding: 0.4rem 0.15rem;
+  border-bottom: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  color: var(--esi-text, var(--ii1-text));
+}
+
+.ii1-tags__row-handle,
+.ii1-collab-roster__handle {
+  font-size: 0.85rem;
+  font-weight: 650;
+  color: var(--esi-text, var(--ii1-text));
+}
+
+.ii1-collab-roster__meta {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.ii1-collab-roster__role {
+  font-size: 0.72rem;
+  color: var(--esi-text-muted, var(--ii1-muted));
+}
+
+.ii1-tags__row-remove,
+.ii1-collab-roster__remove {
+  flex-shrink: 0;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 650;
+  line-height: 1;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  padding: 0.2rem 0.4rem;
+  border-radius: 0.35rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--esi-error, #ef4444);
+  cursor: pointer;
+}
+
+.ii1-tags__row-remove:hover,
+.ii1-collab-roster__remove:hover,
+.ii1-tags__row-remove:focus-visible,
+.ii1-collab-roster__remove:focus-visible {
+  background: color-mix(in srgb, var(--esi-error, #ef4444) 16%, transparent);
+  color: var(--esi-error, #ef4444);
+  border-color: transparent;
+}
+
+.ii1-tags__row-remove:disabled,
+.ii1-collab-roster__remove:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ii1-collab-roster {
+  margin-top: 0.85rem;
+}
+
+.ii1-collab-roster__heading {
+  margin: 0 0 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--esi-text, var(--ii1-text));
+}
+
 /* Compact bottom sheet: never full-bleed empty page; never under status bar. */
 .ii1-add-chooser {
   position: fixed;
@@ -2749,8 +2831,10 @@
     display: none !important;
   }
 
-  /* When brand chrome is hidden, keep content clear of the status bar. */
-  .ii1-app:has(.ii1-search) .ii1-app__body,
+  /*
+   * When brand chrome is hidden, keep content clear of the status bar.
+   * Search owns safe-area inside its sticky header (do not double-pad the body).
+   */
   .ii1-app:has(.ii1-chron-reels) .ii1-app__body,
   .ii1-app:has(.ii1-msgs--sheet) .ii1-app__body {
     padding-top: env(safe-area-inset-top, 0px);
@@ -2763,6 +2847,7 @@
   .ii1-app:has(.ii1-send-dm) .ii1-phone-tabs,
   .ii1-app:has(.ii1-share) .ii1-phone-tabs,
   .ii1-app:has(.ii1-post-sheet) .ii1-phone-tabs,
+  .ii1-app:has(.ii1-profile-posts) .ii1-phone-tabs,
   .ii1-app--share .ii1-phone-tabs,
   html.ii1-immersive-open .ii1-phone-tabs {
     display: none !important;
@@ -2796,7 +2881,7 @@
     right: 0 !important;
     bottom: 0 !important;
     width: 100% !important;
-    max-width: 100vw;
+    max-width: 100%;
     margin: 0;
     z-index: 80;
     /* Stay painted over nested scrollers (Chronicle / Search). No rubber-band pull. */
@@ -3862,6 +3947,7 @@
 .ii1-search--bleed .ii1-search__chronicle-lede,
 .ii1-search--bleed .ii1-search__section-label,
 .ii1-search--bleed .ii1-search__empty,
+.ii1-search--bleed .ii1-search__people-rows,
 .ii1-search--bleed .ii1-chron-search {
   padding-inline: 0.75rem;
   box-sizing: border-box;
@@ -3902,6 +3988,11 @@
   padding-inline: max(0.75rem, env(safe-area-inset-left, 0px)) max(0.75rem, env(safe-area-inset-right, 0px));
   background: var(--esi-bg, var(--ii1-bg));
   border-bottom: 1px solid var(--esi-border-subtle, var(--ii1-border));
+}
+
+.ii1-search__header:has(.ii1-search__tabs) {
+  padding-bottom: 0;
+  border-bottom: none;
 }
 
 .ii1-search__header .ii1-search__people--avatars {
@@ -4046,8 +4137,14 @@
 }
 
 .ii1-search__empty {
-  margin: 2rem 0;
-  color: var(--ii1-muted);
+  margin: 2rem 0.75rem;
+  color: var(--esi-text-muted, var(--ii1-muted));
+  font-size: 0.92rem;
+  text-align: center;
+}
+
+.ii1-search__empty:not(.ii1-search__empty--quiet) {
+  min-height: 2rem;
 }
 
 .ii1-search__styles {
@@ -4077,28 +4174,40 @@
 
 .ii1-search__tabs {
   display: flex;
-  gap: 0.15rem;
-  margin: 0 0 1rem;
-  border-bottom: none;
+  gap: 0.35rem;
+  margin: 0.55rem 0 0;
+  padding: 0;
+  border-bottom: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ii1-search__tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .ii1-search__tab {
   appearance: none;
   border: none;
   background: transparent;
-  color: var(--ii1-muted);
+  color: var(--esi-text-muted, var(--ii1-muted));
   font: inherit;
-  font-size: 0.88rem;
-  font-weight: 600;
-  padding: 0.55rem 0.9rem;
+  font-size: 0.9rem;
+  font-weight: 560;
+  letter-spacing: -0.02em;
+  padding: 0.55rem 0.35rem 0.65rem;
   cursor: pointer;
   border-bottom: 2px solid transparent;
   margin-bottom: -1px;
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 .ii1-search__tab--active {
-  color: var(--ii1-text);
-  border-bottom-color: var(--ii1-accent);
+  color: var(--esi-text, var(--ii1-text));
+  font-weight: 700;
+  border-bottom-color: var(--esi-text, var(--ii1-text));
 }
 
 .ii1-search__section-label {
@@ -5718,10 +5827,11 @@ a.ii1-profile__btn--square.ii1-profile__btn--primary[aria-label="New post"] {
 .ii1-search__cell {
   flex: 0 0 var(--ii1-search-cell);
   width: var(--ii1-search-cell);
-  height: var(--ii1-search-cell);
   min-width: var(--ii1-search-cell);
-  min-height: var(--ii1-search-cell);
   max-width: var(--ii1-search-cell);
+  /* Width-% height collapses when band height is indefinite; square via aspect-ratio. */
+  aspect-ratio: 1 / 1;
+  height: auto;
   scroll-snap-align: start;
   border-radius: 0;
   overflow: hidden;
@@ -5912,10 +6022,15 @@ a.ii1-profile__btn--square.ii1-profile__btn--primary[aria-label="New post"] {
     right: 0 !important;
     bottom: 0 !important;
     width: 100% !important;
-    max-width: 100vw;
+    max-width: 100%;
+    margin: 0;
     z-index: 80;
     transform: translateZ(0);
     -webkit-transform: translateZ(0);
+    /* Prevent rubber-band / horizontal widen from detaching the dock */
+    overscroll-behavior: none;
+    touch-action: manipulation;
+    pointer-events: auto;
   }
 
   .ii1-search--world-cross {
@@ -5927,8 +6042,13 @@ a.ii1-profile__btn--square.ii1-profile__btn--primary[aria-label="New post"] {
     padding-inline: max(0.7rem, env(safe-area-inset-left, 0px)) max(0.7rem, env(safe-area-inset-right, 0px));
   }
 
-  .ii1-search.ii1-search--bleed .ii1-search__cross {
+  .ii1-search.ii1-search--bleed .ii1-search__cross,
+  .ii1-search.ii1-search--bleed .ii1-search__people-rows {
     margin-inline: 0;
+  }
+
+  .ii1-search.ii1-search--bleed .ii1-search__people-rows {
+    padding-inline: max(0.7rem, env(safe-area-inset-left, 0px)) max(0.7rem, env(safe-area-inset-right, 0px));
   }
 }
 
@@ -8192,7 +8312,9 @@ a.ii1-profile__btn--square.ii1-profile__btn--primary[aria-label="New post"] {
 
 .ii1-search__people-rows {
   display: grid;
-  gap: 0.15rem;
+  gap: 0.05rem;
+  padding: 0.35rem 0 0.85rem;
+  margin: 0;
 }
 
 .ii1-search__person {
@@ -8205,12 +8327,21 @@ a.ii1-profile__btn--square.ii1-profile__btn--primary[aria-label="New post"] {
 }
 
 .ii1-search__person--row {
-  padding: 0.55rem 0.65rem;
-  border-radius: var(--ii1-radius);
+  width: 100%;
+  padding: 0.65rem 0.15rem;
+  border-radius: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
 }
 
 .ii1-search__person--row:hover {
-  background: var(--ii1-soft);
+  background: color-mix(in srgb, var(--esi-text, var(--ii1-text)) 5%, transparent);
+}
+
+.ii1-search__person--row.is-active {
+  background: color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 10%, transparent);
 }
 
 .ii1-search__person--story {
@@ -11390,6 +11521,90 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 35%, transparent);
 }
 
+/* Profile grid → vertical posts feed (same scroll-to-seed idea as shared /m feed). */
+.ii1-profile-posts {
+  position: fixed;
+  inset: 0;
+  z-index: 82;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: var(--ii1-bg, var(--esi-bg));
+  color: var(--ii1-text, var(--esi-text));
+}
+
+.ii1-profile-posts__top {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 0 0 auto;
+  padding: 0.55rem 0.75rem;
+  padding-top: max(0.55rem, env(safe-area-inset-top, 0px));
+  border-bottom: 1px solid var(--ii1-border, var(--esi-border-subtle));
+  background: var(--ii1-bg, var(--esi-bg));
+}
+
+.ii1-profile-posts__back {
+  border: 1px solid var(--ii1-border, var(--esi-border-subtle));
+  border-radius: var(--ii1-radius-sm, 0.5rem);
+  background: var(--ii1-pill, var(--esi-surface));
+  color: var(--ii1-text, var(--esi-text));
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.35rem 0.7rem;
+  cursor: pointer;
+}
+
+.ii1-profile-posts__titles {
+  min-width: 0;
+  text-align: center;
+}
+
+.ii1-profile-posts__title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--ii1-text, var(--esi-text));
+  line-height: 1.2;
+}
+
+.ii1-profile-posts__handle {
+  margin: 0.1rem 0 0;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--ii1-muted, var(--esi-text-muted));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ii1-profile-posts__action {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 4.5rem;
+}
+
+.ii1-profile-posts__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+}
+
+.ii1-profile-posts__seed {
+  scroll-margin-top: 0.5rem;
+}
+
+.ii1-profile-posts .ii1-feed__list {
+  max-width: var(--ii1-feed-max, 36rem);
+  margin: 0 auto;
+}
+
 .ii1-post-sheet .ii1-post {
   border-bottom: none;
   flex: 1 1 auto;
@@ -12111,6 +12326,7 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 .ii1-app--phone-preview .ii1-camera,
 .ii1-app--phone-preview .ii1-add-chooser,
 .ii1-app--phone-preview .ii1-post-sheet,
+.ii1-app--phone-preview .ii1-profile-posts,
 .ii1-app--phone-preview .ii1-comments,
 .ii1-app--phone-preview .ii1-share,
 .ii1-app--phone-preview .ii1-send-dm,

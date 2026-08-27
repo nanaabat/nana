@@ -25,7 +25,7 @@ export function Ii1TagPeopleSheet({ open, onClose, momentId, initial = [], onSav
 
   if (!open) return null;
 
-  async function save() {
+  async function persist(next: TagDraft[]) {
     setBusy(true);
     setMsg(null);
     try {
@@ -33,7 +33,7 @@ export function Ii1TagPeopleSheet({ open, onClose, momentId, initial = [], onSav
         method: "PUT",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ taggedUserIds: value.map((t) => t.userId) }),
+        body: JSON.stringify({ taggedUserIds: next.map((t) => t.userId) }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -49,14 +49,23 @@ export function Ii1TagPeopleSheet({ open, onClose, momentId, initial = [], onSav
               displayName: String(t.displayName ?? t.handle ?? ""),
             }))
             .filter((t: TagDraft) => t.userId && t.handle)
-        : value;
+        : next;
+      setValue(tags);
       onSaved?.(tags);
-      onClose();
+      return true;
     } catch (e) {
       setMsg(e instanceof Error ? e.message : "Could not save tags");
+      return false;
     } finally {
       setBusy(false);
     }
+  }
+
+  async function onChange(next: TagDraft[]) {
+    const prev = value;
+    setValue(next);
+    const ok = await persist(next);
+    if (!ok) setValue(prev);
   }
 
   return (
@@ -66,20 +75,21 @@ export function Ii1TagPeopleSheet({ open, onClose, momentId, initial = [], onSav
         <header className="ii1-post-sheet__top">
           <p className="ii1-invite-sheet__title">Tag people</p>
           <button type="button" className="ii1-post-sheet__close" onClick={onClose}>
-            Close
+            Done
           </button>
         </header>
         <p className="ii1-invite-sheet__lede">
-          Tags credit people on this process. They do not add a lane. Invite from Invite if they
-          should fill T2 or T3.
+          Tags credit people on this post only. They are not lane seats and do not fill empty cells.
+          Use Collaborators to invite @username to a lane or as a co-author.
         </p>
-        <Ii1TagPeopleField value={value} onChange={setValue} />
+        <Ii1TagPeopleField
+          value={value}
+          onChange={(next) => void onChange(next)}
+          disabled={busy}
+          listStyle="rows"
+          label="People"
+        />
         {msg ? <p className="ii1-collab-invite__msg">{msg}</p> : null}
-        <div className="ii1-invite-sheet__actions">
-          <button type="button" className="ii1-process-continue__btn" disabled={busy} onClick={() => void save()}>
-            {busy ? "Saving…" : "Save tags"}
-          </button>
-        </div>
       </div>
     </div>
   );

@@ -3,10 +3,15 @@ import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getCurrentUser } from "@/lib/auth/session";
 import {
   createMomentCollabInvite,
+  leaveMomentCollab,
+  listMomentCollabRoster,
   listPendingCollabInvitesForUser,
+  removeMomentCollaborator,
   respondMomentCollabInvite,
+  revokeMomentCollabInvite,
 } from "@/lib/db/moment-collab-invites";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import { shouldNavigateAfterCollabAccept } from "@/lib/ii1/collab-invite-copy";
 import { notifyEngagementRecipient } from "@/lib/social/engagement-notify";
 
 export async function GET(request: Request) {
@@ -15,12 +20,23 @@ export async function GET(request: Request) {
     return jsonError(request, 401, { code: "unauthorized", message: "Unauthorized" });
   }
   try {
+    const url = new URL(request.url);
+    const momentId = (url.searchParams.get("momentId") ?? "").trim();
+    if (momentId) {
+      const roster = await listMomentCollabRoster({
+        momentId,
+        ownerUserId: user.id,
+      });
+      return jsonOk(request, roster);
+    }
     const invites = await listPendingCollabInvitesForUser(user.id);
     return jsonOk(request, { invites });
   } catch (e) {
-    return jsonError(request, 503, {
+    const message = e instanceof Error ? e.message : "Could not load invites";
+    const status = /Only the post owner|Forbidden|not found/i.test(message) ? 403 : 503;
+    return jsonError(request, status, {
       code: "collab_list_failed",
-      message: e instanceof Error ? e.message : "Could not load invites",
+      message,
     });
   }
 }
@@ -40,6 +56,7 @@ export async function POST(request: Request) {
       note?: string;
       inviteMode?: string;
       assignedTypeIndex?: number;
+      collaboratorUserId?: string;
     };
     const action = String(body.action ?? "create").trim();
 
@@ -64,7 +81,11 @@ export async function POST(request: Request) {
         accept: action === "accept",
       });
       const payload: { invite: typeof invite; remakeMomentId?: string } = { invite };
-      if (action === "accept" && invite.acceptedMomentId) {
+      if (
+        action === "accept" &&
+        invite.acceptedMomentId &&
+        shouldNavigateAfterCollabAccept(invite.inviteMode ?? inviteRow?.invite_mode)
+      ) {
         payload.remakeMomentId = invite.acceptedMomentId;
         if (inviteRow?.inviter_user_id) {
           after(async () => {
@@ -76,8 +97,61 @@ export async function POST(request: Request) {
             });
           });
         }
+      } else if (action === "accept" && inviteRow?.inviter_user_id) {
+        after(async () => {
+          await notifyEngagementRecipient({
+            recipientId: String(inviteRow.inviter_user_id),
+            actorId: user.id,
+            kind: "collab_accept",
+            targetId: String(inviteRow.source_moment_id),
+          });
+        });
       }
       return jsonOk(request, payload);
+    }
+
+    if (action === "revoke") {
+      const inviteId = String(body.inviteId ?? "").trim();
+      if (!inviteId) {
+        return jsonError(request, 400, { code: "invite_required", message: "Invite id required" });
+      }
+      const invite = await revokeMomentCollabInvite({
+        inviteId,
+        ownerUserId: user.id,
+      });
+      return jsonOk(request, { invite });
+    }
+
+    if (action === "remove") {
+      const momentId = String(body.momentId ?? "").trim();
+      const collaboratorUserId = String(body.collaboratorUserId ?? "").trim();
+      if (!momentId || !collaboratorUserId) {
+        return jsonError(request, 400, {
+          code: "fields_required",
+          message: "momentId and collaboratorUserId are required",
+        });
+      }
+      await removeMomentCollaborator({
+        momentId,
+        ownerUserId: user.id,
+        collaboratorUserId,
+      });
+      return jsonOk(request, { ok: true });
+    }
+
+    if (action === "leave") {
+      const momentId = String(body.momentId ?? "").trim();
+      if (!momentId) {
+        return jsonError(request, 400, {
+          code: "fields_required",
+          message: "momentId is required",
+        });
+      }
+      await leaveMomentCollab({
+        momentId,
+        collaboratorUserId: user.id,
+      });
+      return jsonOk(request, { ok: true });
     }
 
     const momentId = String(body.momentId ?? "").trim();
@@ -134,7 +208,9 @@ export async function POST(request: Request) {
     return jsonOk(request, { invite }, { status: 201 });
   } catch (e) {
     const message = e instanceof Error ? e.message : "Could not create invite";
-    const status = /Forbidden|Only the post|Cannot invite|Lane collab|reserved/i.test(message)
+    const status = /Forbidden|Only the post|Cannot invite|Lane collab|reserved|not found|no longer pending|already has|Owners cannot|not a collaborator/i.test(
+      message,
+    )
       ? 403
       : 503;
     return jsonError(request, status, { code: "collab_invite_failed", message });

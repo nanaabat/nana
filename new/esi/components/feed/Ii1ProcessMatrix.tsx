@@ -263,9 +263,10 @@ export function Ii1ProcessMatrix({
                     aria-label={`Lane ${t + 1}`}
                   >
                     {stamps.map((stamp, s) => {
+                      // Empty TnSm holes stay empty. Never borrow stamp.face or another lane.
                       const cell = cellAt(stamps, s, t);
-                      const thumbUrl = cell?.url || stamp.face?.url;
-                      const thumbKind = cell?.mediaKind || stamp.face?.mediaKind;
+                      const thumbUrl = cell?.url;
+                      const thumbKind = cell?.mediaKind;
                       const colOn = s === stepIndex;
                       const cellOn = colOn && t === typeIndex;
                       return (
@@ -310,9 +311,10 @@ export function Ii1ProcessMatrix({
             >
               {stamps.map((s, i) => {
                 const on = i === stepIndex;
+                // Active-lane strip: empty cells on this T stay empty (no face borrow).
                 const cell = cellAt(stamps, i, typeIndex);
-                const thumbUrl = cell?.url || s.face?.url;
-                const thumbKind = cell?.mediaKind || s.face?.mediaKind;
+                const thumbUrl = cell?.url;
+                const thumbKind = cell?.mediaKind;
                 const onCellClick = () => {
                   if (!cell && canAddProcess && onFillEmptyCell) {
                     onFillEmptyCell(i, typeIndex);

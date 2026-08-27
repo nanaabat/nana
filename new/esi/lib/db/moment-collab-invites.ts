@@ -13,8 +13,20 @@ export type MomentCollabInvite = {
   createdAt: string;
   inviterHandle?: string;
   inviteeHandle?: string;
+  inviteeDisplayName?: string;
   sourceCaption?: string;
   inviteMode?: "remake" | "lane" | "collaborator";
+  assignedTypeIndex?: number;
+};
+
+export type MomentCollabRosterPerson = {
+  inviteId: string;
+  userId: string;
+  handle?: string;
+  displayName?: string;
+  inviteMode: "remake" | "lane" | "collaborator";
+  assignedTypeIndex?: number;
+  status: "pending" | "accepted";
 };
 
 function missing(message: string): boolean {
@@ -22,6 +34,10 @@ function missing(message: string): boolean {
 }
 
 function mapRow(raw: Record<string, unknown>): MomentCollabInvite {
+  const assigned =
+    raw.assigned_type_index != null && Number.isFinite(Number(raw.assigned_type_index))
+      ? Math.max(0, Math.min(2, Math.floor(Number(raw.assigned_type_index))))
+      : undefined;
   return {
     id: String(raw.id),
     sourceMomentId: String(raw.source_moment_id),
@@ -37,6 +53,7 @@ function mapRow(raw: Record<string, unknown>): MomentCollabInvite {
         : raw.invite_mode === "collaborator"
           ? "collaborator"
           : "remake",
+    assignedTypeIndex: assigned,
   };
 }
 
@@ -77,7 +94,12 @@ export async function createMomentCollabInvite(input: {
       : null;
 
   if (inviteMode === "lane") {
-    const { setMomentCollabMode, upsertLaneAssignment } = await import("@/lib/db/moment-lane-collab");
+    const {
+      listLaneAssignmentsForMoments,
+      setMomentCollabMode,
+      upsertLaneAssignment,
+    } = await import("@/lib/db/moment-lane-collab");
+    const { isLaneSeatTaken } = await import("@/lib/ii1/process-fill-type");
     await setMomentCollabMode(input.sourceMomentId, "lane_triptych");
     await upsertLaneAssignment({
       momentId: input.sourceMomentId,
@@ -91,6 +113,27 @@ export async function createMomentCollabInvite(input: {
     }
     if (typeIndex === 0) {
       throw new Error("Lane T1 is reserved for the post owner");
+    }
+    const seats = (await listLaneAssignmentsForMoments([input.sourceMomentId])).get(
+      input.sourceMomentId,
+    );
+    if (seats && isLaneSeatTaken(seats, typeIndex)) {
+      throw new Error(
+        `Lane T${typeIndex + 1} already has @username. Remove them first, then invite.`,
+      );
+    }
+    const { data: pendingLane } = await admin
+      .from("esi_moment_collab_invites")
+      .select("id")
+      .eq("source_moment_id", input.sourceMomentId)
+      .eq("status", "pending")
+      .eq("invite_mode", "lane")
+      .eq("assigned_type_index", typeIndex)
+      .maybeSingle();
+    if (pendingLane?.id) {
+      throw new Error(
+        `Lane T${typeIndex + 1} already has a pending invite. Cancel it first, then invite.`,
+      );
     }
   }
 
@@ -142,12 +185,18 @@ export async function listPendingCollabInvitesForUser(
   if (userIds.length > 0) {
     const { data: profiles } = await admin
       .from("esi_profiles")
-      .select("user_id, handle")
+      .select("user_id, handle, display_name")
       .in("user_id", userIds);
-    const byId = new Map((profiles ?? []).map((p) => [String(p.user_id), String(p.handle)]));
+    const byId = new Map(
+      (profiles ?? []).map((p) => [
+        String(p.user_id),
+        { handle: String(p.handle), displayName: String(p.display_name ?? p.handle) },
+      ]),
+    );
     for (const inv of invites) {
-      inv.inviterHandle = byId.get(inv.inviterUserId);
-      inv.inviteeHandle = byId.get(inv.inviteeUserId);
+      inv.inviterHandle = byId.get(inv.inviterUserId)?.handle;
+      inv.inviteeHandle = byId.get(inv.inviteeUserId)?.handle;
+      inv.inviteeDisplayName = byId.get(inv.inviteeUserId)?.displayName;
     }
   }
 
@@ -516,6 +565,198 @@ export async function listProfileCollabMomentIdsForUser(userId: string): Promise
     return [];
   }
   return [...new Set((data ?? []).map((row) => String(row.source_moment_id)))];
+}
+
+/** Owner view: accepted collaborators + pending invites for one post. */
+export async function listMomentCollabRoster(input: {
+  momentId: string;
+  ownerUserId: string;
+}): Promise<{ accepted: MomentCollabRosterPerson[]; pending: MomentCollabRosterPerson[] }> {
+  const empty = { accepted: [] as MomentCollabRosterPerson[], pending: [] as MomentCollabRosterPerson[] };
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return empty;
+
+  const { data: moment, error: mErr } = await admin
+    .from("esi_profile_moments")
+    .select("id, user_id")
+    .eq("id", input.momentId)
+    .maybeSingle();
+  if (mErr) throw new Error(mErr.message);
+  if (!moment) throw new Error("Moment not found");
+  if (String(moment.user_id) !== input.ownerUserId) {
+    throw new Error("Only the post owner can manage collaborators");
+  }
+
+  const { data, error } = await admin
+    .from("esi_moment_collab_invites")
+    .select("*")
+    .eq("source_moment_id", input.momentId)
+    .in("status", ["pending", "accepted"])
+    .order("created_at", { ascending: false })
+    .limit(80);
+  if (error) {
+    if (missing(error.message)) return empty;
+    throw new Error(error.message);
+  }
+
+  const invites = (data ?? []).map((r) => mapRow(r as Record<string, unknown>));
+  const userIds = [...new Set(invites.map((i) => i.inviteeUserId))];
+  const profiles = new Map<string, { handle: string; displayName: string }>();
+  if (userIds.length > 0) {
+    const { data: rows } = await admin
+      .from("esi_profiles")
+      .select("user_id, handle, display_name")
+      .in("user_id", userIds);
+    for (const p of rows ?? []) {
+      profiles.set(String(p.user_id), {
+        handle: String(p.handle),
+        displayName: String(p.display_name ?? p.handle),
+      });
+    }
+  }
+
+  const accepted: MomentCollabRosterPerson[] = [];
+  const pending: MomentCollabRosterPerson[] = [];
+  for (const inv of invites) {
+    if (inv.inviteMode === "remake") continue;
+    const profile = profiles.get(inv.inviteeUserId);
+    const person: MomentCollabRosterPerson = {
+      inviteId: inv.id,
+      userId: inv.inviteeUserId,
+      handle: profile?.handle,
+      displayName: profile?.displayName,
+      inviteMode: inv.inviteMode ?? "collaborator",
+      assignedTypeIndex: inv.assignedTypeIndex,
+      status: inv.status === "accepted" ? "accepted" : "pending",
+    };
+    if (person.status === "accepted") accepted.push(person);
+    else pending.push(person);
+  }
+  return { accepted, pending };
+}
+
+/** Owner cancels a pending invite (does not delete history; status → revoked). */
+export async function revokeMomentCollabInvite(input: {
+  inviteId: string;
+  ownerUserId: string;
+}): Promise<MomentCollabInvite> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
+
+  const { data: row, error } = await admin
+    .from("esi_moment_collab_invites")
+    .select("*")
+    .eq("id", input.inviteId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!row) throw new Error("Invite not found");
+  if (String(row.inviter_user_id) !== input.ownerUserId) throw new Error("Forbidden");
+  if (String(row.status) !== "pending") throw new Error("Invite is no longer pending");
+
+  const { data: updated, error: uErr } = await admin
+    .from("esi_moment_collab_invites")
+    .update({ status: "revoked", updated_at: new Date().toISOString() })
+    .eq("id", input.inviteId)
+    .select("*")
+    .single();
+  if (uErr) throw new Error(uErr.message);
+  return mapRow(updated as Record<string, unknown>);
+}
+
+/** Owner removes an accepted collaborator or lane partner from this post. */
+export async function removeMomentCollaborator(input: {
+  momentId: string;
+  ownerUserId: string;
+  collaboratorUserId: string;
+}): Promise<void> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
+
+  const { data: moment, error: mErr } = await admin
+    .from("esi_profile_moments")
+    .select("id, user_id")
+    .eq("id", input.momentId)
+    .maybeSingle();
+  if (mErr) throw new Error(mErr.message);
+  if (!moment) throw new Error("Moment not found");
+  if (String(moment.user_id) !== input.ownerUserId) {
+    throw new Error("Only the post owner can remove collaborators");
+  }
+  if (input.collaboratorUserId === input.ownerUserId) {
+    throw new Error("Cannot remove yourself");
+  }
+
+  const { error: uErr } = await admin
+    .from("esi_moment_collab_invites")
+    .update({ status: "revoked", updated_at: new Date().toISOString() })
+    .eq("source_moment_id", input.momentId)
+    .eq("invitee_user_id", input.collaboratorUserId)
+    .eq("status", "accepted")
+    .in("invite_mode", ["collaborator", "lane"]);
+  if (uErr) {
+    if (missing(uErr.message)) return;
+    throw new Error(uErr.message);
+  }
+
+  const { clearLaneAssignmentForUser } = await import("@/lib/db/moment-lane-collab");
+  await clearLaneAssignmentForUser({
+    momentId: input.momentId,
+    userId: input.collaboratorUserId,
+  });
+}
+
+/** Invitee leaves an accepted collab / lane seat on the source post. */
+export async function leaveMomentCollab(input: {
+  momentId: string;
+  collaboratorUserId: string;
+}): Promise<void> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
+
+  const { data: moment, error: mErr } = await admin
+    .from("esi_profile_moments")
+    .select("id, user_id")
+    .eq("id", input.momentId)
+    .maybeSingle();
+  if (mErr) throw new Error(mErr.message);
+  if (!moment) throw new Error("Moment not found");
+  if (String(moment.user_id) === input.collaboratorUserId) {
+    throw new Error("Owners cannot leave their own post");
+  }
+
+  const { data: rows, error } = await admin
+    .from("esi_moment_collab_invites")
+    .select("id")
+    .eq("source_moment_id", input.momentId)
+    .eq("invitee_user_id", input.collaboratorUserId)
+    .eq("status", "accepted")
+    .in("invite_mode", ["collaborator", "lane"])
+    .limit(5);
+  if (error) {
+    if (missing(error.message)) return;
+    throw new Error(error.message);
+  }
+  if (!rows?.length) {
+    throw new Error("You are not a collaborator on this post");
+  }
+
+  const { error: uErr } = await admin
+    .from("esi_moment_collab_invites")
+    .update({ status: "revoked", updated_at: new Date().toISOString() })
+    .eq("source_moment_id", input.momentId)
+    .eq("invitee_user_id", input.collaboratorUserId)
+    .eq("status", "accepted")
+    .in("invite_mode", ["collaborator", "lane"]);
+  if (uErr) {
+    if (missing(uErr.message)) return;
+    throw new Error(uErr.message);
+  }
+
+  const { clearLaneAssignmentForUser } = await import("@/lib/db/moment-lane-collab");
+  await clearLaneAssignmentForUser({
+    momentId: input.momentId,
+    userId: input.collaboratorUserId,
+  });
 }
 
 /** True when user may append process: owner, accepted collab, or vault collaborator. */

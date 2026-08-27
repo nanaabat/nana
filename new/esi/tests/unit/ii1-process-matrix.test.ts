@@ -9,6 +9,7 @@ import {
   latestFilledStepOnType,
   nextFilledStepOnType,
   primaryProcessFace,
+  processFilmstripUrls,
   processTypeCount,
   processTypeLabel,
   resolveProcessCursor,
@@ -193,6 +194,52 @@ describe("II.I process matrix (3T × 20S)", () => {
     expect(processTypeLabel(process, 1)).toBe("Model");
     expect(filledStepIndicesOnType(process, 1)).toEqual([0, 1]);
     expect(dbProcessTypeCount(records)).toBe(2);
+  });
+
+  it("Look 3 filmstrip never fills empty cells from face or post cover", () => {
+    const records: ProcessStampRecord[] = [
+      {
+        id: "s0",
+        label: "S1",
+        sortOrder: 0,
+        faceMediaUrl: "/face-s0.png",
+        options: [
+          { id: "o0", label: "T1", mediaUrl: "/face-s0.png", sortOrder: 0 },
+          { id: "o1", label: "T2", mediaUrl: "/t2-s0.png", sortOrder: 1 },
+        ],
+      },
+      {
+        id: "s1",
+        label: "S2",
+        sortOrder: 1,
+        // No faceMediaUrl: must not borrow moment main into empty T1 / T3.
+        options: [{ id: "o2", label: "T2", mediaUrl: "/t2-s1-only.png", sortOrder: 1 }],
+      },
+      {
+        id: "s2",
+        label: "S3",
+        sortOrder: 2,
+        faceMediaUrl: "/face-s2.png",
+        options: [{ id: "o3", label: "T1", mediaUrl: "/face-s2.png", sortOrder: 0 }],
+      },
+    ];
+    const process = processStampsToIi1("m1", records, {
+      url: "/POST-COVER.png",
+      mediaKind: "image",
+      label: "COVER",
+    });
+    const strip = processFilmstripUrls(process, 3);
+    // Lane rows × steps
+    expect(strip).toEqual([
+      ["/face-s0.png", null, "/face-s2.png"],
+      ["/t2-s0.png", "/t2-s1-only.png", null],
+      [null, null, null],
+    ]);
+    // No vertical repetition of cover or face into holes
+    expect(strip.flat().filter((u) => u === "/POST-COVER.png")).toHaveLength(0);
+    expect(strip[0]![1]).toBeNull();
+    expect(strip[1]![2]).toBeNull();
+    expect(process[1]?.face.url).toBe("");
   });
 
   it("parses typeIndex on drafts for X append on a Y track", () => {
