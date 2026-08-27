@@ -2327,6 +2327,7 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   margin: 0 0 0.5rem;
   font-size: 1.05rem;
   font-weight: 600;
+  color: var(--esi-text);
 }
 
 .esi-vault-reel-modal__copy {
@@ -2339,7 +2340,7 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
 .esi-vault-reel-modal__error {
   margin: 0.75rem 0 0;
   font-size: 0.84rem;
-  color: var(--esi-text-muted);
+  color: var(--esi-error, #b42318);
 }
 
 .esi-vault-reel-modal__progress {

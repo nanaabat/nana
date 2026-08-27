@@ -38,6 +38,7 @@ export async function activateComplimentaryBetaAccess(params: {
       invite_code_id: null,
       stripe_customer_id: null,
       stripe_subscription_id: null,
+      product: "pro-beta",
     });
 
     await insertAnalyticsEventAdmin({
@@ -57,6 +58,7 @@ export async function activateComplimentaryBetaAccess(params: {
     invite_code_id: inspection.invite.id,
     stripe_customer_id: null,
     stripe_subscription_id: null,
+    product: "pro-beta",
   });
 
   if (!inspection.reusable) {

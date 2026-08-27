@@ -163,6 +163,14 @@ esi_dm_messages (thread_id, sender_id, body ≤ 4000)
 
 Participant-only. App logic uses service role with explicit participant asserts (`lib/db/esi-dms.ts`) — same pattern as other ESI server modules; **never** expose thread IDs to non-participants.
 
+### 3.4b Line (public short text + Inbox)
+
+| Surface | What |
+|---------|------|
+| **Ship a Line** | Public ≤280 char post (`esi_ii1_lines`); Lines tab + profile Lines; never Explore photo feed |
+| **Send a Line** | Private DM (`/api/messages`); share `/m/{id}` into thread; reactions |
+| **Time Machine hook (thin)** | Body may end with `/projects/{id}?tab=chronicle…`, `/u/…/vaults/{id}`, or `/m/{id}`. Chronicle CTA `Ship a Line` prefills via `/explore/line?surface=lines&ship=1&seed=…` (`lib/ii1/line-work-ref.ts`). No reply graph yet; quote = paste path in body. |
+
 ### 3.5 Public vs private boundary
 
 | Allowed on public APIs / `/u/*` | Never on public |

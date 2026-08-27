@@ -821,18 +821,7 @@ export async function listMomentsForUser(
   const moments = (data ?? [])
     .map((row) => mapMomentRow(row as Record<string, unknown>))
     .filter((m) => (archivedOnly ? Boolean(m.archivedAt) : !m.archivedAt));
-  const { attachProcessStampsToMoments } = await import("@/lib/db/process-stamps");
-  const withStamps = await attachProcessStampsToMoments(moments);
-  try {
-    const { listTagsForMoments } = await import("@/lib/db/ii1-moment-tags");
-    const tagsByMoment = await listTagsForMoments(withStamps.map((m) => m.id));
-    return withStamps.map((m) => ({
-      ...m,
-      taggedPeople: tagsByMoment.get(m.id) ?? m.taggedPeople,
-    }));
-  } catch {
-    return withStamps;
-  }
+  return finalizeMoments(moments);
 }
 
 export async function listPublicMomentsForUser(
@@ -1117,9 +1106,14 @@ export async function getProfileStateForUser(user: User) {
 }
 
 export async function profileNeedsOnboarding(userId: string): Promise<boolean> {
-  const row = await getProfileByUserId(userId);
-  if (!row) return true;
-  return !row.onboarding_complete;
+  try {
+    const row = await getProfileByUserId(userId);
+    if (!row) return true;
+    return !row.onboarding_complete;
+  } catch {
+    // Transient profile read failures should not crash Explore Home.
+    return false;
+  }
 }
 
 /** Server client read for owner (respects RLS when service role unavailable). */
@@ -1167,6 +1161,78 @@ async function attachAuthorsToMoments(moments: ProfileMoment[]): Promise<Profile
   });
 }
 
+/** Resolve fork-parent author (handle + avatar) for media forks. */
+async function attachForkParentsToMoments(moments: ProfileMoment[]): Promise<ProfileMoment[]> {
+  const parentIds = [
+    ...new Set(
+      moments
+        .map((m) => m.forkParentMomentId)
+        .filter((id): id is string => Boolean(id && MOMENT_UUID_RE.test(id))),
+    ),
+  ];
+  if (parentIds.length === 0) return moments;
+
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return moments;
+
+  const { data: parentRows, error: parentErr } = await admin
+    .from("esi_profile_moments")
+    .select("id, user_id")
+    .in("id", parentIds);
+  if (parentErr || !parentRows?.length) return moments;
+
+  const ownerByMoment = new Map<string, string>();
+  for (const row of parentRows) {
+    const mid = String(row.id);
+    const uid = row.user_id != null ? String(row.user_id) : "";
+    if (mid && uid) ownerByMoment.set(mid, uid);
+  }
+  const ownerIds = [...new Set(ownerByMoment.values())];
+  if (ownerIds.length === 0) return moments;
+
+  const { data: profiles } = await admin
+    .from("esi_profiles")
+    .select("user_id, handle, display_name, avatar_url")
+    .in("user_id", ownerIds);
+  const authorByUser = new Map(
+    (profiles ?? []).map((p) => [
+      String(p.user_id),
+      {
+        userId: String(p.user_id),
+        handle: String(p.handle ?? ""),
+        displayName: String(p.display_name ?? p.handle ?? ""),
+        avatarUrl: p.avatar_url != null ? String(p.avatar_url) : undefined,
+      },
+    ]),
+  );
+
+  return moments.map((m) => {
+    if (!m.forkParentMomentId) return m;
+    const ownerId = ownerByMoment.get(m.forkParentMomentId);
+    const author = ownerId ? authorByUser.get(ownerId) : undefined;
+    if (!author?.handle) return m;
+    return { ...m, forkParentAuthor: author };
+  });
+}
+
+async function finalizeMoments(moments: ProfileMoment[]): Promise<ProfileMoment[]> {
+  let next = moments;
+  const { attachProcessStampsToMoments } = await import("@/lib/db/process-stamps");
+  next = await attachProcessStampsToMoments(next);
+  try {
+    const { listTagsForMoments } = await import("@/lib/db/ii1-moment-tags");
+    const tagsByMoment = await listTagsForMoments(next.map((m) => m.id));
+    next = next.map((m) => ({
+      ...m,
+      taggedPeople: tagsByMoment.get(m.id) ?? m.taggedPeople,
+    }));
+  } catch {
+    /* tags optional */
+  }
+  next = await attachAuthorsToMoments(next);
+  return attachForkParentsToMoments(next);
+}
+
 export async function loadMomentsByIds(ids: string[]): Promise<ProfileMoment[]> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return [];
@@ -1181,20 +1247,8 @@ export async function loadMomentsByIds(ids: string[]): Promise<ProfileMoment[]> 
     }
     throw new Error(error.message);
   }
-  let moments = (data ?? [])
+  const moments = (data ?? [])
     .map((row) => mapMomentRow(row as Record<string, unknown>))
     .filter((m) => !m.archivedAt);
-  const { attachProcessStampsToMoments } = await import("@/lib/db/process-stamps");
-  moments = await attachProcessStampsToMoments(moments);
-  try {
-    const { listTagsForMoments } = await import("@/lib/db/ii1-moment-tags");
-    const tagsByMoment = await listTagsForMoments(moments.map((m) => m.id));
-    moments = moments.map((m) => ({
-      ...m,
-      taggedPeople: tagsByMoment.get(m.id) ?? m.taggedPeople,
-    }));
-  } catch {
-    /* tags optional */
-  }
-  return attachAuthorsToMoments(moments);
+  return finalizeMoments(moments);
 }
