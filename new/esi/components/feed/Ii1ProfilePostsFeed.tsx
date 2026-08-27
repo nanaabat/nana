@@ -31,10 +31,20 @@ type Props = {
   profileHandle?: string;
 };
 
+/** Scroll seed into the Posts scroller only (never the document behind the overlay). */
+function scrollSeedIntoPostsScroller(seedId: string) {
+  const el = document.getElementById(`ii1-profile-post-${seedId}`);
+  const scroller = el?.closest(".ii1-profile-posts__scroll");
+  if (!el || !(scroller instanceof HTMLElement)) return;
+  const elTop = el.getBoundingClientRect().top;
+  const scrollerTop = scroller.getBoundingClientRect().top;
+  scroller.scrollTop += elTop - scrollerTop;
+}
+
 /**
  * Profile grid open: vertical scroll of that tab's posts, focused on the tapped id.
- * Portaled onto `.ii1-app` so Posts stays inside phone home / bezel chrome
- * (never position:fixed to the browser viewport).
+ * Portaled onto `.ii1-app`. Phone home uses viewport-fixed fill; bezel / wide shell
+ * use absolute so Posts stay inside the device frame.
  */
 export function Ii1ProfilePostsFeed({
   open,
@@ -75,13 +85,8 @@ export function Ii1ProfilePostsFeed({
 
   useEffect(() => {
     if (!open || !seedId || !host) return;
-    const el = document.getElementById(`ii1-profile-post-${seedId}`);
-    if (!el) return;
     window.requestAnimationFrame(() => {
-      el.scrollIntoView({
-        block: "start",
-        behavior: "instant" in window ? ("instant" as ScrollBehavior) : "auto",
-      });
+      scrollSeedIntoPostsScroller(seedId);
     });
   }, [open, seedId, posts, host]);
 

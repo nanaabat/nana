@@ -2864,15 +2864,6 @@
     padding-bottom: 0;
   }
 
-  /* Posts: same viewport lock as Create so absolute overlay fills phone home. */
-  .ii1-app:has(.ii1-profile-posts):not(.ii1-app--phone-preview) {
-    height: 100svh;
-    max-height: 100svh;
-    min-height: 100svh;
-    overflow: hidden;
-    overscroll-behavior: none;
-  }
-
   html.ii1-immersive-open .ii1-phone-top {
     display: none !important;
   }
@@ -11684,10 +11675,10 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 }
 
 /* Profile grid → vertical posts feed (same scroll-to-seed idea as shared /m feed).
- * Absolute inside `.ii1-app` (portaled), never fixed to the browser viewport, so Posts
- * stays in phone home / bezel chrome. */
+ * Phone home (≤820px): viewport-fixed so Posts fill the real screen even when the
+ * profile document is scrolled. Wide shell + phone bezel: absolute inside `.ii1-app`. */
 .ii1-profile-posts {
-  position: absolute;
+  position: fixed;
   inset: 0;
   z-index: 82;
   display: flex;
@@ -11698,11 +11689,6 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   color: var(--ii1-text, var(--esi-text));
 }
 
-/* Lock the II.I shell while Posts is open so absolute inset matches the frame. */
-.ii1-app:has(.ii1-profile-posts) {
-  overflow: hidden;
-}
-
 .ii1-app:has(.ii1-profile-posts) .ii1-phone-top {
   display: none !important;
 }
@@ -11711,16 +11697,39 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   display: none !important;
 }
 
-.ii1-app:has(.ii1-profile-posts) .ii1-app__body {
-  overflow: hidden;
-  padding-bottom: 0;
-}
-
+/* Wide desktop shell: keep Posts inside `.ii1-app`, not the whole browser. */
 @media (min-width: 821px) {
+  .ii1-app:not(.ii1-app--phone-preview) .ii1-profile-posts {
+    position: absolute;
+  }
+
   .ii1-app:has(.ii1-profile-posts):not(.ii1-app--phone-preview) {
+    overflow: hidden;
     height: 100dvh;
     max-height: 100dvh;
   }
+
+  .ii1-app:has(.ii1-profile-posts):not(.ii1-app--phone-preview) .ii1-app__body {
+    overflow: hidden;
+    padding-bottom: 0;
+  }
+}
+
+/* Desktop phone bezel: absolute fill of the device screen only. */
+.ii1-app--phone-preview .ii1-profile-posts,
+.ii1-iphone__app .ii1-profile-posts {
+  position: absolute;
+}
+
+.ii1-app--phone-preview:has(.ii1-profile-posts),
+.ii1-iphone__app .ii1-app:has(.ii1-profile-posts) {
+  overflow: hidden;
+}
+
+.ii1-app--phone-preview:has(.ii1-profile-posts) .ii1-app__body,
+.ii1-iphone__app .ii1-app:has(.ii1-profile-posts) .ii1-app__body {
+  overflow: hidden;
+  padding-bottom: 0;
 }
 
 .ii1-profile-posts__top {
@@ -11792,6 +11801,23 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 .ii1-profile-posts .ii1-feed__list {
   max-width: var(--ii1-feed-max, 36rem);
   margin: 0 auto;
+}
+
+/* Phone home + bezel: match Home feed width (no desktop column). */
+@media (max-width: 820px) {
+  .ii1-profile-posts .ii1-feed,
+  .ii1-profile-posts .ii1-feed__list {
+    max-width: none;
+    gap: 0;
+  }
+}
+
+.ii1-app--phone-preview .ii1-profile-posts .ii1-feed,
+.ii1-app--phone-preview .ii1-profile-posts .ii1-feed__list,
+.ii1-iphone__app .ii1-profile-posts .ii1-feed,
+.ii1-iphone__app .ii1-profile-posts .ii1-feed__list {
+  max-width: none;
+  gap: 0;
 }
 
 .ii1-post-sheet .ii1-post {
