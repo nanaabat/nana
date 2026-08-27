@@ -1,19 +1,40 @@
 /**
- * Canonical public vault details URL (username context).
- * Public vaults open the read-only Time Machine page; private/member vaults stay on desk.
+ * Canonical public vault URLs (GitHub-style username / vault-slug).
+ * Public + unlisted vaults use the profile path; private/member vaults stay on desk.
  */
+
+/** Path segments under `/u/{handle}/` that are not vault slugs. */
+export const RESERVED_VAULT_PATH_SLUGS = new Set(["vaults"]);
+
+export function isReservedVaultPathSlug(slug: string | null | undefined): boolean {
+  const s = String(slug || "")
+    .trim()
+    .toLowerCase();
+  return Boolean(s) && RESERVED_VAULT_PATH_SLUGS.has(s);
+}
 
 export function publicVaultDetailsHref(input: {
   handle: string | null | undefined;
   vaultId: string;
+  slug?: string | null;
   visibility?: string | null;
 }): string {
   const id = String(input.vaultId || "").trim();
   const handle = String(input.handle || "")
     .trim()
     .replace(/^@/, "");
-  const vis = String(input.visibility || "").trim().toLowerCase();
-  if (id && handle && vis === "public") {
+  const slug = String(input.slug || "")
+    .trim()
+    .toLowerCase();
+  const vis = String(input.visibility || "")
+    .trim()
+    .toLowerCase();
+  const linkOpen = vis === "public" || vis === "unlisted";
+  if (id && handle && linkOpen) {
+    if (slug && !isReservedVaultPathSlug(slug)) {
+      return `/u/${encodeURIComponent(handle)}/${encodeURIComponent(slug)}`;
+    }
+    // Legacy fallback while slug is missing or reserved.
     return `/u/${encodeURIComponent(handle)}/vaults/${encodeURIComponent(id)}`;
   }
   if (!id) return "/projects";
