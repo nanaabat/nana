@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getStateByIdForMember, loadStateInlinePreviewBytes } from "@/lib/db/states";
+import { getStateForChroniclePreview, loadStateInlinePreviewBytes } from "@/lib/db/states";
+import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import {
   isProjectMemorySchemaRelatedError,
   projectMemorySchemaErrorUserMessage,
@@ -8,26 +9,26 @@ import {
 
 /**
  * Same-origin inline preview for Chronicle time machine (img / canvas).
+ * Public + unlisted vaults: anonymous OK (Instagram-style feed).
  * Avoids expired signed URLs and cross-origin img failures.
  */
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const user = await getCurrentUser();
-  if (!user) {
-    return new NextResponse("Unauthorized", { status: 401 });
-  }
-
   const { id } = await params;
   if (!id?.trim()) {
     return new NextResponse("State ID required", { status: 400 });
   }
 
+  const user = await getCurrentUser();
+
   try {
-    const state = await getStateByIdForMember(id, user.id);
+    const state = await getStateForChroniclePreview(id, user?.id ?? null);
     if (!state) {
-      return new NextResponse("State not found", { status: 404 });
+      return new NextResponse(user ? "State not found" : "Unauthorized", {
+        status: user ? 404 : 401,
+      });
     }
 
     const inline = await loadStateInlinePreviewBytes(state);
@@ -35,11 +36,25 @@ export async function GET(
       return new NextResponse("Preview not found", { status: 404 });
     }
 
+    let cacheControl = "private, max-age=120";
+    const admin = createSupabaseServiceRoleClient();
+    if (admin) {
+      const { data: project } = await admin
+        .from("projects")
+        .select("visibility")
+        .eq("id", state.project_id)
+        .maybeSingle();
+      const vis = String(project?.visibility || "");
+      if (vis === "public" || vis === "unlisted") {
+        cacheControl = "public, max-age=300, stale-while-revalidate=600";
+      }
+    }
+
     return new NextResponse(Buffer.from(inline.bytes), {
       status: 200,
       headers: {
         "Content-Type": inline.mimeType,
-        "Cache-Control": "private, max-age=120",
+        "Cache-Control": cacheControl,
       },
     });
   } catch (e) {

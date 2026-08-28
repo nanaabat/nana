@@ -1,6 +1,10 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { previewUrlForViewportPayload } from "@/lib/db/ooo-viewport-capture";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
+import {
+  applyTipPreviewFallback,
+  cascadeChronicleFramePreviews,
+} from "@/lib/chronicle/chronicle-frame-previews";
 import type { OooHistoryIngestRow } from "@/lib/ooo/chronicle-identity";
 import { OOO_CONNECT_COPY } from "@/lib/ooo/chronicle-identity";
 import { resolveEchoSourceTool } from "@/lib/ooo/cad-host";
@@ -222,6 +226,39 @@ async function previewForStateId(stateId: string): Promise<{
   };
 }
 
+async function latestProjectTipPreview(projectId: string): Promise<{
+  previewUrl: string;
+  previewKind: "image" | "video";
+} | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+
+  const { data } = await admin
+    .from("states")
+    .select(STATE_SELECT)
+    .eq("project_id", projectId)
+    .eq("state_type", "commit")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (!data) return null;
+  const state = normalizeState(data as Record<string, unknown>);
+  const preview = await previewForStateId(state.id);
+  if (!preview.previewUrl || preview.previewKind === "none") return null;
+  return {
+    previewUrl: preview.previewUrl,
+    previewKind: preview.previewKind === "video" ? "video" : "image",
+  };
+}
+
+function finalizeChronicleFrames(
+  frames: PublicChronicleFrame[],
+  tipPreview: { previewUrl: string; previewKind: "image" | "video" } | null,
+): PublicChronicleFrame[] {
+  return cascadeChronicleFramePreviews(applyTipPreviewFallback(frames, tipPreview));
+}
+
 const DEFAULT_BRANCH = "main";
 
 function normalizeBranchName(raw: unknown): string {
@@ -298,9 +335,14 @@ export async function listOooChronicleTimeline(
   if (!events?.length) {
     const { listMomentsChronicleFrames } = await import("@/lib/db/ooo-chronicle-bridge");
     const moments = await listMomentsChronicleFrames(projectId);
-    if (moments.length > 0) return moments.slice(-limit);
+    if (moments.length > 0) {
+      const tipPreview = await latestProjectTipPreview(projectId);
+      return finalizeChronicleFrames(moments.slice(-limit), tipPreview);
+    }
     return listStateCommitFallback(projectId, limit);
   }
+
+  const tipPreview = await latestProjectTipPreview(projectId);
 
   const frames: PublicChronicleFrame[] = [];
   const total = events.length;
@@ -378,7 +420,7 @@ export async function listOooChronicleTimeline(
     });
   }
 
-  return frames;
+  return finalizeChronicleFrames(frames, tipPreview);
 }
 
 async function listStateCommitFallback(projectId: string, limit: number): Promise<PublicChronicleFrame[]> {
