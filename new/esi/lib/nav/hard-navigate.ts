@@ -15,3 +15,8 @@ export function onHardNavClick(href: string, e: MouseEvent<HTMLAnchorElement>) {
   if (window.location.pathname === path && !href.includes("?") && !href.includes("#")) return;
   window.location.assign(href);
 }
+
+/** Soft II.I tab nav from /u/* often aborts RSC (URL stuck on vault/profile). */
+export function shouldHardNavIi1PhoneTab(pathname: string | null | undefined): boolean {
+  return Boolean(pathname?.startsWith("/u/"));
+}
