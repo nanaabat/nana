@@ -18,9 +18,20 @@ describe("shouldHardNavIi1PhoneTab", () => {
 });
 
 describe("II.I phone tab shell", () => {
-  it("hard-navs phone tabs from /u/* when leaving for Explore", () => {
+  it("hard-navs phone tab taps instead of soft Link nav", () => {
+    const src = readFileSync(join(process.cwd(), "components/feed/Ii1DesktopShell.tsx"), "utf8");
+    expect(src).toContain("onHardNavClick(tab.href, e)");
+    expect(src).not.toMatch(/Soft Link nav on phone tabs/);
+  });
+
+  it("does not swipe-navigate when the touch starts on a floating dock", () => {
+    const src = readFileSync(join(process.cwd(), "components/feed/Ii1DesktopShell.tsx"), "utf8");
+    expect(src).toContain(".ii1-line-dock, .ii1-search-dock");
+  });
+
+  it("uses conditional hard nav for swipe off /u routes", () => {
     const src = readFileSync(join(process.cwd(), "components/feed/Ii1DesktopShell.tsx"), "utf8");
     expect(src).toContain("shouldHardNavIi1PhoneTab");
-    expect(src).toMatch(/shouldHardNavIi1PhoneTab\(pathname\)[\s\S]*onHardNavClick\(tab\.href, e\)/);
+    expect(src).toMatch(/shouldHardNavIi1PhoneTab\(pathname\)[\s\S]*router\.push\(next\.href\)/);
   });
 });
