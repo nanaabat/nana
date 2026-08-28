@@ -267,6 +267,11 @@
   max-width: 100%;
 }
 
+.ii1-app--vault .ii1-app__body {
+  max-width: none;
+  padding-top: 0.85rem;
+}
+
 .ii1-feed {
   display: flex;
   flex-direction: column;
@@ -2909,6 +2914,10 @@
   .ii1-profile {
     max-width: none;
     padding: 0.85rem 0.9rem 1.25rem;
+  }
+
+  .ii1-app--vault .esi-public-vault-page__wrap {
+    padding: 0.5rem 0.85rem 1.25rem;
   }
 
   .ii1-search,
