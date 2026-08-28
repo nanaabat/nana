@@ -1,15 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { CRIT_COPY, critNextAction } from "@/lib/projects/crit";
-import { isOpenPinupStatus } from "@/lib/projects/vault-process";
 import { threadLineHref, vaultLineHref } from "@/lib/projects/line";
-import {
-  CRIT_CRAFT_WALL,
-  craftLabel,
-  craftTraceHint,
-} from "@/lib/projects/studio-craft";
+import { isOpenPinupStatus } from "@/lib/projects/vault-process";
+import { filterByVaultSearch } from "@/lib/projects/vault-search";
 
 type OpenSession = {
   id: string;
@@ -19,7 +14,7 @@ type OpenSession = {
 
 type Props = {
   projectId: string;
-  role: string;
+  searchQuery?: string;
   onOpenChronicle: () => void;
   onOpenOfficeHours: () => void;
   onOpenChecks: () => void;
@@ -28,7 +23,7 @@ type Props = {
 
 export function CritPanel({
   projectId,
-  role,
+  searchQuery = "",
   onOpenChronicle,
   onOpenOfficeHours,
   onOpenChecks,
@@ -60,39 +55,26 @@ export function CritPanel({
     if (initialPinupId) onOpenOfficeHours();
   }, [initialPinupId, onOpenOfficeHours]);
 
+  const filtered = useMemo(
+    () => filterByVaultSearch(openSessions, searchQuery),
+    [openSessions, searchQuery],
+  );
+
   return (
     <section className="esi-vault-desk__card" aria-label="Crit">
       <div className="esi-vault-desk__card-head">
         <div>
           <p className="esi-vault-desk__kicker">Crit</p>
-          <p className="esi-vault-desk__lede">{CRIT_COPY}</p>
+          <p className="esi-vault-desk__hint">Studio looking on open Office Hours or Seals.</p>
         </div>
-      </div>
-      <p className="esi-vault-desk__hint">{critNextAction(role)}</p>
-
-      <div className="esi-studio-craft-wall" aria-label="Craft desks">
-        {CRIT_CRAFT_WALL.map((desk) => (
-          <button
-            key={desk.sheet}
-            type="button"
-            className={`esi-studio-craft-tile esi-studio-craft-tile--${desk.craft}`}
-            onClick={onOpenChronicle}
-            title={craftTraceHint(desk.craft)}
-          >
-            <span className="esi-studio-craft-tile__label">{craftLabel(desk.craft)}</span>
-            <span className="esi-studio-craft-tile__title">{desk.title}</span>
-            <span className="esi-studio-craft-tile__sheet">{desk.sheet}</span>
-            <span className="esi-studio-craft-tile__hint">{craftTraceHint(desk.craft)}</span>
-          </button>
-        ))}
       </div>
 
       <div className="esi-vault-desk__empty-actions">
         <button type="button" className="esi-vault-desk__btn esi-vault-desk__btn--primary" onClick={onOpenChronicle}>
-          Crit on Chronicle
+          Crit on sheet
         </button>
         <button type="button" className="esi-vault-desk__btn" onClick={onOpenOfficeHours}>
-          Crit on Office Hours
+          Office Hours
         </button>
         <button type="button" className="esi-vault-desk__btn" onClick={onOpenChecks}>
           Checks
@@ -106,14 +88,18 @@ export function CritPanel({
 
       <div className="esi-vault-look">
         <p className="esi-vault-desk__kicker">Open for Crit</p>
-        {openSessions.length === 0 ? (
-          <p className="esi-vault-desk__lede">No open Office Hours. Crit Chronicle, or start Office Hours.</p>
+        {filtered.length === 0 ? (
+          <p className="esi-vault-desk__lede">
+            {searchQuery.trim()
+              ? "No Office Hours match your search."
+              : "No open Office Hours. Start one or Crit a sheet."}
+          </p>
         ) : (
           <ul className="esi-vault-pinups">
-            {openSessions.map((p) => (
+            {filtered.map((p) => (
               <li key={p.id} className="esi-vault-pinups__row">
                 <Link href={threadLineHref(projectId, p.id)} className="esi-vault-pinups__pick">
-                  {p.title} · Thread Line
+                  {p.title}
                 </Link>
               </li>
             ))}
