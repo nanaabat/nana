@@ -1,38 +1,61 @@
 /**
- * Line = II.I talk identity across web + Desktop.
- * Vault Line = private WhatsApp-style room for vault members.
- * Direct Line = @you ↔ @them (II.I DMs).
- * Thread Line = critique/comments on an Office Hours session or Seal (Twitter-thread shape).
+ * Line = talk identity across web + Desktop.
+ * Vault chain = group thread for all vault collaborators (vault_chat_messages).
+ * Direct chain = 1:1 with one collaborator (esi_dm_threads).
+ * Thread Line = critique on an Office Hours session or Seal.
  */
 
 export type LineKind = "vault" | "direct" | "thread";
 
 export const LINE_PRODUCT_NAME = "Line";
 
-export const VAULT_LINE_COPY =
-  "Vault Line is private talk for everyone on this vault. Same @username as II.I. Desktop and web share this room.";
+/** Group chain copy for vault People tab (GOS language, no host branding). */
+export const VAULT_CHAIN_COPY =
+  "Vault chain is the group thread for everyone on this vault. Desktop and web share the same chain.";
+
+/** @deprecated Use VAULT_CHAIN_COPY in vault People UI. */
+export const VAULT_LINE_COPY = VAULT_CHAIN_COPY;
 
 export const THREAD_LINE_COPY =
-  "Thread Line is critique on this Office Hours session. Replies stay on the design moment. Message @someone opens Direct Line.";
+  "Thread Line is critique on this Office Hours session. Replies stay on the design moment. Message opens a direct chain.";
 
-export const DIRECT_LINE_COPY =
-  "Direct Line is 1:1 with an @username. II.I Messages and Desktop open the same threads.";
+/** Direct chain copy for vault People tab. */
+export const DIRECT_CHAIN_COPY =
+  "Direct chain is 1:1 with a collaborator. Pick someone from People to open a chain.";
 
-export const LINE_INBOX_HREF = "/dashboard";
+/** @deprecated Use DIRECT_CHAIN_COPY in vault People UI. */
+export const DIRECT_LINE_COPY = DIRECT_CHAIN_COPY;
 
-/** Owner II.I Messages tab (Direct Line). Handle optional until profile loads. */
+export const CHAINS_INBOX_HREF = "/explore/line?surface=inbox";
+
+/** @deprecated Use CHAINS_INBOX_HREF. */
+export const LINE_INBOX_HREF = CHAINS_INBOX_HREF;
+
+/** Open the viewer's Chains inbox, optionally bootstrapping a direct chain with one peer. */
+export function directChainHref(peerHandle?: string | null): string {
+  const h = String(peerHandle || "")
+    .trim()
+    .replace(/^@/, "");
+  if (!h) return CHAINS_INBOX_HREF;
+  return `/explore/line?surface=inbox&peer=${encodeURIComponent(h)}`;
+}
+
+/** @deprecated Use directChainHref. */
 export function directLineInboxHref(handle?: string | null): string {
-  const h = String(handle || "").trim().replace(/^@/, "");
-  if (!h) return LINE_INBOX_HREF;
-  return `/u/${encodeURIComponent(h)}?tab=messages`;
+  return directChainHref(handle);
+}
+
+/** Vault group chain deep link (People tab, vault chain panel). */
+export function vaultGroupChainHref(projectId: string): string {
+  return vaultLineHref(projectId);
 }
 
 export function lineKindLabel(kind: LineKind): string {
   switch (kind) {
     case "vault":
-      return "Vault Line";
+      return "Vault chain";
     case "direct":
-      return "Direct Line";
+      return "Direct chain";
     case "thread":
       return "Thread Line";
     default:
@@ -104,8 +127,24 @@ export function vaultLineFoldedPing(params: {
 
 export function normalizeLineQuery(raw: string | null | undefined): LineKind | null {
   const t = String(raw || "").trim().toLowerCase();
-  if (t === "vault" || t === "room") return "vault";
+  if (t === "vault" || t === "room" || t === "chain" || t === "group") return "vault";
   if (t === "thread" || t === "critique") return "thread";
   if (t === "direct" || t === "dm") return "direct";
   return null;
+}
+
+/** Auto-post body when a GOS Seal lands (Phase 2: post to vault group chain + Line lane). */
+export function vaultSealChainPing(params: {
+  actorLabel: string;
+  sheetKey: string;
+  sealLabel?: string | null;
+  laneKey?: string | null;
+}): string {
+  const who = String(params.actorLabel || "Someone").trim() || "Someone";
+  const sheet = String(params.sheetKey || "").trim() || "sheet";
+  const note = String(params.sealLabel || "").trim();
+  const lane = String(params.laneKey || "").trim();
+  const laneBit = lane && lane !== "main" ? ` on ${lane}` : "";
+  const noteBit = note ? `: ${note}` : "";
+  return `🔒 ${who} sealed ${sheet}${laneBit}${noteBit}`;
 }

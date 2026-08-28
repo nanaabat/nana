@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { planLabels, planLimits } from "@/lib/constants/plans";
 import { productRoleLabel } from "@/lib/projects/vault-hub";
 import { inviteRoleHint } from "@/lib/projects/vault-vocab";
-import { VAULT_LINE_COPY, directLineInboxHref, vaultLineHref } from "@/lib/projects/line";
+import { VAULT_CHAIN_COPY, directChainHref, vaultGroupChainHref } from "@/lib/projects/line";
 import Link from "next/link";
 import type { PlanSlug } from "@/types/user";
 
@@ -308,10 +308,10 @@ export function VaultCollaboratorsPanel({
         <p className="esi-vault-collab__muted">
           {canManage ? `${inviteRoleHint()} ${seatHint(plan)}` : `Your role: ${productRoleLabel(role)}.`}
         </p>
-        <p className="esi-vault-collab__muted">{VAULT_LINE_COPY}</p>
+        <p className="esi-vault-collab__muted">{VAULT_CHAIN_COPY}</p>
         <div className="esi-vault-collab__row-actions" style={{ marginTop: "0.5rem" }}>
-          <Link href={vaultLineHref(projectId)} className="esi-vault-desk__chip esi-vault-desk__chip--on">
-            Vault Line
+          <Link href={vaultGroupChainHref(projectId)} className="esi-vault-desk__chip esi-vault-desk__chip--on">
+            Open vault chain
           </Link>
         </div>
       </div>
@@ -430,13 +430,13 @@ export function VaultCollaboratorsPanel({
                 )}
               </div>
               <div className="esi-vault-collab__row-actions">
-                {!isSelf ? (
+                {!isSelf && handle ? (
                   <Link
-                    href={directLineInboxHref(handle || null)}
+                    href={directChainHref(handle)}
                     className="esi-vault-collab__remove"
-                    title="Direct Line"
+                    title={`Open direct chain with @${handle}`}
                   >
-                    Line
+                    Message
                   </Link>
                 ) : null}
                 {canManage || isSelf ? (
