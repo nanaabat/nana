@@ -8,15 +8,19 @@ import { Ii1LineCard } from "@/components/feed/Ii1LineCard";
 import {
   II1_LINE_COMPOSE_PLACEHOLDER,
   II1_LINE_COMPOSE_LABEL,
+  II1_LINE_FEED_EMPTY,
+  II1_LINE_YOURS_EMPTY,
 } from "@/lib/ii1/shipped-lines";
 import { readShipLineSeedFromSearch } from "@/lib/ii1/line-work-ref";
 
 type Props = {
   viewerHandle?: string | null;
-  /** Public feed vs only the viewer's Lines. */
   scope?: "feed" | "mine";
-  /** Show compose box (Yours tab only). */
   showComposer?: boolean;
+  /** Deep-linked Line id (?line=) to load and highlight. */
+  focusLineId?: string | null;
+  /** When false, feed stays mounted but skips scroll churn. */
+  active?: boolean;
 };
 
 function clearDropQueryParams() {
@@ -39,6 +43,8 @@ export function Ii1PublicLinesFeed({
   viewerHandle: _viewerHandle,
   scope = "feed",
   showComposer = false,
+  focusLineId = null,
+  active = true,
 }: Props) {
   const [lines, setLines] = useState<Ii1ShippedLine[]>([]);
   const [loading, setLoading] = useState(true);
@@ -69,18 +75,36 @@ export function Ii1PublicLinesFeed({
       const feedData = await feedRes.json().catch(() => ({}));
       if (!feedRes.ok) throw new Error(apiErrorMessage(feedData, "Could not load Lines"));
       const rows = (feedData as { lines?: Ii1ShippedLine[] }).lines ?? [];
-      setLines(rows);
+      let merged = rows;
+      if (focusLineId && scope === "feed" && !rows.some((r) => r.id === focusLineId)) {
+        const oneRes = await fetch(`/api/ii1/lines/${encodeURIComponent(focusLineId)}`, {
+          credentials: "include",
+          cache: "no-store",
+        });
+        const oneData = await oneRes.json().catch(() => ({}));
+        if (oneRes.ok) {
+          const one = (oneData as { line?: Ii1ShippedLine }).line;
+          if (one) merged = [one, ...rows];
+        }
+      }
+      setLines(merged);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load Lines");
       setLines([]);
     } finally {
       setLoading(false);
     }
-  }, [scope]);
+  }, [scope, focusLineId]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (!focusLineId || loading || !active) return;
+    const el = document.getElementById(`ii1-line-${focusLineId}`);
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [focusLineId, loading, lines, active]);
 
   async function archive(id: string) {
     setArchiving(id);
@@ -132,15 +156,17 @@ export function Ii1PublicLinesFeed({
       ) : null}
       {!loading && !error && mineRoots.length === 0 ? (
         <p className="ii1-line-feed__hint">
-          {scope === "mine"
-            ? "No Lines yet. Drop one above."
-            : "No Lines on the feed yet. Drop the first one from Yours."}
+          {scope === "mine" ? II1_LINE_YOURS_EMPTY : II1_LINE_FEED_EMPTY}
         </p>
       ) : null}
 
       <ul className="ii1-line-feed__list">
         {mineRoots.map((line) => (
-          <li key={line.id} className="ii1-line-feed__item">
+          <li
+            key={line.id}
+            id={`ii1-line-${line.id}`}
+            className={`ii1-line-feed__item${focusLineId === line.id ? " is-focused" : ""}`}
+          >
             <Ii1LineCard
               line={line}
               showMeta={scope === "mine"}

@@ -84,6 +84,8 @@ export async function POST(request: Request) {
   const visibility = body.visibility;
   const replyToLineId =
     typeof body.replyToLineId === "string" ? body.replyToLineId.trim() : null;
+  const quoteToLineId =
+    typeof body.quoteToLineId === "string" ? body.quoteToLineId.trim() : null;
 
   if (replyToLineId) {
     try {
@@ -101,7 +103,29 @@ export async function POST(request: Request) {
       if (/not found|no longer active|not migrated/i.test(message)) {
         return jsonError(request, 400, { code: "invalid_reply", message });
       }
-      return jsonError(request, 503, { code: "addon_failed", message });
+      return jsonError(request, 503, { code: "seal_failed", message });
+    }
+  }
+
+  if (quoteToLineId) {
+    if (!isIi1LineExpiryMode(expiryMode)) {
+      return jsonError(request, 400, {
+        code: "invalid_expiry",
+        message: "expiryMode must be 24h or until_archived",
+      });
+    }
+    try {
+      const line = await createShippedLine({
+        userId: user.id,
+        body: text,
+        expiryMode,
+        visibility: isIi1LineVisibility(visibility) ? visibility : "public",
+        quoteToLineId,
+      });
+      return jsonOk(request, { line }, { status: 201 });
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "Could not quote Line";
+      return jsonError(request, 400, { code: "quote_failed", message });
     }
   }
 
