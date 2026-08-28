@@ -37,7 +37,8 @@ describe("vault process", () => {
     expect(normalizeVaultHubTab("pinups")).toBe("pinups");
     expect(normalizeVaultHubTab("progress")).toBe("pinups");
     expect(normalizeVaultHubTab("critics")).toBe("crit");
-    expect(vaultHubTabLabel("office_hours")).toBe("Office Hours");
+    expect(vaultHubTabLabel("chronicle")).toBe("Seals");
+    expect(vaultHubTabLabel("sheets")).toBe("Sheets");
     expect(vaultHubTabLabel("pinups")).toBe("Pinup");
     expect(vaultHubTabLabel("checks")).toBe("Checks");
     expect(vaultHubTabLabel("crit")).toBe("Crit");

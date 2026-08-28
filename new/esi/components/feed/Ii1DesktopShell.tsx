@@ -12,6 +12,7 @@ import { onHardNavClick } from "@/lib/nav/hard-navigate";
 import { II1_BRAND } from "@/lib/morpho/post-formats";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
+import { isPublicVaultIi1Path } from "@/lib/projects/public-vault-path";
 
 export type Ii1NavId =
   | "home"
@@ -412,6 +413,7 @@ export function Ii1DesktopShell({
     "ii1-app",
     phonePreview ? "ii1-app--phone-preview" : "",
     pathname?.startsWith("/m/") ? "ii1-app--share" : "",
+    isPublicVaultIi1Path(pathname) ? "ii1-app--vault" : "",
   ]
     .filter(Boolean)
     .join(" ");
