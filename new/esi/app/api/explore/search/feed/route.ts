@@ -21,14 +21,14 @@ export async function GET(request: Request) {
 
   const url = new URL(request.url);
   const offset = Math.max(0, Number(url.searchParams.get("offset") ?? 0) || 0);
-  const pageSize = Math.min(48, Math.max(1, Number(url.searchParams.get("limit") ?? 48) || 48));
+  const pageSize = Math.min(12, Math.max(1, Number(url.searchParams.get("limit") ?? 8) || 8));
   const fetchLimit = Math.min(MAX_FETCH, offset + pageSize + 1);
 
   try {
     const user = await getCurrentUser();
     const viewerUserId = user?.id ?? null;
     const [items, liked, saved, reposted] = await Promise.all([
-      listExploreFeedItems(fetchLimit, { viewerUserId }).catch(() => []),
+      listExploreFeedItems(fetchLimit, { viewerUserId }),
       viewerUserId ? listLikedIds(viewerUserId).catch(() => [] as string[]) : Promise.resolve([]),
       viewerUserId ? listSavedIds(viewerUserId).catch(() => [] as string[]) : Promise.resolve([]),
       viewerUserId ? listRepostedIds(viewerUserId).catch(() => [] as string[]) : Promise.resolve([]),
@@ -40,7 +40,6 @@ export async function GET(request: Request) {
 
     return jsonOk(request, {
       viewerSignedIn: Boolean(user),
-      items: pageItems,
       tiles,
       posts,
       pins,
