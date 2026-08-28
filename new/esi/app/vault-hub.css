@@ -443,6 +443,83 @@
   color: var(--esi-text);
 }
 
+.esi-vault-desk__search-wrap {
+  display: block;
+  margin: 0 0 1rem;
+}
+
+.esi-vault-desk__search {
+  width: 100%;
+  max-width: 28rem;
+}
+
+.esi-vault-desk__icon-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.85rem;
+}
+
+.esi-vault-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  padding: 0;
+  border-radius: 0.55rem;
+  border: 1px solid var(--esi-border-subtle);
+  background: var(--esi-bg);
+  color: var(--esi-text);
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.esi-vault-icon-btn:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--esi-accent) 45%, var(--esi-border-subtle));
+  color: var(--esi-text);
+  background: color-mix(in srgb, var(--esi-accent) 10%, var(--esi-bg));
+}
+
+.esi-vault-icon-btn.is-active {
+  background: var(--esi-accent);
+  border-color: var(--esi-accent);
+  color: var(--esi-on-accent);
+}
+
+.esi-vault-icon-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.esi-vault-chronicle .esi-tm-machine {
+  max-width: 44rem;
+  margin: 0 auto;
+  border-radius: 0.85rem;
+  overflow: hidden;
+}
+
+.esi-vault-chronicle .esi-tm-machine__body {
+  padding-inline: 0.5rem;
+}
+
+.esi-vault-chronicle .esi-tm-machine__readout--icons {
+  padding-top: 0.65rem;
+}
+
+.esi-tm-machine__readout-actions--icons {
+  gap: 0.35rem;
+}
+
+.esi-tm-machine__viewport-hint {
+  margin: 0.5rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--esi-text-muted);
+  max-width: 22rem;
+}
+
 .esi-vault-desk__file-types {
   margin: 0.65rem 0 0;
   font-size: 0.7rem;

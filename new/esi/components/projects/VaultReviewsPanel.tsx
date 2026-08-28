@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { canMergePr, canOpenPr, canReviewPr, type ProjectRole } from "@/lib/projects/vault-membership";
-import { foldButtonCopy, parsePinupBranch } from "@/lib/projects/pinup";
 import { reviewListLine, reviewMergeCopy, reviewStatusLabel } from "@/lib/projects/vault-reviews";
 import { THREAD_LINE_COPY, vaultLineHref } from "@/lib/projects/line";
-import { OFFICE_HOURS_TAB_COPY, checkNameLabel, isOpenPinupStatus } from "@/lib/projects/vault-process";
+import { OFFICE_HOURS_TAB_COPY } from "@/lib/projects/vault-process";
+import { isOpenPinupStatus, checkNameLabel } from "@/lib/projects/vault-process";
+import { filterByVaultSearch } from "@/lib/projects/vault-search";
 import Link from "next/link";
 
 type PrRow = {
@@ -28,14 +29,10 @@ type Props = {
   projectId: string;
   role: ProjectRole | string;
   initialPinupId?: string | null;
+  searchQuery?: string;
 };
 
-function sheetKeyFromBranch(branch: string | null | undefined): string {
-  const parsed = parsePinupBranch(branch);
-  return parsed?.sheet_key || String(branch || "").trim() || "sheet";
-}
-
-export function VaultReviewsPanel({ projectId, role, initialPinupId }: Props) {
+export function VaultReviewsPanel({ projectId, role, initialPinupId, searchQuery = "" }: Props) {
   const r = role as ProjectRole;
   const [items, setItems] = useState<PrRow[]>([]);
   const [selected, setSelected] = useState<string | null>(initialPinupId || null);
@@ -142,6 +139,10 @@ export function VaultReviewsPanel({ projectId, role, initialPinupId }: Props) {
   const selectedRow = items.find((p) => p.id === selected) || null;
   const mergeHint = reviewMergeCopy(selectedRow?.source_branch || selectedRow?.title || "");
   const humanCheck = checks.find((c) => c.check_name === "format_capability_gate" && c.status === "fail");
+  const filteredItems = useMemo(
+    () => filterByVaultSearch(items, searchQuery),
+    [items, searchQuery],
+  );
 
   return (
     <section className="esi-vault-desk__card esi-vault-hub__panel">
@@ -178,7 +179,7 @@ export function VaultReviewsPanel({ projectId, role, initialPinupId }: Props) {
             className="esi-vault-hub__input"
             value={source}
             onChange={(e) => setSource(e.target.value)}
-            placeholder="Lane onto main (sheet:file.3dm:lane)"
+            placeholder="From lane → main (like a PR branch)"
           />
           <Button type="button" onClick={() => void openReview()}>
             Start Office Hours
@@ -187,22 +188,17 @@ export function VaultReviewsPanel({ projectId, role, initialPinupId }: Props) {
       ) : (
         <p className="esi-vault-hub__lede">Your role cannot open Office Hours.</p>
       )}
-      {items.length === 0 ? <p className="esi-vault-hub__lede">None open. Folded boards are on Pinup.</p> : null}
+      {filteredItems.length === 0 ? (
+        <p className="esi-vault-hub__lede">
+          {searchQuery.trim() ? "No Office Hours match your search." : "No open Office Hours. Folded work is on Pinup."}
+        </p>
+      ) : null}
       <ul className="esi-vault-pinups">
-        {items.map((p) => {
-          const foldBtn = foldButtonCopy(sheetKeyFromBranch(p.source_branch));
-          return (
+        {filteredItems.map((p) => (
           <li key={p.id} className="esi-vault-pinups__row">
-            <div className="esi-vault-pinups__fold">
-              <button type="button" className="esi-vault-pinups__pick" onClick={() => void openDetail(p.id)}>
-                {reviewListLine(p)}
-              </button>
-              {canMergePr(r) ? (
-                <Button type="button" onClick={() => void merge(p.id)}>
-                  {foldBtn.primary}
-                </Button>
-              ) : null}
-            </div>
+            <button type="button" className="esi-vault-pinups__pick" onClick={() => void openDetail(p.id)}>
+              {reviewListLine(p)}
+            </button>
             {selected === p.id ? (
               <div className="esi-vault-pinups__detail">
                 <p className="esi-vault-hub__meta">{reviewStatusLabel(p.status)}</p>
@@ -257,18 +253,14 @@ export function VaultReviewsPanel({ projectId, role, initialPinupId }: Props) {
                   </>
                 ) : null}
                 {canMergePr(r) ? (
-                  <>
-                    <Button type="button" onClick={() => void merge(p.id)}>
-                      {foldBtn.primary}
-                    </Button>
-                    <p className="esi-vault-desk__hint">{foldBtn.secondary}</p>
-                  </>
+                  <Button type="button" onClick={() => void merge(p.id)}>
+                    Fold to main
+                  </Button>
                 ) : null}
               </div>
             ) : null}
           </li>
-          );
-        })}
+        ))}
       </ul>
       {msg ? <p className="esi-vault-hub__lede">{msg}</p> : null}
     </section>
