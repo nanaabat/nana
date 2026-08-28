@@ -1,30 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
-import {
-  movementExceedsDragThreshold,
-  postDragSuppressUntilMs,
-  shouldSuppressDockTap,
-} from "@/lib/ui/dock-gesture";
+import { postDragSuppressUntilMs, shouldSuppressDockTap } from "@/lib/ui/dock-gesture";
 
 type Options = {
-  isDraggable: boolean;
   dragging: boolean;
-  dragThresholdPx: number;
-  onDragHandleDown: (clientX: number, clientY: number) => void;
 };
 
-/** Whole-pill pointer gesture: drag reposition with movement threshold and tap suppression. */
-export function useDockChromeGesture({
-  isDraggable,
-  dragging,
-  dragThresholdPx,
-  onDragHandleDown,
-}: Options) {
-  const gestureRef = useRef<{ x: number; y: number; armed: boolean; dragged: boolean } | null>(
-    null,
-  );
+/** Tap suppression after a two-finger (or mouse) dock move. Clicks stay live during 1-finger use. */
+export function useDockChromeGesture({ dragging }: Options) {
   const suppressClickRef = useRef(false);
   const postDragSuppressUntilRef = useRef<number | null>(null);
   const prevDraggingRef = useRef(false);
@@ -32,6 +17,7 @@ export function useDockChromeGesture({
   useEffect(() => {
     if (prevDraggingRef.current && !dragging) {
       postDragSuppressUntilRef.current = postDragSuppressUntilMs(Date.now());
+      suppressClickRef.current = true;
     }
     prevDraggingRef.current = dragging;
   }, [dragging]);
@@ -61,66 +47,7 @@ export function useDockChromeGesture({
     [shouldSuppressTap],
   );
 
-  const onDockPointerDown = useCallback(
-    (e: ReactPointerEvent<HTMLElement>) => {
-      if (!isDraggable) return;
-      if (e.pointerType === "mouse" && e.button !== 0) return;
-      gestureRef.current = { x: e.clientX, y: e.clientY, armed: true, dragged: false };
-      try {
-        e.currentTarget.setPointerCapture(e.pointerId);
-      } catch {
-        /* ignore */
-      }
-    },
-    [isDraggable],
-  );
-
-  const onDockPointerMove = useCallback(
-    (e: ReactPointerEvent<HTMLElement>) => {
-      const gesture = gestureRef.current;
-      if (!gesture?.armed || dragging) return;
-      const dx = e.clientX - gesture.x;
-      const dy = e.clientY - gesture.y;
-      if (!movementExceedsDragThreshold(dx, dy, dragThresholdPx)) return;
-      gesture.armed = false;
-      gesture.dragged = true;
-      suppressClickRef.current = true;
-      try {
-        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-          e.currentTarget.releasePointerCapture(e.pointerId);
-        }
-      } catch {
-        /* ignore */
-      }
-      onDragHandleDown(gesture.x, gesture.y);
-    },
-    [dragThresholdPx, dragging, onDragHandleDown],
-  );
-
-  const onDockPointerUp = useCallback((e: ReactPointerEvent<HTMLElement>) => {
-    const gesture = gestureRef.current;
-    gestureRef.current = null;
-    try {
-      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-        e.currentTarget.releasePointerCapture(e.pointerId);
-      }
-    } catch {
-      /* ignore */
-    }
-    if (gesture?.dragged) suppressClickRef.current = true;
-  }, []);
-
-  const navPointerHandlers = isDraggable
-    ? {
-        onPointerDown: onDockPointerDown,
-        onPointerMove: onDockPointerMove,
-        onPointerUp: onDockPointerUp,
-        onPointerCancel: onDockPointerUp,
-      }
-    : {};
-
   return {
-    navPointerHandlers,
     guardClick,
     shouldSuppressTap,
     suppressClickRef,

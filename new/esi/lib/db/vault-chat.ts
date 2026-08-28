@@ -1,9 +1,11 @@
 import { createSupabaseServerClient } from "@/lib/db/server";
+import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { getProjectRole } from "@/lib/db/project-access";
 import { resolveVaultOwnerPlan } from "@/lib/billing/resolve-vault-owner-plan";
 import { canUseVaultCollaboration, vaultCollaborationLimitMessage } from "@/lib/billing/plan-gates";
 import { planLimits } from "@/lib/constants/plans";
 import { canUseVaultChat } from "@/lib/projects/vault-membership";
+import { vaultChainThreadId } from "@/lib/projects/line";
 import type { User } from "@supabase/supabase-js";
 
 const SELECT =
@@ -16,6 +18,17 @@ export type VaultChatMessage = {
   author_display_name: string;
   body: string;
   created_at: string;
+};
+
+export type VaultChainSummary = {
+  id: string;
+  kind: "vault";
+  projectId: string;
+  peerHandle: string;
+  peerDisplayName: string;
+  updatedAt: string;
+  lastBody?: string;
+  lastAt?: string;
 };
 
 function displayNameForUser(user: User) {
@@ -39,16 +52,52 @@ function normalizeRow(row: Record<string, unknown>): VaultChatMessage {
   };
 }
 
+function missingTable(message: string): boolean {
+  return /vault_chat_messages|relation .* does not exist|schema cache|PGRST/i.test(message);
+}
+
+async function vaultChatClient() {
+  const admin = createSupabaseServiceRoleClient();
+  if (admin) return admin;
+  return createSupabaseServerClient();
+}
+
+async function listMemberIds(projectId: string): Promise<string[]> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [];
+  const { data: project } = await admin
+    .from("projects")
+    .select("owner_id")
+    .eq("id", projectId)
+    .maybeSingle();
+  const ownerId = String((project as { owner_id?: string } | null)?.owner_id || "").trim();
+  const ids = new Set<string>();
+  if (ownerId) ids.add(ownerId);
+  const { data: collab } = await admin
+    .from("project_collaborators")
+    .select("user_id")
+    .eq("project_id", projectId);
+  for (const row of collab ?? []) {
+    const id = String((row as { user_id?: string }).user_id || "").trim();
+    if (id) ids.add(id);
+  }
+  return [...ids];
+}
+
 async function assertVaultChatAllowed(
   projectId: string,
   user: User
 ): Promise<{ role: string }> {
-  const role = await getProjectRole(projectId, user.id);
+  let role = await getProjectRole(projectId, user.id);
   if (!canUseVaultChat(role)) {
-    throw Object.assign(new Error("Project not found"), { status: 404 });
+    const members = await listMemberIds(projectId);
+    if (!members.includes(user.id)) {
+      throw Object.assign(new Error("Project not found"), { status: 404 });
+    }
+    role = "contributor";
   }
 
-  const supabase = await createSupabaseServerClient();
+  const supabase = await vaultChatClient();
   const { data: project, error } = await supabase
     .from("projects")
     .select("owner_id")
@@ -61,7 +110,7 @@ async function assertVaultChatAllowed(
 
   const ownerId = String(project.owner_id);
   const ownerPlan = await resolveVaultOwnerPlan(ownerId, user);
-  if (!canUseVaultCollaboration(ownerPlan)) {
+  if (!canUseVaultCollaboration(ownerPlan) && user.id !== ownerId) {
     throw Object.assign(new Error(vaultCollaborationLimitMessage(ownerPlan)), {
       status: 403,
       mist: { max_collaborators: planLimits[ownerPlan].maxCollaborators },
@@ -71,13 +120,41 @@ async function assertVaultChatAllowed(
   return { role };
 }
 
+function notifyVaultChainMessage(input: {
+  projectId: string;
+  actorId: string;
+  messageId: string;
+}): void {
+  void (async () => {
+    try {
+      const members = await listMemberIds(input.projectId);
+      const recipients = members.filter((id) => id && id !== input.actorId);
+      if (!recipients.length) return;
+      const { notifyEngagementRecipient } = await import("@/lib/social/engagement-notify");
+      await Promise.all(
+        recipients.map((recipientId) =>
+          notifyEngagementRecipient({
+            recipientId,
+            actorId: input.actorId,
+            kind: "message",
+            targetId: input.projectId,
+            targetKind: "project",
+          }).catch(() => null),
+        ),
+      );
+    } catch {
+      // Chat send already succeeded.
+    }
+  })();
+}
+
 export async function listVaultChatMessages(
   projectId: string,
   user: User,
   limit = 80
 ): Promise<VaultChatMessage[]> {
   await assertVaultChatAllowed(projectId, user);
-  const supabase = await createSupabaseServerClient();
+  const supabase = await vaultChatClient();
   const { data, error } = await supabase
     .from("vault_chat_messages")
     .select(SELECT)
@@ -87,7 +164,7 @@ export async function listVaultChatMessages(
 
   if (error) {
     const msg = String(error.message || "");
-    if (/vault_chat_messages|relation .* does not exist|schema cache|PGRST/i.test(msg)) {
+    if (missingTable(msg)) {
       throw Object.assign(
         new Error("Vault team chat is not available on this deployment yet."),
         { status: 503 }
@@ -102,7 +179,7 @@ export async function listVaultChatMessages(
 export async function createVaultChatMessage(
   projectId: string,
   user: User,
-  input: { body: string }
+  input: { body: string; notify?: boolean }
 ): Promise<VaultChatMessage> {
   await assertVaultChatAllowed(projectId, user);
   const body = String(input.body || "").trim();
@@ -115,7 +192,7 @@ export async function createVaultChatMessage(
     });
   }
 
-  const supabase = await createSupabaseServerClient();
+  const supabase = await vaultChatClient();
   const { data, error } = await supabase
     .from("vault_chat_messages")
     .insert({
@@ -129,7 +206,7 @@ export async function createVaultChatMessage(
 
   if (error || !data) {
     const msg = String(error?.message || "Failed to send message");
-    if (/vault_chat_messages|relation .* does not exist|schema cache|PGRST/i.test(msg)) {
+    if (missingTable(msg)) {
       throw Object.assign(
         new Error("Vault team chat is not available on this deployment yet."),
         { status: 503 }
@@ -138,5 +215,88 @@ export async function createVaultChatMessage(
     throw new Error(msg);
   }
 
-  return normalizeRow(data as Record<string, unknown>);
+  const message = normalizeRow(data as Record<string, unknown>);
+  if (input.notify !== false) {
+    notifyVaultChainMessage({
+      projectId,
+      actorId: user.id,
+      messageId: message.id,
+    });
+  }
+  return message;
+}
+
+export async function listVaultChainSummariesForUser(userId: string): Promise<VaultChainSummary[]> {
+  const uid = String(userId || "").trim();
+  if (!uid) return [];
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [];
+
+  const ids = new Set<string>();
+  const { data: owned } = await admin.from("projects").select("id").eq("owner_id", uid);
+  for (const row of owned ?? []) {
+    const id = String((row as { id?: string }).id || "").trim();
+    if (id) ids.add(id);
+  }
+  const { data: collab } = await admin
+    .from("project_collaborators")
+    .select("project_id")
+    .eq("user_id", uid);
+  for (const row of collab ?? []) {
+    const id = String((row as { project_id?: string }).project_id || "").trim();
+    if (id) ids.add(id);
+  }
+  if (!ids.size) return [];
+
+  const idList = [...ids].slice(0, 80);
+  const { data: projects, error: projectErr } = await admin
+    .from("projects")
+    .select("id, title, slug, updated_at")
+    .in("id", idList);
+  if (projectErr) return [];
+
+  const { data: lastRows } = await admin
+    .from("vault_chat_messages")
+    .select("project_id, body, created_at")
+    .in("project_id", idList)
+    .order("created_at", { ascending: false })
+    .limit(400);
+
+  const latest = new Map<string, { body: string; created_at: string }>();
+  for (const row of lastRows ?? []) {
+    const pid = String((row as { project_id?: string }).project_id || "").trim();
+    if (!pid || latest.has(pid)) continue;
+    latest.set(pid, {
+      body: String((row as { body?: string }).body || ""),
+      created_at: String((row as { created_at?: string }).created_at || ""),
+    });
+  }
+
+  const summaries: VaultChainSummary[] = [];
+  for (const row of projects ?? []) {
+    const projectId = String((row as { id?: string }).id || "").trim();
+    if (!projectId) continue;
+    const title = String((row as { title?: string }).title || "").trim() || "Vault";
+    const slug = String((row as { slug?: string }).slug || "").trim();
+    const last = latest.get(projectId);
+    const updatedAt =
+      last?.created_at || String((row as { updated_at?: string }).updated_at || "") || new Date().toISOString();
+    summaries.push({
+      id: vaultChainThreadId(projectId),
+      kind: "vault",
+      projectId,
+      peerHandle: slug || "vault",
+      peerDisplayName: title,
+      updatedAt,
+      lastBody: last?.body,
+      lastAt: last?.created_at,
+    });
+  }
+
+  summaries.sort((a, b) => {
+    const at = Date.parse(a.lastAt || a.updatedAt) || 0;
+    const bt = Date.parse(b.lastAt || b.updatedAt) || 0;
+    return bt - at;
+  });
+  return summaries;
 }

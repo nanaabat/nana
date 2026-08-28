@@ -174,7 +174,9 @@ export async function postVaultSealToGroupChain(input: VaultSealChainInput): Pro
       laneKey: input.laneKey,
     });
     const { createVaultChatMessage } = await import("@/lib/db/vault-chat");
-    await createVaultChatMessage(input.projectId, input.actor, { body }).catch(() => null);
+    await createVaultChatMessage(input.projectId, input.actor, { body, notify: false }).catch(
+      () => null,
+    );
     await fanoutVaultSealLine(input, body).catch(() => null);
   } catch {
     // Seal API must still succeed if chat / Line / notify fail.

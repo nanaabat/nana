@@ -1,9 +1,7 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getCurrentUser } from "@/lib/auth/session";
-import {
-  getOrCreateDmThreadByHandle,
-  listDmThreadsForUser,
-} from "@/lib/db/esi-dms";
+import { getOrCreateDmThreadByHandle } from "@/lib/db/esi-dms";
+import { listLineChainsForUser } from "@/lib/db/line-chains";
 import { ChatMessageValidationError } from "@/lib/chat/message-security";
 
 export async function GET(request: Request) {
@@ -12,7 +10,7 @@ export async function GET(request: Request) {
     return jsonError(request, 401, { code: "unauthorized", message: "Sign in to view messages" });
   }
   try {
-    const threads = await listDmThreadsForUser(user.id);
+    const threads = await listLineChainsForUser(user.id);
     return jsonOk(request, { threads });
   } catch (e) {
     return jsonError(request, 503, {

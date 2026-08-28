@@ -1,6 +1,6 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getCurrentUser } from "@/lib/auth/session";
-import { listDmThreadsForUser } from "@/lib/db/esi-dms";
+import { listLineChainsForUser } from "@/lib/db/line-chains";
 import { getProfileByHandle } from "@/lib/db/profiles";
 
 type RouteContext = { params: Promise<{ handle: string }> };
@@ -37,7 +37,7 @@ export async function GET(request: Request, context: RouteContext) {
       });
     }
 
-    const threads = await listDmThreadsForUser(user.id);
+    const threads = await listLineChainsForUser(user.id);
     return jsonOk(request, { handle: row.handle, threads });
   } catch (e) {
     return jsonError(request, 503, {

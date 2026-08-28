@@ -56,24 +56,18 @@ function DockIconBtn({
   );
 }
 
-/** Floating dock: Ladder, Yours, Drop center, Chains. Draggable on phone. */
+/** Floating dock: Ladder, Yours, Drop center, Chains. Two-finger move on phone. */
 export function Ii1LineFloatingDock({ surface, onSurface, onDrop }: Props) {
   const {
     edge,
     dragging,
     isDraggable,
-    dragThresholdPx,
-    onDragHandleDown,
-    onDragPointerDown,
+    isVertical,
+    repositionPointerHandlers,
     positionStyle,
   } = useDraggableDock(DOCK_POS_KEY, { disableAtMinWidth: 821 });
 
-  const { navPointerHandlers, guardClick, shouldSuppressTap } = useDockChromeGesture({
-    isDraggable,
-    dragging,
-    dragThresholdPx,
-    onDragHandleDown,
-  });
+  const { guardClick, shouldSuppressTap } = useDockChromeGesture({ dragging });
 
   const { showHint, dismissHint } = useDockFirstUseHint(COMPOSE_HINT_KEY, isDraggable);
 
@@ -88,29 +82,24 @@ export function Ii1LineFloatingDock({ surface, onSurface, onDrop }: Props) {
     ? `${II1_LINE_COMPOSE_LABEL}, double tap to compose`
     : II1_LINE_COMPOSE_LABEL;
   const composeTitle = isDraggable ? "Double tap to compose" : II1_LINE_COMPOSE_LABEL;
+  const moveTitle = "Two-finger pinch to move";
 
   return (
     <nav
-      className={`ii1-line-dock is-edge-${edge}${dragging ? " is-dragging" : ""}${
-        !isDraggable ? " ii1-line-dock--desktop" : ""
-      }`}
+      className={`ii1-line-dock is-edge-${edge}${isVertical ? " is-vertical" : " is-horizontal"}${
+        dragging ? " is-dragging" : ""
+      }${!isDraggable ? " ii1-line-dock--desktop" : ""}`}
       aria-label="Line navigation"
       data-dock-edge={edge}
       style={positionStyle}
-      {...navPointerHandlers}
+      {...repositionPointerHandlers}
     >
       {isDraggable ? (
-        <button
-          type="button"
-          className="ii1-line-dock__drag-handle"
-          aria-label="Drag dock"
-          title="Drag to move"
-          onPointerDown={onDragPointerDown}
-        />
+        <span className="ii1-line-dock__drag-handle" aria-hidden title={moveTitle} />
       ) : null}
       <DockIconBtn
         active={surface === "lines"}
-label={II1_LINE_LADDER_LABEL}
+        label={II1_LINE_LADDER_LABEL}
         onClick={guardClick(() => onSurface("lines"))}
       >
         <Ii1LineLadderIcon />
