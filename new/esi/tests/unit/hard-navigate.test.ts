@@ -28,4 +28,10 @@ describe("II.I phone tab shell", () => {
     const src = readFileSync(join(process.cwd(), "components/feed/Ii1DesktopShell.tsx"), "utf8");
     expect(src).toContain(".ii1-line-dock, .ii1-search-dock");
   });
+
+  it("uses conditional hard nav for swipe off /u routes", () => {
+    const src = readFileSync(join(process.cwd(), "components/feed/Ii1DesktopShell.tsx"), "utf8");
+    expect(src).toContain("shouldHardNavIi1PhoneTab");
+    expect(src).toMatch(/shouldHardNavIi1PhoneTab\(pathname\)[\s\S]*router\.push\(next\.href\)/);
+  });
 });

@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Ii1ShippedLine } from "@/lib/db/ii1-lines";
 import { buildLineShareLinks } from "@/lib/ii1/line-share";
-import { shareFilesOnly, shareLinkOnly } from "@/lib/social/web-share";
+import { saveIi1MediaFilesToDevice } from "@/lib/media/ii1-share-export";
+import { shareFileOrLink } from "@/lib/social/web-share";
 import { lockBodyScroll } from "@/lib/ui/body-scroll-lock";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 
@@ -14,13 +15,14 @@ type Props = {
   rootLineId?: string | null;
 };
 
-async function fetchShareBlob(url: string): Promise<File | null> {
+async function fetchShareFile(url: string, fileName: string): Promise<File | null> {
   try {
     const res = await fetch(url, { credentials: "include" });
     if (!res.ok) return null;
     const blob = await res.blob();
-    const type = blob.type || "image/png";
-    return new File([blob], "line-on-ii1.png", { type });
+    const type = (blob.type || "image/png").toLowerCase();
+    if (!type.startsWith("image/")) return null;
+    return new File([blob], fileName, { type });
   } catch {
     return null;
   }
@@ -61,25 +63,59 @@ export function Ii1LineShareSheet({ open, onClose, line, rootLineId }: Props) {
 
   async function shareStoryImage() {
     setStatus(null);
-    const file = await fetchShareBlob(links.storyImage);
+    const file = await fetchShareFile(links.storyImage, "line-story.png");
     if (!file) {
       setStatus("Could not load story card");
       return;
     }
-    const out = await shareFilesOnly([file]);
-    if (out === "shared") setStatus("Opened share sheet");
-    else if (out === "cancelled") setStatus(null);
-    else window.open(links.storyImage, "_blank", "noopener,noreferrer");
+    const outcome = await saveIi1MediaFilesToDevice([file], { preferPhotos: true });
+    if (outcome === "shared") setStatus("Opened share sheet");
+    else if (outcome === "opened") setStatus("Image opened. Long-press to save.");
+    else if (outcome === "downloaded") setStatus("Image downloaded");
+    else if (outcome === "cancelled") setStatus(null);
+    else setStatus("Could not share story card");
   }
 
   async function shareWideImage() {
     setStatus(null);
-    const file = await fetchShareBlob(links.wideImage);
-    if (file) {
-      const out = await shareFilesOnly([file]);
-      if (out === "shared") return;
+    const text = `${line.body.slice(0, 120)}\n\n${links.url}`;
+    await navigator.clipboard.writeText(text).catch(() => undefined);
+    const file = await fetchShareFile(links.wideImage, "line-card.png");
+    if (!file) {
+      setStatus("Could not load image. Line link is on your clipboard.");
+      return;
     }
-    void shareLinkOnly({ title: "Line on II.I", text: line.body.slice(0, 120), url: links.url });
+
+    const outcome = await shareFileOrLink({
+      file,
+      title: "Line on II.I",
+      text,
+      url: links.url,
+    });
+
+    if (outcome === "shared_file") {
+      setStatus("Share opened. Line link is on your clipboard.");
+      return;
+    }
+    if (outcome === "shared_link") {
+      setStatus("Share opened");
+      return;
+    }
+    if (outcome === "copied") {
+      setStatus("Line link copied");
+      return;
+    }
+    if (outcome === "cancelled") {
+      setStatus(null);
+      return;
+    }
+
+    const saveOutcome = await saveIi1MediaFilesToDevice([file], { preferPhotos: true });
+    if (saveOutcome === "shared" || saveOutcome === "opened" || saveOutcome === "downloaded") {
+      setStatus("Image shared. Line link is on your clipboard.");
+      return;
+    }
+    setStatus("Could not share. Line link is on your clipboard.");
   }
 
   return (
@@ -93,7 +129,7 @@ export function Ii1LineShareSheet({ open, onClose, line, rootLineId }: Props) {
           </button>
         </header>
         <p className="ii1-line-share__hint">
-          Identity card for Stories, X, Threads, and Reddit. Permalink uses your Line domain.
+          Identity card for Stories, X, Threads, and Reddit. Permalink opens on tryesi.com.
         </p>
         <div className="ii1-line-share__preview" aria-hidden>
           <span className="ii1-line-share__brand">LINE · II.I</span>
