@@ -6,9 +6,20 @@ const STORAGE_KEY = "esi.profile.v1";
 export const DEFAULT_PUBLIC_PROFILE: PublicProfile = {
   handle: "",
   displayName: "",
-  bio: "Design time machine. Every save, every moment vaults, commits, and the real work behind them.",
-  tagline: "Live builds · real moments · public portfolio",
+  bio: "",
+  tagline: "",
 };
+
+const LEGACY_SEEDED_BIO =
+  "Design time machine. Every save, every moment vaults, commits, and the real work behind them.";
+const LEGACY_SEEDED_TAGLINE = "Live builds · real moments · public portfolio";
+
+/** Drop canned seed copy so profiles stay blank until the person writes their own. */
+export function blankSeededProfileCopy(value: string): string {
+  const trimmed = value.trim();
+  if (trimmed === LEGACY_SEEDED_BIO || trimmed === LEGACY_SEEDED_TAGLINE) return "";
+  return value;
+}
 
 export const DEFAULT_PRIVATE_PROFILE: PrivateProfile = {
   studioNote: "Behind the scenes: pair folders, link vaults, and build your Chronicle.",
@@ -39,6 +50,8 @@ function resolvePublicProfile(
       !profile.displayName || profile.displayName === "You"
         ? fallbackName || profile.displayName
         : profile.displayName,
+    bio: blankSeededProfileCopy(profile.bio),
+    tagline: blankSeededProfileCopy(profile.tagline),
   };
 }
 
