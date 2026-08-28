@@ -10,6 +10,11 @@ export const DEFAULT_DOCK_SLIDE_BOUNDS: DockSlideBounds = { min: -160, max: 160 
 export const DEFAULT_DOCK_BOUNDS: DraggableDockBounds = DEFAULT_DOCK_SLIDE_BOUNDS;
 export const DOCK_EDGE_SNAP_RATIO = 0.2;
 export const DOCK_DRAG_THRESHOLD_PX = 6;
+export const DOCK_TAB_CLEARANCE = "4.25rem";
+export const DOCK_EDGE_GUTTER = "0.65rem";
+export const DOCK_HORIZONTAL_GUTTER_PX = 12;
+export const DOCK_TAB_CLEARANCE_PX = 68;
+export const DOCK_TOP_GUTTER_PX = 10;
 
 const VALID_EDGES: DockEdge[] = ["top", "bottom", "left", "right"];
 
@@ -17,8 +22,39 @@ export function isDockEdge(value: unknown): value is DockEdge {
   return typeof value === "string" && (VALID_EDGES as string[]).includes(value);
 }
 
+export function isVerticalDockEdge(edge: DockEdge): boolean {
+  return edge === "left" || edge === "right";
+}
+
+/** Expand/collapse must keep the snapped edge and slide. */
+export function dockPlacementAfterSearchExpand(placement: DockPlacement): DockPlacement {
+  return { edge: placement.edge, slide: placement.slide };
+}
+
 export function clampDockSlide(slide: number, bounds: DockSlideBounds = DEFAULT_DOCK_SLIDE_BOUNDS): number {
   return Math.max(bounds.min, Math.min(bounds.max, slide));
+}
+
+/** Keep the pill inside the screen gutters (phone tabs, status bar, side margins). */
+export function clampDockSlideForViewport(
+  edge: DockEdge,
+  slide: number,
+  vw: number,
+  vh: number,
+  bounds: DockSlideBounds = DEFAULT_DOCK_SLIDE_BOUNDS,
+): number {
+  const horizontalDockW = Math.min(24 * 16, Math.max(0, vw - 2 * DOCK_HORIZONTAL_GUTTER_PX));
+  const verticalDockH = Math.min(
+    22 * 16,
+    Math.max(0, vh - DOCK_TAB_CLEARANCE_PX - DOCK_TOP_GUTTER_PX - 16),
+  );
+  const maxSlide =
+    edge === "top" || edge === "bottom"
+      ? Math.max(0, (vw - horizontalDockW) / 2 - DOCK_HORIZONTAL_GUTTER_PX)
+      : Math.max(0, (vh - verticalDockH) / 2 - DOCK_TAB_CLEARANCE_PX / 2);
+  const cap = Math.min(bounds.max, maxSlide);
+  if (cap <= 0) return 0;
+  return Math.max(-cap, Math.min(cap, slide));
 }
 
 export function clampDockPos(pos: DockPos, bounds: DraggableDockBounds = DEFAULT_DOCK_BOUNDS): DockPos {
@@ -98,13 +134,17 @@ export function isDockDraggableViewport(disableAtMinWidth: number): boolean {
 
 export function buildDockPositionStyle({
   placement,
-  edgeInset = "4.25rem",
+  edgeInset = DOCK_TAB_CLEARANCE,
   dragPoint,
+  expanded = false,
 }: {
   placement: DockPlacement;
   edgeInset?: string;
   dragPoint?: { x: number; y: number } | null;
+  /** Search expand must not change edge anchors. Accepted only so callers can pass it. */
+  expanded?: boolean;
 }): CSSProperties {
+  void expanded;
   if (dragPoint) {
     return {
       left: dragPoint.x,
@@ -116,6 +156,7 @@ export function buildDockPositionStyle({
   }
   const { edge, slide } = placement;
   const base: CSSProperties = { left: "auto", right: "auto", top: "auto", bottom: "auto" };
+  const sideTop = `calc((${DOCK_EDGE_GUTTER} + env(safe-area-inset-top, 0px) + 100dvh - ${edgeInset} - env(safe-area-inset-bottom, 0px)) / 2)`;
   if (edge === "bottom") {
     return {
       ...base,
@@ -128,22 +169,22 @@ export function buildDockPositionStyle({
     return {
       ...base,
       left: "50%",
-      top: `calc(0.65rem + env(safe-area-inset-top, 0px))`,
+      top: `calc(${DOCK_EDGE_GUTTER} + env(safe-area-inset-top, 0px))`,
       transform: `translateX(calc(-50% + ${slide}px))`,
     };
   }
   if (edge === "left") {
     return {
       ...base,
-      top: "50%",
-      left: `calc(0.5rem + env(safe-area-inset-left, 0px))`,
+      top: sideTop,
+      left: `calc(${DOCK_EDGE_GUTTER} + env(safe-area-inset-left, 0px))`,
       transform: `translateY(calc(-50% + ${slide}px))`,
     };
   }
   return {
     ...base,
-    top: "50%",
-    right: `calc(0.5rem + env(safe-area-inset-right, 0px))`,
+    top: sideTop,
+    right: `calc(${DOCK_EDGE_GUTTER} + env(safe-area-inset-right, 0px))`,
     transform: `translateY(calc(-50% + ${slide}px))`,
   };
 }
