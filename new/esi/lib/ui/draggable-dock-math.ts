@@ -1,48 +1,149 @@
+import type { CSSProperties } from "react";
+
+export type DockEdge = "top" | "bottom" | "left" | "right";
+export type DockPlacement = { edge: DockEdge; slide: number };
 export type DockPos = { x: number; y: number };
+export type DockSlideBounds = { min: number; max: number };
+export type DraggableDockBounds = DockSlideBounds;
 
-export type DraggableDockBounds = {
-  minX: number;
-  maxX: number;
-  minY: number;
-  maxY: number;
-};
+export const DEFAULT_DOCK_SLIDE_BOUNDS: DockSlideBounds = { min: -160, max: 160 };
+export const DEFAULT_DOCK_BOUNDS: DraggableDockBounds = DEFAULT_DOCK_SLIDE_BOUNDS;
+export const DOCK_EDGE_SNAP_RATIO = 0.2;
+export const DOCK_DRAG_THRESHOLD_PX = 6;
 
-export const DEFAULT_DOCK_BOUNDS: DraggableDockBounds = {
-  minX: -160,
-  maxX: 160,
-  minY: -220,
-  maxY: 220,
-};
+const VALID_EDGES: DockEdge[] = ["top", "bottom", "left", "right"];
 
-/** Pixels before a pointer move counts as drag (not tap). */
-export const DOCK_DRAG_THRESHOLD_PX = 8;
+export function isDockEdge(value: unknown): value is DockEdge {
+  return typeof value === "string" && (VALID_EDGES as string[]).includes(value);
+}
 
-export function clampDockPos(pos: DockPos, bounds: DraggableDockBounds): DockPos {
-  return {
-    x: Math.max(bounds.minX, Math.min(bounds.maxX, pos.x)),
-    y: Math.max(bounds.minY, Math.min(bounds.maxY, pos.y)),
-  };
+export function clampDockSlide(slide: number, bounds: DockSlideBounds = DEFAULT_DOCK_SLIDE_BOUNDS): number {
+  return Math.max(bounds.min, Math.min(bounds.max, slide));
+}
+
+export function clampDockPos(pos: DockPos, bounds: DraggableDockBounds = DEFAULT_DOCK_BOUNDS): DockPos {
+  return { x: clampDockSlide(pos.x, bounds), y: clampDockSlide(pos.y, bounds) };
+}
+
+export function resolveSnapEdge(
+  x: number,
+  y: number,
+  vw: number,
+  vh: number,
+  snapRatio = DOCK_EDGE_SNAP_RATIO,
+): DockEdge {
+  const zoneX = vw * snapRatio;
+  const zoneY = vh * snapRatio;
+  const candidates = [
+    { edge: "top" as DockEdge, dist: y },
+    { edge: "bottom" as DockEdge, dist: vh - y },
+    { edge: "left" as DockEdge, dist: x },
+    { edge: "right" as DockEdge, dist: vw - x },
+  ];
+  const inZone = candidates.filter((c) =>
+    c.edge === "top" || c.edge === "bottom" ? c.dist <= zoneY : c.dist <= zoneX,
+  );
+  if (inZone.length > 0) {
+    inZone.sort((a, b) => a.dist - b.dist);
+    return inZone[0]!.edge;
+  }
+  candidates.sort((a, b) => a.dist - b.dist);
+  return candidates[0]!.edge;
+}
+
+export function slideFromPointer(edge: DockEdge, x: number, y: number, vw: number, vh: number): number {
+  return edge === "top" || edge === "bottom" ? x - vw / 2 : y - vh / 2;
+}
+
+export function readStoredDockPlacement(
+  storageKey: string,
+  bounds: DockSlideBounds = DEFAULT_DOCK_SLIDE_BOUNDS,
+): DockPlacement {
+  if (typeof window === "undefined") return { edge: "bottom", slide: 0 };
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (!raw) return { edge: "bottom", slide: 0 };
+    const parsed = JSON.parse(raw) as unknown;
+    if (parsed && typeof parsed === "object" && "edge" in parsed) {
+      const record = parsed as { edge?: unknown; slide?: unknown };
+      if (isDockEdge(record.edge)) {
+        return {
+          edge: record.edge,
+          slide: typeof record.slide === "number" ? clampDockSlide(record.slide, bounds) : 0,
+        };
+      }
+    }
+    if (parsed && typeof parsed === "object" && "x" in parsed) {
+      const legacy = parsed as DockPos;
+      if (typeof legacy.x === "number") return { edge: "bottom", slide: clampDockSlide(legacy.x, bounds) };
+    }
+  } catch {
+    /* ignore */
+  }
+  return { edge: "bottom", slide: 0 };
 }
 
 export function readStoredDockPos(
   storageKey: string,
   bounds: DraggableDockBounds = DEFAULT_DOCK_BOUNDS,
 ): DockPos {
-  if (typeof window === "undefined") return { x: 0, y: 0 };
-  try {
-    const raw = window.localStorage.getItem(storageKey);
-    if (!raw) return { x: 0, y: 0 };
-    const parsed = JSON.parse(raw) as DockPos;
-    if (typeof parsed.x === "number" && typeof parsed.y === "number") {
-      return clampDockPos(parsed, bounds);
-    }
-  } catch {
-    /* ignore */
-  }
-  return { x: 0, y: 0 };
+  const placement = readStoredDockPlacement(storageKey, bounds);
+  return { x: placement.slide, y: 0 };
 }
 
 export function isDockDraggableViewport(disableAtMinWidth: number): boolean {
   if (typeof window === "undefined") return false;
   return window.matchMedia(`(max-width: ${disableAtMinWidth - 1}px)`).matches;
+}
+
+export function buildDockPositionStyle({
+  placement,
+  edgeInset = "4.25rem",
+  dragPoint,
+}: {
+  placement: DockPlacement;
+  edgeInset?: string;
+  dragPoint?: { x: number; y: number } | null;
+}): CSSProperties {
+  if (dragPoint) {
+    return {
+      left: dragPoint.x,
+      top: dragPoint.y,
+      right: "auto",
+      bottom: "auto",
+      transform: "translate(-50%, -50%)",
+    };
+  }
+  const { edge, slide } = placement;
+  const base: CSSProperties = { left: "auto", right: "auto", top: "auto", bottom: "auto" };
+  if (edge === "bottom") {
+    return {
+      ...base,
+      left: "50%",
+      bottom: `calc(${edgeInset} + env(safe-area-inset-bottom, 0px))`,
+      transform: `translateX(calc(-50% + ${slide}px))`,
+    };
+  }
+  if (edge === "top") {
+    return {
+      ...base,
+      left: "50%",
+      top: `calc(0.65rem + env(safe-area-inset-top, 0px))`,
+      transform: `translateX(calc(-50% + ${slide}px))`,
+    };
+  }
+  if (edge === "left") {
+    return {
+      ...base,
+      top: "50%",
+      left: `calc(0.5rem + env(safe-area-inset-left, 0px))`,
+      transform: `translateY(calc(-50% + ${slide}px))`,
+    };
+  }
+  return {
+    ...base,
+    top: "50%",
+    right: `calc(0.5rem + env(safe-area-inset-right, 0px))`,
+    transform: `translateY(calc(-50% + ${slide}px))`,
+  };
 }
