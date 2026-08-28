@@ -530,11 +530,11 @@ export function Ii1ProfileMessages({
   }, [loadThreads]);
 
   useEffect(() => {
-    if (isOwner || !peerHandle || !viewerSignedIn) return;
+    if (!peerHandle || !viewerSignedIn) return;
     if (peerBootstrappedRef.current === peerHandle) return;
     peerBootstrappedRef.current = peerHandle;
     void startWithPeer();
-  }, [isOwner, peerHandle, viewerSignedIn, startWithPeer]);
+  }, [peerHandle, viewerSignedIn, startWithPeer]);
 
   useEffect(() => {
     if (!viewerSignedIn || !activeId) return;

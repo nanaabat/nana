@@ -1,26 +1,40 @@
 import { describe, expect, it } from "vitest";
 import {
-  DIRECT_LINE_COPY,
+  DIRECT_CHAIN_COPY,
   THREAD_LINE_COPY,
-  VAULT_LINE_COPY,
+  VAULT_CHAIN_COPY,
+  directChainHref,
   encodePinupLineChip,
   lineKindLabel,
   normalizeLineQuery,
   parsePinupLineChip,
   threadLineHref,
+  vaultGroupChainHref,
   vaultLineFoldedPing,
-  vaultLineHref,
   vaultLineOpenedPing,
+  vaultSealChainPing,
 } from "@/lib/projects/line";
 
 describe("Line product shapes", () => {
-  it("names Vault, Direct, and Thread Line", () => {
-    expect(lineKindLabel("vault")).toBe("Vault Line");
-    expect(lineKindLabel("direct")).toBe("Direct Line");
+  it("names Vault chain, Direct chain, and Thread Line", () => {
+    expect(lineKindLabel("vault")).toBe("Vault chain");
+    expect(lineKindLabel("direct")).toBe("Direct chain");
     expect(lineKindLabel("thread")).toBe("Thread Line");
-    expect(VAULT_LINE_COPY).toMatch(/II\.I/);
+    expect(VAULT_CHAIN_COPY).toMatch(/group thread/);
+    expect(VAULT_CHAIN_COPY).not.toMatch(/tryesi|II\.I/i);
     expect(THREAD_LINE_COPY).toMatch(/Office Hours/);
-    expect(DIRECT_LINE_COPY).toMatch(/@username/);
+    expect(DIRECT_CHAIN_COPY).toMatch(/collaborator/);
+  });
+
+  it("builds seal chain ping copy for Phase 2", () => {
+    expect(
+      vaultSealChainPing({
+        actorLabel: "Maya",
+        sheetKey: "massing.3dm",
+        sealLabel: "Facade pass",
+        laneKey: "main",
+      })
+    ).toMatch(/Maya sealed massing\.3dm: Facade pass/);
   });
 
   it("round-trips Office Hours chips for Vault Line", () => {
@@ -48,9 +62,12 @@ describe("Line product shapes", () => {
   });
 
   it("deep-links people and Office Hours tabs", () => {
-    expect(vaultLineHref("v1")).toBe("/projects/v1?tab=people&line=vault");
+    expect(vaultGroupChainHref("v1")).toBe("/projects/v1?tab=people&line=vault");
+    expect(directChainHref("ada")).toBe("/explore/line?surface=inbox&peer=ada");
+    expect(directChainHref()).toBe("/explore/line?surface=inbox");
     expect(threadLineHref("v1", "p1")).toBe("/projects/v1?tab=office_hours&pinup=p1&line=thread");
     expect(normalizeLineQuery("vault")).toBe("vault");
+    expect(normalizeLineQuery("chain")).toBe("vault");
     expect(normalizeLineQuery("thread")).toBe("thread");
     expect(normalizeLineQuery("dm")).toBe("direct");
   });

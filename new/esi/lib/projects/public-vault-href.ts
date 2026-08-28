@@ -47,3 +47,30 @@ export function memberVaultDeskHref(vaultId: string): string {
   if (!id) return "/projects";
   return `/projects/${encodeURIComponent(id)}?tab=sheets`;
 }
+
+/**
+ * Human-readable vault path for sidebar About panel.
+ * Never exposes raw `/projects/{uuid}`; prefers `/u/{handle}/{slug}` or `@handle / slug`.
+ */
+export function vaultSidebarDisplayPath(input: {
+  handle: string | null | undefined;
+  slug?: string | null;
+  title?: string | null;
+}): string {
+  const handle = String(input.handle || "")
+    .trim()
+    .replace(/^@/, "");
+  const slug = String(input.slug || "")
+    .trim()
+    .toLowerCase();
+  const title = String(input.title || "").trim();
+  if (handle && slug && !isReservedVaultPathSlug(slug)) {
+    return `/u/${encodeURIComponent(handle)}/${encodeURIComponent(slug)}`;
+  }
+  if (handle && title) {
+    return `@${handle} / ${title}`;
+  }
+  if (handle) return `@${handle}`;
+  if (title) return title;
+  return "Vault";
+}
