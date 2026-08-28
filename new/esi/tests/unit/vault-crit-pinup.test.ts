@@ -46,7 +46,7 @@ function boardFromHappyPath(): {
 
 describe("Office Hours = open PR only", () => {
   it("copy says Folded leave the list", () => {
-    expect(OFFICE_HOURS_TAB_COPY).toMatch(/leave this list|Pinup/i);
+    expect(OFFICE_HOURS_TAB_COPY).toMatch(/Pinup|Fold/i);
     expect(OFFICE_HOURS_COPY).toMatch(/Pinup/i);
     expect(OFFICE_HOURS_VS_PINUP).toMatch(/open/i);
   });
