@@ -20,7 +20,7 @@ export async function GET(
 
   try {
     const messages = await listVaultChatMessages(projectId, user);
-    return NextResponse.json({ ok: true, messages });
+    return NextResponse.json({ ok: true, messages, viewer_id: user.id });
   } catch (e) {
     const message = e instanceof Error ? e.message : "Failed to load vault chat";
     return NextResponse.json({ error: message }, { status: errorStatus(e) });
