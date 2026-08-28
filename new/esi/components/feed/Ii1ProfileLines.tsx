@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { apiErrorMessage } from "@/lib/api/client-error";
 import { Ii1ShipLineComposer } from "@/components/feed/Ii1ShipLineComposer";
 import { formatShippedLineMeta } from "@/lib/ii1/shipped-lines";
 import type { Ii1ShippedLine } from "@/lib/db/ii1-lines";
@@ -10,14 +11,6 @@ type Props = {
   isOwner: boolean;
   viewerSignedIn: boolean;
 };
-
-function apiErrorMessage(data: unknown, fallback: string): string {
-  if (!data || typeof data !== "object") return fallback;
-  const row = data as { error?: unknown; message?: unknown };
-  if (typeof row.error === "string" && row.error.trim()) return row.error;
-  if (typeof row.message === "string" && row.message.trim()) return row.message;
-  return fallback;
-}
 
 export function Ii1ProfileLines({ handle, isOwner, viewerSignedIn }: Props) {
   const [lines, setLines] = useState<Ii1ShippedLine[]>([]);

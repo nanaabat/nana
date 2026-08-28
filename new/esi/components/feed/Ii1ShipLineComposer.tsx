@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { apiErrorMessage } from "@/lib/api/client-error";
 import {
   II1_LINE_MAX_CHARS,
   type Ii1LineExpiryMode,
@@ -18,14 +19,6 @@ type Props = {
   onClose?: () => void;
   placeholder?: string;
 };
-
-function apiErrorMessage(data: unknown, fallback: string): string {
-  if (!data || typeof data !== "object") return fallback;
-  const row = data as { error?: unknown; message?: unknown };
-  if (typeof row.error === "string" && row.error.trim()) return row.error;
-  if (typeof row.message === "string" && row.message.trim()) return row.message;
-  return fallback;
-}
 
 export function Ii1ShipLineComposer({
   seedBody,

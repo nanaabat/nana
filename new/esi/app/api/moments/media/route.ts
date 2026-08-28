@@ -58,8 +58,16 @@ export async function GET(request: Request) {
     if (isAvatar) {
       return redirectToObject(request, s3Ref, storagePath);
     }
-    // Pending upload not yet attached to a visible post: owner only.
+    // Pending upload / Line attach not yet on a visible post: owner only.
     if (viewer?.id === ownerUserId) {
+      return redirectToObject(request, s3Ref, storagePath);
+    }
+    // Line DM image attach: any signed-in participant can load peer's line-attach objects.
+    if (
+      viewer &&
+      parts.folderId === "line-attach" &&
+      storagePath.includes("/line-attach/")
+    ) {
       return redirectToObject(request, s3Ref, storagePath);
     }
     return jsonError(request, 404, { code: "not_found", message: "Media not found" });
