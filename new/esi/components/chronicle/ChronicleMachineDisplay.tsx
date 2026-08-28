@@ -50,7 +50,35 @@ type ChronicleMachineDisplayProps = {
   hideEmptyOpenVault?: boolean;
 };
 
+function ChroniclePreviewImage({
+  src,
+  alt,
+  className,
+}: {
+  src: string;
+  alt: string;
+  className: string;
+}) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt={alt}
+      className={className}
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
 function ViewportContent({ frame, versionLabel }: { frame: PublicChronicleFrame; versionLabel: string }) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [frame.stateId, frame.previewUrl]);
+
   if (frame.previewUrl && frame.previewKind === "video") {
     return (
       <video
@@ -65,10 +93,16 @@ function ViewportContent({ frame, versionLabel }: { frame: PublicChronicleFrame;
     );
   }
 
-  if (frame.previewUrl && frame.previewKind === "image") {
+  if (frame.previewUrl && frame.previewKind === "image" && !imgFailed) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
-      <img key={frame.stateId} src={frame.previewUrl} alt={frame.label} className="esi-tm-machine__project-img" />
+      <img
+        key={frame.stateId}
+        src={frame.previewUrl}
+        alt={frame.label}
+        className="esi-tm-machine__project-img"
+        onError={() => setImgFailed(true)}
+      />
     );
   }
 
@@ -428,8 +462,11 @@ export function ChronicleMachineDisplay({
             >
               <span className="esi-tm-machine__frame-ver">{ver}</span>
               {f.previewUrl && f.previewKind === "image" ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={f.previewUrl} alt="" className="esi-tm-machine__frame-img" />
+                <ChroniclePreviewImage
+                  src={f.previewUrl}
+                  alt=""
+                  className="esi-tm-machine__frame-img"
+                />
               ) : (
                 <span className="esi-tm-machine__frame-fallback">
                   {f.eventKind === "action" ? "CMD" : (f.ext ?? "file").toUpperCase()}
