@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { VaultIconButton } from "@/components/vault/VaultIconButton";
+import { VaultCloneIcon } from "@/components/vault/VaultActionIcons";
 
 type ClonePackage = {
   title?: string;
@@ -11,7 +13,13 @@ type ClonePackage = {
 };
 
 /** Member cold-start: folder name + Desk paths (not a second vault; Fork is for that). */
-export function ClonePackageButton({ projectId }: { projectId: string }) {
+export function ClonePackageButton({
+  projectId,
+  iconOnly = false,
+}: {
+  projectId: string;
+  iconOnly?: boolean;
+}) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -42,22 +50,32 @@ export function ClonePackageButton({ projectId }: { projectId: string }) {
   }
 
   return (
-    <div className="esi-vault-clone-pkg">
-      <button
-        type="button"
-        className="esi-vault-desk__btn"
-        disabled={busy}
-        onClick={() => void onClone()}
-        title="Get Desk folder name and join paths for this vault (members only)"
-      >
-        {busy ? "Loading…" : "Clone package"}
-      </button>
-      {note ? (
+    <div className={iconOnly ? undefined : "esi-vault-clone-pkg"}>
+      {iconOnly ? (
+        <VaultIconButton
+          label={busy ? "Loading clone package" : "Clone package"}
+          icon={<VaultCloneIcon />}
+          title="Get Desk folder name and join paths for this vault"
+          disabled={busy}
+          onClick={() => void onClone()}
+        />
+      ) : (
+        <button
+          type="button"
+          className="esi-vault-desk__btn"
+          disabled={busy}
+          onClick={() => void onClone()}
+          title="Get Desk folder name and join paths for this vault (members only)"
+        >
+          {busy ? "Loading…" : "Clone package"}
+        </button>
+      )}
+      {!iconOnly && note ? (
         <p className="esi-vault-desk__hint" role="status">
           {note}
         </p>
       ) : null}
-      {error ? <p className="esi-vault-hub__warn">{error}</p> : null}
+      {!iconOnly && error ? <p className="esi-vault-hub__warn">{error}</p> : null}
     </div>
   );
 }

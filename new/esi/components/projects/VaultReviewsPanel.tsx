@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { canMergePr, canOpenPr, canReviewPr, type ProjectRole } from "@/lib/projects/vault-membership";
 import { reviewListLine, reviewMergeCopy, reviewStatusLabel } from "@/lib/projects/vault-reviews";
 import { THREAD_LINE_COPY, vaultLineHref } from "@/lib/projects/line";
 import { OFFICE_HOURS_TAB_COPY } from "@/lib/projects/vault-process";
 import { isOpenPinupStatus, checkNameLabel } from "@/lib/projects/vault-process";
+import { filterByVaultSearch } from "@/lib/projects/vault-search";
 import Link from "next/link";
 
 type PrRow = {
@@ -28,9 +29,10 @@ type Props = {
   projectId: string;
   role: ProjectRole | string;
   initialPinupId?: string | null;
+  searchQuery?: string;
 };
 
-export function VaultReviewsPanel({ projectId, role, initialPinupId }: Props) {
+export function VaultReviewsPanel({ projectId, role, initialPinupId, searchQuery = "" }: Props) {
   const r = role as ProjectRole;
   const [items, setItems] = useState<PrRow[]>([]);
   const [selected, setSelected] = useState<string | null>(initialPinupId || null);
@@ -137,6 +139,10 @@ export function VaultReviewsPanel({ projectId, role, initialPinupId }: Props) {
   const selectedRow = items.find((p) => p.id === selected) || null;
   const mergeHint = reviewMergeCopy(selectedRow?.source_branch || selectedRow?.title || "");
   const humanCheck = checks.find((c) => c.check_name === "format_capability_gate" && c.status === "fail");
+  const filteredItems = useMemo(
+    () => filterByVaultSearch(items, searchQuery),
+    [items, searchQuery],
+  );
 
   return (
     <section className="esi-vault-desk__card esi-vault-hub__panel">
@@ -182,9 +188,13 @@ export function VaultReviewsPanel({ projectId, role, initialPinupId }: Props) {
       ) : (
         <p className="esi-vault-hub__lede">Your role cannot open Office Hours.</p>
       )}
-      {items.length === 0 ? <p className="esi-vault-hub__lede">No open Office Hours. Folded work is on Pinup.</p> : null}
+      {filteredItems.length === 0 ? (
+        <p className="esi-vault-hub__lede">
+          {searchQuery.trim() ? "No Office Hours match your search." : "No open Office Hours. Folded work is on Pinup."}
+        </p>
+      ) : null}
       <ul className="esi-vault-pinups">
-        {items.map((p) => (
+        {filteredItems.map((p) => (
           <li key={p.id} className="esi-vault-pinups__row">
             <button type="button" className="esi-vault-pinups__pick" onClick={() => void openDetail(p.id)}>
               {reviewListLine(p)}
