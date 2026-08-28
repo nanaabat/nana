@@ -1,6 +1,13 @@
-/** Public Line permalink host (line.tryesi.com or ii.tryesi.com). */
+import { ESI_MAIN_WEB_URL } from "@/lib/config/public-hosts";
 
-const DEFAULT_LINE_ORIGIN = "https://line.tryesi.com";
+/**
+ * Public Line permalink host.
+ * Default: tryesi.com app paths (`/explore/line/l/{id}`).
+ * Optional: set NEXT_PUBLIC_LINE_DOMAIN to a short-path host (e.g. line.tryesi.com)
+ * once DNS + Vercel alias are configured.
+ */
+
+const DEFAULT_LINE_ORIGIN = ESI_MAIN_WEB_URL;
 
 function normalizeOrigin(raw: string): string {
   const trimmed = raw.trim();
@@ -16,11 +23,11 @@ export function linePublicOrigin(): string {
     (typeof process !== "undefined" ? process.env.LINE_PUBLIC_DOMAIN : undefined);
   if (env?.trim()) return normalizeOrigin(env);
   if (typeof window !== "undefined") {
-    const host = window.location.hostname;
-    if (host === "localhost" || host === "127.0.0.1") {
-      return window.location.origin;
-    }
+    return window.location.origin;
   }
+  const siteUrl =
+    typeof process !== "undefined" ? process.env.NEXT_PUBLIC_SITE_URL?.trim() : undefined;
+  if (siteUrl) return normalizeOrigin(siteUrl);
   return DEFAULT_LINE_ORIGIN;
 }
 
