@@ -952,6 +952,7 @@ export function Ii1ProfileMessages({
                 <button type="submit" disabled={sending || !draft.trim()}>
                   {sending ? "…" : "Send"}
                 </button>
+                </div>
               </form>
               <Ii1LineAttachSheet
                 open={attachOpen}
