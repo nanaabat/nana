@@ -2,7 +2,9 @@ import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { getMomentTarget } from "@/lib/db/ii1-reposts";
 
 function missing(message: string): boolean {
-  return /esi_moment_comments|esi_moment_comment_likes|does not exist|relation/i.test(message);
+  return /esi_moment_comments|esi_moment_comment_likes|esi_moment_comment_reactions|does not exist|relation/i.test(
+    message,
+  );
 }
 
 const BODY_MAX = 1000;
@@ -23,6 +25,7 @@ export type MomentComment = {
   createdAt: string;
   likeCount: number;
   likedByViewer: boolean;
+  reactions: Array<{ emoji: string; count: number; reactedByMe: boolean }>;
   author: MomentCommentAuthor;
   replies: MomentComment[];
 };
@@ -122,7 +125,8 @@ export async function listCommentsForMoment(
 
   const commentIds = rows.map((r) => String(r.id));
   const authorIds = [...new Set(rows.map((r) => String(r.author_id)))];
-  const [authors, likesRes, viewerLikesRes] = await Promise.all([
+  const { listReactionsForComments } = await import("@/lib/db/ii1-comment-reactions");
+  const [authors, likesRes, viewerLikesRes, reactionMap] = await Promise.all([
     loadAuthors(admin, authorIds),
     admin.from("esi_moment_comment_likes").select("comment_id").in("comment_id", commentIds),
     viewerUserId
@@ -132,6 +136,7 @@ export async function listCommentsForMoment(
           .eq("user_id", viewerUserId)
           .in("comment_id", commentIds)
       : Promise.resolve({ data: [] as { comment_id: string }[], error: null }),
+    listReactionsForComments(commentIds, viewerUserId ?? null),
   ]);
 
   const likeCounts = new Map<string, number>();
@@ -154,6 +159,7 @@ export async function listCommentsForMoment(
       createdAt: String(r.created_at),
       likeCount: likeCounts.get(id) ?? 0,
       likedByViewer: viewerLiked.has(id),
+      reactions: reactionMap.get(id) ?? [],
       author: authors.get(authorId) ?? fallbackAuthor(),
     };
   });
@@ -240,6 +246,7 @@ export async function createMomentComment(input: {
     createdAt: String(data.created_at),
     likeCount: 0,
     likedByViewer: false,
+    reactions: [],
     author: authors.get(input.authorId) ?? fallbackAuthor(),
     replies: [],
   };

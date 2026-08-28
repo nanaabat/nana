@@ -9519,6 +9519,208 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   cursor: not-allowed;
 }
 
+.ii1-msgs__compose--rich {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.ii1-msgs__compose-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  width: 100%;
+  order: -1;
+}
+
+.ii1-msgs__compose-tool {
+  border: none !important;
+  background: transparent !important;
+  color: var(--esi-text-muted, var(--ii1-muted)) !important;
+  padding: 0.35rem !important;
+  border-radius: 999px !important;
+  cursor: pointer;
+}
+
+.ii1-msgs__compose-tool:disabled {
+  opacity: 0.4;
+}
+
+.ii1-msgs__bubble-image {
+  display: block;
+  max-width: min(100%, 16rem);
+  max-height: 18rem;
+  border-radius: 0.55rem;
+  object-fit: cover;
+}
+
+.ii1-line-attach {
+  position: fixed;
+  inset: 0;
+  z-index: 96;
+  display: grid;
+  place-items: end center;
+}
+
+.ii1-line-attach__backdrop {
+  position: absolute;
+  inset: 0;
+  border: none;
+  background: color-mix(in srgb, var(--esi-bg, var(--ii1-bg)) 45%, transparent);
+  cursor: pointer;
+}
+
+.ii1-line-attach__panel {
+  position: relative;
+  width: min(28rem, 100%);
+  max-height: min(78dvh, 34rem);
+  overflow: auto;
+  background: var(--esi-surface, var(--ii1-card));
+  color: var(--esi-text, var(--ii1-text));
+  border-radius: var(--ii1-radius-lg, 0.85rem) var(--ii1-radius-lg, 0.85rem) 0 0;
+  padding: 0.75rem 0.85rem 1.1rem;
+}
+
+.ii1-line-attach__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.45rem;
+}
+
+.ii1-line-attach__head h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.ii1-line-attach__close {
+  border: none;
+  background: none;
+  color: var(--esi-text-muted, var(--ii1-muted));
+  font: inherit;
+  cursor: pointer;
+}
+
+.ii1-line-attach__tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  margin-bottom: 0.55rem;
+}
+
+.ii1-line-attach__tab {
+  border: none;
+  background: none;
+  color: var(--esi-text-muted, var(--ii1-muted));
+  font: inherit;
+  font-size: 0.86rem;
+  padding: 0.45rem 0.5rem 0.55rem;
+  cursor: pointer;
+}
+
+.ii1-line-attach__tab.is-on {
+  color: var(--esi-text, var(--ii1-text));
+  box-shadow: inset 0 -2px 0 var(--esi-accent, var(--ii1-accent));
+}
+
+.ii1-line-attach__hint,
+.ii1-line-attach__error {
+  margin: 0.35rem 0;
+  font-size: 0.8rem;
+  color: var(--esi-text-muted, var(--ii1-muted));
+}
+
+.ii1-line-attach__error {
+  color: var(--esi-text, var(--ii1-text));
+  background: color-mix(in srgb, #c45c5c 12%, transparent);
+  border-radius: 0.4rem;
+  padding: 0.4rem 0.5rem;
+}
+
+.ii1-line-attach__photo-btn {
+  width: 100%;
+  border: 1px dashed var(--esi-border-subtle, var(--ii1-border));
+  border-radius: 0.65rem;
+  background: transparent;
+  color: var(--esi-text, var(--ii1-text));
+  font: inherit;
+  padding: 1.25rem 0.75rem;
+  cursor: pointer;
+}
+
+.ii1-line-attach__grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.35rem;
+}
+
+.ii1-line-attach__tile {
+  aspect-ratio: 1;
+  border: none;
+  border-radius: 0.35rem;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--esi-text, #000) 6%, transparent);
+  padding: 0;
+  cursor: pointer;
+}
+
+.ii1-line-attach__tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ii1-line-attach__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.ii1-line-attach__row {
+  width: 100%;
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  border-radius: 0.55rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  padding: 0.55rem 0.65rem;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.ii1-line-attach__row span {
+  font-size: 0.72rem;
+  color: var(--esi-text-muted, var(--ii1-muted));
+  word-break: break-all;
+}
+
+.ii1-line-attach__row--person {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.ii1-line-attach__search {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 0.55rem;
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  border-radius: 0.5rem;
+  background: var(--esi-bg, var(--ii1-bg));
+  color: var(--esi-text, var(--ii1-text));
+  font: inherit;
+  padding: 0.5rem 0.65rem;
+}
+
 .ii1-msgs__compose-modal {
   position: fixed;
   inset: 0;
@@ -10592,6 +10794,47 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 
 .ii1-comments__like.is-on {
   color: #ff5a5f;
+}
+
+.ii1-comments__react-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.28rem;
+  margin: 0.35rem 0 0.15rem;
+}
+
+.ii1-comments__react-chip {
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--esi-text, var(--ii1-text));
+  font: inherit;
+  font-size: 0.78rem;
+  padding: 0.12rem 0.4rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.ii1-comments__react-chip.is-mine {
+  background: color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 16%, transparent);
+}
+
+.ii1-comments__react-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.35rem;
+}
+
+.ii1-comments__react-picker button {
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  border-radius: 0.4rem;
+  background: var(--esi-surface, var(--ii1-card));
+  font-size: 1.05rem;
+  padding: 0.2rem 0.35rem;
+  cursor: pointer;
 }
 
 .ii1-comments__composer {
