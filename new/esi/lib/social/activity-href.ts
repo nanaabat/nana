@@ -18,6 +18,9 @@ export function activityHrefForNotification(input: {
   if (input.kind === "line" || input.targetKind === "line") {
     return `/explore/line?line=${encodeURIComponent(input.targetId)}`;
   }
+  if (input.kind === "message" && input.targetKind === "project") {
+    return `/projects/${encodeURIComponent(input.targetId)}?tab=people&line=vault`;
+  }
   if (input.kind === "message") {
     const who = input.actorHandle ?? "someone";
     return `/explore/profile?messages=1&with=${encodeURIComponent(who)}`;

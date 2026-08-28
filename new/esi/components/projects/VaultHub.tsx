@@ -258,6 +258,7 @@ export function VaultHub({
                 </div>
               </div>
               {childrenChronicle}
+              <VaultLinePanel projectId={project.id} variant="dock" />
             </section>
           ) : null}
 
@@ -402,7 +403,6 @@ export function VaultHub({
           {tab === "people" && hubTabs.includes("people") ? (
             <>
               <section className="esi-vault-desk__section">
-                <p className="esi-vault-desk__kicker">People</p>
                 <VaultCollaboratorsPanel
                   projectId={project.id}
                   plan={plan}

@@ -24,6 +24,7 @@ function readSurfaceFromUrl(): Ii1LineSurfaceId {
   if (openShip || params.get("drop") === "1" || params.get("drop") === "true") {
     return "yours";
   }
+  if (params.get("vault")) return "inbox";
   if (params.get("surface") === "inbox" || params.get("tab") === "inbox") return "inbox";
   if (params.get("surface") === "yours" || params.get("tab") === "yours") return "yours";
   return "lines";
@@ -48,6 +49,12 @@ function readPeerHandle(): string | null {
   return peer || null;
 }
 
+function readVaultProjectId(): string | null {
+  if (typeof window === "undefined") return null;
+  const params = new URLSearchParams(window.location.search);
+  return (params.get("vault") ?? "").trim() || null;
+}
+
 function writeSurfaceToUrl(surface: Ii1LineSurfaceId, lineId?: string | null) {
   if (typeof window === "undefined") return;
   const url = new URL(window.location.href);
@@ -68,6 +75,7 @@ export function Ii1LineSurface({ profileHandle }: Props) {
   const [focusLineId, setFocusLineId] = useState<string | null>(null);
   const [openChain, setOpenChain] = useState(false);
   const [peerHandle, setPeerHandle] = useState<string | null>(null);
+  const [vaultProjectId, setVaultProjectId] = useState<string | null>(null);
   const [dropOpen, setDropOpen] = useState(false);
   const [seedBody, setSeedBody] = useState("");
 
@@ -76,6 +84,7 @@ export function Ii1LineSurface({ profileHandle }: Props) {
     setFocusLineId(readFocusLineId());
     setOpenChain(readOpenChain());
     setPeerHandle(readPeerHandle());
+    setVaultProjectId(readVaultProjectId());
     if (typeof window === "undefined") return;
     const { seed } = readShipLineSeedFromSearch(window.location.search);
     if (seed) setSeedBody(seed);
@@ -85,6 +94,7 @@ export function Ii1LineSurface({ profileHandle }: Props) {
       setFocusLineId(readFocusLineId());
       setOpenChain(readOpenChain());
       setPeerHandle(readPeerHandle());
+      setVaultProjectId(readVaultProjectId());
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -148,6 +158,7 @@ export function Ii1LineSurface({ profileHandle }: Props) {
               layout="sheet"
               profileHandle={profileHandle}
               peerHandle={peerHandle ?? undefined}
+              vaultProjectId={vaultProjectId ?? undefined}
               isOwner
               viewerSignedIn
               embedded

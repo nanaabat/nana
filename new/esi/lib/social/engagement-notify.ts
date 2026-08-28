@@ -98,6 +98,8 @@ export async function notifyEngagementRecipient(input: {
     const openPath =
       input.kind === "line" || input.targetKind === "line"
         ? `/explore/line?line=${encodeURIComponent(input.targetId)}`
+        : input.kind === "message" && input.targetKind === "project"
+          ? `/projects/${encodeURIComponent(input.targetId)}?tab=people&line=vault`
         : input.targetKind === "project"
           ? `/projects/${encodeURIComponent(input.targetId)}`
           : handle
@@ -106,7 +108,10 @@ export async function notifyEngagementRecipient(input: {
               }`
             : "/explore/activity";
 
-    const contextLabel = KIND_LABEL[input.kind] ?? "engaged with your work on II.I";
+    const isVaultChainPing = input.kind === "message" && input.targetKind === "project";
+    const contextLabel = isVaultChainPing
+      ? "wrote on a vault chain you share"
+      : (KIND_LABEL[input.kind] ?? "engaged with your work on II.I");
     const isLinePing = input.kind === "line" || input.targetKind === "line";
 
     await sendChatEmailNotify({
@@ -116,9 +121,11 @@ export async function notifyEngagementRecipient(input: {
       context_label: contextLabel,
       body: isLinePing
         ? "Open Line to see a Seal on a vault you share. Line content stays in the app."
+        : isVaultChainPing
+          ? "Open the vault chain to read it. Same thread on People and Chains."
         : "Open II.I to see the activity on your profile.",
       open_url: chatOpenUrl(openPath),
-      open_label: isLinePing ? "Open Line" : "View activity",
+      open_label: isLinePing ? "Open Line" : isVaultChainPing ? "Open vault chain" : "View activity",
     });
   } catch (err) {
     console.error(

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { TimeMachineAskButton } from "@/components/ooo/TimeMachineAskButton";
 import { ChronicleVaultReelExport } from "@/components/chronicle/ChronicleVaultReelExport";
 import { TimeMachinePostModal } from "@/components/chronicle/TimeMachinePostModal";
@@ -19,6 +19,10 @@ import { formatRelativeTime } from "@/lib/utils/format";
 import { lookingDiffIndices } from "@/lib/projects/looking-diff";
 import { LOOKING_DIFF_COPY, SEAL_NOTE_COPY } from "@/lib/projects/studio-field-practices";
 import { buildShipLineAboutHref } from "@/lib/ii1/line-work-ref";
+import {
+  CHRONICLE_MOMENT_DRAG_TYPE,
+  chronicleMomentDragPayload,
+} from "@/lib/projects/line";
 import { VaultIconButton } from "@/components/vault/VaultIconButton";
 import {
   VaultAskIcon,
@@ -429,7 +433,22 @@ export function ChronicleMachineDisplay({
             </div>
           )}
 
-          <div className="esi-tm-machine__screen-meta">
+          <div
+            className="esi-tm-machine__screen-meta"
+            draggable={!demoMode}
+            title={demoMode ? undefined : "Drag this moment onto Vault chain"}
+            onDragStart={(e: DragEvent) => {
+              if (demoMode) return;
+              const payload = chronicleMomentDragPayload({
+                projectId,
+                stateId: frame.stateId,
+                title: frame.label || "Moment",
+              });
+              e.dataTransfer.effectAllowed = "copy";
+              e.dataTransfer.setData(CHRONICLE_MOMENT_DRAG_TYPE, payload);
+              e.dataTransfer.setData("text/plain", payload);
+            }}
+          >
             <p className="esi-tm-machine__moment-title">{frame.label}</p>
             {frame.sealNote ? (
               <p className="esi-tm-machine__moment-time">Seal note · {frame.sealNote}</p>
@@ -453,7 +472,19 @@ export function ChronicleMachineDisplay({
               role="listitem"
               className={`esi-tm-machine__frame${isActive ? " is-active" : ""}${f.isLatest ? " is-current" : ""}`}
               onClick={() => onIndexChange(i)}
-              title={f.label}
+              title={demoMode ? f.label : `${f.label} · drag onto Vault chain`}
+              draggable={!demoMode}
+              onDragStart={(e) => {
+                if (demoMode) return;
+                const payload = chronicleMomentDragPayload({
+                  projectId,
+                  stateId: f.stateId,
+                  title: f.label || "Moment",
+                });
+                e.dataTransfer.effectAllowed = "copy";
+                e.dataTransfer.setData(CHRONICLE_MOMENT_DRAG_TYPE, payload);
+                e.dataTransfer.setData("text/plain", payload);
+              }}
             >
               <span className="esi-tm-machine__frame-ver">{ver}</span>
               {f.previewUrl && f.previewKind === "image" ? (
