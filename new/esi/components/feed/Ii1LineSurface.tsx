@@ -62,6 +62,17 @@ export function Ii1LineSurface({ profileHandle }: Props) {
         <button
           type="button"
           role="tab"
+          id="ii1-line-tab-yours"
+          aria-selected={surface === "yours"}
+          aria-controls="ii1-line-panel-yours"
+          className={`ii1-line-surface__tab${surface === "yours" ? " is-active" : ""}`}
+          onClick={() => selectSurface("yours")}
+        >
+          Yours
+        </button>
+        <button
+          type="button"
+          role="tab"
           id="ii1-line-tab-inbox"
           aria-selected={surface === "inbox"}
           aria-controls="ii1-line-panel-inbox"
@@ -79,9 +90,22 @@ export function Ii1LineSurface({ profileHandle }: Props) {
           aria-labelledby="ii1-line-tab-lines"
           className="ii1-line-surface__panel"
         >
-          <Ii1PublicLinesFeed viewerHandle={profileHandle} />
+          <Ii1PublicLinesFeed viewerHandle={profileHandle} scope="feed" />
         </div>
-      ) : (
+      ) : null}
+
+      {surface === "yours" ? (
+        <div
+          id="ii1-line-panel-yours"
+          role="tabpanel"
+          aria-labelledby="ii1-line-tab-yours"
+          className="ii1-line-surface__panel"
+        >
+          <Ii1PublicLinesFeed viewerHandle={profileHandle} scope="mine" />
+        </div>
+      ) : null}
+
+      {surface === "inbox" ? (
         <div
           id="ii1-line-panel-inbox"
           role="tabpanel"
@@ -96,7 +120,7 @@ export function Ii1LineSurface({ profileHandle }: Props) {
             embedded
           />
         </div>
-      )}
+      ) : null}
     </section>
   );
 }

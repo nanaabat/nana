@@ -91,9 +91,10 @@ export function formatShippedLineMeta(
   return "Until archived";
 }
 
-export type Ii1LineSurfaceId = "lines" | "inbox";
+export type Ii1LineSurfaceId = "lines" | "yours" | "inbox";
 
 export function parseIi1LineSurface(raw: unknown): Ii1LineSurfaceId {
   if (raw === "inbox" || raw === "chats" || raw === "messages") return "inbox";
+  if (raw === "yours" || raw === "mine" || raw === "me") return "yours";
   return "lines";
 }

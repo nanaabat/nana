@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { apiErrorMessage } from "@/lib/api/client-error";
 import type { Ii1ShippedLine } from "@/lib/db/ii1-lines";
 import { Ii1ShipLineComposer } from "@/components/feed/Ii1ShipLineComposer";
 import { formatShippedLineMeta } from "@/lib/ii1/shipped-lines";
@@ -13,6 +14,8 @@ import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 
 type Props = {
   viewerHandle?: string | null;
+  /** Public feed vs only the viewer's Lines. */
+  scope?: "feed" | "mine";
 };
 
 function peerInitials(name: string): string {
@@ -33,111 +36,60 @@ function clearShipQueryParams() {
   window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
 }
 
-export function Ii1PublicLinesFeed({ viewerHandle }: Props) {
+export function Ii1PublicLinesFeed({ viewerHandle, scope = "feed" }: Props) {
   const [lines, setLines] = useState<Ii1ShippedLine[]>([]);
-  const [friendLines, setFriendLines] = useState<Ii1ShippedLine[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [shipOpen, setShipOpen] = useState(false);
   const [seedBody, setSeedBody] = useState("");
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const { openShip, seed } = readShipLineSeedFromSearch(window.location.search);
     if (seed) setSeedBody(seed);
-    if (openShip) setShipOpen(true);
+    if (openShip) setSheetOpen(true);
   }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [feedRes, friendsRes] = await Promise.all([
-        fetch("/api/ii1/lines?scope=feed", { credentials: "include", cache: "no-store" }),
-        fetch("/api/ii1/lines?scope=friends", { credentials: "include", cache: "no-store" }),
-      ]);
-      const feedData = (await feedRes.json().catch(() => ({}))) as {
-        lines?: Ii1ShippedLine[];
-        message?: string;
-      };
-      if (!feedRes.ok) throw new Error(feedData.message || "Could not load Lines");
-      setLines(feedData.lines ?? []);
-
-      if (friendsRes.ok) {
-        const friendsData = (await friendsRes.json().catch(() => ({}))) as {
-          lines?: Ii1ShippedLine[];
-        };
-        setFriendLines(friendsData.lines ?? []);
-      } else {
-        setFriendLines([]);
-      }
+      const q = scope === "mine" ? "scope=mine" : "scope=feed";
+      const feedRes = await fetch(`/api/ii1/lines?${q}`, {
+        credentials: "include",
+        cache: "no-store",
+      });
+      const feedData = await feedRes.json().catch(() => ({}));
+      if (!feedRes.ok) throw new Error(apiErrorMessage(feedData, "Could not load Lines"));
+      const rows = (feedData as { lines?: Ii1ShippedLine[] }).lines ?? [];
+      setLines(scope === "mine" ? rows.filter((l) => l.active) : rows);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load Lines");
       setLines([]);
-      setFriendLines([]);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [scope]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
   return (
-    <div className="ii1-line-feed" aria-label="Public Lines">
-      <div className="ii1-line-feed__toolbar">
-        <p className="ii1-line-feed__lede">
-          Short text from people you can see. Stays out of the Explore photo feed. Link a Chronicle
-          path to critic work from Time Machine.
-        </p>
-        <button
-          type="button"
-          className="ii1-profile__btn ii1-profile__btn--primary"
-          onClick={() => {
-            setSeedBody("");
-            setShipOpen(true);
-          }}
-        >
-          Ship a Line
-        </button>
-      </div>
-
-      {friendLines.length > 0 ? (
-        <div className="ii1-msgs__friend-lines" aria-label="Friends' Lines">
-          <p className="ii1-line-feed__chips-label">Friends</p>
-          <ul className="ii1-msgs__friend-lines-list">
-            {friendLines.map((line) => {
-              const src = sanitizeAvatarUrl(line.authorAvatarUrl);
-              const label = line.authorDisplayName || line.authorHandle || "Line";
-              return (
-                <li key={line.id}>
-                  <button
-                    type="button"
-                    className="ii1-msgs__friend-chip"
-                    title={line.body}
-                    onClick={() => {
-                      if (line.authorHandle) {
-                        window.location.href = `/u/${encodeURIComponent(line.authorHandle)}?tab=lines`;
-                      }
-                    }}
-                  >
-                    <span className="ii1-msgs__friend-chip-avatar" aria-hidden>
-                      {src ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={src} alt="" />
-                      ) : (
-                        <span>{peerInitials(label)}</span>
-                      )}
-                    </span>
-                    <span className="ii1-msgs__friend-chip-text">{line.body}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ) : null}
+    <div
+      className="ii1-line-feed"
+      aria-label={scope === "mine" ? "Your Lines" : "Lines"}
+    >
+      <Ii1ShipLineComposer
+        variant="inline"
+        seedBody={seedBody}
+        placeholder={scope === "mine" ? "Ship a Line…" : "What's on your Line?"}
+        onShipped={() => {
+          setSeedBody("");
+          clearShipQueryParams();
+          void load();
+        }}
+      />
 
       {loading ? <p className="ii1-line-feed__hint">Loading…</p> : null}
       {error ? (
@@ -146,21 +98,11 @@ export function Ii1PublicLinesFeed({ viewerHandle }: Props) {
         </p>
       ) : null}
       {!loading && !error && lines.length === 0 ? (
-        <div className="ii1-line-feed__empty">
-          <p className="ii1-line-feed__hint">
-            No active Lines yet. Ship a Line to share short text on your profile and here.
-          </p>
-          <button
-            type="button"
-            className="ii1-profile__btn"
-            onClick={() => {
-              setSeedBody("");
-              setShipOpen(true);
-            }}
-          >
-            Ship a Line
-          </button>
-        </div>
+        <p className="ii1-line-feed__hint">
+          {scope === "mine"
+            ? "No Lines yet. Ship one above."
+            : "No Lines yet. Be the first to Ship."}
+        </p>
       ) : null}
 
       <ul className="ii1-line-feed__list">
@@ -168,7 +110,6 @@ export function Ii1PublicLinesFeed({ viewerHandle }: Props) {
           const src = sanitizeAvatarUrl(line.authorAvatarUrl);
           const name = line.authorDisplayName || line.authorHandle || "Someone";
           const handle = line.authorHandle;
-          const mine = Boolean(viewerHandle && handle === viewerHandle);
           const work = parseLineWorkRef(line.body);
           const displayBody = work?.caption || line.body;
           return (
@@ -204,14 +145,6 @@ export function Ii1PublicLinesFeed({ viewerHandle }: Props) {
               ) : null}
               <div className="ii1-line-feed__meta">
                 <span>{formatShippedLineMeta(line)}</span>
-                <span>·</span>
-                <span>{line.visibility === "followers" ? "Followers" : "Public"}</span>
-                {mine ? (
-                  <>
-                    <span>·</span>
-                    <span>You</span>
-                  </>
-                ) : null}
                 <time dateTime={line.createdAt}>
                   {new Date(line.createdAt).toLocaleString(undefined, {
                     month: "short",
@@ -227,14 +160,17 @@ export function Ii1PublicLinesFeed({ viewerHandle }: Props) {
       </ul>
 
       <Ii1ShipLineComposer
-        open={shipOpen}
+        variant="sheet"
+        open={sheetOpen}
         seedBody={seedBody}
         onClose={() => {
-          setShipOpen(false);
+          setSheetOpen(false);
           clearShipQueryParams();
         }}
         onShipped={() => {
+          setSeedBody("");
           clearShipQueryParams();
+          setSheetOpen(false);
           void load();
         }}
       />
