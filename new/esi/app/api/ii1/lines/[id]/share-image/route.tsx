@@ -94,7 +94,7 @@ function shareCardJsx(input: {
           {input.body}
         </div>
       </div>
-      <div style={{ fontSize: isStory ? 28 : 22, opacity: 0.7 }}>line.tryesi.com · Line Lane</div>
+      <div style={{ fontSize: isStory ? 28 : 22, opacity: 0.7 }}>tryesi.com · Line Lane</div>
     </div>
   );
 }
