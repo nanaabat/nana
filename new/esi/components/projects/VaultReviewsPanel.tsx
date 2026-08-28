@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { canMergePr, canOpenPr, canReviewPr, type ProjectRole } from "@/lib/projects/vault-membership";
+import { foldButtonCopy, parsePinupBranch } from "@/lib/projects/pinup";
 import { reviewListLine, reviewMergeCopy, reviewStatusLabel } from "@/lib/projects/vault-reviews";
 import { THREAD_LINE_COPY, vaultLineHref } from "@/lib/projects/line";
-import { OFFICE_HOURS_TAB_COPY } from "@/lib/projects/vault-process";
-import { isOpenPinupStatus, checkNameLabel } from "@/lib/projects/vault-process";
+import { OFFICE_HOURS_TAB_COPY, checkNameLabel, isOpenPinupStatus } from "@/lib/projects/vault-process";
 import Link from "next/link";
 
 type PrRow = {
@@ -29,6 +29,11 @@ type Props = {
   role: ProjectRole | string;
   initialPinupId?: string | null;
 };
+
+function sheetKeyFromBranch(branch: string | null | undefined): string {
+  const parsed = parsePinupBranch(branch);
+  return parsed?.sheet_key || String(branch || "").trim() || "sheet";
+}
 
 export function VaultReviewsPanel({ projectId, role, initialPinupId }: Props) {
   const r = role as ProjectRole;
@@ -173,7 +178,7 @@ export function VaultReviewsPanel({ projectId, role, initialPinupId }: Props) {
             className="esi-vault-hub__input"
             value={source}
             onChange={(e) => setSource(e.target.value)}
-            placeholder="From lane → main (like a PR branch)"
+            placeholder="Lane onto main (sheet:file.3dm:lane)"
           />
           <Button type="button" onClick={() => void openReview()}>
             Start Office Hours
@@ -182,13 +187,22 @@ export function VaultReviewsPanel({ projectId, role, initialPinupId }: Props) {
       ) : (
         <p className="esi-vault-hub__lede">Your role cannot open Office Hours.</p>
       )}
-      {items.length === 0 ? <p className="esi-vault-hub__lede">No open Office Hours. Folded work is on Pinup.</p> : null}
+      {items.length === 0 ? <p className="esi-vault-hub__lede">None open. Folded boards are on Pinup.</p> : null}
       <ul className="esi-vault-pinups">
-        {items.map((p) => (
+        {items.map((p) => {
+          const foldBtn = foldButtonCopy(sheetKeyFromBranch(p.source_branch));
+          return (
           <li key={p.id} className="esi-vault-pinups__row">
-            <button type="button" className="esi-vault-pinups__pick" onClick={() => void openDetail(p.id)}>
-              {reviewListLine(p)}
-            </button>
+            <div className="esi-vault-pinups__fold">
+              <button type="button" className="esi-vault-pinups__pick" onClick={() => void openDetail(p.id)}>
+                {reviewListLine(p)}
+              </button>
+              {canMergePr(r) ? (
+                <Button type="button" onClick={() => void merge(p.id)}>
+                  {foldBtn.primary}
+                </Button>
+              ) : null}
+            </div>
             {selected === p.id ? (
               <div className="esi-vault-pinups__detail">
                 <p className="esi-vault-hub__meta">{reviewStatusLabel(p.status)}</p>
@@ -243,14 +257,18 @@ export function VaultReviewsPanel({ projectId, role, initialPinupId }: Props) {
                   </>
                 ) : null}
                 {canMergePr(r) ? (
-                  <Button type="button" onClick={() => void merge(p.id)}>
-                    Fold to main
-                  </Button>
+                  <>
+                    <Button type="button" onClick={() => void merge(p.id)}>
+                      {foldBtn.primary}
+                    </Button>
+                    <p className="esi-vault-desk__hint">{foldBtn.secondary}</p>
+                  </>
                 ) : null}
               </div>
             ) : null}
           </li>
-        ))}
+          );
+        })}
       </ul>
       {msg ? <p className="esi-vault-hub__lede">{msg}</p> : null}
     </section>
