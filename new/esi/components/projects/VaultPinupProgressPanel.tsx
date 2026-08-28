@@ -11,6 +11,7 @@ import { threadLineHref } from "@/lib/projects/line";
 import { craftFromSheetKey, craftLabel } from "@/lib/projects/studio-craft";
 import { PULL_FIRST_COPY } from "@/lib/projects/studio-field-practices";
 import { pullFirstBanner } from "@/lib/projects/pull-first";
+import { filterByVaultSearch } from "@/lib/projects/vault-search";
 
 type SessionRow = {
   id: string;
@@ -24,6 +25,7 @@ type SessionRow = {
 
 type Props = {
   projectId: string;
+  searchQuery?: string;
   onOpenOfficeHours: () => void;
   onOpenChecks: () => void;
 };
@@ -38,7 +40,12 @@ function folderKey(row: SessionRow): string {
   return src || "main";
 }
 
-export function VaultPinupProgressPanel({ projectId, onOpenOfficeHours, onOpenChecks }: Props) {
+export function VaultPinupProgressPanel({
+  projectId,
+  searchQuery = "",
+  onOpenOfficeHours,
+  onOpenChecks,
+}: Props) {
   const [rows, setRows] = useState<SessionRow[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -97,12 +104,15 @@ export function VaultPinupProgressPanel({ projectId, onOpenOfficeHours, onOpenCh
 
   const folded = useMemo(
     () =>
-      rows
-        .filter((p) => isFoldedPinupStatus(p.status))
-        .sort((a, b) =>
-          String(b.updated_at || b.created_at || "").localeCompare(String(a.updated_at || a.created_at || ""))
-        ),
-    [rows]
+      filterByVaultSearch(
+        rows
+          .filter((p) => isFoldedPinupStatus(p.status))
+          .sort((a, b) =>
+            String(b.updated_at || b.created_at || "").localeCompare(String(a.updated_at || a.created_at || ""))
+          ),
+        searchQuery,
+      ),
+    [rows, searchQuery],
   );
 
   const openSessions = useMemo(() => rows.filter((p) => isOpenPinupStatus(p.status)), [rows]);
@@ -142,7 +152,9 @@ export function VaultPinupProgressPanel({ projectId, onOpenOfficeHours, onOpenCh
       <div className="esi-vault-look">
         <p className="esi-vault-desk__kicker">Folders</p>
         {!loading && folders.length === 0 ? (
-          <p className="esi-vault-desk__lede">Nothing Folded yet.</p>
+          <p className="esi-vault-desk__lede">
+            {searchQuery.trim() ? "No Pinup items match your search." : "Nothing Folded yet."}
+          </p>
         ) : null}
         <div className="esi-pinup-wall">
           {folders.map(([folder, items]) => {
