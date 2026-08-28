@@ -540,6 +540,24 @@ export async function getStateByIdForMember(
   return canReadProject(role) ? viaAdmin : null;
 }
 
+/**
+ * Chronicle inline preview: public + unlisted vaults are readable by anyone with the link.
+ * Private vaults still require membership.
+ */
+export async function getStateForChroniclePreview(
+  stateId: string,
+  viewerUserId?: string | null,
+): Promise<StateWithFile | null> {
+  const { canAccessProjectChronicle } = await import("@/lib/db/public-chronicle");
+  const admin = createSupabaseServiceRoleClient();
+  const state = admin
+    ? await fetchStateByIdWithClient(admin, stateId)
+    : await getStateById(stateId);
+  if (!state) return null;
+  const allowed = await canAccessProjectChronicle(state.project_id, viewerUserId ?? null);
+  return allowed ? state : null;
+}
+
 export async function markStateCurrent(stateId: string, ownerId: string): Promise<boolean> {
   const supabase = await createSupabaseServerClient();
   const state = await getStateById(stateId);
