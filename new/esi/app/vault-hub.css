@@ -59,37 +59,43 @@
 .esi-vault-desk__tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.15rem;
+  gap: 0.3rem;
   margin: 0 0 1rem;
   padding: 0;
-  border-bottom: 1px solid var(--esi-border-subtle);
 }
 
 .esi-vault-desk__tab {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.35rem;
   appearance: none;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
+  border: 1px solid var(--esi-border-subtle);
+  border-radius: 999px;
   background: transparent;
   color: var(--esi-text-muted);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 500;
-  padding: 0.6rem 0.85rem 0.7rem;
+  padding: 0.38rem 0.8rem;
   cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .esi-vault-desk__tab:hover {
   color: var(--esi-text);
+  border-color: color-mix(in srgb, var(--esi-accent) 35%, var(--esi-border-subtle));
 }
 
 .esi-vault-desk__tab.is-active {
-  color: var(--esi-text);
+  color: var(--esi-on-accent);
   font-weight: 600;
-  border-bottom-color: var(--esi-accent);
+  background: var(--esi-accent);
+  border-color: var(--esi-accent);
+}
+
+.esi-vault-desk__tab.is-active .esi-vault-desk__badge {
+  background: color-mix(in srgb, var(--esi-on-accent) 22%, transparent);
+  color: var(--esi-on-accent);
 }
 
 .esi-vault-desk__badge {
@@ -124,15 +130,16 @@
   gap: 1rem;
 }
 
-.esi-vault-desk__card {
-  background: var(--esi-surface);
-  border: 1px solid var(--esi-border-subtle);
-  border-radius: 0.85rem;
-  padding: 1rem 1.05rem 1.15rem;
+.esi-vault-desk__card,
+.esi-vault-desk__section {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
 }
 
 .esi-vault-desk__card--flush {
-  padding-bottom: 0.4rem;
+  padding-bottom: 0;
 }
 
 .esi-vault-desk__card-head {
@@ -140,7 +147,16 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 0.6rem;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--esi-border-subtle);
+}
+
+.esi-vault-desk__section + .esi-vault-desk__section,
+.esi-vault-desk__card + .esi-vault-desk__card {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--esi-border-subtle);
 }
 
 .esi-vault-desk__kicker {
@@ -187,6 +203,90 @@
   margin-top: 1rem;
   padding-top: 0.85rem;
   border-top: 1px solid var(--esi-border-subtle);
+}
+
+.esi-vault-desk .esi-vault-process__step {
+  border: none;
+  background: transparent;
+  padding: 0.15rem 0;
+  color: var(--esi-text-muted);
+  font-weight: 500;
+}
+
+.esi-vault-desk .esi-vault-checks__row {
+  border: none;
+  border-bottom: 1px solid var(--esi-border-subtle);
+  border-radius: 0;
+  background: transparent;
+  padding: 0.45rem 0;
+}
+
+.esi-vault-desk .esi-vault-checks__row.is-pass,
+.esi-vault-desk .esi-vault-checks__row.is-fail,
+.esi-vault-desk .esi-vault-checks__row.is-warn,
+.esi-vault-desk .esi-vault-checks__row.is-pending {
+  background: transparent;
+  border-color: var(--esi-border-subtle);
+}
+
+.esi-vault-desk .esi-vault-pinups__pick {
+  border: none;
+  border-bottom: 1px solid var(--esi-border-subtle);
+  border-radius: 0;
+  background: transparent;
+  padding: 0.55rem 0;
+}
+
+.esi-vault-desk .esi-pinup-board {
+  border: none;
+  border-top: 1px solid var(--esi-border-subtle);
+  border-radius: 0;
+  background: transparent;
+  padding: 0.75rem 0;
+  min-height: 0;
+}
+
+.esi-vault-desk .esi-pinup-board--architect,
+.esi-vault-desk .esi-pinup-board--fashion,
+.esi-vault-desk .esi-pinup-board--engineer_cad,
+.esi-vault-desk .esi-pinup-board--engineer_docs {
+  background: transparent;
+}
+
+.esi-vault-desk .esi-vault-pinup-folder {
+  border: none;
+  border-top: 1px solid var(--esi-border-subtle);
+  border-radius: 0;
+  background: transparent;
+  padding: 0.65rem 0;
+}
+
+.esi-vault-desk .esi-vault-desk__readme {
+  border: none;
+  border-top: 1px solid var(--esi-border-subtle);
+  border-radius: 0;
+  background: transparent;
+  padding: 0.75rem 0 0;
+}
+
+.esi-vault-desk .esi-vault-desk__lane {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-weight: 600;
+}
+
+.esi-vault-desk .esi-vault-compare__pane {
+  border: none;
+  border-top: 1px solid var(--esi-border-subtle);
+  border-radius: 0;
+  background: transparent;
+  padding: 0.65rem 0;
+}
+
+.esi-vault-desk .esi-vault-icon-btn {
+  border-color: var(--esi-border-subtle);
+  background: transparent;
 }
 
 .esi-vault-compare {
@@ -313,10 +413,19 @@
 
 .esi-vault-desk__about {
   border: none;
-  border-radius: 0.9rem;
-  background: var(--esi-surface);
-  padding: 1.05rem 0.95rem 1.15rem;
+  border-left: 1px solid var(--esi-border-subtle);
+  border-radius: 0;
+  background: transparent;
+  padding: 0 0 0 1.15rem;
   font-size: 0.78rem;
+}
+
+@media (max-width: 900px) {
+  .esi-vault-desk__about {
+    border-left: none;
+    padding: 1rem 0 0;
+    border-top: 1px solid var(--esi-border-subtle);
+  }
 }
 
 .esi-vault-desk__about-head {
@@ -381,14 +490,17 @@
 .esi-vault-desk__web-card {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
-  margin-top: 0.35rem;
-  padding: 0.55rem 0.65rem;
-  border-radius: 0.55rem;
-  border: 1px solid var(--esi-border-subtle);
-  background: var(--esi-bg);
+  gap: 0.1rem;
+  margin-top: 0.65rem;
+  padding: 0;
+  border: none;
+  background: transparent;
   color: var(--esi-text);
   text-decoration: none;
+}
+
+.esi-vault-desk__web-card:hover .esi-vault-desk__web-path {
+  color: var(--esi-accent);
 }
 
 .esi-vault-desk__web-host {
@@ -413,33 +525,41 @@
 }
 
 .esi-vault-desk__stats {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
   margin: 1rem 0 0;
-  padding: 0;
+  padding: 0.65rem 0 0;
+  border-top: 1px solid var(--esi-border-subtle);
   list-style: none;
 }
 
 .esi-vault-desk__stats li {
   display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  padding: 0.55rem 0.6rem;
-  border-radius: 0.55rem;
-  border: 1px solid var(--esi-border-subtle);
-  background: var(--esi-bg);
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.42rem 0;
+  border: none;
+  border-bottom: 1px solid var(--esi-border-subtle);
+  background: transparent;
+}
+
+.esi-vault-desk__stats li:last-child {
+  border-bottom: none;
 }
 
 .esi-vault-desk__stats span {
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--esi-text-muted);
 }
 
 .esi-vault-desk__stats strong {
-  font-size: 0.85rem;
+  font-size: 0.88rem;
+  font-weight: 650;
   color: var(--esi-text);
 }
 
@@ -494,14 +614,73 @@
 }
 
 .esi-vault-chronicle .esi-tm-machine {
-  max-width: 44rem;
-  margin: 0 auto;
-  border-radius: 0.85rem;
-  overflow: hidden;
+  max-width: none;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.esi-vault-chronicle .esi-tm-machine__bezel {
+  background: transparent;
+  border-bottom: none;
+  padding: 0 0 0.55rem;
+  font-size: 0.58rem;
+}
+
+.esi-vault-chronicle .esi-tm-machine__branch-tabs {
+  background: transparent;
+  border-bottom: none;
+  padding: 0 0 0.65rem;
+  gap: 0.3rem;
+}
+
+.esi-vault-chronicle .esi-tm-machine__branch-tab {
+  border-color: var(--esi-border-subtle);
+  background: transparent;
+}
+
+.esi-vault-chronicle .esi-tm-machine__branch-tab.is-active {
+  background: color-mix(in srgb, var(--esi-accent) 14%, transparent);
+  border-color: var(--esi-accent);
+  color: var(--esi-text);
 }
 
 .esi-vault-chronicle .esi-tm-machine__body {
-  padding-inline: 0.5rem;
+  padding-inline: 0;
+}
+
+.esi-vault-chronicle .esi-tm-machine__screen {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+
+.esi-vault-chronicle .esi-tm-machine__filmstrip {
+  background: transparent;
+  border-top: 1px solid var(--esi-border-subtle);
+  padding: 0.65rem 0;
+}
+
+.esi-vault-chronicle .esi-tm-machine__frame {
+  border-color: var(--esi-border-subtle);
+  background: transparent;
+  border-radius: 0.35rem;
+}
+
+.esi-vault-chronicle .esi-tm-machine__frame.is-active {
+  border-color: var(--esi-accent);
+}
+
+.esi-vault-chronicle .esi-tm-machine__controls {
+  padding-inline: 0;
+}
+
+.esi-vault-chronicle .esi-tm-machine__readout {
+  background: transparent;
+  border-top: 1px solid var(--esi-border-subtle);
+  padding: 0.75rem 0 0;
 }
 
 .esi-vault-chronicle .esi-tm-machine__readout--icons {
@@ -871,7 +1050,8 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
-  padding: 0 0.85rem 0.85rem;
+  padding: 0.75rem 0 0;
+  border-top: 1px solid var(--esi-border-subtle);
 }
 
 .esi-studio-craft-wall {
