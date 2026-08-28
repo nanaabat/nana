@@ -12,7 +12,6 @@ import {
   openHostLabel,
   productRoleLabel,
   sheetCountCopy,
-  shortenVaultId,
   vaultHubTabLabel,
   vaultHubTabsForRole,
   VAULT_HUB_DEFAULT_TAB,
@@ -30,7 +29,10 @@ import { publicVaultDetailsHref } from "@/lib/projects/public-vault-href";
 import { normalizeLineQuery } from "@/lib/projects/line";
 import { ESI_DESK_DOWNLOAD_HREF } from "@/lib/nav/site-nav";
 import type { ProjectRole } from "@/lib/db/project-access-types";
+import { Ii1ForkActionIcon } from "@/components/feed/Ii1ActionIcons";
 import { ClonePackageButton } from "@/components/projects/ClonePackageButton";
+import { VaultIconButton } from "@/components/vault/VaultIconButton";
+import { VaultInviteIcon, VaultSealsIcon } from "@/components/vault/VaultActionIcons";
 import { ZipInboxPanel } from "@/components/projects/ZipInboxPanel";
 
 type SheetRow = {
@@ -88,10 +90,10 @@ export function VaultHub({
   const [sheetFilter, setSheetFilter] = useState("");
   const [peopleCount, setPeopleCount] = useState(0);
   const [openPinups, setOpenPinups] = useState(0);
-  const [idCopied, setIdCopied] = useState(false);
   const [pinupFromUrl, setPinupFromUrl] = useState<string | null>(null);
   const [focusVaultLine, setFocusVaultLine] = useState(false);
   const [forkOpen, setForkOpen] = useState(false);
+  const [vaultSearch, setVaultSearch] = useState("");
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -184,17 +186,9 @@ export function VaultHub({
     slug: project.slug,
     visibility: project.visibility,
   });
-  const idShort = shortenVaultId(project.id);
 
-  async function copyVaultId() {
-    try {
-      await navigator.clipboard.writeText(project.id);
-      setIdCopied(true);
-      setTimeout(() => setIdCopied(false), 1600);
-    } catch {
-      setIdCopied(false);
-    }
-  }
+  const searchTabs: VaultHubTab[] = ["office_hours", "checks", "crit", "pinups"];
+  const showVaultSearch = searchTabs.includes(tab);
 
   return (
     <div className="esi-vault-desk">
@@ -225,6 +219,20 @@ export function VaultHub({
           </button>
         ))}
       </nav>
+
+      {showVaultSearch ? (
+        <label className="esi-vault-desk__search-wrap">
+          <span className="sr-only">Search Office Hours, Checks, Crit, and Pinup</span>
+          <input
+            type="search"
+            className="esi-vault-hub__input esi-vault-desk__search"
+            value={vaultSearch}
+            onChange={(e) => setVaultSearch(e.target.value)}
+            placeholder="Search Office Hours, Checks, Crit, Pinup"
+            aria-label="Search vault workflow"
+          />
+        </label>
+      ) : null}
 
       {loadError ? <p className="esi-vault-hub__warn">{loadError}</p> : null}
 
@@ -354,12 +362,13 @@ export function VaultHub({
           ) : null}
 
           {tab === "office_hours" ? (
-            <VaultReviewsPanel projectId={project.id} role={role} initialPinupId={pinupFromUrl} />
+            <VaultReviewsPanel projectId={project.id} role={role} initialPinupId={pinupFromUrl} searchQuery={vaultSearch} />
           ) : null}
 
           {tab === "checks" ? (
             <VaultChecksPanel
               projectId={project.id}
+              searchQuery={vaultSearch}
               onOpenCrit={() => go("crit")}
               onOpenOfficeHours={() => go("office_hours")}
               onOpenPinup={() => go("pinups")}
@@ -369,7 +378,7 @@ export function VaultHub({
           {tab === "crit" ? (
             <CritPanel
               projectId={project.id}
-              role={String(role)}
+              searchQuery={vaultSearch}
               initialPinupId={pinupFromUrl}
               onOpenChronicle={() => go("chronicle")}
               onOpenOfficeHours={() => go("office_hours")}
@@ -380,6 +389,7 @@ export function VaultHub({
           {tab === "pinups" ? (
             <VaultPinupProgressPanel
               projectId={project.id}
+              searchQuery={vaultSearch}
               onOpenOfficeHours={() => go("office_hours")}
               onOpenChecks={() => go("checks")}
             />
@@ -442,14 +452,6 @@ export function VaultHub({
                 <dd>{productRoleLabel(role)}</dd>
               </div>
               <div>
-                <dt>Vault ID</dt>
-                <dd>
-                  <button type="button" className="esi-vault-desk__id" title={project.id} onClick={() => void copyVaultId()}>
-                    {idCopied ? "Copied" : idShort}
-                  </button>
-                </dd>
-              </div>
-              <div>
                 <dt>Folder</dt>
                 <dd>
                   <Link href={ESI_DESK_DOWNLOAD_HREF} className="esi-vault-desk__link">
@@ -464,23 +466,27 @@ export function VaultHub({
               <span className="esi-vault-desk__web-path">{webPath}</span>
             </a>
 
-            <div className="esi-vault-desk__about-actions">
-              <button type="button" className="esi-vault-desk__btn" onClick={() => go("chronicle")}>
-                Seals
-              </button>
-              <button
-                type="button"
-                className="esi-vault-desk__btn"
-                onClick={() => setForkOpen(true)}
+            <div className="esi-vault-desk__icon-toolbar" aria-label="Vault actions">
+              <VaultIconButton
+                label="Seals"
+                icon={<VaultSealsIcon />}
+                title="Open Seals Chronicle"
+                onClick={() => go("chronicle")}
+              />
+              <VaultIconButton
+                label="Fork"
+                icon={<Ii1ForkActionIcon />}
                 title={FORK_COPY}
-              >
-                Fork
-              </button>
-              <ClonePackageButton projectId={project.id} />
+                onClick={() => setForkOpen(true)}
+              />
+              <ClonePackageButton projectId={project.id} iconOnly />
               {isOwner || role === "maintainer" ? (
-                <button type="button" className="esi-vault-desk__btn" onClick={() => go("people")}>
-                  Invite
-                </button>
+                <VaultIconButton
+                  label="Invite"
+                  icon={<VaultInviteIcon />}
+                  title="Invite collaborators"
+                  onClick={() => go("people")}
+                />
               ) : null}
             </div>
           </section>
@@ -490,12 +496,10 @@ export function VaultHub({
               <span>Stars</span>
               <strong>{project.star_count || 0}</strong>
             </li>
-            {isOwner ? (
-              <li>
-                <span>Visits</span>
-                <strong>{project.public_page_visits || 0}</strong>
-              </li>
-            ) : null}
+            <li>
+              <span>Views</span>
+              <strong>{project.public_page_visits || 0}</strong>
+            </li>
             <li>
               <span>Copies</span>
               <strong>{project.fork_count || 0}</strong>

@@ -1,6 +1,10 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { createSignedUrlForStoragePath } from "@/lib/db/states";
-import { previewUrlForViewportPayload } from "@/lib/db/ooo-viewport-capture";
+import {
+  listStoredViewportClientEventIds,
+  previewUrlForViewportPayload,
+  viewportPreviewApiUrl,
+} from "@/lib/db/ooo-viewport-capture";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import type { OooHistoryIngestRow } from "@/lib/ooo/chronicle-identity";
 import { OOO_CONNECT_COPY } from "@/lib/ooo/chronicle-identity";
@@ -293,6 +297,17 @@ export async function listOooChronicleTimeline(
     return listStateCommitFallback(projectId, limit);
   }
 
+  let forkParentProjectId: string | null = null;
+  const { data: projectRow } = await admin
+    .from("projects")
+    .select("fork_parent_id")
+    .eq("id", projectId)
+    .maybeSingle();
+  const parentId = (projectRow as { fork_parent_id?: string | null } | null)?.fork_parent_id;
+  forkParentProjectId = parentId != null ? String(parentId).trim() || null : null;
+
+  const storedViewportIds = await listStoredViewportClientEventIds(projectId, forkParentProjectId);
+
   const frames: PublicChronicleFrame[] = [];
   const total = events.length;
 
@@ -314,6 +329,9 @@ export async function listOooChronicleTimeline(
     const viewportUrl = await previewUrlForViewportPayload(payload, projectId, clientEventId);
     if (viewportUrl) {
       previewUrl = viewportUrl;
+      previewKind = "image";
+    } else if (clientEventId && storedViewportIds.has(clientEventId)) {
+      previewUrl = viewportPreviewApiUrl(projectId, clientEventId);
       previewKind = "image";
     } else if (stateId) {
       const preview = await previewForStateId(stateId);

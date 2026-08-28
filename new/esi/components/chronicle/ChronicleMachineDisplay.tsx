@@ -19,6 +19,19 @@ import { formatRelativeTime } from "@/lib/utils/format";
 import { lookingDiffIndices } from "@/lib/projects/looking-diff";
 import { LOOKING_DIFF_COPY, SEAL_NOTE_COPY } from "@/lib/projects/studio-field-practices";
 import { buildShipLineAboutHref } from "@/lib/ii1/line-work-ref";
+import { VaultIconButton } from "@/components/vault/VaultIconButton";
+import {
+  VaultAskIcon,
+  VaultChronicleIcon,
+  VaultDownloadIcon,
+  VaultLineIcon,
+  VaultLookingDiffIcon,
+  VaultOpenCadIcon,
+  VaultOpenMomentIcon,
+  VaultPostIcon,
+  VaultRefreshIcon,
+} from "@/components/vault/VaultActionIcons";
+import { Ii1ForkActionIcon, Ii1ZipActionIcon } from "@/components/feed/Ii1ActionIcons";
 
 function frameSheetName(frame: PublicChronicleFrame): string {
   return (frame.filename || frame.downloadFilename || "").trim();
@@ -48,14 +61,23 @@ type ChronicleMachineDisplayProps = {
   newSealNotice?: string | null;
   /** Hide empty-state Open vault CTA (vault details already is the vault). */
   hideEmptyOpenVault?: boolean;
+  /** Compact icon toolbar instead of text CTAs (vault Chronicle tab). */
+  iconActions?: boolean;
 };
 
 function ViewportContent({ frame, versionLabel }: { frame: PublicChronicleFrame; versionLabel: string }) {
-  if (frame.previewUrl && frame.previewKind === "video") {
+  const [previewFailed, setPreviewFailed] = useState(false);
+  const previewSrc = frame.previewUrl && !previewFailed ? frame.previewUrl : null;
+
+  useEffect(() => {
+    setPreviewFailed(false);
+  }, [frame.previewUrl, frame.stateId]);
+
+  if (previewSrc && frame.previewKind === "video") {
     return (
       <video
         key={frame.stateId}
-        src={frame.previewUrl}
+        src={previewSrc}
         className="esi-tm-machine__project-img"
         muted
         playsInline
@@ -65,26 +87,32 @@ function ViewportContent({ frame, versionLabel }: { frame: PublicChronicleFrame;
     );
   }
 
-  if (frame.previewUrl && frame.previewKind === "image") {
+  if (previewSrc && frame.previewKind === "image") {
     return (
       // eslint-disable-next-line @next/next/no-img-element
-      <img key={frame.stateId} src={frame.previewUrl} alt={frame.label} className="esi-tm-machine__project-img" />
+      <img
+        key={frame.stateId}
+        src={previewSrc}
+        alt={frame.label}
+        className="esi-tm-machine__project-img"
+        onError={() => setPreviewFailed(true)}
+      />
     );
   }
 
   const ext = frame.ext ?? "step";
   const kind = frame.fileKind ?? (frame.eventKind === "action" ? "Rhino command" : "Design file");
 
-  if (!frame.previewUrl && frame.eventKind === "action") {
+  if (frame.eventKind === "action") {
     return (
       <div key={frame.stateId} className="esi-tm-machine__project-file esi-tm-machine__project-file--action">
         <p className="esi-tm-machine__file-kind">OOO HISTORY</p>
         <p className="esi-tm-machine__file-name">{frame.label}</p>
         {frame.actorLabel ? <p className="esi-tm-machine__file-ver">{frame.actorLabel}</p> : null}
         <p className="esi-tm-machine__file-ver">{versionLabel}</p>
-        <p className="esi-tm-machine__file-ver">
-          No viewport still yet. In Rhino Echo 1.5.91+: Seal once, or pause modeling a few seconds after a
-          command so the still can sync, then refresh.
+        <p className="esi-tm-machine__viewport-hint">
+          No viewport still yet. Seal once in Rhino Echo 1.5.91+, or pause after a command so the still can sync,
+          then Refresh.
         </p>
       </div>
     );
@@ -121,6 +149,7 @@ export function ChronicleMachineDisplay({
   refreshing = false,
   newSealNotice = null,
   hideEmptyOpenVault = false,
+  iconActions = false,
 }: ChronicleMachineDisplayProps) {
   const filmstripRef = useRef<HTMLDivElement>(null);
   const [forkOpen, setForkOpen] = useState(false);
@@ -444,13 +473,15 @@ export function ChronicleMachineDisplay({
         <PublicChronicleScrubber frames={visibleFrames} index={safeIndex} onIndexChange={onIndexChange} />
       </div>
 
-      <div className={`esi-tm-machine__readout${isFeed ? " esi-tm-machine__readout--feed" : ""}`}>
-        <p className="esi-tm-machine__readout-copy">
-          {frame.isLatest
-            ? "Live tip on this sheet. Modeling syncs as moments; Land / Seal are explicit travel."
-            : "Scrub this sheet's History. Same vault id matches Rhino on any paired machine."}
-        </p>
-        {!demoMode && !frame.canDownload ? (
+      <div className={`esi-tm-machine__readout${isFeed ? " esi-tm-machine__readout--feed" : ""}${iconActions ? " esi-tm-machine__readout--icons" : ""}`}>
+        {!iconActions ? (
+          <p className="esi-tm-machine__readout-copy">
+            {frame.isLatest
+              ? "Live tip on this sheet. Modeling syncs as moments; Land / Seal are explicit travel."
+              : "Scrub this sheet's History. Same vault id matches Rhino on any paired machine."}
+          </p>
+        ) : null}
+        {!demoMode && !frame.canDownload && !iconActions ? (
           <p className="esi-tm-machine__readout-copy">
             Exact CAD is not on web yet. In Rhino (Echo 1.5.91+): stay signed in, Save the .3dm
             or Seal (OooConnect also mirrors Untitled via Idle export). Watch the command line
@@ -463,9 +494,113 @@ export function ChronicleMachineDisplay({
             {newSealNotice}
           </p>
         ) : null}
-        <p className="esi-tm-machine__readout-copy">{SEAL_NOTE_COPY}</p>
-        {lookingDiff ? <p className="esi-tm-machine__readout-copy">{LOOKING_DIFF_COPY}</p> : null}
-        <div className="esi-tm-machine__readout-actions">
+        {!iconActions ? <p className="esi-tm-machine__readout-copy">{SEAL_NOTE_COPY}</p> : null}
+        {lookingDiff && !iconActions ? <p className="esi-tm-machine__readout-copy">{LOOKING_DIFF_COPY}</p> : null}
+        <div className={`esi-tm-machine__readout-actions${iconActions ? " esi-tm-machine__readout-actions--icons" : ""}`}>
+          {iconActions ? (
+            <>
+              <VaultIconButton
+                label={lookingDiff ? "Exit Looking Diff" : "Looking Diff"}
+                icon={<VaultLookingDiffIcon />}
+                title={LOOKING_DIFF_COPY}
+                active={lookingDiff}
+                disabled={count < 2}
+                onClick={() => {
+                  if (!lookingDiff) setCompareIndex(Math.max(0, safeIndex - 1));
+                  setLookingDiff((v) => !v);
+                }}
+              />
+              {lookingDiff ? (
+                <VaultIconButton
+                  label="Pin A here"
+                  icon={<VaultLookingDiffIcon />}
+                  title="Set left pane (A) to current scrub"
+                  onClick={() => setCompareIndex(safeIndex)}
+                />
+              ) : null}
+              <VaultIconButton
+                label={demoMode ? "Preview moment" : "Open moment"}
+                icon={<VaultOpenMomentIcon />}
+                href={momentHref}
+              />
+              {!demoMode && onRefresh ? (
+                <VaultIconButton
+                  label={refreshing ? "Refreshing" : "Refresh"}
+                  icon={<VaultRefreshIcon />}
+                  title="Pull latest Seals and History"
+                  disabled={refreshing}
+                  onClick={() => onRefresh()}
+                />
+              ) : null}
+              {!demoMode ? (
+                <VaultIconButton
+                  label={downloadBusy ? "Preparing download" : "Download"}
+                  icon={<VaultDownloadIcon />}
+                  title={
+                    frame.canDownload
+                      ? `Save exact CAD (${frame.downloadFilename ?? "CAD"})`
+                      : "Save the .3dm in Rhino while connected, then Refresh"
+                  }
+                  disabled={!frame.canDownload || downloadBusy}
+                  onClick={() => void onDownloadExact()}
+                />
+              ) : null}
+              {!demoMode ? (
+                <VaultIconButton
+                  label={downloadBusy ? "Preparing" : frame.openInCadLabel || "Open in CAD"}
+                  icon={<VaultOpenCadIcon />}
+                  title={frame.openInCadLabel || "Open in CAD host"}
+                  disabled={downloadBusy}
+                  onClick={() => void onOpenInCad()}
+                />
+              ) : null}
+              <VaultIconButton
+                label={demoMode ? "All vaults" : "Full Chronicle"}
+                icon={<VaultChronicleIcon />}
+                href={chronicleHref}
+              />
+              {!isFeed ? <TimeMachineAskButton projectId={projectId} iconOnly /> : null}
+              {!demoMode ? (
+                <>
+                  <VaultIconButton
+                    label="Post to ii.1"
+                    icon={<VaultPostIcon />}
+                    onClick={() => setPostOpen(true)}
+                  />
+                  <VaultIconButton
+                    label="Drop a Line"
+                    icon={<VaultLineIcon />}
+                    title="Drop a short public Line about this moment"
+                    href={buildShipLineAboutHref({
+                      projectId,
+                      projectTitle: title,
+                      momentLabel: frame.label || frame.filename || title,
+                      stateId: frame.stateId,
+                    })}
+                  />
+                  <VaultIconButton
+                    label="Fork"
+                    icon={<Ii1ForkActionIcon />}
+                    onClick={() => setForkOpen(true)}
+                  />
+                  <VaultIconButton
+                    label="Zip"
+                    icon={<Ii1ZipActionIcon />}
+                    title={
+                      forkParentId
+                        ? "Propose rejoining this fork to its parent vault"
+                        : "Zip is for forked vaults"
+                    }
+                    disabled={!forkParentId}
+                    onClick={() => {
+                      if (forkParentId) setZipOpen(true);
+                    }}
+                  />
+                </>
+              ) : null}
+            </>
+          ) : (
+            <>
           <button
             type="button"
             className={`esi-workspace__cta${lookingDiff ? " esi-workspace__cta--primary" : ""}`}
@@ -596,6 +731,8 @@ export function ChronicleMachineDisplay({
               Open vault
             </Link>
           ) : null}
+            </>
+          )}
         </div>
         {downloadError ? (
           <p className="esi-tm-machine__download-error" role="alert">
