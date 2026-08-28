@@ -178,18 +178,9 @@ export function Ii1SearchMasonry({
   const [openPost, setOpenPost] = useState<Ii1Post | null>(null);
   const [brokenIds, setBrokenIds] = useState<Set<string>>(() => new Set());
   const [dockExpanded, setDockExpanded] = useState(false);
-  const [mobileDock, setMobileDock] = useState(false);
   const [likedIds, setLikedIds] = useState(() => new Set(initialLikedIds));
   const [savedIds, setSavedIds] = useState(() => new Set(initialSavedIds));
   const [repostedIds, setRepostedIds] = useState(() => new Set(initialRepostedIds));
-
-  useEffect(() => {
-    const mq = window.matchMedia("(max-width: 820px)");
-    const sync = () => setMobileDock(mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
 
   useEffect(() => {
     if (!hasMore || !onLoadMore || query.trim().length > 0) return;
@@ -603,8 +594,7 @@ export function Ii1SearchMasonry({
     setDockExpanded(false);
   }
 
-  const showDesktopHeader = !hideSearch && !mobileDock;
-  const showFloatingDock = !hideSearch && mobileDock;
+  const showFloatingDock = !hideSearch;
 
   return (
     <section
@@ -613,80 +603,6 @@ export function Ii1SearchMasonry({
       }${focusHandle ? " ii1-search--focused" : ""}${showFloatingDock ? " ii1-search--floating-dock" : ""}`}
       aria-label={hideSearch ? "Work grid" : layout === "chronicle" ? "Chronicle search" : "Search"}
     >
-      {showDesktopHeader ? (
-        <div className="ii1-search__header">
-          <div className="ii1-search__bar ii1-search__bar--world">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-              <circle cx="11" cy="11" r="6.25" stroke="currentColor" strokeWidth="1.65" />
-              <path d="m16 16 3.5 3.5" stroke="currentColor" strokeWidth="1.65" strokeLinecap="square" />
-            </svg>
-            <input
-              type="search"
-              className="ii1-search__input"
-              placeholder="Search people, posts, and Lines"
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                if (!e.target.value.trim()) {
-                  setFocusHandle(null);
-                  setScope("all");
-                }
-              }}
-              aria-label="Search people, posts, and Lines"
-              autoCapitalize="off"
-              autoCorrect="off"
-              spellCheck={false}
-            />
-            {query.trim().length > 0 ? (
-              <button
-                type="button"
-                className="ii1-search__clear"
-                aria-label="Clear search"
-                onClick={() => {
-                  setQuery("");
-                  setFocusHandle(null);
-                  setScope("all");
-                }}
-              >
-                ×
-              </button>
-            ) : (
-              <span className="ii1-search__clear-slot" aria-hidden />
-            )}
-          </div>
-
-          {hasQuery ? (
-            <div className="ii1-search__tabs" role="tablist" aria-label="Search results">
-              {(
-                [
-                  { id: "all", label: "All" },
-                  { id: "profiles", label: "Profiles" },
-                  { id: "posts", label: "Posts" },
-                  { id: "lines", label: "Lines" },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={scope === tab.id}
-                  className={`ii1-search__tab${scope === tab.id ? " ii1-search__tab--active" : ""}`}
-                  onClick={() => setScope(tab.id)}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-          ) : null}
-
-          {resultCountLabel ? (
-            <p className="ii1-search__result-meta" aria-live="polite">
-              {resultCountLabel}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
-
       {showFloatingDock ? (
         <Ii1ClientErrorBoundary label="Search dock" fallback={null}>
           <Ii1SearchFloatingDock
