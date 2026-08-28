@@ -4,9 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import {
-  LINE_INBOX_HREF,
+  CHAINS_INBOX_HREF,
   THREAD_LINE_COPY,
-  VAULT_LINE_COPY,
+  VAULT_CHAIN_COPY,
   parsePinupLineChip,
   threadLineHref,
 } from "@/lib/projects/line";
@@ -37,7 +37,7 @@ export function VaultLinePanel({ projectId, autofocus }: Props) {
     const res = await fetch(`/api/projects/${projectId}/chat`, { cache: "no-store" });
     const json = (await res.json().catch(() => ({}))) as { messages?: LineMsg[]; error?: string };
     if (!res.ok) {
-      setError(json.error || "Could not load Vault Line.");
+      setError(json.error || "Could not load vault chain.");
       return;
     }
     setMessages(Array.isArray(json.messages) ? json.messages : []);
@@ -82,14 +82,14 @@ export function VaultLinePanel({ projectId, autofocus }: Props) {
   }
 
   return (
-    <section className="esi-vault-line" aria-label="Vault Line">
+    <section className="esi-vault-line" aria-label="Vault chain">
       <div className="esi-vault-desk__card-head">
         <div>
-          <p className="esi-vault-desk__kicker">Vault Line</p>
-          <p className="esi-vault-desk__lede">{VAULT_LINE_COPY}</p>
+          <p className="esi-vault-desk__kicker">Vault chain</p>
+          <p className="esi-vault-desk__lede">{VAULT_CHAIN_COPY}</p>
         </div>
-        <Link href={LINE_INBOX_HREF} className="esi-vault-desk__chip">
-          II.I · Direct Line
+        <Link href={CHAINS_INBOX_HREF} className="esi-vault-desk__chip">
+          Your chains
         </Link>
       </div>
       <p className="esi-vault-desk__hint">{THREAD_LINE_COPY}</p>
@@ -141,8 +141,8 @@ export function VaultLinePanel({ projectId, autofocus }: Props) {
           maxLength={4000}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder="Message this vault…"
-          aria-label="Vault Line message"
+          placeholder="Add a line to the vault chain…"
+          aria-label="Vault chain message"
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();

@@ -41,6 +41,13 @@ function readOpenChain(): boolean {
   return params.get("chain") === "1" || params.get("chain") === "true";
 }
 
+function readPeerHandle(): string | null {
+  if (typeof window === "undefined") return null;
+  const params = new URLSearchParams(window.location.search);
+  const peer = (params.get("peer") ?? "").trim().replace(/^@+/, "");
+  return peer || null;
+}
+
 function writeSurfaceToUrl(surface: Ii1LineSurfaceId, lineId?: string | null) {
   if (typeof window === "undefined") return;
   const url = new URL(window.location.href);
@@ -60,6 +67,7 @@ export function Ii1LineSurface({ profileHandle }: Props) {
   const [surface, setSurface] = useState<Ii1LineSurfaceId>("lines");
   const [focusLineId, setFocusLineId] = useState<string | null>(null);
   const [openChain, setOpenChain] = useState(false);
+  const [peerHandle, setPeerHandle] = useState<string | null>(null);
   const [dropOpen, setDropOpen] = useState(false);
   const [seedBody, setSeedBody] = useState("");
 
@@ -67,6 +75,7 @@ export function Ii1LineSurface({ profileHandle }: Props) {
     setSurface(readSurfaceFromUrl());
     setFocusLineId(readFocusLineId());
     setOpenChain(readOpenChain());
+    setPeerHandle(readPeerHandle());
     if (typeof window === "undefined") return;
     const { seed } = readShipLineSeedFromSearch(window.location.search);
     if (seed) setSeedBody(seed);
@@ -75,6 +84,7 @@ export function Ii1LineSurface({ profileHandle }: Props) {
       setSurface(readSurfaceFromUrl());
       setFocusLineId(readFocusLineId());
       setOpenChain(readOpenChain());
+      setPeerHandle(readPeerHandle());
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -137,6 +147,7 @@ export function Ii1LineSurface({ profileHandle }: Props) {
             <Ii1ProfileMessages
               layout="sheet"
               profileHandle={profileHandle}
+              peerHandle={peerHandle ?? undefined}
               isOwner
               viewerSignedIn
               embedded
