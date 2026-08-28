@@ -23,9 +23,17 @@ describe("Explore search page", () => {
 describe("Line floating dock drag", () => {
   it("arms drag gestures on the dock chrome with a movement threshold", () => {
     const src = readFileSync(join(process.cwd(), "components/feed/Ii1LineFloatingDock.tsx"), "utf8");
-    expect(src).toContain("onDockPointerDown");
-    expect(src).toContain("onDragHandleDown");
-    expect(src).toContain("dragThresholdPx");
-    expect(src).toContain("suppressClickRef");
+    expect(src).toContain("useDockChromeGesture");
+    expect(src).toContain("useDockDoubleTapAction");
+    expect(src).toContain("double tap to compose");
+  });
+});
+
+describe("Search floating dock expand", () => {
+  it("requires double tap to expand on mobile draggable dock", () => {
+    const src = readFileSync(join(process.cwd(), "components/feed/Ii1SearchFloatingDock.tsx"), "utf8");
+    expect(src).toContain("useDockDoubleTapAction");
+    expect(src).toContain("double tap to expand");
+    expect(src).toContain("postDragSuppressUntilMs");
   });
 });
