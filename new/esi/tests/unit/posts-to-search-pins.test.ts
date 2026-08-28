@@ -42,14 +42,14 @@ describe("postsToSearchMediaPins", () => {
     expect(searchPinPostId(pins[2]!)).toBe("post-1");
   });
 
-  it("caps media per post at 20", () => {
-    const process = Array.from({ length: 25 }, (_, i) => ({
+  it("caps media per post at 40", () => {
+    const process = Array.from({ length: 45 }, (_, i) => ({
       id: `s${i}`,
       face: { id: `f${i}`, url: `/img-${i}.png`, mediaKind: "image" as const },
       options: [],
     }));
     const pins = postsToSearchMediaPins([makePost({ process, main: { id: "m0", url: "", mediaKind: "image" } })]);
-    expect(pins.length).toBe(20);
+    expect(pins.length).toBe(40);
   });
 
   it("falls back to cover pins when posts have no media", () => {
