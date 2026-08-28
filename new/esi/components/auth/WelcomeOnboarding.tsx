@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { FREE_SIGNUP } from "@/lib/copy/free-signup";
@@ -26,9 +26,35 @@ type Props = {
   defaultNext?: string;
 };
 
+async function patchProfile(body: Record<string, unknown>) {
+  const res = await fetch("/api/profile", {
+    method: "PATCH",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await readJsonResponse(res);
+  if (!res.ok) throw new Error(apiErrorMessage(data, "Could not save profile"));
+  return data;
+}
+
+async function uploadAvatarLater(file: File) {
+  try {
+    const { uploadIi1ProcessMedia } = await import("@/lib/media/ii1-s3-upload-client");
+    const { sanitizeAvatarUrl } = await import("@/lib/profile/avatar-url");
+    const uploaded = await uploadIi1ProcessMedia(file);
+    if (uploaded.mode !== "ref") return;
+    const avatarUrl = sanitizeAvatarUrl(uploaded.mediaRef) || uploaded.mediaRef;
+    if (!avatarUrl) return;
+    await patchProfile({ avatarUrl });
+  } catch {
+    /* photo can be added later in Settings */
+  }
+}
+
 /**
  * II.I profile finish: username, first name, last name, birthday.
- * Country is captured from IP on the server when you save.
+ * Country is captured from IP on the server when you save (no extra copy).
  */
 export function WelcomeOnboarding({
   initialHandle,
@@ -46,6 +72,8 @@ export function WelcomeOnboarding({
   const [usernameStatus, setUsernameStatus] = useState<UsernameStatus>("idle");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const avatarFileRef = useRef<File | null>(null);
+  const submittingRef = useRef(false);
 
   const cleanUsername = username.replace(/^@/, "").trim().toLowerCase();
   const publicHost = FREE_SIGNUP.welcome.publicHost;
@@ -84,14 +112,27 @@ export function WelcomeOnboarding({
     };
   }, [cleanUsername]);
 
+  function onFormKeyDown(e: React.KeyboardEvent<HTMLFormElement>) {
+    if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+    const el = e.target;
+    if (!(el instanceof HTMLElement)) return;
+    if (el.tagName === "TEXTAREA") return;
+    if (el instanceof HTMLButtonElement && el.type === "submit") return;
+    if (el instanceof HTMLInputElement && el.type === "file") return;
+    if (el.closest(".esi-welcome-page__photo-pick")) return;
+    e.preventDefault();
+    e.currentTarget.requestSubmit();
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (usernameStatus !== "available") {
-      setError(
-        usernameStatus === "taken"
-          ? "That username is already taken."
-          : "Choose an available username to continue.",
-      );
+    if (submittingRef.current) return;
+    if (usernameStatus === "taken") {
+      setError("That username is already taken.");
+      return;
+    }
+    if (usernameStatus === "invalid" || cleanUsername.length < 3) {
+      setError("Choose an available username to continue.");
       return;
     }
     if (!firstName.trim() || !lastName.trim()) {
@@ -103,60 +144,37 @@ export function WelcomeOnboarding({
       return;
     }
 
+    submittingRef.current = true;
     setSaving(true);
     setError(null);
+    const displayName = `${firstName.trim()} ${lastName.trim()}`.trim();
+    const photo = avatarFileRef.current;
+    const destination = sanitizeNext(searchParams.get("next")) ?? defaultNext;
+
     try {
-      const displayName = `${firstName.trim()} ${lastName.trim()}`.trim();
-      let avatarUrl: string | null = null;
-      if (avatarPreview) {
-        if (/^data:/i.test(avatarPreview)) {
-          const resBlob = await fetch(avatarPreview);
-          const blob = await resBlob.blob();
-          const file = new File([blob], `avatar-${Date.now()}.jpg`, {
-            type: blob.type || "image/jpeg",
-          });
-          const { uploadIi1ProcessMedia } = await import("@/lib/media/ii1-s3-upload-client");
-          const { sanitizeAvatarUrl } = await import("@/lib/profile/avatar-url");
-          const uploaded = await uploadIi1ProcessMedia(file);
-          if (uploaded.mode === "ref") {
-            avatarUrl = sanitizeAvatarUrl(uploaded.mediaRef) || uploaded.mediaRef;
-          }
-        } else {
-          avatarUrl = avatarPreview;
-        }
-      }
-      const res = await fetch("/api/profile", {
-        method: "PATCH",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          handle: cleanUsername,
-          firstName: firstName.trim(),
-          lastName: lastName.trim(),
-          birthday,
-          displayName,
-          ...(avatarUrl ? { avatarUrl } : {}),
-          captureCountry: true,
-          onboardingComplete: true,
-        }),
+      await patchProfile({
+        handle: cleanUsername,
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        birthday,
+        displayName,
+        tagline: "",
+        bio: "",
+        captureCountry: true,
+        onboardingComplete: true,
       });
-      const data = await readJsonResponse(res);
-      if (!res.ok) throw new Error(apiErrorMessage(data, "Could not save profile"));
-      try {
-        await fetch("/api/auth/remember-ii1-handle", {
-          method: "POST",
-          credentials: "include",
-        });
-      } catch {
+      router.replace(destination);
+      void fetch("/api/auth/remember-ii1-handle", {
+        method: "POST",
+        credentials: "include",
+      }).catch(() => {
         /* remember cookie is best-effort */
-      }
-      const destination = sanitizeNext(searchParams.get("next")) ?? defaultNext;
-      router.push(destination);
-      router.refresh();
+      });
+      if (photo) void uploadAvatarLater(photo);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Save failed");
-    } finally {
+      submittingRef.current = false;
       setSaving(false);
+      setError(err instanceof Error ? err.message : "Save failed");
     }
   }
 
@@ -172,7 +190,11 @@ export function WelcomeOnboarding({
             : null;
 
   return (
-    <form className="esi-welcome-page__form" onSubmit={(e) => void submit(e)}>
+    <form
+      className="esi-welcome-page__form"
+      onSubmit={(e) => void submit(e)}
+      onKeyDown={onFormKeyDown}
+    >
       <p className="esi-welcome-page__url">
         Your public URL:{" "}
         <strong>
@@ -275,6 +297,7 @@ export function WelcomeOnboarding({
               onChange={(e) => {
                 const file = e.target.files?.[0];
                 if (!file) return;
+                avatarFileRef.current = file;
                 const reader = new FileReader();
                 reader.onload = () => {
                   if (typeof reader.result === "string") setAvatarPreview(reader.result);
@@ -287,17 +310,13 @@ export function WelcomeOnboarding({
         </div>
       </div>
 
-      <p className="esi-welcome-page__hint">
-        We detect your country from this connection for insights. You can change profile details
-        later in Settings.
-      </p>
-
       {error ? <p className="esi-checkout-split__error">{error}</p> : null}
 
       <button
         type="submit"
         className="esi-checkout-split__submit"
-        disabled={saving || usernameStatus !== "available"}
+        aria-busy={saving}
+        disabled={saving}
       >
         {saving ? "Saving…" : FREE_SIGNUP.welcome.submit}
       </button>

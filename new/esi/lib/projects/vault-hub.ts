@@ -7,8 +7,8 @@ import type { ProjectRole } from "@/lib/db/project-access-types";
 import { ESI_DESK_DOWNLOAD_HREF } from "@/lib/nav/site-nav";
 
 export const VAULT_HUB_TABS = [
-  "sheets",
   "chronicle",
+  "sheets",
   "office_hours",
   "checks",
   "crit",
@@ -19,7 +19,16 @@ export const VAULT_HUB_TABS = [
 
 export type VaultHubTab = (typeof VAULT_HUB_TABS)[number];
 
-/** Default hub tab: Sheets (Desk source of truth). Chronicle is explicit travel. */
+/** Default when URL does not pick a tab: Chronicle if history exists, else Sheets. */
+export function resolveVaultHubDefaultTab(input: {
+  sheetsCount: number;
+  hasHistory: boolean;
+}): VaultHubTab {
+  if (input.hasHistory || input.sheetsCount > 0) return "chronicle";
+  return "sheets";
+}
+
+/** Fallback when tab resolution fails. */
 export const VAULT_HUB_DEFAULT_TAB: VaultHubTab = "sheets";
 
 /** Map leftover GitHub / older hub keys onto CAD tabs. */
@@ -44,7 +53,7 @@ export function normalizeVaultHubTab(raw: string | null | undefined): VaultHubTa
 export function vaultHubTabLabel(tab: VaultHubTab): string {
   switch (tab) {
     case "chronicle":
-      return "Seals";
+      return "Chronicle";
     case "sheets":
       return "Sheets";
     case "office_hours":

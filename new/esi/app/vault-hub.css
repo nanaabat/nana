@@ -640,7 +640,14 @@
 .esi-vault-pinups__fold {
   display: flex;
   flex-wrap: wrap;
+  align-items: stretch;
   gap: 0.4rem;
+}
+
+.esi-vault-pinups__fold .esi-vault-pinups__pick {
+  flex: 1;
+  width: auto;
+  min-width: 0;
 }
 
 .esi-vault-line {
