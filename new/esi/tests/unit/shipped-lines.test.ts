@@ -11,6 +11,8 @@ import {
   II1_LINE_REPLY_VERB,
   II1_LINE_VERB,
   isLineActive,
+  isIi1LineUserVisibility,
+  isIi1LineVisibility,
   lineRemainingMs,
   parseIi1LineSurface,
 } from "@/lib/ii1/shipped-lines";
@@ -117,5 +119,12 @@ describe("shipped Lines expiry helpers", () => {
     expect(formatLineFeedTime("2026-08-27T14:50:00.000Z", now)).toBe("10m");
     expect(formatLineFeedTime("2026-08-27T14:59:30.000Z", now)).toBe("now");
     expect(formatLineFeedTime("2026-08-26T15:00:00.000Z", now)).toBe("1d");
+  });
+
+  it("keeps vault visibility server-only", () => {
+    expect(isIi1LineVisibility("vault")).toBe(true);
+    expect(isIi1LineUserVisibility("vault")).toBe(false);
+    expect(isIi1LineUserVisibility("public")).toBe(true);
+    expect(isIi1LineUserVisibility("followers")).toBe(true);
   });
 });
