@@ -57,15 +57,8 @@ export function Ii1SearchFloatingDock({
   const postDragSuppressUntilRef = useRef<number | null>(null);
   const prevDraggingRef = useRef(false);
 
-  const {
-    edge,
-    dragging,
-    isDraggable,
-    dragThresholdPx,
-    onDragHandleDown,
-    onDragPointerDown,
-    positionStyle,
-  } = useDraggableDock(DOCK_POS_KEY, { disableAtMinWidth: 821 });
+  const { dragging, isDraggable, dragThresholdPx, onDragHandleDown, onDragPointerDown, positionStyle } =
+    useDraggableDock(DOCK_POS_KEY, { disableAtMinWidth: 821 });
 
   const { showHint, dismissHint } = useDockFirstUseHint(EXPAND_HINT_KEY, isDraggable && !expanded);
 
