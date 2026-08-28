@@ -25,6 +25,7 @@ export type Ii1ShippedLine = {
   visibility: Ii1LineVisibility;
   replyToLineId: string | null;
   rootLineId: string | null;
+  quoteToLineId: string | null;
   createdAt: string;
   updatedAt: string;
   active: boolean;
@@ -32,6 +33,14 @@ export type Ii1ShippedLine = {
   authorDisplayName?: string;
   authorAvatarUrl?: string;
   replyCount?: number;
+  loves?: number;
+  omg?: number;
+  reposts?: number;
+  views?: number;
+  lovedByMe?: boolean;
+  omgByMe?: boolean;
+  repostedByMe?: boolean;
+  quotedLine?: Ii1ShippedLine | null;
 };
 
 type DbRow = {
@@ -44,12 +53,14 @@ type DbRow = {
   visibility: string;
   reply_to_line_id?: string | null;
   root_line_id?: string | null;
+  quote_to_line_id?: string | null;
+  view_count?: number | null;
   created_at: string;
   updated_at: string;
 };
 
 const LINE_SELECT =
-  "id, user_id, body, expiry_mode, expires_at, archived_at, visibility, reply_to_line_id, root_line_id, created_at, updated_at";
+  "id, user_id, body, expiry_mode, expires_at, archived_at, visibility, reply_to_line_id, root_line_id, quote_to_line_id, view_count, created_at, updated_at";
 
 function mapRow(row: DbRow, now = new Date()): Ii1ShippedLine {
   const expiryMode = isIi1LineExpiryMode(row.expiry_mode) ? row.expiry_mode : "until_archived";
@@ -64,6 +75,8 @@ function mapRow(row: DbRow, now = new Date()): Ii1ShippedLine {
     visibility,
     replyToLineId: row.reply_to_line_id ? String(row.reply_to_line_id) : null,
     rootLineId: row.root_line_id ? String(row.root_line_id) : null,
+    quoteToLineId: row.quote_to_line_id ? String(row.quote_to_line_id) : null,
+    views: row.view_count != null ? Number(row.view_count) : 0,
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
     active: false,
@@ -86,6 +99,48 @@ async function attachAuthors(lines: Ii1ShippedLine[]): Promise<void> {
     line.authorHandle = profile?.handle ?? undefined;
     line.authorDisplayName = profile?.display_name ?? undefined;
     line.authorAvatarUrl = profile?.avatar_url ?? undefined;
+  }
+}
+
+export async function attachLineEngagementAndQuotes(
+  lines: Ii1ShippedLine[],
+  viewerUserId: string | null,
+): Promise<void> {
+  if (lines.length === 0) return;
+  const { getLineEngagementForViewer } = await import("@/lib/db/ii1-line-engagement");
+  const engagement = await getLineEngagementForViewer(
+    lines.map((l) => l.id),
+    viewerUserId,
+  );
+  const quoteIds = [
+    ...new Set(lines.map((l) => l.quoteToLineId).filter((id): id is string => Boolean(id))),
+  ];
+  const quotedById = new Map<string, Ii1ShippedLine>();
+  if (quoteIds.length > 0) {
+    await Promise.all(
+      quoteIds.map(async (id) => {
+        const q = await getShippedLineById(id);
+        if (q) {
+          await attachAuthors([q]);
+          quotedById.set(id, q);
+        }
+      }),
+    );
+  }
+  for (const line of lines) {
+    const e = engagement.get(line.id);
+    if (e) {
+      line.loves = e.loves;
+      line.omg = e.omg;
+      line.reposts = e.reposts;
+      line.views = e.views;
+      line.lovedByMe = e.lovedByMe;
+      line.omgByMe = e.omgByMe;
+      line.repostedByMe = e.repostedByMe;
+    }
+    if (line.quoteToLineId) {
+      line.quotedLine = quotedById.get(line.quoteToLineId) ?? null;
+    }
   }
 }
 
@@ -124,6 +179,7 @@ export async function createShippedLine(opts: {
   expiryMode?: Ii1LineExpiryMode;
   visibility?: Ii1LineVisibility;
   replyToLineId?: string | null;
+  quoteToLineId?: string | null;
 }): Promise<Ii1ShippedLine> {
   const body = assertLineBody(opts.body);
   const createdAt = new Date();
@@ -148,6 +204,10 @@ export async function createShippedLine(opts: {
     expiryMode = root.expiryMode;
     expiresAt = root.expiresAt;
     visibility = root.visibility;
+  } else if (opts.quoteToLineId) {
+    const quoted = await getShippedLineById(opts.quoteToLineId);
+    if (!quoted) throw new Error("Line not found");
+    if (!isLineActive(quoted, createdAt)) throw new Error("That Line is no longer active");
   }
 
   const { data, error } = await admin
@@ -160,6 +220,7 @@ export async function createShippedLine(opts: {
       visibility,
       reply_to_line_id: replyToLineId,
       root_line_id: rootLineId,
+      quote_to_line_id: opts.quoteToLineId ?? null,
       created_at: createdAt.toISOString(),
       updated_at: createdAt.toISOString(),
     })
@@ -168,7 +229,7 @@ export async function createShippedLine(opts: {
 
   if (error) {
     if (missing(error.message)) throw new Error("Lines tables not migrated yet");
-    if (/reply_to_line_id|root_line_id|column/i.test(error.message)) {
+    if (/reply_to_line_id|root_line_id|quote_to_line_id|column/i.test(error.message)) {
       throw new Error("Line replies not migrated yet");
     }
     throw new Error(error.message);
@@ -419,6 +480,8 @@ export async function listVisibleLineFeed(
       line.replyCount = await countActiveLineReplies(line.id);
     }),
   );
+
+  await attachLineEngagementAndQuotes(out, viewerUserId);
 
   return out;
 }

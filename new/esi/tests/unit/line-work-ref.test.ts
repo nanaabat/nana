@@ -23,6 +23,7 @@ describe("line work refs (Time Machine thin hook)", () => {
 
   it("parses vault and moment post paths", () => {
     expect(parseLineWorkRef("look\n/u/ada/vaults/v9")?.kind).toBe("vault");
+    expect(parseLineWorkRef("Nails\n/u/turkson/my-vault")?.kind).toBe("vault");
     expect(parseLineWorkRef("https://tryesi.com/m/post-1")?.kind).toBe("moment_post");
   });
 
