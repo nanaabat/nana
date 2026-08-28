@@ -83,13 +83,14 @@ export function exploreItemsToPins(
     })
     .map((item) => {
       const raw = (item.mediaUrl as string).trim();
+      const handle = item.author?.handle?.trim() || "unknown";
       return {
         id: item.id,
         title: (item.projectTitle || item.caption || "Process").slice(0, 96),
         caption: item.caption || undefined,
-        handle: item.author.handle,
-        displayName: item.author.displayName ?? undefined,
-        avatarUrl: sanitizeAvatarUrl(item.author.avatarUrl) ?? undefined,
+        handle,
+        displayName: item.author?.displayName ?? undefined,
+        avatarUrl: sanitizeAvatarUrl(item.author?.avatarUrl) ?? undefined,
         src: resolveMomentMediaRef(raw) ?? raw,
         aspect: aspectFromItem(item),
         mediaKind: item.mediaKind === "video" ? "video" : "image",
