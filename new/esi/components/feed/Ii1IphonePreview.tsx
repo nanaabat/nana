@@ -63,7 +63,7 @@ export function Ii1IphonePreview({
     body = (
       <PhonePanel
         title="Line"
-        body="Inbox and threads open as a phone sheet in the live Line tab."
+        body="Chains and threads open as a phone sheet in the live Line tab."
         href="/explore/line"
         cta="Open Line"
       />
@@ -119,8 +119,8 @@ export function Ii1IphonePreview({
       <div className="ii1-phone-stage__copy">
         <h1>II.I</h1>
         <p>
-          iPhone shell for Explore: top bar, bottom tabs (Home · Search · Create · Activity ·
-          Profile), and the live Home feed inside the frame.
+          iPhone shell for Explore: top bar, bottom tabs (Ladder · Search · Create · Activity ·
+          Profile), and the live Ladder feed inside the frame.
         </p>
         <div className="ii1-phone-stage__links">
           <Link href="/explore/install">Install on phone</Link>

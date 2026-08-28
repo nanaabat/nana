@@ -5,7 +5,7 @@ import { useCallback, useRef, type PointerEvent as ReactPointerEvent, type React
 import {
   II1_LINE_CHAINS_LABEL,
   II1_LINE_COMPOSE_LABEL,
-  II1_LINE_HOME_LABEL,
+  II1_LINE_LADDER_LABEL,
   II1_LINE_YOURS_LABEL,
 } from "@/lib/ii1/shipped-lines";
 import type { Ii1LineSurfaceId } from "@/lib/ii1/shipped-lines";
@@ -52,7 +52,7 @@ function DockIconBtn({
   );
 }
 
-/** Floating dock: Home (ladder), Yours, Drop center, Chains. Draggable on phone. */
+/** Floating dock: Ladder, Yours, Drop center, Chains. Draggable on phone. */
 export function Ii1LineFloatingDock({ surface, onSurface, onDrop }: Props) {
   const {
     dragging,
@@ -150,7 +150,7 @@ export function Ii1LineFloatingDock({ surface, onSurface, onDrop }: Props) {
       ) : null}
       <DockIconBtn
         active={surface === "lines"}
-        label={II1_LINE_HOME_LABEL}
+label={II1_LINE_LADDER_LABEL}
         onClick={guardClick(() => onSurface("lines"))}
       >
         <Ii1LineLadderIcon />
