@@ -80,7 +80,7 @@ export function formatLineAboutBody(input: {
   return `${clipped}\n${path}`;
 }
 
-/** Deep link into Line → public surface with Ship composer prefilled. */
+/** Deep link into Line → Yours surface with Drop composer prefilled. */
 export function buildShipLineAboutHref(input: {
   projectId: string;
   projectTitle: string;
@@ -98,8 +98,8 @@ export function buildShipLineAboutHref(input: {
     workPath,
   });
   const params = new URLSearchParams({
-    surface: "lines",
-    ship: "1",
+    surface: "yours",
+    drop: "1",
     seed,
   });
   return `/explore/line?${params.toString()}`;
@@ -111,7 +111,11 @@ export function readShipLineSeedFromSearch(search: string | URLSearchParams): {
 } {
   const params =
     typeof search === "string" ? new URLSearchParams(search.replace(/^\?/, "")) : search;
-  const openShip = params.get("ship") === "1" || params.get("ship") === "true";
+  const openShip =
+    params.get("ship") === "1" ||
+    params.get("ship") === "true" ||
+    params.get("drop") === "1" ||
+    params.get("drop") === "true";
   const seedRaw = params.get("seed") ?? "";
   let seed = seedRaw;
   try {
