@@ -1,15 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   CHECKS_TAB_COPY,
+  VAULT_PROCESS_STEPS,
   checkNameLabel,
   isOpenPinupStatus,
   summarizePinupChecks,
+  vaultProcessStepLabel,
   type ProcessCheckRow,
 } from "@/lib/projects/vault-process";
 import { threadLineHref } from "@/lib/projects/line";
+import { filterByVaultSearch } from "@/lib/projects/vault-search";
 
 type SessionRow = {
   id: string;
@@ -26,12 +29,19 @@ type SessionWithChecks = SessionRow & {
 
 type Props = {
   projectId: string;
+  searchQuery?: string;
   onOpenCrit: () => void;
   onOpenOfficeHours: () => void;
   onOpenPinup: () => void;
 };
 
-export function VaultChecksPanel({ projectId, onOpenCrit, onOpenOfficeHours, onOpenPinup }: Props) {
+export function VaultChecksPanel({
+  projectId,
+  searchQuery = "",
+  onOpenCrit,
+  onOpenOfficeHours,
+  onOpenPinup,
+}: Props) {
   const [openRows, setOpenRows] = useState<SessionWithChecks[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -90,12 +100,17 @@ export function VaultChecksPanel({ projectId, onOpenCrit, onOpenOfficeHours, onO
     void load();
   }, [load]);
 
+  const filteredRows = useMemo(
+    () => filterByVaultSearch(openRows, searchQuery),
+    [openRows, searchQuery],
+  );
+
   return (
     <section className="esi-vault-desk__card" aria-label="Checks">
       <div className="esi-vault-desk__card-head">
         <div>
           <p className="esi-vault-desk__kicker">Checks</p>
-          <p className="esi-vault-desk__lede">{CHECKS_TAB_COPY}</p>
+          <p className="esi-vault-desk__hint">{CHECKS_TAB_COPY}</p>
         </div>
         <div className="esi-vault-desk__head-actions">
           <button type="button" className="esi-vault-desk__chip" onClick={onOpenOfficeHours}>
@@ -110,21 +125,26 @@ export function VaultChecksPanel({ projectId, onOpenCrit, onOpenOfficeHours, onO
         </div>
       </div>
 
+      <ol className="esi-vault-process" aria-label="Vault process">
+        {VAULT_PROCESS_STEPS.map((step) => (
+          <li key={step} className="esi-vault-process__step">
+            {vaultProcessStepLabel(step)}
+          </li>
+        ))}
+      </ol>
+
       {error ? <p className="esi-vault-hub__warn">{error}</p> : null}
       {loading ? <p className="esi-vault-desk__lede">Loading Checks…</p> : null}
 
-      {!loading && openRows.length === 0 ? (
-        <div className="esi-vault-look">
-          <p className="esi-vault-desk__lede">No open Office Hours.</p>
-          <button type="button" className="esi-vault-desk__chip" onClick={onOpenOfficeHours}>
-            Open Office Hours
-          </button>
-        </div>
-      ) : null}
-
-      {openRows.length > 0 ? (
+      <div className="esi-vault-look">
+        <p className="esi-vault-desk__kicker">Workflow</p>
+        {!loading && filteredRows.length === 0 ? (
+          <p className="esi-vault-desk__lede">
+            {searchQuery.trim() ? "No Office Hours match your search." : "No open Office Hours."}
+          </p>
+        ) : null}
         <ul className="esi-vault-pinups">
-          {openRows.map((p) => (
+          {filteredRows.map((p) => (
             <li key={p.id} className="esi-vault-pinups__row">
               <Link href={threadLineHref(projectId, p.id)} className="esi-vault-pinups__pick">
                 {p.title} · {p.summary.line}
@@ -144,7 +164,7 @@ export function VaultChecksPanel({ projectId, onOpenCrit, onOpenOfficeHours, onO
             </li>
           ))}
         </ul>
-      ) : null}
+      </div>
     </section>
   );
 }
