@@ -25,6 +25,11 @@ export const II1_LINE_HOME_LABEL = "Home";
 export const II1_LINE_LADDER_LABEL = "Ladder";
 export const II1_LINE_YOURS_LABEL = "Yours";
 export const II1_LINE_CHAINS_LABEL = "Chains";
+export const II1_LINE_CHAINS_SEARCH_PLACEHOLDER = "Search chains";
+export const II1_LINE_CHAINS_EMPTY =
+  "No chains yet. Start a private thread by sending a Line to someone.";
+export const II1_LINE_CHAINS_COMPOSE_PLACEHOLDER = "Send a Line…";
+export const II1_LINE_CHAINS_NEW_LABEL = "New chain";
 /** @deprecated subtitles removed from Line surface header */
 export const II1_LINE_FEED_TAGLINE = "Line Lane Â· process in motion";
 export const II1_LINE_FEED_EMPTY =
