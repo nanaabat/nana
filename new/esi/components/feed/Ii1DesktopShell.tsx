@@ -8,7 +8,7 @@ import { Ii1AnimatedMark } from "@/components/brand/Ii1AnimatedMark";
 import { createSupabaseBrowserClient } from "@/lib/db/client";
 import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
 import { authEntryPathFromCookie } from "@/lib/auth/auth-entry-client";
-import { onHardNavClick } from "@/lib/nav/hard-navigate";
+import { onHardNavClick, shouldHardNavIi1PhoneTab } from "@/lib/nav/hard-navigate";
 import { II1_BRAND } from "@/lib/morpho/post-formats";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
@@ -362,7 +362,11 @@ export function Ii1DesktopShell({
       if (nextIdx < 0 || nextIdx >= PHONE_TABS.length) return;
       const next = PHONE_TABS[nextIdx];
       if (!next || next.href === pathname) return;
-      window.location.assign(next.href);
+      if (shouldHardNavIi1PhoneTab(pathname)) {
+        window.location.assign(next.href);
+        return;
+      }
+      router.push(next.href);
     }
 
     document.addEventListener("touchstart", onTouchStart, { passive: true });
