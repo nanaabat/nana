@@ -15,14 +15,7 @@ import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import { dmThreadPreviewLabel, parseDmPostShare } from "@/lib/social/dm-post-link";
 import { apiErrorMessage } from "@/lib/api/client-error";
 import { listAllowedDmReactionEmojis } from "@/lib/ii1/dm-reactions";
-import {
-  II1_LINE_CHAINS_COMPOSE_PLACEHOLDER,
-  II1_LINE_CHAINS_EMPTY,
-  II1_LINE_CHAINS_LABEL,
-  II1_LINE_CHAINS_NEW_LABEL,
-  II1_LINE_CHAINS_SEARCH_PLACEHOLDER,
-  II1_LINE_COMPOSE_LABEL,
-} from "@/lib/ii1/shipped-lines";
+import { II1_LINE_CHAINS_COMPOSE_PLACEHOLDER, II1_LINE_CHAINS_EMPTY, II1_LINE_CHAINS_LABEL, II1_LINE_CHAINS_NEW_LABEL, II1_LINE_CHAINS_SEARCH_PLACEHOLDER, II1_LINE_COMPOSE_LABEL } from "@/lib/ii1/shipped-lines";
 
 type Thread = {
   id: string;
@@ -271,6 +264,7 @@ export function Ii1ProfileMessages({
   const [browserNotifyOn, setBrowserNotifyOn] = useState(false);
   const [composeOpen, setComposeOpen] = useState(false);
   const [attachOpen, setAttachOpen] = useState(false);
+  const [attachTab, setAttachTab] = useState<"photos" | "posts" | "vaults" | "people">("photos");
   const [composeQuery, setComposeQuery] = useState("");
   const [composePeers, setComposePeers] = useState<ComposePeer[]>([]);
   const [composeBusy, setComposeBusy] = useState<string | null>(null);
@@ -734,26 +728,38 @@ export function Ii1ProfileMessages({
         ) : null}
       </div>
     </header>
+  ) : embedded ? (
+    <header className="ii1-msgs__chains-toolbar">
+      <div className="ii1-msgs__chains-toolbar-actions">
+        {isBrowserNotificationSupported() ? (
+          <button type="button" className="ii1-msgs__refresh" onClick={() => void toggleBrowserNotify()}>
+            {browserNotifyOn ? "Alerts on" : "Enable alerts"}
+          </button>
+        ) : null}
+        {isOwner ? (
+          <button type="button" className="ii1-msgs__refresh ii1-msgs__refresh--primary" onClick={() => setComposeOpen(true)}>
+            {II1_LINE_CHAINS_NEW_LABEL}
+          </button>
+        ) : null}
+        {!isOwner && peerHandle ? (
+          <button type="button" className="ii1-msgs__refresh" onClick={() => void startWithPeer()}>Refresh</button>
+        ) : (
+          <button type="button" className="ii1-msgs__refresh" onClick={() => void loadThreads()}>Refresh</button>
+        )}
+      </div>
+    </header>
   ) : (
     <header className="ii1-msgs__inbox-head">
       <h3>{isOwner ? II1_LINE_CHAINS_LABEL : "Conversation"}</h3>
       <div className="ii1-msgs__inbox-head-actions">
-        {(embedded || !sheet) && isBrowserNotificationSupported() ? (
-          <button
-            type="button"
-            className="ii1-msgs__refresh"
-            onClick={() => void toggleBrowserNotify()}
-          >
+        {isBrowserNotificationSupported() ? (
+          <button type="button" className="ii1-msgs__refresh" onClick={() => void toggleBrowserNotify()}>
             {browserNotifyOn ? "Alerts on" : "Enable alerts"}
           </button>
         ) : null}
-        {embedded && isOwner ? (
-          <button
-            type="button"
-            className="ii1-msgs__refresh"
-            onClick={() => setComposeOpen(true)}
-          >
-            Send a Line
+        {isOwner ? (
+          <button type="button" className="ii1-msgs__refresh" onClick={() => setComposeOpen(true)}>
+            {II1_LINE_CHAINS_NEW_LABEL}
           </button>
         ) : null}
         {!isOwner && peerHandle ? (
@@ -916,48 +922,93 @@ export function Ii1ProfileMessages({
                   <button
                     type="button"
                     className="ii1-msgs__compose-tool"
+                    aria-label="Camera or photo"
+                    title="Photo"
+                    disabled={!activeId || sending}
+                    onClick={() => {
+                      setAttachTab("photos");
+                      setAttachOpen(true);
+                    }}
+                  >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
+                      <circle cx="12" cy="12" r="3.2" stroke="currentColor" strokeWidth="1.6" />
+                      <path
+                        d="M4.5 8.5h3.2l1.3-2h6l1.3 2H19.5v10H4.5v-10Z"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    className="ii1-msgs__compose-tool"
                     aria-label="Share photo, post, vault, or person"
                     title="Share"
                     disabled={!activeId || sending}
-                    onClick={() => setAttachOpen(true)}
+                    onClick={() => {
+                      setAttachTab("posts");
+                      setAttachOpen(true);
+                    }}
                   >
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
                       <rect
-                        x="3"
+                        x="4"
                         y="5"
-                        width="18"
+                        width="16"
                         height="14"
                         rx="2"
                         stroke="currentColor"
                         strokeWidth="1.6"
                       />
-                      <circle cx="8.5" cy="10" r="1.3" fill="currentColor" />
+                      <path d="M4 15l4.2-3.5 3.2 2.4L17 10l3 3" stroke="currentColor" strokeWidth="1.6" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    className="ii1-msgs__compose-tool"
+                    aria-label="Mention someone"
+                    title="@ someone"
+                    disabled={!activeId || sending}
+                    onClick={() => {
+                      setAttachTab("people");
+                      setAttachOpen(true);
+                    }}
+                  >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
                       <path
-                        d="M4 16.5 8.5 12l3 2.5L15.5 10 20 15.5"
+                        d="M12 5.5a6.5 6.5 0 1 0 4.6 11.1"
                         stroke="currentColor"
                         strokeWidth="1.6"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
                       />
+                      <path
+                        d="M16.5 12a4.5 4.5 0 1 1-1.4-3.2"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                      />
+                      <path d="M16.5 8.5V14a2.5 2.5 0 0 0 4 2" stroke="currentColor" strokeWidth="1.6" />
                     </svg>
                   </button>
                 </div>
+                <div className="ii1-msgs__compose-row">
                 <input
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder={II1_LINE_CHAINS_COMPOSE_PLACEHOLDER}
                   maxLength={4000}
-                  aria-label="Send a Line"
+                  aria-label={II1_LINE_COMPOSE_LABEL}
                 />
                 <button type="submit" disabled={sending || !draft.trim()}>
                   {sending ? "…" : "Send"}
                 </button>
+                </div>
                 </div>
               </form>
               <Ii1LineAttachSheet
                 open={attachOpen}
                 onClose={() => setAttachOpen(false)}
                 viewerHandle={profileHandle}
+                initialTab={attachTab}
                 onPick={({ body, autoSend }) => {
                   if (autoSend) {
                     void send(body);

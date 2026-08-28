@@ -106,7 +106,7 @@ export function VaultChecksPanel({
   );
 
   return (
-    <section className="esi-vault-desk__card" aria-label="Checks">
+    <section className="esi-vault-desk__section esi-vault-hub__panel" aria-label="Checks">
       <div className="esi-vault-desk__card-head">
         <div>
           <p className="esi-vault-desk__kicker">Checks</p>
