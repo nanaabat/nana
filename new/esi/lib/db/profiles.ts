@@ -1,5 +1,9 @@
 import type { User } from "@supabase/supabase-js";
-import { DEFAULT_PRIVATE_PROFILE, DEFAULT_PUBLIC_PROFILE } from "@/lib/client/profile-store";
+import {
+  blankSeededProfileCopy,
+  DEFAULT_PRIVATE_PROFILE,
+  DEFAULT_PUBLIC_PROFILE,
+} from "@/lib/client/profile-store";
 import { RESERVED_PROFILE_HANDLES } from "@/lib/copy/free-signup";
 import { navUserPayloadFromUser } from "@/lib/auth/nav-user";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
@@ -183,8 +187,8 @@ function mapRow(raw: Record<string, unknown>): ProfileRow {
     birthday: birthdayRaw && /^\d{4}-\d{2}-\d{2}$/.test(birthdayRaw) ? birthdayRaw : null,
     country_code: countryRaw && /^[A-Z]{2}$/.test(countryRaw) ? countryRaw : null,
     signup_provider,
-    bio: String(raw.bio ?? ""),
-    tagline: String(raw.tagline ?? ""),
+    bio: blankSeededProfileCopy(String(raw.bio ?? "")),
+    tagline: blankSeededProfileCopy(String(raw.tagline ?? "")),
     avatar_url: (() => {
       const rawAvatar = raw.avatar_url != null ? String(raw.avatar_url) : null;
       if (!rawAvatar) return null;
