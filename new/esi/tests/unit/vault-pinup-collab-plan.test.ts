@@ -56,8 +56,7 @@ describe("slice 2 roles", () => {
     expect(productRoleLabel("reviewer")).toBe("Reviewer");
     expect(inviteRoleHint()).toMatch(/Contributor/);
     expect(inviteRoleHint()).toMatch(/Owner Folds/);
-    expect(GOS_VAULT_COPY.inviteHint).toMatch(/Contributors/);
-    expect(GOS_VAULT_COPY.inviteHint).toMatch(/Owner Folds/);
+    expect(GOS_VAULT_COPY.inviteHint).toBe("");
   });
 
   it("blocks reviewer/viewer Seal and contributor silent main", () => {

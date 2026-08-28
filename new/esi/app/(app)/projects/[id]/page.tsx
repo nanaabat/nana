@@ -181,8 +181,7 @@ export default function ProjectPage() {
         >
           <p className="text-sm font-medium text-[var(--esi-text)]">Vault created</p>
           <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-            Next: open this vault in Desktop and Bind your working folder. Save in CAD as usual;
-            Seal when you want a Chronicle moment. Download Desktop if you do not have it yet.
+            Open Desktop, bind your folder, then Seal when a sheet is ready.
           </p>
         </div>
       )}
@@ -194,8 +193,7 @@ export default function ProjectPage() {
         >
           <p className="text-sm font-medium text-[var(--esi-text)]">Fork ready</p>
           <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-            History and tip CAD are in this vault. Download the tip to open in Rhino, or continue in
-            Desktop Chronicle. Scrub process on the Time Machine below.
+            Tip CAD is in this vault. Download to open in Rhino, or continue in Desktop.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {forkTipStateId ? (

@@ -61,7 +61,7 @@ export function VaultChroniclePanel({
         if (grew) {
           const tip = nextFrames[nextFrames.length - 1];
           const label = tip?.label || tip?.filename || "new Seal";
-          setNewSealNotice(`New Seal on Chronicle · ${label}. Download exact CAD when ready.`);
+          setNewSealNotice(`New Seal · ${label}`);
           setIndex(Math.max(0, nextFrames.length - 1));
           atTipRef.current = true;
         } else if (!opts?.preserveIndex || atTipRef.current) {
