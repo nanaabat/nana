@@ -78,6 +78,17 @@ export function parseLineWorkRef(body: string): LineWorkRef | null {
   return null;
 }
 
+/** Vault/Chronicle work-ref id from a shipped Line body (for vault-visibility Lines). */
+export function vaultProjectIdFromLineBody(body: string): string | null {
+  const ref = parseLineWorkRef(body);
+  if (!ref) return null;
+  if (ref.kind === "chronicle" || ref.kind === "vault") {
+    const id = String(ref.id || "").trim();
+    return id || null;
+  }
+  return null;
+}
+
 export function workRefLabel(kind: LineWorkRefKind): string {
   if (kind === "moment_post") return "Process";
   if (kind === "vault") return "Vault";

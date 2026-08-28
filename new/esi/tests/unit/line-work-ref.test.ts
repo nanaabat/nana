@@ -4,6 +4,7 @@ import {
   formatLineAboutBody,
   parseLineWorkRef,
   readShipLineSeedFromSearch,
+  vaultProjectIdFromLineBody,
   workRefLabel,
 } from "@/lib/ii1/line-work-ref";
 import { II1_LINE_MAX_CHARS } from "@/lib/ii1/shipped-lines";
@@ -57,5 +58,12 @@ describe("line work refs (Time Machine thin hook)", () => {
       seed: "hello\n/p",
     });
     expect(workRefLabel("chronicle")).toBe("Chronicle");
+  });
+
+  it("reads vault project id from a Seal Line work path", () => {
+    expect(
+      vaultProjectIdFromLineBody("Maya sealed massing.3dm\n/projects/abc-123?tab=people&line=vault"),
+    ).toBe("abc-123");
+    expect(vaultProjectIdFromLineBody("no path here")).toBeNull();
   });
 });

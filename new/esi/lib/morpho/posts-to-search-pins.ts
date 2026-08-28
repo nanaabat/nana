@@ -41,6 +41,9 @@ function pushStep(
   out.push({ url, mediaKind, key: _key });
 }
 
+/** Search grid may show more media steps per post than the process editor cap. */
+export const SEARCH_MAX_MEDIA_PER_POST = 40;
+
 /** Collect up to `max` renderable images/videos from a post (main, slides, process matrix). */
 export function collectPostMediaSteps(post: Ii1Post, max = II1_PROCESS_MAX_STEPS) {
   const out: Array<{ url: string; mediaKind: Ii1MediaKind; key: string }> = [];
@@ -64,12 +67,16 @@ export function collectPostMediaSteps(post: Ii1Post, max = II1_PROCESS_MAX_STEPS
   return out.slice(0, max);
 }
 
-/** Flatten posts into search grid pins (up to 20 media per post). */
-export function postsToSearchMediaPins(posts: Ii1Post[], fallbackPins: Ii1Pin[] = []): Ii1Pin[] {
+/** Flatten posts into search grid pins (one tile per media step). */
+export function postsToSearchMediaPins(
+  posts: Ii1Post[],
+  fallbackPins: Ii1Pin[] = [],
+  maxMediaPerPost = SEARCH_MAX_MEDIA_PER_POST,
+): Ii1Pin[] {
   const pins: Ii1Pin[] = [];
 
   for (const post of posts) {
-    const media = collectPostMediaSteps(post);
+    const media = collectPostMediaSteps(post, maxMediaPerPost);
     if (media.length === 0) continue;
 
     const handle = post.author?.handle ?? "unknown";

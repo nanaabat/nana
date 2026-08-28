@@ -14,7 +14,9 @@ import {
 const DOCK_POS_KEY = "ii1-search-dock-pos";
 const EXPAND_HINT_KEY = "ii1-search-dock-expand-hint";
 
-type SearchScope = "all" | "profiles" | "posts";
+const SEARCH_PLACEHOLDER = "Search people, posts, and Lines";
+
+export type SearchScope = "all" | "profiles" | "posts" | "lines";
 
 type Props = {
   query: string;
@@ -166,7 +168,7 @@ export function Ii1SearchFloatingDock({
       style={positionStyle}
       data-dock-edge={edge}
       role="search"
-      aria-label="Search people and posts"
+      aria-label={SEARCH_PLACEHOLDER}
     >
       {isDraggable ? (
         <button
@@ -190,7 +192,7 @@ export function Ii1SearchFloatingDock({
           onPointerCancel={onCollapsedPointerUp}
         >
           <SearchIcon />
-          <span className="ii1-search-dock__hint">Search people and posts</span>
+          <span className="ii1-search-dock__hint">{SEARCH_PLACEHOLDER}</span>
           {showHint ? (
             <span className="ii1-search-dock__action-hint" aria-hidden>
               Double tap
@@ -205,10 +207,10 @@ export function Ii1SearchFloatingDock({
               ref={inputRef}
               type="search"
               className="ii1-search-dock__input"
-              placeholder="Search people and posts"
+              placeholder={SEARCH_PLACEHOLDER}
               value={query}
               onChange={(e) => onQueryChange(e.target.value)}
-              aria-label="Search people and posts"
+              aria-label={SEARCH_PLACEHOLDER}
               autoCapitalize="off"
               autoCorrect="off"
               spellCheck={false}
@@ -241,6 +243,7 @@ export function Ii1SearchFloatingDock({
                   { id: "all", label: "All" },
                   { id: "profiles", label: "Profiles" },
                   { id: "posts", label: "Posts" },
+                  { id: "lines", label: "Lines" },
                 ] as const
               ).map((tab) => (
                 <button

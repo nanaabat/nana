@@ -25,7 +25,7 @@ import { VaultChecksPanel } from "@/components/projects/VaultChecksPanel";
 import { VaultPinupProgressPanel } from "@/components/projects/VaultPinupProgressPanel";
 import { CritPanel } from "@/components/projects/CritPanel";
 import { FORK_COPY } from "@/lib/projects/vault-vocab";
-import { publicVaultDetailsHref } from "@/lib/projects/public-vault-href";
+import { publicVaultDetailsHref, vaultSidebarDisplayPath } from "@/lib/projects/public-vault-href";
 import { normalizeLineQuery } from "@/lib/projects/line";
 import { ESI_DESK_DOWNLOAD_HREF } from "@/lib/nav/site-nav";
 import type { ProjectRole } from "@/lib/db/project-access-types";
@@ -179,12 +179,16 @@ export function VaultHub({
 
   const vis = String(project.visibility || "private");
   const visLabel = vis.charAt(0).toUpperCase() + vis.slice(1);
-  const webHost = origin ? origin.replace(/^https?:\/\//, "") : "tryesi.com";
-  const webPath = publicVaultDetailsHref({
+  const vaultHref = publicVaultDetailsHref({
     handle: project.owner_slug,
     vaultId: project.id,
     slug: project.slug,
     visibility: project.visibility,
+  });
+  const vaultPath = vaultSidebarDisplayPath({
+    handle: project.owner_slug,
+    slug: project.slug,
+    title: project.title,
   });
 
   const searchTabs: VaultHubTab[] = ["office_hours", "checks", "crit", "pinups"];
@@ -461,9 +465,8 @@ export function VaultHub({
               </div>
             </dl>
 
-            <a className="esi-vault-desk__web-card" href={webPath}>
-              <span className="esi-vault-desk__web-host">{webHost}</span>
-              <span className="esi-vault-desk__web-path">{webPath}</span>
+            <a className="esi-vault-desk__web-card" href={vaultHref}>
+              <span className="esi-vault-desk__web-path">{vaultPath}</span>
             </a>
 
             <div className="esi-vault-desk__icon-toolbar" aria-label="Vault actions">
