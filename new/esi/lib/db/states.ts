@@ -24,6 +24,11 @@ import {
 import { listUnifiedChronicleTimeline } from "@/lib/db/ooo-chronicle-bridge";
 import { enrichFramesWithCadDownload } from "@/lib/db/chronicle-cad-download";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
+import {
+  isChronicleInlinePreviewMime,
+  pickStatePreviewFile,
+  stateInlinePreviewUrl,
+} from "@/lib/utils/state-display";
 
 export type StudioVaultChronicle = {
   project: Pick<
@@ -226,6 +231,29 @@ export function ensureCadDownloadFilename(
     return `${base}.3dm`;
   }
   return base;
+}
+
+/** Load bytes for inline Chronicle preview (preview artifact, else image primary). */
+export async function loadStateInlinePreviewBytes(state: StateWithFile): Promise<{
+  bytes: Uint8Array;
+  mimeType: string;
+} | null> {
+  const file = pickStatePreviewFile(state);
+  if (!file) return null;
+  const mime = String(file.mime_type || "").trim();
+  if (!isChronicleInlinePreviewMime(mime)) return null;
+
+  const storagePath = String(file.resolved_storage_path || file.storage_path || "").trim();
+  if (!storagePath || isCasPlaceholderStoragePath(storagePath)) return null;
+
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+
+  const { data, error } = await admin.storage.from(STORAGE_BUCKET).download(storagePath);
+  if (error || !data) return null;
+  const bytes = new Uint8Array(await data.arrayBuffer());
+  if (bytes.length === 0) return null;
+  return { bytes, mimeType: mime || "application/octet-stream" };
 }
 
 export function isCasPlaceholderStoragePath(path: string): boolean {
