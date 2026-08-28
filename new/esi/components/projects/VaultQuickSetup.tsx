@@ -54,7 +54,7 @@ function CodeBlock({
   );
 }
 
-/** Advanced empty-vault setup: GOS first, Echo History optional. */
+/** Advanced empty-vault setup (opt-in via ?setup=1). */
 export function VaultQuickSetup({
   vaultTitle,
   vaultId,
@@ -138,40 +138,14 @@ export function VaultQuickSetup({
       className="scroll-mt-24 rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-5"
       aria-labelledby="vault-connect-heading"
     >
-      <p className="text-xs font-medium uppercase tracking-wide text-[var(--esi-text-muted)]">
-        {GOS_VAULT_COPY.eyebrow}
-      </p>
       <h2 id="vault-connect-heading" className="text-lg font-semibold text-[var(--esi-text)]">
         {GOS_VAULT_COPY.emptyTitle}
       </h2>
       <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-        Open <strong className="text-[var(--esi-text)]">{vaultTitle}</strong> in Desktop and Bind
-        the folder where you already work. Saved files become sheets. Only a human Seal creates a
-        GOS moment on Chronicle.
+        {GOS_VAULT_COPY.emptyBody(vaultTitle)}
       </p>
 
-      <ul className="mt-4 space-y-1 text-xs text-[var(--esi-text-muted)]" aria-label="Make glossary">
-        <li>{GOS_VAULT_COPY.glossarySave}</li>
-        <li>{GOS_VAULT_COPY.glossarySeal}</li>
-        <li>{GOS_VAULT_COPY.glossaryBranch}</li>
-      </ul>
-
-      <ol className="mt-5 list-decimal space-y-2 pl-5 text-sm text-[var(--esi-text-muted)]">
-        <li>
-          Open this vault in Desktop (install from Download if needed), then choose{" "}
-          <strong className="text-[var(--esi-text)]">Bind folder</strong>.
-        </li>
-        <li>Save normally in CAD. Sheets show up in the vault map.</li>
-        <li>
-          When ready, Seal from Desktop or the{" "}
-          <Link href={GOS_VAULT_COPY.cliHref} className="font-medium text-[var(--esi-accent)] hover:underline">
-            GOS CLI
-          </Link>
-          .
-        </li>
-      </ol>
-
-      <div className="mt-5 flex flex-wrap gap-2">
+      <div className="mt-4 flex flex-wrap gap-2">
         <Link
           href={GOS_VAULT_COPY.desktopHref}
           className="inline-flex items-center justify-center rounded-lg border border-[var(--esi-border)] bg-[var(--esi-accent)] px-4 py-2 text-sm font-medium text-[var(--esi-on-accent)] hover:bg-[var(--esi-accent-hover)]"
@@ -179,30 +153,15 @@ export function VaultQuickSetup({
           {GOS_VAULT_COPY.openDesktopCta}
         </Link>
         <Link
-          href={GOS_VAULT_COPY.desktopHref}
-          className="inline-flex items-center justify-center rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface)] px-4 py-2 text-sm font-medium text-[var(--esi-text)] hover:bg-[var(--esi-bg)]"
-        >
-          {GOS_VAULT_COPY.desktopCta}
-        </Link>
-        <Link
           href={GOS_VAULT_COPY.cliHref}
           className="inline-flex items-center justify-center rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface)] px-4 py-2 text-sm font-medium text-[var(--esi-text)] hover:bg-[var(--esi-bg)]"
         >
           {GOS_VAULT_COPY.cliCta}
         </Link>
-        <Link
-          href="#add-to-chronicle"
-          className="inline-flex items-center justify-center rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface)] px-4 py-2 text-sm font-medium text-[var(--esi-text-muted)] hover:text-[var(--esi-text)]"
-        >
-          Web seed
-        </Link>
       </div>
-      <p className="mt-3 text-xs text-[var(--esi-text-muted)]">{GOS_VAULT_COPY.inviteHint}</p>
 
       <div className="mt-6">
-        <p className="text-xs font-medium uppercase tracking-wide text-[var(--esi-text-muted)]">
-          Vault id
-        </p>
+        <p className="text-xs font-medium uppercase tracking-wide text-[var(--esi-text-muted)]">Vault id</p>
         <div className="mt-2 inline-flex rounded-lg border border-[var(--esi-border)] bg-[var(--esi-bg)] p-0.5">
           <button
             type="button"
@@ -258,19 +217,6 @@ export function VaultQuickSetup({
           {GOS_VAULT_COPY.advancedEcho}
         </summary>
         <p className="mt-2 text-xs">{OOO_CONNECT_COPY.bind}</p>
-        <ol className="mt-3 list-decimal space-y-2 pl-5 text-xs">
-          <li>
-            <Link href="/get-ooo" className="font-medium text-[var(--esi-accent)] hover:underline">
-              Install Echo and authorize this PC
-            </Link>
-          </li>
-          <li>
-            In Rhino: open your saved{" "}
-            <code className="rounded bg-[var(--esi-bg)] px-1">.3dm</code> → run{" "}
-            <code className="rounded bg-[var(--esi-bg)] px-1">OooConnect</code> and pick this vault.
-          </li>
-          <li>OOO History rows sync to the Chronicle.</li>
-        </ol>
         <div className="mt-4">
           <h3 className="text-sm font-semibold text-[var(--esi-text)]">New folder (Echo CLI)</h3>
           <CodeBlock
