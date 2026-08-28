@@ -1,16 +1,17 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
-import { previewUrlForViewportPayload } from "@/lib/db/ooo-viewport-capture";
-import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
+import { createSignedUrlForStoragePath } from "@/lib/db/states";
 import {
-  applyTipPreviewFallback,
-  cascadeChronicleFramePreviews,
-} from "@/lib/chronicle/chronicle-frame-previews";
+  listStoredViewportClientEventIds,
+  previewUrlForViewportPayload,
+  viewportPreviewApiUrl,
+} from "@/lib/db/ooo-viewport-capture";
+import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import type { OooHistoryIngestRow } from "@/lib/ooo/chronicle-identity";
 import { OOO_CONNECT_COPY } from "@/lib/ooo/chronicle-identity";
 import { resolveEchoSourceTool } from "@/lib/ooo/cad-host";
 import { scopeTagsFromPayload } from "@/lib/ooo/scope-payload";
 import { designFileKind } from "@/lib/utils/file-kind";
-import { getStateTitle, pickStatePreviewFile, stateInlinePreviewUrl, isChronicleInlinePreviewMime } from "@/lib/utils/state-display";
+import { getInlinePreviewFile, getStateTitle } from "@/lib/utils/state-display";
 import type { StateWithFile } from "@/types/state";
 
 const STATE_SELECT = `id, project_id, created_at, state_type, commit_message, state_files(id, storage_path, original_filename, mime_type, artifact_role)`;
@@ -200,63 +201,20 @@ async function previewForStateId(stateId: string): Promise<{
   if (!data) return { previewUrl: null, previewKind: "none" };
 
   const state = normalizeState(data as Record<string, unknown>);
-  const previewFile = pickStatePreviewFile(state);
-  const filename = state.original_filename ?? previewFile?.original_filename ?? undefined;
+  const preview = getInlinePreviewFile(state);
+  const filename = state.original_filename ?? preview?.original_filename ?? undefined;
   const { ext, label: fileKind } = designFileKind(filename);
 
-  if (!previewFile?.storage_path) {
+  if (!preview?.storage_path) {
     return { previewUrl: null, previewKind: "none", filename, ext, fileKind };
   }
 
-  const mime = String(previewFile.mime_type || "");
+  const previewUrl = await createSignedUrlForStoragePath(preview.storage_path);
   let previewKind: PublicChronicleFrame["previewKind"] = "none";
-  if (mime.startsWith("video/")) previewKind = "video";
-  else if (isChronicleInlinePreviewMime(mime)) previewKind = "image";
+  if (preview.mime_type.startsWith("video/")) previewKind = "video";
+  else if (preview.mime_type.startsWith("image/") || previewUrl) previewKind = "image";
 
-  if (previewKind === "none") {
-    return { previewUrl: null, previewKind, filename, ext, fileKind };
-  }
-
-  return {
-    previewUrl: stateInlinePreviewUrl(stateId),
-    previewKind,
-    filename,
-    ext,
-    fileKind,
-  };
-}
-
-async function latestProjectTipPreview(projectId: string): Promise<{
-  previewUrl: string;
-  previewKind: "image" | "video";
-} | null> {
-  const admin = createSupabaseServiceRoleClient();
-  if (!admin) return null;
-
-  const { data } = await admin
-    .from("states")
-    .select(STATE_SELECT)
-    .eq("project_id", projectId)
-    .eq("state_type", "commit")
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  if (!data) return null;
-  const state = normalizeState(data as Record<string, unknown>);
-  const preview = await previewForStateId(state.id);
-  if (!preview.previewUrl || preview.previewKind === "none") return null;
-  return {
-    previewUrl: preview.previewUrl,
-    previewKind: preview.previewKind === "video" ? "video" : "image",
-  };
-}
-
-function finalizeChronicleFrames(
-  frames: PublicChronicleFrame[],
-  tipPreview: { previewUrl: string; previewKind: "image" | "video" } | null,
-): PublicChronicleFrame[] {
-  return cascadeChronicleFramePreviews(applyTipPreviewFallback(frames, tipPreview));
+  return { previewUrl, previewKind, filename, ext, fileKind };
 }
 
 const DEFAULT_BRANCH = "main";
@@ -335,27 +293,23 @@ export async function listOooChronicleTimeline(
   if (!events?.length) {
     const { listMomentsChronicleFrames } = await import("@/lib/db/ooo-chronicle-bridge");
     const moments = await listMomentsChronicleFrames(projectId);
-    if (moments.length > 0) {
-      const tipPreview = await latestProjectTipPreview(projectId);
-      return finalizeChronicleFrames(moments.slice(-limit), tipPreview);
-    }
+    if (moments.length > 0) return moments.slice(-limit);
     return listStateCommitFallback(projectId, limit);
   }
 
-  const tipPreview = await latestProjectTipPreview(projectId);
-
-  const frames: PublicChronicleFrame[] = [];
-  const total = events.length;
-
+  let forkParentProjectId: string | null = null;
   const { data: projectRow } = await admin
     .from("projects")
     .select("fork_parent_id")
     .eq("id", projectId)
     .maybeSingle();
-  const forkParentProjectId =
-    (projectRow as { fork_parent_id?: string | null } | null)?.fork_parent_id != null
-      ? String((projectRow as { fork_parent_id?: string | null }).fork_parent_id).trim() || null
-      : null;
+  const parentId = (projectRow as { fork_parent_id?: string | null } | null)?.fork_parent_id;
+  forkParentProjectId = parentId != null ? String(parentId).trim() || null : null;
+
+  const storedViewportIds = await listStoredViewportClientEventIds(projectId, forkParentProjectId);
+
+  const frames: PublicChronicleFrame[] = [];
+  const total = events.length;
 
   for (let i = 0; i < events.length; i++) {
     const row = events[i] as Record<string, unknown>;
@@ -372,14 +326,12 @@ export async function listOooChronicleTimeline(
     let ext: string | undefined;
     let fileKind: string | undefined;
 
-    const viewportUrl = await previewUrlForViewportPayload(
-      payload,
-      projectId,
-      clientEventId,
-      forkParentProjectId,
-    );
+    const viewportUrl = await previewUrlForViewportPayload(payload, projectId, clientEventId);
     if (viewportUrl) {
       previewUrl = viewportUrl;
+      previewKind = "image";
+    } else if (clientEventId && storedViewportIds.has(clientEventId)) {
+      previewUrl = viewportPreviewApiUrl(projectId, clientEventId);
       previewKind = "image";
     } else if (stateId) {
       const preview = await previewForStateId(stateId);
@@ -420,7 +372,7 @@ export async function listOooChronicleTimeline(
     });
   }
 
-  return finalizeChronicleFrames(frames, tipPreview);
+  return frames;
 }
 
 async function listStateCommitFallback(projectId: string, limit: number): Promise<PublicChronicleFrame[]> {
@@ -441,7 +393,7 @@ async function listStateCommitFallback(projectId: string, limit: number): Promis
 
   for (let i = 0; i < data.length; i++) {
     const state = normalizeState(data[i] as Record<string, unknown>);
-    const preview = pickStatePreviewFile(state);
+    const preview = getInlinePreviewFile(state);
     const filename =
       preview?.original_filename ??
       state.files?.find((f) => f.artifact_role === "primary")?.original_filename ??
@@ -452,12 +404,9 @@ async function listStateCommitFallback(projectId: string, limit: number): Promis
     let previewKind: PublicChronicleFrame["previewKind"] = "none";
 
     if (preview?.storage_path) {
-      const mime = String(preview.mime_type || "");
-      if (mime.startsWith("video/")) previewKind = "video";
-      else if (isChronicleInlinePreviewMime(mime)) {
-        previewUrl = stateInlinePreviewUrl(state.id);
-        previewKind = "image";
-      }
+      previewUrl = await createSignedUrlForStoragePath(preview.storage_path);
+      if (preview.mime_type.startsWith("video/")) previewKind = "video";
+      else if (preview.mime_type.startsWith("image/") || previewUrl) previewKind = "image";
     }
 
     frames.push({
