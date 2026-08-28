@@ -129,14 +129,71 @@ export async function loadOooViewportPng(input: {
   return null;
 }
 
+export async function storageObjectExists(storagePath: string): Promise<boolean> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return false;
+  const path = String(storagePath || "").trim();
+  if (!path) return false;
+  const slash = path.lastIndexOf("/");
+  const folder = slash >= 0 ? path.slice(0, slash) : "";
+  const name = slash >= 0 ? path.slice(slash + 1) : path;
+  const { data, error } = await admin.storage.from(STORAGE_BUCKET).list(folder, {
+    limit: 1,
+    search: name,
+  });
+  if (error) return false;
+  return (data ?? []).some((o) => o.name === name);
+}
+
+/** Return viewport preview API URL only when a PNG exists in storage. */
+export async function resolveViewportPreviewUrl(input: {
+  projectId: string;
+  clientEventId: string;
+  payload: Record<string, unknown>;
+  forkParentProjectId?: string | null;
+}): Promise<string | null> {
+  const eventId = String(input.clientEventId || "").trim();
+  if (!eventId || !input.projectId) return null;
+
+  const payloadPath =
+    typeof input.payload.viewport_storage_path === "string"
+      ? input.payload.viewport_storage_path.trim()
+      : "";
+
+  const candidates = viewportStoragePathCandidates({
+    projectId: input.projectId,
+    clientEventId: eventId,
+    payloadStoragePath: payloadPath || null,
+    forkParentProjectId: input.forkParentProjectId ?? null,
+  });
+
+  for (const candidate of candidates) {
+    if (await storageObjectExists(candidate)) {
+      return viewportPreviewApiUrl(input.projectId, eventId);
+    }
+  }
+  return null;
+}
+
 export async function previewUrlForViewportPayload(
   payload: Record<string, unknown>,
   projectId: string,
   clientEventId?: string | null,
+  forkParentProjectId?: string | null,
 ): Promise<string | null> {
   const path = payload.viewport_storage_path;
   if (typeof path !== "string" || !path.trim()) return null;
   const eventId = clientEventId?.trim();
-  if (eventId && projectId) return viewportPreviewApiUrl(projectId, eventId);
-  return createSignedUrlForStoragePath(path.trim());
+  if (eventId && projectId) {
+    return resolveViewportPreviewUrl({
+      projectId,
+      clientEventId: eventId,
+      payload,
+      forkParentProjectId,
+    });
+  }
+  if (await storageObjectExists(path.trim())) {
+    return createSignedUrlForStoragePath(path.trim());
+  }
+  return null;
 }

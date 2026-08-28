@@ -89,7 +89,7 @@ export function CritPanel({
 
       <div className="esi-vault-desk__empty-actions">
         <button type="button" className="esi-vault-desk__btn esi-vault-desk__btn--primary" onClick={onOpenChronicle}>
-          Crit on sheet
+          Crit on Chronicle
         </button>
         <button type="button" className="esi-vault-desk__btn" onClick={onOpenOfficeHours}>
           Crit on Office Hours
@@ -107,7 +107,7 @@ export function CritPanel({
       <div className="esi-vault-look">
         <p className="esi-vault-desk__kicker">Open for Crit</p>
         {openSessions.length === 0 ? (
-          <p className="esi-vault-desk__lede">No open Office Hours. Crit a sheet, or start Office Hours.</p>
+          <p className="esi-vault-desk__lede">No open Office Hours. Crit Chronicle, or start Office Hours.</p>
         ) : (
           <ul className="esi-vault-pinups">
             {openSessions.map((p) => (

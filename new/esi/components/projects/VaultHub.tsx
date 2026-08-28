@@ -11,6 +11,7 @@ import {
   normalizeVaultHubTab,
   openHostLabel,
   productRoleLabel,
+  resolveVaultHubDefaultTab,
   sheetCountCopy,
   shortenVaultId,
   vaultHubTabLabel,
@@ -19,6 +20,7 @@ import {
   type OpenHost,
   type VaultHubTab,
 } from "@/lib/projects/vault-hub";
+import { GOS_VAULT_COPY } from "@/lib/copy/gos-vault";
 import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
 import { VaultReviewsPanel } from "@/components/projects/VaultReviewsPanel";
 import { VaultLinePanel } from "@/components/projects/VaultLinePanel";
@@ -82,7 +84,10 @@ export function VaultHub({
   const role = (project.membership_role || "owner") as ProjectRole | string;
   const hubTabs = useMemo(() => vaultHubTabsForRole(role), [role]);
   const [tab, setTab] = useState<VaultHubTab>(VAULT_HUB_DEFAULT_TAB);
+  const [tabFromUrl, setTabFromUrl] = useState(false);
   const [sheets, setSheets] = useState<SheetRow[]>([]);
+  const [hasHistory, setHasHistory] = useState(false);
+  const [sheetsLoaded, setSheetsLoaded] = useState(false);
   const [activeSheet, setActiveSheet] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [sheetFilter, setSheetFilter] = useState("");
@@ -101,11 +106,16 @@ export function VaultHub({
         fetch(`/api/projects/${project.id}/pull-requests`, { cache: "no-store" }),
         fetch(`/api/projects/${project.id}/collaborators`, { cache: "no-store" }),
       ]);
-      const sJson = (await sRes.json().catch(() => ({}))) as { sheets?: SheetRow[] };
+      const sJson = (await sRes.json().catch(() => ({}))) as {
+        sheets?: SheetRow[];
+        has_history?: boolean;
+      };
       if (sRes.ok && Array.isArray(sJson.sheets)) {
         setSheets(sJson.sheets);
+        setHasHistory(Boolean(sJson.has_history));
         setActiveSheet((cur) => cur || sJson.sheets?.[0]?.sheet_key || null);
       }
+      setSheetsLoaded(true);
       const pJson = (await pRes.json().catch(() => ({}))) as {
         pull_requests?: Array<{ status?: string }>;
       };
@@ -148,12 +158,32 @@ export function VaultHub({
       hash.startsWith("state-");
     setPinupFromUrl(pinup || null);
     setFocusVaultLine(line === "vault");
-    if (pinup || line === "thread") setTab("office_hours");
-    else if (line === "vault" && hubTabs.includes("people")) setTab("people");
-    else if (wantChronicle && hubTabs.includes("chronicle")) setTab("chronicle");
-    else if (hubTabs.includes(nextTab)) setTab(nextTab);
-    else setTab(VAULT_HUB_DEFAULT_TAB);
+    const explicitTab = q.get("tab");
+    if (pinup || line === "thread") {
+      setTab("office_hours");
+      setTabFromUrl(true);
+    } else if (line === "vault" && hubTabs.includes("people")) {
+      setTab("people");
+      setTabFromUrl(true);
+    } else if (wantChronicle && hubTabs.includes("chronicle")) {
+      setTab("chronicle");
+      setTabFromUrl(true);
+    } else if (explicitTab && hubTabs.includes(nextTab)) {
+      setTab(nextTab);
+      setTabFromUrl(true);
+    } else {
+      setTabFromUrl(false);
+    }
   }, [hubTabs]);
+
+  useEffect(() => {
+    if (tabFromUrl || !sheetsLoaded) return;
+    const next = resolveVaultHubDefaultTab({
+      sheetsCount: sheets.length,
+      hasHistory,
+    });
+    if (hubTabs.includes(next)) setTab(next);
+  }, [tabFromUrl, sheetsLoaded, sheets.length, hasHistory, hubTabs]);
 
   function go(next: VaultHubTab) {
     if (!hubTabs.includes(next)) {
@@ -234,7 +264,7 @@ export function VaultHub({
             <section className="esi-vault-desk__card esi-vault-desk__card--flush">
               <div className="esi-vault-desk__card-head">
                 <div>
-                  <p className="esi-vault-desk__kicker">Seals</p>
+                  <p className="esi-vault-desk__kicker">Chronicle</p>
                 </div>
                 <div className="esi-vault-desk__head-actions">
                   <Link
@@ -278,7 +308,32 @@ export function VaultHub({
                 </div>
 
                 {sheets.length === 0 ? (
-                  <div className="esi-vault-quest">{emptySetup}</div>
+                  <div className="esi-vault-quest">
+                    {hasHistory ? (
+                      <section className="rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-4">
+                        <h2 className="text-base font-semibold text-[var(--esi-text)]">
+                          {GOS_VAULT_COPY.readyTitle}
+                        </h2>
+                        <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
+                          {GOS_VAULT_COPY.readyBody(project.title)}
+                        </p>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            className="esi-vault-desk__btn esi-vault-desk__btn--primary"
+                            onClick={() => go("chronicle")}
+                          >
+                            Open Chronicle
+                          </button>
+                          <Link href={ESI_DESK_DOWNLOAD_HREF} className="esi-vault-desk__btn">
+                            {GOS_VAULT_COPY.openDesktopCta}
+                          </Link>
+                        </div>
+                      </section>
+                    ) : (
+                      emptySetup
+                    )}
+                  </div>
                 ) : (
                   <table className="esi-vault-sheets">
                     <caption className="sr-only">Sheets in this vault</caption>
@@ -325,7 +380,7 @@ export function VaultHub({
                     </p>
                     <div className="esi-vault-desk__empty-actions">
                       <button type="button" className="esi-vault-desk__btn esi-vault-desk__btn--primary" onClick={() => go("chronicle")}>
-                        View seals
+                        Open Chronicle for this sheet
                       </button>
                       {active.open_pinups > 0 ? (
                         <button type="button" className="esi-vault-desk__btn" onClick={() => go("office_hours")}>
@@ -466,7 +521,7 @@ export function VaultHub({
 
             <div className="esi-vault-desk__about-actions">
               <button type="button" className="esi-vault-desk__btn" onClick={() => go("chronicle")}>
-                Seals
+                Chronicle
               </button>
               <button
                 type="button"
