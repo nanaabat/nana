@@ -6,6 +6,7 @@ import {
   formatShippedLineMeta,
   II1_LINE_24H_MS,
   II1_LINE_COMPOSE_LABEL,
+  II1_LINE_HOME_LABEL,
   II1_LINE_MAX_CHARS,
   II1_LINE_REPLY_VERB,
   II1_LINE_VERB,
@@ -108,6 +109,7 @@ describe("shipped Lines expiry helpers", () => {
     expect(II1_LINE_VERB).toBe("Drop");
     expect(II1_LINE_COMPOSE_LABEL).toBe("Drop a Line");
     expect(II1_LINE_REPLY_VERB).toBe("Seal");
+    expect(II1_LINE_HOME_LABEL).toBe("Ladder");
   });
 
   it("formats relative feed timestamps", () => {

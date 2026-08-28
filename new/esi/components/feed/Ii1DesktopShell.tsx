@@ -120,7 +120,7 @@ const ICONS = {
 
 /** Desktop left rail: phone-first order plus create/activity */
 const DESKTOP_LINKS: { id: Ii1NavId; href: string; label: string; icon: ReactNode }[] = [
-  { id: "home", href: "/explore", label: "Home", icon: ICONS.home },
+  { id: "home", href: "/explore", label: "Ladder", icon: ICONS.home },
   { id: "profile", href: "/explore/profile", label: "Profile", icon: ICONS.profile },
   { id: "messages", href: "/explore/line", label: "Line", icon: ICONS.messages },
   { id: "search", href: "/explore/search", label: "Search", icon: ICONS.search },
@@ -129,9 +129,9 @@ const DESKTOP_LINKS: { id: Ii1NavId; href: string; label: string; icon: ReactNod
   { id: "activity", href: "/explore/activity", label: "Activity", icon: ICONS.activity },
 ];
 
-/** Phone bottom tabs: Home · Profile · Line · Search · Chronicle */
+/** Phone bottom tabs: Ladder · Profile · Line · Search · Chronicle */
 const PHONE_TABS: { id: Ii1NavId; href: string; label: string; icon: ReactNode }[] = [
-  { id: "home", href: "/explore", label: "Home", icon: ICONS.home },
+  { id: "home", href: "/explore", label: "Ladder", icon: ICONS.home },
   { id: "profile", href: "/explore/profile", label: "Profile", icon: ICONS.profile },
   { id: "messages", href: "/explore/line", label: "Line", icon: ICONS.messages },
   { id: "search", href: "/explore/search", label: "Search", icon: ICONS.search },
