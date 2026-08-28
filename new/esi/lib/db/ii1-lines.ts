@@ -23,12 +23,15 @@ export type Ii1ShippedLine = {
   expiresAt: string | null;
   archivedAt: string | null;
   visibility: Ii1LineVisibility;
+  replyToLineId: string | null;
+  rootLineId: string | null;
   createdAt: string;
   updatedAt: string;
   active: boolean;
   authorHandle?: string;
   authorDisplayName?: string;
   authorAvatarUrl?: string;
+  replyCount?: number;
 };
 
 type DbRow = {
@@ -39,9 +42,14 @@ type DbRow = {
   expires_at: string | null;
   archived_at: string | null;
   visibility: string;
+  reply_to_line_id?: string | null;
+  root_line_id?: string | null;
   created_at: string;
   updated_at: string;
 };
+
+const LINE_SELECT =
+  "id, user_id, body, expiry_mode, expires_at, archived_at, visibility, reply_to_line_id, root_line_id, created_at, updated_at";
 
 function mapRow(row: DbRow, now = new Date()): Ii1ShippedLine {
   const expiryMode = isIi1LineExpiryMode(row.expiry_mode) ? row.expiry_mode : "until_archived";
@@ -54,6 +62,8 @@ function mapRow(row: DbRow, now = new Date()): Ii1ShippedLine {
     expiresAt: row.expires_at ? String(row.expires_at) : null,
     archivedAt: row.archived_at ? String(row.archived_at) : null,
     visibility,
+    replyToLineId: row.reply_to_line_id ? String(row.reply_to_line_id) : null,
+    rootLineId: row.root_line_id ? String(row.root_line_id) : null,
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
     active: false,
@@ -62,40 +72,110 @@ function mapRow(row: DbRow, now = new Date()): Ii1ShippedLine {
   return mapped;
 }
 
+async function attachAuthors(lines: Ii1ShippedLine[]): Promise<void> {
+  const authorIds = [...new Set(lines.map((l) => l.userId))];
+  const profiles = await Promise.all(
+    authorIds.map(async (id) => {
+      const p = await getProfileByUserId(id);
+      return [id, p] as const;
+    }),
+  );
+  const profileById = new Map(profiles);
+  for (const line of lines) {
+    const profile = profileById.get(line.userId);
+    line.authorHandle = profile?.handle ?? undefined;
+    line.authorDisplayName = profile?.display_name ?? undefined;
+    line.authorAvatarUrl = profile?.avatar_url ?? undefined;
+  }
+}
+
+function lineVisibleToViewer(
+  line: Ii1ShippedLine,
+  viewerUserId: string | null | undefined,
+  following: Set<string>,
+): boolean {
+  const isOwn = Boolean(viewerUserId && line.userId === viewerUserId);
+  if (isOwn) return true;
+  if (!line.active) return false;
+  if (line.visibility === "public") return true;
+  if (line.visibility === "followers" && viewerUserId && following.has(line.userId)) return true;
+  return false;
+}
+
+export async function getShippedLineById(lineId: string): Promise<Ii1ShippedLine | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+  const { data, error } = await admin
+    .from("esi_ii1_lines")
+    .select(LINE_SELECT)
+    .eq("id", lineId)
+    .maybeSingle();
+  if (error) {
+    if (missing(error.message)) return null;
+    throw new Error(error.message);
+  }
+  if (!data) return null;
+  return mapRow(data as DbRow);
+}
+
 export async function createShippedLine(opts: {
   userId: string;
   body: string;
-  expiryMode: Ii1LineExpiryMode;
+  expiryMode?: Ii1LineExpiryMode;
   visibility?: Ii1LineVisibility;
+  replyToLineId?: string | null;
 }): Promise<Ii1ShippedLine> {
   const body = assertLineBody(opts.body);
   const createdAt = new Date();
-  const expiresAt = computeLineExpiresAt(opts.expiryMode, createdAt);
-  const visibility = opts.visibility ?? "public";
   const admin = createSupabaseServiceRoleClient();
   if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
+
+  let expiryMode = opts.expiryMode ?? "24h";
+  let expiresAt = computeLineExpiresAt(expiryMode, createdAt);
+  let visibility = opts.visibility ?? "public";
+  let replyToLineId: string | null = null;
+  let rootLineId: string | null = null;
+
+  if (opts.replyToLineId) {
+    const parent = await getShippedLineById(opts.replyToLineId);
+    if (!parent) throw new Error("Line not found");
+    if (!isLineActive(parent, createdAt)) throw new Error("That Line is no longer active");
+    const rootId = parent.rootLineId ?? parent.id;
+    const root = rootId === parent.id ? parent : await getShippedLineById(rootId);
+    if (!root || !isLineActive(root, createdAt)) throw new Error("That chain is no longer active");
+    replyToLineId = parent.id;
+    rootLineId = rootId;
+    expiryMode = root.expiryMode;
+    expiresAt = root.expiresAt;
+    visibility = root.visibility;
+  }
 
   const { data, error } = await admin
     .from("esi_ii1_lines")
     .insert({
       user_id: opts.userId,
       body,
-      expiry_mode: opts.expiryMode,
+      expiry_mode: expiryMode,
       expires_at: expiresAt,
       visibility,
+      reply_to_line_id: replyToLineId,
+      root_line_id: rootLineId,
       created_at: createdAt.toISOString(),
       updated_at: createdAt.toISOString(),
     })
-    .select(
-      "id, user_id, body, expiry_mode, expires_at, archived_at, visibility, created_at, updated_at",
-    )
+    .select(LINE_SELECT)
     .single();
 
   if (error) {
     if (missing(error.message)) throw new Error("Lines tables not migrated yet");
+    if (/reply_to_line_id|root_line_id|column/i.test(error.message)) {
+      throw new Error("Line replies not migrated yet");
+    }
     throw new Error(error.message);
   }
-  return mapRow(data as DbRow, createdAt);
+  const line = mapRow(data as DbRow, createdAt);
+  await attachAuthors([line]);
+  return line;
 }
 
 export async function archiveShippedLine(
@@ -111,9 +191,7 @@ export async function archiveShippedLine(
     .update({ archived_at: now, updated_at: now })
     .eq("id", lineId)
     .eq("user_id", userId)
-    .select(
-      "id, user_id, body, expiry_mode, expires_at, archived_at, visibility, created_at, updated_at",
-    )
+    .select(LINE_SELECT)
     .maybeSingle();
 
   if (error) {
@@ -137,9 +215,7 @@ export async function listShippedLinesForUser(opts: {
 
   const { data, error } = await admin
     .from("esi_ii1_lines")
-    .select(
-      "id, user_id, body, expiry_mode, expires_at, archived_at, visibility, created_at, updated_at",
-    )
+    .select(LINE_SELECT)
     .eq("user_id", opts.userId)
     .order("created_at", { ascending: false })
     .limit(limit);
@@ -177,6 +253,72 @@ export async function listShippedLinesForUser(opts: {
   }
 
   return rows;
+}
+
+export async function countActiveLineReplies(rootLineId: string): Promise<number> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return 0;
+  const { data, error } = await admin
+    .from("esi_ii1_lines")
+    .select(LINE_SELECT)
+    .eq("root_line_id", rootLineId)
+    .is("archived_at", null);
+  if (error) {
+    if (missing(error.message)) return 0;
+    throw new Error(error.message);
+  }
+  const now = new Date();
+  return (data ?? [])
+    .map((row) => mapRow(row as DbRow, now))
+    .filter((line) => line.active).length;
+}
+
+export async function listLineChain(opts: {
+  lineId: string;
+  viewerUserId: string;
+  limit?: number;
+}): Promise<{ root: Ii1ShippedLine; replies: Ii1ShippedLine[] } | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+
+  const target = await getShippedLineById(opts.lineId);
+  if (!target) return null;
+
+  const rootId = target.rootLineId ?? target.id;
+  const root = rootId === target.id ? target : await getShippedLineById(rootId);
+  if (!root) return null;
+
+  const { data: edges } = await admin
+    .from("esi_social_edges")
+    .select("to_user_id")
+    .eq("from_user_id", opts.viewerUserId)
+    .eq("edge_type", "following")
+    .limit(200);
+  const following = new Set((edges ?? []).map((e) => String(e.to_user_id)));
+
+  if (!lineVisibleToViewer(root, opts.viewerUserId, following)) return null;
+
+  const cap = Math.min(80, Math.max(1, opts.limit ?? 40));
+  const { data, error } = await admin
+    .from("esi_ii1_lines")
+    .select(LINE_SELECT)
+    .eq("root_line_id", rootId)
+    .is("archived_at", null)
+    .order("created_at", { ascending: true })
+    .limit(cap);
+
+  if (error) {
+    if (missing(error.message)) return { root, replies: [] };
+    throw new Error(error.message);
+  }
+
+  const now = new Date();
+  let replies = (data ?? []).map((r) => mapRow(r as DbRow, now)).filter((r) => r.active);
+  replies = replies.filter((r) => lineVisibleToViewer(r, opts.viewerUserId, following));
+
+  await attachAuthors([root, ...replies]);
+  root.replyCount = replies.length;
+  return { root, replies };
 }
 
 export async function listShippedLinesByHandle(opts: {
@@ -225,10 +367,9 @@ export async function listVisibleLineFeed(
 
   const { data, error } = await admin
     .from("esi_ii1_lines")
-    .select(
-      "id, user_id, body, expiry_mode, expires_at, archived_at, visibility, created_at, updated_at",
-    )
+    .select(LINE_SELECT)
     .is("archived_at", null)
+    .is("reply_to_line_id", null)
     .order("created_at", { ascending: false })
     .limit(Math.min(240, cap * 4));
 
@@ -272,6 +413,13 @@ export async function listVisibleLineFeed(
     out.push(line);
     if (out.length >= cap) break;
   }
+
+  await Promise.all(
+    out.map(async (line) => {
+      line.replyCount = await countActiveLineReplies(line.id);
+    }),
+  );
+
   return out;
 }
 
@@ -301,11 +449,10 @@ export async function listFriendsActiveLines(
 
   const { data, error } = await admin
     .from("esi_ii1_lines")
-    .select(
-      "id, user_id, body, expiry_mode, expires_at, archived_at, visibility, created_at, updated_at",
-    )
+    .select(LINE_SELECT)
     .in("user_id", peerIds)
     .is("archived_at", null)
+    .is("reply_to_line_id", null)
     .order("created_at", { ascending: false })
     .limit(120);
 

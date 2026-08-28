@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiErrorMessage } from "@/lib/api/client-error";
 import { Ii1ShipLineComposer } from "@/components/feed/Ii1ShipLineComposer";
-import { formatShippedLineMeta } from "@/lib/ii1/shipped-lines";
+import { Ii1LineCard } from "@/components/feed/Ii1LineCard";
+import { II1_LINE_COMPOSE_LABEL } from "@/lib/ii1/shipped-lines";
 import type { Ii1ShippedLine } from "@/lib/db/ii1-lines";
 
 type Props = {
@@ -61,10 +62,15 @@ export function Ii1ProfileLines({ handle, isOwner, viewerSignedIn }: Props) {
     }
   }
 
+  const roots = lines.filter((l) => !l.replyToLineId);
+
   return (
     <div className="ii1-profile-lines" aria-label="Lines">
       {isOwner && viewerSignedIn ? (
-        <Ii1ShipLineComposer variant="inline" onShipped={() => void load()} />
+        <div className="ii1-profile-lines__compose">
+          <p className="ii1-profile-lines__compose-label">{II1_LINE_COMPOSE_LABEL}</p>
+          <Ii1ShipLineComposer variant="inline" onShipped={() => void load()} />
+        </div>
       ) : null}
 
       {loading ? <p className="ii1-profile-lines__hint">Loading…</p> : null}
@@ -73,40 +79,23 @@ export function Ii1ProfileLines({ handle, isOwner, viewerSignedIn }: Props) {
           {error}
         </p>
       ) : null}
-      {!loading && lines.length === 0 ? (
+      {!loading && roots.length === 0 ? (
         <p className="ii1-profile-lines__hint">
           {isOwner ? "No Lines yet." : "No active Lines."}
         </p>
       ) : null}
 
       <ul className="ii1-profile-lines__list">
-        {lines.map((line) => (
-          <li
-            key={line.id}
-            className={`ii1-profile-lines__card${line.active ? "" : " is-inactive"}`}
-          >
-            <p className="ii1-profile-lines__body">{line.body}</p>
-            <div className="ii1-profile-lines__meta">
-              <span>{formatShippedLineMeta(line)}</span>
-              <time dateTime={line.createdAt}>
-                {new Date(line.createdAt).toLocaleString(undefined, {
-                  month: "short",
-                  day: "numeric",
-                  hour: "numeric",
-                  minute: "2-digit",
-                })}
-              </time>
-            </div>
-            {isOwner && line.active ? (
-              <button
-                type="button"
-                className="ii1-profile-lines__archive"
-                disabled={archiving === line.id}
-                onClick={() => void archive(line.id)}
-              >
-                {archiving === line.id ? "…" : "Archive"}
-              </button>
-            ) : null}
+        {roots.map((line) => (
+          <li key={line.id} className="ii1-profile-lines__item">
+            <Ii1LineCard
+              line={line}
+              showMeta={isOwner}
+              allowReply={viewerSignedIn}
+              onArchive={isOwner && line.active ? archive : undefined}
+              archiving={archiving === line.id}
+              onChanged={() => void load()}
+            />
           </li>
         ))}
       </ul>

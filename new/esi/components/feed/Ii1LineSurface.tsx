@@ -7,6 +7,7 @@ import {
   parseIi1LineSurface,
   type Ii1LineSurfaceId,
 } from "@/lib/ii1/shipped-lines";
+import { readShipLineSeedFromSearch } from "@/lib/ii1/line-work-ref";
 
 type Props = {
   profileHandle: string;
@@ -15,6 +16,10 @@ type Props = {
 function readSurfaceFromUrl(): Ii1LineSurfaceId {
   if (typeof window === "undefined") return "lines";
   const params = new URLSearchParams(window.location.search);
+  const { openShip } = readShipLineSeedFromSearch(params);
+  if (openShip || params.get("drop") === "1" || params.get("drop") === "true") {
+    return "yours";
+  }
   return parseIi1LineSurface(params.get("surface") ?? params.get("tab"));
 }
 
@@ -43,7 +48,7 @@ export function Ii1LineSurface({ profileHandle }: Props) {
       <header className="ii1-msgs__topbar">
         <div className="ii1-msgs__topbar-main">
           <h1 className="ii1-msgs__topbar-title">Line</h1>
-          <p className="ii1-msgs__topbar-sub">@{profileHandle}</p>
+          <p className="ii1-msgs__topbar-sub">Public feed and your voice</p>
         </div>
       </header>
 
@@ -57,7 +62,7 @@ export function Ii1LineSurface({ profileHandle }: Props) {
           className={`ii1-line-surface__tab${surface === "lines" ? " is-active" : ""}`}
           onClick={() => selectSurface("lines")}
         >
-          Lines
+          Line
         </button>
         <button
           type="button"
@@ -90,7 +95,7 @@ export function Ii1LineSurface({ profileHandle }: Props) {
           aria-labelledby="ii1-line-tab-lines"
           className="ii1-line-surface__panel"
         >
-          <Ii1PublicLinesFeed viewerHandle={profileHandle} scope="feed" />
+          <Ii1PublicLinesFeed viewerHandle={profileHandle} scope="feed" showComposer={false} />
         </div>
       ) : null}
 
@@ -101,7 +106,7 @@ export function Ii1LineSurface({ profileHandle }: Props) {
           aria-labelledby="ii1-line-tab-yours"
           className="ii1-line-surface__panel"
         >
-          <Ii1PublicLinesFeed viewerHandle={profileHandle} scope="mine" />
+          <Ii1PublicLinesFeed viewerHandle={profileHandle} scope="mine" showComposer />
         </div>
       ) : null}
 

@@ -1,5 +1,16 @@
 /** Shipped II.I Lines: short text posts for Line tab public feed + profile Lines (not Explore main feed). */
 
+/** II.I-native Line vocabulary (avoid tweet/thread/retweet wording in product UI). */
+export const II1_LINE_VERB = "Drop";
+export const II1_LINE_VERB_ING = "Dropping";
+export const II1_LINE_COMPOSE_LABEL = "Drop a Line";
+export const II1_LINE_COMPOSE_PLACEHOLDER = "Drop a Line…";
+export const II1_LINE_REPLY_VERB = "Add on";
+export const II1_LINE_REPLY_PLACEHOLDER = "Add on…";
+export const II1_LINE_CHAIN_LABEL = "Chain";
+export const II1_LINE_ADDON_COUNT = (n: number) =>
+  n === 1 ? "1 add-on" : `${n} add-ons`;
+
 export const II1_LINE_MAX_CHARS = 280;
 export const II1_LINE_MIN_CHARS = 1;
 export const II1_LINE_24H_MS = 24 * 60 * 60 * 1000;
@@ -97,4 +108,19 @@ export function parseIi1LineSurface(raw: unknown): Ii1LineSurfaceId {
   if (raw === "inbox" || raw === "chats" || raw === "messages") return "inbox";
   if (raw === "yours" || raw === "mine" || raw === "me") return "yours";
   return "lines";
+}
+
+/** Compact relative time for Line feed cards. */
+export function formatLineFeedTime(iso: string, now: Date = new Date()): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const diffMs = now.getTime() - d.getTime();
+  if (diffMs < 60_000) return "now";
+  const mins = Math.floor(diffMs / 60_000);
+  if (mins < 60) return `${mins}m`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h`;
+  const days = Math.floor(hrs / 24);
+  if (days < 7) return `${days}d`;
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
