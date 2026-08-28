@@ -195,3 +195,31 @@ export async function previewUrlForViewportPayload(
   }
   return null;
 }
+
+/** Client event ids with a stored viewport PNG (child + optional fork parent). */
+export async function listStoredViewportClientEventIds(
+  projectId: string,
+  forkParentProjectId?: string | null,
+): Promise<Set<string>> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return new Set();
+
+  const ids = new Set<string>();
+  const prefixes = [projectId];
+  const parent = forkParentProjectId?.trim();
+  if (parent && parent !== projectId) prefixes.push(parent);
+
+  for (const prefix of prefixes) {
+    const { data } = await admin.storage.from(STORAGE_BUCKET).list(`${prefix}/ooo-viewports`, {
+      limit: 1000,
+    });
+    for (const file of data ?? []) {
+      const name = String(file.name || "");
+      if (!name.endsWith(".png")) continue;
+      const eventId = name.slice(0, -4);
+      if (eventId) ids.add(eventId);
+    }
+  }
+
+  return ids;
+}
