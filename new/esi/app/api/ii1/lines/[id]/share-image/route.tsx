@@ -2,13 +2,22 @@ import { ImageResponse } from "next/og";
 import { NextResponse } from "next/server";
 import { getShippedLineById } from "@/lib/db/ii1-lines";
 import { getProfileByUserId } from "@/lib/db/profiles";
+import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 
 export const runtime = "nodejs";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-function shareCardJsx(input: { name: string; body: string; story: boolean }) {
+function shareCardJsx(input: {
+  name: string;
+  handle: string | null;
+  avatarUrl: string | null;
+  body: string;
+  story: boolean;
+}) {
   const isStory = input.story;
+  const displayHandle = input.handle ? `@${input.handle.replace(/^@/, "")}` : null;
+
   return (
     <div
       style={{
@@ -39,7 +48,40 @@ function shareCardJsx(input: { name: string; body: string; story: boolean }) {
         <div style={{ fontSize: isStory ? 26 : 22, opacity: 0.8 }}>II.I</div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: isStory ? 28 : 16 }}>
-        <div style={{ fontSize: isStory ? 44 : 34, fontWeight: 700 }}>{input.name}</div>
+        <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+          {input.avatarUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={input.avatarUrl}
+              alt=""
+              width={isStory ? 96 : 72}
+              height={isStory ? 96 : 72}
+              style={{ borderRadius: 999, objectFit: "cover" }}
+            />
+          ) : (
+            <div
+              style={{
+                width: isStory ? 96 : 72,
+                height: isStory ? 96 : 72,
+                borderRadius: 999,
+                background: "#2a2a34",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: isStory ? 40 : 30,
+                fontWeight: 700,
+              }}
+            >
+              {input.name.slice(0, 1).toUpperCase()}
+            </div>
+          )}
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            {displayHandle ? (
+              <div style={{ fontSize: isStory ? 40 : 30, fontWeight: 700 }}>{displayHandle}</div>
+            ) : null}
+            <div style={{ fontSize: isStory ? 30 : 24, opacity: 0.85 }}>{input.name}</div>
+          </div>
+        </div>
         <div
           style={{
             fontSize: isStory ? 52 : 38,
@@ -52,7 +94,7 @@ function shareCardJsx(input: { name: string; body: string; story: boolean }) {
           {input.body}
         </div>
       </div>
-      <div style={{ fontSize: isStory ? 28 : 22, opacity: 0.7 }}>tryesi.com · Line Lane</div>
+      <div style={{ fontSize: isStory ? 28 : 22, opacity: 0.7 }}>line.tryesi.com · Line Lane</div>
     </div>
   );
 }
@@ -69,7 +111,9 @@ export async function GET(request: Request, context: RouteContext) {
   }
   const profile = await getProfileByUserId(line.userId).catch(() => null);
   const name = profile?.display_name || profile?.handle || "II.I builder";
+  const handle = profile?.handle ?? null;
+  const avatarUrl = sanitizeAvatarUrl(profile?.avatar_url ?? null);
   const body = (line.body ?? "").slice(0, story ? 280 : 180);
 
-  return new ImageResponse(shareCardJsx({ name, body, story }), size);
+  return new ImageResponse(shareCardJsx({ name, handle, avatarUrl, body, story }), size);
 }
