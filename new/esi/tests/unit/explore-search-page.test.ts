@@ -22,8 +22,8 @@ describe("Explore search page shell", () => {
     const hook = readFileSync(join(process.cwd(), "hooks/useExploreSearchFeed.ts"), "utf8");
     const route = readFileSync(join(process.cwd(), "app/api/explore/search/feed/route.ts"), "utf8");
     expect(hook).toMatch(/PAGE_SIZE = 8/);
-    expect(route).toContain("?? 8");
-    expect(route).not.toContain("listExploreFeedItems(fetchLimit, { viewerUserId }).catch");
+    expect(route).toContain("listLeanSearchExploreItems");
+    expect(route).not.toContain("listExploreFeedItems");
     expect(route).not.toContain("items: pageItems");
   });
 });

@@ -196,10 +196,13 @@ export function Ii1SearchMasonry({
     return () => observer.disconnect();
   }, [hasMore, onLoadMore, query]);
 
-  const sourcePins = useMemo(
-    () => postsToSearchMediaPins(posts, pins.filter(isRenderablePin)),
-    [posts, pins],
-  );
+  const sourcePins = useMemo(() => {
+    try {
+      return postsToSearchMediaPins(posts, pins.filter(isRenderablePin));
+    } catch {
+      return pins.filter(isRenderablePin);
+    }
+  }, [posts, pins]);
 
   const renderablePins = useMemo(() => sourcePins.filter(isRenderablePin), [sourcePins]);
 
