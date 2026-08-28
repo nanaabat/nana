@@ -1,6 +1,6 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getCurrentUser } from "@/lib/auth/session";
-import { archiveShippedLine, getShippedLineById, attachLineEngagementAndQuotes } from "@/lib/db/ii1-lines";
+import { archiveShippedLine, getVisibleShippedLineForViewer, attachLineEngagementAndQuotes } from "@/lib/db/ii1-lines";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -14,7 +14,7 @@ export async function GET(request: Request, context: RouteContext) {
   if (!lineId) {
     return jsonError(request, 400, { code: "invalid_id", message: "Need Line id" });
   }
-  const line = await getShippedLineById(lineId);
+  const line = await getVisibleShippedLineForViewer(lineId, user.id);
   if (!line) {
     return jsonError(request, 404, { code: "not_found", message: "Line not found" });
   }
