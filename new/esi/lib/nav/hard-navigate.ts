@@ -2,11 +2,6 @@
 
 import type { MouseEvent } from "react";
 
-/**
- * Next soft navigations between workspace/Explore tabs were aborting RSC
- * fetches (URL never changed). Prefer a full navigation for rail links.
- * Modified clicks (new tab, etc.) still use the normal href.
- */
 export function onHardNavClick(href: string, e: MouseEvent<HTMLAnchorElement>) {
   if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
   e.preventDefault();
@@ -16,7 +11,21 @@ export function onHardNavClick(href: string, e: MouseEvent<HTMLAnchorElement>) {
   window.location.assign(href);
 }
 
-/** Soft II.I tab nav from /u/* often aborts RSC (URL stuck on vault/profile). */
-export function shouldHardNavIi1PhoneTab(pathname: string | null | undefined): boolean {
-  return Boolean(pathname?.startsWith("/u/"));
+function pathFromHref(href: string | null | undefined): string {
+  return href?.split(/[?#]/)[0] || href || "";
+}
+
+export function isExploreSearchPath(pathname: string | null | undefined): boolean {
+  return Boolean(pathname?.startsWith("/explore/search"));
+}
+
+/** /explore/search and /u/* must hard-nav on phone (soft nav aborts RSC on mobile Safari). */
+export function shouldHardNavIi1PhoneTab(
+  pathname: string | null | undefined,
+  targetHref?: string | null,
+): boolean {
+  if (pathname?.startsWith("/u/")) return true;
+  if (isExploreSearchPath(pathname)) return true;
+  if (isExploreSearchPath(pathFromHref(targetHref))) return true;
+  return false;
 }
