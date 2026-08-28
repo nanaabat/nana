@@ -91,32 +91,49 @@ async function enrichExploreItems(
 
   const forkCache = new Map<string, string | undefined>();
   const admin = createSupabaseServiceRoleClient();
+
+  // Batch unique parent → viewer fork lookups (avoid N+1 RTT that hangs mobile SSR).
+  if (viewerUserId && admin) {
+    const parentIds = [
+      ...new Set(
+        filtered
+          .map((item) => item.projectId)
+          .filter((id): id is string => Boolean(id)),
+      ),
+    ];
+    await Promise.all(
+      parentIds.map(async (parentId) => {
+        try {
+          const { data: forkRow } = await admin
+            .from("projects")
+            .select("id")
+            .eq("owner_id", viewerUserId)
+            .eq("fork_parent_id", parentId)
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle();
+          forkCache.set(parentId, forkRow?.id ? String(forkRow.id) : undefined);
+        } catch {
+          forkCache.set(parentId, undefined);
+        }
+      }),
+    );
+  }
+
   const enriched: ShapedExploreItem[] = [];
   for (const item of filtered) {
     const sourceId = realMomentId(item.id);
     const laneAssignments = laneByMoment.get(item.id) ?? laneByMoment.get(sourceId);
     let assignedLane: number | null = null;
     if (viewerUserId && item.collabMode === "lane_triptych") {
-      assignedLane = await assignedLaneForUser(item.id, viewerUserId);
-    }
-    let viewerForkProjectId: string | undefined;
-    if (viewerUserId && item.projectId) {
-      const cached = forkCache.get(item.projectId);
-      if (cached !== undefined) {
-        viewerForkProjectId = cached;
-      } else if (admin) {
-        const { data: forkRow } = await admin
-          .from("projects")
-          .select("id")
-          .eq("owner_id", viewerUserId)
-          .eq("fork_parent_id", item.projectId)
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle();
-        viewerForkProjectId = forkRow?.id ? String(forkRow.id) : undefined;
-        forkCache.set(item.projectId, viewerForkProjectId);
+      try {
+        assignedLane = await assignedLaneForUser(item.id, viewerUserId);
+      } catch {
+        assignedLane = null;
       }
     }
+    const viewerForkProjectId =
+      viewerUserId && item.projectId ? forkCache.get(item.projectId) : undefined;
     enriched.push({
       ...item,
       laneAssignments: laneAssignments?.map((l) => ({
@@ -155,7 +172,12 @@ async function enrichExploreItems(
     ...item,
     id: item.repostOfTargetId || item.likedOfTargetId || realMomentId(item.id),
   }));
-  const withStamps = await attachProcessStampsToMoments(stampSource);
+  let withStamps = stampSource;
+  try {
+    withStamps = await attachProcessStampsToMoments(stampSource);
+  } catch {
+    /* stamps optional; keep feed without process matrix */
+  }
   let tagsByMoment = new Map<string, MomentTagPerson[]>();
   try {
     tagsByMoment = await listTagsForMoments(

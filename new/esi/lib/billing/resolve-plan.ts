@@ -1,6 +1,7 @@
 import { isEmailAdmin } from "@/lib/auth/require-admin";
 import { fetchUserSubscription } from "@/lib/db/subscriptions";
 import { isSubscriptionRowActive } from "@/lib/billing/require-subscription";
+import { maybeReconcileUserSubscriptionFromStripe } from "@/lib/billing/reconcile-stripe-subscriptions";
 import { individualPlanFromStripeProduct } from "@/lib/pricing/individual-plans";
 import { teamsPlanFromStripeProduct } from "@/lib/pricing/teams-plans";
 import type { PlanSlug } from "@/types/user";
@@ -21,6 +22,8 @@ export function planSlugFromProduct(raw: string | null | undefined): PlanSlug {
   const key = (raw ?? "").trim().toLowerCase();
   // Complimentary temporary engineer OOO seat (no Admin OS).
   if (key === "temp_engineer") return "beta";
+  // Volunteer engineer: Pro Beta caps, never Staff / Admin OS.
+  if (key === "volunteer_engineer" || key === "volunteer-engineer") return "beta";
   const individual = individualPlanFromStripeProduct(raw);
   if (individual === "pro") return "pro";
   if (individual === "pro-beta") return "beta";
@@ -39,6 +42,13 @@ export async function resolvePlanForUser(
   email: string | null | undefined
 ): Promise<PlanSlug> {
   if (await isEmailAdmin(email)) return "staff";
+
+  // After AWS RDS wipe / restore, local seats may be missing while Stripe is still active.
+  await maybeReconcileUserSubscriptionFromStripe({
+    userId,
+    email,
+  });
+
   const subRow = await fetchUserSubscription(userId);
   if (subRow && isSubscriptionRowActive(subRow)) {
     return planSlugFromProduct(subRow.product);

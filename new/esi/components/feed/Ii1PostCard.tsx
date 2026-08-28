@@ -62,6 +62,7 @@ import {
   isIi1RepostCard,
   resolveIi1AuthorStack,
   resolveIi1Collaborators,
+  resolveIi1ForkParentPerson,
   resolveIi1HeaderAuthor,
 } from "@/lib/ii1/post-authorship";
 import {
@@ -574,6 +575,7 @@ export function Ii1PostCard({
       )
     : displayName;
   const showForkAttribution = isIi1ForkAttribution(post) && !isRepostOrLikedOf;
+  const forkParentPerson = showForkAttribution ? resolveIi1ForkParentPerson(post) : null;
   // Invite / Tag only for the process owner, never from a reshare card or demo.
   const canManagePeople = isOwnAuthor && !isDemo && !isRepostOrLikedOf;
   const viewerIsAcceptedCollab =
@@ -1325,23 +1327,6 @@ export function Ii1PostCard({
         {shouldShowAuthor && handle ? (
           <div className="ii1-post__author-row">
             {(() => {
-              const meta = (
-                <span className="ii1-post__user-meta">
-                  <CollabHeaderNames primary={displayName} collaborators={collaborators} />
-                  {showForkAttribution ? (
-                    <span className="ii1-post__attr-chip ii1-post__attr-chip--fork">Fork</span>
-                  ) : null}
-                  {ii1ZipShowPendingChip(zipUiState) ? (
-                    <span className="ii1-post__attr-chip ii1-post__attr-chip--zip">Zip pending</span>
-                  ) : null}
-                  <span className="ii1-post__dot" aria-hidden>
-                    ·
-                  </span>
-                  <time className="ii1-post__when" dateTime={post.createdAt}>
-                    {relativeWhen(post.createdAt)}
-                  </time>
-                </span>
-              );
               const stack = (
                 <span
                   className={`ii1-post__avatar-stack${hasCollabAuthors ? " is-collab" : ""}`}
@@ -1358,6 +1343,63 @@ export function Ii1PostCard({
                   ))}
                 </span>
               );
+              const forkParentCircle =
+                forkParentPerson?.handle && !isDemo ? (
+                  <Link
+                    href={`/u/${encodeURIComponent(forkParentPerson.handle)}`}
+                    className="ii1-post__fork-parent"
+                    aria-label={`@${forkParentPerson.handle} profile`}
+                    prefetch
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <span className="ii1-post__fork-parent-avatar" aria-hidden>
+                      <AvatarBubble
+                        person={forkParentPerson}
+                        fallback={forkParentPerson.handle}
+                      />
+                    </span>
+                  </Link>
+                ) : forkParentPerson ? (
+                  <span className="ii1-post__fork-parent" aria-hidden>
+                    <span className="ii1-post__fork-parent-avatar">
+                      <AvatarBubble
+                        person={forkParentPerson}
+                        fallback={forkParentPerson.handle || displayName}
+                      />
+                    </span>
+                  </span>
+                ) : null;
+              const meta = (
+                <span className="ii1-post__user-meta">
+                  {isDemo ? (
+                    <CollabHeaderNames primary={displayName} collaborators={collaborators} />
+                  ) : (
+                    <Link
+                      href={`/u/${encodeURIComponent(handle)}`}
+                      className="ii1-post__handle-link"
+                      aria-label={
+                        hasCollabAuthors ? `${headerNames} profile` : `${displayName} profile`
+                      }
+                      prefetch
+                    >
+                      <CollabHeaderNames primary={displayName} collaborators={collaborators} />
+                    </Link>
+                  )}
+                  {showForkAttribution ? (
+                    <span className="ii1-post__attr-chip ii1-post__attr-chip--fork">Fork</span>
+                  ) : null}
+                  {forkParentCircle}
+                  {ii1ZipShowPendingChip(zipUiState) ? (
+                    <span className="ii1-post__attr-chip ii1-post__attr-chip--zip">Zip pending</span>
+                  ) : null}
+                  <span className="ii1-post__dot" aria-hidden>
+                    ·
+                  </span>
+                  <time className="ii1-post__when" dateTime={post.createdAt}>
+                    {relativeWhen(post.createdAt)}
+                  </time>
+                </span>
+              );
               if (isDemo) {
                 return (
                   <span className="ii1-post__user">
@@ -1367,17 +1409,19 @@ export function Ii1PostCard({
                 );
               }
               return (
-                <Link
-                  href={`/u/${encodeURIComponent(handle)}`}
-                  className="ii1-post__user"
-                  aria-label={
-                    hasCollabAuthors ? `${headerNames} profile` : `${displayName} profile`
-                  }
-                  prefetch
-                >
-                  {stack}
+                <div className="ii1-post__user">
+                  <Link
+                    href={`/u/${encodeURIComponent(handle)}`}
+                    className="ii1-post__avatar-link"
+                    aria-label={
+                      hasCollabAuthors ? `${headerNames} profile` : `${displayName} profile`
+                    }
+                    prefetch
+                  >
+                    {stack}
+                  </Link>
                   {meta}
-                </Link>
+                </div>
               );
             })()}
             {showAuthorFollow ? (

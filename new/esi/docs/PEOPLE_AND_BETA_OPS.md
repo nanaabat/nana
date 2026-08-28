@@ -12,6 +12,52 @@ Apple-style principle: **one person can wear several hats, but each hat has its 
 
 Someone can be all three (hired engineer who has admin + tests as `cohort=team`). Links are by email / `user_id`, not by merging tables.
 
+## Staff vs Volunteer engineer
+
+| Role | Product / access | Admin OS | GitHub push |
+|------|------------------|----------|-------------|
+| **Staff / admin** | `resolvePlanForUser` → `staff` when email is in `ESI_ADMIN_EMAILS` or `esi_team_admins`. Bypasses paywall; unlimited vault caps. | Yes | Separate (org ownership) |
+| **Volunteer engineer** | Complimentary `user_subscriptions` with `product=volunteer_engineer` (Pro Beta caps). | **No** | Manual collaborator **Write** on `nanaabat/nana` |
+| **Temp engineer** | Legal path; `product=temp_engineer` + OOO grant checklist. | **No** | Usually none |
+| **Paid Pro Beta** | Stripe → `user_subscriptions` with Stripe ids. | No | No |
+
+### Canonical OG Staff emails (both esi-test and tryesi / esi-main)
+
+Keep these in **Vercel** `ESI_ADMIN_EMAILS` (and local `.env`) for **esi-test** and **esi-main**. Sync scripts only push the key from secrets; they do not hardcode values.
+
+- `turkson.nanaabaa@gmail.com`
+- `turks22n@mtholyoke.edu`
+- `nturkson@gsd.harvard.edu`
+
+Do **not** remove other emails already present in that env var without evidence. Team admins (non-OG) stay in `/admin/access` → `esi_team_admins`, not in the env list.
+
+Operator check: Vercel → project **esi-test** and **esi-main** → Settings → Environment Variables → `ESI_ADMIN_EMAILS` includes all three (comma-separated, lowercase ok).
+
+Staff do **not** need a Stripe or waived row for Admin OS / paywall bypass. A missing env entry is why an owner can look Free.
+
+### Volunteer engineer ops
+
+1. Add emails to private `secrets/volunteer-engineers/emails.txt` (see that folder README).
+2. Grant Pro Beta on **both** AWS DBs:
+
+```bash
+cd new/esi
+node scripts/apply-aws-volunteer-engineer-grants.mjs --also-main
+```
+
+3. Count volunteers (vs other waived seats):
+
+```sql
+select count(*) from user_subscriptions
+where status in ('active','trialing')
+  and product = 'volunteer_engineer'
+  and coalesce(nullif(trim(stripe_subscription_id),''),'') = '';
+```
+
+4. GitHub: repo **Settings → Collaborators → Add people** with role **Write** (not Admin). App code cannot grant this.
+
+Never put volunteer emails in `ESI_ADMIN_EMAILS` or grant them `/admin/access`.
+
 ## Org map
 
 ```mermaid

@@ -444,10 +444,39 @@
 
 .ii1-post__user-meta {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 0.35rem;
   min-width: 0;
   flex-wrap: wrap;
+}
+
+.ii1-post__avatar-link {
+  display: flex;
+  flex-shrink: 0;
+  text-decoration: none;
+  color: inherit;
+}
+
+.ii1-post__handle-link {
+  display: inline-flex;
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
+}
+
+.ii1-post__fork-parent {
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+  text-decoration: none;
+  color: inherit;
+  flex-shrink: 0;
+}
+
+.ii1-post__fork-parent-avatar .ii1-post__avatar {
+  width: 1.35rem;
+  height: 1.35rem;
+  font-size: 0.5rem;
 }
 
 .ii1-post__handle {
@@ -1637,6 +1666,47 @@
   margin: 0 auto 1rem;
   aspect-ratio: 4 / 5;
   background: color-mix(in srgb, var(--esi-text, var(--ii1-text)) 8%, var(--esi-surface, var(--ii1-surface)));
+}
+
+.ii1-feed__item-fallback {
+  width: 100%;
+  max-width: 28rem;
+  margin: 0 auto 1rem;
+  padding: 1.25rem 1rem;
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border, color-mix(in srgb, var(--esi-text) 14%, transparent)));
+  border-radius: 0.75rem;
+  background: var(--esi-surface, var(--ii1-surface));
+  text-align: center;
+}
+
+.ii1-feed__item-fallback-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--esi-text, var(--ii1-text));
+}
+
+.ii1-feed__item-fallback-body {
+  margin: 0.4rem 0 0.9rem;
+  font-size: 0.85rem;
+  color: var(--esi-text-muted, var(--ii1-muted));
+}
+
+.ii1-feed__item-fallback-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.45rem 0.9rem;
+  border-radius: 0.55rem;
+  border: none;
+  background: var(--esi-accent, var(--ii1-text));
+  color: var(--esi-on-accent, var(--ii1-surface));
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.ii1-feed__item-fallback-btn:hover {
+  opacity: 0.92;
 }
 
 .ii1-feed__pull-spinner {
@@ -9458,6 +9528,208 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   cursor: not-allowed;
 }
 
+.ii1-msgs__compose--rich {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.ii1-msgs__compose-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  width: 100%;
+  order: -1;
+}
+
+.ii1-msgs__compose-tool {
+  border: none !important;
+  background: transparent !important;
+  color: var(--esi-text-muted, var(--ii1-muted)) !important;
+  padding: 0.35rem !important;
+  border-radius: 999px !important;
+  cursor: pointer;
+}
+
+.ii1-msgs__compose-tool:disabled {
+  opacity: 0.4;
+}
+
+.ii1-msgs__bubble-image {
+  display: block;
+  max-width: min(100%, 16rem);
+  max-height: 18rem;
+  border-radius: 0.55rem;
+  object-fit: cover;
+}
+
+.ii1-line-attach {
+  position: fixed;
+  inset: 0;
+  z-index: 96;
+  display: grid;
+  place-items: end center;
+}
+
+.ii1-line-attach__backdrop {
+  position: absolute;
+  inset: 0;
+  border: none;
+  background: color-mix(in srgb, var(--esi-bg, var(--ii1-bg)) 45%, transparent);
+  cursor: pointer;
+}
+
+.ii1-line-attach__panel {
+  position: relative;
+  width: min(28rem, 100%);
+  max-height: min(78dvh, 34rem);
+  overflow: auto;
+  background: var(--esi-surface, var(--ii1-card));
+  color: var(--esi-text, var(--ii1-text));
+  border-radius: var(--ii1-radius-lg, 0.85rem) var(--ii1-radius-lg, 0.85rem) 0 0;
+  padding: 0.75rem 0.85rem 1.1rem;
+}
+
+.ii1-line-attach__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.45rem;
+}
+
+.ii1-line-attach__head h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.ii1-line-attach__close {
+  border: none;
+  background: none;
+  color: var(--esi-text-muted, var(--ii1-muted));
+  font: inherit;
+  cursor: pointer;
+}
+
+.ii1-line-attach__tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  margin-bottom: 0.55rem;
+}
+
+.ii1-line-attach__tab {
+  border: none;
+  background: none;
+  color: var(--esi-text-muted, var(--ii1-muted));
+  font: inherit;
+  font-size: 0.86rem;
+  padding: 0.45rem 0.5rem 0.55rem;
+  cursor: pointer;
+}
+
+.ii1-line-attach__tab.is-on {
+  color: var(--esi-text, var(--ii1-text));
+  box-shadow: inset 0 -2px 0 var(--esi-accent, var(--ii1-accent));
+}
+
+.ii1-line-attach__hint,
+.ii1-line-attach__error {
+  margin: 0.35rem 0;
+  font-size: 0.8rem;
+  color: var(--esi-text-muted, var(--ii1-muted));
+}
+
+.ii1-line-attach__error {
+  color: var(--esi-text, var(--ii1-text));
+  background: color-mix(in srgb, #c45c5c 12%, transparent);
+  border-radius: 0.4rem;
+  padding: 0.4rem 0.5rem;
+}
+
+.ii1-line-attach__photo-btn {
+  width: 100%;
+  border: 1px dashed var(--esi-border-subtle, var(--ii1-border));
+  border-radius: 0.65rem;
+  background: transparent;
+  color: var(--esi-text, var(--ii1-text));
+  font: inherit;
+  padding: 1.25rem 0.75rem;
+  cursor: pointer;
+}
+
+.ii1-line-attach__grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.35rem;
+}
+
+.ii1-line-attach__tile {
+  aspect-ratio: 1;
+  border: none;
+  border-radius: 0.35rem;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--esi-text, #000) 6%, transparent);
+  padding: 0;
+  cursor: pointer;
+}
+
+.ii1-line-attach__tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ii1-line-attach__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.ii1-line-attach__row {
+  width: 100%;
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  border-radius: 0.55rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  padding: 0.55rem 0.65rem;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.ii1-line-attach__row span {
+  font-size: 0.72rem;
+  color: var(--esi-text-muted, var(--ii1-muted));
+  word-break: break-all;
+}
+
+.ii1-line-attach__row--person {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.ii1-line-attach__search {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 0.55rem;
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  border-radius: 0.5rem;
+  background: var(--esi-bg, var(--ii1-bg));
+  color: var(--esi-text, var(--ii1-text));
+  font: inherit;
+  padding: 0.5rem 0.65rem;
+}
+
 .ii1-msgs__compose-modal {
   position: fixed;
   inset: 0;
@@ -9643,6 +9915,596 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   border: 1px solid var(--esi-border-subtle, var(--ii1-border));
   box-shadow: 0 8px 28px color-mix(in srgb, var(--esi-bg, #000) 18%, transparent);
   pointer-events: none;
+}
+
+.ii1-msgs__bubble-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.28rem;
+  max-width: 100%;
+}
+
+.ii1-msgs__bubble-wrap.is-mine {
+  align-items: flex-end;
+}
+
+.ii1-msgs__react-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.28rem;
+  max-width: 85%;
+}
+
+.ii1-msgs__bubble-wrap.is-mine .ii1-msgs__react-row {
+  flex-direction: row-reverse;
+}
+
+.ii1-msgs__react-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.22rem;
+}
+
+.ii1-msgs__react-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.18rem;
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  border-radius: 999px;
+  background: var(--esi-surface, var(--ii1-card));
+  color: var(--esi-text, var(--ii1-text));
+  font: inherit;
+  font-size: 0.72rem;
+  padding: 0.12rem 0.42rem;
+  cursor: pointer;
+}
+
+.ii1-msgs__react-chip.is-mine {
+  border-color: color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 55%, transparent);
+  background: color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 14%, transparent);
+}
+
+.ii1-msgs__react-actions {
+  position: relative;
+}
+
+.ii1-msgs__react-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  border: none;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--esi-text, var(--ii1-text)) 6%, transparent);
+  color: var(--esi-text-muted, var(--ii1-muted));
+  cursor: pointer;
+}
+
+.ii1-msgs__react-toggle:hover,
+.ii1-msgs__react-toggle:focus-visible {
+  color: var(--esi-text, var(--ii1-text));
+}
+
+.ii1-msgs__react-picker {
+  position: absolute;
+  bottom: calc(100% + 0.25rem);
+  left: 0;
+  z-index: 5;
+  display: flex;
+  gap: 0.2rem;
+  padding: 0.28rem;
+  border-radius: 999px;
+  background: var(--esi-surface, var(--ii1-card));
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--esi-bg, #000) 16%, transparent);
+}
+
+.ii1-msgs__bubble-wrap.is-mine .ii1-msgs__react-picker {
+  left: auto;
+  right: 0;
+}
+
+.ii1-msgs__react-picker button {
+  border: none;
+  background: transparent;
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0.2rem;
+  cursor: pointer;
+  border-radius: 0.35rem;
+}
+
+.ii1-msgs__react-picker button:hover {
+  background: color-mix(in srgb, var(--esi-text, var(--ii1-text)) 8%, transparent);
+}
+
+.ii1-msgs__friend-lines {
+  padding: 0.45rem 0.65rem 0.15rem;
+  overflow-x: auto;
+}
+
+.ii1-msgs__friend-lines-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 0.55rem;
+}
+
+.ii1-msgs__friend-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.28rem;
+  width: 4.4rem;
+  border: none;
+  background: transparent;
+  color: var(--esi-text, var(--ii1-text));
+  cursor: pointer;
+  padding: 0;
+  font: inherit;
+}
+
+.ii1-msgs__friend-chip-avatar {
+  width: 2.85rem;
+  height: 2.85rem;
+  border-radius: 999px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 18%, transparent);
+  border: 2px solid var(--esi-accent, var(--ii1-accent));
+  color: var(--esi-text, var(--ii1-text));
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+
+.ii1-msgs__friend-chip-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ii1-msgs__friend-chip-text {
+  max-width: 100%;
+  font-size: 0.62rem;
+  line-height: 1.25;
+  color: var(--esi-text-muted, var(--ii1-muted));
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-align: center;
+}
+
+.ii1-ship-line {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: grid;
+  place-items: end center;
+}
+
+.ii1-ship-line__backdrop {
+  position: absolute;
+  inset: 0;
+  border: none;
+  background: color-mix(in srgb, var(--esi-bg, var(--ii1-bg)) 45%, transparent);
+  cursor: pointer;
+}
+
+.ii1-ship-line__panel {
+  position: relative;
+  width: min(26rem, 100%);
+  max-height: min(82dvh, 36rem);
+  overflow: auto;
+  background: var(--esi-surface, var(--ii1-card));
+  color: var(--esi-text, var(--ii1-text));
+  border-radius: var(--ii1-radius-lg, 0.85rem) var(--ii1-radius-lg, 0.85rem) 0 0;
+  padding: 0.85rem 0.95rem 1.1rem;
+}
+
+.ii1-ship-line__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.55rem;
+}
+
+.ii1-ship-line__head h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.ii1-ship-line__close {
+  border: none;
+  background: none;
+  color: var(--esi-text-muted, var(--ii1-muted));
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.ii1-line-compose {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.75rem 0.85rem 0.85rem;
+  border-bottom: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  background: var(--esi-surface, var(--ii1-card));
+}
+
+.ii1-ship-line__panel .ii1-line-compose {
+  padding: 0;
+  border-bottom: none;
+  background: transparent;
+}
+
+.ii1-line-compose__field {
+  display: block;
+}
+
+.ii1-line-compose__field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--esi-text, var(--ii1-text));
+  font: inherit;
+  font-size: 1.05rem;
+  line-height: 1.35;
+  padding: 0.15rem 0;
+  resize: none;
+  min-height: 4.2rem;
+  outline: none;
+}
+
+.ii1-line-compose__field textarea::placeholder {
+  color: var(--esi-text-muted, var(--ii1-muted));
+}
+
+.ii1-line-compose__work {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--esi-text-muted, var(--ii1-muted));
+  word-break: break-all;
+}
+
+.ii1-line-compose__work a {
+  color: var(--esi-accent, var(--ii1-accent));
+}
+
+.ii1-line-compose__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+}
+
+.ii1-line-compose__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.ii1-line-compose__chip {
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--esi-text-muted, var(--ii1-muted));
+  font: inherit;
+  font-size: 0.72rem;
+  padding: 0.28rem 0.55rem;
+  cursor: pointer;
+}
+
+.ii1-line-compose__chip.is-on {
+  background: var(--esi-accent, var(--ii1-accent));
+  border-color: var(--esi-accent, var(--ii1-accent));
+  color: var(--esi-on-accent, var(--ii1-on-accent));
+}
+
+.ii1-line-compose__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-left: auto;
+}
+
+.ii1-line-compose__count {
+  font-size: 0.72rem;
+  color: var(--esi-text-muted, var(--ii1-muted));
+}
+
+.ii1-line-compose__submit {
+  border: none;
+  border-radius: 999px;
+  background: var(--esi-accent, var(--ii1-accent));
+  color: var(--esi-on-accent, var(--ii1-on-accent));
+  font: inherit;
+  font-weight: 650;
+  font-size: 0.86rem;
+  padding: 0.4rem 0.95rem;
+  cursor: pointer;
+}
+
+.ii1-line-compose__submit:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ii1-line-compose__error {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--esi-text, var(--ii1-text));
+  background: color-mix(in srgb, #c45c5c 14%, var(--esi-surface, var(--ii1-card)));
+  border: 1px solid color-mix(in srgb, #c45c5c 35%, transparent);
+  border-radius: 0.45rem;
+  padding: 0.45rem 0.55rem;
+}
+
+.ii1-profile-lines {
+  padding: 0 0 1.25rem;
+}
+
+.ii1-profile-lines__hint,
+.ii1-profile-lines__error {
+  margin: 0.5rem 0;
+  font-size: 0.84rem;
+  color: var(--esi-text-muted, var(--ii1-muted));
+}
+
+.ii1-profile-lines__error {
+  color: var(--esi-text, var(--ii1-text));
+  background: color-mix(in srgb, #c45c5c 12%, transparent);
+  border: 1px solid color-mix(in srgb, #c45c5c 30%, transparent);
+  border-radius: 0.45rem;
+  padding: 0.45rem 0.55rem;
+}
+
+.ii1-profile-lines__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.ii1-profile-lines__card {
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  border-radius: var(--ii1-radius-sm, 0.55rem);
+  background: var(--esi-surface, var(--ii1-card));
+  color: var(--esi-text, var(--ii1-text));
+  padding: 0.7rem 0.8rem;
+}
+
+.ii1-profile-lines__card.is-inactive {
+  opacity: 0.62;
+}
+
+.ii1-profile-lines__body {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ii1-profile-lines__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.45rem;
+  font-size: 0.7rem;
+  color: var(--esi-text-muted, var(--ii1-muted));
+}
+
+.ii1-profile-lines__archive {
+  margin-top: 0.55rem;
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--esi-text, var(--ii1-text));
+  font: inherit;
+  font-size: 0.72rem;
+  padding: 0.28rem 0.7rem;
+  cursor: pointer;
+}
+
+.ii1-profile-lines__archive:hover {
+  background: color-mix(in srgb, var(--esi-text, var(--ii1-text)) 6%, transparent);
+}
+
+/* Line tab dual surface: public Lines + private Inbox */
+.ii1-line-surface {
+  display: flex;
+  flex-direction: column;
+  min-height: min(100%, 100dvh);
+  background: var(--esi-bg, var(--ii1-bg));
+  color: var(--esi-text, var(--ii1-text));
+}
+
+.ii1-line-surface__tabs {
+  display: flex;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0 0.85rem;
+  border-bottom: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  background: var(--esi-bg, var(--ii1-bg));
+}
+
+.ii1-line-surface__tab {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--esi-text-muted, var(--ii1-muted));
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 560;
+  letter-spacing: -0.02em;
+  padding: 0.55rem 0.45rem 0.65rem;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  flex: 0 0 auto;
+}
+
+.ii1-line-surface__tab.is-active {
+  color: var(--esi-text, var(--ii1-text));
+  font-weight: 700;
+  border-bottom-color: var(--esi-text, var(--ii1-text));
+}
+
+.ii1-line-surface__panel {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.ii1-line-surface__panel--inbox {
+  display: flex;
+  flex-direction: column;
+}
+
+.ii1-line-surface__panel--inbox .ii1-msgs--embedded {
+  flex: 1;
+  min-height: 0;
+}
+
+.ii1-msgs--embedded.ii1-msgs--sheet {
+  min-height: 0;
+}
+
+.ii1-msgs__inbox-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.ii1-msgs__compose-hint {
+  margin: 0 0 0.65rem;
+  font-size: 0.78rem;
+  color: var(--esi-text-muted, var(--ii1-muted));
+}
+
+.ii1-msgs__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.35rem 0 0.75rem;
+}
+
+.ii1-line-feed {
+  padding: 0 0 1.5rem;
+}
+
+.ii1-line-feed__hint,
+.ii1-line-feed__error {
+  margin: 0.75rem 0.85rem;
+  font-size: 0.84rem;
+  color: var(--esi-text-muted, var(--ii1-muted));
+}
+
+.ii1-line-feed__error {
+  color: var(--esi-text, var(--ii1-text));
+  background: color-mix(in srgb, #c45c5c 12%, transparent);
+  border: 1px solid color-mix(in srgb, #c45c5c 30%, transparent);
+  border-radius: 0.45rem;
+  padding: 0.45rem 0.55rem;
+}
+
+.ii1-line-feed__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ii1-line-feed__card {
+  border: none;
+  border-bottom: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  border-radius: 0;
+  background: transparent;
+  color: var(--esi-text, var(--ii1-text));
+  padding: 0.85rem 0.95rem;
+}
+
+.ii1-line-feed__author {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  padding: 0;
+  cursor: pointer;
+}
+
+.ii1-line-feed__author:disabled {
+  cursor: default;
+}
+
+.ii1-line-feed__author-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.45rem;
+  min-width: 0;
+}
+
+.ii1-line-feed__author-meta strong {
+  font-size: 0.9rem;
+  font-weight: 650;
+  color: var(--esi-text, var(--ii1-text));
+}
+
+.ii1-line-feed__author-meta span {
+  font-size: 0.82rem;
+  color: var(--esi-text-muted, var(--ii1-muted));
+}
+
+.ii1-line-feed__body {
+  margin: 0.45rem 0 0;
+  font-size: 0.98rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--esi-text, var(--ii1-text));
+}
+
+.ii1-line-feed__work {
+  display: inline-flex;
+  margin-top: 0.45rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--esi-accent, var(--ii1-accent));
+  text-decoration: none;
+}
+
+.ii1-line-feed__work:hover {
+  text-decoration: underline;
+}
+
+.ii1-line-feed__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+  font-size: 0.7rem;
+  color: var(--esi-text-muted, var(--ii1-muted));
 }
 
 @media (min-width: 821px) {
@@ -9941,6 +10803,47 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 
 .ii1-comments__like.is-on {
   color: #ff5a5f;
+}
+
+.ii1-comments__react-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.28rem;
+  margin: 0.35rem 0 0.15rem;
+}
+
+.ii1-comments__react-chip {
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--esi-text, var(--ii1-text));
+  font: inherit;
+  font-size: 0.78rem;
+  padding: 0.12rem 0.4rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.ii1-comments__react-chip.is-mine {
+  background: color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 16%, transparent);
+}
+
+.ii1-comments__react-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.35rem;
+}
+
+.ii1-comments__react-picker button {
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  border-radius: 0.4rem;
+  background: var(--esi-surface, var(--ii1-card));
+  font-size: 1.05rem;
+  padding: 0.2rem 0.35rem;
+  cursor: pointer;
 }
 
 .ii1-comments__composer {
@@ -11685,17 +12588,28 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 
 /* Profile grid → vertical posts feed (same scroll-to-seed idea as shared /m feed).
  * Phone home (≤820px): viewport-fixed so Posts fill the real screen even when the
- * profile document is scrolled. Wide shell + phone bezel: absolute inside `.ii1-app`. */
+ * profile document is scrolled. Wide shell + phone bezel: absolute inside `.ii1-app`.
+ * --ii1-posts-media-max: one readable media frame under the Posts header + home bar. */
 .ii1-profile-posts {
+  --ii1-posts-chrome: 3.35rem;
+  --ii1-posts-media-max: calc(
+    100svh - var(--ii1-posts-chrome) - env(safe-area-inset-top, 0px) -
+      env(safe-area-inset-bottom, 0px) - 5.5rem
+  );
   position: fixed;
   inset: 0;
   z-index: 82;
   display: flex;
   flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   overflow: hidden;
+  overflow-x: clip;
   overscroll-behavior: contain;
   background: var(--ii1-bg, var(--esi-bg));
   color: var(--ii1-text, var(--esi-text));
+  box-sizing: border-box;
 }
 
 .ii1-app:has(.ii1-profile-posts) .ii1-phone-top {
@@ -11747,7 +12661,12 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   align-items: center;
   gap: 0.5rem;
   flex: 0 0 auto;
-  padding: 0.55rem 0.75rem;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0.55rem max(0.75rem, env(safe-area-inset-right, 0px)) 0.55rem
+    max(0.75rem, env(safe-area-inset-left, 0px));
   padding-top: max(0.55rem, env(safe-area-inset-top, 0px));
   border-bottom: 1px solid var(--ii1-border, var(--esi-border-subtle));
   background: var(--ii1-bg, var(--esi-bg));
@@ -11791,25 +12710,142 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 .ii1-profile-posts__action {
   display: flex;
   justify-content: flex-end;
-  min-width: 4.5rem;
+  min-width: 0;
+  max-width: 40%;
 }
 
 .ii1-profile-posts__scroll {
   flex: 1 1 auto;
   min-height: 0;
-  overflow: auto;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+  overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
-  padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+  touch-action: pan-y;
+  padding-bottom: max(1.15rem, env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
 }
 
 .ii1-profile-posts__seed {
   scroll-margin-top: 0.5rem;
 }
 
+.ii1-profile-posts .ii1-feed,
 .ii1-profile-posts .ii1-feed__list {
+  width: 100%;
   max-width: var(--ii1-feed-max, 36rem);
+  min-width: 0;
   margin: 0 auto;
+  box-sizing: border-box;
+}
+
+.ii1-profile-posts .ii1-feed__list > [role="listitem"],
+.ii1-profile-posts .ii1-post {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+
+/* Keep post chrome inside phone margins (match Home head inset + safe area). */
+.ii1-profile-posts .ii1-post__head,
+.ii1-profile-posts .ii1-post__attrib,
+.ii1-profile-posts .ii1-post__actions,
+.ii1-profile-posts .ii1-post__caption,
+.ii1-profile-posts .ii1-post__repost-label {
+  padding-left: max(0.85rem, env(safe-area-inset-left, 0px));
+  padding-right: max(0.85rem, env(safe-area-inset-right, 0px));
+  box-sizing: border-box;
+}
+
+.ii1-profile-posts .ii1-process__xbar,
+.ii1-profile-posts .ii1-process__y {
+  padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
+  padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.ii1-profile-posts .ii1-process,
+.ii1-profile-posts .ii1-process__viewport,
+.ii1-profile-posts .ii1-process__media,
+.ii1-profile-posts .ii1-process__strips,
+.ii1-profile-posts .ii1-process__st,
+.ii1-profile-posts .ii1-process__x-row,
+.ii1-profile-posts .ii1-process__st-wrap {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* Filmstrips scroll inside the card; never widen the Posts overlay. */
+.ii1-profile-posts .ii1-process__strips,
+.ii1-profile-posts .ii1-process__st {
+  overflow-x: auto;
+}
+
+.ii1-profile-posts .ii1-process__strips .ii1-process__x-stack,
+.ii1-profile-posts .ii1-process__st-grid {
+  max-width: none;
+}
+
+/*
+ * Cap media to the phone frame under Posts header + home indicator.
+ * Tall hug photos stay one readable frame (contain); frame-locked still covers.
+ */
+.ii1-profile-posts .ii1-post__stage,
+.ii1-profile-posts .ii1-post__main,
+.ii1-profile-posts .ii1-process__media .ii1-post__stage,
+.ii1-profile-posts .ii1-process__media .ii1-post__main {
+  max-height: var(--ii1-posts-media-max);
+}
+
+.ii1-profile-posts .ii1-post--hug .ii1-process__media,
+.ii1-profile-posts .ii1-post--hug .ii1-post__stage,
+.ii1-profile-posts .ii1-post--hug .ii1-post__main,
+.ii1-profile-posts .ii1-post--hug .ii1-post__main--triptych {
+  max-height: var(--ii1-posts-media-max) !important;
+}
+
+.ii1-profile-posts .ii1-post--hug .ii1-post__visual,
+.ii1-profile-posts .ii1-post--hug .ii1-post__main img,
+.ii1-profile-posts .ii1-post--hug .ii1-post__main video,
+.ii1-profile-posts .ii1-post--hug .ii1-feed-video video,
+.ii1-profile-posts .ii1-post--hug .ii1-media-carousel,
+.ii1-profile-posts .ii1-post--hug .ii1-media-carousel img,
+.ii1-profile-posts .ii1-post--hug .ii1-media-carousel video {
+  max-height: var(--ii1-posts-media-max) !important;
+  width: 100%;
+  height: auto !important;
+  object-fit: contain !important;
+}
+
+.ii1-profile-posts .ii1-post--frame-locked .ii1-post__main,
+.ii1-profile-posts .ii1-post--frame-locked .ii1-post__main--triptych {
+  width: 100%;
+  max-width: 100%;
+  max-height: var(--ii1-posts-media-max);
+  margin-inline: auto;
+  overflow: hidden;
+}
+
+.ii1-profile-posts .ii1-post--frame-locked .ii1-post__visual,
+.ii1-profile-posts .ii1-post--frame-locked .ii1-post__main img,
+.ii1-profile-posts .ii1-post--frame-locked .ii1-post__main video,
+.ii1-profile-posts .ii1-post--frame-locked .ii1-feed-video video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Photo tags near the left edge stay inside the media frame. */
+.ii1-profile-posts .ii1-photo-tags__pin {
+  max-width: min(7rem, 42%);
 }
 
 /* Phone home + bezel: match Home feed width (no desktop column). */
@@ -11819,6 +12855,13 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
     max-width: none;
     gap: 0;
   }
+
+  .ii1-profile-posts {
+    --ii1-posts-media-max: calc(
+      100svh - var(--ii1-posts-chrome) - env(safe-area-inset-top, 0px) -
+        env(safe-area-inset-bottom, 0px) - 5.25rem
+    );
+  }
 }
 
 .ii1-app--phone-preview .ii1-profile-posts .ii1-feed,
@@ -11827,6 +12870,12 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 .ii1-iphone__app .ii1-profile-posts .ii1-feed__list {
   max-width: none;
   gap: 0;
+}
+
+/* Bezel preview: media max relative to the device frame, not the browser svh. */
+.ii1-app--phone-preview .ii1-profile-posts,
+.ii1-iphone__app .ii1-profile-posts {
+  --ii1-posts-media-max: calc(100% - var(--ii1-posts-chrome) - 5.25rem);
 }
 
 .ii1-post-sheet .ii1-post {

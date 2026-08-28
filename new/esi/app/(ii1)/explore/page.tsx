@@ -29,13 +29,14 @@ export default async function ExplorePage({
   if (!user && scope === "following") {
     redirect(ii1WelcomeHref({ tab: "signin", next: "/explore?scope=following" }));
   }
+  // profileNeedsOnboarding soft-fails on DB blips (never throws into error.tsx).
   if (user?.id && (await profileNeedsOnboarding(user.id))) {
     redirect("/welcome?next=/explore");
   }
   const feedItems = await listExploreFeedItems(48, {
     viewerUserId: user?.id ?? null,
     scope,
-  });
+  }).catch(() => []);
 
   let initialLikedIds: string[] = [];
   let initialSavedIds: string[] = [];

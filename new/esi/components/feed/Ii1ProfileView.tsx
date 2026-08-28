@@ -8,6 +8,7 @@ import { FollowHandleButton } from "@/components/feed/FollowHandleButton";
 import { Ii1PostGrid } from "@/components/feed/Ii1PostGrid";
 import { Ii1ProfilePostsFeed } from "@/components/feed/Ii1ProfilePostsFeed";
 import { Ii1ProfileMessages } from "@/components/feed/Ii1ProfileMessages";
+import { Ii1ProfileLines } from "@/components/feed/Ii1ProfileLines";
 import { Ii1SocialGraph } from "@/components/feed/Ii1SocialGraph";
 import { ProfileAvatarCrop } from "@/components/ui/ImageFrameEditor";
 import { uploadIi1ProcessMedia } from "@/lib/media/ii1-s3-upload-client";
@@ -45,7 +46,7 @@ import { sumInboundVaultForks } from "@/lib/profile/inbound-forks";
 import type { SocialCounts, SocialStanceType } from "@/lib/social/relationship-types";
 import type { PrivateProfile, ProfileMoment, PublicProfile, PublicPulseSummary } from "@/types/profile";
 
-type Tab = "feed" | "forks" | "drafts" | "process" | "tagged" | "saved" | "pulse" | "pinned";
+type Tab = "feed" | "forks" | "drafts" | "process" | "tagged" | "saved" | "pulse" | "pinned" | "lines";
 
 const profileHeroIconBtn =
   "ii1-profile__btn ii1-profile__btn--circle ii1-profile__btn--icon";
@@ -154,6 +155,17 @@ function ProfileTabIcon({ id }: { id: Tab }) {
         <svg className={cn} width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
           <rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" strokeWidth="1.5" />
           <path d="M7 15l3-3 2 2 5-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    case "lines":
+      return (
+        <svg className={cn} width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+          <path
+            d="M5 7.5h14M5 12h10M5 16.5h12"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
         </svg>
       );
     case "forks":
@@ -405,7 +417,7 @@ export function Ii1ProfileView({
   const [tab, setTab] = useState<Tab>("feed");
   /** Phone / narrow: Vaults as a profile tab. Wide desktop side: vault pins stay in the rail. */
   const [phoneChrome, setPhoneChrome] = useState(false);
-  /** Non-owner DM composer (Messages tab stays owner-only). */
+  /** Non-owner Line composer (Line inbox stays owner-only). */
   const [dmOpen, setDmOpen] = useState(false);
   const [profile, setProfile] = useState(
     initialProfile ?? {
@@ -528,7 +540,8 @@ export function Ii1ProfileView({
       tabParam === "tagged" ||
       tabParam === "saved" ||
       tabParam === "pulse" ||
-      tabParam === "pinned"
+      tabParam === "pinned" ||
+      tabParam === "lines"
     ) {
       setTab(tabParam);
     }
@@ -757,6 +770,7 @@ export function Ii1ProfileView({
       saved: savedPosts,
       pulse: ownPosts,
       pinned: pinnedPosts,
+      lines: [],
     };
     const preferred = byTab[tab] ?? ownPosts;
     if (expandedPostId && preferred.some((p) => p.id === expandedPostId)) return preferred;
@@ -1299,7 +1313,7 @@ export function Ii1ProfileView({
   if (showProcessTab) tabItems.push(["process", "Process"]);
   if (showPinnedTab) tabItems.push(["pinned", "Vault"]);
   if (showPinnedTab && (pulse || isOwner || demo)) tabItems.push(["pulse", "Pulse"]);
-  tabItems.push(["forks", "Forks"], ["tagged", "Tagged"]);
+  tabItems.push(["lines", "Lines"], ["forks", "Forks"], ["tagged", "Tagged"]);
   if (showOwnerPrivateTabs) tabItems.push(["drafts", "Drafts"], ["saved", "Saved"]);
 
   const tabs = (
@@ -1455,11 +1469,27 @@ export function Ii1ProfileView({
         </div>
       ) : null}
 
+      {tab === "lines" ? (
+        demo ? (
+          <div className="ii1-profile-lines">
+            <p className="ii1-profile-lines__hint">
+              Lines appear on live profiles. Sign in to ship one.
+            </p>
+          </div>
+        ) : (
+          <Ii1ProfileLines
+            handle={profile.handle}
+            isOwner={isOwner}
+            viewerSignedIn={viewerSignedIn}
+          />
+        )
+      ) : null}
+
       {dmOpen && !showOwnerPrivateTabs ? (
-        <div className="ii1-msgs-popup" role="dialog" aria-modal="true" aria-label="Message">
+        <div className="ii1-msgs-popup" role="dialog" aria-modal="true" aria-label="Line">
           <div className="ii1-msgs-popup__panel">
           <div className="ii1-profile__expand-bar">
-            <p className="ii1-profile__expand-label">Message @{profile.handle}</p>
+            <p className="ii1-profile__expand-label">Line @{profile.handle}</p>
             <button type="button" className="ii1-profile__btn" onClick={() => setDmOpen(false)}>
               Close
             </button>
@@ -1741,7 +1771,7 @@ export function Ii1ProfileView({
                         setDmOpen(true);
                       }}
                     >
-                      Message
+                      Line
                     </button>
                     <Link href="/begin" className="ii1-profile__btn">
                       Begin with Esi

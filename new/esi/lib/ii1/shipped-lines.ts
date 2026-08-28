@@ -1,0 +1,100 @@
+/** Shipped II.I Lines: short text posts for Line tab public feed + profile Lines (not Explore main feed). */
+
+export const II1_LINE_MAX_CHARS = 280;
+export const II1_LINE_MIN_CHARS = 1;
+export const II1_LINE_24H_MS = 24 * 60 * 60 * 1000;
+
+export const II1_LINE_EXPIRY_MODES = ["24h", "until_archived"] as const;
+export type Ii1LineExpiryMode = (typeof II1_LINE_EXPIRY_MODES)[number];
+
+export const II1_LINE_VISIBILITIES = ["public", "followers"] as const;
+export type Ii1LineVisibility = (typeof II1_LINE_VISIBILITIES)[number];
+
+export type Ii1LineRowLike = {
+  expiryMode: Ii1LineExpiryMode;
+  expiresAt: string | null;
+  archivedAt: string | null;
+};
+
+export function isIi1LineExpiryMode(value: unknown): value is Ii1LineExpiryMode {
+  return typeof value === "string" && (II1_LINE_EXPIRY_MODES as readonly string[]).includes(value);
+}
+
+export function isIi1LineVisibility(value: unknown): value is Ii1LineVisibility {
+  return typeof value === "string" && (II1_LINE_VISIBILITIES as readonly string[]).includes(value);
+}
+
+/** When shipping with `24h`, set expires_at to createdAt + 24 hours. `until_archived` has no clock expiry. */
+export function computeLineExpiresAt(
+  mode: Ii1LineExpiryMode,
+  createdAt: Date = new Date(),
+): string | null {
+  if (mode === "24h") {
+    return new Date(createdAt.getTime() + II1_LINE_24H_MS).toISOString();
+  }
+  return null;
+}
+
+/**
+ * Active = not archived, and if 24h mode, expires_at is still in the future.
+ * Owner may still see archived rows via includeArchived list filters.
+ */
+export function isLineActive(line: Ii1LineRowLike, now: Date = new Date()): boolean {
+  if (line.archivedAt) return false;
+  if (line.expiryMode === "24h") {
+    if (!line.expiresAt) return false;
+    const expires = new Date(line.expiresAt);
+    if (Number.isNaN(expires.getTime())) return false;
+    if (expires.getTime() <= now.getTime()) return false;
+  }
+  return true;
+}
+
+export function sanitizeLineBody(raw: string): string {
+  return raw.replace(/\0/g, "").replace(/\r\n/g, "\n").trim();
+}
+
+export function assertLineBody(raw: string): string {
+  const body = sanitizeLineBody(raw);
+  if (body.length < II1_LINE_MIN_CHARS) {
+    throw new Error("Line cannot be empty");
+  }
+  if (body.length > II1_LINE_MAX_CHARS) {
+    throw new Error(`Line is too long (max ${II1_LINE_MAX_CHARS} characters)`);
+  }
+  return body;
+}
+
+/** Remaining ms until a 24h Line expires; null when not clock-expiring or already inactive. */
+export function lineRemainingMs(line: Ii1LineRowLike, now: Date = new Date()): number | null {
+  if (!isLineActive(line, now)) return null;
+  if (line.expiryMode !== "24h" || !line.expiresAt) return null;
+  const expires = new Date(line.expiresAt).getTime();
+  if (Number.isNaN(expires)) return null;
+  return Math.max(0, expires - now.getTime());
+}
+
+/** Short status label for active/expired/archived shipped Lines in UI. */
+export function formatShippedLineMeta(
+  line: Ii1LineRowLike & { active?: boolean },
+  now: Date = new Date(),
+): string {
+  if (line.archivedAt) return "Archived";
+  const active = typeof line.active === "boolean" ? line.active : isLineActive(line, now);
+  if (!active && line.expiryMode === "24h") return "Expired";
+  if (line.expiryMode === "24h" && line.expiresAt) {
+    const ms = new Date(line.expiresAt).getTime() - now.getTime();
+    if (ms <= 0) return "Expired";
+    const hrs = Math.ceil(ms / 3_600_000);
+    return hrs <= 1 ? "Expires in ~1h" : `Expires in ~${hrs}h`;
+  }
+  return "Until archived";
+}
+
+export type Ii1LineSurfaceId = "lines" | "yours" | "inbox";
+
+export function parseIi1LineSurface(raw: unknown): Ii1LineSurfaceId {
+  if (raw === "inbox" || raw === "chats" || raw === "messages") return "inbox";
+  if (raw === "yours" || raw === "mine" || raw === "me") return "yours";
+  return "lines";
+}
