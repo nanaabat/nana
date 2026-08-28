@@ -1,44 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
-export type DockPos = { x: number; y: number };
+import {
+  clampDockPos,
+  DEFAULT_DOCK_BOUNDS,
+  DOCK_DRAG_THRESHOLD_PX,
+  isDockDraggableViewport,
+  readStoredDockPos,
+  type DockPos,
+  type DraggableDockBounds,
+} from "@/lib/ui/draggable-dock-math";
 
-export type DraggableDockBounds = {
-  minX: number;
-  maxX: number;
-  minY: number;
-  maxY: number;
-};
-
-const DEFAULT_BOUNDS: DraggableDockBounds = {
-  minX: -160,
-  maxX: 160,
-  minY: -220,
-  maxY: 220,
-};
-
-function clampPos(pos: DockPos, bounds: DraggableDockBounds): DockPos {
-  return {
-    x: Math.max(bounds.minX, Math.min(bounds.maxX, pos.x)),
-    y: Math.max(bounds.minY, Math.min(bounds.maxY, pos.y)),
-  };
-}
-
-function readStoredPos(storageKey: string, bounds: DraggableDockBounds): DockPos {
-  if (typeof window === "undefined") return { x: 0, y: 0 };
-  try {
-    const raw = window.localStorage.getItem(storageKey);
-    if (!raw) return { x: 0, y: 0 };
-    const parsed = JSON.parse(raw) as DockPos;
-    if (typeof parsed.x === "number" && typeof parsed.y === "number") {
-      return clampPos(parsed, bounds);
-    }
-  } catch {
-    /* ignore */
-  }
-  return { x: 0, y: 0 };
-}
+export type { DockPos, DraggableDockBounds };
 
 type Options = {
   bounds?: DraggableDockBounds;
@@ -50,16 +24,25 @@ type Options = {
 
 /** Draggable floating dock position (Line dock, Search dock, etc.). */
 export function useDraggableDock(storageKey: string, options: Options = {}) {
-  const bounds = options.bounds ?? DEFAULT_BOUNDS;
+  const bounds = options.bounds ?? DEFAULT_DOCK_BOUNDS;
   const bottomBase = options.bottomBase ?? "4.25rem";
   const disableAtMinWidth = options.disableAtMinWidth;
 
   const [offset, setOffset] = useState<DockPos>({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
-  const [isDraggable, setIsDraggable] = useState(() => disableAtMinWidth == null);
-  const dragRef = useRef<{ startX: number; startY: number; baseX: number; baseY: number } | null>(
-    null,
+  const [isDraggable, setIsDraggable] = useState(() =>
+    disableAtMinWidth == null
+      ? true
+      : typeof window !== "undefined" && isDockDraggableViewport(disableAtMinWidth),
   );
+  const dragRef = useRef<{
+    startX: number;
+    startY: number;
+    baseX: number;
+    baseY: number;
+    pointerId: number | null;
+    captureEl: HTMLElement | null;
+  } | null>(null);
 
   useEffect(() => {
     if (disableAtMinWidth == null || typeof window === "undefined") return;
@@ -72,7 +55,7 @@ export function useDraggableDock(storageKey: string, options: Options = {}) {
 
   useEffect(() => {
     if (!isDraggable) return;
-    setOffset(readStoredPos(storageKey, bounds));
+    setOffset(readStoredDockPos(storageKey, bounds));
   }, [storageKey, bounds.minX, bounds.maxX, bounds.minY, bounds.maxY, isDraggable]);
 
   const persistPos = useCallback(
@@ -86,18 +69,43 @@ export function useDraggableDock(storageKey: string, options: Options = {}) {
     [storageKey],
   );
 
-  const onDragHandleDown = useCallback(
-    (clientX: number, clientY: number) => {
+  const beginDrag = useCallback(
+    (clientX: number, clientY: number, pointerId: number | null, captureEl: HTMLElement | null) => {
       if (!isDraggable) return;
       dragRef.current = {
         startX: clientX,
         startY: clientY,
         baseX: offset.x,
         baseY: offset.y,
+        pointerId,
+        captureEl,
       };
       setDragging(true);
     },
     [isDraggable, offset.x, offset.y],
+  );
+
+  const onDragHandleDown = useCallback(
+    (clientX: number, clientY: number) => {
+      beginDrag(clientX, clientY, null, null);
+    },
+    [beginDrag],
+  );
+
+  const onDragPointerDown = useCallback(
+    (e: ReactPointerEvent<HTMLElement>) => {
+      if (!isDraggable) return;
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        /* ignore */
+      }
+      beginDrag(e.clientX, e.clientY, e.pointerId, e.currentTarget);
+    },
+    [beginDrag, isDraggable],
   );
 
   useEffect(() => {
@@ -106,7 +114,7 @@ export function useDraggableDock(storageKey: string, options: Options = {}) {
     const onMove = (clientX: number, clientY: number) => {
       const drag = dragRef.current;
       if (!drag) return;
-      const next = clampPos(
+      const next = clampDockPos(
         {
           x: drag.baseX + (clientX - drag.startX),
           y: drag.baseY - (clientY - drag.startY),
@@ -116,8 +124,26 @@ export function useDraggableDock(storageKey: string, options: Options = {}) {
       setOffset(next);
     };
 
-    const onPointerMove = (e: PointerEvent) => onMove(e.clientX, e.clientY);
-    const onPointerUp = () => {
+    const onPointerMove = (e: PointerEvent) => {
+      const drag = dragRef.current;
+      if (!drag) return;
+      if (drag.pointerId != null && e.pointerId !== drag.pointerId) return;
+      e.preventDefault();
+      onMove(e.clientX, e.clientY);
+    };
+
+    const endDrag = (e?: PointerEvent) => {
+      const drag = dragRef.current;
+      if (drag?.captureEl && drag.pointerId != null) {
+        try {
+          if (drag.captureEl.hasPointerCapture(drag.pointerId)) {
+            drag.captureEl.releasePointerCapture(drag.pointerId);
+          }
+        } catch {
+          /* ignore */
+        }
+      }
+      if (e && drag?.pointerId != null && e.pointerId !== drag.pointerId) return;
       setDragging(false);
       dragRef.current = null;
       setOffset((current) => {
@@ -126,13 +152,13 @@ export function useDraggableDock(storageKey: string, options: Options = {}) {
       });
     };
 
-    window.addEventListener("pointermove", onPointerMove);
-    window.addEventListener("pointerup", onPointerUp);
-    window.addEventListener("pointercancel", onPointerUp);
+    window.addEventListener("pointermove", onPointerMove, { passive: false });
+    window.addEventListener("pointerup", endDrag);
+    window.addEventListener("pointercancel", endDrag);
     return () => {
       window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerup", onPointerUp);
-      window.removeEventListener("pointercancel", onPointerUp);
+      window.removeEventListener("pointerup", endDrag);
+      window.removeEventListener("pointercancel", endDrag);
     };
   }, [dragging, persistPos, bounds]);
 
@@ -140,6 +166,7 @@ export function useDraggableDock(storageKey: string, options: Options = {}) {
     ? ({
         left: `calc(50% + ${offset.x}px)`,
         bottom: `calc(${bottomBase} + env(safe-area-inset-bottom, 0px) + ${offset.y}px)`,
+        transform: "translateX(-50%)",
       } as const)
     : undefined;
 
@@ -147,7 +174,9 @@ export function useDraggableDock(storageKey: string, options: Options = {}) {
     offset,
     dragging: isDraggable && dragging,
     isDraggable,
+    dragThresholdPx: DOCK_DRAG_THRESHOLD_PX,
     onDragHandleDown,
+    onDragPointerDown,
     positionStyle,
   };
 }
