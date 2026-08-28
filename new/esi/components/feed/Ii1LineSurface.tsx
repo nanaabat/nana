@@ -8,7 +8,7 @@ import { Ii1ShipLineComposer } from "@/components/feed/Ii1ShipLineComposer";
 import {
   type Ii1LineSurfaceId,
   II1_LINE_CHAINS_LABEL,
-  II1_LINE_HOME_LABEL,
+  II1_LINE_LADDER_LABEL,
   II1_LINE_YOURS_LABEL,
 } from "@/lib/ii1/shipped-lines";
 import { readShipLineSeedFromSearch } from "@/lib/ii1/line-work-ref";
@@ -109,7 +109,7 @@ export function Ii1LineSurface({ profileHandle }: Props) {
       ? II1_LINE_CHAINS_LABEL
       : surface === "yours"
         ? II1_LINE_YOURS_LABEL
-        : II1_LINE_HOME_LABEL;
+        : II1_LINE_LADDER_LABEL;
 
   const showLane = surface === "lines";
   const showLadder = surface === "yours";

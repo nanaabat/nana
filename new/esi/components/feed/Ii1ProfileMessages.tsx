@@ -15,6 +15,7 @@ import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import { dmThreadPreviewLabel, parseDmPostShare } from "@/lib/social/dm-post-link";
 import { apiErrorMessage } from "@/lib/api/client-error";
 import { listAllowedDmReactionEmojis } from "@/lib/ii1/dm-reactions";
+import { II1_LINE_CHAINS_COMPOSE_PLACEHOLDER, II1_LINE_CHAINS_EMPTY, II1_LINE_CHAINS_LABEL, II1_LINE_CHAINS_NEW_LABEL, II1_LINE_CHAINS_SEARCH_PLACEHOLDER, II1_LINE_COMPOSE_LABEL } from "@/lib/ii1/shipped-lines";
 
 type Thread = {
   id: string;
@@ -355,10 +356,10 @@ export function Ii1ProfileMessages({
         return;
       }
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(apiErrorMessage(data, "Could not load inbox"));
+      if (!res.ok) throw new Error(apiErrorMessage(data, "Could not load chains"));
       setThreads((data.threads as Thread[]) ?? []);
     } catch (e) {
-      setStatus(e instanceof Error ? e.message : "Could not load inbox");
+      setStatus(e instanceof Error ? e.message : "Could not load chains");
     } finally {
       setLoading(false);
     }
@@ -681,7 +682,7 @@ export function Ii1ProfileMessages({
   const inboxHead = showSheetChrome ? (
     <header className="ii1-msgs__topbar">
       <div className="ii1-msgs__topbar-main">
-        <h1 className="ii1-msgs__topbar-title">Inbox</h1>
+        <h1 className="ii1-msgs__topbar-title">{II1_LINE_CHAINS_LABEL}</h1>
         {profileHandle ? (
           <p className="ii1-msgs__topbar-sub">@{profileHandle}</p>
         ) : null}
@@ -710,7 +711,7 @@ export function Ii1ProfileMessages({
           <button
             type="button"
             className="ii1-msgs__icon-btn"
-            aria-label="Send a Line"
+            aria-label={II1_LINE_COMPOSE_LABEL}
             title="Send a Line"
             onClick={() => setComposeOpen(true)}
           >
@@ -727,26 +728,38 @@ export function Ii1ProfileMessages({
         ) : null}
       </div>
     </header>
-  ) : (
-    <header className="ii1-msgs__inbox-head">
-      <h3>{isOwner ? "Inbox" : "Conversation"}</h3>
-      <div className="ii1-msgs__inbox-head-actions">
-        {(embedded || !sheet) && isBrowserNotificationSupported() ? (
-          <button
-            type="button"
-            className="ii1-msgs__refresh"
-            onClick={() => void toggleBrowserNotify()}
-          >
+  ) : embedded ? (
+    <header className="ii1-msgs__chains-toolbar">
+      <div className="ii1-msgs__chains-toolbar-actions">
+        {isBrowserNotificationSupported() ? (
+          <button type="button" className="ii1-msgs__refresh" onClick={() => void toggleBrowserNotify()}>
             {browserNotifyOn ? "Alerts on" : "Enable alerts"}
           </button>
         ) : null}
-        {embedded && isOwner ? (
-          <button
-            type="button"
-            className="ii1-msgs__refresh"
-            onClick={() => setComposeOpen(true)}
-          >
-            Send a Line
+        {isOwner ? (
+          <button type="button" className="ii1-msgs__refresh ii1-msgs__refresh--primary" onClick={() => setComposeOpen(true)}>
+            {II1_LINE_CHAINS_NEW_LABEL}
+          </button>
+        ) : null}
+        {!isOwner && peerHandle ? (
+          <button type="button" className="ii1-msgs__refresh" onClick={() => void startWithPeer()}>Refresh</button>
+        ) : (
+          <button type="button" className="ii1-msgs__refresh" onClick={() => void loadThreads()}>Refresh</button>
+        )}
+      </div>
+    </header>
+  ) : (
+    <header className="ii1-msgs__inbox-head">
+      <h3>{isOwner ? II1_LINE_CHAINS_LABEL : "Conversation"}</h3>
+      <div className="ii1-msgs__inbox-head-actions">
+        {isBrowserNotificationSupported() ? (
+          <button type="button" className="ii1-msgs__refresh" onClick={() => void toggleBrowserNotify()}>
+            {browserNotifyOn ? "Alerts on" : "Enable alerts"}
+          </button>
+        ) : null}
+        {isOwner ? (
+          <button type="button" className="ii1-msgs__refresh" onClick={() => setComposeOpen(true)}>
+            {II1_LINE_CHAINS_NEW_LABEL}
           </button>
         ) : null}
         {!isOwner && peerHandle ? (
@@ -763,14 +776,14 @@ export function Ii1ProfileMessages({
   );
 
   return (
-    <section className={`ii1-msgs${layoutClass}${embeddedClass}`} aria-label="Inbox">
+    <section className={`ii1-msgs${layoutClass}${embeddedClass}`} aria-label={II1_LINE_CHAINS_LABEL}>
       {showSheetChrome ? inboxHead : null}
       <div className={`ii1-msgs__layout${chatClass}`}>
-        <aside className="ii1-msgs__inbox" aria-label="Inbox">
+        <aside className="ii1-msgs__inbox" aria-label={II1_LINE_CHAINS_LABEL}>
           {!showSheetChrome ? inboxHead : null}
           {isOwner ? (
             <label className="ii1-msgs__search">
-              <span className="sr-only">Search inbox</span>
+              <span className="sr-only">{II1_LINE_CHAINS_SEARCH_PLACEHOLDER}</span>
               <span className="ii1-msgs__search-icon" aria-hidden>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
                   <circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="1.5" />
@@ -780,10 +793,10 @@ export function Ii1ProfileMessages({
               <input
                 type="search"
                 className="ii1-msgs__search-input"
-                placeholder="Search inbox"
+                placeholder="{II1_LINE_CHAINS_SEARCH_PLACEHOLDER}"
                 value={threadQuery}
                 onChange={(e) => setThreadQuery(e.target.value)}
-                aria-label="Search inbox"
+                aria-label="{II1_LINE_CHAINS_SEARCH_PLACEHOLDER}"
               />
             </label>
           ) : null}
@@ -797,7 +810,7 @@ export function Ii1ProfileMessages({
             <div className="ii1-msgs__empty">
               <p className="ii1-msgs__hint">
                 {isOwner
-                  ? "No private threads yet. Send a Line to start a conversation."
+                  ? II1_LINE_CHAINS_EMPTY
                   : "Starting conversation…"}
               </p>
               {isOwner ? (
@@ -806,7 +819,7 @@ export function Ii1ProfileMessages({
                   className="ii1-profile__btn ii1-profile__btn--primary"
                   onClick={() => setComposeOpen(true)}
                 >
-                  Send a Line
+                  {II1_LINE_CHAINS_NEW_LABEL}
                 </button>
               ) : null}
             </div>
@@ -849,13 +862,13 @@ export function Ii1ProfileMessages({
           </ul>
         </aside>
 
-        <section className="ii1-msgs__pane" aria-label="Thread">
+        <section className="ii1-msgs__pane" aria-label="Chain thread">
           {sheet && chatOpen ? (
             <header className="ii1-msgs__chat-head">
               <button
                 type="button"
                 className="ii1-msgs__back"
-                aria-label="Back to inbox"
+                aria-label={`Back to ${II1_LINE_CHAINS_LABEL}`}
                 onClick={() => setActiveId(null)}
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
@@ -881,7 +894,7 @@ export function Ii1ProfileMessages({
           ) : null}
           {!activeId ? (
             <p className="ii1-msgs__hint ii1-msgs__hint--pane">
-              Select a conversation to send a Line
+              Pick a chain to send a Line
             </p>
           ) : (
             <>
@@ -898,12 +911,13 @@ export function Ii1ProfileMessages({
                 <div ref={logEndRef} className="ii1-msgs__log-anchor" aria-hidden />
               </div>
               <form
-                className="ii1-msgs__compose ii1-msgs__compose--rich"
+                className="ii1-msgs__compose ii1-msgs__compose--rich ii1-msgs__compose--sheet"
                 onSubmit={(e) => {
                   e.preventDefault();
                   void send();
                 }}
               >
+                <div className="ii1-msgs__compose-surface">
                 <div className="ii1-msgs__compose-tools" aria-label="Attach">
                   <button
                     type="button"
@@ -976,16 +990,19 @@ export function Ii1ProfileMessages({
                     </svg>
                   </button>
                 </div>
+                <div className="ii1-msgs__compose-row">
                 <input
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
-                  placeholder="Send a Line..."
+                  placeholder={II1_LINE_CHAINS_COMPOSE_PLACEHOLDER}
                   maxLength={4000}
-                  aria-label="Send a Line"
+                  aria-label={II1_LINE_COMPOSE_LABEL}
                 />
                 <button type="submit" disabled={sending || !draft.trim()}>
                   {sending ? "…" : "Send"}
                 </button>
+                </div>
+                </div>
               </form>
               <Ii1LineAttachSheet
                 open={attachOpen}
@@ -1023,7 +1040,7 @@ export function Ii1ProfileMessages({
           />
           <div className="ii1-msgs__compose-panel">
             <header className="ii1-msgs__compose-head">
-              <h2>Send a Line</h2>
+              <h2>{II1_LINE_CHAINS_NEW_LABEL}</h2>
               <button
                 type="button"
                 className="ii1-msgs__compose-close"
@@ -1036,7 +1053,7 @@ export function Ii1ProfileMessages({
               </button>
             </header>
             <p className="ii1-msgs__compose-hint">
-              Private thread with one person. Not posted to the public Lines feed.
+              Private chain with one person. Not posted to the public Lines feed.
             </p>
             <label className="ii1-msgs__search ii1-msgs__search--compose">
               <span className="sr-only">Search people</span>
