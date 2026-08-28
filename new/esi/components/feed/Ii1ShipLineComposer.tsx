@@ -7,6 +7,7 @@ import {
   II1_LINE_COMPOSE_PLACEHOLDER,
   II1_LINE_MAX_CHARS,
   II1_LINE_REPLY_PLACEHOLDER,
+  II1_LINE_REPLY_VERB,
   II1_LINE_VERB,
   II1_LINE_VERB_ING,
   type Ii1LineExpiryMode,
@@ -23,8 +24,10 @@ type Props = {
   open?: boolean;
   onClose?: () => void;
   placeholder?: string;
-  /** When set, posts an add-on on this Line (inherits root visibility/expiry). */
+  /** When set, posts a seal on this Line (inherits root visibility/expiry). */
   replyToLineId?: string | null;
+  /** Quote repost with commentary above the quoted Line. */
+  quoteToLineId?: string | null;
 };
 
 export function Ii1ShipLineComposer({
@@ -35,8 +38,10 @@ export function Ii1ShipLineComposer({
   onClose,
   placeholder,
   replyToLineId = null,
+  quoteToLineId = null,
 }: Props) {
   const isReply = Boolean(replyToLineId);
+  const isQuote = Boolean(quoteToLineId);
   const [body, setBody] = useState("");
   const [expiryMode, setExpiryMode] = useState<Ii1LineExpiryMode>("24h");
   const [visibility, setVisibility] = useState<Ii1LineVisibility>("public");
@@ -66,6 +71,10 @@ export function Ii1ShipLineComposer({
       const payload: Record<string, unknown> = { body };
       if (isReply && replyToLineId) {
         payload.replyToLineId = replyToLineId;
+      } else if (isQuote && quoteToLineId) {
+        payload.quoteToLineId = quoteToLineId;
+        payload.expiryMode = expiryMode;
+        payload.visibility = visibility;
       } else {
         payload.expiryMode = expiryMode;
         payload.visibility = visibility;
@@ -91,10 +100,15 @@ export function Ii1ShipLineComposer({
   }
 
   const form = (
-    <div className={`ii1-line-compose${isReply ? " is-reply" : ""}`}>
+    <div className={`ii1-line-compose${isReply ? " is-reply" : ""}${isQuote ? " is-quote" : ""}`}>
       {isReply ? (
         <p className="ii1-line-compose__context" role="status">
-          Adding on to this Line
+          Sealing this chain
+        </p>
+      ) : null}
+      {isQuote ? (
+        <p className="ii1-line-compose__context" role="status">
+          Quote repost with your take on top
         </p>
       ) : null}
       <label className="ii1-line-compose__field">
@@ -115,7 +129,7 @@ export function Ii1ShipLineComposer({
         </p>
       ) : null}
       <div className="ii1-line-compose__bar">
-        {!isReply ? (
+        {!isReply && !isQuote ? (
           <div className="ii1-line-compose__chips" role="group" aria-label="Line options">
             <button
               type="button"
@@ -161,7 +175,7 @@ export function Ii1ShipLineComposer({
             disabled={!canDrop}
             onClick={() => void dropLine()}
           >
-            {busy ? `${II1_LINE_VERB_ING}…` : isReply ? "Add on" : II1_LINE_VERB}
+            {busy ? `${II1_LINE_VERB_ING}…` : isReply ? II1_LINE_REPLY_VERB : isQuote ? "Quote" : II1_LINE_VERB}
           </button>
         </div>
       </div>

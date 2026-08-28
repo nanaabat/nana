@@ -5,11 +5,27 @@ export const II1_LINE_VERB = "Drop";
 export const II1_LINE_VERB_ING = "Dropping";
 export const II1_LINE_COMPOSE_LABEL = "Drop a Line";
 export const II1_LINE_COMPOSE_PLACEHOLDER = "Drop a Line…";
-export const II1_LINE_REPLY_VERB = "Add on";
-export const II1_LINE_REPLY_PLACEHOLDER = "Add on…";
+export const II1_LINE_REPLY_VERB = "Seal";
+export const II1_LINE_REPLY_PLACEHOLDER = "Seal this chain…";
 export const II1_LINE_CHAIN_LABEL = "Chain";
-export const II1_LINE_ADDON_COUNT = (n: number) =>
-  n === 1 ? "1 add-on" : `${n} add-ons`;
+export const II1_LINE_SEAL_COUNT = (n: number) => (n === 1 ? "1 seal" : `${n} seals`);
+/** @deprecated use II1_LINE_SEAL_COUNT */
+export const II1_LINE_ADDON_COUNT = II1_LINE_SEAL_COUNT;
+export const II1_LINE_QUOTE_VERB = "Quote";
+export const II1_LINE_QUOTE_PLACEHOLDER = "Quote with your take…";
+export const II1_LINE_FORK_VERB = "Fork";
+
+/** Public Line feed positioning (not generic social). */
+export const II1_LINE_FEED_TITLE = "Line";
+export const II1_LINE_LANE_LABEL = "Lane";
+export const II1_LINE_HOME_LABEL = "Home";
+export const II1_LINE_LADDER_LABEL = "Ladder";
+export const II1_LINE_YOURS_LABEL = "Yours";
+export const II1_LINE_CHAINS_LABEL = "Chains";
+export const II1_LINE_FEED_TAGLINE = "Line Lane · process in motion";
+export const II1_LINE_FEED_EMPTY =
+  "No Lines yet. Builders drop short notes tied to vaults, Chronicle, and process.";
+export const II1_LINE_YOURS_EMPTY = "Drop your first Line about what you are building.";
 
 export const II1_LINE_MAX_CHARS = 280;
 export const II1_LINE_MIN_CHARS = 1;
@@ -100,6 +116,18 @@ export function formatShippedLineMeta(
     return hrs <= 1 ? "Expires in ~1h" : `Expires in ~${hrs}h`;
   }
   return "Until archived";
+}
+
+/** Short live countdown for 24h Lines. */
+export function formatLineLiveRemaining(
+  line: Ii1LineRowLike,
+  now: Date = new Date(),
+): string | null {
+  const ms = lineRemainingMs(line, now);
+  if (ms == null || ms <= 0) return null;
+  const hrs = Math.ceil(ms / 3_600_000);
+  if (hrs <= 1) return "~1h left";
+  return `~${hrs}h left`;
 }
 
 export type Ii1LineSurfaceId = "lines" | "yours" | "inbox";
