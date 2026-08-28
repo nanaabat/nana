@@ -40,4 +40,18 @@ describe("chronicle frame previews", () => {
     expect(frames[0].previewUrl).toBe("/api/states/tip/preview-inline");
     expect(frames[0].previewKind).toBe("image");
   });
+
+  it("cascade then tip fills CMD rows without their own PNG", () => {
+    const cascaded = cascadeChronicleFramePreviews([
+      frame({ stateId: "a", label: "Seal", eventKind: "decision" }),
+      frame({ stateId: "b", label: "Copy", eventKind: "action" }),
+      frame({ stateId: "c", label: "Extrude", eventKind: "action" }),
+    ]);
+    const filled = applyTipPreviewFallback(cascaded, {
+      previewUrl: "/api/projects/p/ooo/viewport/preview?client_event_id=tip",
+      previewKind: "image",
+    });
+    expect(filled[1].previewUrl).toContain("client_event_id=tip");
+    expect(filled[2].previewKind).toBe("image");
+  });
 });

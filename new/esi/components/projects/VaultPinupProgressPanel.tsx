@@ -129,7 +129,7 @@ export function VaultPinupProgressPanel({
   }, [folded]);
 
   return (
-    <section className="esi-vault-desk__card" aria-label="Pinup">
+    <section className="esi-vault-desk__section" aria-label="Pinup">
       <div className="esi-vault-desk__card-head">
         <div>
           <p className="esi-vault-desk__kicker">Pinup</p>
