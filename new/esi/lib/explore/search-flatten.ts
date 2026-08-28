@@ -46,19 +46,41 @@ export function searchTileFromLine(line: Ii1ShippedLine): SearchTile {
   };
 }
 
+/** Flatten explore feed rows into search tiles. Never throws; always tries cover pins first. */
 export function flattenExploreItemsToSearchTiles(items: ShapedExploreItem[]): {
   tiles: SearchTile[];
   posts: Ii1Post[];
   pins: Ii1Pin[];
 } {
+  const list = Array.isArray(items) ? items : [];
+  let posts: Ii1Post[] = [];
+  let coverPins: Ii1Pin[] = [];
+
   try {
-    const posts = momentsToIi1Posts(items);
-    const coverPins = exploreItemsToPins(items);
-    const pins = postsToSearchMediaPins(posts, coverPins, SEARCH_MAX_MEDIA_PER_POST);
-    return { tiles: pins.map(searchTileFromPin), posts, pins };
+    posts = momentsToIi1Posts(list);
   } catch {
-    return { tiles: [], posts: [], pins: [] };
+    posts = [];
   }
+
+  try {
+    coverPins = exploreItemsToPins(list);
+  } catch {
+    coverPins = [];
+  }
+
+  let pins: Ii1Pin[] = [];
+  try {
+    pins = postsToSearchMediaPins(posts, coverPins, SEARCH_MAX_MEDIA_PER_POST);
+  } catch {
+    pins = coverPins;
+  }
+
+  if (pins.length === 0 && coverPins.length > 0) {
+    pins = coverPins;
+  }
+
+  const tiles = pins.map(searchTileFromPin);
+  return { tiles, posts, pins };
 }
 
 export function flattenLinesToSearchTiles(lines: Ii1ShippedLine[]): { tiles: SearchTile[]; pins: Ii1Pin[] } {
