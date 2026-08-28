@@ -9642,34 +9642,57 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   position: fixed;
   inset: 0;
   z-index: 96;
-  display: grid;
-  place-items: end center;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  overscroll-behavior: none;
 }
 
 .ii1-line-attach__backdrop {
   position: absolute;
   inset: 0;
   border: none;
-  background: color-mix(in srgb, var(--esi-bg, var(--ii1-bg)) 45%, transparent);
+  background: color-mix(in srgb, var(--esi-bg, var(--ii1-bg)) 58%, transparent);
   cursor: pointer;
+  touch-action: none;
 }
 
 .ii1-line-attach__panel {
   position: relative;
-  width: min(28rem, 100%);
-  max-height: min(78dvh, 34rem);
-  overflow: auto;
+  z-index: 1;
+  width: min(100%, 28rem);
+  max-height: min(82dvh, 40rem);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background: var(--esi-surface, var(--ii1-card));
   color: var(--esi-text, var(--ii1-text));
-  border-radius: var(--ii1-radius-lg, 0.85rem) var(--ii1-radius-lg, 0.85rem) 0 0;
-  padding: 0.75rem 0.85rem 1.1rem;
+  border-radius: 1.15rem 1.15rem 0 0;
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  border-bottom: none;
+  box-sizing: border-box;
+  overscroll-behavior: contain;
+  box-shadow: 0 -12px 40px color-mix(in srgb, #000 22%, transparent);
+  padding: 0.35rem 0 max(0.85rem, env(safe-area-inset-bottom, 0px));
+}
+
+.ii1-line-attach__grab {
+  flex-shrink: 0;
+  width: 2.35rem;
+  height: 0.28rem;
+  margin: 0.35rem auto 0.55rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--esi-text-muted, var(--ii1-muted)) 55%, transparent);
 }
 
 .ii1-line-attach__head {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 0.45rem;
+  padding: 0 0.85rem;
+  margin-bottom: 0.35rem;
 }
 
 .ii1-line-attach__head h2 {
@@ -9686,10 +9709,12 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 }
 
 .ii1-line-attach__tabs {
+  flex-shrink: 0;
   display: flex;
   gap: 0.25rem;
   border-bottom: 1px solid var(--esi-border-subtle, var(--ii1-border));
-  margin-bottom: 0.55rem;
+  margin: 0 0.85rem 0.55rem;
+  padding: 0;
 }
 
 .ii1-line-attach__tab {
@@ -9719,6 +9744,50 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   background: color-mix(in srgb, #c45c5c 12%, transparent);
   border-radius: 0.4rem;
   padding: 0.4rem 0.5rem;
+}
+
+.ii1-line-attach__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 0.85rem;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ii1-line-attach__photo-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+  margin-bottom: 0.55rem;
+}
+
+.ii1-line-attach__photo-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 6.5rem;
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--esi-text, var(--ii1-text)) 4%, transparent);
+  color: var(--esi-text, var(--ii1-text));
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  padding: 0.85rem 0.5rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.ii1-line-attach__photo-tile:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ii1-line-attach__photo-tile--camera {
+  background: color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 10%, transparent);
 }
 
 .ii1-line-attach__photo-btn {
@@ -10911,7 +10980,7 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   }
 }
 
-/* Line tab dual surface: public Lines + private Inbox */
+/* Line tab dual surface: public Lines + private Chains */
 .ii1-line-surface {
   display: flex;
   flex-direction: column;
