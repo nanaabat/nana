@@ -1,16 +1,13 @@
-import { Ii1SearchMasonry } from "@/components/feed/Ii1SearchMasonry";
+import { Ii1ExploreSearch } from "@/components/explore/Ii1ExploreSearch";
 import { getCurrentUser } from "@/lib/auth/session";
-import { listExploreFeedItems } from "@/lib/db/explore-feed";
 import { listLikedIds, listSavedIds } from "@/lib/db/ii1-engagement";
 import { listRepostedIds } from "@/lib/db/ii1-reposts";
-import { exploreItemsToPins } from "@/lib/morpho/ii1-pins";
-import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
 
 export const dynamic = "force-dynamic";
 
+/** Explore search: shell stays server-rendered; grid loads client-side via /api/explore/feed. */
 export default async function ExploreSearchPage() {
   const user = await getCurrentUser();
-  const feedItems = await listExploreFeedItems(120);
 
   let initialLikedIds: string[] = [];
   let initialSavedIds: string[] = [];
@@ -27,9 +24,7 @@ export default async function ExploreSearchPage() {
   }
 
   return (
-    <Ii1SearchMasonry
-      pins={exploreItemsToPins(feedItems)}
-      posts={momentsToIi1Posts(feedItems)}
+    <Ii1ExploreSearch
       viewerSignedIn={Boolean(user)}
       initialLikedIds={initialLikedIds}
       initialSavedIds={initialSavedIds}

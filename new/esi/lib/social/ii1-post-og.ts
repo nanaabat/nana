@@ -59,7 +59,8 @@ export function pickOgStillRef(moment: {
   return refs.find((ref) => !isLikelyVideoMediaRef(ref)) ?? null;
 }
 
-async function signedFetchUrl(raw: string): Promise<string | null> {
+/** Absolute fetch URL for OG / share-card raster (Satori cannot load relative paths). */
+export async function resolveOgImageFetchUrl(raw: string): Promise<string | null> {
   if (raw.startsWith("http://") || raw.startsWith("https://") || raw.startsWith("data:")) {
     return raw;
   }
@@ -98,7 +99,7 @@ export async function loadPublicMomentOgPreview(id: string): Promise<Ii1PostOgPr
       [demo.main?.url, demo.process?.[0]?.face?.url, demo.pdfPages?.[0]]
         .filter((url): url is string => typeof url === "string" && url.trim().length > 0)
         .find((url) => !isLikelyVideoMediaRef(url)) ?? null;
-    const imageFetchUrl = still ? await signedFetchUrl(still).catch(() => null) : null;
+    const imageFetchUrl = still ? await resolveOgImageFetchUrl(still).catch(() => null) : null;
     return {
       id: demo.id,
       handle,
@@ -130,7 +131,7 @@ export async function loadPublicMomentOgPreview(id: string): Promise<Ii1PostOgPr
     ? caption.slice(0, 160)
     : "Open this process on II.I. Look first. Sign in or Sign up to love, comment, Fork, and follow.";
   const ref = pickOgStillRef(moment);
-  const imageFetchUrl = ref ? await signedFetchUrl(ref).catch(() => null) : null;
+  const imageFetchUrl = ref ? await resolveOgImageFetchUrl(ref).catch(() => null) : null;
 
   return { id: moment.id, handle, caption, ogTitle, ogDescription, imageFetchUrl };
 }

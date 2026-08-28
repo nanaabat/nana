@@ -128,6 +128,8 @@ export function VaultChroniclePanel({
         newSealNotice={newSealNotice}
         emptyTitle={projectTitle}
         emptyCopy="Waiting for first History sync. In Rhino, OooConnect and Seal with a short Seal note. Scrub stills appear here; Refresh after a new Seal. Looking Diff compares two tips without Land."
+        hideEmptyOpenVault
+        iconActions
       />
       <div className="esi-vault-chronicle__memory">
         <button
