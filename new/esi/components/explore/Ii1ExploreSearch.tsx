@@ -1,32 +1,32 @@
 "use client";
 
 import { Ii1ClientErrorBoundary } from "@/components/explore/Ii1ClientErrorBoundary";
-import { Ii1ExploreSearchSkeleton } from "@/components/explore/Ii1ExploreSearchSkeleton";
 import { Ii1SearchMasonry } from "@/components/feed/Ii1SearchMasonry";
 import { useExploreSearchFeed } from "@/hooks/useExploreSearchFeed";
 
 function Ii1ExploreSearchBody() {
   const { state, retry, loadMore, loadingMore } = useExploreSearchFeed();
 
-  if (state.status === "loading") return <Ii1ExploreSearchSkeleton />;
   if (state.status === "error") {
     return (
-      <section className="ii1-search ii1-search--bleed" aria-label="Search">
+      <>
+        <Ii1SearchMasonry pins={[]} posts={[]} hasMore={false} />
         <p className="ii1-search__empty">
           {state.message}.{" "}
           <button type="button" className="ii1-search__retry" onClick={retry}>
             Try again
           </button>
         </p>
-      </section>
+      </>
     );
   }
+
+  if (state.status === "loading") {
+    return <Ii1SearchMasonry pins={[]} posts={[]} hasMore={false} loadingMore />;
+  }
+
   if (state.status === "empty") {
-    return (
-      <section className="ii1-search ii1-search--bleed" aria-label="Search">
-        <p className="ii1-search__empty">No posts to search yet. Check back soon.</p>
-      </section>
-    );
+    return <Ii1SearchMasonry pins={[]} posts={[]} hasMore={false} />;
   }
 
   return (
