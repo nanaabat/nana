@@ -92,6 +92,8 @@ describe("shipped Lines expiry helpers", () => {
 
   it("parses Line surface query values", () => {
     expect(parseIi1LineSurface("lines")).toBe("lines");
+    expect(parseIi1LineSurface("yours")).toBe("yours");
+    expect(parseIi1LineSurface("mine")).toBe("yours");
     expect(parseIi1LineSurface("inbox")).toBe("inbox");
     expect(parseIi1LineSurface("chats")).toBe("inbox");
     expect(parseIi1LineSurface("messages")).toBe("inbox");
