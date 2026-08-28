@@ -9,9 +9,11 @@ import {
   writeBrowserNotifyEnabled,
 } from "@/lib/chat/browser-notifications";
 import { Ii1DmPostPreview } from "@/components/feed/Ii1DmPostPreview";
+import { Ii1LineAttachSheet } from "@/components/feed/Ii1LineAttachSheet";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import { dmThreadPreviewLabel, parseDmPostShare } from "@/lib/social/dm-post-link";
+import { apiErrorMessage } from "@/lib/api/client-error";
 import { listAllowedDmReactionEmojis } from "@/lib/ii1/dm-reactions";
 
 type Thread = {
@@ -107,6 +109,14 @@ function peerInitials(name: string): string {
     .toUpperCase();
 }
 
+function isLineImageBody(body: string): boolean {
+  const t = body.trim();
+  if (!t || t.includes("\n") || t.includes(" ")) return false;
+  if (t.startsWith("/api/moments/media?")) return true;
+  if (/^https?:\/\/.+\.(png|jpe?g|webp|gif)(\?|$)/i.test(t)) return true;
+  return false;
+}
+
 function MessageBubble({
   message,
   viewerId,
@@ -119,6 +129,10 @@ function MessageBubble({
   onReact: (messageId: string, emoji: string, on: boolean) => void;
 }) {
   const share = useMemo(() => parseDmPostShare(message.body), [message.body]);
+  const imageOnly = useMemo(
+    () => (!share && isLineImageBody(message.body) ? message.body.trim() : null),
+    [message.body, share],
+  );
   const mine = message.senderId === viewerId;
   const [pickerOpen, setPickerOpen] = useState(false);
   const reactions = message.reactions ?? [];
@@ -128,6 +142,9 @@ function MessageBubble({
       <div className={`ii1-msgs__bubble${mine ? " is-mine" : ""}`}>
         {share ? (
           <Ii1DmPostPreview share={share} />
+        ) : imageOnly ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img className="ii1-msgs__bubble-image" src={imageOnly} alt="" />
         ) : (
           <p className="ii1-msgs__bubble-text">{message.body}</p>
         )}
@@ -245,6 +262,8 @@ export function Ii1ProfileMessages({
   const [sending, setSending] = useState(false);
   const [browserNotifyOn, setBrowserNotifyOn] = useState(false);
   const [composeOpen, setComposeOpen] = useState(false);
+  const [attachOpen, setAttachOpen] = useState(false);
+  const [attachTab, setAttachTab] = useState<"photos" | "posts" | "vaults" | "people">("photos");
   const [composeQuery, setComposeQuery] = useState("");
   const [composePeers, setComposePeers] = useState<ComposePeer[]>([]);
   const [composeBusy, setComposeBusy] = useState<string | null>(null);
@@ -336,7 +355,7 @@ export function Ii1ProfileMessages({
         return;
       }
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.message || "Could not load inbox");
+      if (!res.ok) throw new Error(apiErrorMessage(data, "Could not load inbox"));
       setThreads((data.threads as Thread[]) ?? []);
     } catch (e) {
       setStatus(e instanceof Error ? e.message : "Could not load inbox");
@@ -384,7 +403,7 @@ export function Ii1ProfileMessages({
           reactions?: Reaction[];
           message?: string;
         };
-        if (!res.ok) throw new Error(data.message || "Could not react");
+        if (!res.ok) throw new Error(apiErrorMessage(data, "Could not react"));
         if (data.reactions) {
           setMessages((prev) =>
             prev.map((m) => (m.id === messageId ? { ...m, reactions: data.reactions } : m)),
@@ -409,7 +428,7 @@ export function Ii1ProfileMessages({
           cache: "no-store",
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data?.message || "Could not open thread");
+        if (!res.ok) throw new Error(apiErrorMessage(data, "Could not open thread"));
         const nextMessages = (data.messages as Message[]) ?? [];
         const nextViewer = typeof data.viewerId === "string" ? data.viewerId : null;
         if (!opts?.silent) {
@@ -470,7 +489,7 @@ export function Ii1ProfileMessages({
         });
         return;
       }
-      if (!res.ok) throw new Error(data?.message || "Could not start chat");
+      if (!res.ok) throw new Error(apiErrorMessage(data, "Could not start chat"));
       await loadThreads();
       if (typeof data.threadId === "string") await openThread(data.threadId);
     } catch (e) {
@@ -491,7 +510,7 @@ export function Ii1ProfileMessages({
           body: JSON.stringify({ handle }),
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data?.message || "Could not start chat");
+        if (!res.ok) throw new Error(apiErrorMessage(data, "Could not start chat"));
         setComposeOpen(false);
         setComposeQuery("");
         await loadThreads();
@@ -598,8 +617,9 @@ export function Ii1ProfileMessages({
     setStatus("Browser alerts off");
   }
 
-  async function send() {
-    if (!activeId || !draft.trim() || sending) return;
+  async function send(overrideBody?: string) {
+    const text = (overrideBody ?? draft).trim();
+    if (!activeId || !text || sending) return;
     setSending(true);
     setStatus(null);
     try {
@@ -607,11 +627,11 @@ export function Ii1ProfileMessages({
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body: draft }),
+        body: JSON.stringify({ body: text }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.message || "Could not send");
-      setDraft("");
+      if (!res.ok) throw new Error(apiErrorMessage(data, "Could not send"));
+      if (!overrideBody) setDraft("");
       if (data.message) {
         const msg = data.message as Message;
         seenMessageIds.current.add(msg.id);
@@ -878,12 +898,84 @@ export function Ii1ProfileMessages({
                 <div ref={logEndRef} className="ii1-msgs__log-anchor" aria-hidden />
               </div>
               <form
-                className="ii1-msgs__compose"
+                className="ii1-msgs__compose ii1-msgs__compose--rich"
                 onSubmit={(e) => {
                   e.preventDefault();
                   void send();
                 }}
               >
+                <div className="ii1-msgs__compose-tools" aria-label="Attach">
+                  <button
+                    type="button"
+                    className="ii1-msgs__compose-tool"
+                    aria-label="Camera or photo"
+                    title="Photo"
+                    disabled={!activeId || sending}
+                    onClick={() => {
+                      setAttachTab("photos");
+                      setAttachOpen(true);
+                    }}
+                  >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
+                      <circle cx="12" cy="12" r="3.2" stroke="currentColor" strokeWidth="1.6" />
+                      <path
+                        d="M4.5 8.5h3.2l1.3-2h6l1.3 2H19.5v10H4.5v-10Z"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    className="ii1-msgs__compose-tool"
+                    aria-label="Share photo, post, vault, or person"
+                    title="Share"
+                    disabled={!activeId || sending}
+                    onClick={() => {
+                      setAttachTab("posts");
+                      setAttachOpen(true);
+                    }}
+                  >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
+                      <rect
+                        x="4"
+                        y="5"
+                        width="16"
+                        height="14"
+                        rx="2"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                      />
+                      <path d="M4 15l4.2-3.5 3.2 2.4L17 10l3 3" stroke="currentColor" strokeWidth="1.6" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    className="ii1-msgs__compose-tool"
+                    aria-label="Mention someone"
+                    title="@ someone"
+                    disabled={!activeId || sending}
+                    onClick={() => {
+                      setAttachTab("people");
+                      setAttachOpen(true);
+                    }}
+                  >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
+                      <path
+                        d="M12 5.5a6.5 6.5 0 1 0 4.6 11.1"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                      />
+                      <path
+                        d="M16.5 12a4.5 4.5 0 1 1-1.4-3.2"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                      />
+                      <path d="M16.5 8.5V14a2.5 2.5 0 0 0 4 2" stroke="currentColor" strokeWidth="1.6" />
+                    </svg>
+                  </button>
+                </div>
                 <input
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
@@ -895,6 +987,19 @@ export function Ii1ProfileMessages({
                   {sending ? "…" : "Send"}
                 </button>
               </form>
+              <Ii1LineAttachSheet
+                open={attachOpen}
+                onClose={() => setAttachOpen(false)}
+                viewerHandle={profileHandle}
+                initialTab={attachTab}
+                onPick={({ body, autoSend }) => {
+                  if (autoSend) {
+                    void send(body);
+                    return;
+                  }
+                  setDraft((prev) => `${prev}${body}`);
+                }}
+              />
             </>
           )}
         </section>

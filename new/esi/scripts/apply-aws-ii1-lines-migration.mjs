@@ -21,10 +21,10 @@ import { spawnSync } from "node:child_process";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
-const migrationPath = path.join(
-  root,
-  "supabase/migrations/20260827140000_ii1_lines_and_dm_reactions.sql",
-);
+const migrationPaths = [
+  path.join(root, "supabase/migrations/20260827140000_ii1_lines_and_dm_reactions.sql"),
+  path.join(root, "supabase/migrations/20260827180000_ii1_lines_grants.sql"),
+];
 
 const INSTANCE_ID = process.argv.includes("--instance-id")
   ? process.argv[process.argv.indexOf("--instance-id") + 1]
@@ -36,13 +36,15 @@ const REGION = process.argv.includes("--region")
 
 const ALSO_MAIN = process.argv.includes("--also-main");
 
-const sql = fs.readFileSync(migrationPath, "utf8");
+const sql = migrationPaths
+  .map((p) => fs.readFileSync(p, "utf8"))
+  .join("\n\n");
 const sqlB64 = Buffer.from(sql, "utf8").toString("base64");
 
 const VERIFY =
-  "select table_name from information_schema.tables " +
-  "where table_schema='public' and table_name in ('esi_ii1_lines','esi_dm_message_reactions') " +
-  "order by table_name;";
+  "select grantee, privilege_type from information_schema.role_table_grants " +
+  "where table_schema='public' and table_name='esi_ii1_lines' " +
+  "and grantee in ('service_role','authenticated') order by 1,2;";
 
 const remoteCommands = [
   "set -euo pipefail",
@@ -80,11 +82,11 @@ const remoteCommands = [
   "URL_MAIN=$(url_from_env GOTRUE_DATABASE_URL_MAIN)",
   `VERIFY=${JSON.stringify(VERIFY)}`,
   "run_psql_file esi-test \"$URL\" \"$MIG\"",
-  "run_psql esi-test-verify \"$URL\" \"$VERIFY\"",
+  "run_psql esi-test-grants \"$URL\" \"$VERIFY\"",
   ...(ALSO_MAIN
     ? [
         "run_psql_file esi-main \"$URL_MAIN\" \"$MIG\"",
-        "run_psql esi-main-verify \"$URL_MAIN\" \"$VERIFY\"",
+        "run_psql esi-main-grants \"$URL_MAIN\" \"$VERIFY\"",
       ]
     : ["echo \"Skipping esi-main (pass --also-main to apply prod)\""]),
   "rm -f \"$MIG\"",
@@ -92,9 +94,11 @@ const remoteCommands = [
 ];
 
 function main() {
-  if (!fs.existsSync(migrationPath)) {
-    console.error("Missing migration:", migrationPath);
-    process.exit(1);
+  for (const migrationPath of migrationPaths) {
+    if (!fs.existsSync(migrationPath)) {
+      console.error("Missing migration:", migrationPath);
+      process.exit(1);
+    }
   }
 
   const paramsPath = path.join(os.tmpdir(), "esi-ssm-ii1-lines.json");
@@ -108,7 +112,7 @@ function main() {
   );
 
   console.log(
-    `Applying ${path.basename(migrationPath)} via SSM → esi-test` +
+    `Applying ii1 lines (+ grants) via SSM → esi-test` +
       (ALSO_MAIN ? " + esi-main" : " only"),
   );
 

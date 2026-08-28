@@ -84,6 +84,9 @@ create policy esi_ii1_lines_delete_own on public.esi_ii1_lines
 comment on table public.esi_ii1_lines is
   'II.I shipped Lines: short character-limited text with 24h or until-archived expiry. Public Line feed + profile Lines tab; never Explore main photo/process feed.';
 
+grant select, insert, update, delete on table public.esi_ii1_lines to service_role;
+grant select, insert, update, delete on table public.esi_ii1_lines to authenticated;
+
 -- Reactions on private Line (DM) thread messages
 create table if not exists public.esi_dm_message_reactions (
   message_id uuid not null references public.esi_dm_messages (id) on delete cascade,
@@ -131,3 +134,8 @@ create policy esi_dm_reactions_delete_own on public.esi_dm_message_reactions
 
 comment on table public.esi_dm_message_reactions is
   'Emoji reactions on II.I Line (DM) messages; participants only.';
+
+grant select, insert, update, delete on table public.esi_dm_message_reactions to service_role;
+grant select, insert, delete on table public.esi_dm_message_reactions to authenticated;
+
+notify pgrst, 'reload schema';
