@@ -4254,6 +4254,19 @@
   min-height: 2rem;
 }
 
+.ii1-search__retry {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--esi-accent, var(--ii1-accent));
+  font: inherit;
+  font-size: inherit;
+  font-weight: 650;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0;
+}
+
 .ii1-search__styles {
   display: flex;
   flex-wrap: wrap;
@@ -10523,9 +10536,8 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 
 .ii1-line-dock__drag-handle {
   position: absolute;
-  inset: -0.75rem -0.2rem auto;
-  height: 1.35rem;
-  width: calc(100% + 0.4rem);
+  inset: -0.85rem -0.35rem 45%;
+  width: calc(100% + 0.7rem);
   border: none;
   background: transparent;
   cursor: grab;
