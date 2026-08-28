@@ -15,6 +15,16 @@ describe("Explore search page shell", () => {
     const client = readFileSync(join(process.cwd(), "components/explore/Ii1ExploreSearch.tsx"), "utf8");
     expect(client).toContain("useExploreSearchFeed");
     expect(client).toContain("Ii1ClientErrorBoundary");
+    expect(client).toContain("Ii1SearchMasonry");
+  });
+
+  it("keeps the first feed page inside the Hobby serverless budget", () => {
+    const hook = readFileSync(join(process.cwd(), "hooks/useExploreSearchFeed.ts"), "utf8");
+    const route = readFileSync(join(process.cwd(), "app/api/explore/search/feed/route.ts"), "utf8");
+    expect(hook).toMatch(/PAGE_SIZE = 8/);
+    expect(route).toContain("?? 8");
+    expect(route).not.toContain("listExploreFeedItems(fetchLimit, { viewerUserId }).catch");
+    expect(route).not.toContain("items: pageItems");
   });
 });
 
