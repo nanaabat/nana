@@ -5,8 +5,14 @@
  */
 
 import { II1_LINE_MAX_CHARS, sanitizeLineBody } from "@/lib/ii1/shipped-lines";
+import { linePermalink } from "@/lib/ii1/line-share";
 
-export type LineWorkRefKind = "chronicle" | "vault" | "moment_post";
+export type LineWorkRefKind = "chronicle" | "vault" | "moment_post" | "line_fork";
+
+const LINE_SHORT_RE =
+  /^(?:https?:\/\/[^/\s]+)?\/([a-f0-9-]{36})\/?(?:\?[^\s#]*)?(?:#[^\s]*)?$/i;
+const LINE_APP_RE =
+  /^(?:https?:\/\/[^/\s]+)?(\/explore\/line\/l\/([a-f0-9-]{36}))\/?$/i;
 
 export type LineWorkRef = {
   kind: LineWorkRefKind;
@@ -45,6 +51,14 @@ function matchWorkLine(line: string): Omit<LineWorkRef, "caption"> | null {
   if (m?.[1] && m[2]) {
     return { kind: "chronicle", path: m[1], id: m[2] };
   }
+  m = trimmed.match(LINE_APP_RE);
+  if (m?.[1] && m[2]) {
+    return { kind: "line_fork", path: m[1], id: m[2] };
+  }
+  m = trimmed.match(LINE_SHORT_RE);
+  if (m?.[1] && /^[a-f0-9-]{36}$/i.test(m[1])) {
+    return { kind: "line_fork", path: `/${m[1]}`, id: m[1] };
+  }
   return null;
 }
 
@@ -67,6 +81,7 @@ export function parseLineWorkRef(body: string): LineWorkRef | null {
 export function workRefLabel(kind: LineWorkRefKind): string {
   if (kind === "moment_post") return "Process";
   if (kind === "vault") return "Vault";
+  if (kind === "line_fork") return "Forked Line";
   return "Chronicle";
 }
 
@@ -74,7 +89,16 @@ export function workRefLabel(kind: LineWorkRefKind): string {
 export function workRefPill(kind: LineWorkRefKind): string {
   if (kind === "moment_post") return "On the wall";
   if (kind === "vault") return "In the vault";
+  if (kind === "line_fork") return "Forked from";
   return "In Chronicle";
+}
+
+/** Trailing permalink for a forked Line (fits in body). */
+export function formatLineForkRefBody(input: { text?: string; lineId: string; origin?: string }): string {
+  const url = linePermalink(input.lineId, input.origin);
+  const path = url.replace(/^https?:\/\/[^/]+/i, "");
+  const normalized = path.startsWith("/") ? path : `/${path}`;
+  return formatLineAboutBody({ text: input.text, workPath: normalized });
 }
 
 /**

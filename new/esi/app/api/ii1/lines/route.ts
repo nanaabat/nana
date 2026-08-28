@@ -84,6 +84,8 @@ export async function POST(request: Request) {
   const visibility = body.visibility;
   const replyToLineId =
     typeof body.replyToLineId === "string" ? body.replyToLineId.trim() : null;
+  const forkFromLineId =
+    typeof body.forkFromLineId === "string" ? body.forkFromLineId.trim() : null;
   const quoteToLineId =
     typeof body.quoteToLineId === "string" ? body.quoteToLineId.trim() : null;
 
@@ -104,6 +106,34 @@ export async function POST(request: Request) {
         return jsonError(request, 400, { code: "invalid_reply", message });
       }
       return jsonError(request, 503, { code: "seal_failed", message });
+    }
+  }
+
+  if (forkFromLineId) {
+    if (!isIi1LineExpiryMode(expiryMode)) {
+      return jsonError(request, 400, {
+        code: "invalid_expiry",
+        message: "expiryMode must be 24h or until_archived",
+      });
+    }
+    try {
+      const line = await createShippedLine({
+        userId: user.id,
+        body: text,
+        expiryMode,
+        visibility: isIi1LineVisibility(visibility) ? visibility : "public",
+        forkFromLineId,
+      });
+      return jsonOk(request, { line }, { status: 201 });
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "Could not fork Line";
+      if (/empty|too long/i.test(message)) {
+        return jsonError(request, 400, { code: "invalid_line", message });
+      }
+      if (/not found|no longer active|not migrated/i.test(message)) {
+        return jsonError(request, 400, { code: "invalid_fork", message });
+      }
+      return jsonError(request, 503, { code: "fork_failed", message });
     }
   }
 

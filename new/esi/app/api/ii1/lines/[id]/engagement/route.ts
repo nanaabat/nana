@@ -6,6 +6,7 @@ import {
   setLineLove,
   setLineOmg,
   setLineRepost,
+  setLineSave,
 } from "@/lib/db/ii1-line-engagement";
 import { getShippedLineById } from "@/lib/db/ii1-lines";
 
@@ -53,6 +54,9 @@ export async function POST(request: Request, { params }: Params) {
     }
     if (body.repost != null) {
       await setLineRepost(id, user.id, Boolean(body.repost));
+    }
+    if (body.save != null) {
+      await setLineSave(id, user.id, Boolean(body.save));
     }
     const map = await getLineEngagementForViewer([id], user.id);
     return jsonOk(request, { engagement: map.get(id) ?? null });

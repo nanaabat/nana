@@ -14,6 +14,9 @@ export const II1_LINE_ADDON_COUNT = II1_LINE_SEAL_COUNT;
 export const II1_LINE_QUOTE_VERB = "Quote";
 export const II1_LINE_QUOTE_PLACEHOLDER = "Quote with your take…";
 export const II1_LINE_FORK_VERB = "Fork";
+export const II1_LINE_FORK_PLACEHOLDER = "Fork to your vault or Chronicle…";
+export const II1_LINE_FORK_CONTEXT = "Fork branches to your ladder with work attached";
+export const II1_LINE_SEAL_CONTEXT = "Seal adds to this chain";
 
 /** Public Line feed positioning (not generic social). */
 export const II1_LINE_FEED_TITLE = "Line";
@@ -22,6 +25,7 @@ export const II1_LINE_HOME_LABEL = "Home";
 export const II1_LINE_LADDER_LABEL = "Ladder";
 export const II1_LINE_YOURS_LABEL = "Yours";
 export const II1_LINE_CHAINS_LABEL = "Chains";
+/** @deprecated subtitles removed from Line surface header */
 export const II1_LINE_FEED_TAGLINE = "Line Lane · process in motion";
 export const II1_LINE_FEED_EMPTY =
   "No Lines yet. Builders drop short notes tied to vaults, Chronicle, and process.";

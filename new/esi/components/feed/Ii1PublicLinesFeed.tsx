@@ -19,6 +19,8 @@ type Props = {
   showComposer?: boolean;
   /** Deep-linked Line id (?line=) to load and highlight. */
   focusLineId?: string | null;
+  /** Open chain/ladder expanded on load (?chain=1). */
+  openChain?: boolean;
   /** When false, feed stays mounted but skips scroll churn. */
   active?: boolean;
 };
@@ -44,6 +46,7 @@ export function Ii1PublicLinesFeed({
   scope = "feed",
   showComposer = false,
   focusLineId = null,
+  openChain = false,
   active = true,
 }: Props) {
   const [lines, setLines] = useState<Ii1ShippedLine[]>([]);
@@ -139,6 +142,7 @@ export function Ii1PublicLinesFeed({
             variant="inline"
             seedBody={seedBody}
             placeholder={II1_LINE_COMPOSE_PLACEHOLDER}
+            viewerHandle={_viewerHandle}
             onShipped={() => {
               setSeedBody("");
               clearDropQueryParams();
@@ -171,6 +175,8 @@ export function Ii1PublicLinesFeed({
               line={line}
               showMeta={scope === "mine"}
               allowReply
+              viewerHandle={_viewerHandle}
+              initialChainOpen={openChain && focusLineId === line.id}
               onArchive={scope === "mine" && line.active ? archive : undefined}
               archiving={archiving === line.id}
               onChanged={() => void load()}
@@ -183,6 +189,7 @@ export function Ii1PublicLinesFeed({
         variant="sheet"
         open={sheetOpen}
         seedBody={seedBody}
+        viewerHandle={_viewerHandle}
         onClose={() => {
           setSheetOpen(false);
           clearDropQueryParams();
