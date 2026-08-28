@@ -5,6 +5,7 @@ import {
   Ii1ForkActionIcon,
   Ii1HeartIcon,
   Ii1RepostIcon,
+  Ii1SaveIcon,
   Ii1ShareIcon,
 } from "@/components/feed/Ii1ActionIcons";
 import { softRailCount } from "@/lib/social/ii1-engagement-rail";
@@ -14,6 +15,7 @@ type Props = {
   loved: boolean;
   omg: boolean;
   reposted: boolean;
+  saved: boolean;
   loves: number;
   omgCount: number;
   reposts: number;
@@ -23,6 +25,7 @@ type Props = {
   onLove: () => void;
   onOmg: () => void;
   onRepost: () => void;
+  onSave: () => void;
   onSeal: () => void;
   onQuote: () => void;
   onSend: () => void;
@@ -40,6 +43,7 @@ export function Ii1LineEngagementRail({
   loved,
   omg,
   reposted,
+  saved,
   loves,
   omgCount,
   reposts,
@@ -49,6 +53,7 @@ export function Ii1LineEngagementRail({
   onLove,
   onOmg,
   onRepost,
+  onSave,
   onSeal,
   onQuote,
   onSend,
@@ -58,7 +63,6 @@ export function Ii1LineEngagementRail({
   const sealLabel = softRailCount(sealCount, { hideCount: hideCounts });
   const repostLabel = softRailCount(reposts, { hideCount: hideCounts });
   const readLabel = statCount(views, hideCounts);
-  const omgLabel = statCount(omgCount, hideCounts);
 
   return (
     <div className="ii1-line-rail">
@@ -89,7 +93,6 @@ export function Ii1LineEngagementRail({
               OMG
             </span>
           </button>
-          {omgLabel ? <span className="ii1-post__count">{omgLabel}</span> : null}
         </span>
         <span className="ii1-post__action-wrap">
           <button
@@ -116,6 +119,23 @@ export function Ii1LineEngagementRail({
           </button>
           {repostLabel ? <span className="ii1-post__count">{repostLabel}</span> : null}
         </span>
+        <span className="ii1-post__action-wrap">
+          <button
+            type="button"
+            className={`ii1-post__action${saved ? " is-on" : ""}`}
+            aria-pressed={saved}
+            aria-label="Save"
+            title="Save"
+            onClick={onSave}
+          >
+            <Ii1SaveIcon filled={saved} />
+          </button>
+        </span>
+        {readLabel ? (
+          <span className="ii1-line-rail__views" aria-label={`${readLabel} views`}>
+            {readLabel}
+          </span>
+        ) : null}
         <button
           type="button"
           className="ii1-post__action"
@@ -124,7 +144,7 @@ export function Ii1LineEngagementRail({
           onClick={onQuote}
         >
           <span className="ii1-line-rail__quote" aria-hidden>
-            “
+            "
           </span>
         </button>
         <button type="button" className="ii1-post__action" aria-label="Send" title="Send" onClick={onSend}>
@@ -133,7 +153,7 @@ export function Ii1LineEngagementRail({
         {onFork ? (
           <button
             type="button"
-            className="ii1-post__action"
+            className="ii1-post__action ii1-post__action--fork"
             aria-label={II1_LINE_FORK_VERB}
             title={II1_LINE_FORK_VERB}
             onClick={onFork}
@@ -142,12 +162,6 @@ export function Ii1LineEngagementRail({
           </button>
         ) : null}
       </div>
-      <p className="ii1-line-rail__stats" aria-label="Line stats">
-        {readLabel ? <span>{readLabel} reads</span> : null}
-        {loves > 0 ? <span>{loves} loves</span> : null}
-        {omgCount > 0 ? <span>{omgCount} OMG</span> : null}
-        {reposts > 0 ? <span>{reposts} reposts</span> : null}
-      </p>
     </div>
   );
 }
