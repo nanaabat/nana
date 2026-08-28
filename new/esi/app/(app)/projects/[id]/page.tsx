@@ -65,18 +65,6 @@ export default function ProjectPage() {
       params.delete("forked");
       params.delete("tip");
     }
-    // Vault details lands on Sheets (Desk source of truth) unless another surface is explicit.
-    const hasOtherSurface =
-      Boolean(params.get("pinup")) ||
-      Boolean(params.get("review")) ||
-      Boolean(params.get("line")) ||
-      params.get("setup") === "1" ||
-      window.location.hash === "#connect" ||
-      window.location.hash === "#chronicle" ||
-      String(window.location.hash || "").startsWith("#state-");
-    if (!params.get("tab") && !hasOtherSurface) {
-      params.set("tab", "sheets");
-    }
     const q = params.toString();
     window.history.replaceState(
       {},
