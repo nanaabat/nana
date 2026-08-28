@@ -1,6 +1,7 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { getProfileByHandle, getProfileByUserId } from "@/lib/db/profiles";
 import { getViewerEdgeState } from "@/lib/db/social-edges";
+import { vaultProjectIdFromLineBody } from "@/lib/ii1/line-work-ref";
 import {
   assertLineBody,
   computeLineExpiresAt,
@@ -151,13 +152,25 @@ function lineVisibleToViewer(
   line: Ii1ShippedLine,
   viewerUserId: string | null | undefined,
   following: Set<string>,
+  memberVaultIds?: Set<string>,
 ): boolean {
   const isOwn = Boolean(viewerUserId && line.userId === viewerUserId);
   if (isOwn) return true;
   if (!line.active) return false;
   if (line.visibility === "public") return true;
   if (line.visibility === "followers" && viewerUserId && following.has(line.userId)) return true;
+  if (line.visibility === "vault") {
+    if (!viewerUserId || !memberVaultIds?.size) return false;
+    const vaultId = vaultProjectIdFromLineBody(line.body);
+    return Boolean(vaultId && memberVaultIds.has(vaultId));
+  }
   return false;
+}
+
+async function memberVaultIdsForViewer(viewerUserId: string | null | undefined): Promise<Set<string>> {
+  if (!viewerUserId) return new Set();
+  const { listMemberVaultProjectIds } = await import("@/lib/projects/vault-chain-seal");
+  return listMemberVaultProjectIds(viewerUserId);
 }
 
 export async function getShippedLineById(lineId: string): Promise<Ii1ShippedLine | null> {
@@ -174,6 +187,20 @@ export async function getShippedLineById(lineId: string): Promise<Ii1ShippedLine
   }
   if (!data) return null;
   return mapRow(data as DbRow);
+}
+
+export async function getVisibleShippedLineForViewer(
+  lineId: string,
+  viewerUserId: string,
+): Promise<Ii1ShippedLine | null> {
+  const line = await getShippedLineById(lineId);
+  if (!line) return null;
+  const following = new Set<string>();
+  const edge = await getViewerEdgeState(viewerUserId, line.userId);
+  if (edge?.following) following.add(line.userId);
+  const vaultIds = await memberVaultIdsForViewer(viewerUserId);
+  if (!lineVisibleToViewer(line, viewerUserId, following, vaultIds)) return null;
+  return line;
 }
 
 export async function createShippedLine(opts: {
@@ -309,16 +336,13 @@ export async function listShippedLinesForUser(opts: {
   }
 
   if (!isOwner) {
-    let follows = false;
+    const following = new Set<string>();
     if (opts.viewerUserId) {
       const edge = await getViewerEdgeState(opts.viewerUserId, opts.userId);
-      follows = Boolean(edge?.following);
+      if (edge?.following) following.add(opts.userId);
     }
-    rows = rows.filter((r) => {
-      if (r.visibility === "public") return true;
-      if (r.visibility === "followers") return follows;
-      return false;
-    });
+    const vaultIds = await memberVaultIdsForViewer(opts.viewerUserId);
+    rows = rows.filter((r) => lineVisibleToViewer(r, opts.viewerUserId, following, vaultIds));
   }
 
   const profile = await getProfileByUserId(opts.userId);
@@ -371,8 +395,9 @@ export async function listLineChain(opts: {
     .eq("edge_type", "following")
     .limit(200);
   const following = new Set((edges ?? []).map((e) => String(e.to_user_id)));
+  const vaultIds = await memberVaultIdsForViewer(opts.viewerUserId);
 
-  if (!lineVisibleToViewer(root, opts.viewerUserId, following)) return null;
+  if (!lineVisibleToViewer(root, opts.viewerUserId, following, vaultIds)) return null;
 
   const cap = Math.min(80, Math.max(1, opts.limit ?? 40));
   const { data, error } = await admin
@@ -390,7 +415,7 @@ export async function listLineChain(opts: {
 
   const now = new Date();
   let replies = (data ?? []).map((r) => mapRow(r as DbRow, now)).filter((r) => r.active);
-  replies = replies.filter((r) => lineVisibleToViewer(r, opts.viewerUserId, following));
+  replies = replies.filter((r) => lineVisibleToViewer(r, opts.viewerUserId, following, vaultIds));
 
   await attachAuthors([root, ...replies]);
   root.replyCount = replies.length;
@@ -415,9 +440,9 @@ export async function listShippedLinesByHandle(opts: {
 }
 
 /**
- * Public Line feed: active shipped Lines the viewer may see
- * (own + public + followers-only from accounts they follow). Chronological.
- * Never mixed into the Explore photo/process feed.
+ * Line feed: active shipped Lines the viewer may see
+ * (own + public + followers-only from accounts they follow + vault-member Seals).
+ * Chronological. Never mixed into the Explore photo/process feed.
  */
 export async function listVisibleLineFeed(
   viewerUserId: string,
@@ -440,6 +465,7 @@ export async function listVisibleLineFeed(
   }
 
   const following = new Set((edges ?? []).map((e) => String(e.to_user_id)));
+  const vaultIds = await memberVaultIdsForViewer(viewerUserId);
 
   const { data, error } = await admin
     .from("esi_ii1_lines")
@@ -461,11 +487,7 @@ export async function listVisibleLineFeed(
   for (const row of data ?? []) {
     const mapped = mapRow(row as DbRow, now);
     if (!mapped.active) continue;
-    const isOwn = mapped.userId === viewerUserId;
-    if (!isOwn) {
-      if (mapped.visibility === "followers" && !following.has(mapped.userId)) continue;
-      if (mapped.visibility !== "public" && mapped.visibility !== "followers") continue;
-    }
+    if (!lineVisibleToViewer(mapped, viewerUserId, following, vaultIds)) continue;
     visibleRows.push(mapped);
     authorIds.add(mapped.userId);
   }
@@ -524,6 +546,8 @@ export async function listFriendsActiveLines(
 
   const peerIds = (edges ?? []).map((e) => String(e.to_user_id));
   if (peerIds.length === 0) return [];
+  const following = new Set(peerIds);
+  const vaultIds = await memberVaultIdsForViewer(viewerUserId);
 
   const { data, error } = await admin
     .from("esi_ii1_lines")
@@ -554,6 +578,7 @@ export async function listFriendsActiveLines(
   for (const row of data ?? []) {
     const mapped = mapRow(row as DbRow, now);
     if (!mapped.active) continue;
+    if (!lineVisibleToViewer(mapped, viewerUserId, following, vaultIds)) continue;
     if (seenUser.has(mapped.userId)) continue;
     seenUser.add(mapped.userId);
     const profile = profileById.get(mapped.userId);
@@ -564,4 +589,54 @@ export async function listFriendsActiveLines(
     if (active.length >= limit) break;
   }
   return active;
+}
+
+export async function searchPublicLinesForExplore(opts: {
+  query: string;
+  viewerUserId?: string | null;
+  limit?: number;
+  offset?: number;
+}): Promise<Ii1ShippedLine[]> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [];
+  const raw = opts.query.trim();
+  if (!raw) return [];
+  const cap = Math.min(40, Math.max(1, opts.limit ?? 20));
+  const offset = Math.max(0, opts.offset ?? 0);
+  const safe = raw.replace(/[%_,]/g, "").slice(0, 80);
+  if (!safe) return [];
+
+  const following = new Set<string>();
+  if (opts.viewerUserId) {
+    try {
+      const { data: edges } = await admin
+        .from("esi_social_edges")
+        .select("to_user_id")
+        .eq("from_user_id", opts.viewerUserId)
+        .eq("edge_type", "following")
+        .limit(200);
+      for (const edge of edges ?? []) following.add(String(edge.to_user_id));
+    } catch {
+      /* unmigrated */
+    }
+  }
+
+  const { data, error } = await admin
+    .from("esi_ii1_lines")
+    .select(LINE_SELECT)
+    .is("archived_at", null)
+    .ilike("body", `%${safe}%`)
+    .order("created_at", { ascending: false })
+    .range(offset, offset + cap - 1);
+
+  if (error) {
+    if (missing(error.message)) return [];
+    throw new Error(error.message);
+  }
+
+  const now = new Date();
+  const rows = (data ?? []).map((row) => mapRow(row as DbRow, now));
+  const visible = rows.filter((line) => lineVisibleToViewer(line, opts.viewerUserId ?? null, following));
+  await attachAuthors(visible);
+  return visible.filter((line) => line.authorHandle);
 }

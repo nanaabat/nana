@@ -3,6 +3,7 @@ import {
   isReservedVaultPathSlug,
   memberVaultDeskHref,
   publicVaultDetailsHref,
+  vaultSidebarDisplayPath,
 } from "@/lib/projects/public-vault-href";
 import { isPublicVaultIi1Path } from "@/lib/projects/public-vault-path";
 import { projectsToPins } from "@/lib/morpho/ii1-profile-data";
@@ -79,6 +80,36 @@ describe("public vault details href", () => {
   it("marks vaults as a reserved path slug", () => {
     expect(isReservedVaultPathSlug("vaults")).toBe(true);
     expect(isReservedVaultPathSlug("chinatown")).toBe(false);
+  });
+});
+
+describe("vault sidebar display path", () => {
+  it("prefers /u/{handle}/{slug} when slug is set", () => {
+    expect(
+      vaultSidebarDisplayPath({
+        handle: "maya",
+        slug: "chinatown",
+        title: "Chinatown study",
+      })
+    ).toBe("/u/maya/chinatown");
+  });
+
+  it("shows @handle / title when slug is missing", () => {
+    expect(
+      vaultSidebarDisplayPath({
+        handle: "maya",
+        title: "Untitled vault",
+      })
+    ).toBe("@maya / Untitled vault");
+  });
+
+  it("never exposes /projects/{uuid}", () => {
+    const path = vaultSidebarDisplayPath({
+      handle: "maya",
+      slug: "private-vault",
+      title: "Private vault",
+    });
+    expect(path).not.toMatch(/^\/projects\//);
   });
 });
 

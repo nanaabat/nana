@@ -17,8 +17,9 @@ export type SocialNotificationKind =
   | "collab_accept"
   | "process_continue"
   | "zip_proposed"
-  | "tag";
-export type SocialNotificationTargetKind = "moment" | "project" | "dm_thread" | "comment";
+  | "tag"
+  | "line";
+export type SocialNotificationTargetKind = "moment" | "project" | "dm_thread" | "comment" | "line";
 
 export type SocialNotificationRow = {
   id: string;

@@ -25,6 +25,7 @@ const KIND_TEXT: Record<string, string> = {
   comment: "commented on your process",
   comment_reply: "replied to your comment",
   comment_like: "loved your comment",
+  line: "sealed work on a vault you share",
 };
 
 /** Portfolio Activity = same data as /explore/activity. */

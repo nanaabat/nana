@@ -45,7 +45,12 @@ export const II1_LINE_24H_MS = 24 * 60 * 60 * 1000;
 export const II1_LINE_EXPIRY_MODES = ["24h", "until_archived"] as const;
 export type Ii1LineExpiryMode = (typeof II1_LINE_EXPIRY_MODES)[number];
 
-export const II1_LINE_VISIBILITIES = ["public", "followers"] as const;
+/** User-chosen visibilities in the Drop composer / public API. */
+export const II1_LINE_USER_VISIBILITIES = ["public", "followers"] as const;
+export type Ii1LineUserVisibility = (typeof II1_LINE_USER_VISIBILITIES)[number];
+
+/** Includes server-only `vault` (owner + collaborators; not public unless the vault is). */
+export const II1_LINE_VISIBILITIES = ["public", "followers", "vault"] as const;
 export type Ii1LineVisibility = (typeof II1_LINE_VISIBILITIES)[number];
 
 export type Ii1LineRowLike = {
@@ -60,6 +65,10 @@ export function isIi1LineExpiryMode(value: unknown): value is Ii1LineExpiryMode 
 
 export function isIi1LineVisibility(value: unknown): value is Ii1LineVisibility {
   return typeof value === "string" && (II1_LINE_VISIBILITIES as readonly string[]).includes(value);
+}
+
+export function isIi1LineUserVisibility(value: unknown): value is Ii1LineUserVisibility {
+  return typeof value === "string" && (II1_LINE_USER_VISIBILITIES as readonly string[]).includes(value);
 }
 
 /** When shipping with `24h`, set expires_at to createdAt + 24 hours. `until_archived` has no clock expiry. */

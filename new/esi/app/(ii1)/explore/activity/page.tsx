@@ -32,6 +32,7 @@ const KIND_TEXT: Record<string, string> = {
   process_continue: "continued your process",
   zip_proposed: "proposed a Zip rejoin",
   tag: "tagged you in a process",
+  line: "sealed work on a vault you share",
 };
 
 export default async function ExploreActivityPage() {

@@ -10,7 +10,7 @@ import {
 import {
   II1_LINE_COMPOSE_LABEL,
   isIi1LineExpiryMode,
-  isIi1LineVisibility,
+  isIi1LineUserVisibility,
 } from "@/lib/ii1/shipped-lines";
 
 export async function GET(request: Request) {
@@ -121,7 +121,7 @@ export async function POST(request: Request) {
         userId: user.id,
         body: text,
         expiryMode,
-        visibility: isIi1LineVisibility(visibility) ? visibility : "public",
+        visibility: isIi1LineUserVisibility(visibility) ? visibility : "public",
         forkFromLineId,
       });
       return jsonOk(request, { line }, { status: 201 });
@@ -149,7 +149,7 @@ export async function POST(request: Request) {
         userId: user.id,
         body: text,
         expiryMode,
-        visibility: isIi1LineVisibility(visibility) ? visibility : "public",
+        visibility: isIi1LineUserVisibility(visibility) ? visibility : "public",
         quoteToLineId,
       });
       return jsonOk(request, { line }, { status: 201 });
@@ -165,7 +165,7 @@ export async function POST(request: Request) {
       message: "expiryMode must be 24h or until_archived",
     });
   }
-  if (visibility != null && !isIi1LineVisibility(visibility)) {
+  if (visibility != null && !isIi1LineUserVisibility(visibility)) {
     return jsonError(request, 400, {
       code: "invalid_visibility",
       message: "visibility must be public or followers",
@@ -177,7 +177,7 @@ export async function POST(request: Request) {
       userId: user.id,
       body: text,
       expiryMode,
-      visibility: isIi1LineVisibility(visibility) ? visibility : "public",
+      visibility: isIi1LineUserVisibility(visibility) ? visibility : "public",
     });
     return jsonOk(request, { line }, { status: 201 });
   } catch (e) {

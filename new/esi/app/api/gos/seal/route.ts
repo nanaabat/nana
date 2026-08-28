@@ -109,6 +109,15 @@ export async function POST(request: Request) {
           ...(result.concurrent && result.concurrent_submit ? result.concurrent_submit : {}),
         },
       });
+      void import("@/lib/projects/vault-chain-seal").then(({ postVaultSealToGroupChain }) =>
+        postVaultSealToGroupChain({
+          projectId: gate.vaultId,
+          actor: gate.user,
+          sheetKey,
+          sealLabel: label,
+          laneKey: result.moment.lane_key,
+        }).catch(() => null)
+      );
       return NextResponse.json(payload);
     };
 
