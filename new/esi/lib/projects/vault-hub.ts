@@ -44,7 +44,7 @@ export function normalizeVaultHubTab(raw: string | null | undefined): VaultHubTa
 export function vaultHubTabLabel(tab: VaultHubTab): string {
   switch (tab) {
     case "chronicle":
-      return "Chronicle";
+      return "Seals";
     case "sheets":
       return "Sheets";
     case "office_hours":
@@ -113,9 +113,9 @@ export function vaultRoleSentence(role: ProjectRole | string | null | undefined)
     case "reviewer":
       return "You Land and critique in Crit and Office Hours. You do not Seal.";
     case "viewer":
-      return "You can watch Chronicle. You cannot Seal or open Office Hours.";
+      return "You can view seals. You cannot Seal or open Office Hours.";
     default:
-      return "Open this vault to see sheets and Chronicle.";
+      return "Open this vault to see sheets and seals.";
   }
 }
 
@@ -227,14 +227,14 @@ export function overviewNextAction(role: ProjectRole | string | null | undefined
     case "maintainer":
       return "Invite people, Fold Office Hours to main, and check Zip inbox if this vault has forks.";
     case "viewer":
-      return "Watch Chronicle. You cannot Seal or open Office Hours.";
+      return "View seals. You cannot Seal or open Office Hours.";
     default:
-      return "Open this vault to see sheets and Chronicle.";
+      return "Open this vault to see sheets and seals.";
   }
 }
 
 export function sheetCountCopy(n: number): string {
-  if (n <= 0) return "No sheets yet. Bind or Seal the first CAD file. The vault is ready; the sheet is not.";
+  if (n <= 0) return "No sheets yet";
   if (n === 1) return "1 sheet";
   return `${n} sheets`;
 }

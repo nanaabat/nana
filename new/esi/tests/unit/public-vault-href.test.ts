@@ -4,6 +4,7 @@ import {
   memberVaultDeskHref,
   publicVaultDetailsHref,
 } from "@/lib/projects/public-vault-href";
+import { isPublicVaultIi1Path } from "@/lib/projects/public-vault-path";
 import { projectsToPins } from "@/lib/morpho/ii1-profile-data";
 import type { PublicProjectSummary } from "@/lib/portfolio/build-public-feed";
 
@@ -78,5 +79,14 @@ describe("public vault details href", () => {
   it("marks vaults as a reserved path slug", () => {
     expect(isReservedVaultPathSlug("vaults")).toBe(true);
     expect(isReservedVaultPathSlug("chinatown")).toBe(false);
+  });
+});
+
+describe("public vault II.I path", () => {
+  it("detects vault routes under /u", () => {
+    expect(isPublicVaultIi1Path("/u/maya/chinatown")).toBe(true);
+    expect(isPublicVaultIi1Path("/u/maya/vaults/abc-123")).toBe(true);
+    expect(isPublicVaultIi1Path("/u/maya")).toBe(false);
+    expect(isPublicVaultIi1Path("/explore/search")).toBe(false);
   });
 });
