@@ -563,9 +563,9 @@ export function ChronicleMachineDisplay({
                   stateId: frame.stateId,
                 })}
                 className="esi-workspace__cta"
-                title="Ship a short public Line that links back to this Chronicle moment"
+                title="Drop a short public Line that links back to this Chronicle moment"
               >
-                Ship a Line
+                Drop a Line
               </Link>
               <button
                 type="button"
