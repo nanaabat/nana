@@ -1,15 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
+import { useDockChromeGesture } from "@/hooks/useDockChromeGesture";
 import { useDockDoubleTapAction } from "@/hooks/useDockDoubleTapAction";
 import { useDockFirstUseHint } from "@/hooks/useDockFirstUseHint";
 import { useDraggableDock } from "@/hooks/useDraggableDock";
-import {
-  movementExceedsDragThreshold,
-  postDragSuppressUntilMs,
-  shouldSuppressDockTap,
-} from "@/lib/ui/dock-gesture";
 
 const DOCK_POS_KEY = "ii1-search-dock-pos";
 const EXPAND_HINT_KEY = "ii1-search-dock-expand-hint";
@@ -41,7 +37,7 @@ function SearchIcon() {
   );
 }
 
-/** Mobile floating search dock: compact pill, expands to full input, draggable like Line dock. */
+/** Mobile floating search dock: compact pill, expands to full input, two-finger move like Line dock. */
 export function Ii1SearchFloatingDock({
   query,
   onQueryChange,
@@ -54,38 +50,19 @@ export function Ii1SearchFloatingDock({
   resultCountLabel,
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const collapsedTapRef = useRef<{ x: number; y: number; armed: boolean } | null>(null);
-  const gestureCancelledRef = useRef(false);
-  const postDragSuppressUntilRef = useRef<number | null>(null);
-  const prevDraggingRef = useRef(false);
 
   const {
     edge,
     dragging,
     isDraggable,
-    dragThresholdPx,
-    onDragHandleDown,
-    onDragPointerDown,
+    isVertical,
+    repositionPointerHandlers,
     positionStyle,
-  } = useDraggableDock(DOCK_POS_KEY, { disableAtMinWidth: 821 });
+  } = useDraggableDock(DOCK_POS_KEY, { disableAtMinWidth: 821, expanded });
+
+  const { guardClick, shouldSuppressTap } = useDockChromeGesture({ dragging });
 
   const { showHint, dismissHint } = useDockFirstUseHint(EXPAND_HINT_KEY, isDraggable && !expanded);
-
-  useEffect(() => {
-    if (prevDraggingRef.current && !dragging) {
-      postDragSuppressUntilRef.current = postDragSuppressUntilMs(Date.now());
-    }
-    prevDraggingRef.current = dragging;
-  }, [dragging]);
-
-  const shouldSuppressTap = useCallback(() => {
-    return shouldSuppressDockTap({
-      wasGestureDrag: false,
-      dockDragging: dragging,
-      postDragSuppressUntil: postDragSuppressUntilRef.current,
-      nowMs: Date.now(),
-    });
-  }, [dragging]);
 
   const { tryAction: tryExpand, armed: expandArmed } = useDockDoubleTapAction({
     requireDoubleTap: isDraggable,
@@ -93,63 +70,6 @@ export function Ii1SearchFloatingDock({
     onAction: () => onExpandedChange(true),
     onDismissHint: dismissHint,
   });
-
-  const onCollapsedPointerDown = useCallback(
-    (e: ReactPointerEvent<HTMLButtonElement>) => {
-      if (!isDraggable) return;
-      if (e.pointerType === "mouse" && e.button !== 0) return;
-      gestureCancelledRef.current = false;
-      collapsedTapRef.current = { x: e.clientX, y: e.clientY, armed: true };
-      try {
-        e.currentTarget.setPointerCapture(e.pointerId);
-      } catch {
-        /* ignore */
-      }
-    },
-    [isDraggable],
-  );
-
-  const onCollapsedPointerMove = useCallback(
-    (e: ReactPointerEvent<HTMLButtonElement>) => {
-      const tap = collapsedTapRef.current;
-      if (!tap?.armed || dragging) return;
-      const dx = e.clientX - tap.x;
-      const dy = e.clientY - tap.y;
-      if (!movementExceedsDragThreshold(dx, dy, dragThresholdPx)) return;
-      tap.armed = false;
-      gestureCancelledRef.current = true;
-      try {
-        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-          e.currentTarget.releasePointerCapture(e.pointerId);
-        }
-      } catch {
-        /* ignore */
-      }
-      onDragHandleDown(tap.x, tap.y);
-    },
-    [dragThresholdPx, dragging, onDragHandleDown],
-  );
-
-  const onCollapsedPointerUp = useCallback(
-    (e: ReactPointerEvent<HTMLButtonElement>) => {
-      const tap = collapsedTapRef.current;
-      const wasArmed = tap?.armed ?? false;
-      collapsedTapRef.current = null;
-      try {
-        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-          e.currentTarget.releasePointerCapture(e.pointerId);
-        }
-      } catch {
-        /* ignore */
-      }
-      if (!wasArmed || dragging || gestureCancelledRef.current) {
-        gestureCancelledRef.current = false;
-        return;
-      }
-      tryExpand();
-    },
-    [dragging, tryExpand],
-  );
 
   useEffect(() => {
     if (expanded && inputRef.current) {
@@ -159,25 +79,21 @@ export function Ii1SearchFloatingDock({
 
   const expandLabel = isDraggable ? "Open search, double tap to expand" : "Open search";
   const expandTitle = isDraggable ? "Double tap to expand" : "Open search";
+  const moveTitle = "Two-finger pinch to move";
 
   return (
     <div
-      className={`ii1-search-dock is-edge-${edge}${dragging ? " is-dragging" : ""}${expanded ? " is-expanded" : ""}${
-        !isDraggable ? " ii1-search-dock--desktop" : ""
-      }`}
+      className={`ii1-search-dock is-edge-${edge}${isVertical ? " is-vertical" : " is-horizontal"}${
+        dragging ? " is-dragging" : ""
+      }${expanded ? " is-expanded" : ""}${!isDraggable ? " ii1-search-dock--desktop" : ""}`}
       style={positionStyle}
       data-dock-edge={edge}
       role="search"
       aria-label={SEARCH_PLACEHOLDER}
+      {...repositionPointerHandlers}
     >
       {isDraggable ? (
-        <button
-          type="button"
-          className="ii1-search-dock__drag-handle"
-          aria-label="Drag search bar"
-          title="Drag to move"
-          onPointerDown={onDragPointerDown}
-        />
+        <span className="ii1-search-dock__drag-handle" aria-hidden title={moveTitle} />
       ) : null}
 
       {!expanded ? (
@@ -186,13 +102,13 @@ export function Ii1SearchFloatingDock({
           className={`ii1-search-dock__collapsed${expandArmed ? " is-expand-armed" : ""}`}
           aria-label={expandLabel}
           title={expandTitle}
-          onPointerDown={onCollapsedPointerDown}
-          onPointerMove={onCollapsedPointerMove}
-          onPointerUp={onCollapsedPointerUp}
-          onPointerCancel={onCollapsedPointerUp}
+          onClick={tryExpand}
         >
           <SearchIcon />
-          <span className="ii1-search-dock__hint">{SEARCH_PLACEHOLDER}</span>
+          <span className="ii1-search-dock__hint ii1-search-dock__hint--full">{SEARCH_PLACEHOLDER}</span>
+          <span className="ii1-search-dock__hint ii1-search-dock__hint--side" aria-hidden>
+            Search
+          </span>
           {showHint ? (
             <span className="ii1-search-dock__action-hint" aria-hidden>
               Double tap
@@ -220,7 +136,7 @@ export function Ii1SearchFloatingDock({
                 type="button"
                 className="ii1-search-dock__clear"
                 aria-label="Clear search"
-                onClick={onClear}
+                onClick={guardClick(onClear)}
               >
                 ×
               </button>
@@ -229,7 +145,7 @@ export function Ii1SearchFloatingDock({
                 type="button"
                 className="ii1-search-dock__collapse"
                 aria-label="Collapse search"
-                onClick={() => onExpandedChange(false)}
+                onClick={guardClick(() => onExpandedChange(false))}
               >
                 ↓
               </button>
@@ -252,7 +168,7 @@ export function Ii1SearchFloatingDock({
                   role="tab"
                   aria-selected={scope === tab.id}
                   className={`ii1-search-dock__tab${scope === tab.id ? " is-on" : ""}`}
-                  onClick={() => onScopeChange(tab.id)}
+                  onClick={guardClick(() => onScopeChange(tab.id))}
                 >
                   {tab.label}
                 </button>
