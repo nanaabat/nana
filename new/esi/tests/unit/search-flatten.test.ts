@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Ii1ShippedLine } from "@/lib/db/ii1-lines";
-import { flattenLinesToSearchTiles, searchTileFromLine, searchTileFromPin } from "@/lib/explore/search-flatten";
+import { flattenExploreItemsToSearchTiles, flattenLinesToSearchTiles, searchTileFromLine, searchTileFromPin } from "@/lib/explore/search-flatten";
 import type { Ii1Pin } from "@/lib/morpho/ii1-pins";
 import type { Ii1Post } from "@/lib/morpho/post-formats";
 import { postsToSearchMediaPins, SEARCH_MAX_MEDIA_PER_POST } from "@/lib/morpho/posts-to-search-pins";
@@ -62,5 +62,30 @@ describe("search flatten", () => {
     const pins = postsToSearchMediaPins([post], [], SEARCH_MAX_MEDIA_PER_POST);
     expect(pins).toHaveLength(40);
     expect(new Set(pins.map((p) => p.id)).size).toBe(40);
+  });
+
+  it("flattens production-shaped explore rows with string stamp options", () => {
+    const item = {
+      id: "99230944-a971-4eeb-9e2c-2519dca9cbec",
+      mediaUrl: "s3m:user/post/cover.jpg",
+      mediaKind: "photo",
+      aspect: "1.43:1",
+      caption: "",
+      createdAt: "2026-08-27T01:36:14.525+00:00",
+      processStamps: [
+        {
+          id: "stamp-1",
+          label: "STEP",
+          sortOrder: 0,
+          faceMediaUrl: "s3m:user/post/step0.jpg",
+          faceMediaKind: "photo",
+          options: " ",
+        },
+      ],
+      author: { handle: "maker", displayName: "Maker" },
+    };
+    const { pins } = flattenExploreItemsToSearchTiles([item as never]);
+    expect(pins.length).toBeGreaterThan(0);
+    expect(pins[0]?.handle).toBe("maker");
   });
 });

@@ -12,11 +12,12 @@ export function momentHasVisualContent(input: {
     return true;
   }
   if (
-    input.processStamps?.some(
-      (s) =>
-        (typeof s.faceMediaUrl === "string" && s.faceMediaUrl.trim().length > 0) ||
-        s.options?.some((o) => typeof o.mediaUrl === "string" && o.mediaUrl.trim().length > 0),
-    )
+    input.processStamps?.some((s) => {
+      if (typeof s.faceMediaUrl === "string" && s.faceMediaUrl.trim().length > 0) return true;
+      const opts = s.options;
+      if (!Array.isArray(opts)) return false;
+      return opts.some((o) => typeof o.mediaUrl === "string" && o.mediaUrl.trim().length > 0);
+    })
   ) {
     return true;
   }
