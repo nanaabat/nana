@@ -145,7 +145,7 @@ export function VaultReviewsPanel({ projectId, role, initialPinupId, searchQuery
   );
 
   return (
-    <section className="esi-vault-desk__card esi-vault-hub__panel">
+    <section className="esi-vault-desk__section esi-vault-hub__panel">
       <div className="esi-vault-desk__card-head">
         <div>
           <p className="esi-vault-desk__kicker">Office Hours</p>
