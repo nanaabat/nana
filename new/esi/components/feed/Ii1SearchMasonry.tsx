@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Ii1ClientErrorBoundary } from "@/components/explore/Ii1ClientErrorBoundary";
 import { Ii1PostSheet } from "@/components/feed/Ii1PostSheet";
-import { Ii1SearchFloatingDock } from "@/components/feed/Ii1SearchFloatingDock";
+import { Ii1SearchFloatingDock, type SearchScope } from "@/components/feed/Ii1SearchFloatingDock";
+import { fetchExploreSearchLines } from "@/lib/explore/search-feed-client";
+import { searchTileToPin } from "@/lib/explore/search-flatten";
 import type { Ii1Pin } from "@/lib/morpho/ii1-pins";
 import { pinToIi1Post } from "@/lib/morpho/ii1-pins";
 import { postsToSearchMediaPins, searchPinPostId } from "@/lib/morpho/posts-to-search-pins";
@@ -31,8 +33,6 @@ type Props = {
    */
   layout?: "masonry" | "chronicle";
 };
-
-type SearchScope = "all" | "profiles" | "posts";
 
 type SearchPerson = {
   handle: string;
@@ -115,7 +115,16 @@ function hasNewPostRing(person: SearchPerson): boolean {
   return Date.now() - t < NEW_POST_MS;
 }
 
+function isLinePin(pin: Ii1Pin): boolean {
+  return pin.id.startsWith("line:");
+}
+
+function lineIdFromPin(pin: Ii1Pin): string {
+  return pin.id.slice("line:".length);
+}
+
 function isRenderablePin(pin: Ii1Pin): boolean {
+  if (isLinePin(pin)) return Boolean(pin.src?.trim());
   const src = pin.src?.trim() ?? "";
   if (!src) return false;
   if (src === "about:blank") return false;
@@ -163,6 +172,8 @@ export function Ii1SearchMasonry({
   const [focusHandle, setFocusHandle] = useState<string | null>(null);
   const [people, setPeople] = useState<SearchPerson[]>([]);
   const [peopleLoading, setPeopleLoading] = useState(false);
+  const [linePins, setLinePins] = useState<Ii1Pin[]>([]);
+  const [linesLoading, setLinesLoading] = useState(false);
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const [openPost, setOpenPost] = useState<Ii1Post | null>(null);
   const [brokenIds, setBrokenIds] = useState<Set<string>>(() => new Set());
@@ -235,6 +246,8 @@ export function Ii1SearchMasonry({
     if (q.length < 1) {
       setPeople([]);
       setPeopleLoading(false);
+      setLinePins([]);
+      setLinesLoading(false);
       setFocusHandle(null);
       setScope("all");
       return;
@@ -278,6 +291,34 @@ export function Ii1SearchMasonry({
     };
   }, [query]);
 
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 1 || (scope !== "all" && scope !== "lines")) {
+      setLinePins([]);
+      setLinesLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setLinesLoading(true);
+    const t = window.setTimeout(() => {
+      void (async () => {
+        const result = await fetchExploreSearchLines({ q });
+        if (cancelled) return;
+        if (!result.ok) {
+          setLinePins([]);
+          setLinesLoading(false);
+          return;
+        }
+        setLinePins(result.data.tiles.map(searchTileToPin).filter(isRenderablePin));
+        setLinesLoading(false);
+      })();
+    }, 220);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(t);
+    };
+  }, [query, scope]);
+
   const mergedPeople = useMemo(() => {
     const byHandle = new Map<string, SearchPerson>();
     for (const p of pinAuthors) byHandle.set(p.handle.toLowerCase(), p);
@@ -298,6 +339,7 @@ export function Ii1SearchMasonry({
   const showPeople =
     !hideSearch && hasQuery && (scope === "all" || scope === "profiles");
   const showPostsGrid = !hasQuery || scope === "all" || scope === "posts";
+  const showLinesGrid = hasQuery && (scope === "all" || scope === "lines");
 
   const focusPins = useMemo(() => {
     if (!focusHandle) return [] as Ii1Pin[];
@@ -315,8 +357,16 @@ export function Ii1SearchMasonry({
   const mosaicPins = useMemo(() => {
     if (layout === "chronicle") return visiblePins;
     if (focusHandle && focusPins.length > 0) return focusPins;
+    if (showLinesGrid && scope === "lines") {
+      return linePins.filter((p) => !brokenIds.has(p.id));
+    }
+    if (showLinesGrid && scope === "all") {
+      const postIds = new Set(visiblePins.map((p) => p.id));
+      const extraLines = linePins.filter((p) => !postIds.has(p.id) && !brokenIds.has(p.id));
+      return [...visiblePins, ...extraLines];
+    }
     return visiblePins;
-  }, [layout, focusHandle, focusPins, visiblePins]);
+  }, [layout, focusHandle, focusPins, visiblePins, showLinesGrid, scope, linePins, brokenIds]);
 
   const chronicleSorted = useMemo(() => {
     return [...mosaicPins].sort((a, b) => {
@@ -340,6 +390,10 @@ export function Ii1SearchMasonry({
   }, [posts]);
 
   function openPinPost(pin: Ii1Pin) {
+    if (isLinePin(pin)) {
+      window.location.assign(`/explore/line/l/${encodeURIComponent(lineIdFromPin(pin))}`);
+      return;
+    }
     const postId = searchPinPostId(pin);
     setOpenPost(postFromPin(pin, postsById.get(postId)));
   }
@@ -386,14 +440,13 @@ export function Ii1SearchMasonry({
   }
 
   const showFocusSpine = Boolean(
-    focusHandle && focusPins.length > 0 && layout !== "chronicle" && showPostsGrid,
+    focusHandle && focusPins.length > 0 && layout !== "chronicle" && showPostsGrid && scope !== "lines",
   );
 
-  const empty =
-    (!showPeople || mergedPeople.length === 0) &&
-    (!showPostsGrid || mosaicPins.length === 0) &&
-    !peopleLoading &&
-    !showFocusSpine;
+  const gridShown = showPostsGrid || showLinesGrid;
+  const gridEmpty = !gridShown || mosaicPins.length === 0;
+  const peopleEmpty = !showPeople || mergedPeople.length === 0;
+  const empty = peopleEmpty && gridEmpty && !peopleLoading && !linesLoading && !showFocusSpine;
 
   function renderPinMedia(pin: Ii1Pin) {
     const isVideo = pin.mediaKind === "video" || /\.(mp4|webm|mov)(\?|$)/i.test(pin.src);
@@ -526,13 +579,18 @@ export function Ii1SearchMasonry({
 
   const resultCountLabel = (() => {
     if (!hasQuery) return null;
-    if (peopleLoading && mergedPeople.length === 0 && mosaicPins.length === 0) return "Searching…";
+    if ((peopleLoading || linesLoading) && mergedPeople.length === 0 && mosaicPins.length === 0) {
+      return "Searching…";
+    }
     const parts: string[] = [];
     if (showPeople && mergedPeople.length > 0) {
       parts.push(`${mergedPeople.length} profile${mergedPeople.length === 1 ? "" : "s"}`);
     }
-    if (showPostsGrid && mosaicPins.length > 0) {
-      parts.push(`${mosaicPins.length} post${mosaicPins.length === 1 ? "" : "s"}`);
+    if (gridShown && mosaicPins.length > 0) {
+      const lineCount = mosaicPins.filter(isLinePin).length;
+      const postCount = mosaicPins.length - lineCount;
+      if (postCount > 0) parts.push(`${postCount} post${postCount === 1 ? "" : "s"}`);
+      if (lineCount > 0) parts.push(`${lineCount} Line${lineCount === 1 ? "" : "s"}`);
     }
     if (parts.length === 0) return null;
     return parts.join(" · ");
@@ -565,7 +623,7 @@ export function Ii1SearchMasonry({
             <input
               type="search"
               className="ii1-search__input"
-              placeholder="Search people and posts"
+              placeholder="Search people, posts, and Lines"
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -574,7 +632,7 @@ export function Ii1SearchMasonry({
                   setScope("all");
                 }
               }}
-              aria-label="Search people and posts"
+              aria-label="Search people, posts, and Lines"
               autoCapitalize="off"
               autoCorrect="off"
               spellCheck={false}
@@ -604,6 +662,7 @@ export function Ii1SearchMasonry({
                   { id: "all", label: "All" },
                   { id: "profiles", label: "Profiles" },
                   { id: "posts", label: "Posts" },
+                  { id: "lines", label: "Lines" },
                 ] as const
               ).map((tab) => (
                 <button
@@ -655,7 +714,7 @@ export function Ii1SearchMasonry({
 
         {showFocusSpine ? renderChronicleRows(focusPins) : null}
 
-        {showPostsGrid ? (
+        {gridShown ? (
           layout === "chronicle" ? (
             renderChronicleRows(chronicleSorted)
           ) : showFocusSpine ? null : (
