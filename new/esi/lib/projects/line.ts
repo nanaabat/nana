@@ -9,7 +9,7 @@ export type LineKind = "vault" | "direct" | "thread";
 
 export const LINE_PRODUCT_NAME = "Line";
 
-/** Group chain copy for vault People tab (GOS language, no host branding). */
+/** Group chain copy for vault People tab (GOS language, no host branding). Keep this off the People UI. */
 export const VAULT_CHAIN_COPY =
   "Vault chain is the group thread for everyone on this vault. Desktop and web share the same chain.";
 
@@ -22,6 +22,16 @@ export const THREAD_LINE_COPY =
 /** Direct chain copy for vault People tab. */
 export const DIRECT_CHAIN_COPY =
   "Direct chain is 1:1 with a collaborator. Pick someone from People to open a chain.";
+
+export const CHRONICLE_MOMENT_DRAG_TYPE = "application/x-esi-chronicle-moment";
+
+export type ChronicleMomentDrag = {
+  projectId: string;
+  stateId: string;
+  title: string;
+};
+
+const VAULT_CHAIN_THREAD_PREFIX = "vault:";
 
 /** @deprecated Use DIRECT_CHAIN_COPY in vault People UI. */
 export const DIRECT_LINE_COPY = DIRECT_CHAIN_COPY;
@@ -45,9 +55,27 @@ export function directLineInboxHref(handle?: string | null): string {
   return directChainHref(handle);
 }
 
-/** Vault group chain deep link (People tab, vault chain panel). */
+/** Vault group chain deep link (People tab, vault chain panel). Canonical home. */
 export function vaultGroupChainHref(projectId: string): string {
   return vaultLineHref(projectId);
+}
+
+/** Same vault chain, opened inside Line → Chains. Messages still live on the vault. */
+export function vaultChainInboxHref(projectId: string): string {
+  const id = String(projectId || "").trim();
+  if (!id) return CHAINS_INBOX_HREF;
+  return `${CHAINS_INBOX_HREF}&vault=${encodeURIComponent(id)}`;
+}
+
+export function vaultChainThreadId(projectId: string): string {
+  return `${VAULT_CHAIN_THREAD_PREFIX}${String(projectId || "").trim()}`;
+}
+
+export function parseVaultChainThreadId(id: string | null | undefined): string | null {
+  const raw = String(id || "").trim();
+  if (!raw.startsWith(VAULT_CHAIN_THREAD_PREFIX)) return null;
+  const projectId = raw.slice(VAULT_CHAIN_THREAD_PREFIX.length).trim();
+  return projectId || null;
 }
 
 export function lineKindLabel(kind: LineKind): string {
@@ -70,6 +98,65 @@ export function encodePinupLineChip(params: {
 }): string {
   const title = String(params.title || "Office Hours").trim() || "Office Hours";
   return `📌 Office Hours ${title}\nline-pinup:${params.pinupId}`;
+}
+
+export function encodeChronicleMomentChip(params: {
+  projectId?: string;
+  stateId: string;
+  title?: string | null;
+}): string {
+  const title = String(params.title || "Moment").trim() || "Moment";
+  return `📌 Chronicle ${title}\nline-moment:${params.stateId}`;
+}
+
+export function parseChronicleMomentChip(body: string): { stateId: string; title: string } | null {
+  const text = String(body || "");
+  const lines = text.split("\n");
+  let title = "";
+  let stateId = "";
+  for (const line of lines) {
+    if (!title && /^📌\s*Chronicle\b/i.test(line)) {
+      title = line.replace(/^📌\s*Chronicle\s*/i, "").trim();
+      continue;
+    }
+    if (!stateId && /^line-moment:/i.test(line)) {
+      stateId = line.replace(/^line-moment:/i, "").trim();
+    }
+  }
+  if (!stateId) return null;
+  return { stateId, title: title || "Moment" };
+}
+
+export function chronicleMomentDragPayload(input: ChronicleMomentDrag): string {
+  return JSON.stringify({
+    projectId: String(input.projectId || "").trim(),
+    stateId: String(input.stateId || "").trim(),
+    title: String(input.title || "Moment").trim() || "Moment",
+  });
+}
+
+export function parseChronicleMomentDrag(raw: string | null | undefined): ChronicleMomentDrag | null {
+  const text = String(raw || "").trim();
+  if (!text) return null;
+  try {
+    const parsed = JSON.parse(text) as Partial<ChronicleMomentDrag>;
+    const projectId = String(parsed.projectId || "").trim();
+    const stateId = String(parsed.stateId || "").trim();
+    if (!projectId || !stateId) return null;
+    return {
+      projectId,
+      stateId,
+      title: String(parsed.title || "Moment").trim() || "Moment",
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function readChronicleMomentDrag(dt: DataTransfer | null): ChronicleMomentDrag | null {
+  if (!dt) return null;
+  const typed = dt.getData(CHRONICLE_MOMENT_DRAG_TYPE) || dt.getData("text/plain");
+  return parseChronicleMomentDrag(typed);
 }
 
 export function parsePinupLineChip(body: string): { pinupId: string; title: string } | null {

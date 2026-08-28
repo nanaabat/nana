@@ -29,7 +29,7 @@ export const II1_LINE_YOURS_LABEL = "Yours";
 export const II1_LINE_CHAINS_LABEL = "Chains";
 export const II1_LINE_CHAINS_SEARCH_PLACEHOLDER = "Search chains";
 export const II1_LINE_CHAINS_EMPTY =
-  "No chains yet. Start a private thread by sending a Line to someone.";
+  "No chains yet. Vault chains and direct Lines show up here.";
 export const II1_LINE_CHAINS_COMPOSE_PLACEHOLDER = "Send a Line…";
 export const II1_LINE_CHAINS_NEW_LABEL = "New chain";
 /** @deprecated subtitles removed from Line surface header */

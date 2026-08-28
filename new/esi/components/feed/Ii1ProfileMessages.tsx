@@ -16,9 +16,17 @@ import { dmThreadPreviewLabel, parseDmPostShare } from "@/lib/social/dm-post-lin
 import { apiErrorMessage } from "@/lib/api/client-error";
 import { listAllowedDmReactionEmojis } from "@/lib/ii1/dm-reactions";
 import { II1_LINE_CHAINS_COMPOSE_PLACEHOLDER, II1_LINE_CHAINS_EMPTY, II1_LINE_CHAINS_LABEL, II1_LINE_CHAINS_NEW_LABEL, II1_LINE_CHAINS_SEARCH_PLACEHOLDER, II1_LINE_COMPOSE_LABEL } from "@/lib/ii1/shipped-lines";
+import {
+  parseChronicleMomentChip,
+  parsePinupLineChip,
+  parseVaultChainThreadId,
+  vaultChainThreadId,
+} from "@/lib/projects/line";
 
 type Thread = {
   id: string;
+  kind?: "direct" | "vault";
+  projectId?: string;
   peerHandle: string;
   peerDisplayName: string;
   peerAvatarUrl?: string;
@@ -50,6 +58,8 @@ type ComposePeer = {
 type Props = {
   /** When lining someone else (not via Line tab), open/create a thread with this handle. */
   peerHandle?: string;
+  /** Open this vault group chain (same messages as People → Vault chain). */
+  vaultProjectId?: string;
   /** Profile handle for owner-scoped inbox API (Line tab). */
   profileHandle?: string;
   isOwner: boolean;
@@ -59,6 +69,29 @@ type Props = {
   /** When true inside Ii1LineSurface: skip outer Line chrome, ship, and friends chips. */
   embedded?: boolean;
 };
+
+function vaultProjectIdFromThread(threadId: string | null | undefined, threads: Thread[]): string | null {
+  const parsed = parseVaultChainThreadId(threadId);
+  if (parsed) return parsed;
+  const hit = threads.find((t) => t.id === threadId);
+  return hit?.kind === "vault" ? String(hit.projectId || "").trim() || null : null;
+}
+
+function mapVaultChatToMessages(
+  rows: Array<{
+    id?: string;
+    author_id?: string;
+    body?: string;
+    created_at?: string;
+  }>,
+): Message[] {
+  return rows.map((row) => ({
+    id: String(row.id || ""),
+    senderId: String(row.author_id || ""),
+    body: String(row.body || ""),
+    createdAt: String(row.created_at || ""),
+  }));
+}
 
 const READ_STORAGE_KEY = "ii1-msgs-read-v1";
 const REACTION_EMOJIS = listAllowedDmReactionEmojis();
@@ -122,11 +155,13 @@ function MessageBubble({
   message,
   viewerId,
   threadId,
+  vaultProjectId,
   onReact,
 }: {
   message: Message;
   viewerId: string | null;
   threadId: string | null;
+  vaultProjectId?: string | null;
   onReact: (messageId: string, emoji: string, on: boolean) => void;
 }) {
   const share = useMemo(() => parseDmPostShare(message.body), [message.body]);
@@ -134,9 +169,33 @@ function MessageBubble({
     () => (!share && isLineImageBody(message.body) ? message.body.trim() : null),
     [message.body, share],
   );
+  const pinup = useMemo(
+    () => (vaultProjectId ? parsePinupLineChip(message.body) : null),
+    [vaultProjectId, message.body],
+  );
+  const moment = useMemo(
+    () => (vaultProjectId ? parseChronicleMomentChip(message.body) : null),
+    [vaultProjectId, message.body],
+  );
+  const vaultPlain = useMemo(() => {
+    if (!pinup && !moment) return null;
+    return message.body
+      .split("\n")
+      .filter(
+        (l) =>
+          !/^📌\s*Pinup\b/i.test(l) &&
+          !/^📌\s*Office Hours\b/i.test(l) &&
+          !/^📌\s*Chronicle\b/i.test(l) &&
+          !/^line-pinup:/i.test(l) &&
+          !/^line-moment:/i.test(l),
+      )
+      .join("\n")
+      .trim();
+  }, [pinup, moment, message.body]);
   const mine = message.senderId === viewerId;
   const [pickerOpen, setPickerOpen] = useState(false);
   const reactions = message.reactions ?? [];
+  const hideReact = Boolean(vaultProjectId);
 
   return (
     <div className={`ii1-msgs__bubble-wrap${mine ? " is-mine" : ""}`}>
@@ -147,7 +206,28 @@ function MessageBubble({
           // eslint-disable-next-line @next/next/no-img-element
           <img className="ii1-msgs__bubble-image" src={imageOnly} alt="" />
         ) : (
-          <p className="ii1-msgs__bubble-text">{message.body}</p>
+          <>
+            {pinup && vaultProjectId ? (
+              <a
+                className="ii1-msgs__bubble-chip"
+                href={`/projects/${encodeURIComponent(vaultProjectId)}?tab=office_hours&pinup=${encodeURIComponent(pinup.pinupId)}&line=thread`}
+              >
+                Office Hours · {pinup.title}
+              </a>
+            ) : null}
+            {moment && vaultProjectId ? (
+              <a
+                className="ii1-msgs__bubble-chip"
+                href={`/projects/${encodeURIComponent(vaultProjectId)}?tab=chronicle#state-${encodeURIComponent(moment.stateId)}`}
+              >
+                Chronicle · {moment.title}
+              </a>
+            ) : null}
+            {(() => {
+              const text = pinup || moment ? vaultPlain : message.body;
+              return text ? <p className="ii1-msgs__bubble-text">{text}</p> : null;
+            })()}
+          </>
         )}
         <time dateTime={message.createdAt}>
           {new Date(message.createdAt).toLocaleString(undefined, {
@@ -158,6 +238,7 @@ function MessageBubble({
           })}
         </time>
       </div>
+      {!hideReact ? (
       <div className="ii1-msgs__react-row">
         {reactions.length > 0 ? (
           <div className="ii1-msgs__react-chips" aria-label="Reactions">
@@ -224,6 +305,7 @@ function MessageBubble({
           </div>
         ) : null}
       </div>
+      ) : null}
     </div>
   );
 }
@@ -245,6 +327,7 @@ function ThreadAvatar({ thread }: { thread: Thread }) {
 
 export function Ii1ProfileMessages({
   peerHandle,
+  vaultProjectId,
   profileHandle,
   isOwner,
   viewerSignedIn,
@@ -368,7 +451,7 @@ export function Ii1ProfileMessages({
   const reactToMessage = useCallback(
     async (messageId: string, emoji: string, on: boolean) => {
       const threadId = activeIdRef.current;
-      if (!threadId) return;
+      if (!threadId || parseVaultChainThreadId(threadId)) return;
       setMessages((prev) =>
         prev.map((m) => {
           if (m.id !== messageId) return m;
@@ -424,7 +507,57 @@ export function Ii1ProfileMessages({
         setStatus(null);
       }
       try {
-        const res = await fetch(`/api/messages/${threadId}`, {
+        const vaultId = vaultProjectIdFromThread(threadId, threadsRef.current);
+      if (vaultId) {
+        const res = await fetch(`/api/projects/${encodeURIComponent(vaultId)}/chat`, {
+          credentials: "include",
+          cache: "no-store",
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(apiErrorMessage(data, "Could not open vault chain"));
+        const nextMessages = mapVaultChatToMessages(
+          Array.isArray(data.messages) ? data.messages : [],
+        );
+        const nextViewer = typeof data.viewer_id === "string" ? data.viewer_id : null;
+        const vaultThreadId = vaultChainThreadId(vaultId);
+        if (!opts?.silent) {
+          setActiveId(vaultThreadId);
+          setMessages(nextMessages);
+          setViewerId(nextViewer);
+          for (const m of nextMessages) seenMessageIds.current.add(m.id);
+          const last = nextMessages[nextMessages.length - 1];
+          markThreadRead(vaultThreadId, last?.createdAt ?? new Date().toISOString());
+          return;
+        }
+        const me = nextViewer ?? viewerIdRef.current;
+        const vaultName =
+          threadsRef.current.find((t) => parseVaultChainThreadId(t.id) === vaultId)?.peerDisplayName ||
+          "Vault chain";
+        for (const m of nextMessages) {
+          if (seenMessageIds.current.has(m.id)) continue;
+          seenMessageIds.current.add(m.id);
+          if (me && m.senderId !== me) {
+            showBrowserChatNotification({
+              title: vaultName,
+              body: "Open Chains to read it.",
+              tag: `esi-vault-${m.id}`,
+              href: `/explore/line?surface=inbox&vault=${encodeURIComponent(vaultId)}`,
+            });
+            if (typeof document !== "undefined" && !document.hidden) {
+              setStatus(`${vaultName}: new message`);
+            }
+          }
+        }
+        if (activeIdRef.current === vaultThreadId || activeIdRef.current === threadId) {
+          setMessages(nextMessages);
+          if (nextViewer) setViewerId(nextViewer);
+          const last = nextMessages[nextMessages.length - 1];
+          markThreadRead(vaultThreadId, last?.createdAt ?? new Date().toISOString());
+        }
+        return;
+      }
+
+      const res = await fetch(`/api/messages/${threadId}`, {
           credentials: "include",
           cache: "no-store",
         });
@@ -455,6 +588,9 @@ export function Ii1ProfileMessages({
               tag: `esi-dm-${m.id}`,
               href: "/explore/line?surface=inbox",
             });
+            if (typeof document !== "undefined" && !document.hidden) {
+              setStatus(`New Line from @${peer}`);
+            }
           }
         }
         if (activeIdRef.current === threadId) {
@@ -528,6 +664,11 @@ export function Ii1ProfileMessages({
   useEffect(() => {
     void loadThreads();
   }, [loadThreads]);
+
+  useEffect(() => {
+    if (!vaultProjectId || !viewerSignedIn) return;
+    void openThread(vaultChainThreadId(vaultProjectId));
+  }, [vaultProjectId, viewerSignedIn, openThread]);
 
   useEffect(() => {
     if (!peerHandle || !viewerSignedIn) return;
@@ -624,17 +765,33 @@ export function Ii1ProfileMessages({
     setSending(true);
     setStatus(null);
     try {
-      const res = await fetch(`/api/messages/${activeId}`, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body: text }),
-      });
+      const vaultId = vaultProjectIdFromThread(activeId, threads);
+      const res = vaultId
+        ? await fetch(`/api/projects/${encodeURIComponent(vaultId)}/chat`, {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ body: text }),
+          })
+        : await fetch(`/api/messages/${activeId}`, {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ body: text }),
+          });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(apiErrorMessage(data, "Could not send"));
       if (!overrideBody) setDraft("");
       if (data.message) {
-        const msg = data.message as Message;
+        const raw = data.message as Record<string, unknown>;
+        const msg: Message = vaultId
+          ? {
+              id: String(raw.id || ""),
+              senderId: String(raw.author_id || raw.senderId || ""),
+              body: String(raw.body || text),
+              createdAt: String(raw.created_at || raw.createdAt || new Date().toISOString()),
+            }
+          : (data.message as Message);
         seenMessageIds.current.add(msg.id);
         setMessages((prev) => [...prev, msg]);
         markThreadRead(activeId, msg.createdAt);
@@ -793,10 +950,10 @@ export function Ii1ProfileMessages({
               <input
                 type="search"
                 className="ii1-msgs__search-input"
-                placeholder="{II1_LINE_CHAINS_SEARCH_PLACEHOLDER}"
+                placeholder={II1_LINE_CHAINS_SEARCH_PLACEHOLDER}
                 value={threadQuery}
                 onChange={(e) => setThreadQuery(e.target.value)}
-                aria-label="{II1_LINE_CHAINS_SEARCH_PLACEHOLDER}"
+                aria-label={II1_LINE_CHAINS_SEARCH_PLACEHOLDER}
               />
             </label>
           ) : null}
@@ -831,6 +988,7 @@ export function Ii1ProfileMessages({
             {filteredThreads.map((t) => {
               const unread = isThreadUnread(t);
               const timeLabel = formatThreadListTime(t.lastAt ?? t.updatedAt);
+              const vault = t.kind === "vault" || Boolean(parseVaultChainThreadId(t.id));
               return (
                 <li key={t.id}>
                   <button
@@ -843,6 +1001,7 @@ export function Ii1ProfileMessages({
                       <span className="ii1-msgs__thread-top">
                         <span className="ii1-msgs__thread-name">
                           {t.peerDisplayName || t.peerHandle}
+                          {vault ? <span className="ii1-msgs__kind">Vault</span> : null}
                         </span>
                         {timeLabel ? (
                           <time className="ii1-msgs__thread-time" dateTime={t.lastAt ?? t.updatedAt}>
@@ -851,7 +1010,9 @@ export function Ii1ProfileMessages({
                         ) : null}
                       </span>
                       <span className="ii1-msgs__thread-bottom">
-                        <span className="ii1-msgs__preview">{dmThreadPreviewLabel(t.lastBody)}</span>
+                        <span className="ii1-msgs__preview">
+                          {vault && !t.lastBody ? "Vault chain" : dmThreadPreviewLabel(t.lastBody)}
+                        </span>
                         {unread ? <span className="ii1-msgs__unread" aria-label="Unread" /> : null}
                       </span>
                     </span>
@@ -886,7 +1047,11 @@ export function Ii1ProfileMessages({
                   <ThreadAvatar thread={activeThread} />
                   <div className="ii1-msgs__chat-peer">
                     <strong>{activeThread.peerDisplayName || activeThread.peerHandle}</strong>
-                    <span>@{activeThread.peerHandle}</span>
+                    <span>
+                      {activeThread.kind === "vault" || parseVaultChainThreadId(activeThread.id)
+                        ? "Vault chain"
+                        : `@${activeThread.peerHandle}`}
+                    </span>
                   </div>
                 </>
               ) : null}
@@ -905,6 +1070,7 @@ export function Ii1ProfileMessages({
                     message={m}
                     viewerId={viewerId}
                     threadId={activeId}
+                    vaultProjectId={vaultProjectIdFromThread(activeId, threads)}
                     onReact={(messageId, emoji, on) => void reactToMessage(messageId, emoji, on)}
                   />
                 ))}
@@ -994,7 +1160,11 @@ export function Ii1ProfileMessages({
                 <input
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
-                  placeholder={II1_LINE_CHAINS_COMPOSE_PLACEHOLDER}
+                  placeholder={
+                    vaultProjectIdFromThread(activeId, threads)
+                      ? "Message the vault…"
+                      : II1_LINE_CHAINS_COMPOSE_PLACEHOLDER
+                  }
                   maxLength={4000}
                   aria-label={II1_LINE_COMPOSE_LABEL}
                 />
