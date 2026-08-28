@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { type ReactNode } from "react";
 
 import {
   II1_LINE_CHAINS_LABEL,
@@ -14,9 +14,13 @@ import {
   Ii1LineLadderIcon,
   Ii1LineYoursIcon,
 } from "@/components/feed/Ii1LineDockIcons";
+import { useDockChromeGesture } from "@/hooks/useDockChromeGesture";
+import { useDockDoubleTapAction } from "@/hooks/useDockDoubleTapAction";
+import { useDockFirstUseHint } from "@/hooks/useDockFirstUseHint";
 import { useDraggableDock } from "@/hooks/useDraggableDock";
 
 const DOCK_POS_KEY = "ii1-line-dock-pos";
+const COMPOSE_HINT_KEY = "ii1-line-dock-compose-hint";
 
 type Props = {
   surface: Ii1LineSurfaceId;
@@ -55,6 +59,7 @@ function DockIconBtn({
 /** Floating dock: Home (ladder), Yours, Drop center, Chains. Draggable on phone. */
 export function Ii1LineFloatingDock({ surface, onSurface, onDrop }: Props) {
   const {
+    edge,
     dragging,
     isDraggable,
     dragThresholdPx,
@@ -63,81 +68,36 @@ export function Ii1LineFloatingDock({ surface, onSurface, onDrop }: Props) {
     positionStyle,
   } = useDraggableDock(DOCK_POS_KEY, { disableAtMinWidth: 821 });
 
-  const gestureRef = useRef<{ x: number; y: number; armed: boolean; dragged: boolean } | null>(
-    null,
-  );
-  const suppressClickRef = useRef(false);
+  const { navPointerHandlers, guardClick, shouldSuppressTap } = useDockChromeGesture({
+    isDraggable,
+    dragging,
+    dragThresholdPx,
+    onDragHandleDown,
+  });
 
-  const guardClick = useCallback((action: () => void) => {
-    return () => {
-      if (suppressClickRef.current) {
-        suppressClickRef.current = false;
-        return;
-      }
-      action();
-    };
-  }, []);
+  const { showHint, dismissHint } = useDockFirstUseHint(COMPOSE_HINT_KEY, isDraggable);
 
-  const onDockPointerDown = useCallback(
-    (e: ReactPointerEvent<HTMLElement>) => {
-      if (!isDraggable) return;
-      if (e.pointerType === "mouse" && e.button !== 0) return;
-      gestureRef.current = { x: e.clientX, y: e.clientY, armed: true, dragged: false };
-      try {
-        e.currentTarget.setPointerCapture(e.pointerId);
-      } catch {
-        /* ignore */
-      }
-    },
-    [isDraggable],
-  );
+  const { tryAction: tryCompose, armed: composeArmed } = useDockDoubleTapAction({
+    requireDoubleTap: isDraggable,
+    shouldSuppressTap,
+    onAction: onDrop,
+    onDismissHint: dismissHint,
+  });
 
-  const onDockPointerMove = useCallback(
-    (e: ReactPointerEvent<HTMLElement>) => {
-      const gesture = gestureRef.current;
-      if (!gesture?.armed || dragging) return;
-      const dx = e.clientX - gesture.x;
-      const dy = e.clientY - gesture.y;
-      if (Math.hypot(dx, dy) < dragThresholdPx) return;
-      gesture.armed = false;
-      gesture.dragged = true;
-      suppressClickRef.current = true;
-      try {
-        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-          e.currentTarget.releasePointerCapture(e.pointerId);
-        }
-      } catch {
-        /* ignore */
-      }
-      onDragHandleDown(gesture.x, gesture.y);
-    },
-    [dragThresholdPx, dragging, onDragHandleDown],
-  );
-
-  const onDockPointerUp = useCallback((e: ReactPointerEvent<HTMLElement>) => {
-    const gesture = gestureRef.current;
-    gestureRef.current = null;
-    try {
-      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-        e.currentTarget.releasePointerCapture(e.pointerId);
-      }
-    } catch {
-      /* ignore */
-    }
-    if (gesture?.dragged) suppressClickRef.current = true;
-  }, []);
+  const composeLabel = isDraggable
+    ? `${II1_LINE_COMPOSE_LABEL}, double tap to compose`
+    : II1_LINE_COMPOSE_LABEL;
+  const composeTitle = isDraggable ? "Double tap to compose" : II1_LINE_COMPOSE_LABEL;
 
   return (
     <nav
-      className={`ii1-line-dock${dragging ? " is-dragging" : ""}${
+      className={`ii1-line-dock is-edge-${edge}${dragging ? " is-dragging" : ""}${
         !isDraggable ? " ii1-line-dock--desktop" : ""
       }`}
       aria-label="Line navigation"
+      data-dock-edge={edge}
       style={positionStyle}
-      onPointerDown={isDraggable ? onDockPointerDown : undefined}
-      onPointerMove={isDraggable ? onDockPointerMove : undefined}
-      onPointerUp={isDraggable ? onDockPointerUp : undefined}
-      onPointerCancel={isDraggable ? onDockPointerUp : undefined}
+      {...navPointerHandlers}
     >
       {isDraggable ? (
         <button
@@ -164,10 +124,17 @@ export function Ii1LineFloatingDock({ surface, onSurface, onDrop }: Props) {
       </DockIconBtn>
       <button
         type="button"
-        className="ii1-line-dock__drop"
-        onClick={guardClick(onDrop)}
+        className={`ii1-line-dock__drop${composeArmed ? " is-compose-armed" : ""}`}
+        aria-label={composeLabel}
+        title={composeTitle}
+        onClick={tryCompose}
       >
         {II1_LINE_COMPOSE_LABEL}
+        {showHint ? (
+          <span className="ii1-line-dock__action-hint" aria-hidden>
+            Double tap
+          </span>
+        ) : null}
       </button>
       <DockIconBtn
         active={surface === "inbox"}
