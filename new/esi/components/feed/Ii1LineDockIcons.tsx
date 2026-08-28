@@ -1,4 +1,4 @@
-/** Line floating dock icons (Home ladder, Yours drop, Chains inbox). */
+/** Line floating dock icons (Ladder, Yours drop, Chains). */
 
 export function Ii1LineLadderIcon() {
   return (
@@ -19,7 +19,7 @@ export function Ii1LineLadderIcon() {
   );
 }
 
-/** Seal / thread chains for Inbox. */
+/** Seal / thread chains for Chains. */
 export function Ii1LineChainsIcon() {
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
