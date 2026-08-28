@@ -1,5 +1,5 @@
 import { ingestOooHistoryRows, listOooChronicleTimeline } from "@/lib/db/ooo-chronicle";
-import { previewUrlForViewportPayload, viewportPreviewApiUrl } from "@/lib/db/ooo-viewport-capture";
+import { previewUrlForViewportPayload } from "@/lib/db/ooo-viewport-capture";
 import { getVaultLinkByProjectId, getVaultLinkByVaultId } from "@/lib/db/ooo-vault-links";
 import { listOooMoments } from "@/lib/db/ooo-moments";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
@@ -108,6 +108,16 @@ export async function enrichFramesWithViewportPreviews(
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return frames;
 
+  const { data: projectRow } = await admin
+    .from("projects")
+    .select("fork_parent_id")
+    .eq("id", projectId)
+    .maybeSingle();
+  const forkParentProjectId =
+    (projectRow as { fork_parent_id?: string | null } | null)?.fork_parent_id != null
+      ? String((projectRow as { fork_parent_id?: string | null }).fork_parent_id).trim() || null
+      : null;
+
   const recordIds = frames
     .map((f) => f.oooEventId ?? f.stateId)
     .filter((id): id is string => Boolean(id));
@@ -137,14 +147,12 @@ export async function enrichFramesWithViewportPreviews(
       const payload = key ? payloadByRecord.get(key) : undefined;
       if (!payload) return frame;
 
-      const viewportUrl = await previewUrlForViewportPayload(payload, projectId, key);
-      if (!viewportUrl && payload.viewport_storage_path) {
-        return {
-          ...frame,
-          previewUrl: viewportPreviewApiUrl(projectId, key),
-          previewKind: "image" as const,
-        };
-      }
+      const viewportUrl = await previewUrlForViewportPayload(
+        payload,
+        projectId,
+        key,
+        forkParentProjectId,
+      );
       if (!viewportUrl) return frame;
 
       return {

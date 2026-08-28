@@ -5,8 +5,13 @@ import { ESI_DESK_DOWNLOAD_HREF } from "@/lib/nav/site-nav";
 export const GOS_VAULT_COPY = {
   eyebrow: "GOS",
   emptyTitle: "Bind a folder",
+  readyTitle: "Vault ready",
   emptyBody: (vaultTitle: string) =>
     `${vaultTitle} is ready. Open Desktop, bind your folder, then Seal when a sheet is ready.`,
+  readyBody: (vaultTitle: string) =>
+    `${vaultTitle} has Chronicle moments. Sheets follow sealed CAD files. Bind Desktop to clone and Seal on main.`,
+  sheetsHistoryHint:
+    "Sheets list CAD files with moments (GOS Seals and Echo History). Bind Desktop to pull and Seal.",
   cardEmptyMeta: "No sheets yet",
   cardReadyMeta: "Bind folder",
   listEmpty: "No vaults yet. Create one, then bind a folder in Desktop.",
