@@ -3,9 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   DOCK_DOUBLE_TAP_MS,
   DOCK_POST_DRAG_SUPPRESS_MS,
+  DOCK_TOUCH_MOVE_POINTERS,
   evaluateDoubleTap,
+  midpointOfPointers,
   movementExceedsDragThreshold,
   postDragSuppressUntilMs,
+  shouldBeginDockReposition,
+  shouldStartDockRepositionImmediately,
   shouldSuppressDockTap,
 } from "@/lib/ui/dock-gesture";
 
@@ -74,5 +78,34 @@ describe("dock gesture math", () => {
         nowMs: until,
       }),
     ).toBe(false);
+  });
+
+  it("requires two touch pointers to reposition and ignores one-finger move", () => {
+    expect(DOCK_TOUCH_MOVE_POINTERS).toBe(2);
+    expect(shouldBeginDockReposition({ pointerType: "touch", activePointerCount: 1 })).toBe(false);
+    expect(shouldStartDockRepositionImmediately({ pointerType: "touch", activePointerCount: 1 })).toBe(
+      false,
+    );
+    expect(shouldBeginDockReposition({ pointerType: "touch", activePointerCount: 2 })).toBe(true);
+    expect(shouldStartDockRepositionImmediately({ pointerType: "touch", activePointerCount: 2 })).toBe(
+      true,
+    );
+  });
+
+  it("allows a single mouse pointer to reposition after the caller applies a move threshold", () => {
+    expect(shouldBeginDockReposition({ pointerType: "mouse", activePointerCount: 1 })).toBe(true);
+    expect(shouldStartDockRepositionImmediately({ pointerType: "mouse", activePointerCount: 1 })).toBe(
+      false,
+    );
+  });
+
+  it("uses the midpoint of two contacts for pinch-drag", () => {
+    expect(
+      midpointOfPointers([
+        { x: 10, y: 40 },
+        { x: 30, y: 80 },
+      ]),
+    ).toEqual({ x: 20, y: 60 });
+    expect(midpointOfPointers([])).toBeNull();
   });
 });
