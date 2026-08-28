@@ -239,7 +239,7 @@ export function VaultHub({
       <div className="esi-vault-desk__grid">
         <div className="esi-vault-desk__main">
           {tab === "chronicle" ? (
-            <section className="esi-vault-desk__card esi-vault-desk__card--flush">
+            <section className="esi-vault-desk__section">
               <div className="esi-vault-desk__card-head">
                 <div>
                   <p className="esi-vault-desk__kicker">Seals</p>
@@ -259,7 +259,7 @@ export function VaultHub({
 
           {tab === "sheets" ? (
             <>
-              <section className="esi-vault-desk__card">
+              <section className="esi-vault-desk__section">
                 <div className="esi-vault-desk__card-head">
                   <div>
                     <p className="esi-vault-desk__kicker">Sheets</p>
@@ -346,14 +346,14 @@ export function VaultHub({
               </section>
 
               {project.readme ? (
-                <section className="esi-vault-desk__card">
+                <section className="esi-vault-desk__section">
                   <p className="esi-vault-desk__kicker">README</p>
                   <pre className="esi-vault-desk__readme">{project.readme}</pre>
                 </section>
               ) : null}
 
               {isOwner || role === "maintainer" ? (
-                <section className="esi-vault-desk__card">
+                <section className="esi-vault-desk__section">
                   <p className="esi-vault-desk__kicker">Fork Zip</p>
                   <ZipInboxPanel projectId={project.id} />
                 </section>
@@ -397,7 +397,7 @@ export function VaultHub({
 
           {tab === "people" && hubTabs.includes("people") ? (
             <>
-              <section className="esi-vault-desk__card">
+              <section className="esi-vault-desk__section">
                 <p className="esi-vault-desk__kicker">People</p>
                 <VaultCollaboratorsPanel
                   projectId={project.id}
@@ -405,14 +405,14 @@ export function VaultHub({
                   currentUserId={currentUserId}
                 />
               </section>
-              <section className="esi-vault-desk__card">
+              <section className="esi-vault-desk__section">
                 <VaultLinePanel projectId={project.id} autofocus={focusVaultLine} />
               </section>
             </>
           ) : null}
 
           {tab === "settings" && hubTabs.includes("settings") ? (
-            <section className="esi-vault-desk__card">
+            <section className="esi-vault-desk__section">
               <p className="esi-vault-desk__kicker">Settings</p>
               {isOwner ? (
                 <>
