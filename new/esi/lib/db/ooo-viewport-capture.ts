@@ -160,19 +160,14 @@ export async function resolveViewportPreviewUrl(input: {
       ? input.payload.viewport_storage_path.trim()
       : "";
 
-  const candidates = viewportStoragePathCandidates({
+  const png = await loadOooViewportPng({
     projectId: input.projectId,
     clientEventId: eventId,
     payloadStoragePath: payloadPath || null,
     forkParentProjectId: input.forkParentProjectId ?? null,
   });
-
-  for (const candidate of candidates) {
-    if (await storageObjectExists(candidate)) {
-      return viewportPreviewApiUrl(input.projectId, eventId);
-    }
-  }
-  return null;
+  if (!png) return null;
+  return viewportPreviewApiUrl(input.projectId, eventId);
 }
 
 export async function previewUrlForViewportPayload(
@@ -181,19 +176,22 @@ export async function previewUrlForViewportPayload(
   clientEventId?: string | null,
   forkParentProjectId?: string | null,
 ): Promise<string | null> {
-  const path = payload.viewport_storage_path;
-  if (typeof path !== "string" || !path.trim()) return null;
   const eventId = clientEventId?.trim();
   if (eventId && projectId) {
-    return resolveViewportPreviewUrl({
+    const fromStorage = await resolveViewportPreviewUrl({
       projectId,
       clientEventId: eventId,
       payload,
       forkParentProjectId,
     });
+    if (fromStorage) return fromStorage;
   }
-  if (await storageObjectExists(path.trim())) {
-    return createSignedUrlForStoragePath(path.trim());
+
+  const path = payload.viewport_storage_path;
+  if (typeof path === "string" && path.trim()) {
+    if (await storageObjectExists(path.trim())) {
+      return createSignedUrlForStoragePath(path.trim());
+    }
   }
   return null;
 }
