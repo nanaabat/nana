@@ -1,7 +1,7 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 
 function missing(message: string): boolean {
-  return /esi_ii1_line_loves|esi_ii1_line_omg|esi_ii1_line_reposts|does not exist|relation/i.test(
+  return /esi_ii1_line_loves|esi_ii1_line_omg|esi_ii1_line_reposts|esi_ii1_line_saves|does not exist|relation/i.test(
     message,
   );
 }
@@ -11,9 +11,11 @@ export type LineEngagementCounts = {
   omg: number;
   reposts: number;
   views: number;
+  saves: number;
   lovedByMe: boolean;
   omgByMe: boolean;
   repostedByMe: boolean;
+  savedByMe: boolean;
 };
 
 export async function recordLineViewSafe(lineId: string): Promise<void> {
@@ -40,19 +42,22 @@ export async function getLineEngagementForViewer(
         omg: 0,
         reposts: 0,
         views: 0,
+        saves: 0,
         lovedByMe: false,
         omgByMe: false,
         repostedByMe: false,
+        savedByMe: false,
       });
     }
     return out;
   }
 
-  const [linesRes, lovesRes, omgRes, repostsRes] = await Promise.all([
+  const [linesRes, lovesRes, omgRes, repostsRes, savesRes] = await Promise.all([
     admin.from("esi_ii1_lines").select("id, view_count").in("id", lineIds),
     admin.from("esi_ii1_line_loves").select("line_id, user_id").in("line_id", lineIds),
     admin.from("esi_ii1_line_omg").select("line_id, user_id").in("line_id", lineIds),
     admin.from("esi_ii1_line_reposts").select("line_id, user_id").in("line_id", lineIds),
+    admin.from("esi_ii1_line_saves").select("line_id, user_id").in("line_id", lineIds),
   ]);
 
   if (
@@ -67,9 +72,11 @@ export async function getLineEngagementForViewer(
         omg: 0,
         reposts: 0,
         views: Number(linesRes.data?.find((r) => String(r.id) === id)?.view_count ?? 0),
+        saves: 0,
         lovedByMe: false,
         omgByMe: false,
         repostedByMe: false,
+        savedByMe: false,
       });
     }
     return out;
@@ -82,9 +89,11 @@ export async function getLineEngagementForViewer(
   const loveCounts = new Map<string, number>();
   const omgCounts = new Map<string, number>();
   const repostCounts = new Map<string, number>();
+  const saveCounts = new Map<string, number>();
   const lovedByMe = new Set<string>();
   const omgByMe = new Set<string>();
   const repostedByMe = new Set<string>();
+  const savedByMe = new Set<string>();
 
   for (const row of lovesRes.data ?? []) {
     const lid = String(row.line_id);
@@ -101,6 +110,11 @@ export async function getLineEngagementForViewer(
     repostCounts.set(lid, (repostCounts.get(lid) ?? 0) + 1);
     if (viewerUserId && String(row.user_id) === viewerUserId) repostedByMe.add(lid);
   }
+  for (const row of savesRes.data ?? []) {
+    const lid = String(row.line_id);
+    saveCounts.set(lid, (saveCounts.get(lid) ?? 0) + 1);
+    if (viewerUserId && String(row.user_id) === viewerUserId) savedByMe.add(lid);
+  }
 
   for (const id of lineIds) {
     out.set(id, {
@@ -108,16 +122,22 @@ export async function getLineEngagementForViewer(
       omg: omgCounts.get(id) ?? 0,
       reposts: repostCounts.get(id) ?? 0,
       views: views.get(id) ?? 0,
+      saves: saveCounts.get(id) ?? 0,
       lovedByMe: lovedByMe.has(id),
       omgByMe: omgByMe.has(id),
       repostedByMe: repostedByMe.has(id),
+      savedByMe: savedByMe.has(id),
     });
   }
   return out;
 }
 
 async function toggleEdge(
-  table: "esi_ii1_line_loves" | "esi_ii1_line_omg" | "esi_ii1_line_reposts",
+  table:
+    | "esi_ii1_line_loves"
+    | "esi_ii1_line_omg"
+    | "esi_ii1_line_reposts"
+    | "esi_ii1_line_saves",
   lineId: string,
   userId: string,
   on: boolean,
@@ -146,4 +166,8 @@ export async function setLineOmg(lineId: string, userId: string, on: boolean): P
 
 export async function setLineRepost(lineId: string, userId: string, on: boolean): Promise<void> {
   await toggleEdge("esi_ii1_line_reposts", lineId, userId, on);
+}
+
+export async function setLineSave(lineId: string, userId: string, on: boolean): Promise<void> {
+  await toggleEdge("esi_ii1_line_saves", lineId, userId, on);
 }

@@ -5,15 +5,20 @@ import { apiErrorMessage } from "@/lib/api/client-error";
 import {
   II1_LINE_COMPOSE_LABEL,
   II1_LINE_COMPOSE_PLACEHOLDER,
+  II1_LINE_FORK_CONTEXT,
+  II1_LINE_FORK_PLACEHOLDER,
+  II1_LINE_FORK_VERB,
   II1_LINE_MAX_CHARS,
   II1_LINE_REPLY_PLACEHOLDER,
   II1_LINE_REPLY_VERB,
+  II1_LINE_SEAL_CONTEXT,
   II1_LINE_VERB,
   II1_LINE_VERB_ING,
   type Ii1LineExpiryMode,
   type Ii1LineVisibility,
 } from "@/lib/ii1/shipped-lines";
-import { parseLineWorkRef, workRefLabel } from "@/lib/ii1/line-work-ref";
+import { formatLineForkRefBody, parseLineWorkRef, workRefLabel } from "@/lib/ii1/line-work-ref";
+import { Ii1LineAttachSheet } from "@/components/feed/Ii1LineAttachSheet";
 
 type Props = {
   /** Prefill from Chronicle / vault "Drop a Line about this". */
@@ -26,8 +31,12 @@ type Props = {
   placeholder?: string;
   /** When set, posts a seal on this Line (inherits root visibility/expiry). */
   replyToLineId?: string | null;
+  /** Fork branches to your ladder with vault/Chronicle attached (new root Line). */
+  forkFromLineId?: string | null;
+  forkFromHandle?: string | null;
   /** Quote repost with commentary above the quoted Line. */
   quoteToLineId?: string | null;
+  viewerHandle?: string | null;
 };
 
 export function Ii1ShipLineComposer({
@@ -38,19 +47,28 @@ export function Ii1ShipLineComposer({
   onClose,
   placeholder,
   replyToLineId = null,
+  forkFromLineId = null,
+  forkFromHandle = null,
   quoteToLineId = null,
+  viewerHandle = null,
 }: Props) {
   const isReply = Boolean(replyToLineId);
+  const isFork = Boolean(forkFromLineId);
   const isQuote = Boolean(quoteToLineId);
   const [body, setBody] = useState("");
   const [expiryMode, setExpiryMode] = useState<Ii1LineExpiryMode>("24h");
   const [visibility, setVisibility] = useState<Ii1LineVisibility>("public");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [attachOpen, setAttachOpen] = useState(false);
 
   const resolvedPlaceholder =
     placeholder ??
-    (isReply ? II1_LINE_REPLY_PLACEHOLDER : II1_LINE_COMPOSE_PLACEHOLDER);
+    (isReply
+      ? II1_LINE_REPLY_PLACEHOLDER
+      : isFork
+        ? II1_LINE_FORK_PLACEHOLDER
+        : II1_LINE_COMPOSE_PLACEHOLDER);
 
   useEffect(() => {
     if (variant === "sheet" && !open) return;
@@ -58,6 +76,16 @@ export function Ii1ShipLineComposer({
       setBody(seedBody.slice(0, II1_LINE_MAX_CHARS));
     }
   }, [open, seedBody, variant]);
+
+  useEffect(() => {
+    if (!isFork || !forkFromLineId || seedBody?.trim()) return;
+    setBody(
+      formatLineForkRefBody({
+        text: forkFromHandle ? `Forked from @${forkFromHandle.replace(/^@/, "")}` : "Forked from",
+        lineId: forkFromLineId,
+      }).slice(0, II1_LINE_MAX_CHARS),
+    );
+  }, [isFork, forkFromLineId, forkFromHandle, seedBody]);
 
   if (variant === "sheet" && !open) return null;
 
@@ -71,6 +99,10 @@ export function Ii1ShipLineComposer({
       const payload: Record<string, unknown> = { body };
       if (isReply && replyToLineId) {
         payload.replyToLineId = replyToLineId;
+      } else if (isFork && forkFromLineId) {
+        payload.forkFromLineId = forkFromLineId;
+        payload.expiryMode = expiryMode;
+        payload.visibility = visibility;
       } else if (isQuote && quoteToLineId) {
         payload.quoteToLineId = quoteToLineId;
         payload.expiryMode = expiryMode;
@@ -100,10 +132,23 @@ export function Ii1ShipLineComposer({
   }
 
   const form = (
-    <div className={`ii1-line-compose${isReply ? " is-reply" : ""}${isQuote ? " is-quote" : ""}`}>
+    <div
+      className={`ii1-line-compose${isReply ? " is-reply" : ""}${isFork ? " is-fork" : ""}${isQuote ? " is-quote" : ""}`}
+    >
       {isReply ? (
         <p className="ii1-line-compose__context" role="status">
-          Sealing this chain
+          {II1_LINE_SEAL_CONTEXT}
+        </p>
+      ) : null}
+      {isFork ? (
+        <p className="ii1-line-compose__context" role="status">
+          {II1_LINE_FORK_CONTEXT}
+          {forkFromHandle ? (
+            <>
+              {" "}
+              from <strong>@{forkFromHandle.replace(/^@/, "")}</strong>
+            </>
+          ) : null}
         </p>
       ) : null}
       {isQuote ? (
@@ -120,7 +165,7 @@ export function Ii1ShipLineComposer({
           rows={variant === "inline" ? (isReply ? 2 : 3) : 4}
           placeholder={resolvedPlaceholder}
           aria-label="Line text"
-          autoFocus={variant === "sheet" || isReply}
+          autoFocus={variant === "sheet" || isReply || isFork}
         />
       </label>
       {workRef ? (
@@ -131,6 +176,13 @@ export function Ii1ShipLineComposer({
       <div className="ii1-line-compose__bar">
         {!isReply && !isQuote ? (
           <div className="ii1-line-compose__chips" role="group" aria-label="Line options">
+            <button
+              type="button"
+              className="ii1-line-compose__chip"
+              onClick={() => setAttachOpen(true)}
+            >
+              Attach
+            </button>
             <button
               type="button"
               className={`ii1-line-compose__chip${expiryMode === "24h" ? " is-on" : ""}`}
@@ -175,7 +227,15 @@ export function Ii1ShipLineComposer({
             disabled={!canDrop}
             onClick={() => void dropLine()}
           >
-            {busy ? `${II1_LINE_VERB_ING}…` : isReply ? II1_LINE_REPLY_VERB : isQuote ? "Quote" : II1_LINE_VERB}
+            {busy
+              ? `${II1_LINE_VERB_ING}…`
+              : isReply
+                ? II1_LINE_REPLY_VERB
+                : isFork
+                  ? II1_LINE_FORK_VERB
+                  : isQuote
+                    ? "Quote"
+                    : II1_LINE_VERB}
           </button>
         </div>
       </div>
@@ -184,6 +244,18 @@ export function Ii1ShipLineComposer({
           {error}
         </p>
       ) : null}
+      <Ii1LineAttachSheet
+        open={attachOpen}
+        onClose={() => setAttachOpen(false)}
+        viewerHandle={viewerHandle}
+        onPick={({ body: picked }) => {
+          setBody((prev) => {
+            const merged = prev.trim() ? `${prev.trim()}\n${picked}` : picked;
+            return merged.slice(0, II1_LINE_MAX_CHARS);
+          });
+          setAttachOpen(false);
+        }}
+      />
     </div>
   );
 
