@@ -3,10 +3,12 @@ import { getCurrentUser } from "@/lib/auth/session";
 import {
   createShippedLine,
   listFriendsActiveLines,
+  listLineChain,
   listShippedLinesForUser,
   listVisibleLineFeed,
 } from "@/lib/db/ii1-lines";
 import {
+  II1_LINE_COMPOSE_LABEL,
   isIi1LineExpiryMode,
   isIi1LineVisibility,
 } from "@/lib/ii1/shipped-lines";
@@ -32,6 +34,24 @@ export async function GET(request: Request) {
       const lines = await listFriendsActiveLines(user.id);
       return jsonOk(request, { lines, scope: "friends" });
     }
+    if (scope === "chain") {
+      const lineId = (url.searchParams.get("lineId") ?? "").trim();
+      if (!lineId) {
+        return jsonError(request, 400, {
+          code: "invalid_line",
+          message: "lineId required for chain scope",
+        });
+      }
+      const chain = await listLineChain({ lineId, viewerUserId: user.id, limit });
+      if (!chain) {
+        return jsonError(request, 404, { code: "not_found", message: "Line not found" });
+      }
+      return jsonOk(request, {
+        scope: "chain",
+        root: chain.root,
+        replies: chain.replies,
+      });
+    }
     const lines = await listShippedLinesForUser({
       userId: user.id,
       viewerUserId: user.id,
@@ -49,7 +69,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const user = await getCurrentUser();
   if (!user) {
-    return jsonError(request, 401, { code: "unauthorized", message: "Sign in to ship a Line" });
+    return jsonError(request, 401, { code: "unauthorized", message: `Sign in to ${II1_LINE_COMPOSE_LABEL.toLowerCase()}` });
   }
 
   let body: Record<string, unknown>;
@@ -62,6 +82,28 @@ export async function POST(request: Request) {
   const text = typeof body.body === "string" ? body.body : "";
   const expiryMode = body.expiryMode;
   const visibility = body.visibility;
+  const replyToLineId =
+    typeof body.replyToLineId === "string" ? body.replyToLineId.trim() : null;
+
+  if (replyToLineId) {
+    try {
+      const line = await createShippedLine({
+        userId: user.id,
+        body: text,
+        replyToLineId,
+      });
+      return jsonOk(request, { line }, { status: 201 });
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "Could not add on";
+      if (/empty|too long/i.test(message)) {
+        return jsonError(request, 400, { code: "invalid_line", message });
+      }
+      if (/not found|no longer active|not migrated/i.test(message)) {
+        return jsonError(request, 400, { code: "invalid_reply", message });
+      }
+      return jsonError(request, 503, { code: "addon_failed", message });
+    }
+  }
 
   if (!isIi1LineExpiryMode(expiryMode)) {
     return jsonError(request, 400, {
@@ -85,7 +127,7 @@ export async function POST(request: Request) {
     });
     return jsonOk(request, { line }, { status: 201 });
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Could not ship Line";
+    const message = e instanceof Error ? e.message : "Could not drop Line";
     if (/empty|too long/i.test(message)) {
       return jsonError(request, 400, { code: "invalid_line", message });
     }

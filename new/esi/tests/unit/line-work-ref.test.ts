@@ -35,7 +35,7 @@ describe("line work refs (Time Machine thin hook)", () => {
     expect(body.endsWith("/projects/p1?tab=chronicle")).toBe(true);
   });
 
-  it("builds ship deep link with seed", () => {
+  it("builds drop deep link with seed", () => {
     const href = buildShipLineAboutHref({
       projectId: "proj-1",
       projectTitle: "Vault A",
@@ -44,14 +44,14 @@ describe("line work refs (Time Machine thin hook)", () => {
     });
     expect(href.startsWith("/explore/line?")).toBe(true);
     const q = new URL(href, "https://example.com").searchParams;
-    expect(q.get("surface")).toBe("lines");
-    expect(q.get("ship")).toBe("1");
+    expect(q.get("surface")).toBe("yours");
+    expect(q.get("drop")).toBe("1");
     expect(q.get("seed") || "").toContain("/projects/proj-1");
     expect(q.get("seed") || "").toContain("About Seal 3");
   });
 
-  it("reads ship seed from search", () => {
-    expect(readShipLineSeedFromSearch("ship=1&seed=hello%0A%2Fp")).toEqual({
+  it("reads drop seed from search", () => {
+    expect(readShipLineSeedFromSearch("drop=1&seed=hello%0A%2Fp")).toEqual({
       openShip: true,
       seed: "hello\n/p",
     });
