@@ -362,7 +362,7 @@ export function Ii1DesktopShell({
       if (nextIdx < 0 || nextIdx >= PHONE_TABS.length) return;
       const next = PHONE_TABS[nextIdx];
       if (!next || next.href === pathname) return;
-      if (shouldHardNavIi1PhoneTab(pathname)) {
+      if (shouldHardNavIi1PhoneTab(pathname, next.href)) {
         window.location.assign(next.href);
         return;
       }
