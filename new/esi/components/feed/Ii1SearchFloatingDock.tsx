@@ -45,8 +45,15 @@ export function Ii1SearchFloatingDock({
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const collapsedTapRef = useRef<{ x: number; y: number; armed: boolean } | null>(null);
-  const { dragging, isDraggable, dragThresholdPx, onDragHandleDown, onDragPointerDown, positionStyle } =
-    useDraggableDock(DOCK_POS_KEY, { disableAtMinWidth: 821 });
+  const {
+    edge,
+    dragging,
+    isDraggable,
+    dragThresholdPx,
+    onDragHandleDown,
+    onDragPointerDown,
+    positionStyle,
+  } = useDraggableDock(DOCK_POS_KEY, { disableAtMinWidth: 821 });
 
   const onCollapsedPointerDown = useCallback(
     (e: ReactPointerEvent<HTMLButtonElement>) => {
@@ -108,10 +115,11 @@ export function Ii1SearchFloatingDock({
 
   return (
     <div
-      className={`ii1-search-dock${dragging ? " is-dragging" : ""}${expanded ? " is-expanded" : ""}${
+      className={`ii1-search-dock is-edge-${edge}${dragging ? " is-dragging" : ""}${expanded ? " is-expanded" : ""}${
         !isDraggable ? " ii1-search-dock--desktop" : ""
       }`}
       style={positionStyle}
+      data-dock-edge={edge}
       role="search"
       aria-label="Search people and posts"
     >

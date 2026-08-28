@@ -10775,6 +10775,32 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   border-radius: 1.1rem;
 }
 
+
+.ii1-search-dock.is-edge-left,
+.ii1-search-dock.is-edge-right {
+  width: min(16rem, calc(100vw - 1rem));
+  border-radius: 1.1rem;
+}
+
+.ii1-search-dock.is-edge-top .ii1-search-dock__drag-handle {
+  inset: auto -0.35rem -1rem;
+  height: 1.35rem;
+  border-radius: 0 0 999px 999px;
+}
+
+.ii1-search-dock.is-edge-left .ii1-search-dock__drag-handle {
+  inset: -0.35rem -1rem -0.35rem auto;
+  width: 1.35rem;
+  height: calc(100% + 0.7rem);
+  border-radius: 0 999px 999px 0;
+}
+
+.ii1-search-dock.is-edge-right .ii1-search-dock__drag-handle {
+  inset: -0.35rem auto -0.35rem -1rem;
+  width: 1.35rem;
+  height: calc(100% + 0.7rem);
+  border-radius: 999px 0 0 999px;
+}
 .ii1-search-dock.is-dragging {
   cursor: grabbing;
   box-shadow: 0 12px 36px color-mix(in srgb, #000 24%, transparent);
