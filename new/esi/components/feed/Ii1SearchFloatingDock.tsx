@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 
 import { useDraggableDock } from "@/hooks/useDraggableDock";
 
@@ -44,9 +44,60 @@ export function Ii1SearchFloatingDock({
   resultCountLabel,
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const { dragging, isDraggable, onDragHandleDown, positionStyle } = useDraggableDock(
-    DOCK_POS_KEY,
-    { disableAtMinWidth: 821 },
+  const collapsedTapRef = useRef<{ x: number; y: number; armed: boolean } | null>(null);
+  const { dragging, isDraggable, dragThresholdPx, onDragHandleDown, onDragPointerDown, positionStyle } =
+    useDraggableDock(DOCK_POS_KEY, { disableAtMinWidth: 821 });
+
+  const onCollapsedPointerDown = useCallback(
+    (e: ReactPointerEvent<HTMLButtonElement>) => {
+      if (!isDraggable) return;
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      collapsedTapRef.current = { x: e.clientX, y: e.clientY, armed: true };
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        /* ignore */
+      }
+    },
+    [isDraggable],
+  );
+
+  const onCollapsedPointerMove = useCallback(
+    (e: ReactPointerEvent<HTMLButtonElement>) => {
+      const tap = collapsedTapRef.current;
+      if (!tap?.armed || dragging) return;
+      const dx = e.clientX - tap.x;
+      const dy = e.clientY - tap.y;
+      if (Math.hypot(dx, dy) < dragThresholdPx) return;
+      tap.armed = false;
+      try {
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        }
+      } catch {
+        /* ignore */
+      }
+      onDragHandleDown(tap.x, tap.y);
+    },
+    [dragThresholdPx, dragging, onDragHandleDown],
+  );
+
+  const onCollapsedPointerUp = useCallback(
+    (e: ReactPointerEvent<HTMLButtonElement>) => {
+      const tap = collapsedTapRef.current;
+      collapsedTapRef.current = null;
+      try {
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        }
+      } catch {
+        /* ignore */
+      }
+      if (tap?.armed && !dragging) {
+        onExpandedChange(true);
+      }
+    },
+    [dragging, onExpandedChange],
   );
 
   useEffect(() => {
@@ -70,11 +121,7 @@ export function Ii1SearchFloatingDock({
           className="ii1-search-dock__drag-handle"
           aria-label="Drag search bar"
           title="Drag to move"
-          onPointerDown={(e) => {
-            if (e.button !== 0) return;
-            e.preventDefault();
-            onDragHandleDown(e.clientX, e.clientY);
-          }}
+          onPointerDown={onDragPointerDown}
         />
       ) : null}
 
@@ -83,7 +130,10 @@ export function Ii1SearchFloatingDock({
           type="button"
           className="ii1-search-dock__collapsed"
           aria-label="Open search"
-          onClick={() => onExpandedChange(true)}
+          onPointerDown={onCollapsedPointerDown}
+          onPointerMove={onCollapsedPointerMove}
+          onPointerUp={onCollapsedPointerUp}
+          onPointerCancel={onCollapsedPointerUp}
         >
           <SearchIcon />
           <span className="ii1-search-dock__hint">Search people and posts</span>

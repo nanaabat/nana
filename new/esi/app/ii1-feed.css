@@ -10442,7 +10442,7 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   left: 50%;
   transform: translateX(-50%);
   bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
-  z-index: 40;
+  z-index: 85;
   display: flex;
   align-items: flex-end;
   gap: 0.2rem;
@@ -10463,14 +10463,16 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 
 .ii1-line-dock__drag-handle {
   position: absolute;
-  inset: -0.35rem -0.2rem auto;
-  height: 0.55rem;
+  inset: -0.75rem -0.2rem auto;
+  height: 1.35rem;
   width: calc(100% + 0.4rem);
   border: none;
   background: transparent;
   cursor: grab;
   border-radius: 999px 999px 0 0;
   padding: 0;
+  z-index: 2;
+  touch-action: none;
 }
 
 .ii1-line-dock__drag-handle:active {
@@ -10724,7 +10726,14 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
     width: min(20rem, calc(var(--ii1-feed-column-max, 42rem) - 2rem));
     max-width: calc(100vw - 2rem);
     margin: 0;
+    z-index: 40;
     touch-action: auto;
+  }
+
+  .ii1-line-dock--desktop {
+    left: 50%;
+    bottom: 1.25rem;
+    transform: translateX(-50%);
   }
 
   .ii1-line-dock__drag-handle {
@@ -10737,6 +10746,7 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
+  bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
   z-index: 85;
   width: min(20rem, calc(100vw - 1.5rem));
   border-radius: 999px;
@@ -10760,14 +10770,16 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 
 .ii1-search-dock__drag-handle {
   position: absolute;
-  inset: -0.35rem -0.15rem auto;
-  height: 0.55rem;
+  inset: -0.75rem -0.15rem auto;
+  height: 1.35rem;
   width: calc(100% + 0.3rem);
   border: none;
   background: transparent;
   cursor: grab;
   border-radius: 999px 999px 0 0;
   padding: 0;
+  z-index: 2;
+  touch-action: none;
 }
 
 .ii1-search-dock__drag-handle:active {
@@ -10789,7 +10801,8 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   font-size: 0.86rem;
   font-weight: 560;
   text-align: left;
-  cursor: pointer;
+  cursor: grab;
+  touch-action: none;
 }
 
 .ii1-search-dock__hint {
