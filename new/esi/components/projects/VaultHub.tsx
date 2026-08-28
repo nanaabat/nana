@@ -5,7 +5,6 @@ import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { VaultAccessControls } from "@/components/projects/VaultAccessControls";
 import { VaultCollaboratorsPanel } from "@/components/projects/VaultCollaboratorsPanel";
-import { GOS_VAULT_COPY } from "@/lib/copy/gos-vault";
 import type { PlanSlug } from "@/types/user";
 import type { ProjectWithMeta } from "@/types/project";
 import {
@@ -93,7 +92,6 @@ export function VaultHub({
   const [pinupFromUrl, setPinupFromUrl] = useState<string | null>(null);
   const [focusVaultLine, setFocusVaultLine] = useState(false);
   const [forkOpen, setForkOpen] = useState(false);
-  const [glossaryOpen, setGlossaryOpen] = useState(false);
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -177,7 +175,6 @@ export function VaultHub({
     return sheets.filter((s) => s.sheet_key.toLowerCase().includes(q) || s.kind_label.toLowerCase().includes(q));
   }, [sheets, sheetFilter]);
 
-  const laneCount = active?.lane_keys?.length || (sheets.length ? 1 : 0);
   const vis = String(project.visibility || "private");
   const visLabel = vis.charAt(0).toUpperCase() + vis.slice(1);
   const webHost = origin ? origin.replace(/^https?:\/\//, "") : "tryesi.com";
@@ -237,11 +234,7 @@ export function VaultHub({
             <section className="esi-vault-desk__card esi-vault-desk__card--flush">
               <div className="esi-vault-desk__card-head">
                 <div>
-                  <p className="esi-vault-desk__kicker">Chronicle</p>
-                  <p className="esi-vault-desk__lede">
-                    Scrub process, download exact tip, Open in CAD when Desk/Echo can open the sheet. Same Time Machine as
-                    Studio.
-                  </p>
+                  <p className="esi-vault-desk__kicker">Seals</p>
                 </div>
                 <div className="esi-vault-desk__head-actions">
                   <Link
@@ -262,76 +255,30 @@ export function VaultHub({
                 <div className="esi-vault-desk__card-head">
                   <div>
                     <p className="esi-vault-desk__kicker">Sheets</p>
-                    <p className="esi-vault-desk__hint">
-                      {sheets.length === 0
-                        ? "Step 1: bind a folder in Desktop. Sheets show up here."
-                        : "Pick a sheet. Seals become Chronicle versions."}
-                    </p>
                   </div>
                   <div className="esi-vault-desk__head-actions">
                     <Link href={ESI_DESK_DOWNLOAD_HREF} className="esi-vault-desk__chip">
-                      Folder setup
+                      Desktop
                     </Link>
-                    <span className="esi-vault-desk__chip esi-vault-desk__chip--on">Vault map</span>
-                    <span className="esi-vault-desk__chip">Artifact drawings</span>
                   </div>
                 </div>
 
                 <div className="esi-vault-desk__lanebar">
                   <span className="esi-vault-desk__lane">main</span>
-                  <span className="esi-vault-desk__muted">
-                    {laneCount} {laneCount === 1 ? "lane" : "lanes"}
-                  </span>
                   <span className="esi-vault-desk__muted">{sheetCountCopy(sheets.length)}</span>
-                  <input
-                    className="esi-vault-hub__input esi-vault-desk__filter"
-                    value={sheetFilter}
-                    onChange={(e) => setSheetFilter(e.target.value)}
-                    placeholder="Go to file"
-                    aria-label="Go to file"
-                  />
-                  <span className="esi-vault-desk__chip">Add file</span>
-                  <span className="esi-vault-desk__chip">{active ? openHostLabel(active.open_host) : "Design"}</span>
+                  {sheets.length > 0 ? (
+                    <input
+                      className="esi-vault-hub__input esi-vault-desk__filter"
+                      value={sheetFilter}
+                      onChange={(e) => setSheetFilter(e.target.value)}
+                      placeholder="Go to file"
+                      aria-label="Go to file"
+                    />
+                  ) : null}
                 </div>
 
                 {sheets.length === 0 ? (
-                  <div className="esi-vault-quest">
-                    <p className="esi-vault-quest__step">1 · Bind folder</p>
-                    <h2 className="esi-vault-desk__empty-title">Click Bind in Desktop</h2>
-                    <p className="esi-vault-desk__lede">
-                      Open Desktop, bind the folder where you design. Saved files become sheets. Then Seal when you want a Chronicle tip.
-                    </p>
-                    <div className="esi-vault-desk__empty-actions">
-                      <Link href={ESI_DESK_DOWNLOAD_HREF} className="esi-vault-desk__btn esi-vault-desk__btn--primary esi-vault-quest__cta">
-                        Open Desktop · Bind folder
-                      </Link>
-                      <button type="button" className="esi-vault-desk__btn" onClick={() => go("chronicle")}>
-                        Skip to Chronicle
-                      </button>
-                    </div>
-                    <ol className="esi-vault-quest__trail" aria-label="Next steps">
-                      <li className="is-now">Bind folder</li>
-                      <li>Save a sheet</li>
-                      <li>Seal once</li>
-                      <li>Invite people</li>
-                    </ol>
-                    <button
-                      type="button"
-                      className="esi-vault-desk__link"
-                      onClick={() => setGlossaryOpen((v) => !v)}
-                      aria-expanded={glossaryOpen}
-                    >
-                      {glossaryOpen ? "Hide meanings" : "What do these mean?"}
-                    </button>
-                    {glossaryOpen ? (
-                      <ul className="esi-vault-desk__glossary">
-                        <li>{GOS_VAULT_COPY.glossarySave}</li>
-                        <li>{GOS_VAULT_COPY.glossarySeal}</li>
-                        <li>Lane = your direction inside this vault (not a Fork)</li>
-                      </ul>
-                    ) : null}
-                    {emptySetup}
-                  </div>
+                  <div className="esi-vault-quest">{emptySetup}</div>
                 ) : (
                   <table className="esi-vault-sheets">
                     <caption className="sr-only">Sheets in this vault</caption>
@@ -378,7 +325,7 @@ export function VaultHub({
                     </p>
                     <div className="esi-vault-desk__empty-actions">
                       <button type="button" className="esi-vault-desk__btn esi-vault-desk__btn--primary" onClick={() => go("chronicle")}>
-                        Open Chronicle for this sheet
+                        View seals
                       </button>
                       {active.open_pinups > 0 ? (
                         <button type="button" className="esi-vault-desk__btn" onClick={() => go("office_hours")}>
@@ -390,16 +337,12 @@ export function VaultHub({
                 ) : null}
               </section>
 
-              <section className="esi-vault-desk__card">
-                <p className="esi-vault-desk__kicker">README</p>
-                {project.readme ? (
+              {project.readme ? (
+                <section className="esi-vault-desk__card">
+                  <p className="esi-vault-desk__kicker">README</p>
                   <pre className="esi-vault-desk__readme">{project.readme}</pre>
-                ) : (
-                  <p className="esi-vault-desk__hint">
-                    No README yet. Add a short note in the linked folder when teammates join.
-                  </p>
-                )}
-              </section>
+                </section>
+              ) : null}
 
               {isOwner || role === "maintainer" ? (
                 <section className="esi-vault-desk__card">
@@ -446,12 +389,6 @@ export function VaultHub({
             <>
               <section className="esi-vault-desk__card">
                 <p className="esi-vault-desk__kicker">People</p>
-                <p className="esi-vault-desk__lede">{GOS_VAULT_COPY.inviteHint}</p>
-                <p className="esi-vault-desk__hint">
-                  People is only for vault members. A studio of five: Owner Folds and invites. Every teammate is a
-                  Contributor who adds files (Seal, Office Hours, Crit). Pinup shows updates on main. Vault Line is how
-                  they talk.
-                </p>
                 <VaultCollaboratorsPanel
                   projectId={project.id}
                   plan={plan}
@@ -529,7 +466,7 @@ export function VaultHub({
 
             <div className="esi-vault-desk__about-actions">
               <button type="button" className="esi-vault-desk__btn" onClick={() => go("chronicle")}>
-                Chronicle
+                Seals
               </button>
               <button
                 type="button"
@@ -549,17 +486,17 @@ export function VaultHub({
           </section>
 
           <ul className="esi-vault-desk__stats" aria-label="Vault stats">
-            <li title="Stars show appreciation">
+            <li>
               <span>Stars</span>
               <strong>{project.star_count || 0}</strong>
             </li>
             {isOwner ? (
-              <li title="Public page visits (only you can see this)">
+              <li>
                 <span>Visits</span>
                 <strong>{project.public_page_visits || 0}</strong>
               </li>
             ) : null}
-            <li title="Fork copies">
+            <li>
               <span>Copies</span>
               <strong>{project.fork_count || 0}</strong>
             </li>
@@ -568,11 +505,6 @@ export function VaultHub({
               <strong>{sheets.length}</strong>
             </li>
           </ul>
-          <p className="esi-vault-desk__hint">
-            {project.state_count || 0} Seals
-            {openPinups ? ` · ${openPinups} Office Hours` : ""}
-            {peopleCount ? ` · ${peopleCount} people` : ""}
-          </p>
         </aside>
       </div>
 

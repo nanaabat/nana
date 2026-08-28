@@ -1111,6 +1111,29 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
   color: var(--esi-text-muted);
 }
 
+/* Public vault inside II.I shell: Search + nav stay mounted; Chronicle stays wide */
+.ii1-app--vault .esi-public-vault-page {
+  min-height: 0;
+  background: transparent;
+  color: var(--esi-text);
+}
+
+.ii1-app--vault .esi-public-vault-page__wrap {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0.25rem 0 2rem;
+}
+
+.ii1-app--vault .esi-public-vault__owner,
+.ii1-app--vault .esi-public-vault__name {
+  color: var(--esi-accent);
+}
+
+.ii1-app--vault .esi-public-vault__machine {
+  border-color: var(--esi-border-subtle);
+  background: var(--esi-surface);
+}
+
 /* Gamer quest empty state (Sheets) */
 .esi-vault-quest {
   display: flex;
