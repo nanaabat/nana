@@ -893,6 +893,85 @@
   gap: 0.45rem;
 }
 
+.esi-vault-line__head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.esi-vault-line--dock {
+  margin-top: 0.85rem;
+  padding: 0.75rem 0.85rem 0.9rem;
+  border: 1px dashed var(--esi-border-subtle);
+  border-radius: 0.75rem;
+  background: var(--esi-surface);
+}
+
+.esi-vault-line.is-drop {
+  border-color: var(--esi-accent);
+  background: color-mix(in srgb, var(--esi-accent) 10%, var(--esi-surface));
+}
+
+.esi-vault-line__toast {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  margin: 0;
+  padding: 0.45rem 0.7rem;
+  border-radius: 0.55rem;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--esi-text);
+  background: color-mix(in srgb, var(--esi-accent) 12%, var(--esi-surface));
+  border: 1px solid var(--esi-border-subtle);
+}
+
+.esi-vault-line__moments {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.4rem;
+  overflow-x: auto;
+  padding: 0.1rem 0.1rem 0.25rem;
+}
+
+.esi-vault-line__moment {
+  flex: 0 0 auto;
+  width: 3.4rem;
+  height: 3.4rem;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 0.45rem;
+  border: 1px solid var(--esi-border-subtle);
+  background: var(--esi-bg);
+  color: var(--esi-text-muted);
+  cursor: grab;
+}
+
+.esi-vault-line__moment:hover {
+  border-color: var(--esi-accent);
+  color: var(--esi-text);
+}
+
+.esi-vault-line__moment img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.esi-vault-line__moment span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0.2rem;
+  font-size: 0.62rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
 .esi-vault-line__thread {
   list-style: none;
   margin: 0.35rem 0 0;

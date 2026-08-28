@@ -190,6 +190,14 @@ describe("vault seal chain hook", () => {
         recipientHandle: "maya",
       }),
     ).toBe("/explore/line?line=line-1");
+    expect(
+      activityHrefForNotification({
+        kind: "message",
+        targetId: "vault-1",
+        targetKind: "project",
+        recipientHandle: "maya",
+      }),
+    ).toBe("/projects/vault-1?tab=people&line=vault");
   });
 
   it("wires GOS seal respond() to the vault chain hook", () => {

@@ -9422,6 +9422,9 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 .ii1-msgs__thread-name {
   flex: 1;
   min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   font-size: 0.84rem;
   font-weight: 600;
   line-height: 1.25;
@@ -9429,6 +9432,38 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   overflow: hidden;
   text-overflow: ellipsis;
   color: var(--esi-text, var(--ii1-text));
+}
+
+.ii1-msgs__kind {
+  flex-shrink: 0;
+  padding: 0.08rem 0.35rem;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--esi-on-accent);
+  background: var(--esi-accent);
+}
+
+.ii1-msgs__bubble-chip {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 0 0.35rem;
+  padding: 0.28rem 0.5rem;
+  border-radius: 0.45rem;
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  background: var(--esi-bg, var(--ii1-bg));
+  color: var(--esi-text, var(--ii1-text));
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.ii1-msgs__bubble.is-mine .ii1-msgs__bubble-chip {
+  border-color: color-mix(in srgb, var(--esi-on-accent, var(--ii1-on-accent)) 28%, transparent);
+  color: var(--esi-on-accent, var(--ii1-on-accent));
+  background: color-mix(in srgb, var(--esi-on-accent, var(--ii1-on-accent)) 10%, transparent);
 }
 
 .ii1-msgs__thread-time {

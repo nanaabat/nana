@@ -3,8 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { planLabels, planLimits } from "@/lib/constants/plans";
 import { productRoleLabel } from "@/lib/projects/vault-hub";
-import { inviteRoleHint } from "@/lib/projects/vault-vocab";
-import { VAULT_CHAIN_COPY, directChainHref, vaultGroupChainHref } from "@/lib/projects/line";
+import { directChainHref } from "@/lib/projects/line";
 import Link from "next/link";
 import type { PlanSlug } from "@/types/user";
 
@@ -306,14 +305,8 @@ export function VaultCollaboratorsPanel({
       <div className="esi-vault-collab__head">
         <h2 className="esi-vault-collab__title">People</h2>
         <p className="esi-vault-collab__muted">
-          {canManage ? `${inviteRoleHint()} ${seatHint(plan)}` : `Your role: ${productRoleLabel(role)}.`}
+          {canManage ? seatHint(plan) : `Your role: ${productRoleLabel(role)}.`}
         </p>
-        <p className="esi-vault-collab__muted">{VAULT_CHAIN_COPY}</p>
-        <div className="esi-vault-collab__row-actions" style={{ marginTop: "0.5rem" }}>
-          <Link href={vaultGroupChainHref(projectId)} className="esi-vault-desk__chip esi-vault-desk__chip--on">
-            Open vault chain
-          </Link>
-        </div>
       </div>
 
       {canManage ? (

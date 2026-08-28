@@ -3,12 +3,19 @@ import {
   DIRECT_CHAIN_COPY,
   THREAD_LINE_COPY,
   VAULT_CHAIN_COPY,
+  chronicleMomentDragPayload,
   directChainHref,
+  encodeChronicleMomentChip,
   encodePinupLineChip,
   lineKindLabel,
   normalizeLineQuery,
+  parseChronicleMomentChip,
+  parseChronicleMomentDrag,
   parsePinupLineChip,
+  parseVaultChainThreadId,
   threadLineHref,
+  vaultChainInboxHref,
+  vaultChainThreadId,
   vaultGroupChainHref,
   vaultLineFoldedPing,
   vaultLineOpenedPing,
@@ -59,6 +66,21 @@ describe("Line product shapes", () => {
         sheetKey: "boards.ai",
       })
     ).toMatch(/See Pinup/);
+  });
+
+  it("round-trips Chronicle moment chips and vault chain thread ids", () => {
+    const body = encodeChronicleMomentChip({ stateId: "st-1", title: "Facade" });
+    expect(parseChronicleMomentChip(body)).toEqual({ stateId: "st-1", title: "Facade" });
+    expect(vaultChainThreadId("v1")).toBe("vault:v1");
+    expect(parseVaultChainThreadId("vault:v1")).toBe("v1");
+    expect(parseVaultChainThreadId("abc")).toBeNull();
+    expect(vaultChainInboxHref("v1")).toBe("/explore/line?surface=inbox&vault=v1");
+    const drag = chronicleMomentDragPayload({ projectId: "v1", stateId: "st-1", title: "Facade" });
+    expect(parseChronicleMomentDrag(drag)).toEqual({
+      projectId: "v1",
+      stateId: "st-1",
+      title: "Facade",
+    });
   });
 
   it("deep-links people and Office Hours tabs", () => {
