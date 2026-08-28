@@ -54,7 +54,7 @@ function DockIconBtn({
 
 /** Floating dock: Home (ladder), Yours, Drop center, Chains. Draggable on phone. */
 export function Ii1LineFloatingDock({ surface, onSurface, onDrop }: Props) {
-  const { dragging, isDraggable, onDragHandleDown, positionStyle } = useDraggableDock(
+  const { dragging, isDraggable, onDragPointerDown, positionStyle } = useDraggableDock(
     DOCK_POS_KEY,
     { disableAtMinWidth: 821 },
   );
@@ -73,11 +73,7 @@ export function Ii1LineFloatingDock({ surface, onSurface, onDrop }: Props) {
           className="ii1-line-dock__drag-handle"
           aria-label="Drag dock"
           title="Drag to move"
-          onPointerDown={(e) => {
-            if (e.button !== 0) return;
-            e.preventDefault();
-            onDragHandleDown(e.clientX, e.clientY);
-          }}
+          onPointerDown={onDragPointerDown}
         />
       ) : null}
       <DockIconBtn
