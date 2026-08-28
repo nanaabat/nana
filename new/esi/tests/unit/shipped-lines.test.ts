@@ -2,9 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   assertLineBody,
   computeLineExpiresAt,
+  formatLineFeedTime,
   formatShippedLineMeta,
   II1_LINE_24H_MS,
+  II1_LINE_COMPOSE_LABEL,
   II1_LINE_MAX_CHARS,
+  II1_LINE_REPLY_VERB,
+  II1_LINE_VERB,
   isLineActive,
   lineRemainingMs,
   parseIi1LineSurface,
@@ -98,5 +102,18 @@ describe("shipped Lines expiry helpers", () => {
     expect(parseIi1LineSurface("chats")).toBe("inbox");
     expect(parseIi1LineSurface("messages")).toBe("inbox");
     expect(parseIi1LineSurface(null)).toBe("lines");
+  });
+
+  it("exposes II.I-native Line vocabulary", () => {
+    expect(II1_LINE_VERB).toBe("Drop");
+    expect(II1_LINE_COMPOSE_LABEL).toBe("Drop a Line");
+    expect(II1_LINE_REPLY_VERB).toBe("Add on");
+  });
+
+  it("formats relative feed timestamps", () => {
+    const now = new Date("2026-08-27T15:00:00.000Z");
+    expect(formatLineFeedTime("2026-08-27T14:50:00.000Z", now)).toBe("10m");
+    expect(formatLineFeedTime("2026-08-27T14:59:30.000Z", now)).toBe("now");
+    expect(formatLineFeedTime("2026-08-26T15:00:00.000Z", now)).toBe("1d");
   });
 });
