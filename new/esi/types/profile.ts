@@ -115,6 +115,13 @@ export interface ProfileMoment {
   processUpdatedAt?: string;
   /** Source moment when this row is a media fork. */
   forkParentMomentId?: string | null;
+  /** Parent post author when this row is a media fork (enriched on load). */
+  forkParentAuthor?: {
+    handle: string;
+    displayName: string;
+    avatarUrl?: string;
+    userId?: string;
+  };
   /** Soft-hide from feeds and profile. Null/undefined = live. */
   archivedAt?: string | null;
   /** Owner pin for profile Pinned tab (IG-style). */

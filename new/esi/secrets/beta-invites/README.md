@@ -27,7 +27,9 @@ npm run generate:beta-invites
 ### Vercel env (esi-test)
 
 ```
-ESI_ADMIN_EMAILS=you@example.com
+ESI_ADMIN_EMAILS=turkson.nanaabaa@gmail.com,turks22n@mtholyoke.edu,nturkson@gsd.harvard.edu
+# OG Staff only. Merge; do not drop other admins already on Vercel.
+# Volunteer engineers: secrets/volunteer-engineers/ (product=volunteer_engineer), never this list.
 ESI_RESEND_API_KEY=re_...
 ESI_EMAIL_FROM=Esi <beta@yourdomain.com>
 ESI_BETA_INVITE_COHORT=beta-2026-06-27   # optional

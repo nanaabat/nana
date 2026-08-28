@@ -1,5 +1,6 @@
-import { loadMomentsByIds, createProfileMoment, getProfileByUserId } from "@/lib/db/profiles";
+import { loadMomentsByIds, createProfileMoment } from "@/lib/db/profiles";
 import { replaceMomentProcessStamps } from "@/lib/db/process-stamps";
+import { ii1ForkCaptionFromParent } from "@/lib/ii1/fork-copy";
 import { momentHasVisualContent } from "@/lib/morpho/moment-has-visual";
 import type { ProcessStampDraft, ProcessStampRecord, ProfileMoment } from "@/types/profile";
 
@@ -16,11 +17,6 @@ export class Ii1MediaForkError extends Error {
     super(message);
     this.name = "Ii1MediaForkError";
   }
-}
-
-function forkCaption(authorHandle: string | undefined): string {
-  const h = (authorHandle ?? "").replace(/^@+/g, "").trim();
-  return h ? `Fork of @${h}` : "Fork";
 }
 
 function stampsToDrafts(records: ProcessStampRecord[]): ProcessStampDraft[] {
@@ -63,15 +59,12 @@ export async function forkMediaMoment(
     throw new Ii1MediaForkError("This post has no media to fork", "no_visual");
   }
 
-  const author =
-    source.author?.handle ??
-    (source.userId ? (await getProfileByUserId(source.userId))?.handle : undefined);
-
   const copy = await createProfileMoment({
     userId: viewerUserId,
     kind: source.kind === "project" ? "media" : source.kind,
     visibility: "private",
-    caption: forkCaption(author),
+    // Attribution lives on fork_parent_moment_id + "Fork of @handle" UI, not caption.
+    caption: ii1ForkCaptionFromParent(source.caption),
     mediaUrl: source.mediaUrl,
     mediaKind: source.mediaKind,
     mediaSlides: source.mediaSlides,

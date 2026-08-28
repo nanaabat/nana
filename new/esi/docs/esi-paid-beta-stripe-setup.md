@@ -73,6 +73,10 @@ Paid testers need a valid invite code (e.g. `BETA-001`) on `/checkout`, then pay
 
 `GET /api/admin/beta-metrics` (admin email in `ESI_ADMIN_EMAILS`) returns MRR estimate, active subs, event counts.
 
+## 6b. After a DB wipe (everyone shows Free)
+
+Local AWS RDS `user_subscriptions` is gone; Stripe still has paid seats. Run Stripe reconcile (via web host → AWS DB) and re-seed staff / waived seats. Full procedure: [`billing-plan-restore.md`](./billing-plan-restore.md).
+
 ## 7. Legal (before live charges)
 
 - Publish Beta Agreement + Privacy updates on `/legal/*`

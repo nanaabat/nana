@@ -10,8 +10,12 @@ import {
 } from "react";
 import Link from "next/link";
 import type { MomentComment } from "@/lib/db/ii1-comments";
+import { apiErrorMessage } from "@/lib/api/client-error";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
+import { listAllowedDmReactionEmojis } from "@/lib/ii1/dm-reactions";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
+
+const COMMENT_REACTION_EMOJIS = listAllowedDmReactionEmojis();
 
 type Props = {
   open: boolean;
@@ -357,7 +361,7 @@ export function Ii1CommentsSheet({
         body: JSON.stringify({ on: nextOn }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.message || "Could not like");
+      if (!res.ok) throw new Error(apiErrorMessage(data, "Could not like"));
       setComments((prev) =>
         mapComments(prev, (c) =>
           c.id === comment.id
@@ -379,6 +383,66 @@ export function Ii1CommentsSheet({
                 likeCount: comment.likeCount,
               }
             : c,
+        ),
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function toggleReact(comment: MomentComment, emoji: string, on: boolean) {
+    if (!requireSignIn()) return;
+    if (busyId === comment.id) return;
+    setBusyId(comment.id);
+    setComments((prev) =>
+      mapComments(prev, (c) => {
+        if (c.id !== comment.id) return c;
+        const reactions = [...(c.reactions ?? [])];
+        const idx = reactions.findIndex((r) => r.emoji === emoji);
+        if (on) {
+          if (idx >= 0) {
+            const cur = reactions[idx]!;
+            reactions[idx] = {
+              ...cur,
+              count: cur.reactedByMe ? cur.count : cur.count + 1,
+              reactedByMe: true,
+            };
+          } else {
+            reactions.push({ emoji, count: 1, reactedByMe: true });
+          }
+        } else if (idx >= 0) {
+          const cur = reactions[idx]!;
+          if (cur.count <= 1) reactions.splice(idx, 1);
+          else reactions[idx] = { ...cur, count: cur.count - 1, reactedByMe: false };
+        }
+        return { ...c, reactions };
+      }),
+    );
+    try {
+      const res = await fetch(`/api/ii1/comments/${encodeURIComponent(comment.id)}/reactions`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ emoji, on }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(apiErrorMessage(data, "Could not react"));
+      if (Array.isArray((data as { reactions?: unknown }).reactions)) {
+        setComments((prev) =>
+          mapComments(prev, (c) =>
+            c.id === comment.id
+              ? {
+                  ...c,
+                  reactions: (data as { reactions: MomentComment["reactions"] }).reactions,
+                }
+              : c,
+          ),
+        );
+      }
+    } catch {
+      setComments((prev) =>
+        mapComments(prev, (c) =>
+          c.id === comment.id ? { ...c, reactions: comment.reactions ?? [] } : c,
         ),
       );
     } finally {
@@ -525,6 +589,7 @@ export function Ii1CommentsSheet({
               viewerUserId={viewerUserId}
               busyId={busyId}
               onLike={(c) => void toggleLike(c)}
+              onReact={(c, emoji, on) => void toggleReact(c, emoji, on)}
               onReply={(c) => startReply(c)}
               onPin={(c) => void togglePin(c)}
               onDelete={(c) => void removeComment(c)}
@@ -581,6 +646,7 @@ function CommentRow({
   busyId,
   depth = 0,
   onLike,
+  onReact,
   onReply,
   onPin,
   onDelete,
@@ -591,6 +657,7 @@ function CommentRow({
   busyId: string | null;
   depth?: number;
   onLike: (c: MomentComment) => void;
+  onReact: (c: MomentComment, emoji: string, on: boolean) => void;
   onReply: (c: MomentComment) => void;
   onPin: (c: MomentComment) => void;
   onDelete: (c: MomentComment) => void;
@@ -598,6 +665,8 @@ function CommentRow({
   const author = comment.author;
   const name = (author.displayName || author.handle).trim() || author.handle;
   const busy = busyId === comment.id;
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const reactions = comment.reactions ?? [];
   const canDelete =
     Boolean(viewerUserId) &&
     (viewerIsAuthor || comment.authorId === viewerUserId);
@@ -624,6 +693,22 @@ function CommentRow({
             </span>
           ) : null}
         </p>
+        {reactions.length > 0 ? (
+          <div className="ii1-comments__react-chips" aria-label="Reactions">
+            {reactions.map((r) => (
+              <button
+                key={r.emoji}
+                type="button"
+                className={`ii1-comments__react-chip${r.reactedByMe ? " is-mine" : ""}`}
+                disabled={busy}
+                onClick={() => onReact(comment, r.emoji, !r.reactedByMe)}
+              >
+                <span aria-hidden>{r.emoji}</span>
+                {r.count > 1 ? <span>{r.count}</span> : null}
+              </button>
+            ))}
+          </div>
+        ) : null}
         <div className="ii1-comments__actions">
           <time dateTime={comment.createdAt}>{relativeWhen(comment.createdAt)}</time>
           {comment.likeCount > 0 ? (
@@ -633,6 +718,14 @@ function CommentRow({
           ) : null}
           <button type="button" onClick={() => onReply(comment)} disabled={busy}>
             Reply
+          </button>
+          <button
+            type="button"
+            onClick={() => setPickerOpen((v) => !v)}
+            disabled={busy}
+            aria-expanded={pickerOpen}
+          >
+            React
           </button>
           {viewerIsAuthor && depth === 0 ? (
             <button type="button" onClick={() => onPin(comment)} disabled={busy}>
@@ -645,6 +738,29 @@ function CommentRow({
             </button>
           ) : null}
         </div>
+        {pickerOpen ? (
+          <div className="ii1-comments__react-picker" role="listbox" aria-label="Choose reaction">
+            {COMMENT_REACTION_EMOJIS.map((emoji) => {
+              const existing = reactions.find((r) => r.emoji === emoji);
+              const on = !(existing?.reactedByMe);
+              return (
+                <button
+                  key={emoji}
+                  type="button"
+                  role="option"
+                  aria-selected={Boolean(existing?.reactedByMe)}
+                  disabled={busy}
+                  onClick={() => {
+                    onReact(comment, emoji, on);
+                    setPickerOpen(false);
+                  }}
+                >
+                  {emoji}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
         {comment.replies.length > 0 ? (
           <div className="ii1-comments__replies">
             {comment.replies.map((reply) => (
@@ -656,6 +772,7 @@ function CommentRow({
                 busyId={busyId}
                 depth={1}
                 onLike={onLike}
+                onReact={onReact}
                 onReply={onReply}
                 onPin={onPin}
                 onDelete={onDelete}

@@ -122,18 +122,18 @@ const ICONS = {
 const DESKTOP_LINKS: { id: Ii1NavId; href: string; label: string; icon: ReactNode }[] = [
   { id: "home", href: "/explore", label: "Home", icon: ICONS.home },
   { id: "profile", href: "/explore/profile", label: "Profile", icon: ICONS.profile },
-  { id: "messages", href: "/explore/messages", label: "Messages", icon: ICONS.messages },
+  { id: "messages", href: "/explore/line", label: "Line", icon: ICONS.messages },
   { id: "search", href: "/explore/search", label: "Search", icon: ICONS.search },
   { id: "explore", href: "/explore/discover", label: "Chronicle", icon: ICONS.discover },
   { id: "create", href: "/explore/create", label: "Create", icon: ICONS.create },
   { id: "activity", href: "/explore/activity", label: "Activity", icon: ICONS.activity },
 ];
 
-/** Phone bottom tabs: Home · Profile · Messages · Search · Chronicle */
+/** Phone bottom tabs: Home · Profile · Line · Search · Chronicle */
 const PHONE_TABS: { id: Ii1NavId; href: string; label: string; icon: ReactNode }[] = [
   { id: "home", href: "/explore", label: "Home", icon: ICONS.home },
   { id: "profile", href: "/explore/profile", label: "Profile", icon: ICONS.profile },
-  { id: "messages", href: "/explore/messages", label: "Messages", icon: ICONS.messages },
+  { id: "messages", href: "/explore/line", label: "Line", icon: ICONS.messages },
   { id: "search", href: "/explore/search", label: "Search", icon: ICONS.search },
   { id: "explore", href: "/explore/discover", label: "Chronicle", icon: ICONS.discover },
 ];
@@ -164,7 +164,12 @@ function activeFromPath(pathname: string | null): Ii1NavId | null {
   if (pathname.startsWith("/explore/discover") || pathname.startsWith("/portfolio/discover")) {
     return "explore";
   }
-  if (pathname.startsWith("/explore/messages") || pathname.startsWith("/portfolio/messages")) {
+  if (
+    pathname.startsWith("/explore/line") ||
+    pathname.startsWith("/explore/messages") ||
+    pathname.startsWith("/portfolio/messages") ||
+    pathname.startsWith("/portfolio/line")
+  ) {
     return "messages";
   }
   if (pathname.startsWith("/explore/activity") || pathname.startsWith("/portfolio/activity")) {

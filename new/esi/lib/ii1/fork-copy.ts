@@ -17,7 +17,10 @@ type ForkMomentLike = {
   visibility?: string | null;
 };
 
-/** Media forks use caption `Fork of @handle` (see ii1-media-fork) or fork_parent_moment_id. */
+/**
+ * Legacy media forks stuffed caption with `Fork of @handle`.
+ * New forks keep attribution on fork_parent_moment_id + UI label only.
+ */
 export function isIi1MediaForkPost(caption: string | null | undefined): boolean {
   const c = (caption ?? "").trim();
   if (!c) return false;
@@ -38,6 +41,34 @@ export function isIi1ForkDraftMoment(moment: ForkMomentLike): boolean {
 export function parseIi1ForkParentHandle(caption: string | null | undefined): string | undefined {
   const m = /^(?:fork of )?@([a-z0-9_]+)/i.exec((caption ?? "").trim());
   return m?.[1]?.toLowerCase();
+}
+
+/**
+ * Caption shown under a post. Attribution-only legacy strings are hidden so they
+ * do not duplicate the "Fork of @handle" label.
+ */
+export function ii1VisiblePostCaption(caption: string | null | undefined): string {
+  const c = (caption ?? "").trim();
+  if (!c || isIi1MediaForkPost(c)) return "";
+  return c;
+}
+
+/**
+ * Draft caption when forking: prefer a real note, else the parent's caption
+ * (unless that parent caption is itself an attribution-only string).
+ */
+export function ii1ForkCaptionFromParent(parentCaption: string | null | undefined): string {
+  return ii1VisiblePostCaption(parentCaption);
+}
+
+/** Composer seed: keep a real user note; replace legacy attribution with parent copy. */
+export function ii1ForkDraftCaption(opts: {
+  momentCaption?: string | null;
+  parentCaption?: string | null;
+}): string {
+  const own = (opts.momentCaption ?? "").trim();
+  if (own && !isIi1MediaForkPost(own)) return own;
+  return ii1ForkCaptionFromParent(opts.parentCaption);
 }
 
 export function ii1ForkDraftHref(momentId: string): string {
