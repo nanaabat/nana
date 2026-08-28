@@ -44,19 +44,33 @@ describe("Explore search hard navigation", () => {
 });
 
 describe("Line floating dock drag", () => {
-  it("arms drag gestures on the dock chrome with a movement threshold", () => {
+  it("moves with two-finger pinch and keeps single-tap actions", () => {
     const src = readFileSync(join(process.cwd(), "components/feed/Ii1LineFloatingDock.tsx"), "utf8");
+    const hook = readFileSync(join(process.cwd(), "hooks/useDraggableDock.ts"), "utf8");
     expect(src).toContain("useDockChromeGesture");
     expect(src).toContain("useDockDoubleTapAction");
     expect(src).toContain("double tap to compose");
+    expect(src).toContain("repositionPointerHandlers");
+    expect(hook).toContain("shouldBeginDockReposition");
+    expect(hook).toContain("shouldStartDockRepositionImmediately");
   });
 });
 
 describe("Search floating dock expand", () => {
-  it("requires double tap to expand on mobile draggable dock", () => {
+  it("requires double tap to expand on mobile and does not one-finger drag", () => {
     const src = readFileSync(join(process.cwd(), "components/feed/Ii1SearchFloatingDock.tsx"), "utf8");
     expect(src).toContain("useDockDoubleTapAction");
     expect(src).toContain("double tap to expand");
-    expect(src).toContain("postDragSuppressUntilMs");
+    expect(src).toContain("useDockChromeGesture");
+    expect(src).toContain("onClick={tryExpand}");
+    expect(src).not.toContain("onDragHandleDown");
+    expect(src).toContain("expanded");
+  });
+
+  it("keeps the search masonry grid after dock expand", () => {
+    const masonry = readFileSync(join(process.cwd(), "components/feed/Ii1SearchMasonry.tsx"), "utf8");
+    expect(masonry).toContain("ii1-search__grid");
+    expect(masonry).toContain("Ii1SearchFloatingDock");
+    expect(masonry).toContain("showFloatingDock");
   });
 });
