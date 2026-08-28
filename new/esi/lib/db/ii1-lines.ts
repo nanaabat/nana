@@ -590,3 +590,53 @@ export async function listFriendsActiveLines(
   }
   return active;
 }
+
+export async function searchPublicLinesForExplore(opts: {
+  query: string;
+  viewerUserId?: string | null;
+  limit?: number;
+  offset?: number;
+}): Promise<Ii1ShippedLine[]> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [];
+  const raw = opts.query.trim();
+  if (!raw) return [];
+  const cap = Math.min(40, Math.max(1, opts.limit ?? 20));
+  const offset = Math.max(0, opts.offset ?? 0);
+  const safe = raw.replace(/[%_,]/g, "").slice(0, 80);
+  if (!safe) return [];
+
+  const following = new Set<string>();
+  if (opts.viewerUserId) {
+    try {
+      const { data: edges } = await admin
+        .from("esi_social_edges")
+        .select("to_user_id")
+        .eq("from_user_id", opts.viewerUserId)
+        .eq("edge_type", "following")
+        .limit(200);
+      for (const edge of edges ?? []) following.add(String(edge.to_user_id));
+    } catch {
+      /* unmigrated */
+    }
+  }
+
+  const { data, error } = await admin
+    .from("esi_ii1_lines")
+    .select(LINE_SELECT)
+    .is("archived_at", null)
+    .ilike("body", `%${safe}%`)
+    .order("created_at", { ascending: false })
+    .range(offset, offset + cap - 1);
+
+  if (error) {
+    if (missing(error.message)) return [];
+    throw new Error(error.message);
+  }
+
+  const now = new Date();
+  const rows = (data ?? []).map((row) => mapRow(row as DbRow, now));
+  const visible = rows.filter((line) => lineVisibleToViewer(line, opts.viewerUserId ?? null, following));
+  await attachAuthors(visible);
+  return visible.filter((line) => line.authorHandle);
+}
