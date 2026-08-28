@@ -9,11 +9,27 @@ export function viewportPreviewApiUrl(projectId: string, clientEventId: string):
   return `/api/projects/${encodeURIComponent(projectId)}/ooo/viewport/preview?client_event_id=${encodeURIComponent(clientEventId)}`;
 }
 
+/** Storage filenames strip unsafe chars; match both raw and sanitized client_event_id. */
+export function sanitizeViewportClientEventId(clientEventId: string): string {
+  return clientEventId.replace(/[^a-zA-Z0-9._-]+/g, "-").slice(0, 120);
+}
+
+export function viewportClientEventIdMatchesStorage(
+  storedIds: Set<string>,
+  clientEventId: string,
+): boolean {
+  const raw = String(clientEventId || "").trim();
+  if (!raw) return false;
+  if (storedIds.has(raw)) return true;
+  const safe = sanitizeViewportClientEventId(raw);
+  return safe.length > 0 && storedIds.has(safe);
+}
+
 export function oooViewportStoragePath(
   projectId: string,
   clientEventId: string,
 ): string {
-  const safe = clientEventId.replace(/[^a-zA-Z0-9._-]+/g, "-").slice(0, 120);
+  const safe = sanitizeViewportClientEventId(clientEventId);
   return `${projectId}/ooo-viewports/${safe}.png`;
 }
 
@@ -134,13 +150,14 @@ export async function storageObjectExists(storagePath: string): Promise<boolean>
   if (!admin) return false;
   const path = String(storagePath || "").trim();
   if (!path) return false;
+
+  const { error: downloadErr } = await admin.storage.from(STORAGE_BUCKET).download(path);
+  if (!downloadErr) return true;
+
   const slash = path.lastIndexOf("/");
   const folder = slash >= 0 ? path.slice(0, slash) : "";
   const name = slash >= 0 ? path.slice(slash + 1) : path;
-  const { data, error } = await admin.storage.from(STORAGE_BUCKET).list(folder, {
-    limit: 1,
-    search: name,
-  });
+  const { data, error } = await admin.storage.from(STORAGE_BUCKET).list(folder, { limit: 1000 });
   if (error) return false;
   return (data ?? []).some((o) => o.name === name);
 }
@@ -210,9 +227,11 @@ export async function listStoredViewportClientEventIds(
   if (parent && parent !== projectId) prefixes.push(parent);
 
   for (const prefix of prefixes) {
-    const { data } = await admin.storage.from(STORAGE_BUCKET).list(`${prefix}/ooo-viewports`, {
+    const { data, error } = await admin.storage.from(STORAGE_BUCKET).list(`${prefix}/ooo-viewports`, {
       limit: 1000,
+      sortBy: { column: "updated_at", order: "desc" },
     });
+    if (error) continue;
     for (const file of data ?? []) {
       const name = String(file.name || "");
       if (!name.endsWith(".png")) continue;
@@ -222,4 +241,40 @@ export async function listStoredViewportClientEventIds(
   }
 
   return ids;
+}
+
+/** Newest stored viewport still for tip / CMD fallback (same-origin preview API). */
+export async function resolveLatestStoredViewportPreviewUrl(
+  projectId: string,
+  forkParentProjectId?: string | null,
+): Promise<string | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+
+  const prefixes = [projectId];
+  const parent = forkParentProjectId?.trim();
+  if (parent && parent !== projectId) prefixes.push(parent);
+
+  let latest: { eventId: string; updatedAt: number } | null = null;
+
+  for (const prefix of prefixes) {
+    const { data, error } = await admin.storage.from(STORAGE_BUCKET).list(`${prefix}/ooo-viewports`, {
+      limit: 1000,
+      sortBy: { column: "updated_at", order: "desc" },
+    });
+    if (error) continue;
+    for (const file of data ?? []) {
+      const name = String(file.name || "");
+      if (!name.endsWith(".png")) continue;
+      const eventId = name.slice(0, -4);
+      if (!eventId) continue;
+      const updatedAt = file.updated_at ? Date.parse(String(file.updated_at)) : 0;
+      if (!latest || updatedAt > latest.updatedAt) {
+        latest = { eventId, updatedAt };
+      }
+    }
+  }
+
+  if (!latest) return null;
+  return viewportPreviewApiUrl(projectId, latest.eventId);
 }

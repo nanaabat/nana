@@ -61,7 +61,7 @@ export function CritPanel({
   );
 
   return (
-    <section className="esi-vault-desk__card" aria-label="Crit">
+    <section className="esi-vault-desk__section" aria-label="Crit">
       <div className="esi-vault-desk__card-head">
         <div>
           <p className="esi-vault-desk__kicker">Crit</p>

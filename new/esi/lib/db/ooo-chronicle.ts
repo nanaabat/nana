@@ -3,6 +3,7 @@ import { createSignedUrlForStoragePath } from "@/lib/db/states";
 import {
   listStoredViewportClientEventIds,
   previewUrlForViewportPayload,
+  viewportClientEventIdMatchesStorage,
   viewportPreviewApiUrl,
 } from "@/lib/db/ooo-viewport-capture";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
@@ -326,25 +327,36 @@ export async function listOooChronicleTimeline(
     let ext: string | undefined;
     let fileKind: string | undefined;
 
-    const viewportUrl = await previewUrlForViewportPayload(payload, projectId, clientEventId);
-    if (viewportUrl) {
-      previewUrl = viewportUrl;
-      previewKind = "image";
-    } else if (clientEventId && storedViewportIds.has(clientEventId)) {
+    if (clientEventId && viewportClientEventIdMatchesStorage(storedViewportIds, clientEventId)) {
       previewUrl = viewportPreviewApiUrl(projectId, clientEventId);
       previewKind = "image";
-    } else if (stateId) {
-      const preview = await previewForStateId(stateId);
-      previewUrl = preview.previewUrl;
-      previewKind = preview.previewKind;
-      filename = preview.filename;
-      ext = preview.ext;
-      fileKind = preview.fileKind;
-    } else if (typeof payload.filename === "string") {
-      filename = payload.filename;
-      const kind = designFileKind(filename);
-      ext = kind.ext;
-      fileKind = kind.label;
+    } else {
+      const viewportUrl = await previewUrlForViewportPayload(
+        payload,
+        projectId,
+        clientEventId,
+        forkParentProjectId,
+      );
+      if (viewportUrl) {
+        previewUrl = viewportUrl;
+        previewKind = "image";
+      }
+    }
+
+    if (!previewUrl) {
+      if (stateId) {
+        const preview = await previewForStateId(stateId);
+        previewUrl = preview.previewUrl;
+        previewKind = preview.previewKind;
+        filename = preview.filename;
+        ext = preview.ext;
+        fileKind = preview.fileKind;
+      } else if (typeof payload.filename === "string") {
+        filename = payload.filename;
+        const kind = designFileKind(filename);
+        ext = kind.ext;
+        fileKind = kind.label;
+      }
     }
 
     frames.push({
