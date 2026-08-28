@@ -19,6 +19,8 @@ export type LineWorkRef = {
 const MOMENT_RE = /^(?:https?:\/\/[^/\s]+)?(\/m\/([a-zA-Z0-9_-]+))\/?$/i;
 const VAULT_RE =
   /^(?:https?:\/\/[^/\s]+)?(\/u\/[^/\s]+\/vaults\/([a-zA-Z0-9_-]+))\/?$/i;
+const PROFILE_VAULT_RE =
+  /^(?:https?:\/\/[^/\s]+)?(\/u\/([^/\s]+)\/([^/?#\s]+))\/?$/i;
 const PROJECT_RE =
   /^(?:https?:\/\/[^/\s]+)?(\/projects\/([a-zA-Z0-9_-]+)(?:\?[^\s#]*)?(?:#[^\s]*)?)$/i;
 
@@ -31,6 +33,13 @@ function matchWorkLine(line: string): Omit<LineWorkRef, "caption"> | null {
   m = trimmed.match(VAULT_RE);
   if (m?.[1] && m[2]) {
     return { kind: "vault", path: m[1], id: m[2] };
+  }
+  m = trimmed.match(PROFILE_VAULT_RE);
+  if (m?.[1] && m[2] && m[3]) {
+    const slug = m[3];
+    if (slug !== "vaults" && slug !== "lines" && slug !== "posts") {
+      return { kind: "vault", path: m[1], id: slug };
+    }
   }
   m = trimmed.match(PROJECT_RE);
   if (m?.[1] && m[2]) {
@@ -56,9 +65,16 @@ export function parseLineWorkRef(body: string): LineWorkRef | null {
 }
 
 export function workRefLabel(kind: LineWorkRefKind): string {
-  if (kind === "moment_post") return "II.I post";
-  if (kind === "vault") return "Public vault";
+  if (kind === "moment_post") return "Process";
+  if (kind === "vault") return "Vault";
   return "Chronicle";
+}
+
+/** Short pill label for Line feed work embeds. */
+export function workRefPill(kind: LineWorkRefKind): string {
+  if (kind === "moment_post") return "On the wall";
+  if (kind === "vault") return "In the vault";
+  return "In Chronicle";
 }
 
 /**

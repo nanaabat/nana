@@ -107,7 +107,7 @@ describe("shipped Lines expiry helpers", () => {
   it("exposes II.I-native Line vocabulary", () => {
     expect(II1_LINE_VERB).toBe("Drop");
     expect(II1_LINE_COMPOSE_LABEL).toBe("Drop a Line");
-    expect(II1_LINE_REPLY_VERB).toBe("Add on");
+    expect(II1_LINE_REPLY_VERB).toBe("Seal");
   });
 
   it("formats relative feed timestamps", () => {
