@@ -21,7 +21,7 @@ describe("vault process", () => {
     expect(VAULT_PROCESS_STEPS).toEqual(["seal", "office_hours", "checks", "crit", "fold", "pinup"]);
     expect(vaultProcessStepLabel("office_hours")).toBe("Office Hours");
     expect(vaultProcessStepLabel("pinup")).toBe("Pinup");
-    expect(CHECKS_TAB_COPY).toMatch(/Workflow/i);
+    expect(CHECKS_TAB_COPY).toMatch(/GOS|pass|pending/i);
     expect(CRIT_TAB_COPY).toMatch(/Crit|Chronicle/i);
     expect(PINUP_PROGRESS_COPY).toMatch(/wall|Folded/i);
     expect(OFFICE_HOURS_TAB_COPY).toMatch(/leave this list|Pinup/i);

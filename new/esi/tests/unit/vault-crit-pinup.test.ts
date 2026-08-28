@@ -94,8 +94,8 @@ describe("Office Hours = open PR only", () => {
 
 describe("Checks = workflow (short copy)", () => {
   it("Checks copy stays short and workflow-named", () => {
-    expect(CHECKS_TAB_COPY.length).toBeLessThan(120);
-    expect(CHECKS_TAB_COPY).toMatch(/Workflow/i);
+    expect(CHECKS_TAB_COPY.length).toBeLessThan(80);
+    expect(CHECKS_TAB_COPY).toMatch(/GOS|pass|pending/i);
     expect(CHECKS_TAB_COPY).not.toMatch(/GitHub|Actions like/i);
   });
 });

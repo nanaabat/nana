@@ -46,7 +46,7 @@ export const OFFICE_HOURS_TAB_COPY =
   "Open proposals (lane → main). Folded sessions leave this list and land on Pinup.";
 
 export const CHECKS_TAB_COPY =
-  "Workflow on open Office Hours. Pass / fail / pending before Fold. Craft rows: Looking Diff, Clash, Look pack.";
+  "GOS CI on open Office Hours. Pass, fail, or pending until Fold.";
 
 export const CRIT_TAB_COPY =
   "Studio Crit on open Office Hours or a Chronicle Seal. Trace stays on Looking; Land is separate.";
