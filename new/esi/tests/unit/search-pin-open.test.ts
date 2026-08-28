@@ -12,7 +12,7 @@ describe("search pin open", () => {
     expect(src).toContain('ii1-search__tabs');
     expect(src).toContain("Profiles");
     expect(src).toContain("ii1-search__person--row");
-    expect(src).toContain("Search people and posts");
+    expect(src).toContain("Search people, posts, and Lines");
     expect(src).toContain("ii1-search__stage");
     expect(src).not.toContain("Ii1ProcessViewer");
     expect(src).not.toContain("ii1PostProfileHref");
