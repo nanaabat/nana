@@ -53,6 +53,7 @@ const KIND_LABEL: Record<SocialNotificationKind, string> = {
   process_continue: "continued your process",
   zip_proposed: "proposed a Zip rejoin",
   tag: "tagged you in a process",
+  line: "sealed work on a vault you share",
 };
 
 export async function notifyEngagementRecipient(input: {
@@ -95,24 +96,29 @@ export async function notifyEngagementRecipient(input: {
       input.kind === "comment_reply" ||
       input.kind === "comment_like";
     const openPath =
-      input.targetKind === "project"
-        ? `/projects/${encodeURIComponent(input.targetId)}`
-        : handle
-          ? `/u/${encodeURIComponent(handle)}#ii1-post-${encodeURIComponent(input.targetId)}${
-              openComments ? ":comments" : ""
-            }`
-          : "/explore/activity";
+      input.kind === "line" || input.targetKind === "line"
+        ? `/explore/line?line=${encodeURIComponent(input.targetId)}`
+        : input.targetKind === "project"
+          ? `/projects/${encodeURIComponent(input.targetId)}`
+          : handle
+            ? `/u/${encodeURIComponent(handle)}#ii1-post-${encodeURIComponent(input.targetId)}${
+                openComments ? ":comments" : ""
+              }`
+            : "/explore/activity";
 
     const contextLabel = KIND_LABEL[input.kind] ?? "engaged with your work on II.I";
+    const isLinePing = input.kind === "line" || input.targetKind === "line";
 
     await sendChatEmailNotify({
       to: recipientEmail,
       subject: `${actorName} ${contextLabel} on ESI`,
       sender_name: actorName,
       context_label: contextLabel,
-      body: "Open II.I to see the activity on your profile.",
+      body: isLinePing
+        ? "Open Line to see a Seal on a vault you share. Line content stays in the app."
+        : "Open II.I to see the activity on your profile.",
       open_url: chatOpenUrl(openPath),
-      open_label: "View activity",
+      open_label: isLinePing ? "Open Line" : "View activity",
     });
   } catch (err) {
     console.error(

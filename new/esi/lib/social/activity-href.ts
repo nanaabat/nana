@@ -15,6 +15,9 @@ export function activityHrefForNotification(input: {
   /** Resolved moment id when target was a comment row. */
   momentId?: string | null;
 }): string {
+  if (input.kind === "line" || input.targetKind === "line") {
+    return `/explore/line?line=${encodeURIComponent(input.targetId)}`;
+  }
   if (input.kind === "message") {
     const who = input.actorHandle ?? "someone";
     return `/explore/profile?messages=1&with=${encodeURIComponent(who)}`;
