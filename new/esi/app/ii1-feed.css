@@ -6326,10 +6326,6 @@ a.ii1-profile__btn--square.ii1-profile__btn--primary[aria-label="New post"] {
   .ii1-search--world-cross {
     --ii1-search-cell: calc((100% - 2 * var(--ii1-search-gutter)) / 3);
   }
-
-  .ii1-search-dock {
-    display: none !important;
-  }
 }
 
 .ii1-world {

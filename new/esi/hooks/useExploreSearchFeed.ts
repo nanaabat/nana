@@ -25,6 +25,10 @@ export type ExploreSearchFeedState =
 
 const PAGE_SIZE = 48;
 
+function countRenderablePins(pins: Ii1Pin[]): number {
+  return pins.filter((p) => Boolean(p.src?.trim())).length;
+}
+
 export function useExploreSearchFeed() {
   const [state, setState] = useState<ExploreSearchFeedState>({ status: "loading" });
   const [loadingMore, setLoadingMore] = useState(false);
@@ -43,9 +47,15 @@ export function useExploreSearchFeed() {
       tilesRef.current = tiles;
       pinsRef.current = pins;
       nextOffsetRef.current = data.nextOffset;
-      if (pins.length === 0 && !data.hasMore) {
+
+      const renderable = countRenderablePins(pins);
+      if (renderable === 0 && data.hasMore && data.nextOffset != null) {
+        setState({ status: "loading" });
+        return "need-more" as const;
+      }
+      if (renderable === 0 && !data.hasMore) {
         setState({ status: "empty" });
-        return;
+        return "done" as const;
       }
       setState({
         status: "ready",
@@ -59,11 +69,12 @@ export function useExploreSearchFeed() {
         hasMore: data.hasMore,
         nextOffset: data.nextOffset,
       });
+      return "done" as const;
     },
     [],
   );
 
-  const load = useCallback(async (attempt: number, offset = 0, append = false) => {
+  const load = useCallback(async (attempt: number, offset = 0, append = false, depth = 0) => {
     if (!append) setState({ status: "loading" });
     const result = await fetchExploreSearchFeed({ offset, limit: PAGE_SIZE });
     if (attempt !== attemptRef.current) return;
@@ -71,7 +82,16 @@ export function useExploreSearchFeed() {
       if (!append) setState({ status: "error", message: result.message });
       return;
     }
-    applyPage(append, result.data);
+    const outcome = applyPage(append, result.data);
+    if (
+      outcome === "need-more" &&
+      result.data.nextOffset != null &&
+      depth < 8
+    ) {
+      void load(attempt, result.data.nextOffset, true, depth + 1);
+    } else if (outcome === "need-more") {
+      setState({ status: "error", message: "Could not load search grid" });
+    }
   }, [applyPage]);
 
   const retry = useCallback(() => {
