@@ -61,11 +61,24 @@ export async function GET(request: Request, context: RouteContext) {
   });
   if (!png) return new NextResponse("Viewport not found", { status: 404 });
 
+  let cacheControl = "private, max-age=120";
+  if (admin) {
+    const { data: project } = await admin
+      .from("projects")
+      .select("visibility")
+      .eq("id", projectId)
+      .maybeSingle();
+    const vis = String(project?.visibility || "");
+    if (vis === "public" || vis === "unlisted") {
+      cacheControl = "public, max-age=300, stale-while-revalidate=600";
+    }
+  }
+
   return new NextResponse(Buffer.from(png.bytes), {
     status: 200,
     headers: {
       "Content-Type": "image/png",
-      "Cache-Control": "private, max-age=120",
+      "Cache-Control": cacheControl,
     },
   });
 }
