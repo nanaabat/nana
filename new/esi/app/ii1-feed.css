@@ -4267,19 +4267,21 @@
   padding: 0;
 }
 
+.ii1-search__bar--skeleton,
+.ii1-search__tile--skeleton {
+  background: color-mix(in srgb, var(--esi-text, var(--ii1-text)) 8%, var(--esi-surface, var(--ii1-surface)));
+  animation: ii1-search-skeleton-pulse 1.35s ease-in-out infinite;
+}
+
 .ii1-search__bar--skeleton {
   min-height: 2.75rem;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--esi-text, var(--ii1-text)) 8%, var(--esi-surface, var(--ii1-surface)));
-  animation: ii1-search-skeleton-pulse 1.35s ease-in-out infinite;
 }
 
 .ii1-search__tile--skeleton {
   width: 100%;
   aspect-ratio: 4 / 5;
   border-radius: 2px;
-  background: color-mix(in srgb, var(--esi-text, var(--ii1-text)) 8%, var(--esi-surface, var(--ii1-surface)));
-  animation: ii1-search-skeleton-pulse 1.35s ease-in-out infinite;
 }
 
 .ii1-search__load-more {
