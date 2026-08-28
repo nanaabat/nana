@@ -3,9 +3,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { Ii1ProfileMessages } from "@/components/feed/Ii1ProfileMessages";
 import { Ii1PublicLinesFeed } from "@/components/feed/Ii1PublicLinesFeed";
+import { Ii1LineFloatingDock } from "@/components/feed/Ii1LineFloatingDock";
+import { Ii1ShipLineComposer } from "@/components/feed/Ii1ShipLineComposer";
 import {
-  parseIi1LineSurface,
   type Ii1LineSurfaceId,
+  II1_LINE_CHAINS_LABEL,
+  II1_LINE_FEED_TAGLINE,
+  II1_LINE_HOME_LABEL,
+  II1_LINE_YOURS_LABEL,
 } from "@/lib/ii1/shipped-lines";
 import { readShipLineSeedFromSearch } from "@/lib/ii1/line-work-ref";
 
@@ -20,112 +25,142 @@ function readSurfaceFromUrl(): Ii1LineSurfaceId {
   if (openShip || params.get("drop") === "1" || params.get("drop") === "true") {
     return "yours";
   }
-  return parseIi1LineSurface(params.get("surface") ?? params.get("tab"));
+  if (params.get("surface") === "inbox" || params.get("tab") === "inbox") return "inbox";
+  if (params.get("surface") === "yours" || params.get("tab") === "yours") return "yours";
+  return "lines";
 }
 
-function writeSurfaceToUrl(surface: Ii1LineSurfaceId) {
+function readFocusLineId(): string | null {
+  if (typeof window === "undefined") return null;
+  const params = new URLSearchParams(window.location.search);
+  return (params.get("line") ?? "").trim() || null;
+}
+
+function writeSurfaceToUrl(surface: Ii1LineSurfaceId, lineId?: string | null) {
   if (typeof window === "undefined") return;
   const url = new URL(window.location.href);
-  url.searchParams.set("surface", surface);
-  url.searchParams.delete("tab");
+  if (surface === "lines") {
+    url.searchParams.delete("surface");
+    url.searchParams.delete("tab");
+  } else {
+    url.searchParams.set("surface", surface);
+    url.searchParams.delete("tab");
+  }
+  if (lineId) url.searchParams.set("line", lineId);
+  else url.searchParams.delete("line");
   window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
 }
 
 export function Ii1LineSurface({ profileHandle }: Props) {
   const [surface, setSurface] = useState<Ii1LineSurfaceId>("lines");
+  const [focusLineId, setFocusLineId] = useState<string | null>(null);
+  const [dropOpen, setDropOpen] = useState(false);
+  const [seedBody, setSeedBody] = useState("");
 
   useEffect(() => {
     setSurface(readSurfaceFromUrl());
+    setFocusLineId(readFocusLineId());
+    if (typeof window === "undefined") return;
+    const { seed } = readShipLineSeedFromSearch(window.location.search);
+    if (seed) setSeedBody(seed);
+
+    const onPop = () => {
+      setSurface(readSurfaceFromUrl());
+      setFocusLineId(readFocusLineId());
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
   }, []);
 
   const selectSurface = useCallback((next: Ii1LineSurfaceId) => {
     setSurface(next);
-    writeSurfaceToUrl(next);
-  }, []);
+    const lineKeep = next === "lines" ? focusLineId : null;
+    writeSurfaceToUrl(next, lineKeep);
+    if (next === "lines" && focusLineId) {
+      requestAnimationFrame(() => {
+        document.getElementById(`ii1-line-${focusLineId}`)?.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        });
+      });
+    }
+  }, [focusLineId]);
+
+  const headerTitle =
+    surface === "inbox"
+      ? II1_LINE_CHAINS_LABEL
+      : surface === "yours"
+        ? II1_LINE_YOURS_LABEL
+        : II1_LINE_HOME_LABEL;
+
+  const headerSub =
+    surface === "lines"
+      ? II1_LINE_FEED_TAGLINE
+      : surface === "yours"
+        ? "Your ladder on Line Lane"
+        : "Private chains with builders";
+
+  const showLane = surface === "lines";
+  const showLadder = surface === "yours";
+  const showInbox = surface === "inbox";
 
   return (
-    <section className="ii1-line-surface ii1-msgs--sheet" aria-label="Line">
-      <header className="ii1-msgs__topbar">
-        <div className="ii1-msgs__topbar-main">
-          <h1 className="ii1-msgs__topbar-title">Line</h1>
-          <p className="ii1-msgs__topbar-sub">Public feed and your voice</p>
-        </div>
+    <section className="ii1-line-surface ii1-line-surface--lane ii1-msgs--sheet" aria-label="Line">
+      <header className="ii1-line-surface__head">
+        <h1 className="ii1-line-surface__title">{headerTitle}</h1>
+        <p className="ii1-line-surface__sub">{headerSub}</p>
       </header>
 
-      <div className="ii1-line-surface__tabs" role="tablist" aria-label="Line surfaces">
-        <button
-          type="button"
-          role="tab"
-          id="ii1-line-tab-lines"
-          aria-selected={surface === "lines"}
-          aria-controls="ii1-line-panel-lines"
-          className={`ii1-line-surface__tab${surface === "lines" ? " is-active" : ""}`}
-          onClick={() => selectSurface("lines")}
-        >
-          Line
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id="ii1-line-tab-yours"
-          aria-selected={surface === "yours"}
-          aria-controls="ii1-line-panel-yours"
-          className={`ii1-line-surface__tab${surface === "yours" ? " is-active" : ""}`}
-          onClick={() => selectSurface("yours")}
-        >
-          Yours
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id="ii1-line-tab-inbox"
-          aria-selected={surface === "inbox"}
-          aria-controls="ii1-line-panel-inbox"
-          className={`ii1-line-surface__tab${surface === "inbox" ? " is-active" : ""}`}
-          onClick={() => selectSurface("inbox")}
-        >
-          Inbox
-        </button>
-      </div>
-
-      {surface === "lines" ? (
+      <div className="ii1-line-surface__body">
         <div
-          id="ii1-line-panel-lines"
-          role="tabpanel"
-          aria-labelledby="ii1-line-tab-lines"
-          className="ii1-line-surface__panel"
+          className={`ii1-line-surface__panel${showLane ? "" : " is-hidden"}`}
+          aria-hidden={!showLane}
         >
-          <Ii1PublicLinesFeed viewerHandle={profileHandle} scope="feed" showComposer={false} />
-        </div>
-      ) : null}
-
-      {surface === "yours" ? (
-        <div
-          id="ii1-line-panel-yours"
-          role="tabpanel"
-          aria-labelledby="ii1-line-tab-yours"
-          className="ii1-line-surface__panel"
-        >
-          <Ii1PublicLinesFeed viewerHandle={profileHandle} scope="mine" showComposer />
-        </div>
-      ) : null}
-
-      {surface === "inbox" ? (
-        <div
-          id="ii1-line-panel-inbox"
-          role="tabpanel"
-          aria-labelledby="ii1-line-tab-inbox"
-          className="ii1-line-surface__panel ii1-line-surface__panel--inbox"
-        >
-          <Ii1ProfileMessages
-            layout="sheet"
-            profileHandle={profileHandle}
-            isOwner
-            viewerSignedIn
-            embedded
+          <Ii1PublicLinesFeed
+            viewerHandle={profileHandle}
+            scope="feed"
+            showComposer={false}
+            focusLineId={focusLineId}
+            active={showLane}
           />
         </div>
-      ) : null}
+
+        {showLadder ? (
+          <div className="ii1-line-surface__overlay-panel">
+            <Ii1PublicLinesFeed viewerHandle={profileHandle} scope="mine" showComposer />
+          </div>
+        ) : null}
+
+        {showInbox ? (
+          <div className="ii1-line-surface__overlay-panel ii1-line-surface__overlay-panel--inbox">
+            <Ii1ProfileMessages
+              layout="sheet"
+              profileHandle={profileHandle}
+              isOwner
+              viewerSignedIn
+              embedded
+            />
+          </div>
+        ) : null}
+      </div>
+
+      <Ii1LineFloatingDock
+        surface={surface}
+        onSurface={selectSurface}
+        onDrop={() => setDropOpen(true)}
+      />
+
+      <Ii1ShipLineComposer
+        variant="sheet"
+        open={dropOpen}
+        seedBody={seedBody}
+        onClose={() => setDropOpen(false)}
+        onShipped={() => {
+          setDropOpen(false);
+          setSeedBody("");
+          selectSurface("lines");
+        }}
+      />
     </section>
   );
 }
