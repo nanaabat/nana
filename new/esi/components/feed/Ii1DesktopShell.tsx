@@ -8,7 +8,7 @@ import { Ii1AnimatedMark } from "@/components/brand/Ii1AnimatedMark";
 import { createSupabaseBrowserClient } from "@/lib/db/client";
 import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
 import { authEntryPathFromCookie } from "@/lib/auth/auth-entry-client";
-import { onHardNavClick } from "@/lib/nav/hard-navigate";
+import { onHardNavClick, shouldHardNavIi1PhoneTab } from "@/lib/nav/hard-navigate";
 import { II1_BRAND } from "@/lib/morpho/post-formats";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
@@ -362,6 +362,10 @@ export function Ii1DesktopShell({
       if (nextIdx < 0 || nextIdx >= PHONE_TABS.length) return;
       const next = PHONE_TABS[nextIdx];
       if (!next || next.href === pathname) return;
+      if (shouldHardNavIi1PhoneTab(pathname)) {
+        window.location.assign(next.href);
+        return;
+      }
       router.push(next.href);
     }
 
@@ -643,9 +647,13 @@ export function Ii1DesktopShell({
                 onPhoneTabSelect(tab.id);
                 return;
               }
-              // Soft Link nav on phone tabs.
               if (resolved === tab.id) {
                 e.preventDefault();
+                return;
+              }
+              // /u/* (public profile + vault): soft nav often aborts; Search tab never leaves the page.
+              if (shouldHardNavIi1PhoneTab(pathname)) {
+                onHardNavClick(tab.href, e);
               }
             }}
           >

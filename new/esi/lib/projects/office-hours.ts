@@ -6,7 +6,7 @@
 export const OFFICE_HOURS_NAME = "Office Hours";
 
 export const OFFICE_HOURS_COPY =
-  "Open proposals on a lane. Fold moves them to Pinup.";
+  "Open lane → main. Fold moves work to Pinup.";
 
 export const OFFICE_HOURS_VS_PINUP =
   "Office Hours = open. Pinup = Folded.";
