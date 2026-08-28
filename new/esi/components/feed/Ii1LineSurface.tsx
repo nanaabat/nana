@@ -8,7 +8,6 @@ import { Ii1ShipLineComposer } from "@/components/feed/Ii1ShipLineComposer";
 import {
   type Ii1LineSurfaceId,
   II1_LINE_CHAINS_LABEL,
-  II1_LINE_FEED_TAGLINE,
   II1_LINE_HOME_LABEL,
   II1_LINE_YOURS_LABEL,
 } from "@/lib/ii1/shipped-lines";
@@ -36,6 +35,12 @@ function readFocusLineId(): string | null {
   return (params.get("line") ?? "").trim() || null;
 }
 
+function readOpenChain(): boolean {
+  if (typeof window === "undefined") return false;
+  const params = new URLSearchParams(window.location.search);
+  return params.get("chain") === "1" || params.get("chain") === "true";
+}
+
 function writeSurfaceToUrl(surface: Ii1LineSurfaceId, lineId?: string | null) {
   if (typeof window === "undefined") return;
   const url = new URL(window.location.href);
@@ -54,12 +59,14 @@ function writeSurfaceToUrl(surface: Ii1LineSurfaceId, lineId?: string | null) {
 export function Ii1LineSurface({ profileHandle }: Props) {
   const [surface, setSurface] = useState<Ii1LineSurfaceId>("lines");
   const [focusLineId, setFocusLineId] = useState<string | null>(null);
+  const [openChain, setOpenChain] = useState(false);
   const [dropOpen, setDropOpen] = useState(false);
   const [seedBody, setSeedBody] = useState("");
 
   useEffect(() => {
     setSurface(readSurfaceFromUrl());
     setFocusLineId(readFocusLineId());
+    setOpenChain(readOpenChain());
     if (typeof window === "undefined") return;
     const { seed } = readShipLineSeedFromSearch(window.location.search);
     if (seed) setSeedBody(seed);
@@ -67,6 +74,7 @@ export function Ii1LineSurface({ profileHandle }: Props) {
     const onPop = () => {
       setSurface(readSurfaceFromUrl());
       setFocusLineId(readFocusLineId());
+      setOpenChain(readOpenChain());
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -93,13 +101,6 @@ export function Ii1LineSurface({ profileHandle }: Props) {
         ? II1_LINE_YOURS_LABEL
         : II1_LINE_HOME_LABEL;
 
-  const headerSub =
-    surface === "lines"
-      ? II1_LINE_FEED_TAGLINE
-      : surface === "yours"
-        ? "Your ladder on Line Lane"
-        : "Private chains with builders";
-
   const showLane = surface === "lines";
   const showLadder = surface === "yours";
   const showInbox = surface === "inbox";
@@ -108,7 +109,6 @@ export function Ii1LineSurface({ profileHandle }: Props) {
     <section className="ii1-line-surface ii1-line-surface--lane ii1-msgs--sheet" aria-label="Line">
       <header className="ii1-line-surface__head">
         <h1 className="ii1-line-surface__title">{headerTitle}</h1>
-        <p className="ii1-line-surface__sub">{headerSub}</p>
       </header>
 
       <div className="ii1-line-surface__body">
@@ -121,6 +121,7 @@ export function Ii1LineSurface({ profileHandle }: Props) {
             scope="feed"
             showComposer={false}
             focusLineId={focusLineId}
+            openChain={openChain}
             active={showLane}
           />
         </div>
@@ -154,6 +155,7 @@ export function Ii1LineSurface({ profileHandle }: Props) {
         variant="sheet"
         open={dropOpen}
         seedBody={seedBody}
+        viewerHandle={profileHandle}
         onClose={() => setDropOpen(false)}
         onShipped={() => {
           setDropOpen(false);

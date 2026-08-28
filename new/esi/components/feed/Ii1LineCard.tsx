@@ -8,6 +8,7 @@ import {
   formatLineLiveRemaining,
   formatShippedLineMeta,
   II1_LINE_CHAIN_LABEL,
+  II1_LINE_FORK_VERB,
   II1_LINE_QUOTE_PLACEHOLDER,
   II1_LINE_REPLY_VERB,
   II1_LINE_SEAL_COUNT,
@@ -27,7 +28,11 @@ type Props = {
   line: Ii1ShippedLine;
   showMeta?: boolean;
   allowReply?: boolean;
+  allowFork?: boolean;
   compact?: boolean;
+  inChain?: boolean;
+  initialChainOpen?: boolean;
+  viewerHandle?: string | null;
   onArchive?: (id: string) => void;
   archiving?: boolean;
   onChanged?: () => void;
@@ -102,6 +107,9 @@ function LineAuthorHead({
         </span>
       </button>
       <span className="ii1-line-card__badges">
+        {line.forkFromLineId ? (
+          <span className="ii1-line-card__fork-badge">{II1_LINE_FORK_VERB}</span>
+        ) : null}
         {liveRemaining ? (
           <span className="ii1-line-card__live" title="24h Line">
             Live · {liveRemaining}
@@ -122,13 +130,18 @@ export function Ii1LineCard({
   line,
   showMeta = false,
   allowReply = true,
+  allowFork = true,
   compact = false,
+  inChain = false,
+  initialChainOpen = false,
+  viewerHandle = null,
   onArchive,
   archiving = false,
   onChanged,
 }: Props) {
-  const [chainOpen, setChainOpen] = useState(false);
+  const [chainOpen, setChainOpen] = useState(initialChainOpen);
   const [replyOpen, setReplyOpen] = useState(false);
+  const [forkOpen, setForkOpen] = useState(false);
   const [quoteOpen, setQuoteOpen] = useState(false);
   const [chainLoading, setChainLoading] = useState(false);
   const [chainError, setChainError] = useState<string | null>(null);
@@ -137,9 +150,11 @@ export function Ii1LineCard({
   const [shareOpen, setShareOpen] = useState(false);
   const replyCount = line.replyCount ?? replies.length;
   const hasAttachment = Boolean(parseLineWorkRef(line.body) || parseDmPostShare(line.body));
+  const showRail = !compact && line.active;
+  const rootLineId = line.rootLineId ?? line.id;
 
   useEffect(() => {
-    if (compact) return;
+    if (compact && !inChain) return;
     void (async () => {
       try {
         const res = await fetch(`/api/ii1/lines/${encodeURIComponent(line.id)}/engagement`, {
@@ -154,7 +169,7 @@ export function Ii1LineCard({
         /* optional */
       }
     })();
-  }, [line.id, compact]);
+  }, [line.id, compact, inChain]);
 
   async function patchEngagement(patch: Record<string, boolean>) {
     const res = await fetch(`/api/ii1/lines/${encodeURIComponent(line.id)}/engagement`, {
@@ -187,6 +202,11 @@ export function Ii1LineCard({
     }
   }, [line.id]);
 
+  useEffect(() => {
+    if (!initialChainOpen || inChain) return;
+    if (replies.length === 0 && replyCount > 0) void loadChain();
+  }, [initialChainOpen, inChain, replies.length, replyCount, loadChain]);
+
   const toggleChain = () => {
     const next = !chainOpen;
     setChainOpen(next);
@@ -195,9 +215,24 @@ export function Ii1LineCard({
     }
   };
 
+  const openSeal = () => {
+    setReplyOpen((v) => !v);
+    setForkOpen(false);
+    setQuoteOpen(false);
+    if (!chainOpen) setChainOpen(true);
+    if (replies.length === 0 && replyCount > 0) void loadChain();
+  };
+
+  const openFork = () => {
+    setForkOpen((v) => !v);
+    setReplyOpen(false);
+    setQuoteOpen(false);
+  };
+
   return (
     <article
-      className={`ii1-line-card${line.active ? "" : " is-inactive"}${compact ? " is-compact" : ""}${hasAttachment ? " has-work" : ""}`}
+      className={`ii1-line-card${line.active ? "" : " is-inactive"}${compact ? " is-compact" : ""}${inChain ? " is-in-chain" : ""}${hasAttachment ? " has-work" : ""}`}
+      id={!inChain ? `ii1-line-${line.id}` : undefined}
     >
       <div className="ii1-line-card__brand" aria-hidden>
         Line
@@ -213,11 +248,12 @@ export function Ii1LineCard({
         </div>
       ) : null}
 
-      {!compact && line.active ? (
+      {showRail ? (
         <Ii1LineEngagementRail
           loved={engagement?.lovedByMe ?? line.lovedByMe ?? false}
           omg={engagement?.omgByMe ?? line.omgByMe ?? false}
           reposted={engagement?.repostedByMe ?? line.repostedByMe ?? false}
+          saved={engagement?.savedByMe ?? false}
           loves={engagement?.loves ?? line.loves ?? 0}
           omgCount={engagement?.omg ?? line.omg ?? 0}
           reposts={engagement?.reposts ?? line.reposts ?? 0}
@@ -228,31 +264,23 @@ export function Ii1LineCard({
           onRepost={() =>
             void patchEngagement({ repost: !(engagement?.repostedByMe ?? line.repostedByMe) })
           }
-          onSeal={() => {
-            setReplyOpen((v) => !v);
-            setChainOpen(true);
-            if (replies.length === 0 && replyCount > 0) void loadChain();
+          onSave={() => void patchEngagement({ save: !(engagement?.savedByMe ?? false) })}
+          onSeal={openSeal}
+          onQuote={() => {
+            setQuoteOpen((v) => !v);
+            setReplyOpen(false);
+            setForkOpen(false);
           }}
-          onQuote={() => setQuoteOpen((v) => !v)}
           onSend={() => setShareOpen(true)}
-          onFork={
-            allowReply
-              ? () => {
-                  setReplyOpen(true);
-                  setChainOpen(true);
-                }
-              : undefined
-          }
+          onFork={allowFork ? openFork : undefined}
         />
       ) : null}
 
-      {compact ? (
+      {compact && replyCount > 0 && !chainOpen ? (
         <footer className="ii1-line-card__actions">
-          {replyCount > 0 ? (
-            <span className="ii1-line-card__action ii1-line-card__action--muted">
-              {II1_LINE_SEAL_COUNT(replyCount)}
-            </span>
-          ) : null}
+          <button type="button" className="ii1-line-card__action" onClick={toggleChain}>
+            {II1_LINE_SEAL_COUNT(replyCount)}
+          </button>
         </footer>
       ) : null}
 
@@ -275,6 +303,7 @@ export function Ii1LineCard({
             variant="inline"
             quoteToLineId={line.id}
             placeholder={II1_LINE_QUOTE_PLACEHOLDER}
+            viewerHandle={viewerHandle}
             onShipped={() => {
               setQuoteOpen(false);
               onChanged?.();
@@ -283,12 +312,13 @@ export function Ii1LineCard({
         </div>
       ) : null}
 
-      {replyOpen && line.active ? (
-        <div className="ii1-line-card__reply-compose">
+      {replyOpen && line.active && allowReply ? (
+        <div className="ii1-line-card__reply-compose ii1-line-card__reply-compose--seal">
           <Ii1ShipLineComposer
             variant="inline"
             replyToLineId={line.id}
             placeholder={`${II1_LINE_REPLY_VERB}…`}
+            viewerHandle={viewerHandle}
             onShipped={() => {
               setReplyOpen(false);
               setChainOpen(true);
@@ -299,36 +329,70 @@ export function Ii1LineCard({
         </div>
       ) : null}
 
-      {chainOpen || replyCount > 0 ? (
+      {forkOpen && line.active && allowFork ? (
+        <div className="ii1-line-card__reply-compose ii1-line-card__reply-compose--fork">
+          <Ii1ShipLineComposer
+            variant="inline"
+            forkFromLineId={line.id}
+            forkFromHandle={line.authorHandle ?? null}
+            viewerHandle={viewerHandle}
+            onShipped={() => {
+              setForkOpen(false);
+              onChanged?.();
+            }}
+          />
+        </div>
+      ) : null}
+
+      {!inChain && (chainOpen || replyCount > 0) ? (
         <div className="ii1-line-card__chain ii1-line-seal-timeline" aria-label={II1_LINE_CHAIN_LABEL}>
-          {chainLoading ? <p className="ii1-line-card__chain-hint">Loading chain…</p> : null}
-          {chainError ? (
-            <p className="ii1-line-card__chain-hint" role="alert">
-              {chainError}
-            </p>
-          ) : null}
-          {!chainLoading && replies.length === 0 && replyCount === 0 ? (
-            <p className="ii1-line-card__chain-hint">No seals yet. {II1_LINE_REPLY_VERB} to start the chain.</p>
-          ) : null}
-          <ul className="ii1-line-card__chain-list">
-            {replies.map((reply) => (
-              <li key={reply.id} className="ii1-line-seal-timeline__node">
-                <span className="ii1-line-seal-timeline__dot" aria-hidden />
-                <span className="ii1-line-seal-timeline__time">{formatLineFeedTime(reply.createdAt)}</span>
-                <Ii1LineCard line={reply} allowReply={false} compact />
-              </li>
-            ))}
-          </ul>
-          {replyCount > 0 && !chainOpen ? (
+          {replyCount > 0 ? (
             <button type="button" className="ii1-line-card__chain-toggle" onClick={toggleChain}>
               {chainOpen ? "Hide" : "Show"} {II1_LINE_SEAL_COUNT(replyCount)}
             </button>
+          ) : null}
+          {chainOpen ? (
+            <>
+              {chainLoading ? <p className="ii1-line-card__chain-hint">Loading chain…</p> : null}
+              {chainError ? (
+                <p className="ii1-line-card__chain-hint" role="alert">
+                  {chainError}
+                </p>
+              ) : null}
+              {!chainLoading && replies.length === 0 && replyCount === 0 ? (
+                <p className="ii1-line-card__chain-hint">
+                  No seals yet. {II1_LINE_REPLY_VERB} to start the chain.
+                </p>
+              ) : null}
+              <ul className="ii1-line-card__chain-list">
+                {replies.map((reply) => (
+                  <li key={reply.id} className="ii1-line-seal-timeline__node">
+                    <span className="ii1-line-seal-timeline__dot" aria-hidden />
+                    <span className="ii1-line-seal-timeline__time">{formatLineFeedTime(reply.createdAt)}</span>
+                    <Ii1LineCard
+                      line={reply}
+                      allowReply
+                      allowFork={false}
+                      inChain
+                      compact={false}
+                      viewerHandle={viewerHandle}
+                      onChanged={() => void loadChain()}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </>
           ) : null}
         </div>
       ) : null}
 
       {!compact ? (
-        <Ii1LineShareSheet open={shareOpen} onClose={() => setShareOpen(false)} line={line} />
+        <Ii1LineShareSheet
+          open={shareOpen}
+          onClose={() => setShareOpen(false)}
+          line={line}
+          rootLineId={rootLineId}
+        />
       ) : null}
     </article>
   );
