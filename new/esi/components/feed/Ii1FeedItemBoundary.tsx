@@ -32,7 +32,7 @@ export class Ii1FeedItemBoundary extends Component<Props, State> {
       return (
         <div className="ii1-feed__item-fallback" role="status">
           <p className="ii1-feed__item-fallback-title">Could not show this post</p>
-          <p className="ii1-feed__item-fallback-body">Skip it and keep scrolling, or refresh Home.</p>
+          <p className="ii1-feed__item-fallback-body">Skip it and keep scrolling, or refresh Ladder.</p>
           <button
             type="button"
             className="ii1-feed__item-fallback-btn"
