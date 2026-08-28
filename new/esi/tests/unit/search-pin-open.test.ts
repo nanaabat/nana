@@ -18,7 +18,9 @@ describe("search pin open", () => {
     expect(src).not.toContain("ii1PostProfileHref");
     // Pin tiles must open the sheet; profile navigate is person double-click.
     expect(src).toMatch(/onClick=\{\(\) => openPinPost\(pin\)\}/);
-    expect(src).toContain("bindSearchCrossScroll");
+    expect(src).toContain("Ii1SearchFloatingDock");
+    expect(src).toContain("postsToSearchMediaPins");
+    expect(src).toContain("ii1-search__grid");
     expect(src).toContain("`/u/${encodeURIComponent(person.handle)}`");
     expect(src).toMatch(/onDoubleClick=\{\(\) => \{\s*window\.location\.assign\(`\/u\/\$\{encodeURIComponent\(person\.handle\)\}`\);/);
   });

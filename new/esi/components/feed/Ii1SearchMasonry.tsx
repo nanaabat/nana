@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Ii1PostSheet } from "@/components/feed/Ii1PostSheet";
-import { bindSearchCrossScroll } from "@/lib/ii1/search-cross-scroll";
+import { Ii1SearchFloatingDock } from "@/components/feed/Ii1SearchFloatingDock";
 import type { Ii1Pin } from "@/lib/morpho/ii1-pins";
 import { pinToIi1Post } from "@/lib/morpho/ii1-pins";
+import { postsToSearchMediaPins, searchPinPostId } from "@/lib/morpho/posts-to-search-pins";
 import { II1_ASPECT_RATIO, type Ii1Post } from "@/lib/morpho/post-formats";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import { rankIi1PinsForSearch } from "@/lib/social/ii1-work-search";
@@ -38,15 +39,7 @@ type SearchPerson = {
   latestPostAt?: string;
 };
 
-type CrossBand = {
-  spine: Ii1Pin;
-  branch: Ii1Pin[];
-};
-
-/** Branch lengths after each spine cell (0 = spine-only row). Matches cross / branching feel. */
-const BRANCH_PATTERN = [0, 11, 7, 3, 0, 0, 9, 5, 2, 0, 12, 6, 4, 0, 8, 1, 0, 10, 5, 3, 0, 7, 0, 14, 4, 0, 6, 2] as const;
-/** Cap so the world stays a curated slice, not the full corpus. */
-const CROSS_CAP = 120;
+const GRID_COLUMNS = 3;
 
 function initialsFor(name: string, handle: string): string {
   const source = name.trim() || handle;
@@ -126,58 +119,13 @@ function isRenderablePin(pin: Ii1Pin): boolean {
   return true;
 }
 
-/** Diverse curated pool: prefer unseen authors early, then fill to cap. */
-function curateDiversePins(pins: Ii1Pin[], cap: number): Ii1Pin[] {
-  const usable = pins.filter(isRenderablePin);
-  if (usable.length === 0) return [];
-  const out: Ii1Pin[] = [];
-  const seenAuthors = new Set<string>();
-  const seenIds = new Set<string>();
-
-  // Pass 1: stride through pool for author diversity (curated, not chronological dump).
-  for (let stride = 5, offset = 0; out.length < Math.min(cap, usable.length) && offset < usable.length * 4; offset += 1) {
-    const index = (offset * stride + Math.floor(offset / 7)) % usable.length;
-    const pin = usable[index];
-    if (!pin || seenIds.has(pin.id)) continue;
-    const authorKey = pin.handle.toLowerCase();
-    if (seenAuthors.has(authorKey) && out.length < cap * 0.62) continue;
-    out.push(pin);
-    seenIds.add(pin.id);
-    seenAuthors.add(authorKey);
+/** Chunk pins into full rows (no placeholder cells). */
+function buildDenseGridRows(pins: Ii1Pin[], columns = GRID_COLUMNS): Ii1Pin[][] {
+  const rows: Ii1Pin[][] = [];
+  for (let i = 0; i < pins.length; i += columns) {
+    rows.push(pins.slice(i, i + columns));
   }
-
-  // Pass 2: fill remaining slots without blank gaps.
-  for (const pin of usable) {
-    if (out.length >= cap) break;
-    if (seenIds.has(pin.id)) continue;
-    out.push(pin);
-    seenIds.add(pin.id);
-  }
-
-  return out;
-}
-
-/** Vertical spine + horizontal branches (Image 4 cross / branching grid). */
-function buildCrossBands(pins: Ii1Pin[]): CrossBand[] {
-  const pool = curateDiversePins(pins, CROSS_CAP);
-  const bands: CrossBand[] = [];
-  let i = 0;
-  let patternIdx = 0;
-
-  while (i < pool.length) {
-    const spine = pool[i]!;
-    i += 1;
-    const branchLen = BRANCH_PATTERN[patternIdx % BRANCH_PATTERN.length]!;
-    patternIdx += 1;
-    const branch: Ii1Pin[] = [];
-    for (let b = 0; b < branchLen && i < pool.length; b += 1) {
-      branch.push(pool[i]!);
-      i += 1;
-    }
-    bands.push({ spine, branch });
-  }
-
-  return bands;
+  return rows;
 }
 
 function strongSingleAuthorMatch(people: SearchPerson[], pinAuthors: SearchPerson[], query: string): string | null {
@@ -210,12 +158,26 @@ export function Ii1SearchMasonry({
   const [peopleLoading, setPeopleLoading] = useState(false);
   const [openPost, setOpenPost] = useState<Ii1Post | null>(null);
   const [brokenIds, setBrokenIds] = useState<Set<string>>(() => new Set());
-  const crossRef = useRef<HTMLDivElement>(null);
+  const [dockExpanded, setDockExpanded] = useState(false);
+  const [mobileDock, setMobileDock] = useState(false);
   const [likedIds, setLikedIds] = useState(() => new Set(initialLikedIds));
   const [savedIds, setSavedIds] = useState(() => new Set(initialSavedIds));
   const [repostedIds, setRepostedIds] = useState(() => new Set(initialRepostedIds));
 
-  const renderablePins = useMemo(() => pins.filter(isRenderablePin), [pins]);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 820px)");
+    const sync = () => setMobileDock(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  const sourcePins = useMemo(
+    () => postsToSearchMediaPins(posts, pins.filter(isRenderablePin)),
+    [posts, pins],
+  );
+
+  const renderablePins = useMemo(() => sourcePins.filter(isRenderablePin), [sourcePins]);
 
   const filtered = useMemo(
     () => rankIi1PinsForSearch(renderablePins, query),
@@ -342,19 +304,12 @@ export function Ii1SearchMasonry({
     });
   }, [mosaicPins]);
 
-  const showCrossLayout = layout === "masonry" && !focusHandle;
+  const showDenseGrid = layout === "masonry" && !focusHandle;
 
-  const crossBands = useMemo(() => {
-    if (!showCrossLayout) return [] as CrossBand[];
-    return buildCrossBands(mosaicPins);
-  }, [showCrossLayout, mosaicPins]);
-
-  useEffect(() => {
-    if (!showCrossLayout) return;
-    const el = crossRef.current;
-    if (!el) return;
-    return bindSearchCrossScroll(el);
-  }, [showCrossLayout, crossBands.length]);
+  const gridRows = useMemo(() => {
+    if (!showDenseGrid) return [] as Ii1Pin[][];
+    return buildDenseGridRows(mosaicPins);
+  }, [showDenseGrid, mosaicPins]);
 
   const postsById = useMemo(() => {
     const map = new Map<string, Ii1Post>();
@@ -363,7 +318,8 @@ export function Ii1SearchMasonry({
   }, [posts]);
 
   function openPinPost(pin: Ii1Pin) {
-    setOpenPost(postFromPin(pin, postsById.get(pin.id)));
+    const postId = searchPinPostId(pin);
+    setOpenPost(postFromPin(pin, postsById.get(postId)));
   }
 
   function markBroken(id: string) {
@@ -459,41 +415,18 @@ export function Ii1SearchMasonry({
     );
   }
 
-  function renderCrossBands(bands: CrossBand[]) {
+  function renderDenseGrid(rows: Ii1Pin[][]) {
     return (
-      <div ref={crossRef} className="ii1-search__cross" aria-label="Search world">
-        {bands.map((band, rowIndex) => {
-          const hasBranch = band.branch.length > 0;
-          const cells = (
-            <>
-              <div className="ii1-search__cell ii1-search__cell--spine" role="listitem">
-                {renderPinTile(band.spine, "ii1-search__tile--cell")}
+      <div className="ii1-search__grid" aria-label="Search world">
+        {rows.map((row, rowIndex) => (
+          <div key={`row-${rowIndex}`} className="ii1-search__grid-row" role="list">
+            {row.map((pin) => (
+              <div key={pin.id} className="ii1-search__cell" role="listitem">
+                {renderPinTile(pin, "ii1-search__tile--cell")}
               </div>
-              {band.branch.map((pin) => (
-                <div key={pin.id} className="ii1-search__cell" role="listitem">
-                  {renderPinTile(pin, "ii1-search__tile--cell")}
-                </div>
-              ))}
-            </>
-          );
-          return (
-            <div
-              key={`band-${band.spine.id}-${rowIndex}`}
-              className={`ii1-search__band${hasBranch ? " ii1-search__band--branch" : " ii1-search__band--spine"}`}
-              aria-label={hasBranch ? `Row ${rowIndex + 1} branch` : `Row ${rowIndex + 1}`}
-            >
-              {hasBranch ? (
-                <div className="ii1-search__band-track" role="list">
-                  {cells}
-                </div>
-              ) : (
-                <div className="ii1-search__band-track ii1-search__band-track--spine" role="list">
-                  {cells}
-                </div>
-              )}
-            </div>
-          );
-        })}
+            ))}
+          </div>
+        ))}
       </div>
     );
   }
@@ -583,14 +516,24 @@ export function Ii1SearchMasonry({
     return parts.join(" · ");
   })();
 
+  function clearSearch() {
+    setQuery("");
+    setFocusHandle(null);
+    setScope("all");
+    setDockExpanded(false);
+  }
+
+  const showDesktopHeader = !hideSearch && !mobileDock;
+  const showFloatingDock = !hideSearch && mobileDock;
+
   return (
     <section
       className={`ii1-search ii1-search--bleed ii1-search--world-cross${
         layout === "chronicle" ? " ii1-search--chronicle" : ""
-      }${focusHandle ? " ii1-search--focused" : ""}`}
+      }${focusHandle ? " ii1-search--focused" : ""}${showFloatingDock ? " ii1-search--floating-dock" : ""}`}
       aria-label={hideSearch ? "Work grid" : layout === "chronicle" ? "Chronicle search" : "Search"}
     >
-      {hideSearch ? null : (
+      {showDesktopHeader ? (
         <div className="ii1-search__header">
           <div className="ii1-search__bar ii1-search__bar--world">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
@@ -661,7 +604,27 @@ export function Ii1SearchMasonry({
             </p>
           ) : null}
         </div>
-      )}
+      ) : null}
+
+      {showFloatingDock ? (
+        <Ii1SearchFloatingDock
+          query={query}
+          onQueryChange={(value) => {
+            setQuery(value);
+            if (!value.trim()) {
+              setFocusHandle(null);
+              setScope("all");
+            }
+          }}
+          onClear={clearSearch}
+          scope={scope}
+          onScopeChange={setScope}
+          hasQuery={hasQuery}
+          expanded={dockExpanded}
+          onExpandedChange={setDockExpanded}
+          resultCountLabel={resultCountLabel}
+        />
+      ) : null}
 
       <div className="ii1-search__stage">
         {renderPeopleRows()}
@@ -672,7 +635,7 @@ export function Ii1SearchMasonry({
           layout === "chronicle" ? (
             renderChronicleRows(chronicleSorted)
           ) : showFocusSpine ? null : (
-            renderCrossBands(crossBands)
+            renderDenseGrid(gridRows)
           )
         ) : null}
 
