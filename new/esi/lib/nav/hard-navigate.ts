@@ -16,7 +16,19 @@ export function onHardNavClick(href: string, e: MouseEvent<HTMLAnchorElement>) {
   window.location.assign(href);
 }
 
-/** Soft II.I tab nav from /u/* often aborts RSC (URL stuck on vault/profile). */
-export function shouldHardNavIi1PhoneTab(pathname: string | null | undefined): boolean {
-  return Boolean(pathname?.startsWith("/u/"));
+function isSearchPath(path: string | null | undefined): boolean {
+  return Boolean(
+    path?.startsWith("/explore/search") || path?.startsWith("/portfolio/search"),
+  );
+}
+
+/** Soft II.I tab nav from /u/* or Search often aborts RSC (URL stuck or fetch cancelled). */
+export function shouldHardNavIi1PhoneTab(
+  pathname: string | null | undefined,
+  targetHref?: string | null,
+): boolean {
+  if (pathname?.startsWith("/u/")) return true;
+  const targetPath = targetHref?.split(/[?#]/)[0];
+  if (isSearchPath(pathname) || isSearchPath(targetPath)) return true;
+  return false;
 }

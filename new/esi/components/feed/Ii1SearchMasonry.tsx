@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Ii1ClientErrorBoundary } from "@/components/explore/Ii1ClientErrorBoundary";
 import { Ii1PostSheet } from "@/components/feed/Ii1PostSheet";
 import { Ii1SearchFloatingDock } from "@/components/feed/Ii1SearchFloatingDock";
 import type { Ii1Pin } from "@/lib/morpho/ii1-pins";
@@ -21,6 +22,9 @@ type Props = {
   initialLikedIds?: string[];
   initialSavedIds?: string[];
   initialRepostedIds?: string[];
+  hasMore?: boolean;
+  loadingMore?: boolean;
+  onLoadMore?: () => void;
   /**
    * `masonry` = Explore / Discover pin grid.
    * `chronicle` = timeline rows for Chronicle-oriented search (process over time).
@@ -150,12 +154,16 @@ export function Ii1SearchMasonry({
   initialLikedIds = [],
   initialSavedIds = [],
   initialRepostedIds = [],
+  hasMore = false,
+  loadingMore = false,
+  onLoadMore,
 }: Props) {
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<SearchScope>("all");
   const [focusHandle, setFocusHandle] = useState<string | null>(null);
   const [people, setPeople] = useState<SearchPerson[]>([]);
   const [peopleLoading, setPeopleLoading] = useState(false);
+  const loadMoreRef = useRef<HTMLDivElement>(null);
   const [openPost, setOpenPost] = useState<Ii1Post | null>(null);
   const [brokenIds, setBrokenIds] = useState<Set<string>>(() => new Set());
   const [dockExpanded, setDockExpanded] = useState(false);
@@ -171,6 +179,20 @@ export function Ii1SearchMasonry({
     mq.addEventListener("change", sync);
     return () => mq.removeEventListener("change", sync);
   }, []);
+
+  useEffect(() => {
+    if (!hasMore || !onLoadMore || query.trim().length > 0) return;
+    const node = loadMoreRef.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) onLoadMore();
+      },
+      { rootMargin: "240px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasMore, onLoadMore, query]);
 
   const sourcePins = useMemo(
     () => postsToSearchMediaPins(posts, pins.filter(isRenderablePin)),
@@ -607,23 +629,25 @@ export function Ii1SearchMasonry({
       ) : null}
 
       {showFloatingDock ? (
-        <Ii1SearchFloatingDock
-          query={query}
-          onQueryChange={(value) => {
-            setQuery(value);
-            if (!value.trim()) {
-              setFocusHandle(null);
-              setScope("all");
-            }
-          }}
-          onClear={clearSearch}
-          scope={scope}
-          onScopeChange={setScope}
-          hasQuery={hasQuery}
-          expanded={dockExpanded}
-          onExpandedChange={setDockExpanded}
-          resultCountLabel={resultCountLabel}
-        />
+        <Ii1ClientErrorBoundary label="Search dock" fallback={null}>
+          <Ii1SearchFloatingDock
+            query={query}
+            onQueryChange={(value) => {
+              setQuery(value);
+              if (!value.trim()) {
+                setFocusHandle(null);
+                setScope("all");
+              }
+            }}
+            onClear={clearSearch}
+            scope={scope}
+            onScopeChange={setScope}
+            hasQuery={hasQuery}
+            expanded={dockExpanded}
+            onExpandedChange={setDockExpanded}
+            resultCountLabel={resultCountLabel}
+          />
+        </Ii1ClientErrorBoundary>
       ) : null}
 
       <div className="ii1-search__stage">
@@ -647,17 +671,25 @@ export function Ii1SearchMasonry({
         {empty && !hasQuery ? (
           <p className="ii1-search__empty ii1-search__empty--quiet" aria-live="polite" />
         ) : null}
+
+        {!hasQuery && hasMore ? (
+          <div ref={loadMoreRef} className="ii1-search__load-more" aria-hidden>
+            {loadingMore ? "Loading more…" : ""}
+          </div>
+        ) : null}
       </div>
 
-      <Ii1PostSheet
-        open={Boolean(openPost)}
-        post={openPost}
-        onClose={() => setOpenPost(null)}
-        engagementProps={engagementPropsFor}
-        viewerSignedIn={viewerSignedIn}
-        viewerHandle={viewerHandle}
-        feedContext="explore"
-      />
+      <Ii1ClientErrorBoundary label="Post preview" fallback={null}>
+        <Ii1PostSheet
+          open={Boolean(openPost)}
+          post={openPost}
+          onClose={() => setOpenPost(null)}
+          engagementProps={engagementPropsFor}
+          viewerSignedIn={viewerSignedIn}
+          viewerHandle={viewerHandle}
+          feedContext="explore"
+        />
+      </Ii1ClientErrorBoundary>
     </section>
   );
 }
