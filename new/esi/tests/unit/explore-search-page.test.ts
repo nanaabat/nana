@@ -1,22 +1,35 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { fetchExploreSearchFeed } from "@/lib/explore/search-feed-client";
+import { shouldHardNavIi1PhoneTab } from "@/lib/nav/hard-navigate";
 
-describe("Explore search page", () => {
-  it("loads the grid client-side via Ii1ExploreSearch", () => {
-    const page = readFileSync(
-      join(process.cwd(), "app/(ii1)/explore/search/page.tsx"),
-      "utf8",
-    );
-    const client = readFileSync(
-      join(process.cwd(), "components/explore/Ii1ExploreSearch.tsx"),
-      "utf8",
-    );
+describe("Explore search page shell", () => {
+  it("has no server data fetch on the route", () => {
+    const page = readFileSync(join(process.cwd(), "app/(ii1)/explore/search/page.tsx"), "utf8");
+    expect(page).not.toMatch(/\basync\b/);
+    expect(page).not.toContain("getCurrentUser");
+  });
 
-    expect(page).toContain("Ii1ExploreSearch");
-    expect(page).not.toContain("listExploreFeedItems");
-    expect(client).toContain("/api/explore/feed?limit=48");
-    expect(client).toContain("Ii1SearchMasonry");
+  it("uses client bootstrap and error boundary", () => {
+    const client = readFileSync(join(process.cwd(), "components/explore/Ii1ExploreSearch.tsx"), "utf8");
+    expect(client).toContain("useExploreSearchFeed");
+    expect(client).toContain("Ii1ClientErrorBoundary");
+  });
+});
+
+describe("fetchExploreSearchFeed", () => {
+  it("never throws on network failure", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); }));
+    expect((await fetchExploreSearchFeed()).ok).toBe(false);
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("Explore search hard navigation", () => {
+  it("hard-navs search tab targets", () => {
+    expect(shouldHardNavIi1PhoneTab("/explore/search")).toBe(true);
+    expect(shouldHardNavIi1PhoneTab("/explore", "/explore/search")).toBe(true);
   });
 });
 

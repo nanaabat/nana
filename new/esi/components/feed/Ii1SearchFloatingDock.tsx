@@ -57,8 +57,15 @@ export function Ii1SearchFloatingDock({
   const postDragSuppressUntilRef = useRef<number | null>(null);
   const prevDraggingRef = useRef(false);
 
-  const { dragging, isDraggable, dragThresholdPx, onDragHandleDown, onDragPointerDown, positionStyle } =
-    useDraggableDock(DOCK_POS_KEY, { disableAtMinWidth: 821 });
+  const {
+    edge,
+    dragging,
+    isDraggable,
+    dragThresholdPx,
+    onDragHandleDown,
+    onDragPointerDown,
+    positionStyle,
+  } = useDraggableDock(DOCK_POS_KEY, { disableAtMinWidth: 821 });
 
   const { showHint, dismissHint } = useDockFirstUseHint(EXPAND_HINT_KEY, isDraggable && !expanded);
 
@@ -153,10 +160,11 @@ export function Ii1SearchFloatingDock({
 
   return (
     <div
-      className={`ii1-search-dock${dragging ? " is-dragging" : ""}${expanded ? " is-expanded" : ""}${
+      className={`ii1-search-dock is-edge-${edge}${dragging ? " is-dragging" : ""}${expanded ? " is-expanded" : ""}${
         !isDraggable ? " ii1-search-dock--desktop" : ""
       }`}
       style={positionStyle}
+      data-dock-edge={edge}
       role="search"
       aria-label="Search people and posts"
     >

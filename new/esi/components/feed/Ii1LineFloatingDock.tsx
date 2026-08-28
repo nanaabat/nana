@@ -59,6 +59,7 @@ function DockIconBtn({
 /** Floating dock: Ladder, Yours, Drop center, Chains. Draggable on phone. */
 export function Ii1LineFloatingDock({ surface, onSurface, onDrop }: Props) {
   const {
+    edge,
     dragging,
     isDraggable,
     dragThresholdPx,
@@ -90,10 +91,11 @@ export function Ii1LineFloatingDock({ surface, onSurface, onDrop }: Props) {
 
   return (
     <nav
-      className={`ii1-line-dock${dragging ? " is-dragging" : ""}${
+      className={`ii1-line-dock is-edge-${edge}${dragging ? " is-dragging" : ""}${
         !isDraggable ? " ii1-line-dock--desktop" : ""
       }`}
       aria-label="Line navigation"
+      data-dock-edge={edge}
       style={positionStyle}
       {...navPointerHandlers}
     >
