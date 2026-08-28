@@ -23,7 +23,8 @@ export type ExploreSearchFeedState =
       nextOffset: number | null;
     };
 
-const PAGE_SIZE = 48;
+/** Keep the first request inside Vercel Hobby's ~10s function budget. */
+const PAGE_SIZE = 8;
 
 function countRenderablePins(pins: Ii1Pin[]): number {
   return pins.filter((p) => Boolean(p.src?.trim())).length;
