@@ -4,19 +4,12 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   CHECKS_TAB_COPY,
-  VAULT_PROCESS_STEPS,
   checkNameLabel,
   isOpenPinupStatus,
   summarizePinupChecks,
-  vaultProcessStepLabel,
   type ProcessCheckRow,
 } from "@/lib/projects/vault-process";
 import { threadLineHref } from "@/lib/projects/line";
-import {
-  LOOKING_DIFF_COPY,
-  SHEET_CLAIM_COPY,
-  craftCheckNames,
-} from "@/lib/projects/studio-field-practices";
 
 type SessionRow = {
   id: string;
@@ -103,25 +96,6 @@ export function VaultChecksPanel({ projectId, onOpenCrit, onOpenOfficeHours, onO
         <div>
           <p className="esi-vault-desk__kicker">Checks</p>
           <p className="esi-vault-desk__lede">{CHECKS_TAB_COPY}</p>
-          <p className="esi-vault-desk__hint">{LOOKING_DIFF_COPY}</p>
-          <p className="esi-vault-desk__hint">{SHEET_CLAIM_COPY}</p>
-          <div className="esi-studio-craft-wall" aria-label="Craft Checks">
-            {(
-              [
-                ["architect", "Architect"],
-                ["fashion", "Fashion"],
-                ["engineer_cad", "Engineer CAD"],
-                ["engineer_docs", "Engineer docs"],
-              ] as const
-            ).map(([craft, label]) => (
-              <div key={craft} className={`esi-studio-craft-tile esi-studio-craft-tile--${craft}`}>
-                <span className="esi-studio-craft-tile__label">{label}</span>
-                <span className="esi-studio-craft-tile__hint">
-                  {craftCheckNames(craft).join(" · ")}
-                </span>
-              </div>
-            ))}
-          </div>
         </div>
         <div className="esi-vault-desk__head-actions">
           <button type="button" className="esi-vault-desk__chip" onClick={onOpenOfficeHours}>
@@ -136,22 +110,19 @@ export function VaultChecksPanel({ projectId, onOpenCrit, onOpenOfficeHours, onO
         </div>
       </div>
 
-      <ol className="esi-vault-process" aria-label="Vault process">
-        {VAULT_PROCESS_STEPS.map((step) => (
-          <li key={step} className="esi-vault-process__step">
-            {vaultProcessStepLabel(step)}
-          </li>
-        ))}
-      </ol>
-
       {error ? <p className="esi-vault-hub__warn">{error}</p> : null}
       {loading ? <p className="esi-vault-desk__lede">Loading Checks…</p> : null}
 
-      <div className="esi-vault-look">
-        <p className="esi-vault-desk__kicker">Workflow</p>
-        {!loading && openRows.length === 0 ? (
+      {!loading && openRows.length === 0 ? (
+        <div className="esi-vault-look">
           <p className="esi-vault-desk__lede">No open Office Hours.</p>
-        ) : null}
+          <button type="button" className="esi-vault-desk__chip" onClick={onOpenOfficeHours}>
+            Open Office Hours
+          </button>
+        </div>
+      ) : null}
+
+      {openRows.length > 0 ? (
         <ul className="esi-vault-pinups">
           {openRows.map((p) => (
             <li key={p.id} className="esi-vault-pinups__row">
@@ -173,7 +144,7 @@ export function VaultChecksPanel({ projectId, onOpenCrit, onOpenOfficeHours, onO
             </li>
           ))}
         </ul>
-      </div>
+      ) : null}
     </section>
   );
 }
