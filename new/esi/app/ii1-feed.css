@@ -3033,14 +3033,23 @@
   }
 
   /*
-   * Search: lock the phone shell. Document height jumping when the grid mounts
-   * un-pins position:fixed tabs/dock on WebKit (~70px float). Keep tabs in-flow
-   * at the bottom of a 100dvh column; only the body scrolls.
+   * Search: pin the phone shell to the visual viewport (inset: 0), scroll only
+   * the body. Document growth was un-pinning fixed tabs on WebKit; 100dvh alone
+   * left a ~70px gap above the home indicator. Tabs stay position:fixed bottom:0.
    */
   .ii1-app:has(.ii1-search):not(.ii1-app--phone-preview) {
-    height: 100dvh;
-    max-height: 100dvh;
-    min-height: 100dvh;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: auto;
+    max-height: none;
+    min-height: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  html:has(.ii1-app:has(.ii1-search):not(.ii1-app--phone-preview)),
+  body:has(.ii1-app:has(.ii1-search):not(.ii1-app--phone-preview)) {
     overflow: hidden;
     overscroll-behavior: none;
   }
@@ -3061,8 +3070,7 @@
     min-width: 0;
     min-height: 0;
     max-width: 100%;
-    /* Tabs are in-flow below the stage; do not reserve fixed-tab padding. */
-    padding-bottom: 0;
+    padding-bottom: calc(3.45rem + env(safe-area-inset-bottom, 0px));
   }
 
   .ii1-app:has(.ii1-chron-reels),
@@ -6336,23 +6344,22 @@ a.ii1-profile__btn--square.ii1-profile__btn--primary[aria-label="New post"] {
   }
 
   /*
-   * Search tabs stay in normal flow under the locked 100dvh shell.
-   * Fixed + document growth was floating the bar ~70px on WebKit when the grid mounted.
+   * Search keeps viewport-fixed tabs. The shell is position:fixed inset:0 so the
+   * document never grows and WebKit cannot float bottom:0 chrome.
    * Phone-preview keeps its own absolute frame chrome.
    */
   .ii1-app:has(.ii1-search):not(.ii1-app--phone-preview) .ii1-phone-tabs {
     display: grid !important;
-    position: relative !important;
-    left: auto !important;
-    right: auto !important;
-    bottom: auto !important;
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
     width: 100% !important;
     max-width: 100%;
     margin: 0;
-    flex-shrink: 0;
     z-index: 80;
-    transform: none;
-    -webkit-transform: none;
+    transform: translateZ(0);
+    -webkit-transform: translateZ(0);
     overscroll-behavior: none;
     touch-action: manipulation;
     pointer-events: auto;
