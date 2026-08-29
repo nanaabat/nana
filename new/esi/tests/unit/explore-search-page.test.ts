@@ -11,11 +11,15 @@ describe("Explore search page shell", () => {
     expect(page).not.toContain("getCurrentUser");
   });
 
-  it("uses client bootstrap and error boundary", () => {
+  it("uses client bootstrap, a single masonry mount, and an error boundary", () => {
     const client = readFileSync(join(process.cwd(), "components/explore/Ii1ExploreSearch.tsx"), "utf8");
     expect(client).toContain("useExploreSearchFeed");
     expect(client).toContain("Ii1ClientErrorBoundary");
     expect(client).toContain("Ii1SearchMasonry");
+    expect(client).toContain("bootLoading");
+    expect(client).toContain("feedError");
+    expect(client).not.toContain("Search is unavailable");
+    expect(client.match(/<Ii1SearchMasonry/g)?.length).toBe(2);
   });
 
   it("keeps the first feed page inside the Hobby serverless budget", () => {
@@ -25,6 +29,7 @@ describe("Explore search page shell", () => {
     expect(route).toContain("listLeanSearchExploreItems");
     expect(route).not.toContain("listExploreFeedItems");
     expect(route).not.toContain("items: pageItems");
+    expect(route).toContain("nextOffset");
   });
 });
 
@@ -65,6 +70,7 @@ describe("Search floating dock expand", () => {
     expect(src).toContain("onClick={tryExpand}");
     expect(src).not.toContain("onDragHandleDown");
     expect(src).toContain("expanded");
+    expect(src).toContain("preventScroll: true");
   });
 
   it("keeps the search masonry grid after dock expand", () => {
@@ -72,5 +78,8 @@ describe("Search floating dock expand", () => {
     expect(masonry).toContain("ii1-search__grid");
     expect(masonry).toContain("Ii1SearchFloatingDock");
     expect(masonry).toContain("showFloatingDock");
+    expect(masonry).toContain("bootLoading");
+    expect(masonry).toContain("ii1-search__tile--skeleton");
+    expect(masonry).toContain("feedError");
   });
 });

@@ -6,6 +6,7 @@ import { exploreItemsToPins, type Ii1Pin } from "@/lib/morpho/ii1-pins";
 import type { Ii1Post } from "@/lib/morpho/post-formats";
 import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
 import { SEARCH_MAX_MEDIA_PER_POST, postsToSearchMediaPins, searchPinPostId } from "@/lib/morpho/posts-to-search-pins";
+import { isSearchGridCoverUrl } from "@/lib/media/moment-media-ref";
 import type { ShapedExploreItem } from "@/lib/social/relationship-feed";
 
 export function searchTileFromPin(pin: Ii1Pin): SearchTile {
@@ -52,7 +53,7 @@ export function flattenExploreItemsToSearchTiles(items: ShapedExploreItem[]): {
   posts: Ii1Post[];
   pins: Ii1Pin[];
 } {
-  const list = Array.isArray(items) ? items : [];
+  const list = (Array.isArray(items) ? items : []).filter((item) => isSearchGridCoverUrl(item.mediaUrl));
   let posts: Ii1Post[] = [];
   let coverPins: Ii1Pin[] = [];
 

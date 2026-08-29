@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchExploreSearchFeed } from "@/lib/explore/search-feed-client";
 import type { SearchTile } from "@/lib/explore/search-types";
+import { isSearchGridCoverUrl } from "@/lib/media/moment-media-ref";
 import type { Ii1Pin } from "@/lib/morpho/ii1-pins";
 import type { Ii1Post } from "@/lib/morpho/post-formats";
 
@@ -27,7 +28,7 @@ export type ExploreSearchFeedState =
 const PAGE_SIZE = 8;
 
 function countRenderablePins(pins: Ii1Pin[]): number {
-  return pins.filter((p) => Boolean(p.src?.trim())).length;
+  return pins.filter((p) => isSearchGridCoverUrl(p.src)).length;
 }
 
 export function useExploreSearchFeed() {
