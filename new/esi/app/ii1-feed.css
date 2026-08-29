@@ -3698,6 +3698,58 @@
   transform: scale(1.05);
 }
 
+/* Instagram-style page pager: content follows the finger; bottom tabs stay put. */
+.ii1-phone-pager-stage {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ii1-phone-pager-stage.is-swiping {
+  will-change: transform;
+  pointer-events: none;
+}
+
+.ii1-phone-pager-peek {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: var(--esi-bg, var(--ii1-bg));
+  color: var(--esi-text, var(--ii1-text));
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.ii1-phone-pager-peek__fallback {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 2rem 1.25rem calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  background: var(--esi-bg, var(--ii1-bg));
+}
+
+.ii1-phone-pager-peek__label {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--esi-text, var(--ii1-text));
+}
+
+html.ii1-phone-pager-swiping,
+html.ii1-phone-pager-swiping body {
+  overflow: hidden;
+}
+
+@media (max-width: 820px) {
+  .ii1-phone-pager-stage {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+  }
+}
+
 /* iPhone device preview page */
 .ii1-phone-stage {
   --ii1-stage-bg: var(--esi-bg, #121212);
@@ -3940,6 +3992,20 @@
   overflow-y: auto;
   padding-bottom: calc(3.45rem + env(safe-area-inset-bottom, 0px));
   -webkit-overflow-scrolling: touch;
+}
+
+.ii1-app--phone-preview .ii1-phone-pager-stage,
+.ii1-iphone__app .ii1-phone-pager-stage {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.ii1-app--phone-preview .ii1-phone-pager-peek,
+.ii1-iphone__app .ii1-phone-pager-peek {
+  position: absolute;
 }
 
 /* Same full-bleed Home as ≤820px when framed on /explore/phone */
