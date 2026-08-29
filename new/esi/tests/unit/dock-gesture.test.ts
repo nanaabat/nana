@@ -90,6 +90,9 @@ describe("dock gesture math", () => {
     expect(shouldStartDockRepositionImmediately({ pointerType: "touch", activePointerCount: 2 })).toBe(
       true,
     );
+    expect(shouldBeginDockReposition({ pointerType: "", activePointerCount: 1 })).toBe(false);
+    expect(shouldBeginDockReposition({ pointerType: "", activePointerCount: 2 })).toBe(true);
+    expect(shouldStartDockRepositionImmediately({ pointerType: "", activePointerCount: 2 })).toBe(true);
   });
 
   it("allows a single mouse pointer to reposition after the caller applies a move threshold", () => {

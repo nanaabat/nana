@@ -119,6 +119,22 @@ describe("dock layout CSS", () => {
     expect(expandBlock).not.toMatch(/\btransform\s*:/);
   });
 
+  it("anchors left/right edges without a global left 50% transform fight", () => {
+    const searchStart = css.indexOf(".ii1-search-dock {");
+    const searchEdge = css.indexOf(".ii1-search-dock.is-edge-bottom");
+    const searchBase = css.slice(searchStart, searchEdge);
+    expect(searchBase).not.toMatch(/\bleft\s*:/);
+    expect(searchBase).not.toMatch(/\btransform\s*:/);
+
+    const lineStart = css.indexOf(".ii1-line-dock {");
+    const lineEdge = css.indexOf(".ii1-line-dock.is-edge-bottom");
+    const lineBase = css.slice(lineStart, lineEdge);
+    expect(lineBase).not.toMatch(/\bleft\s*:/);
+    expect(lineBase).not.toMatch(/\btransform\s*:/);
+    expect(css).toContain(".ii1-search-dock.is-edge-left");
+    expect(css).toContain(".ii1-line-dock.is-edge-left");
+  });
+
   it("stacks left and right docks vertically", () => {
     expect(css).toContain(".ii1-line-dock.is-vertical");
     expect(css).toContain(".ii1-search-dock.is-vertical");

@@ -10651,9 +10651,6 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 
 .ii1-line-dock {
   position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
   z-index: 85;
   display: flex;
   flex-direction: row;
@@ -10669,6 +10666,30 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   box-shadow: 0 8px 28px color-mix(in srgb, var(--esi-text) 18%, transparent);
   touch-action: none;
   color: var(--esi-text, var(--ii1-text));
+}
+
+.ii1-line-dock.is-edge-bottom {
+  left: 50%;
+  bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+}
+
+.ii1-line-dock.is-edge-top {
+  left: 50%;
+  top: calc(0.65rem + env(safe-area-inset-top, 0px));
+  transform: translateX(-50%);
+}
+
+.ii1-line-dock.is-edge-left {
+  left: calc(0.65rem + env(safe-area-inset-left, 0px));
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.ii1-line-dock.is-edge-right {
+  right: calc(0.65rem + env(safe-area-inset-right, 0px));
+  top: 50%;
+  transform: translateY(-50%);
 }
 
 .ii1-line-dock.is-vertical {
@@ -11039,10 +11060,6 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   position: fixed;
   display: flex;
   flex-direction: row;
-  /* SSR / no-inline fallback. JS inline style wins per-edge (do not re-set left/transform on expand). */
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
   z-index: 85;
   width: min(20rem, calc(100vw - 1.5rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
   max-width: calc(100vw - 1.5rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
@@ -11053,6 +11070,30 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   box-shadow: 0 8px 28px color-mix(in srgb, var(--esi-text) 18%, transparent);
   touch-action: none;
   color: var(--esi-text-muted, var(--ii1-muted));
+}
+
+.ii1-search-dock.is-edge-bottom {
+  left: 50%;
+  bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+}
+
+.ii1-search-dock.is-edge-top {
+  left: 50%;
+  top: calc(0.65rem + env(safe-area-inset-top, 0px));
+  transform: translateX(-50%);
+}
+
+.ii1-search-dock.is-edge-left {
+  left: calc(0.65rem + env(safe-area-inset-left, 0px));
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.ii1-search-dock.is-edge-right {
+  right: calc(0.65rem + env(safe-area-inset-right, 0px));
+  top: 50%;
+  transform: translateY(-50%);
 }
 
 .ii1-search-dock.is-horizontal.is-expanded {

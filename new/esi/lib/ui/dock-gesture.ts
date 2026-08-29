@@ -24,10 +24,10 @@ export function movementExceedsDragThreshold(
 }
 
 export function dockMovePointerRequirement(pointerType: string): number {
-  return pointerType === "touch" ? DOCK_TOUCH_MOVE_POINTERS : 1;
+  return pointerType === "mouse" ? 1 : DOCK_TOUCH_MOVE_POINTERS;
 }
 
-/** One-finger touch never starts a reposition. Mouse/pen still can (click-drag). */
+/** One-finger touch never starts a reposition. Mouse can click-drag. Unknown/empty pointer types follow touch. */
 export function shouldBeginDockReposition(input: {
   pointerType: string;
   activePointerCount: number;
@@ -41,7 +41,7 @@ export function shouldStartDockRepositionImmediately(input: {
   pointerType: string;
   activePointerCount: number;
 }): boolean {
-  return input.pointerType === "touch" && shouldBeginDockReposition(input);
+  return input.pointerType !== "mouse" && shouldBeginDockReposition(input);
 }
 
 export function midpointOfPointers(
