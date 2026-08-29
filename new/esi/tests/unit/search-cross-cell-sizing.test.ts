@@ -21,23 +21,25 @@ describe("search cross cell sizing", () => {
     );
   });
 
-  it("keeps phone bottom tabs in-flow on Search (locked shell, not fixed)", () => {
+  it("pins Search phone shell to the viewport and keeps tabs fixed at bottom", () => {
     const css = readFileSync(join(process.cwd(), "app/ii1-feed.css"), "utf8");
     const searchTabs = css.match(
       /\.ii1-app:has\(\.ii1-search\):not\(\.ii1-app--phone-preview\)\s+\.ii1-phone-tabs\s*\{[^}]+\}/,
     );
     expect(searchTabs?.[0]).toBeTruthy();
-    expect(searchTabs![0]).toMatch(/position:\s*relative\s*!important/);
-    expect(searchTabs![0]).not.toMatch(/position:\s*fixed/);
+    expect(searchTabs![0]).toMatch(/position:\s*fixed\s*!important/);
+    expect(searchTabs![0]).toMatch(/bottom:\s*0\s*!important/);
     expect(searchTabs![0]).not.toMatch(/position:\s*sticky/);
+    expect(searchTabs![0]).not.toMatch(/position:\s*relative/);
     expect(searchTabs![0]).not.toMatch(/max-width:\s*100vw/);
 
     const lockedShell = css.match(
       /\.ii1-app:has\(\.ii1-search\):not\(\.ii1-app--phone-preview\)\s*\{[^}]+\}/,
     );
     expect(lockedShell?.[0]).toBeTruthy();
+    expect(lockedShell![0]).toMatch(/position:\s*fixed/);
+    expect(lockedShell![0]).toMatch(/inset:\s*0/);
     expect(lockedShell![0]).toMatch(/overflow:\s*hidden/);
-    expect(lockedShell![0]).toMatch(/height:\s*100dvh/);
   });
 
   it("sizes the search dock without 100vw (avoids WebKit document widen)", () => {
