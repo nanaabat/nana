@@ -26,13 +26,14 @@ describe("II.I phone tab shell", () => {
   });
 
   it("does not swipe-navigate when the touch starts on a floating dock", () => {
-    const src = readFileSync(join(process.cwd(), "components/feed/Ii1DesktopShell.tsx"), "utf8");
-    expect(src).toContain(".ii1-line-dock, .ii1-search-dock");
+    const src = readFileSync(join(process.cwd(), "lib/ui/phone-page-swipe.ts"), "utf8");
+    expect(src).toContain(".ii1-line-dock");
+    expect(src).toContain(".ii1-search-dock");
   });
 
   it("passes search target to hard-nav swipe check", () => {
     const src = readFileSync(join(process.cwd(), "components/feed/Ii1DesktopShell.tsx"), "utf8");
     expect(src).toContain("shouldHardNavIi1PhoneTab");
-    expect(src).toMatch(/shouldHardNavIi1PhoneTab\(pathname, next\.href\)/);
+    expect(src).toMatch(/shouldHardNavIi1PhoneTab\(pathname, href\)/);
   });
 });

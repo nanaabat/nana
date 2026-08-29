@@ -3010,12 +3010,10 @@
   .ii1-app:has(.ii1-search--bleed):not(.ii1-app--phone-preview) .ii1-app__body {
     padding-left: 0;
     padding-right: 0;
-    overflow-x: clip;
-    overflow-y: visible;
     max-width: 100%;
   }
 
-  /* Create stays locked (no tab bar). Search / Chronicle / Messages keep document-stable fixed tabs. */
+  /* Create stays locked (no tab bar). */
   .ii1-app:has(.ii1-create) {
     height: 100svh;
     max-height: 100svh;
@@ -3034,8 +3032,40 @@
     padding-top: env(safe-area-inset-top, 0px);
   }
 
+  /*
+   * Search: lock the phone shell. Document height jumping when the grid mounts
+   * un-pins position:fixed tabs/dock on WebKit (~70px float). Keep tabs in-flow
+   * at the bottom of a 100dvh column; only the body scrolls.
+   */
+  .ii1-app:has(.ii1-search):not(.ii1-app--phone-preview) {
+    height: 100dvh;
+    max-height: 100dvh;
+    min-height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  .ii1-app:has(.ii1-search):not(.ii1-app--phone-preview) .ii1-phone-pager-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .ii1-app:not(.ii1-app--phone-preview) .ii1-app__body:has(.ii1-search) {
+    display: block;
+    flex: 1 1 auto;
+    overflow-x: clip;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    min-width: 0;
+    min-height: 0;
+    max-width: 100%;
+    /* Tabs are in-flow below the stage; do not reserve fixed-tab padding. */
+    padding-bottom: 0;
+  }
+
   .ii1-app:has(.ii1-chron-reels),
-  .ii1-app:has(.ii1-search):not(.ii1-app--phone-preview),
   .ii1-app:has(.ii1-msgs--sheet) {
     height: auto;
     max-height: none;
@@ -3045,7 +3075,6 @@
   }
 
   .ii1-app__body:has(.ii1-chron-reels),
-  .ii1-app:not(.ii1-app--phone-preview) .ii1-app__body:has(.ii1-search),
   .ii1-app__body:has(.ii1-msgs--sheet) {
     display: block;
     flex: 1 0 auto;
@@ -3698,6 +3727,58 @@
   transform: scale(1.05);
 }
 
+/* Instagram-style page pager: content follows the finger; bottom tabs stay put. */
+.ii1-phone-pager-stage {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ii1-phone-pager-stage.is-swiping {
+  will-change: transform;
+  pointer-events: none;
+}
+
+.ii1-phone-pager-peek {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: var(--esi-bg, var(--ii1-bg));
+  color: var(--esi-text, var(--ii1-text));
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.ii1-phone-pager-peek__fallback {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 2rem 1.25rem calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  background: var(--esi-bg, var(--ii1-bg));
+}
+
+.ii1-phone-pager-peek__label {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--esi-text, var(--ii1-text));
+}
+
+html.ii1-phone-pager-swiping,
+html.ii1-phone-pager-swiping body {
+  overflow: hidden;
+}
+
+@media (max-width: 820px) {
+  .ii1-phone-pager-stage {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+  }
+}
+
 /* iPhone device preview page */
 .ii1-phone-stage {
   --ii1-stage-bg: var(--esi-bg, #121212);
@@ -3940,6 +4021,20 @@
   overflow-y: auto;
   padding-bottom: calc(3.45rem + env(safe-area-inset-bottom, 0px));
   -webkit-overflow-scrolling: touch;
+}
+
+.ii1-app--phone-preview .ii1-phone-pager-stage,
+.ii1-iphone__app .ii1-phone-pager-stage {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.ii1-app--phone-preview .ii1-phone-pager-peek,
+.ii1-iphone__app .ii1-phone-pager-peek {
+  position: absolute;
 }
 
 /* Same full-bleed Home as ≤820px when framed on /explore/phone */
@@ -6241,23 +6336,23 @@ a.ii1-profile__btn--square.ii1-profile__btn--primary[aria-label="New post"] {
   }
 
   /*
-   * Search keeps the same locked full-width tab bar as Feed / Chronicle.
-   * Do not use sticky here: sticky rides the document when Search overflows.
-   * Phone-preview uses absolute (frame-locked); exclude it from viewport fixed.
+   * Search tabs stay in normal flow under the locked 100dvh shell.
+   * Fixed + document growth was floating the bar ~70px on WebKit when the grid mounted.
+   * Phone-preview keeps its own absolute frame chrome.
    */
   .ii1-app:has(.ii1-search):not(.ii1-app--phone-preview) .ii1-phone-tabs {
     display: grid !important;
-    position: fixed !important;
-    left: 0 !important;
-    right: 0 !important;
-    bottom: 0 !important;
+    position: relative !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
     width: 100% !important;
     max-width: 100%;
     margin: 0;
+    flex-shrink: 0;
     z-index: 80;
-    transform: translateZ(0);
-    -webkit-transform: translateZ(0);
-    /* Prevent rubber-band / horizontal widen from detaching the dock */
+    transform: none;
+    -webkit-transform: none;
     overscroll-behavior: none;
     touch-action: manipulation;
     pointer-events: auto;
@@ -11061,8 +11156,9 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   display: flex;
   flex-direction: row;
   z-index: 85;
-  width: min(20rem, calc(100vw - 1.5rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
-  max-width: calc(100vw - 1.5rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  /* Prefer % of the fixed containing block (viewport). Avoid viewport-width units that widen the document on WebKit. */
+  width: min(20rem, calc(100% - 1.5rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+  max-width: calc(100% - 1.5rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   border-radius: 999px;
   border: 1px solid var(--esi-border-subtle, var(--ii1-border));
   background: color-mix(in srgb, var(--esi-surface) 92%, transparent);
@@ -11097,7 +11193,7 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 }
 
 .ii1-search-dock.is-horizontal.is-expanded {
-  width: min(24rem, calc(100vw - 1.5rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+  width: min(24rem, calc(100% - 1.5rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
   border-radius: 1.1rem;
 }
 
@@ -11110,8 +11206,8 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 }
 
 .ii1-search-dock.is-vertical.is-expanded {
-  width: min(16.5rem, calc(100vw - 1.5rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
-  max-width: calc(100vw - 1.5rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  width: min(16.5rem, calc(100% - 1.5rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+  max-width: calc(100% - 1.5rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   border-radius: 1.1rem;
 }
 
@@ -11348,7 +11444,7 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
     transform: translateX(-50%);
     bottom: 1.25rem;
     width: min(24rem, calc(var(--ii1-feed-column-max, 42rem) - 2rem));
-    max-width: calc(100vw - 2rem);
+    max-width: calc(100% - 2rem);
     touch-action: auto;
   }
 
