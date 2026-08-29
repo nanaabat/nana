@@ -21,15 +21,30 @@ describe("search cross cell sizing", () => {
     );
   });
 
-  it("keeps phone bottom tabs fixed on Search (not sticky)", () => {
+  it("keeps phone bottom tabs in-flow on Search (locked shell, not fixed)", () => {
     const css = readFileSync(join(process.cwd(), "app/ii1-feed.css"), "utf8");
     const searchTabs = css.match(
       /\.ii1-app:has\(\.ii1-search\):not\(\.ii1-app--phone-preview\)\s+\.ii1-phone-tabs\s*\{[^}]+\}/,
     );
     expect(searchTabs?.[0]).toBeTruthy();
-    expect(searchTabs![0]).toMatch(/position:\s*fixed\s*!important/);
+    expect(searchTabs![0]).toMatch(/position:\s*relative\s*!important/);
+    expect(searchTabs![0]).not.toMatch(/position:\s*fixed/);
     expect(searchTabs![0]).not.toMatch(/position:\s*sticky/);
     expect(searchTabs![0]).not.toMatch(/max-width:\s*100vw/);
+
+    const lockedShell = css.match(
+      /\.ii1-app:has\(\.ii1-search\):not\(\.ii1-app--phone-preview\)\s*\{[^}]+\}/,
+    );
+    expect(lockedShell?.[0]).toBeTruthy();
+    expect(lockedShell![0]).toMatch(/overflow:\s*hidden/);
+    expect(lockedShell![0]).toMatch(/height:\s*100dvh/);
+  });
+
+  it("sizes the search dock without 100vw (avoids WebKit document widen)", () => {
+    const css = readFileSync(join(process.cwd(), "app/ii1-feed.css"), "utf8");
+    const dockBlock = css.match(/\/\* Mobile floating search dock[^*]*\*\/\s*\.ii1-search-dock\s*\{[^}]+\}/);
+    expect(dockBlock?.[0]).toBeTruthy();
+    expect(dockBlock![0]).not.toMatch(/100vw/);
   });
 
   it("uses a dense grid without cross-band scroll tracks", () => {
