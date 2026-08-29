@@ -1,4 +1,4 @@
-import { resolveMomentMediaRef } from "@/lib/media/moment-media-ref";
+import { isSearchGridCoverUrl, resolveMomentMediaRef } from "@/lib/media/moment-media-ref";
 import type { Ii1Aspect, Ii1MediaKind, Ii1Post } from "@/lib/morpho/post-formats";
 import { normalizeIi1Aspect } from "@/lib/morpho/post-formats";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
@@ -79,7 +79,7 @@ export function exploreItemsToPins(
   return feedItems
     .filter((item) => {
       const url = typeof item.mediaUrl === "string" ? item.mediaUrl.trim() : "";
-      return url.length > 0 && !/^data:image\/(?:gif|png|jpeg|webp);base64,?$/i.test(url);
+      return isSearchGridCoverUrl(url);
     })
     .map((item) => {
       const raw = (item.mediaUrl as string).trim();

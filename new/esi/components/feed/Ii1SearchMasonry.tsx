@@ -6,6 +6,7 @@ import { Ii1PostSheet } from "@/components/feed/Ii1PostSheet";
 import { Ii1SearchFloatingDock, type SearchScope } from "@/components/feed/Ii1SearchFloatingDock";
 import { fetchExploreSearchLines } from "@/lib/explore/search-feed-client";
 import { searchTileToPin } from "@/lib/explore/search-flatten";
+import { isSearchGridCoverUrl } from "@/lib/media/moment-media-ref";
 import type { Ii1Pin } from "@/lib/morpho/ii1-pins";
 import { pinToIi1Post } from "@/lib/morpho/ii1-pins";
 import { postsToSearchMediaPins, searchPinPostId } from "@/lib/morpho/posts-to-search-pins";
@@ -27,6 +28,10 @@ type Props = {
   hasMore?: boolean;
   loadingMore?: boolean;
   onLoadMore?: () => void;
+  /** First-page fetch in progress: keep the dock mounted and show grid skeletons. */
+  bootLoading?: boolean;
+  feedError?: string | null;
+  onRetry?: () => void;
   /**
    * `masonry` = Explore / Discover pin grid.
    * `chronicle` = timeline rows for Chronicle-oriented search (process over time).
@@ -124,12 +129,7 @@ function lineIdFromPin(pin: Ii1Pin): string {
 }
 
 function isRenderablePin(pin: Ii1Pin): boolean {
-  if (isLinePin(pin)) return Boolean(pin.src?.trim());
-  const src = pin.src?.trim() ?? "";
-  if (!src) return false;
-  if (src === "about:blank") return false;
-  if (/^data:image\/(?:gif|png|jpeg|webp);base64,?$/i.test(src)) return false;
-  return true;
+  return isSearchGridCoverUrl(pin.src);
 }
 
 /** Chunk pins into full rows (no placeholder cells). */
@@ -166,6 +166,9 @@ export function Ii1SearchMasonry({
   hasMore = false,
   loadingMore = false,
   onLoadMore,
+  bootLoading = false,
+  feedError = null,
+  onRetry,
 }: Props) {
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<SearchScope>("all");
@@ -598,6 +601,23 @@ export function Ii1SearchMasonry({
   }
 
   const showFloatingDock = !hideSearch;
+  const showBootSkeleton = bootLoading && !hasQuery && mosaicPins.length === 0;
+
+  function renderSkeletonGrid() {
+    return (
+      <div className="ii1-search__grid" aria-hidden>
+        {Array.from({ length: 4 }, (_, row) => (
+          <div key={row} className="ii1-search__grid-row">
+            {Array.from({ length: 3 }, (_, cell) => (
+              <div key={cell} className="ii1-search__cell">
+                <div className="ii1-search__tile ii1-search__tile--skeleton" />
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <section
@@ -607,7 +627,14 @@ export function Ii1SearchMasonry({
       aria-label={hideSearch ? "Work grid" : layout === "chronicle" ? "Chronicle search" : "Search"}
     >
       {showFloatingDock ? (
-        <Ii1ClientErrorBoundary label="Search dock" fallback={null}>
+        <Ii1ClientErrorBoundary
+          label="Search dock"
+          fallback={
+            <div className="ii1-search-dock is-edge-bottom" role="search">
+              <span className="ii1-search-dock__hint">Search people, posts, and Lines</span>
+            </div>
+          }
+        >
           <Ii1SearchFloatingDock
             query={query}
             onQueryChange={(value) => {
@@ -629,11 +656,24 @@ export function Ii1SearchMasonry({
       ) : null}
 
       <div className="ii1-search__stage">
+        {feedError ? (
+          <p className="ii1-search__empty" role="alert">
+            {feedError}.{" "}
+            {onRetry ? (
+              <button type="button" className="ii1-search__retry" onClick={onRetry}>
+                Try again
+              </button>
+            ) : null}
+          </p>
+        ) : null}
+
         {renderPeopleRows()}
 
         {showFocusSpine ? renderChronicleRows(focusPins) : null}
 
-        {gridShown ? (
+        {showBootSkeleton ? (
+          renderSkeletonGrid()
+        ) : gridShown ? (
           layout === "chronicle" ? (
             renderChronicleRows(chronicleSorted)
           ) : showFocusSpine ? null : (
@@ -641,12 +681,12 @@ export function Ii1SearchMasonry({
           )
         ) : null}
 
-        {empty && hasQuery ? (
+        {empty && hasQuery && !bootLoading ? (
           <p className="ii1-search__empty" aria-live="polite">
             {`No matches for "${query.trim()}"`}
           </p>
         ) : null}
-        {empty && !hasQuery ? (
+        {empty && !hasQuery && !bootLoading && !feedError ? (
           <p className="ii1-search__empty ii1-search__empty--quiet" aria-live="polite" />
         ) : null}
 

@@ -72,9 +72,8 @@ export function Ii1SearchFloatingDock({
   });
 
   useEffect(() => {
-    if (expanded && inputRef.current) {
-      inputRef.current.focus();
-    }
+    if (!expanded || !inputRef.current) return;
+    inputRef.current.focus({ preventScroll: true });
   }, [expanded]);
 
   const expandLabel = isDraggable ? "Open search, double tap to expand" : "Open search";

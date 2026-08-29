@@ -1,4 +1,4 @@
-import { resolveMomentMediaRef } from "@/lib/media/moment-media-ref";
+import { resolveMomentMediaRef, isSearchGridCoverUrl } from "@/lib/media/moment-media-ref";
 import type { Ii1Pin } from "@/lib/morpho/ii1-pins";
 import {
   II1_PROCESS_MAX_STEPS,
@@ -17,11 +17,7 @@ export function searchPinPostId(pin: Ii1Pin): string {
 }
 
 function isRenderableUrl(url: string | undefined | null): url is string {
-  const src = url?.trim() ?? "";
-  if (!src) return false;
-  if (src === "about:blank") return false;
-  if (/^data:image\/(?:gif|png|jpeg|webp);base64,?$/i.test(src)) return false;
-  return true;
+  return isSearchGridCoverUrl(url);
 }
 
 function pushStep(

@@ -1,21 +1,30 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import { isSearchGridCoverUrl } from "@/lib/media/moment-media-ref";
 import type { ShapedExploreItem } from "@/lib/social/relationship-feed";
+
+export type LeanSearchPage = {
+  items: ShapedExploreItem[];
+  hasMore: boolean;
+  nextOffset: number | null;
+};
 
 /**
  * Fast Search grid source: latest public moments with a cover.
  * Avoids listExploreFeedItems (per-author fan-out), which times out on Hobby.
+ * Skips inline data: covers so the JSON stays small on mobile Safari.
  */
 export async function listLeanSearchExploreItems(
   limit: number,
   offset = 0,
-): Promise<{ items: ShapedExploreItem[]; hasMore: boolean }> {
+): Promise<LeanSearchPage> {
   const admin = createSupabaseServiceRoleClient();
-  if (!admin) return { items: [], hasMore: false };
+  if (!admin) return { items: [], hasMore: false, nextOffset: null };
 
   const take = Math.min(24, Math.max(1, limit));
   const from = Math.max(0, offset);
-  const to = from + take; // inclusive range uses take+1 for hasMore
+  const windowSize = Math.min(48, Math.max(take * 3, take + 1));
+  const to = from + windowSize; // inclusive range; extra rows replace data: covers
 
   const { data: rows, error } = await admin
     .from("esi_profile_moments")
@@ -36,21 +45,47 @@ export async function listLeanSearchExploreItems(
         .order("created_at", { ascending: false })
         .range(from, to);
       if (fallback.error) throw new Error(fallback.error.message);
-      return shapeLeanRows(admin, fallback.data ?? [], take);
+      return shapeLeanRows(admin, fallback.data ?? [], take, from, windowSize);
     }
     throw new Error(error.message);
   }
 
-  return shapeLeanRows(admin, rows ?? [], take);
+  return shapeLeanRows(admin, rows ?? [], take, from, windowSize);
+}
+
+export function selectLeanSearchCoverRows(
+  rows: Array<Record<string, unknown>>,
+  take: number,
+  from: number,
+  windowSize: number,
+): { page: Array<Record<string, unknown>>; hasMore: boolean; nextOffset: number | null } {
+  const page: Array<Record<string, unknown>> = [];
+  let consumed = 0;
+  for (const row of rows) {
+    consumed += 1;
+    const url = typeof row.media_url === "string" ? row.media_url : undefined;
+    if (!isSearchGridCoverUrl(url)) continue;
+    page.push(row);
+    if (page.length >= take) break;
+  }
+  const moreInWindow = consumed < rows.length;
+  const filledWindow = rows.length >= windowSize + 1;
+  const hasMore = moreInWindow || filledWindow;
+  return {
+    page,
+    hasMore,
+    nextOffset: hasMore ? from + consumed : null,
+  };
 }
 
 async function shapeLeanRows(
   admin: SupabaseClient,
   rows: Array<Record<string, unknown>>,
   take: number,
-): Promise<{ items: ShapedExploreItem[]; hasMore: boolean }> {
-  const hasMore = rows.length > take;
-  const page = rows.slice(0, take);
+  from: number,
+  windowSize: number,
+): Promise<LeanSearchPage> {
+  const { page, hasMore, nextOffset } = selectLeanSearchCoverRows(rows, take, from, windowSize);
   const userIds = [...new Set(page.map((r) => String(r.user_id ?? "")).filter(Boolean))];
   const authors = new Map<string, { handle: string; displayName: string; avatarUrl?: string }>();
 
@@ -89,5 +124,5 @@ async function shapeLeanRows(
     };
   });
 
-  return { items, hasMore };
+  return { items, hasMore, nextOffset };
 }
