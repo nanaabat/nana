@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { EsiLogoMark } from "@/components/brand/EsiLogo";
@@ -9,10 +9,12 @@ import { createSupabaseBrowserClient } from "@/lib/db/client";
 import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
 import { authEntryPathFromCookie } from "@/lib/auth/auth-entry-client";
 import { onHardNavClick, shouldHardNavIi1PhoneTab } from "@/lib/nav/hard-navigate";
+import { II1_PHONE_PAGER_TABS, type Ii1PhonePagerTabId } from "@/lib/nav/phone-tabs";
 import { II1_BRAND } from "@/lib/morpho/post-formats";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import { isPublicVaultIi1Path } from "@/lib/projects/public-vault-path";
+import { usePhonePageSwipe } from "@/hooks/usePhonePageSwipe";
 
 export type Ii1NavId =
   | "home"
@@ -130,19 +132,21 @@ const DESKTOP_LINKS: { id: Ii1NavId; href: string; label: string; icon: ReactNod
 ];
 
 /** Phone bottom tabs: Ladder · Profile · Line · Search · Chronicle */
-const PHONE_TABS: { id: Ii1NavId; href: string; label: string; icon: ReactNode }[] = [
-  { id: "home", href: "/explore", label: "Ladder", icon: ICONS.home },
-  { id: "profile", href: "/explore/profile", label: "Profile", icon: ICONS.profile },
-  { id: "messages", href: "/explore/line", label: "Line", icon: ICONS.messages },
-  { id: "search", href: "/explore/search", label: "Search", icon: ICONS.search },
-  { id: "explore", href: "/explore/discover", label: "Chronicle", icon: ICONS.discover },
-];
+const PHONE_TAB_ICONS = {
+  home: ICONS.home,
+  profile: ICONS.profile,
+  messages: ICONS.messages,
+  search: ICONS.search,
+  explore: ICONS.discover,
+} as const;
 
-const PHONE_SWIPE_BLOCK =
-  ".ii1-line-dock, .ii1-search-dock, .ii1-process__x-stack, .ii1-process__strips, .ii1-search__strip, .ii1-search__band--branch, .ii1-search__band-track, .ii1-post__stage, .ii1-triptych, .ii1-post-sheet, .ii1-comments, .ii1-create, .ii1-phone-cam, input, textarea, select, [contenteditable=true]";
-
-const PHONE_SWIPE_MIN_PX = 56;
-const PHONE_SWIPE_MAX_DRIFT_PX = 64;
+const PHONE_TABS: { id: Ii1NavId; href: string; label: string; icon: ReactNode }[] =
+  II1_PHONE_PAGER_TABS.map((tab) => ({
+    id: tab.id,
+    href: tab.href,
+    label: tab.label,
+    icon: PHONE_TAB_ICONS[tab.id],
+  }));
 
 const PROFILE_SETTINGS_HREF = "/explore/profile/settings";
 
@@ -268,6 +272,47 @@ export function Ii1DesktopShell({
   const menuId = useId();
   const menuRef = useRef<HTMLDivElement>(null);
   const phoneMenuRef = useRef<HTMLDivElement>(null);
+  const pagerStageRef = useRef<HTMLDivElement>(null);
+  const pagerPeekRef = useRef<HTMLDivElement>(null);
+  const [phoneSwipeOn, setPhoneSwipeOn] = useState(phonePreview);
+
+  const commitPhonePage = useCallback(
+    (href: string, id: Ii1PhonePagerTabId) => {
+      if (phonePreview && onPhoneTabSelect) {
+        onPhoneTabSelect(id);
+        return;
+      }
+      if (typeof window === "undefined") return;
+      if (shouldHardNavIi1PhoneTab(pathname, href)) {
+        window.location.assign(href);
+        return;
+      }
+      router.push(href);
+    },
+    [onPhoneTabSelect, pathname, phonePreview, router],
+  );
+
+  const { swiping, peek, peekStyle, stageClassName } = usePhonePageSwipe({
+    enabled: phoneSwipeOn,
+    currentId: resolved,
+    pathname,
+    stageRef: pagerStageRef,
+    peekRef: pagerPeekRef,
+    onCommit: commitPhonePage,
+  });
+
+  useEffect(() => {
+    if (phonePreview) {
+      setPhoneSwipeOn(true);
+      return;
+    }
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(max-width: 820px)");
+    const sync = () => setPhoneSwipeOn(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, [phonePreview]);
 
   useEffect(() => {
     let cancelled = false;
@@ -311,73 +356,6 @@ export function Ii1DesktopShell({
   }, [pathname]);
 
   useEffect(() => {
-    if (phonePreview || typeof window === "undefined") return;
-    const mq = window.matchMedia("(max-width: 820px)");
-    if (!mq.matches) return;
-
-    let origin: { x: number; y: number } | null = null;
-
-    function blocked(target: EventTarget | null): boolean {
-      if (!(target instanceof Element)) return false;
-      return Boolean(target.closest(PHONE_SWIPE_BLOCK));
-    }
-
-    function onTouchStart(e: TouchEvent) {
-      if (blocked(e.target)) return;
-      if (document.documentElement.classList.contains("ii1-immersive-open")) return;
-      if (
-        pathname?.startsWith("/explore/create") ||
-        pathname?.startsWith("/m/") ||
-        pathname?.startsWith("/portfolio/post")
-      ) {
-        return;
-      }
-      const t = e.touches[0];
-      if (!t) return;
-      origin = { x: t.clientX, y: t.clientY };
-    }
-
-    function onTouchEnd(e: TouchEvent) {
-      if (!origin || blocked(e.target)) {
-        origin = null;
-        return;
-      }
-      const t = e.changedTouches[0];
-      if (!t) {
-        origin = null;
-        return;
-      }
-      const dx = t.clientX - origin.x;
-      const dy = t.clientY - origin.y;
-      origin = null;
-      if (Math.abs(dx) < PHONE_SWIPE_MIN_PX) return;
-      if (Math.abs(dy) > PHONE_SWIPE_MAX_DRIFT_PX) return;
-      if (Math.abs(dx) <= Math.abs(dy)) return;
-
-      const tabs = PHONE_TABS.map((tab) => tab.id);
-      const cur = activeFromPath(pathname) ?? resolved;
-      const idx = tabs.indexOf(cur);
-      if (idx < 0) return;
-      const nextIdx = dx < 0 ? idx + 1 : idx - 1;
-      if (nextIdx < 0 || nextIdx >= PHONE_TABS.length) return;
-      const next = PHONE_TABS[nextIdx];
-      if (!next || next.href === pathname) return;
-      if (shouldHardNavIi1PhoneTab(pathname, next.href)) {
-        window.location.assign(next.href);
-        return;
-      }
-      router.push(next.href);
-    }
-
-    document.addEventListener("touchstart", onTouchStart, { passive: true });
-    document.addEventListener("touchend", onTouchEnd, { passive: true });
-    return () => {
-      document.removeEventListener("touchstart", onTouchStart);
-      document.removeEventListener("touchend", onTouchEnd);
-    };
-  }, [pathname, phonePreview, resolved, router]);
-
-  useEffect(() => {
     if (!menuOpen) return;
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") setMenuOpen(false);
@@ -418,6 +396,7 @@ export function Ii1DesktopShell({
     phonePreview ? "ii1-app--phone-preview" : "",
     pathname?.startsWith("/m/") ? "ii1-app--share" : "",
     isPublicVaultIi1Path(pathname) ? "ii1-app--vault" : "",
+    swiping ? "is-phone-pager-swiping" : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -527,6 +506,10 @@ export function Ii1DesktopShell({
         </div>
       </aside>
 
+      <div
+        ref={pagerStageRef}
+        className={stageClassName}
+      >
       {/* iPhone top bar */}
       <header
         className={`ii1-phone-top${phoneTopProfile ? " ii1-phone-top--profile" : ""}`}
@@ -620,6 +603,20 @@ export function Ii1DesktopShell({
       </header>
 
       <div className="ii1-app__body">{children}</div>
+      </div>
+
+      {peek ? (
+        <div
+          ref={pagerPeekRef}
+          className="ii1-phone-pager-peek"
+          style={peekStyle}
+          aria-hidden
+        >
+          <div className="ii1-phone-pager-peek__fallback">
+            <p className="ii1-phone-pager-peek__label">{peek.label}</p>
+          </div>
+        </div>
+      ) : null}
 
       {/* iPhone bottom tab bar */}
       <nav
