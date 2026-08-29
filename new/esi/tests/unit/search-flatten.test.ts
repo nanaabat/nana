@@ -88,4 +88,28 @@ describe("search flatten", () => {
     expect(pins.length).toBeGreaterThan(0);
     expect(pins[0]?.handle).toBe("maker");
   });
+
+  it("drops inline data URI covers from the search grid payload", () => {
+    const { pins, posts } = flattenExploreItemsToSearchTiles([
+      {
+        id: "blob",
+        mediaUrl: "data:image/jpeg;base64,/9j/4AAQ",
+        mediaKind: "photo",
+        caption: "",
+        createdAt: "2026-08-27T01:36:14.525+00:00",
+        author: { handle: "maker", displayName: "Maker" },
+      } as never,
+      {
+        id: "ok",
+        mediaUrl: "s3m:user/post/cover.jpg",
+        mediaKind: "photo",
+        caption: "",
+        createdAt: "2026-08-27T01:36:14.525+00:00",
+        author: { handle: "maker", displayName: "Maker" },
+      } as never,
+    ]);
+    expect(pins.every((p) => !p.src.startsWith("data:"))).toBe(true);
+    expect(posts.every((p) => !String(p.main?.url ?? "").startsWith("data:"))).toBe(true);
+    expect(pins.some((p) => p.id.includes("ok") || p.src.includes("cover.jpg") || p.src.includes("s3m") || p.src.includes("/api/moments/media"))).toBe(true);
+  });
 });
