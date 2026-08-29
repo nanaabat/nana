@@ -24,7 +24,7 @@ export async function GET(request: Request) {
   try {
     const user = await getCurrentUser();
     const viewerUserId = user?.id ?? null;
-    const [{ items, hasMore }, liked, saved, reposted] = await Promise.all([
+    const [{ items, hasMore, nextOffset }, liked, saved, reposted] = await Promise.all([
       listLeanSearchExploreItems(pageSize, offset),
       viewerUserId ? listLikedIds(viewerUserId).catch(() => [] as string[]) : Promise.resolve([]),
       viewerUserId ? listSavedIds(viewerUserId).catch(() => [] as string[]) : Promise.resolve([]),
@@ -44,7 +44,7 @@ export async function GET(request: Request) {
       offset,
       limit: pageSize,
       hasMore,
-      nextOffset: hasMore ? offset + pageSize : null,
+      nextOffset,
     });
   } catch {
     return jsonError(request, 503, { code: "search_feed_failed", message: "Could not load search" });

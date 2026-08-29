@@ -6,40 +6,22 @@ import { useExploreSearchFeed } from "@/hooks/useExploreSearchFeed";
 
 function Ii1ExploreSearchBody() {
   const { state, retry, loadMore, loadingMore } = useExploreSearchFeed();
-
-  if (state.status === "error") {
-    return (
-      <>
-        <Ii1SearchMasonry pins={[]} posts={[]} hasMore={false} />
-        <p className="ii1-search__empty">
-          {state.message}.{" "}
-          <button type="button" className="ii1-search__retry" onClick={retry}>
-            Try again
-          </button>
-        </p>
-      </>
-    );
-  }
-
-  if (state.status === "loading") {
-    return <Ii1SearchMasonry pins={[]} posts={[]} hasMore={false} loadingMore />;
-  }
-
-  if (state.status === "empty") {
-    return <Ii1SearchMasonry pins={[]} posts={[]} hasMore={false} />;
-  }
+  const ready = state.status === "ready";
 
   return (
     <Ii1SearchMasonry
-      pins={state.pins}
-      posts={state.posts}
-      viewerSignedIn={state.viewerSignedIn}
-      initialLikedIds={state.liked}
-      initialSavedIds={state.saved}
-      initialRepostedIds={state.reposted}
-      hasMore={state.hasMore}
+      pins={ready ? state.pins : []}
+      posts={ready ? state.posts : []}
+      viewerSignedIn={ready ? state.viewerSignedIn : false}
+      initialLikedIds={ready ? state.liked : []}
+      initialSavedIds={ready ? state.saved : []}
+      initialRepostedIds={ready ? state.reposted : []}
+      hasMore={ready ? state.hasMore : false}
       loadingMore={loadingMore}
       onLoadMore={loadMore}
+      bootLoading={state.status === "loading"}
+      feedError={state.status === "error" ? state.message : null}
+      onRetry={retry}
     />
   );
 }
@@ -47,7 +29,17 @@ function Ii1ExploreSearchBody() {
 /** Client-only feed via /api/explore/search/feed. Prior RSC caused mobile Safari aborts (PR #497/#498). */
 export function Ii1ExploreSearch() {
   return (
-    <Ii1ClientErrorBoundary label="Search">
+    <Ii1ClientErrorBoundary
+      label="Search"
+      fallback={
+        <Ii1SearchMasonry
+          pins={[]}
+          posts={[]}
+          feedError="Could not load search"
+          onRetry={() => window.location.reload()}
+        />
+      }
+    >
       <Ii1ExploreSearchBody />
     </Ii1ClientErrorBoundary>
   );

@@ -19,6 +19,20 @@ export function momentMediaProxyUrl(storagePath: string): string {
   return `/api/moments/media?path=${encodeURIComponent(storagePath)}`;
 }
 
+/** Inline data: URLs (empty or payload) blow up Search JSON and Safari. */
+export function isInlineDataMediaUrl(url: string | undefined | null): boolean {
+  return typeof url === "string" && /^data:/i.test(url.trim());
+}
+
+/** Cover URLs that are safe to put on the Search grid and in the feed JSON. */
+export function isSearchGridCoverUrl(url: string | undefined | null): boolean {
+  if (typeof url !== "string") return false;
+  const src = url.trim();
+  if (!src || src === "about:blank") return false;
+  if (isInlineDataMediaUrl(src)) return false;
+  return true;
+}
+
 export function resolveMomentMediaRef(ref: string | undefined | null): string | undefined {
   if (!ref) return undefined;
   if (ref.startsWith("s3m:")) {
