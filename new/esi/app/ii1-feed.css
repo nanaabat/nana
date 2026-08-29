@@ -11156,7 +11156,7 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   display: flex;
   flex-direction: row;
   z-index: 85;
-  /* Prefer % of the fixed containing block (viewport). 100vw widens the document on WebKit. */
+  /* Prefer % of the fixed containing block (viewport). Avoid viewport-width units that widen the document on WebKit. */
   width: min(20rem, calc(100% - 1.5rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
   max-width: calc(100% - 1.5rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   border-radius: 999px;
@@ -11444,7 +11444,7 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
     transform: translateX(-50%);
     bottom: 1.25rem;
     width: min(24rem, calc(var(--ii1-feed-column-max, 42rem) - 2rem));
-    max-width: calc(100vw - 2rem);
+    max-width: calc(100% - 2rem);
     touch-action: auto;
   }
 
