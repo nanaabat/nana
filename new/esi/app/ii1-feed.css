@@ -10625,6 +10625,38 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   transition: transform 0.18s ease;
 }
 
+.ii1-msgs__avatar--bubble {
+  width: 1.65rem;
+  height: 1.65rem;
+  font-size: 0.62rem;
+}
+
+.ii1-msgs__bubble-sender {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 85%;
+}
+
+.ii1-msgs__bubble-sender-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.ii1-msgs__bubble-sender-meta strong {
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--esi-text, var(--ii1-text));
+}
+
+.ii1-msgs__bubble-sender-meta span {
+  font-size: 0.72rem;
+  color: var(--esi-text-muted, var(--ii1-muted));
+}
+
 .ii1-msgs__bubble-quote {
   display: flex;
   flex-direction: column;
