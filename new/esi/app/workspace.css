@@ -4201,19 +4201,21 @@ button.esi-workspace__rail-back:hover {
 
 .esi-vault-collab {
   margin-top: 0.75rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--esi-border-subtle);
+  padding: 0.85rem 0.9rem 1rem;
+  border: 1px solid var(--esi-border-subtle);
+  border-radius: var(--esi-workspace-radius-sm, 0.75rem);
+  background: var(--esi-surface);
 }
 
 .esi-vault-collab__head {
-  margin-bottom: 0.55rem;
+  margin-bottom: 0.65rem;
 }
 
 .esi-vault-collab__title {
   margin: 0;
-  font-size: 0.85rem;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
   color: var(--esi-text);
 }
 
@@ -4221,6 +4223,14 @@ button.esi-workspace__rail-back:hover {
   margin: 0.25rem 0 0;
   font-size: 0.75rem;
   color: var(--esi-text-muted);
+}
+
+.esi-vault-collab__invite {
+  margin-bottom: 0.35rem;
+  padding: 0.65rem;
+  border-radius: 0.65rem;
+  background: color-mix(in srgb, var(--esi-text) 4%, var(--esi-bg));
+  border: 1px solid var(--esi-border-subtle);
 }
 
 .esi-vault-collab__invite-row {
@@ -4238,10 +4248,10 @@ button.esi-workspace__rail-back:hover {
 
 .esi-vault-collab__input {
   width: 100%;
-  padding: 0.4rem 0.55rem;
+  padding: 0.45rem 0.6rem;
   border: 1px solid var(--esi-border-subtle);
   border-radius: var(--esi-workspace-radius-sm, 0.55rem);
-  background: var(--esi-surface);
+  background: var(--esi-bg);
   color: var(--esi-text);
   font: inherit;
   font-size: 0.82rem;
@@ -4297,7 +4307,7 @@ button.esi-workspace__rail-back:hover {
 }
 
 .esi-vault-collab__send {
-  padding: 0.4rem 0.75rem;
+  padding: 0.45rem 0.85rem;
   border: 0;
   border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   background: var(--esi-accent);
@@ -4341,14 +4351,43 @@ button.esi-workspace__rail-back:hover {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.45rem 0;
+  padding: 0.55rem 0.15rem;
   border-bottom: 1px solid var(--esi-border-subtle);
+}
+
+.esi-vault-collab__row:last-child {
+  border-bottom: 0;
+}
+
+.esi-vault-collab__person {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.esi-vault-collab__avatar {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--esi-accent) 14%, var(--esi-bg));
+  color: var(--esi-text);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.esi-vault-collab__person-meta {
+  min-width: 0;
 }
 
 .esi-vault-collab__name {
   display: block;
-  font-size: 0.82rem;
-  font-weight: 600;
+  font-size: 0.84rem;
+  font-weight: 650;
   color: var(--esi-text);
 }
 
@@ -4371,18 +4410,36 @@ button.esi-workspace__rail-back:hover {
   align-items: center;
 }
 
+.esi-vault-collab__msg-btn {
+  padding: 0.3rem 0.6rem;
+  border: 0;
+  border-radius: 0.45rem;
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.esi-vault-collab__msg-btn:hover {
+  filter: brightness(1.05);
+}
+
 .esi-vault-collab__remove {
-  padding: 0.25rem 0.5rem;
+  padding: 0.3rem 0.55rem;
   border: 1px solid var(--esi-border-subtle);
-  border-radius: 0.4rem;
+  border-radius: 0.45rem;
   background: transparent;
-  color: var(--esi-text);
+  color: var(--esi-text-muted);
   font: inherit;
   font-size: 0.72rem;
   cursor: pointer;
 }
 
 .esi-vault-collab__remove:hover {
+  color: var(--esi-text);
   background: color-mix(in srgb, var(--esi-text) 6%, transparent);
 }
 
