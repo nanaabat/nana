@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import { useDockChromeGesture } from "@/hooks/useDockChromeGesture";
 import { useDockDoubleTapAction } from "@/hooks/useDockDoubleTapAction";
@@ -38,11 +37,6 @@ function SearchIcon() {
   );
 }
 
-function searchDockPortalHost(): HTMLElement | null {
-  if (typeof document === "undefined") return null;
-  return document.body;
-}
-
 /** Mobile floating search dock: compact pill, expands to full input, two-finger move like Line dock. */
 export function Ii1SearchFloatingDock({
   query,
@@ -56,11 +50,6 @@ export function Ii1SearchFloatingDock({
   resultCountLabel,
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [portalHost, setPortalHost] = useState<HTMLElement | null>(null);
-
-  useEffect(() => {
-    setPortalHost(searchDockPortalHost());
-  }, []);
 
   const {
     edge,
@@ -91,7 +80,7 @@ export function Ii1SearchFloatingDock({
   const expandTitle = isDraggable ? "Double tap to expand" : "Open search";
   const moveTitle = "Two-finger pinch to move";
 
-  const dock = (
+  return (
     <div
       className={`ii1-search-dock is-edge-${edge}${isVertical ? " is-vertical" : " is-horizontal"}${
         dragging ? " is-dragging" : ""
@@ -195,8 +184,4 @@ export function Ii1SearchFloatingDock({
       )}
     </div>
   );
-
-  /* Portal out of the Search body scroller so position:fixed stays viewport-pinned on iOS. */
-  if (portalHost) return createPortal(dock, portalHost);
-  return dock;
 }
