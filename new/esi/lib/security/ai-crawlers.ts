@@ -12,6 +12,7 @@ import { ESI_II1_BRAND_PATHS, ESI_II1_HOST } from "@/lib/config/public-hosts";
  */
 export const SHARE_PREVIEW_BOT_UA_PATTERNS = [
   "facebookexternalhit",
+  "instagram",
   "twitterbot",
   "slackbot",
   "linkedinbot",
@@ -19,6 +20,16 @@ export const SHARE_PREVIEW_BOT_UA_PATTERNS = [
   "telegrambot",
   "discordbot",
 ] as const;
+
+/** Public permalinks Instagram / Facebook must be able to fetch for OG. */
+export function isPublicSharePermalink(pathname: string): boolean {
+  if (pathname === "/m" || pathname.startsWith("/m/")) return true;
+  if (/^\/explore\/line\/l\/[^/]+\/?$/.test(pathname)) return true;
+  if (/^\/explore\/line\/l\/[^/]+\/(opengraph-image|twitter-image)/.test(pathname)) {
+    return true;
+  }
+  return false;
+}
 
 const SHARE_PREVIEW_FACEBOT = /\bfacebot\b/i;
 
@@ -125,6 +136,7 @@ export function isBlockedProductSourcePath(pathname: string): boolean {
 }
 
 export function pathNeedsNoIndex(pathname: string): boolean {
+  if (isPublicSharePermalink(pathname)) return false;
   for (const prefix of CRAWLER_DISALLOW_PATHS) {
     if (prefix.endsWith("/")) {
       if (pathname.startsWith(prefix) || pathname === prefix.slice(0, -1)) return true;

@@ -5,16 +5,46 @@ import {
   listStoredViewportClientEventIds,
 } from "@/lib/db/ooo-viewport-capture";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import { getStateByIdWithResolvedFiles } from "@/lib/db/states";
 import { getProjectTipCadPointer } from "@/lib/ooo/tip-cad-pointer";
-import {
-  isChronicleInlinePreviewMime,
-  stateInlinePreviewUrl,
-} from "@/lib/utils/state-display";
+import { inlinePreviewFromStateFiles } from "@/lib/chronicle/chronicle-frame-previews";
 
 export type ChronicleTipPreview = {
   previewUrl: string;
   previewKind: "image" | "video";
 };
+
+async function previewFromResolvedState(stateId: string): Promise<ChronicleTipPreview | null> {
+  const state = await getStateByIdWithResolvedFiles(stateId);
+  if (!state) return null;
+  const inline = inlinePreviewFromStateFiles(state.id, state.files);
+  if (!inline) return null;
+  return { previewUrl: inline.previewUrl, previewKind: inline.previewKind };
+}
+
+/** Newest commit in the vault that has a browser preview artifact (preview role or image primary). */
+async function resolveLatestProjectStatePreview(projectId: string): Promise<ChronicleTipPreview | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+
+  const { data: states, error } = await admin
+    .from("states")
+    .select("id")
+    .eq("project_id", projectId)
+    .order("created_at", { ascending: false })
+    .limit(24);
+
+  if (error || !states?.length) return null;
+
+  for (const row of states) {
+    const stateId = String((row as { id: string }).id || "").trim();
+    if (!stateId) continue;
+    const preview = await previewFromResolvedState(stateId);
+    if (preview) return preview;
+  }
+
+  return null;
+}
 
 /**
  * Best available vault-wide still when per-CMD rows lack their own PNG.
@@ -39,37 +69,11 @@ export async function resolveProjectChronicleTipPreview(
 
   const tip = await getProjectTipCadPointer(projectId);
   if (tip?.stateId) {
-    const admin = createSupabaseServiceRoleClient();
-    if (admin) {
-      const { data } = await admin
-        .from("state_files")
-        .select("mime_type, artifact_role, storage_path")
-        .eq("state_id", tip.stateId)
-        .in("artifact_role", ["preview", "primary"]);
-      const files = (data ?? []) as Array<{
-        mime_type?: string | null;
-        artifact_role?: string | null;
-        storage_path?: string | null;
-      }>;
-      const previewFile =
-        files.find((f) => f.artifact_role === "preview" && String(f.storage_path || "").trim()) ??
-        files.find(
-          (f) =>
-            f.artifact_role === "primary" &&
-            isChronicleInlinePreviewMime(String(f.mime_type || "")) &&
-            String(f.storage_path || "").trim(),
-        );
-      if (previewFile) {
-        const mime = String(previewFile.mime_type || "");
-        const previewKind: ChronicleTipPreview["previewKind"] = mime.startsWith("video/")
-          ? "video"
-          : "image";
-        return { previewUrl: stateInlinePreviewUrl(tip.stateId), previewKind };
-      }
-    }
+    const fromTip = await previewFromResolvedState(tip.stateId);
+    if (fromTip) return fromTip;
   }
 
-  return null;
+  return resolveLatestProjectStatePreview(projectId);
 }
 
 async function resolveLatestViewportFromChronicleEvents(

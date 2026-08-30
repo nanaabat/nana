@@ -29,9 +29,13 @@ export const II1_LINE_YOURS_LABEL = "Yours";
 export const II1_LINE_CHAINS_LABEL = "Chains";
 export const II1_LINE_CHAINS_SEARCH_PLACEHOLDER = "Search chains";
 export const II1_LINE_CHAINS_EMPTY =
-  "No chains yet. Vault chains and direct Lines show up here.";
+  "No chains in this folder yet. Primary is people you talk with. General holds vault, lounge, and beta rooms.";
 export const II1_LINE_CHAINS_COMPOSE_PLACEHOLDER = "Send a Line…";
 export const II1_LINE_CHAINS_NEW_LABEL = "New chain";
+export const II1_LINE_CHAINS_NEW_GROUP_LABEL = "New group";
+export const II1_LINE_CHAINS_FOLDER_PRIMARY = "Primary";
+export const II1_LINE_CHAINS_FOLDER_GENERAL = "General";
+export const II1_LINE_CHAINS_FOLDER_REQUESTS = "Hidden requests";
 /** @deprecated subtitles removed from Line surface header */
 export const II1_LINE_FEED_TAGLINE = "Line Lane · process in motion";
 export const II1_LINE_FEED_EMPTY =

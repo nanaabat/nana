@@ -1,18 +1,14 @@
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import {
-  isChronicleInlinePreviewMime,
+  inferChroniclePreviewMime,
+  pickChroniclePreviewFile,
   stateInlinePreviewUrl,
+  type ChroniclePreviewFilePick,
 } from "@/lib/utils/state-display";
 
 type PreviewRef = {
   previewUrl: string;
   previewKind: Exclude<PublicChronicleFrame["previewKind"], "none">;
-};
-
-type StatePreviewFile = {
-  artifact_role?: string | null;
-  storage_path?: string | null;
-  mime_type?: string | null;
 };
 
 /**
@@ -21,29 +17,13 @@ type StatePreviewFile = {
  */
 export function inlinePreviewFromStateFiles(
   stateId: string,
-  files: StatePreviewFile[] | null | undefined,
+  files: ChroniclePreviewFilePick[] | null | undefined,
 ): PreviewRef | null {
   const id = String(stateId || "").trim();
   if (!id) return null;
-  const list = Array.isArray(files) ? files : [];
-  const previewRole = list.find(
-    (f) => f.artifact_role === "preview" && String(f.storage_path || "").trim(),
-  );
-  const imagePrimary = list.find(
-    (f) =>
-      f.artifact_role === "primary" &&
-      isChronicleInlinePreviewMime(String(f.mime_type || "")) &&
-      String(f.storage_path || "").trim(),
-  );
-  const file = (() => {
-    if (previewRole) {
-      const mime = String(previewRole.mime_type || "").toLowerCase();
-      if (!mime || isChronicleInlinePreviewMime(mime)) return previewRole;
-    }
-    return imagePrimary ?? null;
-  })();
+  const file = pickChroniclePreviewFile(files);
   if (!file) return null;
-  const mime = String(file.mime_type || "").toLowerCase();
+  const mime = inferChroniclePreviewMime(file);
   return {
     previewUrl: stateInlinePreviewUrl(id),
     previewKind: mime.startsWith("video/") ? "video" : "image",

@@ -17,6 +17,7 @@ export default function robots(): MetadataRoute.Robots {
         allow: [
           "/",
           "/m/",
+          "/explore/line/l/",
           "/careers",
           "/changelog",
           "/product/",
