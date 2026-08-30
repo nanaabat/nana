@@ -49,6 +49,8 @@ describe("ai crawler policy", () => {
     expect(pathNeedsNoIndex("/ii")).toBe(true);
     expect(pathNeedsNoIndex("/m/abc")).toBe(false);
     expect(pathNeedsNoIndex("/m/")).toBe(false);
+    expect(pathNeedsNoIndex("/explore/line/l/abc-123")).toBe(false);
+    expect(pathNeedsNoIndex("/explore/line")).toBe(true);
   });
 
   it("treats non-production hosts as noindex", () => {

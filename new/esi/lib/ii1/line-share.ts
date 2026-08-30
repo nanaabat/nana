@@ -1,11 +1,12 @@
 /** External share targets for Line identity cards. */
 
-import { linePublicOrigin, lineUsesShortPermalinks } from "@/lib/ii1/line-domain";
+import { lineUsesShortPermalinks } from "@/lib/ii1/line-domain";
+import { publicWebShareOrigin } from "@/lib/social/share-links";
 
 export type LineShareFormat = "wide" | "story";
 
 export function linePermalink(lineId: string, origin?: string): string {
-  const base = origin ?? linePublicOrigin();
+  const base = origin ?? publicWebShareOrigin();
   if (lineUsesShortPermalinks(base)) {
     return `${base}/${encodeURIComponent(lineId)}`;
   }
@@ -14,7 +15,7 @@ export function linePermalink(lineId: string, origin?: string): string {
 
 /** Permalink for an entire chain (opens feed with root focused). */
 export function lineChainPermalink(rootLineId: string, origin?: string): string {
-  const base = origin ?? linePublicOrigin();
+  const base = origin ?? publicWebShareOrigin();
   if (lineUsesShortPermalinks(base)) {
     return `${base}/${encodeURIComponent(rootLineId)}?chain=1`;
   }
@@ -22,12 +23,14 @@ export function lineChainPermalink(rootLineId: string, origin?: string): string 
 }
 
 export function lineShareImageUrl(lineId: string, format: LineShareFormat = "wide", origin?: string): string {
+  /* Card PNGs are fetched by the signed-in browser, not by Instagram's crawler. */
   const appOrigin =
-    typeof window !== "undefined"
+    origin ??
+    (typeof window !== "undefined"
       ? window.location.origin
-      : process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://tryesi.com";
+      : process.env.NEXT_PUBLIC_SITE_URL?.trim() || publicWebShareOrigin());
   const q = format === "story" ? "?format=story" : "";
-  return `${appOrigin}/api/ii1/lines/${encodeURIComponent(lineId)}/share-image${q}`;
+  return `${appOrigin.replace(/\/$/, "")}/api/ii1/lines/${encodeURIComponent(lineId)}/share-image${q}`;
 }
 
 export function buildLineShareLinks(input: {
@@ -38,11 +41,12 @@ export function buildLineShareLinks(input: {
   rootLineId?: string | null;
   origin?: string;
 }) {
-  const url = linePermalink(input.lineId, input.origin);
+  const shareOrigin = publicWebShareOrigin(input.origin);
+  const url = linePermalink(input.lineId, shareOrigin);
   const chainUrl =
     input.rootLineId && input.rootLineId !== input.lineId
-      ? lineChainPermalink(input.rootLineId, input.origin)
-      : lineChainPermalink(input.lineId, input.origin);
+      ? lineChainPermalink(input.rootLineId, shareOrigin)
+      : lineChainPermalink(input.lineId, shareOrigin);
   const handle = input.authorHandle ? `@${input.authorHandle.replace(/^@/, "")}` : null;
   const headline = handle
     ? `${handle} on Line · II.I`

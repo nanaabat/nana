@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Ii1ShippedLine } from "@/lib/db/ii1-lines";
 import { buildLineShareLinks } from "@/lib/ii1/line-share";
 import { saveIi1MediaFilesToDevice } from "@/lib/media/ii1-share-export";
-import { shareFileOrLink } from "@/lib/social/web-share";
+import { shareFilesOnly } from "@/lib/social/web-share";
 import { lockBodyScroll } from "@/lib/ui/body-scroll-lock";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 
@@ -86,23 +86,10 @@ export function Ii1LineShareSheet({ open, onClose, line, rootLineId }: Props) {
       return;
     }
 
-    const outcome = await shareFileOrLink({
-      file,
-      title: "Line on II.I",
-      text,
-      url: links.url,
-    });
+    const outcome = await shareFilesOnly([file]);
 
     if (outcome === "shared_file") {
       setStatus("Share opened. Line link is on your clipboard.");
-      return;
-    }
-    if (outcome === "shared_link") {
-      setStatus("Share opened");
-      return;
-    }
-    if (outcome === "copied") {
-      setStatus("Line link copied");
       return;
     }
     if (outcome === "cancelled") {
