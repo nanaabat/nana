@@ -21,25 +21,29 @@ describe("search cross cell sizing", () => {
     );
   });
 
-  it("pins Search phone shell to the viewport and keeps tabs fixed at bottom", () => {
+  it("uses the same document-scroll shell as Chronicle (no Search-only tab overrides)", () => {
     const css = readFileSync(join(process.cwd(), "app/ii1-feed.css"), "utf8");
-    const searchTabs = css.match(
-      /\.ii1-app:has\(\.ii1-search\):not\(\.ii1-app--phone-preview\)\s+\.ii1-phone-tabs\s*\{[^}]+\}/,
-    );
-    expect(searchTabs?.[0]).toBeTruthy();
-    expect(searchTabs![0]).toMatch(/position:\s*fixed\s*!important/);
-    expect(searchTabs![0]).toMatch(/bottom:\s*0\s*!important/);
-    expect(searchTabs![0]).not.toMatch(/position:\s*sticky/);
-    expect(searchTabs![0]).not.toMatch(/position:\s*relative/);
-    expect(searchTabs![0]).not.toMatch(/max-width:\s*100vw/);
 
-    const lockedShell = css.match(
-      /\.ii1-app:has\(\.ii1-search\):not\(\.ii1-app--phone-preview\)\s*\{[^}]+\}/,
+    // Search must share the Chronicle / Messages document-scroll group.
+    const scrollShell = css.match(
+      /\.ii1-app:has\(\.ii1-search\):not\(\.ii1-app--phone-preview\),\s*\n\s*\.ii1-app:has\(\.ii1-chron-reels\)[^}]+\}/,
     );
-    expect(lockedShell?.[0]).toBeTruthy();
-    expect(lockedShell![0]).toMatch(/position:\s*fixed/);
-    expect(lockedShell![0]).toMatch(/inset:\s*0/);
-    expect(lockedShell![0]).toMatch(/overflow:\s*hidden/);
+    expect(scrollShell?.[0]).toBeTruthy();
+    expect(scrollShell![0]).toMatch(/overflow-y:\s*visible/);
+    expect(scrollShell![0]).not.toMatch(/position:\s*fixed/);
+    expect(scrollShell![0]).not.toMatch(/inset:\s*0/);
+
+    // No Search-specific phone-tabs block: inherits global .ii1-phone-tabs fixed bottom:0.
+    expect(css).not.toMatch(
+      /\.ii1-app:has\(\.ii1-search\):not\(\.ii1-app--phone-preview\)\s+\.ii1-phone-tabs\s*\{/,
+    );
+
+    const globalTabs = css.match(
+      /@media \(max-width: 820px\)[\s\S]*?\.ii1-phone-tabs \{\s*display: grid;\s*position: fixed !important;[^}]+\}/,
+    );
+    expect(globalTabs?.[0]).toBeTruthy();
+    expect(globalTabs![0]).toMatch(/position:\s*fixed\s*!important/);
+    expect(globalTabs![0]).toMatch(/bottom:\s*0\s*!important/);
   });
 
   it("sizes the search dock without 100vw (avoids WebKit document widen)", () => {
