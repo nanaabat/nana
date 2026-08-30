@@ -1,5 +1,4 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
-import { createSignedUrlForStoragePath } from "@/lib/db/states";
 import {
   listStoredViewportClientEventIds,
   previewUrlForViewportPayload,
@@ -11,8 +10,9 @@ import type { OooHistoryIngestRow } from "@/lib/ooo/chronicle-identity";
 import { OOO_CONNECT_COPY } from "@/lib/ooo/chronicle-identity";
 import { resolveEchoSourceTool } from "@/lib/ooo/cad-host";
 import { scopeTagsFromPayload } from "@/lib/ooo/scope-payload";
+import { inlinePreviewFromStateFiles } from "@/lib/chronicle/chronicle-frame-previews";
 import { designFileKind } from "@/lib/utils/file-kind";
-import { getInlinePreviewFile, getStateTitle } from "@/lib/utils/state-display";
+import { getStateTitle } from "@/lib/utils/state-display";
 import type { StateWithFile } from "@/types/state";
 
 const STATE_SELECT = `id, project_id, created_at, state_type, commit_message, state_files(id, storage_path, original_filename, mime_type, artifact_role)`;
@@ -202,20 +202,24 @@ async function previewForStateId(stateId: string): Promise<{
   if (!data) return { previewUrl: null, previewKind: "none" };
 
   const state = normalizeState(data as Record<string, unknown>);
-  const preview = getInlinePreviewFile(state);
-  const filename = state.original_filename ?? preview?.original_filename ?? undefined;
+  const primaryName =
+    state.files?.find((f) => f.artifact_role === "primary")?.original_filename ?? undefined;
+  const filename = state.original_filename ?? primaryName;
   const { ext, label: fileKind } = designFileKind(filename);
 
-  if (!preview?.storage_path) {
+  // Same-origin preview-inline (not signed_url). Timeline rows never sign files.
+  const inline = inlinePreviewFromStateFiles(state.id, state.files);
+  if (!inline) {
     return { previewUrl: null, previewKind: "none", filename, ext, fileKind };
   }
 
-  const previewUrl = await createSignedUrlForStoragePath(preview.storage_path);
-  let previewKind: PublicChronicleFrame["previewKind"] = "none";
-  if (preview.mime_type.startsWith("video/")) previewKind = "video";
-  else if (preview.mime_type.startsWith("image/") || previewUrl) previewKind = "image";
-
-  return { previewUrl, previewKind, filename, ext, fileKind };
+  return {
+    previewUrl: inline.previewUrl,
+    previewKind: inline.previewKind,
+    filename,
+    ext,
+    fileKind,
+  };
 }
 
 const DEFAULT_BRANCH = "main";
@@ -405,27 +409,16 @@ async function listStateCommitFallback(projectId: string, limit: number): Promis
 
   for (let i = 0; i < data.length; i++) {
     const state = normalizeState(data[i] as Record<string, unknown>);
-    const preview = getInlinePreviewFile(state);
-    const filename =
-      preview?.original_filename ??
-      state.files?.find((f) => f.artifact_role === "primary")?.original_filename ??
-      undefined;
+    const primary = state.files?.find((f) => f.artifact_role === "primary");
+    const filename = primary?.original_filename ?? undefined;
     const { ext, label: fileKind } = designFileKind(filename);
-
-    let previewUrl: string | null = null;
-    let previewKind: PublicChronicleFrame["previewKind"] = "none";
-
-    if (preview?.storage_path) {
-      previewUrl = await createSignedUrlForStoragePath(preview.storage_path);
-      if (preview.mime_type.startsWith("video/")) previewKind = "video";
-      else if (preview.mime_type.startsWith("image/") || previewUrl) previewKind = "image";
-    }
+    const inline = inlinePreviewFromStateFiles(state.id, state.files);
 
     frames.push({
       stateId: state.id,
       label: getStateTitle(state),
-      previewUrl,
-      previewKind,
+      previewUrl: inline?.previewUrl ?? null,
+      previewKind: inline?.previewKind ?? "none",
       createdAt: state.created_at,
       index: i + 1,
       filename,
