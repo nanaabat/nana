@@ -48,16 +48,28 @@ export type EsiDmMessage = {
   reactions?: DmReactionSummary[];
 };
 
+type DmThreadListRow = {
+  id: unknown;
+  user_a: unknown;
+  user_b: unknown;
+  updated_at: unknown;
+  initiated_by?: unknown;
+  a_status?: unknown;
+  b_status?: unknown;
+};
+
 export async function listDmThreadsForUser(userId: string): Promise<EsiDmThreadSummary[]> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return [];
 
-  let { data, error } = await admin
+  const primary = await admin
     .from("esi_dm_threads")
     .select("id, user_a, user_b, updated_at, initiated_by, a_status, b_status")
     .or(`user_a.eq.${userId},user_b.eq.${userId}`)
     .order("updated_at", { ascending: false })
     .limit(80);
+  let rawData: DmThreadListRow[] | null = (primary.data as DmThreadListRow[] | null) ?? null;
+  let error = primary.error;
 
   if (error && statusColumnsMissing(error.message)) {
     const fallback = await admin
@@ -66,7 +78,7 @@ export async function listDmThreadsForUser(userId: string): Promise<EsiDmThreadS
       .or(`user_a.eq.${userId},user_b.eq.${userId}`)
       .order("updated_at", { ascending: false })
       .limit(80);
-    data = fallback.data;
+    rawData = fallback.data as unknown as typeof rawData;
     error = fallback.error;
   }
 
@@ -75,7 +87,7 @@ export async function listDmThreadsForUser(userId: string): Promise<EsiDmThreadS
     throw new Error(error.message);
   }
 
-  const threads = data ?? [];
+  const threads: DmThreadListRow[] = rawData ?? [];
   const peerIds = threads.map((t) => (String(t.user_a) === userId ? String(t.user_b) : String(t.user_a)));
   const peerProfiles = await Promise.all(peerIds.map((id) => getProfileByUserId(id)));
 
