@@ -300,6 +300,14 @@ export function VaultCollaboratorsPanel({
   const showSelfLeave =
     isMember && Boolean(currentUserId) && collaborators.some((c) => c.user_id === currentUserId);
 
+  function personInitials(label: string): string {
+    const raw = String(label || "").replace(/^@/, "").trim();
+    const parts = raw.split(/[\s._-]+/).filter(Boolean);
+    if (parts.length === 0) return "?";
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return `${parts[0][0] || ""}${parts[1][0] || ""}`.toUpperCase();
+  }
+
   return (
     <div className="esi-vault-collab">
       <div className="esi-vault-collab__head">
@@ -403,30 +411,35 @@ export function VaultCollaboratorsPanel({
           const isSelf = Boolean(currentUserId && c.user_id === currentUserId);
           return (
             <li key={c.user_id} className="esi-vault-collab__row">
-              <div>
-                <span className="esi-vault-collab__name">{label}</span>
-                {canManage ? (
-                  <select
-                    className="esi-vault-access__select esi-vault-collab__role-select"
-                    value={c.role}
-                    aria-label={`Role for ${label}`}
-                    onChange={(e) => void changeRole(c.user_id, e.target.value as CollabRole)}
-                  >
-                    {ROLES.map((r) => (
-                      <option key={r.value} value={r.value}>
-                        {r.label}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <span className="esi-vault-collab__role">{productRoleLabel(c.role)}</span>
-                )}
+              <div className="esi-vault-collab__person">
+                <span className="esi-vault-collab__avatar" aria-hidden>
+                  {personInitials(label)}
+                </span>
+                <div className="esi-vault-collab__person-meta">
+                  <span className="esi-vault-collab__name">{label}</span>
+                  {canManage ? (
+                    <select
+                      className="esi-vault-access__select esi-vault-collab__role-select"
+                      value={c.role}
+                      aria-label={`Role for ${label}`}
+                      onChange={(e) => void changeRole(c.user_id, e.target.value as CollabRole)}
+                    >
+                      {ROLES.map((r) => (
+                        <option key={r.value} value={r.value}>
+                          {r.label}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <span className="esi-vault-collab__role">{productRoleLabel(c.role)}</span>
+                  )}
+                </div>
               </div>
               <div className="esi-vault-collab__row-actions">
                 {!isSelf && handle ? (
                   <Link
                     href={directChainHref(handle)}
-                    className="esi-vault-collab__remove"
+                    className="esi-vault-collab__msg-btn"
                     title={`Open direct chain with @${handle}`}
                   >
                     Message
@@ -448,14 +461,19 @@ export function VaultCollaboratorsPanel({
         {canManage
           ? pending.map((inv) => (
               <li key={inv.id} className="esi-vault-collab__row">
-                <div>
-                  <span className="esi-vault-collab__name">{inv.email}</span>
-                  <span className="esi-vault-collab__role">pending · {productRoleLabel(inv.role)}</span>
+                <div className="esi-vault-collab__person">
+                  <span className="esi-vault-collab__avatar" aria-hidden>
+                    {personInitials(inv.email)}
+                  </span>
+                  <div className="esi-vault-collab__person-meta">
+                    <span className="esi-vault-collab__name">{inv.email}</span>
+                    <span className="esi-vault-collab__role">pending · {productRoleLabel(inv.role)}</span>
+                  </div>
                 </div>
                 <div className="esi-vault-collab__row-actions">
                   <button
                     type="button"
-                    className="esi-vault-collab__remove"
+                    className="esi-vault-collab__msg-btn"
                     onClick={() => void resendInvite(inv.id)}
                   >
                     Resend

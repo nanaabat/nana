@@ -3,6 +3,9 @@ import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import {
   applyTipPreviewFallback,
   cascadeChronicleFramePreviews,
+  chronicleFrameThumbSrc,
+  inlinePreviewFromStateFiles,
+  latestChronicleThumbSrc,
 } from "@/lib/chronicle/chronicle-frame-previews";
 
 function frame(partial: Partial<PublicChronicleFrame> & { stateId: string; label: string }): PublicChronicleFrame {
@@ -53,5 +56,36 @@ describe("chronicle frame previews", () => {
     });
     expect(filled[1].previewUrl).toContain("client_event_id=tip");
     expect(filled[2].previewKind).toBe("image");
+  });
+
+  it("inlinePreviewFromStateFiles uses preview-inline without signed_url", () => {
+    const ref = inlinePreviewFromStateFiles("state-abc", [
+      {
+        artifact_role: "preview",
+        storage_path: "projects/p/states/state-abc/preview.png",
+        mime_type: "image/png",
+      },
+    ]);
+    expect(ref?.previewUrl).toBe("/api/states/state-abc/preview-inline");
+    expect(ref?.previewKind).toBe("image");
+  });
+
+  it("chronicleFrameThumbSrc returns url even when previewKind is none", () => {
+    expect(
+      chronicleFrameThumbSrc({
+        previewUrl: "/api/states/x/preview-inline",
+        previewKind: "none",
+      }),
+    ).toBe("/api/states/x/preview-inline");
+  });
+
+  it("latestChronicleThumbSrc walks frames from newest", () => {
+    expect(
+      latestChronicleThumbSrc([
+        { previewUrl: "/api/states/old/preview-inline", previewKind: "image" },
+        { previewUrl: null },
+        { previewUrl: "/api/states/new/preview-inline", previewKind: "image" },
+      ]),
+    ).toBe("/api/states/new/preview-inline");
   });
 });
