@@ -13,6 +13,9 @@ describe("share modes", () => {
       buildShareUrl({ origin, postId: "abc", handle: "nana", mode: "post" }),
     ).toBe("https://tryesi.com/m/abc");
     expect(
+      buildShareUrl({ origin: "https://m7k9n2.tryesi.com", postId: "abc", handle: "nana", mode: "post" }),
+    ).toBe("https://tryesi.com/m/abc");
+    expect(
       buildShareUrl({ origin, postId: "abc", handle: "nana", mode: "playstrip" }),
     ).toBe("https://tryesi.com/m/abc?view=playstrip");
     expect(
