@@ -841,16 +841,83 @@
   overflow: auto;
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
-  padding: 0.55rem 0.15rem;
+  gap: 0.55rem;
+  padding: 0.65rem 0.25rem;
   border-top: 1px solid var(--esi-border-subtle);
   border-bottom: 1px solid var(--esi-border-subtle);
 }
 
-.esi-vault-line__msg {
+.esi-vault-line__row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.45rem;
+  max-width: 100%;
+}
+
+.esi-vault-line__row.is-mine {
+  flex-direction: row-reverse;
+}
+
+.esi-vault-line__row.is-system {
+  justify-content: center;
+}
+
+.esi-vault-line__avatar {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--esi-text) 10%, var(--esi-surface));
+  color: var(--esi-text);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.esi-vault-line__bubble-wrap {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  align-items: flex-start;
+  gap: 0.2rem;
+  max-width: min(85%, 22rem);
+  min-width: 0;
+}
+
+.esi-vault-line__bubble-wrap.is-mine {
+  align-items: flex-end;
+}
+
+.esi-vault-line__bubble {
+  max-width: 100%;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.85rem;
+  background: color-mix(in srgb, var(--esi-text) 6%, var(--esi-surface));
+  color: var(--esi-text);
+  border: 1px solid transparent;
+}
+
+.esi-vault-line__bubble.is-mine {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+}
+
+.esi-vault-line__bubble.is-system {
+  background: color-mix(in srgb, var(--esi-accent) 10%, var(--esi-surface));
+  border-color: var(--esi-border-subtle);
+  color: var(--esi-text);
+  text-align: center;
+}
+
+.esi-vault-line__system-label {
+  margin: 0 0 0.2rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted);
 }
 
 .esi-vault-line__meta {
@@ -865,14 +932,26 @@
   margin: 0;
   font-size: 0.88rem;
   line-height: 1.45;
-  color: var(--esi-text);
   white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.esi-vault-line__bubble.is-mine .esi-vault-line__body {
+  color: var(--esi-on-accent);
+}
+
+.esi-vault-line__time {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.65rem;
+  opacity: 0.72;
 }
 
 .esi-vault-line__chip {
   display: inline-flex;
   align-items: center;
   width: fit-content;
+  margin-bottom: 0.25rem;
   padding: 0.35rem 0.55rem;
   border-radius: 0.5rem;
   border: 1px solid var(--esi-border-subtle);
@@ -883,14 +962,44 @@
   text-decoration: none;
 }
 
+.esi-vault-line__bubble.is-mine .esi-vault-line__chip {
+  border-color: color-mix(in srgb, var(--esi-on-accent) 35%, transparent);
+  background: color-mix(in srgb, var(--esi-on-accent) 12%, transparent);
+  color: var(--esi-on-accent);
+}
+
 .esi-vault-line__chip:hover {
   border-color: var(--esi-accent);
 }
 
 .esi-vault-line__compose {
   display: flex;
-  flex-direction: column;
+  align-items: flex-end;
   gap: 0.45rem;
+}
+
+.esi-vault-line__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--esi-border-subtle);
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  background: var(--esi-bg);
+  color: var(--esi-text);
+  padding: 0.55rem 0.65rem;
+  font: inherit;
+  resize: vertical;
+}
+
+.esi-vault-line__input::placeholder {
+  color: var(--esi-text-muted);
+}
+
+.esi-vault-line__send {
+  flex: 0 0 auto;
+  background: var(--esi-accent) !important;
+  color: var(--esi-on-accent) !important;
+  border-color: var(--esi-accent) !important;
 }
 
 .esi-vault-line__head-actions {
@@ -950,7 +1059,6 @@
 
 .esi-vault-line__moment:hover {
   border-color: var(--esi-accent);
-  color: var(--esi-text);
 }
 
 .esi-vault-line__moment img {
@@ -960,16 +1068,11 @@
   object-fit: cover;
 }
 
-.esi-vault-line__moment span {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.esi-vault-line__moment-empty {
+  display: block;
   width: 100%;
   height: 100%;
-  padding: 0.2rem;
-  font-size: 0.62rem;
-  line-height: 1.2;
-  text-align: center;
+  background: color-mix(in srgb, var(--esi-text) 6%, var(--esi-bg));
 }
 
 .esi-vault-line__thread {

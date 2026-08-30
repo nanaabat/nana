@@ -10,6 +10,7 @@ import {
   showBrowserChatNotification,
   writeBrowserNotifyEnabled,
 } from "@/lib/chat/browser-notifications";
+import { chronicleFrameThumbSrc } from "@/lib/chronicle/chronicle-frame-previews";
 import {
   CHRONICLE_MOMENT_DRAG_TYPE,
   encodeChronicleMomentChip,
@@ -52,6 +53,32 @@ function stripChipLines(body: string): string {
     .trim();
 }
 
+function peerInitials(label: string): string {
+  const parts = String(label || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0] || ""}${parts[1][0] || ""}`.toUpperCase();
+}
+
+function isSealSystemPing(body: string): boolean {
+  return /^🔒\s/.test(body.trim());
+}
+
+function MomentThumb({ frame }: { frame: PublicChronicleFrame }) {
+  const src = chronicleFrameThumbSrc(frame);
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) {
+    return <span className="esi-vault-line__moment-empty" aria-hidden />;
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt="" onError={() => setFailed(true)} />
+  );
+}
+
 export function VaultLinePanel({ projectId, autofocus, variant = "full" }: Props) {
   const [messages, setMessages] = useState<LineMsg[]>([]);
   const [draft, setDraft] = useState("");
@@ -60,6 +87,7 @@ export function VaultLinePanel({ projectId, autofocus, variant = "full" }: Props
   const [sending, setSending] = useState(false);
   const [dropping, setDropping] = useState(false);
   const [moments, setMoments] = useState<PublicChronicleFrame[]>([]);
+  const [viewerId, setViewerId] = useState("");
   const [browserNotifyOn, setBrowserNotifyOn] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -82,7 +110,8 @@ export function VaultLinePanel({ projectId, autofocus, variant = "full" }: Props
       return;
     }
     const next = Array.isArray(json.messages) ? json.messages : [];
-    const viewerId = typeof json.viewer_id === "string" ? json.viewer_id : "";
+    const nextViewer = typeof json.viewer_id === "string" ? json.viewer_id : "";
+    if (nextViewer) setViewerId(nextViewer);
     if (sendingRef.current) {
       for (const m of next) seenIds.current.add(m.id);
       return;
@@ -91,7 +120,7 @@ export function VaultLinePanel({ projectId, autofocus, variant = "full" }: Props
       for (const m of next) {
         if (seenIds.current.has(m.id)) continue;
         seenIds.current.add(m.id);
-        if (viewerId && m.author_id === viewerId) continue;
+        if (nextViewer && m.author_id === nextViewer) continue;
         const who = m.author_display_name || "Someone";
         const preview = stripChipLines(m.body) || "New vault chain message";
         setAlert(`${who}: ${preview.slice(0, 140)}`);
@@ -166,7 +195,7 @@ export function VaultLinePanel({ projectId, autofocus, variant = "full" }: Props
     const tempId = `local-${Date.now()}`;
     const optimistic: LineMsg = {
       id: tempId,
-      author_id: "me",
+      author_id: viewerId || "me",
       author_display_name: "You",
       body,
       created_at: new Date().toISOString(),
@@ -309,32 +338,61 @@ export function VaultLinePanel({ projectId, autofocus, variant = "full" }: Props
           messages.map((m) => {
             const pinup = parsePinupLineChip(m.body);
             const moment = parseChronicleMomentChip(m.body);
-            const plain = pinup || moment ? stripChipLines(m.body) : m.body;
+            const sealPing = isSealSystemPing(m.body);
+            const plain = pinup || moment ? stripChipLines(m.body) : sealPing ? m.body.trim() : m.body;
+            const mine =
+              m.author_id === "me" || (Boolean(viewerId) && m.author_id === viewerId);
+            const system = sealPing || Boolean(moment);
+            const who = m.author_display_name || "Member";
             return (
-              <article key={m.id} className="esi-vault-line__msg">
-                <header className="esi-vault-line__meta">
-                  <span>{m.author_display_name || "Member"}</span>
-                  <time dateTime={m.created_at}>
-                    {m.created_at ? new Date(m.created_at).toLocaleString() : ""}
-                  </time>
-                </header>
-                {pinup ? (
-                  <Link
-                    href={threadLineHref(projectId, pinup.pinupId)}
-                    className="esi-vault-line__chip"
-                  >
-                    Office Hours · {pinup.title}
-                  </Link>
+              <article
+                key={m.id}
+                className={`esi-vault-line__row${mine ? " is-mine" : ""}${system ? " is-system" : ""}`}
+              >
+                {!mine && !system ? (
+                  <span className="esi-vault-line__avatar" aria-hidden>
+                    {peerInitials(who)}
+                  </span>
                 ) : null}
-                {moment ? (
-                  <Link
-                    href={`/projects/${projectId}?tab=chronicle#state-${encodeURIComponent(moment.stateId)}`}
-                    className="esi-vault-line__chip"
+                <div className={`esi-vault-line__bubble-wrap${mine ? " is-mine" : ""}`}>
+                  {!mine && !system ? (
+                    <header className="esi-vault-line__meta">
+                      <span>{who}</span>
+                      <time dateTime={m.created_at}>
+                        {m.created_at ? new Date(m.created_at).toLocaleString() : ""}
+                      </time>
+                    </header>
+                  ) : null}
+                  <div
+                    className={`esi-vault-line__bubble${mine ? " is-mine" : ""}${system ? " is-system" : ""}`}
                   >
-                    Chronicle · {moment.title}
-                  </Link>
-                ) : null}
-                {plain ? <p className="esi-vault-line__body">{plain}</p> : null}
+                    {system && sealPing ? (
+                      <p className="esi-vault-line__system-label">Seal</p>
+                    ) : null}
+                    {pinup ? (
+                      <Link
+                        href={threadLineHref(projectId, pinup.pinupId)}
+                        className="esi-vault-line__chip"
+                      >
+                        Office Hours · {pinup.title}
+                      </Link>
+                    ) : null}
+                    {moment ? (
+                      <Link
+                        href={`/projects/${projectId}?tab=chronicle#state-${encodeURIComponent(moment.stateId)}`}
+                        className="esi-vault-line__chip"
+                      >
+                        Chronicle · {moment.title}
+                      </Link>
+                    ) : null}
+                    {plain ? <p className="esi-vault-line__body">{plain}</p> : null}
+                    {(mine || system) && m.created_at ? (
+                      <time className="esi-vault-line__time" dateTime={m.created_at}>
+                        {new Date(m.created_at).toLocaleString()}
+                      </time>
+                    ) : null}
+                  </div>
+                </div>
               </article>
             );
           })
@@ -349,7 +407,8 @@ export function VaultLinePanel({ projectId, autofocus, variant = "full" }: Props
               key={frame.stateId}
               type="button"
               className="esi-vault-line__moment"
-              title={frame.label}
+              title={frame.label || "Moment"}
+              aria-label={frame.label || "Chronicle moment"}
               draggable
               onDragStart={(e) => {
                 const payload = JSON.stringify({
@@ -363,12 +422,7 @@ export function VaultLinePanel({ projectId, autofocus, variant = "full" }: Props
               }}
               onClick={() => attachMoment({ stateId: frame.stateId, label: frame.label })}
             >
-              {frame.previewUrl && frame.previewKind === "image" ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={frame.previewUrl} alt="" />
-              ) : (
-                <span>{frame.label || "Moment"}</span>
-              )}
+              <MomentThumb frame={frame} />
             </button>
           ))}
         </div>
@@ -377,7 +431,7 @@ export function VaultLinePanel({ projectId, autofocus, variant = "full" }: Props
       <div className="esi-vault-line__compose">
         <textarea
           ref={inputRef}
-          className="esi-vault-hub__input"
+          className="esi-vault-line__input"
           rows={dock ? 2 : 2}
           maxLength={4000}
           value={draft}
@@ -391,7 +445,12 @@ export function VaultLinePanel({ projectId, autofocus, variant = "full" }: Props
             }
           }}
         />
-        <Button type="button" onClick={() => send()} disabled={sending || !draft.trim()}>
+        <Button
+          type="button"
+          className="esi-vault-line__send"
+          onClick={() => send()}
+          disabled={sending || !draft.trim()}
+        >
           {sending ? "Sending…" : "Send"}
         </Button>
       </div>
