@@ -1,4 +1,5 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import { getStateByIdWithResolvedFiles } from "@/lib/db/states";
 import {
   listStoredViewportClientEventIds,
   previewUrlForViewportPayload,
@@ -190,24 +191,15 @@ async function previewForStateId(stateId: string): Promise<{
   ext?: string;
   fileKind?: string;
 }> {
-  const admin = createSupabaseServiceRoleClient();
-  if (!admin) return { previewUrl: null, previewKind: "none" };
+  const state = await getStateByIdWithResolvedFiles(stateId);
+  if (!state) return { previewUrl: null, previewKind: "none" };
 
-  const { data } = await admin
-    .from("states")
-    .select(STATE_SELECT)
-    .eq("id", stateId)
-    .maybeSingle();
-
-  if (!data) return { previewUrl: null, previewKind: "none" };
-
-  const state = normalizeState(data as Record<string, unknown>);
   const primaryName =
     state.files?.find((f) => f.artifact_role === "primary")?.original_filename ?? undefined;
   const filename = state.original_filename ?? primaryName;
   const { ext, label: fileKind } = designFileKind(filename);
 
-  // Same-origin preview-inline (not signed_url). Timeline rows never sign files.
+  // Same-origin preview-inline (not signed_url). Resolve CAS paths before picking artifacts.
   const inline = inlinePreviewFromStateFiles(state.id, state.files);
   if (!inline) {
     return { previewUrl: null, previewKind: "none", filename, ext, fileKind };
@@ -408,17 +400,19 @@ async function listStateCommitFallback(projectId: string, limit: number): Promis
   const frames: PublicChronicleFrame[] = [];
 
   for (let i = 0; i < data.length; i++) {
-    const state = normalizeState(data[i] as Record<string, unknown>);
+    const row = data[i] as Record<string, unknown>;
+    const stateId = String(row.id);
+    const preview = await previewForStateId(stateId);
+    const state = normalizeState(row);
     const primary = state.files?.find((f) => f.artifact_role === "primary");
     const filename = primary?.original_filename ?? undefined;
     const { ext, label: fileKind } = designFileKind(filename);
-    const inline = inlinePreviewFromStateFiles(state.id, state.files);
 
     frames.push({
-      stateId: state.id,
+      stateId,
       label: getStateTitle(state),
-      previewUrl: inline?.previewUrl ?? null,
-      previewKind: inline?.previewKind ?? "none",
+      previewUrl: preview.previewUrl,
+      previewKind: preview.previewKind,
       createdAt: state.created_at,
       index: i + 1,
       filename,

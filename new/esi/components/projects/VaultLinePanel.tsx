@@ -71,7 +71,11 @@ function MomentThumb({ frame }: { frame: PublicChronicleFrame }) {
   const src = chronicleFrameThumbSrc(frame);
   const [failed, setFailed] = useState(false);
   if (!src || failed) {
-    return <span className="esi-vault-line__moment-empty" aria-hidden />;
+    return (
+      <span className="esi-vault-line__moment-label" aria-hidden>
+        {frame.label || "Moment"}
+      </span>
+    );
   }
   return (
     // eslint-disable-next-line @next/next/no-img-element

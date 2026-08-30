@@ -25,6 +25,7 @@ import { listUnifiedChronicleTimeline } from "@/lib/db/ooo-chronicle-bridge";
 import { enrichFramesWithCadDownload } from "@/lib/db/chronicle-cad-download";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import {
+  inferChroniclePreviewMime,
   isChronicleInlinePreviewMime,
   pickStatePreviewFile,
   stateInlinePreviewUrl,
@@ -240,7 +241,7 @@ export async function loadStateInlinePreviewBytes(state: StateWithFile): Promise
 } | null> {
   const file = pickStatePreviewFile(state);
   if (!file) return null;
-  const mime = String(file.mime_type || "").trim();
+  const mime = inferChroniclePreviewMime(file);
   if (!isChronicleInlinePreviewMime(mime)) return null;
 
   const storagePath = String(file.resolved_storage_path || file.storage_path || "").trim();
@@ -515,6 +516,13 @@ async function fetchStateByIdWithClient(
 export async function getStateById(stateId: string): Promise<StateWithFile | null> {
   const supabase = await createSupabaseServerClient();
   return fetchStateByIdWithClient(supabase, stateId);
+}
+
+/** Service-role load with CAS paths resolved (Chronicle timeline preview resolution). */
+export async function getStateByIdWithResolvedFiles(stateId: string): Promise<StateWithFile | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+  return fetchStateByIdWithClient(admin, stateId);
 }
 
 /**
