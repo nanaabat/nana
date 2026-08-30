@@ -3056,6 +3056,36 @@
     padding-bottom: calc(3.45rem + env(safe-area-inset-bottom, 0px));
   }
 
+  /*
+   * Home-screen PWA: Search feed is client-only, so the grid grows the document
+   * after first paint and unpins fixed tabs in standalone WebKit. Feed is SSR so
+   * it does not hit this path. Lock the shell and scroll inside the body.
+   */
+  html.ii1-standalone .ii1-app:has(.ii1-search):not(.ii1-app--phone-preview) {
+    height: 100dvh;
+    max-height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  html.ii1-standalone .ii1-app:has(.ii1-search):not(.ii1-app--phone-preview) .ii1-phone-pager-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  html.ii1-standalone .ii1-app:has(.ii1-search):not(.ii1-app--phone-preview) .ii1-app__body {
+    flex: 1 1 auto;
+    overflow-x: clip;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    min-height: 0;
+  }
+
   .ii1-app__body:has(.ii1-chron-reels) > .ii1-chron-reels {
     flex: none;
     min-height: 0;
