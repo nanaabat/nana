@@ -5,7 +5,7 @@
  * Thread Line = critique on an Office Hours session or Seal.
  */
 
-export type LineKind = "vault" | "direct" | "thread";
+export type LineKind = "vault" | "direct" | "thread" | "group" | "lounge" | "beta";
 
 export const LINE_PRODUCT_NAME = "Line";
 
@@ -67,6 +67,20 @@ export function vaultChainInboxHref(projectId: string): string {
   return `${CHAINS_INBOX_HREF}&vault=${encodeURIComponent(id)}`;
 }
 
+export function groupChainInboxHref(chainId: string): string {
+  const id = String(chainId || "").trim().replace(/^group:/, "");
+  if (!id) return CHAINS_INBOX_HREF;
+  return `${CHAINS_INBOX_HREF}&group=${encodeURIComponent(id)}`;
+}
+
+export function loungeChainInboxHref(): string {
+  return `${CHAINS_INBOX_HREF}&lounge=1`;
+}
+
+export function betaChainInboxHref(): string {
+  return `${CHAINS_INBOX_HREF}&beta=1`;
+}
+
 export function vaultChainThreadId(projectId: string): string {
   return `${VAULT_CHAIN_THREAD_PREFIX}${String(projectId || "").trim()}`;
 }
@@ -86,6 +100,12 @@ export function lineKindLabel(kind: LineKind): string {
       return "Direct chain";
     case "thread":
       return "Thread Line";
+    case "group":
+      return "Group chain";
+    case "lounge":
+      return "Lounge chain";
+    case "beta":
+      return "Beta chain";
     default:
       return "Line";
   }
@@ -217,6 +237,8 @@ export function normalizeLineQuery(raw: string | null | undefined): LineKind | n
   if (t === "vault" || t === "room" || t === "chain" || t === "group") return "vault";
   if (t === "thread" || t === "critique") return "thread";
   if (t === "direct" || t === "dm") return "direct";
+  if (t === "lounge") return "lounge";
+  if (t === "beta") return "beta";
   return null;
 }
 
