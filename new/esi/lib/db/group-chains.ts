@@ -325,6 +325,7 @@ export async function sendGroupChainMessage(opts: {
     if (missing(error.message)) throw new Error("Group chain tables not migrated yet");
     throw new Error(error.message);
   }
+  if (!data) throw new Error("Group chain message insert returned no row");
   await admin.from("esi_group_chains").update({ updated_at: new Date().toISOString() }).eq("id", chainId);
   const message: GroupChainMessage = {
     id: String(data.id),

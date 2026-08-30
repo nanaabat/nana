@@ -786,7 +786,7 @@ export function Ii1SendToDmSheet({
         ? await shareFilesOnly([file])
         : await shareFileOrLink({ file: null, title: "II.I", text, url: link, preferLink: true });
 
-      if (outcome === "shared_file") {
+      if (outcome === "shared") {
         setStatus("Share opened. II.I link is on your clipboard.");
         window.setTimeout(() => setStatus(null), 2400);
         return;
