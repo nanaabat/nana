@@ -1,22 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { isIi1StandaloneDisplay } from "@/lib/ii1/standalone-display";
 
 const INSTALL_DISMISS_KEY = "esi-ii1-install-banner";
+const STANDALONE_HTML_CLASS = "ii1-standalone";
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
 };
-
-function isStandalone(): boolean {
-  if (typeof window === "undefined") return false;
-  const mq = window.matchMedia?.("(display-mode: standalone)")?.matches;
-  const ios =
-    "standalone" in navigator && (navigator as Navigator & { standalone?: boolean }).standalone;
-  return Boolean(mq || ios);
-}
 
 function isPhoneBrowse(): boolean {
   if (typeof window === "undefined") return false;
@@ -34,6 +28,13 @@ export function Ii1PwaRegister() {
   const [updateReady, setUpdateReady] = useState(false);
   const [showInstall, setShowInstall] = useState(false);
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!isIi1StandaloneDisplay()) return;
+    root.classList.add(STANDALONE_HTML_CLASS);
+    return () => root.classList.remove(STANDALONE_HTML_CLASS);
+  }, []);
 
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
@@ -79,7 +80,7 @@ export function Ii1PwaRegister() {
   }, []);
 
   useEffect(() => {
-    if (isStandalone()) return;
+    if (isIi1StandaloneDisplay()) return;
     if (window.location.pathname.startsWith("/explore/install")) return;
     if (!isPhoneBrowse()) return;
     try {
@@ -97,14 +98,19 @@ export function Ii1PwaRegister() {
     return () => window.removeEventListener("beforeinstallprompt", onPrompt);
   }, []);
 
-  async function applyUpdate() {
+  const applyUpdate = useCallback(async () => {
     const reg = await navigator.serviceWorker.getRegistration("/explore/");
     const waiting = reg?.waiting;
     if (waiting) {
       waiting.postMessage({ type: "SKIP_WAITING" });
     }
     window.location.reload();
-  }
+  }, []);
+
+  useEffect(() => {
+    if (!updateReady || !isIi1StandaloneDisplay()) return;
+    void applyUpdate();
+  }, [applyUpdate, updateReady]);
 
   function dismissInstall() {
     try {
@@ -124,10 +130,10 @@ export function Ii1PwaRegister() {
       // ignore
     }
     setDeferred(null);
-    if (isStandalone()) setShowInstall(false);
+    if (isIi1StandaloneDisplay()) setShowInstall(false);
   }
 
-  if (updateReady) {
+  if (updateReady && !isIi1StandaloneDisplay()) {
     return (
       <div className="ii1-pwa-update" role="status">
         <p className="ii1-pwa-update__text">A new II.I phone build is ready.</p>
