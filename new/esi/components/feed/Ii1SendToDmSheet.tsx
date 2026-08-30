@@ -26,7 +26,8 @@ import {
   type Ii1Aspect,
 } from "@/lib/morpho/post-formats";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
-import { shareFileOrLink, shareLinkOnly } from "@/lib/social/web-share";
+import { shareFileOrLink, shareFilesOnly, shareLinkOnly } from "@/lib/social/web-share";
+import { publicWebShareOrigin } from "@/lib/social/share-links";
 import { lockBodyScroll } from "@/lib/ui/body-scroll-lock";
 
 type Peer = {
@@ -481,7 +482,9 @@ export function Ii1SendToDmSheet({
   }, [peers, query]);
 
   function sharePayload() {
-    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    const origin = publicWebShareOrigin(
+      typeof window !== "undefined" ? window.location.origin : undefined,
+    );
     const mode = activeMode?.mode ?? "post";
     const link = buildShareUrl({
       origin,
@@ -779,12 +782,9 @@ export function Ii1SendToDmSheet({
         file = null;
       }
 
-      const outcome = await shareFileOrLink({
-        file,
-        title: "II.I",
-        text,
-        url: link,
-      });
+      const outcome = file
+        ? await shareFilesOnly([file])
+        : await shareFileOrLink({ file: null, title: "II.I", text, url: link, preferLink: true });
 
       if (outcome === "shared_file") {
         setStatus("Share opened. II.I link is on your clipboard.");

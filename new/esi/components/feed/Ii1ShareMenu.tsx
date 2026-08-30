@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   buildPostPermalink,
   buildShareTargets,
+  publicWebShareOrigin,
   resolveInstagramStoryPlan,
   type ShareChannel,
 } from "@/lib/social/share-links";
@@ -96,7 +97,7 @@ export function Ii1ShareMenu({
 
   if (!open || typeof window === "undefined") return null;
 
-  const permalink = buildPostPermalink(window.location.origin, handle, postId);
+  const permalink = buildPostPermalink(publicWebShareOrigin(window.location.origin), handle, postId);
   const targets = buildShareTargets(permalink, caption);
 
   async function runInstagramStory() {
