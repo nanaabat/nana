@@ -3,6 +3,8 @@ import { chatOpenUrl, sendChatEmailNotify } from "@/lib/email/send-chat-notify";
 import { createSocialNotification } from "@/lib/db/ii1-notifications";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { getProfileByUserId } from "@/lib/db/profiles";
+import { getDmThreadParticipantStatus } from "@/lib/db/esi-dms";
+import { chainPrimaryAlertCopy, chainRequestAlertCopy } from "@/lib/projects/line-inbox";
 
 function missingPrefs(message: string): boolean {
   return /user_preferences|does not exist|relation/i.test(message);
@@ -65,12 +67,17 @@ export async function notifyPlatformDmRecipient(input: {
     const peerId = await peerUserIdForThread(input.threadId, input.senderId);
     if (!peerId || peerId === input.senderId) return;
 
+    const peerState = await getDmThreadParticipantStatus(input.threadId, peerId);
+    const isRequest = peerState?.memberStatus === "pending" || peerState?.memberStatus === "hidden";
+    const targetKind = isRequest ? "chain_request" : "dm_thread";
+    const contextLabel = isRequest ? chainRequestAlertCopy() : chainPrimaryAlertCopy();
+
     await createSocialNotification({
       recipientId: peerId,
       actorId: input.senderId,
       kind: "message",
       targetId: input.threadId,
-      targetKind: "dm_thread",
+      targetKind,
     });
 
     if (!isResendConfigured()) return;
@@ -89,17 +96,19 @@ export async function notifyPlatformDmRecipient(input: {
       (senderProfile?.handle ? `@${senderProfile.handle}` : "Someone on ESI");
     const handle = senderProfile?.handle?.trim();
     const openPath = handle
-      ? `/explore/profile?line=1&with=${encodeURIComponent(handle)}`
+      ? `/explore/line?surface=inbox&peer=${encodeURIComponent(handle)}`
       : "/explore/line?surface=inbox";
 
     await sendChatEmailNotify({
       to: peerEmail,
-      subject: `You have a new Line on ESI`,
+      subject: isRequest ? `You have a chain request on ESI` : `You have a new Line on ESI`,
       sender_name: senderName,
-      context_label: "sent you a Line on II.I",
-      body: "Open Line to read it. Line content stays private.",
+      context_label: contextLabel,
+      body: isRequest
+        ? "Open Hidden requests in Chains to accept or hide it. Line content stays private."
+        : "Open Chains to read it. Line content stays private.",
       open_url: chatOpenUrl(openPath),
-      open_label: "Open Line",
+      open_label: isRequest ? "Open request" : "Open Chains",
     });
   } catch (err) {
     console.error(

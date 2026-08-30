@@ -15,18 +15,53 @@ import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import { dmThreadPreviewLabel, parseDmPostShare } from "@/lib/social/dm-post-link";
 import { apiErrorMessage } from "@/lib/api/client-error";
 import { listAllowedDmReactionEmojis } from "@/lib/ii1/dm-reactions";
-import { II1_LINE_CHAINS_COMPOSE_PLACEHOLDER, II1_LINE_CHAINS_EMPTY, II1_LINE_CHAINS_LABEL, II1_LINE_CHAINS_NEW_LABEL, II1_LINE_CHAINS_SEARCH_PLACEHOLDER, II1_LINE_COMPOSE_LABEL } from "@/lib/ii1/shipped-lines";
+import { II1_LINE_CHAINS_COMPOSE_PLACEHOLDER, II1_LINE_CHAINS_EMPTY, II1_LINE_CHAINS_FOLDER_GENERAL, II1_LINE_CHAINS_FOLDER_PRIMARY, II1_LINE_CHAINS_FOLDER_REQUESTS, II1_LINE_CHAINS_LABEL, II1_LINE_CHAINS_NEW_GROUP_LABEL, II1_LINE_CHAINS_NEW_LABEL, II1_LINE_CHAINS_SEARCH_PLACEHOLDER, II1_LINE_COMPOSE_LABEL } from "@/lib/ii1/shipped-lines";
 import {
   parseChronicleMomentChip,
   parsePinupLineChip,
   parseVaultChainThreadId,
   vaultChainThreadId,
 } from "@/lib/projects/line";
+import {
+  BETA_CHAIN_THREAD_ID,
+  LOUNGE_CHAIN_THREAD_ID,
+  chainInboxFolderLabel,
+  chainKindBadge,
+  chainKindFromThreadId,
+  classifyChainFolder,
+  loungeChannelForChainId,
+  parseBetaChainThreadId,
+  parseGroupChainThreadId,
+  parseLoungeChainThreadId,
+  type ChainInboxFolder,
+  type ChainKind,
+  type ChainMemberStatus,
+} from "@/lib/projects/line-inbox";
+import {
+  chainLogNeedsJump,
+  displayChainBody,
+  encodeChainReply,
+  parseChainReply,
+  snippetFromChainBody,
+  type ChainReplyQuote,
+} from "@/lib/projects/chain-reply";
+import {
+  chainShareFooter,
+  chainShareInAppHref,
+  chainShareKindLabel,
+  parseChainShare,
+  type ChainShareCard,
+} from "@/lib/social/chain-share";
 
 type Thread = {
   id: string;
-  kind?: "direct" | "vault";
+  kind?: ChainKind;
+  folder?: ChainInboxFolder;
+  memberStatus?: ChainMemberStatus;
+  isCreator?: boolean;
+  pinnedToPrimary?: boolean;
   projectId?: string;
+  memberCount?: number;
   peerHandle: string;
   peerDisplayName: string;
   peerAvatarUrl?: string;
@@ -44,10 +79,15 @@ type Reaction = {
 type Message = {
   id: string;
   senderId: string;
+  senderHandle?: string;
+  senderDisplayName?: string;
+  senderAvatarUrl?: string | null;
   body: string;
   createdAt: string;
   reactions?: Reaction[];
 };
+
+type ChainReplyTarget = Pick<ChainReplyQuote, "messageId" | "authorLabel" | "snippet">;
 
 type ComposePeer = {
   handle: string;
@@ -60,6 +100,8 @@ type Props = {
   peerHandle?: string;
   /** Open this vault group chain (same messages as People → Vault chain). */
   vaultProjectId?: string;
+  /** Open a chain by id (group, lounge, beta, vault). */
+  focusChainId?: string;
   /** Profile handle for owner-scoped inbox API (Line tab). */
   profileHandle?: string;
   isOwner: boolean;
@@ -69,6 +111,60 @@ type Props = {
   /** When true inside Ii1LineSurface: skip outer Line chrome, ship, and friends chips. */
   embedded?: boolean;
 };
+
+function threadKind(thread: Thread | null | undefined, threadId?: string | null): ChainKind {
+  if (thread?.kind) return thread.kind;
+  return chainKindFromThreadId(threadId || thread?.id) || "direct";
+}
+
+function hideReactionsForThread(thread: Thread | null | undefined, threadId?: string | null): boolean {
+  const kind = threadKind(thread, threadId);
+  return kind === "vault" || kind === "group" || kind === "lounge" || kind === "beta";
+}
+
+function threadFolder(thread: Thread): ChainInboxFolder {
+  if (thread.folder) return thread.folder;
+  return classifyChainFolder({
+    kind: threadKind(thread, thread.id),
+    memberStatus: thread.memberStatus ?? "accepted",
+    pinnedToPrimary: thread.pinnedToPrimary,
+    isCreator: thread.isCreator,
+  });
+}
+
+function ChainShareCardBubble({ card }: { card: ChainShareCard }) {
+  const foot = chainShareFooter(card);
+  const href = chainShareInAppHref(card);
+  const avatar = sanitizeAvatarUrl(card.avatarUrl);
+  return (
+    <a className="ii1-msgs__share-card" href={href}>
+      <span className="ii1-msgs__share-card-head">
+        <span className="ii1-msgs__share-card-avatar">
+          {avatar ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={avatar} alt="" />
+          ) : (
+            (card.authorName || card.handle || "?").slice(0, 1).toUpperCase()
+          )}
+        </span>
+        <span className="ii1-msgs__share-card-who">{foot.title}</span>
+        <span className="ii1-msgs__share-card-kind">{chainShareKindLabel(card.kind)}</span>
+      </span>
+      {card.caption ? <span className="ii1-msgs__share-card-caption">{card.caption}</span> : null}
+      {card.mediaUrl ? (
+        <span className="ii1-msgs__share-card-media">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={card.mediaUrl} alt="" />
+          {card.mediaIsVideo ? <span className="ii1-msgs__share-card-play">▶</span> : null}
+        </span>
+      ) : null}
+      <span className="ii1-msgs__share-card-foot">
+        <span className="ii1-msgs__share-card-foot-title">{foot.title}</span>
+        <span className="ii1-msgs__share-card-foot-dest">{foot.destination}</span>
+      </span>
+    </a>
+  );
+}
 
 function vaultProjectIdFromThread(threadId: string | null | undefined, threads: Thread[]): string | null {
   const parsed = parseVaultChainThreadId(threadId);
@@ -81,6 +177,9 @@ function mapVaultChatToMessages(
   rows: Array<{
     id?: string;
     author_id?: string;
+    author_display_name?: string;
+    author_handle?: string;
+    author_avatar_url?: string | null;
     body?: string;
     created_at?: string;
   }>,
@@ -88,6 +187,9 @@ function mapVaultChatToMessages(
   return rows.map((row) => ({
     id: String(row.id || ""),
     senderId: String(row.author_id || ""),
+    senderDisplayName: String(row.author_display_name || "").trim() || undefined,
+    senderHandle: row.author_handle ? String(row.author_handle) : undefined,
+    senderAvatarUrl: row.author_avatar_url ?? undefined,
     body: String(row.body || ""),
     createdAt: String(row.created_at || ""),
   }));
@@ -151,23 +253,108 @@ function isLineImageBody(body: string): boolean {
   return false;
 }
 
+function isMultiAuthorThread(thread: Thread | null | undefined, threadId?: string | null): boolean {
+  const kind = threadKind(thread, threadId);
+  return kind === "group" || kind === "vault" || kind === "lounge" || kind === "beta";
+}
+
+function senderInfoForMessage(
+  message: Message,
+  viewerId: string | null,
+  thread: Thread | null,
+): { displayName: string; handle?: string; avatarUrl?: string | null } {
+  if (message.senderId === viewerId) {
+    return { displayName: "You" };
+  }
+  const kind = threadKind(thread, thread?.id);
+  if (kind === "direct") {
+    return {
+      displayName: thread?.peerDisplayName || thread?.peerHandle || "Them",
+      handle: thread?.peerHandle,
+      avatarUrl: thread?.peerAvatarUrl,
+    };
+  }
+  return {
+    displayName: message.senderDisplayName || message.senderHandle || "Member",
+    handle: message.senderHandle,
+    avatarUrl: message.senderAvatarUrl,
+  };
+}
+
+function authorLabelForMessage(
+  message: Message,
+  viewerId: string | null,
+  thread: Thread | null,
+): string {
+  const { displayName } = senderInfoForMessage(message, viewerId, thread);
+  return displayName;
+}
+
+function snippetForReplyMessage(message: Message): string {
+  const quote = parseChainReply(message.body);
+  const raw = quote?.body ?? message.body;
+  if (parseChainShare(raw) || parseDmPostShare(raw)) return "Shared a card";
+  if (isLineImageBody(raw)) return "Photo";
+  return snippetFromChainBody(displayChainBody(message.body));
+}
+
+function MessageSenderRow({
+  displayName,
+  handle,
+  avatarUrl,
+}: {
+  displayName: string;
+  handle?: string;
+  avatarUrl?: string | null;
+}) {
+  const src = sanitizeAvatarUrl(avatarUrl);
+  return (
+    <div className="ii1-msgs__bubble-sender">
+      <span className="ii1-msgs__avatar ii1-msgs__avatar--bubble" aria-hidden>
+        {src ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={src} alt="" />
+        ) : (
+          <span className="ii1-msgs__avatar-fallback">{peerInitials(displayName)}</span>
+        )}
+      </span>
+      <span className="ii1-msgs__bubble-sender-meta">
+        <strong>{displayName}</strong>
+        {handle ? <span>@{handle}</span> : null}
+      </span>
+    </div>
+  );
+}
+
 function MessageBubble({
   message,
   viewerId,
   threadId,
+  thread,
   vaultProjectId,
+  hideReact = false,
+  canReply = false,
   onReact,
+  onReply,
 }: {
   message: Message;
   viewerId: string | null;
   threadId: string | null;
+  thread: Thread | null;
   vaultProjectId?: string | null;
+  hideReact?: boolean;
+  canReply?: boolean;
   onReact: (messageId: string, emoji: string, on: boolean) => void;
+  onReply?: (target: ChainReplyTarget) => void;
 }) {
-  const share = useMemo(() => parseDmPostShare(message.body), [message.body]);
-  const imageOnly = useMemo(
-    () => (!share && isLineImageBody(message.body) ? message.body.trim() : null),
+  const share = useMemo(() => parseChainShare(message.body), [message.body]);
+  const legacyShare = useMemo(
+    () => (!share ? parseDmPostShare(message.body) : null),
     [message.body, share],
+  );
+  const imageOnly = useMemo(
+    () => (!share && !legacyShare && isLineImageBody(message.body) ? message.body.trim() : null),
+    [message.body, share, legacyShare],
   );
   const pinup = useMemo(
     () => (vaultProjectId ? parsePinupLineChip(message.body) : null),
@@ -193,15 +380,79 @@ function MessageBubble({
       .trim();
   }, [pinup, moment, message.body]);
   const mine = message.senderId === viewerId;
+  const showSender = isMultiAuthorThread(thread, threadId) && !mine;
+  const sender = senderInfoForMessage(message, viewerId, thread);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [swipeDx, setSwipeDx] = useState(0);
+  const swipeOrigin = useRef<{ x: number; y: number } | null>(null);
   const reactions = message.reactions ?? [];
-  const hideReact = Boolean(vaultProjectId);
+  const hideReactRow = hideReact || Boolean(vaultProjectId);
+  const replyQuote = useMemo(() => parseChainReply(message.body), [message.body]);
+
+  const trySwipeReply = useCallback(
+    (clientX: number, clientY: number) => {
+      const origin = swipeOrigin.current;
+      swipeOrigin.current = null;
+      setSwipeDx(0);
+      if (!origin || !canReply || !onReply) return;
+      const dx = clientX - origin.x;
+      const dy = clientY - origin.y;
+      if (dx > -48 || Math.abs(dx) < Math.abs(dy)) return;
+      onReply({
+        messageId: message.id,
+        authorLabel: authorLabelForMessage(message, viewerId, thread),
+        snippet: snippetForReplyMessage(message),
+      });
+    },
+    [canReply, message, onReply, thread, viewerId],
+  );
 
   return (
-    <div className={`ii1-msgs__bubble-wrap${mine ? " is-mine" : ""}`}>
+    <div
+      className={`ii1-msgs__bubble-wrap${mine ? " is-mine" : ""}`}
+      onPointerDown={(e) => {
+        if (!canReply || !onReply) return;
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        swipeOrigin.current = { x: e.clientX, y: e.clientY };
+        setSwipeDx(0);
+      }}
+      onPointerMove={(e) => {
+        const origin = swipeOrigin.current;
+        if (!origin || !canReply || !onReply) return;
+        const dx = e.clientX - origin.x;
+        const dy = e.clientY - origin.y;
+        if (Math.abs(dx) < Math.abs(dy)) return;
+        setSwipeDx(Math.max(-72, Math.min(0, dx)));
+      }}
+      onPointerUp={(e) => trySwipeReply(e.clientX, e.clientY)}
+      onPointerCancel={() => {
+        swipeOrigin.current = null;
+        setSwipeDx(0);
+      }}
+      style={
+        swipeDx
+          ? { transform: `translateX(${swipeDx}px)`, transition: "none" }
+          : undefined
+      }
+    >
+      {showSender ? (
+        <MessageSenderRow
+          displayName={sender.displayName}
+          handle={sender.handle}
+          avatarUrl={sender.avatarUrl}
+        />
+      ) : null}
       <div className={`ii1-msgs__bubble${mine ? " is-mine" : ""}`}>
+        {replyQuote ? (
+          <div className="ii1-msgs__bubble-quote" aria-label="Quoted message">
+            <span className="ii1-msgs__bubble-quote-author">{replyQuote.authorLabel}</span>
+            <span className="ii1-msgs__bubble-quote-snippet">{replyQuote.snippet}</span>
+          </div>
+        ) : null}
         {share ? (
-          <Ii1DmPostPreview share={share} />
+          <ChainShareCardBubble card={share} />
+        ) : legacyShare ? (
+          <Ii1DmPostPreview share={legacyShare} />
         ) : imageOnly ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img className="ii1-msgs__bubble-image" src={imageOnly} alt="" />
@@ -224,7 +475,7 @@ function MessageBubble({
               </a>
             ) : null}
             {(() => {
-              const text = pinup || moment ? vaultPlain : message.body;
+              const text = pinup || moment ? vaultPlain : displayChainBody(message.body);
               return text ? <p className="ii1-msgs__bubble-text">{text}</p> : null;
             })()}
           </>
@@ -238,7 +489,7 @@ function MessageBubble({
           })}
         </time>
       </div>
-      {!hideReact ? (
+      {!hideReactRow ? (
       <div className="ii1-msgs__react-row">
         {reactions.length > 0 ? (
           <div className="ii1-msgs__react-chips" aria-label="Reactions">
@@ -328,6 +579,7 @@ function ThreadAvatar({ thread }: { thread: Thread }) {
 export function Ii1ProfileMessages({
   peerHandle,
   vaultProjectId,
+  focusChainId,
   profileHandle,
   isOwner,
   viewerSignedIn,
@@ -351,6 +603,13 @@ export function Ii1ProfileMessages({
   const [composeQuery, setComposeQuery] = useState("");
   const [composePeers, setComposePeers] = useState<ComposePeer[]>([]);
   const [composeBusy, setComposeBusy] = useState<string | null>(null);
+  const [inboxFolder, setInboxFolder] = useState<ChainInboxFolder>("primary");
+  const [composeMode, setComposeMode] = useState<"direct" | "group">("direct");
+  const [groupName, setGroupName] = useState("");
+  const [groupMembers, setGroupMembers] = useState<ComposePeer[]>([]);
+  const [groupBusy, setGroupBusy] = useState(false);
+  const [replyTarget, setReplyTarget] = useState<ChainReplyTarget | null>(null);
+  const [showJumpToLatest, setShowJumpToLatest] = useState(false);
   const seenMessageIds = useRef<Set<string>>(new Set());
   const activeIdRef = useRef<string | null>(null);
   const viewerIdRef = useRef<string | null>(null);
@@ -358,6 +617,8 @@ export function Ii1ProfileMessages({
   const readAtRef = useRef<Map<string, string>>(readMapFromStorage());
   const logRef = useRef<HTMLDivElement | null>(null);
   const logEndRef = useRef<HTMLDivElement | null>(null);
+  const composeInputRef = useRef<HTMLInputElement | null>(null);
+  const stickToBottomRef = useRef(true);
   const [, bumpRead] = useState(0);
   /** Avoid re-POSTing /api/messages when callback identities churn. */
   const peerBootstrappedRef = useRef<string | null>(null);
@@ -377,12 +638,50 @@ export function Ii1ProfileMessages({
 
   const scrollLogToBottom = useCallback((behavior: ScrollBehavior = "auto") => {
     logEndRef.current?.scrollIntoView({ block: "end", behavior });
+    stickToBottomRef.current = true;
+    setShowJumpToLatest(false);
+  }, []);
+
+  const updateLogScrollState = useCallback(() => {
+    const el = logRef.current;
+    if (!el) return;
+    const needsJump = chainLogNeedsJump({
+      scrollTop: el.scrollTop,
+      scrollHeight: el.scrollHeight,
+      clientHeight: el.clientHeight,
+    });
+    setShowJumpToLatest(needsJump);
+    stickToBottomRef.current = !needsJump;
   }, []);
 
   useEffect(() => {
+    if (!activeId) return;
+    stickToBottomRef.current = true;
+    setShowJumpToLatest(false);
+    setReplyTarget(null);
+  }, [activeId]);
+
+  useEffect(() => {
+    const el = logRef.current;
+    if (!el) return;
+    const onScroll = () => updateLogScrollState();
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => el.removeEventListener("scroll", onScroll);
+  }, [activeId, updateLogScrollState]);
+
+  useEffect(() => {
     if (!activeId || messages.length === 0) return;
-    scrollLogToBottom("auto");
-  }, [activeId, messages, scrollLogToBottom]);
+    if (stickToBottomRef.current) {
+      scrollLogToBottom("auto");
+    } else {
+      updateLogScrollState();
+    }
+  }, [activeId, messages, scrollLogToBottom, updateLogScrollState]);
+
+  const startReplyToMessage = useCallback((target: ChainReplyTarget) => {
+    setReplyTarget(target);
+    requestAnimationFrame(() => composeInputRef.current?.focus());
+  }, []);
 
   const activeThread = useMemo(
     () => threads.find((t) => t.id === activeId) ?? null,
@@ -391,12 +690,13 @@ export function Ii1ProfileMessages({
 
   const filteredThreads = useMemo(() => {
     const q = threadQuery.trim().toLowerCase();
-    if (!q) return threads;
     return threads.filter((t) => {
+      if (threadFolder(t) !== inboxFolder) return false;
+      if (!q) return true;
       const hay = `${t.peerHandle} ${t.peerDisplayName} ${t.lastBody ?? ""}`.toLowerCase();
       return hay.includes(q);
     });
-  }, [threads, threadQuery]);
+  }, [threads, threadQuery, inboxFolder]);
 
   const markThreadRead = useCallback((threadId: string, at?: string) => {
     const stamp = at ?? new Date().toISOString();
@@ -661,6 +961,62 @@ export function Ii1ProfileMessages({
     [viewerSignedIn, composeBusy, loadThreads, openThread],
   );
 
+  const createGroupChain = useCallback(async () => {
+    if (!viewerSignedIn || groupBusy) return;
+    const name = groupName.trim();
+    const handles = groupMembers.map((m) => m.handle).filter(Boolean);
+    if (!name || handles.length === 0) {
+      setStatus("Add a group name and at least one member");
+      return;
+    }
+    setGroupBusy(true);
+    setStatus(null);
+    try {
+      const res = await fetch("/api/messages", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "group", name, handles }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(apiErrorMessage(data, "Could not create group"));
+      setComposeOpen(false);
+      setComposeQuery("");
+      setGroupName("");
+      setGroupMembers([]);
+      setComposeMode("direct");
+      await loadThreads();
+      if (typeof data.threadId === "string") await openThread(data.threadId);
+    } catch (e) {
+      setStatus(e instanceof Error ? e.message : "Could not create group");
+    } finally {
+      setGroupBusy(false);
+    }
+  }, [viewerSignedIn, groupBusy, groupName, groupMembers, loadThreads, openThread]);
+
+  const respondToRequest = useCallback(
+    async (action: "accept" | "hide") => {
+      const threadId = activeIdRef.current;
+      if (!threadId) return;
+      setStatus(null);
+      try {
+        const res = await fetch(`/api/messages/${encodeURIComponent(threadId)}`, {
+          method: "PATCH",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(apiErrorMessage(data, "Could not update request"));
+        await loadThreads();
+        if (action === "hide") setActiveId(null);
+      } catch (e) {
+        setStatus(e instanceof Error ? e.message : "Could not update request");
+      }
+    },
+    [loadThreads],
+  );
+
   useEffect(() => {
     void loadThreads();
   }, [loadThreads]);
@@ -762,6 +1118,14 @@ export function Ii1ProfileMessages({
   async function send(overrideBody?: string) {
     const text = (overrideBody ?? draft).trim();
     if (!activeId || !text || sending) return;
+    const outbound = replyTarget
+      ? encodeChainReply({
+          messageId: replyTarget.messageId,
+          authorLabel: replyTarget.authorLabel,
+          snippet: replyTarget.snippet,
+          body: text,
+        })
+      : text;
     setSending(true);
     setStatus(null);
     try {
@@ -771,23 +1135,34 @@ export function Ii1ProfileMessages({
             method: "POST",
             credentials: "include",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ body: text }),
+            body: JSON.stringify({ body: outbound }),
           })
         : await fetch(`/api/messages/${activeId}`, {
             method: "POST",
             credentials: "include",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ body: text }),
+            body: JSON.stringify({ body: outbound }),
           });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(apiErrorMessage(data, "Could not send"));
       if (!overrideBody) setDraft("");
+      setReplyTarget(null);
       if (data.message) {
         const raw = data.message as Record<string, unknown>;
         const msg: Message = vaultId
           ? {
               id: String(raw.id || ""),
               senderId: String(raw.author_id || raw.senderId || ""),
+              senderDisplayName:
+                String(raw.author_display_name || raw.senderDisplayName || "").trim() || undefined,
+              senderHandle:
+                typeof raw.author_handle === "string"
+                  ? raw.author_handle
+                  : typeof raw.senderHandle === "string"
+                    ? raw.senderHandle
+                    : undefined,
+              senderAvatarUrl:
+                raw.author_avatar_url ?? raw.senderAvatarUrl ?? undefined,
               body: String(raw.body || text),
               createdAt: String(raw.created_at || raw.createdAt || new Date().toISOString()),
             }
@@ -957,6 +1332,28 @@ export function Ii1ProfileMessages({
               />
             </label>
           ) : null}
+          {isOwner ? (
+            <div className="ii1-msgs__folders" role="tablist" aria-label="Chain folders">
+              {(
+                [
+                  ["primary", II1_LINE_CHAINS_FOLDER_PRIMARY],
+                  ["general", II1_LINE_CHAINS_FOLDER_GENERAL],
+                  ["requests", II1_LINE_CHAINS_FOLDER_REQUESTS],
+                ] as const
+              ).map(([folder, label]) => (
+                <button
+                  key={folder}
+                  type="button"
+                  role="tab"
+                  aria-selected={inboxFolder === folder}
+                  className={`ii1-msgs__folder${inboxFolder === folder ? " is-active" : ""}`}
+                  onClick={() => setInboxFolder(folder)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          ) : null}
           {!sheet && isBrowserNotificationSupported() ? (
             <button type="button" className="ii1-msgs__notify" onClick={() => void toggleBrowserNotify()}>
               {browserNotifyOn ? "Browser alerts on" : "Enable browser alerts"}
@@ -989,6 +1386,7 @@ export function Ii1ProfileMessages({
               const unread = isThreadUnread(t);
               const timeLabel = formatThreadListTime(t.lastAt ?? t.updatedAt);
               const vault = t.kind === "vault" || Boolean(parseVaultChainThreadId(t.id));
+              const badge = chainKindBadge(threadKind(t, t.id));
               return (
                 <li key={t.id}>
                   <button
@@ -1002,6 +1400,7 @@ export function Ii1ProfileMessages({
                         <span className="ii1-msgs__thread-name">
                           {t.peerDisplayName || t.peerHandle}
                           {vault ? <span className="ii1-msgs__kind">Vault</span> : null}
+                          {badge ? <span className="ii1-msgs__kind">{badge}</span> : null}
                         </span>
                         {timeLabel ? (
                           <time className="ii1-msgs__thread-time" dateTime={t.lastAt ?? t.updatedAt}>
@@ -1063,18 +1462,44 @@ export function Ii1ProfileMessages({
             </p>
           ) : (
             <>
-              <div className="ii1-msgs__log" role="log" ref={logRef}>
-                {messages.map((m) => (
-                  <MessageBubble
-                    key={m.id}
-                    message={m}
-                    viewerId={viewerId}
-                    threadId={activeId}
-                    vaultProjectId={vaultProjectIdFromThread(activeId, threads)}
-                    onReact={(messageId, emoji, on) => void reactToMessage(messageId, emoji, on)}
-                  />
-                ))}
-                <div ref={logEndRef} className="ii1-msgs__log-anchor" aria-hidden />
+              {activeThread?.memberStatus === "pending" ? (
+                <div className="ii1-msgs__request-bar">
+                  <p>Accept this chain request to move it into your inbox.</p>
+                  <button type="button" className="is-primary" onClick={() => void respondToRequest("accept")}>
+                    Accept
+                  </button>
+                  <button type="button" onClick={() => void respondToRequest("hide")}>
+                    Hide
+                  </button>
+                </div>
+              ) : null}
+              <div className="ii1-msgs__log-wrap">
+                <div className="ii1-msgs__log" role="log" ref={logRef}>
+                  {messages.map((m) => (
+                    <MessageBubble
+                      key={m.id}
+                      message={m}
+                      viewerId={viewerId}
+                      threadId={activeId}
+                      thread={activeThread}
+                      vaultProjectId={vaultProjectIdFromThread(activeId, threads)}
+                      hideReact={hideReactionsForThread(activeThread, activeId)}
+                      canReply={activeThread?.memberStatus !== "pending"}
+                      onReply={startReplyToMessage}
+                      onReact={(messageId, emoji, on) => void reactToMessage(messageId, emoji, on)}
+                    />
+                  ))}
+                  <div ref={logEndRef} className="ii1-msgs__log-anchor" aria-hidden />
+                </div>
+                {showJumpToLatest ? (
+                  <button
+                    type="button"
+                    className="ii1-msgs__jump-latest"
+                    onClick={() => scrollLogToBottom("smooth")}
+                  >
+                    Jump to latest
+                  </button>
+                ) : null}
               </div>
               <form
                 className="ii1-msgs__compose ii1-msgs__compose--rich ii1-msgs__compose--sheet"
@@ -1084,6 +1509,29 @@ export function Ii1ProfileMessages({
                 }}
               >
                 <div className="ii1-msgs__compose-surface">
+                {replyTarget ? (
+                  <div className="ii1-msgs__reply-bar" role="status">
+                    <span className="ii1-msgs__reply-bar-main">
+                      Replying to <strong>{replyTarget.authorLabel}</strong>
+                    </span>
+                    <span className="ii1-msgs__reply-bar-snippet">{replyTarget.snippet}</span>
+                    <button
+                      type="button"
+                      className="ii1-msgs__reply-bar-cancel"
+                      aria-label="Cancel reply"
+                      onClick={() => setReplyTarget(null)}
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
+                        <path
+                          d="M7 7l10 10M17 7L7 17"
+                          stroke="currentColor"
+                          strokeWidth="1.6"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    </button>
+                  </div>
+                ) : null}
                 <div className="ii1-msgs__compose-tools" aria-label="Attach">
                   <button
                     type="button"
@@ -1158,6 +1606,7 @@ export function Ii1ProfileMessages({
                 </div>
                 <div className="ii1-msgs__compose-row">
                 <input
+                  ref={composeInputRef}
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder={
@@ -1210,7 +1659,7 @@ export function Ii1ProfileMessages({
           />
           <div className="ii1-msgs__compose-panel">
             <header className="ii1-msgs__compose-head">
-              <h2>{II1_LINE_CHAINS_NEW_LABEL}</h2>
+              <h2>{composeMode === "group" ? II1_LINE_CHAINS_NEW_GROUP_LABEL : II1_LINE_CHAINS_NEW_LABEL}</h2>
               <button
                 type="button"
                 className="ii1-msgs__compose-close"
@@ -1222,9 +1671,56 @@ export function Ii1ProfileMessages({
                 Close
               </button>
             </header>
+            <div className="ii1-msgs__compose-modes">
+              <button
+                type="button"
+                className={`ii1-msgs__compose-mode${composeMode === "direct" ? " is-active" : ""}`}
+                onClick={() => setComposeMode("direct")}
+              >
+                Direct
+              </button>
+              <button
+                type="button"
+                className={`ii1-msgs__compose-mode${composeMode === "group" ? " is-active" : ""}`}
+                onClick={() => setComposeMode("group")}
+              >
+                Group
+              </button>
+            </div>
             <p className="ii1-msgs__compose-hint">
-              Private chain with one person. Not posted to the public Lines feed.
+              {composeMode === "group"
+                ? "Private group chain. Members can Line together without posting to the public feed."
+                : "Private chain with one person. Not posted to the public Lines feed."}
             </p>
+            {composeMode === "group" ? (
+              <>
+                <input
+                  className="ii1-msgs__group-name"
+                  value={groupName}
+                  onChange={(e) => setGroupName(e.target.value)}
+                  placeholder="Group name"
+                  aria-label="Group name"
+                />
+                {groupMembers.length > 0 ? (
+                  <div className="ii1-msgs__compose-chips">
+                    {groupMembers.map((m) => (
+                      <span key={m.handle} className="ii1-msgs__compose-chip">
+                        @{m.handle}
+                        <button
+                          type="button"
+                          aria-label={`Remove @${m.handle}`}
+                          onClick={() =>
+                            setGroupMembers((prev) => prev.filter((p) => p.handle !== m.handle))
+                          }
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
+              </>
+            ) : null}
             <label className="ii1-msgs__search ii1-msgs__search--compose">
               <span className="sr-only">Search people</span>
               <input
@@ -1247,8 +1743,16 @@ export function Ii1ProfileMessages({
                       <button
                         type="button"
                         className="ii1-msgs__compose-row"
-                        disabled={composeBusy === p.handle}
-                        onClick={() => void startComposeWith(p.handle)}
+                        disabled={composeBusy === p.handle || groupBusy}
+                        onClick={() => {
+                          if (composeMode === "group") {
+                            setGroupMembers((prev) =>
+                              prev.some((m) => m.handle === p.handle) ? prev : [...prev, p],
+                            );
+                            return;
+                          }
+                          void startComposeWith(p.handle);
+                        }}
                       >
                         <span className="ii1-msgs__avatar" aria-hidden>
                           {src ? (
@@ -1270,6 +1774,16 @@ export function Ii1ProfileMessages({
                 })
               )}
             </ul>
+            {composeMode === "group" ? (
+              <button
+                type="button"
+                className="ii1-msgs__compose-create"
+                disabled={groupBusy || !groupName.trim() || groupMembers.length === 0}
+                onClick={() => void createGroupChain()}
+              >
+                {groupBusy ? "Creating…" : "Create group chain"}
+              </button>
+            ) : null}
           </div>
         </div>
       ) : null}

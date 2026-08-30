@@ -16,6 +16,8 @@ export type VaultChatMessage = {
   project_id: string;
   author_id: string;
   author_display_name: string;
+  author_handle?: string;
+  author_avatar_url?: string | null;
   body: string;
   created_at: string;
 };
@@ -47,9 +49,53 @@ function normalizeRow(row: Record<string, unknown>): VaultChatMessage {
     project_id: String(row.project_id),
     author_id: String(row.author_id),
     author_display_name: String(row.author_display_name ?? ""),
+    author_handle:
+      typeof row.author_handle === "string" && row.author_handle.trim()
+        ? row.author_handle.trim()
+        : undefined,
+    author_avatar_url:
+      row.author_avatar_url != null ? String(row.author_avatar_url) : undefined,
     body: String(row.body ?? ""),
     created_at: String(row.created_at),
   };
+}
+
+async function attachAuthorProfiles(messages: VaultChatMessage[]): Promise<VaultChatMessage[]> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin || messages.length === 0) return messages;
+  const authorIds = [...new Set(messages.map((m) => m.author_id).filter(Boolean))];
+  if (!authorIds.length) return messages;
+  const { data } = await admin
+    .from("esi_profiles")
+    .select("user_id, handle, display_name, avatar_url")
+    .in("user_id", authorIds);
+  const byId = new Map(
+    (data ?? []).map((row) => [
+      String((row as { user_id?: string }).user_id),
+      {
+        handle: String((row as { handle?: string }).handle ?? ""),
+        displayName: String(
+          (row as { display_name?: string }).display_name ??
+            (row as { handle?: string }).handle ??
+            "",
+        ),
+        avatarUrl:
+          (row as { avatar_url?: string | null }).avatar_url != null
+            ? String((row as { avatar_url: string }).avatar_url)
+            : null,
+      },
+    ]),
+  );
+  return messages.map((message) => {
+    const profile = byId.get(message.author_id);
+    if (!profile) return message;
+    return {
+      ...message,
+      author_display_name: profile.displayName || message.author_display_name,
+      author_handle: profile.handle || message.author_handle,
+      author_avatar_url: profile.avatarUrl ?? message.author_avatar_url ?? null,
+    };
+  });
 }
 
 function missingTable(message: string): boolean {
@@ -173,7 +219,8 @@ export async function listVaultChatMessages(
     throw new Error(`Failed to list vault chat: ${msg}`);
   }
 
-  return ((data ?? []) as Record<string, unknown>[]).map(normalizeRow);
+  const rows = ((data ?? []) as Record<string, unknown>[]).map(normalizeRow);
+  return attachAuthorProfiles(rows);
 }
 
 export async function createVaultChatMessage(
@@ -216,14 +263,15 @@ export async function createVaultChatMessage(
   }
 
   const message = normalizeRow(data as Record<string, unknown>);
+  const [enriched] = await attachAuthorProfiles([message]);
   if (input.notify !== false) {
     notifyVaultChainMessage({
       projectId,
       actorId: user.id,
-      messageId: message.id,
+      messageId: enriched.id,
     });
   }
-  return message;
+  return enriched;
 }
 
 export async function listVaultChainSummariesForUser(userId: string): Promise<VaultChainSummary[]> {
