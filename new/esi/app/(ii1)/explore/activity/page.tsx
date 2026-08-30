@@ -15,25 +15,9 @@ import {
   momentPermalinkForIds,
   resolveMomentIdsForNotifications,
 } from "@/lib/social/activity-href";
+import { activityCopyForNotification } from "@/lib/social/activity-copy";
 
 export const dynamic = "force-dynamic";
-
-const KIND_TEXT: Record<string, string> = {
-  like: "loved your process",
-  save: "saved your process",
-  repost: "reposted your process",
-  fork: "forked your vault",
-  message: "sent you a message",
-  comment: "commented on your process",
-  comment_reply: "replied to your comment",
-  comment_like: "loved your comment",
-  collab_invite: "invited you to collab",
-  collab_accept: "joined your lane collab",
-  process_continue: "continued your process",
-  zip_proposed: "proposed a Zip rejoin",
-  tag: "tagged you in a process",
-  line: "sealed work on a vault you share",
-};
 
 export default async function ExploreActivityPage() {
   const user = await getCurrentUser();
@@ -72,7 +56,7 @@ export default async function ExploreActivityPage() {
 
   for (const n of notifications) {
     const who = n.actorHandle ?? "someone";
-    const verb = KIND_TEXT[n.kind] ?? "engaged with your work";
+    const verb = activityCopyForNotification(n.kind, n.targetKind);
     const href = activityHrefForNotification({
       kind: n.kind,
       targetId: n.targetId,

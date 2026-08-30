@@ -1,9 +1,25 @@
 import { after } from "next/server";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getCurrentUser } from "@/lib/auth/session";
-import { listDmMessages, sendDmMessage } from "@/lib/db/esi-dms";
+import { setChainPinned } from "@/lib/db/chain-pins";
+import {
+  listDmMessages,
+  sendDmMessage,
+  setDmThreadMemberStatus,
+} from "@/lib/db/esi-dms";
+import {
+  listGroupChainMessages,
+  sendGroupChainMessage,
+  setGroupChainMemberStatus,
+} from "@/lib/db/group-chains";
 import { ChatMessageValidationError } from "@/lib/chat/message-security";
 import { notifyPlatformDmRecipient } from "@/lib/social/dm-notify";
+import { notifyGroupChainRecipients } from "@/lib/social/chain-notify";
+import {
+  chainKindFromThreadId,
+  isChainMemberStatus,
+  parseGroupChainThreadId,
+} from "@/lib/projects/line-inbox";
 
 export const maxDuration = 60;
 
@@ -20,6 +36,10 @@ export async function GET(request: Request, context: RouteContext) {
   }
 
   try {
+    if (parseGroupChainThreadId(threadId)) {
+      const messages = await listGroupChainMessages(threadId, user.id);
+      return jsonOk(request, { threadId, messages, viewerId: user.id });
+    }
     const messages = await listDmMessages(threadId, user.id);
     return jsonOk(request, { threadId, messages, viewerId: user.id });
   } catch (e) {
@@ -51,6 +71,18 @@ export async function POST(request: Request, context: RouteContext) {
   const text = typeof body.body === "string" ? body.body : "";
 
   try {
+    if (parseGroupChainThreadId(threadId)) {
+      const message = await sendGroupChainMessage({
+        threadId,
+        senderId: user.id,
+        body: text,
+      });
+      after(() => {
+        void notifyGroupChainRecipients({ threadId, actorId: user.id });
+      });
+      return jsonOk(request, { message, notifications_queued: true }, { status: 201 });
+    }
+
     const message = await sendDmMessage({
       threadId,
       senderId: user.id,
@@ -78,5 +110,56 @@ export async function POST(request: Request, context: RouteContext) {
       return jsonError(request, 403, { code: "forbidden", message: "Not a participant" });
     }
     return jsonError(request, 503, { code: "send_failed", message });
+  }
+}
+
+export async function PATCH(request: Request, context: RouteContext) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return jsonError(request, 401, { code: "unauthorized", message: "Sign in required" });
+  }
+  const { threadId } = await context.params;
+  if (!threadId?.trim()) {
+    return jsonError(request, 400, { code: "thread_required", message: "threadId required" });
+  }
+
+  let body: Record<string, unknown>;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonError(request, 400, { code: "invalid_json", message: "Invalid JSON body" });
+  }
+
+  const action = typeof body.action === "string" ? body.action.trim().toLowerCase() : "";
+  try {
+    if (action === "pin" || action === "unpin") {
+      await setChainPinned({ userId: user.id, threadId, pinned: action === "pin" });
+      return jsonOk(request, { threadId, pinned: action === "pin" });
+    }
+    if (action === "accept" || action === "hide") {
+      const status = action === "accept" ? "accepted" : "hidden";
+      if (!isChainMemberStatus(status)) {
+        return jsonError(request, 400, { code: "invalid_action", message: "Invalid action" });
+      }
+      const kind = chainKindFromThreadId(threadId);
+      if (kind === "group") {
+        await setGroupChainMemberStatus({ threadId, userId: user.id, status });
+      } else if (kind === "direct") {
+        await setDmThreadMemberStatus({ threadId, userId: user.id, status });
+      } else {
+        return jsonError(request, 400, {
+          code: "invalid_action",
+          message: "This chain cannot be accepted or hidden",
+        });
+      }
+      return jsonOk(request, { threadId, status });
+    }
+    return jsonError(request, 400, { code: "invalid_action", message: "action required" });
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Could not update chain";
+    if (/forbidden/i.test(message)) {
+      return jsonError(request, 403, { code: "forbidden", message: "Not a participant" });
+    }
+    return jsonError(request, 503, { code: "chain_update_failed", message });
   }
 }

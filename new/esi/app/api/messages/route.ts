@@ -1,8 +1,11 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getOrCreateDmThreadByHandle } from "@/lib/db/esi-dms";
+import { createGroupChain } from "@/lib/db/group-chains";
 import { listLineChainsForUser } from "@/lib/db/line-chains";
 import { ChatMessageValidationError } from "@/lib/chat/message-security";
+import { notifyGroupChainInvitees } from "@/lib/social/chain-notify";
+import { after } from "next/server";
 
 export async function GET(request: Request) {
   const user = await getCurrentUser();
@@ -31,6 +34,39 @@ export async function POST(request: Request) {
     body = await request.json();
   } catch {
     return jsonError(request, 400, { code: "invalid_json", message: "Invalid JSON body" });
+  }
+
+  const kind = typeof body.kind === "string" ? body.kind.trim().toLowerCase() : "";
+  if (kind === "group") {
+    const name = typeof body.name === "string" ? body.name : "";
+    const handles = Array.isArray(body.handles)
+      ? body.handles.filter((h): h is string => typeof h === "string")
+      : [];
+    try {
+      const created = await createGroupChain({
+        creatorUserId: user.id,
+        name,
+        memberHandles: handles,
+      });
+      after(() => {
+        void notifyGroupChainInvitees({
+          threadId: created.threadId,
+          actorId: user.id,
+          invitedUserIds: created.invitedUserIds,
+        });
+      });
+      return jsonOk(
+        request,
+        { threadId: created.threadId, chainId: created.chainId, kind: "group" },
+        { status: 201 },
+      );
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "Could not create group chain";
+      if (/required|at least one|name/i.test(message)) {
+        return jsonError(request, 400, { code: "invalid_group", message });
+      }
+      return jsonError(request, 503, { code: "group_failed", message });
+    }
   }
 
   const handle =
