@@ -34,9 +34,63 @@ export type GroupChainMessage = {
   id: string;
   threadId: string;
   senderId: string;
+  senderHandle?: string;
+  senderDisplayName?: string;
+  senderAvatarUrl?: string | null;
   body: string;
   createdAt: string;
 };
+
+type ChainSenderProfile = {
+  handle: string;
+  displayName: string;
+  avatarUrl?: string;
+};
+
+async function loadSenderProfiles(
+  userIds: string[],
+): Promise<Map<string, ChainSenderProfile>> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin || userIds.length === 0) return new Map();
+  const unique = [...new Set(userIds.map((id) => String(id || "").trim()).filter(Boolean))];
+  if (!unique.length) return new Map();
+  const { data } = await admin
+    .from("esi_profiles")
+    .select("user_id, handle, display_name, avatar_url")
+    .in("user_id", unique);
+  const map = new Map<string, ChainSenderProfile>();
+  for (const row of data ?? []) {
+    const userId = String((row as { user_id?: string }).user_id || "");
+    if (!userId) continue;
+    map.set(userId, {
+      handle: String((row as { handle?: string }).handle ?? ""),
+      displayName: String(
+        (row as { display_name?: string }).display_name ??
+          (row as { handle?: string }).handle ??
+          "Member",
+      ),
+      avatarUrl:
+        (row as { avatar_url?: string | null }).avatar_url != null
+          ? String((row as { avatar_url: string }).avatar_url)
+          : undefined,
+    });
+  }
+  return map;
+}
+
+function attachSenderProfile(
+  message: GroupChainMessage,
+  profiles: Map<string, ChainSenderProfile>,
+): GroupChainMessage {
+  const profile = profiles.get(message.senderId);
+  if (!profile) return message;
+  return {
+    ...message,
+    senderHandle: profile.handle || undefined,
+    senderDisplayName: profile.displayName,
+    senderAvatarUrl: profile.avatarUrl ?? null,
+  };
+}
 
 export async function createGroupChain(opts: {
   creatorUserId: string;
@@ -210,13 +264,15 @@ export async function listGroupChainMessages(
     if (missing(error.message)) return [];
     throw new Error(error.message);
   }
-  return (data ?? []).map((row) => ({
+  const messages = (data ?? []).map((row) => ({
     id: String(row.id),
     threadId: groupChainThreadId(String(row.chain_id)),
     senderId: String(row.sender_id),
     body: decryptDmBody(String(row.body)),
     createdAt: String(row.created_at),
   }));
+  const profiles = await loadSenderProfiles(messages.map((m) => m.senderId));
+  return messages.map((message) => attachSenderProfile(message, profiles));
 }
 
 export async function sendGroupChainMessage(opts: {
@@ -270,13 +326,15 @@ export async function sendGroupChainMessage(opts: {
     throw new Error(error.message);
   }
   await admin.from("esi_group_chains").update({ updated_at: new Date().toISOString() }).eq("id", chainId);
-  return {
+  const message: GroupChainMessage = {
     id: String(data.id),
     threadId: groupChainThreadId(String(data.chain_id)),
     senderId: String(data.sender_id),
     body: plaintext,
     createdAt: String(data.created_at),
   };
+  const profiles = await loadSenderProfiles([message.senderId]);
+  return attachSenderProfile(message, profiles);
 }
 
 export async function listAcceptedGroupMemberIds(threadId: string, exceptUserId?: string): Promise<string[]> {

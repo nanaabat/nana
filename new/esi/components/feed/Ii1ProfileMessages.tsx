@@ -79,6 +79,9 @@ type Reaction = {
 type Message = {
   id: string;
   senderId: string;
+  senderHandle?: string;
+  senderDisplayName?: string;
+  senderAvatarUrl?: string | null;
   body: string;
   createdAt: string;
   reactions?: Reaction[];
@@ -174,6 +177,9 @@ function mapVaultChatToMessages(
   rows: Array<{
     id?: string;
     author_id?: string;
+    author_display_name?: string;
+    author_handle?: string;
+    author_avatar_url?: string | null;
     body?: string;
     created_at?: string;
   }>,
@@ -181,6 +187,9 @@ function mapVaultChatToMessages(
   return rows.map((row) => ({
     id: String(row.id || ""),
     senderId: String(row.author_id || ""),
+    senderDisplayName: String(row.author_display_name || "").trim() || undefined,
+    senderHandle: row.author_handle ? String(row.author_handle) : undefined,
+    senderAvatarUrl: row.author_avatar_url ?? undefined,
     body: String(row.body || ""),
     createdAt: String(row.created_at || ""),
   }));
@@ -244,17 +253,41 @@ function isLineImageBody(body: string): boolean {
   return false;
 }
 
+function isMultiAuthorThread(thread: Thread | null | undefined, threadId?: string | null): boolean {
+  const kind = threadKind(thread, threadId);
+  return kind === "group" || kind === "vault" || kind === "lounge" || kind === "beta";
+}
+
+function senderInfoForMessage(
+  message: Message,
+  viewerId: string | null,
+  thread: Thread | null,
+): { displayName: string; handle?: string; avatarUrl?: string | null } {
+  if (message.senderId === viewerId) {
+    return { displayName: "You" };
+  }
+  const kind = threadKind(thread, thread?.id);
+  if (kind === "direct") {
+    return {
+      displayName: thread?.peerDisplayName || thread?.peerHandle || "Them",
+      handle: thread?.peerHandle,
+      avatarUrl: thread?.peerAvatarUrl,
+    };
+  }
+  return {
+    displayName: message.senderDisplayName || message.senderHandle || "Member",
+    handle: message.senderHandle,
+    avatarUrl: message.senderAvatarUrl,
+  };
+}
+
 function authorLabelForMessage(
   message: Message,
   viewerId: string | null,
   thread: Thread | null,
 ): string {
-  if (message.senderId === viewerId) return "You";
-  const kind = threadKind(thread, thread?.id);
-  if (kind === "direct") {
-    return thread?.peerDisplayName || thread?.peerHandle || "Them";
-  }
-  return "Member";
+  const { displayName } = senderInfoForMessage(message, viewerId, thread);
+  return displayName;
 }
 
 function snippetForReplyMessage(message: Message): string {
@@ -263,6 +296,34 @@ function snippetForReplyMessage(message: Message): string {
   if (parseChainShare(raw) || parseDmPostShare(raw)) return "Shared a card";
   if (isLineImageBody(raw)) return "Photo";
   return snippetFromChainBody(displayChainBody(message.body));
+}
+
+function MessageSenderRow({
+  displayName,
+  handle,
+  avatarUrl,
+}: {
+  displayName: string;
+  handle?: string;
+  avatarUrl?: string | null;
+}) {
+  const src = sanitizeAvatarUrl(avatarUrl);
+  return (
+    <div className="ii1-msgs__bubble-sender">
+      <span className="ii1-msgs__avatar ii1-msgs__avatar--bubble" aria-hidden>
+        {src ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={src} alt="" />
+        ) : (
+          <span className="ii1-msgs__avatar-fallback">{peerInitials(displayName)}</span>
+        )}
+      </span>
+      <span className="ii1-msgs__bubble-sender-meta">
+        <strong>{displayName}</strong>
+        {handle ? <span>@{handle}</span> : null}
+      </span>
+    </div>
+  );
 }
 
 function MessageBubble({
@@ -319,6 +380,8 @@ function MessageBubble({
       .trim();
   }, [pinup, moment, message.body]);
   const mine = message.senderId === viewerId;
+  const showSender = isMultiAuthorThread(thread, threadId) && !mine;
+  const sender = senderInfoForMessage(message, viewerId, thread);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [swipeDx, setSwipeDx] = useState(0);
   const swipeOrigin = useRef<{ x: number; y: number } | null>(null);
@@ -372,6 +435,13 @@ function MessageBubble({
           : undefined
       }
     >
+      {showSender ? (
+        <MessageSenderRow
+          displayName={sender.displayName}
+          handle={sender.handle}
+          avatarUrl={sender.avatarUrl}
+        />
+      ) : null}
       <div className={`ii1-msgs__bubble${mine ? " is-mine" : ""}`}>
         {replyQuote ? (
           <div className="ii1-msgs__bubble-quote" aria-label="Quoted message">
@@ -1083,6 +1153,16 @@ export function Ii1ProfileMessages({
           ? {
               id: String(raw.id || ""),
               senderId: String(raw.author_id || raw.senderId || ""),
+              senderDisplayName:
+                String(raw.author_display_name || raw.senderDisplayName || "").trim() || undefined,
+              senderHandle:
+                typeof raw.author_handle === "string"
+                  ? raw.author_handle
+                  : typeof raw.senderHandle === "string"
+                    ? raw.senderHandle
+                    : undefined,
+              senderAvatarUrl:
+                raw.author_avatar_url ?? raw.senderAvatarUrl ?? undefined,
               body: String(raw.body || text),
               createdAt: String(raw.created_at || raw.createdAt || new Date().toISOString()),
             }
