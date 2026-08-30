@@ -9,6 +9,7 @@ import { PublicChronicleScrubber } from "@/components/feed/PublicChronicleScrubb
 import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
 import { ZipVaultModal } from "@/components/projects/ZipVaultModal";
 import { TimeMachineEngineDial } from "@/components/studio/TimeMachineEngineDial";
+import { chronicleFrameThumbSrc } from "@/lib/chronicle/chronicle-frame-previews";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import {
   downloadChronicleExactCad,
@@ -69,6 +70,33 @@ type ChronicleMachineDisplayProps = {
   iconActions?: boolean;
 };
 
+function FrameThumb({ frame }: { frame: PublicChronicleFrame }) {
+  const src = chronicleFrameThumbSrc(frame);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src, frame.stateId]);
+
+  if (src && frame.previewKind !== "video" && !failed) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={src}
+        alt=""
+        className="esi-tm-machine__frame-img"
+        onError={() => setFailed(true)}
+      />
+    );
+  }
+
+  return (
+    <span className="esi-tm-machine__frame-fallback">
+      {frame.label?.slice(0, 10) || (frame.eventKind === "action" ? "CMD" : (frame.ext ?? "file").toUpperCase())}
+    </span>
+  );
+}
+
 function ViewportContent({ frame, versionLabel }: { frame: PublicChronicleFrame; versionLabel: string }) {
   const [previewFailed, setPreviewFailed] = useState(false);
   const previewSrc = frame.previewUrl && !previewFailed ? frame.previewUrl : null;
@@ -91,7 +119,7 @@ function ViewportContent({ frame, versionLabel }: { frame: PublicChronicleFrame;
     );
   }
 
-  if (previewSrc && frame.previewKind === "image") {
+  if (previewSrc && frame.previewKind !== "video") {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
@@ -487,14 +515,7 @@ export function ChronicleMachineDisplay({
               }}
             >
               <span className="esi-tm-machine__frame-ver">{ver}</span>
-              {f.previewUrl && f.previewKind === "image" ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={f.previewUrl} alt="" className="esi-tm-machine__frame-img" />
-              ) : (
-                <span className="esi-tm-machine__frame-fallback">
-                  {f.eventKind === "action" ? "CMD" : (f.ext ?? "file").toUpperCase()}
-                </span>
-              )}
+              <FrameThumb frame={f} />
             </button>
           );
         })}
