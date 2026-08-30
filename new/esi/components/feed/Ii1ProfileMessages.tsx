@@ -37,7 +37,14 @@ import {
   type ChainKind,
   type ChainMemberStatus,
 } from "@/lib/projects/line-inbox";
-import { displayChainBody } from "@/lib/projects/chain-reply";
+import {
+  chainLogNeedsJump,
+  displayChainBody,
+  encodeChainReply,
+  parseChainReply,
+  snippetFromChainBody,
+  type ChainReplyQuote,
+} from "@/lib/projects/chain-reply";
 import {
   chainShareFooter,
   chainShareInAppHref,
@@ -76,6 +83,8 @@ type Message = {
   createdAt: string;
   reactions?: Reaction[];
 };
+
+type ChainReplyTarget = Pick<ChainReplyQuote, "messageId" | "authorLabel" | "snippet">;
 
 type ComposePeer = {
   handle: string;
@@ -235,20 +244,47 @@ function isLineImageBody(body: string): boolean {
   return false;
 }
 
+function authorLabelForMessage(
+  message: Message,
+  viewerId: string | null,
+  thread: Thread | null,
+): string {
+  if (message.senderId === viewerId) return "You";
+  const kind = threadKind(thread, thread?.id);
+  if (kind === "direct") {
+    return thread?.peerDisplayName || thread?.peerHandle || "Them";
+  }
+  return "Member";
+}
+
+function snippetForReplyMessage(message: Message): string {
+  const quote = parseChainReply(message.body);
+  const raw = quote?.body ?? message.body;
+  if (parseChainShare(raw) || parseDmPostShare(raw)) return "Shared a card";
+  if (isLineImageBody(raw)) return "Photo";
+  return snippetFromChainBody(displayChainBody(message.body));
+}
+
 function MessageBubble({
   message,
   viewerId,
   threadId,
+  thread,
   vaultProjectId,
   hideReact = false,
+  canReply = false,
   onReact,
+  onReply,
 }: {
   message: Message;
   viewerId: string | null;
   threadId: string | null;
+  thread: Thread | null;
   vaultProjectId?: string | null;
   hideReact?: boolean;
+  canReply?: boolean;
   onReact: (messageId: string, emoji: string, on: boolean) => void;
+  onReply?: (target: ChainReplyTarget) => void;
 }) {
   const share = useMemo(() => parseChainShare(message.body), [message.body]);
   const legacyShare = useMemo(
@@ -284,12 +320,65 @@ function MessageBubble({
   }, [pinup, moment, message.body]);
   const mine = message.senderId === viewerId;
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [swipeDx, setSwipeDx] = useState(0);
+  const swipeOrigin = useRef<{ x: number; y: number } | null>(null);
   const reactions = message.reactions ?? [];
   const hideReactRow = hideReact || Boolean(vaultProjectId);
+  const replyQuote = useMemo(() => parseChainReply(message.body), [message.body]);
+
+  const trySwipeReply = useCallback(
+    (clientX: number, clientY: number) => {
+      const origin = swipeOrigin.current;
+      swipeOrigin.current = null;
+      setSwipeDx(0);
+      if (!origin || !canReply || !onReply) return;
+      const dx = clientX - origin.x;
+      const dy = clientY - origin.y;
+      if (dx > -48 || Math.abs(dx) < Math.abs(dy)) return;
+      onReply({
+        messageId: message.id,
+        authorLabel: authorLabelForMessage(message, viewerId, thread),
+        snippet: snippetForReplyMessage(message),
+      });
+    },
+    [canReply, message, onReply, thread, viewerId],
+  );
 
   return (
-    <div className={`ii1-msgs__bubble-wrap${mine ? " is-mine" : ""}`}>
+    <div
+      className={`ii1-msgs__bubble-wrap${mine ? " is-mine" : ""}`}
+      onPointerDown={(e) => {
+        if (!canReply || !onReply) return;
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        swipeOrigin.current = { x: e.clientX, y: e.clientY };
+        setSwipeDx(0);
+      }}
+      onPointerMove={(e) => {
+        const origin = swipeOrigin.current;
+        if (!origin || !canReply || !onReply) return;
+        const dx = e.clientX - origin.x;
+        const dy = e.clientY - origin.y;
+        if (Math.abs(dx) < Math.abs(dy)) return;
+        setSwipeDx(Math.max(-72, Math.min(0, dx)));
+      }}
+      onPointerUp={(e) => trySwipeReply(e.clientX, e.clientY)}
+      onPointerCancel={() => {
+        swipeOrigin.current = null;
+        setSwipeDx(0);
+      }}
+      style={
+        swipeDx
+          ? { transform: `translateX(${swipeDx}px)`, transition: "none" }
+          : undefined
+      }
+    >
       <div className={`ii1-msgs__bubble${mine ? " is-mine" : ""}`}>
+        {replyQuote ? (
+          <div className="ii1-msgs__bubble-quote" aria-label="Quoted message">
+            <span className="ii1-msgs__bubble-quote-author">{replyQuote.authorLabel}</span>
+            <span className="ii1-msgs__bubble-quote-snippet">{replyQuote.snippet}</span>
+          </div>
+        ) : null}
         {share ? (
           <ChainShareCardBubble card={share} />
         ) : legacyShare ? (
@@ -449,6 +538,8 @@ export function Ii1ProfileMessages({
   const [groupName, setGroupName] = useState("");
   const [groupMembers, setGroupMembers] = useState<ComposePeer[]>([]);
   const [groupBusy, setGroupBusy] = useState(false);
+  const [replyTarget, setReplyTarget] = useState<ChainReplyTarget | null>(null);
+  const [showJumpToLatest, setShowJumpToLatest] = useState(false);
   const seenMessageIds = useRef<Set<string>>(new Set());
   const activeIdRef = useRef<string | null>(null);
   const viewerIdRef = useRef<string | null>(null);
@@ -456,6 +547,8 @@ export function Ii1ProfileMessages({
   const readAtRef = useRef<Map<string, string>>(readMapFromStorage());
   const logRef = useRef<HTMLDivElement | null>(null);
   const logEndRef = useRef<HTMLDivElement | null>(null);
+  const composeInputRef = useRef<HTMLInputElement | null>(null);
+  const stickToBottomRef = useRef(true);
   const [, bumpRead] = useState(0);
   /** Avoid re-POSTing /api/messages when callback identities churn. */
   const peerBootstrappedRef = useRef<string | null>(null);
@@ -475,12 +568,50 @@ export function Ii1ProfileMessages({
 
   const scrollLogToBottom = useCallback((behavior: ScrollBehavior = "auto") => {
     logEndRef.current?.scrollIntoView({ block: "end", behavior });
+    stickToBottomRef.current = true;
+    setShowJumpToLatest(false);
+  }, []);
+
+  const updateLogScrollState = useCallback(() => {
+    const el = logRef.current;
+    if (!el) return;
+    const needsJump = chainLogNeedsJump({
+      scrollTop: el.scrollTop,
+      scrollHeight: el.scrollHeight,
+      clientHeight: el.clientHeight,
+    });
+    setShowJumpToLatest(needsJump);
+    stickToBottomRef.current = !needsJump;
   }, []);
 
   useEffect(() => {
+    if (!activeId) return;
+    stickToBottomRef.current = true;
+    setShowJumpToLatest(false);
+    setReplyTarget(null);
+  }, [activeId]);
+
+  useEffect(() => {
+    const el = logRef.current;
+    if (!el) return;
+    const onScroll = () => updateLogScrollState();
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => el.removeEventListener("scroll", onScroll);
+  }, [activeId, updateLogScrollState]);
+
+  useEffect(() => {
     if (!activeId || messages.length === 0) return;
-    scrollLogToBottom("auto");
-  }, [activeId, messages, scrollLogToBottom]);
+    if (stickToBottomRef.current) {
+      scrollLogToBottom("auto");
+    } else {
+      updateLogScrollState();
+    }
+  }, [activeId, messages, scrollLogToBottom, updateLogScrollState]);
+
+  const startReplyToMessage = useCallback((target: ChainReplyTarget) => {
+    setReplyTarget(target);
+    requestAnimationFrame(() => composeInputRef.current?.focus());
+  }, []);
 
   const activeThread = useMemo(
     () => threads.find((t) => t.id === activeId) ?? null,
@@ -917,6 +1048,14 @@ export function Ii1ProfileMessages({
   async function send(overrideBody?: string) {
     const text = (overrideBody ?? draft).trim();
     if (!activeId || !text || sending) return;
+    const outbound = replyTarget
+      ? encodeChainReply({
+          messageId: replyTarget.messageId,
+          authorLabel: replyTarget.authorLabel,
+          snippet: replyTarget.snippet,
+          body: text,
+        })
+      : text;
     setSending(true);
     setStatus(null);
     try {
@@ -926,17 +1065,18 @@ export function Ii1ProfileMessages({
             method: "POST",
             credentials: "include",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ body: text }),
+            body: JSON.stringify({ body: outbound }),
           })
         : await fetch(`/api/messages/${activeId}`, {
             method: "POST",
             credentials: "include",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ body: text }),
+            body: JSON.stringify({ body: outbound }),
           });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(apiErrorMessage(data, "Could not send"));
       if (!overrideBody) setDraft("");
+      setReplyTarget(null);
       if (data.message) {
         const raw = data.message as Record<string, unknown>;
         const msg: Message = vaultId
@@ -1253,19 +1393,33 @@ export function Ii1ProfileMessages({
                   </button>
                 </div>
               ) : null}
-              <div className="ii1-msgs__log" role="log" ref={logRef}>
-                {messages.map((m) => (
-                  <MessageBubble
-                    key={m.id}
-                    message={m}
-                    viewerId={viewerId}
-                    threadId={activeId}
-                    vaultProjectId={vaultProjectIdFromThread(activeId, threads)}
-                    hideReact={hideReactionsForThread(activeThread, activeId)}
-                    onReact={(messageId, emoji, on) => void reactToMessage(messageId, emoji, on)}
-                  />
-                ))}
-                <div ref={logEndRef} className="ii1-msgs__log-anchor" aria-hidden />
+              <div className="ii1-msgs__log-wrap">
+                <div className="ii1-msgs__log" role="log" ref={logRef}>
+                  {messages.map((m) => (
+                    <MessageBubble
+                      key={m.id}
+                      message={m}
+                      viewerId={viewerId}
+                      threadId={activeId}
+                      thread={activeThread}
+                      vaultProjectId={vaultProjectIdFromThread(activeId, threads)}
+                      hideReact={hideReactionsForThread(activeThread, activeId)}
+                      canReply={activeThread?.memberStatus !== "pending"}
+                      onReply={startReplyToMessage}
+                      onReact={(messageId, emoji, on) => void reactToMessage(messageId, emoji, on)}
+                    />
+                  ))}
+                  <div ref={logEndRef} className="ii1-msgs__log-anchor" aria-hidden />
+                </div>
+                {showJumpToLatest ? (
+                  <button
+                    type="button"
+                    className="ii1-msgs__jump-latest"
+                    onClick={() => scrollLogToBottom("smooth")}
+                  >
+                    Jump to latest
+                  </button>
+                ) : null}
               </div>
               <form
                 className="ii1-msgs__compose ii1-msgs__compose--rich ii1-msgs__compose--sheet"
@@ -1275,6 +1429,29 @@ export function Ii1ProfileMessages({
                 }}
               >
                 <div className="ii1-msgs__compose-surface">
+                {replyTarget ? (
+                  <div className="ii1-msgs__reply-bar" role="status">
+                    <span className="ii1-msgs__reply-bar-main">
+                      Replying to <strong>{replyTarget.authorLabel}</strong>
+                    </span>
+                    <span className="ii1-msgs__reply-bar-snippet">{replyTarget.snippet}</span>
+                    <button
+                      type="button"
+                      className="ii1-msgs__reply-bar-cancel"
+                      aria-label="Cancel reply"
+                      onClick={() => setReplyTarget(null)}
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
+                        <path
+                          d="M7 7l10 10M17 7L7 17"
+                          stroke="currentColor"
+                          strokeWidth="1.6"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    </button>
+                  </div>
+                ) : null}
                 <div className="ii1-msgs__compose-tools" aria-label="Attach">
                   <button
                     type="button"
@@ -1349,6 +1526,7 @@ export function Ii1ProfileMessages({
                 </div>
                 <div className="ii1-msgs__compose-row">
                 <input
+                  ref={composeInputRef}
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder={
