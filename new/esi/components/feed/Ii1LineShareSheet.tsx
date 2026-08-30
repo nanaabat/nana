@@ -88,7 +88,7 @@ export function Ii1LineShareSheet({ open, onClose, line, rootLineId }: Props) {
 
     const outcome = await shareFilesOnly([file]);
 
-    if (outcome === "shared_file") {
+    if (outcome === "shared") {
       setStatus("Share opened. Line link is on your clipboard.");
       return;
     }
