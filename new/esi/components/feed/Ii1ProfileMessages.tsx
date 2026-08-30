@@ -15,18 +15,46 @@ import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import { dmThreadPreviewLabel, parseDmPostShare } from "@/lib/social/dm-post-link";
 import { apiErrorMessage } from "@/lib/api/client-error";
 import { listAllowedDmReactionEmojis } from "@/lib/ii1/dm-reactions";
-import { II1_LINE_CHAINS_COMPOSE_PLACEHOLDER, II1_LINE_CHAINS_EMPTY, II1_LINE_CHAINS_LABEL, II1_LINE_CHAINS_NEW_LABEL, II1_LINE_CHAINS_SEARCH_PLACEHOLDER, II1_LINE_COMPOSE_LABEL } from "@/lib/ii1/shipped-lines";
+import { II1_LINE_CHAINS_COMPOSE_PLACEHOLDER, II1_LINE_CHAINS_EMPTY, II1_LINE_CHAINS_FOLDER_GENERAL, II1_LINE_CHAINS_FOLDER_PRIMARY, II1_LINE_CHAINS_FOLDER_REQUESTS, II1_LINE_CHAINS_LABEL, II1_LINE_CHAINS_NEW_GROUP_LABEL, II1_LINE_CHAINS_NEW_LABEL, II1_LINE_CHAINS_SEARCH_PLACEHOLDER, II1_LINE_COMPOSE_LABEL } from "@/lib/ii1/shipped-lines";
 import {
   parseChronicleMomentChip,
   parsePinupLineChip,
   parseVaultChainThreadId,
   vaultChainThreadId,
 } from "@/lib/projects/line";
+import {
+  BETA_CHAIN_THREAD_ID,
+  LOUNGE_CHAIN_THREAD_ID,
+  chainInboxFolderLabel,
+  chainKindBadge,
+  chainKindFromThreadId,
+  classifyChainFolder,
+  loungeChannelForChainId,
+  parseBetaChainThreadId,
+  parseGroupChainThreadId,
+  parseLoungeChainThreadId,
+  type ChainInboxFolder,
+  type ChainKind,
+  type ChainMemberStatus,
+} from "@/lib/projects/line-inbox";
+import { displayChainBody } from "@/lib/projects/chain-reply";
+import {
+  chainShareFooter,
+  chainShareInAppHref,
+  chainShareKindLabel,
+  parseChainShare,
+  type ChainShareCard,
+} from "@/lib/social/chain-share";
 
 type Thread = {
   id: string;
-  kind?: "direct" | "vault";
+  kind?: ChainKind;
+  folder?: ChainInboxFolder;
+  memberStatus?: ChainMemberStatus;
+  isCreator?: boolean;
+  pinnedToPrimary?: boolean;
   projectId?: string;
+  memberCount?: number;
   peerHandle: string;
   peerDisplayName: string;
   peerAvatarUrl?: string;
@@ -60,6 +88,8 @@ type Props = {
   peerHandle?: string;
   /** Open this vault group chain (same messages as People → Vault chain). */
   vaultProjectId?: string;
+  /** Open a chain by id (group, lounge, beta, vault). */
+  focusChainId?: string;
   /** Profile handle for owner-scoped inbox API (Line tab). */
   profileHandle?: string;
   isOwner: boolean;
@@ -69,6 +99,60 @@ type Props = {
   /** When true inside Ii1LineSurface: skip outer Line chrome, ship, and friends chips. */
   embedded?: boolean;
 };
+
+function threadKind(thread: Thread | null | undefined, threadId?: string | null): ChainKind {
+  if (thread?.kind) return thread.kind;
+  return chainKindFromThreadId(threadId || thread?.id) || "direct";
+}
+
+function hideReactionsForThread(thread: Thread | null | undefined, threadId?: string | null): boolean {
+  const kind = threadKind(thread, threadId);
+  return kind === "vault" || kind === "group" || kind === "lounge" || kind === "beta";
+}
+
+function threadFolder(thread: Thread): ChainInboxFolder {
+  if (thread.folder) return thread.folder;
+  return classifyChainFolder({
+    kind: threadKind(thread, thread.id),
+    memberStatus: thread.memberStatus ?? "accepted",
+    pinnedToPrimary: thread.pinnedToPrimary,
+    isCreator: thread.isCreator,
+  });
+}
+
+function ChainShareCardBubble({ card }: { card: ChainShareCard }) {
+  const foot = chainShareFooter(card);
+  const href = chainShareInAppHref(card);
+  const avatar = sanitizeAvatarUrl(card.avatarUrl);
+  return (
+    <a className="ii1-msgs__share-card" href={href}>
+      <span className="ii1-msgs__share-card-head">
+        <span className="ii1-msgs__share-card-avatar">
+          {avatar ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={avatar} alt="" />
+          ) : (
+            (card.authorName || card.handle || "?").slice(0, 1).toUpperCase()
+          )}
+        </span>
+        <span className="ii1-msgs__share-card-who">{foot.title}</span>
+        <span className="ii1-msgs__share-card-kind">{chainShareKindLabel(card.kind)}</span>
+      </span>
+      {card.caption ? <span className="ii1-msgs__share-card-caption">{card.caption}</span> : null}
+      {card.mediaUrl ? (
+        <span className="ii1-msgs__share-card-media">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={card.mediaUrl} alt="" />
+          {card.mediaIsVideo ? <span className="ii1-msgs__share-card-play">▶</span> : null}
+        </span>
+      ) : null}
+      <span className="ii1-msgs__share-card-foot">
+        <span className="ii1-msgs__share-card-foot-title">{foot.title}</span>
+        <span className="ii1-msgs__share-card-foot-dest">{foot.destination}</span>
+      </span>
+    </a>
+  );
+}
 
 function vaultProjectIdFromThread(threadId: string | null | undefined, threads: Thread[]): string | null {
   const parsed = parseVaultChainThreadId(threadId);
@@ -156,18 +240,24 @@ function MessageBubble({
   viewerId,
   threadId,
   vaultProjectId,
+  hideReact = false,
   onReact,
 }: {
   message: Message;
   viewerId: string | null;
   threadId: string | null;
   vaultProjectId?: string | null;
+  hideReact?: boolean;
   onReact: (messageId: string, emoji: string, on: boolean) => void;
 }) {
-  const share = useMemo(() => parseDmPostShare(message.body), [message.body]);
-  const imageOnly = useMemo(
-    () => (!share && isLineImageBody(message.body) ? message.body.trim() : null),
+  const share = useMemo(() => parseChainShare(message.body), [message.body]);
+  const legacyShare = useMemo(
+    () => (!share ? parseDmPostShare(message.body) : null),
     [message.body, share],
+  );
+  const imageOnly = useMemo(
+    () => (!share && !legacyShare && isLineImageBody(message.body) ? message.body.trim() : null),
+    [message.body, share, legacyShare],
   );
   const pinup = useMemo(
     () => (vaultProjectId ? parsePinupLineChip(message.body) : null),
@@ -195,13 +285,15 @@ function MessageBubble({
   const mine = message.senderId === viewerId;
   const [pickerOpen, setPickerOpen] = useState(false);
   const reactions = message.reactions ?? [];
-  const hideReact = Boolean(vaultProjectId);
+  const hideReactRow = hideReact || Boolean(vaultProjectId);
 
   return (
     <div className={`ii1-msgs__bubble-wrap${mine ? " is-mine" : ""}`}>
       <div className={`ii1-msgs__bubble${mine ? " is-mine" : ""}`}>
         {share ? (
-          <Ii1DmPostPreview share={share} />
+          <ChainShareCardBubble card={share} />
+        ) : legacyShare ? (
+          <Ii1DmPostPreview share={legacyShare} />
         ) : imageOnly ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img className="ii1-msgs__bubble-image" src={imageOnly} alt="" />
@@ -224,7 +316,7 @@ function MessageBubble({
               </a>
             ) : null}
             {(() => {
-              const text = pinup || moment ? vaultPlain : message.body;
+              const text = pinup || moment ? vaultPlain : displayChainBody(message.body);
               return text ? <p className="ii1-msgs__bubble-text">{text}</p> : null;
             })()}
           </>
@@ -238,7 +330,7 @@ function MessageBubble({
           })}
         </time>
       </div>
-      {!hideReact ? (
+      {!hideReactRow ? (
       <div className="ii1-msgs__react-row">
         {reactions.length > 0 ? (
           <div className="ii1-msgs__react-chips" aria-label="Reactions">
@@ -328,6 +420,7 @@ function ThreadAvatar({ thread }: { thread: Thread }) {
 export function Ii1ProfileMessages({
   peerHandle,
   vaultProjectId,
+  focusChainId,
   profileHandle,
   isOwner,
   viewerSignedIn,
@@ -351,6 +444,11 @@ export function Ii1ProfileMessages({
   const [composeQuery, setComposeQuery] = useState("");
   const [composePeers, setComposePeers] = useState<ComposePeer[]>([]);
   const [composeBusy, setComposeBusy] = useState<string | null>(null);
+  const [inboxFolder, setInboxFolder] = useState<ChainInboxFolder>("primary");
+  const [composeMode, setComposeMode] = useState<"direct" | "group">("direct");
+  const [groupName, setGroupName] = useState("");
+  const [groupMembers, setGroupMembers] = useState<ComposePeer[]>([]);
+  const [groupBusy, setGroupBusy] = useState(false);
   const seenMessageIds = useRef<Set<string>>(new Set());
   const activeIdRef = useRef<string | null>(null);
   const viewerIdRef = useRef<string | null>(null);
@@ -391,12 +489,13 @@ export function Ii1ProfileMessages({
 
   const filteredThreads = useMemo(() => {
     const q = threadQuery.trim().toLowerCase();
-    if (!q) return threads;
     return threads.filter((t) => {
+      if (threadFolder(t) !== inboxFolder) return false;
+      if (!q) return true;
       const hay = `${t.peerHandle} ${t.peerDisplayName} ${t.lastBody ?? ""}`.toLowerCase();
       return hay.includes(q);
     });
-  }, [threads, threadQuery]);
+  }, [threads, threadQuery, inboxFolder]);
 
   const markThreadRead = useCallback((threadId: string, at?: string) => {
     const stamp = at ?? new Date().toISOString();
@@ -659,6 +758,62 @@ export function Ii1ProfileMessages({
       }
     },
     [viewerSignedIn, composeBusy, loadThreads, openThread],
+  );
+
+  const createGroupChain = useCallback(async () => {
+    if (!viewerSignedIn || groupBusy) return;
+    const name = groupName.trim();
+    const handles = groupMembers.map((m) => m.handle).filter(Boolean);
+    if (!name || handles.length === 0) {
+      setStatus("Add a group name and at least one member");
+      return;
+    }
+    setGroupBusy(true);
+    setStatus(null);
+    try {
+      const res = await fetch("/api/messages", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "group", name, handles }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(apiErrorMessage(data, "Could not create group"));
+      setComposeOpen(false);
+      setComposeQuery("");
+      setGroupName("");
+      setGroupMembers([]);
+      setComposeMode("direct");
+      await loadThreads();
+      if (typeof data.threadId === "string") await openThread(data.threadId);
+    } catch (e) {
+      setStatus(e instanceof Error ? e.message : "Could not create group");
+    } finally {
+      setGroupBusy(false);
+    }
+  }, [viewerSignedIn, groupBusy, groupName, groupMembers, loadThreads, openThread]);
+
+  const respondToRequest = useCallback(
+    async (action: "accept" | "hide") => {
+      const threadId = activeIdRef.current;
+      if (!threadId) return;
+      setStatus(null);
+      try {
+        const res = await fetch(`/api/messages/${encodeURIComponent(threadId)}`, {
+          method: "PATCH",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(apiErrorMessage(data, "Could not update request"));
+        await loadThreads();
+        if (action === "hide") setActiveId(null);
+      } catch (e) {
+        setStatus(e instanceof Error ? e.message : "Could not update request");
+      }
+    },
+    [loadThreads],
   );
 
   useEffect(() => {
@@ -957,6 +1112,28 @@ export function Ii1ProfileMessages({
               />
             </label>
           ) : null}
+          {isOwner ? (
+            <div className="ii1-msgs__folders" role="tablist" aria-label="Chain folders">
+              {(
+                [
+                  ["primary", II1_LINE_CHAINS_FOLDER_PRIMARY],
+                  ["general", II1_LINE_CHAINS_FOLDER_GENERAL],
+                  ["requests", II1_LINE_CHAINS_FOLDER_REQUESTS],
+                ] as const
+              ).map(([folder, label]) => (
+                <button
+                  key={folder}
+                  type="button"
+                  role="tab"
+                  aria-selected={inboxFolder === folder}
+                  className={`ii1-msgs__folder${inboxFolder === folder ? " is-active" : ""}`}
+                  onClick={() => setInboxFolder(folder)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          ) : null}
           {!sheet && isBrowserNotificationSupported() ? (
             <button type="button" className="ii1-msgs__notify" onClick={() => void toggleBrowserNotify()}>
               {browserNotifyOn ? "Browser alerts on" : "Enable browser alerts"}
@@ -989,6 +1166,7 @@ export function Ii1ProfileMessages({
               const unread = isThreadUnread(t);
               const timeLabel = formatThreadListTime(t.lastAt ?? t.updatedAt);
               const vault = t.kind === "vault" || Boolean(parseVaultChainThreadId(t.id));
+              const badge = chainKindBadge(threadKind(t, t.id));
               return (
                 <li key={t.id}>
                   <button
@@ -1002,6 +1180,7 @@ export function Ii1ProfileMessages({
                         <span className="ii1-msgs__thread-name">
                           {t.peerDisplayName || t.peerHandle}
                           {vault ? <span className="ii1-msgs__kind">Vault</span> : null}
+                          {badge ? <span className="ii1-msgs__kind">{badge}</span> : null}
                         </span>
                         {timeLabel ? (
                           <time className="ii1-msgs__thread-time" dateTime={t.lastAt ?? t.updatedAt}>
@@ -1063,6 +1242,17 @@ export function Ii1ProfileMessages({
             </p>
           ) : (
             <>
+              {activeThread?.memberStatus === "pending" ? (
+                <div className="ii1-msgs__request-bar">
+                  <p>Accept this chain request to move it into your inbox.</p>
+                  <button type="button" className="is-primary" onClick={() => void respondToRequest("accept")}>
+                    Accept
+                  </button>
+                  <button type="button" onClick={() => void respondToRequest("hide")}>
+                    Hide
+                  </button>
+                </div>
+              ) : null}
               <div className="ii1-msgs__log" role="log" ref={logRef}>
                 {messages.map((m) => (
                   <MessageBubble
@@ -1071,6 +1261,7 @@ export function Ii1ProfileMessages({
                     viewerId={viewerId}
                     threadId={activeId}
                     vaultProjectId={vaultProjectIdFromThread(activeId, threads)}
+                    hideReact={hideReactionsForThread(activeThread, activeId)}
                     onReact={(messageId, emoji, on) => void reactToMessage(messageId, emoji, on)}
                   />
                 ))}
@@ -1210,7 +1401,7 @@ export function Ii1ProfileMessages({
           />
           <div className="ii1-msgs__compose-panel">
             <header className="ii1-msgs__compose-head">
-              <h2>{II1_LINE_CHAINS_NEW_LABEL}</h2>
+              <h2>{composeMode === "group" ? II1_LINE_CHAINS_NEW_GROUP_LABEL : II1_LINE_CHAINS_NEW_LABEL}</h2>
               <button
                 type="button"
                 className="ii1-msgs__compose-close"
@@ -1222,9 +1413,56 @@ export function Ii1ProfileMessages({
                 Close
               </button>
             </header>
+            <div className="ii1-msgs__compose-modes">
+              <button
+                type="button"
+                className={`ii1-msgs__compose-mode${composeMode === "direct" ? " is-active" : ""}`}
+                onClick={() => setComposeMode("direct")}
+              >
+                Direct
+              </button>
+              <button
+                type="button"
+                className={`ii1-msgs__compose-mode${composeMode === "group" ? " is-active" : ""}`}
+                onClick={() => setComposeMode("group")}
+              >
+                Group
+              </button>
+            </div>
             <p className="ii1-msgs__compose-hint">
-              Private chain with one person. Not posted to the public Lines feed.
+              {composeMode === "group"
+                ? "Private group chain. Members can Line together without posting to the public feed."
+                : "Private chain with one person. Not posted to the public Lines feed."}
             </p>
+            {composeMode === "group" ? (
+              <>
+                <input
+                  className="ii1-msgs__group-name"
+                  value={groupName}
+                  onChange={(e) => setGroupName(e.target.value)}
+                  placeholder="Group name"
+                  aria-label="Group name"
+                />
+                {groupMembers.length > 0 ? (
+                  <div className="ii1-msgs__compose-chips">
+                    {groupMembers.map((m) => (
+                      <span key={m.handle} className="ii1-msgs__compose-chip">
+                        @{m.handle}
+                        <button
+                          type="button"
+                          aria-label={`Remove @${m.handle}`}
+                          onClick={() =>
+                            setGroupMembers((prev) => prev.filter((p) => p.handle !== m.handle))
+                          }
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
+              </>
+            ) : null}
             <label className="ii1-msgs__search ii1-msgs__search--compose">
               <span className="sr-only">Search people</span>
               <input
@@ -1247,8 +1485,16 @@ export function Ii1ProfileMessages({
                       <button
                         type="button"
                         className="ii1-msgs__compose-row"
-                        disabled={composeBusy === p.handle}
-                        onClick={() => void startComposeWith(p.handle)}
+                        disabled={composeBusy === p.handle || groupBusy}
+                        onClick={() => {
+                          if (composeMode === "group") {
+                            setGroupMembers((prev) =>
+                              prev.some((m) => m.handle === p.handle) ? prev : [...prev, p],
+                            );
+                            return;
+                          }
+                          void startComposeWith(p.handle);
+                        }}
                       >
                         <span className="ii1-msgs__avatar" aria-hidden>
                           {src ? (
@@ -1270,6 +1516,16 @@ export function Ii1ProfileMessages({
                 })
               )}
             </ul>
+            {composeMode === "group" ? (
+              <button
+                type="button"
+                className="ii1-msgs__compose-create"
+                disabled={groupBusy || !groupName.trim() || groupMembers.length === 0}
+                onClick={() => void createGroupChain()}
+              >
+                {groupBusy ? "Creating…" : "Create group chain"}
+              </button>
+            ) : null}
           </div>
         </div>
       ) : null}
