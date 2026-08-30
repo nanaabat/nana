@@ -46,6 +46,23 @@ describe("search cross cell sizing", () => {
     expect(globalTabs![0]).toMatch(/bottom:\s*0\s*!important/);
   });
 
+  it("locks Search scroll inside the shell for home-screen PWA only", () => {
+    const css = readFileSync(join(process.cwd(), "app/ii1-feed.css"), "utf8");
+
+    const pwaShell = css.match(
+      /html\.ii1-standalone \.ii1-app:has\(\.ii1-search\):not\(\.ii1-app--phone-preview\)\s*\{[^}]+\}/,
+    );
+    expect(pwaShell?.[0]).toBeTruthy();
+    expect(pwaShell![0]).toMatch(/overflow:\s*hidden/);
+    expect(pwaShell![0]).toMatch(/max-height:\s*100dvh/);
+
+    const pwaBody = css.match(
+      /html\.ii1-standalone \.ii1-app:has\(\.ii1-search\):not\(\.ii1-app--phone-preview\) \.ii1-app__body\s*\{[^}]+\}/,
+    );
+    expect(pwaBody?.[0]).toBeTruthy();
+    expect(pwaBody![0]).toMatch(/overflow-y:\s*auto/);
+  });
+
   it("sizes the search dock without 100vw (avoids WebKit document widen)", () => {
     const css = readFileSync(join(process.cwd(), "app/ii1-feed.css"), "utf8");
     const dockBlock = css.match(/\/\* Mobile floating search dock[^*]*\*\/\s*\.ii1-search-dock\s*\{[^}]+\}/);
