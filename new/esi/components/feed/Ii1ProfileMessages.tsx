@@ -30,9 +30,7 @@ import {
   chainKindFromThreadId,
   classifyChainFolder,
   loungeChannelForChainId,
-  parseBetaChainThreadId,
   parseGroupChainThreadId,
-  parseLoungeChainThreadId,
   type ChainInboxFolder,
   type ChainKind,
   type ChainMemberStatus,
@@ -1162,7 +1160,13 @@ export function Ii1ProfileMessages({
                     ? raw.senderHandle
                     : undefined,
               senderAvatarUrl:
-                raw.author_avatar_url ?? raw.senderAvatarUrl ?? undefined,
+                sanitizeAvatarUrl(
+                  typeof raw.author_avatar_url === "string"
+                    ? raw.author_avatar_url
+                    : typeof raw.senderAvatarUrl === "string"
+                      ? raw.senderAvatarUrl
+                      : null,
+                ) ?? undefined,
               body: String(raw.body || text),
               createdAt: String(raw.created_at || raw.createdAt || new Date().toISOString()),
             }
