@@ -5,6 +5,8 @@ import type {
   SocialNotificationKind,
   SocialNotificationTargetKind,
 } from "@/lib/db/ii1-notifications";
+import { parseGroupChainThreadId } from "@/lib/projects/line-inbox";
+import { betaChainInboxHref, groupChainInboxHref, loungeChainInboxHref } from "@/lib/projects/line";
 
 export function activityHrefForNotification(input: {
   kind: SocialNotificationKind | string;
@@ -21,9 +23,23 @@ export function activityHrefForNotification(input: {
   if (input.kind === "message" && input.targetKind === "project") {
     return `/projects/${encodeURIComponent(input.targetId)}?tab=people&line=vault`;
   }
+  if (input.targetKind === "lounge") {
+    return loungeChainInboxHref();
+  }
+  if (input.targetKind === "beta") {
+    return betaChainInboxHref();
+  }
+  if (input.targetKind === "group_chain" || (input.targetKind === "chain_request" && parseGroupChainThreadId(input.targetId))) {
+    const groupId = parseGroupChainThreadId(input.targetId) || input.targetId;
+    return groupChainInboxHref(groupId);
+  }
+  if (input.kind === "message" && input.targetKind === "chain_request") {
+    const who = input.actorHandle ?? "someone";
+    return `/explore/line?surface=inbox&peer=${encodeURIComponent(who)}`;
+  }
   if (input.kind === "message") {
     const who = input.actorHandle ?? "someone";
-    return `/explore/profile?messages=1&with=${encodeURIComponent(who)}`;
+    return `/explore/line?surface=inbox&peer=${encodeURIComponent(who)}`;
   }
   if (input.targetKind === "project" || input.kind === "fork") {
     return `/projects/${encodeURIComponent(input.targetId)}`;

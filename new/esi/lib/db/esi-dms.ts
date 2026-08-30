@@ -6,9 +6,20 @@ import {
 } from "@/lib/db/esi-dm-reactions";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { getProfileByHandle, getProfileByUserId } from "@/lib/db/profiles";
+import type { ChainMemberStatus } from "@/lib/projects/line-inbox";
 
 function missing(message: string): boolean {
   return /esi_dm_threads|esi_dm_messages|does not exist|relation/i.test(message);
+}
+
+function statusColumnsMissing(message: string): boolean {
+  return /a_status|b_status|initiated_by|schema cache|column/i.test(message);
+}
+
+function asMemberStatus(value: unknown): ChainMemberStatus {
+  const raw = String(value || "").trim();
+  if (raw === "pending" || raw === "hidden") return raw;
+  return "accepted";
 }
 
 function orderedPair(a: string, b: string): [string, string] {
@@ -24,6 +35,8 @@ export type EsiDmThreadSummary = {
   updatedAt: string;
   lastBody?: string;
   lastAt?: string;
+  memberStatus: ChainMemberStatus;
+  isCreator: boolean;
 };
 
 export type EsiDmMessage = {
@@ -39,12 +52,23 @@ export async function listDmThreadsForUser(userId: string): Promise<EsiDmThreadS
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return [];
 
-  const { data, error } = await admin
+  let { data, error } = await admin
     .from("esi_dm_threads")
-    .select("id, user_a, user_b, updated_at")
+    .select("id, user_a, user_b, updated_at, initiated_by, a_status, b_status")
     .or(`user_a.eq.${userId},user_b.eq.${userId}`)
     .order("updated_at", { ascending: false })
     .limit(80);
+
+  if (error && statusColumnsMissing(error.message)) {
+    const fallback = await admin
+      .from("esi_dm_threads")
+      .select("id, user_a, user_b, updated_at")
+      .or(`user_a.eq.${userId},user_b.eq.${userId}`)
+      .order("updated_at", { ascending: false })
+      .limit(80);
+    data = fallback.data;
+    error = fallback.error;
+  }
 
   if (error) {
     if (missing(error.message)) return [];
@@ -69,6 +93,9 @@ export async function listDmThreadsForUser(userId: string): Promise<EsiDmThreadS
       .limit(1);
 
     const last = lastRows?.[0];
+    const isA = String(t.user_a) === userId;
+    const memberStatus = asMemberStatus(isA ? t.a_status : t.b_status);
+    const initiatedBy = t.initiated_by != null ? String(t.initiated_by) : "";
     summaries.push({
       id: String(t.id),
       peerUserId: peer.user_id,
@@ -78,6 +105,8 @@ export async function listDmThreadsForUser(userId: string): Promise<EsiDmThreadS
       updatedAt: String(t.updated_at),
       lastBody: last ? decryptDmBody(String(last.body)) : undefined,
       lastAt: last ? String(last.created_at) : undefined,
+      memberStatus,
+      isCreator: Boolean(initiatedBy && initiatedBy === userId),
     });
   }
   return summaries;
@@ -108,11 +137,43 @@ export async function getOrCreateDmThreadByHandle(
     return { threadId: String(existing.id), peerUserId: peer.user_id };
   }
 
+  const aStatus = userA === viewerUserId ? "accepted" : "pending";
+  const bStatus = userB === viewerUserId ? "accepted" : "pending";
   const { data: created, error } = await admin
     .from("esi_dm_threads")
-    .insert({ user_a: userA, user_b: userB })
+    .insert({
+      user_a: userA,
+      user_b: userB,
+      initiated_by: viewerUserId,
+      a_status: aStatus,
+      b_status: bStatus,
+    })
     .select("id")
     .single();
+
+  if (error && statusColumnsMissing(error.message)) {
+    const fallback = await admin
+      .from("esi_dm_threads")
+      .insert({ user_a: userA, user_b: userB })
+      .select("id")
+      .single();
+    if (fallback.data?.id) {
+      return { threadId: String(fallback.data.id), peerUserId: peer.user_id };
+    }
+    if (fallback.error && /duplicate|unique/i.test(fallback.error.message)) {
+      const { data: again } = await admin
+        .from("esi_dm_threads")
+        .select("id")
+        .eq("user_a", userA)
+        .eq("user_b", userB)
+        .maybeSingle();
+      if (again?.id) return { threadId: String(again.id), peerUserId: peer.user_id };
+    }
+    if (fallback.error) {
+      if (missing(fallback.error.message)) throw new Error("Messaging tables not migrated yet");
+      throw new Error(fallback.error.message);
+    }
+  }
 
   if (error) {
     // Race: unique violation → re-read
@@ -202,6 +263,8 @@ export async function sendDmMessage(opts: {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
 
+  await acceptDmThreadIfPending(opts.threadId, opts.senderId);
+
   const { data, error } = await admin
     .from("esi_dm_messages")
     .insert({
@@ -229,4 +292,65 @@ export async function sendDmMessage(opts: {
     body: plaintext,
     createdAt: String(data.created_at),
   };
+}
+
+export async function getDmThreadParticipantStatus(
+  threadId: string,
+  userId: string,
+): Promise<{ peerUserId: string; memberStatus: ChainMemberStatus; isCreator: boolean } | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+  const { data, error } = await admin
+    .from("esi_dm_threads")
+    .select("user_a, user_b, initiated_by, a_status, b_status")
+    .eq("id", threadId)
+    .maybeSingle();
+  if (error || !data) return null;
+  const isA = String(data.user_a) === userId;
+  const isB = String(data.user_b) === userId;
+  if (!isA && !isB) return null;
+  return {
+    peerUserId: isA ? String(data.user_b) : String(data.user_a),
+    memberStatus: asMemberStatus(isA ? data.a_status : data.b_status),
+    isCreator: String(data.initiated_by || "") === userId,
+  };
+}
+
+export async function setDmThreadMemberStatus(opts: {
+  threadId: string;
+  userId: string;
+  status: ChainMemberStatus;
+}): Promise<void> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
+  const { data, error } = await admin
+    .from("esi_dm_threads")
+    .select("user_a, user_b")
+    .eq("id", opts.threadId)
+    .maybeSingle();
+  if (error) {
+    if (statusColumnsMissing(error.message) || missing(error.message)) return;
+    throw new Error(error.message);
+  }
+  if (!data) throw new Error("Forbidden");
+  const isA = String(data.user_a) === opts.userId;
+  const isB = String(data.user_b) === opts.userId;
+  if (!isA && !isB) throw new Error("Forbidden");
+  const patch = isA ? { a_status: opts.status } : { b_status: opts.status };
+  const { error: updErr } = await admin.from("esi_dm_threads").update(patch).eq("id", opts.threadId);
+  if (updErr && !statusColumnsMissing(updErr.message) && !missing(updErr.message)) {
+    throw new Error(updErr.message);
+  }
+}
+
+async function acceptDmThreadIfPending(threadId: string, userId: string): Promise<void> {
+  try {
+    const row = await getDmThreadParticipantStatus(threadId, userId);
+    if (!row) return;
+    if (row.memberStatus === "pending" || row.memberStatus === "hidden") {
+      await setDmThreadMemberStatus({ threadId, userId, status: "accepted" });
+    }
+  } catch {
+    // Status columns may not be migrated yet.
+  }
 }

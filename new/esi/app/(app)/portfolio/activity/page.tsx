@@ -14,19 +14,9 @@ import {
   resolveMomentIdsForNotifications,
 } from "@/lib/social/activity-href";
 
-export const dynamic = "force-dynamic";
+import { activityCopyForNotification } from "@/lib/social/activity-copy";
 
-const KIND_TEXT: Record<string, string> = {
-  like: "loved your process",
-  save: "saved your process",
-  repost: "reposted your process",
-  fork: "forked your vault",
-  message: "sent you a message",
-  comment: "commented on your process",
-  comment_reply: "replied to your comment",
-  comment_like: "loved your comment",
-  line: "sealed work on a vault you share",
-};
+export const dynamic = "force-dynamic";
 
 /** Portfolio Activity = same data as /explore/activity. */
 export default async function PortfolioActivityPage() {
@@ -49,7 +39,7 @@ export default async function PortfolioActivityPage() {
 
   for (const n of notifications) {
     const who = n.actorHandle ?? "someone";
-    const verb = KIND_TEXT[n.kind] ?? "engaged with your work";
+    const verb = activityCopyForNotification(n.kind, n.targetKind);
     const href = activityHrefForNotification({
       kind: n.kind,
       targetId: n.targetId,

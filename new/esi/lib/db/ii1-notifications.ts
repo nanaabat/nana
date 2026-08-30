@@ -19,7 +19,16 @@ export type SocialNotificationKind =
   | "zip_proposed"
   | "tag"
   | "line";
-export type SocialNotificationTargetKind = "moment" | "project" | "dm_thread" | "comment" | "line";
+export type SocialNotificationTargetKind =
+  | "moment"
+  | "project"
+  | "dm_thread"
+  | "comment"
+  | "line"
+  | "chain_request"
+  | "group_chain"
+  | "lounge"
+  | "beta";
 
 export type SocialNotificationRow = {
   id: string;
