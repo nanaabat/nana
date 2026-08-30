@@ -5,9 +5,13 @@ import {
   listStoredViewportClientEventIds,
 } from "@/lib/db/ooo-viewport-capture";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
-import { getStateByIdWithResolvedFiles } from "@/lib/db/states";
+import { createSignedUrlForStoragePath, getStateByIdWithResolvedFiles } from "@/lib/db/states";
 import { getProjectTipCadPointer } from "@/lib/ooo/tip-cad-pointer";
-import { inlinePreviewFromStateFiles } from "@/lib/chronicle/chronicle-frame-previews";
+import {
+  inferChroniclePreviewMime,
+  pickChroniclePreviewFile,
+  stateInlinePreviewUrl,
+} from "@/lib/utils/state-display";
 
 export type ChronicleTipPreview = {
   previewUrl: string;
@@ -17,9 +21,16 @@ export type ChronicleTipPreview = {
 async function previewFromResolvedState(stateId: string): Promise<ChronicleTipPreview | null> {
   const state = await getStateByIdWithResolvedFiles(stateId);
   if (!state) return null;
-  const inline = inlinePreviewFromStateFiles(state.id, state.files);
-  if (!inline) return null;
-  return { previewUrl: inline.previewUrl, previewKind: inline.previewKind };
+  const file = pickChroniclePreviewFile(state.files);
+  if (!file) return null;
+  const mime = inferChroniclePreviewMime(file);
+  const previewKind = mime.startsWith("video/") ? "video" : "image";
+  const storagePath = String(file.resolved_storage_path || file.storage_path || "").trim();
+  if (storagePath && !storagePath.startsWith("cas://")) {
+    const signed = await createSignedUrlForStoragePath(storagePath);
+    if (signed) return { previewUrl: signed, previewKind };
+  }
+  return { previewUrl: stateInlinePreviewUrl(state.id), previewKind };
 }
 
 /** Newest commit in the vault that has a browser preview artifact (preview role or image primary). */

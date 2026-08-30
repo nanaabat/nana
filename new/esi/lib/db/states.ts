@@ -28,6 +28,7 @@ import {
   inferChroniclePreviewMime,
   isChronicleInlinePreviewMime,
   pickStatePreviewFile,
+  sniffChroniclePreviewMime,
   stateInlinePreviewUrl,
 } from "@/lib/utils/state-display";
 
@@ -239,22 +240,40 @@ export async function loadStateInlinePreviewBytes(state: StateWithFile): Promise
   bytes: Uint8Array;
   mimeType: string;
 } | null> {
-  const file = pickStatePreviewFile(state);
-  if (!file) return null;
-  const mime = inferChroniclePreviewMime(file);
-  if (!isChronicleInlinePreviewMime(mime)) return null;
-
-  const storagePath = String(file.resolved_storage_path || file.storage_path || "").trim();
-  if (!storagePath || isCasPlaceholderStoragePath(storagePath)) return null;
+  const picked = pickStatePreviewFile(state);
+  // Also try raw preview-role rows with storage when mime/filename were never set
+  // (older uploads). Magic-byte sniff decides if the object is actually an image.
+  const candidates: StateFile[] = [];
+  if (picked) candidates.push(picked);
+  for (const f of state.files ?? []) {
+    if (f.artifact_role !== "preview") continue;
+    if (picked && f === picked) continue;
+    const path = String(f.resolved_storage_path || f.storage_path || "").trim();
+    if (!path || isCasPlaceholderStoragePath(path)) continue;
+    candidates.push(f);
+  }
 
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return null;
 
-  const { data, error } = await admin.storage.from(STORAGE_BUCKET).download(storagePath);
-  if (error || !data) return null;
-  const bytes = new Uint8Array(await data.arrayBuffer());
-  if (bytes.length === 0) return null;
-  return { bytes, mimeType: mime || "application/octet-stream" };
+  for (const file of candidates) {
+    let mime = inferChroniclePreviewMime(file);
+    const storagePath = String(file.resolved_storage_path || file.storage_path || "").trim();
+    if (!storagePath || isCasPlaceholderStoragePath(storagePath)) continue;
+
+    const { data, error } = await admin.storage.from(STORAGE_BUCKET).download(storagePath);
+    if (error || !data) continue;
+    const bytes = new Uint8Array(await data.arrayBuffer());
+    if (bytes.length === 0) continue;
+
+    if (!isChronicleInlinePreviewMime(mime)) {
+      const sniffed = sniffChroniclePreviewMime(bytes);
+      if (!sniffed) continue;
+      mime = sniffed;
+    }
+    return { bytes, mimeType: mime || "application/octet-stream" };
+  }
+  return null;
 }
 
 export function isCasPlaceholderStoragePath(path: string): boolean {

@@ -59,11 +59,15 @@ function isOtherRoleChroniclePreviewImage(file: ChroniclePreviewFilePick): boole
 /** Pick still/video artifact for Chronicle (preview role, view tiles, or image primary). */
 export function pickChroniclePreviewFile(files: ChroniclePreviewFilePick[] | null | undefined): ChroniclePreviewFilePick | null {
   const list = Array.isArray(files) ? files : [];
-  const preview = list.find((f) => f.artifact_role === "preview" && hasChroniclePreviewStorage(f));
-  if (preview) {
-    const mime = inferChroniclePreviewMime(preview);
-    if (!mime || isChronicleInlinePreviewMime(mime)) return preview;
-  }
+  // Require a browser-previewable mime after inference. Empty mime used to pass and
+  // advertised preview-inline for CAD/InDesign primaries that 404 as images.
+  const preview = list.find(
+    (f) =>
+      f.artifact_role === "preview" &&
+      hasChroniclePreviewStorage(f) &&
+      isChronicleInlinePreviewMime(inferChroniclePreviewMime(f)),
+  );
+  if (preview) return preview;
   const other = list.find((f) => isOtherRoleChroniclePreviewImage(f) && hasChroniclePreviewStorage(f));
   if (other) return other;
   const primary = list.find(
@@ -73,6 +77,32 @@ export function pickChroniclePreviewFile(files: ChroniclePreviewFilePick[] | nul
       isChronicleInlinePreviewMime(inferChroniclePreviewMime(f)),
   );
   return primary ?? null;
+}
+
+/** Sniff image/video mime from file magic when DB mime / filename are wrong or empty. */
+export function sniffChroniclePreviewMime(bytes: Uint8Array): string | null {
+  if (!bytes || bytes.length < 12) return null;
+  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) {
+    return "image/png";
+  }
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
+  if (bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46) return "image/gif";
+  if (
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    return "image/webp";
+  }
+  if (bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46) {
+    return "application/pdf";
+  }
+  return null;
 }
 
 /** Chronicle / time machine: pick preview artifact without requiring signed_url on JSON. */

@@ -3,6 +3,7 @@ import {
   hasChroniclePreviewStorage,
   inferChroniclePreviewMime,
   pickChroniclePreviewFile,
+  sniffChroniclePreviewMime,
 } from "@/lib/utils/state-display";
 
 describe("chronicle preview file picking", () => {
@@ -60,5 +61,23 @@ describe("chronicle preview file picking", () => {
       },
     ]);
     expect(file?.original_filename).toBe("view-iso.png");
+  });
+
+  it("rejects preview role without image mime or image filename", () => {
+    expect(
+      pickChroniclePreviewFile([
+        {
+          artifact_role: "preview",
+          storage_path: "projects/p/states/s/doc.indd",
+          mime_type: "",
+          original_filename: "plimpton (2).indd",
+        },
+      ]),
+    ).toBeNull();
+  });
+
+  it("sniffs png magic bytes", () => {
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+    expect(sniffChroniclePreviewMime(png)).toBe("image/png");
   });
 });
