@@ -1,4 +1,4 @@
-import { buildOutgoingShareText, buildPostPermalink } from "@/lib/social/share-links";
+import { buildOutgoingShareText, buildPostPermalink, publicWebShareOrigin } from "@/lib/social/share-links";
 
 /** II.I-native share formats (not competitor surface names). */
 export type Ii1ShareMode = "post" | "playstrip" | "process" | "vault" | "chronicle";
@@ -74,7 +74,7 @@ export function buildShareUrl(input: {
   mode: Ii1ShareMode;
   projectId?: string | null;
 }): string {
-  const base = input.origin.replace(/\/$/, "");
+  const base = publicWebShareOrigin(input.origin);
   const postPath = `/m/${encodeURIComponent(input.postId)}`;
   switch (input.mode) {
     case "playstrip":

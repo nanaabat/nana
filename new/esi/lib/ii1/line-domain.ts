@@ -31,8 +31,12 @@ export function linePublicOrigin(): string {
   return DEFAULT_LINE_ORIGIN;
 }
 
-/** True when the configured host uses the short `/{id}` pattern. */
+/**
+ * True when the configured host uses the short `/{id}` pattern.
+ * Only line.tryesi.com has that route. ii.tryesi.com uses app paths
+ * (`/explore/line/l/{id}`); a bare `/{uuid}` 404s and Instagram blocks the share.
+ */
 export function lineUsesShortPermalinks(origin?: string): boolean {
   const base = origin ?? linePublicOrigin();
-  return /line\.tryesi\.com|ii\.tryesi\.com/i.test(base);
+  return /line\.tryesi\.com/i.test(base);
 }
