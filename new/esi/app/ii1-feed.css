@@ -9927,6 +9927,14 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   display: none;
 }
 
+.ii1-msgs__log-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 .ii1-msgs__log {
   flex: 1;
   min-height: 0;
@@ -9938,6 +9946,78 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   gap: 0.55rem;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
+}
+
+.ii1-msgs__jump-latest {
+  position: absolute;
+  bottom: 0.65rem;
+  left: 50%;
+  z-index: 2;
+  transform: translateX(-50%);
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  border-radius: 999px;
+  padding: 0.35rem 0.85rem;
+  background: var(--esi-surface, var(--ii1-surface));
+  color: var(--esi-text, var(--ii1-text));
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  cursor: pointer;
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--esi-text, var(--ii1-text)) 12%, transparent);
+}
+
+.ii1-msgs__jump-latest:hover,
+.ii1-msgs__jump-latest:focus-visible {
+  background: color-mix(in srgb, var(--esi-text, var(--ii1-text)) 6%, var(--esi-surface, var(--ii1-surface)));
+}
+
+.ii1-msgs__reply-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.45rem;
+  padding: 0.35rem 0.45rem;
+  border-radius: 0.55rem;
+  background: color-mix(in srgb, var(--esi-text, var(--ii1-text)) 6%, transparent);
+  font-size: 0.78rem;
+  color: var(--esi-text-muted, var(--ii1-muted));
+}
+
+.ii1-msgs__reply-bar-main {
+  flex-shrink: 0;
+}
+
+.ii1-msgs__reply-bar-main strong {
+  color: var(--esi-text, var(--ii1-text));
+  font-weight: 650;
+}
+
+.ii1-msgs__reply-bar-snippet {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ii1-msgs__reply-bar-cancel {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--esi-text-muted, var(--ii1-muted));
+  cursor: pointer;
+}
+
+.ii1-msgs__reply-bar-cancel:hover,
+.ii1-msgs__reply-bar-cancel:focus-visible {
+  color: var(--esi-text, var(--ii1-text));
+  background: color-mix(in srgb, var(--esi-text, var(--ii1-text)) 8%, transparent);
 }
 
 .ii1-msgs__log-anchor {
@@ -10541,6 +10621,42 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   align-items: flex-start;
   gap: 0.28rem;
   max-width: 100%;
+  touch-action: pan-y;
+  transition: transform 0.18s ease;
+}
+
+.ii1-msgs__bubble-quote {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  margin-bottom: 0.35rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  font-size: 0.78rem;
+}
+
+.ii1-msgs__bubble-quote-author {
+  font-weight: 650;
+  color: var(--esi-text, var(--ii1-text));
+}
+
+.ii1-msgs__bubble-quote-snippet {
+  color: var(--esi-text-muted, var(--ii1-muted));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ii1-msgs__bubble.is-mine .ii1-msgs__bubble-quote-author {
+  color: var(--esi-on-accent, var(--ii1-on-accent));
+}
+
+.ii1-msgs__bubble.is-mine .ii1-msgs__bubble-quote-snippet {
+  color: color-mix(in srgb, var(--esi-on-accent, var(--ii1-on-accent)) 78%, transparent);
+}
+
+.ii1-msgs__bubble.is-mine .ii1-msgs__bubble-quote {
+  border-bottom-color: color-mix(in srgb, var(--esi-on-accent, var(--ii1-on-accent)) 28%, transparent);
 }
 
 .ii1-msgs__bubble-wrap.is-mine {
