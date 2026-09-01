@@ -1,5 +1,6 @@
 import { GOS_CLI_SETUP_PATH } from "@/lib/constants/gos";
 import { ESI_DESK_DOWNLOAD_HREF } from "@/lib/nav/site-nav";
+import { SEAL_IMMUTABILITY } from "@/lib/vault/core-model";
 
 /** Shared GOS-first copy for vault list + empty vault surfaces. */
 export const GOS_VAULT_COPY = {
@@ -22,7 +23,7 @@ export const GOS_VAULT_COPY = {
   desktopCta: "Download Desktop",
   cliCta: "GOS CLI",
   glossarySave: "Save = working copy on disk",
-  glossarySeal: "Seal = immutable sheet moment",
+  glossarySeal: SEAL_IMMUTABILITY.definition,
   glossaryBranch: "Branch = parallel line of work",
   inviteHint: "",
   advancedEcho: "Echo History (optional)",

@@ -32,7 +32,10 @@ export const OOO_CORE_PROTOCOL = "0.1.0";
 export const GOS_CLI_VERSION = "0.1.0";
 
 export const GOS_PRODUCT_COPY =
-  "GOS is CAD version control (like git for CAD): Seal, lanes, tips, Pull/Land. It borrows host memory from OOO/Echo so Rhino and Desk share the same vault experience.";
+  "GOS is the Geometry Operating System on OOO: Seal geometry, source files, sheet history. TEROS runs lanes and Fold on top.";
+
+export const TEROS_PRODUCT_COPY_LAYER =
+  "TEROS (TV) is versioning for geometry and code: Paths, Current, Office Hours, Fold. T(git) + ER(Operating) + OS(GOS).";
 
 export const DESK_PRODUCT_COPY =
   "Desk is the ESI desktop app (vault hub, invite, Vault Line). Desk talks to GOS and OOO; Desk is not GOS.";

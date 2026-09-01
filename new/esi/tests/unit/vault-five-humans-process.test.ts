@@ -35,7 +35,7 @@ import { GOS_HASH_ALGO, GOS_LANE_MAIN } from "@/lib/gos/types";
 
 describe("GOS ≠ Desk · stack for human tests", () => {
   it("names GOS as CAD git and Desk as shell", () => {
-    expect(GOS_PRODUCT_COPY).toMatch(/like git for CAD/i);
+    expect(GOS_PRODUCT_COPY).toMatch(/Geometry Operating System/i);
     expect(GOS_PRODUCT_COPY).toMatch(/OOO/);
     expect(DESK_PRODUCT_COPY).toMatch(/not GOS/i);
     expect(OOO_PRODUCT_COPY).toMatch(/EchoSetup|OOO/);
