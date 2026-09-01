@@ -5,6 +5,7 @@
 import { listGosMoments } from "@/lib/gos/moment-store";
 import { listProjectChronicle } from "@/lib/db/public-chronicle";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import type { VaultSheetRecord } from "@/lib/db/vault-sheets";
 import { listVaultSheetRecords } from "@/lib/db/vault-sheets";
 import { getProjectTipCadPointer } from "@/lib/ooo/tip-cad-pointer";
 import {
@@ -17,7 +18,7 @@ import {
   type OooSheetHint,
 } from "@/lib/projects/vault-sheet-infer";
 import type { VaultSheetRow } from "@/lib/projects/vault-sheets";
-import { sheetKindFromExt, sheetKindLabel, openHostFromSheetName } from "@/lib/projects/vault-hub";
+import { sheetKindFromExt, sheetKindLabel, openHostFromSheetName, type SheetKind } from "@/lib/projects/vault-hub";
 import { deriveSheetClaim } from "@/lib/projects/sheet-claim";
 import { derivePullRequired } from "@/lib/projects/pull-first";
 import { GOS_LANE_MAIN } from "@/lib/gos/types";
@@ -31,6 +32,14 @@ export type VaultSheetsSummary = {
   has_history: boolean;
 };
 
+function sheetKindFromVaultRecord(rec: VaultSheetRecord): { kind: SheetKind; kind_label: string } {
+  if (rec.sheet_kind === "code") {
+    return { kind: "other", kind_label: "Code" };
+  }
+  const kind = sheetKindFromExt(rec.sheet_key);
+  return { kind, kind_label: sheetKindLabel(kind) };
+}
+
 function mergeVaultSheetRecords(
   inferred: VaultSheetRow[],
   records: Awaited<ReturnType<typeof listVaultSheetRecords>>
@@ -40,24 +49,25 @@ function mergeVaultSheetRecords(
   for (const rec of records) {
     const existing = byKey.get(rec.sheet_key);
     if (existing) {
+      const vaultKind = sheetKindFromVaultRecord(rec);
       byKey.set(rec.sheet_key, {
         ...existing,
         current_seal_id: rec.current_seal_id ?? existing.current_seal_id,
         main_tip_id: rec.current_seal_id ?? existing.main_tip_id,
         current_git_commit: rec.current_git_commit,
         seal_engine: rec.seal_engine,
-        kind: rec.sheet_kind === "code" ? "code" : existing.kind,
-        kind_label: sheetKindLabel(rec.sheet_kind === "code" ? "code" : existing.kind),
+        kind: rec.sheet_kind === "code" ? vaultKind.kind : existing.kind,
+        kind_label: rec.sheet_kind === "code" ? vaultKind.kind_label : existing.kind_label,
       });
       continue;
     }
 
-    const kind = rec.sheet_kind === "code" ? "code" : sheetKindFromExt(rec.sheet_key);
+    const { kind, kind_label } = sheetKindFromVaultRecord(rec);
     byKey.set(rec.sheet_key, {
       sheet_key: rec.sheet_key,
       ext: rec.sheet_key.includes(".") ? rec.sheet_key.slice(rec.sheet_key.lastIndexOf(".") + 1) : "",
       kind,
-      kind_label: sheetKindLabel(kind),
+      kind_label,
       tool: rec.seal_engine === "git" ? "git" : null,
       open_host: openHostFromSheetName(rec.sheet_key),
       current_seal_id: rec.current_seal_id,
