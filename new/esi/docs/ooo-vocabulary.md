@@ -1,46 +1,53 @@
 # OOO vocabulary
 
-**OOO** is the memory infrastructure for 2D/3D CAD. **Esi** is the product.  
-Canonical UI strings: [`lib/ooo/vocabulary.ts`](../lib/ooo/vocabulary.ts) · Vault/Sheet model: [`lib/ooo/vault-sheet.ts`](../lib/ooo/vault-sheet.ts) · Product hierarchy: [`ooo/docs/echo-sheet-model.md`](../../../ooo/docs/echo-sheet-model.md) (ADR-016).
+**OOO** is the memory infrastructure. **Esi** is the digital time machine product.
+
+**Canonical Vault model (all layers):** [`docs/vault-core-model.md`](vault-core-model.md) · [`lib/vault/core-model.ts`](../lib/vault/core-model.ts)
+
+UI strings: [`lib/ooo/vocabulary.ts`](../lib/ooo/vocabulary.ts) · Vault/Sheet: [`lib/ooo/vault-sheet.ts`](../lib/ooo/vault-sheet.ts)
 
 ## Layers
 
 | Layer | Name | Role |
 |-------|------|------|
-| Engine | **OOO** | Vaults, sheets, moments, Seals, Jump |
-| Product | **Esi** | Web, desktop, portfolio where makers work |
+| Memory | **OOO** | Remember and reconstruct what was built |
+| Geometry | **GOS** | Geometry Operating System on OOO |
+| Code | **Git** | Commits and repos on OOO |
+| Versioning | **TEROS** (TV) | Versioning for geometry and code |
+| Product | **Esi** | Chronicle, Vault Hub, time machine |
+| Text | **Line** | Vault Line, Crit Line, Direct Line |
 
-## Vault and Sheet (locked)
+## Vault and Sheet
 
 | Term | Meaning |
 |------|---------|
-| **Vault** | Project memory container (`project_id` / `vault_id`). Many sheets. Display title renameable (does not rename CAD files). |
-| **Sheet** | One CAD file under a vault (sheet name = filename). Bind on open or save. |
-| **Vault home** | Optional linked folder (`.ooo/vault.json`). Helps local discovery; the folder is not the vault. |
-| **Seal** | Named tip on the active sheet. |
+| **Vault** | Project memory boundary. Immutable `vault_id`; renameable title. |
+| **Sheet** | Tracked thing that evolves (CAD, code, media, …). One Vault. |
+| **Seal** | Immutable remembered state of a Sheet at a moment. |
+| **Moment** | Fine-grained event between Seals (Echo). Not a Seal. |
+| **Vault home** | Optional linked folder (`.ooo/vault.json`). Not the vault. |
 | **Knife** | Same vault, new sheet + new host window. |
 | **Fork** | New vault (copy of history). |
-| **Trace** | Separate host model (trace-paper overlay). Never use “trace” for CAD files. |
+| **Trace** | Trace-paper overlay. Never use "trace" for CAD files. |
 
 ```
-Vault  →  (optional vault home folder)
-       →  Sheet (.3dm / .rvt / …)
-            → moments / Seals / Knife children
+Vault → Sheet → Seal
+              → Moment (between Seals, Echo)
 ```
 
-Id map: Core `project_id` = `vault_id` = Rhino `DocumentSession.ProjectId`. Esi `projects.id` links via `ooo_vault_links`.
+Id map: canonical `vault_id` in `ooo_vault_links`. Web `projects.id` is internal.
 
-## Other OOO terms
+## Other terms
 
 | OOO term | Esi surface | Meaning |
 |----------|-------------|---------|
-| **Commit / moment** | Save / History row | Recorded state on a sheet |
-| **Branch** | Branch | Parallel lineage |
-| **Merge** | Merge room | Human-reviewed converge |
-| **Jump / Land** | Time machine | Move through history (explicit travel) |
-| **Chronicle** | Timeline | History of the vault (filter by sheet when known) |
-| **Workspace** | Studio | Current working surface |
-| **Current** | Now | Active tip on the working sheet |
+| **Moment** | History row | Event between Seals |
+| **Seal** | Seal | Immutable remembered sheet state |
+| **Path** | Path | Parallel line (TEROS lane) |
+| **Fold** | Fold | Accept proposal; new Seal on main |
+| **Land / Jump** | Time machine | Travel through Chronicle |
+| **Chronicle** | Chronicle | Visual history of the vault |
+| **Current** | Current | Accepted present Seal for a sheet |
 
 ## Esi features → OOO modules
 
@@ -48,4 +55,4 @@ See `ESI_FEATURES_ON_OOO` in [`lib/ooo/positioning.ts`](../lib/ooo/positioning.t
 
 ## Engine manifest
 
-`GET /api/ooo/engine-manifest` modules, Echo bundle, vocabulary, positioning.
+`GET /api/ooo/engine-manifest` includes `vault_core_model`, vocabulary, and TEROS.

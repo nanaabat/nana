@@ -22,10 +22,15 @@ export type VaultSheetRow = {
   kind_label: string;
   tool: string | null;
   open_host: OpenHost;
+  /** Explicit Current seal (vault_sheets). Falls back to main_tip_id when unset. */
+  current_seal_id: string | null;
   main_tip_id: string | null;
   main_tip_label: string | null;
   main_tip_at: string | null;
   main_actor_id: string | null;
+  /** Code sheet: git commit SHA when seal_engine is git. */
+  current_git_commit: string | null;
+  seal_engine: "gos" | "git" | "ooo" | null;
   lane_keys: string[];
   claim: SheetClaimView;
   pull_required: boolean;
@@ -79,10 +84,13 @@ export function summarizeVaultSheets(
       kind_label: sheetKindLabel(kind),
       tool: tool || null,
       open_host: openHostFromSheetName(sheet_key, tool),
+      current_seal_id: main?.id ?? null,
       main_tip_id: main?.id ?? null,
       main_tip_label: main?.label ?? null,
       main_tip_at: main?.created_at ?? null,
       main_actor_id: main?.created_by ?? null,
+      current_git_commit: null,
+      seal_engine: "gos",
       lane_keys: lanes,
       claim,
       pull_required: derivePullRequired({

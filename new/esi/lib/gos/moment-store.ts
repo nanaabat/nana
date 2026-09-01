@@ -1,5 +1,5 @@
 /**
- * GOS moments — intentional CAD sheet Seals (append-only) with lanes.
+ * GOS moments — geometry Seals on OOO (append-only intent). TEROS owns lanes and Fold.
  */
 
 import { createSupabaseServerClient } from "@/lib/db/server";
@@ -152,6 +152,7 @@ export async function createGosMoment(params: {
   laneKey?: string | null;
   mode?: GosMomentMode;
   manifest: GosManifest;
+  thread?: import("@/lib/vault/sheet-thread").ParsedSheetThreadInput;
 }): Promise<CreateGosMomentResult> {
   const label = String(params.label || "").trim();
   if (!label) throw new Error("label is required");
@@ -279,6 +280,17 @@ export async function createGosMoment(params: {
       message:
         "Main tip moved. Your Seal is saved on a concurrent lane. Land main or keep working on your lane. Zip later (human).",
     };
+  } else if (moment.lane_key === GOS_LANE_MAIN) {
+    void import("@/lib/db/vault-sheets").then(({ setCurrentGosSeal }) =>
+      setCurrentGosSeal({
+        projectId: params.vaultId,
+        sheetKey: moment.sheet_key,
+        sealId: moment.id,
+        actorUserId: params.actorUserId,
+        laneKey: moment.lane_key,
+        thread: params.thread,
+      }).catch(() => null)
+    );
   }
 
   return { moment, concurrent, concurrent_submit: concurrentSubmit };
