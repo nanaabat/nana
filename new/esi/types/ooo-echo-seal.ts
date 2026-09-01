@@ -1,4 +1,5 @@
-/** Echo Seal product object (first-class, not only [seal] moment labels). */
+/** Echo Seal product object (first-class, not only [seal] moment labels).
+ *  Immutable remembered state of a Sheet; see lib/vault/core-model.ts SEAL_IMMUTABILITY. */
 
 export type EchoSealKind = "manual" | "crash" | "nudge" | "session" | "review";
 

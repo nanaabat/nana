@@ -5,6 +5,13 @@ import type {
   EchoSealKind,
 } from "@/types/ooo-echo-seal";
 
+/**
+ * Echo Seal helpers.
+ *
+ * Seal = immutable remembered state of a Sheet (see lib/vault/core-model.ts).
+ * Echo Seal row = product object on a tip moment; metadata may change, tip state does not.
+ */
+
 export type DerivedSeal = {
   record_id: string;
   timeline_id: string;

@@ -21,6 +21,7 @@ import {
   resolveSealLane,
 } from "@/lib/gos/collab-seal";
 import { advanceOpenPinupTip } from "@/lib/db/pinups";
+import { parseSheetThreadInput } from "@/lib/vault/sheet-thread";
 
 function withCollab(manifest: GosManifest, stamp: ReturnType<typeof buildGosCollabStamp>): GosManifest {
   return { ...manifest, collab: stamp } as GosManifest;
@@ -63,6 +64,7 @@ export async function POST(request: Request) {
     const tool = normalizeSealTool(String(parsed.body.tool || parsed.body.host_tool || "").trim() || null);
     const sealKind = normalizeSealKind(String(parsed.body.seal_kind || parsed.body.kind || "work"));
     const pinupId = String(parsed.body.pinup_id || "").trim() || null;
+    const sheetThread = parseSheetThreadInput(parsed.body);
     const stamp = buildGosCollabStamp({
       role: gate.role,
       tool,
@@ -163,6 +165,7 @@ export async function POST(request: Request) {
         laneKey,
         mode: GOS_MODE_HOST_DELTA,
         manifest,
+        thread: sheetThread,
       });
       return respond(result, sheetKey);
     }
@@ -230,6 +233,7 @@ export async function POST(request: Request) {
       laneKey,
       mode: GOS_MODE_SHEET_FILE,
       manifest,
+      thread: sheetThread,
     });
     return respond(result, manifest.sheet_key);
   } catch (e) {
