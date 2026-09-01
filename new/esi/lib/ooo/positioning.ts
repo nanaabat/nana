@@ -1,22 +1,25 @@
 /**
  * OOO engine ↔ Esi product map — internal architecture for building the memory layer.
  *
+ * @see lib/vault/core-model.ts — full stack (OOO, GOS, Git, TEROS, ESI, Line)
  * @see lib/ooo/vocabulary.ts — structural term mapping
- * @see lib/ooo/README.md
  */
 
-/** Engine layer — records, stores, and navigates design memory for 2D/3D CAD. */
+import { buildTerosVocabularyPayload } from "@/lib/teros/vocabulary";
+import { buildVaultCoreModelPayload } from "@/lib/vault/core-model";
+
+/** Engine layer — records, stores, and navigates design memory. */
 export const OOO_ENGINE = {
   name: "OOO",
   tagline: "The memory infrastructure",
   role: "engine" as const,
-  domain: "2D/3D CAD and creative workflows",
+  domain: "Geometry, code, and creative artifacts under a Vault",
 } as const;
 
-/** Product layer — web, desktop, portfolio; consumes OOO engine modules. */
+/** Product layer — web, desktop, portfolio; consumes OOO + GOS + TEROS. */
 export const ESI_PRODUCT = {
   name: "Esi",
-  tagline: "The design time machine",
+  tagline: "The digital time machine",
   role: "product" as const,
 } as const;
 
@@ -24,39 +27,39 @@ export const ESI_PRODUCT = {
 export const ESI_FEATURES_ON_OOO = [
   {
     esiFeature: "Vault timeline",
-    oooConcept: "Commit",
+    oooConcept: "Seal",
     moduleId: "OOO-COMMIT-1",
-    description: "Every save becomes a checkpoint on the Chronicle.",
+    description: "Every Seal becomes a frame on Chronicle.",
   },
   {
     esiFeature: "Folder pairing",
     oooConcept: "Vault",
     moduleId: "OOO-MAP-1",
-    description: "Disk folders map to vault lanes — model, drawings, presentation.",
+    description: "Disk folders map to vault home; folder is not the vault.",
   },
   {
     esiFeature: "File memory",
     oooConcept: "Artifact",
     moduleId: "OOO-FILE-1",
-    description: "Previews, binaries, and sidecars stored with each state.",
+    description: "Previews, binaries, and sidecars stored with each Seal.",
   },
   {
     esiFeature: "Time machine",
-    oooConcept: "Jump",
+    oooConcept: "Land / Jump",
     moduleId: "OOO-PTR-1",
-    description: "Scrub to any commit; current pointer moves through history.",
+    description: "Scrub Chronicle; travel through remembered states.",
   },
   {
     esiFeature: "Branch & merge",
-    oooConcept: "Merge",
+    oooConcept: "Path / Fold",
     moduleId: "OOO-MERGE-1",
-    description: "Human-reviewed converge — no silent overwrites on CAD binaries.",
+    description: "TEROS: human-reviewed Fold; no silent overwrites.",
   },
   {
     esiFeature: "Export & restore",
     oooConcept: "Chronicle",
     moduleId: "OOO-EXPORT-1",
-    description: "Download exact files from any moment on the timeline.",
+    description: "Download exact files from any Seal on the timeline.",
   },
 ] as const;
 
@@ -68,5 +71,7 @@ export function buildOOOPositioningPayload() {
     engine: { ...OOO_ENGINE },
     product: { ...ESI_PRODUCT },
     features_on_engine: ESI_FEATURES_ON_OOO.map((row) => ({ ...row })),
+    vault_core_model: buildVaultCoreModelPayload(),
+    teros: buildTerosVocabularyPayload(),
   };
 }

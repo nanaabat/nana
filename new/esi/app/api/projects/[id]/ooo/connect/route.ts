@@ -32,10 +32,15 @@ export async function GET(_request: Request, context: RouteContext) {
   const summary = await getOooConnectSummary(projectId);
   const steps = await listUnifiedChronicleTimeline(projectId, 8);
   const origin = env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
+  const { getCanonicalVaultId } = await import("@/lib/vault/resolve-vault-id");
+  const { echoSheetBindPayload } = await import("@/lib/vault/sheet-thread");
+  const canonicalVaultId = (await getCanonicalVaultId(projectId)) ?? projectId;
 
   return NextResponse.json({
     ok: true,
-    vault_id: projectId,
+    vault_id: canonicalVaultId,
+    project_id: projectId,
+    echo_sheet_bind: echoSheetBindPayload(),
     role,
     title: project.title,
     slug: project.slug,

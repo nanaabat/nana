@@ -1,22 +1,20 @@
 /**
- * Vault process (designer language). GitHub is only a mental model.
+ * Vault process (designer language). TEROS engine; GitHub is only a mental model.
  *
  * Seal → Office Hours → Checks → Crit → Fold → Pinup
+ *
+ * @see lib/vault/core-model.ts
+ * @see lib/teros/vocabulary.ts
  *
  * Office Hours = open proposal only (like an open PR). Folded sessions leave this list.
  * Pinup = after Fold (folders + updates on main).
  * Checks = workflow status on open Office Hours.
- * Crit = looking together before Fold.
+ * Crit = looking together before Fold (Crit Line).
  */
+import { TEROS_PRODUCT_COPY } from "@/lib/teros/vocabulary";
+import { TEROS_VAULT_PROCESS } from "@/lib/vault/core-model";
 
-export const VAULT_PROCESS_STEPS = [
-  "seal",
-  "office_hours",
-  "checks",
-  "crit",
-  "fold",
-  "pinup",
-] as const;
+export const VAULT_PROCESS_STEPS = TEROS_VAULT_PROCESS.steps;
 
 export type VaultProcessStep = (typeof VAULT_PROCESS_STEPS)[number];
 
@@ -39,14 +37,11 @@ export function vaultProcessStepLabel(step: VaultProcessStep): string {
   }
 }
 
-export const VAULT_PROCESS_COPY =
-  "Seal → Office Hours → Checks → Crit → Fold → Pinup.";
+export const VAULT_PROCESS_COPY = TEROS_VAULT_PROCESS.copy;
 
-export const OFFICE_HOURS_TAB_COPY =
-  "GOS pull request: lane → main across crafts. Fold lands on Pinup.";
+export const OFFICE_HOURS_TAB_COPY = TEROS_PRODUCT_COPY.officeHours;
 
-export const CHECKS_TAB_COPY =
-  "GOS CI on open Office Hours. Pass, fail, or pending until Fold.";
+export const CHECKS_TAB_COPY = TEROS_PRODUCT_COPY.checks;
 
 export const CRIT_TAB_COPY =
   "Studio Crit on open Office Hours or a Chronicle Seal. Trace stays on Looking; Land is separate.";

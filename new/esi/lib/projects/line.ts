@@ -1,8 +1,10 @@
 /**
- * Line = talk identity across web + Desktop.
- * Vault chain = group thread for all vault collaborators (vault_chat_messages).
- * Direct chain = 1:1 with one collaborator (esi_dm_threads).
- * Thread Line = critique on an Office Hours session or Seal.
+ * Line = talk identity across web + Desktop (text time machine).
+ * Vault Line = group talk for all vault collaborators (vault_chat_messages).
+ * Direct Line = 1:1 with one collaborator (esi_dm_threads).
+ * Crit Line = critique on an Office Hours session or Seal.
+ *
+ * Vault Thread (optional sheet grouping) is a separate family. See lib/vault/core-model.ts.
  */
 
 export type LineKind = "vault" | "direct" | "thread" | "group" | "lounge" | "beta";
@@ -16,8 +18,11 @@ export const VAULT_CHAIN_COPY =
 /** @deprecated Use VAULT_CHAIN_COPY in vault People UI. */
 export const VAULT_LINE_COPY = VAULT_CHAIN_COPY;
 
-export const THREAD_LINE_COPY =
-  "Thread Line is critique on this Office Hours session. Replies stay on the design moment. Message opens a direct chain.";
+export const CRIT_LINE_COPY =
+  "Crit Line is critique on this Office Hours session. Replies stay on the design moment. Message opens a Direct Line.";
+
+/** @deprecated Use CRIT_LINE_COPY. Crit Line is not Vault Thread. */
+export const THREAD_LINE_COPY = CRIT_LINE_COPY;
 
 /** Direct chain copy for vault People tab. */
 export const DIRECT_CHAIN_COPY =
