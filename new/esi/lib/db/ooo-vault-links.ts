@@ -194,7 +194,11 @@ export async function linkVaultToEsiProject(
   }
 
   const title = defaultVaultTitle(input.title);
-  const createdResult = await createProject(user, { title, visibility: "private" });
+  const createdResult = await createProject(user, {
+    title,
+    visibility: "private",
+    serviceRole: true,
+  });
   if ("limitReached" in createdResult) {
     const plan = await resolvePlanForUser(user.id, user.email);
     throw new Error(projectLimitMessage(plan));
