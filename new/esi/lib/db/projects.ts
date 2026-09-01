@@ -179,13 +179,33 @@ export async function createProject(
     slugOverride?: string | null;
     /** When set, this vault is a fork of the given project id (increments parent fork_count). */
     forkParentId?: string | null;
+    /**
+     * Rhino / Desk link after Bearer auth: route verified user, but PostgREST RLS
+     * may not see auth.uid() on insert. Service role writes owner_id explicitly.
+     */
+    serviceRole?: boolean;
   }
 ): Promise<{ project: ProjectWithMeta } | { limitReached: true; existing: ProjectWithMeta[] }> {
   const ownerId = user.id;
   const supabase = await createSupabaseServerClient();
   const plan = await resolvePlanForUser(ownerId, user.email);
+  const useServiceRole = Boolean(input.serviceRole);
 
-  const existing = await listProjectsForUser(ownerId);
+  let existing: ProjectWithMeta[];
+  if (useServiceRole) {
+    const adminForList = createSupabaseServiceRoleClient();
+    if (!adminForList) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
+    const { data, error } = await adminForList
+      .from("projects")
+      .select(PROJECT_SELECT_CORE)
+      .eq("owner_id", ownerId);
+    if (error) throw new Error(error.message);
+    existing = (data ?? []).map((row) =>
+      normalizeProjectWithMetaRow(row as unknown as Record<string, unknown>)
+    );
+  } else {
+    existing = await listProjectsForUser(ownerId);
+  }
   if (!canAddProject(plan, existing)) return { limitReached: true, existing };
 
   const owner_slug = await ownerSlugForUser(user);
@@ -204,7 +224,7 @@ export async function createProject(
   // Forks of another account's vault: write with service role so fork_parent_id
   // FK is not blocked when the parent row is not visible under the forker's RLS.
   const forkParentId = input.forkParentId?.trim() || null;
-  const admin = forkParentId ? createSupabaseServiceRoleClient() : null;
+  const admin = forkParentId || useServiceRole ? createSupabaseServiceRoleClient() : null;
   const writer = admin ?? supabase;
 
   for (let i = 0; i < 20; i++) {
