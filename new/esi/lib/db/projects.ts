@@ -184,6 +184,10 @@ export async function createProject(
      * may not see auth.uid() on insert. Service role writes owner_id explicitly.
      */
     serviceRole?: boolean;
+    /** Core vault id (proj_*) when createProject is part of OooConnect link. */
+    canonicalVaultId?: string | null;
+    /** OOO fork parent vault id when linking a forked Core vault. */
+    forkParentVaultId?: string | null;
   }
 ): Promise<{ project: ProjectWithMeta } | { limitReached: true; existing: ProjectWithMeta[] }> {
   const ownerId = user.id;
@@ -255,14 +259,15 @@ export async function createProject(
       try {
         const { getVaultLinkByProjectId } = await import("@/lib/db/ooo-vault-links");
         const { ensureCanonicalVaultLink } = await import("@/lib/vault/resolve-vault-id");
-        let forkParentVaultId: string | null = null;
-        if (forkParentId) {
+        let forkParentVaultId: string | null = input.forkParentVaultId ?? null;
+        if (!forkParentVaultId && forkParentId) {
           const parentLink = await getVaultLinkByProjectId(forkParentId);
           forkParentVaultId = parentLink?.vault_id ?? null;
         }
         await ensureCanonicalVaultLink({
           projectId: project.id,
           ownerId,
+          vaultId: input.canonicalVaultId,
           forkParentVaultId,
         });
       } catch {
