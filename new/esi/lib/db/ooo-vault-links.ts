@@ -13,7 +13,8 @@ function projectUrl(projectId: string): string {
 }
 
 export async function getVaultLinkByVaultId(vaultId: string): Promise<OooVaultLink | null> {
-  const supabase = await createSupabaseServerClient();
+  const admin = createSupabaseServiceRoleClient();
+  const supabase = admin ?? (await createSupabaseServerClient());
   const { data, error } = await supabase
     .from("ooo_vault_links")
     .select("vault_id, esi_project_id, owner_id, fork_parent_vault_id")
@@ -198,6 +199,8 @@ export async function linkVaultToEsiProject(
     title,
     visibility: "private",
     serviceRole: true,
+    canonicalVaultId: vaultId,
+    forkParentVaultId: input.fork_parent_vault_id ?? null,
   });
   if ("limitReached" in createdResult) {
     const plan = await resolvePlanForUser(user.id, user.email);
@@ -208,23 +211,42 @@ export async function linkVaultToEsiProject(
   const admin = createSupabaseServiceRoleClient();
   if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
 
-  const { error } = await admin.from("ooo_vault_links").insert({
-    vault_id: vaultId,
-    esi_project_id: created.id,
-    owner_id: user.id,
-    fork_parent_vault_id: input.fork_parent_vault_id ?? null,
-  });
-
-  if (error) throw new Error(error.message);
+  let link = await getVaultLinkByProjectId(created.id);
+  if (!link) {
+    const { error } = await admin.from("ooo_vault_links").insert({
+      vault_id: vaultId,
+      esi_project_id: created.id,
+      owner_id: user.id,
+      fork_parent_vault_id: input.fork_parent_vault_id ?? null,
+    });
+    if (error) throw new Error(error.message);
+    link = {
+      vault_id: vaultId,
+      esi_project_id: created.id,
+      owner_id: user.id,
+      esi_project_url: projectUrl(created.id),
+      fork_parent_vault_id: input.fork_parent_vault_id ?? null,
+    };
+  } else if (link.vault_id !== vaultId) {
+    const { error } = await admin
+      .from("ooo_vault_links")
+      .update({
+        vault_id: vaultId,
+        fork_parent_vault_id: input.fork_parent_vault_id ?? null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("esi_project_id", created.id)
+      .eq("owner_id", user.id);
+    if (error) throw new Error(error.message);
+    link = {
+      ...link,
+      vault_id: vaultId,
+      fork_parent_vault_id: input.fork_parent_vault_id ?? null,
+    };
+  }
 
   const { ensureProjectGenesisEvent } = await import("@/lib/db/ooo-chronicle");
   await ensureProjectGenesisEvent(created.id, user.id, title);
 
-  return {
-    vault_id: vaultId,
-    esi_project_id: created.id,
-    owner_id: user.id,
-    esi_project_url: projectUrl(created.id),
-    fork_parent_vault_id: input.fork_parent_vault_id ?? null,
-  };
+  return link;
 }
