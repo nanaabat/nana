@@ -1,5 +1,6 @@
 /**
- * GOS (Geometry Object Store) types — CAD-native sheet moments + CAS pieces.
+ * GOS (Geometry Operating System) types — geometry seals on OOO + CAS pieces.
+ * Versioning flow (lanes, Fold) is TEROS; see lib/teros/vocabulary.ts.
  * See ooo/docs/gos-laws.md and ooo/docs/gos-architecture.md.
  */
 

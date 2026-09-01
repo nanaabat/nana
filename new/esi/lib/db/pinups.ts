@@ -466,6 +466,17 @@ export async function foldPinup(
     })
   );
 
+  void import("@/lib/db/vault-sheets").then(({ setCurrentGosSeal }) =>
+    setCurrentGosSeal({
+      projectId: input.projectId,
+      sheetKey: pinup.sheet_key,
+      sealId: folded.moment.id,
+      actorUserId: user.id,
+      actor: user,
+      laneKey: GOS_LANE_MAIN,
+    }).catch(() => null)
+  );
+
   return {
     ok: true,
     needs_host: false,

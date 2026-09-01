@@ -10,7 +10,7 @@ import {
 import { buildOOOVocabularyPayload } from "@/lib/ooo/vocabulary";
 
 /** Bump when the JSON shape changes (clients may pin on this). */
-export const OOO_ENGINE_MANIFEST_SCHEMA_VERSION = 2;
+export const OOO_ENGINE_MANIFEST_SCHEMA_VERSION = 3;
 
 type OOONamedBundleManifest =
   | ReturnType<typeof buildOOOEchoBundleManifest>
