@@ -989,7 +989,14 @@ public static class EsiPlatformClient
 
         [JsonPropertyName("esi_project_url")]
         public string EsiProjectUrl { get; set; } = "";
+
+        /// <summary>Fresh Core bearer including this vault grant (hosted Mist v2).</summary>
+        [JsonPropertyName("core_token")]
+        public string? CoreToken { get; set; }
     }
+
+    /// <summary>Last LinkVaultAsync failure (HTTP body or transport) for Connect diagnostics.</summary>
+    public static string? LastLinkFailure { get; private set; }
 
     public sealed class ForkProjectResponse
     {
@@ -1242,15 +1249,44 @@ public static class EsiPlatformClient
         string? title = null,
         CancellationToken ct = default)
     {
-        if (!IsConfigured || string.IsNullOrWhiteSpace(AccessToken)) return null;
+        LastLinkFailure = null;
+        if (!IsConfigured || string.IsNullOrWhiteSpace(AccessToken))
+        {
+            LastLinkFailure = "Echo not signed in";
+            return null;
+        }
         using var http = CreateAuthedHttp(AppUrl!, AccessToken!);
         var body = new Dictionary<string, string?> { ["vault_id"] = vaultId, ["title"] = title };
-        var resp = await http.PostAsJsonAsync("api/ooo/projects/link", body, JsonOptions, ct)
-            .ConfigureAwait(false);
-        if (!resp.IsSuccessStatusCode) return null;
+        HttpResponseMessage resp;
+        try
+        {
+            resp = await http.PostAsJsonAsync("api/ooo/projects/link", body, JsonOptions, ct)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            LastLinkFailure = ex.Message;
+            return null;
+        }
+
+        if (!resp.IsSuccessStatusCode)
+        {
+            var errBody = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+            LastLinkFailure = string.IsNullOrWhiteSpace(errBody)
+                ? $"HTTP {(int)resp.StatusCode}"
+                : errBody.Trim();
+            return null;
+        }
+
         var link = await resp.Content.ReadFromJsonAsync<VaultLinkResponse>(JsonOptions, ct).ConfigureAwait(false);
         if (link != null)
+        {
             RememberVaultLink(link.VaultId, link.EsiProjectId, link.EsiProjectUrl);
+            MistVaultRoles.CacheGrants(new[]
+            {
+                new MistVaultGrantPayload { VaultId = link.VaultId, Role = "owner" },
+            });
+        }
         return link;
     }
 
@@ -2355,13 +2391,15 @@ public static class EsiPlatformClient
         public bool AccessDenied { get; set; }
     }
 
-    public static Task<ConnectGateResult> EnsureConnectAllowedAsync(CancellationToken ct = default)
+    public static Task<ConnectGateResult> EnsureConnectAllowedAsync(
+        CancellationToken ct = default,
+        bool forceFresh = false)
     {
         // History vault fetch, SessionTest, and OooConnect used to each hit /session + refresh
         // and fight the named mutex ("busy" / false "expired"). Join one in-flight gate.
         lock (ConnectGateFlightLock)
         {
-            if (_connectGateInFlight is { IsCompleted: false })
+            if (!forceFresh && _connectGateInFlight is { IsCompleted: false })
                 return _connectGateInFlight;
 
             var started = EnsureConnectAllowedCoreAsync(ct);

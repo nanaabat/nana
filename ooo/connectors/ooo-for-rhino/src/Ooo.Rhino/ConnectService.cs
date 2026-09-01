@@ -348,17 +348,39 @@ public static class ConnectService
                     session.EsiProjectUrl = earlyLink.EsiProjectUrl;
                 }
 
-                var remint = EsiPlatformClient.EnsureConnectAllowedAsync().GetAwaiter().GetResult();
-                if (remint.Ok && !string.IsNullOrWhiteSpace(remint.CoreToken))
+                var tokenReady = false;
+                if (!string.IsNullOrWhiteSpace(earlyLink?.CoreToken))
                 {
-                    plugin.Client.SetBearerToken(remint.CoreToken);
-                    esiSession = remint.Session ?? esiSession;
+                    plugin.Client.SetBearerToken(earlyLink.CoreToken);
+                    tokenReady = true;
                 }
-                else if (!quiet && createdFreshVault)
+                else
                 {
-                    RhinoApp.WriteLine(
-                        "OOO: vault linked but Core token refresh failed. "
-                        + "Re-run Echo Setup, then OooConnect.");
+                    var remint = EsiPlatformClient.EnsureConnectAllowedAsync(forceFresh: true)
+                        .GetAwaiter().GetResult();
+                    if (remint.Ok && !string.IsNullOrWhiteSpace(remint.CoreToken))
+                    {
+                        plugin.Client.SetBearerToken(remint.CoreToken);
+                        esiSession = remint.Session ?? esiSession;
+                        tokenReady = true;
+                    }
+                }
+
+                if (createdFreshVault && earlyLink is null)
+                {
+                    var hint = EsiPlatformClient.LastLinkFailure;
+                    throw new InvalidOperationException(
+                        "OOO could not link this vault to Esi (Core needs an owner grant to write History). "
+                        + (string.IsNullOrWhiteSpace(hint)
+                            ? "Check sign-in, billing, and vault limits at tryesi.com, then retry OooConnect."
+                            : hint));
+                }
+
+                if (createdFreshVault && !tokenReady)
+                {
+                    throw new InvalidOperationException(
+                        "OOO Core token did not refresh after linking this vault. "
+                        + "Retry OooConnect once. If it persists, re-download Echo Setup from /echo.");
                 }
             }
 
