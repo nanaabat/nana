@@ -5,7 +5,6 @@
 import { createSupabaseServerClient } from "@/lib/db/server";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { GOS_LANE_MAIN } from "@/lib/gos/types";
-import { sheetKindFromExt } from "@/lib/projects/vault-hub";
 import { ensureCanonicalVaultLink, getCanonicalVaultId } from "@/lib/vault/resolve-vault-id";
 import type { ParsedSheetThreadInput } from "@/lib/vault/sheet-thread";
 import type { User } from "@supabase/supabase-js";
@@ -53,9 +52,14 @@ function vaultSheetsMissing(msg: string): boolean {
 
 function inferSheetKind(sheetKey: string, override?: VaultSheetKind): VaultSheetKind {
   if (override) return override;
-  const extKind = sheetKindFromExt(sheetKey);
-  if (extKind === "code") return "code";
-  if (extKind === "image" || extKind === "pdf") return extKind as VaultSheetKind;
+  const ext = sheetKey.includes(".")
+    ? sheetKey.slice(sheetKey.lastIndexOf(".") + 1).toLowerCase()
+    : "";
+  if (ext === "pdf") return "pdf";
+  if (["png", "jpg", "jpeg", "webp", "gif"].includes(ext)) return "image";
+  if (["mp4", "mov", "webm"].includes(ext)) return "video";
+  if (["py", "ts", "tsx", "js", "jsx", "rs", "go", "java", "cs"].includes(ext)) return "code";
+  if (["3dm", "rvt", "skp", "sldprt", "sldasm", "dwg", "dxf"].includes(ext)) return "cad";
   return "cad";
 }
 
