@@ -318,11 +318,12 @@ export async function foldPinup(
   if (String(row.status) === "merged") throw new Error("Office Hours already folded.");
 
   const pinup = asPinup(row as Parameters<typeof asPinup>[0]);
-  if (!pinup.sheet_key || !pinup.source_moment_id) throw new Error("Office Hours is missing a sheet Seal.");
+  const sheetKey = pinup.sheet_key;
+  if (!sheetKey || !pinup.source_moment_id) throw new Error("Office Hours is missing a sheet Seal.");
 
   const main = await getGosHeadMoment({
     vaultId: input.projectId,
-    sheetKey: pinup.sheet_key,
+    sheetKey,
     laneKey: pinup.target_lane_key || GOS_LANE_MAIN,
   });
   if (
@@ -349,13 +350,13 @@ export async function foldPinup(
   }));
   const { mergeBlockedByDesignChecks } = await import("@/lib/projects/vault-reviews");
   const { foldHumanRequired } = await import("@/lib/projects/pinup");
-  const hostRequired = foldHumanRequired(pinup.sheet_key);
+  const hostRequired = foldHumanRequired(sheetKey);
   const gate = mergeBlockedByDesignChecks(checks);
   if (gate.blocked && !hostRequired) {
     throw new Error(gate.message);
   }
 
-  const copy = foldCopy(pinup.sheet_key);
+  const copy = foldCopy(sheetKey);
   if (copy.needs_host) {
     return {
       ok: false,
@@ -464,6 +465,17 @@ export async function foldPinup(
         }),
       }).catch(() => null);
     })
+  );
+
+  void import("@/lib/db/vault-sheets").then(({ setCurrentGosSeal }) =>
+    setCurrentGosSeal({
+      projectId: input.projectId,
+      sheetKey,
+      sealId: folded.moment.id,
+      actorUserId: user.id,
+      actor: user,
+      laneKey: GOS_LANE_MAIN,
+    }).catch(() => null)
   );
 
   return {

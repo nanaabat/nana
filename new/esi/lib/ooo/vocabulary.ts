@@ -1,11 +1,14 @@
 /**
- * OOO vocabulary — structural terms for 2D/3D CAD memory (vaults, commits, Chronicle, …).
+ * OOO vocabulary — structural terms for design memory (vaults, sheets, seals, Chronicle).
  *
- * The `reference` column lists familiar version-control concepts used only when
- * designing OOO primitives — not shown in the Esi product UI.
+ * The `reference` column lists version-control concepts used only when designing
+ * OOO primitives — not shown in the Esi product UI.
  *
- * @see docs/ooo-vocabulary.md
+ * @see docs/vault-core-model.md
+ * @see lib/vault/core-model.ts
  */
+
+import { SEAL_IMMUTABILITY, VAULT_OBJECTS } from "@/lib/vault/core-model";
 
 export type OooVocabularyRow = {
   /** Structural reference (version-control shape) — internal design only */
@@ -23,13 +26,13 @@ export const OOO_VOCABULARY: readonly OooVocabularyRow[] = [
     reference: "Repository",
     ooo: "Vault",
     esi: "Vault",
-    notes: "Project memory container (many sheets). Display title renameable.",
+    notes: VAULT_OBJECTS.vault.definition,
   },
   {
     reference: "Working file",
     ooo: "Sheet",
     esi: "Sheet",
-    notes: "One CAD file under a vault; sheet name = filename. Not Trace.",
+    notes: VAULT_OBJECTS.sheet.definition,
   },
   {
     reference: "Working tree folder",
@@ -37,13 +40,24 @@ export const OOO_VOCABULARY: readonly OooVocabularyRow[] = [
     esi: "Linked folder",
     notes: "Optional .ooo/vault.json folder; not the vault itself.",
   },
-  { reference: "Commit", ooo: "Moment", esi: "History row / Seal tip", notes: "Recorded state on a sheet." },
-  { reference: "Branch", ooo: "Branch", esi: "Branch", notes: "Parallel lineage." },
-  { reference: "Merge", ooo: "Merge / Zip", esi: "Merge room / Zip", notes: "Explicit human converge for binaries." },
+  {
+    reference: "Fine-grained event",
+    ooo: "Moment",
+    esi: "History row",
+    notes: VAULT_OBJECTS.moment.definition,
+  },
+  {
+    reference: "Tagged commit",
+    ooo: "Seal",
+    esi: "Seal",
+    notes: SEAL_IMMUTABILITY.definition,
+  },
+  { reference: "Branch", ooo: "Branch / Path", esi: "Path", notes: "Parallel lineage (TEROS lane)." },
+  { reference: "Merge", ooo: "Merge / Zip", esi: "Fold / Zip", notes: "Explicit human converge; Fold never overwrites a Seal." },
   { reference: "Checkout", ooo: "Land / Jump", esi: "Time machine", notes: "Explicit travel through history." },
-  { reference: "History / log", ooo: "Chronicle", esi: "Timeline", notes: "Append-only design history (filter by sheet when known)." },
+  { reference: "History / log", ooo: "Chronicle", esi: "Chronicle", notes: VAULT_OBJECTS.chronicle.definition },
   { reference: "Workspace", ooo: "Workspace", esi: "Studio", notes: "Where the maker works." },
-  { reference: "HEAD", ooo: "Current / tip", esi: "Now", notes: "Active tip on the working sheet." },
+  { reference: "HEAD", ooo: "Current", esi: "Current", notes: VAULT_OBJECTS.current.definition },
 ] as const;
 
 /** Engine vs product naming (no user-facing copy). */
@@ -51,11 +65,20 @@ export const OOO_LAYER_NAMES = {
   engine: "OOO",
   engineTagline: "The memory infrastructure",
   product: "Esi",
-  productTagline: "The design time machine",
+  productTagline: "The digital time machine",
 } as const;
 
 /** Canonical OOO terms used in engine contracts and docs. */
-export const OOO_CORE_TERMS = ["Vault", "Sheet", "Moment", "Chronicle", "Land", "Branch", "Seal"] as const;
+export const OOO_CORE_TERMS = [
+  "Vault",
+  "Sheet",
+  "Moment",
+  "Seal",
+  "Chronicle",
+  "Land",
+  "Path",
+  "Current",
+] as const;
 
 export type OooCoreTerm = (typeof OOO_CORE_TERMS)[number];
 

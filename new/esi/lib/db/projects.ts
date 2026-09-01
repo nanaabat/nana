@@ -227,13 +227,28 @@ export async function createProject(
       .single();
 
     if (!error && data) {
-      return {
-        project: await enrichProjectSessionMeta(
-          supabase,
-          normalizeProjectWithMetaRow(data as unknown as Record<string, unknown>),
-          ownerId
-        ),
-      };
+      const project = await enrichProjectSessionMeta(
+        supabase,
+        normalizeProjectWithMetaRow(data as unknown as Record<string, unknown>),
+        ownerId
+      );
+      try {
+        const { getVaultLinkByProjectId } = await import("@/lib/db/ooo-vault-links");
+        const { ensureCanonicalVaultLink } = await import("@/lib/vault/resolve-vault-id");
+        let forkParentVaultId: string | null = null;
+        if (forkParentId) {
+          const parentLink = await getVaultLinkByProjectId(forkParentId);
+          forkParentVaultId = parentLink?.vault_id ?? null;
+        }
+        await ensureCanonicalVaultLink({
+          projectId: project.id,
+          ownerId,
+          forkParentVaultId,
+        });
+      } catch {
+        // Non-fatal: legacy path may backfill on first OooConnect.
+      }
+      return { project };
     }
     if (error?.code === "23505" || /unique|duplicate/i.test(error?.message ?? "")) {
       continue;

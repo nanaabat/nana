@@ -6,7 +6,7 @@ import { OOO_CORE_TERMS, OOO_VOCABULARY } from "@/lib/ooo/vocabulary";
 describe("OOO structure", () => {
   it("defines memory infrastructure engine", () => {
     expect(OOO_ENGINE.tagline).toBe("The memory infrastructure");
-    expect(OOO_ENGINE.domain).toMatch(/2D\/3D CAD/);
+    expect(OOO_ENGINE.domain).toMatch(/Vault/);
   });
 
   it("maps vault and sheet vocabulary", () => {
@@ -34,5 +34,6 @@ describe("OOO structure", () => {
     expect(manifest.positioning.engine.name).toBe("OOO");
     expect(manifest.vocabulary.core_terms.length).toBeGreaterThan(0);
     expect(manifest.vocabulary.terms.length).toBe(OOO_VOCABULARY.length);
+    expect(manifest.positioning.vault_core_model.schema).toBe("vault_core_model_v1");
   });
 });
