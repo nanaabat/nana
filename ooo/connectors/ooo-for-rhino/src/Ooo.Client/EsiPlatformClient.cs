@@ -1290,6 +1290,38 @@ public static class EsiPlatformClient
         return link;
     }
 
+    /// <summary>Register a Sheet on the Esi vault (optional thread). Fire-and-forget safe.</summary>
+    public static async Task<bool> RegisterVaultSheetAsync(
+        string esiProjectId,
+        string sheetKey,
+        string? threadTitle = null,
+        CancellationToken ct = default)
+    {
+        if (!IsConfigured || string.IsNullOrWhiteSpace(AccessToken) || string.IsNullOrWhiteSpace(esiProjectId))
+            return false;
+        var key = (sheetKey ?? "").Trim();
+        if (key.Length == 0 || key.StartsWith("unsaved:", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        using var http = CreateAuthedHttp(AppUrl!, AccessToken!);
+        var body = new Dictionary<string, string?> { ["sheet_key"] = key };
+        var thread = (threadTitle ?? "").Trim();
+        if (thread.Length > 0)
+            body["thread_title"] = thread;
+
+        try
+        {
+            var resp = await http
+                .PostAsJsonAsync($"api/projects/{esiProjectId}/sheets", body, JsonOptions, ct)
+                .ConfigureAwait(false);
+            return resp.IsSuccessStatusCode;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     /// <summary>Refresh vault title on Esi when the .3dm is saved or renamed.</summary>
     public static void SyncVaultTitleFireAndForget(string vaultId, string? title)
     {
