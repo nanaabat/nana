@@ -93,7 +93,7 @@ public static class SaveSyncService
 
     /// <summary>
     /// First Save into a folder with no vault.json: that folder becomes the vault home
-    /// (sheet-only vaults get a local home when the user picks a save location).
+    /// (Connect may have already written vault.json; this path updates label on Save).
     /// </summary>
     private static void EnsureVaultHomeOnSave(
         RhinoDoc doc, DocumentSession session, OooHttpClient client)
@@ -103,36 +103,23 @@ public static class SaveSyncService
         var dir = Path.GetDirectoryName(doc.Path);
         if (string.IsNullOrEmpty(dir)) return;
 
-        if (VaultHome.TryLoadFolder(dir, out var existing))
-        {
-            if (string.Equals(existing.VaultId, session.ProjectId, StringComparison.Ordinal))
-            {
-                if (!string.IsNullOrWhiteSpace(session.VaultDisplayTitle)
-                    && !string.Equals(existing.Label, session.VaultDisplayTitle, StringComparison.Ordinal))
-                {
-                    existing.Label = session.VaultDisplayTitle;
-                    try { existing.SaveToFolder(dir); }
-                    catch { /* best-effort */ }
-                }
-                return;
-            }
-
-            // Different vault already owns this folder - keep folder binding; sheet uses per-file.
-            return;
-        }
-
         try
         {
-            var home = new VaultHome
-            {
-                VaultId = session.ProjectId!,
-                OooEndpoint = client.BaseAddress.ToString().TrimEnd('/'),
-                EsiProjectUrl = session.EsiProjectUrl
+            var endpoint = client.BaseAddress.ToString().TrimEnd('/');
+            var result = VaultHome.EnsureForFolder(
+                dir,
+                session.ProjectId!,
+                endpoint,
+                session.EsiProjectUrl
                     ?? EsiPlatformClient.ResolveEsiProjectUrl(session.ProjectId),
-                Label = session.VaultDisplayTitle,
-            };
-            home.SaveToFolder(dir);
-            RhinoApp.WriteLine($"OOO: vault home created → {Path.Combine(dir, ".ooo", "vault.json")}");
+                session.VaultDisplayTitle);
+            if (result == VaultHome.EnsureResult.Created)
+            {
+                RhinoApp.WriteLine(
+                    $"OOO: vault home created → {Path.Combine(dir, LocalVaultLayout.TvDirName, LocalVaultLayout.VaultJsonFileName)}");
+            }
+
+            GosBind.EnsureForFolder(dir, session.ProjectId!, oooEndpoint: endpoint);
         }
         catch (Exception ex)
         {

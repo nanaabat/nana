@@ -196,7 +196,7 @@ export const VAULT_IDENTITY = {
   webInternal: "projects.id (UUID FK)",
   rule: "One canonical vault_id across Rhino, Core, Desk, and web. Web UUID is internal.",
   name: "Display title only; rename anytime.",
-  vaultHome: "Optional linked folder (.ooo/vault.json). Folder is not the Vault.",
+  vaultHome: "Optional linked folder (.tv/vault.json). Folder is not the Vault. Legacy .ooo still read.",
 } as const;
 
 export type VaultCoreModelPayload = ReturnType<typeof buildVaultCoreModelPayload>;
