@@ -7,9 +7,11 @@ import {
   type ProductChainSummary,
   userEmailForId,
 } from "@/lib/db/line-product-chains";
+import { listTeamChainSummariesForUser, type TeamChainSummary } from "@/lib/db/line-team-chains";
 import { listVaultChainSummariesForUser, type VaultChainSummary } from "@/lib/db/vault-chat";
 import {
   classifyChainFolder,
+  isChainInboxFolder,
   type ChainInboxFolder,
   type ChainKind,
   type ChainMemberStatus,
@@ -76,23 +78,74 @@ function withGroupFolder(row: GroupChainSummary): LineChainSummary {
   return { ...row };
 }
 
-/** Direct Lines, vault chains, groups, lounge, and beta. Newest activity first. */
-export async function listLineChainsForUser(userId: string): Promise<LineChainSummary[]> {
+function withTeamFolder(row: TeamChainSummary): LineChainSummary {
+  return { ...row };
+}
+
+export type ListLineChainsOpts = {
+  /** Server-side folder isolation (Instagram-style). Omit to return all for refresh. */
+  folder?: ChainInboxFolder | null;
+};
+
+/** Direct Lines, vault, groups, lounge, beta, and capability-gated Team Line. */
+export async function listLineChainsForUser(
+  userId: string,
+  opts?: ListLineChainsOpts,
+): Promise<LineChainSummary[]> {
   const email = await userEmailForId(userId).catch(() => null);
   const pinned = await listPinnedChainIds(userId).catch(() => new Set<string>());
-  const [dms, vaults, groups, lounges, betas] = await Promise.all([
-    listDmThreadsForUser(userId).catch(() => [] as EsiDmThreadSummary[]),
-    listVaultChainSummariesForUser(userId).catch(() => [] as VaultChainSummary[]),
-    listGroupChainSummariesForUser(userId, pinned).catch(() => [] as GroupChainSummary[]),
-    listLoungeChainSummariesForUser(userId, email, pinned).catch(() => [] as ProductChainSummary[]),
-    listBetaChainSummariesForUser(userId, email, pinned).catch(() => [] as ProductChainSummary[]),
+  const folder = opts?.folder && isChainInboxFolder(opts.folder) ? opts.folder : null;
+
+  const needVault = !folder || folder === "vault" || folder === "primary";
+  const needLounge = !folder || folder === "lounge" || folder === "primary";
+  const needTeam = !folder || folder === "team";
+  const needDirect = !folder || folder === "primary" || folder === "requests";
+  const needGroups =
+    !folder || folder === "primary" || folder === "general" || folder === "requests";
+
+  const [dms, vaults, groups, lounges, betas, teams] = await Promise.all([
+    needDirect ? listDmThreadsForUser(userId).catch(() => [] as EsiDmThreadSummary[]) : Promise.resolve([]),
+    needVault
+      ? listVaultChainSummariesForUser(userId).catch(() => [] as VaultChainSummary[])
+      : Promise.resolve([]),
+    needGroups
+      ? listGroupChainSummariesForUser(userId, pinned).catch(() => [] as GroupChainSummary[])
+      : Promise.resolve([]),
+    needLounge
+      ? listLoungeChainSummariesForUser(userId, email, pinned).catch(() => [] as ProductChainSummary[])
+      : Promise.resolve([]),
+    needLounge
+      ? listBetaChainSummariesForUser(userId, email, pinned).catch(() => [] as ProductChainSummary[])
+      : Promise.resolve([]),
+    needTeam
+      ? listTeamChainSummariesForUser(userId, email).catch(() => [] as TeamChainSummary[])
+      : Promise.resolve([]),
   ]);
-  const rows: LineChainSummary[] = [
+
+  let rows: LineChainSummary[] = [
     ...vaults.map((row) => withVaultFolder(row, pinned)),
     ...dms.map((row) => withDirectFolder(row, pinned)),
     ...groups.map(withGroupFolder),
     ...lounges.map(withProductFolder),
     ...betas.map(withProductFolder),
+    ...teams.map(withTeamFolder),
   ];
+
+  if (folder) {
+    rows = rows.filter((row) => row.folder === folder);
+  }
+
   return rows.sort((a, b) => sortStamp(b) - sortStamp(a));
+}
+
+/** True when the user may pin this thread id (accepted participant or gated product room). */
+export async function userCanPinChainThread(
+  userId: string,
+  threadId: string,
+): Promise<boolean> {
+  const rows = await listLineChainsForUser(userId);
+  const hit = rows.find((r) => r.id === threadId);
+  if (!hit) return false;
+  if (hit.folder === "requests") return false;
+  return hit.memberStatus === "accepted";
 }

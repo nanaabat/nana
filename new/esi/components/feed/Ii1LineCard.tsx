@@ -35,6 +35,8 @@ type Props = {
   viewerHandle?: string | null;
   onArchive?: (id: string) => void;
   archiving?: boolean;
+  onPin?: (id: string) => void;
+  pinned?: boolean;
   onChanged?: () => void;
 };
 
@@ -137,6 +139,8 @@ export function Ii1LineCard({
   viewerHandle = null,
   onArchive,
   archiving = false,
+  onPin,
+  pinned = false,
   onChanged,
 }: Props) {
   const [chainOpen, setChainOpen] = useState(initialChainOpen);
@@ -155,6 +159,27 @@ export function Ii1LineCard({
 
   useEffect(() => {
     if (compact && !inChain) return;
+    // Feed already batched engagement (X-style). Skip per-card pool hits.
+    if (
+      line.loves != null ||
+      line.omg != null ||
+      line.lovedByMe != null ||
+      line.omgByMe != null ||
+      line.repostedByMe != null
+    ) {
+      setEngagement({
+        loves: line.loves ?? 0,
+        omg: line.omg ?? 0,
+        reposts: line.reposts ?? 0,
+        views: line.views ?? 0,
+        saves: 0,
+        lovedByMe: line.lovedByMe ?? false,
+        omgByMe: line.omgByMe ?? false,
+        repostedByMe: line.repostedByMe ?? false,
+        savedByMe: false,
+      });
+      return;
+    }
     void (async () => {
       try {
         const res = await fetch(`/api/ii1/lines/${encodeURIComponent(line.id)}/engagement`, {
@@ -169,7 +194,18 @@ export function Ii1LineCard({
         /* optional */
       }
     })();
-  }, [line.id, compact, inChain]);
+  }, [
+    line.id,
+    compact,
+    inChain,
+    line.loves,
+    line.omg,
+    line.reposts,
+    line.views,
+    line.lovedByMe,
+    line.omgByMe,
+    line.repostedByMe,
+  ]);
 
   async function patchEngagement(patch: Record<string, boolean>) {
     const res = await fetch(`/api/ii1/lines/${encodeURIComponent(line.id)}/engagement`, {
@@ -284,16 +320,29 @@ export function Ii1LineCard({
         </footer>
       ) : null}
 
-      {onArchive && line.active && !compact ? (
+      {(onArchive || onPin) && line.active && !compact ? (
         <footer className="ii1-line-card__archive">
-          <button
-            type="button"
-            className="ii1-line-card__action ii1-line-card__action--muted"
-            disabled={archiving}
-            onClick={() => onArchive(line.id)}
-          >
-            {archiving ? "…" : "Archive"}
-          </button>
+          {onPin ? (
+            <button
+              type="button"
+              className={`ii1-line-card__action ii1-line-card__action--muted${
+                pinned ? " is-pinned" : ""
+              }`}
+              onClick={() => onPin(line.id)}
+            >
+              {pinned ? "Unpin" : "Pin"}
+            </button>
+          ) : null}
+          {onArchive ? (
+            <button
+              type="button"
+              className="ii1-line-card__action ii1-line-card__action--muted"
+              disabled={archiving}
+              onClick={() => onArchive(line.id)}
+            >
+              {archiving ? "…" : "Archive"}
+            </button>
+          ) : null}
         </footer>
       ) : null}
 

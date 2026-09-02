@@ -21,13 +21,19 @@ export function sanitizeChatMessageBody(
     if (opts?.allowEmpty) return "";
     throw new ChatMessageValidationError("Message cannot be empty");
   }
-  if (text.length > maxLength) {
-    throw new ChatMessageValidationError(`Message is too long (max ${maxLength} characters)`);
+
+  // Client E2E envelopes are longer base64url blobs; allow a higher cap.
+  const e2e = text.startsWith("e2e:v1:");
+  const cap = e2e ? Math.max(maxLength, 16_000) : maxLength;
+  if (text.length > cap) {
+    throw new ChatMessageValidationError(`Message is too long (max ${cap} characters)`);
   }
 
-  const mentions = parseMentionHandles(text);
-  if (mentions.length > MAX_MENTIONS_PER_MESSAGE) {
-    throw new ChatMessageValidationError(`Too many @mentions (max ${MAX_MENTIONS_PER_MESSAGE})`);
+  if (!e2e) {
+    const mentions = parseMentionHandles(text);
+    if (mentions.length > MAX_MENTIONS_PER_MESSAGE) {
+      throw new ChatMessageValidationError(`Too many @mentions (max ${MAX_MENTIONS_PER_MESSAGE})`);
+    }
   }
 
   return text;

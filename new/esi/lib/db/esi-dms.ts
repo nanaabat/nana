@@ -1,4 +1,4 @@
-import { decryptDmBody, encryptDmBody } from "@/lib/chat/dm-crypto";
+import { decryptDmBody, decryptDmBodyForPreview, encryptDmBody } from "@/lib/chat/dm-crypto";
 import { sanitizeChatMessageBody } from "@/lib/chat/message-security";
 import {
   listReactionsForMessages,
@@ -115,7 +115,7 @@ export async function listDmThreadsForUser(userId: string): Promise<EsiDmThreadS
       peerDisplayName: peer.display_name,
       peerAvatarUrl: peer.avatar_url ?? undefined,
       updatedAt: String(t.updated_at),
-      lastBody: last ? decryptDmBody(String(last.body)) : undefined,
+      lastBody: last ? decryptDmBodyForPreview(String(last.body)) : undefined,
       lastAt: last ? String(last.created_at) : undefined,
       memberStatus,
       isCreator: Boolean(initiatedBy && initiatedBy === userId),
@@ -225,6 +225,13 @@ export async function listDmMessages(
   if (!(await assertThreadParticipant(threadId, viewerUserId))) {
     throw new Error("Forbidden");
   }
+  const access = await getDmThreadParticipantStatus(threadId, viewerUserId);
+  if (!access) throw new Error("Forbidden");
+  if (access.memberStatus === "hidden") {
+    throw new Error("Forbidden");
+  }
+  // Pending recipients see request preview only (no full history leak).
+  const requestOnly = access.memberStatus === "pending" && !access.isCreator;
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return [];
 
@@ -233,7 +240,7 @@ export async function listDmMessages(
     .select("id, thread_id, sender_id, body, created_at")
     .eq("thread_id", threadId)
     .order("created_at", { ascending: true })
-    .limit(Math.min(200, Math.max(1, limit)));
+    .limit(requestOnly ? 1 : Math.min(200, Math.max(1, limit)));
 
   if (error) {
     if (missing(error.message)) return [];
@@ -247,6 +254,10 @@ export async function listDmMessages(
     body: decryptDmBody(String(row.body)),
     createdAt: String(row.created_at),
   }));
+
+  if (requestOnly) {
+    return messages.map((m) => ({ ...m, reactions: [] }));
+  }
 
   try {
     const reactionMap = await listReactionsForMessages(
@@ -270,12 +281,17 @@ export async function sendDmMessage(opts: {
   if (!(await assertThreadParticipant(opts.threadId, opts.senderId))) {
     throw new Error("Forbidden");
   }
+  const access = await getDmThreadParticipantStatus(opts.threadId, opts.senderId);
+  if (!access || access.memberStatus === "hidden") {
+    throw new Error("Forbidden");
+  }
+  if (access.memberStatus === "pending" && !access.isCreator) {
+    throw new Error("Accept the chain request before sending");
+  }
   const plaintext = sanitizeChatMessageBody(opts.body, 4000);
   const storedBody = encryptDmBody(plaintext);
   const admin = createSupabaseServiceRoleClient();
   if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
-
-  await acceptDmThreadIfPending(opts.threadId, opts.senderId);
 
   const { data, error } = await admin
     .from("esi_dm_messages")
@@ -352,17 +368,5 @@ export async function setDmThreadMemberStatus(opts: {
   const { error: updErr } = await admin.from("esi_dm_threads").update(patch).eq("id", opts.threadId);
   if (updErr && !statusColumnsMissing(updErr.message) && !missing(updErr.message)) {
     throw new Error(updErr.message);
-  }
-}
-
-async function acceptDmThreadIfPending(threadId: string, userId: string): Promise<void> {
-  try {
-    const row = await getDmThreadParticipantStatus(threadId, userId);
-    if (!row) return;
-    if (row.memberStatus === "pending" || row.memberStatus === "hidden") {
-      await setDmThreadMemberStatus({ threadId, userId, status: "accepted" });
-    }
-  } catch {
-    // Status columns may not be migrated yet.
   }
 }

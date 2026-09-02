@@ -6,6 +6,7 @@ import {
   listLineChain,
   listShippedLinesForUser,
   listVisibleLineFeed,
+  listWorldsTrendingLines,
 } from "@/lib/db/ii1-lines";
 import {
   II1_LINE_COMPOSE_LABEL,
@@ -24,15 +25,38 @@ export async function GET(request: Request) {
   const includeInactive = url.searchParams.get("includeInactive") === "1";
   const limitRaw = Number(url.searchParams.get("limit") ?? "60");
   const limit = Number.isFinite(limitRaw) ? limitRaw : 60;
+  const since = (url.searchParams.get("since") ?? "").trim() || null;
 
   try {
     if (scope === "feed") {
       const lines = await listVisibleLineFeed(user.id, limit);
-      return jsonOk(request, { lines, scope: "feed" });
+      const tip = since
+        ? lines.filter((l) => {
+            const t = Date.parse(l.createdAt || "");
+            const s = Date.parse(since);
+            return !Number.isNaN(t) && !Number.isNaN(s) && t > s;
+          })
+        : lines;
+      return jsonOk(request, {
+        lines: since ? tip : lines,
+        scope: "feed",
+        peek: Boolean(since),
+      });
+    }
+    if (scope === "worlds") {
+      const lines = await listWorldsTrendingLines(user.id, limit);
+      return jsonOk(request, { lines, scope: "worlds" });
     }
     if (scope === "friends") {
-      const lines = await listFriendsActiveLines(user.id);
-      return jsonOk(request, { lines, scope: "friends" });
+      const lines = await listFriendsActiveLines(user.id, limit, {
+        since,
+        chronological: Boolean(since),
+      });
+      return jsonOk(request, {
+        lines,
+        scope: "friends",
+        peek: Boolean(since),
+      });
     }
     if (scope === "chain") {
       const lineId = (url.searchParams.get("lineId") ?? "").trim();
