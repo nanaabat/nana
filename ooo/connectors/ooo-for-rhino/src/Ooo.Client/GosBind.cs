@@ -76,7 +76,6 @@ public sealed class GosBind
         Directory.CreateDirectory(dir);
         File.WriteAllText(path, JsonSerializer.Serialize(this, JsonOptions) + "\n");
 
-        // Mirror Desk: seed HEAD once so CLI status works.
         var headPath = Path.Combine(dir, "HEAD");
         if (!File.Exists(headPath))
         {
@@ -121,12 +120,12 @@ public sealed class GosBind
             var changed = false;
             if (string.IsNullOrWhiteSpace(existing.OooEndpoint) && !string.IsNullOrWhiteSpace(oooEndpoint))
             {
-                existing.OooEndpoint = oooEndpoint.TrimEnd('/');
+                existing.OooEndpoint = oooEndpoint!.TrimEnd('/');
                 changed = true;
             }
             if (string.IsNullOrWhiteSpace(existing.WebOrigin) && !string.IsNullOrWhiteSpace(webOrigin))
             {
-                existing.WebOrigin = webOrigin.TrimEnd('/');
+                existing.WebOrigin = webOrigin!.TrimEnd('/');
                 changed = true;
             }
             if (string.IsNullOrWhiteSpace(existing.WorkingTree))
@@ -142,8 +141,8 @@ public sealed class GosBind
         var bind = new GosBind
         {
             VaultId = vaultId,
-            OooEndpoint = string.IsNullOrWhiteSpace(oooEndpoint) ? null : oooEndpoint.TrimEnd('/'),
-            WebOrigin = string.IsNullOrWhiteSpace(webOrigin) ? null : webOrigin.TrimEnd('/'),
+            OooEndpoint = string.IsNullOrWhiteSpace(oooEndpoint) ? null : oooEndpoint!.TrimEnd('/'),
+            WebOrigin = string.IsNullOrWhiteSpace(webOrigin) ? null : webOrigin!.TrimEnd('/'),
             WorkingTree = fullFolder,
         };
         bind.SaveToFolder(fullFolder);

@@ -11,9 +11,8 @@ namespace Ooo.Rhino;
 
 /// <summary>
 /// Create a local vault checkout (project folder) like <c>git init</c> + remote.
-/// Writes nothing until Connect; creates <c>Documents\Echo\&lt;Name&gt;</c> when the file
-/// sits on Desktop / Downloads / Documents root. Then runs <see cref="OooConnectCommand"/>.
-/// Hotkey: Ctrl+Alt+O.
+/// Creates <c>Documents\Echo\&lt;Name&gt;</c> when the file sits on Desktop / Downloads / Documents root.
+/// Then runs Connect when the document already lives in that folder. Hotkey: Ctrl+Alt+O.
 /// </summary>
 [Guid("A7C4E91B-2D3F-4A18-9B6E-5F8D0C1A2B3C")]
 public class OooCommand : Command
@@ -60,14 +59,13 @@ internal static class VaultMakeService
         if (alreadyHasHome)
         {
             RhinoApp.WriteLine(
-                $"OOO: this folder already has a vault home (.tv or legacy .ooo). "
+                "OOO: this folder already has a vault home (.tv or legacy .ooo). "
                 + "Run OooConnect (Ctrl+Alt+C) to add this sheet.");
             return ConnectService.Connect(doc, quiet: false);
         }
 
         if (currentDir is not null && !LocalVaultLayout.IsLooseUserFolder(currentDir))
         {
-            // git init here: named project folder without .tv yet
             targetFolder = currentDir;
             RhinoApp.WriteLine($"OOO: using this folder as the vault checkout → {targetFolder}");
         }
@@ -101,7 +99,6 @@ internal static class VaultMakeService
             }
         }
 
-        // Document must live inside the checkout before Connect writes .tv / .gos.
         if (string.IsNullOrWhiteSpace(doc.Path)
             || !VaultHome.DocumentIsUnderFolder(doc.Path, targetFolder))
         {
@@ -111,16 +108,14 @@ internal static class VaultMakeService
                     ? name + ".3dm"
                     : Path.GetFileName(doc.Path));
             RhinoApp.WriteLine(
-                $"OOO: Save As into the vault folder, then OooConnect (Ctrl+Alt+C):");
+                "OOO: Save As into the vault folder, then OooConnect (Ctrl+Alt+C):");
             RhinoApp.WriteLine($"     {suggestedFile}");
             RhinoApp.WriteLine(
                 "OOO: (Ooo creates the folder like a new repo; Connect registers this sheet.)");
             return Result.Success;
         }
 
-        // Already in the right place: Connect writes .tv + .gos + cloud vault.
-        RhinoApp.WriteLine(
-            "OOO: folder ready. Connecting sheet to cloud vault…");
+        RhinoApp.WriteLine("OOO: folder ready. Connecting sheet to cloud vault…");
         return ConnectService.Connect(doc, quiet: false);
     }
 

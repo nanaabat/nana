@@ -1,5 +1,5 @@
 ﻿/** Bump when EchoSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
-/** 1.8.4: Local vault home (.tv/.gos), register sheet on Connect, OooCommand vault folder. */
+/** 1.8.4: Local vault .tv + .gos on Connect; Ooo (Ctrl+Alt+O) creates project folder. */
 /** 1.8.3: OooConnect links new vaults on prod (RLS fix), uses link core_token, clearer link errors. */
 /** 1.8.2: Silent renew parses refresh codes, durable persist, ledger retry; Setup is last resort. */
 /** 1.8.1: Restore pre-download session check; cmd failure text must not use parens. */
