@@ -1,3 +1,4 @@
+import { decryptDmBody, encryptDmBody } from "@/lib/chat/dm-crypto";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import type { BetaLoungeKind } from "@/lib/beta/lounge-kinds";
 import { sendLoungeReplyNotify } from "@/lib/email/send-lounge-reply-notify";
@@ -66,7 +67,7 @@ function mapThread(raw: Record<string, unknown>): BetaLoungeThreadRow {
     author_email: String(raw.author_email),
     kind: String(raw.kind) as BetaLoungeKind,
     title: String(raw.title),
-    body: String(raw.body),
+    body: decryptDmBody(String(raw.body)),
     status: raw.status === "resolved" ? "resolved" : "open",
     resolved_at: raw.resolved_at ? String(raw.resolved_at) : null,
     resolved_by: raw.resolved_by ? String(raw.resolved_by) : null,
@@ -82,7 +83,7 @@ function mapReply(raw: Record<string, unknown>): BetaLoungeReplyRow {
     thread_id: String(raw.thread_id),
     author_user_id: String(raw.author_user_id),
     author_email: String(raw.author_email),
-    body: String(raw.body),
+    body: decryptDmBody(String(raw.body)),
     is_staff: Boolean(raw.is_staff),
     created_at: String(raw.created_at),
   };
@@ -177,7 +178,7 @@ export async function createBetaLoungeThread(input: {
       author_email: input.author_email.trim().toLowerCase(),
       kind: input.kind,
       title: input.title.trim().slice(0, 200),
-      body: input.body.trim().slice(0, 8000),
+      body: encryptDmBody(input.body.trim().slice(0, 8000)),
       status: "open",
     })
     .select("*")
@@ -221,7 +222,7 @@ export async function createBetaLoungeReply(input: {
       thread_id: input.thread_id,
       author_user_id: input.author_user_id,
       author_email: input.author_email.trim().toLowerCase(),
-      body: input.body.trim().slice(0, 4000),
+      body: encryptDmBody(input.body.trim().slice(0, 4000)),
       is_staff: input.is_staff,
     })
     .select("*")

@@ -42,9 +42,10 @@ describe("fetchExploreSearchFeed", () => {
 });
 
 describe("Explore search hard navigation", () => {
-  it("hard-navs search tab targets", () => {
-    expect(shouldHardNavIi1PhoneTab("/explore/search")).toBe(true);
-    expect(shouldHardNavIi1PhoneTab("/explore", "/explore/search")).toBe(true);
+  it("soft-navs Search as a pager root; hard-navs nested Search only", () => {
+    expect(shouldHardNavIi1PhoneTab("/explore", "/explore/search")).toBe(false);
+    expect(shouldHardNavIi1PhoneTab("/explore/search", "/explore/discover")).toBe(false);
+    expect(shouldHardNavIi1PhoneTab("/explore/search/foo")).toBe(true);
   });
 });
 
@@ -60,6 +61,31 @@ describe("Line floating dock drag", () => {
     expect(hook).toContain("shouldStartDockRepositionImmediately");
   });
 });
+
+describe("Line polish: scrubber, tip scope, Yours pin", () => {
+  it("ships Worlds scrubber anchors and frozen machine buckets", () => {
+    const src = readFileSync(join(process.cwd(), "components/feed/Ii1LineWorldsFeed.tsx"), "utf8");
+    expect(src).toContain("ii1-line-worlds__scrubber");
+    expect(src).toContain("worldsBucketAnchorId");
+    expect(src).toContain("freezeWorldsMachineBuckets");
+  });
+
+  it("ships Ladder Following tip + soft merge near top", () => {
+    const src = readFileSync(join(process.cwd(), "components/feed/Ii1PublicLinesFeed.tsx"), "utf8");
+    expect(src).toContain("Following");
+    expect(src).toContain("shouldSoftMergeLadderTip");
+    expect(src).toContain("scope=friends&since=");
+  });
+
+  it("ships Yours pin on ladder rungs", () => {
+    const feed = readFileSync(join(process.cwd(), "components/feed/Ii1PublicLinesFeed.tsx"), "utf8");
+    const card = readFileSync(join(process.cwd(), "components/feed/Ii1LineCard.tsx"), "utf8");
+    expect(feed).toContain("sortLinesWithYoursPin");
+    expect(feed).toContain("onPin");
+    expect(card).toContain("Unpin");
+  });
+});
+
 
 describe("Search floating dock expand", () => {
   it("requires double tap to expand on mobile and does not one-finger drag", () => {

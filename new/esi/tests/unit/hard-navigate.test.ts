@@ -2,6 +2,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { shouldHardNavIi1PhoneTab } from "@/lib/nav/hard-navigate";
+import {
+  phonePagerRootId,
+  phonePagerTabIdFromPath,
+} from "@/lib/nav/phone-tabs";
 
 describe("shouldHardNavIi1PhoneTab", () => {
   it("hard-navs phone tabs off public profile and vault /u routes", () => {
@@ -10,19 +14,44 @@ describe("shouldHardNavIi1PhoneTab", () => {
     expect(shouldHardNavIi1PhoneTab("/u/maya/vaults/abc-123")).toBe(true);
   });
 
-  it("hard-navs Search tab targets and keeps soft nav on other Explore tabs", () => {
-    expect(shouldHardNavIi1PhoneTab("/explore/search")).toBe(true);
-    expect(shouldHardNavIi1PhoneTab("/explore", "/explore/search")).toBe(true);
+  it("soft-navs between exact phone pager roots for keep-alive", () => {
+    expect(shouldHardNavIi1PhoneTab("/explore", "/explore/line")).toBe(false);
+    expect(shouldHardNavIi1PhoneTab("/explore/line", "/explore/profile")).toBe(false);
+    expect(shouldHardNavIi1PhoneTab("/explore", "/explore/search")).toBe(false);
+    expect(shouldHardNavIi1PhoneTab("/explore/search", "/explore/discover")).toBe(false);
+    expect(shouldHardNavIi1PhoneTab("/explore/discover", "/explore")).toBe(false);
+    expect(shouldHardNavIi1PhoneTab("/explore/discover", "/explore/search")).toBe(false);
     expect(shouldHardNavIi1PhoneTab("/explore")).toBe(false);
     expect(shouldHardNavIi1PhoneTab(null)).toBe(false);
+  });
+
+  it("hard-navs nested Search routes and non-pager hops", () => {
+    expect(shouldHardNavIi1PhoneTab("/explore/search/foo")).toBe(true);
+    expect(shouldHardNavIi1PhoneTab("/dashboard", "/explore/search")).toBe(true);
+  });
+});
+
+describe("phonePagerRootId / phonePagerTabIdFromPath", () => {
+  it("classifies Chronicle /explore/discover as explore, not Ladder home", () => {
+    expect(phonePagerRootId("/explore")).toBe("home");
+    expect(phonePagerRootId("/explore/discover")).toBe("explore");
+    expect(phonePagerRootId("/explore/discover/")).toBe("explore");
+    expect(phonePagerTabIdFromPath("/explore/discover")).toBe("explore");
+    expect(phonePagerTabIdFromPath("/explore")).toBe("home");
+  });
+
+  it("keeps nested profile under profile; nested is not an exact root", () => {
+    expect(phonePagerRootId("/explore/profile/settings")).toBe(null);
+    expect(phonePagerTabIdFromPath("/explore/profile/settings")).toBe("profile");
   });
 });
 
 describe("II.I phone tab shell", () => {
-  it("hard-navs phone tab taps instead of soft Link nav", () => {
+  it("soft-navs pager roots and hard-navs when required", () => {
     const src = readFileSync(join(process.cwd(), "components/feed/Ii1DesktopShell.tsx"), "utf8");
+    expect(src).toContain("shouldHardNavIi1PhoneTab(pathname, tab.href)");
+    expect(src).toContain("router.push(tab.href)");
     expect(src).toContain("onHardNavClick(tab.href, e)");
-    expect(src).not.toMatch(/Soft Link nav on phone tabs/);
   });
 
   it("does not swipe-navigate when the touch starts on a floating dock", () => {
@@ -35,5 +64,15 @@ describe("II.I phone tab shell", () => {
     const src = readFileSync(join(process.cwd(), "components/feed/Ii1DesktopShell.tsx"), "utf8");
     expect(src).toContain("shouldHardNavIi1PhoneTab");
     expect(src).toMatch(/shouldHardNavIi1PhoneTab\(pathname, href\)/);
+  });
+
+  it("keeps phone pager panels alive across soft hops and freezes on leave", () => {
+    const gate = readFileSync(join(process.cwd(), "components/explore/ExploreShellGate.tsx"), "utf8");
+    const keep = readFileSync(join(process.cwd(), "components/feed/Ii1PhoneTabKeepAlive.tsx"), "utf8");
+    expect(gate).toContain("Ii1PhoneTabKeepAlive");
+    expect(keep).toContain("ii1-phone-keepalive");
+    expect(keep).toContain("cacheRef");
+    expect(keep).toContain("frozenRef");
+    expect(keep).toContain("phonePagerTabIdFromPath");
   });
 });

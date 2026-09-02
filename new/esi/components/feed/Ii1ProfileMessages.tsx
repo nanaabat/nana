@@ -14,8 +14,16 @@ import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import { dmThreadPreviewLabel, parseDmPostShare } from "@/lib/social/dm-post-link";
 import { apiErrorMessage } from "@/lib/api/client-error";
+import {
+  bootstrapE2eKeys,
+  decryptE2eBody,
+  encryptE2eForPeer,
+  fetchPeerE2ePublicKey,
+  type E2ePublicJwk,
+} from "@/lib/chat/e2e-client";
+import { isE2eEncryptedBody } from "@/lib/chat/e2e-envelope";
 import { listAllowedDmReactionEmojis } from "@/lib/ii1/dm-reactions";
-import { II1_LINE_CHAINS_COMPOSE_PLACEHOLDER, II1_LINE_CHAINS_EMPTY, II1_LINE_CHAINS_FOLDER_GENERAL, II1_LINE_CHAINS_FOLDER_PRIMARY, II1_LINE_CHAINS_FOLDER_REQUESTS, II1_LINE_CHAINS_LABEL, II1_LINE_CHAINS_NEW_GROUP_LABEL, II1_LINE_CHAINS_NEW_LABEL, II1_LINE_CHAINS_SEARCH_PLACEHOLDER, II1_LINE_COMPOSE_LABEL } from "@/lib/ii1/shipped-lines";
+import { II1_LINE_CHAINS_COMPOSE_PLACEHOLDER, II1_LINE_CHAINS_EMPTY, II1_LINE_CHAINS_FOLDER_GENERAL, II1_LINE_CHAINS_FOLDER_LOUNGE, II1_LINE_CHAINS_FOLDER_PRIMARY, II1_LINE_CHAINS_FOLDER_REQUESTS, II1_LINE_CHAINS_FOLDER_TEAM, II1_LINE_CHAINS_FOLDER_VAULT, II1_LINE_CHAINS_LABEL, II1_LINE_CHAINS_NEW_GROUP_LABEL, II1_LINE_CHAINS_NEW_LABEL, II1_LINE_CHAINS_SEARCH_PLACEHOLDER, II1_LINE_COMPOSE_LABEL } from "@/lib/ii1/shipped-lines";
 import {
   parseChronicleMomentChip,
   parsePinupLineChip,
@@ -25,7 +33,7 @@ import {
 import {
   BETA_CHAIN_THREAD_ID,
   LOUNGE_CHAIN_THREAD_ID,
-  chainInboxFolderLabel,
+  TEAM_CHAIN_THREAD_ID,
   chainKindBadge,
   chainKindFromThreadId,
   classifyChainFolder,
@@ -60,6 +68,7 @@ type Thread = {
   pinnedToPrimary?: boolean;
   projectId?: string;
   memberCount?: number;
+  peerUserId?: string;
   peerHandle: string;
   peerDisplayName: string;
   peerAvatarUrl?: string;
@@ -620,6 +629,12 @@ export function Ii1ProfileMessages({
   const [, bumpRead] = useState(0);
   /** Avoid re-POSTing /api/messages when callback identities churn. */
   const peerBootstrappedRef = useRef<string | null>(null);
+  const peerE2eCacheRef = useRef<Map<string, E2ePublicJwk | null>>(new Map());
+
+  useEffect(() => {
+    if (!viewerSignedIn) return;
+    void bootstrapE2eKeys();
+  }, [viewerSignedIn]);
 
   useEffect(() => {
     activeIdRef.current = activeId;
@@ -639,6 +654,35 @@ export function Ii1ProfileMessages({
     stickToBottomRef.current = true;
     setShowJumpToLatest(false);
   }, []);
+
+  const resolvePeerE2eKey = useCallback(async (peerUserId: string | undefined) => {
+    if (!peerUserId) return null;
+    if (peerE2eCacheRef.current.has(peerUserId)) {
+      return peerE2eCacheRef.current.get(peerUserId) ?? null;
+    }
+    const key = await fetchPeerE2ePublicKey(peerUserId);
+    peerE2eCacheRef.current.set(peerUserId, key);
+    return key;
+  }, []);
+
+  const decryptDirectMessages = useCallback(
+    async (threadId: string, rows: Message[], peerUserId?: string) => {
+      const peerKey = await resolvePeerE2eKey(peerUserId);
+      if (!peerKey) {
+        return rows.map((m) =>
+          isE2eEncryptedBody(m.body) ? { ...m, body: "Encrypted Line" } : m,
+        );
+      }
+      return Promise.all(
+        rows.map(async (m) => {
+          if (!isE2eEncryptedBody(m.body)) return m;
+          const body = await decryptE2eBody(m.body, peerKey, threadId);
+          return { ...m, body };
+        }),
+      );
+    },
+    [resolvePeerE2eKey],
+  );
 
   const updateLogScrollState = useCallback(() => {
     const el = logRef.current;
@@ -689,6 +733,7 @@ export function Ii1ProfileMessages({
   const filteredThreads = useMemo(() => {
     const q = threadQuery.trim().toLowerCase();
     return threads.filter((t) => {
+      // Server already filters by folder when requested; keep client filter as defense in depth.
       if (threadFolder(t) !== inboxFolder) return false;
       if (!q) return true;
       const hay = `${t.peerHandle} ${t.peerDisplayName} ${t.lastBody ?? ""}`.toLowerCase();
@@ -721,10 +766,11 @@ export function Ii1ProfileMessages({
     }
     setLoading(true);
     try {
+      const folderQ = `folder=${encodeURIComponent(inboxFolder)}`;
       const inboxUrl =
         isOwner && profileHandle
-          ? `/api/social/${encodeURIComponent(profileHandle)}/messages`
-          : "/api/messages";
+          ? `/api/social/${encodeURIComponent(profileHandle)}/messages?${folderQ}`
+          : `/api/messages?${folderQ}`;
       const res = await fetch(inboxUrl, { credentials: "include", cache: "no-store" });
       if (res.status === 401) {
         setStatus("Sign in to use Line");
@@ -744,7 +790,7 @@ export function Ii1ProfileMessages({
     } finally {
       setLoading(false);
     }
-  }, [viewerSignedIn, isOwner, profileHandle]);
+  }, [viewerSignedIn, isOwner, profileHandle, inboxFolder]);
 
   const reactToMessage = useCallback(
     async (messageId: string, emoji: string, on: boolean) => {
@@ -805,6 +851,12 @@ export function Ii1ProfileMessages({
         setStatus(null);
       }
       try {
+        if (threadId === TEAM_CHAIN_THREAD_ID || threadId.startsWith("team:")) {
+          if (!opts?.silent && typeof window !== "undefined") {
+            window.location.href = "/admin";
+          }
+          return;
+        }
         const vaultId = vaultProjectIdFromThread(threadId, threadsRef.current);
       if (vaultId) {
         const res = await fetch(`/api/projects/${encodeURIComponent(vaultId)}/chat`, {
@@ -861,7 +913,15 @@ export function Ii1ProfileMessages({
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(apiErrorMessage(data, "Could not open thread"));
-        const nextMessages = (data.messages as Message[]) ?? [];
+        const rawMessages = (data.messages as Message[]) ?? [];
+        const peerUserId = threadsRef.current.find((t) => t.id === threadId)?.peerUserId;
+        const nextMessages =
+          threadKind(
+            threadsRef.current.find((t) => t.id === threadId),
+            threadId,
+          ) === "direct"
+            ? await decryptDirectMessages(threadId, rawMessages, peerUserId)
+            : rawMessages;
         const nextViewer = typeof data.viewerId === "string" ? data.viewerId : null;
         if (!opts?.silent) {
           setMessages(nextMessages);
@@ -903,7 +963,7 @@ export function Ii1ProfileMessages({
         }
       }
     },
-    [peerHandle, markThreadRead],
+    [peerHandle, markThreadRead, decryptDirectMessages],
   );
 
   const startWithPeer = useCallback(async () => {
@@ -1116,7 +1176,7 @@ export function Ii1ProfileMessages({
   async function send(overrideBody?: string) {
     const text = (overrideBody ?? draft).trim();
     if (!activeId || !text || sending) return;
-    const outbound = replyTarget
+    const outboundPlain = replyTarget
       ? encodeChainReply({
           messageId: replyTarget.messageId,
           authorLabel: replyTarget.authorLabel,
@@ -1128,6 +1188,19 @@ export function Ii1ProfileMessages({
     setStatus(null);
     try {
       const vaultId = vaultProjectIdFromThread(activeId, threads);
+      const kind = threadKind(
+        threads.find((t) => t.id === activeId),
+        activeId,
+      );
+      let outbound = outboundPlain;
+      if (!vaultId && kind === "direct") {
+        const peerUserId = threads.find((t) => t.id === activeId)?.peerUserId;
+        const peerKey = await resolvePeerE2eKey(peerUserId);
+        if (peerKey) {
+          await bootstrapE2eKeys();
+          outbound = await encryptE2eForPeer(outboundPlain, peerKey, activeId);
+        }
+      }
       const res = vaultId
         ? await fetch(`/api/projects/${encodeURIComponent(vaultId)}/chat`, {
             method: "POST",
@@ -1170,7 +1243,12 @@ export function Ii1ProfileMessages({
               body: String(raw.body || text),
               createdAt: String(raw.created_at || raw.createdAt || new Date().toISOString()),
             }
-          : (data.message as Message);
+          : {
+              id: String(raw.id || ""),
+              senderId: String(raw.senderId || viewerId || ""),
+              body: outboundPlain,
+              createdAt: String(raw.createdAt || new Date().toISOString()),
+            };
         seenMessageIds.current.add(msg.id);
         setMessages((prev) => [...prev, msg]);
         markThreadRead(activeId, msg.createdAt);
@@ -1342,7 +1420,10 @@ export function Ii1ProfileMessages({
                 [
                   ["primary", II1_LINE_CHAINS_FOLDER_PRIMARY],
                   ["general", II1_LINE_CHAINS_FOLDER_GENERAL],
+                  ["vault", II1_LINE_CHAINS_FOLDER_VAULT],
+                  ["lounge", II1_LINE_CHAINS_FOLDER_LOUNGE],
                   ["requests", II1_LINE_CHAINS_FOLDER_REQUESTS],
+                  ["team", II1_LINE_CHAINS_FOLDER_TEAM],
                 ] as const
               ).map(([folder, label]) => (
                 <button

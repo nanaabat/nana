@@ -26,16 +26,20 @@ export const II1_LINE_LADDER_LABEL = "Ladder";
 /** @deprecated use II1_LINE_LADDER_LABEL */
 export const II1_LINE_HOME_LABEL = II1_LINE_LADDER_LABEL;
 export const II1_LINE_YOURS_LABEL = "Yours";
+export const II1_LINE_WORLDS_LABEL = "Worlds";
 export const II1_LINE_CHAINS_LABEL = "Chains";
 export const II1_LINE_CHAINS_SEARCH_PLACEHOLDER = "Search chains";
 export const II1_LINE_CHAINS_EMPTY =
-  "No chains in this folder yet. Primary is people you talk with. General holds vault, lounge, and beta rooms.";
+  "No chains in this folder yet. Primary is people you talk with. Vault, Lounge, and Team Line stay in their own folders.";
 export const II1_LINE_CHAINS_COMPOSE_PLACEHOLDER = "Send a Line…";
 export const II1_LINE_CHAINS_NEW_LABEL = "New chain";
 export const II1_LINE_CHAINS_NEW_GROUP_LABEL = "New group";
 export const II1_LINE_CHAINS_FOLDER_PRIMARY = "Primary";
 export const II1_LINE_CHAINS_FOLDER_GENERAL = "General";
+export const II1_LINE_CHAINS_FOLDER_VAULT = "Vault";
+export const II1_LINE_CHAINS_FOLDER_LOUNGE = "Lounge";
 export const II1_LINE_CHAINS_FOLDER_REQUESTS = "Hidden requests";
+export const II1_LINE_CHAINS_FOLDER_TEAM = "Team Line";
 /** @deprecated subtitles removed from Line surface header */
 export const II1_LINE_FEED_TAGLINE = "Line Lane · process in motion";
 export const II1_LINE_FEED_EMPTY =
@@ -154,11 +158,12 @@ export function formatLineLiveRemaining(
   return `~${hrs}h left`;
 }
 
-export type Ii1LineSurfaceId = "lines" | "yours" | "inbox";
+export type Ii1LineSurfaceId = "lines" | "yours" | "worlds" | "inbox";
 
 export function parseIi1LineSurface(raw: unknown): Ii1LineSurfaceId {
   if (raw === "inbox" || raw === "chats" || raw === "messages") return "inbox";
   if (raw === "yours" || raw === "mine" || raw === "me") return "yours";
+  if (raw === "worlds" || raw === "world" || raw === "trending") return "worlds";
   return "lines";
 }
 

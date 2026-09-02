@@ -4,6 +4,7 @@ import { getOrCreateDmThreadByHandle } from "@/lib/db/esi-dms";
 import { createGroupChain } from "@/lib/db/group-chains";
 import { listLineChainsForUser } from "@/lib/db/line-chains";
 import { ChatMessageValidationError } from "@/lib/chat/message-security";
+import { isChainInboxFolder } from "@/lib/projects/line-inbox";
 import { notifyGroupChainInvitees } from "@/lib/social/chain-notify";
 import { after } from "next/server";
 
@@ -13,8 +14,11 @@ export async function GET(request: Request) {
     return jsonError(request, 401, { code: "unauthorized", message: "Sign in to view messages" });
   }
   try {
-    const threads = await listLineChainsForUser(user.id);
-    return jsonOk(request, { threads });
+    const url = new URL(request.url);
+    const folderRaw = (url.searchParams.get("folder") ?? "").trim();
+    const folder = isChainInboxFolder(folderRaw) ? folderRaw : null;
+    const threads = await listLineChainsForUser(user.id, { folder });
+    return jsonOk(request, { threads, folder: folder ?? "all" });
   } catch (e) {
     return jsonError(request, 503, {
       code: "messages_failed",

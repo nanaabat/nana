@@ -251,9 +251,14 @@ export async function listGroupChainMessages(
 ): Promise<GroupChainMessage[]> {
   const chainId = parseGroupChainThreadId(threadId);
   if (!chainId) throw new Error("Not a group chain");
-  if (!(await memberOf(chainId, viewerUserId))) throw new Error("Forbidden");
+  const status = await memberOf(chainId, viewerUserId);
+  if (!status || status === "hidden") throw new Error("Forbidden");
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return [];
+  // Pending invitees get no history until Accept (no RLS leak via service role).
+  if (status === "pending") {
+    return [];
+  }
   const { data, error } = await admin
     .from("esi_group_chain_messages")
     .select("id, chain_id, sender_id, body, created_at")
@@ -288,7 +293,7 @@ export async function sendGroupChainMessage(opts: {
   const status = await memberOf(chainId, opts.senderId);
   if (!status || status === "hidden") throw new Error("Forbidden");
   if (status === "pending") {
-    await setGroupChainMemberStatus({ threadId: opts.threadId, userId: opts.senderId, status: "accepted" });
+    throw new Error("Accept the group invite before sending");
   }
   let plaintext = sanitizeChatMessageBody(opts.body, 4000);
   if (opts.replyToMessageId) {

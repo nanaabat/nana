@@ -1,5 +1,9 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
-import { getProfileByHandle, getProfileByUserId } from "@/lib/db/profiles";
+import {
+  getProfileByHandle,
+  getProfileByUserId,
+  getProfilesByUserIds,
+} from "@/lib/db/profiles";
 import { getViewerEdgeState } from "@/lib/db/social-edges";
 import { vaultProjectIdFromLineBody } from "@/lib/ii1/line-work-ref";
 import {
@@ -91,13 +95,7 @@ function mapRow(row: DbRow, now = new Date()): Ii1ShippedLine {
 
 async function attachAuthors(lines: Ii1ShippedLine[]): Promise<void> {
   const authorIds = [...new Set(lines.map((l) => l.userId))];
-  const profiles = await Promise.all(
-    authorIds.map(async (id) => {
-      const p = await getProfileByUserId(id);
-      return [id, p] as const;
-    }),
-  );
-  const profileById = new Map(profiles);
+  const profileById = await getProfilesByUserIds(authorIds);
   for (const line of lines) {
     const profile = profileById.get(line.userId);
     line.authorHandle = profile?.handle ?? undefined;
@@ -356,21 +354,44 @@ export async function listShippedLinesForUser(opts: {
 }
 
 export async function countActiveLineReplies(rootLineId: string): Promise<number> {
+  const counts = await countActiveLineRepliesBatched([rootLineId]);
+  return counts.get(rootLineId) ?? 0;
+}
+
+/** One query for seal counts across a Ladder page (avoids pool exhaustion). */
+export async function countActiveLineRepliesBatched(
+  rootLineIds: string[],
+): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  const ids = [...new Set(rootLineIds.map((id) => String(id || "").trim()).filter(Boolean))];
+  for (const id of ids) out.set(id, 0);
+  if (ids.length === 0) return out;
+
   const admin = createSupabaseServiceRoleClient();
-  if (!admin) return 0;
-  const { data, error } = await admin
-    .from("esi_ii1_lines")
-    .select(LINE_SELECT)
-    .eq("root_line_id", rootLineId)
-    .is("archived_at", null);
-  if (error) {
-    if (missing(error.message)) return 0;
-    throw new Error(error.message);
-  }
+  if (!admin) return out;
+
+  const chunkSize = 60;
   const now = new Date();
-  return (data ?? [])
-    .map((row) => mapRow(row as DbRow, now))
-    .filter((line) => line.active).length;
+  for (let i = 0; i < ids.length; i += chunkSize) {
+    const chunk = ids.slice(i, i + chunkSize);
+    const { data, error } = await admin
+      .from("esi_ii1_lines")
+      .select(LINE_SELECT)
+      .in("root_line_id", chunk)
+      .is("archived_at", null);
+    if (error) {
+      if (missing(error.message)) return out;
+      throw new Error(error.message);
+    }
+    for (const row of data ?? []) {
+      const mapped = mapRow(row as DbRow, now);
+      if (!mapped.active) continue;
+      const rootId = mapped.rootLineId;
+      if (!rootId || !out.has(rootId)) continue;
+      out.set(rootId, (out.get(rootId) ?? 0) + 1);
+    }
+  }
+  return out;
 }
 
 export async function listLineChain(opts: {
@@ -481,7 +502,6 @@ export async function listVisibleLineFeed(
   }
 
   const now = new Date();
-  const authorIds = new Set<string>();
   const visibleRows: Ii1ShippedLine[] = [];
 
   for (const row of data ?? []) {
@@ -489,16 +509,9 @@ export async function listVisibleLineFeed(
     if (!mapped.active) continue;
     if (!lineVisibleToViewer(mapped, viewerUserId, following, vaultIds)) continue;
     visibleRows.push(mapped);
-    authorIds.add(mapped.userId);
   }
 
-  const profiles = await Promise.all(
-    [...authorIds].map(async (id) => {
-      const p = await getProfileByUserId(id);
-      return [id, p] as const;
-    }),
-  );
-  const profileById = new Map(profiles);
+  const profileById = await getProfilesByUserIds(visibleRows.map((l) => l.userId));
 
   const out: Ii1ShippedLine[] = [];
   for (const line of visibleRows) {
@@ -512,24 +525,40 @@ export async function listVisibleLineFeed(
     if (out.length >= cap) break;
   }
 
-  await Promise.all(
-    out.map(async (line) => {
-      line.replyCount = await countActiveLineReplies(line.id);
-    }),
-  );
+  const replyCounts = await countActiveLineRepliesBatched(out.map((l) => l.id));
+  for (const line of out) {
+    line.replyCount = replyCounts.get(line.id) ?? 0;
+  }
 
   await attachLineEngagementAndQuotes(out, viewerUserId);
 
   return out;
 }
 
+/**
+ * Worlds: public-ish Ladder rows ranked by engagement heat (text time machine).
+ * Reuses the visibility rules of the main feed, then sorts by heat.
+ */
+export async function listWorldsTrendingLines(
+  viewerUserId: string,
+  limit = 48,
+): Promise<Ii1ShippedLine[]> {
+  const pool = await listVisibleLineFeed(viewerUserId, Math.min(100, Math.max(limit * 2, 40)));
+  const { sortLinesByWorldHeat } = await import("@/lib/ii1/line-worlds");
+  return sortLinesByWorldHeat(pool).slice(0, Math.min(100, Math.max(1, limit)));
+}
+
 /** Friends' active Lines for Line public feed status chips (IG Notes style). */
 export async function listFriendsActiveLines(
   viewerUserId: string,
   limit = 24,
+  opts?: { since?: string | null; chronological?: boolean },
 ): Promise<Ii1ShippedLine[]> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return [];
+
+  const chronological = Boolean(opts?.chronological || opts?.since);
+  const cap = Math.min(chronological ? 48 : 24, Math.max(1, limit));
 
   const { data: edges, error: edgeErr } = await admin
     .from("esi_social_edges")
@@ -556,7 +585,7 @@ export async function listFriendsActiveLines(
     .is("archived_at", null)
     .is("reply_to_line_id", null)
     .order("created_at", { ascending: false })
-    .limit(120);
+    .limit(chronological ? 160 : 120);
 
   if (error) {
     if (missing(error.message)) return [];
@@ -564,14 +593,8 @@ export async function listFriendsActiveLines(
   }
 
   const now = new Date();
-  const profileById = new Map(
-    await Promise.all(
-      peerIds.map(async (id) => {
-        const p = await getProfileByUserId(id);
-        return [id, p] as const;
-      }),
-    ),
-  );
+  const sinceAt = opts?.since ? Date.parse(opts.since) : NaN;
+  const profileById = await getProfilesByUserIds(peerIds);
 
   const active: Ii1ShippedLine[] = [];
   const seenUser = new Set<string>();
@@ -579,14 +602,20 @@ export async function listFriendsActiveLines(
     const mapped = mapRow(row as DbRow, now);
     if (!mapped.active) continue;
     if (!lineVisibleToViewer(mapped, viewerUserId, following, vaultIds)) continue;
-    if (seenUser.has(mapped.userId)) continue;
-    seenUser.add(mapped.userId);
+    if (!Number.isNaN(sinceAt)) {
+      const t = Date.parse(mapped.createdAt || "");
+      if (!Number.isNaN(t) && t <= sinceAt) continue;
+    }
+    if (!chronological) {
+      if (seenUser.has(mapped.userId)) continue;
+      seenUser.add(mapped.userId);
+    }
     const profile = profileById.get(mapped.userId);
     mapped.authorHandle = profile?.handle ?? undefined;
     mapped.authorDisplayName = profile?.display_name ?? undefined;
     mapped.authorAvatarUrl = profile?.avatar_url ?? undefined;
     active.push(mapped);
-    if (active.length >= limit) break;
+    if (active.length >= cap) break;
   }
   return active;
 }
