@@ -1,3 +1,4 @@
+import { decryptDmBody, encryptDmBody } from "@/lib/chat/dm-crypto";
 import {
   customChannelKey,
   dmFeedKey,
@@ -97,7 +98,7 @@ function mapDmRow(raw: Record<string, unknown>): DmMessageRow {
     thread_id: String(raw.thread_id),
     author_user_id: String(raw.author_user_id),
     author_email: String(raw.author_email),
-    body: String(raw.body),
+    body: decryptDmBody(String(raw.body)),
     parent_id: raw.parent_id ? String(raw.parent_id) : null,
     is_staff: Boolean(raw.is_staff),
     created_at: String(raw.created_at),
@@ -680,7 +681,7 @@ export async function createBetaLoungeFeedMessage(input: {
         thread_id: threadId,
         author_user_id: input.author_user_id,
         author_email: input.author_email.trim().toLowerCase(),
-        body: body || " ",
+        body: encryptDmBody(body || " "),
         parent_id: input.parent_id ?? null,
         is_staff: input.is_staff,
       })
@@ -766,7 +767,7 @@ export async function updateBetaLoungeFeedMessage(input: {
   if (dmThreadId) {
     const { data, error } = await admin
       .from("beta_lounge_dm_messages")
-      .update({ body })
+      .update({ body: encryptDmBody(body) })
       .eq("id", input.message_id)
       .eq("thread_id", dmThreadId)
       .eq("author_user_id", input.author_user_id)
@@ -779,7 +780,7 @@ export async function updateBetaLoungeFeedMessage(input: {
 
   const { data: reply, error: replyError } = await admin
     .from("beta_lounge_replies")
-    .update({ body })
+    .update({ body: encryptDmBody(body) })
     .eq("id", input.message_id)
     .eq("author_user_id", input.author_user_id)
     .select("id")
@@ -790,7 +791,7 @@ export async function updateBetaLoungeFeedMessage(input: {
   const { data: thread, error: threadError } = await admin
     .from("beta_lounge_threads")
     .update({
-      body,
+      body: encryptDmBody(body),
       title: titleFromMessage(body),
       updated_at: new Date().toISOString(),
     })

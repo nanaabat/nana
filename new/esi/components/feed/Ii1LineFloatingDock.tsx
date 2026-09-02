@@ -6,12 +6,14 @@ import {
   II1_LINE_CHAINS_LABEL,
   II1_LINE_COMPOSE_LABEL,
   II1_LINE_LADDER_LABEL,
+  II1_LINE_WORLDS_LABEL,
   II1_LINE_YOURS_LABEL,
 } from "@/lib/ii1/shipped-lines";
 import type { Ii1LineSurfaceId } from "@/lib/ii1/shipped-lines";
 import {
   Ii1LineChainsIcon,
   Ii1LineLadderIcon,
+  Ii1LineWorldsIcon,
   Ii1LineYoursIcon,
 } from "@/components/feed/Ii1LineDockIcons";
 import { useDockChromeGesture } from "@/hooks/useDockChromeGesture";
@@ -56,7 +58,7 @@ function DockIconBtn({
   );
 }
 
-/** Floating dock: Ladder, Yours, Drop center, Chains. Two-finger move on phone. */
+/** Floating dock: Ladder, Yours, Drop, Worlds, Chains. */
 export function Ii1LineFloatingDock({ surface, onSurface, onDrop }: Props) {
   const {
     edge,
@@ -125,6 +127,13 @@ export function Ii1LineFloatingDock({ surface, onSurface, onDrop }: Props) {
           </span>
         ) : null}
       </button>
+      <DockIconBtn
+        active={surface === "worlds"}
+        label={II1_LINE_WORLDS_LABEL}
+        onClick={guardClick(() => onSurface("worlds"))}
+      >
+        <Ii1LineWorldsIcon />
+      </DockIconBtn>
       <DockIconBtn
         active={surface === "inbox"}
         label={II1_LINE_CHAINS_LABEL}

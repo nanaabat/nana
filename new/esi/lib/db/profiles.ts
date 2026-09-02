@@ -278,6 +278,31 @@ export async function getProfileByUserId(userId: string): Promise<ProfileRow | n
   return data ? mapRow(data as Record<string, unknown>) : null;
 }
 
+/** Batch profile load for Line feed authors (avoids N+1 pool hits). */
+export async function getProfilesByUserIds(
+  userIds: string[],
+): Promise<Map<string, ProfileRow>> {
+  const out = new Map<string, ProfileRow>();
+  const ids = [...new Set(userIds.map((id) => id.trim()).filter(Boolean))];
+  if (ids.length === 0) return out;
+
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return out;
+
+  const { data, error } = await admin.from("esi_profiles").select("*").in("user_id", ids);
+
+  if (error) {
+    if (isMissingTable(error.message)) return out;
+    throw new Error(error.message);
+  }
+
+  for (const row of data ?? []) {
+    const mapped = mapRow(row as Record<string, unknown>);
+    out.set(mapped.user_id, mapped);
+  }
+  return out;
+}
+
 export async function getProfileByHandle(handle: string): Promise<ProfileRow | null> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return null;

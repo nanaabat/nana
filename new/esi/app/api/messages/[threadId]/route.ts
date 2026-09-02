@@ -12,10 +12,12 @@ import {
   sendGroupChainMessage,
   setGroupChainMemberStatus,
 } from "@/lib/db/group-chains";
+import { userCanPinChainThread } from "@/lib/db/line-chains";
 import { ChatMessageValidationError } from "@/lib/chat/message-security";
 import { notifyPlatformDmRecipient } from "@/lib/social/dm-notify";
 import { notifyGroupChainRecipients } from "@/lib/social/chain-notify";
 import {
+  TEAM_CHAIN_THREAD_ID,
   chainKindFromThreadId,
   isChainMemberStatus,
   parseGroupChainThreadId,
@@ -36,6 +38,16 @@ export async function GET(request: Request, context: RouteContext) {
   }
 
   try {
+    if (threadId === TEAM_CHAIN_THREAD_ID || threadId.startsWith("team:")) {
+      return jsonOk(request, {
+        threadId,
+        kind: "team",
+        messages: [],
+        viewerId: user.id,
+        adminHref: "/admin",
+        hint: "Open Team Line in Admin",
+      });
+    }
     if (parseGroupChainThreadId(threadId)) {
       const messages = await listGroupChainMessages(threadId, user.id);
       return jsonOk(request, { threadId, messages, viewerId: user.id });
@@ -106,8 +118,8 @@ export async function POST(request: Request, context: RouteContext) {
     if (e instanceof ChatMessageValidationError) {
       return jsonError(request, 400, { code: "invalid_message", message });
     }
-    if (/forbidden/i.test(message)) {
-      return jsonError(request, 403, { code: "forbidden", message: "Not a participant" });
+    if (/forbidden|accept the chain|accept the group/i.test(message)) {
+      return jsonError(request, 403, { code: "forbidden", message });
     }
     return jsonError(request, 503, { code: "send_failed", message });
   }
@@ -133,6 +145,15 @@ export async function PATCH(request: Request, context: RouteContext) {
   const action = typeof body.action === "string" ? body.action.trim().toLowerCase() : "";
   try {
     if (action === "pin" || action === "unpin") {
+      if (action === "pin") {
+        const allowed = await userCanPinChainThread(user.id, threadId);
+        if (!allowed) {
+          return jsonError(request, 403, {
+            code: "forbidden",
+            message: "Cannot pin a chain you do not belong to",
+          });
+        }
+      }
       await setChainPinned({ userId: user.id, threadId, pinned: action === "pin" });
       return jsonOk(request, { threadId, pinned: action === "pin" });
     }
