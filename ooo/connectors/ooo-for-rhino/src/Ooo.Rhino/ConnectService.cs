@@ -112,6 +112,7 @@ public static class ConnectService
         VaultAnchor pathAnchor = new VaultAnchor();
         var hasSidecar = !string.IsNullOrWhiteSpace(doc.Path)
             && VaultAnchor.TryLoad(doc.Path, out pathAnchor);
+        var hadSidecarAtConnect = hasSidecar;
 
         if (!string.IsNullOrWhiteSpace(projectIdOverride))
         {
@@ -472,6 +473,21 @@ public static class ConnectService
                 doc,
                 bindAsNewSheet: bindAsNewSheet || createdFreshVault,
                 vaultTimelineHeadAtBind: writeTip);
+
+            if (useHostedEsi
+                && !string.IsNullOrWhiteSpace(session.EsiProjectId)
+                && (bindAsNewSheet || createdFreshVault || !hadSidecarAtConnect))
+            {
+                var sheetKey = EchoSheetScope.ResolveSheetId(doc, session);
+                if (!string.IsNullOrWhiteSpace(sheetKey)
+                    && !sheetKey.StartsWith(EchoSheetScope.UnsavedPrefix, StringComparison.Ordinal))
+                {
+                    _ = EsiPlatformClient.RegisterVaultSheetAsync(
+                        session.EsiProjectId!,
+                        sheetKey);
+                }
+            }
+
             if (bindAsNewSheet && !quiet)
             {
                 // Quiet by default (LAW: no backend chatter while designing). Status lives in History panel.
@@ -626,6 +642,7 @@ public static class ConnectService
             }
 
             WriteVaultAnchor(doc, plugin.Client, projectId, session, quiet, preserveSavedSync: true, esiProjectUrl);
+            EnsureVaultHomeOnConnect(doc, session, plugin.Client, quiet);
             VaultReachability.MarkReachableOk(projectId);
             DocumentSession.ClearAccessPause();
             if (!quiet)
@@ -818,6 +835,55 @@ public static class ConnectService
         }
     }
 
+    /// <summary>
+    /// Eager folder bind on Connect (saved path only). Second sheets in the same folder read
+    /// vault.json on the next open without waiting for Save.
+    /// </summary>
+    private static void EnsureVaultHomeOnConnect(
+        RhinoDoc doc,
+        DocumentSession session,
+        OooHttpClient client,
+        bool quiet)
+    {
+        if (string.IsNullOrWhiteSpace(doc.Path) || string.IsNullOrWhiteSpace(session.ProjectId))
+            return;
+        var dir = Path.GetDirectoryName(doc.Path);
+        if (string.IsNullOrEmpty(dir)) return;
+
+        try
+        {
+            var endpoint = client.BaseAddress.ToString().TrimEnd('/');
+            var result = VaultHome.EnsureForFolder(
+                dir,
+                session.ProjectId!,
+                endpoint,
+                session.EsiProjectUrl
+                    ?? EsiPlatformClient.ResolveEsiProjectUrl(session.ProjectId),
+                session.VaultDisplayTitle);
+            if (!quiet && result == VaultHome.EnsureResult.Created)
+            {
+                RhinoApp.WriteLine(
+                    $"OOO: vault home created → {Path.Combine(dir, LocalVaultLayout.TvDirName, LocalVaultLayout.VaultJsonFileName)}");
+            }
+
+            var gos = GosBind.EnsureForFolder(
+                dir,
+                session.ProjectId!,
+                oooEndpoint: endpoint,
+                webOrigin: null);
+            if (!quiet && gos == GosBind.EnsureResult.Created)
+            {
+                RhinoApp.WriteLine(
+                    $"OOO: GOS bind created → {Path.Combine(dir, LocalVaultLayout.GosDirName, LocalVaultLayout.GosConfigFileName)}");
+            }
+        }
+        catch (Exception ex)
+        {
+            if (!quiet)
+                OooLog.Debug($"OOO: vault home write skipped ({ex.Message})");
+        }
+    }
+
     private static void WriteVaultAnchor(
         RhinoDoc doc,
         OooHttpClient client,
@@ -832,7 +898,7 @@ public static class ConnectService
             if (!quiet)
             {
                 RhinoApp.WriteLine(
-                    "OOO: save the .3dm to write a per-file vault anchor (.ooo/<filename>.json).");
+                    "OOO: save the .3dm to write a per-file vault anchor (.tv/<filename>.json).");
             }
             return;
         }

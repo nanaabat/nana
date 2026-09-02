@@ -2267,7 +2267,7 @@ ipcMain.handle("esiDesktop.resolveSheetInFolder", async (_event, payload = {}) =
       if (hits.length >= maxHits) break;
       const full = path.join(dir, e.name);
       if (e.isDirectory()) {
-        if (e.name === ".gos" || e.name === ".ooo" || e.name === ".git" || e.name === "node_modules") continue;
+        if (e.name === ".gos" || e.name === ".tv" || e.name === ".ooo" || e.name === ".git" || e.name === "node_modules") continue;
         walk(full);
         continue;
       }

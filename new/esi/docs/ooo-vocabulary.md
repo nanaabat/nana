@@ -25,7 +25,7 @@ UI strings: [`lib/ooo/vocabulary.ts`](../lib/ooo/vocabulary.ts) · Vault/Sheet: 
 | **Sheet** | Tracked thing that evolves (CAD, code, media, …). One Vault. |
 | **Seal** | Immutable remembered state of a Sheet at a moment. |
 | **Moment** | Fine-grained event between Seals (Echo). Not a Seal. |
-| **Vault home** | Optional linked folder (`.ooo/vault.json`). Not the vault. |
+| **Vault home** | Optional linked folder (`.tv/vault.json`). Not the vault. Legacy `.ooo` still read. |
 | **Knife** | Same vault, new sheet + new host window. |
 | **Fork** | New vault (copy of history). |
 | **Trace** | Trace-paper overlay. Never use "trace" for CAD files. |
