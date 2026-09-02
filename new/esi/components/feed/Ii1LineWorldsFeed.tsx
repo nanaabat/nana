@@ -56,10 +56,11 @@ export function Ii1LineWorldsFeed({ viewerHandle, active = true }: Props) {
     }
   }, []);
 
+  // Hydrate once when mounted (even while CSS-hidden) so Worlds dock hops are 0s.
   useEffect(() => {
-    if (!active || hydrated) return;
+    if (hydrated) return;
     void load();
-  }, [active, hydrated, load]);
+  }, [hydrated, load]);
 
   const trending = useMemo(() => sortLinesByWorldHeat(lines).slice(0, 24), [lines]);
 
@@ -129,7 +130,7 @@ export function Ii1LineWorldsFeed({ viewerHandle, active = true }: Props) {
         </nav>
       ) : null}
 
-      {loading ? <p className="ii1-line-feed__hint">Loading…</p> : null}
+      {loading && lines.length === 0 ? <p className="ii1-line-feed__hint">Loading…</p> : null}
       {error ? (
         <p className="ii1-line-feed__error" role="alert">
           {error}
