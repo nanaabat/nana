@@ -6294,7 +6294,7 @@ function persistVaultFolderLink(projectId, folderPath, folderLabel) {
   void ensureGosBindInFolder(projectId, folderPath);
 }
 
-/** Write/update `.gos/config.json` so CLI and Desk share the same vault bind. */
+/** Write/update `.gos/config.json` and `.tv/vault.json` so CLI, Desk, and Rhino share the vault. */
 async function ensureGosBindInFolder(projectId, folderPath) {
   const api = window.esiDesktopApi;
   if (!api?.writeReadmeInFolder || !projectId || !folderPath) return;
@@ -6337,6 +6337,38 @@ async function ensureGosBindInFolder(projectId, folderPath) {
     relativePath: ".gos/HEAD",
     content: "ref: tips/main\n",
     overwrite: false,
+  }).catch(() => null);
+
+  // TEROS vault home (canonical). Prefer .tv; do not overwrite a conflicting home.
+  let tvExisting = null;
+  try {
+    const tvRead = await api.readTextFileInFolder({
+      folderPath,
+      relativePath: ".tv/vault.json",
+    });
+    if (tvRead?.ok && tvRead.content) {
+      tvExisting = JSON.parse(tvRead.content);
+    }
+  } catch {
+    tvExisting = null;
+  }
+  const tvId = tvExisting && tvExisting.vault_id ? String(tvExisting.vault_id).trim() : "";
+  if (tvId && tvId !== String(projectId)) {
+    return;
+  }
+  const tvHome = {
+    vault_id: projectId,
+    product: "teros_tv",
+    label: (tvExisting && tvExisting.label) || undefined,
+    esi_project_url:
+      (tvExisting && tvExisting.esi_project_url) ||
+      (webOrigin ? `${webOrigin}/projects/${projectId}` : undefined),
+  };
+  await api.writeReadmeInFolder({
+    folderPath,
+    relativePath: ".tv/vault.json",
+    content: `${JSON.stringify(tvHome, null, 2)}\n`,
+    overwrite: true,
   }).catch(() => null);
 }
 

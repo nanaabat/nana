@@ -14,7 +14,7 @@ export const VAULT_SHEET_MODEL = {
   vault: VAULT_OBJECTS.vault.definition,
   sheet: VAULT_OBJECTS.sheet.definition,
   vaultHome:
-    "An optional linked folder (.ooo/vault.json) helps local sheets inherit the vault. The folder is not the vault.",
+    "An optional linked folder (.tv/vault.json) helps local sheets inherit the vault. The folder is not the vault.",
   knife: "Knife opens another sheet in the same vault (new Rhino window).",
   fork: "Fork copies history into a new vault.",
   seal: SEAL_IMMUTABILITY.definition,

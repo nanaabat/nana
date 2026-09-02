@@ -7,7 +7,10 @@ using System.Text.Json.Serialization;
 
 namespace Ooo.Client;
 
-/// <summary>Vault anchor beside the host document — ADR-012 (.ooo/&lt;file&gt;.json).</summary>
+/// <summary>
+/// Per-sheet vault anchor beside the host document — ADR-012.
+/// Canonical: <c>.tv/&lt;file&gt;.json</c>. Legacy read: <c>.ooo/&lt;file&gt;.json</c>.
+/// </summary>
 public sealed class VaultAnchor
 {
     public const string DefaultProtocol = "1.0.0-mvp";
@@ -53,15 +56,9 @@ public sealed class VaultAnchor
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
-    /// <summary>Per-file anchor: <c>{docDir}/.ooo/{fileName}.json</c>.</summary>
+    /// <summary>Canonical per-file anchor: <c>{docDir}/.tv/{fileName}.json</c>.</summary>
     public static string? ConfigPathForDocument(string? documentPath)
-    {
-        if (string.IsNullOrWhiteSpace(documentPath)) return null;
-        var dir = Path.GetDirectoryName(documentPath);
-        var fileName = Path.GetFileName(documentPath);
-        if (string.IsNullOrEmpty(dir) || string.IsNullOrEmpty(fileName)) return null;
-        return Path.Combine(dir, ".ooo", fileName + ".json");
-    }
+        => LocalVaultLayout.TvSheetSidecarPath(documentPath);
 
     /// <summary>Legacy shared anchor (one per folder) — only used when <see cref="HostPath"/> matches.</summary>
     public static string? LegacyConfigPathForDocument(string? documentPath)
@@ -69,7 +66,7 @@ public sealed class VaultAnchor
         if (string.IsNullOrWhiteSpace(documentPath)) return null;
         var dir = Path.GetDirectoryName(documentPath);
         if (string.IsNullOrEmpty(dir)) return null;
-        return Path.Combine(dir, ".ooo", "config.json");
+        return Path.Combine(dir, LocalVaultLayout.LegacyOooDirName, "config.json");
     }
 
     public static bool HostPathsEqual(string? anchorHostPath, string? documentPath)
@@ -94,9 +91,9 @@ public sealed class VaultAnchor
         anchor = new VaultAnchor();
         if (string.IsNullOrWhiteSpace(documentPath)) return false;
 
-        var perFilePath = ConfigPathForDocument(documentPath);
-        if (perFilePath is not null && File.Exists(perFilePath))
-            return TryLoadFromPath(documentPath, perFilePath, requireHostPathMatch: true, out anchor);
+        var existingSidecar = LocalVaultLayout.ResolveExistingSheetSidecar(documentPath);
+        if (existingSidecar is not null)
+            return TryLoadFromPath(documentPath, existingSidecar, requireHostPathMatch: true, out anchor);
 
         // Browser Download companion: tip.3dm.ooo.json beside the CAD file (no host_path yet).
         var companionPath = CompanionBindPathForDocument(documentPath);
@@ -171,8 +168,8 @@ public sealed class VaultAnchor
     }
 
     /// <summary>
-    /// Sheets for a vault near this document: per-file <c>.ooo/*.json</c> anchors, knife parent,
-    /// and the open path. Used by History vault/sheet switcher.
+    /// Sheets for a vault near this document: per-file <c>.tv/*.json</c> (and legacy <c>.ooo</c>)
+    /// anchors, knife parent, and the open path. Used by History vault/sheet switcher.
     /// </summary>
     public static IReadOnlyList<LocalSheet> FindLocalSheets(string? nearDocumentPath, string? vaultId)
     {
@@ -199,6 +196,30 @@ public sealed class VaultAnchor
             });
         }
 
+        void ScanMetaDir(string metaDir)
+        {
+            if (!Directory.Exists(metaDir)) return;
+            foreach (var jsonPath in Directory.EnumerateFiles(metaDir, "*.json"))
+            {
+                try
+                {
+                    var name = Path.GetFileName(jsonPath);
+                    if (string.Equals(name, LocalVaultLayout.VaultJsonFileName, StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(name, "config.json", StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    var parsed = JsonSerializer.Deserialize<VaultAnchor>(
+                        File.ReadAllText(jsonPath), JsonOptions);
+                    if (parsed is null || string.IsNullOrWhiteSpace(parsed.VaultId)) continue;
+                    TryAdd(parsed.HostPath, parsed.VaultId);
+                    TryAdd(parsed.KnifeFromHostPath, parsed.VaultId);
+                }
+                catch
+                {
+                    // Skip corrupt anchors.
+                }
+            }
+        }
+
         if (string.IsNullOrWhiteSpace(nearDocumentPath))
             return results;
 
@@ -216,25 +237,8 @@ public sealed class VaultAnchor
         if (string.IsNullOrEmpty(dir))
             return results.OrderBy(s => s.Label, StringComparer.OrdinalIgnoreCase).ToList();
 
-        var oooDir = Path.Combine(dir, ".ooo");
-        if (Directory.Exists(oooDir))
-        {
-            foreach (var jsonPath in Directory.EnumerateFiles(oooDir, "*.json"))
-            {
-                try
-                {
-                    var parsed = JsonSerializer.Deserialize<VaultAnchor>(
-                        File.ReadAllText(jsonPath), JsonOptions);
-                    if (parsed is null || string.IsNullOrWhiteSpace(parsed.VaultId)) continue;
-                    TryAdd(parsed.HostPath, parsed.VaultId);
-                    TryAdd(parsed.KnifeFromHostPath, parsed.VaultId);
-                }
-                catch
-                {
-                    // Skip corrupt anchors.
-                }
-            }
-        }
+        ScanMetaDir(Path.Combine(dir, LocalVaultLayout.TvDirName));
+        ScanMetaDir(Path.Combine(dir, LocalVaultLayout.LegacyOooDirName));
 
         try
         {

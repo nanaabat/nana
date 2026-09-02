@@ -54,7 +54,7 @@
       keys: ["folder", "link", "bind", "path", "directory", "import folder", "clone", "open vault folder", "pull vault", "connect folder", "from folder", "gos init"],
       title: "Clone, Connect, or Open a vault folder",
       lines: [
-        "**Clone vault…** picks an empty folder, downloads tip sheets, and writes `.ooo/vault.json` (ESI + Core ids).",
+        "**Clone vault…** picks an empty folder, downloads tip sheets, and writes `.tv/vault.json` plus `.gos` (ESI + Core ids).",
         "**Connect folder…** (gos init) attaches a folder that already has your files: writes anchors, keeps files, optional Pull / Seal dirty.",
         "**Open vault folder…** points Desk at a folder you already cloned for this vault.",
         "**New vault from folder…** creates a vault named like the folder, then Connects it.",

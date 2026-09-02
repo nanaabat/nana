@@ -58,7 +58,7 @@ public class OooRhinoPlugin : PlugIn
             // RegisterPanel / starting watchers inside OnLoad can trigger nested LoadPlugIn and
             // fail with: "LoadPlugIn cannot be called while a plug-in is being loaded."
             RhinoApp.Idle += OnFirstIdleAfterLoad;
-            RhinoApp.WriteLine($"OOO for Rhino v{OooPluginInfo.EchoSetupVersion} loaded. API: {baseUrl} (anchor: per-file .ooo/<name>.json)");
+            RhinoApp.WriteLine($"OOO for Rhino v{OooPluginInfo.EchoSetupVersion} loaded. API: {baseUrl} (anchor: .tv/<name>.json · legacy .ooo ok)");
             RhinoApp.WriteLine("OOO session tests: type SessionTest  (or OooManualSessionTest)");
         }
         catch (Exception ex)
@@ -129,7 +129,8 @@ public class OooRhinoPlugin : PlugIn
                 });
             }
             OooLog.Debug(
-                "Commands: OooConnect (Connect / Ctrl+Alt+C), OooShowHistory (History / Ctrl+Alt+H), "
+                "Commands: Ooo (new vault / Ctrl+Alt+O), OooConnect (Connect / Ctrl+Alt+C), "
+                + "OooShowHistory (History / Ctrl+Alt+H), "
                 + "OooHistoryGo (HistoryGo / Ctrl+Alt+G · S/M · ↑↓ · Enter), "
                 + "OooSeal (Ctrl+Alt+S / Seal), StayOnMain / BranchMerge|Join / BranchExplore|MakeBranch, "
                 + "OooKnife, Zip, OooLand, OooRecover, SessionTest / OooManualSessionTest.");
