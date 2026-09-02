@@ -286,6 +286,15 @@ public partial class HistoryPanel
                 AddVault(currentVault, title, openSheet);
             }
 
+            // Ooo created a vault; sheet not connected yet - still show the name (e.g. Microhome).
+            if (string.IsNullOrEmpty(currentVault)
+                && PendingVaultCheckout.TryGet(out var pendingId, out _, out var pendingLabel, out _))
+            {
+                AddVault(
+                    pendingId,
+                    string.IsNullOrWhiteSpace(pendingLabel) ? "Pending vault" : pendingLabel!);
+            }
+
             if (EsiPlatformClient.IsConfigured)
             {
                 foreach (var (id, title) in GetLinkedVaultChoices())
@@ -305,6 +314,12 @@ public partial class HistoryPanel
             {
                 // Only select the vault this sheet is actually bound to.
                 _vault.SelectedKey = currentVault;
+            }
+            else if (string.IsNullOrEmpty(currentVault)
+                && PendingVaultCheckout.TryGet(out var pendingSelectId, out _, out _, out _)
+                && seen.Contains(pendingSelectId))
+            {
+                _vault.SelectedKey = pendingSelectId;
             }
             else
             {
