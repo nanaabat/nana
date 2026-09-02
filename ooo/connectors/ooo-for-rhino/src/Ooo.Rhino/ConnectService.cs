@@ -209,6 +209,58 @@ public static class ConnectService
         }
 
         var createdFreshVault = false;
+        if (string.IsNullOrWhiteSpace(projectId)
+            && PendingVaultCheckout.TryGet(out var pendingId, out var pendingFolder, out var pendingLabel, out _))
+        {
+            var unsaved = string.IsNullOrWhiteSpace(doc.Path);
+            var underPending = !unsaved
+                && VaultHome.DocumentIsUnderFolder(doc.Path, pendingFolder);
+            var sameDoc = PendingVaultCheckout.MatchesDocument(doc.RuntimeSerialNumber);
+            // Also honor folder .tv when Save As landed in the Ooo folder (serial can change).
+            var homeMatchesPending = !unsaved
+                && VaultHome.TryLoadNearDocument(doc.Path, out var homeNear)
+                && string.Equals(homeNear.VaultId, pendingId, StringComparison.Ordinal);
+
+            if (underPending || homeMatchesPending || (sameDoc && unsaved) || (sameDoc && underPending))
+            {
+                projectId = pendingId;
+                if (!string.IsNullOrWhiteSpace(pendingLabel))
+                    session.VaultDisplayTitle = pendingLabel;
+                else if (homeMatchesPending
+                    && VaultHome.TryLoadNearDocument(doc.Path, out var homeLabel)
+                    && !string.IsNullOrWhiteSpace(homeLabel.Label))
+                {
+                    session.VaultDisplayTitle = homeLabel.Label;
+                }
+                if (!quiet)
+                {
+                    RhinoApp.WriteLine(
+                        $"OOO: joining vault from Ooo → {BranchService.ShortVaultId(projectId)}"
+                        + (string.IsNullOrWhiteSpace(session.VaultDisplayTitle)
+                            ? ""
+                            : $" \"{session.VaultDisplayTitle}\""));
+                    if (unsaved)
+                    {
+                        RhinoApp.WriteLine(
+                            $"OOO: still Save As into {pendingFolder} so this sheet stays with the local vault.");
+                    }
+                }
+            }
+            else if (sameDoc)
+            {
+                // Same canvas that ran Ooo, but file is still outside the vault folder.
+                // Never mint a second cloud vault named "Vault".
+                if (!quiet)
+                {
+                    RhinoApp.WriteLine(
+                        $"OOO: this sheet is not in the Ooo vault folder yet ({pendingFolder}).");
+                    RhinoApp.WriteLine(
+                        "OOO: Save As into that folder, then OooConnect. Not creating another vault.");
+                }
+                return Result.Failure;
+            }
+        }
+
         if (string.IsNullOrWhiteSpace(projectId))
         {
             if (!quiet)
@@ -728,6 +780,7 @@ public static class ConnectService
             EsiOutboxFlushService.RequestFlush("ooo_connect");
             CoreSyncService.RequestSync("ooo_connect");
             HistoryPanelHost.RefreshAll();
+            PendingVaultCheckout.ClearIfMatches(projectId);
             return Result.Success;
         }
         catch (Exception ex)
