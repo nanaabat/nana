@@ -209,6 +209,44 @@ public static class ConnectService
         }
 
         var createdFreshVault = false;
+        if (string.IsNullOrWhiteSpace(projectId)
+            && PendingVaultCheckout.TryGet(out var pendingId, out var pendingFolder, out var pendingLabel, out _))
+        {
+            var unsaved = string.IsNullOrWhiteSpace(doc.Path);
+            var underPending = !unsaved
+                && VaultHome.DocumentIsUnderFolder(doc.Path, pendingFolder);
+            var sameDoc = PendingVaultCheckout.MatchesDocument(doc.RuntimeSerialNumber);
+
+            if (underPending || (sameDoc && unsaved))
+            {
+                projectId = pendingId;
+                if (!string.IsNullOrWhiteSpace(pendingLabel))
+                    session.VaultDisplayTitle = pendingLabel;
+                if (!quiet)
+                {
+                    RhinoApp.WriteLine(
+                        $"OOO: joining vault from Ooo → {BranchService.ShortVaultId(projectId)}"
+                        + (string.IsNullOrWhiteSpace(pendingLabel) ? "" : $" \"{pendingLabel}\""));
+                    if (unsaved)
+                    {
+                        RhinoApp.WriteLine(
+                            $"OOO: still Save As into {pendingFolder} so this sheet stays with the local vault.");
+                    }
+                }
+            }
+            else if (sameDoc && !underPending)
+            {
+                if (!quiet)
+                {
+                    RhinoApp.WriteLine(
+                        $"OOO: this sheet is not in the Ooo vault folder yet ({pendingFolder}).");
+                    RhinoApp.WriteLine(
+                        "OOO: Save As into that folder, then OooConnect. Not creating another vault.");
+                }
+                return Result.Failure;
+            }
+        }
+
         if (string.IsNullOrWhiteSpace(projectId))
         {
             if (!quiet)
@@ -728,6 +766,7 @@ public static class ConnectService
             EsiOutboxFlushService.RequestFlush("ooo_connect");
             CoreSyncService.RequestSync("ooo_connect");
             HistoryPanelHost.RefreshAll();
+            PendingVaultCheckout.ClearIfMatches(projectId);
             return Result.Success;
         }
         catch (Exception ex)
