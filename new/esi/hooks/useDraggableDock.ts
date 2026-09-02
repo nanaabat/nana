@@ -31,6 +31,8 @@ type Options = {
   edgeInset?: string;
   disableAtMinWidth?: number;
   expanded?: boolean;
+  /** Pin to bottom edge; no drag (match phone tab chrome). */
+  lockedBottom?: boolean;
 };
 
 type PointerSample = DockPointerSample & { type: string };
@@ -49,15 +51,17 @@ export function useDraggableDock(storageKey: string, options: Options = {}) {
   const edgeInset = options.edgeInset ?? "4.25rem";
   const disableAtMinWidth = options.disableAtMinWidth;
   const expanded = options.expanded ?? false;
+  const lockedBottom = options.lockedBottom === true;
 
   const [placement, setPlacement] = useState<DockPlacement>({ edge: "bottom", slide: 0 });
   const [dragging, setDragging] = useState(false);
   const [dragPoint, setDragPoint] = useState<{ x: number; y: number } | null>(null);
-  const [isDraggable, setIsDraggable] = useState(() =>
-    disableAtMinWidth == null
+  const [isDraggable, setIsDraggable] = useState(() => {
+    if (lockedBottom) return false;
+    return disableAtMinWidth == null
       ? true
-      : typeof window !== "undefined" && isDockDraggableViewport(disableAtMinWidth),
-  );
+      : typeof window !== "undefined" && isDockDraggableViewport(disableAtMinWidth);
+  });
   const [activePointerCount, setActivePointerCount] = useState(0);
   const pointersRef = useRef(new Map<number, PointerSample>());
   const mouseArmRef = useRef<DockPointerSample | null>(null);
@@ -69,13 +73,18 @@ export function useDraggableDock(storageKey: string, options: Options = {}) {
   }, [dragging]);
 
   useEffect(() => {
+    if (lockedBottom) {
+      setIsDraggable(false);
+      setPlacement({ edge: "bottom", slide: 0 });
+      return;
+    }
     if (disableAtMinWidth == null || typeof window === "undefined") return;
     const mq = window.matchMedia(`(max-width: ${disableAtMinWidth - 1}px)`);
     const sync = () => setIsDraggable(mq.matches);
     sync();
     mq.addEventListener("change", sync);
     return () => mq.removeEventListener("change", sync);
-  }, [disableAtMinWidth]);
+  }, [disableAtMinWidth, lockedBottom]);
 
   useEffect(() => {
     if (!isDraggable) return;

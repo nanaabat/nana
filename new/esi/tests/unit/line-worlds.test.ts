@@ -45,7 +45,7 @@ describe("Line surface parse", () => {
   });
 });
 
-describe("Worlds text time machine", () => {
+describe("Worlds Pills eras", () => {
   it("ranks hotter Lines above colder ones", () => {
     const cold = fakeLine({
       id: "a",
