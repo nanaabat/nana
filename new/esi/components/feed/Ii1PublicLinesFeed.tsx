@@ -258,58 +258,30 @@ export function Ii1PublicLinesFeed({
     scope === "mine" && profileMode
       ? sortLinesWithYoursPin(mineRootsRaw, pinnedLineId)
       : mineRootsRaw;
-  const activeCount = mineRoots.filter((l) => l.active).length;
-  const sealCount = lines.reduce((n, l) => n + (l.replyCount ?? 0), 0);
-  const handle = (_viewerHandle || "").replace(/^@/, "");
 
   return (
     <div
       className={`ii1-line-feed${
-        profileMode ? " ii1-line-feed--profile" : showComposer ? " ii1-line-feed--yours" : " ii1-line-feed--public"
+        profileMode ? " ii1-line-feed--ladder-yours" : showComposer ? " ii1-line-feed--yours" : " ii1-line-feed--public"
       }`}
-      aria-label={scope === "mine" ? "Your Lines" : "Line feed"}
+      aria-label={scope === "mine" ? "Your ladder" : "Line feed"}
     >
       <div ref={listTopRef} />
 
-      {profileMode ? (
-        <header className="ii1-line-yours">
-          <div className="ii1-line-yours__identity">
-            <span className="ii1-line-yours__avatar" aria-hidden>
-              {(handle || "?").slice(0, 1).toUpperCase()}
-            </span>
-            <div className="ii1-line-yours__who">
-              <p className="ii1-line-yours__handle">@{handle || "you"}</p>
-              <p className="ii1-line-yours__tag">Your ladder</p>
-            </div>
-          </div>
-          <ul className="ii1-line-yours__stats" aria-label="Your Line stats">
-            <li>
-              <strong>{mineRoots.length}</strong>
-              <span>Lines</span>
-            </li>
-            <li>
-              <strong>{activeCount}</strong>
-              <span>Active</span>
-            </li>
-            <li>
-              <strong>{sealCount}</strong>
-              <span>Seals</span>
-            </li>
-          </ul>
-          <div className="ii1-line-yours__compose">
-            <Ii1ShipLineComposer
-              variant="inline"
-              seedBody={seedBody}
-              placeholder={II1_LINE_COMPOSE_PLACEHOLDER}
-              viewerHandle={_viewerHandle}
-              onShipped={() => {
-                setSeedBody("");
-                clearDropQueryParams();
-                void load();
-              }}
-            />
-          </div>
-        </header>
+      {profileMode && showComposer ? (
+        <div className="ii1-line-feed__compose ii1-line-feed__compose--ladder">
+          <Ii1ShipLineComposer
+            variant="inline"
+            seedBody={seedBody}
+            placeholder={II1_LINE_COMPOSE_PLACEHOLDER}
+            viewerHandle={_viewerHandle}
+            onShipped={() => {
+              setSeedBody("");
+              clearDropQueryParams();
+              void load();
+            }}
+          />
+        </div>
       ) : null}
 
       {showComposer && !profileMode ? (
