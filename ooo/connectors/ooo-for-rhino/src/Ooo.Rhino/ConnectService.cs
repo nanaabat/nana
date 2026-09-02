@@ -117,6 +117,14 @@ public static class ConnectService
         if (!string.IsNullOrWhiteSpace(projectIdOverride))
         {
             projectId = projectIdOverride;
+            // Keep vault display title from folder home (Ooo); do not fall back to sheet filename.
+            if (!string.IsNullOrWhiteSpace(doc.Path)
+                && VaultHome.TryLoadNearDocument(doc.Path, out var homeFromOverride)
+                && string.Equals(homeFromOverride.VaultId, projectId, StringComparison.Ordinal)
+                && !string.IsNullOrWhiteSpace(homeFromOverride.Label))
+            {
+                session.VaultDisplayTitle = homeFromOverride.Label;
+            }
         }
         else if (hasSidecar)
         {
@@ -230,15 +238,18 @@ public static class ConnectService
                 }
             }
 
-            var name = projectNameForCreate ?? doc.Name;
-            if (string.IsNullOrWhiteSpace(name)) name = "rhino-session";
+            // Prefer vault / folder name over the sheet filename so Connect does not mint a
+            // second vault named after the .3dm when Ooo already made the project home.
+            var name = ResolveFreshVaultName(doc, projectNameForCreate);
             try
             {
                 var created = plugin.Client.CreateProjectAsync(name).GetAwaiter().GetResult();
                 projectId = created.ProjectId;
                 createdFreshVault = true;
+                session.VaultDisplayTitle = name;
                 if (!quiet)
-                    RhinoApp.WriteLine($"OOO: created vault {BranchService.ShortVaultId(projectId)}");
+                    RhinoApp.WriteLine(
+                        $"OOO: created vault {BranchService.ShortVaultId(projectId)} \"{name}\"");
             }
             catch (Exception ex)
             {
@@ -863,7 +874,7 @@ public static class ConnectService
             if (!quiet && result == VaultHome.EnsureResult.Created)
             {
                 RhinoApp.WriteLine(
-                    $"OOO: vault home created → {Path.Combine(dir, LocalVaultLayout.TvDirName, LocalVaultLayout.VaultJsonFileName)}");
+                    $"OOO: local vault home → {Path.Combine(dir, LocalVaultLayout.TvDirName, LocalVaultLayout.VaultJsonFileName)}");
             }
 
             var gos = GosBind.EnsureForFolder(
@@ -1094,6 +1105,37 @@ public static class ConnectService
         if (name.EndsWith(".3dm", StringComparison.OrdinalIgnoreCase) && name.Length > 4)
             name = name.Substring(0, name.Length - 4).Trim();
         return string.IsNullOrWhiteSpace(name) ? "Untitled vault" : name;
+    }
+
+    /// <summary>
+    /// Name for a brand-new cloud vault. Prefer an explicit title or the project folder name;
+    /// never default to the sheet (.3dm) filename (that is sheet identity, not vault identity).
+    /// </summary>
+    private static string ResolveFreshVaultName(RhinoDoc doc, string? projectNameForCreate)
+    {
+        if (!string.IsNullOrWhiteSpace(projectNameForCreate))
+            return LocalVaultLayout.SanitizeFolderName(projectNameForCreate.Trim(), fallback: "Vault");
+
+        if (!string.IsNullOrWhiteSpace(doc.Path))
+        {
+            try
+            {
+                var dir = Path.GetDirectoryName(Path.GetFullPath(doc.Path));
+                if (!string.IsNullOrEmpty(dir) && !LocalVaultLayout.IsLooseUserFolder(dir))
+                {
+                    var folderName = Path.GetFileName(
+                        dir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+                    if (!string.IsNullOrWhiteSpace(folderName))
+                        return LocalVaultLayout.SanitizeFolderName(folderName, fallback: "Vault");
+                }
+            }
+            catch
+            {
+                // fall through
+            }
+        }
+
+        return "Vault";
     }
 
     private static string? ExistingSheetPath(params string?[] candidates)

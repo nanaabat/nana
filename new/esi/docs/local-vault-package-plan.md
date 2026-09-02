@@ -21,8 +21,8 @@ One cloud vault per project folder; many sheets per vault.
 
 | Command | Hotkey | Role |
 |---------|--------|------|
-| **`Ooo`** | **Ctrl+Alt+O** | Make local vault folder |
-| **`OooConnect`** | **Ctrl+Alt+C** | Register sheet; write `.tv` + `.gos` |
+| **`Ooo`** | **Ctrl+Alt+O** | Create local folder + cloud vault + `.tv` / `.gos` (name is vault name, not sheet name) |
+| **`OooConnect`** | **Ctrl+Alt+C** | Register this sheet; join existing `.tv` home (never mint a second vault for the same folder) |
 
 ## Implementation map
 
