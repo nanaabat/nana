@@ -109,6 +109,14 @@ internal static class VaultMakeService
         RhinoApp.WriteLine(
             $"OOO: vault {BranchService.ShortVaultId(projectId)} ({name})");
 
+        // Remember this vault for OooConnect on this sheet (even before Save As).
+        PendingVaultCheckout.Set(
+            projectId,
+            targetFolder,
+            name,
+            endpoint,
+            doc.RuntimeSerialNumber);
+
         if (string.IsNullOrWhiteSpace(doc.Path)
             || !VaultHome.DocumentIsUnderFolder(doc.Path, targetFolder))
         {
@@ -119,6 +127,8 @@ internal static class VaultMakeService
             RhinoApp.WriteLine(
                 "OOO: Save As into the vault folder, then OooConnect (Ctrl+Alt+C):");
             RhinoApp.WriteLine($"     {suggestedFile}");
+            RhinoApp.WriteLine(
+                $"OOO: OooConnect will join \"{name}\" (will not create another vault).");
             return Result.Success;
         }
 
