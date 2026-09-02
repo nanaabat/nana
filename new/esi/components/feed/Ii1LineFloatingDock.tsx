@@ -28,6 +28,8 @@ type Props = {
   surface: Ii1LineSurfaceId;
   onSurface: (next: Ii1LineSurfaceId) => void;
   onDrop: () => void;
+  /** Same profile photo as the phone Profile tab. */
+  viewerAvatarUrl?: string | null;
 };
 
 function DockIconBtn({
@@ -58,8 +60,13 @@ function DockIconBtn({
   );
 }
 
-/** Floating dock: Ladder, Yours, Drop, Worlds, Chains. */
-export function Ii1LineFloatingDock({ surface, onSurface, onDrop }: Props) {
+/** Locked bottom dock: Ladder, Yours, Drop, Worlds, Chains (above phone tabs). */
+export function Ii1LineFloatingDock({
+  surface,
+  onSurface,
+  onDrop,
+  viewerAvatarUrl = null,
+}: Props) {
   const {
     edge,
     dragging,
@@ -67,7 +74,11 @@ export function Ii1LineFloatingDock({ surface, onSurface, onDrop }: Props) {
     isVertical,
     repositionPointerHandlers,
     positionStyle,
-  } = useDraggableDock(DOCK_POS_KEY, { disableAtMinWidth: 821 });
+  } = useDraggableDock(DOCK_POS_KEY, {
+    // Lock to bottom on phone like Main Ladder / Profile / Chronicle tabs.
+    lockedBottom: true,
+    disableAtMinWidth: 821,
+  });
 
   const { guardClick, shouldSuppressTap } = useDockChromeGesture({ dragging });
 
@@ -84,21 +95,18 @@ export function Ii1LineFloatingDock({ surface, onSurface, onDrop }: Props) {
     ? `${II1_LINE_COMPOSE_LABEL}, double tap to compose`
     : II1_LINE_COMPOSE_LABEL;
   const composeTitle = isDraggable ? "Double tap to compose" : II1_LINE_COMPOSE_LABEL;
-  const moveTitle = "Two-finger pinch to move";
+  const avatar = (viewerAvatarUrl || "").trim();
 
   return (
     <nav
       className={`ii1-line-dock is-edge-${edge}${isVertical ? " is-vertical" : " is-horizontal"}${
         dragging ? " is-dragging" : ""
-      }${!isDraggable ? " ii1-line-dock--desktop" : ""}`}
+      }${!isDraggable ? " ii1-line-dock--locked" : ""}${!isDraggable ? " ii1-line-dock--desktop" : ""}`}
       aria-label="Line navigation"
       data-dock-edge={edge}
       style={positionStyle}
       {...repositionPointerHandlers}
     >
-      {isDraggable ? (
-        <span className="ii1-line-dock__drag-handle" aria-hidden title={moveTitle} />
-      ) : null}
       <DockIconBtn
         active={surface === "lines"}
         label={II1_LINE_LADDER_LABEL}
@@ -111,7 +119,12 @@ export function Ii1LineFloatingDock({ surface, onSurface, onDrop }: Props) {
         label={II1_LINE_YOURS_LABEL}
         onClick={guardClick(() => onSurface("yours"))}
       >
-        <Ii1LineYoursIcon />
+        {avatar ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={avatar} alt="" className="ii1-line-dock__avatar" />
+        ) : (
+          <Ii1LineYoursIcon />
+        )}
       </DockIconBtn>
       <button
         type="button"

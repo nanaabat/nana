@@ -611,6 +611,7 @@ export function Ii1ProfileMessages({
   const [composePeers, setComposePeers] = useState<ComposePeer[]>([]);
   const [composeBusy, setComposeBusy] = useState<string | null>(null);
   const [inboxFolder, setInboxFolder] = useState<ChainInboxFolder>("primary");
+  const [loungeAccess, setLoungeAccess] = useState(false);
   const [composeMode, setComposeMode] = useState<"direct" | "group">("direct");
   const [groupName, setGroupName] = useState("");
   const [groupMembers, setGroupMembers] = useState<ComposePeer[]>([]);
@@ -784,6 +785,11 @@ export function Ii1ProfileMessages({
       }
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(apiErrorMessage(data, "Could not load chains"));
+      const nextLounge = Boolean((data as { loungeAccess?: boolean }).loungeAccess);
+      setLoungeAccess(nextLounge);
+      if (!nextLounge && inboxFolder === "lounge") {
+        setInboxFolder("primary");
+      }
       setThreads((data.threads as Thread[]) ?? []);
     } catch (e) {
       setStatus(e instanceof Error ? e.message : "Could not load chains");
@@ -1043,6 +1049,7 @@ export function Ii1ProfileMessages({
       setGroupName("");
       setGroupMembers([]);
       setComposeMode("direct");
+      if (inboxFolder === "general") setInboxFolder("primary");
       await loadThreads();
       if (typeof data.threadId === "string") await openThread(data.threadId);
     } catch (e) {
@@ -1050,7 +1057,7 @@ export function Ii1ProfileMessages({
     } finally {
       setGroupBusy(false);
     }
-  }, [viewerSignedIn, groupBusy, groupName, groupMembers, loadThreads, openThread]);
+  }, [viewerSignedIn, groupBusy, groupName, groupMembers, loadThreads, openThread, inboxFolder]);
 
   const respondToRequest = useCallback(
     async (action: "accept" | "hide") => {
@@ -1290,6 +1297,16 @@ export function Ii1ProfileMessages({
   const layoutClass = sheet ? " ii1-msgs--sheet" : "";
   const embeddedClass = embedded ? " ii1-msgs--embedded" : "";
   const chatClass = chatOpen ? " is-chat-open" : "";
+  const canCreateGroup = inboxFolder === "primary" || inboxFolder === "general";
+
+  const openCompose = useCallback(
+    (mode: "direct" | "group" = "direct") => {
+      const nextMode = canCreateGroup ? mode : "direct";
+      setComposeMode(nextMode);
+      setComposeOpen(true);
+    },
+    [canCreateGroup],
+  );
 
   const showSheetChrome = sheet && !embedded;
 
@@ -1327,7 +1344,7 @@ export function Ii1ProfileMessages({
             className="ii1-msgs__icon-btn"
             aria-label={II1_LINE_COMPOSE_LABEL}
             title="Send a Line"
-            onClick={() => setComposeOpen(true)}
+            onClick={() => openCompose(canCreateGroup && inboxFolder === "general" ? "group" : "direct")}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
               <path
@@ -1351,7 +1368,11 @@ export function Ii1ProfileMessages({
           </button>
         ) : null}
         {isOwner ? (
-          <button type="button" className="ii1-msgs__refresh ii1-msgs__refresh--primary" onClick={() => setComposeOpen(true)}>
+          <button
+            type="button"
+            className="ii1-msgs__refresh ii1-msgs__refresh--primary"
+            onClick={() => openCompose(inboxFolder === "general" ? "group" : "direct")}
+          >
             {II1_LINE_CHAINS_NEW_LABEL}
           </button>
         ) : null}
@@ -1372,7 +1393,11 @@ export function Ii1ProfileMessages({
           </button>
         ) : null}
         {isOwner ? (
-          <button type="button" className="ii1-msgs__refresh" onClick={() => setComposeOpen(true)}>
+          <button
+            type="button"
+            className="ii1-msgs__refresh"
+            onClick={() => openCompose(inboxFolder === "general" ? "group" : "direct")}
+          >
             {II1_LINE_CHAINS_NEW_LABEL}
           </button>
         ) : null}
@@ -1418,25 +1443,27 @@ export function Ii1ProfileMessages({
             <div className="ii1-msgs__folders" role="tablist" aria-label="Chain folders">
               {(
                 [
-                  ["primary", II1_LINE_CHAINS_FOLDER_PRIMARY],
-                  ["general", II1_LINE_CHAINS_FOLDER_GENERAL],
-                  ["vault", II1_LINE_CHAINS_FOLDER_VAULT],
-                  ["lounge", II1_LINE_CHAINS_FOLDER_LOUNGE],
-                  ["requests", II1_LINE_CHAINS_FOLDER_REQUESTS],
-                  ["team", II1_LINE_CHAINS_FOLDER_TEAM],
+                  { folder: "primary" as const, label: II1_LINE_CHAINS_FOLDER_PRIMARY },
+                  { folder: "general" as const, label: II1_LINE_CHAINS_FOLDER_GENERAL },
+                  { folder: "vault" as const, label: II1_LINE_CHAINS_FOLDER_VAULT },
+                  { folder: "lounge" as const, label: II1_LINE_CHAINS_FOLDER_LOUNGE },
+                  { folder: "requests" as const, label: II1_LINE_CHAINS_FOLDER_REQUESTS },
+                  { folder: "team" as const, label: II1_LINE_CHAINS_FOLDER_TEAM },
                 ] as const
-              ).map(([folder, label]) => (
-                <button
-                  key={folder}
-                  type="button"
-                  role="tab"
-                  aria-selected={inboxFolder === folder}
-                  className={`ii1-msgs__folder${inboxFolder === folder ? " is-active" : ""}`}
-                  onClick={() => setInboxFolder(folder)}
-                >
-                  {label}
-                </button>
-              ))}
+              )
+                .filter((tab) => tab.folder !== "lounge" || loungeAccess)
+                .map(({ folder, label }) => (
+                  <button
+                    key={folder}
+                    type="button"
+                    role="tab"
+                    aria-selected={inboxFolder === folder}
+                    className={`ii1-msgs__folder${inboxFolder === folder ? " is-active" : ""}`}
+                    onClick={() => setInboxFolder(folder)}
+                  >
+                    {label}
+                  </button>
+                ))}
             </div>
           ) : null}
           {!sheet && isBrowserNotificationSupported() ? (
@@ -1456,7 +1483,7 @@ export function Ii1ProfileMessages({
                 <button
                   type="button"
                   className="ii1-profile__btn ii1-profile__btn--primary"
-                  onClick={() => setComposeOpen(true)}
+                  onClick={() => openCompose(inboxFolder === "general" ? "group" : "direct")}
                 >
                   {II1_LINE_CHAINS_NEW_LABEL}
                 </button>
@@ -1527,7 +1554,12 @@ export function Ii1ProfileMessages({
                 </svg>
               </button>
               {activeThread ? (
-                <>
+                <button
+                  type="button"
+                  className="ii1-msgs__chat-peer-btn"
+                  onClick={() => setActiveId(null)}
+                  aria-label={`Close ${activeThread.peerDisplayName || activeThread.peerHandle}`}
+                >
                   <ThreadAvatar thread={activeThread} />
                   <div className="ii1-msgs__chat-peer">
                     <strong>{activeThread.peerDisplayName || activeThread.peerHandle}</strong>
@@ -1537,8 +1569,16 @@ export function Ii1ProfileMessages({
                         : `@${activeThread.peerHandle}`}
                     </span>
                   </div>
-                </>
+                </button>
               ) : null}
+              <button
+                type="button"
+                className="ii1-msgs__chat-close"
+                aria-label="Close chain"
+                onClick={() => setActiveId(null)}
+              >
+                ×
+              </button>
             </header>
           ) : null}
           {!activeId ? (
@@ -1764,13 +1804,15 @@ export function Ii1ProfileMessages({
               >
                 Direct
               </button>
-              <button
-                type="button"
-                className={`ii1-msgs__compose-mode${composeMode === "group" ? " is-active" : ""}`}
-                onClick={() => setComposeMode("group")}
-              >
-                Group
-              </button>
+              {canCreateGroup ? (
+                <button
+                  type="button"
+                  className={`ii1-msgs__compose-mode${composeMode === "group" ? " is-active" : ""}`}
+                  onClick={() => setComposeMode("group")}
+                >
+                  Group
+                </button>
+              ) : null}
             </div>
             <p className="ii1-msgs__compose-hint">
               {composeMode === "group"

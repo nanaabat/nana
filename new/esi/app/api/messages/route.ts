@@ -1,5 +1,6 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getCurrentUser } from "@/lib/auth/session";
+import { isBetaEngineerUser } from "@/lib/beta/membership";
 import { getOrCreateDmThreadByHandle } from "@/lib/db/esi-dms";
 import { createGroupChain } from "@/lib/db/group-chains";
 import { listLineChainsForUser } from "@/lib/db/line-chains";
@@ -17,8 +18,15 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const folderRaw = (url.searchParams.get("folder") ?? "").trim();
     const folder = isChainInboxFolder(folderRaw) ? folderRaw : null;
-    const threads = await listLineChainsForUser(user.id, { folder });
-    return jsonOk(request, { threads, folder: folder ?? "all" });
+    const [threads, loungeAccess] = await Promise.all([
+      listLineChainsForUser(user.id, { folder }),
+      isBetaEngineerUser(user.id, user.email),
+    ]);
+    return jsonOk(request, {
+      threads,
+      folder: folder ?? "all",
+      loungeAccess,
+    });
   } catch (e) {
     return jsonError(request, 503, {
       code: "messages_failed",

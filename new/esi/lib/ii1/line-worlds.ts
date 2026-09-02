@@ -2,8 +2,9 @@ import type { Ii1ShippedLine } from "@/lib/db/ii1-lines";
 
 export const II1_LINE_WORLDS_LABEL = "Worlds";
 export const II1_LINE_WORLDS_EMPTY =
-  "Worlds is quiet. Drop a Line and the text time machine starts filling.";
-export const II1_LINE_WORLDS_TAGLINE = "Trending Lines · text time machine";
+  "Worlds is quiet. Drop a Line and the Pills eras start filling.";
+export const II1_LINE_WORLDS_TAGLINE = "Trending Lines · Pills";
+export const II1_LINE_WORLDS_PILLS_LABEL = "Pills";
 export const II1_LINE_NEW_PILL = (n: number) =>
   n <= 1 ? "New Lines" : `${n} new Lines`;
 export const II1_LINE_YOURS_TAGLINE = "Your ladder · what you dropped";
@@ -22,7 +23,7 @@ export type LineWorldBucket = {
   lines: Ii1ShippedLine[];
 };
 
-/** Engagement heat for Worlds trending (text time machine ranking). */
+/** Engagement heat for Worlds trending (Pills ranking). */
 export function lineWorldHeat(line: Ii1ShippedLine): number {
   const loves = Number(line.loves ?? 0);
   const omg = Number(line.omg ?? 0);
