@@ -129,6 +129,9 @@ internal static class VaultMakeService
             RhinoApp.WriteLine($"     {suggestedFile}");
             RhinoApp.WriteLine(
                 $"OOO: OooConnect will join \"{name}\" (will not create another vault).");
+            // Surface Microhome (etc.) in the History vault list before Connect.
+            try { HistoryPanelHost.RefreshAll(); }
+            catch { /* panel may be closed */ }
             return Result.Success;
         }
 

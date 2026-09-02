@@ -216,17 +216,29 @@ public static class ConnectService
             var underPending = !unsaved
                 && VaultHome.DocumentIsUnderFolder(doc.Path, pendingFolder);
             var sameDoc = PendingVaultCheckout.MatchesDocument(doc.RuntimeSerialNumber);
+            // Also honor folder .tv when Save As landed in the Ooo folder (serial can change).
+            var homeMatchesPending = !unsaved
+                && VaultHome.TryLoadNearDocument(doc.Path, out var homeNear)
+                && string.Equals(homeNear.VaultId, pendingId, StringComparison.Ordinal);
 
-            if (underPending || (sameDoc && unsaved))
+            if (underPending || homeMatchesPending || (sameDoc && unsaved) || (sameDoc && underPending))
             {
                 projectId = pendingId;
                 if (!string.IsNullOrWhiteSpace(pendingLabel))
                     session.VaultDisplayTitle = pendingLabel;
+                else if (homeMatchesPending
+                    && VaultHome.TryLoadNearDocument(doc.Path, out var homeLabel)
+                    && !string.IsNullOrWhiteSpace(homeLabel.Label))
+                {
+                    session.VaultDisplayTitle = homeLabel.Label;
+                }
                 if (!quiet)
                 {
                     RhinoApp.WriteLine(
                         $"OOO: joining vault from Ooo → {BranchService.ShortVaultId(projectId)}"
-                        + (string.IsNullOrWhiteSpace(pendingLabel) ? "" : $" \"{pendingLabel}\""));
+                        + (string.IsNullOrWhiteSpace(session.VaultDisplayTitle)
+                            ? ""
+                            : $" \"{session.VaultDisplayTitle}\""));
                     if (unsaved)
                     {
                         RhinoApp.WriteLine(
@@ -234,8 +246,10 @@ public static class ConnectService
                     }
                 }
             }
-            else if (sameDoc && !underPending)
+            else if (sameDoc)
             {
+                // Same canvas that ran Ooo, but file is still outside the vault folder.
+                // Never mint a second cloud vault named "Vault".
                 if (!quiet)
                 {
                     RhinoApp.WriteLine(
