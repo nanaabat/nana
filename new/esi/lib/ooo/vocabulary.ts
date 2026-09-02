@@ -38,7 +38,7 @@ export const OOO_VOCABULARY: readonly OooVocabularyRow[] = [
     reference: "Working tree folder",
     ooo: "Vault home",
     esi: "Linked folder",
-    notes: "Optional .ooo/vault.json folder; not the vault itself.",
+    notes: "Optional .tv/vault.json folder (TEROS); legacy .ooo still read. Not the vault itself.",
   },
   {
     reference: "Fine-grained event",

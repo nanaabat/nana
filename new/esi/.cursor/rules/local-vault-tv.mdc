@@ -1,0 +1,36 @@
+# Local vault disk layout (.tv + .gos)
+
+## Mental model
+
+Local vault = **project folder** (GitHub working tree). Cloud vault = remote.
+Do **not** treat Desktop / Downloads as the vault root.
+
+## On-disk folders
+
+| Path | Role |
+|------|------|
+| **`.tv/`** | TEROS (TV = git + GOS). Canonical vault home. Cross-surface (Rhino, Desk, web, any sheet). |
+| **`.gos/`** | GOS geometry bind + local history (Desk/CLI/Rhino share). |
+| **`.ooo/`** | Legacy Echo only. **Read** for compat; **never write new** vault homes here. |
+
+Write: `.tv/vault.json`, `.tv/<filename>.json`, `.gos/config.json`.
+Read order: `.tv` first, then legacy `.ooo`.
+
+## Rhino commands (Ctrl+Alt family)
+
+| Command | Hotkey | Job |
+|---------|--------|-----|
+| `Ooo` | Ctrl+Alt+O | Make local vault folder (`Documents\Echo\<Name>\` when loose) |
+| `OooConnect` | Ctrl+Alt+C | Register sheet; write `.tv` + `.gos` |
+| `OooSeal` | Ctrl+Alt+S | Explicit Seal |
+| `OooShowHistory` | Ctrl+Alt+H | History panel |
+| `OooHistoryGo` | Ctrl+Alt+G | History switcher |
+
+## Rules
+
+1. No `.tv` (and no legacy `.ooo`) on Desktop/Downloads → run **`Ooo`** first, Save As into the new folder, then **`OooConnect`**.
+2. One folder = one `vault_id`. Folder name is convenience; cloud id is canonical.
+3. No auto-Seal on Save.
+4. Never use em dashes in user-facing Rhino messages.
+
+Canonical plan: `docs/local-vault-package-plan.md`.
