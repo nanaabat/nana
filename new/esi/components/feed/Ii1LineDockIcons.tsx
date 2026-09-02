@@ -57,3 +57,18 @@ export function Ii1LineYoursIcon() {
     </svg>
   );
 }
+
+/** Worlds: globe / orbit for trending text time machine. */
+export function Ii1LineWorldsIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <circle cx="12" cy="12" r="8.2" stroke="currentColor" strokeWidth="1.55" />
+      <path
+        d="M4.5 12h15M12 3.8c2.4 2.6 3.6 5.4 3.6 8.2S14.4 17.6 12 20.2C9.6 17.6 8.4 14.8 8.4 12S9.6 6.4 12 3.8Z"
+        stroke="currentColor"
+        strokeWidth="1.45"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}

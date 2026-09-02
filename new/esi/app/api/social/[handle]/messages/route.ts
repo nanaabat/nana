@@ -2,6 +2,7 @@ import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getCurrentUser } from "@/lib/auth/session";
 import { listLineChainsForUser } from "@/lib/db/line-chains";
 import { getProfileByHandle } from "@/lib/db/profiles";
+import { isChainInboxFolder } from "@/lib/projects/line-inbox";
 
 type RouteContext = { params: Promise<{ handle: string }> };
 
@@ -37,8 +38,11 @@ export async function GET(request: Request, context: RouteContext) {
       });
     }
 
-    const threads = await listLineChainsForUser(user.id);
-    return jsonOk(request, { handle: row.handle, threads });
+    const url = new URL(request.url);
+    const folderRaw = (url.searchParams.get("folder") ?? "").trim();
+    const folder = isChainInboxFolder(folderRaw) ? folderRaw : null;
+    const threads = await listLineChainsForUser(user.id, { folder });
+    return jsonOk(request, { handle: row.handle, threads, folder: folder ?? "all" });
   } catch (e) {
     return jsonError(request, 503, {
       code: "messages_failed",

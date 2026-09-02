@@ -8,6 +8,7 @@ import {
   classifyChainFolder,
   groupChainThreadId,
   parseGroupChainThreadId,
+  TEAM_CHAIN_THREAD_ID,
 } from "@/lib/projects/line-inbox";
 import {
   chainLogNeedsJump,
@@ -27,18 +28,24 @@ import { dmThreadPreviewLabel, parseDmPostShare } from "@/lib/social/dm-post-lin
 import { activityCopyForNotification } from "@/lib/social/activity-copy";
 
 describe("Chains inbox folders", () => {
-  it("puts accepted directs in Primary and product rooms in General", () => {
+  it("keeps vault, lounge, and team in their own folders", () => {
     expect(
       classifyChainFolder({ kind: "direct", memberStatus: "accepted" }),
     ).toBe("primary");
     expect(
       classifyChainFolder({ kind: "vault", memberStatus: "accepted" }),
-    ).toBe("general");
+    ).toBe("vault");
     expect(
       classifyChainFolder({ kind: "lounge", memberStatus: "accepted" }),
-    ).toBe("general");
+    ).toBe("lounge");
     expect(
       classifyChainFolder({ kind: "beta", memberStatus: "accepted" }),
+    ).toBe("lounge");
+    expect(
+      classifyChainFolder({ kind: "team", memberStatus: "accepted" }),
+    ).toBe("team");
+    expect(
+      classifyChainFolder({ kind: "group", memberStatus: "accepted", isCreator: false }),
     ).toBe("general");
   });
 
@@ -56,9 +63,10 @@ describe("Chains inbox folders", () => {
     expect(acceptMovesToFolder("group", false)).toBe("general");
     expect(acceptMovesToFolder("group", true)).toBe("primary");
     expect(acceptMovesToFolder("direct", false)).toBe("primary");
+    expect(acceptMovesToFolder("vault", false)).toBe("vault");
   });
 
-  it("pins General rooms into Primary", () => {
+  it("pins rooms into Primary without collapsing kinds", () => {
     expect(
       classifyChainFolder({
         kind: "vault",
@@ -66,6 +74,9 @@ describe("Chains inbox folders", () => {
         pinnedToPrimary: true,
       }),
     ).toBe("primary");
+    expect(chainInboxFolderLabel("vault")).toBe("Vault");
+    expect(chainInboxFolderLabel("lounge")).toBe("Lounge");
+    expect(chainInboxFolderLabel("team")).toBe("Team Line");
   });
 
   it("labels chain kinds", () => {
@@ -73,9 +84,12 @@ describe("Chains inbox folders", () => {
     expect(chainKindLabel("group")).toBe("Group chain");
     expect(chainKindLabel("lounge")).toBe("Lounge chain");
     expect(chainKindLabel("beta")).toBe("Beta chain");
+    expect(chainKindLabel("team")).toBe("Team Line");
     expect(chainKindBadge("vault")).toBe("Vault");
+    expect(chainKindBadge("team")).toBe("Team");
     expect(parseGroupChainThreadId(groupChainThreadId("abc"))).toBe("abc");
     expect(chainKindFromThreadId("vault:v1")).toBe("vault");
+    expect(chainKindFromThreadId(TEAM_CHAIN_THREAD_ID)).toBe("team");
   });
 });
 
