@@ -18,6 +18,7 @@ import { readShipLineSeedFromSearch } from "@/lib/ii1/line-work-ref";
 
 type Props = {
   profileHandle: string;
+  viewerAvatarUrl?: string | null;
 };
 
 function readSurfaceFromUrl(): Ii1LineSurfaceId {
@@ -78,7 +79,7 @@ function writeSurfaceToUrl(surface: Ii1LineSurfaceId, lineId?: string | null) {
 /**
  * Keep-alive Line dock panels: Ladder / Yours / Worlds / Chains.
  */
-export function Ii1LineSurface({ profileHandle }: Props) {
+export function Ii1LineSurface({ profileHandle, viewerAvatarUrl = null }: Props) {
   const [surface, setSurface] = useState<Ii1LineSurfaceId>("lines");
   const [focusLineId, setFocusLineId] = useState<string | null>(null);
   const [openChain, setOpenChain] = useState(false);
@@ -227,6 +228,7 @@ export function Ii1LineSurface({ profileHandle }: Props) {
         surface={surface}
         onSurface={selectSurface}
         onDrop={() => setDropOpen(true)}
+        viewerAvatarUrl={viewerAvatarUrl}
       />
 
       <Ii1ShipLineComposer

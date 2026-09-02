@@ -133,6 +133,8 @@ describe("dock layout CSS", () => {
     expect(lineBase).not.toMatch(/\btransform\s*:/);
     expect(css).toContain(".ii1-search-dock.is-edge-left");
     expect(css).toContain(".ii1-line-dock.is-edge-left");
+    expect(css).toContain(".ii1-line-dock--locked");
+    expect(css).toContain(".ii1-search-dock--locked");
   });
 
   it("stacks left and right docks vertically", () => {
