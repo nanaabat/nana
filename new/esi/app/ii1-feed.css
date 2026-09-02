@@ -9895,6 +9895,43 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   gap: 0.05rem;
 }
 
+.ii1-msgs__chat-peer-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ii1-msgs__chat-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  margin-left: auto;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--esi-text, var(--ii1-text));
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.ii1-msgs__chat-close:hover,
+.ii1-msgs__chat-close:focus-visible {
+  background: color-mix(in srgb, var(--esi-text, var(--ii1-text)) 8%, transparent);
+}
+
 .ii1-msgs__chat-peer strong {
   font-size: 0.88rem;
   color: var(--esi-text, var(--ii1-text));
@@ -11140,6 +11177,26 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
 }
 
+/* Open chain: only messages scroll; name/back/close stay put. */
+.ii1-line-surface__body:has(.ii1-msgs__layout.is-chat-open),
+.ii1-line-surface__panel--inbox:has(.ii1-msgs__layout.is-chat-open) {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.ii1-line-surface:has(.ii1-msgs__layout.is-chat-open) .ii1-line-surface__head {
+  display: none;
+}
+
+.ii1-line-surface__panel--inbox:has(.ii1-msgs__layout.is-chat-open) > .ii1-msgs--embedded {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 .ii1-line-surface__overlay-panel {
   min-height: 100%;
 }
@@ -11266,6 +11323,24 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   width: 1.75rem;
   height: 1.75rem;
   border-radius: 999px;
+}
+
+.ii1-line-dock__avatar {
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+  border: 2px solid transparent;
+}
+
+.ii1-line-dock__icon-btn.is-on .ii1-line-dock__avatar {
+  border-color: var(--esi-text, var(--ii1-text));
+}
+
+.ii1-line-dock--locked,
+.ii1-search-dock--locked {
+  touch-action: auto;
 }
 
 .ii1-line-dock__label {
@@ -12105,6 +12180,12 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 
 .ii1-line-yours__compose {
   margin-top: 0.75rem;
+}
+
+.ii1-line-feed--ladder-yours .ii1-line-feed__compose--ladder {
+  padding: 0.45rem 0.85rem 0.55rem;
+  border-bottom: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  margin-bottom: 0.15rem;
 }
 
 .ii1-line-feed__list--ladder {

@@ -6,6 +6,7 @@ import type { Ii1ShippedLine } from "@/lib/db/ii1-lines";
 import { Ii1LineCard } from "@/components/feed/Ii1LineCard";
 import {
   II1_LINE_WORLDS_EMPTY,
+  II1_LINE_WORLDS_PILLS_LABEL,
   II1_LINE_WORLDS_SCRUBBER,
   II1_LINE_WORLDS_TAGLINE,
   freezeWorldsMachineBuckets,
@@ -15,7 +16,7 @@ import {
   type LineWorldBucketId,
 } from "@/lib/ii1/line-worlds";
 
-type Mode = "trending" | "machine";
+type Mode = "trending" | "pills";
 
 type Props = {
   viewerHandle?: string | null;
@@ -23,7 +24,7 @@ type Props = {
 };
 
 /**
- * Worlds: trending heat + text time machine buckets (Now / Today / Week / Earlier).
+ * Worlds: trending heat + Pills era buckets (Now / Today / Week / Earlier).
  */
 export function Ii1LineWorldsFeed({ viewerHandle, active = true }: Props) {
   const [lines, setLines] = useState<Ii1ShippedLine[]>([]);
@@ -31,7 +32,7 @@ export function Ii1LineWorldsFeed({ viewerHandle, active = true }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [mode, setMode] = useState<Mode>("trending");
-  const [machineSnap, setMachineSnap] = useState<LineWorldBucket[] | null>(null);
+  const [pillsSnap, setPillsSnap] = useState<LineWorldBucket[] | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -45,11 +46,11 @@ export function Ii1LineWorldsFeed({ viewerHandle, active = true }: Props) {
       if (!res.ok) throw new Error(apiErrorMessage(data, "Could not load Worlds"));
       const next = (data as { lines?: Ii1ShippedLine[] }).lines ?? [];
       setLines(next);
-      setMachineSnap(null);
+      setPillsSnap(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load Worlds");
       setLines([]);
-      setMachineSnap(null);
+      setPillsSnap(null);
     } finally {
       setLoading(false);
       setHydrated(true);
@@ -65,19 +66,19 @@ export function Ii1LineWorldsFeed({ viewerHandle, active = true }: Props) {
   const trending = useMemo(() => sortLinesByWorldHeat(lines).slice(0, 24), [lines]);
 
   useEffect(() => {
-    if (mode !== "machine" || machineSnap) return;
+    if (mode !== "pills" || pillsSnap) return;
     if (!lines.length) {
-      setMachineSnap([]);
+      setPillsSnap([]);
       return;
     }
-    setMachineSnap(freezeWorldsMachineBuckets(lines));
-  }, [mode, lines, machineSnap]);
+    setPillsSnap(freezeWorldsMachineBuckets(lines));
+  }, [mode, lines, pillsSnap]);
 
-  const buckets = machineSnap ?? [];
+  const buckets = pillsSnap ?? [];
   const scrubberIds = useMemo(() => new Set(buckets.map((b) => b.id)), [buckets]);
 
   function jumpBucket(id: LineWorldBucketId) {
-    if (mode !== "machine") setMode("machine");
+    if (mode !== "pills") setMode("pills");
     window.requestAnimationFrame(() => {
       document
         .getElementById(worldsBucketAnchorId(id))
@@ -102,16 +103,16 @@ export function Ii1LineWorldsFeed({ viewerHandle, active = true }: Props) {
           <button
             type="button"
             role="tab"
-            aria-selected={mode === "machine"}
-            className={`ii1-line-worlds__mode${mode === "machine" ? " is-on" : ""}`}
-            onClick={() => setMode("machine")}
+            aria-selected={mode === "pills"}
+            className={`ii1-line-worlds__mode${mode === "pills" ? " is-on" : ""}`}
+            onClick={() => setMode("pills")}
           >
-            Time machine
+            {II1_LINE_WORLDS_PILLS_LABEL}
           </button>
         </div>
       </header>
 
-      {mode === "machine" && scrubberIds.size > 0 ? (
+      {mode === "pills" && scrubberIds.size > 0 ? (
         <nav className="ii1-line-worlds__scrubber" aria-label="Jump eras">
           {II1_LINE_WORLDS_SCRUBBER.map((tick) => {
             const available = scrubberIds.has(tick.id);
@@ -153,7 +154,7 @@ export function Ii1LineWorldsFeed({ viewerHandle, active = true }: Props) {
         </ul>
       ) : null}
 
-      {mode === "machine"
+      {mode === "pills"
         ? buckets.map((bucket) => (
             <section
               key={bucket.id}

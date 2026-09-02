@@ -58,7 +58,12 @@ export function Ii1SearchFloatingDock({
     isVertical,
     repositionPointerHandlers,
     positionStyle,
-  } = useDraggableDock(DOCK_POS_KEY, { disableAtMinWidth: 821, expanded });
+  } = useDraggableDock(DOCK_POS_KEY, {
+    // Lock to bottom on phone like Main Ladder / Profile / Chronicle tabs.
+    lockedBottom: true,
+    disableAtMinWidth: 821,
+    expanded,
+  });
 
   const { guardClick, shouldSuppressTap } = useDockChromeGesture({ dragging });
 
@@ -84,7 +89,9 @@ export function Ii1SearchFloatingDock({
     <div
       className={`ii1-search-dock is-edge-${edge}${isVertical ? " is-vertical" : " is-horizontal"}${
         dragging ? " is-dragging" : ""
-      }${expanded ? " is-expanded" : ""}${!isDraggable ? " ii1-search-dock--desktop" : ""}`}
+      }${expanded ? " is-expanded" : ""}${!isDraggable ? " ii1-search-dock--locked" : ""}${
+        !isDraggable ? " ii1-search-dock--desktop" : ""
+      }`}
       style={positionStyle}
       data-dock-edge={edge}
       role="search"
