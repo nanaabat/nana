@@ -648,8 +648,13 @@ export function Ii1DesktopShell({
                 e.preventDefault();
                 return;
               }
-              // Match desktop rail: full navigation avoids aborted RSC on Search and /u/*.
-              onHardNavClick(tab.href, e);
+              // Soft-nav pager roots for Instagram keep-alive; hard-nav elsewhere.
+              if (shouldHardNavIi1PhoneTab(pathname, tab.href)) {
+                onHardNavClick(tab.href, e);
+                return;
+              }
+              e.preventDefault();
+              router.push(tab.href);
             }}
           >
             {tab.id === "profile" && viewerAvatarUrl ? (

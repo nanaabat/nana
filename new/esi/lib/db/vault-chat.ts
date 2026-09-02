@@ -6,6 +6,7 @@ import { canUseVaultCollaboration, vaultCollaborationLimitMessage } from "@/lib/
 import { planLimits } from "@/lib/constants/plans";
 import { canUseVaultChat } from "@/lib/projects/vault-membership";
 import { vaultChainThreadId } from "@/lib/projects/line";
+import { decryptDmBody, decryptDmBodyForPreview, encryptDmBody } from "@/lib/chat/dm-crypto";
 import type { User } from "@supabase/supabase-js";
 
 const SELECT =
@@ -55,7 +56,7 @@ function normalizeRow(row: Record<string, unknown>): VaultChatMessage {
         : undefined,
     author_avatar_url:
       row.author_avatar_url != null ? String(row.author_avatar_url) : undefined,
-    body: String(row.body ?? ""),
+    body: decryptDmBody(String(row.body ?? "")),
     created_at: String(row.created_at),
   };
 }
@@ -240,13 +241,14 @@ export async function createVaultChatMessage(
   }
 
   const supabase = await vaultChatClient();
+  const storedBody = encryptDmBody(body);
   const { data, error } = await supabase
     .from("vault_chat_messages")
     .insert({
       project_id: projectId,
       author_id: user.id,
       author_display_name: displayNameForUser(user),
-      body,
+      body: storedBody,
     })
     .select(SELECT)
     .single();
@@ -315,7 +317,7 @@ export async function listVaultChainSummariesForUser(userId: string): Promise<Va
     const pid = String((row as { project_id?: string }).project_id || "").trim();
     if (!pid || latest.has(pid)) continue;
     latest.set(pid, {
-      body: String((row as { body?: string }).body || ""),
+      body: decryptDmBodyForPreview(String((row as { body?: string }).body || "")),
       created_at: String((row as { created_at?: string }).created_at || ""),
     });
   }

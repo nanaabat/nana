@@ -1,9 +1,11 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { env } from "@/config/env";
+import { E2E_BODY_PREFIX, isE2eEncryptedBody } from "@/lib/chat/e2e-envelope";
 
-/** Stored body prefix for AES-256-GCM envelope encryption. */
+export { E2E_BODY_PREFIX, isE2eEncryptedBody };
+
+/** Server at-rest envelope (vault, lounge, legacy DMs). */
 export const DM_BODY_ENC_PREFIX = "enc:v1:";
-
 function keyFromMaterial(material: string): Buffer {
   return createHash("sha256").update(`esi-dm-v1:${material}`, "utf8").digest();
 }
@@ -47,6 +49,9 @@ export function isEncryptedDmBody(stored: string): boolean {
 
 /** Encrypt plaintext for at-rest storage. Returns plaintext when no key is configured (local). */
 export function encryptDmBody(plaintext: string): string {
+  // Never re-wrap client E2E ciphertext.
+  if (isE2eEncryptedBody(plaintext) || isEncryptedDmBody(plaintext)) return plaintext;
+
   const key = resolveDmEncryptionKey();
   if (!key) return plaintext;
 
@@ -60,10 +65,11 @@ export function encryptDmBody(plaintext: string): string {
 
 /**
  * Decrypt a stored body. Legacy plaintext rows pass through unchanged.
- * If the row is encrypted but no key is available, returns a private placeholder
- * (never the ciphertext).
+ * Client E2E bodies pass through for browser decrypt.
+ * If the row is server-encrypted but no key is available, returns a private placeholder.
  */
 export function decryptDmBody(stored: string): string {
+  if (isE2eEncryptedBody(stored)) return stored;
   if (!isEncryptedDmBody(stored)) return stored;
 
   const key = resolveDmEncryptionKey();
@@ -86,4 +92,10 @@ export function decryptDmBody(stored: string): string {
   } catch {
     return "Encrypted message";
   }
+}
+
+/** Preview-safe decrypt for inbox lists (never expose e2e ciphertext as preview). */
+export function decryptDmBodyForPreview(stored: string): string {
+  if (isE2eEncryptedBody(stored)) return "Encrypted Line";
+  return decryptDmBody(stored);
 }
