@@ -104,6 +104,13 @@ export function Ii1LineSurface({ profileHandle }: Props) {
     const { seed } = readShipLineSeedFromSearch(window.location.search);
     if (seed) setSeedBody(seed);
 
+    // Instagram dock: warm Yours / Worlds / Chains in the background so taps are 0s.
+    const warmId = window.setTimeout(() => {
+      setYoursVisited(true);
+      setWorldsVisited(true);
+      setInboxVisited(true);
+    }, 400);
+
     const onPop = () => {
       const popped = readSurfaceFromUrl();
       setSurface(popped);
@@ -116,7 +123,10 @@ export function Ii1LineSurface({ profileHandle }: Props) {
       setVaultProjectId(readVaultProjectId());
     };
     window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
+    return () => {
+      window.clearTimeout(warmId);
+      window.removeEventListener("popstate", onPop);
+    };
   }, []);
 
   const selectSurface = useCallback((next: Ii1LineSurfaceId) => {
