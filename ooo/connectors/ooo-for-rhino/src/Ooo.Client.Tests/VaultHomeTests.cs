@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Text.Json;
 using Xunit;
 
 namespace Ooo.Client.Tests;
@@ -69,7 +68,6 @@ public sealed class VaultHomeTests : IDisposable
         Assert.True(VaultHome.TryLoadFolder(_root, out var home));
         Assert.Equal("proj_legacy", home.VaultId);
 
-        // Same vault: migrate write onto .tv
         var result = VaultHome.EnsureForFolder(
             _root, "proj_legacy", "https://ooo.example.com", label: "Old");
         Assert.Equal(VaultHome.EnsureResult.Created, result);

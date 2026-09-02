@@ -104,7 +104,7 @@ public sealed class VaultHome
     /// <summary>
     /// One vault_id per folder. Creates <c>.tv/vault.json</c> on first bind; updates label when
     /// the session display title changes. Skips when another vault already owns the folder.
-    /// Migrates label updates onto <c>.tv</c> even when the existing home was only under <c>.ooo</c>.
+    /// Migrates onto <c>.tv</c> even when the existing home was only under <c>.ooo</c>.
     /// </summary>
     public static EnsureResult EnsureForFolder(
         string? folderPath,
@@ -116,13 +116,15 @@ public sealed class VaultHome
         if (string.IsNullOrWhiteSpace(folderPath) || string.IsNullOrWhiteSpace(vaultId))
             return EnsureResult.SkippedInvalidPath;
 
-        if (TryLoadFolder(folderPath, out var existing))
+        var folder = folderPath!;
+
+        if (TryLoadFolder(folder, out var existing))
         {
             if (!string.Equals(existing.VaultId, vaultId, StringComparison.Ordinal))
                 return EnsureResult.SkippedConflict;
 
             var trimmedLabel = string.IsNullOrWhiteSpace(label) ? null : label.Trim();
-            var needsTvWrite = LocalVaultLayout.TvVaultJsonPath(folderPath) is { } tvPath
+            var needsTvWrite = LocalVaultLayout.TvVaultJsonPath(folder) is { } tvPath
                 && !File.Exists(tvPath);
             var labelChanged = !string.IsNullOrWhiteSpace(trimmedLabel)
                 && !string.Equals(existing.Label, trimmedLabel, StringComparison.Ordinal);
@@ -136,7 +138,7 @@ public sealed class VaultHome
                 if (string.IsNullOrWhiteSpace(existing.EsiProjectUrl) && !string.IsNullOrWhiteSpace(esiProjectUrl))
                     existing.EsiProjectUrl = esiProjectUrl;
                 existing.Product = "teros_tv";
-                existing.SaveToFolder(folderPath);
+                existing.SaveToFolder(folder);
                 return labelChanged ? EnsureResult.UpdatedLabel : EnsureResult.Created;
             }
 
@@ -151,7 +153,7 @@ public sealed class VaultHome
             Label = string.IsNullOrWhiteSpace(label) ? null : label.Trim(),
             Product = "teros_tv",
         };
-        home.SaveToFolder(folderPath);
+        home.SaveToFolder(folder);
         return EnsureResult.Created;
     }
 

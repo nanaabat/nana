@@ -6,9 +6,9 @@ namespace Ooo.Client;
 /// <summary>
 /// On-disk layout for a local vault checkout (GitHub-shaped working tree).
 /// <list type="bullet">
-/// <item><c>.tv/</c> - TEROS (TV) vault home: cross-surface (Rhino, Desk, web, any sheet kind).</item>
-/// <item><c>.gos/</c> - GOS geometry bind + local history (Desk/CLI share this).</item>
-/// <item><c>.ooo/</c> - legacy Echo sidecar root; read for compat, do not write new homes here.</item>
+/// <item><c>.tv/</c> — TEROS (TV) vault home: cross-surface (Rhino, Desk, web, any sheet kind).</item>
+/// <item><c>.gos/</c> — GOS geometry bind + local history (Desk/CLI share this).</item>
+/// <item><c>.ooo/</c> — legacy Echo sidecar root; read for compat, do not write new homes here.</item>
 /// </list>
 /// </summary>
 public static class LocalVaultLayout
@@ -133,7 +133,6 @@ public static class LocalVaultLayout
                 || name.Equals("OneDrive", StringComparison.OrdinalIgnoreCase))
                 return true;
 
-            // Windows special folder exact match
             foreach (var known in new[]
                      {
                          Environment.SpecialFolder.Desktop,
