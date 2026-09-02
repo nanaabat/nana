@@ -136,7 +136,7 @@ export function Ii1PhoneTabKeepAlive({ children }: { children: ReactNode }) {
     if (!isPhone || !routeTabId || warmDoneRef.current) return;
     let cancelled = false;
     const startHref =
-      II1_PHONE_PAGER_TABS.find((t) => t.id === routeTabId)?.href ?? pathname || "/explore";
+      II1_PHONE_PAGER_TABS.find((t) => t.id === routeTabId)?.href ?? (pathname || "/explore");
     homeHrefRef.current = startHref;
 
     const waitForTab = (id: string, ms: number) =>
