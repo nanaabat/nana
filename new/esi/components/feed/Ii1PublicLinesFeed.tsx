@@ -141,10 +141,11 @@ export function Ii1PublicLinesFeed({
     }
   }, [scope, focusLineId]);
 
+  // Hydrate once when mounted (even while CSS-hidden) so dock hops are 0s.
   useEffect(() => {
-    if (!active || hydrated) return;
+    if (hydrated) return;
     void load();
-  }, [active, hydrated, load]);
+  }, [hydrated, load]);
 
   const absorbPending = useCallback((pending: Ii1ShippedLine[], scrollToTop: boolean) => {
     if (!pending.length) return;
@@ -355,7 +356,7 @@ export function Ii1PublicLinesFeed({
         </div>
       ) : null}
 
-      {loading ? <p className="ii1-line-feed__hint">Loading…</p> : null}
+      {loading && lines.length === 0 ? <p className="ii1-line-feed__hint">Loading…</p> : null}
       {error ? (
         <p className="ii1-line-feed__error" role="alert">
           {error}

@@ -74,5 +74,14 @@ describe("II.I phone tab shell", () => {
     expect(keep).toContain("cacheRef");
     expect(keep).toContain("frozenRef");
     expect(keep).toContain("phonePagerTabIdFromPath");
+    expect(keep).toContain("warmDoneRef");
+    expect(keep).toContain("setPhonePagerDisplayTab");
+    expect(keep).toContain("router.prefetch");
+  });
+
+  it("notes user tab targets so chrome stays 0s during warm", () => {
+    const src = readFileSync(join(process.cwd(), "components/feed/Ii1DesktopShell.tsx"), "utf8");
+    expect(src).toContain("notePhonePagerUserTarget");
+    expect(src).toContain("usePhonePagerUi");
   });
 });

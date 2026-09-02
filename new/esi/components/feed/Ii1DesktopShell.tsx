@@ -10,6 +10,7 @@ import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
 import { authEntryPathFromCookie } from "@/lib/auth/auth-entry-client";
 import { onHardNavClick, shouldHardNavIi1PhoneTab } from "@/lib/nav/hard-navigate";
 import { II1_PHONE_PAGER_TABS, type Ii1PhonePagerTabId } from "@/lib/nav/phone-tabs";
+import { notePhonePagerUserTarget, usePhonePagerUi } from "@/lib/nav/phone-pager-ui";
 import { II1_BRAND } from "@/lib/morpho/post-formats";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
@@ -262,9 +263,14 @@ export function Ii1DesktopShell({
 }: Props) {
   const pathname = usePathname();
   const router = useRouter();
+  const pagerUi = usePhonePagerUi();
+  const pathResolved = activeFromPath(pathname) ?? active ?? "home";
+  // During keep-alive warm / deferred swap, chrome follows the visible panel (0s feel).
   const resolved = phonePreview
     ? (active ?? "home")
-    : (activeFromPath(pathname) ?? active ?? "home");
+    : pagerUi.displayTabId && pathResolved !== "create" && pathResolved !== "activity"
+      ? pagerUi.displayTabId
+      : pathResolved;
   const [menuOpen, setMenuOpen] = useState(false);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [viewerAvatarUrl, setViewerAvatarUrl] = useState<string | null>(null);
@@ -283,6 +289,7 @@ export function Ii1DesktopShell({
         return;
       }
       if (typeof window === "undefined") return;
+      notePhonePagerUserTarget(href);
       if (shouldHardNavIi1PhoneTab(pathname, href)) {
         window.location.assign(href);
         return;
@@ -654,6 +661,7 @@ export function Ii1DesktopShell({
                 return;
               }
               e.preventDefault();
+              notePhonePagerUserTarget(tab.href);
               router.push(tab.href);
             }}
           >
