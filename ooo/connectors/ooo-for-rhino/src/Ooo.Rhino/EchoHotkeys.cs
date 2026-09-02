@@ -16,10 +16,11 @@ namespace Ooo.Rhino;
 /// </summary>
 internal static class EchoHotkeys
 {
-    private const string ClaimFlag = "echo-hotkeys-claimed-v2.txt";
+    private const string ClaimFlag = "echo-hotkeys-claimed-v3.txt";
     private const string SealMacro = "_OooSeal";
     private const string ZipMacro = "_OooMergeBranch";
     private const string ConnectMacro = "_OooConnect";
+    private const string MakeVaultMacro = "_Ooo";
     private const string ShowHistoryMacro = "_OooShowHistory";
     private const string HistoryGoMacro = "_OooHistoryGo";
 
@@ -48,7 +49,9 @@ internal static class EchoHotkeys
             // R7 RhinoCommon lacks KeyboardKey / ShortcutKeySettings helpers used below.
             return;
 #else
-            // Connect + ShowHistory + HistoryGo: claim whenever free.
+            // Ctrl+Alt family: Echo owns these chords when free.
+            if (TryClaimChord(KeyboardKey.O, ModifierKey.Control | ModifierKey.Alt, MakeVaultMacro, "Ctrl+Alt+O"))
+                OooLog.Info("OOO: Ooo (new vault) hotkey Ctrl+Alt+O registered.");
             if (TryClaimChord(KeyboardKey.C, ModifierKey.Control | ModifierKey.Alt, ConnectMacro, "Ctrl+Alt+C"))
                 OooLog.Info("OOO: Connect hotkey Ctrl+Alt+C registered.");
             if (TryClaimChord(KeyboardKey.H, ModifierKey.Control | ModifierKey.Alt, ShowHistoryMacro, "Ctrl+Alt+H"))
@@ -183,6 +186,8 @@ internal static class EchoHotkeys
             return true;
         if (string.Equals(b, "OooConnect", StringComparison.OrdinalIgnoreCase)
             && string.Equals(a, "Connect", StringComparison.OrdinalIgnoreCase))
+            return true;
+        if (string.Equals(b, "Ooo", StringComparison.OrdinalIgnoreCase))
             return true;
         if (string.Equals(b, "OooShowHistory", StringComparison.OrdinalIgnoreCase)
             && (string.Equals(a, "ShowHistory", StringComparison.OrdinalIgnoreCase)
