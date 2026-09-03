@@ -174,6 +174,7 @@ public class OooRhinoPlugin : PlugIn
             OfflineGapGuards.ReleaseInstanceLock();
         }
         DocumentSession.RemoveDocument(e.Document.RuntimeSerialNumber);
+        ConnectPromptService.ClearForDocument(e.Document.RuntimeSerialNumber);
     }
 
     protected override void OnShutdown()

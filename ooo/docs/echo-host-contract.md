@@ -41,9 +41,9 @@ Registered aliases live in:
 - Shared .NET client: `Ooo.Client.CadHostTool`
 - Schema: `schemas/common.json` → `ToolRef`
 
-Known today: `rhino`, `revit`, `grasshopper`, `illustrator`, `indesign`, `autocad`, `solidworks`, `blender`, `sketchup`, `archicad`, `vectorworks`, plus `esi` for platform rows.
+Known today: `rhino`, `revit`, `grasshopper`, `illustrator`, `indesign`, `autocad`, `civil3d`, `maya`, `max`, `fusion`, `inventor`, `navisworks`, `solidworks`, `blender`, `sketchup`, `archicad`, `vectorworks`, `catia`, `nx`, `creo`, `onshape`, `houdini`, `cinema4d`, `andy`, `isaac`, plus `esi` for platform rows.
 
-New hosts: add alias + adapter doc; reuse the same sync + ORWD APIs.
+New hosts: add a ToolRef alias, then use the **same device lease** (`ooo/connectors/shared/`). Geometry capture can wait. Auth cannot. Raspberry Pi and robots are `deviceKind` values, not ToolRefs.
 
 ---
 
@@ -62,20 +62,19 @@ Rhino is the first shipping connector; Revit / Illustrator / others plug into th
 
 ---
 
-## Esi session (Law 8 — all CAD hosts)
+## Esi session (Law 8 - all CAD hosts)
 
-> **No expiration prompts.** Connectors renew `accessToken` silently via `refreshToken`; students never see “session expired” during normal modeling.
+> **Idle is not logout.** One device lease per machine per host profile. No expiration prompts during modeling. Models inherit the session. This is the default for every CAD, Autodesk product, Blender, Raspberry Pi, robotics simulator, and any future host until a later contract replaces it.
 
 | Step | Endpoint / file | Requirement |
 |------|-----------------|-------------|
-| Setup | `~/.esi/config.json` + `profiles/{id}.json` | Must include `refreshToken`; keep esi-test and tryesi side by side |
-| Lock | `profiles/{id}.refresh.lock` | Exclusive lock, then re-read that profile, then POST |
-| Proactive | JWT `exp` | Refresh if expiring within 10 minutes |
-| Reactive | `POST /api/desktop/auth/refresh` | On `401` from `/api/ooo/session`, retry once |
-| Server | reuse ledger | Predecessor refresh returns the same new pair; do not call GoTrue again |
-| Persist | atomic write | Temp + replace `profiles/{id}.json`; `config.json` only if that host is active |
-| Failure | Panel / command | Only then ask to re-run Echo Setup from `/echo` |
+| First link | Desk browser handoff or Echo Setup | Issue `POST /api/echo/device-lease` while a GoTrue JWT is still valid |
+| Store | `~/.esi/profiles/{esi-test\|tryesi}.json` + Desk OS-backed copy | `deviceLeaseToken`, `deviceId`, `appUrl`. esi-test and tryesi side by side |
+| CAD session | `x-echo-device-lease` | Remint Core / `/api/ooo/session` from the lease. Do not rotate GoTrue while the lease is live. Same header on Blender, Pi, Autodesk, and sims. |
+| Models | `GET /api/ooo/session` | Entitlements + one `core_token`. Echo / ORWD / Mist / Inum / Trace are not separate logins |
+| Setup / OTA | Plugin zip, Desk installer | Install bits only. Do not erase the lease |
+| Failure | Panel / command | Browser Sign in only when the lease is missing or revoked |
 
-Apply `echo_desktop_refresh_reuse` on **both** Supabase projects. Do not sync `~/.esi` across laptops.
+Do not sync `~/.esi` across laptops. Website login stays GoTrue.
 
-Canonical TypeScript constants: `new/esi/lib/echo/echo-session-contract.ts`.
+Canonical TypeScript constants: `new/esi/lib/echo/echo-session-contract.ts`. Portable clients: `ooo/connectors/shared/`. Law text: `ooo/docs/ooo-laws.md` Law 8.

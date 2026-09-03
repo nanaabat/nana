@@ -84,9 +84,17 @@ public static class ConnectService
         }
 
         // Wake hosted Core before vault/history RPCs (cold Render used to freeze Rhino ~60-100s).
+        var wakeBudget = plugin.Client.IsRecentlyAwake(TimeSpan.FromMinutes(10))
+            ? TimeSpan.FromSeconds(3)
+            : TimeSpan.FromSeconds(45);
         if (!quiet)
-            RhinoApp.WriteLine($"OOO: checking Core ({plugin.Client.BaseAddress.ToString().TrimEnd('/')})...");
-        var coreUp = plugin.Client.WakeAsync(TimeSpan.FromSeconds(45)).GetAwaiter().GetResult();
+        {
+            RhinoApp.WriteLine(
+                wakeBudget <= TimeSpan.FromSeconds(5)
+                    ? "OOO: Core warm from earlier check."
+                    : $"OOO: checking Core ({plugin.Client.BaseAddress.ToString().TrimEnd('/')})...");
+        }
+        var coreUp = plugin.Client.WakeAsync(wakeBudget).GetAwaiter().GetResult();
         if (!coreUp)
         {
             if (!quiet)

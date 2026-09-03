@@ -220,7 +220,7 @@ public static class CaptureService
 
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         // AccessPaused must not stop local capture (Seal UI hard lock / Seal-after-first).
-        if (string.IsNullOrEmpty(session.ProjectId) || session.SuppressCapture) return;
+        if (session.SuppressCapture) return;
         if (OooRhinoPlugin.Instance.Client is null) return;
 
         try
@@ -233,6 +233,14 @@ public static class CaptureService
 
             if (ShouldSkipCommand(e.CommandEnglishName))
                 return;
+
+            if (string.IsNullOrEmpty(session.ProjectId))
+            {
+                if (!ConnectPromptService.TryEnsureConnected(doc, e.CommandEnglishName))
+                    return;
+                session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
+                if (string.IsNullOrEmpty(session.ProjectId)) return;
+            }
 
             // Undo/Redo while scrubbing / past-viewing undoes preview navigation - never a new moment.
             // Also skip when any Echo cache objects exist (hidden warm or active) - Undo can revive

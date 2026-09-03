@@ -1,6 +1,8 @@
 mod auth;
 mod error;
+mod http_meta;
 mod mist;
+mod rate_limit;
 mod routes;
 mod trace;
 
@@ -155,7 +157,9 @@ pub fn router(data: DataRoot) -> Router {
             post(trace::post_trace_carry),
         )
         .with_state(state)
+        .layer(axum::middleware::from_fn(rate_limit::limit_mutates))
         .layer(axum::middleware::from_fn(auth::require_core_token))
+        .layer(axum::middleware::from_fn(http_meta::attach_request_meta))
         .layer(CorsLayer::permissive())
         .layer(TraceLayer::new_for_http())
 }

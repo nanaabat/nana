@@ -2862,6 +2862,11 @@ function encodeDeskAuthSecrets(payload) {
   const json = JSON.stringify({
     refresh_token: typeof payload?.refresh_token === "string" ? payload.refresh_token : null,
     access_token: typeof payload?.access_token === "string" ? payload.access_token : null,
+    device_id: typeof payload?.device_id === "string" ? payload.device_id : null,
+    device_lease_token:
+      typeof payload?.device_lease_token === "string" ? payload.device_lease_token : null,
+    device_lease_expires_at:
+      typeof payload?.device_lease_expires_at === "string" ? payload.device_lease_expires_at : null,
     saved_at: Date.now(),
   });
   if (safeStorage && typeof safeStorage.isEncryptionAvailable === "function" && safeStorage.isEncryptionAvailable()) {
@@ -2870,13 +2875,28 @@ function encodeDeskAuthSecrets(payload) {
   return Buffer.from(json, "utf8");
 }
 
-function writeDeskAuthSecretsToDisk({ refresh_token = null, access_token = null } = {}) {
+function writeDeskAuthSecretsToDisk({
+  refresh_token = null,
+  access_token = null,
+  device_id = null,
+  device_lease_token = null,
+  device_lease_expires_at = null,
+} = {}) {
   const refresh =
     typeof refresh_token === "string" && refresh_token.trim() ? refresh_token.trim() : null;
   const access =
     typeof access_token === "string" && access_token.trim() ? access_token.trim() : null;
+  const deviceId = typeof device_id === "string" && device_id.trim() ? device_id.trim() : null;
+  const leaseToken =
+    typeof device_lease_token === "string" && device_lease_token.trim()
+      ? device_lease_token.trim()
+      : null;
+  const leaseExpiresAt =
+    typeof device_lease_expires_at === "string" && device_lease_expires_at.trim()
+      ? device_lease_expires_at.trim()
+      : null;
   const target = deskAuthSecretsPath();
-  if (!refresh && !access) {
+  if (!refresh && !access && !deviceId && !leaseToken && !leaseExpiresAt) {
     try {
       fs.unlinkSync(target);
     } catch {
@@ -2884,7 +2904,16 @@ function writeDeskAuthSecretsToDisk({ refresh_token = null, access_token = null 
     }
     return { ok: true, cleared: true };
   }
-  fs.writeFileSync(target, encodeDeskAuthSecrets({ refresh_token: refresh, access_token: access }));
+  fs.writeFileSync(
+    target,
+    encodeDeskAuthSecrets({
+      refresh_token: refresh,
+      access_token: access,
+      device_id: deviceId,
+      device_lease_token: leaseToken,
+      device_lease_expires_at: leaseExpiresAt,
+    })
+  );
   return { ok: true };
 }
 
@@ -2916,6 +2945,19 @@ function decodeDeskAuthSecrets(buf) {
         typeof parsed?.access_token === "string" && parsed.access_token.trim()
           ? parsed.access_token.trim()
           : null,
+      device_id:
+        typeof parsed?.device_id === "string" && parsed.device_id.trim()
+          ? parsed.device_id.trim()
+          : null,
+      device_lease_token:
+        typeof parsed?.device_lease_token === "string" && parsed.device_lease_token.trim()
+          ? parsed.device_lease_token.trim()
+          : null,
+      device_lease_expires_at:
+        typeof parsed?.device_lease_expires_at === "string" &&
+        parsed.device_lease_expires_at.trim()
+          ? parsed.device_lease_expires_at.trim()
+          : null,
       saved_at: Number(parsed?.saved_at) || null,
     };
   } catch {
@@ -2928,16 +2970,30 @@ ipcMain.handle("esiDesktop.saveAuthSecrets", async (_event, payload = {}) => {
     const written = writeDeskAuthSecretsToDisk({
       refresh_token: payload?.refresh_token,
       access_token: payload?.access_token,
+      device_id: payload?.device_id,
+      device_lease_token: payload?.device_lease_token,
+      device_lease_expires_at: payload?.device_lease_expires_at,
     });
     try {
       const appUrl = requireWebBaseUrl();
       const profileId = resolveEchoProfileId(appUrl);
-      if (payload?.refresh_token || payload?.access_token) {
+      if (
+        payload?.refresh_token ||
+        payload?.access_token ||
+        payload?.device_id ||
+        payload?.device_lease_token ||
+        payload?.device_lease_expires_at
+      ) {
         writeEchoHomeTokens({
           profileId,
           appUrl,
           access_token: payload?.access_token,
           refresh_token: payload?.refresh_token,
+          extra: {
+            deviceId: payload?.device_id ?? null,
+            deviceLeaseToken: payload?.device_lease_token ?? null,
+            deviceLeaseExpiresAt: payload?.device_lease_expires_at ?? null,
+          },
         });
       }
     } catch (e) {
@@ -2966,10 +3022,32 @@ ipcMain.handle("esiDesktop.loadAuthSecrets", async () => {
     }
     const refresh_token = fromHome?.refresh_token || decoded?.refresh_token || null;
     const access_token = fromHome?.access_token || decoded?.access_token || null;
+    const device_id =
+      (typeof fromHome?.cfg?.deviceId === "string" && fromHome.cfg.deviceId.trim()
+        ? fromHome.cfg.deviceId.trim()
+        : null) ||
+      decoded?.device_id ||
+      null;
+    const device_lease_token =
+      (typeof fromHome?.cfg?.deviceLeaseToken === "string" && fromHome.cfg.deviceLeaseToken.trim()
+        ? fromHome.cfg.deviceLeaseToken.trim()
+        : null) ||
+      decoded?.device_lease_token ||
+      null;
+    const device_lease_expires_at =
+      (typeof fromHome?.cfg?.deviceLeaseExpiresAt === "string" &&
+      fromHome.cfg.deviceLeaseExpiresAt.trim()
+        ? fromHome.cfg.deviceLeaseExpiresAt.trim()
+        : null) ||
+      decoded?.device_lease_expires_at ||
+      null;
     return {
       ok: true,
       refresh_token,
       access_token,
+      device_id,
+      device_lease_token,
+      device_lease_expires_at,
       saved_at: decoded?.saved_at ?? null,
     };
   } catch (err) {
