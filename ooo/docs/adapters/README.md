@@ -31,7 +31,10 @@ Firms may build their own connectors on the same protocol without using Esi.
 | **3** | illustrator | OOO for Illustrator | Adobe Illustrator | First test | Planned | [illustrator.md](illustrator.md) |
 | **4** | indesign | OOO for InDesign | Adobe InDesign | First test | Planned | [indesign.md](indesign.md) |
 | 5 | revit | OOO for Revit | Autodesk Revit | Later | **Active (A3 outbox/journal via Ooo.Client)** | — |
-| 6 | autocad | — | AutoCAD | Later | Planned | — |
+| 6 | autocad | - | AutoCAD | Later | Planned (same device lease) | - |
+| 7 | blender | - | Blender | Later | Planned (Python lease client) | - |
+| 8 | andy / isaac | - | Robotics sim | Later | Planned (Python lease client) | - |
+| 9 | raspberrypi | - | Raspberry Pi device | Later | Planned (Python lease client, deviceKind) | - |
 
 **Esi platform:** [esi.md](esi.md)
 
@@ -47,3 +50,5 @@ Firms may build their own connectors on the same protocol without using Esi.
 ## Shared SDK
 
 `ooo-sdk` (planned): API client, mesh/profile encoders, descriptor helpers, transaction buffer.
+
+**Auth SDK (shipping now):** every connector uses the Echo device lease. See [shared/README.md](../../connectors/shared/README.md).

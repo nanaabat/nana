@@ -3,6 +3,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const LS_TOKEN = "esi_desktop_token";
 const LS_REFRESH_TOKEN = "esi_desktop_refresh_token";
 const LS_PROJECT = "esi_desktop_project_id";
+const LS_DEVICE_LEASE_TOKEN = "esi_desktop_device_lease_token";
+const LS_DEVICE_LEASE_EXPIRES_AT = "esi_desktop_device_lease_expires_at";
 const LS_TABS = "esi_desktop_commit_tabs";
 const LS_ACTIVE_TAB = "esi_desktop_active_tab";
 const LS_COMMIT_PANEL = "esi_desktop_commit_panel_open";
@@ -2379,6 +2381,8 @@ const state = {
   pendingDesktopAuthUrl: null,
   token: null,
   refreshToken: null,
+  deviceLeaseToken: null,
+  deviceLeaseExpiresAt: null,
   userId: null,
   projectId: null,
   folderLabel: null,
@@ -2457,8 +2461,20 @@ function persistAuthSecretsToMain() {
     .saveAuthSecrets({
       refresh_token: state.refreshToken || null,
       access_token: state.token || null,
+      device_id: state.deviceId || null,
+      device_lease_token: state.deviceLeaseToken || null,
+      device_lease_expires_at: state.deviceLeaseExpiresAt || null,
     })
     .catch(() => null);
+}
+
+function hasLiveDeviceLease(nowMs = Date.now()) {
+  const lease = typeof state.deviceLeaseToken === "string" ? state.deviceLeaseToken.trim() : "";
+  if (!lease) return false;
+  const raw = typeof state.deviceLeaseExpiresAt === "string" ? state.deviceLeaseExpiresAt.trim() : "";
+  if (!raw) return true;
+  const exp = Date.parse(raw);
+  return Number.isFinite(exp) ? exp > nowMs : true;
 }
 
 function persistState() {
@@ -2466,6 +2482,13 @@ function persistState() {
   else localStorage.removeItem(LS_TOKEN);
   if (state.refreshToken) localStorage.setItem(LS_REFRESH_TOKEN, state.refreshToken);
   else localStorage.removeItem(LS_REFRESH_TOKEN);
+  if (state.deviceLeaseToken) localStorage.setItem(LS_DEVICE_LEASE_TOKEN, state.deviceLeaseToken);
+  else localStorage.removeItem(LS_DEVICE_LEASE_TOKEN);
+  if (state.deviceLeaseExpiresAt) {
+    localStorage.setItem(LS_DEVICE_LEASE_EXPIRES_AT, state.deviceLeaseExpiresAt);
+  } else {
+    localStorage.removeItem(LS_DEVICE_LEASE_EXPIRES_AT);
+  }
   if (state.projectId) localStorage.setItem(LS_PROJECT, state.projectId);
   else localStorage.removeItem(LS_PROJECT);
   persistAuthSecretsToMain();
@@ -2493,6 +2516,8 @@ function persistState() {
 function loadPersistedAuth() {
   state.token = localStorage.getItem(LS_TOKEN);
   state.refreshToken = localStorage.getItem(LS_REFRESH_TOKEN);
+  state.deviceLeaseToken = localStorage.getItem(LS_DEVICE_LEASE_TOKEN);
+  state.deviceLeaseExpiresAt = localStorage.getItem(LS_DEVICE_LEASE_EXPIRES_AT);
   state.projectId = localStorage.getItem(LS_PROJECT);
 }
 
@@ -2511,19 +2536,93 @@ async function hydrateAuthSecretsFromMain() {
       state.token = secrets.access_token.trim();
       changed = true;
     }
+    if (
+      !state.deviceLeaseToken &&
+      typeof secrets.device_lease_token === "string" &&
+      secrets.device_lease_token.trim()
+    ) {
+      state.deviceLeaseToken = secrets.device_lease_token.trim();
+      changed = true;
+    }
+    if (
+      !state.deviceLeaseExpiresAt &&
+      typeof secrets.device_lease_expires_at === "string" &&
+      secrets.device_lease_expires_at.trim()
+    ) {
+      state.deviceLeaseExpiresAt = secrets.device_lease_expires_at.trim();
+      changed = true;
+    }
+    if (!state.deviceId && typeof secrets.device_id === "string" && secrets.device_id.trim()) {
+      state.deviceId = secrets.device_id.trim();
+      changed = true;
+    }
     if (changed) {
       if (state.token) localStorage.setItem(LS_TOKEN, state.token);
       if (state.refreshToken) localStorage.setItem(LS_REFRESH_TOKEN, state.refreshToken);
+      if (state.deviceLeaseToken) localStorage.setItem(LS_DEVICE_LEASE_TOKEN, state.deviceLeaseToken);
+      if (state.deviceLeaseExpiresAt) {
+        localStorage.setItem(LS_DEVICE_LEASE_EXPIRES_AT, state.deviceLeaseExpiresAt);
+      }
     }
   } catch {
     /* ignore */
   }
 }
 
+async function ensureDeviceLease() {
+  if (hasLiveDeviceLease()) return true;
+  if (!state.token) return false;
+  const base = await getWebBase();
+  if (!base) return false;
+  const res = await fetch(`${base.replace(/\/+$/, "")}/api/echo/device-lease`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${state.token}`,
+    },
+    body: JSON.stringify({ device_id: state.deviceId }),
+  });
+  if (!res.ok) return false;
+  const json = await res.json().catch(() => null);
+  const leaseToken =
+    typeof json?.lease_token === "string" && json.lease_token.trim() ? json.lease_token.trim() : null;
+  if (!leaseToken) return false;
+  state.deviceLeaseToken = leaseToken;
+  state.deviceLeaseExpiresAt =
+    typeof json?.expires_at === "string" && json.expires_at.trim() ? json.expires_at.trim() : null;
+  persistState();
+  return true;
+}
+
+async function revokeDeviceLeaseBestEffort() {
+  const leaseToken = typeof state.deviceLeaseToken === "string" ? state.deviceLeaseToken.trim() : "";
+  if (!leaseToken) return;
+  const base = await getWebBase().catch(() => "");
+  if (!base) return;
+  try {
+    await fetch(`${base.replace(/\/+$/, "")}/api/echo/device-lease`, {
+      method: "DELETE",
+      headers: {
+        "Content-Type": "application/json",
+        "x-echo-device-lease": leaseToken,
+      },
+      body: JSON.stringify({ lease_token: leaseToken }),
+    });
+  } catch {
+    /* best-effort only */
+  }
+}
+
+async function handleSignOut() {
+  await revokeDeviceLeaseBestEffort();
+  resetToSignIn();
+}
+
 /**
  * Law 8: renew before JWT exp (~1h). Never wait for a 401 if we can refresh first.
  */
 async function ensureFreshAccessToken() {
+  if (hasLiveDeviceLease()) return true;
   const helper = deskSessionRenewal();
   const withinSec = helper?.DESK_PROACTIVE_REFRESH_SEC ?? 600;
   const expiresSoon =
@@ -2606,12 +2705,15 @@ async function apiFetch(path, init = {}) {
   const url = `${base.replace(/\/+$/, "")}${path.startsWith("/") ? path : `/${path}`}`;
   const { skipHostModelHeader, ...fetchInit } = init;
   // Proactive renew (Echo/Rhino Law 8): do not wait for 401.
-  if (state.refreshToken && state.token) {
+  if (state.refreshToken && state.token && !hasLiveDeviceLease()) {
     await ensureFreshAccessToken();
   }
   const callWithCurrentToken = () => {
     const headers = { ...(fetchInit.headers || {}) };
     if (state.token) headers.Authorization = `Bearer ${state.token}`;
+    if (hasLiveDeviceLease() && !headers["x-echo-device-lease"] && !headers["X-Echo-Device-Lease"]) {
+      headers["x-echo-device-lease"] = state.deviceLeaseToken;
+    }
     if (!skipHostModelHeader) {
       const hid = oooHostModelsState.activeId || readLocalHostModelId();
       if (hid && !headers["x-ooo-host-model"] && !headers["X-Ooo-Host-Model"]) {
@@ -2624,7 +2726,7 @@ async function apiFetch(path, init = {}) {
     return fetch(url, { ...fetchInit, headers });
   };
   let res = await callWithCurrentToken();
-  if (res.status === 401 && state.token && state.refreshToken) {
+  if (res.status === 401 && state.token && state.refreshToken && !hasLiveDeviceLease()) {
     const refreshed = await refreshDesktopAccessToken();
     if (refreshed) {
       res = await callWithCurrentToken();
@@ -3096,7 +3198,7 @@ async function refreshProjectList() {
     state.projects = Array.isArray(data) ? data : [];
     state.projectsError = null;
     // Only clear reconnect when stay-signed-in is actually set up.
-    if (state.refreshToken) {
+    if (state.refreshToken || hasLiveDeviceLease()) {
       state.sessionNeedsConnect = false;
     } else if (state.token) {
       state.sessionNeedsConnect = true;
@@ -13292,7 +13394,8 @@ async function startCursorStyleBrowserLogin() {
         ? res.refresh_token.trim()
         : null;
     state.userId = res.user_id ?? null;
-    if (!state.refreshToken) {
+    const leaseReady = await ensureDeviceLease();
+    if (!state.refreshToken && !leaseReady) {
       // Access alone expires (~1h). Force Connect now so stay-signed-in is established.
       state.sessionNeedsConnect = true;
       state.lastRefreshFailureCode = "missing_refresh_token";
@@ -13306,9 +13409,10 @@ async function startCursorStyleBrowserLogin() {
       state.lastRefreshFailureCode = null;
     }
     persistState();
-    signInStatus.textContent = state.refreshToken
-      ? "All set. Loading…"
-      : "Signed in, but stay-signed-in needs one more Connect (no refresh token from server).";
+    signInStatus.textContent =
+      state.refreshToken || leaseReady
+        ? "All set. Loading…"
+        : "Signed in, but stay-signed-in needs one more Connect (no refresh token from server).";
     await refreshWebProfile();
     await refreshProjectList();
     closeSignInModal();
@@ -13389,6 +13493,8 @@ function resetToSignIn() {
   state.pendingDesktopAuthUrl = null;
   state.token = null;
   state.refreshToken = null;
+  state.deviceLeaseToken = null;
+  state.deviceLeaseExpiresAt = null;
   state.sessionNeedsConnect = false;
   state.lastRefreshFailureCode = null;
   state.userId = null;
@@ -13404,6 +13510,8 @@ function resetToSignIn() {
   state.projectsError = null;
   localStorage.removeItem(LS_TOKEN);
   localStorage.removeItem(LS_REFRESH_TOKEN);
+  localStorage.removeItem(LS_DEVICE_LEASE_TOKEN);
+  localStorage.removeItem(LS_DEVICE_LEASE_EXPIRES_AT);
   localStorage.removeItem(LS_PROJECT);
   localStorage.removeItem(LS_PROFILE);
   localStorage.removeItem(LS_TABS);
@@ -18978,7 +19086,7 @@ function bindUi() {
       return;
     }
     if (action === "logout") {
-      if (state.token) resetToSignIn();
+      void handleSignOut();
       return;
     }
     if (action === "profile") void openProjectOnWeb("/account/profile");
@@ -19008,7 +19116,7 @@ function bindUi() {
   $("btnGosZip")?.addEventListener("click", () => void handleGosZip());
   $("btnGosSealVault")?.addEventListener("click", () => void handleGosSealVault());
   $("btnGosPullVault")?.addEventListener("click", () => void handleGosPullVault());
-  $("btnSignOut").addEventListener("click", resetToSignIn);
+  $("btnSignOut").addEventListener("click", () => void handleSignOut());
   $("btnImportCancel")?.addEventListener("click", closeImportModal);
   $("btnImportRescan")?.addEventListener("click", () => void runImportFolderScanAndStage());
   $("btnImportSeal")?.addEventListener("click", () => void handleImportSeal());
@@ -19249,7 +19357,7 @@ function startSessionKeepAliveLoop() {
   if (sessionKeepAliveIntervalId) return;
   const tick = () => {
     if (document.hidden) return;
-    if (!state.refreshToken || state.sessionNeedsConnect) return;
+    if ((!state.refreshToken && !hasLiveDeviceLease()) || state.sessionNeedsConnect) return;
     void ensureFreshAccessToken();
   };
   // Check often enough to renew inside the 10-minute proactive window.
@@ -19264,7 +19372,7 @@ function startSessionKeepAliveLoop() {
 void (async () => {
   // Stay signed in across restarts: hydrate backup, renew before first web calls.
   await hydrateAuthSecretsFromMain();
-  if (state.token && !state.refreshToken) {
+  if (state.token && !state.refreshToken && !hasLiveDeviceLease()) {
     state.sessionNeedsConnect = true;
     state.lastRefreshFailureCode = "missing_refresh_token";
     const helper = deskSessionRenewal();
@@ -19274,7 +19382,7 @@ void (async () => {
         : "Stay-signed-in is not set up. Click Connect once so Desk can renew automatically.";
     updateAccountChrome();
     renderProjectList();
-  } else if (state.refreshToken) {
+  } else if (state.refreshToken || hasLiveDeviceLease()) {
     await ensureFreshAccessToken();
   }
   await refreshWebProfile();
