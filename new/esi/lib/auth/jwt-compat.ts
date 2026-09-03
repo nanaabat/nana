@@ -56,3 +56,13 @@ export function isIncompatibleSupabaseAccessToken(token: string | null | undefin
 
   return false;
 }
+
+/** True when JWT exp is missing or already past (30s skew). */
+export function isExpiredAccessToken(token: string | null | undefined): boolean {
+  const raw = typeof token === "string" ? token.trim() : "";
+  if (!raw) return true;
+  const payload = decodeJwtPayload(raw);
+  const exp = Number(payload?.exp);
+  if (!Number.isFinite(exp) || exp <= 0) return true;
+  return exp * 1000 <= Date.now() - 30_000;
+}

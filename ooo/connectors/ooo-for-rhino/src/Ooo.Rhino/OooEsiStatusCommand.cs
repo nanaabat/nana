@@ -30,6 +30,10 @@ public class OooEsiStatusCommand : Command
         RhinoApp.WriteLine($"  Core: {EsiPlatformClient.ConfiguredCoreEndpoint ?? "(none)"}");
         RhinoApp.WriteLine($"  Signed in: {!string.IsNullOrWhiteSpace(EsiPlatformClient.AccessToken)}");
         RhinoApp.WriteLine($"  Refresh token: {!string.IsNullOrWhiteSpace(EsiPlatformClient.RefreshToken)}");
+        RhinoApp.WriteLine(
+            EsiPlatformClient.HasDeviceLease
+                ? $"  Device lease: yes (expires {EsiPlatformClient.DeviceLeaseExpiresAt ?? "unknown"})"
+                : "  Device lease: no (OooConnect after a live sign-in writes the AWS permit)");
         if (!string.IsNullOrWhiteSpace(EsiPlatformClient.LastRefreshFailure))
             RhinoApp.WriteLine($"  Last refresh failure: {EsiPlatformClient.LastRefreshFailure}");
         RhinoApp.WriteLine($"  Vault id: {vaultId ?? "(not connected)"}");
@@ -47,27 +51,38 @@ public class OooEsiStatusCommand : Command
         var esiProjectId = EsiPlatformClient.ResolveEsiProjectId(vaultId, session.EsiProjectId);
         RhinoApp.WriteLine($"  Esi project id: {esiProjectId ?? "(not linked)"}");
 
-        if (!EsiPlatformClient.IsConfigured || string.IsNullOrWhiteSpace(EsiPlatformClient.AccessToken))
+        if (!EsiPlatformClient.IsConfigured)
+            return Result.Success;
+        if (string.IsNullOrWhiteSpace(EsiPlatformClient.AccessToken)
+            && !EsiPlatformClient.HasDeviceLease)
             return Result.Success;
 
         _ = Task.Run(async () =>
         {
             try
             {
-                var refreshed = await EsiPlatformClient.TryRefreshAccessTokenAsync().ConfigureAwait(false);
-                if (refreshed)
+                if (!EsiPlatformClient.HasDeviceLease)
+                {
+                    var refreshed = await EsiPlatformClient.TryRefreshAccessTokenAsync().ConfigureAwait(false);
+                    if (refreshed)
+                    {
+                        RhinoApp.InvokeOnUiThread(new Action(() =>
+                            RhinoApp.WriteLine("  Token: refreshed OK")));
+                    }
+                }
+                else
                 {
                     RhinoApp.InvokeOnUiThread(new Action(() =>
-                        RhinoApp.WriteLine("  Token: refreshed OK")));
+                        RhinoApp.WriteLine("  Token: using AWS device lease (GoTrue not rotated)")));
                 }
 
                 var gate = await EsiPlatformClient.EnsureConnectAllowedAsync().ConfigureAwait(false);
                 RhinoApp.InvokeOnUiThread(new Action(() =>
                 {
                     if (gate.Ok)
-                        RhinoApp.WriteLine($"  Session: ready — Core {gate.OooEndpoint}");
+                        RhinoApp.WriteLine($"  Session: ready - Core {gate.OooEndpoint}");
                     else
-                        RhinoApp.WriteLine($"  Session: blocked — {gate.Message}");
+                        RhinoApp.WriteLine($"  Session: blocked - {gate.Message}");
                 }));
 
                 if (string.IsNullOrWhiteSpace(esiProjectId))

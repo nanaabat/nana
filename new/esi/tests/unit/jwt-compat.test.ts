@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isIncompatibleSupabaseAccessToken } from "@/lib/auth/jwt-compat";
+import { isExpiredAccessToken, isIncompatibleSupabaseAccessToken } from "@/lib/auth/jwt-compat";
 
 function b64url(obj: object): string {
   return Buffer.from(JSON.stringify(obj))
@@ -65,5 +65,24 @@ describe("isIncompatibleSupabaseAccessToken", () => {
   it("returns false for empty token", () => {
     expect(isIncompatibleSupabaseAccessToken("")).toBe(false);
     expect(isIncompatibleSupabaseAccessToken(null)).toBe(false);
+  });
+});
+
+describe("isExpiredAccessToken", () => {
+  it("treats missing or past exp as expired", () => {
+    expect(isExpiredAccessToken("")).toBe(true);
+    const expired = fakeJwt(
+      { alg: "HS256", typ: "JWT" },
+      { role: "authenticated", exp: Math.floor(Date.now() / 1000) - 120 },
+    );
+    expect(isExpiredAccessToken(expired)).toBe(true);
+  });
+
+  it("accepts a token that is still inside its exp window", () => {
+    const live = fakeJwt(
+      { alg: "HS256", typ: "JWT" },
+      { role: "authenticated", exp: Math.floor(Date.now() / 1000) + 3600 },
+    );
+    expect(isExpiredAccessToken(live)).toBe(false);
   });
 });

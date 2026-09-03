@@ -35,5 +35,12 @@ describe("cad-host ToolRef", () => {
     ).toBe("illustrator");
     expect(resolveEchoSourceTool({})).toBe("unknown");
     expect(isKnownCadHostTool("autocad")).toBe(true);
+    expect(isKnownCadHostTool("blender")).toBe(true);
+    expect(isKnownCadHostTool("maya")).toBe(true);
+    expect(isKnownCadHostTool("andy")).toBe(true);
+    expect(normalizeCadHostTool("3ds Max")).toBe("max");
+    expect(normalizeCadHostTool("fusion360")).toBe("fusion");
+    expect(cadHostKind("andy")).toBe("simulator");
+    expect(cadHostKind("isaac")).toBe("simulator");
   });
 });

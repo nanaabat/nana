@@ -24,7 +24,7 @@ public sealed class OooHttpClient : IDisposable
         if (string.IsNullOrWhiteSpace(baseUrl))
             throw new ArgumentException("baseUrl required", nameof(baseUrl));
         _ownsHttp = http is null;
-        _http = http ?? new HttpClient
+        _http = http ?? new HttpClient(new OooRequestMetaHandler())
         {
             BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/"),
             // Default HttpClient timeout is 100s - Connect felt like "a minute". Fail sooner.
@@ -82,6 +82,13 @@ public sealed class OooHttpClient : IDisposable
         }
     }
 
+    private static DateTime? _lastHealthOkUtc;
+
+    /// <summary>True when /health succeeded recently (plugin pre-warm or prior Connect).</summary>
+    public bool IsRecentlyAwake(TimeSpan window) =>
+        _lastHealthOkUtc.HasValue
+        && DateTime.UtcNow - _lastHealthOkUtc.Value <= window;
+
     /// <summary>
     /// Keep pinging /health until Core answers or <paramref name="budget"/> elapses.
     /// Covers Render cold wake without leaving OooConnect blocked on the 100s HttpClient default.
@@ -100,7 +107,11 @@ public sealed class OooHttpClient : IDisposable
             try
             {
                 var resp = await _http.GetAsync("health", linked.Token).ConfigureAwait(false);
-                if (resp.IsSuccessStatusCode) return true;
+                if (resp.IsSuccessStatusCode)
+                {
+                    _lastHealthOkUtc = DateTime.UtcNow;
+                    return true;
+                }
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
@@ -142,9 +153,21 @@ public sealed class OooHttpClient : IDisposable
         JsonElement record,
         CancellationToken ct = default)
     {
-        var resp = await _http
-            .PostAsJsonAsync($"v1/projects/{projectId}/records", record, JsonOptions, ct)
-            .ConfigureAwait(false);
+        HttpResponseMessage? last = null;
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            last?.Dispose();
+            last = await _http
+                .PostAsJsonAsync($"v1/projects/{projectId}/records", record, JsonOptions, ct)
+                .ConfigureAwait(false);
+            if ((int)last.StatusCode != 429 || attempt == 2)
+                break;
+            var delay = TimeSpan.FromSeconds(1);
+            if (last.Headers.RetryAfter?.Delta is { } retryDelta && retryDelta > TimeSpan.Zero)
+                delay = retryDelta > TimeSpan.FromSeconds(8) ? TimeSpan.FromSeconds(8) : retryDelta;
+            await Task.Delay(delay, ct).ConfigureAwait(false);
+        }
+        using var resp = last!;
         EnsureOk(resp, $"POST v1/projects/{projectId}/records");
         return (await resp.Content.ReadFromJsonAsync<SubmitRecordResponse>(JsonOptions, ct)
             .ConfigureAwait(false))!;
@@ -805,5 +828,23 @@ public sealed class OooHttpClient : IDisposable
     {
         if (_ownsHttp)
             _http.Dispose();
+    }
+}
+
+/// <summary>Stripe/Google-style per-call correlation. Hosted Core echoes X-Request-Id.</summary>
+internal sealed class OooRequestMetaHandler : DelegatingHandler
+{
+    public OooRequestMetaHandler()
+        : base(new HttpClientHandler())
+    {
+    }
+
+    protected override Task<HttpResponseMessage> SendAsync(
+        HttpRequestMessage request,
+        CancellationToken cancellationToken)
+    {
+        if (!request.Headers.Contains("X-Request-Id"))
+            request.Headers.TryAddWithoutValidation("X-Request-Id", Guid.NewGuid().ToString("D"));
+        return base.SendAsync(request, cancellationToken);
     }
 }

@@ -1,0 +1,17 @@
+---
+description: Echo device lease is the session for Desk, web APIs, and every CAD/device host
+globs: new/esi/lib/echo/**,new/esi/lib/auth/**,new/esi/new/desktop/**,new/esi/app/api/echo/**,new/esi/app/api/ooo/session/**
+alwaysApply: false
+---
+
+# Echo device lease (Law 8)
+
+The AWS device lease is the CAD/device session. Website cookies stay GoTrue.
+
+- Issue: `POST /api/echo/device-lease` (first link).
+- Use: header `x-echo-device-lease` on `/api/ooo/session` and other Esi APIs.
+- Do not require a live GoTrue JWT for CAD after the lease exists.
+- Desk, Rhino, Revit, Illustrator, Blender, Autodesk hosts, Raspberry Pi, and robotics sims share `~/.esi/profiles/`.
+- New hosts copy `ooo/connectors/shared/` (JS or Python). Do not add a second identity system.
+
+Contract: `lib/echo/echo-session-contract.ts`.

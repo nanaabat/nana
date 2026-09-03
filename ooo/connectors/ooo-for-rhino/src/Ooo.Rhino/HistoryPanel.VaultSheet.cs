@@ -260,14 +260,23 @@ public partial class HistoryPanel
 
             var currentVault = session.ProjectId;
             var seen = new HashSet<string>(StringComparer.Ordinal);
+            var usedTitles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             void AddVault(string id, string title, string? openSheetName = null)
             {
                 if (string.IsNullOrWhiteSpace(id) || !seen.Add(id)) return;
                 var shortId = BranchService.ShortVaultId(id);
-                var label = string.IsNullOrWhiteSpace(title)
+                var name = string.IsNullOrWhiteSpace(title) ? null : title.Trim();
+                if (string.Equals(name, "Untitled vault", StringComparison.OrdinalIgnoreCase))
+                    name = null;
+                // Name only in the dropdown; full proj_* id stays on ListItem.Key (backend).
+                // Append short id only when there is no title or two vaults share the same name.
+                var label = string.IsNullOrWhiteSpace(name)
                     ? shortId
-                    : $"{title.Trim()} ({shortId})";
+                    : usedTitles.Add(name)
+                        ? name
+                        : $"{name} ({shortId})";
+                usedTitles.Add(name ?? shortId);
                 // Keep vault title distinct from open sheet filename (CAM vs CAN confusion).
                 if (!string.IsNullOrWhiteSpace(openSheetName)
                     && string.Equals(id, currentVault, StringComparison.Ordinal))

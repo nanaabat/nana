@@ -146,6 +146,56 @@ function Save-EchoHostProfile($ConfigTable, [string]$AppUrlValue) {
   }
 }
 
+function Ensure-EchoDeviceLease {
+  $profileId = Resolve-EchoProfileId $AppUrl
+  $profilePath = Join-Path (Join-Path $esiDir 'profiles') ($profileId + '.json')
+  $deviceId = $null
+  $leaseToken = $null
+  $leaseExp = $null
+  $oooEndpoint = $null
+  if (Test-Path $profilePath) {
+    try {
+      $disk = Get-Content $profilePath -Raw | ConvertFrom-Json
+      if ($disk.deviceId) { $deviceId = [string]$disk.deviceId }
+      if ($disk.deviceLeaseToken) { $leaseToken = [string]$disk.deviceLeaseToken }
+      if ($disk.deviceLeaseExpiresAt) { $leaseExp = [string]$disk.deviceLeaseExpiresAt }
+      if ($disk.ooo_endpoint) { $oooEndpoint = [string]$disk.ooo_endpoint }
+    } catch {}
+  }
+  if ($leaseToken -and $leaseExp) {
+    try {
+      $exp = [datetime]::Parse($leaseExp).ToUniversalTime()
+      if ($exp -gt (Get-Date).ToUniversalTime().AddHours(24)) {
+        Write-Host '  [OK] Device lease still valid' -ForegroundColor Green
+        return $true
+      }
+    } catch {}
+  }
+  if (-not $deviceId -or $deviceId.Length -lt 8) {
+    $deviceId = ([guid]::NewGuid().ToString('N'))
+  }
+  try {
+    $body = @{ device_id = $deviceId } | ConvertTo-Json
+    $issued = Invoke-RestMethod -Method Post -Uri ($AppUrl + '/api/echo/device-lease') -Headers $script:AuthHeaders -Body $body -ContentType 'application/json' -UseBasicParsing -TimeoutSec 45
+    if (-not $issued.lease_token) { return $false }
+    $cfg = @{
+      appUrl = $AppUrl
+      accessToken = $Token
+      deviceId = $deviceId
+      deviceLeaseToken = [string]$issued.lease_token
+      deviceLeaseExpiresAt = [string]$issued.expires_at
+    }
+    if ($RefreshToken) { $cfg.refreshToken = $RefreshToken }
+    if ($oooEndpoint) { $cfg.ooo_endpoint = $oooEndpoint }
+    Save-EchoHostProfile $cfg $AppUrl
+    Write-Host '  [OK] Device lease written for this PC' -ForegroundColor Green
+    return $true
+  } catch {
+    Write-Host ('  Device lease skipped: ' + $_.Exception.Message) -ForegroundColor Yellow
+    return $false
+  }
+}
+
 function Ensure-EchoHostSession {
   $profileId = Resolve-EchoProfileId $AppUrl
   $null = Enter-EchoRefreshLock $profileId
@@ -154,14 +204,24 @@ function Ensure-EchoHostSession {
     if (Test-Path $profilePath) {
       try {
         $disk = Get-Content $profilePath -Raw | ConvertFrom-Json
-        if ($disk.accessToken) {
-          $script:AuthHeaders = @{ Authorization = ('Bearer ' + $disk.accessToken) }
+        $hdr = @{}
+        if ($disk.deviceLeaseToken) { $hdr['x-echo-device-lease'] = [string]$disk.deviceLeaseToken }
+        if ($disk.accessToken) { $hdr['Authorization'] = ('Bearer ' + $disk.accessToken) }
+        if ($hdr.Count -gt 0) {
           try {
-            $null = Invoke-RestMethod -Uri ($AppUrl + '/api/ooo/session') -Headers $script:AuthHeaders -UseBasicParsing -TimeoutSec 30
-            $script:Token = $disk.accessToken
-            $Token = $script:Token
+            $null = Invoke-RestMethod -Uri ($AppUrl + '/api/ooo/session') -Headers $hdr -UseBasicParsing -TimeoutSec 30
+            if ($disk.accessToken) {
+              $script:Token = $disk.accessToken
+              $Token = $script:Token
+              $script:AuthHeaders = @{ Authorization = ('Bearer ' + $disk.accessToken) }
+            }
             if ($disk.refreshToken) { $script:RefreshToken = $disk.refreshToken; $RefreshToken = $script:RefreshToken }
+            if ($disk.deviceLeaseToken) {
+              if (-not $script:AuthHeaders) { $script:AuthHeaders = @{} }
+              $script:AuthHeaders['x-echo-device-lease'] = [string]$disk.deviceLeaseToken
+            }
             Write-Host ('  [OK] Using saved ' + $profileId + ' session') -ForegroundColor Green
+            $null = Ensure-EchoDeviceLease
             return $true
           } catch {}
           if ($disk.refreshToken) { $script:RefreshToken = $disk.refreshToken; $RefreshToken = $disk.refreshToken }
@@ -171,11 +231,15 @@ function Ensure-EchoHostSession {
     $script:AuthHeaders = @{ Authorization = ('Bearer ' + $Token) }
     try {
       $null = Invoke-RestMethod -Uri ($AppUrl + '/api/ooo/session') -Headers $script:AuthHeaders -UseBasicParsing -TimeoutSec 30
+      $null = Ensure-EchoDeviceLease
       return $true
     } catch {
       $status = $null
       try { $status = [int]$_.Exception.Response.StatusCode } catch {}
-      if ($status -ne 401 -and $status -ne 403) { return $true }
+      if ($status -ne 401 -and $status -ne 403) {
+        $null = Ensure-EchoDeviceLease
+        return $true
+      }
     }
     if (-not $RefreshToken) {
       Write-Host ('  Session expired. Re-download from ' + $AppUrl + '/echo') -ForegroundColor Red
@@ -193,6 +257,7 @@ function Ensure-EchoHostSession {
     if ($RefreshToken) { $cfg.refreshToken = $RefreshToken }
     Save-EchoHostProfile $cfg $AppUrl
     Write-Host '  [OK] Session refreshed' -ForegroundColor Green
+    $null = Ensure-EchoDeviceLease
     return $true
   } catch {
     Write-Host ('  Could not refresh session: ' + $_.Exception.Message) -ForegroundColor Red

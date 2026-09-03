@@ -71,7 +71,7 @@ public class OooVaultsCommand : Command
                 VaultId = v.VaultId,
                 Title = title,
                 EsiProjectUrl = string.IsNullOrWhiteSpace(v.EsiProjectUrl) ? null : v.EsiProjectUrl.Trim(),
-                Label = $"{title} ({BranchService.ShortVaultId(v.VaultId)})",
+                Label = title,
             });
         }
 

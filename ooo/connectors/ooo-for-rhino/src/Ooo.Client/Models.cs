@@ -51,6 +51,9 @@ public sealed class SubmitRecordResponse
 
     [JsonPropertyName("code")]
     public string? Code { get; set; }
+
+    [JsonPropertyName("idempotent")]
+    public bool Idempotent { get; set; }
 }
 
 public sealed class SyncPushRequest

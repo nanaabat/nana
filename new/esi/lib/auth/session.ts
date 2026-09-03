@@ -7,7 +7,11 @@
 import { createSupabaseServerClient } from "@/lib/db/server";
 import { createSupabaseBrowserClient } from "@/lib/db/client";
 import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
-import { isIncompatibleSupabaseAccessToken } from "@/lib/auth/jwt-compat";
+import {
+  isExpiredAccessToken,
+  isIncompatibleSupabaseAccessToken,
+} from "@/lib/auth/jwt-compat";
+import { resolveUserFromDeviceLeaseHeaders } from "@/lib/echo/device-lease";
 import {
   hasSupabaseAuthCookies,
   withSupabaseTimeout,
@@ -33,7 +37,9 @@ export async function getCurrentUser(): Promise<User | null> {
 
     if (!bearerToken) {
       const cookieStore = await cookies();
-      if (!hasSupabaseAuthCookies(cookieStore.getAll())) return null;
+      if (!hasSupabaseAuthCookies(cookieStore.getAll())) {
+        return resolveUserFromDeviceLeaseHeaders(headers);
+      }
     }
 
     // Rhino / desktop send Authorization: Bearer <jwt>. Validate explicitly cookie
@@ -41,11 +47,20 @@ export async function getCurrentUser(): Promise<User | null> {
     if (bearerToken) {
       // Cloud ES256 / wrong-issuer leftovers after AWS cutover: skip GoTrue round-trip
       // (otherwise Desk/API waits ~8s per call and feels frozen).
-      if (isIncompatibleSupabaseAccessToken(bearerToken)) return null;
+      if (
+        isIncompatibleSupabaseAccessToken(bearerToken) ||
+        isExpiredAccessToken(bearerToken)
+      ) {
+        const leased = await resolveUserFromDeviceLeaseHeaders(headers);
+        if (leased) return leased;
+        if (isIncompatibleSupabaseAccessToken(bearerToken)) return null;
+      }
 
       const url = env.NEXT_PUBLIC_SUPABASE_URL;
       const key = env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-      if (!url || !key) return null;
+      if (!url || !key) {
+        return resolveUserFromDeviceLeaseHeaders(headers);
+      }
 
       const supabase = createClient(url, key, {
         auth: { persistSession: false, autoRefreshToken: false },
@@ -57,7 +72,8 @@ export async function getCurrentUser(): Promise<User | null> {
         "getCurrentUser.bearer",
         supabase.auth.getUser(bearerToken),
       );
-      return error || !user ? null : user;
+      if (!error && user) return user;
+      return resolveUserFromDeviceLeaseHeaders(headers);
     }
 
     const supabase = await createSupabaseServerClient();

@@ -10,7 +10,7 @@ import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
 import { authEntryPathFromCookie } from "@/lib/auth/auth-entry-client";
 import { onHardNavClick, shouldHardNavIi1PhoneTab } from "@/lib/nav/hard-navigate";
 import { II1_PHONE_PAGER_TABS, type Ii1PhonePagerTabId } from "@/lib/nav/phone-tabs";
-import { requestPhonePagerTab, usePhonePagerUi } from "@/lib/nav/phone-pager-ui";
+import { switchPhonePagerTab, usePhonePagerUi } from "@/lib/nav/phone-pager-ui";
 import { II1_BRAND } from "@/lib/morpho/post-formats";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
@@ -289,12 +289,16 @@ export function Ii1DesktopShell({
         return;
       }
       if (typeof window === "undefined") return;
-      requestPhonePagerTab(id, href);
       if (shouldHardNavIi1PhoneTab(pathname, href)) {
         window.location.assign(href);
         return;
       }
-      router.push(href);
+      // Line dock: paint + replaceState when cached; soft-fill only on first visit.
+      switchPhonePagerTab(id, href, {
+        navigate: (next) => {
+          router.replace(next);
+        },
+      });
     },
     [onPhoneTabSelect, pathname, phonePreview, router],
   );
@@ -655,15 +659,17 @@ export function Ii1DesktopShell({
                 e.preventDefault();
                 return;
               }
-              // Soft-nav pager roots for Instagram keep-alive; hard-nav elsewhere.
+              // Nested / non-pager: full hard hop. Pager roots: Line dock switch.
               if (shouldHardNavIi1PhoneTab(pathname, tab.href)) {
-                requestPhonePagerTab(tab.id, tab.href);
                 onHardNavClick(tab.href, e);
                 return;
               }
               e.preventDefault();
-              requestPhonePagerTab(tab.id, tab.href);
-              router.push(tab.href);
+              switchPhonePagerTab(tab.id, tab.href, {
+                navigate: (next) => {
+                  router.replace(next);
+                },
+              });
             }}
           >
             {tab.id === "profile" && viewerAvatarUrl ? (

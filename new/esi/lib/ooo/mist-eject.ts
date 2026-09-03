@@ -1,5 +1,6 @@
 import { env } from "@/config/env";
 import { mintOooCoreTokenV2 } from "@/lib/ooo/core-token";
+import { oooCoreRequestHeaders, readOooCoreError } from "@/lib/ooo/core-fetch";
 import { listMistVaultGrantsForUser } from "@/lib/ooo/mist-grants";
 
 /**
@@ -24,21 +25,21 @@ export async function ejectMistLiveSeats(opts: {
       `${coreUrl}/v1/projects/${encodeURIComponent(opts.vaultId)}/live/eject`,
       {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
+        headers: oooCoreRequestHeaders({ bearerToken: token }),
         body: JSON.stringify({ user_id: opts.revokedUserId }),
         cache: "no-store",
       }
     );
+    if (!resp.ok) {
+      const err = await readOooCoreError(resp);
+      return {
+        ok: false,
+        error: err.code || err.error || `http_${resp.status}`,
+      };
+    }
     const body = (await resp.json().catch(() => ({}))) as {
       ejected_sessions?: number;
-      error?: string;
     };
-    if (!resp.ok) {
-      return { ok: false, error: typeof body.error === "string" ? body.error : `http_${resp.status}` };
-    }
     return { ok: true, ejected_sessions: body.ejected_sessions ?? 0 };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "eject_failed" };
