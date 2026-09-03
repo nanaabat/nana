@@ -4,26 +4,14 @@ import {
   phonePagerIndex,
 } from "@/lib/nav/phone-tabs";
 
-/** Inner carousels, compose, and floating docks keep their own horizontal gestures. */
-export const PHONE_PAGE_SWIPE_BLOCK_SELECTOR = [
+/**
+ * Chrome that always owns the gesture: docks, tab bar, fields, overlays.
+ * Screen-edge swipe cannot start here.
+ */
+export const PHONE_PAGE_SWIPE_HARD_BLOCK_SELECTOR = [
   ".ii1-line-dock",
   ".ii1-search-dock",
   ".ii1-phone-tabs",
-  /* Open chain: reply-swipe owns horizontal. Tab pager must not steal it. */
-  ".ii1-msgs__log",
-  ".ii1-msgs__pane",
-  ".ii1-msgs__compose",
-  ".ii1-msgs--sheet",
-  ".ii1-process__x-stack",
-  ".ii1-process__strips",
-  ".ii1-search__strip",
-  ".ii1-search__tabs",
-  ".ii1-search__band--branch",
-  ".ii1-search__band-track",
-  ".ii1-profile__tabs",
-  ".ii1-msgs__friend-lines",
-  ".ii1-post__stage",
-  ".ii1-triptych",
   ".ii1-post-sheet",
   ".ii1-comments",
   ".ii1-create",
@@ -34,6 +22,36 @@ export const PHONE_PAGE_SWIPE_BLOCK_SELECTOR = [
   "select",
   "[contenteditable=true]",
 ].join(", ");
+
+/**
+ * Surfaces that own horizontal (carousel / process / chat / strips).
+ * Single-image posts are not listed: Instagram rule, swipe changes tabs.
+ * Screen-edge swipe can start even on these.
+ */
+export const PHONE_PAGE_SWIPE_CONTENT_BLOCK_SELECTOR = [
+  ".ii1-triptych",
+  ".ii1-process__x-stack",
+  ".ii1-process__strips",
+  ".ii1-search__strip",
+  ".ii1-search__tabs",
+  ".ii1-search__band--branch",
+  ".ii1-search__band-track",
+  ".ii1-profile__tabs",
+  ".ii1-msgs__friend-lines",
+  ".ii1-msgs__log",
+  ".ii1-msgs__pane",
+  ".ii1-msgs__compose",
+  ".ii1-msgs--sheet",
+].join(", ");
+
+/** Combined list for tests and docs. Lane stages are checked in JS. */
+export const PHONE_PAGE_SWIPE_BLOCK_SELECTOR = [
+  PHONE_PAGE_SWIPE_HARD_BLOCK_SELECTOR,
+  PHONE_PAGE_SWIPE_CONTENT_BLOCK_SELECTOR,
+].join(", ");
+
+/** Left/right px that always starts a tab swipe (Snapchat escape). */
+export const PHONE_PAGE_SWIPE_EDGE_PX = 28;
 
 /** Pixels of movement before locking to X or Y. */
 export const PHONE_PAGE_SWIPE_AXIS_PX = 8;
@@ -67,9 +85,47 @@ export function lockPhonePageSwipeAxis(
   return Math.abs(dx) > Math.abs(dy) ? "x" : "y";
 }
 
-export function targetIsPhonePageSwipeBlocked(target: EventTarget | null): boolean {
-  if (!(target instanceof Element)) return false;
-  return Boolean(target.closest(PHONE_PAGE_SWIPE_BLOCK_SELECTOR));
+export function isPhonePageSwipeEdgeStart(
+  clientX: number,
+  viewportWidth: number,
+  edgePx: number = PHONE_PAGE_SWIPE_EDGE_PX,
+): boolean {
+  if (viewportWidth <= 0) return false;
+  return clientX <= edgePx || clientX >= viewportWidth - edgePx;
+}
+
+function isDomElement(target: EventTarget | null): target is Element {
+  return typeof Element !== "undefined" && target instanceof Element;
+}
+
+function targetIsHardSwipeBlocked(target: EventTarget | null): boolean {
+  if (!isDomElement(target)) return false;
+  return Boolean(target.closest(PHONE_PAGE_SWIPE_HARD_BLOCK_SELECTOR));
+}
+
+function targetOwnsHorizontalContent(target: EventTarget | null): boolean {
+  if (!isDomElement(target)) return false;
+  const stage = target.closest(".ii1-post__stage");
+  if (stage && stage.closest(".ii1-post--lanes")) return true;
+  return Boolean(target.closest(PHONE_PAGE_SWIPE_CONTENT_BLOCK_SELECTOR));
+}
+
+/**
+ * Instagram: single photos do not block tab swipe.
+ * Snapchat: screen edge still pages even on a carousel.
+ */
+export function targetIsPhonePageSwipeBlocked(
+  target: EventTarget | null,
+  clientX?: number,
+  viewportWidth?: number,
+): boolean {
+  if (targetIsHardSwipeBlocked(target)) return true;
+  const onEdge =
+    clientX != null &&
+    viewportWidth != null &&
+    isPhonePageSwipeEdgeStart(clientX, viewportWidth);
+  if (onEdge) return false;
+  return targetOwnsHorizontalContent(target);
 }
 
 export function shouldIgnorePhonePageSwipe(input: {

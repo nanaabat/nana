@@ -12,8 +12,10 @@ import {
   isPhonePageSwipeSkipPath,
   lockPhonePageSwipeAxis,
   pageSwipeConflictsWithDockDrag,
+  isPhonePageSwipeEdgeStart,
   peekPageTranslateX,
   PHONE_PAGE_SWIPE_BLOCK_SELECTOR,
+  PHONE_PAGE_SWIPE_EDGE_PX,
   PHONE_PAGE_SWIPE_SNAP_RATIO,
   rubberBandPageSwipeDx,
   shouldIgnorePhonePageSwipe,
@@ -143,6 +145,15 @@ describe("phone page swipe math", () => {
     expect(PHONE_PAGE_SWIPE_BLOCK_SELECTOR).toContain(".ii1-msgs__log");
     expect(PHONE_PAGE_SWIPE_BLOCK_SELECTOR).toContain(".ii1-msgs__pane");
     expect(PHONE_PAGE_SWIPE_BLOCK_SELECTOR).toContain(".ii1-msgs--sheet");
+    expect(PHONE_PAGE_SWIPE_BLOCK_SELECTOR).not.toMatch(/(^|,)\s*\.ii1-post__stage\s*(,|$)/);
+    const swipeSrc = readFileSync(join(process.cwd(), "lib/ui/phone-page-swipe.ts"), "utf8");
+    expect(swipeSrc).toContain(".ii1-post--lanes");
+  });
+
+  it("uses a Snapchat-style screen-edge zone so a carousel cannot trap you", () => {
+    expect(isPhonePageSwipeEdgeStart(12, 390)).toBe(true);
+    expect(isPhonePageSwipeEdgeStart(390 - PHONE_PAGE_SWIPE_EDGE_PX, 390)).toBe(true);
+    expect(isPhonePageSwipeEdgeStart(195, 390)).toBe(false);
   });
 });
 

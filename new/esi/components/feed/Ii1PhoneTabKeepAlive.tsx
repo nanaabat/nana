@@ -14,11 +14,7 @@ import {
   phonePagerTabIdFromPath,
   type Ii1PhonePagerTabId,
 } from "@/lib/nav/phone-tabs";
-import {
-  setPhonePagerDisplayTab,
-  setPhonePagerWarming,
-  takePhonePagerUserTarget,
-} from "@/lib/nav/phone-pager-ui";
+import { setPhonePagerDisplayTab, usePhonePagerUi } from "@/lib/nav/phone-pager-ui";
 
 const MAX_CACHED = II1_PHONE_PAGER_TABS.length;
 
@@ -28,27 +24,26 @@ function readIsPhone(): boolean {
 }
 
 /**
- * Instagram-style keep-alive for the five phone pager roots.
+ * Line-shaped keep-alive for the five phone tab roots.
  *
- * - Visited tabs stay mounted (hidden) and freeze on leave so soft-nav RSC
- *   payloads never remount them.
- * - Display tab swaps only when the target panel is already cached (0s chrome).
- *   Until then the previous panel stays on screen (no Loading flash).
- * - After first paint, background-warms the other roots into the cache so the
- *   first tap on each tab is also instant.
+ * Instagram / Pinterest / X: bottom tabs are tap destinations. They keep
+ * visited rooms mounted. They do not walk the URL to prefetch.
+ *
+ * - Tap flips chrome immediately; a cached panel paints before the route.
+ * - Visited tabs stay mounted (hidden) and freeze on leave.
+ * - Warm is prefetch only. Never walk tab URLs in the background.
  */
 export function Ii1PhoneTabKeepAlive({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? "";
   const router = useRouter();
   const routeTabId = phonePagerTabIdFromPath(pathname);
+  const pagerUi = usePhonePagerUi();
+  const askedTabId = pagerUi.displayTabId;
   const cacheRef = useRef<Map<string, ReactNode>>(new Map());
   const frozenRef = useRef<Set<string>>(new Set());
   const orderRef = useRef<string[]>([]);
   const activeRouteRef = useRef<string | null>(null);
   const displayTabRef = useRef<string | null>(null);
-  const warmingRef = useRef(false);
-  const warmDoneRef = useRef(false);
-  const homeHrefRef = useRef("/explore");
   const [isPhone, setIsPhone] = useState(readIsPhone);
   const [displayTabId, setDisplayTabId] = useState<string | null>(routeTabId);
   const [, bump] = useState(0);
@@ -96,123 +91,20 @@ export function Ii1PhoneTabKeepAlive({ children }: { children: ReactNode }) {
     }
     orderRef.current = order;
 
-    // Instant swap when target is already warm; otherwise keep prior panel up.
-    const canShow =
-      cacheRef.current.has(routeTabId) &&
-      (frozenRef.current.has(routeTabId) ||
-        displayTabRef.current == null ||
-        displayTabRef.current === routeTabId ||
-        warmingRef.current);
-
-    if (!warmingRef.current) {
-      if (canShow || !displayTabRef.current) {
-        displayTabRef.current = routeTabId;
-        setDisplayTabId(routeTabId);
-        setPhonePagerDisplayTab(routeTabId as Ii1PhonePagerTabId);
-      } else if (cacheRef.current.has(routeTabId)) {
-        // First paint of this tab just landed: flip now (content ready, not a spinner shell).
-        displayTabRef.current = routeTabId;
-        setDisplayTabId(routeTabId);
-        setPhonePagerDisplayTab(routeTabId as Ii1PhonePagerTabId);
-      }
-    }
-
-    bump((n) => n + 1);
-  }, [routeTabId, children, isPhone, pathname]);
-
-  // When deferred, flip as soon as the route panel is cached.
-  useLayoutEffect(() => {
-    if (!isPhone || !routeTabId || warmingRef.current) return;
-    if (displayTabRef.current === routeTabId) return;
-    if (!cacheRef.current.has(routeTabId)) return;
     displayTabRef.current = routeTabId;
     setDisplayTabId(routeTabId);
     setPhonePagerDisplayTab(routeTabId as Ii1PhonePagerTabId);
     bump((n) => n + 1);
-  }, [isPhone, routeTabId, children]);
+  }, [routeTabId, children, isPhone, pathname]);
 
-  // Background warm: quietly visit every pager root once, freeze, restore.
-  useEffect(() => {
-    if (!isPhone || !routeTabId || warmDoneRef.current) return;
-    let cancelled = false;
-    const startHref =
-      II1_PHONE_PAGER_TABS.find((t) => t.id === routeTabId)?.href ?? (pathname || "/explore");
-    homeHrefRef.current = startHref;
-
-    const waitForTab = (id: string, ms: number) =>
-      new Promise<boolean>((resolve) => {
-        const t0 = Date.now();
-        const tick = () => {
-          if (cancelled) {
-            resolve(false);
-            return;
-          }
-          if (cacheRef.current.has(id)) {
-            resolve(true);
-            return;
-          }
-          if (Date.now() - t0 > ms) {
-            resolve(false);
-            return;
-          }
-          window.setTimeout(tick, 50);
-        };
-        tick();
-      });
-
-    const warm = async () => {
-      await new Promise((r) => window.setTimeout(r, 600));
-      if (cancelled || warmDoneRef.current) return;
-      warmingRef.current = true;
-      setPhonePagerWarming(true);
-      const targets = II1_PHONE_PAGER_TABS.filter((t) => !cacheRef.current.has(t.id));
-      for (const tab of targets) {
-        if (cancelled) break;
-        const userHref = takePhonePagerUserTarget();
-        if (userHref) {
-          homeHrefRef.current = userHref;
-          break;
-        }
-        try {
-          router.replace(tab.href);
-        } catch {
-          break;
-        }
-        const ok = await waitForTab(tab.id, 12_000);
-        if (ok) frozenRef.current.add(tab.id);
-      }
-      const steered = takePhonePagerUserTarget();
-      if (steered) homeHrefRef.current = steered;
-      if (!cancelled) {
-        try {
-          router.replace(homeHrefRef.current);
-        } catch {
-          /* ignore */
-        }
-        await waitForTab(
-          phonePagerTabIdFromPath(homeHrefRef.current) ?? routeTabId,
-          8_000,
-        );
-      }
-      warmingRef.current = false;
-      setPhonePagerWarming(false);
-      warmDoneRef.current = true;
-      const restoreId = phonePagerTabIdFromPath(homeHrefRef.current) ?? routeTabId;
-      displayTabRef.current = restoreId;
-      setDisplayTabId(restoreId);
-      setPhonePagerDisplayTab(restoreId as Ii1PhonePagerTabId);
-      bump((n) => n + 1);
-    };
-
-    void warm();
-    return () => {
-      cancelled = true;
-      warmingRef.current = false;
-      setPhonePagerWarming(false);
-    };
-    // Warm once per phone session after first rooted tab.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isPhone, Boolean(routeTabId)]);
+  useLayoutEffect(() => {
+    if (!isPhone || !askedTabId) return;
+    if (!cacheRef.current.has(askedTabId)) return;
+    if (displayTabRef.current === askedTabId) return;
+    displayTabRef.current = askedTabId;
+    setDisplayTabId(askedTabId);
+    bump((n) => n + 1);
+  }, [askedTabId, isPhone]);
 
   if (!isPhone || !routeTabId) {
     return <>{children}</>;
@@ -237,7 +129,6 @@ export function Ii1PhoneTabKeepAlive({ children }: { children: ReactNode }) {
       className="ii1-phone-keepalive"
       data-active-tab={shown}
       data-route-tab={routeTabId}
-      data-warming={warmingRef.current ? "1" : "0"}
     >
       {[...cacheRef.current.entries()].map(([id, node]) => {
         const active = id === shown;
