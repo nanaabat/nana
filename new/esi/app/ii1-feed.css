@@ -2982,7 +2982,7 @@
     max-width: 100%;
     margin: 0;
     z-index: 80;
-    /* Match Line / Search dock compositor lock: stay painted over nested scrollers. */
+    /* Stationary compositor lock: stay painted over nested scrollers. */
     transform: translate3d(0, 0, 0) !important;
     -webkit-transform: translate3d(0, 0, 0) !important;
     isolation: isolate;
@@ -2990,11 +2990,6 @@
     overscroll-behavior: none;
     touch-action: manipulation;
     pointer-events: auto;
-  }
-
-  .ii1-phone-tabs--locked {
-    /* Same token as .ii1-line-dock--locked / .ii1-search-dock--locked: no drag gestures. */
-    touch-action: manipulation;
   }
 
   html:has(.ii1-app) {
@@ -3718,7 +3713,7 @@
   padding-bottom: max(0.35rem, env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--esi-border-subtle, var(--ii1-border));
   /*
-   * Same lock contract as Line / Search docks (useDraggableDock lockedBottom):
+   * Stationary phone tab bar (not a draggable dock):
    * viewport-fixed edge chrome, own compositor layer, never sticky / document flow.
    */
   position: fixed;
@@ -3738,10 +3733,6 @@
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   color: var(--esi-text, var(--ii1-text));
-}
-
-.ii1-phone-tabs--locked {
-  touch-action: manipulation;
 }
 
 .ii1-phone-tabs__item {
@@ -11415,8 +11406,7 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 }
 
 .ii1-line-dock--locked,
-.ii1-search-dock--locked,
-.ii1-phone-tabs--locked {
+.ii1-search-dock--locked {
   touch-action: auto;
 }
 
