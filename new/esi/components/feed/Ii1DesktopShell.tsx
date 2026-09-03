@@ -16,6 +16,7 @@ import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import { isPublicVaultIi1Path } from "@/lib/projects/public-vault-path";
 import { usePhonePageSwipe } from "@/hooks/usePhonePageSwipe";
+import { useDraggableDock } from "@/hooks/useDraggableDock";
 
 export type Ii1NavId =
   | "home"
@@ -306,6 +307,11 @@ export function Ii1DesktopShell({
     stageRef: pagerStageRef,
     peekRef: pagerPeekRef,
     onCommit: commitPhonePage,
+  });
+
+  // Same lock as Line / Search docks: fixed bottom chrome, no drag, no scroll unpin.
+  const { isDraggable: phoneTabsDraggable } = useDraggableDock("ii1-phone-tabs-pos", {
+    lockedBottom: true,
   });
 
   useEffect(() => {
@@ -654,10 +660,11 @@ export function Ii1DesktopShell({
         </div>
       ) : null}
 
-      {/* iPhone bottom tab bar */}
+      {/* iPhone bottom tab bar: locked like Line / Search docks */}
       <nav
-        className="ii1-phone-tabs"
+        className={`ii1-phone-tabs is-edge-bottom${!phoneTabsDraggable ? " ii1-phone-tabs--locked" : ""}`}
         aria-label="II.I tabs"
+        data-dock-edge="bottom"
         hidden={Boolean(
           pathname?.startsWith("/m/") ||
             pathname?.startsWith("/explore/create") ||
