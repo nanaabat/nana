@@ -154,6 +154,8 @@ export interface PublicProfile {
   avatarObjectPosition?: string;
   /** Custom line on public pulse section */
   pulseNote?: string;
+  /** Paid / beta / admin Time Machine mark (never for free). */
+  timeMachineMark?: boolean;
 }
 
 export interface PrivateProfile {
