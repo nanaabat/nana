@@ -9,6 +9,11 @@ export const PHONE_PAGE_SWIPE_BLOCK_SELECTOR = [
   ".ii1-line-dock",
   ".ii1-search-dock",
   ".ii1-phone-tabs",
+  /* Open chain: reply-swipe owns horizontal. Tab pager must not steal it. */
+  ".ii1-msgs__log",
+  ".ii1-msgs__pane",
+  ".ii1-msgs__compose",
+  ".ii1-msgs--sheet",
   ".ii1-process__x-stack",
   ".ii1-process__strips",
   ".ii1-search__strip",
