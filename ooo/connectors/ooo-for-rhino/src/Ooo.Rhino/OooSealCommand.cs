@@ -23,10 +23,30 @@ public class OooSealCommand : Command
         }
 
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
-        if (string.IsNullOrEmpty(session.ProjectId))
+        if (string.IsNullOrEmpty(session.ProjectId)
+            && !ConnectPromptService.TryEnsureConnected(doc, EnglishName))
         {
-            RhinoApp.WriteLine("OOO: run OooConnect first.");
             return Result.Nothing;
+        }
+
+        session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
+        if (string.IsNullOrEmpty(session.ProjectId))
+            return Result.Nothing;
+
+        // Explicit Seal: remint Esi + Core bearer before Chronicle package (tip CAD presign).
+        if (EsiPlatformClient.IsConfigured && !plugin.LocalDevOverrideActive)
+        {
+            var gate = EsiPlatformClient.EnsureConnectAllowedAsync().GetAwaiter().GetResult();
+            if (!gate.Ok)
+            {
+                RhinoApp.WriteLine(
+                    $"OOO: sign-in expired. {gate.Message ?? "Run OooConnect or Echo Setup, then Seal again."}");
+                return Result.Nothing;
+            }
+
+            if (!string.IsNullOrWhiteSpace(gate.CoreToken))
+                plugin.Client.SetBearerToken(gate.CoreToken);
+            DocumentSession.ClearAccessPause();
         }
 
         // Prefer Working tip (head). Viewing a Seal span must not re-seal an old tip.
@@ -49,7 +69,7 @@ public class OooSealCommand : Command
 
         if (string.IsNullOrEmpty(recordId))
         {
-            RhinoApp.WriteLine("OOO: nothing to seal yet — model a bit, then try again.");
+            RhinoApp.WriteLine("OOO: nothing to seal yet. Model a bit, then try again.");
             return Result.Nothing;
         }
 

@@ -404,7 +404,58 @@
     }
   }
 
+  function echoLeaseApi() {
+    try {
+      if (typeof window !== "undefined" && window.EchoDeviceLease) return window.EchoDeviceLease;
+    } catch (e0) {}
+    try {
+      return require("./echo-device-lease.js");
+    } catch (e1) {
+      return null;
+    }
+  }
+
+  function hasLiveDeviceLease(cfg, nowMs) {
+    var api = echoLeaseApi();
+    if (api && typeof api.hasLiveDeviceLease === "function") {
+      return api.hasLiveDeviceLease(cfg, nowMs);
+    }
+    nowMs = typeof nowMs === "number" ? nowMs : Date.now();
+    var lease =
+      cfg && typeof cfg.deviceLeaseToken === "string"
+        ? cfg.deviceLeaseToken.trim()
+        : "";
+    if (!lease) return false;
+    var raw =
+      cfg && typeof cfg.deviceLeaseExpiresAt === "string"
+        ? cfg.deviceLeaseExpiresAt.trim()
+        : "";
+    if (!raw) return true;
+    var exp = Date.parse(raw);
+    return Number.isFinite(exp) ? exp > nowMs : true;
+  }
+
+  function esiAuthHeaders(cfg, nowMs) {
+    var api = echoLeaseApi();
+    if (api && typeof api.authHeaders === "function") return api.authHeaders(cfg, nowMs);
+    var headers = {};
+    var lease =
+      cfg && typeof cfg.deviceLeaseToken === "string" ? cfg.deviceLeaseToken.trim() : "";
+    if (lease) headers["x-echo-device-lease"] = lease;
+    if (
+      !hasLiveDeviceLease(cfg, nowMs) &&
+      cfg &&
+      typeof cfg.accessToken === "string" &&
+      cfg.accessToken.trim()
+    ) {
+      headers.Authorization = "Bearer " + cfg.accessToken.trim();
+    }
+    return headers;
+  }
+
   function refreshEsiAccessToken(cfg) {
+    // If the device lease is still live, we should not churn GoTrue refresh tokens.
+    if (hasLiveDeviceLease(cfg)) return Promise.resolve(false);
     if (!cfg || !cfg.refreshToken || !cfg.appUrl) return Promise.resolve(false);
     var profileId = resolveEchoProfileId(cfg.appUrl);
     return enterEchoRefreshLock(profileId).then(function (lockDir) {
@@ -453,7 +504,7 @@
 
   function requestOooSession(cfg) {
     return fetch(cfg.appUrl.replace(/\/+$/, "") + "/api/ooo/session", {
-      headers: { Authorization: "Bearer " + cfg.accessToken },
+      headers: esiAuthHeaders(cfg),
     }).then(function (res) {
       return res
         .json()
@@ -509,7 +560,12 @@
         return requestOooSession(cfg);
       }
       function maybeProactiveRefresh() {
-        if (cfg.refreshToken && tokenExpiresWithin(cfg.accessToken, 600)) {
+        if (
+          cfg.refreshToken
+          && cfg.accessToken
+          && !hasLiveDeviceLease(cfg)
+          && tokenExpiresWithin(cfg.accessToken, 600)
+        ) {
           return refreshEsiAccessToken(cfg);
         }
         return Promise.resolve();
@@ -520,7 +576,7 @@
           if (result.status === 401 && cfg.refreshToken) {
             return refreshEsiAccessToken(cfg).then(function (refreshed) {
               if (!refreshed) {
-                throw new Error("Re-run Echo Setup from /echo once to enable auto-renewal");
+                throw new Error("Re-run Echo Setup from /echo once to enable auto-renewal (or renew device lease)");
               }
               return loadSession();
             });
@@ -645,13 +701,12 @@
   }
 
   function linkVault(vaultId, title) {
-    if (!esiConfig || !esiConfig.appUrl || !esiConfig.accessToken) return Promise.resolve(null);
+    if (!esiConfig || !esiConfig.appUrl) return Promise.resolve(null);
+    var headers = Object.assign({ "Content-Type": "application/json" }, esiAuthHeaders(esiConfig));
+    if (!headers["x-echo-device-lease"] && !headers.Authorization) return Promise.resolve(null);
     return fetch(esiConfig.appUrl.replace(/\/+$/, "") + "/api/ooo/projects/link", {
       method: "POST",
-      headers: {
-        Authorization: "Bearer " + esiConfig.accessToken,
-        "Content-Type": "application/json",
-      },
+      headers: headers,
       body: JSON.stringify({ vault_id: vaultId, title: title }),
     })
       .then(function (res) {

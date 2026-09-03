@@ -15,11 +15,25 @@ export const CAD_HOST_TOOLS = [
   "illustrator",
   "indesign",
   "autocad",
+  "civil3d",
+  "maya",
+  "max",
+  "fusion",
+  "inventor",
+  "navisworks",
   "solidworks",
   "blender",
   "sketchup",
   "archicad",
   "vectorworks",
+  "catia",
+  "nx",
+  "creo",
+  "onshape",
+  "houdini",
+  "cinema4d",
+  "andy",
+  "isaac",
   "esi",
 ] as const;
 
@@ -38,22 +52,45 @@ const ALIASES: Record<string, string> = {
   aca: "autocad",
   "auto-cad": "autocad",
   sw: "solidworks",
+  "3dsmax": "max",
+  "3ds-max": "max",
+  "3ds": "max",
+  fusion360: "fusion",
+  "fusion-360": "fusion",
+  "civil-3d": "civil3d",
+  civil: "civil3d",
+  "isaac-sim": "isaac",
+  isaasim: "isaac",
 };
 
-export type CadHostKind = "3d" | "2d" | "platform" | "unknown";
+export type CadHostKind = "3d" | "2d" | "platform" | "simulator" | "unknown";
 
 const HOST_KIND: Record<string, CadHostKind> = {
   rhino: "3d",
   revit: "3d",
   grasshopper: "3d",
   autocad: "3d",
+  civil3d: "3d",
+  maya: "3d",
+  max: "3d",
+  fusion: "3d",
+  inventor: "3d",
+  navisworks: "3d",
   solidworks: "3d",
   blender: "3d",
   sketchup: "3d",
   archicad: "3d",
   vectorworks: "3d",
+  catia: "3d",
+  nx: "3d",
+  creo: "3d",
+  onshape: "3d",
+  houdini: "3d",
+  cinema4d: "3d",
   illustrator: "2d",
   indesign: "2d",
+  andy: "simulator",
+  isaac: "simulator",
   esi: "platform",
 };
 
@@ -63,7 +100,8 @@ export function normalizeCadHostTool(tool: string | null | undefined): string {
   if (!raw) return "unknown";
   const aliased = ALIASES[raw] ?? raw;
   const cleaned = aliased.replace(/[^a-z0-9_-]/g, "").slice(0, 32);
-  return cleaned || "unknown";
+  if (!cleaned) return "unknown";
+  return ALIASES[cleaned] ?? cleaned;
 }
 
 export function cadHostKind(tool: string | null | undefined): CadHostKind {
