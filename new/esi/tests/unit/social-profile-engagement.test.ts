@@ -88,6 +88,7 @@ describe("public profile filter", () => {
       avatarUrl: undefined,
       avatarObjectPosition: undefined,
       pulseNote: undefined,
+      timeMachineMark: false,
     });
 
     const moments = filterPublicMoments([
