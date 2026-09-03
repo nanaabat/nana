@@ -124,6 +124,8 @@ OOO_DATA_DIR=/data
 OOO_HA_PROFILE=durable_single
 OOO_REQUIRE_DISK_WRITABLE=1
 OOO_CORE_AUTH_SECRET=...
+# Optional. Hosted default is 600 mutate req/min/user when auth secret is set. 0 = off.
+# OOO_RATE_LIMIT_MUTATE_PER_MINUTE=600
 ```
 
 5. Caddy reverse-proxies `https://<hostname>` → `127.0.0.1:8080`

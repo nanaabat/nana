@@ -54,6 +54,7 @@ export async function probeOooCoreHealth(
       method: "GET",
       cache: "no-store",
       signal: controller.signal,
+      headers: { "X-Request-Id": crypto.randomUUID() },
     });
     const latencyMs = Date.now() - started;
     let diskOk = true;

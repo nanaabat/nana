@@ -11,10 +11,36 @@ import {
 } from "@/lib/echo/echo-host-profiles";
 
 /** Monotonic contract version - bump when renewal rules change. */
-export const ECHO_SESSION_CONTRACT_VERSION = "1.2.1";
+export const ECHO_SESSION_CONTRACT_VERSION = "1.5.0";
 
 /** Proactive refresh when JWT exp is within this many seconds. */
 export const ECHO_SESSION_PROACTIVE_REFRESH_SEC = 600;
+
+/** CAD parking permit lifetime (Autodesk-style offline window). */
+export const ECHO_DEVICE_LEASE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** Extend the lease when remaining time drops to this (Rhino: refresh after ~10% used). */
+export const ECHO_DEVICE_LEASE_RENEW_REMAINING_MS = Math.floor(ECHO_DEVICE_LEASE_TTL_MS * 0.9);
+
+/** Header every host sends so APIs accept the lease without a live GoTrue JWT. */
+export const ECHO_DEVICE_LEASE_HEADER = "x-echo-device-lease";
+
+/**
+ * What kind of machine holds the lease. Not a CAD ToolRef.
+ * Raspberry Pi, a robot, and a laptop all use the same lease API.
+ */
+export const ECHO_DEVICE_KINDS = [
+  "desktop",
+  "cad-plugin",
+  "headless",
+  "raspberrypi",
+  "robot",
+  "simulator",
+] as const;
+
+export type EchoDeviceKind = (typeof ECHO_DEVICE_KINDS)[number];
+
+export const ECHO_DEVICE_LEASE_PATH = "/api/echo/device-lease";
 
 /** Local config path (Windows/macOS). Active session + activeProfile. */
 export const ECHO_LOCAL_CONFIG_RELATIVE = ".esi/config.json";
@@ -41,7 +67,7 @@ export const ECHO_SESSION_CONFIG_KEYS = [
  * Human rule - duplicated in OOO Laws so every connector author sees the same bar.
  */
 export const ECHO_SESSION_LAW_SUMMARY =
-  "No expiration prompts: renew accessToken silently via refreshToken; only re-run Echo Setup when refresh fails. Keep esi-test and tryesi profiles side by side under .esi/profiles. Serialize refresh with a per-host lock file; server returns the successor pair if a rotated refresh is posted again.";
+  "No expiration prompts: idle is not logout. The AWS device lease is the session for every CAD host, Autodesk product, Blender, Raspberry Pi, robotics simulator, Desk, and any future device until a better contract replaces this one. GoTrue refresh is first-link only. Models inherit that session. Re-run Echo Setup only when the lease is missing or revoked. Keep esi-test and tryesi profiles side by side under .esi/profiles.";
 
 export type EchoLocalConfig = {
   appUrl: string;
@@ -50,4 +76,47 @@ export type EchoLocalConfig = {
   ooo_endpoint?: string;
   /** Active host profile id (esi-test | tryesi | hostname slug). */
   activeProfile?: string;
+  /** Stable id for this PC + profile. */
+  deviceId?: string;
+  /** AWS device lease secret (not a GoTrue refresh token). */
+  deviceLeaseToken?: string;
+  deviceLeaseExpiresAt?: string;
+  /** Optional machine class (desktop, raspberrypi, robot, simulator). */
+  deviceKind?: EchoDeviceKind | string;
 };
+
+export type EchoLeaseConfigSlice = {
+  accessToken?: string | null;
+  deviceLeaseToken?: string | null;
+  deviceLeaseExpiresAt?: string | null;
+};
+
+/** True when this machine can skip GoTrue and talk to Esi with the parking permit. */
+export function hasLiveDeviceLease(
+  cfg: EchoLeaseConfigSlice | null | undefined,
+  nowMs = Date.now(),
+): boolean {
+  const lease = typeof cfg?.deviceLeaseToken === "string" ? cfg.deviceLeaseToken.trim() : "";
+  if (!lease) return false;
+  const raw = typeof cfg?.deviceLeaseExpiresAt === "string" ? cfg.deviceLeaseExpiresAt.trim() : "";
+  if (!raw) return true;
+  const exp = Date.parse(raw);
+  return Number.isFinite(exp) ? exp > nowMs : true;
+}
+
+/**
+ * Headers for /api/ooo/session and other Esi APIs.
+ * Lease wins. Bearer is only for first-link before a lease exists.
+ */
+export function echoDeviceLeaseAuthHeaders(
+  cfg: EchoLeaseConfigSlice | null | undefined,
+  nowMs = Date.now(),
+): Record<string, string> {
+  const headers: Record<string, string> = {};
+  const lease = typeof cfg?.deviceLeaseToken === "string" ? cfg.deviceLeaseToken.trim() : "";
+  if (lease) headers[ECHO_DEVICE_LEASE_HEADER] = lease;
+  const live = hasLiveDeviceLease(cfg, nowMs);
+  const access = typeof cfg?.accessToken === "string" ? cfg.accessToken.trim() : "";
+  if (!live && access) headers.Authorization = `Bearer ${access}`;
+  return headers;
+}

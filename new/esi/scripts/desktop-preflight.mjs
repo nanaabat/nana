@@ -171,9 +171,18 @@ async function runTestChecks(base, timeoutMs) {
     throw new Error(`/api/desktop/auth/exchange expected 400 for empty payload, got ${exchangeRes.status}`);
   }
 
-  const finalizeRes = await get(`${base}/api/desktop/auth/finalize?exchange_key_hash=missing`, timeoutMs);
-  if (![401, 500].includes(finalizeRes.status)) {
-    throw new Error(`/api/desktop/auth/finalize expected 401 or 500 for missing session, got ${finalizeRes.status}`);
+  // /finalize GET is a success-page / deep-link redirect and should not be treated like an auth failure.
+  // The real “finalize auth request” contract is on POST.
+  const finalizeRes = await get(`${base}/api/desktop/auth/finalize`, timeoutMs, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ exchange_key_hash: "missing" }),
+  });
+  // Missing/invalid exchange links are controlled 4xx (often 410) rather than redirects.
+  if (![401, 403, 410, 500].includes(finalizeRes.status)) {
+    throw new Error(
+      `/api/desktop/auth/finalize expected 401/403/410 or 500 for missing session, got ${finalizeRes.status}`,
+    );
   }
 
   const pairingRes = await get(`${base}/api/desktop/pairing/claim`, timeoutMs, {

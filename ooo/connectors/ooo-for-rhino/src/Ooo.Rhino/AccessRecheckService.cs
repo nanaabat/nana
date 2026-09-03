@@ -6,8 +6,9 @@ using Rhino;
 namespace Ooo.Rhino;
 
 /// <summary>
-/// Keeps Esi JWT + hosted Core tokens warm so idle Rhino sessions can resume History
-/// without re-running Echo Setup. Auth failures soft-pause (geometry stays).
+/// Keeps the AWS device lease + hosted Core tokens warm so idle Rhino sessions
+/// resume History without Echo Setup. GoTrue refresh runs only when no lease exists.
+/// Auth failures soft-pause (geometry stays).
 /// Core reachability is owned by <see cref="CoreWatchService"/> (1s resume, team-only alerts).
 /// </summary>
 public static class AccessRecheckService
@@ -40,7 +41,11 @@ public static class AccessRecheckService
         {
             if (!EsiPlatformClient.IsConfigured) return;
 
-            if (!EsiPlatformClient.HasRefreshToken)
+            if (EsiPlatformClient.HasDeviceLease)
+            {
+                // AWS parking permit is the CAD session. Do not touch GoTrue.
+            }
+            else if (!EsiPlatformClient.HasRefreshToken)
             {
                 if (Interlocked.Exchange(ref _warnedMissingRefresh, 1) == 0)
                 {
@@ -99,13 +104,19 @@ public static class AccessRecheckService
 
             if (!gate.AccessDenied) return;
 
-            plugin.Client.SetBearerToken(null);
+            // Keep a live Core bearer if the AWS lease is still on disk. Nulling it
+            // makes the next flush look like "auth expired" for a billing or brief deny.
+            if (!EsiPlatformClient.HasDeviceLease)
+                plugin.Client.SetBearerToken(null);
             DocumentSession.PauseAllAccess("sync paused");
             if (Interlocked.Exchange(ref _authPausedWarned, 1) == 0)
             {
                 RhinoApp.InvokeOnUiThread(new Action(() =>
                 {
-                    OooLog.Info("OOO: sync paused. Re-run Echo Setup from Esi -> /echo, then OooConnect.");
+                    var line = EsiPlatformClient.HasDeviceLease
+                        ? "OOO: sync paused (subscription or Core). Local History still works. Retry OooConnect."
+                        : "OOO: sync paused. Sign in at Esi -> /echo once to write this PC's lease, then OooConnect.";
+                    OooLog.Info(line);
                     OooLog.Debug($"OOO: auth detail - {gate.Message}");
                     HistoryPanelHost.RefreshAll();
                 }));

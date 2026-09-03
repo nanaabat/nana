@@ -1,0 +1,18 @@
+---
+description: Echo device lease is the session for every CAD, Autodesk, Blender, Pi, robot, and future host
+alwaysApply: true
+---
+
+# Echo device lease (Law 8, never regress)
+
+**Invariant:** Idle is not logout. The AWS device lease is the long-lived session for **every** Echo host until a later contract replaces it. That includes Rhino, Revit, Illustrator, InDesign, AutoCAD, Maya, 3ds Max, Fusion, Inventor, Blender, SketchUp, Raspberry Pi, Andy / Isaac robotics sims, Desk, and hosts that are not built yet.
+
+## Hard locks
+
+1. **One lease per machine per Esi profile** (`esi-test` vs `tryesi`). Store it in `~/.esi/profiles/`. Desk, CAD, Pi, and sims share that file. Do not give each model or each plugin its own login.
+2. **First link only uses GoTrue.** `POST /api/echo/device-lease` while a JWT is still valid. After that, send `x-echo-device-lease` and remint Core from `GET /api/ooo/session`. Do not rotate GoTrue on capture, poll, or modeling.
+3. **No expiration prompts during modeling.** Network fail is retry later. Billing-dead or revoked lease is the only Sign in prompt.
+4. **New connector = same lease client.** .NET hosts use `EsiPlatformClient`. JS/CEP/Electron copy `ooo/connectors/shared/echo-device-lease.js`. Python (Blender, Pi, robotics) uses `ooo/connectors/shared/echo_device_lease.py`. Do not invent a third auth path.
+5. **Register a ToolRef, do not invent auth.** Add the host id in `CadHostTool` / `lib/ooo/cad-host.ts`. Geometry can lag. Auth cannot.
+
+Canonical: `ooo/docs/ooo-laws.md` Law 8, `ooo/docs/echo-host-contract.md`, `new/esi/lib/echo/echo-session-contract.ts`.

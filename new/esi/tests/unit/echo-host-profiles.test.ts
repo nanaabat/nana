@@ -25,6 +25,9 @@ describe("echo host profiles", () => {
     const ps = buildEchoProfilePersistPsFragment();
     expect(ps).toMatch(ASCII_ONLY);
     expect(ps).toContain("Ensure-EchoHostSession");
+    expect(ps).toContain("Ensure-EchoDeviceLease");
+    expect(ps).toContain("/api/echo/device-lease");
+    expect(ps).toContain("x-echo-device-lease");
     expect(ps).toContain(".refresh.lockdir");
     expect(ps).toContain("Enter-EchoRefreshLock");
     expect(ps).toContain("profiles");
