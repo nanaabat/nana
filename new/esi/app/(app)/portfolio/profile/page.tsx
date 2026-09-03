@@ -14,6 +14,7 @@ import {
   profileNeedsOnboarding,
 } from "@/lib/db/profiles";
 import { emptySocialCounts, getSocialCountsForUser } from "@/lib/db/social-edges";
+import { userHasTimeMachineMark } from "@/lib/billing/time-machine-mark";
 
 export const dynamic = "force-dynamic";
 
@@ -48,7 +49,7 @@ export default async function PortfolioProfilePage() {
     );
   }
 
-  const [momentsRaw, taggedRaw, publicProjects, pulse, initialSavedIds, initialLikedIds, socialCounts] =
+  const [momentsRaw, taggedRaw, publicProjects, pulse, initialSavedIds, initialLikedIds, socialCounts, timeMachineMark] =
     await Promise.all([
       listPublicMomentsForUser(row.user_id),
       listTaggedMomentsForUser(row.user_id),
@@ -57,6 +58,7 @@ export default async function PortfolioProfilePage() {
       listSavedIds(user.id).catch(() => [] as string[]),
       listLikedIds(user.id).catch(() => [] as string[]),
       getSocialCountsForUser(row.user_id).catch(() => emptySocialCounts()),
+      userHasTimeMachineMark(user.id, user.email),
     ]);
 
   const moments = await enrichMomentsWithEngagement(momentsRaw);
@@ -74,6 +76,7 @@ export default async function PortfolioProfilePage() {
           avatarUrl: row.avatar_url ?? undefined,
           pulseNote: row.pulse_note || undefined,
           avatarObjectPosition: row.avatar_object_position || "50% 50%",
+          timeMachineMark,
         }}
         privateProfile={{
           studioNote: row.studio_note,

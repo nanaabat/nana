@@ -7,6 +7,7 @@ import { getProfileByUserId } from "@/lib/db/profiles";
 import { resolvePlanForUser } from "@/lib/billing/resolve-plan";
 import { planStorageBytes } from "@/lib/constants/plans";
 import { stitchTesterUserId } from "@/lib/db/beta-engagement";
+import { planHasTimeMachineMark } from "@/lib/billing/time-machine-mark";
 
 export async function GET(request: Request) {
   const user = await getCurrentUser();
@@ -33,8 +34,10 @@ export async function GET(request: Request) {
     ...nav,
     id: user.id,
     displayName: profileDisplayName || nav.displayName,
+    handle: profile?.handle ?? nav.ownerHandle,
     avatarUrl,
     plan,
+    timeMachineMark: planHasTimeMachineMark(plan),
     usage: {
       storage_used_bytes: storageUsedBytes,
       storage_limit_bytes: storageLimitBytes,

@@ -18,6 +18,7 @@ import {
   filterMomentsForViewer,
 } from "@/lib/db/profiles";
 import { emptySocialCounts, getSocialCountsForUser, getViewerEdgeState } from "@/lib/db/social-edges";
+import { userHasTimeMachineMark } from "@/lib/billing/time-machine-mark";
 import "@/app/signup-chronicle.css";
 import "@/app/ii1-feed.css";
 
@@ -49,13 +50,14 @@ export default async function PublicProfilePage({ params }: PageProps) {
 
   const isOwner = user?.id === row.user_id;
 
-  const [momentsRaw, taggedRaw, publicProjects, socialCounts] = await Promise.all([
+  const [momentsRaw, taggedRaw, publicProjects, socialCounts, timeMachineMark] = await Promise.all([
     isOwner
       ? listMomentsForUser(row.user_id, { limit: 120 })
       : listPublicMomentsForUser(row.user_id),
     listTaggedMomentsForUser(row.user_id),
     listProfileProjectsForViewer(row.user_id, { viewerIsOwner: isOwner }),
     getSocialCountsForUser(row.user_id).catch(() => emptySocialCounts()),
+    userHasTimeMachineMark(row.user_id, isOwner ? user?.email : null),
   ]);
 
   let pulse = null;
@@ -112,6 +114,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
         avatarUrl: row.avatar_url ?? undefined,
         pulseNote: row.pulse_note || undefined,
         avatarObjectPosition: row.avatar_object_position || "50% 50%",
+        timeMachineMark,
       }}
       privateProfile={
         isOwner

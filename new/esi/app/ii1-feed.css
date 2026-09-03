@@ -11104,6 +11104,15 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   cursor: not-allowed;
 }
 
+.ii1-line-compose__submit--drop {
+  width: 2.35rem;
+  height: 2.35rem;
+  min-width: 2.35rem;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+}
+
 .ii1-line-compose__error {
   margin: 0;
   font-size: 0.78rem;
@@ -12321,22 +12330,26 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   color: var(--esi-text, var(--ii1-text));
 }
 
-.ii1-line-yours__name {
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 750;
-  letter-spacing: -0.02em;
-  color: var(--esi-text, var(--ii1-text));
-}
-
 .ii1-line-yours__who .ii1-line-yours__handle {
   font-size: 0.86rem;
   font-weight: 650;
   color: var(--esi-text-muted, var(--ii1-muted));
 }
 
-.ii1-line-yours__who .ii1-line-yours__name + .ii1-line-yours__handle {
-  margin-top: 0.08rem;
+.ii1-line-yours__name-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0.12rem 0 0;
+  min-width: 0;
+}
+
+.ii1-line-yours__name {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--esi-text, var(--ii1-text));
 }
 
 .ii1-line-yours__tag {
@@ -12384,6 +12397,26 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   margin-top: 0.7rem;
 }
 
+.ii1-line-yours__icon-btn {
+  width: 2.35rem;
+  height: 2.35rem;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  background: var(--esi-surface, var(--ii1-card));
+  color: var(--esi-text, var(--ii1-text));
+  border-radius: 999px;
+  text-decoration: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+.ii1-line-yours__icon-btn--primary {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+  border-color: transparent;
+}
+
 .ii1-line-yours__btn {
   flex: 1;
   display: inline-flex;
@@ -12425,9 +12458,15 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 
 .ii1-line-yours__compose-lede {
   margin: 0 0 0.35rem;
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--esi-text-muted, var(--ii1-muted));
+  display: flex;
+  align-items: center;
+}
+
+.ii1-line-yours__drop-mark {
+  width: 1.15rem;
+  height: 1.15rem;
+  color: var(--esi-text, var(--ii1-text));
+  opacity: 0.72;
 }
 
 .ii1-line-yours__tabs {
@@ -12458,32 +12497,97 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 
 .ii1-line-feed__list--ladder {
   position: relative;
+  margin-left: 0.15rem;
 }
 
 .ii1-line-feed__item--rung {
   position: relative;
-  padding-left: 1.15rem;
+  padding-left: 1.85rem;
+}
+
+.ii1-line-feed__item--rung::before {
+  content: attr(data-rung);
+  position: absolute;
+  left: 0;
+  top: 0.2rem;
+  font-size: 0.58rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  color: var(--esi-text-muted, var(--ii1-muted));
 }
 
 .ii1-line-feed__rung-rail {
   position: absolute;
-  left: 0.35rem;
+  left: 0.85rem;
   top: 0;
   bottom: 0;
-  width: 2px;
-  background: color-mix(in srgb, var(--esi-accent) 45%, var(--esi-border-subtle));
+  width: 3px;
+  background: color-mix(in srgb, var(--esi-text, var(--ii1-text)) 22%, var(--esi-border-subtle));
 }
 
 .ii1-line-feed__rung-rail::before {
+  content: none;
+}
+
+.ii1-line-feed__rung-rail::after {
   content: "";
   position: absolute;
-  left: -4px;
-  top: 1.15rem;
-  width: 10px;
-  height: 10px;
-  border-radius: 999px;
-  background: var(--esi-accent);
-  border: 2px solid var(--esi-surface, var(--ii1-card));
+  left: -7px;
+  top: 1.35rem;
+  width: 18px;
+  height: 2px;
+  background: color-mix(in srgb, var(--esi-text, var(--ii1-text)) 35%, var(--esi-border-subtle));
+}
+
+.ii1-line-feed__rung-drop {
+  position: absolute;
+  left: -5px;
+  top: 1.05rem;
+  width: 13px;
+  height: 16px;
+  background: var(--esi-text, var(--ii1-text));
+  clip-path: path("M6.5 0C6.5 0 13 7.2 13 11.2A6.5 6.5 0 0 1 0 11.2C0 7.2 6.5 0 6.5 0Z");
+  z-index: 1;
+}
+
+.ii1-line-feed__item--rung.is-fresh-drop .ii1-line-feed__rung-drop,
+.ii1-line-feed.is-dropping .ii1-line-yours__drop-mark {
+  animation: ii1-line-drop-land 0.7s ease-out;
+}
+
+@keyframes ii1-line-drop-land {
+  0% {
+    transform: translateY(-14px) scale(0.55);
+    opacity: 0.15;
+  }
+  58% {
+    transform: translateY(3px) scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+.ii1-tm-mark {
+  flex: 0 0 auto;
+  display: block;
+  overflow: visible;
+}
+
+.ii1-tm-mark__fill {
+  fill: var(--esi-tm-stamp-bg, var(--esi-surface));
+}
+
+.ii1-tm-mark__ring,
+.ii1-tm-mark__tick,
+.ii1-tm-mark__check {
+  stroke: var(--esi-tm-stamp-fg, var(--esi-text));
+}
+
+.ii1-tm-mark__check {
+  fill: none;
 }
 
 .ii1-line-worlds__head {

@@ -13,6 +13,7 @@ import {
   profileNeedsOnboarding,
 } from "@/lib/db/profiles";
 import { emptySocialCounts, getSocialCountsForUser } from "@/lib/db/social-edges";
+import { userHasTimeMachineMark } from "@/lib/billing/time-machine-mark";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 
@@ -59,7 +60,7 @@ export default async function ExploreProfilePage() {
     );
   }
 
-  const [momentsRaw, taggedRaw, publicProjects, pulse, initialSavedIds, initialLikedIds, socialCounts] =
+  const [momentsRaw, taggedRaw, publicProjects, pulse, initialSavedIds, initialLikedIds, socialCounts, timeMachineMark] =
     await Promise.all([
       listMomentsForUser(row.user_id, { limit: 120 }),
       listTaggedMomentsForUser(row.user_id),
@@ -68,6 +69,7 @@ export default async function ExploreProfilePage() {
       listSavedIds(user.id).catch(() => [] as string[]),
       listLikedIds(user.id).catch(() => [] as string[]),
       getSocialCountsForUser(row.user_id).catch(() => emptySocialCounts()),
+      userHasTimeMachineMark(user.id, user.email),
     ]);
 
   const moments = await enrichMomentsWithEngagement(momentsRaw);
@@ -84,6 +86,7 @@ export default async function ExploreProfilePage() {
           avatarUrl: sanitizeAvatarUrl(row.avatar_url) ?? undefined,
           pulseNote: row.pulse_note || undefined,
           avatarObjectPosition: row.avatar_object_position || "50% 50%",
+          timeMachineMark,
         }}
         privateProfile={{
           studioNote: row.studio_note,
