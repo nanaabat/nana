@@ -12,7 +12,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use axum::extract::Request;
 use axum::http::{header, StatusCode};
 use axum::middleware::Next;
-use axum::response::Response;
+use axum::response::{IntoResponse, Response};
+use axum::Json;
+use serde_json::json;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
 use hmac::{Hmac, Mac};
@@ -111,14 +113,14 @@ impl CoreAuth {
     }
 }
 
-pub async fn require_core_token(mut req: Request, next: Next) -> Result<Response, StatusCode> {
+pub async fn require_core_token(mut req: Request, next: Next) -> Response {
     let Some(secret) = auth_secret() else {
         req.extensions_mut().insert(CoreAuth::open());
-        return Ok(next.run(req).await);
+        return next.run(req).await;
     };
     if req.uri().path() == "/health" {
         req.extensions_mut().insert(CoreAuth::open());
-        return Ok(next.run(req).await);
+        return next.run(req).await;
     }
 
     let bearer = req
@@ -129,10 +131,17 @@ pub async fn require_core_token(mut req: Request, next: Next) -> Result<Response
         .unwrap_or("");
 
     let Some(auth) = parse_verified_auth(bearer, secret) else {
-        return Err(StatusCode::UNAUTHORIZED);
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({
+                "error": "unauthorized",
+                "code": "UNAUTHORIZED",
+            })),
+        )
+            .into_response();
     };
     req.extensions_mut().insert(auth);
-    Ok(next.run(req).await)
+    next.run(req).await
 }
 
 fn parse_verified_auth(token: &str, secret: &str) -> Option<CoreAuth> {

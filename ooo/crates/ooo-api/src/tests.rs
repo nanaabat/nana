@@ -465,3 +465,137 @@ async fn adr005_sync_push_pull_and_adr006_concurrent() {
     assert_eq!(json["ack_cursor"], "rec_b");
     assert_eq!(json["accepted_record_ids"].as_array().unwrap().len(), 1);
 }
+
+#[tokio::test]
+async fn public_api_contract_headers_errors_idempotency() {
+    let dir = tempfile::tempdir().unwrap();
+    let data = DataRoot::new(dir.path()).unwrap();
+    let app = router(data);
+
+    let resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/health")
+                .header("x-request-id", "req_test_health_1")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    assert_eq!(
+        resp.headers()
+            .get("x-request-id")
+            .and_then(|v| v.to_str().ok()),
+        Some("req_test_health_1")
+    );
+    assert_eq!(
+        resp.headers()
+            .get("x-ooo-api-version")
+            .and_then(|v| v.to_str().ok()),
+        Some("0.1.0")
+    );
+
+    let resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/v1/projects/proj_missing_xyz")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::NOT_FOUND);
+    let json = body_json(resp).await;
+    assert_eq!(json["code"], "PROJECT_NOT_FOUND");
+    assert!(json["error"].as_str().unwrap().contains("project not found"));
+
+    let resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/v1/projects")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"name":"idem","project_id":"proj_idem_01"}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::CREATED);
+
+    let resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/v1/projects")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"name":"idem","project_id":"proj_idem_01"}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+
+    let genesis = load_record("bootstrap-record.json");
+    let mut genesis = serde_json::to_value(&genesis).unwrap();
+    genesis["project_id"] = serde_json::json!("proj_idem_01");
+    genesis["id"] = serde_json::json!("rec_idem_genesis");
+    genesis["predecessors"] = serde_json::json!(["rec_idem_genesis"]);
+
+    let resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/v1/projects/proj_idem_01/records")
+                .header("content-type", "application/json")
+                .header("idempotency-key", "rec_wrong")
+                .body(Body::from(genesis.to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::BAD_REQUEST);
+    assert_eq!(body_json(resp).await["code"], "INVALID_REQUEST");
+
+    let resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/v1/projects/proj_idem_01/records")
+                .header("content-type", "application/json")
+                .header("idempotency-key", "rec_idem_genesis")
+                .body(Body::from(genesis.to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::CREATED);
+    let json = body_json(resp).await;
+    assert_eq!(json["idempotent"], false);
+
+    let resp = app
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/v1/projects/proj_idem_01/records")
+                .header("content-type", "application/json")
+                .body(Body::from(genesis.to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    let json = body_json(resp).await;
+    assert_eq!(json["idempotent"], true);
+    assert_eq!(json["record_id"], "rec_idem_genesis");
+}
