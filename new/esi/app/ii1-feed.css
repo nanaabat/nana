@@ -272,7 +272,7 @@
 }
 
 .ii1-phone-keepalive__panel.is-hidden {
-  display: none;
+  display: none !important;
 }
 
 .ii1-phone-keepalive__panel.is-active {
@@ -2916,12 +2916,16 @@
     display: grid;
   }
 
-  /* Instagram-style: Search, Chronicle, Messages, Create, share, and full-screen viewer have no top brand chrome. */
-  .ii1-app:has(.ii1-search) .ii1-phone-top,
-  .ii1-app:has(.ii1-chron-reels) .ii1-phone-top,
-  .ii1-app:has(.ii1-msgs--sheet) .ii1-phone-top,
+  /*
+   * Tab chrome follows data-ii1-tab (Instagram UITabBar). Never :has() a hidden
+   * keep-alive room: display:none descendants still match :has and unpin the dock.
+   */
+  .ii1-app[data-ii1-tab="search"] .ii1-phone-top,
+  .ii1-app[data-ii1-tab="explore"] .ii1-phone-top,
+  .ii1-app[data-ii1-tab="messages"] .ii1-phone-top,
   .ii1-app:has(.ii1-create) .ii1-phone-top,
-  .ii1-app:has(.ii1-immersive) .ii1-phone-top,
+  .ii1-app:has(.ii1-phone-keepalive__panel.is-active .ii1-immersive) .ii1-phone-top,
+  .ii1-app:has(.ii1-immersive):not(:has(.ii1-phone-keepalive)) .ii1-phone-top,
   .ii1-app--share .ii1-phone-top {
     display: none !important;
   }
@@ -2930,29 +2934,35 @@
    * When brand chrome is hidden, keep content clear of the status bar.
    * Search owns safe-area inside its sticky header (do not double-pad the body).
    */
-  .ii1-app:has(.ii1-chron-reels) .ii1-app__body,
-  .ii1-app:has(.ii1-msgs--sheet) .ii1-app__body {
+  .ii1-app[data-ii1-tab="explore"] .ii1-app__body,
+  .ii1-app[data-ii1-tab="messages"] .ii1-app__body {
     padding-top: env(safe-area-inset-top, 0px);
   }
 
-  .ii1-app:has(.ii1-immersive) .ii1-phone-tabs,
+  .ii1-app:has(.ii1-phone-keepalive__panel.is-active .ii1-immersive) .ii1-phone-tabs,
+  .ii1-app:has(.ii1-immersive):not(:has(.ii1-phone-keepalive)) .ii1-phone-tabs,
   .ii1-app:has(.ii1-create) .ii1-phone-tabs,
   .ii1-app:has(.ii1-add-chooser) .ii1-phone-tabs,
   .ii1-app:has(.ii1-camera) .ii1-phone-tabs,
-  .ii1-app:has(.ii1-send-dm) .ii1-phone-tabs,
+  .ii1-app:has(.ii1-phone-keepalive__panel.is-active .ii1-send-dm) .ii1-phone-tabs,
+  .ii1-app:has(.ii1-send-dm):not(:has(.ii1-phone-keepalive)) .ii1-phone-tabs,
   .ii1-app:has(.ii1-share) .ii1-phone-tabs,
-  .ii1-app:has(.ii1-post-sheet) .ii1-phone-tabs,
-  .ii1-app:has(.ii1-profile-posts) .ii1-phone-tabs,
+  .ii1-app:has(.ii1-phone-keepalive__panel.is-active .ii1-post-sheet) .ii1-phone-tabs,
+  .ii1-app:has(.ii1-post-sheet):not(:has(.ii1-phone-keepalive)) .ii1-phone-tabs,
+  .ii1-app:has(.ii1-phone-keepalive__panel.is-active .ii1-profile-posts) .ii1-phone-tabs,
+  .ii1-app:has(.ii1-profile-posts):not(:has(.ii1-phone-keepalive)) .ii1-phone-tabs,
   .ii1-app--share .ii1-phone-tabs,
   html.ii1-immersive-open .ii1-phone-tabs {
     display: none !important;
   }
 
-  .ii1-app:has(.ii1-immersive) .ii1-app__body,
+  .ii1-app:has(.ii1-phone-keepalive__panel.is-active .ii1-immersive) .ii1-app__body,
+  .ii1-app:has(.ii1-immersive):not(:has(.ii1-phone-keepalive)) .ii1-app__body,
   .ii1-app:has(.ii1-create) .ii1-app__body,
   .ii1-app:has(.ii1-add-chooser) .ii1-app__body,
   .ii1-app:has(.ii1-camera) .ii1-app__body,
-  .ii1-app:has(.ii1-profile-posts) .ii1-app__body,
+  .ii1-app:has(.ii1-phone-keepalive__panel.is-active .ii1-profile-posts) .ii1-app__body,
+  .ii1-app:has(.ii1-profile-posts):not(:has(.ii1-phone-keepalive)) .ii1-app__body,
   .ii1-app--share .ii1-app__body,
   html.ii1-immersive-open .ii1-app__body {
     padding-bottom: 0;
@@ -3025,7 +3035,7 @@
     overflow-y: visible;
   }
 
-  .ii1-app:has(.ii1-search--bleed):not(.ii1-app--phone-preview) .ii1-app__body {
+  .ii1-app[data-ii1-tab="search"]:has(.ii1-search--bleed):not(.ii1-app--phone-preview) .ii1-app__body {
     padding-left: 0;
     padding-right: 0;
     max-width: 100%;
@@ -3050,10 +3060,10 @@
     padding-top: env(safe-area-inset-top, 0px);
   }
 
-  /* Search / Chronicle / Messages: same document scroll + fixed tabs as Feed. */
-  .ii1-app:has(.ii1-search):not(.ii1-app--phone-preview),
-  .ii1-app:has(.ii1-chron-reels),
-  .ii1-app:has(.ii1-msgs--sheet) {
+  /* Search / Chronicle / Line: same document scroll + fixed tabs as Feed. */
+  .ii1-app[data-ii1-tab="search"]:not(.ii1-app--phone-preview),
+  .ii1-app[data-ii1-tab="explore"],
+  .ii1-app[data-ii1-tab="messages"] {
     height: auto;
     max-height: none;
     min-height: 100svh;
@@ -3061,9 +3071,9 @@
     overflow-y: visible;
   }
 
-  .ii1-app:not(.ii1-app--phone-preview) .ii1-app__body:has(.ii1-search),
-  .ii1-app__body:has(.ii1-chron-reels),
-  .ii1-app__body:has(.ii1-msgs--sheet) {
+  .ii1-app[data-ii1-tab="search"]:not(.ii1-app--phone-preview) .ii1-app__body,
+  .ii1-app[data-ii1-tab="explore"] .ii1-app__body,
+  .ii1-app[data-ii1-tab="messages"] .ii1-app__body {
     display: block;
     flex: 1 0 auto;
     overflow-x: clip;
@@ -3079,7 +3089,7 @@
    * after first paint and unpins fixed tabs in standalone WebKit. Feed is SSR so
    * it does not hit this path. Lock the shell and scroll inside the body.
    */
-  html.ii1-standalone .ii1-app:has(.ii1-search):not(.ii1-app--phone-preview) {
+  html.ii1-standalone .ii1-app[data-ii1-tab="search"]:not(.ii1-app--phone-preview) {
     height: 100dvh;
     max-height: 100dvh;
     min-height: 0;
@@ -3087,7 +3097,7 @@
     overscroll-behavior: none;
   }
 
-  html.ii1-standalone .ii1-app:has(.ii1-search):not(.ii1-app--phone-preview) .ii1-phone-pager-stage {
+  html.ii1-standalone .ii1-app[data-ii1-tab="search"]:not(.ii1-app--phone-preview) .ii1-phone-pager-stage {
     flex: 1 1 auto;
     min-height: 0;
     overflow: hidden;
@@ -3095,7 +3105,7 @@
     flex-direction: column;
   }
 
-  html.ii1-standalone .ii1-app:has(.ii1-search):not(.ii1-app--phone-preview) .ii1-app__body {
+  html.ii1-standalone .ii1-app[data-ii1-tab="search"]:not(.ii1-app--phone-preview) .ii1-app__body {
     flex: 1 1 auto;
     overflow-x: clip;
     overflow-y: auto;
@@ -3104,20 +3114,20 @@
     min-height: 0;
   }
 
-  .ii1-app__body:has(.ii1-chron-reels) > .ii1-chron-reels {
+  .ii1-app[data-ii1-tab="explore"] .ii1-app__body .ii1-chron-reels {
     flex: none;
     min-height: 0;
     height: auto;
   }
 
   /* Messages: fill first viewport; chrome sticky; only inbox/log scroll. */
-  .ii1-app__body:has(.ii1-msgs--sheet) {
+  .ii1-app[data-ii1-tab="messages"] .ii1-app__body {
     display: flex;
     flex-direction: column;
     min-height: calc(100svh - 3.45rem - env(safe-area-inset-bottom, 0px));
   }
 
-  .ii1-app__body:has(.ii1-msgs--sheet) > .ii1-msgs--sheet {
+  .ii1-app[data-ii1-tab="messages"] .ii1-app__body .ii1-msgs--sheet {
     flex: 1 1 auto;
     min-height: calc(100svh - 3.45rem - env(safe-area-inset-bottom, 0px));
     max-height: calc(100svh - 3.45rem - env(safe-area-inset-bottom, 0px));
@@ -3701,7 +3711,7 @@
   padding-bottom: max(0.35rem, env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--esi-border-subtle, var(--ii1-border));
   background: var(--esi-rail, var(--ii1-bg));
-  /* Must stay fixed on phone. Never sticky: sticky scrolls away with tall Search worlds. */
+  /* Window-level tab bar (IG / Snap / TikTok): sibling of rooms, never inside a scroller. */
   position: fixed;
   left: 0;
   right: 0;
@@ -12450,6 +12460,152 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   margin-top: 0.75rem;
 }
 
+.ii1-line-yours__drop-zone {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.35rem 0.7rem;
+  align-items: start;
+}
+
+.ii1-line-yours__drop-zone .ii1-line-yours__identity,
+.ii1-line-yours__drop-zone .ii1-line-yours__stats,
+.ii1-line-yours__drop-zone .ii1-line-yours__actions,
+.ii1-line-yours__drop-zone .ii1-line-yours__share-msg,
+.ii1-line-yours__compose--teardrop {
+  grid-column: 1 / -1;
+}
+
+.ii1-line-yours__compose--teardrop {
+  margin-top: 0.35rem;
+  position: relative;
+  padding-left: 0.15rem;
+}
+
+.ii1-line-yours__compose--teardrop::before {
+  content: "";
+  position: absolute;
+  left: 1.05rem;
+  top: -0.55rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  background: color-mix(in srgb, var(--esi-surface, var(--ii1-card)) 92%, var(--esi-text));
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  border-bottom: none;
+  border-right: none;
+  transform: rotate(45deg);
+  border-radius: 0.2rem 0 0 0;
+  z-index: 1;
+}
+
+.ii1-line-compose--teardrop {
+  position: relative;
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  border-radius: 1.55rem 1.55rem 2.65rem 0.85rem;
+  background: color-mix(in srgb, var(--esi-surface, var(--ii1-card)) 92%, var(--esi-text));
+  padding: 0.85rem 0.95rem 0.75rem;
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--esi-text, var(--ii1-text)) 8%, transparent);
+  overflow: hidden;
+  border-bottom: 1px solid var(--esi-border-subtle, var(--ii1-border));
+}
+
+.ii1-line-compose--teardrop .ii1-line-compose__field textarea {
+  min-height: 3.4rem;
+}
+
+.ii1-line-yours {
+  position: relative;
+}
+
+.ii1-line-drop-flight {
+  pointer-events: none;
+  position: absolute;
+  left: 1.55rem;
+  top: 7.5rem;
+  width: 2rem;
+  height: 5.5rem;
+  z-index: 4;
+  display: grid;
+  place-items: start center;
+}
+
+.ii1-line-drop-flight__drop {
+  width: 1.35rem;
+  height: 1.35rem;
+  color: var(--esi-text, var(--ii1-text));
+  display: grid;
+  place-items: center;
+  transform-origin: 50% 0%;
+}
+
+.ii1-line-drop-flight__drop svg {
+  width: 100%;
+  height: 100%;
+}
+
+.ii1-line-drop-flight__line {
+  position: absolute;
+  left: 50%;
+  top: 0.4rem;
+  width: 2px;
+  height: 0;
+  margin-left: -1px;
+  background: color-mix(in srgb, var(--esi-text, var(--ii1-text)) 55%, var(--esi-border-subtle));
+  border-radius: 999px;
+  opacity: 0;
+}
+
+.ii1-line-drop-flight.is-drop .ii1-line-drop-flight__drop {
+  animation: ii1-line-drop-fall 0.42s ease-in forwards;
+}
+
+.ii1-line-drop-flight.is-line .ii1-line-drop-flight__drop {
+  animation: ii1-line-drop-to-line 0.55s ease-out forwards;
+}
+
+.ii1-line-drop-flight.is-line .ii1-line-drop-flight__line {
+  animation: ii1-line-drop-stretch 0.55s ease-out forwards;
+}
+
+@keyframes ii1-line-drop-fall {
+  0% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(2.4rem) scale(0.92);
+    opacity: 0.85;
+  }
+}
+
+@keyframes ii1-line-drop-to-line {
+  0% {
+    transform: translateY(2.4rem) scale(0.92);
+    opacity: 0.85;
+  }
+  55% {
+    transform: translateY(3.4rem) scale(0.35, 1.35);
+    opacity: 0.35;
+  }
+  100% {
+    transform: translateY(4.2rem) scale(0.08, 1.8);
+    opacity: 0;
+  }
+}
+
+@keyframes ii1-line-drop-stretch {
+  0% {
+    height: 0;
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    height: 4.6rem;
+    opacity: 0.9;
+  }
+}
+
 .ii1-line-feed--ladder-yours .ii1-line-feed__compose--ladder {
   padding: 0.45rem 0.85rem 0.55rem;
   border-bottom: 1px solid var(--esi-border-subtle, var(--ii1-border));
@@ -12498,18 +12654,32 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 .ii1-line-feed__list--ladder {
   position: relative;
   margin-left: 0.15rem;
+  padding-bottom: 2.5rem;
+}
+
+.ii1-line-feed--ladder-yours {
+  scroll-snap-type: y proximity;
 }
 
 .ii1-line-feed__item--rung {
   position: relative;
   padding-left: 1.85rem;
+  scroll-snap-align: start;
+  scroll-margin-top: 0.85rem;
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+
+.ii1-line-feed__item--rung:nth-child(odd) {
+  transform: translateX(0);
 }
 
 .ii1-line-feed__item--rung::before {
   content: attr(data-rung);
   position: absolute;
   left: 0;
-  top: 0.2rem;
+  top: 0.15rem;
+  width: 1.1rem;
+  text-align: center;
   font-size: 0.58rem;
   font-weight: 750;
   letter-spacing: 0.04em;
@@ -12522,7 +12692,14 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   top: 0;
   bottom: 0;
   width: 3px;
-  background: color-mix(in srgb, var(--esi-text, var(--ii1-text)) 22%, var(--esi-border-subtle));
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--esi-text, var(--ii1-text)) 8%, transparent),
+    color-mix(in srgb, var(--esi-text, var(--ii1-text)) 34%, var(--esi-border-subtle)) 18%,
+    color-mix(in srgb, var(--esi-text, var(--ii1-text)) 34%, var(--esi-border-subtle)) 82%,
+    color-mix(in srgb, var(--esi-text, var(--ii1-text)) 8%, transparent)
+  );
+  border-radius: 999px;
 }
 
 .ii1-line-feed__rung-rail::before {
@@ -12532,27 +12709,26 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 .ii1-line-feed__rung-rail::after {
   content: "";
   position: absolute;
-  left: -7px;
-  top: 1.35rem;
-  width: 18px;
-  height: 2px;
-  background: color-mix(in srgb, var(--esi-text, var(--ii1-text)) 35%, var(--esi-border-subtle));
+  left: -8px;
+  top: 1.45rem;
+  width: 20px;
+  height: 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--esi-text, var(--ii1-text)) 42%, var(--esi-border-subtle));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--esi-border-subtle) 55%, transparent);
 }
 
 .ii1-line-feed__rung-drop {
-  position: absolute;
-  left: -5px;
-  top: 1.05rem;
-  width: 13px;
-  height: 16px;
-  background: var(--esi-text, var(--ii1-text));
-  clip-path: path("M6.5 0C6.5 0 13 7.2 13 11.2A6.5 6.5 0 0 1 0 11.2C0 7.2 6.5 0 6.5 0Z");
-  z-index: 1;
+  display: none;
 }
 
-.ii1-line-feed__item--rung.is-fresh-drop .ii1-line-feed__rung-drop,
-.ii1-line-feed.is-dropping .ii1-line-yours__drop-mark {
+.ii1-line-feed__item--rung.is-fresh-drop .ii1-line-card,
+.ii1-line-feed.is-dropping .ii1-line-compose--teardrop {
   animation: ii1-line-drop-land 0.7s ease-out;
+}
+
+.ii1-line-feed.is-drop-anim-line .ii1-line-feed__item--rung.is-fresh-drop .ii1-line-feed__rung-rail::after {
+  animation: ii1-line-rung-climb 0.55s ease-out;
 }
 
 @keyframes ii1-line-drop-land {
@@ -12566,6 +12742,17 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   }
   100% {
     transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes ii1-line-rung-climb {
+  0% {
+    transform: scaleX(0.4);
+    opacity: 0.2;
+  }
+  100% {
+    transform: scaleX(1);
     opacity: 1;
   }
 }
@@ -15477,11 +15664,13 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   box-sizing: border-box;
 }
 
-.ii1-app:has(.ii1-profile-posts) .ii1-phone-top {
+.ii1-app:has(.ii1-phone-keepalive__panel.is-active .ii1-profile-posts) .ii1-phone-top,
+.ii1-app:has(.ii1-profile-posts):not(:has(.ii1-phone-keepalive)) .ii1-phone-top {
   display: none !important;
 }
 
-.ii1-app:has(.ii1-profile-posts) .ii1-phone-tabs {
+.ii1-app:has(.ii1-phone-keepalive__panel.is-active .ii1-profile-posts) .ii1-phone-tabs,
+.ii1-app:has(.ii1-profile-posts):not(:has(.ii1-phone-keepalive)) .ii1-phone-tabs {
   display: none !important;
 }
 
@@ -15491,13 +15680,15 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
     position: absolute;
   }
 
-  .ii1-app:has(.ii1-profile-posts):not(.ii1-app--phone-preview) {
+  .ii1-app:has(.ii1-phone-keepalive__panel.is-active .ii1-profile-posts):not(.ii1-app--phone-preview),
+  .ii1-app:has(.ii1-profile-posts):not(:has(.ii1-phone-keepalive)):not(.ii1-app--phone-preview) {
     overflow: hidden;
     height: 100dvh;
     max-height: 100dvh;
   }
 
-  .ii1-app:has(.ii1-profile-posts):not(.ii1-app--phone-preview) .ii1-app__body {
+  .ii1-app:has(.ii1-phone-keepalive__panel.is-active .ii1-profile-posts):not(.ii1-app--phone-preview) .ii1-app__body,
+  .ii1-app:has(.ii1-profile-posts):not(:has(.ii1-phone-keepalive)):not(.ii1-app--phone-preview) .ii1-app__body {
     overflow: hidden;
     padding-bottom: 0;
   }
