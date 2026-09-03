@@ -4,11 +4,11 @@ import { useSyncExternalStore } from "react";
 import type { Ii1PhonePagerTabId } from "@/lib/nav/phone-tabs";
 
 type PhonePagerUiState = {
-  /** Tab chrome + keep-alive panel currently shown (may lag route during warm/defer). */
+  /** Tab chrome + keep-alive panel currently shown. */
   displayTabId: Ii1PhonePagerTabId | null;
-  /** Background warm is cycling routes without changing visible chrome. */
+  /** Unused: warm no longer walks URLs. Kept so old callers compile. */
   warming: boolean;
-  /** Latest tab the user asked for (wins over background warm restore). */
+  /** Latest tab the user asked for. */
   userTargetHref: string | null;
 };
 
@@ -48,6 +48,14 @@ export function setPhonePagerWarming(warming: boolean): void {
 export function notePhonePagerUserTarget(href: string): void {
   const path = href.split(/[?#]/)[0] || href;
   state = { ...state, userTargetHref: path };
+  emit();
+}
+
+/** Paint the tab chrome first (Line dock pattern). URL / RSC follow. */
+export function requestPhonePagerTab(id: Ii1PhonePagerTabId, href: string): void {
+  const path = href.split(/[?#]/)[0] || href;
+  if (state.displayTabId === id && state.userTargetHref === path) return;
+  state = { ...state, displayTabId: id, userTargetHref: path, warming: false };
   emit();
 }
 
