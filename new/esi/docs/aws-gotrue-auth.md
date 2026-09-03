@@ -41,3 +41,14 @@ Needs AWS CLI credentials that can `ssm:SendCommand` to the instance.
 ## Cognito
 
 Do not start a Cognito migration for day-to-day sign-in. Auth is already on AWS. Cognito would replace GoTrue, profiles JWT shape, Desk refresh, and RLS assumptions in a separate project.
+
+## Echo device leases
+
+CAD parking permits live in AWS RDS table `echo_device_leases` (not GoTrue refresh). Apply:
+
+```bash
+node scripts/apply-aws-echo-device-leases-migration.mjs
+node scripts/apply-aws-echo-device-leases-migration.mjs --also-main
+```
+
+Rhino issues a lease once via `POST /api/echo/device-lease` while a GoTrue JWT is still valid, then remints Core with `x-echo-device-lease`. The same lease is the session for Desk, every CAD plugin (including Autodesk and Blender), Raspberry Pi, and robotics sims. Website login stays GoTrue.

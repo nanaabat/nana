@@ -1,6 +1,6 @@
 # OOO Laws
 
-**Status:** Canonical rules for every host connector (Rhino, Illustrator, Revit, InDesign, …)  
+**Status:** Canonical rules for every host connector (Rhino, Illustrator, Revit, InDesign, Blender, Autodesk products, Raspberry Pi, robotics sims, and hosts not built yet)  
 **Engine:** `OOO-ECHO-r1` (Echo) unless a host ships on another profile  
 **Audience:** Connector authors, QA, and studio testers
 
@@ -104,20 +104,22 @@ Illustrator Echo today: **1A + 1B spatial** (pose + hide/remove extras on previe
 
 ---
 
-## Law 8 — Esi session (no expiration prompts)
+## Law 8 - Esi session (idle is not logout)
 
-Connectors must **never** block modeling with “session expired” while the machine can still renew auth.
+One human account. One machine device lease. Desk, CAD hosts, and every model inherit that session. Connectors must **never** block modeling with “session expired” while the machine can still renew.
 
-1. **Echo Setup stores `refreshToken`** in `~/.esi/config.json` beside `accessToken` and `appUrl` (all CAD hosts).
-2. **Silent renewal** — before Connect, capture, or history refresh:
-   - Proactively refresh when the access JWT expires within **10 minutes**
-   - On `401` from `GET /api/ooo/session`, call `POST /api/desktop/auth/refresh`, persist new tokens, retry once
-3. **No student-facing expiry copy** during normal use — renewal is automatic; users keep working in CAD.
-4. **Same rule everywhere** — Rhino, Illustrator, Revit, InDesign, Desk, and future hosts share this contract (`lib/echo/echo-session-contract.ts` on Esi).
-5. **Serialize refresh** — per-host lock (`~/.esi/profiles/{esi-test|tryesi}.refresh.lockdir`) plus named mutex before `POST /api/desktop/auth/refresh`. Concurrent refresh burns Supabase tokens (`Already Used`) and hard-locks Connect. esi-test and tryesi are separate key rings; never write one host's tokens into the other.
-6. **Reuse, do not revoke** — `POST /api/desktop/auth/refresh` must return the successor pair if the presented refresh was already rotated (ledger on both esi-test and tryesi Supabase). Never call GoTrue on a known predecessor (that revokes the family).
-7. **Soft pause, not wipe** — on auth or Core failure: keep geometry + vault id, pause capture, alert once. `OooConnect` resumes the same History after re-auth / Core recovery.
-8. **Re-setup only when refresh fails** after lock + ledger (revoked account, missing `refreshToken`, or billing). Overnight and host-switch must not require Echo Setup.
+The old text (GoTrue `refreshToken` as the CAD session, Echo Setup as re-login) is retired. Website login stays GoTrue. The PC session is an AWS device lease.
+
+1. **Device lease is the session.** After first browser link (Desk or Echo Setup), the PC stores `deviceLeaseToken` under `~/.esi/profiles/{esi-test|tryesi}` (plus OS-backed Desk copy). CAD remints Core with `x-echo-device-lease`. GoTrue access + refresh are first-link only. Do not rotate GoTrue on every capture. Do not treat renderer `localStorage` as source of truth. Do not bake the current website JWT into a setup script as identity.
+2. **Idle is not logout.** Closing Desk or CAD for days or weeks is not Sign out. Extend the lease on use (sliding window). Connect only when the lease is missing, revoked, or billing-dead. Network fail is retry later, still signed in.
+3. **Silent renewal.** On launch and before capture / history / Seal: remint `core_token` from the lease. If no lease yet and a GoTrue refresh still exists, exchange it once for a lease. No student-facing expiry copy during normal use.
+4. **One store on this PC.** Desk, Rhino, Illustrator, Revit, InDesign, AutoCAD, Maya, 3ds Max, Fusion, Blender, Raspberry Pi, Andy / Isaac sims, and every future host share the same lease for that host profile. esi-test and tryesi stay separate key rings. Serialize writers with the per-profile lock. Always re-read disk after the lock. Desk may cache lease and session fields in renderer `localStorage`, but OS-backed secrets are the source of truth: when booting or when silent renewal fails, overwrite stale cached lease and refresh/access values from the OS backup (do not only fill missing fields). Do not give each model or each host its own login.
+5. **Setup is install, not identity.** Echo Setup installs plugin bits. Version bumps and Desk OTA replace binaries only. They must not move or erase the lease. Echo Setup scripts may embed short-lived GoTrue tokens only to bootstrap the one-time install and create the device lease. After the lease exists, future session survival must be based on the lease, not on the baked token. What’s New is not Sign in. Re-run browser Sign in only when the lease is missing or the server says it is dead.
+6. **Models inherit the session.** Echo, ORWD, Mist, Inum, and Trace are entitlements on `GET /api/ooo/session` plus one short-lived `core_token` for OOO Core. They are not separate logins. Mist vault roles live inside `core_token` v2 claims. New model = capability, not Connect.
+7. **Soft pause, not wipe.** Auth or Core failure: keep geometry + vault id, pause capture, alert once. `OooConnect` resumes the same History after the lease or Core recovers.
+8. **Reuse, do not revoke the family.** If a leftover GoTrue refresh is presented after rotation, return the successor pair (ledger). Never call GoTrue on a known predecessor.
+
+Canonical constants: `new/esi/lib/echo/echo-session-contract.ts`. Portable clients: `ooo/connectors/shared/` (JS + Python). Leases: `echo_device_leases` on AWS RDS.
 
 ---
 

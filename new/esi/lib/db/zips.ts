@@ -4,6 +4,7 @@ import { getProjectRole } from "@/lib/db/project-access";
 import { getVaultLinkByProjectId } from "@/lib/db/ooo-vault-links";
 import { resolveOooCoreEndpoint } from "@/lib/ooo/session";
 import { mintOooCoreToken } from "@/lib/ooo/core-token";
+import { oooCoreRequestHeaders } from "@/lib/ooo/core-fetch";
 
 export type ZipStatus = "open" | "accepted" | "declined" | "conflicted";
 
@@ -69,9 +70,8 @@ async function tryCoreCreateZip(input: {
   const endpoint = resolveOooCoreEndpoint();
   if (!endpoint || !input.parentVaultId) return null;
   try {
-    const headers: Record<string, string> = { "Content-Type": "application/json" };
     const token = input.coreToken || mintOooCoreToken("esi-zip");
-    if (token) headers.Authorization = `Bearer ${token}`;
+    const headers = oooCoreRequestHeaders({ bearerToken: token });
 
     const res = await fetch(`${endpoint}/v1/projects/${encodeURIComponent(input.parentVaultId)}/zips`, {
       method: "POST",
@@ -305,10 +305,9 @@ async function tryCorePatchZip(parentVaultId: string, coreZipId: string, status:
   const endpoint = resolveOooCoreEndpoint();
   if (!endpoint) return;
   try {
-    const headers: Record<string, string> = { "Content-Type": "application/json" };
-  const token = mintOooCoreToken("esi-zip");
-  if (token) headers.Authorization = `Bearer ${token}`;
-  await fetch(
+    const token = mintOooCoreToken("esi-zip");
+    const headers = oooCoreRequestHeaders({ bearerToken: token });
+    await fetch(
       `${endpoint}/v1/projects/${encodeURIComponent(parentVaultId)}/zips/${encodeURIComponent(coreZipId)}`,
       {
         method: "PATCH",

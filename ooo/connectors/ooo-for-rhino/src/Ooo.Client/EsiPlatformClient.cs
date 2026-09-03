@@ -73,6 +73,13 @@ public static class EsiPlatformClient
 
         /// <summary>Active host profile id (esi-test | tryesi | hostname slug).</summary>
         public string? ActiveProfile { get; set; }
+
+        public string? DeviceId { get; set; }
+
+        /// <summary>AWS Echo device lease (CAD parking permit). Not a GoTrue refresh token.</summary>
+        public string? DeviceLeaseToken { get; set; }
+
+        public string? DeviceLeaseExpiresAt { get; set; }
     }
 
     public static string ConfigDir() =>
@@ -644,9 +651,16 @@ public static class EsiPlatformClient
         }
     }
 
-    /// <summary>Renew Supabase JWT using refresh_token stored by Echo Setup.</summary>
+    /// <summary>Renew GoTrue JWT using refresh_token stored by Echo Setup.</summary>
     public static Task<bool> TryRefreshAccessTokenAsync(CancellationToken ct = default)
     {
+        // AWS device lease is the CAD session. Do not rotate GoTrue while it is live.
+        if (HasDeviceLease)
+        {
+            LastRefreshFailure = null;
+            return Task.FromResult(true);
+        }
+
         // Win32 Mutex is thread-affine: WaitOne and ReleaseMutex MUST run on the same
         // thread. Acquiring in Task.Run then awaiting HTTP leaked the lock, so every
         // later OooConnect hit "sign-in was busy".
@@ -914,6 +928,9 @@ public static class EsiPlatformClient
         TimeSpan? within = null,
         CancellationToken ct = default)
     {
+        if (HasDeviceLease)
+            return true;
+
         var token = AccessToken;
         if (string.IsNullOrWhiteSpace(token))
             return await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false);
@@ -946,6 +963,97 @@ public static class EsiPlatformClient
     }
 
     public static bool HasRefreshToken => !string.IsNullOrWhiteSpace(RefreshToken);
+
+    public static string? DeviceLeaseToken
+    {
+        get
+        {
+            var fromConfig = TryLoadConfig()?.DeviceLeaseToken;
+            return string.IsNullOrWhiteSpace(fromConfig) ? null : fromConfig.Trim();
+        }
+    }
+
+    public static string? DeviceLeaseExpiresAt
+    {
+        get
+        {
+            var fromConfig = TryLoadConfig()?.DeviceLeaseExpiresAt;
+            return string.IsNullOrWhiteSpace(fromConfig) ? null : fromConfig.Trim();
+        }
+    }
+
+    /// <summary>
+    /// True when this PC has an AWS parking permit that is not past its local expiry.
+    /// Missing expires_at still counts (server decides); a past date does not.
+    /// </summary>
+    public static bool HasDeviceLease
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(DeviceLeaseToken)) return false;
+            var raw = DeviceLeaseExpiresAt;
+            if (string.IsNullOrWhiteSpace(raw)) return true;
+            if (!DateTimeOffset.TryParse(raw, out var exp)) return true;
+            return exp > DateTimeOffset.UtcNow;
+        }
+    }
+
+    public static string EnsureDeviceId()
+    {
+        var cfg = TryLoadConfig();
+        var existing = cfg?.DeviceId?.Trim();
+        if (!string.IsNullOrWhiteSpace(existing) && existing!.Length >= 8)
+            return existing;
+        var minted = Guid.NewGuid().ToString("N");
+        PersistDeviceFields(deviceId: minted, leaseToken: cfg?.DeviceLeaseToken, leaseExpiresAt: cfg?.DeviceLeaseExpiresAt);
+        return minted;
+    }
+
+    public static bool PersistDeviceFields(string? deviceId, string? leaseToken, string? leaseExpiresAt)
+    {
+        Exception? last = null;
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            try
+            {
+                var id = ActiveProfileId;
+                var cfg = (!string.IsNullOrWhiteSpace(id) ? TryLoadProfileFile(id!) : null)
+                          ?? TryLoadConfig()
+                          ?? new EsiLocalConfig { AppUrl = AppUrl };
+                if (!string.IsNullOrWhiteSpace(deviceId))
+                    cfg.DeviceId = deviceId.Trim();
+                if (leaseToken != null)
+                    cfg.DeviceLeaseToken = string.IsNullOrWhiteSpace(leaseToken) ? null : leaseToken.Trim();
+                if (leaseExpiresAt != null)
+                    cfg.DeviceLeaseExpiresAt = string.IsNullOrWhiteSpace(leaseExpiresAt) ? null : leaseExpiresAt.Trim();
+                if (string.IsNullOrWhiteSpace(cfg.AppUrl) && !string.IsNullOrWhiteSpace(AppUrl))
+                    cfg.AppUrl = AppUrl;
+                if (string.IsNullOrWhiteSpace(cfg.ActiveProfile) && !string.IsNullOrWhiteSpace(id))
+                    cfg.ActiveProfile = id;
+
+                Directory.CreateDirectory(ConfigDir());
+                Directory.CreateDirectory(ProfilesDir());
+                var json = JsonSerializer.Serialize(cfg, JsonOptions);
+                if (!string.IsNullOrWhiteSpace(id))
+                    AtomicWriteUtf8(ProfileFilePath(id!), json);
+                AtomicWriteUtf8(ConfigFilePath(), json);
+                last = null;
+                break;
+            }
+            catch (Exception ex)
+            {
+                last = ex;
+                Thread.Sleep(50);
+            }
+        }
+
+        return last is null;
+    }
+
+    public static void ClearDeviceLease()
+    {
+        PersistDeviceFields(deviceId: null, leaseToken: "", leaseExpiresAt: "");
+    }
 
     private sealed class RefreshResponse
     {
@@ -1635,6 +1743,16 @@ public static class EsiPlatformClient
             throw new InvalidOperationException("tip CAD exceeds 80 MB limit");
 
         await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false);
+        if (IsConfigured)
+        {
+            var gate = await EnsureConnectAllowedAsync(ct).ConfigureAwait(false);
+            if (!gate.Ok)
+            {
+                throw new InvalidOperationException(
+                    gate.Message ?? "Esi session expired. Run OooConnect or Echo Setup, then Seal again.");
+            }
+        }
+
         token = AccessToken;
         if (string.IsNullOrWhiteSpace(token))
             throw new InvalidOperationException(
@@ -1661,9 +1779,24 @@ public static class EsiPlatformClient
             ["byte_size"] = tipBytes.Length,
             ["mime_type"] = "application/octet-stream",
         };
-        var presignResp = await http
-            .PostAsJsonAsync("api/cas/presign", presignBody, JsonOptions, ct)
-            .ConfigureAwait(false);
+
+        async Task<HttpResponseMessage> PostPresignAsync(HttpClient client) =>
+            await client.PostAsJsonAsync("api/cas/presign", presignBody, JsonOptions, ct)
+                .ConfigureAwait(false);
+
+        var presignResp = await PostPresignAsync(http).ConfigureAwait(false);
+        if (presignResp.StatusCode == System.Net.HttpStatusCode.Unauthorized
+            && await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false))
+        {
+            presignResp.Dispose();
+            token = AccessToken;
+            if (!string.IsNullOrWhiteSpace(token))
+            {
+                using var retryHttp = CreateAuthedHttp(appUrl!, token!);
+                presignResp = await PostPresignAsync(retryHttp).ConfigureAwait(false);
+            }
+        }
+
         if (presignResp.StatusCode == System.Net.HttpStatusCode.NotFound)
         {
             presignResp.Dispose();
@@ -2457,7 +2590,8 @@ public static class EsiPlatformClient
             return new ConnectGateResult { Ok = true };
 
         var token = AccessToken;
-        if (string.IsNullOrWhiteSpace(token))
+        var hasLease = HasDeviceLease;
+        if (string.IsNullOrWhiteSpace(token) && !hasLease)
         {
             return new ConnectGateResult
             {
@@ -2468,16 +2602,37 @@ public static class EsiPlatformClient
             };
         }
 
-        // Proactively renew JWT before it expires (~1h Supabase default).
-        // Failure here is never fatal: we still try the current access token for /session.
-        if (TokenExpiresWithin(token, TimeSpan.FromMinutes(10)))
+        // Lease remints Core without rotating GoTrue. Only refresh the website JWT
+        // when this PC has no AWS device lease yet (first link / Setup).
+        if (!hasLease
+            && !string.IsNullOrWhiteSpace(token)
+            && TokenExpiresWithin(token, TimeSpan.FromMinutes(10)))
             await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false);
 
-        token = AccessToken ?? token;
+        token = AccessToken ?? token ?? "";
+        // Expired JWT + lease: send the permit only so getCurrentUser skips GoTrue.
+        var sessionToken = token;
+        if (hasLease
+            && (string.IsNullOrWhiteSpace(sessionToken)
+                || TokenExpiresWithin(sessionToken, TimeSpan.Zero)))
+            sessionToken = "";
 
         try
         {
-            var sessionResult = await FetchSessionAsync(appUrl, token, ct).ConfigureAwait(false);
+            var sessionResult = await FetchSessionAsync(appUrl, sessionToken, ct).ConfigureAwait(false);
+            if (sessionResult.StatusCode == System.Net.HttpStatusCode.Unauthorized
+                && hasLease
+                && !string.IsNullOrWhiteSpace(sessionToken))
+            {
+                var leaseOnly = await FetchSessionAsync(appUrl, "", ct).ConfigureAwait(false);
+                if (leaseOnly.Ok) sessionResult = leaseOnly;
+            }
+            if (sessionResult.StatusCode == System.Net.HttpStatusCode.Unauthorized && hasLease)
+            {
+                // Server rejected this permit (revoked or unknown). Fall back to GoTrue.
+                ClearDeviceLease();
+                hasLease = false;
+            }
             if (sessionResult.StatusCode == System.Net.HttpStatusCode.Unauthorized)
             {
                 if (await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false))
@@ -2555,9 +2710,9 @@ public static class EsiPlatformClient
                     "refresh_empty_token" =>
                         "Esi renew returned an empty token. Retry OooConnect - no Echo Setup needed unless it keeps failing.",
                     "refresh_failed" =>
-                        "Esi could not renew this PC's sign-in (refresh rejected). "
-                        + "Open Esi -> Echo, download Echo Setup while signed in, and double-click it ("
-                        + echoUrl + "). Geometry stays; OooConnect resumes History after re-auth.",
+                        "Esi website sign-in could not renew (GoTrue refresh rejected). "
+                        + "If this PC has no AWS device lease yet, open Esi -> Echo, run Echo Setup once ("
+                        + echoUrl + "). After that, Rhino remints from the lease and stays signed in.",
                     _ when failure.StartsWith("refresh_http_", StringComparison.Ordinal) =>
                         "Could not renew Esi sign-in (" + failure + "). Retry OooConnect. "
                         + "Echo Setup only if retries keep failing (" + echoUrl + ").",
@@ -2611,6 +2766,7 @@ public static class EsiPlatformClient
                 : session.OooEndpoint;
 
             PersistOooEndpoint(endpoint);
+            await IssueDeviceLeaseIfNeededAsync(appUrl, token, ct).ConfigureAwait(false);
 
             EmitFireAndForget("connect.succeeded", new Dictionary<string, object>
             {
@@ -2796,7 +2952,11 @@ public static class EsiPlatformClient
             BaseAddress = new Uri(NormalizeBaseUrl(appUrl)! + "/"),
             Timeout = TimeSpan.FromSeconds(20),
         };
-        http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        if (!string.IsNullOrWhiteSpace(token))
+            http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var lease = DeviceLeaseToken;
+        if (!string.IsNullOrWhiteSpace(lease))
+            http.DefaultRequestHeaders.TryAddWithoutValidation("x-echo-device-lease", lease);
         if (includeHostModelHeader)
         {
             var preferred = HostModelSelection.PreferredHeaderModelId();
@@ -2809,6 +2969,50 @@ public static class EsiPlatformClient
             http.DefaultRequestHeaders.TryAddWithoutValidation("x-ooo-local-products", localProducts);
 
         return http;
+    }
+
+    private sealed class DeviceLeaseIssueResponse
+    {
+        [JsonPropertyName("lease_id")]
+        public string? LeaseId { get; set; }
+
+        [JsonPropertyName("lease_token")]
+        public string? LeaseToken { get; set; }
+
+        [JsonPropertyName("expires_at")]
+        public string? ExpiresAt { get; set; }
+    }
+
+    /// <summary>First successful session mints the AWS parking permit. Later remints skip GoTrue.</summary>
+    private static async Task IssueDeviceLeaseIfNeededAsync(
+        string appUrl,
+        string token,
+        CancellationToken ct)
+    {
+        if (HasDeviceLease) return;
+        if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(token)) return;
+        try
+        {
+            var deviceId = EnsureDeviceId();
+            using var http = CreateAuthedHttp(appUrl, token, includeHostModelHeader: false);
+            var resp = await http
+                .PostAsJsonAsync(
+                    "api/echo/device-lease",
+                    new { device_id = deviceId },
+                    JsonOptions,
+                    ct)
+                .ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode) return;
+            var body = await resp.Content
+                .ReadFromJsonAsync<DeviceLeaseIssueResponse>(JsonOptions, ct)
+                .ConfigureAwait(false);
+            if (string.IsNullOrWhiteSpace(body?.LeaseToken)) return;
+            PersistDeviceFields(deviceId, body!.LeaseToken, body.ExpiresAt);
+        }
+        catch
+        {
+            // Lease is optional until the table is on AWS; GoTrue path still works.
+        }
     }
 
     /// <summary>Persist preferred host model on Esi account (user_preferences) + cookie mirror.</summary>

@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::path::{Path as FsPath, PathBuf};
 
 use axum::extract::{Path, Query, State};
-use axum::http::{header, StatusCode};
+use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::IntoResponse;
 use axum::Json;
 use base64::Engine;
@@ -15,7 +15,24 @@ use serde::{Deserialize, Serialize};
 
 use crate::auth::CoreAuth;
 use crate::error::{ApiError, ApiResult};
+use crate::http_meta::API_VERSION;
 use crate::AppState;
+
+fn deny_read(auth: &CoreAuth, project_id: &str) -> ApiResult<()> {
+    if auth.allow_read(project_id) {
+        Ok(())
+    } else {
+        Err(ApiError(ooo_types::OooError::Forbidden))
+    }
+}
+
+fn deny_any_write(auth: &CoreAuth, project_id: &str) -> ApiResult<()> {
+    if auth.allow_write(project_id, "tl_main") || auth.allow_write(project_id, "tl_collab") {
+        Ok(())
+    } else {
+        Err(ApiError(ooo_types::OooError::Forbidden))
+    }
+}
 
 /// Probe that the Core data dir exists and can create/write/delete a marker file.
 fn probe_data_dir_writable(root: &FsPath) -> bool {
@@ -63,7 +80,7 @@ pub async fn health(State(state): State<AppState>) -> impl IntoResponse {
         Json(serde_json::json!({
             "status": status,
             "service": "ooo-api",
-            "version": "0.1.0",
+            "version": API_VERSION,
             "git_commit": git_commit,
             "data_dir": data_dir.display().to_string(),
             "disk_writable": disk_writable,
@@ -98,9 +115,16 @@ pub async fn create_project(
     let project_id = body
         .project_id
         .unwrap_or_else(|| format!("proj_{}", ulid::Ulid::new()));
-    state.data.create_project(project_id.clone())?;
+    let existed = state.data.project_exists(&project_id);
+    if !existed {
+        state.data.create_project(project_id.clone())?;
+    }
     Ok((
-        StatusCode::CREATED,
+        if existed {
+            StatusCode::OK
+        } else {
+            StatusCode::CREATED
+        },
         Json(CreateProjectResponse {
             project_id,
             name: body.name,
@@ -123,8 +147,10 @@ pub struct TimelineSummary {
 
 pub async fn get_project(
     State(state): State<AppState>,
+    axum::Extension(auth): axum::Extension<CoreAuth>,
     Path(project_id): Path<String>,
 ) -> ApiResult<Json<GetProjectResponse>> {
+    deny_read(&auth, &project_id)?;
     let timelines = state.data.with_project_read(&project_id, |store| {
         Ok(store.timelines())
     })?;
@@ -159,16 +185,30 @@ pub struct SubmitRecordResponse {
     pub original_timeline_head: Option<RecordId>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub code: Option<String>,
+    pub idempotent: bool,
 }
 
 pub async fn submit_record(
     State(state): State<AppState>,
     axum::Extension(auth): axum::Extension<CoreAuth>,
     Path(project_id): Path<String>,
+    headers: HeaderMap,
     Json(record): Json<Record>,
 ) -> ApiResult<(StatusCode, Json<SubmitRecordResponse>)> {
     if record.project_id != project_id {
         return Err(ApiError(ooo_types::OooError::ProjectIdMismatch));
+    }
+    if let Some(key) = headers
+        .get("idempotency-key")
+        .and_then(|v| v.to_str().ok())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        if key != record.id {
+            return Err(ApiError(ooo_types::OooError::InvalidRequest(
+                "Idempotency-Key must equal record.id".into(),
+            )));
+        }
     }
     let timeline_id = record.timeline_id.clone();
     if !auth.allow_write(&project_id, &timeline_id) {
@@ -179,8 +219,13 @@ pub async fn submit_record(
         return Err(ApiError(ooo_types::OooError::Forbidden));
     }
     let outcome = state.data.with_project(&project_id, |store| store.append(record))?;
+    let status = if outcome.idempotent {
+        StatusCode::OK
+    } else {
+        StatusCode::CREATED
+    };
     Ok((
-        StatusCode::CREATED,
+        status,
         Json(SubmitRecordResponse {
             record_id: outcome.record_id.clone(),
             timeline_head: outcome.timeline_head,
@@ -199,6 +244,7 @@ pub async fn submit_record(
             } else {
                 None
             },
+            idempotent: outcome.idempotent,
         }),
     ))
 }
@@ -215,9 +261,11 @@ fn default_timeline() -> TimelineId {
 
 pub async fn list_records(
     State(state): State<AppState>,
+    axum::Extension(auth): axum::Extension<CoreAuth>,
     Path(project_id): Path<String>,
     Query(query): Query<ListRecordsQuery>,
 ) -> ApiResult<Json<Vec<Record>>> {
+    deny_read(&auth, &project_id)?;
     let records = state.data.with_project_read(&project_id, |store| {
         store.list_timeline(&query.timeline)
     })?;
@@ -226,8 +274,10 @@ pub async fn list_records(
 
 pub async fn get_record(
     State(state): State<AppState>,
+    axum::Extension(auth): axum::Extension<CoreAuth>,
     Path((project_id, record_id)): Path<(String, String)>,
 ) -> ApiResult<Json<Record>> {
+    deny_read(&auth, &project_id)?;
     let record = state
         .data
         .with_project_read(&project_id, |store| store.get(&record_id))?
@@ -283,9 +333,11 @@ fn materialize_configuration(
 
 pub async fn get_configuration(
     State(state): State<AppState>,
+    axum::Extension(auth): axum::Extension<CoreAuth>,
     Path(project_id): Path<String>,
     Query(query): Query<ConfigurationQuery>,
 ) -> ApiResult<Json<GetConfigurationResponse>> {
+    deny_read(&auth, &project_id)?;
     let records = state.data.with_project_read(&project_id, |store| {
         store.list_timeline(&query.timeline)
     })?;
@@ -318,9 +370,11 @@ pub struct PullConfigurationResponse {
 
 pub async fn pull_configuration(
     State(state): State<AppState>,
+    axum::Extension(auth): axum::Extension<CoreAuth>,
     Path(project_id): Path<String>,
     Query(query): Query<PullConfigurationQuery>,
 ) -> ApiResult<Json<PullConfigurationResponse>> {
+    deny_read(&auth, &project_id)?;
     let records = state.data.with_project_read(&project_id, |store| {
         store.list_timeline(&query.timeline)
     })?;
@@ -374,9 +428,11 @@ pub struct LineageResponse {
 
 pub async fn get_lineage(
     State(state): State<AppState>,
+    axum::Extension(auth): axum::Extension<CoreAuth>,
     Path(project_id): Path<String>,
     Query(query): Query<LineageQuery>,
 ) -> ApiResult<Json<LineageResponse>> {
+    deny_read(&auth, &project_id)?;
     let direction = parse_direction(&query.direction)?;
     let records = state.data.with_project_read(&project_id, |store| {
         store.list_timeline(&query.timeline)
@@ -404,9 +460,11 @@ pub struct HistoryResponse {
 /// Compact history list for MVP 1A panels (time, label, actor).
 pub async fn get_history(
     State(state): State<AppState>,
+    axum::Extension(auth): axum::Extension<CoreAuth>,
     Path(project_id): Path<String>,
     Query(query): Query<HistoryQuery>,
 ) -> ApiResult<Json<HistoryResponse>> {
+    deny_read(&auth, &project_id)?;
     let (records, head) = state.data.with_project_read(&project_id, |store| {
         let timeline = query.timeline.clone();
         Ok((
@@ -452,8 +510,10 @@ pub fn hash_to_pool_path(content_hash: &str) -> Result<String, ApiError> {
 
 pub async fn pool_head(
     State(state): State<AppState>,
+    axum::Extension(auth): axum::Extension<CoreAuth>,
     Path((project_id, pool_path)): Path<(String, String)>,
 ) -> ApiResult<StatusCode> {
+    deny_read(&auth, &project_id)?;
     let hash = pool_path_to_hash(&pool_path)?;
     let exists = state
         .data
@@ -467,8 +527,10 @@ pub async fn pool_head(
 
 pub async fn pool_get(
     State(state): State<AppState>,
+    axum::Extension(auth): axum::Extension<CoreAuth>,
     Path((project_id, pool_path)): Path<(String, String)>,
 ) -> ApiResult<impl IntoResponse> {
+    deny_read(&auth, &project_id)?;
     let hash = pool_path_to_hash(&pool_path)?;
     let bytes = state
         .data
@@ -542,9 +604,15 @@ pub struct ResolveNodeResponse {
 
 pub async fn resolve_node(
     State(state): State<AppState>,
+    axum::Extension(auth): axum::Extension<CoreAuth>,
     Path(project_id): Path<String>,
     Json(body): Json<ResolveNodeBody>,
 ) -> ApiResult<Json<ResolveNodeResponse>> {
+    if body.mint {
+        deny_any_write(&auth, &project_id)?;
+    } else {
+        deny_read(&auth, &project_id)?;
+    }
     let (node_id, minted) = state.data.with_project(&project_id, |store| {
         if let Some(id) = store.lookup_node(&body.native_ref) {
             return Ok((id.clone(), false));
@@ -601,8 +669,10 @@ pub struct PatchZipBody {
 
 pub async fn list_zips(
     State(state): State<AppState>,
+    axum::Extension(auth): axum::Extension<CoreAuth>,
     Path(project_id): Path<String>,
 ) -> ApiResult<Json<ListZipsResponse>> {
+    deny_read(&auth, &project_id)?;
     if !state.data.project_exists(&project_id) {
         return Err(ApiError(ooo_types::OooError::ProjectNotFound(project_id)));
     }
@@ -613,9 +683,11 @@ pub async fn list_zips(
 
 pub async fn create_zip(
     State(state): State<AppState>,
+    axum::Extension(auth): axum::Extension<CoreAuth>,
     Path(project_id): Path<String>,
     Json(body): Json<CreateZipBody>,
 ) -> ApiResult<(StatusCode, Json<ooo_store::ZipRequest>)> {
+    deny_any_write(&auth, &project_id)?;
     if !state.data.project_exists(&project_id) {
         return Err(ApiError(ooo_types::OooError::ProjectNotFound(project_id)));
     }
@@ -653,9 +725,11 @@ pub async fn create_zip(
 
 pub async fn patch_zip(
     State(state): State<AppState>,
+    axum::Extension(auth): axum::Extension<CoreAuth>,
     Path((project_id, zip_id)): Path<(String, String)>,
     Json(body): Json<PatchZipBody>,
 ) -> ApiResult<Json<ooo_store::ZipRequest>> {
+    deny_any_write(&auth, &project_id)?;
     if !state.data.project_exists(&project_id) {
         return Err(ApiError(ooo_types::OooError::ProjectNotFound(project_id)));
     }
@@ -809,11 +883,8 @@ pub async fn sync_pull(
     Path(project_id): Path<String>,
     Json(body): Json<SyncPullRequest>,
 ) -> ApiResult<Json<SyncPullResponse>> {
-    if !auth.allow_write(&project_id, &body.timeline_id)
-        && !auth.allow_write(&project_id, "tl_main")
-    {
-        // Read path: any vault grant is enough; allow_write covers contributors.
-        // Fall through if allow_write failed for non-main — still try project exist.
+    if !auth.allow_read(&project_id) {
+        return Err(ApiError(ooo_types::OooError::Forbidden));
     }
     if !state.data.project_exists(&project_id) {
         return Err(ApiError(ooo_types::OooError::ProjectNotFound(project_id)));
@@ -900,8 +971,10 @@ pub struct CreateMarkerBody {
 
 pub async fn list_markers(
     State(state): State<AppState>,
+    axum::Extension(auth): axum::Extension<CoreAuth>,
     Path(project_id): Path<String>,
 ) -> ApiResult<Json<ListMarkersResponse>> {
+    deny_read(&auth, &project_id)?;
     if !state.data.project_exists(&project_id) {
         return Err(ApiError(ooo_types::OooError::ProjectNotFound(project_id)));
     }
@@ -912,9 +985,11 @@ pub async fn list_markers(
 
 pub async fn create_marker(
     State(state): State<AppState>,
+    axum::Extension(auth): axum::Extension<CoreAuth>,
     Path(project_id): Path<String>,
     Json(body): Json<CreateMarkerBody>,
 ) -> ApiResult<(StatusCode, Json<ooo_store::Marker>)> {
+    deny_any_write(&auth, &project_id)?;
     if !state.data.project_exists(&project_id) {
         return Err(ApiError(ooo_types::OooError::ProjectNotFound(project_id)));
     }

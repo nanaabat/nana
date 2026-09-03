@@ -1,19 +1,19 @@
 ---
-description: Desk stay-signed-in / session renew hard locks (never regress)
+description: Desk stay-signed-in / device lease hard locks (never regress)
 globs: new/esi/new/desktop/**/*
 alwaysApply: false
 ---
 
 # Desk session renewal (never regress)
 
-**Invariant:** Desk must stay signed in via silent refresh. Users see Connect only when refresh is impossible.
+**Invariant:** Desk stays signed in via the AWS device lease. Users see Connect only when the lease is missing or the server says it is revoked. GoTrue refresh is first-link / fallback only.
 
 ## Hard locks
 
-1. **Proactive renew** before JWT expiry (~10 min window via `DESK_PROACTIVE_REFRESH_SEC` / `ensureFreshAccessToken`). Do not wait for 401.
-2. **Refresh token required** for stay-signed-in. If exchange returns access without refresh, set `sessionNeedsConnect` immediately.
-3. **Dual persist** refresh + access (`localStorage` + main `esiDesktop.saveAuthSecrets` / `safeStorage`).
+1. **Lease first.** After first browser link, persist `deviceLeaseToken` + `deviceId` (OS-backed secrets and `~/.esi/profiles/`). Send `x-echo-device-lease` on Esi fetches. Skip GoTrue while `hasLiveDeviceLease()` is true.
+2. **Proactive GoTrue renew** only when there is no live lease and JWT exp is within ~10 min (`DESK_PROACTIVE_REFRESH_SEC` / `ensureFreshAccessToken`). Do not wait for 401, and do not rotate GoTrue on every poll when a lease exists.
+3. **Dual persist** lease + refresh + access (`localStorage` + main `esiDesktop.saveAuthSecrets` / `safeStorage`). OS-backed copy is source of truth on boot.
 4. On `refresh_token_already_used`, re-hydrate from main backup before forcing Connect.
-5. Soft-fail UI must show primary **Connect** (never Retry-only). Keep Sign out available; do not auto Sign out.
+5. Soft-fail UI must show primary **Connect** (never Retry-only). Keep Sign out available; Sign out must `DELETE /api/echo/device-lease`. Do not auto Sign out.
 
-Helpers: `src/renderer/session-renewal.js`. Docs: `docs/SESSION_RENEWAL.md`. Smoke asserts proactive window = 600s.
+Helpers: `src/renderer/session-renewal.js`, `lib/echo/echo-session-contract.ts`. Shared CAD copies: `ooo/connectors/shared/`.

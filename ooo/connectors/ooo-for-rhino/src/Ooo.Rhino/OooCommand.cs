@@ -106,8 +106,7 @@ internal static class VaultMakeService
 
         RhinoApp.WriteLine(
             $"OOO: local and cloud vault created → {targetFolder}");
-        RhinoApp.WriteLine(
-            $"OOO: vault {BranchService.ShortVaultId(projectId)} ({name})");
+        RhinoApp.WriteLine($"OOO: vault \"{name}\"");
 
         // Remember this vault for OooConnect on this sheet (even before Save As).
         PendingVaultCheckout.Set(

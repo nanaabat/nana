@@ -16,11 +16,25 @@ public static class CadHostTool
     public const string Illustrator = "illustrator";
     public const string Indesign = "indesign";
     public const string Autocad = "autocad";
+    public const string Civil3d = "civil3d";
+    public const string Maya = "maya";
+    public const string Max = "max";
+    public const string Fusion = "fusion";
+    public const string Inventor = "inventor";
+    public const string Navisworks = "navisworks";
     public const string Solidworks = "solidworks";
     public const string Blender = "blender";
     public const string Sketchup = "sketchup";
     public const string Archicad = "archicad";
     public const string Vectorworks = "vectorworks";
+    public const string Catia = "catia";
+    public const string Nx = "nx";
+    public const string Creo = "creo";
+    public const string Onshape = "onshape";
+    public const string Houdini = "houdini";
+    public const string Cinema4d = "cinema4d";
+    public const string Andy = "andy";
+    public const string Isaac = "isaac";
     public const string Esi = "esi";
     public const string Unknown = "unknown";
 
@@ -37,6 +51,13 @@ public static class CadHostTool
         ["aca"] = Autocad,
         ["auto-cad"] = Autocad,
         ["sw"] = Solidworks,
+        ["3dsmax"] = Max,
+        ["3ds-max"] = Max,
+        ["3ds"] = Max,
+        ["fusion360"] = Fusion,
+        ["fusion-360"] = Fusion,
+        ["civil-3d"] = Civil3d,
+        ["isaac-sim"] = Isaac,
     };
 
     /// <summary>Normalize connector-reported tool to a stable ToolRef.</summary>
@@ -47,6 +68,7 @@ public static class CadHostTool
         if (Aliases.TryGetValue(raw, out var aliased)) return aliased;
         var cleaned = System.Text.RegularExpressions.Regex.Replace(raw, @"[^a-z0-9_-]", "");
         if (cleaned.Length > 32) cleaned = cleaned.Substring(0, 32);
+        if (Aliases.TryGetValue(cleaned, out var fromClean)) return fromClean;
         return string.IsNullOrEmpty(cleaned) ? Unknown : cleaned;
     }
 }
