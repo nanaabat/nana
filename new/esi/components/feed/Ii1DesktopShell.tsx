@@ -424,7 +424,7 @@ export function Ii1DesktopShell({
   const phoneProfileHandle = pathProfileHandle || viewerHandle;
 
   return (
-    <div className={shellClass}>
+    <div className={shellClass} data-ii1-tab={resolved}>
       {/* Desktop left rail */}
       <aside className="ii1-nav ii1-nav--desktop" aria-label="II.I">
         <Link href={brandHref} className="ii1-nav__brand" aria-label={`${II1_BRAND.mark} home`}>

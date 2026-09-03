@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -15,7 +16,12 @@ import {
   Ii1PhoneSearchPanel,
 } from "@/components/feed/Ii1PhoneTabPanels";
 import {
+  prefetchExploreTabData,
+  scheduleExploreTabIdle,
+} from "@/lib/ii1/explore-tab-data";
+import {
   II1_PHONE_PAGER_TABS,
+  isPhonePagerShellPath,
   phonePagerRootId,
   phonePagerTabIdFromLocation,
   phonePagerTabIdFromPath,
@@ -29,6 +35,14 @@ import {
 } from "@/lib/nav/phone-pager-ui";
 
 const MAX_CACHED = II1_PHONE_PAGER_TABS.length;
+
+const ALL_VISITED: Record<Ii1PhonePagerTabId, boolean> = {
+  home: true,
+  profile: true,
+  messages: true,
+  search: true,
+  explore: true,
+};
 
 function readLocationSearch(): string {
   if (typeof window === "undefined") return "";
@@ -53,13 +67,12 @@ function ClientPanel({ id }: { id: Ii1PhonePagerTabId }) {
 }
 
 /**
- * Line-shaped keep-alive for the five Explore tab roots (phone + desktop).
- *
- * Like Ii1LineSurface: visited rooms stay mounted; dock/rail taps only flip
- * visibility + `?tab=` (no Next router, no `/explore/name` path hops).
+ * Instagram / Snapchat / TikTok tab rooms: one shell, five mounted rooms.
+ * Dock stays on the shell. Rooms warm on idle so a tap shows that room's content.
  */
 export function Ii1PhoneTabKeepAlive({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? "";
+  const onPagerShell = isPhonePagerShellPath(pathname);
   const routeTabId = phonePagerTabIdFromPath(pathname);
   const pagerUi = usePhonePagerUi();
   const askedTabId = pagerUi.displayTabId;
@@ -72,22 +85,20 @@ export function Ii1PhoneTabKeepAlive({ children }: { children: ReactNode }) {
 
   const locationTabId = routeTabId;
 
-  // Seed display from the URL on first paint (path or ?tab=).
   useLayoutEffect(() => {
+    if (!onPagerShell) return;
     const fromUrl = phonePagerTabIdFromLocation(pathname, readLocationSearch());
     if (!fromUrl) return;
     setPhonePagerDisplayTab(fromUrl);
     setVisited((prev) => (prev[fromUrl] ? prev : { ...prev, [fromUrl]: true }));
     notePhonePagerTabCached(fromUrl, true);
-    // Normalize deep paths to Line-style shell URL once.
     if (phonePagerRootId(pathname) && pathname !== "/explore") {
       replacePhonePagerTabUrl(fromUrl);
     }
-  }, [pathname]);
+  }, [pathname, onPagerShell]);
 
-  // Cache RSC children for the real Next route (landing tab).
   useLayoutEffect(() => {
-    if (!routeTabId) return;
+    if (!onPagerShell || !routeTabId) return;
 
     const prevRoute = activeRouteRef.current;
     if (prevRoute && prevRoute !== routeTabId && rscCacheRef.current.has(prevRoute)) {
@@ -112,17 +123,32 @@ export function Ii1PhoneTabKeepAlive({ children }: { children: ReactNode }) {
     }
     orderRef.current = order;
     bump((n) => n + 1);
-  }, [routeTabId, children, pathname]);
+  }, [routeTabId, children, pathname, onPagerShell]);
 
-  // Line dock: first ask mounts that room; later asks only flip.
   useLayoutEffect(() => {
-    if (!askedTabId) return;
+    if (!onPagerShell || !askedTabId) return;
     setVisited((prev) => {
       if (prev[askedTabId]) return prev;
       notePhonePagerTabCached(askedTabId, true);
       return { ...prev, [askedTabId]: true };
     });
-  }, [askedTabId]);
+  }, [askedTabId, onPagerShell]);
+
+  // After first paint, mount the other four rooms and share their fetches (IG tab VCs).
+  useEffect(() => {
+    if (!onPagerShell) return;
+    return scheduleExploreTabIdle(() => {
+      prefetchExploreTabData();
+      setVisited(() => ({ ...ALL_VISITED }));
+      for (const tab of II1_PHONE_PAGER_TABS) {
+        notePhonePagerTabCached(tab.id, true);
+      }
+    });
+  }, [onPagerShell]);
+
+  if (!onPagerShell) {
+    return <>{children}</>;
+  }
 
   if (!routeTabId && !locationTabId && !askedTabId) {
     return <>{children}</>;
@@ -162,6 +188,7 @@ export function Ii1PhoneTabKeepAlive({ children }: { children: ReactNode }) {
             key={id}
             className={`ii1-phone-keepalive__panel${active ? " is-active" : " is-hidden"}`}
             aria-hidden={!active}
+            inert={!active || undefined}
             data-tab={id}
           >
             {body}
