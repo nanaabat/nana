@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   LINE_VS_THREAD,
+  OOO_HOST_MODELS,
   SEAL_IMMUTABILITY,
+  SOCIAL_SURFACES,
   TEROS_VAULT_PROCESS,
   VAULT_INVARIANTS,
   VAULT_OBJECTS,
@@ -13,10 +15,25 @@ import { OOO_VOCABULARY } from "@/lib/ooo/vocabulary";
 import { buildOOOPositioningPayload } from "@/lib/ooo/positioning";
 
 describe("vault core model", () => {
-  it("defines OOO → GOS → Git → TEROS → ESI → Line stack", () => {
-    expect(VAULT_STACK.map((l) => l.id)).toEqual(["ooo", "gos", "git", "teros", "esi", "line"]);
+  it("defines OOO → GOS → Git → TEROS → ESI stack", () => {
+    expect(VAULT_STACK.map((l) => l.id)).toEqual(["ooo", "gos", "git", "teros", "esi"]);
     const teros = VAULT_STACK.find((l) => l.id === "teros");
     expect(teros?.aliases).toContain("TV");
+    const git = VAULT_STACK.find((l) => l.id === "git");
+    expect(git?.role).toMatch(/not ours|Existing|already exists/i);
+    const gos = VAULT_STACK.find((l) => l.id === "gos");
+    expect(gos?.role).toMatch(/Borrows OOO|shaped like git/i);
+  });
+
+  it("lists Core host models and social surfaces separately", () => {
+    expect(OOO_HOST_MODELS.map((m) => m.id)).toEqual([
+      "echo",
+      "orwd",
+      "mist",
+      "inum",
+      "trace",
+    ]);
+    expect(SOCIAL_SURFACES.map((s) => s.id)).toEqual(["ii1", "line"]);
   });
 
   it("separates Seal from Moment in OOO vocabulary", () => {
@@ -31,6 +48,7 @@ describe("vault core model", () => {
     expect(LINE_VS_THREAD.renames.thread_line).toBe("crit_line");
     expect(LINE_VS_THREAD.thread.family).toMatch(/Vault/);
     expect(LINE_VS_THREAD.line.kinds).toContain("crit_line");
+    expect(LINE_VS_THREAD.line.family).toMatch(/Social/i);
   });
 
   it("defines Seal immutability and TEROS process", () => {
@@ -48,8 +66,11 @@ describe("vault core model", () => {
     const payload = buildVaultCoreModelPayload();
     expect(payload.schema).toBe("vault_core_model_v1");
     expect(payload.invariants.length).toBe(VAULT_INVARIANTS.length);
+    expect(payload.ooo_host_models).toHaveLength(5);
+    expect(payload.social_surfaces).toHaveLength(2);
     const positioning = buildOOOPositioningPayload();
     expect(positioning.vault_core_model.schema).toBe("vault_core_model_v1");
     expect(positioning.teros.engine.name).toBe("TEROS");
+    expect(positioning.teros.engine.bases?.git).toMatch(/Existing/i);
   });
 });
