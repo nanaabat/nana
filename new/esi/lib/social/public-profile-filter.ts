@@ -52,6 +52,7 @@ export type PublicSafeProfile = {
   avatarUrl?: string;
   avatarObjectPosition?: string;
   pulseNote?: string;
+  timeMachineMark?: boolean;
 };
 
 export function isPublicSafeProfileKey(key: string): boolean {
@@ -76,6 +77,7 @@ export function filterPublicProfileFields(
         ? profile.avatarObjectPosition
         : undefined,
     pulseNote: typeof profile.pulseNote === "string" ? profile.pulseNote : undefined,
+    timeMachineMark: profile.timeMachineMark === true,
   };
 }
 

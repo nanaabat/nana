@@ -35,6 +35,8 @@ import {
 import { readShipLineSeedFromSearch } from "@/lib/ii1/line-work-ref";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import { shareLinkOnly } from "@/lib/social/web-share";
+import { TimeMachineMark } from "@/components/feed/TimeMachineMark";
+import { LineWaterDropIcon } from "@/components/feed/LineWaterDropIcon";
 
 
 type Props = {
@@ -95,6 +97,8 @@ export function Ii1PublicLinesFeed({
   const [meAvatarUrl, setMeAvatarUrl] = useState<string | null>(null);
   const [meDisplayName, setMeDisplayName] = useState<string>("");
   const [meHandle, setMeHandle] = useState<string>("");
+  const [timeMachineMark, setTimeMachineMark] = useState(false);
+  const [dropPulse, setDropPulse] = useState(false);
   const [followers, setFollowers] = useState(0);
   const [following, setFollowing] = useState(0);
   const [profileTab, setProfileTab] = useState<YoursProfileTabId>("posts");
@@ -125,17 +129,49 @@ export function Ii1PublicLinesFeed({
     let cancelled = false;
     void (async () => {
       try {
-        const res = await fetch("/api/me", { credentials: "include", cache: "no-store" });
-        if (!res.ok) return;
-        const data = (await res.json().catch(() => ({}))) as {
+        const [profileRes, meRes] = await Promise.all([
+          fetch("/api/profile", { credentials: "include", cache: "no-store" }),
+          fetch("/api/me", { credentials: "include", cache: "no-store" }),
+        ]);
+        const profileJson = (await profileRes.json().catch(() => ({}))) as {
+          public?: {
+            handle?: string;
+            displayName?: string;
+            avatarUrl?: string | null;
+            timeMachineMark?: boolean;
+          };
+          timeMachineMark?: boolean;
+        };
+        const meJson = (await meRes.json().catch(() => ({}))) as {
           avatarUrl?: string | null;
           displayName?: string;
+          handle?: string;
           ownerHandle?: string;
+          timeMachineMark?: boolean;
         };
         if (cancelled) return;
-        setMeAvatarUrl(typeof data.avatarUrl === "string" ? data.avatarUrl : null);
-        setMeDisplayName(typeof data.displayName === "string" ? data.displayName : "");
-        setMeHandle(typeof data.ownerHandle === "string" ? data.ownerHandle : "");
+        const pub = profileJson.public;
+        const handle =
+          (typeof pub?.handle === "string" && pub.handle) ||
+          (typeof meJson.handle === "string" && meJson.handle) ||
+          (typeof meJson.ownerHandle === "string" && meJson.ownerHandle) ||
+          "";
+        setMeHandle(handle.replace(/^@/, ""));
+        setMeDisplayName(
+          (typeof pub?.displayName === "string" && pub.displayName) ||
+            (typeof meJson.displayName === "string" && meJson.displayName) ||
+            "",
+        );
+        setMeAvatarUrl(
+          typeof pub?.avatarUrl === "string"
+            ? pub.avatarUrl
+            : typeof meJson.avatarUrl === "string"
+              ? meJson.avatarUrl
+              : null,
+        );
+        setTimeMachineMark(
+          pub?.timeMachineMark === true || meJson.timeMachineMark === true,
+        );
       } catch {
         /* optional */
       }
@@ -363,7 +399,7 @@ export function Ii1PublicLinesFeed({
         : `/u/${encodeURIComponent(handle)}`;
     try {
       const outcome = await shareLinkOnly({
-        title: `@${handle} on Line`,
+        title: `@${handle} on II.I`,
         text: meDisplayName || `@${handle}`,
         url,
       });
@@ -413,7 +449,14 @@ export function Ii1PublicLinesFeed({
   const profileHref = effectiveHandle
     ? `/u/${encodeURIComponent(effectiveHandle)}?tab=lines`
     : "/explore/profile";
-  const editHref = "/explore/profile";
+  const editHref = effectiveHandle
+    ? `/u/${encodeURIComponent(effectiveHandle)}`
+    : "/explore/profile";
+  const climbCount = listLines.length;
+  function pulseDrop() {
+    setDropPulse(true);
+    window.setTimeout(() => setDropPulse(false), 900);
+  }
   const emptyHint =
     profileMode && profileTab === "replies"
       ? II1_LINE_YOURS_EMPTY_REPLIES
@@ -429,7 +472,7 @@ export function Ii1PublicLinesFeed({
     <div
       className={`ii1-line-feed${
         profileMode ? " ii1-line-feed--ladder-yours" : showComposer ? " ii1-line-feed--yours" : " ii1-line-feed--public"
-      }`}
+      }${dropPulse ? " is-dropping" : ""}`}
       aria-label={scope === "mine" ? "Your Line profile" : "Line feed"}
     >
       <div ref={listTopRef} />
@@ -447,10 +490,11 @@ export function Ii1PublicLinesFeed({
                 )}
               </span>
               <div className="ii1-line-yours__who">
-                {meDisplayName ? (
-                  <p className="ii1-line-yours__name">{meDisplayName}</p>
-                ) : null}
                 <p className="ii1-line-yours__handle">@{effectiveHandle || "you"}</p>
+                <p className="ii1-line-yours__name-row">
+                  <span className="ii1-line-yours__name">{meDisplayName || effectiveHandle || "you"}</span>
+                  {timeMachineMark ? <TimeMachineMark /> : null}
+                </p>
               </div>
             </div>
           </div>
@@ -471,13 +515,36 @@ export function Ii1PublicLinesFeed({
           <div className="ii1-line-yours__actions">
             <button
               type="button"
-              className="ii1-line-yours__btn"
+              className="ii1-line-yours__icon-btn"
+              aria-label="Share profile"
+              title="Share profile"
               onClick={() => void shareProfile()}
             >
-              Share profile
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
+                <path
+                  d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
             </button>
-            <Link href={editHref} className="ii1-line-yours__btn ii1-line-yours__btn--primary">
-              Edit profile
+            <Link
+              href={editHref}
+              className="ii1-line-yours__icon-btn ii1-line-yours__icon-btn--primary"
+              aria-label="Edit profile"
+              title="Edit profile"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
+                <path
+                  d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
             </Link>
           </div>
           {shareMsg ? (
@@ -487,7 +554,9 @@ export function Ii1PublicLinesFeed({
           ) : null}
           {showComposer ? (
             <div className="ii1-line-yours__compose">
-              <p className="ii1-line-yours__compose-lede">{II1_LINE_COMPOSE_LABEL}</p>
+              <p className="ii1-line-yours__compose-lede" aria-hidden>
+                <LineWaterDropIcon className="ii1-line-yours__drop-mark" />
+              </p>
               <Ii1ShipLineComposer
                 variant="inline"
                 seedBody={seedBody}
@@ -496,6 +565,7 @@ export function Ii1PublicLinesFeed({
                 onShipped={() => {
                   setSeedBody("");
                   clearDropQueryParams();
+                  pulseDrop();
                   void load();
                 }}
               />
@@ -581,17 +651,28 @@ export function Ii1PublicLinesFeed({
         <p className="ii1-line-feed__hint">{emptyHint}</p>
       ) : null}
 
-      <ul className={`ii1-line-feed__list${profileMode ? " ii1-line-feed__list--ladder" : ""}`}>
-        {listLines.map((line, index) => (
+      <ul
+        className={`ii1-line-feed__list${profileMode ? " ii1-line-feed__list--ladder" : ""}`}
+        style={profileMode ? { ["--ii1-ladder-rungs" as string]: String(Math.max(1, climbCount)) } : undefined}
+      >
+        {listLines.map((line, index) => {
+          const climbFromGround = climbCount - index;
+          return (
           <li
             key={line.id}
             id={`ii1-line-${line.id}`}
             className={`ii1-line-feed__item${focusLineId === line.id ? " is-focused" : ""}${
               profileMode ? " ii1-line-feed__item--rung" : ""
-            }${pinnedLineId === line.id && profileMode && profileTab === "posts" ? " is-pinned" : ""}`}
-            data-rung={profileMode ? index + 1 : undefined}
+            }${pinnedLineId === line.id && profileMode && profileTab === "posts" ? " is-pinned" : ""}${
+              dropPulse && index === 0 && profileMode ? " is-fresh-drop" : ""
+            }`}
+            data-rung={profileMode ? climbFromGround : undefined}
           >
-            {profileMode ? <span className="ii1-line-feed__rung-rail" aria-hidden /> : null}
+            {profileMode ? (
+              <span className="ii1-line-feed__rung-rail" aria-hidden>
+                <span className="ii1-line-feed__rung-drop" />
+              </span>
+            ) : null}
             <Ii1LineCard
               line={line}
               showMeta={scope === "mine"}
@@ -615,7 +696,8 @@ export function Ii1PublicLinesFeed({
               onChanged={() => void load()}
             />
           </li>
-        ))}
+          );
+        })}
       </ul>
 
       <Ii1ShipLineComposer

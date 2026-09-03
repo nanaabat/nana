@@ -41,6 +41,7 @@ import {
 } from "@/lib/social/relationship-feed";
 import { parseIi1PostHash, syncIi1PostHash } from "@/lib/social/ii1-post-hash";
 import { shareLinkOnly } from "@/lib/social/web-share";
+import { TimeMachineMark } from "@/components/feed/TimeMachineMark";
 import { isIi1ForkDraftMoment, isIi1MediaForkMoment } from "@/lib/ii1/fork-copy";
 import { sumInboundVaultForks } from "@/lib/profile/inbound-forks";
 import type { SocialCounts, SocialStanceType } from "@/lib/social/relationship-types";
@@ -1662,6 +1663,7 @@ export function Ii1ProfileView({
               </div>
               <div className="ii1-profile__name-row">
                 <h1 className="ii1-profile__name">{profile.displayName}</h1>
+                {profile.timeMachineMark ? <TimeMachineMark /> : null}
                 {!isOwner && profile.handle ? (
                   <FollowHandleButton
                     handle={profile.handle}
