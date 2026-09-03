@@ -31,6 +31,21 @@ Organization
 
 All protocol operations are scoped to a project unless noted otherwise.
 
+## HTTP wire (first-party now, public later)
+
+JSON REST under `/v1` is the shipping contract. gRPC is not required for this surface.
+
+| Rule | Behavior |
+|------|----------|
+| Version | `X-Ooo-Api-Version: 0.1.0` on every response |
+| Correlation | Echo `X-Request-Id` (client may send one; otherwise Core mints a ULID) |
+| Errors | `{ "error": "...", "code": "PROJECT_NOT_FOUND" }` plus HTTP status. Codes stay stable. |
+| Auth | Hosted Core: `Authorization: Bearer` (v1/v2). Missing/invalid → `401` `UNAUTHORIZED`. Vault ACL on reads and writes when v2 claims are present. |
+| Idempotency | `record.id` is the write key. Repeat `POST .../records` returns `200` + `idempotent: true` without appending. Optional `Idempotency-Key` must equal `record.id`. Repeat `POST /v1/projects` with the same `project_id` returns `200`. |
+| Rate limit | Hosted only (`OOO_CORE_AUTH_SECRET` set): mutate `429` `RATE_LIMITED` + `Retry-After`. Default 600/min/user. `OOO_RATE_LIMIT_MUTATE_PER_MINUTE=0` disables. Local Core (no secret) is unlimited so modeling is not stalled. |
+
+This is not a public developer API. It is the engine contract future public clients will reuse.
+
 ---
 
 ## Write Operations

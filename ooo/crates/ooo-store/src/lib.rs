@@ -31,6 +31,8 @@ pub struct AppendResult {
     pub timeline_id: TimelineId,
     pub timeline_head: RecordId,
     pub concurrent: bool,
+    /// True when this `record.id` was already in the log (retry / public-API idempotency).
+    pub idempotent: bool,
     pub forked_from: Option<RecordId>,
     pub original_timeline: Option<TimelineId>,
     pub original_timeline_head: Option<RecordId>,
@@ -77,6 +79,27 @@ impl ProjectStore {
     pub fn append(&mut self, mut record: Record) -> Result<AppendResult> {
         if record.project_id != self.project_id {
             return Err(OooError::ProjectIdMismatch);
+        }
+        if self.log.contains(&record.id) {
+            let existing = self
+                .log
+                .get(&record.id)?
+                .expect("contains");
+            let timeline_id = existing.timeline_id.clone();
+            let timeline_head = self
+                .log
+                .head(&timeline_id)
+                .unwrap_or_else(|| existing.id.clone());
+            return Ok(AppendResult {
+                record_id: existing.id,
+                timeline_id,
+                timeline_head,
+                concurrent: false,
+                idempotent: true,
+                forked_from: None,
+                original_timeline: None,
+                original_timeline_head: None,
+            });
         }
         for pred in &record.predecessors {
             if self.log.contains(pred) {
@@ -129,6 +152,7 @@ impl ProjectStore {
             timeline_id,
             timeline_head,
             concurrent,
+            idempotent: false,
             forked_from,
             original_timeline: if concurrent {
                 Some(original_timeline)
@@ -327,6 +351,14 @@ mod tests {
         store.append(bootstrap).unwrap();
         store.append(genesis).unwrap();
         store.append(moved.clone()).unwrap();
+
+        let again = store.append(moved.clone()).unwrap();
+        assert!(again.idempotent);
+        assert_eq!(again.record_id, moved.id);
+        assert_eq!(
+            store.list_timeline(&"tl_main".to_string()).unwrap().len(),
+            3
+        );
 
         assert_eq!(store.head(&"tl_main".to_string()).as_deref(), Some(moved.id.as_str()));
 
