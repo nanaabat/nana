@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { shouldHardNavIi1PhoneTab } from "@/lib/nav/hard-navigate";
 import {
+  isPhonePagerShellPath,
   phonePagerRootId,
   phonePagerTabIdFromPath,
   phoneTabShellHref,
@@ -45,6 +46,13 @@ describe("phonePagerRootId / phonePagerTabIdFromPath", () => {
   it("keeps nested profile under profile; nested is not an exact root", () => {
     expect(phonePagerRootId("/explore/profile/settings")).toBe(null);
     expect(phonePagerTabIdFromPath("/explore/profile/settings")).toBe("profile");
+  });
+
+  it("treats only the five tab rooms as the pager shell", () => {
+    expect(isPhonePagerShellPath("/explore")).toBe(true);
+    expect(isPhonePagerShellPath("/explore/profile")).toBe(true);
+    expect(isPhonePagerShellPath("/explore/create")).toBe(false);
+    expect(isPhonePagerShellPath("/explore/profile/settings")).toBe(false);
   });
 
   it("uses Line-style shell hrefs (/explore?tab=) for dock taps", () => {
@@ -92,6 +100,19 @@ describe("II.I phone tab shell", () => {
     expect(keep).not.toContain("warmDoneRef");
     expect(keep).toContain("askedTabId");
     expect(keep).toContain("notePhonePagerTabCached");
+    expect(keep).toContain("prefetchExploreTabData");
+    expect(keep).toContain("scheduleExploreTabIdle");
+    expect(keep).toContain("isPhonePagerShellPath");
+    expect(keep).toContain("inert");
+  });
+
+  it("pins phone chrome to the active tab, not hidden keep-alive rooms", () => {
+    const src = readFileSync(join(process.cwd(), "components/feed/Ii1DesktopShell.tsx"), "utf8");
+    expect(src).toContain("data-ii1-tab={resolved}");
+    const css = readFileSync(join(process.cwd(), "app/ii1-feed.css"), "utf8");
+    expect(css).toContain('.ii1-app[data-ii1-tab="search"]');
+    expect(css).toContain(".ii1-phone-keepalive__panel.is-active .ii1-profile-posts");
+    expect(css).not.toMatch(/\.ii1-app:has\(\.ii1-search\) \.ii1-phone-top/);
   });
 
   it("switches tabs like Line dock: /explore?tab= only, no path hops", () => {

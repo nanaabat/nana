@@ -20,7 +20,7 @@ describe("profile posts phone-home frame", () => {
   it("hides phone tabs while Posts is open", () => {
     const css = readFileSync(join(process.cwd(), "app/ii1-feed.css"), "utf8");
     expect(css).toMatch(
-      /\.ii1-app:has\(\.ii1-profile-posts\)\s+\.ii1-phone-tabs\s*\{[^}]*display:\s*none\s*!important/,
+      /\.ii1-app:has\(\.ii1-phone-keepalive__panel\.is-active \.ii1-profile-posts\)[\s\S]{0,280}?\.ii1-phone-tabs\s*\{[^}]*display:\s*none\s*!important/,
     );
   });
 
