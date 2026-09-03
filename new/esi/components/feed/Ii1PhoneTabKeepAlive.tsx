@@ -1,153 +1,162 @@
 "use client";
 
 import {
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
 } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import {
+  Ii1PhoneChroniclePanel,
+  Ii1PhoneHomePanel,
+  Ii1PhoneLinePanel,
+  Ii1PhoneProfilePanel,
+  Ii1PhoneSearchPanel,
+} from "@/components/feed/Ii1PhoneTabPanels";
 import {
   II1_PHONE_PAGER_TABS,
   phonePagerRootId,
+  phonePagerTabIdFromLocation,
   phonePagerTabIdFromPath,
   type Ii1PhonePagerTabId,
 } from "@/lib/nav/phone-tabs";
 import {
-  getPhonePagerUiSnapshot,
   notePhonePagerTabCached,
+  replacePhonePagerTabUrl,
   setPhonePagerDisplayTab,
   usePhonePagerUi,
 } from "@/lib/nav/phone-pager-ui";
 
 const MAX_CACHED = II1_PHONE_PAGER_TABS.length;
 
-function readIsPhone(): boolean {
-  if (typeof window === "undefined") return false;
-  return window.matchMedia("(max-width: 820px)").matches;
+function readLocationSearch(): string {
+  if (typeof window === "undefined") return "";
+  return window.location.search || "";
+}
+
+function ClientPanel({ id }: { id: Ii1PhonePagerTabId }) {
+  switch (id) {
+    case "home":
+      return <Ii1PhoneHomePanel />;
+    case "profile":
+      return <Ii1PhoneProfilePanel />;
+    case "messages":
+      return <Ii1PhoneLinePanel />;
+    case "search":
+      return <Ii1PhoneSearchPanel />;
+    case "explore":
+      return <Ii1PhoneChroniclePanel />;
+    default:
+      return null;
+  }
 }
 
 /**
- * Line-shaped keep-alive for the five phone tab roots.
+ * Line-shaped keep-alive for the five Explore tab roots (phone + desktop).
  *
- * Like Ii1LineSurface: visited rooms stay mounted; the dock paints the room
- * immediately. Bottom tabs use replaceState when a room is already cached
- * (see switchPhonePagerTab). They do not walk URLs to prefetch.
+ * Like Ii1LineSurface: visited rooms stay mounted; dock/rail taps only flip
+ * visibility + `?tab=` (no Next router, no `/explore/name` path hops).
  */
 export function Ii1PhoneTabKeepAlive({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? "";
-  const router = useRouter();
   const routeTabId = phonePagerTabIdFromPath(pathname);
   const pagerUi = usePhonePagerUi();
   const askedTabId = pagerUi.displayTabId;
-  const cacheRef = useRef<Map<string, ReactNode>>(new Map());
+  const rscCacheRef = useRef<Map<string, ReactNode>>(new Map());
   const frozenRef = useRef<Set<string>>(new Set());
   const orderRef = useRef<string[]>([]);
   const activeRouteRef = useRef<string | null>(null);
-  const displayTabRef = useRef<string | null>(null);
-  const [isPhone, setIsPhone] = useState(readIsPhone);
-  const [displayTabId, setDisplayTabId] = useState<string | null>(routeTabId);
+  const [visited, setVisited] = useState<Partial<Record<Ii1PhonePagerTabId, boolean>>>({});
   const [, bump] = useState(0);
 
-  useEffect(() => {
-    const mq = window.matchMedia("(max-width: 820px)");
-    const sync = () => setIsPhone(mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
+  const locationTabId = routeTabId;
 
-  useEffect(() => {
-    if (!isPhone) return;
-    for (const tab of II1_PHONE_PAGER_TABS) {
-      try {
-        router.prefetch(tab.href);
-      } catch {
-        /* ignore */
-      }
-    }
-  }, [isPhone, router]);
-
+  // Seed display from the URL on first paint (path or ?tab=).
   useLayoutEffect(() => {
-    if (!routeTabId || !isPhone) return;
+    const fromUrl = phonePagerTabIdFromLocation(pathname, readLocationSearch());
+    if (!fromUrl) return;
+    setPhonePagerDisplayTab(fromUrl);
+    setVisited((prev) => (prev[fromUrl] ? prev : { ...prev, [fromUrl]: true }));
+    notePhonePagerTabCached(fromUrl, true);
+    // Normalize deep paths to Line-style shell URL once.
+    if (phonePagerRootId(pathname) && pathname !== "/explore") {
+      replacePhonePagerTabUrl(fromUrl);
+    }
+  }, [pathname]);
+
+  // Cache RSC children for the real Next route (landing tab).
+  useLayoutEffect(() => {
+    if (!routeTabId) return;
 
     const prevRoute = activeRouteRef.current;
-    if (prevRoute && prevRoute !== routeTabId && cacheRef.current.has(prevRoute)) {
+    if (prevRoute && prevRoute !== routeTabId && rscCacheRef.current.has(prevRoute)) {
       frozenRef.current.add(prevRoute);
     }
     activeRouteRef.current = routeTabId;
 
     if (!frozenRef.current.has(routeTabId)) {
-      cacheRef.current.set(routeTabId, children);
+      rscCacheRef.current.set(routeTabId, children);
     }
-    notePhonePagerTabCached(routeTabId as Ii1PhonePagerTabId, true);
+    notePhonePagerTabCached(routeTabId, true);
+    setVisited((prev) => (prev[routeTabId] ? prev : { ...prev, [routeTabId]: true }));
 
     const order = orderRef.current.filter((id) => id !== routeTabId);
     order.push(routeTabId);
     while (order.length > MAX_CACHED) {
       const drop = order.shift();
-      if (drop && drop !== routeTabId && drop !== displayTabRef.current) {
-        cacheRef.current.delete(drop);
+      if (drop && drop !== routeTabId) {
+        rscCacheRef.current.delete(drop);
         frozenRef.current.delete(drop);
-        notePhonePagerTabCached(drop as Ii1PhonePagerTabId, false);
       }
     }
     orderRef.current = order;
     bump((n) => n + 1);
-  }, [routeTabId, children, isPhone, pathname]);
+  }, [routeTabId, children, pathname]);
 
-  // Follow the real route only when the path changes. Never let a children
-  // identity churn wipe an in-flight Line-style tab paint (askedTabId).
+  // Line dock: first ask mounts that room; later asks only flip.
   useLayoutEffect(() => {
-    if (!routeTabId || !isPhone) return;
-    displayTabRef.current = routeTabId;
-    setDisplayTabId(routeTabId);
-    setPhonePagerDisplayTab(routeTabId as Ii1PhonePagerTabId);
-  }, [routeTabId, isPhone]);
+    if (!askedTabId) return;
+    setVisited((prev) => {
+      if (prev[askedTabId]) return prev;
+      notePhonePagerTabCached(askedTabId, true);
+      return { ...prev, [askedTabId]: true };
+    });
+  }, [askedTabId]);
 
-  useLayoutEffect(() => {
-    if (!isPhone || !askedTabId) return;
-    if (!cacheRef.current.has(askedTabId)) return;
-    if (displayTabRef.current === askedTabId) return;
-    displayTabRef.current = askedTabId;
-    setDisplayTabId(askedTabId);
-    bump((n) => n + 1);
-  }, [askedTabId, isPhone]);
-
-  if (!isPhone || !routeTabId) {
+  if (!routeTabId && !locationTabId && !askedTabId) {
     return <>{children}</>;
   }
 
-  const prevRoute = activeRouteRef.current;
-  if (prevRoute && prevRoute !== routeTabId && cacheRef.current.has(prevRoute)) {
-    frozenRef.current.add(prevRoute);
-  }
-  if (!frozenRef.current.has(routeTabId)) {
-    cacheRef.current.set(routeTabId, children);
-  }
-  notePhonePagerTabCached(routeTabId as Ii1PhonePagerTabId, true);
-  if (!orderRef.current.includes(routeTabId)) orderRef.current.push(routeTabId);
+  const shown: Ii1PhonePagerTabId =
+    askedTabId ?? locationTabId ?? routeTabId ?? "home";
 
-  const asked = getPhonePagerUiSnapshot().displayTabId;
-  const preferAsked =
-    asked && asked !== routeTabId && cacheRef.current.has(asked) ? asked : null;
-  const shown =
-    (displayTabId && cacheRef.current.has(displayTabId) ? displayTabId : null) ||
-    preferAsked ||
-    routeTabId;
-  if (!cacheRef.current.has(shown) && routeTabId) {
-    cacheRef.current.set(routeTabId, children);
+  if (routeTabId && !frozenRef.current.has(routeTabId)) {
+    rscCacheRef.current.set(routeTabId, children);
   }
 
   return (
     <div
       className="ii1-phone-keepalive"
       data-active-tab={shown}
-      data-route-tab={routeTabId}
+      data-route-tab={routeTabId ?? ""}
     >
-      {[...cacheRef.current.entries()].map(([id, node]) => {
+      {II1_PHONE_PAGER_TABS.map((tab) => {
+        const id = tab.id;
         const active = id === shown;
+        const hasRsc = rscCacheRef.current.has(id);
+        const isVisited = Boolean(visited[id]) || hasRsc || id === routeTabId;
+        if (!isVisited && !active) return null;
+
+        let body: ReactNode = null;
+        if (hasRsc) {
+          body = rscCacheRef.current.get(id);
+        } else if (id === routeTabId) {
+          body = children;
+        } else {
+          body = <ClientPanel id={id} />;
+        }
+
         return (
           <div
             key={id}
@@ -155,7 +164,7 @@ export function Ii1PhoneTabKeepAlive({ children }: { children: ReactNode }) {
             aria-hidden={!active}
             data-tab={id}
           >
-            {node}
+            {body}
           </div>
         );
       })}
