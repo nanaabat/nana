@@ -39,6 +39,7 @@ export async function GET(request: Request) {
     return jsonOk(request, {
       tiles,
       pins,
+      lines: page,
       offset,
       limit,
       hasMore,

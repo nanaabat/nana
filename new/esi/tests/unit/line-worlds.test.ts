@@ -4,8 +4,12 @@ import {
   II1_LINE_WORLDS_SCRUBBER,
   bucketLinesForTimeMachine,
   countNewerLines,
+  filterYoursProfileLines,
   isNearLadderTop,
+  lineMatchesWorldTopic,
   lineWorldHeat,
+  parseLineWorldMode,
+  parseYoursProfileTab,
   shouldSoftMergeLadderTip,
   sortLinesByWorldHeat,
   worldsBucketAnchorId,
@@ -102,6 +106,47 @@ describe("Worlds Pills eras", () => {
       "earlier",
     ]);
     expect(worldsBucketAnchorId("week")).toBe("ii1-worlds-bucket-week");
+  });
+
+  it("parses Worlds modes and topic keywords", () => {
+    expect(parseLineWorldMode("trending")).toBe("trending");
+    expect(parseLineWorldMode("sports")).toBe("sports");
+    expect(parseLineWorldMode("nope")).toBe("explore");
+    expect(
+      lineMatchesWorldTopic(
+        fakeLine({ id: "s", createdAt: "2026-09-02T12:00:00.000Z", body: "NBA finals tonight" }),
+        "sports",
+      ),
+    ).toBe(true);
+    expect(
+      lineMatchesWorldTopic(
+        fakeLine({ id: "e", createdAt: "2026-09-02T12:00:00.000Z", body: "new album drop" }),
+        "entertainment",
+      ),
+    ).toBe(true);
+  });
+});
+
+describe("Yours profile tabs", () => {
+  it("filters posts, replies, and quote reposts", () => {
+    expect(parseYoursProfileTab("replies")).toBe("replies");
+    const rows = [
+      fakeLine({ id: "root", createdAt: "2026-09-02T12:00:00.000Z" }),
+      fakeLine({
+        id: "reply",
+        createdAt: "2026-09-02T11:00:00.000Z",
+        replyToLineId: "root",
+        rootLineId: "root",
+      }),
+      fakeLine({
+        id: "quote",
+        createdAt: "2026-09-02T10:00:00.000Z",
+        quoteToLineId: "root",
+      }),
+    ];
+    expect(filterYoursProfileLines(rows, "posts").map((l) => l.id)).toEqual(["root", "quote"]);
+    expect(filterYoursProfileLines(rows, "replies").map((l) => l.id)).toEqual(["reply"]);
+    expect(filterYoursProfileLines(rows, "reposts").map((l) => l.id)).toEqual(["quote"]);
   });
 });
 

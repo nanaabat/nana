@@ -168,6 +168,27 @@ export async function setLineRepost(lineId: string, userId: string, on: boolean)
   await toggleEdge("esi_ii1_line_reposts", lineId, userId, on);
 }
 
+/** Line ids the user has reposted (newest first). */
+export async function listRepostedLineIdsForUser(
+  userId: string,
+  limit = 40,
+): Promise<string[]> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [];
+  const cap = Math.min(80, Math.max(1, limit));
+  const { data, error } = await admin
+    .from("esi_ii1_line_reposts")
+    .select("line_id, created_at")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(cap);
+  if (error) {
+    if (missing(error.message)) return [];
+    throw new Error(error.message);
+  }
+  return [...new Set((data ?? []).map((r) => String(r.line_id)).filter(Boolean))];
+}
+
 export async function setLineSave(lineId: string, userId: string, on: boolean): Promise<void> {
   await toggleEdge("esi_ii1_line_saves", lineId, userId, on);
 }
