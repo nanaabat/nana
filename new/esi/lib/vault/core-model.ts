@@ -1,7 +1,7 @@
 /**
  * Canonical Vault core model for ESI and all engine layers.
  *
- * Single source of truth: OOO, GOS, TEROS (TV), Echo, ESI, Line, and future surfaces
+ * Single source of truth: OOO, GOS, TEROS (TV), Echo, ESI, II.I, Line, and future surfaces
  * must align with definitions and invariants here.
  *
  * @see docs/vault-core-model.md
@@ -9,7 +9,13 @@
 
 import { echoSheetBindPayload } from "@/lib/vault/sheet-thread";
 
-/** Engine / product stack (bottom to top). Internal names; not designer UI. */
+/**
+ * Engine / product stack (bottom to top). Internal names; not designer UI.
+ *
+ * Git already exists (industry tool; not invented here).
+ * GOS is ours: borrows OOO memory and aligns with git shape so TEROS (TV) can unify both.
+ * TEROS / TV sits on existing git + GOS.
+ */
 export const VAULT_STACK = [
   {
     id: "ooo",
@@ -21,38 +27,84 @@ export const VAULT_STACK = [
     id: "gos",
     name: "GOS",
     tagline: "Geometry Operating System",
-    role: "Geometry versioning on OOO: seals, source geometry, sheet history.",
-    etymology: "Geometry Operating System. Borrows OOO.",
+    role: "Geometry versioning we create: seals, source geometry, sheet history. Borrows OOO; shaped like git so TEROS can unify geometry and code.",
+    etymology: "Geometry Operating System. Borrows OOO; aligns with git.",
   },
   {
     id: "git",
     name: "Git",
-    tagline: "Code versioning",
-    role: "Code versioning on OOO: commits, repos, trees. Standard git.",
+    tagline: "Existing code versioning",
+    role: "Industry git (already exists; not ours). TEROS uses real commits, repos, and trees for code sheets.",
   },
   {
     id: "teros",
     name: "TEROS",
     aliases: ["TV"] as const,
     tagline: "Versioning for geometry and code",
-    role: "Unified flow on GOS + git: lanes (Paths), Current, Office Hours, Fold, Pull.",
+    role: "Unified flow on existing git + GOS: lanes (Paths), Current, Office Hours, Fold, Pull.",
     etymology: "T(giT) + ER(Operating) + OS(GOS). Git + GOS as one collab engine.",
   },
   {
     id: "esi",
     name: "Esi",
     tagline: "Digital time machine",
-    role: "Product: travel through what was built. Chronicle (visual), Vault Hub.",
-  },
-  {
-    id: "line",
-    name: "Line",
-    tagline: "Text time machine",
-    role: "Anchored talk: Vault Line, Crit Line, Direct Line. Not Vault Thread.",
+    role: "Product: travel through what was built. Chronicle (visual), Vault Hub, accounts.",
   },
 ] as const;
 
 export type VaultStackLayerId = (typeof VAULT_STACK)[number]["id"];
+
+/**
+ * OOO host models (Core SKUs). One session, one core_token, entitlements.
+ * Not social media. Not GOS/TV.
+ */
+export const OOO_HOST_MODELS = [
+  {
+    id: "echo",
+    name: "Echo",
+    role: "Capture, Seal, Land, History. Exact rebuild from memory.",
+  },
+  {
+    id: "orwd",
+    name: "ORWD",
+    role: "Intelligence over Echo memory: pattern, suggest, human-gated Land.",
+  },
+  {
+    id: "mist",
+    name: "Mist",
+    role: "Live multiplayer seats on a vault.",
+  },
+  {
+    id: "inum",
+    name: "Inum",
+    role: "Multi-host / cross-CAD spine (ToolRef, connector parity).",
+  },
+  {
+    id: "trace",
+    name: "Trace",
+    role: "Trace-paper pad: Push, Flip, Dim, Carry forward.",
+  },
+] as const;
+
+export type OooHostModelId = (typeof OOO_HOST_MODELS)[number]["id"];
+
+/**
+ * Social surfaces on Esi. Not Core models. Not GOS/TV.
+ */
+export const SOCIAL_SURFACES = [
+  {
+    id: "ii1",
+    name: "II.I",
+    role: "Social media: feed, profile, Moments as posts, engagement.",
+  },
+  {
+    id: "line",
+    name: "Line",
+    role: "Social messaging: Vault Line, Crit Line, Direct Line. Anchored talk, not Vault Thread.",
+  },
+] as const;
+
+export type SocialSurfaceId = (typeof SOCIAL_SURFACES)[number]["id"];
 
 /** Product one-liner. */
 export const ESI_VAULT_TAGLINE =
@@ -142,9 +194,9 @@ export const SEAL_IMMUTABILITY = {
 /** Line family vs Vault Thread. Never mix namespaces. */
 export const LINE_VS_THREAD = {
   line: {
-    family: "Text time machine",
+    family: "Social messaging (with II.I)",
     kinds: ["vault_line", "crit_line", "direct_line"] as const,
-    rule: "Messages carry Sheet, Seal, Office Hours, PinUp, people context.",
+    rule: "Messages carry Sheet, Seal, Office Hours, PinUp, people context. Social surface, not a Core model.",
   },
   thread: {
     family: "Vault development line",
@@ -188,6 +240,10 @@ export const VAULT_INVARIANTS = [
   "Heavy source data is referenced per Seal, not duplicated (OOO/GOS).",
   "Mixed projects supported: geometry + code + media (sheet_kind).",
   "Line (Crit Line, Vault Line) is not Vault Thread.",
+  "Git is existing industry software; Aba does not reimplement git.",
+  "GOS is Aba-built geometry versioning that borrows OOO and aligns with git.",
+  "TEROS (TV) is the unified flow on existing git + GOS.",
+  "OOO host models are Echo, ORWD, Mist, Inum, Trace (Core). II.I and Line are social.",
 ] as const;
 
 /** Identity map across hosts. */
@@ -207,6 +263,8 @@ export function buildVaultCoreModelPayload() {
     schema: "vault_core_model_v1",
     tagline: ESI_VAULT_TAGLINE,
     stack: VAULT_STACK.map((layer) => ({ ...layer })),
+    ooo_host_models: OOO_HOST_MODELS.map((m) => ({ ...m })),
+    social_surfaces: SOCIAL_SURFACES.map((s) => ({ ...s })),
     objects: { ...VAULT_OBJECTS },
     seal_immutability: { ...SEAL_IMMUTABILITY },
     line_vs_thread: { ...LINE_VS_THREAD },

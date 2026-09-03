@@ -16,7 +16,7 @@ export const OOO_ENGINE = {
   domain: "Geometry, code, and creative artifacts under a Vault",
 } as const;
 
-/** Product layer — web, desktop, portfolio; consumes OOO + GOS + TEROS. */
+/** Product layer — web, desktop, portfolio; consumes OOO + GOS + TEROS. Social: II.I + Line. */
 export const ESI_PRODUCT = {
   name: "Esi",
   tagline: "The digital time machine",
