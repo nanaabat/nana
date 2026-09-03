@@ -2982,12 +2982,19 @@
     max-width: 100%;
     margin: 0;
     z-index: 80;
-    /* Stay painted over nested scrollers (Chronicle / Search). No rubber-band pull. */
-    transform: translateZ(0);
-    -webkit-transform: translateZ(0);
+    /* Match Line / Search dock compositor lock: stay painted over nested scrollers. */
+    transform: translate3d(0, 0, 0) !important;
+    -webkit-transform: translate3d(0, 0, 0) !important;
+    isolation: isolate;
+    contain: layout style;
     overscroll-behavior: none;
     touch-action: manipulation;
     pointer-events: auto;
+  }
+
+  .ii1-phone-tabs--locked {
+    /* Same token as .ii1-line-dock--locked / .ii1-search-dock--locked: no drag gestures. */
+    touch-action: manipulation;
   }
 
   html:has(.ii1-app) {
@@ -3710,14 +3717,31 @@
   padding: 0.35rem 0.4rem;
   padding-bottom: max(0.35rem, env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--esi-border-subtle, var(--ii1-border));
-  background: var(--esi-rail, var(--ii1-bg));
-  /* Window-level tab bar (IG / Snap / TikTok): sibling of rooms, never inside a scroller. */
+  /*
+   * Same lock contract as Line / Search docks (useDraggableDock lockedBottom):
+   * viewport-fixed edge chrome, own compositor layer, never sticky / document flow.
+   */
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
   width: 100%;
   z-index: 80;
+  transform: translate3d(0, 0, 0);
+  -webkit-transform: translate3d(0, 0, 0);
+  isolation: isolate;
+  contain: layout style;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+  /* Frosted surface like Line / Search docks so scroll underpaint does not flash through. */
+  background: color-mix(in srgb, var(--esi-rail, var(--ii1-bg)) 92%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--esi-text, var(--ii1-text));
+}
+
+.ii1-phone-tabs--locked {
+  touch-action: manipulation;
 }
 
 .ii1-phone-tabs__item {
@@ -11391,7 +11415,8 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 }
 
 .ii1-line-dock--locked,
-.ii1-search-dock--locked {
+.ii1-search-dock--locked,
+.ii1-phone-tabs--locked {
   touch-action: auto;
 }
 
