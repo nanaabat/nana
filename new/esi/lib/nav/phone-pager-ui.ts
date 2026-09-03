@@ -1,14 +1,17 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { Ii1PhonePagerTabId } from "@/lib/nav/phone-tabs";
+import {
+  phoneTabShellHref,
+  type Ii1PhonePagerTabId,
+} from "@/lib/nav/phone-tabs";
 
 type PhonePagerUiState = {
   /** Tab chrome + keep-alive panel currently shown. */
   displayTabId: Ii1PhonePagerTabId | null;
   /** Unused: warm no longer walks URLs. Kept so old callers compile. */
   warming: boolean;
-  /** Latest tab the user asked for. */
+  /** Latest tab the user asked for (shell href). */
   userTargetHref: string | null;
 };
 
@@ -18,7 +21,7 @@ let state: PhonePagerUiState = {
   userTargetHref: null,
 };
 
-/** Tabs whose React panels are already mounted in keep-alive. */
+/** Tabs whose React panels are already mounted (RSC cache or client panel). */
 const cachedTabIds = new Set<Ii1PhonePagerTabId>();
 
 const listeners = new Set<() => void>();
@@ -55,10 +58,10 @@ export function notePhonePagerUserTarget(href: string): void {
 }
 
 /** Paint the tab chrome first (Line dock pattern). */
-export function requestPhonePagerTab(id: Ii1PhonePagerTabId, href: string): void {
-  const path = href.split(/[?#]/)[0] || href;
-  if (state.displayTabId === id && state.userTargetHref === path) return;
-  state = { ...state, displayTabId: id, userTargetHref: path, warming: false };
+export function requestPhonePagerTab(id: Ii1PhonePagerTabId, href?: string): void {
+  const shell = href?.includes("tab=") || href === "/explore" ? href : phoneTabShellHref(id);
+  if (state.displayTabId === id && state.userTargetHref === shell) return;
+  state = { ...state, displayTabId: id, userTargetHref: shell, warming: false };
   emit();
 }
 
@@ -85,38 +88,31 @@ export function isPhonePagerTabCached(id: Ii1PhonePagerTabId): boolean {
   return cachedTabIds.has(id);
 }
 
-/** Line dock URL write: replaceState only. No Next router. */
-export function replacePhonePagerTabUrl(href: string): void {
+/**
+ * Line dock URL write: stay on `/explore`, flip `?tab=` only.
+ * Never writes `/explore/profile` (pathname hop = website feel).
+ */
+export function replacePhonePagerTabUrl(id: Ii1PhonePagerTabId): void {
   if (typeof window === "undefined") return;
-  const path = href.split(/[?#]/)[0] || href;
-  const next = new URL(path, window.location.origin);
-  const cur = window.location.pathname.replace(/\/$/, "") || "/";
-  const want = next.pathname.replace(/\/$/, "") || "/";
-  if (cur === want && window.location.search === next.search) return;
+  const want = phoneTabShellHref(id);
+  const next = new URL(want, window.location.origin);
+  const curPath = window.location.pathname.replace(/\/$/, "") || "/";
+  const wantPath = next.pathname.replace(/\/$/, "") || "/";
+  if (curPath === wantPath && window.location.search === next.search) return;
   window.history.replaceState(
-    { ...(window.history.state as object), ii1PhoneTab: true },
+    { ...(window.history.state as object), ii1PhoneTab: id },
     "",
-    `${next.pathname}${next.search}${next.hash}`,
+    `${next.pathname}${next.search}`,
   );
 }
 
 /**
- * Line-shaped bottom tab switch:
- * - Always paint chrome first.
- * - If the panel is already mounted, only replaceState (no router navigation).
- * - First visit soft-fills via navigate once so keep-alive can cache the panel.
+ * Line-shaped bottom tab switch: paint + `?tab=` replaceState.
+ * Never calls Next router. Panels mount in keep-alive like Line dock.
  */
-export function switchPhonePagerTab(
-  id: Ii1PhonePagerTabId,
-  href: string,
-  opts: { navigate: (href: string) => void },
-): void {
-  requestPhonePagerTab(id, href);
-  if (isPhonePagerTabCached(id)) {
-    replacePhonePagerTabUrl(href);
-    return;
-  }
-  opts.navigate(href);
+export function switchPhonePagerTab(id: Ii1PhonePagerTabId): void {
+  requestPhonePagerTab(id);
+  replacePhonePagerTabUrl(id);
 }
 
 export function usePhonePagerUi(): PhonePagerUiState {

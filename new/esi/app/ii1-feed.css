@@ -279,6 +279,12 @@
   display: contents;
 }
 
+.ii1-phone-tab-panel__loading {
+  padding: 2rem 1.25rem;
+  color: var(--esi-text-muted);
+  font-size: 0.95rem;
+}
+
 .ii1-app--vault .ii1-app__body {
   max-width: none;
   padding-top: 0.85rem;
