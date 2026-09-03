@@ -548,6 +548,49 @@ export async function listWorldsTrendingLines(
   return sortLinesByWorldHeat(pool).slice(0, Math.min(100, Math.max(1, limit)));
 }
 
+/** Lines the viewer has reposted (engagement edge), newest first. */
+export async function listLinesRepostedByUser(
+  userId: string,
+  limit = 40,
+): Promise<Ii1ShippedLine[]> {
+  const { listRepostedLineIdsForUser } = await import("@/lib/db/ii1-line-engagement");
+  const ids = await listRepostedLineIdsForUser(userId, limit);
+  if (ids.length === 0) return [];
+
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [];
+
+  const { data, error } = await admin.from("esi_ii1_lines").select(LINE_SELECT).in("id", ids);
+  if (error) {
+    if (missing(error.message)) return [];
+    throw new Error(error.message);
+  }
+
+  const now = new Date();
+  const byId = new Map(
+    (data ?? []).map((row) => {
+      const mapped = mapRow(row as DbRow, now);
+      return [mapped.id, mapped] as const;
+    }),
+  );
+  const ordered = ids.map((id) => byId.get(id)).filter((l): l is Ii1ShippedLine => Boolean(l));
+  const active = ordered.filter((l) => l.active);
+
+  const profileById = await getProfilesByUserIds(active.map((l) => l.userId));
+  for (const line of active) {
+    const profile = profileById.get(line.userId);
+    line.authorHandle = profile?.handle ?? undefined;
+    line.authorDisplayName = profile?.display_name ?? undefined;
+    line.authorAvatarUrl = profile?.avatar_url ?? undefined;
+  }
+
+  await attachLineEngagementAndQuotes(active, userId);
+  for (const line of active) {
+    line.repostedByMe = true;
+  }
+  return active;
+}
+
 /** Friends' active Lines for Line public feed status chips (IG Notes style). */
 export async function listFriendsActiveLines(
   viewerUserId: string,

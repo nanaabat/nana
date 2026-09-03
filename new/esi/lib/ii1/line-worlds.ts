@@ -2,18 +2,115 @@ import type { Ii1ShippedLine } from "@/lib/db/ii1-lines";
 
 export const II1_LINE_WORLDS_LABEL = "Worlds";
 export const II1_LINE_WORLDS_EMPTY =
-  "Worlds is quiet. Drop a Line and the Pills eras start filling.";
-export const II1_LINE_WORLDS_TAGLINE = "Trending Lines · Pills";
+  "Worlds is quiet. Drop a Line and Explore, Trending, and Pills start filling.";
+export const II1_LINE_WORLDS_TAGLINE = "Search Lines · Explore · Trending · Pills";
+export const II1_LINE_WORLDS_SEARCH_PLACEHOLDER = "Search Lines";
 export const II1_LINE_WORLDS_PILLS_LABEL = "Pills";
 export const II1_LINE_NEW_PILL = (n: number) =>
   n <= 1 ? "New Lines" : `${n} new Lines`;
-export const II1_LINE_YOURS_TAGLINE = "Your ladder · what you dropped";
+export const II1_LINE_YOURS_EMPTY_POSTS = "No posts yet. Drop a Line.";
+export const II1_LINE_YOURS_EMPTY_REPLIES = "No replies yet.";
+export const II1_LINE_YOURS_EMPTY_REPOSTS = "No reposts yet.";
 export const II1_LINE_YOURS_STATS_ACTIVE = (n: number) =>
   n === 1 ? "1 active" : `${n} active`;
 export const II1_LINE_YOURS_STATS_SEALS = (n: number) =>
   n === 1 ? "1 seal" : `${n} seals`;
 export const II1_LINE_YOURS_STATS_TOTAL = (n: number) =>
   n === 1 ? "1 Line" : `${n} Lines`;
+
+/** Worlds discovery modes (Line search / explore surface). */
+export type LineWorldModeId =
+  | "explore"
+  | "trending"
+  | "pills"
+  | "sports"
+  | "entertainment";
+
+export type LineWorldMode = {
+  id: LineWorldModeId;
+  label: string;
+};
+
+export const II1_LINE_WORLDS_MODES: LineWorldMode[] = [
+  { id: "explore", label: "Explore" },
+  { id: "trending", label: "Trending" },
+  { id: "pills", label: "Pills" },
+  { id: "sports", label: "Sports" },
+  { id: "entertainment", label: "Entertainment" },
+];
+
+/** Loose keyword hints for topic pills until Lines carry real topics. */
+export const II1_LINE_WORLD_TOPIC_KEYWORDS: Record<"sports" | "entertainment", string[]> = {
+  sports: [
+    "sport",
+    "sports",
+    "nba",
+    "nfl",
+    "mlb",
+    "soccer",
+    "football",
+    "basketball",
+    "tennis",
+    "golf",
+    "olympics",
+    "match",
+    "athlete",
+    "championship",
+    "league",
+    "hockey",
+    "cricket",
+  ],
+  entertainment: [
+    "movie",
+    "film",
+    "music",
+    "tv",
+    "celebrity",
+    "netflix",
+    "concert",
+    "album",
+    "show",
+    "actor",
+    "actress",
+    "entertainment",
+    "comedy",
+    "drama",
+    "streaming",
+    "podcast",
+    "festival",
+  ],
+};
+
+export function parseLineWorldMode(raw: string | null | undefined): LineWorldModeId {
+  const v = (raw || "").trim().toLowerCase();
+  if (v === "trending" || v === "pills" || v === "sports" || v === "entertainment") return v;
+  return "explore";
+}
+
+export function lineMatchesWorldTopic(
+  line: Ii1ShippedLine,
+  topic: "sports" | "entertainment",
+): boolean {
+  const hay = `${line.body || ""} ${line.authorHandle || ""} ${line.authorDisplayName || ""}`.toLowerCase();
+  return II1_LINE_WORLD_TOPIC_KEYWORDS[topic].some((kw) => hay.includes(kw));
+}
+
+export type YoursProfileTabId = "posts" | "replies" | "reposts";
+
+export function parseYoursProfileTab(raw: string | null | undefined): YoursProfileTabId {
+  const v = (raw || "").trim().toLowerCase();
+  if (v === "replies" || v === "reposts") return v;
+  return "posts";
+}
+
+export function filterYoursProfileLines(
+  lines: Ii1ShippedLine[],
+  tab: YoursProfileTabId,
+): Ii1ShippedLine[] {
+  if (tab === "replies") return lines.filter((l) => Boolean(l.replyToLineId));
+  if (tab === "reposts") return lines.filter((l) => Boolean(l.quoteToLineId));
+  return lines.filter((l) => !l.replyToLineId);
+}
 
 export type LineWorldBucketId = "now" | "today" | "week" | "earlier";
 

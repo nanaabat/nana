@@ -117,6 +117,8 @@ type Props = {
   layout?: "default" | "sheet";
   /** When true inside Ii1LineSurface: skip outer Line chrome, ship, and friends chips. */
   embedded?: boolean;
+  /** When false, close the open chain so it cannot bleed onto Ladder / Yours / Worlds. */
+  surfaceActive?: boolean;
 };
 
 function threadKind(thread: Thread | null | undefined, threadId?: string | null): ChainKind {
@@ -600,6 +602,7 @@ export function Ii1ProfileMessages({
   viewerSignedIn,
   layout = "default",
   embedded = false,
+  surfaceActive = true,
 }: Props) {
   const sheet = layout === "sheet";
   const [threads, setThreads] = useState<Thread[]>([]);
@@ -648,6 +651,16 @@ export function Ii1ProfileMessages({
   useEffect(() => {
     activeIdRef.current = activeId;
   }, [activeId]);
+
+  useEffect(() => {
+    if (surfaceActive) return;
+    setActiveId(null);
+    setReplyTarget(null);
+    setComposeOpen(false);
+    setAttachOpen(false);
+    setDraft("");
+  }, [surfaceActive]);
+
   useEffect(() => {
     viewerIdRef.current = viewerId;
   }, [viewerId]);
