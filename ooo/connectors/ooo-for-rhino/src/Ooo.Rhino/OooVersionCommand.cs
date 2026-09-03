@@ -42,11 +42,11 @@ public class OooVersionCommand : Command
         if (fileBytes > 0)
             RhinoApp.WriteLine($"  On disk: {fileBytes:N0} bytes, modified {fileDate}");
         RhinoApp.WriteLine($"  Esi configured: {EsiPlatformClient.IsConfigured}");
-        RhinoApp.WriteLine($"  Esi URL: {EsiPlatformClient.AppUrl ?? "(none — run Echo Setup from /echo)"}");
+        RhinoApp.WriteLine($"  Esi URL: {EsiPlatformClient.AppUrl ?? "(none — run Dood from /echo)"}");
 
         if (!EsiPlatformClient.IsConfigured)
         {
-            RhinoApp.WriteLine("  → Install Echo Setup from your Esi site (/echo) to enable Studio sync.");
+            RhinoApp.WriteLine("  → Install Dood from your Esi site (/echo) to enable Studio sync.");
             return Result.Success;
         }
 

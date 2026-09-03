@@ -35,7 +35,9 @@ function isFolderChrome(mode: WorkspaceChromeMode): boolean {
     mode === "chronicle" ||
     mode === "vault" ||
     mode === "portfolio" ||
-    mode === "models"
+    mode === "models" ||
+    mode === "dood" ||
+    mode === "desk"
   );
 }
 
@@ -92,7 +94,9 @@ export function AppShell({
     chromeMode === "chronicle" ||
     chromeMode === "vault" ||
     chromeMode === "portfolio" ||
-    chromeMode === "models"
+    chromeMode === "models" ||
+    chromeMode === "dood" ||
+    chromeMode === "desk"
   ) {
     rail = (
       <ProductFolderRail

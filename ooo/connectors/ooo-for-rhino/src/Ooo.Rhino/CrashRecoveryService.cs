@@ -50,7 +50,7 @@ internal static class CrashRecoveryService
         if (connect != Result.Success)
         {
             RhinoApp.WriteLine(
-                "OOO: recovery connect failed. Stay signed in (Echo Setup), run OooConnect or OooVaults "
+                "OOO: recovery connect failed. Stay signed in (Dood), run OooConnect or OooVaults "
                 + "to rejoin the Chronicle vault on this PC, or try OooRecover for other sessions.");
             return;
         }

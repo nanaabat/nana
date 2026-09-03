@@ -1,12 +1,12 @@
 # Echo device lease (Law 8) for every host
 
-This is the **default session** for Echo / Esi until a later contract replaces it.
+This is the **parking permit** (device lease) for Dood, Desk, and every CAD host until a later contract replaces it.
 
-It is not Rhino-only and not Desk-only. A new CAD plugin, Autodesk product, Blender addon, Raspberry Pi daemon, or robotics simulator **must** use this parking permit. Do not invent a second login, a per-model token, or a GoTrue-refresh loop as the long-lived session.
+It is not Rhino-only and not Desk-only. A new CAD adapter, Autodesk product, Blender addon, Raspberry Pi daemon, or robotics simulator **must** use this parking permit. Do not invent a second login, a per-model token, or a GoTrue-refresh loop as the long-lived session.
 
 ## Rule
 
-1. First browser link (Desk or Echo Setup) issues `POST /api/echo/device-lease` with a live GoTrue JWT.
+1. First browser link (Desk or Dood) issues `POST /api/echo/device-lease` with a live GoTrue JWT.
 2. Store `deviceId`, `deviceLeaseToken`, `deviceLeaseExpiresAt` in `~/.esi/profiles/{esi-test|tryesi}.json`.
 3. Every later Esi call sends `x-echo-device-lease`. Remint Core from `GET /api/ooo/session`.
 4. Skip GoTrue refresh while the lease is live.

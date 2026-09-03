@@ -24,11 +24,11 @@ public class OooSelectHostModelCommand : Command
         if (models.Count == 0)
         {
             RhinoApp.WriteLine(
-                "OOO: no host_models yet — run OooConnect so Esi session can load entitlements.");
+                "Dood: no models yet. Run OooConnect so Esi can load entitlements.");
             return Result.Nothing;
         }
 
-        RhinoApp.WriteLine($"OOO active host model: {HostModelSelection.ActiveModelId}");
+        RhinoApp.WriteLine($"Dood active model: {HostModelSelection.ActiveModelId}");
         foreach (var m in models)
         {
             var mark = m.Entitled ? (m.Id == HostModelSelection.ActiveModelId ? "*" : " ") : "!";
@@ -46,7 +46,7 @@ public class OooSelectHostModelCommand : Command
             return Result.Success;
 
         var gs = new GetString();
-        gs.SetCommandPrompt("Host model id (echo | orwd | mist | inum | echo_orwd | all | …)");
+        gs.SetCommandPrompt("Dood model id (echo | orwd | mist | inum | echo_orwd | all | ...)");
         gs.AcceptNothing(true);
         gs.SetDefaultString(HostModelSelection.ActiveModelId);
         var get = gs.Get();
@@ -61,11 +61,11 @@ public class OooSelectHostModelCommand : Command
 
         if (!HostModelSelection.TrySelect(id, out var message))
         {
-            RhinoApp.WriteLine($"OOO: {message}");
+            RhinoApp.WriteLine($"Dood: {message}");
             return Result.Failure;
         }
 
-        RhinoApp.WriteLine($"OOO: {message}");
+        RhinoApp.WriteLine($"Dood: {message}");
         if (HostModelSelection.UsageLimit?.Note is { Length: > 0 } note)
             RhinoApp.WriteLine($"OOO usage: {note}");
 

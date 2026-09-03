@@ -55,6 +55,7 @@ import { fetchUserSubscription } from "@/lib/db/subscriptions";
 import { listVaultLinksForUser } from "@/lib/db/ooo-vault-links";
 import type { SubscriptionSummary } from "@/types/billing";
 import { defaultOooEndpointForApp } from "@/lib/ooo/vault-bind";
+import { filterDoodSkusForHost } from "@/lib/ooo/dood-host-skus";
 
 export const OOO_PROTOCOL_VERSION = "1.0.0-mvp";
 
@@ -80,7 +81,7 @@ export type OooSessionPayload = {
   entitled_products: OooProductSku[];
   /**
    * Products available after entitled ∩ local (CAD sends x-ooo-local-products).
-   * Equals entitled_products when no local header (web).
+   * Dood sends every SKU it can host (or `dood`). Web omits the header.
    */
   effective_products: OooProductSku[];
   /** Local products from CAD header (null when not sent). */
@@ -167,10 +168,13 @@ export async function buildOooSessionPayload(
   // Temp engineers with Legal OOO grant get Pro Beta model set even before seat row exists.
   const plan = isTempEngineerOoo && planRaw === "free" ? ("beta" as const) : planRaw;
   const subRow = userId ? await fetchUserSubscription(userId) : null;
-  const entitled_products = entitledProductsForSubscription(
-    plan,
-    subRow?.product ?? (isTempEngineerOoo ? "temp_engineer" : null),
-    resolveEntitledProducts(entitlements),
+  const entitled_products = filterDoodSkusForHost(
+    entitledProductsForSubscription(
+      plan,
+      subRow?.product ?? (isTempEngineerOoo ? "temp_engineer" : null),
+      resolveEntitledProducts(entitlements),
+    ),
+    env.NEXT_PUBLIC_APP_URL,
   );
   const local_products = opts?.localProducts ?? null;
   const effective_products = intersectProductSkus(entitled_products, local_products);

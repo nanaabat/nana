@@ -32,7 +32,7 @@ internal static class EsiRecordSyncService
         if (string.IsNullOrWhiteSpace(EsiPlatformClient.AccessToken)
             && !EsiPlatformClient.HasRefreshToken)
         {
-            OooLog.Debug("OOO: Esi sync skipped - not signed in (run Echo Setup from /echo)");
+            OooLog.Debug("OOO: Esi sync skipped - not signed in (run Dood from /echo)");
             return;
         }
 

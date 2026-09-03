@@ -428,7 +428,7 @@ internal static class VaultAreaService
         var plugin = OooRhinoPlugin.Instance;
         if (plugin?.Client is null)
         {
-            RhinoApp.WriteLine("OOO: not connected - run OooConnect / Echo Setup first.");
+            RhinoApp.WriteLine("OOO: not connected - run OooConnect / Dood first.");
             return Result.Failure;
         }
 

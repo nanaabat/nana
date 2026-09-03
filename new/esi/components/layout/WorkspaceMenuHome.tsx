@@ -1,23 +1,48 @@
 "use client";
 
 import Link from "next/link";
+import { useWorkspaceProducts } from "@/components/layout/WorkspaceProductsContext";
 
-const APPS = [
+const BASE = [
   { href: "/studio", label: "Chronicle", blurb: "Time machine for your design work." },
   { href: "/projects", label: "Vault", blurb: "Linked project vaults and archives." },
   { href: "/dashboard", label: "II.I", blurb: "Your public chronicle feed." },
-  { href: "/echo", label: "OOO models", blurb: "Echo and CAD connect." },
 ] as const;
+
+const DOOD = {
+  href: "/dood",
+  label: "Dood",
+  blurb: "CAD install for Rhino, Revit, and Illustrator.",
+} as const;
+
+const DESK = {
+  href: "/desk",
+  label: "Desk",
+  blurb: "Companion app on this PC.",
+} as const;
+
+const MODELS = {
+  href: "/echo",
+  label: "Models",
+  blurb: "Echo.",
+} as const;
+
+const DASH = {
+  href: "/activity",
+  label: "Dashboard",
+  blurb: "Overview, usage, billing, settings.",
+} as const;
 
 /** Shown with the flat main rail after Back from a product folder. */
 export function WorkspaceMenuHome() {
+  const { showDood } = useWorkspaceProducts();
+  const apps = [...BASE, ...(showDood ? [DOOD] : []), DESK, MODELS, DASH];
+
   return (
     <div className="esi-workspace-menu">
-      <p className="esi-workspace-menu__lede">
-        Open a product from the rail, or pick one below.
-      </p>
+      <p className="esi-workspace-menu__lede">Pick a product below.</p>
       <ul className="esi-workspace-menu__list">
-        {APPS.map((app) => (
+        {apps.map((app) => (
           <li key={app.href}>
             <Link href={app.href} className="esi-workspace-menu__row">
               <span className="esi-workspace-menu__row-title">{app.label}</span>

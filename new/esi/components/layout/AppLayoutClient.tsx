@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { OooSessionProvider } from "@/components/ooo/OooSessionProvider";
+import { WorkspaceProductsProvider } from "@/components/layout/WorkspaceProductsContext";
 import { AppShell } from "./AppShell";
 import {
   WORK_TABS,
@@ -18,6 +19,8 @@ interface AppLayoutClientProps {
   isAdmin?: boolean;
   isBetaEngineer?: boolean;
   showBetaHub?: boolean;
+  showDood?: boolean;
+  extraDoodModels?: boolean;
 }
 
 export function AppLayoutClient({
@@ -29,6 +32,8 @@ export function AppLayoutClient({
   isAdmin = false,
   isBetaEngineer = false,
   showBetaHub = false,
+  showDood = false,
+  extraDoodModels = false,
 }: AppLayoutClientProps) {
   const pathname = usePathname() ?? "/studio";
   const meta = metaForWorkspacePath(pathname);
@@ -43,7 +48,8 @@ export function AppLayoutClient({
       : undefined;
 
   return (
-    <OooSessionProvider>
+    <WorkspaceProductsProvider value={{ showDood, extraDoodModels }}>
+      <OooSessionProvider>
       <AppShell
         eyebrow={meta.eyebrow}
         pageTitle={meta.title}
@@ -63,5 +69,6 @@ export function AppLayoutClient({
         {children}
       </AppShell>
     </OooSessionProvider>
+    </WorkspaceProductsProvider>
   );
 }

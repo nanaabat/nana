@@ -555,7 +555,7 @@ function renderDesktopSettingsHostModels() {
   mount.innerHTML = "";
   const models = oooHostModelsState.models;
   if (!models.length) {
-    mount.innerHTML = `<p class="esi-settings-gen-row-desc">Sign in to load Echo / ORWD / Mist / Inum combos.</p>`;
+    mount.innerHTML = `<p class="esi-settings-gen-row-desc">Sign in to load Dood models (Echo, ORWD, Mist, Inum, Trace).</p>`;
     return;
   }
   for (const m of models) {
@@ -2521,41 +2521,24 @@ function loadPersistedAuth() {
   state.projectId = localStorage.getItem(LS_PROJECT);
 }
 
-/** Restore refresh/access from main-process encrypted backup if localStorage is incomplete. */
+/** Law 8: OS-backed secrets overwrite stale renderer cache (do not only fill missing). */
 async function hydrateAuthSecretsFromMain() {
   if (typeof window.esiDesktopApi?.loadAuthSecrets !== "function") return;
   try {
     const secrets = await window.esiDesktopApi.loadAuthSecrets();
     if (!secrets?.ok) return;
     let changed = false;
-    if (!state.refreshToken && typeof secrets.refresh_token === "string" && secrets.refresh_token.trim()) {
-      state.refreshToken = secrets.refresh_token.trim();
-      changed = true;
-    }
-    if (!state.token && typeof secrets.access_token === "string" && secrets.access_token.trim()) {
-      state.token = secrets.access_token.trim();
-      changed = true;
-    }
-    if (
-      !state.deviceLeaseToken &&
-      typeof secrets.device_lease_token === "string" &&
-      secrets.device_lease_token.trim()
-    ) {
-      state.deviceLeaseToken = secrets.device_lease_token.trim();
-      changed = true;
-    }
-    if (
-      !state.deviceLeaseExpiresAt &&
-      typeof secrets.device_lease_expires_at === "string" &&
-      secrets.device_lease_expires_at.trim()
-    ) {
-      state.deviceLeaseExpiresAt = secrets.device_lease_expires_at.trim();
-      changed = true;
-    }
-    if (!state.deviceId && typeof secrets.device_id === "string" && secrets.device_id.trim()) {
-      state.deviceId = secrets.device_id.trim();
-      changed = true;
-    }
+    const take = (cur, raw) => {
+      const next = typeof raw === "string" ? raw.trim() : "";
+      if (!next) return cur;
+      if (cur !== next) changed = true;
+      return next;
+    };
+    state.refreshToken = take(state.refreshToken, secrets.refresh_token);
+    state.token = take(state.token, secrets.access_token);
+    state.deviceLeaseToken = take(state.deviceLeaseToken, secrets.device_lease_token);
+    state.deviceLeaseExpiresAt = take(state.deviceLeaseExpiresAt, secrets.device_lease_expires_at);
+    state.deviceId = take(state.deviceId, secrets.device_id);
     if (changed) {
       if (state.token) localStorage.setItem(LS_TOKEN, state.token);
       if (state.refreshToken) localStorage.setItem(LS_REFRESH_TOKEN, state.refreshToken);
