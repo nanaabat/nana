@@ -92,6 +92,14 @@ export function phoneTabShellHref(id: Ii1PhonePagerTabId): string {
   return q ? `/explore?tab=${q}` : "/explore";
 }
 
+/** True for the five tab rooms (path roots or `/explore?tab=`). Create / settings are not rooms. */
+export function isPhonePagerShellPath(path: string | null | undefined): boolean {
+  if (!path) return false;
+  const normalized = normalizePhonePath(path);
+  if (normalized === "/explore") return true;
+  return phonePagerRootId(normalized) != null;
+}
+
 /** Prefer query tab on `/explore`, else path classification. */
 export function phonePagerTabIdFromLocation(
   path: string | null | undefined,

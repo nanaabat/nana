@@ -8,15 +8,19 @@ import { Ii1ChronicleReels } from "@/components/feed/Ii1ChronicleReels";
 import { Ii1LineSurface } from "@/components/feed/Ii1LineSurface";
 import { Ii1ProfileView } from "@/components/feed/Ii1ProfileView";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
+import {
+  loadExploreTabFeed,
+  loadExploreTabMoments,
+  loadExploreTabProfile,
+} from "@/lib/ii1/explore-tab-data";
 import { exploreItemsToChronicleMoments } from "@/lib/morpho/chronicle-reels";
 import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
 import type { ExploreFeedItem } from "@/lib/portfolio/explore-feed";
-import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import type { ProfileMoment, PublicProfile } from "@/types/profile";
 
 /**
- * Client panels for phone tabs that were not the landing RSC route.
- * Same idea as Line dock: mount on first visit, keep mounted, flip visibility.
+ * Client rooms for tabs that were not the landing RSC route.
+ * Data is shared with idle prefetch so a tap shows that room's exact feed, not a spinner.
  */
 
 export function Ii1PhoneSearchPanel() {
@@ -30,30 +34,12 @@ export function Ii1PhoneHomePanel() {
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      try {
-        const [feedRes, profileRes] = await Promise.all([
-          fetch("/api/explore/feed?limit=48", { credentials: "include" }),
-          fetch("/api/profile", { credentials: "include" }),
-        ]);
-        if (cancelled) return;
-        if (feedRes.ok) {
-          const data = (await feedRes.json()) as { items?: ExploreFeedItem[] };
-          setItems(data.items ?? []);
-        } else {
-          setItems([]);
-        }
-        if (profileRes.ok) {
-          const data = (await profileRes.json()) as {
-            public?: { handle?: string };
-          };
-          setSignedIn(true);
-          setViewerHandle(data.public?.handle ?? null);
-        }
-      } catch {
-        if (!cancelled) setItems([]);
-      }
-    })();
+    void Promise.all([loadExploreTabFeed(), loadExploreTabProfile()]).then(([feed, profile]) => {
+      if (cancelled) return;
+      setItems(feed);
+      setSignedIn(profile.signedIn);
+      setViewerHandle(profile.handle);
+    });
     return () => {
       cancelled = true;
     };
@@ -84,29 +70,13 @@ export function Ii1PhoneChroniclePanel() {
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      try {
-        const [feedRes, profileRes] = await Promise.all([
-          fetch("/api/explore/feed?limit=48", { credentials: "include" }),
-          fetch("/api/profile", { credentials: "include" }),
-        ]);
-        if (cancelled) return;
-        const feed = feedRes.ok
-          ? ((await feedRes.json()) as { items?: ExploreFeedItem[] })
-          : { items: [] };
-        const moments = exploreItemsToChronicleMoments(feed.items ?? [], 48);
-        setPosts(momentsToIi1Posts(moments));
-        if (profileRes.ok) {
-          const data = (await profileRes.json()) as {
-            public?: { handle?: string };
-          };
-          setSignedIn(true);
-          setViewerHandle(data.public?.handle ?? null);
-        }
-      } catch {
-        if (!cancelled) setPosts([]);
-      }
-    })();
+    void Promise.all([loadExploreTabFeed(), loadExploreTabProfile()]).then(([feed, profile]) => {
+      if (cancelled) return;
+      const moments = exploreItemsToChronicleMoments(feed, 48);
+      setPosts(momentsToIi1Posts(moments));
+      setSignedIn(profile.signedIn);
+      setViewerHandle(profile.handle);
+    });
     return () => {
       cancelled = true;
     };
@@ -138,31 +108,18 @@ export function Ii1PhoneLinePanel() {
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      try {
-        const res = await fetch("/api/profile", { credentials: "include" });
-        if (cancelled) return;
-        if (!res.ok) {
-          setState({ status: "anon" });
-          return;
-        }
-        const data = (await res.json()) as {
-          public?: { handle?: string; avatarUrl?: string };
-        };
-        const handle = data.public?.handle?.trim();
-        if (!handle) {
-          setState({ status: "anon" });
-          return;
-        }
-        setState({
-          status: "ready",
-          handle,
-          avatarUrl: sanitizeAvatarUrl(data.public?.avatarUrl) ?? null,
-        });
-      } catch {
-        if (!cancelled) setState({ status: "anon" });
+    void loadExploreTabProfile().then((profile) => {
+      if (cancelled) return;
+      if (!profile.signedIn || !profile.handle) {
+        setState({ status: "anon" });
+        return;
       }
-    })();
+      setState({
+        status: "ready",
+        handle: profile.handle,
+        avatarUrl: profile.avatarUrl,
+      });
+    });
     return () => {
       cancelled = true;
     };
@@ -209,47 +166,20 @@ export function Ii1PhoneProfilePanel() {
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      try {
-        const profileRes = await fetch("/api/profile", { credentials: "include" });
-        if (cancelled) return;
-        if (!profileRes.ok) {
-          setState({ status: "anon" });
-          return;
-        }
-        const profileJson = (await profileRes.json()) as {
-          public?: PublicProfile;
-        };
-        const pub = profileJson.public;
-        const handle = pub?.handle?.trim();
-        if (!handle || !pub) {
-          setState({ status: "anon" });
-          return;
-        }
-        let moments: ProfileMoment[] = [];
-        try {
-          const momentsRes = await fetch("/api/moments", { credentials: "include" });
-          if (momentsRes.ok) {
-            const data = (await momentsRes.json()) as { moments?: ProfileMoment[] };
-            moments = data.moments ?? [];
-          }
-        } catch {
-          /* empty moments ok */
-        }
-        if (cancelled) return;
-        setState({
-          status: "ready",
-          profile: {
-            ...pub,
-            handle,
-            avatarUrl: sanitizeAvatarUrl(pub.avatarUrl) ?? pub.avatarUrl,
-          },
-          moments,
-        });
-      } catch {
-        if (!cancelled) setState({ status: "anon" });
+    void Promise.all([loadExploreTabProfile(), loadExploreTabMoments()]).then(([profile, moments]) => {
+      if (cancelled) return;
+      const pub = profile.public;
+      const handle = profile.handle;
+      if (!profile.signedIn || !handle || !pub) {
+        setState({ status: "anon" });
+        return;
       }
-    })();
+      setState({
+        status: "ready",
+        profile: { ...pub, handle },
+        moments,
+      });
+    });
     return () => {
       cancelled = true;
     };
