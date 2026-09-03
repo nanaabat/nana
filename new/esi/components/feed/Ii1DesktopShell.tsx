@@ -141,7 +141,7 @@ const PHONE_TAB_ICONS = {
   explore: ICONS.discover,
 } as const;
 
-const PHONE_TABS: { id: Ii1NavId; href: string; label: string; icon: ReactNode }[] =
+const PHONE_TABS: { id: Ii1PhonePagerTabId; href: string; label: string; icon: ReactNode }[] =
   II1_PHONE_PAGER_TABS.map((tab) => ({
     id: tab.id,
     href: tab.href,
