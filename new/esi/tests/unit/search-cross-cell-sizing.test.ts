@@ -26,7 +26,7 @@ describe("search cross cell sizing", () => {
 
     // Search must share the Chronicle / Messages document-scroll group.
     const scrollShell = css.match(
-      /\.ii1-app:has\(\.ii1-search\):not\(\.ii1-app--phone-preview\),\s*\n\s*\.ii1-app:has\(\.ii1-chron-reels\)[^}]+\}/,
+      /\.ii1-app\[data-ii1-tab="search"\]:not\(\.ii1-app--phone-preview\),\s*\n\s*\.ii1-app\[data-ii1-tab="explore"\][^}]+\}/,
     );
     expect(scrollShell?.[0]).toBeTruthy();
     expect(scrollShell![0]).toMatch(/overflow-y:\s*visible/);
@@ -50,14 +50,14 @@ describe("search cross cell sizing", () => {
     const css = readFileSync(join(process.cwd(), "app/ii1-feed.css"), "utf8");
 
     const pwaShell = css.match(
-      /html\.ii1-standalone \.ii1-app:has\(\.ii1-search\):not\(\.ii1-app--phone-preview\)\s*\{[^}]+\}/,
+      /html\.ii1-standalone \.ii1-app\[data-ii1-tab="search"\]:not\(\.ii1-app--phone-preview\)\s*\{[^}]+\}/,
     );
     expect(pwaShell?.[0]).toBeTruthy();
     expect(pwaShell![0]).toMatch(/overflow:\s*hidden/);
     expect(pwaShell![0]).toMatch(/max-height:\s*100dvh/);
 
     const pwaBody = css.match(
-      /html\.ii1-standalone \.ii1-app:has\(\.ii1-search\):not\(\.ii1-app--phone-preview\) \.ii1-app__body\s*\{[^}]+\}/,
+      /html\.ii1-standalone \.ii1-app\[data-ii1-tab="search"\]:not\(\.ii1-app--phone-preview\) \.ii1-app__body\s*\{[^}]+\}/,
     );
     expect(pwaBody?.[0]).toBeTruthy();
     expect(pwaBody![0]).toMatch(/overflow-y:\s*auto/);
