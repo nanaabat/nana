@@ -3,37 +3,75 @@
 import { FolderRail, type FolderNavGroup } from "@/components/layout/FolderRail";
 import { dashboardNavActive } from "@/lib/workspace/nav";
 
-/** Mirrors Desk Settings Account group; Overview stays a dashboard entry. */
+/** Cursor-shaped Dashboard: Overview, Settings, Usage, Spending, Billing, API, Plugins, stubs. */
 const GROUPS: FolderNavGroup[] = [
   {
-    label: "Dashboard",
     items: [
       {
         href: "/activity",
         label: "Overview",
-        hint: "Activity and pulse",
+        hint: "Plan and pulse",
         isActive: (p) => dashboardNavActive(p, "overview"),
+      },
+      {
+        href: "/account/profile",
+        label: "Settings",
+        hint: "Profile and preferences",
+        isActive: (p) => dashboardNavActive(p, "settings"),
       },
     ],
   },
   {
-    label: "Account",
     items: [
       {
-        href: "/account/profile",
-        label: "General",
-        hint: "Profile and preferences",
-        isActive: (p) => dashboardNavActive(p, "settings"),
+        href: "/account/usage",
+        label: "Usage",
+        hint: "Models: Lands, Suggests, Explores",
+        isActive: (p) => dashboardNavActive(p, "usage"),
+      },
+      {
+        href: "/account/spending",
+        label: "Spending",
+        hint: "Plan limits and upgrades",
+        isActive: (p) => dashboardNavActive(p, "spending"),
       },
       {
         href: "/account/plan",
-        label: "Plan & usage",
-        hint: "Upgrade or manage billing",
+        label: "Billing",
+        hint: "Plan and invoices",
         isActive: (p) => dashboardNavActive(p, "plan") || dashboardNavActive(p, "billing"),
+      },
+    ],
+  },
+  {
+    items: [
+      {
+        href: "/account/api",
+        label: "API",
+        hint: "Coming soon",
+        isActive: (p) => dashboardNavActive(p, "api"),
+      },
+      {
+        href: "/account/plugins",
+        label: "Plugins",
+        hint: "Coming soon",
+        isActive: (p) => dashboardNavActive(p, "plugins"),
+      },
+      {
+        href: "/account/integrations",
+        label: "Integrations",
+        hint: "Coming soon",
+        isActive: (p) => dashboardNavActive(p, "integrations"),
+      },
+      {
+        href: "/account/members",
+        label: "Members",
+        hint: "Coming soon",
+        isActive: (p) => dashboardNavActive(p, "members"),
       },
       {
         href: "/account/desktop",
-        label: "Desktop",
+        label: "Desk",
         hint: "Desk download",
         isActive: (p) => dashboardNavActive(p, "desktop"),
       },
@@ -49,11 +87,10 @@ type DashboardRailProps = {
   isAdmin?: boolean;
 };
 
-/** Settings folder rail (gear opens here). Same Account panes as Desk. */
 export function DashboardRail(props: DashboardRailProps) {
   return (
     <FolderRail
-      ariaLabel="Settings"
+      ariaLabel="Dashboard"
       backHref="/workspace"
       backLabel="Back"
       groups={GROUPS}

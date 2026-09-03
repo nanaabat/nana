@@ -77,17 +77,17 @@ public class OooRhinoPlugin : PlugIn
             Panels.RegisterPanel(
                 this,
                 typeof(HistoryPanel),
-                "OOO History",
+                "Dood",
                 System.Drawing.SystemIcons.Information,
                 PanelType.PerDoc);
             if (EsiPlatformClient.IsConfigured && !LocalDevOverrideActive)
             {
-                var signedIn = !string.IsNullOrWhiteSpace(EsiPlatformClient.AccessToken);
-                var hasRefresh = EsiPlatformClient.HasRefreshToken;
-                if (!signedIn || !hasRefresh)
+                var signedIn = !string.IsNullOrWhiteSpace(EsiPlatformClient.AccessToken)
+                    || EsiPlatformClient.HasDeviceLease;
+                if (!signedIn)
                 {
                     OooLog.Info(
-                        "OOO: need Echo Setup once from Esi -> /echo (while signed in).");
+                        "Dood: parking permit missing. Install Dood from Esi -> /dood (while signed in).");
                 }
                 else
                 {
@@ -102,7 +102,7 @@ public class OooRhinoPlugin : PlugIn
             {
                 OooLog.Info(LocalDevOverrideActive
                     ? $"OOO: local Core override active at {Client?.BaseAddress}; hosted Esi sync is paused."
-                    : "OOO: install Echo Setup from Esi -> /echo to sync History.");
+                    : "Dood: install from Esi -> /dood to sync History.");
             }
             // Core capture services are required for both hosted and local development sessions.
             CoreWatchService.Start();

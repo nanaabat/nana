@@ -68,14 +68,14 @@ function Test-EsiForRhinoInstalled([string]$Major) {
 
 $echoLand = [Environment]::GetEnvironmentVariable("OOO_MVP1B", "User")
 if ($echoLand -eq "1" -or (Test-EsiForRhinoInstalled "8") -or (Test-EsiForRhinoInstalled "7")) {
-  Write-Host "  [OK] Esi for Rhino present - Echo Land available if Echo Setup was run" -ForegroundColor Green
+  Write-Host "  [OK] Dood for Rhino present" -ForegroundColor Green
 } else {
-  Write-Host "  Orwrd alone: cold-start suggest until you also run Echo Setup." -ForegroundColor Yellow
+  Write-Host "  Orwrd is a model inside Dood. Install Dood if this PC has no adapter yet." -ForegroundColor Yellow
 }
 
 $rhinoProc = Get-Process -Name "Rhino" -ErrorAction SilentlyContinue
 if ($rhinoProc) {
-  Write-Host "  Closing Rhino to refresh Esi for Rhino..." -ForegroundColor Yellow
+    Write-Host "  Closing Rhino to refresh Dood..." -ForegroundColor Yellow
   $rhinoProc | Stop-Process -Force
   Start-Sleep -Seconds 3
 }
@@ -123,7 +123,7 @@ New-Item -ItemType Directory -Force -Path $installDir | Out-Null
 $zipPath = Join-Path $env:TEMP ("orwd-rhino-" + [guid]::NewGuid().ToString("n") + ".zip")
 $downloadUrl = "$AppUrl/api/rhino/download?version=$PreferredVersion&format=zip"
 try {
-  Write-Host "  Downloading Esi for Rhino..." -ForegroundColor Cyan
+    Write-Host "  Downloading Dood for Rhino..." -ForegroundColor Cyan
   Invoke-WebRequest -Uri $downloadUrl -Headers $script:AuthHeaders -OutFile $zipPath -UseBasicParsing -TimeoutSec 120
   if (Test-Path $installDir) {
     Get-ChildItem $installDir -Force | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue

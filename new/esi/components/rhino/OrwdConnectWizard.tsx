@@ -82,8 +82,8 @@ export function OrwdConnectWizard() {
 
       <p className="rounded-md border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-xs text-[var(--esi-text-muted)]">
         Recommended (not required):{" "}
-        <Link href="/echo?echo=setup" className="underline text-[var(--esi-text)]">
-          Echo Setup
+        <Link href="/models/ooo" className="underline text-[var(--esi-text)]">
+          Dood
         </Link>{" "}
         so ORWD can train on your vault memory.
       </p>

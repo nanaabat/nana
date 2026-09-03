@@ -7,13 +7,15 @@ import type { OooProductSku } from "@/lib/ooo/product-capabilities";
 
 const ALL: OooProductSku[] = ["echo", "orwd", "mist", "inum", "trace"];
 
-/** Parse `x-ooo-local-products: echo,mist` (or comma/space list). */
+/** Parse `x-ooo-local-products: echo,mist` (or `dood` / `*` = all SKUs Dood can host). */
 export function parseLocalProductsHeader(
   raw: string | null | undefined,
 ): OooProductSku[] | null {
   if (raw == null) return null;
   const trimmed = raw.trim();
   if (!trimmed) return null;
+  const lower = trimmed.toLowerCase();
+  if (lower === "dood" || lower === "*") return [...ALL];
   const allowed = new Set<string>(ALL);
   const out: OooProductSku[] = [];
   const seen = new Set<string>();

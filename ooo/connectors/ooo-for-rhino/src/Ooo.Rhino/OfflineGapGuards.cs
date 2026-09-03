@@ -179,7 +179,7 @@ internal static class OfflineGapGuards
 
     /// <param name="remintSucceededThisCycle">
     /// True when <c>EnsureConnectAllowedAsync</c> already reminted a Core bearer this flush.
-    /// Item-level 401/403 on non-connected vaults must not look like Echo Setup.
+    /// Item-level 401/403 on non-connected vaults must not look like Dood.
     /// </param>
     public static void HandleFlushAuthOrRevoke(
         string vaultId,
@@ -191,7 +191,7 @@ internal static class OfflineGapGuards
             DocumentSession.PauseAllAccess("access revoked");
             RhinoApp.WriteLine(
                 "OOO: vault access revoked or forbidden. Capture paused. "
-                + "Re-run Echo Setup / check invite, then OooConnect.");
+                + "Re-run Dood / check invite, then OooConnect.");
             EsiPlatformClient.EmitFireAndForget("offline.access_revoked", new Dictionary<string, object>
             {
                 ["vault_id"] = vaultId,
@@ -256,7 +256,7 @@ internal static class OfflineGapGuards
             Interlocked.Exchange(ref _authStuckWarned, 1);
             RhinoApp.WriteLine(
                 "OOO: queue cannot flush - auth expired. Run OooConnect (or Retry sync), "
-                + "or re-run Echo Setup from Esi -> /echo if that fails.");
+                + "or re-run Dood from Esi -> /echo if that fails.");
         }
         EsiPlatformClient.EmitFireAndForget("offline.auth_stuck", new Dictionary<string, object>
         {

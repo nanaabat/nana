@@ -1,8 +1,9 @@
 "use client";
 
 import { FolderRail, type FolderNavGroup } from "@/components/layout/FolderRail";
+import { useWorkspaceProducts } from "@/components/layout/WorkspaceProductsContext";
 
-export type ProductFolderId = "chronicle" | "vault" | "portfolio" | "models";
+export type ProductFolderId = "chronicle" | "vault" | "portfolio" | "models" | "dood" | "desk";
 
 type ProductFolderRailProps = {
   folder: ProductFolderId;
@@ -14,7 +15,7 @@ type ProductFolderRailProps = {
 };
 
 /** Same pattern as Dashboard: replace main rail with Back + this product's options only. */
-function folderGroups(folder: ProductFolderId): FolderNavGroup[] {
+function folderGroups(folder: ProductFolderId, extraDoodModels: boolean): FolderNavGroup[] {
   switch (folder) {
     case "chronicle":
       return [
@@ -109,39 +110,67 @@ function folderGroups(folder: ProductFolderId): FolderNavGroup[] {
           ],
         },
       ];
-    case "models":
+    case "models": {
+      const items = [
+        {
+          href: "/echo",
+          label: "Echo",
+          hint: "Seals, Capture, Land",
+          isActive: (p: string) => p === "/echo" || p.startsWith("/echo/"),
+        },
+      ];
+      if (extraDoodModels) {
+        items.push(
+          {
+            href: "/models/orwrd",
+            label: "Orwrd",
+            hint: "Forward suggest",
+            isActive: (p: string) => p === "/models/orwrd",
+          },
+          {
+            href: "/models/mist",
+            label: "Mist",
+            hint: "Shared canvas",
+            isActive: (p: string) => p === "/models/mist",
+          },
+          {
+            href: "/models/inum",
+            label: "Inum",
+            hint: "Multi-CAD",
+            isActive: (p: string) => p === "/models/inum",
+          },
+        );
+      }
+      return [{ items }];
+    }
+    case "dood":
       return [
         {
           items: [
             {
-              href: "/models/ooo",
-              label: "OOO",
-              hint: "All entitled models, then switch in CAD",
-              isActive: (p) => p === "/models/ooo" || p === "/get-ooo",
+              href: "/dood",
+              label: "Install Dood",
+              hint: "CAD install",
+              isActive: (p) => p === "/dood" || p.startsWith("/dood/"),
+            },
+          ],
+        },
+      ];
+    case "desk":
+      return [
+        {
+          items: [
+            {
+              href: "/desk",
+              label: "Download Desk",
+              hint: "Companion app",
+              isActive: (p) => p === "/desk" || p.startsWith("/desk/"),
             },
             {
-              href: "/echo",
-              label: "Echo",
-              hint: "History and Land (Pro)",
-              isActive: (p) => p === "/echo" || p.startsWith("/echo/"),
-            },
-            {
-              href: "/models/orwrd",
-              label: "Orwrd",
-              hint: "Forward suggest and explore (Pro)",
-              isActive: (p) => p === "/models/orwrd",
-            },
-            {
-              href: "/models/mist",
-              label: "Mist",
-              hint: "Shared vault canvas (Pro)",
-              isActive: (p) => p === "/models/mist",
-            },
-            {
-              href: "/models/inum",
-              label: "Inum",
-              hint: "Multi-CAD spine (Pro)",
-              isActive: (p) => p === "/models/inum",
+              href: "/account/desktop",
+              label: "Desk settings",
+              hint: "Pairing",
+              isActive: (p) => p === "/account/desktop",
             },
           ],
         },
@@ -155,7 +184,9 @@ const LABELS: Record<ProductFolderId, string> = {
   chronicle: "Chronicle",
   vault: "Vault",
   portfolio: "II.I",
-  models: "OOO models",
+  models: "Models",
+  dood: "Dood",
+  desk: "Desk",
 };
 
 export function ProductFolderRail({
@@ -166,12 +197,13 @@ export function ProductFolderRail({
   appVersion,
   isAdmin = false,
 }: ProductFolderRailProps) {
+  const { extraDoodModels } = useWorkspaceProducts();
   return (
     <FolderRail
       ariaLabel={LABELS[folder]}
       backHref="/workspace"
       backLabel="Back"
-      groups={folderGroups(folder)}
+      groups={folderGroups(folder, extraDoodModels)}
       userName={userName}
       userEmail={userEmail}
       planLabel={planLabel}

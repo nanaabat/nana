@@ -188,7 +188,7 @@ function Ensure-EchoDeviceLease {
     if ($RefreshToken) { $cfg.refreshToken = $RefreshToken }
     if ($oooEndpoint) { $cfg.ooo_endpoint = $oooEndpoint }
     Save-EchoHostProfile $cfg $AppUrl
-    Write-Host '  [OK] Device lease written for this PC' -ForegroundColor Green
+    Write-Host '  [OK] Parking permit written for this PC' -ForegroundColor Green
     return $true
   } catch {
     Write-Host ('  Device lease skipped: ' + $_.Exception.Message) -ForegroundColor Yellow
@@ -204,6 +204,21 @@ function Ensure-EchoHostSession {
     if (Test-Path $profilePath) {
       try {
         $disk = Get-Content $profilePath -Raw | ConvertFrom-Json
+        if ($disk.deviceLeaseToken) {
+          $leaseHdr = @{ 'x-echo-device-lease' = [string]$disk.deviceLeaseToken }
+          try {
+            $null = Invoke-RestMethod -Uri ($AppUrl + '/api/ooo/session') -Headers $leaseHdr -UseBasicParsing -TimeoutSec 30
+            $script:AuthHeaders = $leaseHdr
+            if ($disk.accessToken) {
+              $script:Token = $disk.accessToken
+              $Token = $script:Token
+            }
+            if ($disk.refreshToken) { $script:RefreshToken = $disk.refreshToken; $RefreshToken = $script:RefreshToken }
+            Write-Host ('  [OK] Parking permit still valid (' + $profileId + ')') -ForegroundColor Green
+            $null = Ensure-EchoDeviceLease
+            return $true
+          } catch {}
+        }
         $hdr = @{}
         if ($disk.deviceLeaseToken) { $hdr['x-echo-device-lease'] = [string]$disk.deviceLeaseToken }
         if ($disk.accessToken) { $hdr['Authorization'] = ('Bearer ' + $disk.accessToken) }
@@ -242,7 +257,7 @@ function Ensure-EchoHostSession {
       }
     }
     if (-not $RefreshToken) {
-      Write-Host ('  Session expired. Re-download from ' + $AppUrl + '/echo') -ForegroundColor Red
+      Write-Host ('  Session expired. Sign in at ' + $AppUrl + '/models/ooo and download Dood.') -ForegroundColor Red
       return $false
     }
     Write-Host '  Refreshing Esi session...' -ForegroundColor Yellow
@@ -261,7 +276,7 @@ function Ensure-EchoHostSession {
     return $true
   } catch {
     Write-Host ('  Could not refresh session: ' + $_.Exception.Message) -ForegroundColor Red
-    Write-Host ('  Sign in again at ' + $AppUrl + '/echo and re-download Echo Setup.') -ForegroundColor Yellow
+    Write-Host ('  Sign in at ' + $AppUrl + '/models/ooo and download Dood (parking permit).') -ForegroundColor Yellow
     return $false
   } finally {
     Exit-EchoRefreshLock
@@ -312,32 +327,44 @@ unlock_echo_refresh() {
   rmdir "$ESI_DIR/profiles/\${profile_id}.refresh.lockdir" 2>/dev/null || true
 }
 
+json_field() {
+  python3 - <<PY
+import json
+try:
+  d=json.load(open("$1"))
+  print(d.get("$2") or "")
+except Exception:
+  print("")
+PY
+}
+
 try_saved_echo_session() {
   local profile_id
   profile_id=$(resolve_echo_profile_id "$APP_URL")
   local p="$ESI_DIR/profiles/\${profile_id}.json"
   if [ ! -f "$p" ]; then return 1; fi
-  local disk_token disk_rt
-  disk_token=$(python3 - <<PY
-import json
-try:
-  d=json.load(open("$p"))
-  print(d.get("accessToken") or "")
-except Exception:
-  print("")
-PY
-)
-  disk_rt=$(python3 - <<PY
-import json
-try:
-  d=json.load(open("$p"))
-  print(d.get("refreshToken") or "")
-except Exception:
-  print("")
-PY
-)
-  if [ -z "$disk_token" ]; then return 1; fi
-  local code
+  local disk_token disk_rt disk_lease code
+  disk_token=$(json_field "$p" accessToken)
+  disk_rt=$(json_field "$p" refreshToken)
+  disk_lease=$(json_field "$p" deviceLeaseToken)
+  if [ -n "$disk_lease" ]; then
+    DEVICE_LEASE_TOKEN="$disk_lease"
+    code=$(curl -sS -o /tmp/echo-session.json -w "%{http_code}" \\
+      -H "x-echo-device-lease: \${disk_lease}" \\
+      -H "Accept: application/json" \\
+      --connect-timeout 20 --max-time 45 \\
+      "\${APP_URL}/api/ooo/session" || true)
+    if [ "$code" = "200" ]; then
+      if [ -n "$disk_token" ]; then TOKEN="$disk_token"; fi
+      if [ -n "$disk_rt" ]; then REFRESH_TOKEN="$disk_rt"; fi
+      echo "  [OK] Parking permit still valid (\${profile_id})"
+      return 0
+    fi
+  fi
+  if [ -z "$disk_token" ]; then
+    if [ -n "$disk_rt" ]; then REFRESH_TOKEN="$disk_rt"; fi
+    return 1
+  fi
   code=$(curl -sS -o /tmp/echo-session.json -w "%{http_code}" \\
     -H "Authorization: Bearer \${disk_token}" \\
     -H "Accept: application/json" \\
@@ -353,6 +380,91 @@ PY
   return 1
 }
 
+ensure_echo_device_lease() {
+  local profile_id
+  profile_id=$(resolve_echo_profile_id "$APP_URL")
+  local p="$ESI_DIR/profiles/\${profile_id}.json"
+  mkdir -p "$ESI_DIR/profiles"
+  local lease device_id exp still
+  if [ -f "$p" ]; then
+    lease=$(json_field "$p" deviceLeaseToken)
+    device_id=$(json_field "$p" deviceId)
+    exp=$(json_field "$p" deviceLeaseExpiresAt)
+  fi
+  if [ -n "\${DEVICE_LEASE_TOKEN:-}" ]; then lease="\$DEVICE_LEASE_TOKEN"; fi
+  if [ -n "$lease" ] && [ -n "$exp" ]; then
+    still=$(EXP="$exp" python3 - <<'PY'
+from datetime import datetime, timezone, timedelta
+import os
+raw = os.environ.get("EXP") or ""
+try:
+  parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+  print("1" if parsed > datetime.now(timezone.utc) + timedelta(hours=24) else "0")
+except Exception:
+  print("0")
+PY
+)
+    if [ "$still" = "1" ]; then
+      DEVICE_LEASE_TOKEN="$lease"
+      echo "  [OK] Parking permit still valid"
+      return 0
+    fi
+  fi
+  if [ -z "\${TOKEN:-}" ]; then
+    if [ -n "$lease" ]; then DEVICE_LEASE_TOKEN="$lease"; fi
+    return 0
+  fi
+  if [ -z "$device_id" ] || [ "\${#device_id}" -lt 8 ]; then
+    device_id=$(python3 -c 'import uuid; print(uuid.uuid4().hex)')
+  fi
+  local body code
+  body=$(DID="$device_id" python3 -c 'import json,os; print(json.dumps({"device_id": os.environ["DID"]}))')
+  code=$(curl -sS -o /tmp/echo-device-lease.json -w "%{http_code}" \\
+    -X POST \\
+    -H "Authorization: Bearer \${TOKEN}" \\
+    -H "Content-Type: application/json" \\
+    -H "Accept: application/json" \\
+    --connect-timeout 20 --max-time 45 \\
+    -d "\$body" \\
+    "\${APP_URL}/api/echo/device-lease" || true)
+  if [ "$code" != "200" ] && [ "$code" != "201" ]; then
+    echo "  Parking permit skipped (HTTP \$code)"
+    return 0
+  fi
+  DEVICE_LEASE_TOKEN=$(ESI_DIR="$ESI_DIR" PROFILE_ID="$profile_id" APP_URL="$APP_URL" TOKEN="\${TOKEN:-}" REFRESH_TOKEN="\${REFRESH_TOKEN:-}" DEVICE_ID="$device_id" python3 - <<'PY'
+import json, os
+esi = os.environ["ESI_DIR"]
+pid = os.environ["PROFILE_ID"]
+path = os.path.join(esi, "profiles", pid + ".json")
+cfg = {}
+if os.path.isfile(path):
+  try:
+    cfg = json.load(open(path))
+  except Exception:
+    cfg = {}
+issued = json.load(open("/tmp/echo-device-lease.json"))
+cfg["appUrl"] = os.environ.get("APP_URL") or cfg.get("appUrl") or ""
+if os.environ.get("TOKEN"):
+  cfg["accessToken"] = os.environ["TOKEN"]
+if os.environ.get("REFRESH_TOKEN"):
+  cfg["refreshToken"] = os.environ["REFRESH_TOKEN"]
+cfg["deviceId"] = os.environ["DEVICE_ID"]
+cfg["deviceLeaseToken"] = issued.get("lease_token") or ""
+cfg["deviceLeaseExpiresAt"] = issued.get("expires_at") or ""
+cfg["activeProfile"] = pid
+text = json.dumps(cfg, indent=2) + "\\n"
+os.makedirs(os.path.dirname(path), exist_ok=True)
+open(path, "w").write(text)
+open(os.path.join(esi, "config.json"), "w").write(text)
+print(cfg.get("deviceLeaseToken") or "")
+PY
+)
+  if [ -n "$DEVICE_LEASE_TOKEN" ]; then
+    echo "  [OK] Parking permit written for this Mac"
+  fi
+  return 0
+}
+
 save_echo_host_profile() {
   local profile_id
   profile_id=$(resolve_echo_profile_id "$APP_URL")
@@ -363,12 +475,21 @@ save_echo_host_profile() {
   local tmp_json
   tmp_json=$(mktemp "\${TMPDIR:-/tmp}/echo-config.XXXXXX.json")
   if command -v python3 >/dev/null 2>&1; then
-    APP_URL="$APP_URL" TOKEN="$TOKEN" REFRESH_TOKEN="\${REFRESH_TOKEN:-}" OOO_ENDPOINT="\${OOO_ENDPOINT:-}" PROFILE_ID="$profile_id" python3 - <<'PY' >"$tmp_json"
+    APP_URL="$APP_URL" TOKEN="$TOKEN" REFRESH_TOKEN="\${REFRESH_TOKEN:-}" OOO_ENDPOINT="\${OOO_ENDPOINT:-}" PROFILE_ID="$profile_id" ESI_DIR="$ESI_DIR" DEVICE_LEASE_TOKEN="\${DEVICE_LEASE_TOKEN:-}" python3 - <<'PY' >"$tmp_json"
 import json, os
+esi = os.environ.get("ESI_DIR") or ""
+pid = os.environ["PROFILE_ID"]
+existing = {}
+path = os.path.join(esi, "profiles", pid + ".json") if esi else ""
+if path and os.path.isfile(path):
+  try:
+    existing = json.load(open(path))
+  except Exception:
+    existing = {}
 cfg = {
   "appUrl": os.environ["APP_URL"],
   "accessToken": os.environ["TOKEN"],
-  "activeProfile": os.environ["PROFILE_ID"],
+  "activeProfile": pid,
 }
 rt = os.environ.get("REFRESH_TOKEN") or ""
 if rt:
@@ -376,6 +497,13 @@ if rt:
 ep = os.environ.get("OOO_ENDPOINT") or ""
 if ep:
   cfg["ooo_endpoint"] = ep
+lease = os.environ.get("DEVICE_LEASE_TOKEN") or existing.get("deviceLeaseToken") or ""
+if lease:
+  cfg["deviceLeaseToken"] = lease
+if existing.get("deviceLeaseExpiresAt"):
+  cfg["deviceLeaseExpiresAt"] = existing["deviceLeaseExpiresAt"]
+if existing.get("deviceId"):
+  cfg["deviceId"] = existing["deviceId"]
 print(json.dumps(cfg, indent=2))
 PY
   else

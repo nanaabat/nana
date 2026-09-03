@@ -32,7 +32,7 @@ $script:AuthHeaders = @{ Authorization = "Bearer $Token" }
 
 Write-Host ""
 Write-Host "  Mist Setup v$MistSetupVersion - Esi" -ForegroundColor Cyan
-Write-Host "  Enabling Mist canvas (Esi for Rhino + CAD auth)..." -ForegroundColor Cyan
+Write-Host "  Enabling Mist in Dood (CAD auth)..." -ForegroundColor Cyan
 Write-Host ""
 
 $esiDir = Join-Path $env:USERPROFILE ".esi"
@@ -61,7 +61,7 @@ Save-EchoHostProfile $config $AppUrl
 
 $rhinoProc = Get-Process -Name "Rhino" -ErrorAction SilentlyContinue
 if ($rhinoProc) {
-  Write-Host "  Closing Rhino to refresh Esi for Rhino..." -ForegroundColor Yellow
+    Write-Host "  Closing Rhino to refresh Dood..." -ForegroundColor Yellow
   $rhinoProc | Stop-Process -Force
   Start-Sleep -Seconds 3
 }
@@ -108,7 +108,7 @@ New-Item -ItemType Directory -Force -Path $installDir | Out-Null
 $zipPath = Join-Path $env:TEMP ("mist-rhino-" + [guid]::NewGuid().ToString("n") + ".zip")
 $downloadUrl = "$AppUrl/api/rhino/download?version=$PreferredVersion&format=zip"
 try {
-  Write-Host "  Downloading Esi for Rhino..." -ForegroundColor Cyan
+    Write-Host "  Downloading Dood for Rhino..." -ForegroundColor Cyan
   Invoke-WebRequest -Uri $downloadUrl -Headers $script:AuthHeaders -OutFile $zipPath -UseBasicParsing -TimeoutSec 120
   if (Test-Path $installDir) {
     Get-ChildItem $installDir -Force | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
@@ -159,7 +159,7 @@ Write-Host "  [OK] Wrote ~/.esi/${OOO_MIST_SETUP_CONFIG_BASENAME}" -ForegroundCo
 
 Write-Host ""
 Write-Host "  Mist enabled. Open Rhino, OooConnect, pick Mist (or a combo if other models are installed)." -ForegroundColor Green
-Write-Host "  Optional: Echo Setup for History/Land; Orwrd Setup for suggest." -ForegroundColor DarkGray
+Write-Host "  Optional: Dood already includes History/Land and suggest when those models are entitled." -ForegroundColor DarkGray
 Write-Host ""
 `;
 }

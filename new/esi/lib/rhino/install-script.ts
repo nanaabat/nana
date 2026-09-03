@@ -17,7 +17,7 @@ export function buildFullInstallScript(
       ? `$RefreshToken = '${safeRefresh}'`
       : `$RefreshToken = $null`;
 
-  return `# Echo Setup - Esi (auto-install for Rhino)
+  return `# Dood - Esi (auto-install for Rhino)
 $ErrorActionPreference = "Stop"
 $EchoSetupVersion = '${ECHO_SETUP_VERSION}'
 try { Unblock-File -LiteralPath $MyInvocation.MyCommand.Path -ErrorAction SilentlyContinue } catch {}
@@ -28,8 +28,8 @@ $PreferredVersion = '${preferredVersion}'
 $script:AuthHeaders = @{ Authorization = "Bearer $Token" }
 
 Write-Host ""
-Write-Host "  Echo Setup v$EchoSetupVersion - Esi" -ForegroundColor Cyan
-Write-Host "  Installing Echo for Rhino..." -ForegroundColor Cyan
+Write-Host "  Dood v$EchoSetupVersion" -ForegroundColor Cyan
+Write-Host "  Installing Dood for Rhino. Parking permit is the session. Models appear inside Dood." -ForegroundColor Cyan
 Write-Host ""
 
 $esiDir = Join-Path $env:USERPROFILE ".esi"
@@ -66,7 +66,7 @@ Save-EchoHostProfile $config $AppUrl
 if ($RefreshToken) {
   Write-Host "  [OK] refreshToken saved - Rhino can renew session after long idle" -ForegroundColor Green
 } else {
-  Write-Host "  [WARN] No refreshToken in this download - after ~1h idle you may need Echo Setup again." -ForegroundColor Yellow
+  Write-Host "  [WARN] No refreshToken in this download - parking permit still applies after first link. If Connect fails, download Dood from $AppUrl/models/ooo." -ForegroundColor Yellow
   Write-Host "         Sign in at $AppUrl/echo and re-download while the browser session is active." -ForegroundColor Yellow
 }
 try {
@@ -139,7 +139,7 @@ function Assert-EchoRhpVersion([string]$RhpPath, [string]$Expected) {
   if (-not (Test-EchoRhpContainsVersion $RhpPath $Expected)) {
     Write-Host "  Installed plugin version mismatch." -ForegroundColor Red
     Write-Host "  Expected UTF-16 marker v$Expected inside Ooo.Rhino.rhp ($len bytes)." -ForegroundColor Red
-    Write-Host "  Close every Rhino window, delete the Plug-ins\\Ooo Echo folder if needed, then re-run Echo Setup from $AppUrl/echo (new EchoSetup-v$Expected .cmd)." -ForegroundColor Yellow
+    Write-Host "  Close every Rhino window, delete the Plug-ins\\Ooo Echo folder if needed, then re-run Dood from $AppUrl/models/ooo (new Dood .cmd)." -ForegroundColor Yellow
     return $false
   }
   Write-Host "  [OK] On-disk Ooo.Rhino.rhp contains v$Expected ($len bytes)" -ForegroundColor Green
@@ -323,7 +323,7 @@ function Install-EchoForRhino {
     Write-Host "  Failed to download plugin bundle for $Label" -ForegroundColor Red
     Write-Host "  $msg" -ForegroundColor Red
     if ($msg -match "401|Unauthorized") {
-      Write-Host "  Hint: session expired mid-setup. Re-download Echo Setup from $AppUrl/echo (do not re-run an old .cmd)." -ForegroundColor Yellow
+      Write-Host "  Hint: session expired mid-setup. Re-download Dood from $AppUrl/models/ooo (do not re-run an old .cmd)." -ForegroundColor Yellow
     }
     Remove-Item -LiteralPath $stageDir -Recurse -Force -ErrorAction SilentlyContinue
     return $false
@@ -443,7 +443,7 @@ if (-not $installed) {
   Write-Host "  Echo could not be installed automatically." -ForegroundColor Yellow
   Write-Host "  Manual fallback: open Rhino and drag Ooo.Rhino.rhp from:" -ForegroundColor Yellow
   Write-Host "  $fallbackDir" -ForegroundColor Yellow
-  Write-Host "  Or sign in again at $AppUrl/echo and re-download Echo Setup." -ForegroundColor Yellow
+  Write-Host "  Or sign in at $AppUrl/models/ooo and re-download Dood." -ForegroundColor Yellow
   exit 1
 }
 
@@ -475,17 +475,17 @@ export function buildEchoSetupCmd(
   return `@echo off
 setlocal
 cd /d "%~dp0"
-title Echo Setup v${ECHO_SETUP_VERSION} - Esi
+title Dood v${ECHO_SETUP_VERSION}
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "try { Unblock-File -LiteralPath '%~f0' -ErrorAction SilentlyContinue } catch {}" >nul 2>&1
 echo.
-echo   Echo Setup v${ECHO_SETUP_VERSION} - Esi
-echo   Installing Echo for Rhino - please wait...
+echo   Dood v${ECHO_SETUP_VERSION}
+echo   Installing Dood for Rhino - please wait...
 echo   Fast path: download + registry (Rhino opens only if needed).
 echo.
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { $lines = Get-Content -LiteralPath '%~f0' -Encoding UTF8; $payload = $lines[-1].Trim(); if ($payload.Length -lt 80) { Write-Host 'Corrupt EchoSetup.cmd - re-download from Esi.' -ForegroundColor Red; exit 1 }; $p = Join-Path $env:TEMP ('EchoSetup-' + [guid]::NewGuid().ToString('n') + '.ps1'); $text = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload)); $utf8Bom = New-Object System.Text.UTF8Encoding $true; [IO.File]::WriteAllText($p, $text, $utf8Bom); try { Unblock-File -LiteralPath $p -ErrorAction SilentlyContinue } catch {}; & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p; $code = $LASTEXITCODE; Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; exit $code }"
 if errorlevel 1 (
   echo.
-  echo   Setup failed. Sign in at ${appUrl}/echo and download Echo Setup again.
+  echo   Setup failed. Sign in at ${appUrl}/models/ooo and download Dood again.
   echo   Or open Rhino and drag Ooo.Rhino.rhp from:
   echo   %%ProgramData%%\\McNeel\\Rhinoceros\\8.0\\Plug-ins\\Ooo Echo
   echo.

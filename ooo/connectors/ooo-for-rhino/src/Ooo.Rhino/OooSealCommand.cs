@@ -40,7 +40,7 @@ public class OooSealCommand : Command
             if (!gate.Ok)
             {
                 RhinoApp.WriteLine(
-                    $"OOO: sign-in expired. {gate.Message ?? "Run OooConnect or Echo Setup, then Seal again."}");
+                    $"OOO: sign-in expired. {gate.Message ?? "Run OooConnect or Dood, then Seal again."}");
                 return Result.Nothing;
             }
 

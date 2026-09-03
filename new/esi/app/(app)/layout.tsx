@@ -12,6 +12,9 @@ import { isCurrentUserAdmin } from "@/lib/auth/require-admin";
 import { canAccessBetaHub } from "@/lib/beta/hub-access";
 import { getBetaMembershipForUser } from "@/lib/beta/membership";
 import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
+import { extraDoodModelsOnHost } from "@/lib/ooo/dood-host-skus";
+import { userHasDoodAccess } from "@/lib/ooo/dood-access";
+import { headers } from "next/headers";
 import packageJson from "../../package.json";
 
 export const metadata: Metadata = {
@@ -70,6 +73,7 @@ export default async function AppLayout({
   const isBetaEngineer = membership.is_beta_engineer;
 
   let showBetaHub = isBetaEngineer || isAdmin;
+  let showDood = isAdmin;
   if (user) {
     try {
       const hub = await canAccessBetaHub({ userId: user.id, email: user.email });
@@ -77,7 +81,17 @@ export default async function AppLayout({
     } catch {
       // Keep membership-based rail when hub-access helpers fail mid-migration.
     }
+    try {
+      showDood = await userHasDoodAccess({ userId: user.id, email: user.email });
+    } catch {
+      showDood = isAdmin || showBetaHub;
+    }
   }
+
+  const host = (await headers()).get("host");
+  const extraDoodModels = extraDoodModelsOnHost(host);
+  // Local / esi-test dogfood: show Dood in the rail even without beta membership.
+  if (extraDoodModels) showDood = true;
 
   return (
     <AppLayoutClient
@@ -88,6 +102,8 @@ export default async function AppLayout({
       isAdmin={isAdmin}
       isBetaEngineer={isBetaEngineer}
       showBetaHub={showBetaHub}
+      showDood={showDood}
+      extraDoodModels={extraDoodModels}
     >
       {children}
     </AppLayoutClient>

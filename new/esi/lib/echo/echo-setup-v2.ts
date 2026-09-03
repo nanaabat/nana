@@ -109,7 +109,7 @@ export function buildEchoSetupV2Script(
       ? `$RefreshToken = '${safeRefresh}'`
       : `$RefreshToken = $null`;
 
-  return `# Echo Setup v2 (unified) - Esi
+  return `# Dood (legacy Echo Setup v2 path) - Esi
 $ErrorActionPreference = "Stop"
 $EchoSetupV2Version = '${ECHO_SETUP_V2_VERSION}'
 try { Unblock-File -LiteralPath $MyInvocation.MyCommand.Path -ErrorAction SilentlyContinue } catch {}
@@ -119,8 +119,8 @@ ${refreshLine}
 $script:AuthHeaders = @{ Authorization = "Bearer $Token" }
 
 Write-Host ""
-Write-Host "  Echo Setup v2 ($EchoSetupV2Version) - all live CAD hosts" -ForegroundColor Cyan
-Write-Host "  Authorize once -> install every detected app with a live Echo lane" -ForegroundColor Cyan
+Write-Host "  Dood v2 ($EchoSetupV2Version) - all live CAD hosts" -ForegroundColor Cyan
+Write-Host "  Parking permit once, then install every detected CAD app. Models appear inside Dood." -ForegroundColor Cyan
 Write-Host ""
 
 $esiDir = Join-Path $env:USERPROFILE ".esi"
@@ -160,11 +160,18 @@ $okCount = @($results | Where-Object { $_.Ok }).Count
 Write-Host ""
 Write-Host "  Installed: $okCount / $($results.Count) attempted host(s)" -ForegroundColor $(if ($okCount -gt 0) { 'Green' } else { 'Yellow' })
 if ($okCount -eq 0) {
-  Write-Host "  No hosts installed. Use per-host setup on $AppUrl/echo or install a supported CAD app." -ForegroundColor Yellow
+  Write-Host "  No hosts installed. Use Dood per-host setup on $AppUrl/models/ooo or install a supported CAD app." -ForegroundColor Yellow
   exit 1
 }
-Write-Host "  Engine profile: OOO-ECHO-r1 (shared)" -ForegroundColor Green
-Write-Host "  Per-host setup still available on $AppUrl/echo if you need one app only." -ForegroundColor DarkGray
+$doodStamp = @{
+  adapter = "dood"
+  setup_version = $EchoSetupV2Version
+  enabled_at = (Get-Date).ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'")
+  app_url = $AppUrl
+}
+$doodStamp | ConvertTo-Json | Set-Content -Path (Join-Path $esiDir "dood-setup.json") -Encoding UTF8
+Write-Host "  [OK] Wrote ~/.esi/dood-setup.json" -ForegroundColor Green
+Write-Host "  Engine: OOO (Dood is the adapter). Models appear from your account." -ForegroundColor Green
 Write-Host ""
 `;
 }
@@ -180,16 +187,16 @@ export function buildEchoSetupV2Cmd(
   return `@echo off
 setlocal
 cd /d "%~dp0"
-title Echo Setup v${ECHO_SETUP_V2_VERSION} (all hosts) - Esi
+title Dood v${ECHO_SETUP_V2_VERSION} (all hosts)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "try { Unblock-File -LiteralPath '%~f0' -ErrorAction SilentlyContinue } catch {}" >nul 2>&1
 echo.
-echo   Echo Setup v${ECHO_SETUP_V2_VERSION} - all live CAD hosts
-echo   Authorize + install detected apps - please wait...
+echo   Dood v${ECHO_SETUP_V2_VERSION} - all live CAD hosts
+echo   Parking permit + install detected apps - please wait...
 echo.
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { $lines = Get-Content -LiteralPath '%~f0' -Encoding UTF8; $payload = $lines[-1].Trim(); $p = Join-Path $env:TEMP ('EchoSetup-v2-' + [guid]::NewGuid().ToString('n') + '.ps1'); $text = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload)); $utf8Bom = New-Object System.Text.UTF8Encoding $true; [IO.File]::WriteAllText($p, $text, $utf8Bom); try { Unblock-File -LiteralPath $p -ErrorAction SilentlyContinue } catch {}; & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p; $code = $LASTEXITCODE; Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; exit $code }"
 if errorlevel 1 (
   echo.
-  echo   Setup finished with errors. Try per-host tabs at ${appUrl}/echo
+  echo   Setup finished with errors. Try Dood at ${appUrl}/models/ooo
   pause
   exit /b 1
 )

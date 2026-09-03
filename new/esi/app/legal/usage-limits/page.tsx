@@ -42,15 +42,16 @@ export default function UsageLimitsPage() {
         </section>
 
         <section>
-          <h2>Echo for Rhino</h2>
+          <h2>Dood for Rhino</h2>
           <ul>
             <li>Windows: Rhino 7 or 8. macOS: Rhino 8.</li>
             <li>
-              One Echo Setup per PC you model on. Install from <Link href="/echo">/echo</Link> while signed in.
+              One Dood install per PC you model on. Install from <Link href="/echo">/echo</Link> or{" "}
+              <Link href="/models/ooo">/models/ooo</Link> while signed in.
             </li>
             <li>Requires an active Pro subscription and network access to Esi cloud (online-first during beta).</li>
             <li>
-              Multiple PCs per account are supported use the same saved <code>.3dm</code> or linked vault so history
+              Multiple PCs per account are supported. Use the same saved <code>.3dm</code> or linked vault so history
               stays unified.
             </li>
           </ul>
