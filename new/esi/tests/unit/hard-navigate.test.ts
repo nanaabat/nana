@@ -115,15 +115,16 @@ describe("II.I phone tab shell", () => {
     expect(css).not.toMatch(/\.ii1-app:has\(\.ii1-search\) \.ii1-phone-top/);
   });
 
-  it("locks phone bottom tabs like Line / Search docks", () => {
+  it("keeps phone bottom tabs stationary (not a draggable dock)", () => {
     const src = readFileSync(join(process.cwd(), "components/feed/Ii1DesktopShell.tsx"), "utf8");
-    expect(src).toContain("useDraggableDock");
-    expect(src).toContain("lockedBottom: true");
-    expect(src).toContain("ii1-phone-tabs--locked");
+    expect(src).toContain('className="ii1-phone-tabs"');
+    expect(src).not.toContain("useDraggableDock");
+    expect(src).not.toContain("ii1-phone-tabs--locked");
+    expect(src).not.toContain("ii1-phone-tabs-pos");
     const css = readFileSync(join(process.cwd(), "app/ii1-feed.css"), "utf8");
-    expect(css).toContain(".ii1-phone-tabs--locked");
+    expect(css).not.toContain(".ii1-phone-tabs--locked");
+    expect(css).toMatch(/\.ii1-phone-tabs\s*\{[^}]*position:\s*fixed/);
     expect(css).toMatch(/\.ii1-phone-tabs\s*\{[^}]*translate3d\(0,\s*0,\s*0\)/);
-    expect(css).toMatch(/\.ii1-line-dock--locked,\s*\n\s*\.ii1-search-dock--locked,\s*\n\s*\.ii1-phone-tabs--locked/);
   });
 
   it("switches tabs like Line dock: /explore?tab= only, no path hops", () => {
