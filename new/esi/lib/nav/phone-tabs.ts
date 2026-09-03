@@ -10,6 +10,15 @@ export const II1_PHONE_PAGER_TABS = [
 
 export type Ii1PhonePagerTabId = (typeof II1_PHONE_PAGER_TABS)[number]["id"];
 
+/** Query value for Line-style shell URLs (`/explore?tab=`). Home clears the param. */
+export const II1_PHONE_TAB_QUERY: Record<Ii1PhonePagerTabId, string | null> = {
+  home: null,
+  profile: "profile",
+  messages: "line",
+  search: "search",
+  explore: "chronicle",
+};
+
 function normalizePhonePath(path: string): string {
   if (path.length > 1 && path.endsWith("/")) return path.slice(0, -1);
   return path;
@@ -54,6 +63,45 @@ export function phonePagerTabIdFromPath(
     }
   }
   return null;
+}
+
+/** Parse `?tab=` on the Explore shell (Line dock pattern). */
+export function phonePagerTabIdFromSearch(
+  search: string | null | undefined,
+): Ii1PhonePagerTabId | null {
+  if (!search) return null;
+  const raw = new URLSearchParams(
+    search.startsWith("?") ? search.slice(1) : search,
+  ).get("tab");
+  if (!raw) return null;
+  const key = raw.trim().toLowerCase();
+  if (key === "home" || key === "ladder") return "home";
+  if (key === "profile") return "profile";
+  if (key === "line" || key === "messages" || key === "inbox") return "messages";
+  if (key === "search") return "search";
+  if (key === "chronicle" || key === "discover" || key === "explore") return "explore";
+  return null;
+}
+
+/**
+ * Line-style shell href: stay on `/explore`, flip `?tab=` only.
+ * Path never becomes `/explore/profile` on a dock tap.
+ */
+export function phoneTabShellHref(id: Ii1PhonePagerTabId): string {
+  const q = II1_PHONE_TAB_QUERY[id];
+  return q ? `/explore?tab=${q}` : "/explore";
+}
+
+/** Prefer query tab on `/explore`, else path classification. */
+export function phonePagerTabIdFromLocation(
+  path: string | null | undefined,
+  search?: string | null,
+): Ii1PhonePagerTabId | null {
+  const normalized = path ? normalizePhonePath(path) : "";
+  if (normalized === "/explore") {
+    return phonePagerTabIdFromSearch(search) ?? "home";
+  }
+  return phonePagerTabIdFromPath(path);
 }
 
 export function phonePagerIndex(id: string | null | undefined): number {
