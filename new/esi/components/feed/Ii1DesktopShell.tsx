@@ -9,7 +9,7 @@ import { createSupabaseBrowserClient } from "@/lib/db/client";
 import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
 import { authEntryPathFromCookie } from "@/lib/auth/auth-entry-client";
 import { onHardNavClick, shouldHardNavIi1PhoneTab } from "@/lib/nav/hard-navigate";
-import { II1_PHONE_PAGER_TABS, type Ii1PhonePagerTabId } from "@/lib/nav/phone-tabs";
+import { II1_PHONE_PAGER_TABS, phoneTabShellHref, type Ii1PhonePagerTabId } from "@/lib/nav/phone-tabs";
 import { switchPhonePagerTab, usePhonePagerUi } from "@/lib/nav/phone-pager-ui";
 import { II1_BRAND } from "@/lib/morpho/post-formats";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
@@ -293,14 +293,10 @@ export function Ii1DesktopShell({
         window.location.assign(href);
         return;
       }
-      // Line dock: paint + replaceState when cached; soft-fill only on first visit.
-      switchPhonePagerTab(id, href, {
-        navigate: (next) => {
-          router.replace(next);
-        },
-      });
+      // Line dock: paint + /explore?tab= only. No Next router.
+      switchPhonePagerTab(id);
     },
-    [onPhoneTabSelect, pathname, phonePreview, router],
+    [onPhoneTabSelect, pathname, phonePreview],
   );
 
   const { swiping, peek, peekStyle, stageClassName } = usePhonePageSwipe({
@@ -439,11 +435,40 @@ export function Ii1DesktopShell({
           {DESKTOP_LINKS.map((link) => (
             <a
               key={link.id}
-              href={link.href}
+              href={
+                link.id === "home" ||
+                link.id === "profile" ||
+                link.id === "messages" ||
+                link.id === "search" ||
+                link.id === "explore"
+                  ? phoneTabShellHref(link.id)
+                  : link.href
+              }
               className={`ii1-nav__link${resolved === link.id ? " is-active" : ""}`}
               aria-label={link.label}
               aria-current={resolved === link.id ? "page" : undefined}
-              onClick={(e) => onHardNavClick(link.href, e)}
+              onClick={(e) => {
+                if (
+                  link.id === "home" ||
+                  link.id === "profile" ||
+                  link.id === "messages" ||
+                  link.id === "search" ||
+                  link.id === "explore"
+                ) {
+                  if (resolved === link.id) {
+                    e.preventDefault();
+                    return;
+                  }
+                  if (shouldHardNavIi1PhoneTab(pathname, link.href)) {
+                    onHardNavClick(link.href, e);
+                    return;
+                  }
+                  e.preventDefault();
+                  switchPhonePagerTab(link.id);
+                  return;
+                }
+                onHardNavClick(link.href, e);
+              }}
             >
               <NavIcon label={link.label}>{link.icon}</NavIcon>
             </a>
@@ -642,8 +667,8 @@ export function Ii1DesktopShell({
         {PHONE_TABS.map((tab) => (
           <Link
             key={tab.id}
-            href={tab.href}
-            prefetch
+            href={phoneTabShellHref(tab.id)}
+            prefetch={false}
             className={`ii1-phone-tabs__item${resolved === tab.id ? " is-active" : ""}${
               tab.id === "profile" && viewerAvatarUrl ? " ii1-phone-tabs__item--avatar" : ""
             }`}
@@ -665,11 +690,7 @@ export function Ii1DesktopShell({
                 return;
               }
               e.preventDefault();
-              switchPhonePagerTab(tab.id, tab.href, {
-                navigate: (next) => {
-                  router.replace(next);
-                },
-              });
+              switchPhonePagerTab(tab.id);
             }}
           >
             {tab.id === "profile" && viewerAvatarUrl ? (
