@@ -74,14 +74,17 @@ describe("II.I phone tab shell", () => {
     expect(keep).toContain("cacheRef");
     expect(keep).toContain("frozenRef");
     expect(keep).toContain("phonePagerTabIdFromPath");
-    expect(keep).toContain("warmDoneRef");
     expect(keep).toContain("setPhonePagerDisplayTab");
     expect(keep).toContain("router.prefetch");
+    expect(keep).not.toMatch(/router\.replace\(/);
+    expect(keep).not.toContain("warmDoneRef");
+    expect(keep).toContain("askedTabId");
   });
 
-  it("notes user tab targets so chrome stays 0s during warm", () => {
+  it("paints the tapped tab first, then pushes the route (Line dock pattern)", () => {
     const src = readFileSync(join(process.cwd(), "components/feed/Ii1DesktopShell.tsx"), "utf8");
-    expect(src).toContain("notePhonePagerUserTarget");
+    expect(src).toContain("requestPhonePagerTab");
     expect(src).toContain("usePhonePagerUi");
+    expect(src).toContain("phoneSwipeOn");
   });
 });

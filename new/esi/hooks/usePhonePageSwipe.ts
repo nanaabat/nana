@@ -149,10 +149,15 @@ export function usePhonePageSwipe({
         return;
       }
       const pagerIndex = phonePagerIndex(currentIdRef.current);
+      const touch = e.touches[0];
       if (
         shouldIgnorePhonePageSwipe({
           pointerCount: e.touches.length,
-          startedOnBlocked: targetIsPhonePageSwipeBlocked(e.target),
+          startedOnBlocked: targetIsPhonePageSwipeBlocked(
+            e.target,
+            touch?.clientX,
+            window.innerWidth,
+          ),
           immersiveOpen: document.documentElement.classList.contains("ii1-immersive-open"),
           skipRoute: isPhonePageSwipeSkipPath(pathnameRef.current),
           pagerIndex,

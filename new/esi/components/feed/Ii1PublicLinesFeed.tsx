@@ -26,6 +26,7 @@ import {
   writeYoursPinnedLineId,
 } from "@/lib/ii1/yours-pin";
 import { readShipLineSeedFromSearch } from "@/lib/ii1/line-work-ref";
+import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 
 type Props = {
   viewerHandle?: string | null;
@@ -82,6 +83,9 @@ export function Ii1PublicLinesFeed({
   const [pendingNew, setPendingNew] = useState<Ii1ShippedLine[]>([]);
   const [tipScope, setTipScope] = useState<LadderTipScope>("all");
   const [pinnedLineId, setPinnedLineId] = useState<string | null>(null);
+  const [meAvatarUrl, setMeAvatarUrl] = useState<string | null>(null);
+  const [meDisplayName, setMeDisplayName] = useState<string>("");
+  const [meHandle, setMeHandle] = useState<string>("");
   const tipRef = useRef<{ id: string | null; at: string | null }>({ id: null, at: null });
   const listTopRef = useRef<HTMLDivElement | null>(null);
   const pinOwnerKey = (_viewerHandle || lines[0]?.userId || "self").replace(/^@/, "");
@@ -98,6 +102,33 @@ export function Ii1PublicLinesFeed({
     if (scope !== "mine" || !profileMode) return;
     setPinnedLineId(readYoursPinnedLineId(pinOwnerKey));
   }, [scope, profileMode, pinOwnerKey]);
+
+  useEffect(() => {
+    if (!profileMode) return;
+    if (typeof window === "undefined") return;
+
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/me", { credentials: "include", cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json().catch(() => ({}))) as {
+          avatarUrl?: string | null;
+          displayName?: string;
+          ownerHandle?: string;
+        };
+        if (cancelled) return;
+        setMeAvatarUrl(typeof data.avatarUrl === "string" ? data.avatarUrl : null);
+        setMeDisplayName(typeof data.displayName === "string" ? data.displayName : "");
+        setMeHandle(typeof data.ownerHandle === "string" ? data.ownerHandle : "");
+      } catch {
+        /* optional */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [profileMode]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -258,6 +289,14 @@ export function Ii1PublicLinesFeed({
     scope === "mine" && profileMode
       ? sortLinesWithYoursPin(mineRootsRaw, pinnedLineId)
       : mineRootsRaw;
+  const activeCount = mineRoots.filter((l) => l.active).length;
+  const sealCount = lines.reduce((n, l) => n + (l.replyCount ?? 0), 0);
+  const handle = (_viewerHandle || "").replace(/^@/, "");
+  const effectiveHandle = (meHandle || handle).replace(/^@/, "");
+  const avatarSrc =
+    sanitizeAvatarUrl(meAvatarUrl) ?? sanitizeAvatarUrl(mineRoots[0]?.authorAvatarUrl) ?? null;
+  const avatarFallback = (meDisplayName || effectiveHandle || "?").slice(0, 1).toUpperCase();
+  const profileHref = effectiveHandle ? `/u/${encodeURIComponent(effectiveHandle)}?tab=lines` : "/explore/profile";
 
   return (
     <div
@@ -268,20 +307,55 @@ export function Ii1PublicLinesFeed({
     >
       <div ref={listTopRef} />
 
-      {profileMode && showComposer ? (
-        <div className="ii1-line-feed__compose ii1-line-feed__compose--ladder">
-          <Ii1ShipLineComposer
-            variant="inline"
-            seedBody={seedBody}
-            placeholder={II1_LINE_COMPOSE_PLACEHOLDER}
-            viewerHandle={_viewerHandle}
-            onShipped={() => {
-              setSeedBody("");
-              clearDropQueryParams();
-              void load();
-            }}
-          />
-        </div>
+      {profileMode ? (
+        <header className="ii1-line-yours">
+          <div className="ii1-line-yours__identity">
+            <a href={profileHref} className="ii1-line-yours__profile-link" aria-label="Open your profile">
+              <span className="ii1-line-yours__avatar" aria-hidden>
+                {avatarSrc ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={avatarSrc} alt="" />
+                ) : (
+                  avatarFallback
+                )}
+              </span>
+              <div className="ii1-line-yours__who">
+                <p className="ii1-line-yours__handle">@{effectiveHandle || "you"}</p>
+                <p className="ii1-line-yours__tag">Your ladder</p>
+              </div>
+            </a>
+          </div>
+          <ul className="ii1-line-yours__stats" aria-label="Your Line stats">
+            <li>
+              <strong>{mineRoots.length}</strong>
+              <span>Lines</span>
+            </li>
+            <li>
+              <strong>{activeCount}</strong>
+              <span>Active</span>
+            </li>
+            <li>
+              <strong>{sealCount}</strong>
+              <span>Seals</span>
+            </li>
+          </ul>
+          {showComposer ? (
+            <div className="ii1-line-yours__compose">
+              <p className="ii1-line-yours__compose-lede">{II1_LINE_COMPOSE_LABEL}</p>
+              <Ii1ShipLineComposer
+                variant="inline"
+                seedBody={seedBody}
+                placeholder={II1_LINE_COMPOSE_PLACEHOLDER}
+                viewerHandle={_viewerHandle}
+                onShipped={() => {
+                  setSeedBody("");
+                  clearDropQueryParams();
+                  void load();
+                }}
+              />
+            </div>
+          ) : null}
+        </header>
       ) : null}
 
       {showComposer && !profileMode ? (
