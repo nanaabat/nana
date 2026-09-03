@@ -73,11 +73,17 @@ function writeSurfaceToUrl(surface: Ii1LineSurfaceId, lineId?: string | null) {
   }
   if (lineId) url.searchParams.set("line", lineId);
   else url.searchParams.delete("line");
+  if (surface !== "inbox") {
+    url.searchParams.delete("peer");
+    url.searchParams.delete("vault");
+    url.searchParams.delete("chain");
+  }
   window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
 }
 
 /**
- * Keep-alive Line dock panels: Ladder / Yours / Worlds / Chains.
+ * Line dock rooms: Ladder / Yours / Worlds / Chains.
+ * Only one room is mounted at a time (Instagram tab model) so Chains cannot bleed.
  */
 export function Ii1LineSurface({ profileHandle, viewerAvatarUrl = null }: Props) {
   const [surface, setSurface] = useState<Ii1LineSurfaceId>("lines");
@@ -87,16 +93,10 @@ export function Ii1LineSurface({ profileHandle, viewerAvatarUrl = null }: Props)
   const [vaultProjectId, setVaultProjectId] = useState<string | null>(null);
   const [dropOpen, setDropOpen] = useState(false);
   const [seedBody, setSeedBody] = useState("");
-  const [yoursVisited, setYoursVisited] = useState(false);
-  const [worldsVisited, setWorldsVisited] = useState(false);
-  const [inboxVisited, setInboxVisited] = useState(false);
 
   useEffect(() => {
     const next = readSurfaceFromUrl();
     setSurface(next);
-    if (next === "yours") setYoursVisited(true);
-    if (next === "worlds") setWorldsVisited(true);
-    if (next === "inbox") setInboxVisited(true);
     setFocusLineId(readFocusLineId());
     setOpenChain(readOpenChain());
     setPeerHandle(readPeerHandle());
@@ -105,47 +105,39 @@ export function Ii1LineSurface({ profileHandle, viewerAvatarUrl = null }: Props)
     const { seed } = readShipLineSeedFromSearch(window.location.search);
     if (seed) setSeedBody(seed);
 
-    // Instagram dock: warm Yours / Worlds / Chains in the background so taps are 0s.
-    const warmId = window.setTimeout(() => {
-      setYoursVisited(true);
-      setWorldsVisited(true);
-      setInboxVisited(true);
-    }, 400);
-
     const onPop = () => {
       const popped = readSurfaceFromUrl();
       setSurface(popped);
-      if (popped === "yours") setYoursVisited(true);
-      if (popped === "worlds") setWorldsVisited(true);
-      if (popped === "inbox") setInboxVisited(true);
       setFocusLineId(readFocusLineId());
       setOpenChain(readOpenChain());
       setPeerHandle(readPeerHandle());
       setVaultProjectId(readVaultProjectId());
     };
     window.addEventListener("popstate", onPop);
-    return () => {
-      window.clearTimeout(warmId);
-      window.removeEventListener("popstate", onPop);
-    };
+    return () => window.removeEventListener("popstate", onPop);
   }, []);
 
-  const selectSurface = useCallback((next: Ii1LineSurfaceId) => {
-    setSurface(next);
-    if (next === "yours") setYoursVisited(true);
-    if (next === "worlds") setWorldsVisited(true);
-    if (next === "inbox") setInboxVisited(true);
-    const lineKeep = next === "lines" ? focusLineId : null;
-    writeSurfaceToUrl(next, lineKeep);
-    if (next === "lines" && focusLineId) {
-      requestAnimationFrame(() => {
-        document.getElementById(`ii1-line-${focusLineId}`)?.scrollIntoView({
-          behavior: "smooth",
-          block: "center",
+  const selectSurface = useCallback(
+    (next: Ii1LineSurfaceId) => {
+      setSurface(next);
+      if (next !== "inbox") {
+        setPeerHandle(null);
+        setVaultProjectId(null);
+        setOpenChain(false);
+      }
+      const lineKeep = next === "lines" ? focusLineId : null;
+      writeSurfaceToUrl(next, lineKeep);
+      if (next === "lines" && focusLineId) {
+        requestAnimationFrame(() => {
+          document.getElementById(`ii1-line-${focusLineId}`)?.scrollIntoView({
+            behavior: "smooth",
+            block: "center",
+          });
         });
-      });
-    }
-  }, [focusLineId]);
+      }
+    },
+    [focusLineId],
+  );
 
   const headerTitle =
     surface === "inbox"
@@ -162,55 +154,50 @@ export function Ii1LineSurface({ profileHandle, viewerAvatarUrl = null }: Props)
   const showInbox = surface === "inbox";
 
   return (
-    <section className="ii1-line-surface ii1-line-surface--lane ii1-msgs--sheet" aria-label="Line">
-      <header className="ii1-line-surface__head">
-        <h1 className="ii1-line-surface__title">{headerTitle}</h1>
-      </header>
+    <section
+      className={`ii1-line-surface ii1-line-surface--lane${showInbox ? " is-chains-room" : ""}`}
+      aria-label="Line"
+    >
+      {!showInbox ? (
+        <header className="ii1-line-surface__head">
+          <h1 className="ii1-line-surface__title">{headerTitle}</h1>
+        </header>
+      ) : null}
 
-      <div className="ii1-line-surface__body">
-        <div
-          className={`ii1-line-surface__panel${showLane ? "" : " is-hidden"}`}
-          aria-hidden={!showLane}
-        >
-          <Ii1PublicLinesFeed
-            viewerHandle={profileHandle}
-            scope="feed"
-            showComposer={false}
-            focusLineId={focusLineId}
-            openChain={openChain}
-            active={showLane}
-          />
-        </div>
+      <div className={`ii1-line-surface__body${showInbox ? " is-chains-room" : ""}`}>
+        {showLane ? (
+          <div className="ii1-line-surface__panel">
+            <Ii1PublicLinesFeed
+              viewerHandle={profileHandle}
+              scope="feed"
+              showComposer={false}
+              focusLineId={focusLineId}
+              openChain={openChain}
+              active
+            />
+          </div>
+        ) : null}
 
-        {yoursVisited ? (
-          <div
-            className={`ii1-line-surface__panel ii1-line-surface__panel--yours${showYours ? "" : " is-hidden"}`}
-            aria-hidden={!showYours}
-          >
+        {showYours ? (
+          <div className="ii1-line-surface__panel ii1-line-surface__panel--yours">
             <Ii1PublicLinesFeed
               viewerHandle={profileHandle}
               scope="mine"
               showComposer
               profileMode
-              active={showYours}
+              active
             />
           </div>
         ) : null}
 
-        {worldsVisited ? (
-          <div
-            className={`ii1-line-surface__panel ii1-line-surface__panel--worlds${showWorlds ? "" : " is-hidden"}`}
-            aria-hidden={!showWorlds}
-          >
-            <Ii1LineWorldsFeed viewerHandle={profileHandle} active={showWorlds} />
+        {showWorlds ? (
+          <div className="ii1-line-surface__panel ii1-line-surface__panel--worlds">
+            <Ii1LineWorldsFeed viewerHandle={profileHandle} active />
           </div>
         ) : null}
 
-        {inboxVisited ? (
-          <div
-            className={`ii1-line-surface__panel ii1-line-surface__panel--inbox${showInbox ? "" : " is-hidden"}`}
-            aria-hidden={!showInbox}
-          >
+        {showInbox ? (
+          <div className="ii1-line-surface__panel ii1-line-surface__panel--inbox">
             <Ii1ProfileMessages
               layout="sheet"
               profileHandle={profileHandle}
@@ -219,6 +206,7 @@ export function Ii1LineSurface({ profileHandle, viewerAvatarUrl = null }: Props)
               isOwner
               viewerSignedIn
               embedded
+              surfaceActive
             />
           </div>
         ) : null}
