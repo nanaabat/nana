@@ -140,6 +140,9 @@ describe("phone page swipe math", () => {
     expect(PHONE_PAGE_SWIPE_BLOCK_SELECTOR).toContain(".ii1-line-dock");
     expect(PHONE_PAGE_SWIPE_BLOCK_SELECTOR).toContain(".ii1-search-dock");
     expect(PHONE_PAGE_SWIPE_BLOCK_SELECTOR).toContain(".ii1-phone-tabs");
+    expect(PHONE_PAGE_SWIPE_BLOCK_SELECTOR).toContain(".ii1-msgs__log");
+    expect(PHONE_PAGE_SWIPE_BLOCK_SELECTOR).toContain(".ii1-msgs__pane");
+    expect(PHONE_PAGE_SWIPE_BLOCK_SELECTOR).toContain(".ii1-msgs--sheet");
   });
 });
 

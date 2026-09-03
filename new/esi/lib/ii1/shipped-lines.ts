@@ -33,7 +33,7 @@ export const II1_LINE_CHAINS_EMPTY =
   "No chains in this folder yet. Primary is people you talk with. Vault, Lounge, and Team Line stay in their own folders.";
 export const II1_LINE_CHAINS_COMPOSE_PLACEHOLDER = "Send a Line…";
 export const II1_LINE_CHAINS_NEW_LABEL = "New chain";
-export const II1_LINE_CHAINS_NEW_GROUP_LABEL = "New group";
+export const II1_LINE_CHAINS_NEW_GROUP_LABEL = "New group chain";
 export const II1_LINE_CHAINS_FOLDER_PRIMARY = "Primary";
 export const II1_LINE_CHAINS_FOLDER_GENERAL = "General";
 export const II1_LINE_CHAINS_FOLDER_VAULT = "Vault";
