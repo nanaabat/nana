@@ -50,8 +50,9 @@ describe("II.I phone tab shell", () => {
   it("soft-navs pager roots and hard-navs when required", () => {
     const src = readFileSync(join(process.cwd(), "components/feed/Ii1DesktopShell.tsx"), "utf8");
     expect(src).toContain("shouldHardNavIi1PhoneTab(pathname, tab.href)");
-    expect(src).toContain("router.push(tab.href)");
+    expect(src).toContain("switchPhonePagerTab");
     expect(src).toContain("onHardNavClick(tab.href, e)");
+    expect(src).not.toMatch(/router\.push\(tab\.href\)/);
   });
 
   it("does not swipe-navigate when the touch starts on a floating dock", () => {
@@ -79,12 +80,18 @@ describe("II.I phone tab shell", () => {
     expect(keep).not.toMatch(/router\.replace\(/);
     expect(keep).not.toContain("warmDoneRef");
     expect(keep).toContain("askedTabId");
+    expect(keep).toContain("notePhonePagerTabCached");
   });
 
-  it("paints the tapped tab first, then pushes the route (Line dock pattern)", () => {
+  it("switches cached tabs with replaceState like Line dock (no Next nav)", () => {
     const src = readFileSync(join(process.cwd(), "components/feed/Ii1DesktopShell.tsx"), "utf8");
-    expect(src).toContain("requestPhonePagerTab");
+    const ui = readFileSync(join(process.cwd(), "lib/nav/phone-pager-ui.ts"), "utf8");
+    expect(src).toContain("switchPhonePagerTab");
     expect(src).toContain("usePhonePagerUi");
     expect(src).toContain("phoneSwipeOn");
+    expect(ui).toContain("replacePhonePagerTabUrl");
+    expect(ui).toContain("isPhonePagerTabCached");
+    expect(ui).toContain("history.replaceState");
+    expect(ui).toContain("switchPhonePagerTab");
   });
 });

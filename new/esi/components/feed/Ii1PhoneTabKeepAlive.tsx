@@ -14,7 +14,12 @@ import {
   phonePagerTabIdFromPath,
   type Ii1PhonePagerTabId,
 } from "@/lib/nav/phone-tabs";
-import { setPhonePagerDisplayTab, usePhonePagerUi } from "@/lib/nav/phone-pager-ui";
+import {
+  getPhonePagerUiSnapshot,
+  notePhonePagerTabCached,
+  setPhonePagerDisplayTab,
+  usePhonePagerUi,
+} from "@/lib/nav/phone-pager-ui";
 
 const MAX_CACHED = II1_PHONE_PAGER_TABS.length;
 
@@ -26,12 +31,9 @@ function readIsPhone(): boolean {
 /**
  * Line-shaped keep-alive for the five phone tab roots.
  *
- * Instagram / Pinterest / X: bottom tabs are tap destinations. They keep
- * visited rooms mounted. They do not walk the URL to prefetch.
- *
- * - Tap flips chrome immediately; a cached panel paints before the route.
- * - Visited tabs stay mounted (hidden) and freeze on leave.
- * - Warm is prefetch only. Never walk tab URLs in the background.
+ * Like Ii1LineSurface: visited rooms stay mounted; the dock paints the room
+ * immediately. Bottom tabs use replaceState when a room is already cached
+ * (see switchPhonePagerTab). They do not walk URLs to prefetch.
  */
 export function Ii1PhoneTabKeepAlive({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? "";
@@ -79,6 +81,7 @@ export function Ii1PhoneTabKeepAlive({ children }: { children: ReactNode }) {
     if (!frozenRef.current.has(routeTabId)) {
       cacheRef.current.set(routeTabId, children);
     }
+    notePhonePagerTabCached(routeTabId as Ii1PhonePagerTabId, true);
 
     const order = orderRef.current.filter((id) => id !== routeTabId);
     order.push(routeTabId);
@@ -87,15 +90,21 @@ export function Ii1PhoneTabKeepAlive({ children }: { children: ReactNode }) {
       if (drop && drop !== routeTabId && drop !== displayTabRef.current) {
         cacheRef.current.delete(drop);
         frozenRef.current.delete(drop);
+        notePhonePagerTabCached(drop as Ii1PhonePagerTabId, false);
       }
     }
     orderRef.current = order;
+    bump((n) => n + 1);
+  }, [routeTabId, children, isPhone, pathname]);
 
+  // Follow the real route only when the path changes. Never let a children
+  // identity churn wipe an in-flight Line-style tab paint (askedTabId).
+  useLayoutEffect(() => {
+    if (!routeTabId || !isPhone) return;
     displayTabRef.current = routeTabId;
     setDisplayTabId(routeTabId);
     setPhonePagerDisplayTab(routeTabId as Ii1PhonePagerTabId);
-    bump((n) => n + 1);
-  }, [routeTabId, children, isPhone, pathname]);
+  }, [routeTabId, isPhone]);
 
   useLayoutEffect(() => {
     if (!isPhone || !askedTabId) return;
@@ -117,9 +126,16 @@ export function Ii1PhoneTabKeepAlive({ children }: { children: ReactNode }) {
   if (!frozenRef.current.has(routeTabId)) {
     cacheRef.current.set(routeTabId, children);
   }
+  notePhonePagerTabCached(routeTabId as Ii1PhonePagerTabId, true);
   if (!orderRef.current.includes(routeTabId)) orderRef.current.push(routeTabId);
 
-  const shown = displayTabId && cacheRef.current.has(displayTabId) ? displayTabId : routeTabId;
+  const asked = getPhonePagerUiSnapshot().displayTabId;
+  const preferAsked =
+    asked && asked !== routeTabId && cacheRef.current.has(asked) ? asked : null;
+  const shown =
+    (displayTabId && cacheRef.current.has(displayTabId) ? displayTabId : null) ||
+    preferAsked ||
+    routeTabId;
   if (!cacheRef.current.has(shown) && routeTabId) {
     cacheRef.current.set(routeTabId, children);
   }
