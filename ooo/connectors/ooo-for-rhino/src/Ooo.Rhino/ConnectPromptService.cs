@@ -8,7 +8,7 @@ using Rhino.UI;
 namespace Ooo.Rhino;
 
 /// <summary>
-/// When Echo Setup is active but a sheet has no vault binding yet, ask once whether
+/// When Dood is active but a sheet has no vault binding yet, ask once whether
 /// to run OooConnect before History capture or Seal.
 /// </summary>
 internal static class ConnectPromptService
@@ -75,7 +75,7 @@ internal static class ConnectPromptService
             if (retry != Result.Success)
             {
                 RhinoApp.WriteLine(
-                    "OOO: connect failed. Fix Echo Setup sign-in, then run OooConnect or pick a vault in History.");
+                    "OOO: connect failed. Fix Dood sign-in (/dood), then run OooConnect or pick a vault in Dood.");
                 return false;
             }
 
@@ -93,7 +93,7 @@ internal static class ConnectPromptService
         if (connect != Result.Success)
         {
             RhinoApp.WriteLine(
-                "OOO: connect failed. Fix Echo Setup sign-in, then run OooConnect or pick a vault in History.");
+                "OOO: connect failed. Fix Dood sign-in (/dood), then run OooConnect or pick a vault in Dood.");
             return false;
         }
 

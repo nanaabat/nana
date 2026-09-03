@@ -36,17 +36,17 @@ public class OooVersionCommand : Command
             // ignore
         }
 
-        RhinoApp.WriteLine("OOO Echo plugin version");
+        RhinoApp.WriteLine("Dood (OOO for Rhino) version");
         RhinoApp.WriteLine($"  Plugin: v{OooPluginInfo.EchoSetupVersion}");
         RhinoApp.WriteLine($"  Assembly: {path}");
         if (fileBytes > 0)
             RhinoApp.WriteLine($"  On disk: {fileBytes:N0} bytes, modified {fileDate}");
         RhinoApp.WriteLine($"  Esi configured: {EsiPlatformClient.IsConfigured}");
-        RhinoApp.WriteLine($"  Esi URL: {EsiPlatformClient.AppUrl ?? "(none — run Dood from /echo)"}");
+        RhinoApp.WriteLine($"  Esi URL: {EsiPlatformClient.AppUrl ?? "(none - run Dood from /dood)"}");
 
         if (!EsiPlatformClient.IsConfigured)
         {
-            RhinoApp.WriteLine("  → Install Dood from your Esi site (/echo) to enable Studio sync.");
+            RhinoApp.WriteLine("  -> Install Dood from your Esi site (/dood) to enable Studio sync.");
             return Result.Success;
         }
 
@@ -56,10 +56,13 @@ public class OooVersionCommand : Command
             try
             {
                 using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
-                var json = await http.GetStringAsync($"{appUrl}/api/rhino/setup/version").ConfigureAwait(false);
+                var json = await http.GetStringAsync($"{appUrl}/api/ooo/setup/version").ConfigureAwait(false);
                 using var doc = JsonDocument.Parse(json);
                 var latest = doc.RootElement.TryGetProperty("version", out var v)
                     ? v.GetString()
+                    : null;
+                var marker = doc.RootElement.TryGetProperty("plugin_marker_version", out var m)
+                    ? m.GetString()
                     : null;
 
                 RhinoApp.InvokeOnUiThread(new Action(() =>
@@ -70,17 +73,20 @@ public class OooVersionCommand : Command
                         return;
                     }
 
-                    var match = string.Equals(latest, OooPluginInfo.EchoSetupVersion, StringComparison.Ordinal);
-                    RhinoApp.WriteLine($"  Latest on server: v{latest}");
+                    var compareTo = !string.IsNullOrWhiteSpace(marker) ? marker : latest;
+                    var match = string.Equals(compareTo, OooPluginInfo.EchoSetupVersion, StringComparison.Ordinal);
+                    RhinoApp.WriteLine($"  Latest Setup on server: v{latest}");
+                    if (!string.IsNullOrWhiteSpace(marker))
+                        RhinoApp.WriteLine($"  Expected plugin marker: v{marker}");
                     RhinoApp.WriteLine(match
                         ? "  Status: UP TO DATE"
-                        : $"  Status: OUT OF DATE — reinstall from {appUrl}/echo");
+                        : $"  Status: OUT OF DATE - reinstall from {appUrl}/dood");
                 }));
             }
             catch (Exception ex)
             {
                 RhinoApp.InvokeOnUiThread(new Action(() =>
-                    RhinoApp.WriteLine($"  Latest on server: (check failed — {ex.Message})")));
+                    RhinoApp.WriteLine($"  Latest on server: (check failed - {ex.Message})")));
             }
         });
 

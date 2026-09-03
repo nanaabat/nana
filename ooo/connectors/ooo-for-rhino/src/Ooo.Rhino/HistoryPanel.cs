@@ -212,17 +212,13 @@ public partial class HistoryPanel : Panel, IPanel
     {
         Text = "Seal",
         ToolTip =
-            "Fold recent small moments into one named Seal on the Working tip. "
-            + "Appears on Seals immediately. Tip: type a name, then Enter. "
-            + "Hotkey: Ctrl+Alt+S (Save stays Ctrl+S). Command: Seal.",
+            "Name the Working tip as a Seal (list + Chronicle). Ctrl+Alt+S. Command: Seal.",
     };
     private readonly TextBox _sealName = new()
     {
-        PlaceholderText = "Seal name… Enter to Seal",
+        PlaceholderText = "Seal name",
         Width = 160,
-        ToolTip =
-            "Name for the Working tip as the next Seal. Enter seals. Escape clears. "
-            + "Leave blank to auto-name.",
+        ToolTip = "Name for the next Seal. Enter seals. Escape clears.",
     };
     private readonly Button _autoSeal = new()
     {
@@ -309,8 +305,8 @@ public partial class HistoryPanel : Panel, IPanel
         Visible = false,
     };
     private readonly StackLayout _traceRow;
-    private readonly DropDown _hostModel = new() { ToolTip = "OOO model — Solo Trace, Echo, ORWD, Mist, Inum, or an explicit combo." };
-    private readonly Label _hostModelLabel = new() { Text = "OOO model:" };
+    private readonly DropDown _hostModel = new() { ToolTip = "Active model inside Dood (Echo, Orwrd, Mist, Inum, ...)." };
+    private readonly Label _hostModelLabel = new() { Text = "Model:" };
     private StackLayout? _forwardRow;
     private readonly GridView _suggestGrid = new() { ShowHeader = true, AllowMultipleSelection = false, Visible = false, Height = 110 };
     private readonly Label _suggestHint = new()
@@ -320,33 +316,33 @@ public partial class HistoryPanel : Panel, IPanel
         Visible = false,
     };
 
-    // Calm UX: progressive disclosure (echo-sheet-model.md). Default = Seals + Seal + Land.
+    // Calm UX: default = Dood + Seals + Seal + Land (ESI Time Machine). Extra chrome under ▸.
     private readonly Button _toggleSetup = new()
     {
-        Text = "▸ Setup",
-        ToolTip = "Esi host, vault Rename / New / Link, and OOO model picker.",
+        Text = "▸ Vault",
+        ToolTip = "Esi host, vault Rename / New / Link, model picker.",
     };
     private readonly Button _toggleMore = new()
     {
-        Text = "▸ More",
-        ToolTip = "AutoSeal, Refresh, sync queue, Knife, Fork, Zip.",
+        Text = "▸ Tools",
+        ToolTip = "AutoSeal, Refresh, sync, Knife, Fork, Zip.",
     };
     private readonly Button _toggleBranch = new()
     {
         Text = "▸ Branch",
-        ToolTip = "Branch switch, Merge, Peek, Promote. Shown when this vault has more than main.",
+        ToolTip = "Branch switch, Merge, Peek, Promote.",
         Visible = false,
     };
     private readonly Button _toggleLive = new()
     {
         Text = "▸ Live",
-        ToolTip = "Mist canvas: presence, open/follow, share tip, checkpoint.",
+        ToolTip = "Mist presence and share.",
         Visible = false,
     };
     private readonly Button _toggleExplore = new()
     {
         Text = "▸ Explore",
-        ToolTip = "New explore, Return to main, ORWD visual next, brief.",
+        ToolTip = "Explore branch and ORWD next.",
         Visible = false,
     };
     private StackLayout? _setupPanel;
@@ -741,12 +737,12 @@ public partial class HistoryPanel : Panel, IPanel
             Text = "Dood",
             Font = SystemFonts.Bold(),
             TextColor = EsiPanelTheme.Text,
-            ToolTip = "Seals · hover or ↑↓ to scrub · click to Land · Ctrl+Alt+S to Seal. Same time machine as Chronicle.",
+            ToolTip = "Time machine for this sheet. Seals scrub and Land like Chronicle on Esi.",
         };
 
         var lede = new Label
         {
-            Text = "Seals · hover or ↑↓ scrub · click Land",
+            Text = "Seals · scrub · Land · Seal",
             TextColor = EsiPanelTheme.Muted,
         };
 
@@ -788,7 +784,7 @@ public partial class HistoryPanel : Panel, IPanel
 
         // OpenPanel constructs this on the command thread. Paint local chrome first;
         // Esi session / vault list load on Idle + background (GetLinkedVaultChoices).
-        _status.Text = "Not connected. Connect (Ctrl+Alt+C) on a saved file.";
+        _status.Text = "Not connected. OooConnect (Ctrl+Alt+C) on a saved .3dm.";
         _status.TextColor = EsiPanelTheme.Muted;
         RhinoApp.Idle += OnFirstHistoryPaint;
 
@@ -811,8 +807,8 @@ public partial class HistoryPanel : Panel, IPanel
             || OooRhinoFeature.ForwardEnabled
             || OooRhinoFeature.TraceEnabled;
 
-        _toggleSetup.Text = _setupOpen ? "▾ Setup" : "▸ Setup";
-        _toggleMore.Text = _moreOpen ? "▾ More" : "▸ More";
+        _toggleSetup.Text = _setupOpen ? "▾ Vault" : "▸ Vault";
+        _toggleMore.Text = _moreOpen ? "▾ Tools" : "▸ Tools";
         _toggleBranch.Text = _branchOpen ? "▾ Branch" : "▸ Branch";
         _toggleLive.Text = _liveOpen ? "▾ Live" : "▸ Live";
         _toggleExplore.Text = _exploreOpen ? "▾ Explore" : "▸ Explore";
@@ -1259,7 +1255,7 @@ public partial class HistoryPanel : Panel, IPanel
         var session = DocumentSession.ForDocument(_docSerial);
         ResumeWorkingCapture(session);
         RefreshHistory();
-        _status.Text = "Seals · hover or ↑↓ scrub · click Land · → open moments";
+        _status.Text = "Seals · scrub · Land";
     }
 
     private void UpdateHistoryTabChrome()
@@ -1857,7 +1853,7 @@ public partial class HistoryPanel : Panel, IPanel
             _historyTab = HistoryTabKind.Seals;
             UpdateHistoryTabChrome();
             RefreshHistory();
-            _status.Text = "Seals · hover to preview (~0s warm) · click to travel · → Open moments";
+        _status.Text = "Seals · scrub · Land · open moments";
             return;
         }
 
@@ -3500,7 +3496,7 @@ public partial class HistoryPanel : Panel, IPanel
                 }
                 else if (!gate.Ok && gate.AccessDenied)
                 {
-                    _status.Text = "Sign-in expired. Re-run Dood from Esi -> /echo, then Retry sync.";
+                    _status.Text = "Sign-in expired. Re-run Dood from Esi -> /dood, then Retry sync.";
                     OfflineGapGuards.HandleFlushAuthOrRevoke(
                         session.ProjectId ?? "",
                         gate.Message ?? "Esi session expired");
