@@ -538,13 +538,13 @@
       return Promise.resolve(fromNode);
     }
     return evalHostNoArgs("echoReadEsiConfig").then(function (raw) {
-      if (!raw) throw new Error("Run Echo Setup first (/echo).");
+      if (!raw) throw new Error("Run Dood first (/models/ooo).");
       var trimmed = String(raw).replace(/^\uFEFF/, "").trim();
-      if (trimmed.charAt(0) !== "{") throw new Error("Run Echo Setup first (/echo).");
+      if (trimmed.charAt(0) !== "{") throw new Error("Run Dood first (/models/ooo).");
       var parsed = JSON.parse(trimmed);
-      if (parsed.error) throw new Error("Run Echo Setup first (/echo).");
+      if (parsed.error) throw new Error("Run Dood first (/models/ooo).");
       if (!parsed.appUrl || !parsed.accessToken) {
-        throw new Error("Echo Setup incomplete - re-download from /echo");
+        throw new Error("Dood incomplete - re-download from /models/ooo");
       }
       esiConfig = parsed;
       return parsed;
@@ -554,7 +554,7 @@
   function ensureEsiSession() {
     return loadEsiConfig().then(function (cfg) {
       if (!cfg.appUrl || !cfg.accessToken) {
-        throw new Error("Echo Setup incomplete - re-download from /echo");
+        throw new Error("Dood incomplete - re-download from /models/ooo");
       }
       function loadSession() {
         return requestOooSession(cfg);
@@ -576,7 +576,7 @@
           if (result.status === 401 && cfg.refreshToken) {
             return refreshEsiAccessToken(cfg).then(function (refreshed) {
               if (!refreshed) {
-                throw new Error("Re-run Echo Setup from /echo once to enable auto-renewal (or renew device lease)");
+                throw new Error("Re-run Dood from /models/ooo once to enable auto-renewal (or renew parking permit)");
               }
               return loadSession();
             });
@@ -585,7 +585,7 @@
         })
         .then(function (result) {
           if (result.status === 401) {
-            throw new Error("Re-run Echo Setup from /echo to authorize this PC");
+            throw new Error("Re-run Dood from /models/ooo to authorize this PC");
           }
           if (!result.ok) throw new Error("Esi session failed (" + result.status + ")");
           return applyOooSession(cfg, result.session);

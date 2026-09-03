@@ -59,6 +59,10 @@ describe("EchoSetup payload ASCII safety", () => {
     expect(sh).toContain("/api/ooo/session");
     expect(sh).toContain("/api/desktop/auth/refresh");
     expect(sh).toContain("save_echo_host_profile");
+    expect(sh).toContain("x-echo-device-lease");
+    expect(sh).toContain("ensure_echo_device_lease");
+    expect(sh).toContain("Parking permit still valid");
+    expect(sh).toContain("dood-setup.json");
     expect(sh).toContain("Gatekeeper");
     expect(sh).toContain("xattr");
     expect(sh).not.toContain("—");

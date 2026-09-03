@@ -178,7 +178,7 @@ internal static class VaultMakeService
         var plugin = OooRhinoPlugin.Instance;
         if (plugin.Client is null)
         {
-            RhinoApp.WriteLine("OOO client not initialized. Run Echo Setup from Esi → /echo.");
+            RhinoApp.WriteLine("OOO client not initialized. Run Dood from Esi → /echo.");
             return false;
         }
 
@@ -225,7 +225,7 @@ internal static class VaultMakeService
         {
             RhinoApp.WriteLine(
                 "OOO: Core did not answer within 45s. "
-                + "Check Echo cloud URL in Echo Setup, then retry Ooo.");
+                + "Check Echo cloud URL in Dood, then retry Ooo.");
             return false;
         }
 

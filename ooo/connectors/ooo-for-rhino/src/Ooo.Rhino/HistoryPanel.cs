@@ -76,7 +76,7 @@ public partial class HistoryPanel : Panel, IPanel
 
     private readonly Label _hint;
 
-    private readonly Label _status = new() { Text = "Not connected — run OooConnect" };
+        private readonly Label _status = new() { Text = "Not connected. Connect (Ctrl+Alt+C) on a saved file." };
 
     private readonly DropDown _branch = new() { ToolTip = "Active branch — switch futures or rename with the button beside it." };
 
@@ -423,7 +423,7 @@ public partial class HistoryPanel : Panel, IPanel
             Text = OooRhinoFeature.LandEnabled
                 ? "Vault = many sheets. Seals | Moments · hover ~0s when warm · click to travel · Ctrl+Alt+S to Seal."
                 : "Vault = many sheets. This sheet's story as you work.",
-            TextColor = Colors.Gray,
+            TextColor = EsiPanelTheme.Muted,
             Visible = false,
         };
 
@@ -730,16 +730,24 @@ public partial class HistoryPanel : Panel, IPanel
             Orientation = Orientation.Horizontal,
             Spacing = 6,
             VerticalContentAlignment = VerticalAlignment.Center,
-            Items = { _tabSeals, _tabMoments, _backSeals },
+            Items = { _backSeals },
         };
+        // Seals-only default (Time Machine). Moments open from a Seal drill-in, not a peer tab.
+        _tabSeals.Visible = false;
+        _tabMoments.Visible = false;
 
         var title = new Label
         {
-            Text = "OOO History",
+            Text = "Dood",
             Font = SystemFonts.Bold(),
-            ToolTip = _hint.Text
-                + " Seals + Moments are primary. Explore = Knife. Zip when knifed. "
-                + "Seal tip: Ctrl+Alt+S.",
+            TextColor = EsiPanelTheme.Text,
+            ToolTip = "Seals · hover or ↑↓ to scrub · click to Land · Ctrl+Alt+S to Seal. Same time machine as Chronicle.",
+        };
+
+        var lede = new Label
+        {
+            Text = "Seals · hover or ↑↓ scrub · click Land",
+            TextColor = EsiPanelTheme.Muted,
         };
 
         // Grid must Expand+Stretch so it gets a bounded height; otherwise StackLayout
@@ -747,19 +755,21 @@ public partial class HistoryPanel : Panel, IPanel
         Content = new StackLayout
         {
             Orientation = Orientation.Vertical,
-            Padding = 8,
-            Spacing = 6,
+            Padding = 10,
+            Spacing = 8,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            BackgroundColor = EsiPanelTheme.Bg,
             Items =
             {
                 title,
+                lede,
                 historyTabRow,
                 _knifeLink,
                 _compareRoles,
                 _status,
                 vaultSheetRow,
                 _disclosureRow,
-                _setupPanel,
+                _setupQueue,
                 _branchPanel,
                 _mistPanel,
                 _explorePanel,
@@ -772,12 +782,14 @@ public partial class HistoryPanel : Panel, IPanel
         UpdateHistoryTabChrome();
         UpdateAutoSealChrome();
         ApplyCalmDisclosure();
+        EsiPanelTheme.ApplyTo(Content);
 
         HistoryPanelHost.Register(this);
 
         // OpenPanel constructs this on the command thread. Paint local chrome first;
         // Esi session / vault list load on Idle + background (GetLinkedVaultChoices).
-        _status.Text = "Not connected — run OooConnect";
+        _status.Text = "Not connected. Connect (Ctrl+Alt+C) on a saved file.";
+        _status.TextColor = EsiPanelTheme.Muted;
         RhinoApp.Idle += OnFirstHistoryPaint;
 
     }
@@ -1235,8 +1247,8 @@ public partial class HistoryPanel : Panel, IPanel
         UpdateHistoryTabChrome();
         RefreshHistory();
         _status.Text = tab == HistoryTabKind.Moments
-            ? "Moments · captured model states · ◆ marks a Moment named by a Seal · click to travel"
-            : "Seals · named Moments (no duplicate snapshot) · → Open moments · click to travel";
+            ? "Moments · hover scrub · click Land"
+            : "Seals · hover or ↑↓ scrub · click Land · → open moments";
     }
 
     private void CloseSealOpen()
@@ -1247,7 +1259,7 @@ public partial class HistoryPanel : Panel, IPanel
         var session = DocumentSession.ForDocument(_docSerial);
         ResumeWorkingCapture(session);
         RefreshHistory();
-        _status.Text = "Seals · named Moments (no duplicate snapshot) · → Open moments · click to travel";
+        _status.Text = "Seals · hover or ↑↓ scrub · click Land · → open moments";
     }
 
     private void UpdateHistoryTabChrome()
@@ -3087,7 +3099,7 @@ public partial class HistoryPanel : Panel, IPanel
 
         if (!EsiPlatformClient.IsConfigured || string.IsNullOrWhiteSpace(EsiPlatformClient.AccessToken))
         {
-            _status.Text = "Esi sign-in required - open Echo Setup, then try Fork again.";
+            _status.Text = "Esi sign-in required - open Dood, then try Fork again.";
             return;
         }
 
@@ -3473,7 +3485,7 @@ public partial class HistoryPanel : Panel, IPanel
             ["outbox"] = detail.OutboxCount,
         });
 
-        // Remint Core bearer before flush so Retry sync recovers without Echo Setup
+        // Remint Core bearer before flush so Retry sync recovers without Dood
         // when only the hosted Core JWT expired.
         try
         {
@@ -3488,7 +3500,7 @@ public partial class HistoryPanel : Panel, IPanel
                 }
                 else if (!gate.Ok && gate.AccessDenied)
                 {
-                    _status.Text = "Sign-in expired. Re-run Echo Setup from Esi -> /echo, then Retry sync.";
+                    _status.Text = "Sign-in expired. Re-run Dood from Esi -> /echo, then Retry sync.";
                     OfflineGapGuards.HandleFlushAuthOrRevoke(
                         session.ProjectId ?? "",
                         gate.Message ?? "Esi session expired");
@@ -3546,7 +3558,7 @@ public partial class HistoryPanel : Panel, IPanel
 
         if (plugin.Client is null || string.IsNullOrEmpty(session.ProjectId))
         {
-            _status.Text = "Not connected - run OooConnect";
+            _status.Text = "Not connected. Connect (Ctrl+Alt+C) on a saved file.";
             _grid.DataStore = Array.Empty<HistoryRow>();
             _suggestGrid.DataStore = Array.Empty<SuggestRow>();
             _land.Enabled = false;
@@ -4734,7 +4746,7 @@ internal static class HistoryPanelHost
             if (Panels.Count == 0)
             {
                 // Panel closed: keep command line quiet; Chronicle ready still reports Seal outcome.
-                OooLog.Debug($"OOO: sealed \"{name}\" (open OOO History to see Seals).");
+                OooLog.Debug($"OOO: sealed \"{name}\" (open Dood to see Seals).");
                 return;
             }
 

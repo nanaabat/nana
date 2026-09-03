@@ -3,15 +3,18 @@
 import { usePathname } from "next/navigation";
 import { EsiLogo } from "@/components/brand/EsiLogo";
 import { RailProfileDock } from "@/components/layout/RailProfileDock";
+import { useWorkspaceProducts } from "@/components/layout/WorkspaceProductsContext";
 import { onHardNavClick } from "@/lib/nav/hard-navigate";
-import { isAccountPath } from "@/lib/workspace/nav";
+import { isAccountPath, isDeskFolderPath, isDoodFolderPath } from "@/lib/workspace/nav";
 
 const PRIMARY = [
   { href: "/studio", label: "Chronicle", icon: "time", match: "studio", hint: "Time machine" },
   { href: "/projects", label: "Vault", icon: "vaults", match: "projects", hint: "Public or private vaults" },
   { href: "/dashboard", label: "II.I", icon: "portfolio", match: "dashboard", hint: "II.I feed, search, post, profile" },
-  { href: "/echo", label: "OOO models", icon: "models", match: "echo", hint: "Echo, Orwrd, Mist, Inum" },
-  { href: "/activity", label: "Dashboard", icon: "dash", match: "dash", hint: "Overview and settings" },
+  { href: "/dood", label: "Dood", icon: "models", match: "dood", hint: "CAD install" },
+  { href: "/desk", label: "Desk", icon: "desk", match: "desk", hint: "Companion app" },
+  { href: "/echo", label: "Models", icon: "layers", match: "echo", hint: "Echo" },
+  { href: "/activity", label: "Dashboard", icon: "dash", match: "dash", hint: "Plan and settings" },
 ] as const;
 
 function RailIcon({ name }: { name: string }) {
@@ -48,6 +51,25 @@ function RailIcon({ name }: { name: string }) {
             strokeLinejoin="round"
           />
           <path d="M8 2.5v11M3 5.5l5 3 5-3" stroke="currentColor" strokeWidth="1.2" />
+        </svg>
+      );
+    case "desk":
+      return (
+        <svg {...common}>
+          <rect x="2" y="3" width="12" height="8" rx="1" stroke="currentColor" strokeWidth="1.2" />
+          <path d="M5 14h6M8 11v3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+        </svg>
+      );
+    case "layers":
+      return (
+        <svg {...common}>
+          <path
+            d="M8 3 13.5 6 8 9 2.5 6 8 3Z"
+            stroke="currentColor"
+            strokeWidth="1.2"
+            strokeLinejoin="round"
+          />
+          <path d="M2.5 9.5 8 12.5 13.5 9.5" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
         </svg>
       );
     case "dash":
@@ -102,6 +124,8 @@ function isActive(pathname: string, match: string): boolean {
       pathname.startsWith("/portfolio/")
     );
   }
+  if (match === "dood") return isDoodFolderPath(pathname);
+  if (match === "desk") return isDeskFolderPath(pathname);
   if (match === "dash") return isAccountPath(pathname);
   if (match === "echo") {
     return (
@@ -139,6 +163,8 @@ export function WorkspaceRail({
 }: WorkspaceRailProps) {
   const pathname = usePathname() ?? "/studio";
   const showBeta = showBetaHub || isBetaEngineer || isAdmin;
+  const { showDood } = useWorkspaceProducts();
+  const items = PRIMARY.filter((item) => (item.match === "dood" ? showDood : true));
 
   return (
     <aside className="esi-workspace__rail" aria-label="Workspace">
@@ -151,7 +177,7 @@ export function WorkspaceRail({
       </a>
 
       <nav className="esi-workspace__rail-nav" aria-label="Primary">
-        {PRIMARY.map((item) => {
+        {items.map((item) => {
           const active = isActive(pathname, item.match);
           return (
             <a

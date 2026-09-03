@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import {
   PRODUCT_CAD_SETUP,
+  doodPerHostLede,
   type CadSetupProduct,
 } from "@/lib/ooo/product-cad-setup";
 
@@ -84,7 +85,7 @@ export function ProductSetupDownloadCard({
     hosts === "all"
       ? route.universalLede
       : available
-        ? `Install ${route.label} for ${hostLabel ?? hosts} only. CAD auth and Esi for this app; other CAD apps stay unchanged.`
+        ? doodPerHostLede(hostLabel ?? hosts)
         : null;
 
   useEffect(() => {
@@ -143,12 +144,7 @@ export function ProductSetupDownloadCard({
         ) : null}
         {hosts === "all" && products.length > 0 ? (
           <p className="mt-2 text-sm text-[var(--esi-text)]">
-            Will enable: {products.join(", ")}
-          </p>
-        ) : null}
-        {hosts === "all" && product === "ooo" && products.length === 0 ? (
-          <p className="mt-2 text-sm text-[var(--esi-text-muted)]">
-            Sign in to see which models this install enables.
+            Includes: {products.map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(", ")}
           </p>
         ) : null}
       </div>
@@ -157,7 +153,7 @@ export function ProductSetupDownloadCard({
         <p className="rounded-md border border-[var(--esi-border-subtle)] bg-[var(--esi-surface)] px-3 py-2 text-xs text-[var(--esi-text-muted)]">
           Setup version:{" "}
           <code className="text-[var(--esi-text)]">
-            {route.label}Setup v{displayVersion}
+            Dood v{displayVersion}
           </code>
         </p>
       ) : null}
@@ -182,7 +178,7 @@ export function ProductSetupDownloadCard({
 
       {done ? (
         <p className="rounded-md border border-[var(--esi-border-subtle)] bg-[var(--esi-surface)] px-3 py-2 text-sm text-[var(--esi-text)]">
-          Download started. Run the installer, then open your CAD app and connect.
+          Download started. Run the file, then open your CAD app.
         </p>
       ) : null}
 
@@ -191,7 +187,7 @@ export function ProductSetupDownloadCard({
           <Button onClick={onDownload} disabled={loading}>
             {loading
               ? "Preparing…"
-              : `Download ${route.label} Setup${displayVersion ? ` v${displayVersion}` : ""}`}
+              : `Download Dood${displayVersion ? ` v${displayVersion}` : ""}`}
           </Button>
           <p className="text-xs text-[var(--esi-text-muted)]">
             Saves as <code className="text-[var(--esi-text)]">{filename}</code>
