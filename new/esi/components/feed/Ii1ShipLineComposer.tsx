@@ -19,6 +19,7 @@ import {
 } from "@/lib/ii1/shipped-lines";
 import { formatLineForkRefBody, parseLineWorkRef, workRefLabel } from "@/lib/ii1/line-work-ref";
 import { Ii1LineAttachSheet } from "@/components/feed/Ii1LineAttachSheet";
+import { LineWaterDropIcon } from "@/components/feed/LineWaterDropIcon";
 
 type Props = {
   /** Prefill from Chronicle / vault "Drop a Line about this". */
@@ -223,19 +224,43 @@ export function Ii1ShipLineComposer({
           </span>
           <button
             type="button"
-            className="ii1-line-compose__submit"
+            className={`ii1-line-compose__submit${
+              !isReply && !isFork && !isQuote ? " ii1-line-compose__submit--drop" : ""
+            }`}
             disabled={!canDrop}
-            onClick={() => void dropLine()}
-          >
-            {busy
-              ? `${II1_LINE_VERB_ING}…`
-              : isReply
+            aria-label={
+              busy
+                ? `${II1_LINE_VERB_ING}`
+                : isReply
+                  ? II1_LINE_REPLY_VERB
+                  : isFork
+                    ? II1_LINE_FORK_VERB
+                    : isQuote
+                      ? "Quote"
+                      : II1_LINE_COMPOSE_LABEL
+            }
+            title={
+              isReply
                 ? II1_LINE_REPLY_VERB
                 : isFork
                   ? II1_LINE_FORK_VERB
                   : isQuote
                     ? "Quote"
-                    : II1_LINE_VERB}
+                    : II1_LINE_COMPOSE_LABEL
+            }
+            onClick={() => void dropLine()}
+          >
+            {busy ? (
+              `${II1_LINE_VERB_ING}…`
+            ) : isReply ? (
+              II1_LINE_REPLY_VERB
+            ) : isFork ? (
+              II1_LINE_FORK_VERB
+            ) : isQuote ? (
+              "Quote"
+            ) : (
+              <LineWaterDropIcon />
+            )}
           </button>
         </div>
       </div>

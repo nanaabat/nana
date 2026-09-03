@@ -1,4 +1,5 @@
 import type { User } from "@supabase/supabase-js";
+import { isBetaEngineerUser } from "@/lib/beta/membership";
 import {
   blankSeededProfileCopy,
   DEFAULT_PRIVATE_PROFILE,
@@ -1118,20 +1119,28 @@ export async function updateProfileMoment(
 }
 
 export async function getProfileStateForUser(user: User) {
+  const timeMachineMark = await isBetaEngineerUser(user.id, user.email);
   const row = (await ensureProfileForUser(user)) ?? null;
   if (!row) {
     const handle = defaultHandleForUser(user);
     const name = defaultDisplayName(user);
     return {
-      public: { ...DEFAULT_PUBLIC_PROFILE, handle, displayName: name },
+      public: { ...DEFAULT_PUBLIC_PROFILE, handle, displayName: name, timeMachineMark },
       private: DEFAULT_PRIVATE_PROFILE,
       publicUrl: handle ? `/u/${handle}` : null,
       onboardingComplete: false,
       usingDb: false,
+      timeMachineMark,
     };
   }
 
-  return { ...toProfileApiResponse(row), usingDb: true };
+  const mapped = toProfileApiResponse(row);
+  return {
+    ...mapped,
+    usingDb: true,
+    public: { ...mapped.public, timeMachineMark },
+    timeMachineMark,
+  };
 }
 
 export async function profileNeedsOnboarding(userId: string): Promise<boolean> {

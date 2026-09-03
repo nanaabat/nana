@@ -8,6 +8,7 @@ import {
   toProfileApiResponse,
 } from "@/lib/db/profiles";
 import { emptySocialCounts, getSocialCountsForUser } from "@/lib/db/social-edges";
+import { userHasTimeMachineMark } from "@/lib/billing/time-machine-mark";
 import {
   filterPublicMoments,
   filterPublicProfileFields,
@@ -41,17 +42,19 @@ export async function GET(request: Request, context: RouteContext) {
       return jsonError(request, 404, { code: "not_found", message: "Profile not found" });
     }
 
-    const [moments, taggedMoments, publicProjects, socialCounts] = await Promise.all([
+    const [moments, taggedMoments, publicProjects, socialCounts, timeMachineMark] = await Promise.all([
       listPublicMomentsForUser(row.user_id),
       listTaggedMomentsForUser(row.user_id),
       listPublicProjectsForUser(row.user_id),
       getSocialCountsForUser(row.user_id).catch(() => emptySocialCounts()),
+      userHasTimeMachineMark(row.user_id),
     ]);
 
     // Never return owner-only vault / studio fields on this public route.
-    const profile = filterPublicProfileFields(
-      toProfileApiResponse(row).public as unknown as Record<string, unknown>,
-    );
+    const profile = filterPublicProfileFields({
+      ...(toProfileApiResponse(row).public as unknown as Record<string, unknown>),
+      timeMachineMark,
+    });
     const publicMoments = filterPublicMoments(
       moments as unknown as Array<Record<string, unknown>>,
     );
