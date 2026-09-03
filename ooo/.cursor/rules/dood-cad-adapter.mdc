@@ -1,0 +1,12 @@
+---
+description: Dood is the CAD adapter; OOO is the engine
+alwaysApply: true
+---
+
+# Dood (connector) vs OOO (engine)
+
+The host connector users install is **Dood**. **OOO** is Core + protocol. **Echo** is a model inside Dood, not the plugin name.
+
+If Dood is installed, `x-ooo-local-products` should list every SKU the binary can host so newly entitled models appear without a second Setup. Parking permit (device lease) is the session for every model.
+
+Canonical: `ooo/docs/dood.md`.

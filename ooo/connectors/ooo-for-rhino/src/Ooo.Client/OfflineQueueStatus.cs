@@ -104,7 +104,7 @@ public static class OfflineQueueStatus
         if (d.WarnAgeExceeded)
             line += "; warn: queued over 7 days";
         if (d.NeedsEchoSetup)
-            line += "; re-run Echo Setup from /echo";
+            line += "; re-run Dood from /models/ooo";
         if (d.DiskFullRisk)
             line += "; disk write failed (check AppData free space)";
         if (d.CorruptLinesSkipped > 0)
@@ -124,7 +124,7 @@ public static class OfflineQueueStatus
                || e.IndexOf("forbidden", StringComparison.OrdinalIgnoreCase) >= 0
                || e.IndexOf("refresh", StringComparison.OrdinalIgnoreCase) >= 0
                || e.IndexOf("not signed in", StringComparison.OrdinalIgnoreCase) >= 0
-               || e.IndexOf("Echo Setup", StringComparison.OrdinalIgnoreCase) >= 0;
+               || e.IndexOf("Dood", StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
     public static bool LooksLikeRevoked(string? error)

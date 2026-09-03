@@ -55,7 +55,7 @@ export const ECHO_SESSION_REFRESH_LOCK_SUFFIX = ".refresh.lock";
 
 export const ECHO_SESSION_STATUS_PATH = "/api/ooo/session";
 
-/** Required keys in ~/.esi/config.json after Echo Setup. */
+/** Required keys in ~/.esi/config.json after Dood / first link. */
 export const ECHO_SESSION_CONFIG_KEYS = [
   "appUrl",
   "accessToken",
@@ -67,7 +67,7 @@ export const ECHO_SESSION_CONFIG_KEYS = [
  * Human rule - duplicated in OOO Laws so every connector author sees the same bar.
  */
 export const ECHO_SESSION_LAW_SUMMARY =
-  "No expiration prompts: idle is not logout. The AWS device lease is the session for every CAD host, Autodesk product, Blender, Raspberry Pi, robotics simulator, Desk, and any future device until a better contract replaces this one. GoTrue refresh is first-link only. Models inherit that session. Re-run Echo Setup only when the lease is missing or revoked. Keep esi-test and tryesi profiles side by side under .esi/profiles.";
+  "No expiration prompts: idle is not logout. The AWS device lease (parking permit) is the session for Dood, Desk, Blender, Raspberry Pi, robotics simulators, and every CAD host until a better contract replaces this one. GoTrue refresh is first-link only. Models inherit that session inside Dood. Re-run Dood only when the lease is missing or revoked, or when the adapter binary must update. Keep esi-test and tryesi profiles side by side under .esi/profiles.";
 
 export type EchoLocalConfig = {
   appUrl: string;

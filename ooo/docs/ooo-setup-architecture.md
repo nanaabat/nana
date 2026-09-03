@@ -1,72 +1,69 @@
-# OOO Setup architecture
+# Dood Setup architecture
 
-**Status:** implemented (v1)  
-**Related:** [ooo-modular-products.md](ooo-modular-products.md) · [ooo-host-models.md](ooo-host-models.md) · [ooo-host-model-sync-plan.md](ooo-host-model-sync-plan.md)
+**Status:** Dood is the CAD adapter (v2 naming). Solo Echo / Mist / Orwrd Setup CTAs are legacy.  
+**Related:** [dood.md](dood.md) · [ooo-modular-products.md](ooo-modular-products.md) · [ooo-host-models.md](ooo-host-models.md)
 
 ## Goal
 
-- Each model works alone (Echo / Mist / Orwrd / Inum Setup enables only that product on the PC).
-- Pairs / trios / All work when those products are **installed and entitled**. Switch inside CAD / Studio.
-- **OOO Setup** enables all products the account is entitled to in one download, then switch.
-- Every models page: **Install for all CAD apps** + **per-CAD** (Rhino, Revit, Illustrator). Rhino is one host, not the product.
+- One CAD install: **Dood** (Rhino, Revit, Illustrator).
+- **Models** (Echo, ORWD, Mist, Inum, Trace) appear in Dood when the account is entitled and the ring is open.
+- Parking permit (device lease) is the PC session. Models do not get their own login.
+- Every models page: **Dood for all CAD apps** + per-CAD Dood. Rhino is a host, not a product.
 
-Never call the CAD install a "plugin". Say **Esi for Rhino** / **Esi for Revit** / **Esi for Illustrator**.
+Never call the CAD install a plugin. Never say **Esi for Rhino**. Esi is the website. Desk is the desktop app. Dood is the adapter. OOO is the engine.
 
 ## Runtime mask
 
+When Dood is present on the PC:
+
 ```
-effective_products = entitled_products ∩ locally_enabled_products
+effective_products = entitled_products ∩ feature_rings
 host_models = combos(effective_products)
 ```
 
-| Download | Local enable | Switcher |
-|----------|--------------|----------|
-| Echo Setup | echo | `echo` |
-| Mist Setup | mist | `mist` |
-| Orwrd Setup | orwd | `orwd` |
-| Echo then Mist | echo + mist | `echo`, `mist`, `echo_mist` |
-| OOO Setup | all entitled | full entitled combo set |
+CAD sends `x-ooo-local-products` as every SKU the binary can host (`echo,orwd,mist,inum,trace`) or the shorthand `dood`.
 
-Missing local Mist + entitled Mist combo → Mist stays off until Mist or OOO Setup runs.
+Legacy machines (no `config.json`, no `ooo-setup.json` / `dood-setup.json`):
+
+```
+effective_products = entitled_products ∩ locally_enabled_products
+```
+
+| Download (user) | What it does |
+|-----------------|--------------|
+| **Dood** (`GET /api/ooo/setup`) | Adapter + parking permit bootstrap + entitled model flags |
+| Echo / Mist / Orwrd Setup routes | Legacy `.cmd` only. Not the Esi primary CTA |
 
 ## Three layers
 
-### A. CAD host (machine)
+### A. CAD host (machine) = Dood
 
-- One Esi-for-CAD binary per host (shared across models).
-- Auth: `~/.esi/config.json` (app URL, tokens, `ooo_endpoint`). Owned by OOO/CAD connect, not Echo.
-- Routes: `/api/rhino|revit|illustrator/setup`, `/api/echo/setup`, `/api/ooo/setup`.
+- One Dood binary per host (shared across models). Internal package remains `Ooo.Rhino.rhp`.
+- Auth: `~/.esi/config.json` + device lease. Owned by Dood / Connect, not by a model.
+- Primary route: `/api/ooo/setup`. Host zips: `/api/rhino|revit|illustrator/download`.
 
-### B. Product enablement (machine)
+### B. Product enablement
 
-| Flag / file | Product |
-|-------------|---------|
-| `OOO_MVP1B=1` | Echo |
-| `mist-setup.json` + `OOO_MIST=1` | Mist |
-| `orwd-setup.json` + `OOO_FORWARD=1` | Orwrd |
-| `inum-setup.json` + `OOO_INUM=1` | Inum |
-| `ooo-setup.json` | Optional stamp of last OOO Setup run |
+Dood stamp: `dood-setup.json` plus existing `ooo-setup.json`.
 
-Solo setups never clear other products. Mist/Orwrd do not require Echo.
+Per-model env files still get written for entitled SKUs so older builds keep working. New Dood builds do not require those files to **show** a model.
 
 ### C. Account lens (server)
 
-- Entitlements gate what may be enabled.
+- Entitlements + rings gate what may be selected.
 - Active host model: `user_preferences.preferences.ooo_host_model_id`.
-- Session intersects entitled ∩ local (header `x-ooo-local-products`).
+- Session intersects entitled ∩ local. Web omits the local header (full entitled set).
 - Core stays one deploy; host model is not in `core_token`.
 
 ## API
 
 | Route | Purpose |
 |-------|---------|
-| `GET /api/ooo/setup?download=auto` | OOO Setup `.cmd` (CAD + all entitled products) |
+| `GET /api/ooo/setup?download=auto` | Dood `.cmd` (CAD + entitled products) |
 | `GET /api/ooo/setup/version` | Public version |
-| `GET /api/rhino/setup` | Echo Setup (Echo only) |
-| `GET /api/rhino/mist/setup` | Mist Setup (Mist only) |
-| `GET /api/rhino/orwd/setup` | Orwrd Setup (Orwrd only) |
-| `GET /api/ooo/session` | Accepts `x-ooo-local-products`; builds filtered `host_models` |
-| `GET/PUT /api/ooo/host-model` | Reject combos outside effective set |
+| `GET /api/ooo/session` | `x-ooo-local-products`; `host_models` |
+| `POST /api/echo/device-lease` | Parking permit (first link) |
+| `GET /api/rhino/setup` etc. | Legacy Echo / Mist / Orwrd Setup |
 
 Installer payload embeds `setup_kind` + server-computed `enable_products` (client cannot expand).
 
@@ -74,19 +71,18 @@ Installer payload embeds `setup_kind` + server-computed `enable_products` (clien
 
 1. Setup downloads require session + beta/staff gate.
 2. `enable_products` computed server-side at download time.
-3. Tokens only under `~/.esi/`; never in analytics.
-4. Local flags unlock UI only; APIs still require entitlement / mist ring / vault ACL.
-5. Manual `OOO_MIST=1` cannot bypass server mist mutate gates.
-6. No mesh bytes in setup or switcher events.
+3. Tokens and lease only under `~/.esi/`; never in analytics.
+4. Local flags never bypass entitlement / mist ring / vault ACL.
+5. No mesh bytes in setup or switcher events.
 
 ## UI
 
 | Tab | Path | Primary CTA |
 |-----|------|-------------|
-| OOO | `/models/ooo` | Download OOO Setup |
-| Echo | `/echo` | Echo Setup |
-| Mist | `/models/mist` | Mist Setup alone |
-| Orwrd | `/models/orwrd` | Orwrd Setup alone |
-| Inum | `/models/inum` | Same pattern when ready |
+| Dood / all models | `/models/ooo` | Download Dood |
+| Echo | `/echo` | Dood (Echo is the model copy) |
+| Mist | `/models/mist` | Dood |
+| Orwrd | `/models/orwrd` | Dood |
+| Inum | `/models/inum` | Dood (model appears when entitled) |
 
-Each page: Install for all CAD apps + per-CAD tabs.
+Each page: Dood for all CAD apps + per-CAD tabs.

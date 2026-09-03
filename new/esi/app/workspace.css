@@ -4495,3 +4495,280 @@ button.esi-workspace__rail-back:hover {
   color: var(--esi-text-muted);
 }
 
+
+/* Cursor-shaped Dashboard (Overview / Usage / Spending) */
+.esi-dash {
+  max-width: 52rem;
+  padding: 0.25rem 0 2.5rem;
+}
+
+.esi-dash__head {
+  margin-bottom: 1.25rem;
+}
+
+.esi-dash__title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--esi-text);
+}
+
+.esi-dash__lede {
+  margin: 0.35rem 0 0;
+  font-size: 0.9rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-dash__grid {
+  display: grid;
+  gap: 0.85rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 0.85rem;
+}
+
+.esi-dash__grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 720px) {
+  .esi-dash__grid,
+  .esi-dash__grid--3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.esi-dash__card,
+.esi-dash__stat {
+  border: 1px solid var(--esi-border-subtle);
+  background: var(--esi-surface);
+  border-radius: 0.85rem;
+  padding: 1rem 1.1rem;
+}
+
+.esi-dash__card--wide {
+  margin-bottom: 0.85rem;
+}
+
+.esi-dash__card-kicker {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted);
+}
+
+.esi-dash__card-title {
+  margin: 0.35rem 0 0;
+  font-size: 1.1rem;
+  font-weight: 650;
+  color: var(--esi-text);
+}
+
+.esi-dash__card-body {
+  margin: 0.4rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--esi-text-muted);
+}
+
+.esi-dash__card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+  margin-top: 0.85rem;
+}
+
+.esi-dash__card-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.65rem;
+}
+
+.esi-dash__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.45rem 0.85rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--esi-border-subtle);
+  background: var(--esi-bg);
+  color: var(--esi-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.esi-dash__btn:hover {
+  background: color-mix(in srgb, var(--esi-text) 6%, var(--esi-bg));
+}
+
+.esi-dash__btn--accent {
+  background: var(--esi-accent);
+  border-color: var(--esi-accent);
+  color: var(--esi-on-accent);
+}
+
+.esi-dash__btn--accent:hover {
+  background: var(--esi-accent-hover, var(--esi-accent));
+}
+
+.esi-dash__link {
+  color: var(--esi-text);
+  font-size: 0.85rem;
+  font-weight: 550;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.esi-dash__bars {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.esi-dash__bar-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+  color: var(--esi-text);
+}
+
+.esi-dash__bar-row span:last-child {
+  color: var(--esi-text-muted);
+}
+
+.esi-dash__bar {
+  margin-top: 0.35rem;
+  height: 0.4rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--esi-text) 10%, var(--esi-surface));
+  overflow: hidden;
+}
+
+.esi-dash__bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--esi-accent);
+}
+
+.esi-dash__models,
+.esi-dash__steps {
+  list-style: none;
+  margin: 0.65rem 0 0;
+  padding: 0;
+}
+
+.esi-dash__model {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr auto;
+  gap: 0.65rem;
+  align-items: center;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--esi-border-subtle);
+  font-size: 0.875rem;
+}
+
+.esi-dash__model:last-child {
+  border-bottom: 0;
+}
+
+.esi-dash__model-name {
+  font-weight: 600;
+  color: var(--esi-text);
+}
+
+.esi-dash__model-hint {
+  color: var(--esi-text-muted);
+}
+
+.esi-dash__pill {
+  display: inline-flex;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--esi-accent) 14%, var(--esi-surface));
+  color: var(--esi-text);
+}
+
+.esi-dash__pill.is-soon {
+  background: color-mix(in srgb, var(--esi-text) 8%, var(--esi-surface));
+  color: var(--esi-text-muted);
+}
+
+.esi-dash__steps li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--esi-border-subtle);
+  font-size: 0.875rem;
+}
+
+.esi-dash__steps li:last-child {
+  border-bottom: 0;
+}
+
+.esi-dash__steps a {
+  color: var(--esi-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.esi-dash__steps a:hover {
+  text-decoration: underline;
+}
+
+.esi-dash__steps span {
+  color: var(--esi-text-muted);
+}
+
+.esi-dash__stat-value {
+  margin: 0.35rem 0 0;
+  font-size: 1.55rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--esi-text);
+}
+
+.esi-dash__stat-value span {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--esi-text-muted);
+}
+
+.esi-dash__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.esi-dash__table th,
+.esi-dash__table td {
+  text-align: left;
+  padding: 0.55rem 0.25rem;
+  border-bottom: 1px solid var(--esi-border-subtle);
+  color: var(--esi-text);
+}
+
+.esi-dash__table th {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--esi-text-muted);
+}
+
+.esi-dash__note {
+  margin: 0.75rem 0 0;
+  font-size: 0.8rem;
+  color: var(--esi-text-muted);
+}

@@ -1,0 +1,20 @@
+---
+description: Dood is the CAD adapter; models appear inside it
+alwaysApply: true
+---
+
+# Dood vs Esi vs Desk vs OOO vs models
+
+| Name | Surface |
+|---|---|
+| **Esi** | Website only |
+| **Desk** | Desktop app |
+| **Dood** | CAD adapter (Rhino / Revit / Illustrator) |
+| **OOO** | Engine (Core, protocol). Not user-facing install |
+| **Echo, ORWD, Mist, Inum, Trace** | Models inside Dood |
+
+User copy: install Dood once. Models show up from entitlements / rings. Never "Esi for Rhino", never Echo as the installer name, never a second Setup per model as the primary CTA.
+
+APIs and `Ooo.Rhino.rhp` may stay `ooo` / `echo` internally.
+
+Canonical: `ooo/docs/dood.md`.

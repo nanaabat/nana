@@ -11,7 +11,7 @@ import { ECHO_DEVICE_LEASE_TTL_MS } from "@/lib/echo/echo-session-contract";
 
 /**
  * Issue or revoke an AWS Echo device lease.
- * POST requires a live GoTrue session (first link / Echo Setup / Connect).
+ * POST requires a live GoTrue session (first link / Dood / Desk Connect).
  * After that, CAD remints Core with x-echo-device-lease and does not rotate GoTrue.
  */
 export async function POST(request: Request) {

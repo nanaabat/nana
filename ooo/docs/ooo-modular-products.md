@@ -180,7 +180,7 @@ Feature rings (staff / beta / public) stay **per product key**: `orwd_mvp_ship`,
 |-------------|------|
 | **Esi** (Vercel) | Any product API or entitlement change |
 | **Core** (Render test/main) | Record/Land/pool engine change |
-| **Plugin** (one `.rhp`) | All host features; **flags** turn slices on |
+| **Plugin** (one `.rhp`, user-facing **Dood**) | All host features; **models** appear from entitlements |
 
 **Not:** separate `ooo-orwd-render` vs `ooo-echo-render`.
 

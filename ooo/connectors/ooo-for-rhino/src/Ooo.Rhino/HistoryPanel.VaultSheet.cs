@@ -136,7 +136,7 @@ public partial class HistoryPanel
             foreach (var id in EsiPlatformClient.KnownProfileIds)
             {
                 var saved = EsiPlatformClient.ProfileExists(id);
-                var label = saved ? id : $"{id} (run Echo Setup)";
+                var label = saved ? id : $"{id} (run Dood)";
                 _esiHost.Items.Add(new ListItem { Key = id, Text = label });
             }
 
@@ -151,7 +151,7 @@ public partial class HistoryPanel
                 _esiHost.Items.Add(new ListItem
                 {
                     Key = "",
-                    Text = "Run Echo Setup…",
+                    Text = "Run Dood…",
                 });
                 _esiHost.SelectedKey = "";
             }
@@ -179,10 +179,10 @@ public partial class HistoryPanel
         if (!EsiPlatformClient.ProfileExists(key))
         {
             _status.Text = key == "esi-test"
-                ? "Run Echo Setup on esi-test, then pick esi-test here."
+                ? "Run Dood on esi-test, then pick esi-test here."
                 : key == "tryesi"
-                    ? "Run Echo Setup on tryesi.com, then pick tryesi here."
-                    : $"No saved profile '{key}'. Run Echo Setup on that host.";
+                    ? "Run Dood on tryesi.com, then pick tryesi here."
+                    : $"No saved profile '{key}'. Run Dood on that host.";
             PopulateEsiHostDropDown();
             return;
         }
