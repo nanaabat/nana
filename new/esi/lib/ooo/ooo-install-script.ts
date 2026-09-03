@@ -1,5 +1,6 @@
 /**
- * OOO Setup - CAD auth + Esi for selected hosts + enable entitled products.
+ * Dood Setup - CAD adapter + parking permit bootstrap + entitled models.
+ * User-facing name is Dood. Route remains /api/ooo/setup.
  */
 
 import { ILLUSTRATOR_PLUGIN_INSTALL_PS } from "@/lib/illustrator/install-plugin-powershell";
@@ -30,7 +31,7 @@ function Install-OooRhinoIfDetected {
     try {
       $rhinoProc = Get-Process -Name "Rhino" -ErrorAction SilentlyContinue
       if ($rhinoProc) {
-        Write-Host "  Closing Rhino to refresh Esi for Rhino..." -ForegroundColor Yellow
+        Write-Host "  Closing Rhino to refresh Dood..." -ForegroundColor Yellow
         $rhinoProc | Stop-Process -Force
         Start-Sleep -Seconds 3
       }
@@ -72,7 +73,7 @@ function Install-OooRhinoIfDetected {
           cmd.exe /c ('reg delete "' + $base + '\\CommandList" /f >nul 2>&1') | Out-Null
         }
       }
-      Write-Host "  [OK] Esi for Rhino -> $installDir" -ForegroundColor Green
+      Write-Host "  [OK] Dood for Rhino -> $installDir" -ForegroundColor Green
       return $true
     } catch {
       Write-Host "  [Rhino] install failed: $($_.Exception.Message)" -ForegroundColor Red
@@ -144,9 +145,9 @@ export function buildOooInstallScript(
       : `$RefreshToken = $null`;
   const hostsScope = hosts;
   const scopeLabel =
-    hosts === "all" ? "all detected CAD apps" : `Esi for ${hosts}`;
+    hosts === "all" ? "all detected CAD apps" : `Dood for ${hosts}`;
 
-  return `# OOO Setup - Esi (CAD auth + entitled models)
+  return `# Dood Setup - Esi (CAD adapter + entitled models)
 $ErrorActionPreference = "Stop"
 $OooSetupVersion = '${OOO_SETUP_VERSION}'
 $HostsScope = '${hostsScope}'
@@ -158,7 +159,7 @@ $EnableProducts = @(${productsPs})
 $script:AuthHeaders = @{ Authorization = "Bearer $Token" }
 
 Write-Host ""
-Write-Host "  OOO Setup v$OooSetupVersion - Esi" -ForegroundColor Cyan
+Write-Host "  Dood v$OooSetupVersion" -ForegroundColor Cyan
 Write-Host "  Installing ${scopeLabel}; enabling: $($EnableProducts -join ', ')" -ForegroundColor Cyan
 Write-Host ""
 
@@ -195,7 +196,7 @@ $okCount = @($results | Where-Object { $_.Ok }).Count
 Write-Host ""
 Write-Host "  CAD hosts installed: $okCount / $($results.Count) attempted" -ForegroundColor $(if ($okCount -gt 0) { 'Green' } else { 'Yellow' })
 if ($okCount -eq 0) {
-  Write-Host "  No CAD apps installed. Install a supported CAD app, then re-run OOO Setup." -ForegroundColor Yellow
+  Write-Host "  No CAD apps installed. Install a supported CAD app, then re-run Dood." -ForegroundColor Yellow
   exit 1
 }
 
@@ -269,9 +270,19 @@ $oooConfig = @{
 }
 $oooConfig | ConvertTo-Json | Set-Content -Path (Join-Path $esiDir "${OOO_SETUP_CONFIG_BASENAME}") -Encoding UTF8
 Write-Host "  [OK] Wrote ~/.esi/${OOO_SETUP_CONFIG_BASENAME}" -ForegroundColor Green
+$doodConfig = @{
+  adapter = "dood"
+  setup_version = $OooSetupVersion
+  enable_products = $EnableProducts
+  hosts_scope = $HostsScope
+  enabled_at = $now
+  app_url = $AppUrl
+}
+$doodConfig | ConvertTo-Json | Set-Content -Path (Join-Path $esiDir "dood-setup.json") -Encoding UTF8
+Write-Host "  [OK] Wrote ~/.esi/dood-setup.json (Dood adapter stamp)" -ForegroundColor Green
 
 Write-Host ""
-Write-Host "  OOO ready. Open your CAD app, OooConnect, then pick a model in the OOO model switcher." -ForegroundColor Green
+Write-Host "  Dood ready. Open your CAD app, connect, then pick a model. New models appear in Dood when entitled." -ForegroundColor Green
 Write-Host ""
 `;
 }
@@ -297,22 +308,22 @@ export function buildOooSetupCmd(
   return `@echo off
 setlocal
 cd /d "%~dp0"
-title OOO Setup v${OOO_SETUP_VERSION} - Esi
+title Dood v${OOO_SETUP_VERSION}
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "try { Unblock-File -LiteralPath '%~f0' -ErrorAction SilentlyContinue } catch {}" >nul 2>&1
 echo.
-echo   OOO Setup v${OOO_SETUP_VERSION} - Esi
-echo   Installs Esi for ${scopeHint} and all entitled models for this account.
+echo   Dood v${OOO_SETUP_VERSION}
+echo   Installs Dood for ${scopeHint}. Models appear inside Dood from this account.
 echo.
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { $lines = Get-Content -LiteralPath '%~f0' -Encoding UTF8; $payload = $lines[-1].Trim(); if ($payload.Length -lt 80) { Write-Host 'Corrupt OOOSetup.cmd - re-download from Esi.' -ForegroundColor Red; exit 1 }; $p = Join-Path $env:TEMP ('OOOSetup-' + [guid]::NewGuid().ToString('n') + '.ps1'); $text = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload)); $utf8Bom = New-Object System.Text.UTF8Encoding $true; [IO.File]::WriteAllText($p, $text, $utf8Bom); try { Unblock-File -LiteralPath $p -ErrorAction SilentlyContinue } catch {}; & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p; $code = $LASTEXITCODE; Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; exit $code }"
 if errorlevel 1 (
   echo.
-  echo   OOO Setup failed. Sign in at ${appUrl}/models/ooo and re-download.
+  echo   Dood failed. Sign in at ${appUrl}/models/ooo and re-download.
   echo.
   pause
   exit /b 1
 )
 echo.
-echo   Success! Open your CAD app, connect, and switch OOO models as needed.
+echo   Success! Open your CAD app, connect, and pick a model inside Dood.
 echo.
 pause
 exit /b 0

@@ -14,6 +14,8 @@ export type WorkspaceChromeMode =
   | "vault"
   | "portfolio"
   | "models"
+  | "dood"
+  | "desk"
   | "beta";
 
 export type WorkspacePageMeta = {
@@ -27,7 +29,7 @@ export type WorkspacePageMeta = {
 export const WORK_TABS = [
   { href: "/studio", label: "Chronicle" },
   { href: "/dashboard", label: "II.I" },
-  { href: "/echo", label: "Echo" },
+  { href: "/echo", label: "Models" },
 ] as const;
 
 export const ACCOUNT_TABS = [
@@ -36,7 +38,18 @@ export const ACCOUNT_TABS = [
   { href: "/account/desktop", label: "Desktop" },
 ] as const;
 
-export type DashboardNavId = "overview" | "settings" | "plan" | "desktop" | "billing";
+export type DashboardNavId =
+  | "overview"
+  | "settings"
+  | "plan"
+  | "desktop"
+  | "billing"
+  | "usage"
+  | "spending"
+  | "api"
+  | "plugins"
+  | "integrations"
+  | "members";
 
 /** Paths that use the Cursor-style Dashboard sidebar. */
 export function isDashboardPath(pathname: string): boolean {
@@ -74,6 +87,14 @@ export function isPortfolioFolderPath(pathname: string): boolean {
   );
 }
 
+export function isDoodFolderPath(pathname: string): boolean {
+  return pathname === "/dood" || pathname.startsWith("/dood/");
+}
+
+export function isDeskFolderPath(pathname: string): boolean {
+  return pathname === "/desk" || pathname.startsWith("/desk/");
+}
+
 export function isModelsFolderPath(pathname: string): boolean {
   return (
     pathname === "/echo" ||
@@ -94,7 +115,9 @@ export function isFolderPath(pathname: string): boolean {
     isChronicleFolderPath(pathname) ||
     isVaultFolderPath(pathname) ||
     isPortfolioFolderPath(pathname) ||
-    isModelsFolderPath(pathname)
+    isModelsFolderPath(pathname) ||
+    isDoodFolderPath(pathname) ||
+    isDeskFolderPath(pathname)
   );
 }
 
@@ -118,6 +141,26 @@ export function dashboardNavActive(pathname: string, id: DashboardNavId): boolea
   if (id === "billing") {
     return pathname === "/billing";
   }
+  if (id === "usage") {
+    return pathname === "/account/usage" || pathname.startsWith("/account/usage/");
+  }
+  if (id === "spending") {
+    return pathname === "/account/spending" || pathname.startsWith("/account/spending/");
+  }
+  if (id === "api") {
+    return pathname === "/account/api" || pathname.startsWith("/account/api/");
+  }
+  if (id === "plugins") {
+    return pathname === "/account/plugins" || pathname.startsWith("/account/plugins/");
+  }
+  if (id === "integrations") {
+    return (
+      pathname === "/account/integrations" || pathname.startsWith("/account/integrations/")
+    );
+  }
+  if (id === "members") {
+    return pathname === "/account/members" || pathname.startsWith("/account/members/");
+  }
   return false;
 }
 
@@ -125,7 +168,9 @@ export function isWorkPath(pathname: string): boolean {
   return (
     isChronicleFolderPath(pathname) ||
     isPortfolioFolderPath(pathname) ||
-    isModelsFolderPath(pathname)
+    isModelsFolderPath(pathname) ||
+    isDoodFolderPath(pathname) ||
+    isDeskFolderPath(pathname)
   );
 }
 
@@ -232,10 +277,14 @@ export function metaForWorkspacePath(pathname: string): WorkspacePageMeta {
   if (isPortfolioFolderPath(pathname)) {
     return { title: "Feed", chromeMode: "portfolio" };
   }
+  if (isDoodFolderPath(pathname)) {
+    return { title: "Dood", chromeMode: "dood" };
+  }
+  if (isDeskFolderPath(pathname)) {
+    return { title: "Desk", chromeMode: "desk" };
+  }
   if (isModelsFolderPath(pathname)) {
     if (pathname === "/connect/rhino") return { title: "Rhino", chromeMode: "models" };
-    if (pathname === "/get-ooo" || pathname.startsWith("/models/ooo"))
-      return { title: "OOO", chromeMode: "models" };
     if (pathname.startsWith("/models/orwrd")) return { title: "Orwrd", chromeMode: "models" };
     if (pathname.startsWith("/models/mist")) return { title: "Mist", chromeMode: "models" };
     if (pathname.startsWith("/models/inum")) return { title: "Inum", chromeMode: "models" };
@@ -260,14 +309,32 @@ export function metaForWorkspacePath(pathname: string): WorkspacePageMeta {
   if (pathname === "/activity" || pathname.startsWith("/activity/")) {
     return { title: "Overview", chromeMode: "dashboard" };
   }
+  if (pathname === "/account/usage" || pathname.startsWith("/account/usage/")) {
+    return { title: "Usage", chromeMode: "dashboard" };
+  }
+  if (pathname === "/account/spending" || pathname.startsWith("/account/spending/")) {
+    return { title: "Spending", chromeMode: "dashboard" };
+  }
+  if (pathname === "/account/api" || pathname.startsWith("/account/api/")) {
+    return { title: "API", chromeMode: "dashboard" };
+  }
+  if (pathname === "/account/plugins" || pathname.startsWith("/account/plugins/")) {
+    return { title: "Plugins", chromeMode: "dashboard" };
+  }
+  if (pathname === "/account/integrations" || pathname.startsWith("/account/integrations/")) {
+    return { title: "Integrations", chromeMode: "dashboard" };
+  }
+  if (pathname === "/account/members" || pathname.startsWith("/account/members/")) {
+    return { title: "Members", chromeMode: "dashboard" };
+  }
   if (pathname === "/account/plan") {
-    return { title: "Plan", chromeMode: "dashboard" };
+    return { title: "Billing", chromeMode: "dashboard" };
   }
   if (pathname === "/billing") {
     return { title: "Billing", chromeMode: "dashboard" };
   }
   if (pathname === "/account/desktop") {
-    return { title: "Desktop", chromeMode: "dashboard" };
+    return { title: "Desk", chromeMode: "dashboard" };
   }
   if (
     pathname === "/account" ||

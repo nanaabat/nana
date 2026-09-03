@@ -7,7 +7,7 @@ namespace Ooo.Rhino;
 
 /// <summary>
 /// Keeps the AWS device lease + hosted Core tokens warm so idle Rhino sessions
-/// resume History without Echo Setup. GoTrue refresh runs only when no lease exists.
+/// resume History without Dood reinstall. GoTrue refresh runs only when no lease exists.
 /// Auth failures soft-pause (geometry stays).
 /// Core reachability is owned by <see cref="CoreWatchService"/> (1s resume, team-only alerts).
 /// </summary>
@@ -52,8 +52,7 @@ public static class AccessRecheckService
                     RhinoApp.InvokeOnUiThread(new Action(() =>
                     {
                         OooLog.Info(
-                            "OOO: need Echo Setup once (missing refreshToken). "
-                            + "Download from Esi -> /echo while signed in.");
+                            "Dood: parking permit missing. Install Dood from Esi -> /models/ooo while signed in.");
                     }));
                 }
             }
@@ -115,7 +114,7 @@ public static class AccessRecheckService
                 {
                     var line = EsiPlatformClient.HasDeviceLease
                         ? "OOO: sync paused (subscription or Core). Local History still works. Retry OooConnect."
-                        : "OOO: sync paused. Sign in at Esi -> /echo once to write this PC's lease, then OooConnect.";
+                        : "Dood: sync paused. Sign in at Esi -> /models/ooo once to write this PC's parking permit, then OooConnect.";
                     OooLog.Info(line);
                     OooLog.Debug($"OOO: auth detail - {gate.Message}");
                     HistoryPanelHost.RefreshAll();

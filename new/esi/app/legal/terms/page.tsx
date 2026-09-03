@@ -45,24 +45,26 @@ export default function TermsPage() {
         </section>
 
         <section id="echo">
-          <h2>Echo (Rhino connector)</h2>
+          <h2>Dood (CAD adapter)</h2>
           <ul>
             <li>
-              Echo is a Rhino plugin that records model history to your Esi timeline (Time Machine). Windows supports
-              Rhino 7 and 8; macOS supports Rhino 8. It requires a one-time install on each computer you use.
+              Dood is the CAD adapter inside Rhino (and later Revit / Illustrator). Echo, ORWD, Mist,
+              Inum, and Trace are models inside Dood, not separate installs. Windows supports Rhino 7
+              and 8; macOS supports Rhino 8. Install Dood once on each computer you use.
             </li>
             <li>
-              Install is through Echo Setup from <Link href="/echo">/echo</Link> while signed in: Windows{" "}
-              <code>EchoSetup-v*.cmd</code>, macOS <code>EchoSetup-v*-rh8.command</code>. Manual install: drag{" "}
-              <code>Ooo.Rhino.rhp</code> into Rhino.
+              Install from <Link href="/echo">/echo</Link> or{" "}
+              <Link href="/models/ooo">/models/ooo</Link> while signed in (Windows{" "}
+              <code>.cmd</code>). The parking permit (device lease) is the PC session after first
+              link. Manual install: drag <code>Ooo.Rhino.rhp</code> into Rhino.
             </li>
             <li>
-              Echo depends on hosted infrastructure (Esi web + OOO cloud). Outages may pause recording or sync without
-              liability for lost work in Rhino keep your usual .3dm saves.
+              Dood depends on hosted infrastructure (Esi web + OOO cloud). Outages may pause recording
+              or sync without liability for lost work in Rhino. Keep your usual .3dm saves.
             </li>
             <li>
-              Echo is not affiliated with McNeel &amp; Associates. Rhinoceros is a trademark of McNeel. You must comply
-              with your Rhino license.
+              Dood is not affiliated with McNeel &amp; Associates. Rhinoceros is a trademark of McNeel.
+              You must comply with your Rhino license.
             </li>
           </ul>
         </section>
