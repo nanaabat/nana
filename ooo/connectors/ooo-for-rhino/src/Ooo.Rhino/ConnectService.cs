@@ -101,7 +101,7 @@ public static class ConnectService
             {
                 RhinoApp.WriteLine(
                     "OOO: Core did not answer within 45s. "
-                    + "Check Echo cloud URL in Echo Setup, then retry OooConnect.");
+                    + "Check Echo cloud URL in Dood, then retry OooConnect.");
             }
             return Result.Failure;
         }
@@ -452,7 +452,7 @@ public static class ConnectService
                 {
                     throw new InvalidOperationException(
                         "OOO Core token did not refresh after linking this vault. "
-                        + "Retry OooConnect once. If it persists, re-download Echo Setup from /echo.");
+                        + "Retry OooConnect once. If it persists, re-download Dood from /echo.");
                 }
             }
 
@@ -708,7 +708,7 @@ public static class ConnectService
                 }
                 else if (!quiet)
                 {
-                    OooLog.Info("OOO: vault link missing. Re-download Echo Setup, then OooConnect.");
+                    OooLog.Info("OOO: vault link missing. Re-download Dood, then OooConnect.");
                 }
             }
 
@@ -1032,7 +1032,7 @@ public static class ConnectService
         else if (lookup.Unauthorized)
         {
             throw new InvalidOperationException(
-                "OOO Core rejected auth for this vault — refresh tokens via Echo Setup / keep Rhino online, "
+                "OOO Core rejected auth for this vault — refresh tokens via Dood / keep Rhino online, "
                 + "then reconnect. Refusing to create an empty project (that would hide past History).");
         }
         else if (!string.IsNullOrWhiteSpace(lookup.TransportError))

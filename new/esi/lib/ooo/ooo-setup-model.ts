@@ -17,16 +17,16 @@ export const OOO_SETUP_VERSION = "1.0.0";
 export const OOO_SETUP = {
   id: OOO_SETUP_MODEL_ID,
   product: "OOO",
-  tagline: "OOO - all entitled models on this PC, then switch inside CAD",
-  env_flags: {
-    echo: "OOO_MVP1B",
-    mist: "OOO_MIST",
-    orwd: "OOO_FORWARD",
-    inum: "OOO_INUM",
-  } as const,
-  installer_prefix: "OOOSetup",
-  config_relative_path: `.esi/${OOO_SETUP_CONFIG_BASENAME}`,
-  scope: "CAD auth + Esi for selected hosts + enable entitled products",
+          tagline: "Dood - one CAD adapter; entitled models appear inside it",
+          env_flags: {
+            echo: "OOO_MVP1B",
+            mist: "OOO_MIST",
+            orwd: "OOO_FORWARD",
+            inum: "OOO_INUM",
+          } as const,
+          installer_prefix: "OOOSetup",
+          config_relative_path: `.esi/${OOO_SETUP_CONFIG_BASENAME}`,
+          scope: "Dood (CAD adapter) + parking permit bootstrap + entitled models",
 } as const;
 
 export type OooSetupConfig = {

@@ -6,7 +6,7 @@ How the products relate — and what each layer is **not**.
 
 ## One sentence
 
-**OOO is what we sell — the memory engine. Esi is the platform (like GitHub). Connectors are the plugins in Rhino, Illustrator, and other hosts.**
+**OOO is the memory engine we sell. Esi is the website. Desk is the desktop app. Dood is the CAD adapter. Connectors in git still live under `ooo/connectors`.**
 
 ---
 
@@ -16,14 +16,14 @@ How the products relate — and what each layer is **not**.
 |--------------------|-----------|
 | **Git** — version engine | **OOO** — memory engine |
 | **GitHub** — hosted platform, accounts, orgs, collaboration | **Esi** — hosted platform on top of OOO |
-| **git client** — CLI, IDE integration | **OOO connector** — Rhino plugin, Illustrator extension, … |
+| **git client** — CLI, IDE integration | **Dood** — CAD adapter (Rhino, Illustrator, …); git path `ooo/connectors` |
 | **Self-hosted GitLab / enterprise Git** | **Self-hosted OOO** — firm runs their own engine |
 | **Custom internal tools on git protocol** | **Custom firm UX** on OOO protocol |
 
 Students and studios can use **Esi** (the platform) with default connectors.  
 Enterprises can **buy OOO** and run their own stack — slimmer UX, their CAD tools, their policies.
 
-**Esi is not the plugin.** The Rhino plugin is an **OOO connector** (first-party: *OOO for Rhino*).
+**Esi is not the CAD adapter.** Dood is. First-party Dood for Rhino still ships from `ooo/connectors/ooo-for-rhino` (package `Ooo.Rhino.rhp`).
 
 ---
 

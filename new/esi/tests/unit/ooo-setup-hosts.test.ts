@@ -66,6 +66,9 @@ describe("ooo setup filenames and urls", () => {
     expect(all).toContain("$HostsScope = 'all'");
     expect(all).toContain("Install-OooRhinoIfDetected");
     expect(all).toContain("Install-OooRevitIfDetected");
+    expect(all).toContain("Dood v");
+    expect(all).toContain("dood-setup.json");
+    expect(all).toContain("Dood for Rhino");
 
     const revit = buildOooInstallScript("https://tryesi.com", "tok", ["mist"], "revit");
     expect(revit).toContain("$HostsScope = 'revit'");
@@ -74,37 +77,18 @@ describe("ooo setup filenames and urls", () => {
 });
 
 describe("product CAD setup routes", () => {
-  it("keeps non-Echo products off Echo setup APIs", () => {
-    for (const product of ["ooo", "mist", "orwd", "inum"] as const) {
+  it("every model page installs Dood via /api/ooo/setup", () => {
+    for (const product of ["ooo", "echo", "mist", "orwd", "inum"] as const) {
       const route = PRODUCT_CAD_SETUP[product];
+      expect(route.label).toBe("Dood");
       const allUrl = route.downloadUrl("all");
       const rhinoUrl = route.downloadUrl("rhino");
-      if (allUrl) {
-        expect(allUrl).not.toContain("/api/echo/");
-        expect(allUrl).not.toMatch(/\/api\/rhino\/setup(\?|$)/);
-      }
-      if (rhinoUrl && product !== "ooo") {
-        expect(rhinoUrl).not.toContain("/api/echo/");
-        expect(rhinoUrl).not.toMatch(/\/api\/rhino\/setup(\?|$)/);
-      }
-      if (product === "ooo") {
-        expect(allUrl).toContain("/api/ooo/setup");
-        expect(allUrl).toContain("hosts=all");
-        expect(rhinoUrl).toContain("hosts=rhino");
-        expect(route.downloadUrl("revit")).toContain("hosts=revit");
-        expect(route.downloadUrl("illustrator")).toContain("hosts=illustrator");
-      }
+      expect(allUrl).toContain("/api/ooo/setup");
+      expect(allUrl).not.toContain("/api/echo/");
+      expect(rhinoUrl).toContain("hosts=rhino");
+      expect(route.downloadUrl("revit")).toContain("hosts=revit");
+      expect(productSupportsHost(product, "rhino")).toBe(true);
+      expect(productSupportsHost(product, "revit")).toBe(true);
     }
-  });
-
-  it("reports live host support honestly", () => {
-    expect(productSupportsHost("ooo", "rhino")).toBe(true);
-    expect(productSupportsHost("ooo", "revit")).toBe(true);
-    expect(productSupportsHost("mist", "rhino")).toBe(true);
-    expect(productSupportsHost("mist", "revit")).toBe(false);
-    expect(productSupportsHost("inum", "rhino")).toBe(false);
-    expect(PRODUCT_CAD_SETUP.inum.downloadUrl("all")).toBeNull();
-    expect(PRODUCT_CAD_SETUP.mist.downloadUrl("revit")).toBeNull();
-    expect(PRODUCT_CAD_SETUP.orwd.downloadUrl("illustrator")).toBeNull();
   });
 });

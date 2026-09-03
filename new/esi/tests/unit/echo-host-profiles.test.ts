@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildEchoProfilePersistPsFragment,
+  buildEchoProfilePersistBashFragment,
   echoProfileDisplayLabel,
   resolveEchoProfileId,
 } from "@/lib/echo/echo-host-profiles";
@@ -25,6 +26,9 @@ describe("echo host profiles", () => {
     const ps = buildEchoProfilePersistPsFragment();
     expect(ps).toMatch(ASCII_ONLY);
     expect(ps).toContain("Ensure-EchoHostSession");
+    expect(ps).toContain("Parking permit still valid");
+    expect(ps).toContain("/models/ooo");
+    expect(ps).toContain("download Dood");
     expect(ps).toContain("Ensure-EchoDeviceLease");
     expect(ps).toContain("/api/echo/device-lease");
     expect(ps).toContain("x-echo-device-lease");
@@ -33,5 +37,16 @@ describe("echo host profiles", () => {
     expect(ps).toContain("profiles");
     expect(ps).toContain("activeProfile");
     expect(ps).toContain("kept");
+  });
+
+  it("Mac bash persist fragment probes parking permit before GoTrue", () => {
+    const sh = buildEchoProfilePersistBashFragment();
+    expect(sh).toMatch(ASCII_ONLY);
+    expect(sh).toContain("try_saved_echo_session");
+    expect(sh).toContain("ensure_echo_device_lease");
+    expect(sh).toContain("x-echo-device-lease");
+    expect(sh).toContain("deviceLeaseToken");
+    expect(sh).toContain("/api/echo/device-lease");
+    expect(sh).toContain("Parking permit still valid");
   });
 });

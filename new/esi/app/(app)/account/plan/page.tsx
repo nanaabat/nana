@@ -19,8 +19,9 @@ export default async function AccountPlanPage({ searchParams }: AccountPlanPageP
 
   return (
     <AccountSettingsShell
-      title="Plan & usage"
-      description="Upgrade or manage billing for this account. Same plan surface as Desk Settings."
+      title="Billing"
+      description="Plan and invoices for this account."
+      kicker="Dashboard"
     >
       <BillingPlanGrid
         subscription={subscription}

@@ -192,7 +192,7 @@ export function RhinoConnectWizard({ session }: Props) {
               </li>
               <li>
                 Confirm the window shows{" "}
-                <strong>Echo Setup v{displayVersion}</strong> - if not, hard-refresh /echo and
+                <strong>Dood v{displayVersion}</strong> - if not, hard-refresh /models/ooo and
                 download again
               </li>
               <li>
@@ -225,11 +225,11 @@ export function RhinoConnectWizard({ session }: Props) {
               </li>
               <li>
                 Confirm the window title says{" "}
-                <strong>Echo Setup v{displayVersion}</strong> - if not, hard-refresh /echo and
+                <strong>Dood v{displayVersion}</strong> - if not, hard-refresh /models/ooo and
                 download again
               </li>
               <li>
-                Wait until it says <strong>Success</strong> - Rhino opens, installs Echo, then
+                Wait until it says <strong>Success</strong> - Rhino opens, installs Dood, then
                 closes
               </li>
               <li>

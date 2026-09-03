@@ -11,6 +11,23 @@ describe("local-products", () => {
     expect(parseLocalProductsHeader(null)).toBeNull();
   });
 
+  it("treats dood shorthand as every SKU", () => {
+    expect(parseLocalProductsHeader("dood")).toEqual([
+      "echo",
+      "orwd",
+      "mist",
+      "inum",
+      "trace",
+    ]);
+    expect(parseLocalProductsHeader("*")).toEqual([
+      "echo",
+      "orwd",
+      "mist",
+      "inum",
+      "trace",
+    ]);
+  });
+
   it("intersects entitled with local", () => {
     expect(intersectProductSkus(["echo", "mist", "orwd"], ["mist"])).toEqual(["mist"]);
     expect(intersectProductSkus(["echo", "mist"], null)).toEqual(["echo", "mist"]);
