@@ -199,7 +199,7 @@ public class OooManualSessionTestCommand : Command
             if (!gate.Ok)
             {
                 error = string.IsNullOrWhiteSpace(gate.Message)
-                    ? "Esi sign-in required. Open Esi → Echo, run Echo Setup, then retry SessionTest."
+                    ? "Esi sign-in required. Open Esi -> /dood, run Dood, then retry SessionTest."
                     : gate.Message;
                 return false;
             }
@@ -223,7 +223,7 @@ public class OooManualSessionTestCommand : Command
             return true;
 
         error =
-            "Sign in at Esi → Echo Setup, or set OOO_API=http://127.0.0.1:8080 for local Core.";
+            "Sign in at Esi -> /dood, or set OOO_API=http://127.0.0.1:8080 for local Core.";
         return false;
     }
 
@@ -235,7 +235,7 @@ public class OooManualSessionTestCommand : Command
             || text.IndexOf("Unauthorized", StringComparison.OrdinalIgnoreCase) >= 0)
         {
             return "Core 401 (Unauthorized). Echo session expired or has no Core token. "
-                + "Open Esi → Echo, run Echo Setup, then retry SessionTest "
+                + "Open Esi -> /dood, run Dood, then retry SessionTest "
                 + "(or OooConnect on this file first).";
         }
 

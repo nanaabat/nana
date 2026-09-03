@@ -452,7 +452,7 @@ public static class ConnectService
                 {
                     throw new InvalidOperationException(
                         "OOO Core token did not refresh after linking this vault. "
-                        + "Retry OooConnect once. If it persists, re-download Dood from /echo.");
+                        + "Retry OooConnect once. If it persists, re-download Dood from /dood.");
                 }
             }
 

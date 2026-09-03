@@ -33,7 +33,7 @@ public class OooVaultsCommand : Command
         if (!EsiPlatformClient.IsConfigured)
         {
             RhinoApp.WriteLine(
-                "OOO: Esi not configured. Open Esi → Echo → Set up this PC, then try OooVaults again.");
+                "OOO: Esi not configured. Open Esi -> /dood, install Dood, then try OooVaults again.");
             return Result.Failure;
         }
 

@@ -15,6 +15,13 @@
 /** 1.7.3: EchoSetup verifies on-disk .rhp version (fix silent stale 1.7.1 after 1.7.2 download) */
 export const ECHO_SETUP_VERSION = "1.8.7";
 
+/**
+ * UTF-16 string compiled into Ooo.Rhino.rhp (`OooPluginInfo.EchoSetupVersion`).
+ * Keep in sync with the published rhino-beta zip. Setup version may lead this by one
+ * stamp when only web/lease copy changed and the binary has not been rebuilt yet.
+ */
+export const RHINO_PLUGIN_MARKER_VERSION = "1.8.6";
+
 export const ECHO_SETUP_INSTALL_METHOD = "registry-first" as const;
 
 /** e.g. EchoSetup-v1.4.0-rh8.cmd (Windows) */
@@ -30,6 +37,7 @@ export function echoSetupFilenameMac(): string {
 export function echoSetupVersionPayload() {
   return {
     version: ECHO_SETUP_VERSION,
+    plugin_marker_version: RHINO_PLUGIN_MARKER_VERSION,
     install_method: ECHO_SETUP_INSTALL_METHOD,
     filenames: {
       rhino8: echoSetupFilename("8"),
