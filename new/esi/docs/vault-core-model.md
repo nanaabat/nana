@@ -1,6 +1,6 @@
 # Vault core model
 
-Canonical contract for **Vault** across OOO, GOS, TEROS (TV), Echo, ESI, Line, and all future surfaces.
+Canonical contract for **Vault** across OOO, GOS, TEROS (TV), Echo, ESI, II.I, Line, and all future surfaces.
 
 Machine-readable source: [`lib/vault/core-model.ts`](../lib/vault/core-model.ts)  
 TEROS copy: [`lib/teros/vocabulary.ts`](../lib/teros/vocabulary.ts)  
@@ -23,15 +23,22 @@ It remembers how a project changes across tools, people, decisions, and time.
 | Layer | Name | Role |
 |-------|------|------|
 | Memory | **OOO** | Remember and reconstruct what was built |
-| Geometry | **GOS** | Geometry Operating System on OOO: seals, source geometry, history |
-| Code | **Git** | Commits and repos on OOO |
-| Versioning flow | **TEROS** (alias **TV**) | Versioning for geometry **and** code: Paths, Current, Office Hours, Fold |
-| Product | **ESI** | Visual time machine: Chronicle, Vault Hub |
-| Text memory | **Line** | Vault Line, Crit Line, Direct Line |
+| Geometry | **GOS** | **Aba-built** Geometry OS: seals, source geometry, history. Borrows OOO; shaped like git so TV can unify both |
+| Code | **Git** | **Existing** industry git (not invented here). Commits, repos, trees for code sheets |
+| Versioning flow | **TEROS** (alias **TV**) | Unified collab on **existing git + GOS**: Paths, Current, Office Hours, Fold |
+| Product | **ESI** | Visual time machine: Chronicle, Vault Hub, accounts |
 
 TEROS = **T**(gi**T**) + **ER**(Op**ER**ating) + **OS**(G**OS**).
 
 Designer UI uses Vault, Sheet, Seal, Chronicle, Office Hours, Fold, Line. Not OOO, GOS, TEROS, or Git.
+
+### OOO host models (Core)
+
+Echo · ORWD · Mist · Inum · Trace. One session, one `core_token`. Not social.
+
+### Social surfaces (Esi)
+
+**II.I** (feed, profile, Moments as posts) and **Line** (Vault / Crit / Direct Line). Not Core models. Not GOS/TV.
 
 ---
 
@@ -45,7 +52,7 @@ VAULT
 ├── PATHS
 ├── CHRONICLE (visual time machine)
 ├── Office Hours / Checks / Crit / Fold / Pinup  (TEROS)
-└── LINE (text time machine, separate family)
+└── social: II.I + LINE (separate family)
 ```
 
 **Vault → Sheet → Seal** is fundamental. Thread is optional.
@@ -86,7 +93,7 @@ New work → new Seal. Fold → new Seal on main. History stays.
 
 | Family | Examples | Rule |
 |--------|----------|------|
-| **Line** (text time machine) | Vault Line, Crit Line, Direct Line | Messages carry Seal / OH / PinUp context |
+| **Line** (social, with II.I) | Vault Line, Crit Line, Direct Line | Messages carry Seal / OH / PinUp context |
 | **Thread** (vault) | Cushioning thread across sheets | Optional many-to-many Sheets. **Not** Crit Line |
 
 Rename in product copy: Thread Line → **Crit Line**. Never use "thread" in Line names.
