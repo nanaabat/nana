@@ -4,6 +4,7 @@ import {
   createShippedLine,
   listFriendsActiveLines,
   listLineChain,
+  listLinesRepostedByUser,
   listShippedLinesForUser,
   listVisibleLineFeed,
   listWorldsTrendingLines,
@@ -75,6 +76,10 @@ export async function GET(request: Request) {
         root: chain.root,
         replies: chain.replies,
       });
+    }
+    if (scope === "reposts") {
+      const lines = await listLinesRepostedByUser(user.id, limit);
+      return jsonOk(request, { lines, scope: "reposts" });
     }
     const lines = await listShippedLinesForUser({
       userId: user.id,

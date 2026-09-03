@@ -11211,24 +11211,17 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
 }
 
-/* Open chain: only messages scroll; name/back/close stay put. */
-.ii1-line-surface__body:has(.ii1-msgs__layout.is-chat-open),
-.ii1-line-surface__panel--inbox:has(.ii1-msgs__layout.is-chat-open) {
+/* Chains room: full opaque Instagram DM surface. One room only. No Ladder bleed. */
+.ii1-line-surface.is-chains-room {
+  background: var(--esi-bg, var(--ii1-bg));
+}
+
+.ii1-line-surface__body.is-chains-room {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-}
-
-.ii1-line-surface:has(.ii1-msgs__layout.is-chat-open) .ii1-line-surface__head {
-  display: none;
-}
-
-.ii1-line-surface__panel--inbox:has(.ii1-msgs__layout.is-chat-open) > .ii1-msgs--embedded {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
+  padding-bottom: 0;
+  background: var(--esi-bg, var(--ii1-bg));
 }
 
 .ii1-line-surface__overlay-panel {
@@ -11236,7 +11229,7 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 }
 
 .ii1-line-surface__panel.is-hidden {
-  display: none;
+  display: none !important;
 }
 
 .ii1-line-dock {
@@ -11968,9 +11961,11 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 
 /* Line tab dual surface: public Lines + private Chains */
 .ii1-line-surface {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  min-height: min(100%, 100dvh);
+  overflow: hidden;
   background: var(--esi-bg, var(--ii1-bg));
   color: var(--esi-text, var(--ii1-text));
 }
@@ -12014,18 +12009,141 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 
 .ii1-line-surface__panel--chains,
 .ii1-line-surface__panel--inbox {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+  background: var(--esi-bg, var(--ii1-bg));
 }
 
 .ii1-line-surface__panel--chains .ii1-msgs--embedded,
 .ii1-line-surface__panel--inbox .ii1-msgs--embedded {
   flex: 1;
   min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--esi-bg, var(--ii1-bg));
 }
 
 .ii1-msgs--embedded.ii1-msgs--sheet {
   min-height: 0;
+}
+
+/* Instagram DM: left list + right thread, locked chrome, only the log scrolls. */
+.ii1-line-surface__panel--inbox .ii1-msgs__layout {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(15rem, 20rem) minmax(0, 1fr);
+  overflow: hidden;
+  border: none;
+  border-radius: 0;
+  background: var(--esi-bg, var(--ii1-bg));
+}
+
+.ii1-line-surface__panel--inbox .ii1-msgs__inbox {
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-right: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  background: var(--esi-bg, var(--ii1-bg));
+}
+
+.ii1-line-surface__panel--inbox .ii1-msgs__chains-toolbar,
+.ii1-line-surface__panel--inbox .ii1-msgs__search,
+.ii1-line-surface__panel--inbox .ii1-msgs__folders {
+  flex-shrink: 0;
+  background: var(--esi-bg, var(--ii1-bg));
+}
+
+.ii1-line-surface__panel--inbox .ii1-msgs__thread-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.ii1-line-surface__panel--inbox .ii1-msgs__pane {
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--esi-bg, var(--ii1-bg));
+}
+
+.ii1-line-surface__panel--inbox .ii1-msgs__chat-head {
+  flex-shrink: 0;
+  position: relative;
+  top: auto;
+  z-index: 2;
+  background: var(--esi-bg, var(--ii1-bg));
+  border-bottom: 1px solid var(--esi-border-subtle, var(--ii1-border));
+}
+
+.ii1-line-surface__panel--inbox .ii1-msgs__request-bar,
+.ii1-line-surface__panel--inbox .ii1-msgs__pin-bar {
+  flex-shrink: 0;
+}
+
+.ii1-line-surface__panel--inbox .ii1-msgs__log-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.ii1-line-surface__panel--inbox .ii1-msgs__log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.ii1-line-surface__panel--inbox .ii1-msgs__compose {
+  flex-shrink: 0;
+  position: relative;
+  bottom: auto;
+  z-index: 2;
+  margin-top: 0;
+  padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+  background: var(--esi-bg, var(--ii1-bg));
+  border-top: 1px solid var(--esi-border-subtle, var(--ii1-border));
+}
+
+@media (max-width: 820px) {
+  .ii1-line-surface__panel--inbox .ii1-msgs__layout {
+    grid-template-columns: 1fr;
+  }
+
+  .ii1-line-surface__panel--inbox .ii1-msgs__layout.is-chat-open .ii1-msgs__inbox {
+    display: none;
+  }
+}
+
+@media (min-width: 821px) {
+  .ii1-line-surface__panel--inbox .ii1-msgs__compose {
+    padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .ii1-line-surface__panel--inbox .ii1-msgs__layout.is-chat-open .ii1-msgs__inbox {
+    display: flex;
+  }
+
+  .ii1-line-surface__panel--inbox .ii1-msgs__back {
+    display: none;
+  }
 }
 
 .ii1-msgs__inbox-head-actions {
@@ -12168,12 +12286,6 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   color: inherit;
 }
 
-.ii1-line-yours__profile-link:focus-visible {
-  outline: 2px solid var(--esi-accent);
-  outline-offset: 2px;
-  border-radius: 999px;
-}
-
 .ii1-line-yours__avatar {
   width: 3.1rem;
   height: 3.1rem;
@@ -12203,6 +12315,24 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   color: var(--esi-text, var(--ii1-text));
 }
 
+.ii1-line-yours__name {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--esi-text, var(--ii1-text));
+}
+
+.ii1-line-yours__who .ii1-line-yours__handle {
+  font-size: 0.86rem;
+  font-weight: 650;
+  color: var(--esi-text-muted, var(--ii1-muted));
+}
+
+.ii1-line-yours__who .ii1-line-yours__name + .ii1-line-yours__handle {
+  margin-top: 0.08rem;
+}
+
 .ii1-line-yours__tag {
   margin: 0.1rem 0 0;
   font-size: 0.78rem;
@@ -12223,6 +12353,14 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   gap: 0.05rem;
 }
 
+.ii1-line-yours__stat-link {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+  text-decoration: none;
+  color: inherit;
+}
+
 .ii1-line-yours__stats strong {
   font-size: 1rem;
   font-weight: 750;
@@ -12230,6 +12368,41 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 }
 
 .ii1-line-yours__stats span {
+  font-size: 0.72rem;
+  color: var(--esi-text-muted, var(--ii1-muted));
+}
+
+.ii1-line-yours__actions {
+  display: flex;
+  gap: 0.45rem;
+  margin-top: 0.7rem;
+}
+
+.ii1-line-yours__btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  background: var(--esi-surface, var(--ii1-card));
+  color: var(--esi-text, var(--ii1-text));
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.42rem 0.75rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ii1-line-yours__btn--primary {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+  border-color: transparent;
+}
+
+.ii1-line-yours__share-msg {
+  margin: 0.4rem 0 0;
   font-size: 0.72rem;
   color: var(--esi-text-muted, var(--ii1-muted));
 }
@@ -12249,6 +12422,32 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   font-size: 0.78rem;
   font-weight: 700;
   color: var(--esi-text-muted, var(--ii1-muted));
+}
+
+.ii1-line-yours__tabs {
+  display: flex;
+  gap: 0.15rem;
+  margin: 0.85rem -0.2rem 0;
+  border-bottom: 1px solid var(--esi-border-subtle, var(--ii1-border));
+}
+
+.ii1-line-yours__tab {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--esi-text-muted, var(--ii1-muted));
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0.55rem 0.35rem;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+
+.ii1-line-yours__tab.is-on {
+  color: var(--esi-text, var(--ii1-text));
+  border-bottom-color: var(--esi-accent);
 }
 
 .ii1-line-feed__list--ladder {
@@ -12291,9 +12490,47 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   color: var(--esi-text-muted, var(--ii1-muted));
 }
 
+.ii1-line-worlds__search {
+  position: relative;
+  display: block;
+  margin: 0 0 0.55rem;
+}
+
+.ii1-line-worlds__search input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  background: var(--esi-surface, var(--ii1-card));
+  color: var(--esi-text, var(--ii1-text));
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.88rem;
+  padding: 0.55rem 4.2rem 0.55rem 0.95rem;
+}
+
+.ii1-line-worlds__search input::placeholder {
+  color: var(--esi-text-muted, var(--ii1-muted));
+}
+
+.ii1-line-worlds__search-clear {
+  position: absolute;
+  right: 0.35rem;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: var(--esi-text-muted, var(--ii1-muted));
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.3rem 0.55rem;
+  cursor: pointer;
+}
+
 .ii1-line-worlds__modes {
   display: flex;
   gap: 0.35rem;
+  flex-wrap: wrap;
 }
 
 .ii1-line-worlds__mode {
