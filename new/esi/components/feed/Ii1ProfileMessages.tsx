@@ -487,13 +487,21 @@ function MessageBubble({
             })()}
           </>
         )}
-        <time dateTime={message.createdAt}>
+        <time className="ii1-msgs__bubble-time" dateTime={message.createdAt}>
           {new Date(message.createdAt).toLocaleString(undefined, {
             month: "short",
             day: "numeric",
             hour: "numeric",
             minute: "2-digit",
           })}
+          {mine ? (
+            <span className="ii1-msgs__sent-tick" aria-label="Sent">
+              <svg width="13" height="9" viewBox="0 0 13 9" fill="none" aria-hidden>
+                <path d="M1 4.5L4 7.5L9 1.5" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M5 4.5L8 7.5L13 1.5" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+          ) : null}
         </time>
       </div>
       {!hideReactRow ? (
@@ -1802,7 +1810,7 @@ export function Ii1ProfileMessages({
                 className={`ii1-msgs__compose-mode${composeMode === "direct" ? " is-active" : ""}`}
                 onClick={() => setComposeMode("direct")}
               >
-                Direct
+                Chain
               </button>
               {canCreateGroup ? (
                 <button
@@ -1810,13 +1818,13 @@ export function Ii1ProfileMessages({
                   className={`ii1-msgs__compose-mode${composeMode === "group" ? " is-active" : ""}`}
                   onClick={() => setComposeMode("group")}
                 >
-                  Group
+                  Group chain
                 </button>
               ) : null}
             </div>
             <p className="ii1-msgs__compose-hint">
               {composeMode === "group"
-                ? "Private group chain. Members can Line together without posting to the public feed."
+                ? "Private group chain. Everyone in the chain can Line together."
                 : "Private chain with one person. Not posted to the public Lines feed."}
             </p>
             {composeMode === "group" ? (
@@ -1848,59 +1856,61 @@ export function Ii1ProfileMessages({
                 ) : null}
               </>
             ) : null}
-            <label className="ii1-msgs__search ii1-msgs__search--compose">
-              <span className="sr-only">Search people</span>
-              <input
-                type="search"
-                className="ii1-msgs__search-input"
-                placeholder="Search by handle or name"
-                value={composeQuery}
-                onChange={(e) => setComposeQuery(e.target.value)}
-                autoFocus
-              />
-            </label>
-            <ul className="ii1-msgs__compose-list">
-              {composePeers.length === 0 ? (
-                <li className="ii1-msgs__hint">Search for someone to Line.</li>
-              ) : (
-                composePeers.map((p) => {
-                  const src = sanitizeAvatarUrl(p.avatarUrl);
-                  return (
-                    <li key={p.handle}>
-                      <button
-                        type="button"
-                        className="ii1-msgs__compose-row"
-                        disabled={composeBusy === p.handle || groupBusy}
-                        onClick={() => {
-                          if (composeMode === "group") {
-                            setGroupMembers((prev) =>
-                              prev.some((m) => m.handle === p.handle) ? prev : [...prev, p],
-                            );
-                            return;
-                          }
-                          void startComposeWith(p.handle);
-                        }}
-                      >
-                        <span className="ii1-msgs__avatar" aria-hidden>
-                          {src ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={src} alt="" />
-                          ) : (
-                            <span className="ii1-msgs__avatar-fallback">
-                              {peerInitials(p.displayName)}
-                            </span>
-                          )}
-                        </span>
-                        <span className="ii1-msgs__compose-meta">
-                          <strong>{p.displayName}</strong>
-                          <small>@{p.handle}</small>
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })
-              )}
-            </ul>
+            <div className="ii1-msgs__compose-scroll">
+              <label className="ii1-msgs__search ii1-msgs__search--compose">
+                <span className="sr-only">Search people</span>
+                <input
+                  type="search"
+                  className="ii1-msgs__search-input"
+                  placeholder="Search by handle or name"
+                  value={composeQuery}
+                  onChange={(e) => setComposeQuery(e.target.value)}
+                  autoFocus
+                />
+              </label>
+              <ul className="ii1-msgs__compose-list">
+                {composePeers.length === 0 ? (
+                  <li className="ii1-msgs__hint">Search for someone to Line.</li>
+                ) : (
+                  composePeers.map((p) => {
+                    const src = sanitizeAvatarUrl(p.avatarUrl);
+                    return (
+                      <li key={p.handle}>
+                        <button
+                          type="button"
+                          className="ii1-msgs__compose-row"
+                          disabled={composeBusy === p.handle || groupBusy}
+                          onClick={() => {
+                            if (composeMode === "group") {
+                              setGroupMembers((prev) =>
+                                prev.some((m) => m.handle === p.handle) ? prev : [...prev, p],
+                              );
+                              return;
+                            }
+                            void startComposeWith(p.handle);
+                          }}
+                        >
+                          <span className="ii1-msgs__avatar" aria-hidden>
+                            {src ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={src} alt="" />
+                            ) : (
+                              <span className="ii1-msgs__avatar-fallback">
+                                {peerInitials(p.displayName)}
+                              </span>
+                            )}
+                          </span>
+                          <span className="ii1-msgs__compose-meta">
+                            <strong>{p.displayName}</strong>
+                            <small>@{p.handle}</small>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })
+                )}
+              </ul>
+            </div>
             {composeMode === "group" ? (
               <button
                 type="button"
