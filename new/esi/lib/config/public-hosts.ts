@@ -70,6 +70,7 @@ export const ESI_AUTH_REDIRECT_WILDCARDS = [
   `${ESI_II1_WEB_URL}/**`,
   `${ESI_BETA_PREVIEW_WEB_URL}/**`,
   "https://www.tryesi.com/**",
+  "https://line.tryesi.com/**",
   "http://localhost:3000/**",
   "http://127.0.0.1:3000/**",
 ] as const;
