@@ -4,7 +4,7 @@ type Props = {
 };
 
 /**
- * Paid / beta / admin identity mark. Dial + check, stamp ink (never Twitter blue).
+ * Paid / beta / admin identity mark. Dial + check in ESI signature orange.
  */
 export function TimeMachineMark({
   className = "",

@@ -12,6 +12,7 @@ export type Ii1AuthorshipPerson = {
   handle?: string;
   displayName?: string;
   avatarUrl?: string;
+  timeMachineMark?: boolean;
 };
 
 export type Ii1PostAuthorshipInput = {
