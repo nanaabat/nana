@@ -16,6 +16,7 @@ import {
   Ii1LineWorldsIcon,
   Ii1LineYoursIcon,
 } from "@/components/feed/Ii1LineDockIcons";
+import { LineWaterDropIcon } from "@/components/feed/LineWaterDropIcon";
 import { useDockChromeGesture } from "@/hooks/useDockChromeGesture";
 import { useDockDoubleTapAction } from "@/hooks/useDockDoubleTapAction";
 import { useDockFirstUseHint } from "@/hooks/useDockFirstUseHint";
@@ -92,9 +93,9 @@ export function Ii1LineFloatingDock({
   });
 
   const composeLabel = isDraggable
-    ? `${II1_LINE_COMPOSE_LABEL}, double tap to compose`
+    ? `${II1_LINE_COMPOSE_LABEL}, double tap to drop`
     : II1_LINE_COMPOSE_LABEL;
-  const composeTitle = isDraggable ? "Double tap to compose" : II1_LINE_COMPOSE_LABEL;
+  const composeTitle = isDraggable ? "Double tap to drop" : II1_LINE_COMPOSE_LABEL;
   const avatar = (viewerAvatarUrl || "").trim();
 
   return (
@@ -128,12 +129,15 @@ export function Ii1LineFloatingDock({
       </DockIconBtn>
       <button
         type="button"
-        className={`ii1-line-dock__drop${composeArmed ? " is-compose-armed" : ""}`}
+        className={`ii1-line-dock__drop ii1-line-dock__drop--teardrop${composeArmed ? " is-compose-armed" : ""}`}
         aria-label={composeLabel}
         title={composeTitle}
         onClick={tryCompose}
       >
-        {II1_LINE_COMPOSE_LABEL}
+        <span className="ii1-line-dock__drop-icon" aria-hidden>
+          <LineWaterDropIcon />
+        </span>
+        <span className="ii1-line-dock__drop-label">{II1_LINE_COMPOSE_LABEL}</span>
         {showHint ? (
           <span className="ii1-line-dock__action-hint" aria-hidden>
             Double tap

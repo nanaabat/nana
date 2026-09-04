@@ -294,7 +294,12 @@ export function Ii1ShipLineComposer({
   }
 
   return (
-    <div className="ii1-ship-line" role="dialog" aria-modal="true" aria-label={II1_LINE_COMPOSE_LABEL}>
+    <div
+      className={`ii1-ship-line${teardrop ? " ii1-ship-line--teardrop" : ""}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label={II1_LINE_COMPOSE_LABEL}
+    >
       <button
         type="button"
         className="ii1-ship-line__backdrop"

@@ -538,6 +538,16 @@ export function Ii1PublicLinesFeed({
       setDropPulse(false);
     }, 1100);
   }
+
+  useEffect(() => {
+    function onFreshDrop() {
+      pulseDrop();
+      void load();
+    }
+    window.addEventListener("ii1-line-fresh-drop", onFreshDrop);
+    return () => window.removeEventListener("ii1-line-fresh-drop", onFreshDrop);
+  }, [load]);
+
   const emptyHint =
     profileMode && profileTab === "replies"
       ? II1_LINE_YOURS_EMPTY_REPLIES
@@ -764,6 +774,7 @@ export function Ii1PublicLinesFeed({
               line={line}
               showMeta={canManage}
               allowReply
+              detailEnabled
               viewerHandle={_viewerHandle}
               initialChainOpen={openChain && focusLineId === line.id}
               onArchive={
