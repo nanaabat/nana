@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createSupabaseBrowserClient } from "@/lib/db/client";
 import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
+import { signOutFromBrowser } from "@/lib/auth/sign-out-client";
 
 type RailProfileDockProps = {
   userName: string;
@@ -131,8 +131,7 @@ export function RailProfileDock({
 
   const signOut = useCallback(async () => {
     try {
-      const supabase = createSupabaseBrowserClient();
-      await supabase.auth.signOut();
+      await signOutFromBrowser();
     } catch {
       /* ignore */
     }
