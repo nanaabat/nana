@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import {
   Ii1CommentIcon,
   Ii1ForkActionIcon,
@@ -7,9 +8,10 @@ import {
   Ii1RepostIcon,
   Ii1SaveIcon,
   Ii1ShareIcon,
+  Ii1StatsIcon,
 } from "@/components/feed/Ii1ActionIcons";
 import { softRailCount } from "@/lib/social/ii1-engagement-rail";
-import { II1_LINE_FORK_VERB, II1_LINE_QUOTE_VERB, II1_LINE_REPLY_VERB } from "@/lib/ii1/shipped-lines";
+import { II1_LINE_FORK_VERB, II1_LINE_REPLY_VERB } from "@/lib/ii1/shipped-lines";
 
 type Props = {
   loved: boolean;
@@ -32,13 +34,9 @@ type Props = {
   onFork?: () => void;
 };
 
-function statCount(n: number, hide: boolean): string | null {
-  if (hide || n <= 0) return null;
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-  if (n >= 10_000) return `${Math.round(n / 1000)}K`;
-  return String(n);
-}
-
+/**
+ * Line engagement row: tight icon+count (IG density), nested Repost menu, stats bars.
+ */
 export function Ii1LineEngagementRail({
   loved,
   omg,
@@ -60,14 +58,34 @@ export function Ii1LineEngagementRail({
   onFork,
 }: Props) {
   const loveLabel = softRailCount(loves, { hideCount: hideCounts });
+  const omgLabel = softRailCount(omgCount, { hideCount: hideCounts });
   const sealLabel = softRailCount(sealCount, { hideCount: hideCounts });
   const repostLabel = softRailCount(reposts, { hideCount: hideCounts });
-  const readLabel = statCount(views, hideCounts);
+  const readLabel = softRailCount(views, { hideCount: hideCounts });
+  const [repostMenuOpen, setRepostMenuOpen] = useState(false);
+  const repostWrapRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (!repostMenuOpen) return;
+    function onDoc(e: MouseEvent | TouchEvent) {
+      const el = repostWrapRef.current;
+      if (!el) return;
+      if (e.target instanceof Node && !el.contains(e.target)) {
+        setRepostMenuOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", onDoc);
+    document.addEventListener("touchstart", onDoc);
+    return () => {
+      document.removeEventListener("mousedown", onDoc);
+      document.removeEventListener("touchstart", onDoc);
+    };
+  }, [repostMenuOpen]);
 
   return (
     <div className="ii1-line-rail">
       <div className="ii1-line-rail__actions">
-        <span className="ii1-post__action-wrap">
+        <span className="ii1-post__action-wrap ii1-line-rail__pair">
           <button
             type="button"
             className={`ii1-post__action${loved ? " is-on" : ""}`}
@@ -80,7 +98,8 @@ export function Ii1LineEngagementRail({
           </button>
           {loveLabel ? <span className="ii1-post__count">{loveLabel}</span> : null}
         </span>
-        <span className="ii1-post__action-wrap">
+
+        <span className="ii1-post__action-wrap ii1-line-rail__pair">
           <button
             type="button"
             className={`ii1-post__action${omg ? " is-on" : ""}`}
@@ -93,8 +112,10 @@ export function Ii1LineEngagementRail({
               OMG
             </span>
           </button>
+          {omgLabel ? <span className="ii1-post__count">{omgLabel}</span> : null}
         </span>
-        <span className="ii1-post__action-wrap">
+
+        <span className="ii1-post__action-wrap ii1-line-rail__pair">
           <button
             type="button"
             className="ii1-post__action"
@@ -106,20 +127,50 @@ export function Ii1LineEngagementRail({
           </button>
           {sealLabel ? <span className="ii1-post__count">{sealLabel}</span> : null}
         </span>
-        <span className="ii1-post__action-wrap">
+
+        <span className="ii1-post__action-wrap ii1-line-rail__pair ii1-line-rail__repost" ref={repostWrapRef}>
           <button
             type="button"
-            className={`ii1-post__action${reposted ? " is-on" : ""}`}
+            className={`ii1-post__action${reposted || repostMenuOpen ? " is-on" : ""}`}
             aria-pressed={reposted}
+            aria-expanded={repostMenuOpen}
+            aria-haspopup="menu"
             aria-label="Repost"
             title="Repost"
-            onClick={onRepost}
+            onClick={() => setRepostMenuOpen((v) => !v)}
           >
             <Ii1RepostIcon />
           </button>
           {repostLabel ? <span className="ii1-post__count">{repostLabel}</span> : null}
+          {repostMenuOpen ? (
+            <div className="ii1-line-rail__repost-menu" role="menu" aria-label="Repost options">
+              <button
+                type="button"
+                role="menuitem"
+                className="ii1-line-rail__repost-item"
+                onClick={() => {
+                  setRepostMenuOpen(false);
+                  onRepost();
+                }}
+              >
+                {reposted ? "Undo Repost" : "Repost"}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="ii1-line-rail__repost-item"
+                onClick={() => {
+                  setRepostMenuOpen(false);
+                  onQuote();
+                }}
+              >
+                Repost with quote
+              </button>
+            </div>
+          ) : null}
         </span>
-        <span className="ii1-post__action-wrap">
+
+        <span className="ii1-post__action-wrap ii1-line-rail__pair">
           <button
             type="button"
             className={`ii1-post__action${saved ? " is-on" : ""}`}
@@ -131,22 +182,16 @@ export function Ii1LineEngagementRail({
             <Ii1SaveIcon filled={saved} />
           </button>
         </span>
+
         {readLabel ? (
-          <span className="ii1-line-rail__views" aria-label={`${readLabel} views`}>
-            {readLabel}
+          <span className="ii1-post__action-wrap ii1-line-rail__pair ii1-line-rail__views" aria-label={`${readLabel} views`}>
+            <span className="ii1-line-rail__stats-icon" aria-hidden>
+              <Ii1StatsIcon />
+            </span>
+            <span className="ii1-post__count">{readLabel}</span>
           </span>
         ) : null}
-        <button
-          type="button"
-          className="ii1-post__action"
-          aria-label={II1_LINE_QUOTE_VERB}
-          title={II1_LINE_QUOTE_VERB}
-          onClick={onQuote}
-        >
-          <span className="ii1-line-rail__quote" aria-hidden>
-            "
-          </span>
-        </button>
+
         <button type="button" className="ii1-post__action" aria-label="Send" title="Send" onClick={onSend}>
           <Ii1ShareIcon />
         </button>
