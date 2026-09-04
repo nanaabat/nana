@@ -8,13 +8,18 @@ import { Ii1LineCard } from "@/components/feed/Ii1LineCard";
 import {
   II1_LINE_WORLDS_EMPTY,
   II1_LINE_WORLDS_MODES,
+  II1_LINE_WORLDS_PILLS_EMPTY,
   II1_LINE_WORLDS_PILLS_LABEL,
+  II1_LINE_WORLDS_PILLS_LEDE,
   II1_LINE_WORLDS_SEARCH_PLACEHOLDER,
   II1_LINE_WORLDS_TAGLINE,
   lineMatchesWorldTopic,
   listWorldsPills,
   parseLineWorldMode,
   sortLinesByWorldHeat,
+  worldsPillMaxHeat,
+  worldsPillSnippet,
+  worldsPillWeight,
   type LineWorldModeId,
 } from "@/lib/ii1/line-worlds";
 
@@ -36,7 +41,9 @@ export function Ii1LineWorldsFeed({ viewerHandle, active: _active = true }: Prop
   const [error, setError] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [mode, setMode] = useState<LineWorldModeId>("explore");
+  const [pillsSnap, setPillsSnap] = useState<Ii1ShippedLine[] | null>(null);
   const [openPillId, setOpenPillId] = useState<string | null>(null);
+  const [pillsReady, setPillsReady] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -50,9 +57,11 @@ export function Ii1LineWorldsFeed({ viewerHandle, active: _active = true }: Prop
       if (!res.ok) throw new Error(apiErrorMessage(data, "Could not load Worlds"));
       const next = (data as { lines?: Ii1ShippedLine[] }).lines ?? [];
       setLines(next);
+      setPillsSnap(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load Worlds");
       setLines([]);
+      setPillsSnap(null);
     } finally {
       setLoading(false);
       setHydrated(true);
@@ -114,12 +123,41 @@ export function Ii1LineWorldsFeed({ viewerHandle, active: _active = true }: Prop
       ),
     [lines],
   );
-  /** Flat text pills by heat. No TM eras or ladder rungs. */
-  const pills = useMemo(() => listWorldsPills(lines), [lines]);
+
+  useEffect(() => {
+    if (mode !== "pills" || pillsSnap) return;
+    if (!lines.length) {
+      setPillsSnap([]);
+      return;
+    }
+    setPillsSnap(listWorldsPills(lines));
+  }, [mode, lines, pillsSnap]);
+
+  useEffect(() => {
+    if (mode !== "pills") {
+      setPillsReady(false);
+      setOpenPillId(null);
+      return;
+    }
+    setPillsReady(false);
+    const t = window.setTimeout(() => setPillsReady(true), 40);
+    return () => window.clearTimeout(t);
+  }, [mode, pillsSnap]);
+
+  const pills = pillsSnap ?? [];
+  const maxHeat = useMemo(() => worldsPillMaxHeat(pills), [pills]);
+  const openLine = useMemo(
+    () => (openPillId ? pills.find((l) => l.id === openPillId) ?? null : null),
+    [openPillId, pills],
+  );
   const searching = debouncedQ.length > 0;
 
   function selectMode(next: LineWorldModeId) {
     setMode(parseLineWorldMode(next));
+  }
+
+  function togglePill(id: string) {
+    setOpenPillId((prev) => (prev === id ? null : id));
   }
 
   const modeLines =
@@ -138,6 +176,9 @@ export function Ii1LineWorldsFeed({ viewerHandle, active: _active = true }: Prop
     !error &&
     (mode === "sports" || mode === "entertainment") &&
     modeLines.length === 0;
+  const emptyPills =
+    !searching && !loading && !error && mode === "pills" && lines.length > 0 && pills.length === 0;
+  const quietWorlds = !loading && !error && !searching && lines.length === 0;
 
   return (
     <div className="ii1-line-worlds" aria-label="Worlds">
@@ -186,9 +227,7 @@ export function Ii1LineWorldsFeed({ viewerHandle, active: _active = true }: Prop
           {error}
         </p>
       ) : null}
-      {!loading && !error && !searching && lines.length === 0 ? (
-        <p className="ii1-line-feed__hint">{II1_LINE_WORLDS_EMPTY}</p>
-      ) : null}
+      {quietWorlds ? <p className="ii1-line-feed__hint">{II1_LINE_WORLDS_EMPTY}</p> : null}
       {emptyTopic ? (
         <p className="ii1-line-feed__hint">
           No {mode === "sports" ? "Sports" : "Entertainment"} Lines yet. Try Explore or search.
@@ -240,39 +279,54 @@ export function Ii1LineWorldsFeed({ viewerHandle, active: _active = true }: Prop
         </ul>
       ) : null}
 
-      {!searching && mode === "pills" && pills.length > 0 ? (
-        <section className="ii1-line-worlds__bucket ii1-line-worlds__bucket--pills" aria-label="Pills">
-          <ul className="ii1-line-worlds__pill-list">
-            {pills.map((line) => {
-              const text = (line.body || "").trim() || "Line";
-              const short = text.length > 56 ? `${text.slice(0, 56)}…` : text;
-              const open = openPillId === line.id;
-              return (
-                <li key={line.id} className={`ii1-line-worlds__pill-item${open ? " is-open" : ""}`}>
-                  <button
-                    type="button"
-                    className={`ii1-line-worlds__pill${open ? " is-on" : ""}`}
-                    aria-expanded={open}
-                    onClick={() => setOpenPillId(open ? null : line.id)}
-                    title={text}
+      {!searching && mode === "pills" && !quietWorlds ? (
+        <section
+          className={`ii1-line-worlds__pills${pillsReady ? " is-ready" : ""}${openLine ? " has-focus" : ""}`}
+          aria-label="Pills"
+        >
+          <p className="ii1-line-worlds__pills-lede">{II1_LINE_WORLDS_PILLS_LEDE}</p>
+          {emptyPills ? (
+            <p className="ii1-line-worlds__pills-empty">{II1_LINE_WORLDS_PILLS_EMPTY}</p>
+          ) : null}
+          {pills.length > 0 ? (
+            <ul className="ii1-line-worlds__pill-cloud">
+              {pills.map((line, i) => {
+                const weight = worldsPillWeight(line, maxHeat);
+                const text = (line.body || "").trim() || "Line";
+                const short = worldsPillSnippet(text, weight);
+                const open = openPillId === line.id;
+                return (
+                  <li
+                    key={line.id}
+                    className={`ii1-line-worlds__pill-item is-w${weight}${open ? " is-open" : ""}`}
+                    style={{ ["--pill-i" as string]: i }}
                   >
-                    <span className="ii1-line-worlds__pill-text">{short}</span>
-                  </button>
-                  {open ? (
-                    <div className="ii1-line-worlds__pill-card">
-                      <Ii1LineCard
-                        line={line}
-                        allowReply
-                        detailEnabled
-                        viewerHandle={viewerHandle}
-                        onChanged={() => void load()}
-                      />
-                    </div>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
+                    <button
+                      type="button"
+                      className={`ii1-line-worlds__pill is-w${weight}${open ? " is-on" : ""}`}
+                      aria-expanded={open}
+                      onClick={() => togglePill(line.id)}
+                      title={text}
+                    >
+                      <span className="ii1-line-worlds__pill-text">{short}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+          {openLine ? (
+            <div className="ii1-line-worlds__pill-sheet" key={openLine.id}>
+              <div className="ii1-line-worlds__pill-sheet-rail" aria-hidden />
+              <Ii1LineCard
+                line={openLine}
+                allowReply
+                detailEnabled
+                viewerHandle={viewerHandle}
+                onChanged={() => void load()}
+              />
+            </div>
+          ) : null}
         </section>
       ) : null}
     </div>

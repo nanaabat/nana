@@ -14,6 +14,9 @@ import {
   shouldSoftMergeLadderTip,
   sortLinesByWorldHeat,
   worldsBucketAnchorId,
+  worldsPillMaxHeat,
+  worldsPillSnippet,
+  worldsPillWeight,
 } from "@/lib/ii1/line-worlds";
 import { sortLinesWithYoursPin, yoursPinStorageKey } from "@/lib/ii1/yours-pin";
 import type { Ii1ShippedLine } from "@/lib/db/ii1-lines";
@@ -50,7 +53,7 @@ describe("Line surface parse", () => {
   });
 });
 
-describe("Worlds Pills eras", () => {
+describe("Worlds Pills", () => {
   it("ranks hotter Lines above colder ones", () => {
     const cold = fakeLine({
       id: "a",
@@ -125,6 +128,29 @@ describe("Worlds Pills eras", () => {
       reposts: 2,
     });
     expect(listWorldsPills([cold, hot], 10).map((l) => l.id)).toEqual(["b", "a"]);
+  });
+
+  it("weights louder pills higher and shortens quiet snippets", () => {
+    const cold = fakeLine({
+      id: "a",
+      createdAt: new Date().toISOString(),
+      loves: 0,
+      omg: 0,
+      reposts: 0,
+    });
+    const hot = fakeLine({
+      id: "b",
+      createdAt: new Date().toISOString(),
+      loves: 12,
+      omg: 4,
+      reposts: 2,
+      body: "x".repeat(80),
+    });
+    const max = worldsPillMaxHeat([cold, hot]);
+    expect(worldsPillWeight(hot, max)).toBe(4);
+    expect(worldsPillWeight(cold, max)).toBe(1);
+    expect(worldsPillSnippet(hot.body, 4).length).toBeLessThanOrEqual(73);
+    expect(worldsPillSnippet(hot.body, 1).length).toBeLessThanOrEqual(29);
   });
 
   it("parses Worlds modes and topic keywords", () => {
