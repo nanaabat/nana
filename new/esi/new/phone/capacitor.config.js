@@ -30,9 +30,9 @@ const config = {
   },
   plugins: {
     SplashScreen: {
-      launchShowDuration: 900,
+      launchShowDuration: 200,
       launchAutoHide: true,
-      backgroundColor: "#121212",
+      backgroundColor: "#f5f5f7",
       showSpinner: false,
     },
     StatusBar: {
