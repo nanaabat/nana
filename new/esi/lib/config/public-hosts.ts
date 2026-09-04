@@ -38,10 +38,10 @@ export function isIi1BrandPath(pathname: string): boolean {
   return (ESI_II1_BRAND_PATHS as readonly string[]).includes(pathname);
 }
 
-/** Production Supabase custom auth domain (Google OAuth branding). */
+/** Production GoTrue host (AWS self-host). */
 export const ESI_MAIN_SUPABASE_AUTH_URL = "https://auth.tryesi.com";
 
-/** Production Supabase project ref keep in sync with .env.main.local */
+/** Leftover cloud project ref for jwt-compat refuse list (not a live host). */
 export const ESI_MAIN_SUPABASE_REF = "etboiirlkvsrlfgwwsaj";
 
 /** Hostnames that serve the Aba landing with OS light/dark (no marketing light lock). */
