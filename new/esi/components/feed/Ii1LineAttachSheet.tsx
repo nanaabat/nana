@@ -3,6 +3,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Ii1CameraCapture } from "@/components/feed/Ii1CameraCapture";
 import { apiErrorMessage } from "@/lib/api/client-error";
+import {
+  II1_LINE_ATTACH_MAX_ITEMS,
+  II1_LINE_ATTACH_MAX_VIDEO_SECONDS,
+  inferLineAttachKind,
+  lineAttachAcceptAttr,
+  lineAttachHint,
+  validateLineAttachFile,
+  type Ii1LineAttachItem,
+} from "@/lib/ii1/line-attach-media";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import { lockBodyScroll } from "@/lib/ui/body-scroll-lock";
 
@@ -29,11 +38,19 @@ type PersonItem = {
 type Props = {
   open: boolean;
   onClose: () => void;
-  /** Insert text / share payload into the Line draft and optionally auto-send. */
-  onPick: (payload: { body: string; autoSend?: boolean }) => void;
+  /** Insert text / media into the Line draft (media preferred over raw URL body). */
+  onPick: (payload: {
+    body?: string;
+    media?: Ii1LineAttachItem[];
+    autoSend?: boolean;
+  }) => void;
   viewerHandle?: string | null;
   /** Which tab to show when the sheet opens. */
   initialTab?: Tab;
+  /** How many more media slots the composer still has. */
+  remainingSlots?: number;
+  /** Already attached items (for video/count validation). */
+  currentMedia?: Ii1LineAttachItem[];
 };
 
 export function Ii1LineAttachSheet({
@@ -42,6 +59,8 @@ export function Ii1LineAttachSheet({
   onPick,
   viewerHandle,
   initialTab = "photos",
+  remainingSlots = II1_LINE_ATTACH_MAX_ITEMS,
+  currentMedia = [],
 }: Props) {
   const [tab, setTab] = useState<Tab>("photos");
   const [postsLoading, setPostsLoading] = useState(false);
@@ -57,6 +76,7 @@ export function Ii1LineAttachSheet({
   const libraryRef = useRef<HTMLInputElement>(null);
   const postsLoadedRef = useRef(false);
   const vaultsLoadedRef = useRef(false);
+  const slotsLeft = Math.max(0, remainingSlots);
 
   const loadPosts = useCallback(async () => {
     setPostsLoading(true);
@@ -170,14 +190,40 @@ export function Ii1LineAttachSheet({
     };
   }, [open, tab, peopleQ]);
 
-  const uploadImage = useCallback(
-    async (file: File) => {
-      if (!file.type.startsWith("image/")) {
-        setError("Pick an image for now");
-        return;
+  const uploadMediaFile = useCallback(
+    async (file: File, already: Ii1LineAttachItem[]) => {
+      const check = validateLineAttachFile(file, already);
+      if (!check.ok) {
+        setError(check.message);
+        return null;
       }
+      if (file.type.startsWith("video/") && typeof document !== "undefined") {
+        const preview = URL.createObjectURL(file);
+        try {
+          const duration = await new Promise<number>((resolve, reject) => {
+            const v = document.createElement("video");
+            v.preload = "metadata";
+            v.onloadedmetadata = () => {
+              resolve(Number.isFinite(v.duration) ? v.duration : 0);
+              v.src = "";
+            };
+            v.onerror = () => reject(new Error("Could not read video"));
+            v.src = preview;
+          });
+          if (duration > II1_LINE_ATTACH_MAX_VIDEO_SECONDS + 0.5) {
+            setError(`Video must be ${II1_LINE_ATTACH_MAX_VIDEO_SECONDS}s or shorter`);
+            URL.revokeObjectURL(preview);
+            return null;
+          }
+        } catch {
+          /* duration optional; size still enforced */
+        }
+        URL.revokeObjectURL(preview);
+      }
+
       setUploading(true);
       setError(null);
+      const localPreview = URL.createObjectURL(file);
       try {
         const form = new FormData();
         form.append("file", file);
@@ -187,25 +233,46 @@ export function Ii1LineAttachSheet({
           body: form,
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(apiErrorMessage(data, "Could not upload image"));
+        if (!res.ok) throw new Error(apiErrorMessage(data, "Could not upload media"));
         const url = (data as { url?: string }).url;
         if (!url) throw new Error("Upload returned no URL");
-        onPick({ body: url, autoSend: true });
-        onClose();
+        const kind =
+          (data as { kind?: string }).kind === "video"
+            ? "video"
+            : inferLineAttachKind(url, file.type);
+        return { url, kind, previewUrl: localPreview } satisfies Ii1LineAttachItem;
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Could not upload image");
+        URL.revokeObjectURL(localPreview);
+        setError(e instanceof Error ? e.message : "Could not upload media");
+        return null;
       } finally {
         setUploading(false);
         if (libraryRef.current) libraryRef.current.value = "";
       }
     },
-    [onClose, onPick],
+    [],
   );
 
   async function onLibraryFiles(files: FileList | null) {
-    const file = files?.[0];
-    if (!file) return;
-    await uploadImage(file);
+    if (!files?.length) return;
+    if (slotsLeft <= 0) {
+      setError(`Up to ${II1_LINE_ATTACH_MAX_ITEMS} media per Line`);
+      return;
+    }
+    const picked: Ii1LineAttachItem[] = [];
+    const base = [...currentMedia];
+    const limit = Math.min(files.length, slotsLeft);
+    for (let i = 0; i < limit; i += 1) {
+      const file = files[i];
+      if (!file) continue;
+      const item = await uploadMediaFile(file, [...base, ...picked]);
+      if (item) picked.push(item);
+      else break;
+    }
+    if (picked.length) {
+      onPick({ media: picked });
+      onClose();
+    }
   }
 
   if (!open) return null;
@@ -258,7 +325,8 @@ export function Ii1LineAttachSheet({
                 <input
                   ref={libraryRef}
                   type="file"
-                  accept="image/*"
+                  accept={lineAttachAcceptAttr()}
+                  multiple
                   className="sr-only"
                   onChange={(e) => void onLibraryFiles(e.target.files)}
                 />
@@ -267,7 +335,7 @@ export function Ii1LineAttachSheet({
                     type="button"
                     className="ii1-line-attach__photo-tile ii1-line-attach__photo-tile--library"
                     onClick={() => libraryRef.current?.click()}
-                    disabled={uploading}
+                    disabled={uploading || slotsLeft <= 0}
                   >
                     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden>
                       <rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" strokeWidth="1.6" />
@@ -280,13 +348,13 @@ export function Ii1LineAttachSheet({
                         strokeLinejoin="round"
                       />
                     </svg>
-                    <span>Photo library</span>
+                    <span>Library</span>
                   </button>
                   <button
                     type="button"
                     className="ii1-line-attach__photo-tile ii1-line-attach__photo-tile--camera"
                     onClick={() => setCameraOpen(true)}
-                    disabled={uploading}
+                    disabled={uploading || slotsLeft <= 0}
                   >
                     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden>
                       <path
@@ -305,9 +373,7 @@ export function Ii1LineAttachSheet({
                     Uploading…
                   </p>
                 ) : (
-                  <p className="ii1-line-attach__hint">
-                    Pick from your library or take a new photo. Sends as a Line in this chat.
-                  </p>
+                  <p className="ii1-line-attach__hint">{lineAttachHint(slotsLeft)}</p>
                 )}
               </div>
             ) : null}
@@ -449,7 +515,13 @@ export function Ii1LineAttachSheet({
         onClose={() => setCameraOpen(false)}
         onCapture={(file) => {
           setCameraOpen(false);
-          void uploadImage(file);
+          void (async () => {
+            const item = await uploadMediaFile(file, currentMedia);
+            if (item) {
+              onPick({ media: [item] });
+              onClose();
+            }
+          })();
         }}
       />
     </>
