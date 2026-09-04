@@ -35,9 +35,11 @@ export default async function WelcomePage({ searchParams }: WelcomePageProps) {
     tabParam ??
     (params.error === "no_account"
       ? "signup"
-      : rememberedHandle || returning
+      : params.error === "oauth_expired" || params.error === "auth"
         ? "signin"
-        : "signup");
+        : rememberedHandle || returning
+          ? "signin"
+          : "signup");
 
   const user = isPreview ? null : await getCurrentUser();
   const authNext = sanitizeLoginNext(params.next) ?? "/explore";
