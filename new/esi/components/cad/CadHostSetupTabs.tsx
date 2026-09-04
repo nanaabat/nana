@@ -19,10 +19,7 @@ type Props = {
   product: CadSetupProduct;
 };
 
-/**
- * Shared CAD shape: Dood for all CAD apps + per-CAD Dood (Rhino / Revit / Illustrator).
- * Model pages pass a product slug for copy only; the download is always Dood.
- */
+/** All-apps download + per-CAD tabs. Two words max. */
 export function CadHostSetupTabs({ session: _session, product }: Props) {
   const [hosts, setHosts] = useState<HostManifest[]>([]);
   const liveHosts = hosts.filter((h) => h.setup_live && h.status !== "suspend");
@@ -42,20 +39,14 @@ export function CadHostSetupTabs({ session: _session, product }: Props) {
       .catch(() => {});
   }, []);
 
-  const upcoming = hosts.filter((h) => !h.setup_live && h.status !== "suspend");
   const activeHost = liveHosts.find((h) => h.tool === active) ?? liveHosts[0];
-  const tabLabel = "Dood host setup";
 
   return (
     <div className="flex flex-col gap-6">
       <ProductSetupDownloadCard product={product} hosts="all" emphasized />
 
       <div className="flex flex-col gap-4">
-        <p className="text-sm font-medium text-[var(--esi-text-muted)]">
-          Or install Dood for one CAD app
-        </p>
-
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label={tabLabel}>
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Hosts">
           {liveHosts.map((h) => (
             <button
               key={h.tool}
@@ -82,12 +73,6 @@ export function CadHostSetupTabs({ session: _session, product }: Props) {
           />
         ) : null}
       </div>
-
-      {upcoming.length > 0 ? (
-        <p className="text-xs text-[var(--esi-text-muted)]">
-          Coming soon: {upcoming.map((h) => h.label).join(", ")}.
-        </p>
-      ) : null}
     </div>
   );
 }

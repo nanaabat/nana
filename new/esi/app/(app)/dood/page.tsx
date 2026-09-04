@@ -27,12 +27,10 @@ export default async function DoodPage() {
     return (
       <div className="esi-echo-page mx-auto max-w-3xl py-6">
         <section className="esi-echo-card">
-          <p className="esi-echo-card__eyebrow">Dood</p>
-          <h2 className="esi-echo-card__title">Not available yet</h2>
-          <p className="esi-echo-card__body">Beta access required.</p>
+          <h2 className="esi-echo-card__title">Dood</h2>
           <div className="esi-echo-card__actions">
             <Link href="/beta-hub" className="esi-echo-card__cta">
-              Open Beta
+              Beta
             </Link>
             <Link href="/account/plan" className="esi-echo-card__link">
               Plan
@@ -56,9 +54,7 @@ export default async function DoodPage() {
       return (
         <div className="esi-echo-page mx-auto max-w-3xl py-6">
           <section className="esi-echo-card">
-            <p className="esi-echo-card__eyebrow">Dood</p>
-            <h2 className="esi-echo-card__title">Unlock to install</h2>
-            <p className="esi-echo-card__body">Active beta plan required.</p>
+            <h2 className="esi-echo-card__title">Dood</h2>
             <div className="esi-echo-card__actions">
               <Link href="/account/plan" className="esi-echo-card__cta">
                 Plan

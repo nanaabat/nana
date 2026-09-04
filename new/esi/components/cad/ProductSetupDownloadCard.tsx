@@ -5,34 +5,15 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import {
   PRODUCT_CAD_SETUP,
-  doodPerHostLede,
   type CadSetupProduct,
 } from "@/lib/ooo/product-cad-setup";
 
 type Props = {
   product: CadSetupProduct;
-  /** `all` = universal all-CAD card; otherwise a CAD host tool id. */
   hosts: "all" | string;
   hostLabel?: string;
-  /** Emphasize the universal card. */
   emphasized?: boolean;
 };
-
-async function downloadFrom(url: string, filename: string) {
-  const res = await fetch(url, { credentials: "include" });
-  if (!res.ok) {
-    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-    const msg = data.error ?? data.message;
-    throw new Error(typeof msg === "string" ? msg : `Download failed (${res.status})`);
-  }
-  const blob = await res.blob();
-  const objectUrl = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = objectUrl;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(objectUrl);
-}
 
 function resolveFilename(
   product: CadSetupProduct,
@@ -56,8 +37,8 @@ function resolveFilename(
 }
 
 /**
- * Product-scoped setup download (universal all-CAD or one CAD host).
- * Never falls back to Echo APIs for non-Echo products. No Rhino version pickers.
+ * Setup download card. Two words max.
+ * Download starts in 0s via same-origin navigation (no blob wait).
  */
 export function ProductSetupDownloadCard({
   product,
@@ -66,27 +47,14 @@ export function ProductSetupDownloadCard({
   emphasized = false,
 }: Props) {
   const route = PRODUCT_CAD_SETUP[product];
-  const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [versionPayload, setVersionPayload] = useState<Record<string, unknown> | null>(
     null,
   );
 
-  const unavailableLabel =
-    hosts === "all" ? "all CAD apps" : (hostLabel ?? hosts);
   const downloadUrl = route.downloadUrl(hosts);
   const available = Boolean(downloadUrl);
-  const title =
-    hosts === "all"
-      ? route.universalTitle
-      : `${route.label} Setup for ${hostLabel ?? hosts}`;
-  const lede =
-    hosts === "all"
-      ? route.universalLede
-      : available
-        ? doodPerHostLede(hostLabel ?? hosts)
-        : null;
+  const title = hosts === "all" ? route.universalTitle : (hostLabel ?? hosts);
 
   useEffect(() => {
     if (!route.versionUrl || !available) return;
@@ -100,26 +68,20 @@ export function ProductSetupDownloadCard({
       .catch(() => {});
   }, [route.versionUrl, available]);
 
-  const products =
-    Array.isArray(versionPayload?.enable_products)
-      ? (versionPayload.enable_products as string[])
-      : [];
   const displayVersion =
     typeof versionPayload?.version === "string" ? versionPayload.version : null;
   const filename = resolveFilename(product, hosts, versionPayload);
 
-  async function onDownload() {
+  function onDownload() {
     if (!downloadUrl) return;
-    setError(null);
-    setLoading(true);
-    try {
-      await downloadFrom(downloadUrl, filename);
-      setDone(true);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Download failed");
-    } finally {
-      setLoading(false);
-    }
+    const a = document.createElement("a");
+    a.href = downloadUrl;
+    a.setAttribute("download", filename);
+    a.rel = "noopener";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setDone(true);
   }
 
   return (
@@ -128,6 +90,7 @@ export function ProductSetupDownloadCard({
         emphasized ? "border-2 border-[var(--esi-accent)]/30" : ""
       }`}
     >
+<<<<<<< HEAD
       <div>
         {hosts === "all" ? (
           <p className="text-xs font-medium uppercase tracking-wide text-[var(--esi-accent)]">
@@ -142,20 +105,18 @@ export function ProductSetupDownloadCard({
         {lede ? (
           <p className="mt-1 text-sm text-[var(--esi-text-muted)]">{lede}</p>
         ) : null}
-        {hosts === "all" && products.length > 0 ? (
+        {hosts === "all" && products.length > 1 ? (
           <p className="mt-2 text-sm text-[var(--esi-text)]">
             Includes: {products.map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(", ")}
           </p>
         ) : null}
       </div>
+=======
+      <h2 className="text-lg font-semibold text-[var(--esi-text)]">{title}</h2>
+>>>>>>> 39bc652f (Start Dood Download in 0s via direct same-origin link.)
 
       {displayVersion && available ? (
-        <p className="rounded-md border border-[var(--esi-border-subtle)] bg-[var(--esi-surface)] px-3 py-2 text-xs text-[var(--esi-text-muted)]">
-          Setup version:{" "}
-          <code className="text-[var(--esi-text)]">
-            Dood v{displayVersion}
-          </code>
-        </p>
+        <p className="font-mono text-xs text-[var(--esi-text-muted)]">v{displayVersion}</p>
       ) : null}
 
       {!available ? (
@@ -163,39 +124,20 @@ export function ProductSetupDownloadCard({
           className="rounded-md border border-[var(--esi-border-subtle)] bg-[var(--esi-surface)] px-3 py-2 text-sm text-[var(--esi-text)]"
           role="status"
         >
-          {route.unavailableMessage(unavailableLabel)}
-        </p>
-      ) : null}
-
-      {error ? (
-        <p
-          className="rounded-md border border-[var(--esi-border-subtle)] bg-[var(--esi-surface)] px-3 py-2 text-sm text-[var(--esi-text)]"
-          role="alert"
-        >
-          {error}
+          {route.unavailableMessage(hostLabel ?? hosts)}
         </p>
       ) : null}
 
       {done ? (
         <p className="rounded-md border border-[var(--esi-border-subtle)] bg-[var(--esi-surface)] px-3 py-2 text-sm text-[var(--esi-text)]">
-          Download started. Double-click the .cmd (install is usually under a minute),
-          then open your CAD app and run OooConnect.
+          Run .cmd
         </p>
       ) : null}
 
       {available ? (
-        <>
-          <Button onClick={onDownload} disabled={loading}>
-            {loading
-              ? "Preparing installer…"
-              : `Download Dood${displayVersion ? ` v${displayVersion}` : ""}`}
-          </Button>
-          <p className="text-xs text-[var(--esi-text-muted)]">
-            Saves as <code className="text-[var(--esi-text)]">{filename}</code>.
-            The .cmd is tiny; the plugin zip downloads when you run it (registry-first,
-            same path as Echo Setup).
-          </p>
-        </>
+        <Button onClick={onDownload} type="button">
+          Download
+        </Button>
       ) : null}
     </Card>
   );

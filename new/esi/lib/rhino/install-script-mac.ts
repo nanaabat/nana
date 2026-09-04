@@ -34,7 +34,8 @@ OOO_ENDPOINT=''
 DEVICE_LEASE_TOKEN=''
 ESI_DIR="\${HOME}/.esi"
 EchoPluginGuid='${ECHO_PLUGIN_GUID}'
-InstallDir="\${HOME}/Library/Application Support/McNeel/Rhinoceros/8.0/Plug-ins/Ooo Echo (\${EchoPluginGuid})"
+InstallDir="\${HOME}/Library/Application Support/McNeel/Rhinoceros/8.0/Plug-ins/Dood (\${EchoPluginGuid})"
+LegacyInstallDir="\${HOME}/Library/Application Support/McNeel/Rhinoceros/8.0/Plug-ins/Ooo Echo (\${EchoPluginGuid})"
 
 echo ""
 echo "  Dood v\${EchoSetupVersion}"
@@ -89,7 +90,7 @@ PY
     return 0
   fi
   if [ -z "\${REFRESH_TOKEN}" ]; then
-    echo "  Session expired. Sign in at \${APP_URL}/models/ooo and download Dood."
+    echo "  Session expired. Sign in at \${APP_URL}/dood and download Dood."
     return 1
   fi
   echo "  Refreshing Esi session..."
@@ -108,7 +109,7 @@ PY
     "\${APP_URL}/api/desktop/auth/refresh" || true)
   if [ "\$code" != "200" ]; then
     echo "  Could not refresh session (HTTP \$code)."
-    echo "  Sign in at \${APP_URL}/models/ooo and download Dood."
+    echo "  Sign in at \${APP_URL}/dood and download Dood."
     return 1
   fi
   TOKEN=$(python3 - <<'PY'
@@ -119,7 +120,7 @@ PY
 )
   if [ -z "\$TOKEN" ]; then
     echo "  Refresh returned no token."
-    echo "  Sign in at \${APP_URL}/models/ooo and download Dood."
+    echo "  Sign in at \${APP_URL}/dood and download Dood."
     return 1
   fi
   local new_rt
@@ -156,10 +157,9 @@ mkdir -p "\$ESI_DIR"
 save_echo_host_profile || exit 1
 ensure_echo_device_lease || true
 if [ -n "\${REFRESH_TOKEN}" ]; then
-  echo "  [OK] refreshToken saved - Rhino can renew session after long idle"
+  :
 else
-  echo "  [WARN] No refreshToken in this download - parking permit still applies after first link."
-  echo "         Sign in at \${APP_URL}/models/ooo and download Dood while the browser session is active."
+  echo "  [WARN] Sign in at \${APP_URL}/dood and re-download Dood while signed in."
 fi
 
 # Prefer quitting Rhino so plugin files are not locked.
@@ -191,7 +191,7 @@ HTTP_CODE=$(curl -sS -o "\$ZIP_PATH" -w "%{http_code}" \\
 if [ "\$HTTP_CODE" != "200" ]; then
   echo "  Failed to download plugin bundle (HTTP \$HTTP_CODE)."
   if [ "\$HTTP_CODE" = "401" ] || [ "\$HTTP_CODE" = "403" ]; then
-    echo "  Hint: session expired mid-setup. Re-download Dood from \${APP_URL}/models/ooo."
+    echo "  Hint: session expired mid-setup. Re-download Dood from \${APP_URL}/dood."
   fi
   exit 1
 fi
@@ -211,6 +211,9 @@ fi
 find "\$InstallDir" -mindepth 1 -maxdepth 1 -exec rm -rf {} +
 cp "\$RHP" "\$InstallDir/Ooo.Rhino.rhp"
 cp "\$CLIENT" "\$InstallDir/Ooo.Client.dll"
+if [ -d "\$LegacyInstallDir" ] && [ "\$LegacyInstallDir" != "\$InstallDir" ]; then
+  rm -rf "\$LegacyInstallDir"
+fi
 
 # Fail loudly if the downloaded .rhp is not this EchoSetup version (stale zip / lock skip).
 if command -v python3 >/dev/null 2>&1; then
@@ -224,13 +227,11 @@ if needle not in b:
 PY
   then
     echo "  Installed plugin version mismatch."
-    echo "  Expected UTF-16 marker v\$EchoSetupVersion inside Ooo.Rhino.rhp."
-    echo "  Quit Rhino completely, then re-download Dood from \${APP_URL}/models/ooo."
+    echo "  Quit Rhino, then re-download Dood from \${APP_URL}/dood."
     exit 1
   fi
-  echo "  [OK] On-disk Ooo.Rhino.rhp contains v\$EchoSetupVersion"
 else
-  echo "  [WARN] python3 missing - skipped on-disk version marker check"
+  echo "  [WARN] python3 missing - skipped version check"
 fi
 
 # Clear quarantine on installed binaries when possible.
@@ -238,16 +239,10 @@ if command -v xattr >/dev/null 2>&1; then
   xattr -dr com.apple.quarantine "\$InstallDir" 2>/dev/null || true
 fi
 
-echo "  [OK] Dood installed for Rhino 8"
-echo "       \$InstallDir"
+echo "  [OK] Rhino ready"
 echo ""
-echo "  Next:"
-echo "    1. Restart Rhino 8"
-echo "    2. Open a saved .3dm"
-echo "    3. Run: OooConnect"
-echo ""
-echo "  Gatekeeper tip: if macOS blocks this .command on first run, right-click the file"
-echo "  and choose Open (or clear quarantine: xattr -d com.apple.quarantine <file>)."
+echo "  Next: restart Rhino 8, open a saved .3dm, run OooConnect."
+echo "  Gatekeeper tip: if macOS blocks this .command, right-click and choose Open."
 echo ""
 ECHO_SETUP_VERSION="\$EchoSetupVersion" APP_URL="\$APP_URL" python3 - <<'PY'
 import json, os, datetime
@@ -261,8 +256,7 @@ stamp = {
 }
 open(os.path.join(esi, "dood-setup.json"), "w").write(json.dumps(stamp, indent=2) + "\\n")
 PY
-echo "  [OK] Wrote ~/.esi/dood-setup.json"
-echo "  Done! Models appear in Dood from your Esi account."
+echo "  Dood ready. Open Rhino and run OooConnect."
 echo ""
 `;
 
