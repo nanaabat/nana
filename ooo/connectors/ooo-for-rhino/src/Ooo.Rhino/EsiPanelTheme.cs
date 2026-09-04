@@ -31,7 +31,46 @@ internal static class EsiPanelTheme
     public static Color Text => IsLight ? LightText : DarkText;
     public static Color Muted => IsLight ? LightMuted : DarkMuted;
     public static Color Accent => IsLight ? LightAccent : DarkAccent;
+    public static Color OnAccent => IsLight ? LightBg : DarkBg;
     public static Color Border => IsLight ? LightBorder : DarkBorder;
+
+    /// <summary>II.I profile primary (filled accent, on-accent ink).</summary>
+    public static void StylePrimary(Button button)
+    {
+        if (button is null) return;
+        try
+        {
+            button.BackgroundColor = Accent;
+            button.TextColor = OnAccent;
+        }
+        catch
+        {
+            button.TextColor = Text;
+        }
+    }
+
+    /// <summary>II.I profile outline chip. <paramref name="on"/> inverts like a selected pill.</summary>
+    public static void StyleChip(Button button, bool on)
+    {
+        if (button is null) return;
+        try
+        {
+            if (on)
+            {
+                button.BackgroundColor = Accent;
+                button.TextColor = OnAccent;
+            }
+            else
+            {
+                button.BackgroundColor = Surface;
+                button.TextColor = Text;
+            }
+        }
+        catch
+        {
+            button.TextColor = Text;
+        }
+    }
 
     /// <summary>Pick light vs dark from Rhino command-prompt background when available.</summary>
     public static void RefreshFromRhinoAppearance()

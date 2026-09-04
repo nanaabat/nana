@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { TimeMachineAskButton } from "@/components/ooo/TimeMachineAskButton";
+import { ChronicleOrbitPreview } from "@/components/chronicle/ChronicleOrbitPreview";
 import { ChronicleVaultReelExport } from "@/components/chronicle/ChronicleVaultReelExport";
 import { TimeMachinePostModal } from "@/components/chronicle/TimeMachinePostModal";
 import { PublicChronicleScrubber } from "@/components/feed/PublicChronicleScrubber";
@@ -121,12 +122,10 @@ function ViewportContent({ frame, versionLabel }: { frame: PublicChronicleFrame;
 
   if (previewSrc && frame.previewKind !== "video") {
     return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
+      <ChronicleOrbitPreview
         key={frame.stateId}
         src={previewSrc}
         alt={frame.label}
-        className="esi-tm-machine__project-img"
         onError={() => setPreviewFailed(true)}
       />
     );
@@ -143,7 +142,7 @@ function ViewportContent({ frame, versionLabel }: { frame: PublicChronicleFrame;
         {frame.actorLabel ? <p className="esi-tm-machine__file-ver">{frame.actorLabel}</p> : null}
         <p className="esi-tm-machine__file-ver">{versionLabel}</p>
         <p className="esi-tm-machine__viewport-hint">
-          No viewport still yet. Seal once in Rhino Echo 1.5.91+, or pause after a command so the still can sync,
+          No viewport still yet. Pause after a command (or Seal) in Dood so the still can sync,
           then Refresh.
         </p>
       </div>
@@ -266,11 +265,13 @@ export function ChronicleMachineDisplay({
   const momentHref = demoMode ? "#demo-moment" : `/projects/${projectId}?tab=chronicle#state-${frame.stateId}`;
   const chronicleHref = demoMode ? "/demo/studio" : `/projects/${projectId}?tab=chronicle`;
   const showBranches = branches.length > 1 && onBranchChange;
-  const downloadLabel = frame.downloadFilename
-    ? `Download ${frame.downloadFilename}`
-    : frame.ext
-      ? `Download .${frame.ext}`
-      : "Download exact CAD";
+  const downloadLabel = frame.isSealTip && frame.canDownload
+    ? `Download CAD up to this Seal${frame.downloadFilename ? ` (${frame.downloadFilename})` : ""}`
+    : frame.downloadFilename
+      ? `Download ${frame.downloadFilename}`
+      : frame.ext
+        ? `Download .${frame.ext}`
+        : "Download exact CAD";
 
   async function onDownloadExact() {
     if (demoMode || downloadBusy) return;
@@ -278,7 +279,7 @@ export function ChronicleMachineDisplay({
     setDownloadNote(null);
     setDownloadBusy(true);
     try {
-      await downloadChronicleExactCad(frame);
+      await downloadChronicleExactCad(frame, projectId);
       setDownloadNote(
         `Saved ${frame.downloadFilename || frame.filename || "CAD file"} with the original extension.`,
       );
@@ -535,10 +536,9 @@ export function ChronicleMachineDisplay({
         ) : null}
         {!demoMode && !frame.canDownload && !iconActions ? (
           <p className="esi-tm-machine__readout-copy">
-            Exact CAD is not on web yet. In Rhino (Echo 1.5.91+): stay signed in, Save the .3dm
-            or Seal (OooConnect also mirrors Untitled via Idle export). Watch the command line
-            for &quot;tip CAD mirrored&quot; with a state id, then Refresh. Viewport stills sync
-            after Seal or a modeling pause; Download uses the tip file, not every scrub step.
+            Exact CAD is not on web yet for this row. Seal (or Save) in Dood while connected,
+            then Refresh. Viewport stills sync after a modeling pause or Seal. Download is that
+            Seal CAD blob, not every moment.
           </p>
         ) : null}
         {newSealNotice ? (
@@ -590,8 +590,10 @@ export function ChronicleMachineDisplay({
                   icon={<VaultDownloadIcon />}
                   title={
                     frame.canDownload
-                      ? `Save exact CAD (${frame.downloadFilename ?? "CAD"})`
-                      : "Save the .3dm in Rhino while connected, then Refresh"
+                      ? frame.isSealTip
+                        ? `Save CAD up to this Seal (${frame.downloadFilename ?? "CAD"})`
+                        : `Save exact CAD (${frame.downloadFilename ?? "CAD"})`
+                      : "Seal or Save the .3dm in Dood while connected, then Refresh"
                   }
                   disabled={!frame.canDownload || downloadBusy}
                   onClick={() => void onDownloadExact()}
@@ -696,8 +698,10 @@ export function ChronicleMachineDisplay({
               disabled={!frame.canDownload || downloadBusy}
               title={
                 frame.canDownload
-                  ? `Save the exact host file (${frame.downloadFilename ?? "CAD"})`
-                  : "No tip CAD on web yet. In Rhino: Save the .3dm (or Seal) while connected, then Refresh."
+                  ? frame.isSealTip
+                    ? `Save CAD up to this Seal (${frame.downloadFilename ?? "CAD"})`
+                    : `Save the exact host file (${frame.downloadFilename ?? "CAD"})`
+                  : "No Seal CAD on web yet. In Dood: Seal (or Save) while connected, then Refresh."
               }
               onClick={() => void onDownloadExact()}
             >
