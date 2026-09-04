@@ -5,6 +5,12 @@ import {
   formatLineFeedTime,
   formatShippedLineMeta,
   II1_LINE_24H_MS,
+  II1_LINE_CHAINS_COMPOSE_LABEL,
+  II1_LINE_CHAINS_COMPOSE_PLACEHOLDER,
+  II1_LINE_CHAINS_EMPTY_PANE,
+  II1_LINE_CHAINS_ENCRYPTED,
+  II1_LINE_CHAINS_FOLDER_REQUESTS,
+  II1_LINE_CHAINS_FOLDER_TEAM,
   II1_LINE_COMPOSE_LABEL,
   II1_LINE_HOME_LABEL,
   II1_LINE_MAX_CHARS,
@@ -126,5 +132,14 @@ describe("shipped Lines expiry helpers", () => {
     expect(isIi1LineUserVisibility("vault")).toBe(false);
     expect(isIi1LineUserVisibility("public")).toBe(true);
     expect(isIi1LineUserVisibility("followers")).toBe(true);
+  });
+
+  it("exposes Chains-native vocabulary", () => {
+    expect(II1_LINE_CHAINS_COMPOSE_LABEL).toBe("Continue the chain");
+    expect(II1_LINE_CHAINS_COMPOSE_PLACEHOLDER).toBe("Continue the chain…");
+    expect(II1_LINE_CHAINS_EMPTY_PANE).toBe("Open a chain to keep the next moments linked.");
+    expect(II1_LINE_CHAINS_ENCRYPTED).toBe("Encrypted chain");
+    expect(II1_LINE_CHAINS_FOLDER_REQUESTS).toBe("Hidden");
+    expect(II1_LINE_CHAINS_FOLDER_TEAM).toBe("Team");
   });
 });

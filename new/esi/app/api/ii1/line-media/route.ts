@@ -1,14 +1,16 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getCurrentUser } from "@/lib/auth/session";
-import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
-import { randomUUID } from "node:crypto";
+import { ii1MediaS3Configured } from "@/lib/media/ii1-s3-media";
+import { uploadMomentMedia } from "@/lib/media/moment-media-upload";
 
 export const maxDuration = 60;
 
-const BUCKET = "moment-media";
 const MAX_BYTES = 6 * 1024 * 1024;
 
-/** POST multipart `file` image → store under line-attach/ and return a media URL for DM bodies. */
+/**
+ * POST multipart `file` image → store under line-attach/ and return a media URL for Line bodies.
+ * Prefers II.I S3 (same path as moments) so Capacitor / web hosts do not hit a broken Supabase DNS.
+ */
 export async function POST(request: Request) {
   const user = await getCurrentUser();
   if (!user) {
@@ -36,35 +38,34 @@ export async function POST(request: Request) {
     });
   }
 
-  const admin = createSupabaseServiceRoleClient();
-  if (!admin) {
+  try {
+    const uploaded = await uploadMomentMedia({
+      userId: user.id,
+      momentId: "line-attach",
+      file,
+      contentType: file.type || "image/jpeg",
+      filename: file.name || undefined,
+    });
+    const pathParam = uploaded.mediaRef;
+    const url = `/api/moments/media?path=${encodeURIComponent(pathParam)}`;
+    return jsonOk(
+      request,
+      {
+        url,
+        path: uploaded.storagePath,
+        storage: ii1MediaS3Configured() ? "s3" : "supabase",
+      },
+      { status: 201 },
+    );
+  } catch (e) {
+    const raw = e instanceof Error ? e.message : "Upload failed";
+    const dns =
+      /name resolution failed|ENOTFOUND|getaddrinfo|EAI_AGAIN|dns/i.test(raw);
     return jsonError(request, 503, {
-      code: "storage_unavailable",
-      message: "Storage not configured",
+      code: dns ? "storage_dns" : "upload_failed",
+      message: dns
+        ? "Media storage host is unreachable. Try again, or ask ops to confirm II.I media S3."
+        : raw || "Upload failed",
     });
   }
-
-  const ext =
-    file.type === "image/png"
-      ? "png"
-      : file.type === "image/webp"
-        ? "webp"
-        : file.type === "image/gif"
-          ? "gif"
-          : "jpg";
-  const path = `${user.id}/line-attach/${randomUUID()}.${ext}`;
-  const bytes = Buffer.from(await file.arrayBuffer());
-  const { error } = await admin.storage.from(BUCKET).upload(path, bytes, {
-    contentType: file.type || "image/jpeg",
-    upsert: false,
-  });
-  if (error) {
-    return jsonError(request, 503, {
-      code: "upload_failed",
-      message: error.message || "Upload failed",
-    });
-  }
-
-  const url = `/api/moments/media?path=${encodeURIComponent(path)}`;
-  return jsonOk(request, { url, path }, { status: 201 });
 }

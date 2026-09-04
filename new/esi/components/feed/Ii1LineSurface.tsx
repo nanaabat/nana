@@ -253,12 +253,16 @@ export function Ii1LineSurface({ profileHandle, viewerAvatarUrl = null }: Props)
         open={dropOpen}
         seedBody={seedBody}
         viewerHandle={profileHandle}
+        teardrop
         onClose={() => setDropOpen(false)}
         onShipped={() => {
           setDropOpen(false);
           setSeedBody("");
           setLineProfileHandle(null);
           selectSurface("yours");
+          window.setTimeout(() => {
+            window.dispatchEvent(new CustomEvent("ii1-line-fresh-drop"));
+          }, 40);
         }}
       />
     </section>
