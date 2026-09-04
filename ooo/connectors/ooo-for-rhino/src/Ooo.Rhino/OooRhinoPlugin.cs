@@ -129,10 +129,10 @@ public class OooRhinoPlugin : PlugIn
                 });
             }
             OooLog.Debug(
-                "Commands: Ooo (new vault / Ctrl+Alt+O), OooConnect (Connect / Ctrl+Alt+C), "
-                + "OooShowHistory (History / Ctrl+Alt+H), "
+                "Commands: Ooo (new vault / Ctrl+Alt+O), OooConnect (Connect / OC / Ctrl+Alt+C), "
+                + "OooShowHistory (History / OSH / Ctrl+Alt+H), "
                 + "OooHistoryGo (HistoryGo / Ctrl+Alt+G · S/M · ↑↓ · Enter), "
-                + "OooSeal (Ctrl+Alt+S / Seal), StayOnMain / BranchMerge|Join / BranchExplore|MakeBranch, "
+                + "OooSeal (Ctrl+Alt+S / Seal / OS), StayOnMain / BranchMerge|Join / BranchExplore|MakeBranch, "
                 + "OooKnife, Zip, OooLand, OooRecover, SessionTest / OooManualSessionTest.");
             if (OooRhinoFeature.ForwardEnabled)
                 OooLog.Debug("ORWD: ON");

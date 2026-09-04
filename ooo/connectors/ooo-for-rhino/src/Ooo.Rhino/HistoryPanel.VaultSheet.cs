@@ -23,15 +23,22 @@ public partial class HistoryPanel
     };
     private readonly DropDown _vault = new()
     {
+        Width = 168,
         ToolTip =
-            "Vault (many sheets). Pick a vault, then NewSheet (this canvas on main) or ExistingSheet "
-            + "(list vault sheets, or LinkSheet / LinkFolder). Sheet ≠ branch.",
+            "Vault (many sheets). Name is the vault you are on. Pick another to switch. "
+            + "Sheet is the dropdown beside it.",
     };
     private readonly DropDown _sheet = new()
     {
+        Width = 148,
         ToolTip =
             "Sheet under this vault (local .3dm filename). Opens another sheet in a new Rhino window "
             + "so this canvas stays untouched (geometry hard lock).",
+    };
+    private readonly Label _vaultSheetDot = new()
+    {
+        Text = "·",
+        ToolTip = "Vault name, then sheet name.",
     };
     private readonly Button _vaultRename = new()
     {
@@ -73,7 +80,7 @@ public partial class HistoryPanel
         _vaultLink.Click += (_, _) => OnVaultLink();
         PopulateEsiHostDropDown();
 
-        // Calm default: Vault + Sheet only. Host / Rename / New / Link live under Setup.
+        // Compact identity: current vault name · sheet name (dropdowns, no Vault:/Sheet: labels).
         _vaultPrimaryRow = new StackLayout
         {
             Orientation = Orientation.Horizontal,
@@ -81,10 +88,9 @@ public partial class HistoryPanel
             VerticalContentAlignment = VerticalAlignment.Center,
             Items =
             {
-                new Label { Text = "Vault:" },
-                _vault,
-                new Label { Text = "Sheet:" },
-                _sheet,
+                new StackLayoutItem(_vault, true),
+                _vaultSheetDot,
+                new StackLayoutItem(_sheet, true),
             },
         };
         _vaultSetupExtras = new StackLayout
@@ -102,7 +108,6 @@ public partial class HistoryPanel
                     VerticalContentAlignment = VerticalAlignment.Center,
                     Items =
                     {
-                        new Label { Text = "Esi host:" },
                         _esiHost,
                         _vaultRename,
                         _vaultNew,
@@ -262,7 +267,7 @@ public partial class HistoryPanel
             var seen = new HashSet<string>(StringComparer.Ordinal);
             var usedTitles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            void AddVault(string id, string title, string? openSheetName = null)
+            void AddVault(string id, string title)
             {
                 if (string.IsNullOrWhiteSpace(id) || !seen.Add(id)) return;
                 var shortId = BranchService.ShortVaultId(id);
@@ -277,22 +282,13 @@ public partial class HistoryPanel
                         ? name
                         : $"{name} ({shortId})";
                 usedTitles.Add(name ?? shortId);
-                // Keep vault title distinct from open sheet filename (CAM vs CAN confusion).
-                if (!string.IsNullOrWhiteSpace(openSheetName)
-                    && string.Equals(id, currentVault, StringComparison.Ordinal))
-                {
-                    label = $"{label} · sheet {openSheetName}";
-                }
                 _vault.Items.Add(new ListItem { Key = id, Text = label });
             }
 
             if (!string.IsNullOrEmpty(currentVault))
             {
                 var title = ResolveVaultDisplayTitle(session, doc, docPath);
-                var openSheet = string.IsNullOrWhiteSpace(docPath)
-                    ? null
-                    : Path.GetFileName(docPath);
-                AddVault(currentVault, title, openSheet);
+                AddVault(currentVault, title);
             }
 
             // Ooo created a vault; sheet not connected yet - still show the name (e.g. Microhome).

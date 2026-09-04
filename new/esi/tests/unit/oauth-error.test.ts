@@ -28,6 +28,12 @@ describe("buildAuthCallbackUrl", () => {
       "https://tryesi.com/auth/callback?intent=login",
     );
   });
+
+  it("attaches the server flow token", () => {
+    expect(buildAuthCallbackUrl("https://tryesi.com", "signup", "abc")).toBe(
+      "https://tryesi.com/auth/callback?intent=signup&f=abc",
+    );
+  });
 });
 
 describe("oauth-error helpers", () => {
