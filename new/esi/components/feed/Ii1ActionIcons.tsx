@@ -62,6 +62,20 @@ export function Ii1RepostIcon() {
   );
 }
 
+/** Views / stats bars (X-style) next to the count. */
+export function Ii1StatsIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M4 19V11M10 19V5M16 19v-7M22 19V8"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 export function Ii1SaveIcon({ filled = false }: { filled?: boolean }) {
   return (
     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden>
