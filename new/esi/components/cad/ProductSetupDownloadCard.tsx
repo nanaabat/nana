@@ -15,6 +15,8 @@ type Props = {
   emphasized?: boolean;
 };
 
+type DownloadPhase = "idle" | "preparing" | "ready";
+
 function resolveFilename(
   product: CadSetupProduct,
   hosts: "all" | string,
@@ -47,7 +49,7 @@ export function ProductSetupDownloadCard({
   emphasized = false,
 }: Props) {
   const route = PRODUCT_CAD_SETUP[product];
-  const [done, setDone] = useState(false);
+  const [phase, setPhase] = useState<DownloadPhase>("idle");
   const [versionPayload, setVersionPayload] = useState<Record<string, unknown> | null>(
     null,
   );
@@ -68,12 +70,20 @@ export function ProductSetupDownloadCard({
       .catch(() => {});
   }, [route.versionUrl, available]);
 
+  useEffect(() => {
+    if (phase !== "preparing") return;
+    // Browser download chrome often appears only after TTFB; keep Preparing visible until then.
+    const t = window.setTimeout(() => setPhase("ready"), 2500);
+    return () => window.clearTimeout(t);
+  }, [phase]);
+
   const displayVersion =
     typeof versionPayload?.version === "string" ? versionPayload.version : null;
   const filename = resolveFilename(product, hosts, versionPayload);
 
   function onDownload() {
-    if (!downloadUrl) return;
+    if (!downloadUrl || phase === "preparing") return;
+    setPhase("preparing");
     const a = document.createElement("a");
     a.href = downloadUrl;
     a.setAttribute("download", filename);
@@ -81,7 +91,6 @@ export function ProductSetupDownloadCard({
     document.body.appendChild(a);
     a.click();
     a.remove();
-    setDone(true);
   }
 
   return (
@@ -105,15 +114,25 @@ export function ProductSetupDownloadCard({
         </p>
       ) : null}
 
-      {done ? (
+      {phase === "preparing" ? (
+        <p
+          className="rounded-md border border-[var(--esi-border-subtle)] bg-[var(--esi-surface)] px-3 py-2 text-sm text-[var(--esi-text)]"
+          role="status"
+          aria-live="polite"
+        >
+          Preparing...
+        </p>
+      ) : null}
+
+      {phase === "ready" ? (
         <p className="rounded-md border border-[var(--esi-border-subtle)] bg-[var(--esi-surface)] px-3 py-2 text-sm text-[var(--esi-text)]">
           Run .cmd
         </p>
       ) : null}
 
       {available ? (
-        <Button onClick={onDownload} type="button">
-          Download
+        <Button onClick={onDownload} type="button" disabled={phase === "preparing"}>
+          {phase === "preparing" ? "Preparing..." : "Download"}
         </Button>
       ) : null}
     </Card>
