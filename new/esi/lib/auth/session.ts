@@ -36,7 +36,8 @@ export async function getCurrentUser(): Promise<User | null> {
       if (isIncompatibleSupabaseAccessToken(bearerToken)) {
         return resolveUserFromDeviceLeaseHeaders(headers);
       }
-      const ticket = await trustLocalAccessToken(bearerToken, { hasRefresh: false });
+      // CAD Bearer has no cookies; refresh lives in ~/.esi. Allow the 7-day HMAC grace.
+      const ticket = await trustLocalAccessToken(bearerToken, { hasRefresh: true });
       if (ticket.ok && ticket.user) return ticket.user;
       return resolveUserFromDeviceLeaseHeaders(headers);
     }
@@ -67,7 +68,7 @@ export async function getServerAccessToken(): Promise<string | null> {
     const bearerToken = bearerTokenFromAuthHeader(headers.get("authorization"));
     if (bearerToken) {
       if (!isIncompatibleSupabaseAccessToken(bearerToken)) {
-        const ticket = await trustLocalAccessToken(bearerToken, { hasRefresh: false });
+        const ticket = await trustLocalAccessToken(bearerToken, { hasRefresh: true });
         if (ticket.ok && ticket.accessToken) return ticket.accessToken;
       }
     }
