@@ -55,7 +55,7 @@ describe("Line floating dock drag", () => {
     const hook = readFileSync(join(process.cwd(), "hooks/useDraggableDock.ts"), "utf8");
     expect(src).toContain("useDockChromeGesture");
     expect(src).toContain("useDockDoubleTapAction");
-    expect(src).toContain("double tap to compose");
+    expect(src).toContain("double tap to drop");
     expect(src).toContain("repositionPointerHandlers");
     expect(hook).toContain("shouldBeginDockReposition");
     expect(hook).toContain("shouldStartDockRepositionImmediately");
