@@ -24,6 +24,7 @@ import { Ii1LineEngagementRail } from "@/components/feed/Ii1LineEngagementRail";
 import { Ii1LineQuotedEmbed } from "@/components/feed/Ii1LineQuotedEmbed";
 import { Ii1LineShareSheet } from "@/components/feed/Ii1LineShareSheet";
 import { FollowHandleButton } from "@/components/feed/FollowHandleButton";
+import { Ii1HeartIcon } from "@/components/feed/Ii1ActionIcons";
 import { TimeMachineMark } from "@/components/feed/TimeMachineMark";
 import { apiErrorMessage } from "@/lib/api/client-error";
 import { lockBodyScroll } from "@/lib/ui/body-scroll-lock";
@@ -169,6 +170,7 @@ export function Ii1LineCard({
   const [shareOpen, setShareOpen] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
   const [omgPop, setOmgPop] = useState(false);
+  const [lovePop, setLovePop] = useState(false);
   const [followingAuthor, setFollowingAuthor] = useState(false);
   const [followKnown, setFollowKnown] = useState(false);
   const replyCount = line.replyCount ?? replies.length;
@@ -183,13 +185,8 @@ export function Ii1LineCard({
 
   useEffect(() => {
     if (compact && !inChain) return;
-    if (
-      line.loves != null ||
-      line.omg != null ||
-      line.lovedByMe != null ||
-      line.omgByMe != null ||
-      line.repostedByMe != null
-    ) {
+    const hasCounts = typeof line.loves === "number" && typeof line.omg === "number";
+    if (hasCounts || line.lovedByMe != null || line.omgByMe != null || line.repostedByMe != null) {
       setEngagement({
         loves: line.loves ?? 0,
         omg: line.omg ?? 0,
@@ -201,8 +198,10 @@ export function Ii1LineCard({
         repostedByMe: line.repostedByMe ?? false,
         savedByMe: false,
       });
-      return;
     }
+    // Always fetch when Love/OMG totals were not attached so existing reactions show.
+    if (hasCounts) return;
+    let cancelled = false;
     void (async () => {
       try {
         const res = await fetch(`/api/ii1/lines/${encodeURIComponent(line.id)}/engagement`, {
@@ -210,13 +209,15 @@ export function Ii1LineCard({
           cache: "no-store",
         });
         const data = await res.json().catch(() => ({}));
-        if (res.ok) {
-          setEngagement((data as { engagement?: LineEngagementCounts }).engagement ?? null);
-        }
+        if (cancelled || !res.ok) return;
+        setEngagement((data as { engagement?: LineEngagementCounts }).engagement ?? null);
       } catch {
         /* optional */
       }
     })();
+    return () => {
+      cancelled = true;
+    };
   }, [
     line.id,
     compact,
@@ -275,6 +276,15 @@ export function Ii1LineCard({
     if (next) {
       setOmgPop(true);
       window.setTimeout(() => setOmgPop(false), 700);
+    }
+  };
+
+  const triggerLove = () => {
+    const next = !(engagement?.lovedByMe ?? line.lovedByMe);
+    void patchEngagement({ love: next });
+    if (next) {
+      setLovePop(true);
+      window.setTimeout(() => setLovePop(false), 700);
     }
   };
 
@@ -356,6 +366,11 @@ export function Ii1LineCard({
           OMG
         </span>
       ) : null}
+      {lovePop ? (
+        <span className="ii1-line-card__love-pop" aria-hidden>
+          <Ii1HeartIcon filled />
+        </span>
+      ) : null}
       <div className="ii1-line-card__brand" aria-hidden>
         Line
       </div>
@@ -385,7 +400,7 @@ export function Ii1LineCard({
           reposts={engagement?.reposts ?? line.reposts ?? 0}
           views={engagement?.views ?? line.views ?? 0}
           sealCount={replyCount}
-          onLove={() => void patchEngagement({ love: !(engagement?.lovedByMe ?? line.lovedByMe) })}
+          onLove={triggerLove}
           onOmg={triggerOmg}
           onRepost={() =>
             void patchEngagement({ repost: !(engagement?.repostedByMe ?? line.repostedByMe) })
