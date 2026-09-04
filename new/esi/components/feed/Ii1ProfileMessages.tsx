@@ -23,7 +23,7 @@ import {
 } from "@/lib/chat/e2e-client";
 import { isE2eEncryptedBody } from "@/lib/chat/e2e-envelope";
 import { listAllowedDmReactionEmojis } from "@/lib/ii1/dm-reactions";
-import { lineProfileHref } from "@/lib/ii1/line-profile";
+import { lineProfileHref, pushLineProfile } from "@/lib/ii1/line-profile";
 import {
   II1_LINE_CHAINS_COMPOSE_LABEL,
   II1_LINE_CHAINS_COMPOSE_PLACEHOLDER,
@@ -325,9 +325,7 @@ function snippetForReplyMessage(message: Message): string {
 }
 
 function openLineProfile(handle?: string | null) {
-  const href = lineProfileHref(handle);
-  if (typeof window === "undefined") return;
-  window.location.assign(href);
+  pushLineProfile(handle);
 }
 
 function MessageSenderRow({
@@ -1863,12 +1861,15 @@ export function Ii1ProfileMessages({
                 onClose={() => setAttachOpen(false)}
                 viewerHandle={profileHandle}
                 initialTab={attachTab}
-                onPick={({ body, autoSend }) => {
-                  if (autoSend) {
-                    void send(body);
+                onPick={({ body, media, autoSend }) => {
+                  const mediaBody = media?.map((m) => m.url).filter(Boolean).join("\n") || "";
+                  const next = [body?.trim(), mediaBody].filter(Boolean).join("\n");
+                  if (!next) return;
+                  if (autoSend || media?.length) {
+                    void send(next);
                     return;
                   }
-                  setDraft((prev) => `${prev}${body}`);
+                  setDraft((prev) => `${prev}${next}`);
                 }}
               />
             </>
