@@ -2,7 +2,6 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Ii1LaunchSplash } from "@/components/brand/Ii1LaunchSplash";
 import { ExploreTimeMachineFeed } from "@/components/explore/ExploreTimeMachineFeed";
 import { Ii1DesktopShell, type Ii1NavId } from "@/components/feed/Ii1DesktopShell";
 import { Ii1ProfileView } from "@/components/feed/Ii1ProfileView";
@@ -139,7 +138,6 @@ export function Ii1IphonePreview({
             <span>II.I</span>
           </div>
           <div className="ii1-iphone__app">
-            <Ii1LaunchSplash phonePreview force />
             <Ii1DesktopShell phonePreview active={tab} onPhoneTabSelect={setTab}>
               {body}
             </Ii1DesktopShell>
