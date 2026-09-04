@@ -40,6 +40,72 @@ jobs:
           echo "project_id=$PROJECT_ID" >> "$GITHUB_OUTPUT"
           echo "Using project id: $PROJECT_ID"
 
+      - name: Upsert GOTRUE_JWT_SECRET on esi-main + esi-test
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID_ESI_MAIN: ${{ secrets.VERCEL_PROJECT_ID_ESI_MAIN }}
+          VERCEL_PROJECT_ID_ESI_TEST: ${{ secrets.VERCEL_PROJECT_ID_ESI_TEST }}
+          ESI_MAIN_GOTRUE_JWT_SECRET: ${{ secrets.ESI_MAIN_GOTRUE_JWT_SECRET }}
+          ESI_TEST_GOTRUE_JWT_SECRET: ${{ secrets.ESI_TEST_GOTRUE_JWT_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "${ESI_MAIN_GOTRUE_JWT_SECRET:-}" ]; then
+            echo "skip GOTRUE_JWT_SECRET (ESI_MAIN_GOTRUE_JWT_SECRET unset)"
+            exit 0
+          fi
+          node <<'NODE'
+          const token = process.env.VERCEL_TOKEN;
+          const teamId = process.env.VERCEL_ORG_ID;
+          const mainSecret = process.env.ESI_MAIN_GOTRUE_JWT_SECRET;
+          const testSecret = process.env.ESI_TEST_GOTRUE_JWT_SECRET || mainSecret;
+          const projects = [
+            { id: process.env.VERCEL_PROJECT_ID_ESI_MAIN, label: "esi-main", value: mainSecret },
+            { id: process.env.VERCEL_PROJECT_ID_ESI_TEST, label: "esi-test", value: testSecret },
+          ];
+          async function listEnv(projectId) {
+            const res = await fetch(
+              `https://api.vercel.com/v9/projects/${projectId}/env?teamId=${teamId}`,
+              { headers: { Authorization: `Bearer ${token}` } },
+            );
+            if (!res.ok) throw new Error(`list env ${projectId}: ${res.status} ${await res.text()}`);
+            return (await res.json()).envs || [];
+          }
+          async function upsert(projectId, label, value) {
+            if (!projectId) throw new Error(`missing project id for ${label}`);
+            if (!value) { console.log(`skip ${label} (empty)`); return; }
+            const existing = (await listEnv(projectId)).filter((e) => e.key === "GOTRUE_JWT_SECRET");
+            for (const row of existing) {
+              const del = await fetch(
+                `https://api.vercel.com/v9/projects/${projectId}/env/${row.id}?teamId=${teamId}`,
+                { method: "DELETE", headers: { Authorization: `Bearer ${token}` } },
+              );
+              if (!del.ok) console.warn(`delete on ${label} failed: ${await del.text()}`);
+            }
+            const res = await fetch(
+              `https://api.vercel.com/v10/projects/${projectId}/env?teamId=${teamId}`,
+              {
+                method: "POST",
+                headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  key: "GOTRUE_JWT_SECRET",
+                  value,
+                  type: "encrypted",
+                  target: ["production", "preview"],
+                }),
+              },
+            );
+            if (!res.ok) throw new Error(`upsert on ${label}: ${res.status} ${await res.text()}`);
+            console.log(`upserted GOTRUE_JWT_SECRET on ${label} (${value.length} chars)`);
+          }
+          (async () => {
+            for (const p of projects) {
+              console.log(`--- ${p.label} ---`);
+              await upsert(p.id, p.label, p.value);
+            }
+          })().catch((err) => { console.error(err); process.exit(1); });
+          NODE
+
       - name: Sync Feature release owners (+ required keys for sync script)
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -48,6 +114,7 @@ jobs:
           ESI_MAIN_NEXT_PUBLIC_APP_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_APP_URL || 'https://tryesi.com' }}
           ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL }}
           ESI_MAIN_NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          ESI_MAIN_GOTRUE_JWT_SECRET: ${{ secrets.ESI_MAIN_GOTRUE_JWT_SECRET }}
           ESI_MAIN_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ESI_MAIN_SUPABASE_SERVICE_ROLE_KEY }}
           ESI_MAIN_NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}
           ESI_MAIN_STRIPE_SECRET_KEY: ${{ secrets.ESI_MAIN_STRIPE_SECRET_KEY }}
