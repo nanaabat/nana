@@ -34,7 +34,7 @@ public partial class HistoryPanel : Panel, IPanel
 
     private readonly uint _docSerial;
 
-    private readonly GridView _grid = new() { ShowHeader = true, AllowMultipleSelection = false };
+    private readonly GridView _grid = new() { ShowHeader = false, AllowMultipleSelection = false };
 
     private readonly Button _refresh = new() { Text = "Refresh" };
 
@@ -50,11 +50,11 @@ public partial class HistoryPanel : Panel, IPanel
         ToolTip = "Drop dead local capture journal + Esi outbox entries for this vault (irreversible).",
     };
 
-    private readonly Button _land = new() { Text = "Land here" };
+    private readonly Button _land = new() { Text = "Land" };
 
-    private readonly Button _landHead = new() { Text = "Return to latest" };
+    private readonly Button _landHead = new() { Text = "Latest", Visible = false };
 
-    private readonly Button _landSaved = new() { Text = "Return to saved" };
+    private readonly Button _landSaved = new() { Text = "Saved", Visible = false };
 
     private readonly Button _fork = new() { Text = "Fork", ToolTip = "Copy this vault’s OOO History into your own Esi vault." };
     private readonly Button _knife = new()
@@ -76,7 +76,7 @@ public partial class HistoryPanel : Panel, IPanel
 
     private readonly Label _hint;
 
-        private readonly Label _status = new() { Text = "Not connected. Connect (Ctrl+Alt+C) on a saved file." };
+        private readonly Label _status = new() { Text = "Connect (Ctrl+Alt+C)" };
 
     private readonly DropDown _branch = new() { ToolTip = "Active branch — switch futures or rename with the button beside it." };
 
@@ -212,12 +212,11 @@ public partial class HistoryPanel : Panel, IPanel
     {
         Text = "Seal",
         ToolTip =
-            "Name the Working tip as a Seal (list + Chronicle). Ctrl+Alt+S. Command: Seal.",
+            "Name the Working tip as a Seal (list + Chronicle). Ctrl+Alt+S. Commands: Seal, OS.",
     };
     private readonly TextBox _sealName = new()
     {
-        PlaceholderText = "Seal name",
-        Width = 160,
+        PlaceholderText = "Name",
         ToolTip = "Name for the next Seal. Enter seals. Escape clears.",
     };
     private readonly Button _autoSeal = new()
@@ -305,8 +304,23 @@ public partial class HistoryPanel : Panel, IPanel
         Visible = false,
     };
     private readonly StackLayout _traceRow;
-    private readonly DropDown _hostModel = new() { ToolTip = "Active model inside Dood (Echo, Orwrd, Mist, Inum, ...)." };
-    private readonly Label _hostModelLabel = new() { Text = "Model:" };
+    private readonly DropDown _hostModel = new()
+    {
+        Visible = false,
+        ToolTip = "Active model inside Dood (Echo, ORWD, Mist, Inum).",
+    };
+    private readonly Button _modelChip = new()
+    {
+        Text = "Echo",
+        ToolTip = "Switch the model for this sheet. Locked models stay listed but cannot be selected.",
+    };
+    private readonly Slider _scrub = new()
+    {
+        MinValue = 0,
+        MaxValue = 1,
+        Enabled = false,
+        ToolTip = "Scrub Chronicle. Drag to preview. Click a row or Land to travel.",
+    };
     private StackLayout? _forwardRow;
     private readonly GridView _suggestGrid = new() { ShowHeader = true, AllowMultipleSelection = false, Visible = false, Height = 110 };
     private readonly Label _suggestHint = new()
@@ -319,29 +333,29 @@ public partial class HistoryPanel : Panel, IPanel
     // Calm UX: default = Dood + Seals + Seal + Land (ESI Time Machine). Extra chrome under ▸.
     private readonly Button _toggleSetup = new()
     {
-        Text = "▸ Vault",
-        ToolTip = "Esi host, vault Rename / New / Link, model picker.",
+        Text = "Setup",
+        ToolTip = "Host, rename, new vault, link folder.",
     };
     private readonly Button _toggleMore = new()
     {
-        Text = "▸ Tools",
+        Text = "Tools",
         ToolTip = "AutoSeal, Refresh, sync, Knife, Fork, Zip.",
     };
     private readonly Button _toggleBranch = new()
     {
-        Text = "▸ Branch",
+        Text = "Branch",
         ToolTip = "Branch switch, Merge, Peek, Promote.",
         Visible = false,
     };
     private readonly Button _toggleLive = new()
     {
-        Text = "▸ Live",
+        Text = "Live",
         ToolTip = "Mist presence and share.",
         Visible = false,
     };
     private readonly Button _toggleExplore = new()
     {
-        Text = "▸ Explore",
+        Text = "Explore",
         ToolTip = "Explore branch and ORWD next.",
         Visible = false,
     };
@@ -360,6 +374,7 @@ public partial class HistoryPanel : Panel, IPanel
 
     private bool _suppressPreview;
     private bool _suppressBranch;
+    private bool _suppressScrub;
     private bool _suppressHostModel;
     private bool _suppressLookSeal;
     private bool _analyticsPanelOpened;
@@ -400,7 +415,7 @@ public partial class HistoryPanel : Panel, IPanel
         _docSerial = docSerial;
 
         _land.Visible = OooRhinoFeature.LandEnabled;
-        _landSaved.Visible = OooRhinoFeature.LandEnabled;
+        _landSaved.Visible = false;
         _knife.Visible = OooRhinoFeature.EchoBranchEnabled;
         _zip.Visible = false; // knifed child only (ApplyHostModelUi / UpdateKnifeChrome)
         _newExplore.Visible = OooRhinoFeature.EchoBranchEnabled;
@@ -426,39 +441,10 @@ public partial class HistoryPanel : Panel, IPanel
 
 
         _grid.Columns.Add(new GridColumn
-
         {
-
-            HeaderText = "Time",
-
-            DataCell = new TextBoxCell { Binding = Binding.Property<HistoryRow, string>(r => r.Time) },
-
-            Width = 130,
-
-        });
-
-        _grid.Columns.Add(new GridColumn
-
-        {
-
-            HeaderText = "Label",
-
-            DataCell = new TextBoxCell { Binding = Binding.Property<HistoryRow, string>(r => r.Label) },
-
-            Width = 180,
-
-        });
-
-        _grid.Columns.Add(new GridColumn
-
-        {
-
-            HeaderText = "Actor",
-
-            DataCell = new TextBoxCell { Binding = Binding.Property<HistoryRow, string>(r => r.Actor) },
-
-            Width = 70,
-
+            HeaderText = "",
+            DataCell = new TextBoxCell { Binding = Binding.Property<HistoryRow, string>(r => r.ChronicleLine) },
+            Width = 420,
         });
 
 
@@ -531,6 +517,8 @@ public partial class HistoryPanel : Panel, IPanel
         _acceptSuggest.Click += (_, _) => OnAcceptOrwdProposal();
         _rejectSuggest.Click += (_, _) => OnRejectOrwdProposal();
         _hostModel.SelectedKeyChanged += OnHostModelSelectedKeyChanged;
+        _modelChip.Click += (_, _) => ShowHostModelMenu();
+        _scrub.ValueChanged += (_, _) => OnScrubChanged();
         _tracePad.Click += (_, _) => OnTracePad();
         _tracePush.Click += (_, _) => OnTracePush();
         _traceFlipOlder.Click += (_, _) => OnTraceFlip(-1);
@@ -563,14 +551,6 @@ public partial class HistoryPanel : Panel, IPanel
         });
         _suggestGrid.SelectionChanged += (_, _) => OnSuggestSelected();
 
-        var hostModelRow = new StackLayout
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = 6,
-            VerticalContentAlignment = VerticalAlignment.Center,
-            Items = { _hostModelLabel, _hostModel },
-        };
-
         var vaultSheetRow = BuildVaultSheetRow();
 
         _branchPanel = new StackLayout
@@ -579,7 +559,7 @@ public partial class HistoryPanel : Panel, IPanel
             Spacing = 6,
             VerticalContentAlignment = VerticalAlignment.Center,
             Visible = false,
-            Items = { new Label { Text = "Branch:" }, _branch, _renameBranch, _mergeBranch, _peekTip, _promoteMain },
+            Items = { _branch, _renameBranch, _mergeBranch, _peekTip, _promoteMain },
         };
 
         _mistPanel = new StackLayout
@@ -622,20 +602,16 @@ public partial class HistoryPanel : Panel, IPanel
             Items = { _tracePad, _tracePush, _traceFlipOlder, _traceFlipNewer, _traceCarry },
         };
 
-        // Default chrome: Seal name · Seal · Land. Compare/Knife/Zip demoted.
-        var primaryRow = new StackLayout
+        // Cursor-style composer: name field, model chip, Seal / Land.
+        var composerBar = new StackLayout
         {
             Orientation = Orientation.Horizontal,
             Spacing = 8,
             VerticalContentAlignment = VerticalAlignment.Center,
-            Items = { _sealName, _seal },
+            Items = { _modelChip, new StackLayoutItem(_sealName, true), _seal },
         };
         if (OooRhinoFeature.LandEnabled)
-        {
-            primaryRow.Items.Add(_land);
-            primaryRow.Items.Add(_landSaved);
-            primaryRow.Items.Add(_landHead);
-        }
+            composerBar.Items.Add(_land);
 
         _morePanel = new StackLayout
         {
@@ -651,6 +627,11 @@ public partial class HistoryPanel : Panel, IPanel
                 _fork,
             },
         };
+        if (OooRhinoFeature.LandEnabled)
+        {
+            _landHead.Visible = true;
+            _morePanel.Items.Add(_landHead);
+        }
 
         _setupPanel = new StackLayout
         {
@@ -658,7 +639,6 @@ public partial class HistoryPanel : Panel, IPanel
             Spacing = 4,
             Visible = false,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            Items = { hostModelRow },
         };
 
         var exploreKnifeRow = new StackLayout
@@ -726,24 +706,15 @@ public partial class HistoryPanel : Panel, IPanel
             Orientation = Orientation.Horizontal,
             Spacing = 6,
             VerticalContentAlignment = VerticalAlignment.Center,
-            Items = { _backSeals },
+            Items = { _tabSeals, _tabMoments, _backSeals },
         };
-        // Seals-only default (Time Machine). Moments open from a Seal drill-in, not a peer tab.
-        _tabSeals.Visible = false;
-        _tabMoments.Visible = false;
 
         var title = new Label
         {
             Text = "Dood",
             Font = SystemFonts.Bold(),
             TextColor = EsiPanelTheme.Text,
-            ToolTip = "Time machine for this sheet. Seals scrub and Land like Chronicle on Esi.",
-        };
-
-        var lede = new Label
-        {
-            Text = "Seals · scrub · Land · Seal",
-            TextColor = EsiPanelTheme.Muted,
+            ToolTip = "Chronicle for this sheet. Scrub to preview. Land to travel.",
         };
 
         // Grid must Expand+Stretch so it gets a bounded height; otherwise StackLayout
@@ -758,7 +729,6 @@ public partial class HistoryPanel : Panel, IPanel
             Items =
             {
                 title,
-                lede,
                 historyTabRow,
                 _knifeLink,
                 _compareRoles,
@@ -770,21 +740,27 @@ public partial class HistoryPanel : Panel, IPanel
                 _mistPanel,
                 _explorePanel,
                 new StackLayoutItem(_grid, VerticalAlignment.Stretch) { Expand = true },
-                primaryRow,
+                _scrub,
+                composerBar,
                 _morePanel,
             },
         };
 
-        UpdateHistoryTabChrome();
         UpdateAutoSealChrome();
         ApplyCalmDisclosure();
         EsiPanelTheme.ApplyTo(Content);
+        EsiPanelTheme.StylePrimary(_seal);
+        EsiPanelTheme.StylePrimary(_land);
+        EsiPanelTheme.StyleChip(_modelChip, false);
+        UpdateHistoryTabChrome();
+        _vaultSheetDot.TextColor = EsiPanelTheme.Muted;
+        SyncModelChip();
 
         HistoryPanelHost.Register(this);
 
         // OpenPanel constructs this on the command thread. Paint local chrome first;
         // Esi session / vault list load on Idle + background (GetLinkedVaultChoices).
-        _status.Text = "Not connected. OooConnect (Ctrl+Alt+C) on a saved .3dm.";
+        _status.Text = "Connect (Ctrl+Alt+C)";
         _status.TextColor = EsiPanelTheme.Muted;
         RhinoApp.Idle += OnFirstHistoryPaint;
 
@@ -807,11 +783,16 @@ public partial class HistoryPanel : Panel, IPanel
             || OooRhinoFeature.ForwardEnabled
             || OooRhinoFeature.TraceEnabled;
 
-        _toggleSetup.Text = _setupOpen ? "▾ Vault" : "▸ Vault";
-        _toggleMore.Text = _moreOpen ? "▾ Tools" : "▸ Tools";
-        _toggleBranch.Text = _branchOpen ? "▾ Branch" : "▸ Branch";
-        _toggleLive.Text = _liveOpen ? "▾ Live" : "▸ Live";
-        _toggleExplore.Text = _exploreOpen ? "▾ Explore" : "▸ Explore";
+        _toggleSetup.Text = "Setup";
+        _toggleMore.Text = "Tools";
+        _toggleBranch.Text = "Branch";
+        _toggleLive.Text = "Live";
+        _toggleExplore.Text = "Explore";
+        EsiPanelTheme.StyleChip(_toggleSetup, _setupOpen);
+        EsiPanelTheme.StyleChip(_toggleMore, _moreOpen);
+        EsiPanelTheme.StyleChip(_toggleBranch, _branchOpen);
+        EsiPanelTheme.StyleChip(_toggleLive, _liveOpen);
+        EsiPanelTheme.StyleChip(_toggleExplore, _exploreOpen);
 
         _toggleBranch.Visible = _branchSectionAvailable;
         _toggleLive.Visible = mist;
@@ -819,7 +800,7 @@ public partial class HistoryPanel : Panel, IPanel
 
         SetVaultSetupExpanded(_setupOpen);
         if (_setupPanel is not null)
-            _setupPanel.Visible = _setupOpen;
+            _setupPanel.Visible = false;
         if (_morePanel is not null)
             _morePanel.Visible = _moreOpen;
         if (_branchPanel is not null)
@@ -836,6 +817,135 @@ public partial class HistoryPanel : Panel, IPanel
                 _exploreOpen
                 && (OooRhinoFeature.EchoBranchEnabled || OooRhinoFeature.ForwardEnabled);
         }
+    }
+
+    private void BindChronicleRows(IEnumerable<HistoryRow> rows)
+    {
+        var list = rows as IList<HistoryRow> ?? rows.ToList();
+        _grid.DataStore = list;
+        SyncScrubFromGrid();
+    }
+
+    private IList<HistoryRow> ChronicleRows()
+    {
+        if (_grid.DataStore is IList<HistoryRow> list) return list;
+        if (_grid.DataStore is IEnumerable<HistoryRow> en) return en.ToList();
+        return Array.Empty<HistoryRow>();
+    }
+
+    private void SyncScrubFromGrid()
+    {
+        _suppressScrub = true;
+        try
+        {
+            var list = ChronicleRows();
+            var n = list.Count;
+            _scrub.Enabled = n > 1 && OooRhinoFeature.LandEnabled;
+            _scrub.MinValue = 0;
+            _scrub.MaxValue = Math.Max(1, n - 1);
+            if (n <= 1)
+            {
+                _scrub.Value = 0;
+                return;
+            }
+
+            var idx = 0;
+            if (_grid.SelectedItem is HistoryRow sel)
+            {
+                var found = -1;
+                for (var i = 0; i < n; i++)
+                {
+                    if (string.Equals(list[i].RecordId, sel.RecordId, StringComparison.Ordinal))
+                    {
+                        found = i;
+                        break;
+                    }
+                }
+                if (found >= 0) idx = found;
+            }
+
+            // Left = oldest, right = newest (Chronicle). Grid is newest-first.
+            _scrub.Value = n - 1 - idx;
+        }
+        finally
+        {
+            _suppressScrub = false;
+        }
+    }
+
+    private void OnScrubChanged()
+    {
+        if (_suppressScrub || !OooRhinoFeature.LandEnabled) return;
+        var list = ChronicleRows();
+        if (list.Count == 0) return;
+        var idx = list.Count - 1 - _scrub.Value;
+        if (idx < 0) idx = 0;
+        if (idx >= list.Count) idx = list.Count - 1;
+        _suppressPreview = true;
+        try { _grid.SelectRow(idx); }
+        catch { /* host */ }
+        _suppressPreview = false;
+        OnRowSelected();
+    }
+
+    private static string HostModelChipLabel(OooHostModelDto? model)
+    {
+        var raw = (model?.Label ?? HostModelSelection.ActiveModelId ?? "Echo").Trim();
+        var cut = raw.IndexOf(" 1.", StringComparison.Ordinal);
+        if (cut > 0) raw = raw.Substring(0, cut);
+        if (raw.Equals("echo", StringComparison.OrdinalIgnoreCase)) return "Echo";
+        return raw;
+    }
+
+    private void SyncModelChip()
+    {
+        var models = HostModelSelection.Models;
+        var active = models.FirstOrDefault(m =>
+            string.Equals(m.Id, HostModelSelection.ActiveModelId, StringComparison.OrdinalIgnoreCase));
+        _modelChip.Text = HostModelChipLabel(active);
+        EsiPanelTheme.StyleChip(_modelChip, false);
+    }
+
+    private void ShowHostModelMenu()
+    {
+        var menu = new ContextMenu();
+        var models = HostModelSelection.Models;
+        var any = false;
+        foreach (var m in models.Where(m => m.Entitled))
+        {
+            any = true;
+            var id = m.Id;
+            var item = new ButtonMenuItem { Text = HostModelChipLabel(m) };
+            if (string.Equals(id, HostModelSelection.ActiveModelId, StringComparison.OrdinalIgnoreCase))
+                item.Text += "  ·";
+            item.Click += (_, _) =>
+            {
+                _suppressHostModel = true;
+                try { _hostModel.SelectedKey = id; }
+                finally { _suppressHostModel = false; }
+                OnHostModelChanged();
+            };
+            menu.Items.Add(item);
+        }
+        foreach (var m in models.Where(m => !m.Entitled))
+        {
+            any = true;
+            menu.Items.Add(new ButtonMenuItem
+            {
+                Text = $"{HostModelChipLabel(m)}  locked",
+                Enabled = false,
+            });
+        }
+        if (!any)
+        {
+            menu.Items.Add(new ButtonMenuItem
+            {
+                Text = "Connect to load models",
+                Enabled = false,
+            });
+        }
+        try { menu.Show(_modelChip); }
+        catch { /* Eto host */ }
     }
 
 
@@ -1119,8 +1229,8 @@ public partial class HistoryPanel : Panel, IPanel
         _suppressPreview = true;
         _grid.SelectRow(idx);
         _suppressPreview = false;
-        // Coalesce: preview the selected row (warm swap). Enter/click commits travel.
         OnRowSelected();
+        SyncScrubFromGrid();
     }
 
     /// <summary>Focus the History Switcher list and show keyboard chrome.</summary>
@@ -1130,12 +1240,9 @@ public partial class HistoryPanel : Panel, IPanel
         catch { /* Eto host may not focus */ }
         UpdateHistoryTabChrome();
         _ = flash;
-        var warm = SealWarmQueue.StatusLine;
         _status.Text = _historyTab == HistoryTabKind.Moments
-            ? "● Moments · ↑↓ scrub · Enter travel · S Seals"
-              + (warm is null ? "" : $" · {warm}")
-            : "● Seals · ↑↓ scrub · Enter travel · M Moments · → open"
-              + (warm is null ? "" : $" · {warm}");
+            ? "Moments · ↑↓ or scrub to preview"
+            : "Seals · ↑↓ or scrub to preview";
     }
 
     private void UpdateSealContextMenuEnabled()
@@ -1243,8 +1350,8 @@ public partial class HistoryPanel : Panel, IPanel
         UpdateHistoryTabChrome();
         RefreshHistory();
         _status.Text = tab == HistoryTabKind.Moments
-            ? "Moments · hover scrub · click Land"
-            : "Seals · hover or ↑↓ scrub · click Land · → open moments";
+            ? "Moments"
+            : "Seals";
     }
 
     private void CloseSealOpen()
@@ -1255,14 +1362,18 @@ public partial class HistoryPanel : Panel, IPanel
         var session = DocumentSession.ForDocument(_docSerial);
         ResumeWorkingCapture(session);
         RefreshHistory();
-        _status.Text = "Seals · scrub · Land";
+        _status.Text = "Seals";
     }
 
     private void UpdateHistoryTabChrome()
     {
         var open = !string.IsNullOrEmpty(_sealFocusTipId);
+        _tabSeals.Visible = true;
+        _tabMoments.Visible = true;
         _tabSeals.Text = _historyTab == HistoryTabKind.Seals && !open ? "● Seals" : "Seals";
         _tabMoments.Text = _historyTab == HistoryTabKind.Moments ? "● Moments" : "Moments";
+        EsiPanelTheme.StyleChip(_tabSeals, _historyTab == HistoryTabKind.Seals && !open);
+        EsiPanelTheme.StyleChip(_tabMoments, _historyTab == HistoryTabKind.Moments);
         if (open && _historyTab == HistoryTabKind.Seals)
         {
             var session = DocumentSession.ForDocument(_docSerial);
@@ -1588,7 +1699,7 @@ public partial class HistoryPanel : Panel, IPanel
             rows.RemoveAll(r => string.IsNullOrEmpty(r.RecordId));
             rows.Add(moment);
             _suppressPreview = true;
-            try { _grid.DataStore = rows; }
+            try { BindChronicleRows(rows); }
             finally { _suppressPreview = false; }
             _status.Text = $"Moment captured: {moment.Label} · ready locally; cloud sync continues in background.";
             return;
@@ -1611,7 +1722,7 @@ public partial class HistoryPanel : Panel, IPanel
                 Kind = HistoryRowKind.Working,
             });
             _suppressPreview = true;
-            try { _grid.DataStore = rows; }
+            try { BindChronicleRows(rows); }
             finally { _suppressPreview = false; }
             _status.Text = "New Moment captured locally · Seal names it; sync continues in background.";
         }
@@ -1853,7 +1964,7 @@ public partial class HistoryPanel : Panel, IPanel
             _historyTab = HistoryTabKind.Seals;
             UpdateHistoryTabChrome();
             RefreshHistory();
-        _status.Text = "Seals · scrub · Land · open moments";
+        _status.Text = "Seals";
             return;
         }
 
@@ -2230,7 +2341,7 @@ public partial class HistoryPanel : Panel, IPanel
 
         {
 
-            _status.Text = "Select a history row, then Land here to travel back.";
+            _status.Text = "Select a row, then Land to travel.";
 
             return;
 
@@ -3460,8 +3571,10 @@ public partial class HistoryPanel : Panel, IPanel
         var idx = list.FindIndex(r => r.RecordId == recordId);
 
         if (idx >= 0)
-
+        {
             _grid.SelectRow(idx);
+            SyncScrubFromGrid();
+        }
 
     }
 
@@ -3554,8 +3667,8 @@ public partial class HistoryPanel : Panel, IPanel
 
         if (plugin.Client is null || string.IsNullOrEmpty(session.ProjectId))
         {
-            _status.Text = "Not connected. Connect (Ctrl+Alt+C) on a saved file.";
-            _grid.DataStore = Array.Empty<HistoryRow>();
+            _status.Text = "Connect (Ctrl+Alt+C)";
+            BindChronicleRows(Array.Empty<HistoryRow>());
             _suggestGrid.DataStore = Array.Empty<SuggestRow>();
             _land.Enabled = false;
             RefreshHostModelDropDown();
@@ -3605,11 +3718,12 @@ public partial class HistoryPanel : Panel, IPanel
                 _suppressPreview = true;
                 try
                 {
-                    if (string.IsNullOrEmpty(_sealFocusTipId))
-                        _grid.DataStore = BuildSealListRows(session, history);
+                    if (string.IsNullOrEmpty(_sealFocusTipId)
+                        && _historyTab != HistoryTabKind.Moments)
+                        BindChronicleRows(BuildSealListRows(session, history));
                     else
                     {
-                        // Drill-in while paused: local moments for this sheet.
+                        // Moments tab or Seal drill-in while paused: local capture log for this sheet.
                         var rows = new List<HistoryRow>();
                         foreach (var e in history.Entries ?? Array.Empty<HistoryEntry>())
                         {
@@ -3641,7 +3755,7 @@ public partial class HistoryPanel : Panel, IPanel
                         }
 
                         rows.Reverse();
-                        _grid.DataStore = rows;
+                        BindChronicleRows(rows);
                     }
 
                     if (!string.IsNullOrEmpty(_pendingSelectSealId))
@@ -3887,7 +4001,7 @@ public partial class HistoryPanel : Panel, IPanel
                     }
                 }
 
-                _grid.DataStore = rows;
+                BindChronicleRows(rows);
 
                 if (OooRhinoFeature.ForwardEnabled)
                     RefreshOrwdSuggestions();
@@ -3991,6 +4105,7 @@ public partial class HistoryPanel : Panel, IPanel
         {
             _suppressHostModel = false;
             _hostModel.SelectedKeyChanged += OnHostModelSelectedKeyChanged;
+            SyncModelChip();
         }
     }
 
@@ -4003,7 +4118,7 @@ public partial class HistoryPanel : Panel, IPanel
             string.Equals(m.Id, key, StringComparison.OrdinalIgnoreCase));
         if (model is { Entitled: false })
         {
-            _status.Text = $"Model '{model.Label}' is locked on this account.";
+            _status.Text = $"{HostModelChipLabel(model)} is locked.";
             RefreshHostModelDropDown();
             return;
         }
@@ -4068,7 +4183,8 @@ public partial class HistoryPanel : Panel, IPanel
         _briefBox.Visible = forward;
         _saveBrief.Visible = forward;
         _land.Visible = OooRhinoFeature.LandEnabled;
-        _landSaved.Visible = OooRhinoFeature.LandEnabled;
+        _landSaved.Visible = false;
+        _landHead.Visible = OooRhinoFeature.LandEnabled;
         _land.Enabled = OooRhinoFeature.LandEnabled;
 
         UpdateTraceChrome(DocumentSession.ForDocument(_docSerial), stack: null);
@@ -4112,19 +4228,13 @@ public partial class HistoryPanel : Panel, IPanel
     {
         RefreshHostModelDropDown();
         ApplyHostModelUi();
-        var active = HostModelSelection.Models.FirstOrDefault(m =>
-            string.Equals(m.Id, HostModelSelection.ActiveModelId, StringComparison.OrdinalIgnoreCase));
-        var label = active?.Label ?? HostModelSelection.ActiveModelId;
         if (!OooRhinoFeature.ForwardEnabled)
         {
             _suggestGrid.DataStore = Array.Empty<SuggestRow>();
             _suggestHint.Text = "ORWD visual next needs ORWD (Solo ORWD or Echo + ORWD).";
-            _status.Text =
-                $"Host model: {label} ({HostModelSelection.ActiveModelId}) · ORWD suggest off.";
         }
         else
         {
-            _status.Text = $"Host model: {label} ({HostModelSelection.ActiveModelId})";
             RefreshOrwdSuggestions();
         }
     }
@@ -4532,6 +4642,29 @@ public partial class HistoryPanel : Panel, IPanel
         public string Label { get; set; } = "";
         public string Actor { get; set; } = "";
         public HistoryRowKind Kind { get; set; } = HistoryRowKind.Moment;
+
+        public string ChronicleLine
+        {
+            get
+            {
+                var when = CompactChronicleTime(Time);
+                return string.IsNullOrEmpty(when) ? Label : $"{Label}   {when}";
+            }
+        }
+    }
+
+    private static string CompactChronicleTime(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return "";
+        if (DateTimeOffset.TryParse(raw, out var dto))
+        {
+            var local = dto.ToLocalTime();
+            var today = DateTime.Today;
+            if (local.Date == today) return local.ToString("h:mm tt");
+            if (local.Year == today.Year) return local.ToString("MMM d  h:mm tt");
+            return local.ToString("MMM d yyyy");
+        }
+        return raw.Trim();
     }
 
     private List<HistoryRow> BuildSealListRows(DocumentSession session, HistoryResponse history)
