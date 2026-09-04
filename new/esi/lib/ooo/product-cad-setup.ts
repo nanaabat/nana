@@ -47,10 +47,10 @@ function doodRoute(universalLede = DOOD_UNIVERSAL_LEDE): ProductSetupRoute {
 
 export const PRODUCT_CAD_SETUP: Record<CadSetupProduct, ProductSetupRoute> = {
   ooo: doodRoute(),
-  echo: doodRoute("Install Dood. Echo runs inside it."),
-  mist: doodRoute("Install Dood. Mist appears when available."),
-  orwd: doodRoute("Install Dood. Orwrd appears when available."),
-  inum: doodRoute("Install Dood. Inum appears when available."),
+  echo: doodRoute(""),
+  mist: doodRoute(""),
+  orwd: doodRoute(""),
+  inum: doodRoute(""),
 };
 
 export function productSupportsHost(

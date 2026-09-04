@@ -37,7 +37,7 @@ function Install-OooRevitIfDetected {
       Get-ChildItem $extract -Recurse -File | ForEach-Object {
         Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $addinsRoot $_.Name) -Force
       }
-      Write-Host "  [OK] Dood for Revit $year -> $addinsRoot" -ForegroundColor Green
+      Write-Host "  [OK] Dood for Revit $year" -ForegroundColor Green
       $installed = $true
       break
     } catch {
@@ -76,8 +76,6 @@ export function buildOooInstallScript(
       ? `$RefreshToken = '${safeRefresh}'`
       : `$RefreshToken = $null`;
   const hostsScope = hosts;
-  const scopeLabel =
-    hosts === "all" ? "all detected CAD apps" : `Dood for ${hosts}`;
 
   return `# Dood Setup - Esi (CAD adapter + entitled models)
 $ErrorActionPreference = "Stop"
@@ -94,8 +92,7 @@ $script:AuthHeaders = @{ Authorization = "Bearer $Token" }
 
 Write-Host ""
 Write-Host "  Dood v$OooSetupVersion" -ForegroundColor Cyan
-Write-Host "  Installing ${scopeLabel}; enabling: $($EnableProducts -join ', ')" -ForegroundColor Cyan
-Write-Host "  Rhino uses the same McNeel + registry path as Echo Setup." -ForegroundColor DarkGray
+Write-Host "  Installing..." -ForegroundColor Cyan
 Write-Host ""
 
 $esiDir = Join-Path $env:USERPROFILE ".esi"
@@ -129,9 +126,8 @@ if ($HostsScope -eq 'all' -or $HostsScope -eq 'illustrator') {
 
 $okCount = @($results | Where-Object { $_.Ok }).Count
 Write-Host ""
-Write-Host "  CAD hosts installed: $okCount / $($results.Count) attempted" -ForegroundColor $(if ($okCount -gt 0) { 'Green' } else { 'Yellow' })
 if ($okCount -eq 0) {
-  Write-Host "  No CAD apps installed. Install a supported CAD app, then re-run Dood." -ForegroundColor Yellow
+  Write-Host "  No CAD apps found. Install Rhino (or another supported app), then re-run Dood." -ForegroundColor Yellow
   exit 1
 }
 
@@ -141,14 +137,12 @@ if ($EnableProducts -contains "echo") {
   try {
     [Environment]::SetEnvironmentVariable("OOO_MVP1B", "1", "User")
     $env:OOO_MVP1B = "1"
-    Write-Host "  [OK] Enabled Echo (OOO_MVP1B=1)" -ForegroundColor Green
   } catch {}
 }
 if ($EnableProducts -contains "orwd") {
   try {
     [Environment]::SetEnvironmentVariable("OOO_FORWARD", "1", "User")
     $env:OOO_FORWARD = "1"
-    Write-Host "  [OK] Enabled Orwrd (OOO_FORWARD=1)" -ForegroundColor Green
   } catch {}
   $orwdConfig = @{
     setup_model_id = "orwd-setup-r0"
@@ -166,7 +160,6 @@ if ($EnableProducts -contains "mist") {
   try {
     [Environment]::SetEnvironmentVariable("OOO_MIST", "1", "User")
     $env:OOO_MIST = "1"
-    Write-Host "  [OK] Enabled Mist (OOO_MIST=1)" -ForegroundColor Green
   } catch {}
   $mistConfig = @{
     setup_model_id = "mist-setup-r0"
@@ -184,7 +177,6 @@ if ($EnableProducts -contains "inum") {
   try {
     [Environment]::SetEnvironmentVariable("OOO_INUM", "1", "User")
     $env:OOO_INUM = "1"
-    Write-Host "  [OK] Enabled Inum (OOO_INUM=1)" -ForegroundColor Green
   } catch {}
   $inumConfig = @{
     setup_model_id = "inum-setup-r0"
@@ -204,7 +196,6 @@ $oooConfig = @{
   app_url = $AppUrl
 }
 $oooConfig | ConvertTo-Json | Set-Content -Path (Join-Path $esiDir "${OOO_SETUP_CONFIG_BASENAME}") -Encoding UTF8
-Write-Host "  [OK] Wrote ~/.esi/${OOO_SETUP_CONFIG_BASENAME}" -ForegroundColor Green
 $doodConfig = @{
   adapter = "dood"
   setup_version = $OooSetupVersion
@@ -214,10 +205,13 @@ $doodConfig = @{
   app_url = $AppUrl
 }
 $doodConfig | ConvertTo-Json | Set-Content -Path (Join-Path $esiDir "dood-setup.json") -Encoding UTF8
-Write-Host "  [OK] Wrote ~/.esi/dood-setup.json (Dood adapter stamp)" -ForegroundColor Green
 
 Write-Host ""
-Write-Host "  Dood ready. Open your CAD app, run OooConnect, then pick a model." -ForegroundColor Green
+if ($EnableProducts.Count -eq 1 -and $EnableProducts[0] -eq 'echo') {
+  Write-Host "  Dood ready. Open Rhino and run OooConnect." -ForegroundColor Green
+} else {
+  Write-Host "  Dood ready. Open your CAD app and run OooConnect." -ForegroundColor Green
+}
 Write-Host ""
 `;
 }
@@ -242,8 +236,6 @@ export function buildOooSetupCmd(
     );
   }
   const payload = Buffer.from(ps1, "utf8").toString("base64");
-  const scopeHint =
-    hosts === "all" ? "all CAD apps" : hosts.charAt(0).toUpperCase() + hosts.slice(1);
 
   return `@echo off
 setlocal
@@ -252,8 +244,7 @@ title Dood v${OOO_SETUP_VERSION}
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "try { Unblock-File -LiteralPath '%~f0' -ErrorAction SilentlyContinue } catch {}" >nul 2>&1
 echo.
 echo   Dood v${OOO_SETUP_VERSION}
-echo   Installs Dood for ${scopeHint}. Models appear inside Dood from this account.
-echo   Fast path: download + registry (Rhino opens only if needed).
+echo   Installing...
 echo.
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { $lines = Get-Content -LiteralPath '%~f0' -Encoding UTF8; $payload = $lines[-1].Trim(); if ($payload.Length -lt 80) { Write-Host 'Corrupt Dood.cmd - re-download from Esi.' -ForegroundColor Red; exit 1 }; $p = Join-Path $env:TEMP ('Dood-' + [guid]::NewGuid().ToString('n') + '.ps1'); $text = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload)); $utf8Bom = New-Object System.Text.UTF8Encoding $true; [IO.File]::WriteAllText($p, $text, $utf8Bom); try { Unblock-File -LiteralPath $p -ErrorAction SilentlyContinue } catch {}; & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p; $code = $LASTEXITCODE; Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; exit $code }"
 if errorlevel 1 (
@@ -264,7 +255,7 @@ if errorlevel 1 (
   exit /b 1
 )
 echo.
-echo   Success! Open your CAD app, run OooConnect, and pick a model inside Dood.
+echo   Success! Open Rhino and run OooConnect.
 echo.
 pause
 exit /b 0
