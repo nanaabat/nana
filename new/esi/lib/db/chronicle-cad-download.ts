@@ -3,6 +3,7 @@
  * Source of truth: state_files primary (commits / tip uploads) or GOS sheet_file tips.
  */
 
+import { chronicleFrameExposesCadDownload } from "@/lib/chronicle/chronicle-cad-download-policy";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import { getVaultLinkByProjectId } from "@/lib/db/ooo-vault-links";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
@@ -286,6 +287,10 @@ export async function enrichFramesWithCadDownload(
   let attachedLatestTip = false;
 
   return frames.map((frame) => {
+    const recordKey = String(frame.oooEventId || frame.stateId || "").trim();
+    const isSealTip = Boolean(recordKey && sealTips.has(recordKey));
+    const marked = { ...frame, isSealTip };
+
     const withOpen = (
       next: PublicChronicleFrame,
       filename: string | undefined,
@@ -294,30 +299,25 @@ export async function enrichFramesWithCadDownload(
       const label = openInCadLabelFor(next.tool, filename);
       return {
         ...next,
+        isSealTip,
         canOpenInCad: canDownload || normalizeCadHostTool(next.tool) !== "unknown",
         openInCadLabel: label,
         tipCadBlockedReason: canDownload ? undefined : "no_tip_on_project",
       };
     };
 
-    const primary = primaries.get(frame.stateId);
+    const primary = primaries.get(marked.stateId);
     if (primary) {
-      return withOpen(applyPrimaryHit(frame, primary), primary.filename, true);
+      return withOpen(applyPrimaryHit(marked, primary), primary.filename, true);
     }
 
     // History moment (ooo_events.client_event_id / Core record_id) with tip CAD from Save/Seal.
-    const recordKey = String(frame.oooEventId || frame.stateId || "").trim();
     const byMoment = recordKey ? byRecord.get(recordKey) : undefined;
     if (byMoment) {
-      return withOpen(applyPrimaryHit(frame, byMoment), byMoment.filename, true);
+      return withOpen(applyPrimaryHit(marked, byMoment), byMoment.filename, true);
     }
 
-    // Seal tip row: if we have any tip CAD for that tip_record_id, expose Download on that moment.
-    if (recordKey && sealTips.has(recordKey) && projectTip) {
-      return withOpen(applyPrimaryHit(frame, projectTip), projectTip.filename, true);
-    }
-
-    const nameKey = (frame.filename || "").trim().toLowerCase();
+    const nameKey = (marked.filename || "").trim().toLowerCase();
     const gos =
       (nameKey && tipByFilename.get(nameKey)) ||
       (nameKey && tipBySheet.get(nameKey)) ||
@@ -326,10 +326,10 @@ export async function enrichFramesWithCadDownload(
     if (gos) {
       return withOpen(
         {
-          ...frame,
-          filename: frame.filename ?? gos.filename,
-          ext: frame.ext ?? gos.ext,
-          fileKind: frame.fileKind ?? gos.fileKind,
+          ...marked,
+          filename: marked.filename ?? gos.filename,
+          ext: marked.ext ?? gos.ext,
+          fileKind: marked.fileKind ?? gos.fileKind,
           canDownload: true,
           downloadFilename: gos.filename,
           downloadKind: "gos_sheet" as const,
@@ -341,45 +341,30 @@ export async function enrichFramesWithCadDownload(
       );
     }
 
-    if (frame.isLatest && projectTip && !attachedLatestTip) {
+    if (
+      chronicleFrameExposesCadDownload({
+        hasPrimary: false,
+        hasRecordTip: false,
+        hasGos: false,
+        isLatest: Boolean(marked.isLatest),
+        hasProjectTip: Boolean(projectTip),
+      }) &&
+      projectTip &&
+      !attachedLatestTip
+    ) {
       attachedLatestTip = true;
-      return withOpen(applyPrimaryHit(frame, projectTip), projectTip.filename, true);
+      return withOpen(applyPrimaryHit(marked, projectTip), projectTip.filename, true);
     }
 
-    if (frame.isLatest && gosTips.length >= 1 && !attachedLatestGos) {
+    if (marked.isLatest && gosTips.length >= 1 && !attachedLatestGos) {
       attachedLatestGos = true;
       const tip = gosTips[0];
       return withOpen(
         {
-          ...frame,
-          filename: frame.filename ?? tip.filename,
-          ext: frame.ext ?? tip.ext,
-          fileKind: frame.fileKind ?? tip.fileKind,
-          canDownload: true,
-          downloadFilename: tip.filename,
-          downloadKind: "gos_sheet" as const,
-          gosMomentId: tip.momentId,
-          gosVaultId: tip.vaultId,
-        },
-        tip.filename,
-        true,
-      );
-    }
-
-    // Vault tip fallback: once any tip .3dm exists, Download works on every scrubbed
-    // History row (same tip file). Exact per-command rebuild stays Land in Rhino.
-    if (projectTip) {
-      return withOpen(applyPrimaryHit(frame, projectTip), projectTip.filename, true);
-    }
-
-    if (gosTips.length >= 1) {
-      const tip = gosTips[0];
-      return withOpen(
-        {
-          ...frame,
-          filename: frame.filename ?? tip.filename,
-          ext: frame.ext ?? tip.ext,
-          fileKind: frame.fileKind ?? tip.fileKind,
+          ...marked,
+          filename: marked.filename ?? tip.filename,
+          ext: marked.ext ?? tip.ext,
+          fileKind: marked.fileKind ?? tip.fileKind,
           canDownload: true,
           downloadFilename: tip.filename,
           downloadKind: "gos_sheet" as const,
@@ -393,14 +378,14 @@ export async function enrichFramesWithCadDownload(
 
     return withOpen(
       {
-        ...frame,
+        ...marked,
         canDownload: false,
         downloadFilename: undefined,
         downloadKind: undefined,
         gosMomentId: undefined,
         gosVaultId: undefined,
       },
-      frame.filename,
+      marked.filename,
       false,
     );
   });

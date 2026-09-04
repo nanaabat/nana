@@ -129,9 +129,19 @@ function Save-EchoHostProfile($ConfigTable, [string]$AppUrlValue) {
   $profileId = Resolve-EchoProfileId $AppUrlValue
   $profilesDir = Join-Path $esiDir 'profiles'
   New-Item -ItemType Directory -Force -Path $profilesDir | Out-Null
+  $profilePath = Join-Path $profilesDir ($profileId + '.json')
+  if (Test-Path $profilePath) {
+    try {
+      $existing = Get-Content $profilePath -Raw | ConvertFrom-Json
+      foreach ($keep in @('deviceId','deviceLeaseToken','deviceLeaseExpiresAt','ooo_endpoint','deviceKind')) {
+        $incoming = $null
+        try { $incoming = $ConfigTable[$keep] } catch {}
+        if (-not $incoming -and $existing.$keep) { $ConfigTable[$keep] = [string]$existing.$keep }
+      }
+    } catch {}
+  }
   $ConfigTable.activeProfile = $profileId
   $json = $ConfigTable | ConvertTo-Json
-  $profilePath = Join-Path $profilesDir ($profileId + '.json')
   Echo-WriteUtf8NoBom $profilePath $json
   Echo-WriteUtf8NoBom (Join-Path $esiDir 'config.json') $json
   $otherKnown = @('esi-test','tryesi') | Where-Object { $_ -ne $profileId }
@@ -162,6 +172,8 @@ function Ensure-EchoDeviceLease {
     try {
       $exp = [datetime]::Parse($leaseExp).ToUniversalTime()
       if ($exp -gt (Get-Date).ToUniversalTime().AddHours(24)) {
+        if (-not $script:AuthHeaders) { $script:AuthHeaders = @{} }
+        $script:AuthHeaders['x-echo-device-lease'] = $leaseToken
         return $true
       }
     } catch {}
@@ -183,6 +195,8 @@ function Ensure-EchoDeviceLease {
     if ($RefreshToken) { $cfg.refreshToken = $RefreshToken }
     if ($oooEndpoint) { $cfg.ooo_endpoint = $oooEndpoint }
     Save-EchoHostProfile $cfg $AppUrl
+    if (-not $script:AuthHeaders) { $script:AuthHeaders = @{} }
+    $script:AuthHeaders['x-echo-device-lease'] = [string]$issued.lease_token
     return $true
   } catch {
     Write-Host '  [WARN] Could not finish device setup. Re-download Dood while signed in.' -ForegroundColor Yellow
@@ -237,7 +251,12 @@ function Ensure-EchoHostSession {
         }
       } catch {}
     }
+    $keepLease = $null
+    if ($script:AuthHeaders -and $script:AuthHeaders['x-echo-device-lease']) {
+      $keepLease = [string]$script:AuthHeaders['x-echo-device-lease']
+    }
     $script:AuthHeaders = @{ Authorization = ('Bearer ' + $Token) }
+    if ($keepLease) { $script:AuthHeaders['x-echo-device-lease'] = $keepLease }
     try {
       $null = Invoke-RestMethod -Uri ($AppUrl + '/api/ooo/session') -Headers $script:AuthHeaders -UseBasicParsing -TimeoutSec 30
       $null = Ensure-EchoDeviceLease
@@ -249,6 +268,17 @@ function Ensure-EchoHostSession {
         $null = Ensure-EchoDeviceLease
         return $true
       }
+    }
+    if ($keepLease) {
+      $leaseOnly = @{ 'x-echo-device-lease' = $keepLease }
+      $script:AuthHeaders = $leaseOnly
+      if ($Token) { $script:AuthHeaders['Authorization'] = ('Bearer ' + $Token) }
+      try {
+        $null = Invoke-RestMethod -Uri ($AppUrl + '/api/ooo/session') -Headers $leaseOnly -UseBasicParsing -TimeoutSec 30
+      } catch {}
+      Write-Host '  [OK] Signed in' -ForegroundColor Green
+      $null = Ensure-EchoDeviceLease
+      return $true
     }
     if (-not $RefreshToken) {
       Write-Host ('  Session expired. Sign in at ' + $AppUrl + '/dood and download Dood.') -ForegroundColor Red
@@ -262,6 +292,7 @@ function Ensure-EchoHostSession {
     $Token = $script:Token
     if ($refreshed.refresh_token) { $script:RefreshToken = $refreshed.refresh_token; $RefreshToken = $script:RefreshToken }
     $script:AuthHeaders = @{ Authorization = ('Bearer ' + $Token) }
+    if ($keepLease) { $script:AuthHeaders['x-echo-device-lease'] = $keepLease }
     $cfg = @{ appUrl = $AppUrl; accessToken = $Token }
     if ($RefreshToken) { $cfg.refreshToken = $RefreshToken }
     Save-EchoHostProfile $cfg $AppUrl
@@ -269,6 +300,10 @@ function Ensure-EchoHostSession {
     $null = Ensure-EchoDeviceLease
     return $true
   } catch {
+    if ($script:AuthHeaders -and $script:AuthHeaders['x-echo-device-lease']) {
+      Write-Host '  [OK] Signed in' -ForegroundColor Green
+      return $true
+    }
     Write-Host ('  Could not refresh session. Sign in at ' + $AppUrl + '/dood and download Dood.') -ForegroundColor Red
     return $false
   } finally {

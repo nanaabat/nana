@@ -7,10 +7,10 @@
  */
 
 import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { createSupabaseBrowserClient } from "@/lib/db/client";
-import { buildAuthCallbackUrl } from "@/lib/auth/build-auth-callback-url";
 import { AUTH_INTENT_COOKIE } from "@/lib/auth/auth-intent-shared";
+import { googleAuthStartPath } from "@/lib/auth/google-auth-start";
 import { apiErrorMessage, readJsonResponse } from "@/lib/api/read-json-response";
 
 function writeAuthIntentCookie(intent: "signup" | "login") {
@@ -86,8 +86,9 @@ export function Ii1AuthMethods({
   onNeedSignin,
 }: Props) {
   const isSignup = mode === "signup";
+  const searchParams = useSearchParams();
+  const errorParam = searchParams.get("error");
   const [mounted, setMounted] = useState(false);
-  const [callbackUrl, setCallbackUrl] = useState<string | null>(null);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -97,18 +98,20 @@ export function Ii1AuthMethods({
   const [resolvedMethod, setResolvedMethod] = useState<"email" | "google" | null>(null);
   const [resolvedEmail, setResolvedEmail] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() => {
+    if (errorParam === "oauth_expired") {
+      return "That sign-in was interrupted. Use Continue with Google once.";
+    }
+    if (errorParam === "auth") return "Sign-in failed. Please try again.";
+    if (errorParam === "no_account") {
+      return "No account found for that sign-in. Sign up first, then come back.";
+    }
+    return null;
+  });
 
   useEffect(() => {
     setMounted(true);
   }, []);
-
-  useEffect(() => {
-    if (!mounted || typeof window === "undefined") return;
-    setCallbackUrl(
-      buildAuthCallbackUrl(window.location.origin, isSignup ? "signup" : "login"),
-    );
-  }, [mounted, isSignup]);
 
   useEffect(() => {
     if (!mounted) return;
@@ -133,7 +136,7 @@ export function Ii1AuthMethods({
   }
 
   async function continueWithGoogle() {
-    if (!configured || !callbackUrl) return;
+    if (!configured) return;
     if (!requireTerms()) return;
     setBusy(true);
     setError(null);
@@ -141,25 +144,18 @@ export function Ii1AuthMethods({
       if (onBeforeAuth) await onBeforeAuth();
       await persistAuthIntent(isSignup ? "signup" : "login");
       if (isSignup) await persistTermsAccepted();
-      const supabase = createSupabaseBrowserClient();
-      const { error: err } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: callbackUrl,
-          queryParams: isSignup ? undefined : { prompt: "select_account" },
-        },
-      });
-      if (err) setError(err.message);
+      window.location.assign(
+        googleAuthStartPath(isSignup ? "signup" : "login", authNext),
+      );
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not continue with Google.");
-    } finally {
       setBusy(false);
+      setError(e instanceof Error ? e.message : "Could not continue with Google.");
     }
   }
 
   async function signUpWithEmail(e: React.FormEvent) {
     e.preventDefault();
-    if (!configured || !callbackUrl) return;
+    if (!configured) return;
     if (!requireTerms()) return;
     if (password.length < 8) {
       setError("Password must be at least 8 characters.");
@@ -171,21 +167,26 @@ export function Ii1AuthMethods({
       if (onBeforeAuth) await onBeforeAuth();
       await persistAuthIntent("signup");
       await persistTermsAccepted();
-      const supabase = createSupabaseBrowserClient();
-      const { data, error: err } = await supabase.auth.signUp({
-        email: email.trim(),
-        password,
-        options: { emailRedirectTo: callbackUrl },
+      const res = await fetch("/api/auth/signup-email", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+          next: authNext,
+        }),
       });
-      if (err) {
-        setError(err.message);
+      const data = await readJsonResponse(res);
+      if (!res.ok) {
+        setError(apiErrorMessage(data, "Could not sign up."));
         return;
       }
-      if (data.session) {
-        window.location.assign(authNext.startsWith("/") ? authNext : "/explore");
+      if (data.needsEmail === true) {
+        setError("Check your email to confirm, then sign in with your username and password.");
         return;
       }
-      setError("Check your email to confirm, then sign in with your username and password.");
+      window.location.assign(authNext.startsWith("/") ? authNext : "/explore");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not sign up.");
     } finally {
@@ -234,13 +235,19 @@ export function Ii1AuthMethods({
     setError(null);
     try {
       await persistAuthIntent("login");
-      const supabase = createSupabaseBrowserClient();
-      const { error: err } = await supabase.auth.signInWithPassword({
-        email: resolvedEmail,
-        password,
+      const res = await fetch("/api/auth/password", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: resolvedEmail,
+          password,
+          next: authNext,
+        }),
       });
-      if (err) {
-        setError(err.message);
+      const data = await readJsonResponse(res);
+      if (!res.ok) {
+        setError(apiErrorMessage(data, "Could not sign in."));
         return;
       }
       window.location.assign(authNext.startsWith("/") ? authNext : "/explore");
@@ -258,7 +265,7 @@ export function Ii1AuthMethods({
   if (!configured) {
     return (
       <p className="esi-auth__hint">
-        Add Supabase keys to <code className="esi-auth__code">.env.local</code> to enable II.I auth.
+        Add GoTrue keys to <code className="esi-auth__code">.env.local</code> to enable II.I auth.
       </p>
     );
   }
@@ -290,7 +297,7 @@ export function Ii1AuthMethods({
           type="button"
           className="esi-auth__google"
           onClick={() => void continueWithGoogle()}
-          disabled={busy || !callbackUrl}
+          disabled={busy}
         >
           <GoogleIcon />
           {busy
