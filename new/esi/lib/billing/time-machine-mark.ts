@@ -1,9 +1,6 @@
 import { isBetaEngineerUser } from "@/lib/beta/membership";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
-import {
-  fetchSubscriptionsByUserIds,
-  fetchUserSubscription,
-} from "@/lib/db/subscriptions";
+import { fetchSubscriptionsByUserIds } from "@/lib/db/subscriptions";
 import { isSubscriptionRowActive } from "@/lib/billing/require-subscription";
 import type { PlanSlug } from "@/types/user";
 
@@ -34,8 +31,8 @@ export async function userHasTimeMachineMark(
 }
 
 /**
- * Batch mark for feed cards. Uses active subscription seats (paid / beta / complimentary).
- * Staff-without-sub still resolve on profile pages via `userHasTimeMachineMark`.
+ * Batch mark for feed cards. Uses active subscription seats (paid / beta / complimentary),
+ * then resolvePlanForUser so own posts match profile /api/me mark (staff / beta seats).
  */
 export async function usersHaveTimeMachineMark(
   userIds: string[],
@@ -51,11 +48,19 @@ export async function usersHaveTimeMachineMark(
     if (row && isSubscriptionRowActive(row)) out.set(id, true);
   }
 
-  // Single-id fallback mirrors profile resolution when sub table is empty.
-  if (ids.length === 1 && out.get(ids[0]) !== true) {
-    const only = ids[0];
-    const sub = await fetchUserSubscription(only).catch(() => null);
-    if (sub && isSubscriptionRowActive(sub)) out.set(only, true);
+  const unresolved = ids.filter((id) => out.get(id) !== true);
+  if (unresolved.length > 0) {
+    const { resolvePlanForUser } = await import("@/lib/billing/resolve-plan");
+    await Promise.all(
+      unresolved.map(async (id) => {
+        try {
+          const plan = await resolvePlanForUser(id, null);
+          if (planHasTimeMachineMark(plan)) out.set(id, true);
+        } catch {
+          /* leave false */
+        }
+      }),
+    );
   }
 
   return out;
