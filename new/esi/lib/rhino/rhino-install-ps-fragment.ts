@@ -126,7 +126,9 @@ function Test-EchoPluginInstalled([string]$Major) {
     $file = ($fileOut | Select-String "FileName" | ForEach-Object { ($_ -split "REG_SZ", 2)[1].Trim() })
     if (-not ($file -and (Test-Path -LiteralPath $file))) { return $false }
     $norm = $file.Replace('/', '\\').ToLowerInvariant()
-    return $norm.Contains("\\mcneel\\rhinoceros\\") -and $norm.Contains("ooo echo") -and $norm.EndsWith("\\ooo.rhino.rhp")
+    if (-not ($norm.Contains("\\mcneel\\rhinoceros\\") -and $norm.EndsWith("\\ooo.rhino.rhp"))) { return $false }
+    # Accept Dood folder or legacy "Ooo Echo" folder (pre-rename installs).
+    return ($norm.Contains("\\dood (") -or $norm.Contains("\\ooo echo ("))
   } catch {
     return $false
   }
@@ -345,7 +347,7 @@ function Install-OooRhinoIfDetected {
   $anyRhino = @($targets | Where-Object { Test-Path $_.Exe }).Count -gt 0
   if (-not $anyRhino) {
     Write-Host "  [Rhino] not detected - skip" -ForegroundColor DarkGray
-    return $false
+    return $null
   }
   $first = @($targets | Where-Object { $_.Ver -eq $PreferredVersion -and (Test-Path $_.Exe) })
   $rest = @($targets | Where-Object { $_.Ver -ne $PreferredVersion -and (Test-Path $_.Exe) })
