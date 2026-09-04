@@ -34,7 +34,17 @@ describe("echo host profiles", () => {
     expect(ps).toContain("Ensure-EchoDeviceLease");
     expect(ps).toContain("/api/echo/device-lease");
     expect(ps).toContain("x-echo-device-lease");
-    expect(ps).toContain(".refresh.lockdir");
+    expect(ps).toContain("deviceLeaseExpiresAt");
+    expect(ps).toContain("deviceKind");
+    expect(ps).toContain("$keepLease");
+    expect(ps).toContain("foreach ($keep in @('deviceId','deviceLeaseToken','deviceLeaseExpiresAt','ooo_endpoint','deviceKind'))");
+    const afterKeep = ps.slice(ps.indexOf("$keepLease = $null"));
+    const refreshAt = afterKeep.indexOf("Refreshing session...");
+    const leaseOnlyAt = afterKeep.indexOf("$leaseOnly");
+    expect(leaseOnlyAt).toBeGreaterThan(-1);
+    expect(refreshAt).toBeGreaterThan(leaseOnlyAt);
+    expect(afterKeep.slice(leaseOnlyAt, refreshAt)).toContain("return $true");
+    expect(ps).toContain("Refreshing session...");
     expect(ps).toContain("Enter-EchoRefreshLock");
     expect(ps).toContain("profiles");
     expect(ps).toContain("activeProfile");
