@@ -13113,46 +13113,6 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   border-color: transparent;
 }
 
-.ii1-line-worlds__scrubber {
-  position: sticky;
-  top: 0.35rem;
-  z-index: 3;
-  display: flex;
-  gap: 0.3rem;
-  margin: 0 0.75rem 0.45rem;
-  padding: 0.35rem;
-  border-radius: 999px;
-  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
-  background: color-mix(in srgb, var(--esi-surface, var(--ii1-card)) 92%, transparent);
-  backdrop-filter: blur(8px);
-}
-
-.ii1-line-worlds__scrub {
-  flex: 1;
-  border: none;
-  background: transparent;
-  color: var(--esi-text, var(--ii1-text));
-  font: inherit;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  padding: 0.32rem 0.2rem;
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-.ii1-line-worlds__scrub:hover:not(:disabled),
-.ii1-line-worlds__scrub:focus-visible:not(:disabled) {
-  background: color-mix(in srgb, var(--esi-accent) 16%, transparent);
-  color: var(--esi-text, var(--ii1-text));
-}
-
-.ii1-line-worlds__scrub:disabled {
-  color: var(--esi-text-muted, var(--ii1-muted));
-  cursor: default;
-  opacity: 0.55;
-}
-
 .ii1-line-feed__item.is-pinned .ii1-line-card {
   border-color: color-mix(in srgb, var(--esi-accent) 45%, var(--esi-border-subtle));
 }
@@ -13165,78 +13125,258 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   color: var(--esi-text-muted, var(--ii1-muted));
 }
 
-.ii1-line-worlds__bucket {
-  margin-top: 0.35rem;
+/* Worlds Pills: living text capsules (not a ladder, not TM eras). */
+.ii1-line-worlds__pills {
+  --pills-ink: var(--esi-text, var(--ii1-text));
+  --pills-mute: var(--esi-text-muted, var(--ii1-muted));
+  --pills-fill: color-mix(in srgb, var(--esi-surface, var(--ii1-card)) 72%, var(--esi-bg, var(--ii1-bg)));
+  --pills-edge: color-mix(in srgb, var(--esi-border-subtle, var(--ii1-border)) 78%, transparent);
+  --pills-hot: color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 18%, var(--pills-fill));
+  position: relative;
+  margin: 0.15rem 0 1.4rem;
+  padding: 0.85rem 0.85rem 1.15rem;
+  isolation: isolate;
+  overflow: hidden;
 }
 
-.ii1-line-worlds__bucket-title {
-  margin: 0.55rem 0.95rem 0.2rem;
-  font-size: 0.78rem;
-  font-weight: 750;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--esi-text-muted, var(--ii1-muted));
+.ii1-line-worlds__pills::before {
+  content: "";
+  position: absolute;
+  inset: 0.2rem 0.35rem auto;
+  height: min(18rem, 52vw);
+  border-radius: 2.4rem;
+  background:
+    radial-gradient(
+      120% 90% at 12% 8%,
+      color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 14%, transparent),
+      transparent 58%
+    ),
+    radial-gradient(
+      90% 70% at 88% 18%,
+      color-mix(in srgb, var(--esi-text, var(--ii1-text)) 7%, transparent),
+      transparent 62%
+    );
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.95;
 }
 
-.ii1-line-worlds__bucket--pills {
-  margin: 0.55rem 0 1rem;
-  padding: 0.35rem 0 0.55rem;
-  border-top: 1px solid var(--esi-border-subtle, var(--ii1-border));
+.ii1-line-worlds__pills-lede {
+  position: relative;
+  z-index: 1;
+  margin: 0 0.2rem 0.85rem;
+  max-width: 22rem;
+  font-family: var(--esi-font-sans, var(--ii1-font));
+  font-size: clamp(1.05rem, 2.6vw, 1.35rem);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.22;
+  color: var(--pills-ink);
 }
 
-.ii1-line-worlds__pill-list {
+.ii1-line-worlds__pills-empty {
+  position: relative;
+  z-index: 1;
+  margin: 1.4rem 0.2rem 0.6rem;
+  padding: 1.35rem 1rem;
+  border: 1px dashed var(--pills-edge);
+  border-radius: 1.35rem;
+  text-align: center;
+  font-size: 0.92rem;
+  letter-spacing: -0.01em;
+  color: var(--pills-mute);
+  background: color-mix(in srgb, var(--esi-surface, var(--ii1-card)) 45%, transparent);
+}
+
+.ii1-line-worlds__pill-cloud {
+  position: relative;
+  z-index: 1;
   list-style: none;
-  margin: 0.55rem 0.75rem 0;
-  padding: 0;
+  margin: 0;
+  padding: 0.15rem 0.05rem 0.35rem;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.45rem;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.55rem 0.5rem;
 }
 
 .ii1-line-worlds__pill-item {
-  display: contents;
+  --pill-i: 0;
+  opacity: 0;
+  transform: translateY(0.55rem) scale(0.94);
 }
 
-.ii1-line-worlds__pill-item.is-open {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 100%;
-  gap: 0.45rem;
+.ii1-line-worlds__pills.is-ready .ii1-line-worlds__pill-item {
+  opacity: 1;
+  transform: none;
+  animation: ii1-pill-settle 0.62s cubic-bezier(0.2, 0.85, 0.25, 1) both;
+  animation-delay: calc(var(--pill-i) * 28ms);
+}
+
+.ii1-line-worlds__pills.has-focus .ii1-line-worlds__pill:not(.is-on) {
+  opacity: 0.44;
+  filter: saturate(0.7);
+}
+
+.ii1-line-worlds__pills.has-focus .ii1-line-worlds__pill-item.is-open {
+  z-index: 2;
 }
 
 .ii1-line-worlds__pill {
   display: inline-flex;
   align-items: center;
-  gap: 0.28rem;
-  max-width: 100%;
-  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  max-width: min(100%, 18rem);
+  border: 1px solid var(--pills-edge);
   border-radius: 999px;
-  padding: 0.42rem 0.75rem;
-  background: color-mix(in srgb, var(--esi-surface, var(--ii1-card)) 88%, var(--esi-bg));
-  color: var(--esi-text, var(--ii1-text));
-  font: inherit;
-  font-size: 0.8rem;
-  font-weight: 600;
+  padding: 0.42rem 0.85rem;
+  background: var(--pills-fill);
+  color: var(--pills-ink);
+  font-family: var(--esi-font-sans, var(--ii1-font));
+  font-size: 0.78rem;
+  font-weight: 560;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
   cursor: pointer;
   text-align: left;
+  transition:
+    transform 0.22s cubic-bezier(0.2, 0.85, 0.25, 1),
+    background 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease,
+    box-shadow 0.22s ease,
+    opacity 0.28s ease,
+    filter 0.28s ease;
+}
+
+.ii1-line-worlds__pill:hover,
+.ii1-line-worlds__pill:focus-visible {
+  transform: translateY(-1px) scale(1.02);
+  border-color: color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 42%, var(--pills-edge));
+  background: color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 10%, var(--pills-fill));
+  outline: none;
+}
+
+.ii1-line-worlds__pill.is-w2 {
+  font-size: 0.88rem;
+  font-weight: 620;
+  padding: 0.48rem 0.95rem;
+  max-width: min(100%, 20rem);
+}
+
+.ii1-line-worlds__pill.is-w3 {
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  padding: 0.55rem 1.05rem;
+  max-width: min(100%, 24rem);
+  background: var(--pills-hot);
+  border-color: color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 28%, var(--pills-edge));
+}
+
+.ii1-line-worlds__pill.is-w4 {
+  font-size: clamp(1.12rem, 3.2vw, 1.38rem);
+  font-weight: 780;
+  letter-spacing: -0.04em;
+  padding: 0.62rem 1.2rem;
+  max-width: min(100%, 28rem);
+  background: color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 28%, var(--pills-fill));
+  border-color: color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 48%, var(--pills-edge));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 18%, transparent);
 }
 
 .ii1-line-worlds__pill.is-on {
   background: var(--esi-accent, var(--ii1-accent));
-  color: var(--esi-on-accent, var(--esi-surface, #fff));
-  border-color: var(--esi-accent, var(--ii1-accent));
+  color: var(--esi-on-accent, var(--ii1-on-accent));
+  border-color: transparent;
+  box-shadow:
+    0 0.45rem 1.4rem color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 28%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 40%, transparent);
+  transform: translateY(-1px) scale(1.04);
 }
 
 .ii1-line-worlds__pill-text {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 14rem;
+  max-width: 100%;
 }
 
-.ii1-line-worlds__pill-card {
-  width: 100%;
-  margin: 0.15rem 0 0.35rem;
+.ii1-line-worlds__pill-sheet {
+  position: relative;
+  z-index: 1;
+  margin: 0.95rem 0.05rem 0;
+  padding: 0.15rem 0 0.2rem;
+  animation: ii1-pill-sheet 0.42s cubic-bezier(0.2, 0.85, 0.25, 1) both;
+}
+
+.ii1-line-worlds__pill-sheet-rail {
+  height: 2px;
+  width: min(7.5rem, 34%);
+  margin: 0 0 0.75rem 0.15rem;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--esi-accent, var(--ii1-accent)),
+    color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 8%, transparent)
+  );
+}
+
+.ii1-line-worlds__pill-sheet .ii1-line-feed__card,
+.ii1-line-worlds__pill-sheet .ii1-line-card {
+  border-radius: 1.05rem;
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  background: color-mix(in srgb, var(--esi-surface, var(--ii1-card)) 88%, transparent);
+}
+
+@keyframes ii1-pill-settle {
+  from {
+    opacity: 0;
+    transform: translateY(0.55rem) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ii1-pill-sheet {
+  from {
+    opacity: 0;
+    transform: translateY(0.65rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ii1-line-worlds__pills.is-ready .ii1-line-worlds__pill-item {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .ii1-line-worlds__pill {
+    transition: none;
+  }
+
+  .ii1-line-worlds__pill-sheet {
+    animation: none;
+  }
+}
+
+@media (min-width: 720px) {
+  .ii1-line-worlds__pills {
+    padding: 1.05rem 1.15rem 1.45rem;
+  }
+
+  .ii1-line-worlds__pill-cloud {
+    gap: 0.65rem 0.6rem;
+    max-width: 44rem;
+  }
 }
 
 .ii1-line-feed__hint,

@@ -6,6 +6,9 @@ export const II1_LINE_WORLDS_EMPTY =
 export const II1_LINE_WORLDS_TAGLINE = "Search Lines · Explore · Trending · Pills";
 export const II1_LINE_WORLDS_SEARCH_PLACEHOLDER = "Search Lines";
 export const II1_LINE_WORLDS_PILLS_LABEL = "Pills";
+export const II1_LINE_WORLDS_PILLS_LEDE = "Pills of text. Heat lifts the loud ones.";
+export const II1_LINE_WORLDS_PILLS_EMPTY =
+  "No pills yet. Drop a Line and the first ones collect here.";
 export const II1_LINE_NEW_PILL = (n: number) =>
   n <= 1 ? "New Lines" : `${n} new Lines`;
 export const II1_LINE_YOURS_EMPTY_POSTS = "No posts yet. Drop a Line.";
@@ -245,4 +248,34 @@ export function freezeWorldsMachineBuckets(
 export function listWorldsPills(lines: Ii1ShippedLine[], limit = 48): Ii1ShippedLine[] {
   const cap = Math.min(100, Math.max(1, limit));
   return sortLinesByWorldHeat(lines).slice(0, cap);
+}
+
+/** Relative heat weight for pill typography (1 quiet … 4 loud). */
+export type WorldsPillWeight = 1 | 2 | 3 | 4;
+
+export function worldsPillWeight(line: Ii1ShippedLine, maxHeat: number): WorldsPillWeight {
+  const heat = lineWorldHeat(line);
+  const ceiling = Math.max(maxHeat, 1e-6);
+  const ratio = heat / ceiling;
+  if (ratio >= 0.72) return 4;
+  if (ratio >= 0.42) return 3;
+  if (ratio >= 0.18) return 2;
+  return 1;
+}
+
+export function worldsPillMaxHeat(lines: Ii1ShippedLine[]): number {
+  let max = 0;
+  for (const line of lines) {
+    const h = lineWorldHeat(line);
+    if (h > max) max = h;
+  }
+  return max;
+}
+
+/** Longer snippet for louder pills; keeps the cloud readable. */
+export function worldsPillSnippet(body: string, weight: WorldsPillWeight): string {
+  const text = (body || "").trim() || "Line";
+  const cap = weight >= 4 ? 72 : weight >= 3 ? 56 : weight >= 2 ? 42 : 28;
+  if (text.length <= cap) return text;
+  return `${text.slice(0, cap).trimEnd()}…`;
 }
