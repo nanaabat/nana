@@ -95,25 +95,34 @@ export async function getLineEngagementForViewer(
   const repostedByMe = new Set<string>();
   const savedByMe = new Set<string>();
 
-  for (const row of lovesRes.data ?? []) {
-    const lid = String(row.line_id);
-    loveCounts.set(lid, (loveCounts.get(lid) ?? 0) + 1);
-    if (viewerUserId && String(row.user_id) === viewerUserId) lovedByMe.add(lid);
+  // Count each table independently so a missing loves table does not hide OMG (and vice versa).
+  if (!(lovesRes.error && missing(lovesRes.error.message))) {
+    for (const row of lovesRes.data ?? []) {
+      const lid = String(row.line_id);
+      loveCounts.set(lid, (loveCounts.get(lid) ?? 0) + 1);
+      if (viewerUserId && String(row.user_id) === viewerUserId) lovedByMe.add(lid);
+    }
   }
-  for (const row of omgRes.data ?? []) {
-    const lid = String(row.line_id);
-    omgCounts.set(lid, (omgCounts.get(lid) ?? 0) + 1);
-    if (viewerUserId && String(row.user_id) === viewerUserId) omgByMe.add(lid);
+  if (!(omgRes.error && missing(omgRes.error.message))) {
+    for (const row of omgRes.data ?? []) {
+      const lid = String(row.line_id);
+      omgCounts.set(lid, (omgCounts.get(lid) ?? 0) + 1);
+      if (viewerUserId && String(row.user_id) === viewerUserId) omgByMe.add(lid);
+    }
   }
-  for (const row of repostsRes.data ?? []) {
-    const lid = String(row.line_id);
-    repostCounts.set(lid, (repostCounts.get(lid) ?? 0) + 1);
-    if (viewerUserId && String(row.user_id) === viewerUserId) repostedByMe.add(lid);
+  if (!(repostsRes.error && missing(repostsRes.error.message))) {
+    for (const row of repostsRes.data ?? []) {
+      const lid = String(row.line_id);
+      repostCounts.set(lid, (repostCounts.get(lid) ?? 0) + 1);
+      if (viewerUserId && String(row.user_id) === viewerUserId) repostedByMe.add(lid);
+    }
   }
-  for (const row of savesRes.data ?? []) {
-    const lid = String(row.line_id);
-    saveCounts.set(lid, (saveCounts.get(lid) ?? 0) + 1);
-    if (viewerUserId && String(row.user_id) === viewerUserId) savedByMe.add(lid);
+  if (!(savesRes.error && missing(savesRes.error.message))) {
+    for (const row of savesRes.data ?? []) {
+      const lid = String(row.line_id);
+      saveCounts.set(lid, (saveCounts.get(lid) ?? 0) + 1);
+      if (viewerUserId && String(row.user_id) === viewerUserId) savedByMe.add(lid);
+    }
   }
 
   for (const id of lineIds) {

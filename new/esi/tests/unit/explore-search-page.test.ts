@@ -63,11 +63,13 @@ describe("Line floating dock drag", () => {
 });
 
 describe("Line polish: scrubber, tip scope, Yours pin", () => {
-  it("ships Worlds scrubber anchors and frozen machine buckets", () => {
+  it("ships Worlds Pills as flat text chips without Time Machine eras", () => {
     const src = readFileSync(join(process.cwd(), "components/feed/Ii1LineWorldsFeed.tsx"), "utf8");
-    expect(src).toContain("ii1-line-worlds__scrubber");
-    expect(src).toContain("worldsBucketAnchorId");
-    expect(src).toContain("freezeWorldsMachineBuckets");
+    expect(src).toContain("listWorldsPills");
+    expect(src).toContain("ii1-line-worlds__pill");
+    expect(src).not.toContain("ii1-line-worlds__scrubber");
+    expect(src).not.toContain("Time Machine");
+    expect(src).not.toContain("freezeWorldsMachineBuckets");
   });
 
   it("ships Ladder Following tip + soft merge near top", () => {

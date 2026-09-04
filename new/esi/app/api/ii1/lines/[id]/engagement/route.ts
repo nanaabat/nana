@@ -14,16 +14,13 @@ type Params = { params: Promise<{ id: string }> };
 
 export async function GET(request: Request, { params }: Params) {
   const user = await getCurrentUser();
-  if (!user) {
-    return jsonError(request, 401, { code: "unauthorized", message: "Sign in required" });
-  }
   const { id } = await params;
   const line = await getShippedLineById(id);
   if (!line) {
     return jsonError(request, 404, { code: "not_found", message: "Line not found" });
   }
   void recordLineViewSafe(id);
-  const map = await getLineEngagementForViewer([id], user.id);
+  const map = await getLineEngagementForViewer([id], user?.id ?? null);
   return jsonOk(request, { engagement: map.get(id) ?? null });
 }
 
