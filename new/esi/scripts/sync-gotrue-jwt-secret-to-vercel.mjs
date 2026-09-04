@@ -76,9 +76,9 @@ const remoteCommands = [
   'printf "TEST_LEN=%s\\n" "${#TEST}"',
   'printf "SAME=%s\\n" "$([ "$MAIN" = "$TEST" ] && echo yes || echo no)"',
   "printf '%s\\n' '---MAIN---'",
-  'printf "%s\\n" -- "$MAIN"',
+  'printf %s "$MAIN"; printf "\\n"',
   "printf '%s\\n' '---TEST---'",
-  'printf "%s\\n" -- "$TEST"',
+  'printf %s "$TEST"; printf "\\n"',
 ];
 
 function ssmRun() {
@@ -150,8 +150,18 @@ function ssmRun() {
 function parseSecrets(raw) {
   const mainPart = raw.split("---MAIN---")[1]?.split("---TEST---")[0] ?? "";
   const testPart = raw.split("---TEST---")[1] ?? "";
-  const main = mainPart.trim();
-  const test = testPart.trim();
+  const unwrap = (s) => {
+    let v = s.trim();
+    if (
+      (v.startsWith('"') && v.endsWith('"')) ||
+      (v.startsWith("'") && v.endsWith("'"))
+    ) {
+      v = v.slice(1, -1);
+    }
+    return v.trim();
+  };
+  const main = unwrap(mainPart);
+  const test = unwrap(testPart);
   const meta = Object.fromEntries(
     raw
       .split("\n")
@@ -162,8 +172,9 @@ function parseSecrets(raw) {
 }
 
 function ghSecretSet(name, value) {
-  const r = spawnSync("gh", ["secret", "set", name, "--repo", REPO, "--body", value], {
-    stdio: "pipe",
+  const r = spawnSync("gh", ["secret", "set", name, "--repo", REPO], {
+    input: value,
+    stdio: ["pipe", "pipe", "pipe"],
     encoding: "utf8",
   });
   if (r.status !== 0) {
@@ -212,7 +223,7 @@ async function main() {
   if (!main) throw new Error("EC2 /opt/esi-supabase/.env has no GOTRUE JWT secret");
 
   console.log(
-    `EC2 secret lengths: main=${meta.MAIN_LEN || main.length} test=${meta.TEST_LEN || test.length} same=${meta.SAME || "?"} containers=${meta.CONTAINERS || "?"}`,
+    `EC2 secret lengths: bash_main=${meta.MAIN_LEN || "?"} js_main=${main.length} bash_test=${meta.TEST_LEN || "?"} js_test=${test.length} same=${meta.SAME || "?"} containers=${meta.CONTAINERS || "?"}`,
   );
 
   ghSecretSet("ESI_MAIN_GOTRUE_JWT_SECRET", main);
