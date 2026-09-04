@@ -5,6 +5,7 @@
  */
 
 import { createBrowserClient } from "@supabase/ssr";
+import { supabaseCookieOptionsForHost } from "@/lib/auth/supabase-cookie-options";
 
 export function createSupabaseBrowserClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -16,5 +17,10 @@ export function createSupabaseBrowserClient() {
     );
   }
 
-  return createBrowserClient(url, key);
+  const host =
+    typeof window !== "undefined" ? window.location.hostname : null;
+
+  return createBrowserClient(url, key, {
+    cookieOptions: supabaseCookieOptionsForHost(host),
+  });
 }

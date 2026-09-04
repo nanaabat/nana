@@ -50,6 +50,7 @@ import {
 } from "@/lib/auth/ii1-handle";
 import { sanitizeIi1Next } from "@/lib/ii1/post-auth";
 import { canonicalWebOrigin } from "@/lib/auth/canonical-web-origin";
+import { withSupabaseCookieDomain, supabaseCookieOptionsForHost } from "@/lib/auth/supabase-cookie-options";
 
 type CookieToSet = {
   name: string;
@@ -57,9 +58,30 @@ type CookieToSet = {
   options?: Parameters<NextResponse["cookies"]["set"]>[2];
 };
 
-function applyCookies(response: NextResponse, cookiesToSet: CookieToSet[]) {
+function applyCookies(
+  response: NextResponse,
+  cookiesToSet: CookieToSet[],
+  originHost?: string | null,
+) {
+  let host = originHost ?? null;
+  if (!host) {
+    const location = response.headers.get("location");
+    if (location) {
+      try {
+        host = new URL(location).hostname;
+      } catch {
+        host = null;
+      }
+    }
+  }
   for (const { name, value, options } of cookiesToSet) {
-    response.cookies.set(name, value, options);
+    response.cookies.set(
+      name,
+      value,
+      withSupabaseCookieDomain(host, options) as Parameters<
+        NextResponse["cookies"]["set"]
+      >[2],
+    );
   }
   return response;
 }
@@ -71,7 +93,13 @@ function redirectWithReturning(
   handle?: string | null,
 ): NextResponse {
   const response = NextResponse.redirect(`${origin}${path}`);
-  applyCookies(response, sessionCookies);
+  let host: string | null = null;
+  try {
+    host = new URL(origin).hostname;
+  } catch {
+    host = null;
+  }
+  applyCookies(response, sessionCookies, host);
   response.cookies.set(RETURNING_VISITOR_COOKIE, "1", {
     path: "/",
     maxAge: RETURNING_VISITOR_MAX_AGE,
@@ -149,18 +177,39 @@ export async function GET(request: Request) {
     const sessionCookies: CookieToSet[] = [];
 
     const supabase = createServerClient(url, key, {
+      cookieOptions: supabaseCookieOptionsForHost(
+        (() => {
+          try {
+            return new URL(origin).hostname;
+          } catch {
+            return null;
+          }
+        })(),
+      ),
       cookies: {
         getAll() {
           return cookieStore.getAll();
         },
         setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value, options }) => {
+          const host = (() => {
             try {
-              cookieStore.set(name, value, options);
+              return new URL(origin).hostname;
+            } catch {
+              return null;
+            }
+          })();
+          cookiesToSet.forEach(({ name, value, options }) => {
+            const merged = withSupabaseCookieDomain(host, options);
+            try {
+              cookieStore.set(
+                name,
+                value,
+                merged as Parameters<typeof cookieStore.set>[2],
+              );
             } catch {
               // Request-scope store may be read-only in some contexts.
             }
-            sessionCookies.push({ name, value, options });
+            sessionCookies.push({ name, value, options: merged });
           });
         },
       },
