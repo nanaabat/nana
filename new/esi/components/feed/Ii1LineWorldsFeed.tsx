@@ -5,6 +5,7 @@ import { apiErrorMessage } from "@/lib/api/client-error";
 import type { Ii1ShippedLine } from "@/lib/db/ii1-lines";
 import { fetchExploreSearchLines } from "@/lib/explore/search-feed-client";
 import { Ii1LineCard } from "@/components/feed/Ii1LineCard";
+import { TimeMachineMark } from "@/components/feed/TimeMachineMark";
 import {
   II1_LINE_WORLDS_EMPTY,
   II1_LINE_WORLDS_MODES,
@@ -41,6 +42,7 @@ export function Ii1LineWorldsFeed({ viewerHandle, active: _active = true }: Prop
   const [hydrated, setHydrated] = useState(false);
   const [mode, setMode] = useState<LineWorldModeId>("explore");
   const [pillsSnap, setPillsSnap] = useState<LineWorldBucket[] | null>(null);
+  const [openPillId, setOpenPillId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -252,6 +254,7 @@ export function Ii1LineWorldsFeed({ viewerHandle, active: _active = true }: Prop
                   <Ii1LineCard
                     line={line}
                     allowReply
+                    detailEnabled
                     viewerHandle={viewerHandle}
                     onChanged={() => void load()}
                   />
@@ -271,7 +274,13 @@ export function Ii1LineWorldsFeed({ viewerHandle, active: _active = true }: Prop
                   #{i + 1}
                 </p>
               ) : null}
-              <Ii1LineCard line={line} allowReply viewerHandle={viewerHandle} onChanged={() => void load()} />
+              <Ii1LineCard
+                line={line}
+                allowReply
+                detailEnabled
+                viewerHandle={viewerHandle}
+                onChanged={() => void load()}
+              />
             </li>
           ))}
         </ul>
@@ -282,22 +291,50 @@ export function Ii1LineWorldsFeed({ viewerHandle, active: _active = true }: Prop
             <section
               key={bucket.id}
               id={worldsBucketAnchorId(bucket.id)}
-              className="ii1-line-worlds__bucket"
+              className="ii1-line-worlds__bucket ii1-line-worlds__bucket--pills"
               aria-label={bucket.label}
             >
-              <h2 className="ii1-line-worlds__bucket-title">{bucket.label}</h2>
-              <ul className="ii1-line-feed__list ii1-line-feed__list--ladder">
-                {bucket.lines.map((line, index) => (
-                  <li key={line.id} className="ii1-line-feed__item ii1-line-feed__item--rung">
-                    <span className="ii1-line-feed__rung-rail" aria-hidden data-rung={index + 1} />
-                    <Ii1LineCard
-                      line={line}
-                      allowReply
-                      viewerHandle={viewerHandle}
-                      onChanged={() => void load()}
-                    />
-                  </li>
-                ))}
+              <header className="ii1-line-worlds__pills-era">
+                <h2 className="ii1-line-worlds__bucket-title">{bucket.label}</h2>
+                <span className="ii1-line-worlds__pills-tm" aria-hidden>
+                  Time Machine
+                </span>
+              </header>
+              <ul className="ii1-line-worlds__pill-list">
+                {bucket.lines.map((line) => {
+                  const text = (line.body || "").trim() || "Line";
+                  const short = text.length > 56 ? `${text.slice(0, 56)}…` : text;
+                  const open = openPillId === line.id;
+                  return (
+                    <li key={line.id} className={`ii1-line-worlds__pill-item${open ? " is-open" : ""}`}>
+                      <button
+                        type="button"
+                        className={`ii1-line-worlds__pill${open ? " is-on" : ""}`}
+                        aria-expanded={open}
+                        onClick={() => setOpenPillId(open ? null : line.id)}
+                        title={text}
+                      >
+                        <span className="ii1-line-worlds__pill-text">{short}</span>
+                        {line.authorTimeMachineMark ? (
+                          <span className="ii1-line-worlds__pill-mark" aria-hidden>
+                            <TimeMachineMark />
+                          </span>
+                        ) : null}
+                      </button>
+                      {open ? (
+                        <div className="ii1-line-worlds__pill-card">
+                          <Ii1LineCard
+                            line={line}
+                            allowReply
+                            detailEnabled
+                            viewerHandle={viewerHandle}
+                            onChanged={() => void load()}
+                          />
+                        </div>
+                      ) : null}
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           ))

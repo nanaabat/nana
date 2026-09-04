@@ -4,7 +4,7 @@ type Props = {
 };
 
 /**
- * Paid / beta / admin identity mark. Dial + check in ESI signature orange.
+ * Paid / beta / admin identity mark. Dial + check in bold brand accent (not orange).
  */
 export function TimeMachineMark({
   className = "",
