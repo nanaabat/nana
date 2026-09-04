@@ -142,7 +142,7 @@ export function ProductSetupDownloadCard({
         {lede ? (
           <p className="mt-1 text-sm text-[var(--esi-text-muted)]">{lede}</p>
         ) : null}
-        {hosts === "all" && products.length > 0 ? (
+        {hosts === "all" && products.length > 1 ? (
           <p className="mt-2 text-sm text-[var(--esi-text)]">
             Includes: {products.map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(", ")}
           </p>

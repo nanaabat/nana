@@ -1,10 +1,11 @@
 ﻿/** Bump when EchoSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
+/** 1.8.8: Quiet installer logs; tryesi Dood enables Echo only (host SKU filter on setup). */
 /** 1.8.7: AWS device lease parking permit (Desk + Dood + all CAD hosts). */
 /** 1.8.6: OooConnect joins pending Ooo vault (e.g. Microhome) instead of minting a second Vault. */
 /** 1.8.5: Ooo creates local+cloud vault (not sheet-named); Connect joins .tv home (no second vault). */
 /** 1.8.4: Local vault .tv + .gos on Connect; Ooo (Ctrl+Alt+O) creates project folder. */
 /** 1.8.3: OooConnect links new vaults on prod (RLS fix), uses link core_token, clearer link errors. */
-/** 1.8.2: Silent renew parses refresh codes, durable persist, ledger retry; Setup is last resort. */
+/** 1.8.2: Silent renew parses refresh codes, durable persist, reuse ledger; Setup is last resort. */
 /** 1.8.1: Restore pre-download session check; cmd failure text must not use parens. */
 /** 1.8.0: Stay signed in - per-host refresh lock, atomic persist, reuse ledger. */
 /** 1.7.9: Honor an explicit local Core override and isolate local self-tests. */
@@ -13,7 +14,7 @@
 /** 1.7.5: Remint Core bearer on journal flush / Retry sync; reload disk JWT when cache is stale. */
 /** 1.7.4: Rhino objects preserve OOO identity across save, reconnect, and Land. */
 /** 1.7.3: EchoSetup verifies on-disk .rhp version (fix silent stale 1.7.1 after 1.7.2 download) */
-export const ECHO_SETUP_VERSION = "1.8.7";
+export const ECHO_SETUP_VERSION = "1.8.8";
 
 /**
  * UTF-16 string compiled into Ooo.Rhino.rhp (`OooPluginInfo.EchoSetupVersion`).
