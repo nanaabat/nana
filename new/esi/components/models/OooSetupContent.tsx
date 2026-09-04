@@ -3,7 +3,7 @@
 import type { OooSessionPayload } from "@/lib/ooo/session";
 import { CadHostSetupTabs } from "@/components/cad/CadHostSetupTabs";
 
-/** Dood install hub. Two words max per label. */
+/** Dood install hub. Title + Download only. */
 export function OooSetupContent({ session }: { session: OooSessionPayload | null }) {
   return (
     <div className="flex flex-col gap-6">

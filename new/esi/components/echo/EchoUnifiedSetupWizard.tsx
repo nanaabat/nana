@@ -9,5 +9,5 @@ type Props = {
 
 /** Legacy export: Echo page now installs Dood. */
 export function EchoUnifiedSetupWizard(_props: Props) {
-  return <ProductSetupDownloadCard product="echo" hosts="all" emphasized />;
+  return <ProductSetupDownloadCard product="echo" hosts="all" />;
 }
