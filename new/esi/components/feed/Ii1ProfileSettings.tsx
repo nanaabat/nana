@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
-import { createSupabaseBrowserClient } from "@/lib/db/client";
-import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
+import { signOutFromBrowser } from "@/lib/auth/sign-out-client";
 
 type SettingsRow = {
   id: string;
@@ -216,10 +215,7 @@ export function Ii1ProfileSettings() {
 
   async function signOut() {
     try {
-      if (isSupabaseConfigured()) {
-        const supabase = createSupabaseBrowserClient();
-        await supabase.auth.signOut();
-      }
+      await signOutFromBrowser();
     } catch {
       // continue
     }

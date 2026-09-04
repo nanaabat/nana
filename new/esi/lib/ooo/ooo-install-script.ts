@@ -124,10 +124,15 @@ if ($HostsScope -eq 'all' -or $HostsScope -eq 'illustrator') {
   $results += [pscustomobject]@{ Host = 'illustrator'; Ok = (Install-OooIllustratorIfLive) }
 }
 
-$okCount = @($results | Where-Object { $_.Ok }).Count
+$okCount = @($results | Where-Object { $_.Ok -eq $true }).Count
+$failCount = @($results | Where-Object { $_.Ok -eq $false }).Count
 Write-Host ""
 if ($okCount -eq 0) {
-  Write-Host "  No CAD apps found. Install Rhino (or another supported app), then re-run Dood." -ForegroundColor Yellow
+  if ($failCount -gt 0) {
+    Write-Host "  Install failed. Quit Rhino fully, then re-run Dood from $AppUrl/dood." -ForegroundColor Yellow
+  } else {
+    Write-Host "  No CAD apps found. Install Rhino (or another supported app), then re-run Dood." -ForegroundColor Yellow
+  }
   exit 1
 }
 

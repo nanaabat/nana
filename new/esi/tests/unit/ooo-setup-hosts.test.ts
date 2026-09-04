@@ -68,6 +68,12 @@ describe("ooo setup filenames and urls", () => {
     expect(all).toContain("Install-EchoForRhino");
     expect(all).toContain("Get-EchoRhinoInstallDir");
     expect(all).toContain("McNeel");
+    expect(all).toContain('\\dood (');
+    expect(all).toContain('\\ooo echo (');
+    expect(all).toContain("Install failed. Quit Rhino fully");
+    expect(all).not.toMatch(
+      /Contains\("ooo echo"\) -and \$norm\.EndsWith/,
+    );
     expect(all).toContain("Install-OooRevitIfDetected");
     expect(all).toContain("Dood v");
     expect(all).toContain("dood-setup.json");

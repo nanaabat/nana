@@ -15,6 +15,8 @@ export const env = {
   NEXT_PUBLIC_SUPABASE_ANON_KEY: getEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY"),
   /** Server-only: optional; improves desktop sign-in handoff (finalize) on some RLS setups. */
   SUPABASE_SERVICE_ROLE_KEY: getEnv("SUPABASE_SERVICE_ROLE_KEY"),
+  /** AWS GoTrue JWT HMAC secret (local ticket). Falls back to JWT_SECRET. */
+  GOTRUE_JWT_SECRET: getEnv("GOTRUE_JWT_SECRET") || getEnv("JWT_SECRET"),
   /**
    * Comma-separated OOO module majors (e.g. OOO-COMMIT-1,OOO-MAP-1).
    * Empty = all modules enabled (see lib/ooo/entitlements.ts).
