@@ -6,9 +6,7 @@ export default function DeskPage() {
   return (
     <div className="esi-echo-page mx-auto max-w-3xl py-6">
       <section className="esi-echo-card">
-        <p className="esi-echo-card__eyebrow">{ESI_DESK}</p>
-        <h2 className="esi-echo-card__title">Companion on this PC</h2>
-        <p className="esi-echo-card__body">Desktop app for vaults and Chronicle.</p>
+        <h2 className="esi-echo-card__title">{ESI_DESK}</h2>
         <DesktopDownloadExperience variant="compact" />
       </section>
     </div>

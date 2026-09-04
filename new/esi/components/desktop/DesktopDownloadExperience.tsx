@@ -50,7 +50,6 @@ export function DesktopDownloadExperience({
   const filename = info?.installerFilename ?? "Esi-Setup.exe";
   const version = info?.app?.version ?? null;
 
-  // On the dedicated download page, start the installer while staying on this page.
   useEffect(() => {
     if (variant !== "full" || loading || autoStarted.current) return;
     autoStarted.current = true;
@@ -69,24 +68,14 @@ export function DesktopDownloadExperience({
   return (
     <div className={variant === "full" ? "space-y-6" : "esi-desk-card__actions space-y-4"}>
       {variant === "full" ? (
-        <div>
-          <h1 className="text-2xl font-semibold text-[var(--esi-text)]">Download {ESI_DESK}</h1>
-          {version ? (
-            <p className="mt-1 text-sm text-[var(--esi-text-muted)]">Version {version}</p>
-          ) : loading ? (
-            <p className="mt-1 text-sm text-[var(--esi-text-muted)]">Loading…</p>
-          ) : null}
-          <p className="mt-3 text-sm text-[var(--esi-text-muted)]">
-            Your download should start automatically. If it doesn&apos;t, use the button below.
-          </p>
-        </div>
+        <h1 className="text-2xl font-semibold text-[var(--esi-text)]">{ESI_DESK}</h1>
       ) : null}
 
       <a href={downloadUrl} download={filename} rel="noopener noreferrer" className={downloadBtnClass}>
-        Download {ESI_DESK}
+        Download
       </a>
 
-      {variant === "compact" && version ? (
+      {version ? (
         <p className="esi-desk-card__version font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--esi-text-muted)]">
           v{version}
         </p>
@@ -94,15 +83,13 @@ export function DesktopDownloadExperience({
 
       {variant === "full" ? (
         <p className="text-xs text-[var(--esi-text-muted)]">
-          Desktop + web · By installing you agree to our{" "}
           <Link href="/legal/terms" className="underline-offset-2 hover:underline">
             Terms
-          </Link>{" "}
-          and{" "}
-          <Link href="/legal/privacy" className="underline-offset-2 hover:underline">
-            Privacy Policy
           </Link>
-          .
+          {" · "}
+          <Link href="/legal/privacy" className="underline-offset-2 hover:underline">
+            Privacy
+          </Link>
         </p>
       ) : null}
     </div>
