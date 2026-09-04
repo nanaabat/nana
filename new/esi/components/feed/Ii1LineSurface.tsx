@@ -188,6 +188,22 @@ export function Ii1LineSurface({ profileHandle, viewerAvatarUrl = null }: Props)
     >
       {!showInbox ? (
         <header className="ii1-line-surface__head">
+          {viewingPeer && showYours ? (
+            <button
+              type="button"
+              className="ii1-line-surface__back"
+              onClick={() => {
+                if (typeof window !== "undefined" && window.history.length > 1) {
+                  window.history.back();
+                  return;
+                }
+                selectSurface("lines");
+              }}
+              aria-label="Back"
+            >
+              Back
+            </button>
+          ) : null}
           <h1 className="ii1-line-surface__title">{headerTitle}</h1>
         </header>
       ) : null}
@@ -259,10 +275,11 @@ export function Ii1LineSurface({ profileHandle, viewerAvatarUrl = null }: Props)
           setDropOpen(false);
           setSeedBody("");
           setLineProfileHandle(null);
-          selectSurface("yours");
+          // Drop lands on Line Ladder (not Yours).
+          selectSurface("lines");
           window.setTimeout(() => {
             window.dispatchEvent(new CustomEvent("ii1-line-fresh-drop"));
-          }, 40);
+          }, 80);
         }}
       />
     </section>

@@ -18,6 +18,13 @@ import {
   type Ii1LineVisibility,
 } from "@/lib/ii1/shipped-lines";
 import { formatLineForkRefBody, parseLineWorkRef, workRefLabel } from "@/lib/ii1/line-work-ref";
+import {
+  II1_LINE_ATTACH_MAX_ITEMS,
+  joinLineBodyMedia,
+  lineAttachHint,
+  splitLineBodyMedia,
+  type Ii1LineAttachItem,
+} from "@/lib/ii1/line-attach-media";
 import { Ii1LineAttachSheet } from "@/components/feed/Ii1LineAttachSheet";
 import { LineWaterDropIcon } from "@/components/feed/LineWaterDropIcon";
 
@@ -38,7 +45,7 @@ type Props = {
   /** Quote repost with commentary above the quoted Line. */
   quoteToLineId?: string | null;
   viewerHandle?: string | null;
-  /** Yours: teardrop chrome around the compose field. */
+  /** Yours / dock Drop: teardrop chrome around the compose field. */
   teardrop?: boolean;
 };
 
@@ -60,6 +67,7 @@ export function Ii1ShipLineComposer({
   const isFork = Boolean(forkFromLineId);
   const isQuote = Boolean(quoteToLineId);
   const [body, setBody] = useState("");
+  const [media, setMedia] = useState<Ii1LineAttachItem[]>([]);
   const [expiryMode, setExpiryMode] = useState<Ii1LineExpiryMode>("24h");
   const [visibility, setVisibility] = useState<Ii1LineVisibility>("public");
   const [busy, setBusy] = useState(false);
@@ -74,10 +82,14 @@ export function Ii1ShipLineComposer({
         ? II1_LINE_FORK_PLACEHOLDER
         : II1_LINE_COMPOSE_PLACEHOLDER);
 
+  const useBubble = teardrop && !isReply && !isFork && !isQuote;
+
   useEffect(() => {
     if (variant === "sheet" && !open) return;
     if (seedBody?.trim()) {
-      setBody(seedBody.slice(0, II1_LINE_MAX_CHARS));
+      const split = splitLineBodyMedia(seedBody);
+      setBody(split.text.slice(0, II1_LINE_MAX_CHARS));
+      setMedia(split.media);
     }
   }, [open, seedBody, variant]);
 
@@ -91,16 +103,39 @@ export function Ii1ShipLineComposer({
     );
   }, [isFork, forkFromLineId, forkFromHandle, seedBody]);
 
+  useEffect(() => {
+    if (variant === "sheet" && !open) {
+      setMedia((prev) => {
+        for (const m of prev) {
+          if (m.previewUrl?.startsWith("blob:")) URL.revokeObjectURL(m.previewUrl);
+        }
+        return [];
+      });
+      setBody("");
+      setError(null);
+    }
+  }, [open, variant]);
+
   if (variant === "sheet" && !open) return null;
 
   const workRef = parseLineWorkRef(body);
-  const canDrop = Boolean(body.trim()) && !busy;
+  const shipBody = joinLineBodyMedia(body, media);
+  const canDrop = Boolean(shipBody.trim()) && !busy;
+
+  function removeMedia(index: number) {
+    setMedia((prev) => {
+      const next = [...prev];
+      const [gone] = next.splice(index, 1);
+      if (gone?.previewUrl?.startsWith("blob:")) URL.revokeObjectURL(gone.previewUrl);
+      return next;
+    });
+  }
 
   async function dropLine() {
     setBusy(true);
     setError(null);
     try {
-      const payload: Record<string, unknown> = { body };
+      const payload: Record<string, unknown> = { body: shipBody };
       if (isReply && replyToLineId) {
         payload.replyToLineId = replyToLineId;
       } else if (isFork && forkFromLineId) {
@@ -124,6 +159,12 @@ export function Ii1ShipLineComposer({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(apiErrorMessage(data, "Could not drop Line"));
       setBody("");
+      setMedia((prev) => {
+        for (const m of prev) {
+          if (m.previewUrl?.startsWith("blob:")) URL.revokeObjectURL(m.previewUrl);
+        }
+        return [];
+      });
       setExpiryMode("24h");
       setVisibility("public");
       onShipped?.();
@@ -138,7 +179,7 @@ export function Ii1ShipLineComposer({
   const form = (
     <div
       className={`ii1-line-compose${isReply ? " is-reply" : ""}${isFork ? " is-fork" : ""}${isQuote ? " is-quote" : ""}${
-        teardrop && !isReply && !isFork && !isQuote ? " ii1-line-compose--teardrop" : ""
+        useBubble ? " ii1-line-compose--teardrop" : ""
       }`}
     >
       {isReply ? (
@@ -161,6 +202,31 @@ export function Ii1ShipLineComposer({
         <p className="ii1-line-compose__context" role="status">
           Quote repost with your take on top
         </p>
+      ) : null}
+      {media.length > 0 ? (
+        <ul className="ii1-line-compose__media" aria-label="Attached media">
+          {media.map((item, i) => {
+            const src = item.previewUrl || item.url;
+            return (
+              <li key={`${item.url}-${i}`} className="ii1-line-compose__media-item">
+                {item.kind === "video" ? (
+                  <video src={src} muted playsInline preload="metadata" aria-label="Video preview" />
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={src} alt="" />
+                )}
+                <button
+                  type="button"
+                  className="ii1-line-compose__media-remove"
+                  aria-label="Remove attachment"
+                  onClick={() => removeMedia(i)}
+                >
+                  ×
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       ) : null}
       <label className="ii1-line-compose__field">
         <span className="sr-only">Line text</span>
@@ -185,9 +251,11 @@ export function Ii1ShipLineComposer({
             <button
               type="button"
               className="ii1-line-compose__chip"
+              disabled={media.length >= II1_LINE_ATTACH_MAX_ITEMS}
+              title={lineAttachHint(II1_LINE_ATTACH_MAX_ITEMS - media.length)}
               onClick={() => setAttachOpen(true)}
             >
-              Attach
+              Attach{media.length > 0 ? ` (${media.length})` : ""}
             </button>
             <button
               type="button"
@@ -278,11 +346,28 @@ export function Ii1ShipLineComposer({
         open={attachOpen}
         onClose={() => setAttachOpen(false)}
         viewerHandle={viewerHandle}
-        onPick={({ body: picked }) => {
-          setBody((prev) => {
-            const merged = prev.trim() ? `${prev.trim()}\n${picked}` : picked;
-            return merged.slice(0, II1_LINE_MAX_CHARS);
-          });
+        remainingSlots={II1_LINE_ATTACH_MAX_ITEMS - media.length}
+        currentMedia={media}
+        onPick={({ body: picked, media: pickedMedia }) => {
+          if (pickedMedia?.length) {
+            setMedia((prev) => [...prev, ...pickedMedia].slice(0, II1_LINE_ATTACH_MAX_ITEMS));
+          } else if (picked?.trim()) {
+            const split = splitLineBodyMedia(picked);
+            if (split.media.length) {
+              setMedia((prev) => [...prev, ...split.media].slice(0, II1_LINE_ATTACH_MAX_ITEMS));
+              if (split.text.trim()) {
+                setBody((prev) => {
+                  const merged = prev.trim() ? `${prev.trim()}\n${split.text.trim()}` : split.text.trim();
+                  return merged.slice(0, II1_LINE_MAX_CHARS);
+                });
+              }
+            } else {
+              setBody((prev) => {
+                const merged = prev.trim() ? `${prev.trim()}\n${picked.trim()}` : picked.trim();
+                return merged.slice(0, II1_LINE_MAX_CHARS);
+              });
+            }
+          }
           setAttachOpen(false);
         }}
       />
@@ -295,7 +380,7 @@ export function Ii1ShipLineComposer({
 
   return (
     <div
-      className={`ii1-ship-line${teardrop ? " ii1-ship-line--teardrop" : ""}`}
+      className={`ii1-ship-line${useBubble ? " ii1-ship-line--teardrop ii1-ship-line--bubble" : ""}`}
       role="dialog"
       aria-modal="true"
       aria-label={II1_LINE_COMPOSE_LABEL}
@@ -306,13 +391,19 @@ export function Ii1ShipLineComposer({
         aria-label="Close"
         onClick={onClose}
       />
-      <div className="ii1-ship-line__panel">
-        <header className="ii1-ship-line__head">
-          <h2>{II1_LINE_COMPOSE_LABEL}</h2>
-          <button type="button" className="ii1-ship-line__close" onClick={onClose}>
-            Close
+      <div className={`ii1-ship-line__panel${useBubble ? " ii1-ship-line__panel--bubble" : ""}`}>
+        {useBubble ? (
+          <button type="button" className="ii1-ship-line__bubble-close" onClick={onClose} aria-label="Close">
+            ×
           </button>
-        </header>
+        ) : (
+          <header className="ii1-ship-line__head">
+            <h2>{II1_LINE_COMPOSE_LABEL}</h2>
+            <button type="button" className="ii1-ship-line__close" onClick={onClose}>
+              Close
+            </button>
+          </header>
+        )}
         {form}
       </div>
     </div>
