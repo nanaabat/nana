@@ -4,11 +4,12 @@
  */
 
 import { NextResponse, type NextRequest } from "next/server";
-import { createSupabaseMiddlewareClient } from "@/lib/db/middleware";
+import { hasSupabaseAuthCookies } from "@/lib/db/supabase-timeout";
 import {
-  hasSupabaseAuthCookies,
-  withSupabaseTimeout,
-} from "@/lib/db/supabase-timeout";
+  localTicketMeansSignedIn,
+  trustLocalCookieSession,
+} from "@/lib/auth/gotrue-ticket";
+import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
 import {
   prefersLightFromClientHint,
   resolveLandingThemeFromInputs,
@@ -189,20 +190,12 @@ export async function proxy(request: NextRequest) {
 
   if (isAdminBetaHost && !isBetaPublicPath(pathname) && !pathname.startsWith("/auth/")) {
     try {
-      const supabase = createSupabaseMiddlewareClient(request, response);
-      if (supabase && hasSupabaseAuthCookies(request.cookies.getAll())) {
-        const {
-          data: { user },
-        } = await withSupabaseTimeout("proxy.betaAdmin.getUser", supabase.auth.getUser());
-        if (user?.email && isOgAdminEmailEdge(user.email)) {
-          // allowed
-        } else if (user) {
-          return NextResponse.redirect(new URL("/admin-preview-denied", request.url));
-        } else if (!pathname.startsWith("/login") && !pathname.startsWith("/signup")) {
-          const login = new URL("/login", request.url);
-          login.searchParams.set("next", pathWithSearch);
-          return NextResponse.redirect(login);
-        }
+      const ticket = await trustLocalCookieSession(request.cookies.getAll());
+      const email = ticket.user?.email;
+      if (localTicketMeansSignedIn(ticket) && email && isOgAdminEmailEdge(email)) {
+        // allowed
+      } else if (localTicketMeansSignedIn(ticket)) {
+        return NextResponse.redirect(new URL("/admin-preview-denied", request.url));
       } else if (!pathname.startsWith("/login") && !pathname.startsWith("/signup")) {
         const login = new URL("/login", request.url);
         login.searchParams.set("next", pathWithSearch);
@@ -250,8 +243,7 @@ export async function proxy(request: NextRequest) {
   }
 
   try {
-    const supabase = createSupabaseMiddlewareClient(request, response);
-    if (!supabase) return response;
+    if (!isSupabaseConfigured()) return response;
 
     const isLoginPage = pathname === "/login";
     const isSignupPage = pathname === "/signup";
@@ -285,11 +277,8 @@ export async function proxy(request: NextRequest) {
       return response;
     }
 
-    const {
-      data: { user },
-    } = await withSupabaseTimeout("proxy.getUser", supabase.auth.getUser());
-
-    const isLoggedIn = Boolean(user);
+    const ticket = await trustLocalCookieSession(request.cookies.getAll());
+    const isLoggedIn = localTicketMeansSignedIn(ticket);
 
     if (isChoosePlanPage && !isLoggedIn && !isWelcomePreview) {
       const signupUrl = new URL("/signup", request.url);
@@ -298,6 +287,7 @@ export async function proxy(request: NextRequest) {
     }
 
     if (isAppRoute(pathname) && !isLoggedIn) {
+      if (ticket.reason === "malformed") return response;
       const returning = isReturningVisitor(
         request.cookies.get(RETURNING_VISITOR_COOKIE)?.value
       );

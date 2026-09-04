@@ -5,8 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { EsiLogoMark } from "@/components/brand/EsiLogo";
 import { Ii1AnimatedMark } from "@/components/brand/Ii1AnimatedMark";
-import { createSupabaseBrowserClient } from "@/lib/db/client";
-import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
+import { signOutFromBrowser } from "@/lib/auth/sign-out-client";
 import { authEntryPathFromCookie } from "@/lib/auth/auth-entry-client";
 import { onHardNavClick, shouldHardNavIi1PhoneTab } from "@/lib/nav/hard-navigate";
 import { II1_PHONE_PAGER_TABS, phoneTabShellHref, type Ii1PhonePagerTabId } from "@/lib/nav/phone-tabs";
@@ -386,10 +385,7 @@ export function Ii1DesktopShell({
 
   async function signOut() {
     try {
-      if (isSupabaseConfigured()) {
-        const supabase = createSupabaseBrowserClient();
-        await supabase.auth.signOut();
-      }
+      await signOutFromBrowser();
     } catch {
       // continue
     }

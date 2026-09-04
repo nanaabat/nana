@@ -1,4 +1,4 @@
-export const SUPABASE_AUTH_TIMEOUT_MS = 8_000;
+export const SUPABASE_AUTH_TIMEOUT_MS = 1500;
 
 export async function withSupabaseTimeout<T>(
   label: string,
