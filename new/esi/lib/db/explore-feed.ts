@@ -186,10 +186,26 @@ async function enrichExploreItems(
   } catch {
     /* unmigrated */
   }
+
+  const { usersHaveTimeMachineMark } = await import("@/lib/billing/time-machine-mark");
+  const authorIds = [
+    ...new Set(
+      withZip
+        .map((item) => item.author?.userId)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  ];
+  const marks = await usersHaveTimeMachineMark(authorIds);
+
   return withZip.map((item, i) => {
     const sourceId = item.repostOfTargetId || item.likedOfTargetId || realMomentId(item.id);
+    const authorId = item.author?.userId;
     return {
       ...item,
+      author: {
+        ...item.author,
+        timeMachineMark: authorId ? marks.get(authorId) === true : item.author.timeMachineMark,
+      },
       processStamps: withStamps[i]?.processStamps ?? item.processStamps ?? [],
       taggedPeople: tagsByMoment.get(sourceId) ?? item.taggedPeople,
     };

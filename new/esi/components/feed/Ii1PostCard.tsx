@@ -16,6 +16,7 @@ import { Ii1TriptychStage } from "@/components/feed/Ii1TriptychStage";
 import { Ii1EngagementRail } from "@/components/feed/Ii1EngagementRail";
 import { Ii1SendToDmSheet } from "@/components/feed/Ii1SendToDmSheet";
 import { Ii1AnimatedMark } from "@/components/brand/Ii1AnimatedMark";
+import { TimeMachineMark } from "@/components/feed/TimeMachineMark";
 import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
 import { ZipVaultModal } from "@/components/projects/ZipVaultModal";
 import { triptychCellsAtStep } from "@/lib/morpho/triptych-layout";
@@ -548,6 +549,7 @@ export function Ii1PostCard({
   const authorPerson = resolveIi1HeaderAuthor(post);
   const handle = authorPerson?.handle ?? profileHandle;
   const displayName = (authorPerson?.displayName || handle || "").trim() || handle || "Member";
+  const authorHasTimeMachineMark = authorPerson?.timeMachineMark === true || post.author?.timeMachineMark === true;
   const shouldShowAuthor = showAuthor ?? feedContext === "explore";
   const isRepostCard = isIi1RepostCard(post);
   const isLikedSurfacing = isIi1LikedSurfacingCard(post);
@@ -1385,6 +1387,7 @@ export function Ii1PostCard({
                       <CollabHeaderNames primary={displayName} collaborators={collaborators} />
                     </Link>
                   )}
+                  {authorHasTimeMachineMark ? <TimeMachineMark className="ii1-post__tm-mark" /> : null}
                   {showForkAttribution ? (
                     <span className="ii1-post__attr-chip ii1-post__attr-chip--fork">Fork</span>
                   ) : null}

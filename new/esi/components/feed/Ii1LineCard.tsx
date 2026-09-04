@@ -14,6 +14,7 @@ import {
   II1_LINE_SEAL_COUNT,
 } from "@/lib/ii1/shipped-lines";
 import { parseLineWorkRef } from "@/lib/ii1/line-work-ref";
+import { lineProfileHref } from "@/lib/ii1/line-profile";
 import { parseDmPostShare } from "@/lib/social/dm-post-link";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import { Ii1ShipLineComposer } from "@/components/feed/Ii1ShipLineComposer";
@@ -22,6 +23,7 @@ import { Ii1DmPostPreview } from "@/components/feed/Ii1DmPostPreview";
 import { Ii1LineEngagementRail } from "@/components/feed/Ii1LineEngagementRail";
 import { Ii1LineQuotedEmbed } from "@/components/feed/Ii1LineQuotedEmbed";
 import { Ii1LineShareSheet } from "@/components/feed/Ii1LineShareSheet";
+import { TimeMachineMark } from "@/components/feed/TimeMachineMark";
 import { apiErrorMessage } from "@/lib/api/client-error";
 
 type Props = {
@@ -87,11 +89,12 @@ function LineAuthorHead({
         className="ii1-line-card__profile"
         onClick={() => {
           if (handle) {
-            window.location.href = `/u/${encodeURIComponent(handle)}?tab=lines`;
+            // Stay in Line: open Line profile (Yours surface), not II.I /u.
+            window.location.href = lineProfileHref(handle);
           }
         }}
         disabled={!handle}
-        aria-label={handle ? `${name}, view profile` : name}
+        aria-label={handle ? `${name}, view Line profile` : name}
       >
         <span className="ii1-msgs__avatar" aria-hidden>
           {src ? (
@@ -102,7 +105,10 @@ function LineAuthorHead({
           )}
         </span>
         <span className="ii1-line-card__identity">
-          <strong className="ii1-line-card__name">{name}</strong>
+          <span className="ii1-line-card__name-row">
+            <strong className="ii1-line-card__name">{name}</strong>
+            {line.authorTimeMachineMark ? <TimeMachineMark /> : null}
+          </span>
           <time className="ii1-line-card__time" dateTime={line.createdAt}>
             {formatLineFeedTime(line.createdAt)}
           </time>

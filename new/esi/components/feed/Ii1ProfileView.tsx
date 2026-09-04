@@ -664,11 +664,13 @@ export function Ii1ProfileView({
             handle: m.author.handle,
             displayName: m.author.displayName || m.author.handle,
             avatarUrl: m.author.avatarUrl,
+            timeMachineMark: m.author.timeMachineMark === true,
           }
         : {
             handle: profile.handle,
             displayName: profile.displayName,
             avatarUrl: profile.avatarUrl,
+            timeMachineMark: profile.timeMachineMark === true,
           },
       viewerRelation: isOwner ? "none" : viewerRelation,
     }));

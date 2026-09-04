@@ -7,6 +7,8 @@ export type ExploreFeedAuthor = {
   avatarUrl?: string;
   /** Author auth user id (For You taste / less-like-this signals). */
   userId?: string;
+  /** Paid / beta Time Machine tick. */
+  timeMachineMark?: boolean;
 };
 
 export type ExploreFeedLens = "counterview" | "devoted" | "circle" | null;
