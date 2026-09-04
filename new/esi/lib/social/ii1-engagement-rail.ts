@@ -14,12 +14,15 @@ export function formatSoftCount(n: number | null | undefined): string | null {
   return `${String(rounded).replace(/\.0$/, "")}M`;
 }
 
-/** Soft count for own posts: show icon state only (hide the number). */
+/**
+ * Soft count for rails. Positive totals always show (including on own posts)
+ * so existing Love / OMG reactions are visible before you react.
+ * `hideCount` is retained for call sites but no longer hides non-zero counts.
+ */
 export function softRailCount(
   n: number | null | undefined,
-  opts?: { hideCount?: boolean },
+  _opts?: { hideCount?: boolean },
 ): string | null {
-  if (opts?.hideCount) return null;
   return formatSoftCount(n);
 }
 

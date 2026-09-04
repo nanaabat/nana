@@ -307,6 +307,7 @@
 
 /* Feed column: chrome padded, media full-bleed to post width */
 .ii1-post {
+  position: relative;
   background: transparent;
   border: none;
   border-radius: 0;
@@ -11691,42 +11692,6 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   touch-action: manipulation;
 }
 
-.ii1-line-dock__drop--teardrop {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.12rem;
-  width: 3.15rem;
-  min-width: 3.15rem;
-  max-width: 3.35rem;
-  flex: 0 0 auto;
-  aspect-ratio: 0.72;
-  border-radius: 55% 55% 50% 50% / 38% 38% 62% 62%;
-  padding: 0.45rem 0.35rem 0.55rem;
-  color: var(--esi-on-accent, var(--esi-surface, #fff));
-  background: var(--esi-accent, var(--ii1-accent));
-  box-shadow: 0 0.35rem 0.85rem color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 28%, transparent);
-}
-
-.ii1-line-dock__drop-icon {
-  display: inline-flex;
-  line-height: 0;
-  transform: translateY(-0.05rem);
-}
-
-.ii1-line-dock__drop-icon .ii1-line-drop {
-  width: 1.05rem;
-  height: 1.05rem;
-}
-
-.ii1-line-dock__drop-label {
-  font-size: 0.58rem;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  line-height: 1;
-}
-
 .ii1-line-dock.is-vertical .ii1-line-dock__icon-btn {
   min-width: 0;
   width: 100%;
@@ -11743,27 +11708,10 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   white-space: nowrap;
 }
 
-.ii1-line-dock.is-vertical .ii1-line-dock__drop--teardrop {
-  writing-mode: horizontal-tb;
-  transform: none;
-  width: 2.85rem;
-  min-width: 2.85rem;
-  max-width: 3rem;
-  min-height: 3.6rem;
-  aspect-ratio: 0.72;
-  margin: 0.35rem auto;
-  padding: 0.4rem 0.3rem 0.5rem;
-}
-
 .ii1-line-dock__drop.is-compose-armed {
   color: var(--esi-text, var(--ii1-text));
   outline: 2px solid color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 50%, transparent);
   outline-offset: 1px;
-}
-
-.ii1-line-dock__drop--teardrop.is-compose-armed {
-  color: var(--esi-on-accent, var(--esi-surface, #fff));
-  outline-color: color-mix(in srgb, var(--esi-on-accent, #fff) 55%, transparent);
 }
 
 .ii1-line-dock__action-hint {
@@ -13236,26 +13184,6 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   border-top: 1px solid var(--esi-border-subtle, var(--ii1-border));
 }
 
-.ii1-line-worlds__pills-era {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding-right: 0.95rem;
-}
-
-.ii1-line-worlds__pills-era .ii1-line-worlds__bucket-title {
-  margin-bottom: 0;
-}
-
-.ii1-line-worlds__pills-tm {
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--esi-accent, var(--ii1-accent));
-}
-
 .ii1-line-worlds__pill-list {
   list-style: none;
   margin: 0.55rem 0.75rem 0;
@@ -13304,31 +13232,6 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 14rem;
-}
-
-.ii1-line-worlds__pill-mark {
-  display: inline-flex;
-  flex: 0 0 auto;
-  line-height: 0;
-}
-
-.ii1-line-worlds__pill-mark .ii1-tm-mark {
-  width: 13px;
-  height: 13px;
-}
-
-.ii1-line-worlds__pill.is-on .ii1-tm-mark {
-  color: var(--esi-on-accent, var(--esi-surface, #fff));
-}
-
-.ii1-line-worlds__pill.is-on .ii1-tm-mark__fill {
-  fill: color-mix(in srgb, var(--esi-on-accent, #fff) 22%, transparent);
-}
-
-.ii1-line-worlds__pill.is-on .ii1-tm-mark__ring,
-.ii1-line-worlds__pill.is-on .ii1-tm-mark__tick,
-.ii1-line-worlds__pill.is-on .ii1-tm-mark__check {
-  stroke: var(--esi-on-accent, var(--esi-surface, #fff));
 }
 
 .ii1-line-worlds__pill-card {
@@ -13593,6 +13496,23 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   color: var(--esi-accent, var(--ii1-accent));
   pointer-events: none;
   animation: ii1-omg-pop 0.7s ease-out forwards;
+}
+
+.ii1-line-card__love-pop {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  z-index: 4;
+  transform: translate(-50%, -50%);
+  color: var(--esi-accent, var(--ii1-accent));
+  pointer-events: none;
+  animation: ii1-omg-pop 0.7s ease-out forwards;
+  line-height: 0;
+}
+
+.ii1-line-card__love-pop svg {
+  width: 2.4rem;
+  height: 2.4rem;
 }
 
 .ii1-line-card {

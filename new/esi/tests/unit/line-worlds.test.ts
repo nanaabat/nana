@@ -8,6 +8,7 @@ import {
   isNearLadderTop,
   lineMatchesWorldTopic,
   lineWorldHeat,
+  listWorldsPills,
   parseLineWorldMode,
   parseYoursProfileTab,
   shouldSoftMergeLadderTip,
@@ -106,6 +107,24 @@ describe("Worlds Pills eras", () => {
       "earlier",
     ]);
     expect(worldsBucketAnchorId("week")).toBe("ii1-worlds-bucket-week");
+  });
+
+  it("lists flat Worlds Pills by heat without Time Machine eras", () => {
+    const cold = fakeLine({
+      id: "a",
+      createdAt: new Date().toISOString(),
+      loves: 0,
+      omg: 0,
+      reposts: 0,
+    });
+    const hot = fakeLine({
+      id: "b",
+      createdAt: new Date().toISOString(),
+      loves: 12,
+      omg: 4,
+      reposts: 2,
+    });
+    expect(listWorldsPills([cold, hot], 10).map((l) => l.id)).toEqual(["b", "a"]);
   });
 
   it("parses Worlds modes and topic keywords", () => {
