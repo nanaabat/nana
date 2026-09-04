@@ -3158,6 +3158,51 @@
     max-height: calc(100svh - 3.45rem - env(safe-area-inset-bottom, 0px));
   }
 
+  /*
+   * Chains room only (not Ladder/Yours/Worlds): lock the Line shell to the
+   * viewport so the peer bar and compose cannot scroll away with the document.
+   * Phone-frame preview keeps its own height lock (exclude --phone-preview).
+   */
+  .ii1-app[data-ii1-tab="messages"]:has(.ii1-line-surface.is-chains-room):not(.ii1-app--phone-preview) {
+    height: 100dvh;
+    max-height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .ii1-app[data-ii1-tab="messages"]:has(.ii1-line-surface.is-chains-room):not(.ii1-app--phone-preview) .ii1-app__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 0;
+  }
+
+  .ii1-app[data-ii1-tab="messages"] .ii1-line-surface.is-chains-room {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    max-height: 100%;
+    overflow: hidden;
+  }
+
+  .ii1-app[data-ii1-tab="messages"] .ii1-line-surface.is-chains-room .ii1-msgs--embedded {
+    min-height: 0;
+    max-height: none;
+    height: 100%;
+  }
+
+  .ii1-app--phone-preview[data-ii1-tab="messages"]:has(.ii1-line-surface.is-chains-room) .ii1-app__body,
+  .ii1-iphone__app .ii1-app[data-ii1-tab="messages"]:has(.ii1-line-surface.is-chains-room) .ii1-app__body {
+    overflow: hidden;
+    padding-bottom: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
   .ii1-create {
     flex: 1;
     min-height: 0;
@@ -11477,12 +11522,20 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
 }
 
-/* Chains room: full opaque Instagram DM surface. One room only. No Ladder bleed. */
+/* Chains room: full opaque Instagram DM surface. One room only. No Ladder bleed.
+ * Peer bar + compose stay put; only the message log scrolls. */
 .ii1-line-surface.is-chains-room {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
   background: var(--esi-bg, var(--ii1-bg));
 }
 
 .ii1-line-surface__body.is-chains-room {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -12299,13 +12352,14 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   min-height: 0;
 }
 
-/* Instagram DM: left list + right thread, locked chrome, only the log scrolls. */
+/* Instagram DM: left list + right thread. Peer bar + compose fixed; only log scrolls. */
 .ii1-line-surface__panel--inbox .ii1-msgs__layout {
   flex: 1;
   min-height: 0;
   height: 100%;
   display: grid;
   grid-template-columns: minmax(15rem, 20rem) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   overflow: hidden;
   border: none;
   border-radius: 0;
@@ -12315,6 +12369,7 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 .ii1-line-surface__panel--inbox .ii1-msgs__inbox {
   min-height: 0;
   height: 100%;
+  max-height: 100%;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -12340,6 +12395,7 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 .ii1-line-surface__panel--inbox .ii1-msgs__pane {
   min-height: 0;
   height: 100%;
+  max-height: 100%;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -12347,21 +12403,21 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 }
 
 .ii1-line-surface__panel--inbox .ii1-msgs__chat-head {
-  flex-shrink: 0;
-  position: relative;
-  top: auto;
-  z-index: 2;
+  flex: 0 0 auto;
+  position: sticky;
+  top: 0;
+  z-index: 3;
   background: var(--esi-bg, var(--ii1-bg));
   border-bottom: 1px solid var(--esi-border-subtle, var(--ii1-border));
 }
 
 .ii1-line-surface__panel--inbox .ii1-msgs__request-bar,
 .ii1-line-surface__panel--inbox .ii1-msgs__pin-bar {
-  flex-shrink: 0;
+  flex: 0 0 auto;
 }
 
 .ii1-line-surface__panel--inbox .ii1-msgs__log-wrap {
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
   display: flex;
@@ -12369,7 +12425,7 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 }
 
 .ii1-line-surface__panel--inbox .ii1-msgs__log {
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
@@ -12378,11 +12434,12 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 }
 
 .ii1-line-surface__panel--inbox .ii1-msgs__compose {
-  flex-shrink: 0;
-  position: relative;
-  bottom: auto;
-  z-index: 2;
+  flex: 0 0 auto;
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
   margin-top: 0;
+  /* Clear floating Line dock + phone tabs / safe area. */
   padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
   background: var(--esi-bg, var(--ii1-bg));
   border-top: 1px solid var(--esi-border-subtle, var(--ii1-border));
@@ -12391,14 +12448,56 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 @media (max-width: 820px) {
   .ii1-line-surface__panel--inbox .ii1-msgs__layout {
     grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .ii1-line-surface__panel--inbox .ii1-msgs__layout.is-chat-open {
+    display: flex;
+    flex-direction: column;
   }
 
   .ii1-line-surface__panel--inbox .ii1-msgs__layout.is-chat-open .ii1-msgs__inbox {
     display: none;
   }
+
+  .ii1-line-surface__panel--inbox .ii1-msgs__layout.is-chat-open .ii1-msgs__pane {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+  }
+
+  /* Beat generic sheet compose padding so the bar clears the Line dock. */
+  .ii1-line-surface__panel--inbox .ii1-msgs--sheet .ii1-msgs__compose {
+    padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 @media (min-width: 821px) {
+  /* Desktop Chains: fill the Line column; widen enough for list + thread. */
+  .ii1-app[data-ii1-tab="messages"]:has(.ii1-line-surface.is-chains-room):not(.ii1-app--phone-preview) {
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+  }
+
+  .ii1-app[data-ii1-tab="messages"]:has(.ii1-line-surface.is-chains-room):not(.ii1-app--phone-preview) .ii1-app__body {
+    min-height: 0;
+    height: 100%;
+    max-height: 100%;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 0;
+  }
+
+  .ii1-line-surface.is-chains-room.ii1-line-surface--lane {
+    max-width: min(64rem, 100%);
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+  }
+
   .ii1-line-surface__panel--inbox .ii1-msgs__compose {
     padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
   }
