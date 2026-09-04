@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Auth form: Google OAuth + magic link via Supabase.
+ * Auth form: Google OAuth + magic link via AWS GoTrue (server-owned PKCE).
  * Signup creates accounts; login only works for existing (signed-up) users.
  */
 
@@ -10,9 +10,9 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { buildBetaProgramPath } from "@/lib/pricing/beta-program";
-import { createSupabaseBrowserClient } from "@/lib/db/client";
-import { buildAuthCallbackUrl } from "@/lib/auth/build-auth-callback-url";
 import { AUTH_INTENT_COOKIE } from "@/lib/auth/auth-intent-shared";
+import { googleAuthStartPath } from "@/lib/auth/google-auth-start";
+import { apiErrorMessage, readJsonResponse } from "@/lib/api/read-json-response";
 
 function sanitizeAuthNext(path: string | null | undefined): string | null {
   const value = path?.trim();
@@ -107,7 +107,6 @@ export function LoginForm({
   const desktopExchangeKeyHash = searchParams.get("desktop_exchange_key_hash");
 
   const [mounted, setMounted] = useState(false);
-  const [callbackUrl, setCallbackUrl] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [isLoadingMagicLink, setIsLoadingMagicLink] = useState(false);
@@ -145,13 +144,6 @@ export function LoginForm({
   }, []);
 
   useEffect(() => {
-    if (!mounted || typeof window === "undefined") return;
-    setCallbackUrl(
-      buildAuthCallbackUrl(window.location.origin, isSignup ? "signup" : "login"),
-    );
-  }, [mounted, isSignup]);
-
-  useEffect(() => {
     if (!mounted) return;
     if (!desktopExchangeKeyHash) return;
 
@@ -183,7 +175,7 @@ export function LoginForm({
 
   async function handleMagicLink(e: React.FormEvent) {
     e.preventDefault();
-    if (!configured || !email.trim() || !callbackUrl) return;
+    if (!configured || !email.trim()) return;
     if (!requireTermsAccepted()) return;
 
     setIsLoadingMagicLink(true);
@@ -200,26 +192,26 @@ export function LoginForm({
     if (isSignup) await persistTermsAccepted();
 
     try {
-      const supabase = createSupabaseBrowserClient();
-      const { error: err } = await supabase.auth.signInWithOtp({
-        email: email.trim(),
-        options: {
-          emailRedirectTo: callbackUrl,
-          // Login must not auto-create accounts — signup is the only entry.
-          shouldCreateUser: isSignup,
-        },
+      const res = await fetch("/api/auth/email", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: email.trim(),
+          intent,
+        }),
       });
-
-      if (err) {
-        if (!isSignup && isNoAccountError(err.message)) {
+      const data = await readJsonResponse(res);
+      if (!res.ok) {
+        const msg = apiErrorMessage(data, "Could not send email.");
+        if (!isSignup && isNoAccountError(msg)) {
           setError("No account found for that email. Sign up first, then sign in.");
           onNeedSignup?.();
           return;
         }
-        setError(err.message);
+        setError(msg);
         return;
       }
-
       setMagicLinkSent(true);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Something went wrong.";
@@ -230,7 +222,7 @@ export function LoginForm({
   }
 
   async function handleGoogle() {
-    if (!configured || !callbackUrl) return;
+    if (!configured) return;
     if (!requireTermsAccepted()) return;
 
     setIsLoadingGoogle(true);
@@ -245,26 +237,7 @@ export function LoginForm({
     const intent = isSignup ? "signup" : "login";
     await persistAuthIntent(intent);
     if (isSignup) await persistTermsAccepted();
-
-    try {
-      const supabase = createSupabaseBrowserClient();
-      const { error: err } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: callbackUrl,
-          queryParams: isSignup ? undefined : { prompt: "select_account" },
-        },
-      });
-
-      if (err) {
-        setError(err.message);
-      }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Something went wrong.";
-      setError(msg);
-    } finally {
-      setIsLoadingGoogle(false);
-    }
+    window.location.assign(googleAuthStartPath(intent, authNext));
   }
 
   if (!mounted) {
@@ -282,15 +255,8 @@ export function LoginForm({
     return (
       <div className="esi-auth__not-configured">
         <p className="esi-auth__hint">
-          Add Supabase credentials to{" "}
-          <code className="esi-auth__code">.env.local</code> to enable sign-in:
-        </p>
-        <pre className="esi-auth__pre">
-          {`NEXT_PUBLIC_SUPABASE_URL=your_project_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
-        </pre>
-        <p className="esi-auth__hint esi-auth__hint--sm">
-          Get these from your Supabase project dashboard → Settings → API.
+          Auth is not configured on this host. Set the AWS GoTrue public URL and
+          anon key in <code className="esi-auth__code">.env.local</code>.
         </p>
         {surface === "ii1" ? null : (
           <>
@@ -351,12 +317,13 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
             )
           ) : errorParam === "oauth_expired" ? (
             <p className="esi-auth__hint esi-auth__hint--sm">
-              Close any leftover Google tabs, then use Continue with Google again.
+              Use Continue with Google once. Close leftover Google tabs only if
+              the same attempt is still open.
             </p>
           ) : errorParam === "auth" ? (
             <p className="esi-auth__hint esi-auth__hint--sm">
-              Close leftover Google tabs and try Continue with Google again. If it still fails,
-              sign up first or try email.
+              Try Continue with Google again. If it still fails, sign up first or
+              use email.
             </p>
           ) : /Accept the Terms/i.test(error) ? null : (
             <>
@@ -390,20 +357,23 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
         </label>
       ) : null}
 
-      <button
-        type="button"
-        className="esi-auth__google"
-        onClick={handleGoogle}
-        disabled={isLoadingGoogle || !callbackUrl}
-        aria-describedby={isSignup ? "esi-signup-terms" : undefined}
-      >
-        <GoogleIcon />
-        {isLoadingGoogle
-          ? "Redirecting…"
-          : variant === "signup"
-            ? "Sign up with Google"
-            : "Continue with Google"}
-      </button>
+      {isSignup ? (
+        <button
+          type="button"
+          className="esi-auth__google"
+          onClick={() => void handleGoogle()}
+          disabled={isLoadingGoogle}
+          aria-describedby="esi-signup-terms"
+        >
+          <GoogleIcon />
+          {isLoadingGoogle ? "Redirecting…" : "Sign up with Google"}
+        </button>
+      ) : (
+        <a className="esi-auth__google" href={googleAuthStartPath("login", authNext)}>
+          <GoogleIcon />
+          Continue with Google
+        </a>
+      )}
 
       <div className="esi-auth__divider" role="separator">
         <span>or</span>
@@ -417,14 +387,14 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
-          disabled={isLoadingMagicLink || !callbackUrl}
+          disabled={isLoadingMagicLink}
           autoComplete="email"
           aria-label="Email"
         />
         <button
           type="submit"
           className="esi-auth__submit"
-          disabled={isLoadingMagicLink || !email.trim() || !callbackUrl}
+          disabled={isLoadingMagicLink || !email.trim()}
         >
           {isLoadingMagicLink
             ? "Sending…"
