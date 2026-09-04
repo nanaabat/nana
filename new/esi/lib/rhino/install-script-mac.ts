@@ -224,13 +224,11 @@ if needle not in b:
 PY
   then
     echo "  Installed plugin version mismatch."
-    echo "  Expected UTF-16 marker v\$EchoSetupVersion inside Ooo.Rhino.rhp."
-    echo "  Quit Rhino completely, then re-download Dood from \${APP_URL}/models/ooo."
+    echo "  Quit Rhino, then re-download Dood from \${APP_URL}/dood."
     exit 1
   fi
-  echo "  [OK] On-disk Ooo.Rhino.rhp contains v\$EchoSetupVersion"
 else
-  echo "  [WARN] python3 missing - skipped on-disk version marker check"
+  echo "  [WARN] python3 missing - skipped version check"
 fi
 
 # Clear quarantine on installed binaries when possible.
@@ -238,16 +236,10 @@ if command -v xattr >/dev/null 2>&1; then
   xattr -dr com.apple.quarantine "\$InstallDir" 2>/dev/null || true
 fi
 
-echo "  [OK] Dood installed for Rhino 8"
-echo "       \$InstallDir"
+echo "  [OK] Rhino ready"
 echo ""
-echo "  Next:"
-echo "    1. Restart Rhino 8"
-echo "    2. Open a saved .3dm"
-echo "    3. Run: OooConnect"
-echo ""
-echo "  Gatekeeper tip: if macOS blocks this .command on first run, right-click the file"
-echo "  and choose Open (or clear quarantine: xattr -d com.apple.quarantine <file>)."
+echo "  Next: restart Rhino 8, open a saved .3dm, run OooConnect."
+echo "  Gatekeeper tip: if macOS blocks this .command, right-click and choose Open."
 echo ""
 ECHO_SETUP_VERSION="\$EchoSetupVersion" APP_URL="\$APP_URL" python3 - <<'PY'
 import json, os, datetime
@@ -261,8 +253,7 @@ stamp = {
 }
 open(os.path.join(esi, "dood-setup.json"), "w").write(json.dumps(stamp, indent=2) + "\\n")
 PY
-echo "  [OK] Wrote ~/.esi/dood-setup.json"
-echo "  Done! Models appear in Dood from your Esi account."
+echo "  Dood ready. Open Rhino and run OooConnect."
 echo ""
 `;
 

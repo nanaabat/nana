@@ -20,7 +20,7 @@ describe("EchoSetup payload ASCII safety", () => {
     expect(ps1).toMatch(ASCII_ONLY);
     expect(ps1).toContain("Disable-StaleYakEchoPackage");
     expect(ps1).toContain("echo.retired-");
-    expect(ps1).toContain("Cleared $scope OOO_API localhost override");
+    expect(ps1).toContain("OOO_API");
     expect(ps1).toContain("Save-EchoHostProfile");
     expect(ps1).toContain("activeProfile");
     expect(ps1).toMatch(/LoadMode \/t REG_DWORD \/d 1/);
@@ -33,11 +33,11 @@ describe("EchoSetup payload ASCII safety", () => {
     expect(ps1).toContain("Wait-EchoFileWritable");
     expect(ps1).toContain("dood-stage-");
     expect(ps1).toContain("Install-OooRhinoIfDetected");
-    expect(ps1).toContain("On-disk Ooo.Rhino.rhp contains v");
-    expect(ps1).toContain("Test-EchoRhpContainsVersion");
     expect(ps1).toContain("RhinoPluginMarkerVersion");
     expect(ps1).toContain("if (-not (Ensure-EchoHostSession)) { return $false }");
     expect(ps1).not.toContain("Ensure-EchoAccessToken");
+    expect(ps1).not.toContain("OOO_MVP1B=1");
+    expect(ps1).not.toMatch(/ProgramData\\\\McNeel.*Write-Host/);
   });
 
   it("buildEchoSetupCmd succeeds and embeds base64 payload", () => {
@@ -63,7 +63,8 @@ describe("EchoSetup payload ASCII safety", () => {
     expect(sh).toContain("save_echo_host_profile");
     expect(sh).toContain("x-echo-device-lease");
     expect(sh).toContain("ensure_echo_device_lease");
-    expect(sh).toContain("Parking permit still valid");
+    expect(sh).toContain("[OK] Signed in");
+    expect(sh).not.toContain("Parking permit");
     expect(sh).toContain("dood-setup.json");
     expect(sh).toContain("Gatekeeper");
     expect(sh).toContain("xattr");
@@ -73,7 +74,7 @@ describe("EchoSetup payload ASCII safety", () => {
 
 describe("EchoSetup Mac version payload", () => {
   it("exposes Mac filename and download URL", () => {
-    expect(ECHO_SETUP_VERSION).toBe("1.8.7");
+    expect(ECHO_SETUP_VERSION).toBe("1.8.8");
     expect(echoSetupFilename("8")).toBe(`EchoSetup-v${ECHO_SETUP_VERSION}-rh8.cmd`);
     expect(echoSetupFilenameMac()).toBe(`EchoSetup-v${ECHO_SETUP_VERSION}-rh8.command`);
     const payload = echoSetupVersionPayload();
@@ -84,7 +85,9 @@ describe("EchoSetup Mac version payload", () => {
   it("Mac EchoSetup verifies on-disk rhp version", () => {
     const sh = buildEchoSetupCommand("https://tryesi.com", "access-token", "refresh-token");
     expect(sh).toContain("Installed plugin version mismatch");
-    expect(sh).toContain("On-disk Ooo.Rhino.rhp contains v");
+    expect(sh).toContain("utf-16le");
+    expect(sh).not.toContain("On-disk Ooo.Rhino.rhp contains v");
+    expect(sh).not.toContain("Wrote ~/.esi/");
   });
 
   it("resolves rhino8-mac.zip for Mac platform", () => {

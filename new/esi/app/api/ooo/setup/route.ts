@@ -13,10 +13,11 @@ import {
 } from "@/lib/ooo/ooo-setup-model";
 import { parseOooSetupHosts } from "@/lib/ooo/setup-hosts";
 import { resolveOooCoreEndpoint } from "@/lib/ooo/session";
+import { filterDoodSkusForHost } from "@/lib/ooo/dood-host-skus";
 
 export const runtime = "nodejs";
 
-/** OOO Setup - CAD + all entitled products (server-bound enable list). */
+/** OOO Setup - CAD + host-allowed entitled products (server-bound enable list). */
 export async function GET(request: Request) {
   try {
     const user = await getCurrentUser();
@@ -33,21 +34,24 @@ export async function GET(request: Request) {
       });
     }
 
-    const entitlements = await getEffectiveOOOEntitlements(user?.id ?? null);
-    const enableProducts = resolveEntitledProducts(entitlements);
-    if (enableProducts.length === 0) {
-      return jsonError(request, 403, {
-        code: "no_entitled_products",
-        message: "No OOO products entitled on this account.",
-      });
-    }
-
     const refreshToken = await getServerRefreshToken();
     const appUrl = env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
     const url = new URL(request.url);
     const download = url.searchParams.get("download");
     const hostsParam = parseOooSetupHosts(url.searchParams.get("hosts"));
     const oooEndpoint = resolveOooCoreEndpoint();
+
+    const entitlements = await getEffectiveOOOEntitlements(user?.id ?? null);
+    const enableProducts = filterDoodSkusForHost(
+      resolveEntitledProducts(entitlements),
+      appUrl,
+    );
+    if (enableProducts.length === 0) {
+      return jsonError(request, 403, {
+        code: "no_entitled_products",
+        message: "No OOO products entitled on this account.",
+      });
+    }
 
     if (download === "auto" || download === "cmd") {
       const filename = oooSetupFilename(hostsParam);

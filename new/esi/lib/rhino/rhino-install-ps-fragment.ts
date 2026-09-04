@@ -69,20 +69,14 @@ function Test-EchoRhpContainsVersion([string]$RhpPath, [string]$Expected) {
 }
 
 function Assert-EchoRhpVersion([string]$RhpPath, [string]$Expected) {
-  $len = 0
-  try { $len = (Get-Item -LiteralPath $RhpPath).Length } catch {}
   $marker = $RhinoPluginMarkerVersion
   if (Test-EchoRhpContainsVersion $RhpPath $marker) {
-    Write-Host "  [OK] On-disk Ooo.Rhino.rhp contains v$marker ($len bytes)" -ForegroundColor Green
     return $true
   }
   if ($Expected -ne $marker -and (Test-EchoRhpContainsVersion $RhpPath $Expected)) {
-    Write-Host "  [OK] On-disk Ooo.Rhino.rhp contains v$Expected ($len bytes)" -ForegroundColor Green
     return $true
   }
-  Write-Host "  Installed plugin version mismatch." -ForegroundColor Red
-  Write-Host "  Expected UTF-16 marker v$marker inside Ooo.Rhino.rhp ($len bytes)." -ForegroundColor Red
-  Write-Host "  Close every Rhino window, delete the Plug-ins\\Ooo Echo folder if needed, then re-run Dood from $AppUrl${hub}." -ForegroundColor Yellow
+  Write-Host "  Plugin version mismatch. Re-download Dood from $AppUrl${hub}." -ForegroundColor Red
   return $false
 }
 
@@ -102,9 +96,7 @@ function Disable-StaleYakEchoPackage {
             Remove-Item -LiteralPath $dest -Recurse -Force -ErrorAction SilentlyContinue
           }
           Move-Item -LiteralPath $_.FullName -Destination $dest -Force
-          Write-Host "  [OK] Quarantined Yak $($_.Name) (Rhino $Major) so ProgramData install loads" -ForegroundColor Green
         } catch {
-          Write-Host "  [WARN] Could not quarantine Yak $($_.Name) (Rhino $Major): $($_.Exception.Message)" -ForegroundColor Yellow
         }
       }
   }
@@ -189,9 +181,6 @@ function Install-EchoViaRegistry {
     [void](Invoke-RhinoMacro -RhinoExe $RhinoExe -WorkDir $env:TEMP -Macro "_-Exit" -TimeoutSec 60)
   }
   $ok = Test-EchoPluginInstalled $Major
-  if ($ok) {
-    Write-Host "  Registry FileName -> $rhp (McNeel Plug-ins, no CommandList prewrite)" -ForegroundColor DarkGray
-  }
   return $ok
 }
 
@@ -220,15 +209,11 @@ function Install-EchoForRhino {
 
   $installDir = Get-EchoRhinoInstallDir $Major
   $wasInstalled = Test-EchoPluginInstalled $Major
-  if ($wasInstalled) {
-    Write-Host "  Dood already registered - refreshing from latest bundle..." -ForegroundColor Yellow
-  }
-
-  Write-Host "  Installing Dood for $Label..." -ForegroundColor Cyan
+  Write-Host "  Installing for $Label..." -ForegroundColor Cyan
   Stop-EchoRhinoProcesses
   $existingRhp = Join-Path $installDir "Ooo.Rhino.rhp"
   if (-not (Wait-EchoFileWritable $existingRhp 25)) {
-    Write-Host "  Cannot replace locked Ooo.Rhino.rhp. Close Rhino completely and retry." -ForegroundColor Red
+    Write-Host "  Close Rhino completely and retry." -ForegroundColor Red
     return $false
   }
 
@@ -239,17 +224,12 @@ function Install-EchoForRhino {
   $downloadUrl = "$AppUrl/api/rhino/download?version=$ApiVersion&format=zip&_v=$EchoSetupVersion"
 
   try {
-    Write-Host "  Downloading plugin bundle (expects marker v$RhinoPluginMarkerVersion)..." -ForegroundColor Cyan
+    Write-Host "  Downloading..." -ForegroundColor Cyan
     New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
     Invoke-WebRequest -Uri $downloadUrl -Headers $script:AuthHeaders -OutFile $zipPath -UseBasicParsing -TimeoutSec 60
     Expand-Archive -Path $zipPath -DestinationPath $stageDir -Force
   } catch {
-    $msg = "$($_.Exception.Message)"
-    Write-Host "  Failed to download plugin bundle for $Label" -ForegroundColor Red
-    Write-Host "  $msg" -ForegroundColor Red
-    if ($msg -match "401|Unauthorized") {
-      Write-Host "  Hint: session expired mid-setup. Re-download Dood from $AppUrl${hub} (do not re-run an old .cmd)." -ForegroundColor Yellow
-    }
+    Write-Host "  Download failed. Sign in at $AppUrl${hub} and try again." -ForegroundColor Red
     Remove-Item -LiteralPath $stageDir -Recurse -Force -ErrorAction SilentlyContinue
     return $false
   } finally {
@@ -257,7 +237,7 @@ function Install-EchoForRhino {
   }
 
   if (-not (Test-ValidPluginBundle $stageDir)) {
-    Write-Host "  Invalid plugin bundle (need Ooo.Rhino.rhp + Ooo.Client.dll together)" -ForegroundColor Red
+    Write-Host "  Download incomplete. Re-run Dood." -ForegroundColor Red
     Remove-Item -LiteralPath $stageDir -Recurse -Force -ErrorAction SilentlyContinue
     return $false
   }
@@ -271,7 +251,7 @@ function Install-EchoForRhino {
 
   Stop-EchoRhinoProcesses
   if (-not (Wait-EchoFileWritable $existingRhp 25)) {
-    Write-Host "  Ooo.Rhino.rhp still locked after closing Rhino." -ForegroundColor Red
+    Write-Host "  Close Rhino completely and retry." -ForegroundColor Red
     Remove-Item -LiteralPath $stageDir -Recurse -Force -ErrorAction SilentlyContinue
     return $false
   }
@@ -284,7 +264,7 @@ function Install-EchoForRhino {
     New-Item -ItemType Directory -Force -Path $installDir | Out-Null
     Copy-Item -Path (Join-Path $stageDir "*") -Destination $installDir -Recurse -Force
   } catch {
-    Write-Host "  Failed to replace ProgramData plugin folder: $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host "  Install failed. Close Rhino and retry." -ForegroundColor Red
     if ((-not (Test-Path -LiteralPath $installDir)) -and (Test-Path -LiteralPath $backupDir)) {
       Move-Item -LiteralPath $backupDir -Destination $installDir -Force -ErrorAction SilentlyContinue
     }
@@ -302,18 +282,16 @@ function Install-EchoForRhino {
   $rhp = Join-Path $installDir "Ooo.Rhino.rhp"
   if (-not (Assert-EchoRhpVersion $rhp $EchoSetupVersion)) { return $false }
 
-  Write-Host "  Registering Dood (registry - fast path)..." -ForegroundColor Cyan
+  Write-Host "  Registering..." -ForegroundColor Cyan
   $ok = Install-EchoViaRegistry -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major
 
   if (-not $ok) {
-    Write-Host "  Retrying via Plug-ins Load (one short Rhino pass)..." -ForegroundColor Yellow
     if (Install-EchoViaPlugInsLoad -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major) {
       $ok = $true
     }
   }
 
   if (-not $ok) {
-    Write-Host "  Retrying registry + brief Rhino start..." -ForegroundColor Yellow
     if (Install-EchoViaRegistry -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major -StartRhino) {
       $ok = $true
     }
@@ -322,21 +300,15 @@ function Install-EchoForRhino {
   if ($ok) {
     Disable-StaleYakEchoPackage
     if (-not (Test-EchoPluginInstalled $Major)) {
-      Write-Host "  Re-applying ProgramData registry after Yak quarantine..." -ForegroundColor Yellow
       $ok = Install-EchoViaRegistry -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major
     }
-    if ($wasInstalled) {
-      Write-Host "  [OK] Dood refreshed for $Label (OooConnect available)" -ForegroundColor Green
-    } else {
-      Write-Host "  [OK] Dood newly installed for $Label (OooConnect available)" -ForegroundColor Green
+    if ($ok) {
+      Write-Host "  [OK] Rhino ready" -ForegroundColor Green
     }
     return $ok
   }
 
-  Write-Host "  Auto-install could not register Dood in $Label" -ForegroundColor Red
-  Write-Host "  Manual (30 seconds): open Rhino, then drag this file into the Rhino window:" -ForegroundColor Yellow
-  Write-Host "  $rhp" -ForegroundColor Yellow
-  Write-Host "  (Do not double-click the .rhp file - that causes File Open Error)" -ForegroundColor Yellow
+  Write-Host "  Could not register automatically. Open Rhino and drag Ooo.Rhino.rhp into the window." -ForegroundColor Yellow
   try { Start-Process "explorer.exe" -ArgumentList $installDir } catch {}
   return $false
 }
