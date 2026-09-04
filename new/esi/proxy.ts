@@ -34,6 +34,9 @@ import {
   loginErrorFromSupabaseAuth,
   readSupabaseAuthErrorParams,
 } from "@/lib/auth/oauth-error";
+import {
+  attachRefreshedGoTrueSession,
+} from "@/lib/auth/gotrue-web-refresh";
 
 const APP_ROUTES = [
   "/workspace",
@@ -88,6 +91,12 @@ function applyCrawlHeaders(request: NextRequest, response: NextResponse) {
       "noindex, nofollow, noarchive, nosnippet, noai, noimageai",
     );
   }
+}
+
+function copyResponseCookies(from: NextResponse, to: NextResponse) {
+  from.cookies.getAll().forEach((cookie) => {
+    to.cookies.set(cookie);
+  });
 }
 
 function applyEsiTheme(
@@ -162,13 +171,17 @@ export async function proxy(request: NextRequest) {
     });
   }
 
-  // ii.tryesi.com / /ii.i / /II.I: welcome unless this browser already has a session.
+  // ii.tryesi.com / /ii.i / /II.I: welcome unless this browser is signed in.
   if (isIi1FrontDoor(request.nextUrl.hostname, pathname)) {
     const ii1 = request.nextUrl.clone();
-    const hasSession = hasSupabaseAuthCookies(request.cookies.getAll());
-    ii1.pathname = ii1FrontDoorDestination(hasSession);
     ii1.search = "";
-    return NextResponse.rewrite(ii1);
+    let ticket = await trustLocalCookieSession(request.cookies.getAll());
+    const jar = NextResponse.next();
+    ticket = await attachRefreshedGoTrueSession(request, jar, ticket);
+    ii1.pathname = ii1FrontDoorDestination(localTicketMeansSignedIn(ticket));
+    const response = NextResponse.rewrite(ii1);
+    copyResponseCookies(jar, response);
+    return response;
   }
 
   const requestHeaders = new Headers(request.headers);
@@ -277,7 +290,8 @@ export async function proxy(request: NextRequest) {
       return response;
     }
 
-    const ticket = await trustLocalCookieSession(request.cookies.getAll());
+    let ticket = await trustLocalCookieSession(request.cookies.getAll());
+    ticket = await attachRefreshedGoTrueSession(request, response, ticket);
     const isLoggedIn = localTicketMeansSignedIn(ticket);
 
     if (isChoosePlanPage && !isLoggedIn && !isWelcomePreview) {

@@ -2,18 +2,24 @@
  * Auth callback for tryesi.com / ii.tryesi.com (and previews).
  * Signup creates a profile; login requires an existing signed-up profile.
  *
- * Session cookies from exchangeCodeForSession must be written onto the
+ * Session cookies from the server PKCE exchange must be written onto the
  * redirect response. Next.js does not auto-propagate cookies().set onto
- * a later NextResponse.redirect().
+ * a later NextResponse.redirect(). The verifier lives in `f` (and a backup
+ * cookie), not in a Safari tab cookie.
  */
 
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { createServerClient } from "@supabase/ssr";
 import type { User } from "@supabase/supabase-js";
-import { env } from "@/config/env";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
-import { withSupabaseTimeout } from "@/lib/db/supabase-timeout";
+import {
+  OAUTH_FLOW_COOKIE,
+  encodeGoTrueSessionCookieParts,
+  exchangePkceCode,
+  isGoTruePublicConfigured,
+  unsealOAuthFlow,
+} from "@/lib/auth/gotrue-oauth-flow";
+import { userFromAccessToken } from "@/lib/auth/gotrue-ticket";
 import { DESKTOP_EXCHANGE_COOKIE } from "@/lib/desktop/exchange-cookie";
 import { normalizeDesktopExchangeKeyHash } from "@/lib/desktop/exchange-key-hash";
 import { ensureProfileForUser, getProfileByUserId } from "@/lib/db/profiles";
@@ -118,6 +124,7 @@ function redirectWithReturning(
   }
   response.cookies.delete(AUTH_INTENT_COOKIE);
   response.cookies.delete(TERMS_ACCEPT_COOKIE);
+  response.cookies.delete(OAUTH_FLOW_COOKIE);
   return response;
 }
 
@@ -135,19 +142,16 @@ function redirectNoAccount(
 
 async function rejectLoginWithoutSignup(
   origin: string,
-  supabase: ReturnType<typeof createServerClient>,
   user: User,
-  sessionCookies: CookieToSet[],
   ii1 = false,
 ): Promise<NextResponse> {
   const admin = createSupabaseServiceRoleClient();
   if (admin) {
     await admin.auth.admin.deleteUser(user.id).catch(() => undefined);
   }
-  await supabase.auth.signOut().catch(() => undefined);
   await clearLoginNextCookie();
   await clearAuthIntentCookie();
-  return redirectNoAccount(origin, ii1, sessionCookies);
+  return redirectNoAccount(origin, ii1, []);
 }
 
 export async function GET(request: Request) {
@@ -166,87 +170,65 @@ export async function GET(request: Request) {
     parseAuthIntent(cookieStore.get(AUTH_INTENT_COOKIE)?.value) ??
     "login";
 
+  function oauthFail(kind: "oauth_expired" | "auth") {
+    const path = isIi1AuthNext(next)
+      ? `/welcome?tab=signin&error=${kind}`
+      : `/login?error=${kind}`;
+    const response = NextResponse.redirect(`${origin}${path}`);
+    response.cookies.delete(OAUTH_FLOW_COOKIE);
+    return response;
+  }
+
   if (code) {
-    const url = env.NEXT_PUBLIC_SUPABASE_URL;
-    const key = env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!url || !key) {
-      return NextResponse.redirect(`${origin}/login?error=auth`);
+    if (!isGoTruePublicConfigured()) {
+      return oauthFail("auth");
     }
 
-    // Collect Set-Cookie from exchange so they land on the redirect response.
-    const sessionCookies: CookieToSet[] = [];
+    const sealed =
+      searchParams.get("f") || cookieStore.get(OAUTH_FLOW_COOKIE)?.value || null;
+    const flow = unsealOAuthFlow(sealed);
+    if (!flow) {
+      return oauthFail("oauth_expired");
+    }
 
-    const supabase = createServerClient(url, key, {
-      cookieOptions: supabaseCookieOptionsForHost(
-        (() => {
-          try {
-            return new URL(origin).hostname;
-          } catch {
-            return null;
-          }
-        })(),
-      ),
-      cookies: {
-        getAll() {
-          return cookieStore.getAll();
-        },
-        setAll(cookiesToSet) {
-          const host = (() => {
-            try {
-              return new URL(origin).hostname;
-            } catch {
-              return null;
-            }
-          })();
-          cookiesToSet.forEach(({ name, value, options }) => {
-            const merged = withSupabaseCookieDomain(host, options);
-            try {
-              cookieStore.set(
-                name,
-                value,
-                merged as Parameters<typeof cookieStore.set>[2],
-              );
-            } catch {
-              // Request-scope store may be read-only in some contexts.
-            }
-            sessionCookies.push({ name, value, options: merged });
-          });
-        },
-      },
-    });
+    const resolvedIntent: AuthIntent = flow.intent || intent;
+
+    let host: string | null = null;
+    try {
+      host = new URL(origin).hostname;
+    } catch {
+      host = null;
+    }
+    const cookieOpts = withSupabaseCookieDomain(
+      host,
+      supabaseCookieOptionsForHost(host),
+    );
 
     try {
-      const { error } = await withSupabaseTimeout(
-        "auth.exchangeCodeForSession",
-        supabase.auth.exchangeCodeForSession(code),
-      );
-
-      if (error) {
-        console.error("[auth/callback] exchangeCodeForSession failed", error.message);
+      const { session, error } = await exchangePkceCode(code, flow.verifier);
+      if (!session) {
+        console.error("[auth/callback] PKCE exchange failed", error);
         const expired =
-          /flow.?state|oauth.?state|expired|verifier|pkce/i.test(error.message) ||
-          /database error granting user/i.test(error.message);
-        return NextResponse.redirect(
-          `${origin}/login?error=${expired ? "oauth_expired" : "auth"}`,
-        );
+          /flow.?state|oauth.?state|expired|verifier|pkce/i.test(error ?? "") ||
+          /database error granting user/i.test(error ?? "");
+        return oauthFail(expired ? "oauth_expired" : "auth");
       }
 
-      {
-        const {
-          data: { user },
-        } = await withSupabaseTimeout("auth.getUser", supabase.auth.getUser());
+      const sessionCookies: CookieToSet[] = encodeGoTrueSessionCookieParts(session).map(
+        ({ name, value }) => ({ name, value, options: cookieOpts }),
+      );
+      const user = session.user ?? userFromAccessToken(session.accessToken);
 
+      {
         if (user) {
           const existingProfile = await getProfileByUserId(user.id).catch(() => null);
 
-          if (intent === "login") {
+          if (resolvedIntent === "login") {
             // tryesi.com rule: /login only works after /signup (profile exists).
             if (!existingProfile) {
               return rejectLoginWithoutSignup(
                 origin,
-                supabase,
                 user,
-                sessionCookies,
                 isIi1AuthNext(next),
               );
             }
@@ -322,7 +304,7 @@ export async function GET(request: Request) {
           Boolean(pendingIi1) ||
           next === "/welcome";
         if (user && fromIi1) {
-          if (intent === "signup") {
+          if (resolvedIntent === "signup") {
             await applyPendingIi1Handle(user.id).catch(() => null);
             const provider =
               user.app_metadata?.provider === "google" ||
@@ -348,7 +330,7 @@ export async function GET(request: Request) {
         }
 
         const destination =
-          intent === "signup" &&
+          resolvedIntent === "signup" &&
           (next === "/dashboard" ||
             next === "/workspace" ||
             next === "/welcome" ||
@@ -361,7 +343,7 @@ export async function GET(request: Request) {
         return redirectWithReturning(origin, destination, sessionCookies, remembered);
       }
     } catch {
-      // Auth host not configured or exchange failed
+      return oauthFail("auth");
     }
   }
 

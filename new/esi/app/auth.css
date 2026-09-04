@@ -329,6 +329,8 @@ html:has(.esi-auth-page) body {
   font-size: 0.9rem;
   font-weight: 500;
   cursor: pointer;
+  text-decoration: none;
+  box-sizing: border-box;
   transition:
     background 0.22s var(--esi-ease-out),
     border-color 0.22s var(--esi-ease-out),
