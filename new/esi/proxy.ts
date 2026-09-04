@@ -322,8 +322,15 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(new URL(safe, request.url));
     }
   } catch {
-    // Fail closed for app routes when session lookup errors (timeout / auth down).
-    if (isAppRoute(pathname) && !pathname.startsWith("/login") && !pathname.startsWith("/signup")) {
+    // Soft-fail when cookies exist: idle / auth blip is not logout.
+    // Still fail closed for app routes only when there is no session cookie at all.
+    const mightHaveSession = hasSupabaseAuthCookies(request.cookies.getAll());
+    if (
+      !mightHaveSession &&
+      isAppRoute(pathname) &&
+      !pathname.startsWith("/login") &&
+      !pathname.startsWith("/signup")
+    ) {
       const returning = isReturningVisitor(
         request.cookies.get(RETURNING_VISITOR_COOKIE)?.value,
       );

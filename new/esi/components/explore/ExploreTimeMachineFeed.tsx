@@ -1,7 +1,9 @@
 "use client";
 
+import { useEffect } from "react";
 import { Ii1CollabInvitesPanel } from "@/components/feed/Ii1CollabInvitesPanel";
 import { PortfolioFeed } from "@/components/feed/PortfolioFeed";
+import { notifyPhoneHomeReady } from "@/lib/ii1/phone-boot";
 import type { ExploreFeedItem } from "@/lib/portfolio/explore-feed";
 import type { ShapedExploreItem } from "@/lib/social/relationship-feed";
 
@@ -24,6 +26,10 @@ export function ExploreTimeMachineFeed({
   initialSavedIds,
   initialRepostedIds,
 }: Props) {
+  useEffect(() => {
+    notifyPhoneHomeReady();
+  }, []);
+
   return (
     <section className="esi-explore-feed" aria-label="II.I feed">
       {viewerSignedIn ? <Ii1CollabInvitesPanel /> : null}
