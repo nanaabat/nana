@@ -38,6 +38,8 @@ describe("EchoSetup payload ASCII safety", () => {
     expect(ps1).not.toContain("Ensure-EchoAccessToken");
     expect(ps1).not.toContain("OOO_MVP1B=1");
     expect(ps1).not.toMatch(/ProgramData\\\\McNeel.*Write-Host/);
+    expect(ps1).toContain('Dood ($EchoPluginGuid)');
+    expect(ps1).toContain('reg add $base /v Name /t REG_SZ /d "Dood"');
   });
 
   it("buildEchoSetupCmd succeeds and embeds base64 payload", () => {
@@ -58,6 +60,8 @@ describe("EchoSetup payload ASCII safety", () => {
     expect(sh).toContain("platform=mac");
     expect(sh).toContain("4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b");
     expect(sh).toContain("Application Support/McNeel/Rhinoceros/8.0/Plug-ins");
+    expect(sh).toContain("Dood (");
+    expect(sh).toContain("LegacyInstallDir");
     expect(sh).toContain("/api/ooo/session");
     expect(sh).toContain("/api/desktop/auth/refresh");
     expect(sh).toContain("save_echo_host_profile");

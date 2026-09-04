@@ -15,6 +15,10 @@ $EchoPluginGuid = "4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b"
 if (-not $RhinoPluginMarkerVersion) { $RhinoPluginMarkerVersion = $EchoSetupVersion }
 
 function Get-EchoRhinoInstallDir([string]$Major) {
+  $folder = "Dood ($EchoPluginGuid)"
+  return Join-Path $env:ProgramData "McNeel\\Rhinoceros\\$Major.0\\Plug-ins\\$folder"
+}
+function Get-EchoRhinoLegacyInstallDir([string]$Major) {
   $folder = "Ooo Echo ($EchoPluginGuid)"
   return Join-Path $env:ProgramData "McNeel\\Rhinoceros\\$Major.0\\Plug-ins\\$folder"
 }
@@ -169,10 +173,10 @@ function Install-EchoViaRegistry {
   reg add "$base\\PlugIn" /v LoadMode /t REG_DWORD /d 1 /f 2>$null | Out-Null
   reg add $base /v LoadMode /t REG_DWORD /d 1 /f 2>$null | Out-Null
   reg add $base /v DirectoryInstall /t REG_DWORD /d 0 /f 2>$null | Out-Null
-  reg add $base /v Name /t REG_SZ /d "Ooo Echo" /f 2>$null | Out-Null
-  reg add $base /v EnglishName /t REG_SZ /d "Ooo.Rhino" /f 2>$null | Out-Null
+  reg add $base /v Name /t REG_SZ /d "Dood" /f 2>$null | Out-Null
+  reg add $base /v EnglishName /t REG_SZ /d "Dood" /f 2>$null | Out-Null
   reg add $base /v Type /t REG_DWORD /d 2 /f 2>$null | Out-Null
-  reg add $base /v Organization /t REG_SZ /d "OOO" /f 2>$null | Out-Null
+  reg add $base /v Organization /t REG_SZ /d "Esi" /f 2>$null | Out-Null
   reg add $base /v IsDotNETPlugIn /t REG_DWORD /d 1 /f 2>$null | Out-Null
   reg add $base /v RegPath /t REG_SZ /d "\\\\HKEY_CURRENT_USER\\Software\\McNeel\\Rhinoceros\\$Major.0\\Plug-Ins\\$guid" /f 2>$null | Out-Null
   cmd.exe /c ('reg delete "' + $base + '\\CommandList" /f >nul 2>&1') | Out-Null
@@ -208,11 +212,17 @@ function Install-EchoForRhino {
   if (-not (Test-Path $RhinoExe)) { return $false }
 
   $installDir = Get-EchoRhinoInstallDir $Major
+  $legacyDir = Get-EchoRhinoLegacyInstallDir $Major
   $wasInstalled = Test-EchoPluginInstalled $Major
   Write-Host "  Installing for $Label..." -ForegroundColor Cyan
   Stop-EchoRhinoProcesses
   $existingRhp = Join-Path $installDir "Ooo.Rhino.rhp"
+  $legacyRhp = Join-Path $legacyDir "Ooo.Rhino.rhp"
   if (-not (Wait-EchoFileWritable $existingRhp 25)) {
+    Write-Host "  Close Rhino completely and retry." -ForegroundColor Red
+    return $false
+  }
+  if ((Test-Path -LiteralPath $legacyRhp) -and -not (Wait-EchoFileWritable $legacyRhp 25)) {
     Write-Host "  Close Rhino completely and retry." -ForegroundColor Red
     return $false
   }
@@ -255,6 +265,11 @@ function Install-EchoForRhino {
     Remove-Item -LiteralPath $stageDir -Recurse -Force -ErrorAction SilentlyContinue
     return $false
   }
+  if ((Test-Path -LiteralPath $legacyRhp) -and -not (Wait-EchoFileWritable $legacyRhp 25)) {
+    Write-Host "  Close Rhino completely and retry." -ForegroundColor Red
+    Remove-Item -LiteralPath $stageDir -Recurse -Force -ErrorAction SilentlyContinue
+    return $false
+  }
 
   $backupDir = Join-Path $env:TEMP ("dood-backup-" + [guid]::NewGuid().ToString("n"))
   try {
@@ -263,6 +278,9 @@ function Install-EchoForRhino {
     }
     New-Item -ItemType Directory -Force -Path $installDir | Out-Null
     Copy-Item -Path (Join-Path $stageDir "*") -Destination $installDir -Recurse -Force
+    if ((Test-Path -LiteralPath $legacyDir) -and ($legacyDir -ne $installDir)) {
+      Remove-Item -LiteralPath $legacyDir -Recurse -Force -ErrorAction SilentlyContinue
+    }
   } catch {
     Write-Host "  Install failed. Close Rhino and retry." -ForegroundColor Red
     if ((-not (Test-Path -LiteralPath $installDir)) -and (Test-Path -LiteralPath $backupDir)) {

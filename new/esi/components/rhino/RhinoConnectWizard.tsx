@@ -249,7 +249,7 @@ export function RhinoConnectWizard({ session }: Props) {
           <p className="mt-2">
             Open Rhino 8, open Finder to{" "}
             <code className="text-xs">
-              ~/Library/Application Support/McNeel/Rhinoceros/8.0/Plug-ins/Ooo Echo
+              ~/Library/Application Support/McNeel/Rhinoceros/8.0/Plug-ins/Dood
               (4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b)
             </code>
             , and drag <code className="text-xs">Ooo.Rhino.rhp</code> into the Rhino window (do
@@ -259,7 +259,7 @@ export function RhinoConnectWizard({ session }: Props) {
           <p className="mt-2">
             Open Rhino, open Explorer to{" "}
             <code className="text-xs">
-              %ProgramData%\McNeel\Rhinoceros\8.0\Plug-ins\Ooo Echo
+              %ProgramData%\McNeel\Rhinoceros\8.0\Plug-ins\Dood
               (4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b)
             </code>
             , and drag <code className="text-xs">Ooo.Rhino.rhp</code> into the Rhino window (do
