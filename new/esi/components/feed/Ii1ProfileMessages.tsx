@@ -23,7 +23,24 @@ import {
 } from "@/lib/chat/e2e-client";
 import { isE2eEncryptedBody } from "@/lib/chat/e2e-envelope";
 import { listAllowedDmReactionEmojis } from "@/lib/ii1/dm-reactions";
-import { II1_LINE_CHAINS_COMPOSE_PLACEHOLDER, II1_LINE_CHAINS_EMPTY, II1_LINE_CHAINS_FOLDER_GENERAL, II1_LINE_CHAINS_FOLDER_LOUNGE, II1_LINE_CHAINS_FOLDER_PRIMARY, II1_LINE_CHAINS_FOLDER_REQUESTS, II1_LINE_CHAINS_FOLDER_TEAM, II1_LINE_CHAINS_FOLDER_VAULT, II1_LINE_CHAINS_LABEL, II1_LINE_CHAINS_NEW_GROUP_LABEL, II1_LINE_CHAINS_NEW_LABEL, II1_LINE_CHAINS_SEARCH_PLACEHOLDER, II1_LINE_COMPOSE_LABEL } from "@/lib/ii1/shipped-lines";
+import { lineProfileHref } from "@/lib/ii1/line-profile";
+import {
+  II1_LINE_CHAINS_COMPOSE_LABEL,
+  II1_LINE_CHAINS_COMPOSE_PLACEHOLDER,
+  II1_LINE_CHAINS_EMPTY,
+  II1_LINE_CHAINS_EMPTY_PANE,
+  II1_LINE_CHAINS_ENCRYPTED,
+  II1_LINE_CHAINS_FOLDER_GENERAL,
+  II1_LINE_CHAINS_FOLDER_LOUNGE,
+  II1_LINE_CHAINS_FOLDER_PRIMARY,
+  II1_LINE_CHAINS_FOLDER_REQUESTS,
+  II1_LINE_CHAINS_FOLDER_TEAM,
+  II1_LINE_CHAINS_FOLDER_VAULT,
+  II1_LINE_CHAINS_LABEL,
+  II1_LINE_CHAINS_NEW_GROUP_LABEL,
+  II1_LINE_CHAINS_NEW_LABEL,
+  II1_LINE_CHAINS_SEARCH_PLACEHOLDER,
+} from "@/lib/ii1/shipped-lines";
 import {
   parseChronicleMomentChip,
   parsePinupLineChip,
@@ -307,6 +324,12 @@ function snippetForReplyMessage(message: Message): string {
   return snippetFromChainBody(displayChainBody(message.body));
 }
 
+function openLineProfile(handle?: string | null) {
+  const href = lineProfileHref(handle);
+  if (typeof window === "undefined") return;
+  window.location.assign(href);
+}
+
 function MessageSenderRow({
   displayName,
   handle,
@@ -317,8 +340,19 @@ function MessageSenderRow({
   avatarUrl?: string | null;
 }) {
   const src = sanitizeAvatarUrl(avatarUrl);
+  const canOpen = Boolean(handle);
   return (
-    <div className="ii1-msgs__bubble-sender">
+    <button
+      type="button"
+      className="ii1-msgs__bubble-sender"
+      disabled={!canOpen}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (handle) openLineProfile(handle);
+      }}
+      onPointerDown={(e) => e.stopPropagation()}
+      aria-label={handle ? `Open @${handle} on Line` : displayName}
+    >
       <span className="ii1-msgs__avatar ii1-msgs__avatar--bubble" aria-hidden>
         {src ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -331,7 +365,7 @@ function MessageSenderRow({
         <strong>{displayName}</strong>
         {handle ? <span>@{handle}</span> : null}
       </span>
-    </div>
+    </button>
   );
 }
 
@@ -418,7 +452,7 @@ function MessageBubble({
 
   return (
     <div
-      className={`ii1-msgs__bubble-wrap${mine ? " is-mine" : ""}`}
+      className={`ii1-msgs__bubble-wrap ii1-msgs__bubble-wrap--link${mine ? " is-mine" : ""}${reactions.length > 0 ? " has-reacts" : ""}`}
       onPointerDown={(e) => {
         if (!canReply || !onReply) return;
         if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -451,7 +485,7 @@ function MessageBubble({
           avatarUrl={sender.avatarUrl}
         />
       ) : null}
-      <div className={`ii1-msgs__bubble${mine ? " is-mine" : ""}`}>
+      <div className={`ii1-msgs__bubble ii1-msgs__bubble--link${mine ? " is-mine" : ""}`}>
         {replyQuote ? (
           <div className="ii1-msgs__bubble-quote" aria-label="Quoted message">
             <span className="ii1-msgs__bubble-quote-author">{replyQuote.authorLabel}</span>
@@ -1363,8 +1397,8 @@ export function Ii1ProfileMessages({
           <button
             type="button"
             className="ii1-msgs__icon-btn"
-            aria-label={II1_LINE_COMPOSE_LABEL}
-            title="Send a Line"
+            aria-label={II1_LINE_CHAINS_NEW_LABEL}
+            title={II1_LINE_CHAINS_NEW_LABEL}
             onClick={() => openCompose(canCreateGroup && inboxFolder === "general" ? "group" : "direct")}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
@@ -1382,10 +1416,37 @@ export function Ii1ProfileMessages({
     </header>
   ) : embedded ? (
     <header className="ii1-msgs__chains-toolbar">
+      <div className="ii1-msgs__chains-toolbar-brand">
+        <span className="ii1-msgs__chains-mark" aria-hidden>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path
+              d="M9.5 14.5l5-5M8 17a3.5 3.5 0 1 1 0-7h2.2M16 7a3.5 3.5 0 1 1 0 7h-2.2"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+            />
+          </svg>
+        </span>
+        <h2 className="ii1-msgs__chains-toolbar-title">{II1_LINE_CHAINS_LABEL}</h2>
+      </div>
       <div className="ii1-msgs__chains-toolbar-actions">
         {isBrowserNotificationSupported() ? (
-          <button type="button" className="ii1-msgs__refresh" onClick={() => void toggleBrowserNotify()}>
-            {browserNotifyOn ? "Alerts on" : "Enable alerts"}
+          <button
+            type="button"
+            className={`ii1-msgs__icon-btn${browserNotifyOn ? " is-on" : ""}`}
+            aria-label={browserNotifyOn ? "Browser alerts on" : "Enable browser alerts"}
+            title={browserNotifyOn ? "Browser alerts on" : "Enable browser alerts"}
+            onClick={() => void toggleBrowserNotify()}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+              <path
+                d="M12 4.5a4.5 4.5 0 0 0-4.5 4.5v3.2l-1.4 2.3h11.8l-1.4-2.3V9A4.5 4.5 0 0 0 12 4.5Z"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+              <path d="M10 18.5a2 2 0 0 0 4 0" stroke="currentColor" strokeWidth="1.5" />
+            </svg>
           </button>
         ) : null}
         {isOwner ? (
@@ -1397,11 +1458,6 @@ export function Ii1ProfileMessages({
             {II1_LINE_CHAINS_NEW_LABEL}
           </button>
         ) : null}
-        {!isOwner && peerHandle ? (
-          <button type="button" className="ii1-msgs__refresh" onClick={() => void startWithPeer()}>Refresh</button>
-        ) : (
-          <button type="button" className="ii1-msgs__refresh" onClick={() => void loadThreads()}>Refresh</button>
-        )}
       </div>
     </header>
   ) : (
@@ -1487,12 +1543,6 @@ export function Ii1ProfileMessages({
                 ))}
             </div>
           ) : null}
-          {!sheet && isBrowserNotificationSupported() ? (
-            <button type="button" className="ii1-msgs__notify" onClick={() => void toggleBrowserNotify()}>
-              {browserNotifyOn ? "Browser alerts on" : "Enable browser alerts"}
-            </button>
-          ) : null}
-          {loading && threads.length === 0 ? <p className="ii1-msgs__hint">Loading…</p> : null}
           {!loading && threads.length === 0 ? (
             <div className="ii1-msgs__empty">
               <p className="ii1-msgs__hint">
@@ -1514,26 +1564,31 @@ export function Ii1ProfileMessages({
           {!loading && threads.length > 0 && filteredThreads.length === 0 ? (
             <p className="ii1-msgs__hint">No matches.</p>
           ) : null}
-          <ul className="ii1-msgs__thread-list">
+          {loading && threads.length === 0 ? <p className="ii1-msgs__hint">Loading…</p> : null}
+          <ul className="ii1-msgs__thread-list ii1-msgs__thread-list--chain">
             {filteredThreads.map((t) => {
               const unread = isThreadUnread(t);
               const timeLabel = formatThreadListTime(t.lastAt ?? t.updatedAt);
               const vault = t.kind === "vault" || Boolean(parseVaultChainThreadId(t.id));
               const badge = chainKindBadge(threadKind(t, t.id));
               return (
-                <li key={t.id}>
+                <li key={t.id} className="ii1-msgs__thread-item">
                   <button
                     type="button"
                     className={`ii1-msgs__thread${activeId === t.id ? " is-active" : ""}${unread ? " is-unread" : ""}`}
                     onClick={() => void openThread(t.id)}
                   >
+                    <span className="ii1-msgs__thread-rail" aria-hidden>
+                      <span className="ii1-msgs__thread-rail-line" />
+                      <span className="ii1-msgs__thread-rail-node" />
+                    </span>
                     <ThreadAvatar thread={t} />
                     <span className="ii1-msgs__thread-body">
                       <span className="ii1-msgs__thread-top">
                         <span className="ii1-msgs__thread-name">
                           {t.peerDisplayName || t.peerHandle}
                           {vault ? <span className="ii1-msgs__kind">Vault</span> : null}
-                          {badge ? <span className="ii1-msgs__kind">{badge}</span> : null}
+                          {badge && !vault ? <span className="ii1-msgs__kind">{badge}</span> : null}
                         </span>
                         {timeLabel ? (
                           <time className="ii1-msgs__thread-time" dateTime={t.lastAt ?? t.updatedAt}>
@@ -1575,22 +1630,46 @@ export function Ii1ProfileMessages({
                 </svg>
               </button>
               {activeThread ? (
-                <button
-                  type="button"
-                  className="ii1-msgs__chat-peer-btn"
-                  onClick={() => setActiveId(null)}
-                  aria-label={`Close ${activeThread.peerDisplayName || activeThread.peerHandle}`}
-                >
-                  <ThreadAvatar thread={activeThread} />
-                  <div className="ii1-msgs__chat-peer">
-                    <strong>{activeThread.peerDisplayName || activeThread.peerHandle}</strong>
-                    <span>
-                      {activeThread.kind === "vault" || parseVaultChainThreadId(activeThread.id)
-                        ? "Vault chain"
-                        : `@${activeThread.peerHandle}`}
-                    </span>
-                  </div>
-                </button>
+                (() => {
+                  const kind = threadKind(activeThread, activeThread.id);
+                  const isVault =
+                    kind === "vault" || Boolean(parseVaultChainThreadId(activeThread.id));
+                  const canOpenProfile = kind === "direct" && Boolean(activeThread.peerHandle);
+                  const peerSub = isVault
+                    ? "Vault chain"
+                    : kind === "group"
+                      ? `${activeThread.memberCount ?? ""} members`.trim() || "Group chain"
+                      : kind === "lounge" || kind === "beta"
+                        ? "Shared chain"
+                        : `@${activeThread.peerHandle}`;
+                  return (
+                    <button
+                      type="button"
+                      className="ii1-msgs__chat-peer-btn"
+                      onClick={() => {
+                        if (canOpenProfile) {
+                          openLineProfile(activeThread.peerHandle);
+                          return;
+                        }
+                        setActiveId(null);
+                      }}
+                      aria-label={
+                        canOpenProfile
+                          ? `Open @${activeThread.peerHandle} on Line`
+                          : `Back to ${II1_LINE_CHAINS_LABEL}`
+                      }
+                    >
+                      <ThreadAvatar thread={activeThread} />
+                      <div className="ii1-msgs__chat-peer">
+                        <strong>{activeThread.peerDisplayName || activeThread.peerHandle}</strong>
+                        <span>{peerSub}</span>
+                        {!isVault && kind === "direct" ? (
+                          <span className="ii1-msgs__chat-secure">{II1_LINE_CHAINS_ENCRYPTED}</span>
+                        ) : null}
+                      </div>
+                    </button>
+                  );
+                })()
               ) : null}
               <button
                 type="button"
@@ -1603,9 +1682,19 @@ export function Ii1ProfileMessages({
             </header>
           ) : null}
           {!activeId ? (
-            <p className="ii1-msgs__hint ii1-msgs__hint--pane">
-              Pick a chain to send a Line
-            </p>
+            <div className="ii1-msgs__pane-empty" role="status">
+              <span className="ii1-msgs__pane-empty-mark" aria-hidden>
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M9.5 14.5l5-5M8 17a3.5 3.5 0 1 1 0-7h2.2M16 7a3.5 3.5 0 1 1 0 7h-2.2"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </span>
+              <p className="ii1-msgs__hint ii1-msgs__hint--pane">{II1_LINE_CHAINS_EMPTY_PANE}</p>
+            </div>
           ) : (
             <>
               {activeThread?.memberStatus === "pending" ? (
@@ -1761,7 +1850,7 @@ export function Ii1ProfileMessages({
                       : II1_LINE_CHAINS_COMPOSE_PLACEHOLDER
                   }
                   maxLength={4000}
-                  aria-label={II1_LINE_COMPOSE_LABEL}
+                  aria-label={II1_LINE_CHAINS_COMPOSE_LABEL}
                 />
                 <button type="submit" disabled={sending || !draft.trim()}>
                   {sending ? "…" : "Send"}
@@ -1792,7 +1881,7 @@ export function Ii1ProfileMessages({
           className="ii1-msgs__compose-modal"
           role="dialog"
           aria-modal="true"
-          aria-label="Send a Line"
+          aria-label={II1_LINE_CHAINS_NEW_LABEL}
         >
           <button
             type="button"
