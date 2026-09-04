@@ -119,6 +119,7 @@ export type Ii1PostAuthor = {
   handle: string;
   displayName?: string;
   avatarUrl?: string;
+  timeMachineMark?: boolean;
 };
 
 export type Ii1ViewerRelation = "none" | "following" | "friend" | "hater" | "lover";

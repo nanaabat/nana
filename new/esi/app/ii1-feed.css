@@ -483,6 +483,28 @@
   color: inherit;
 }
 
+.ii1-post__tm-mark {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+}
+
+.ii1-post__tm-mark--caption {
+  display: inline-block;
+  vertical-align: -0.15em;
+  margin-right: 0.1rem;
+}
+
+.ii1-profile__name-row .ii1-tm-mark {
+  width: 18px;
+  height: 18px;
+}
+
+.ii1-line-yours__name-row .ii1-tm-mark {
+  width: 16px;
+  height: 16px;
+}
+
 .ii1-post__fork-parent {
   display: inline-flex;
   align-items: center;
@@ -12684,10 +12706,6 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   transition: transform 0.25s ease, opacity 0.25s ease;
 }
 
-.ii1-line-feed__item--rung:nth-child(odd) {
-  transform: translateX(0);
-}
-
 .ii1-line-feed__item--rung::before {
   content: attr(data-rung);
   position: absolute;
@@ -12776,16 +12794,17 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   flex: 0 0 auto;
   display: block;
   overflow: visible;
+  color: var(--esi-signature, #ff5722);
 }
 
 .ii1-tm-mark__fill {
-  fill: var(--esi-tm-stamp-bg, var(--esi-surface));
+  fill: color-mix(in srgb, var(--esi-signature, #ff5722) 16%, var(--esi-surface, var(--ii1-card)));
 }
 
 .ii1-tm-mark__ring,
 .ii1-tm-mark__tick,
 .ii1-tm-mark__check {
-  stroke: var(--esi-tm-stamp-fg, var(--esi-text));
+  stroke: var(--esi-signature, #ff5722);
 }
 
 .ii1-tm-mark__check {
@@ -13126,6 +13145,18 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   align-items: baseline;
   gap: 0.35rem;
   min-width: 0;
+}
+
+.ii1-line-card__name-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  min-width: 0;
+}
+
+.ii1-line-card__name-row .ii1-tm-mark {
+  width: 15px;
+  height: 15px;
 }
 
 .ii1-line-card__name {

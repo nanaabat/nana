@@ -33,6 +33,7 @@ import {
   writeYoursPinnedLineId,
 } from "@/lib/ii1/yours-pin";
 import { readShipLineSeedFromSearch } from "@/lib/ii1/line-work-ref";
+import { lineProfileHref } from "@/lib/ii1/line-profile";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import { shareLinkOnly } from "@/lib/social/web-share";
 import { TimeMachineMark } from "@/components/feed/TimeMachineMark";
@@ -48,6 +49,8 @@ type Props = {
   active?: boolean;
   /** X-style profile header for Yours. */
   profileMode?: boolean;
+  /** Peer Line profile (?handle=). Own Yours when null/self. */
+  lineProfileHandle?: string | null;
 };
 
 function clearDropQueryParams() {
@@ -83,6 +86,7 @@ export function Ii1PublicLinesFeed({
   openChain = false,
   active = true,
   profileMode = false,
+  lineProfileHandle = null,
 }: Props) {
   const [lines, setLines] = useState<Ii1ShippedLine[]>([]);
   const [loading, setLoading] = useState(true);
@@ -99,28 +103,40 @@ export function Ii1PublicLinesFeed({
   const [meHandle, setMeHandle] = useState<string>("");
   const [timeMachineMark, setTimeMachineMark] = useState(false);
   const [dropPulse, setDropPulse] = useState(false);
+  const [dropAnim, setDropAnim] = useState<"drop" | "line" | null>(null);
   const [followers, setFollowers] = useState(0);
   const [following, setFollowing] = useState(0);
   const [profileTab, setProfileTab] = useState<YoursProfileTabId>("posts");
   const [repostLines, setRepostLines] = useState<Ii1ShippedLine[]>([]);
   const [repostsLoading, setRepostsLoading] = useState(false);
   const [shareMsg, setShareMsg] = useState<string | null>(null);
+  const [isOwnerProfile, setIsOwnerProfile] = useState(true);
   const tipRef = useRef<{ id: string | null; at: string | null }>({ id: null, at: null });
   const listTopRef = useRef<HTMLDivElement | null>(null);
   const pinOwnerKey = (_viewerHandle || lines[0]?.userId || "self").replace(/^@/, "");
+
+  const targetHandle = (lineProfileHandle || "").replace(/^@/, "").trim();
+  const viewerNorm = (_viewerHandle || "").replace(/^@/, "").trim().toLowerCase();
+  const meNorm = meHandle.replace(/^@/, "").trim().toLowerCase();
+  const targetNorm = targetHandle.toLowerCase();
+  const isPeerView =
+    profileMode &&
+    Boolean(targetNorm) &&
+    targetNorm !== viewerNorm &&
+    (meNorm ? targetNorm !== meNorm : true);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const { openShip, seed } = readShipLineSeedFromSearch(window.location.search);
     if (seed) setSeedBody(seed);
-    if (openShip) setSheetOpen(true);
+    if (openShip && !isPeerView) setSheetOpen(true);
     setTipScope(readTipScope());
-  }, []);
+  }, [isPeerView]);
 
   useEffect(() => {
-    if (scope !== "mine" || !profileMode) return;
+    if (scope !== "mine" || !profileMode || isPeerView) return;
     setPinnedLineId(readYoursPinnedLineId(pinOwnerKey));
-  }, [scope, profileMode, pinOwnerKey]);
+  }, [scope, profileMode, pinOwnerKey, isPeerView]);
 
   useEffect(() => {
     if (!profileMode) return;
@@ -129,6 +145,40 @@ export function Ii1PublicLinesFeed({
     let cancelled = false;
     void (async () => {
       try {
+        if (isPeerView && targetHandle) {
+          const res = await fetch(`/api/public/profile/${encodeURIComponent(targetHandle)}`, {
+            credentials: "include",
+            cache: "no-store",
+          });
+          const json = (await res.json().catch(() => ({}))) as {
+            profile?: {
+              handle?: string;
+              displayName?: string;
+              avatarUrl?: string | null;
+              timeMachineMark?: boolean;
+            };
+            public?: {
+              handle?: string;
+              displayName?: string;
+              avatarUrl?: string | null;
+              timeMachineMark?: boolean;
+            };
+            socialCounts?: { followers?: number; following?: number };
+          };
+          if (cancelled) return;
+          const pub = json.profile ?? json.public;
+          setMeHandle((pub?.handle || targetHandle).replace(/^@/, ""));
+          setMeDisplayName(
+            (typeof pub?.displayName === "string" && pub.displayName) || targetHandle,
+          );
+          setMeAvatarUrl(typeof pub?.avatarUrl === "string" ? pub.avatarUrl : null);
+          setTimeMachineMark(pub?.timeMachineMark === true);
+          setFollowers(Number(json.socialCounts?.followers ?? 0));
+          setFollowing(Number(json.socialCounts?.following ?? 0));
+          setIsOwnerProfile(false);
+          return;
+        }
+
         const [profileRes, meRes] = await Promise.all([
           fetch("/api/profile", { credentials: "include", cache: "no-store" }),
           fetch("/api/me", { credentials: "include", cache: "no-store" }),
@@ -172,6 +222,7 @@ export function Ii1PublicLinesFeed({
         setTimeMachineMark(
           pub?.timeMachineMark === true || meJson.timeMachineMark === true,
         );
+        setIsOwnerProfile(true);
       } catch {
         /* optional */
       }
@@ -179,10 +230,10 @@ export function Ii1PublicLinesFeed({
     return () => {
       cancelled = true;
     };
-  }, [profileMode]);
+  }, [profileMode, isPeerView, targetHandle]);
 
   useEffect(() => {
-    if (!profileMode) return;
+    if (!profileMode || isPeerView) return;
     const handle = (meHandle || _viewerHandle || "").replace(/^@/, "").trim();
     if (!handle) return;
     let cancelled = false;
@@ -206,10 +257,10 @@ export function Ii1PublicLinesFeed({
     return () => {
       cancelled = true;
     };
-  }, [profileMode, meHandle, _viewerHandle]);
+  }, [profileMode, isPeerView, meHandle, _viewerHandle]);
 
   useEffect(() => {
-    if (!profileMode || profileTab !== "reposts") return;
+    if (!profileMode || isPeerView || profileTab !== "reposts") return;
     let cancelled = false;
     setRepostsLoading(true);
     void (async () => {
@@ -234,12 +285,30 @@ export function Ii1PublicLinesFeed({
     return () => {
       cancelled = true;
     };
-  }, [profileMode, profileTab]);
+  }, [profileMode, isPeerView, profileTab]);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
+      if (isPeerView && targetHandle) {
+        const feedRes = await fetch(
+          `/api/ii1/lines/by-handle/${encodeURIComponent(targetHandle)}`,
+          { credentials: "include", cache: "no-store" },
+        );
+        const feedData = await feedRes.json().catch(() => ({}));
+        if (!feedRes.ok) throw new Error(apiErrorMessage(feedData, "Could not load Lines"));
+        const rows = (feedData as { lines?: Ii1ShippedLine[]; isOwner?: boolean }).lines ?? [];
+        setIsOwnerProfile(Boolean((feedData as { isOwner?: boolean }).isOwner));
+        setLines(rows);
+        tipRef.current = {
+          id: rows[0]?.id ?? null,
+          at: rows[0]?.createdAt ?? null,
+        };
+        setPendingNew([]);
+        return;
+      }
+
       const q =
         scope === "mine"
           ? "scope=mine&includeInactive=1"
@@ -276,13 +345,19 @@ export function Ii1PublicLinesFeed({
       setLoading(false);
       setHydrated(true);
     }
-  }, [scope, focusLineId]);
+  }, [scope, focusLineId, isPeerView, targetHandle]);
 
   // Hydrate once when mounted (even while CSS-hidden) so dock hops are 0s.
   useEffect(() => {
     if (hydrated) return;
     void load();
   }, [hydrated, load]);
+
+  // Peer Line profile swaps must reload even after first hydrate.
+  useEffect(() => {
+    if (!profileMode) return;
+    setHydrated(false);
+  }, [profileMode, isPeerView, targetHandle]);
 
   const absorbPending = useCallback((pending: Ii1ShippedLine[], scrollToTop: boolean) => {
     if (!pending.length) return;
@@ -391,26 +466,25 @@ export function Ii1PublicLinesFeed({
   }
 
   async function shareProfile() {
-    const handle = (meHandle || _viewerHandle || "").replace(/^@/, "").trim();
+    const handle = (meHandle || targetHandle || _viewerHandle || "").replace(/^@/, "").trim();
     if (!handle) return;
+    const path = lineProfileHref(handle);
     const url =
-      typeof window !== "undefined"
-        ? `${window.location.origin}/u/${encodeURIComponent(handle)}`
-        : `/u/${encodeURIComponent(handle)}`;
+      typeof window !== "undefined" ? `${window.location.origin}${path}` : path;
     try {
       const outcome = await shareLinkOnly({
-        title: `@${handle} on II.I`,
+        title: `@${handle} on Line`,
         text: meDisplayName || `@${handle}`,
         url,
       });
-      if (outcome === "copied") setShareMsg("Profile link copied");
+      if (outcome === "copied") setShareMsg("Line profile link copied");
       else if (outcome === "unavailable") setShareMsg(url);
       else setShareMsg(null);
     } catch {
       try {
         if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
           await navigator.clipboard.writeText(url);
-          setShareMsg("Profile link copied");
+          setShareMsg("Line profile link copied");
           return;
         }
       } catch {
@@ -420,13 +494,16 @@ export function Ii1PublicLinesFeed({
     }
   }
 
-  const minePostsRaw = scope === "mine" ? filterYoursProfileLines(lines, "posts") : lines;
+  const minePostsRaw =
+    scope === "mine" || isPeerView ? filterYoursProfileLines(lines, "posts") : lines;
   const minePosts =
-    scope === "mine" && profileMode
-      ? sortLinesWithYoursPin(minePostsRaw, pinnedLineId)
+    (scope === "mine" || isPeerView) && profileMode
+      ? sortLinesWithYoursPin(minePostsRaw, isPeerView ? null : pinnedLineId)
       : minePostsRaw;
-  const mineReplies = scope === "mine" ? filterYoursProfileLines(lines, "replies") : [];
-  const quoteReposts = scope === "mine" ? filterYoursProfileLines(lines, "reposts") : [];
+  const mineReplies =
+    scope === "mine" || isPeerView ? filterYoursProfileLines(lines, "replies") : [];
+  const quoteReposts =
+    scope === "mine" || isPeerView ? filterYoursProfileLines(lines, "reposts") : [];
   const repostById = new Map<string, Ii1ShippedLine>();
   for (const line of [...quoteReposts, ...repostLines]) {
     repostById.set(line.id, line);
@@ -442,20 +519,24 @@ export function Ii1PublicLinesFeed({
 
   const listLines = profileMode ? profileLines : scope === "mine" ? minePosts : lines;
   const handle = (_viewerHandle || "").replace(/^@/, "");
-  const effectiveHandle = (meHandle || handle).replace(/^@/, "");
+  const effectiveHandle = (meHandle || targetHandle || handle).replace(/^@/, "");
   const avatarSrc =
     sanitizeAvatarUrl(meAvatarUrl) ?? sanitizeAvatarUrl(minePosts[0]?.authorAvatarUrl) ?? null;
   const avatarFallback = (meDisplayName || effectiveHandle || "?").slice(0, 1).toUpperCase();
-  const profileHref = effectiveHandle
-    ? `/u/${encodeURIComponent(effectiveHandle)}?tab=lines`
-    : "/explore/profile";
+  const canCompose = showComposer && !isPeerView && isOwnerProfile;
+  const canManage = !isPeerView && isOwnerProfile && scope === "mine";
   const editHref = effectiveHandle
     ? `/u/${encodeURIComponent(effectiveHandle)}`
     : "/explore/profile";
   const climbCount = listLines.length;
   function pulseDrop() {
+    setDropAnim("drop");
     setDropPulse(true);
-    window.setTimeout(() => setDropPulse(false), 900);
+    window.setTimeout(() => setDropAnim("line"), 420);
+    window.setTimeout(() => {
+      setDropAnim(null);
+      setDropPulse(false);
+    }, 1100);
   }
   const emptyHint =
     profileMode && profileTab === "replies"
@@ -472,103 +553,113 @@ export function Ii1PublicLinesFeed({
     <div
       className={`ii1-line-feed${
         profileMode ? " ii1-line-feed--ladder-yours" : showComposer ? " ii1-line-feed--yours" : " ii1-line-feed--public"
-      }${dropPulse ? " is-dropping" : ""}`}
-      aria-label={scope === "mine" ? "Your Line profile" : "Line feed"}
+      }${dropPulse ? " is-dropping" : ""}${dropAnim ? ` is-drop-anim-${dropAnim}` : ""}`}
+      aria-label={scope === "mine" || isPeerView ? "Line profile" : "Line feed"}
     >
       <div ref={listTopRef} />
 
       {profileMode ? (
         <header className="ii1-line-yours">
-          <div className="ii1-line-yours__identity">
-            <div className="ii1-line-yours__profile-link" aria-label="Your Line profile">
-              <span className="ii1-line-yours__avatar" aria-hidden>
-                {avatarSrc ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={avatarSrc} alt="" />
-                ) : (
-                  avatarFallback
-                )}
-              </span>
-              <div className="ii1-line-yours__who">
-                <p className="ii1-line-yours__handle">@{effectiveHandle || "you"}</p>
-                <p className="ii1-line-yours__name-row">
-                  <span className="ii1-line-yours__name">{meDisplayName || effectiveHandle || "you"}</span>
-                  {timeMachineMark ? <TimeMachineMark /> : null}
-                </p>
+          <div className="ii1-line-yours__drop-zone">
+            <div className="ii1-line-yours__identity">
+              <div className="ii1-line-yours__profile-link" aria-label="Line profile">
+                <span className="ii1-line-yours__avatar" aria-hidden>
+                  {avatarSrc ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={avatarSrc} alt="" />
+                  ) : (
+                    avatarFallback
+                  )}
+                </span>
+                <div className="ii1-line-yours__who">
+                  <p className="ii1-line-yours__handle">@{effectiveHandle || "you"}</p>
+                  <p className="ii1-line-yours__name-row">
+                    <span className="ii1-line-yours__name">{meDisplayName || effectiveHandle || "you"}</span>
+                    {timeMachineMark ? <TimeMachineMark /> : null}
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
-          <ul className="ii1-line-yours__stats" aria-label="Followers and following">
-            <li>
-              <a href={profileHref} className="ii1-line-yours__stat-link">
-                <strong>{followers}</strong>
-                <span>Followers</span>
-              </a>
-            </li>
-            <li>
-              <a href={profileHref} className="ii1-line-yours__stat-link">
-                <strong>{following}</strong>
-                <span>Following</span>
-              </a>
-            </li>
-          </ul>
-          <div className="ii1-line-yours__actions">
-            <button
-              type="button"
-              className="ii1-line-yours__icon-btn"
-              aria-label="Share profile"
-              title="Share profile"
-              onClick={() => void shareProfile()}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-                <path
-                  d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
-            <Link
-              href={editHref}
-              className="ii1-line-yours__icon-btn ii1-line-yours__icon-btn--primary"
-              aria-label="Edit profile"
-              title="Edit profile"
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-                <path
-                  d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </Link>
-          </div>
-          {shareMsg ? (
-            <p className="ii1-line-yours__share-msg" role="status">
-              {shareMsg}
-            </p>
-          ) : null}
-          {showComposer ? (
-            <div className="ii1-line-yours__compose">
-              <p className="ii1-line-yours__compose-lede" aria-hidden>
-                <LineWaterDropIcon className="ii1-line-yours__drop-mark" />
+            <ul className="ii1-line-yours__stats" aria-label="Followers and following">
+              <li>
+                <span className="ii1-line-yours__stat-link">
+                  <strong>{followers}</strong>
+                  <span>Followers</span>
+                </span>
+              </li>
+              <li>
+                <span className="ii1-line-yours__stat-link">
+                  <strong>{following}</strong>
+                  <span>Following</span>
+                </span>
+              </li>
+            </ul>
+            <div className="ii1-line-yours__actions">
+              <button
+                type="button"
+                className="ii1-line-yours__icon-btn"
+                aria-label="Share Line profile"
+                title="Share Line profile"
+                onClick={() => void shareProfile()}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
+                  <path
+                    d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+              {canManage ? (
+                <Link
+                  href={editHref}
+                  className="ii1-line-yours__icon-btn ii1-line-yours__icon-btn--primary"
+                  aria-label="Edit profile"
+                  title="Edit profile"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
+                    <path
+                      d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </Link>
+              ) : null}
+            </div>
+            {shareMsg ? (
+              <p className="ii1-line-yours__share-msg" role="status">
+                {shareMsg}
               </p>
-              <Ii1ShipLineComposer
-                variant="inline"
-                seedBody={seedBody}
-                placeholder={II1_LINE_COMPOSE_PLACEHOLDER}
-                viewerHandle={_viewerHandle}
-                onShipped={() => {
-                  setSeedBody("");
-                  clearDropQueryParams();
-                  pulseDrop();
-                  void load();
-                }}
-              />
+            ) : null}
+            {canCompose ? (
+              <div className="ii1-line-yours__compose ii1-line-yours__compose--teardrop">
+                <Ii1ShipLineComposer
+                  variant="inline"
+                  teardrop
+                  seedBody={seedBody}
+                  placeholder={II1_LINE_COMPOSE_PLACEHOLDER}
+                  viewerHandle={_viewerHandle}
+                  onShipped={() => {
+                    setSeedBody("");
+                    clearDropQueryParams();
+                    pulseDrop();
+                    void load();
+                  }}
+                />
+              </div>
+            ) : null}
+          </div>
+          {dropAnim ? (
+            <div className={`ii1-line-drop-flight is-${dropAnim}`} aria-hidden>
+              <span className="ii1-line-drop-flight__drop">
+                <LineWaterDropIcon />
+              </span>
+              <span className="ii1-line-drop-flight__line" />
             </div>
           ) : null}
           <nav className="ii1-line-yours__tabs" aria-label="Line profile tabs">
@@ -668,23 +759,19 @@ export function Ii1PublicLinesFeed({
             }`}
             data-rung={profileMode ? climbFromGround : undefined}
           >
-            {profileMode ? (
-              <span className="ii1-line-feed__rung-rail" aria-hidden>
-                <span className="ii1-line-feed__rung-drop" />
-              </span>
-            ) : null}
+            {profileMode ? <span className="ii1-line-feed__rung-rail" aria-hidden /> : null}
             <Ii1LineCard
               line={line}
-              showMeta={scope === "mine"}
+              showMeta={canManage}
               allowReply
               viewerHandle={_viewerHandle}
               initialChainOpen={openChain && focusLineId === line.id}
               onArchive={
-                scope === "mine" && profileTab !== "reposts" && line.active ? archive : undefined
+                canManage && profileTab !== "reposts" && line.active ? archive : undefined
               }
               archiving={archiving === line.id}
               onPin={
-                scope === "mine" &&
+                canManage &&
                 profileMode &&
                 profileTab === "posts" &&
                 line.active &&
