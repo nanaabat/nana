@@ -90,30 +90,7 @@ export function ProductSetupDownloadCard({
         emphasized ? "border-2 border-[var(--esi-accent)]/30" : ""
       }`}
     >
-<<<<<<< HEAD
-      <div>
-        {hosts === "all" ? (
-          <p className="text-xs font-medium uppercase tracking-wide text-[var(--esi-accent)]">
-            Install for all CAD apps
-          </p>
-        ) : (
-          <p className="text-xs font-medium uppercase tracking-wide text-[var(--esi-text-muted)]">
-            {hostLabel ?? hosts}
-          </p>
-        )}
-        <h2 className="mt-1 text-lg font-semibold text-[var(--esi-text)]">{title}</h2>
-        {lede ? (
-          <p className="mt-1 text-sm text-[var(--esi-text-muted)]">{lede}</p>
-        ) : null}
-        {hosts === "all" && products.length > 1 ? (
-          <p className="mt-2 text-sm text-[var(--esi-text)]">
-            Includes: {products.map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(", ")}
-          </p>
-        ) : null}
-      </div>
-=======
       <h2 className="text-lg font-semibold text-[var(--esi-text)]">{title}</h2>
->>>>>>> 39bc652f (Start Dood Download in 0s via direct same-origin link.)
 
       {displayVersion && available ? (
         <p className="font-mono text-xs text-[var(--esi-text-muted)]">v{displayVersion}</p>
