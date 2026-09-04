@@ -30,16 +30,20 @@ export const II1_LINE_WORLDS_LABEL = "Worlds";
 export const II1_LINE_CHAINS_LABEL = "Chains";
 export const II1_LINE_CHAINS_SEARCH_PLACEHOLDER = "Search chains";
 export const II1_LINE_CHAINS_EMPTY =
-  "No chains in this folder yet. Primary is people you talk with. Vault, Lounge, and Team Line stay in their own folders.";
-export const II1_LINE_CHAINS_COMPOSE_PLACEHOLDER = "Send a Line…";
+  "No chains in this folder yet. Primary is people you talk with. Vault, Lounge, and Team stay in their own folders.";
+export const II1_LINE_CHAINS_EMPTY_PANE =
+  "Open a chain to keep the next moments linked.";
+export const II1_LINE_CHAINS_COMPOSE_PLACEHOLDER = "Continue the chain…";
+export const II1_LINE_CHAINS_COMPOSE_LABEL = "Continue the chain";
+export const II1_LINE_CHAINS_ENCRYPTED = "Encrypted chain";
 export const II1_LINE_CHAINS_NEW_LABEL = "New chain";
 export const II1_LINE_CHAINS_NEW_GROUP_LABEL = "New group chain";
 export const II1_LINE_CHAINS_FOLDER_PRIMARY = "Primary";
 export const II1_LINE_CHAINS_FOLDER_GENERAL = "General";
 export const II1_LINE_CHAINS_FOLDER_VAULT = "Vault";
 export const II1_LINE_CHAINS_FOLDER_LOUNGE = "Lounge";
-export const II1_LINE_CHAINS_FOLDER_REQUESTS = "Hidden requests";
-export const II1_LINE_CHAINS_FOLDER_TEAM = "Team Line";
+export const II1_LINE_CHAINS_FOLDER_REQUESTS = "Hidden";
+export const II1_LINE_CHAINS_FOLDER_TEAM = "Team";
 /** @deprecated subtitles removed from Line surface header */
 export const II1_LINE_FEED_TAGLINE = "Line Lane · process in motion";
 export const II1_LINE_FEED_EMPTY =
