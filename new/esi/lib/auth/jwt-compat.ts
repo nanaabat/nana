@@ -1,7 +1,7 @@
 /**
- * Detect access tokens that cannot work against the current Supabase / GoTrue host.
- * After the AWS self-host cutover, cloud ES256 JWTs make getUser hang then 403;
- * Desk looked frozen while every API waited on that path.
+ * Refuse list for leftover cloud Supabase access tokens.
+ * Live identity is AWS GoTrue (HS256 at auth.tryesi.com).
+ * Cloud ES256 / *.supabase.co issuers must not be sent to the live host.
  */
 
 function b64UrlJson(segment: string): Record<string, unknown> | null {
