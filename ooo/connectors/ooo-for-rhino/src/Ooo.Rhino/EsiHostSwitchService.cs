@@ -24,10 +24,10 @@ internal static class EsiHostSwitchService
         if (!EsiPlatformClient.ProfileExists(id))
         {
             var hint = id == "esi-test"
-                ? "Run Echo Setup once from esi-test (or m7k9n2), then switch here."
+                ? "Run Dood once from esi-test (or m7k9n2), then switch here."
                 : id == "tryesi"
-                    ? "Run Echo Setup once from tryesi.com, then switch here."
-                    : $"No saved profile '{id}'. Run Echo Setup on that Esi host first.";
+                    ? "Run Dood once from tryesi.com, then switch here."
+                    : $"No saved profile '{id}'. Run Dood on that Esi host first.";
             if (!quiet) RhinoApp.WriteLine($"OOO: {hint}");
             return Result.Failure;
         }
@@ -91,14 +91,14 @@ internal static class EsiHostSwitchService
         var saved = EsiPlatformClient.ListSavedProfileIds();
         if (saved.Count == 0)
         {
-            RhinoApp.WriteLine("  Saved profiles: (none) - run Echo Setup on esi-test and/or tryesi.");
+            RhinoApp.WriteLine("  Saved profiles: (none) - run Dood on esi-test and/or tryesi.");
             return;
         }
 
         RhinoApp.WriteLine("  Saved profiles:");
         foreach (var id in EsiPlatformClient.KnownProfileIds)
         {
-            var mark = EsiPlatformClient.ProfileExists(id) ? "ok" : "missing (run Echo Setup)";
+            var mark = EsiPlatformClient.ProfileExists(id) ? "ok" : "missing (run Dood)";
             var star = string.Equals(id, active, StringComparison.OrdinalIgnoreCase) ? "*" : " ";
             RhinoApp.WriteLine($"   {star} {id} - {mark}");
         }

@@ -68,7 +68,12 @@ async function fetchRhinoPluginZipFromGitHub(
       headers.Authorization = token.startsWith("Bearer ") ? token : `Bearer ${token}`;
     }
 
-    const res = await fetch(url, { headers, cache: "no-store" });
+    const res = await fetch(url, {
+      headers,
+      cache: "no-store",
+      // Fail fast to bundled zip when GitHub is slow or private-auth hangs.
+      signal: AbortSignal.timeout(8_000),
+    });
     if (!res.ok) return null;
     return res;
   } catch {

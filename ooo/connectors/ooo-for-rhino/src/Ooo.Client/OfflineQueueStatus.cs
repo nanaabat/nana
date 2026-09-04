@@ -104,7 +104,7 @@ public static class OfflineQueueStatus
         if (d.WarnAgeExceeded)
             line += "; warn: queued over 7 days";
         if (d.NeedsEchoSetup)
-            line += "; re-run Dood from /models/ooo";
+            line += "; re-run Dood from /dood";
         if (d.DiskFullRisk)
             line += "; disk write failed (check AppData free space)";
         if (d.CorruptLinesSkipped > 0)

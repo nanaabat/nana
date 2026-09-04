@@ -9,24 +9,26 @@ import {
   type OooSetupHostsScope,
   type OooSetupLiveHost,
 } from "@/lib/ooo/setup-hosts";
+import { ECHO_SETUP_VERSION, RHINO_PLUGIN_MARKER_VERSION } from "@/lib/rhino/echo-setup-version";
 
 export const OOO_SETUP_MODEL_ID = "ooo-setup-r0" as const;
 export const OOO_SETUP_CONFIG_BASENAME = "ooo-setup.json" as const;
-export const OOO_SETUP_VERSION = "1.0.0";
+/** Same train as Echo Setup / Rhino plugin stamp (Dood is the product CTA). */
+export const OOO_SETUP_VERSION = ECHO_SETUP_VERSION;
 
 export const OOO_SETUP = {
   id: OOO_SETUP_MODEL_ID,
   product: "OOO",
-          tagline: "Dood - one CAD adapter; entitled models appear inside it",
-          env_flags: {
-            echo: "OOO_MVP1B",
-            mist: "OOO_MIST",
-            orwd: "OOO_FORWARD",
-            inum: "OOO_INUM",
-          } as const,
-          installer_prefix: "OOOSetup",
-          config_relative_path: `.esi/${OOO_SETUP_CONFIG_BASENAME}`,
-          scope: "Dood (CAD adapter) + parking permit bootstrap + entitled models",
+  tagline: "Dood - one CAD adapter; entitled models appear inside it",
+  env_flags: {
+    echo: "OOO_MVP1B",
+    mist: "OOO_MIST",
+    orwd: "OOO_FORWARD",
+    inum: "OOO_INUM",
+  } as const,
+  installer_prefix: "Dood",
+  config_relative_path: `.esi/${OOO_SETUP_CONFIG_BASENAME}`,
+  scope: "Dood (CAD adapter) + parking permit bootstrap + entitled models",
 } as const;
 
 export type OooSetupConfig = {
@@ -53,8 +55,8 @@ export function buildOooSetupConfig(opts: {
 
 export function oooSetupFilename(hosts: OooSetupHostsScope = "all"): string {
   return hosts === "all"
-    ? `OOOSetup-v${OOO_SETUP_VERSION}-all.cmd`
-    : `OOOSetup-v${OOO_SETUP_VERSION}-${hosts}.cmd`;
+    ? `Dood-v${OOO_SETUP_VERSION}-all.cmd`
+    : `Dood-v${OOO_SETUP_VERSION}-${hosts}.cmd`;
 }
 
 export function oooSetupDownloadUrl(hosts: OooSetupHostsScope = "all"): string {
@@ -78,6 +80,7 @@ export function oooSetupVersionPayload(enableProducts: readonly OooProductSku[])
 
   return {
     version: OOO_SETUP_VERSION,
+    plugin_marker_version: RHINO_PLUGIN_MARKER_VERSION,
     install_method: "ooo-entitled-union" as const,
     enable_products: [...enableProducts],
     filenames,

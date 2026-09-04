@@ -1,6 +1,7 @@
 /**
  * Dood Setup - CAD adapter + parking permit bootstrap + entitled models.
  * User-facing name is Dood. Route remains /api/ooo/setup.
+ * Rhino install reuses the mature McNeel + registry-first path (same as old Echo Setup).
  */
 
 import { ILLUSTRATOR_PLUGIN_INSTALL_PS } from "@/lib/illustrator/install-plugin-powershell";
@@ -8,6 +9,8 @@ import { buildEchoProfilePersistPsFragment } from "@/lib/echo/echo-host-profiles
 import { OOO_SETUP_CONFIG_BASENAME, OOO_SETUP_VERSION } from "@/lib/ooo/ooo-setup-model";
 import type { OooProductSku } from "@/lib/ooo/product-capabilities";
 import type { OooSetupHostsScope } from "@/lib/ooo/setup-hosts";
+import { RHINO_PLUGIN_MARKER_VERSION } from "@/lib/rhino/echo-setup-version";
+import { buildRhinoInstallPsFragment } from "@/lib/rhino/rhino-install-ps-fragment";
 
 function psEscape(s: string): string {
   return s.replace(/'/g, "''");
@@ -15,78 +18,7 @@ function psEscape(s: string): string {
 
 /** Shared CAD host installers (detect-and-install). Avoid "plugin" in Write-Host copy. */
 const OOO_HOST_INSTALLERS = `
-function Install-OooRhinoIfDetected {
-  $pf = $env:ProgramFiles
-  $installDir = Join-Path $env:ProgramData "Esi\\Echo"
-  $targets = @(
-    @{ Label = "Rhino 8"; Exe = Join-Path $pf "Rhino 8\\System\\Rhino.exe"; Ver = "8" },
-    @{ Label = "Rhino 7"; Exe = Join-Path $pf "Rhino 7\\System\\Rhino.exe"; Ver = "7" }
-  )
-  $found = $false
-  foreach ($row in $targets) {
-    if (-not (Test-Path $row.Exe)) { continue }
-    $found = $true
-    Write-Host "  [Rhino] $($row.Label) detected" -ForegroundColor Cyan
-    $zipPath = Join-Path $env:TEMP ("ooo-rhino-" + [guid]::NewGuid().ToString("n") + ".zip")
-    try {
-      $rhinoProc = Get-Process -Name "Rhino" -ErrorAction SilentlyContinue
-      if ($rhinoProc) {
-        Write-Host "  Closing Rhino to refresh Dood..." -ForegroundColor Yellow
-        $rhinoProc | Stop-Process -Force
-        Start-Sleep -Seconds 3
-      }
-      New-Item -ItemType Directory -Force -Path $installDir | Out-Null
-      Invoke-WebRequest -Uri "$AppUrl/api/rhino/download?version=$($row.Ver)&format=zip" -Headers $script:AuthHeaders -OutFile $zipPath -UseBasicParsing -TimeoutSec 120
-      if (Test-Path $installDir) {
-        Get-ChildItem $installDir -Force | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
-      }
-      New-Item -ItemType Directory -Force -Path $installDir | Out-Null
-      Expand-Archive -Path $zipPath -DestinationPath $installDir -Force
-      Get-ChildItem $installDir -File | Where-Object { $_.Extension -in ".rhp", ".dll" } | ForEach-Object {
-        try { Unblock-File -LiteralPath $_.FullName -ErrorAction SilentlyContinue } catch {}
-      }
-      # Quarantine Yak echo / echo.retired-* so Rhino does not reload the old package.
-      $quarantineRoot = Join-Path $env:LOCALAPPDATA "Esi\\echo-yak-retired"
-      New-Item -ItemType Directory -Force -Path $quarantineRoot | Out-Null
-      foreach ($MajorYak in @("8", "7")) {
-        $pkgRoot = Join-Path $env:APPDATA "McNeel\\Rhinoceros\\packages\\$MajorYak.0"
-        if (-not (Test-Path -LiteralPath $pkgRoot)) { continue }
-        Get-ChildItem -LiteralPath $pkgRoot -Directory -ErrorAction SilentlyContinue |
-          Where-Object { $_.Name -eq "echo" -or $_.Name -like "echo.retired-*" } |
-          ForEach-Object {
-            $dest = Join-Path $quarantineRoot ("$($_.Name)-rh$MajorYak-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
-            try {
-              if (Test-Path -LiteralPath $dest) { Remove-Item -LiteralPath $dest -Recurse -Force -ErrorAction SilentlyContinue }
-              Move-Item -LiteralPath $_.FullName -Destination $dest -Force
-            } catch {}
-          }
-      }
-      $guid = "4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b"
-      $rhp = Join-Path $installDir "Ooo.Rhino.rhp"
-      if (Test-Path -LiteralPath $rhp) {
-        foreach ($Major in @("8", "7")) {
-          $base = "HKCU\\Software\\McNeel\\Rhinoceros\\$Major.0\\Plug-ins\\$guid"
-          reg add "$base\\PlugIn" /v FileName /t REG_SZ /d "$rhp" /f 2>$null | Out-Null
-          reg add "$base\\PlugIn" /v LoadMode /t REG_DWORD /d 1 /f 2>$null | Out-Null
-          reg add $base /v LoadMode /t REG_DWORD /d 1 /f 2>$null | Out-Null
-          reg add $base /v DirectoryInstall /t REG_DWORD /d 0 /f 2>$null | Out-Null
-          cmd.exe /c ('reg delete "' + $base + '\\CommandList" /f >nul 2>&1') | Out-Null
-        }
-      }
-      Write-Host "  [OK] Dood for Rhino -> $installDir" -ForegroundColor Green
-      return $true
-    } catch {
-      Write-Host "  [Rhino] install failed: $($_.Exception.Message)" -ForegroundColor Red
-      return $false
-    } finally {
-      Remove-Item -LiteralPath $zipPath -Force -ErrorAction SilentlyContinue
-    }
-  }
-  if (-not $found) {
-    Write-Host "  [Rhino] not detected - skip" -ForegroundColor DarkGray
-  }
-  return $false
-}
+${buildRhinoInstallPsFragment("/dood")}
 
 function Install-OooRevitIfDetected {
   $years = @("2027", "2026", "2025", "2024")
@@ -99,13 +31,13 @@ function Install-OooRevitIfDetected {
     $extract = Join-Path $env:TEMP "ooo-revit-extract-$year"
     try {
       New-Item -ItemType Directory -Force -Path $addinsRoot | Out-Null
-      Invoke-WebRequest -Uri "$AppUrl/api/revit/download?version=$year&format=zip" -Headers $script:AuthHeaders -OutFile $zipPath -UseBasicParsing -TimeoutSec 120
+      Invoke-WebRequest -Uri "$AppUrl/api/revit/download?version=$year&format=zip" -Headers $script:AuthHeaders -OutFile $zipPath -UseBasicParsing -TimeoutSec 60
       if (Test-Path $extract) { Remove-Item -Recurse -Force $extract }
       Expand-Archive -LiteralPath $zipPath -DestinationPath $extract -Force
       Get-ChildItem $extract -Recurse -File | ForEach-Object {
         Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $addinsRoot $_.Name) -Force
       }
-      Write-Host "  [OK] Esi for Revit $year -> $addinsRoot" -ForegroundColor Green
+      Write-Host "  [OK] Dood for Revit $year -> $addinsRoot" -ForegroundColor Green
       $installed = $true
       break
     } catch {
@@ -150,6 +82,8 @@ export function buildOooInstallScript(
   return `# Dood Setup - Esi (CAD adapter + entitled models)
 $ErrorActionPreference = "Stop"
 $OooSetupVersion = '${OOO_SETUP_VERSION}'
+$EchoSetupVersion = '${OOO_SETUP_VERSION}'
+$RhinoPluginMarkerVersion = '${RHINO_PLUGIN_MARKER_VERSION}'
 $HostsScope = '${hostsScope}'
 try { Unblock-File -LiteralPath $MyInvocation.MyCommand.Path -ErrorAction SilentlyContinue } catch {}
 $AppUrl = '${safeUrl}'
@@ -161,6 +95,7 @@ $script:AuthHeaders = @{ Authorization = "Bearer $Token" }
 Write-Host ""
 Write-Host "  Dood v$OooSetupVersion" -ForegroundColor Cyan
 Write-Host "  Installing ${scopeLabel}; enabling: $($EnableProducts -join ', ')" -ForegroundColor Cyan
+Write-Host "  Rhino uses the same McNeel + registry path as Echo Setup." -ForegroundColor DarkGray
 Write-Host ""
 
 $esiDir = Join-Path $env:USERPROFILE ".esi"
@@ -183,7 +118,7 @@ ${OOO_HOST_INSTALLERS}
 
 $results = @()
 if ($HostsScope -eq 'all' -or $HostsScope -eq 'rhino') {
-  $results += [pscustomobject]@{ Host = 'rhino'; Ok = (Install-OooRhinoIfDetected) }
+  $results += [pscustomobject]@{ Host = 'rhino'; Ok = (Install-OooRhinoIfDetected -PreferredVersion '8') }
 }
 if ($HostsScope -eq 'all' -or $HostsScope -eq 'revit') {
   $results += [pscustomobject]@{ Host = 'revit'; Ok = (Install-OooRevitIfDetected) }
@@ -282,7 +217,7 @@ $doodConfig | ConvertTo-Json | Set-Content -Path (Join-Path $esiDir "dood-setup.
 Write-Host "  [OK] Wrote ~/.esi/dood-setup.json (Dood adapter stamp)" -ForegroundColor Green
 
 Write-Host ""
-Write-Host "  Dood ready. Open your CAD app, connect, then pick a model. New models appear in Dood when entitled." -ForegroundColor Green
+Write-Host "  Dood ready. Open your CAD app, run OooConnect, then pick a model." -ForegroundColor Green
 Write-Host ""
 `;
 }
@@ -301,6 +236,11 @@ export function buildOooSetupCmd(
     hosts,
     refreshToken,
   );
+  if (/[^\x09\x0A\x0D\x20-\x7E]/.test(ps1)) {
+    throw new Error(
+      "Dood Setup PowerShell payload must be ASCII-only (found non-ASCII). Replace em-dashes/smart quotes.",
+    );
+  }
   const payload = Buffer.from(ps1, "utf8").toString("base64");
   const scopeHint =
     hosts === "all" ? "all CAD apps" : hosts.charAt(0).toUpperCase() + hosts.slice(1);
@@ -313,17 +253,18 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "try { Unblock-File -
 echo.
 echo   Dood v${OOO_SETUP_VERSION}
 echo   Installs Dood for ${scopeHint}. Models appear inside Dood from this account.
+echo   Fast path: download + registry (Rhino opens only if needed).
 echo.
-powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { $lines = Get-Content -LiteralPath '%~f0' -Encoding UTF8; $payload = $lines[-1].Trim(); if ($payload.Length -lt 80) { Write-Host 'Corrupt OOOSetup.cmd - re-download from Esi.' -ForegroundColor Red; exit 1 }; $p = Join-Path $env:TEMP ('OOOSetup-' + [guid]::NewGuid().ToString('n') + '.ps1'); $text = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload)); $utf8Bom = New-Object System.Text.UTF8Encoding $true; [IO.File]::WriteAllText($p, $text, $utf8Bom); try { Unblock-File -LiteralPath $p -ErrorAction SilentlyContinue } catch {}; & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p; $code = $LASTEXITCODE; Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; exit $code }"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { $lines = Get-Content -LiteralPath '%~f0' -Encoding UTF8; $payload = $lines[-1].Trim(); if ($payload.Length -lt 80) { Write-Host 'Corrupt Dood.cmd - re-download from Esi.' -ForegroundColor Red; exit 1 }; $p = Join-Path $env:TEMP ('Dood-' + [guid]::NewGuid().ToString('n') + '.ps1'); $text = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload)); $utf8Bom = New-Object System.Text.UTF8Encoding $true; [IO.File]::WriteAllText($p, $text, $utf8Bom); try { Unblock-File -LiteralPath $p -ErrorAction SilentlyContinue } catch {}; & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p; $code = $LASTEXITCODE; Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; exit $code }"
 if errorlevel 1 (
   echo.
-  echo   Dood failed. Sign in at ${appUrl}/models/ooo and re-download.
+  echo   Dood failed. Sign in at ${appUrl}/dood and re-download.
   echo.
   pause
   exit /b 1
 )
 echo.
-echo   Success! Open your CAD app, connect, and pick a model inside Dood.
+echo   Success! Open your CAD app, run OooConnect, and pick a model inside Dood.
 echo.
 pause
 exit /b 0

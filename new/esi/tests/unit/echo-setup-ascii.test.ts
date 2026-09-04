@@ -31,9 +31,11 @@ describe("EchoSetup payload ASCII safety", () => {
     expect(ps1).not.toContain('CommandList" /v OooConnect');
     expect(ps1).toContain("Assert-EchoRhpVersion");
     expect(ps1).toContain("Wait-EchoFileWritable");
-    expect(ps1).toContain("echo-stage-");
+    expect(ps1).toContain("dood-stage-");
+    expect(ps1).toContain("Install-OooRhinoIfDetected");
     expect(ps1).toContain("On-disk Ooo.Rhino.rhp contains v");
     expect(ps1).toContain("Test-EchoRhpContainsVersion");
+    expect(ps1).toContain("RhinoPluginMarkerVersion");
     expect(ps1).toContain("if (-not (Ensure-EchoHostSession)) { return $false }");
     expect(ps1).not.toContain("Ensure-EchoAccessToken");
   });

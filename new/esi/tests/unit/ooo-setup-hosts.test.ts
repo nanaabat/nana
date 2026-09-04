@@ -65,14 +65,22 @@ describe("ooo setup filenames and urls", () => {
     const all = buildOooInstallScript("https://tryesi.com", "tok", ["echo"], "all");
     expect(all).toContain("$HostsScope = 'all'");
     expect(all).toContain("Install-OooRhinoIfDetected");
+    expect(all).toContain("Install-EchoForRhino");
+    expect(all).toContain("Get-EchoRhinoInstallDir");
+    expect(all).toContain("McNeel");
     expect(all).toContain("Install-OooRevitIfDetected");
     expect(all).toContain("Dood v");
     expect(all).toContain("dood-setup.json");
-    expect(all).toContain("Dood for Rhino");
+    expect(all).toContain("RhinoPluginMarkerVersion");
+    expect(all).not.toContain("Esi\\\\Echo");
 
     const revit = buildOooInstallScript("https://tryesi.com", "tok", ["mist"], "revit");
     expect(revit).toContain("$HostsScope = 'revit'");
-    expect(revit).not.toMatch(/\$PreferredVersion/);
+  });
+
+  it("names downloads Dood-v{version}-*.cmd", () => {
+    expect(oooSetupFilename("all")).toMatch(/^Dood-v.+-all\.cmd$/);
+    expect(oooSetupFilename("rhino")).toMatch(/^Dood-v.+-rhino\.cmd$/);
   });
 });
 
