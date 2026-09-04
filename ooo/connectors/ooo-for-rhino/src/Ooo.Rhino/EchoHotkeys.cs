@@ -34,6 +34,9 @@ internal static class EchoHotkeys
             TryAddAlias("ShowHistory", ShowHistoryMacro);
             // Short History alias opens the panel (OooHistory stays the CLI dump).
             TryAddAlias("History", ShowHistoryMacro);
+            TryAddAlias("OS", SealMacro);
+            TryAddAlias("OC", ConnectMacro);
+            TryAddAlias("OSH", ShowHistoryMacro);
             TryAddAlias("HistoryGo", HistoryGoMacro);
             TryAddAlias("SessionTest", "_OooManualSessionTest");
             TryAddAlias("OooSessionTest", "_OooManualSessionTest");
@@ -72,7 +75,7 @@ internal static class EchoHotkeys
             else
             {
                 claimed.Add("Ctrl+Alt+S=skipped-already-bound");
-                OooLog.Debug("OOO: Ctrl+Alt+S already bound — left user shortcut alone.");
+                OooLog.Debug("OOO: Ctrl+Alt+S already bound, left user shortcut alone.");
             }
 
             try
@@ -182,16 +185,19 @@ internal static class EchoHotkeys
         if (string.Equals(a, b, StringComparison.OrdinalIgnoreCase)) return true;
         // Aliases that resolve to the same command.
         if (string.Equals(b, "OooSeal", StringComparison.OrdinalIgnoreCase)
-            && string.Equals(a, "Seal", StringComparison.OrdinalIgnoreCase))
+            && (string.Equals(a, "Seal", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(a, "OS", StringComparison.OrdinalIgnoreCase)))
             return true;
         if (string.Equals(b, "OooConnect", StringComparison.OrdinalIgnoreCase)
-            && string.Equals(a, "Connect", StringComparison.OrdinalIgnoreCase))
+            && (string.Equals(a, "Connect", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(a, "OC", StringComparison.OrdinalIgnoreCase)))
             return true;
         if (string.Equals(b, "Ooo", StringComparison.OrdinalIgnoreCase))
             return true;
         if (string.Equals(b, "OooShowHistory", StringComparison.OrdinalIgnoreCase)
             && (string.Equals(a, "ShowHistory", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(a, "History", StringComparison.OrdinalIgnoreCase)))
+                || string.Equals(a, "History", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(a, "OSH", StringComparison.OrdinalIgnoreCase)))
             return true;
         if (string.Equals(b, "OooHistoryGo", StringComparison.OrdinalIgnoreCase)
             && string.Equals(a, "HistoryGo", StringComparison.OrdinalIgnoreCase))
