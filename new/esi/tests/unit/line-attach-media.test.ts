@@ -29,24 +29,26 @@ describe("line attach media limits", () => {
     expect(split.media).toEqual([{ url, kind: "image" }]);
   });
 
-  it("joins caption + up to 3 media URLs", () => {
+  it("joins caption + up to 5 media URLs", () => {
     const media = [
       { url: "/api/moments/media?path=a.jpg", kind: "image" as const },
       { url: "/api/moments/media?path=b.jpg", kind: "image" as const },
-      { url: "/api/moments/media?path=c.mp4", kind: "video" as const },
+      { url: "/api/moments/media?path=c.jpg", kind: "image" as const },
+      { url: "/api/moments/media?path=d.jpg", kind: "image" as const },
+      { url: "/api/moments/media?path=e.mp4", kind: "video" as const },
     ];
     const body = joinLineBodyMedia("hi", media);
-    expect(body.split("\n")).toHaveLength(4);
-    expect(splitLineBodyMedia(body).media).toHaveLength(3);
+    expect(body.split("\n")).toHaveLength(6);
+    expect(splitLineBodyMedia(body).media).toHaveLength(5);
   });
 
-  it("rejects a 4th attachment and a second video", () => {
-    const three = Array.from({ length: II1_LINE_ATTACH_MAX_ITEMS }, (_, i) => ({
+  it("rejects a 6th attachment and a second video", () => {
+    const five = Array.from({ length: II1_LINE_ATTACH_MAX_ITEMS }, (_, i) => ({
       url: `/api/moments/media?path=${i}.jpg`,
       kind: "image" as const,
     }));
     const img = new File([new Uint8Array(8)], "x.png", { type: "image/png" });
-    expect(validateLineAttachFile(img, three).ok).toBe(false);
+    expect(validateLineAttachFile(img, five).ok).toBe(false);
 
     const withVideo = [{ url: "/api/moments/media?path=v.mp4", kind: "video" as const }];
     const vid = new File([new Uint8Array(8)], "y.mp4", { type: "video/mp4" });

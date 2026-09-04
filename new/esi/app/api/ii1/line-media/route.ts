@@ -14,7 +14,8 @@ export const maxDuration = 60;
  * POST multipart `file` image or short video → store under line-attach/ and return a media URL.
  * Prefers II.I S3 (same path as moments) so Capacitor / web hosts do not hit a broken Supabase DNS.
  *
- * Limits (see lib/ii1/line-attach-media.ts): images 6 MB, videos 25 MB; composer caps total items.
+ * Limits (see lib/ii1/line-attach-media.ts): images 6 MB, videos 25 MB;
+ * composer caps total items at 5 (1 video max).
  */
 export async function POST(request: Request) {
   const user = await getCurrentUser();
