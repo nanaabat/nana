@@ -256,7 +256,7 @@ internal static class OfflineGapGuards
             Interlocked.Exchange(ref _authStuckWarned, 1);
             RhinoApp.WriteLine(
                 "OOO: queue cannot flush - auth expired. Run OooConnect (or Retry sync), "
-                + "or re-run Dood from Esi -> /echo if that fails.");
+                + "or re-run Dood from Esi -> /dood if that fails.");
         }
         EsiPlatformClient.EmitFireAndForget("offline.auth_stuck", new Dictionary<string, object>
         {

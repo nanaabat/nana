@@ -25,14 +25,14 @@ internal static class EsiRecordSyncService
         {
             OooLog.Debug(OooRhinoPlugin.Instance.LocalDevOverrideActive
                 ? "OOO: Esi sync skipped - local Core override active"
-                : "OOO: Esi sync skipped - Echo not configured (install from Esi → /echo)");
+                : "OOO: Esi sync skipped - Echo not configured (install from Esi -> /dood)");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(EsiPlatformClient.AccessToken)
             && !EsiPlatformClient.HasRefreshToken)
         {
-            OooLog.Debug("OOO: Esi sync skipped - not signed in (run Dood from /echo)");
+            OooLog.Debug("OOO: Esi sync skipped - not signed in (run Dood from /dood)");
             return;
         }
 
