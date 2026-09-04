@@ -178,7 +178,8 @@ export function ProductSetupDownloadCard({
 
       {done ? (
         <p className="rounded-md border border-[var(--esi-border-subtle)] bg-[var(--esi-surface)] px-3 py-2 text-sm text-[var(--esi-text)]">
-          Download started. Run the file, then open your CAD app.
+          Download started. Double-click the .cmd (install is usually under a minute),
+          then open your CAD app and run OooConnect.
         </p>
       ) : null}
 
@@ -186,11 +187,13 @@ export function ProductSetupDownloadCard({
         <>
           <Button onClick={onDownload} disabled={loading}>
             {loading
-              ? "Preparing…"
+              ? "Preparing installer…"
               : `Download Dood${displayVersion ? ` v${displayVersion}` : ""}`}
           </Button>
           <p className="text-xs text-[var(--esi-text-muted)]">
-            Saves as <code className="text-[var(--esi-text)]">{filename}</code>
+            Saves as <code className="text-[var(--esi-text)]">{filename}</code>.
+            The .cmd is tiny; the plugin zip downloads when you run it (registry-first,
+            same path as Echo Setup).
           </p>
         </>
       ) : null}

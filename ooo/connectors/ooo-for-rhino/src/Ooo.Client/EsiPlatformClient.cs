@@ -1157,7 +1157,7 @@ public static class EsiPlatformClient
         CancellationToken ct = default)
     {
         if (!IsConfigured || string.IsNullOrWhiteSpace(AccessToken))
-            return new ForkGateResponse { CanFork = false, Error = "Esi sign-in required - open Echo Setup." };
+            return new ForkGateResponse { CanFork = false, Error = "Esi sign-in required - open Dood from /dood." };
         if (string.IsNullOrWhiteSpace(parentEsiProjectId))
             return new ForkGateResponse { CanFork = false, Error = "No Esi project linked." };
 
@@ -1261,7 +1261,7 @@ public static class EsiPlatformClient
         CancellationToken ct = default)
     {
         if (!IsConfigured || string.IsNullOrWhiteSpace(AccessToken))
-            return new ForkProjectResponse { Error = "Esi sign-in required - open Echo Setup." };
+            return new ForkProjectResponse { Error = "Esi sign-in required - open Dood from /dood." };
         if (string.IsNullOrWhiteSpace(parentEsiProjectId))
             return new ForkProjectResponse { Error = "No Esi project linked - run OooConnect / OooEsiStatus." };
 
@@ -1749,7 +1749,7 @@ public static class EsiPlatformClient
             if (!gate.Ok)
             {
                 throw new InvalidOperationException(
-                    gate.Message ?? "Esi session expired. Run OooConnect or Echo Setup, then Seal again.");
+                    gate.Message ?? "Esi session expired. Run OooConnect or Dood from /dood, then Seal again.");
             }
         }
 
@@ -2597,7 +2597,7 @@ public static class EsiPlatformClient
             {
                 Ok = false,
                 Message =
-                    "Esi sign-in required. Open Esi -> Echo to download Echo Setup and authorize this PC, "
+                    "Esi sign-in required. Open Esi -> /dood to download Dood and authorize this PC, "
                     + $"or save config to {ConfigFilePath()}",
             };
         }
@@ -2683,7 +2683,7 @@ public static class EsiPlatformClient
 
             if (sessionResult.StatusCode == System.Net.HttpStatusCode.Unauthorized)
             {
-                var echoUrl = appUrl.TrimEnd('/') + "/echo";
+                var doodUrl = appUrl.TrimEnd('/') + "/dood";
                 var failure = LastRefreshFailure ?? "";
                 var transient = failure is "refresh_network"
                     or "refresh_lock_timeout"
@@ -2695,31 +2695,31 @@ public static class EsiPlatformClient
                 {
                     "missing_refresh_token" =>
                         "Esi auth missing refreshToken in ~/.esi/config.json. "
-                        + "Open Esi -> Echo, download Echo Setup while signed in, and double-click it ("
-                        + echoUrl + "). Geometry stays in the file.",
+                        + "Open Esi -> /dood, download Dood while signed in, and double-click it ("
+                        + doodUrl + "). Geometry stays in the file.",
                     "persist_failed" =>
-                        "Esi signed in but could not save keys to ~/.esi. Retry OooConnect. Echo Setup only if it keeps failing.",
+                        "Esi signed in but could not save keys to ~/.esi. Retry OooConnect. Dood only if it keeps failing.",
                     "refresh_token_already_used" =>
                         "Esi refresh token was already used (another Esi client rotated it). "
-                        + "Retry OooConnect once. If it still fails, open Esi -> Echo, download Echo Setup once ("
-                        + echoUrl + "). Then OooConnect resumes History on this .3dm.",
+                        + "Retry OooConnect once. If it still fails, open Esi -> /dood, download Dood once ("
+                        + doodUrl + "). Then OooConnect resumes History on this .3dm.",
                     "refresh_lock_timeout" =>
-                        "Esi sign-in was busy (another Echo app refreshing). Retry OooConnect - no Setup needed.",
+                        "Esi sign-in was busy (another Dood app refreshing). Retry OooConnect - no Setup needed.",
                     "refresh_timeout" or "refresh_network" =>
-                        "Could not renew Esi sign-in briefly. Retry OooConnect - no Echo Setup needed.",
+                        "Could not renew Esi sign-in briefly. Retry OooConnect - no Dood reinstall needed.",
                     "refresh_empty_token" =>
-                        "Esi renew returned an empty token. Retry OooConnect - no Echo Setup needed unless it keeps failing.",
+                        "Esi renew returned an empty token. Retry OooConnect - no Dood reinstall unless it keeps failing.",
                     "refresh_failed" =>
                         "Esi website sign-in could not renew (GoTrue refresh rejected). "
-                        + "If this PC has no AWS device lease yet, open Esi -> Echo, run Echo Setup once ("
-                        + echoUrl + "). After that, Rhino remints from the lease and stays signed in.",
+                        + "If this PC has no AWS device lease yet, open Esi -> /dood, run Dood once ("
+                        + doodUrl + "). After that, Rhino remints from the lease and stays signed in.",
                     _ when failure.StartsWith("refresh_http_", StringComparison.Ordinal) =>
                         "Could not renew Esi sign-in (" + failure + "). Retry OooConnect. "
-                        + "Echo Setup only if retries keep failing (" + echoUrl + ").",
+                        + "Dood only if retries keep failing (" + doodUrl + ").",
                     _ =>
                         "Esi session expired. Retry OooConnect first (silent renew). "
-                        + "Only if that fails: open Esi -> Echo, download Echo Setup again ("
-                        + echoUrl + "). Geometry stays; OooConnect resumes History after re-auth.",
+                        + "Only if that fails: open Esi -> /dood, download Dood again ("
+                        + doodUrl + "). Geometry stays; OooConnect resumes History after re-auth.",
                 };
                 return new ConnectGateResult
                 {
