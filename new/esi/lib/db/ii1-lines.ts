@@ -5,6 +5,7 @@ import {
   getProfilesByUserIds,
 } from "@/lib/db/profiles";
 import { getViewerEdgeState } from "@/lib/db/social-edges";
+import { usersHaveTimeMachineMark } from "@/lib/billing/time-machine-mark";
 import { vaultProjectIdFromLineBody } from "@/lib/ii1/line-work-ref";
 import {
   assertLineBody,
@@ -38,6 +39,8 @@ export type Ii1ShippedLine = {
   authorHandle?: string;
   authorDisplayName?: string;
   authorAvatarUrl?: string;
+  /** Paid / beta Time Machine tick next to the author name. */
+  authorTimeMachineMark?: boolean;
   replyCount?: number;
   loves?: number;
   omg?: number;
@@ -95,12 +98,16 @@ function mapRow(row: DbRow, now = new Date()): Ii1ShippedLine {
 
 async function attachAuthors(lines: Ii1ShippedLine[]): Promise<void> {
   const authorIds = [...new Set(lines.map((l) => l.userId))];
-  const profileById = await getProfilesByUserIds(authorIds);
+  const [profileById, marks] = await Promise.all([
+    getProfilesByUserIds(authorIds),
+    usersHaveTimeMachineMark(authorIds),
+  ]);
   for (const line of lines) {
     const profile = profileById.get(line.userId);
     line.authorHandle = profile?.handle ?? undefined;
     line.authorDisplayName = profile?.display_name ?? undefined;
     line.authorAvatarUrl = profile?.avatar_url ?? undefined;
+    line.authorTimeMachineMark = marks.get(line.userId) === true;
   }
 }
 
@@ -344,10 +351,13 @@ export async function listShippedLinesForUser(opts: {
   }
 
   const profile = await getProfileByUserId(opts.userId);
+  const marks = await usersHaveTimeMachineMark([opts.userId]);
+  const hasMark = marks.get(opts.userId) === true;
   for (const line of rows) {
     line.authorHandle = profile?.handle ?? undefined;
     line.authorDisplayName = profile?.display_name ?? undefined;
     line.authorAvatarUrl = profile?.avatar_url ?? undefined;
+    line.authorTimeMachineMark = hasMark;
   }
 
   return rows;
@@ -512,6 +522,7 @@ export async function listVisibleLineFeed(
   }
 
   const profileById = await getProfilesByUserIds(visibleRows.map((l) => l.userId));
+  const marks = await usersHaveTimeMachineMark(visibleRows.map((l) => l.userId));
 
   const out: Ii1ShippedLine[] = [];
   for (const line of visibleRows) {
@@ -521,6 +532,7 @@ export async function listVisibleLineFeed(
     line.authorHandle = profile?.handle ?? undefined;
     line.authorDisplayName = profile?.display_name ?? undefined;
     line.authorAvatarUrl = profile?.avatar_url ?? undefined;
+    line.authorTimeMachineMark = marks.get(line.userId) === true;
     out.push(line);
     if (out.length >= cap) break;
   }
@@ -576,14 +588,7 @@ export async function listLinesRepostedByUser(
   const ordered = ids.map((id) => byId.get(id)).filter((l): l is Ii1ShippedLine => Boolean(l));
   const active = ordered.filter((l) => l.active);
 
-  const profileById = await getProfilesByUserIds(active.map((l) => l.userId));
-  for (const line of active) {
-    const profile = profileById.get(line.userId);
-    line.authorHandle = profile?.handle ?? undefined;
-    line.authorDisplayName = profile?.display_name ?? undefined;
-    line.authorAvatarUrl = profile?.avatar_url ?? undefined;
-  }
-
+  await attachAuthors(active);
   await attachLineEngagementAndQuotes(active, userId);
   for (const line of active) {
     line.repostedByMe = true;
@@ -638,6 +643,7 @@ export async function listFriendsActiveLines(
   const now = new Date();
   const sinceAt = opts?.since ? Date.parse(opts.since) : NaN;
   const profileById = await getProfilesByUserIds(peerIds);
+  const marks = await usersHaveTimeMachineMark(peerIds);
 
   const active: Ii1ShippedLine[] = [];
   const seenUser = new Set<string>();
@@ -657,6 +663,7 @@ export async function listFriendsActiveLines(
     mapped.authorHandle = profile?.handle ?? undefined;
     mapped.authorDisplayName = profile?.display_name ?? undefined;
     mapped.authorAvatarUrl = profile?.avatar_url ?? undefined;
+    mapped.authorTimeMachineMark = marks.get(mapped.userId) === true;
     active.push(mapped);
     if (active.length >= cap) break;
   }

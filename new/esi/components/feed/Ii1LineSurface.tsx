@@ -15,6 +15,7 @@ import {
   parseIi1LineSurface,
 } from "@/lib/ii1/shipped-lines";
 import { readShipLineSeedFromSearch } from "@/lib/ii1/line-work-ref";
+import { parseLineProfileHandle } from "@/lib/ii1/line-profile";
 
 type Props = {
   profileHandle: string;
@@ -30,6 +31,7 @@ function readSurfaceFromUrl(): Ii1LineSurfaceId {
   }
   if (params.get("vault")) return "inbox";
   if (params.get("surface") === "inbox" || params.get("tab") === "inbox") return "inbox";
+  if (params.get("handle")) return "yours";
   if (params.get("surface") || params.get("tab")) {
     return parseIi1LineSurface(params.get("surface") || params.get("tab"));
   }
@@ -55,13 +57,23 @@ function readPeerHandle(): string | null {
   return peer || null;
 }
 
+function readLineProfileHandle(): string | null {
+  if (typeof window === "undefined") return null;
+  const params = new URLSearchParams(window.location.search);
+  return parseLineProfileHandle(params.get("handle"));
+}
+
 function readVaultProjectId(): string | null {
   if (typeof window === "undefined") return null;
   const params = new URLSearchParams(window.location.search);
   return (params.get("vault") ?? "").trim() || null;
 }
 
-function writeSurfaceToUrl(surface: Ii1LineSurfaceId, lineId?: string | null) {
+function writeSurfaceToUrl(
+  surface: Ii1LineSurfaceId,
+  lineId?: string | null,
+  lineProfileHandle?: string | null,
+) {
   if (typeof window === "undefined") return;
   const url = new URL(window.location.href);
   if (surface === "lines") {
@@ -73,6 +85,11 @@ function writeSurfaceToUrl(surface: Ii1LineSurfaceId, lineId?: string | null) {
   }
   if (lineId) url.searchParams.set("line", lineId);
   else url.searchParams.delete("line");
+  if (surface === "yours" && lineProfileHandle) {
+    url.searchParams.set("handle", lineProfileHandle);
+  } else {
+    url.searchParams.delete("handle");
+  }
   if (surface !== "inbox") {
     url.searchParams.delete("peer");
     url.searchParams.delete("vault");
@@ -90,6 +107,7 @@ export function Ii1LineSurface({ profileHandle, viewerAvatarUrl = null }: Props)
   const [focusLineId, setFocusLineId] = useState<string | null>(null);
   const [openChain, setOpenChain] = useState(false);
   const [peerHandle, setPeerHandle] = useState<string | null>(null);
+  const [lineProfileHandle, setLineProfileHandle] = useState<string | null>(null);
   const [vaultProjectId, setVaultProjectId] = useState<string | null>(null);
   const [dropOpen, setDropOpen] = useState(false);
   const [seedBody, setSeedBody] = useState("");
@@ -100,6 +118,7 @@ export function Ii1LineSurface({ profileHandle, viewerAvatarUrl = null }: Props)
     setFocusLineId(readFocusLineId());
     setOpenChain(readOpenChain());
     setPeerHandle(readPeerHandle());
+    setLineProfileHandle(readLineProfileHandle());
     setVaultProjectId(readVaultProjectId());
     if (typeof window === "undefined") return;
     const { seed } = readShipLineSeedFromSearch(window.location.search);
@@ -111,6 +130,7 @@ export function Ii1LineSurface({ profileHandle, viewerAvatarUrl = null }: Props)
       setFocusLineId(readFocusLineId());
       setOpenChain(readOpenChain());
       setPeerHandle(readPeerHandle());
+      setLineProfileHandle(readLineProfileHandle());
       setVaultProjectId(readVaultProjectId());
     };
     window.addEventListener("popstate", onPop);
@@ -125,8 +145,10 @@ export function Ii1LineSurface({ profileHandle, viewerAvatarUrl = null }: Props)
         setVaultProjectId(null);
         setOpenChain(false);
       }
+      // Dock rooms always open own Yours (peer Line profiles use ?handle= via full nav).
+      setLineProfileHandle(null);
       const lineKeep = next === "lines" ? focusLineId : null;
-      writeSurfaceToUrl(next, lineKeep);
+      writeSurfaceToUrl(next, lineKeep, null);
       if (next === "lines" && focusLineId) {
         requestAnimationFrame(() => {
           document.getElementById(`ii1-line-${focusLineId}`)?.scrollIntoView({
@@ -139,11 +161,17 @@ export function Ii1LineSurface({ profileHandle, viewerAvatarUrl = null }: Props)
     [focusLineId],
   );
 
+  const viewerNorm = profileHandle.replace(/^@/, "").trim().toLowerCase();
+  const peerNorm = (lineProfileHandle || "").replace(/^@/, "").trim().toLowerCase();
+  const viewingPeer = Boolean(peerNorm && peerNorm !== viewerNorm);
+
   const headerTitle =
     surface === "inbox"
       ? II1_LINE_CHAINS_LABEL
       : surface === "yours"
-        ? II1_LINE_YOURS_LABEL
+        ? viewingPeer
+          ? `@${lineProfileHandle}`
+          : II1_LINE_YOURS_LABEL
         : surface === "worlds"
           ? II1_LINE_WORLDS_LABEL
           : II1_LINE_LADDER_LABEL;
@@ -183,8 +211,9 @@ export function Ii1LineSurface({ profileHandle, viewerAvatarUrl = null }: Props)
             <Ii1PublicLinesFeed
               viewerHandle={profileHandle}
               scope="mine"
-              showComposer
+              showComposer={!viewingPeer}
               profileMode
+              lineProfileHandle={lineProfileHandle}
               active
             />
           </div>
@@ -228,7 +257,8 @@ export function Ii1LineSurface({ profileHandle, viewerAvatarUrl = null }: Props)
         onShipped={() => {
           setDropOpen(false);
           setSeedBody("");
-          selectSurface("lines");
+          setLineProfileHandle(null);
+          selectSurface("yours");
         }}
       />
     </section>

@@ -38,6 +38,8 @@ type Props = {
   /** Quote repost with commentary above the quoted Line. */
   quoteToLineId?: string | null;
   viewerHandle?: string | null;
+  /** Yours: teardrop chrome around the compose field. */
+  teardrop?: boolean;
 };
 
 export function Ii1ShipLineComposer({
@@ -52,6 +54,7 @@ export function Ii1ShipLineComposer({
   forkFromHandle = null,
   quoteToLineId = null,
   viewerHandle = null,
+  teardrop = false,
 }: Props) {
   const isReply = Boolean(replyToLineId);
   const isFork = Boolean(forkFromLineId);
@@ -134,7 +137,9 @@ export function Ii1ShipLineComposer({
 
   const form = (
     <div
-      className={`ii1-line-compose${isReply ? " is-reply" : ""}${isFork ? " is-fork" : ""}${isQuote ? " is-quote" : ""}`}
+      className={`ii1-line-compose${isReply ? " is-reply" : ""}${isFork ? " is-fork" : ""}${isQuote ? " is-quote" : ""}${
+        teardrop && !isReply && !isFork && !isQuote ? " ii1-line-compose--teardrop" : ""
+      }`}
     >
       {isReply ? (
         <p className="ii1-line-compose__context" role="status">

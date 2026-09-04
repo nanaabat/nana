@@ -73,6 +73,30 @@ export async function upsertUserSubscription(
   if (error) throw new Error(error.message);
 }
 
+export async function fetchSubscriptionsByUserIds(
+  userIds: string[],
+): Promise<Map<string, UserSubscriptionRow>> {
+  const out = new Map<string, UserSubscriptionRow>();
+  const ids = [...new Set(userIds.map((id) => String(id || "").trim()).filter(Boolean))];
+  if (ids.length === 0) return out;
+
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return out;
+
+  for (let i = 0; i < ids.length; i += 100) {
+    const chunk = ids.slice(i, i + 100);
+    const { data, error } = await admin.from("user_subscriptions").select("*").in("user_id", chunk);
+    if (error) {
+      if (/user_subscriptions|relation|does not exist/i.test(error.message)) return out;
+      continue;
+    }
+    for (const row of data ?? []) {
+      out.set(String((row as { user_id: string }).user_id), mapRow(row as Record<string, unknown>));
+    }
+  }
+  return out;
+}
+
 export async function findUserIdByStripeCustomerId(
   stripeCustomerId: string
 ): Promise<string | null> {
