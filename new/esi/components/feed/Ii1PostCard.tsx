@@ -90,6 +90,8 @@ type Props = {
   showAuthor?: boolean;
   /** Signed-in viewer handle (hide Follow on own posts). */
   viewerHandle?: string | null;
+  /** When viewer has Time Machine, show tick on own posts even if author mark lagged. */
+  viewerTimeMachineMark?: boolean;
   /** When false, Follow still shows and routes to login. */
   viewerSignedIn?: boolean;
   onDelete?: (id: string) => void;
@@ -365,6 +367,7 @@ export function Ii1PostCard({
   profileHandle,
   showAuthor,
   viewerHandle = null,
+  viewerTimeMachineMark = false,
   viewerSignedIn = false,
   onDelete,
   onArchived,
@@ -551,7 +554,14 @@ export function Ii1PostCard({
   const authorPerson = resolveIi1HeaderAuthor(post);
   const handle = authorPerson?.handle ?? profileHandle;
   const displayName = (authorPerson?.displayName || handle || "").trim() || handle || "Member";
-  const authorHasTimeMachineMark = authorPerson?.timeMachineMark === true || post.author?.timeMachineMark === true;
+  const isOwnAuthor =
+    Boolean(viewerHandle) &&
+    Boolean(handle) &&
+    viewerHandle!.toLowerCase() === handle!.toLowerCase();
+  const authorHasTimeMachineMark =
+    authorPerson?.timeMachineMark === true ||
+    post.author?.timeMachineMark === true ||
+    (isOwnAuthor && viewerTimeMachineMark);
   const shouldShowAuthor = showAuthor ?? feedContext === "explore";
   const isRepostCard = isIi1RepostCard(post);
   const isLikedSurfacing = isIi1LikedSurfacingCard(post);
@@ -562,10 +572,6 @@ export function Ii1PostCard({
     viewerForkProjectId: post.viewerForkProjectId,
     viewerZipStatus: localZipStatus ?? post.viewerZipStatus,
   });
-  const isOwnAuthor =
-    Boolean(viewerHandle) &&
-    Boolean(handle) &&
-    viewerHandle!.toLowerCase() === handle!.toLowerCase();
   const isDemo = post.id.startsWith("ii1-demo-");
   const isRepostOrLikedOf = Boolean(post.repostOf || post.likedOf);
   const collaborators = resolveIi1Collaborators(post);
