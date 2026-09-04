@@ -765,7 +765,7 @@ public partial class HistoryPanel : Panel, IPanel
                 _status,
                 vaultSheetRow,
                 _disclosureRow,
-                _setupQueue,
+                _setupPanel,
                 _branchPanel,
                 _mistPanel,
                 _explorePanel,
