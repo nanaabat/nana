@@ -240,3 +240,9 @@ export function freezeWorldsMachineBuckets(
 ): LineWorldBucket[] {
   return bucketLinesForTimeMachine(lines, now);
 }
+
+/** Flat Pills: hottest Lines as text chips (no Time Machine eras or ladder). */
+export function listWorldsPills(lines: Ii1ShippedLine[], limit = 48): Ii1ShippedLine[] {
+  const cap = Math.min(100, Math.max(1, limit));
+  return sortLinesByWorldHeat(lines).slice(0, cap);
+}
