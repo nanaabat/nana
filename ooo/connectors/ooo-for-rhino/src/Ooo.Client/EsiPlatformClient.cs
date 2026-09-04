@@ -1358,12 +1358,23 @@ public static class EsiPlatformClient
         CancellationToken ct = default)
     {
         LastLinkFailure = null;
-        if (!IsConfigured || string.IsNullOrWhiteSpace(AccessToken))
+        if (!IsConfigured)
         {
             LastLinkFailure = "Echo not signed in";
             return null;
         }
-        using var http = CreateAuthedHttp(AppUrl!, AccessToken!);
+        // Parking permit alone is enough (same as /api/ooo/session remint). Do not require GoTrue.
+        if (string.IsNullOrWhiteSpace(AccessToken) && !HasDeviceLease)
+        {
+            LastLinkFailure = "Echo not signed in";
+            return null;
+        }
+        var linkToken = AccessToken ?? "";
+        if (HasDeviceLease
+            && (string.IsNullOrWhiteSpace(linkToken)
+                || TokenExpiresWithin(linkToken, TimeSpan.Zero)))
+            linkToken = "";
+        using var http = CreateAuthedHttp(AppUrl!, linkToken);
         var body = new Dictionary<string, string?> { ["vault_id"] = vaultId, ["title"] = title };
         HttpResponseMessage resp;
         try
