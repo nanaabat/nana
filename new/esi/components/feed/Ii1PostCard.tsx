@@ -14,6 +14,7 @@ import { Ii1PhotoTagOverlay, type PhotoTag } from "@/components/feed/Ii1PhotoTag
 import { Ii1TagPeopleSheet } from "@/components/feed/Ii1TagPeopleSheet";
 import { Ii1TriptychStage } from "@/components/feed/Ii1TriptychStage";
 import { Ii1EngagementRail } from "@/components/feed/Ii1EngagementRail";
+import { Ii1HeartIcon } from "@/components/feed/Ii1ActionIcons";
 import { Ii1SendToDmSheet } from "@/components/feed/Ii1SendToDmSheet";
 import { Ii1AnimatedMark } from "@/components/brand/Ii1AnimatedMark";
 import { TimeMachineMark } from "@/components/feed/TimeMachineMark";
@@ -392,6 +393,7 @@ export function Ii1PostCard({
   const [repostCount, setRepostCount] = useState(post.reposts ?? 0);
   const [commentCount, setCommentCount] = useState(post.comments ?? 0);
   const [forkCount, setForkCount] = useState(post.forks ?? 0);
+  const [lovePop, setLovePop] = useState(false);
   const [sendOpen, setSendOpen] = useState(false);
   const [forkOpen, setForkOpen] = useState(false);
   const [forkBusy, setForkBusy] = useState(false);
@@ -794,6 +796,10 @@ export function Ii1PostCard({
     const next = !liked;
     setLiked(next);
     setLikeCount((c) => Math.max(0, c + (next ? 1 : -1)));
+    if (next) {
+      setLovePop(true);
+      window.setTimeout(() => setLovePop(false), 700);
+    }
     onLike?.(next);
     try {
       await fetch("/api/ii1/engagement", {
@@ -1324,6 +1330,11 @@ export function Ii1PostCard({
       ) : null}
       {isLikedSurfacing && post.likedBy ? (
         <FeedAttributionRow actor={post.likedBy} verb="loved" />
+      ) : null}
+      {lovePop ? (
+        <span className="ii1-line-card__love-pop" aria-hidden>
+          <Ii1HeartIcon filled />
+        </span>
       ) : null}
       <header className="ii1-post__head">
         {shouldShowAuthor && handle ? (

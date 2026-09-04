@@ -20,8 +20,9 @@ describe("ii1-engagement-rail soft counts", () => {
     expect(formatSoftCount(1_200_000)).toBe("1.2M");
   });
 
-  it("can hide counts on own posts", () => {
-    expect(softRailCount(42, { hideCount: true })).toBeNull();
+  it("shows positive counts even when hideCount is requested", () => {
+    expect(softRailCount(42, { hideCount: true })).toBe("42");
     expect(softRailCount(42, { hideCount: false })).toBe("42");
+    expect(softRailCount(0, { hideCount: true })).toBeNull();
   });
 });
