@@ -96,6 +96,7 @@ export interface ProfileMoment {
     handle: string;
     displayName: string;
     avatarUrl?: string;
+    timeMachineMark?: boolean;
   };
   laneAssignments?: Array<{
     typeIndex: number;
