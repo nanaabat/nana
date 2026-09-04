@@ -15,16 +15,17 @@ export const DOOD_SURFACES = {
 
 export const DOOD_MODELS = ["echo", "orwd", "mist", "inum", "trace"] as const;
 
-export const DOOD_UNIVERSAL_TITLE = "Dood for all CAD apps";
+/** Max two words in UI. Prefer empty ledes. */
+export const DOOD_UNIVERSAL_TITLE = "All apps";
 
-export const DOOD_UNIVERSAL_LEDE = "One install. Sign in once. Models appear when you have access.";
+export const DOOD_UNIVERSAL_LEDE = "";
 
-export function doodPerHostLede(hostLabel: string): string {
-  return `Dood for ${hostLabel} only.`;
+export function doodPerHostLede(_hostLabel: string): string {
+  return "";
 }
 
-export function doodUnavailable(hostLabel: string): string {
-  return `Dood for ${hostLabel} is coming soon.`;
+export function doodUnavailable(_hostLabel: string): string {
+  return "Soon";
 }
 
 export function doodDownloadUrl(hosts: "all" | string): string | null {
