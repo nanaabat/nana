@@ -8,6 +8,16 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies, headers as nextHeaders } from "next/headers";
 import { env } from "@/config/env";
 import { createClient } from "@supabase/supabase-js";
+import {
+  supabaseCookieOptionsForHost,
+  withSupabaseCookieDomain,
+} from "@/lib/auth/supabase-cookie-options";
+
+function hostFromHeaders(headers: Headers): string | null {
+  const forwarded = headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const host = forwarded || headers.get("host")?.trim() || null;
+  return host ? host.split(":")[0] : null;
+}
 
 export async function createSupabaseServerClient() {
   const url = env.NEXT_PUBLIC_SUPABASE_URL;
@@ -42,8 +52,10 @@ export async function createSupabaseServerClient() {
   }
 
   const cookieStore = await cookies();
+  const host = hostFromHeaders(headers);
 
   return createServerClient(url, key, {
+    cookieOptions: supabaseCookieOptionsForHost(host),
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -51,7 +63,13 @@ export async function createSupabaseServerClient() {
       setAll(cookiesToSet) {
         try {
           cookiesToSet.forEach(({ name, value, options }) =>
-            cookieStore.set(name, value, options)
+            cookieStore.set(
+              name,
+              value,
+              withSupabaseCookieDomain(host, options) as Parameters<
+                typeof cookieStore.set
+              >[2],
+            ),
           );
         } catch {
           // Ignored when called from Server Component; middleware handles refresh

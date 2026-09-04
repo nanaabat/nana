@@ -13,6 +13,7 @@ import {
   loadExploreTabMoments,
   loadExploreTabProfile,
 } from "@/lib/ii1/explore-tab-data";
+import { notifyPhoneHomeReady } from "@/lib/ii1/phone-boot";
 import { exploreItemsToChronicleMoments } from "@/lib/morpho/chronicle-reels";
 import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
 import type { ExploreFeedItem } from "@/lib/portfolio/explore-feed";
@@ -39,6 +40,7 @@ export function Ii1PhoneHomePanel() {
       setItems(feed);
       setSignedIn(profile.signedIn);
       setViewerHandle(profile.handle);
+      notifyPhoneHomeReady();
     });
     return () => {
       cancelled = true;
@@ -47,8 +49,8 @@ export function Ii1PhoneHomePanel() {
 
   if (!items) {
     return (
-      <div className="ii1-phone-tab-panel__loading" aria-busy>
-        Loading Ladder…
+      <div className="ii1-phone-tab-panel__loading" aria-busy aria-label="Loading Ladder">
+        <span className="sr-only">Loading Ladder…</span>
       </div>
     );
   }
