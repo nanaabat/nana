@@ -1,6 +1,7 @@
 import { getCurrentUser, getServerAccessToken, getServerRefreshToken } from "@/lib/auth/session";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { requireOooBetaAccess } from "@/lib/billing/require-ooo-beta-access";
+import { requireOooBetaAccessForDownload } from "@/lib/billing/require-ooo-beta-download";
 import { env } from "@/config/env";
 import { getEffectiveOOOEntitlements } from "@/lib/ooo/entitlements";
 import { resolveEntitledProducts } from "@/lib/ooo/product-capabilities";
@@ -21,39 +22,41 @@ export const runtime = "nodejs";
 export async function GET(request: Request) {
   try {
     const user = await getCurrentUser();
-    const access = await requireOooBetaAccess(request, user?.id ?? null, user?.email, {
-      allowWithoutHostedCore: true,
-    });
-    if (!access.ok) return access.response;
-
-    const token = await getServerAccessToken();
-    if (!token) {
-      return jsonError(request, 401, {
-        code: "no_session",
-        message: "Sign in again, then retry.",
-      });
-    }
-
-    const refreshToken = await getServerRefreshToken();
-    const appUrl = env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
     const url = new URL(request.url);
     const download = url.searchParams.get("download");
-    const hostsParam = parseOooSetupHosts(url.searchParams.get("hosts"));
-    const oooEndpoint = resolveOooCoreEndpoint();
+    const isDownload = download === "auto" || download === "cmd";
 
-    const entitlements = await getEffectiveOOOEntitlements(user?.id ?? null);
-    const enableProducts = filterDoodSkusForHost(
-      resolveEntitledProducts(entitlements),
-      appUrl,
-    );
-    if (enableProducts.length === 0) {
-      return jsonError(request, 403, {
-        code: "no_entitled_products",
-        message: "No OOO products entitled on this account.",
-      });
-    }
+    // Downloads: light access (subscription only). Skip full session build for fast TTFB.
+    if (isDownload) {
+      const access = await requireOooBetaAccessForDownload(
+        request,
+        user?.id ?? null,
+        user?.email,
+      );
+      if (!access.ok) return access.response;
 
-    if (download === "auto" || download === "cmd") {
+      const token = await getServerAccessToken();
+      if (!token) {
+        return jsonError(request, 401, {
+          code: "no_session",
+          message: "Sign in again, then retry.",
+        });
+      }
+
+      const refreshToken = await getServerRefreshToken();
+      const appUrl = env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
+      const hostsParam = parseOooSetupHosts(url.searchParams.get("hosts"));
+      const enableProducts = filterDoodSkusForHost(
+        resolveEntitledProducts(access.entitlements),
+        appUrl,
+      );
+      if (enableProducts.length === 0) {
+        return jsonError(request, 403, {
+          code: "no_entitled_products",
+          message: "No OOO products entitled on this account.",
+        });
+      }
+
       const filename = oooSetupFilename(hostsParam);
       return new Response(
         buildOooSetupCmd(appUrl, token, enableProducts, hostsParam, refreshToken),
@@ -69,6 +72,35 @@ export async function GET(request: Request) {
           },
         },
       );
+    }
+
+    const access = await requireOooBetaAccess(request, user?.id ?? null, user?.email, {
+      allowWithoutHostedCore: true,
+    });
+    if (!access.ok) return access.response;
+
+    const token = await getServerAccessToken();
+    if (!token) {
+      return jsonError(request, 401, {
+        code: "no_session",
+        message: "Sign in again, then retry.",
+      });
+    }
+
+    const appUrl = env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
+    const hostsParam = parseOooSetupHosts(url.searchParams.get("hosts"));
+    const oooEndpoint = resolveOooCoreEndpoint();
+
+    const entitlements = await getEffectiveOOOEntitlements(user?.id ?? null);
+    const enableProducts = filterDoodSkusForHost(
+      resolveEntitledProducts(entitlements),
+      appUrl,
+    );
+    if (enableProducts.length === 0) {
+      return jsonError(request, 403, {
+        code: "no_entitled_products",
+        message: "No OOO products entitled on this account.",
+      });
     }
 
     return jsonOk(request, {
