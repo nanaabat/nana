@@ -217,6 +217,7 @@ public static class ConnectService
         }
 
         var createdFreshVault = false;
+        var joinedPendingOooVault = false;
         if (string.IsNullOrWhiteSpace(projectId)
             && PendingVaultCheckout.TryGet(out var pendingId, out var pendingFolder, out var pendingLabel, out _))
         {
@@ -232,6 +233,7 @@ public static class ConnectService
             if (underPending || homeMatchesPending || (sameDoc && unsaved) || (sameDoc && underPending))
             {
                 projectId = pendingId;
+                joinedPendingOooVault = true;
                 if (!string.IsNullOrWhiteSpace(pendingLabel))
                     session.VaultDisplayTitle = pendingLabel;
                 else if (homeMatchesPending
@@ -438,7 +440,11 @@ public static class ConnectService
                     }
                 }
 
-                if (createdFreshVault && earlyLink is null)
+                // Fresh vault OR pending Ooo join (Microhome etc.): Core v2 needs owner grant
+                // before genesis POST /records. Do not soft-continue into 403 Forbidden.
+                var needsOwnerGrant = createdFreshVault || joinedPendingOooVault;
+
+                if (needsOwnerGrant && earlyLink is null)
                 {
                     var hint = EsiPlatformClient.LastLinkFailure;
                     throw new InvalidOperationException(
@@ -448,7 +454,7 @@ public static class ConnectService
                             : hint));
                 }
 
-                if (createdFreshVault && !tokenReady)
+                if (needsOwnerGrant && !tokenReady)
                 {
                     throw new InvalidOperationException(
                         "OOO Core token did not refresh after linking this vault. "
