@@ -11,7 +11,7 @@ Production identity is **self-hosted GoTrue on AWS**, not Supabase Cloud and not
 | Site URL | `SITE_URL_MAIN=https://tryesi.com` |
 | Redirect allow list | `ADDITIONAL_REDIRECT_URLS_MAIN` → `GOTRUE_URI_ALLOW_LIST` |
 
-The Next.js app still uses `@supabase/ssr` / `supabase-js` clients. Those speak the GoTrue API against `NEXT_PUBLIC_SUPABASE_URL=https://auth.tryesi.com`.
+The Next.js **data** layer still uses `supabase-js` against PostgREST. Website **sign-in** does not. Google and email start on the app (`/api/auth/google`, `/api/auth/email`). PKCE is minted on the server and carried in the callback URL (`f=`), so iPhone Safari extra Google tabs cannot drop the verifier. Do not call `signInWithOAuth` from the browser.
 
 ## Why ii.tryesi.com bounced to tryesi.com
 
@@ -44,6 +44,7 @@ Proxy and `getCurrentUser` treat the `sb-*-auth-token` cookie (or Bearer JWT) as
 
 - Live tokens (valid exp + HMAC) count as signed in.
 - Expired tokens inside a 7-day grace window still count if a refresh token is present.
+- **Website / II.I stay signed in:** proxy refreshes the access JWT on document navigations using the refresh token in the cookie. Session lasts until Sign out, not until the hour JWT expires. Revoked refresh tokens still sign the browser out.
 - Beyond grace, leftover `*.supabase.co` issuers, non-HS256, or a bad HMAC reject the ticket.
 - Sign out is `POST /api/auth/sign-out`, which expires `sb-*` cookies including `.tryesi.com`.
 
