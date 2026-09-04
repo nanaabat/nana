@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { EsiLogoMark } from "@/components/brand/EsiLogo";
 import { Ii1AnimatedMark } from "@/components/brand/Ii1AnimatedMark";
-import { Ii1LaunchSplash } from "@/components/brand/Ii1LaunchSplash";
 import { createSupabaseBrowserClient } from "@/lib/db/client";
 import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
 import { authEntryPathFromCookie } from "@/lib/auth/auth-entry-client";
@@ -426,7 +425,6 @@ export function Ii1DesktopShell({
 
   return (
     <div className={shellClass} data-ii1-tab={resolved}>
-      {!phonePreview ? <Ii1LaunchSplash /> : null}
       {/* Desktop left rail */}
       <aside className="ii1-nav ii1-nav--desktop" aria-label="II.I">
         <Link href={brandHref} className="ii1-nav__brand" aria-label={`${II1_BRAND.mark} home`}>
