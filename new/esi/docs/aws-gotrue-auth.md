@@ -38,6 +38,15 @@ Needs AWS CLI credentials that can `ssm:SendCommand` to the instance.
 
 `/auth/callback` must copy session cookies onto the redirect response (see `app/auth/callback/route.ts`). Without that, OAuth succeeds but the browser never keeps the session.
 
+## Local ticket pattern
+
+Proxy and `getCurrentUser` treat the `sb-*-auth-token` cookie (or Bearer JWT) as a **local ticket**. They HMAC-verify HS256 with `GOTRUE_JWT_SECRET` (or `JWT_SECRET`) and do **not** call `supabase.auth.getUser()`.
+
+- Live tokens (valid exp + HMAC) count as signed in.
+- Expired tokens inside a 7-day grace window still count if a refresh token is present.
+- Beyond grace, leftover `*.supabase.co` issuers, non-HS256, or a bad HMAC reject the ticket.
+- Sign out is `POST /api/auth/sign-out`, which expires `sb-*` cookies including `.tryesi.com`.
+
 ## Cognito
 
 Do not start a Cognito migration for day-to-day sign-in. Auth is already on AWS. Cognito would replace GoTrue, profiles JWT shape, Desk refresh, and RLS assumptions in a separate project.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  expireGoTrueCookieOptionSets,
   hostnameAllowsSharedAuthCookie,
   supabaseCookieOptionsForHost,
   withSupabaseCookieDomain,
@@ -11,12 +12,16 @@ describe("supabase cookie options (stay signed in)", () => {
       "tryesi.com",
       "www.tryesi.com",
       "ii.tryesi.com",
-      "p4x2q8.tryesi.com",
       "line.tryesi.com",
     ]) {
       expect(hostnameAllowsSharedAuthCookie(host)).toBe(true);
       expect(supabaseCookieOptionsForHost(host).domain).toBe(".tryesi.com");
     }
+  });
+
+  it("keeps p4x2q8 host-only so admin beta is not the shared identity plane", () => {
+    expect(hostnameAllowsSharedAuthCookie("p4x2q8.tryesi.com")).toBe(false);
+    expect(supabaseCookieOptionsForHost("p4x2q8.tryesi.com").domain).toBeUndefined();
   });
 
   it("keeps test and local host-only so identity planes stay separate", () => {
@@ -26,10 +31,19 @@ describe("supabase cookie options (stay signed in)", () => {
     }
   });
 
-  it("merges domain onto Set-Cookie options", () => {
+  it("forces httpOnly on shared and host-only cookies", () => {
+    expect(supabaseCookieOptionsForHost("tryesi.com").httpOnly).toBe(true);
+    expect(supabaseCookieOptionsForHost("localhost").httpOnly).toBe(true);
     const merged = withSupabaseCookieDomain("ii.tryesi.com", { httpOnly: false, path: "/" });
+    expect(merged.httpOnly).toBe(true);
     expect(merged.domain).toBe(".tryesi.com");
     expect(merged.sameSite).toBe("lax");
     expect(merged.maxAge).toBeGreaterThan(30 * 24 * 60 * 60);
+  });
+
+  it("expireGoTrueCookieOptionSets includes .tryesi.com on product hosts", () => {
+    const sets = expireGoTrueCookieOptionSets("tryesi.com");
+    expect(sets.some((s) => s.domain === ".tryesi.com")).toBe(true);
+    expect(sets.every((s) => s.maxAge === 0 && s.httpOnly === true)).toBe(true);
   });
 });

@@ -1,23 +1,20 @@
 /**
  * Auth session helpers. Single place for "get current user" and session checks.
- * Used by app layout, API routes, and protected pages.
+ * Cookie and Bearer identity come from the local GoTrue ticket (HMAC).
+ * Never call supabase.auth.getUser() on this path.
  * See docs/esi-code-structure-quick-reference.md.
  */
 
 import { createSupabaseServerClient } from "@/lib/db/server";
 import { createSupabaseBrowserClient } from "@/lib/db/client";
 import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
+import { isIncompatibleSupabaseAccessToken } from "@/lib/auth/jwt-compat";
 import {
-  isExpiredAccessToken,
-  isIncompatibleSupabaseAccessToken,
-} from "@/lib/auth/jwt-compat";
+  trustLocalAccessToken,
+  trustLocalCookieSession,
+} from "@/lib/auth/gotrue-ticket";
 import { resolveUserFromDeviceLeaseHeaders } from "@/lib/echo/device-lease";
-import {
-  hasSupabaseAuthCookies,
-  withSupabaseTimeout,
-} from "@/lib/db/supabase-timeout";
-import { env } from "@/config/env";
-import { createClient } from "@supabase/supabase-js";
+import { withSupabaseTimeout } from "@/lib/db/supabase-timeout";
 import { cookies, headers as nextHeaders } from "next/headers";
 import type { User } from "@supabase/supabase-js";
 
@@ -35,54 +32,29 @@ export async function getCurrentUser(): Promise<User | null> {
     const headers = await nextHeaders();
     const bearerToken = bearerTokenFromAuthHeader(headers.get("authorization"));
 
-    if (!bearerToken) {
-      const cookieStore = await cookies();
-      if (!hasSupabaseAuthCookies(cookieStore.getAll())) {
-        return resolveUserFromDeviceLeaseHeaders(headers);
-      }
-    }
-
-    // Rhino / desktop send Authorization: Bearer <jwt>. Validate explicitly cookie
-    // getUser() without a jwt can hang or return null while PostgREST headers are set.
     if (bearerToken) {
-      // Cloud ES256 / wrong-issuer leftovers after AWS cutover: skip GoTrue round-trip
-      // (otherwise Desk/API waits ~8s per call and feels frozen).
-      if (
-        isIncompatibleSupabaseAccessToken(bearerToken) ||
-        isExpiredAccessToken(bearerToken)
-      ) {
-        const leased = await resolveUserFromDeviceLeaseHeaders(headers);
-        if (leased) return leased;
-        if (isIncompatibleSupabaseAccessToken(bearerToken)) return null;
-      }
-
-      const url = env.NEXT_PUBLIC_SUPABASE_URL;
-      const key = env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-      if (!url || !key) {
+      if (isIncompatibleSupabaseAccessToken(bearerToken)) {
         return resolveUserFromDeviceLeaseHeaders(headers);
       }
-
-      const supabase = createClient(url, key, {
-        auth: { persistSession: false, autoRefreshToken: false },
-      });
-      const {
-        data: { user },
-        error,
-      } = await withSupabaseTimeout(
-        "getCurrentUser.bearer",
-        supabase.auth.getUser(bearerToken),
-      );
-      if (!error && user) return user;
+      const ticket = await trustLocalAccessToken(bearerToken, { hasRefresh: false });
+      if (ticket.ok && ticket.user) return ticket.user;
       return resolveUserFromDeviceLeaseHeaders(headers);
     }
 
-    const supabase = await createSupabaseServerClient();
-    const {
-      data: { user },
-    } = await withSupabaseTimeout("getCurrentUser", supabase.auth.getUser());
-    return user;
+    const cookieStore = await cookies();
+    const ticket = await trustLocalCookieSession(cookieStore.getAll());
+    if (ticket.ok && ticket.user) return ticket.user;
+    return resolveUserFromDeviceLeaseHeaders(headers);
   } catch {
-    return null;
+    try {
+      const cookieStore = await cookies();
+      const ticket = await trustLocalCookieSession(cookieStore.getAll());
+      if (ticket.ok && ticket.user) return ticket.user;
+      const headers = await nextHeaders();
+      return resolveUserFromDeviceLeaseHeaders(headers);
+    } catch {
+      return null;
+    }
   }
 }
 
@@ -93,7 +65,16 @@ export async function getServerAccessToken(): Promise<string | null> {
   try {
     const headers = await nextHeaders();
     const bearerToken = bearerTokenFromAuthHeader(headers.get("authorization"));
-    if (bearerToken) return bearerToken;
+    if (bearerToken) {
+      if (!isIncompatibleSupabaseAccessToken(bearerToken)) {
+        const ticket = await trustLocalAccessToken(bearerToken, { hasRefresh: false });
+        if (ticket.ok && ticket.accessToken) return ticket.accessToken;
+      }
+    }
+
+    const cookieStore = await cookies();
+    const local = await trustLocalCookieSession(cookieStore.getAll());
+    if (local.ok && local.accessToken) return local.accessToken;
 
     const supabase = await createSupabaseServerClient();
     const {
@@ -101,6 +82,13 @@ export async function getServerAccessToken(): Promise<string | null> {
     } = await withSupabaseTimeout("getServerAccessToken", supabase.auth.getSession());
     return session?.access_token ?? null;
   } catch {
+    try {
+      const cookieStore = await cookies();
+      const ticket = await trustLocalCookieSession(cookieStore.getAll());
+      if (ticket.ok && ticket.accessToken) return ticket.accessToken;
+    } catch {
+      /* fall through */
+    }
     return null;
   }
 }
@@ -110,12 +98,23 @@ export async function getServerRefreshToken(): Promise<string | null> {
   if (!isSupabaseConfigured()) return null;
 
   try {
+    const cookieStore = await cookies();
+    const local = await trustLocalCookieSession(cookieStore.getAll());
+    if (local.ok && local.refreshToken) return local.refreshToken;
+
     const supabase = await createSupabaseServerClient();
     const {
       data: { session },
     } = await withSupabaseTimeout("getServerRefreshToken", supabase.auth.getSession());
     return session?.refresh_token ?? null;
   } catch {
+    try {
+      const cookieStore = await cookies();
+      const ticket = await trustLocalCookieSession(cookieStore.getAll());
+      if (ticket.ok && ticket.refreshToken) return ticket.refreshToken;
+    } catch {
+      /* fall through */
+    }
     return null;
   }
 }
