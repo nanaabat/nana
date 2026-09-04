@@ -21,6 +21,7 @@ type AvatarPerson = {
   displayName?: string;
   avatarUrl?: string | null;
   userId?: string;
+  timeMachineMark?: boolean;
 };
 
 /** Resolve mm:/s3m: avatar refs for feed cards and share surfaces. */
