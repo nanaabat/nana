@@ -139,11 +139,7 @@ function Save-EchoHostProfile($ConfigTable, [string]$AppUrlValue) {
   foreach ($oid in $otherKnown) {
     if (Test-Path (Join-Path $profilesDir ($oid + '.json'))) { $kept += $oid }
   }
-  if ($kept.Count -gt 0) {
-    Write-Host ("  [OK] Authorized " + $profileId + " (kept " + ($kept -join ', ') + " profile)") -ForegroundColor Green
-  } else {
-    Write-Host ("  [OK] Authorized " + $profileId + " (~/.esi/profiles/" + $profileId + ".json + config.json)") -ForegroundColor Green
-  }
+  Write-Host '  [OK] Signed in' -ForegroundColor Green
 }
 
 function Ensure-EchoDeviceLease {
@@ -166,7 +162,6 @@ function Ensure-EchoDeviceLease {
     try {
       $exp = [datetime]::Parse($leaseExp).ToUniversalTime()
       if ($exp -gt (Get-Date).ToUniversalTime().AddHours(24)) {
-        Write-Host '  [OK] Device lease still valid' -ForegroundColor Green
         return $true
       }
     } catch {}
@@ -188,10 +183,9 @@ function Ensure-EchoDeviceLease {
     if ($RefreshToken) { $cfg.refreshToken = $RefreshToken }
     if ($oooEndpoint) { $cfg.ooo_endpoint = $oooEndpoint }
     Save-EchoHostProfile $cfg $AppUrl
-    Write-Host '  [OK] Parking permit written for this PC' -ForegroundColor Green
     return $true
   } catch {
-    Write-Host ('  Device lease skipped: ' + $_.Exception.Message) -ForegroundColor Yellow
+    Write-Host '  [WARN] Could not finish device setup. Re-download Dood while signed in.' -ForegroundColor Yellow
     return $false
   }
 }
@@ -214,7 +208,7 @@ function Ensure-EchoHostSession {
               $Token = $script:Token
             }
             if ($disk.refreshToken) { $script:RefreshToken = $disk.refreshToken; $RefreshToken = $script:RefreshToken }
-            Write-Host ('  [OK] Parking permit still valid (' + $profileId + ')') -ForegroundColor Green
+            Write-Host '  [OK] Signed in' -ForegroundColor Green
             $null = Ensure-EchoDeviceLease
             return $true
           } catch {}
@@ -235,7 +229,7 @@ function Ensure-EchoHostSession {
               if (-not $script:AuthHeaders) { $script:AuthHeaders = @{} }
               $script:AuthHeaders['x-echo-device-lease'] = [string]$disk.deviceLeaseToken
             }
-            Write-Host ('  [OK] Using saved ' + $profileId + ' session') -ForegroundColor Green
+            Write-Host '  [OK] Signed in' -ForegroundColor Green
             $null = Ensure-EchoDeviceLease
             return $true
           } catch {}
@@ -257,10 +251,10 @@ function Ensure-EchoHostSession {
       }
     }
     if (-not $RefreshToken) {
-      Write-Host ('  Session expired. Sign in at ' + $AppUrl + '/models/ooo and download Dood.') -ForegroundColor Red
+      Write-Host ('  Session expired. Sign in at ' + $AppUrl + '/dood and download Dood.') -ForegroundColor Red
       return $false
     }
-    Write-Host '  Refreshing Esi session...' -ForegroundColor Yellow
+    Write-Host '  Refreshing session...' -ForegroundColor Yellow
     $body = @{ refresh_token = $RefreshToken } | ConvertTo-Json
     $refreshed = Invoke-RestMethod -Method Post -Uri ($AppUrl + '/api/desktop/auth/refresh') -Body $body -ContentType 'application/json' -UseBasicParsing -TimeoutSec 45
     if (-not $refreshed.token) { throw 'refresh returned no token' }
@@ -271,12 +265,11 @@ function Ensure-EchoHostSession {
     $cfg = @{ appUrl = $AppUrl; accessToken = $Token }
     if ($RefreshToken) { $cfg.refreshToken = $RefreshToken }
     Save-EchoHostProfile $cfg $AppUrl
-    Write-Host '  [OK] Session refreshed' -ForegroundColor Green
+    Write-Host '  [OK] Signed in' -ForegroundColor Green
     $null = Ensure-EchoDeviceLease
     return $true
   } catch {
-    Write-Host ('  Could not refresh session: ' + $_.Exception.Message) -ForegroundColor Red
-    Write-Host ('  Sign in at ' + $AppUrl + '/models/ooo and download Dood (parking permit).') -ForegroundColor Yellow
+    Write-Host ('  Could not refresh session. Sign in at ' + $AppUrl + '/dood and download Dood.') -ForegroundColor Red
     return $false
   } finally {
     Exit-EchoRefreshLock
@@ -357,7 +350,7 @@ try_saved_echo_session() {
     if [ "$code" = "200" ]; then
       if [ -n "$disk_token" ]; then TOKEN="$disk_token"; fi
       if [ -n "$disk_rt" ]; then REFRESH_TOKEN="$disk_rt"; fi
-      echo "  [OK] Parking permit still valid (\${profile_id})"
+      echo "  [OK] Signed in"
       return 0
     fi
   fi
@@ -373,7 +366,7 @@ try_saved_echo_session() {
   if [ "$code" = "200" ]; then
     TOKEN="$disk_token"
     if [ -n "$disk_rt" ]; then REFRESH_TOKEN="$disk_rt"; fi
-    echo "  [OK] Using saved \${profile_id} session"
+    echo "  [OK] Signed in"
     return 0
   fi
   if [ -n "$disk_rt" ]; then REFRESH_TOKEN="$disk_rt"; fi
@@ -406,7 +399,7 @@ PY
 )
     if [ "$still" = "1" ]; then
       DEVICE_LEASE_TOKEN="$lease"
-      echo "  [OK] Parking permit still valid"
+      echo "  [OK] Signed in"
       return 0
     fi
   fi
@@ -428,7 +421,7 @@ PY
     -d "\$body" \\
     "\${APP_URL}/api/echo/device-lease" || true)
   if [ "$code" != "200" ] && [ "$code" != "201" ]; then
-    echo "  Parking permit skipped (HTTP \$code)"
+    echo "  [WARN] Could not finish device setup"
     return 0
   fi
   DEVICE_LEASE_TOKEN=$(ESI_DIR="$ESI_DIR" PROFILE_ID="$profile_id" APP_URL="$APP_URL" TOKEN="\${TOKEN:-}" REFRESH_TOKEN="\${REFRESH_TOKEN:-}" DEVICE_ID="$device_id" python3 - <<'PY'
@@ -460,7 +453,7 @@ print(cfg.get("deviceLeaseToken") or "")
 PY
 )
   if [ -n "$DEVICE_LEASE_TOKEN" ]; then
-    echo "  [OK] Parking permit written for this Mac"
+    echo "  [OK] Signed in"
   fi
   return 0
 }
@@ -507,7 +500,7 @@ if existing.get("deviceId"):
 print(json.dumps(cfg, indent=2))
 PY
   else
-    echo "  python3 is required to write ~/.esi/config.json" >&2
+    echo "  python3 is required to finish setup" >&2
     rm -f "$tmp_json"
     return 1
   fi
@@ -524,9 +517,9 @@ PY
     fi
   done
   if [ -n "$kept" ]; then
-    echo "  [OK] Authorized $profile_id (kept $kept profile)"
+    echo "  [OK] Signed in"
   else
-    echo "  [OK] Authorized $profile_id (~/.esi/profiles/$profile_id.json + config.json)"
+    echo "  [OK] Signed in"
   fi
 }
 `.trim();
