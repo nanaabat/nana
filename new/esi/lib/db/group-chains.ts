@@ -2,7 +2,7 @@ import { decryptDmBody, encryptDmBody } from "@/lib/chat/dm-crypto";
 import { sanitizeChatMessageBody } from "@/lib/chat/message-security";
 import { getProfileByHandle } from "@/lib/db/profiles";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
-import { encodeChainReply } from "@/lib/projects/chain-reply";
+import { encodeChainReply, parseChainReply } from "@/lib/projects/chain-reply";
 import {
   classifyChainFolder,
   groupChainThreadId,
@@ -296,7 +296,8 @@ export async function sendGroupChainMessage(opts: {
     throw new Error("Accept the group invite before sending");
   }
   let plaintext = sanitizeChatMessageBody(opts.body, 4000);
-  if (opts.replyToMessageId) {
+  // Body may already carry encodeChainReply from the client; do not double-wrap.
+  if (opts.replyToMessageId && !parseChainReply(plaintext)) {
     plaintext = encodeChainReply({
       messageId: opts.replyToMessageId,
       authorLabel: opts.replyToAuthor || "",

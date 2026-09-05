@@ -9,7 +9,7 @@ import { signOutFromBrowser } from "@/lib/auth/sign-out-client";
 import { authEntryPathFromCookie } from "@/lib/auth/auth-entry-client";
 import { onHardNavClick, shouldHardNavIi1PhoneTab } from "@/lib/nav/hard-navigate";
 import { II1_PHONE_PAGER_TABS, phoneTabShellHref, type Ii1PhonePagerTabId } from "@/lib/nav/phone-tabs";
-import { switchPhonePagerTab, usePhonePagerUi } from "@/lib/nav/phone-pager-ui";
+import { switchPhonePagerTab, openPhoneStackRoom, usePhonePagerUi } from "@/lib/nav/phone-pager-ui";
 import { II1_BRAND } from "@/lib/morpho/post-formats";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
@@ -150,11 +150,46 @@ const PHONE_TABS: { id: Ii1PhonePagerTabId; href: string; label: string; icon: R
 
 const PROFILE_SETTINGS_HREF = "/explore/profile/settings";
 
-/** Profile main: hamburger is a Link to settings (same pattern as phone tabs), not a menu toggle. */
-function isProfileSettingsEntry(pathname: string | null): boolean {
-  if (!pathname) return false;
-  if (pathname === "/explore/profile" || pathname === "/explore/profile/") return true;
+/**
+ * IG-style: hamburger on Main Ladder (home) and Main profile opens Settings and activity.
+ * Other tabs keep the overflow menu. Settings page itself does not re-link to settings.
+ */
+function hamburgerOpensProfileSettings(
+  pathname: string | null,
+  resolved: Ii1NavId | null,
+): boolean {
+  if (!pathname) return resolved === "home" || resolved === "profile";
+  if (pathname.startsWith("/explore/profile/settings")) return false;
+  if (pathname.startsWith("/u/")) return true;
+  if (resolved === "home" || resolved === "profile") return true;
   return false;
+}
+
+/** Public `/u/{handle}` (peer or self from a username tap): show Back to prior feed. */
+function isMainPublicProfilePath(pathname: string | null): boolean {
+  return Boolean(pathname?.startsWith("/u/"));
+}
+
+function PhoneTopBackIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M14.5 6 9 12l5.5 6"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function HamburgerIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
 }
 
 function activeFromPath(pathname: string | null): Ii1NavId | null {
@@ -379,8 +414,25 @@ export function Ii1DesktopShell({
     };
   }, [menuOpen]);
 
-  function openMenuOrProfileSettings() {
+  function openOverflowMenu() {
     setMenuOpen((v) => !v);
+  }
+
+  function goMainProfileBack() {
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      window.history.back();
+      return;
+    }
+    const homeHref = phoneTabShellHref("home");
+    if (phonePreview && onPhoneTabSelect) {
+      onPhoneTabSelect("home");
+      return;
+    }
+    if (shouldHardNavIi1PhoneTab(pathname, homeHref)) {
+      window.location.assign(homeHref);
+      return;
+    }
+    switchPhonePagerTab("home");
   }
 
   async function signOut() {
@@ -415,9 +467,13 @@ export function Ii1DesktopShell({
       return raw.replace(/^@/, "").trim() || null;
     }
   })();
+  const onPublicProfilePath = isMainPublicProfilePath(pathname);
   const phoneTopProfile =
-    resolved === "profile" && !pathname?.startsWith("/explore/profile/settings");
+    (resolved === "profile" || onPublicProfilePath) &&
+    !pathname?.startsWith("/explore/profile/settings");
   const phoneProfileHandle = pathProfileHandle || viewerHandle;
+  const showPhoneProfileBack = onPublicProfilePath;
+  const hamburgerToSettings = hamburgerOpensProfileSettings(pathname, resolved);
 
   return (
     <div className={shellClass} data-ii1-tab={resolved}>
@@ -500,16 +556,14 @@ export function Ii1DesktopShell({
           </a>
 
           <div className="ii1-nav__menu-wrap" ref={menuRef}>
-            {isProfileSettingsEntry(pathname) ? (
+            {hamburgerToSettings ? (
               <Link
                 href={PROFILE_SETTINGS_HREF}
                 className="ii1-nav__menu"
                 aria-label="Settings and activity"
                 onClick={() => setMenuOpen(false)}
               >
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
-                  <path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                </svg>
+                <HamburgerIcon />
               </Link>
             ) : (
               <button
@@ -518,14 +572,12 @@ export function Ii1DesktopShell({
                 aria-label="Menu"
                 aria-expanded={menuOpen}
                 aria-controls={menuId}
-                onClick={openMenuOrProfileSettings}
+                onClick={openOverflowMenu}
               >
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
-                  <path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                </svg>
+                <HamburgerIcon />
               </button>
             )}
-            {menuOpen && !isProfileSettingsEntry(pathname) ? (
+            {menuOpen && !hamburgerToSettings ? (
               <MenuPanel
                 menuId={menuId}
                 signedIn={signedIn}
@@ -544,10 +596,21 @@ export function Ii1DesktopShell({
       >
       {/* iPhone top bar */}
       <header
-        className={`ii1-phone-top${phoneTopProfile ? " ii1-phone-top--profile" : ""}`}
+        className={`ii1-phone-top${phoneTopProfile ? " ii1-phone-top--profile" : ""}${
+          showPhoneProfileBack ? " ii1-phone-top--back" : ""
+        }`}
         aria-label="II.I phone"
       >
-        {phoneTopProfile ? (
+        {showPhoneProfileBack ? (
+          <button
+            type="button"
+            className="ii1-phone-top__btn ii1-phone-top__back"
+            aria-label="Back"
+            onClick={goMainProfileBack}
+          >
+            <PhoneTopBackIcon />
+          </button>
+        ) : phoneTopProfile ? (
           phonePreview && onPhoneTabSelect ? (
             <button
               type="button"
@@ -558,9 +621,14 @@ export function Ii1DesktopShell({
               {ICONS.create}
             </button>
           ) : (
-            <Link href="/explore/create" className="ii1-phone-top__btn ii1-phone-top__create" aria-label="Create">
+            <button
+              type="button"
+              className="ii1-phone-top__btn ii1-phone-top__create"
+              aria-label="Create"
+              onClick={() => openPhoneStackRoom("create")}
+            >
               {ICONS.create}
-            </Link>
+            </button>
           )
         ) : phonePreview && onPhoneTabSelect ? (
           <button
@@ -593,21 +661,24 @@ export function Ii1DesktopShell({
                 {ICONS.create}
               </button>
             ) : (
-              <Link href="/explore/create" className="ii1-phone-top__btn" aria-label="Create">
+              <button
+                type="button"
+                className="ii1-phone-top__btn"
+                aria-label="Create"
+                onClick={() => openPhoneStackRoom("create")}
+              >
                 {ICONS.create}
-              </Link>
+              </button>
             )
           ) : null}
-          {isProfileSettingsEntry(pathname) ? (
+          {hamburgerToSettings ? (
             <Link
               href={PROFILE_SETTINGS_HREF}
               className="ii1-phone-top__btn"
               aria-label="Settings and activity"
               onClick={() => setMenuOpen(false)}
             >
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
-                <path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-              </svg>
+              <HamburgerIcon />
             </Link>
           ) : (
             <button
@@ -615,14 +686,12 @@ export function Ii1DesktopShell({
               className={`ii1-phone-top__btn${menuOpen ? " is-open" : ""}`}
               aria-label="Menu"
               aria-expanded={menuOpen}
-              onClick={openMenuOrProfileSettings}
+              onClick={openOverflowMenu}
             >
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
-                <path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-              </svg>
+              <HamburgerIcon />
             </button>
           )}
-          {menuOpen && !isProfileSettingsEntry(pathname) ? (
+          {menuOpen && !hamburgerToSettings ? (
             <MenuPanel
               menuId={`${menuId}-phone`}
               signedIn={signedIn}

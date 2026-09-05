@@ -4,6 +4,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { requireIi1Account } from "@/lib/ii1/welcome-href";
+import { mainProfileHref } from "@/lib/ii1/line-profile";
+import { onHardNavClick } from "@/lib/nav/hard-navigate";
+import { openPhoneStackRoom } from "@/lib/nav/phone-pager-ui";
 import { FollowHandleButton } from "@/components/feed/FollowHandleButton";
 import { Ii1PostGrid } from "@/components/feed/Ii1PostGrid";
 import { Ii1ProfilePostsFeed } from "@/components/feed/Ii1ProfilePostsFeed";
@@ -571,7 +574,7 @@ export function Ii1ProfileView({
 
   function loginNextWithHash(): string {
     if (typeof window === "undefined") {
-      return `/u/${encodeURIComponent(profile.handle)}`;
+      return mainProfileHref(profile.handle);
     }
     return `${window.location.pathname}${window.location.search}${window.location.hash}`;
   }
@@ -583,6 +586,10 @@ export function Ii1ProfileView({
   }
 
   function openDraftFromGrid(id: string) {
+    if (typeof window !== "undefined") {
+      window.location.assign(`/explore/create?draft=${encodeURIComponent(id)}`);
+      return;
+    }
     router.push(`/explore/create?draft=${encodeURIComponent(id)}`);
   }
 
@@ -1133,7 +1140,15 @@ export function Ii1ProfileView({
               <div className="ii1-chron-act__badges">
                 {item.badges.map((b) =>
                   b === "start a post" && (isOwner || demo) ? (
-                    <Link key={b} href={createHref} className="ii1-chron-act__cta">
+                    <Link
+                      key={b}
+                      href={createHref}
+                      className="ii1-chron-act__cta"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        openPhoneStackRoom("create");
+                      }}
+                    >
                       {b}
                     </Link>
                   ) : (
@@ -1378,7 +1393,17 @@ export function Ii1ProfileView({
             empty={
               <p className="ii1-profile__empty">
                 No public posts yet.{" "}
-                {isOwner ? <Link href={createHref}>Share your first process.</Link> : null}
+                {isOwner ? (
+                  <Link
+                    href={createHref}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      openPhoneStackRoom("create");
+                    }}
+                  >
+                    Share your first process.
+                  </Link>
+                ) : null}
               </p>
             }
           />
@@ -1673,7 +1698,7 @@ export function Ii1ProfileView({
                     variant="inline"
                     demo={demo}
                     signedIn={canRelate || demo || viewerSignedIn}
-                    loginNext={`/u/${profile.handle}`}
+                    loginNext={mainProfileHref(profile.handle)}
                     onFollowingChange={setLiveFollowing}
                     onCountsChange={setLiveCounts}
                   />
@@ -1727,6 +1752,15 @@ export function Ii1ProfileView({
                       className={`${profileHeroIconBtn} ii1-profile__btn--primary`}
                       aria-label="New post"
                       title="New post"
+                      onClick={(e) => {
+                        if (demo) {
+                          e.preventDefault();
+                          setStatusMsg("Sign in to create a post");
+                          return;
+                        }
+                        e.preventDefault();
+                        openPhoneStackRoom("create");
+                      }}
                     >
                       <ProfileHeroPlusIcon />
                     </Link>
@@ -1735,6 +1769,14 @@ export function Ii1ProfileView({
                       className={`${profileHeroIconBtn} ii1-profile__btn--icon-surface`}
                       aria-label="Insights"
                       title="Insights"
+                      onClick={(e) => {
+                        if (demo) {
+                          e.preventDefault();
+                          setStatusMsg("Sign in to view insights");
+                          return;
+                        }
+                        onHardNavClick("/explore/insights", e);
+                      }}
                     >
                       <ProfileHeroInsightsIcon />
                     </Link>
@@ -1854,7 +1896,7 @@ export function Ii1ProfileView({
               variant="inline"
               demo={demo}
               signedIn={canRelate || demo || viewerSignedIn}
-              loginNext={`/u/${profile.handle}`}
+              loginNext={mainProfileHref(profile.handle)}
               onFollowingChange={setLiveFollowing}
               onCountsChange={setLiveCounts}
             />

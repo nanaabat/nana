@@ -3,8 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   availableShareModes,
-  buildModeShareText,
-  buildShareUrl,
   type Ii1ShareMode,
 } from "@/lib/social/share-modes";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
@@ -26,6 +24,13 @@ import {
   type Ii1Aspect,
 } from "@/lib/morpho/post-formats";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
+import { trackShareEvent } from "@/lib/social/share-analytics";
+import {
+  adaptChainCard,
+  adaptFilesOnly,
+  adaptTextLink,
+  buildPostSharePackage,
+} from "@/lib/social/share-package";
 import { shareFileOrLink, shareFilesOnly, shareLinkOnly } from "@/lib/social/web-share";
 import { publicWebShareOrigin } from "@/lib/social/share-links";
 import { lockBodyScroll } from "@/lib/ui/body-scroll-lock";
@@ -61,6 +66,15 @@ type Props = {
   activeSlideIndex?: number;
   activeProcessIndex?: number;
   hasProcess?: boolean;
+  /** Process stamp id for exact restore (`?stamp=`). */
+  stampId?: string | null;
+  /** Chronicle / Seal state id (`?state=`). */
+  stateId?: string | null;
+  /** Fork / quote / seal-from parent. */
+  parentId?: string | null;
+  vaultHandle?: string | null;
+  vaultSlug?: string | null;
+  vaultVisibility?: string | null;
   /** Show a fixed-size shareable preview card (OG still). Default true. */
   showPreview?: boolean;
 };
@@ -303,6 +317,12 @@ export function Ii1SendToDmSheet({
   activeSlideIndex = 0,
   activeProcessIndex = 0,
   hasProcess = false,
+  stampId = null,
+  stateId = null,
+  parentId = null,
+  vaultHandle = null,
+  vaultSlug = null,
+  vaultVisibility = null,
   showPreview = true,
 }: Props) {
   const [peers, setPeers] = useState<Peer[]>([]);
@@ -385,7 +405,13 @@ export function Ii1SendToDmSheet({
     setPreviewFailed(false);
     setActionBusy(false);
     setShareMode("post");
-  }, [open, postId]);
+    trackShareEvent("share.opened", {
+      kind: "post",
+      id: postId,
+      has_stamp: Boolean(stampId),
+      has_state: Boolean(stateId),
+    });
+  }, [open, postId, stampId, stateId]);
 
   useEffect(() => {
     if (!modes.some((m) => m.mode === shareMode)) {
@@ -393,6 +419,42 @@ export function Ii1SendToDmSheet({
     }
   }, [modes, shareMode]);
 
+  function buildPackage(mode: Ii1ShareMode = activeMode?.mode ?? "post") {
+    const origin = publicWebShareOrigin(
+      typeof window !== "undefined" ? window.location.origin : undefined,
+    );
+    const stillIndex =
+      mode === "process"
+        ? activeProcessIndex
+        : mode === "playstrip"
+          ? activeSlideIndex
+          : undefined;
+    const asset = currentAssetUrl(mode);
+    return buildPostSharePackage({
+      postId,
+      handle: authorHandle,
+      caption,
+      mode,
+      projectId,
+      projectTitle,
+      mediaUrl: asset || mediaUrl,
+      stillIndex,
+      stampId: stampId ?? undefined,
+      stateId: stateId ?? undefined,
+      parentId: parentId ?? undefined,
+      vaultHandle,
+      vaultSlug,
+      vaultVisibility,
+      origin,
+    });
+  }
+
+  function sharePayload() {
+    const mode = activeMode?.mode ?? "post";
+    const pkg = buildPackage(mode);
+    const textPayload = adaptTextLink(pkg);
+    return { link: textPayload.url, text: textPayload.text, mode, pkg };
+  }
   useEffect(() => {
     if (!open || !viewerSignedIn) return;
     let cancelled = false;
@@ -481,30 +543,6 @@ export function Ii1SendToDmSheet({
     );
   }, [peers, query]);
 
-  function sharePayload() {
-    const origin = publicWebShareOrigin(
-      typeof window !== "undefined" ? window.location.origin : undefined,
-    );
-    const mode = activeMode?.mode ?? "post";
-    const link = buildShareUrl({
-      origin,
-      postId,
-      handle: authorHandle,
-      mode,
-      projectId,
-    });
-    const text = buildModeShareText({
-      origin,
-      postId,
-      handle: authorHandle,
-      mode,
-      projectId,
-      projectTitle,
-      caption,
-    });
-    return { link, text, mode };
-  }
-
   async function sendTo(peer: Peer) {
     if (!viewerSignedIn || sending) return;
     setSending(peer.handle);
@@ -527,12 +565,23 @@ export function Ii1SendToDmSheet({
         }
         threadId = startData.threadId;
       }
-      const { text } = sharePayload();
+      const { pkg, mode } = sharePayload();
+      const card = adaptChainCard(pkg);
+      trackShareEvent("share.adapter", {
+        kind: pkg.kind,
+        mode,
+        adapter: "chainCard",
+        id: pkg.id,
+        view: pkg.process?.view,
+        still_index: pkg.process?.stillIndex,
+        has_stamp: Boolean(pkg.process?.stampId),
+        has_state: Boolean(pkg.process?.stateId),
+      });
       const send = await fetch(`/api/messages/${encodeURIComponent(threadId)}`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body: text }),
+        body: JSON.stringify({ body: card.body }),
       });
       const sendData = (await send.json().catch(() => ({}))) as { message?: string };
       if (!send.ok) throw new Error(sendData.message || "Could not send");
@@ -550,7 +599,13 @@ export function Ii1SendToDmSheet({
     setActionBusy(true);
     setStatus(null);
     try {
-      const { text } = sharePayload();
+      const { text, pkg, mode } = sharePayload();
+      trackShareEvent("share.adapter", {
+        kind: pkg.kind,
+        mode,
+        adapter: "textLink",
+        id: pkg.id,
+      });
       await navigator.clipboard.writeText(text);
       setStatus("Link copied with II.I tag");
       window.setTimeout(() => setStatus(null), 2200);
@@ -735,7 +790,13 @@ export function Ii1SendToDmSheet({
     if (actionBusy) return;
     setActionBusy(true);
     setStatus(null);
-    const { link, text } = sharePayload();
+    const { link, text, pkg, mode } = sharePayload();
+    trackShareEvent("share.adapter", {
+      kind: pkg.kind,
+      mode,
+      adapter: "ogLink",
+      id: pkg.id,
+    });
     try {
       const outcome = await shareLinkOnly({
         title: "II.I",
@@ -765,9 +826,15 @@ export function Ii1SendToDmSheet({
     if (actionBusy) return;
     setActionBusy(true);
     setStatus(null);
-    const { link, text } = sharePayload();
-    const mode = shareMode;
-    const asset = currentAssetUrl(mode);
+    const { link, text, pkg, mode } = sharePayload();
+    const files = adaptFilesOnly(pkg);
+    trackShareEvent("share.adapter", {
+      kind: pkg.kind,
+      mode,
+      adapter: "filesOnly",
+      id: pkg.id,
+    });
+    const asset = files.mediaUrl || currentAssetUrl(mode);
     try {
       await navigator.clipboard.writeText(text).catch(() => undefined);
       let file: File | null = null;
@@ -860,7 +927,14 @@ export function Ii1SendToDmSheet({
               role="tab"
               aria-selected={shareMode === m.mode}
               className={`ii1-send-dm__mode${shareMode === m.mode ? " is-on" : ""}`}
-              onClick={() => setShareMode(m.mode)}
+              onClick={() => {
+                setShareMode(m.mode);
+                trackShareEvent("share.mode", {
+                  kind: "post",
+                  mode: m.mode,
+                  id: postId,
+                });
+              }}
             >
               {m.label}
             </button>

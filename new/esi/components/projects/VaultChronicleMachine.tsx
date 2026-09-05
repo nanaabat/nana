@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ChronicleMachineDisplay } from "@/components/chronicle/ChronicleMachineDisplay";
 import { ZipInboxPanel } from "@/components/projects/ZipInboxPanel";
+import { indexChronicleFrameByState } from "@/lib/chronicle/chronicle-share-landing";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import { GOS_VAULT_COPY } from "@/lib/copy/gos-vault";
 
@@ -63,13 +64,7 @@ export function VaultChronicleMachine({
         setBranches(json.branches?.length ? json.branches : ["main"]);
         onFrameCountChange?.(nextFrames.length);
 
-        let nextIndex = Math.max(0, nextFrames.length - 1);
-        const tip = focusStateId?.trim();
-        if (tip && nextFrames.length > 0) {
-          const tipIdx = nextFrames.findIndex((f) => f.stateId === tip);
-          if (tipIdx >= 0) nextIndex = tipIdx;
-        }
-        setIndex(nextIndex);
+        setIndex(indexChronicleFrameByState(nextFrames, focusStateId));
       } catch {
         setError("Could not load Chronicle");
         setFrames([]);

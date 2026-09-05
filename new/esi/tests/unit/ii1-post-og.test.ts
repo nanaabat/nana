@@ -33,6 +33,38 @@ describe("II.I post OG preview", () => {
     ).toBe("https://cdn.example/frame.jpg");
   });
 
+  it("honors stamp and still selectors for still-accurate cards", () => {
+    expect(
+      pickOgStillRef(
+        {
+          mediaUrl: "https://cdn.example/cover.jpg",
+          mediaSlides: [
+            { url: "https://cdn.example/s0.jpg" },
+            { url: "https://cdn.example/s1.jpg" },
+          ],
+          processStamps: [
+            { id: "a", faceMediaUrl: "https://cdn.example/a.jpg", options: [] },
+            { id: "b", faceMediaUrl: "https://cdn.example/b.jpg", options: [] },
+          ],
+        },
+        { stampId: "b", view: "process" },
+      ),
+    ).toBe("https://cdn.example/b.jpg");
+    expect(
+      pickOgStillRef(
+        {
+          mediaUrl: "https://cdn.example/cover.jpg",
+          mediaSlides: [
+            { url: "https://cdn.example/s0.jpg" },
+            { url: "https://cdn.example/s1.jpg" },
+          ],
+          processStamps: [],
+        },
+        { stillIndex: 1, view: "playstrip" },
+      ),
+    ).toBe("https://cdn.example/s1.jpg");
+  });
+
   it("resolves relative media paths to absolute fetch URLs for OG raster", async () => {
     const prev = process.env.NEXT_PUBLIC_APP_URL;
     process.env.NEXT_PUBLIC_APP_URL = "https://tryesi.com";

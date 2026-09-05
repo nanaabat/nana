@@ -44,6 +44,23 @@ export function Ii1LineWorldsFeed({ viewerHandle, active: _active = true }: Prop
   const [pillsSnap, setPillsSnap] = useState<Ii1ShippedLine[] | null>(null);
   const [openPillId, setOpenPillId] = useState<string | null>(null);
   const [pillsReady, setPillsReady] = useState(false);
+  const [viewerTimeMachineMark, setViewerTimeMachineMark] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const meRes = await fetch("/api/me", { credentials: "include", cache: "no-store" });
+        const meJson = (await meRes.json().catch(() => ({}))) as { timeMachineMark?: boolean };
+        if (!cancelled) setViewerTimeMachineMark(meJson.timeMachineMark === true);
+      } catch {
+        /* optional */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -249,6 +266,7 @@ export function Ii1LineWorldsFeed({ viewerHandle, active: _active = true }: Prop
                     allowReply
                     detailEnabled
                     viewerHandle={viewerHandle}
+                    viewerTimeMachineMark={viewerTimeMachineMark}
                     onChanged={() => void load()}
                   />
                 </li>
@@ -272,6 +290,7 @@ export function Ii1LineWorldsFeed({ viewerHandle, active: _active = true }: Prop
                 allowReply
                 detailEnabled
                 viewerHandle={viewerHandle}
+                viewerTimeMachineMark={viewerTimeMachineMark}
                 onChanged={() => void load()}
               />
             </li>
@@ -323,6 +342,7 @@ export function Ii1LineWorldsFeed({ viewerHandle, active: _active = true }: Prop
                 allowReply
                 detailEnabled
                 viewerHandle={viewerHandle}
+                viewerTimeMachineMark={viewerTimeMachineMark}
                 onChanged={() => void load()}
               />
             </div>

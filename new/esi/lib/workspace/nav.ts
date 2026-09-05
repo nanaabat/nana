@@ -207,7 +207,7 @@ export function accountTabActive(pathname: string, href: string): boolean {
 }
 
 function adminTitleForPath(pathname: string): string {
-  if (pathname.startsWith("/team-chat")) return "Team chat";
+  if (pathname.startsWith("/team-chat")) return "Team Line";
   if (pathname === "/admin" || pathname === "/admin/") return "Admin OS";
   if (pathname.startsWith("/admin/application")) return "Applications";
   if (pathname.startsWith("/admin/waitlist")) return "Pricing waitlist";

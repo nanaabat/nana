@@ -16,6 +16,7 @@ import {
   type Ii1LineExpiryMode,
   type Ii1LineVisibility,
 } from "@/lib/ii1/shipped-lines";
+import { canAuthorAddOn } from "@/lib/ii1/line-addon";
 
 /** True only when the esi_ii1_lines table itself is missing (not a missing column). */
 function missingLinesTable(message: string): boolean {
@@ -232,6 +233,8 @@ export async function createShippedLine(opts: {
   expiryMode?: Ii1LineExpiryMode;
   visibility?: Ii1LineVisibility;
   replyToLineId?: string | null;
+  /** Author-only immutable tip; same chain link as reply, ownership enforced. */
+  addOnToLineId?: string | null;
   forkFromLineId?: string | null;
   quoteToLineId?: string | null;
 }): Promise<Ii1ShippedLine> {
@@ -247,17 +250,30 @@ export async function createShippedLine(opts: {
   let rootLineId: string | null = null;
   let forkFromLineId: string | null = null;
 
-  if (opts.replyToLineId && opts.forkFromLineId) {
+  if ((opts.replyToLineId || opts.addOnToLineId) && opts.forkFromLineId) {
     throw new Error("Cannot seal and fork in one Line");
   }
 
-  if (opts.replyToLineId) {
-    const parent = await getShippedLineById(opts.replyToLineId);
+  const addOnToLineId = opts.addOnToLineId ? String(opts.addOnToLineId).trim() : "";
+  const replyTargetId =
+    addOnToLineId || (opts.replyToLineId ? String(opts.replyToLineId).trim() : "");
+  if (addOnToLineId && opts.replyToLineId && addOnToLineId !== String(opts.replyToLineId).trim()) {
+    throw new Error("Cannot mix Add on and Seal targets");
+  }
+
+  if (replyTargetId) {
+    const parent = await getShippedLineById(replyTargetId);
     if (!parent) throw new Error("Line not found");
     if (!isLineActive(parent, createdAt)) throw new Error("That Line is no longer active");
+    if (addOnToLineId && !canAuthorAddOn(parent, opts.userId)) {
+      throw new Error("Only the author can add on to this Line");
+    }
     const rootId = parent.rootLineId ?? parent.id;
     const root = rootId === parent.id ? parent : await getShippedLineById(rootId);
     if (!root || !isLineActive(root, createdAt)) throw new Error("That chain is no longer active");
+    if (addOnToLineId && root.userId !== opts.userId) {
+      throw new Error("Only the author can add on to this Line");
+    }
     replyToLineId = parent.id;
     rootLineId = rootId;
     expiryMode = root.expiryMode;

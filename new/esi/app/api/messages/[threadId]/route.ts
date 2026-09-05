@@ -6,10 +6,13 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { isBetaEngineerUser } from "@/lib/beta/membership";
 import { setChainPinned } from "@/lib/db/chain-pins";
 import {
+  getDmThreadParticipantStatus,
   listDmMessages,
   sendDmMessage,
   setDmThreadMemberStatus,
 } from "@/lib/db/esi-dms";
+import { getChainReadAt, markIi1ChainRead } from "@/lib/db/ii1-chain-read";
+import { attachLineReactions } from "@/lib/db/line-reactions";
 import {
   listGroupChainMessages,
   sendGroupChainMessage,
@@ -45,6 +48,7 @@ type ChainApiMessage = {
   body: string;
   createdAt: string;
   replyToMessageId?: string | null;
+  reactions?: Array<{ emoji: string; count: number; reactedByMe: boolean }>;
 };
 
 function mapFeedToChainMessages(
@@ -89,10 +93,13 @@ export async function GET(request: Request, context: RouteContext) {
       }
       const feedKey = loungeKind === "announcements" ? "announcements" : loungeKind;
       const feed = await fetchBetaLoungeFeed(feedKey);
+      const mapped = mapFeedToChainMessages(feed);
+      const messages = await attachLineReactions(threadId, mapped, user.id);
       return jsonOk(request, {
         threadId,
         kind: loungeKind === "announcements" ? "beta" : "lounge",
-        messages: mapFeedToChainMessages(feed),
+        cipher: "shared",
+        messages,
         viewerId: user.id,
       });
     }
@@ -107,21 +114,36 @@ export async function GET(request: Request, context: RouteContext) {
         ? teamChannel
         : "general";
       const feed = await fetchTeamChatFeed(feedKey);
+      const mapped = mapFeedToChainMessages(feed);
+      const messages = await attachLineReactions(threadId, mapped, user.id);
       return jsonOk(request, {
         threadId,
         kind: "team",
-        messages: mapFeedToChainMessages(feed),
+        cipher: "shared",
+        messages,
         viewerId: user.id,
         ownership: "admin_console",
       });
     }
 
     if (parseGroupChainThreadId(threadId)) {
-      const messages = await listGroupChainMessages(threadId, user.id);
-      return jsonOk(request, { threadId, messages, viewerId: user.id });
+      const raw = await listGroupChainMessages(threadId, user.id);
+      const messages = await attachLineReactions(threadId, raw, user.id);
+      return jsonOk(request, { threadId, kind: "group", cipher: "shared", messages, viewerId: user.id });
     }
     const messages = await listDmMessages(threadId, user.id);
-    return jsonOk(request, { threadId, messages, viewerId: user.id });
+    const access = await getDmThreadParticipantStatus(threadId, user.id);
+    const peerReadAt = access?.peerUserId
+      ? await getChainReadAt(access.peerUserId, threadId).catch(() => null)
+      : null;
+    return jsonOk(request, {
+      threadId,
+      kind: "direct",
+      cipher: "e2e",
+      messages,
+      viewerId: user.id,
+      peerReadAt,
+    });
   } catch (e) {
     const message = e instanceof Error ? e.message : "Could not load thread";
     if (/forbidden/i.test(message)) {
@@ -208,10 +230,12 @@ export async function POST(request: Request, context: RouteContext) {
     }
 
     if (parseGroupChainThreadId(threadId)) {
+      const reply = parseChainReply(text);
       const message = await sendGroupChainMessage({
         threadId,
         senderId: user.id,
         body: text,
+        replyToMessageId: reply?.messageId || null,
       });
       after(() => {
         void notifyGroupChainRecipients({ threadId, actorId: user.id });
@@ -219,10 +243,12 @@ export async function POST(request: Request, context: RouteContext) {
       return jsonOk(request, { message, notifications_queued: true }, { status: 201 });
     }
 
+    const reply = parseChainReply(text);
     const message = await sendDmMessage({
       threadId,
       senderId: user.id,
       body: text,
+      replyToMessageId: reply?.messageId || null,
     });
 
     after(async () => {
@@ -268,6 +294,18 @@ export async function PATCH(request: Request, context: RouteContext) {
 
   const action = typeof body.action === "string" ? body.action.trim().toLowerCase() : "";
   try {
+    if (action === "mark_read" || action === "read") {
+      const readAt =
+        typeof body.readAt === "string" && body.readAt.trim()
+          ? body.readAt.trim()
+          : new Date().toISOString();
+      const stamped = await markIi1ChainRead({
+        userId: user.id,
+        threadId,
+        readAt,
+      });
+      return jsonOk(request, { threadId, readAt: stamped });
+    }
     if (action === "pin" || action === "unpin") {
       if (action === "pin") {
         const allowed = await userCanPinChainThread(user.id, threadId);

@@ -33,14 +33,58 @@ export function isLikelyVideoMediaRef(raw: string): boolean {
   return /\.(mp4|mov|webm|m4v|m3u8)(\?|#|$)/.test(value) || value.includes("video%2f");
 }
 
-export function pickOgStillRef(moment: {
-  mediaUrl?: string;
-  mediaSlides?: Array<{ url?: string | null }> | null;
-  processStamps?: Array<{
-    faceMediaUrl?: string | null;
-    options?: Array<{ mediaUrl?: string | null }>;
-  }> | null;
-}): string | null {
+export type OgStillSelectors = {
+  /** Prefer this carousel / film-strip index when set. */
+  stillIndex?: number | null;
+  /** Prefer this process stamp id when set. */
+  stampId?: string | null;
+  view?: "post" | "playstrip" | "process" | string | null;
+};
+
+export function pickOgStillRef(
+  moment: {
+    mediaUrl?: string;
+    mediaSlides?: Array<{ url?: string | null }> | null;
+    processStamps?: Array<{
+      id?: string | null;
+      faceMediaUrl?: string | null;
+      options?: Array<{ mediaUrl?: string | null }>;
+    }> | null;
+  },
+  selectors?: OgStillSelectors | null,
+): string | null {
+  const stillIndex =
+    selectors?.stillIndex != null && selectors.stillIndex >= 0
+      ? Math.floor(selectors.stillIndex)
+      : null;
+  const stampId = String(selectors?.stampId || "").trim();
+  const view = String(selectors?.view || "").trim();
+
+  if (stampId && moment.processStamps?.length) {
+    const hit = moment.processStamps.find((s) => String(s?.id || "").trim() === stampId);
+    if (hit) {
+      const face = typeof hit.faceMediaUrl === "string" ? hit.faceMediaUrl.trim() : "";
+      if (face && !isLikelyVideoMediaRef(face)) return face;
+      for (const opt of hit.options ?? []) {
+        const url = typeof opt?.mediaUrl === "string" ? opt.mediaUrl.trim() : "";
+        if (url && !isLikelyVideoMediaRef(url)) return url;
+      }
+    }
+  }
+
+  if (stillIndex != null) {
+    if ((view === "playstrip" || view === "post") && moment.mediaSlides?.length) {
+      const slide = moment.mediaSlides[stillIndex];
+      const url = typeof slide?.url === "string" ? slide.url.trim() : "";
+      if (url && !isLikelyVideoMediaRef(url)) return url;
+    }
+    if (view === "process" && moment.processStamps?.length) {
+      const stamp = moment.processStamps[stillIndex];
+      const face = typeof stamp?.faceMediaUrl === "string" ? stamp.faceMediaUrl.trim() : "";
+      if (face && !isLikelyVideoMediaRef(face)) return face;
+    }
+  }
+
   const refs: string[] = [];
   const cover = typeof moment.mediaUrl === "string" ? moment.mediaUrl.trim() : "";
   if (cover) refs.push(cover);
@@ -90,15 +134,38 @@ export async function resolveOgImageFetchUrl(raw: string): Promise<string | null
 }
 
 /** Public post fields X, Instagram DMs, and iMessage use to unfurl `/m/{id}`. */
-export async function loadPublicMomentOgPreview(id: string): Promise<Ii1PostOgPreview | null> {
+export async function loadPublicMomentOgPreview(
+  id: string,
+  selectors?: OgStillSelectors | null,
+): Promise<Ii1PostOgPreview | null> {
   const demo = getIi1DemoPost(id);
   if (demo) {
     const handle = demo.author?.handle?.replace(/^@/, "") || null;
     const caption = (demo.caption ?? "").trim();
-    const still =
-      [demo.main?.url, demo.process?.[0]?.face?.url, demo.pdfPages?.[0]]
-        .filter((url): url is string => typeof url === "string" && url.trim().length > 0)
-        .find((url) => !isLikelyVideoMediaRef(url)) ?? null;
+    const stillIndex =
+      selectors?.stillIndex != null && selectors.stillIndex >= 0
+        ? Math.floor(selectors.stillIndex)
+        : null;
+    let still: string | null = null;
+    if (stillIndex != null && demo.slides?.[stillIndex]?.url) {
+      const u = demo.slides[stillIndex].url;
+      if (u && !isLikelyVideoMediaRef(u)) still = u;
+    }
+    if (!still && selectors?.stampId && demo.process?.length) {
+      const hit = demo.process.find((s) => s.id === selectors.stampId);
+      const u = hit?.face?.url;
+      if (u && !isLikelyVideoMediaRef(u)) still = u;
+    }
+    if (!still && stillIndex != null && demo.process?.[stillIndex]?.face?.url) {
+      const u = demo.process[stillIndex].face.url;
+      if (u && !isLikelyVideoMediaRef(u)) still = u;
+    }
+    if (!still) {
+      still =
+        [demo.main?.url, demo.process?.[0]?.face?.url, demo.pdfPages?.[0]]
+          .filter((url): url is string => typeof url === "string" && url.trim().length > 0)
+          .find((url) => !isLikelyVideoMediaRef(url)) ?? null;
+    }
     const imageFetchUrl = still ? await resolveOgImageFetchUrl(still).catch(() => null) : null;
     return {
       id: demo.id,
@@ -130,7 +197,7 @@ export async function loadPublicMomentOgPreview(id: string): Promise<Ii1PostOgPr
   const ogDescription = caption
     ? caption.slice(0, 160)
     : "Open this process on II.I. Look first. Sign in or Sign up to love, comment, Fork, and follow.";
-  const ref = pickOgStillRef(moment);
+  const ref = pickOgStillRef(moment, selectors);
   const imageFetchUrl = ref ? await resolveOgImageFetchUrl(ref).catch(() => null) : null;
 
   return { id: moment.id, handle, caption, ogTitle, ogDescription, imageFetchUrl };
