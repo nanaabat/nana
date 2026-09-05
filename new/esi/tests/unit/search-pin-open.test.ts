@@ -20,8 +20,8 @@ describe("search pin open", () => {
     expect(src).toContain("Ii1SearchFloatingDock");
     expect(src).toContain("postsToSearchMediaPins");
     expect(src).toContain("ii1-search__grid");
-    expect(src).toContain("`/u/${encodeURIComponent(person.handle)}`");
-    expect(src).toMatch(/onDoubleClick=\{\(\) => \{\s*window\.location\.assign\(`\/u\/\$\{encodeURIComponent\(person\.handle\)\}`\);/);
+    expect(src).toContain("mainProfileHref");
+    expect(src).toMatch(/onDoubleClick=\{\(\) => \{\s*window\.location\.assign\(mainProfileHref\(person\.handle\)\);/);
     // Scope tabs and placeholder live on the floating dock, not the masonry chrome.
     expect(dock).toContain("ii1-search-dock__tabs");
     expect(dock).toContain("Profiles");
