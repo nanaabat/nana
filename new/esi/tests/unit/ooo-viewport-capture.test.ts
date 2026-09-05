@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  oooStudioViewportStoragePath,
   oooViewportStoragePath,
   sanitizeViewportClientEventId,
   viewportClientEventIdMatchesStorage,
+  viewportStudioPreviewApiUrl,
 } from "@/lib/db/ooo-viewport-capture";
 
 describe("sanitizeViewportClientEventId", () => {
@@ -12,6 +14,10 @@ describe("sanitizeViewportClientEventId", () => {
     expect(oooViewportStoragePath("proj-1", raw)).toBe(
       "proj-1/ooo-viewports/rec-abc-123-x.png",
     );
+    expect(oooStudioViewportStoragePath("proj-1", raw)).toBe(
+      "proj-1/ooo-viewports/rec-abc-123-x.studio.png",
+    );
+    expect(viewportStudioPreviewApiUrl("proj-1", raw)).toContain("role=studio");
   });
 });
 

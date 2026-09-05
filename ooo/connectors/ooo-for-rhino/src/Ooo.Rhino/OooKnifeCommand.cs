@@ -9,14 +9,16 @@ namespace Ooo.Rhino;
 [Guid("C2D3E4F5-A6B7-4890-CDEF-123456789ABC")]
 public class OooKnifeCommand : Command
 {
-    public override string EnglishName => "OooKnife";
+    public override string EnglishName => "Knife";
 
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode)
+    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => Run(doc, mode);
+
+    internal static Result Run(RhinoDoc doc, RunMode mode)
     {
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         if (string.IsNullOrEmpty(session.ProjectId))
         {
-            RhinoApp.WriteLine("OOO: run OooConnect first.");
+            RhinoApp.WriteLine(DoodCopy.ConnectFirst);
             return Result.Nothing;
         }
 
@@ -53,7 +55,17 @@ public class OooKnifeCommand : Command
             return Result.Failure;
         }
 
-        RhinoApp.WriteLine($"OOO Knife opened: {result.ChildPath}");
+        RhinoApp.WriteLine($"Knife opened: {result.ChildPath}");
         return Result.Success;
     }
+}
+
+[Guid("C2D3E4F5-A6B7-4890-CDEF-123456789ABD")]
+[CommandStyle(Style.Hidden)]
+public class OooKnifeLegacyCommand : Command
+{
+    public override string EnglishName => "OooKnife";
+
+    protected override Result RunCommand(RhinoDoc doc, RunMode mode) =>
+        OooKnifeCommand.Run(doc, mode);
 }

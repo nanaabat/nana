@@ -9,6 +9,10 @@ export function viewportPreviewApiUrl(projectId: string, clientEventId: string):
   return `/api/projects/${encodeURIComponent(projectId)}/ooo/viewport/preview?client_event_id=${encodeURIComponent(clientEventId)}`;
 }
 
+export function viewportStudioPreviewApiUrl(projectId: string, clientEventId: string): string {
+  return `${viewportPreviewApiUrl(projectId, clientEventId)}&role=studio`;
+}
+
 /** Storage filenames strip unsafe chars; match both raw and sanitized client_event_id. */
 export function sanitizeViewportClientEventId(clientEventId: string): string {
   return clientEventId.replace(/[^a-zA-Z0-9._-]+/g, "-").slice(0, 120);
@@ -33,6 +37,14 @@ export function oooViewportStoragePath(
   return `${projectId}/ooo-viewports/${safe}.png`;
 }
 
+export function oooStudioViewportStoragePath(
+  projectId: string,
+  clientEventId: string,
+): string {
+  const safe = sanitizeViewportClientEventId(clientEventId);
+  return `${projectId}/ooo-viewports/${safe}.studio.png`;
+}
+
 /** Attach a Rhino viewport PNG to an OOO History row (creates event stub if ingest is still in flight). */
 export async function attachOooViewportCapture(input: {
   projectId: string;
@@ -40,11 +52,15 @@ export async function attachOooViewportCapture(input: {
   clientEventId: string;
   pngBytes: Uint8Array;
   label?: string | null;
+  role?: "witness" | "studio" | null;
 }): Promise<{ storagePath: string; previewUrl: string | null }> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
 
-  const storagePath = oooViewportStoragePath(input.projectId, input.clientEventId);
+  const studio = input.role === "studio";
+  const storagePath = studio
+    ? oooStudioViewportStoragePath(input.projectId, input.clientEventId)
+    : oooViewportStoragePath(input.projectId, input.clientEventId);
   const sha = createHash("sha256").update(input.pngBytes).digest("hex");
 
   const { error: uploadErr } = await admin.storage.from(STORAGE_BUCKET).upload(storagePath, input.pngBytes, {
@@ -60,16 +76,23 @@ export async function attachOooViewportCapture(input: {
     .eq("client_event_id", input.clientEventId)
     .maybeSingle();
 
-  const mergedPayload = {
-    ...((existing?.payload as Record<string, unknown> | null) ?? {}),
-    viewport_storage_path: storagePath,
-    viewport_sha256: sha,
-    preview_kind: "image",
-    actor_label:
-      typeof (existing?.payload as Record<string, unknown> | undefined)?.actor_label === "string"
-        ? String((existing?.payload as Record<string, unknown>).actor_label)
-        : "Owner",
-  };
+  const prior = (existing?.payload as Record<string, unknown> | null) ?? {};
+  const mergedPayload = studio
+    ? {
+        ...prior,
+        studio_viewport_storage_path: storagePath,
+        studio_viewport_sha256: sha,
+        actor_label:
+          typeof prior.actor_label === "string" ? String(prior.actor_label) : "Owner",
+      }
+    : {
+        ...prior,
+        viewport_storage_path: storagePath,
+        viewport_sha256: sha,
+        preview_kind: "image",
+        actor_label:
+          typeof prior.actor_label === "string" ? String(prior.actor_label) : "Owner",
+      };
 
   if (existing?.id) {
     const { error } = await admin
@@ -95,7 +118,9 @@ export async function attachOooViewportCapture(input: {
     });
   }
 
-  const previewUrl = viewportPreviewApiUrl(input.projectId, input.clientEventId);
+  const previewUrl = studio
+    ? viewportStudioPreviewApiUrl(input.projectId, input.clientEventId)
+    : viewportPreviewApiUrl(input.projectId, input.clientEventId);
   return { storagePath, previewUrl };
 }
 
@@ -105,6 +130,7 @@ export function viewportStoragePathCandidates(input: {
   clientEventId: string;
   payloadStoragePath?: string | null;
   forkParentProjectId?: string | null;
+  role?: "witness" | "studio" | null;
 }): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
@@ -114,10 +140,19 @@ export function viewportStoragePathCandidates(input: {
     seen.add(trimmed);
     out.push(trimmed);
   };
-  add(oooViewportStoragePath(input.projectId, input.clientEventId));
+  const studio = input.role === "studio";
+  add(
+    studio
+      ? oooStudioViewportStoragePath(input.projectId, input.clientEventId)
+      : oooViewportStoragePath(input.projectId, input.clientEventId),
+  );
   add(input.payloadStoragePath);
   if (input.forkParentProjectId) {
-    add(oooViewportStoragePath(input.forkParentProjectId, input.clientEventId));
+    add(
+      studio
+        ? oooStudioViewportStoragePath(input.forkParentProjectId, input.clientEventId)
+        : oooViewportStoragePath(input.forkParentProjectId, input.clientEventId),
+    );
   }
   return out;
 }
@@ -130,6 +165,7 @@ export async function loadOooViewportPng(input: {
   payloadStoragePath?: string | null;
   /** Parent project when child is a fork (canonical child PNG may be absent). */
   forkParentProjectId?: string | null;
+  role?: "witness" | "studio" | null;
 }): Promise<{ bytes: Uint8Array; storagePath: string } | null> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return null;
@@ -235,7 +271,38 @@ export async function listStoredViewportClientEventIds(
     for (const file of data ?? []) {
       const name = String(file.name || "");
       if (!name.endsWith(".png")) continue;
+      if (name.endsWith(".studio.png")) continue;
       const eventId = name.slice(0, -4);
+      if (eventId) ids.add(eventId);
+    }
+  }
+
+  return ids;
+}
+
+/** Seal chapter-card ids (`{recordId}.studio.png`). Independent of witness stills. */
+export async function listStoredStudioViewportClientEventIds(
+  projectId: string,
+  forkParentProjectId?: string | null,
+): Promise<Set<string>> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return new Set();
+
+  const ids = new Set<string>();
+  const prefixes = [projectId];
+  const parent = forkParentProjectId?.trim();
+  if (parent && parent !== projectId) prefixes.push(parent);
+
+  for (const prefix of prefixes) {
+    const { data, error } = await admin.storage.from(STORAGE_BUCKET).list(`${prefix}/ooo-viewports`, {
+      limit: 1000,
+      sortBy: { column: "updated_at", order: "desc" },
+    });
+    if (error) continue;
+    for (const file of data ?? []) {
+      const name = String(file.name || "");
+      if (!name.endsWith(".studio.png")) continue;
+      const eventId = name.slice(0, -".studio.png".length);
       if (eventId) ids.add(eventId);
     }
   }
@@ -265,7 +332,7 @@ export async function resolveLatestStoredViewportPreviewUrl(
     if (error) continue;
     for (const file of data ?? []) {
       const name = String(file.name || "");
-      if (!name.endsWith(".png")) continue;
+      if (!name.endsWith(".png") || name.endsWith(".studio.png")) continue;
       const eventId = name.slice(0, -4);
       if (!eventId) continue;
       const updatedAt = file.updated_at ? Date.parse(String(file.updated_at)) : 0;

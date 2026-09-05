@@ -11,6 +11,7 @@ namespace Ooo.Rhino;
 
 /// <summary>Print installed Dood version (quiet).</summary>
 [Guid("C7A3E9F2-1B4D-4F8A-9E6C-2D5A8B7C4E1F")]
+[CommandStyle(Style.Hidden)]
 public class OooVersionCommand : Command
 {
     public override string EnglishName => "OooVersion";

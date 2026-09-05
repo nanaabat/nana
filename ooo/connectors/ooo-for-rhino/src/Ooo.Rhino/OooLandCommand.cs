@@ -9,9 +9,11 @@ namespace Ooo.Rhino;
 [Guid("BD4E5F60-7182-4345-CD6E-0F1A2B3C4D5E")]
 public class OooLandCommand : Command
 {
-    public override string EnglishName => "OooLand";
+    public override string EnglishName => "Land";
 
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode)
+    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => Run(doc, mode);
+
+    internal static Result Run(RhinoDoc doc, RunMode mode)
     {
         if (!OooRhinoFeature.LandEnabled)
         {
@@ -29,7 +31,7 @@ public class OooLandCommand : Command
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         if (string.IsNullOrEmpty(session.ProjectId))
         {
-            RhinoApp.WriteLine("Run OooConnect first.");
+            RhinoApp.WriteLine(DoodCopy.ConnectFirst);
             return Result.Nothing;
         }
 
@@ -41,22 +43,22 @@ public class OooLandCommand : Command
         else
         {
             var gs = new global::Rhino.Input.Custom.GetString();
-            gs.SetCommandPrompt("OOO record id to land on (or 'head')");
+            gs.SetCommandPrompt("Stay at this moment, or Latest");
             gs.SetDefaultString(session.ViewingRecordId ?? session.TimelineHead ?? "head");
             if (gs.Get() != GetResult.String)
                 return Result.Cancel;
             recordId = gs.StringResult().Trim();
-            if (string.Equals(recordId, "head", System.StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(recordId, "head", System.StringComparison.OrdinalIgnoreCase)
+                || string.Equals(recordId, "Latest", System.StringComparison.OrdinalIgnoreCase))
             {
                 var latest = LandService.ReturnToLatest(doc, session, plugin.Client);
                 if (!latest.Ok)
                 {
-                    RhinoApp.WriteLine($"OOO Land failed: {latest.Error}");
+                    RhinoApp.WriteLine($"Land failed: {latest.Error}");
                     return Result.Failure;
                 }
 
-                RhinoApp.WriteLine(
-                    $"OOO Land @ latest ({latest.RecordId}): updated {latest.Applied} object(s), skipped {latest.Skipped}.");
+                RhinoApp.WriteLine("Back at latest.");
                 HistoryPanelHost.RefreshAll();
                 return Result.Success;
             }
@@ -68,13 +70,22 @@ public class OooLandCommand : Command
             doc, session, plugin.Client, recordId, force: true, previewOnly: false);
         if (!result.Ok)
         {
-            RhinoApp.WriteLine($"OOO Land failed: {result.Error}");
+            RhinoApp.WriteLine($"Land failed: {result.Error}");
             return Result.Failure;
         }
 
-        RhinoApp.WriteLine(
-            $"OOO Land @ {result.RecordId}: updated {result.Applied} object(s), skipped {result.Skipped}.");
+        RhinoApp.WriteLine("Landed.");
         HistoryPanelHost.RefreshAll();
         return Result.Success;
     }
+}
+
+[Guid("BD4E5F60-7182-4345-CD6E-0F1A2B3C4D5F")]
+[CommandStyle(Style.Hidden)]
+public class OooLandLegacyCommand : Command
+{
+    public override string EnglishName => "OooLand";
+
+    protected override Result RunCommand(RhinoDoc doc, RunMode mode) =>
+        OooLandCommand.Run(doc, mode);
 }
