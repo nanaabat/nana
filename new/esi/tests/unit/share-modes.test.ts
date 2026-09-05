@@ -3,6 +3,7 @@ import {
   availableShareModes,
   buildModeShareText,
   buildShareUrl,
+  parseShareLandingParams,
   parseShareViewParam,
 } from "@/lib/social/share-modes";
 
@@ -25,8 +26,11 @@ describe("share modes", () => {
         handle: "nana",
         mode: "vault",
         projectId: "proj-1",
+        vaultHandle: "nana",
+        vaultSlug: "studio",
+        vaultVisibility: "public",
       }),
-    ).toBe("https://tryesi.com/projects/proj-1");
+    ).toBe("https://tryesi.com/u/nana/studio");
     expect(
       buildShareUrl({
         origin,
@@ -34,8 +38,12 @@ describe("share modes", () => {
         handle: "nana",
         mode: "chronicle",
         projectId: "proj-1",
+        vaultHandle: "nana",
+        vaultSlug: "studio",
+        vaultVisibility: "public",
+        stateId: "st-1",
       }),
-    ).toBe("https://tryesi.com/projects/proj-1#chronicle");
+    ).toBe("https://tryesi.com/u/nana/studio?tab=chronicle&state=st-1");
   });
 
   it("filters modes by post capabilities", () => {
@@ -69,9 +77,15 @@ describe("share modes", () => {
     expect(text).toContain("view=process");
   });
 
-  it("parses view query param", () => {
+  it("parses view query param and landing selectors", () => {
     expect(parseShareViewParam("playstrip")).toBe("playstrip");
     expect(parseShareViewParam("process")).toBe("process");
     expect(parseShareViewParam(null)).toBe("post");
+    expect(parseShareLandingParams({ view: "process", i: "2", stamp: "s" })).toEqual({
+      view: "process",
+      stillIndex: 2,
+      stampId: "s",
+      stateId: null,
+    });
   });
 });

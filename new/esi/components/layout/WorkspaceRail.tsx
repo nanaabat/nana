@@ -1,10 +1,11 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { EsiLogo } from "@/components/brand/EsiLogo";
 import { RailProfileDock } from "@/components/layout/RailProfileDock";
 import { useWorkspaceProducts } from "@/components/layout/WorkspaceProductsContext";
 import { onHardNavClick } from "@/lib/nav/hard-navigate";
+import { loungeChainInboxHref } from "@/lib/projects/line";
 import { isAccountPath, isDeskFolderPath, isDoodFolderPath } from "@/lib/workspace/nav";
 
 const PRIMARY = [
@@ -162,6 +163,12 @@ export function WorkspaceRail({
   showBetaHub = false,
 }: WorkspaceRailProps) {
   const pathname = usePathname() ?? "/studio";
+  const searchParams = useSearchParams();
+  const loungeHref = loungeChainInboxHref();
+  const loungeActive =
+    pathname.startsWith("/beta-lounge") ||
+    ((pathname === "/explore/line" || pathname.startsWith("/explore/line/")) &&
+      (searchParams.get("folder") === "lounge" || searchParams.get("lounge") === "1"));
   const showBeta = showBetaHub || isBetaEngineer || isAdmin;
   const { showDood } = useWorkspaceProducts();
   const items = PRIMARY.filter((item) => (item.match === "dood" ? showDood : true));
@@ -202,13 +209,11 @@ export function WorkspaceRail({
 
         {isBetaEngineer ? (
           <a
-            href="/beta-lounge"
-            className={`esi-workspace__rail-link${
-              pathname.startsWith("/beta-lounge") ? " is-active" : ""
-            }`}
-            aria-current={pathname.startsWith("/beta-lounge") ? "page" : undefined}
-            title="Beta Lounge"
-            onClick={(e) => onHardNavClick("/beta-lounge", e)}
+            href={loungeHref}
+            className={`esi-workspace__rail-link${loungeActive ? " is-active" : ""}`}
+            aria-current={loungeActive ? "page" : undefined}
+            title="Lounge Line"
+            onClick={(e) => onHardNavClick(loungeHref, e)}
           >
             <span className="esi-workspace__rail-icon">
               <RailIcon name="beta" />

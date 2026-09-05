@@ -1,7 +1,7 @@
 "use client";
 
 import type { MouseEvent } from "react";
-import { phonePagerRootId } from "@/lib/nav/phone-tabs";
+import { isPhonePagerShellPath, phonePagerRootId } from "@/lib/nav/phone-tabs";
 
 /**
  * Next soft navigations between workspace/Explore tabs were aborting RSC
@@ -10,6 +10,7 @@ import { phonePagerRootId } from "@/lib/nav/phone-tabs";
  *
  * Exception: Instagram-style soft nav between the five phone pager roots
  * (Ladder · Profile · Line · Search · Chronicle) so keep-alive can win.
+ * Create / Insights / settings leave the shell and must hard-nav.
  */
 export function onHardNavClick(href: string, e: MouseEvent<HTMLAnchorElement>) {
   if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
@@ -37,6 +38,14 @@ export function shouldHardNavIi1PhoneTab(
   const toRoot = phonePagerRootId(targetPath);
   // Soft hop between exact pager roots (Instagram keep-alive).
   if (fromRoot && toRoot) return false;
+  // Leave shell for Create / Insights / nested routes (soft Link was a no-op).
+  if (
+    isPhonePagerShellPath(pathname) &&
+    targetPath &&
+    !isPhonePagerShellPath(targetPath)
+  ) {
+    return true;
+  }
   if (isSearchPath(pathname) || isSearchPath(targetPath)) return true;
   return false;
 }

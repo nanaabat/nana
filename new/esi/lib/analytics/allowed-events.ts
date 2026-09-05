@@ -44,6 +44,10 @@ export const ALLOWED_ANALYTICS_EVENTS = new Set([
   "offline.second_instance_blocked",
   "offline.land_blocked_local_only",
   "offline.land_blocked_pending_blobs",
+  "share.opened",
+  "share.mode",
+  "share.adapter",
+  "share.landed",
 ]);
 
 export function normalizeCommandName(raw: unknown): string | null {

@@ -220,7 +220,7 @@ export function AdminTeamChat({ adminEmail }: Props) {
             showBrowserChatNotification({
               ...copy,
               tag: `team-${feedKey}-${msg.id}`,
-              href: "/team-chat",
+              href: "/explore/line?surface=inbox&folder=team",
             });
           }
         }
@@ -428,6 +428,9 @@ export function AdminTeamChat({ adminEmail }: Props) {
           <div className="esi-beta-slack__workspace">
             <p className="esi-beta-slack__workspace-name">Esi Team</p>
             <p className="esi-beta-slack__workspace-you">{adminEmail}</p>
+            <p className="esi-beta-slack__workspace-you">
+              <a href="/explore/line?surface=inbox&folder=team">Open as Team Line</a>
+            </p>
           </div>
 
           <nav className="esi-beta-slack__channels">

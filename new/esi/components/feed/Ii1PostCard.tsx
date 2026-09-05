@@ -22,6 +22,7 @@ import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
 import { ZipVaultModal } from "@/components/projects/ZipVaultModal";
 import { triptychCellsAtStep } from "@/lib/morpho/triptych-layout";
 import { onHardNavClick } from "@/lib/nav/hard-navigate";
+import { mainProfileHref } from "@/lib/ii1/line-profile";
 import {
   formatIi1ProcessMediaHint,
   II1_PROCESS_MEDIA_ACCEPT,
@@ -111,6 +112,10 @@ type Props = {
   onOpenImmersive?: () => void;
   /** Shared `/m/{id}` link presentation (`?view=`). */
   initialPresentation?: ShareViewPresentation;
+  /** Film-strip / slide index from `?i=`. */
+  initialStillIndex?: number | null;
+  /** Process stamp id from `?stamp=`. */
+  initialStampId?: string | null;
 };
 
 function relativeWhen(iso: string): string {
@@ -228,10 +233,11 @@ function FeedAttributionRow({
   return (
     <div className="ii1-post__attrib">
       <Link
-        href={`/u/${encodeURIComponent(handle)}`}
+        href={mainProfileHref(handle)}
         className="ii1-post__attrib-link"
         aria-label={`${label} profile`}
         prefetch
+        onClick={(e) => e.stopPropagation()}
       >
         {inner}
       </Link>
@@ -381,6 +387,8 @@ export function Ii1PostCard({
   onProcessContinued,
   onOpenImmersive,
   initialPresentation,
+  initialStillIndex = null,
+  initialStampId = null,
 }: Props) {
   const router = useRouter();
   const stamps = useMemo(() => clampProcessStamps(post.process), [post.process]);
@@ -458,6 +466,17 @@ export function Ii1PostCard({
     if (initialPresentation === "process" && stamps.length > 0) {
       setFeedLook("single");
       setPlaying(false);
+    }
+    if (initialStampId && stamps.length > 0) {
+      const idx = stamps.findIndex((s) => s.id === initialStampId);
+      if (idx >= 0) setStepIndex(idx);
+    } else if (
+      initialStillIndex != null &&
+      initialStillIndex >= 0 &&
+      stamps.length > 0 &&
+      (initialPresentation === "process" || initialPresentation === "post")
+    ) {
+      setStepIndex(Math.min(initialStillIndex, stamps.length - 1));
     }
     // Only reset when switching posts; appends use pendingCursorRef.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional post-id reset
@@ -1365,7 +1384,7 @@ export function Ii1PostCard({
               const forkParentCircle =
                 forkParentPerson?.handle && !isDemo ? (
                   <Link
-                    href={`/u/${encodeURIComponent(forkParentPerson.handle)}`}
+                    href={mainProfileHref(forkParentPerson.handle)}
                     className="ii1-post__fork-parent"
                     aria-label={`@${forkParentPerson.handle} profile`}
                     prefetch
@@ -1394,12 +1413,13 @@ export function Ii1PostCard({
                     <CollabHeaderNames primary={displayName} collaborators={collaborators} />
                   ) : (
                     <Link
-                      href={`/u/${encodeURIComponent(handle)}`}
+                      href={mainProfileHref(handle)}
                       className="ii1-post__handle-link"
                       aria-label={
                         hasCollabAuthors ? `${headerNames} profile` : `${displayName} profile`
                       }
                       prefetch
+                      onClick={(e) => e.stopPropagation()}
                     >
                       <CollabHeaderNames primary={displayName} collaborators={collaborators} />
                     </Link>
@@ -1431,12 +1451,13 @@ export function Ii1PostCard({
               return (
                 <div className="ii1-post__user">
                   <Link
-                    href={`/u/${encodeURIComponent(handle)}`}
+                    href={mainProfileHref(handle)}
                     className="ii1-post__avatar-link"
                     aria-label={
                       hasCollabAuthors ? `${headerNames} profile` : `${displayName} profile`
                     }
                     prefetch
+                    onClick={(e) => e.stopPropagation()}
                   >
                     {stack}
                   </Link>
@@ -1756,7 +1777,7 @@ export function Ii1PostCard({
           {post.forkParentHandle ? (
             <>
               {" "}
-              <Link href={`/u/${encodeURIComponent(post.forkParentHandle)}`}>
+              <Link href={mainProfileHref(post.forkParentHandle)}>
                 @{post.forkParentHandle}
               </Link>
             </>
@@ -1777,7 +1798,12 @@ export function Ii1PostCard({
       {post.caption ? (
         <p className="ii1-post__caption">
           {handle && !isDemo ? (
-            <Link href={`/u/${encodeURIComponent(handle)}`} className="ii1-post__caption-name" prefetch>
+            <Link
+              href={mainProfileHref(handle)}
+              className="ii1-post__caption-name"
+              prefetch
+              onClick={(e) => e.stopPropagation()}
+            >
               {displayName}
             </Link>
           ) : handle ? (
@@ -1817,7 +1843,7 @@ export function Ii1PostCard({
             <span key={person.userId}>
               {i > 0 ? ", " : ""}
               <Link
-                href={`/u/${encodeURIComponent(person.handle)}`}
+                href={mainProfileHref(person.handle)}
                 className="ii1-post__with-handle"
                 prefetch
               >
@@ -1861,9 +1887,12 @@ export function Ii1PostCard({
             };
           })
           .filter((f): f is { url: string; focal: ReturnType<typeof focalForLook> } => Boolean(f))}
-        activeSlideIndex={0}
+        activeSlideIndex={
+          initialStillIndex != null && initialStillIndex >= 0 ? initialStillIndex : 0
+        }
         activeProcessIndex={Math.max(0, filledOnType.indexOf(safeStep))}
         hasProcess={stamps.length > 0}
+        stampId={activeStamp?.id && !activeStamp.id.startsWith("ii1-") ? activeStamp.id : null}
       />
 
       {commentsEnabled ? (

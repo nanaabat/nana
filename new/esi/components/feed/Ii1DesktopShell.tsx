@@ -9,7 +9,7 @@ import { signOutFromBrowser } from "@/lib/auth/sign-out-client";
 import { authEntryPathFromCookie } from "@/lib/auth/auth-entry-client";
 import { onHardNavClick, shouldHardNavIi1PhoneTab } from "@/lib/nav/hard-navigate";
 import { II1_PHONE_PAGER_TABS, phoneTabShellHref, type Ii1PhonePagerTabId } from "@/lib/nav/phone-tabs";
-import { switchPhonePagerTab, usePhonePagerUi } from "@/lib/nav/phone-pager-ui";
+import { switchPhonePagerTab, openPhoneStackRoom, usePhonePagerUi } from "@/lib/nav/phone-pager-ui";
 import { II1_BRAND } from "@/lib/morpho/post-formats";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
@@ -558,9 +558,14 @@ export function Ii1DesktopShell({
               {ICONS.create}
             </button>
           ) : (
-            <Link href="/explore/create" className="ii1-phone-top__btn ii1-phone-top__create" aria-label="Create">
+            <button
+              type="button"
+              className="ii1-phone-top__btn ii1-phone-top__create"
+              aria-label="Create"
+              onClick={() => openPhoneStackRoom("create")}
+            >
               {ICONS.create}
-            </Link>
+            </button>
           )
         ) : phonePreview && onPhoneTabSelect ? (
           <button
@@ -593,9 +598,14 @@ export function Ii1DesktopShell({
                 {ICONS.create}
               </button>
             ) : (
-              <Link href="/explore/create" className="ii1-phone-top__btn" aria-label="Create">
+              <button
+                type="button"
+                className="ii1-phone-top__btn"
+                aria-label="Create"
+                onClick={() => openPhoneStackRoom("create")}
+              >
                 {ICONS.create}
-              </Link>
+              </button>
             )
           ) : null}
           {isProfileSettingsEntry(pathname) ? (

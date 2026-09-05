@@ -12,6 +12,7 @@ import { pinToIi1Post } from "@/lib/morpho/ii1-pins";
 import { postsToSearchMediaPins, searchPinPostId } from "@/lib/morpho/posts-to-search-pins";
 import { II1_ASPECT_RATIO, type Ii1Post } from "@/lib/morpho/post-formats";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
+import { mainProfileHref } from "@/lib/ii1/line-profile";
 import { rankIi1PinsForSearch } from "@/lib/social/ii1-work-search";
 
 type Props = {
@@ -557,7 +558,7 @@ export function Ii1SearchMasonry({
                 if (scope === "profiles") setScope("posts");
               }}
               onDoubleClick={() => {
-                window.location.assign(`/u/${encodeURIComponent(person.handle)}`);
+                window.location.assign(mainProfileHref(person.handle));
               }}
             >
               <span className="ii1-search__person-avatar">
