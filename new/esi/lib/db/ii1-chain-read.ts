@@ -52,3 +52,25 @@ export async function markIi1ChainRead(opts: {
   }
   return readAt;
 }
+
+/** Peer (or any member) last-read stamp for Seen ticks. Empty when missing. */
+export async function getChainReadAt(
+  userId: string,
+  threadId: string,
+): Promise<string | null> {
+  const admin = createSupabaseServiceRoleClient();
+  const id = String(threadId || "").trim();
+  if (!admin || !userId || !id) return null;
+  const { data, error } = await admin
+    .from("esi_ii1_chain_read_cursors")
+    .select("last_read_at")
+    .eq("user_id", userId)
+    .eq("thread_id", id.slice(0, 200))
+    .maybeSingle();
+  if (error) {
+    if (missingTable(error.message)) return null;
+    throw new Error(error.message);
+  }
+  const at = String((data as { last_read_at?: unknown } | null)?.last_read_at || "").trim();
+  return at || null;
+}

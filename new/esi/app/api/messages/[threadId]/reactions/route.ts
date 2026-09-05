@@ -1,9 +1,7 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getCurrentUser } from "@/lib/auth/session";
-import {
-  listAllowedDmReactionEmojis,
-  setDmMessageReaction,
-} from "@/lib/db/esi-dm-reactions";
+import { listAllowedDmReactionEmojis } from "@/lib/db/esi-dm-reactions";
+import { setLineMessageReaction } from "@/lib/db/line-reactions";
 
 type RouteContext = { params: Promise<{ threadId: string }> };
 
@@ -48,10 +46,11 @@ export async function POST(request: Request, context: RouteContext) {
   }
 
   try {
-    const result = await setDmMessageReaction({
+    const result = await setLineMessageReaction({
       threadId,
       messageId,
       userId: user.id,
+      email: user.email,
       emoji,
       on,
     });
