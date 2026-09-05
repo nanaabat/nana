@@ -11,9 +11,11 @@ namespace Ooo.Rhino;
 [Guid("E8A1C3D5-7F90-4B2E-9D1A-6C5B4A392817")]
 public class OooSealCommand : Command
 {
-    public override string EnglishName => "OooSeal";
+    public override string EnglishName => "Seal";
 
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode)
+    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => Run(doc, mode);
+
+    internal static Result Run(RhinoDoc doc, RunMode mode)
     {
         var plugin = OooRhinoPlugin.Instance;
         if (plugin.Client is null)
@@ -24,7 +26,7 @@ public class OooSealCommand : Command
 
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         if (string.IsNullOrEmpty(session.ProjectId)
-            && !ConnectPromptService.TryEnsureConnected(doc, EnglishName))
+            && !ConnectPromptService.TryEnsureConnected(doc, "Seal"))
         {
             return Result.Nothing;
         }
@@ -39,8 +41,7 @@ public class OooSealCommand : Command
             var gate = EsiPlatformClient.EnsureConnectAllowedAsync().GetAwaiter().GetResult();
             if (!gate.Ok)
             {
-                RhinoApp.WriteLine(
-                    $"OOO: sign-in expired. {gate.Message ?? "Run OooConnect or Dood, then Seal again."}");
+                RhinoApp.WriteLine(gate.Message ?? DoodCopy.SignInAgain);
                 return Result.Nothing;
             }
 
@@ -69,7 +70,7 @@ public class OooSealCommand : Command
 
         if (string.IsNullOrEmpty(recordId))
         {
-            RhinoApp.WriteLine("OOO: nothing to seal yet. Model a bit, then try again.");
+            RhinoApp.WriteLine(DoodCopy.NothingToSeal);
             return Result.Nothing;
         }
 
@@ -84,7 +85,7 @@ public class OooSealCommand : Command
         else
         {
             var gs = new GetString();
-            gs.SetCommandPrompt("Seal name (milestone on this moment)");
+            gs.SetCommandPrompt("Name");
             gs.SetDefaultString(defaultName);
             gs.AcceptNothing(true);
             var get = gs.Get();
@@ -94,11 +95,21 @@ public class OooSealCommand : Command
 
         if (!SoftSealService.TrySeal(session, recordId, name, doc: doc))
         {
-            RhinoApp.WriteLine("OOO: seal name cannot be empty.");
+            RhinoApp.WriteLine(DoodCopy.SealNeedsName);
             return Result.Nothing;
         }
 
-        RhinoApp.WriteLine($"OOO: OooSeal \"{name.Trim()}\" is on the Seals list.");
+        RhinoApp.WriteLine($"Sealed \"{name.Trim()}\".");
         return Result.Success;
     }
+}
+
+[Guid("E8A1C3D5-7F90-4B2E-9D1A-6C5B4A392818")]
+[CommandStyle(Style.Hidden)]
+public class OooSealLegacyCommand : Command
+{
+    public override string EnglishName => "OooSeal";
+
+    protected override Result RunCommand(RhinoDoc doc, RunMode mode) =>
+        OooSealCommand.Run(doc, mode);
 }

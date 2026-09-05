@@ -10,9 +10,11 @@ namespace Ooo.Rhino;
 [Guid("B7C4E2A1-9D80-4F3E-8A1B-5C6D7E8F9012")]
 public class OooAutoSealCommand : Command
 {
-    public override string EnglishName => "OooAutoSeal";
+    public override string EnglishName => "AutoSeal";
 
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode)
+    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => Run(doc, mode);
+
+    internal static Result Run(RhinoDoc doc, RunMode mode)
     {
         var go = new GetOption();
         go.SetCommandPrompt($"OOO AutoSeal ({AutoSealService.StatusLine()})");
@@ -141,4 +143,14 @@ public class OooAutoSealCommand : Command
         var s = (gs.StringResult() ?? "").Trim();
         return s.Length == 0 ? current : s;
     }
+}
+
+[Guid("B7C4E2A1-9D80-4F3E-8A1B-5C6D7E8F9013")]
+[CommandStyle(Style.Hidden)]
+public class OooAutoSealLegacyCommand : Command
+{
+    public override string EnglishName => "OooAutoSeal";
+
+    protected override Result RunCommand(RhinoDoc doc, RunMode mode) =>
+        OooAutoSealCommand.Run(doc, mode);
 }

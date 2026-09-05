@@ -16,6 +16,9 @@ describe("Dood host chrome", () => {
     expect(DOOD_HOST_CHROME.seal).toBe("Seal");
     expect(DOOD_HOST_CHROME.land).toBe("Land");
     expect(DOOD_HOST_CHROME.working).toBe("Working");
+    expect(DOOD_HOST_CHROME.options).toBe("Options");
+    expect(DOOD_HOST_CHROME.openMoments).toBe("Open");
+    expect(DOOD_HOST_CHROME.thisSeal).toBe("This Seal");
     expect(DOOD_HOST_CHROME.installHub).toBe("/dood");
   });
 

@@ -1644,7 +1644,8 @@ public static class EsiPlatformClient
         string clientEventId,
         byte[] pngBytes,
         string? label = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        string? role = null)
     {
         var token = AccessToken;
         var appUrl = AppUrl;
@@ -1675,6 +1676,8 @@ public static class EsiPlatformClient
         };
         if (!string.IsNullOrWhiteSpace(label))
             body["label"] = label;
+        if (!string.IsNullOrWhiteSpace(role))
+            body["role"] = role.Trim();
 
         var resp = await http
             .PostAsJsonAsync($"api/projects/{esiProjectId}/ooo/viewport", body, JsonOptions, ct)
