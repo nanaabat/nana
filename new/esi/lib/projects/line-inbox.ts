@@ -32,6 +32,45 @@ export const GROUP_CHAIN_THREAD_PREFIX = "group:";
 export const LOUNGE_CHAIN_THREAD_ID = "lounge:general";
 export const BETA_CHAIN_THREAD_ID = "beta:program";
 export const TEAM_CHAIN_THREAD_ID = "team:line";
+export const LOUNGE_CHAIN_PREFIX = "lounge:";
+export const TEAM_CHAIN_PREFIX = "team:";
+
+/** Lounge feed kinds mirrored as Chains rooms (Slack #channels → chains). */
+export const LOUNGE_CHAIN_KINDS = ["general", "bug", "access", "howto", "announcements"] as const;
+export type LoungeChainKind = (typeof LOUNGE_CHAIN_KINDS)[number];
+
+export function loungeChainThreadId(kind: LoungeChainKind | string): string {
+  const k = String(kind || "").trim().toLowerCase();
+  if (k === "announcements" || k === "program") return "lounge:announcements";
+  if ((LOUNGE_CHAIN_KINDS as readonly string[]).includes(k)) return `${LOUNGE_CHAIN_PREFIX}${k}`;
+  return LOUNGE_CHAIN_THREAD_ID;
+}
+
+export function parseLoungeChainThreadId(id: string | null | undefined): LoungeChainKind | null {
+  const raw = String(id || "").trim();
+  if (raw === BETA_CHAIN_THREAD_ID) return "announcements";
+  if (!raw.startsWith(LOUNGE_CHAIN_PREFIX)) return null;
+  const kind = raw.slice(LOUNGE_CHAIN_PREFIX.length).trim().toLowerCase();
+  if (kind === "program") return "announcements";
+  if ((LOUNGE_CHAIN_KINDS as readonly string[]).includes(kind)) {
+    return kind as LoungeChainKind;
+  }
+  return null;
+}
+
+export function teamChainThreadId(channelId: string): string {
+  const id = String(channelId || "").trim().toLowerCase();
+  if (!id || id === "line") return TEAM_CHAIN_THREAD_ID;
+  return `${TEAM_CHAIN_PREFIX}${id}`;
+}
+
+export function parseTeamChainThreadId(id: string | null | undefined): string | null {
+  const raw = String(id || "").trim();
+  if (raw === TEAM_CHAIN_THREAD_ID) return "general";
+  if (!raw.startsWith(TEAM_CHAIN_PREFIX)) return null;
+  const channel = raw.slice(TEAM_CHAIN_PREFIX.length).trim().toLowerCase();
+  return channel || null;
+}
 
 export function isChainKind(value: unknown): value is ChainKind {
   return typeof value === "string" && (CHAIN_KINDS as readonly string[]).includes(value);
@@ -142,18 +181,15 @@ export function chainKindFromThreadId(id: string | null | undefined): ChainKind 
   if (!raw) return null;
   if (raw.startsWith("vault:")) return "vault";
   if (raw.startsWith(GROUP_CHAIN_THREAD_PREFIX)) return "group";
-  if (raw === LOUNGE_CHAIN_THREAD_ID) return "lounge";
   if (raw === BETA_CHAIN_THREAD_ID) return "beta";
-  if (raw === TEAM_CHAIN_THREAD_ID || raw.startsWith("team:")) return "team";
+  if (parseLoungeChainThreadId(raw)) return "lounge";
+  if (raw === TEAM_CHAIN_THREAD_ID || raw.startsWith(TEAM_CHAIN_PREFIX)) return "team";
   if (/^[0-9a-f-]{36}$/i.test(raw)) return "direct";
   return null;
 }
 
-export function loungeChannelForChainId(id: string | null | undefined): "general" | "announcements" | null {
-  const raw = String(id || "").trim();
-  if (raw === LOUNGE_CHAIN_THREAD_ID) return "general";
-  if (raw === BETA_CHAIN_THREAD_ID) return "announcements";
-  return null;
+export function loungeChannelForChainId(id: string | null | undefined): LoungeChainKind | null {
+  return parseLoungeChainThreadId(id);
 }
 
 export function chainRequestAlertCopy(): string {

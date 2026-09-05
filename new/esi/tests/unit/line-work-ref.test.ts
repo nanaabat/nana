@@ -52,6 +52,16 @@ describe("line work refs (Time Machine thin hook)", () => {
     expect(q.get("seed") || "").toContain("About Seal 3");
   });
 
+  it("parses forked Line app paths without treating them as caption", () => {
+    const ref = parseLineWorkRef(
+      "Forked from @builder\n/explore/line/l/3c0c3556-79b3-4bcc-bb06-4f4461db051c",
+    );
+    expect(ref?.kind).toBe("line_fork");
+    expect(ref?.id).toBe("3c0c3556-79b3-4bcc-bb06-4f4461db051c");
+    expect(ref?.caption).toBe("Forked from @builder");
+    expect(workRefLabel("line_fork")).toBe("Forked Line");
+  });
+
   it("reads drop seed from search", () => {
     expect(readShipLineSeedFromSearch("drop=1&seed=hello%0A%2Fp")).toEqual({
       openShip: true,

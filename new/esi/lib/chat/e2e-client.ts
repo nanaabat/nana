@@ -165,7 +165,7 @@ export async function decryptE2eBody(
   if (!isE2eEncryptedBody(stored)) return stored;
   const rest = stored.slice(E2E_BODY_PREFIX.length);
   const dot = rest.indexOf(".");
-  if (dot <= 0) return "Encrypted Line";
+  if (dot <= 0) return "Line";
   try {
     const iv = fromB64url(rest.slice(0, dot));
     const cipher = fromB64url(rest.slice(dot + 1));
@@ -177,7 +177,7 @@ export async function decryptE2eBody(
     );
     return new TextDecoder().decode(plain);
   } catch {
-    return "Encrypted Line";
+    return "Line";
   }
 }
 

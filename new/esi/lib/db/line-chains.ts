@@ -2,7 +2,6 @@ import { listPinnedChainIds } from "@/lib/db/chain-pins";
 import { listDmThreadsForUser, type EsiDmThreadSummary } from "@/lib/db/esi-dms";
 import { listGroupChainSummariesForUser, type GroupChainSummary } from "@/lib/db/group-chains";
 import {
-  listBetaChainSummariesForUser,
   listLoungeChainSummariesForUser,
   type ProductChainSummary,
   userEmailForId,
@@ -103,7 +102,7 @@ export async function listLineChainsForUser(
   const needGroups =
     !folder || folder === "primary" || folder === "general" || folder === "requests";
 
-  const [dms, vaults, groups, lounges, betas, teams] = await Promise.all([
+  const [dms, vaults, groups, lounges, teams] = await Promise.all([
     needDirect ? listDmThreadsForUser(userId).catch(() => [] as EsiDmThreadSummary[]) : Promise.resolve([]),
     needVault
       ? listVaultChainSummariesForUser(userId).catch(() => [] as VaultChainSummary[])
@@ -113,9 +112,6 @@ export async function listLineChainsForUser(
       : Promise.resolve([]),
     needLounge
       ? listLoungeChainSummariesForUser(userId, email, pinned).catch(() => [] as ProductChainSummary[])
-      : Promise.resolve([]),
-    needLounge
-      ? listBetaChainSummariesForUser(userId, email, pinned).catch(() => [] as ProductChainSummary[])
       : Promise.resolve([]),
     needTeam
       ? listTeamChainSummariesForUser(userId, email).catch(() => [] as TeamChainSummary[])
@@ -127,7 +123,6 @@ export async function listLineChainsForUser(
     ...dms.map((row) => withDirectFolder(row, pinned)),
     ...groups.map(withGroupFolder),
     ...lounges.map(withProductFolder),
-    ...betas.map(withProductFolder),
     ...teams.map(withTeamFolder),
   ];
 

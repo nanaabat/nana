@@ -1,8 +1,11 @@
+import { TEAM_CHAT_CHANNELS } from "@/lib/admin/team-chat-channels";
 import { adminHasCapability } from "@/lib/auth/require-capability";
-import { fetchTeamChatInbox } from "@/lib/db/team-chat";
+import { fetchTeamChatFeed } from "@/lib/db/team-chat";
+import { chainChannelLabel } from "@/lib/projects/chain-display-name";
 import {
   TEAM_CHAIN_THREAD_ID,
   classifyChainFolder,
+  teamChainThreadId,
   type ChainInboxFolder,
 } from "@/lib/projects/line-inbox";
 
@@ -21,8 +24,8 @@ export type TeamChainSummary = {
 };
 
 /**
- * Team Line appears only for Admin console capability.
- * Bodies stay in esi_team_chat_* (never esi_dm_*). Line only shows a gated stub + preview.
+ * Team Line = admin team chains (Slack workspace-style for the admin team).
+ * Bodies stay in esi_team_chat_* (never esi_dm_*). Ownership: admin_console capability.
  */
 export async function listTeamChainSummariesForUser(
   userId: string,
@@ -37,37 +40,42 @@ export async function listTeamChainSummariesForUser(
     return [];
   }
 
-  let lastBody: string | undefined;
-  let lastAt: string | undefined;
-  try {
-    const inbox = await fetchTeamChatInbox(normalized, 1);
-    const row = inbox[0];
-    if (row) {
-      lastBody = String(row.body || "").slice(0, 160);
-      lastAt = String(row.created_at || "");
-    }
-  } catch {
-    /* team tables may be missing */
-  }
-
   const folder = classifyChainFolder({
     kind: "team",
     memberStatus: "accepted",
   });
 
-  return [
-    {
-      id: TEAM_CHAIN_THREAD_ID,
+  const rows: TeamChainSummary[] = [];
+
+  for (const ch of TEAM_CHAT_CHANNELS) {
+    let lastBody: string | undefined;
+    let lastAt: string | undefined;
+    try {
+      const feed = await fetchTeamChatFeed(ch.id);
+      const last = feed[feed.length - 1];
+      if (last) {
+        lastBody = String(last.body || "").slice(0, 160);
+        lastAt = String(last.created_at || "");
+      }
+    } catch {
+      /* team tables may be missing */
+    }
+
+    const id = ch.id === "general" ? TEAM_CHAIN_THREAD_ID : teamChainThreadId(ch.id);
+    rows.push({
+      id,
       kind: "team",
       folder,
       memberStatus: "accepted",
       isCreator: false,
       pinnedToPrimary: false,
-      peerHandle: "team",
-      peerDisplayName: "Team Line",
+      peerHandle: ch.label,
+      peerDisplayName: chainChannelLabel(ch.label),
       updatedAt: lastAt || new Date(0).toISOString(),
-      lastBody: lastBody || "Open Team Line in Admin",
+      lastBody: lastBody || ch.description,
       lastAt,
-    },
-  ];
+    });
+  }
+
+  return rows;
 }
