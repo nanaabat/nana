@@ -141,7 +141,16 @@ function LineAuthorHead({
   const src = sanitizeAvatarUrl(line.authorAvatarUrl);
   const name = line.authorDisplayName || line.authorHandle || "Someone";
   const handle = line.authorHandle;
-  const liveRemaining = line.expiryMode === "24h" ? formatLineLiveRemaining(line) : null;
+  // LIVE remaining + relative age: tick for every author (not only own posts after ship).
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    if (line.expiryMode !== "24h" && !line.createdAt) return;
+    const id = window.setInterval(() => setNowMs(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, [line.expiryMode, line.createdAt, line.expiresAt]);
+  const now = new Date(nowMs);
+  const liveRemaining =
+    line.expiryMode === "24h" ? formatLineLiveRemaining(line, now) : null;
   const hasWork = Boolean(parseLineWorkRef(line.body) || parseDmPostShare(line.body));
 
   return (
@@ -170,12 +179,13 @@ function LineAuthorHead({
         <span className="ii1-line-card__identity">
           <span className="ii1-line-card__name-row">
             <strong className="ii1-line-card__name">{name}</strong>
+            {/* Time Machine black check (paid/beta/admin), not the LIVE countdown. */}
             {showTimeMachineMark ? <TimeMachineMark /> : null}
           </span>
           <span className="ii1-line-card__meta-row">
             {handle ? <span className="ii1-line-card__handle">@{handle.replace(/^@/, "")}</span> : null}
             <time className="ii1-line-card__time" dateTime={line.createdAt}>
-              {formatLineFeedTime(line.createdAt)}
+              {formatLineFeedTime(line.createdAt, now)}
             </time>
           </span>
         </span>
@@ -194,7 +204,7 @@ function LineAuthorHead({
           <span className="ii1-line-card__work-badge">Tied to work</span>
         ) : null}
         {showStatus ? (
-          <span className="ii1-line-card__status">{formatShippedLineMeta(line)}</span>
+          <span className="ii1-line-card__status">{formatShippedLineMeta(line, now)}</span>
         ) : null}
       </span>
     </header>
@@ -239,6 +249,7 @@ export function Ii1LineCard({
   const viewerNorm = (viewerHandle || "").replace(/^@/, "").trim().toLowerCase();
   const authorNorm = (line.authorHandle || "").replace(/^@/, "").trim().toLowerCase();
   const isOwnAuthor = Boolean(viewerNorm && authorNorm && viewerNorm === authorNorm);
+  // Time Machine check: prefer author mark from feed API; own-only viewer fallback if attach lagged.
   const showTimeMachineMark =
     line.authorTimeMachineMark === true || (isOwnAuthor && viewerTimeMachineMark);
   const canFollow =
