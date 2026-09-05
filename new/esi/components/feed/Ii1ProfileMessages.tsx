@@ -19,7 +19,7 @@ import {
   type Ii1LineAttachItem,
 } from "@/lib/ii1/line-attach-media";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
-import { dmThreadPreviewLabel, parseDmPostShare } from "@/lib/social/dm-post-link";
+import { parseDmPostShare } from "@/lib/social/dm-post-link";
 import { apiErrorMessage } from "@/lib/api/client-error";
 import {
   bootstrapE2eKeys,
@@ -71,6 +71,7 @@ import {
   type ChainKind,
   type ChainMemberStatus,
 } from "@/lib/projects/line-inbox";
+import { lineDisplayBody, linePreviewBody, lineReceiptForOwnMessage } from "@/lib/chat/line-privacy";
 import {
   chainLogNeedsJump,
   displayChainBody,
@@ -162,7 +163,7 @@ function threadKind(thread: Thread | null | undefined, threadId?: string | null)
 
 function hideReactionsForThread(thread: Thread | null | undefined, threadId?: string | null): boolean {
   const kind = threadKind(thread, threadId);
-  /* Reactions persist for direct DMs; lounge/team show the same Love/OMG/Fork chrome (session-local until product store lands). */
+  /* Vault chain keeps Chronicle chips instead of Love/OMG/Fork. */
   return kind === "vault";
 }
 
@@ -432,6 +433,7 @@ function MessageBubble({
   onReact,
   onReply,
   onJumpToReply,
+  receipt = "sent",
 }: {
   message: Message;
   viewerId: string | null;
@@ -446,6 +448,7 @@ function MessageBubble({
   onReact: (messageId: string, emoji: string, on: boolean) => void;
   onReply?: (target: ChainReplyTarget) => void;
   onJumpToReply?: (messageId: string) => void;
+  receipt?: "sent" | "seen";
 }) {
   const bodyForShare = useMemo(() => displayChainBody(message.body), [message.body]);
   const share = useMemo(
@@ -600,7 +603,7 @@ function MessageBubble({
               </a>
             ) : null}
             {(() => {
-              const text = pinup || moment ? vaultPlain : displayChainBody(message.body);
+              const text = pinup || moment ? vaultPlain : lineDisplayBody(message.body);
               return text ? <p className="ii1-msgs__bubble-text">{text}</p> : null;
             })()}
           </>
@@ -613,7 +616,11 @@ function MessageBubble({
             minute: "2-digit",
           })}
           {mine ? (
-            <span className="ii1-msgs__sent-tick" aria-label="Sent">
+            <span
+              className={`ii1-msgs__sent-tick${receipt === "seen" ? " is-seen" : ""}`}
+              aria-label={receipt === "seen" ? "Seen" : "Sent"}
+              title={receipt === "seen" ? "Seen" : "Sent"}
+            >
               <svg width="13" height="9" viewBox="0 0 13 9" fill="none" aria-hidden>
                 <path d="M1 4.5L4 7.5L9 1.5" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round" />
                 <path d="M5 4.5L8 7.5L13 1.5" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round" />
@@ -783,6 +790,7 @@ export function Ii1ProfileMessages({
   const [inboxFolder, setInboxFolder] = useState<ChainInboxFolder>(initialFolder ?? "primary");
   const [loungeAccess, setLoungeAccess] = useState(false);
   const [teamAccess, setTeamAccess] = useState(false);
+  const [peerReadAt, setPeerReadAt] = useState<string | null>(null);
   const [composeMode, setComposeMode] = useState<"direct" | "group">("direct");
   const [groupName, setGroupName] = useState("");
   const [groupMembers, setGroupMembers] = useState<ComposePeer[]>([]);
@@ -851,6 +859,7 @@ export function Ii1ProfileMessages({
       return [];
     });
     setReplyTarget(null);
+    setPeerReadAt(null);
   }, [activeId]);
 
   useEffect(() => {
@@ -1135,11 +1144,6 @@ export function Ii1ProfileMessages({
           return { ...m, reactions };
         }),
       );
-      /* Persist only for direct DM threads; lounge/team keep session-local Love/OMG/Fork. */
-      const kind = chainKindFromThreadId(threadId);
-      if (kind === "lounge" || kind === "beta" || kind === "team" || kind === "group") {
-        return;
-      }
       try {
         const res = await fetch(`/api/messages/${encodeURIComponent(threadId)}/reactions`, {
           method: "POST",
@@ -1237,9 +1241,14 @@ export function Ii1ProfileMessages({
             ? await decryptDirectMessages(threadId, rawMessages, peerUserId)
             : rawMessages;
         const nextViewer = typeof data.viewerId === "string" ? data.viewerId : null;
+        const nextPeerRead =
+          typeof (data as { peerReadAt?: unknown }).peerReadAt === "string"
+            ? (data as { peerReadAt: string }).peerReadAt
+            : null;
         if (!opts?.silent) {
           setMessages(nextMessages);
           setViewerId(nextViewer);
+          setPeerReadAt(nextPeerRead);
           for (const m of nextMessages) seenMessageIds.current.add(m.id);
           const last = nextMessages[nextMessages.length - 1];
           markThreadRead(threadId, last?.createdAt ?? new Date().toISOString());
@@ -1268,6 +1277,7 @@ export function Ii1ProfileMessages({
         if (activeIdRef.current === threadId) {
           setMessages(nextMessages);
           if (nextViewer) setViewerId(nextViewer);
+          setPeerReadAt(nextPeerRead);
           const last = nextMessages[nextMessages.length - 1];
           markThreadRead(threadId, last?.createdAt ?? new Date().toISOString());
         }
@@ -1921,7 +1931,7 @@ export function Ii1ProfileMessages({
                         <span className="ii1-msgs__preview">
                           {vault && !t.lastBody
                             ? "Vault chain"
-                            : dmThreadPreviewLabel(t.lastBody)}
+                            : linePreviewBody(t.lastBody)}
                         </span>
                         {unread ? <span className="ii1-msgs__unread" aria-label="Unread" /> : null}
                       </span>
@@ -2050,6 +2060,11 @@ export function Ii1ProfileMessages({
                       onReply={startReplyToMessage}
                       onJumpToReply={jumpToChainMessage}
                       onReact={(messageId, emoji, on) => void reactToMessage(messageId, emoji, on)}
+                      receipt={lineReceiptForOwnMessage({
+                        kind: threadKind(activeThread, activeId),
+                        createdAt: m.createdAt,
+                        peerReadAt,
+                      })}
                     />
                   ))}
                   <div ref={logEndRef} className="ii1-msgs__log-anchor" aria-hidden />
