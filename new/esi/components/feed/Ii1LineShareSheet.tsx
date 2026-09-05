@@ -7,6 +7,7 @@ import { parseLineWorkRef } from "@/lib/ii1/line-work-ref";
 import { trackShareEvent } from "@/lib/social/share-analytics";
 import {
   adaptChainCard,
+  adaptFilesOnly,
   adaptTextLink,
   buildLineSharePackage,
 } from "@/lib/social/share-package";
@@ -61,7 +62,7 @@ export function Ii1LineShareSheet({
       buildLineSharePackage({
         lineId: line.id,
         body: line.body,
-        authorName: name,
+        displayName: name,
         handle,
         avatarUrl: line.authorAvatarUrl,
         parentId: line.quoteToLineId || line.forkFromLineId || null,
