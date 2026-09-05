@@ -18,6 +18,7 @@ namespace Ooo.Rhino;
 /// about each command so far.
 /// </summary>
 [Guid("9D3E1F70-5C22-4A6B-8E10-2F4A6C8E0B11")]
+[CommandStyle(Style.Hidden)]
 public class OooSelfTestCommand : Command
 {
     public override string EnglishName => "OooSelfTest";
