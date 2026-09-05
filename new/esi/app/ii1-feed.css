@@ -12572,16 +12572,142 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   overscroll-behavior: contain;
 }
 
+/* Chains room: chat chrome sits above the Line dock. When a thread is open,
+ * hide the dock so compose never expands under it (keyboard + sticky bar). */
+.ii1-line-surface.is-chains-room:has(.ii1-msgs__layout.is-chat-open) > .ii1-line-dock {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.ii1-line-surface.is-chains-room .ii1-msgs__chat-head,
+.ii1-line-surface.is-chains-room .ii1-msgs__compose,
+.ii1-line-surface.is-chains-room .ii1-msgs__reply-bar {
+  position: relative;
+  z-index: 100;
+}
+
 .ii1-line-surface__panel--inbox .ii1-msgs__compose {
   flex: 0 0 auto;
   position: sticky;
   bottom: 0;
-  z-index: 3;
+  z-index: 100;
   margin-top: 0;
-  /* Clear floating Line dock + phone tabs / safe area. */
+  /* Clear floating Line dock + phone tabs / safe area when dock is visible. */
   padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
   background: var(--esi-bg, var(--ii1-bg));
   border-top: 1px solid var(--esi-border-subtle, var(--ii1-border));
+}
+
+.ii1-line-surface.is-chains-room:has(.ii1-msgs__layout.is-chat-open) .ii1-msgs__compose {
+  /* Dock hidden: only clear phone tab bar + keyboard safe area. */
+  padding-bottom: calc(3.55rem + env(safe-area-inset-bottom, 0px));
+}
+
+.ii1-msgs__bubble-wrap--link {
+  position: relative;
+  padding-left: 0.85rem;
+}
+
+.ii1-msgs__chain-rail {
+  position: absolute;
+  left: 0.1rem;
+  top: 0.15rem;
+  bottom: 0.15rem;
+  width: 0.55rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+.ii1-msgs__chain-rail-line {
+  flex: 1 1 auto;
+  width: 2px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--esi-border-subtle, var(--ii1-border)) 85%, transparent);
+}
+
+.ii1-msgs__chain-rail-node {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  margin: 0.15rem 0;
+  background: var(--esi-text-muted, var(--ii1-muted));
+  border: 1.5px solid var(--esi-bg, var(--ii1-bg));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--esi-border-subtle) 80%, transparent);
+}
+
+.ii1-msgs__bubble-wrap--chain-root .ii1-msgs__chain-rail-node {
+  background: var(--esi-accent, var(--ii1-accent));
+}
+
+.ii1-msgs__bubble-wrap--chain-mid .ii1-msgs__chain-rail-node {
+  background: color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 55%, var(--esi-text-muted));
+}
+
+.ii1-msgs__bubble-wrap--chain-tip .ii1-msgs__chain-rail-node {
+  background: var(--esi-text, var(--ii1-text));
+}
+
+.ii1-msgs__bubble-wrap--chain-solo .ii1-msgs__chain-rail {
+  opacity: 0.35;
+}
+
+.ii1-msgs__bubble-wrap.is-chain-flash .ii1-msgs__bubble {
+  outline: 2px solid color-mix(in srgb, var(--esi-accent) 55%, transparent);
+  outline-offset: 2px;
+}
+
+.ii1-msgs__bubble-quote {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  width: 100%;
+  margin: 0 0 0.35rem;
+  padding: 0.35rem 0.5rem;
+  border: none;
+  border-left: 2px solid color-mix(in srgb, var(--esi-accent) 55%, transparent);
+  border-radius: 0.35rem;
+  background: color-mix(in srgb, var(--esi-surface) 70%, transparent);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+
+.ii1-msgs__bubble-quote-mark {
+  color: var(--esi-text-muted, var(--ii1-muted));
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+.ii1-msgs__react-picker-label {
+  display: block;
+  font-size: 0.58rem;
+  letter-spacing: 0.02em;
+  color: var(--esi-text-muted, var(--ii1-muted));
+  margin-top: 0.1rem;
+}
+
+.ii1-msgs__share-card-media--ph {
+  display: grid;
+  place-items: center;
+  min-height: 7.5rem;
+  background: color-mix(in srgb, var(--esi-surface) 88%, var(--esi-bg));
+}
+
+.ii1-msgs__share-card-fallback {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--esi-text-muted, var(--ii1-muted));
+}
+
+.ii1-msgs__thread.is-channel .ii1-msgs__thread-name {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 @media (max-width: 820px) {
@@ -12609,6 +12735,12 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   /* Beat generic sheet compose padding so the bar clears the Line dock. */
   .ii1-line-surface__panel--inbox .ii1-msgs--sheet .ii1-msgs__compose {
     padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .ii1-line-surface.is-chains-room:has(.ii1-msgs__layout.is-chat-open)
+    .ii1-msgs--sheet
+    .ii1-msgs__compose {
+    padding-bottom: calc(3.55rem + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -12639,6 +12771,11 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 
   .ii1-line-surface__panel--inbox .ii1-msgs__compose {
     padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .ii1-line-surface.is-chains-room:has(.ii1-msgs__layout.is-chat-open)
+    .ii1-msgs__compose {
+    padding-bottom: 0.75rem;
   }
 
   .ii1-line-surface__panel--inbox .ii1-msgs__layout.is-chat-open .ii1-msgs__inbox {

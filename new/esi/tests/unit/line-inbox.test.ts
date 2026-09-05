@@ -152,7 +152,7 @@ describe("Chains share cards", () => {
       handle: "ada",
     });
     expect(footer.title).toMatch(/ada/);
-    expect(footer.destination).toBe("/m/post-abc");
+    expect(footer.destination).toBe("Open process");
   });
 
   it("still parses legacy /m post shares", () => {
