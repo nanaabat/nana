@@ -767,6 +767,7 @@ export function BetaLoungeClient({ userId, userEmail, isStaff, initialView }: Pr
         </div>
 
         {view === "chat" ? (
+        <>
         <nav className="esi-beta-slack__channels">
           <p className="esi-beta-slack__channels-label">You</p>
           <button
@@ -899,6 +900,7 @@ export function BetaLoungeClient({ userId, userEmail, isStaff, initialView }: Pr
             </button>
           ))}
         </nav>
+        </>
         ) : null}
 
         <nav className="esi-beta-slack__footer-nav">

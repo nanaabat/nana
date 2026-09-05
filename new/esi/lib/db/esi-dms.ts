@@ -329,6 +329,7 @@ export async function sendDmMessage(opts: {
     if (missing(error.message)) throw new Error("Messaging tables not migrated yet");
     throw new Error(error.message);
   }
+  if (!data) throw new Error("Failed to insert message");
 
   await admin
     .from("esi_dm_threads")
