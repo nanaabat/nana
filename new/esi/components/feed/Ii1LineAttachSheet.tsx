@@ -7,8 +7,9 @@ import {
   II1_LINE_ATTACH_MAX_ITEMS,
   II1_LINE_ATTACH_MAX_VIDEO_SECONDS,
   inferLineAttachKind,
-  lineAttachAcceptAttr,
   lineAttachHint,
+  lineAttachImageAcceptAttr,
+  lineAttachVideoAcceptAttr,
   validateLineAttachFile,
   type Ii1LineAttachItem,
 } from "@/lib/ii1/line-attach-media";
@@ -73,7 +74,9 @@ export function Ii1LineAttachSheet({
   const [peopleQ, setPeopleQ] = useState("");
   const [peopleLoading, setPeopleLoading] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<string | null>(null);
   const libraryRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLInputElement>(null);
   const postsLoadedRef = useRef(false);
   const vaultsLoadedRef = useRef(false);
   const slotsLeft = Math.max(0, remainingSlots);
@@ -194,8 +197,7 @@ export function Ii1LineAttachSheet({
     async (file: File, already: Ii1LineAttachItem[]) => {
       const check = validateLineAttachFile(file, already);
       if (!check.ok) {
-        setError(check.message);
-        return null;
+        return { ok: false as const, message: check.message };
       }
       if (file.type.startsWith("video/") && typeof document !== "undefined") {
         const preview = URL.createObjectURL(file);
@@ -211,9 +213,11 @@ export function Ii1LineAttachSheet({
             v.src = preview;
           });
           if (duration > II1_LINE_ATTACH_MAX_VIDEO_SECONDS + 0.5) {
-            setError(`Video must be ${II1_LINE_ATTACH_MAX_VIDEO_SECONDS}s or shorter`);
             URL.revokeObjectURL(preview);
-            return null;
+            return {
+              ok: false as const,
+              message: `Video must be ${II1_LINE_ATTACH_MAX_VIDEO_SECONDS}s or shorter`,
+            };
           }
         } catch {
           /* duration optional; size still enforced */
@@ -221,8 +225,6 @@ export function Ii1LineAttachSheet({
         URL.revokeObjectURL(preview);
       }
 
-      setUploading(true);
-      setError(null);
       const localPreview = URL.createObjectURL(file);
       try {
         const form = new FormData();
@@ -240,14 +242,16 @@ export function Ii1LineAttachSheet({
           (data as { kind?: string }).kind === "video"
             ? "video"
             : inferLineAttachKind(url, file.type);
-        return { url, kind, previewUrl: localPreview } satisfies Ii1LineAttachItem;
+        return {
+          ok: true as const,
+          item: { url, kind, previewUrl: localPreview } satisfies Ii1LineAttachItem,
+        };
       } catch (e) {
         URL.revokeObjectURL(localPreview);
-        setError(e instanceof Error ? e.message : "Could not upload media");
-        return null;
-      } finally {
-        setUploading(false);
-        if (libraryRef.current) libraryRef.current.value = "";
+        return {
+          ok: false as const,
+          message: e instanceof Error ? e.message : "Could not upload media",
+        };
       }
     },
     [],
@@ -259,19 +263,33 @@ export function Ii1LineAttachSheet({
       setError(`Up to ${II1_LINE_ATTACH_MAX_ITEMS} media per Line`);
       return;
     }
+    const list = Array.from(files).slice(0, slotsLeft);
     const picked: Ii1LineAttachItem[] = [];
     const base = [...currentMedia];
-    const limit = Math.min(files.length, slotsLeft);
-    for (let i = 0; i < limit; i += 1) {
-      const file = files[i];
-      if (!file) continue;
-      const item = await uploadMediaFile(file, [...base, ...picked]);
-      if (item) picked.push(item);
-      else break;
+    const failures: string[] = [];
+    setUploading(true);
+    setError(null);
+    setUploadProgress(`Uploading 0 of ${list.length}…`);
+    try {
+      for (let i = 0; i < list.length; i += 1) {
+        const file = list[i];
+        if (!file) continue;
+        setUploadProgress(`Uploading ${i + 1} of ${list.length}…`);
+        const result = await uploadMediaFile(file, [...base, ...picked]);
+        if (result.ok) picked.push(result.item);
+        else failures.push(result.message);
+      }
+    } finally {
+      setUploading(false);
+      setUploadProgress(null);
+      if (libraryRef.current) libraryRef.current.value = "";
+      if (videoRef.current) videoRef.current.value = "";
     }
     if (picked.length) {
       onPick({ media: picked });
       onClose();
+    } else if (failures[0]) {
+      setError(failures[0]);
     }
   }
 
@@ -322,11 +340,19 @@ export function Ii1LineAttachSheet({
 
             {tab === "photos" ? (
               <div className="ii1-line-attach__photos">
+                {/* image/* alone enables multi-select on iOS; mixed image+video often does not */}
                 <input
                   ref={libraryRef}
                   type="file"
-                  accept={lineAttachAcceptAttr()}
+                  accept={lineAttachImageAcceptAttr()}
                   multiple
+                  className="sr-only"
+                  onChange={(e) => void onLibraryFiles(e.target.files)}
+                />
+                <input
+                  ref={videoRef}
+                  type="file"
+                  accept={lineAttachVideoAcceptAttr()}
                   className="sr-only"
                   onChange={(e) => void onLibraryFiles(e.target.files)}
                 />
@@ -367,10 +393,22 @@ export function Ii1LineAttachSheet({
                     </svg>
                     <span>Take photo</span>
                   </button>
+                  <button
+                    type="button"
+                    className="ii1-line-attach__photo-tile"
+                    onClick={() => videoRef.current?.click()}
+                    disabled={uploading || slotsLeft <= 0}
+                  >
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden>
+                      <rect x="3" y="6" width="14" height="12" rx="2" stroke="currentColor" strokeWidth="1.6" />
+                      <path d="M17 10.5 21 8v8l-4-2.5v-3Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+                    </svg>
+                    <span>Video</span>
+                  </button>
                 </div>
                 {uploading ? (
                   <p className="ii1-line-attach__hint" role="status">
-                    Uploading…
+                    {uploadProgress || "Uploading…"}
                   </p>
                 ) : (
                   <p className="ii1-line-attach__hint">{lineAttachHint(slotsLeft)}</p>
@@ -516,10 +554,18 @@ export function Ii1LineAttachSheet({
         onCapture={(file) => {
           setCameraOpen(false);
           void (async () => {
-            const item = await uploadMediaFile(file, currentMedia);
-            if (item) {
-              onPick({ media: [item] });
-              onClose();
+            setUploading(true);
+            setError(null);
+            try {
+              const result = await uploadMediaFile(file, currentMedia);
+              if (result.ok) {
+                onPick({ media: [result.item] });
+                onClose();
+              } else {
+                setError(result.message);
+              }
+            } finally {
+              setUploading(false);
             }
           })();
         }}
