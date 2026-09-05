@@ -2,15 +2,23 @@
 
 import { useEffect, useState } from "react";
 import { ChronicleMachineDisplay } from "@/components/chronicle/ChronicleMachineDisplay";
+import { indexChronicleFrameByState } from "@/lib/chronicle/chronicle-share-landing";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
+import { trackShareEvent } from "@/lib/social/share-analytics";
 
 type Props = {
   projectId: string;
   projectTitle?: string;
+  /** Shared Chronicle permalink `?state=` (or #state- id). */
+  focusStateId?: string | null;
 };
 
 /** Public vault time machine same OOO History spindle as studio cockpit. */
-export function PublicVaultMachineEmbed({ projectId, projectTitle }: Props) {
+export function PublicVaultMachineEmbed({
+  projectId,
+  projectTitle,
+  focusStateId = null,
+}: Props) {
   const [frames, setFrames] = useState<PublicChronicleFrame[]>([]);
   const [branches, setBranches] = useState<string[]>(["main"]);
   const [activeBranch, setActiveBranch] = useState("main");
@@ -30,7 +38,7 @@ export function PublicVaultMachineEmbed({ projectId, projectTitle }: Props) {
         if (json.branches?.length) setBranches(json.branches);
         if (json.frames?.length) {
           setFrames(json.frames);
-          setIndex(json.frames.length - 1);
+          setIndex(indexChronicleFrameByState(json.frames, focusStateId));
         } else {
           setFrames([]);
           setIndex(0);
@@ -42,7 +50,16 @@ export function PublicVaultMachineEmbed({ projectId, projectTitle }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [projectId, activeBranch]);
+  }, [projectId, activeBranch, focusStateId]);
+
+  useEffect(() => {
+    trackShareEvent("share.landed", {
+      kind: focusStateId ? "chronicle" : "vault",
+      id: focusStateId || projectId,
+      view: focusStateId ? "chronicle" : "vault",
+      has_state: Boolean(focusStateId),
+    });
+  }, [projectId, focusStateId]);
 
   return (
     <ChronicleMachineDisplay

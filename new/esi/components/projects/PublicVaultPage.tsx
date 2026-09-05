@@ -20,6 +20,8 @@ type Props = {
   forkCredit?: ForkPackageCredit | null;
   /** Signed-in viewer is a member (show Open desk). */
   canOpenDesk?: boolean;
+  /** Shared Chronicle `?state=` so the machine opens that frame. */
+  focusStateId?: string | null;
 };
 
 /**
@@ -37,6 +39,7 @@ export function PublicVaultPage({
   forkParentId = null,
   forkCredit = null,
   canOpenDesk = false,
+  focusStateId = null,
 }: Props) {
   const handle = ownerHandle.replace(/^@/, "");
   const crumbName = slug || title;
@@ -93,7 +96,11 @@ export function PublicVaultPage({
       </p>
 
       <div className="esi-public-vault__machine">
-        <PublicVaultMachineEmbed projectId={vaultId} projectTitle={title} />
+        <PublicVaultMachineEmbed
+          projectId={vaultId}
+          projectTitle={title}
+          focusStateId={focusStateId}
+        />
       </div>
 
       <p className="esi-public-vault__foot">
