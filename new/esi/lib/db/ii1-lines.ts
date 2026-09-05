@@ -17,8 +17,24 @@ import {
   type Ii1LineVisibility,
 } from "@/lib/ii1/shipped-lines";
 
-function missing(message: string): boolean {
-  return /esi_ii1_lines|does not exist|relation/i.test(message);
+/** True only when the esi_ii1_lines table itself is missing (not a missing column). */
+function missingLinesTable(message: string): boolean {
+  const msg = String(message || "");
+  // Column-missing errors often include the table name + "does not exist"; do not
+  // mislabel those as "tables not migrated" when the table is already live.
+  if (/\bcolumn\b/i.test(msg)) return false;
+  return (
+    /could not find the table ['"]?public\.esi_ii1_lines/i.test(msg) ||
+    (/relation ["']?(?:public\.)?esi_ii1_lines["']? does not exist/i.test(msg) &&
+      !/\bcolumn\b/i.test(msg)) ||
+    (/esi_ii1_lines/i.test(msg) && /schema cache/i.test(msg) && !/\bcolumn\b/i.test(msg))
+  );
+}
+
+function missingLineColumn(message: string): boolean {
+  return /reply_to_line_id|root_line_id|fork_from_line_id|quote_to_line_id|view_count|\bcolumn\b/i.test(
+    String(message || ""),
+  );
 }
 
 export type Ii1ShippedLine = {
@@ -187,11 +203,13 @@ export async function getShippedLineById(lineId: string): Promise<Ii1ShippedLine
     .eq("id", lineId)
     .maybeSingle();
   if (error) {
-    if (missing(error.message)) return null;
+    if (missingLinesTable(error.message)) return null;
     throw new Error(error.message);
   }
   if (!data) return null;
-  return mapRow(data as DbRow);
+  const line = mapRow(data as DbRow);
+  await attachAuthors([line]);
+  return line;
 }
 
 export async function getVisibleShippedLineForViewer(
@@ -275,8 +293,8 @@ export async function createShippedLine(opts: {
     .single();
 
   if (error) {
-    if (missing(error.message)) throw new Error("Lines tables not migrated yet");
-    if (/reply_to_line_id|root_line_id|fork_from_line_id|quote_to_line_id|column/i.test(error.message)) {
+    if (missingLinesTable(error.message)) throw new Error("Lines tables not migrated yet");
+    if (missingLineColumn(error.message)) {
       throw new Error("Line replies not migrated yet");
     }
     throw new Error(error.message);
@@ -303,7 +321,7 @@ export async function archiveShippedLine(
     .maybeSingle();
 
   if (error) {
-    if (missing(error.message)) throw new Error("Lines tables not migrated yet");
+    if (missingLinesTable(error.message)) throw new Error("Lines tables not migrated yet");
     throw new Error(error.message);
   }
   if (!data) throw new Error("Line not found");
@@ -329,7 +347,7 @@ export async function listShippedLinesForUser(opts: {
     .limit(limit);
 
   if (error) {
-    if (missing(error.message)) return [];
+    if (missingLinesTable(error.message)) return [];
     throw new Error(error.message);
   }
 
@@ -390,7 +408,7 @@ export async function countActiveLineRepliesBatched(
       .in("root_line_id", chunk)
       .is("archived_at", null);
     if (error) {
-      if (missing(error.message)) return out;
+      if (missingLinesTable(error.message)) return out;
       throw new Error(error.message);
     }
     for (const row of data ?? []) {
@@ -440,7 +458,7 @@ export async function listLineChain(opts: {
     .limit(cap);
 
   if (error) {
-    if (missing(error.message)) return { root, replies: [] };
+    if (missingLinesTable(error.message)) return { root, replies: [] };
     throw new Error(error.message);
   }
 
@@ -491,7 +509,7 @@ export async function listVisibleLineFeed(
     .limit(200);
 
   if (edgeErr) {
-    if (missing(edgeErr.message)) return [];
+    if (/does not exist|schema cache|relation/i.test(edgeErr.message)) return [];
     throw new Error(edgeErr.message);
   }
 
@@ -507,7 +525,7 @@ export async function listVisibleLineFeed(
     .limit(Math.min(240, cap * 4));
 
   if (error) {
-    if (missing(error.message)) return [];
+    if (missingLinesTable(error.message)) return [];
     throw new Error(error.message);
   }
 
@@ -574,7 +592,7 @@ export async function listLinesRepostedByUser(
 
   const { data, error } = await admin.from("esi_ii1_lines").select(LINE_SELECT).in("id", ids);
   if (error) {
-    if (missing(error.message)) return [];
+    if (missingLinesTable(error.message)) return [];
     throw new Error(error.message);
   }
 
@@ -617,7 +635,7 @@ export async function listFriendsActiveLines(
     .limit(80);
 
   if (edgeErr) {
-    if (missing(edgeErr.message)) return [];
+    if (/does not exist|schema cache|relation/i.test(edgeErr.message)) return [];
     throw new Error(edgeErr.message);
   }
 
@@ -636,7 +654,7 @@ export async function listFriendsActiveLines(
     .limit(chronological ? 160 : 120);
 
   if (error) {
-    if (missing(error.message)) return [];
+    if (missingLinesTable(error.message)) return [];
     throw new Error(error.message);
   }
 
@@ -709,7 +727,7 @@ export async function searchPublicLinesForExplore(opts: {
     .range(offset, offset + cap - 1);
 
   if (error) {
-    if (missing(error.message)) return [];
+    if (missingLinesTable(error.message)) return [];
     throw new Error(error.message);
   }
 
