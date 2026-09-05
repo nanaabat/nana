@@ -100,7 +100,7 @@ If a host cannot land exact state at a moment, it is **not** Echo-complete for t
 | **1D** | Land restores **shape** (trim, boolean, profile edits) |
 | **1F** | 5+ testers, **zero wrong landings** in a week |
 
-Illustrator Echo today: **1A + 1B spatial** (pose + hide/remove extras on preview; geometry journal for path scrub). Geometry recreate on land (1D) follows when geometry pool is wired.
+Illustrator Dood today: **1A + 1B spatial** plus a **1D path snapshot** (local geometry journal keyed by record). Land applies pose from `pull-configuration` and path points from the snapshot. Seal never Lands.
 
 ---
 
@@ -128,7 +128,7 @@ Canonical constants: `new/esi/lib/echo/echo-session-contract.ts`. Portable clien
 | Host | Native ref | Capture trigger | Land (current) |
 |------|------------|-----------------|----------------|
 | **Rhino** | `rhino:{guid}` | Command end + transform hooks | Full purge + rebuild from pool |
-| **Illustrator** | `illustrator:{uuid}` | 400ms poll + geometry sig | Pose + hide later-born on preview |
+| **Illustrator** | `illustrator:{uuid}` | 400ms poll + geometry sig | Pose + path-point restore + hide later-born on preview |
 | **Revit** | `revit:{uniqueId}` | DocumentChanged + Idling | Spatial location pull |
 
 ---
