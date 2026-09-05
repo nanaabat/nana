@@ -1,6 +1,7 @@
 import { displayNameFromEmail } from "@/lib/admin/team-chat-channels";
 import { isResendConfigured } from "@/lib/email/resend";
 import { chatOpenUrl, sendChatEmailNotify } from "@/lib/email/send-chat-notify";
+import { loungeChainInboxHref, teamChainInboxHref } from "@/lib/projects/line";
 
 export async function notifyBetaLoungeDmRecipient(input: {
   dm_thread_id: string;
@@ -25,8 +26,8 @@ export async function notifyBetaLoungeDmRecipient(input: {
     sender_name: input.sender_name,
     context_label: "Private message in Beta Lounge",
     body: input.body,
-    open_url: chatOpenUrl("/beta-lounge"),
-    open_label: "Open Beta Lounge",
+    open_url: chatOpenUrl(loungeChainInboxHref()),
+    open_label: "Open Lounge Line",
   }).catch(() => undefined);
 }
 
@@ -57,8 +58,8 @@ export async function notifyTeamChatRecipient(input: {
     sender_name: input.sender_name,
     context_label: input.context_label,
     body: input.body,
-    open_url: chatOpenUrl("/team-chat"),
-    open_label: "Open team chat",
+    open_url: chatOpenUrl(teamChainInboxHref()),
+    open_label: "Open Team Line",
   }).catch(() => undefined);
 }
 
@@ -81,7 +82,8 @@ export async function notifyMentionRecipient(input: {
   const sender = input.sender_email.trim().toLowerCase();
   if (!to || to === sender) return;
 
-  const path = input.surface === "beta_lounge" ? "/beta-lounge" : "/team-chat";
+  const path =
+    input.surface === "beta_lounge" ? loungeChainInboxHref() : teamChainInboxHref();
   const label =
     input.feed_key.startsWith("dm:") ? "Direct message" : `#${input.feed_key.replace(/^custom:/, "")}`;
 
@@ -92,6 +94,6 @@ export async function notifyMentionRecipient(input: {
     context_label: `Mention in ${label}`,
     body: input.body,
     open_url: chatOpenUrl(path),
-    open_label: input.surface === "beta_lounge" ? "Open Beta Lounge" : "Open team chat",
+    open_label: input.surface === "beta_lounge" ? "Open Lounge Line" : "Open Team Line",
   }).catch(() => undefined);
 }

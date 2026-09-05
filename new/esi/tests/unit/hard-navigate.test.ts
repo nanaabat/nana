@@ -28,6 +28,12 @@ describe("shouldHardNavIi1PhoneTab", () => {
     expect(shouldHardNavIi1PhoneTab(null)).toBe(false);
   });
 
+  it("hard-navs out of the phone shell for Create and Insights", () => {
+    expect(shouldHardNavIi1PhoneTab("/explore", "/explore/create")).toBe(true);
+    expect(shouldHardNavIi1PhoneTab("/explore/profile", "/explore/insights")).toBe(true);
+    expect(shouldHardNavIi1PhoneTab("/explore/line", "/explore/create")).toBe(true);
+  });
+
   it("hard-navs nested Search routes and non-pager hops", () => {
     expect(shouldHardNavIi1PhoneTab("/explore/search/foo")).toBe(true);
     expect(shouldHardNavIi1PhoneTab("/dashboard", "/explore/search")).toBe(true);

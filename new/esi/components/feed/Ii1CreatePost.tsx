@@ -61,7 +61,14 @@ function cellKey(typeIndex: number, stepIndex: number): CellKey {
   return createProcessCellKey(typeIndex, stepIndex);
 }
 
-export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string | null }) {
+export function Ii1CreatePost({
+  viewerUserId = null,
+  onClose,
+}: {
+  viewerUserId?: string | null;
+  /** When set (phone stack room), Cancel closes the stack instead of router.back. */
+  onClose?: () => void;
+}) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const pickModeRef = useRef<"append" | "active-or-next">("active-or-next");
@@ -746,8 +753,12 @@ export function Ii1CreatePost({ viewerUserId = null }: { viewerUserId?: string |
   const stageRatio = II1_ASPECT_RATIO[aspect];
   const onCaption = composeStep === "caption";
 
-  /** Leave create: prefer prior route; fall back to explore when no history. */
+  /** Leave create: stack room close, else prior route, else explore. */
   function leaveCreate() {
+    if (onClose) {
+      onClose();
+      return;
+    }
     if (typeof window !== "undefined" && window.history.length > 1) {
       router.back();
       return;

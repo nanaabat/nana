@@ -10,6 +10,7 @@ import {
 import { usePathname } from "next/navigation";
 import {
   Ii1PhoneChroniclePanel,
+  Ii1PhoneCreateStackPanel,
   Ii1PhoneHomePanel,
   Ii1PhoneLinePanel,
   Ii1PhoneProfilePanel,
@@ -31,6 +32,7 @@ import {
   notePhonePagerTabCached,
   replacePhonePagerTabUrl,
   setPhonePagerDisplayTab,
+  syncPhoneStackFromLocation,
   usePhonePagerUi,
 } from "@/lib/nav/phone-pager-ui";
 
@@ -76,6 +78,7 @@ export function Ii1PhoneTabKeepAlive({ children }: { children: ReactNode }) {
   const routeTabId = phonePagerTabIdFromPath(pathname);
   const pagerUi = usePhonePagerUi();
   const askedTabId = pagerUi.displayTabId;
+  const stackId = pagerUi.stackId;
   const rscCacheRef = useRef<Map<string, ReactNode>>(new Map());
   const frozenRef = useRef<Set<string>>(new Set());
   const orderRef = useRef<string[]>([]);
@@ -87,13 +90,22 @@ export function Ii1PhoneTabKeepAlive({ children }: { children: ReactNode }) {
 
   useLayoutEffect(() => {
     if (!onPagerShell) return;
+    syncPhoneStackFromLocation();
+    const onPop = () => syncPhoneStackFromLocation();
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [onPagerShell, pathname]);
+
+  useLayoutEffect(() => {
+    if (!onPagerShell) return;
     const fromUrl = phonePagerTabIdFromLocation(pathname, readLocationSearch());
     if (!fromUrl) return;
     setPhonePagerDisplayTab(fromUrl);
     setVisited((prev) => (prev[fromUrl] ? prev : { ...prev, [fromUrl]: true }));
     notePhonePagerTabCached(fromUrl, true);
     if (phonePagerRootId(pathname) && pathname !== "/explore") {
-      replacePhonePagerTabUrl(fromUrl);
+      // Keep surface/handle/line/… so username → Line Profile survives shell rewrite.
+      replacePhonePagerTabUrl(fromUrl, { keepLineParams: true });
     }
   }, [pathname, onPagerShell]);
 
@@ -163,16 +175,17 @@ export function Ii1PhoneTabKeepAlive({ children }: { children: ReactNode }) {
 
   return (
     <div
-      className="ii1-phone-keepalive"
+      className={`ii1-phone-keepalive${stackId ? ` is-stack-${stackId}` : ""}`}
       data-active-tab={shown}
       data-route-tab={routeTabId ?? ""}
+      data-stack={stackId ?? ""}
     >
       {II1_PHONE_PAGER_TABS.map((tab) => {
         const id = tab.id;
-        const active = id === shown;
+        const active = id === shown && !stackId;
         const hasRsc = rscCacheRef.current.has(id);
         const isVisited = Boolean(visited[id]) || hasRsc || id === routeTabId;
-        if (!isVisited && !active) return null;
+        if (!isVisited && !active && id !== shown) return null;
 
         let body: ReactNode = null;
         if (hasRsc) {
@@ -195,6 +208,14 @@ export function Ii1PhoneTabKeepAlive({ children }: { children: ReactNode }) {
           </div>
         );
       })}
+      {stackId === "create" ? (
+        <div
+          className="ii1-phone-keepalive__stack ii1-phone-keepalive__stack--create is-active"
+          data-stack="create"
+        >
+          <Ii1PhoneCreateStackPanel />
+        </div>
+      ) : null}
     </div>
   );
 }

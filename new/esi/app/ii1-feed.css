@@ -279,6 +279,15 @@
   display: contents;
 }
 
+/* IG/Snap + room: Create stacks over tabs without unmounting Profile. */
+.ii1-phone-keepalive__stack {
+  display: none;
+}
+
+.ii1-phone-keepalive__stack.is-active {
+  display: contents;
+}
+
 .ii1-phone-tab-panel__loading {
   padding: 2rem 1.25rem;
   color: var(--esi-text-muted);
@@ -2947,6 +2956,7 @@
   .ii1-app[data-ii1-tab="explore"] .ii1-phone-top,
   .ii1-app[data-ii1-tab="messages"] .ii1-phone-top,
   .ii1-app:has(.ii1-create) .ii1-phone-top,
+  .ii1-app:has(.ii1-phone-keepalive.is-stack-create) .ii1-phone-top,
   .ii1-app:has(.ii1-phone-keepalive__panel.is-active .ii1-immersive) .ii1-phone-top,
   .ii1-app:has(.ii1-immersive):not(:has(.ii1-phone-keepalive)) .ii1-phone-top,
   .ii1-app--share .ii1-phone-top {
@@ -2965,6 +2975,7 @@
   .ii1-app:has(.ii1-phone-keepalive__panel.is-active .ii1-immersive) .ii1-phone-tabs,
   .ii1-app:has(.ii1-immersive):not(:has(.ii1-phone-keepalive)) .ii1-phone-tabs,
   .ii1-app:has(.ii1-create) .ii1-phone-tabs,
+  .ii1-app:has(.ii1-phone-keepalive.is-stack-create) .ii1-phone-tabs,
   .ii1-app:has(.ii1-add-chooser) .ii1-phone-tabs,
   .ii1-app:has(.ii1-camera) .ii1-phone-tabs,
   .ii1-app:has(.ii1-phone-keepalive__panel.is-active .ii1-send-dm) .ii1-phone-tabs,
@@ -9512,6 +9523,40 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   color: var(--esi-on-accent);
 }
 
+.ii1-msgs__world {
+  margin: 0 0.55rem 0.5rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 0.6rem;
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  background: color-mix(in srgb, var(--esi-surface, var(--ii1-card)) 88%, var(--esi-bg, var(--ii1-bg)));
+}
+
+.ii1-msgs__world-hint {
+  margin: 0;
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: var(--esi-text-muted, var(--ii1-muted));
+}
+
+.ii1-msgs__world-utils {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.75rem;
+  margin-top: 0.35rem;
+}
+
+.ii1-msgs__world-utils a {
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: var(--esi-text, var(--ii1-text));
+  text-decoration: none;
+}
+
+.ii1-msgs__world-utils a:hover,
+.ii1-msgs__world-utils a:focus-visible {
+  color: var(--esi-accent);
+}
+
 .ii1-msgs__request-bar,
 .ii1-msgs__pin-bar {
   display: flex;
@@ -10542,7 +10587,8 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 .ii1-line-attach {
   position: fixed;
   inset: 0;
-  z-index: 96;
+  /* Above Chains compose (z-index 100) and Line dock so the input never peeks through. */
+  z-index: 240;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -12689,6 +12735,61 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   -webkit-backdrop-filter: blur(10px);
 }
 
+/* WhatsApp / IG DM: while the attach sheet is open, hide the compose chrome so it
+ * does not float half-visible under the Share panel on phone. */
+.ii1-line-surface.is-chains-room .ii1-msgs__layout.is-attach-open .ii1-msgs__compose {
+  visibility: hidden;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.ii1-msgs__compose-media {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0 0 0.35rem;
+  padding: 0;
+}
+
+.ii1-msgs__compose-media-item {
+  position: relative;
+  width: 3.1rem;
+  height: 3.1rem;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  background: var(--esi-bg, var(--ii1-bg));
+  flex-shrink: 0;
+}
+
+.ii1-msgs__compose-media-item img,
+.ii1-msgs__compose-media-item video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ii1-msgs__compose-media-remove {
+  position: absolute;
+  top: 0.1rem;
+  right: 0.1rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  border: none;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--esi-bg, var(--ii1-bg)) 88%, transparent);
+  color: var(--esi-text, var(--ii1-text));
+  font: inherit;
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
 .ii1-line-surface.is-chains-room:has(.ii1-msgs__layout.is-chat-open) .ii1-msgs__pane {
   /* WhatsApp-like: head + scrolling log + fixed compose. Never flex-end the pane
    * (that reflows the whole chrome when a message lands). */
@@ -14500,6 +14601,24 @@ html[data-esi-theme="dark"] .ii1-tm-mark__check {
   word-break: break-word;
 }
 
+.ii1-line-card__mention {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--esi-accent, var(--ii1-accent));
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.ii1-line-card__mention:hover,
+.ii1-line-card__mention:focus-visible {
+  text-decoration: underline;
+}
+
 .ii1-line-card__body.is-compact {
   font-size: 0.9rem;
   margin-top: 0.35rem;
@@ -14926,6 +15045,37 @@ html[data-esi-theme="dark"] .ii1-tm-mark__check {
   text-decoration: none;
   color: inherit;
   background: color-mix(in srgb, var(--esi-bg) 35%, var(--esi-surface));
+}
+
+.ii1-line-quote__profile {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 0.78rem;
+  color: var(--esi-text-muted, var(--ii1-muted));
+  text-align: left;
+  cursor: pointer;
+}
+
+.ii1-line-quote__profile:disabled {
+  cursor: default;
+}
+
+.ii1-line-quote__profile strong {
+  color: var(--esi-text, var(--ii1-text));
+}
+
+.ii1-line-quote__body-link {
+  display: block;
+  margin-top: 0.35rem;
+  text-decoration: none;
+  color: inherit;
 }
 
 .ii1-line-quote__head {

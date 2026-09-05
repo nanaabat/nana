@@ -458,7 +458,7 @@ export function HeadLeadPortalClient({ email }: { email: string }) {
             <Link href="/waitlist">Waitlist →</Link>
           </li>
           <li>
-            <Link href="/beta-lounge">Beta lounge →</Link>
+            <Link href="/explore/line?surface=inbox&folder=lounge">Lounge Line →</Link>
           </li>
           <li>
             <Link href="/legal/usage-limits">Account limits to tell members →</Link>

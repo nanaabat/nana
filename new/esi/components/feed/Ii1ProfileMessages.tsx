@@ -12,6 +12,12 @@ import { Ii1DmPostPreview } from "@/components/feed/Ii1DmPostPreview";
 import { Ii1LineAttachSheet } from "@/components/feed/Ii1LineAttachSheet";
 import { LineWaterDropIcon } from "@/components/feed/LineWaterDropIcon";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
+import {
+  II1_LINE_ATTACH_MAX_ITEMS,
+  joinLineBodyMedia,
+  splitLineBodyMedia,
+  type Ii1LineAttachItem,
+} from "@/lib/ii1/line-attach-media";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import { dmThreadPreviewLabel, parseDmPostShare } from "@/lib/social/dm-post-link";
 import { apiErrorMessage } from "@/lib/api/client-error";
@@ -28,7 +34,6 @@ import { lineProfileHref, pushLineProfile } from "@/lib/ii1/line-profile";
 import {
   II1_LINE_CHAINS_COMPOSE_LABEL,
   II1_LINE_CHAINS_COMPOSE_PLACEHOLDER,
-  II1_LINE_CHAINS_EMPTY,
   II1_LINE_CHAINS_EMPTY_PANE,
   II1_LINE_CHAINS_FOLDER_GENERAL,
   II1_LINE_CHAINS_FOLDER_LOUNGE,
@@ -36,11 +41,17 @@ import {
   II1_LINE_CHAINS_FOLDER_REQUESTS,
   II1_LINE_CHAINS_FOLDER_TEAM,
   II1_LINE_CHAINS_FOLDER_VAULT,
+  II1_LINE_CHAINS_LOUNGE_BOOK,
+  II1_LINE_CHAINS_LOUNGE_KIT,
+  II1_LINE_CHAINS_ROOM_LOUNGE,
+  II1_LINE_CHAINS_ROOM_TEAM,
   II1_LINE_CHAINS_LABEL,
   II1_LINE_CHAINS_NEW_GROUP_LABEL,
   II1_LINE_CHAINS_NEW_LABEL,
   II1_LINE_CHAINS_SEARCH_PLACEHOLDER,
   II1_LINE_VERB,
+  chainFolderEmptyCopy,
+  chainFolderHint,
 } from "@/lib/ii1/shipped-lines";
 import {
   parseChronicleMomentChip,
@@ -50,9 +61,11 @@ import {
 } from "@/lib/projects/line";
 import { cleanChainDisplayName } from "@/lib/projects/chain-display-name";
 import {
+  canComposeInChainFolder,
   chainKindBadge,
   chainKindFromThreadId,
   classifyChainFolder,
+  folderForChainThreadId,
   parseGroupChainThreadId,
   type ChainInboxFolder,
   type ChainKind,
@@ -124,8 +137,12 @@ type Props = {
   peerHandle?: string;
   /** Open this vault group chain (same messages as People → Vault chain). */
   vaultProjectId?: string;
-  /** Open a chain by id (group, lounge, beta, vault). */
+  /** Open a chain by id (group, lounge, beta, vault, team). */
   focusChainId?: string;
+  /** Deep-link folder (Lounge / Team / Vault) so worlds stay isolated. */
+  initialFolder?: ChainInboxFolder;
+  /** Persist folder on the Line URL when the owner switches worlds. */
+  onInboxFolderChange?: (folder: ChainInboxFolder) => void;
   /** Profile handle for owner-scoped inbox API (Line tab). */
   profileHandle?: string;
   isOwner: boolean;
@@ -736,6 +753,8 @@ export function Ii1ProfileMessages({
   peerHandle,
   vaultProjectId,
   focusChainId,
+  initialFolder,
+  onInboxFolderChange,
   profileHandle,
   isOwner,
   viewerSignedIn,
@@ -757,11 +776,13 @@ export function Ii1ProfileMessages({
   const [composeOpen, setComposeOpen] = useState(false);
   const [attachOpen, setAttachOpen] = useState(false);
   const [attachTab, setAttachTab] = useState<"photos" | "posts" | "vaults" | "people">("photos");
+  const [draftMedia, setDraftMedia] = useState<Ii1LineAttachItem[]>([]);
   const [composeQuery, setComposeQuery] = useState("");
   const [composePeers, setComposePeers] = useState<ComposePeer[]>([]);
   const [composeBusy, setComposeBusy] = useState<string | null>(null);
-  const [inboxFolder, setInboxFolder] = useState<ChainInboxFolder>("primary");
+  const [inboxFolder, setInboxFolder] = useState<ChainInboxFolder>(initialFolder ?? "primary");
   const [loungeAccess, setLoungeAccess] = useState(false);
+  const [teamAccess, setTeamAccess] = useState(false);
   const [composeMode, setComposeMode] = useState<"direct" | "group">("direct");
   const [groupName, setGroupName] = useState("");
   const [groupMembers, setGroupMembers] = useState<ComposePeer[]>([]);
@@ -783,6 +804,26 @@ export function Ii1ProfileMessages({
   /** Avoid re-POSTing /api/messages when callback identities churn. */
   const peerBootstrappedRef = useRef<string | null>(null);
   const peerE2eCacheRef = useRef<Map<string, E2ePublicJwk | null>>(new Map());
+  const focusOpenedRef = useRef<string | null>(null);
+  const lastInitialFolderRef = useRef<ChainInboxFolder | undefined>(initialFolder);
+
+  const applyInboxFolder = useCallback(
+    (folder: ChainInboxFolder) => {
+      setInboxFolder(folder);
+      setActiveId(null);
+      setReplyTarget(null);
+      onInboxFolderChange?.(folder);
+    },
+    [onInboxFolderChange],
+  );
+
+  useEffect(() => {
+    if (!initialFolder) return;
+    if (lastInitialFolderRef.current === initialFolder) return;
+    lastInitialFolderRef.current = initialFolder;
+    setInboxFolder(initialFolder);
+    setActiveId(null);
+  }, [initialFolder]);
 
   useEffect(() => {
     const hydrated = readMapFromStorage();
@@ -801,12 +842,30 @@ export function Ii1ProfileMessages({
   }, [activeId]);
 
   useEffect(() => {
+    setAttachOpen(false);
+    setDraft("");
+    setDraftMedia((prev) => {
+      for (const m of prev) {
+        if (m.previewUrl?.startsWith("blob:")) URL.revokeObjectURL(m.previewUrl);
+      }
+      return [];
+    });
+    setReplyTarget(null);
+  }, [activeId]);
+
+  useEffect(() => {
     if (surfaceActive) return;
     setActiveId(null);
     setReplyTarget(null);
     setComposeOpen(false);
     setAttachOpen(false);
     setDraft("");
+    setDraftMedia((prev) => {
+      for (const m of prev) {
+        if (m.previewUrl?.startsWith("blob:")) URL.revokeObjectURL(m.previewUrl);
+      }
+      return [];
+    });
     setWaterDropMessageId(null);
     setWaterDropFlight(false);
   }, [surfaceActive]);
@@ -1027,9 +1086,13 @@ export function Ii1ProfileMessages({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(apiErrorMessage(data, "Could not load chains"));
       const nextLounge = Boolean((data as { loungeAccess?: boolean }).loungeAccess);
+      const nextTeam = Boolean((data as { teamAccess?: boolean }).teamAccess);
       setLoungeAccess(nextLounge);
+      setTeamAccess(nextTeam);
       if (!nextLounge && inboxFolder === "lounge") {
-        setInboxFolder("primary");
+        applyInboxFolder("primary");
+      } else if (!nextTeam && inboxFolder === "team") {
+        applyInboxFolder("primary");
       }
       const cursors = (data as { readCursors?: Record<string, string> }).readCursors;
       if (mergeReadCursors(readAtRef.current, cursors)) {
@@ -1042,7 +1105,7 @@ export function Ii1ProfileMessages({
     } finally {
       setLoading(false);
     }
-  }, [viewerSignedIn, isOwner, profileHandle, inboxFolder]);
+  }, [viewerSignedIn, isOwner, profileHandle, inboxFolder, applyInboxFolder]);
 
   const reactToMessage = useCallback(
     async (messageId: string, emoji: string, on: boolean) => {
@@ -1231,7 +1294,7 @@ export function Ii1ProfileMessages({
       if (res.status === 401) {
         window.location.href = ii1WelcomeHref({
           tab: "signin",
-          next: `/u/${peerHandle}`,
+          next: lineProfileHref(peerHandle),
         });
         return;
       }
@@ -1337,6 +1400,18 @@ export function Ii1ProfileMessages({
   }, [vaultProjectId, viewerSignedIn, openThread]);
 
   useEffect(() => {
+    if (!focusChainId || !viewerSignedIn || loading) return;
+    if (focusOpenedRef.current === focusChainId) return;
+    const nextFolder = folderForChainThreadId(focusChainId);
+    if (nextFolder && nextFolder !== inboxFolder) {
+      applyInboxFolder(nextFolder);
+      return;
+    }
+    focusOpenedRef.current = focusChainId;
+    void openThread(focusChainId);
+  }, [focusChainId, viewerSignedIn, loading, inboxFolder, applyInboxFolder, openThread]);
+
+  useEffect(() => {
     if (!peerHandle || !viewerSignedIn) return;
     if (peerBootstrappedRef.current === peerHandle) return;
     peerBootstrappedRef.current = peerHandle;
@@ -1427,15 +1502,19 @@ export function Ii1ProfileMessages({
 
   async function send(overrideBody?: string) {
     const text = (overrideBody ?? draft).trim();
-    if (!activeId || !text || sending) return;
+    const mediaForShip = overrideBody ? [] : draftMedia;
+    const shipBody = overrideBody
+      ? text
+      : joinLineBodyMedia(text, mediaForShip);
+    if (!activeId || !shipBody.trim() || sending) return;
     const outboundPlain = replyTarget
       ? encodeChainReply({
           messageId: replyTarget.messageId,
           authorLabel: replyTarget.authorLabel,
           snippet: replyTarget.snippet,
-          body: text,
+          body: shipBody,
         })
-      : text;
+      : shipBody;
     setSending(true);
     setStatus(null);
     try {
@@ -1468,7 +1547,15 @@ export function Ii1ProfileMessages({
           });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(apiErrorMessage(data, "Could not send"));
-      if (!overrideBody) setDraft("");
+      if (!overrideBody) {
+        setDraft("");
+        setDraftMedia((prev) => {
+          for (const m of prev) {
+            if (m.previewUrl?.startsWith("blob:")) URL.revokeObjectURL(m.previewUrl);
+          }
+          return [];
+        });
+      }
       setReplyTarget(null);
       setWaterDropFlight(true);
       window.setTimeout(() => setWaterDropFlight(false), 420);
@@ -1532,7 +1619,7 @@ export function Ii1ProfileMessages({
   }
 
   if (!viewerSignedIn) {
-    const next = peerHandle ? `/u/${encodeURIComponent(peerHandle)}` : "/explore/profile";
+    const next = peerHandle ? lineProfileHref(peerHandle) : "/explore/line?surface=inbox";
     return (
       <div className="ii1-msgs ii1-msgs--guest">
         <p className="ii1-profile__empty">
@@ -1556,8 +1643,16 @@ export function Ii1ProfileMessages({
   const chatOpen = Boolean(activeId);
   const layoutClass = sheet ? " ii1-msgs--sheet" : "";
   const embeddedClass = embedded ? " ii1-msgs--embedded" : "";
-  const chatClass = chatOpen ? " is-chat-open" : "";
+  const chatClass = [
+    chatOpen ? "is-chat-open" : "",
+    attachOpen ? "is-attach-open" : "",
+  ]
+    .filter(Boolean)
+    .map((c) => ` ${c}`)
+    .join("");
   const canCreateGroup = inboxFolder === "primary" || inboxFolder === "general";
+  const canComposeHere = canComposeInChainFolder(inboxFolder);
+  const canDrop = Boolean(draft.trim() || draftMedia.length > 0);
 
   const openCompose = useCallback(
     (mode: "direct" | "group" = "direct") => {
@@ -1598,7 +1693,7 @@ export function Ii1ProfileMessages({
             </svg>
           </button>
         ) : null}
-        {isOwner ? (
+        {isOwner && canComposeHere ? (
           <button
             type="button"
             className="ii1-msgs__icon-btn"
@@ -1654,7 +1749,7 @@ export function Ii1ProfileMessages({
             </svg>
           </button>
         ) : null}
-        {isOwner ? (
+        {isOwner && canComposeHere ? (
           <button
             type="button"
             className="ii1-msgs__refresh ii1-msgs__refresh--primary"
@@ -1674,7 +1769,7 @@ export function Ii1ProfileMessages({
             {browserNotifyOn ? "Alerts on" : "Enable alerts"}
           </button>
         ) : null}
-        {isOwner ? (
+        {isOwner && canComposeHere ? (
           <button
             type="button"
             className="ii1-msgs__refresh"
@@ -1733,7 +1828,11 @@ export function Ii1ProfileMessages({
                   { folder: "team" as const, label: II1_LINE_CHAINS_FOLDER_TEAM },
                 ] as const
               )
-                .filter((tab) => tab.folder !== "lounge" || loungeAccess)
+                .filter((tab) => {
+                  if (tab.folder === "lounge") return loungeAccess;
+                  if (tab.folder === "team") return teamAccess;
+                  return true;
+                })
                 .map(({ folder, label }) => (
                   <button
                     key={folder}
@@ -1741,21 +1840,32 @@ export function Ii1ProfileMessages({
                     role="tab"
                     aria-selected={inboxFolder === folder}
                     className={`ii1-msgs__folder${inboxFolder === folder ? " is-active" : ""}`}
-                    onClick={() => setInboxFolder(folder)}
+                    onClick={() => applyInboxFolder(folder)}
                   >
                     {label}
                   </button>
                 ))}
             </div>
           ) : null}
+          {isOwner ? (
+            <div className="ii1-msgs__world">
+              <p className="ii1-msgs__world-hint">{chainFolderHint(inboxFolder)}</p>
+              {inboxFolder === "lounge" ? (
+                <div className="ii1-msgs__world-utils">
+                  <a href="/beta-lounge?view=book">{II1_LINE_CHAINS_LOUNGE_BOOK}</a>
+                  <a href="/beta-lounge?view=kit">{II1_LINE_CHAINS_LOUNGE_KIT}</a>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
           {!loading && threads.length === 0 ? (
             <div className="ii1-msgs__empty">
               <p className="ii1-msgs__hint">
                 {isOwner
-                  ? II1_LINE_CHAINS_EMPTY
+                  ? chainFolderEmptyCopy(inboxFolder)
                   : "Starting conversation…"}
               </p>
-              {isOwner ? (
+              {isOwner && canComposeHere ? (
                 <button
                   type="button"
                   className="ii1-profile__btn ii1-profile__btn--primary"
@@ -1856,9 +1966,9 @@ export function Ii1ProfileMessages({
                     : kind === "group"
                       ? `${activeThread.memberCount ?? ""} members`.trim() || "Group chain"
                       : kind === "lounge" || kind === "beta"
-                        ? "Lounge chain"
+                        ? II1_LINE_CHAINS_ROOM_LOUNGE
                         : kind === "team"
-                          ? "Team chain"
+                          ? II1_LINE_CHAINS_ROOM_TEAM
                           : `@${activeThread.peerHandle}`;
                   return (
                     <button
@@ -2001,6 +2111,41 @@ export function Ii1ProfileMessages({
                     </div>
                   ) : null}
                 </div>
+                {draftMedia.length > 0 ? (
+                  <ul className="ii1-msgs__compose-media" aria-label="Attached media">
+                    {draftMedia.map((item) => {
+                      const src = item.previewUrl || item.url;
+                      return (
+                        <li key={item.url} className="ii1-msgs__compose-media-item">
+                          {item.kind === "video" ? (
+                            // eslint-disable-next-line jsx-a11y/media-has-caption
+                            <video src={src} muted playsInline />
+                          ) : (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={src} alt="" />
+                          )}
+                          <button
+                            type="button"
+                            className="ii1-msgs__compose-media-remove"
+                            aria-label="Remove attachment"
+                            disabled={sending}
+                            onClick={() =>
+                              setDraftMedia((prev) => {
+                                const next = prev.filter((m) => m.url !== item.url);
+                                if (item.previewUrl?.startsWith("blob:")) {
+                                  URL.revokeObjectURL(item.previewUrl);
+                                }
+                                return next;
+                              })
+                            }
+                          >
+                            ×
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : null}
                 <div className="ii1-msgs__compose-tools" aria-label="Attach">
                   <button
                     type="button"
@@ -2079,9 +2224,11 @@ export function Ii1ProfileMessages({
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder={
-                    vaultProjectIdFromThread(activeId, threads)
-                      ? "Message the project…"
-                      : II1_LINE_CHAINS_COMPOSE_PLACEHOLDER
+                    draftMedia.length > 0
+                      ? "Add a caption…"
+                      : vaultProjectIdFromThread(activeId, threads)
+                        ? "Message the project…"
+                        : II1_LINE_CHAINS_COMPOSE_PLACEHOLDER
                   }
                   maxLength={4000}
                   aria-label={II1_LINE_CHAINS_COMPOSE_LABEL}
@@ -2089,7 +2236,7 @@ export function Ii1ProfileMessages({
                 <button
                   type="submit"
                   className="ii1-msgs__compose-drop"
-                  disabled={sending || !draft.trim()}
+                  disabled={sending || !canDrop}
                   aria-label={sending ? "Dropping…" : II1_LINE_VERB}
                   title={II1_LINE_VERB}
                 >
@@ -2103,18 +2250,57 @@ export function Ii1ProfileMessages({
               </form>
               <Ii1LineAttachSheet
                 open={attachOpen}
+                title="Add to chain"
                 onClose={() => setAttachOpen(false)}
                 viewerHandle={profileHandle}
                 initialTab={attachTab}
+                remainingSlots={Math.max(0, II1_LINE_ATTACH_MAX_ITEMS - draftMedia.length)}
+                currentMedia={draftMedia}
                 onPick={({ body, media, autoSend }) => {
-                  const mediaBody = media?.map((m) => m.url).filter(Boolean).join("\n") || "";
-                  const next = [body?.trim(), mediaBody].filter(Boolean).join("\n");
-                  if (!next) return;
-                  if (autoSend || media?.length) {
-                    void send(next);
+                  // WhatsApp / IG: photos stage into compose; caption optional; then Drop.
+                  // Posts may auto-send as a share card. Mentions / vaults append to draft.
+                  if (media?.length) {
+                    setDraftMedia((prev) =>
+                      [...prev, ...media].slice(0, II1_LINE_ATTACH_MAX_ITEMS),
+                    );
+                    setAttachOpen(false);
+                    window.setTimeout(() => composeInputRef.current?.focus(), 40);
                     return;
                   }
-                  setDraft((prev) => `${prev}${next}`);
+                  const picked = body?.trim() || "";
+                  if (!picked) return;
+                  if (autoSend) {
+                    setAttachOpen(false);
+                    void send(picked);
+                    return;
+                  }
+                  const split = splitLineBodyMedia(picked);
+                  if (split.media.length) {
+                    setDraftMedia((prev) =>
+                      [...prev, ...split.media].slice(0, II1_LINE_ATTACH_MAX_ITEMS),
+                    );
+                    if (split.text.trim()) {
+                      setDraft((prev) => {
+                        const add = split.text.trim();
+                        const merged = prev.trim() ? `${prev.trim()}\n${add}` : add;
+                        return merged.slice(0, 4000);
+                      });
+                    }
+                  } else if (/^@[\w.-]+\s*$/.test(picked)) {
+                    setDraft((prev) => {
+                      const base = prev.trimEnd();
+                      const mention = picked.trim();
+                      const next = base ? `${base} ${mention} ` : `${mention} `;
+                      return next.slice(0, 4000);
+                    });
+                  } else {
+                    setDraft((prev) => {
+                      const merged = prev.trim() ? `${prev.trim()}\n${picked}` : picked;
+                      return merged.slice(0, 4000);
+                    });
+                  }
+                  setAttachOpen(false);
+                  window.setTimeout(() => composeInputRef.current?.focus(), 40);
                 }}
               />
             </>

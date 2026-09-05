@@ -12,6 +12,7 @@ import Link from "next/link";
 import type { MomentComment } from "@/lib/db/ii1-comments";
 import { apiErrorMessage } from "@/lib/api/client-error";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
+import { mainProfileHref } from "@/lib/ii1/line-profile";
 import { listAllowedDmReactionEmojis } from "@/lib/ii1/dm-reactions";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 
@@ -266,7 +267,7 @@ export function Ii1CommentsSheet({
 
   function requireSignIn(): boolean {
     if (viewerSignedIn) return true;
-    const next = loginNext || `/u/${postAuthorHandle ?? ""}`;
+    const next = loginNext || mainProfileHref(postAuthorHandle);
     window.location.href = ii1WelcomeHref({ tab: "signin", next });
     return false;
   }
@@ -672,7 +673,7 @@ function CommentRow({
     (viewerIsAuthor || comment.authorId === viewerUserId);
   return (
     <div className={`ii1-comments__item${depth > 0 ? " ii1-comments__item--reply" : ""}`}>
-      <Link href={`/u/${author.handle}`} className="ii1-comments__avatar" tabIndex={-1}>
+      <Link href={mainProfileHref(author.handle)} className="ii1-comments__avatar" tabIndex={-1}>
         {sanitizeAvatarUrl(author.avatarUrl) ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={sanitizeAvatarUrl(author.avatarUrl) as string} alt="" />
@@ -682,7 +683,7 @@ function CommentRow({
       </Link>
       <div className="ii1-comments__body">
         <p className="ii1-comments__text">
-          <Link href={`/u/${author.handle}`} className="ii1-comments__handle">
+          <Link href={mainProfileHref(author.handle)} className="ii1-comments__handle">
             {name}
           </Link>{" "}
           {comment.body}

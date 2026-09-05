@@ -9,6 +9,7 @@ import type {
   SocialStanceType,
 } from "@/lib/social/relationship-types";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
+import { mainProfileHref } from "@/lib/ii1/line-profile";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 
 type Panel = "following" | "followers" | "lovers" | "private" | null;
@@ -151,7 +152,7 @@ export function Ii1SocialGraph({
       if (res.status === 401) {
         window.location.href = ii1WelcomeHref({
           tab: "signin",
-          next: `/u/${encodeURIComponent(handle)}`,
+          next: mainProfileHref(handle),
         });
         return;
       }
@@ -316,7 +317,7 @@ export function Ii1SocialGraph({
             <ul className="ii1-social__list">
               {followerUsers.map((u) => (
                 <li key={u.handle}>
-                  <Link href={`/u/${u.handle}`} className="ii1-social__user">
+                  <Link href={mainProfileHref(u.handle)} className="ii1-social__user">
                     <span className="ii1-social__user-avatar" aria-hidden>
                       {sanitizeAvatarUrl(u.avatarUrl) ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -359,7 +360,7 @@ export function Ii1SocialGraph({
             <ul className="ii1-social__list">
               {loverUsers.map((u) => (
                 <li key={u.handle}>
-                  <Link href={`/u/${u.handle}`} className="ii1-social__user">
+                  <Link href={mainProfileHref(u.handle)} className="ii1-social__user">
                     <span className="ii1-social__user-avatar" aria-hidden>
                       {sanitizeAvatarUrl(u.avatarUrl) ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -401,7 +402,7 @@ export function Ii1SocialGraph({
             <ul className="ii1-social__list">
               {followingUsers.map((u) => (
                 <li key={u.handle}>
-                  <Link href={`/u/${u.handle}`} className="ii1-social__user">
+                  <Link href={mainProfileHref(u.handle)} className="ii1-social__user">
                     <span className="ii1-social__user-avatar" aria-hidden>
                       {sanitizeAvatarUrl(u.avatarUrl) ? (
                         // eslint-disable-next-line @next/next/no-img-element

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { mainProfileHref } from "@/lib/ii1/line-profile";
 
 export type Ii1ActivityItem = {
   id: string;
@@ -46,7 +47,7 @@ export function Ii1ActivityView({ items = [], inbound = false }: Props) {
         <ul className="ii1-activity__list">
           {items.map((item) => (
             <li key={item.id} className="ii1-activity__item">
-              <Link href={item.href ?? `/u/${item.who}`} className="ii1-activity__who">
+              <Link href={item.href ?? mainProfileHref(item.who)} className="ii1-activity__who">
                 @{item.who}
               </Link>
               <span className="ii1-activity__text">{item.text}</span>

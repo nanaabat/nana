@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
+import { mainProfileHref } from "@/lib/ii1/line-profile";
 import type { SocialCounts } from "@/lib/social/relationship-types";
 
 type Props = {
@@ -35,7 +36,7 @@ export function FollowHandleButton({
 }: Props) {
   const [following, setFollowing] = useState(initialFollowing);
   const [busy, setBusy] = useState(false);
-  const next = loginNext ?? `/u/${encodeURIComponent(handle)}`;
+  const next = loginNext ?? mainProfileHref(handle);
 
   useEffect(() => {
     setFollowing(initialFollowing);
@@ -112,7 +113,10 @@ export function FollowHandleButton({
       }
       disabled={busy}
       aria-pressed={following}
-      onClick={() => void toggle()}
+      onClick={(e) => {
+        e.stopPropagation();
+        void toggle();
+      }}
     >
       {following ? "Following" : "Follow"}
     </button>

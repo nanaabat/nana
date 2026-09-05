@@ -1,4 +1,5 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
+import { adminHasCapability } from "@/lib/auth/require-capability";
 import { getCurrentUser } from "@/lib/auth/session";
 import { isBetaEngineerUser } from "@/lib/beta/membership";
 import { getOrCreateDmThreadByHandle } from "@/lib/db/esi-dms";
@@ -19,15 +20,19 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const folderRaw = (url.searchParams.get("folder") ?? "").trim();
     const folder = isChainInboxFolder(folderRaw) ? folderRaw : null;
-    const [threads, loungeAccess, readCursors] = await Promise.all([
+    const [threads, loungeAccess, teamAccess, readCursors] = await Promise.all([
       listLineChainsForUser(user.id, { folder }),
       isBetaEngineerUser(user.id, user.email),
+      user.email
+        ? adminHasCapability(user.email, "admin_console").catch(() => false)
+        : Promise.resolve(false),
       listIi1ChainReadCursors(user.id),
     ]);
     return jsonOk(request, {
       threads,
       folder: folder ?? "all",
       loungeAccess,
+      teamAccess,
       readCursors,
     });
   } catch (e) {
