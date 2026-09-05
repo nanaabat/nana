@@ -138,7 +138,7 @@ describe("shipped Lines expiry helpers", () => {
     expect(II1_LINE_CHAINS_COMPOSE_LABEL).toBe("Continue the chain");
     expect(II1_LINE_CHAINS_COMPOSE_PLACEHOLDER).toBe("Continue the chain…");
     expect(II1_LINE_CHAINS_EMPTY_PANE).toBe("Open a chain to keep the next moments linked.");
-    expect(II1_LINE_CHAINS_ENCRYPTED).toBe("Encrypted chain");
+    expect(II1_LINE_CHAINS_ENCRYPTED).toBe("Chain");
     expect(II1_LINE_CHAINS_FOLDER_REQUESTS).toBe("Hidden");
     expect(II1_LINE_CHAINS_FOLDER_TEAM).toBe("Team");
   });
