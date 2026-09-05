@@ -1,6 +1,6 @@
 /* global CSInterface */
 (function () {
-  var ECHO_PANEL_VERSION = "1.4.2";
+  var ECHO_PANEL_VERSION = "1.5.0";
   var cs = new CSInterface();
   var ENGINE_PROFILE = "OOO-ECHO-r1";
   var PROTOCOL = "1.0.0-mvp";
@@ -14,6 +14,7 @@
 
   var state = {
     projectId: null,
+    esiProjectId: null,
     timelineHead: null,
     genesisRecordId: null,
     connectedDocumentPath: null,
@@ -24,8 +25,19 @@
     landedRecordId: null,
     viewingRecordId: null,
     historyEntries: [],
+    seals: [],
+    listView: "seals",
+    drillTipId: null,
     scrubbingHistory: false,
   };
+
+  function doodSealsApi() {
+    return (typeof window !== "undefined" && window.DoodSeals) || null;
+  }
+
+  function doodGeometryApi() {
+    return (typeof window !== "undefined" && window.DoodGeometry) || null;
+  }
 
   function $(id) {
     return document.getElementById(id);
@@ -219,7 +231,7 @@
     return j.submitOrQueue(oooClient, projectId, record, state.timelineHead).then(function (result) {
       if (result.queued) {
         var line = j.statusLine(projectId);
-        setStatus(line || "Queued locally — will sync when Core is reachable.");
+        setStatus(line || "Queued locally - will sync when Core is reachable.");
       }
       return result;
     });
@@ -538,13 +550,13 @@
       return Promise.resolve(fromNode);
     }
     return evalHostNoArgs("echoReadEsiConfig").then(function (raw) {
-      if (!raw) throw new Error("Run Dood first (/models/ooo).");
+      if (!raw) throw new Error("Run Dood first (/dood).");
       var trimmed = String(raw).replace(/^\uFEFF/, "").trim();
-      if (trimmed.charAt(0) !== "{") throw new Error("Run Dood first (/models/ooo).");
+      if (trimmed.charAt(0) !== "{") throw new Error("Run Dood first (/dood).");
       var parsed = JSON.parse(trimmed);
-      if (parsed.error) throw new Error("Run Dood first (/models/ooo).");
+      if (parsed.error) throw new Error("Run Dood first (/dood).");
       if (!parsed.appUrl || !parsed.accessToken) {
-        throw new Error("Dood incomplete - re-download from /models/ooo");
+        throw new Error("Dood incomplete - re-download from /dood");
       }
       esiConfig = parsed;
       return parsed;
@@ -554,7 +566,7 @@
   function ensureEsiSession() {
     return loadEsiConfig().then(function (cfg) {
       if (!cfg.appUrl || !cfg.accessToken) {
-        throw new Error("Dood incomplete - re-download from /models/ooo");
+        throw new Error("Dood incomplete - re-download from /dood");
       }
       function loadSession() {
         return requestOooSession(cfg);
@@ -576,7 +588,7 @@
           if (result.status === 401 && cfg.refreshToken) {
             return refreshEsiAccessToken(cfg).then(function (refreshed) {
               if (!refreshed) {
-                throw new Error("Re-run Dood from /models/ooo once to enable auto-renewal (or renew parking permit)");
+                throw new Error("Re-run Dood from /dood once to enable auto-renewal (or renew parking permit)");
               }
               return loadSession();
             });
@@ -585,7 +597,7 @@
         })
         .then(function (result) {
           if (result.status === 401) {
-            throw new Error("Re-run Dood from /models/ooo to authorize this PC");
+            throw new Error("Re-run Dood from /dood to authorize this PC");
           }
           if (!result.ok) throw new Error("Esi session failed (" + result.status + ")");
           return applyOooSession(cfg, result.session);
@@ -616,7 +628,28 @@
     };
   }
 
-  function spatialBatch(projectId, recordId, predecessor, moves, creates, removedNodeIds, label) {
+  function classifyChange(moves, creates, removed, reshapes) {
+    reshapes = reshapes || [];
+    var change_classes = [];
+    var channels = [];
+    if (creates.length > 0) change_classes.push("CREATED");
+    if (removed.length > 0) change_classes.push("REMOVED");
+    if (moves.length > 0) change_classes.push("MOVED");
+    if (reshapes.length > 0) change_classes.push("RESHAPED");
+    if (moves.length > 0) channels.push("spatial");
+    if (creates.length > 0 || removed.length > 0 || reshapes.length > 0) channels.push("geometry");
+    return { change_classes: change_classes, channels: channels };
+  }
+
+  function decorateRecord(record, classes) {
+    record.change_unit_label = record.transaction && record.transaction.label;
+    record.change_classes = (classes && classes.change_classes) || [];
+    record.channels = (classes && classes.channels) || [];
+    record.host_tool = "illustrator";
+    return record;
+  }
+
+  function spatialBatch(projectId, recordId, predecessor, moves, creates, removedNodeIds, label, reshapes) {
     var moved = moves
       .map(function (move) {
         return {
@@ -638,23 +671,31 @@
       return { node_id: create.nodeId, kind: create.kind, class: create.geometricClass };
     });
     var deltas = {};
-    if (created.length > 0 || removedNodeIds.length > 0) {
+    if (created.length > 0 || removedNodeIds.length > 0 || (reshapes && reshapes.length > 0)) {
       deltas.geometry = {};
       if (created.length > 0) deltas.geometry.created = created;
       if (removedNodeIds.length > 0) deltas.geometry.removed = removedNodeIds;
+      if (reshapes && reshapes.length > 0) {
+        deltas.geometry.reshaped = reshapes.map(function (r) {
+          return { node_id: r.nodeId };
+        });
+      }
     }
     if (moved.length > 0) deltas.spatial = { moved: moved };
-    return {
-      id: recordId,
-      project_id: projectId,
-      timeline_id: timelineId,
-      predecessors: [predecessor],
-      timestamp: isoNow(),
-      transaction: { kind: "atomic", label: label },
-      deltas: deltas,
-      provenance: { actor: "illustrator-user", tool: "illustrator" },
-      status: "confirmed",
-    };
+    return decorateRecord(
+      {
+        id: recordId,
+        project_id: projectId,
+        timeline_id: timelineId,
+        predecessors: [predecessor],
+        timestamp: isoNow(),
+        transaction: { kind: "atomic", label: label },
+        deltas: deltas,
+        provenance: { actor: "illustrator-user", tool: "illustrator" },
+        status: "confirmed",
+      },
+      classifyChange(moves, creates, removedNodeIds, reshapes || []),
+    );
   }
 
   function buildLabel(moves, creates, removed, reshapes) {
@@ -679,17 +720,138 @@
     return "Edit (" + parts.join(", ") + ")";
   }
 
-  function actionRecord(projectId, recordId, predecessor, label) {
-    return {
-      id: recordId,
-      project_id: projectId,
-      timeline_id: timelineId,
-      predecessors: [predecessor],
-      timestamp: isoNow(),
-      transaction: { kind: "atomic", label: label },
-      provenance: { actor: "illustrator-user", tool: "illustrator" },
-      status: "confirmed",
+  function actionRecord(projectId, recordId, predecessor, label, reshapes) {
+    return decorateRecord(
+      {
+        id: recordId,
+        project_id: projectId,
+        timeline_id: timelineId,
+        predecessors: [predecessor],
+        timestamp: isoNow(),
+        transaction: { kind: "atomic", label: label },
+        provenance: { actor: "illustrator-user", tool: "illustrator" },
+        status: "confirmed",
+      },
+      classifyChange([], [], [], reshapes || []),
+    );
+  }
+
+  function esiProjectIdFromUrl(url) {
+    if (!url) return null;
+    var trimmed = String(url).replace(/\/+$/, "");
+    var slash = trimmed.lastIndexOf("/");
+    if (slash < 0 || slash >= trimmed.length - 1) return null;
+    return trimmed.slice(slash + 1);
+  }
+
+  function loadLocalSeals() {
+    var api = doodSealsApi();
+    state.seals = api && state.projectId ? api.forProject(state.projectId) : [];
+    return state.seals;
+  }
+
+  function momentsInSpan(tipRecordId) {
+    var entries = state.historyEntries || [];
+    if (!tipRecordId || !entries.length) return [];
+    var order = {};
+    for (var i = 0; i < entries.length; i++) order[entries[i].record_id] = i;
+    if (order[tipRecordId] === undefined) return [];
+    var tipIndex = order[tipRecordId];
+    var sealTips = (state.seals || [])
+      .map(function (s) {
+        return { id: s.record_id, index: order[s.record_id] };
+      })
+      .filter(function (s) {
+        return s.index !== undefined;
+      })
+      .sort(function (a, b) {
+        return a.index - b.index;
+      });
+    var start = 0;
+    for (var s = 0; s < sealTips.length; s++) {
+      if (sealTips[s].index < tipIndex) start = sealTips[s].index + 1;
+    }
+    return entries.slice(start, tipIndex + 1);
+  }
+
+  function clearEchoStage() {
+    state.scrubbingHistory = false;
+    state.viewingRecordId = null;
+    return evalHostNoArgs("echoUnhideAll").catch(function () {
+      return "{}";
+    });
+  }
+
+  function snapshotAfterRecord(recordId) {
+    var geo = doodGeometryApi();
+    if (!geo || !state.projectId || !recordId) return Promise.resolve(false);
+    return evalHostNoArgs("echoExportCanvasGeometries")
+      .then(function (raw) {
+        var rows = JSON.parse(raw);
+        if (rows.error || !(rows instanceof Array)) return false;
+        return geo.saveSnapshot(state.projectId, recordId, geo.snapshotFromExport(rows));
+      })
+      .catch(function () {
+        return false;
+      });
+  }
+
+  function postChronicleEvent(record, classes) {
+    if (!esiConfig || !esiConfig.appUrl || !state.esiProjectId || !record) return Promise.resolve();
+    var headers = Object.assign({ "Content-Type": "application/json" }, esiAuthHeaders(esiConfig));
+    var event = {
+      client_event_id: record.id,
+      event_kind: "action",
+      event_name: "illustrator_action",
+      change_unit_label: (record.transaction && record.transaction.label) || record.id,
+      branch_name: "main",
+      source_tool: "illustrator",
+      actor_type: "human",
+      happened_at: record.timestamp,
+      payload: {
+        actor_label: "Owner",
+        record_id: record.id,
+        timeline_id: timelineId,
+        host_tool: "illustrator",
+        branch_kind: "main",
+        change_classes: (classes && classes.change_classes) || record.change_classes || [],
+        channels: (classes && classes.channels) || record.channels || [],
+      },
     };
+    return fetch(esiConfig.appUrl.replace(/\/+$/, "") + "/api/projects/" + state.esiProjectId + "/ooo/events", {
+      method: "POST",
+      headers: headers,
+      body: JSON.stringify({
+        ensure_genesis: true,
+        vault_id: state.projectId,
+        events: [event],
+      }),
+    }).catch(function () {
+      return null;
+    });
+  }
+
+  function postEchoSeal(entry) {
+    if (!esiConfig || !esiConfig.appUrl || !entry) return Promise.resolve();
+    var headers = Object.assign({ "Content-Type": "application/json" }, esiAuthHeaders(esiConfig));
+    return fetch(esiConfig.appUrl.replace(/\/+$/, "") + "/api/ooo/seals", {
+      method: "POST",
+      headers: headers,
+      body: JSON.stringify({
+        vault_id: entry.project_id,
+        tip_record_id: entry.record_id,
+        timeline_id: entry.timeline_id || timelineId,
+        sheet_id: entry.sheet_id,
+        sheet_path: entry.sheet_path,
+        name: entry.name,
+        kind: "manual",
+        note: entry.name,
+        actor: "illustrator-user",
+        pin_status: "esi_only",
+      }),
+    }).catch(function () {
+      return null;
+    });
   }
 
   var lastHistoryRefresh = 0;
@@ -853,9 +1015,13 @@
     state.scrubbingHistory = false;
     state.suppressCapture = false;
     state.historyEntries = [];
+    state.seals = [];
+    state.esiProjectId = null;
+    state.listView = "seals";
+    state.drillTipId = null;
     selectedRecordId = null;
     tracked = {};
-    renderHistory([]);
+    renderList();
     updateButtons();
   }
 
@@ -874,7 +1040,7 @@
         }
         var key = documentKeyFromDoc(doc);
         if (state.projectId && state.connectedDocumentKey && key !== state.connectedDocumentKey) {
-          disconnectForDocumentChange("Switched document — click Connect on this file.");
+          disconnectForDocumentChange("Switched document - click Connect on this file.");
         }
         return doc;
       })
@@ -974,46 +1140,129 @@
     }
   }
 
-  function renderHistory(entries) {
+  function setListTitle(text) {
+    var el = $("list-title");
+    if (el) el.textContent = text;
+  }
+
+  function renderList() {
     var list = $("history");
     if (!list) return;
     list.innerHTML = "";
-    entries
+    var back = $("btn-back");
+    if (state.listView === "moments") {
+      setListTitle("Moments");
+      if (back) back.classList.remove("hidden");
+      var moments = momentsInSpan(state.drillTipId || state.timelineHead);
+      moments
+        .slice()
+        .reverse()
+        .forEach(function (entry) {
+          list.appendChild(momentRow(entry));
+        });
+      return;
+    }
+    setListTitle("Seals");
+    if (back) back.classList.add("hidden");
+    if (state.timelineHead) {
+      list.appendChild(
+        chromeRow({
+          kind: "working",
+          recordId: state.timelineHead,
+          name: "Working",
+          timestamp: null,
+        }),
+      );
+    }
+    loadLocalSeals()
       .slice()
       .reverse()
-      .forEach(function (entry) {
-        var li = document.createElement("li");
-        if (entry.record_id === selectedRecordId) li.classList.add("selected");
-        var time = document.createElement("div");
-        time.className = "row-time";
-        time.textContent = formatTime(entry.timestamp);
-        var label = document.createElement("div");
-        label.className = "row-label";
-        label.textContent = entry.label || entry.record_id;
-        if (entry.record_id === state.landedRecordId) {
-          label.textContent = "[landed] " + label.textContent;
-        } else if (entry.record_id === state.viewingRecordId && entry.record_id !== state.landedRecordId) {
-          label.textContent = "[viewing] " + label.textContent;
-        }
-        li.appendChild(time);
-        li.appendChild(label);
-        li.addEventListener("click", function () {
-          selectedRecordId = entry.record_id;
-          state.viewingRecordId = entry.record_id;
-          renderHistory(state.historyEntries);
-          updateButtons();
-          previewAt(entry.record_id, entry.label || entry.record_id);
-        });
-        list.appendChild(li);
+      .forEach(function (seal) {
+        list.appendChild(
+          chromeRow({
+            kind: "seal",
+            recordId: seal.record_id,
+            name: seal.name,
+            timestamp: seal.sealed_at,
+          }),
+        );
       });
   }
 
+  function chromeRow(row) {
+    var li = document.createElement("li");
+    if (row.recordId === selectedRecordId && state.listView === "seals") li.classList.add("selected");
+    var kind = document.createElement("div");
+    kind.className = "row-kind";
+    kind.textContent = row.kind === "working" ? "Working" : "Seal";
+    var label = document.createElement("div");
+    label.className = "row-label";
+    label.textContent = row.name;
+    li.appendChild(kind);
+    if (row.timestamp) {
+      var time = document.createElement("div");
+      time.className = "row-time";
+      time.textContent = formatTime(row.timestamp);
+      li.appendChild(time);
+    }
+    li.appendChild(label);
+    li.addEventListener("click", function () {
+      openSealSpan(row.recordId, row.name);
+    });
+    return li;
+  }
+
+  function momentRow(entry) {
+    var li = document.createElement("li");
+    if (entry.record_id === selectedRecordId) li.classList.add("selected");
+    var time = document.createElement("div");
+    time.className = "row-time";
+    time.textContent = formatTime(entry.timestamp);
+    var label = document.createElement("div");
+    label.className = "row-label";
+    var text = entry.label || entry.record_id;
+    if (entry.record_id === state.landedRecordId) text = "[landed] " + text;
+    else if (entry.record_id === state.viewingRecordId && entry.record_id !== state.landedRecordId) {
+      text = "[viewing] " + text;
+    }
+    label.textContent = text;
+    li.appendChild(time);
+    li.appendChild(label);
+    li.addEventListener("click", function () {
+      selectedRecordId = entry.record_id;
+      state.viewingRecordId = entry.record_id;
+      renderList();
+      updateButtons();
+      previewAt(entry.record_id, entry.label || entry.record_id);
+    });
+    return li;
+  }
+
+  function openSealSpan(tipId, name) {
+    state.listView = "moments";
+    state.drillTipId = tipId;
+    selectedRecordId = tipId;
+    renderList();
+    updateButtons();
+    previewAt(tipId, name || tipId);
+  }
+
+  function backToSeals() {
+    state.listView = "seals";
+    state.drillTipId = null;
+    selectedRecordId = null;
+    renderList();
+    updateButtons();
+  }
+
   function updateButtons() {
+    var connected = Boolean(state.projectId);
     var landBtn = $("btn-land");
     var latestBtn = $("btn-latest");
-    var connected = Boolean(state.projectId);
+    var sealBtn = $("btn-seal");
     if (landBtn) landBtn.disabled = !connected || !selectedRecordId || !state.landEnabled;
     if (latestBtn) latestBtn.disabled = !connected || !state.timelineHead || !state.landEnabled;
+    if (sealBtn) sealBtn.disabled = !connected || !state.timelineHead;
   }
 
   function trackedCount() {
@@ -1076,7 +1325,11 @@
     return submitRecordOrQueue(state.projectId, record)
       .then(function (submitted) {
         state.timelineHead = submitted.timeline_head || submitted.record_id || recordId;
-        return true;
+        return snapshotAfterRecord(recordId).then(function () {
+          if (!submitted.queued) return postChronicleEvent(record, classifyChange([], creates, [], []));
+        }).then(function () {
+          return true;
+        });
       })
       .finally(function () {
         captureSubmitting = false;
@@ -1096,7 +1349,7 @@
         if (!state.connectedDocumentKey) return doc;
         var current = documentKeyFromDoc(doc);
         if (!documentKeysMatch(current, state.connectedDocumentKey)) {
-          disconnectForDocumentChange("Switched document — click Connect on this file.");
+          disconnectForDocumentChange("Switched document - click Connect on this file.");
           throw new Error("Switched document - click Connect on this file.");
         }
         state.connectedDocumentKey = current;
@@ -1153,7 +1406,7 @@
     state.scrubbingHistory = false;
     state.viewingRecordId = null;
     selectedRecordId = state.timelineHead;
-    renderHistory(state.historyEntries);
+    renderList();
     updateButtons();
     return evalHostNoArgs("echoUnhideAll").catch(function () {
       return "{}";
@@ -1252,24 +1505,24 @@
             var removedIds = removed.map(function (r) {
               return r.nodeId;
             });
-            var record;
+            var classes = classifyChange(moves, creates, removed, reshapes);
+            var record = spatialBatch(
+              state.projectId,
+              recordId,
+              state.timelineHead,
+              moves,
+              creates,
+              removedIds,
+              label,
+              reshapes,
+            );
             if (
               reshapes.length > 0 &&
               moves.length === 0 &&
               creates.length === 0 &&
               removed.length === 0
             ) {
-              record = actionRecord(state.projectId, recordId, state.timelineHead, label);
-            } else {
-              record = spatialBatch(
-                state.projectId,
-                recordId,
-                state.timelineHead,
-                moves,
-                creates,
-                removedIds,
-                label,
-              );
+              record = actionRecord(state.projectId, recordId, state.timelineHead, label, reshapes);
             }
             return submitRecordOrQueue(state.projectId, record).then(function (submitted) {
               state.timelineHead = submitted.timeline_head || submitted.record_id || recordId;
@@ -1279,12 +1532,19 @@
               if (submitted.queued) {
                 statusConnected("queued offline");
               } else {
-                statusConnected("new edit while previewing — returned to Latest");
+                statusConnected("new edit while previewing - returned to Latest");
               }
-              return maybeRefreshHistory(true);
+              return snapshotAfterRecord(recordId)
+                .then(function () {
+                  if (!submitted.queued) return postChronicleEvent(record, classes);
+                })
+                .then(function () {
+                  return maybeRefreshHistory(true);
+                });
             });
           });
         });
+      })
       .finally(function () {
         captureSubmitting = false;
       });
@@ -1293,7 +1553,7 @@
   function refreshHistory() {
     if (!oooClient || !state.projectId) {
       setStatus("Not connected - open a document and click Connect.");
-      renderHistory([]);
+      renderList();
       updateButtons();
       return Promise.resolve();
     }
@@ -1302,8 +1562,9 @@
       .then(function (history) {
         state.timelineHead = history.timeline_head || state.timelineHead;
         state.historyEntries = history.entries || [];
+        loadLocalSeals();
         statusConnected(history.entries.length + " moment(s)");
-        renderHistory(state.historyEntries);
+        renderList();
         updateButtons();
       })
       .catch(function (err) {
@@ -1314,7 +1575,7 @@
               return clearAnchorForDocument(doc).then(function () {
                 resetConnectionState();
                 setStatus("Old vault not found on Echo cloud - click Connect to start fresh.");
-                renderHistory([]);
+                renderList();
                 updateButtons();
               });
             })
@@ -1343,6 +1604,10 @@
         if (assignments.length === 0 && built.entityCount > 0) {
           throw new Error("Could not map cloud state to canvas objects.");
         }
+        var geo = doodGeometryApi();
+        if (geo) {
+          assignments = geo.attach(assignments, geo.loadSnapshot(state.projectId, recordId));
+        }
         return evalHost("echoApplyLandState", [
           JSON.stringify({ assignments: assignments, previewOnly: previewOnly }),
         ]).then(
@@ -1367,7 +1632,7 @@
               return {
                 ok: true,
                 previewOnly: previewOnly,
-                message: prefix + ": " + displayLabel + " — " + detail,
+                message: prefix + ": " + displayLabel + " - " + detail,
               };
             });
           },
@@ -1384,8 +1649,8 @@
   function previewAt(recordId, label) {
     return landAt(recordId, { previewOnly: true, label: label }).then(function (result) {
       if (result.ok) {
-        setStatus(result.message + " — click Land here to stay, Latest to return");
-        renderHistory(state.historyEntries);
+        setStatus(result.message + " - click Land to stay, Latest to return");
+        renderList();
       } else {
         setStatus(result.message);
       }
@@ -1408,6 +1673,10 @@
           var projectId = null;
           return readAnchorForDocument(boundDoc).then(function (anchor) {
             if (anchor && anchor.vault_id) projectId = anchor.vault_id;
+            if (anchor && anchor.esi_project_id) state.esiProjectId = anchor.esi_project_id;
+            else if (anchor && anchor.esi_project_url) {
+              state.esiProjectId = esiProjectIdFromUrl(anchor.esi_project_url);
+            }
             return { doc: boundDoc, projectId: projectId };
           });
         });
@@ -1457,11 +1726,15 @@
           }
           return afterBaseline.then(function () {
             return linkVault(ctx.pid, ctx.doc.name).then(function (link) {
+              state.esiProjectId =
+                (link && (link.esi_project_id || esiProjectIdFromUrl(link.esi_project_url))) ||
+                state.esiProjectId;
               var anchor = {
                 vault_id: ctx.pid,
                 ooo_endpoint: oooClient.baseUrl,
                 protocol: PROTOCOL,
                 engine_profile_id: ENGINE_PROFILE,
+                esi_project_id: state.esiProjectId,
                 esi_project_url: link && link.esi_project_url ? link.esi_project_url : null,
                 host_path: state.connectedDocumentPath,
                 host_name: ctx.doc.name,
@@ -1531,6 +1804,7 @@
         return readAnchorForDocument(doc).then(function (anchor) {
           if (!anchor || !anchor.vault_id) return false;
           state.projectId = anchor.vault_id;
+          state.esiProjectId = anchor.esi_project_id || esiProjectIdFromUrl(anchor.esi_project_url);
           state.connectedDocumentPath = doc.path || null;
           state.connectedDocumentName = doc.name || "";
           state.connectedDocumentKey = docKey;
@@ -1576,41 +1850,135 @@
     return selectedRecordId || "moment";
   }
 
-  $("btn-connect").addEventListener("click", onConnect);
+  function showSealNameRow(show) {
+    var row = $("seal-name-row");
+    if (!row) return;
+    if (show) row.classList.remove("hidden");
+    else row.classList.add("hidden");
+  }
+
+  function beginSeal() {
+    if (!state.projectId || !state.timelineHead) return;
+    var go = Promise.resolve();
+    if (state.scrubbingHistory || state.viewingRecordId) {
+      go = clearEchoStage();
+    }
+    go.then(function () {
+      showSealNameRow(true);
+      var input = $("seal-name");
+      if (input) {
+        input.value = "";
+        input.focus();
+      }
+      setStatus("Name this Seal. The drawing stays where it is.");
+    });
+  }
+
+  function cancelSeal() {
+    showSealNameRow(false);
+    setStatus("Seal cancelled. Drawing unchanged.");
+  }
+
+  function commitSeal() {
+    var api = doodSealsApi();
+    var input = $("seal-name");
+    var name = api ? api.sanitizeName(input && input.value) : String((input && input.value) || "").trim();
+    if (!name) {
+      setStatus("Seal needs a name.");
+      return;
+    }
+    if (!api || !state.projectId || !state.timelineHead) {
+      setStatus("Cannot Seal until Connect finishes.");
+      return;
+    }
+    var go = Promise.resolve();
+    if (state.scrubbingHistory || state.viewingRecordId) {
+      go = clearEchoStage();
+    }
+    go.then(function () {
+      var span = momentsInSpan(state.timelineHead);
+      var fromId = span.length > 1 ? span[0].record_id : null;
+      var entry = api.upsert({
+        project_id: state.projectId,
+        timeline_id: timelineId,
+        record_id: state.timelineHead,
+        name: name,
+        sheet_id: state.connectedDocumentKey,
+        sheet_path: state.connectedDocumentPath,
+        span_from_record_id: fromId,
+      });
+      showSealNameRow(false);
+      state.listView = "seals";
+      state.drillTipId = null;
+      selectedRecordId = entry && entry.record_id;
+      loadLocalSeals();
+      renderList();
+      updateButtons();
+      setStatus('Sealed "' + name + '". Drawing unchanged.');
+      return postEchoSeal(entry);
+    });
+  }
+
+  var connectBtn = $("btn-connect");
+  if (connectBtn) connectBtn.addEventListener("click", onConnect);
   var retryBtn = $("btn-retry-sync");
   if (retryBtn) retryBtn.addEventListener("click", onRetrySync);
-  $("btn-refresh").addEventListener("click", function () {
-    refreshHistory();
-  });
-  $("btn-land").addEventListener("click", function () {
-    if (!selectedRecordId) return;
-    var btn = $("btn-land");
-    if (btn) btn.disabled = true;
-    landAt(selectedRecordId, { previewOnly: false, label: selectedLabel() })
-      .then(function (result) {
-        setStatus(result.message);
-        if (result.ok) refreshHistory();
-      })
-      .finally(function () {
-        updateButtons();
-      });
-  });
-  $("btn-latest").addEventListener("click", function () {
-    if (!state.timelineHead) return;
-    var btn = $("btn-latest");
-    if (btn) btn.disabled = true;
-    landAt(state.timelineHead, { previewOnly: false, label: "Latest" })
-      .then(function (result) {
-        setStatus(result.message);
-        if (result.ok) {
-          selectedRecordId = state.timelineHead;
-          refreshHistory();
-        }
-      })
-      .finally(function () {
-        updateButtons();
-      });
-  });
+  var refreshBtn = $("btn-refresh");
+  if (refreshBtn) {
+    refreshBtn.addEventListener("click", function () {
+      refreshHistory();
+    });
+  }
+  var toolsBtn = $("btn-tools");
+  var toolsRow = $("tools-row");
+  if (toolsBtn && toolsRow) {
+    toolsBtn.addEventListener("click", function () {
+      toolsRow.classList.toggle("hidden");
+    });
+  }
+  var backBtn = $("btn-back");
+  if (backBtn) backBtn.addEventListener("click", backToSeals);
+  var sealBtn = $("btn-seal");
+  if (sealBtn) sealBtn.addEventListener("click", beginSeal);
+  var sealSave = $("btn-seal-save");
+  if (sealSave) sealSave.addEventListener("click", commitSeal);
+  var sealCancel = $("btn-seal-cancel");
+  if (sealCancel) sealCancel.addEventListener("click", cancelSeal);
+  var landBtn = $("btn-land");
+  if (landBtn) {
+    landBtn.addEventListener("click", function () {
+      if (!selectedRecordId) return;
+      landBtn.disabled = true;
+      landAt(selectedRecordId, { previewOnly: false, label: selectedLabel() })
+        .then(function (result) {
+          setStatus(result.message);
+          if (result.ok) refreshHistory();
+        })
+        .finally(function () {
+          updateButtons();
+        });
+    });
+  }
+  var latestBtn = $("btn-latest");
+  if (latestBtn) {
+    latestBtn.addEventListener("click", function () {
+      if (!state.timelineHead) return;
+      latestBtn.disabled = true;
+      landAt(state.timelineHead, { previewOnly: false, label: "Latest" })
+        .then(function (result) {
+          setStatus(result.message);
+          if (result.ok) {
+            selectedRecordId = state.timelineHead;
+            state.listView = "seals";
+            state.drillTipId = null;
+            refreshHistory();
+          }
+        })
+        .finally(function () {
+          updateButtons();
+        });
+    });
+  }
 
   function scrollHistory(delta) {
     var list = $("history");

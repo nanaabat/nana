@@ -2,7 +2,7 @@
 <ExtensionManifest Version="7.0"
   ExtensionBundleId="com.esi.echo.illustrator"
   ExtensionBundleVersion="0.1.0"
-  ExtensionBundleName="OOO Echo">
+  ExtensionBundleName="Dood">
   <ExtensionList>
     <Extension Id="com.esi.echo.illustrator.panel" Version="0.1.0"/>
   </ExtensionList>
@@ -33,7 +33,7 @@
         </Lifecycle>
         <UI>
           <Type>Panel</Type>
-          <Menu>OOO History</Menu>
+          <Menu>Dood</Menu>
           <Geometry>
             <Size>
               <Width>300</Width>
