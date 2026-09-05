@@ -698,7 +698,19 @@ public static class ConnectService
                             ? history.Entries[history.Entries.Length - 1]
                             : null;
                         var headLabel = headEntry?.Label ?? "Connected";
-                        ViewportCaptureService.UploadForRecord(doc, session, session.TimelineHead, headLabel);
+                        ViewportIdleService.ScheduleAfterFlush(
+                            doc.RuntimeSerialNumber,
+                            session.ProjectId!,
+                            session.TimelineHead,
+                            headLabel);
+                        if (!string.IsNullOrWhiteSpace(esiProjectId))
+                        {
+                            ViewportIdleService.ScheduleAfterFlush(
+                                doc.RuntimeSerialNumber,
+                                session.ProjectId!,
+                                $"genesis-{esiProjectId}",
+                                "Project genesis");
+                        }
 
                         // Always mirror tip CAD: saved sheet = disk read; Untitled = Idle Write3dm.
                         var tipPath = ExistingSheetPath(doc.Path, session.ConnectedDocumentPath);

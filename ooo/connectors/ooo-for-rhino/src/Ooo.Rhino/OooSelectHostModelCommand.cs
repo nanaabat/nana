@@ -14,6 +14,7 @@ namespace Ooo.Rhino;
 /// Selection is persisted to ~/.esi/host-model.json and gated by Esi entitlements.
 /// </summary>
 [Guid("A1B2C3D4-E5F6-4789-ABCD-112233445566")]
+[CommandStyle(Style.Hidden)]
 public class OooSelectHostModelCommand : Command
 {
     public override string EnglishName => "OooSelectHostModel";

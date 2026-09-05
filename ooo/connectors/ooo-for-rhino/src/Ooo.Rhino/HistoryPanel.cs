@@ -41,42 +41,38 @@ public partial class HistoryPanel : Panel, IPanel
     private readonly Button _retrySync = new()
     {
         Text = "Retry sync",
-        ToolTip = "Flush local capture journal and Esi outbox, then pull Core sync.",
+        ToolTip = DoodCopy.TipRetry,
     };
 
     private readonly Button _clearQueue = new()
     {
         Text = "Clear queue",
-        ToolTip = "Drop dead local capture journal + Esi outbox entries for this vault (irreversible).",
+        ToolTip = DoodCopy.TipClearQueue,
     };
 
-    private readonly Button _land = new() { Text = "Land" };
+    private readonly Button _land = new() { Text = "Land", ToolTip = DoodCopy.TipLand };
 
-    private readonly Button _landHead = new() { Text = "Latest", Visible = false };
+    private readonly Button _landHead = new() { Text = "Latest", Visible = false, ToolTip = DoodCopy.TipLatest };
 
     private readonly Button _landSaved = new() { Text = "Saved", Visible = false };
 
-    private readonly Button _fork = new() { Text = "Fork", ToolTip = "Copy this vault’s OOO History into your own Esi vault." };
+    private readonly Button _fork = new() { Text = "Fork", ToolTip = DoodCopy.TipFork };
     private readonly Button _knife = new()
     {
         Text = "Knife",
-        ToolTip =
-            "Same vault: new Rhino window + child sheet at cut. Soft link until Zip (OooKnife). "
-            + "If Untitled, prompts Save once, then Knives.",
+        ToolTip = DoodCopy.TipKnife,
     };
 
     private readonly Button _zip = new()
     {
         Text = "Zip",
-        ToolTip =
-            "Zip · update drawing to last Seal (like closing BlockEdit). Marries the soft link "
-            + "and Lands the folded tip on this sheet.",
+        ToolTip = DoodCopy.TipZip,
         Visible = false,
     };
 
     private readonly Label _hint;
 
-        private readonly Label _status = new() { Text = "Connect (Ctrl+Alt+C)" };
+        private readonly Label _status = new() { Text = "Connect" };
 
     private readonly DropDown _branch = new() { ToolTip = "Active branch — switch futures or rename with the button beside it." };
 
@@ -193,48 +189,50 @@ public partial class HistoryPanel : Panel, IPanel
     private readonly Button _tabSeals = new()
     {
         Text = "● Seals",
-        ToolTip =
-            "Named Seals (+ Working). Hover/↑↓ preview (~0s when warm) · Enter/click travel · → Open moments. Key: S",
+        ToolTip = DoodCopy.TipSeals,
     };
     private readonly Button _tabMoments = new()
     {
         Text = "Moments",
-        ToolTip =
-            "Full capture log on this sheet. Hover/↑↓ preview · Enter/click travel. Key: M · HistoryGo (Ctrl+Alt+G)",
+        ToolTip = DoodCopy.TipMoments,
     };
     private readonly Button _backSeals = new()
     {
         Text = "← Seals",
-        ToolTip = "Back to the Seal list.",
+        ToolTip = DoodCopy.TipBack,
+        Visible = false,
+    };
+    private readonly Button _tabThisSeal = new()
+    {
+        Text = "This Seal",
+        ToolTip = DoodCopy.TipThisSeal,
+        Visible = false,
+    };
+    private readonly Button _openSpan = new()
+    {
+        Text = "Open",
+        ToolTip = DoodCopy.TipOpen,
         Visible = false,
     };
     private readonly Button _seal = new()
     {
         Text = "Seal",
-        ToolTip =
-            "Name the Working tip as a Seal (list + Chronicle). Ctrl+Alt+S. Commands: Seal, OS.",
+        ToolTip = DoodCopy.TipSeal,
     };
     private readonly TextBox _sealName = new()
     {
         PlaceholderText = "Name",
-        ToolTip = "Name for the next Seal. Enter seals. Escape clears.",
+        ToolTip = DoodCopy.TipName,
     };
     private readonly Button _autoSeal = new()
     {
         Text = "AutoSeal",
-        ToolTip =
-            "Timed Seal every N minutes (opt-in; default 30). Click when on to turn Off. "
-            + "When Off, pick On to start. Interval alone does not enable. "
-            + "Manual Seal has no wait between Seals - only the same tip cannot be sealed twice. "
-            + "Command: AutoSeal (alias OooAutoSeal).",
+        ToolTip = DoodCopy.TipAutoSeal,
     };
     private readonly Button _compare = new()
     {
         Text = "Compare",
-        ToolTip =
-            "Looking vs Working on this sheet: any History version or Seal vs the Working tip "
-            + "(one viewport + labels). On a knifed child, Looking can also be the parent tip "
-            + "(other Rhino window = dual view). OooCompare.",
+        ToolTip = DoodCopy.TipCompare,
         Visible = false,
     };
     private readonly Button _compareWorking = new()
@@ -312,14 +310,14 @@ public partial class HistoryPanel : Panel, IPanel
     private readonly Button _modelChip = new()
     {
         Text = "Echo",
-        ToolTip = "Switch the model for this sheet. Locked models stay listed but cannot be selected.",
+        ToolTip = DoodCopy.TipModel,
     };
     private readonly Slider _scrub = new()
     {
         MinValue = 0,
         MaxValue = 1,
         Enabled = false,
-        ToolTip = "Scrub Chronicle. Drag to preview. Click a row or Land to travel.",
+        ToolTip = DoodCopy.TipScrub,
     };
     private StackLayout? _forwardRow;
     private readonly GridView _suggestGrid = new() { ShowHeader = true, AllowMultipleSelection = false, Visible = false, Height = 110 };
@@ -330,16 +328,22 @@ public partial class HistoryPanel : Panel, IPanel
         Visible = false,
     };
 
-    // Calm UX: default = Dood + Seals + Seal + Land (ESI Time Machine). Extra chrome under ▸.
+    // Default surface: Seals | Moments, vault/sheet, list, Name + Seal.
+    // Setup / Tools / Explore / Echo live under Options.
+    private readonly Button _toggleOptions = new()
+    {
+        Text = "Options",
+        ToolTip = DoodCopy.TipOptions,
+    };
     private readonly Button _toggleSetup = new()
     {
         Text = "Setup",
-        ToolTip = "Host, rename, new vault, link folder.",
+        ToolTip = DoodCopy.TipSetup,
     };
     private readonly Button _toggleMore = new()
     {
         Text = "Tools",
-        ToolTip = "AutoSeal, Refresh, sync, Knife, Fork, Zip.",
+        ToolTip = DoodCopy.TipTools,
     };
     private readonly Button _toggleBranch = new()
     {
@@ -365,6 +369,8 @@ public partial class HistoryPanel : Panel, IPanel
     private StackLayout? _mistPanel;
     private StackLayout? _explorePanel;
     private StackLayout? _disclosureRow;
+    private StackLayout? _optionsSectionRow;
+    private bool _optionsOpen;
     private bool _setupOpen;
     private bool _moreOpen;
     private bool _branchOpen;
@@ -414,7 +420,8 @@ public partial class HistoryPanel : Panel, IPanel
 
         _docSerial = docSerial;
 
-        _land.Visible = OooRhinoFeature.LandEnabled;
+        // Land is travel-only: UpdateComposerChrome shows it when looking at the past.
+        _land.Visible = false;
         _landSaved.Visible = false;
         _knife.Visible = OooRhinoFeature.EchoBranchEnabled;
         _zip.Visible = false; // knifed child only (ApplyHostModelUi / UpdateKnifeChrome)
@@ -480,6 +487,17 @@ public partial class HistoryPanel : Panel, IPanel
         _autoSeal.Click += (_, _) => OnAutoSeal();
         _tabSeals.Click += (_, _) => SetHistoryTab(HistoryTabKind.Seals);
         _tabMoments.Click += (_, _) => SetHistoryTab(HistoryTabKind.Moments);
+        _tabThisSeal.Click += (_, _) =>
+        {
+            if (string.IsNullOrEmpty(_sealFocusTipId)
+                && _grid.SelectedItem is HistoryRow selected)
+            {
+                OpenSelectedSealMoments();
+                return;
+            }
+            UpdateHistoryTabChrome();
+        };
+        _openSpan.Click += (_, _) => OpenSelectedSealMoments();
         _backSeals.Click += (_, _) => CloseSealOpen();
         _compare.Click += (_, _) => OnCompareToggle();
         _compareWorking.Click += (_, _) => OnCompareBackToWorking();
@@ -489,7 +507,18 @@ public partial class HistoryPanel : Panel, IPanel
         // Hover = preview. Click = travel back (commit Land). ↑↓ scrub = preview.
         _grid.MouseMove += OnGridMouseMove;
         _grid.CellClick += OnGridCellClick;
-        _grid.CellDoubleClick += (_, _) => LandSelected(force: true);
+        _grid.CellDoubleClick += (_, _) =>
+        {
+            if (_historyTab == HistoryTabKind.Seals
+                && string.IsNullOrEmpty(_sealFocusTipId)
+                && _grid.SelectedItem is HistoryRow dbl
+                && (dbl.Kind == HistoryRowKind.Seal || dbl.Kind == HistoryRowKind.Working))
+            {
+                OpenSealOrWorking(DocumentSession.ForDocument(_docSerial), dbl);
+                return;
+            }
+            LandSelected(force: true);
+        };
         _grid.MouseUp += OnGridMouseUp;
         _grid.KeyDown += OnGridKeyDown;
         BuildSealContextMenu();
@@ -602,13 +631,13 @@ public partial class HistoryPanel : Panel, IPanel
             Items = { _tracePad, _tracePush, _traceFlipOlder, _traceFlipNewer, _traceCarry },
         };
 
-        // Cursor-style composer: name field, model chip, Seal / Land.
+        // Default composer: name the next Seal. Echo / Land stay off this row until needed.
         var composerBar = new StackLayout
         {
             Orientation = Orientation.Horizontal,
             Spacing = 8,
             VerticalContentAlignment = VerticalAlignment.Center,
-            Items = { _modelChip, new StackLayoutItem(_sealName, true), _seal },
+            Items = { new StackLayoutItem(_sealName, true), _seal },
         };
         if (OooRhinoFeature.LandEnabled)
             composerBar.Items.Add(_land);
@@ -667,14 +696,27 @@ public partial class HistoryPanel : Panel, IPanel
             },
         };
 
+        _optionsSectionRow = new StackLayout
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 6,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            Visible = false,
+            Items = { _toggleSetup, _toggleMore, _toggleBranch, _toggleLive, _toggleExplore },
+        };
         _disclosureRow = new StackLayout
         {
             Orientation = Orientation.Horizontal,
             Spacing = 6,
             VerticalContentAlignment = VerticalAlignment.Center,
-            Items = { _toggleSetup, _toggleMore, _toggleBranch, _toggleLive, _toggleExplore },
+            Items = { _toggleOptions },
         };
 
+        _toggleOptions.Click += (_, _) =>
+        {
+            _optionsOpen = !_optionsOpen;
+            ApplyCalmDisclosure();
+        };
         _toggleSetup.Click += (_, _) =>
         {
             _setupOpen = !_setupOpen;
@@ -706,7 +748,7 @@ public partial class HistoryPanel : Panel, IPanel
             Orientation = Orientation.Horizontal,
             Spacing = 6,
             VerticalContentAlignment = VerticalAlignment.Center,
-            Items = { _tabSeals, _tabMoments, _backSeals },
+            Items = { _tabSeals, _tabThisSeal, _tabMoments, _openSpan, _backSeals },
         };
 
         var title = new Label
@@ -714,7 +756,7 @@ public partial class HistoryPanel : Panel, IPanel
             Text = "Dood",
             Font = SystemFonts.Bold(),
             TextColor = EsiPanelTheme.Text,
-            ToolTip = "Chronicle for this sheet. Scrub to preview. Land to travel.",
+            ToolTip = DoodCopy.TipTitle,
         };
 
         // Grid must Expand+Stretch so it gets a bounded height; otherwise StackLayout
@@ -735,14 +777,15 @@ public partial class HistoryPanel : Panel, IPanel
                 _status,
                 vaultSheetRow,
                 _disclosureRow,
+                _optionsSectionRow,
                 _setupPanel,
+                _morePanel,
                 _branchPanel,
                 _mistPanel,
                 _explorePanel,
                 new StackLayoutItem(_grid, VerticalAlignment.Stretch) { Expand = true },
                 _scrub,
                 composerBar,
-                _morePanel,
             },
         };
 
@@ -760,7 +803,8 @@ public partial class HistoryPanel : Panel, IPanel
 
         // OpenPanel constructs this on the command thread. Paint local chrome first;
         // Esi session / vault list load on Idle + background (GetLinkedVaultChoices).
-        _status.Text = "Connect (Ctrl+Alt+C)";
+        _status.Text = DoodCopy.NotConnectedHint;
+        _status.ToolTip = "Connect · Ctrl+Alt+C";
         _status.TextColor = EsiPanelTheme.Muted;
         RhinoApp.Idle += OnFirstHistoryPaint;
 
@@ -773,7 +817,7 @@ public partial class HistoryPanel : Panel, IPanel
     }
 
     /// <summary>
-    /// Calm UX progressive disclosure. Default surface: tabs, vault/sheet, grid, Seal/Compare/Land.
+    /// Default surface stays Seals / Moments. Options reveals Setup, Tools, and the rest.
     /// </summary>
     private void ApplyCalmDisclosure()
     {
@@ -782,6 +826,11 @@ public partial class HistoryPanel : Panel, IPanel
             OooRhinoFeature.EchoBranchEnabled
             || OooRhinoFeature.ForwardEnabled
             || OooRhinoFeature.TraceEnabled;
+
+        _toggleOptions.Text = "Options";
+        EsiPanelTheme.StyleChip(_toggleOptions, _optionsOpen);
+        if (_optionsSectionRow is not null)
+            _optionsSectionRow.Visible = _optionsOpen;
 
         _toggleSetup.Text = "Setup";
         _toggleMore.Text = "Tools";
@@ -794,29 +843,59 @@ public partial class HistoryPanel : Panel, IPanel
         EsiPanelTheme.StyleChip(_toggleLive, _liveOpen);
         EsiPanelTheme.StyleChip(_toggleExplore, _exploreOpen);
 
-        _toggleBranch.Visible = _branchSectionAvailable;
-        _toggleLive.Visible = mist;
-        _toggleExplore.Visible = explore;
+        _toggleSetup.Visible = _optionsOpen;
+        _toggleMore.Visible = _optionsOpen;
+        _toggleBranch.Visible = _optionsOpen && _branchSectionAvailable;
+        _toggleLive.Visible = _optionsOpen && mist;
+        _toggleExplore.Visible = _optionsOpen && explore;
 
-        SetVaultSetupExpanded(_setupOpen);
+        var showSetup = _optionsOpen && _setupOpen;
+        var showTools = _optionsOpen && _moreOpen;
+        var showBranch = _optionsOpen && _branchOpen && _branchSectionAvailable;
+        var showLive = _optionsOpen && _liveOpen && mist;
+        var showExplore = _optionsOpen && _exploreOpen && explore;
+
+        SetVaultSetupExpanded(showSetup);
         if (_setupPanel is not null)
             _setupPanel.Visible = false;
         if (_morePanel is not null)
-            _morePanel.Visible = _moreOpen;
+            _morePanel.Visible = showTools;
         if (_branchPanel is not null)
-            _branchPanel.Visible = _branchOpen && _branchSectionAvailable;
+            _branchPanel.Visible = showBranch;
         if (_mistPanel is not null)
-            _mistPanel.Visible = _liveOpen && mist;
+            _mistPanel.Visible = showLive;
         if (_explorePanel is not null)
-            _explorePanel.Visible = _exploreOpen && explore;
+            _explorePanel.Visible = showExplore;
 
-        // Nested ORWD/Trace chrome still respects model gates when Explore is open.
         if (_forwardRow is not null)
         {
             _forwardRow.Visible =
-                _exploreOpen
+                showExplore
                 && (OooRhinoFeature.EchoBranchEnabled || OooRhinoFeature.ForwardEnabled);
         }
+
+        UpdateComposerChrome();
+    }
+
+    /// <summary>
+    /// Land stays available for travel, but the default bar only shows it when looking at the past.
+    /// Latest / Land head stay under Options · Tools.
+    /// </summary>
+    private void UpdateComposerChrome()
+    {
+        if (!OooRhinoFeature.LandEnabled)
+        {
+            _land.Visible = false;
+            return;
+        }
+
+        var session = DocumentSession.ForDocument(_docSerial);
+        var viewing = session.ViewingRecordId ?? session.LandedRecordId;
+        var lookingAtPast = !string.IsNullOrEmpty(viewing)
+            && !string.IsNullOrEmpty(session.TimelineHead)
+            && !string.Equals(viewing, session.TimelineHead, StringComparison.Ordinal);
+        // Do not show an empty Land chip when disconnected or already at latest.
+        _land.Visible = session.HistoryPreviewActive || lookingAtPast;
     }
 
     private void BindChronicleRows(IEnumerable<HistoryRow> rows)
@@ -1003,6 +1082,7 @@ public partial class HistoryPanel : Panel, IPanel
     {
         if (_grid.SelectedItem is not HistoryRow row) return;
         PreviewHistoryRow(row, fromHover: false);
+        UpdateHistoryTabChrome();
     }
 
     private void PreviewHistoryRow(HistoryRow row, bool fromHover)
@@ -1368,26 +1448,37 @@ public partial class HistoryPanel : Panel, IPanel
     private void UpdateHistoryTabChrome()
     {
         var open = !string.IsNullOrEmpty(_sealFocusTipId);
+        var onSealsList = _historyTab == HistoryTabKind.Seals && !open;
+        var onThisSeal = _historyTab == HistoryTabKind.Seals && open;
+        var onMoments = _historyTab == HistoryTabKind.Moments;
         _tabSeals.Visible = true;
         _tabMoments.Visible = true;
-        _tabSeals.Text = _historyTab == HistoryTabKind.Seals && !open ? "● Seals" : "Seals";
-        _tabMoments.Text = _historyTab == HistoryTabKind.Moments ? "● Moments" : "Moments";
-        EsiPanelTheme.StyleChip(_tabSeals, _historyTab == HistoryTabKind.Seals && !open);
-        EsiPanelTheme.StyleChip(_tabMoments, _historyTab == HistoryTabKind.Moments);
-        if (open && _historyTab == HistoryTabKind.Seals)
-        {
-            var session = DocumentSession.ForDocument(_docSerial);
-            var name = _sealFocusTipId == WorkingFocusKey
+        _tabSeals.Text = onSealsList ? "● Seals" : "Seals";
+        _tabMoments.Text = onMoments ? "● Moments" : "Moments";
+        EsiPanelTheme.StyleChip(_tabSeals, onSealsList);
+        EsiPanelTheme.StyleChip(_tabMoments, onMoments);
+
+        var session = DocumentSession.ForDocument(_docSerial);
+        var name = !open
+            ? "This Seal"
+            : _sealFocusTipId == WorkingFocusKey
                 ? "Working"
                 : (LookingLabelFor(session, _sealFocusTipId!, null).Replace("Seal \"", "").TrimEnd('"'));
-            _backSeals.Text = $"← Seals · {name}";
-            _backSeals.Visible = true;
-        }
-        else
-        {
-            _backSeals.Text = "← Seals";
-            _backSeals.Visible = false;
-        }
+        _tabThisSeal.Text = onThisSeal ? $"● {name}" : name;
+        _tabThisSeal.Visible = open;
+        EsiPanelTheme.StyleChip(_tabThisSeal, onThisSeal);
+
+        var row = _grid.SelectedItem as HistoryRow;
+        var canOpen = onSealsList
+            && row is not null
+            && (row.Kind == HistoryRowKind.Seal || row.Kind == HistoryRowKind.Working)
+            && !string.IsNullOrEmpty(row.RecordId);
+        _openSpan.Visible = onSealsList;
+        _openSpan.Enabled = canOpen;
+
+        _backSeals.Text = open ? $"← Seals" : "← Seals";
+        _backSeals.Visible = open;
+        UpdateComposerChrome();
     }
 
     private void OpenSealOrWorking(DocumentSession session, HistoryRow row)
@@ -1495,6 +1586,7 @@ public partial class HistoryPanel : Panel, IPanel
             session.HistoryPreviewActive = false;
         else if (previewOnly && !isTip)
             session.HistoryPreviewActive = true;
+        UpdateComposerChrome();
     }
 
     private void EnqueueNeighborWarm(RhinoDoc doc, DocumentSession session, string recordId)
@@ -1537,14 +1629,14 @@ public partial class HistoryPanel : Panel, IPanel
         var plugin = OooRhinoPlugin.Instance;
         if (doc is null || plugin.Client is null)
         {
-            _status.Text = "Connect first (OooConnect).";
+            _status.Text = "Connect first.";
             return;
         }
 
         var session = DocumentSession.ForDocument(_docSerial);
         if (string.IsNullOrEmpty(session.ProjectId))
         {
-            _status.Text = "Connect first (OooConnect).";
+            _status.Text = "Connect first.";
             return;
         }
 
@@ -2160,7 +2252,7 @@ public partial class HistoryPanel : Panel, IPanel
 
         if (string.IsNullOrEmpty(session.ProjectId))
         {
-            _status.Text = "Connect first (OooConnect).";
+            _status.Text = "Connect first.";
             return;
         }
 
@@ -2308,6 +2400,7 @@ public partial class HistoryPanel : Panel, IPanel
         // Knifed: Zip is primary — auto-open Explore so Zip is one click away.
         if (!_exploreOpen && OooRhinoFeature.EchoBranchEnabled)
         {
+            _optionsOpen = true;
             _exploreOpen = true;
             ApplyCalmDisclosure();
         }
@@ -2637,7 +2730,7 @@ public partial class HistoryPanel : Panel, IPanel
         var plugin = OooRhinoPlugin.Instance;
         if (doc is null || plugin.Client is null)
         {
-            _status.Text = "Connect first (OooConnect).";
+            _status.Text = "Connect first.";
             return;
         }
 
@@ -2650,7 +2743,7 @@ public partial class HistoryPanel : Panel, IPanel
         var session = DocumentSession.ForDocument(_docSerial);
         if (string.IsNullOrEmpty(session.ProjectId))
         {
-            _status.Text = "Connect first (OooConnect).";
+            _status.Text = "Connect first.";
             return;
         }
 
@@ -2706,7 +2799,7 @@ public partial class HistoryPanel : Panel, IPanel
         var plugin = OooRhinoPlugin.Instance;
         if (plugin.Client is null)
         {
-            _status.Text = "Connect first (OooConnect).";
+            _status.Text = "Connect first.";
             return;
         }
 
@@ -2751,7 +2844,7 @@ public partial class HistoryPanel : Panel, IPanel
         var plugin = OooRhinoPlugin.Instance;
         if (plugin.Client is null)
         {
-            _status.Text = "Connect first (OooConnect).";
+            _status.Text = "Connect first.";
             return;
         }
 
@@ -2781,7 +2874,7 @@ public partial class HistoryPanel : Panel, IPanel
         var plugin = OooRhinoPlugin.Instance;
         if (plugin.Client is null)
         {
-            _status.Text = "Connect first (OooConnect).";
+            _status.Text = "Connect first.";
             return;
         }
         var session = DocumentSession.ForDocument(_docSerial);
@@ -2799,7 +2892,7 @@ public partial class HistoryPanel : Panel, IPanel
         var plugin = OooRhinoPlugin.Instance;
         if (plugin.Client is null)
         {
-            _status.Text = "Connect first (OooConnect).";
+            _status.Text = "Connect first.";
             return;
         }
         var session = DocumentSession.ForDocument(_docSerial);
@@ -2812,7 +2905,7 @@ public partial class HistoryPanel : Panel, IPanel
         var plugin = OooRhinoPlugin.Instance;
         if (plugin.Client is null)
         {
-            _status.Text = "Connect first (OooConnect).";
+            _status.Text = "Connect first.";
             return;
         }
         var session = DocumentSession.ForDocument(_docSerial);
@@ -2826,7 +2919,7 @@ public partial class HistoryPanel : Panel, IPanel
         var plugin = OooRhinoPlugin.Instance;
         if (plugin.Client is null)
         {
-            _status.Text = "Connect first (OooConnect).";
+            _status.Text = "Connect first.";
             return;
         }
         var session = DocumentSession.ForDocument(_docSerial);
@@ -2863,7 +2956,7 @@ public partial class HistoryPanel : Panel, IPanel
         var plugin = OooRhinoPlugin.Instance;
         if (plugin.Client is null)
         {
-            _status.Text = "Connect first (OooConnect).";
+            _status.Text = "Connect first.";
             return;
         }
         var session = DocumentSession.ForDocument(_docSerial);
@@ -2876,7 +2969,7 @@ public partial class HistoryPanel : Panel, IPanel
         var plugin = OooRhinoPlugin.Instance;
         if (doc is null || plugin.Client is null)
         {
-            _status.Text = "Connect first (OooConnect).";
+            _status.Text = "Connect first.";
             return;
         }
         var session = DocumentSession.ForDocument(_docSerial);
@@ -2889,7 +2982,7 @@ public partial class HistoryPanel : Panel, IPanel
         var plugin = OooRhinoPlugin.Instance;
         if (plugin.Client is null)
         {
-            _status.Text = "Connect first (OooConnect).";
+            _status.Text = "Connect first.";
             return;
         }
         var session = DocumentSession.ForDocument(_docSerial);
@@ -2902,7 +2995,7 @@ public partial class HistoryPanel : Panel, IPanel
         var plugin = OooRhinoPlugin.Instance;
         if (doc is null || plugin.Client is null)
         {
-            _status.Text = "Connect first (OooConnect).";
+            _status.Text = "Connect first.";
             return;
         }
         var session = DocumentSession.ForDocument(_docSerial);
@@ -2915,7 +3008,7 @@ public partial class HistoryPanel : Panel, IPanel
         var plugin = OooRhinoPlugin.Instance;
         if (plugin.Client is null)
         {
-            _status.Text = "Connect first (OooConnect).";
+            _status.Text = "Connect first.";
             return;
         }
         var session = DocumentSession.ForDocument(_docSerial);
@@ -2927,7 +3020,7 @@ public partial class HistoryPanel : Panel, IPanel
         var plugin = OooRhinoPlugin.Instance;
         if (plugin.Client is null)
         {
-            _status.Text = "Connect first (OooConnect).";
+            _status.Text = "Connect first.";
             return;
         }
         var session = DocumentSession.ForDocument(_docSerial);
@@ -2947,7 +3040,7 @@ public partial class HistoryPanel : Panel, IPanel
         var plugin = OooRhinoPlugin.Instance;
         if (plugin.Client is null)
         {
-            _status.Text = "Connect first (OooConnect).";
+            _status.Text = "Connect first.";
             return;
         }
 
@@ -2968,7 +3061,7 @@ public partial class HistoryPanel : Panel, IPanel
         var plugin = OooRhinoPlugin.Instance;
         if (plugin.Client is null)
         {
-            _status.Text = "Connect first (OooConnect).";
+            _status.Text = "Connect first.";
             return;
         }
 
@@ -2993,7 +3086,7 @@ public partial class HistoryPanel : Panel, IPanel
         var plugin = OooRhinoPlugin.Instance;
         if (plugin.Client is null || string.IsNullOrEmpty(session.ProjectId))
         {
-            _status.Text = "Connect first (OooConnect).";
+            _status.Text = "Connect first.";
             return false;
         }
         client = plugin.Client;
@@ -3132,7 +3225,7 @@ public partial class HistoryPanel : Panel, IPanel
         var session = DocumentSession.ForDocument(_docSerial);
         if (string.IsNullOrEmpty(session.ProjectId))
         {
-            _status.Text = "Connect first (OooConnect).";
+            _status.Text = "Connect first.";
             return;
         }
 
@@ -3160,14 +3253,14 @@ public partial class HistoryPanel : Panel, IPanel
         var plugin = OooRhinoPlugin.Instance;
         if (plugin.Client is null)
         {
-            _status.Text = "Connect first (OooConnect).";
+            _status.Text = "Connect first.";
             return;
         }
 
         var session = DocumentSession.ForDocument(_docSerial);
         if (string.IsNullOrEmpty(session.ProjectId))
         {
-            _status.Text = "Connect first (OooConnect).";
+            _status.Text = "Connect first.";
             return;
         }
 
@@ -3200,7 +3293,7 @@ public partial class HistoryPanel : Panel, IPanel
         var session = DocumentSession.ForDocument(_docSerial);
         if (string.IsNullOrEmpty(session.ProjectId))
         {
-            _status.Text = "Connect first (OooConnect).";
+            _status.Text = "Connect first.";
             return;
         }
 
@@ -3667,10 +3760,12 @@ public partial class HistoryPanel : Panel, IPanel
 
         if (plugin.Client is null || string.IsNullOrEmpty(session.ProjectId))
         {
-            _status.Text = "Connect (Ctrl+Alt+C)";
+            _status.Text = DoodCopy.NotConnectedHint;
+            _status.ToolTip = "Connect · Ctrl+Alt+C";
             BindChronicleRows(Array.Empty<HistoryRow>());
             _suggestGrid.DataStore = Array.Empty<SuggestRow>();
             _land.Enabled = false;
+            UpdateComposerChrome();
             RefreshHostModelDropDown();
             PopulateVaultAndSheets(session);
             return;
@@ -3868,7 +3963,19 @@ public partial class HistoryPanel : Panel, IPanel
                 ? $"Clear {queueDetail.Total} queued local change(s) for this vault."
                 : "No local queue to clear.";
 
-            _status.Text = $"Sheet {session.ProjectId} - head: {headDisplay}"
+            var place = _historyTab == HistoryTabKind.Moments
+                ? "Moments"
+                : !string.IsNullOrEmpty(_sealFocusTipId)
+                    ? (_sealFocusTipId == WorkingFocusKey ? "Working" : "This Seal")
+                    : "Seals";
+            var wait = queueDetail.HasPending ? $" · {queueDetail.Total} waiting" : "";
+            var look = session.CompareActive
+                ? " · Compare"
+                : viewing is not null && !atLatest
+                    ? " · preview"
+                    : "";
+            _status.Text = place + look + wait;
+            _status.ToolTip = $"Sheet {session.ProjectId} - head: {headDisplay}"
                 + branchNote
                 + savedNote
                 + (session.CompareActive
@@ -3878,6 +3985,7 @@ public partial class HistoryPanel : Panel, IPanel
                         : " - hover to preview · click to travel"))
                 + " · " + MistCollabService.FormatLiveStatus(session)
                 + offlineNote;
+            UpdateComposerChrome();
             UpdateCompareChrome(session);
             UpdateKnifeChrome(session);
             if (!_analyticsPanelOpened)
@@ -4182,10 +4290,10 @@ public partial class HistoryPanel : Panel, IPanel
         _rejectSuggest.Visible = forward;
         _briefBox.Visible = forward;
         _saveBrief.Visible = forward;
-        _land.Visible = OooRhinoFeature.LandEnabled;
         _landSaved.Visible = false;
         _landHead.Visible = OooRhinoFeature.LandEnabled;
         _land.Enabled = OooRhinoFeature.LandEnabled;
+        UpdateComposerChrome();
 
         UpdateTraceChrome(DocumentSession.ForDocument(_docSerial), stack: null);
 
@@ -4437,7 +4545,7 @@ public partial class HistoryPanel : Panel, IPanel
         var session = DocumentSession.ForDocument(_docSerial);
         if (string.IsNullOrEmpty(session.ProjectId))
         {
-            _status.Text = "Connect first (OooConnect).";
+            _status.Text = "Connect first.";
             return;
         }
 
@@ -4493,7 +4601,7 @@ public partial class HistoryPanel : Panel, IPanel
         var plugin = OooRhinoPlugin.Instance;
         if (plugin.Client is null)
         {
-            error = "Connect first (OooConnect).";
+            error = "Connect first.";
             return false;
         }
 

@@ -108,6 +108,7 @@ public partial class HistoryPanel
                     VerticalContentAlignment = VerticalAlignment.Center,
                     Items =
                     {
+                        _modelChip,
                         _esiHost,
                         _vaultRename,
                         _vaultNew,
