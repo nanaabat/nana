@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { loadPublicMomentOgPreview } from "@/lib/social/ii1-post-og";
+import { parseShareLandingParams } from "@/lib/social/share-modes";
 
 export const alt = "II.I post";
 export const size = { width: 1200, height: 630 };
@@ -7,11 +8,30 @@ export const contentType = "image/png";
 export const runtime = "nodejs";
 export const revalidate = 3600;
 
-type Props = { params: Promise<{ id: string }> };
+type Props = {
+  params: Promise<{ id: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+};
 
-export default async function Image({ params }: Props) {
+export default async function Image({ params, searchParams }: Props) {
   const { id } = await params;
-  const preview = await loadPublicMomentOgPreview(id).catch(() => null);
+  const spRaw = (await Promise.resolve(searchParams ?? {})) as Record<
+    string,
+    string | string[] | undefined
+  >;
+  const one = (v: string | string[] | undefined) =>
+    Array.isArray(v) ? v[0] : v;
+  const landing = parseShareLandingParams({
+    view: one(spRaw.view),
+    i: one(spRaw.i),
+    stamp: one(spRaw.stamp),
+    state: one(spRaw.state),
+  });
+  const preview = await loadPublicMomentOgPreview(id, {
+    view: landing.view,
+    stillIndex: landing.stillIndex,
+    stampId: landing.stampId,
+  }).catch(() => null);
   const handle = preview?.handle ? `@${preview.handle}` : "II.I";
   const photo = preview?.imageFetchUrl;
 

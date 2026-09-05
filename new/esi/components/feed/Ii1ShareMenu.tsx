@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * @deprecated Prefer Ii1ShareSheet / Ii1SendToDmSheet (SharePackage adapters).
+ * Kept only so old imports do not break; unused in product paths.
+ */
+
 import { useEffect, useRef, useState } from "react";
 import {
   buildPostPermalink,
