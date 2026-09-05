@@ -374,8 +374,13 @@
   display: flex;
   align-items: center;
   gap: 0.45rem;
+  margin: -0.25rem -0.35rem;
+  padding: 0.35rem 0.45rem;
+  min-height: 2.25rem;
+  border-radius: var(--ii1-radius-sm, 8px);
   color: inherit;
   text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .ii1-post__attrib-link:hover .ii1-post__attrib-text strong {
@@ -479,6 +484,33 @@
   flex-wrap: wrap;
 }
 
+/* IG-style: avatar + display name share one generous hit target. */
+.ii1-post__author-hit {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  flex: 0 1 auto;
+  max-width: 100%;
+  margin: -0.4rem -0.35rem;
+  padding: 0.4rem 0.45rem;
+  min-height: 2.85rem;
+  border-radius: var(--ii1-radius-sm, 8px);
+  text-decoration: none;
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ii1-post__author-hit:hover .ii1-post__handle,
+.ii1-post__author-hit:focus-visible .ii1-post__handle {
+  color: var(--esi-text, var(--ii1-text));
+}
+
+.ii1-post__author-hit:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 55%, transparent);
+  outline-offset: 1px;
+}
+
 .ii1-post__avatar-link {
   display: flex;
   flex-shrink: 0;
@@ -488,9 +520,13 @@
 
 .ii1-post__handle-link {
   display: inline-flex;
+  align-items: center;
   min-width: 0;
   text-decoration: none;
   color: inherit;
+  font-size: 0.88rem;
+  font-weight: 650;
+  line-height: 1.2;
 }
 
 .ii1-post__tm-mark {
@@ -3181,6 +3217,15 @@
     overflow: hidden;
   }
 
+  .ii1-app[data-ii1-tab="messages"]:has(.ii1-line-surface.is-chains-room):not(.ii1-app--phone-preview)
+    > .ii1-phone-pager-stage {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
   .ii1-app[data-ii1-tab="messages"]:has(.ii1-line-surface.is-chains-room):not(.ii1-app--phone-preview) .ii1-app__body {
     flex: 1 1 auto;
     min-height: 0;
@@ -3398,6 +3443,12 @@
     padding-right: 0;
   }
 
+  .ii1-post__author-hit {
+    min-height: 3rem;
+    padding: 0.45rem 0.5rem;
+    margin: -0.35rem -0.3rem;
+  }
+
   .ii1-post__chronicle-row,
   .ii1-post__with {
     display: none;
@@ -3494,6 +3545,14 @@
     flex-direction: column;
   }
 
+  .ii1-msgs--sheet .ii1-msgs__layout.is-chat-open .ii1-msgs__log-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
   .ii1-msgs--sheet .ii1-msgs__layout.is-chat-open .ii1-msgs__log {
     flex: 1 1 auto;
     min-height: 0;
@@ -3503,8 +3562,10 @@
   }
 
   .ii1-msgs--sheet .ii1-msgs__compose {
+    /* Pin in the chat column; do not use margin-top:auto (eats input on short viewports). */
     flex: 0 0 auto;
-    margin-top: auto;
+    margin-top: 0;
+    position: relative;
     background: var(--esi-bg, var(--ii1-bg));
     padding-bottom: 0.65rem;
   }
@@ -3680,7 +3741,8 @@
   pointer-events: none;
 }
 
-.ii1-phone-top__create {
+.ii1-phone-top__create,
+.ii1-phone-top__back {
   justify-self: start;
 }
 
@@ -5591,6 +5653,23 @@ a.ii1-follow-btn--inline {
 
 .ii1-post__author-row .ii1-post__user {
   min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex: 1 1 auto;
+}
+
+.ii1-post__author-row .ii1-post__author-hit {
+  flex: 0 1 auto;
+}
+
+.ii1-post__author-row .ii1-post__user-meta {
+  flex: 0 1 auto;
+  pointer-events: none;
+}
+
+.ii1-post__author-row .ii1-post__user-meta .ii1-post__fork-parent {
+  pointer-events: auto;
 }
 
 .ii1-profile__bio {
@@ -10459,9 +10538,10 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   padding: 0.65rem;
   padding-bottom: calc(0.65rem + env(safe-area-inset-bottom, 0px));
   border-top: none;
+  flex: 0 0 auto;
   flex-shrink: 0;
-  position: sticky;
-  bottom: 0;
+  /* Prefer flex-pin in the chat column over sticky (sticky fails when a parent clips). */
+  position: relative;
   z-index: 2;
   background: var(--esi-bg, var(--ii1-bg));
 }
@@ -12240,6 +12320,77 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   .ii1-line-dock__drag-handle {
     display: none;
   }
+
+  /*
+   * Desktop Ladder / Yours / Worlds: lock the Line column to the viewport and
+   * scroll the feed body (IG/X). Overlay scrollbar (wheel + keyboard). Chains
+   * room keeps its own lock below; do not touch msgs/compose here.
+   */
+  .ii1-app[data-ii1-tab="messages"]:not(:has(.ii1-line-surface.is-chains-room)):not(.ii1-app--phone-preview) {
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .ii1-app[data-ii1-tab="messages"]:not(:has(.ii1-line-surface.is-chains-room)):not(.ii1-app--phone-preview)
+    > .ii1-phone-pager-stage {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    max-height: 100%;
+    overflow: hidden;
+  }
+
+  .ii1-app[data-ii1-tab="messages"]:not(:has(.ii1-line-surface.is-chains-room)):not(.ii1-app--phone-preview)
+    .ii1-app__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 0;
+  }
+
+  .ii1-line-surface.ii1-line-surface--lane:not(.is-chains-room) {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    max-height: 100%;
+    overflow: hidden;
+  }
+
+  .ii1-line-surface--lane:not(.is-chains-room) .ii1-line-surface__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .ii1-line-surface--lane:not(.is-chains-room) .ii1-line-surface__body::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+    display: none;
+  }
+
+  .ii1-line-surface--lane:not(.is-chains-room) .ii1-line-surface__panel {
+    overflow: visible;
+  }
+
+  .ii1-line-surface--lane:not(.is-chains-room) .ii1-line-surface__body:focus {
+    outline: none;
+  }
+
+  .ii1-line-surface--lane:not(.is-chains-room) .ii1-line-surface__body:focus-visible {
+    outline: 2px solid var(--esi-accent, var(--ii1-accent));
+    outline-offset: -2px;
+  }
 }
 
 /* Mobile floating search dock (two-finger move, above phone tabs) */
@@ -12671,8 +12822,7 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 
 .ii1-line-surface__panel--inbox .ii1-msgs__chat-head {
   flex: 0 0 auto;
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 3;
   background: var(--esi-bg, var(--ii1-bg));
   border-bottom: 1px solid var(--esi-border-subtle, var(--ii1-border));
@@ -12716,11 +12866,12 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 }
 
 .ii1-line-surface__panel--inbox .ii1-msgs__compose {
+  /* WhatsApp / IG DM: compose is a flex sibling of the log, not sticky-in-scroll. */
   flex: 0 0 auto;
-  position: sticky;
-  bottom: 0;
+  position: relative;
+  bottom: auto;
   z-index: 100;
-  margin-top: auto;
+  margin-top: 0;
   /* Clear floating Line dock + phone tabs / safe area when dock is visible. */
   padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
   background: var(--esi-bg, var(--ii1-bg));
@@ -12728,11 +12879,12 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 }
 
 .ii1-line-surface.is-chains-room:has(.ii1-msgs__layout.is-chat-open) .ii1-msgs__compose {
-  /* Dock hidden: pin the message bar to the true bottom of the chains room. */
-  position: sticky;
-  bottom: 0;
+  /* Dock hidden: pin the message bar to the true bottom of the chat column. */
+  position: relative;
+  bottom: auto;
   margin-top: 0;
   flex: 0 0 auto;
+  align-self: stretch;
   padding-top: 0.45rem;
   padding-bottom: max(0.55rem, env(safe-area-inset-bottom, 0px));
   background: color-mix(in srgb, var(--esi-bg, var(--ii1-bg)) 92%, transparent);
@@ -12798,7 +12950,26 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 .ii1-line-surface.is-chains-room:has(.ii1-msgs__layout.is-chat-open) .ii1-msgs__pane {
   /* WhatsApp-like: head + scrolling log + fixed compose. Never flex-end the pane
    * (that reflows the whole chrome when a message lands). */
+  display: flex;
+  flex-direction: column;
   justify-content: flex-start;
+  align-items: stretch;
+  min-height: 0;
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
+}
+
+.ii1-line-surface.is-chains-room:has(.ii1-msgs__layout.is-chat-open) .ii1-msgs__log-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ii1-line-surface.is-chains-room:has(.ii1-msgs__layout.is-chat-open) .ii1-msgs__chat-head,
+.ii1-line-surface.is-chains-room:has(.ii1-msgs__layout.is-chat-open) .ii1-msgs__request-bar,
+.ii1-line-surface.is-chains-room:has(.ii1-msgs__layout.is-chat-open) .ii1-msgs__pin-bar {
+  flex: 0 0 auto;
 }
 
 .ii1-msgs__compose--sheet {
@@ -13171,21 +13342,62 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
     height: 100dvh;
     max-height: 100dvh;
     overflow: hidden;
+    /* Let the pager stage grid cell shrink so compose is not clipped below the fold. */
+    grid-template-rows: minmax(0, 1fr);
   }
 
-  .ii1-app[data-ii1-tab="messages"]:has(.ii1-line-surface.is-chains-room):not(.ii1-app--phone-preview) .ii1-app__body {
+  /*
+   * Phone already flex-locks .ii1-phone-pager-stage (max-width 820). Desktop did not, so
+   * height:100% on .ii1-app__body resolved against content height, the log grew
+   * the column, and overflow:hidden on ancestors ate the compose bar.
+   */
+  .ii1-app[data-ii1-tab="messages"]:has(.ii1-line-surface.is-chains-room):not(.ii1-app--phone-preview)
+    > .ii1-phone-pager-stage {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
     min-height: 0;
     height: 100%;
     max-height: 100%;
     overflow: hidden;
+  }
+
+  .ii1-app[data-ii1-tab="messages"]:has(.ii1-line-surface.is-chains-room):not(.ii1-app--phone-preview) .ii1-app__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
+    padding-top: 0.75rem;
     padding-bottom: 0;
   }
 
   .ii1-line-surface.is-chains-room.ii1-line-surface--lane {
     max-width: min(64rem, 100%);
     width: 100%;
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    flex: 1 1 auto;
+  }
+
+  .ii1-line-surface.is-chains-room .ii1-line-surface__body.is-chains-room {
+    /* Beat Ladder/Worlds desktop dock clearance (padding-bottom: 4.5rem). */
+    padding-bottom: 0;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .ii1-line-surface__panel--inbox .ii1-msgs__layout {
+    min-height: 0;
+    height: 100%;
+    max-height: 100%;
+  }
+
+  .ii1-line-surface__panel--inbox .ii1-msgs__pane {
+    min-height: 0;
     height: 100%;
     max-height: 100%;
   }
@@ -13196,7 +13408,7 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 
   .ii1-line-surface.is-chains-room:has(.ii1-msgs__layout.is-chat-open)
     .ii1-msgs__compose {
-    padding-bottom: 0.75rem;
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
   }
 
   .ii1-line-surface__panel--inbox .ii1-msgs__layout.is-chat-open .ii1-msgs__inbox {
