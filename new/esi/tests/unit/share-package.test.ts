@@ -53,6 +53,7 @@ describe("SharePackage builders", () => {
     expect(pkg.kind).toBe("vault");
     expect(pkg.permalink).toBe("https://tryesi.com/u/nana/canopy");
     expect(pkg.inAppHref).toBe("/u/nana/canopy");
+    expect(pkg.ogImageUrl).toBe("https://tryesi.com/u/nana/canopy/opengraph-image");
     expect(pkg.permalink).not.toContain("/projects/");
   });
 
@@ -70,6 +71,7 @@ describe("SharePackage builders", () => {
     expect(pkg.permalink).toContain("/u/nana/canopy");
     expect(pkg.permalink).toContain("tab=chronicle");
     expect(pkg.permalink).toContain("state=state-1");
+    expect(pkg.ogImageUrl).toBe("https://tryesi.com/u/nana/canopy/opengraph-image?state=state-1");
   });
 
   it("builds line package with parent provenance", () => {
