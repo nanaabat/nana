@@ -27,6 +27,12 @@ export type ChainShareCard = {
   avatarUrl?: string;
   mediaUrl?: string;
   mediaIsVideo?: boolean;
+  /** Process provenance (optional; preserved in structured bodies). */
+  view?: string;
+  stillIndex?: number;
+  stampId?: string;
+  stateId?: string;
+  parentId?: string;
 };
 
 const SHARE_MARK = "line-share:";
@@ -65,16 +71,36 @@ export function chainSharePreviewLabel(kind: ChainShareKind): string {
   }
 }
 
+function deepenProcessHref(path: string, card: Pick<ChainShareCard, "view" | "stillIndex" | "stampId" | "stateId">): string {
+  const [base, existing = ""] = path.split("?");
+  const params = new URLSearchParams(existing);
+  if (card.view === "playstrip" || card.view === "process") params.set("view", card.view);
+  if (card.stillIndex != null && card.stillIndex >= 0) params.set("i", String(card.stillIndex));
+  if (card.stampId?.trim()) params.set("stamp", card.stampId.trim());
+  if (card.stateId?.trim()) params.set("state", card.stateId.trim());
+  const q = params.toString();
+  return q ? `${base}?${q}` : base;
+}
+
 /** In-app path only. Never a third-party search URL. */
-export function chainShareInAppHref(card: Pick<ChainShareCard, "kind" | "id" | "href">): string {
+export function chainShareInAppHref(
+  card: Pick<ChainShareCard, "kind" | "id" | "href" | "view" | "stillIndex" | "stampId" | "stateId">,
+): string {
   const href = String(card.href || "").trim();
-  if (href.startsWith("/")) return href;
-  if (card.kind === "process" && card.id) return `/m/${encodeURIComponent(card.id)}`;
+  if (href.startsWith("/")) {
+    if (card.kind === "process") return deepenProcessHref(href, card);
+    return href;
+  }
+  if (card.kind === "process" && card.id) {
+    return deepenProcessHref(`/m/${encodeURIComponent(card.id)}`, card);
+  }
   if (card.kind === "line" && card.id) return `/explore/line?line=${encodeURIComponent(card.id)}`;
   if (card.kind === "vault" && card.id) {
+    if (href.startsWith("/u/")) return href;
     return `/projects/${encodeURIComponent(card.id)}?tab=people`;
   }
   if (card.kind === "chronicle" && card.id) {
+    if (href.startsWith("/u/") || href.startsWith("/projects/")) return href;
     return `/projects/${encodeURIComponent(card.id)}?tab=chronicle`;
   }
   return "/explore/line?surface=inbox";
@@ -123,9 +149,22 @@ export function encodeChainShare(input: {
   avatarUrl?: string;
   mediaUrl?: string;
   mediaIsVideo?: boolean;
+  view?: string;
+  stillIndex?: number;
+  stampId?: string;
+  stateId?: string;
+  parentId?: string;
 }): string {
   const id = String(input.id || "").trim();
-  const href = chainShareInAppHref({ kind: input.kind, id, href: input.href });
+  const href = chainShareInAppHref({
+    kind: input.kind,
+    id,
+    href: input.href,
+    view: input.view,
+    stillIndex: input.stillIndex,
+    stampId: input.stampId,
+    stateId: input.stateId,
+  });
   const lines = [
     `${SHARE_MARK}${input.kind}`,
     `id:${id}`,
@@ -140,6 +179,13 @@ export function encodeChainShare(input: {
   if (input.avatarUrl) lines.push(`avatar:${String(input.avatarUrl).trim()}`);
   if (input.mediaUrl) lines.push(`media:${String(input.mediaUrl).trim()}`);
   if (input.mediaIsVideo) lines.push("video:1");
+  if (input.view) lines.push(`view:${String(input.view).trim()}`);
+  if (input.stillIndex != null && input.stillIndex >= 0) {
+    lines.push(`i:${String(input.stillIndex)}`);
+  }
+  if (input.stampId?.trim()) lines.push(`stamp:${input.stampId.trim()}`);
+  if (input.stateId?.trim()) lines.push(`state:${input.stateId.trim()}`);
+  if (input.parentId?.trim()) lines.push(`parent:${input.parentId.trim()}`);
   return lines.join("\n");
 }
 
@@ -158,6 +204,11 @@ function parseStructuredShare(body: string): ChainShareCard | null {
   let avatarUrl: string | undefined;
   let mediaUrl: string | undefined;
   let mediaIsVideo = false;
+  let view: string | undefined;
+  let stillIndex: number | undefined;
+  let stampId: string | undefined;
+  let stateId: string | undefined;
+  let parentId: string | undefined;
   for (const line of lines) {
     id = field(line, "id") ?? id;
     href = field(line, "href") ?? href;
@@ -167,6 +218,15 @@ function parseStructuredShare(body: string): ChainShareCard | null {
     authorName = field(line, "author") ?? authorName;
     avatarUrl = field(line, "avatar") ?? avatarUrl;
     mediaUrl = field(line, "media") ?? mediaUrl;
+    view = field(line, "view") ?? view;
+    stampId = field(line, "stamp") ?? stampId;
+    stateId = field(line, "state") ?? stateId;
+    parentId = field(line, "parent") ?? parentId;
+    const iRaw = field(line, "i");
+    if (iRaw != null) {
+      const n = Number.parseInt(iRaw, 10);
+      if (Number.isFinite(n) && n >= 0) stillIndex = n;
+    }
     if (line === "video:1") mediaIsVideo = true;
   }
   if (!id && !href) return null;
@@ -181,6 +241,11 @@ function parseStructuredShare(body: string): ChainShareCard | null {
     avatarUrl,
     mediaUrl,
     mediaIsVideo,
+    view,
+    stillIndex,
+    stampId,
+    stateId,
+    parentId,
   };
   card.href = chainShareInAppHref(card);
   if (card.kind === "process" && !card.mediaUrl && card.id) {

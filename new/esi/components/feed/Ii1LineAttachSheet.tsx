@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Ii1CameraCapture } from "@/components/feed/Ii1CameraCapture";
 import { apiErrorMessage } from "@/lib/api/client-error";
@@ -52,6 +53,8 @@ type Props = {
   remainingSlots?: number;
   /** Already attached items (for video/count validation). */
   currentMedia?: Ii1LineAttachItem[];
+  /** Sheet title (Chains: "Add to chain"). */
+  title?: string;
 };
 
 export function Ii1LineAttachSheet({
@@ -62,6 +65,7 @@ export function Ii1LineAttachSheet({
   initialTab = "photos",
   remainingSlots = II1_LINE_ATTACH_MAX_ITEMS,
   currentMedia = [],
+  title = "Share",
 }: Props) {
   const [tab, setTab] = useState<Tab>("photos");
   const [postsLoading, setPostsLoading] = useState(false);
@@ -295,15 +299,15 @@ export function Ii1LineAttachSheet({
 
   if (!open) return null;
 
-  return (
+  const sheet = (
     <>
-      <div className="ii1-line-attach" role="dialog" aria-modal="true" aria-label="Attach to Line">
+      <div className="ii1-line-attach" role="dialog" aria-modal="true" aria-label={title}>
         <button type="button" className="ii1-line-attach__backdrop" aria-label="Close" onClick={onClose} />
         <div className="ii1-line-attach__panel">
           <div className="ii1-line-attach__grab" aria-hidden />
 
           <header className="ii1-line-attach__head">
-            <h2>Share</h2>
+            <h2>{title}</h2>
             <button type="button" className="ii1-line-attach__close" onClick={onClose}>
               Close
             </button>
@@ -572,4 +576,7 @@ export function Ii1LineAttachSheet({
       />
     </>
   );
+
+  if (typeof document === "undefined") return sheet;
+  return createPortal(sheet, document.body);
 }

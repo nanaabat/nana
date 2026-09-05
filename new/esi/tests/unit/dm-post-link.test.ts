@@ -24,4 +24,10 @@ describe("dm post share links", () => {
       dmThreadPreviewLabel("hello\nhttps://tryesi.com/m/x"),
     ).toBe("Shared a process");
   });
+
+  it("strips reply headers from inbox preview", () => {
+    const body =
+      "line-reply:abc\nline-reply-from:Josephpdonaher\nline-reply-snippet:getting this error\nThis has been fixed!";
+    expect(dmThreadPreviewLabel(body)).toBe("This has been fixed!");
+  });
 });

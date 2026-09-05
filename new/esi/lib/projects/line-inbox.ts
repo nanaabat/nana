@@ -3,6 +3,15 @@
  * Physical stores stay separate (DM / vault / group / lounge / team).
  * Folders are server-filtered so vault never mixes into Primary lastBody payloads.
  *
+ * Line is not Slack and not WhatsApp. Slack taught topic rooms and unread by room.
+ * WhatsApp taught a conversation list (name, last Line, time) and one open chat.
+ * Guards:
+ * - Personal DMs stay in Primary. Lounge and Team never collapse into that list.
+ * - Lounge is beta-gated. Team is admin_console-gated. UI must hide the folder
+ *   when the API says no access (do not show an empty staff room to everyone).
+ * - Product rooms are seeded. Users compose in Primary / General only.
+ * - Switching folders closes the open chat so rooms cannot bleed.
+ *
  * Folders:
  * - Primary: accepted 1:1 and creator groups (or pinned)
  * - General: accepted group invites (until pinned)
@@ -192,6 +201,71 @@ export function loungeChannelForChainId(id: string | null | undefined): LoungeCh
   return parseLoungeChainThreadId(id);
 }
 
+function truthyFlag(value: string | null): boolean {
+  const v = String(value || "").trim().toLowerCase();
+  return v === "1" || v === "true" || v === "yes";
+}
+
+/**
+ * Deep-link parser for Line → Chains.
+ * Canonical: ?surface=inbox&folder=lounge&thread=lounge:bug
+ * Legacy: ?lounge=1 / ?beta=1 / ?team=1
+ */
+export function parseChainInboxSearch(
+  raw: URLSearchParams | string | null | undefined,
+): { folder: ChainInboxFolder | null; threadId: string | null } {
+  const params =
+    raw instanceof URLSearchParams
+      ? raw
+      : new URLSearchParams(String(raw || "").replace(/^\?/, ""));
+  const threadRaw = (params.get("thread") ?? "").trim();
+  const threadId = threadRaw || null;
+
+  const folderRaw = (params.get("folder") ?? "").trim();
+  if (isChainInboxFolder(folderRaw)) {
+    return { folder: folderRaw, threadId };
+  }
+  if (truthyFlag(params.get("lounge")) || truthyFlag(params.get("beta"))) {
+    return {
+      folder: "lounge",
+      threadId: threadId || (truthyFlag(params.get("beta")) ? BETA_CHAIN_THREAD_ID : null),
+    };
+  }
+  if (truthyFlag(params.get("team"))) {
+    return { folder: "team", threadId };
+  }
+  if ((params.get("vault") ?? "").trim()) {
+    return { folder: "vault", threadId };
+  }
+  const groupId = (params.get("group") ?? "").trim();
+  if (groupId) {
+    return { folder: "general", threadId: threadId || groupChainThreadId(groupId) };
+  }
+  if (threadId) {
+    const kind = chainKindFromThreadId(threadId);
+    if (kind === "lounge" || kind === "beta") return { folder: "lounge", threadId };
+    if (kind === "team") return { folder: "team", threadId };
+    if (kind === "vault") return { folder: "vault", threadId };
+    if (kind === "group") return { folder: "general", threadId };
+  }
+  return { folder: null, threadId };
+}
+
+/** Users start people/group Lines. Product rooms (lounge, team, vault) are seeded. */
+export function canComposeInChainFolder(folder: ChainInboxFolder): boolean {
+  return folder === "primary" || folder === "general";
+}
+
+export function folderForChainThreadId(id: string | null | undefined): ChainInboxFolder | null {
+  const kind = chainKindFromThreadId(id);
+  if (!kind) return null;
+  if (kind === "lounge" || kind === "beta") return "lounge";
+  if (kind === "team") return "team";
+  if (kind === "vault") return "vault";
+  if (kind === "group") return "general";
+  return "primary";
+}
+
 export function chainRequestAlertCopy(): string {
   return "sent a chain request";
 }
@@ -209,7 +283,7 @@ export function chainGroupAlertCopy(): string {
 }
 
 export function chainLoungeAlertCopy(): string {
-  return "wrote in Beta Lounge";
+  return "wrote in Lounge Line";
 }
 
 export function chainBetaAlertCopy(): string {

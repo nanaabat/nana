@@ -13,14 +13,16 @@ import {
 import type { ExploreFeedItem } from "@/lib/portfolio/explore-feed";
 import type { PortfolioFeedMoment } from "@/lib/portfolio/explore-feed";
 import { loadPublicMomentOgPreview } from "@/lib/social/ii1-post-og";
-import { parseShareViewParam } from "@/lib/social/share-modes";
+import { parseShareLandingParams } from "@/lib/social/share-modes";
 import { rankSimilarPosts } from "@/lib/social/similar-posts";
 import { getSiteMetadataBase } from "@/lib/seo/site-metadata";
 import "@/app/ii1-feed.css";
 
 type PageProps = {
   params: Promise<{ id: string }>;
-  searchParams?: Promise<{ view?: string }> | { view?: string };
+  searchParams?:
+    | Promise<{ view?: string; i?: string; stamp?: string; state?: string }>
+    | { view?: string; i?: string; stamp?: string; state?: string };
 };
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -68,8 +70,14 @@ function momentAsFeedItem(moment: PortfolioFeedMoment): ExploreFeedItem {
 
 export default async function MomentSharePage({ params, searchParams }: PageProps) {
   const { id } = await params;
-  const sp = (await Promise.resolve(searchParams ?? {})) as { view?: string };
-  const shareView = parseShareViewParam(sp.view);
+  const sp = (await Promise.resolve(searchParams ?? {})) as {
+    view?: string;
+    i?: string;
+    stamp?: string;
+    state?: string;
+  };
+  const landing = parseShareLandingParams(sp);
+  const shareView = landing.view;
 
   const user = await getCurrentUser();
   const viewerHandle = user?.id
@@ -129,6 +137,9 @@ export default async function MomentSharePage({ params, searchParams }: PageProp
         viewerSignedIn={Boolean(user)}
         viewerHandle={viewerHandle}
         shareView={shareView}
+        shareStillIndex={landing.stillIndex}
+        shareStampId={landing.stampId}
+        shareStateId={landing.stateId}
       />
     </Ii1DesktopShell>
   );

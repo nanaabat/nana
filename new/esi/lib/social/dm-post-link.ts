@@ -38,10 +38,17 @@ export function parseDmPostShare(body: string): DmPostShare | null {
   return { postId, caption, link };
 }
 
+import { displayChainBody, parseChainReply } from "@/lib/projects/chain-reply";
+
 /** Inbox preview line for threads whose last message is a shared post. */
 export function dmThreadPreviewLabel(body?: string): string {
   if (!body?.trim()) return "Say hello";
-  if (parseDmPostShare(body)) return "Shared a process";
-  const oneLine = body.replace(/\s+/g, " ").trim();
+  const visible = displayChainBody(body);
+  if (parseDmPostShare(visible) || parseDmPostShare(body)) return "Shared a process";
+  if (parseChainReply(body)) {
+    const one = visible.replace(/\s+/g, " ").trim() || "Reply";
+    return one.length > 72 ? `${one.slice(0, 72)}…` : one;
+  }
+  const oneLine = visible.replace(/\s+/g, " ").trim();
   return oneLine.length > 72 ? `${oneLine.slice(0, 72)}…` : oneLine;
 }

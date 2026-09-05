@@ -14,6 +14,7 @@ import { ChatMentionComposer } from "@/components/chat/ChatMentionComposer";
 import { ChatMessageText } from "@/components/chat/ChatMessageText";
 import { ChatUnreadBadge } from "@/components/chat/ChatUnreadBadge";
 import { chatExternalLinks } from "@/lib/chat/external-links";
+import { loungeChainInboxHref } from "@/lib/projects/line";
 import {
   listBetaDrafts,
   readBetaDraft,
@@ -120,6 +121,7 @@ type Props = {
   userId: string;
   userEmail: string;
   isStaff: boolean;
+  initialView?: SideView;
 };
 
 async function downloadLoungeMedia(url: string, filename: string) {
@@ -293,8 +295,8 @@ const KIT_LINKS = [
   { href: "/changelog", label: "Changelog" },
 ] as const;
 
-export function BetaLoungeClient({ userId, userEmail, isStaff }: Props) {
-  const [view, setView] = useState<SideView>("chat");
+export function BetaLoungeClient({ userId, userEmail, isStaff, initialView }: Props) {
+  const [view, setView] = useState<SideView>(initialView ?? "chat");
   const [chatNav, setChatNav] = useState<ChatNav>({
     kind: "feed",
     key: "general",
@@ -759,8 +761,13 @@ export function BetaLoungeClient({ userId, userEmail, isStaff }: Props) {
         <div className="esi-beta-slack__workspace">
           <p className="esi-beta-slack__workspace-name">Esi Beta</p>
           <p className="esi-beta-slack__workspace-you">{userEmail}</p>
+          <p className="esi-beta-slack__workspace-you">
+            <Link href={loungeChainInboxHref()}>Open Lounge Line</Link>
+          </p>
         </div>
 
+        {view === "chat" ? (
+        <>
         <nav className="esi-beta-slack__channels">
           <p className="esi-beta-slack__channels-label">You</p>
           <button
@@ -893,6 +900,8 @@ export function BetaLoungeClient({ userId, userEmail, isStaff }: Props) {
             </button>
           ))}
         </nav>
+        </>
+        ) : null}
 
         <nav className="esi-beta-slack__footer-nav">
           <button
@@ -1169,6 +1178,9 @@ export function BetaLoungeClient({ userId, userEmail, isStaff }: Props) {
 
         {view === "book" ? (
           <div className="esi-beta-slack__panel">
+            <p className="esi-beta-lounge__hint">
+              <Link href={loungeChainInboxHref()}>Back to Lounge Line</Link>
+            </p>
             <h1>Book office hours</h1>
             <p className="esi-beta-lounge__hint">
               1:1 with {hostDisplayName("")} pick a slot. Same calendar as intro calls.
@@ -1209,6 +1221,9 @@ export function BetaLoungeClient({ userId, userEmail, isStaff }: Props) {
 
         {view === "kit" ? (
           <div className="esi-beta-slack__panel">
+            <p className="esi-beta-lounge__hint">
+              <Link href={loungeChainInboxHref()}>Back to Lounge Line</Link>
+            </p>
             <h1>Beta kit</h1>
             <ul className="esi-beta-lounge__kit">
               {KIT_LINKS.map((item) => (
