@@ -9,6 +9,7 @@ namespace Ooo.Rhino;
 
 /// <summary>List or switch saved Esi host profiles (esi-test / tryesi).</summary>
 [Guid("A9C3E1F0-4B2D-4E8A-9F11-7D6C5B4A3210")]
+[CommandStyle(Style.Hidden)]
 public class OooEsiHostCommand : Command
 {
     public override string EnglishName => "OooEsiHost";

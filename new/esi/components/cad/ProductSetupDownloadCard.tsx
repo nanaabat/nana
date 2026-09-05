@@ -35,7 +35,7 @@ function resolveFilename(
   return route.fallbackFilename(hosts);
 }
 
-/** One Download control. No version, no status banners. */
+/** One Download control. Shows setup version on the button. */
 export function ProductSetupDownloadCard({
   product,
   hosts = "all",
@@ -68,6 +68,10 @@ export function ProductSetupDownloadCard({
   }, [phase]);
 
   const filename = resolveFilename(product, hosts, versionPayload);
+  const version =
+    typeof versionPayload?.version === "string" && versionPayload.version.trim()
+      ? versionPayload.version.trim()
+      : null;
 
   function onDownload() {
     if (!downloadUrl || phase === "preparing") return;
@@ -83,9 +87,21 @@ export function ProductSetupDownloadCard({
 
   if (!available) return null;
 
+  const label =
+    phase === "preparing"
+      ? "Preparing..."
+      : version
+        ? `Download v${version}`
+        : "Download";
+
   return (
-    <Button onClick={onDownload} type="button" disabled={phase === "preparing"}>
-      {phase === "preparing" ? "Preparing..." : phase === "ready" ? "Download" : "Download"}
-    </Button>
+    <div className="flex flex-col gap-2 items-start">
+      <Button onClick={onDownload} type="button" disabled={phase === "preparing"}>
+        {label}
+      </Button>
+      {version ? (
+        <p className="text-sm text-[var(--esi-text-muted)] m-0">Dood {version}</p>
+      ) : null}
+    </div>
   );
 }

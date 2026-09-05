@@ -134,12 +134,13 @@ internal static class SoftSealService
                 doc, session, OooRhinoPlugin.Instance.Client, recordId);
             // A: start Idle-sliced hidden cache build so scrub is ~0s before first click.
             SealWarmQueue.Enqueue(doc, session, recordId, SealWarmQueue.Priority.AfterSeal);
-            // Seal is not journal-flushed - schedule Chronicle still for this tip record.
+            // Seal chapter card: studio still on Idle (clone only). Never Land. Witness stays on moments.
             ViewportIdleService.ScheduleAfterFlush(
                 doc.RuntimeSerialNumber,
                 session.ProjectId!,
                 recordId,
-                entry.Name);
+                entry.Name,
+                ViewportIdleService.ViewportStillKind.Studio);
         }
         else
         {

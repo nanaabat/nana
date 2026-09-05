@@ -11,7 +11,15 @@ type ParsedViewport = {
   clientEventId: string;
   label: string | null;
   bytes: Uint8Array;
+  role: "witness" | "studio" | null;
 };
+
+function parseViewportRole(raw: unknown): "witness" | "studio" | null {
+  const role = String(raw ?? "").trim().toLowerCase();
+  if (role === "studio") return "studio";
+  if (role === "witness") return "witness";
+  return null;
+}
 
 async function parseViewportBody(request: Request): Promise<ParsedViewport | { error: string }> {
   const contentType = request.headers.get("content-type") ?? "";
@@ -31,7 +39,7 @@ async function parseViewportBody(request: Request): Promise<ParsedViewport | { e
       const bytes = Uint8Array.from(Buffer.from(b64, "base64"));
       if (bytes.length <= 0) return { error: "preview_base64 empty" };
       const label = String(body.label ?? "").trim() || null;
-      return { clientEventId, label, bytes };
+      return { clientEventId, label, bytes, role: parseViewportRole(body.role) };
     } catch {
       return { error: "preview_base64 invalid" };
     }
@@ -54,7 +62,7 @@ async function parseViewportBody(request: Request): Promise<ParsedViewport | { e
 
   const label = String(form.get("label") ?? "").trim() || null;
   const bytes = new Uint8Array(await previewFile.arrayBuffer());
-  return { clientEventId, label, bytes };
+  return { clientEventId, label, bytes, role: parseViewportRole(form.get("role")) };
 }
 
 /** Rhino viewport PNG lightweight visual for time machine spindle. */
@@ -80,6 +88,7 @@ export async function POST(request: Request, context: RouteContext) {
       clientEventId: parsed.clientEventId,
       pngBytes: parsed.bytes,
       label: parsed.label,
+      role: parsed.role,
     });
     return NextResponse.json({
       ok: true,

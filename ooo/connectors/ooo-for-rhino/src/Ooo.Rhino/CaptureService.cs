@@ -69,7 +69,8 @@ public static class CaptureService
     private static bool ShouldSkipCommand(string? commandName)
     {
         if (string.IsNullOrWhiteSpace(commandName)) return false;
-        return commandName.StartsWith("Ooo", StringComparison.OrdinalIgnoreCase);
+        return commandName.StartsWith("Ooo", StringComparison.OrdinalIgnoreCase)
+               || DoodUserCommands.CapturesNothing(commandName);
     }
 
     /// <summary>

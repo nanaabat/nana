@@ -10,6 +10,7 @@ namespace Ooo.Rhino;
 /// Keys once focused: S Seals · M Moments · ↑↓ scrub · Enter travel.
 /// </summary>
 [Guid("6F2E9C1A-8B4D-4E7F-9A3C-1D5E8B0F2A6C")]
+[CommandStyle(Style.Hidden)]
 public class OooHistoryGoCommand : Command
 {
     public override string EnglishName => "OooHistoryGo";
