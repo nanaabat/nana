@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import { apiErrorMessage } from "@/lib/api/client-error";
 import {
+  II1_LINE_ADDON_CONTEXT,
+  II1_LINE_ADDON_PLACEHOLDER,
+  II1_LINE_ADDON_VERB,
   II1_LINE_COMPOSE_LABEL,
   II1_LINE_COMPOSE_PLACEHOLDER,
   II1_LINE_FORK_CONTEXT,
@@ -46,6 +49,8 @@ type Props = {
   placeholder?: string;
   /** When set, posts a seal on this Line (inherits root visibility/expiry). */
   replyToLineId?: string | null;
+  /** Author-only Add on: same chain link as reply, sent as addOnToLineId. */
+  authorAddon?: boolean;
   /** Fork branches to your ladder with vault/Chronicle attached (new root Line). */
   forkFromLineId?: string | null;
   forkFromHandle?: string | null;
@@ -72,6 +77,7 @@ export function Ii1ShipLineComposer({
   onClose,
   placeholder,
   replyToLineId = null,
+  authorAddon = false,
   forkFromLineId = null,
   forkFromHandle = null,
   sourceLine = null,
@@ -80,6 +86,7 @@ export function Ii1ShipLineComposer({
   teardrop = false,
 }: Props) {
   const isReply = Boolean(replyToLineId);
+  const isAuthorAddon = Boolean(authorAddon && replyToLineId);
   const isFork = Boolean(forkFromLineId);
   const isQuote = Boolean(quoteToLineId);
   const [body, setBody] = useState("");
@@ -93,11 +100,13 @@ export function Ii1ShipLineComposer({
 
   const resolvedPlaceholder =
     placeholder ??
-    (isReply
-      ? II1_LINE_REPLY_PLACEHOLDER
-      : isFork
-        ? II1_LINE_FORK_PLACEHOLDER
-        : II1_LINE_COMPOSE_PLACEHOLDER);
+    (isAuthorAddon
+      ? II1_LINE_ADDON_PLACEHOLDER
+      : isReply
+        ? II1_LINE_REPLY_PLACEHOLDER
+        : isFork
+          ? II1_LINE_FORK_PLACEHOLDER
+          : II1_LINE_COMPOSE_PLACEHOLDER);
 
   const useBubble = teardrop && !isReply && !isFork && !isQuote;
 
@@ -168,7 +177,9 @@ export function Ii1ShipLineComposer({
     setError(null);
     try {
       const payload: Record<string, unknown> = { body: shipBody };
-      if (isReply && replyToLineId) {
+      if (isAuthorAddon && replyToLineId) {
+        payload.addOnToLineId = replyToLineId;
+      } else if (isReply && replyToLineId) {
         payload.replyToLineId = replyToLineId;
       } else if (isFork && forkFromLineId) {
         payload.forkFromLineId = forkFromLineId;
@@ -217,7 +228,7 @@ export function Ii1ShipLineComposer({
     >
       {isReply ? (
         <p className="ii1-line-compose__context" role="status">
-          {II1_LINE_SEAL_CONTEXT}
+          {isAuthorAddon ? II1_LINE_ADDON_CONTEXT : II1_LINE_SEAL_CONTEXT}
         </p>
       ) : null}
       {isFork ? (
@@ -352,6 +363,19 @@ export function Ii1ShipLineComposer({
             aria-label={
               busy
                 ? `${II1_LINE_VERB_ING}`
+                : isAuthorAddon
+                  ? II1_LINE_ADDON_VERB
+                  : isReply
+                    ? II1_LINE_REPLY_VERB
+                    : isFork
+                      ? II1_LINE_FORK_VERB
+                      : isQuote
+                        ? "Quote"
+                        : II1_LINE_COMPOSE_LABEL
+            }
+            title={
+              isAuthorAddon
+                ? II1_LINE_ADDON_VERB
                 : isReply
                   ? II1_LINE_REPLY_VERB
                   : isFork
@@ -360,19 +384,12 @@ export function Ii1ShipLineComposer({
                       ? "Quote"
                       : II1_LINE_COMPOSE_LABEL
             }
-            title={
-              isReply
-                ? II1_LINE_REPLY_VERB
-                : isFork
-                  ? II1_LINE_FORK_VERB
-                  : isQuote
-                    ? "Quote"
-                    : II1_LINE_COMPOSE_LABEL
-            }
             onClick={() => void dropLine()}
           >
             {busy ? (
               `${II1_LINE_VERB_ING}…`
+            ) : isAuthorAddon ? (
+              II1_LINE_ADDON_VERB
             ) : isReply ? (
               II1_LINE_REPLY_VERB
             ) : isFork ? (
