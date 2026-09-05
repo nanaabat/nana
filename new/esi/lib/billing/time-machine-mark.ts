@@ -31,8 +31,9 @@ export async function userHasTimeMachineMark(
 }
 
 /**
- * Batch mark for feed cards. Uses active subscription seats (paid / beta / complimentary),
- * then resolvePlanForUser so own posts match profile /api/me mark (staff / beta seats).
+ * Batch mark for feed cards (Ladder / Worlds / Yours peers).
+ * Active subscription seats first, then the same email-aware path as profile
+ * (`userHasTimeMachineMark`) so peer cards match own posts and /api/me.
  */
 export async function usersHaveTimeMachineMark(
   userIds: string[],
@@ -50,12 +51,11 @@ export async function usersHaveTimeMachineMark(
 
   const unresolved = ids.filter((id) => out.get(id) !== true);
   if (unresolved.length > 0) {
-    const { resolvePlanForUser } = await import("@/lib/billing/resolve-plan");
     await Promise.all(
       unresolved.map(async (id) => {
         try {
-          const plan = await resolvePlanForUser(id, null);
-          if (planHasTimeMachineMark(plan)) out.set(id, true);
+          // Email lookup matters for staff / admin seats; null email missed those peers.
+          if (await userHasTimeMachineMark(id)) out.set(id, true);
         } catch {
           /* leave false */
         }

@@ -1407,23 +1407,8 @@ export function Ii1PostCard({
                     </span>
                   </span>
                 ) : null;
-              const meta = (
+              const metaTrail = (
                 <span className="ii1-post__user-meta">
-                  {isDemo ? (
-                    <CollabHeaderNames primary={displayName} collaborators={collaborators} />
-                  ) : (
-                    <Link
-                      href={mainProfileHref(handle)}
-                      className="ii1-post__handle-link"
-                      aria-label={
-                        hasCollabAuthors ? `${headerNames} profile` : `${displayName} profile`
-                      }
-                      prefetch
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <CollabHeaderNames primary={displayName} collaborators={collaborators} />
-                    </Link>
-                  )}
                   {authorHasTimeMachineMark ? <TimeMachineMark className="ii1-post__tm-mark" /> : null}
                   {showForkAttribution ? (
                     <span className="ii1-post__attr-chip ii1-post__attr-chip--fork">Fork</span>
@@ -1444,15 +1429,19 @@ export function Ii1PostCard({
                 return (
                   <span className="ii1-post__user">
                     {stack}
-                    {meta}
+                    <span className="ii1-post__user-meta">
+                      <CollabHeaderNames primary={displayName} collaborators={collaborators} />
+                    </span>
+                    {metaTrail}
                   </span>
                 );
               }
+              /* IG-style: avatar + name is one generous hit target; stopPropagation so profile open wins over post expand. */
               return (
                 <div className="ii1-post__user">
                   <Link
                     href={mainProfileHref(handle)}
-                    className="ii1-post__avatar-link"
+                    className="ii1-post__author-hit"
                     aria-label={
                       hasCollabAuthors ? `${headerNames} profile` : `${displayName} profile`
                     }
@@ -1460,8 +1449,11 @@ export function Ii1PostCard({
                     onClick={(e) => e.stopPropagation()}
                   >
                     {stack}
+                    <span className="ii1-post__handle-link">
+                      <CollabHeaderNames primary={displayName} collaborators={collaborators} />
+                    </span>
                   </Link>
-                  {meta}
+                  {metaTrail}
                 </div>
               );
             })()}

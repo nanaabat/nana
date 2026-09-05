@@ -15,8 +15,15 @@ export const II1_LINE_REPLY_VERB = "Seal";
 export const II1_LINE_REPLY_PLACEHOLDER = "Seal this chain…";
 export const II1_LINE_CHAIN_LABEL = "Chain";
 export const II1_LINE_SEAL_COUNT = (n: number) => (n === 1 ? "1 seal" : `${n} seals`);
-/** @deprecated use II1_LINE_SEAL_COUNT */
-export const II1_LINE_ADDON_COUNT = II1_LINE_SEAL_COUNT;
+/**
+ * Author-only continuation of own Dropped text (immutable tip; Time Machine spine).
+ * Distinct from Seal (anyone joining the chain). See `lib/ii1/line-addon.ts`.
+ */
+export const II1_LINE_ADDON_VERB = "Add on";
+export const II1_LINE_ADDON_PLACEHOLDER = "Add on to this Line…";
+export const II1_LINE_ADDON_CONTEXT =
+  "Add on keeps prior text. Open the chain to Time Machine earlier tips.";
+export const II1_LINE_ADDON_COUNT = (n: number) => (n === 1 ? "1 add-on" : `${n} add-ons`);
 export const II1_LINE_QUOTE_VERB = "Quote";
 export const II1_LINE_QUOTE_PLACEHOLDER = "Quote with your take…";
 export const II1_LINE_FORK_VERB = "Fork";
