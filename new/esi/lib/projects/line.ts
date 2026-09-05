@@ -7,6 +7,8 @@
  * Vault Thread (optional sheet grouping) is a separate family. See lib/vault/core-model.ts.
  */
 
+import type { ChainInboxFolder } from "@/lib/projects/line-inbox";
+
 export type LineKind = "vault" | "direct" | "thread" | "group" | "lounge" | "beta";
 
 export const LINE_PRODUCT_NAME = "Line";
@@ -78,12 +80,29 @@ export function groupChainInboxHref(chainId: string): string {
   return `${CHAINS_INBOX_HREF}&group=${encodeURIComponent(id)}`;
 }
 
-export function loungeChainInboxHref(): string {
-  return `${CHAINS_INBOX_HREF}&lounge=1`;
+export function chainInboxHref(opts?: {
+  folder?: ChainInboxFolder;
+  threadId?: string | null;
+}): string {
+  const params = new URLSearchParams();
+  params.set("surface", "inbox");
+  const folder = opts?.folder;
+  if (folder) params.set("folder", folder);
+  const threadId = String(opts?.threadId || "").trim();
+  if (threadId) params.set("thread", threadId);
+  return `/explore/line?${params.toString()}`;
+}
+
+export function loungeChainInboxHref(threadId?: string | null): string {
+  return chainInboxHref({ folder: "lounge", threadId });
 }
 
 export function betaChainInboxHref(): string {
-  return `${CHAINS_INBOX_HREF}&beta=1`;
+  return chainInboxHref({ folder: "lounge", threadId: "lounge:announcements" });
+}
+
+export function teamChainInboxHref(threadId?: string | null): string {
+  return chainInboxHref({ folder: "team", threadId });
 }
 
 export function vaultChainThreadId(projectId: string): string {

@@ -32,6 +32,7 @@ export type LineChainSummary = {
   updatedAt: string;
   lastBody?: string;
   lastAt?: string;
+  lastSenderId?: string;
 };
 
 function sortStamp(row: LineChainSummary): number {

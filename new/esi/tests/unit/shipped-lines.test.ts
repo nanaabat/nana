@@ -11,6 +11,7 @@ import {
   II1_LINE_CHAINS_ENCRYPTED,
   II1_LINE_CHAINS_FOLDER_REQUESTS,
   II1_LINE_CHAINS_FOLDER_TEAM,
+  chainFolderHint,
   II1_LINE_COMPOSE_LABEL,
   II1_LINE_HOME_LABEL,
   II1_LINE_MAX_CHARS,
@@ -141,5 +142,7 @@ describe("shipped Lines expiry helpers", () => {
     expect(II1_LINE_CHAINS_ENCRYPTED).toBe("Chain");
     expect(II1_LINE_CHAINS_FOLDER_REQUESTS).toBe("Hidden");
     expect(II1_LINE_CHAINS_FOLDER_TEAM).toBe("Team");
+    expect(chainFolderHint("lounge")).toMatch(/Beta rooms/);
+    expect(chainFolderHint("team")).toMatch(/Staff rooms/);
   });
 });

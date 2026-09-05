@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { onHardNavClick } from "@/lib/nav/hard-navigate";
+import { mainProfileHref } from "@/lib/ii1/line-profile";
 import { Ii1CommentsSheet } from "@/components/feed/Ii1CommentsSheet";
 import { Ii1FeedVideo } from "@/components/feed/Ii1FeedVideo";
 import { Ii1MediaCarousel } from "@/components/feed/Ii1MediaCarousel";
@@ -105,6 +106,7 @@ type ImmersiveShareSnapshot = {
   activeProcessIndex: number;
   hasProcess: boolean;
   aspect: Ii1Post["aspect"];
+  stampId?: string | null;
 };
 
 function ImmersiveSlide({
@@ -388,7 +390,7 @@ function ImmersiveSlide({
               </span>
             ) : (
               <Link
-                href={`/u/${encodeURIComponent(handle)}`}
+                href={mainProfileHref(handle)}
                 className="ii1-immersive__author"
                 prefetch
               >
@@ -448,7 +450,7 @@ function ImmersiveSlide({
                 </span>
               ) : (
                 <Link
-                  href={`/u/${encodeURIComponent(handle)}`}
+                  href={mainProfileHref(handle)}
                   className="ii1-immersive__avatar"
                   aria-label={`@${handle} profile`}
                   prefetch
@@ -487,6 +489,10 @@ function ImmersiveSlide({
               activeSlideIndex: 0,
               activeProcessIndex: Math.max(0, filledOnType.indexOf(safeStep)),
               hasProcess: stamps.length > 0,
+              stampId: (() => {
+                const id = stamps[safeStep]?.id;
+                return id && !id.startsWith("ii1-") ? id : null;
+              })(),
             });
           }}
           onSave={onToggleSave}
@@ -800,6 +806,7 @@ export function Ii1ProcessViewer({
         activeSlideIndex={shareSnap?.activeSlideIndex ?? 0}
         activeProcessIndex={shareSnap?.activeProcessIndex ?? 0}
         hasProcess={shareSnap?.hasProcess ?? Boolean(focusPost.process?.length)}
+        stampId={shareSnap?.stampId ?? null}
       />
 
       {commentsEnabled ? (

@@ -14,8 +14,9 @@ import {
   II1_LINE_SEAL_COUNT,
 } from "@/lib/ii1/shipped-lines";
 import { parseLineWorkRef } from "@/lib/ii1/line-work-ref";
-import { pushLineProfile } from "@/lib/ii1/line-profile";
+import { lineProfileHref, pushLineProfile } from "@/lib/ii1/line-profile";
 import { splitLineBodyMedia } from "@/lib/ii1/line-attach-media";
+import { segmentMessageBody } from "@/lib/chat/mentions";
 import { parseDmPostShare } from "@/lib/social/dm-post-link";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import { Ii1ShipLineComposer } from "@/components/feed/Ii1ShipLineComposer";
@@ -86,6 +87,32 @@ function LineWorkAttachment({ line }: { line: Ii1ShippedLine }) {
   );
 }
 
+function LineBodyWithMentions({ text }: { text: string }) {
+  const segments = segmentMessageBody(text);
+  return (
+    <>
+      {segments.map((seg, i) => {
+        if (seg.type !== "mention") {
+          return <span key={`t-${i}`}>{seg.value}</span>;
+        }
+        return (
+          <button
+            key={`m-${i}-${seg.handle}`}
+            type="button"
+            className="ii1-line-card__mention"
+            onClick={(e) => {
+              e.stopPropagation();
+              pushLineProfile(seg.handle);
+            }}
+          >
+            {seg.value}
+          </button>
+        );
+      })}
+    </>
+  );
+}
+
 function LineText({ line, compact }: { line: Ii1ShippedLine; compact?: boolean }) {
   const { text: withoutMedia, media } = splitLineBodyMedia(line.body);
   const work = parseLineWorkRef(withoutMedia);
@@ -94,7 +121,9 @@ function LineText({ line, compact }: { line: Ii1ShippedLine; compact?: boolean }
   if (!displayBody?.trim() && media.length === 0) return null;
   if (!displayBody?.trim()) return null;
   return (
-    <p className={`ii1-line-card__body${compact ? " is-compact" : ""}`}>{displayBody}</p>
+    <p className={`ii1-line-card__body${compact ? " is-compact" : ""}`}>
+      <LineBodyWithMentions text={displayBody} />
+    </p>
   );
 }
 
@@ -120,9 +149,10 @@ function LineAuthorHead({
       <button
         type="button"
         className="ii1-line-card__profile"
-        onClick={() => {
+        onClick={(e) => {
+          e.stopPropagation();
           if (handle) {
-            // Line ladder: Line profile with history back (not II.I /u).
+            // Same room as X/IG: Line username → that user's Line Profile (Yours), not Main Ladder /u.
             pushLineProfile(handle);
           }
         }}
@@ -383,6 +413,7 @@ export function Ii1LineCard({
         initialFollowing={followingAuthor}
         signedIn
         variant="inline"
+        loginNext={lineProfileHref(line.authorHandle)}
         onFollowingChange={(next) => {
           setFollowingAuthor(next);
           setFollowKnown(true);
@@ -586,6 +617,7 @@ export function Ii1LineCard({
           onClose={() => setShareOpen(false)}
           line={line}
           rootLineId={rootLineId}
+          viewerSignedIn={Boolean(viewerHandle)}
         />
       ) : null}
     </>
