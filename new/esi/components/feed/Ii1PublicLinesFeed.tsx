@@ -739,6 +739,15 @@ export function Ii1PublicLinesFeed({
         </div>
       ) : null}
 
+      {dropAnim && !profileMode ? (
+        <div className={`ii1-line-drop-flight ii1-line-drop-flight--ladder is-${dropAnim}`} aria-hidden>
+          <span className="ii1-line-drop-flight__drop">
+            <LineWaterDropIcon />
+          </span>
+          <span className="ii1-line-drop-flight__line" />
+        </div>
+      ) : null}
+
       {loading && lines.length === 0 ? <p className="ii1-line-feed__hint">Loading…</p> : null}
       {profileMode && profileTab === "reposts" && repostsLoading && listLines.length === 0 ? (
         <p className="ii1-line-feed__hint">Loading…</p>
@@ -765,7 +774,7 @@ export function Ii1PublicLinesFeed({
             className={`ii1-line-feed__item${focusLineId === line.id ? " is-focused" : ""}${
               profileMode ? " ii1-line-feed__item--rung" : ""
             }${pinnedLineId === line.id && profileMode && profileTab === "posts" ? " is-pinned" : ""}${
-              dropPulse && index === 0 && profileMode ? " is-fresh-drop" : ""
+              dropPulse && index === 0 ? " is-fresh-drop" : ""
             }`}
             data-rung={profileMode ? climbFromGround : undefined}
           >
@@ -776,6 +785,7 @@ export function Ii1PublicLinesFeed({
               allowReply
               detailEnabled
               viewerHandle={_viewerHandle}
+              viewerTimeMachineMark={timeMachineMark}
               initialChainOpen={openChain && focusLineId === line.id}
               onArchive={
                 canManage && profileTab !== "reposts" && line.active ? archive : undefined

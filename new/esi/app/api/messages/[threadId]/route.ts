@@ -1,6 +1,9 @@
 import { after } from "next/server";
+import { isTeamChatChannelId, type TeamChatFeedKey } from "@/lib/admin/team-chat-channels";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
+import { adminHasCapability } from "@/lib/auth/require-capability";
 import { getCurrentUser } from "@/lib/auth/session";
+import { isBetaEngineerUser } from "@/lib/beta/membership";
 import { setChainPinned } from "@/lib/db/chain-pins";
 import {
   listDmMessages,
@@ -13,19 +16,59 @@ import {
   setGroupChainMemberStatus,
 } from "@/lib/db/group-chains";
 import { userCanPinChainThread } from "@/lib/db/line-chains";
+import {
+  createBetaLoungeFeedMessage,
+  fetchBetaLoungeFeed,
+} from "@/lib/db/beta-lounge-chat";
+import { createTeamChatMessage, fetchTeamChatFeed } from "@/lib/db/team-chat";
 import { ChatMessageValidationError } from "@/lib/chat/message-security";
 import { notifyPlatformDmRecipient } from "@/lib/social/dm-notify";
 import { notifyGroupChainRecipients } from "@/lib/social/chain-notify";
 import {
-  TEAM_CHAIN_THREAD_ID,
   chainKindFromThreadId,
   isChainMemberStatus,
   parseGroupChainThreadId,
+  parseLoungeChainThreadId,
+  parseTeamChainThreadId,
 } from "@/lib/projects/line-inbox";
+import { parseChainReply } from "@/lib/projects/chain-reply";
 
 export const maxDuration = 60;
 
 type RouteContext = { params: Promise<{ threadId: string }> };
+
+type ChainApiMessage = {
+  id: string;
+  senderId: string;
+  senderDisplayName?: string;
+  senderHandle?: string;
+  body: string;
+  createdAt: string;
+  replyToMessageId?: string | null;
+};
+
+function mapFeedToChainMessages(
+  rows: Array<{
+    id: string;
+    author_user_id?: string;
+    author_email?: string;
+    author_name?: string;
+    body: string;
+    created_at: string;
+  }>,
+): ChainApiMessage[] {
+  return rows.map((m) => {
+    const reply = parseChainReply(m.body);
+    return {
+      id: m.id,
+      senderId: String(m.author_user_id || m.author_email || ""),
+      senderDisplayName: m.author_name,
+      body: m.body,
+      createdAt: m.created_at,
+      replyToMessageId: reply?.messageId || null,
+    };
+  });
+}
 
 export async function GET(request: Request, context: RouteContext) {
   const user = await getCurrentUser();
@@ -38,16 +81,41 @@ export async function GET(request: Request, context: RouteContext) {
   }
 
   try {
-    if (threadId === TEAM_CHAIN_THREAD_ID || threadId.startsWith("team:")) {
+    const loungeKind = parseLoungeChainThreadId(threadId);
+    if (loungeKind) {
+      const email = String(user.email || "").trim().toLowerCase();
+      if (!(await isBetaEngineerUser(user.id, email))) {
+        return jsonError(request, 403, { code: "forbidden", message: "Lounge access required" });
+      }
+      const feedKey = loungeKind === "announcements" ? "announcements" : loungeKind;
+      const feed = await fetchBetaLoungeFeed(feedKey);
+      return jsonOk(request, {
+        threadId,
+        kind: loungeKind === "announcements" ? "beta" : "lounge",
+        messages: mapFeedToChainMessages(feed),
+        viewerId: user.id,
+      });
+    }
+
+    const teamChannel = parseTeamChainThreadId(threadId);
+    if (teamChannel) {
+      const email = String(user.email || "").trim().toLowerCase();
+      if (!(await adminHasCapability(email, "admin_console"))) {
+        return jsonError(request, 403, { code: "forbidden", message: "Team Line is admin-only" });
+      }
+      const feedKey: TeamChatFeedKey = isTeamChatChannelId(teamChannel)
+        ? teamChannel
+        : "general";
+      const feed = await fetchTeamChatFeed(feedKey);
       return jsonOk(request, {
         threadId,
         kind: "team",
-        messages: [],
+        messages: mapFeedToChainMessages(feed),
         viewerId: user.id,
-        adminHref: "/admin",
-        hint: "Open Team Line in Admin",
+        ownership: "admin_console",
       });
     }
+
     if (parseGroupChainThreadId(threadId)) {
       const messages = await listGroupChainMessages(threadId, user.id);
       return jsonOk(request, { threadId, messages, viewerId: user.id });
@@ -81,8 +149,64 @@ export async function POST(request: Request, context: RouteContext) {
   }
 
   const text = typeof body.body === "string" ? body.body : "";
+  const email = String(user.email || "").trim().toLowerCase();
 
   try {
+    const loungeKind = parseLoungeChainThreadId(threadId);
+    if (loungeKind) {
+      if (!(await isBetaEngineerUser(user.id, email))) {
+        return jsonError(request, 403, { code: "forbidden", message: "Lounge access required" });
+      }
+      const feedKey = loungeKind === "announcements" ? "announcements" : loungeKind;
+      const created = await createBetaLoungeFeedMessage({
+        feed_key: feedKey,
+        author_user_id: user.id,
+        author_email: email,
+        body: text,
+        is_staff: false,
+      });
+      return jsonOk(
+        request,
+        {
+          message: {
+            id: created.id,
+            senderId: user.id,
+            body: text,
+            createdAt: new Date().toISOString(),
+          },
+        },
+        { status: 201 },
+      );
+    }
+
+    const teamChannel = parseTeamChainThreadId(threadId);
+    if (teamChannel) {
+      if (!(await adminHasCapability(email, "admin_console"))) {
+        return jsonError(request, 403, { code: "forbidden", message: "Team Line is admin-only" });
+      }
+      const feedKey: TeamChatFeedKey = isTeamChatChannelId(teamChannel)
+        ? teamChannel
+        : "general";
+      const row = await createTeamChatMessage({
+        channel: feedKey,
+        author_user_id: user.id,
+        author_email: email,
+        body: text,
+      });
+      return jsonOk(
+        request,
+        {
+          message: {
+            id: row.id,
+            senderId: user.id,
+            body: row.body,
+            createdAt: row.created_at,
+          },
+        },
+        { status: 201 },
+      );
+    }
+
     if (parseGroupChainThreadId(threadId)) {
       const message = await sendGroupChainMessage({
         threadId,

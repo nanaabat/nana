@@ -73,16 +73,16 @@ export function decryptDmBody(stored: string): string {
   if (!isEncryptedDmBody(stored)) return stored;
 
   const key = resolveDmEncryptionKey();
-  if (!key) return "Encrypted message";
+  if (!key) return "Message";
 
   const rest = stored.slice(DM_BODY_ENC_PREFIX.length);
   const dot = rest.indexOf(".");
-  if (dot <= 0) return "Encrypted message";
+  if (dot <= 0) return "Message";
 
   try {
     const iv = Buffer.from(rest.slice(0, dot), "base64url");
     const packed = Buffer.from(rest.slice(dot + 1), "base64url");
-    if (iv.length !== 12 || packed.length <= 16) return "Encrypted message";
+    if (iv.length !== 12 || packed.length <= 16) return "Message";
 
     const tag = packed.subarray(packed.length - 16);
     const ciphertext = packed.subarray(0, packed.length - 16);
@@ -90,12 +90,12 @@ export function decryptDmBody(stored: string): string {
     decipher.setAuthTag(tag);
     return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString("utf8");
   } catch {
-    return "Encrypted message";
+    return "Message";
   }
 }
 
 /** Preview-safe decrypt for inbox lists (never expose e2e ciphertext as preview). */
 export function decryptDmBodyForPreview(stored: string): string {
-  if (isE2eEncryptedBody(stored)) return "Encrypted Line";
+  if (isE2eEncryptedBody(stored)) return "Line";
   return decryptDmBody(stored);
 }

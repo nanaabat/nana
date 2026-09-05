@@ -1,5 +1,11 @@
 /** Shipped II.I Lines: short text posts for Line tab public feed + profile Lines (not Explore main feed). */
 
+import {
+  II1_LINE_ATTACH_MAX_ITEMS,
+  joinLineBodyMedia,
+  splitLineBodyMedia,
+} from "@/lib/ii1/line-attach-media";
+
 /** II.I-native Line vocabulary (avoid tweet/thread/retweet wording in product UI). */
 export const II1_LINE_VERB = "Drop";
 export const II1_LINE_VERB_ING = "Dropping";
@@ -35,7 +41,8 @@ export const II1_LINE_CHAINS_EMPTY_PANE =
   "Open a chain to keep the next moments linked.";
 export const II1_LINE_CHAINS_COMPOSE_PLACEHOLDER = "Continue the chain…";
 export const II1_LINE_CHAINS_COMPOSE_LABEL = "Continue the chain";
-export const II1_LINE_CHAINS_ENCRYPTED = "Encrypted chain";
+/** @deprecated Chains never advertise encryption in UI; use II1_LINE_CHAIN_LABEL. */
+export const II1_LINE_CHAINS_ENCRYPTED = II1_LINE_CHAIN_LABEL;
 export const II1_LINE_CHAINS_NEW_LABEL = "New chain";
 export const II1_LINE_CHAINS_NEW_GROUP_LABEL = "New group chain";
 export const II1_LINE_CHAINS_FOLDER_PRIMARY = "Primary";
@@ -115,13 +122,21 @@ export function sanitizeLineBody(raw: string): string {
 
 export function assertLineBody(raw: string): string {
   const body = sanitizeLineBody(raw);
-  if (body.length < II1_LINE_MIN_CHARS) {
+  const { text, media } = splitLineBodyMedia(body);
+  if (!text && media.length === 0) {
     throw new Error("Line cannot be empty");
   }
-  if (body.length > II1_LINE_MAX_CHARS) {
+  if (text.length > II1_LINE_MAX_CHARS) {
     throw new Error(`Line is too long (max ${II1_LINE_MAX_CHARS} characters)`);
   }
-  return body;
+  if (media.length > II1_LINE_ATTACH_MAX_ITEMS) {
+    throw new Error(`Up to ${II1_LINE_ATTACH_MAX_ITEMS} media per Line`);
+  }
+  const merged = joinLineBodyMedia(text, media);
+  if (merged.length < II1_LINE_MIN_CHARS) {
+    throw new Error("Line cannot be empty");
+  }
+  return merged;
 }
 
 /** Remaining ms until a 24h Line expires; null when not clock-expiring or already inactive. */
