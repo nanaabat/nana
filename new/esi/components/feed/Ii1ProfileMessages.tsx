@@ -90,6 +90,7 @@ type Thread = {
   peerAvatarUrl?: string;
   lastBody?: string;
   lastAt?: string;
+  lastSenderId?: string;
   updatedAt: string;
 };
 
@@ -227,16 +228,17 @@ function mapVaultChatToMessages(
   }));
 }
 
-const READ_STORAGE_KEY = "ii1-msgs-read-v1";
-const REACTION_EMOJIS = listAllowedDmReactionEmojis();
+const READ_STORAGE_KEY = "ii1-msgs-read-v2";
 
 function readMapFromStorage(): Map<string, string> {
   if (typeof window === "undefined") return new Map();
   try {
-    const raw = sessionStorage.getItem(READ_STORAGE_KEY);
+    const raw =
+      localStorage.getItem(READ_STORAGE_KEY) ||
+      sessionStorage.getItem("ii1-msgs-read-v1");
     if (!raw) return new Map();
     const parsed = JSON.parse(raw) as Record<string, string>;
-    return new Map(Object.entries(parsed));
+    return new Map(Object.entries(parsed).filter(([k, v]) => Boolean(k && v)));
   } catch {
     return new Map();
   }
@@ -245,11 +247,32 @@ function readMapFromStorage(): Map<string, string> {
 function writeMapToStorage(map: Map<string, string>) {
   if (typeof window === "undefined") return;
   try {
-    sessionStorage.setItem(READ_STORAGE_KEY, JSON.stringify(Object.fromEntries(map)));
+    const json = JSON.stringify(Object.fromEntries(map));
+    localStorage.setItem(READ_STORAGE_KEY, json);
+    sessionStorage.setItem("ii1-msgs-read-v1", json);
   } catch {
     /* ignore quota */
   }
 }
+
+function mergeReadCursors(
+  map: Map<string, string>,
+  cursors: Record<string, string> | null | undefined,
+): boolean {
+  if (!cursors || typeof cursors !== "object") return false;
+  let changed = false;
+  for (const [id, at] of Object.entries(cursors)) {
+    if (!id || !at) continue;
+    const prev = map.get(id);
+    if (!prev || new Date(at).getTime() > new Date(prev).getTime()) {
+      map.set(id, at);
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+const REACTION_EMOJIS = listAllowedDmReactionEmojis();
 
 function formatThreadListTime(iso?: string): string {
   if (!iso) return "";
@@ -515,25 +538,25 @@ function MessageBubble({
           avatarUrl={sender.avatarUrl}
         />
       ) : null}
+      {replyQuote ? (
+        <button
+          type="button"
+          className="ii1-msgs__chain-quote"
+          aria-label={`Jump to ${replyQuote.authorLabel}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onJumpToReply?.(replyQuote.messageId);
+          }}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <span className="ii1-msgs__chain-quote-rail" aria-hidden />
+          <span className="ii1-msgs__chain-quote-body">
+            <span className="ii1-msgs__chain-quote-author">{replyQuote.authorLabel}</span>
+            <span className="ii1-msgs__chain-quote-snippet">{replyQuote.snippet}</span>
+          </span>
+        </button>
+      ) : null}
       <div className={`ii1-msgs__bubble ii1-msgs__bubble--link${mine ? " is-mine" : ""}`}>
-        {replyQuote ? (
-          <button
-            type="button"
-            className="ii1-msgs__bubble-quote"
-            aria-label={`Chain link to ${replyQuote.authorLabel}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              onJumpToReply?.(replyQuote.messageId);
-            }}
-            onPointerDown={(e) => e.stopPropagation()}
-          >
-            <span className="ii1-msgs__bubble-quote-mark" aria-hidden>
-              ↳
-            </span>
-            <span className="ii1-msgs__bubble-quote-author">{replyQuote.authorLabel}</span>
-            <span className="ii1-msgs__bubble-quote-snippet">{replyQuote.snippet}</span>
-          </button>
-        ) : null}
         {share ? (
           <ChainShareCardBubble card={share} />
         ) : legacyShare ? (
@@ -582,9 +605,9 @@ function MessageBubble({
           ) : null}
         </time>
       </div>
-      {!hideReactRow ? (
+      {!hideReactRow || canReply ? (
       <div className="ii1-msgs__react-row">
-        {reactions.length > 0 ? (
+        {!hideReactRow && reactions.length > 0 ? (
           <div className="ii1-msgs__react-chips" aria-label="Reactions">
             {reactions.map((r) => (
               <button
@@ -603,8 +626,43 @@ function MessageBubble({
             ))}
           </div>
         ) : null}
-        {threadId && viewerId ? (
-          <div className="ii1-msgs__react-actions">
+        <div className="ii1-msgs__react-actions">
+          {canReply && onReply ? (
+            <button
+              type="button"
+              className="ii1-msgs__react-toggle ii1-msgs__reply-btn"
+              aria-label="Reply"
+              title="Reply"
+              onClick={(e) => {
+                e.stopPropagation();
+                onReply({
+                  messageId: message.id,
+                  authorLabel: authorLabelForMessage(message, viewerId, thread),
+                  snippet: snippetForReplyMessage(message),
+                });
+              }}
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
+                <path
+                  d="M9 14 4 9l5-5"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M20 20v-7a4 4 0 0 0-4-4H4"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+          ) : null}
+          {!hideReactRow && threadId && viewerId ? (
+            <>
             <button
               type="button"
               className="ii1-msgs__react-toggle"
@@ -650,8 +708,9 @@ function MessageBubble({
                 })}
               </div>
             ) : null}
-          </div>
-        ) : null}
+            </>
+          ) : null}
+        </div>
       </div>
       ) : null}
     </div>
@@ -715,7 +774,7 @@ export function Ii1ProfileMessages({
   const activeIdRef = useRef<string | null>(null);
   const viewerIdRef = useRef<string | null>(null);
   const threadsRef = useRef<Thread[]>([]);
-  const readAtRef = useRef<Map<string, string>>(readMapFromStorage());
+  const readAtRef = useRef<Map<string, string>>(new Map());
   const logRef = useRef<HTMLDivElement | null>(null);
   const logEndRef = useRef<HTMLDivElement | null>(null);
   const composeInputRef = useRef<HTMLInputElement | null>(null);
@@ -724,6 +783,13 @@ export function Ii1ProfileMessages({
   /** Avoid re-POSTing /api/messages when callback identities churn. */
   const peerBootstrappedRef = useRef<string | null>(null);
   const peerE2eCacheRef = useRef<Map<string, E2ePublicJwk | null>>(new Map());
+
+  useEffect(() => {
+    const hydrated = readMapFromStorage();
+    if (hydrated.size === 0) return;
+    readAtRef.current = hydrated;
+    bumpRead((n) => n + 1);
+  }, []);
 
   useEffect(() => {
     if (!viewerSignedIn) return;
@@ -896,15 +962,29 @@ export function Ii1ProfileMessages({
 
   const markThreadRead = useCallback((threadId: string, at?: string) => {
     const stamp = at ?? new Date().toISOString();
+    const prev = readAtRef.current.get(threadId);
+    if (prev && new Date(prev).getTime() >= new Date(stamp).getTime()) {
+      return;
+    }
     readAtRef.current.set(threadId, stamp);
     writeMapToStorage(readAtRef.current);
     bumpRead((n) => n + 1);
+    void fetch(`/api/messages/${encodeURIComponent(threadId)}`, {
+      method: "PATCH",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "mark_read", readAt: stamp }),
+    }).catch(() => {
+      /* offline / missing table: local stamp still wins */
+    });
   }, []);
 
   const isThreadUnread = useCallback(
     (thread: Thread) => {
       if (!thread.lastAt) return false;
       if (activeIdRef.current === thread.id) return false;
+      // Your own tip does not reopen unread after you Drop.
+      if (viewerIdRef.current && thread.lastSenderId === viewerIdRef.current) return false;
       const readAt = readAtRef.current.get(thread.id);
       if (!readAt) return true;
       return new Date(thread.lastAt).getTime() > new Date(readAt).getTime();
@@ -941,6 +1021,11 @@ export function Ii1ProfileMessages({
       setLoungeAccess(nextLounge);
       if (!nextLounge && inboxFolder === "lounge") {
         setInboxFolder("primary");
+      }
+      const cursors = (data as { readCursors?: Record<string, string> }).readCursors;
+      if (mergeReadCursors(readAtRef.current, cursors)) {
+        writeMapToStorage(readAtRef.current);
+        bumpRead((n) => n + 1);
       }
       setThreads((data.threads as Thread[]) ?? []);
     } catch (e) {
@@ -1400,7 +1485,7 @@ export function Ii1ProfileMessages({
                       ? raw.senderAvatarUrl
                       : null,
                 ) ?? undefined,
-              body: String(raw.body || text),
+              body: String(raw.body || outboundPlain),
               createdAt: String(raw.created_at || raw.createdAt || new Date().toISOString()),
             }
           : {
@@ -1871,10 +1956,13 @@ export function Ii1ProfileMessages({
                 <div className="ii1-msgs__compose-surface">
                 {replyTarget ? (
                   <div className="ii1-msgs__reply-bar" role="status">
-                    <span className="ii1-msgs__reply-bar-main">
-                      Replying to <strong>{replyTarget.authorLabel}</strong>
+                    <span className="ii1-msgs__reply-bar-rail" aria-hidden />
+                    <span className="ii1-msgs__reply-bar-copy">
+                      <span className="ii1-msgs__reply-bar-main">
+                        Replying to <strong>{replyTarget.authorLabel}</strong>
+                      </span>
+                      <span className="ii1-msgs__reply-bar-snippet">{replyTarget.snippet}</span>
                     </span>
-                    <span className="ii1-msgs__reply-bar-snippet">{replyTarget.snippet}</span>
                     <button
                       type="button"
                       className="ii1-msgs__reply-bar-cancel"
