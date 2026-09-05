@@ -822,7 +822,16 @@ export function Ii1ProfileMessages({
   }, []);
 
   const scrollLogToBottom = useCallback((behavior: ScrollBehavior = "auto") => {
-    logEndRef.current?.scrollIntoView({ block: "end", behavior });
+    const el = logRef.current;
+    if (!el) return;
+    // Scroll only the log. scrollIntoView also moves parent panes and makes the
+    // compose bar jump (unlike WhatsApp's fixed input chrome).
+    const top = Math.max(0, el.scrollHeight - el.clientHeight);
+    if (behavior === "smooth" && typeof el.scrollTo === "function") {
+      el.scrollTo({ top, behavior: "smooth" });
+    } else {
+      el.scrollTop = top;
+    }
     stickToBottomRef.current = true;
     setShowJumpToLatest(false);
   }, []);
@@ -1462,7 +1471,7 @@ export function Ii1ProfileMessages({
       if (!overrideBody) setDraft("");
       setReplyTarget(null);
       setWaterDropFlight(true);
-      window.setTimeout(() => setWaterDropFlight(false), 520);
+      window.setTimeout(() => setWaterDropFlight(false), 420);
       if (data.message) {
         const raw = data.message as Record<string, unknown>;
         const msg: Message = vaultId
@@ -1495,19 +1504,26 @@ export function Ii1ProfileMessages({
               createdAt: String(raw.createdAt || new Date().toISOString()),
             };
         seenMessageIds.current.add(msg.id);
+        stickToBottomRef.current = true;
         setMessages((prev) => [...prev, msg]);
         if (msg.id) {
           setWaterDropMessageId(msg.id);
           window.setTimeout(() => {
             setWaterDropMessageId((cur) => (cur === msg.id ? null : cur));
-          }, 780);
+          }, 640);
         }
         markThreadRead(activeId, msg.createdAt);
-        requestAnimationFrame(() => scrollLogToBottom("smooth"));
+        // Instant log pin after layout; avoid smooth scroll fighting the fixed bar.
+        requestAnimationFrame(() => {
+          scrollLogToBottom("auto");
+          requestAnimationFrame(() => scrollLogToBottom("auto"));
+        });
       } else {
         await openThread(activeId);
       }
       await loadThreads();
+      // Keep focus in the input so the keyboard / chrome do not collapse then expand.
+      requestAnimationFrame(() => composeInputRef.current?.focus());
     } catch (e) {
       setStatus(e instanceof Error ? e.message : "Could not send");
     } finally {
@@ -1954,32 +1970,37 @@ export function Ii1ProfileMessages({
                   </span>
                 ) : null}
                 <div className="ii1-msgs__compose-surface">
-                {replyTarget ? (
-                  <div className="ii1-msgs__reply-bar" role="status">
-                    <span className="ii1-msgs__reply-bar-rail" aria-hidden />
-                    <span className="ii1-msgs__reply-bar-copy">
-                      <span className="ii1-msgs__reply-bar-main">
-                        Replying to <strong>{replyTarget.authorLabel}</strong>
+                <div
+                  className={`ii1-msgs__reply-slot${replyTarget ? " is-on" : ""}`}
+                  aria-hidden={!replyTarget}
+                >
+                  {replyTarget ? (
+                    <div className="ii1-msgs__reply-bar" role="status">
+                      <span className="ii1-msgs__reply-bar-rail" aria-hidden />
+                      <span className="ii1-msgs__reply-bar-copy">
+                        <span className="ii1-msgs__reply-bar-main">
+                          Replying to <strong>{replyTarget.authorLabel}</strong>
+                        </span>
+                        <span className="ii1-msgs__reply-bar-snippet">{replyTarget.snippet}</span>
                       </span>
-                      <span className="ii1-msgs__reply-bar-snippet">{replyTarget.snippet}</span>
-                    </span>
-                    <button
-                      type="button"
-                      className="ii1-msgs__reply-bar-cancel"
-                      aria-label="Cancel reply"
-                      onClick={() => setReplyTarget(null)}
-                    >
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-                        <path
-                          d="M7 7l10 10M17 7L7 17"
-                          stroke="currentColor"
-                          strokeWidth="1.6"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                    </button>
-                  </div>
-                ) : null}
+                      <button
+                        type="button"
+                        className="ii1-msgs__reply-bar-cancel"
+                        aria-label="Cancel reply"
+                        onClick={() => setReplyTarget(null)}
+                      >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
+                          <path
+                            d="M7 7l10 10M17 7L7 17"
+                            stroke="currentColor"
+                            strokeWidth="1.6"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
                 <div className="ii1-msgs__compose-tools" aria-label="Attach">
                   <button
                     type="button"
@@ -2072,14 +2093,10 @@ export function Ii1ProfileMessages({
                   aria-label={sending ? "Dropping…" : II1_LINE_VERB}
                   title={II1_LINE_VERB}
                 >
-                  {sending ? (
-                    "…"
-                  ) : (
-                    <>
-                      <LineWaterDropIcon />
-                      <span>{II1_LINE_VERB}</span>
-                    </>
-                  )}
+                  <LineWaterDropIcon />
+                  <span className="ii1-msgs__compose-drop-label">
+                    {sending ? "…" : II1_LINE_VERB}
+                  </span>
                 </button>
                 </div>
                 </div>
