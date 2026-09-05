@@ -57,7 +57,13 @@ export const II1_LINE_FEED_EMPTY =
   "No Lines yet. Builders drop short notes tied to vaults, Chronicle, and process.";
 export const II1_LINE_YOURS_EMPTY = "Drop your first Line about what you are building.";
 
+/** Caption / compose field limit (UI + assertLineBody text check). */
 export const II1_LINE_MAX_CHARS = 280;
+/**
+ * Full stored body: caption + trailing media proxy URLs (see joinLineBodyMedia).
+ * Must stay in sync with esi_ii1_lines_body_len (≤4000).
+ */
+export const II1_LINE_BODY_STORAGE_MAX = 4000;
 export const II1_LINE_MIN_CHARS = 1;
 export const II1_LINE_24H_MS = 24 * 60 * 60 * 1000;
 
@@ -135,6 +141,9 @@ export function assertLineBody(raw: string): string {
   const merged = joinLineBodyMedia(text, media);
   if (merged.length < II1_LINE_MIN_CHARS) {
     throw new Error("Line cannot be empty");
+  }
+  if (merged.length > II1_LINE_BODY_STORAGE_MAX) {
+    throw new Error("Line media is too large to ship. Remove a photo and try again.");
   }
   return merged;
 }

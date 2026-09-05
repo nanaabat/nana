@@ -74,6 +74,18 @@ describe("line attach media limits", () => {
     expect(assertLineBody(url)).toBe(url);
     expect(assertLineBody(`ok\n${url}`).startsWith("ok\n")).toBe(true);
   });
+
+  it("ships caption + 5 realistic media URLs under storage max", () => {
+    const media = Array.from({ length: II1_LINE_ATTACH_MAX_ITEMS }, (_, i) => ({
+      url:
+        `/api/moments/media?path=s3m%3Ad162642e-a584-4580-b803-abb3c7260d9d%2Fline-attach%2F` +
+        `shoe-${i}-D537277A-very-long-object-key.jpg`,
+      kind: "image" as const,
+    }));
+    const body = joinLineBodyMedia("Shoes are it!", media);
+    expect(body.length).toBeGreaterThan(280);
+    expect(assertLineBody(body)).toBe(body);
+  });
 });
 
 describe("profile href surfaces", () => {
