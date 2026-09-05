@@ -75,11 +75,10 @@ export function IllustratorConnectWizard({ session }: Props) {
   return (
     <Card className="flex max-w-xl flex-col gap-4 p-6">
       <div>
-        <h2 className="text-lg font-semibold">Install Echo for Illustrator</h2>
+        <h2 className="text-lg font-semibold text-[var(--esi-text)]">Install Dood for Illustrator</h2>
         <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-          Same Echo cloud as Rhino (<code className="text-xs">OOO-ECHO-r1</code>). Setup installs a
-          CEP panel — students open <strong>Window → Extensions → OOO History</strong> (no developer
-          tools required).
+          Same Dood install as Rhino. Echo is the model inside Dood. Open{" "}
+          <strong>Window - Extensions - Dood</strong> after setup (no developer tools).
         </p>
       </div>
 
@@ -98,25 +97,25 @@ export function IllustratorConnectWizard({ session }: Props) {
         <li>Download and run the setup file on this PC.</li>
         <li>Quit Illustrator completely, then reopen it.</li>
         <li>
-          <strong>Window → Extensions → OOO History</strong>
+          <strong>Window - Extensions - Dood</strong>
         </li>
         <li>Save your <code className="text-xs">.ai</code> file, then click Connect.</li>
       </ol>
 
       {error ? (
-        <p className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p className="rounded-md border border-[var(--esi-border-subtle)] bg-[var(--esi-surface)] px-3 py-2 text-sm text-[var(--esi-text)]">
           {error}
         </p>
       ) : null}
 
       {done ? (
-        <p className="rounded-md border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">
-          Downloaded <code>{setupFilename}</code>. Run it, restart Illustrator, then open OOO History
-          under Window → Extensions.
+        <p className="rounded-md border border-[var(--esi-border-subtle)] bg-[var(--esi-surface)] px-3 py-2 text-sm text-[var(--esi-text)]">
+          Downloaded <code>{setupFilename}</code>. Run it, restart Illustrator, then open Dood
+          under Window - Extensions.
         </p>
       ) : (
         <Button onClick={downloadEchoSetup} disabled={loading}>
-          {loading ? "Preparing download…" : `Download ${setupFilename}`}
+          {loading ? "Preparing download..." : `Download ${setupFilename}`}
         </Button>
       )}
     </Card>
