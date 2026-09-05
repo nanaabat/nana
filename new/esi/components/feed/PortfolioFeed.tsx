@@ -60,12 +60,34 @@ export function PortfolioFeed({
   const [savedIds, setSavedIds] = useState(() => new Set(initialSavedIds));
   const [repostedIds, setRepostedIds] = useState(() => new Set(initialRepostedIds));
   const [expandedPostId, setExpandedPostId] = useState<string | null>(null);
+  const [viewerTimeMachineMark, setViewerTimeMachineMark] = useState(false);
   const [pullPx, setPullPx] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [awaitingPosted, setAwaitingPosted] = useState(false);
   const touchStartY = useRef<number | null>(null);
   const pulling = useRef(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!viewerSignedIn) {
+      setViewerTimeMachineMark(false);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/me", { credentials: "include", cache: "no-store" });
+        const data = await res.json().catch(() => ({}));
+        if (cancelled || !res.ok) return;
+        setViewerTimeMachineMark((data as { timeMachineMark?: boolean }).timeMachineMark === true);
+      } catch {
+        /* optional */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [viewerSignedIn]);
 
   useEffect(() => {
     setLiveMoments((prev) => {
@@ -532,6 +554,7 @@ export function PortfolioFeed({
                   feedContext={feedContext}
                   profileHandle={profileHandle}
                   viewerHandle={viewerHandle}
+                  viewerTimeMachineMark={viewerTimeMachineMark}
                   viewerSignedIn={viewerSignedIn}
                   onDelete={onDelete}
                   liked={likedIds.has(realId)}

@@ -29,6 +29,21 @@ export async function GET(request: Request) {
   const since = (url.searchParams.get("since") ?? "").trim() || null;
 
   try {
+    if (scope === "one") {
+      const lineId = (url.searchParams.get("id") ?? url.searchParams.get("lineId") ?? "").trim();
+      if (!lineId) {
+        return jsonError(request, 400, {
+          code: "invalid_line",
+          message: "id required for one scope",
+        });
+      }
+      const { getShippedLineById } = await import("@/lib/db/ii1-lines");
+      const line = await getShippedLineById(lineId);
+      if (!line) {
+        return jsonError(request, 404, { code: "not_found", message: "Line not found" });
+      }
+      return jsonOk(request, { line, scope: "one" });
+    }
     if (scope === "feed") {
       const lines = await listVisibleLineFeed(user.id, limit);
       const tip = since

@@ -14,7 +14,8 @@ import {
   II1_LINE_SEAL_COUNT,
 } from "@/lib/ii1/shipped-lines";
 import { parseLineWorkRef } from "@/lib/ii1/line-work-ref";
-import { lineProfileHref } from "@/lib/ii1/line-profile";
+import { pushLineProfile } from "@/lib/ii1/line-profile";
+import { splitLineBodyMedia } from "@/lib/ii1/line-attach-media";
 import { parseDmPostShare } from "@/lib/social/dm-post-link";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import { Ii1ShipLineComposer } from "@/components/feed/Ii1ShipLineComposer";
@@ -40,6 +41,8 @@ type Props = {
   /** Ladder / feed: tap card body opens X-style detail + seals thread. */
   detailEnabled?: boolean;
   viewerHandle?: string | null;
+  /** When true and author is viewer, show Time Machine tick even if feed mark lagged. */
+  viewerTimeMachineMark?: boolean;
   onArchive?: (id: string) => void;
   archiving?: boolean;
   onPin?: (id: string) => void;
@@ -57,17 +60,38 @@ function peerInitials(name: string): string {
 }
 
 function LineWorkAttachment({ line }: { line: Ii1ShippedLine }) {
-  const work = parseLineWorkRef(line.body);
-  if (work) return <Ii1LineWorkEmbed work={work} />;
-  const share = parseDmPostShare(line.body);
-  if (share) return <Ii1DmPostPreview share={share} className="ii1-line-embed--dm" />;
-  return null;
+  const { text: withoutMedia, media } = splitLineBodyMedia(line.body);
+  const work = parseLineWorkRef(withoutMedia);
+  const share = !work ? parseDmPostShare(withoutMedia) : null;
+  if (!work && !share && !media.length) return null;
+  return (
+    <>
+      {work ? <Ii1LineWorkEmbed work={work} /> : null}
+      {share ? <Ii1DmPostPreview share={share} className="ii1-line-embed--dm" /> : null}
+      {media.length > 0 ? (
+        <ul className="ii1-line-card__media" aria-label="Attached media">
+          {media.map((item, i) => (
+            <li key={`${item.url}-${i}`} className="ii1-line-card__media-item">
+              {item.kind === "video" ? (
+                <video src={item.url} controls playsInline preload="metadata" />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={item.url} alt="" />
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </>
+  );
 }
 
 function LineText({ line, compact }: { line: Ii1ShippedLine; compact?: boolean }) {
-  const work = parseLineWorkRef(line.body);
-  const share = parseDmPostShare(line.body);
-  const displayBody = work?.caption || share?.caption || line.body;
+  const { text: withoutMedia, media } = splitLineBodyMedia(line.body);
+  const work = parseLineWorkRef(withoutMedia);
+  const share = parseDmPostShare(withoutMedia);
+  const displayBody = work?.caption || share?.caption || withoutMedia;
+  if (!displayBody?.trim() && media.length === 0) return null;
   if (!displayBody?.trim()) return null;
   return (
     <p className={`ii1-line-card__body${compact ? " is-compact" : ""}`}>{displayBody}</p>
@@ -78,10 +102,12 @@ function LineAuthorHead({
   line,
   showStatus,
   followSlot,
+  showTimeMachineMark,
 }: {
   line: Ii1ShippedLine;
   showStatus?: boolean;
   followSlot?: ReactNode;
+  showTimeMachineMark?: boolean;
 }) {
   const src = sanitizeAvatarUrl(line.authorAvatarUrl);
   const name = line.authorDisplayName || line.authorHandle || "Someone";
@@ -96,8 +122,8 @@ function LineAuthorHead({
         className="ii1-line-card__profile"
         onClick={() => {
           if (handle) {
-            // Stay in Line: open Line profile (Yours surface), not II.I /u.
-            window.location.href = lineProfileHref(handle);
+            // Line ladder: Line profile with history back (not II.I /u).
+            pushLineProfile(handle);
           }
         }}
         disabled={!handle}
@@ -114,12 +140,14 @@ function LineAuthorHead({
         <span className="ii1-line-card__identity">
           <span className="ii1-line-card__name-row">
             <strong className="ii1-line-card__name">{name}</strong>
-            {line.authorTimeMachineMark ? <TimeMachineMark /> : null}
-            {handle ? <span className="ii1-line-card__handle">@{handle.replace(/^@/, "")}</span> : null}
+            {showTimeMachineMark ? <TimeMachineMark /> : null}
           </span>
-          <time className="ii1-line-card__time" dateTime={line.createdAt}>
-            {formatLineFeedTime(line.createdAt)}
-          </time>
+          <span className="ii1-line-card__meta-row">
+            {handle ? <span className="ii1-line-card__handle">@{handle.replace(/^@/, "")}</span> : null}
+            <time className="ii1-line-card__time" dateTime={line.createdAt}>
+              {formatLineFeedTime(line.createdAt)}
+            </time>
+          </span>
         </span>
       </button>
       <span className="ii1-line-card__badges">
@@ -153,6 +181,7 @@ export function Ii1LineCard({
   initialChainOpen = false,
   detailEnabled = false,
   viewerHandle = null,
+  viewerTimeMachineMark = false,
   onArchive,
   archiving = false,
   onPin,
@@ -180,6 +209,8 @@ export function Ii1LineCard({
   const viewerNorm = (viewerHandle || "").replace(/^@/, "").trim().toLowerCase();
   const authorNorm = (line.authorHandle || "").replace(/^@/, "").trim().toLowerCase();
   const isOwnAuthor = Boolean(viewerNorm && authorNorm && viewerNorm === authorNorm);
+  const showTimeMachineMark =
+    line.authorTimeMachineMark === true || (isOwnAuthor && viewerTimeMachineMark);
   const canFollow =
     Boolean(line.authorHandle) && !isOwnAuthor && (!followKnown || !followingAuthor);
 
@@ -378,6 +409,7 @@ export function Ii1LineCard({
         line={line}
         showStatus={showMeta && !compact}
         followSlot={detailOpen ? followSlot : null}
+        showTimeMachineMark={showTimeMachineMark}
       />
       {line.quotedLine ? <Ii1LineQuotedEmbed line={line.quotedLine} /> : null}
       <LineText line={line} compact={compact} />
@@ -456,6 +488,7 @@ export function Ii1LineCard({
           <Ii1ShipLineComposer
             variant="inline"
             quoteToLineId={line.id}
+            sourceLine={line}
             placeholder={II1_LINE_QUOTE_PLACEHOLDER}
             viewerHandle={viewerHandle}
             onShipped={() => {
@@ -489,6 +522,7 @@ export function Ii1LineCard({
             variant="inline"
             forkFromLineId={line.id}
             forkFromHandle={line.authorHandle ?? null}
+            sourceLine={line}
             viewerHandle={viewerHandle}
             onShipped={() => {
               setForkOpen(false);

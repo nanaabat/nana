@@ -440,7 +440,7 @@ export function VaultLinePanel({ projectId, autofocus, variant = "full" }: Props
           maxLength={4000}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder={dropping ? "Drop moment to send…" : "Message the vault…"}
+          placeholder={dropping ? "Drop moment to send…" : "Message the project…"}
           aria-label="Vault chain message"
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {

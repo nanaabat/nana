@@ -4,6 +4,7 @@ import { getProjectRole } from "@/lib/db/project-access";
 import { resolveVaultOwnerPlan } from "@/lib/billing/resolve-vault-owner-plan";
 import { canUseVaultCollaboration, vaultCollaborationLimitMessage } from "@/lib/billing/plan-gates";
 import { planLimits } from "@/lib/constants/plans";
+import { cleanChainDisplayName } from "@/lib/projects/chain-display-name";
 import { canUseVaultChat } from "@/lib/projects/vault-membership";
 import { vaultChainThreadId } from "@/lib/projects/line";
 import { decryptDmBody, decryptDmBodyForPreview, encryptDmBody } from "@/lib/chat/dm-crypto";
@@ -326,7 +327,10 @@ export async function listVaultChainSummariesForUser(userId: string): Promise<Va
   for (const row of projects ?? []) {
     const projectId = String((row as { id?: string }).id || "").trim();
     if (!projectId) continue;
-    const title = String((row as { title?: string }).title || "").trim() || "Vault";
+    const title = cleanChainDisplayName(
+      String((row as { title?: string }).title || "").trim() || "Vault",
+      "Vault",
+    );
     const slug = String((row as { slug?: string }).slug || "").trim();
     const last = latest.get(projectId);
     const updatedAt =

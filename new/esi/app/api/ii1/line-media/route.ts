@@ -1,15 +1,21 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getCurrentUser } from "@/lib/auth/session";
+import {
+  II1_LINE_ATTACH_MAX_IMAGE_BYTES,
+  II1_LINE_ATTACH_MAX_VIDEO_BYTES,
+  inferLineAttachKind,
+} from "@/lib/ii1/line-attach-media";
 import { ii1MediaS3Configured } from "@/lib/media/ii1-s3-media";
 import { uploadMomentMedia } from "@/lib/media/moment-media-upload";
 
 export const maxDuration = 60;
 
-const MAX_BYTES = 6 * 1024 * 1024;
-
 /**
- * POST multipart `file` image → store under line-attach/ and return a media URL for Line bodies.
+ * POST multipart `file` image or short video → store under line-attach/ and return a media URL.
  * Prefers II.I S3 (same path as moments) so Capacitor / web hosts do not hit a broken Supabase DNS.
+ *
+ * Limits (see lib/ii1/line-attach-media.ts): images 6 MB, videos 25 MB;
+ * composer caps total items at 5 (1 video max).
  */
 export async function POST(request: Request) {
   const user = await getCurrentUser();
@@ -28,13 +34,22 @@ export async function POST(request: Request) {
   if (!(file instanceof File)) {
     return jsonError(request, 400, { code: "file_required", message: "file required" });
   }
-  if (!file.type.startsWith("image/")) {
-    return jsonError(request, 400, { code: "image_only", message: "Images only for now" });
+
+  const kind = inferLineAttachKind(file.name || "", file.type);
+  const isImage = file.type.startsWith("image/") || kind === "image";
+  const isVideo = file.type.startsWith("video/") || kind === "video";
+  if (!isImage && !isVideo) {
+    return jsonError(request, 400, {
+      code: "unsupported_media",
+      message: "Images or short videos only",
+    });
   }
-  if (file.size <= 0 || file.size > MAX_BYTES) {
+
+  const maxBytes = isVideo ? II1_LINE_ATTACH_MAX_VIDEO_BYTES : II1_LINE_ATTACH_MAX_IMAGE_BYTES;
+  if (file.size <= 0 || file.size > maxBytes) {
     return jsonError(request, 400, {
       code: "file_too_large",
-      message: `Image must be under ${Math.round(MAX_BYTES / (1024 * 1024))} MB`,
+      message: `${isVideo ? "Video" : "Image"} must be under ${Math.round(maxBytes / (1024 * 1024))} MB`,
     });
   }
 
@@ -43,7 +58,7 @@ export async function POST(request: Request) {
       userId: user.id,
       momentId: "line-attach",
       file,
-      contentType: file.type || "image/jpeg",
+      contentType: file.type || (isVideo ? "video/mp4" : "image/jpeg"),
       filename: file.name || undefined,
     });
     const pathParam = uploaded.mediaRef;
@@ -52,6 +67,7 @@ export async function POST(request: Request) {
       request,
       {
         url,
+        kind: isVideo ? "video" : "image",
         path: uploaded.storagePath,
         storage: ii1MediaS3Configured() ? "s3" : "supabase",
       },
