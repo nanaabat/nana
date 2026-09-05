@@ -1,6 +1,7 @@
 import { TEAM_CHAT_CHANNELS } from "@/lib/admin/team-chat-channels";
 import { adminHasCapability } from "@/lib/auth/require-capability";
 import { fetchTeamChatFeed } from "@/lib/db/team-chat";
+import { linePreviewBody } from "@/lib/chat/line-privacy";
 import { chainChannelLabel } from "@/lib/projects/chain-display-name";
 import {
   TEAM_CHAIN_THREAD_ID,
@@ -72,7 +73,7 @@ export async function listTeamChainSummariesForUser(
       peerHandle: ch.label,
       peerDisplayName: chainChannelLabel(ch.label),
       updatedAt: lastAt || new Date(0).toISOString(),
-      lastBody: lastBody || ch.description,
+      lastBody: lastBody ? linePreviewBody(lastBody) : ch.description,
       lastAt,
     });
   }

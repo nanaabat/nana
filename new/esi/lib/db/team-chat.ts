@@ -8,6 +8,7 @@ import {
   type TeamChatFeedKey,
   dmFeedKey,
 } from "@/lib/admin/team-chat-channels";
+import { decryptDmBody, encryptDmBody } from "@/lib/chat/dm-crypto";
 import { notifyTeamChatRecipient, senderDisplayName } from "@/lib/chat/inbox-notify";
 import type { MentionMember } from "@/lib/chat/mentions";
 import { sanitizeChatMessageBody } from "@/lib/chat/message-security";
@@ -100,7 +101,7 @@ function mapRow(raw: Record<string, unknown>): TeamChatMessageRow {
     channel: String(raw.channel),
     author_user_id: String(raw.author_user_id),
     author_email: String(raw.author_email),
-    body: String(raw.body),
+    body: decryptDmBody(String(raw.body)),
     parent_id: raw.parent_id ? String(raw.parent_id) : null,
     created_at: String(raw.created_at),
   };
@@ -628,7 +629,7 @@ export async function createTeamChatMessage(input: {
       channel: input.channel,
       author_user_id: input.author_user_id,
       author_email: input.author_email.trim().toLowerCase(),
-      body,
+      body: encryptDmBody(body),
       parent_id: input.parent_id ?? null,
     })
     .select("*")
