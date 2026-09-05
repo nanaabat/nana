@@ -10,6 +10,7 @@ import {
 } from "@/lib/chat/browser-notifications";
 import { Ii1DmPostPreview } from "@/components/feed/Ii1DmPostPreview";
 import { Ii1LineAttachSheet } from "@/components/feed/Ii1LineAttachSheet";
+import { LineWaterDropIcon } from "@/components/feed/LineWaterDropIcon";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import { dmThreadPreviewLabel, parseDmPostShare } from "@/lib/social/dm-post-link";
@@ -39,6 +40,7 @@ import {
   II1_LINE_CHAINS_NEW_GROUP_LABEL,
   II1_LINE_CHAINS_NEW_LABEL,
   II1_LINE_CHAINS_SEARCH_PLACEHOLDER,
+  II1_LINE_VERB,
 } from "@/lib/ii1/shipped-lines";
 import {
   parseChronicleMomentChip,
@@ -386,6 +388,7 @@ function MessageBubble({
   hideReact = false,
   canReply = false,
   chainPos = "solo",
+  waterDrop = false,
   onReact,
   onReply,
   onJumpToReply,
@@ -398,6 +401,8 @@ function MessageBubble({
   hideReact?: boolean;
   canReply?: boolean;
   chainPos?: "root" | "mid" | "tip" | "solo";
+  /** Just-dropped Line: water landing animation. */
+  waterDrop?: boolean;
   onReact: (messageId: string, emoji: string, on: boolean) => void;
   onReply?: (target: ChainReplyTarget) => void;
   onJumpToReply?: (messageId: string) => void;
@@ -470,7 +475,7 @@ function MessageBubble({
   return (
     <div
       id={`ii1-chain-msg-${message.id}`}
-      className={`ii1-msgs__bubble-wrap ii1-msgs__bubble-wrap--link ii1-msgs__bubble-wrap--chain-${chainPos}${mine ? " is-mine" : ""}${reactions.length > 0 ? " has-reacts" : ""}`}
+      className={`ii1-msgs__bubble-wrap ii1-msgs__bubble-wrap--link ii1-msgs__bubble-wrap--chain-${chainPos}${mine ? " is-mine" : ""}${reactions.length > 0 ? " has-reacts" : ""}${waterDrop ? " is-water-drop" : ""}`}
       data-chain-pos={chainPos}
       onPointerDown={(e) => {
         if (!canReply || !onReply) return;
@@ -704,6 +709,8 @@ export function Ii1ProfileMessages({
   const [groupBusy, setGroupBusy] = useState(false);
   const [replyTarget, setReplyTarget] = useState<ChainReplyTarget | null>(null);
   const [showJumpToLatest, setShowJumpToLatest] = useState(false);
+  const [waterDropMessageId, setWaterDropMessageId] = useState<string | null>(null);
+  const [waterDropFlight, setWaterDropFlight] = useState(false);
   const seenMessageIds = useRef<Set<string>>(new Set());
   const activeIdRef = useRef<string | null>(null);
   const viewerIdRef = useRef<string | null>(null);
@@ -734,6 +741,8 @@ export function Ii1ProfileMessages({
     setComposeOpen(false);
     setAttachOpen(false);
     setDraft("");
+    setWaterDropMessageId(null);
+    setWaterDropFlight(false);
   }, [surfaceActive]);
 
   useEffect(() => {
@@ -1367,6 +1376,8 @@ export function Ii1ProfileMessages({
       if (!res.ok) throw new Error(apiErrorMessage(data, "Could not send"));
       if (!overrideBody) setDraft("");
       setReplyTarget(null);
+      setWaterDropFlight(true);
+      window.setTimeout(() => setWaterDropFlight(false), 520);
       if (data.message) {
         const raw = data.message as Record<string, unknown>;
         const msg: Message = vaultId
@@ -1400,6 +1411,12 @@ export function Ii1ProfileMessages({
             };
         seenMessageIds.current.add(msg.id);
         setMessages((prev) => [...prev, msg]);
+        if (msg.id) {
+          setWaterDropMessageId(msg.id);
+          window.setTimeout(() => {
+            setWaterDropMessageId((cur) => (cur === msg.id ? null : cur));
+          }, 780);
+        }
         markThreadRead(activeId, msg.createdAt);
         requestAnimationFrame(() => scrollLogToBottom("smooth"));
       } else {
@@ -1818,6 +1835,7 @@ export function Ii1ProfileMessages({
                       hideReact={hideReactionsForThread(activeThread, activeId)}
                       canReply={activeThread?.memberStatus !== "pending"}
                       chainPos={chainPositions.get(m.id) ?? "solo"}
+                      waterDrop={waterDropMessageId === m.id}
                       onReply={startReplyToMessage}
                       onJumpToReply={jumpToChainMessage}
                       onReact={(messageId, emoji, on) => void reactToMessage(messageId, emoji, on)}
@@ -1836,12 +1854,20 @@ export function Ii1ProfileMessages({
                 ) : null}
               </div>
               <form
-                className="ii1-msgs__compose ii1-msgs__compose--rich ii1-msgs__compose--sheet"
+                className={`ii1-msgs__compose ii1-msgs__compose--rich ii1-msgs__compose--sheet${waterDropFlight ? " is-dropping" : ""}`}
                 onSubmit={(e) => {
                   e.preventDefault();
                   void send();
                 }}
               >
+                {waterDropFlight ? (
+                  <span className="ii1-msgs__drop-flight" aria-hidden>
+                    <span className="ii1-msgs__drop-flight__drop">
+                      <LineWaterDropIcon />
+                    </span>
+                    <span className="ii1-msgs__drop-flight__ripple" />
+                  </span>
+                ) : null}
                 <div className="ii1-msgs__compose-surface">
                 {replyTarget ? (
                   <div className="ii1-msgs__reply-bar" role="status">
@@ -1951,8 +1977,21 @@ export function Ii1ProfileMessages({
                   maxLength={4000}
                   aria-label={II1_LINE_CHAINS_COMPOSE_LABEL}
                 />
-                <button type="submit" disabled={sending || !draft.trim()}>
-                  {sending ? "…" : "Send"}
+                <button
+                  type="submit"
+                  className="ii1-msgs__compose-drop"
+                  disabled={sending || !draft.trim()}
+                  aria-label={sending ? "Dropping…" : II1_LINE_VERB}
+                  title={II1_LINE_VERB}
+                >
+                  {sending ? (
+                    "…"
+                  ) : (
+                    <>
+                      <LineWaterDropIcon />
+                      <span>{II1_LINE_VERB}</span>
+                    </>
+                  )}
                 </button>
                 </div>
                 </div>
