@@ -3,7 +3,7 @@
 **Adapters** translate between native applications and the OOO protocol.  
 **Connectors** are host plugins that bundle an adapter + memory UI (e.g. **OOO for Rhino**).
 
-**Esi** is the hosted platform — not a plugin. See [Esi](esi.md) and [Platform Model](../platform-model.md).
+**Esi** is the hosted platform, not a plugin. See [Esi](esi.md) and [Platform Model](../platform-model.md).
 
 **First test cohort:** GSD students on **Rhino + Illustrator + InDesign**.  
 **Build order:** Rhino → Grasshopper → Illustrator → InDesign → Revit → …
@@ -27,10 +27,10 @@ Firms may build their own connectors on the same protocol without using Esi.
 | Build order | Adapter | Connector | Tool | Cohort | Status | Doc |
 |-------------|---------|-----------|------|--------|--------|-----|
 | **1** | rhino | OOO for Rhino | Rhino 7/8 | First test | **Active (A3 offline sync)** | [rhino.md](rhino.md) |
-| **2** | grasshopper | OOO for Grasshopper | Grasshopper | First test | Planned | — |
-| **3** | illustrator | OOO for Illustrator | Adobe Illustrator | First test | Planned | [illustrator.md](illustrator.md) |
+| **2** | grasshopper | OOO for Grasshopper | Grasshopper | First test | Planned | - |
+| **3** | illustrator | Dood for Illustrator | Adobe Illustrator | First test | **Active (A0/A1 CEP: Seals, Land, path snapshots)** | [illustrator.md](illustrator.md) |
 | **4** | indesign | OOO for InDesign | Adobe InDesign | First test | Planned | [indesign.md](indesign.md) |
-| 5 | revit | OOO for Revit | Autodesk Revit | Later | **Active (A3 outbox/journal via Ooo.Client)** | — |
+| 5 | revit | OOO for Revit | Autodesk Revit | Later | **Active (A3 outbox/journal via Ooo.Client)** | - |
 | 6 | autocad | - | AutoCAD | Later | Planned (same device lease) | - |
 | 7 | blender | - | Blender | Later | Planned (Python lease client) | - |
 | 8 | andy / isaac | - | Robotics sim | Later | Planned (Python lease client) | - |

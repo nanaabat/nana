@@ -1,8 +1,8 @@
 # Illustrator Adapter
 
 **ToolRef:** `illustrator`  
-**Native ref format:** `illustrator:{uuid}` (per path, group, or placed item — TBD in implementation)  
-**Phase:** 3 — after Rhino MVP 1 and Grasshopper  
+**Native ref format:** `illustrator:{uuid}`  
+**Phase:** Active A0/A1 (CEP Dood panel)  
 **Part of:** First GSD test cohort (with Rhino + InDesign)
 
 2D spatial memory for diagrams, linework, and analytical drawings.
@@ -11,55 +11,57 @@
 
 ## GSD role
 
-Students export from Rhino — but **diagrams live in Illustrator**. Pin-up story is incomplete without diagram history.
+Students export from Rhino, but diagrams live in Illustrator. Pin-up story is incomplete without diagram history.
 
 **Stance:**
 
-> *"I can travel through the complete history of my Illustrator document — and land on any moment exactly as it was."*
+> "I can travel through the complete history of my Illustrator document - and land on any moment exactly as it was."
 
 ---
 
-## Entity mapping (draft)
+## Entity mapping
 
 | Illustrator | OOO |
 |-------------|-----|
 | Path / compound path | `SpatialEntity`, class `curve` or `profile` |
-| Layer | `kind: Layer`, relation `contains` |
+| Layer | `kind: Layer`, relation `contains` (later) |
 | Artboard | spatial frame / project scope |
-| Fill / stroke | material delta |
-| Placed linked file | relation `references` → Rhino export or other asset |
+| Fill / stroke | material delta (later) |
+| Placed linked file | relation `references` (later) |
 
-**Geometry:** `ooo-profile-v1` and `ooo-curve-v1` — not heavy meshes.
+**Geometry:** path-point snapshots (`ooo-profile-v1` / `ooo-curve-v1` shape), not meshes.
 
 ---
 
 ## Project link
 
-Same `project_id` as Rhino model for the studio assignment. Records are tagged `provenance.tool: illustrator`.
-
-Cross-tool relation: diagram annotates Rhino entity (by NodeId) — Phase 3+ cognition.
+Same `project_id` as the Rhino model when the studio assignment shares one vault. Records are tagged `provenance.tool: illustrator`.
 
 ---
 
-## MVP 1 scope (A0)
+## Dood chrome (same as Rhino)
 
-- Path create / edit / delete records
-- Layer visibility and structure
-- Fill/stroke changes (material channel)
-- Move / transform (spatial channel)
-- History panel in Esi for Illustrator
-- Pull → exact document state
+Default: **Dood + Seals + Seal + Land**. Tools (Connect, Refresh, Retry sync) stay under a disclosure. Click a Seal to open the moments that led to it. Seal never Lands. Land is the only canvas write.
 
-**Out of scope v1:** Live link to Rhino file geometry; effect stacks as parametric G2.
-
-**Offline (A3):** CEP panel journals Core-unreachable submits under
-`%LOCALAPPDATA%/Ooo/capture-journal-illustrator/` and flushes on Connect / **Retry sync**.
+Menu: **Window - Extensions - Dood**.
 
 ---
 
-## Build after
+## MVP scope (A0 / A1)
 
-1. Rhino MVP 1 proven  
-2. Grasshopper adapter shipped  
+- Path create / move / reshape / delete records
+- History Seals list + moment drill
+- Preview / Land / Latest via `pull-configuration`
+- Path-point restore from the local geometry snapshot
+- Offline journal under `%LOCALAPPDATA%/Ooo/capture-journal-illustrator/`
+
+**Out of scope v1:** Live link to Rhino file geometry; effect stacks as parametric G2; Knife / Zip / Mist chrome.
+
+---
+
+## Build
+
+CEP source: `ooo/connectors/ooo-for-adobe/illustrator-cep/`  
+Student README: `ooo/connectors/ooo-for-adobe/illustrator/README.md`
 
 See [GSD Story](../gsd-story.md).
