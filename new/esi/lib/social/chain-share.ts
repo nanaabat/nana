@@ -85,8 +85,25 @@ export function chainShareFooter(card: ChainShareCard): { title: string; destina
   const handle = card.handle ? `@${card.handle.replace(/^@/, "")}` : "";
   const who = card.authorName?.trim() || handle;
   const title = who ? `${who} on ${kind}` : kind;
-  const href = chainShareInAppHref(card);
-  return { title, destination: href };
+  /** Friendly CTA only. Never surface raw `/m/{uuid}` paths in the bubble. */
+  const destination =
+    card.kind === "process"
+      ? "Open process"
+      : card.kind === "line"
+        ? "Open Line"
+        : card.kind === "vault"
+          ? "Open vault"
+          : card.kind === "chronicle"
+            ? "Open Chronicle"
+            : "Open";
+  return { title, destination };
+}
+
+/** True when a caption is only a bare process path (legacy paste). */
+export function isBareProcessPathCaption(caption: string): boolean {
+  const t = String(caption || "").trim();
+  if (!t) return false;
+  return /^https?:\/\/[^/\s]+\/m\/[a-zA-Z0-9_-]+\/?$/i.test(t) || /^\/m\/[a-zA-Z0-9_-]+\/?$/i.test(t);
 }
 
 function field(line: string, key: string): string | null {

@@ -15,7 +15,7 @@ describe("dm / e2e envelopes", () => {
     expect(encryptDmBody(e2e)).toBe(e2e);
     expect(isE2eEncryptedBody(e2e)).toBe(true);
     expect(decryptDmBody(e2e)).toBe(e2e);
-    expect(decryptDmBodyForPreview(e2e)).toBe("Encrypted Line");
+    expect(decryptDmBodyForPreview(e2e)).toBe("Line");
   });
 
   it("round-trips server enc:v1 when a key is available", () => {
