@@ -16,6 +16,7 @@ import {
   type Ii1LineExpiryMode,
   type Ii1LineVisibility,
 } from "@/lib/ii1/shipped-lines";
+import { canAuthorAddOn } from "@/lib/ii1/line-addon";
 
 /** True only when the esi_ii1_lines table itself is missing (not a missing column). */
 function missingLinesTable(message: string): boolean {
@@ -232,6 +233,8 @@ export async function createShippedLine(opts: {
   expiryMode?: Ii1LineExpiryMode;
   visibility?: Ii1LineVisibility;
   replyToLineId?: string | null;
+  /** Author-only immutable tip; same chain link as reply, ownership enforced. */
+  addOnToLineId?: string | null;
   forkFromLineId?: string | null;
   quoteToLineId?: string | null;
 }): Promise<Ii1ShippedLine> {

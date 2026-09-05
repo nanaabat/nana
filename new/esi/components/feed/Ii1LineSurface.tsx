@@ -262,7 +262,12 @@ export function Ii1LineSurface({ profileHandle, viewerAvatarUrl = null }: Props)
         </header>
       ) : null}
 
-      <div className={`ii1-line-surface__body${showInbox ? " is-chains-room" : ""}`}>
+      <div
+        className={`ii1-line-surface__body${showInbox ? " is-chains-room" : ""}`}
+        tabIndex={showInbox ? undefined : 0}
+        role={showInbox ? undefined : "region"}
+        aria-label={showInbox ? undefined : "Line feed"}
+      >
         {showLane ? (
           <div className="ii1-line-surface__panel">
             <Ii1PublicLinesFeed

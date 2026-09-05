@@ -71,6 +71,17 @@ const ICONS = {
       />
     </svg>
   ),
+  notifications: (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M12 4.5c-2.8 0-5 2-5 5.2v2.1c0 .7-.3 1.4-.7 1.9L5 16h14l-1.3-2.3c-.4-.5-.7-1.2-.7-1.9V9.7c0-3.2-2.2-5.2-5-5.2Z"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinejoin="round"
+      />
+      <path d="M10 18.5a2 2 0 0 0 4 0" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+    </svg>
+  ),
   insights: (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
       <path d="M4 18V6l8-3 8 3v12l-8 3-8-3Z" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" />
@@ -97,11 +108,11 @@ const SECTIONS: SettingsSection[] = [
     title: "Your account",
     rows: [
       {
-        id: "account-profile",
-        label: "Account",
+        id: "edit-profile",
+        label: "Edit profile",
         href: "/account/profile",
         icon: ICONS.account,
-        searchText: "account profile edit handle bio avatar",
+        searchText: "edit profile account handle bio avatar name",
       },
       {
         id: "account-plan",
@@ -117,6 +128,13 @@ const SECTIONS: SettingsSection[] = [
     title: "How you use II.I",
     rows: [
       {
+        id: "notifications",
+        label: "Notifications",
+        href: "/explore/activity",
+        icon: ICONS.notifications,
+        searchText: "notifications alerts likes comments activity history",
+      },
+      {
         id: "saved",
         label: "Saved",
         href: "/explore/profile?tab=saved",
@@ -129,13 +147,6 @@ const SECTIONS: SettingsSection[] = [
         href: "/explore/profile/archive",
         icon: ICONS.archive,
         searchText: "archive hidden posts",
-      },
-      {
-        id: "activity",
-        label: "Activity",
-        href: "/explore/activity",
-        icon: ICONS.activity,
-        searchText: "activity likes comments notifications alerts",
       },
     ],
   },
