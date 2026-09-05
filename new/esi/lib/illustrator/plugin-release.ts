@@ -7,7 +7,7 @@ import { env } from "@/config/env";
 /** Legacy UXP dev bundle. */
 export const ILLUSTRATOR_PLUGIN_ZIP_NAME = "echo-illustrator.zip";
 export const ILLUSTRATOR_PLUGIN_CCX_NAME = "echo-illustrator.ccx";
-/** Student-facing CEP panel (Window > Extensions > OOO History). */
+/** Student-facing CEP panel (Window > Extensions > Dood). */
 export const ILLUSTRATOR_PLUGIN_CEP_ZIP_NAME = "echo-illustrator-cep.zip";
 
 const DATA_DIR = join(process.cwd(), "data", "illustrator-beta");

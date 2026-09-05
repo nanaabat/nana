@@ -1,6 +1,6 @@
 /**
- * CEP install for Echo Illustrator (student path).
- * Window > Extensions > OOO History - no UXP Developer Tool required.
+ * CEP install for Dood on Illustrator (student path).
+ * Window > Extensions > Dood - no UXP Developer Tool required.
  */
 export const ILLUSTRATOR_PLUGIN_INSTALL_PS = `
 function Enable-EchoCepDebugMode {
@@ -35,7 +35,7 @@ function Install-EchoIllustratorPlugin {
     Enable-EchoCepDebugMode
     Write-Host ('  [OK] CEP extension -> ' + $extDir) -ForegroundColor Green
     Write-Host '  Quit and reopen Illustrator' -ForegroundColor Yellow
-    Write-Host '  Window -> Extensions -> OOO History' -ForegroundColor Yellow
+    Write-Host '  Window -> Extensions -> Dood' -ForegroundColor Yellow
     Write-Host '  Save your .ai file, then Connect in the panel' -ForegroundColor Yellow
     return $true
   } catch {

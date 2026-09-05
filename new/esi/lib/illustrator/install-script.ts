@@ -81,7 +81,7 @@ if errorlevel 1 (
   exit /b 1
 )
 echo.
-echo   Success! Restart Illustrator, then Window - Extensions - OOO History.
+echo   Success! Restart Illustrator, then Window - Extensions - Dood.
 pause
 ${payload}
 `;
