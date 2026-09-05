@@ -126,12 +126,37 @@ export async function POST(request: Request) {
   const text = typeof body.body === "string" ? body.body : "";
   const expiryMode = body.expiryMode;
   const visibility = body.visibility;
+  const addOnToLineId =
+    typeof body.addOnToLineId === "string" ? body.addOnToLineId.trim() : null;
   const replyToLineId =
     typeof body.replyToLineId === "string" ? body.replyToLineId.trim() : null;
   const forkFromLineId =
     typeof body.forkFromLineId === "string" ? body.forkFromLineId.trim() : null;
   const quoteToLineId =
     typeof body.quoteToLineId === "string" ? body.quoteToLineId.trim() : null;
+
+  if (addOnToLineId) {
+    try {
+      const line = await createShippedLine({
+        userId: user.id,
+        body: text,
+        addOnToLineId,
+      });
+      return jsonOk(request, { line }, { status: 201 });
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "Could not add on";
+      if (/empty|too long/i.test(message)) {
+        return jsonError(request, 400, { code: "invalid_line", message });
+      }
+      if (/only the author/i.test(message)) {
+        return jsonError(request, 403, { code: "addon_forbidden", message });
+      }
+      if (/not found|no longer active|not migrated/i.test(message)) {
+        return jsonError(request, 400, { code: "invalid_addon", message });
+      }
+      return jsonError(request, 503, { code: "addon_failed", message });
+    }
+  }
 
   if (replyToLineId) {
     try {
@@ -142,7 +167,7 @@ export async function POST(request: Request) {
       });
       return jsonOk(request, { line }, { status: 201 });
     } catch (e) {
-      const message = e instanceof Error ? e.message : "Could not add on";
+      const message = e instanceof Error ? e.message : "Could not seal";
       if (/empty|too long/i.test(message)) {
         return jsonError(request, 400, { code: "invalid_line", message });
       }

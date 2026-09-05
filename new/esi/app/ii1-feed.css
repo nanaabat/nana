@@ -15087,6 +15087,39 @@ html[data-esi-theme="dark"] .ii1-tm-mark__check {
   white-space: nowrap;
 }
 
+.ii1-line-card__addon-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--esi-text, var(--ii1-text));
+  background: color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 14%, transparent);
+  border-radius: 999px;
+  padding: 0.15rem 0.45rem;
+}
+.ii1-line-card__tm-teaser {
+  margin: 0.35rem 0 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--esi-text-muted, var(--ii1-muted));
+  font-size: 0.78rem;
+  text-align: left;
+  cursor: pointer;
+}
+.ii1-line-card__tm-teaser:hover {
+  color: var(--esi-text, var(--ii1-text));
+}
+.ii1-line-card__tm-teaser-preview {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--esi-text, var(--ii1-text));
+  opacity: 0.85;
+}
+.ii1-line-seal-timeline__node.is-addon .ii1-line-seal-timeline__dot {
+  background: var(--esi-text, var(--ii1-text));
+}
+
 .ii1-line-card.is-in-chain {
   border: none;
   border-left: 2px solid var(--esi-border-subtle, var(--ii1-border));
