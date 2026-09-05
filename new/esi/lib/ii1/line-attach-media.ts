@@ -116,11 +116,21 @@ export function validateLineAttachFile(
   return { ok: true };
 }
 
+/** Images only. Mixed image+video accept often forces single-select on iOS. */
+export function lineAttachImageAcceptAttr(): string {
+  return "image/*";
+}
+
+export function lineAttachVideoAcceptAttr(): string {
+  return "video/mp4,video/webm,video/quicktime";
+}
+
+/** @deprecated Prefer image/video-specific accept attrs for multi-select. */
 export function lineAttachAcceptAttr(): string {
-  return "image/*,video/mp4,video/webm,video/quicktime";
+  return `${lineAttachImageAcceptAttr()},${lineAttachVideoAcceptAttr()}`;
 }
 
 export function lineAttachHint(remainingSlots: number): string {
   const n = Math.max(0, remainingSlots);
-  return `Up to ${II1_LINE_ATTACH_MAX_ITEMS} media (${II1_LINE_ATTACH_MAX_VIDEOS} video, max ${II1_LINE_ATTACH_MAX_VIDEO_SECONDS}s). ${n} slot${n === 1 ? "" : "s"} left.`;
+  return `Up to ${II1_LINE_ATTACH_MAX_ITEMS} media (${II1_LINE_ATTACH_MAX_VIDEOS} video, max ${II1_LINE_ATTACH_MAX_VIDEO_SECONDS}s). Pick up to ${n} from Library at once.`;
 }
