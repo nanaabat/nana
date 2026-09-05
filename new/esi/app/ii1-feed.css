@@ -279,6 +279,15 @@
   display: contents;
 }
 
+/* IG/Snap + room: Create stacks over tabs without unmounting Profile. */
+.ii1-phone-keepalive__stack {
+  display: none;
+}
+
+.ii1-phone-keepalive__stack.is-active {
+  display: contents;
+}
+
 .ii1-phone-tab-panel__loading {
   padding: 2rem 1.25rem;
   color: var(--esi-text-muted);
@@ -365,8 +374,13 @@
   display: flex;
   align-items: center;
   gap: 0.45rem;
+  margin: -0.25rem -0.35rem;
+  padding: 0.35rem 0.45rem;
+  min-height: 2.25rem;
+  border-radius: var(--ii1-radius-sm, 8px);
   color: inherit;
   text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .ii1-post__attrib-link:hover .ii1-post__attrib-text strong {
@@ -470,6 +484,33 @@
   flex-wrap: wrap;
 }
 
+/* IG-style: avatar + display name share one generous hit target. */
+.ii1-post__author-hit {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  flex: 0 1 auto;
+  max-width: 100%;
+  margin: -0.4rem -0.35rem;
+  padding: 0.4rem 0.45rem;
+  min-height: 2.85rem;
+  border-radius: var(--ii1-radius-sm, 8px);
+  text-decoration: none;
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ii1-post__author-hit:hover .ii1-post__handle,
+.ii1-post__author-hit:focus-visible .ii1-post__handle {
+  color: var(--esi-text, var(--ii1-text));
+}
+
+.ii1-post__author-hit:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 55%, transparent);
+  outline-offset: 1px;
+}
+
 .ii1-post__avatar-link {
   display: flex;
   flex-shrink: 0;
@@ -479,9 +520,13 @@
 
 .ii1-post__handle-link {
   display: inline-flex;
+  align-items: center;
   min-width: 0;
   text-decoration: none;
   color: inherit;
+  font-size: 0.88rem;
+  font-weight: 650;
+  line-height: 1.2;
 }
 
 .ii1-post__tm-mark {
@@ -2947,6 +2992,7 @@
   .ii1-app[data-ii1-tab="explore"] .ii1-phone-top,
   .ii1-app[data-ii1-tab="messages"] .ii1-phone-top,
   .ii1-app:has(.ii1-create) .ii1-phone-top,
+  .ii1-app:has(.ii1-phone-keepalive.is-stack-create) .ii1-phone-top,
   .ii1-app:has(.ii1-phone-keepalive__panel.is-active .ii1-immersive) .ii1-phone-top,
   .ii1-app:has(.ii1-immersive):not(:has(.ii1-phone-keepalive)) .ii1-phone-top,
   .ii1-app--share .ii1-phone-top {
@@ -2965,6 +3011,7 @@
   .ii1-app:has(.ii1-phone-keepalive__panel.is-active .ii1-immersive) .ii1-phone-tabs,
   .ii1-app:has(.ii1-immersive):not(:has(.ii1-phone-keepalive)) .ii1-phone-tabs,
   .ii1-app:has(.ii1-create) .ii1-phone-tabs,
+  .ii1-app:has(.ii1-phone-keepalive.is-stack-create) .ii1-phone-tabs,
   .ii1-app:has(.ii1-add-chooser) .ii1-phone-tabs,
   .ii1-app:has(.ii1-camera) .ii1-phone-tabs,
   .ii1-app:has(.ii1-phone-keepalive__panel.is-active .ii1-send-dm) .ii1-phone-tabs,
@@ -3166,6 +3213,15 @@
   .ii1-app[data-ii1-tab="messages"]:has(.ii1-line-surface.is-chains-room):not(.ii1-app--phone-preview) {
     height: 100dvh;
     max-height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .ii1-app[data-ii1-tab="messages"]:has(.ii1-line-surface.is-chains-room):not(.ii1-app--phone-preview)
+    > .ii1-phone-pager-stage {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
     min-height: 0;
     overflow: hidden;
   }
@@ -3387,6 +3443,12 @@
     padding-right: 0;
   }
 
+  .ii1-post__author-hit {
+    min-height: 3rem;
+    padding: 0.45rem 0.5rem;
+    margin: -0.35rem -0.3rem;
+  }
+
   .ii1-post__chronicle-row,
   .ii1-post__with {
     display: none;
@@ -3483,6 +3545,14 @@
     flex-direction: column;
   }
 
+  .ii1-msgs--sheet .ii1-msgs__layout.is-chat-open .ii1-msgs__log-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
   .ii1-msgs--sheet .ii1-msgs__layout.is-chat-open .ii1-msgs__log {
     flex: 1 1 auto;
     min-height: 0;
@@ -3492,8 +3562,10 @@
   }
 
   .ii1-msgs--sheet .ii1-msgs__compose {
+    /* Pin in the chat column; do not use margin-top:auto (eats input on short viewports). */
     flex: 0 0 auto;
-    margin-top: auto;
+    margin-top: 0;
+    position: relative;
     background: var(--esi-bg, var(--ii1-bg));
     padding-bottom: 0.65rem;
   }
@@ -3669,7 +3741,8 @@
   pointer-events: none;
 }
 
-.ii1-phone-top__create {
+.ii1-phone-top__create,
+.ii1-phone-top__back {
   justify-self: start;
 }
 
@@ -5580,6 +5653,23 @@ a.ii1-follow-btn--inline {
 
 .ii1-post__author-row .ii1-post__user {
   min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex: 1 1 auto;
+}
+
+.ii1-post__author-row .ii1-post__author-hit {
+  flex: 0 1 auto;
+}
+
+.ii1-post__author-row .ii1-post__user-meta {
+  flex: 0 1 auto;
+  pointer-events: none;
+}
+
+.ii1-post__author-row .ii1-post__user-meta .ii1-post__fork-parent {
+  pointer-events: auto;
 }
 
 .ii1-profile__bio {
@@ -9512,6 +9602,40 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   color: var(--esi-on-accent);
 }
 
+.ii1-msgs__world {
+  margin: 0 0.55rem 0.5rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 0.6rem;
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  background: color-mix(in srgb, var(--esi-surface, var(--ii1-card)) 88%, var(--esi-bg, var(--ii1-bg)));
+}
+
+.ii1-msgs__world-hint {
+  margin: 0;
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: var(--esi-text-muted, var(--ii1-muted));
+}
+
+.ii1-msgs__world-utils {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.75rem;
+  margin-top: 0.35rem;
+}
+
+.ii1-msgs__world-utils a {
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: var(--esi-text, var(--ii1-text));
+  text-decoration: none;
+}
+
+.ii1-msgs__world-utils a:hover,
+.ii1-msgs__world-utils a:focus-visible {
+  color: var(--esi-accent);
+}
+
 .ii1-msgs__request-bar,
 .ii1-msgs__pin-bar {
   display: flex;
@@ -10281,18 +10405,36 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 
 .ii1-msgs__reply-bar {
   display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  margin-bottom: 0.45rem;
-  padding: 0.35rem 0.45rem;
-  border-radius: 0.55rem;
-  background: color-mix(in srgb, var(--esi-text, var(--ii1-text)) 6%, transparent);
+  align-items: stretch;
+  gap: 0.55rem;
+  margin-bottom: 0.35rem;
+  padding: 0.45rem 0.5rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  background: color-mix(in srgb, var(--esi-surface, var(--ii1-surface)) 88%, var(--esi-bg, var(--ii1-bg)));
   font-size: 0.78rem;
   color: var(--esi-text-muted, var(--ii1-muted));
 }
 
+.ii1-msgs__reply-bar-rail {
+  flex: 0 0 3px;
+  border-radius: 999px;
+  background: var(--esi-accent, var(--ii1-accent));
+  align-self: stretch;
+  min-height: 2rem;
+}
+
+.ii1-msgs__reply-bar-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
 .ii1-msgs__reply-bar-main {
   flex-shrink: 0;
+  line-height: 1.2;
 }
 
 .ii1-msgs__reply-bar-main strong {
@@ -10301,11 +10443,11 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 }
 
 .ii1-msgs__reply-bar-snippet {
-  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  color: var(--esi-text-muted, var(--ii1-muted));
 }
 
 .ii1-msgs__reply-bar-cancel {
@@ -10385,15 +10527,21 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   color: inherit;
 }
 
+.ii1-msgs__sent-tick.is-seen {
+  color: var(--esi-accent);
+  opacity: 1;
+}
+
 .ii1-msgs__compose {
   display: flex;
   gap: 0.45rem;
   padding: 0.65rem;
   padding-bottom: calc(0.65rem + env(safe-area-inset-bottom, 0px));
   border-top: none;
+  flex: 0 0 auto;
   flex-shrink: 0;
-  position: sticky;
-  bottom: 0;
+  /* Prefer flex-pin in the chat column over sticky (sticky fails when a parent clips). */
+  position: relative;
   z-index: 2;
   background: var(--esi-bg, var(--ii1-bg));
 }
@@ -10524,7 +10672,8 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 .ii1-line-attach {
   position: fixed;
   inset: 0;
-  z-index: 96;
+  /* Above Chains compose (z-index 100) and Line dock so the input never peeks through. */
+  z-index: 240;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -12171,6 +12320,77 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   .ii1-line-dock__drag-handle {
     display: none;
   }
+
+  /*
+   * Desktop Ladder / Yours / Worlds: lock the Line column to the viewport and
+   * scroll the feed body (IG/X). Overlay scrollbar (wheel + keyboard). Chains
+   * room keeps its own lock below; do not touch msgs/compose here.
+   */
+  .ii1-app[data-ii1-tab="messages"]:not(:has(.ii1-line-surface.is-chains-room)):not(.ii1-app--phone-preview) {
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .ii1-app[data-ii1-tab="messages"]:not(:has(.ii1-line-surface.is-chains-room)):not(.ii1-app--phone-preview)
+    > .ii1-phone-pager-stage {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    max-height: 100%;
+    overflow: hidden;
+  }
+
+  .ii1-app[data-ii1-tab="messages"]:not(:has(.ii1-line-surface.is-chains-room)):not(.ii1-app--phone-preview)
+    .ii1-app__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 0;
+  }
+
+  .ii1-line-surface.ii1-line-surface--lane:not(.is-chains-room) {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    max-height: 100%;
+    overflow: hidden;
+  }
+
+  .ii1-line-surface--lane:not(.is-chains-room) .ii1-line-surface__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .ii1-line-surface--lane:not(.is-chains-room) .ii1-line-surface__body::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+    display: none;
+  }
+
+  .ii1-line-surface--lane:not(.is-chains-room) .ii1-line-surface__panel {
+    overflow: visible;
+  }
+
+  .ii1-line-surface--lane:not(.is-chains-room) .ii1-line-surface__body:focus {
+    outline: none;
+  }
+
+  .ii1-line-surface--lane:not(.is-chains-room) .ii1-line-surface__body:focus-visible {
+    outline: 2px solid var(--esi-accent, var(--ii1-accent));
+    outline-offset: -2px;
+  }
 }
 
 /* Mobile floating search dock (two-finger move, above phone tabs) */
@@ -12602,8 +12822,7 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 
 .ii1-line-surface__panel--inbox .ii1-msgs__chat-head {
   flex: 0 0 auto;
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 3;
   background: var(--esi-bg, var(--ii1-bg));
   border-bottom: 1px solid var(--esi-border-subtle, var(--ii1-border));
@@ -12647,9 +12866,10 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 }
 
 .ii1-line-surface__panel--inbox .ii1-msgs__compose {
+  /* WhatsApp / IG DM: compose is a flex sibling of the log, not sticky-in-scroll. */
   flex: 0 0 auto;
-  position: sticky;
-  bottom: 0;
+  position: relative;
+  bottom: auto;
   z-index: 100;
   margin-top: 0;
   /* Clear floating Line dock + phone tabs / safe area when dock is visible. */
@@ -12659,8 +12879,265 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 }
 
 .ii1-line-surface.is-chains-room:has(.ii1-msgs__layout.is-chat-open) .ii1-msgs__compose {
-  /* Dock hidden: only clear phone tab bar + keyboard safe area. */
-  padding-bottom: calc(3.55rem + env(safe-area-inset-bottom, 0px));
+  /* Dock hidden: pin the message bar to the true bottom of the chat column. */
+  position: relative;
+  bottom: auto;
+  margin-top: 0;
+  flex: 0 0 auto;
+  align-self: stretch;
+  padding-top: 0.45rem;
+  padding-bottom: max(0.55rem, env(safe-area-inset-bottom, 0px));
+  background: color-mix(in srgb, var(--esi-bg, var(--ii1-bg)) 92%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* WhatsApp / IG DM: while the attach sheet is open, hide the compose chrome so it
+ * does not float half-visible under the Share panel on phone. */
+.ii1-line-surface.is-chains-room .ii1-msgs__layout.is-attach-open .ii1-msgs__compose {
+  visibility: hidden;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.ii1-msgs__compose-media {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0 0 0.35rem;
+  padding: 0;
+}
+
+.ii1-msgs__compose-media-item {
+  position: relative;
+  width: 3.1rem;
+  height: 3.1rem;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  background: var(--esi-bg, var(--ii1-bg));
+  flex-shrink: 0;
+}
+
+.ii1-msgs__compose-media-item img,
+.ii1-msgs__compose-media-item video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ii1-msgs__compose-media-remove {
+  position: absolute;
+  top: 0.1rem;
+  right: 0.1rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  border: none;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--esi-bg, var(--ii1-bg)) 88%, transparent);
+  color: var(--esi-text, var(--ii1-text));
+  font: inherit;
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.ii1-line-surface.is-chains-room:has(.ii1-msgs__layout.is-chat-open) .ii1-msgs__pane {
+  /* WhatsApp-like: head + scrolling log + fixed compose. Never flex-end the pane
+   * (that reflows the whole chrome when a message lands). */
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  min-height: 0;
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
+}
+
+.ii1-line-surface.is-chains-room:has(.ii1-msgs__layout.is-chat-open) .ii1-msgs__log-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ii1-line-surface.is-chains-room:has(.ii1-msgs__layout.is-chat-open) .ii1-msgs__chat-head,
+.ii1-line-surface.is-chains-room:has(.ii1-msgs__layout.is-chat-open) .ii1-msgs__request-bar,
+.ii1-line-surface.is-chains-room:has(.ii1-msgs__layout.is-chat-open) .ii1-msgs__pin-bar {
+  flex: 0 0 auto;
+}
+
+.ii1-msgs__compose--sheet {
+  position: relative;
+  /* Keep flight visible above the bar without scrolling parent chrome. */
+  overflow: visible;
+}
+
+.ii1-msgs__compose--sheet .ii1-msgs__compose-surface {
+  min-height: 5.1rem;
+}
+
+.ii1-msgs__reply-slot {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.16s ease;
+}
+
+.ii1-msgs__reply-slot.is-on {
+  grid-template-rows: 1fr;
+  margin-bottom: 0.2rem;
+}
+
+.ii1-msgs__reply-slot > .ii1-msgs__reply-bar {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ii1-msgs__compose-drop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.28rem;
+  min-width: 4.6rem;
+  height: 2.25rem;
+  border: none;
+  border-radius: 999px;
+  background: var(--esi-accent, var(--ii1-accent));
+  color: var(--esi-on-accent, var(--ii1-on-accent));
+  font: inherit;
+  font-weight: 650;
+  font-size: 0.82rem;
+  padding: 0 0.75rem;
+  cursor: pointer;
+}
+
+.ii1-msgs__compose-drop-label {
+  min-width: 2.35rem;
+  text-align: center;
+}
+
+.ii1-msgs__compose-drop .ii1-line-drop {
+  width: 0.95rem;
+  height: 0.95rem;
+  flex-shrink: 0;
+}
+
+.ii1-msgs__compose-drop:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ii1-msgs__compose-row button.ii1-msgs__compose-drop {
+  border-radius: 999px;
+  padding: 0 0.75rem;
+}
+
+.ii1-msgs__drop-flight {
+  pointer-events: none;
+  position: absolute;
+  right: 1.35rem;
+  bottom: calc(100% - 0.2rem);
+  width: 2.2rem;
+  height: 3.6rem;
+  z-index: 6;
+  display: grid;
+  place-items: end center;
+  overflow: visible;
+}
+
+.ii1-msgs__drop-flight__drop {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--esi-accent, var(--ii1-accent));
+  display: grid;
+  place-items: center;
+  animation: ii1-msgs-drop-rise 0.48s cubic-bezier(0.2, 0.85, 0.25, 1) forwards;
+}
+
+.ii1-msgs__drop-flight__drop .ii1-line-drop,
+.ii1-msgs__drop-flight__drop svg {
+  width: 100%;
+  height: 100%;
+}
+
+.ii1-msgs__drop-flight__ripple {
+  position: absolute;
+  left: 50%;
+  bottom: 0.15rem;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-left: -0.275rem;
+  border-radius: 999px;
+  border: 1.5px solid color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 55%, transparent);
+  opacity: 0;
+  animation: ii1-msgs-drop-ripple 0.48s ease-out forwards;
+}
+
+.ii1-msgs__bubble-wrap.is-water-drop {
+  animation: ii1-msgs-water-land 0.55s cubic-bezier(0.22, 0.9, 0.28, 1);
+  /* Transform-only land; do not change layout size while the fixed bar stays put. */
+  will-change: transform, opacity;
+}
+
+.ii1-msgs__bubble-wrap.is-water-drop .ii1-msgs__bubble {
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 18%, transparent);
+}
+
+.ii1-msgs__bubble-wrap.is-water-drop .ii1-msgs__chain-rail-node {
+  animation: ii1-msgs-rail-splash 0.45s ease-out;
+}
+
+@keyframes ii1-msgs-drop-rise {
+  0% {
+    transform: translateY(0.4rem) scale(0.7);
+    opacity: 0.35;
+  }
+  55% {
+    transform: translateY(-2.2rem) scale(1.05);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-3rem) scale(0.55);
+    opacity: 0;
+  }
+}
+
+@keyframes ii1-msgs-drop-ripple {
+  0% {
+    transform: scale(0.4);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+}
+
+@keyframes ii1-msgs-water-land {
+  0% {
+    transform: translateY(10px) scale(0.96);
+    opacity: 0.55;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes ii1-msgs-rail-splash {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.4;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
 .ii1-msgs__bubble-wrap--link {
@@ -12716,6 +13193,62 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 .ii1-msgs__bubble-wrap.is-chain-flash .ii1-msgs__bubble {
   outline: 2px solid color-mix(in srgb, var(--esi-accent) 55%, transparent);
   outline-offset: 2px;
+}
+
+.ii1-msgs__chain-quote {
+  display: flex;
+  align-items: stretch;
+  gap: 0.45rem;
+  width: min(100%, 18rem);
+  margin: 0 0 0.3rem;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  color: var(--esi-text, var(--ii1-text));
+}
+
+.ii1-msgs__bubble-wrap.is-mine .ii1-msgs__chain-quote {
+  margin-left: auto;
+}
+
+.ii1-msgs__chain-quote-rail {
+  flex: 0 0 3px;
+  border-radius: 999px;
+  background: var(--esi-accent, var(--ii1-accent));
+  min-height: 100%;
+}
+
+.ii1-msgs__chain-quote-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  background: color-mix(in srgb, var(--esi-surface, var(--ii1-surface)) 92%, var(--esi-bg));
+}
+
+.ii1-msgs__chain-quote-author {
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: var(--esi-text, var(--ii1-text));
+}
+
+.ii1-msgs__chain-quote-snippet {
+  font-size: 0.74rem;
+  color: var(--esi-text-muted, var(--ii1-muted));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ii1-msgs__reply-btn {
+  color: var(--esi-text-muted, var(--ii1-muted)) !important;
 }
 
 .ii1-msgs__bubble-quote {
@@ -12799,7 +13332,7 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   .ii1-line-surface.is-chains-room:has(.ii1-msgs__layout.is-chat-open)
     .ii1-msgs--sheet
     .ii1-msgs__compose {
-    padding-bottom: calc(3.55rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: max(0.55rem, env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -12809,21 +13342,62 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
     height: 100dvh;
     max-height: 100dvh;
     overflow: hidden;
+    /* Let the pager stage grid cell shrink so compose is not clipped below the fold. */
+    grid-template-rows: minmax(0, 1fr);
   }
 
-  .ii1-app[data-ii1-tab="messages"]:has(.ii1-line-surface.is-chains-room):not(.ii1-app--phone-preview) .ii1-app__body {
+  /*
+   * Phone already flex-locks .ii1-phone-pager-stage (max-width 820). Desktop did not, so
+   * height:100% on .ii1-app__body resolved against content height, the log grew
+   * the column, and overflow:hidden on ancestors ate the compose bar.
+   */
+  .ii1-app[data-ii1-tab="messages"]:has(.ii1-line-surface.is-chains-room):not(.ii1-app--phone-preview)
+    > .ii1-phone-pager-stage {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
     min-height: 0;
     height: 100%;
     max-height: 100%;
     overflow: hidden;
+  }
+
+  .ii1-app[data-ii1-tab="messages"]:has(.ii1-line-surface.is-chains-room):not(.ii1-app--phone-preview) .ii1-app__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
+    padding-top: 0.75rem;
     padding-bottom: 0;
   }
 
   .ii1-line-surface.is-chains-room.ii1-line-surface--lane {
     max-width: min(64rem, 100%);
     width: 100%;
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    flex: 1 1 auto;
+  }
+
+  .ii1-line-surface.is-chains-room .ii1-line-surface__body.is-chains-room {
+    /* Beat Ladder/Worlds desktop dock clearance (padding-bottom: 4.5rem). */
+    padding-bottom: 0;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .ii1-line-surface__panel--inbox .ii1-msgs__layout {
+    min-height: 0;
+    height: 100%;
+    max-height: 100%;
+  }
+
+  .ii1-line-surface__panel--inbox .ii1-msgs__pane {
+    min-height: 0;
     height: 100%;
     max-height: 100%;
   }
@@ -12834,7 +13408,7 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 
   .ii1-line-surface.is-chains-room:has(.ii1-msgs__layout.is-chat-open)
     .ii1-msgs__compose {
-    padding-bottom: 0.75rem;
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
   }
 
   .ii1-line-surface__panel--inbox .ii1-msgs__layout.is-chat-open .ii1-msgs__inbox {
@@ -14244,6 +14818,24 @@ html[data-esi-theme="dark"] .ii1-tm-mark__check {
   word-break: break-word;
 }
 
+.ii1-line-card__mention {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--esi-accent, var(--ii1-accent));
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.ii1-line-card__mention:hover,
+.ii1-line-card__mention:focus-visible {
+  text-decoration: underline;
+}
+
 .ii1-line-card__body.is-compact {
   font-size: 0.9rem;
   margin-top: 0.35rem;
@@ -14495,6 +15087,39 @@ html[data-esi-theme="dark"] .ii1-tm-mark__check {
   white-space: nowrap;
 }
 
+.ii1-line-card__addon-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--esi-text, var(--ii1-text));
+  background: color-mix(in srgb, var(--esi-accent, var(--ii1-accent)) 14%, transparent);
+  border-radius: 999px;
+  padding: 0.15rem 0.45rem;
+}
+.ii1-line-card__tm-teaser {
+  margin: 0.35rem 0 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--esi-text-muted, var(--ii1-muted));
+  font-size: 0.78rem;
+  text-align: left;
+  cursor: pointer;
+}
+.ii1-line-card__tm-teaser:hover {
+  color: var(--esi-text, var(--ii1-text));
+}
+.ii1-line-card__tm-teaser-preview {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--esi-text, var(--ii1-text));
+  opacity: 0.85;
+}
+.ii1-line-seal-timeline__node.is-addon .ii1-line-seal-timeline__dot {
+  background: var(--esi-text, var(--ii1-text));
+}
+
 .ii1-line-card.is-in-chain {
   border: none;
   border-left: 2px solid var(--esi-border-subtle, var(--ii1-border));
@@ -14670,6 +15295,37 @@ html[data-esi-theme="dark"] .ii1-tm-mark__check {
   text-decoration: none;
   color: inherit;
   background: color-mix(in srgb, var(--esi-bg) 35%, var(--esi-surface));
+}
+
+.ii1-line-quote__profile {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 0.78rem;
+  color: var(--esi-text-muted, var(--ii1-muted));
+  text-align: left;
+  cursor: pointer;
+}
+
+.ii1-line-quote__profile:disabled {
+  cursor: default;
+}
+
+.ii1-line-quote__profile strong {
+  color: var(--esi-text, var(--ii1-text));
+}
+
+.ii1-line-quote__body-link {
+  display: block;
+  margin-top: 0.35rem;
+  text-decoration: none;
+  color: inherit;
 }
 
 .ii1-line-quote__head {

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { PublicVaultPage } from "@/components/projects/PublicVaultPage";
 import { getCurrentUser } from "@/lib/auth/session";
+import { parseChronicleShareStateId } from "@/lib/chronicle/chronicle-share-landing";
 import { getPublicVaultPageModel } from "@/lib/db/public-vault-page";
 import { getProjectRole } from "@/lib/db/project-access";
 import { publicVaultDetailsHref } from "@/lib/projects/public-vault-href";
@@ -12,6 +13,9 @@ import "@/app/signup-chronicle.css";
 
 type PageProps = {
   params: Promise<{ handle: string; id: string }>;
+  searchParams?:
+    | Promise<{ tab?: string; state?: string }>
+    | { tab?: string; state?: string };
 };
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -27,8 +31,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 /**
  * Legacy public vault path by id. Canonical URL is /u/{handle}/{slug}.
  */
-export default async function PublicUserVaultByIdPage({ params }: PageProps) {
+export default async function PublicUserVaultByIdPage({ params, searchParams }: PageProps) {
   const { handle, id } = await params;
+  const sp = (await Promise.resolve(searchParams ?? {})) as { tab?: string; state?: string };
   const vault = await getPublicVaultPageModel(id, handle);
   if (!vault) notFound();
 
@@ -38,8 +43,13 @@ export default async function PublicUserVaultByIdPage({ params }: PageProps) {
     slug: vault.slug,
     visibility: vault.visibility,
   });
+  const state = parseChronicleShareStateId(sp.state);
   if (canonical !== `/u/${encodeURIComponent(handle)}/vaults/${encodeURIComponent(id)}`) {
-    redirect(canonical);
+    const q = new URLSearchParams();
+    if (sp.tab?.trim()) q.set("tab", sp.tab.trim());
+    if (state) q.set("state", state);
+    const qs = q.toString();
+    redirect(qs ? `${canonical}?${qs}` : canonical);
   }
 
   const user = await getCurrentUser();
@@ -63,6 +73,7 @@ export default async function PublicUserVaultByIdPage({ params }: PageProps) {
           forkParentId={vault.fork_parent_id}
           forkCredit={vault.fork_credit}
           canOpenDesk={canOpenDesk}
+          focusStateId={state}
         />
       </div>
     </main>

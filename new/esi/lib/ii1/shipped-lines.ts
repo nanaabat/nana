@@ -15,8 +15,15 @@ export const II1_LINE_REPLY_VERB = "Seal";
 export const II1_LINE_REPLY_PLACEHOLDER = "Seal this chain…";
 export const II1_LINE_CHAIN_LABEL = "Chain";
 export const II1_LINE_SEAL_COUNT = (n: number) => (n === 1 ? "1 seal" : `${n} seals`);
-/** @deprecated use II1_LINE_SEAL_COUNT */
-export const II1_LINE_ADDON_COUNT = II1_LINE_SEAL_COUNT;
+/**
+ * Author-only continuation of own Dropped text (immutable tip; Time Machine spine).
+ * Distinct from Seal (anyone joining the chain). See `lib/ii1/line-addon.ts`.
+ */
+export const II1_LINE_ADDON_VERB = "Add on";
+export const II1_LINE_ADDON_PLACEHOLDER = "Add on to this Line…";
+export const II1_LINE_ADDON_CONTEXT =
+  "Add on keeps prior text. Open the chain to Time Machine earlier tips.";
+export const II1_LINE_ADDON_COUNT = (n: number) => (n === 1 ? "1 add-on" : `${n} add-ons`);
 export const II1_LINE_QUOTE_VERB = "Quote";
 export const II1_LINE_QUOTE_PLACEHOLDER = "Quote with your take…";
 export const II1_LINE_FORK_VERB = "Fork";
@@ -51,13 +58,70 @@ export const II1_LINE_CHAINS_FOLDER_VAULT = "Vault";
 export const II1_LINE_CHAINS_FOLDER_LOUNGE = "Lounge";
 export const II1_LINE_CHAINS_FOLDER_REQUESTS = "Hidden";
 export const II1_LINE_CHAINS_FOLDER_TEAM = "Team";
+export const II1_LINE_CHAINS_FOLDER_HINT_PRIMARY =
+  "People you talk with. Newest Line stays on top.";
+export const II1_LINE_CHAINS_FOLDER_HINT_GENERAL =
+  "Groups you joined. Pin one to keep it with Primary.";
+export const II1_LINE_CHAINS_FOLDER_HINT_VAULT =
+  "Project chains stay here so vault talk never mixes with friends.";
+export const II1_LINE_CHAINS_FOLDER_HINT_LOUNGE =
+  "Beta rooms. One topic each. Open a room and keep talking.";
+export const II1_LINE_CHAINS_FOLDER_HINT_REQUESTS =
+  "Chain requests you have not accepted yet.";
+export const II1_LINE_CHAINS_FOLDER_HINT_TEAM =
+  "Staff rooms. Only the team sees this folder.";
+export const II1_LINE_CHAINS_LOUNGE_BOOK = "Book help";
+export const II1_LINE_CHAINS_LOUNGE_KIT = "Beta kit";
+export const II1_LINE_CHAINS_ROOM_LOUNGE = "Beta room";
+export const II1_LINE_CHAINS_ROOM_TEAM = "Staff room";
+
+export function chainFolderHint(folder: string): string {
+  switch (folder) {
+    case "general":
+      return II1_LINE_CHAINS_FOLDER_HINT_GENERAL;
+    case "vault":
+      return II1_LINE_CHAINS_FOLDER_HINT_VAULT;
+    case "lounge":
+      return II1_LINE_CHAINS_FOLDER_HINT_LOUNGE;
+    case "requests":
+      return II1_LINE_CHAINS_FOLDER_HINT_REQUESTS;
+    case "team":
+      return II1_LINE_CHAINS_FOLDER_HINT_TEAM;
+    default:
+      return II1_LINE_CHAINS_FOLDER_HINT_PRIMARY;
+  }
+}
+
+export function chainFolderEmptyCopy(folder: string): string {
+  switch (folder) {
+    case "lounge":
+      return "No beta rooms yet. Lounge unlocks with beta membership.";
+    case "team":
+      return "No staff rooms. Team Line is capability-gated.";
+    case "vault":
+      return "No vault chains yet. Open a project to start one.";
+    case "requests":
+      return "No hidden requests.";
+    case "general":
+      return "No group chains in General yet.";
+    default:
+      return II1_LINE_CHAINS_EMPTY;
+  }
+}
+
 /** @deprecated subtitles removed from Line surface header */
 export const II1_LINE_FEED_TAGLINE = "Line Lane · process in motion";
 export const II1_LINE_FEED_EMPTY =
   "No Lines yet. Builders drop short notes tied to vaults, Chronicle, and process.";
 export const II1_LINE_YOURS_EMPTY = "Drop your first Line about what you are building.";
 
+/** Caption / compose field limit (UI + assertLineBody text check). */
 export const II1_LINE_MAX_CHARS = 280;
+/**
+ * Full stored body: caption + trailing media proxy URLs (see joinLineBodyMedia).
+ * Must stay in sync with esi_ii1_lines_body_len (≤4000).
+ */
+export const II1_LINE_BODY_STORAGE_MAX = 4000;
 export const II1_LINE_MIN_CHARS = 1;
 export const II1_LINE_24H_MS = 24 * 60 * 60 * 1000;
 
@@ -135,6 +199,9 @@ export function assertLineBody(raw: string): string {
   const merged = joinLineBodyMedia(text, media);
   if (merged.length < II1_LINE_MIN_CHARS) {
     throw new Error("Line cannot be empty");
+  }
+  if (merged.length > II1_LINE_BODY_STORAGE_MAX) {
+    throw new Error("Line media is too large to ship. Remove a photo and try again.");
   }
   return merged;
 }

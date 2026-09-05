@@ -5,9 +5,11 @@ import Link from "next/link";
 import { ExploreTimeMachineFeed } from "@/components/explore/ExploreTimeMachineFeed";
 import { Ii1ExploreSearch } from "@/components/explore/Ii1ExploreSearch";
 import { Ii1ChronicleReels } from "@/components/feed/Ii1ChronicleReels";
+import { Ii1CreatePost } from "@/components/feed/Ii1CreatePost";
 import { Ii1LineSurface } from "@/components/feed/Ii1LineSurface";
 import { Ii1ProfileView } from "@/components/feed/Ii1ProfileView";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
+import { closePhoneStackRoom } from "@/lib/nav/phone-pager-ui";
 import {
   loadExploreTabFeed,
   loadExploreTabMoments,
@@ -219,5 +221,42 @@ export function Ii1PhoneProfilePanel() {
       viewerSignedIn
       createHref="/explore/create"
     />
+  );
+}
+
+/** IG/Snap + room: Create mounts over phone tabs without killing Profile keep-alive. */
+export function Ii1PhoneCreateStackPanel() {
+  const [viewerUserId, setViewerUserId] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/me", { credentials: "include", cache: "no-store" });
+        const data = (await res.json().catch(() => ({}))) as { id?: string };
+        if (!cancelled) {
+          setViewerUserId(typeof data.id === "string" ? data.id : null);
+          setReady(true);
+        }
+      } catch {
+        if (!cancelled) setReady(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (!ready) {
+    return (
+      <div className="ii1-phone-tab-panel__loading" aria-busy>
+        Opening Create…
+      </div>
+    );
+  }
+
+  return (
+    <Ii1CreatePost viewerUserId={viewerUserId} onClose={() => closePhoneStackRoom()} />
   );
 }

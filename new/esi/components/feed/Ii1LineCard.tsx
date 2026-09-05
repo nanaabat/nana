@@ -7,6 +7,9 @@ import {
   formatLineFeedTime,
   formatLineLiveRemaining,
   formatShippedLineMeta,
+  II1_LINE_ADDON_COUNT,
+  II1_LINE_ADDON_PLACEHOLDER,
+  II1_LINE_ADDON_VERB,
   II1_LINE_CHAIN_LABEL,
   II1_LINE_FORK_VERB,
   II1_LINE_QUOTE_PLACEHOLDER,
@@ -14,8 +17,15 @@ import {
   II1_LINE_SEAL_COUNT,
 } from "@/lib/ii1/shipped-lines";
 import { parseLineWorkRef } from "@/lib/ii1/line-work-ref";
-import { pushLineProfile } from "@/lib/ii1/line-profile";
+import { lineProfileHref, pushLineProfile } from "@/lib/ii1/line-profile";
 import { splitLineBodyMedia } from "@/lib/ii1/line-attach-media";
+import {
+  isAuthorLineAddon,
+  partitionLineChainMoments,
+  resolveAuthorAddonParentId,
+  latestAuthorTextTip,
+} from "@/lib/ii1/line-addon";
+import { segmentMessageBody } from "@/lib/chat/mentions";
 import { parseDmPostShare } from "@/lib/social/dm-post-link";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import { Ii1ShipLineComposer } from "@/components/feed/Ii1ShipLineComposer";
@@ -41,6 +51,8 @@ type Props = {
   /** Ladder / feed: tap card body opens X-style detail + seals thread. */
   detailEnabled?: boolean;
   viewerHandle?: string | null;
+  /** Root Drop author id (for in-chain Add on badges). */
+  rootAuthorUserId?: string | null;
   /** When true and author is viewer, show Time Machine tick even if feed mark lagged. */
   viewerTimeMachineMark?: boolean;
   onArchive?: (id: string) => void;
@@ -86,6 +98,32 @@ function LineWorkAttachment({ line }: { line: Ii1ShippedLine }) {
   );
 }
 
+function LineBodyWithMentions({ text }: { text: string }) {
+  const segments = segmentMessageBody(text);
+  return (
+    <>
+      {segments.map((seg, i) => {
+        if (seg.type !== "mention") {
+          return <span key={`t-${i}`}>{seg.value}</span>;
+        }
+        return (
+          <button
+            key={`m-${i}-${seg.handle}`}
+            type="button"
+            className="ii1-line-card__mention"
+            onClick={(e) => {
+              e.stopPropagation();
+              pushLineProfile(seg.handle);
+            }}
+          >
+            {seg.value}
+          </button>
+        );
+      })}
+    </>
+  );
+}
+
 function LineText({ line, compact }: { line: Ii1ShippedLine; compact?: boolean }) {
   const { text: withoutMedia, media } = splitLineBodyMedia(line.body);
   const work = parseLineWorkRef(withoutMedia);
@@ -94,7 +132,9 @@ function LineText({ line, compact }: { line: Ii1ShippedLine; compact?: boolean }
   if (!displayBody?.trim() && media.length === 0) return null;
   if (!displayBody?.trim()) return null;
   return (
-    <p className={`ii1-line-card__body${compact ? " is-compact" : ""}`}>{displayBody}</p>
+    <p className={`ii1-line-card__body${compact ? " is-compact" : ""}`}>
+      <LineBodyWithMentions text={displayBody} />
+    </p>
   );
 }
 
@@ -103,16 +143,27 @@ function LineAuthorHead({
   showStatus,
   followSlot,
   showTimeMachineMark,
+  showAddonBadge,
 }: {
   line: Ii1ShippedLine;
   showStatus?: boolean;
   followSlot?: ReactNode;
   showTimeMachineMark?: boolean;
+  showAddonBadge?: boolean;
 }) {
   const src = sanitizeAvatarUrl(line.authorAvatarUrl);
   const name = line.authorDisplayName || line.authorHandle || "Someone";
   const handle = line.authorHandle;
-  const liveRemaining = line.expiryMode === "24h" ? formatLineLiveRemaining(line) : null;
+  // LIVE remaining + relative age: tick for every author (not only own posts after ship).
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    if (line.expiryMode !== "24h" && !line.createdAt) return;
+    const id = window.setInterval(() => setNowMs(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, [line.expiryMode, line.createdAt, line.expiresAt]);
+  const now = new Date(nowMs);
+  const liveRemaining =
+    line.expiryMode === "24h" ? formatLineLiveRemaining(line, now) : null;
   const hasWork = Boolean(parseLineWorkRef(line.body) || parseDmPostShare(line.body));
 
   return (
@@ -120,9 +171,10 @@ function LineAuthorHead({
       <button
         type="button"
         className="ii1-line-card__profile"
-        onClick={() => {
+        onClick={(e) => {
+          e.stopPropagation();
           if (handle) {
-            // Line ladder: Line profile with history back (not II.I /u).
+            // Same room as X/IG: Line username → that user's Line Profile (Yours), not Main Ladder /u.
             pushLineProfile(handle);
           }
         }}
@@ -140,12 +192,13 @@ function LineAuthorHead({
         <span className="ii1-line-card__identity">
           <span className="ii1-line-card__name-row">
             <strong className="ii1-line-card__name">{name}</strong>
+            {/* Time Machine black check (paid/beta/admin), not the LIVE countdown. */}
             {showTimeMachineMark ? <TimeMachineMark /> : null}
           </span>
           <span className="ii1-line-card__meta-row">
             {handle ? <span className="ii1-line-card__handle">@{handle.replace(/^@/, "")}</span> : null}
             <time className="ii1-line-card__time" dateTime={line.createdAt}>
-              {formatLineFeedTime(line.createdAt)}
+              {formatLineFeedTime(line.createdAt, now)}
             </time>
           </span>
         </span>
@@ -154,6 +207,9 @@ function LineAuthorHead({
         {followSlot}
         {line.forkFromLineId ? (
           <span className="ii1-line-card__fork-badge">{II1_LINE_FORK_VERB}</span>
+        ) : null}
+        {showAddonBadge ? (
+          <span className="ii1-line-card__addon-badge">{II1_LINE_ADDON_VERB}</span>
         ) : null}
         {liveRemaining ? (
           <span className="ii1-line-card__live" title="24h Line">
@@ -164,7 +220,7 @@ function LineAuthorHead({
           <span className="ii1-line-card__work-badge">Tied to work</span>
         ) : null}
         {showStatus ? (
-          <span className="ii1-line-card__status">{formatShippedLineMeta(line)}</span>
+          <span className="ii1-line-card__status">{formatShippedLineMeta(line, now)}</span>
         ) : null}
       </span>
     </header>
@@ -181,6 +237,7 @@ export function Ii1LineCard({
   initialChainOpen = false,
   detailEnabled = false,
   viewerHandle = null,
+  rootAuthorUserId = null,
   viewerTimeMachineMark = false,
   onArchive,
   archiving = false,
@@ -209,6 +266,30 @@ export function Ii1LineCard({
   const viewerNorm = (viewerHandle || "").replace(/^@/, "").trim().toLowerCase();
   const authorNorm = (line.authorHandle || "").replace(/^@/, "").trim().toLowerCase();
   const isOwnAuthor = Boolean(viewerNorm && authorNorm && viewerNorm === authorNorm);
+  const chainRootAuthorId = rootAuthorUserId ?? (!inChain ? line.userId : null);
+  /** Add on only on own Drop chain (never on a Seal tip inside someone else's root). */
+  const isAuthorAddonMode =
+    isOwnAuthor &&
+    (!inChain || Boolean(chainRootAuthorId && chainRootAuthorId === line.userId));
+  const showAddonBadge =
+    inChain &&
+    Boolean(chainRootAuthorId) &&
+    isAuthorLineAddon(line, chainRootAuthorId);
+  const { authorAddons } = partitionLineChainMoments(line, replies);
+  const addonParentId =
+    isAuthorAddonMode && !inChain
+      ? resolveAuthorAddonParentId(line, replies)
+      : line.id;
+  const latestAddonTip =
+    !inChain && authorAddons.length > 0 ? latestAuthorTextTip(line, replies) : null;
+  const addonPreviewText = latestAddonTip
+    ? (() => {
+        const raw = splitLineBodyMedia(latestAddonTip.body || "").text.trim();
+        if (!raw) return "";
+        return raw.length > 100 ? `${raw.slice(0, 100)}…` : raw;
+      })()
+    : "";
+  // Time Machine check: prefer author mark from feed API; own-only viewer fallback if attach lagged.
   const showTimeMachineMark =
     line.authorTimeMachineMark === true || (isOwnAuthor && viewerTimeMachineMark);
   const canFollow =
@@ -383,6 +464,7 @@ export function Ii1LineCard({
         initialFollowing={followingAuthor}
         signedIn
         variant="inline"
+        loginNext={lineProfileHref(line.authorHandle)}
         onFollowingChange={(next) => {
           setFollowingAuthor(next);
           setFollowKnown(true);
@@ -410,9 +492,29 @@ export function Ii1LineCard({
         showStatus={showMeta && !compact}
         followSlot={detailOpen ? followSlot : null}
         showTimeMachineMark={showTimeMachineMark}
+        showAddonBadge={showAddonBadge}
       />
       {line.quotedLine ? <Ii1LineQuotedEmbed line={line.quotedLine} /> : null}
       <LineText line={line} compact={compact} />
+      {!inChain && (authorAddons.length > 0 || (isOwnAuthor && replyCount > 0)) ? (
+        <button
+          type="button"
+          className="ii1-line-card__tm-teaser"
+          onClick={(e) => {
+            e.stopPropagation();
+            setChainOpen(true);
+            if (replies.length === 0 && replyCount > 0) void loadChain();
+          }}
+        >
+          Time Machine ·{" "}
+          {authorAddons.length > 0
+            ? II1_LINE_ADDON_COUNT(authorAddons.length)
+            : II1_LINE_SEAL_COUNT(replyCount)}
+          {addonPreviewText ? (
+            <span className="ii1-line-card__tm-teaser-preview">{addonPreviewText}</span>
+          ) : null}
+        </button>
+      ) : null}
       <LineWorkAttachment line={line} />
 
       {showMeta && compact ? (
@@ -432,6 +534,7 @@ export function Ii1LineCard({
           reposts={engagement?.reposts ?? line.reposts ?? 0}
           views={engagement?.views ?? line.views ?? 0}
           sealCount={replyCount}
+          sealVerb={isAuthorAddonMode ? II1_LINE_ADDON_VERB : II1_LINE_REPLY_VERB}
           onLove={triggerLove}
           onOmg={triggerOmg}
           onRepost={() =>
@@ -503,8 +606,11 @@ export function Ii1LineCard({
         <div className="ii1-line-card__reply-compose ii1-line-card__reply-compose--seal">
           <Ii1ShipLineComposer
             variant="inline"
-            replyToLineId={line.id}
-            placeholder={`${II1_LINE_REPLY_VERB}…`}
+            replyToLineId={addonParentId}
+            authorAddon={isAuthorAddonMode}
+            placeholder={
+              isAuthorAddonMode ? II1_LINE_ADDON_PLACEHOLDER : `${II1_LINE_REPLY_VERB}…`
+            }
             viewerHandle={viewerHandle}
             onShipped={() => {
               setReplyOpen(false);
@@ -555,12 +661,19 @@ export function Ii1LineCard({
               ) : null}
               {!chainLoading && replies.length === 0 ? (
                 <p className="ii1-line-card__chain-hint">
-                  No seals yet. {II1_LINE_REPLY_VERB} to start the conversation.
+                  {isOwnAuthor
+                    ? "No add-ons yet. Add on to evolve this Line. Prior text stays for Time Machine."
+                    : `No seals yet. ${II1_LINE_REPLY_VERB} to start the conversation.`}
                 </p>
               ) : null}
               <ul className="ii1-line-card__chain-list">
-                {replies.map((reply) => (
-                  <li key={reply.id} className="ii1-line-seal-timeline__node">
+                {replies.map((reply) => {
+                  const replyIsAddon = isAuthorLineAddon(reply, line.userId);
+                  return (
+                  <li
+                    key={reply.id}
+                    className={`ii1-line-seal-timeline__node${replyIsAddon ? " is-addon" : ""}`}
+                  >
                     <span className="ii1-line-seal-timeline__dot" aria-hidden />
                     <span className="ii1-line-seal-timeline__time">{formatLineFeedTime(reply.createdAt)}</span>
                     <Ii1LineCard
@@ -570,10 +683,12 @@ export function Ii1LineCard({
                       inChain
                       compact={false}
                       viewerHandle={viewerHandle}
+                      rootAuthorUserId={line.userId}
                       onChanged={() => void loadChain()}
                     />
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             </>
           ) : null}
@@ -586,6 +701,7 @@ export function Ii1LineCard({
           onClose={() => setShareOpen(false)}
           line={line}
           rootLineId={rootLineId}
+          viewerSignedIn={Boolean(viewerHandle)}
         />
       ) : null}
     </>

@@ -8,6 +8,7 @@ import { Ii1ProcessMatrix } from "@/components/feed/Ii1ProcessMatrix";
 import { Ii1TriptychStage } from "@/components/feed/Ii1TriptychStage";
 import { apiErrorMessage, readJsonResponse } from "@/lib/api/read-json-response";
 import { ii1ForkDraftCaption, parseIi1ForkParentHandle } from "@/lib/ii1/fork-copy";
+import { mainProfileHref } from "@/lib/ii1/line-profile";
 import {
   II1_PROCESS_MEDIA_ACCEPT,
   takeIi1LaneFiles,
@@ -571,7 +572,7 @@ export function Ii1ForkDraftComposer({
             {parentHandle ? (
               <p className="ii1-create__fork-from">
                 from{" "}
-                <Link href={`/u/${encodeURIComponent(parentHandle)}`}>@{parentHandle}</Link>
+                <Link href={mainProfileHref(parentHandle)}>@{parentHandle}</Link>
                 {forkParent?.id ? (
                   <>
                     {" · "}

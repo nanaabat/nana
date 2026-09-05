@@ -14,17 +14,20 @@ type LoungeFolderRailProps = {
 export function LoungeFolderRail(props: LoungeFolderRailProps) {
   return (
     <FolderRail
-      ariaLabel="Beta Lounge"
-      backHref="/workspace"
-      backLabel="Back"
+      ariaLabel="Lounge utilities"
+      backHref="/explore/line?surface=inbox&folder=lounge"
+      backLabel="Back to Line"
       groups={[
         {
           items: [
             {
-              href: "/beta-lounge",
-              label: "Lounge",
-              isActive: (pathname) =>
-                pathname === "/beta-lounge" || pathname.startsWith("/beta-lounge/"),
+              href: "/beta-lounge?view=book",
+              label: "Book help",
+              isActive: (pathname) => pathname.startsWith("/beta-lounge"),
+            },
+            {
+              href: "/beta-lounge?view=kit",
+              label: "Beta kit",
             },
           ],
         },

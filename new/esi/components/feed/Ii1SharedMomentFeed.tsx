@@ -7,6 +7,7 @@ import { Ii1PostCard } from "@/components/feed/Ii1PostCard";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 import type { Ii1Post } from "@/lib/morpho/post-formats";
 import type { ShareViewPresentation } from "@/lib/social/share-modes";
+import { trackShareEvent } from "@/lib/social/share-analytics";
 
 type Props = {
   seedId: string;
@@ -14,6 +15,9 @@ type Props = {
   viewerSignedIn: boolean;
   viewerHandle?: string | null;
   shareView?: ShareViewPresentation;
+  shareStillIndex?: number | null;
+  shareStampId?: string | null;
+  shareStateId?: string | null;
 };
 
 /**
@@ -27,11 +31,25 @@ export function Ii1SharedMomentFeed({
   viewerSignedIn,
   viewerHandle = null,
   shareView = "post",
+  shareStillIndex = null,
+  shareStampId = null,
+  shareStateId = null,
 }: Props) {
   const nextPath = `/m/${encodeURIComponent(seedId)}`;
   const signInHref = ii1WelcomeHref({ tab: "signin", next: nextPath });
   const signUpHref = ii1WelcomeHref({ tab: "signup", next: nextPath });
   const [sawMorePosts, setSawMorePosts] = useState(false);
+
+  useEffect(() => {
+    trackShareEvent("share.landed", {
+      kind: "post",
+      id: seedId,
+      view: shareView,
+      still_index: shareStillIndex ?? undefined,
+      has_stamp: Boolean(shareStampId),
+      has_state: Boolean(shareStateId),
+    });
+  }, [seedId, shareView, shareStillIndex, shareStampId, shareStateId]);
 
   useEffect(() => {
     const el = document.getElementById(`ii1-post-${seedId}`);
@@ -87,6 +105,8 @@ export function Ii1SharedMomentFeed({
                 viewerSignedIn={viewerSignedIn}
                 viewerHandle={viewerHandle}
                 initialPresentation={post.id === seedId ? shareView : undefined}
+                initialStillIndex={post.id === seedId ? shareStillIndex : undefined}
+                initialStampId={post.id === seedId ? shareStampId : undefined}
               />
             </div>
           ))}

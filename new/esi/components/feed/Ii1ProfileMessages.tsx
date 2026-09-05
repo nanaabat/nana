@@ -10,9 +10,16 @@ import {
 } from "@/lib/chat/browser-notifications";
 import { Ii1DmPostPreview } from "@/components/feed/Ii1DmPostPreview";
 import { Ii1LineAttachSheet } from "@/components/feed/Ii1LineAttachSheet";
+import { LineWaterDropIcon } from "@/components/feed/LineWaterDropIcon";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
+import {
+  II1_LINE_ATTACH_MAX_ITEMS,
+  joinLineBodyMedia,
+  splitLineBodyMedia,
+  type Ii1LineAttachItem,
+} from "@/lib/ii1/line-attach-media";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
-import { dmThreadPreviewLabel, parseDmPostShare } from "@/lib/social/dm-post-link";
+import { parseDmPostShare } from "@/lib/social/dm-post-link";
 import { apiErrorMessage } from "@/lib/api/client-error";
 import {
   bootstrapE2eKeys,
@@ -27,7 +34,6 @@ import { lineProfileHref, pushLineProfile } from "@/lib/ii1/line-profile";
 import {
   II1_LINE_CHAINS_COMPOSE_LABEL,
   II1_LINE_CHAINS_COMPOSE_PLACEHOLDER,
-  II1_LINE_CHAINS_EMPTY,
   II1_LINE_CHAINS_EMPTY_PANE,
   II1_LINE_CHAINS_FOLDER_GENERAL,
   II1_LINE_CHAINS_FOLDER_LOUNGE,
@@ -35,10 +41,17 @@ import {
   II1_LINE_CHAINS_FOLDER_REQUESTS,
   II1_LINE_CHAINS_FOLDER_TEAM,
   II1_LINE_CHAINS_FOLDER_VAULT,
+  II1_LINE_CHAINS_LOUNGE_BOOK,
+  II1_LINE_CHAINS_LOUNGE_KIT,
+  II1_LINE_CHAINS_ROOM_LOUNGE,
+  II1_LINE_CHAINS_ROOM_TEAM,
   II1_LINE_CHAINS_LABEL,
   II1_LINE_CHAINS_NEW_GROUP_LABEL,
   II1_LINE_CHAINS_NEW_LABEL,
   II1_LINE_CHAINS_SEARCH_PLACEHOLDER,
+  II1_LINE_VERB,
+  chainFolderEmptyCopy,
+  chainFolderHint,
 } from "@/lib/ii1/shipped-lines";
 import {
   parseChronicleMomentChip,
@@ -48,14 +61,17 @@ import {
 } from "@/lib/projects/line";
 import { cleanChainDisplayName } from "@/lib/projects/chain-display-name";
 import {
+  canComposeInChainFolder,
   chainKindBadge,
   chainKindFromThreadId,
   classifyChainFolder,
+  folderForChainThreadId,
   parseGroupChainThreadId,
   type ChainInboxFolder,
   type ChainKind,
   type ChainMemberStatus,
 } from "@/lib/projects/line-inbox";
+import { lineDisplayBody, linePreviewBody, lineReceiptForOwnMessage } from "@/lib/chat/line-privacy";
 import {
   chainLogNeedsJump,
   displayChainBody,
@@ -88,6 +104,7 @@ type Thread = {
   peerAvatarUrl?: string;
   lastBody?: string;
   lastAt?: string;
+  lastSenderId?: string;
   updatedAt: string;
 };
 
@@ -121,8 +138,12 @@ type Props = {
   peerHandle?: string;
   /** Open this vault group chain (same messages as People → Vault chain). */
   vaultProjectId?: string;
-  /** Open a chain by id (group, lounge, beta, vault). */
+  /** Open a chain by id (group, lounge, beta, vault, team). */
   focusChainId?: string;
+  /** Deep-link folder (Lounge / Team / Vault) so worlds stay isolated. */
+  initialFolder?: ChainInboxFolder;
+  /** Persist folder on the Line URL when the owner switches worlds. */
+  onInboxFolderChange?: (folder: ChainInboxFolder) => void;
   /** Profile handle for owner-scoped inbox API (Line tab). */
   profileHandle?: string;
   isOwner: boolean;
@@ -142,7 +163,7 @@ function threadKind(thread: Thread | null | undefined, threadId?: string | null)
 
 function hideReactionsForThread(thread: Thread | null | undefined, threadId?: string | null): boolean {
   const kind = threadKind(thread, threadId);
-  /* Reactions persist for direct DMs; lounge/team show the same Love/OMG/Fork chrome (session-local until product store lands). */
+  /* Vault chain keeps Chronicle chips instead of Love/OMG/Fork. */
   return kind === "vault";
 }
 
@@ -225,16 +246,17 @@ function mapVaultChatToMessages(
   }));
 }
 
-const READ_STORAGE_KEY = "ii1-msgs-read-v1";
-const REACTION_EMOJIS = listAllowedDmReactionEmojis();
+const READ_STORAGE_KEY = "ii1-msgs-read-v2";
 
 function readMapFromStorage(): Map<string, string> {
   if (typeof window === "undefined") return new Map();
   try {
-    const raw = sessionStorage.getItem(READ_STORAGE_KEY);
+    const raw =
+      localStorage.getItem(READ_STORAGE_KEY) ||
+      sessionStorage.getItem("ii1-msgs-read-v1");
     if (!raw) return new Map();
     const parsed = JSON.parse(raw) as Record<string, string>;
-    return new Map(Object.entries(parsed));
+    return new Map(Object.entries(parsed).filter(([k, v]) => Boolean(k && v)));
   } catch {
     return new Map();
   }
@@ -243,11 +265,32 @@ function readMapFromStorage(): Map<string, string> {
 function writeMapToStorage(map: Map<string, string>) {
   if (typeof window === "undefined") return;
   try {
-    sessionStorage.setItem(READ_STORAGE_KEY, JSON.stringify(Object.fromEntries(map)));
+    const json = JSON.stringify(Object.fromEntries(map));
+    localStorage.setItem(READ_STORAGE_KEY, json);
+    sessionStorage.setItem("ii1-msgs-read-v1", json);
   } catch {
     /* ignore quota */
   }
 }
+
+function mergeReadCursors(
+  map: Map<string, string>,
+  cursors: Record<string, string> | null | undefined,
+): boolean {
+  if (!cursors || typeof cursors !== "object") return false;
+  let changed = false;
+  for (const [id, at] of Object.entries(cursors)) {
+    if (!id || !at) continue;
+    const prev = map.get(id);
+    if (!prev || new Date(at).getTime() > new Date(prev).getTime()) {
+      map.set(id, at);
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+const REACTION_EMOJIS = listAllowedDmReactionEmojis();
 
 function formatThreadListTime(iso?: string): string {
   if (!iso) return "";
@@ -386,9 +429,11 @@ function MessageBubble({
   hideReact = false,
   canReply = false,
   chainPos = "solo",
+  waterDrop = false,
   onReact,
   onReply,
   onJumpToReply,
+  receipt = "sent",
 }: {
   message: Message;
   viewerId: string | null;
@@ -398,9 +443,12 @@ function MessageBubble({
   hideReact?: boolean;
   canReply?: boolean;
   chainPos?: "root" | "mid" | "tip" | "solo";
+  /** Just-dropped Line: water landing animation. */
+  waterDrop?: boolean;
   onReact: (messageId: string, emoji: string, on: boolean) => void;
   onReply?: (target: ChainReplyTarget) => void;
   onJumpToReply?: (messageId: string) => void;
+  receipt?: "sent" | "seen";
 }) {
   const bodyForShare = useMemo(() => displayChainBody(message.body), [message.body]);
   const share = useMemo(
@@ -470,7 +518,7 @@ function MessageBubble({
   return (
     <div
       id={`ii1-chain-msg-${message.id}`}
-      className={`ii1-msgs__bubble-wrap ii1-msgs__bubble-wrap--link ii1-msgs__bubble-wrap--chain-${chainPos}${mine ? " is-mine" : ""}${reactions.length > 0 ? " has-reacts" : ""}`}
+      className={`ii1-msgs__bubble-wrap ii1-msgs__bubble-wrap--link ii1-msgs__bubble-wrap--chain-${chainPos}${mine ? " is-mine" : ""}${reactions.length > 0 ? " has-reacts" : ""}${waterDrop ? " is-water-drop" : ""}`}
       data-chain-pos={chainPos}
       onPointerDown={(e) => {
         if (!canReply || !onReply) return;
@@ -510,25 +558,25 @@ function MessageBubble({
           avatarUrl={sender.avatarUrl}
         />
       ) : null}
+      {replyQuote ? (
+        <button
+          type="button"
+          className="ii1-msgs__chain-quote"
+          aria-label={`Jump to ${replyQuote.authorLabel}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onJumpToReply?.(replyQuote.messageId);
+          }}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <span className="ii1-msgs__chain-quote-rail" aria-hidden />
+          <span className="ii1-msgs__chain-quote-body">
+            <span className="ii1-msgs__chain-quote-author">{replyQuote.authorLabel}</span>
+            <span className="ii1-msgs__chain-quote-snippet">{replyQuote.snippet}</span>
+          </span>
+        </button>
+      ) : null}
       <div className={`ii1-msgs__bubble ii1-msgs__bubble--link${mine ? " is-mine" : ""}`}>
-        {replyQuote ? (
-          <button
-            type="button"
-            className="ii1-msgs__bubble-quote"
-            aria-label={`Chain link to ${replyQuote.authorLabel}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              onJumpToReply?.(replyQuote.messageId);
-            }}
-            onPointerDown={(e) => e.stopPropagation()}
-          >
-            <span className="ii1-msgs__bubble-quote-mark" aria-hidden>
-              ↳
-            </span>
-            <span className="ii1-msgs__bubble-quote-author">{replyQuote.authorLabel}</span>
-            <span className="ii1-msgs__bubble-quote-snippet">{replyQuote.snippet}</span>
-          </button>
-        ) : null}
         {share ? (
           <ChainShareCardBubble card={share} />
         ) : legacyShare ? (
@@ -555,7 +603,7 @@ function MessageBubble({
               </a>
             ) : null}
             {(() => {
-              const text = pinup || moment ? vaultPlain : displayChainBody(message.body);
+              const text = pinup || moment ? vaultPlain : lineDisplayBody(message.body);
               return text ? <p className="ii1-msgs__bubble-text">{text}</p> : null;
             })()}
           </>
@@ -568,7 +616,11 @@ function MessageBubble({
             minute: "2-digit",
           })}
           {mine ? (
-            <span className="ii1-msgs__sent-tick" aria-label="Sent">
+            <span
+              className={`ii1-msgs__sent-tick${receipt === "seen" ? " is-seen" : ""}`}
+              aria-label={receipt === "seen" ? "Seen" : "Sent"}
+              title={receipt === "seen" ? "Seen" : "Sent"}
+            >
               <svg width="13" height="9" viewBox="0 0 13 9" fill="none" aria-hidden>
                 <path d="M1 4.5L4 7.5L9 1.5" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round" />
                 <path d="M5 4.5L8 7.5L13 1.5" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round" />
@@ -577,9 +629,9 @@ function MessageBubble({
           ) : null}
         </time>
       </div>
-      {!hideReactRow ? (
+      {!hideReactRow || canReply ? (
       <div className="ii1-msgs__react-row">
-        {reactions.length > 0 ? (
+        {!hideReactRow && reactions.length > 0 ? (
           <div className="ii1-msgs__react-chips" aria-label="Reactions">
             {reactions.map((r) => (
               <button
@@ -598,8 +650,43 @@ function MessageBubble({
             ))}
           </div>
         ) : null}
-        {threadId && viewerId ? (
-          <div className="ii1-msgs__react-actions">
+        <div className="ii1-msgs__react-actions">
+          {canReply && onReply ? (
+            <button
+              type="button"
+              className="ii1-msgs__react-toggle ii1-msgs__reply-btn"
+              aria-label="Reply"
+              title="Reply"
+              onClick={(e) => {
+                e.stopPropagation();
+                onReply({
+                  messageId: message.id,
+                  authorLabel: authorLabelForMessage(message, viewerId, thread),
+                  snippet: snippetForReplyMessage(message),
+                });
+              }}
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
+                <path
+                  d="M9 14 4 9l5-5"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M20 20v-7a4 4 0 0 0-4-4H4"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+          ) : null}
+          {!hideReactRow && threadId && viewerId ? (
+            <>
             <button
               type="button"
               className="ii1-msgs__react-toggle"
@@ -645,8 +732,9 @@ function MessageBubble({
                 })}
               </div>
             ) : null}
-          </div>
-        ) : null}
+            </>
+          ) : null}
+        </div>
       </div>
       ) : null}
     </div>
@@ -672,6 +760,8 @@ export function Ii1ProfileMessages({
   peerHandle,
   vaultProjectId,
   focusChainId,
+  initialFolder,
+  onInboxFolderChange,
   profileHandle,
   isOwner,
   viewerSignedIn,
@@ -693,22 +783,27 @@ export function Ii1ProfileMessages({
   const [composeOpen, setComposeOpen] = useState(false);
   const [attachOpen, setAttachOpen] = useState(false);
   const [attachTab, setAttachTab] = useState<"photos" | "posts" | "vaults" | "people">("photos");
+  const [draftMedia, setDraftMedia] = useState<Ii1LineAttachItem[]>([]);
   const [composeQuery, setComposeQuery] = useState("");
   const [composePeers, setComposePeers] = useState<ComposePeer[]>([]);
   const [composeBusy, setComposeBusy] = useState<string | null>(null);
-  const [inboxFolder, setInboxFolder] = useState<ChainInboxFolder>("primary");
+  const [inboxFolder, setInboxFolder] = useState<ChainInboxFolder>(initialFolder ?? "primary");
   const [loungeAccess, setLoungeAccess] = useState(false);
+  const [teamAccess, setTeamAccess] = useState(false);
+  const [peerReadAt, setPeerReadAt] = useState<string | null>(null);
   const [composeMode, setComposeMode] = useState<"direct" | "group">("direct");
   const [groupName, setGroupName] = useState("");
   const [groupMembers, setGroupMembers] = useState<ComposePeer[]>([]);
   const [groupBusy, setGroupBusy] = useState(false);
   const [replyTarget, setReplyTarget] = useState<ChainReplyTarget | null>(null);
   const [showJumpToLatest, setShowJumpToLatest] = useState(false);
+  const [waterDropMessageId, setWaterDropMessageId] = useState<string | null>(null);
+  const [waterDropFlight, setWaterDropFlight] = useState(false);
   const seenMessageIds = useRef<Set<string>>(new Set());
   const activeIdRef = useRef<string | null>(null);
   const viewerIdRef = useRef<string | null>(null);
   const threadsRef = useRef<Thread[]>([]);
-  const readAtRef = useRef<Map<string, string>>(readMapFromStorage());
+  const readAtRef = useRef<Map<string, string>>(new Map());
   const logRef = useRef<HTMLDivElement | null>(null);
   const logEndRef = useRef<HTMLDivElement | null>(null);
   const composeInputRef = useRef<HTMLInputElement | null>(null);
@@ -717,6 +812,33 @@ export function Ii1ProfileMessages({
   /** Avoid re-POSTing /api/messages when callback identities churn. */
   const peerBootstrappedRef = useRef<string | null>(null);
   const peerE2eCacheRef = useRef<Map<string, E2ePublicJwk | null>>(new Map());
+  const focusOpenedRef = useRef<string | null>(null);
+  const lastInitialFolderRef = useRef<ChainInboxFolder | undefined>(initialFolder);
+
+  const applyInboxFolder = useCallback(
+    (folder: ChainInboxFolder) => {
+      setInboxFolder(folder);
+      setActiveId(null);
+      setReplyTarget(null);
+      onInboxFolderChange?.(folder);
+    },
+    [onInboxFolderChange],
+  );
+
+  useEffect(() => {
+    if (!initialFolder) return;
+    if (lastInitialFolderRef.current === initialFolder) return;
+    lastInitialFolderRef.current = initialFolder;
+    setInboxFolder(initialFolder);
+    setActiveId(null);
+  }, [initialFolder]);
+
+  useEffect(() => {
+    const hydrated = readMapFromStorage();
+    if (hydrated.size === 0) return;
+    readAtRef.current = hydrated;
+    bumpRead((n) => n + 1);
+  }, []);
 
   useEffect(() => {
     if (!viewerSignedIn) return;
@@ -728,12 +850,33 @@ export function Ii1ProfileMessages({
   }, [activeId]);
 
   useEffect(() => {
+    setAttachOpen(false);
+    setDraft("");
+    setDraftMedia((prev) => {
+      for (const m of prev) {
+        if (m.previewUrl?.startsWith("blob:")) URL.revokeObjectURL(m.previewUrl);
+      }
+      return [];
+    });
+    setReplyTarget(null);
+    setPeerReadAt(null);
+  }, [activeId]);
+
+  useEffect(() => {
     if (surfaceActive) return;
     setActiveId(null);
     setReplyTarget(null);
     setComposeOpen(false);
     setAttachOpen(false);
     setDraft("");
+    setDraftMedia((prev) => {
+      for (const m of prev) {
+        if (m.previewUrl?.startsWith("blob:")) URL.revokeObjectURL(m.previewUrl);
+      }
+      return [];
+    });
+    setWaterDropMessageId(null);
+    setWaterDropFlight(false);
   }, [surfaceActive]);
 
   useEffect(() => {
@@ -747,7 +890,16 @@ export function Ii1ProfileMessages({
   }, []);
 
   const scrollLogToBottom = useCallback((behavior: ScrollBehavior = "auto") => {
-    logEndRef.current?.scrollIntoView({ block: "end", behavior });
+    const el = logRef.current;
+    if (!el) return;
+    // Scroll only the log. scrollIntoView also moves parent panes and makes the
+    // compose bar jump (unlike WhatsApp's fixed input chrome).
+    const top = Math.max(0, el.scrollHeight - el.clientHeight);
+    if (behavior === "smooth" && typeof el.scrollTo === "function") {
+      el.scrollTo({ top, behavior: "smooth" });
+    } else {
+      el.scrollTop = top;
+    }
     stickToBottomRef.current = true;
     setShowJumpToLatest(false);
   }, []);
@@ -887,15 +1039,29 @@ export function Ii1ProfileMessages({
 
   const markThreadRead = useCallback((threadId: string, at?: string) => {
     const stamp = at ?? new Date().toISOString();
+    const prev = readAtRef.current.get(threadId);
+    if (prev && new Date(prev).getTime() >= new Date(stamp).getTime()) {
+      return;
+    }
     readAtRef.current.set(threadId, stamp);
     writeMapToStorage(readAtRef.current);
     bumpRead((n) => n + 1);
+    void fetch(`/api/messages/${encodeURIComponent(threadId)}`, {
+      method: "PATCH",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "mark_read", readAt: stamp }),
+    }).catch(() => {
+      /* offline / missing table: local stamp still wins */
+    });
   }, []);
 
   const isThreadUnread = useCallback(
     (thread: Thread) => {
       if (!thread.lastAt) return false;
       if (activeIdRef.current === thread.id) return false;
+      // Your own tip does not reopen unread after you Drop.
+      if (viewerIdRef.current && thread.lastSenderId === viewerIdRef.current) return false;
       const readAt = readAtRef.current.get(thread.id);
       if (!readAt) return true;
       return new Date(thread.lastAt).getTime() > new Date(readAt).getTime();
@@ -929,9 +1095,18 @@ export function Ii1ProfileMessages({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(apiErrorMessage(data, "Could not load chains"));
       const nextLounge = Boolean((data as { loungeAccess?: boolean }).loungeAccess);
+      const nextTeam = Boolean((data as { teamAccess?: boolean }).teamAccess);
       setLoungeAccess(nextLounge);
+      setTeamAccess(nextTeam);
       if (!nextLounge && inboxFolder === "lounge") {
-        setInboxFolder("primary");
+        applyInboxFolder("primary");
+      } else if (!nextTeam && inboxFolder === "team") {
+        applyInboxFolder("primary");
+      }
+      const cursors = (data as { readCursors?: Record<string, string> }).readCursors;
+      if (mergeReadCursors(readAtRef.current, cursors)) {
+        writeMapToStorage(readAtRef.current);
+        bumpRead((n) => n + 1);
       }
       setThreads((data.threads as Thread[]) ?? []);
     } catch (e) {
@@ -939,7 +1114,7 @@ export function Ii1ProfileMessages({
     } finally {
       setLoading(false);
     }
-  }, [viewerSignedIn, isOwner, profileHandle, inboxFolder]);
+  }, [viewerSignedIn, isOwner, profileHandle, inboxFolder, applyInboxFolder]);
 
   const reactToMessage = useCallback(
     async (messageId: string, emoji: string, on: boolean) => {
@@ -969,11 +1144,6 @@ export function Ii1ProfileMessages({
           return { ...m, reactions };
         }),
       );
-      /* Persist only for direct DM threads; lounge/team keep session-local Love/OMG/Fork. */
-      const kind = chainKindFromThreadId(threadId);
-      if (kind === "lounge" || kind === "beta" || kind === "team" || kind === "group") {
-        return;
-      }
       try {
         const res = await fetch(`/api/messages/${encodeURIComponent(threadId)}/reactions`, {
           method: "POST",
@@ -1071,9 +1241,14 @@ export function Ii1ProfileMessages({
             ? await decryptDirectMessages(threadId, rawMessages, peerUserId)
             : rawMessages;
         const nextViewer = typeof data.viewerId === "string" ? data.viewerId : null;
+        const nextPeerRead =
+          typeof (data as { peerReadAt?: unknown }).peerReadAt === "string"
+            ? (data as { peerReadAt: string }).peerReadAt
+            : null;
         if (!opts?.silent) {
           setMessages(nextMessages);
           setViewerId(nextViewer);
+          setPeerReadAt(nextPeerRead);
           for (const m of nextMessages) seenMessageIds.current.add(m.id);
           const last = nextMessages[nextMessages.length - 1];
           markThreadRead(threadId, last?.createdAt ?? new Date().toISOString());
@@ -1102,6 +1277,7 @@ export function Ii1ProfileMessages({
         if (activeIdRef.current === threadId) {
           setMessages(nextMessages);
           if (nextViewer) setViewerId(nextViewer);
+          setPeerReadAt(nextPeerRead);
           const last = nextMessages[nextMessages.length - 1];
           markThreadRead(threadId, last?.createdAt ?? new Date().toISOString());
         }
@@ -1128,7 +1304,7 @@ export function Ii1ProfileMessages({
       if (res.status === 401) {
         window.location.href = ii1WelcomeHref({
           tab: "signin",
-          next: `/u/${peerHandle}`,
+          next: lineProfileHref(peerHandle),
         });
         return;
       }
@@ -1234,6 +1410,18 @@ export function Ii1ProfileMessages({
   }, [vaultProjectId, viewerSignedIn, openThread]);
 
   useEffect(() => {
+    if (!focusChainId || !viewerSignedIn || loading) return;
+    if (focusOpenedRef.current === focusChainId) return;
+    const nextFolder = folderForChainThreadId(focusChainId);
+    if (nextFolder && nextFolder !== inboxFolder) {
+      applyInboxFolder(nextFolder);
+      return;
+    }
+    focusOpenedRef.current = focusChainId;
+    void openThread(focusChainId);
+  }, [focusChainId, viewerSignedIn, loading, inboxFolder, applyInboxFolder, openThread]);
+
+  useEffect(() => {
     if (!peerHandle || !viewerSignedIn) return;
     if (peerBootstrappedRef.current === peerHandle) return;
     peerBootstrappedRef.current = peerHandle;
@@ -1324,15 +1512,19 @@ export function Ii1ProfileMessages({
 
   async function send(overrideBody?: string) {
     const text = (overrideBody ?? draft).trim();
-    if (!activeId || !text || sending) return;
+    const mediaForShip = overrideBody ? [] : draftMedia;
+    const shipBody = overrideBody
+      ? text
+      : joinLineBodyMedia(text, mediaForShip);
+    if (!activeId || !shipBody.trim() || sending) return;
     const outboundPlain = replyTarget
       ? encodeChainReply({
           messageId: replyTarget.messageId,
           authorLabel: replyTarget.authorLabel,
           snippet: replyTarget.snippet,
-          body: text,
+          body: shipBody,
         })
-      : text;
+      : shipBody;
     setSending(true);
     setStatus(null);
     try {
@@ -1365,8 +1557,18 @@ export function Ii1ProfileMessages({
           });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(apiErrorMessage(data, "Could not send"));
-      if (!overrideBody) setDraft("");
+      if (!overrideBody) {
+        setDraft("");
+        setDraftMedia((prev) => {
+          for (const m of prev) {
+            if (m.previewUrl?.startsWith("blob:")) URL.revokeObjectURL(m.previewUrl);
+          }
+          return [];
+        });
+      }
       setReplyTarget(null);
+      setWaterDropFlight(true);
+      window.setTimeout(() => setWaterDropFlight(false), 420);
       if (data.message) {
         const raw = data.message as Record<string, unknown>;
         const msg: Message = vaultId
@@ -1389,7 +1591,7 @@ export function Ii1ProfileMessages({
                       ? raw.senderAvatarUrl
                       : null,
                 ) ?? undefined,
-              body: String(raw.body || text),
+              body: String(raw.body || outboundPlain),
               createdAt: String(raw.created_at || raw.createdAt || new Date().toISOString()),
             }
           : {
@@ -1399,13 +1601,26 @@ export function Ii1ProfileMessages({
               createdAt: String(raw.createdAt || new Date().toISOString()),
             };
         seenMessageIds.current.add(msg.id);
+        stickToBottomRef.current = true;
         setMessages((prev) => [...prev, msg]);
+        if (msg.id) {
+          setWaterDropMessageId(msg.id);
+          window.setTimeout(() => {
+            setWaterDropMessageId((cur) => (cur === msg.id ? null : cur));
+          }, 640);
+        }
         markThreadRead(activeId, msg.createdAt);
-        requestAnimationFrame(() => scrollLogToBottom("smooth"));
+        // Instant log pin after layout; avoid smooth scroll fighting the fixed bar.
+        requestAnimationFrame(() => {
+          scrollLogToBottom("auto");
+          requestAnimationFrame(() => scrollLogToBottom("auto"));
+        });
       } else {
         await openThread(activeId);
       }
       await loadThreads();
+      // Keep focus in the input so the keyboard / chrome do not collapse then expand.
+      requestAnimationFrame(() => composeInputRef.current?.focus());
     } catch (e) {
       setStatus(e instanceof Error ? e.message : "Could not send");
     } finally {
@@ -1414,7 +1629,7 @@ export function Ii1ProfileMessages({
   }
 
   if (!viewerSignedIn) {
-    const next = peerHandle ? `/u/${encodeURIComponent(peerHandle)}` : "/explore/profile";
+    const next = peerHandle ? lineProfileHref(peerHandle) : "/explore/line?surface=inbox";
     return (
       <div className="ii1-msgs ii1-msgs--guest">
         <p className="ii1-profile__empty">
@@ -1438,8 +1653,16 @@ export function Ii1ProfileMessages({
   const chatOpen = Boolean(activeId);
   const layoutClass = sheet ? " ii1-msgs--sheet" : "";
   const embeddedClass = embedded ? " ii1-msgs--embedded" : "";
-  const chatClass = chatOpen ? " is-chat-open" : "";
+  const chatClass = [
+    chatOpen ? "is-chat-open" : "",
+    attachOpen ? "is-attach-open" : "",
+  ]
+    .filter(Boolean)
+    .map((c) => ` ${c}`)
+    .join("");
   const canCreateGroup = inboxFolder === "primary" || inboxFolder === "general";
+  const canComposeHere = canComposeInChainFolder(inboxFolder);
+  const canDrop = Boolean(draft.trim() || draftMedia.length > 0);
 
   const openCompose = useCallback(
     (mode: "direct" | "group" = "direct") => {
@@ -1480,7 +1703,7 @@ export function Ii1ProfileMessages({
             </svg>
           </button>
         ) : null}
-        {isOwner ? (
+        {isOwner && canComposeHere ? (
           <button
             type="button"
             className="ii1-msgs__icon-btn"
@@ -1536,7 +1759,7 @@ export function Ii1ProfileMessages({
             </svg>
           </button>
         ) : null}
-        {isOwner ? (
+        {isOwner && canComposeHere ? (
           <button
             type="button"
             className="ii1-msgs__refresh ii1-msgs__refresh--primary"
@@ -1556,7 +1779,7 @@ export function Ii1ProfileMessages({
             {browserNotifyOn ? "Alerts on" : "Enable alerts"}
           </button>
         ) : null}
-        {isOwner ? (
+        {isOwner && canComposeHere ? (
           <button
             type="button"
             className="ii1-msgs__refresh"
@@ -1615,7 +1838,11 @@ export function Ii1ProfileMessages({
                   { folder: "team" as const, label: II1_LINE_CHAINS_FOLDER_TEAM },
                 ] as const
               )
-                .filter((tab) => tab.folder !== "lounge" || loungeAccess)
+                .filter((tab) => {
+                  if (tab.folder === "lounge") return loungeAccess;
+                  if (tab.folder === "team") return teamAccess;
+                  return true;
+                })
                 .map(({ folder, label }) => (
                   <button
                     key={folder}
@@ -1623,21 +1850,32 @@ export function Ii1ProfileMessages({
                     role="tab"
                     aria-selected={inboxFolder === folder}
                     className={`ii1-msgs__folder${inboxFolder === folder ? " is-active" : ""}`}
-                    onClick={() => setInboxFolder(folder)}
+                    onClick={() => applyInboxFolder(folder)}
                   >
                     {label}
                   </button>
                 ))}
             </div>
           ) : null}
+          {isOwner ? (
+            <div className="ii1-msgs__world">
+              <p className="ii1-msgs__world-hint">{chainFolderHint(inboxFolder)}</p>
+              {inboxFolder === "lounge" ? (
+                <div className="ii1-msgs__world-utils">
+                  <a href="/beta-lounge?view=book">{II1_LINE_CHAINS_LOUNGE_BOOK}</a>
+                  <a href="/beta-lounge?view=kit">{II1_LINE_CHAINS_LOUNGE_KIT}</a>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
           {!loading && threads.length === 0 ? (
             <div className="ii1-msgs__empty">
               <p className="ii1-msgs__hint">
                 {isOwner
-                  ? II1_LINE_CHAINS_EMPTY
+                  ? chainFolderEmptyCopy(inboxFolder)
                   : "Starting conversation…"}
               </p>
-              {isOwner ? (
+              {isOwner && canComposeHere ? (
                 <button
                   type="button"
                   className="ii1-profile__btn ii1-profile__btn--primary"
@@ -1693,7 +1931,7 @@ export function Ii1ProfileMessages({
                         <span className="ii1-msgs__preview">
                           {vault && !t.lastBody
                             ? "Vault chain"
-                            : dmThreadPreviewLabel(t.lastBody)}
+                            : linePreviewBody(t.lastBody)}
                         </span>
                         {unread ? <span className="ii1-msgs__unread" aria-label="Unread" /> : null}
                       </span>
@@ -1738,9 +1976,9 @@ export function Ii1ProfileMessages({
                     : kind === "group"
                       ? `${activeThread.memberCount ?? ""} members`.trim() || "Group chain"
                       : kind === "lounge" || kind === "beta"
-                        ? "Lounge chain"
+                        ? II1_LINE_CHAINS_ROOM_LOUNGE
                         : kind === "team"
-                          ? "Team chain"
+                          ? II1_LINE_CHAINS_ROOM_TEAM
                           : `@${activeThread.peerHandle}`;
                   return (
                     <button
@@ -1818,9 +2056,15 @@ export function Ii1ProfileMessages({
                       hideReact={hideReactionsForThread(activeThread, activeId)}
                       canReply={activeThread?.memberStatus !== "pending"}
                       chainPos={chainPositions.get(m.id) ?? "solo"}
+                      waterDrop={waterDropMessageId === m.id}
                       onReply={startReplyToMessage}
                       onJumpToReply={jumpToChainMessage}
                       onReact={(messageId, emoji, on) => void reactToMessage(messageId, emoji, on)}
+                      receipt={lineReceiptForOwnMessage({
+                        kind: threadKind(activeThread, activeId),
+                        createdAt: m.createdAt,
+                        peerReadAt,
+                      })}
                     />
                   ))}
                   <div ref={logEndRef} className="ii1-msgs__log-anchor" aria-hidden />
@@ -1836,35 +2080,86 @@ export function Ii1ProfileMessages({
                 ) : null}
               </div>
               <form
-                className="ii1-msgs__compose ii1-msgs__compose--rich ii1-msgs__compose--sheet"
+                className={`ii1-msgs__compose ii1-msgs__compose--rich ii1-msgs__compose--sheet${waterDropFlight ? " is-dropping" : ""}`}
                 onSubmit={(e) => {
                   e.preventDefault();
                   void send();
                 }}
               >
-                <div className="ii1-msgs__compose-surface">
-                {replyTarget ? (
-                  <div className="ii1-msgs__reply-bar" role="status">
-                    <span className="ii1-msgs__reply-bar-main">
-                      Replying to <strong>{replyTarget.authorLabel}</strong>
+                {waterDropFlight ? (
+                  <span className="ii1-msgs__drop-flight" aria-hidden>
+                    <span className="ii1-msgs__drop-flight__drop">
+                      <LineWaterDropIcon />
                     </span>
-                    <span className="ii1-msgs__reply-bar-snippet">{replyTarget.snippet}</span>
-                    <button
-                      type="button"
-                      className="ii1-msgs__reply-bar-cancel"
-                      aria-label="Cancel reply"
-                      onClick={() => setReplyTarget(null)}
-                    >
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-                        <path
-                          d="M7 7l10 10M17 7L7 17"
-                          stroke="currentColor"
-                          strokeWidth="1.6"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                    </button>
-                  </div>
+                    <span className="ii1-msgs__drop-flight__ripple" />
+                  </span>
+                ) : null}
+                <div className="ii1-msgs__compose-surface">
+                <div
+                  className={`ii1-msgs__reply-slot${replyTarget ? " is-on" : ""}`}
+                  aria-hidden={!replyTarget}
+                >
+                  {replyTarget ? (
+                    <div className="ii1-msgs__reply-bar" role="status">
+                      <span className="ii1-msgs__reply-bar-rail" aria-hidden />
+                      <span className="ii1-msgs__reply-bar-copy">
+                        <span className="ii1-msgs__reply-bar-main">
+                          Replying to <strong>{replyTarget.authorLabel}</strong>
+                        </span>
+                        <span className="ii1-msgs__reply-bar-snippet">{replyTarget.snippet}</span>
+                      </span>
+                      <button
+                        type="button"
+                        className="ii1-msgs__reply-bar-cancel"
+                        aria-label="Cancel reply"
+                        onClick={() => setReplyTarget(null)}
+                      >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
+                          <path
+                            d="M7 7l10 10M17 7L7 17"
+                            stroke="currentColor"
+                            strokeWidth="1.6"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+                {draftMedia.length > 0 ? (
+                  <ul className="ii1-msgs__compose-media" aria-label="Attached media">
+                    {draftMedia.map((item) => {
+                      const src = item.previewUrl || item.url;
+                      return (
+                        <li key={item.url} className="ii1-msgs__compose-media-item">
+                          {item.kind === "video" ? (
+                            // eslint-disable-next-line jsx-a11y/media-has-caption
+                            <video src={src} muted playsInline />
+                          ) : (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={src} alt="" />
+                          )}
+                          <button
+                            type="button"
+                            className="ii1-msgs__compose-media-remove"
+                            aria-label="Remove attachment"
+                            disabled={sending}
+                            onClick={() =>
+                              setDraftMedia((prev) => {
+                                const next = prev.filter((m) => m.url !== item.url);
+                                if (item.previewUrl?.startsWith("blob:")) {
+                                  URL.revokeObjectURL(item.previewUrl);
+                                }
+                                return next;
+                              })
+                            }
+                          >
+                            ×
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 ) : null}
                 <div className="ii1-msgs__compose-tools" aria-label="Attach">
                   <button
@@ -1944,33 +2239,83 @@ export function Ii1ProfileMessages({
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder={
-                    vaultProjectIdFromThread(activeId, threads)
-                      ? "Message the project…"
-                      : II1_LINE_CHAINS_COMPOSE_PLACEHOLDER
+                    draftMedia.length > 0
+                      ? "Add a caption…"
+                      : vaultProjectIdFromThread(activeId, threads)
+                        ? "Message the project…"
+                        : II1_LINE_CHAINS_COMPOSE_PLACEHOLDER
                   }
                   maxLength={4000}
                   aria-label={II1_LINE_CHAINS_COMPOSE_LABEL}
                 />
-                <button type="submit" disabled={sending || !draft.trim()}>
-                  {sending ? "…" : "Send"}
+                <button
+                  type="submit"
+                  className="ii1-msgs__compose-drop"
+                  disabled={sending || !canDrop}
+                  aria-label={sending ? "Dropping…" : II1_LINE_VERB}
+                  title={II1_LINE_VERB}
+                >
+                  <LineWaterDropIcon />
+                  <span className="ii1-msgs__compose-drop-label">
+                    {sending ? "…" : II1_LINE_VERB}
+                  </span>
                 </button>
                 </div>
                 </div>
               </form>
               <Ii1LineAttachSheet
                 open={attachOpen}
+                title="Add to chain"
                 onClose={() => setAttachOpen(false)}
                 viewerHandle={profileHandle}
                 initialTab={attachTab}
+                remainingSlots={Math.max(0, II1_LINE_ATTACH_MAX_ITEMS - draftMedia.length)}
+                currentMedia={draftMedia}
                 onPick={({ body, media, autoSend }) => {
-                  const mediaBody = media?.map((m) => m.url).filter(Boolean).join("\n") || "";
-                  const next = [body?.trim(), mediaBody].filter(Boolean).join("\n");
-                  if (!next) return;
-                  if (autoSend || media?.length) {
-                    void send(next);
+                  // WhatsApp / IG: photos stage into compose; caption optional; then Drop.
+                  // Posts may auto-send as a share card. Mentions / vaults append to draft.
+                  if (media?.length) {
+                    setDraftMedia((prev) =>
+                      [...prev, ...media].slice(0, II1_LINE_ATTACH_MAX_ITEMS),
+                    );
+                    setAttachOpen(false);
+                    window.setTimeout(() => composeInputRef.current?.focus(), 40);
                     return;
                   }
-                  setDraft((prev) => `${prev}${next}`);
+                  const picked = body?.trim() || "";
+                  if (!picked) return;
+                  if (autoSend) {
+                    setAttachOpen(false);
+                    void send(picked);
+                    return;
+                  }
+                  const split = splitLineBodyMedia(picked);
+                  if (split.media.length) {
+                    setDraftMedia((prev) =>
+                      [...prev, ...split.media].slice(0, II1_LINE_ATTACH_MAX_ITEMS),
+                    );
+                    if (split.text.trim()) {
+                      setDraft((prev) => {
+                        const add = split.text.trim();
+                        const merged = prev.trim() ? `${prev.trim()}\n${add}` : add;
+                        return merged.slice(0, 4000);
+                      });
+                    }
+                  } else if (/^@[\w.-]+\s*$/.test(picked)) {
+                    setDraft((prev) => {
+                      const base = prev.trimEnd();
+                      const mention = picked.trim();
+                      const next = base ? `${base} ${mention} ` : `${mention} `;
+                      return next.slice(0, 4000);
+                    });
+                  } else {
+                    setDraft((prev) => {
+                      const merged = prev.trim() ? `${prev.trim()}\n${picked}` : picked;
+                      return merged.slice(0, 4000);
+                    });
+                  }
+                  setAttachOpen(false);
+                  window.setTimeout(() => composeInputRef.current?.focus(), 40);
                 }}
               />
             </>

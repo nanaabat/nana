@@ -11,9 +11,11 @@ import {
   II1_LINE_CHAINS_ENCRYPTED,
   II1_LINE_CHAINS_FOLDER_REQUESTS,
   II1_LINE_CHAINS_FOLDER_TEAM,
+  chainFolderHint,
   II1_LINE_COMPOSE_LABEL,
   II1_LINE_HOME_LABEL,
   II1_LINE_MAX_CHARS,
+  II1_LINE_ADDON_VERB,
   II1_LINE_REPLY_VERB,
   II1_LINE_VERB,
   isLineActive,
@@ -117,6 +119,7 @@ describe("shipped Lines expiry helpers", () => {
     expect(II1_LINE_VERB).toBe("Drop");
     expect(II1_LINE_COMPOSE_LABEL).toBe("Drop a Line");
     expect(II1_LINE_REPLY_VERB).toBe("Seal");
+    expect(II1_LINE_ADDON_VERB).toBe("Add on");
     expect(II1_LINE_HOME_LABEL).toBe("Ladder");
   });
 
@@ -141,5 +144,7 @@ describe("shipped Lines expiry helpers", () => {
     expect(II1_LINE_CHAINS_ENCRYPTED).toBe("Chain");
     expect(II1_LINE_CHAINS_FOLDER_REQUESTS).toBe("Hidden");
     expect(II1_LINE_CHAINS_FOLDER_TEAM).toBe("Team");
+    expect(chainFolderHint("lounge")).toMatch(/Beta rooms/);
+    expect(chainFolderHint("team")).toMatch(/Staff rooms/);
   });
 });

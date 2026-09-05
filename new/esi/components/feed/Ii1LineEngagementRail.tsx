@@ -24,6 +24,8 @@ type Props = {
   views: number;
   sealCount: number;
   hideCounts?: boolean;
+  /** Aria/title for the seal / Add on control. */
+  sealVerb?: string;
   onLove: () => void;
   onOmg: () => void;
   onRepost: () => void;
@@ -48,6 +50,7 @@ export function Ii1LineEngagementRail({
   views,
   sealCount,
   hideCounts = false,
+  sealVerb = II1_LINE_REPLY_VERB,
   onLove,
   onOmg,
   onRepost,
@@ -119,8 +122,8 @@ export function Ii1LineEngagementRail({
           <button
             type="button"
             className="ii1-post__action"
-            aria-label={II1_LINE_REPLY_VERB}
-            title={II1_LINE_REPLY_VERB}
+            aria-label={sealVerb}
+            title={sealVerb}
             onClick={onSeal}
           >
             <Ii1CommentIcon />
