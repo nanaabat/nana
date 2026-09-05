@@ -2,6 +2,7 @@ import { isBetaEngineerUser } from "@/lib/beta/membership";
 import { BETA_LOUNGE_CHANNELS } from "@/lib/beta/lounge-channels";
 import { listBetaLoungeThreads } from "@/lib/db/beta-lounge";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import { linePreviewBody } from "@/lib/chat/line-privacy";
 import { chainChannelLabel } from "@/lib/projects/chain-display-name";
 import {
   classifyChainFolder,
@@ -81,7 +82,7 @@ export async function listLoungeChainSummariesForUser(
       peerHandle: ch.slug,
       peerDisplayName: chainChannelLabel(ch.label),
       updatedAt: last?.created_at || new Date(0).toISOString(),
-      lastBody: last?.body || ch.description,
+      lastBody: last?.body ? linePreviewBody(last.body) : ch.description,
       lastAt: last?.created_at,
     });
   }

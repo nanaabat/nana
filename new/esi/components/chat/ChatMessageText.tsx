@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { lineDisplayBody } from "@/lib/chat/line-privacy";
 import { handlesForMember, segmentMessageBody } from "@/lib/chat/mentions";
 
 type Member = { email: string; name: string; handles?: string[] };
@@ -26,7 +27,7 @@ export function ChatMessageText({ body, roster, className = "esi-beta-slack__msg
     return set;
   }, [roster]);
 
-  const segments = segmentMessageBody(body, knownHandles);
+  const segments = segmentMessageBody(lineDisplayBody(body), knownHandles);
 
   return (
     <p className={className}>

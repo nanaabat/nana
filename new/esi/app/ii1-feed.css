@@ -10448,6 +10448,11 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   color: inherit;
 }
 
+.ii1-msgs__sent-tick.is-seen {
+  color: var(--esi-accent);
+  opacity: 1;
+}
+
 .ii1-msgs__compose {
   display: flex;
   gap: 0.45rem;
