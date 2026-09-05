@@ -12680,7 +12680,8 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   /* Dock hidden: pin the message bar to the true bottom of the chains room. */
   position: sticky;
   bottom: 0;
-  margin-top: auto;
+  margin-top: 0;
+  flex: 0 0 auto;
   padding-top: 0.45rem;
   padding-bottom: max(0.55rem, env(safe-area-inset-bottom, 0px));
   background: color-mix(in srgb, var(--esi-bg, var(--ii1-bg)) 92%, transparent);
@@ -12689,12 +12690,35 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 }
 
 .ii1-line-surface.is-chains-room:has(.ii1-msgs__layout.is-chat-open) .ii1-msgs__pane {
-  justify-content: flex-end;
+  /* WhatsApp-like: head + scrolling log + fixed compose. Never flex-end the pane
+   * (that reflows the whole chrome when a message lands). */
+  justify-content: flex-start;
 }
 
 .ii1-msgs__compose--sheet {
   position: relative;
+  /* Keep flight visible above the bar without scrolling parent chrome. */
   overflow: visible;
+}
+
+.ii1-msgs__compose--sheet .ii1-msgs__compose-surface {
+  min-height: 5.1rem;
+}
+
+.ii1-msgs__reply-slot {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.16s ease;
+}
+
+.ii1-msgs__reply-slot.is-on {
+  grid-template-rows: 1fr;
+  margin-bottom: 0.2rem;
+}
+
+.ii1-msgs__reply-slot > .ii1-msgs__reply-bar {
+  min-height: 0;
+  overflow: hidden;
 }
 
 .ii1-msgs__compose-drop {
@@ -12702,7 +12726,8 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   align-items: center;
   justify-content: center;
   gap: 0.28rem;
-  min-width: 3.4rem;
+  min-width: 4.6rem;
+  height: 2.25rem;
   border: none;
   border-radius: 999px;
   background: var(--esi-accent, var(--ii1-accent));
@@ -12710,13 +12735,19 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
   font: inherit;
   font-weight: 650;
   font-size: 0.82rem;
-  padding: 0.5rem 0.75rem;
+  padding: 0 0.75rem;
   cursor: pointer;
+}
+
+.ii1-msgs__compose-drop-label {
+  min-width: 2.35rem;
+  text-align: center;
 }
 
 .ii1-msgs__compose-drop .ii1-line-drop {
   width: 0.95rem;
   height: 0.95rem;
+  flex-shrink: 0;
 }
 
 .ii1-msgs__compose-drop:disabled {
@@ -12726,19 +12757,20 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 
 .ii1-msgs__compose-row button.ii1-msgs__compose-drop {
   border-radius: 999px;
-  padding: 0.5rem 0.75rem;
+  padding: 0 0.75rem;
 }
 
 .ii1-msgs__drop-flight {
   pointer-events: none;
   position: absolute;
   right: 1.35rem;
-  bottom: calc(100% - 0.35rem);
+  bottom: calc(100% - 0.2rem);
   width: 2.2rem;
-  height: 4.4rem;
+  height: 3.6rem;
   z-index: 6;
   display: grid;
   place-items: end center;
+  overflow: visible;
 }
 
 .ii1-msgs__drop-flight__drop {
@@ -12770,7 +12802,9 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 }
 
 .ii1-msgs__bubble-wrap.is-water-drop {
-  animation: ii1-msgs-water-land 0.7s cubic-bezier(0.22, 0.9, 0.28, 1);
+  animation: ii1-msgs-water-land 0.55s cubic-bezier(0.22, 0.9, 0.28, 1);
+  /* Transform-only land; do not change layout size while the fixed bar stays put. */
+  will-change: transform, opacity;
 }
 
 .ii1-msgs__bubble-wrap.is-water-drop .ii1-msgs__bubble {
@@ -12778,7 +12812,7 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 }
 
 .ii1-msgs__bubble-wrap.is-water-drop .ii1-msgs__chain-rail-node {
-  animation: ii1-msgs-rail-splash 0.55s ease-out;
+  animation: ii1-msgs-rail-splash 0.45s ease-out;
 }
 
 @keyframes ii1-msgs-drop-rise {
@@ -12787,11 +12821,11 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
     opacity: 0.35;
   }
   55% {
-    transform: translateY(-2.6rem) scale(1.08);
+    transform: translateY(-2.2rem) scale(1.05);
     opacity: 1;
   }
   100% {
-    transform: translateY(-3.5rem) scale(0.55);
+    transform: translateY(-3rem) scale(0.55);
     opacity: 0;
   }
 }
@@ -12809,15 +12843,8 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 
 @keyframes ii1-msgs-water-land {
   0% {
-    transform: translateY(22px) scale(0.72);
-    opacity: 0.2;
-  }
-  58% {
-    transform: translateY(-3px) scale(1.04);
-    opacity: 1;
-  }
-  78% {
-    transform: translateY(2px) scale(0.99);
+    transform: translateY(10px) scale(0.96);
+    opacity: 0.55;
   }
   100% {
     transform: translateY(0) scale(1);
@@ -12827,12 +12854,8 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 
 @keyframes ii1-msgs-rail-splash {
   0% {
-    transform: scale(0.4);
-    opacity: 0.3;
-  }
-  55% {
-    transform: scale(1.45);
-    opacity: 1;
+    transform: scale(0.6);
+    opacity: 0.4;
   }
   100% {
     transform: scale(1);
