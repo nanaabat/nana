@@ -1,14 +1,14 @@
 /**
  * Line attach media: product limits + body encoding.
  *
- * Rule: up to 3 media items total per Line (images + videos combined).
+ * Rule: up to 5 media items total per Line (images + videos combined).
  * Videos: at most 1, max 25 MB, max ~30s (client duration check when available).
- * Images: max 6 MB each.
+ * Images: max 6 MB each. Multi-select from Library picks up to the remaining slots.
  *
  * Media URLs live as trailing body lines so existing Line storage stays text-only.
  */
 
-export const II1_LINE_ATTACH_MAX_ITEMS = 3;
+export const II1_LINE_ATTACH_MAX_ITEMS = 5;
 export const II1_LINE_ATTACH_MAX_VIDEOS = 1;
 export const II1_LINE_ATTACH_MAX_IMAGE_BYTES = 6 * 1024 * 1024;
 export const II1_LINE_ATTACH_MAX_VIDEO_BYTES = 25 * 1024 * 1024;
