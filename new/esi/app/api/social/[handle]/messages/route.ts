@@ -1,6 +1,7 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getCurrentUser } from "@/lib/auth/session";
 import { isBetaEngineerUser } from "@/lib/beta/membership";
+import { listIi1ChainReadCursors } from "@/lib/db/ii1-chain-read";
 import { listLineChainsForUser } from "@/lib/db/line-chains";
 import { getProfileByHandle } from "@/lib/db/profiles";
 import { isChainInboxFolder } from "@/lib/projects/line-inbox";
@@ -42,15 +43,17 @@ export async function GET(request: Request, context: RouteContext) {
     const url = new URL(request.url);
     const folderRaw = (url.searchParams.get("folder") ?? "").trim();
     const folder = isChainInboxFolder(folderRaw) ? folderRaw : null;
-    const [threads, loungeAccess] = await Promise.all([
+    const [threads, loungeAccess, readCursors] = await Promise.all([
       listLineChainsForUser(user.id, { folder }),
       isBetaEngineerUser(user.id, user.email),
+      listIi1ChainReadCursors(user.id),
     ]);
     return jsonOk(request, {
       handle: row.handle,
       threads,
       folder: folder ?? "all",
       loungeAccess,
+      readCursors,
     });
   } catch (e) {
     return jsonError(request, 503, {

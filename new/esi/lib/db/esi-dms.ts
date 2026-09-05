@@ -35,6 +35,8 @@ export type EsiDmThreadSummary = {
   updatedAt: string;
   lastBody?: string;
   lastAt?: string;
+  /** Sender of the latest message (for unread: own tip stays read). */
+  lastSenderId?: string;
   memberStatus: ChainMemberStatus;
   isCreator: boolean;
 };
@@ -99,7 +101,7 @@ export async function listDmThreadsForUser(userId: string): Promise<EsiDmThreadS
 
     const { data: lastRows } = await admin
       .from("esi_dm_messages")
-      .select("body, created_at")
+      .select("body, created_at, sender_id")
       .eq("thread_id", t.id)
       .order("created_at", { ascending: false })
       .limit(1);
@@ -117,6 +119,7 @@ export async function listDmThreadsForUser(userId: string): Promise<EsiDmThreadS
       updatedAt: String(t.updated_at),
       lastBody: last ? decryptDmBodyForPreview(String(last.body)) : undefined,
       lastAt: last ? String(last.created_at) : undefined,
+      lastSenderId: last?.sender_id != null ? String(last.sender_id) : undefined,
       memberStatus,
       isCreator: Boolean(initiatedBy && initiatedBy === userId),
     });
@@ -277,6 +280,7 @@ export async function sendDmMessage(opts: {
   threadId: string;
   senderId: string;
   body: string;
+  replyToMessageId?: string | null;
 }): Promise<EsiDmMessage> {
   if (!(await assertThreadParticipant(opts.threadId, opts.senderId))) {
     throw new Error("Forbidden");
@@ -293,15 +297,33 @@ export async function sendDmMessage(opts: {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
 
-  const { data, error } = await admin
+  const insertRow: Record<string, unknown> = {
+    thread_id: opts.threadId,
+    sender_id: opts.senderId,
+    body: storedBody,
+  };
+  const replyId = String(opts.replyToMessageId || "").trim();
+  if (replyId) insertRow.reply_to_message_id = replyId;
+
+  let { data, error } = await admin
     .from("esi_dm_messages")
-    .insert({
-      thread_id: opts.threadId,
-      sender_id: opts.senderId,
-      body: storedBody,
-    })
+    .insert(insertRow)
     .select("id, thread_id, sender_id, body, created_at")
     .single();
+
+  if (error && /reply_to_message_id|column|schema cache/i.test(error.message)) {
+    const fallback = await admin
+      .from("esi_dm_messages")
+      .insert({
+        thread_id: opts.threadId,
+        sender_id: opts.senderId,
+        body: storedBody,
+      })
+      .select("id, thread_id, sender_id, body, created_at")
+      .single();
+    data = fallback.data;
+    error = fallback.error;
+  }
 
   if (error) {
     if (missing(error.message)) throw new Error("Messaging tables not migrated yet");
