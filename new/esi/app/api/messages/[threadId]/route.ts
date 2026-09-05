@@ -10,6 +10,7 @@ import {
   sendDmMessage,
   setDmThreadMemberStatus,
 } from "@/lib/db/esi-dms";
+import { markIi1ChainRead } from "@/lib/db/ii1-chain-read";
 import {
   listGroupChainMessages,
   sendGroupChainMessage,
@@ -208,10 +209,12 @@ export async function POST(request: Request, context: RouteContext) {
     }
 
     if (parseGroupChainThreadId(threadId)) {
+      const reply = parseChainReply(text);
       const message = await sendGroupChainMessage({
         threadId,
         senderId: user.id,
         body: text,
+        replyToMessageId: reply?.messageId || null,
       });
       after(() => {
         void notifyGroupChainRecipients({ threadId, actorId: user.id });
@@ -219,10 +222,12 @@ export async function POST(request: Request, context: RouteContext) {
       return jsonOk(request, { message, notifications_queued: true }, { status: 201 });
     }
 
+    const reply = parseChainReply(text);
     const message = await sendDmMessage({
       threadId,
       senderId: user.id,
       body: text,
+      replyToMessageId: reply?.messageId || null,
     });
 
     after(async () => {
@@ -268,6 +273,18 @@ export async function PATCH(request: Request, context: RouteContext) {
 
   const action = typeof body.action === "string" ? body.action.trim().toLowerCase() : "";
   try {
+    if (action === "mark_read" || action === "read") {
+      const readAt =
+        typeof body.readAt === "string" && body.readAt.trim()
+          ? body.readAt.trim()
+          : new Date().toISOString();
+      const stamped = await markIi1ChainRead({
+        userId: user.id,
+        threadId,
+        readAt,
+      });
+      return jsonOk(request, { threadId, readAt: stamped });
+    }
     if (action === "pin" || action === "unpin") {
       if (action === "pin") {
         const allowed = await userCanPinChainThread(user.id, threadId);

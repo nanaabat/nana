@@ -33,7 +33,7 @@ import {
   writeYoursPinnedLineId,
 } from "@/lib/ii1/yours-pin";
 import { readShipLineSeedFromSearch } from "@/lib/ii1/line-work-ref";
-import { lineProfileHref } from "@/lib/ii1/line-profile";
+import { lineProfileHref, mainProfileHref } from "@/lib/ii1/line-profile";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import { shareLinkOnly } from "@/lib/social/web-share";
 import { TimeMachineMark } from "@/components/feed/TimeMachineMark";
@@ -102,6 +102,8 @@ export function Ii1PublicLinesFeed({
   const [meDisplayName, setMeDisplayName] = useState<string>("");
   const [meHandle, setMeHandle] = useState<string>("");
   const [timeMachineMark, setTimeMachineMark] = useState(false);
+  /** Viewer seat mark for Ladder cards (loaded even when not on Yours). */
+  const [viewerTimeMachineMark, setViewerTimeMachineMark] = useState(false);
   const [dropPulse, setDropPulse] = useState(false);
   const [dropAnim, setDropAnim] = useState<"drop" | "line" | null>(null);
   const [followers, setFollowers] = useState(0);
@@ -117,13 +119,10 @@ export function Ii1PublicLinesFeed({
 
   const targetHandle = (lineProfileHandle || "").replace(/^@/, "").trim();
   const viewerNorm = (_viewerHandle || "").replace(/^@/, "").trim().toLowerCase();
-  const meNorm = meHandle.replace(/^@/, "").trim().toLowerCase();
   const targetNorm = targetHandle.toLowerCase();
+  // Peer Line Yours: URL handle differs from viewer. Do not wait on /api/me (avoids own-flash).
   const isPeerView =
-    profileMode &&
-    Boolean(targetNorm) &&
-    targetNorm !== viewerNorm &&
-    (meNorm ? targetNorm !== meNorm : true);
+    profileMode && Boolean(targetNorm) && targetNorm !== viewerNorm;
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -139,6 +138,26 @@ export function Ii1PublicLinesFeed({
   }, [scope, profileMode, pinOwnerKey, isPeerView]);
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const meRes = await fetch("/api/me", { credentials: "include", cache: "no-store" });
+        const meJson = (await meRes.json().catch(() => ({}))) as {
+          timeMachineMark?: boolean;
+        };
+        if (cancelled) return;
+        setViewerTimeMachineMark(meJson.timeMachineMark === true);
+      } catch {
+        /* optional */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
     if (!profileMode) return;
     if (typeof window === "undefined") return;
 
@@ -146,6 +165,14 @@ export function Ii1PublicLinesFeed({
     void (async () => {
       try {
         if (isPeerView && targetHandle) {
+          // Seed peer handle immediately so own Yours never flashes while public profile loads.
+          setMeHandle(targetHandle);
+          setMeDisplayName(targetHandle);
+          setMeAvatarUrl(null);
+          setTimeMachineMark(false);
+          setFollowers(0);
+          setFollowing(0);
+          setIsOwnerProfile(false);
           const res = await fetch(`/api/public/profile/${encodeURIComponent(targetHandle)}`, {
             credentials: "include",
             cache: "no-store",
@@ -219,9 +246,10 @@ export function Ii1PublicLinesFeed({
               ? meJson.avatarUrl
               : null,
         );
-        setTimeMachineMark(
-          pub?.timeMachineMark === true || meJson.timeMachineMark === true,
-        );
+        const mark =
+          pub?.timeMachineMark === true || meJson.timeMachineMark === true;
+        setTimeMachineMark(mark);
+        setViewerTimeMachineMark(mark);
         setIsOwnerProfile(true);
       } catch {
         /* optional */
@@ -519,14 +547,19 @@ export function Ii1PublicLinesFeed({
 
   const listLines = profileMode ? profileLines : scope === "mine" ? minePosts : lines;
   const handle = (_viewerHandle || "").replace(/^@/, "");
-  const effectiveHandle = (meHandle || targetHandle || handle).replace(/^@/, "");
-  const avatarSrc =
-    sanitizeAvatarUrl(meAvatarUrl) ?? sanitizeAvatarUrl(minePosts[0]?.authorAvatarUrl) ?? null;
+  // Peer view: prefer URL/target handle over any stale own meHandle from a prior mount.
+  const effectiveHandle = (
+    isPeerView ? targetHandle || meHandle : meHandle || targetHandle || handle
+  ).replace(/^@/, "");
+  const avatarSrc = isPeerView
+    ? sanitizeAvatarUrl(meAvatarUrl)
+    : sanitizeAvatarUrl(meAvatarUrl) ?? sanitizeAvatarUrl(minePosts[0]?.authorAvatarUrl) ?? null;
   const avatarFallback = (meDisplayName || effectiveHandle || "?").slice(0, 1).toUpperCase();
   const canCompose = showComposer && !isPeerView && isOwnerProfile;
   const canManage = !isPeerView && isOwnerProfile && scope === "mine";
+  // Edit account settings lives on Main profile (not Line Yours).
   const editHref = effectiveHandle
-    ? `/u/${encodeURIComponent(effectiveHandle)}`
+    ? mainProfileHref(effectiveHandle)
     : "/explore/profile";
   const climbCount = listLines.length;
   function pulseDrop() {
@@ -785,7 +818,7 @@ export function Ii1PublicLinesFeed({
               allowReply
               detailEnabled
               viewerHandle={_viewerHandle}
-              viewerTimeMachineMark={timeMachineMark}
+              viewerTimeMachineMark={viewerTimeMachineMark}
               initialChainOpen={openChain && focusLineId === line.id}
               onArchive={
                 canManage && profileTab !== "reposts" && line.active ? archive : undefined
