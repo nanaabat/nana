@@ -8,6 +8,7 @@ namespace Ooo.Rhino;
 
 /// <summary>Lists OOO history entries in the command line (panel UI in 1A follow-up).</summary>
 [Guid("AC3D4E5F-6071-4234-BC5D-9E0F1A2B3C4D")]
+[CommandStyle(Style.Hidden)]
 public class OooHistoryCommand : Command
 {
     public override string EnglishName => "OooHistory";

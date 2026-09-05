@@ -8,6 +8,7 @@ using Rhino.Commands;
 namespace Ooo.Rhino;
 
 /// <summary>Print Esi Echo sync status for the active document (diagnostics).</summary>
+[CommandStyle(Style.Hidden)]
 [Guid("B4E8F2A1-6C3D-4E5F-9A2B-1D0C8E7F6A5B")]
 public class OooEsiStatusCommand : Command
 {

@@ -2,6 +2,12 @@
  * Shared Dood chrome for every CAD host. Labels and list rules stay the same
  * whether the panel is Rhino Eto, Illustrator CEP, or a later host.
  * Host adapters only change capture and Land apply.
+ *
+ * Default surface (Cursor + Apple calm chrome):
+ *   Dood · Seals | Moments · vault/sheet · list · Name + Seal
+ * This Seal appears only after Open / double-click / → (child place, not a peer tab).
+ * Options holds Setup, Tools, Echo, Latest, Branch, Live, Explore.
+ * Land is travel: show it only while looking at the past. Echo is a model, not a verb.
  */
 
 export const DOOD_HOST_CHROME = {
@@ -13,6 +19,11 @@ export const DOOD_HOST_CHROME = {
   land: "Land",
   latest: "Latest",
   tools: "Tools",
+  options: "Options",
+  openMoments: "Open",
+  thisSeal: "This Seal",
+  seals: "Seals",
+  moments: "Moments",
   connect: "Connect",
   refresh: "Refresh",
   retrySync: "Retry sync",
