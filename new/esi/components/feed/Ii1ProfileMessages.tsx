@@ -22,14 +22,13 @@ import {
   type E2ePublicJwk,
 } from "@/lib/chat/e2e-client";
 import { isE2eEncryptedBody } from "@/lib/chat/e2e-envelope";
-import { listAllowedDmReactionEmojis } from "@/lib/ii1/dm-reactions";
+import { listAllowedDmReactionEmojis, dmReactionLabel } from "@/lib/ii1/dm-reactions";
 import { lineProfileHref, pushLineProfile } from "@/lib/ii1/line-profile";
 import {
   II1_LINE_CHAINS_COMPOSE_LABEL,
   II1_LINE_CHAINS_COMPOSE_PLACEHOLDER,
   II1_LINE_CHAINS_EMPTY,
   II1_LINE_CHAINS_EMPTY_PANE,
-  II1_LINE_CHAINS_ENCRYPTED,
   II1_LINE_CHAINS_FOLDER_GENERAL,
   II1_LINE_CHAINS_FOLDER_LOUNGE,
   II1_LINE_CHAINS_FOLDER_PRIMARY,
@@ -47,14 +46,11 @@ import {
   parseVaultChainThreadId,
   vaultChainThreadId,
 } from "@/lib/projects/line";
+import { cleanChainDisplayName } from "@/lib/projects/chain-display-name";
 import {
-  BETA_CHAIN_THREAD_ID,
-  LOUNGE_CHAIN_THREAD_ID,
-  TEAM_CHAIN_THREAD_ID,
   chainKindBadge,
   chainKindFromThreadId,
   classifyChainFolder,
-  loungeChannelForChainId,
   parseGroupChainThreadId,
   type ChainInboxFolder,
   type ChainKind,
@@ -72,6 +68,7 @@ import {
   chainShareFooter,
   chainShareInAppHref,
   chainShareKindLabel,
+  isBareProcessPathCaption,
   parseChainShare,
   type ChainShareCard,
 } from "@/lib/social/chain-share";
@@ -145,7 +142,8 @@ function threadKind(thread: Thread | null | undefined, threadId?: string | null)
 
 function hideReactionsForThread(thread: Thread | null | undefined, threadId?: string | null): boolean {
   const kind = threadKind(thread, threadId);
-  return kind === "vault" || kind === "group" || kind === "lounge" || kind === "beta";
+  /* Reactions persist for direct DMs; lounge/team show the same Love/OMG/Fork chrome (session-local until product store lands). */
+  return kind === "vault";
 }
 
 function threadFolder(thread: Thread): ChainInboxFolder {
@@ -162,6 +160,8 @@ function ChainShareCardBubble({ card }: { card: ChainShareCard }) {
   const foot = chainShareFooter(card);
   const href = chainShareInAppHref(card);
   const avatar = sanitizeAvatarUrl(card.avatarUrl);
+  const caption =
+    card.caption && !isBareProcessPathCaption(card.caption) ? card.caption : null;
   return (
     <a className="ii1-msgs__share-card" href={href}>
       <span className="ii1-msgs__share-card-head">
@@ -176,14 +176,18 @@ function ChainShareCardBubble({ card }: { card: ChainShareCard }) {
         <span className="ii1-msgs__share-card-who">{foot.title}</span>
         <span className="ii1-msgs__share-card-kind">{chainShareKindLabel(card.kind)}</span>
       </span>
-      {card.caption ? <span className="ii1-msgs__share-card-caption">{card.caption}</span> : null}
+      {caption ? <span className="ii1-msgs__share-card-caption">{caption}</span> : null}
       {card.mediaUrl ? (
         <span className="ii1-msgs__share-card-media">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={card.mediaUrl} alt="" />
           {card.mediaIsVideo ? <span className="ii1-msgs__share-card-play">▶</span> : null}
         </span>
-      ) : null}
+      ) : (
+        <span className="ii1-msgs__share-card-media ii1-msgs__share-card-media--ph" aria-hidden>
+          <span className="ii1-msgs__share-card-fallback">{chainShareKindLabel(card.kind)}</span>
+        </span>
+      )}
       <span className="ii1-msgs__share-card-foot">
         <span className="ii1-msgs__share-card-foot-title">{foot.title}</span>
         <span className="ii1-msgs__share-card-foot-dest">{foot.destination}</span>
@@ -281,7 +285,13 @@ function isLineImageBody(body: string): boolean {
 
 function isMultiAuthorThread(thread: Thread | null | undefined, threadId?: string | null): boolean {
   const kind = threadKind(thread, threadId);
-  return kind === "group" || kind === "vault" || kind === "lounge" || kind === "beta";
+  return (
+    kind === "group" ||
+    kind === "vault" ||
+    kind === "lounge" ||
+    kind === "beta" ||
+    kind === "team"
+  );
 }
 
 function senderInfoForMessage(
@@ -375,8 +385,10 @@ function MessageBubble({
   vaultProjectId,
   hideReact = false,
   canReply = false,
+  chainPos = "solo",
   onReact,
   onReply,
+  onJumpToReply,
 }: {
   message: Message;
   viewerId: string | null;
@@ -385,17 +397,24 @@ function MessageBubble({
   vaultProjectId?: string | null;
   hideReact?: boolean;
   canReply?: boolean;
+  chainPos?: "root" | "mid" | "tip" | "solo";
   onReact: (messageId: string, emoji: string, on: boolean) => void;
   onReply?: (target: ChainReplyTarget) => void;
+  onJumpToReply?: (messageId: string) => void;
 }) {
-  const share = useMemo(() => parseChainShare(message.body), [message.body]);
+  const bodyForShare = useMemo(() => displayChainBody(message.body), [message.body]);
+  const share = useMemo(
+    () => parseChainShare(bodyForShare) || parseChainShare(message.body),
+    [bodyForShare, message.body],
+  );
   const legacyShare = useMemo(
-    () => (!share ? parseDmPostShare(message.body) : null),
-    [message.body, share],
+    () => (!share ? parseDmPostShare(bodyForShare) || parseDmPostShare(message.body) : null),
+    [bodyForShare, message.body, share],
   );
   const imageOnly = useMemo(
-    () => (!share && !legacyShare && isLineImageBody(message.body) ? message.body.trim() : null),
-    [message.body, share, legacyShare],
+    () =>
+      !share && !legacyShare && isLineImageBody(bodyForShare) ? bodyForShare.trim() : null,
+    [bodyForShare, share, legacyShare],
   );
   const pinup = useMemo(
     () => (vaultProjectId ? parsePinupLineChip(message.body) : null),
@@ -450,7 +469,9 @@ function MessageBubble({
 
   return (
     <div
-      className={`ii1-msgs__bubble-wrap ii1-msgs__bubble-wrap--link${mine ? " is-mine" : ""}${reactions.length > 0 ? " has-reacts" : ""}`}
+      id={`ii1-chain-msg-${message.id}`}
+      className={`ii1-msgs__bubble-wrap ii1-msgs__bubble-wrap--link ii1-msgs__bubble-wrap--chain-${chainPos}${mine ? " is-mine" : ""}${reactions.length > 0 ? " has-reacts" : ""}`}
+      data-chain-pos={chainPos}
       onPointerDown={(e) => {
         if (!canReply || !onReply) return;
         if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -476,6 +497,12 @@ function MessageBubble({
           : undefined
       }
     >
+      <span className="ii1-msgs__chain-rail" aria-hidden>
+        <span className="ii1-msgs__chain-rail-line" />
+        <span className="ii1-msgs__chain-rail-node" title={
+          chainPos === "root" ? "Top of chain" : chainPos === "tip" ? "Latest link" : chainPos === "mid" ? "Mid chain" : "Chain"
+        } />
+      </span>
       {showSender ? (
         <MessageSenderRow
           displayName={sender.displayName}
@@ -485,10 +512,22 @@ function MessageBubble({
       ) : null}
       <div className={`ii1-msgs__bubble ii1-msgs__bubble--link${mine ? " is-mine" : ""}`}>
         {replyQuote ? (
-          <div className="ii1-msgs__bubble-quote" aria-label="Quoted message">
+          <button
+            type="button"
+            className="ii1-msgs__bubble-quote"
+            aria-label={`Chain link to ${replyQuote.authorLabel}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onJumpToReply?.(replyQuote.messageId);
+            }}
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            <span className="ii1-msgs__bubble-quote-mark" aria-hidden>
+              ↳
+            </span>
             <span className="ii1-msgs__bubble-quote-author">{replyQuote.authorLabel}</span>
             <span className="ii1-msgs__bubble-quote-snippet">{replyQuote.snippet}</span>
-          </div>
+          </button>
         ) : null}
         {share ? (
           <ChainShareCardBubble card={share} />
@@ -585,18 +624,22 @@ function MessageBubble({
                 {REACTION_EMOJIS.map((emoji) => {
                   const existing = reactions.find((r) => r.emoji === emoji);
                   const on = !(existing?.reactedByMe);
+                  const label = dmReactionLabel(emoji);
                   return (
                     <button
                       key={emoji}
                       type="button"
                       role="option"
                       aria-selected={Boolean(existing?.reactedByMe)}
+                      aria-label={label || emoji}
+                      title={label || emoji}
                       onClick={() => {
                         onReact(message.id, emoji, on);
                         setPickerOpen(false);
                       }}
                     >
-                      {emoji}
+                      <span aria-hidden>{emoji}</span>
+                      {label ? <span className="ii1-msgs__react-picker-label">{label}</span> : null}
                     </button>
                   );
                 })}
@@ -724,7 +767,7 @@ export function Ii1ProfileMessages({
       const peerKey = await resolvePeerE2eKey(peerUserId);
       if (!peerKey) {
         return rows.map((m) =>
-          isE2eEncryptedBody(m.body) ? { ...m, body: "Encrypted Line" } : m,
+          isE2eEncryptedBody(m.body) ? { ...m, body: "Line" } : m,
         );
       }
       return Promise.all(
@@ -783,6 +826,53 @@ export function Ii1ProfileMessages({
     () => threads.find((t) => t.id === activeId) ?? null,
     [threads, activeId],
   );
+
+  const chainPositions = useMemo(() => {
+    const byId = new Map(messages.map((m) => [m.id, m]));
+    const depth = new Map<string, number>();
+    const children = new Set<string>();
+    function depthOf(id: string, seen = new Set<string>()): number {
+      if (depth.has(id)) return depth.get(id)!;
+      if (seen.has(id)) return 0;
+      seen.add(id);
+      const m = byId.get(id);
+      const parentId = m ? parseChainReply(m.body)?.messageId : null;
+      if (parentId && byId.has(parentId)) {
+        children.add(id);
+        const n = depthOf(parentId, seen) + 1;
+        depth.set(id, n);
+        return n;
+      }
+      depth.set(id, 0);
+      return 0;
+    }
+    for (const m of messages) depthOf(m.id);
+    const hasChild = new Set<string>();
+    for (const m of messages) {
+      const parentId = parseChainReply(m.body)?.messageId;
+      if (parentId) hasChild.add(parentId);
+    }
+    const out = new Map<string, "root" | "mid" | "tip" | "solo">();
+    for (const m of messages) {
+      const d = depth.get(m.id) ?? 0;
+      const linked = d > 0 || hasChild.has(m.id);
+      if (!linked) {
+        out.set(m.id, "solo");
+        continue;
+      }
+      if (d === 0) out.set(m.id, "root");
+      else if (hasChild.has(m.id)) out.set(m.id, "mid");
+      else out.set(m.id, "tip");
+    }
+    return out;
+  }, [messages]);
+
+  const jumpToChainMessage = useCallback((messageId: string) => {
+    const el = document.getElementById(`ii1-chain-msg-${messageId}`);
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    el?.classList.add("is-chain-flash");
+    window.setTimeout(() => el?.classList.remove("is-chain-flash"), 900);
+  }, []);
 
   const filteredThreads = useMemo(() => {
     const q = threadQuery.trim().toLowerCase();
@@ -879,6 +969,11 @@ export function Ii1ProfileMessages({
           return { ...m, reactions };
         }),
       );
+      /* Persist only for direct DM threads; lounge/team keep session-local Love/OMG/Fork. */
+      const kind = chainKindFromThreadId(threadId);
+      if (kind === "lounge" || kind === "beta" || kind === "team" || kind === "group") {
+        return;
+      }
       try {
         const res = await fetch(`/api/messages/${encodeURIComponent(threadId)}/reactions`, {
           method: "POST",
@@ -910,12 +1005,6 @@ export function Ii1ProfileMessages({
         setStatus(null);
       }
       try {
-        if (threadId === TEAM_CHAIN_THREAD_ID || threadId.startsWith("team:")) {
-          if (!opts?.silent && typeof window !== "undefined") {
-            window.location.href = "/admin";
-          }
-          return;
-        }
         const vaultId = vaultProjectIdFromThread(threadId, threadsRef.current);
       if (vaultId) {
         const res = await fetch(`/api/projects/${encodeURIComponent(vaultId)}/chat`, {
@@ -1568,12 +1657,18 @@ export function Ii1ProfileMessages({
               const unread = isThreadUnread(t);
               const timeLabel = formatThreadListTime(t.lastAt ?? t.updatedAt);
               const vault = t.kind === "vault" || Boolean(parseVaultChainThreadId(t.id));
-              const badge = chainKindBadge(threadKind(t, t.id));
+              const kind = threadKind(t, t.id);
+              const isChannel = kind === "lounge" || kind === "beta" || kind === "team";
+              const badge = isChannel ? null : chainKindBadge(kind);
+              const displayName = cleanChainDisplayName(
+                t.peerDisplayName || t.peerHandle,
+                isChannel ? t.peerHandle : "Chain",
+              );
               return (
                 <li key={t.id} className="ii1-msgs__thread-item">
                   <button
                     type="button"
-                    className={`ii1-msgs__thread${activeId === t.id ? " is-active" : ""}${unread ? " is-unread" : ""}`}
+                    className={`ii1-msgs__thread${activeId === t.id ? " is-active" : ""}${unread ? " is-unread" : ""}${isChannel ? " is-channel" : ""}`}
                     onClick={() => void openThread(t.id)}
                   >
                     <span className="ii1-msgs__thread-rail" aria-hidden>
@@ -1584,7 +1679,7 @@ export function Ii1ProfileMessages({
                     <span className="ii1-msgs__thread-body">
                       <span className="ii1-msgs__thread-top">
                         <span className="ii1-msgs__thread-name">
-                          {t.peerDisplayName || t.peerHandle}
+                          {isChannel ? displayName : displayName}
                           {vault ? <span className="ii1-msgs__kind">Vault</span> : null}
                           {badge && !vault ? <span className="ii1-msgs__kind">{badge}</span> : null}
                         </span>
@@ -1596,7 +1691,9 @@ export function Ii1ProfileMessages({
                       </span>
                       <span className="ii1-msgs__thread-bottom">
                         <span className="ii1-msgs__preview">
-                          {vault && !t.lastBody ? "Vault chain" : dmThreadPreviewLabel(t.lastBody)}
+                          {vault && !t.lastBody
+                            ? "Vault chain"
+                            : dmThreadPreviewLabel(t.lastBody)}
                         </span>
                         {unread ? <span className="ii1-msgs__unread" aria-label="Unread" /> : null}
                       </span>
@@ -1633,13 +1730,18 @@ export function Ii1ProfileMessages({
                   const isVault =
                     kind === "vault" || Boolean(parseVaultChainThreadId(activeThread.id));
                   const canOpenProfile = kind === "direct" && Boolean(activeThread.peerHandle);
+                  const displayName = cleanChainDisplayName(
+                    activeThread.peerDisplayName || activeThread.peerHandle,
+                  );
                   const peerSub = isVault
-                    ? "Vault chain"
+                    ? "Project chain"
                     : kind === "group"
                       ? `${activeThread.memberCount ?? ""} members`.trim() || "Group chain"
                       : kind === "lounge" || kind === "beta"
-                        ? "Shared chain"
-                        : `@${activeThread.peerHandle}`;
+                        ? "Lounge chain"
+                        : kind === "team"
+                          ? "Team chain"
+                          : `@${activeThread.peerHandle}`;
                   return (
                     <button
                       type="button"
@@ -1659,11 +1761,8 @@ export function Ii1ProfileMessages({
                     >
                       <ThreadAvatar thread={activeThread} />
                       <div className="ii1-msgs__chat-peer">
-                        <strong>{activeThread.peerDisplayName || activeThread.peerHandle}</strong>
+                        <strong>{displayName}</strong>
                         <span>{peerSub}</span>
-                        {!isVault && kind === "direct" ? (
-                          <span className="ii1-msgs__chat-secure">{II1_LINE_CHAINS_ENCRYPTED}</span>
-                        ) : null}
                       </div>
                     </button>
                   );
@@ -1718,7 +1817,9 @@ export function Ii1ProfileMessages({
                       vaultProjectId={vaultProjectIdFromThread(activeId, threads)}
                       hideReact={hideReactionsForThread(activeThread, activeId)}
                       canReply={activeThread?.memberStatus !== "pending"}
+                      chainPos={chainPositions.get(m.id) ?? "solo"}
                       onReply={startReplyToMessage}
+                      onJumpToReply={jumpToChainMessage}
                       onReact={(messageId, emoji, on) => void reactToMessage(messageId, emoji, on)}
                     />
                   ))}
@@ -1844,7 +1945,7 @@ export function Ii1ProfileMessages({
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder={
                     vaultProjectIdFromThread(activeId, threads)
-                      ? "Message the vault…"
+                      ? "Message the project…"
                       : II1_LINE_CHAINS_COMPOSE_PLACEHOLDER
                   }
                   maxLength={4000}

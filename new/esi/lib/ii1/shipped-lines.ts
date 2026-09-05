@@ -41,7 +41,8 @@ export const II1_LINE_CHAINS_EMPTY_PANE =
   "Open a chain to keep the next moments linked.";
 export const II1_LINE_CHAINS_COMPOSE_PLACEHOLDER = "Continue the chain…";
 export const II1_LINE_CHAINS_COMPOSE_LABEL = "Continue the chain";
-export const II1_LINE_CHAINS_ENCRYPTED = "Encrypted chain";
+/** @deprecated Chains never advertise encryption in UI; use II1_LINE_CHAIN_LABEL. */
+export const II1_LINE_CHAINS_ENCRYPTED = II1_LINE_CHAIN_LABEL;
 export const II1_LINE_CHAINS_NEW_LABEL = "New chain";
 export const II1_LINE_CHAINS_NEW_GROUP_LABEL = "New group chain";
 export const II1_LINE_CHAINS_FOLDER_PRIMARY = "Primary";
