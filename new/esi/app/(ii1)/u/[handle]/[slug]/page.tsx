@@ -2,24 +2,54 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PublicVaultPage } from "@/components/projects/PublicVaultPage";
 import { getCurrentUser } from "@/lib/auth/session";
+import { parseChronicleShareStateId, vaultChronicleOgImagePath } from "@/lib/chronicle/chronicle-share-landing";
 import { getPublicVaultPageByHandleSlug } from "@/lib/db/public-vault-page";
 import { getProjectRole } from "@/lib/db/project-access";
 import { canReadProject } from "@/lib/projects/vault-membership";
+import { getSiteMetadataBase } from "@/lib/seo/site-metadata";
 import "@/app/workspace.css";
 import "@/app/vault-hub.css";
 import "@/app/signup-chronicle.css";
 
 type PageProps = {
   params: Promise<{ handle: string; slug: string }>;
+  searchParams?:
+    | Promise<{ tab?: string; state?: string }>
+    | { tab?: string; state?: string };
 };
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
   const { handle, slug } = await params;
+  const sp = (await Promise.resolve(searchParams ?? {})) as { state?: string };
   const vault = await getPublicVaultPageByHandleSlug(handle, slug);
   if (!vault) return { title: "Vault · Esi" };
+  const title = `${vault.title} · @${vault.owner_handle} · Esi`;
+  const description = vault.description || `Vault Chronicle for @${vault.owner_handle}/${vault.slug}`;
+  const path = `/u/${encodeURIComponent(vault.owner_handle)}/${encodeURIComponent(vault.slug)}`;
+  const ogPath = vaultChronicleOgImagePath({
+    handle: vault.owner_handle,
+    slug: vault.slug,
+    stateId: parseChronicleShareStateId(sp.state),
+  });
+  const ogImage = new URL(ogPath, getSiteMetadataBase()).toString();
   return {
-    title: `${vault.title} · @${vault.owner_handle} · Esi`,
-    description: vault.description || `Vault Chronicle for @${vault.owner_handle}/${vault.slug}`,
+    title,
+    description,
+    alternates: { canonical: path },
+    openGraph: {
+      type: "article",
+      siteName: "II.I",
+      title,
+      description,
+      url: path,
+      images: [{ url: ogImage, width: 1200, height: 630, alt: title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [ogImage],
+    },
   };
 }
 
@@ -27,8 +57,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
  * GitHub-style public vault page: /u/{handle}/{slug}
  * Same Chronicle machine as desk; no People / Settings.
  */
-export default async function PublicUserVaultBySlugPage({ params }: PageProps) {
+export default async function PublicUserVaultBySlugPage({ params, searchParams }: PageProps) {
   const { handle, slug } = await params;
+  const sp = (await Promise.resolve(searchParams ?? {})) as { state?: string };
   const vault = await getPublicVaultPageByHandleSlug(handle, slug);
   if (!vault) notFound();
 
@@ -53,6 +84,7 @@ export default async function PublicUserVaultBySlugPage({ params }: PageProps) {
           forkParentId={vault.fork_parent_id}
           forkCredit={vault.fork_credit}
           canOpenDesk={canOpenDesk}
+          focusStateId={parseChronicleShareStateId(sp.state)}
         />
       </div>
     </main>

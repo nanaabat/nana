@@ -3,6 +3,7 @@
  * Process provenance (view / still / stamp / state / parent) is first-class.
  */
 
+import { vaultChronicleOgImagePath } from "@/lib/chronicle/chronicle-share-landing";
 import { linePermalink, lineShareImageUrl } from "@/lib/ii1/line-share";
 import { publicVaultDetailsHref } from "@/lib/projects/public-vault-href";
 import {
@@ -418,7 +419,15 @@ export function buildVaultSharePackage(input: {
     },
     permalink: absolutePath(origin, inAppHref),
     inAppHref,
-    ogImageUrl: absolutePath(origin, path),
+    ogImageUrl: absolutePath(
+      origin,
+      vaultChronicleOgImagePath({
+        handle,
+        slug: input.slug,
+        vaultId: input.vaultId,
+        stateId: input.stateId,
+      }),
+    ),
     projectId: input.vaultId,
     projectTitle: input.title,
     vaultHandle: handle,
