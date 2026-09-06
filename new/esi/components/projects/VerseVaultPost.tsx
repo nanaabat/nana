@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PaidPlanMark } from "./PaidPlanMark";
 import { VaultEngagementRail } from "./VaultEngagementRail";
 import { VaultFaceMedia } from "./VaultFaceMedia";
 import { publicVaultDetailsHref } from "@/lib/projects/public-vault-href";
 import type { PlanSlug } from "@/types/user";
+import type { VerseMediaKind } from "@/lib/vaultverse/verse-feed";
 
 export type VerseCollaborator = {
   userId: string;
@@ -16,6 +17,31 @@ export type VerseCollaborator = {
   avatarUrl: string | null;
 };
 
+export type VerseFeedCard = {
+  id: string;
+  projectId: string;
+  title: string;
+  slug: string;
+  owner_handle: string;
+  owner_display_name?: string | null;
+  owner_avatar_url?: string | null;
+  owner_plan?: PlanSlug | string | null;
+  mediaKind: VerseMediaKind;
+  mediaUrl: string;
+  mediaMediaKind: "image" | "video";
+  recordId: string | null;
+  stateId: string | null;
+  createdAt: string;
+  label: string;
+  star_count?: number;
+  fork_count?: number;
+  trace_count?: number;
+  share_count?: number;
+  starred_by_me?: boolean;
+  collaborators?: VerseCollaborator[];
+};
+
+/** @deprecated Prefer VerseFeedCard; kept for Vaultverse pill typing. */
 export type VerseVaultHit = {
   id: string;
   title: string;
@@ -24,6 +50,7 @@ export type VerseVaultHit = {
   cover_media_kind?: "image" | "video" | null;
   owner_handle: string;
   owner_display_name?: string | null;
+  owner_avatar_url?: string | null;
   owner_plan?: PlanSlug | string | null;
   star_count?: number;
   fork_count?: number;
@@ -34,29 +61,65 @@ export type VerseVaultHit = {
 };
 
 type Props = {
-  vault: VerseVaultHit;
+  post: VerseFeedCard;
+};
+
+type TraceRow = {
+  id: string;
+  body: string;
+  createdAt: string;
+  handle?: string | null;
+  displayName?: string | null;
 };
 
 /**
- * Ladder-style Verse post: people row + still only (no words on the media) + engagement rail.
+ * Ladder-style Verse post: avatar + name + paid tick + trip media + engagement.
+ * No caption words on the media.
  */
-export function VerseVaultPost({ vault }: Props) {
+export function VerseVaultPost({ post }: Props) {
   const router = useRouter();
   const [traceOpen, setTraceOpen] = useState(false);
   const [traceBody, setTraceBody] = useState("");
   const [traceBusy, setTraceBusy] = useState(false);
   const [traceMsg, setTraceMsg] = useState<string | null>(null);
-  const [traceCount, setTraceCount] = useState(Number(vault.trace_count || 0));
+  const [traceCount, setTraceCount] = useState(Number(post.trace_count || 0));
+  const [traces, setTraces] = useState<TraceRow[]>([]);
+  const [tracesLoaded, setTracesLoaded] = useState(false);
 
-  const handle = String(vault.owner_handle || "").replace(/^@/, "");
-  const display = String(vault.owner_display_name || handle || "Vault").trim() || "Vault";
-  const href = publicVaultDetailsHref({
+  const handle = String(post.owner_handle || "").replace(/^@/, "");
+  const display = String(post.owner_display_name || handle || "Vault").trim() || "Vault";
+  const vaultHref = publicVaultDetailsHref({
     handle,
-    vaultId: vault.id,
-    slug: vault.slug,
+    vaultId: post.projectId,
+    slug: post.slug,
     visibility: "public",
   });
-  const collabs = vault.collaborators ?? [];
+  const stateTip = post.stateId || post.recordId;
+  const mediaHref = stateTip
+    ? `${vaultHref}${vaultHref.includes("?") ? "&" : "?"}state=${encodeURIComponent(stateTip)}`
+    : vaultHref;
+  const collabs = post.collaborators ?? [];
+  const avatar = String(post.owner_avatar_url || "").trim() || null;
+
+  const loadTraces = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/projects/${post.projectId}/trace`, {
+        cache: "no-store",
+        credentials: "include",
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as { traces?: TraceRow[] };
+      setTraces(data.traces ?? []);
+      setTracesLoaded(true);
+    } catch {
+      /* ignore */
+    }
+  }, [post.projectId]);
+
+  useEffect(() => {
+    if (!traceOpen || tracesLoaded) return;
+    void loadTraces();
+  }, [traceOpen, tracesLoaded, loadTraces]);
 
   const submitTrace = useCallback(async () => {
     const body = traceBody.trim();
@@ -64,10 +127,19 @@ export function VerseVaultPost({ vault }: Props) {
     setTraceBusy(true);
     setTraceMsg(null);
     try {
-      const res = await fetch(`/api/projects/${vault.id}/trace`, {
+      const res = await fetch(`/api/projects/${post.projectId}/trace`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body }),
+        credentials: "include",
+        body: JSON.stringify({
+          body,
+          overlay: {
+            kind: post.mediaKind,
+            record_id: post.recordId,
+            state_id: post.stateId,
+            label: post.label,
+          },
+        }),
       });
       if (res.status === 401) {
         setTraceMsg("Sign in to leave a Trace.");
@@ -78,28 +150,50 @@ export function VerseVaultPost({ vault }: Props) {
         setTraceMsg(data.error || "Could not post Trace");
         return;
       }
+      const data = (await res.json().catch(() => ({}))) as { trace?: TraceRow };
       setTraceBody("");
-      setTraceOpen(false);
       setTraceCount((n) => n + 1);
+      if (data.trace) {
+        setTraces((prev) => [
+          {
+            id: data.trace!.id,
+            body: data.trace!.body,
+            createdAt: data.trace!.createdAt,
+            handle: data.trace!.handle ?? null,
+            displayName: data.trace!.displayName ?? null,
+          },
+          ...prev,
+        ]);
+      } else {
+        void loadTraces();
+      }
       setTraceMsg(null);
     } catch {
       setTraceMsg("Could not post Trace");
     } finally {
       setTraceBusy(false);
     }
-  }, [traceBody, traceBusy, vault.id]);
+  }, [traceBody, traceBusy, post, loadTraces]);
 
   return (
-    <article className="esi-verse-post">
+    <article className="esi-verse-post" data-media-kind={post.mediaKind}>
       <header className="esi-verse-post__people">
-        <Link href={handle ? `/u/${encodeURIComponent(handle)}` : href} className="esi-verse-post__author">
+        <Link
+          href={handle ? `/u/${encodeURIComponent(handle)}` : vaultHref}
+          className="esi-verse-post__author"
+        >
           <span className="esi-verse-post__av" aria-hidden>
-            {(display[0] || "?").toUpperCase()}
+            {avatar ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={avatar} alt="" />
+            ) : (
+              (display[0] || "?").toUpperCase()
+            )}
           </span>
           <span className="esi-verse-post__who">
             <span className="esi-verse-post__name">
               {display}
-              <PaidPlanMark plan={vault.owner_plan} className="esi-verse-post__mark" />
+              <PaidPlanMark plan={post.owner_plan} className="esi-verse-post__mark" />
             </span>
             {handle ? <span className="esi-verse-post__handle">@{handle}</span> : null}
           </span>
@@ -121,35 +215,35 @@ export function VerseVaultPost({ vault }: Props) {
         ) : null}
       </header>
 
-      <Link href={href} className="esi-verse-post__face" aria-label={`Open vault ${vault.title}`}>
-        {vault.cover_preview_url ? (
-          <VaultFaceMedia
-            src={vault.cover_preview_url}
-            kind={vault.cover_media_kind}
-            className="esi-verse-post__media"
-            videoClassName="esi-verse-post__media esi-verse-post__video"
-          />
-        ) : (
-          <span className="esi-verse-post__empty" />
-        )}
+      <Link
+        href={mediaHref}
+        className="esi-verse-post__face"
+        aria-label={`Open ${post.mediaKind === "seal" ? "Seal" : post.mediaKind === "moment" ? "Moment" : "vault"} in ${post.title}`}
+      >
+        <VaultFaceMedia
+          src={post.mediaUrl}
+          kind={post.mediaMediaKind}
+          className="esi-verse-post__media"
+          videoClassName="esi-verse-post__media esi-verse-post__video"
+        />
       </Link>
 
       <VaultEngagementRail
-        projectId={vault.id}
-        loved={Boolean(vault.starred_by_me)}
-        loves={Number(vault.star_count || 0)}
+        projectId={post.projectId}
+        loved={Boolean(post.starred_by_me)}
+        loves={Number(post.star_count || 0)}
         traces={traceCount}
-        forks={Number(vault.fork_count || 0)}
-        shares={Number(vault.share_count || 0)}
-        shareUrl={href}
+        forks={Number(post.fork_count || 0)}
+        shares={Number(post.share_count || 0)}
+        shareUrl={mediaHref}
         onTrace={() => setTraceOpen((o) => !o)}
-        onFork={() => router.push(`/projects/${vault.id}?fork=1`)}
+        onFork={() => router.push(`/projects/${post.projectId}?fork=1`)}
       />
 
       {traceOpen ? (
         <div className="esi-verse-post__trace">
           <label className="esi-verse-post__trace-label">
-            <span className="sr-only">Trace on this vault</span>
+            <span className="sr-only">Trace on this {post.mediaKind}</span>
             <textarea
               value={traceBody}
               onChange={(e) => setTraceBody(e.target.value)}
@@ -178,6 +272,16 @@ export function VerseVaultPost({ vault }: Props) {
             </button>
           </div>
           {traceMsg ? <p className="esi-verse-post__trace-msg">{traceMsg}</p> : null}
+          {traces.length > 0 ? (
+            <ul className="esi-verse-post__trace-list" aria-label="Recent traces">
+              {traces.slice(0, 6).map((t) => (
+                <li key={t.id} className="esi-verse-post__trace-item">
+                  <strong>{t.displayName || t.handle || "Someone"}</strong>
+                  <span>{t.body}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </div>
       ) : null}
     </article>
