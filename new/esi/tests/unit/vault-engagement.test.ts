@@ -54,6 +54,8 @@ describe("vault engagement ranking", () => {
       { id: "3", vault_world: null },
     ];
     expect(filterVaultsByWorld(rows, "all")).toHaveLength(3);
-    expect(filterVaultsByWorld(rows, "fashion").map((r) => r.id)).toEqual(["1"]);
+    // Exact match + untagged fill so worlds are not empty when public vaults exist.
+    expect(filterVaultsByWorld(rows, "fashion").map((r) => r.id)).toEqual(["1", "3"]);
+    expect(filterVaultsByWorld(rows, "engineering").map((r) => r.id)).toEqual(["2", "3"]);
   });
 });
