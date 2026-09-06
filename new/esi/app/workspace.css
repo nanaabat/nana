@@ -4790,12 +4790,28 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
   color: var(--esi-text);
   text-decoration: none;
   background: var(--esi-surface);
+  cursor: pointer;
+  font: inherit;
+  line-height: inherit;
+}
+
+.esi-vaults-hero__btn:hover {
+  border-color: color-mix(in srgb, var(--esi-text) 28%, var(--esi-border-subtle));
+  background: color-mix(in srgb, var(--esi-text) 6%, var(--esi-surface));
 }
 
 .esi-vaults-hero__joined {
-  margin: 0.75rem 0 0;
+  margin: 0.35rem 0 0;
   font-size: 0.8rem;
   color: var(--esi-text-muted);
+}
+
+.esi-vaults-hero__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.55rem 1rem;
+  min-width: 0;
 }
 
 .esi-vaults-hero__stats {
@@ -4803,6 +4819,38 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.75rem;
   margin-top: 1rem;
+}
+
+/* Dense inline stats beside username (Cursor / social header). */
+.esi-vaults-hero__stats--inline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.55rem 0.85rem;
+  grid-template-columns: none;
+}
+
+.esi-vaults-hero__stats--inline li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.28rem;
+  white-space: nowrap;
+}
+
+.esi-vaults-hero__stats--inline strong {
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--esi-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.esi-vaults-hero__stats--inline span {
+  font-size: 0.72rem;
+  color: var(--esi-text-muted);
 }
 
 /* II.I following-style social stats (number above quiet label). */
@@ -4838,8 +4886,14 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
 }
 
 @media (max-width: 560px) {
-  .esi-vaults-hero__stats:not(.esi-vaults-hero__stats--social) {
+  .esi-vaults-hero__stats:not(.esi-vaults-hero__stats--social):not(.esi-vaults-hero__stats--inline) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .esi-vaults-hero__title-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
   }
 }
 
@@ -5058,6 +5112,11 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
 }
 
 .esi-vaurs-pulse__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem 1rem;
   margin-bottom: 0.55rem;
 }
 
@@ -5070,6 +5129,35 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
 .esi-vaurs-pulse__count strong {
   color: var(--esi-text);
   font-weight: 650;
+}
+
+.esi-vaurs-pulse__years {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.28rem;
+}
+
+.esi-vaurs-pulse__year {
+  border: 1px solid transparent;
+  border-radius: 0.4rem;
+  padding: 0.2rem 0.5rem;
+  font: inherit;
+  font-size: 0.72rem;
+  color: var(--esi-text-muted);
+  background: transparent;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.esi-vaurs-pulse__year:hover {
+  color: var(--esi-text);
+  background: color-mix(in srgb, var(--esi-text) 6%, transparent);
+}
+
+.esi-vaurs-pulse__year.is-active {
+  color: var(--esi-on-accent);
+  background: var(--esi-accent);
+  border-color: var(--esi-accent);
 }
 
 .esi-vaurs-pulse__months {
@@ -5085,7 +5173,7 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
   display: flex;
   gap: 0.18rem;
   overflow-x: auto;
-  padding-bottom: 0.25rem;
+  padding: 0.2rem 0.15rem 0.35rem;
 }
 
 .esi-vaurs-pulse__week {
@@ -5098,7 +5186,26 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
   width: 0.62rem;
   height: 0.62rem;
   border-radius: 999px;
+  border: none;
+  padding: 0;
+  margin: 0;
+  display: block;
   background: color-mix(in srgb, var(--esi-text) 12%, transparent);
+  cursor: default;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s ease;
+}
+
+button.esi-vaurs-pulse__cell {
+  cursor: pointer;
+}
+
+button.esi-vaurs-pulse__cell:hover,
+button.esi-vaurs-pulse__cell:focus-visible {
+  transform: scale(1.35);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--esi-text) 28%, transparent);
+  outline: none;
+  z-index: 1;
+  position: relative;
 }
 
 .esi-vaurs-pulse__cell--0 {
@@ -5121,13 +5228,44 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
   background: var(--esi-vaurs-pulse);
 }
 
+.esi-vaurs-pulse__cell.is-pad {
+  opacity: 0.35;
+}
+
+.esi-vaurs-pulse__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 1rem;
+  margin-top: 0.55rem;
+}
+
 .esi-vaurs-pulse__legend {
   display: flex;
   align-items: center;
   gap: 0.28rem;
-  margin-top: 0.55rem;
   font-size: 0.68rem;
   color: var(--esi-text-muted);
+}
+
+.esi-vaurs-pulse__legend .esi-vaurs-pulse__cell {
+  cursor: default;
+  pointer-events: none;
+}
+
+.esi-vaurs-pulse__tip {
+  margin: 0;
+  min-height: 1.1em;
+  font-size: 0.72rem;
+  color: var(--esi-text-muted);
+  opacity: 0.75;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.esi-vaurs-pulse__tip.is-on {
+  color: var(--esi-text);
+  opacity: 1;
 }
 
 .esi-vaurs-records {
