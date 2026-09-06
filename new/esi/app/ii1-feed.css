@@ -5775,7 +5775,6 @@ a.ii1-follow-btn--inline {
 }
 
 .ii1-vault-still {
-  --esi-pulse: var(--esi-signature, #ff5722);
   break-inside: avoid;
   position: relative;
   display: block;
@@ -5791,31 +5790,37 @@ a.ii1-follow-btn--inline {
   color: inherit;
 }
 
-.ii1-vault-still__media img {
+.ii1-vault-still__media img,
+.ii1-vault-still__media video {
   width: 100%;
   height: auto;
   display: block;
   vertical-align: top;
 }
 
+.ii1-vault-still__media video {
+  pointer-events: none;
+  object-fit: cover;
+}
+
 .ii1-vault-still--h1 .ii1-vault-still__empty {
-  aspect-ratio: 4 / 5;
-  min-height: 8.5rem;
+  aspect-ratio: 3 / 5;
+  min-height: 9.5rem;
 }
 
 .ii1-vault-still--h2 .ii1-vault-still__empty {
-  aspect-ratio: 3 / 4;
-  min-height: 10rem;
+  aspect-ratio: 2 / 3;
+  min-height: 11rem;
 }
 
 .ii1-vault-still--h3 .ii1-vault-still__empty {
-  aspect-ratio: 2 / 3;
-  min-height: 12rem;
+  aspect-ratio: 9 / 16;
+  min-height: 13rem;
 }
 
 .ii1-vault-still--h4 .ii1-vault-still__empty {
-  aspect-ratio: 1 / 1;
-  min-height: 7.5rem;
+  aspect-ratio: 4 / 5;
+  min-height: 8rem;
 }
 
 .ii1-vault-still__empty {
@@ -7166,12 +7171,18 @@ a.ii1-profile__btn--square.ii1-profile__btn--primary[aria-label="New post"] {
   min-height: 11.5rem;
 }
 
-.ii1-phone-home__pill-cover img {
+.ii1-phone-home__pill-cover img,
+.ii1-phone-home__pill-cover video,
+.ii1-phone-home__pill-media {
   width: 100%;
   height: 100%;
   min-height: inherit;
   object-fit: cover;
   display: block;
+}
+
+.ii1-phone-home__pill-cover video {
+  pointer-events: none;
 }
 
 .ii1-phone-home__pill-empty {
@@ -7311,11 +7322,16 @@ a.ii1-profile__btn--square.ii1-profile__btn--primary[aria-label="New post"] {
   border-bottom: 1px solid var(--esi-border, var(--ii1-border));
 }
 
-.ii1-pin-card__cover img {
+.ii1-pin-card__cover img,
+.ii1-pin-card__cover video {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+.ii1-pin-card__cover video {
+  pointer-events: none;
 }
 
 .ii1-pin-card__cover-empty {

@@ -45,8 +45,12 @@ export interface ProjectWithMeta extends Project {
   watch_custom_events?: string[];
   /** Owner or collaborator role when listed via accessible vaults APIs. */
   membership_role?: string;
-  /** Vault viewcard: last Seal studio still (Universe / desk cards). */
+  /** Vault viewcard: last Seal studio still or owner still/video (Universe / desk cards). */
   cover_preview_url?: string | null;
   /** Seal tip / client_event_id for cover_preview_url. */
   cover_record_id?: string | null;
+  /** image (default) or video for cover_preview_url. */
+  cover_media_kind?: "image" | "video" | null;
+  /** Mime for the cover face (e.g. image/jpeg, video/mp4). */
+  cover_mime?: string | null;
 }

@@ -89,6 +89,7 @@ export function projectsToPins(
       forkHostTool: p.forkHostTool ?? null,
       openExactReady: Boolean(p.openExactReady),
       cover_preview_url: p.cover_preview_url ?? null,
+      cover_media_kind: p.cover_media_kind === "video" ? "video" : p.cover_media_kind === "image" ? "image" : null,
     };
   });
 }

@@ -42,7 +42,7 @@ export async function searchVaultverse(query: string, limit = 24): Promise<{
   const { data, error } = await admin
     .from("projects")
     .select(
-      "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_count, cover_preview_url, owner_slug",
+      "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_count, cover_preview_url, cover_media_kind, cover_mime, owner_slug",
     )
     .eq("visibility", "public")
     .or(`title.ilike.%${safe}%,slug.ilike.%${safe}%,owner_slug.ilike.%${safe}%`)
@@ -78,7 +78,7 @@ export async function listTrendingPublicVaults(limit = 24): Promise<VaultverseVa
   const primary = await admin
     .from("projects")
     .select(
-      "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_count, cover_preview_url, owner_slug",
+      "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_count, cover_preview_url, cover_media_kind, cover_mime, owner_slug",
     )
     .eq("visibility", "public")
     .order("public_page_visits", { ascending: false })
@@ -102,6 +102,39 @@ export async function listTrendingPublicVaults(limit = 24): Promise<VaultverseVa
   return attachVaultViewcardCovers(mapped);
 }
 
+/** Daily Verse: public vault stills ordered by recent Seal / publish activity. */
+export async function listVerseDailyPublicVaults(limit = 36): Promise<VaultverseVaultHit[]> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [];
+
+  const take = Math.min(Math.max(limit, 1), 60);
+  const primary = await admin
+    .from("projects")
+    .select(
+      "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_count, cover_preview_url, cover_media_kind, cover_mime, owner_slug",
+    )
+    .eq("visibility", "public")
+    .order("last_state_at", { ascending: false })
+    .limit(take);
+
+  const rows =
+    primary.error || !primary.data?.length
+      ? (
+          await admin
+            .from("projects")
+            .select(
+              "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, owner_slug, cover_preview_url",
+            )
+            .eq("visibility", "public")
+            .order("updated_at", { ascending: false })
+            .limit(take)
+        ).data
+      : primary.data;
+
+  const mapped = (rows ?? []).map((row) => mapVaultRow(row as Record<string, unknown>));
+  return attachVaultViewcardCovers(mapped);
+}
+
 function mapVaultRow(row: Record<string, unknown>): VaultverseVaultHit {
   return {
     id: String(row.id),
@@ -114,6 +147,13 @@ function mapVaultRow(row: Record<string, unknown>): VaultverseVaultHit {
     forkCount: row.fork_count != null ? Number(row.fork_count) : 0,
     cover_preview_url:
       row.cover_preview_url != null ? String(row.cover_preview_url).trim() || null : null,
+    cover_media_kind:
+      row.cover_media_kind === "video"
+        ? "video"
+        : row.cover_media_kind === "image"
+          ? "image"
+          : null,
+    cover_mime: row.cover_mime != null ? String(row.cover_mime).trim() || null : null,
     owner_handle: String(row.owner_slug || "").replace(/^@/, ""),
   };
 }

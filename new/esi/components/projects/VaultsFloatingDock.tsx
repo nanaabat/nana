@@ -6,7 +6,7 @@ import { useDraggableDock } from "@/hooks/useDraggableDock";
 
 const DOCK_POS_KEY = "esi-vaults-dock-pos";
 
-export type VaultsDockSurface = "vaults" | "vaultverse";
+export type VaultsDockSurface = "vaurs" | "vaults" | "vaultverse" | "verse";
 
 type Props = {
   surface: VaultsDockSurface;
@@ -14,6 +14,20 @@ type Props = {
   onNewVault: () => void;
   canCreate: boolean;
 };
+
+function VaursIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <circle cx="12" cy="9" r="3.2" stroke="currentColor" strokeWidth="1.7" />
+      <path
+        d="M6.2 18.2c1.4-2.4 3.4-3.6 5.8-3.6s4.4 1.2 5.8 3.6"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
 
 function VaultsIcon() {
   return (
@@ -41,6 +55,19 @@ function VaultverseIcon() {
         d="M4.5 12h15M12 4.5c2.4 2.6 3.6 5.2 3.6 7.5S14.4 16.9 12 19.5C9.6 16.9 8.4 14.3 8.4 12S9.6 7.1 12 4.5Z"
         stroke="currentColor"
         strokeWidth="1.45"
+      />
+    </svg>
+  );
+}
+
+function VerseIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M5 7.5h14M5 12h10M5 16.5h12"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
       />
     </svg>
   );
@@ -74,7 +101,7 @@ function DockIconBtn({
   );
 }
 
-/** Draggable Vaults / New / Vaultverse dock (Line dock pattern). */
+/** Draggable Vaurs / Vaults / + / Vaultverse / Verse dock (Line dock pattern). */
 export function VaultsFloatingDock({ surface, onSurface, onNewVault, canCreate }: Props) {
   const {
     edge,
@@ -101,6 +128,13 @@ export function VaultsFloatingDock({ surface, onSurface, onNewVault, canCreate }
       {...repositionPointerHandlers}
     >
       <DockIconBtn
+        active={surface === "vaurs"}
+        label="Vaurs"
+        onClick={guardClick(() => onSurface("vaurs"))}
+      >
+        <VaursIcon />
+      </DockIconBtn>
+      <DockIconBtn
         active={surface === "vaults"}
         label="Vaults"
         onClick={guardClick(() => onSurface("vaults"))}
@@ -126,6 +160,13 @@ export function VaultsFloatingDock({ surface, onSurface, onNewVault, canCreate }
         onClick={guardClick(() => onSurface("vaultverse"))}
       >
         <VaultverseIcon />
+      </DockIconBtn>
+      <DockIconBtn
+        active={surface === "verse"}
+        label="Verse"
+        onClick={guardClick(() => onSurface("verse"))}
+      >
+        <VerseIcon />
       </DockIconBtn>
     </nav>
   );

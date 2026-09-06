@@ -1,4 +1,10 @@
-import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import {
+  DeleteObjectsCommand,
+  GetObjectCommand,
+  ListObjectsV2Command,
+  PutObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 export {
@@ -85,6 +91,61 @@ export async function putIi1S3MediaObject(input: {
       Key: input.objectKey,
       Body: input.body,
       ContentType: input.contentType,
+    }),
+  );
+}
+
+/** Read object bytes (vault face preview, phone binaries, etc.). */
+export async function getIi1S3MediaObject(input: {
+  objectKey: string;
+}): Promise<{ bytes: Uint8Array; contentType: string } | null> {
+  const bucket = ii1MediaS3Bucket();
+  if (!bucket) return null;
+  try {
+    const res = await s3Client().send(
+      new GetObjectCommand({ Bucket: bucket, Key: input.objectKey }),
+    );
+    if (!res.Body) return null;
+    const bytes = await res.Body.transformToByteArray();
+    return {
+      bytes,
+      contentType: String(res.ContentType || "application/octet-stream"),
+    };
+  } catch (e) {
+    const name = e && typeof e === "object" && "name" in e ? String((e as { name?: string }).name) : "";
+    const code =
+      e && typeof e === "object" && "Code" in e ? String((e as { Code?: string }).Code) : "";
+    if (name === "NoSuchKey" || code === "NoSuchKey" || name === "NotFound") return null;
+    throw e;
+  }
+}
+
+/** List object keys under a prefix (max 100). */
+export async function listIi1S3MediaKeys(prefix: string): Promise<string[]> {
+  const bucket = ii1MediaS3Bucket();
+  if (!bucket) return [];
+  const res = await s3Client().send(
+    new ListObjectsV2Command({
+      Bucket: bucket,
+      Prefix: prefix,
+      MaxKeys: 100,
+    }),
+  );
+  return (res.Contents ?? [])
+    .map((o) => String(o.Key || "").trim())
+    .filter(Boolean);
+}
+
+/** Delete up to 100 keys (best-effort). */
+export async function deleteIi1S3MediaObjects(objectKeys: string[]): Promise<void> {
+  const bucket = ii1MediaS3Bucket();
+  if (!bucket || objectKeys.length === 0) return;
+  const keys = objectKeys.map((k) => k.trim()).filter(Boolean).slice(0, 100);
+  if (keys.length === 0) return;
+  await s3Client().send(
+    new DeleteObjectsCommand({
+      Bucket: bucket,
+      Delete: { Objects: keys.map((Key) => ({ Key })), Quiet: true },
     }),
   );
 }

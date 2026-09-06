@@ -1,5 +1,6 @@
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import type { ExploreFeedItem } from "@/lib/portfolio/explore-feed";
+import type { PublicProjectSummary } from "@/lib/portfolio/build-public-feed";
 import type { ProfileMoment, PublicProfile } from "@/types/profile";
 
 /**
@@ -13,6 +14,8 @@ export type ExploreTabProfile = {
   handle: string | null;
   avatarUrl: string | null;
   public: PublicProfile | null;
+  pinnedProjectIds: string[];
+  projects: PublicProjectSummary[];
 };
 
 let feedPromise: Promise<ExploreFeedItem[]> | null = null;
@@ -32,16 +35,64 @@ export function loadExploreTabFeed(): Promise<ExploreFeedItem[]> {
   return feedPromise;
 }
 
+function mapProjectsPayload(raw: unknown): PublicProjectSummary[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((row) => {
+      const r = row as Record<string, unknown>;
+      const role = String(r.membership_role || "owner");
+      if (role && role !== "owner") return null;
+      return {
+        id: String(r.id || ""),
+        title: String(r.title || ""),
+        slug: String(r.slug || r.title || ""),
+        state_count: Number(r.state_count ?? 0),
+        last_state_at: r.last_state_at ? String(r.last_state_at) : null,
+        visibility: (r.visibility as PublicProjectSummary["visibility"]) || "private",
+        forkParentId: r.fork_parent_id != null ? String(r.fork_parent_id) : null,
+        forkCount: r.fork_count != null ? Number(r.fork_count) : 0,
+        cover_preview_url:
+          r.cover_preview_url != null ? String(r.cover_preview_url).trim() || null : null,
+        cover_media_kind:
+          r.cover_media_kind === "video" ? "video" : r.cover_media_kind === "image" ? "image" : null,
+        cover_mime: r.cover_mime != null ? String(r.cover_mime).trim() || null : null,
+      } satisfies PublicProjectSummary;
+    })
+    .filter((p): p is PublicProjectSummary => Boolean(p?.id));
+}
+
 export function loadExploreTabProfile(): Promise<ExploreTabProfile> {
   if (!profilePromise) {
-    profilePromise = fetch("/api/profile", { credentials: "include" })
-      .then(async (res) => {
-        if (!res.ok) {
-          return { signedIn: false, handle: null, avatarUrl: null, public: null };
+    profilePromise = Promise.all([
+      fetch("/api/profile", { credentials: "include" }).then(async (res) => {
+        if (!res.ok) return null;
+        return (await res.json()) as {
+          public?: PublicProfile;
+          private?: { pinnedProjectIds?: string[] };
+        };
+      }),
+      fetch("/api/projects", { credentials: "include" }).then(async (res) => {
+        if (!res.ok) return [];
+        const data = await res.json();
+        return mapProjectsPayload(Array.isArray(data) ? data : (data as { projects?: unknown }).projects);
+      }),
+    ])
+      .then(([profileData, projects]) => {
+        if (!profileData) {
+          return {
+            signedIn: false,
+            handle: null,
+            avatarUrl: null,
+            public: null,
+            pinnedProjectIds: [],
+            projects: [],
+          };
         }
-        const data = (await res.json()) as { public?: PublicProfile };
-        const pub = data.public ?? null;
+        const pub = profileData.public ?? null;
         const handle = pub?.handle?.trim() || null;
+        const pinnedProjectIds = Array.isArray(profileData.private?.pinnedProjectIds)
+          ? profileData.private!.pinnedProjectIds!.map(String)
+          : [];
         return {
           signedIn: true,
           handle,
@@ -50,9 +101,18 @@ export function loadExploreTabProfile(): Promise<ExploreTabProfile> {
             pub && handle
               ? { ...pub, handle, avatarUrl: sanitizeAvatarUrl(pub.avatarUrl) ?? pub.avatarUrl }
               : pub,
+          pinnedProjectIds,
+          projects,
         };
       })
-      .catch(() => ({ signedIn: false, handle: null, avatarUrl: null, public: null }));
+      .catch(() => ({
+        signedIn: false,
+        handle: null,
+        avatarUrl: null,
+        public: null,
+        pinnedProjectIds: [],
+        projects: [],
+      }));
   }
   return profilePromise;
 }
