@@ -16,6 +16,9 @@ import type { ForkPackage, ForkPackageCredit, ForkHostPackageInput } from "@/lib
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 
 const PROJECT_SELECT_CORE =
+  "id, owner_id, title, description, visibility, created_at, updated_at, slug, owner_slug, license, readme, template_key, last_state_at, state_count, storage_bytes, fork_parent_id, star_count, public_page_visits, fork_count, cover_preview_url, cover_record_id, cover_media_kind, cover_mime";
+
+const PROJECT_SELECT_CORE_COVER_BASIC =
   "id, owner_id, title, description, visibility, created_at, updated_at, slug, owner_slug, license, readme, template_key, last_state_at, state_count, storage_bytes, fork_parent_id, star_count, public_page_visits, fork_count, cover_preview_url, cover_record_id";
 
 const PROJECT_SELECT_CORE_NO_COVER =
@@ -28,11 +31,20 @@ function isMissingForkPackageColumn(message: string): boolean {
   return /fork_package|fork_credit|fork_license_accepted_at|schema cache|column/i.test(message);
 }
 
+function isMissingCoverKindColumn(message: string): boolean {
+  return /cover_media_kind|cover_mime/i.test(message);
+}
+
 function isMissingCoverColumn(message: string): boolean {
-  return /cover_preview_url|cover_record_id|cover_updated_at|schema cache|column/i.test(message);
+  return /cover_preview_url|cover_record_id|cover_updated_at|cover_media_kind|cover_mime|schema cache|column/i.test(
+    message,
+  );
 }
 
 function projectSelectCoreForError(message: string): string {
+  if (isMissingCoverKindColumn(message) && !/cover_preview_url|cover_record_id/i.test(message)) {
+    return PROJECT_SELECT_CORE_COVER_BASIC;
+  }
   if (isMissingCoverColumn(message)) return PROJECT_SELECT_CORE_NO_COVER;
   return PROJECT_SELECT_CORE;
 }
@@ -90,6 +102,16 @@ function normalizeProjectWithMetaRow(row: Record<string, unknown>): ProjectWithM
     cover_record_id:
       row.cover_record_id != null && String(row.cover_record_id).trim()
         ? String(row.cover_record_id).trim()
+        : null,
+    cover_media_kind:
+      row.cover_media_kind === "video"
+        ? "video"
+        : row.cover_media_kind === "image"
+          ? "image"
+          : null,
+    cover_mime:
+      row.cover_mime != null && String(row.cover_mime).trim()
+        ? String(row.cover_mime).trim()
         : null,
   };
 }

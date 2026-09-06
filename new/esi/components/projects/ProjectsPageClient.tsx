@@ -163,10 +163,17 @@ export function ProjectsPageClient({
   const canCreateProject = canAddProject(plan, projects);
 
   const onCoverChange = useCallback(
-    (projectId: string, coverPreviewUrl: string) => {
+    (projectId: string, coverPreviewUrl: string, coverMediaKind?: "image" | "video" | null) => {
       applyProjects(
         projects.map((p) =>
-          p.id === projectId ? { ...p, cover_preview_url: coverPreviewUrl, cover_record_id: "manual" } : p,
+          p.id === projectId
+            ? {
+                ...p,
+                cover_preview_url: coverPreviewUrl,
+                cover_record_id: "manual",
+                cover_media_kind: coverMediaKind ?? p.cover_media_kind ?? null,
+              }
+            : p,
         ),
       );
     },

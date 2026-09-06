@@ -8,6 +8,7 @@ import { Ii1ChronicleReels } from "@/components/feed/Ii1ChronicleReels";
 import { Ii1CreatePost } from "@/components/feed/Ii1CreatePost";
 import { Ii1LineSurface } from "@/components/feed/Ii1LineSurface";
 import { Ii1ProfileView } from "@/components/feed/Ii1ProfileView";
+import { VaultFaceMedia } from "@/components/projects/VaultFaceMedia";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 import { closePhoneStackRoom } from "@/lib/nav/phone-pager-ui";
 import {
@@ -35,6 +36,7 @@ type VaultPill = {
   slug: string;
   owner_handle: string;
   cover_preview_url?: string | null;
+  cover_media_kind?: "image" | "video" | null;
   state_count: number;
 };
 
@@ -95,8 +97,12 @@ export function Ii1PhoneHomePanel() {
               >
                 <span className="ii1-phone-home__pill-cover">
                   {v.cover_preview_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={v.cover_preview_url} alt="" />
+                    <VaultFaceMedia
+                      src={v.cover_preview_url}
+                      kind={v.cover_media_kind}
+                      className="ii1-phone-home__pill-media"
+                      videoClassName="ii1-phone-home__pill-media"
+                    />
                   ) : (
                     <span className="ii1-phone-home__pill-empty">Seal</span>
                   )}
@@ -229,6 +235,8 @@ export function Ii1PhoneProfilePanel() {
         status: "ready";
         profile: PublicProfile;
         moments: ProfileMoment[];
+        publicProjects: import("@/lib/portfolio/build-public-feed").PublicProjectSummary[];
+        pinnedProjectIds: string[];
       }
   >({ status: "loading" });
 
@@ -246,6 +254,8 @@ export function Ii1PhoneProfilePanel() {
         status: "ready",
         profile: { ...pub, handle },
         moments,
+        publicProjects: profile.projects,
+        pinnedProjectIds: profile.pinnedProjectIds,
       });
     });
     return () => {
@@ -282,6 +292,8 @@ export function Ii1PhoneProfilePanel() {
     <Ii1ProfileView
       profile={state.profile}
       moments={state.moments}
+      publicProjects={state.publicProjects}
+      pinnedProjectIds={state.pinnedProjectIds}
       isOwner
       layout="side"
       viewerSignedIn

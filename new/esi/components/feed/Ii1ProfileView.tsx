@@ -13,6 +13,7 @@ import { Ii1ProfilePostsFeed } from "@/components/feed/Ii1ProfilePostsFeed";
 import { Ii1ProfileMessages } from "@/components/feed/Ii1ProfileMessages";
 import { Ii1ProfileLines } from "@/components/feed/Ii1ProfileLines";
 import { Ii1SocialGraph } from "@/components/feed/Ii1SocialGraph";
+import { VaultFaceMedia } from "@/components/projects/VaultFaceMedia";
 import { ProfileAvatarCrop } from "@/components/ui/ImageFrameEditor";
 import { uploadIi1ProcessMedia } from "@/lib/media/ii1-s3-upload-client";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
@@ -1242,8 +1243,10 @@ export function Ii1ProfileView({
                   aria-label={pin.name}
                 >
                   {pin.cover_preview_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={pin.cover_preview_url} alt="" />
+                    <VaultFaceMedia
+                      src={pin.cover_preview_url}
+                      kind={pin.cover_media_kind}
+                    />
                   ) : (
                     <span className="ii1-vault-still__empty">Seal</span>
                   )}
@@ -1317,8 +1320,7 @@ export function Ii1ProfileView({
           <article key={pin.id} className="ii1-pin-card">
             <Link href={chronographHref} className="ii1-pin-card__cover" aria-hidden={!pin.cover_preview_url}>
               {pin.cover_preview_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={pin.cover_preview_url} alt="" />
+                <VaultFaceMedia src={pin.cover_preview_url} kind={pin.cover_media_kind} />
               ) : (
                 <span className="ii1-pin-card__cover-empty">Seal face</span>
               )}
