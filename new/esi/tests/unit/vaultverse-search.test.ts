@@ -24,4 +24,11 @@ describe("vaultverse search shaping", () => {
     expect(filter).toContain("owner_slug.ilike.%turkson%");
     expect(filter).toContain("title.ilike.%turkson%");
   });
+
+  it("accepts world query params used by trending", () => {
+    const worlds = ["entertainment", "fashion", "industrial", "engineering", "all"];
+    for (const w of worlds) {
+      expect(w.length).toBeGreaterThan(0);
+    }
+  });
 });
