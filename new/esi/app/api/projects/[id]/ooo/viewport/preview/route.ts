@@ -30,6 +30,9 @@ export async function GET(request: Request, context: RouteContext) {
     return new NextResponse("client_event_id required", { status: 400 });
   }
 
+  const roleRaw = new URL(request.url).searchParams.get("role")?.trim().toLowerCase();
+  const role = roleRaw === "studio" ? "studio" : roleRaw === "witness" ? "witness" : null;
+
   let payloadStoragePath: string | null = null;
   let forkParentProjectId: string | null = null;
   const admin = createSupabaseServiceRoleClient();
@@ -47,7 +50,9 @@ export async function GET(request: Request, context: RouteContext) {
       eventRow?.payload && typeof eventRow.payload === "object"
         ? (eventRow.payload as Record<string, unknown>)
         : null;
-    const path = payload?.viewport_storage_path;
+    const pathKey =
+      role === "studio" ? "studio_viewport_storage_path" : "viewport_storage_path";
+    const path = payload?.[pathKey];
     payloadStoragePath = typeof path === "string" ? path.trim() || null : null;
     const parentId = (projectRow as { fork_parent_id?: string | null } | null)?.fork_parent_id;
     forkParentProjectId = parentId != null ? String(parentId).trim() || null : null;
@@ -58,6 +63,7 @@ export async function GET(request: Request, context: RouteContext) {
     clientEventId,
     payloadStoragePath,
     forkParentProjectId,
+    role,
   });
   if (!png) return new NextResponse("Viewport not found", { status: 404 });
 

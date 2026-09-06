@@ -1,10 +1,12 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { getStateByIdWithResolvedFiles } from "@/lib/db/states";
 import {
+  listStoredStudioViewportClientEventIds,
   listStoredViewportClientEventIds,
   previewUrlForViewportPayload,
   viewportClientEventIdMatchesStorage,
   viewportPreviewApiUrl,
+  viewportStudioPreviewApiUrl,
 } from "@/lib/db/ooo-viewport-capture";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import type { OooHistoryIngestRow } from "@/lib/ooo/chronicle-identity";
@@ -304,6 +306,10 @@ export async function listOooChronicleTimeline(
   forkParentProjectId = parentId != null ? String(parentId).trim() || null : null;
 
   const storedViewportIds = await listStoredViewportClientEventIds(projectId, forkParentProjectId);
+  const storedStudioIds = await listStoredStudioViewportClientEventIds(
+    projectId,
+    forkParentProjectId,
+  );
 
   const frames: PublicChronicleFrame[] = [];
   const total = events.length;
@@ -323,7 +329,14 @@ export async function listOooChronicleTimeline(
     let ext: string | undefined;
     let fileKind: string | undefined;
 
-    if (clientEventId && viewportClientEventIdMatchesStorage(storedViewportIds, clientEventId)) {
+    // Seal chapter card = studio cover when present; moments keep witness stills.
+    if (clientEventId && viewportClientEventIdMatchesStorage(storedStudioIds, clientEventId)) {
+      previewUrl = viewportStudioPreviewApiUrl(projectId, clientEventId);
+      previewKind = "image";
+    } else if (
+      clientEventId &&
+      viewportClientEventIdMatchesStorage(storedViewportIds, clientEventId)
+    ) {
       previewUrl = viewportPreviewApiUrl(projectId, clientEventId);
       previewKind = "image";
     } else {

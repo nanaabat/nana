@@ -38,7 +38,7 @@ internal static class DoodCopy
     public const string TipRefresh = "Reload this list.";
     public const string TipRetry = "Send waiting changes.";
     public const string TipClearQueue = "Discard waiting changes.";
-    public const string TipScrub = "Drag to preview. Click a row to stay.";
+    public const string TipScrub = "Drag to peek (amber). Click a row to stay (blue).";
     public const string TipModel = "Model for this sheet.";
     public const string TipVault = "The vault this sheet is in.";
     public const string TipSheet = "This file in the vault.";
