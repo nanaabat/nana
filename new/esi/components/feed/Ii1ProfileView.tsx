@@ -1251,8 +1251,11 @@ export function Ii1ProfileView({
                     <span className="ii1-vault-still__empty">Seal</span>
                   )}
                 </Link>
-                {isOwner ? (
-                  <div className="ii1-vault-still__chrome">
+                <div className="ii1-vault-still__meta">
+                  <Link href={chronographHref} className="ii1-vault-still__name">
+                    {pin.name}
+                  </Link>
+                  {isOwner ? (
                     <details className="ii1-vault-still__menu">
                       <summary className="ii1-vault-still__more" aria-label={`${pin.name} options`}>
                         ···
@@ -1288,12 +1291,12 @@ export function Ii1ProfileView({
                         ) : null}
                       </div>
                     </details>
-                  </div>
-                ) : (
-                  <span className="ii1-vault-still__more ii1-vault-still__more--static" aria-hidden>
-                    ···
-                  </span>
-                )}
+                  ) : (
+                    <span className="ii1-vault-still__more ii1-vault-still__more--static" aria-hidden>
+                      ···
+                    </span>
+                  )}
+                </div>
               </article>
             );
           })}
@@ -1390,7 +1393,7 @@ export function Ii1ProfileView({
     pins,
     "No pinned projects yet. Forks you own show here even while private.",
     "No pinned projects yet.",
-    { allowUnpin: true },
+    { allowUnpin: true, stillsOnly: true },
   );
 
   const vaultsGrid = pinsGridFor(
