@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ProjectList } from "@/components/projects/ProjectList";
 import { canAddProject } from "@/lib/billing/plan-gates";
@@ -163,28 +162,33 @@ export function ProjectsPageClient({
 
   const canCreateProject = canAddProject(plan, projects);
 
+  const onCoverChange = useCallback(
+    (projectId: string, coverPreviewUrl: string) => {
+      applyProjects(
+        projects.map((p) =>
+          p.id === projectId ? { ...p, cover_preview_url: coverPreviewUrl, cover_record_id: "manual" } : p,
+        ),
+      );
+    },
+    [applyProjects, projects],
+  );
+
   return (
-    <div className="esi-projects-page">
+    <div className="esi-projects-page esi-projects-page--docked">
       {showDbSetup && (
         <div className="mb-6">
           <DatabaseSetupNotice />
         </div>
       )}
-      <div className="mb-4 flex justify-end">
-        <Link
-          href="/projects/new"
-          className="text-sm font-medium text-[var(--esi-accent)] hover:underline"
-        >
-          + New vault
-        </Link>
-      </div>
       <ProjectList
         projects={projects}
         canCreateProject={canCreateProject}
         createProjectHref="/projects/new"
         pinIds={pinIds}
         onPinsChange={setPinIds}
+        onCoverChange={onCoverChange}
         profile={profile}
+        plan={plan}
         refreshing={refreshing}
       />
     </div>

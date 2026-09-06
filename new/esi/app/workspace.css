@@ -4197,8 +4197,8 @@ button.esi-workspace__rail-back:hover {
 }
 
 .esi-project-card__chip.is-pinned {
-  background: var(--esi-accent);
-  color: var(--esi-on-accent);
+  background: var(--esi-signature, #ff5722);
+  color: var(--esi-on-pulse, #ffffff);
   border-color: transparent;
 }
 
@@ -4214,8 +4214,8 @@ button.esi-workspace__rail-back:hover {
 }
 
 .esi-project-card__pin.is-on {
-  background: var(--esi-accent);
-  color: var(--esi-on-accent);
+  background: var(--esi-signature, #ff5722);
+  color: var(--esi-on-pulse, #ffffff);
   border-color: transparent;
 }
 
@@ -4227,6 +4227,223 @@ button.esi-workspace__rail-back:hover {
 
 .esi-project-card__pin:hover:not(:disabled):not(.is-disabled) {
   color: var(--esi-text);
+}
+
+/* Pinterest-style vault pins (still-first, irregular heights) */
+.esi-vault-pin {
+  --esi-pulse: var(--esi-signature, #ff5722);
+  --esi-on-pulse: #ffffff;
+  position: relative;
+  display: block;
+}
+
+.esi-vault-pin__media {
+  position: relative;
+  border-radius: 1rem;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--esi-text) 7%, var(--esi-surface));
+}
+
+.esi-vault-pin__link {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+}
+
+.esi-vault-pin__img {
+  width: 100%;
+  height: auto;
+  display: block;
+  vertical-align: top;
+}
+
+.esi-vault-pin--h1 .esi-vault-pin__empty {
+  min-height: 9rem;
+  aspect-ratio: 4 / 5;
+}
+
+.esi-vault-pin--h2 .esi-vault-pin__empty {
+  min-height: 11rem;
+  aspect-ratio: 3 / 4;
+}
+
+.esi-vault-pin--h3 .esi-vault-pin__empty {
+  min-height: 13rem;
+  aspect-ratio: 2 / 3;
+}
+
+.esi-vault-pin--h4 .esi-vault-pin__empty {
+  min-height: 8rem;
+  aspect-ratio: 1 / 1;
+}
+
+.esi-vault-pin__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  width: 100%;
+  color: var(--esi-text-muted);
+}
+
+.esi-vault-pin__empty-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.esi-vault-pin__empty-hint {
+  font-size: 0.78rem;
+  color: var(--esi-pulse, #ff5722);
+  font-weight: 600;
+}
+
+.esi-vault-pin__pulse-dot {
+  position: absolute;
+  top: 0.65rem;
+  left: 0.65rem;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  background: var(--esi-pulse, #ff5722);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--esi-surface) 80%, transparent);
+  z-index: 2;
+}
+
+.esi-vault-pin__chrome {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+  z-index: 3;
+}
+
+.esi-vault-pin__more {
+  border: none;
+  border-radius: 999px;
+  width: 1.85rem;
+  height: 1.85rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--esi-surface) 88%, transparent);
+  color: var(--esi-text);
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.esi-vault-pin:hover .esi-vault-pin__more,
+.esi-vault-pin__more[aria-expanded="true"],
+.esi-vault-pin:focus-within .esi-vault-pin__more {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .esi-vault-pin__more {
+    opacity: 1;
+  }
+}
+
+.esi-vault-pin__menu {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  right: 0;
+  min-width: 9.5rem;
+  padding: 0.35rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--esi-border-subtle);
+  background: var(--esi-surface);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--esi-text) 12%, transparent);
+  display: grid;
+  gap: 0.15rem;
+}
+
+.esi-vault-pin__menu button {
+  border: none;
+  background: transparent;
+  text-align: left;
+  padding: 0.45rem 0.55rem;
+  border-radius: 0.5rem;
+  color: var(--esi-text);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.esi-vault-pin__menu button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--esi-text) 6%, transparent);
+}
+
+.esi-vault-pin__menu button.is-danger {
+  color: var(--esi-error, #ef4444);
+}
+
+.esi-vault-pin__menu button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.esi-vault-pin__add {
+  position: absolute;
+  left: 50%;
+  bottom: 0.75rem;
+  transform: translateX(-50%);
+  z-index: 2;
+  border: none;
+  border-radius: 999px;
+  padding: 0.4rem 0.85rem;
+  font-size: 0.78rem;
+  font-weight: 650;
+  background: var(--esi-pulse, #ff5722);
+  color: var(--esi-on-pulse, #ffffff);
+  cursor: pointer;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--esi-pulse, #ff5722) 35%, transparent);
+}
+
+.esi-vault-pin__add:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.esi-vault-pin__meta {
+  padding: 0.45rem 0.15rem 0.15rem;
+}
+
+.esi-vault-pin__title {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 650;
+  color: var(--esi-text);
+  text-decoration: none;
+  line-height: 1.25;
+}
+
+.esi-vault-pin__title:hover {
+  color: var(--esi-pulse, #ff5722);
+}
+
+.esi-vault-pin__sub {
+  margin: 0.2rem 0 0;
+  font-size: 0.72rem;
+  color: var(--esi-text-muted);
+  line-height: 1.35;
+}
+
+.esi-vault-pin__msg {
+  margin: 0.25rem 0 0;
+  font-size: 0.7rem;
+  color: var(--esi-pulse, #ff5722);
+}
+
+html[data-esi-theme="light"] .esi-vault-pin__add {
+  color: var(--esi-on-pulse, #ffffff);
+}
+
+html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
+  box-shadow: 0 0 0 2px var(--esi-surface);
 }
 
 .esi-project-card__inner--viewcard {
@@ -4346,6 +4563,13 @@ button.esi-workspace__rail-back:hover {
   margin: 0;
   font-size: 1.35rem;
   color: var(--esi-text);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.esi-vaults-hero__mark {
+  flex: 0 0 auto;
 }
 
 .esi-vaults-hero__handle {
@@ -4378,9 +4602,400 @@ button.esi-workspace__rail-back:hover {
 
 .esi-vaults-hero__stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.75rem;
   margin-top: 1rem;
+}
+
+@media (max-width: 560px) {
+  .esi-vaults-hero__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.esi-vaults-hero__stat-value--plan {
+  text-transform: capitalize;
+  font-size: 1rem;
+}
+
+/* Paid plan ticks (Plus / Pro / Pro+ / Beta / Staff) */
+.esi-paid-mark {
+  display: block;
+  overflow: visible;
+  color: var(--esi-text);
+}
+
+.esi-paid-mark__fill {
+  fill: var(--esi-text);
+}
+
+.esi-paid-mark__ring,
+.esi-paid-mark__tick {
+  stroke: var(--esi-text);
+}
+
+.esi-paid-mark__check {
+  stroke: var(--esi-bg);
+  fill: none;
+}
+
+.esi-paid-mark--plus .esi-paid-mark__fill {
+  fill: color-mix(in srgb, var(--esi-text) 82%, var(--esi-accent));
+}
+
+.esi-paid-mark--pro .esi-paid-mark__fill,
+.esi-paid-mark--pro .esi-paid-mark__ring,
+.esi-paid-mark--pro .esi-paid-mark__tick {
+  fill: var(--esi-text);
+  stroke: var(--esi-text);
+}
+
+.esi-paid-mark--pro_plus {
+  color: var(--esi-signature, #ff5722);
+}
+
+.esi-paid-mark--pro_plus .esi-paid-mark__fill {
+  fill: var(--esi-signature, #ff5722);
+}
+
+.esi-paid-mark--pro_plus .esi-paid-mark__ring,
+.esi-paid-mark--pro_plus .esi-paid-mark__tick {
+  stroke: var(--esi-signature, #ff5722);
+}
+
+.esi-paid-mark--pro_plus .esi-paid-mark__check {
+  stroke: #ffffff;
+}
+
+.esi-paid-mark--beta {
+  color: var(--esi-signature, #ff5722);
+}
+
+.esi-paid-mark--beta .esi-paid-mark__fill {
+  fill: color-mix(in srgb, var(--esi-signature, #ff5722) 78%, var(--esi-text));
+}
+
+.esi-paid-mark--beta .esi-paid-mark__ring,
+.esi-paid-mark--beta .esi-paid-mark__tick {
+  stroke: var(--esi-signature, #ff5722);
+}
+
+.esi-paid-mark--beta .esi-paid-mark__check {
+  stroke: #ffffff;
+}
+
+.esi-paid-mark--staff .esi-paid-mark__fill {
+  fill: var(--esi-signature, #ff5722);
+}
+
+.esi-paid-mark--staff .esi-paid-mark__ring,
+.esi-paid-mark--staff .esi-paid-mark__tick {
+  stroke: color-mix(in srgb, var(--esi-signature, #ff5722) 70%, #fff);
+}
+
+.esi-paid-mark--staff .esi-paid-mark__check {
+  stroke: #ffffff;
+}
+
+/* Vaults floating dock */
+.esi-projects-page--docked,
+.esi-project-list--docked {
+  padding-bottom: 5.5rem;
+}
+
+.esi-vaults-tabs__quiet--float {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.5rem;
+  margin: 0;
+}
+
+.esi-vaults-dock {
+  position: fixed;
+  z-index: 80;
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 0.2rem;
+  width: min(22rem, calc(100vw - 1rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+  padding: 0.3rem 0.28rem;
+  border-radius: 999px;
+  border: 1px solid var(--esi-border-subtle);
+  background: color-mix(in srgb, var(--esi-surface) 92%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--esi-text) 16%, transparent);
+  touch-action: none;
+  color: var(--esi-text);
+}
+
+.esi-vaults-dock.is-edge-bottom {
+  left: 50%;
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+}
+
+.esi-vaults-dock.is-edge-top {
+  left: 50%;
+  top: calc(0.75rem + env(safe-area-inset-top, 0px));
+  transform: translateX(-50%);
+}
+
+.esi-vaults-dock.is-edge-left {
+  left: calc(0.65rem + env(safe-area-inset-left, 0px));
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.esi-vaults-dock.is-edge-right {
+  right: calc(0.65rem + env(safe-area-inset-right, 0px));
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.esi-vaults-dock.is-vertical {
+  flex-direction: column;
+  align-items: stretch;
+  width: auto;
+  border-radius: 1.25rem;
+  padding: 0.4rem 0.3rem;
+}
+
+.esi-vaults-dock.is-dragging {
+  opacity: 0.92;
+  cursor: grabbing;
+}
+
+.esi-vaults-dock__icon-btn,
+.esi-vaults-dock__new {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--esi-text-muted);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.12rem;
+  padding: 0.35rem 0.45rem;
+  border-radius: 999px;
+  cursor: pointer;
+  min-width: 3.6rem;
+}
+
+.esi-vaults-dock.is-vertical .esi-vaults-dock__icon-btn,
+.esi-vaults-dock.is-vertical .esi-vaults-dock__new {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 0.45rem;
+  min-width: 7.5rem;
+  border-radius: 0.75rem;
+}
+
+.esi-vaults-dock__icon {
+  display: inline-flex;
+  color: inherit;
+}
+
+.esi-vaults-dock__label {
+  font-size: 0.62rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.esi-vaults-dock__icon-btn.is-on,
+.esi-vaults-dock__new:not(:disabled):hover {
+  color: var(--esi-text);
+  background: color-mix(in srgb, var(--esi-text) 8%, transparent);
+}
+
+.esi-vaults-dock__icon-btn.is-on {
+  color: var(--esi-signature, #ff5722);
+}
+
+.esi-vaults-dock__new:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Vaultverse Worlds pills (Line Worlds energy) */
+.esi-vaultverse--worlds .esi-vaultverse__head {
+  margin-bottom: 0.75rem;
+}
+
+.esi-vaultverse__modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.65rem;
+}
+
+.esi-vaultverse__mode {
+  border: 1px solid var(--esi-border-subtle);
+  background: var(--esi-surface);
+  color: var(--esi-text-muted);
+  border-radius: 999px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.esi-vaultverse__mode.is-on {
+  background: var(--esi-signature, #ff5722);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.esi-vaultverse-pills {
+  --pills-ink: var(--esi-text);
+  --pills-mute: var(--esi-text-muted);
+  --pills-fill: color-mix(in srgb, var(--esi-surface) 72%, var(--esi-bg));
+  --pills-edge: color-mix(in srgb, var(--esi-border-subtle) 78%, transparent);
+  --pills-hot: color-mix(in srgb, var(--esi-signature, #ff5722) 18%, var(--pills-fill));
+  position: relative;
+  margin: 0.15rem 0 1.4rem;
+  padding: 0.85rem 0.35rem 1.15rem;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.esi-vaultverse-pills::before {
+  content: "";
+  position: absolute;
+  inset: 0.2rem 0.15rem auto;
+  height: min(18rem, 52vw);
+  border-radius: 2.4rem;
+  background:
+    radial-gradient(
+      120% 90% at 12% 8%,
+      color-mix(in srgb, var(--esi-signature, #ff5722) 16%, transparent),
+      transparent 58%
+    ),
+    radial-gradient(
+      90% 70% at 88% 18%,
+      color-mix(in srgb, var(--esi-text) 7%, transparent),
+      transparent 62%
+    );
+  pointer-events: none;
+  z-index: 0;
+}
+
+.esi-vaultverse-pills__lede {
+  position: relative;
+  z-index: 1;
+  margin: 0 0.2rem 0.85rem;
+  max-width: 22rem;
+  font-size: clamp(1.05rem, 2.6vw, 1.35rem);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.22;
+  color: var(--pills-ink);
+}
+
+.esi-vaultverse-pills__empty {
+  position: relative;
+  z-index: 1;
+  margin: 1rem 0.2rem;
+  padding: 1.2rem 1rem;
+  border: 1px dashed var(--pills-edge);
+  border-radius: 1.35rem;
+  text-align: center;
+  color: var(--pills-mute);
+}
+
+.esi-vaultverse-pills__cloud {
+  position: relative;
+  z-index: 1;
+  list-style: none;
+  margin: 0;
+  padding: 0.15rem 0.05rem 0.35rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem 0.5rem;
+}
+
+.esi-vaultverse-pills__item {
+  --pill-i: 0;
+  opacity: 0;
+  transform: translateY(10px) scale(0.92);
+  transition:
+    opacity 0.35s ease,
+    transform 0.45s cubic-bezier(0.22, 1.2, 0.36, 1);
+  transition-delay: calc(var(--pill-i) * 38ms);
+}
+
+.esi-vaultverse-pills.is-ready .esi-vaultverse-pills__item {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.esi-vaultverse-pills.has-focus .esi-vaultverse-pills__pill:not(.is-on) {
+  opacity: 0.45;
+}
+
+.esi-vaultverse-pills.has-focus .esi-vaultverse-pills__item.is-open {
+  z-index: 2;
+}
+
+.esi-vaultverse-pills__pill {
+  border: 1px solid var(--pills-edge);
+  background: var(--pills-fill);
+  color: var(--pills-ink);
+  border-radius: 999px;
+  padding: 0.45rem 0.85rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  cursor: pointer;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--esi-text) 6%, transparent);
+}
+
+.esi-vaultverse-pills__pill:hover,
+.esi-vaultverse-pills__pill:focus-visible {
+  transform: translateY(-1px) scale(1.03);
+  border-color: color-mix(in srgb, var(--esi-signature, #ff5722) 40%, var(--pills-edge));
+}
+
+.esi-vaultverse-pills__pill.is-w2 {
+  font-size: 0.9rem;
+  padding: 0.5rem 0.95rem;
+}
+
+.esi-vaultverse-pills__pill.is-w3 {
+  font-size: 1rem;
+  padding: 0.55rem 1.05rem;
+  background: var(--pills-hot);
+}
+
+.esi-vaultverse-pills__pill.is-w4 {
+  font-size: 1.12rem;
+  padding: 0.6rem 1.15rem;
+  background: color-mix(in srgb, var(--esi-signature, #ff5722) 22%, var(--pills-fill));
+  border-color: color-mix(in srgb, var(--esi-signature, #ff5722) 45%, var(--pills-edge));
+}
+
+.esi-vaultverse-pills__pill.is-on {
+  background: var(--esi-signature, #ff5722);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--esi-signature, #ff5722) 35%, transparent);
+}
+
+.esi-vaultverse-pills__sheet {
+  position: relative;
+  z-index: 1;
+  margin-top: 1rem;
+  max-width: 18rem;
+}
+
+.esi-vaultverse-pills__sheet-rail {
+  position: absolute;
+  left: -0.35rem;
+  top: 0.4rem;
+  bottom: 0.4rem;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--esi-signature, #ff5722);
 }
 
 .esi-vaults-hero__stat-label {
@@ -4429,14 +5044,8 @@ button.esi-workspace__rail-back:hover {
   margin-bottom: 0.85rem;
 }
 
-.esi-vault-masonry .esi-project-card__cover {
-  aspect-ratio: auto;
-  min-height: 9rem;
-  max-height: 18rem;
-}
-
-.esi-vault-masonry .esi-project-card__cover img {
-  max-height: 18rem;
+.esi-vault-masonry .esi-vault-pin__media {
+  box-shadow: none;
 }
 
 .esi-vaultverse__title {
