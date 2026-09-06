@@ -11,7 +11,12 @@ import { VaultsFloatingDock, type VaultsDockSurface } from "./VaultsFloatingDock
 import { VerseVaultPost, type VerseFeedCard, type VerseVaultHit } from "./VerseVaultPost";
 import { partitionVaultMembership } from "@/lib/projects/vault-membership";
 import { publicVaultDetailsHref } from "@/lib/projects/public-vault-href";
-import { buildVaultsPulseFromProjects } from "@/lib/projects/vaults-pulse";
+import {
+  buildVaultsPulseFromProjects,
+  formatVaultsPulseHover,
+  vaultsPulseYearOptions,
+  type VaultsPulseCell,
+} from "@/lib/projects/vaults-pulse";
 import {
   VAULT_WORLD_IDS,
   VAULT_WORLD_LABELS,
@@ -213,6 +218,8 @@ export function ProjectList({
   const [vvLoading, setVvLoading] = useState(false);
   const [pillFocus, setPillFocus] = useState<string | null>(null);
   const [pillsReady, setPillsReady] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
+  const [pulseHover, setPulseHover] = useState<string | null>(null);
 
   const { owned, shared } = partitionVaultMembership(projects);
   const hasRoles = projects.some((p) => p.membership_role);
@@ -225,7 +232,50 @@ export function ProjectList({
   const vaultCount = ownedList.length;
   const sealMoments = ownedList.reduce((n, p) => n + (p.state_count || 0), 0);
 
-  const pulse = useMemo(() => buildVaultsPulseFromProjects(ownedList), [ownedList]);
+  const pulseYears = useMemo(() => vaultsPulseYearOptions(ownedList), [ownedList]);
+  const [pulseYear, setPulseYear] = useState(() => pulseYears[0] ?? new Date().getFullYear());
+
+  useEffect(() => {
+    if (!pulseYears.includes(pulseYear)) setPulseYear(pulseYears[0] ?? pulseYear);
+  }, [pulseYears, pulseYear]);
+
+  const pulse = useMemo(
+    () => buildVaultsPulseFromProjects(ownedList, new Date(), pulseYear),
+    [ownedList, pulseYear],
+  );
+
+  const copyShareLink = useCallback(async () => {
+    if (typeof window === "undefined") return;
+    const path = handle ? `/u/${encodeURIComponent(handle)}` : "/projects";
+    const url = `${window.location.origin}${path}`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = url;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "absolute";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+      setShareCopied(true);
+      window.setTimeout(() => setShareCopied(false), 1800);
+    } catch {
+      setShareCopied(false);
+    }
+  }, [handle]);
+
+  const onPulseCellEnter = useCallback((cell: VaultsPulseCell) => {
+    setPulseHover(formatVaultsPulseHover(cell));
+  }, []);
+
+  const onPulseCellLeave = useCallback(() => {
+    setPulseHover(null);
+  }, []);
 
   const selectTab = useCallback((next: VaultsDockSurface) => {
     setTab(next);
@@ -317,7 +367,7 @@ export function ProjectList({
   const pills = useMemo(() => vvVaults.slice(0, 64), [vvVaults]);
 
   const hero = (
-    <header className="esi-vaults-hero esi-vaults-hero--cursor">
+    <header className="esi-vaults-hero esi-vaults-hero--cursor esi-vaults-hero--inline">
       <div className="esi-vaults-hero__row">
         <span className="esi-vaults-hero__avatar" aria-hidden>
           {profile?.avatarUrl ? (
@@ -328,44 +378,49 @@ export function ProjectList({
           )}
         </span>
         <div className="esi-vaults-hero__id">
-          <h2 id="esi-vaults-heading" className="esi-vaults-hero__name">
-            <span>{displayName}</span>
-            <PaidPlanMark plan={plan} className="esi-vaults-hero__mark" />
-          </h2>
+          <div className="esi-vaults-hero__title-row">
+            <h2 id="esi-vaults-heading" className="esi-vaults-hero__name">
+              <span>{displayName}</span>
+              <PaidPlanMark plan={plan} className="esi-vaults-hero__mark" />
+            </h2>
+            <ul className="esi-vaults-hero__stats esi-vaults-hero__stats--inline" aria-label="Vault stats">
+              <li>
+                <strong>{vaultCount}</strong>
+                <span>vaults</span>
+              </li>
+              <li>
+                <strong>{sealMoments}</strong>
+                <span>seals</span>
+              </li>
+              <li>
+                <strong>{sharedList.length}</strong>
+                <span>shared</span>
+              </li>
+              <li>
+                <strong>{pulse.contributions}</strong>
+                <span>active days</span>
+              </li>
+            </ul>
+          </div>
           {handle ? <p className="esi-vaults-hero__handle">@{handle}</p> : null}
+          {profile?.joinedLabel ? (
+            <p className="esi-vaults-hero__joined">{profile.joinedLabel}</p>
+          ) : null}
         </div>
         <div className="esi-vaults-hero__actions">
-          {handle ? (
-            <Link href={`/u/${encodeURIComponent(handle)}`} className="esi-vaults-hero__btn">
-              Share
-            </Link>
-          ) : null}
+          <button
+            type="button"
+            className="esi-vaults-hero__btn"
+            onClick={() => void copyShareLink()}
+            aria-live="polite"
+          >
+            {shareCopied ? "Copied" : "Share"}
+          </button>
           <Link href="/settings/profile" className="esi-vaults-hero__btn">
             Edit
           </Link>
         </div>
       </div>
-      {profile?.joinedLabel ? (
-        <p className="esi-vaults-hero__joined">{profile.joinedLabel}</p>
-      ) : null}
-      <ul className="esi-vaults-hero__stats esi-vaults-hero__stats--social" aria-label="Vault stats">
-        <li>
-          <strong>{vaultCount}</strong>
-          <span>vaults</span>
-        </li>
-        <li>
-          <strong>{sealMoments}</strong>
-          <span>seals</span>
-        </li>
-        <li>
-          <strong>{sharedList.length}</strong>
-          <span>shared</span>
-        </li>
-        <li>
-          <strong>{pulse.contributions}</strong>
-          <span>active days</span>
-        </li>
-      </ul>
     </header>
   );
 
@@ -383,32 +438,63 @@ export function ProjectList({
               <p className="esi-vaurs-pulse__count">
                 <strong>{pulse.contributions}</strong> Seal days in {pulse.year}
               </p>
+              <nav className="esi-vaurs-pulse__years" aria-label="Pulse year">
+                {pulseYears.map((y) => (
+                  <button
+                    key={y}
+                    type="button"
+                    className={`esi-vaurs-pulse__year${y === pulseYear ? " is-active" : ""}`}
+                    aria-pressed={y === pulseYear}
+                    onClick={() => setPulseYear(y)}
+                  >
+                    {y}
+                  </button>
+                ))}
+              </nav>
             </div>
             <div className="esi-vaurs-pulse__months" aria-hidden>
               {MONTHS.map((m, i) => (
                 <span key={`${m}-${i}`}>{m}</span>
               ))}
             </div>
-            <div className="esi-vaurs-pulse__grid" role="img" aria-label="Seal activity calendar">
-              {pulse.heatmap.map((week, wi) => (
+            <div
+              className="esi-vaurs-pulse__grid"
+              role="img"
+              aria-label="Seal activity calendar"
+              onMouseLeave={onPulseCellLeave}
+            >
+              {pulse.cells.map((week, wi) => (
                 <div key={wi} className="esi-vaurs-pulse__week">
-                  {week.map((level, di) => (
-                    <span
-                      key={di}
-                      className={`esi-vaurs-pulse__cell esi-vaurs-pulse__cell--${level}`}
+                  {week.map((cell) => (
+                    <button
+                      key={cell.date}
+                      type="button"
+                      className={`esi-vaurs-pulse__cell esi-vaurs-pulse__cell--${cell.level}${
+                        cell.inYear ? "" : " is-pad"
+                      }`}
+                      title={formatVaultsPulseHover(cell)}
+                      aria-label={formatVaultsPulseHover(cell)}
+                      onMouseEnter={() => onPulseCellEnter(cell)}
+                      onFocus={() => onPulseCellEnter(cell)}
+                      onBlur={onPulseCellLeave}
                     />
                   ))}
                 </div>
               ))}
             </div>
-            <div className="esi-vaurs-pulse__legend">
-              <span>Less</span>
-              <span className="esi-vaurs-pulse__cell esi-vaurs-pulse__cell--0" />
-              <span className="esi-vaurs-pulse__cell esi-vaurs-pulse__cell--1" />
-              <span className="esi-vaurs-pulse__cell esi-vaurs-pulse__cell--2" />
-              <span className="esi-vaurs-pulse__cell esi-vaurs-pulse__cell--3" />
-              <span className="esi-vaurs-pulse__cell esi-vaurs-pulse__cell--4" />
-              <span>More</span>
+            <div className="esi-vaurs-pulse__meta">
+              <div className="esi-vaurs-pulse__legend">
+                <span>Less</span>
+                <span className="esi-vaurs-pulse__cell esi-vaurs-pulse__cell--0" />
+                <span className="esi-vaurs-pulse__cell esi-vaurs-pulse__cell--1" />
+                <span className="esi-vaurs-pulse__cell esi-vaurs-pulse__cell--2" />
+                <span className="esi-vaurs-pulse__cell esi-vaurs-pulse__cell--3" />
+                <span className="esi-vaurs-pulse__cell esi-vaurs-pulse__cell--4" />
+                <span>More</span>
+              </div>
+              <p className={`esi-vaurs-pulse__tip${pulseHover ? " is-on" : ""}`} aria-live="polite">
+                {pulseHover || "Hover a day for Seal activity"}
+              </p>
             </div>
           </div>
           <RecordsLine series={pulse.recordSeries} total={pulse.totalRecords} />
