@@ -11,6 +11,7 @@ import {
 } from "@/lib/projects/vault-engagement";
 import { isSubscriptionRowActive } from "@/lib/billing/require-subscription";
 import type { PlanSlug } from "@/types/user";
+import type { SubscriptionStatus } from "@/types/billing";
 
 export type VaultverseCollaborator = {
   userId: string;
@@ -76,8 +77,11 @@ export async function searchVaultverse(query: string, limit = 24): Promise<{
     .or(`title.ilike.%${safe}%,slug.ilike.%${safe}%,owner_slug.ilike.%${safe}%`)
     .limit(Math.min(take * 3, 80));
 
-  let rows = primary.data;
-  if (primary.error || !rows?.length) {
+  let rows: Record<string, unknown>[] | null =
+    primary.error || !primary.data?.length
+      ? null
+      : (primary.data as unknown as Record<string, unknown>[]);
+  if (!rows?.length) {
     const fallback = await admin
       .from("projects")
       .select(SELECT_BASIC)
@@ -86,10 +90,10 @@ export async function searchVaultverse(query: string, limit = 24): Promise<{
       .order("updated_at", { ascending: false })
       .limit(take);
     if (fallback.error || !fallback.data?.length) return { users, vaults: [] };
-    rows = fallback.data;
+    rows = fallback.data as unknown as Record<string, unknown>[];
   }
 
-  const mapped = (rows ?? []).map((row) => mapVaultRow(row as Record<string, unknown>));
+  const mapped = rows.map((row) => mapVaultRow(row));
   const ranked = rankVaultsByEngagement(mapped).slice(0, take);
   const withMeta = await enrichVaultHits(ranked);
   return { users, vaults: withMeta };
@@ -110,18 +114,21 @@ export async function listTrendingPublicVaults(
     .eq("visibility", "public")
     .limit(120);
 
-  let rows = primary.data;
-  if (primary.error || !rows?.length) {
+  let rows: Record<string, unknown>[] | null =
+    primary.error || !primary.data?.length
+      ? null
+      : (primary.data as unknown as Record<string, unknown>[]);
+  if (!rows?.length) {
     const fallback = await admin
       .from("projects")
       .select(SELECT_BASIC)
       .eq("visibility", "public")
       .order("updated_at", { ascending: false })
       .limit(take);
-    rows = fallback.data;
+    rows = (fallback.data as unknown as Record<string, unknown>[] | null) ?? null;
   }
 
-  const mapped = (rows ?? []).map((row) => mapVaultRow(row as Record<string, unknown>));
+  const mapped = (rows ?? []).map((row) => mapVaultRow(row));
   const filtered = filterVaultsByWorld(mapped, world);
   const ranked = rankVaultsByEngagement(filtered).slice(0, take);
   return enrichVaultHits(ranked);
@@ -140,18 +147,21 @@ export async function listVerseDailyPublicVaults(limit = 36): Promise<Vaultverse
     .order("last_state_at", { ascending: false })
     .limit(90);
 
-  let rows = primary.data;
-  if (primary.error || !rows?.length) {
+  let rows: Record<string, unknown>[] | null =
+    primary.error || !primary.data?.length
+      ? null
+      : (primary.data as unknown as Record<string, unknown>[]);
+  if (!rows?.length) {
     const fallback = await admin
       .from("projects")
       .select(SELECT_BASIC)
       .eq("visibility", "public")
       .order("updated_at", { ascending: false })
       .limit(take);
-    rows = fallback.data;
+    rows = (fallback.data as unknown as Record<string, unknown>[] | null) ?? null;
   }
 
-  const mapped = (rows ?? []).map((row) => mapVaultRow(row as Record<string, unknown>));
+  const mapped = (rows ?? []).map((row) => mapVaultRow(row));
   // Blend recency with engagement: re-rank top recent pool.
   const ranked = rankVaultsByEngagement(mapped).slice(0, take);
   return enrichVaultHits(ranked);
@@ -229,7 +239,7 @@ async function loadOwnerPlans(ownerIds: string[]): Promise<Map<string, PlanSlug 
     };
     if (
       !isSubscriptionRowActive({
-        status: r.status ?? null,
+        status: (r.status || "canceled") as SubscriptionStatus,
         stripe_subscription_id: r.stripe_subscription_id ?? null,
         current_period_end: r.current_period_end ?? null,
       })
