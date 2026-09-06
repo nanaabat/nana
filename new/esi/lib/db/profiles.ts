@@ -657,15 +657,19 @@ function mapProfileProjectRow(row: ProfileProjectRow): PublicProjectSummary {
         : 0,
     forkHostTool,
     openExactReady,
+    cover_preview_url:
+      (row as { cover_preview_url?: string | null }).cover_preview_url != null
+        ? String((row as { cover_preview_url?: string | null }).cover_preview_url).trim() || null
+        : null,
   };
 }
 
 const PROFILE_PROJECT_SELECT =
-  "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_count, fork_package";
+  "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_count, fork_package, cover_preview_url";
 const PROFILE_PROJECT_SELECT_BASIC =
-  "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_count";
+  "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_count, cover_preview_url";
 const PROFILE_PROJECT_SELECT_NO_FORK_COUNT =
-  "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_package";
+  "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_package, cover_preview_url";
 
 async function queryProfileProjects(
   userId: string,

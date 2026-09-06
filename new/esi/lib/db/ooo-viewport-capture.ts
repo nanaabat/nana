@@ -121,6 +121,20 @@ export async function attachOooViewportCapture(input: {
   const previewUrl = studio
     ? viewportStudioPreviewApiUrl(input.projectId, input.clientEventId)
     : viewportPreviewApiUrl(input.projectId, input.clientEventId);
+
+  if (studio && previewUrl) {
+    try {
+      const { setProjectViewcard } = await import("@/lib/chronicle/vault-viewcard");
+      await setProjectViewcard({
+        projectId: input.projectId,
+        coverPreviewUrl: previewUrl,
+        coverRecordId: input.clientEventId,
+      });
+    } catch {
+      /* non-fatal */
+    }
+  }
+
   return { storagePath, previewUrl };
 }
 

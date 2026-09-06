@@ -13,6 +13,7 @@ import { postsToSearchMediaPins, searchPinPostId } from "@/lib/morpho/posts-to-s
 import { II1_ASPECT_RATIO, type Ii1Post } from "@/lib/morpho/post-formats";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import { mainProfileHref } from "@/lib/ii1/line-profile";
+import { publicVaultDetailsHref } from "@/lib/projects/public-vault-href";
 import { rankIi1PinsForSearch } from "@/lib/social/ii1-work-search";
 
 type Props = {
@@ -47,6 +48,15 @@ type SearchPerson = {
   tagline?: string;
   /** Newest public post ISO for new-post ring. */
   latestPostAt?: string;
+};
+
+type SearchVault = {
+  id: string;
+  title: string;
+  slug: string;
+  owner_handle: string;
+  cover_preview_url?: string | null;
+  state_count: number;
 };
 
 const GRID_COLUMNS = 3;
@@ -176,6 +186,8 @@ export function Ii1SearchMasonry({
   const [focusHandle, setFocusHandle] = useState<string | null>(null);
   const [people, setPeople] = useState<SearchPerson[]>([]);
   const [peopleLoading, setPeopleLoading] = useState(false);
+  const [vaultHits, setVaultHits] = useState<SearchVault[]>([]);
+  const [vaultsLoading, setVaultsLoading] = useState(false);
   const [linePins, setLinePins] = useState<Ii1Pin[]>([]);
   const [linesLoading, setLinesLoading] = useState(false);
   const loadMoreRef = useRef<HTMLDivElement>(null);
@@ -244,6 +256,8 @@ export function Ii1SearchMasonry({
     if (q.length < 1) {
       setPeople([]);
       setPeopleLoading(false);
+      setVaultHits([]);
+      setVaultsLoading(false);
       setLinePins([]);
       setLinesLoading(false);
       setFocusHandle(null);
@@ -252,14 +266,19 @@ export function Ii1SearchMasonry({
     }
     let cancelled = false;
     setPeopleLoading(true);
+    setVaultsLoading(true);
     const t = window.setTimeout(() => {
       void (async () => {
         try {
-          const res = await fetch(
-            `/api/explore/users/search?q=${encodeURIComponent(q)}`,
-            { credentials: "include" },
-          );
-          const data = (await res.json().catch(() => ({}))) as {
+          const [usersRes, vvRes] = await Promise.all([
+            fetch(`/api/explore/users/search?q=${encodeURIComponent(q)}`, {
+              credentials: "include",
+            }),
+            fetch(`/api/vaultverse/search?q=${encodeURIComponent(q)}`, {
+              credentials: "include",
+            }),
+          ]);
+          const usersData = (await usersRes.json().catch(() => ({}))) as {
             users?: Array<{
               handle: string;
               displayName?: string;
@@ -267,19 +286,44 @@ export function Ii1SearchMasonry({
               tagline?: string;
             }>;
           };
+          const vvData = (await vvRes.json().catch(() => ({}))) as {
+            users?: Array<{
+              handle: string;
+              displayName?: string;
+              avatarUrl?: string | null;
+              tagline?: string;
+            }>;
+            vaults?: SearchVault[];
+          };
           if (cancelled) return;
-          setPeople(
-            (data.users ?? []).map((u) => ({
-              handle: u.handle,
-              displayName: u.displayName || u.handle,
-              avatarUrl: u.avatarUrl,
-              tagline: u.tagline,
-            })),
-          );
+          const fromUsers = (usersData.users ?? []).map((u) => ({
+            handle: u.handle,
+            displayName: u.displayName || u.handle,
+            avatarUrl: u.avatarUrl,
+            tagline: u.tagline,
+          }));
+          const fromVv = (vvData.users ?? []).map((u) => ({
+            handle: u.handle,
+            displayName: u.displayName || u.handle,
+            avatarUrl: u.avatarUrl,
+            tagline: u.tagline,
+          }));
+          const byHandle = new Map<string, SearchPerson>();
+          for (const p of [...fromVv, ...fromUsers]) {
+            if (!byHandle.has(p.handle.toLowerCase())) byHandle.set(p.handle.toLowerCase(), p);
+          }
+          setPeople([...byHandle.values()]);
+          setVaultHits(Array.isArray(vvData.vaults) ? vvData.vaults.slice(0, 12) : []);
         } catch {
-          if (!cancelled) setPeople([]);
+          if (!cancelled) {
+            setPeople([]);
+            setVaultHits([]);
+          }
         } finally {
-          if (!cancelled) setPeopleLoading(false);
+          if (!cancelled) {
+            setPeopleLoading(false);
+            setVaultsLoading(false);
+          }
         }
       })();
     }, 220);
@@ -444,7 +488,15 @@ export function Ii1SearchMasonry({
   const gridShown = showPostsGrid || showLinesGrid;
   const gridEmpty = !gridShown || mosaicPins.length === 0;
   const peopleEmpty = !showPeople || mergedPeople.length === 0;
-  const empty = peopleEmpty && gridEmpty && !peopleLoading && !linesLoading && !showFocusSpine;
+  const vaultsEmpty = !hasQuery || vaultHits.length === 0;
+  const empty =
+    peopleEmpty &&
+    vaultsEmpty &&
+    gridEmpty &&
+    !peopleLoading &&
+    !vaultsLoading &&
+    !linesLoading &&
+    !showFocusSpine;
 
   function renderPinMedia(pin: Ii1Pin) {
     const isVideo = pin.mediaKind === "video" || /\.(mp4|webm|mov)(\?|$)/i.test(pin.src);
@@ -577,12 +629,20 @@ export function Ii1SearchMasonry({
 
   const resultCountLabel = (() => {
     if (!hasQuery) return null;
-    if ((peopleLoading || linesLoading) && mergedPeople.length === 0 && mosaicPins.length === 0) {
+    if (
+      (peopleLoading || vaultsLoading || linesLoading) &&
+      mergedPeople.length === 0 &&
+      vaultHits.length === 0 &&
+      mosaicPins.length === 0
+    ) {
       return "Searching…";
     }
     const parts: string[] = [];
     if (showPeople && mergedPeople.length > 0) {
       parts.push(`${mergedPeople.length} profile${mergedPeople.length === 1 ? "" : "s"}`);
+    }
+    if (vaultHits.length > 0) {
+      parts.push(`${vaultHits.length} vault${vaultHits.length === 1 ? "" : "s"}`);
     }
     if (gridShown && mosaicPins.length > 0) {
       const lineCount = mosaicPins.filter(isLinePin).length;
@@ -593,6 +653,40 @@ export function Ii1SearchMasonry({
     if (parts.length === 0) return null;
     return parts.join(" · ");
   })();
+
+  function renderVaultHits() {
+    if (!hasQuery || vaultHits.length === 0) return null;
+    return (
+      <div className="ii1-search__vaults" aria-label="Vaults">
+        <p className="ii1-search__vaults-label">Vaults</p>
+        <div className="ii1-search__vault-pills">
+          {vaultHits.map((v) => (
+            <a
+              key={v.id}
+              href={publicVaultDetailsHref({
+                handle: v.owner_handle,
+                vaultId: v.id,
+                slug: v.slug,
+                visibility: "public",
+              })}
+              className="ii1-search__vault-pill"
+            >
+              <span className="ii1-search__vault-pill-cover">
+                {v.cover_preview_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={v.cover_preview_url} alt="" loading="lazy" decoding="async" />
+                ) : (
+                  <span className="ii1-search__vault-pill-empty">Seal</span>
+                )}
+              </span>
+              <span className="ii1-search__vault-pill-title">{v.title}</span>
+              <span className="ii1-search__vault-pill-meta">@{v.owner_handle}</span>
+            </a>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   function clearSearch() {
     setQuery("");
@@ -669,6 +763,8 @@ export function Ii1SearchMasonry({
         ) : null}
 
         {renderPeopleRows()}
+
+        {renderVaultHits()}
 
         {showFocusSpine ? renderChronicleRows(focusPins) : null}
 

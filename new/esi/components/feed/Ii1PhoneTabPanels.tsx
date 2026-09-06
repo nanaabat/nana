@@ -29,13 +29,34 @@ export function Ii1PhoneSearchPanel() {
   return <Ii1ExploreSearch />;
 }
 
+type VaultPill = {
+  id: string;
+  title: string;
+  slug: string;
+  owner_handle: string;
+  cover_preview_url?: string | null;
+  state_count: number;
+};
+
 export function Ii1PhoneHomePanel() {
   const [items, setItems] = useState<ExploreFeedItem[] | null>(null);
   const [viewerHandle, setViewerHandle] = useState<string | null>(null);
   const [signedIn, setSignedIn] = useState(false);
+  const [vaultPills, setVaultPills] = useState<VaultPill[]>([]);
+  const [vaultsReady, setVaultsReady] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
+    // Content first: paint Vaultverse pills immediately; Ladder feed can lag.
+    void fetch("/api/vaultverse/search?mode=trending", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)
+      .then((vv) => {
+        if (cancelled) return;
+        const vaults = (vv as { vaults?: VaultPill[] } | null)?.vaults;
+        if (Array.isArray(vaults)) setVaultPills(vaults.slice(0, 24));
+        setVaultsReady(true);
+      });
     void Promise.all([loadExploreTabFeed(), loadExploreTabProfile()]).then(([feed, profile]) => {
       if (cancelled) return;
       setItems(feed);
@@ -47,21 +68,66 @@ export function Ii1PhoneHomePanel() {
     };
   }, []);
 
-  if (!items) {
+  if (!vaultsReady && !items) {
     return (
       <div className="ii1-phone-tab-panel__loading" aria-busy>
-        Loading Ladder…
+        Loading…
       </div>
     );
   }
 
   return (
-    <ExploreTimeMachineFeed
-      items={items}
-      viewerHandle={viewerHandle}
-      viewerSignedIn={signedIn}
-      feedScope="all"
-    />
+    <div className="ii1-phone-home">
+      <section className="ii1-phone-home__vaults" aria-label="Vaultverse">
+        <div className="ii1-phone-home__vaults-head">
+          <h2 className="ii1-phone-home__vaults-title">Vaultverse</h2>
+          <Link href="/projects?tab=vaultverse" className="ii1-phone-home__vaults-link">
+            Search
+          </Link>
+        </div>
+        {vaultPills.length > 0 ? (
+          <div className="ii1-phone-home__pills">
+            {vaultPills.map((v, i) => (
+              <Link
+                key={v.id}
+                href={`/u/${encodeURIComponent(v.owner_handle)}/${encodeURIComponent(v.slug || v.id)}`}
+                className={`ii1-phone-home__pill ii1-phone-home__pill--h${(i % 3) + 1}`}
+              >
+                <span className="ii1-phone-home__pill-cover">
+                  {v.cover_preview_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={v.cover_preview_url} alt="" />
+                  ) : (
+                    <span className="ii1-phone-home__pill-empty">Seal</span>
+                  )}
+                </span>
+                <span className="ii1-phone-home__pill-title">{v.title}</span>
+                <span className="ii1-phone-home__pill-meta">@{v.owner_handle}</span>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <p className="ii1-phone-home__vaults-empty">Public vaults will land here.</p>
+        )}
+      </section>
+      {items ? (
+        <>
+          <div className="ii1-phone-home__feed-label">
+            <span>Selected for you</span>
+          </div>
+          <ExploreTimeMachineFeed
+            items={items}
+            viewerHandle={viewerHandle}
+            viewerSignedIn={signedIn}
+            feedScope="all"
+          />
+        </>
+      ) : (
+        <p className="ii1-phone-tab-panel__loading" aria-busy>
+          Loading Ladder…
+        </p>
+      )}
+    </div>
   );
 }
 

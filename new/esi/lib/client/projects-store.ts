@@ -78,6 +78,18 @@ function normalizeStoredProject(x: unknown): ProjectWithMeta | null {
     watch_custom_events: Array.isArray(o.watch_custom_events)
       ? o.watch_custom_events.map((x) => String(x))
       : undefined,
+    cover_preview_url:
+      typeof o.cover_preview_url === "string" && o.cover_preview_url.trim()
+        ? o.cover_preview_url.trim()
+        : o.cover_preview_url === null
+          ? null
+          : undefined,
+    cover_record_id:
+      typeof o.cover_record_id === "string" && o.cover_record_id.trim()
+        ? o.cover_record_id.trim()
+        : o.cover_record_id === null
+          ? null
+          : undefined,
   };
 }
 

@@ -16,6 +16,9 @@ import type { ForkPackage, ForkPackageCredit, ForkHostPackageInput } from "@/lib
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 
 const PROJECT_SELECT_CORE =
+  "id, owner_id, title, description, visibility, created_at, updated_at, slug, owner_slug, license, readme, template_key, last_state_at, state_count, storage_bytes, fork_parent_id, star_count, public_page_visits, fork_count, cover_preview_url, cover_record_id";
+
+const PROJECT_SELECT_CORE_NO_COVER =
   "id, owner_id, title, description, visibility, created_at, updated_at, slug, owner_slug, license, readme, template_key, last_state_at, state_count, storage_bytes, fork_parent_id, star_count, public_page_visits, fork_count";
 
 const PROJECT_SELECT =
@@ -23,6 +26,15 @@ const PROJECT_SELECT =
 
 function isMissingForkPackageColumn(message: string): boolean {
   return /fork_package|fork_credit|fork_license_accepted_at|schema cache|column/i.test(message);
+}
+
+function isMissingCoverColumn(message: string): boolean {
+  return /cover_preview_url|cover_record_id|cover_updated_at|schema cache|column/i.test(message);
+}
+
+function projectSelectCoreForError(message: string): string {
+  if (isMissingCoverColumn(message)) return PROJECT_SELECT_CORE_NO_COVER;
+  return PROJECT_SELECT_CORE;
 }
 
 function normalizeProjectRow(row: Record<string, unknown>): Project {
@@ -71,6 +83,14 @@ function normalizeProjectWithMetaRow(row: Record<string, unknown>): ProjectWithM
         : null,
     fork_license_accepted_at:
       row.fork_license_accepted_at != null ? String(row.fork_license_accepted_at) : null,
+    cover_preview_url:
+      row.cover_preview_url != null && String(row.cover_preview_url).trim()
+        ? String(row.cover_preview_url).trim()
+        : null,
+    cover_record_id:
+      row.cover_record_id != null && String(row.cover_record_id).trim()
+        ? String(row.cover_record_id).trim()
+        : null,
   };
 }
 
@@ -428,7 +448,16 @@ export async function listProjectsForUser(ownerId: string): Promise<ProjectWithM
           .select(PROJECT_SELECT_CORE)
           .eq("owner_id", ownerId)
           .order("updated_at", { ascending: false })
-      : null;
+      : primary.error && isMissingCoverColumn(primary.error.message)
+        ? await supabase
+            .from("projects")
+            .select(
+              PROJECT_SELECT_CORE_NO_COVER +
+                ", fork_package, fork_credit, fork_license_accepted_at",
+            )
+            .eq("owner_id", ownerId)
+            .order("updated_at", { ascending: false })
+        : null;
 
   const error = fallback?.error ?? primary.error;
   const data = fallback?.data ?? primary.data;
@@ -476,7 +505,15 @@ export async function listAccessibleProjectsForUser(userId: string): Promise<Pro
     const fallback =
       primary.error && isMissingForkPackageColumn(primary.error.message)
         ? await client.from("projects").select(PROJECT_SELECT_CORE).in("id", ids)
-        : null;
+        : primary.error && isMissingCoverColumn(primary.error.message)
+          ? await client
+              .from("projects")
+              .select(
+                PROJECT_SELECT_CORE_NO_COVER +
+                  ", fork_package, fork_credit, fork_license_accepted_at",
+              )
+              .in("id", ids)
+          : null;
     const error = fallback?.error ?? primary.error;
     const data = fallback?.data ?? primary.data;
     if (error) {
