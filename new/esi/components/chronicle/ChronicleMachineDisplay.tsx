@@ -69,6 +69,9 @@ type ChronicleMachineDisplayProps = {
   hideEmptyOpenVault?: boolean;
   /** Compact icon toolbar instead of text CTAs (vault Chronicle tab). */
   iconActions?: boolean;
+  /** Open Seal → Moments drill (vault Chronicle Seals / Seal CAD). */
+  onOpenSealMoments?: (frame: PublicChronicleFrame) => void;
+  openSealMomentsLabel?: string;
 };
 
 function FrameThumb({ frame }: { frame: PublicChronicleFrame }) {
@@ -181,6 +184,8 @@ export function ChronicleMachineDisplay({
   newSealNotice = null,
   hideEmptyOpenVault = false,
   iconActions = false,
+  onOpenSealMoments,
+  openSealMomentsLabel = "Open moments for this Seal",
 }: ChronicleMachineDisplayProps) {
   const filmstripRef = useRef<HTMLDivElement>(null);
   const [forkOpen, setForkOpen] = useState(false);
@@ -501,7 +506,16 @@ export function ChronicleMachineDisplay({
               role="listitem"
               className={`esi-tm-machine__frame${isActive ? " is-active" : ""}${f.isLatest ? " is-current" : ""}`}
               onClick={() => onIndexChange(i)}
-              title={demoMode ? f.label : `${f.label} · drag onto Vault chain`}
+              onDoubleClick={() => {
+                if (!demoMode && onOpenSealMoments && f.isSealTip) onOpenSealMoments(f);
+              }}
+              title={
+                demoMode
+                  ? f.label
+                  : f.isSealTip && onOpenSealMoments
+                    ? `${f.label} · double-click to open moments`
+                    : `${f.label} · drag onto Vault chain`
+              }
               draggable={!demoMode}
               onDragStart={(e) => {
                 if (demoMode) return;
@@ -570,11 +584,20 @@ export function ChronicleMachineDisplay({
                   onClick={() => setCompareIndex(safeIndex)}
                 />
               ) : null}
-              <VaultIconButton
-                label={demoMode ? "Preview moment" : "Open moment"}
-                icon={<VaultOpenMomentIcon />}
-                href={momentHref}
-              />
+              {!demoMode && onOpenSealMoments && frame.isSealTip ? (
+                <VaultIconButton
+                  label={openSealMomentsLabel}
+                  icon={<VaultOpenMomentIcon />}
+                  title="Drill into the moments that led to this Seal"
+                  onClick={() => onOpenSealMoments(frame)}
+                />
+              ) : (
+                <VaultIconButton
+                  label={demoMode ? "Preview moment" : "Open moment"}
+                  icon={<VaultOpenMomentIcon />}
+                  href={momentHref}
+                />
+              )}
               {!demoMode && onRefresh ? (
                 <VaultIconButton
                   label={refreshing ? "Refreshing" : "Refresh"}
@@ -675,6 +698,16 @@ export function ChronicleMachineDisplay({
               title="Set left pane (A) to current scrub"
             >
               Pin A here
+            </button>
+          ) : null}
+          {!demoMode && onOpenSealMoments && frame.isSealTip ? (
+            <button
+              type="button"
+              className="esi-workspace__cta esi-workspace__cta--primary"
+              title="Drill into the moments that led to this Seal"
+              onClick={() => onOpenSealMoments(frame)}
+            >
+              {openSealMomentsLabel}
             </button>
           ) : null}
           <Link href={momentHref} className="esi-workspace__cta esi-workspace__cta--primary">
