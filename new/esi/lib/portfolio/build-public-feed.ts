@@ -12,6 +12,13 @@ export type PublicProjectSummary = {
   forkParentId?: string | null;
   /** How many child vaults point at this one via fork_parent_id. */
   forkCount?: number;
+  /** Alias used by engagement ranking helpers. */
+  fork_count?: number;
+  star_count?: number;
+  share_count?: number;
+  trace_count?: number;
+  public_page_visits?: number;
+  vault_world?: string | null;
   /** Host tool from fork_package when Open Exact tip is present (e.g. rhino). */
   forkHostTool?: string | null;
   /** True when fork_package has tip artifact for Open Exact in the source CAD host. */
