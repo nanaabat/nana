@@ -4,6 +4,7 @@ import {
   oooViewportStoragePath,
   sanitizeViewportClientEventId,
   viewportClientEventIdMatchesStorage,
+  viewportStoragePathCandidates,
   viewportStudioPreviewApiUrl,
 } from "@/lib/db/ooo-viewport-capture";
 
@@ -27,5 +28,30 @@ describe("viewportClientEventIdMatchesStorage", () => {
     expect(viewportClientEventIdMatchesStorage(stored, "rec:abc/123?x")).toBe(true);
     expect(viewportClientEventIdMatchesStorage(stored, "rec-abc-123-x")).toBe(true);
     expect(viewportClientEventIdMatchesStorage(stored, "missing")).toBe(false);
+  });
+});
+
+describe("viewportStoragePathCandidates", () => {
+  it("prefers studio path when role is studio", () => {
+    const paths = viewportStoragePathCandidates({
+      projectId: "child",
+      clientEventId: "seal-1",
+      payloadStoragePath: "child/ooo-viewports/seal-1.studio.png",
+      forkParentProjectId: "parent",
+      role: "studio",
+    });
+    expect(paths[0]).toBe("child/ooo-viewports/seal-1.studio.png");
+    expect(paths).toContain("parent/ooo-viewports/seal-1.studio.png");
+    expect(paths.every((p) => !p.endsWith(".png") || p.endsWith(".studio.png"))).toBe(true);
+  });
+
+  it("uses witness path by default", () => {
+    const paths = viewportStoragePathCandidates({
+      projectId: "child",
+      clientEventId: "mom-1",
+      role: "witness",
+    });
+    expect(paths[0]).toBe("child/ooo-viewports/mom-1.png");
+    expect(paths.some((p) => p.endsWith(".studio.png"))).toBe(false);
   });
 });

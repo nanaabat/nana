@@ -131,10 +131,10 @@ function ViewportContent({ frame, versionLabel }: { frame: PublicChronicleFrame;
     );
   }
 
-  const ext = frame.ext ?? "step";
+  const ext = frame.ext ?? "3dm";
   const kind = frame.fileKind ?? (frame.eventKind === "action" ? "Rhino command" : "Design file");
 
-  if (frame.eventKind === "action") {
+  if (frame.eventKind === "action" || !frame.filename) {
     return (
       <div key={frame.stateId} className="esi-tm-machine__project-file esi-tm-machine__project-file--action">
         <p className="esi-tm-machine__file-kind">OOO HISTORY</p>

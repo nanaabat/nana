@@ -25,7 +25,11 @@ Do not build these until Dood stills are proven. Seal create never Lands. Two ca
 8. Presence (who is on this Seal)
 9. Green/red Looking Diff (mesh). Stills compare stays until then
 10. Seal 360 / Speckle-class look (never a Seal-only viewer that skips Land)
+11. Scrub chrome: optional filmstrip beside Seals/Moments rows (DaVinci/Resolve playhead next to thumbnails). Keep amber peek vs blue Here. Never move list selection on every scrub tick (Premiere lag lesson).
+12. User-facing name for tip CAD: prefer "Seal file" / "Exact CAD" in Chronicle Download copy; keep `tip-cad` as the API. Tip CAD = exact host .3dm for that Seal tip (Download / Open Exact). Moments that led to it stay History Land, not a second file format.
 
 ## Learn, then lock rules
 
 Marks stay on a Seal or moment id. Carry / Land is explicit. No Speckle viewer as review. No screenshot button. Dood is the shutter.
+
+Scrub feel references: Premiere / Resolve / FCP playhead vs selection (peek ≠ stay), amber vs cool blue. Warm Activate only on Preview; never cold Land on scrub.
