@@ -16,6 +16,8 @@ export type PublicProjectSummary = {
   forkHostTool?: string | null;
   /** True when fork_package has tip artifact for Open Exact in the source CAD host. */
   openExactReady?: boolean;
+  /** Vault viewcard: last Seal studio still. */
+  cover_preview_url?: string | null;
 };
 
 export function projectToPortfolioMoment(p: PublicProjectSummary): ProfileMoment {

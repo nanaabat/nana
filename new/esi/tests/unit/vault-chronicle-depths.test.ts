@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   attachSheetChronicleCovers,
+  coverPreviewFromFrames,
   framesForSheet,
   framesFromSealMoments,
   sealFramesForSheet,
@@ -160,5 +161,9 @@ describe("vault-chronicle-depths", () => {
     });
     expect(span.map((f) => f.oooEventId)).toEqual(["m1", "s1"]);
     expect(span[1].isSealTip).toBe(true);
+  });
+
+  it("coverPreviewFromFrames prefers latest seal tip", () => {
+    expect(coverPreviewFromFrames(frames)).toBe("/p/s1.studio.png");
   });
 });

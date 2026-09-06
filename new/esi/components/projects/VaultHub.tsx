@@ -197,6 +197,9 @@ export function VaultHub({
   return (
     <div className="esi-vault-desk">
       <header className="esi-vault-desk__crumb">
+        <Link href="/projects" className="esi-vault-desk__back">
+          ← All vaults
+        </Link>
         <span className="esi-vault-desk__owner">{project.owner_slug || "you"}</span>
         <span className="esi-vault-desk__slash">/</span>
         <h1 className="esi-vault-desk__name">{project.title}</h1>

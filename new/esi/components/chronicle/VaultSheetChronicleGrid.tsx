@@ -51,11 +51,13 @@ export function VaultSheetChronicleGrid({ sheets, loading, onOpenSheet }: Props)
                 {" · "}
                 {sheet.moment_count} moment{sheet.moment_count === 1 ? "" : "s"}
               </span>
-              {sheet.main_tip_label ? (
-                <span className="esi-vault-chronicle-sheet__tip">
-                  Tip · {sheet.main_tip_label}
-                </span>
-              ) : null}
+              <span className="esi-vault-chronicle-sheet__tip">
+                {sheet.cover_preview_url
+                  ? sheet.main_tip_label
+                    ? `Last Seal · ${sheet.main_tip_label}`
+                    : "Last Seal face"
+                  : "No Seal still yet"}
+              </span>
             </span>
           </button>
         </li>

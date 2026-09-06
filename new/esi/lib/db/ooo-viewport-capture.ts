@@ -367,3 +367,42 @@ export async function resolveLatestStoredViewportPreviewUrl(
   if (!latest) return null;
   return viewportPreviewApiUrl(projectId, latest.eventId);
 }
+
+/** Newest Seal studio still for vault viewcards (Universe / profile pins). */
+export async function resolveLatestStoredStudioViewportPreviewUrl(
+  projectId: string,
+  forkParentProjectId?: string | null,
+): Promise<string | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+
+  const prefixes = [projectId];
+  const parent = forkParentProjectId?.trim();
+  if (parent && parent !== projectId) prefixes.push(parent);
+
+  let latest: { eventId: string; updatedAt: number } | null = null;
+
+  for (const prefix of prefixes) {
+    const { data, error } = await admin.storage.from(STORAGE_BUCKET).list(`${prefix}/ooo-viewports`, {
+      limit: 1000,
+      sortBy: { column: "updated_at", order: "desc" },
+    });
+    if (error) continue;
+    for (const file of data ?? []) {
+      const name = String(file.name || "");
+      if (!name.endsWith(".studio.png")) continue;
+      const eventId = name.slice(0, -".studio.png".length);
+      if (!eventId) continue;
+      const updatedAt = file.updated_at ? Date.parse(String(file.updated_at)) : 0;
+      if (!latest || updatedAt > latest.updatedAt) {
+        latest = { eventId, updatedAt };
+      }
+    }
+  }
+
+  if (!latest) {
+    return resolveLatestStoredViewportPreviewUrl(projectId, forkParentProjectId);
+  }
+  return viewportStudioPreviewApiUrl(projectId, latest.eventId);
+}
+

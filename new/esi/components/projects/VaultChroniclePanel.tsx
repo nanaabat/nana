@@ -249,10 +249,20 @@ export function VaultChroniclePanel({
   }, [loadDepth]);
 
   const kicker = useMemo(() => {
-    if (depth === "sheets") return "Sheets";
-    if (depth === "seals") return `Seals · ${sheetParam || "sheet"}`;
-    return `Moments · ${sealLabel || sheetParam || "Seal"}`;
+    if (depth === "sheets") return "Sheets in this vault";
+    if (depth === "seals") return `Seals on ${sheetParam || "sheet"}`;
+    return `Moments for ${sealLabel || "this Seal"}`;
   }, [depth, sealLabel, sheetParam]);
+
+  const depthHint = useMemo(() => {
+    if (depth === "sheets") {
+      return "Each card is the last Seal still on that sheet. Open a sheet to time-machine its Seals.";
+    }
+    if (depth === "seals") {
+      return "Scrub Seals on this sheet. Open moments to see the path that led to a Seal.";
+    }
+    return "Witness stills for moments in this Seal. Tip uses the studio Seal face.";
+  }, [depth]);
 
   function onIndexChange(next: number) {
     setIndex(next);
@@ -270,6 +280,9 @@ export function VaultChroniclePanel({
     <div className="esi-vault-chronicle">
       <div className="esi-vault-chronicle__nav">
         <p className="esi-vault-desk__kicker">{kicker}</p>
+        <p className="esi-vault-chronicle__ladder" aria-hidden>
+          Sheets → Seals → Moments
+        </p>
         <nav className="esi-vault-chronicle__crumbs" aria-label="Chronicle depth">
           <button
             type="button"
@@ -297,6 +310,7 @@ export function VaultChroniclePanel({
             </>
           ) : null}
         </nav>
+        <p className="esi-vault-chronicle__hint">{depthHint}</p>
       </div>
 
       {depth === "sheets" ? (
@@ -344,9 +358,13 @@ export function VaultChroniclePanel({
             className="esi-vault-desk__btn esi-vault-desk__btn--primary"
             onClick={() => openSealFromFrame(depthFrames[index])}
           >
-            Open moments
+            Open moments for this Seal
           </button>
         </div>
+      ) : null}
+
+      {depth === "seals" && depthFrames.length > 0 && !depthFrames[index]?.isSealTip ? (
+        <p className="esi-vault-chronicle__hint">Select a Seal tip to open its moments.</p>
       ) : null}
 
       <div className="esi-vault-chronicle__memory">

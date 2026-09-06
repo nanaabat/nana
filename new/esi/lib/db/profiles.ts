@@ -12,8 +12,8 @@ import { createSupabaseServerClient } from "@/lib/db/server";
 import { normalizeIi1Collage } from "@/lib/morpho/triptych-layout";
 import { isPlaceholderProfileHandle, ownerSlugFromEmail, slugify } from "@/lib/utils/slug";
 import type { PublicProjectSummary } from "@/lib/portfolio/build-public-feed";
-import {
-  parseMediaSlides,
+import { attachVaultViewcardCovers } from "@/lib/chronicle/vault-viewcard";
+import {  parseMediaSlides,
   primaryFromSlides,
   slidesToJson,
   type MomentMediaSlide,
@@ -741,7 +741,7 @@ async function queryProfileProjects(
     }
   }
 
-  return mapped;
+  return attachVaultViewcardCovers(mapped);
 }
 
 /** @deprecated Import from `@/lib/profile/inbound-forks` in client code. */

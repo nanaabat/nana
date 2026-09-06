@@ -27,6 +27,40 @@ Do not build these until Dood stills are proven. Seal create never Lands. Two ca
 10. Seal 360 / Speckle-class look (never a Seal-only viewer that skips Land)
 11. Scrub chrome: optional filmstrip beside Seals/Moments rows (DaVinci/Resolve playhead next to thumbnails). Keep amber peek vs blue Here. Never move list selection on every scrub tick (Premiere lag lesson).
 12. User-facing name for tip CAD: prefer "Seal file" / "Exact CAD" in Chronicle Download copy; keep `tip-cad` as the API. Tip CAD = exact host .3dm for that Seal tip (Download / Open Exact). Moments that led to it stay History Land, not a second file format.
+13. **Vault Universe visual cards** (see below). Build only after sheet Seal studio stills are reliable on tryesi.
+
+## Vault Universe (visual model)
+
+One face for every layer: **studio still of a Seal tip**. Never invent a 3D web viewer. Never Speckle-as-review.
+
+### Time machines (desk Chronicle)
+
+| Depth | What you scrub | Hero face |
+|---|---|---|
+| Vault → Sheets | Sheet cards | **Last Seal studio still** on that sheet (already: `attachSheetChronicleCovers`) |
+| Sheet → Seals | Seal tips for one sheet | That Seal’s studio still |
+| Seal → Moments | Moments that led to the tip | Witness stills; tip = studio |
+
+Breadcrumb always: `Vault / Sheet / Seal`. Empty still = honest “no still yet,” not a fake `.step`.
+
+### Viewcard cascade (same still climbs)
+
+1. **Sheet viewcard** = last Seal studio still on that sheet.
+2. **Vault viewcard** = viewcard of the **featured sheet Seal** (default: last active / last sealed sheet; **Owner can pin** a different Seal as vault face).
+3. **Universe card** (Your vaults + II.1 vault pin + public OG) = that vault viewcard.
+4. **Profile / @handle** (Cursor-stats energy, vault-world meaning): name, handle, pulse heatmap (Seal/Land days), Lands count, Seals count, sheets, vaults; then a grid of vault viewcards. Not agent/token metrics.
+
+### Navigation
+
+- Vault desk (Chronicle): **Back to all vaults** → `/projects` (and keep About web card → `/u/{handle}/{slug}`).
+- Public vault `/u/{handle}/{slug}`: already “Back to @handle”; keep it.
+- **Vault Universe** (`/projects` redesign): visual grid of vault viewcards + **search by username / vault title** so you can find other people’s worlds, not only yours.
+
+### Hard locks
+
+- Face image = Seal studio still (or honest empty). Tip CAD stays Download / Open Exact / Land.
+- Manual vault face override stores a Seal tip id (or sheet+seal), not a free PNG.
+- Copy: “Vault Universe,” “viewcard,” “Seal face.” No em dashes.
 
 ## Learn, then lock rules
 
