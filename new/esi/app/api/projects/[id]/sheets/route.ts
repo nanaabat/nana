@@ -45,7 +45,8 @@ export async function GET(
     return NextResponse.json({
       ok: true,
       role,
-      vault_id: canonicalVaultId,
+      vault_id: canonicalVaultId ?? summary.ooo_vault_id ?? null,
+      ooo_vault_id: summary.ooo_vault_id ?? canonicalVaultId ?? null,
       project_id: projectId,
       threads,
       sheets,

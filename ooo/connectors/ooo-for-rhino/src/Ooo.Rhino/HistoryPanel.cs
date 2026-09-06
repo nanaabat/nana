@@ -3926,6 +3926,7 @@ public partial class HistoryPanel : Panel, IPanel
 
         CaptureJournalFlushService.RequestFlush("history_retry");
         EsiOutboxFlushService.RequestFlush("history_retry");
+        TipCadUploadService.FlushOutboxFireAndForget(session);
         CoreSyncService.RequestSync("history_retry");
         OfflineGapGuards.AlertCorruptOrDiskIfNeeded();
         RefreshHistory();

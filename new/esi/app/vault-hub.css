@@ -1639,3 +1639,122 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
   color: var(--esi-text);
   background: color-mix(in srgb, var(--esi-accent) 12%, transparent);
 }
+
+/* Vault Chronicle three depths */
+.esi-vault-chronicle__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 0.85rem;
+}
+
+.esi-vault-chronicle__crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.82rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-vault-chronicle__crumbs button {
+  border: none;
+  background: transparent;
+  color: var(--esi-text-muted);
+  cursor: pointer;
+  padding: 0;
+  font: inherit;
+}
+
+.esi-vault-chronicle__crumbs button:hover,
+.esi-vault-chronicle__crumbs .is-active,
+.esi-vault-chronicle__crumbs button.is-active {
+  color: var(--esi-text);
+}
+
+.esi-vault-chronicle__hint,
+.esi-vault-chronicle__empty {
+  margin: 0.5rem 0 1rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-vault-chronicle-sheets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+  gap: 0.85rem;
+}
+
+.esi-vault-chronicle-sheet {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--esi-border-subtle);
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  background: var(--esi-surface);
+  color: var(--esi-text);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.esi-vault-chronicle-sheet:hover {
+  border-color: var(--esi-accent);
+}
+
+.esi-vault-chronicle-sheet__cover {
+  display: block;
+  aspect-ratio: 4 / 3;
+  background: var(--esi-bg);
+  overflow: hidden;
+}
+
+.esi-vault-chronicle-sheet__cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.esi-vault-chronicle-sheet__placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--esi-text-muted);
+}
+
+.esi-vault-chronicle-sheet__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.65rem 0.75rem 0.8rem;
+}
+
+.esi-vault-chronicle-sheet__name {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--esi-text);
+  word-break: break-word;
+}
+
+.esi-vault-chronicle-sheet__stats,
+.esi-vault-chronicle-sheet__tip {
+  font-size: 0.72rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-vault-chronicle__open-seal {
+  margin: 0.75rem 0 0.25rem;
+}
+
+.esi-vault-chronicle__memory {
+  margin-top: 1rem;
+}
+

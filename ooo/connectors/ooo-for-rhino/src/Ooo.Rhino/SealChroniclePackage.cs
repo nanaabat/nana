@@ -124,6 +124,15 @@ internal static class SealChroniclePackage
 
         if (pkg.TipDone <= 0)
         {
+            var tipErr = pkg.TipError ?? "";
+            if (tipErr.IndexOf("queued", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                WriteLine(
+                    $"OOO: Chronicle file waiting \"{name}\" (will retry)"
+                    + (pkg.StillDone > 0 ? "; still ready" : ""));
+                return;
+            }
+
             WriteLine(
                 $"OOO: Chronicle package failed \"{name}\" (file)"
                 + (string.IsNullOrWhiteSpace(pkg.TipError) ? "" : $": {pkg.TipError}"));

@@ -246,7 +246,7 @@ export function VaultHub({
             <section className="esi-vault-desk__section">
               <div className="esi-vault-desk__card-head">
                 <div>
-                  <p className="esi-vault-desk__kicker">Seals</p>
+                  <p className="esi-vault-desk__kicker">Chronicle</p>
                 </div>
                 <div className="esi-vault-desk__head-actions">
                   <Link
