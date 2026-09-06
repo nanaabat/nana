@@ -1,10 +1,10 @@
 /**
  * Vault Chronicle three depths: sheets → Seals → Moments.
  * Pure helpers so desk UI and tests stay aligned.
+ * Keep this module client-safe (no node:crypto / next/headers imports).
  */
 
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
-import { viewportPreviewApiUrl, viewportStudioPreviewApiUrl } from "@/lib/db/ooo-viewport-capture";
 import type { VaultSheetRow } from "@/lib/projects/vault-sheets";
 import type { EchoSeal } from "@/types/ooo-echo-seal";
 import type { OooMoment } from "@/types/ooo-moment";
@@ -17,6 +17,14 @@ export type VaultSheetChronicleCard = VaultSheetRow & {
   moment_count: number;
   ooo_vault_id: string | null;
 };
+
+function viewportPreviewApiUrl(projectId: string, clientEventId: string): string {
+  return `/api/projects/${encodeURIComponent(projectId)}/ooo/viewport/preview?client_event_id=${encodeURIComponent(clientEventId)}`;
+}
+
+function viewportStudioPreviewApiUrl(projectId: string, clientEventId: string): string {
+  return `${viewportPreviewApiUrl(projectId, clientEventId)}&role=studio`;
+}
 
 function sheetKeyOf(frame: PublicChronicleFrame): string | null {
   const raw = String(frame.filename || frame.downloadFilename || "").trim();
