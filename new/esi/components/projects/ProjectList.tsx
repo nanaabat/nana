@@ -1,15 +1,18 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button } from "@/components/ui/Button";
 import { GOS_VAULT_COPY } from "@/lib/copy/gos-vault";
 import { ProjectCard } from "./ProjectCard";
+import { PaidPlanMark } from "./PaidPlanMark";
+import { VaultsFloatingDock, type VaultsDockSurface } from "./VaultsFloatingDock";
 import { partitionVaultMembership } from "@/lib/projects/vault-membership";
 import { publicVaultDetailsHref } from "@/lib/projects/public-vault-href";
 import type { ProjectWithMeta } from "@/types/project";
+import type { PlanSlug } from "@/types/user";
 
-type UniverseTab = "vaults" | "vaultverse";
+type VaultverseMode = "trending" | "pills" | "explore";
 
 type ProfileSeed = {
   handle?: string | null;
@@ -42,24 +45,25 @@ interface ProjectListProps {
   onCreateProject?: () => void;
   pinIds?: string[] | null;
   onPinsChange?: (next: string[]) => void;
+  onCoverChange?: (projectId: string, coverPreviewUrl: string) => void;
   profile?: ProfileSeed | null;
+  plan?: PlanSlug;
   /** Quiet refresh in progress (content already painted). */
   refreshing?: boolean;
 }
-
-const createBtnClass =
-  "inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--esi-accent)] px-4 py-2 text-sm font-medium text-[var(--esi-on-accent)] transition hover:opacity-90 disabled:pointer-events-none disabled:opacity-50";
 
 function MasonryGrid({
   projects,
   ownedProjects,
   pinIds,
   onPinsChange,
+  onCoverChange,
 }: {
   projects: ProjectWithMeta[];
   ownedProjects: ProjectWithMeta[];
   pinIds?: string[] | null;
   onPinsChange?: (next: string[]) => void;
+  onCoverChange?: (projectId: string, coverPreviewUrl: string) => void;
 }) {
   return (
     <div className="esi-vault-masonry">
@@ -70,6 +74,7 @@ function MasonryGrid({
             pinIds={pinIds}
             ownedProjects={ownedProjects}
             onPinsChange={onPinsChange}
+            onCoverChange={onCoverChange}
           />
         </div>
       ))}
@@ -77,7 +82,7 @@ function MasonryGrid({
   );
 }
 
-function PillCard({
+function StillPill({
   href,
   cover,
   title,
@@ -106,6 +111,15 @@ function PillCard({
   );
 }
 
+function pillWeight(stateCount: number, max: number): 1 | 2 | 3 | 4 {
+  if (max <= 0) return 1;
+  const t = stateCount / max;
+  if (t >= 0.75) return 4;
+  if (t >= 0.45) return 3;
+  if (t >= 0.2) return 2;
+  return 1;
+}
+
 export function ProjectList({
   projects,
   canCreateProject,
@@ -113,18 +127,24 @@ export function ProjectList({
   onCreateProject,
   pinIds = null,
   onPinsChange,
+  onCoverChange,
   profile = null,
+  plan = "free",
   refreshing = false,
 }: ProjectListProps) {
-  const [tab, setTab] = useState<UniverseTab>(() => {
+  const router = useRouter();
+  const [tab, setTab] = useState<VaultsDockSurface>(() => {
     if (typeof window === "undefined") return "vaults";
     const t = new URLSearchParams(window.location.search).get("tab");
     return t === "vaultverse" ? "vaultverse" : "vaults";
   });
+  const [vvMode, setVvMode] = useState<VaultverseMode>("pills");
   const [query, setQuery] = useState("");
   const [vvUsers, setVvUsers] = useState<VaultverseUser[]>([]);
   const [vvVaults, setVvVaults] = useState<VaultverseVault[]>([]);
   const [vvLoading, setVvLoading] = useState(false);
+  const [pillsReady, setPillsReady] = useState(false);
+  const [openPillId, setOpenPillId] = useState<string | null>(null);
 
   const { owned, shared } = partitionVaultMembership(projects);
   const hasRoles = projects.some((p) => p.membership_role);
@@ -137,7 +157,7 @@ export function ProjectList({
   const vaultCount = ownedList.length;
   const sealMoments = ownedList.reduce((n, p) => n + (p.state_count || 0), 0);
 
-  const selectTab = useCallback((next: UniverseTab) => {
+  const selectTab = useCallback((next: VaultsDockSurface) => {
     setTab(next);
     if (typeof window === "undefined") return;
     const url = new URL(window.location.href);
@@ -145,6 +165,15 @@ export function ProjectList({
     else url.searchParams.delete("tab");
     window.history.replaceState({}, "", `${url.pathname}${url.search}`);
   }, []);
+
+  const goNewVault = useCallback(() => {
+    if (!canCreateProject) return;
+    if (onCreateProject) {
+      onCreateProject();
+      return;
+    }
+    router.push(createProjectHref);
+  }, [canCreateProject, createProjectHref, onCreateProject, router]);
 
   const loadVaultverse = useCallback(async (q: string) => {
     setVvLoading(true);
@@ -183,37 +212,35 @@ export function ProjectList({
     return () => window.clearTimeout(t);
   }, [tab, query, loadVaultverse]);
 
-  const pills = useMemo(() => vvVaults.slice(0, 12), [vvVaults]);
+  useEffect(() => {
+    if (tab !== "vaultverse" || vvMode !== "pills") {
+      setPillsReady(false);
+      return;
+    }
+    setPillsReady(false);
+    const t = window.setTimeout(() => setPillsReady(true), 40);
+    return () => window.clearTimeout(t);
+  }, [tab, vvMode, vvVaults]);
+
+  const pills = useMemo(() => vvVaults.slice(0, 28), [vvVaults]);
+  const maxSeals = useMemo(
+    () => pills.reduce((m, v) => Math.max(m, v.state_count || 0), 0),
+    [pills],
+  );
+  const openPill = useMemo(
+    () => pills.find((v) => v.id === openPillId) ?? null,
+    [openPillId, pills],
+  );
 
   return (
-    <section className="esi-project-list" aria-labelledby="esi-vaults-heading">
-      <div className="esi-vaults-tabs" role="tablist" aria-label="Vaults and Vaultverse">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "vaults"}
-          className={`esi-vaults-tabs__btn${tab === "vaults" ? " is-active" : ""}`}
-          onClick={() => selectTab("vaults")}
-        >
-          Vaults
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "vaultverse"}
-          className={`esi-vaults-tabs__btn${tab === "vaultverse" ? " is-active" : ""}`}
-          onClick={() => selectTab("vaultverse")}
-        >
-          Vaultverse
-        </button>
-        {refreshing ? (
-          <span className="esi-vaults-tabs__quiet">Updating…</span>
-        ) : null}
-      </div>
+    <section className="esi-project-list esi-project-list--docked" aria-labelledby="esi-vaults-heading">
+      {refreshing ? (
+        <p className="esi-vaults-tabs__quiet esi-vaults-tabs__quiet--float">Updating…</p>
+      ) : null}
 
       {tab === "vaults" ? (
         <>
-          <header className="esi-vaults-hero">
+          <header className="esi-vaults-hero esi-vaults-hero--cursor">
             <div className="esi-vaults-hero__row">
               <span className="esi-vaults-hero__avatar" aria-hidden>
                 {profile?.avatarUrl ? (
@@ -225,7 +252,8 @@ export function ProjectList({
               </span>
               <div className="esi-vaults-hero__id">
                 <h2 id="esi-vaults-heading" className="esi-vaults-hero__name">
-                  {displayName}
+                  <span>{displayName}</span>
+                  <PaidPlanMark plan={plan} className="esi-vaults-hero__mark" />
                 </h2>
                 {handle ? (
                   <p className="esi-vaults-hero__handle">@{handle}</p>
@@ -237,15 +265,9 @@ export function ProjectList({
                     Share
                   </Link>
                 ) : null}
-                {canCreateProject && createProjectHref ? (
-                  <Link href={createProjectHref} className={createBtnClass}>
-                    New vault
-                  </Link>
-                ) : (
-                  <Button variant="primary" onClick={onCreateProject} disabled={!canCreateProject}>
-                    New vault
-                  </Button>
-                )}
+                <Link href="/settings/profile" className="esi-vaults-hero__btn">
+                  Edit
+                </Link>
               </div>
             </div>
             {profile?.joinedLabel ? (
@@ -257,12 +279,18 @@ export function ProjectList({
                 <span className="esi-vaults-hero__stat-value">{vaultCount}</span>
               </div>
               <div>
-                <span className="esi-vaults-hero__stat-label">Seals / moments</span>
+                <span className="esi-vaults-hero__stat-label">Seals</span>
                 <span className="esi-vaults-hero__stat-value">{sealMoments}</span>
               </div>
               <div>
                 <span className="esi-vaults-hero__stat-label">Shared</span>
                 <span className="esi-vaults-hero__stat-value">{sharedList.length}</span>
+              </div>
+              <div>
+                <span className="esi-vaults-hero__stat-label">Plan</span>
+                <span className="esi-vaults-hero__stat-value esi-vaults-hero__stat-value--plan">
+                  {String(plan || "free").replace("_", "+")}
+                </span>
               </div>
             </div>
           </header>
@@ -276,20 +304,15 @@ export function ProjectList({
           {projects.length === 0 ? (
             <div className="esi-project-list__empty mt-6 rounded-xl border border-dashed border-[var(--esi-border)] bg-[var(--esi-surface)] p-8 text-center">
               <p className="text-[var(--esi-text-muted)]">{GOS_VAULT_COPY.listEmpty}</p>
-              {canCreateProject && createProjectHref ? (
-                <Link href={createProjectHref} className={`${createBtnClass} mt-4`}>
-                  Create vault
-                </Link>
-              ) : null}
             </div>
           ) : (
             <>
-              <p className="esi-vaults-section-label">Your vaults</p>
               <MasonryGrid
                 projects={ownedList}
                 ownedProjects={ownedList}
                 pinIds={pinIds}
                 onPinsChange={onPinsChange}
+                onCoverChange={onCoverChange}
               />
               {sharedList.length > 0 ? (
                 <>
@@ -299,6 +322,7 @@ export function ProjectList({
                     ownedProjects={ownedList}
                     pinIds={pinIds}
                     onPinsChange={onPinsChange}
+                    onCoverChange={onCoverChange}
                   />
                 </>
               ) : null}
@@ -306,46 +330,125 @@ export function ProjectList({
           )}
         </>
       ) : (
-        <div className="esi-vaultverse">
-          <h2 className="esi-vaultverse__title">Vaultverse</h2>
-          <p className="esi-vaultverse__lede">
-            Trending Seal faces, then search people and public vaults.
-          </p>
-          <label className="esi-vaultverse__search">
-            <span className="sr-only">Search Vaultverse</span>
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search @username or vault"
-              className="esi-vaultverse__input"
-            />
-          </label>
+        <div className="esi-vaultverse esi-vaultverse--worlds">
+          <header className="esi-vaultverse__head">
+            <h2 className="esi-vaultverse__title">Vaultverse</h2>
+            <p className="esi-vaultverse__lede">
+              Worlds of public vaults. Trending · Pills · Explore.
+            </p>
+            <label className="esi-vaultverse__search">
+              <span className="sr-only">Search Vaultverse</span>
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  if (e.target.value.trim()) setVvMode("explore");
+                }}
+                placeholder="Search @username or vault"
+                className="esi-vaultverse__input"
+              />
+            </label>
+            <div className="esi-vaultverse__modes" role="tablist" aria-label="Vaultverse mode">
+              {(
+                [
+                  ["trending", "Trending"],
+                  ["pills", "Pills"],
+                  ["explore", "Explore"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={vvMode === id}
+                  className={`esi-vaultverse__mode${vvMode === id ? " is-on" : ""}`}
+                  onClick={() => setVvMode(id)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </header>
 
-          <p className="esi-vaults-section-label">
-            {query.trim() ? "Results" : "Trending pills"}
-          </p>
           {vvLoading && pills.length === 0 ? (
             <p className="text-sm text-[var(--esi-text-muted)]">Loading Vaultverse…</p>
           ) : null}
-          <div className="esi-vault-pills">
-            {pills.map((v) => (
-              <PillCard
-                key={v.id}
-                href={publicVaultDetailsHref({
-                  handle: v.owner_handle,
-                  vaultId: v.id,
-                  slug: v.slug,
-                  visibility: "public",
-                })}
-                cover={v.cover_preview_url}
-                title={v.title}
-                meta={`@${v.owner_handle} · ${v.state_count} seals`}
-              />
-            ))}
-          </div>
 
-          {vvUsers.length > 0 ? (
+          {vvMode === "pills" ? (
+            <div
+              className={`esi-vaultverse-pills${pillsReady ? " is-ready" : ""}${
+                openPill ? " has-focus" : ""
+              }`}
+            >
+              <p className="esi-vaultverse-pills__lede">Pills of vault worlds. Heat lifts the loud ones.</p>
+              {pills.length === 0 && !vvLoading ? (
+                <p className="esi-vaultverse-pills__empty">
+                  No pills yet. Public vaults with Seal faces collect here.
+                </p>
+              ) : (
+                <ul className="esi-vaultverse-pills__cloud">
+                  {pills.map((v, i) => {
+                    const weight = pillWeight(v.state_count || 0, maxSeals);
+                    const open = openPillId === v.id;
+                    const short = v.title.length > 28 ? `${v.title.slice(0, 26)}…` : v.title;
+                    return (
+                      <li
+                        key={v.id}
+                        className={`esi-vaultverse-pills__item is-w${weight}${open ? " is-open" : ""}`}
+                        style={{ ["--pill-i" as string]: String(i) }}
+                      >
+                        <button
+                          type="button"
+                          className={`esi-vaultverse-pills__pill is-w${weight}${open ? " is-on" : ""}`}
+                          onClick={() => setOpenPillId(open ? null : v.id)}
+                        >
+                          <span className="esi-vaultverse-pills__text">{short}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {openPill ? (
+                <div className="esi-vaultverse-pills__sheet" key={openPill.id}>
+                  <div className="esi-vaultverse-pills__sheet-rail" aria-hidden />
+                  <StillPill
+                    href={publicVaultDetailsHref({
+                      handle: openPill.owner_handle,
+                      vaultId: openPill.id,
+                      slug: openPill.slug,
+                      visibility: "public",
+                    })}
+                    cover={openPill.cover_preview_url}
+                    title={openPill.title}
+                    meta={`@${openPill.owner_handle} · ${openPill.state_count} seals`}
+                  />
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          {(vvMode === "trending" || vvMode === "explore") && pills.length > 0 ? (
+            <div className="esi-vault-pills">
+              {pills.map((v) => (
+                <StillPill
+                  key={v.id}
+                  href={publicVaultDetailsHref({
+                    handle: v.owner_handle,
+                    vaultId: v.id,
+                    slug: v.slug,
+                    visibility: "public",
+                  })}
+                  cover={v.cover_preview_url}
+                  title={v.title}
+                  meta={`@${v.owner_handle} · ${v.state_count} seals`}
+                />
+              ))}
+            </div>
+          ) : null}
+
+          {(vvMode === "explore" || query.trim()) && vvUsers.length > 0 ? (
             <>
               <p className="esi-vaults-section-label">People</p>
               <ul className="esi-vaultverse__people">
@@ -368,11 +471,18 @@ export function ProjectList({
 
           {query.trim() && !vvLoading && vvUsers.length === 0 && vvVaults.length === 0 ? (
             <p className="mt-4 text-sm text-[var(--esi-text-muted)]">
-              No people or public vaults match “{query.trim()}”.
+              No people or public vaults match &ldquo;{query.trim()}&rdquo;.
             </p>
           ) : null}
         </div>
       )}
+
+      <VaultsFloatingDock
+        surface={tab}
+        onSurface={selectTab}
+        onNewVault={goNewVault}
+        canCreate={canCreateProject}
+      />
     </section>
   );
 }

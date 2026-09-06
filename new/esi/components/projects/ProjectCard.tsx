@@ -2,11 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
-import { Card } from "@/components/ui/Card";
-import { formatRelativeTime, formatBytes } from "@/lib/utils/format";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { formatRelativeTime } from "@/lib/utils/format";
 import { GOS_VAULT_COPY } from "@/lib/copy/gos-vault";
-import { VaultMembershipIcon } from "@/components/projects/VaultMembershipIcon";
 import {
   softDefaultPinIds,
   toggleVaultProfilePin,
@@ -22,6 +20,15 @@ interface ProjectCardProps {
   /** All owned vaults (for soft-default seed when never customized). */
   ownedProjects?: ProjectWithMeta[];
   onPinsChange?: (next: string[]) => void;
+  /** Local cover update after manual still upload. */
+  onCoverChange?: (projectId: string, coverPreviewUrl: string) => void;
+}
+
+/** Irregular pin heights (Pinterest-style), stable per vault id. */
+function pinHeightClass(projectId: string): string {
+  let h = 0;
+  for (let i = 0; i < projectId.length; i++) h = (h + projectId.charCodeAt(i) * (i + 1)) % 4;
+  return `esi-vault-pin--h${h + 1}`;
 }
 
 export function ProjectCard({
@@ -29,12 +36,19 @@ export function ProjectCard({
   pinIds = null,
   ownedProjects = [],
   onPinsChange,
+  onCoverChange,
 }: ProjectCardProps) {
   const router = useRouter();
+  const fileInputId = useId();
+  const fileRef = useRef<HTMLInputElement>(null);
   const [mounted, setMounted] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [pinBusy, setPinBusy] = useState(false);
-  const [pinMsg, setPinMsg] = useState<string | null>(null);
+  const [stillBusy, setStillBusy] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [coverUrl, setCoverUrl] = useState(project.cover_preview_url ?? null);
+  const [msg, setMsg] = useState<string | null>(null);
+
   const role = String(project.membership_role || "owner").trim() || "owner";
   const isOwner = role === "owner";
   const isShared = !isOwner;
@@ -49,6 +63,21 @@ export function ProjectCard({
     setMounted(true);
   }, []);
 
+  useEffect(() => {
+    setCoverUrl(project.cover_preview_url ?? null);
+  }, [project.cover_preview_url]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDoc = (e: MouseEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t?.closest?.(`[data-vault-pin-menu="${project.id}"]`)) return;
+      setMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onDoc);
+    return () => document.removeEventListener("mousedown", onDoc);
+  }, [menuOpen, project.id]);
+
   const lastActivity = project.last_state_at
     ? mounted
       ? formatRelativeTime(project.last_state_at)
@@ -58,16 +87,17 @@ export function ProjectCard({
     project.state_count === 0
       ? GOS_VAULT_COPY.cardReadyMeta
       : project.state_count === 1
-        ? "1 state"
-        : `${project.state_count} states`;
+        ? "1 Seal"
+        : `${project.state_count} Seals`;
 
   const handleDelete = useCallback(
     async (e: React.MouseEvent) => {
       e.preventDefault();
       e.stopPropagation();
+      setMenuOpen(false);
       if (
         !confirm(
-          `Delete vault “${project.title}”? This cannot be undone. You can create a new vault afterward.`,
+          `Delete vault "${project.title}"? This cannot be undone. You can create a new vault afterward.`,
         )
       ) {
         return;
@@ -94,11 +124,11 @@ export function ProjectCard({
       e.stopPropagation();
       if (!isOwner || pinBusy) return;
       if (!eligible) {
-        setPinMsg("Make public to pin on profile");
+        setMsg("Make public to pin on profile");
         return;
       }
       setPinBusy(true);
-      setPinMsg(null);
+      setMsg(null);
       try {
         const result = await toggleVaultProfilePin({
           projectId: project.id,
@@ -107,13 +137,14 @@ export function ProjectCard({
           current: pinIds,
         });
         if (!result.ok) {
-          setPinMsg(result.error);
+          setMsg(result.error);
           return;
         }
         onPinsChange?.(result.pinIds);
-        setPinMsg(pinned ? "Unpinned from profile" : "Pinned on profile");
+        setMsg(pinned ? "Unpinned" : "Pinned");
+        setMenuOpen(false);
       } catch (err) {
-        setPinMsg(err instanceof Error ? err.message : "Could not save pins");
+        setMsg(err instanceof Error ? err.message : "Could not save pins");
       } finally {
         setPinBusy(false);
       }
@@ -121,91 +152,156 @@ export function ProjectCard({
     [eligible, isOwner, onPinsChange, ownedProjects, pinBusy, pinIds, pinned, project.id],
   );
 
+  const openStillPicker = useCallback(
+    (e: React.MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setMenuOpen(false);
+      fileRef.current?.click();
+    },
+    [],
+  );
+
+  const onStillSelected = useCallback(
+    async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      e.target.value = "";
+      if (!file || !isOwner) return;
+      setStillBusy(true);
+      setMsg(null);
+      try {
+        const body = new FormData();
+        body.set("still_file", file);
+        const res = await fetch(`/api/projects/${encodeURIComponent(project.id)}/viewcard`, {
+          method: "POST",
+          body,
+          credentials: "include",
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          cover_preview_url?: string;
+        };
+        if (!res.ok) {
+          setMsg(data.error || "Could not add still");
+          return;
+        }
+        const url = String(data.cover_preview_url || "").trim();
+        if (url) {
+          const bust = `${url}${url.includes("?") ? "&" : "?"}v=${Date.now()}`;
+          setCoverUrl(bust);
+          onCoverChange?.(project.id, bust);
+        }
+        setMsg("Still added");
+      } catch (err) {
+        setMsg(err instanceof Error ? err.message : "Could not add still");
+      } finally {
+        setStillBusy(false);
+      }
+    },
+    [isOwner, onCoverChange, project.id],
+  );
+
   return (
-    <div className="esi-project-card relative">
-      <Link href={`/projects/${project.id}?tab=chronicle`} className="block">
-        <Card className="esi-project-card__inner esi-project-card__inner--viewcard hover:border-[var(--esi-accent)]/50 transition">
-          <div className="esi-project-card__cover" aria-hidden={!project.cover_preview_url}>
-            {project.cover_preview_url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={project.cover_preview_url} alt="" />
-            ) : (
-              <span className="esi-project-card__cover-empty">Seal face</span>
-            )}
-          </div>
-          <div className="flex items-start gap-2 esi-project-card__body">
-            <VaultMembershipIcon shared={isShared} className="mt-0.5" />
-            <div className="min-w-0 flex-1">
-              <h3
-                className={`esi-project-card__title truncate font-medium text-[var(--esi-text)] ${
-                  isOwner ? "pr-24" : ""
-                }`}
-              >
-                {project.title}
-              </h3>
-              <p className="esi-project-card__meta mt-1 text-sm text-[var(--esi-text-muted)]">
-                Updated {lastActivity} · {stateLabel}
-                {isShared && role ? ` · ${role}` : ""}
-                {isShared && ownerSlug ? ` · @${ownerSlug}` : ""}
-              </p>
-              {isOwner ? (
-                <p className="esi-project-card__vis mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
-                  <span
-                    className={`esi-project-card__chip${
-                      project.visibility === "public" ? " is-public" : ""
-                    }`}
-                  >
-                    {visibilityLabel(project.visibility)}
-                  </span>
-                  {pinned ? (
-                    <span className="esi-project-card__chip is-pinned">Pinned</span>
-                  ) : null}
-                </p>
-              ) : null}
-              {project.storage_bytes > 0 && (
-                <p className="esi-project-card__storage mt-1 text-xs text-[var(--esi-text-muted)]">
-                  {formatBytes(project.storage_bytes)}
-                </p>
-              )}
-              {pinMsg ? (
-                <p className="esi-project-card__pin-msg mt-1 text-xs text-[var(--esi-text-muted)]">
-                  {pinMsg}
-                </p>
-              ) : null}
-            </div>
-          </div>
-        </Card>
-      </Link>
+    <article className={`esi-vault-pin ${pinHeightClass(project.id)}`}>
       {isOwner ? (
-        <div className="esi-project-card__actions absolute right-3 top-3 flex items-center gap-1.5">
-          <button
-            type="button"
-            className={`esi-project-card__pin${pinned ? " is-on" : ""}${
-              !eligible ? " is-disabled" : ""
-            }`}
-            onClick={(e) => void handlePinToggle(e)}
-            disabled={pinBusy || (!eligible && !pinned)}
-            title={
-              !eligible
-                ? "Make public to pin on profile"
-                : pinned
-                  ? "Unpin from profile"
-                  : "Pin on profile"
-            }
-          >
-            {pinBusy ? "…" : pinned ? "Unpin" : "Pin"}
-          </button>
-          <button
-            type="button"
-            className="esi-project-card__delete rounded-md border border-[var(--esi-border-subtle)] bg-[var(--esi-surface)] px-2 py-1 text-[11px] font-medium text-[var(--esi-text-muted)] hover:border-[var(--esi-error)]/50 hover:text-[var(--esi-error)] disabled:opacity-50"
-            onClick={handleDelete}
-            disabled={deleting}
-            title="Delete vault"
-          >
-            {deleting ? "…" : "Delete"}
-          </button>
-        </div>
+        <input
+          id={fileInputId}
+          ref={fileRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/gif"
+          className="sr-only"
+          onChange={(ev) => void onStillSelected(ev)}
+        />
       ) : null}
-    </div>
+
+      <div className="esi-vault-pin__media">
+        <Link
+          href={`/projects/${project.id}?tab=chronicle`}
+          className="esi-vault-pin__link"
+          aria-label={`Open ${project.title}`}
+        >
+          {coverUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={coverUrl} alt="" className="esi-vault-pin__img" />
+          ) : (
+            <span className="esi-vault-pin__empty">
+              <span className="esi-vault-pin__empty-label">Seal face</span>
+              {isOwner ? (
+                <span className="esi-vault-pin__empty-hint">Add a still</span>
+              ) : null}
+            </span>
+          )}
+        </Link>
+
+        {pinned ? <span className="esi-vault-pin__pulse-dot" title="Pinned" aria-hidden /> : null}
+
+        {isOwner ? (
+          <div className="esi-vault-pin__chrome" data-vault-pin-menu={project.id}>
+            <button
+              type="button"
+              className="esi-vault-pin__more"
+              aria-label="Vault options"
+              aria-expanded={menuOpen}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setMenuOpen((o) => !o);
+              }}
+            >
+              ···
+            </button>
+            {menuOpen ? (
+              <div className="esi-vault-pin__menu" role="menu">
+                <button type="button" role="menuitem" onClick={openStillPicker} disabled={stillBusy}>
+                  {stillBusy ? "Uploading…" : coverUrl ? "Change still" : "Add still"}
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={(e) => void handlePinToggle(e)}
+                  disabled={pinBusy || (!eligible && !pinned)}
+                >
+                  {pinBusy ? "…" : pinned ? "Unpin" : "Pin on profile"}
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="is-danger"
+                  onClick={(e) => void handleDelete(e)}
+                  disabled={deleting}
+                >
+                  {deleting ? "…" : "Delete"}
+                </button>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
+        {isOwner && !coverUrl ? (
+          <button
+            type="button"
+            className="esi-vault-pin__add"
+            onClick={openStillPicker}
+            disabled={stillBusy}
+          >
+            {stillBusy ? "…" : "+ Still"}
+          </button>
+        ) : null}
+      </div>
+
+      <div className="esi-vault-pin__meta">
+        <Link href={`/projects/${project.id}?tab=chronicle`} className="esi-vault-pin__title">
+          {project.title}
+        </Link>
+        <p className="esi-vault-pin__sub">
+          {lastActivity}
+          {" · "}
+          {stateLabel}
+          {isShared && ownerSlug ? ` · @${ownerSlug}` : ""}
+          {isOwner ? ` · ${visibilityLabel(project.visibility)}` : ""}
+        </p>
+        {msg ? <p className="esi-vault-pin__msg">{msg}</p> : null}
+      </div>
+    </article>
   );
 }

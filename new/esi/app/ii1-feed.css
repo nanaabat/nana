@@ -5751,6 +5751,160 @@ a.ii1-follow-btn--inline {
   margin-top: 0.15rem;
 }
 
+.ii1-pins__head--stills {
+  margin-bottom: 0.35rem;
+  min-height: 0;
+}
+
+.ii1-pins__grid--stills {
+  display: block;
+  column-count: 2;
+  column-gap: 0.45rem;
+}
+
+@media (min-width: 720px) {
+  .ii1-pins__grid--stills {
+    column-count: 3;
+  }
+}
+
+@media (min-width: 1100px) {
+  .ii1-pins__grid--stills {
+    column-count: 4;
+  }
+}
+
+.ii1-vault-still {
+  --esi-pulse: var(--esi-signature, #ff5722);
+  break-inside: avoid;
+  position: relative;
+  display: block;
+  margin: 0 0 0.45rem;
+}
+
+.ii1-vault-still__media {
+  display: block;
+  border-radius: 0.9rem;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--ii1-text, var(--esi-text)) 8%, transparent);
+  text-decoration: none;
+  color: inherit;
+}
+
+.ii1-vault-still__media img {
+  width: 100%;
+  height: auto;
+  display: block;
+  vertical-align: top;
+}
+
+.ii1-vault-still--h1 .ii1-vault-still__empty {
+  aspect-ratio: 4 / 5;
+  min-height: 8.5rem;
+}
+
+.ii1-vault-still--h2 .ii1-vault-still__empty {
+  aspect-ratio: 3 / 4;
+  min-height: 10rem;
+}
+
+.ii1-vault-still--h3 .ii1-vault-still__empty {
+  aspect-ratio: 2 / 3;
+  min-height: 12rem;
+}
+
+.ii1-vault-still--h4 .ii1-vault-still__empty {
+  aspect-ratio: 1 / 1;
+  min-height: 7.5rem;
+}
+
+.ii1-vault-still__empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  font-size: 0.65rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ii1-muted, var(--esi-text-muted));
+}
+
+.ii1-vault-still__chrome {
+  position: absolute;
+  right: 0.4rem;
+  bottom: 0.4rem;
+  z-index: 2;
+}
+
+.ii1-vault-still__more {
+  list-style: none;
+  border: none;
+  border-radius: 999px;
+  width: 1.7rem;
+  height: 1.7rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--ii1-bg, var(--esi-surface)) 88%, transparent);
+  color: var(--ii1-text, var(--esi-text));
+  font-size: 0.8rem;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  opacity: 0.92;
+}
+
+.ii1-vault-still__more::-webkit-details-marker {
+  display: none;
+}
+
+.ii1-vault-still__more--static {
+  position: absolute;
+  right: 0.4rem;
+  bottom: 0.4rem;
+  pointer-events: none;
+  opacity: 0.75;
+}
+
+.ii1-vault-still__menu {
+  position: relative;
+}
+
+.ii1-vault-still__menu-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 0.25rem);
+  min-width: 8.5rem;
+  padding: 0.3rem;
+  border-radius: 0.7rem;
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  background: var(--ii1-bg, var(--esi-surface));
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--ii1-text, #000) 14%, transparent);
+  display: grid;
+  gap: 0.1rem;
+}
+
+.ii1-vault-still__menu-panel a,
+.ii1-vault-still__menu-panel button {
+  border: none;
+  background: transparent;
+  text-align: left;
+  padding: 0.4rem 0.5rem;
+  border-radius: 0.45rem;
+  color: var(--ii1-text, var(--esi-text));
+  font-size: 0.78rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ii1-vault-still__menu-panel a:hover,
+.ii1-vault-still__menu-panel button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ii1-text, var(--esi-text)) 7%, transparent);
+}
+
+.ii1-pins__grid--stills > .ii1-profile__empty {
+  column-span: all;
+}
+
 .ii1-profile__process-rail {
   display: flex;
   flex-direction: column;
