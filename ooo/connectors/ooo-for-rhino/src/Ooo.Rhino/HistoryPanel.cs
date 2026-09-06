@@ -387,6 +387,19 @@ public partial class HistoryPanel : Panel, IPanel
     private DateTime _lastHostModelAccountSync = DateTime.MinValue;
     /// <summary>Last Seal/Moment record id hover-previewed (skip repeat MouseMove work).</summary>
     private string? _hoverPreviewRecordId;
+    /// <summary>Amber peek (hover / scrub). Distinct from blue Here (click / Land).</summary>
+    private string? _peekRecordId;
+    /// <summary>Blue stay highlight after click travel (or Land here).</summary>
+    private string? _hereRecordId;
+    /// <summary>Scrub drag coalesces onto Idle so selection does not follow every tick.</summary>
+    private bool _scrubDragging;
+    private bool _scrubIdleHooked;
+    private string? _pendingScrubRecordId;
+    private readonly Label _scrubState = new()
+    {
+        Text = "",
+        TextColor = Colors.Gray,
+    };
     /// <summary>Local records projected into the open panel before the deferred Core reload.</summary>
     private readonly HashSet<string> _optimisticMomentIds = new(StringComparer.Ordinal);
     /// <summary>Seals tab (default) vs Moments tab (full capture log).</summary>
@@ -504,9 +517,11 @@ public partial class HistoryPanel : Panel, IPanel
         _compareLookParent.Click += (_, _) => OnCompareLookParentTip();
         _lookSeal.SelectedKeyChanged += (_, _) => OnLookSealChanged();
 
-        // Hover = preview. Click = travel back (commit Land). ↑↓ scrub = preview.
+        // Hover = amber peek. Click = blue stay (travel). Scrub = peek only (no selection thrash).
         _grid.MouseMove += OnGridMouseMove;
+        _grid.MouseLeave += OnGridMouseLeave;
         _grid.CellClick += OnGridCellClick;
+        _grid.CellFormatting += OnGridCellFormatting;
         _grid.CellDoubleClick += (_, _) =>
         {
             if (_historyTab == HistoryTabKind.Seals
@@ -548,6 +563,8 @@ public partial class HistoryPanel : Panel, IPanel
         _hostModel.SelectedKeyChanged += OnHostModelSelectedKeyChanged;
         _modelChip.Click += (_, _) => ShowHostModelMenu();
         _scrub.ValueChanged += (_, _) => OnScrubChanged();
+        _scrub.MouseDown += (_, _) => { _scrubDragging = true; };
+        _scrub.MouseUp += (_, _) => OnScrubDragEnded();
         _tracePad.Click += (_, _) => OnTracePad();
         _tracePush.Click += (_, _) => OnTracePush();
         _traceFlipOlder.Click += (_, _) => OnTraceFlip(-1);
@@ -784,6 +801,7 @@ public partial class HistoryPanel : Panel, IPanel
                 _mistPanel,
                 _explorePanel,
                 new StackLayoutItem(_grid, VerticalAlignment.Stretch) { Expand = true },
+                _scrubState,
                 _scrub,
                 composerBar,
             },
@@ -797,6 +815,7 @@ public partial class HistoryPanel : Panel, IPanel
         EsiPanelTheme.StyleChip(_modelChip, false);
         UpdateHistoryTabChrome();
         _vaultSheetDot.TextColor = EsiPanelTheme.Muted;
+        _scrubState.TextColor = EsiPanelTheme.Muted;
         SyncModelChip();
 
         HistoryPanelHost.Register(this);
@@ -960,11 +979,54 @@ public partial class HistoryPanel : Panel, IPanel
         var idx = list.Count - 1 - _scrub.Value;
         if (idx < 0) idx = 0;
         if (idx >= list.Count) idx = list.Count - 1;
+        var row = list[idx];
+        if (string.IsNullOrEmpty(row.RecordId)) return;
+
+        // Premiere lesson: do not move list selection on every playhead tick (that causes lag).
+        _pendingScrubRecordId = row.RecordId;
+        SetPeekRecord(row.RecordId, row.Label, fromScrub: true);
+        if (!_scrubIdleHooked)
+        {
+            _scrubIdleHooked = true;
+            RhinoApp.Idle += OnScrubIdleApply;
+        }
+    }
+
+    private void OnScrubIdleApply(object? sender, EventArgs e)
+    {
+        RhinoApp.Idle -= OnScrubIdleApply;
+        _scrubIdleHooked = false;
+        var id = _pendingScrubRecordId;
+        if (string.IsNullOrEmpty(id)) return;
+        var list = ChronicleRows();
+        HistoryRow? row = null;
+        for (var i = 0; i < list.Count; i++)
+        {
+            if (string.Equals(list[i].RecordId, id, StringComparison.Ordinal))
+            {
+                row = list[i];
+                break;
+            }
+        }
+        if (row is null) return;
+        PreviewHistoryRow(row, fromHover: true);
+    }
+
+    private void OnScrubDragEnded()
+    {
+        _scrubDragging = false;
+        // One selection sync when the finger lifts (Resolve / FCP playhead settle).
+        var list = ChronicleRows();
+        if (list.Count == 0) return;
+        var idx = list.Count - 1 - _scrub.Value;
+        if (idx < 0) idx = 0;
+        if (idx >= list.Count) idx = list.Count - 1;
         _suppressPreview = true;
         try { _grid.SelectRow(idx); }
         catch { /* host */ }
         _suppressPreview = false;
-        OnRowSelected();
+        if (list[idx] is HistoryRow row && !string.IsNullOrEmpty(row.RecordId))
+            SetPeekRecord(row.RecordId, row.Label, fromScrub: true);
     }
 
     private static string HostModelChipLabel(OooHostModelDto? model)
@@ -1047,7 +1109,7 @@ public partial class HistoryPanel : Panel, IPanel
 
 
 
-    /// <summary>Hover a Seal/Moment → preview Land (viewport peek). Click commits travel.</summary>
+    /// <summary>Hover a Seal/Moment → amber peek (viewport). Click commits blue stay.</summary>
     private void OnGridMouseMove(object? sender, MouseEventArgs e)
     {
         if (!OooRhinoFeature.LandEnabled || _suppressPreview) return;
@@ -1066,6 +1128,57 @@ public partial class HistoryPanel : Panel, IPanel
         if (string.Equals(_hoverPreviewRecordId, row.RecordId, StringComparison.Ordinal))
             return;
         PreviewHistoryRow(row, fromHover: true);
+    }
+
+    private void OnGridMouseLeave(object? sender, MouseEventArgs e)
+    {
+        if (_scrubDragging) return;
+        // Leave list: drop amber peek back to blue Here (or clear).
+        if (!string.IsNullOrEmpty(_hereRecordId))
+        {
+            SetPeekRecord(_hereRecordId, null, fromScrub: false);
+            var list = ChronicleRows();
+            for (var i = 0; i < list.Count; i++)
+            {
+                if (!string.Equals(list[i].RecordId, _hereRecordId, StringComparison.Ordinal))
+                    continue;
+                PreviewHistoryRow(list[i], fromHover: true);
+                break;
+            }
+        }
+        else
+        {
+            ClearPeekVisual();
+        }
+    }
+
+    private void OnGridCellFormatting(object? sender, GridCellFormatEventArgs e)
+    {
+        if (e.Item is not HistoryRow row) return;
+        var id = row.RecordId;
+        var isHere = !string.IsNullOrEmpty(_hereRecordId)
+            && string.Equals(id, _hereRecordId, StringComparison.Ordinal);
+        var isPeek = !string.IsNullOrEmpty(_peekRecordId)
+            && string.Equals(id, _peekRecordId, StringComparison.Ordinal)
+            && !isHere;
+
+        if (isHere)
+        {
+            e.BackgroundColor = EsiPanelTheme.HereBg;
+            e.ForegroundColor = EsiPanelTheme.HereFg;
+            return;
+        }
+        if (isPeek)
+        {
+            e.BackgroundColor = EsiPanelTheme.PeekBg;
+            e.ForegroundColor = EsiPanelTheme.PeekFg;
+            return;
+        }
+        if (row.Kind == HistoryRowKind.Seal || row.Kind == HistoryRowKind.Working)
+        {
+            e.BackgroundColor = EsiPanelTheme.SealRowBg;
+            e.ForegroundColor = EsiPanelTheme.Text;
+        }
     }
 
     /// <summary>Primary click → travel back in time (commit Land). Alternate = context menu.</summary>
@@ -1095,6 +1208,7 @@ public partial class HistoryPanel : Panel, IPanel
         {
             session.ViewingRecordId = row.RecordId;
             _hoverPreviewRecordId = row.RecordId;
+            SetPeekRecord(row.RecordId, row.Label, fromScrub: false);
             _status.Text =
                 $"Selected {row.Label} - finish the active command, then click to travel back";
             return;
@@ -1103,6 +1217,7 @@ public partial class HistoryPanel : Panel, IPanel
         if (IsAlreadyShowing(session, row.RecordId))
         {
             _hoverPreviewRecordId = row.RecordId;
+            SetPeekRecord(row.RecordId, row.Label, fromScrub: false);
             return;
         }
 
@@ -1112,23 +1227,25 @@ public partial class HistoryPanel : Panel, IPanel
             session.CompareLookingLabel = LookingLabelFor(session, row.RecordId, row.Label);
             TravelToRecord(row.RecordId, session.CompareLookingLabel, previewOnly: true);
             _hoverPreviewRecordId = row.RecordId;
+            SetPeekRecord(row.RecordId, row.Label, fromScrub: false);
             UpdateCompareChrome(session);
             SyncLookSealSelection(session);
             return;
         }
 
-        // Hover / ↑↓: cache-only peek so moving between Seals stays ~0s (no cold Land wait).
+        // Hover / ↑↓ / scrub: cache-only peek so moving between Seals stays ~0s (no cold Land wait).
         var label = RowTravelLabel(session, row);
         TravelToRecord(row.RecordId, label, previewOnly: true, cacheOnly: true);
         _hoverPreviewRecordId = row.RecordId;
+        SetPeekRecord(row.RecordId, label, fromScrub: _scrubDragging || fromHover);
         if (fromHover
             && _historyTab == HistoryTabKind.Seals
             && string.IsNullOrEmpty(_sealFocusTipId)
             && (row.Kind == HistoryRowKind.Seal || row.Kind == HistoryRowKind.Working))
         {
             _status.Text = row.Kind == HistoryRowKind.Working
-                ? "Working tip preview - click to travel · → Open moments"
-                : $"{label} preview - click to travel · → Open moments / Rename";
+                ? "Working tip peek - click to stay · → Open moments"
+                : $"{label} peek - click to stay · → Open moments / Rename";
         }
     }
 
@@ -1152,6 +1269,7 @@ public partial class HistoryPanel : Panel, IPanel
         if (session.CommandCaptureDepth > 0)
         {
             session.ViewingRecordId = row.RecordId;
+            SetHereRecord(row.RecordId, row.Label);
             _status.Text =
                 $"Selected {row.Label} - finish the active command, then click again to travel back";
             return;
@@ -1164,6 +1282,7 @@ public partial class HistoryPanel : Panel, IPanel
             session.CompareLookingLabel = LookingLabelFor(session, row.RecordId, row.Label);
             TravelToRecord(row.RecordId, session.CompareLookingLabel, previewOnly: true);
             _hoverPreviewRecordId = row.RecordId;
+            SetPeekRecord(row.RecordId, session.CompareLookingLabel, fromScrub: false);
             UpdateCompareChrome(session);
             SyncLookSealSelection(session);
             return;
@@ -1171,6 +1290,7 @@ public partial class HistoryPanel : Panel, IPanel
 
         if (IsAlreadyShowing(session, row.RecordId) && !session.HistoryPreviewActive)
         {
+            SetHereRecord(row.RecordId, row.Label);
             if (session.LastLandSkipped != 0)
             {
                 _status.Text =
@@ -1187,7 +1307,78 @@ public partial class HistoryPanel : Panel, IPanel
         var label = RowTravelLabel(session, row);
         TravelToRecord(row.RecordId, label, previewOnly: false, cacheOnly: false);
         _hoverPreviewRecordId = row.RecordId;
-        _status.Text = $"Traveled to {label} - model from here, or hover another Seal/Moment to peek.";
+        SetHereRecord(row.RecordId, label);
+        _status.Text = $"Here: {label} - model from here, or hover another Seal/Moment to peek.";
+    }
+
+    private void SetPeekRecord(string recordId, string? label, bool fromScrub)
+    {
+        if (string.Equals(_peekRecordId, recordId, StringComparison.Ordinal))
+        {
+            UpdateScrubStateLabel(peek: true, label);
+            return;
+        }
+        _peekRecordId = recordId;
+        UpdateScrubStateLabel(peek: true, label);
+        InvalidateHistoryChrome();
+        _ = fromScrub;
+    }
+
+    private void SetHereRecord(string recordId, string? label)
+    {
+        _hereRecordId = recordId;
+        _peekRecordId = recordId;
+        UpdateScrubStateLabel(peek: false, label);
+        InvalidateHistoryChrome();
+    }
+
+    private void ClearPeekVisual()
+    {
+        if (_peekRecordId is null) return;
+        _peekRecordId = null;
+        UpdateScrubStateLabel(peek: false, null);
+        InvalidateHistoryChrome();
+    }
+
+    private void UpdateScrubStateLabel(bool peek, string? label)
+    {
+        if (string.IsNullOrEmpty(label) && !string.IsNullOrEmpty(_peekRecordId))
+        {
+            var list = ChronicleRows();
+            for (var i = 0; i < list.Count; i++)
+            {
+                if (!string.Equals(list[i].RecordId, _peekRecordId, StringComparison.Ordinal))
+                    continue;
+                label = list[i].Label;
+                break;
+            }
+        }
+
+        if (string.IsNullOrEmpty(label))
+        {
+            _scrubState.Text = "Amber = peek · Blue = here (click to stay)";
+            _scrubState.TextColor = EsiPanelTheme.Muted;
+            return;
+        }
+
+        if (peek
+            && !string.IsNullOrEmpty(_hereRecordId)
+            && !string.Equals(_peekRecordId, _hereRecordId, StringComparison.Ordinal))
+        {
+            _scrubState.Text = $"Peek · {label}";
+            _scrubState.TextColor = EsiPanelTheme.PeekFg;
+        }
+        else
+        {
+            _scrubState.Text = $"Here · {label}";
+            _scrubState.TextColor = EsiPanelTheme.HereFg;
+        }
+    }
+
+    private void InvalidateHistoryChrome()
+    {
+        try { _grid.Invalidate(); }
+        catch { /* Eto host */ }
     }
 
     private static bool IsAlreadyShowing(DocumentSession session, string recordId)
@@ -1538,11 +1729,23 @@ public partial class HistoryPanel : Panel, IPanel
             case EchoHistory.ShowStatus.Ready:
                 ApplyTravelSticky(session, recordId, label, previewOnly);
                 _status.Text = previewOnly
-                    ? $"Preview: {label} · {result.ElapsedMs}ms swap"
-                    : $"Landed: {label} · {result.ElapsedMs}ms swap";
-                _suppressPreview = true;
-                HighlightRow(recordId);
-                _suppressPreview = false;
+                    ? $"Peek: {label} · {result.ElapsedMs}ms"
+                    : $"Here: {label} · {result.ElapsedMs}ms";
+                // Peek never steals the blue selection row (Premiere / Resolve: playhead ≠ select).
+                if (!previewOnly)
+                {
+                    _hereRecordId = recordId;
+                    _peekRecordId = recordId;
+                    _suppressPreview = true;
+                    HighlightRow(recordId);
+                    _suppressPreview = false;
+                    UpdateScrubStateLabel(peek: false, label);
+                    InvalidateHistoryChrome();
+                }
+                else
+                {
+                    SetPeekRecord(recordId, label, fromScrub: _scrubDragging);
+                }
                 return;
 
             case EchoHistory.ShowStatus.Warming:
@@ -1595,7 +1798,9 @@ public partial class HistoryPanel : Panel, IPanel
         var list = store.ToList();
         var idx = list.FindIndex(r => string.Equals(r.RecordId, recordId, StringComparison.Ordinal));
         if (idx < 0) return;
-        for (var i = Math.Max(0, idx - 1); i <= Math.Min(list.Count - 1, idx + 1); i++)
+        // Prefetch a wider window while scrubbing so drag feels continuous.
+        var radius = _scrubDragging ? 4 : 1;
+        for (var i = Math.Max(0, idx - radius); i <= Math.Min(list.Count - 1, idx + radius); i++)
         {
             if (i == idx) continue;
             var id = list[i].RecordId;
@@ -3665,8 +3870,11 @@ public partial class HistoryPanel : Panel, IPanel
 
         if (idx >= 0)
         {
+            _hereRecordId = recordId;
+            _peekRecordId = recordId;
             _grid.SelectRow(idx);
             SyncScrubFromGrid();
+            InvalidateHistoryChrome();
         }
 
     }

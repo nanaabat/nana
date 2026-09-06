@@ -231,6 +231,21 @@ export async function previewUrlForViewportPayload(
 ): Promise<string | null> {
   const eventId = clientEventId?.trim();
   if (eventId && projectId) {
+    const studioPath =
+      typeof payload.studio_viewport_storage_path === "string"
+        ? payload.studio_viewport_storage_path.trim()
+        : "";
+    if (studioPath) {
+      const studioPng = await loadOooViewportPng({
+        projectId,
+        clientEventId: eventId,
+        payloadStoragePath: studioPath,
+        forkParentProjectId,
+        role: "studio",
+      });
+      if (studioPng) return viewportStudioPreviewApiUrl(projectId, eventId);
+    }
+
     const fromStorage = await resolveViewportPreviewUrl({
       projectId,
       clientEventId: eventId,
@@ -238,6 +253,13 @@ export async function previewUrlForViewportPayload(
       forkParentProjectId,
     });
     if (fromStorage) return fromStorage;
+  }
+
+  const studioFallback = payload.studio_viewport_storage_path;
+  if (typeof studioFallback === "string" && studioFallback.trim()) {
+    if (await storageObjectExists(studioFallback.trim())) {
+      return createSignedUrlForStoragePath(studioFallback.trim());
+    }
   }
 
   const path = payload.viewport_storage_path;

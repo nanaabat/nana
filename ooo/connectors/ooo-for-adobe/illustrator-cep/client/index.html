@@ -55,7 +55,18 @@
       }
       #status {
         color: var(--esi-text-muted);
-        min-height: 2.5em;
+        min-height: 1.4em;
+      }
+      .composer {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .options-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
       }
       .list-head {
         display: flex;
@@ -155,15 +166,14 @@
     <div class="wrap">
       <div class="title-row">
         <h1>Dood</h1>
-        <div class="model-chip" id="model-chip" title="Active model inside Dood">Echo</div>
       </div>
-
-      <div id="status">Loading...</div>
 
       <div class="list-head">
         <div class="list-title" id="list-title">Seals</div>
         <button id="btn-back" class="hidden" type="button">Back</button>
       </div>
+
+      <div id="status">Connect to start.</div>
 
       <div class="history-shell">
         <button id="btn-scroll-up" class="scroll-btn" type="button" title="Scroll up">&#9650;</button>
@@ -171,24 +181,22 @@
         <button id="btn-scroll-down" class="scroll-btn" type="button" title="Scroll down">&#9660;</button>
       </div>
 
-      <div class="seal-name-row hidden" id="seal-name-row">
-        <input id="seal-name" type="text" maxlength="80" placeholder="Seal name" />
-        <button id="btn-seal-save" class="primary" type="button">Seal</button>
-        <button id="btn-seal-cancel" type="button">Cancel</button>
-      </div>
-
-      <div class="actions">
+      <div class="composer" id="seal-name-row">
+        <input id="seal-name" type="text" maxlength="80" placeholder="Name" />
         <button id="btn-seal" class="primary" type="button" disabled>Seal</button>
-        <button id="btn-land" class="primary" type="button" disabled>Land</button>
-        <button id="btn-latest" type="button" disabled>Latest</button>
+        <button id="btn-seal-save" class="primary hidden" type="button">Seal</button>
+        <button id="btn-seal-cancel" class="hidden" type="button">Cancel</button>
+        <button id="btn-land" class="primary hidden" type="button" disabled>Land</button>
       </div>
 
       <div class="actions">
-        <button id="btn-tools" type="button">Tools</button>
+        <button id="btn-options" type="button">Options</button>
       </div>
-      <div class="tools-row hidden" id="tools-row">
+      <div class="options-row hidden" id="options-row">
+        <div class="model-chip" id="model-chip" title="Active model inside Dood">Echo</div>
         <button id="btn-connect" type="button">Connect</button>
         <button id="btn-refresh" type="button">Refresh</button>
+        <button id="btn-latest" type="button" disabled>Latest</button>
         <button id="btn-retry-sync" type="button" title="Flush local offline capture journal">Retry sync</button>
       </div>
     </div>
