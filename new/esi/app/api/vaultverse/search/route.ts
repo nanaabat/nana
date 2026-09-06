@@ -1,8 +1,9 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { assertPublicIntakeRateLimit } from "@/lib/api/public-intake-rate-limit";
+import { getCurrentUser } from "@/lib/auth/session";
 import {
   listTrendingPublicVaults,
-  listVerseDailyPublicVaults,
+  listVerseFeedPosts,
   searchVaultverse,
 } from "@/lib/vaultverse/search";
 import { normalizeVaultWorld, VAULT_WORLD_IDS } from "@/lib/projects/vault-engagement";
@@ -36,11 +37,12 @@ export async function GET(request: Request) {
 
   try {
     if (mode === "verse") {
-      const vaults = await listVerseDailyPublicVaults(40);
-      return jsonOk(request, { ok: true, users: [], vaults, mode: "verse" });
+      const user = await getCurrentUser();
+      const posts = await listVerseFeedPosts(48, user?.id ?? null);
+      return jsonOk(request, { ok: true, users: [], vaults: [], posts, mode: "verse" });
     }
     if (mode === "trending" || q.length < 1) {
-      const vaults = await listTrendingPublicVaults(28, world);
+      const vaults = await listTrendingPublicVaults(48, world);
       return jsonOk(request, { ok: true, users: [], vaults, mode: "trending", world });
     }
     const result = await searchVaultverse(q, 28);
