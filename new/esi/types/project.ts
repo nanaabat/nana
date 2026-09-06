@@ -53,4 +53,10 @@ export interface ProjectWithMeta extends Project {
   cover_media_kind?: "image" | "video" | null;
   /** Mime for the cover face (e.g. image/jpeg, video/mp4). */
   cover_mime?: string | null;
+  /** Vaultverse world category. */
+  vault_world?: string | null;
+  /** Public share taps (Verse / Vaultverse ranking). */
+  share_count?: number;
+  /** Trace comments on this vault. */
+  trace_count?: number;
 }

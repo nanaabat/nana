@@ -5,6 +5,7 @@ import {
   listVerseDailyPublicVaults,
   searchVaultverse,
 } from "@/lib/vaultverse/search";
+import { normalizeVaultWorld, VAULT_WORLD_IDS } from "@/lib/projects/vault-engagement";
 
 /** Vaultverse: search people + public vaults, or trending / verse feeds when q empty. */
 export async function GET(request: Request) {
@@ -24,6 +25,14 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const q = String(url.searchParams.get("q") || "").trim();
   const mode = String(url.searchParams.get("mode") || "search").trim();
+  const worldRaw = String(url.searchParams.get("world") || "all").trim().toLowerCase();
+  const world =
+    worldRaw === "all"
+      ? "all"
+      : normalizeVaultWorld(worldRaw) ??
+        ((VAULT_WORLD_IDS as readonly string[]).includes(worldRaw)
+          ? (worldRaw as (typeof VAULT_WORLD_IDS)[number])
+          : "all");
 
   try {
     if (mode === "verse") {
@@ -31,11 +40,15 @@ export async function GET(request: Request) {
       return jsonOk(request, { ok: true, users: [], vaults, mode: "verse" });
     }
     if (mode === "trending" || q.length < 1) {
-      const vaults = await listTrendingPublicVaults(28);
-      return jsonOk(request, { ok: true, users: [], vaults, mode: "trending" });
+      const vaults = await listTrendingPublicVaults(28, world);
+      return jsonOk(request, { ok: true, users: [], vaults, mode: "trending", world });
     }
     const result = await searchVaultverse(q, 28);
-    return jsonOk(request, { ok: true, ...result, mode: "search" });
+    const vaults =
+      world === "all"
+        ? result.vaults
+        : result.vaults.filter((v) => String(v.vault_world || "") === world);
+    return jsonOk(request, { ok: true, users: result.users, vaults, mode: "search", world });
   } catch (e) {
     const message = e instanceof Error ? e.message : "Search failed";
     return jsonError(request, 500, { code: "search_failed", message });

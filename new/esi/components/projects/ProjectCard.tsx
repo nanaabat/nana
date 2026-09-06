@@ -237,25 +237,27 @@ export function ProjectCard({
     [adjustSrc, isOwner, uploadFace],
   );
 
-  const onStillFaceClick = useCallback(
-    (e: React.MouseEvent) => {
-      if (!isOwner) return;
-      e.preventDefault();
-      e.stopPropagation();
+  const openAdjustForExisting = useCallback(
+    (e?: React.MouseEvent) => {
+      e?.preventDefault();
+      e?.stopPropagation();
+      setMenuOpen(false);
       if (coverUrl && coverKind !== "video") {
         setAdjustSrc(coverUrl);
         return;
       }
       openStillPicker();
     },
-    [coverKind, coverUrl, isOwner, openStillPicker],
+    [coverKind, coverUrl, openStillPicker],
   );
 
   const vaultHref = `/projects/${project.id}?tab=chronicle`;
   const faceLabel = coverKind === "video" ? "video" : "still";
 
   return (
-    <article className={`esi-vault-pin ${pinHeightClass(project.id)}${stillsOnly ? " esi-vault-pin--stills" : ""}`}>
+    <article
+      className={`esi-vault-pin ${pinHeightClass(project.id)}${stillsOnly ? " esi-vault-pin--stills" : ""}`}
+    >
       {isOwner ? (
         <input
           id={fileInputId}
@@ -284,11 +286,24 @@ export function ProjectCard({
       ) : null}
 
       <div className="esi-vault-pin__media">
+        <Link href={vaultHref} className="esi-vault-pin__link" aria-label={`Open ${project.title}`}>
+          {coverUrl ? (
+            <VaultFaceMedia
+              src={coverUrl}
+              kind={coverKind}
+              className="esi-vault-pin__img"
+              videoClassName="esi-vault-pin__img esi-vault-pin__video"
+            />
+          ) : (
+            <span className="esi-vault-pin__empty" />
+          )}
+        </Link>
+
         {isOwner ? (
           <button
             type="button"
-            className="esi-vault-pin__face"
-            onClick={onStillFaceClick}
+            className="esi-vault-pin__add"
+            onClick={coverUrl ? openAdjustForExisting : openStillPicker}
             aria-label={
               coverUrl
                 ? `Change ${faceLabel} for ${project.title}`
@@ -296,35 +311,9 @@ export function ProjectCard({
             }
             disabled={stillBusy}
           >
-            {coverUrl ? (
-              <VaultFaceMedia
-                src={coverUrl}
-                kind={coverKind}
-                className="esi-vault-pin__img"
-                videoClassName="esi-vault-pin__img esi-vault-pin__video"
-              />
-            ) : (
-              <span className="esi-vault-pin__empty">
-                <span className="esi-vault-pin__plus" aria-hidden>
-                  +
-                </span>
-              </span>
-            )}
+            <span aria-hidden>+</span>
           </button>
-        ) : (
-          <Link href={vaultHref} className="esi-vault-pin__link" aria-label={`Open ${project.title}`}>
-            {coverUrl ? (
-              <VaultFaceMedia
-                src={coverUrl}
-                kind={coverKind}
-                className="esi-vault-pin__img"
-                videoClassName="esi-vault-pin__img esi-vault-pin__video"
-              />
-            ) : (
-              <span className="esi-vault-pin__empty" />
-            )}
-          </Link>
-        )}
+        ) : null}
 
         {pinned ? <span className="esi-vault-pin__pulse-dot" title="Pinned" aria-hidden /> : null}
 
@@ -345,17 +334,18 @@ export function ProjectCard({
             </button>
             {menuOpen ? (
               <div className="esi-vault-pin__menu" role="menu">
-                <Link href={vaultHref} role="menuitem" className="esi-vault-pin__menu-link" onClick={() => setMenuOpen(false)}>
+                <Link
+                  href={vaultHref}
+                  role="menuitem"
+                  className="esi-vault-pin__menu-link"
+                  onClick={() => setMenuOpen(false)}
+                >
                   Open vault
                 </Link>
                 <button
                   type="button"
                   role="menuitem"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    if (coverUrl && coverKind !== "video") setAdjustSrc(coverUrl);
-                    else openStillPicker();
-                  }}
+                  onClick={() => openAdjustForExisting()}
                   disabled={stillBusy}
                 >
                   {stillBusy ? "Saving…" : coverUrl ? "Change face" : "Add face"}
@@ -363,10 +353,7 @@ export function ProjectCard({
                 <button
                   type="button"
                   role="menuitem"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    openStillPicker();
-                  }}
+                  onClick={() => openStillPicker()}
                   disabled={stillBusy}
                 >
                   Upload photo or video
