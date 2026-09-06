@@ -40,23 +40,26 @@ type VaultPill = {
   state_count: number;
 };
 
+type HomeChip = "vaults" | "ladder";
+
 export function Ii1PhoneHomePanel() {
   const [items, setItems] = useState<ExploreFeedItem[] | null>(null);
   const [viewerHandle, setViewerHandle] = useState<string | null>(null);
   const [signedIn, setSignedIn] = useState(false);
   const [vaultPills, setVaultPills] = useState<VaultPill[]>([]);
   const [vaultsReady, setVaultsReady] = useState(false);
+  const [chip, setChip] = useState<HomeChip>("vaults");
 
   useEffect(() => {
     let cancelled = false;
-    // Content first: paint Vaultverse pills immediately; Ladder feed can lag.
+    // Content first: paint vault masonry immediately; Ladder feed can lag.
     void fetch("/api/vaultverse/search?mode=trending", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .catch(() => null)
       .then((vv) => {
         if (cancelled) return;
         const vaults = (vv as { vaults?: VaultPill[] } | null)?.vaults;
-        if (Array.isArray(vaults)) setVaultPills(vaults.slice(0, 24));
+        if (Array.isArray(vaults)) setVaultPills(vaults.slice(0, 36));
         setVaultsReady(true);
       });
     void Promise.all([loadExploreTabFeed(), loadExploreTabProfile()]).then(([feed, profile]) => {
@@ -80,54 +83,96 @@ export function Ii1PhoneHomePanel() {
 
   return (
     <div className="ii1-phone-home">
-      <section className="ii1-phone-home__vaults" aria-label="Vaultverse">
-        <div className="ii1-phone-home__vaults-head">
-          <h2 className="ii1-phone-home__vaults-title">Vaultverse</h2>
-          <Link href="/projects?tab=vaultverse" className="ii1-phone-home__vaults-link">
-            Search
-          </Link>
-        </div>
-        {vaultPills.length > 0 ? (
-          <div className="ii1-phone-home__pills">
-            {vaultPills.map((v, i) => (
-              <Link
-                key={v.id}
-                href={`/u/${encodeURIComponent(v.owner_handle)}/${encodeURIComponent(v.slug || v.id)}`}
-                className={`ii1-phone-home__pill ii1-phone-home__pill--h${(i % 3) + 1}`}
-              >
-                <span className="ii1-phone-home__pill-cover">
-                  {v.cover_preview_url ? (
-                    <VaultFaceMedia
-                      src={v.cover_preview_url}
-                      kind={v.cover_media_kind}
-                      className="ii1-phone-home__pill-media"
-                      videoClassName="ii1-phone-home__pill-media"
-                    />
-                  ) : (
-                    <span className="ii1-phone-home__pill-empty">Seal</span>
-                  )}
-                </span>
-                <span className="ii1-phone-home__pill-title">{v.title}</span>
-                <span className="ii1-phone-home__pill-meta">@{v.owner_handle}</span>
-              </Link>
-            ))}
-          </div>
-        ) : (
-          <p className="ii1-phone-home__vaults-empty">Public vaults will land here.</p>
-        )}
-      </section>
-      {items ? (
-        <>
-          <div className="ii1-phone-home__feed-label">
-            <span>Selected for you</span>
-          </div>
-          <ExploreTimeMachineFeed
-            items={items}
-            viewerHandle={viewerHandle}
-            viewerSignedIn={signedIn}
-            feedScope="all"
-          />
-        </>
+      <div className="ii1-phone-home__chips" role="tablist" aria-label="Home">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={chip === "vaults"}
+          className={`ii1-phone-home__chip${chip === "vaults" ? " is-active" : ""}`}
+          onClick={() => setChip("vaults")}
+        >
+          Vaults
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={chip === "ladder"}
+          className={`ii1-phone-home__chip${chip === "ladder" ? " is-active" : ""}`}
+          onClick={() => setChip("ladder")}
+        >
+          Ladder
+        </button>
+        <Link href="/projects?tab=vaultverse" className="ii1-phone-home__chip-link">
+          Search
+        </Link>
+      </div>
+
+      {chip === "vaults" ? (
+        <section className="ii1-phone-home__vaults" aria-label="Vaults">
+          {vaultPills.length > 0 ? (
+            <div className="ii1-phone-home__pills">
+              {vaultPills.map((v, i) => {
+                const href = `/u/${encodeURIComponent(v.owner_handle)}/${encodeURIComponent(v.slug || v.id)}`;
+                return (
+                  <article
+                    key={v.id}
+                    className={`ii1-phone-home__pill ii1-phone-home__pill--h${(i % 3) + 1}`}
+                  >
+                    <Link href={href} className="ii1-phone-home__pill-cover" aria-label={v.title}>
+                      {v.cover_preview_url ? (
+                        <VaultFaceMedia
+                          src={v.cover_preview_url}
+                          kind={v.cover_media_kind}
+                          className="ii1-phone-home__pill-media"
+                          videoClassName="ii1-phone-home__pill-media"
+                        />
+                      ) : (
+                        <span className="ii1-phone-home__pill-empty">Seal</span>
+                      )}
+                    </Link>
+                    <div className="ii1-phone-home__pill-row">
+                      <Link href={href} className="ii1-phone-home__pill-title">
+                        {v.title}
+                      </Link>
+                      <details className="ii1-phone-home__pill-menu">
+                        <summary
+                          className="ii1-phone-home__pill-more"
+                          aria-label={`${v.title} options`}
+                        >
+                          ···
+                        </summary>
+                        <div className="ii1-phone-home__pill-menu-panel" role="menu">
+                          <Link href={href} role="menuitem">
+                            Open vault
+                          </Link>
+                          <Link
+                            href={`/u/${encodeURIComponent(v.owner_handle)}`}
+                            role="menuitem"
+                          >
+                            @{v.owner_handle}
+                          </Link>
+                        </div>
+                      </details>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : vaultsReady ? (
+            <p className="ii1-phone-home__vaults-empty">Public vaults will land here.</p>
+          ) : (
+            <p className="ii1-phone-tab-panel__loading" aria-busy>
+              Loading vaults…
+            </p>
+          )}
+        </section>
+      ) : items ? (
+        <ExploreTimeMachineFeed
+          items={items}
+          viewerHandle={viewerHandle}
+          viewerSignedIn={signedIn}
+          feedScope="all"
+        />
       ) : (
         <p className="ii1-phone-tab-panel__loading" aria-busy>
           Loading Ladder…
