@@ -1,7 +1,23 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { searchExploreProfiles } from "@/lib/db/profiles";
 import { attachVaultViewcardCovers } from "@/lib/chronicle/vault-viewcard";
+import { listPublicVaultCollaborators } from "@/lib/db/vault-engagement";
 import type { PublicProjectSummary } from "@/lib/portfolio/build-public-feed";
+import {
+  filterVaultsByWorld,
+  normalizeVaultWorld,
+  rankVaultsByEngagement,
+  type VaultWorldId,
+} from "@/lib/projects/vault-engagement";
+import { isSubscriptionRowActive } from "@/lib/billing/require-subscription";
+import type { PlanSlug } from "@/types/user";
+
+export type VaultverseCollaborator = {
+  userId: string;
+  handle: string;
+  displayName: string;
+  avatarUrl: string | null;
+};
 
 export type VaultverseUserHit = {
   userId: string;
@@ -14,7 +30,21 @@ export type VaultverseUserHit = {
 export type VaultverseVaultHit = PublicProjectSummary & {
   owner_handle: string;
   owner_display_name?: string | null;
+  owner_plan?: PlanSlug | string | null;
+  star_count?: number;
+  share_count?: number;
+  trace_count?: number;
+  public_page_visits?: number;
+  vault_world?: string | null;
+  starred_by_me?: boolean;
+  collaborators?: VaultverseCollaborator[];
 };
+
+const SELECT_ENGAGED =
+  "id, title, slug, state_count, last_state_at, updated_at, visibility, fork_parent_id, fork_count, star_count, public_page_visits, share_count, trace_count, vault_world, cover_preview_url, cover_media_kind, cover_mime, owner_slug, owner_id";
+
+const SELECT_BASIC =
+  "id, title, slug, state_count, last_state_at, updated_at, visibility, fork_parent_id, fork_count, star_count, public_page_visits, cover_preview_url, owner_slug, owner_id";
 
 /** Search Vaultverse: people + public vault titles / owner handles. */
 export async function searchVaultverse(query: string, limit = 24): Promise<{
@@ -39,70 +69,65 @@ export async function searchVaultverse(query: string, limit = 24): Promise<{
   const safe = q.replace(/[%_,]/g, "").slice(0, 40);
   const take = Math.min(Math.max(limit, 1), 40);
 
-  const { data, error } = await admin
+  const primary = await admin
     .from("projects")
-    .select(
-      "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_count, cover_preview_url, cover_media_kind, cover_mime, owner_slug",
-    )
+    .select(SELECT_ENGAGED)
     .eq("visibility", "public")
     .or(`title.ilike.%${safe}%,slug.ilike.%${safe}%,owner_slug.ilike.%${safe}%`)
-    .order("public_page_visits", { ascending: false })
-    .limit(take);
+    .limit(Math.min(take * 3, 80));
 
-  if (error) {
-    // Older schemas may lack cover or public_page_visits ordering.
+  let rows = primary.data;
+  if (primary.error || !rows?.length) {
     const fallback = await admin
       .from("projects")
-      .select("id, title, slug, state_count, last_state_at, visibility, fork_parent_id, owner_slug")
+      .select(SELECT_BASIC)
       .eq("visibility", "public")
       .or(`title.ilike.%${safe}%,slug.ilike.%${safe}%,owner_slug.ilike.%${safe}%`)
       .order("updated_at", { ascending: false })
       .limit(take);
     if (fallback.error || !fallback.data?.length) return { users, vaults: [] };
-    const mapped = fallback.data.map((row) => mapVaultRow(row as Record<string, unknown>));
-    const withCovers = await attachVaultViewcardCovers(mapped);
-    return { users, vaults: withCovers };
+    rows = fallback.data;
   }
 
-  const mapped = (data ?? []).map((row) => mapVaultRow(row as Record<string, unknown>));
-  const withCovers = await attachVaultViewcardCovers(mapped);
-  return { users, vaults: withCovers };
+  const mapped = (rows ?? []).map((row) => mapVaultRow(row as Record<string, unknown>));
+  const ranked = rankVaultsByEngagement(mapped).slice(0, take);
+  const withMeta = await enrichVaultHits(ranked);
+  return { users, vaults: withMeta };
 }
 
-/** Trending public vaults for Vaultverse pills. */
-export async function listTrendingPublicVaults(limit = 24): Promise<VaultverseVaultHit[]> {
+/** Trending public vaults ranked by engagement (optional world filter). */
+export async function listTrendingPublicVaults(
+  limit = 24,
+  world: VaultWorldId | "all" = "all",
+): Promise<VaultverseVaultHit[]> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return [];
 
   const take = Math.min(Math.max(limit, 1), 48);
   const primary = await admin
     .from("projects")
-    .select(
-      "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_count, cover_preview_url, cover_media_kind, cover_mime, owner_slug",
-    )
+    .select(SELECT_ENGAGED)
     .eq("visibility", "public")
-    .order("public_page_visits", { ascending: false })
-    .limit(take);
+    .limit(120);
 
-  const rows =
-    primary.error || !primary.data?.length
-      ? (
-          await admin
-            .from("projects")
-            .select(
-              "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, owner_slug",
-            )
-            .eq("visibility", "public")
-            .order("updated_at", { ascending: false })
-            .limit(take)
-        ).data
-      : primary.data;
+  let rows = primary.data;
+  if (primary.error || !rows?.length) {
+    const fallback = await admin
+      .from("projects")
+      .select(SELECT_BASIC)
+      .eq("visibility", "public")
+      .order("updated_at", { ascending: false })
+      .limit(take);
+    rows = fallback.data;
+  }
 
   const mapped = (rows ?? []).map((row) => mapVaultRow(row as Record<string, unknown>));
-  return attachVaultViewcardCovers(mapped);
+  const filtered = filterVaultsByWorld(mapped, world);
+  const ranked = rankVaultsByEngagement(filtered).slice(0, take);
+  return enrichVaultHits(ranked);
 }
 
-/** Daily Verse: public vault stills ordered by recent Seal / publish activity. */
+/** Daily Verse: public vault stills by engagement + recent Seal activity. */
 export async function listVerseDailyPublicVaults(limit = 36): Promise<VaultverseVaultHit[]> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return [];
@@ -110,32 +135,114 @@ export async function listVerseDailyPublicVaults(limit = 36): Promise<Vaultverse
   const take = Math.min(Math.max(limit, 1), 60);
   const primary = await admin
     .from("projects")
-    .select(
-      "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_count, cover_preview_url, cover_media_kind, cover_mime, owner_slug",
-    )
+    .select(SELECT_ENGAGED)
     .eq("visibility", "public")
     .order("last_state_at", { ascending: false })
-    .limit(take);
+    .limit(90);
 
-  const rows =
-    primary.error || !primary.data?.length
-      ? (
-          await admin
-            .from("projects")
-            .select(
-              "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, owner_slug, cover_preview_url",
-            )
-            .eq("visibility", "public")
-            .order("updated_at", { ascending: false })
-            .limit(take)
-        ).data
-      : primary.data;
+  let rows = primary.data;
+  if (primary.error || !rows?.length) {
+    const fallback = await admin
+      .from("projects")
+      .select(SELECT_BASIC)
+      .eq("visibility", "public")
+      .order("updated_at", { ascending: false })
+      .limit(take);
+    rows = fallback.data;
+  }
 
   const mapped = (rows ?? []).map((row) => mapVaultRow(row as Record<string, unknown>));
-  return attachVaultViewcardCovers(mapped);
+  // Blend recency with engagement: re-rank top recent pool.
+  const ranked = rankVaultsByEngagement(mapped).slice(0, take);
+  return enrichVaultHits(ranked);
 }
 
-function mapVaultRow(row: Record<string, unknown>): VaultverseVaultHit {
+async function enrichVaultHits(hits: VaultverseVaultHit[]): Promise<VaultverseVaultHit[]> {
+  const withCovers = await attachVaultViewcardCovers(hits);
+  const collabMap = await listPublicVaultCollaborators(withCovers.map((v) => v.id));
+  const ownerIds = [
+    ...new Set(
+      withCovers
+        .map((v) => String((v as VaultverseVaultHit & { owner_id?: string }).owner_id || ""))
+        .filter(Boolean),
+    ),
+  ];
+  const planByOwner = await loadOwnerPlans(ownerIds);
+  const displayByHandle = await loadOwnerDisplayNames(
+    withCovers.map((v) => v.owner_handle).filter(Boolean),
+  );
+
+  return withCovers.map((v) => {
+    const ownerId = String((v as VaultverseVaultHit & { owner_id?: string }).owner_id || "");
+    return {
+      ...v,
+      owner_display_name: displayByHandle.get(v.owner_handle) || v.owner_display_name || null,
+      owner_plan: planByOwner.get(ownerId) || null,
+      collaborators: collabMap.get(v.id) ?? [],
+    };
+  });
+}
+
+async function loadOwnerDisplayNames(handles: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const list = [...new Set(handles.map((h) => h.replace(/^@/, "").toLowerCase()).filter(Boolean))];
+  if (list.length === 0) return out;
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return out;
+  const { data } = await admin
+    .from("profiles")
+    .select("handle, display_name")
+    .in("handle", list);
+  for (const row of data ?? []) {
+    const r = row as { handle?: string; display_name?: string };
+    const h = String(r.handle || "")
+      .replace(/^@/, "")
+      .toLowerCase();
+    if (h) out.set(h, String(r.display_name || r.handle || ""));
+  }
+  // mapVaultRow stores handle without lowercasing; normalize lookup
+  const byOriginal = new Map<string, string>();
+  for (const h of handles) {
+    const key = h.replace(/^@/, "");
+    const dn = out.get(key.toLowerCase());
+    if (dn) byOriginal.set(key, dn);
+  }
+  return byOriginal;
+}
+
+async function loadOwnerPlans(ownerIds: string[]): Promise<Map<string, PlanSlug | string>> {
+  const out = new Map<string, PlanSlug | string>();
+  if (ownerIds.length === 0) return out;
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return out;
+  const { data } = await admin
+    .from("user_subscriptions")
+    .select("user_id, product, status, stripe_subscription_id, current_period_end")
+    .in("user_id", ownerIds);
+  for (const row of data ?? []) {
+    const r = row as {
+      user_id: string;
+      product?: string | null;
+      status?: string | null;
+      stripe_subscription_id?: string | null;
+      current_period_end?: string | null;
+    };
+    if (
+      !isSubscriptionRowActive({
+        status: r.status ?? null,
+        stripe_subscription_id: r.stripe_subscription_id ?? null,
+        current_period_end: r.current_period_end ?? null,
+      })
+    ) {
+      continue;
+    }
+    const product = String(r.product || "plus").toLowerCase();
+    out.set(String(r.user_id), product);
+  }
+  return out;
+}
+
+function mapVaultRow(row: Record<string, unknown>): VaultverseVaultHit & { owner_id?: string } {
   return {
     id: String(row.id),
     title: String(row.title || ""),
@@ -145,6 +252,12 @@ function mapVaultRow(row: Record<string, unknown>): VaultverseVaultHit {
     visibility: "public",
     forkParentId: row.fork_parent_id != null ? String(row.fork_parent_id) : null,
     forkCount: row.fork_count != null ? Number(row.fork_count) : 0,
+    fork_count: row.fork_count != null ? Number(row.fork_count) : 0,
+    star_count: row.star_count != null ? Number(row.star_count) : 0,
+    share_count: row.share_count != null ? Number(row.share_count) : 0,
+    trace_count: row.trace_count != null ? Number(row.trace_count) : 0,
+    public_page_visits: row.public_page_visits != null ? Number(row.public_page_visits) : 0,
+    vault_world: normalizeVaultWorld(row.vault_world != null ? String(row.vault_world) : null),
     cover_preview_url:
       row.cover_preview_url != null ? String(row.cover_preview_url).trim() || null : null,
     cover_media_kind:
@@ -155,5 +268,6 @@ function mapVaultRow(row: Record<string, unknown>): VaultverseVaultHit {
           : null,
     cover_mime: row.cover_mime != null ? String(row.cover_mime).trim() || null : null,
     owner_handle: String(row.owner_slug || "").replace(/^@/, ""),
+    owner_id: row.owner_id != null ? String(row.owner_id) : undefined,
   };
 }

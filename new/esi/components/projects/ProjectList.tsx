@@ -8,9 +8,15 @@ import { ProjectCard } from "./ProjectCard";
 import { PaidPlanMark } from "./PaidPlanMark";
 import { VaultFaceMedia } from "./VaultFaceMedia";
 import { VaultsFloatingDock, type VaultsDockSurface } from "./VaultsFloatingDock";
+import { VerseVaultPost, type VerseVaultHit } from "./VerseVaultPost";
 import { partitionVaultMembership } from "@/lib/projects/vault-membership";
 import { publicVaultDetailsHref } from "@/lib/projects/public-vault-href";
 import { buildVaultsPulseFromProjects } from "@/lib/projects/vaults-pulse";
+import {
+  VAULT_WORLD_IDS,
+  VAULT_WORLD_LABELS,
+  type VaultWorldId,
+} from "@/lib/projects/vault-engagement";
 import type { ProjectWithMeta } from "@/types/project";
 import type { PlanSlug } from "@/types/user";
 
@@ -31,14 +37,9 @@ type VaultverseUser = {
   tagline: string;
 };
 
-type VaultverseVault = {
-  id: string;
-  title: string;
-  slug: string;
-  state_count: number;
-  cover_preview_url?: string | null;
-  cover_media_kind?: "image" | "video" | null;
-  owner_handle: string;
+type VaultverseVault = VerseVaultHit & {
+  state_count?: number;
+  vault_world?: string | null;
 };
 
 interface ProjectListProps {
@@ -103,27 +104,39 @@ function VaultCardPill({
   coverKind,
   title,
   index,
+  focused,
+  onFocus,
 }: {
   href: string;
   cover?: string | null;
   coverKind?: "image" | "video" | null;
   title: string;
   index: number;
+  focused: boolean;
+  onFocus: () => void;
 }) {
   const h = (index % 4) + 1;
   return (
-    <Link href={href} className={`esi-vv-card-pill esi-vv-card-pill--h${h}`} aria-label={title}>
-      <span className="esi-vv-card-pill__media">
-        {cover ? (
-          <VaultFaceMedia src={cover} kind={coverKind} />
-        ) : (
-          <span className="esi-vv-card-pill__empty">Seal</span>
-        )}
-      </span>
-      <span className="esi-vv-card-pill__more" aria-hidden>
-        ···
-      </span>
-    </Link>
+    <li
+      className={`esi-vv-card-pill-item${focused ? " is-open" : ""}`}
+      style={{ ["--pill-i" as string]: index }}
+    >
+      <Link
+        href={href}
+        className={`esi-vv-card-pill esi-vv-card-pill--h${h}${focused ? " is-on" : ""}`}
+        aria-label={title}
+        onFocus={onFocus}
+        onMouseEnter={onFocus}
+      >
+        <span className="esi-vv-card-pill__media">
+          {cover ? (
+            <VaultFaceMedia src={cover} kind={coverKind} />
+          ) : (
+            <span className="esi-vv-card-pill__empty" />
+          )}
+        </span>
+      </Link>
+    </li>
   );
 }
 
@@ -152,7 +165,12 @@ function RecordsLine({
     <div className="esi-vaurs-records">
       <p className="esi-vaurs-records__label">Records</p>
       <p className="esi-vaurs-records__total">{total.toLocaleString()} seals</p>
-      <svg className="esi-vaurs-records__chart" viewBox={`0 0 ${w} ${h}`} role="img" aria-label="Seal records over time">
+      <svg
+        className="esi-vaurs-records__chart"
+        viewBox={`0 0 ${w} ${h}`}
+        role="img"
+        aria-label="Seal records over time"
+      >
         <path className="esi-vaurs-records__area" d={area} />
         <path className="esi-vaurs-records__line" d={line} fill="none" strokeWidth="2.2" />
       </svg>
@@ -187,10 +205,13 @@ export function ProjectList({
     return parseSurface(new URLSearchParams(window.location.search).get("tab"));
   });
   const [vvMode, setVvMode] = useState<VaultverseMode>("pills");
+  const [vvWorld, setVvWorld] = useState<VaultWorldId | "all">("all");
   const [query, setQuery] = useState("");
   const [vvUsers, setVvUsers] = useState<VaultverseUser[]>([]);
   const [vvVaults, setVvVaults] = useState<VaultverseVault[]>([]);
   const [vvLoading, setVvLoading] = useState(false);
+  const [pillFocus, setPillFocus] = useState<string | null>(null);
+  const [pillsReady, setPillsReady] = useState(false);
 
   const { owned, shared } = partitionVaultMembership(projects);
   const hasRoles = projects.some((p) => p.membership_role);
@@ -223,44 +244,61 @@ export function ProjectList({
     router.push(createProjectHref);
   }, [canCreateProject, createProjectHref, onCreateProject, router]);
 
-  const loadVaultverse = useCallback(async (q: string, feedMode?: "verse" | "trending") => {
-    setVvLoading(true);
-    try {
-      const qs = q.trim()
-        ? `?q=${encodeURIComponent(q.trim())}`
-        : feedMode === "verse"
-          ? "?mode=verse"
-          : "?mode=trending";
-      const res = await fetch(`/api/vaultverse/search${qs}`, {
-        cache: "no-store",
-        credentials: "include",
-      });
-      if (!res.ok) {
+  const loadVaultverse = useCallback(
+    async (q: string, feedMode?: "verse" | "trending", world: VaultWorldId | "all" = "all") => {
+      setVvLoading(true);
+      try {
+        const params = new URLSearchParams();
+        if (q.trim()) params.set("q", q.trim());
+        else if (feedMode === "verse") params.set("mode", "verse");
+        else params.set("mode", "trending");
+        if (world !== "all") params.set("world", world);
+        const res = await fetch(`/api/vaultverse/search?${params.toString()}`, {
+          cache: "no-store",
+          credentials: "include",
+        });
+        if (!res.ok) {
+          setVvUsers([]);
+          setVvVaults([]);
+          return;
+        }
+        const data = (await res.json()) as {
+          users?: VaultverseUser[];
+          vaults?: VaultverseVault[];
+        };
+        setVvUsers(data.users ?? []);
+        setVvVaults(data.vaults ?? []);
+      } catch {
         setVvUsers([]);
         setVvVaults([]);
-        return;
+      } finally {
+        setVvLoading(false);
       }
-      const data = (await res.json()) as {
-        users?: VaultverseUser[];
-        vaults?: VaultverseVault[];
-      };
-      setVvUsers(data.users ?? []);
-      setVvVaults(data.vaults ?? []);
-    } catch {
-      setVvUsers([]);
-      setVvVaults([]);
-    } finally {
-      setVvLoading(false);
-    }
-  }, []);
+    },
+    [],
+  );
 
   useEffect(() => {
     if (tab !== "vaultverse" && tab !== "verse") return;
     const t = window.setTimeout(() => {
-      void loadVaultverse(query, tab === "verse" ? "verse" : undefined);
+      void loadVaultverse(
+        query,
+        tab === "verse" ? "verse" : "trending",
+        tab === "vaultverse" ? vvWorld : "all",
+      );
     }, query.trim() ? 220 : 0);
     return () => window.clearTimeout(t);
-  }, [tab, query, loadVaultverse]);
+  }, [tab, query, vvWorld, loadVaultverse]);
+
+  useEffect(() => {
+    if (vvMode !== "pills" || tab !== "vaultverse") {
+      setPillsReady(false);
+      return;
+    }
+    setPillsReady(false);
+    const t = window.setTimeout(() => setPillsReady(true), 40);
+    return () => window.clearTimeout(t);
+  }, [vvMode, tab, vvVaults]);
 
   const pills = useMemo(() => vvVaults.slice(0, 36), [vvVaults]);
 
@@ -296,24 +334,24 @@ export function ProjectList({
       {profile?.joinedLabel ? (
         <p className="esi-vaults-hero__joined">{profile.joinedLabel}</p>
       ) : null}
-      <div className="esi-vaults-hero__stats">
-        <div>
-          <span className="esi-vaults-hero__stat-label">Vaults</span>
-          <span className="esi-vaults-hero__stat-value">{vaultCount}</span>
-        </div>
-        <div>
-          <span className="esi-vaults-hero__stat-label">Seals</span>
-          <span className="esi-vaults-hero__stat-value">{sealMoments}</span>
-        </div>
-        <div>
-          <span className="esi-vaults-hero__stat-label">Shared</span>
-          <span className="esi-vaults-hero__stat-value">{sharedList.length}</span>
-        </div>
-        <div>
-          <span className="esi-vaults-hero__stat-label">Active days</span>
-          <span className="esi-vaults-hero__stat-value">{pulse.contributions}</span>
-        </div>
-      </div>
+      <ul className="esi-vaults-hero__stats esi-vaults-hero__stats--social" aria-label="Vault stats">
+        <li>
+          <strong>{vaultCount}</strong>
+          <span>vaults</span>
+        </li>
+        <li>
+          <strong>{sealMoments}</strong>
+          <span>seals</span>
+        </li>
+        <li>
+          <strong>{sharedList.length}</strong>
+          <span>shared</span>
+        </li>
+        <li>
+          <strong>{pulse.contributions}</strong>
+          <span>active days</span>
+        </li>
+      </ul>
     </header>
   );
 
@@ -361,9 +399,7 @@ export function ProjectList({
           </div>
           <RecordsLine series={pulse.recordSeries} total={pulse.totalRecords} />
           <p className="esi-vaurs-models__label">Your vault feed</p>
-          <p className="esi-vaurs-models__hint">
-            Stills are how you look in Vaultverse. Tap a face to adjust; ··· to open the vault.
-          </p>
+          <p className="esi-vaurs-models__hint">Stills and video only. Tap a face to open; + to edit.</p>
           {ownedList.length === 0 ? (
             <p className="esi-vv-card-pills__empty">Create a vault, then add its still face.</p>
           ) : (
@@ -439,6 +475,29 @@ export function ProjectList({
                 className="esi-vaultverse__input"
               />
             </label>
+            <div className="esi-vaultverse__worlds" role="tablist" aria-label="Vault worlds">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={vvWorld === "all"}
+                className={`esi-vaultverse__world${vvWorld === "all" ? " is-on" : ""}`}
+                onClick={() => setVvWorld("all")}
+              >
+                All
+              </button>
+              {VAULT_WORLD_IDS.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={vvWorld === id}
+                  className={`esi-vaultverse__world${vvWorld === id ? " is-on" : ""}`}
+                  onClick={() => setVvWorld(id)}
+                >
+                  {VAULT_WORLD_LABELS[id]}
+                </button>
+              ))}
+            </div>
             <div className="esi-vaultverse__modes" role="tablist" aria-label="Vaultverse mode">
               {(
                 [
@@ -466,18 +525,25 @@ export function ProjectList({
           ) : null}
 
           {vvMode === "pills" ? (
-            <div className="esi-vv-card-pills" aria-label="Vault card pills">
-              <p className="esi-vv-card-pills__lede">Pills of vault cards. Mismatched stills.</p>
+            <div
+              className={`esi-vv-card-pills${pillsReady ? " is-ready" : ""}${
+                pillFocus ? " has-focus" : ""
+              }`}
+              aria-label="Vault card pills"
+            >
+              <p className="esi-vv-card-pills__lede">Vault cards instead of Lines.</p>
               {pills.length === 0 && !vvLoading ? (
                 <p className="esi-vv-card-pills__empty">
                   No public vault faces yet. Seal stills appear here when vaults go public.
                 </p>
               ) : (
-                <div className="esi-vv-card-pills__masonry">
+                <ul className="esi-vv-card-pills__cloud">
                   {pills.map((v, i) => (
                     <VaultCardPill
                       key={v.id}
                       index={i}
+                      focused={pillFocus === v.id}
+                      onFocus={() => setPillFocus(v.id)}
                       href={publicVaultDetailsHref({
                         handle: v.owner_handle,
                         vaultId: v.id,
@@ -489,17 +555,19 @@ export function ProjectList({
                       title={v.title}
                     />
                   ))}
-                </div>
+                </ul>
               )}
             </div>
           ) : null}
 
           {(vvMode === "trending" || vvMode === "explore") && pills.length > 0 ? (
-            <div className="esi-vv-card-pills__masonry">
+            <ul className="esi-vv-card-pills__cloud esi-vv-card-pills__cloud--grid">
               {pills.map((v, i) => (
                 <VaultCardPill
                   key={v.id}
                   index={i}
+                  focused={pillFocus === v.id}
+                  onFocus={() => setPillFocus(v.id)}
                   href={publicVaultDetailsHref({
                     handle: v.owner_handle,
                     vaultId: v.id,
@@ -511,7 +579,7 @@ export function ProjectList({
                   title={v.title}
                 />
               ))}
-            </div>
+            </ul>
           ) : null}
 
           {(vvMode === "explore" || query.trim()) && vvUsers.length > 0 ? (
@@ -541,7 +609,7 @@ export function ProjectList({
         <div className="esi-verse">
           <h2 className="esi-vaultverse__title">Verse</h2>
           <p className="esi-vaultverse__lede">
-            Daily public vault stills. Yours and everyone else&apos;s published faces.
+            People and their public vaults. Trace, love, fork, share.
           </p>
           <label className="esi-vaultverse__search">
             <span className="sr-only">Search Verse</span>
@@ -577,25 +645,9 @@ export function ProjectList({
             </>
           ) : null}
           {pills.length > 0 ? (
-            <div className="esi-vv-card-pills__masonry esi-verse__feed" aria-label="Verse still feed">
-              {pills.map((v, i) => (
-                <VaultCardPill
-                  key={v.id}
-                  index={i}
-                  href={
-                    v.owner_handle
-                      ? `/u/${encodeURIComponent(v.owner_handle)}`
-                      : publicVaultDetailsHref({
-                          handle: v.owner_handle,
-                          vaultId: v.id,
-                          slug: v.slug,
-                          visibility: "public",
-                        })
-                  }
-                  cover={v.cover_preview_url}
-                  coverKind={v.cover_media_kind}
-                  title={v.owner_handle ? `@${v.owner_handle} · ${v.title}` : v.title}
-                />
+            <div className="esi-verse__feed" aria-label="Verse vault feed">
+              {pills.map((v) => (
+                <VerseVaultPost key={v.id} vault={v} />
               ))}
             </div>
           ) : null}

@@ -16,13 +16,16 @@ import type { ForkPackage, ForkPackageCredit, ForkHostPackageInput } from "@/lib
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 
 const PROJECT_SELECT_CORE =
-  "id, owner_id, title, description, visibility, created_at, updated_at, slug, owner_slug, license, readme, template_key, last_state_at, state_count, storage_bytes, fork_parent_id, star_count, public_page_visits, fork_count, cover_preview_url, cover_record_id, cover_media_kind, cover_mime";
+  "id, owner_id, title, description, visibility, created_at, updated_at, slug, owner_slug, license, readme, template_key, last_state_at, state_count, storage_bytes, fork_parent_id, star_count, public_page_visits, fork_count, share_count, trace_count, vault_world, cover_preview_url, cover_record_id, cover_media_kind, cover_mime";
 
 const PROJECT_SELECT_CORE_COVER_BASIC =
   "id, owner_id, title, description, visibility, created_at, updated_at, slug, owner_slug, license, readme, template_key, last_state_at, state_count, storage_bytes, fork_parent_id, star_count, public_page_visits, fork_count, cover_preview_url, cover_record_id";
 
 const PROJECT_SELECT_CORE_NO_COVER =
   "id, owner_id, title, description, visibility, created_at, updated_at, slug, owner_slug, license, readme, template_key, last_state_at, state_count, storage_bytes, fork_parent_id, star_count, public_page_visits, fork_count";
+
+const PROJECT_SELECT_CORE_NO_VERSE =
+  "id, owner_id, title, description, visibility, created_at, updated_at, slug, owner_slug, license, readme, template_key, last_state_at, state_count, storage_bytes, fork_parent_id, star_count, public_page_visits, fork_count, cover_preview_url, cover_record_id, cover_media_kind, cover_mime";
 
 const PROJECT_SELECT =
   PROJECT_SELECT_CORE + ", fork_package, fork_credit, fork_license_accepted_at";
@@ -35,6 +38,10 @@ function isMissingCoverKindColumn(message: string): boolean {
   return /cover_media_kind|cover_mime/i.test(message);
 }
 
+function isMissingVerseEngagementColumn(message: string): boolean {
+  return /share_count|trace_count|vault_world/i.test(message);
+}
+
 function isMissingCoverColumn(message: string): boolean {
   return /cover_preview_url|cover_record_id|cover_updated_at|cover_media_kind|cover_mime|schema cache|column/i.test(
     message,
@@ -42,6 +49,9 @@ function isMissingCoverColumn(message: string): boolean {
 }
 
 function projectSelectCoreForError(message: string): string {
+  if (isMissingVerseEngagementColumn(message) && !isMissingCoverColumn(message)) {
+    return PROJECT_SELECT_CORE_NO_VERSE;
+  }
   if (isMissingCoverKindColumn(message) && !/cover_preview_url|cover_record_id/i.test(message)) {
     return PROJECT_SELECT_CORE_COVER_BASIC;
   }
@@ -113,6 +123,14 @@ function normalizeProjectWithMetaRow(row: Record<string, unknown>): ProjectWithM
       row.cover_mime != null && String(row.cover_mime).trim()
         ? String(row.cover_mime).trim()
         : null,
+    vault_world:
+      row.vault_world != null && String(row.vault_world).trim()
+        ? String(row.vault_world).trim()
+        : null,
+    share_count:
+      typeof row.share_count === "number" ? row.share_count : Number(row.share_count ?? 0),
+    trace_count:
+      typeof row.trace_count === "number" ? row.trace_count : Number(row.trace_count ?? 0),
   };
 }
 
