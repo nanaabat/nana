@@ -1,5 +1,5 @@
 /**
- * Vault viewcard = featured Seal studio still (Universe / profile / OG face).
+ * Vault viewcard = featured Seal studio still or owner-set still/video face.
  * Prefer persisted projects.cover_preview_url; storage list is fallback only.
  */
 
@@ -9,30 +9,49 @@ import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 const CONCURRENCY = 6;
 
 function isViewcardSchemaMissing(message: string): boolean {
-  return /cover_preview_url|cover_record_id|cover_updated_at|schema cache|column/i.test(
+  return /cover_preview_url|cover_record_id|cover_updated_at|cover_media_kind|cover_mime|schema cache|column/i.test(
     message,
   );
 }
 
-/** Persist Seal studio face on the project (Pinterest: pin image known at write time). */
+export type VaultCoverMediaKind = "image" | "video";
+
+/** Persist Seal studio / manual face on the project (Pinterest: face known at write time). */
 export async function setProjectViewcard(input: {
   projectId: string;
   coverPreviewUrl: string;
   coverRecordId?: string | null;
+  coverMediaKind?: VaultCoverMediaKind | null;
+  coverMime?: string | null;
 }): Promise<void> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return;
   const url = String(input.coverPreviewUrl || "").trim();
   if (!url) return;
 
-  const { error } = await admin
-    .from("projects")
-    .update({
+  const base: Record<string, unknown> = {
+    cover_preview_url: url,
+    cover_record_id: input.coverRecordId?.trim() || null,
+    cover_updated_at: new Date().toISOString(),
+  };
+  if (input.coverMediaKind != null) {
+    base.cover_media_kind = input.coverMediaKind;
+  }
+  if (input.coverMime != null) {
+    base.cover_mime = input.coverMime;
+  }
+
+  let { error } = await admin.from("projects").update(base).eq("id", input.projectId);
+
+  // Soft-map: older DBs without kind/mime columns.
+  if (error && /cover_media_kind|cover_mime/i.test(error.message || "")) {
+    const legacy = {
       cover_preview_url: url,
       cover_record_id: input.coverRecordId?.trim() || null,
       cover_updated_at: new Date().toISOString(),
-    })
-    .eq("id", input.projectId);
+    };
+    ({ error } = await admin.from("projects").update(legacy).eq("id", input.projectId));
+  }
 
   if (error && !isViewcardSchemaMissing(error.message || "")) {
     console.warn("[vault-viewcard] set failed:", error.message);

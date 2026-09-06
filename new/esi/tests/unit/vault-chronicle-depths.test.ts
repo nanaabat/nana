@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
   attachSheetChronicleCovers,
+  chronicleViewModeLabel,
   coverPreviewFromFrames,
   framesForSheet,
   framesFromSealMoments,
+  momentFrames,
+  normalizeChronicleViewMode,
+  resolveChronicleViewMode,
   sealFramesForSheet,
+  sealTipFrames,
   sealsToChronicleFrames,
+  stillFrames,
 } from "@/lib/chronicle/vault-chronicle-depths";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import type { EchoSeal } from "@/types/ooo-echo-seal";
@@ -140,7 +146,13 @@ describe("vault-chronicle-depths", () => {
   });
 
   it("sealsToChronicleFrames and framesFromSealMoments map tip + witness stills", () => {
-    const tip = seal({ id: "seal_1", tip_record_id: "s1", name: "Seal A", note: "A" });
+    const tip = seal({
+      id: "seal_1",
+      tip_record_id: "s1",
+      name: "Seal A",
+      note: "A",
+      sheet_path: "C:/models/tower.3dm",
+    });
     const seals = sealsToChronicleFrames({
       projectId: "proj",
       seals: [tip],
@@ -149,6 +161,7 @@ describe("vault-chronicle-depths", () => {
     expect(seals[0].isSealTip).toBe(true);
     expect(seals[0].oooEventId).toBe("s1");
     expect(seals[0].previewUrl).toBe("/p/s1.studio.png");
+    expect(seals[0].filename).toBe("tower.3dm");
 
     const span = framesFromSealMoments({
       projectId: "proj",
@@ -165,5 +178,32 @@ describe("vault-chronicle-depths", () => {
 
   it("coverPreviewFromFrames prefers latest seal tip", () => {
     expect(coverPreviewFromFrames(frames)).toBe("/p/s1.studio.png");
+  });
+
+  it("resolveChronicleViewMode maps view + Open Seal drill", () => {
+    expect(resolveChronicleViewMode({})).toBe("sheets");
+    expect(resolveChronicleViewMode({ view: "moments" })).toBe("moments");
+    expect(resolveChronicleViewMode({ view: "stills" })).toBe("stills");
+    expect(resolveChronicleViewMode({ view: "seal3d" })).toBe("seal3d");
+    expect(resolveChronicleViewMode({ view: "screenshots" })).toBe("stills");
+    expect(
+      resolveChronicleViewMode({
+        view: "seals",
+        depth: "moments",
+        sheet: "tower.3dm",
+        seal: "s1",
+      }),
+    ).toBe("moments");
+    expect(resolveChronicleViewMode({ depth: "seals", sheet: "tower.3dm" })).toBe("seals");
+    expect(normalizeChronicleViewMode("cad")).toBe("seal3d");
+    expect(chronicleViewModeLabel("seal3d")).toBe("Seal CAD");
+  });
+
+  it("stillFrames / momentFrames / sealTipFrames filter Dood surfaces", () => {
+    expect(stillFrames(frames).map((f) => f.stateId)).toEqual(["m1", "s1"]);
+    expect(stillFrames(frames, "cabin.3dm")).toEqual([]);
+    expect(momentFrames(frames).map((f) => f.stateId)).toEqual(["m1", "s1", "m2"]);
+    expect(sealTipFrames(frames).map((f) => f.stateId)).toEqual(["s1"]);
+    expect(sealTipFrames(frames, "tower.3dm").map((f) => f.stateId)).toEqual(["s1"]);
   });
 });

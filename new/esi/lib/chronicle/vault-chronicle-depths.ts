@@ -1,5 +1,5 @@
 /**
- * Vault Chronicle three depths: sheets → Seals → Moments.
+ * Vault Chronicle: Sheets → Seals → Moments, plus Stills and Seal CAD surfaces.
  * Pure helpers so desk UI and tests stay aligned.
  * Keep this module client-safe (no node:crypto / next/headers imports).
  */
@@ -11,12 +11,107 @@ import type { OooMoment } from "@/types/ooo-moment";
 
 export type ChronicleDepth = "sheets" | "seals" | "moments";
 
+/** Top-level Chronicle modes on the vault desk (URL `view=`). */
+export type ChronicleViewMode = "sheets" | "seals" | "moments" | "stills" | "seal3d";
+
+export const CHRONICLE_VIEW_MODES: readonly ChronicleViewMode[] = [
+  "sheets",
+  "seals",
+  "moments",
+  "stills",
+  "seal3d",
+] as const;
+
 export type VaultSheetChronicleCard = VaultSheetRow & {
   cover_preview_url: string | null;
   seal_count: number;
   moment_count: number;
   ooo_vault_id: string | null;
 };
+
+export function normalizeChronicleViewMode(
+  raw: string | null | undefined,
+): ChronicleViewMode | null {
+  const v = String(raw || "")
+    .trim()
+    .toLowerCase();
+  if ((CHRONICLE_VIEW_MODES as readonly string[]).includes(v)) {
+    return v as ChronicleViewMode;
+  }
+  if (v === "screenshots" || v === "shots") return "stills";
+  if (v === "seal_cad" || v === "cad" || v === "3d") return "seal3d";
+  return null;
+}
+
+/**
+ * Resolve desk Chronicle mode from URL.
+ * `depth=moments&seal=` (Open Seal drill) wins over bare `view=`.
+ * Legacy depth-only URLs map to the matching view.
+ */
+export function resolveChronicleViewMode(input: {
+  view?: string | null;
+  depth?: string | null;
+  sheet?: string | null;
+  seal?: string | null;
+}): ChronicleViewMode {
+  const sheet = String(input.sheet || "").trim();
+  const seal = String(input.seal || "").trim();
+  const depth = String(input.depth || "")
+    .trim()
+    .toLowerCase();
+  const fromView = normalizeChronicleViewMode(input.view);
+
+  if (depth === "moments" && sheet && seal) return "moments";
+  if (fromView) return fromView;
+  if (depth === "moments") return "moments";
+  if (depth === "seals" || (sheet && !depth)) return "seals";
+  return "sheets";
+}
+
+export function chronicleViewModeLabel(mode: ChronicleViewMode): string {
+  switch (mode) {
+    case "sheets":
+      return "Sheets";
+    case "seals":
+      return "Seals";
+    case "moments":
+      return "Moments";
+    case "stills":
+      return "Stills";
+    case "seal3d":
+      return "Seal CAD";
+  }
+}
+
+/** All witness / studio stills synced from Dood (image or video preview). */
+export function stillFrames(
+  frames: PublicChronicleFrame[],
+  sheetKey?: string | null,
+): PublicChronicleFrame[] {
+  const base = sheetKey?.trim() ? framesForSheet(frames, sheetKey) : frames;
+  return base.filter(
+    (f) => Boolean(f.previewUrl) && (f.previewKind === "image" || f.previewKind === "video"),
+  );
+}
+
+/** All moments (full History). Optional sheet filter. */
+export function momentFrames(
+  frames: PublicChronicleFrame[],
+  sheetKey?: string | null,
+): PublicChronicleFrame[] {
+  return sheetKey?.trim() ? framesForSheet(frames, sheetKey) : frames;
+}
+
+/** Seal tips for Seal CAD / Seals lane (sheet optional = vault-wide tips). */
+export function sealTipFrames(
+  frames: PublicChronicleFrame[],
+  sheetKey?: string | null,
+): PublicChronicleFrame[] {
+  if (sheetKey?.trim()) return sealFramesForSheet(frames, sheetKey);
+  const seals = frames.filter((f) => f.isSealTip);
+  if (seals.length > 0) return seals;
+  return frames.filter((f) => Boolean(f.sealNote?.trim())).slice(-12);
+}
 
 function viewportPreviewApiUrl(projectId: string, clientEventId: string): string {
   return `/api/projects/${encodeURIComponent(projectId)}/ooo/viewport/preview?client_event_id=${encodeURIComponent(clientEventId)}`;
@@ -31,6 +126,11 @@ function sheetKeyOf(frame: PublicChronicleFrame): string | null {
   if (!raw) return null;
   const base = raw.replace(/\\/g, "/").split("/").filter(Boolean).pop();
   return base?.trim() || null;
+}
+
+/** Public sheet key helper for Open Seal → Moments URL wiring. */
+export function frameSheetKey(frame: PublicChronicleFrame): string | null {
+  return sheetKeyOf(frame);
 }
 
 export function framesForSheet(
@@ -169,6 +269,15 @@ export function sealsToChronicleFrames(input: {
     const previewUrl =
       prior?.previewUrl ??
       (tipId ? viewportStudioPreviewApiUrl(input.projectId, tipId) : null);
+    const sheetName =
+      prior?.filename ||
+      prior?.downloadFilename ||
+      String(seal.sheet_path || seal.sheet_id || "")
+        .replace(/\\/g, "/")
+        .split("/")
+        .filter(Boolean)
+        .pop() ||
+      undefined;
     return {
       stateId: prior?.stateId ?? seal.id,
       label: seal.name || prior?.label || "Seal",
@@ -176,7 +285,7 @@ export function sealsToChronicleFrames(input: {
       previewKind: previewUrl ? ("image" as const) : ("none" as const),
       createdAt: seal.sealed_at,
       index: i + 1,
-      filename: prior?.filename,
+      filename: sheetName,
       ext: prior?.ext,
       fileKind: prior?.fileKind,
       isLatest: i === sorted.length - 1,
@@ -186,7 +295,7 @@ export function sealsToChronicleFrames(input: {
       sealNote: seal.note ?? prior?.sealNote ?? null,
       isSealTip: true,
       canDownload: prior?.canDownload,
-      downloadFilename: prior?.downloadFilename,
+      downloadFilename: prior?.downloadFilename ?? sheetName,
       tipCadBlockedReason: prior?.tipCadBlockedReason,
       canOpenInCad: prior?.canOpenInCad,
       openInCadLabel: prior?.openInCadLabel,
