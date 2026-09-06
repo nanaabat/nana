@@ -37,28 +37,35 @@ export function loadExploreTabFeed(): Promise<ExploreFeedItem[]> {
 
 function mapProjectsPayload(raw: unknown): PublicProjectSummary[] {
   if (!Array.isArray(raw)) return [];
-  return raw
-    .map((row) => {
-      const r = row as Record<string, unknown>;
-      const role = String(r.membership_role || "owner");
-      if (role && role !== "owner") return null;
-      return {
-        id: String(r.id || ""),
-        title: String(r.title || ""),
-        slug: String(r.slug || r.title || ""),
-        state_count: Number(r.state_count ?? 0),
-        last_state_at: r.last_state_at ? String(r.last_state_at) : null,
-        visibility: (r.visibility as PublicProjectSummary["visibility"]) || "private",
-        forkParentId: r.fork_parent_id != null ? String(r.fork_parent_id) : null,
-        forkCount: r.fork_count != null ? Number(r.fork_count) : 0,
-        cover_preview_url:
-          r.cover_preview_url != null ? String(r.cover_preview_url).trim() || null : null,
-        cover_media_kind:
-          r.cover_media_kind === "video" ? "video" : r.cover_media_kind === "image" ? "image" : null,
-        cover_mime: r.cover_mime != null ? String(r.cover_mime).trim() || null : null,
-      } satisfies PublicProjectSummary;
-    })
-    .filter((p): p is PublicProjectSummary => Boolean(p?.id));
+  const out: PublicProjectSummary[] = [];
+  for (const row of raw) {
+    const r = row as Record<string, unknown>;
+    const role = String(r.membership_role || "owner");
+    if (role && role !== "owner") continue;
+    const id = String(r.id || "");
+    if (!id) continue;
+    const visibilityRaw = String(r.visibility || "private");
+    const visibility: NonNullable<PublicProjectSummary["visibility"]> =
+      visibilityRaw === "public" || visibilityRaw === "unlisted" || visibilityRaw === "private"
+        ? visibilityRaw
+        : "private";
+    out.push({
+      id,
+      title: String(r.title || ""),
+      slug: String(r.slug || r.title || ""),
+      state_count: Number(r.state_count ?? 0),
+      last_state_at: r.last_state_at ? String(r.last_state_at) : null,
+      visibility,
+      forkParentId: r.fork_parent_id != null ? String(r.fork_parent_id) : null,
+      forkCount: r.fork_count != null ? Number(r.fork_count) : 0,
+      cover_preview_url:
+        r.cover_preview_url != null ? String(r.cover_preview_url).trim() || null : null,
+      cover_media_kind:
+        r.cover_media_kind === "video" ? "video" : r.cover_media_kind === "image" ? "image" : null,
+      cover_mime: r.cover_mime != null ? String(r.cover_mime).trim() || null : null,
+    });
+  }
+  return out;
 }
 
 export function loadExploreTabProfile(): Promise<ExploreTabProfile> {
