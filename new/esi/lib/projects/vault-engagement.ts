@@ -79,5 +79,10 @@ export function filterVaultsByWorld<T extends { vault_world?: string | null }>(
   world: VaultWorldId | "all",
 ): T[] {
   if (world === "all") return rows;
-  return rows.filter((r) => normalizeVaultWorld(r.vault_world) === world);
+  const exact = rows.filter((r) => normalizeVaultWorld(r.vault_world) === world);
+  // Untagged public vaults fill every world so discovery is never empty when vaults exist.
+  const untagged = rows.filter((r) => normalizeVaultWorld(r.vault_world) == null);
+  const preferred = [...exact, ...untagged.filter((r) => !exact.includes(r))];
+  if (preferred.length > 0) return preferred;
+  return rows;
 }
