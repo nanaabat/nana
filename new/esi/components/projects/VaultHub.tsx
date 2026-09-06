@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { VaultAccessControls } from "@/components/projects/VaultAccessControls";
 import { VaultCollaboratorsPanel } from "@/components/projects/VaultCollaboratorsPanel";
@@ -81,6 +82,7 @@ export function VaultHub({
   childrenChronicle,
   emptySetup,
 }: VaultHubProps) {
+  const router = useRouter();
   const role = (project.membership_role || "owner") as ProjectRole | string;
   const hubTabs = useMemo(() => vaultHubTabsForRole(role), [role]);
   const [tab, setTab] = useState<VaultHubTab>(VAULT_HUB_DEFAULT_TAB);
@@ -340,7 +342,24 @@ export function VaultHub({
                       {active.open_pinups > 0 ? ` · ${active.open_pinups} open Office Hours` : ""}
                     </p>
                     <div className="esi-vault-desk__empty-actions">
-                      <button type="button" className="esi-vault-desk__btn esi-vault-desk__btn--primary" onClick={() => go("chronicle")}>
+                      <button
+                        type="button"
+                        className="esi-vault-desk__btn esi-vault-desk__btn--primary"
+                        onClick={() => {
+                          if (!active) {
+                            go("chronicle");
+                            return;
+                          }
+                          const url = new URL(window.location.href);
+                          url.searchParams.set("tab", "chronicle");
+                          url.searchParams.set("view", "seals");
+                          url.searchParams.set("sheet", active.sheet_key);
+                          url.searchParams.delete("depth");
+                          url.searchParams.delete("seal");
+                          setTab("chronicle");
+                          router.replace(`${url.pathname}${url.search}`, { scroll: false });
+                        }}
+                      >
                         View seals
                       </button>
                       {active.open_pinups > 0 ? (
@@ -477,7 +496,13 @@ export function VaultHub({
                 label="Seals"
                 icon={<VaultSealsIcon />}
                 title="Open Seals Chronicle"
-                onClick={() => go("chronicle")}
+                onClick={() => {
+                  const url = new URL(window.location.href);
+                  url.searchParams.set("tab", "chronicle");
+                  url.searchParams.set("view", "seals");
+                  setTab("chronicle");
+                  router.replace(`${url.pathname}${url.search}`, { scroll: false });
+                }}
               />
               <VaultIconButton
                 label="Fork"

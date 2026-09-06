@@ -6,7 +6,7 @@ import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-/** Same-origin still for manually set vault viewcards. */
+/** Same-origin still or video for manually set vault viewcards (AWS S3). */
 export async function GET(_request: Request, context: RouteContext) {
   const { id: projectId } = await context.params;
   if (!projectId?.trim()) {
