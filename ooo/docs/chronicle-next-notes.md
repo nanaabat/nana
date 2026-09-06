@@ -54,13 +54,22 @@ Breadcrumb always: `Vault / Sheet / Seal`. Empty still = honest “no still yet,
 
 - Vault desk (Chronicle): **Back to all vaults** → `/projects` (and keep About web card → `/u/{handle}/{slug}`).
 - Public vault `/u/{handle}/{slug}`: already “Back to @handle”; keep it.
-- **Vault Universe** (`/projects` redesign): visual grid of vault viewcards + **search by username / vault title** so you can find other people’s worlds, not only yours.
+- **Vaults** (`/projects`): profile hero (Cursor-stats energy) + Pinterest masonry of your vault viewcards.
+- **Vaultverse** (`/projects?tab=vaultverse`): trending Seal-face pills + search **@username** and public vault titles. Also wired into II.I Search.
+- **II.I phone home**: Vaultverse masonry first (content first), Ladder feed below.
+
+### Content first (open = world you know)
+
+- SSR / seed first paint for Vaults (`listAccessibleProjectsForUser` + profile on the server page).
+- Stale-while-revalidate: `localStorage` vault cards when SSR is empty; quiet background refresh.
+- Persist viewcard on Seal studio still (`projects.cover_preview_url`) so list paint does not hunt storage.
+- Never block the page chrome on covers: titles + layout first; faces fill / refresh second.
 
 ### Hard locks
 
 - Face image = Seal studio still (or honest empty). Tip CAD stays Download / Open Exact / Land.
 - Manual vault face override stores a Seal tip id (or sheet+seal), not a free PNG.
-- Copy: “Vault Universe,” “viewcard,” “Seal face.” No em dashes.
+- Copy: “Vaults,” “Vaultverse,” “viewcard,” “Seal face.” No em dashes.
 
 ## Learn, then lock rules
 

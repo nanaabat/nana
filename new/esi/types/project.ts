@@ -47,4 +47,6 @@ export interface ProjectWithMeta extends Project {
   membership_role?: string;
   /** Vault viewcard: last Seal studio still (Universe / desk cards). */
   cover_preview_url?: string | null;
+  /** Seal tip / client_event_id for cover_preview_url. */
+  cover_record_id?: string | null;
 }
