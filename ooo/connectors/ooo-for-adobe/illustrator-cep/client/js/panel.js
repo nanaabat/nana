@@ -1260,7 +1260,12 @@
     var landBtn = $("btn-land");
     var latestBtn = $("btn-latest");
     var sealBtn = $("btn-seal");
-    if (landBtn) landBtn.disabled = !connected || !selectedRecordId || !state.landEnabled;
+    var showLand = connected && lookingAtPast();
+    if (landBtn) {
+      landBtn.disabled = !showLand;
+      if (showLand) landBtn.classList.remove("hidden");
+      else landBtn.classList.add("hidden");
+    }
     if (latestBtn) latestBtn.disabled = !connected || !state.timelineHead || !state.landEnabled;
     if (sealBtn) sealBtn.disabled = !connected || !state.timelineHead;
   }
@@ -1850,32 +1855,28 @@
     return selectedRecordId || "moment";
   }
 
-  function showSealNameRow(show) {
-    var row = $("seal-name-row");
-    if (!row) return;
-    if (show) row.classList.remove("hidden");
-    else row.classList.add("hidden");
+  function lookingAtPast() {
+    return Boolean(
+      state.landEnabled &&
+        selectedRecordId &&
+        state.timelineHead &&
+        selectedRecordId !== state.timelineHead,
+    );
   }
 
   function beginSeal() {
-    if (!state.projectId || !state.timelineHead) return;
-    var go = Promise.resolve();
-    if (state.scrubbingHistory || state.viewingRecordId) {
-      go = clearEchoStage();
-    }
-    go.then(function () {
-      showSealNameRow(true);
-      var input = $("seal-name");
-      if (input) {
-        input.value = "";
-        input.focus();
-      }
+    var input = $("seal-name");
+    if (input && !String(input.value || "").trim()) {
+      input.focus();
       setStatus("Name this Seal. The drawing stays where it is.");
-    });
+      return;
+    }
+    commitSeal();
   }
 
   function cancelSeal() {
-    showSealNameRow(false);
+    var input = $("seal-name");
+    if (input) input.value = "";
     setStatus("Seal cancelled. Drawing unchanged.");
   }
 
@@ -1907,7 +1908,7 @@
         sheet_path: state.connectedDocumentPath,
         span_from_record_id: fromId,
       });
-      showSealNameRow(false);
+      if (input) input.value = "";
       state.listView = "seals";
       state.drillTipId = null;
       selectedRecordId = entry && entry.record_id;
@@ -1929,17 +1930,30 @@
       refreshHistory();
     });
   }
-  var toolsBtn = $("btn-tools");
-  var toolsRow = $("tools-row");
-  if (toolsBtn && toolsRow) {
-    toolsBtn.addEventListener("click", function () {
-      toolsRow.classList.toggle("hidden");
+  var optionsBtn = $("btn-options");
+  var optionsRow = $("options-row");
+  if (optionsBtn && optionsRow) {
+    optionsBtn.addEventListener("click", function () {
+      optionsRow.classList.toggle("hidden");
     });
   }
   var backBtn = $("btn-back");
   if (backBtn) backBtn.addEventListener("click", backToSeals);
   var sealBtn = $("btn-seal");
   if (sealBtn) sealBtn.addEventListener("click", beginSeal);
+  var sealName = $("seal-name");
+  if (sealName) {
+    sealName.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        beginSeal();
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        cancelSeal();
+      }
+    });
+  }
   var sealSave = $("btn-seal-save");
   if (sealSave) sealSave.addEventListener("click", commitSeal);
   var sealCancel = $("btn-seal-cancel");

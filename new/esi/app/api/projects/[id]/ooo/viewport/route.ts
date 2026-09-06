@@ -71,7 +71,15 @@ export async function POST(request: Request, context: RouteContext) {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { id: projectId } = await context.params;
-  const role = await getProjectRole(projectId, user.id);
+  let role;
+  try {
+    role = await getProjectRole(projectId, user.id);
+  } catch (e) {
+    return NextResponse.json(
+      { error: e instanceof Error ? e.message : "Could not resolve vault access" },
+      { status: 500 },
+    );
+  }
   if (!canOpenPr(role)) {
     return NextResponse.json({ error: "Project not found" }, { status: 404 });
   }

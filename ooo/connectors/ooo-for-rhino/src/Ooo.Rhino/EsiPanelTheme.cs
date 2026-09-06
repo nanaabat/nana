@@ -16,6 +16,13 @@ internal static class EsiPanelTheme
     public static readonly Color DarkMuted = Color.FromArgb(161, 161, 170);
     public static readonly Color DarkAccent = Color.FromArgb(244, 244, 245);
     public static readonly Color DarkBorder = Color.FromArgb(63, 63, 70);
+    /// <summary>Hover / scrub peek (DaVinci / Premiere playhead feel: warm, not selection).</summary>
+    public static readonly Color DarkPeekBg = Color.FromArgb(58, 48, 28);
+    public static readonly Color DarkPeekFg = Color.FromArgb(255, 196, 88);
+    /// <summary>Click / Land here (cool stay highlight, distinct from peek).</summary>
+    public static readonly Color DarkHereBg = Color.FromArgb(36, 64, 120);
+    public static readonly Color DarkHereFg = Color.FromArgb(232, 240, 255);
+    public static readonly Color DarkSealRowBg = Color.FromArgb(32, 34, 42);
 
     public static readonly Color LightBg = Color.FromArgb(255, 255, 255);
     public static readonly Color LightSurface = Color.FromArgb(244, 244, 245);
@@ -23,6 +30,11 @@ internal static class EsiPanelTheme
     public static readonly Color LightMuted = Color.FromArgb(72, 72, 74);
     public static readonly Color LightAccent = Color.FromArgb(20, 20, 20);
     public static readonly Color LightBorder = Color.FromArgb(228, 228, 231);
+    public static readonly Color LightPeekBg = Color.FromArgb(255, 236, 200);
+    public static readonly Color LightPeekFg = Color.FromArgb(120, 64, 0);
+    public static readonly Color LightHereBg = Color.FromArgb(210, 228, 255);
+    public static readonly Color LightHereFg = Color.FromArgb(12, 40, 96);
+    public static readonly Color LightSealRowBg = Color.FromArgb(236, 238, 244);
 
     public static bool IsLight { get; private set; }
 
@@ -33,6 +45,11 @@ internal static class EsiPanelTheme
     public static Color Accent => IsLight ? LightAccent : DarkAccent;
     public static Color OnAccent => IsLight ? LightBg : DarkBg;
     public static Color Border => IsLight ? LightBorder : DarkBorder;
+    public static Color PeekBg => IsLight ? LightPeekBg : DarkPeekBg;
+    public static Color PeekFg => IsLight ? LightPeekFg : DarkPeekFg;
+    public static Color HereBg => IsLight ? LightHereBg : DarkHereBg;
+    public static Color HereFg => IsLight ? LightHereFg : DarkHereFg;
+    public static Color SealRowBg => IsLight ? LightSealRowBg : DarkSealRowBg;
 
     /// <summary>II.I profile primary (filled accent, on-accent ink).</summary>
     public static void StylePrimary(Button button)
