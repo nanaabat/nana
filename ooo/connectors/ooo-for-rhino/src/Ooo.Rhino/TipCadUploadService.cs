@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -362,16 +363,14 @@ internal static class TipCadUploadService
                         lastRecord,
                         sessionEsi,
                         vaultId!,
-                        fingerprintOverride)
+                        fingerprintOverride,
+                        deleteAfterUpload)
                     .ConfigureAwait(false);
             }
             finally
             {
-                if (deleteAfterUpload)
-                {
-                    try { if (File.Exists(sheetPath)) File.Delete(sheetPath); } catch { /* ignore */ }
-                }
-
+                // Keep temp until commit succeeds (Dropbox/LFS pattern). Deletion happens
+                // after ReportTipOk or when a later flush removes a durable-outbox copy.
                 DiskTipRetry? retry = null;
                 lock (PendingGate)
                 {
@@ -407,7 +406,8 @@ internal static class TipCadUploadService
         string? lastRecord,
         string? sessionEsi,
         string vaultId,
-        string? fingerprintOverride)
+        string? fingerprintOverride,
+        bool deleteAfterUpload = false)
     {
         if (!File.Exists(sheetPath))
         {
@@ -543,6 +543,18 @@ internal static class TipCadUploadService
                 + (result.Reused ? " (reused)" : "")
                 + ".");
             SealChroniclePackage.ReportTipOk(record);
+            EsiTipCadOutbox.MarkSuccess(vaultId, sheetPath, record);
+            if (deleteAfterUpload)
+            {
+                try { if (File.Exists(sheetPath)) File.Delete(sheetPath); } catch { /* ignore */ }
+            }
+            EsiPlatformClient.EmitFireAndForget("tip_cad.committed", new Dictionary<string, object>
+            {
+                ["vault_id"] = vaultId,
+                ["record_id"] = record ?? "",
+                ["filename"] = filename,
+                ["reused"] = result.Reused,
+            });
         }
         catch (Exception ex)
         {
@@ -555,9 +567,66 @@ internal static class TipCadUploadService
             {
                 /* ignore */
             }
-            WriteLine($"OOO: tip CAD mirror failed - {ex.Message}");
-            SealChroniclePackage.ReportTipFailed(ex.Message, record);
+
+            // Durable retry: keep path, coalesce by record id, flush on Idle / Retry sync.
+            EsiTipCadOutbox.Enqueue(new EsiTipCadOutbox.Item
+            {
+                VaultId = vaultId,
+                EsiProjectId = esiProjectId,
+                RecordId = record,
+                Label = msg,
+                SheetPath = sheetPath,
+                Filename = filename,
+                DeleteAfter = deleteAfterUpload,
+                Fingerprint = fingerprintOverride ?? fingerprint,
+                Attempts = 0,
+                LastError = ex.Message,
+            });
+            EsiTipCadOutbox.MarkFailure(vaultId, sheetPath, record, ex.Message);
+            WriteLine(
+                $"OOO: Chronicle file waiting - tip CAD will retry ({ex.Message}).");
+            SealChroniclePackage.ReportTipFailed("queued for retry", record);
+            EsiPlatformClient.EmitFireAndForget("tip_cad.failed", new Dictionary<string, object>
+            {
+                ["vault_id"] = vaultId,
+                ["record_id"] = record ?? "",
+                ["queued"] = true,
+                ["error"] = ex.Message ?? "",
+            });
         }
+    }
+
+    /// <summary>Flush durable tip CAD outbox (Connect / Idle / Retry sync).</summary>
+    internal static void FlushOutboxFireAndForget(DocumentSession? session = null)
+    {
+        var vaultId = session?.ProjectId;
+        if (string.IsNullOrWhiteSpace(vaultId))
+            return;
+
+        var due = EsiTipCadOutbox.PeekDue(vaultId!, 1);
+        if (due.Count == 0) return;
+
+        var item = due[0];
+        if (!File.Exists(item.SheetPath))
+        {
+            EsiTipCadOutbox.MarkSuccess(item.VaultId, item.SheetPath, item.RecordId);
+            return;
+        }
+
+        var sess = session ?? DocumentSession.ForDocument(RhinoDoc.ActiveDoc?.RuntimeSerialNumber ?? 0);
+        if (string.IsNullOrWhiteSpace(sess.ProjectId))
+            sess.ProjectId = item.VaultId;
+        if (string.IsNullOrWhiteSpace(sess.EsiProjectId))
+            sess.EsiProjectId = item.EsiProjectId;
+
+        StartDiskUpload(
+            sess,
+            item.SheetPath,
+            item.RecordId,
+            item.Label,
+            item.Filename,
+            item.DeleteAfter,
+            item.Fingerprint);
     }
 
     private static void StampVaultIdentity(RhinoDoc doc, DocumentSession session)

@@ -35,6 +35,11 @@ export type VaultSheetRow = {
   claim: SheetClaimView;
   pull_required: boolean;
   open_pinups?: number;
+  /** Latest Seal studio still (or witness) for vault Chronicle sheet cards. */
+  cover_preview_url?: string | null;
+  seal_count?: number;
+  moment_count?: number;
+  ooo_vault_id?: string | null;
 };
 
 function collabOf(m: GosMoment): GosCollabStamp | null {

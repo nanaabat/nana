@@ -5,6 +5,8 @@
 import { listGosMoments } from "@/lib/gos/moment-store";
 import { listProjectChronicle } from "@/lib/db/public-chronicle";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import { getVaultLinkByProjectId } from "@/lib/db/ooo-vault-links";
+import { attachSheetChronicleCovers } from "@/lib/chronicle/vault-chronicle-depths";
 import type { VaultSheetRecord } from "@/lib/db/vault-sheets";
 import { listVaultSheetRecords } from "@/lib/db/vault-sheets";
 import { getProjectTipCadPointer } from "@/lib/ooo/tip-cad-pointer";
@@ -30,6 +32,7 @@ export type VaultSheetsSummary = {
   chronicle_frame_count: number;
   /** History exists (Chronicle or OOO) even when GOS Seal count is 0. */
   has_history: boolean;
+  ooo_vault_id?: string | null;
 };
 
 function sheetKindFromVaultRecord(rec: VaultSheetRecord): { kind: SheetKind; kind_label: string } {
@@ -141,14 +144,22 @@ export async function listVaultSheetsForProject(input: {
     });
   }
 
+  const link = await getVaultLinkByProjectId(input.projectId).catch(() => null);
+  const withCovers = attachSheetChronicleCovers({
+    sheets,
+    frames,
+    oooVaultId: link?.vault_id ?? null,
+  });
+
   const chronicle_frame_count = frames.length;
   const has_history = chronicle_frame_count > 0 || oooHints.size > 0 || sheetRecords.length > 0;
 
   return {
-    sheets,
-    sheet_count: sheets.length,
+    sheets: withCovers,
+    sheet_count: withCovers.length,
     gos_moment_count: gosMoments.length,
     chronicle_frame_count,
     has_history,
+    ooo_vault_id: link?.vault_id ?? null,
   };
 }

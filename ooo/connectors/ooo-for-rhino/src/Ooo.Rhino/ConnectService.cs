@@ -804,6 +804,7 @@ public static class ConnectService
                 SoftSealService.TryAutoSealUncleanTip(session, priorJournal, doc);
             CaptureJournalFlushService.RequestFlush("ooo_connect");
             EsiOutboxFlushService.RequestFlush("ooo_connect");
+            TipCadUploadService.FlushOutboxFireAndForget(session);
             CoreSyncService.RequestSync("ooo_connect");
             HistoryPanelHost.RefreshAll();
             PendingVaultCheckout.ClearIfMatches(projectId);

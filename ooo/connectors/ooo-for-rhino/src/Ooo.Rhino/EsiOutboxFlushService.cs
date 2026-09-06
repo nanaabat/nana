@@ -52,6 +52,18 @@ internal static class EsiOutboxFlushService
                 && !EsiPlatformClient.HasRefreshToken)
                 return;
 
+            // Tip CAD durable outbox (separate from chronicle history JSON).
+            try
+            {
+                var doc = RhinoDoc.ActiveDoc;
+                if (doc is not null)
+                    TipCadUploadService.FlushOutboxFireAndForget(DocumentSession.ForDocument(doc.RuntimeSerialNumber));
+            }
+            catch
+            {
+                /* ignore */
+            }
+
             var pending = EsiChronicleOutbox.PeekReady(max: 40);
             if (pending.Count == 0) return;
 
