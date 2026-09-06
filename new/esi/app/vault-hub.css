@@ -1804,6 +1804,125 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
   margin: 0.75rem 0 0.25rem;
 }
 
+.esi-vault-chronicle__modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.35rem 0 0.15rem;
+}
+
+.esi-vault-chronicle__mode {
+  border: 1px solid var(--esi-border-subtle);
+  background: var(--esi-surface);
+  color: var(--esi-text-muted);
+  border-radius: var(--esi-workspace-radius-sm, 0.45rem);
+  padding: 0.28rem 0.65rem;
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.esi-vault-chronicle__mode:hover {
+  color: var(--esi-text);
+  border-color: color-mix(in srgb, var(--esi-accent) 45%, var(--esi-border-subtle));
+}
+
+.esi-vault-chronicle__mode.is-active {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+  border-color: var(--esi-accent);
+}
+
+.esi-vault-chronicle__stills-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.esi-vault-chronicle-stills {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 0.65rem;
+}
+
+.esi-vault-chronicle-still {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--esi-border-subtle);
+  border-radius: var(--esi-workspace-radius-sm, 0.45rem);
+  background: var(--esi-surface);
+  color: var(--esi-text);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.esi-vault-chronicle-still:hover,
+.esi-vault-chronicle-still.is-active {
+  border-color: var(--esi-accent);
+}
+
+.esi-vault-chronicle-still__cover {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  background: var(--esi-bg);
+  overflow: hidden;
+}
+
+.esi-vault-chronicle-still__cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.esi-vault-chronicle-still__placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  font-size: 0.78rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-vault-chronicle-still__badge {
+  position: absolute;
+  top: 0.35rem;
+  left: 0.35rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.25rem;
+  font-size: 0.65rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: color-mix(in srgb, var(--esi-accent) 88%, transparent);
+  color: var(--esi-on-accent);
+}
+
+.esi-vault-chronicle-still__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.45rem 0.55rem 0.55rem;
+}
+
+.esi-vault-chronicle-still__name {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--esi-text);
+  word-break: break-word;
+}
+
+.esi-vault-chronicle-still__time {
+  font-size: 0.68rem;
+  color: var(--esi-text-muted);
+}
+
 .esi-vault-chronicle__memory {
   margin-top: 1rem;
 }
