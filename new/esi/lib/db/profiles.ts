@@ -661,13 +661,23 @@ function mapProfileProjectRow(row: ProfileProjectRow): PublicProjectSummary {
       (row as { cover_preview_url?: string | null }).cover_preview_url != null
         ? String((row as { cover_preview_url?: string | null }).cover_preview_url).trim() || null
         : null,
+    cover_media_kind:
+      (row as { cover_media_kind?: string | null }).cover_media_kind === "video"
+        ? "video"
+        : (row as { cover_media_kind?: string | null }).cover_media_kind === "image"
+          ? "image"
+          : null,
+    cover_mime:
+      (row as { cover_mime?: string | null }).cover_mime != null
+        ? String((row as { cover_mime?: string | null }).cover_mime).trim() || null
+        : null,
   };
 }
 
 const PROFILE_PROJECT_SELECT =
-  "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_count, fork_package, cover_preview_url";
+  "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_count, fork_package, cover_preview_url, cover_media_kind, cover_mime";
 const PROFILE_PROJECT_SELECT_BASIC =
-  "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_count, cover_preview_url";
+  "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_count, cover_preview_url, cover_media_kind, cover_mime";
 const PROFILE_PROJECT_SELECT_NO_FORK_COUNT =
   "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_package, cover_preview_url";
 
