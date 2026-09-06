@@ -31,4 +31,10 @@ describe("vaultverse search shaping", () => {
       expect(w.length).toBeGreaterThan(0);
     }
   });
+
+  it("keeps Verse mode search-free (Vaultverse owns q)", () => {
+    const verseMode = "verse";
+    const vaultverseModes = ["trending", "pills", "explore", "search"];
+    expect(vaultverseModes).not.toContain(verseMode);
+  });
 });

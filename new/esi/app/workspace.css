@@ -5388,6 +5388,15 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
 .esi-vv-card-pills__masonry {
   column-count: 2;
   column-gap: 0.65rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.esi-vv-card-pills__masonry .esi-vv-card-pill-item {
+  width: 100%;
+  break-inside: avoid;
+  margin: 0 0 0.65rem;
 }
 
 @media (min-width: 640px) {
@@ -5530,13 +5539,77 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
   color: var(--esi-text);
 }
 
-/* Verse feed: people + still-only posts + engagement */
+/* Verse feed: trip media posts + engagement (no search chrome) */
+.esi-verse {
+  margin: 0 0 5.5rem;
+}
+
 .esi-verse__feed {
   display: flex;
   flex-direction: column;
+  gap: 1.5rem;
+  margin: 0.35rem auto 0;
+  max-width: 26.5rem;
+  width: 100%;
+  padding: 0 0.15rem;
+}
+
+.esi-verse__feed-item {
+  animation: esi-verse-in 0.45s ease both;
+  animation-delay: calc(min(var(--verse-i, 0), 8) * 45ms);
+}
+
+@keyframes esi-verse-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.esi-verse__skeleton {
+  display: flex;
+  flex-direction: column;
   gap: 1.35rem;
-  margin: 1rem 0 5.5rem;
-  max-width: 28rem;
+  max-width: 26.5rem;
+  margin: 0.5rem auto 0;
+}
+
+.esi-verse__skeleton-card {
+  display: block;
+  height: 22rem;
+  border-radius: 1rem;
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--esi-text) 6%, var(--esi-surface)) 20%,
+    color-mix(in srgb, var(--esi-text) 11%, var(--esi-surface)) 40%,
+    color-mix(in srgb, var(--esi-text) 6%, var(--esi-surface)) 60%
+  );
+  background-size: 200% 100%;
+  animation: esi-verse-shimmer 1.2s ease-in-out infinite;
+}
+
+@keyframes esi-verse-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+.esi-verse__skeleton--vv {
+  max-width: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.esi-verse__skeleton--vv .esi-verse__skeleton-card {
+  height: 10rem;
 }
 
 .esi-verse-post {
@@ -5564,8 +5637,8 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
 
 .esi-verse-post__av,
 .esi-verse-post__collab {
-  width: 2rem;
-  height: 2rem;
+  width: 2.15rem;
+  height: 2.15rem;
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
@@ -5577,6 +5650,12 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
   flex-shrink: 0;
   text-decoration: none;
   overflow: hidden;
+}
+
+.esi-verse-post__av img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .esi-verse-post__who {
@@ -5624,10 +5703,17 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
 
 .esi-verse-post__face {
   display: block;
-  border-radius: 1rem;
+  border-radius: 0.95rem;
   overflow: hidden;
   background: color-mix(in srgb, var(--esi-text) 7%, var(--esi-surface));
   text-decoration: none;
+  transition: transform 0.28s ease, box-shadow 0.28s ease;
+}
+
+.esi-verse-post__face:hover,
+.esi-verse-post__face:focus-visible {
+  transform: scale(1.008);
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--esi-text) 12%, transparent);
 }
 
 .esi-verse-post__media {
@@ -5674,11 +5760,16 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
   color: var(--esi-text);
   cursor: pointer;
   border-radius: 999px;
+  transition: transform 0.15s ease, background 0.15s ease;
 }
 
 .esi-vault-rail__btn:hover,
 .esi-vault-rail__btn:focus-visible {
   background: color-mix(in srgb, var(--esi-text) 8%, transparent);
+}
+
+.esi-vault-rail__btn:active {
+  transform: scale(0.92);
 }
 
 .esi-vault-rail__btn--love.is-on {
@@ -5728,6 +5819,7 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
   flex-direction: column;
   gap: 0.45rem;
   padding: 0.55rem 0.15rem 0.15rem;
+  animation: esi-verse-in 0.28s ease both;
 }
 
 .esi-verse-post__trace-input {
@@ -5782,6 +5874,33 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
 .esi-verse-post__trace-msg {
   margin: 0;
   font-size: 0.78rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-verse-post__trace-list {
+  list-style: none;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.esi-verse-post__trace-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  font-size: 0.8rem;
+  color: var(--esi-text);
+  line-height: 1.35;
+}
+
+.esi-verse-post__trace-item strong {
+  font-size: 0.74rem;
+  color: var(--esi-text);
+}
+
+.esi-verse-post__trace-item span {
   color: var(--esi-text-muted);
 }
 
