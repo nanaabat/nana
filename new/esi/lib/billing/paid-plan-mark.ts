@@ -1,11 +1,16 @@
 import type { PlanSlug } from "@/types/user";
-import { planHasTimeMachineMark } from "@/lib/billing/time-machine-mark";
 
 /** Visual tier for the paid tick next to a handle / name. */
 export type PaidMarkTier = "plus" | "pro" | "pro_plus" | "beta" | "staff";
 
+/** Client-safe: paid seats get a mark (mirrors planHasTimeMachineMark, no server imports). */
+export function planHasPaidMark(plan: PlanSlug | string | null | undefined): boolean {
+  const p = String(plan || "free").trim().toLowerCase();
+  return p !== "" && p !== "free";
+}
+
 export function planPaidMarkTier(plan: PlanSlug | string | null | undefined): PaidMarkTier | null {
-  if (!planHasTimeMachineMark(plan)) return null;
+  if (!planHasPaidMark(plan)) return null;
   const p = String(plan || "").trim().toLowerCase();
   if (p === "staff") return "staff";
   if (p === "beta") return "beta";
