@@ -45,4 +45,6 @@ export interface ProjectWithMeta extends Project {
   watch_custom_events?: string[];
   /** Owner or collaborator role when listed via accessible vaults APIs. */
   membership_role?: string;
+  /** Vault viewcard: last Seal studio still (Universe / desk cards). */
+  cover_preview_url?: string | null;
 }

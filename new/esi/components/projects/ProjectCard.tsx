@@ -124,8 +124,16 @@ export function ProjectCard({
   return (
     <div className="esi-project-card relative">
       <Link href={`/projects/${project.id}?tab=chronicle`} className="block">
-        <Card className="esi-project-card__inner hover:border-[var(--esi-accent)]/50 transition">
-          <div className="flex items-start gap-2">
+        <Card className="esi-project-card__inner esi-project-card__inner--viewcard hover:border-[var(--esi-accent)]/50 transition">
+          <div className="esi-project-card__cover" aria-hidden={!project.cover_preview_url}>
+            {project.cover_preview_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={project.cover_preview_url} alt="" />
+            ) : (
+              <span className="esi-project-card__cover-empty">Seal face</span>
+            )}
+          </div>
+          <div className="flex items-start gap-2 esi-project-card__body">
             <VaultMembershipIcon shared={isShared} className="mt-0.5" />
             <div className="min-w-0 flex-1">
               <h3

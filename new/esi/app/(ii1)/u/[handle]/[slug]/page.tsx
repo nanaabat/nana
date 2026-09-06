@@ -6,6 +6,7 @@ import { parseChronicleShareStateId, vaultChronicleOgImagePath } from "@/lib/chr
 import { getPublicVaultPageByHandleSlug } from "@/lib/db/public-vault-page";
 import { getProjectRole } from "@/lib/db/project-access";
 import { canReadProject } from "@/lib/projects/vault-membership";
+import { resolveVaultViewcardUrl } from "@/lib/chronicle/vault-viewcard";
 import { getSiteMetadataBase } from "@/lib/seo/site-metadata";
 import "@/app/workspace.css";
 import "@/app/vault-hub.css";
@@ -70,6 +71,8 @@ export default async function PublicUserVaultBySlugPage({ params, searchParams }
     canOpenDesk = canReadProject(role);
   }
 
+  const coverPreviewUrl = await resolveVaultViewcardUrl(vault.id, vault.fork_parent_id);
+
   return (
     <main className="esi-public-vault-page">
       <div className="esi-public-vault-page__wrap">
@@ -85,6 +88,7 @@ export default async function PublicUserVaultBySlugPage({ params, searchParams }
           forkCredit={vault.fork_credit}
           canOpenDesk={canOpenDesk}
           focusStateId={parseChronicleShareStateId(sp.state)}
+          coverPreviewUrl={coverPreviewUrl}
         />
       </div>
     </main>

@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { GOS_VAULT_COPY } from "@/lib/copy/gos-vault";
 import { ProjectCard } from "./ProjectCard";
@@ -55,6 +58,20 @@ function VaultSectionHeading({ shared }: { shared: boolean }) {
   );
 }
 
+function matchesUniverseQuery(p: ProjectWithMeta, q: string): boolean {
+  if (!q) return true;
+  const hay = [
+    p.title,
+    p.slug,
+    p.owner_slug,
+    p.description,
+    p.membership_role,
+  ]
+    .map((x) => String(x || "").toLowerCase())
+    .join(" ");
+  return hay.includes(q);
+}
+
 export function ProjectList({
   projects,
   canCreateProject,
@@ -63,20 +80,35 @@ export function ProjectList({
   pinIds = null,
   onPinsChange,
 }: ProjectListProps) {
-  const { owned, shared } = partitionVaultMembership(projects);
-  // Legacy clients without membership_role: treat all as owned.
-  const ownedList = projects.some((p) => p.membership_role) ? owned : projects;
-  const sharedList = projects.some((p) => p.membership_role) ? shared : [];
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase().replace(/^@/, "");
+
+  const filtered = useMemo(
+    () => projects.filter((p) => matchesUniverseQuery(p, q)),
+    [projects, q],
+  );
+  const { owned, shared } = partitionVaultMembership(filtered);
+  const hasRoles = projects.some((p) => p.membership_role);
+  const ownedList = hasRoles ? owned : filtered;
+  const sharedList = hasRoles ? shared : [];
+  const ownedAll = hasRoles
+    ? partitionVaultMembership(projects).owned
+    : projects;
 
   return (
     <section className="esi-project-list" aria-labelledby="esi-project-list-heading">
       <div className="esi-project-list__header flex flex-wrap items-center justify-between gap-4">
-        <h2
-          id="esi-project-list-heading"
-          className="esi-project-list__title text-lg font-semibold text-[var(--esi-text)]"
-        >
-          Your vaults
-        </h2>
+        <div>
+          <h2
+            id="esi-project-list-heading"
+            className="esi-project-list__title text-lg font-semibold text-[var(--esi-text)]"
+          >
+            Vault Universe
+          </h2>
+          <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
+            Viewcards show the last Seal face. Search by vault or @username.
+          </p>
+        </div>
         {canCreateProject && createProjectHref ? (
           <Link href={createProjectHref} className={createBtnClass}>
             Create vault
@@ -87,6 +119,18 @@ export function ProjectList({
           </Button>
         )}
       </div>
+
+      <label className="esi-project-list__search mt-4 block max-w-md">
+        <span className="sr-only">Search vaults and usernames</span>
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search vault or @username"
+          className="w-full rounded-lg border border-[var(--esi-border-subtle)] bg-[var(--esi-surface)] px-3 py-2 text-sm text-[var(--esi-text)] placeholder:text-[var(--esi-text-muted)]"
+        />
+      </label>
+
       {!canCreateProject && (
         <p className="esi-project-list__limit mt-2 text-sm text-[var(--esi-text-muted)]">
           You&apos;ve reached your vault limit. Upgrade to add more.
@@ -106,6 +150,10 @@ export function ProjectList({
             </Button>
           )}
         </div>
+      ) : filtered.length === 0 ? (
+        <p className="mt-6 text-sm text-[var(--esi-text-muted)]">
+          No vaults match “{query.trim()}”.
+        </p>
       ) : (
         <>
           <div className="mt-6">
@@ -115,7 +163,7 @@ export function ProjectList({
             ) : (
               <VaultGrid
                 projects={ownedList}
-                ownedProjects={ownedList}
+                ownedProjects={ownedAll}
                 pinIds={pinIds}
                 onPinsChange={onPinsChange}
               />
@@ -126,7 +174,7 @@ export function ProjectList({
               <VaultSectionHeading shared />
               <VaultGrid
                 projects={sharedList}
-                ownedProjects={ownedList}
+                ownedProjects={ownedAll}
                 pinIds={pinIds}
                 onPinsChange={onPinsChange}
               />

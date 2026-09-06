@@ -83,6 +83,14 @@ export function attachSheetChronicleCovers(input: {
   });
 }
 
+/** Vault-wide face: latest Seal tip still, else latest image frame. */
+export function coverPreviewFromFrames(frames: PublicChronicleFrame[]): string | null {
+  const seals = frames.filter((f) => f.isSealTip && f.previewUrl);
+  if (seals.length > 0) return seals[seals.length - 1]?.previewUrl ?? null;
+  const any = [...frames].reverse().find((f) => f.previewUrl);
+  return any?.previewUrl ?? null;
+}
+
 /** Map Echo Seal span moments → chronicle frames (witness stills by record id). */
 export function framesFromSealMoments(input: {
   projectId: string;

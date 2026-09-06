@@ -10,6 +10,7 @@ import { DESCRIPTION_MAX_WORDS } from "@/lib/constants/project-create";
 import { getProfileByUserId, isValidProfileHandle, normalizeProfileHandle } from "@/lib/db/profiles";
 import { isReservedVaultPathSlug } from "@/lib/projects/public-vault-href";
 import { isPlaceholderProfileHandle, ownerSlugFromEmail, ownerSlugFromUserMetadata, slugify } from "@/lib/utils/slug";
+import { attachVaultViewcardCovers } from "@/lib/chronicle/vault-viewcard";
 import type { Project, ProjectWithMeta, WatchLevel } from "@/types/project";
 import type { ForkPackage, ForkPackageCredit, ForkHostPackageInput } from "@/lib/ooo/fork-package";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
@@ -493,9 +494,10 @@ export async function listAccessibleProjectsForUser(userId: string): Promise<Pro
     for (const p of enriched) byId.set(p.id, p);
   }
 
-  return [...byId.values()].sort((a, b) =>
-    (b.updated_at || "").localeCompare(a.updated_at || "")
+  const sorted = [...byId.values()].sort((a, b) =>
+    (b.updated_at || "").localeCompare(a.updated_at || ""),
   );
+  return attachVaultViewcardCovers(sorted);
 }
 
 /** Vaults the user may fork: own, public/unlisted, or private as collaborator. */

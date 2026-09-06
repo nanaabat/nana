@@ -22,6 +22,8 @@ type Props = {
   canOpenDesk?: boolean;
   /** Shared Chronicle `?state=` so the machine opens that frame. */
   focusStateId?: string | null;
+  /** Vault viewcard: last Seal studio still. */
+  coverPreviewUrl?: string | null;
 };
 
 /**
@@ -40,6 +42,7 @@ export function PublicVaultPage({
   forkCredit = null,
   canOpenDesk = false,
   focusStateId = null,
+  coverPreviewUrl = null,
 }: Props) {
   const handle = ownerHandle.replace(/^@/, "");
   const crumbName = slug || title;
@@ -89,10 +92,18 @@ export function PublicVaultPage({
 
       {description ? <p className="esi-public-vault__desc">{description}</p> : null}
 
+      {coverPreviewUrl ? (
+        <div className="esi-public-vault__viewcard">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={coverPreviewUrl} alt="" />
+          <span className="esi-public-vault__viewcard-label">Last Seal</span>
+        </div>
+      ) : null}
+
       <ForkCreditLine credit={forkCredit} forkParentId={forkParentId} />
 
       <p className="esi-public-vault__lede">
-        Scrub process, download exact tip when available. Same Time Machine as vault details.
+        Scrub Seals and moments. Download exact tip when ready. Same Time Machine as vault desk.
       </p>
 
       <div className="esi-public-vault__machine">

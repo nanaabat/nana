@@ -1232,6 +1232,15 @@ export function Ii1ProfileView({
         const allowUnpin = Boolean(opts?.allowUnpin);
         return (
           <article key={pin.id} className="ii1-pin-card">
+            <Link href={chronographHref} className="ii1-pin-card__cover" aria-hidden={!pin.cover_preview_url}>
+              {pin.cover_preview_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={pin.cover_preview_url} alt="" />
+              ) : (
+                <span className="ii1-pin-card__cover-empty">Seal face</span>
+              )}
+            </Link>
+            <div className="ii1-pin-card__body">
             <div className="ii1-pin-card__top">
               <span className="ii1-pin-card__icon" aria-hidden>
                 {pin.isFork ? <ProfileForkGlyph /> : <ProfileVaultGlyph />}
@@ -1280,6 +1289,7 @@ export function Ii1ProfileView({
                   {visibilityBusyId === pin.id ? "Publishing…" : "Make public"}
                 </button>
               ) : null}
+            </div>
             </div>
           </article>
         );

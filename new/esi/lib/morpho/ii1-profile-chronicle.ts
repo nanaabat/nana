@@ -12,6 +12,8 @@ export type Ii1PinnedProject = {
   isFork?: boolean;
   forkHostTool?: string | null;
   openExactReady?: boolean;
+  /** Vault viewcard still URL. */
+  cover_preview_url?: string | null;
 };
 
 export type Ii1ChronicleActivity =
