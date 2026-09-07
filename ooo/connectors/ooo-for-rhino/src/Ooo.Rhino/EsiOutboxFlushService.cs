@@ -44,6 +44,8 @@ internal static class EsiOutboxFlushService
 
     public static async Task FlushAsync(string reason = "manual")
     {
+        // Images must retry even when history is empty, busy, or waiting for CAD.
+        ViewportOutboxFlushService.RequestFlush();
         if (Interlocked.Exchange(ref _running, 1) == 1) return;
         try
         {

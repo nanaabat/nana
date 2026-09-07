@@ -216,13 +216,6 @@ public static class ViewportCaptureService
         if (session.SuppressCapture) return;
 
         var esiProjectId = EsiPlatformClient.ResolveEsiProjectId(session.ProjectId, session.EsiProjectId);
-        if (string.IsNullOrWhiteSpace(esiProjectId))
-        {
-            OooLog.Debug("OOO: Esi viewport skipped - vault not linked.");
-            foreach (var rec in records)
-                SealChroniclePackage.ReportStillFailed("vault not linked", rec.RecordId);
-            return;
-        }
 
         var recs = records
             .Where(r => !string.IsNullOrWhiteSpace(r.RecordId))
@@ -231,25 +224,26 @@ public static class ViewportCaptureService
             .ToList();
         if (recs.Count == 0) return;
 
-        var pngCopy = png;
-        _ = Task.Run(async () =>
+        var pngCopy = (byte[])png.Clone();
+        var host = EsiPlatformClient.AppUrl!;
+        var vaultId = session.ProjectId;
+        _ = Task.Run(() =>
         {
             foreach (var rec in recs)
             {
                 try
                 {
-                    await EsiPlatformClient.UploadViewportAsync(
-                            esiProjectId, rec.RecordId.Trim(), pngCopy, rec.Label, default, role)
-                        .ConfigureAwait(false);
-                    OooLog.Debug($"OOO: viewport still mirrored for Chronicle ({rec.RecordId}).");
-                    SealChroniclePackage.ReportStillOk(rec.RecordId);
+                    EsiViewportOutbox.Default.Enqueue(host, vaultId, esiProjectId ?? "",
+                        rec.RecordId, pngCopy, rec.Label, role);
                 }
                 catch (Exception ex)
                 {
-                    OooLog.Debug($"OOO: viewport still failed - {ex.Message}");
+                    RhinoApp.InvokeOnUiThread(new Action(() =>
+                        OooLog.Info($"OOO: could not save viewport still for retry - {ex.Message}")));
                     SealChroniclePackage.ReportStillFailed(ex.Message, rec.RecordId);
                 }
             }
+            ViewportOutboxFlushService.RequestFlush();
         });
     }
 
