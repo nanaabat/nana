@@ -8,7 +8,7 @@ import {
 } from "@/lib/vaultverse/search";
 import { normalizeVaultWorld, VAULT_WORLD_IDS } from "@/lib/projects/vault-engagement";
 
-/** Vaultverse: search people + public vaults, or trending / verse feeds when q empty. */
+/** Vous: search people + public vaults, or trending / verse feeds when q empty. */
 export async function GET(request: Request) {
   if (
     !assertPublicIntakeRateLimit({
@@ -41,16 +41,18 @@ export async function GET(request: Request) {
       const posts = await listVerseFeedPosts(48, user?.id ?? null);
       return jsonOk(request, { ok: true, users: [], vaults: [], posts, mode: "verse" });
     }
-    if (mode === "trending" || q.length < 1) {
-      const vaults = await listTrendingPublicVaults(48, world);
-      return jsonOk(request, { ok: true, users: [], vaults, mode: "trending", world });
+    if (q.length >= 1 && mode !== "trending" && mode !== "pills" && mode !== "explore") {
+      const result = await searchVaultverse(q, 28);
+      const vaults =
+        world === "all"
+          ? result.vaults
+          : result.vaults.filter((v) => normalizeVaultWorld(v.vault_world) === world);
+      return jsonOk(request, { ok: true, users: result.users, vaults, mode: "search", world });
     }
-    const result = await searchVaultverse(q, 28);
-    const vaults =
-      world === "all"
-        ? result.vaults
-        : result.vaults.filter((v) => String(v.vault_world || "") === world);
-    return jsonOk(request, { ok: true, users: result.users, vaults, mode: "search", world });
+    const pileMode =
+      mode === "explore" || mode === "pills" || mode === "trending" ? mode : "trending";
+    const vaults = await listTrendingPublicVaults(48, world, pileMode);
+    return jsonOk(request, { ok: true, users: [], vaults, mode: pileMode, world });
   } catch (e) {
     const message = e instanceof Error ? e.message : "Search failed";
     return jsonError(request, 500, { code: "search_failed", message });

@@ -8,6 +8,9 @@ import {
   filterVaultsByWorld,
   normalizeVaultWorld,
   rankVaultsByEngagement,
+  rankVaultsByTrending,
+  rankVaultsForExplore,
+  rankVaultsForSearch,
   type VaultWorldId,
 } from "@/lib/projects/vault-engagement";
 import { isSubscriptionRowActive } from "@/lib/billing/require-subscription";
@@ -138,15 +141,16 @@ export async function searchVaultverse(query: string, limit = 24): Promise<{
   }
 
   const mapped = rows.map((row) => mapVaultRow(row));
-  const ranked = rankVaultsByEngagement(mapped).slice(0, take);
+  const ranked = rankVaultsForSearch(mapped, q).slice(0, take);
   const withMeta = await enrichVaultHits(ranked);
   return { users, vaults: withMeta };
 }
 
-/** Trending public vaults ranked by engagement (optional world filter). */
+/** Trending public vaults ranked by engagement velocity (optional world filter). */
 export async function listTrendingPublicVaults(
   limit = 48,
   world: VaultWorldId | "all" = "all",
+  mode: "trending" | "explore" | "pills" = "trending",
 ): Promise<VaultverseVaultHit[]> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return [];
@@ -175,7 +179,13 @@ export async function listTrendingPublicVaults(
 
   const mapped = (rows ?? []).map((row) => mapVaultRow(row));
   const filtered = filterVaultsByWorld(mapped, world);
-  const ranked = diversifyVaultsByOwner(rankVaultsByEngagement(filtered), take, 5);
+  const ordered =
+    mode === "explore"
+      ? rankVaultsForExplore(filtered)
+      : mode === "pills"
+        ? diversifyVaultsByOwner(rankVaultsByTrending(filtered), take, 4)
+        : diversifyVaultsByOwner(rankVaultsByTrending(filtered), take, 5);
+  const ranked = ordered.slice(0, take);
   return enrichVaultHits(ranked);
 }
 
