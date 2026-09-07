@@ -40,7 +40,7 @@ function NewTraceIcon() {
   );
 }
 
-function VaultverseIcon() {
+function VousIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
       <rect x="4.5" y="4.5" width="15" height="15" rx="4" stroke="currentColor" strokeWidth="1.7" />
@@ -92,7 +92,7 @@ function DockIconBtn({
   );
 }
 
-/** Draggable Verse / Vaurs / Trace+ / Vaultverse / Vault dock (vault phone home). */
+/** Bottom dock: Verse / Vaurs / Trace+ / Vous / Vault (vault phone home). */
 export function VaultsFloatingDock({
   surface,
   onSurface,
@@ -108,7 +108,7 @@ export function VaultsFloatingDock({
     repositionPointerHandlers,
     positionStyle,
   } = useDraggableDock(DOCK_POS_KEY, {
-    lockedBottom: false,
+    lockedBottom: true,
     disableAtMinWidth: undefined,
   });
 
@@ -118,9 +118,9 @@ export function VaultsFloatingDock({
 
   return (
     <nav
-      className={`esi-vaults-dock is-edge-${edge}${isVertical ? " is-vertical" : " is-horizontal"}${
-        dragging ? " is-dragging" : ""
-      }${!isDraggable ? " esi-vaults-dock--locked" : ""}`}
+      className={`esi-vaults-dock esi-vaults-dock--phone is-edge-${edge}${
+        isVertical ? " is-vertical" : " is-horizontal"
+      }${dragging ? " is-dragging" : ""}${!isDraggable ? " esi-vaults-dock--locked" : ""}`}
       aria-label="Vault home"
       data-dock-edge={edge}
       style={positionStyle}
@@ -162,10 +162,10 @@ export function VaultsFloatingDock({
       </button>
       <DockIconBtn
         active={surface === "vaultverse"}
-        label="Vaultverse"
+        label="Vous"
         onClick={guardClick(() => onSurface("vaultverse"))}
       >
-        <VaultverseIcon />
+        <VousIcon />
       </DockIconBtn>
       <DockIconBtn
         active={surface === "vaults"}

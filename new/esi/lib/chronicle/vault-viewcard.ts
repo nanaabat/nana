@@ -16,18 +16,37 @@ function isViewcardSchemaMissing(message: string): boolean {
 
 export type VaultCoverMediaKind = "image" | "video";
 
-/** Persist Seal studio / manual face on the project (Pinterest: face known at write time). */
+/**
+ * Persist Seal studio / manual face on the project (Pinterest: face known at write time).
+ * Throws when the write fails so upload routes do not report success without a sticky cover.
+ */
 export async function setProjectViewcard(input: {
   projectId: string;
   coverPreviewUrl: string;
   coverRecordId?: string | null;
   coverMediaKind?: VaultCoverMediaKind | null;
   coverMime?: string | null;
+  /** When true, never replace an owner-set manual face (Seal studio auto-pin). */
+  skipIfManual?: boolean;
 }): Promise<void> {
   const admin = createSupabaseServiceRoleClient();
-  if (!admin) return;
+  if (!admin) {
+    throw new Error("Service role required to save vault face");
+  }
   const url = String(input.coverPreviewUrl || "").trim();
   if (!url) return;
+
+  if (input.skipIfManual) {
+    const { data: existing } = await admin
+      .from("projects")
+      .select("cover_record_id")
+      .eq("id", input.projectId)
+      .maybeSingle();
+    const recordId = String(
+      (existing as { cover_record_id?: string | null } | null)?.cover_record_id || "",
+    ).trim();
+    if (recordId === "manual") return;
+  }
 
   const base: Record<string, unknown> = {
     cover_preview_url: url,
@@ -53,8 +72,13 @@ export async function setProjectViewcard(input: {
     ({ error } = await admin.from("projects").update(legacy).eq("id", input.projectId));
   }
 
-  if (error && !isViewcardSchemaMissing(error.message || "")) {
-    console.warn("[vault-viewcard] set failed:", error.message);
+  if (error) {
+    if (isViewcardSchemaMissing(error.message || "")) {
+      throw new Error(
+        "Vault face columns missing on database. Apply cover_preview_url / cover_media_kind migration.",
+      );
+    }
+    throw new Error(error.message || "Could not save vault face");
   }
 }
 
@@ -112,7 +136,13 @@ export async function attachVaultViewcardCovers<
       const cover = await resolveVaultViewcardUrl(row.id, parent);
       out[i] = { ...row, cover_preview_url: cover };
       if (cover) {
-        void setProjectViewcard({ projectId: row.id, coverPreviewUrl: cover });
+        void setProjectViewcard({
+          projectId: row.id,
+          coverPreviewUrl: cover,
+          skipIfManual: true,
+        }).catch(() => {
+          /* best-effort backfill */
+        });
       }
     }
   }

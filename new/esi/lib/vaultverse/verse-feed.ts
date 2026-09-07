@@ -4,6 +4,7 @@
  */
 
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
+import { resolveMomentMediaRef } from "@/lib/media/moment-media-ref";
 
 export type VerseMediaKind = "seal" | "moment" | "face";
 
@@ -18,6 +19,57 @@ export type VerseTripPick = {
 };
 
 /**
+ * Browser-safe Verse still URL: relative same-origin API paths, s3m:/mm: proxies.
+ * Drop expired signed storage URLs that break img tags in the feed.
+ */
+export function normalizeVerseMediaUrl(url: string | null | undefined): string | null {
+  const raw = String(url || "").trim();
+  if (!raw || raw === "about:blank") return null;
+  const resolved = resolveMomentMediaRef(raw) ?? raw;
+  if (/^https?:\/\//i.test(resolved)) {
+    try {
+      const u = new URL(resolved);
+      if (u.pathname.startsWith("/api/")) {
+        return `${u.pathname}${u.search}`;
+      }
+      // Signed Supabase / S3 GET URLs expire; never ship them into Verse cards.
+      if (
+        /\/storage\/v1\/object\/sign\//i.test(u.pathname) ||
+        /[?&](token|X-Amz-Signature|Signature)=/i.test(u.search)
+      ) {
+        return null;
+      }
+    } catch {
+      return null;
+    }
+  }
+  return resolved;
+}
+
+/** Spread public vaults across owners so one active user cannot fill the whole Verse. */
+export function diversifyVaultsByOwner<
+  T extends { id: string; owner_id?: string | null; owner_handle?: string | null },
+>(rows: T[], limit: number, maxPerOwner = 4): T[] {
+  const take = Math.min(Math.max(limit, 1), 120);
+  const perOwner = Math.min(Math.max(maxPerOwner, 1), 12);
+  const counts = new Map<string, number>();
+  const preferred: T[] = [];
+  const overflow: T[] = [];
+  for (const row of rows) {
+    const key = String(row.owner_id || row.owner_handle || row.id).toLowerCase();
+    const n = counts.get(key) ?? 0;
+    if (n < perOwner) {
+      preferred.push(row);
+      counts.set(key, n + 1);
+    } else {
+      overflow.push(row);
+    }
+  }
+  const out = [...preferred, ...overflow];
+  return out.slice(0, take);
+}
+
+/**
  * Prefer Seal tips with studio/witness stills, then moments that led to them.
  * Skip empty / no-preview frames. Newest seals first.
  */
@@ -27,11 +79,10 @@ export function pickVerseTripMedia(
 ): VerseTripPick[] {
   const maxPerVault = Math.min(Math.max(opts?.maxPerVault ?? 4, 1), 12);
   const maxMomentsPerSeal = Math.min(Math.max(opts?.maxMomentsPerSeal ?? 2, 0), 6);
-  const withMedia = frames.filter(
-    (f) =>
-      Boolean(String(f.previewUrl || "").trim()) &&
-      (f.previewKind === "image" || f.previewKind === "video"),
-  );
+  const withMedia = frames.filter((f) => {
+    const url = normalizeVerseMediaUrl(f.previewUrl);
+    return Boolean(url) && (f.previewKind === "image" || f.previewKind === "video");
+  });
   if (withMedia.length === 0) return [];
 
   const byIndex = [...withMedia].sort((a, b) => a.index - b.index);
@@ -46,7 +97,7 @@ export function pickVerseTripMedia(
     if (out.length >= maxPerVault) return false;
     const key = keyOf(f);
     if (!key || seen.has(key)) return true;
-    const url = String(f.previewUrl || "").trim();
+    const url = normalizeVerseMediaUrl(f.previewUrl);
     if (!url) return true;
     seen.add(key);
     out.push({
@@ -72,7 +123,7 @@ export function pickVerseTripMedia(
             !f.isSealTip &&
             f.index < sealIdx &&
             f.index >= sealIdx - 8 &&
-            Boolean(String(f.previewUrl || "").trim()),
+            Boolean(normalizeVerseMediaUrl(f.previewUrl)),
         )
         .slice(-maxMomentsPerSeal)
         .reverse();
@@ -97,7 +148,7 @@ export function verseFaceFallback(input: {
   coverMediaKind?: "image" | "video" | null;
   updatedAt?: string | null;
 }): VerseTripPick | null {
-  const url = String(input.coverUrl || "").trim();
+  const url = normalizeVerseMediaUrl(input.coverUrl);
   if (!url) return null;
   return {
     mediaKind: "face",
