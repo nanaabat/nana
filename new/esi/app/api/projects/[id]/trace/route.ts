@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import {
   createProjectVaultTrace,
+  getProjectTraceCount,
   listProjectVaultTraces,
 } from "@/lib/db/vault-engagement";
 import {
@@ -22,8 +23,15 @@ export async function GET(
     return NextResponse.json({ error: "Project ID required" }, { status: 400 });
   }
   try {
-    const traces = await listProjectVaultTraces(id, 40);
-    return NextResponse.json({ ok: true, traces });
+    const [traces, trace_count] = await Promise.all([
+      listProjectVaultTraces(id, 40),
+      getProjectTraceCount(id),
+    ]);
+    return NextResponse.json({
+      ok: true,
+      traces,
+      trace_count: Math.max(trace_count, traces.length),
+    });
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Could not load traces";
     return NextResponse.json({ error: msg }, { status: 500 });
@@ -88,7 +96,8 @@ export async function POST(
         body: bodyText || "Trace",
         overlay,
       });
-      return NextResponse.json({ ok: true, trace });
+      const trace_count = await getProjectTraceCount(id);
+      return NextResponse.json({ ok: true, trace, trace_count });
     }
 
     const body = (await request.json().catch(() => ({}))) as {
@@ -126,7 +135,8 @@ export async function POST(
         body: String(body.body || "").trim() || "Trace",
         overlay,
       });
-      return NextResponse.json({ ok: true, trace });
+      const trace_count = await getProjectTraceCount(id);
+      return NextResponse.json({ ok: true, trace, trace_count });
     }
 
     const trace = await createProjectVaultTrace({
@@ -135,7 +145,8 @@ export async function POST(
       body: String(body.body || "").trim() || (body.overlay ? "Trace" : ""),
       overlay: body.overlay,
     });
-    return NextResponse.json({ ok: true, trace });
+    const trace_count = await getProjectTraceCount(id);
+    return NextResponse.json({ ok: true, trace, trace_count });
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Could not save trace";
     const status = /required|Cannot trace|Empty|Overlay/i.test(msg) ? 400 : 500;

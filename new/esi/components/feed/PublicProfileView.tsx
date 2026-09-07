@@ -1,4 +1,5 @@
 import { Ii1ProfileView } from "@/components/feed/Ii1ProfileView";
+import { VaultverseProfileView } from "@/components/projects/VaultverseProfileView";
 import type { PublicProjectSummary } from "@/lib/portfolio/build-public-feed";
 import type { SocialCounts, SocialStanceType } from "@/lib/social/relationship-types";
 import type { PrivateProfile, ProfileMoment, PublicProfile, PublicPulseSummary } from "@/types/profile";
@@ -21,9 +22,11 @@ type PublicProfileViewProps = {
   viewerStance?: SocialStanceType | null;
   canRelate?: boolean;
   viewerSignedIn?: boolean;
+  /** vault = Vaultverse profile; ii1 = II.I social profile (default). */
+  surface?: "ii1" | "vault";
 };
 
-/** Every account (free or paid) gets the II.I public profile inside the shared shell. */
+/** Product-split profile: Vaultverse on vault host, II.I elsewhere. */
 export function PublicProfileView({
   profile,
   privateProfile,
@@ -41,7 +44,19 @@ export function PublicProfileView({
   viewerStance,
   canRelate,
   viewerSignedIn = false,
+  surface = "ii1",
 }: PublicProfileViewProps) {
+  if (surface === "vault") {
+    return (
+      <VaultverseProfileView
+        profile={profile}
+        publicProjects={publicProjects}
+        isOwner={isOwner}
+        timeMachineMark={Boolean(profile.timeMachineMark)}
+      />
+    );
+  }
+
   return (
     <Ii1ProfileView
       layout="side"

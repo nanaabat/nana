@@ -74,7 +74,15 @@ export async function createProjectVaultTrace(input: {
     row.owner_id === input.userId ||
     row.visibility === "public" ||
     row.visibility === "unlisted";
-  if (!allowed) throw new Error("Cannot trace this vault");
+  if (!allowed) {
+    const { data: collab } = await client
+      .from("project_collaborators")
+      .select("user_id")
+      .eq("project_id", input.projectId)
+      .eq("user_id", input.userId)
+      .maybeSingle();
+    if (!collab) throw new Error("Cannot trace this vault");
+  }
 
   const { data, error } = await client
     .from("project_vault_traces")
@@ -100,6 +108,22 @@ export async function createProjectVaultTrace(input: {
     >,
     createdAt: String(d.created_at),
   };
+}
+
+/** Current Trace counter on the vault row (trigger-maintained). */
+export async function getProjectTraceCount(projectId: string): Promise<number> {
+  const admin = createSupabaseServiceRoleClient();
+  const client = admin ?? (await createSupabaseServerClient());
+  const { data, error } = await client
+    .from("projects")
+    .select("trace_count")
+    .eq("id", projectId)
+    .maybeSingle();
+  if (error) {
+    if (/trace_count|schema cache|does not exist/i.test(error.message)) return 0;
+    throw new Error(error.message);
+  }
+  return Math.max(0, Number((data as { trace_count?: number } | null)?.trace_count || 0));
 }
 
 /** Recent traces for a vault (newest first). */

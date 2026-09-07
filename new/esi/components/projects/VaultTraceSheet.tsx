@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useId, useState } from "react";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
+import { vaultversePersonHref } from "@/lib/vaultverse/profile-href";
 import type { VerseTraceTarget } from "./VerseVaultPost";
 
 export type VaultTraceItem = {
@@ -59,10 +60,14 @@ export function VaultTraceSheet({
         setError(data.error || "Could not load Traces");
         return;
       }
-      const data = (await res.json()) as { traces?: VaultTraceItem[] };
+      const data = (await res.json()) as { traces?: VaultTraceItem[]; trace_count?: number };
       const list = data.traces ?? [];
       setTraces(list);
-      onCountChange?.(list.length > 0 ? list.length : initialCount);
+      const count =
+        typeof data.trace_count === "number"
+          ? data.trace_count
+          : Math.max(list.length, initialCount);
+      onCountChange?.(count);
     } catch {
       setError("Could not load Traces");
     } finally {
@@ -98,7 +103,17 @@ export function VaultTraceSheet({
         setError(data.error || "Could not post Trace");
         return;
       }
+      const posted = (await res.json().catch(() => ({}))) as {
+        trace?: VaultTraceItem;
+        trace_count?: number;
+      };
       setNote("");
+      if (posted.trace) {
+        setTraces((prev) => [posted.trace as VaultTraceItem, ...prev.filter((t) => t.id !== posted.trace?.id)]);
+      }
+      if (typeof posted.trace_count === "number") {
+        onCountChange?.(posted.trace_count);
+      }
       await load();
     } catch {
       setError("Could not post Trace");
@@ -152,7 +167,14 @@ export function VaultTraceSheet({
             return (
               <article key={t.id} className="esi-vault-trace-sheet__item">
                 <Link
-                  href={t.handle ? `/u/${encodeURIComponent(t.handle)}` : "#"}
+                  href={
+                    t.handle
+                      ? vaultversePersonHref(
+                          t.handle,
+                          typeof window !== "undefined" ? window.location.hostname : null,
+                        )
+                      : "#"
+                  }
                   className="esi-vault-trace-sheet__av"
                   tabIndex={-1}
                 >
@@ -166,7 +188,13 @@ export function VaultTraceSheet({
                 <div className="esi-vault-trace-sheet__body">
                   <p className="esi-vault-trace-sheet__text">
                     {t.handle ? (
-                      <Link href={`/u/${encodeURIComponent(t.handle)}`} className="esi-vault-trace-sheet__handle">
+                      <Link
+                        href={vaultversePersonHref(
+                          t.handle,
+                          typeof window !== "undefined" ? window.location.hostname : null,
+                        )}
+                        className="esi-vault-trace-sheet__handle"
+                      >
                         {name}
                       </Link>
                     ) : (
