@@ -237,6 +237,11 @@ export function ProjectList({
   const [pulseHover, setPulseHover] = useState<string | null>(null);
   const [traceOpen, setTraceOpen] = useState(false);
   const [traceTarget, setTraceTarget] = useState<VerseTraceTarget | null>(null);
+  const [vaultAppHost, setVaultAppHost] = useState(false);
+
+  useEffect(() => {
+    setVaultAppHost(isVaultProductHost(window.location.hostname));
+  }, []);
 
   const { owned, shared } = partitionVaultMembership(projects);
   const hasRoles = projects.some((p) => p.membership_role);
@@ -465,9 +470,46 @@ export function ProjectList({
 
   return (
     <section
-      className="esi-project-list esi-project-list--docked esi-vault-phone"
+      className={`esi-project-list esi-project-list--docked esi-vault-phone${
+        vaultAppHost ? " esi-vault-phone--app" : ""
+      }`}
       aria-labelledby="esi-vaults-heading"
     >
+      {vaultAppHost ? (
+        <header className="esi-vault-app-bar">
+          <button
+            type="button"
+            className="esi-vault-app-bar__menu"
+            aria-label="Open menu"
+            onClick={() => {
+              window.dispatchEvent(new Event("esi-vault-open-rail"));
+            }}
+          >
+            <span aria-hidden>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M5 7.5h14M5 12h14M5 16.5h14"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </span>
+          </button>
+          <p className="esi-vault-app-bar__brand">esi</p>
+          <button
+            type="button"
+            className="esi-vault-app-bar__new"
+            aria-label="New vault"
+            title={canCreateProject ? "New vault" : "Vault limit reached"}
+            disabled={!canCreateProject}
+            onClick={goNewVault}
+          >
+            +
+          </button>
+        </header>
+      ) : null}
+
       {refreshing ? (
         <p className="esi-vaults-tabs__quiet esi-vaults-tabs__quiet--float">Updating…</p>
       ) : null}
@@ -776,18 +818,6 @@ export function ProjectList({
 
       {tab === "verse" ? (
         <div className="esi-verse esi-vault-phone__panel">
-          <div className="esi-vault-phone__chips" role="tablist" aria-label="Verse">
-            <span className="esi-vault-phone__chip is-active" role="tab" aria-selected>
-              Verse
-            </span>
-            <button
-              type="button"
-              className="esi-vault-phone__chip-link"
-              onClick={() => selectTab("vaultverse")}
-            >
-              Search Vous
-            </button>
-          </div>
           <h2 id="esi-vaults-heading" className="sr-only">
             Verse
           </h2>
