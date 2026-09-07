@@ -10,7 +10,7 @@ import {
   type ActivityFeedItem,
 } from "@/lib/social/ii1-activity-feed";
 import { activityCopyForNotification } from "@/lib/social/activity-copy";
-import { activityHrefForNotification } from "@/lib/social/activity-href";
+import { activityHrefForNotification } from "@/lib/social/activity-href-path";
 import type { SocialNotificationRow } from "@/lib/db/ii1-notifications";
 
 type FilterId = "all" | "following" | "comments" | "loves";
