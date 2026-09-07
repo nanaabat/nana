@@ -21,6 +21,11 @@ import { exploreItemsToChronicleMoments } from "@/lib/morpho/chronicle-reels";
 import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
 import type { ExploreFeedItem } from "@/lib/portfolio/explore-feed";
 import type { ProfileMoment, PublicProfile } from "@/types/profile";
+import {
+  ii1PersonHref,
+  vaultverseVaultEntryHref,
+  vaultverseVousHref,
+} from "@/lib/vaultverse/profile-href";
 
 /**
  * Client rooms for tabs that were not the landing RSC route.
@@ -112,7 +117,7 @@ export function Ii1PhoneHomePanel() {
         >
           Pulse
         </button>
-        <Link href="/projects?tab=vaultverse" className="ii1-phone-home__chip-link">
+        <Link href={vaultverseVousHref(typeof window !== "undefined" ? window.location.hostname : null)} className="ii1-phone-home__chip-link">
           Vous
         </Link>
       </div>
@@ -124,7 +129,13 @@ export function Ii1PhoneHomePanel() {
           {vaultPills.length > 0 ? (
             <div className="ii1-phone-home__pills">
               {vaultPills.map((v, i) => {
-                const href = `/u/${encodeURIComponent(v.owner_handle)}/${encodeURIComponent(v.slug || v.id)}`;
+                const href = vaultverseVaultEntryHref({
+                  handle: v.owner_handle,
+                  vaultId: v.id,
+                  slug: v.slug,
+                  visibility: "public",
+                  host: typeof window !== "undefined" ? window.location.hostname : null,
+                });
                 return (
                   <article
                     key={v.id}
@@ -158,7 +169,10 @@ export function Ii1PhoneHomePanel() {
                             Open vault
                           </Link>
                           <Link
-                            href={`/u/${encodeURIComponent(v.owner_handle)}`}
+                            href={ii1PersonHref(
+                              v.owner_handle,
+                              typeof window !== "undefined" ? window.location.hostname : null,
+                            )}
                             role="menuitem"
                           >
                             @{v.owner_handle}

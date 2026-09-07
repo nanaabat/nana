@@ -45,7 +45,14 @@ create policy project_vault_traces_select_public on public.project_vault_traces 
   exists (
     select 1 from public.projects p
     where p.id = project_id
-      and (p.visibility in ('public','unlisted') or p.owner_id = auth.uid())
+      and (
+        p.visibility in ('public','unlisted')
+        or p.owner_id = auth.uid()
+        or exists (
+          select 1 from public.project_collaborators c
+          where c.project_id = p.id and c.user_id = auth.uid()
+        )
+      )
   )
 );
 drop policy if exists project_vault_traces_insert_own on public.project_vault_traces;
@@ -53,8 +60,20 @@ create policy project_vault_traces_insert_own on public.project_vault_traces for
   auth.uid() = user_id
   and exists (
     select 1 from public.projects p
-    where p.id = project_id and p.visibility in ('public','unlisted')
+    where p.id = project_id
+      and (
+        p.visibility in ('public','unlisted')
+        or p.owner_id = auth.uid()
+        or exists (
+          select 1 from public.project_collaborators c
+          where c.project_id = p.id and c.user_id = auth.uid()
+        )
+      )
   )
+);
+drop policy if exists project_vault_traces_delete_own on public.project_vault_traces;
+create policy project_vault_traces_delete_own on public.project_vault_traces for delete using (
+  auth.uid() = user_id
 );
 create or replace function public.bump_project_trace_count()
 returns trigger
