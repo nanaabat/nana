@@ -70,6 +70,10 @@ export async function GET(request: Request) {
     ) {
       return redirectToObject(request, s3Ref, storagePath);
     }
+    // Vault Trace overlays on public Verse comments (owner folder /vault-trace/).
+    if (storagePath.includes("/vault-trace/")) {
+      return redirectToObject(request, s3Ref, storagePath);
+    }
     return jsonError(request, 404, { code: "not_found", message: "Media not found" });
   }
 

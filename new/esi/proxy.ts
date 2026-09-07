@@ -15,7 +15,7 @@ import {
   resolveLandingThemeFromInputs,
   THEME_COOKIE,
 } from "@/lib/theme/resolve-server-landing-theme";
-import { ESI_BETA_PREVIEW_HOST } from "@/lib/config/public-hosts";
+import { ESI_BETA_PREVIEW_HOST, isVaultProductHost } from "@/lib/config/public-hosts";
 import { isIi1FrontDoor, ii1FrontDoorDestination } from "@/lib/auth/ii1-entry";
 import { isOgAdminEmailEdge } from "@/lib/auth/admin-edge";
 import { authEntryPath } from "@/lib/auth/auth-entry";
@@ -169,6 +169,26 @@ export async function proxy(request: NextRequest) {
         "Cache-Control": "private, no-store",
       },
     });
+  }
+
+  // vault.tryesi.com: vault phone home (Verse dock), not II.I social.
+  if (isVaultProductHost(host) && (pathname === "/" || pathname === "")) {
+    const vaultHome = request.nextUrl.clone();
+    vaultHome.pathname = "/projects";
+    vaultHome.searchParams.set("tab", "verse");
+    let ticket = await trustLocalCookieSession(request.cookies.getAll());
+    const jar = NextResponse.next();
+    ticket = await attachRefreshedGoTrueSession(request, jar, ticket);
+    if (!localTicketMeansSignedIn(ticket)) {
+      const login = new URL("/login", request.url);
+      login.searchParams.set("next", "/projects?tab=verse");
+      const response = NextResponse.redirect(login);
+      copyResponseCookies(jar, response);
+      return response;
+    }
+    const response = NextResponse.rewrite(vaultHome);
+    copyResponseCookies(jar, response);
+    return response;
   }
 
   // ii.tryesi.com / /ii.i / /II.I: welcome unless this browser is signed in.
