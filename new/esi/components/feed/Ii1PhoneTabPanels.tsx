@@ -282,6 +282,7 @@ export function Ii1PhoneProfilePanel() {
         moments: ProfileMoment[];
         publicProjects: import("@/lib/portfolio/build-public-feed").PublicProjectSummary[];
         pinnedProjectIds: string[];
+        socialCounts: import("@/lib/social/relationship-types").SocialCounts;
       }
   >({ status: "loading" });
 
@@ -301,6 +302,7 @@ export function Ii1PhoneProfilePanel() {
         moments,
         publicProjects: profile.projects,
         pinnedProjectIds: profile.pinnedProjectIds,
+        socialCounts: profile.socialCounts,
       });
     });
     return () => {
@@ -339,6 +341,7 @@ export function Ii1PhoneProfilePanel() {
       moments={state.moments}
       publicProjects={state.publicProjects}
       pinnedProjectIds={state.pinnedProjectIds}
+      socialCounts={state.socialCounts}
       isOwner
       layout="side"
       viewerSignedIn

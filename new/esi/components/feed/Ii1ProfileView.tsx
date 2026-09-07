@@ -36,6 +36,12 @@ import {
   pulseYearOptions,
   yearsFromPulse,
 } from "@/lib/morpho/ii1-profile-data";
+import {
+  packVaultMasonry,
+  type VaultMasonryAspect,
+  type VaultMasonryCell,
+} from "@/lib/morpho/ii1-vault-masonry";
+import type { Ii1PinnedProject } from "@/lib/morpho/ii1-profile-chronicle";
 import { buildPublicPortfolioFeed, type PublicProjectSummary } from "@/lib/portfolio/build-public-feed";
 import type { PortfolioFeedMoment } from "@/lib/portfolio/explore-feed";
 import {
@@ -473,6 +479,35 @@ export function Ii1ProfileView({
   useEffect(() => {
     setLiveCounts(socialCounts);
   }, [socialCounts]);
+
+  /** Phone keep-alive and some clients omit SSR counts; hydrate from the public API. */
+  useEffect(() => {
+    if (demo || !profile.handle?.trim()) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch(`/api/social/${encodeURIComponent(profile.handle)}/counts`, {
+          credentials: "include",
+          cache: "no-store",
+        });
+        if (!res.ok || cancelled) return;
+        const data = (await res.json().catch(() => ({}))) as { counts?: SocialCounts };
+        if (cancelled || !data.counts) return;
+        setLiveCounts({
+          friends: Number(data.counts.friends) || 0,
+          haters: Number(data.counts.haters) || 0,
+          lovers: Number(data.counts.lovers) || 0,
+          followers: Number(data.counts.followers) || 0,
+          following: Number(data.counts.following) || 0,
+        });
+      } catch {
+        /* keep SSR / prop counts */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [demo, profile.handle]);
 
   useEffect(() => {
     setLiveFollowing(viewerFollowing);
@@ -1222,82 +1257,111 @@ export function Ii1ProfileView({
     const stillsOnly = Boolean(opts?.stillsOnly);
     const allowUnpin = Boolean(opts?.allowUnpin);
 
-    function stillHeightClass(id: string): string {
-      let h = 0;
-      for (let i = 0; i < id.length; i++) h = (h + id.charCodeAt(i) * (i + 1)) % 4;
-      return `ii1-vault-still--h${h + 1}`;
+    function aspectClass(aspect: VaultMasonryAspect): string {
+      return `ii1-vault-still--${aspect}`;
+    }
+
+    function renderVaultStill(pin: Ii1PinnedProject, cell: VaultMasonryCell) {
+      const chronographHref = pin.href ?? `/projects/${pin.id}#chronicle`;
+      const showMakePublic =
+        isOwner && pin.isFork && pin.visibility && pin.visibility !== "public";
+      return (
+        <article key={pin.id} className={`ii1-vault-still ${aspectClass(cell.aspect)}`}>
+          <Link href={chronographHref} className="ii1-vault-still__media" aria-label={pin.name}>
+            {pin.cover_preview_url ? (
+              <VaultFaceMedia src={pin.cover_preview_url} kind={pin.cover_media_kind} />
+            ) : (
+              <span className="ii1-vault-still__empty">Seal</span>
+            )}
+          </Link>
+          <div className="ii1-vault-still__meta">
+            <Link href={chronographHref} className="ii1-vault-still__name">
+              {pin.name}
+            </Link>
+            {isOwner ? (
+              <details className="ii1-vault-still__menu">
+                <summary className="ii1-vault-still__more" aria-label={`${pin.name} options`}>
+                  ···
+                </summary>
+                <div className="ii1-vault-still__menu-panel" role="menu">
+                  <Link href={chronographHref} role="menuitem">
+                    Open Chronicle
+                  </Link>
+                  {allowUnpin ? (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        const remaining =
+                          pinIds != null
+                            ? pinIds.filter((id) => id !== pin.id)
+                            : profileProjects.filter((p) => p.id !== pin.id).map((p) => p.id);
+                        void savePins(remaining);
+                      }}
+                    >
+                      Unpin
+                    </button>
+                  ) : null}
+                  {showMakePublic ? (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      disabled={visibilityBusyId === pin.id}
+                      onClick={() => void makeProjectPublic(pin.id)}
+                    >
+                      {visibilityBusyId === pin.id ? "Publishing…" : "Make public"}
+                    </button>
+                  ) : null}
+                </div>
+              </details>
+            ) : (
+              <span className="ii1-vault-still__more ii1-vault-still__more--static" aria-hidden>
+                ···
+              </span>
+            )}
+          </div>
+        </article>
+      );
     }
 
     if (stillsOnly) {
+      const byId = new Map(pinRows.map((p) => [p.id, p]));
+      const blocks = packVaultMasonry(pinRows.map((p) => ({ id: p.id })));
       return (
-        <div className="ii1-pins__grid ii1-pins__grid--stills">
-          {pinRows.map((pin) => {
-            const chronographHref = pin.href ?? `/projects/${pin.id}#chronicle`;
-            const showMakePublic =
-              isOwner && pin.isFork && pin.visibility && pin.visibility !== "public";
-            return (
-              <article key={pin.id} className={`ii1-vault-still ${stillHeightClass(pin.id)}`}>
-                <Link
-                  href={chronographHref}
-                  className="ii1-vault-still__media"
-                  aria-label={pin.name}
+        <div className="ii1-pins__masonry" aria-label="Vault pins">
+          {blocks.map((block, blockIdx) => {
+            if (block.kind === "line") {
+              return (
+                <div
+                  key={`line-${blockIdx}-${block.cells[0]?.id ?? blockIdx}`}
+                  className={`ii1-pins__line ii1-pins__line--${block.mode} ii1-pins__line--n${block.cells.length}`}
                 >
-                  {pin.cover_preview_url ? (
-                    <VaultFaceMedia
-                      src={pin.cover_preview_url}
-                      kind={pin.cover_media_kind}
-                    />
-                  ) : (
-                    <span className="ii1-vault-still__empty">Seal</span>
-                  )}
-                </Link>
-                <div className="ii1-vault-still__meta">
-                  <Link href={chronographHref} className="ii1-vault-still__name">
-                    {pin.name}
-                  </Link>
-                  {isOwner ? (
-                    <details className="ii1-vault-still__menu">
-                      <summary className="ii1-vault-still__more" aria-label={`${pin.name} options`}>
-                        ···
-                      </summary>
-                      <div className="ii1-vault-still__menu-panel" role="menu">
-                        <Link href={chronographHref} role="menuitem">
-                          Open Chronicle
-                        </Link>
-                        {allowUnpin ? (
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={() => {
-                              const remaining =
-                                pinIds != null
-                                  ? pinIds.filter((id) => id !== pin.id)
-                                  : profileProjects.filter((p) => p.id !== pin.id).map((p) => p.id);
-                              void savePins(remaining);
-                            }}
-                          >
-                            Unpin
-                          </button>
-                        ) : null}
-                        {showMakePublic ? (
-                          <button
-                            type="button"
-                            role="menuitem"
-                            disabled={visibilityBusyId === pin.id}
-                            onClick={() => void makeProjectPublic(pin.id)}
-                          >
-                            {visibilityBusyId === pin.id ? "Publishing…" : "Make public"}
-                          </button>
-                        ) : null}
-                      </div>
-                    </details>
-                  ) : (
-                    <span className="ii1-vault-still__more ii1-vault-still__more--static" aria-hidden>
-                      ···
-                    </span>
-                  )}
+                  {block.cells.map((cell) => {
+                    const pin = byId.get(cell.id);
+                    return pin ? renderVaultStill(pin, cell) : null;
+                  })}
                 </div>
-              </article>
+              );
+            }
+            const [left, right] = block.columns;
+            return (
+              <div
+                key={`twos-${blockIdx}-${left[0]?.id ?? right[0]?.id ?? blockIdx}`}
+                className="ii1-pins__twos"
+              >
+                <div className="ii1-pins__col">
+                  {left.map((cell) => {
+                    const pin = byId.get(cell.id);
+                    return pin ? renderVaultStill(pin, cell) : null;
+                  })}
+                </div>
+                <div className="ii1-pins__col">
+                  {right.map((cell) => {
+                    const pin = byId.get(cell.id);
+                    return pin ? renderVaultStill(pin, cell) : null;
+                  })}
+                </div>
+              </div>
             );
           })}
           {pinRows.length === 0 ? (
