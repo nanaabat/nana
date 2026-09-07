@@ -40,6 +40,10 @@ const REQUIRED_MAIN = [
   "https://ii.tryesi.com/auth/callback?intent=login",
   "https://ii.tryesi.com/auth/callback?intent=signup",
   "https://ii.tryesi.com/**",
+  "https://vault.tryesi.com/auth/callback",
+  "https://vault.tryesi.com/auth/callback?intent=login",
+  "https://vault.tryesi.com/auth/callback?intent=signup",
+  "https://vault.tryesi.com/**",
 ];
 
 const remoteCommands = [
