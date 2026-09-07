@@ -195,10 +195,11 @@ export function ProjectCard({
         const data = await uploadVaultFaceClient(project.id, file);
         const url = String(data.cover_preview_url || "").trim();
         if (url) {
+          // Persist clean same-origin preview URL; bust only the painted <img> src.
           const bust = `${url}${url.includes("?") ? "&" : "?"}v=${Date.now()}`;
           setCoverUrl(bust);
           setCoverKind(data.cover_media_kind);
-          onCoverChange?.(project.id, bust, data.cover_media_kind);
+          onCoverChange?.(project.id, url, data.cover_media_kind);
         }
         if (adjustSrc?.startsWith("blob:")) URL.revokeObjectURL(adjustSrc);
         setAdjustSrc(null);

@@ -1,5 +1,7 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { createSupabaseServerClient } from "@/lib/db/server";
+import { getProfilesByUserIds } from "@/lib/db/profiles";
+import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 
 export type VaultTraceRow = {
   id: string;
@@ -10,6 +12,7 @@ export type VaultTraceRow = {
   createdAt: string;
   handle?: string | null;
   displayName?: string | null;
+  avatarUrl?: string | null;
 };
 
 export type VaultCollaboratorFace = {
@@ -121,24 +124,12 @@ export async function listProjectVaultTraces(
 
   const rows = (data ?? []) as Record<string, unknown>[];
   const userIds = [...new Set(rows.map((r) => String(r.user_id)))];
-  const handleById = new Map<string, { handle: string; displayName: string }>();
-  if (userIds.length > 0) {
-    const { data: profiles } = await client
-      .from("profiles")
-      .select("user_id, handle, display_name")
-      .in("user_id", userIds);
-    for (const p of profiles ?? []) {
-      const pr = p as { user_id: string; handle?: string; display_name?: string };
-      handleById.set(String(pr.user_id), {
-        handle: String(pr.handle || "").replace(/^@/, ""),
-        displayName: String(pr.display_name || pr.handle || ""),
-      });
-    }
-  }
+  const profiles = await getProfilesByUserIds(userIds);
 
   return rows.map((d) => {
     const uid = String(d.user_id);
-    const profile = handleById.get(uid);
+    const profile = profiles.get(uid);
+    const rawAvatar = profile?.avatar_url != null ? String(profile.avatar_url) : null;
     return {
       id: String(d.id),
       projectId: String(d.project_id),
@@ -149,8 +140,11 @@ export async function listProjectVaultTraces(
         unknown
       >,
       createdAt: String(d.created_at),
-      handle: profile?.handle ?? null,
-      displayName: profile?.displayName ?? null,
+      handle: profile?.handle ? String(profile.handle).replace(/^@/, "") : null,
+      displayName: profile
+        ? String(profile.display_name || profile.handle || "")
+        : null,
+      avatarUrl: sanitizeAvatarUrl(rawAvatar) ?? rawAvatar,
     };
   });
 }
@@ -178,26 +172,18 @@ export async function listPublicVaultCollaborators(
       (collabRows as { user_id: string }[]).map((r) => String(r.user_id)).filter(Boolean),
     ),
   ];
-  const { data: profiles } = await admin
-    .from("profiles")
-    .select("user_id, handle, display_name, avatar_url")
-    .in("user_id", userIds);
+  const profiles = await getProfilesByUserIds(userIds);
 
   const byUser = new Map<string, VaultCollaboratorFace>();
-  for (const p of profiles ?? []) {
-    const pr = p as {
-      user_id: string;
-      handle?: string;
-      display_name?: string;
-      avatar_url?: string | null;
-    };
+  for (const [uid, pr] of profiles) {
     const handle = String(pr.handle || "").replace(/^@/, "");
     if (!handle) continue;
-    byUser.set(String(pr.user_id), {
-      userId: String(pr.user_id),
+    const rawAvatar = pr.avatar_url != null ? String(pr.avatar_url) : null;
+    byUser.set(uid, {
+      userId: uid,
       handle,
       displayName: String(pr.display_name || handle),
-      avatarUrl: pr.avatar_url != null ? String(pr.avatar_url) : null,
+      avatarUrl: sanitizeAvatarUrl(rawAvatar) ?? rawAvatar,
     });
   }
 

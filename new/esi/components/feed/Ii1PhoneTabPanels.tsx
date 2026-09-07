@@ -113,7 +113,7 @@ export function Ii1PhoneHomePanel() {
           Pulse
         </button>
         <Link href="/projects?tab=vaultverse" className="ii1-phone-home__chip-link">
-          Search
+          Vous
         </Link>
       </div>
 
