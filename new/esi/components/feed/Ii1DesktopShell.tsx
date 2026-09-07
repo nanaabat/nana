@@ -245,15 +245,45 @@ function MenuPanel({
   pathname,
   onClose,
   onSignOut,
+  profileFirst = false,
 }: {
   menuId: string;
   signedIn: boolean | null;
   pathname: string | null;
   onClose: () => void;
   onSignOut: () => void;
+  /** When true (profile chrome), Settings and activity lead the sheet. */
+  profileFirst?: boolean;
 }) {
   return (
     <div id={menuId} className="ii1-nav__panel" role="menu">
+      {profileFirst ? (
+        <>
+          <Link
+            href={PROFILE_SETTINGS_HREF}
+            className="ii1-nav__panel-link"
+            role="menuitem"
+            onClick={(e) => {
+              onClose();
+              onHardNavClick(PROFILE_SETTINGS_HREF, e);
+            }}
+          >
+            Settings and activity
+          </Link>
+          <Link
+            href="/explore/activity"
+            className="ii1-nav__panel-link"
+            role="menuitem"
+            onClick={(e) => {
+              onClose();
+              onHardNavClick("/explore/activity", e);
+            }}
+          >
+            Activity
+          </Link>
+          <div className="ii1-nav__panel-sep" aria-hidden />
+        </>
+      ) : null}
       {MENU_LINKS.map((item) => (
         <Link
           key={item.href}
@@ -557,14 +587,16 @@ export function Ii1DesktopShell({
 
           <div className="ii1-nav__menu-wrap" ref={menuRef}>
             {hamburgerToSettings ? (
-              <Link
-                href={PROFILE_SETTINGS_HREF}
-                className="ii1-nav__menu"
+              <button
+                type="button"
+                className={`ii1-nav__menu${menuOpen ? " is-open" : ""}`}
                 aria-label="Settings and activity"
-                onClick={() => setMenuOpen(false)}
+                aria-expanded={menuOpen}
+                aria-controls={menuId}
+                onClick={openOverflowMenu}
               >
                 <HamburgerIcon />
-              </Link>
+              </button>
             ) : (
               <button
                 type="button"
@@ -577,13 +609,14 @@ export function Ii1DesktopShell({
                 <HamburgerIcon />
               </button>
             )}
-            {menuOpen && !hamburgerToSettings ? (
+            {menuOpen ? (
               <MenuPanel
                 menuId={menuId}
                 signedIn={signedIn}
                 pathname={pathname}
                 onClose={() => setMenuOpen(false)}
                 onSignOut={() => void signOut()}
+                profileFirst={hamburgerToSettings}
               />
             ) : null}
           </div>
@@ -672,14 +705,16 @@ export function Ii1DesktopShell({
             )
           ) : null}
           {hamburgerToSettings ? (
-            <Link
-              href={PROFILE_SETTINGS_HREF}
-              className="ii1-phone-top__btn"
+            <button
+              type="button"
+              className={`ii1-phone-top__btn${menuOpen ? " is-open" : ""}`}
               aria-label="Settings and activity"
-              onClick={() => setMenuOpen(false)}
+              aria-expanded={menuOpen}
+              aria-controls={`${menuId}-phone`}
+              onClick={openOverflowMenu}
             >
               <HamburgerIcon />
-            </Link>
+            </button>
           ) : (
             <button
               type="button"
@@ -691,13 +726,14 @@ export function Ii1DesktopShell({
               <HamburgerIcon />
             </button>
           )}
-          {menuOpen && !hamburgerToSettings ? (
+          {menuOpen ? (
             <MenuPanel
               menuId={`${menuId}-phone`}
               signedIn={signedIn}
               pathname={pathname}
               onClose={() => setMenuOpen(false)}
               onSignOut={() => void signOut()}
+              profileFirst={hamburgerToSettings}
             />
           ) : null}
         </div>
