@@ -447,13 +447,16 @@ export function ProjectList({
   );
 
   return (
-    <section className="esi-project-list esi-project-list--docked" aria-labelledby="esi-vaults-heading">
+    <section
+      className="esi-project-list esi-project-list--docked esi-vault-phone"
+      aria-labelledby="esi-vaults-heading"
+    >
       {refreshing ? (
         <p className="esi-vaults-tabs__quiet esi-vaults-tabs__quiet--float">Updating…</p>
       ) : null}
 
       {tab === "vaurs" ? (
-        <div className="esi-vaurs">
+        <div className="esi-vaurs esi-vault-phone__panel">
           {hero}
           <div className="esi-vaurs-pulse" aria-label={`Pulse ${pulse.year}`}>
             <div className="esi-vaurs-pulse__head">
@@ -592,11 +595,11 @@ export function ProjectList({
       ) : null}
 
       {tab === "vaultverse" ? (
-        <div className="esi-vaultverse esi-vaultverse--worlds">
+        <div className="esi-vaultverse esi-vaultverse--worlds esi-vault-phone__panel">
           <header className="esi-vaultverse__head">
-            <h2 className="esi-vaultverse__title">Vaultverse</h2>
+            <h2 className="esi-vaultverse__title">Vous</h2>
             <label className="esi-vaultverse__search">
-              <span className="sr-only">Search Vaultverse</span>
+              <span className="sr-only">Search Vous</span>
               <input
                 type="search"
                 value={query}
@@ -631,7 +634,7 @@ export function ProjectList({
                 </button>
               ))}
             </div>
-            <div className="esi-vaultverse__modes" role="tablist" aria-label="Vaultverse mode">
+            <div className="esi-vaultverse__modes" role="tablist" aria-label="Vous mode">
               {(
                 [
                   ["trending", "Trending"],
@@ -745,7 +748,19 @@ export function ProjectList({
       ) : null}
 
       {tab === "verse" ? (
-        <div className="esi-verse">
+        <div className="esi-verse esi-vault-phone__panel">
+          <div className="esi-vault-phone__chips" role="tablist" aria-label="Verse">
+            <span className="esi-vault-phone__chip is-active" role="tab" aria-selected>
+              Verse
+            </span>
+            <button
+              type="button"
+              className="esi-vault-phone__chip-link"
+              onClick={() => selectTab("vaultverse")}
+            >
+              Search Vous
+            </button>
+          </div>
           <h2 id="esi-vaults-heading" className="sr-only">
             Verse
           </h2>

@@ -125,13 +125,16 @@ export async function attachOooViewportCapture(input: {
   if (studio && previewUrl) {
     try {
       const { setProjectViewcard } = await import("@/lib/chronicle/vault-viewcard");
+      // Never clobber an owner-set manual still/video face.
       await setProjectViewcard({
         projectId: input.projectId,
         coverPreviewUrl: previewUrl,
         coverRecordId: input.clientEventId,
+        coverMediaKind: "image",
+        skipIfManual: true,
       });
     } catch {
-      /* non-fatal */
+      /* non-fatal for capture path */
     }
   }
 
@@ -269,9 +272,11 @@ export async function previewUrlForViewportPayload(
     if (fromStorage) return fromStorage;
   }
 
+  // Prefer same-origin preview API URLs (signed storage URLs expire and break feed imgs).
   const studioFallback = payload.studio_viewport_storage_path;
   if (typeof studioFallback === "string" && studioFallback.trim()) {
     if (await storageObjectExists(studioFallback.trim())) {
+      if (eventId && projectId) return viewportStudioPreviewApiUrl(projectId, eventId);
       return createSignedUrlForStoragePath(studioFallback.trim());
     }
   }
@@ -279,6 +284,7 @@ export async function previewUrlForViewportPayload(
   const path = payload.viewport_storage_path;
   if (typeof path === "string" && path.trim()) {
     if (await storageObjectExists(path.trim())) {
+      if (eventId && projectId) return viewportPreviewApiUrl(projectId, eventId);
       return createSignedUrlForStoragePath(path.trim());
     }
   }

@@ -27,7 +27,7 @@ export const ESI_II1_HOST = "ii.tryesi.com";
 export const ESI_II1_WEB_URL = `https://${ESI_II1_HOST}`;
 
 /**
- * Vault phone home host (Verse / Vaurs / Vaultverse / Vault dock).
+ * Vault phone home host (Verse / Vaurs / Vous / Vault dock).
  * Separate bookmark from II.I social (`ii.tryesi.com`).
  */
 export const ESI_VAULT_HOST = "vault.tryesi.com";

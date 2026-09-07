@@ -4294,6 +4294,19 @@ button.esi-workspace__rail-back:hover {
   color: var(--esi-text-muted);
 }
 
+.esi-vault-face-media__empty {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  aspect-ratio: inherit;
+  background: color-mix(in srgb, var(--esi-text) 8%, var(--esi-surface));
+  color: var(--esi-text-muted);
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
 .esi-vault-pin__face {
   display: block;
   width: 100%;
@@ -4910,28 +4923,28 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
 }
 
 .esi-paid-mark__fill {
-  fill: var(--esi-text);
+  fill: var(--esi-signature, #ff5722);
 }
 
 .esi-paid-mark__ring,
 .esi-paid-mark__tick {
-  stroke: var(--esi-text);
+  stroke: color-mix(in srgb, var(--esi-signature, #ff5722) 70%, #7a2e00);
 }
 
 .esi-paid-mark__check {
-  stroke: var(--esi-bg);
+  stroke: #fff7f2;
   fill: none;
 }
 
 .esi-paid-mark--plus .esi-paid-mark__fill {
-  fill: color-mix(in srgb, var(--esi-text) 82%, var(--esi-accent));
+  fill: var(--esi-signature, #ff5722);
 }
 
 .esi-paid-mark--pro .esi-paid-mark__fill,
 .esi-paid-mark--pro .esi-paid-mark__ring,
 .esi-paid-mark--pro .esi-paid-mark__tick {
-  fill: var(--esi-text);
-  stroke: var(--esi-text);
+  fill: var(--esi-signature, #ff5722);
+  stroke: color-mix(in srgb, var(--esi-signature, #ff5722) 55%, #5c2200);
 }
 
 .esi-paid-mark--pro_plus {
@@ -4987,6 +5000,42 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
   padding-bottom: calc(6.75rem + env(safe-area-inset-bottom, 0px));
 }
 
+.esi-vault-phone {
+  position: relative;
+  min-height: min(100dvh, 100%);
+}
+
+.esi-vault-phone__panel {
+  padding-bottom: 0.5rem;
+}
+
+.esi-vault-phone__chips {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 0.85rem;
+  padding: 0 0.1rem;
+}
+
+.esi-vault-phone__chip,
+.esi-vault-phone__chip-link {
+  border: 1px solid var(--esi-border-subtle);
+  background: color-mix(in srgb, var(--esi-surface) 88%, transparent);
+  color: var(--esi-text-muted);
+  border-radius: 0.65rem;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.78rem;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.esi-vault-phone__chip.is-active {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+  border-color: transparent;
+}
+
 .esi-vaults-tabs__quiet--float {
   position: absolute;
   top: 0.35rem;
@@ -5011,6 +5060,14 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
   box-shadow: 0 8px 28px color-mix(in srgb, var(--esi-text) 16%, transparent);
   touch-action: none;
   color: var(--esi-text);
+}
+
+.esi-vaults-dock--phone,
+.esi-vaults-dock--locked.is-edge-bottom {
+  left: 50%;
+  bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  width: min(22.5rem, calc(100vw - 0.85rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
 }
 
 .esi-vaults-dock.is-edge-bottom {
@@ -6042,6 +6099,209 @@ button.esi-vaurs-pulse__cell:focus-visible {
     opacity: 1;
     transform: translate(-50%, -55%) scale(1.15);
   }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -70%) scale(1.35);
+  }
+}
+
+/* Trace comments sheet (II.I comments pattern) */
+.esi-vault-trace-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: end center;
+}
+
+.esi-vault-trace-sheet__backdrop {
+  position: absolute;
+  inset: 0;
+  border: none;
+  background: color-mix(in srgb, var(--esi-text) 42%, transparent);
+  cursor: pointer;
+}
+
+.esi-vault-trace-sheet__panel {
+  position: relative;
+  z-index: 1;
+  width: min(32rem, 100vw);
+  max-height: min(78dvh, 40rem);
+  display: flex;
+  flex-direction: column;
+  border-radius: 1.1rem 1.1rem 0 0;
+  background: var(--esi-surface);
+  color: var(--esi-text);
+  border: 1px solid var(--esi-border-subtle);
+  box-shadow: 0 -12px 40px color-mix(in srgb, var(--esi-text) 18%, transparent);
+}
+
+.esi-vault-trace-sheet__head {
+  position: relative;
+  padding: 0.55rem 2.5rem 0.65rem 1rem;
+  border-bottom: 1px solid var(--esi-border-subtle);
+}
+
+.esi-vault-trace-sheet__grab {
+  width: 2.4rem;
+  height: 0.28rem;
+  margin: 0 auto 0.55rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--esi-text) 22%, transparent);
+}
+
+.esi-vault-trace-sheet__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.esi-vault-trace-sheet__vault {
+  margin: 0.15rem 0 0;
+  font-size: 0.78rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-vault-trace-sheet__close {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.55rem;
+  width: 2rem;
+  height: 2rem;
+  border: none;
+  border-radius: 0.55rem;
+  background: transparent;
+  color: var(--esi-text);
+  font-size: 1.35rem;
+  cursor: pointer;
+}
+
+.esi-vault-trace-sheet__list {
+  flex: 1;
+  overflow: auto;
+  padding: 0.75rem 1rem 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.esi-vault-trace-sheet__empty,
+.esi-vault-trace-sheet__error {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-vault-trace-sheet__error {
+  color: color-mix(in srgb, #e11d48 70%, var(--esi-text));
+}
+
+.esi-vault-trace-sheet__item {
+  display: flex;
+  gap: 0.65rem;
+  align-items: flex-start;
+}
+
+.esi-vault-trace-sheet__av {
+  --esi-verse-fillet: 0.55rem;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--esi-verse-fillet);
+  overflow: hidden;
+  flex-shrink: 0;
+  display: inline-grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--esi-text) 12%, var(--esi-surface));
+  color: var(--esi-text);
+  text-decoration: none;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.esi-vault-trace-sheet__av img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.esi-vault-trace-sheet__body {
+  min-width: 0;
+  flex: 1;
+}
+
+.esi-vault-trace-sheet__text {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  color: var(--esi-text);
+}
+
+.esi-vault-trace-sheet__handle {
+  font-weight: 700;
+  color: var(--esi-text);
+  text-decoration: none;
+}
+
+.esi-vault-trace-sheet__overlay {
+  margin-top: 0.4rem;
+  width: min(100%, 12rem);
+  border-radius: 0.55rem;
+  border: 1px solid var(--esi-border-subtle);
+  display: block;
+}
+
+.esi-vault-trace-sheet__composer {
+  padding: 0.65rem 0.85rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--esi-border-subtle);
+  background: var(--esi-surface);
+}
+
+.esi-vault-trace-sheet__composer-row {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.esi-vault-trace-sheet__input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--esi-border-subtle);
+  border-radius: 0.75rem;
+  background: var(--esi-bg);
+  color: var(--esi-text);
+  padding: 0.55rem 0.75rem;
+  font-size: 0.9rem;
+}
+
+.esi-vault-trace-sheet__input::placeholder {
+  color: var(--esi-text-muted);
+}
+
+.esi-vault-trace-sheet__draw,
+.esi-vault-trace-sheet__post {
+  border: none;
+  border-radius: 0.65rem;
+  padding: 0.5rem 0.7rem;
+  font-size: 0.82rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.esi-vault-trace-sheet__draw {
+  background: color-mix(in srgb, var(--esi-text) 8%, transparent);
+  color: var(--esi-text);
+}
+
+.esi-vault-trace-sheet__post {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+}
+
+.esi-vault-trace-sheet__post:disabled,
+.esi-vault-trace-sheet__draw:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
   100% {
     opacity: 0;
     transform: translate(-50%, -70%) scale(1);
