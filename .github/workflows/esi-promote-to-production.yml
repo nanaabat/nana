@@ -81,6 +81,7 @@ jobs:
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID_ESI_MAIN: ${{ secrets.VERCEL_PROJECT_ID_ESI_MAIN }}
           DEPLOY_URL: ${{ steps.dep.outputs.url }}
           DEPLOY_UID: ${{ steps.dep.outputs.uid }}
         run: |
@@ -89,7 +90,8 @@ jobs:
             echo "::error::Missing deployment UID from resolve step"
             exit 1
           fi
-          for alias in tryesi.com www.tryesi.com p4x2q8.tryesi.com ii.tryesi.com vault.tryesi.com; do
+          # Required production hosts: fail the job if any alias fails.
+          for alias in tryesi.com www.tryesi.com p4x2q8.tryesi.com ii.tryesi.com; do
             CODE=$(curl -sS -o /tmp/alias.json -w "%{http_code}" -X POST \
               -H "Authorization: Bearer ${VERCEL_TOKEN}" \
               -H "Content-Type: application/json" \
@@ -103,7 +105,36 @@ jobs:
               exit 1
             fi
           done
-          echo "Aliased tryesi.com, www.tryesi.com, p4x2q8.tryesi.com, ii.tryesi.com, vault.tryesi.com -> ${DEPLOY_URL} (${DEPLOY_UID})"
+          # vault.tryesi.com: ensure project domain exists, then alias. Missing DNS/SSL
+          # (cert_missing) must not roll back tryesi.com; finish with Attach vault workflow
+          # after CNAME vault → cname.vercel-dns.com (scripts/attach-vault-tryesi.mjs).
+          echo "=== Ensure vault.tryesi.com on esi-main ==="
+          curl -sS -o /tmp/vault-domain-add.json -w "add HTTP %{http_code}\n" -X POST \
+            -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d '{"name":"vault.tryesi.com"}' \
+            "https://api.vercel.com/v10/projects/${VERCEL_PROJECT_ID_ESI_MAIN}/domains?teamId=${VERCEL_ORG_ID}" || true
+          cat /tmp/vault-domain-add.json || true
+          echo
+          curl -sS -o /tmp/vault-domain-verify.json -w "verify HTTP %{http_code}\n" -X POST \
+            -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+            "https://api.vercel.com/v9/projects/${VERCEL_PROJECT_ID_ESI_MAIN}/domains/vault.tryesi.com/verify?teamId=${VERCEL_ORG_ID}" || true
+          cat /tmp/vault-domain-verify.json || true
+          echo
+          CODE=$(curl -sS -o /tmp/alias.json -w "%{http_code}" -X POST \
+            -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d '{"alias":"vault.tryesi.com"}' \
+            "https://api.vercel.com/v2/deployments/${DEPLOY_UID}/aliases?teamId=${VERCEL_ORG_ID}" || true)
+          echo "API alias vault.tryesi.com -> HTTP ${CODE}"
+          cat /tmp/alias.json || true
+          echo
+          if [ "$CODE" = "200" ] || [ "$CODE" = "201" ]; then
+            echo "Aliased vault.tryesi.com -> ${DEPLOY_URL} (${DEPLOY_UID})"
+          else
+            echo "::warning::vault.tryesi.com alias skipped (HTTP ${CODE}). Add GoDaddy CNAME vault → cname.vercel-dns.com then re-run Attach vault or Promote."
+          fi
+          echo "Aliased tryesi.com, www.tryesi.com, p4x2q8.tryesi.com, ii.tryesi.com -> ${DEPLOY_URL} (${DEPLOY_UID})"
 
       - name: Stamp ESI_LAST_TRYESI_PROMOTE_AT (Feature-promote evidence)
         env:
