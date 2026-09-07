@@ -142,10 +142,40 @@ export async function getActivitySummaryBeta(params?: {
       }
     }
 
-    // Rhino live capture → OOO moments (pulse)
+    // Rhino live capture → OOO moments (Vault pulse)
     const oooCounts = await countOooMomentsByDayForUser(params.userId, startIso, endIso);
     for (const [day, count] of oooCounts) {
       countsByDay.set(day, (countsByDay.get(day) ?? 0) + count);
+    }
+
+    // Main II.I process publishes (esi_profile_moments)
+    const { data: ii1Moments, error: ii1Err } = await supabase
+      .from("esi_profile_moments")
+      .select("created_at")
+      .eq("user_id", params.userId)
+      .is("archived_at", null)
+      .gte("created_at", `${startIso}T00:00:00.000Z`)
+      .lte("created_at", `${endIso}T23:59:59.999Z`);
+    if (!ii1Err && ii1Moments) {
+      for (const row of ii1Moments) {
+        const iso = new Date(row.created_at as string).toISOString().slice(0, 10);
+        countsByDay.set(iso, (countsByDay.get(iso) ?? 0) + 1);
+      }
+    }
+
+    // Line activity (esi_ii1_lines ships)
+    const { data: lines, error: lineErr } = await supabase
+      .from("esi_ii1_lines")
+      .select("created_at")
+      .eq("user_id", params.userId)
+      .is("archived_at", null)
+      .gte("created_at", `${startIso}T00:00:00.000Z`)
+      .lte("created_at", `${endIso}T23:59:59.999Z`);
+    if (!lineErr && lines) {
+      for (const row of lines) {
+        const iso = new Date(row.created_at as string).toISOString().slice(0, 10);
+        countsByDay.set(iso, (countsByDay.get(iso) ?? 0) + 1);
+      }
     }
   }
 
