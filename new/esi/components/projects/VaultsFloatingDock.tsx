@@ -151,14 +151,14 @@ export function VaultsFloatingDock({
       <button
         type="button"
         className="esi-vaults-dock__new"
-        aria-label="New Trace"
-        title="New Trace"
+        aria-label="Trace +"
+        title="Trace +"
         onClick={guardClick(onNewTrace)}
       >
         <span className="esi-vaults-dock__icon" aria-hidden>
           <NewTraceIcon />
         </span>
-        <span className="esi-vaults-dock__label">New</span>
+        <span className="esi-vaults-dock__label">Trace +</span>
       </button>
       <DockIconBtn
         active={surface === "vaultverse"}
