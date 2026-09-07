@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   buildVerseTripCard,
+  diversifyVaultsByOwner,
+  normalizeVerseMediaUrl,
   pickVerseTripMedia,
   verseCardId,
   verseFaceFallback,
@@ -147,5 +149,31 @@ describe("verse trip media", () => {
     const card = buildVerseTripCard([seal, moment], face);
     expect(card?.primary).toEqual(seal);
     expect(card?.sides).toEqual([moment]);
+  });
+
+  it("normalizes absolute API stills and drops signed storage URLs", () => {
+    expect(normalizeVerseMediaUrl("https://tryesi.com/api/projects/abc/viewcard/preview")).toBe(
+      "/api/projects/abc/viewcard/preview",
+    );
+    expect(
+      normalizeVerseMediaUrl(
+        "https://storage.example/object/sign/state-files/x.png?token=deadbeef",
+      ),
+    ).toBeNull();
+    expect(normalizeVerseMediaUrl("s3m:user/vault-trace/x.png")).toContain("/api/moments/media");
+
+    const mixed = diversifyVaultsByOwner(
+      [
+        { id: "1", owner_id: "a" },
+        { id: "2", owner_id: "a" },
+        { id: "3", owner_id: "a" },
+        { id: "4", owner_id: "b" },
+        { id: "5", owner_id: "c" },
+        { id: "6", owner_id: "a" },
+      ],
+      5,
+      2,
+    );
+    expect(mixed.map((r) => r.id)).toEqual(["1", "2", "4", "5", "3"]);
   });
 });

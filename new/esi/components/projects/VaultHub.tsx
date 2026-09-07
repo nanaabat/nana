@@ -35,6 +35,7 @@ import { ClonePackageButton } from "@/components/projects/ClonePackageButton";
 import { VaultIconButton } from "@/components/vault/VaultIconButton";
 import { VaultInviteIcon, VaultSealsIcon } from "@/components/vault/VaultActionIcons";
 import { ZipInboxPanel } from "@/components/projects/ZipInboxPanel";
+import { isVaultProductHost } from "@/lib/config/public-hosts";
 
 type SheetRow = {
   sheet_key: string;
@@ -195,12 +196,18 @@ export function VaultHub({
 
   const searchTabs: VaultHubTab[] = ["office_hours", "checks", "crit", "pinups"];
   const showVaultSearch = searchTabs.includes(tab);
+  const [vaultHomeHref, setVaultHomeHref] = useState("/projects");
+  useEffect(() => {
+    if (isVaultProductHost(window.location.hostname)) {
+      setVaultHomeHref("/projects?tab=verse");
+    }
+  }, []);
 
   return (
     <div className="esi-vault-desk">
       <header className="esi-vault-desk__crumb">
-        <Link href="/projects" className="esi-vault-desk__back">
-          ← All vaults
+        <Link href={vaultHomeHref} className="esi-vault-desk__back">
+          ← Back
         </Link>
         <span className="esi-vault-desk__owner">{project.owner_slug || "you"}</span>
         <span className="esi-vault-desk__slash">/</span>
