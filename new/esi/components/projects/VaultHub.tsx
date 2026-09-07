@@ -35,6 +35,7 @@ import { ClonePackageButton } from "@/components/projects/ClonePackageButton";
 import { VaultIconButton } from "@/components/vault/VaultIconButton";
 import { VaultInviteIcon, VaultSealsIcon } from "@/components/vault/VaultActionIcons";
 import { ZipInboxPanel } from "@/components/projects/ZipInboxPanel";
+import { isVaultProductHost } from "@/lib/config/public-hosts";
 
 type SheetRow = {
   sheet_key: string;
