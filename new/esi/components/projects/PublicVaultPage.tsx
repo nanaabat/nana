@@ -5,6 +5,7 @@ import Link from "next/link";
 import { PublicVaultMachineEmbed } from "@/components/feed/PublicVaultMachineEmbed";
 import { ForkCreditLine } from "@/components/projects/ForkCreditLine";
 import { memberVaultDeskHref } from "@/lib/projects/public-vault-href";
+import { vaultversePersonHref } from "@/lib/vaultverse/profile-href";
 import type { ForkPackageCredit } from "@/lib/ooo/fork-package";
 import type { Visibility } from "@/types/project";
 
@@ -47,6 +48,7 @@ export function PublicVaultPage({
   const handle = ownerHandle.replace(/^@/, "");
   const crumbName = slug || title;
   const visLabel = visibility === "unlisted" ? "Unlisted" : "Public";
+  const ownerHref = vaultversePersonHref(handle);
 
   useEffect(() => {
     if (visibility !== "public" && visibility !== "unlisted") return;
@@ -67,7 +69,7 @@ export function PublicVaultPage({
     <div className="esi-public-vault">
       <header className="esi-public-vault__head">
         <nav className="esi-public-vault__crumb" aria-label="Vault location">
-          <Link href={`/u/${encodeURIComponent(handle)}`} className="esi-public-vault__owner">
+          <Link href={ownerHref} className="esi-public-vault__owner">
             @{handle}
           </Link>
           <span className="esi-public-vault__slash">/</span>
@@ -115,7 +117,7 @@ export function PublicVaultPage({
       </div>
 
       <p className="esi-public-vault__foot">
-        <Link href={`/u/${encodeURIComponent(handle)}`}>Back to @{handle}</Link>
+        <Link href={ownerHref}>Back to @{handle}</Link>
         {ownerSlug && ownerSlug !== handle ? (
           <>
             {" · "}

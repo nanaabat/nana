@@ -5547,7 +5547,7 @@ button.esi-vaurs-pulse__cell:focus-visible {
   line-height: 1.2;
 }
 
-/* Vous: one quiet pile (worlds + Trending/Explore), no title chrome */
+/* Vous: one quiet pile (Trending / Explore / Pills + worlds), no title chrome */
 .esi-vaultverse--vous .esi-vaultverse__head--quiet {
   margin-bottom: 0.55rem;
 }
@@ -5840,6 +5840,171 @@ button.esi-vaurs-pulse__cell:focus-visible {
   .esi-vv-card-pill__more {
     opacity: 0.85;
   }
+}
+
+/* Vaultverse profile (vault.tryesi.com /u/@handle) */
+.esi-vaultverse-profile {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 1rem 1rem 5.5rem;
+  color: var(--esi-text);
+}
+
+.esi-vaultverse-profile__hero {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.esi-vaultverse-profile__av {
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 1rem;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--esi-text) 8%, var(--esi-surface));
+  color: var(--esi-text-muted);
+  font-weight: 700;
+  font-size: 1.4rem;
+}
+
+.esi-vaultverse-profile__av img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.esi-vaultverse-profile__name {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--esi-text);
+}
+
+.esi-vaultverse-profile__handle {
+  margin: 0.15rem 0 0;
+  color: var(--esi-text-muted);
+  font-size: 0.92rem;
+}
+
+.esi-vaultverse-profile__bio {
+  margin: 0.55rem 0 0;
+  color: var(--esi-text);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.esi-vaultverse-profile__stats {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  display: flex;
+  gap: 1.1rem;
+}
+
+.esi-vaultverse-profile__stats li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.esi-vaultverse-profile__stats strong {
+  font-size: 1.05rem;
+  color: var(--esi-text);
+}
+
+.esi-vaultverse-profile__stats span {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--esi-text-muted);
+}
+
+.esi-vaultverse-profile__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 1rem 0 1.25rem;
+}
+
+.esi-vaultverse-profile__action {
+  border: 1px solid var(--esi-border-subtle);
+  background: var(--esi-surface);
+  color: var(--esi-text);
+  border-radius: 0.65rem;
+  padding: 0.4rem 0.85rem;
+  font-size: 0.82rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.esi-vaultverse-profile__action--quiet {
+  color: var(--esi-text-muted);
+}
+
+.esi-vaultverse-profile__grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  columns: 2;
+  column-gap: 0.55rem;
+}
+
+@media (min-width: 640px) {
+  .esi-vaultverse-profile__grid {
+    columns: 3;
+  }
+}
+
+.esi-vaultverse-profile__grid li {
+  break-inside: avoid;
+  margin-bottom: 0.55rem;
+}
+
+.esi-vaultverse-profile__pill {
+  display: block;
+  text-decoration: none;
+  color: var(--esi-text);
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: var(--esi-surface);
+  border: 1px solid var(--esi-border-subtle);
+}
+
+.esi-vaultverse-profile__pill-media {
+  width: 100%;
+  display: block;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+}
+
+.esi-vaultverse-profile__pill-empty {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 4;
+  color: var(--esi-text-muted);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.esi-vaultverse-profile__pill-title {
+  display: block;
+  padding: 0.45rem 0.55rem 0.55rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.esi-vaultverse-profile__empty {
+  margin: 1rem 0 0;
+  color: var(--esi-text-muted);
+  font-size: 0.9rem;
 }
 
 .esi-vaults-hero__stat-label {

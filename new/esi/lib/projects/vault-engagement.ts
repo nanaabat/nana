@@ -5,10 +5,8 @@
 
 export const VAULT_WORLD_IDS = [
   "entertainment",
-  "fashion",
   "engineering",
   "robotics",
-  "sports_car",
   "gaming",
 ] as const;
 
@@ -16,20 +14,20 @@ export type VaultWorldId = (typeof VAULT_WORLD_IDS)[number];
 
 export const VAULT_WORLD_LABELS: Record<VaultWorldId, string> = {
   entertainment: "Entertainment",
-  fashion: "Fashion",
   engineering: "Engineering",
   robotics: "Robotics",
-  sports_car: "Sports Car",
   gaming: "Gaming",
 };
 
-/** Legacy DB values mapped into the current Vous pile. */
+/** Legacy DB values mapped into the current Vous pile (Fashion / Sports removed). */
 const VAULT_WORLD_ALIASES: Record<string, VaultWorldId> = {
   industrial: "engineering",
-  sports: "sports_car",
-  sportscar: "sports_car",
-  "sports-car": "sports_car",
-  cars: "sports_car",
+  fashion: "entertainment",
+  sports: "entertainment",
+  sports_car: "entertainment",
+  sportscar: "entertainment",
+  "sports-car": "entertainment",
+  cars: "entertainment",
   games: "gaming",
   game: "gaming",
 };

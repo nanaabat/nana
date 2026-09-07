@@ -29,7 +29,7 @@ export function TracePaperModal({ open, onClose, target, candidates = [], onPost
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-  const [ink, setInk] = useState("#e11d48");
+  const [ink, setInk] = useState("#334155");
 
   useEffect(() => {
     if (!open) return;
