@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildVerseTripCard,
   pickVerseTripMedia,
+  verseCardId,
   verseFaceFallback,
   versePostId,
 } from "@/lib/vaultverse/verse-feed";
@@ -58,6 +60,11 @@ describe("verse trip media", () => {
     expect(picks.some((p) => p.mediaKind === "moment" && p.recordId === "m2")).toBe(true);
     expect(picks.some((p) => p.mediaKind === "moment" && p.recordId === "m1")).toBe(true);
     expect(picks.every((p) => p.mediaKind !== "face")).toBe(true);
+
+    const card = buildVerseTripCard(picks, null);
+    expect(card?.primary.mediaKind).toBe("seal");
+    expect(card?.sides.every((s) => s.mediaKind === "moment" || s.mediaKind === "seal")).toBe(true);
+    expect(card?.sides.some((s) => s.recordId === "m2")).toBe(true);
   });
 
   it("falls back to recent moments when no Seal tips are marked", () => {
@@ -112,5 +119,33 @@ describe("verse trip media", () => {
     });
     expect(face?.mediaKind).toBe("face");
     expect(versePostId("proj-1", face!)).toBe("proj-1:face:face");
+    expect(verseCardId("proj-1", face!)).toBe("proj-1:card:proj-1:face:face");
+    expect(buildVerseTripCard([], face)?.primary.mediaKind).toBe("face");
+    expect(buildVerseTripCard([], face)?.sides).toEqual([]);
+  });
+
+  it("keeps trip media as sides when face exists", () => {
+    const seal = {
+      mediaKind: "seal" as const,
+      mediaUrl: "/s.png",
+      mediaMediaKind: "image" as const,
+      recordId: "s1",
+      stateId: "s1",
+      createdAt: "2026-09-06T12:00:00.000Z",
+      label: "Seal",
+    };
+    const moment = {
+      mediaKind: "moment" as const,
+      mediaUrl: "/m.png",
+      mediaMediaKind: "image" as const,
+      recordId: "m1",
+      stateId: "m1",
+      createdAt: "2026-09-06T11:00:00.000Z",
+      label: "Moment",
+    };
+    const face = verseFaceFallback({ coverUrl: "/face.jpg" });
+    const card = buildVerseTripCard([seal, moment], face);
+    expect(card?.primary).toEqual(seal);
+    expect(card?.sides).toEqual([moment]);
   });
 });

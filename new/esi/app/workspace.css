@@ -4984,7 +4984,7 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
 /* Vaults floating dock */
 .esi-projects-page--docked,
 .esi-project-list--docked {
-  padding-bottom: 5.5rem;
+  padding-bottom: calc(6.75rem + env(safe-area-inset-bottom, 0px));
 }
 
 .esi-vaults-tabs__quiet--float {
@@ -4995,6 +4995,7 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
 }
 
 .esi-vaults-dock {
+  --esi-vaults-fillet: 0.65rem;
   position: fixed;
   z-index: 80;
   display: flex;
@@ -5003,7 +5004,7 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
   gap: 0.2rem;
   width: min(22rem, calc(100vw - 1rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
   padding: 0.3rem 0.28rem;
-  border-radius: 999px;
+  border-radius: 1.15rem;
   border: 1px solid var(--esi-border-subtle);
   background: color-mix(in srgb, var(--esi-surface) 92%, transparent);
   backdrop-filter: blur(12px);
@@ -5061,7 +5062,7 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
   justify-content: center;
   gap: 0.12rem;
   padding: 0.35rem 0.45rem;
-  border-radius: 999px;
+  border-radius: var(--esi-vaults-fillet);
   cursor: pointer;
   min-width: 3.6rem;
 }
@@ -5072,12 +5073,31 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
   justify-content: flex-start;
   gap: 0.45rem;
   min-width: 7.5rem;
-  border-radius: 0.75rem;
+  border-radius: var(--esi-vaults-fillet);
 }
 
 .esi-vaults-dock__icon {
   display: inline-flex;
   color: inherit;
+}
+
+.esi-vaults-dock__avatar {
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: var(--esi-vaults-fillet);
+  overflow: hidden;
+  display: inline-grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--esi-text) 12%, var(--esi-surface));
+  color: var(--esi-text);
+  font-size: 0.62rem;
+  font-weight: 700;
+}
+
+.esi-vaults-dock__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .esi-vaults-dock__label {
@@ -5755,6 +5775,7 @@ button.esi-vaurs-pulse__cell:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
+  padding-bottom: 0.35rem;
 }
 
 .esi-verse-post__people {
@@ -5775,9 +5796,10 @@ button.esi-vaurs-pulse__cell:focus-visible {
 
 .esi-verse-post__av,
 .esi-verse-post__collab {
+  --esi-verse-fillet: 0.65rem;
   width: 2.15rem;
   height: 2.15rem;
-  border-radius: 999px;
+  border-radius: var(--esi-verse-fillet);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -5790,7 +5812,8 @@ button.esi-vaurs-pulse__cell:focus-visible {
   overflow: hidden;
 }
 
-.esi-verse-post__av img {
+.esi-verse-post__av img,
+.esi-verse-post__collab img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -5818,8 +5841,7 @@ button.esi-vaurs-pulse__cell:focus-visible {
 }
 
 .esi-verse-post__handle {
-  font-size: 0.75rem;
-  color: var(--esi-text-muted);
+  display: none;
 }
 
 .esi-verse-post__collabs {
@@ -5839,6 +5861,17 @@ button.esi-vaurs-pulse__cell:focus-visible {
   margin-left: 0;
 }
 
+.esi-verse-post__stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.45rem;
+}
+
+.esi-verse-post__stage.has-sides {
+  grid-template-columns: minmax(0, 1fr) 4.35rem;
+  align-items: stretch;
+}
+
 .esi-verse-post__face {
   display: block;
   border-radius: 0.95rem;
@@ -5846,6 +5879,7 @@ button.esi-vaurs-pulse__cell:focus-visible {
   background: color-mix(in srgb, var(--esi-text) 7%, var(--esi-surface));
   text-decoration: none;
   transition: transform 0.28s ease, box-shadow 0.28s ease;
+  min-height: 0;
 }
 
 .esi-verse-post__face:hover,
@@ -5861,14 +5895,76 @@ button.esi-vaurs-pulse__cell:focus-visible {
   display: block;
 }
 
+.esi-verse-post__stage.has-sides .esi-verse-post__media {
+  height: 100%;
+  aspect-ratio: auto;
+  min-height: 14rem;
+}
+
 .esi-verse-post__video {
   pointer-events: none;
+}
+
+.esi-verse-post__sides {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-height: 0;
+}
+
+.esi-verse-post__side {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--esi-border-subtle);
+  border-radius: 0.65rem;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--esi-text) 6%, var(--esi-surface));
+  cursor: pointer;
+  aspect-ratio: 1;
+}
+
+.esi-verse-post__side.is-on {
+  border-color: var(--esi-accent);
+  box-shadow: 0 0 0 1px var(--esi-accent);
+}
+
+.esi-verse-post__side-media {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.esi-verse-post__side-kind {
+  position: absolute;
+  left: 0.28rem;
+  bottom: 0.28rem;
+  width: 1.05rem;
+  height: 1.05rem;
+  border-radius: 0.35rem;
+  display: grid;
+  place-items: center;
+  font-size: 0.58rem;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--esi-surface) 82%, transparent);
+  color: var(--esi-text);
 }
 
 .esi-verse-post__empty {
   display: block;
   aspect-ratio: 4 / 5;
   background: color-mix(in srgb, var(--esi-text) 6%, var(--esi-surface));
+}
+
+@media (max-width: 420px) {
+  .esi-verse-post__stage.has-sides {
+    grid-template-columns: minmax(0, 1fr) 3.55rem;
+  }
 }
 
 .esi-vault-rail {
@@ -6040,6 +6136,206 @@ button.esi-vaurs-pulse__cell:focus-visible {
 
 .esi-verse-post__trace-item span {
   color: var(--esi-text-muted);
+}
+
+/* Tracing paper (Verse Trace comments on Moments / Seals) */
+.esi-trace-paper {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: end center;
+  padding: 0.65rem;
+  padding-bottom: calc(0.65rem + env(safe-area-inset-bottom, 0px));
+  background: color-mix(in srgb, var(--esi-bg) 55%, transparent);
+  backdrop-filter: blur(8px);
+}
+
+.esi-trace-paper__sheet {
+  width: min(28rem, 100%);
+  max-height: min(92dvh, 42rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.7rem;
+  border-radius: 1rem;
+  border: 1px solid var(--esi-border-subtle);
+  background: var(--esi-surface);
+  color: var(--esi-text);
+  box-shadow: 0 18px 48px color-mix(in srgb, var(--esi-text) 22%, transparent);
+}
+
+.esi-trace-paper__head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.esi-trace-paper__title {
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: var(--esi-text);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.esi-trace-paper__close,
+.esi-trace-paper__post,
+.esi-trace-paper__tools button {
+  border: 1px solid var(--esi-border-subtle);
+  background: var(--esi-surface);
+  color: var(--esi-text);
+  border-radius: 0.55rem;
+  padding: 0.35rem 0.65rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.esi-trace-paper__post {
+  border: none;
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+}
+
+.esi-trace-paper__post:disabled,
+.esi-trace-paper__close:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.esi-trace-paper__spacer {
+  width: 3.2rem;
+}
+
+.esi-trace-paper__stage {
+  position: relative;
+  border-radius: 0.85rem;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--esi-text) 8%, var(--esi-surface));
+  aspect-ratio: 4 / 5;
+  max-height: 58dvh;
+}
+
+.esi-trace-paper__still {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  opacity: 0.88;
+}
+
+.esi-trace-paper__ink {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+  background: color-mix(in srgb, var(--esi-surface) 18%, transparent);
+}
+
+.esi-trace-paper__tools {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.esi-trace-paper__swatch input {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--esi-border-subtle);
+  border-radius: 0.45rem;
+  background: transparent;
+  cursor: pointer;
+}
+
+.esi-trace-paper__note {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--esi-border-subtle);
+  border-radius: 0.55rem;
+  background: var(--esi-bg);
+  color: var(--esi-text);
+  padding: 0.4rem 0.55rem;
+  font: inherit;
+  font-size: 0.82rem;
+}
+
+.esi-trace-paper__note::placeholder {
+  color: var(--esi-text-muted);
+}
+
+.esi-trace-paper__msg,
+.esi-trace-paper__empty {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-trace-paper__pick {
+  min-height: 12rem;
+  overflow: auto;
+}
+
+.esi-trace-paper__grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.esi-trace-paper__pick-btn {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--esi-border-subtle);
+  border-radius: 0.65rem;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--esi-text) 6%, var(--esi-surface));
+  cursor: pointer;
+  aspect-ratio: 1;
+}
+
+.esi-trace-paper__pick-media {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.esi-trace-paper__pick-label {
+  position: absolute;
+  left: 0.3rem;
+  bottom: 0.3rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 0.35rem;
+  display: grid;
+  place-items: center;
+  font-size: 0.6rem;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--esi-surface) 85%, transparent);
+  color: var(--esi-text);
+}
+
+.esi-vaultverse__person-av {
+  border-radius: 0.65rem;
+  overflow: hidden;
+}
+
+.esi-vaultverse__person-av img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .esi-vaults-section-label {
@@ -6223,13 +6519,14 @@ button.esi-vaurs-pulse__cell:focus-visible {
 .esi-vaultverse__person-av {
   width: 2rem;
   height: 2rem;
-  border-radius: 999px;
+  border-radius: 0.65rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   background: color-mix(in srgb, var(--esi-text) 10%, transparent);
   font-weight: 700;
   font-size: 0.8rem;
+  overflow: hidden;
 }
 
 .esi-vaultverse__person strong {

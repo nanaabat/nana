@@ -7,8 +7,9 @@ import { PaidPlanMark } from "./PaidPlanMark";
 import { VaultEngagementRail } from "./VaultEngagementRail";
 import { VaultFaceMedia } from "./VaultFaceMedia";
 import { publicVaultDetailsHref } from "@/lib/projects/public-vault-href";
+import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import type { PlanSlug } from "@/types/user";
-import type { VerseMediaKind } from "@/lib/vaultverse/verse-feed";
+import type { VerseMediaKind, VerseTripPick } from "@/lib/vaultverse/verse-feed";
 
 export type VerseCollaborator = {
   userId: string;
@@ -33,6 +34,7 @@ export type VerseFeedCard = {
   stateId: string | null;
   createdAt: string;
   label: string;
+  sides?: VerseTripPick[];
   star_count?: number;
   fork_count?: number;
   trace_count?: number;
@@ -62,6 +64,18 @@ export type VerseVaultHit = {
 
 type Props = {
   post: VerseFeedCard;
+  onOpenTrace?: (target: VerseTraceTarget) => void;
+};
+
+export type VerseTraceTarget = {
+  projectId: string;
+  title: string;
+  mediaKind: VerseMediaKind;
+  mediaUrl: string;
+  mediaMediaKind: "image" | "video";
+  recordId: string | null;
+  stateId: string | null;
+  label: string;
 };
 
 type TraceRow = {
@@ -70,21 +84,38 @@ type TraceRow = {
   createdAt: string;
   handle?: string | null;
   displayName?: string | null;
+  overlay?: Record<string, unknown>;
 };
 
+function mediaHrefFor(
+  vaultHref: string,
+  stateId: string | null,
+  recordId: string | null,
+): string {
+  const tip = stateId || recordId;
+  if (!tip) return vaultHref;
+  return `${vaultHref}${vaultHref.includes("?") ? "&" : "?"}state=${encodeURIComponent(tip)}`;
+}
+
 /**
- * Ladder-style Verse post: avatar + name + paid tick + trip media + engagement.
- * No caption words on the media.
+ * Verse post: squircle avatar + name + paid tick (no @handle),
+ * main still + side Moments/Seals, engagement rail.
  */
-export function VerseVaultPost({ post }: Props) {
+export function VerseVaultPost({ post, onOpenTrace }: Props) {
   const router = useRouter();
   const [traceOpen, setTraceOpen] = useState(false);
-  const [traceBody, setTraceBody] = useState("");
-  const [traceBusy, setTraceBusy] = useState(false);
-  const [traceMsg, setTraceMsg] = useState<string | null>(null);
   const [traceCount, setTraceCount] = useState(Number(post.trace_count || 0));
   const [traces, setTraces] = useState<TraceRow[]>([]);
   const [tracesLoaded, setTracesLoaded] = useState(false);
+  const [active, setActive] = useState<VerseTripPick>({
+    mediaKind: post.mediaKind,
+    mediaUrl: post.mediaUrl,
+    mediaMediaKind: post.mediaMediaKind,
+    recordId: post.recordId,
+    stateId: post.stateId,
+    createdAt: post.createdAt,
+    label: post.label,
+  });
 
   const handle = String(post.owner_handle || "").replace(/^@/, "");
   const display = String(post.owner_display_name || handle || "Vault").trim() || "Vault";
@@ -94,12 +125,10 @@ export function VerseVaultPost({ post }: Props) {
     slug: post.slug,
     visibility: "public",
   });
-  const stateTip = post.stateId || post.recordId;
-  const mediaHref = stateTip
-    ? `${vaultHref}${vaultHref.includes("?") ? "&" : "?"}state=${encodeURIComponent(stateTip)}`
-    : vaultHref;
+  const mediaHref = mediaHrefFor(vaultHref, active.stateId, active.recordId);
   const collabs = post.collaborators ?? [];
-  const avatar = String(post.owner_avatar_url || "").trim() || null;
+  const sides = post.sides ?? [];
+  const avatar = sanitizeAvatarUrl(post.owner_avatar_url);
 
   const loadTraces = useCallback(async () => {
     try {
@@ -121,62 +150,26 @@ export function VerseVaultPost({ post }: Props) {
     void loadTraces();
   }, [traceOpen, tracesLoaded, loadTraces]);
 
-  const submitTrace = useCallback(async () => {
-    const body = traceBody.trim();
-    if (!body || traceBusy) return;
-    setTraceBusy(true);
-    setTraceMsg(null);
-    try {
-      const res = await fetch(`/api/projects/${post.projectId}/trace`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({
-          body,
-          overlay: {
-            kind: post.mediaKind,
-            record_id: post.recordId,
-            state_id: post.stateId,
-            label: post.label,
-          },
-        }),
-      });
-      if (res.status === 401) {
-        setTraceMsg("Sign in to leave a Trace.");
-        return;
-      }
-      if (!res.ok) {
-        const data = (await res.json().catch(() => ({}))) as { error?: string };
-        setTraceMsg(data.error || "Could not post Trace");
-        return;
-      }
-      const data = (await res.json().catch(() => ({}))) as { trace?: TraceRow };
-      setTraceBody("");
-      setTraceCount((n) => n + 1);
-      if (data.trace) {
-        setTraces((prev) => [
-          {
-            id: data.trace!.id,
-            body: data.trace!.body,
-            createdAt: data.trace!.createdAt,
-            handle: data.trace!.handle ?? null,
-            displayName: data.trace!.displayName ?? null,
-          },
-          ...prev,
-        ]);
-      } else {
-        void loadTraces();
-      }
-      setTraceMsg(null);
-    } catch {
-      setTraceMsg("Could not post Trace");
-    } finally {
-      setTraceBusy(false);
+  const openTracePaper = useCallback(() => {
+    const target: VerseTraceTarget = {
+      projectId: post.projectId,
+      title: post.title,
+      mediaKind: active.mediaKind,
+      mediaUrl: active.mediaUrl,
+      mediaMediaKind: active.mediaMediaKind,
+      recordId: active.recordId,
+      stateId: active.stateId,
+      label: active.label,
+    };
+    if (onOpenTrace) {
+      onOpenTrace(target);
+      return;
     }
-  }, [traceBody, traceBusy, post, loadTraces]);
+    setTraceOpen((o) => !o);
+  }, [active, onOpenTrace, post.projectId, post.title]);
 
   return (
-    <article className="esi-verse-post" data-media-kind={post.mediaKind}>
+    <article className="esi-verse-post" data-media-kind={active.mediaKind}>
       <header className="esi-verse-post__people">
         <Link
           href={handle ? `/u/${encodeURIComponent(handle)}` : vaultHref}
@@ -195,38 +188,82 @@ export function VerseVaultPost({ post }: Props) {
               {display}
               <PaidPlanMark plan={post.owner_plan} className="esi-verse-post__mark" />
             </span>
-            {handle ? <span className="esi-verse-post__handle">@{handle}</span> : null}
           </span>
         </Link>
         {collabs.length > 0 ? (
           <ul className="esi-verse-post__collabs" aria-label="Vault collaborators">
-            {collabs.map((c) => (
-              <li key={c.userId}>
-                <Link
-                  href={`/u/${encodeURIComponent(c.handle)}`}
-                  className="esi-verse-post__collab"
-                  title={c.displayName || c.handle}
-                >
-                  <span aria-hidden>{(c.displayName || c.handle || "?").slice(0, 1).toUpperCase()}</span>
-                </Link>
-              </li>
-            ))}
+            {collabs.map((c) => {
+              const collabAv = sanitizeAvatarUrl(c.avatarUrl);
+              return (
+                <li key={c.userId}>
+                  <Link
+                    href={`/u/${encodeURIComponent(c.handle)}`}
+                    className="esi-verse-post__collab"
+                    title={c.displayName || c.handle}
+                  >
+                    {collabAv ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={collabAv} alt="" />
+                    ) : (
+                      <span aria-hidden>
+                        {(c.displayName || c.handle || "?").slice(0, 1).toUpperCase()}
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         ) : null}
       </header>
 
-      <Link
-        href={mediaHref}
-        className="esi-verse-post__face"
-        aria-label={`Open ${post.mediaKind === "seal" ? "Seal" : post.mediaKind === "moment" ? "Moment" : "vault"} in ${post.title}`}
-      >
-        <VaultFaceMedia
-          src={post.mediaUrl}
-          kind={post.mediaMediaKind}
-          className="esi-verse-post__media"
-          videoClassName="esi-verse-post__media esi-verse-post__video"
-        />
-      </Link>
+      <div className={`esi-verse-post__stage${sides.length > 0 ? " has-sides" : ""}`}>
+        <Link
+          href={mediaHref}
+          className="esi-verse-post__face"
+          aria-label={`Open ${active.mediaKind === "seal" ? "Seal" : active.mediaKind === "moment" ? "Moment" : "vault"} in ${post.title}`}
+        >
+          <VaultFaceMedia
+            src={active.mediaUrl}
+            kind={active.mediaMediaKind}
+            className="esi-verse-post__media"
+            videoClassName="esi-verse-post__media esi-verse-post__video"
+          />
+        </Link>
+
+        {sides.length > 0 ? (
+          <ul className="esi-verse-post__sides" aria-label="Moments and Seals">
+            {sides.map((side) => {
+              const sideKey = `${side.mediaKind}:${side.recordId || side.stateId || side.mediaUrl}`;
+              const isOn =
+                active.mediaUrl === side.mediaUrl &&
+                active.recordId === side.recordId &&
+                active.stateId === side.stateId;
+              return (
+                <li key={sideKey}>
+                  <button
+                    type="button"
+                    className={`esi-verse-post__side${isOn ? " is-on" : ""}`}
+                    aria-pressed={isOn}
+                    aria-label={`${side.mediaKind === "seal" ? "Seal" : "Moment"}: ${side.label}`}
+                    onClick={() => setActive(side)}
+                  >
+                    <VaultFaceMedia
+                      src={side.mediaUrl}
+                      kind={side.mediaMediaKind}
+                      className="esi-verse-post__side-media"
+                      videoClassName="esi-verse-post__side-media esi-verse-post__video"
+                    />
+                    <span className="esi-verse-post__side-kind" aria-hidden>
+                      {side.mediaKind === "seal" ? "S" : "M"}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
+      </div>
 
       <VaultEngagementRail
         projectId={post.projectId}
@@ -236,42 +273,13 @@ export function VerseVaultPost({ post }: Props) {
         forks={Number(post.fork_count || 0)}
         shares={Number(post.share_count || 0)}
         shareUrl={mediaHref}
-        onTrace={() => setTraceOpen((o) => !o)}
+        onTrace={openTracePaper}
         onFork={() => router.push(`/projects/${post.projectId}?fork=1`)}
       />
 
-      {traceOpen ? (
+      {traceOpen && !onOpenTrace ? (
         <div className="esi-verse-post__trace">
-          <label className="esi-verse-post__trace-label">
-            <span className="sr-only">Trace on this {post.mediaKind}</span>
-            <textarea
-              value={traceBody}
-              onChange={(e) => setTraceBody(e.target.value)}
-              rows={2}
-              maxLength={2000}
-              placeholder="Trace on this moment…"
-              className="esi-verse-post__trace-input"
-            />
-          </label>
-          <div className="esi-verse-post__trace-actions">
-            <button
-              type="button"
-              className="esi-verse-post__trace-cancel"
-              onClick={() => setTraceOpen(false)}
-              disabled={traceBusy}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              className="esi-verse-post__trace-send"
-              onClick={() => void submitTrace()}
-              disabled={traceBusy || !traceBody.trim()}
-            >
-              {traceBusy ? "…" : "Post Trace"}
-            </button>
-          </div>
-          {traceMsg ? <p className="esi-verse-post__trace-msg">{traceMsg}</p> : null}
+          <p className="esi-verse-post__trace-msg">Use New on the dock for tracing paper.</p>
           {traces.length > 0 ? (
             <ul className="esi-verse-post__trace-list" aria-label="Recent traces">
               {traces.slice(0, 6).map((t) => (
