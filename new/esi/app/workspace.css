@@ -4745,9 +4745,17 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
   gap: 0.85rem;
 }
 
+.esi-vaults-hero__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
 .esi-vaults-hero__avatar {
-  width: 3.25rem;
-  height: 3.25rem;
+  width: 4.25rem;
+  height: 4.25rem;
   border-radius: 0.65rem;
   background: color-mix(in srgb, var(--esi-text) 10%, var(--esi-surface));
   color: var(--esi-text);
@@ -4791,26 +4799,47 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
 
 .esi-vaults-hero__actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  flex-wrap: nowrap;
+  gap: 0.45rem;
+  margin-top: 0.85rem;
+  width: 100%;
 }
 
 .esi-vaults-hero__btn {
+  flex: 1;
+  min-width: 0;
   border: 1px solid var(--esi-border-subtle);
-  border-radius: 0.5rem;
-  padding: 0.4rem 0.75rem;
-  font-size: 0.8rem;
+  border-radius: 0.65rem;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.84rem;
+  font-weight: 650;
   color: var(--esi-text);
   text-decoration: none;
   background: var(--esi-surface);
   cursor: pointer;
   font: inherit;
   line-height: inherit;
+  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .esi-vaults-hero__btn:hover {
   border-color: color-mix(in srgb, var(--esi-text) 28%, var(--esi-border-subtle));
   background: color-mix(in srgb, var(--esi-text) 6%, var(--esi-surface));
+}
+
+.esi-vaults-hero__btn--plus {
+  flex: 0 0 2.85rem;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.esi-vaults-hero__btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .esi-vaults-hero__joined {
@@ -4864,6 +4893,39 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
 .esi-vaults-hero__stats--inline span {
   font-size: 0.72rem;
   color: var(--esi-text-muted);
+}
+
+/* Vaurs identity trio: Vaults · Seals · Trace */
+.esi-vaults-hero__stats--trio {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.1rem 1.45rem;
+  grid-template-columns: none;
+}
+
+.esi-vaults-hero__stats--trio li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 2.5rem;
+}
+
+.esi-vaults-hero__stats--trio strong {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--esi-text);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.esi-vaults-hero__stats--trio span {
+  font-size: 0.72rem;
+  color: var(--esi-text-muted);
+  font-weight: 550;
 }
 
 /* II.I following-style social stats (number above quiet label). */
@@ -5141,7 +5203,7 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
 .esi-vaults-dock__avatar {
   width: 1.35rem;
   height: 1.35rem;
-  border-radius: var(--esi-vaults-fillet);
+  border-radius: 0.4rem;
   overflow: hidden;
   display: inline-grid;
   place-items: center;
@@ -5149,6 +5211,7 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
   color: var(--esi-text);
   font-size: 0.62rem;
   font-weight: 700;
+  flex-shrink: 0;
 }
 
 .esi-vaults-dock__avatar img {
