@@ -110,8 +110,33 @@ export function verseFaceFallback(input: {
   };
 }
 
+/**
+ * One Verse card: big primary still + side Moments/Seals.
+ * Prefer Seal tip as primary when trip media exists; face only when no trip.
+ */
+export function buildVerseTripCard(
+  picks: VerseTripPick[],
+  face?: VerseTripPick | null,
+): { primary: VerseTripPick; sides: VerseTripPick[] } | null {
+  const trip = picks.filter((p) => p.mediaKind === "seal" || p.mediaKind === "moment");
+  if (trip.length > 0) {
+    const sealIdx = trip.findIndex((p) => p.mediaKind === "seal");
+    const primary = sealIdx >= 0 ? trip[sealIdx]! : trip[0]!;
+    const sides = trip.filter((p) => p !== primary).slice(0, 4);
+    return { primary, sides };
+  }
+  if (face) return { primary: face, sides: [] };
+  if (picks[0]) return { primary: picks[0], sides: picks.slice(1, 5) };
+  return null;
+}
+
 /** Stable post id for React keys + Trace overlay. */
 export function versePostId(projectId: string, pick: VerseTripPick): string {
   const tip = pick.recordId || pick.stateId || pick.mediaKind;
   return `${projectId}:${pick.mediaKind}:${tip}`;
+}
+
+/** Stable card id for a vault-grouped Verse post. */
+export function verseCardId(projectId: string, primary: VerseTripPick): string {
+  return `${projectId}:card:${versePostId(projectId, primary)}`;
 }

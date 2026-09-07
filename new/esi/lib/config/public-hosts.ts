@@ -26,12 +26,25 @@ export const ESI_II1_HOST = "ii.tryesi.com";
 
 export const ESI_II1_WEB_URL = `https://${ESI_II1_HOST}`;
 
+/**
+ * Vault phone home host (Verse / Vaurs / Vaultverse / Vault dock).
+ * Separate bookmark from II.I social (`ii.tryesi.com`).
+ */
+export const ESI_VAULT_HOST = "vault.tryesi.com";
+
+export const ESI_VAULT_WEB_URL = `https://${ESI_VAULT_HOST}`;
+
 /** Brand paths that open the II.I front door (welcome, or feed when signed in). */
 export const ESI_II1_BRAND_PATHS = ["/ii.i", "/II.I", "/ii", "/III"] as const;
 
 export function isIi1ProductHost(host: string | null | undefined): boolean {
   if (!host) return false;
   return host.split(":")[0].toLowerCase() === ESI_II1_HOST;
+}
+
+export function isVaultProductHost(host: string | null | undefined): boolean {
+  if (!host) return false;
+  return host.split(":")[0].toLowerCase() === ESI_VAULT_HOST;
 }
 
 export function isIi1BrandPath(pathname: string): boolean {
@@ -53,6 +66,7 @@ export const ESI_OS_FOLLOW_HOSTS = [
   "tryesi.com",
   "www.tryesi.com",
   ESI_II1_HOST,
+  ESI_VAULT_HOST,
   ESI_DEV_PREVIEW_HOST,
   ESI_BETA_PREVIEW_HOST,
 ] as const;
@@ -68,6 +82,7 @@ export const ESI_AUTH_REDIRECT_WILDCARDS = [
   "https://esi-main.vercel.app/**",
   `${ESI_MAIN_WEB_URL}/**`,
   `${ESI_II1_WEB_URL}/**`,
+  `${ESI_VAULT_WEB_URL}/**`,
   `${ESI_BETA_PREVIEW_WEB_URL}/**`,
   "https://www.tryesi.com/**",
   "https://line.tryesi.com/**",

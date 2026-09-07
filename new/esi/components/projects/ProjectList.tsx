@@ -8,7 +8,13 @@ import { ProjectCard } from "./ProjectCard";
 import { PaidPlanMark } from "./PaidPlanMark";
 import { VaultFaceMedia } from "./VaultFaceMedia";
 import { VaultsFloatingDock, type VaultsDockSurface } from "./VaultsFloatingDock";
-import { VerseVaultPost, type VerseFeedCard, type VerseVaultHit } from "./VerseVaultPost";
+import {
+  VerseVaultPost,
+  type VerseFeedCard,
+  type VerseTraceTarget,
+  type VerseVaultHit,
+} from "./VerseVaultPost";
+import { TracePaperModal } from "./TracePaperModal";
 import { partitionVaultMembership } from "@/lib/projects/vault-membership";
 import { publicVaultDetailsHref } from "@/lib/projects/public-vault-href";
 import {
@@ -22,6 +28,8 @@ import {
   VAULT_WORLD_LABELS,
   type VaultWorldId,
 } from "@/lib/projects/vault-engagement";
+import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
+import { isVaultProductHost } from "@/lib/config/public-hosts";
 import type { ProjectWithMeta } from "@/types/project";
 import type { PlanSlug } from "@/types/user";
 
@@ -187,8 +195,14 @@ function RecordsLine({
   );
 }
 
-function parseSurface(raw: string | null): VaultsDockSurface {
-  if (raw === "vaultverse" || raw === "verse" || raw === "vaults" || raw === "vaurs") return raw;
+function defaultSurface(): VaultsDockSurface {
+  if (typeof window === "undefined") return "vaurs";
+  const fromQuery = new URLSearchParams(window.location.search).get("tab");
+  if (fromQuery === "vaultverse" || fromQuery === "verse" || fromQuery === "vaults" || fromQuery === "vaurs") {
+    return fromQuery;
+  }
+  // vault.tryesi.com phone home opens on Verse.
+  if (isVaultProductHost(window.location.hostname)) return "verse";
   return "vaurs";
 }
 
@@ -205,10 +219,7 @@ export function ProjectList({
   refreshing = false,
 }: ProjectListProps) {
   const router = useRouter();
-  const [tab, setTab] = useState<VaultsDockSurface>(() => {
-    if (typeof window === "undefined") return "vaurs";
-    return parseSurface(new URLSearchParams(window.location.search).get("tab"));
-  });
+  const [tab, setTab] = useState<VaultsDockSurface>(() => defaultSurface());
   const [vvMode, setVvMode] = useState<VaultverseMode>("pills");
   const [vvWorld, setVvWorld] = useState<VaultWorldId | "all">("all");
   const [query, setQuery] = useState("");
@@ -220,6 +231,8 @@ export function ProjectList({
   const [pillsReady, setPillsReady] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
   const [pulseHover, setPulseHover] = useState<string | null>(null);
+  const [traceOpen, setTraceOpen] = useState(false);
+  const [traceTarget, setTraceTarget] = useState<VerseTraceTarget | null>(null);
 
   const { owned, shared } = partitionVaultMembership(projects);
   const hasRoles = projects.some((p) => p.membership_role);
@@ -295,6 +308,15 @@ export function ProjectList({
     router.push(createProjectHref);
   }, [canCreateProject, createProjectHref, onCreateProject, router]);
 
+  const openTracePaper = useCallback((target: VerseTraceTarget | null = null) => {
+    setTraceTarget(target);
+    setTraceOpen(true);
+    if (tab !== "verse" && !target) {
+      selectTab("verse");
+    }
+  }, [selectTab, tab]);
+
+  const profileAvatar = sanitizeAvatarUrl(profile?.avatarUrl) ?? profile?.avatarUrl ?? null;
   const loadVaultverse = useCallback(
     async (q: string, feedMode?: "verse" | "trending", world: VaultWorldId | "all" = "all") => {
       setVvLoading(true);
@@ -370,9 +392,9 @@ export function ProjectList({
     <header className="esi-vaults-hero esi-vaults-hero--cursor esi-vaults-hero--inline">
       <div className="esi-vaults-hero__row">
         <span className="esi-vaults-hero__avatar" aria-hidden>
-          {profile?.avatarUrl ? (
+          {profileAvatar ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={profile.avatarUrl} alt="" />
+            <img src={profileAvatar} alt="" />
           ) : (
             initial
           )}
@@ -501,7 +523,14 @@ export function ProjectList({
           <p className="esi-vaurs-models__label">Your vault feed</p>
           <p className="esi-vaurs-models__hint">Stills and video only. Tap a face to open; + to edit.</p>
           {ownedList.length === 0 ? (
-            <p className="esi-vv-card-pills__empty">Create a vault, then add its still face.</p>
+            <div className="esi-vv-card-pills__empty">
+              <p>Create a vault, then add its still face.</p>
+              {canCreateProject ? (
+                <button type="button" className="esi-vaults-hero__btn" onClick={goNewVault}>
+                  New vault
+                </button>
+              ) : null}
+            </div>
           ) : (
             <MasonryGrid
               projects={ownedList}
@@ -525,6 +554,11 @@ export function ProjectList({
           {projects.length === 0 ? (
             <div className="esi-project-list__empty mt-6 rounded-xl border border-dashed border-[var(--esi-border)] bg-[var(--esi-surface)] p-8 text-center">
               <p className="text-[var(--esi-text-muted)]">{GOS_VAULT_COPY.listEmpty}</p>
+              {canCreateProject ? (
+                <button type="button" className="esi-vaults-hero__btn mt-4" onClick={goNewVault}>
+                  New vault
+                </button>
+              ) : null}
             </div>
           ) : (
             <>
@@ -683,11 +717,18 @@ export function ProjectList({
             <>
               <p className="esi-vaults-section-label">People</p>
               <ul className="esi-vaultverse__people">
-                {vvUsers.map((u) => (
+                {vvUsers.map((u) => {
+                  const av = sanitizeAvatarUrl(u.avatarUrl);
+                  return (
                   <li key={u.userId}>
                     <Link href={`/u/${encodeURIComponent(u.handle)}`} className="esi-vaultverse__person">
                       <span className="esi-vaultverse__person-av" aria-hidden>
-                        {(u.displayName || u.handle || "?").slice(0, 1).toUpperCase()}
+                        {av ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={av} alt="" />
+                        ) : (
+                          (u.displayName || u.handle || "?").slice(0, 1).toUpperCase()
+                        )}
                       </span>
                       <span>
                         <strong>{u.displayName || u.handle}</strong>
@@ -695,7 +736,8 @@ export function ProjectList({
                       </span>
                     </Link>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             </>
           ) : null}
@@ -721,7 +763,7 @@ export function ProjectList({
                   className="esi-verse__feed-item"
                   style={{ ["--verse-i" as string]: i }}
                 >
-                  <VerseVaultPost post={post} />
+                  <VerseVaultPost post={post} onOpenTrace={(t) => openTracePaper(t)} />
                 </div>
               ))}
             </div>
@@ -732,8 +774,22 @@ export function ProjectList({
       <VaultsFloatingDock
         surface={tab}
         onSurface={selectTab}
-        onNewVault={goNewVault}
-        canCreate={canCreateProject}
+        onNewTrace={() => openTracePaper(null)}
+        avatarUrl={profileAvatar}
+        avatarInitial={initial}
+      />
+
+      <TracePaperModal
+        open={traceOpen}
+        onClose={() => {
+          setTraceOpen(false);
+          setTraceTarget(null);
+        }}
+        target={traceTarget}
+        candidates={versePosts}
+        onPosted={() => {
+          if (tab === "verse") void loadVaultverse("", "verse");
+        }}
       />
     </section>
   );

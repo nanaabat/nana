@@ -3,6 +3,7 @@
 import { type ReactNode } from "react";
 import { useDockChromeGesture } from "@/hooks/useDockChromeGesture";
 import { useDraggableDock } from "@/hooks/useDraggableDock";
+import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 
 const DOCK_POS_KEY = "esi-vaults-dock-pos";
 
@@ -11,8 +12,10 @@ export type VaultsDockSurface = "verse" | "vaurs" | "vaultverse" | "vaults";
 type Props = {
   surface: VaultsDockSurface;
   onSurface: (next: VaultsDockSurface) => void;
-  onNewVault: () => void;
-  canCreate: boolean;
+  /** Opens tracing paper (Moments / Seals), not new vault create. */
+  onNewTrace: () => void;
+  avatarUrl?: string | null;
+  avatarInitial?: string;
 };
 
 function VerseIcon() {
@@ -28,25 +31,11 @@ function VerseIcon() {
   );
 }
 
-function VaursIcon() {
+function NewTraceIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <circle cx="12" cy="9" r="3.2" stroke="currentColor" strokeWidth="1.7" />
-      <path
-        d="M6.2 18.2c1.4-2.4 3.4-3.6 5.8-3.6s4.4 1.2 5.8 3.6"
-        stroke="currentColor"
-        strokeWidth="1.7"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-function NewVaultIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <circle cx="12" cy="12" r="8.25" stroke="currentColor" strokeWidth="1.7" />
-      <path d="M12 8.5v7M8.5 12h7" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+      <rect x="4.5" y="4.5" width="15" height="15" rx="4" stroke="currentColor" strokeWidth="1.7" />
+      <path d="M12 8.6v6.8M8.6 12h6.8" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
   );
 }
@@ -54,11 +43,11 @@ function NewVaultIcon() {
 function VaultverseIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <circle cx="12" cy="12" r="8.25" stroke="currentColor" strokeWidth="1.7" />
+      <rect x="4.5" y="4.5" width="15" height="15" rx="4" stroke="currentColor" strokeWidth="1.7" />
       <path
-        d="M4.5 12h15M12 4.5c2.4 2.6 3.6 5.2 3.6 7.5S14.4 16.9 12 19.5C9.6 16.9 8.4 14.3 8.4 12S9.6 7.1 12 4.5Z"
+        d="M6.2 12h11.6M12 6.2c1.7 1.9 2.55 3.8 2.55 5.8S13.7 16 12 17.8C10.3 16 9.45 14.1 9.45 12S10.3 8.1 12 6.2Z"
         stroke="currentColor"
-        strokeWidth="1.45"
+        strokeWidth="1.4"
       />
     </svg>
   );
@@ -67,7 +56,7 @@ function VaultverseIcon() {
 function VaultIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <rect x="4" y="5" width="16" height="14" rx="2.5" stroke="currentColor" strokeWidth="1.7" />
+      <rect x="4" y="5" width="16" height="14" rx="3.2" stroke="currentColor" strokeWidth="1.7" />
       <path d="M8 5v14M16 5v14" stroke="currentColor" strokeWidth="1.5" />
     </svg>
   );
@@ -78,16 +67,18 @@ function DockIconBtn({
   label,
   onClick,
   children,
+  className = "",
 }: {
   active: boolean;
   label: string;
   onClick: () => void;
   children: ReactNode;
+  className?: string;
 }) {
   return (
     <button
       type="button"
-      className={`esi-vaults-dock__icon-btn${active ? " is-on" : ""}`}
+      className={`esi-vaults-dock__icon-btn${active ? " is-on" : ""}${className ? ` ${className}` : ""}`}
       aria-current={active ? "page" : undefined}
       aria-label={label}
       title={label}
@@ -101,8 +92,14 @@ function DockIconBtn({
   );
 }
 
-/** Draggable Verse / Vaurs / + / Vaultverse / Vault dock (Line dock pattern). */
-export function VaultsFloatingDock({ surface, onSurface, onNewVault, canCreate }: Props) {
+/** Draggable Verse / Vaurs / Trace+ / Vaultverse / Vault dock (vault phone home). */
+export function VaultsFloatingDock({
+  surface,
+  onSurface,
+  onNewTrace,
+  avatarUrl = null,
+  avatarInitial = "V",
+}: Props) {
   const {
     edge,
     dragging,
@@ -116,13 +113,15 @@ export function VaultsFloatingDock({ surface, onSurface, onNewVault, canCreate }
   });
 
   const { guardClick } = useDockChromeGesture({ dragging });
+  const av = sanitizeAvatarUrl(avatarUrl);
+  const initial = (avatarInitial[0] || "V").toUpperCase();
 
   return (
     <nav
       className={`esi-vaults-dock is-edge-${edge}${isVertical ? " is-vertical" : " is-horizontal"}${
         dragging ? " is-dragging" : ""
       }${!isDraggable ? " esi-vaults-dock--locked" : ""}`}
-      aria-label="Vaults navigation"
+      aria-label="Vault home"
       data-dock-edge={edge}
       style={positionStyle}
       {...repositionPointerHandlers}
@@ -138,19 +137,26 @@ export function VaultsFloatingDock({ surface, onSurface, onNewVault, canCreate }
         active={surface === "vaurs"}
         label="Vaurs"
         onClick={guardClick(() => onSurface("vaurs"))}
+        className="esi-vaults-dock__vaurs"
       >
-        <VaursIcon />
+        <span className="esi-vaults-dock__avatar" aria-hidden>
+          {av ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={av} alt="" />
+          ) : (
+            initial
+          )}
+        </span>
       </DockIconBtn>
       <button
         type="button"
         className="esi-vaults-dock__new"
-        aria-label="New vault"
-        title="New vault"
-        disabled={!canCreate}
-        onClick={guardClick(onNewVault)}
+        aria-label="New Trace"
+        title="New Trace"
+        onClick={guardClick(onNewTrace)}
       >
         <span className="esi-vaults-dock__icon" aria-hidden>
-          <NewVaultIcon />
+          <NewTraceIcon />
         </span>
         <span className="esi-vaults-dock__label">New</span>
       </button>

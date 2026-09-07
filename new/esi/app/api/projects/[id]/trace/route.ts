@@ -4,6 +4,13 @@ import {
   createProjectVaultTrace,
   listProjectVaultTraces,
 } from "@/lib/db/vault-engagement";
+import {
+  ii1MediaS3Configured,
+} from "@/lib/media/ii1-s3-media";
+import {
+  presignVaultTraceOverlay,
+  uploadVaultTraceOverlay,
+} from "@/lib/chronicle/vault-trace-overlay";
 
 /** GET: recent Trace comments on a vault. */
 export async function GET(
@@ -23,7 +30,11 @@ export async function GET(
   }
 }
 
-/** POST: leave a Trace (comment, optional overlay JSON). */
+/**
+ * POST: leave a Trace (text and/or tracing-paper overlay).
+ * - JSON: { body, overlay }
+ * - multipart: body + overlay file (PNG) OR mode=presign JSON for large overlays
+ */
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -36,21 +47,98 @@ export async function POST(
   if (!id) {
     return NextResponse.json({ error: "Project ID required" }, { status: 400 });
   }
+
+  const contentType = request.headers.get("content-type") || "";
+
   try {
+    if (contentType.includes("multipart/form-data")) {
+      const form = await request.formData();
+      const bodyText = String(form.get("body") || "").trim();
+      const file = form.get("overlay");
+      let overlay: Record<string, unknown> = {};
+      const metaRaw = form.get("overlay_meta");
+      if (typeof metaRaw === "string" && metaRaw.trim()) {
+        try {
+          overlay = JSON.parse(metaRaw) as Record<string, unknown>;
+        } catch {
+          overlay = {};
+        }
+      }
+      if (file instanceof File && file.size > 0) {
+        if (!ii1MediaS3Configured()) {
+          return NextResponse.json({ error: "Trace storage is not configured" }, { status: 503 });
+        }
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const uploaded = await uploadVaultTraceOverlay({
+          projectId: id,
+          userId: user.id,
+          bytes,
+          contentType: file.type || "image/png",
+        });
+        overlay = {
+          ...overlay,
+          overlay_url: uploaded.previewUrl,
+          overlay_ref: uploaded.mediaRef,
+          overlay_key: uploaded.objectKey,
+        };
+      }
+      const trace = await createProjectVaultTrace({
+        projectId: id,
+        userId: user.id,
+        body: bodyText || "Trace",
+        overlay,
+      });
+      return NextResponse.json({ ok: true, trace });
+    }
+
     const body = (await request.json().catch(() => ({}))) as {
       body?: string;
       overlay?: Record<string, unknown>;
+      mode?: string;
+      content_type?: string;
+      object_key?: string;
+      media_ref?: string;
+      preview_url?: string;
     };
+
+    if (body.mode === "presign") {
+      if (!ii1MediaS3Configured()) {
+        return NextResponse.json({ error: "Trace storage is not configured" }, { status: 503 });
+      }
+      const signed = await presignVaultTraceOverlay({
+        projectId: id,
+        userId: user.id,
+        contentType: body.content_type || "image/png",
+      });
+      return NextResponse.json({ ok: true, mode: "presign", ...signed });
+    }
+
+    if (body.mode === "complete") {
+      const overlay: Record<string, unknown> = {
+        ...(body.overlay && typeof body.overlay === "object" ? body.overlay : {}),
+        overlay_url: body.preview_url || null,
+        overlay_ref: body.media_ref || null,
+        overlay_key: body.object_key || null,
+      };
+      const trace = await createProjectVaultTrace({
+        projectId: id,
+        userId: user.id,
+        body: String(body.body || "").trim() || "Trace",
+        overlay,
+      });
+      return NextResponse.json({ ok: true, trace });
+    }
+
     const trace = await createProjectVaultTrace({
       projectId: id,
       userId: user.id,
-      body: String(body.body || ""),
+      body: String(body.body || "").trim() || (body.overlay ? "Trace" : ""),
       overlay: body.overlay,
     });
     return NextResponse.json({ ok: true, trace });
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Could not save trace";
-    const status = /required|Cannot trace/i.test(msg) ? 400 : 500;
+    const status = /required|Cannot trace|Empty|Overlay/i.test(msg) ? 400 : 500;
     return NextResponse.json({ error: msg }, { status });
   }
 }
