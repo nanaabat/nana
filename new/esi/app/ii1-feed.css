@@ -3893,7 +3893,7 @@
 .ii1-phone-tabs__avatar {
   width: 1.55rem;
   height: 1.55rem;
-  border-radius: 50%;
+  border-radius: 0.4rem;
   object-fit: cover;
   display: block;
   border: 2px solid transparent;
@@ -5508,7 +5508,7 @@ html.ii1-phone-pager-swiping body {
 .ii1-profile__avatar {
   width: 5.5rem;
   height: 5.5rem;
-  border-radius: 50%;
+  border-radius: 1.05rem;
   display: grid;
   place-items: center;
   background: var(--ii1-pill);
@@ -5756,6 +5756,65 @@ a.ii1-follow-btn--inline {
   min-height: 0;
 }
 
+/* Pinterest-style vault masonry: twos (shortest-column) + occasional full-width line. */
+.ii1-pins__masonry {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.ii1-pins__twos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  align-items: start;
+  width: 100%;
+}
+
+.ii1-pins__col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.ii1-pins__line {
+  display: grid;
+  gap: 0.35rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.ii1-pins__line--span {
+  grid-template-columns: 1fr;
+}
+
+.ii1-pins__line--strip.ii1-pins__line--n3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ii1-pins__line--strip.ii1-pins__line--n4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.ii1-pins__line--strip .ii1-vault-still__media,
+.ii1-pins__line--span .ii1-vault-still__media {
+  border-radius: 0.85rem;
+}
+
+.ii1-pins__line--strip .ii1-vault-still__meta {
+  display: none;
+}
+
+.ii1-pins__line--span .ii1-vault-still--wide .ii1-vault-still__empty,
+.ii1-pins__line--span .ii1-vault-still__empty {
+  aspect-ratio: 16 / 9;
+  min-height: 7.5rem;
+}
+
+/* Legacy CSS-columns stills (desktop rail / older markup). */
 .ii1-pins__grid--stills {
   display: block;
   column-count: 2;
@@ -5786,6 +5845,15 @@ a.ii1-follow-btn--inline {
   column-gap: 0.3rem;
 }
 
+.ii1-profile__gh .ii1-pins__masonry {
+  gap: 0.3rem;
+}
+
+.ii1-profile__gh .ii1-pins__twos,
+.ii1-profile__gh .ii1-pins__line {
+  gap: 0.3rem;
+}
+
 @media (min-width: 1280px) {
   .ii1-profile__gh .ii1-pins__grid--stills {
     column-count: 3;
@@ -5806,6 +5874,11 @@ a.ii1-follow-btn--inline {
   break-inside: avoid;
   position: relative;
   display: block;
+  margin: 0;
+  min-width: 0;
+}
+
+.ii1-pins__grid--stills .ii1-vault-still {
   margin: 0 0 0.55rem;
 }
 
@@ -5821,16 +5894,41 @@ a.ii1-follow-btn--inline {
 .ii1-vault-still__media img,
 .ii1-vault-still__media video {
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: cover;
   display: block;
   vertical-align: top;
 }
 
 .ii1-vault-still__media video {
   pointer-events: none;
-  object-fit: cover;
 }
 
+.ii1-vault-still--tall .ii1-vault-still__media,
+.ii1-vault-still--tall .ii1-vault-still__empty {
+  aspect-ratio: 2 / 3;
+  min-height: 8.5rem;
+}
+
+.ii1-vault-still--portrait .ii1-vault-still__media,
+.ii1-vault-still--portrait .ii1-vault-still__empty {
+  aspect-ratio: 3 / 4;
+  min-height: 7.5rem;
+}
+
+.ii1-vault-still--square .ii1-vault-still__media,
+.ii1-vault-still--square .ii1-vault-still__empty {
+  aspect-ratio: 1 / 1;
+  min-height: 5.5rem;
+}
+
+.ii1-vault-still--wide .ii1-vault-still__media,
+.ii1-vault-still--wide .ii1-vault-still__empty {
+  aspect-ratio: 4 / 3;
+  min-height: 5rem;
+}
+
+/* Legacy height slots used by older CSS-column stills. */
 .ii1-vault-still--h1 .ii1-vault-still__empty {
   aspect-ratio: 4 / 5;
   min-height: 6.5rem;
@@ -5961,8 +6059,10 @@ a.ii1-follow-btn--inline {
   background: color-mix(in srgb, var(--ii1-text, var(--esi-text)) 7%, transparent);
 }
 
-.ii1-pins__grid--stills > .ii1-profile__empty {
+.ii1-pins__grid--stills > .ii1-profile__empty,
+.ii1-pins__masonry > .ii1-profile__empty {
   column-span: all;
+  grid-column: 1 / -1;
 }
 
 .ii1-profile__process-rail {

@@ -1,6 +1,7 @@
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import type { ExploreFeedItem } from "@/lib/portfolio/explore-feed";
 import type { PublicProjectSummary } from "@/lib/portfolio/build-public-feed";
+import type { SocialCounts } from "@/lib/social/relationship-types";
 import type { ProfileMoment, PublicProfile } from "@/types/profile";
 
 /**
@@ -16,6 +17,15 @@ export type ExploreTabProfile = {
   public: PublicProfile | null;
   pinnedProjectIds: string[];
   projects: PublicProjectSummary[];
+  socialCounts: SocialCounts;
+};
+
+const EMPTY_SOCIAL: SocialCounts = {
+  friends: 0,
+  haters: 0,
+  lovers: 0,
+  followers: 0,
+  following: 0,
 };
 
 let feedPromise: Promise<ExploreFeedItem[]> | null = null;
@@ -68,6 +78,32 @@ function mapProjectsPayload(raw: unknown): PublicProjectSummary[] {
   return out;
 }
 
+function mapSocialCounts(raw: unknown): SocialCounts {
+  const c = (raw ?? {}) as Partial<SocialCounts>;
+  return {
+    friends: Number(c.friends) || 0,
+    haters: Number(c.haters) || 0,
+    lovers: Number(c.lovers) || 0,
+    followers: Number(c.followers) || 0,
+    following: Number(c.following) || 0,
+  };
+}
+
+async function fetchSocialCounts(handle: string | null): Promise<SocialCounts> {
+  if (!handle?.trim()) return EMPTY_SOCIAL;
+  try {
+    const res = await fetch(`/api/social/${encodeURIComponent(handle)}/counts`, {
+      credentials: "include",
+      cache: "no-store",
+    });
+    if (!res.ok) return EMPTY_SOCIAL;
+    const data = (await res.json()) as { counts?: unknown };
+    return mapSocialCounts(data.counts);
+  } catch {
+    return EMPTY_SOCIAL;
+  }
+}
+
 export function loadExploreTabProfile(): Promise<ExploreTabProfile> {
   if (!profilePromise) {
     profilePromise = Promise.all([
@@ -84,7 +120,7 @@ export function loadExploreTabProfile(): Promise<ExploreTabProfile> {
         return mapProjectsPayload(Array.isArray(data) ? data : (data as { projects?: unknown }).projects);
       }),
     ])
-      .then(([profileData, projects]) => {
+      .then(async ([profileData, projects]) => {
         if (!profileData) {
           return {
             signedIn: false,
@@ -93,6 +129,7 @@ export function loadExploreTabProfile(): Promise<ExploreTabProfile> {
             public: null,
             pinnedProjectIds: [],
             projects: [],
+            socialCounts: EMPTY_SOCIAL,
           };
         }
         const pub = profileData.public ?? null;
@@ -100,6 +137,7 @@ export function loadExploreTabProfile(): Promise<ExploreTabProfile> {
         const pinnedProjectIds = Array.isArray(profileData.private?.pinnedProjectIds)
           ? profileData.private!.pinnedProjectIds!.map(String)
           : [];
+        const socialCounts = await fetchSocialCounts(handle);
         return {
           signedIn: true,
           handle,
@@ -110,6 +148,7 @@ export function loadExploreTabProfile(): Promise<ExploreTabProfile> {
               : pub,
           pinnedProjectIds,
           projects,
+          socialCounts,
         };
       })
       .catch(() => ({
@@ -119,6 +158,7 @@ export function loadExploreTabProfile(): Promise<ExploreTabProfile> {
         public: null,
         pinnedProjectIds: [],
         projects: [],
+        socialCounts: EMPTY_SOCIAL,
       }));
   }
   return profilePromise;
