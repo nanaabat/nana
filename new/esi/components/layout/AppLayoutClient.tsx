@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { OooSessionProvider } from "@/components/ooo/OooSessionProvider";
 import { WorkspaceProductsProvider } from "@/components/layout/WorkspaceProductsContext";
+import { isVaultProductHost } from "@/lib/config/public-hosts";
 import { AppShell } from "./AppShell";
 import {
   WORK_TABS,
@@ -21,6 +22,7 @@ interface AppLayoutClientProps {
   showBetaHub?: boolean;
   showDood?: boolean;
   extraDoodModels?: boolean;
+  vaultApp?: boolean;
 }
 
 export function AppLayoutClient({
@@ -34,9 +36,18 @@ export function AppLayoutClient({
   showBetaHub = false,
   showDood = false,
   extraDoodModels = false,
+  vaultApp = false,
 }: AppLayoutClientProps) {
   const pathname = usePathname() ?? "/studio";
-  const meta = metaForWorkspacePath(pathname);
+  const hostVault =
+    vaultApp ||
+    (typeof window !== "undefined" && isVaultProductHost(window.location.hostname));
+  // Rewrite of vault.tryesi.com / → /projects leaves client pathname as "/".
+  const metaPath =
+    hostVault && (pathname === "/" || pathname === "")
+      ? "/projects"
+      : pathname;
+  const meta = metaForWorkspacePath(metaPath);
 
   const sectionTabs =
     meta.chromeMode === "work"
@@ -65,6 +76,7 @@ export function AppLayoutClient({
         chromeMode={meta.chromeMode}
         sectionTabs={sectionTabs}
         sectionTabsLabel="Work"
+        vaultApp={hostVault}
       >
         {children}
       </AppShell>

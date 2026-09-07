@@ -1,3 +1,4 @@
+import { VaultPwaRegister } from "@/components/projects/VaultPwaRegister";
 import { WorkspaceHeader } from "./WorkspaceHeader";
 import { WorkspaceRail } from "./WorkspaceRail";
 import { WorkspaceFrame } from "./WorkspaceFrame";
@@ -24,6 +25,8 @@ interface AppShellProps {
   sectionTabs?: WorkspaceSectionTab[];
   sectionTabsLabel?: string;
   showBetaHub?: boolean;
+  /** vault.tryesi.com standalone app shell. */
+  vaultApp?: boolean;
 }
 
 function isFolderChrome(mode: WorkspaceChromeMode): boolean {
@@ -57,6 +60,7 @@ export function AppShell({
   chromeMode = "standard",
   sectionTabs,
   sectionTabsLabel,
+  vaultApp = false,
 }: AppShellProps) {
   const folder = isFolderChrome(chromeMode);
 
@@ -123,7 +127,8 @@ export function AppShell({
   }
 
   return (
-    <WorkspaceFrame chromeMode={chromeMode} rail={rail}>
+    <WorkspaceFrame chromeMode={chromeMode} rail={rail} vaultApp={vaultApp}>
+      {vaultApp ? <VaultPwaRegister /> : null}
       <WorkspaceHeader
         eyebrow={eyebrow}
         title={pageTitle}
@@ -131,7 +136,7 @@ export function AppShell({
         secondaryAction={secondaryAction}
         tabs={sectionTabs}
         tabsLabel={sectionTabsLabel}
-        hidden={folder || chromeMode === "beta"}
+        hidden={folder || chromeMode === "beta" || vaultApp}
       />
       <main className="esi-workspace__content" role="main">
         <div className="esi-workspace__canvas">{children}</div>
