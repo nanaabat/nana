@@ -30,6 +30,10 @@ import {
 } from "@/lib/projects/vault-engagement";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import { isVaultProductHost } from "@/lib/config/public-hosts";
+import {
+  vaultversePersonHref,
+  vaultverseProfileHref,
+} from "@/lib/vaultverse/profile-href";
 import type { ProjectWithMeta } from "@/types/project";
 import type { PlanSlug } from "@/types/user";
 
@@ -260,8 +264,9 @@ export function ProjectList({
 
   const copyShareLink = useCallback(async () => {
     if (typeof window === "undefined") return;
-    const path = handle ? `/u/${encodeURIComponent(handle)}` : "/projects";
-    const url = `${window.location.origin}${path}`;
+    const url = handle
+      ? vaultverseProfileHref(handle)
+      : `${window.location.origin}/projects`;
     try {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(url);
@@ -656,6 +661,21 @@ export function ProjectList({
               >
                 Explore
               </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={vvMode === "pills" && vvWorld === "all" && !query.trim()}
+                className={`esi-vaultverse__chip${
+                  vvMode === "pills" && vvWorld === "all" && !query.trim() ? " is-on" : ""
+                }`}
+                onClick={() => {
+                  setQuery("");
+                  setVvMode("pills");
+                  setVvWorld("all");
+                }}
+              >
+                Pills
+              </button>
               {VAULT_WORLD_IDS.map((id) => (
                 <button
                   key={id}
@@ -725,7 +745,13 @@ export function ProjectList({
                   const av = sanitizeAvatarUrl(u.avatarUrl);
                   return (
                     <li key={u.userId}>
-                      <Link href={`/u/${encodeURIComponent(u.handle)}`} className="esi-vaultverse__person">
+                      <Link
+                        href={vaultversePersonHref(
+                          u.handle,
+                          typeof window !== "undefined" ? window.location.hostname : null,
+                        )}
+                        className="esi-vaultverse__person"
+                      >
                         <span className="esi-vaultverse__person-av" aria-hidden>
                           {av ? (
                             // eslint-disable-next-line @next/next/no-img-element

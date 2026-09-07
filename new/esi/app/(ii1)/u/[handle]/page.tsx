@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { PublicProfileView } from "@/components/feed/PublicProfileView";
 import { getCurrentUser } from "@/lib/auth/session";
+import { isVaultProductHost } from "@/lib/config/public-hosts";
 import {
   enrichMomentsWithEngagement,
   listLikedIds,
@@ -104,8 +106,13 @@ export default async function PublicProfilePage({ params }: PageProps) {
   const moments = await enrichMomentsWithEngagement(filtered);
   const taggedMoments = await enrichMomentsWithEngagement(filteredTagged);
 
+  const hdrs = await headers();
+  const host = hdrs.get("x-forwarded-host") || hdrs.get("host") || "";
+  const surface = isVaultProductHost(host) ? "vault" : "ii1";
+
   return (
     <PublicProfileView
+      surface={surface}
       profile={{
         handle: row.handle,
         displayName: row.display_name,

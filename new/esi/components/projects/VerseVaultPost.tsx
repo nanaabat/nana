@@ -9,6 +9,7 @@ import { VaultFaceMedia } from "./VaultFaceMedia";
 import { VaultTraceSheet } from "./VaultTraceSheet";
 import { publicVaultDetailsHref } from "@/lib/projects/public-vault-href";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
+import { vaultversePersonHref } from "@/lib/vaultverse/profile-href";
 import type { PlanSlug } from "@/types/user";
 import type { VerseMediaKind, VerseTripPick } from "@/lib/vaultverse/verse-feed";
 
@@ -151,7 +152,14 @@ export function VerseVaultPost({ post, onOpenTrace }: Props) {
     <article className="esi-verse-post" data-media-kind={active.mediaKind}>
       <header className="esi-verse-post__people">
         <Link
-          href={handle ? `/u/${encodeURIComponent(handle)}` : vaultHref}
+          href={
+            handle
+              ? vaultversePersonHref(
+                  handle,
+                  typeof window !== "undefined" ? window.location.hostname : null,
+                )
+              : vaultHref
+          }
           className="esi-verse-post__author"
         >
           <span className="esi-verse-post__av" aria-hidden>
@@ -176,7 +184,10 @@ export function VerseVaultPost({ post, onOpenTrace }: Props) {
               return (
                 <li key={c.userId}>
                   <Link
-                    href={`/u/${encodeURIComponent(c.handle)}`}
+                    href={vaultversePersonHref(
+                      c.handle,
+                      typeof window !== "undefined" ? window.location.hostname : null,
+                    )}
                     className="esi-verse-post__collab"
                     title={c.displayName || c.handle}
                   >

@@ -79,17 +79,15 @@ describe("vault engagement ranking", () => {
     expect(ranked[0]?.id).toBe("fresh");
   });
 
-  it("exposes Vous worlds without All or Industrial", () => {
+  it("exposes Vous worlds without Fashion or Sports", () => {
     expect([...VAULT_WORLD_IDS]).toEqual([
       "entertainment",
-      "fashion",
       "engineering",
       "robotics",
-      "sports_car",
       "gaming",
     ]);
-    expect(normalizeVaultWorld("Fashion")).toBe("fashion");
-    expect(normalizeVaultWorld("Sports Car")).toBe("sports_car");
+    expect(normalizeVaultWorld("Fashion")).toBe("entertainment");
+    expect(normalizeVaultWorld("Sports Car")).toBe("entertainment");
     expect(normalizeVaultWorld("industrial")).toBe("engineering");
     expect(normalizeVaultWorld("space")).toBeNull();
     const rows = [
@@ -99,7 +97,7 @@ describe("vault engagement ranking", () => {
       { id: "4", vault_world: "gaming" },
     ];
     expect(filterVaultsByWorld(rows, "all")).toHaveLength(4);
-    expect(filterVaultsByWorld(rows, "fashion").map((r) => r.id)).toEqual(["1", "3"]);
+    expect(filterVaultsByWorld(rows, "entertainment").map((r) => r.id)).toEqual(["1", "3"]);
     expect(filterVaultsByWorld(rows, "gaming").map((r) => r.id)).toEqual(["4", "3"]);
   });
 

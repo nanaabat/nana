@@ -23,17 +23,20 @@ const REGION =
 
 const SQL = `
 comment on column public.projects.vault_world is
-  'Vous world: entertainment | fashion | engineering | robotics | sports_car | gaming.';
+  'Vous world: entertainment | engineering | robotics | gaming.';
+update public.projects
+set vault_world = 'entertainment'
+where vault_world in ('fashion', 'sports', 'sports_car');
+update public.projects set vault_world = 'engineering' where vault_world = 'industrial';
 alter table public.projects drop constraint if exists projects_vault_world_check;
 alter table public.projects
   add constraint projects_vault_world_check
   check (
     vault_world is null
     or vault_world in (
-      'entertainment','fashion','engineering','robotics','sports_car','gaming','industrial'
+      'entertainment','engineering','robotics','gaming','industrial'
     )
   );
-update public.projects set vault_world = 'engineering' where vault_world = 'industrial';
 `.trim();
 
 const VERIFY = `
