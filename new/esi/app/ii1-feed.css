@@ -3893,7 +3893,7 @@
 .ii1-phone-tabs__avatar {
   width: 1.55rem;
   height: 1.55rem;
-  border-radius: 50%;
+  border-radius: 0.4rem;
   object-fit: cover;
   display: block;
   border: 2px solid transparent;
@@ -5508,7 +5508,7 @@ html.ii1-phone-pager-swiping body {
 .ii1-profile__avatar {
   width: 5.5rem;
   height: 5.5rem;
-  border-radius: 50%;
+  border-radius: 1.05rem;
   display: grid;
   place-items: center;
   background: var(--ii1-pill);
@@ -5756,6 +5756,65 @@ a.ii1-follow-btn--inline {
   min-height: 0;
 }
 
+/* Pinterest-style vault masonry: twos (shortest-column) + occasional full-width line. */
+.ii1-pins__masonry {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.ii1-pins__twos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  align-items: start;
+  width: 100%;
+}
+
+.ii1-pins__col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.ii1-pins__line {
+  display: grid;
+  gap: 0.35rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.ii1-pins__line--span {
+  grid-template-columns: 1fr;
+}
+
+.ii1-pins__line--strip.ii1-pins__line--n3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ii1-pins__line--strip.ii1-pins__line--n4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.ii1-pins__line--strip .ii1-vault-still__media,
+.ii1-pins__line--span .ii1-vault-still__media {
+  border-radius: 0.85rem;
+}
+
+.ii1-pins__line--strip .ii1-vault-still__meta {
+  display: none;
+}
+
+.ii1-pins__line--span .ii1-vault-still--wide .ii1-vault-still__empty,
+.ii1-pins__line--span .ii1-vault-still__empty {
+  aspect-ratio: 16 / 9;
+  min-height: 7.5rem;
+}
+
+/* Legacy CSS-columns stills (desktop rail / older markup). */
 .ii1-pins__grid--stills {
   display: block;
   column-count: 2;
@@ -5786,6 +5845,15 @@ a.ii1-follow-btn--inline {
   column-gap: 0.3rem;
 }
 
+.ii1-profile__gh .ii1-pins__masonry {
+  gap: 0.3rem;
+}
+
+.ii1-profile__gh .ii1-pins__twos,
+.ii1-profile__gh .ii1-pins__line {
+  gap: 0.3rem;
+}
+
 @media (min-width: 1280px) {
   .ii1-profile__gh .ii1-pins__grid--stills {
     column-count: 3;
@@ -5806,6 +5874,11 @@ a.ii1-follow-btn--inline {
   break-inside: avoid;
   position: relative;
   display: block;
+  margin: 0;
+  min-width: 0;
+}
+
+.ii1-pins__grid--stills .ii1-vault-still {
   margin: 0 0 0.55rem;
 }
 
@@ -5821,16 +5894,41 @@ a.ii1-follow-btn--inline {
 .ii1-vault-still__media img,
 .ii1-vault-still__media video {
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: cover;
   display: block;
   vertical-align: top;
 }
 
 .ii1-vault-still__media video {
   pointer-events: none;
-  object-fit: cover;
 }
 
+.ii1-vault-still--tall .ii1-vault-still__media,
+.ii1-vault-still--tall .ii1-vault-still__empty {
+  aspect-ratio: 2 / 3;
+  min-height: 8.5rem;
+}
+
+.ii1-vault-still--portrait .ii1-vault-still__media,
+.ii1-vault-still--portrait .ii1-vault-still__empty {
+  aspect-ratio: 3 / 4;
+  min-height: 7.5rem;
+}
+
+.ii1-vault-still--square .ii1-vault-still__media,
+.ii1-vault-still--square .ii1-vault-still__empty {
+  aspect-ratio: 1 / 1;
+  min-height: 5.5rem;
+}
+
+.ii1-vault-still--wide .ii1-vault-still__media,
+.ii1-vault-still--wide .ii1-vault-still__empty {
+  aspect-ratio: 4 / 3;
+  min-height: 5rem;
+}
+
+/* Legacy height slots used by older CSS-column stills. */
 .ii1-vault-still--h1 .ii1-vault-still__empty {
   aspect-ratio: 4 / 5;
   min-height: 6.5rem;
@@ -5961,8 +6059,10 @@ a.ii1-follow-btn--inline {
   background: color-mix(in srgb, var(--ii1-text, var(--esi-text)) 7%, transparent);
 }
 
-.ii1-pins__grid--stills > .ii1-profile__empty {
+.ii1-pins__grid--stills > .ii1-profile__empty,
+.ii1-pins__masonry > .ii1-profile__empty {
   column-span: all;
+  grid-column: 1 / -1;
 }
 
 .ii1-profile__process-rail {
@@ -19690,4 +19790,194 @@ html[data-esi-theme="dark"] .ii1-tm-mark__check {
 
 .ii1-app--phone-preview .ii1-phone-cam {
   position: absolute;
+}
+
+/* Love-color pulse (same signature red as heart / Vaurs). */
+.ii1-heat--love {
+  --ii1-pulse-love: var(--esi-signature, #ff5722);
+}
+.ii1-heat--love .ii1-heat__cell--1 {
+  background: color-mix(in srgb, var(--ii1-pulse-love) 35%, transparent);
+}
+.ii1-heat--love .ii1-heat__cell--2 {
+  background: color-mix(in srgb, var(--ii1-pulse-love) 55%, transparent);
+}
+.ii1-heat--love .ii1-heat__cell--3 {
+  background: color-mix(in srgb, var(--ii1-pulse-love) 78%, transparent);
+}
+.ii1-heat--love .ii1-heat__cell--4 {
+  background: var(--ii1-pulse-love);
+}
+
+/* Phone-home Pulse + Instagram-style activity feed */
+.ii1-phone-home-pulse {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 0.35rem 0.75rem 1.25rem;
+  min-width: 0;
+}
+.ii1-phone-home-pulse__years {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.ii1-phone-home-pulse__year {
+  border: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  background: transparent;
+  color: var(--ii1-text, var(--esi-text));
+  border-radius: 999px;
+  padding: 0.28rem 0.7rem;
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+.ii1-phone-home-pulse__year.is-on {
+  background: var(--esi-accent, var(--ii1-accent));
+  color: var(--esi-on-accent, var(--ii1-on-accent));
+  border-color: transparent;
+}
+.ii1-phone-home-pulse__empty {
+  margin: 0.5rem 0;
+  color: var(--ii1-muted, var(--esi-text-muted));
+  font-size: 0.85rem;
+}
+.ii1-act-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-width: 0;
+  padding: 0.25rem 0 1rem;
+}
+.ii1-act-feed--embed { padding-top: 0.15rem; }
+.ii1-act-feed__title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--ii1-text, var(--esi-text));
+}
+.ii1-act-feed__lede,
+.ii1-act-feed__empty {
+  margin: 0.25rem 0 0;
+  color: var(--ii1-muted, var(--esi-text-muted));
+  font-size: 0.85rem;
+}
+.ii1-act-feed__embed-title {
+  margin: 0.35rem 0 0;
+  font-size: 0.95rem;
+  font-weight: 650;
+  color: var(--ii1-text, var(--esi-text));
+}
+.ii1-act-feed__pills {
+  display: flex;
+  gap: 0.35rem;
+  overflow-x: auto;
+  padding: 0.15rem 0;
+  scrollbar-width: none;
+}
+.ii1-act-feed__pill {
+  flex: 0 0 auto;
+  border: none;
+  border-radius: 999px;
+  padding: 0.35rem 0.75rem;
+  font: inherit;
+  font-size: 0.78rem;
+  background: color-mix(in srgb, var(--ii1-text, var(--esi-text)) 8%, transparent);
+  color: var(--ii1-text, var(--esi-text));
+  cursor: pointer;
+}
+.ii1-act-feed__pill.is-on {
+  background: color-mix(in srgb, var(--esi-accent, #3b82f6) 22%, transparent);
+  color: var(--ii1-text, var(--esi-text));
+}
+.ii1-act-feed__group-title {
+  margin: 0.55rem 0 0.35rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--ii1-text, var(--esi-text));
+}
+.ii1-act-feed__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.ii1-act-feed__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 2.75rem;
+  gap: 0.55rem;
+  align-items: center;
+  padding: 0.45rem 0.1rem;
+  min-width: 0;
+}
+.ii1-act-feed__avatars {
+  position: relative;
+  width: 2.55rem;
+  height: 2.55rem;
+  flex-shrink: 0;
+  text-decoration: none;
+}
+.ii1-act-feed__avatar {
+  position: absolute;
+  inset: 0;
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: 0.55rem;
+  overflow: hidden;
+  background: var(--ii1-pill, var(--esi-surface));
+  border: 2px solid var(--ii1-bg, var(--esi-bg));
+  display: grid;
+  place-items: center;
+}
+.ii1-act-feed__avatar.is-stacked {
+  inset: auto 0 0 auto;
+  width: 1.7rem;
+  height: 1.7rem;
+  z-index: 1;
+}
+.ii1-act-feed__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.ii1-act-feed__initials {
+  font-size: 0.7rem;
+  font-weight: 650;
+  color: var(--ii1-muted, var(--esi-text-muted));
+}
+.ii1-act-feed__text {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.35;
+  color: var(--ii1-text, var(--esi-text));
+}
+.ii1-act-feed__link {
+  color: inherit;
+  text-decoration: none;
+  font-weight: 650;
+}
+.ii1-act-feed__when {
+  color: var(--ii1-muted, var(--esi-text-muted));
+  font-weight: 500;
+  white-space: nowrap;
+}
+.ii1-act-feed__thumb {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.45rem;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--ii1-text, var(--esi-text)) 8%, transparent);
+  flex-shrink: 0;
+}
+.ii1-act-feed__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.ii1-act-feed__thumb--empty {
+  background: color-mix(in srgb, var(--ii1-text, var(--esi-text)) 6%, transparent);
 }

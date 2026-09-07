@@ -7,6 +7,7 @@ import { Ii1ExploreSearch } from "@/components/explore/Ii1ExploreSearch";
 import { Ii1ChronicleReels } from "@/components/feed/Ii1ChronicleReels";
 import { Ii1CreatePost } from "@/components/feed/Ii1CreatePost";
 import { Ii1LineSurface } from "@/components/feed/Ii1LineSurface";
+import { Ii1PhoneHomePulsePanel } from "@/components/feed/Ii1PhoneHomePulsePanel";
 import { Ii1ProfileView } from "@/components/feed/Ii1ProfileView";
 import { VaultFaceMedia } from "@/components/projects/VaultFaceMedia";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
@@ -40,7 +41,7 @@ type VaultPill = {
   state_count: number;
 };
 
-type HomeChip = "vaults" | "ladder";
+type HomeChip = "vaults" | "ladder" | "pulse";
 
 export function Ii1PhoneHomePanel() {
   const [items, setItems] = useState<ExploreFeedItem[] | null>(null);
@@ -102,12 +103,23 @@ export function Ii1PhoneHomePanel() {
         >
           Ladder
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={chip === "pulse"}
+          className={`ii1-phone-home__chip${chip === "pulse" ? " is-active" : ""}`}
+          onClick={() => setChip("pulse")}
+        >
+          Pulse
+        </button>
         <Link href="/projects?tab=vaultverse" className="ii1-phone-home__chip-link">
           Search
         </Link>
       </div>
 
-      {chip === "vaults" ? (
+      {chip === "pulse" ? (
+        <Ii1PhoneHomePulsePanel handle={signedIn ? viewerHandle : null} />
+      ) : chip === "vaults" ? (
         <section className="ii1-phone-home__vaults" aria-label="Vaults">
           {vaultPills.length > 0 ? (
             <div className="ii1-phone-home__pills">
@@ -282,12 +294,15 @@ export function Ii1PhoneProfilePanel() {
         moments: ProfileMoment[];
         publicProjects: import("@/lib/portfolio/build-public-feed").PublicProjectSummary[];
         pinnedProjectIds: string[];
+        socialCounts: import("@/lib/social/relationship-types").SocialCounts;
+        pulse: import("@/types/profile").PublicPulseSummary | null;
+        pulsePublic: boolean;
       }
   >({ status: "loading" });
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.all([loadExploreTabProfile(), loadExploreTabMoments()]).then(([profile, moments]) => {
+    void Promise.all([loadExploreTabProfile(), loadExploreTabMoments()]).then(async ([profile, moments]) => {
       if (cancelled) return;
       const pub = profile.public;
       const handle = profile.handle;
@@ -295,12 +310,34 @@ export function Ii1PhoneProfilePanel() {
         setState({ status: "anon" });
         return;
       }
+      let pulse: import("@/types/profile").PublicPulseSummary | null = null;
+      let pulsePublic = false;
+      try {
+        const res = await fetch(`/api/public/pulse/${encodeURIComponent(handle)}`, {
+          credentials: "include",
+          cache: "no-store",
+        });
+        if (res.ok) {
+          const data = (await res.json().catch(() => ({}))) as {
+            pulse?: import("@/types/profile").PublicPulseSummary | null;
+            enabled?: boolean;
+          };
+          pulse = data.pulse ?? null;
+          pulsePublic = Boolean(data.enabled);
+        }
+      } catch {
+        /* soft-fail */
+      }
+      if (cancelled) return;
       setState({
         status: "ready",
         profile: { ...pub, handle },
         moments,
         publicProjects: profile.projects,
         pinnedProjectIds: profile.pinnedProjectIds,
+        socialCounts: profile.socialCounts,
+        pulse,
+        pulsePublic,
       });
     });
     return () => {
@@ -339,6 +376,9 @@ export function Ii1PhoneProfilePanel() {
       moments={state.moments}
       publicProjects={state.publicProjects}
       pinnedProjectIds={state.pinnedProjectIds}
+      socialCounts={state.socialCounts}
+      pulse={state.pulse}
+      pulsePublic={state.pulsePublic}
       isOwner
       layout="side"
       viewerSignedIn
