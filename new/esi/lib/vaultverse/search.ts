@@ -11,11 +11,14 @@ import {
   type VaultWorldId,
 } from "@/lib/projects/vault-engagement";
 import { isSubscriptionRowActive } from "@/lib/billing/require-subscription";
+import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import {
+  buildVerseTripCard,
   pickVerseTripMedia,
+  verseCardId,
   verseFaceFallback,
-  versePostId,
   type VerseMediaKind,
+  type VerseTripPick,
 } from "@/lib/vaultverse/verse-feed";
 import type { PlanSlug } from "@/types/user";
 import type { SubscriptionStatus } from "@/types/billing";
@@ -51,7 +54,7 @@ export type VaultverseVaultHit = PublicProjectSummary & {
   owner_id?: string;
 };
 
-/** One Instagram-like Verse card: Seal/Moment trip still (or face fallback). */
+/** One Verse card: primary design still + side Moments/Seals. */
 export type VerseFeedPost = {
   id: string;
   projectId: string;
@@ -61,6 +64,7 @@ export type VerseFeedPost = {
   owner_display_name?: string | null;
   owner_avatar_url?: string | null;
   owner_plan?: PlanSlug | string | null;
+  /** Primary (main) still. */
   mediaKind: VerseMediaKind;
   mediaUrl: string;
   mediaMediaKind: "image" | "video";
@@ -68,6 +72,8 @@ export type VerseFeedPost = {
   stateId: string | null;
   createdAt: string;
   label: string;
+  /** Side Moments / Seals (trip content, not face-only). */
+  sides: VerseTripPick[];
   star_count?: number;
   fork_count?: number;
   trace_count?: number;
@@ -226,41 +232,50 @@ export async function listVerseFeedPosts(
         perVault[i] = [];
         continue;
       }
-      let picks = pickVerseTripMedia(await listPublicChronicleFrames(vault.id, 28), {
-        maxPerVault: 4,
+      const picks = pickVerseTripMedia(await listPublicChronicleFrames(vault.id, 28), {
+        maxPerVault: 5,
         maxMomentsPerSeal: 2,
       });
-      if (picks.length === 0) {
-        const face = verseFaceFallback({
-          coverUrl: vault.cover_preview_url,
-          coverMediaKind: vault.cover_media_kind,
-          updatedAt: vault.last_state_at,
-        });
-        if (face) picks = [face];
+      const face = verseFaceFallback({
+        coverUrl: vault.cover_preview_url,
+        coverMediaKind: vault.cover_media_kind,
+        updatedAt: vault.last_state_at,
+      });
+      const card = buildVerseTripCard(picks, face);
+      if (!card) {
+        perVault[i] = [];
+        continue;
       }
-      perVault[i] = picks.map((pick) => ({
-        id: versePostId(vault.id, pick),
-        projectId: vault.id,
-        title: vault.title,
-        slug: vault.slug,
-        owner_handle: vault.owner_handle,
-        owner_display_name: vault.owner_display_name,
-        owner_avatar_url: vault.owner_avatar_url ?? null,
-        owner_plan: vault.owner_plan,
-        mediaKind: pick.mediaKind,
-        mediaUrl: pick.mediaUrl,
-        mediaMediaKind: pick.mediaMediaKind,
-        recordId: pick.recordId,
-        stateId: pick.stateId,
-        createdAt: pick.createdAt,
-        label: pick.label,
-        star_count: vault.star_count,
-        fork_count: vault.fork_count ?? vault.forkCount,
-        trace_count: vault.trace_count,
-        share_count: vault.share_count,
-        starred_by_me: vault.starred_by_me,
-        collaborators: vault.collaborators,
-      }));
+      const { primary, sides } = card;
+      perVault[i] = [
+        {
+          id: verseCardId(vault.id, primary),
+          projectId: vault.id,
+          title: vault.title,
+          slug: vault.slug,
+          owner_handle: vault.owner_handle,
+          owner_display_name: vault.owner_display_name,
+          owner_avatar_url: sanitizeAvatarUrl(vault.owner_avatar_url) ?? vault.owner_avatar_url ?? null,
+          owner_plan: vault.owner_plan,
+          mediaKind: primary.mediaKind,
+          mediaUrl: primary.mediaUrl,
+          mediaMediaKind: primary.mediaMediaKind,
+          recordId: primary.recordId,
+          stateId: primary.stateId,
+          createdAt: primary.createdAt,
+          label: primary.label,
+          sides,
+          star_count: vault.star_count,
+          fork_count: vault.fork_count ?? vault.forkCount,
+          trace_count: vault.trace_count,
+          share_count: vault.share_count,
+          starred_by_me: vault.starred_by_me,
+          collaborators: (vault.collaborators ?? []).map((c) => ({
+            ...c,
+            avatarUrl: sanitizeAvatarUrl(c.avatarUrl) ?? c.avatarUrl,
+          })),
+        },
+      ];
     }
   }
 
@@ -334,9 +349,10 @@ async function loadOwnerProfiles(
       .replace(/^@/, "")
       .toLowerCase();
     if (!h) continue;
+    const rawAvatar = r.avatar_url != null ? String(r.avatar_url) : null;
     byLower.set(h, {
       displayName: String(r.display_name || r.handle || ""),
-      avatarUrl: r.avatar_url != null ? String(r.avatar_url) : null,
+      avatarUrl: sanitizeAvatarUrl(rawAvatar) ?? rawAvatar,
     });
   }
   for (const h of handles) {
