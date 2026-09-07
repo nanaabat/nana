@@ -39,6 +39,8 @@ const API = `https://api.godaddy.com/v1/domains/${DOMAIN}`;
 const STAGE_CNAMES = [
   { name: "m7k9n2", label: "developer (esi-test)" },
   { name: "p4x2q8", label: "admin beta (esi-main preview)" },
+  { name: "ii", label: "II.I phone home" },
+  { name: "vault", label: "Vault phone home (Verse / Vaurs / Vous)" },
 ];
 
 function headers() {
