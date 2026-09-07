@@ -23,6 +23,11 @@ export function emptySocialCounts(): SocialCounts {
   return { friends: 0, haters: 0, lovers: 0, followers: 0, following: 0 };
 }
 
+/**
+ * II.I + Line person graph counts (esi_social_edges).
+ * Vault followers/following live in esi_vault_follows (see vault-follows.ts).
+ * Never mix the two graphs in profile stats.
+ */
 export async function getSocialCountsForUser(userId: string): Promise<SocialCounts> {
   const empty = emptySocialCounts();
   const admin = createSupabaseServiceRoleClient();

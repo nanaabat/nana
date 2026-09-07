@@ -1,21 +1,19 @@
 import Link from "next/link";
 import { after } from "next/server";
-import { Ii1ActivityView, type Ii1ActivityItem } from "@/components/feed/Ii1ActivityView";
+import { Ii1ActivityFeed } from "@/components/feed/Ii1ActivityFeed";
 import { Ii1CollabInvitesPanel } from "@/components/feed/Ii1CollabInvitesPanel";
 import { getCurrentUser } from "@/lib/auth/session";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
-import { listLikedIds, listSavedIds } from "@/lib/db/ii1-engagement";
 import {
   listSocialNotificationsForUser,
   markSocialNotificationsRead,
 } from "@/lib/db/ii1-notifications";
-import { ensureProfileForUser, getProfileByUserId, listMomentsForUser } from "@/lib/db/profiles";
+import { ensureProfileForUser, getProfileByUserId } from "@/lib/db/profiles";
 import {
   activityHrefForNotification,
-  momentPermalinkForIds,
   resolveMomentIdsForNotifications,
 } from "@/lib/social/activity-href";
-import { activityCopyForNotification } from "@/lib/social/activity-copy";
+import { aggregateSocialNotifications } from "@/lib/social/ii1-activity-feed";
 
 export const dynamic = "force-dynamic";
 
@@ -42,69 +40,19 @@ export default async function ExploreActivityPage() {
   const row = await getProfileByUserId(user.id);
   const handle = row?.handle ?? "you";
 
-  const [moments, saved, liked, notifications] = await Promise.all([
-    listMomentsForUser(user.id),
-    listSavedIds(user.id).catch(() => [] as string[]),
-    listLikedIds(user.id).catch(() => [] as string[]),
-    listSocialNotificationsForUser(user.id, 40).catch(() => []),
-  ]);
-
-  const items: Ii1ActivityItem[] = [];
+  const notifications = await listSocialNotificationsForUser(user.id, 60).catch(() => []);
   const momentByCommentId = await resolveMomentIdsForNotifications(notifications);
-  const engagementIds = [...new Set([...saved.slice(0, 12), ...liked.slice(0, 12)])];
-  const momentPermalinks = await momentPermalinkForIds(engagementIds);
 
-  for (const n of notifications) {
-    const who = n.actorHandle ?? "someone";
-    const verb = activityCopyForNotification(n.kind, n.targetKind);
-    const href = activityHrefForNotification({
+  const initialItems = aggregateSocialNotifications(notifications, (n) =>
+    activityHrefForNotification({
       kind: n.kind,
       targetId: n.targetId,
       targetKind: n.targetKind,
       recipientHandle: handle,
       actorHandle: n.actorHandle,
       momentId: momentByCommentId.get(n.targetId) ?? null,
-    });
-    items.push({
-      id: `notif-${n.id}`,
-      who,
-      text: verb,
-      when: n.createdAt,
-      href,
-    });
-  }
-
-  for (const m of moments.slice(0, 24)) {
-    items.push({
-      id: `pub-${m.id}`,
-      who: handle,
-      text: `published "${(m.caption || m.projectTitle || "process").slice(0, 64)}"`,
-      when: m.createdAt,
-      href: `/u/${handle}#ii1-post-${m.id}`,
-    });
-  }
-
-  for (const id of saved.slice(0, 12)) {
-    items.push({
-      id: `save-${id}`,
-      who: handle,
-      text: "saved a process",
-      when: new Date().toISOString(),
-      href: momentPermalinks.get(id) ?? "/explore",
-    });
-  }
-
-  for (const id of liked.slice(0, 12)) {
-    items.push({
-      id: `like-${id}`,
-      who: handle,
-      text: "loved a process",
-      when: new Date().toISOString(),
-      href: momentPermalinks.get(id) ?? "/explore",
-    });
-  }
-
-  items.sort((a, b) => b.when.localeCompare(a.when));
+    }),
+  );
 
   const unreadIds = notifications.filter((n) => !n.readAt).map((n) => n.id);
   if (unreadIds.length > 0) {
@@ -120,7 +68,7 @@ export default async function ExploreActivityPage() {
   return (
     <>
       <Ii1CollabInvitesPanel />
-      <Ii1ActivityView items={items} inbound />
+      <Ii1ActivityFeed initialItems={initialItems} recipientHandle={handle} />
     </>
   );
 }

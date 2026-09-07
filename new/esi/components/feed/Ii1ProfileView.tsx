@@ -8,6 +8,7 @@ import { mainProfileHref } from "@/lib/ii1/line-profile";
 import { onHardNavClick } from "@/lib/nav/hard-navigate";
 import { openPhoneStackRoom } from "@/lib/nav/phone-pager-ui";
 import { FollowHandleButton } from "@/components/feed/FollowHandleButton";
+import { Ii1ActivityFeed } from "@/components/feed/Ii1ActivityFeed";
 import { Ii1PostGrid } from "@/components/feed/Ii1PostGrid";
 import { Ii1ProfilePostsFeed } from "@/components/feed/Ii1ProfilePostsFeed";
 import { Ii1ProfileMessages } from "@/components/feed/Ii1ProfileMessages";
@@ -368,7 +369,7 @@ function Heatmap({
   heatmap: number[][];
 }) {
   return (
-    <div className="ii1-heat" aria-label={`${contributions} contributions in ${year}`}>
+    <div className="ii1-heat ii1-heat--love" aria-label={`${contributions} contributions in ${year}`}>
       <div className="ii1-heat__head">
         <p className="ii1-heat__count">
           <strong>{contributions}</strong> contributions in {year}
@@ -1656,7 +1657,7 @@ export function Ii1ProfileView({
               heatmap={chronicle.heatmap}
             />
           </div>
-          {activityBlock}
+          {isOwner || demo ? <Ii1ActivityFeed embed /> : activityBlock}
         </div>
       ) : null}
 
