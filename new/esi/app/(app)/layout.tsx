@@ -15,16 +15,45 @@ import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
 import { extraDoodModelsOnHost } from "@/lib/ooo/dood-host-skus";
 import { userHasDoodAccess } from "@/lib/ooo/dood-access";
 import { headers } from "next/headers";
+import { isVaultProductHost } from "@/lib/config/public-hosts";
 import packageJson from "../../package.json";
 
-export const metadata: Metadata = {
-  robots: {
-    index: false,
-    follow: false,
-    nocache: true,
-    googleBot: { index: false, follow: false, noimageindex: true },
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const host = (await headers()).get("host");
+  if (isVaultProductHost(host)) {
+    return {
+      applicationName: "esi",
+      title: "esi",
+      description: "Esi Vault: Verse, Vaurs, Vous, and Vaults.",
+      manifest: "/vault.webmanifest",
+      appleWebApp: {
+        capable: true,
+        title: "esi",
+        statusBarStyle: "black-translucent",
+      },
+      formatDetection: { telephone: false },
+      icons: {
+        apple: [
+          { url: "/icons/esi-vault-apple-180.png", sizes: "180x180", type: "image/png" },
+        ],
+      },
+      robots: {
+        index: false,
+        follow: false,
+        nocache: true,
+        googleBot: { index: false, follow: false, noimageindex: true },
+      },
+    };
+  }
+  return {
+    robots: {
+      index: false,
+      follow: false,
+      nocache: true,
+      googleBot: { index: false, follow: false, noimageindex: true },
+    },
+  };
+}
 
 /**
  * Logged-in app layout. Uses real session when Supabase configured; demo user otherwise.
@@ -89,6 +118,7 @@ export default async function AppLayout({
   }
 
   const host = (await headers()).get("host");
+  const vaultApp = isVaultProductHost(host);
   const extraDoodModels = extraDoodModelsOnHost(host);
   // Local / esi-test dogfood: show Dood in the rail even without beta membership.
   if (extraDoodModels) showDood = true;
@@ -104,6 +134,7 @@ export default async function AppLayout({
       showBetaHub={showBetaHub}
       showDood={showDood}
       extraDoodModels={extraDoodModels}
+      vaultApp={vaultApp}
     >
       {children}
     </AppLayoutClient>
