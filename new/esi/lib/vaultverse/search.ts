@@ -1,5 +1,5 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
-import { searchExploreProfiles } from "@/lib/db/profiles";
+import { searchExploreProfiles, getProfilesByUserIds } from "@/lib/db/profiles";
 import { attachVaultViewcardCovers } from "@/lib/chronicle/vault-viewcard";
 import { listPublicChronicleFrames } from "@/lib/db/public-chronicle";
 import { listPublicVaultCollaborators } from "@/lib/db/vault-engagement";
@@ -11,9 +11,12 @@ import {
   type VaultWorldId,
 } from "@/lib/projects/vault-engagement";
 import { isSubscriptionRowActive } from "@/lib/billing/require-subscription";
+import { usersHaveTimeMachineMark } from "@/lib/billing/time-machine-mark";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import {
   buildVerseTripCard,
+  diversifyVaultsByOwner,
+  normalizeVerseMediaUrl,
   pickVerseTripMedia,
   verseCardId,
   verseFaceFallback,
@@ -172,22 +175,22 @@ export async function listTrendingPublicVaults(
 
   const mapped = (rows ?? []).map((row) => mapVaultRow(row));
   const filtered = filterVaultsByWorld(mapped, world);
-  const ranked = rankVaultsByEngagement(filtered).slice(0, take);
+  const ranked = diversifyVaultsByOwner(rankVaultsByEngagement(filtered), take, 5);
   return enrichVaultHits(ranked);
 }
 
 /** Daily Verse: public vault stills by engagement + recent Seal activity. */
-export async function listVerseDailyPublicVaults(limit = 36): Promise<VaultverseVaultHit[]> {
+export async function listVerseDailyPublicVaults(limit = 48): Promise<VaultverseVaultHit[]> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return [];
 
-  const take = Math.min(Math.max(limit, 1), 60);
+  const take = Math.min(Math.max(limit, 1), 80);
   const primary = await admin
     .from("projects")
     .select(SELECT_ENGAGED)
     .eq("visibility", "public")
     .order("last_state_at", { ascending: false })
-    .limit(90);
+    .limit(200);
 
   let rows: Record<string, unknown>[] | null =
     primary.error || !primary.data?.length
@@ -199,13 +202,13 @@ export async function listVerseDailyPublicVaults(limit = 36): Promise<Vaultverse
       .select(SELECT_BASIC)
       .eq("visibility", "public")
       .order("updated_at", { ascending: false })
-      .limit(take);
+      .limit(Math.min(take * 3, 160));
     rows = (fallback.data as unknown as Record<string, unknown>[] | null) ?? null;
   }
 
   const mapped = (rows ?? []).map((row) => mapVaultRow(row));
-  // Blend recency with engagement: re-rank top recent pool.
-  const ranked = rankVaultsByEngagement(mapped).slice(0, take);
+  // Blend recency with engagement, then spread across owners so one user cannot fill Verse.
+  const ranked = diversifyVaultsByOwner(rankVaultsByEngagement(mapped), take, 4);
   return enrichVaultHits(ranked);
 }
 
@@ -217,7 +220,7 @@ export async function listVerseFeedPosts(
   limit = 48,
   viewerUserId?: string | null,
 ): Promise<VerseFeedPost[]> {
-  const vaultPool = await listVerseDailyPublicVaults(Math.min(28, Math.max(limit, 12)));
+  const vaultPool = await listVerseDailyPublicVaults(Math.min(64, Math.max(limit, 24)));
   if (vaultPool.length === 0) return [];
 
   const perVault: VerseFeedPost[][] = new Array(vaultPool.length);
@@ -241,12 +244,18 @@ export async function listVerseFeedPosts(
         coverMediaKind: vault.cover_media_kind,
         updatedAt: vault.last_state_at,
       });
-      const card = buildVerseTripCard(picks, face);
-      if (!card) {
-        perVault[i] = [];
-        continue;
-      }
+      const placeholder: VerseTripPick = {
+        mediaKind: "face",
+        mediaUrl: "",
+        mediaMediaKind: "image",
+        recordId: null,
+        stateId: null,
+        createdAt: String(vault.last_state_at || new Date().toISOString()),
+        label: vault.title || "Vault",
+      };
+      const card = buildVerseTripCard(picks, face) ?? { primary: placeholder, sides: [] };
       const { primary, sides } = card;
+      const primaryUrl = normalizeVerseMediaUrl(primary.mediaUrl) ?? primary.mediaUrl;
       perVault[i] = [
         {
           id: verseCardId(vault.id, primary),
@@ -258,13 +267,18 @@ export async function listVerseFeedPosts(
           owner_avatar_url: sanitizeAvatarUrl(vault.owner_avatar_url) ?? vault.owner_avatar_url ?? null,
           owner_plan: vault.owner_plan,
           mediaKind: primary.mediaKind,
-          mediaUrl: primary.mediaUrl,
+          mediaUrl: primaryUrl,
           mediaMediaKind: primary.mediaMediaKind,
           recordId: primary.recordId,
           stateId: primary.stateId,
           createdAt: primary.createdAt,
           label: primary.label,
-          sides,
+          sides: sides
+            .map((s) => {
+              const url = normalizeVerseMediaUrl(s.mediaUrl) ?? s.mediaUrl;
+              return url ? { ...s, mediaUrl: url } : null;
+            })
+            .filter((s): s is VerseTripPick => Boolean(s)),
           star_count: vault.star_count,
           fork_count: vault.fork_count ?? vault.forkCount,
           trace_count: vault.trace_count,
@@ -313,16 +327,19 @@ async function enrichVaultHits(hits: VaultverseVaultHit[]): Promise<VaultverseVa
     ),
   ];
   const planByOwner = await loadOwnerPlans(ownerIds);
-  const profileByHandle = await loadOwnerProfiles(
-    withCovers.map((v) => v.owner_handle).filter(Boolean),
-  );
+  const profileByOwner = await loadOwnerProfilesByIds(ownerIds);
 
   return withCovers.map((v) => {
     const ownerId = String(v.owner_id || "");
-    const profile = profileByHandle.get(v.owner_handle.replace(/^@/, ""));
+    const profile = ownerId ? profileByOwner.get(ownerId) : undefined;
+    const handle =
+      (profile?.handle || v.owner_handle || "").replace(/^@/, "") || v.owner_handle;
+    const cover = normalizeVerseMediaUrl(v.cover_preview_url) ?? v.cover_preview_url ?? null;
     return {
       ...v,
-      owner_display_name: profile?.displayName || v.owner_display_name || null,
+      cover_preview_url: cover,
+      owner_handle: handle,
+      owner_display_name: profile?.displayName || v.owner_display_name || handle || null,
       owner_avatar_url: profile?.avatarUrl ?? null,
       owner_plan: planByOwner.get(ownerId) || null,
       collaborators: collabMap.get(v.id) ?? [],
@@ -330,35 +347,22 @@ async function enrichVaultHits(hits: VaultverseVaultHit[]): Promise<VaultverseVa
   });
 }
 
-async function loadOwnerProfiles(
-  handles: string[],
-): Promise<Map<string, { displayName: string; avatarUrl: string | null }>> {
-  const out = new Map<string, { displayName: string; avatarUrl: string | null }>();
-  const list = [...new Set(handles.map((h) => h.replace(/^@/, "").toLowerCase()).filter(Boolean))];
-  if (list.length === 0) return out;
-  const admin = createSupabaseServiceRoleClient();
-  if (!admin) return out;
-  const { data } = await admin
-    .from("profiles")
-    .select("handle, display_name, avatar_url")
-    .in("handle", list);
-  const byLower = new Map<string, { displayName: string; avatarUrl: string | null }>();
-  for (const row of data ?? []) {
-    const r = row as { handle?: string; display_name?: string; avatar_url?: string | null };
-    const h = String(r.handle || "")
-      .replace(/^@/, "")
-      .toLowerCase();
-    if (!h) continue;
-    const rawAvatar = r.avatar_url != null ? String(r.avatar_url) : null;
-    byLower.set(h, {
-      displayName: String(r.display_name || r.handle || ""),
+/** Owner faces from esi_profiles (same table II.I uses), keyed by user_id. */
+async function loadOwnerProfilesByIds(
+  ownerIds: string[],
+): Promise<Map<string, { handle: string; displayName: string; avatarUrl: string | null }>> {
+  const out = new Map<string, { handle: string; displayName: string; avatarUrl: string | null }>();
+  const ids = [...new Set(ownerIds.map((id) => String(id || "").trim()).filter(Boolean))];
+  if (ids.length === 0) return out;
+  const profiles = await getProfilesByUserIds(ids);
+  for (const [uid, row] of profiles) {
+    const handle = String(row.handle || "").replace(/^@/, "");
+    const rawAvatar = row.avatar_url != null ? String(row.avatar_url) : null;
+    out.set(uid, {
+      handle,
+      displayName: String(row.display_name || handle || ""),
       avatarUrl: sanitizeAvatarUrl(rawAvatar) ?? rawAvatar,
     });
-  }
-  for (const h of handles) {
-    const key = h.replace(/^@/, "");
-    const profile = byLower.get(key.toLowerCase());
-    if (profile) out.set(key, profile);
   }
   return out;
 }
@@ -391,6 +395,15 @@ async function loadOwnerPlans(ownerIds: string[]): Promise<Map<string, PlanSlug 
     }
     const product = String(r.product || "plus").toLowerCase();
     out.set(String(r.user_id), product);
+  }
+
+  // Match II.I Time Machine mark: staff / beta seats without a Stripe row still get a tick.
+  const unresolved = ownerIds.filter((id) => !out.has(id));
+  if (unresolved.length > 0) {
+    const marks = await usersHaveTimeMachineMark(unresolved);
+    for (const id of unresolved) {
+      if (marks.get(id)) out.set(id, "beta");
+    }
   }
   return out;
 }

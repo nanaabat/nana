@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { PaidPlanMark } from "./PaidPlanMark";
 import { VaultEngagementRail } from "./VaultEngagementRail";
 import { VaultFaceMedia } from "./VaultFaceMedia";
+import { VaultTraceSheet } from "./VaultTraceSheet";
 import { publicVaultDetailsHref } from "@/lib/projects/public-vault-href";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import type { PlanSlug } from "@/types/user";
@@ -43,7 +44,7 @@ export type VerseFeedCard = {
   collaborators?: VerseCollaborator[];
 };
 
-/** @deprecated Prefer VerseFeedCard; kept for Vaultverse pill typing. */
+/** @deprecated Prefer VerseFeedCard; kept for Vous pill typing. */
 export type VerseVaultHit = {
   id: string;
   title: string;
@@ -64,6 +65,7 @@ export type VerseVaultHit = {
 
 type Props = {
   post: VerseFeedCard;
+  /** Opens tracing paper (draw) after sheet Draw, or from dock New. */
   onOpenTrace?: (target: VerseTraceTarget) => void;
 };
 
@@ -78,15 +80,6 @@ export type VerseTraceTarget = {
   label: string;
 };
 
-type TraceRow = {
-  id: string;
-  body: string;
-  createdAt: string;
-  handle?: string | null;
-  displayName?: string | null;
-  overlay?: Record<string, unknown>;
-};
-
 function mediaHrefFor(
   vaultHref: string,
   stateId: string | null,
@@ -99,14 +92,12 @@ function mediaHrefFor(
 
 /**
  * Verse post: squircle avatar + name + paid tick (no @handle),
- * main still + side Moments/Seals, engagement rail.
+ * main still + side Moments/Seals, engagement rail, Trace sheet.
  */
 export function VerseVaultPost({ post, onOpenTrace }: Props) {
   const router = useRouter();
-  const [traceOpen, setTraceOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [traceCount, setTraceCount] = useState(Number(post.trace_count || 0));
-  const [traces, setTraces] = useState<TraceRow[]>([]);
-  const [tracesLoaded, setTracesLoaded] = useState(false);
   const [active, setActive] = useState<VerseTripPick>({
     mediaKind: post.mediaKind,
     mediaUrl: post.mediaUrl,
@@ -116,6 +107,10 @@ export function VerseVaultPost({ post, onOpenTrace }: Props) {
     createdAt: post.createdAt,
     label: post.label,
   });
+
+  useEffect(() => {
+    setTraceCount(Number(post.trace_count || 0));
+  }, [post.trace_count, post.id]);
 
   const handle = String(post.owner_handle || "").replace(/^@/, "");
   const display = String(post.owner_display_name || handle || "Vault").trim() || "Vault";
@@ -130,27 +125,11 @@ export function VerseVaultPost({ post, onOpenTrace }: Props) {
   const sides = post.sides ?? [];
   const avatar = sanitizeAvatarUrl(post.owner_avatar_url);
 
-  const loadTraces = useCallback(async () => {
-    try {
-      const res = await fetch(`/api/projects/${post.projectId}/trace`, {
-        cache: "no-store",
-        credentials: "include",
-      });
-      if (!res.ok) return;
-      const data = (await res.json()) as { traces?: TraceRow[] };
-      setTraces(data.traces ?? []);
-      setTracesLoaded(true);
-    } catch {
-      /* ignore */
-    }
-  }, [post.projectId]);
+  const openTraceSheet = useCallback(() => {
+    setSheetOpen(true);
+  }, []);
 
-  useEffect(() => {
-    if (!traceOpen || tracesLoaded) return;
-    void loadTraces();
-  }, [traceOpen, tracesLoaded, loadTraces]);
-
-  const openTracePaper = useCallback(() => {
+  const openDrawPaper = useCallback(() => {
     const target: VerseTraceTarget = {
       projectId: post.projectId,
       title: post.title,
@@ -161,11 +140,11 @@ export function VerseVaultPost({ post, onOpenTrace }: Props) {
       stateId: active.stateId,
       label: active.label,
     };
+    setSheetOpen(false);
     if (onOpenTrace) {
       onOpenTrace(target);
       return;
     }
-    setTraceOpen((o) => !o);
   }, [active, onOpenTrace, post.projectId, post.title]);
 
   return (
@@ -228,6 +207,7 @@ export function VerseVaultPost({ post, onOpenTrace }: Props) {
             kind={active.mediaMediaKind}
             className="esi-verse-post__media"
             videoClassName="esi-verse-post__media esi-verse-post__video"
+            placeholder={display}
           />
         </Link>
 
@@ -273,25 +253,19 @@ export function VerseVaultPost({ post, onOpenTrace }: Props) {
         forks={Number(post.fork_count || 0)}
         shares={Number(post.share_count || 0)}
         shareUrl={mediaHref}
-        onTrace={openTracePaper}
+        onTrace={openTraceSheet}
         onFork={() => router.push(`/projects/${post.projectId}?fork=1`)}
       />
 
-      {traceOpen && !onOpenTrace ? (
-        <div className="esi-verse-post__trace">
-          <p className="esi-verse-post__trace-msg">Use New on the dock for tracing paper.</p>
-          {traces.length > 0 ? (
-            <ul className="esi-verse-post__trace-list" aria-label="Recent traces">
-              {traces.slice(0, 6).map((t) => (
-                <li key={t.id} className="esi-verse-post__trace-item">
-                  <strong>{t.displayName || t.handle || "Someone"}</strong>
-                  <span>{t.body}</span>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-      ) : null}
+      <VaultTraceSheet
+        open={sheetOpen}
+        projectId={post.projectId}
+        title={post.title}
+        initialCount={traceCount}
+        onClose={() => setSheetOpen(false)}
+        onDraw={openDrawPaper}
+        onCountChange={(n) => setTraceCount(Math.max(n, Number(post.trace_count || 0)))}
+      />
     </article>
   );
 }

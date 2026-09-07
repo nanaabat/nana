@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ProjectList } from "@/components/projects/ProjectList";
 import { canAddProject } from "@/lib/billing/plan-gates";
 import {
@@ -29,6 +29,50 @@ function normalizePlan(raw: unknown): PlanSlug {
   return "free";
 }
 
+/** Strip client cache-bust so we never persist ?v= into local project state. */
+export function stripCoverCacheBust(url: string | null | undefined): string {
+  const raw = String(url || "").trim();
+  if (!raw) return "";
+  return raw.replace(/([?&])v=\d+/g, "$1").replace(/[?&]$/, "").replace(/\?&/, "?");
+}
+
+/**
+ * Prefer sticky manual faces from local state when a quiet refresh races ahead of DB.
+ * Server wins when it has a cover; otherwise keep the local manual cover.
+ */
+export function mergeProjectCovers(
+  incoming: ProjectWithMeta[],
+  previous: ProjectWithMeta[],
+): ProjectWithMeta[] {
+  const prevById = new Map(previous.map((p) => [p.id, p]));
+  return incoming.map((row) => {
+    const prev = prevById.get(row.id);
+    if (!prev) return row;
+    const serverCover = stripCoverCacheBust(row.cover_preview_url);
+    const localCover = stripCoverCacheBust(prev.cover_preview_url);
+    const localManual = String(prev.cover_record_id || "") === "manual" && Boolean(localCover);
+    if (serverCover) {
+      return {
+        ...row,
+        cover_preview_url: serverCover,
+        cover_media_kind: row.cover_media_kind ?? prev.cover_media_kind ?? null,
+        cover_mime: row.cover_mime ?? prev.cover_mime ?? null,
+        cover_record_id: row.cover_record_id ?? prev.cover_record_id ?? null,
+      };
+    }
+    if (localManual) {
+      return {
+        ...row,
+        cover_preview_url: localCover,
+        cover_record_id: "manual",
+        cover_media_kind: prev.cover_media_kind ?? row.cover_media_kind ?? null,
+        cover_mime: prev.cover_mime ?? row.cover_mime ?? null,
+      };
+    }
+    return row;
+  });
+}
+
 type Props = {
   initialProjects: ProjectWithMeta[];
   initialPlan: PlanSlug;
@@ -37,6 +81,7 @@ type Props = {
 
 /**
  * Content first: paint SSR / localStorage vaults immediately, refresh quietly.
+ * Manual face uploads merge across quiet refresh so stills stick.
  */
 export function ProjectsPageClient({
   initialProjects,
@@ -47,6 +92,7 @@ export function ProjectsPageClient({
     if (initialProjects.length > 0) return initialProjects;
     return loadProjectsFromStorage();
   });
+  const projectsRef = useRef(projects);
   const [showDbSetup, setShowDbSetup] = useState(false);
   const [plan, setPlan] = useState<PlanSlug>(initialPlan);
   const [pinIds, setPinIds] = useState<string[] | null>(() =>
@@ -55,10 +101,22 @@ export function ProjectsPageClient({
   const [profile, setProfile] = useState<ProfileSeed | null>(initialProfile);
   const [refreshing, setRefreshing] = useState(false);
 
+  useEffect(() => {
+    projectsRef.current = projects;
+  }, [projects]);
+
   const applyProjects = useCallback((list: ProjectWithMeta[]) => {
+    projectsRef.current = list;
     setProjects(list);
     saveProjectsToStorage(list);
   }, []);
+
+  const applyIncomingProjects = useCallback(
+    (incoming: ProjectWithMeta[]) => {
+      applyProjects(mergeProjectCovers(incoming, projectsRef.current));
+    },
+    [applyProjects],
+  );
 
   const refetchProjects = useCallback(async () => {
     setRefreshing(true);
@@ -66,7 +124,7 @@ export function ProjectsPageClient({
       const res = await fetch("/api/projects", { cache: "no-store", credentials: "include" });
       if (res.ok) {
         setShowDbSetup(false);
-        applyProjects((await res.json()) as ProjectWithMeta[]);
+        applyIncomingProjects((await res.json()) as ProjectWithMeta[]);
         return;
       }
       const errBody = (await res.json().catch(() => ({}))) as { error?: string };
@@ -78,7 +136,7 @@ export function ProjectsPageClient({
     } finally {
       setRefreshing(false);
     }
-  }, [applyProjects]);
+  }, [applyIncomingProjects]);
 
   useEffect(() => {
     if (initialProjects.length > 0) {
@@ -135,7 +193,7 @@ export function ProjectsPageClient({
         }
         if (projectsRes.ok) {
           setShowDbSetup(false);
-          applyProjects((await projectsRes.json()) as ProjectWithMeta[]);
+          applyIncomingProjects((await projectsRes.json()) as ProjectWithMeta[]);
           return;
         }
         const errBody = (await projectsRes.json().catch(() => ({}))) as { error?: string };
@@ -152,7 +210,7 @@ export function ProjectsPageClient({
     return () => {
       cancelled = true;
     };
-  }, [applyProjects]);
+  }, [applyIncomingProjects]);
 
   useEffect(() => {
     const onFocus = () => void refetchProjects();
@@ -164,12 +222,13 @@ export function ProjectsPageClient({
 
   const onCoverChange = useCallback(
     (projectId: string, coverPreviewUrl: string, coverMediaKind?: "image" | "video" | null) => {
+      const clean = stripCoverCacheBust(coverPreviewUrl);
       applyProjects(
-        projects.map((p) =>
+        projectsRef.current.map((p) =>
           p.id === projectId
             ? {
                 ...p,
-                cover_preview_url: coverPreviewUrl,
+                cover_preview_url: clean || coverPreviewUrl,
                 cover_record_id: "manual",
                 cover_media_kind: coverMediaKind ?? p.cover_media_kind ?? null,
               }
@@ -177,7 +236,7 @@ export function ProjectsPageClient({
         ),
       );
     },
-    [applyProjects, projects],
+    [applyProjects],
   );
 
   return (
