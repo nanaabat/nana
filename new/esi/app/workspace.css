@@ -5547,6 +5547,47 @@ button.esi-vaurs-pulse__cell:focus-visible {
   line-height: 1.2;
 }
 
+/* Vous: one quiet pile (worlds + Trending/Explore), no title chrome */
+.esi-vaultverse--vous .esi-vaultverse__head--quiet {
+  margin-bottom: 0.55rem;
+}
+
+.esi-vaultverse--vous .esi-vaultverse__title {
+  display: none;
+}
+
+.esi-vaultverse__pile {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.65rem;
+}
+
+.esi-vaultverse__chip {
+  border: 1px solid var(--esi-border-subtle);
+  background: var(--esi-surface);
+  color: var(--esi-text-muted);
+  border-radius: 0.65rem;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.8rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.esi-vaultverse__chip.is-on {
+  background: var(--esi-text);
+  color: var(--esi-bg);
+  border-color: transparent;
+}
+
+.esi-vaultverse__chip.is-lit.is-on {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--esi-text) 35%, transparent);
+}
+
+.esi-vv-card-pills.is-trending.is-ready .esi-vv-card-pill-item {
+  animation-duration: 0.55s;
+}
+
 /* Vaultverse: ink modes + Pinterest vault-card pills (no orange) */
 .esi-vaultverse--worlds .esi-vaultverse__head {
   margin-bottom: 0.75rem;
@@ -6364,11 +6405,6 @@ button.esi-vaurs-pulse__cell:focus-visible {
 .esi-vault-trace-sheet__draw:disabled {
   opacity: 0.45;
   cursor: not-allowed;
-}
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -70%) scale(1);
-  }
 }
 
 .esi-verse-post__trace {
