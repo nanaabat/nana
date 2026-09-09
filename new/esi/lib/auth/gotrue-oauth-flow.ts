@@ -1,3 +1,4 @@
+import { sanitizeLoginNext } from "@/lib/auth/login-next-path";
 /**
  * Website Google / email sign-in without a browser PKCE cookie.
  *
@@ -43,6 +44,7 @@ export type PkcePair = {
 export type SealedOAuthFlow = {
   verifier: string;
   intent: AuthIntent;
+  next?: string | null;
 };
 
 function flowSecret(): string {
@@ -68,6 +70,7 @@ export function sealOAuthFlow(flow: SealedOAuthFlow, now = Date.now()): string {
   const payload = JSON.stringify({
     v: flow.verifier,
     i: flow.intent,
+    n: sanitizeLoginNext(flow.next),
     e: now + OAUTH_FLOW_MAX_AGE_SECONDS * 1000,
   });
   const key = aesKey();
@@ -95,13 +98,13 @@ export function unsealOAuthFlow(
     const json = Buffer.concat([decipher.update(encrypted), decipher.final()]).toString(
       "utf8",
     );
-    const parsed = JSON.parse(json) as { v?: unknown; i?: unknown; e?: unknown };
+    const parsed = JSON.parse(json) as { v?: unknown; i?: unknown; n?: unknown; e?: unknown };
     if (typeof parsed.v !== "string" || parsed.v.length < 16) return null;
     const intent = parseAuthIntent(typeof parsed.i === "string" ? parsed.i : null);
     if (!intent) return null;
     const exp = typeof parsed.e === "number" ? parsed.e : 0;
     if (!Number.isFinite(exp) || exp < now) return null;
-    return { verifier: parsed.v, intent };
+    return { verifier: parsed.v, intent, next: sanitizeLoginNext(typeof parsed.n === "string" ? parsed.n : null) };
   } catch {
     return null;
   }

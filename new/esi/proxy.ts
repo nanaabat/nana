@@ -1,3 +1,5 @@
+import { productLoginDestination } from "@/lib/auth/vault-entry";
+import { migrateVaultSessionCookies } from "@/lib/auth/vault-cookie-migration";
 /**
  * Next.js Proxy (replaces deprecated middleware).
  * Refresh Supabase session, protect app routes, block AI scrapers, and resolve landing theme.
@@ -124,7 +126,7 @@ function applyEsiTheme(
   });
 }
 
-export async function proxy(request: NextRequest) {
+async function proxyImpl(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const ua = request.headers.get("user-agent");
   const host = request.nextUrl.hostname.toLowerCase();
@@ -186,7 +188,10 @@ export async function proxy(request: NextRequest) {
       copyResponseCookies(jar, response);
       return response;
     }
-    const response = NextResponse.rewrite(vaultHome);
+    const vaultHeaders = new Headers(request.headers);
+    vaultHeaders.set("x-pathname", "/projects");
+    vaultHeaders.set("x-esi-next", `/projects${vaultHome.search}`);
+    const response = NextResponse.rewrite(vaultHome, { request: { headers: vaultHeaders } });
     copyResponseCookies(jar, response);
     return response;
   }
@@ -199,7 +204,7 @@ export async function proxy(request: NextRequest) {
     const jar = NextResponse.next();
     ticket = await attachRefreshedGoTrueSession(request, jar, ticket);
     ii1.pathname = ii1FrontDoorDestination(localTicketMeansSignedIn(ticket));
-    const response = NextResponse.rewrite(ii1);
+    const response = NextResponse.rewrite(ii1, { request: { headers: new Headers(request.headers) } });
     copyResponseCookies(jar, response);
     return response;
   }
@@ -212,7 +217,7 @@ export async function proxy(request: NextRequest) {
       : pathname;
   requestHeaders.set("x-esi-next", pathWithSearch);
 
-  const response = NextResponse.next({
+  let response = NextResponse.next({
     request: { headers: requestHeaders },
   });
 
@@ -296,7 +301,9 @@ export async function proxy(request: NextRequest) {
       if (isChoosePlanPage && !isWelcomePreview) {
         const signupUrl = new URL("/signup", request.url);
         signupUrl.searchParams.set("next", "/choose-plan");
-        return NextResponse.redirect(signupUrl);
+        const signupRedirect = NextResponse.redirect(signupUrl);
+        copyResponseCookies(response, signupRedirect);
+        return signupRedirect;
       }
 
       if (isAppRoute(pathname)) {
@@ -304,7 +311,9 @@ export async function proxy(request: NextRequest) {
           request.cookies.get(RETURNING_VISITOR_COOKIE)?.value,
         );
         const authPath = authEntryPath(pathWithSearch, returning);
-        return NextResponse.redirect(new URL(authPath, request.url));
+        const authRedirect = NextResponse.redirect(new URL(authPath, request.url));
+        copyResponseCookies(response, authRedirect);
+        return authRedirect;
       }
 
       return response;
@@ -312,12 +321,21 @@ export async function proxy(request: NextRequest) {
 
     let ticket = await trustLocalCookieSession(request.cookies.getAll());
     ticket = await attachRefreshedGoTrueSession(request, response, ticket);
+    if (request.headers.get("cookie") !== requestHeaders.get("cookie")) {
+      requestHeaders.set("cookie", request.headers.get("cookie") ?? "");
+      const renewed = NextResponse.next({ request: { headers: requestHeaders } });
+      copyResponseCookies(response, renewed);
+      applyCrawlHeaders(request, renewed);
+      response = renewed;
+    }
     const isLoggedIn = localTicketMeansSignedIn(ticket);
 
     if (isChoosePlanPage && !isLoggedIn && !isWelcomePreview) {
       const signupUrl = new URL("/signup", request.url);
       signupUrl.searchParams.set("next", "/choose-plan");
-      return NextResponse.redirect(signupUrl);
+      const signupRedirect = NextResponse.redirect(signupUrl);
+      copyResponseCookies(response, signupRedirect);
+      return signupRedirect;
     }
 
     if (isAppRoute(pathname) && !isLoggedIn) {
@@ -326,7 +344,9 @@ export async function proxy(request: NextRequest) {
         request.cookies.get(RETURNING_VISITOR_COOKIE)?.value
       );
       const authPath = authEntryPath(pathWithSearch, returning);
-      return NextResponse.redirect(new URL(authPath, request.url));
+      const authRedirect = NextResponse.redirect(new URL(authPath, request.url));
+      copyResponseCookies(response, authRedirect);
+      return authRedirect;
     }
 
     if ((isLoginPage || isSignupPage) && isLoggedIn) {
@@ -335,15 +355,19 @@ export async function proxy(request: NextRequest) {
         // Connect page sets cookie + short cancel window before finalize (not silent).
         const link = new URL("/desktop/connect", request.url);
         link.searchParams.set("desktop_exchange_key_hash", desktopHash.trim().toLowerCase());
-        return NextResponse.redirect(link);
+        const desktopRedirect = NextResponse.redirect(link);
+        copyResponseCookies(response, desktopRedirect);
+        return desktopRedirect;
       }
       const after =
         request.nextUrl.searchParams.get("redirect")?.trim() ||
         request.nextUrl.searchParams.get("next")?.trim() ||
         "";
       const safe =
-        after.startsWith("/") && !after.startsWith("//") ? after : "/workspace";
-      return NextResponse.redirect(new URL(safe, request.url));
+        productLoginDestination(host, after);
+      const destination = NextResponse.redirect(new URL(safe, request.url));
+      copyResponseCookies(response, destination);
+      return destination;
     }
   } catch {
     // Soft-fail when cookies exist: idle / auth blip is not logout.
@@ -359,7 +383,9 @@ export async function proxy(request: NextRequest) {
         request.cookies.get(RETURNING_VISITOR_COOKIE)?.value,
       );
       const authPath = authEntryPath(pathWithSearch, returning);
-      return NextResponse.redirect(new URL(authPath, request.url));
+      const authRedirect = NextResponse.redirect(new URL(authPath, request.url));
+      copyResponseCookies(response, authRedirect);
+      return authRedirect;
     }
   }
 
@@ -375,3 +401,9 @@ export const config = {
     "/((?!_next/static|_next/image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|mp4|woff2)$).*)",
   ],
 };
+
+export async function proxy(request: NextRequest) {
+  const originalCookie = request.headers.get("cookie");
+  const response = await proxyImpl(request);
+  return migrateVaultSessionCookies(response, new URL(request.url).hostname, originalCookie);
+}
