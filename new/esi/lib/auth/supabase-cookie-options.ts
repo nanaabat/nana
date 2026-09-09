@@ -4,7 +4,7 @@
  * p4x2q8 and test / localhost stay host-only so stage identity planes do not mix.
  */
 
-import { ESI_II1_HOST } from "@/lib/config/public-hosts";
+import { ESI_II1_HOST, ESI_VAULT_HOST } from "@/lib/config/public-hosts";
 
 export const SUPABASE_COOKIE_MAX_AGE_SECONDS = 400 * 24 * 60 * 60;
 
@@ -13,6 +13,7 @@ const SHARED_SESSION_HOSTS = new Set([
   "tryesi.com",
   "www.tryesi.com",
   ESI_II1_HOST.toLowerCase(),
+  ESI_VAULT_HOST.toLowerCase(),
   "line.tryesi.com",
 ]);
 

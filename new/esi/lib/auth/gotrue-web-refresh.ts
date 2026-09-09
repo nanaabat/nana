@@ -10,6 +10,8 @@ import type { NextRequest, NextResponse } from "next/server";
 import { decodeJwtPayload } from "@/lib/auth/jwt-compat";
 import {
   applyGoTrueSessionCookies,
+  encodeGoTrueSessionCookieParts,
+  gotrueSessionCookieName,
   gotrueAnonKey,
   gotruePublicUrl,
   isGoTruePublicConfigured,
@@ -133,6 +135,12 @@ export async function attachRefreshedGoTrueSession(
   }
 
   applyGoTrueSessionCookies(response, session, request.nextUrl.hostname);
+  // Server Components on this navigation must see the renewed session too.
+  const base = gotrueSessionCookieName();
+  for (const cookie of request.cookies.getAll()) {
+    if (cookie.name === base || cookie.name.startsWith(base + ".")) request.cookies.delete(cookie.name);
+  }
+  for (const cookie of encodeGoTrueSessionCookieParts(session)) request.cookies.set(cookie.name, cookie.value);
   const next = await trustLocalAccessToken(session.accessToken, { hasRefresh: true });
   return { ...next, refreshToken: session.refreshToken };
 }
