@@ -1,3 +1,4 @@
+import { productLoginDestination } from "@/lib/auth/vault-entry";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -14,7 +15,7 @@ import {
 import { isIi1AuthNext } from "@/lib/auth/ii1-handle";
 import { sanitizeIi1Next } from "@/lib/ii1/post-auth";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
-import { isIi1ProductHost } from "@/lib/config/public-hosts";
+import { isIi1ProductHost, isVaultProductHost } from "@/lib/config/public-hosts";
 import { normalizeDesktopExchangeKeyHash } from "@/lib/desktop/exchange-key-hash";
 import { hasPendingDesktopExchange } from "@/lib/desktop/pending-exchange";
 import { headers } from "next/headers";
@@ -49,6 +50,22 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   }
   const user = await getCurrentUser();
   const host = (await headers()).get("host");
+
+  if (isVaultProductHost(host)) {
+    const vaultNext = productLoginDestination(host, params.next, params.redirect);
+    if (user) redirect(vaultNext);
+    return (
+      <main className="esi-auth-page">
+        <section className="esi-auth__form" aria-label="Vault account">
+          <h1>Sign in to Vault</h1>
+          <p>Continue to your vaults and Verse.</p>
+          <Suspense fallback={<p>Loading sign-in…</p>}>
+            <LoginForm variant="login" surface="vault" authNext={vaultNext} />
+          </Suspense>
+        </section>
+      </main>
+    );
+  }
 
   // II.I host, or any feed/deep-link next: stay on /welcome (not ESI workspace).
   if (

@@ -1,8 +1,9 @@
+import { productLoginDestination } from "@/lib/auth/vault-entry";
 import { NextResponse } from "next/server";
 import { canonicalWebOrigin } from "@/lib/auth/canonical-web-origin";
 import { parseAuthIntent } from "@/lib/auth/auth-intent-shared";
 import { AUTH_INTENT_COOKIE } from "@/lib/auth/auth-intent-shared";
-import { LOGIN_NEXT_COOKIE } from "@/lib/auth/login-next-cookie";
+import { LOGIN_NEXT_COOKIE, readLoginNextCookie } from "@/lib/auth/login-next-cookie";
 import { sanitizeLoginNext } from "@/lib/auth/login-next-path";
 import {
   OAUTH_FLOW_COOKIE,
@@ -41,9 +42,9 @@ export async function GET(request: Request) {
   }
 
   const intent = parseAuthIntent(requestUrl.searchParams.get("intent")) ?? "login";
-  const next = sanitizeLoginNext(requestUrl.searchParams.get("next"));
+  const next = sanitizeLoginNext(requestUrl.searchParams.get("next")) ?? await readLoginNextCookie();
   const { verifier, challenge } = createPkcePair();
-  const flow = sealOAuthFlow({ verifier, intent });
+  const flow = sealOAuthFlow({ verifier, intent, next: productLoginDestination(new URL(origin).hostname, next) });
   const authorize = buildGoogleAuthorizeUrl({
     origin,
     intent,
