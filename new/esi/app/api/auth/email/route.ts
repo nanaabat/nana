@@ -1,3 +1,5 @@
+import { readLoginNextCookie } from "@/lib/auth/login-next-cookie";
+import { productLoginDestination } from "@/lib/auth/vault-entry";
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { canonicalWebOrigin } from "@/lib/auth/canonical-web-origin";
@@ -59,7 +61,7 @@ export async function POST(request: Request) {
   const origin = canonicalWebOrigin(`${proto}://${host}`);
 
   const { verifier, challenge } = createPkcePair();
-  const flow = sealOAuthFlow({ verifier, intent });
+  const flow = sealOAuthFlow({ verifier, intent, next: productLoginDestination(host, typeof rec.next === "string" ? rec.next : await readLoginNextCookie()) });
   const redirectTo = buildAuthCallbackUrl(origin, intent, flow);
   const { error } = await gotrueRequestEmailOtp({
     email,

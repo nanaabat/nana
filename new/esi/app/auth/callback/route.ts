@@ -1,3 +1,5 @@
+import { migrateVaultSessionCookies } from "@/lib/auth/vault-cookie-migration";
+import { productLoginDestination } from "@/lib/auth/vault-entry";
 /**
  * Auth callback for tryesi.com / ii.tryesi.com (and previews).
  * Signup creates a profile; login requires an existing signed-up profile.
@@ -30,7 +32,6 @@ import {
 import {
   clearLoginNextCookie,
   readLoginNextCookie,
-  resolveLoginDestination,
 } from "@/lib/auth/login-next-cookie";
 import {
   AUTH_INTENT_COOKIE,
@@ -154,14 +155,14 @@ async function rejectLoginWithoutSignup(
   return redirectNoAccount(origin, ii1, []);
 }
 
-export async function GET(request: Request) {
+async function GETImpl(request: Request) {
   const requestUrl = new URL(request.url);
   const origin = canonicalWebOrigin(requestUrl.origin);
   const { searchParams } = requestUrl;
   const code = searchParams.get("code");
   const nextFromQuery = searchParams.get("next");
   const nextFromCookie = await readLoginNextCookie();
-  const next = resolveLoginDestination(nextFromQuery, nextFromCookie);
+  let next = productLoginDestination(new URL(origin).hostname, nextFromQuery, nextFromCookie);
   const cookieStore = await cookies();
 
   // Prefer intent from callback URL (survives Google → auth.tryesi.com), then cookie.
@@ -174,7 +175,9 @@ export async function GET(request: Request) {
     const path = isIi1AuthNext(next)
       ? `/welcome?tab=signin&error=${kind}`
       : `/login?error=${kind}`;
-    const response = NextResponse.redirect(`${origin}${path}`);
+    const failure = new URL(path, origin);
+    failure.searchParams.set("next", next);
+    const response = NextResponse.redirect(failure);
     response.cookies.delete(OAUTH_FLOW_COOKIE);
     return response;
   }
@@ -191,6 +194,7 @@ export async function GET(request: Request) {
       return oauthFail("oauth_expired");
     }
 
+    next = productLoginDestination(new URL(origin).hostname, flow.next, nextFromQuery, nextFromCookie);
     const resolvedIntent: AuthIntent = flow.intent || intent;
 
     let host: string | null = null;
@@ -348,4 +352,10 @@ export async function GET(request: Request) {
   }
 
   return NextResponse.redirect(`${origin}/login?error=auth`);
+}
+
+export async function GET(request: Request) {
+  const originalCookie = request.headers.get("cookie");
+  const response = await GETImpl(request);
+  return migrateVaultSessionCookies(response, new URL(request.url).hostname, originalCookie);
 }

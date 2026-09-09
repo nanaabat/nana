@@ -100,6 +100,7 @@ export function ProjectsPageClient({
   );
   const [profile, setProfile] = useState<ProfileSeed | null>(initialProfile);
   const [refreshing, setRefreshing] = useState(false);
+  const [sessionExpired, setSessionExpired] = useState(false);
 
   useEffect(() => {
     projectsRef.current = projects;
@@ -122,7 +123,9 @@ export function ProjectsPageClient({
     setRefreshing(true);
     try {
       const res = await fetch("/api/projects", { cache: "no-store", credentials: "include" });
+      if (res.status === 401) { setSessionExpired(true); return; }
       if (res.ok) {
+        setSessionExpired(false);
         setShowDbSetup(false);
         applyIncomingProjects((await res.json()) as ProjectWithMeta[]);
         return;
@@ -155,6 +158,11 @@ export function ProjectsPageClient({
           fetch("/api/profile", { cache: "no-store", credentials: "include" }),
         ]);
         if (cancelled) return;
+        if ([projectsRes, meRes, profileRes].some(res => res.status === 401)) {
+          setSessionExpired(true);
+          return;
+        }
+        setSessionExpired(false);
         if (meRes.ok) {
           const me = (await meRes.json().catch(() => ({}))) as { plan?: string };
           setPlan(normalizePlan(me.plan));
@@ -241,6 +249,15 @@ export function ProjectsPageClient({
 
   return (
     <div className="esi-projects-page esi-projects-page--docked">
+      {sessionExpired && (
+        <div role="alert">
+          <p>Your session needs to be renewed to continue.</p>
+          <button type="button" onClick={() => {
+            const next = window.location.pathname + window.location.search;
+            window.location.assign("/login?" + new URLSearchParams({ next }));
+          }}>Continue to Vault</button>
+        </div>
+      )}
       {showDbSetup && (
         <div className="mb-6">
           <DatabaseSetupNotice />
