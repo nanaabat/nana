@@ -1,3 +1,4 @@
+import { VaultEmailCodeForm } from "@/components/auth/VaultEmailCodeForm";
 import { productLoginDestination } from "@/lib/auth/vault-entry";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
@@ -60,7 +61,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           <h1>Sign in to Vault</h1>
           <p>Continue to your vaults and Verse.</p>
           <Suspense fallback={<p>Loading sign-in…</p>}>
-            <LoginForm variant="login" surface="vault" authNext={vaultNext} />
+            <VaultEmailCodeForm variant="login" authNext={vaultNext} />
           </Suspense>
         </section>
       </main>
