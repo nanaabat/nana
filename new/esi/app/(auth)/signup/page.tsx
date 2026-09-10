@@ -1,3 +1,5 @@
+import { VaultEmailCodeForm } from "@/components/auth/VaultEmailCodeForm";
+import { productLoginDestination } from "@/lib/auth/vault-entry";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
@@ -12,7 +14,7 @@ import {
 import { isIi1AuthNext } from "@/lib/auth/ii1-handle";
 import { sanitizeIi1Next } from "@/lib/ii1/post-auth";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
-import { isIi1ProductHost } from "@/lib/config/public-hosts";
+import { isIi1ProductHost, isVaultProductHost } from "@/lib/config/public-hosts";
 import { ensureProfileForUser, profileNeedsOnboarding } from "@/lib/db/profiles";
 import { withSupabaseTimeout } from "@/lib/db/supabase-timeout";
 import { headers } from "next/headers";
@@ -25,6 +27,22 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
   const params = await searchParams;
   const user = await getCurrentUser();
   const host = (await headers()).get("host");
+
+  if (isVaultProductHost(host)) {
+    const vaultNext = productLoginDestination(host, params.next, params.redirect);
+    if (user) redirect(vaultNext);
+    return (
+      <main className="esi-auth-page">
+        <section className="esi-auth__form" aria-label="Vault account">
+          <h1>Create your Vault account</h1>
+          <p>Continue to your vaults and Verse.</p>
+          <Suspense fallback={<p>Loading sign-in…</p>}>
+            <VaultEmailCodeForm variant="signup" authNext={vaultNext} />
+          </Suspense>
+        </section>
+      </main>
+    );
+  }
 
   const next = resolveLoginDestination(params.next, params.redirect, "/choose-plan");
 

@@ -97,7 +97,7 @@ export function LoginForm({
   returning?: boolean;
   /** Post-auth path stored via /api/auth/set-next before OAuth/magic link. */
   authNext?: string;
-  surface?: "default" | "ii1";
+  surface?: "default" | "ii1" | "vault";
   onBeforeAuth?: () => Promise<void>;
   onNeedSignup?: () => void;
   onNeedSignin?: () => void;
@@ -199,6 +199,7 @@ export function LoginForm({
         body: JSON.stringify({
           email: email.trim(),
           intent,
+          next: authNext ?? searchParams.get("next") ?? searchParams.get("redirect"),
         }),
       });
       const data = await readJsonResponse(res);
@@ -258,7 +259,7 @@ export function LoginForm({
           Auth is not configured on this host. Set the AWS GoTrue public URL and
           anon key in <code className="esi-auth__code">.env.local</code>.
         </p>
-        {surface === "ii1" ? null : (
+        {surface !== "default" ? null : (
           <>
             <Link href="/workspace" className="esi-auth__demo-cta">
               <Button variant="primary" className="esi-auth__submit w-full">
@@ -309,7 +310,7 @@ export function LoginForm({
                 </Button>
               </div>
             ) : (
-              <Link href={surface === "ii1" ? "/welcome?tab=signup" : "/signup"} className="block pt-1">
+              <Link href={surface === "ii1" ? "/welcome?tab=signup" : authNext ? `/signup?${new URLSearchParams({ next: authNext })}` : "/signup"} className="block pt-1">
                 <Button variant="primary" className="w-full">
                   Sign up
                 </Button>
@@ -327,7 +328,7 @@ export function LoginForm({
             </p>
           ) : /Accept the Terms/i.test(error) ? null : (
             <>
-              {surface === "ii1" ? null : (
+              {surface !== "default" ? null : (
                 <Link href="/workspace" className="block pt-1">
                   <Button variant="secondary" className="w-full">
                     Continue as demo
@@ -406,7 +407,7 @@ export function LoginForm({
 
       <p className="esi-auth__signup-note">
         {isSignup ? (
-          surface === "ii1" ? null : (
+          surface !== "default" ? null : (
             <>
               After you sign up, you&apos;ll pick Free or Pro, then land in your dashboard. Want Pro
               details first? <Link href="/pricing">See pricing</Link> or{" "}
@@ -414,7 +415,7 @@ export function LoginForm({
             </>
           )
         ) : returning ? (
-          surface === "ii1" ? null : "Same Google or email as when you signed up."
+          surface !== "default" ? null : "Same Google or email as when you signed up."
         ) : surface === "ii1" ? (
           <>
             New here?{" "}
@@ -434,7 +435,7 @@ export function LoginForm({
                 Sign up
               </button>
             ) : (
-              <Link href="/signup">Sign up</Link>
+              <Link href={authNext ? `/signup?${new URLSearchParams({ next: authNext })}` : "/signup"}>Sign up</Link>
             )}
             .
           </>
@@ -447,7 +448,7 @@ export function LoginForm({
                 Sign in
               </button>
             ) : (
-              <Link href={surface === "ii1" ? "/welcome?tab=signin" : "/login"}>Sign in</Link>
+              <Link href={surface === "ii1" ? "/welcome?tab=signin" : authNext ? `/login?${new URLSearchParams({ next: authNext })}` : "/login"}>Sign in</Link>
             )}
             .
           </>
@@ -459,7 +460,7 @@ export function LoginForm({
                 Sign up
               </button>
             ) : (
-              <Link href={surface === "ii1" ? "/welcome?tab=signup" : "/signup"}>Sign up</Link>
+              <Link href={surface === "ii1" ? "/welcome?tab=signup" : authNext ? `/signup?${new URLSearchParams({ next: authNext })}` : "/signup"}>Sign up</Link>
             )}
             .
           </>
