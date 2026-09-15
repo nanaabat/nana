@@ -6664,11 +6664,33 @@ button.esi-vaurs-pulse__cell:focus-visible {
 }
 
 .esi-vault-trace-sheet__overlay {
+  position: relative;
+  overflow: hidden;
   margin-top: 0.4rem;
-  width: min(100%, 12rem);
+  width: min(100%, 20rem);
   border-radius: 0.55rem;
   border: 1px solid var(--esi-border-subtle);
   display: block;
+}
+
+.esi-vault-trace-sheet__original {
+  position: absolute;
+  inset: 0;
+}
+
+.esi-vault-trace-sheet__still {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.esi-vault-trace-sheet__ink {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .esi-vault-trace-sheet__composer {
