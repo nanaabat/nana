@@ -1,11 +1,7 @@
 "use client";
 
 import { type ReactNode } from "react";
-import { useDockChromeGesture } from "@/hooks/useDockChromeGesture";
-import { useDraggableDock } from "@/hooks/useDraggableDock";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
-
-const DOCK_POS_KEY = "esi-vaults-dock-pos";
 
 export type VaultsDockSurface = "verse" | "vaurs" | "vaultverse" | "vaults";
 
@@ -100,43 +96,26 @@ export function VaultsFloatingDock({
   avatarUrl = null,
   avatarInitial = "V",
 }: Props) {
-  const {
-    edge,
-    dragging,
-    isDraggable,
-    isVertical,
-    repositionPointerHandlers,
-    positionStyle,
-  } = useDraggableDock(DOCK_POS_KEY, {
-    lockedBottom: true,
-    disableAtMinWidth: undefined,
-  });
-
-  const { guardClick } = useDockChromeGesture({ dragging });
   const av = sanitizeAvatarUrl(avatarUrl);
   const initial = (avatarInitial[0] || "V").toUpperCase();
 
   return (
     <nav
-      className={`esi-vaults-dock esi-vaults-dock--phone is-edge-${edge}${
-        isVertical ? " is-vertical" : " is-horizontal"
-      }${dragging ? " is-dragging" : ""}${!isDraggable ? " esi-vaults-dock--locked" : ""}`}
+      className="esi-vaults-dock esi-vaults-dock--phone esi-vaults-dock--locked is-edge-bottom is-horizontal"
       aria-label="Vault home"
-      data-dock-edge={edge}
-      style={positionStyle}
-      {...repositionPointerHandlers}
+      data-dock-edge="bottom"
     >
       <DockIconBtn
         active={surface === "verse"}
         label="Verse"
-        onClick={guardClick(() => onSurface("verse"))}
+        onClick={() => onSurface("verse")}
       >
         <VerseIcon />
       </DockIconBtn>
       <DockIconBtn
         active={surface === "vaurs"}
         label="Vaurs"
-        onClick={guardClick(() => onSurface("vaurs"))}
+        onClick={() => onSurface("vaurs")}
         className="esi-vaults-dock__vaurs"
       >
         <span className="esi-vaults-dock__avatar" aria-hidden>
@@ -153,7 +132,7 @@ export function VaultsFloatingDock({
         className="esi-vaults-dock__new"
         aria-label="Trace +"
         title="Trace +"
-        onClick={guardClick(onNewTrace)}
+        onClick={onNewTrace}
       >
         <span className="esi-vaults-dock__icon" aria-hidden>
           <NewTraceIcon />
@@ -163,14 +142,14 @@ export function VaultsFloatingDock({
       <DockIconBtn
         active={surface === "vaultverse"}
         label="Vous"
-        onClick={guardClick(() => onSurface("vaultverse"))}
+        onClick={() => onSurface("vaultverse")}
       >
         <VousIcon />
       </DockIconBtn>
       <DockIconBtn
         active={surface === "vaults"}
         label="Vault"
-        onClick={guardClick(() => onSurface("vaults"))}
+        onClick={() => onSurface("vaults")}
       >
         <VaultIcon />
       </DockIconBtn>
