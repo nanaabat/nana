@@ -1,0 +1,90 @@
+/* Vault phone shell: one full-height scroller, safe controls, floating bottom tabs. */
+@media (max-width: 720px) {
+  .esi-workspace.esi-workspace--vault-app,
+  .esi-workspace--vault-app > .esi-workspace__main {
+    height: 100dvh;
+    max-height: 100dvh;
+    min-height: 0;
+  }
+
+  .esi-workspace--vault-app .esi-workspace__content {
+    /* This padding scrolls away with the header, allowing immersive feed scrolling. */
+    padding: calc(env(safe-area-inset-top, 0px) + 0.5rem)
+      max(0.75rem, env(safe-area-inset-right, 0px)) 0
+      max(0.75rem, env(safe-area-inset-left, 0px));
+    scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 0.5rem);
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .esi-workspace--vault-app .esi-workspace__canvas,
+  .esi-workspace--vault-app .esi-projects-page--docked {
+    padding-bottom: 0;
+  }
+
+  .esi-workspace--vault-app .esi-project-list--docked {
+    /* Reserve clearance once, at the end of the feed rather than below the viewport. */
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+    min-height: 0;
+  }
+
+  .esi-workspace--vault-app .esi-vault-app-bar {
+    grid-template-columns: 2.75rem 1fr 2.75rem;
+    position: relative;
+    z-index: 2;
+  }
+
+  .esi-workspace--vault-app .esi-vault-app-bar__menu,
+  .esi-workspace--vault-app .esi-vault-app-bar__new {
+    width: 2.75rem;
+    height: 2.75rem;
+    touch-action: manipulation;
+  }
+
+  .esi-workspace--vault-app .esi-vaults-tabs__quiet--float {
+    /* Never place the updating indicator over the create button. */
+    top: calc(3.5rem + env(safe-area-inset-top, 0px));
+    pointer-events: none;
+  }
+
+  .esi-workspace--vault-app .esi-workspace__rail {
+    box-sizing: border-box;
+    height: 100dvh;
+    max-height: 100dvh;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .esi-workspace--vault-app.is-mobile-nav-open .esi-workspace__content {
+    overflow-y: hidden;
+  }
+}
+
+/* Higher specificity than the legacy edge placement rules; no draggable offset. */
+.esi-vaults-dock.esi-vaults-dock--phone.is-edge-bottom {
+  left: 50%;
+  right: auto;
+  top: auto;
+  bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  width: min(22.5rem, calc(100vw - 1rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+  border-radius: 2rem;
+  touch-action: pan-y;
+  background: color-mix(in srgb, var(--esi-surface) 82%, transparent);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+.esi-vaults-dock--phone .esi-vaults-dock__icon-btn,
+.esi-vaults-dock--phone .esi-vaults-dock__new {
+  min-width: 0;
+  min-height: 2.75rem;
+  border-radius: 1.5rem;
+  touch-action: manipulation;
+}
+
+/* Keep the drawer/backdrop above the dock within the workspace's main stack. */
+.esi-workspace--vault-app.is-mobile-nav-open .esi-vaults-dock--phone {
+  visibility: hidden;
+  pointer-events: none;
+}
