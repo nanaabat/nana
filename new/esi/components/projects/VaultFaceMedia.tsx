@@ -12,13 +12,13 @@ export function VaultFaceMedia(props: {
   /** Optional letter when src is empty / broken (square fillet tiles). */
   placeholder?: string;
 }) {
-  const [broken, setBroken] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const src = (resolveMomentMediaRef(props.src) ?? props.src ?? "").trim();
   const isVideo =
     props.kind === "video" ||
     (props.kind !== "image" && /\.(mp4|webm|mov|m4v)(\?|$)/i.test(src));
 
-  if (!src || broken) {
+  if (!src || failedSrc === src) {
     if (props.placeholder) {
       return (
         <span className={`${props.className || ""} esi-vault-face-media__empty`.trim()} aria-hidden>
@@ -40,7 +40,7 @@ export function VaultFaceMedia(props: {
         loop
         preload="metadata"
         aria-hidden
-        onError={() => setBroken(true)}
+        onError={() => setFailedSrc(src)}
       />
     );
   }
@@ -51,7 +51,8 @@ export function VaultFaceMedia(props: {
       src={src}
       alt=""
       className={props.className}
-      onError={() => setBroken(true)}
+      onError={() => setFailedSrc(src)}
     />
   );
 }
+

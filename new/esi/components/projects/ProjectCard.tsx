@@ -1,4 +1,5 @@
 "use client";
+import { vaultSealCount } from "@/lib/projects/vault-seals";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -112,11 +113,11 @@ export function ProjectCard({
       : "Recently"
     : "No activity yet";
   const stateLabel =
-    project.state_count === 0
+    vaultSealCount(project) === 0
       ? GOS_VAULT_COPY.cardReadyMeta
-      : project.state_count === 1
+      : vaultSealCount(project) === 1
         ? "1 Seal"
-        : `${project.state_count} Seals`;
+        : `${vaultSealCount(project)} Seals`;
 
   const handleDelete = useCallback(
     async (e: React.MouseEvent) => {
@@ -402,3 +403,4 @@ export function ProjectCard({
     </article>
   );
 }
+

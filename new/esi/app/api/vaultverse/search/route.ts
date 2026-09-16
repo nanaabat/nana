@@ -38,8 +38,12 @@ export async function GET(request: Request) {
   try {
     if (mode === "verse") {
       const user = await getCurrentUser();
-      const posts = await listVerseFeedPosts(48, user?.id ?? null);
-      return jsonOk(request, { ok: true, users: [], vaults: [], posts, mode: "verse" });
+      const rawOffset = Number(url.searchParams.get("offset") || 0);
+      const offset = Number.isSafeInteger(rawOffset) && rawOffset >= 0 ? rawOffset : 0;
+      const pageSize = 24;
+      const posts = await listVerseFeedPosts(pageSize + 1, user?.id ?? null, offset);
+      return jsonOk(request, { ok: true, users: [], vaults: [], posts: posts.slice(0, pageSize),
+        nextOffset: posts.length > pageSize ? offset + pageSize : null, mode: "verse" });
     }
     if (q.length >= 1 && mode !== "trending" && mode !== "pills" && mode !== "explore") {
       const result = await searchVaultverse(q, 28);
@@ -58,3 +62,4 @@ export async function GET(request: Request) {
     return jsonError(request, 500, { code: "search_failed", message });
   }
 }
+

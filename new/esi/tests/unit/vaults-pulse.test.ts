@@ -16,12 +16,14 @@ describe("buildVaultsPulseFromProjects", () => {
           updated_at: "2026-03-10T12:00:00.000Z",
           last_state_at: "2026-03-10T12:00:00.000Z",
           state_count: 4,
+          seal_count: 4, seal_days: [{ date: "2026-03-10", count: 4 }],
         },
         {
           created_at: "2026-08-01T12:00:00.000Z",
           updated_at: "2026-08-20T12:00:00.000Z",
           last_state_at: "2026-08-20T12:00:00.000Z",
           state_count: 12,
+          seal_count: 12, seal_days: [{ date: "2026-08-20", count: 12 }],
         },
       ],
       now,
@@ -48,12 +50,14 @@ describe("buildVaultsPulseFromProjects", () => {
         updated_at: "2026-06-15T12:00:00.000Z",
         last_state_at: "2026-06-15T12:00:00.000Z",
         state_count: 3,
+          seal_count: 3, seal_days: [{ date: "2026-06-15", count: 3 }],
       },
       {
         created_at: "2027-01-04T12:00:00.000Z",
         updated_at: "2027-01-04T12:00:00.000Z",
         last_state_at: "2027-01-04T12:00:00.000Z",
         state_count: 5,
+          seal_count: 5, seal_days: [{ date: "2027-01-04", count: 5 }],
       },
     ];
 
@@ -111,3 +115,4 @@ describe("vaultsPulseYearOptions", () => {
     expect(years).toContain(2026);
   });
 });
+

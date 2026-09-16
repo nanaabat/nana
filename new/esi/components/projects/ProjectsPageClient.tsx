@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ProjectList } from "@/components/projects/ProjectList";
 import { canAddProject } from "@/lib/billing/plan-gates";
 import {
-  loadProjectsFromStorage,
   saveProjectsToStorage,
 } from "@/lib/client/projects-store";
 import { DatabaseSetupNotice } from "@/components/projects/DatabaseSetupNotice";
@@ -88,10 +87,7 @@ export function ProjectsPageClient({
   initialPlan,
   initialProfile = null,
 }: Props) {
-  const [projects, setProjects] = useState<ProjectWithMeta[]>(() => {
-    if (initialProjects.length > 0) return initialProjects;
-    return loadProjectsFromStorage();
-  });
+  const [projects, setProjects] = useState<ProjectWithMeta[]>(initialProjects);
   const projectsRef = useRef(projects);
   const [showDbSetup, setShowDbSetup] = useState(false);
   const [plan, setPlan] = useState<PlanSlug>(initialPlan);
@@ -277,3 +273,4 @@ export function ProjectsPageClient({
     </div>
   );
 }
+

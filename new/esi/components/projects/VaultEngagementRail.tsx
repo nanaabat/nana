@@ -1,33 +1,13 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { VaultTraceIcon } from "@/components/vault/VaultTraceIcon";
 import {
   Ii1ForkActionIcon,
   Ii1HeartIcon,
   Ii1ShareIcon,
 } from "@/components/feed/Ii1ActionIcons";
 import { softRailCount } from "@/lib/social/ii1-engagement-rail";
-
-function TraceIcon() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path
-        d="M4 19c3.5-1.2 5.2-4.2 6.2-7.2.7-2.1 2.2-3.8 4.3-4.3 1.6-.4 3.2.1 4.5 1"
-        stroke="currentColor"
-        strokeWidth="1.55"
-        strokeLinecap="round"
-      />
-      <path
-        d="M15.2 6.2 19.5 5l-.8 4.4"
-        stroke="currentColor"
-        strokeWidth="1.55"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="9.2" cy="14.2" r="1.15" fill="currentColor" />
-    </svg>
-  );
-}
 
 type Props = {
   projectId: string;
@@ -145,7 +125,7 @@ export function VaultEngagementRail({
             title="Trace"
             onClick={onTrace}
           >
-            <TraceIcon />
+            <VaultTraceIcon />
           </button>
           {traceLabel ? <span className="esi-vault-rail__count">{traceLabel}</span> : null}
         </span>
@@ -191,3 +171,4 @@ export function VaultEngagementRail({
     </div>
   );
 }
+
