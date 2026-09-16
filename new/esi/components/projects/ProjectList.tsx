@@ -186,11 +186,12 @@ function RecordsLine({
       <svg
         className="esi-vaurs-records__chart"
         viewBox={`0 0 ${w} ${h}`}
+        preserveAspectRatio="none"
         role="img"
         aria-label="Seal records over time"
       >
         <path className="esi-vaurs-records__area" d={area} />
-        <path className="esi-vaurs-records__line" d={line} fill="none" strokeWidth="2.2" />
+        <path className="esi-vaurs-records__line" d={line} fill="none" strokeWidth="2.2" vectorEffect="non-scaling-stroke" />
       </svg>
       <div className="esi-vaurs-records__axis">
         <span>{first}</span>
@@ -312,6 +313,8 @@ export function ProjectList({
   const selectTab = useCallback((next: VaultsDockSurface) => {
     setTab(next);
     if (typeof window === "undefined") return;
+    document.querySelector(".esi-workspace__content")?.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0 });
     const url = new URL(window.location.href);
     url.searchParams.set("tab", next);
     window.history.replaceState({}, "", `${url.pathname}${url.search}`);
@@ -794,7 +797,8 @@ export function ProjectList({
             <p className="esi-vv-card-pills__empty">
               {query.trim()
                 ? "No vaults match that search yet."
-                : "Public vaults for this world will land here."}
+                : vvWorld !== "all" ? `No public vaults in ${VAULT_WORLD_LABELS[vvWorld]} yet.`
+                : vvMode === "pills" ? "No public vault pictures yet." : "No public vaults yet."}
             </p>
           ) : null}
 
@@ -887,4 +891,3 @@ export function ProjectList({
     </section>
   );
 }
-
