@@ -170,6 +170,8 @@ export function buildVerseTripCard(
   face?: VerseTripPick | null,
 ): { primary: VerseTripPick; sides: VerseTripPick[] } | null {
   const trip = picks.filter((p) => p.mediaKind === "seal" || p.mediaKind === "moment");
+  // The vault's chosen face anchors its post; moments remain beside it.
+  if (face) return { primary: face, sides: trip.filter(p => p.mediaUrl !== face.mediaUrl).slice(0, 4) };
   if (trip.length > 0) {
     const sealIdx = trip.findIndex((p) => p.mediaKind === "seal");
     const primary = sealIdx >= 0 ? trip[sealIdx]! : trip[0]!;
@@ -191,3 +193,4 @@ export function versePostId(projectId: string, pick: VerseTripPick): string {
 export function verseCardId(projectId: string, primary: VerseTripPick): string {
   return `${projectId}:card:${versePostId(projectId, primary)}`;
 }
+

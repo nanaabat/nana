@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
+import { canAccessProjectChronicle } from "@/lib/db/public-chronicle";
 import {
   createProjectVaultTrace,
   getProjectTraceCount,
@@ -23,6 +24,8 @@ export async function GET(
     return NextResponse.json({ error: "Project ID required" }, { status: 400 });
   }
   try {
+    const user = await getCurrentUser();
+    if (!(await canAccessProjectChronicle(id, user?.id))) return NextResponse.json({ error: "Vault not found" }, { status: 404 });
     const [traces, trace_count] = await Promise.all([
       listProjectVaultTraces(id, 40),
       getProjectTraceCount(id),
@@ -59,6 +62,7 @@ export async function POST(
   const contentType = request.headers.get("content-type") || "";
 
   try {
+    if (!(await canAccessProjectChronicle(id, user.id))) return NextResponse.json({ error: "Vault not found" }, { status: 404 });
     if (contentType.includes("multipart/form-data")) {
       const form = await request.formData();
       const bodyText = String(form.get("body") || "").trim();
@@ -149,7 +153,8 @@ export async function POST(
     return NextResponse.json({ ok: true, trace, trace_count });
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Could not save trace";
-    const status = /required|Cannot trace|Empty|Overlay/i.test(msg) ? 400 : 500;
+    const status = /required|Cannot trace|Empty|Overlay|Parent Trace/i.test(msg) ? 400 : 500;
     return NextResponse.json({ error: msg }, { status });
   }
 }
+

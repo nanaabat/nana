@@ -97,8 +97,8 @@ describe("vault engagement ranking", () => {
       { id: "4", vault_world: "gaming" },
     ];
     expect(filterVaultsByWorld(rows, "all")).toHaveLength(4);
-    expect(filterVaultsByWorld(rows, "entertainment").map((r) => r.id)).toEqual(["1", "3"]);
-    expect(filterVaultsByWorld(rows, "gaming").map((r) => r.id)).toEqual(["4", "3"]);
+    expect(filterVaultsByWorld(rows, "entertainment").map((r) => r.id)).toEqual(["1"]);
+    expect(filterVaultsByWorld(rows, "gaming").map((r) => r.id)).toEqual(["4"]);
   });
 
   it("ranks search by handle/title relevance then velocity", () => {
@@ -124,16 +124,15 @@ describe("vault engagement ranking", () => {
     expect(ranked[0]?.id).toBe("b");
   });
 
-  it("explore mix differs from pure engagement order for mid tier", () => {
-    const rows = Array.from({ length: 8 }, (_, i) => ({
-      id: String.fromCharCode(97 + i),
-      star_count: 10 - i,
-      trace_count: 0,
-      last_state_at: "2026-09-01T00:00:00.000Z",
-    }));
-    const engagement = rankVaultsByEngagement(rows).map((r) => r.id);
-    const explore = rankVaultsForExplore(rows).map((r) => r.id);
-    expect(explore.slice(0, 2)).toEqual(engagement.slice(0, 2));
-    expect(explore).not.toEqual(engagement);
+  it("keeps empty categories empty and explores by recency rather than popularity", () => {
+    const rows = [
+      { id: "popular", star_count: 100, last_state_at: "2026-01-01", vault_world: "gaming" },
+      { id: "new", star_count: 0, last_state_at: "2026-09-15", vault_world: null },
+    ];
+    expect(filterVaultsByWorld(rows, "robotics")).toEqual([]);
+    expect(rankVaultsByEngagement(rows)[0].id).toBe("popular");
+    expect(rankVaultsForExplore(rows)[0].id).toBe("new");
+    expect(rows[0].id).toBe("popular");
   });
 });
+
