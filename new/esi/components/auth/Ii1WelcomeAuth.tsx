@@ -12,6 +12,7 @@ type Props = {
   returning: boolean;
   initialTab: Tab;
   authNext?: string;
+  accountName?: string;
 };
 
 export function Ii1WelcomeAuth({
@@ -19,6 +20,7 @@ export function Ii1WelcomeAuth({
   returning,
   initialTab,
   authNext = "/explore",
+  accountName = "II.I",
 }: Props) {
   const [tab, setTab] = useState<Tab>(initialTab);
   const [username, setUsername] = useState(rememberedHandle ?? "");
@@ -109,7 +111,7 @@ export function Ii1WelcomeAuth({
 
   return (
     <div className="esi-welcome-page__auth">
-      <div className="esi-welcome-page__tabs" role="tablist" aria-label="II.I account">
+      <div className="esi-welcome-page__tabs" role="tablist" aria-label={`${accountName} account`}>
         <button
           type="button"
           role="tab"
