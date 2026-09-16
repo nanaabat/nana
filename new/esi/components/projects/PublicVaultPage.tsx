@@ -1,5 +1,6 @@
 "use client";
 
+import { VaultFaceMedia } from "./VaultFaceMedia";
 import { useEffect } from "react";
 import Link from "next/link";
 import { PublicVaultMachineEmbed } from "@/components/feed/PublicVaultMachineEmbed";
@@ -25,6 +26,7 @@ type Props = {
   focusStateId?: string | null;
   /** Vault viewcard: last Seal studio still. */
   coverPreviewUrl?: string | null;
+  coverMediaKind?: "image" | "video" | null;
 };
 
 /**
@@ -44,6 +46,7 @@ export function PublicVaultPage({
   canOpenDesk = false,
   focusStateId = null,
   coverPreviewUrl = null,
+  coverMediaKind = null,
 }: Props) {
   const handle = ownerHandle.replace(/^@/, "");
   const crumbName = slug || title;
@@ -96,9 +99,8 @@ export function PublicVaultPage({
 
       {coverPreviewUrl ? (
         <div className="esi-public-vault__viewcard">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={coverPreviewUrl} alt="" />
-          <span className="esi-public-vault__viewcard-label">Last Seal</span>
+          <VaultFaceMedia src={coverPreviewUrl} kind={coverMediaKind} />
+          
         </div>
       ) : null}
 
@@ -128,3 +130,4 @@ export function PublicVaultPage({
     </div>
   );
 }
+

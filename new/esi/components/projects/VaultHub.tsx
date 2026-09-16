@@ -35,6 +35,7 @@ import { ClonePackageButton } from "@/components/projects/ClonePackageButton";
 import { VaultIconButton } from "@/components/vault/VaultIconButton";
 import { VaultInviteIcon, VaultSealsIcon } from "@/components/vault/VaultActionIcons";
 import { ZipInboxPanel } from "@/components/projects/ZipInboxPanel";
+import { VaultHubIcon } from "./VaultHubIcon";
 import { isVaultProductHost } from "@/lib/config/public-hosts";
 
 type SheetRow = {
@@ -85,7 +86,10 @@ export function VaultHub({
 }: VaultHubProps) {
   const router = useRouter();
   const role = (project.membership_role || "owner") as ProjectRole | string;
-  const hubTabs = useMemo(() => vaultHubTabsForRole(role), [role]);
+  const hubTabs = useMemo(() => {
+    const order: VaultHubTab[] = ["chronicle", "pinups", "sheets", "line", "people", "office_hours", "checks", "crit", "settings"];
+    return order.filter(t => vaultHubTabsForRole(role).includes(t));
+  }, [role]);
   const [tab, setTab] = useState<VaultHubTab>(VAULT_HUB_DEFAULT_TAB);
   const [sheets, setSheets] = useState<SheetRow[]>([]);
   const [activeSheet, setActiveSheet] = useState<string | null>(null);
@@ -154,7 +158,7 @@ export function VaultHub({
     setPinupFromUrl(pinup || null);
     setFocusVaultLine(line === "vault");
     if (pinup || line === "thread") setTab("office_hours");
-    else if (line === "vault" && hubTabs.includes("people")) setTab("people");
+    else if (line === "vault" && hubTabs.includes("line")) setTab("line");
     else if (wantChronicle && hubTabs.includes("chronicle")) setTab("chronicle");
     else if (hubTabs.includes(nextTab)) setTab(nextTab);
     else setTab(VAULT_HUB_DEFAULT_TAB);
@@ -166,7 +170,8 @@ export function VaultHub({
       return;
     }
     setTab(next);
-    setFocusVaultLine(next === "people");
+    setFocusVaultLine(next === "line");
+    document.querySelector(".esi-workspace__content")?.scrollTo({ top: 0 });
     if (typeof window === "undefined") return;
     const url = new URL(window.location.href);
     url.searchParams.set("tab", next);
@@ -217,16 +222,17 @@ export function VaultHub({
         <span className="esi-vault-desk__role-pill">{productRoleLabel(role)}</span>
       </header>
 
-      <nav className="esi-vault-desk__tabs" aria-label="Vault">
+      <nav className="esi-vault-desk__tabs esi-vault-detail-dock" aria-label="Vault sections">
         {hubTabs.map((t) => (
           <button
             key={t}
             type="button"
             className={`esi-vault-desk__tab${tab === t ? " is-active" : ""}`}
-            aria-selected={tab === t}
+            aria-current={tab === t ? "page" : undefined}
             onClick={() => go(t)}
           >
-            {vaultHubTabLabel(t)}
+            <VaultHubIcon name={t} />
+            <span>{vaultHubTabLabel(t)}</span>
             {t === "office_hours" && openPinups > 0 ? (
               <span className="esi-vault-desk__badge">{openPinups}</span>
             ) : null}
@@ -270,7 +276,7 @@ export function VaultHub({
                 </div>
               </div>
               {childrenChronicle}
-              <VaultLinePanel projectId={project.id} variant="dock" />
+
             </section>
           ) : null}
 
@@ -429,6 +435,7 @@ export function VaultHub({
             />
           ) : null}
 
+          {tab === "line" && hubTabs.includes("line") ? <VaultLinePanel projectId={project.id} autofocus={focusVaultLine} /> : null}
           {tab === "people" && hubTabs.includes("people") ? (
             <>
               <section className="esi-vault-desk__section">
@@ -438,9 +445,7 @@ export function VaultHub({
                   currentUserId={currentUserId}
                 />
               </section>
-              <section className="esi-vault-desk__section">
-                <VaultLinePanel projectId={project.id} autofocus={focusVaultLine} />
-              </section>
+
             </>
           ) : null}
 
@@ -463,7 +468,7 @@ export function VaultHub({
           ) : null}
         </div>
 
-        <aside className="esi-vault-desk__about" aria-label="About this vault">
+        <aside className="esi-vault-desk__about" aria-label="About this vault"><details><summary>About this vault</summary>
           <section>
             <div className="esi-vault-desk__about-head">
               <h2 className="esi-vault-desk__about-title">About</h2>
@@ -547,7 +552,7 @@ export function VaultHub({
               <strong>{sheets.length}</strong>
             </li>
           </ul>
-        </aside>
+        </details></aside>
       </div>
 
       <ForkVaultModal
@@ -559,3 +564,4 @@ export function VaultHub({
     </div>
   );
 }
+
