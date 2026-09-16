@@ -1524,3 +1524,23 @@ function echoApplyLandState(payloadJson) {
 
 }
 
+
+
+// Export a bounded still without altering the document or selection.
+function echoCaptureChroniclePng() {
+  try {
+    if (!app.documents.length) return echoJson({ error: "No document" });
+    var doc = app.activeDocument;
+    var bounds = doc.artboards[doc.artboards.getActiveArtboardIndex()].artboardRect;
+    var width = Math.abs(bounds[2] - bounds[0]);
+    var height = Math.abs(bounds[1] - bounds[3]);
+    var file = new File(Folder.temp.fsName + "/esi-chronicle-" + new Date().getTime() + ".png");
+    var options = new ExportOptionsPNG24();
+    options.artBoardClipping = true;
+    options.transparency = false;
+    options.antiAliasing = true;
+    options.horizontalScale = options.verticalScale = Math.min(100, 1280 / Math.max(width, height, 1) * 100);
+    doc.exportFile(file, ExportType.PNG24, options);
+    return echoJson({ path: file.fsName });
+  } catch (e) { return echoJson({ error: String(e) }); }
+}

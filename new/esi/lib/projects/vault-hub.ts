@@ -13,6 +13,7 @@ export const VAULT_HUB_TABS = [
   "checks",
   "crit",
   "pinups",
+  "line",
   "people",
   "settings",
 ] as const;
@@ -64,6 +65,8 @@ export function vaultHubTabLabel(tab: VaultHubTab): string {
       return "Crit";
     case "pinups":
       return "Pinup";
+    case "line":
+      return "Line";
     case "people":
       return "People";
     case "settings":
@@ -81,7 +84,7 @@ export function isVaultPeople(role: ProjectRole | string | null | undefined): bo
 
 export function vaultHubTabsForRole(role: ProjectRole | string | null | undefined): VaultHubTab[] {
   return VAULT_HUB_TABS.filter((t) => {
-    if (t === "people") return isVaultPeople(role);
+    if (t === "people" || t === "line") return isVaultPeople(role);
     if (t === "settings") return isVaultPeople(role);
     return true;
   });
@@ -253,3 +256,4 @@ function extOf(name: string): string {
   const i = n.lastIndexOf(".");
   return i >= 0 ? n.slice(i + 1).replace(/^\./, "") : n.replace(/^\./, "");
 }
+

@@ -796,6 +796,22 @@
       });
   }
 
+  function captureChronicleStill(recordId, label, role) {
+    if (!esiConfig || !esiConfig.appUrl || !state.esiProjectId) return Promise.resolve();
+    return evalHostNoArgs("echoCaptureChroniclePng").then(function (raw) {
+      var shot = JSON.parse(raw);
+      if (shot.error || !shot.path) throw new Error(shot.error || "Capture unavailable");
+      var fs = require("fs");
+      var bytes = fs.readFileSync(shot.path);
+      fs.unlinkSync(shot.path);
+      return fetch(esiConfig.appUrl.replace(/\/+$/, "") + "/api/projects/" + state.esiProjectId + "/ooo/viewport", {
+        method: "POST",
+        headers: Object.assign({ "Content-Type": "application/json" }, esiAuthHeaders(esiConfig)),
+        body: JSON.stringify({ client_event_id: recordId, label: label, role: role || "witness", preview_base64: bytes.toString("base64") }),
+      }).then(function (response) { if (!response.ok) throw new Error("Capture upload failed (" + response.status + ")"); });
+    }).catch(function (error) { setStatus("Drawing saved; Chronicle still needs sync: " + error.message); });
+  }
+
   function postChronicleEvent(record, classes) {
     if (!esiConfig || !esiConfig.appUrl || !state.esiProjectId || !record) return Promise.resolve();
     var headers = Object.assign({ "Content-Type": "application/json" }, esiAuthHeaders(esiConfig));
@@ -1331,7 +1347,7 @@
       .then(function (submitted) {
         state.timelineHead = submitted.timeline_head || submitted.record_id || recordId;
         return snapshotAfterRecord(recordId).then(function () {
-          if (!submitted.queued) return postChronicleEvent(record, classifyChange([], creates, [], []));
+          if (!submitted.queued) return postChronicleEvent(record, classifyChange([], creates, [], [])).then(function () { return captureChronicleStill(recordId, "Connected drawing"); });
         }).then(function () {
           return true;
         });
@@ -1541,7 +1557,7 @@
               }
               return snapshotAfterRecord(recordId)
                 .then(function () {
-                  if (!submitted.queued) return postChronicleEvent(record, classes);
+                  if (!submitted.queued) return postChronicleEvent(record, classes).then(function () { return captureChronicleStill(recordId, label); });
                 })
                 .then(function () {
                   return maybeRefreshHistory(true);
@@ -1916,7 +1932,7 @@
       renderList();
       updateButtons();
       setStatus('Sealed "' + name + '". Drawing unchanged.');
-      return postEchoSeal(entry);
+      return postEchoSeal(entry).then(function () { return captureChronicleStill(entry.record_id, name, "studio"); });
     });
   }
 
@@ -2032,3 +2048,4 @@
     ensureDocumentBinding().catch(function () {});
   }, POLL_MS);
 })();
+
