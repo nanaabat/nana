@@ -28,6 +28,11 @@ const config = {
       "auth.tryesi.com",
     ],
   },
+  ios: {
+    contentInset: "never",
+    preferredContentMode: "mobile",
+    backgroundColor: "#f5f5f7",
+  },
   plugins: {
     SplashScreen: {
       launchShowDuration: 900,
@@ -42,3 +47,4 @@ const config = {
 };
 
 module.exports = config;
+
