@@ -1,3 +1,4 @@
+import { attachVaultSealSummaries } from "@/lib/db/vault-seal-summary";
 /**
  * Project CRUD for Esi. Used by API routes.
  * Run migrations including 20260305100000_projects_slug_readme_license.sql.
@@ -196,7 +197,7 @@ async function enrichProjectSessionMeta(
 ): Promise<ProjectWithMeta> {
   let p = await enrichProjectStarredByMe(supabase, project, userId);
   p = await enrichProjectWatchSettings(supabase, p, userId);
-  return p;
+  return (await attachVaultSealSummaries([p]))[0];
 }
 
 function publicOwnerHandle(user: User): string {
@@ -574,7 +575,7 @@ export async function listAccessibleProjectsForUser(userId: string): Promise<Pro
   const sorted = [...byId.values()].sort((a, b) =>
     (b.updated_at || "").localeCompare(a.updated_at || ""),
   );
-  return attachVaultViewcardCovers(sorted);
+  return attachVaultViewcardCovers(await attachVaultSealSummaries(sorted));
 }
 
 /** Vaults the user may fork: own, public/unlisted, or private as collaborator. */
@@ -1197,3 +1198,4 @@ export async function upsertProjectWatchSubscription(
 }
 
 export { DESCRIPTION_MAX_WORDS };
+

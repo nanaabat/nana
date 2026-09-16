@@ -26,6 +26,8 @@ export interface Project {
 export interface ProjectWithMeta extends Project {
   last_state_at: string | null;
   state_count: number;
+  seal_count?: number;
+  seal_days?: { date: string; count: number }[];
   storage_bytes: number;
   /** GitHub-style engagement (see migration 20260329120000_project_engagement). */
   fork_parent_id: string | null;
@@ -60,3 +62,4 @@ export interface ProjectWithMeta extends Project {
   /** Trace comments on this vault. */
   trace_count?: number;
 }
+

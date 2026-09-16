@@ -3,6 +3,8 @@
  * Love uses project_stars (star_count). Trace / share are vault-native counters.
  */
 
+import { vaultSealCount } from "@/lib/projects/vault-seals";
+
 export const VAULT_WORLD_IDS = [
   "entertainment",
   "engineering",
@@ -44,6 +46,7 @@ export function normalizeVaultWorld(
 }
 
 export type VaultEngagementInputs = {
+  seal_count?: number;
   star_count?: number | null;
   fork_count?: number | null;
   trace_count?: number | null;
@@ -78,7 +81,7 @@ export function vaultEngagementScore(input: VaultEngagementInputs): number {
   const traces = Math.max(0, Number(input.trace_count || 0));
   const shares = Math.max(0, Number(input.share_count || 0));
   const visits = Math.max(0, Number(input.public_page_visits || 0));
-  const seals = Math.max(0, Number(input.state_count || 0));
+  const seals = vaultSealCount(input);
   return (
     traces * 5 +
     love * 4 +
@@ -143,15 +146,12 @@ export function rankVaultsForExplore<
     updated_at?: string | null;
   },
 >(rows: T[]): T[] {
-  const ranked = rankVaultsByEngagement(rows);
-  if (ranked.length < 4) return ranked;
-  const head = ranked.slice(0, 2);
-  const mid = ranked.slice(2, Math.min(ranked.length, 18));
-  const rest = ranked.slice(Math.min(ranked.length, 18));
-  // Deterministic "mix": alternate mid vaults by id parity for diversity.
-  const even = mid.filter((_, i) => i % 2 === 0);
-  const odd = mid.filter((_, i) => i % 2 === 1);
-  return [...head, ...odd, ...even, ...rest];
+  // Explore is chronological discovery, independently of popularity.
+  return [...rows].sort((a, b) => {
+    const ta = String(a.last_state_at || a.updated_at || "");
+    const tb = String(b.last_state_at || b.updated_at || "");
+    return tb.localeCompare(ta) || a.id.localeCompare(b.id);
+  });
 }
 
 export function filterVaultsByWorld<T extends { vault_world?: string | null }>(
@@ -159,12 +159,8 @@ export function filterVaultsByWorld<T extends { vault_world?: string | null }>(
   world: VaultWorldId | "all",
 ): T[] {
   if (world === "all") return rows;
-  const exact = rows.filter((r) => normalizeVaultWorld(r.vault_world) === world);
-  // Untagged public vaults fill every world so discovery is never empty when vaults exist.
-  const untagged = rows.filter((r) => normalizeVaultWorld(r.vault_world) == null);
-  const preferred = [...exact, ...untagged.filter((r) => !exact.includes(r))];
-  if (preferred.length > 0) return preferred;
-  return rows;
+  // An empty category is honest. Untagged vaults belong in All only.
+  return rows.filter((r) => normalizeVaultWorld(r.vault_world) === world);
 }
 
 /** Search relevance: title/handle match boost + engagement + recency (IG/Pinterest mix). */

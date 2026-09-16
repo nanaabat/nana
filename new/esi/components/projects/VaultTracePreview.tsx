@@ -1,17 +1,12 @@
 "use client";
 
-import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
+import { traceMediaUrl, traceOverlayLayers } from "@/lib/projects/vault-trace";
 import { VaultFaceMedia } from "./VaultFaceMedia";
 
 export function VaultTracePreview({ overlay }: { overlay?: Record<string, unknown> }) {
-  const inkUrl = typeof overlay?.overlay_url === "string"
-    ? sanitizeAvatarUrl(overlay.overlay_url)
-    : null;
-  const stillUrl = typeof overlay?.still_url === "string"
-    ? sanitizeAvatarUrl(overlay.still_url)
-    : null;
-
-  if (!inkUrl) return null;
+  const layers = traceOverlayLayers(overlay);
+  const stillUrl = traceMediaUrl(overlay?.still_url);
+  if (!layers.length) return null;
 
   return (
     <div
@@ -30,7 +25,12 @@ export function VaultTracePreview({ overlay }: { overlay?: Record<string, unknow
       {/* The PNG retains the drawing canvas ratio, including on older Traces.
           Size the original to that frame using the composer's centered cover crop. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={inkUrl} alt="" className="esi-vault-trace-sheet__ink" />
+      {layers.map((url, i) => (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img key={url} src={url} alt="" className="esi-vault-trace-sheet__ink"
+          style={i === 0 ? undefined : { position: "absolute", inset: 0, width: "100%", height: "100%" }} />
+      ))}
     </div>
   );
 }
+

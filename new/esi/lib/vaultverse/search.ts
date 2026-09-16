@@ -1,4 +1,5 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import { attachVaultSealSummaries } from "@/lib/db/vault-seal-summary";
 import { searchExploreProfiles, getProfilesByUserIds } from "@/lib/db/profiles";
 import { attachVaultViewcardCovers } from "@/lib/chronicle/vault-viewcard";
 import { listPublicChronicleFrames } from "@/lib/db/public-chronicle";
@@ -45,6 +46,7 @@ export type VaultverseUserHit = {
 };
 
 export type VaultverseVaultHit = PublicProjectSummary & {
+  seal_count?: number;
   owner_handle: string;
   owner_display_name?: string | null;
   owner_avatar_url?: string | null;
@@ -58,6 +60,7 @@ export type VaultverseVaultHit = PublicProjectSummary & {
   collaborators?: VaultverseCollaborator[];
   /** Present when row is enriched from projects.owner_id. */
   owner_id?: string;
+  updated_at?: string | null;
 };
 
 /** One Verse card: primary design still + side Moments/Seals. */
@@ -114,7 +117,8 @@ export async function searchVaultverse(query: string, limit = 24): Promise<{
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return { users, vaults: [] };
 
-  const safe = q.replace(/[%_,]/g, "").slice(0, 40);
+  const safe = q.replace(/[%_,()."\\]/g, "").slice(0, 40);
+  if (!safe.trim()) return { users, vaults: [] };
   const take = Math.min(Math.max(limit, 1), 40);
 
   const primary = await admin
@@ -181,16 +185,16 @@ export async function listTrendingPublicVaults(
   const filtered = filterVaultsByWorld(mapped, world);
   const ordered =
     mode === "explore"
-      ? rankVaultsForExplore(filtered)
+      ? diversifyVaultsByOwner(rankVaultsForExplore(filtered), take, 2)
       : mode === "pills"
-        ? diversifyVaultsByOwner(rankVaultsByTrending(filtered), take, 4)
+        ? diversifyVaultsByOwner(rankVaultsByEngagement(filtered.filter(v => Boolean(v.cover_preview_url))), take, 2)
         : diversifyVaultsByOwner(rankVaultsByTrending(filtered), take, 5);
   const ranked = ordered.slice(0, take);
   return enrichVaultHits(ranked);
 }
 
 /** Daily Verse: public vault stills by engagement + recent Seal activity. */
-export async function listVerseDailyPublicVaults(limit = 48): Promise<VaultverseVaultHit[]> {
+export async function listVerseDailyPublicVaults(limit = 48, offset = 0): Promise<VaultverseVaultHit[]> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return [];
 
@@ -199,8 +203,9 @@ export async function listVerseDailyPublicVaults(limit = 48): Promise<Vaultverse
     .from("projects")
     .select(SELECT_ENGAGED)
     .eq("visibility", "public")
-    .order("last_state_at", { ascending: false })
-    .limit(200);
+    .order("updated_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(offset, offset + take - 1);
 
   let rows: Record<string, unknown>[] | null =
     primary.error || !primary.data?.length
@@ -212,13 +217,14 @@ export async function listVerseDailyPublicVaults(limit = 48): Promise<Vaultverse
       .select(SELECT_BASIC)
       .eq("visibility", "public")
       .order("updated_at", { ascending: false })
-      .limit(Math.min(take * 3, 160));
+      .order("id", { ascending: false })
+      .range(offset, offset + take - 1);
     rows = (fallback.data as unknown as Record<string, unknown>[] | null) ?? null;
   }
 
   const mapped = (rows ?? []).map((row) => mapVaultRow(row));
   // Blend recency with engagement, then spread across owners so one user cannot fill Verse.
-  const ranked = diversifyVaultsByOwner(rankVaultsByEngagement(mapped), take, 4);
+  const ranked = mapped;
   return enrichVaultHits(ranked);
 }
 
@@ -229,8 +235,9 @@ export async function listVerseDailyPublicVaults(limit = 48): Promise<Vaultverse
 export async function listVerseFeedPosts(
   limit = 48,
   viewerUserId?: string | null,
+  offset = 0,
 ): Promise<VerseFeedPost[]> {
-  const vaultPool = await listVerseDailyPublicVaults(Math.min(64, Math.max(limit, 24)));
+  const vaultPool = await listVerseDailyPublicVaults(limit, offset);
   if (vaultPool.length === 0) return [];
 
   const perVault: VerseFeedPost[][] = new Array(vaultPool.length);
@@ -305,7 +312,7 @@ export async function listVerseFeedPosts(
 
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, vaultPool.length) }, () => worker()));
 
-  const posts = perVault.flat().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  const posts = perVault.flat();
   const sliced = posts.slice(0, limit);
   if (!viewerUserId) return sliced;
   return attachStarredByMe(sliced, viewerUserId);
@@ -329,7 +336,7 @@ async function attachStarredByMe(
 }
 
 async function enrichVaultHits(hits: VaultverseVaultHit[]): Promise<VaultverseVaultHit[]> {
-  const withCovers = await attachVaultViewcardCovers(hits);
+  const withCovers = await attachVaultViewcardCovers(await attachVaultSealSummaries(hits));
   const collabMap = await listPublicVaultCollaborators(withCovers.map((v) => v.id));
   const ownerIds = [
     ...new Set(
@@ -344,7 +351,7 @@ async function enrichVaultHits(hits: VaultverseVaultHit[]): Promise<VaultverseVa
     const profile = ownerId ? profileByOwner.get(ownerId) : undefined;
     const handle =
       (profile?.handle || v.owner_handle || "").replace(/^@/, "") || v.owner_handle;
-    const cover = normalizeVerseMediaUrl(v.cover_preview_url) ?? v.cover_preview_url ?? null;
+    const cover = normalizeVerseMediaUrl(v.cover_preview_url);
     return {
       ...v,
       cover_preview_url: cover,
@@ -424,6 +431,7 @@ function mapVaultRow(row: Record<string, unknown>): VaultverseVaultHit & { owner
     title: String(row.title || ""),
     slug: String(row.slug || row.title || ""),
     state_count: Number(row.state_count ?? 0),
+    updated_at: row.updated_at ? String(row.updated_at) : null,
     last_state_at: row.last_state_at ? String(row.last_state_at) : null,
     visibility: "public",
     forkParentId: row.fork_parent_id != null ? String(row.fork_parent_id) : null,

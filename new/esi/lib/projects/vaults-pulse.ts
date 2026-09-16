@@ -1,3 +1,4 @@
+import { vaultSealCount, type VaultSealDay } from "@/lib/projects/vault-seals";
 /**
  * Client-safe pulse for Vaurs: Seal / vault activity as system-of-record days.
  */
@@ -47,24 +48,16 @@ type PulseProject = {
   updated_at?: string | null;
   last_state_at?: string | null;
   state_count?: number | null;
+  seal_count?: number;
+  seal_days?: VaultSealDay[];
 };
 
 function collectDayCounts(projects: PulseProject[], year: number): Map<string, number> {
   const byDay = new Map<string, number>();
   for (const p of projects) {
-    const stamps = [p.last_state_at, p.updated_at, p.created_at]
-      .map((s) => String(s || "").trim())
-      .filter(Boolean);
-    const seen = new Set<string>();
-    for (const s of stamps) {
-      const t = Date.parse(s);
-      if (!Number.isFinite(t)) continue;
-      const d = new Date(t);
-      if (d.getUTCFullYear() !== year) continue;
-      const key = isoDay(d);
-      if (seen.has(key)) continue;
-      seen.add(key);
-      byDay.set(key, (byDay.get(key) || 0) + 1);
+    for (const entry of p.seal_days ?? []) {
+      if (!entry.date.startsWith(String(year) + "-") || entry.count <= 0) continue;
+      byDay.set(entry.date, (byDay.get(entry.date) ?? 0) + entry.count);
     }
   }
   return byDay;
@@ -103,7 +96,7 @@ export function formatVaultsPulseHover(cell: VaultsPulseCell): string {
   });
   if (cell.count <= 0) return `${dateLabel}: no Seal activity`;
   const n = cell.count;
-  return `${dateLabel}: ${n} Seal ${n === 1 ? "day" : "signals"}`;
+  return `${dateLabel}: ${n} ${n === 1 ? "Seal" : "Seals"}`;
 }
 
 /** Build a Cursor-style year heatmap + record line from vault activity timestamps. */
@@ -142,7 +135,7 @@ export function buildVaultsPulseFromProjects(
     cells.push(weekCells);
   }
 
-  const totalRecords = projects.reduce((n, p) => n + Math.max(0, Number(p.state_count || 0)), 0);
+  const totalRecords = projects.reduce((n, p) => n + vaultSealCount(p), 0);
 
   // 12-bucket cumulative record line (SoR for vault models), ending Today.
   const buckets = 12;
@@ -156,11 +149,8 @@ export function buildVaultsPulseFromProjects(
   for (let i = 0; i < buckets; i++) {
     const end = Math.min(yearStartMs + (i + 1) * msPerBucket, seriesCap);
     let running = 0;
-    for (const p of projects) {
-      const t = Date.parse(String(p.last_state_at || p.updated_at || p.created_at || ""));
-      if (!Number.isFinite(t) || t > end) continue;
-      if (new Date(t).getUTCFullYear() > year) continue;
-      running += Math.max(0, Number(p.state_count || 0));
+    for (const [date, count] of byDay) {
+      if (Date.parse(date + "T00:00:00Z") <= end) running += count;
     }
     const label =
       i === 0
@@ -180,3 +170,4 @@ export function buildVaultsPulseFromProjects(
 
   return { year, contributions, heatmap, cells, recordSeries, totalRecords };
 }
+
