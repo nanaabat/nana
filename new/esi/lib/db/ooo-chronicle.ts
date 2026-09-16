@@ -1,5 +1,5 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
-import { getStateByIdWithResolvedFiles } from "@/lib/db/states";
+import { createSignedUrlForStoragePath, getStateByIdWithResolvedFiles } from "@/lib/db/states";
 import {
   listStoredStudioViewportClientEventIds,
   listStoredViewportClientEventIds,
@@ -13,9 +13,13 @@ import type { OooHistoryIngestRow } from "@/lib/ooo/chronicle-identity";
 import { OOO_CONNECT_COPY } from "@/lib/ooo/chronicle-identity";
 import { resolveEchoSourceTool } from "@/lib/ooo/cad-host";
 import { scopeTagsFromPayload } from "@/lib/ooo/scope-payload";
-import { inlinePreviewFromStateFiles } from "@/lib/chronicle/chronicle-frame-previews";
 import { designFileKind } from "@/lib/utils/file-kind";
-import { getStateTitle } from "@/lib/utils/state-display";
+import {
+  getStateTitle,
+  inferChroniclePreviewMime,
+  pickChroniclePreviewFile,
+  stateInlinePreviewUrl,
+} from "@/lib/utils/state-display";
 import type { StateWithFile } from "@/types/state";
 
 const STATE_SELECT = `id, project_id, created_at, state_type, commit_message, state_files(id, storage_path, original_filename, mime_type, artifact_role)`;
@@ -201,15 +205,30 @@ async function previewForStateId(stateId: string): Promise<{
   const filename = state.original_filename ?? primaryName;
   const { ext, label: fileKind } = designFileKind(filename);
 
-  // Same-origin preview-inline (not signed_url). Resolve CAS paths before picking artifacts.
-  const inline = inlinePreviewFromStateFiles(state.id, state.files);
-  if (!inline) {
+  const file = pickChroniclePreviewFile(state.files);
+  if (!file) {
     return { previewUrl: null, previewKind: "none", filename, ext, fileKind };
   }
 
+  const mime = inferChroniclePreviewMime(file);
+  const previewKind: PublicChronicleFrame["previewKind"] = mime.startsWith("video/")
+    ? "video"
+    : "image";
+
+  // Prefer signed Supabase URLs (pre-#532). Browser uses storage Content-Type; works for
+  // public vaults without depending on preview-inline download succeeding.
+  const storagePath = String(file.resolved_storage_path || file.storage_path || "").trim();
+  if (storagePath && !storagePath.startsWith("cas://")) {
+    const signed = await createSignedUrlForStoragePath(storagePath);
+    if (signed) {
+      return { previewUrl: signed, previewKind, filename, ext, fileKind };
+    }
+  }
+
+  // Same-origin fallback when signing fails.
   return {
-    previewUrl: inline.previewUrl,
-    previewKind: inline.previewKind,
+    previewUrl: stateInlinePreviewUrl(state.id),
+    previewKind,
     filename,
     ext,
     fileKind,
