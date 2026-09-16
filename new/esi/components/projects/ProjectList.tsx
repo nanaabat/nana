@@ -1,9 +1,9 @@
 "use client";
+import { vaultSealCount } from "@/lib/projects/vault-seals";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { GOS_VAULT_COPY } from "@/lib/copy/gos-vault";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ProjectCard } from "./ProjectCard";
 import { PaidPlanMark } from "./PaidPlanMark";
 import { VaultFaceMedia } from "./VaultFaceMedia";
@@ -152,6 +152,7 @@ function VaultCardPill({
             <span className="esi-vv-card-pill__empty" />
           )}
         </span>
+        <span className="esi-vv-card-pill__title">{title}</span>
       </Link>
     </li>
   );
@@ -180,7 +181,7 @@ function RecordsLine({
 
   return (
     <div className="esi-vaurs-records">
-      <p className="esi-vaurs-records__label">Records</p>
+      <p className="esi-vaurs-records__label">All-time seals</p>
       <p className="esi-vaurs-records__total">{total.toLocaleString()} seals</p>
       <svg
         className="esi-vaurs-records__chart"
@@ -223,7 +224,7 @@ export function ProjectList({
   refreshing = false,
 }: ProjectListProps) {
   const router = useRouter();
-  const [tab, setTab] = useState<VaultsDockSurface>(() => defaultSurface());
+  const [tab, setTab] = useState<VaultsDockSurface>("vaurs");
   const [vvMode, setVvMode] = useState<VaultverseMode>("trending");
   const [vvWorld, setVvWorld] = useState<VaultWorldId | "all">("all");
   const [query, setQuery] = useState("");
@@ -231,6 +232,9 @@ export function ProjectList({
   const [vvVaults, setVvVaults] = useState<VaultverseVault[]>([]);
   const [versePosts, setVersePosts] = useState<VerseFeedCard[]>([]);
   const [vvLoading, setVvLoading] = useState(false);
+  const [feedError, setFeedError] = useState<string | null>(null);
+  const [nextOffset, setNextOffset] = useState<number | null>(null);
+  const requestVersion = useRef(0);
   const [pillFocus, setPillFocus] = useState<string | null>(null);
   const [pillsReady, setPillsReady] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
@@ -241,6 +245,10 @@ export function ProjectList({
 
   useEffect(() => {
     setVaultAppHost(isVaultProductHost(window.location.hostname));
+    setTab(defaultSurface());
+    const syncTab = () => setTab(defaultSurface());
+    window.addEventListener("popstate", syncTab);
+    return () => window.removeEventListener("popstate", syncTab);
   }, []);
 
   const { owned, shared } = partitionVaultMembership(projects);
@@ -252,7 +260,7 @@ export function ProjectList({
   const displayName = String(profile?.displayName || handle || "You").trim() || "You";
   const initial = (displayName[0] || "V").toUpperCase();
   const vaultCount = ownedList.length;
-  const sealMoments = ownedList.reduce((n, p) => n + (p.state_count || 0), 0);
+  const sealMoments = ownedList.reduce((n, p) => n + vaultSealCount(p), 0);
   const traceTotal = ownedList.reduce((n, p) => n + Number(p.trace_count || 0), 0);
 
   const pulseYears = useMemo(() => vaultsPulseYearOptions(ownedList), [ownedList]);
@@ -305,8 +313,7 @@ export function ProjectList({
     setTab(next);
     if (typeof window === "undefined") return;
     const url = new URL(window.location.href);
-    if (next === "vaurs") url.searchParams.delete("tab");
-    else url.searchParams.set("tab", next);
+    url.searchParams.set("tab", next);
     window.history.replaceState({}, "", `${url.pathname}${url.search}`);
   }, []);
 
@@ -333,12 +340,16 @@ export function ProjectList({
       q: string,
       feedMode?: "verse" | "trending" | "explore" | "pills",
       world: VaultWorldId | "all" = "all",
+      offset = 0,
     ) => {
+      const version = ++requestVersion.current;
       setVvLoading(true);
+      setFeedError(null);
       try {
         const params = new URLSearchParams();
         if (feedMode === "verse") {
           params.set("mode", "verse");
+          params.set("offset", String(offset));
         } else if (q.trim()) {
           params.set("q", q.trim());
           params.set("mode", "search");
@@ -350,19 +361,19 @@ export function ProjectList({
           cache: "no-store",
           credentials: "include",
         });
-        if (!res.ok) {
-          setVvUsers([]);
-          setVvVaults([]);
-          if (feedMode === "verse") setVersePosts([]);
-          return;
-        }
+        if (version !== requestVersion.current) return;
+        if (!res.ok) throw new Error("Could not load this feed. Please try again.");
         const data = (await res.json()) as {
           users?: VaultverseUser[];
           vaults?: VaultverseVault[];
           posts?: VerseFeedCard[];
+          nextOffset?: number | null;
         };
+        if (version !== requestVersion.current) return;
         if (feedMode === "verse") {
-          setVersePosts(data.posts ?? []);
+          setVersePosts(prev => offset === 0 ? data.posts ?? [] :
+            [...prev, ...(data.posts ?? []).filter(p => !prev.some(old => old.id === p.id))]);
+          setNextOffset(data.nextOffset ?? null);
           setVvUsers([]);
           setVvVaults([]);
         } else {
@@ -370,26 +381,29 @@ export function ProjectList({
           setVvVaults(data.vaults ?? []);
         }
       } catch {
-        setVvUsers([]);
-        setVvVaults([]);
-        if (feedMode === "verse") setVersePosts([]);
+        if (version === requestVersion.current) setFeedError("Could not load this feed. Please try again.");
       } finally {
-        setVvLoading(false);
+        if (version === requestVersion.current) setVvLoading(false);
       }
     },
     [],
   );
 
   useEffect(() => {
+    requestVersion.current += 1;
+    setFeedError(null);
     if (tab === "verse") {
       void loadVaultverse("", "verse");
       return;
     }
     if (tab !== "vaultverse") return;
+    setVvUsers([]);
+    setVvVaults([]);
+    setVvLoading(true);
     const t = window.setTimeout(() => {
       void loadVaultverse(query, query.trim() ? undefined : vvMode, vvWorld);
     }, query.trim() ? 220 : 0);
-    return () => window.clearTimeout(t);
+    return () => { window.clearTimeout(t); requestVersion.current += 1; };
   }, [tab, query, vvWorld, vvMode, loadVaultverse]);
 
   useEffect(() => {
@@ -473,7 +487,7 @@ export function ProjectList({
       className={`esi-project-list esi-project-list--docked esi-vault-phone${
         vaultAppHost ? " esi-vault-phone--app" : ""
       }`}
-      aria-labelledby="esi-vaults-heading"
+      aria-label="Vault experience"
     >
       {vaultAppHost ? (
         <header className="esi-vault-app-bar">
@@ -514,6 +528,11 @@ export function ProjectList({
         <p className="esi-vaults-tabs__quiet esi-vaults-tabs__quiet--float">Updating…</p>
       ) : null}
 
+      {feedError && (tab === "verse" || tab === "vaultverse") ? (
+        <div className="esi-feed-message" role="alert"><p>{feedError}</p>
+          <button type="button" onClick={() => void loadVaultverse(query, tab === "verse" ? "verse" : vvMode, vvWorld)}>Try again</button>
+        </div>
+      ) : null}
       {tab === "vaurs" ? (
         <div className="esi-vaurs esi-vault-phone__panel">
           {hero}
@@ -607,7 +626,7 @@ export function ProjectList({
       ) : null}
 
       {tab === "vaults" ? (
-        <>
+        <div className="esi-vault-phone__panel esi-vault-library">
           {!canCreateProject && (
             <p className="esi-project-list__limit mt-2 text-sm text-[var(--esi-text-muted)]">
               You&apos;ve reached your vault limit. Upgrade to add more.
@@ -615,7 +634,7 @@ export function ProjectList({
           )}
           {projects.length === 0 ? (
             <div className="esi-project-list__empty mt-6 rounded-xl border border-dashed border-[var(--esi-border)] bg-[var(--esi-surface)] p-8 text-center">
-              <p className="text-[var(--esi-text-muted)]">{GOS_VAULT_COPY.listEmpty}</p>
+              <p className="text-[var(--esi-text-muted)]">Your vaults live here. Create one and add a main picture to begin.</p>
               {canCreateProject ? (
                 <button type="button" className="esi-vaults-hero__btn mt-4" onClick={goNewVault}>
                   New vault
@@ -650,7 +669,7 @@ export function ProjectList({
               ) : null}
             </>
           )}
-        </>
+        </div>
       ) : null}
 
       {tab === "vaultverse" ? (
@@ -771,7 +790,7 @@ export function ProjectList({
                 ))}
               </ul>
             </div>
-          ) : !vvLoading ? (
+          ) : !vvLoading && !feedError ? (
             <p className="esi-vv-card-pills__empty">
               {query.trim()
                 ? "No vaults match that search yet."
@@ -839,7 +858,9 @@ export function ProjectList({
                 </div>
               ))}
             </div>
-          ) : null}
+          ) : !vvLoading && !feedError ? <p className="esi-feed-message">No public vault posts yet. Public vaults from everyone will appear here.</p> : null}
+          {nextOffset !== null ? <button type="button" className="esi-feed-more" disabled={vvLoading}
+            onClick={() => void loadVaultverse("", "verse", "all", nextOffset)}>{vvLoading ? "Loading…" : "More public vaults"}</button> : null}
         </div>
       ) : null}
 
@@ -866,3 +887,4 @@ export function ProjectList({
     </section>
   );
 }
+
