@@ -1,6 +1,7 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { createSupabaseServerClient } from "@/lib/db/server";
 import { getProfilesByUserIds } from "@/lib/db/profiles";
+import { traceOverlayLayers } from "@/lib/projects/vault-trace";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 
 export type VaultTraceRow = {
@@ -84,13 +85,29 @@ export async function createProjectVaultTrace(input: {
     if (!collab) throw new Error("Cannot trace this vault");
   }
 
+  const overlay = { ...(input.overlay && typeof input.overlay === "object" ? input.overlay : {}) };
+  // Ancestors must exist in this vault; never trust client-supplied inherited ink.
+  delete overlay.overlay_layers;
+  if (overlay.parent_trace_id != null) {
+    const { data: parent, error: parentError } = await client.from("project_vault_traces")
+      .select("id, overlay").eq("id", String(overlay.parent_trace_id)).eq("project_id", input.projectId).maybeSingle();
+    if (parentError || !parent) throw new Error("Parent Trace must belong to this vault");
+    const parentOverlay = (parent.overlay ?? {}) as Record<string, unknown>;
+    const layers = traceOverlayLayers(parentOverlay);
+    if (layers.length > 64) throw new Error("Overlay has too many layers; start a new Trace on the still");
+    overlay.overlay_layers = layers;
+    for (const key of ["still_url", "record_id", "state_id", "kind", "media_kind", "label"]) {
+      if (parentOverlay[key] != null) overlay[key] = parentOverlay[key];
+    }
+  }
+
   const { data, error } = await client
     .from("project_vault_traces")
     .insert({
       project_id: input.projectId,
       user_id: input.userId,
       body,
-      overlay: input.overlay && typeof input.overlay === "object" ? input.overlay : {},
+      overlay,
     })
     .select("id, project_id, user_id, body, overlay, created_at")
     .single();
@@ -223,3 +240,4 @@ export async function listPublicVaultCollaborators(
   }
   return out;
 }
+

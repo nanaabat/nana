@@ -147,8 +147,8 @@ describe("verse trip media", () => {
     };
     const face = verseFaceFallback({ coverUrl: "/face.jpg" });
     const card = buildVerseTripCard([seal, moment], face);
-    expect(card?.primary).toEqual(seal);
-    expect(card?.sides).toEqual([moment]);
+    expect(card?.primary).toEqual(face);
+    expect(card?.sides).toEqual([seal, moment]);
   });
 
   it("normalizes absolute API stills and drops signed storage URLs", () => {
@@ -177,3 +177,4 @@ describe("verse trip media", () => {
     expect(mixed.map((r) => r.id)).toEqual(["1", "2", "4", "5", "3"]);
   });
 });
+

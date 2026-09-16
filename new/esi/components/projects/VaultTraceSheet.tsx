@@ -1,7 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useId, useState } from "react";
+import { createPortal } from "react-dom";
+import { VaultTraceIcon } from "@/components/vault/VaultTraceIcon";
+import { traceMediaUrl, traceOverlayLayers } from "@/lib/projects/vault-trace";
+import { useVaultDialog } from "./useVaultDialog";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import { vaultversePersonHref } from "@/lib/vaultverse/profile-href";
 import type { VerseTraceTarget } from "./VerseVaultPost";
@@ -26,6 +30,7 @@ type Props = {
   drawTarget?: VerseTraceTarget | null;
   onClose: () => void;
   onDraw?: () => void;
+  onTrace?: (target: VerseTraceTarget) => void;
   onCountChange?: (count: number) => void;
 };
 
@@ -39,6 +44,7 @@ export function VaultTraceSheet({
   initialCount = 0,
   onClose,
   onDraw,
+  onTrace,
   onCountChange,
 }: Props) {
   const titleId = useId();
@@ -47,6 +53,13 @@ export function VaultTraceSheet({
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [reply, setReply] = useState<VaultTraceItem | null>(null);
+  const initialCountRef = useRef(initialCount);
+  initialCountRef.current = initialCount;
+  const countCallback = useRef(onCountChange);
+  countCallback.current = onCountChange;
+  const dialogRef = useVaultDialog(open, onClose, busy);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -67,18 +80,20 @@ export function VaultTraceSheet({
       const count =
         typeof data.trace_count === "number"
           ? data.trace_count
-          : Math.max(list.length, initialCount);
-      onCountChange?.(count);
+          : Math.max(list.length, initialCountRef.current);
+      countCallback.current?.(count);
     } catch {
       setError("Could not load Traces");
     } finally {
       setLoading(false);
     }
-  }, [initialCount, onCountChange, projectId]);
+  }, [projectId]);
 
   useEffect(() => {
     if (!open) return;
     setNote("");
+    setReply(null);
+    setTraces([]);
     void load();
   }, [open, load]);
 
@@ -93,7 +108,7 @@ export function VaultTraceSheet({
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body }),
+        body: JSON.stringify({ body, overlay: reply ? { parent_trace_id: reply.id } : undefined }),
       });
       if (res.status === 401) {
         setError("Sign in to leave a Trace.");
@@ -109,11 +124,12 @@ export function VaultTraceSheet({
         trace_count?: number;
       };
       setNote("");
+      setReply(null);
       if (posted.trace) {
         setTraces((prev) => [posted.trace as VaultTraceItem, ...prev.filter((t) => t.id !== posted.trace?.id)]);
       }
       if (typeof posted.trace_count === "number") {
-        onCountChange?.(posted.trace_count);
+        countCallback.current?.(posted.trace_count);
       }
       await load();
     } catch {
@@ -125,13 +141,14 @@ export function VaultTraceSheet({
 
   if (!open) return null;
 
-  return (
-    <div className="esi-vault-trace-sheet" role="presentation">
+  return createPortal(
+    <div ref={dialogRef} className="esi-vault-trace-sheet" role="presentation">
       <button
         type="button"
         className="esi-vault-trace-sheet__backdrop"
         aria-label="Close Traces"
         onClick={onClose}
+        disabled={busy}
       />
       <div
         className="esi-vault-trace-sheet__panel"
@@ -145,7 +162,7 @@ export function VaultTraceSheet({
             Traces
           </h2>
           <p className="esi-vault-trace-sheet__vault">{title}</p>
-          <button type="button" className="esi-vault-trace-sheet__close" aria-label="Close" onClick={onClose}>
+          <button type="button" className="esi-vault-trace-sheet__close" aria-label="Close" onClick={onClose} disabled={busy}>
             ×
           </button>
         </header>
@@ -199,7 +216,21 @@ export function VaultTraceSheet({
                     )}{" "}
                     {t.body}
                   </p>
+                  {typeof t.overlay?.parent_trace_id === "string" ? <p className="esi-trace-reply-context">Reply to a Trace</p> : null}
                   <VaultTracePreview overlay={t.overlay} />
+                  <div className="esi-trace-item-actions">
+                    <time dateTime={t.createdAt}>{new Date(t.createdAt).toLocaleDateString()}</time>
+                    <button type="button" onClick={() => { setReply(t); inputRef.current?.focus(); }}><VaultTraceIcon size={16} /> Reply</button>
+                    {onTrace && traceMediaUrl(t.overlay?.still_url) ? <button type="button" onClick={() => onTrace({
+                      projectId, title, mediaUrl: traceMediaUrl(t.overlay?.still_url)!,
+                      mediaMediaKind: t.overlay?.media_kind === "video" ? "video" : "image",
+                      mediaKind: t.overlay?.kind === "seal" ? "seal" : t.overlay?.kind === "face" ? "face" : "moment",
+                      recordId: typeof t.overlay?.record_id === "string" ? t.overlay.record_id : null,
+                      stateId: typeof t.overlay?.state_id === "string" ? t.overlay.state_id : null,
+                      label: typeof t.overlay?.label === "string" ? t.overlay.label : title,
+                      parentTraceId: t.id, overlayLayers: traceOverlayLayers(t.overlay),
+                    })}><VaultTraceIcon size={16} /> Trace on this</button> : null}
+                  </div>
                 </div>
               </article>
             );
@@ -207,9 +238,13 @@ export function VaultTraceSheet({
         </div>
 
         <form className="esi-vault-trace-sheet__composer" onSubmit={(e) => void submitText(e)}>
+          {reply ? <div className="esi-trace-reply-context">Replying to {reply.displayName || reply.handle || "a Trace"}
+            <button type="button" onClick={() => setReply(null)} aria-label="Cancel reply">×</button></div> : null}
           <div className="esi-vault-trace-sheet__composer-row">
             <input
+              ref={inputRef}
               type="text"
+              aria-label="Trace note"
               className="esi-vault-trace-sheet__input"
               value={note}
               onChange={(e) => setNote(e.target.value)}
@@ -219,7 +254,7 @@ export function VaultTraceSheet({
             />
             {onDraw ? (
               <button type="button" className="esi-vault-trace-sheet__draw" onClick={onDraw} disabled={busy}>
-                Draw
+                <VaultTraceIcon size={18} /> Draw
               </button>
             ) : null}
             <button type="submit" className="esi-vault-trace-sheet__post" disabled={busy || !note.trim()}>
@@ -228,6 +263,7 @@ export function VaultTraceSheet({
           </div>
         </form>
       </div>
-    </div>
+    </div>, document.body
   );
 }
+

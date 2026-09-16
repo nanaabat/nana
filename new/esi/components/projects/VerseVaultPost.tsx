@@ -79,6 +79,8 @@ export type VerseTraceTarget = {
   recordId: string | null;
   stateId: string | null;
   label: string;
+  parentTraceId?: string;
+  overlayLayers?: string[];
 };
 
 function mediaHrefFor(
@@ -123,7 +125,10 @@ export function VerseVaultPost({ post, onOpenTrace }: Props) {
   });
   const mediaHref = mediaHrefFor(vaultHref, active.stateId, active.recordId);
   const collabs = post.collaborators ?? [];
-  const sides = post.sides ?? [];
+  const primary: VerseTripPick = { mediaKind: post.mediaKind, mediaUrl: post.mediaUrl,
+    mediaMediaKind: post.mediaMediaKind, recordId: post.recordId, stateId: post.stateId,
+    createdAt: post.createdAt, label: post.label };
+  const sides = post.sides?.length ? [primary, ...post.sides] : [];
   const avatar = sanitizeAvatarUrl(post.owner_avatar_url);
 
   const openTraceSheet = useCallback(() => {
@@ -147,6 +152,12 @@ export function VerseVaultPost({ post, onOpenTrace }: Props) {
       return;
     }
   }, [active, onOpenTrace, post.projectId, post.title]);
+
+  const updateTraceCount = useCallback((n: number) => setTraceCount(n), []);
+  const traceOnTrace = useCallback((target: VerseTraceTarget) => {
+    setSheetOpen(false);
+    onOpenTrace?.(target);
+  }, [onOpenTrace]);
 
   return (
     <article className="esi-verse-post" data-media-kind={active.mediaKind}>
@@ -236,7 +247,7 @@ export function VerseVaultPost({ post, onOpenTrace }: Props) {
                     type="button"
                     className={`esi-verse-post__side${isOn ? " is-on" : ""}`}
                     aria-pressed={isOn}
-                    aria-label={`${side.mediaKind === "seal" ? "Seal" : "Moment"}: ${side.label}`}
+                    aria-label={`${side.mediaKind === "face" ? "Vault" : side.mediaKind === "seal" ? "Seal" : "Moment"}: ${side.label}`}
                     onClick={() => setActive(side)}
                   >
                     <VaultFaceMedia
@@ -246,7 +257,7 @@ export function VerseVaultPost({ post, onOpenTrace }: Props) {
                       videoClassName="esi-verse-post__side-media esi-verse-post__video"
                     />
                     <span className="esi-verse-post__side-kind" aria-hidden>
-                      {side.mediaKind === "seal" ? "S" : "M"}
+                      {side.mediaKind === "face" ? "V" : side.mediaKind === "seal" ? "S" : "M"}
                     </span>
                   </button>
                 </li>
@@ -256,6 +267,9 @@ export function VerseVaultPost({ post, onOpenTrace }: Props) {
         ) : null}
       </div>
 
+      <p className="esi-verse-post__caption"><Link href={vaultHref}>{post.title}</Link>
+        <span>{active.mediaKind === "face" ? "Vault" : active.mediaKind === "seal" ? "Seal" : "Moment"} · {active.label}</span>
+      </p>
       <VaultEngagementRail
         projectId={post.projectId}
         loved={Boolean(post.starred_by_me)}
@@ -274,9 +288,11 @@ export function VerseVaultPost({ post, onOpenTrace }: Props) {
         title={post.title}
         initialCount={traceCount}
         onClose={() => setSheetOpen(false)}
-        onDraw={openDrawPaper}
-        onCountChange={(n) => setTraceCount(Math.max(n, Number(post.trace_count || 0)))}
+        onDraw={onOpenTrace ? openDrawPaper : undefined}
+        onTrace={onOpenTrace ? traceOnTrace : undefined}
+        onCountChange={updateTraceCount}
       />
     </article>
   );
 }
+

@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode } from "react";
+import { VaultTraceIcon } from "@/components/vault/VaultTraceIcon";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 
 export type VaultsDockSurface = "verse" | "vaurs" | "vaultverse" | "vaults";
@@ -23,15 +24,6 @@ function VerseIcon() {
         strokeWidth="1.7"
         strokeLinecap="round"
       />
-    </svg>
-  );
-}
-
-function NewTraceIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <rect x="4.5" y="4.5" width="15" height="15" rx="4" stroke="currentColor" strokeWidth="1.7" />
-      <path d="M12 8.6v6.8M8.6 12h6.8" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
   );
 }
@@ -135,7 +127,7 @@ export function VaultsFloatingDock({
         onClick={onNewTrace}
       >
         <span className="esi-vaults-dock__icon" aria-hidden>
-          <NewTraceIcon />
+          <VaultTraceIcon size={18} />
         </span>
         <span className="esi-vaults-dock__label">Trace +</span>
       </button>
@@ -156,3 +148,4 @@ export function VaultsFloatingDock({
     </nav>
   );
 }
+
