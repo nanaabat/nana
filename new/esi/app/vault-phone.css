@@ -24,10 +24,11 @@
 .esi-vault-phone .esi-vaults-tabs__quiet--float { top: 3.6rem; right: 0; pointer-events: none; }
 .esi-vaurs-records__chart { height: 8rem; width: 100%; }
 .esi-vaurs-pulse__grid { display: grid; grid-template-columns: repeat(53, minmax(0, 1fr)); gap: 3px; }
-.esi-vaurs-pulse__week { gap: 3px; }
+.esi-vaurs-pulse__week { gap: 3px; min-width: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(7, auto); }
 .esi-vaurs-pulse__week .esi-vaurs-pulse__cell { width: 100%; height: auto; aspect-ratio: 1; }
 .esi-vault-phone .esi-vaultverse__search { width: 100%; max-width: none; }
-.esi-vault-phone .esi-vaultverse__pile { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 0.5rem; }
+.esi-vault-phone .esi-vaultverse__pile { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 0.5rem; scrollbar-width: none; }
+.esi-vault-phone .esi-vaultverse__pile::-webkit-scrollbar { display: none; }
 .esi-vault-phone .esi-vaultverse__chip { flex-shrink: 0; min-height: 2.75rem; }
 .esi-vault-phone .esi-vv-card-pills__masonry { column-count: 3; }
 .esi-vault-phone .esi-vv-card-pills.has-focus .esi-vv-card-pill:not(.is-on) { opacity: 1; filter: none; }
