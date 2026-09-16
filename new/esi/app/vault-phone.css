@@ -157,3 +157,60 @@
   visibility: hidden;
   pointer-events: none;
 }
+
+/* Vault detail navigation shares the feed dock's glass and safe-area geometry. */
+.esi-vault-detail-dock.esi-vault-desk__tabs {
+  position: fixed; z-index: 50; display: flex; flex-wrap: nowrap; gap: .25rem;
+  left: 50%; bottom: calc(.5rem + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%); width: max-content; max-width: calc(100vw - 1rem);
+  overflow-x: auto; scrollbar-width: none; padding: .35rem; margin: 0;
+  border: 1px solid rgba(255,255,255,.65); border-radius: 2rem;
+  background: color-mix(in srgb, var(--esi-surface) 65%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: inset 0 1px 1px #ffffffb0, 0 6px 30px #00000015;
+}
+.esi-vault-detail-dock::-webkit-scrollbar { display: none; }
+.esi-vault-detail-dock .esi-vault-desk__tab {
+  position: relative; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: .2rem; min-width: 4rem; min-height: 3.2rem;
+  padding: .35rem .6rem; border: 0; border-radius: 1.5rem; font-size: .65rem;
+  color: var(--esi-text); background: transparent; white-space: nowrap;
+}
+.esi-vault-detail-dock .esi-vault-desk__tab.is-active { background: color-mix(in srgb, var(--esi-text) 10%, transparent); }
+.esi-vault-detail-dock .esi-vault-desk__badge { position: absolute; top: 0; right: .3rem; font-size: .55rem; }
+.esi-vault-desk { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
+.esi-vault-desk__about details > summary { cursor: pointer; padding: .8rem 0; font-weight: 600; }
+.esi-vault-desk__about details:not([open]) { border: 0; }
+.esi-vault-desk__about-head { display: none; }
+.esi-vault-desk__name { overflow-wrap: anywhere; }
+.esi-vaults-dock.esi-vaults-dock--phone.is-edge-bottom {
+  background: color-mix(in srgb, var(--esi-surface) 65%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255,255,255,.65); box-shadow: inset 0 1px 1px #ffffffb0, 0 6px 30px #00000015;
+}
+@media (min-width: 1100px) {
+  .esi-vault-desk { padding-left: 5.5rem; }
+  .esi-vault-detail-dock.esi-vault-desk__tabs { left: auto; top: 50%; bottom: auto; transform: translate(-5.5rem,-50%); flex-direction: column; max-height: 85dvh; overflow-y: auto; }
+}
+@media (max-width: 720px) {
+  /* Size the scrolling region after the safe-area inset, never below the home indicator. */
+  .esi-workspace.esi-workspace--vault-app { position: fixed; inset: 0; width: 100%; box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); }
+  .esi-workspace--vault-app > .esi-workspace__main { height: 100%; max-height: 100%; }
+  .esi-workspace--vault-app .esi-workspace__content { padding-top: .5rem; padding-bottom: 0; }
+  .esi-workspace--vault-app .esi-workspace__canvas { min-height: 0; }
+  .esi-vault-desk__grid { display: flex; flex-direction: column; gap: 1rem; }
+  .esi-vault-desk__main, .esi-vault-desk__section, .esi-vault-desk__about { min-width: 0; width: 100%; box-sizing: border-box; }
+  .esi-vault-desk__crumb { display: flex; flex-wrap: wrap; gap: .5rem; padding-block: .5rem; }
+  .esi-vault-desk__name { font-size: 1.25rem; }
+  .esi-vault-desk__role-pill, .esi-vault-desk__owner, .esi-vault-desk__slash { display: none; }
+  .esi-vault-desk__section { padding: .5rem 0; }
+  .esi-vault-chronicle__modes { display: flex; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; padding-bottom: .5rem; }
+  .esi-vault-chronicle__mode { flex-shrink: 0; min-height: 2.6rem; }
+  .esi-vault-chronicle__ladder { display: none; }
+  .esi-vault-chronicle__hint { font-size: .85rem; line-height: 1.5; }
+  .esi-verse-post video, .esi-public-vault video { max-width: 100%; max-height: 70dvh; object-fit: contain; }
+  .esi-vault-chronicle-sheets { gap: .75rem; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .esi-vault-detail-dock.esi-vault-desk__tabs, .esi-vaults-dock.esi-vaults-dock--phone { background: var(--esi-surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}

@@ -1,3 +1,4 @@
+import { readChronicleObject, writeChroniclePng } from "@/lib/db/chronicle-storage";
 import { createHash } from "node:crypto";
 import { ingestOooHistoryRows } from "@/lib/db/ooo-chronicle";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
@@ -58,16 +59,12 @@ export async function attachOooViewportCapture(input: {
   if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
 
   const studio = input.role === "studio";
-  const storagePath = studio
+  let storagePath = studio
     ? oooStudioViewportStoragePath(input.projectId, input.clientEventId)
     : oooViewportStoragePath(input.projectId, input.clientEventId);
   const sha = createHash("sha256").update(input.pngBytes).digest("hex");
 
-  const { error: uploadErr } = await admin.storage.from(STORAGE_BUCKET).upload(storagePath, input.pngBytes, {
-    contentType: "image/png",
-    upsert: true,
-  });
-  if (uploadErr) throw new Error(`Viewport upload failed: ${uploadErr.message}`);
+  storagePath = await writeChroniclePng(storagePath, input.pngBytes);
 
   const { data: existing } = await admin
     .from("ooo_events")
@@ -189,10 +186,8 @@ export async function loadOooViewportPng(input: {
 
   const candidates = viewportStoragePathCandidates(input);
   for (const storagePath of candidates) {
-    const { data, error } = await admin.storage.from(STORAGE_BUCKET).download(storagePath);
-    if (error || !data) continue;
-    const bytes = new Uint8Array(await data.arrayBuffer());
-    if (bytes.length === 0) continue;
+    const bytes = await readChronicleObject(storagePath);
+    if (!bytes?.length) continue;
     return { bytes, storagePath };
   }
   return null;
@@ -204,8 +199,7 @@ export async function storageObjectExists(storagePath: string): Promise<boolean>
   const path = String(storagePath || "").trim();
   if (!path) return false;
 
-  const { error: downloadErr } = await admin.storage.from(STORAGE_BUCKET).download(path);
-  if (!downloadErr) return true;
+  if (await readChronicleObject(path)) return true;
 
   const slash = path.lastIndexOf("/");
   const folder = slash >= 0 ? path.slice(0, slash) : "";
@@ -425,4 +419,5 @@ export async function resolveLatestStoredStudioViewportPreviewUrl(
   }
   return viewportStudioPreviewApiUrl(projectId, latest.eventId);
 }
+
 

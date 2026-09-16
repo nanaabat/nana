@@ -268,7 +268,7 @@ export function VerseVaultPost({ post, onOpenTrace }: Props) {
       </div>
 
       <p className="esi-verse-post__caption"><Link href={vaultHref}>{post.title}</Link>
-        <span>{active.mediaKind === "face" ? "Vault" : active.mediaKind === "seal" ? "Seal" : "Moment"} · {active.label}</span>
+        {active.mediaKind !== "face" && active.label && !/^(vault|moment|seal)$/i.test(active.label.trim()) ? <span>{active.label}</span> : null}
       </p>
       <VaultEngagementRail
         projectId={post.projectId}
@@ -295,4 +295,5 @@ export function VerseVaultPost({ post, onOpenTrace }: Props) {
     </article>
   );
 }
+
 

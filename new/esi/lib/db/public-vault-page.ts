@@ -20,6 +20,7 @@ export type PublicVaultPageModel = {
   fork_parent_id: string | null;
   fork_credit: ForkPackageCredit | null;
   state_count: number;
+  cover_media_kind: "image" | "video" | null;
 };
 
 function normalizeVisibility(raw: unknown): Visibility | null {
@@ -55,11 +56,12 @@ function mapVaultRow(
     fork_parent_id: data.fork_parent_id != null ? String(data.fork_parent_id) : null,
     fork_credit: credit,
     state_count: Number(data.state_count ?? 0),
+    cover_media_kind: data.cover_media_kind === "video" ? "video" : "image",
   };
 }
 
 const VAULT_SELECT =
-  "id, title, description, visibility, slug, owner_id, owner_slug, fork_parent_id, fork_credit, state_count";
+  "id, title, description, visibility, slug, owner_id, owner_slug, fork_parent_id, fork_credit, state_count, cover_media_kind";
 
 /**
  * Canonical lookup: live profile handle + vault slug.
@@ -122,3 +124,4 @@ export async function getPublicVaultPageModel(
 
   return mapVaultRow(data as Record<string, unknown>, ownerHandle);
 }
+

@@ -238,9 +238,20 @@ public static class ViewportCaptureService
             {
                 try
                 {
-                    await EsiPlatformClient.UploadViewportAsync(
-                            esiProjectId, rec.RecordId.Trim(), pngCopy, rec.Label, default, role)
-                        .ConfigureAwait(false);
+                    for (var attempt = 0; ; attempt++)
+                    {
+                        try
+                        {
+                            await EsiPlatformClient.UploadViewportAsync(
+                                    esiProjectId, rec.RecordId.Trim(), pngCopy, rec.Label, default, role)
+                                .ConfigureAwait(false);
+                            break;
+                        }
+                        catch when (attempt < 2)
+                        {
+                            await Task.Delay(1000 * (attempt + 1)).ConfigureAwait(false);
+                        }
+                    }
                     OooLog.Debug($"OOO: viewport still mirrored for Chronicle ({rec.RecordId}).");
                     SealChroniclePackage.ReportStillOk(rec.RecordId);
                 }
@@ -276,3 +287,4 @@ public static class ViewportCaptureService
         UploadPngForRecords(session, new[] { (recordId, label) }, png);
     }
 }
+
