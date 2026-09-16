@@ -116,6 +116,12 @@ internal static class SealChroniclePackage
 
         if (pkg.TipDone <= 0 && pkg.StillDone <= 0)
         {
+            if (IsWaiting(pkg.TipError) && IsWaiting(pkg.StillError))
+            {
+                WriteLine($"OOO: Chronicle waiting \"{name}\" (file + still saved for retry)"
+                    + FormatErr(pkg.TipError, pkg.StillError));
+                return;
+            }
             WriteLine(
                 $"OOO: Chronicle package failed \"{name}\" (file + still)"
                 + FormatErr(pkg.TipError, pkg.StillError));
@@ -139,6 +145,12 @@ internal static class SealChroniclePackage
             return;
         }
 
+        if (IsWaiting(pkg.StillError))
+        {
+            WriteLine($"OOO: Chronicle still waiting \"{name}\" (saved for retry); file ready: {pkg.StillError}");
+            return;
+        }
+
         WriteLine(
             $"OOO: Chronicle package failed \"{name}\" (still)"
             + (string.IsNullOrWhiteSpace(pkg.StillError) ? "" : $": {pkg.StillError}"));
@@ -150,6 +162,10 @@ internal static class SealChroniclePackage
         var s = string.IsNullOrWhiteSpace(still) ? "" : $" still: {still}";
         return t + s;
     }
+
+    private static bool IsWaiting(string? error) =>
+        error?.IndexOf("retry", StringComparison.OrdinalIgnoreCase) >= 0
+        || error?.IndexOf("queued", StringComparison.OrdinalIgnoreCase) >= 0;
 
     private static void WriteLine(string message)
     {

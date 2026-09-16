@@ -1645,7 +1645,8 @@ public static class EsiPlatformClient
         byte[] pngBytes,
         string? label = null,
         CancellationToken ct = default,
-        string? role = null)
+        string? role = null,
+        string? expectedAppUrl = null)
     {
         var token = AccessToken;
         var appUrl = AppUrl;
@@ -1666,6 +1667,11 @@ public static class EsiPlatformClient
             throw new InvalidOperationException(
                 "Esi session missing. Sign in (OooConnect / EchoSetup), then Seal or pause modeling.");
 
+        if (!string.Equals(appUrl, AppUrl, StringComparison.OrdinalIgnoreCase)
+            || (expectedAppUrl != null && !string.Equals(appUrl?.TrimEnd('/'),
+                expectedAppUrl.TrimEnd('/'), StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidOperationException("Esi host changed; image retained for its original host.");
+
         using var http = CreateAuthedHttp(appUrl!, token!);
 
         // JSON + base64 — reliable on Vercel (multipart from .NET often fails formData()).
@@ -1679,10 +1685,24 @@ public static class EsiPlatformClient
         if (!string.IsNullOrWhiteSpace(role))
             body["role"] = role.Trim();
 
-        var resp = await http
+        using var resp = await http
             .PostAsJsonAsync($"api/projects/{esiProjectId}/ooo/viewport", body, JsonOptions, ct)
             .ConfigureAwait(false);
-        resp.EnsureSuccessStatusCode();
+        if (!resp.IsSuccessStatusCode)
+        {
+            var detail = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+            try
+            {
+                using var errorBody = JsonDocument.Parse(detail);
+                detail = errorBody.RootElement.ValueKind == JsonValueKind.Object
+                    && errorBody.RootElement.TryGetProperty("error", out var error)
+                    && error.ValueKind == JsonValueKind.String ? error.GetString() ?? "" : "";
+            }
+            catch (JsonException) { detail = ""; } // Do not print proxy HTML or arbitrary response bodies.
+            if (detail.Length > 500) detail = detail.Substring(0, 500);
+            throw new HttpRequestException($"Viewport upload HTTP {(int)resp.StatusCode} ({resp.ReasonPhrase})"
+                + (string.IsNullOrWhiteSpace(detail) ? "" : ": " + detail));
+        }
     }
 
     /// <summary>
