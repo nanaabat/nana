@@ -1,4 +1,4 @@
-import { VaultEmailCodeForm } from "@/components/auth/VaultEmailCodeForm";
+import { EsiPhoneAuth } from "@/components/auth/EsiPhoneAuth";
 import { productLoginDestination } from "@/lib/auth/vault-entry";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -31,17 +31,7 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
   if (isVaultProductHost(host)) {
     const vaultNext = productLoginDestination(host, params.next, params.redirect);
     if (user) redirect(vaultNext);
-    return (
-      <main className="esi-auth-page">
-        <section className="esi-auth__form" aria-label="Vault account">
-          <h1>Create your Vault account</h1>
-          <p>Continue to your vaults and Verse.</p>
-          <Suspense fallback={<p>Loading sign-in…</p>}>
-            <VaultEmailCodeForm variant="signup" authNext={vaultNext} />
-          </Suspense>
-        </section>
-      </main>
-    );
+    return <EsiPhoneAuth initialTab="signup" authNext={vaultNext} />;
   }
 
   const next = resolveLoginDestination(params.next, params.redirect, "/choose-plan");
