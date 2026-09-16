@@ -1,0 +1,104 @@
+/* Scoped phone account screen; safe in Safari and installed standalone mode. */
+.esi-phone-auth {
+  --co-pay-fg: var(--esi-text);
+  --co-pay-bg: var(--esi-bg);
+  box-sizing: border-box;
+  min-height: 100svh;
+  padding: calc(env(safe-area-inset-top, 0px) + clamp(32px, 7svh, 72px))
+    max(24px, env(safe-area-inset-right, 0px))
+    calc(env(safe-area-inset-bottom, 0px) + 32px)
+    max(24px, env(safe-area-inset-left, 0px));
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+.esi-phone-auth *, .esi-phone-auth *::before, .esi-phone-auth *::after {
+  box-sizing: border-box;
+}
+.esi-phone-auth__panel { width: 100%; max-width: 380px; min-width: 0; }
+.esi-phone-auth__intro { margin-bottom: 36px; }
+.esi-phone-auth__wordmark {
+  display: block;
+  font-size: 44px;
+  font-weight: 650;
+  letter-spacing: -3px;
+  line-height: 1;
+  margin-bottom: 36px;
+}
+.esi-phone-auth__intro h1 {
+  margin: 0 0 10px;
+  font-size: clamp(26px, 7vw, 32px);
+  font-weight: 550;
+  line-height: 1.15;
+  letter-spacing: -1px;
+}
+.esi-phone-auth__intro p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--esi-text-muted); }
+.esi-phone-auth .esi-welcome-page__tabs {
+  display: flex;
+  gap: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  border-bottom: 1px solid var(--esi-border, #ccc);
+  margin-bottom: 28px;
+}
+.esi-phone-auth .esi-welcome-page__tab {
+  flex: 0 0 auto;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  padding: 12px 0;
+  font: inherit;
+  color: var(--esi-text-muted);
+  cursor: pointer;
+}
+.esi-phone-auth .esi-welcome-page__tab.is-on { background: transparent; border-bottom-color: currentColor; color: var(--esi-text); }
+.esi-phone-auth .esi-auth__email,
+.esi-phone-auth .esi-checkout-split__field { display: grid; gap: 12px; }
+.esi-phone-auth .esi-welcome-page__label,
+.esi-phone-auth .esi-auth__field-label { font-size: 14px; font-weight: 550; color: var(--esi-text); }
+.esi-phone-auth .esi-welcome-page__handle { display: flex; align-items: center; gap: 10px; border: 1px solid var(--esi-border, #ccc); border-radius: 12px; background: var(--esi-bg); padding-left: 16px; }
+.esi-phone-auth .esi-welcome-page__handle input { border: 0; border-radius: 12px; box-shadow: none; }
+.esi-phone-auth .esi-welcome-page__handle:focus-within { outline: 2px solid var(--esi-text); outline-offset: 3px; }
+.esi-phone-auth .esi-welcome-page__handle input:focus-visible { outline: none; }
+.esi-phone-auth .esi-welcome-page__handle > span { color: var(--esi-text-muted); font-size: 18px; }
+.esi-phone-auth .esi-auth__input,
+.esi-phone-auth .esi-checkout-split__input {
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  padding: 14px 16px;
+  border: 1px solid var(--esi-border, #ccc);
+  border-radius: 12px;
+  background: var(--esi-bg);
+  color: var(--esi-text);
+  font: inherit;
+  font-size: 16px;
+}
+.esi-phone-auth .esi-auth__submit,
+.esi-phone-auth .esi-auth__google {
+  min-height: 52px;
+  font-size: 16px;
+  border-radius: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.esi-phone-auth .esi-auth__submit { background: var(--esi-text); color: var(--esi-bg); }
+.esi-phone-auth .esi-auth__google { background: var(--esi-bg); color: var(--esi-text); border-color: var(--esi-border, #ccc); }
+.esi-phone-auth .esi-auth__error,
+.esi-phone-auth .esi-checkout-split__error,
+.esi-phone-auth .is-bad { color: #b42318; font-size: 14px; line-height: 1.5; }
+html[data-esi-theme="dark"] .esi-phone-auth .esi-auth__error,
+html[data-esi-theme="dark"] .esi-phone-auth .esi-checkout-split__error,
+html[data-esi-theme="dark"] .esi-phone-auth .is-bad { color: #fda29b; }
+.esi-phone-auth .esi-welcome-page__handle-status { margin: 0; font-size: 13px; }
+.esi-phone-auth .is-ok { color: var(--esi-text-muted); }
+.esi-phone-auth .esi-auth__signup-note { margin-top: 20px; font-size: 14px; line-height: 1.6; }
+.esi-phone-auth .esi-welcome-page__saved { font-size: 15px; overflow-wrap: anywhere; }
+.esi-phone-auth .esi-welcome-page__not-you {
+  border: 0; background: none; color: inherit; text-decoration: underline; margin-left: 12px; cursor: pointer;
+}
+.esi-phone-auth .esi-checkout-split__field { margin-bottom: 20px; }
+.esi-phone-auth :is(button, a, input):focus-visible { outline: 2px solid var(--esi-text); outline-offset: 4px; }

@@ -1,4 +1,4 @@
-import { VaultEmailCodeForm } from "@/components/auth/VaultEmailCodeForm";
+import { EsiPhoneAuth } from "@/components/auth/EsiPhoneAuth";
 import { productLoginDestination } from "@/lib/auth/vault-entry";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
@@ -55,17 +55,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   if (isVaultProductHost(host)) {
     const vaultNext = productLoginDestination(host, params.next, params.redirect);
     if (user) redirect(vaultNext);
-    return (
-      <main className="esi-auth-page">
-        <section className="esi-auth__form" aria-label="Vault account">
-          <h1>Sign in to Vault</h1>
-          <p>Continue to your vaults and Verse.</p>
-          <Suspense fallback={<p>Loading sign-in…</p>}>
-            <VaultEmailCodeForm variant="login" authNext={vaultNext} />
-          </Suspense>
-        </section>
-      </main>
-    );
+    return <EsiPhoneAuth initialTab="signin" authNext={vaultNext} />;
   }
 
   // II.I host, or any feed/deep-link next: stay on /welcome (not ESI workspace).
