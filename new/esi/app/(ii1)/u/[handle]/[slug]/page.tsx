@@ -89,8 +89,10 @@ export default async function PublicUserVaultBySlugPage({ params, searchParams }
           canOpenDesk={canOpenDesk}
           focusStateId={parseChronicleShareStateId(sp.state)}
           coverPreviewUrl={coverPreviewUrl}
+          coverMediaKind={vault.cover_media_kind}
         />
       </div>
     </main>
   );
 }
+

@@ -1,3 +1,4 @@
+import { readChronicleObject } from "@/lib/db/chronicle-storage";
 import { createSupabaseServerClient } from "@/lib/db/server";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { missingSchemaColumn } from "@/lib/db/schema-compat";
@@ -239,22 +240,20 @@ export async function loadStateInlinePreviewBytes(state: StateWithFile): Promise
   bytes: Uint8Array;
   mimeType: string;
 } | null> {
-  const file = pickStatePreviewFile(state);
-  if (!file) return null;
-  const mime = inferChroniclePreviewMime(file);
-  if (!isChronicleInlinePreviewMime(mime)) return null;
-
-  const storagePath = String(file.resolved_storage_path || file.storage_path || "").trim();
-  if (!storagePath || isCasPlaceholderStoragePath(storagePath)) return null;
-
-  const admin = createSupabaseServiceRoleClient();
-  if (!admin) return null;
-
-  const { data, error } = await admin.storage.from(STORAGE_BUCKET).download(storagePath);
-  if (error || !data) return null;
-  const bytes = new Uint8Array(await data.arrayBuffer());
-  if (bytes.length === 0) return null;
-  return { bytes, mimeType: mime || "application/octet-stream" };
+  const preferred = pickStatePreviewFile(state);
+  const candidates = [preferred, ...(state.files ?? [])].filter((file, i, all) => file && all.indexOf(file) === i);
+  for (const file of candidates) {
+    if (!file) continue;
+    const mime = inferChroniclePreviewMime(file);
+    if (!isChronicleInlinePreviewMime(mime)) continue;
+    // A migrated CAS path may be missing while the original artifact still exists.
+    for (const path of new Set([file.resolved_storage_path, file.storage_path])) {
+      if (!path) continue;
+      const bytes = await readChronicleObject(path);
+      if (bytes?.length) return { bytes, mimeType: mime };
+    }
+  }
+  return null;
 }
 
 export function isCasPlaceholderStoragePath(path: string): boolean {
@@ -1492,3 +1491,4 @@ export async function listStudioChronicleForUser(user: User): Promise<StudioVaul
 
   return vaults;
 }
+
