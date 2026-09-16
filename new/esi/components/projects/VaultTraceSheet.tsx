@@ -5,6 +5,7 @@ import { useCallback, useEffect, useId, useState } from "react";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import { vaultversePersonHref } from "@/lib/vaultverse/profile-href";
 import type { VerseTraceTarget } from "./VerseVaultPost";
+import { VaultTracePreview } from "./VaultTracePreview";
 
 export type VaultTraceItem = {
   id: string;
@@ -160,10 +161,6 @@ export function VaultTraceSheet({
           {traces.map((t) => {
             const av = sanitizeAvatarUrl(t.avatarUrl);
             const name = t.displayName || t.handle || "Someone";
-            const overlayUrl =
-              typeof t.overlay?.overlay_url === "string"
-                ? sanitizeAvatarUrl(String(t.overlay.overlay_url)) || String(t.overlay.overlay_url)
-                : null;
             return (
               <article key={t.id} className="esi-vault-trace-sheet__item">
                 <Link
@@ -202,10 +199,7 @@ export function VaultTraceSheet({
                     )}{" "}
                     {t.body}
                   </p>
-                  {overlayUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={overlayUrl} alt="" className="esi-vault-trace-sheet__overlay" />
-                  ) : null}
+                  <VaultTracePreview overlay={t.overlay} />
                 </div>
               </article>
             );
