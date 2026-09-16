@@ -160,7 +160,7 @@
 
 /* Vault detail navigation shares the feed dock's glass and safe-area geometry. */
 .esi-vault-detail-dock.esi-vault-desk__tabs {
-  position: fixed; z-index: 50; display: flex; gap: .25rem;
+  position: fixed; z-index: 50; display: flex; flex-wrap: nowrap; gap: .25rem;
   left: 50%; bottom: calc(.5rem + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%); width: max-content; max-width: calc(100vw - 1rem);
   overflow-x: auto; scrollbar-width: none; padding: .35rem; margin: 0;

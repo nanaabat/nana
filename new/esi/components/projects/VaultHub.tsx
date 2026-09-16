@@ -158,7 +158,7 @@ export function VaultHub({
     setPinupFromUrl(pinup || null);
     setFocusVaultLine(line === "vault");
     if (pinup || line === "thread") setTab("office_hours");
-    else if (line === "vault" && hubTabs.includes("people")) setTab("people");
+    else if (line === "vault" && hubTabs.includes("line")) setTab("line");
     else if (wantChronicle && hubTabs.includes("chronicle")) setTab("chronicle");
     else if (hubTabs.includes(nextTab)) setTab(nextTab);
     else setTab(VAULT_HUB_DEFAULT_TAB);
