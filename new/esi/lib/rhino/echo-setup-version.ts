@@ -1,5 +1,5 @@
 /** Bump when EchoSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
-/** 1.8.15: Vault Chronicle sheets→Seals→Moments; durable tip CAD outbox until ACK. */
+/** 1.8.16: Retry Chronicle still uploads after transient failures. */
 /** 1.8.14: Amber peek vs blue Here scrub; tip CAD/still 500 fix (service-role CAS + studio covers). */
 /** 1.8.13: Calm Dood chrome (Options, Name+Seal; Land only when looking at past; This Seal child). */
 /** 1.8.12: Quiet OooVersion + Dood page (Download only). */
@@ -21,14 +21,14 @@
 /** 1.7.5: Remint Core bearer on journal flush / Retry sync; reload disk JWT when cache is stale. */
 /** 1.7.4: Rhino objects preserve OOO identity across save, reconnect, and Land. */
 /** 1.7.3: EchoSetup verifies on-disk .rhp version (fix silent stale 1.7.1 after 1.7.2 download) */
-export const ECHO_SETUP_VERSION = "1.8.15";
+export const ECHO_SETUP_VERSION = "1.8.16";
 
 /**
  * UTF-16 string compiled into Ooo.Rhino.rhp (`OooPluginInfo.EchoSetupVersion`).
  * Keep in sync with the published rhino-beta zip. Setup version may lead this by one
  * stamp when only web/lease copy changed and the binary has not been rebuilt yet.
  */
-export const RHINO_PLUGIN_MARKER_VERSION = "1.8.15";
+export const RHINO_PLUGIN_MARKER_VERSION = "1.8.16";
 
 export const ECHO_SETUP_INSTALL_METHOD = "registry-first" as const;
 
