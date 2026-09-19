@@ -36,6 +36,7 @@ import { VaultIconButton } from "@/components/vault/VaultIconButton";
 import { VaultInviteIcon, VaultSealsIcon } from "@/components/vault/VaultActionIcons";
 import { ZipInboxPanel } from "@/components/projects/ZipInboxPanel";
 import { VaultHubIcon } from "./VaultHubIcon";
+import { VaultDetailDock } from "./VaultDetailDock";
 import { isVaultProductHost } from "@/lib/config/public-hosts";
 import {
   prefetchProjectChronicle,
@@ -252,13 +253,15 @@ export function VaultHub({
         <span className="esi-vault-desk__role-pill">{productRoleLabel(role)}</span>
       </header>
 
-      <nav className="esi-vault-desk__tabs esi-vault-detail-dock" aria-label="Vault sections">
+      <VaultDetailDock>
         {hubTabs.map((t) => (
           <button
             key={t}
             type="button"
             className={`esi-vault-desk__tab${tab === t ? " is-active" : ""}`}
             aria-current={tab === t ? "page" : undefined}
+            aria-label={vaultHubTabLabel(t)}
+            title={vaultHubTabLabel(t)}
             onClick={() => go(t)}
             onMouseEnter={() => {
               if (t === "chronicle") prefetchMoments();
@@ -271,7 +274,7 @@ export function VaultHub({
             }}
           >
             <VaultHubIcon name={t} />
-            <span>{vaultHubTabLabel(t)}</span>
+            <span className="esi-vault-detail-dock__label">{vaultHubTabLabel(t)}</span>
             {t === "office_hours" && openPinups > 0 ? (
               <span className="esi-vault-desk__badge">{openPinups}</span>
             ) : null}
@@ -279,7 +282,7 @@ export function VaultHub({
             {t === "people" && peopleCount > 0 ? <span className="esi-vault-desk__badge">{peopleCount}</span> : null}
           </button>
         ))}
-      </nav>
+      </VaultDetailDock>
 
       {showVaultSearch ? (
         <label className="esi-vault-desk__search-wrap">
@@ -307,15 +310,12 @@ export function VaultHub({
               data-vault-tab="chronicle"
             >
               <div className="esi-vault-desk__card-head">
-                <div>
-                  <p className="esi-vault-desk__kicker">Moments</p>
-                </div>
                 <div className="esi-vault-desk__head-actions">
                   <Link
                     href={`/studio?vault=${encodeURIComponent(project.id)}`}
                     className="esi-vault-desk__btn esi-vault-desk__btn--primary"
                   >
-                    Open in Studio
+                    Studio
                   </Link>
                 </div>
               </div>
@@ -327,9 +327,6 @@ export function VaultHub({
             <>
               <section className="esi-vault-desk__section">
                 <div className="esi-vault-desk__card-head">
-                  <div>
-                    <p className="esi-vault-desk__kicker">Sheets</p>
-                  </div>
                   <div className="esi-vault-desk__head-actions">
                     <Link href={ESI_DESK_DOWNLOAD_HREF} className="esi-vault-desk__chip">
                       Desktop
@@ -391,12 +388,7 @@ export function VaultHub({
                 )}
                 {active ? (
                   <div className="esi-vault-look">
-                    <p className="esi-vault-desk__kicker">Selected sheet</p>
                     <h2 className="esi-vault-desk__empty-title">{active.sheet_key}</h2>
-                    <p className="esi-vault-desk__hint">
-                      Main tip: {active.main_tip_label || "none yet"}
-                      {active.open_pinups > 0 ? ` · ${active.open_pinups} open Office Hours` : ""}
-                    </p>
                     <div className="esi-vault-desk__empty-actions">
                       <button
                         type="button"
@@ -416,11 +408,11 @@ export function VaultHub({
                           router.replace(`${url.pathname}${url.search}`, { scroll: false });
                         }}
                       >
-                        View moments
+                        Seals
                       </button>
                       {active.open_pinups > 0 ? (
                         <button type="button" className="esi-vault-desk__btn" onClick={() => go("office_hours")}>
-                          Office Hours
+                          Hours
                         </button>
                       ) : null}
                     </div>
