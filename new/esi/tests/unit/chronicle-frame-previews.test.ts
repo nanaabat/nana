@@ -19,7 +19,7 @@ function frame(partial: Partial<PublicChronicleFrame> & { stateId: string; label
 }
 
 describe("chronicle frame previews", () => {
-  it("cascades the last viewport still onto later CMD rows", () => {
+  it("does not substitute another moment’s still", () => {
     const frames = cascadeChronicleFramePreviews([
       frame({
         stateId: "a",
@@ -31,20 +31,20 @@ describe("chronicle frame previews", () => {
       frame({ stateId: "b", label: "V02", eventKind: "action" }),
       frame({ stateId: "c", label: "V03", eventKind: "action" }),
     ]);
-    expect(frames[1].previewUrl).toContain("client_event_id=a");
-    expect(frames[2].previewKind).toBe("image");
+    expect(frames[1].previewUrl).toBeNull();
+    expect(frames[2].previewKind).toBe("none");
   });
 
-  it("applies vault tip preview when no frame has a still", () => {
+  it("does not substitute the vault cover for a historical capture", () => {
     const frames = applyTipPreviewFallback(
       [frame({ stateId: "x", label: "CMD", eventKind: "action" })],
       { previewUrl: "/api/states/tip/preview-inline", previewKind: "image" },
     );
-    expect(frames[0].previewUrl).toBe("/api/states/tip/preview-inline");
-    expect(frames[0].previewKind).toBe("image");
+    expect(frames[0].previewUrl).toBeNull();
+    expect(frames[0].previewKind).toBe("none");
   });
 
-  it("cascade then tip fills CMD rows without their own PNG", () => {
+  it("keeps missing captures missing through both legacy fallback calls", () => {
     const cascaded = cascadeChronicleFramePreviews([
       frame({ stateId: "a", label: "Seal", eventKind: "decision" }),
       frame({ stateId: "b", label: "Copy", eventKind: "action" }),
@@ -54,8 +54,8 @@ describe("chronicle frame previews", () => {
       previewUrl: "/api/projects/p/ooo/viewport/preview?client_event_id=tip",
       previewKind: "image",
     });
-    expect(filled[1].previewUrl).toContain("client_event_id=tip");
-    expect(filled[2].previewKind).toBe("image");
+    expect(filled[1].previewUrl).toBeNull();
+    expect(filled[2].previewKind).toBe("none");
   });
 
   it("inlinePreviewFromStateFiles uses preview-inline without signed_url", () => {

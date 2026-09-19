@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/db/server";
 import { mirrorMomentToChronicle } from "@/lib/db/ooo-chronicle-bridge";
 import type { OooMoment, OooTimelineLane } from "@/types/ooo-moment";
@@ -69,24 +70,32 @@ export async function upsertOooMoment(input: {
 
 export async function listOooMoments(
   vaultId: string,
-  timelineId?: string
+  timelineId?: string,
+  client?: SupabaseClient,
 ): Promise<OooMoment[]> {
-  const supabase = await createSupabaseServerClient();
+  const supabase = client ?? await createSupabaseServerClient();
   let q = supabase
     .from("ooo_moments")
     .select("id, vault_id, record_id, timeline_id, label, actor, command, branch_label, recorded_at")
     .eq("vault_id", vaultId)
-    .order("recorded_at", { ascending: true });
+    .order("recorded_at", { ascending: true }).order("id", { ascending: true });
 
   if (timelineId) q = q.eq("timeline_id", timelineId);
 
-  const { data, error } = await q.limit(5000);
+  const { data, error } = await q.range(0, 499);
   if (error) {
     if (/ooo_moments|relation|does not exist/i.test(error.message)) return [];
     throw new Error(error.message);
   }
 
-  return (data ?? []).map((row) => ({
+  const rows = data ?? [];
+  for (let offset = rows.length; offset > 0 && offset % 500 === 0; offset += 500) {
+    const page = await q.range(offset, offset + 499);
+    if (page.error) throw new Error(page.error.message);
+    rows.push(...(page.data ?? []));
+    if ((page.data?.length ?? 0) < 500) break;
+  }
+  return rows.map((row) => ({
     id: String(row.id),
     vault_id: String(row.vault_id),
     record_id: String(row.record_id),

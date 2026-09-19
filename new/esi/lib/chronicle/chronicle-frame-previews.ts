@@ -49,43 +49,15 @@ export function latestChronicleThumbSrc(
   return null;
 }
 
-/**
- * Echo CMD rows often lack their own viewport still. Carry the last known preview forward
- * so scrubbing stays visual (same pattern as social story reels).
- */
+/** Preserve record identity: a missing capture must not borrow another moment's image. */
 export function cascadeChronicleFramePreviews(frames: PublicChronicleFrame[]): PublicChronicleFrame[] {
-  let last: PreviewRef | null = null;
-  return frames.map((frame) => {
-    if (frame.previewUrl && frame.previewKind !== "none") {
-      last = {
-        previewUrl: frame.previewUrl,
-        previewKind: frame.previewKind as PreviewRef["previewKind"],
-      };
-      return frame;
-    }
-    if (last && (frame.eventKind === "action" || frame.eventKind === "decision")) {
-      return {
-        ...frame,
-        previewUrl: last.previewUrl,
-        previewKind: last.previewKind,
-      };
-    }
-    return frame;
-  });
+  return frames;
 }
 
-/** Fill action frames that still have no preview from the vault tip still (if any). */
+/** Kept for existing callers; a vault cover is not a historical moment capture. */
 export function applyTipPreviewFallback(
   frames: PublicChronicleFrame[],
-  tip: PreviewRef | null,
+  _tip: PreviewRef | null,
 ): PublicChronicleFrame[] {
-  if (!tip) return frames;
-  return frames.map((frame) => {
-    if (frame.previewUrl && frame.previewKind !== "none") return frame;
-    return {
-      ...frame,
-      previewUrl: tip.previewUrl,
-      previewKind: tip.previewKind,
-    };
-  });
+  return frames;
 }

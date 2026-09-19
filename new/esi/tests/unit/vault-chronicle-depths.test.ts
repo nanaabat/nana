@@ -207,3 +207,12 @@ describe("vault-chronicle-depths", () => {
     expect(sealTipFrames(frames, "tower.3dm").map((f) => f.stateId)).toEqual(["s1"]);
   });
 });
+
+describe("strict Seal membership", () => {
+  it("does not turn a note or the latest ordinary moment into a Seal", () => {
+    const ordinary = [frame({ stateId: "m", label: "Move", filename: "part.3dm", sealNote: "Moved edge" })];
+    expect(sealTipFrames(ordinary)).toEqual([]);
+    expect(sealFramesForSheet(ordinary, "part.3dm")).toEqual([]);
+    expect(momentFrames(ordinary)).toEqual(ordinary);
+  });
+});

@@ -74,6 +74,7 @@ export function VaultChroniclePanel({
   const [depthLoading, setDepthLoading] = useState(false);
   const [sealLabel, setSealLabel] = useState<string | null>(null);
   const prevCountRef = useRef(0);
+  const depthRequestRef = useRef(0);
   const atTipRef = useRef(true);
 
   const writeUrl = useCallback(
@@ -140,8 +141,8 @@ export function VaultChroniclePanel({
           prevCountRef.current = nextFrames.length;
           if (grew) {
             const tip = nextFrames[nextFrames.length - 1];
-            const label = tip?.label || tip?.filename || "new Seal";
-            setNewSealNotice(`New Seal · ${label}`);
+            const label = tip?.label || tip?.filename || "New moment";
+            setNewSealNotice(`${tip?.isSealTip ? "New Seal" : "New moment"} · ${label}`);
             atTipRef.current = true;
           }
         }
@@ -191,7 +192,9 @@ export function VaultChroniclePanel({
   }, [loadBase]);
 
   const loadDepth = useCallback(async () => {
+    const request = ++depthRequestRef.current;
     if (viewMode === "sheets") {
+      if (request !== depthRequestRef.current) return;
       setDepthFrames([]);
       setSealLabel(null);
       return;
@@ -201,6 +204,7 @@ export function VaultChroniclePanel({
     try {
       if (viewMode === "stills") {
         const frames = stillFrames(allFrames, sheetParam || null);
+        if (request !== depthRequestRef.current) return;
         setDepthFrames(frames);
         setIndex(Math.max(0, frames.length - 1));
         setSealLabel(null);
@@ -224,6 +228,7 @@ export function VaultChroniclePanel({
                 seals,
                 existingFrames: allFrames,
               });
+              if (request !== depthRequestRef.current) return;
               setDepthFrames(frames);
               setIndex(Math.max(0, frames.length - 1));
               setSealLabel(null);
@@ -232,6 +237,7 @@ export function VaultChroniclePanel({
           }
         }
         const fallback = sealTipFrames(allFrames, sheetParam || null);
+        if (request !== depthRequestRef.current) return;
         setDepthFrames(fallback);
         setIndex(Math.max(0, fallback.length - 1));
         setSealLabel(null);
@@ -255,6 +261,7 @@ export function VaultChroniclePanel({
                 seals,
                 existingFrames: allFrames,
               });
+              if (request !== depthRequestRef.current) return;
               setDepthFrames(frames);
               setIndex(Math.max(0, frames.length - 1));
               setSealLabel(null);
@@ -265,6 +272,7 @@ export function VaultChroniclePanel({
         const fallback = sheetParam
           ? sealFramesForSheet(allFrames, sheetParam)
           : sealTipFrames(allFrames, null);
+        if (request !== depthRequestRef.current) return;
         setDepthFrames(fallback);
         setIndex(Math.max(0, fallback.length - 1));
         setSealLabel(null);
@@ -289,6 +297,7 @@ export function VaultChroniclePanel({
               seal: json.seal,
               existingFrames: allFrames,
             });
+            if (request !== depthRequestRef.current) return;
             setDepthFrames(frames);
             setIndex(Math.max(0, frames.length - 1));
             setSealLabel(json.seal.name || "Seal");
@@ -298,11 +307,12 @@ export function VaultChroniclePanel({
       }
 
       const fallback = momentFrames(allFrames, sheetParam || null);
+      if (request !== depthRequestRef.current) return;
       setDepthFrames(fallback);
       setIndex(Math.max(0, fallback.length - 1));
       setSealLabel(sealDrill ? "Moments" : null);
     } finally {
-      setDepthLoading(false);
+      if (request === depthRequestRef.current) setDepthLoading(false);
     }
   }, [
     allFrames,
@@ -316,6 +326,7 @@ export function VaultChroniclePanel({
 
   useEffect(() => {
     void loadDepth();
+    return () => { depthRequestRef.current += 1; };
   }, [loadDepth]);
 
   const stillList = useMemo(

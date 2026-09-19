@@ -269,15 +269,23 @@ export async function listOooChronicleTimeline(
     }
   }
 
-  let { data: events, error } = await query.order("happened_at", { ascending: true }).limit(limit);
+  let { data: events, error } = await query.order("happened_at", { ascending: false }).order("id", { ascending: false }).range(0, Math.min(limit, 500) - 1);
 
+  if (!error && events) {
+    for (let offset = events.length; offset > 0 && offset % 500 === 0 && offset < limit; offset += 500) {
+      const page = await query.order("happened_at", { ascending: false }).order("id", { ascending: false }).range(offset, Math.min(offset + 500, limit) - 1);
+      if (page.error) throw new Error(page.error.message);
+      events.push(...(page.data ?? []));
+      if ((page.data?.length ?? 0) < 500) break;
+    }
+  }
   if (error && isOooSchemaMismatch(error.message)) {
     const legacy = await admin
       .from("ooo_events")
       .select(OOO_EVENT_SELECT_LEGACY)
       .eq("project_id", projectId)
       .order("happened_at", { ascending: true })
-      .limit(limit);
+      .limit(Number.isFinite(limit) ? limit : 10000);
     events = legacy.data as typeof events;
     error = legacy.error;
   }
@@ -311,6 +319,7 @@ export async function listOooChronicleTimeline(
     forkParentProjectId,
   );
 
+  events.sort((a, b) => String(a.happened_at).localeCompare(String(b.happened_at)) || String(a.id).localeCompare(String(b.id)));
   const frames: PublicChronicleFrame[] = [];
   const total = events.length;
 
