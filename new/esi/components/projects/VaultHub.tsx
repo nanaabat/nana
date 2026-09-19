@@ -264,7 +264,7 @@ export function VaultHub({
             <section className="esi-vault-desk__section">
               <div className="esi-vault-desk__card-head">
                 <div>
-                  <p className="esi-vault-desk__kicker">Chronicle</p>
+                  <p className="esi-vault-desk__kicker">Moments</p>
                 </div>
                 <div className="esi-vault-desk__head-actions">
                   <Link
@@ -373,7 +373,7 @@ export function VaultHub({
                           router.replace(`${url.pathname}${url.search}`, { scroll: false });
                         }}
                       >
-                        View seals
+                        View moments
                       </button>
                       {active.open_pinups > 0 ? (
                         <button type="button" className="esi-vault-desk__btn" onClick={() => go("office_hours")}>
@@ -505,13 +505,13 @@ export function VaultHub({
 
             <div className="esi-vault-desk__icon-toolbar" aria-label="Vault actions">
               <VaultIconButton
-                label="Seals"
+                label="Moments"
                 icon={<VaultSealsIcon />}
-                title="Open Seals Chronicle"
+                title="Open Moments Chronicle"
                 onClick={() => {
                   const url = new URL(window.location.href);
                   url.searchParams.set("tab", "chronicle");
-                  url.searchParams.set("view", "seals");
+                  url.searchParams.set("view", "moments");
                   setTab("chronicle");
                   router.replace(`${url.pathname}${url.search}`, { scroll: false });
                 }}
