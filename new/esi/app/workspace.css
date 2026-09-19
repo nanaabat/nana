@@ -5056,10 +5056,16 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
   stroke: #ffffff;
 }
 
-/* Vaults floating dock */
+/* Vaults floating dock — desktop/workspace clearance only.
+ * Phone vault-app clears via vault-phone.css (feed spacer, not list pad bands). */
 .esi-projects-page--docked,
 .esi-project-list--docked {
   padding-bottom: calc(6.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+.esi-workspace--vault-app .esi-projects-page--docked,
+.esi-workspace--vault-app .esi-project-list--docked {
+  padding-bottom: 0;
 }
 
 .esi-vault-phone {
