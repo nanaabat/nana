@@ -169,7 +169,9 @@ export async function listMomentsChronicleFrames(projectId: string): Promise<Pub
   const link = await getVaultLinkByProjectId(projectId);
   if (!link) return [];
 
-  const moments = await listOooMoments(link.vault_id);
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [];
+  const moments = await listOooMoments(link.vault_id, undefined, admin);
   const frames = momentsToChronicleFrames(moments);
   return enrichFramesWithViewportPreviews(projectId, frames);
 }
@@ -250,5 +252,29 @@ export async function listUnifiedChronicleTimeline(
   limit = 64,
   branchName?: string | null,
 ): Promise<PublicChronicleFrame[]> {
-  return listOooChronicleTimeline(projectId, limit, branchName);
+  const [events, moments] = await Promise.all([
+    listOooChronicleTimeline(projectId, limit, branchName),
+    listMomentsChronicleFrames(projectId),
+  ]);
+  const byRecord = new Map<string, PublicChronicleFrame>();
+  for (const frame of moments) {
+    if (branchName && (frame.branchName || "main") !== branchName) continue;
+    byRecord.set(frame.oooEventId || frame.stateId, frame);
+  }
+  for (const frame of events) {
+    const key = frame.oooEventId || frame.stateId;
+    const moment = byRecord.get(key);
+    byRecord.set(key, moment ? {
+      ...moment,
+      ...frame,
+      previewUrl: frame.previewUrl || moment.previewUrl,
+      previewKind: frame.previewUrl ? frame.previewKind : moment.previewKind,
+    } : frame);
+  }
+  const merged = [...byRecord.values()].sort((a, b) =>
+    a.createdAt.localeCompare(b.createdAt) || a.stateId.localeCompare(b.stateId));
+  const visible = Number.isFinite(limit) ? merged.slice(-limit) : merged;
+  return visible.map((frame, index) => ({
+    ...frame, index: index + 1, isLatest: index === visible.length - 1,
+  }));
 }
