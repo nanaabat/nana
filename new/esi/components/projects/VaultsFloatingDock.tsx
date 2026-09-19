@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { VaultTraceIcon } from "@/components/vault/VaultTraceIcon";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 
@@ -90,10 +90,29 @@ export function VaultsFloatingDock({
 }: Props) {
   const av = sanitizeAvatarUrl(avatarUrl);
   const initial = (avatarInitial[0] || "V").toUpperCase();
+  const [compact, setCompact] = useState(false);
+
+  useEffect(() => {
+    const scroller = document.querySelector(
+      ".esi-workspace--vault-app .esi-workspace__content",
+    );
+    const readY = () =>
+      scroller instanceof HTMLElement ? scroller.scrollTop : window.scrollY;
+    const onScroll = () => setCompact(readY() > 28);
+    onScroll();
+    scroller?.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      scroller?.removeEventListener("scroll", onScroll);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
 
   return (
     <nav
-      className="esi-vaults-dock esi-vaults-dock--phone esi-vaults-dock--locked is-edge-bottom is-horizontal"
+      className={`esi-vaults-dock esi-vaults-dock--phone esi-vaults-dock--locked is-edge-bottom is-horizontal${
+        compact ? " is-compact" : ""
+      }`}
       aria-label="Vault home"
       data-dock-edge="bottom"
     >
