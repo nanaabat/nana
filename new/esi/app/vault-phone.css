@@ -76,7 +76,7 @@
   .esi-trace-paper__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .esi-vaurs-pulse__grid, .esi-vaurs-pulse__week { gap: 2px; }
 }
-/* Vault phone shell: continuous scroll, Image-2 card media, dock flush to safe-area. */
+/* Vault phone shell: Instagram scroll (no image padding bands); dock stays flush. */
 @media (max-width: 720px) {
   .esi-workspace.esi-workspace--vault-app,
   .esi-workspace--vault-app > .esi-workspace__main {
@@ -86,12 +86,8 @@
   }
 
   .esi-workspace--vault-app .esi-workspace__content {
-    /*
-     * No top/bottom padding bands that "cut" media while scrolling.
-     * Feed moves under status + dock; chrome keeps its own insets.
-     */
     padding: 0;
-    scroll-padding-top: env(safe-area-inset-top, 0px);
+    scroll-padding-top: 0;
     scroll-padding-bottom: var(--esi-vault-phone-dock-clearance, calc(4.15rem + env(safe-area-inset-bottom, 0px)));
   }
 
@@ -101,6 +97,7 @@
   }
 
   .esi-workspace--vault-app .esi-project-list--docked {
+    /* Clearance so last post can scroll fully under the overlay dock. */
     padding-bottom: var(--esi-vault-phone-dock-clearance, calc(4.15rem + env(safe-area-inset-bottom, 0px)));
     min-height: 0;
   }
@@ -121,15 +118,13 @@
     margin: 0;
   }
 
-  /* Tight vertical rhythm: no thick white/black gutters between posts. */
+  /* No vertical gutters between posts: media stacks like Instagram. */
   .esi-vault-phone .esi-verse__feed {
-    gap: 0.55rem;
+    gap: 0;
     margin-top: 0;
-    padding-top: max(0.35rem, env(safe-area-inset-top, 0px));
+    padding-top: 0;
   }
 
-  .esi-vault-phone .esi-vault-app-bar,
-  .esi-vault-phone .esi-verse-post__people,
   .esi-vault-phone .esi-verse-post__caption,
   .esi-vault-phone .esi-vault-rail,
   .esi-vault-phone .esi-feed-message,
@@ -143,38 +138,70 @@
   }
 
   .esi-vault-phone .esi-verse-post {
-    gap: 0.4rem;
+    position: relative;
+    gap: 0;
     padding-bottom: 0;
   }
 
   /*
-   * Image 2 media layout: rounded face + side Moments/Seals column (not overlay, not square bleed).
-   * Soft inline inset so cards match the liked look while still scrolling under chrome.
+   * Instagram: media is full-bleed (no side/top/bottom image padding).
+   * Author chrome overlays the media; side Moments/Seals float on the face.
    */
+  .esi-vault-phone .esi-verse-post__people {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    z-index: 3;
+    margin: 0;
+    padding: 0.65rem var(--esi-vault-phone-chrome-inline-end) 1.25rem var(--esi-vault-phone-chrome-inline);
+    box-sizing: border-box;
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--esi-bg) 72%, transparent) 0%,
+      color-mix(in srgb, var(--esi-bg) 28%, transparent) 55%,
+      transparent 100%
+    );
+    pointer-events: none;
+  }
+
+  .esi-vault-phone .esi-verse-post__people a,
+  .esi-vault-phone .esi-verse-post__people button {
+    pointer-events: auto;
+  }
+
   .esi-vault-phone .esi-verse-post__stage {
-    padding-inline: var(--esi-vault-phone-chrome-inline) var(--esi-vault-phone-chrome-inline-end);
+    padding-inline: 0;
+    position: relative;
     box-sizing: border-box;
   }
 
   .esi-vault-phone .esi-verse-post__stage.has-sides {
-    grid-template-columns: minmax(0, 1fr) 3.55rem;
-    gap: 0.4rem;
-    align-items: stretch;
-    position: static;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
   }
 
   .esi-vault-phone .esi-verse-post__face {
-    border-radius: 0.95rem;
+    border-radius: 0;
     overflow: hidden;
-    background: color-mix(in srgb, var(--esi-text) 7%, var(--esi-surface));
+    background: var(--esi-bg);
+  }
+
+  .esi-vault-phone .esi-verse-post__media,
+  .esi-vault-phone .esi-verse-post__empty {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    height: auto;
+    min-height: 0;
+    object-fit: cover;
+    display: block;
   }
 
   .esi-vault-phone .esi-verse-post__stage.has-sides .esi-verse-post__media,
   .esi-vault-phone .esi-verse-post__stage.has-sides .esi-verse-post__empty {
-    height: 100%;
-    min-height: 14rem;
-    aspect-ratio: auto;
-    object-fit: cover;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 4 / 5;
   }
 
   .esi-vault-phone .esi-verse-post__face:hover,
@@ -184,36 +211,60 @@
   }
 
   .esi-vault-phone .esi-verse-post__sides {
-    position: static;
-    width: auto;
-    top: auto;
-    right: auto;
-    bottom: auto;
-    overflow: visible;
+    position: absolute;
+    right: max(0.4rem, env(safe-area-inset-right, 0px));
+    top: 3.1rem;
+    bottom: 0.55rem;
+    width: 3.2rem;
+    z-index: 2;
+    overflow-y: auto;
+    scrollbar-width: none;
     justify-content: flex-start;
   }
 
+  .esi-vault-phone .esi-verse-post__sides::-webkit-scrollbar {
+    display: none;
+  }
+
   .esi-vault-phone .esi-verse-post__side {
-    border-radius: 0.65rem;
-    border: 1px solid var(--esi-border-subtle);
-    background: color-mix(in srgb, var(--esi-text) 6%, var(--esi-surface));
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+    border-radius: 0.55rem;
+    border: 1px solid color-mix(in srgb, var(--esi-text) 22%, transparent);
+    background: color-mix(in srgb, var(--esi-surface) 55%, transparent);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+
+  .esi-vault-phone .esi-verse-post__caption {
+    margin: 0;
+    padding-top: 0.45rem;
+    padding-bottom: 0.15rem;
+  }
+
+  .esi-vault-phone .esi-vault-rail {
+    padding-top: 0.15rem;
+    padding-bottom: 0.55rem;
   }
 
   .esi-vault-phone .esi-verse__skeleton-card {
-    border-radius: 0.95rem;
-    height: min(68dvh, 26rem);
-    margin-inline: var(--esi-vault-phone-chrome-inline) var(--esi-vault-phone-chrome-inline-end);
+    border-radius: 0;
+    height: min(72dvh, 28rem);
+    margin-inline: 0;
   }
 
+  /* Overlay app bar so the first image can scroll to the top edge (no reserved band). */
   .esi-workspace--vault-app .esi-vault-app-bar {
     grid-template-columns: 2.75rem 1fr 2.75rem;
-    position: sticky;
+    position: fixed;
     top: 0;
-    z-index: 2;
+    left: 0;
+    right: 0;
+    z-index: 45;
+    width: 100%;
+    margin: 0;
     padding-top: env(safe-area-inset-top, 0px);
-    background: color-mix(in srgb, var(--esi-bg) 78%, transparent);
+    padding-inline: var(--esi-vault-phone-chrome-inline) var(--esi-vault-phone-chrome-inline-end);
+    box-sizing: border-box;
+    background: color-mix(in srgb, var(--esi-bg) 72%, transparent);
     -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
   }
