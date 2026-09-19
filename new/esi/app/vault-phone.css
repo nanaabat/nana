@@ -79,7 +79,7 @@
   .esi-trace-paper__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .esi-vaurs-pulse__grid, .esi-vaurs-pulse__week { gap: 2px; }
 }
-/* Vault phone shell: continuous scroll, Image-2 card media, dock flush to safe-area. */
+/* Vault phone shell: full-viewport scroll under overlay chrome; Verse cards stay inset. */
 @media (max-width: 720px) {
   .esi-workspace.esi-workspace--vault-app,
   .esi-workspace--vault-app > .esi-workspace__main {
@@ -88,28 +88,24 @@
     min-height: 0;
   }
 
-  .esi-workspace--vault-app .esi-workspace__content {
-    /*
-     * Scroll viewport = full phone. No top/bottom pad bands that cut posts.
-     * Verse cards keep their own side inset (not full-bleed).
-     */
-    padding: 0 !important;
-    scroll-padding-top: 0;
-    scroll-padding-bottom: var(--esi-vault-phone-dock-clearance, calc(3.85rem + env(safe-area-inset-bottom, 0px)));
-  }
-
+  /*
+   * Kill every top/bottom pad band on the scrollport and list.
+   * Those bands were the white cutoffs when scrolling.
+   * End clearance lives on the feed only (scrolls with content).
+   */
+  .esi-workspace--vault-app .esi-workspace__content,
   .esi-workspace.esi-workspace--vault.esi-workspace--vault-app .esi-workspace__content {
     padding: 0 !important;
+    scroll-padding-top: 0;
+    scroll-padding-bottom: 0;
   }
 
   .esi-workspace--vault-app .esi-workspace__canvas,
-  .esi-workspace--vault-app .esi-projects-page--docked {
-    padding-bottom: 0;
-  }
-
+  .esi-workspace--vault-app .esi-projects-page--docked,
   .esi-workspace--vault-app .esi-project-list--docked,
-  .esi-workspace--vault-app .esi-projects-page--docked {
-    padding-bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
+  .esi-vault-phone.esi-project-list--docked {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
     min-height: 0;
   }
 
@@ -129,11 +125,16 @@
     margin: 0;
   }
 
-  /* No feed top pad: posts scroll under the overlay header (Instagram scroll). */
+  /* Feed starts under the overlay header; panel end-spacer scrolls with content. */
   .esi-vault-phone .esi-verse__feed {
     gap: 0.55rem;
     margin-top: 0;
     padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .esi-vault-phone .esi-vault-phone__panel {
+    padding-bottom: var(--esi-vault-phone-dock-clearance, calc(3.85rem + env(safe-area-inset-bottom, 0px)));
   }
 
   .esi-vault-phone .esi-vault-app-bar,
@@ -216,8 +217,8 @@
   }
 
   /*
-   * Overlay header: fixed (out of flow) so the feed can scroll under status chrome.
-   * Verse cards stay inset; only the scroll viewport is edge-to-edge.
+   * Overlay header: fixed out of flow. Posts scroll underneath (no reserved band).
+   * Verse cards stay inset; only chrome overlays the viewport.
    */
   .esi-workspace--vault-app .esi-vault-app-bar {
     grid-template-columns: 2.75rem 1fr 2.75rem;
@@ -226,19 +227,14 @@
     left: 0;
     right: 0;
     z-index: 70;
-    margin: 0;
+    margin: 0 !important;
     padding-top: env(safe-area-inset-top, 0px);
     padding-bottom: 0.35rem;
+    padding-inline: var(--esi-vault-phone-chrome-inline) var(--esi-vault-phone-chrome-inline-end);
     background: color-mix(in srgb, var(--esi-bg) 72%, transparent);
     -webkit-backdrop-filter: blur(16px) saturate(160%);
     backdrop-filter: blur(16px) saturate(160%);
-  }
-
-  /* Clear the fixed header once; no second safe-area pad on the feed. */
-  .esi-vault-phone.esi-project-list--docked,
-  .esi-workspace--vault-app .esi-project-list--docked {
-    padding-top: calc(2.9rem + env(safe-area-inset-top, 0px));
-    padding-bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
+    pointer-events: none;
   }
 
   .esi-workspace--vault-app .esi-vault-app-bar__menu,
@@ -246,6 +242,7 @@
     width: 2.75rem;
     height: 2.75rem;
     touch-action: manipulation;
+    pointer-events: auto;
   }
 
   .esi-workspace--vault-app .esi-vaults-tabs__quiet--float {
@@ -267,8 +264,8 @@
 }
 
 /*
- * Verse phone dock: floating pill, low like Instagram.
- * Safe-area lifts the whole pill (not a white band under it).
+ * Verse phone dock: floating pill on the physical bottom.
+ * Safe-area is INNER padding (home indicator), never lifts the pill into a white band.
  * Must beat .esi-vaults-dock.is-edge-bottom in workspace.css.
  */
 .esi-vaults-dock.esi-vaults-dock--phone.is-edge-bottom {
@@ -276,7 +273,7 @@
   left: max(0.55rem, env(safe-area-inset-left, 0px)) !important;
   right: max(0.55rem, env(safe-area-inset-right, 0px)) !important;
   top: auto !important;
-  bottom: max(0.45rem, env(safe-area-inset-bottom, 0px)) !important;
+  bottom: 0 !important;
   transform: none !important;
   box-sizing: border-box;
   width: auto !important;
@@ -285,7 +282,7 @@
   z-index: 80;
   border-radius: 1.15rem;
   touch-action: pan-y;
-  padding: 0.3rem 0.35rem;
+  padding: 0.3rem 0.35rem max(0.35rem, env(safe-area-inset-bottom, 0px));
   background: color-mix(in srgb, var(--esi-surface) 72%, transparent);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   backdrop-filter: blur(24px) saturate(180%);
