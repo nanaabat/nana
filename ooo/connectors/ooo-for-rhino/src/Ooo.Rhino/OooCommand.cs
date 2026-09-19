@@ -105,7 +105,7 @@ internal static class VaultMakeService
             return Result.Failure;
 
         RhinoApp.WriteLine(
-            $"OOO: local and cloud vault created → {targetFolder}");
+            $"Dood: local and cloud vault created → {targetFolder}");
         RhinoApp.WriteLine($"OOO: vault \"{name}\"");
 
         // Remember this vault for OooConnect on this sheet (even before Save As).
@@ -124,10 +124,10 @@ internal static class VaultMakeService
                 : Path.GetFileName(doc.Path);
             var suggestedFile = Path.Combine(targetFolder, sheetFile);
             RhinoApp.WriteLine(
-                "OOO: Save As into the vault folder, then OooConnect (Ctrl+Alt+C):");
+                "Dood: Save into the vault folder, then Connect:");
             RhinoApp.WriteLine($"     {suggestedFile}");
             RhinoApp.WriteLine(
-                $"OOO: OooConnect will join \"{name}\" (will not create another vault).");
+            $"Dood: Connect will join \"{name}\" (will not create another vault).");
             // Surface Microhome (etc.) in the History vault list before Connect.
             try { HistoryPanelHost.RefreshAll(); }
             catch { /* panel may be closed */ }

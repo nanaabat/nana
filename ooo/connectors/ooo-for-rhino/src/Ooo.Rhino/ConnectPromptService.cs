@@ -47,15 +47,15 @@ internal static class ConnectPromptService
             state.PromptShown = true;
             var vaultHint = DescribeLikelyVault(doc);
             var message =
-                "OOO is set up on this PC but this sheet is not connected to a Chronicle vault yet."
+                "Dood is on this PC but this sheet is not connected yet."
                 + vaultHint
                 + "\n\nConnect now?\n"
-                + "Yes runs OooConnect. No keeps modeling without History sync on this sheet "
-                + "(run OooConnect or Ctrl+Alt+C later).";
+                + "Yes connects this sheet. No keeps modeling without History "
+                + "(Connect in Dood, or type dc later).";
 
             var answer = Dialogs.ShowMessage(
                 message,
-                "OOO - connect this sheet?",
+                "Dood",
                 ShowMessageButton.YesNo,
                 ShowMessageIcon.Question);
 
@@ -63,19 +63,19 @@ internal static class ConnectPromptService
             {
                 state.Declined = true;
                 RhinoApp.WriteLine(
-                    "OOO: not connected on this sheet. History capture is off until you run OooConnect.");
+                    "Dood: not connected on this sheet. History capture is off until you Connect.");
                 return false;
             }
         }
         else if (triggeringCommand is not null && !IsLowPriorityTrigger(triggeringCommand))
         {
             // Explicit command (OooSeal): retry Connect without another modal.
-            RhinoApp.WriteLine("OOO: connecting this sheet…");
+            RhinoApp.WriteLine("Dood: connecting this sheet…");
             var retry = ConnectService.Connect(doc, quiet: false);
             if (retry != Result.Success)
             {
                 RhinoApp.WriteLine(
-                    "OOO: connect failed. Fix Dood sign-in (/dood), then run OooConnect or pick a vault in Dood.");
+                    "Dood: connect failed. Sign in at /dood, then Connect in Dood or type dc.");
                 return false;
             }
 
@@ -88,12 +88,12 @@ internal static class ConnectPromptService
             return false;
         }
 
-        RhinoApp.WriteLine("OOO: connecting this sheet…");
+        RhinoApp.WriteLine("Dood: connecting this sheet…");
         var connect = ConnectService.Connect(doc, quiet: false);
         if (connect != Result.Success)
         {
             RhinoApp.WriteLine(
-                "OOO: connect failed. Fix Dood sign-in (/dood), then run OooConnect or pick a vault in Dood.");
+                "Dood: connect failed. Sign in at /dood, then Connect in Dood or type dc.");
             return false;
         }
 
@@ -105,8 +105,8 @@ internal static class ConnectPromptService
     {
         if (PendingVaultCheckout.TryGet(out _, out var folder, out var label, out _))
         {
-            var name = string.IsNullOrWhiteSpace(label) ? "your Ooo vault" : $"\"{label.Trim()}\"";
-            return $"\n\nVault from Ooo: {name}."
+            var name = string.IsNullOrWhiteSpace(label) ? "your vault" : $"\"{label.Trim()}\"";
+            return $"\n\nVault from Dood: {name}."
                    + (string.IsNullOrWhiteSpace(folder)
                        ? ""
                        : $"\nSave into {folder} if you have not yet.");

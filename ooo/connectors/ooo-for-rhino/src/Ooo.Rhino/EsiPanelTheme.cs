@@ -66,6 +66,21 @@ internal static class EsiPanelTheme
         }
     }
 
+    /// <summary>Quiet control. Never competes with the one filled action.</summary>
+    public static void StyleQuiet(Button button)
+    {
+        if (button is null) return;
+        try
+        {
+            button.BackgroundColor = Surface;
+            button.TextColor = Muted;
+        }
+        catch
+        {
+            button.TextColor = Muted;
+        }
+    }
+
     /// <summary>II.I profile outline chip. <paramref name="on"/> inverts like a selected pill.</summary>
     public static void StyleChip(Button button, bool on)
     {

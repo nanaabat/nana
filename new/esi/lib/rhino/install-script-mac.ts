@@ -241,7 +241,7 @@ fi
 
 echo "  [OK] Rhino ready"
 echo ""
-echo "  Next: restart Rhino 8, open a saved .3dm, run OooConnect."
+echo "  Next: restart Rhino 8, open a saved .3dm, Connect (dc)."
 echo "  Gatekeeper tip: if macOS blocks this .command, right-click and choose Open."
 echo ""
 ECHO_SETUP_VERSION="\$EchoSetupVersion" APP_URL="\$APP_URL" python3 - <<'PY'
@@ -256,7 +256,7 @@ stamp = {
 }
 open(os.path.join(esi, "dood-setup.json"), "w").write(json.dumps(stamp, indent=2) + "\\n")
 PY
-echo "  Dood ready. Open Rhino and run OooConnect."
+echo "  Dood ready. Open Rhino and Connect (dc)."
 echo ""
 `;
 

@@ -258,16 +258,27 @@ public static class ConnectService
             }
             else if (sameDoc)
             {
-                // Same canvas that ran Ooo, but file is still outside the vault folder.
-                // Never mint a second cloud vault named "Vault".
+                // Same canvas that ran Ooo, but the file may still sit outside that folder.
+                // Bind this folder (or stay pending if unsaved). Never mint a second vault.
+                projectId = pendingId;
+                joinedPendingOooVault = true;
+                if (!string.IsNullOrWhiteSpace(pendingLabel))
+                    session.VaultDisplayTitle = pendingLabel;
                 if (!quiet)
                 {
                     RhinoApp.WriteLine(
-                        $"OOO: this sheet is not in the Ooo vault folder yet ({pendingFolder}).");
-                    RhinoApp.WriteLine(
-                        "OOO: Save As into that folder, then OooConnect. Not creating another vault.");
+                        $"Dood: joining vault \"{(string.IsNullOrWhiteSpace(pendingLabel) ? BranchService.ShortVaultId(projectId) : pendingLabel)}\".");
+                    if (unsaved)
+                    {
+                        RhinoApp.WriteLine(
+                            $"Dood: save this sheet so the vault home can live next to the file ({pendingFolder}).");
+                    }
+                    else
+                    {
+                        RhinoApp.WriteLine(
+                            "Dood: using this folder as the vault home.");
+                    }
                 }
-                return Result.Failure;
             }
         }
 
@@ -277,11 +288,11 @@ public static class ConnectService
             {
                 var linkedCount = esiSession?.LinkedVaults?.Length ?? 0;
                 RhinoApp.WriteLine(
-                    "OOO: this file has no vault yet. Creating a new one.");
+                    "Dood: this file has no vault yet. Creating a new one.");
                 if (linkedCount > 0)
                 {
                     RhinoApp.WriteLine(
-                        $"OOO: to open one of your {linkedCount} existing Esi vault(s), run OooVaults.");
+                        $"Dood: to open one of your {linkedCount} existing Esi vault(s), pick it in Dood.");
                 }
                 else
                 {
@@ -311,7 +322,7 @@ public static class ConnectService
                 session.VaultDisplayTitle = name;
                 if (!quiet)
                     RhinoApp.WriteLine(
-                        $"OOO: created vault {BranchService.ShortVaultId(projectId)} \"{name}\"");
+                    $"Dood: created vault {BranchService.ShortVaultId(projectId)} \"{name}\"");
             }
             catch (Exception ex)
             {
@@ -448,9 +459,9 @@ public static class ConnectService
                 {
                     var hint = EsiPlatformClient.LastLinkFailure;
                     throw new InvalidOperationException(
-                        "OOO could not link this vault to Esi (Core needs an owner grant to write History). "
+                    "Dood could not link this vault to Esi (needs an owner grant to write History). "
                         + (string.IsNullOrWhiteSpace(hint)
-                            ? "Check sign-in, billing, and vault limits at tryesi.com, then retry OooConnect."
+                            ? "Check sign-in, billing, and vault limits at tryesi.com, then Connect again."
                             : hint));
                 }
 
@@ -954,7 +965,7 @@ public static class ConnectService
             if (!quiet && result == VaultHome.EnsureResult.Created)
             {
                 RhinoApp.WriteLine(
-                    $"OOO: local vault home → {Path.Combine(dir, LocalVaultLayout.TvDirName, LocalVaultLayout.VaultJsonFileName)}");
+                    $"Dood: local vault home → {Path.Combine(dir, LocalVaultLayout.TvDirName, LocalVaultLayout.VaultJsonFileName)}");
             }
 
             var gos = GosBind.EnsureForFolder(
