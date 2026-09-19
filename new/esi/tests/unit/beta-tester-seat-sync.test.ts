@@ -1,5 +1,6 @@
 ﻿import { describe, expect, test } from "vitest";
 import {
+  hasActiveStripeSeat,
   isSubscriptionPeriodOpen,
   isSubscriptionRowActive,
 } from "@/lib/billing/require-subscription";
@@ -83,5 +84,25 @@ describe("beta tester seat / program alignment", () => {
         now,
       ),
     ).toBe(false);
+  });
+
+  test("stale Stripe customer id alone is not an active Stripe seat", () => {
+    expect(
+      hasActiveStripeSeat({
+        status: "canceled",
+        stripe_subscription_id: null,
+        current_period_end: "2026-08-01T00:00:00.000Z",
+      }),
+    ).toBe(false);
+  });
+
+  test("active Stripe subscription counts as an active Stripe seat", () => {
+    expect(
+      hasActiveStripeSeat({
+        status: "active",
+        stripe_subscription_id: "sub_live",
+        current_period_end: "2026-10-19T12:00:00.000Z",
+      }),
+    ).toBe(true);
   });
 });

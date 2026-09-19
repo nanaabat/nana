@@ -5,7 +5,10 @@
  * Admin "Continue month" used to only bump beta_code_requests.program_ends_at,
  * so testers kept looking active in the roster while Echo / plan access died.
  */
-import { isSubscriptionRowActive } from "@/lib/billing/require-subscription";
+import {
+  hasActiveStripeSeat,
+  isSubscriptionRowActive,
+} from "@/lib/billing/require-subscription";
 import { nextProgramEndFromStripe } from "@/lib/billing/beta-program-period";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { upsertUserSubscription } from "@/lib/db/subscriptions";
@@ -14,6 +17,7 @@ import { BETA_PROGRAM_MONTH_DAYS } from "@/lib/issues/types";
 import type { SubscriptionStatus } from "@/types/billing";
 
 export { nextProgramEndFromStripe } from "@/lib/billing/beta-program-period";
+export { hasActiveStripeSeat } from "@/lib/billing/require-subscription";
 
 export type SyncTesterSeatResult =
   | {
@@ -85,7 +89,7 @@ export async function syncComplimentarySeatToProgramEnd(params: {
     .eq("user_id", userId)
     .maybeSingle();
 
-  if (existing?.stripe_subscription_id || existing?.stripe_customer_id) {
+  if (hasActiveStripeSeat(existing)) {
     return {
       ok: true,
       synced: false,
@@ -99,6 +103,7 @@ export async function syncComplimentarySeatToProgramEnd(params: {
   const periodEnd = new Date(endMs).toISOString();
   const alreadyActive =
     existing &&
+    !existing.stripe_subscription_id &&
     isSubscriptionRowActive({
       status: existing.status as SubscriptionStatus,
       stripe_subscription_id: null,
@@ -397,12 +402,13 @@ export async function maybeHealComplimentarySeatFromProgram(params: {
     .eq("user_id", params.userId)
     .maybeSingle();
 
-  if (existing?.stripe_subscription_id || existing?.stripe_customer_id) {
+  if (hasActiveStripeSeat(existing)) {
     return null;
   }
 
   if (
     existing &&
+    !existing.stripe_subscription_id &&
     isSubscriptionRowActive({
       status: existing.status as SubscriptionStatus,
       stripe_subscription_id: null,
@@ -484,7 +490,7 @@ export async function restoreExpiredActiveTesterAccess(
         .eq("user_id", userId)
         .maybeSingle();
 
-      if (sub?.stripe_subscription_id || sub?.stripe_customer_id) {
+      if (hasActiveStripeSeat(sub)) {
         if (needsExtend) {
           const base = Math.max(nowMs, Number.isFinite(programEndMs) ? programEndMs : 0);
           const nextEnd = new Date(base + programMonthMs()).toISOString();
@@ -507,6 +513,7 @@ export async function restoreExpiredActiveTesterAccess(
 
       const seatActive =
         sub &&
+        !sub.stripe_subscription_id &&
         isSubscriptionRowActive(
           {
             status: sub.status as SubscriptionStatus,
