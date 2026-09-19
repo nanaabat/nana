@@ -396,38 +396,12 @@ export function VaultChroniclePanel({
   const depthFrames = depthByMode[viewMode] ?? [];
 
   const kicker = useMemo(() => {
-    if (viewMode === "sheets") return "Sheets in this vault";
-    if (viewMode === "stills") {
-      return sheetParam ? `Stills on ${sheetParam}` : "All stills in this vault";
-    }
-    if (viewMode === "seal3d") {
-      return sheetParam ? `Seal CAD on ${sheetParam}` : "Seal CAD (studio still + Exact CAD)";
-    }
-    if (viewMode === "seals") {
-      return sheetParam ? `Seals on ${sheetParam}` : "Seals in this vault";
-    }
-    if (sealDrill) return `Moments for ${sealLabel || "this Seal"}`;
-    return sheetParam ? `Moments on ${sheetParam}` : "All moments in this vault";
-  }, [sealDrill, sealLabel, sheetParam, viewMode]);
-
-  const depthHint = useMemo(() => {
-    if (viewMode === "sheets") {
-      return "Each card is the last Seal still on that sheet. Open a sheet to scrub its Seals.";
-    }
-    if (viewMode === "stills") {
-      return "Witness and studio stills synced from Dood. Pause after a command or Seal, then Refresh.";
-    }
-    if (viewMode === "seal3d") {
-      return "Studio Seal face with orbit. Download Exact CAD or Open in CAD to Land geometry in Dood. Scrub never Lands.";
-    }
-    if (viewMode === "seals") {
-      return "Scrub Seal tips. Open moments to see the path that led to a Seal.";
-    }
-    if (sealDrill) {
-      return "Witness stills for moments in this Seal. Tip uses the studio Seal face.";
-    }
-    return "Full History from Dood. Open a Seal from the Seals tab to drill its span.";
-  }, [sealDrill, viewMode]);
+    if (viewMode === "sheets") return "Sheets";
+    if (viewMode === "stills") return "Stills";
+    if (viewMode === "seal3d") return "CAD";
+    if (viewMode === "seals") return "Seals";
+    return "Moments";
+  }, [viewMode]);
 
   function onIndexChange(next: number) {
     setIndex(next);
@@ -476,14 +450,14 @@ export function VaultChroniclePanel({
 
   const emptyCopy =
     viewMode === "seals"
-      ? "No Seals yet. Every capture is still a Moment. Switch to Moments, or Seal in Dood while connected, then Refresh."
+      ? "No Seals"
       : viewMode === "seal3d"
-        ? "No Seal tip CAD on web yet. Seal (or Save) in Dood while connected, then Refresh. Geometry rebuild stays Land / Open Exact."
+        ? "No CAD"
         : viewMode === "stills"
-          ? "No viewport stills yet. Pause after a command (or Seal) in Dood, then Refresh."
+          ? "No stills"
           : sealDrill
-            ? "No moments in this Seal span yet. Model, pause for stills, then Seal."
-            : "No moments yet. Bind this vault in Dood, model, then Seal.";
+            ? "No moments"
+            : "No moments";
 
   // Never blank machine when this mode (or allFrames) already has cache.
   const machineLoading =
@@ -519,9 +493,6 @@ export function VaultChroniclePanel({
     <div className="esi-vault-chronicle">
       <div className="esi-vault-chronicle__nav">
         <p className="esi-vault-desk__kicker">{kicker}</p>
-        <p className="esi-vault-chronicle__ladder" aria-hidden>
-          Sheets → Seals → Moments
-        </p>
 
         <div
           className="esi-vault-chronicle__modes"
@@ -576,7 +547,6 @@ export function VaultChroniclePanel({
             </>
           ) : null}
         </nav>
-        <p className="esi-vault-chronicle__hint">{depthHint}</p>
       </div>
 
       <div className="esi-vault-chronicle__keepalive" data-active-view={viewMode}>
@@ -637,14 +607,14 @@ export function VaultChroniclePanel({
               {...machineProps}
               frames={depthByMode.seals ?? []}
               emptyTitle={sheetParam || "Seals"}
-              emptyCopy="No Seals yet. Every capture is still a Moment. Switch to Moments, or Seal in Dood while connected, then Refresh."
+              emptyCopy="No Seals"
               loading={
                 (loading || (viewMode === "seals" && depthLoading)) &&
                 !(depthByMode.seals?.length) &&
                 allFrames.length === 0
               }
               onOpenSealMoments={openSealFromFrame}
-              openSealMomentsLabel="Open moments for this Seal"
+              openSealMomentsLabel="Moments"
             />
           </div>
         ) : null}
@@ -662,11 +632,7 @@ export function VaultChroniclePanel({
               emptyTitle={
                 sealDrill ? sealLabel || "Seal" : "Moments"
               }
-              emptyCopy={
-                sealDrill
-                  ? "No moments in this Seal span yet. Model, pause for stills, then Seal."
-                  : "No moments yet. Bind this vault in Dood, model, then Seal."
-              }
+              emptyCopy="No moments"
               loading={
                 (loading || (viewMode === "moments" && depthLoading)) &&
                 !(depthByMode.moments?.length) &&
@@ -687,14 +653,14 @@ export function VaultChroniclePanel({
               {...machineProps}
               frames={depthByMode.seal3d ?? []}
               emptyTitle="Seal CAD"
-              emptyCopy="No Seal tip CAD on web yet. Seal (or Save) in Dood while connected, then Refresh. Geometry rebuild stays Land / Open Exact."
+              emptyCopy="No CAD"
               loading={
                 (loading || (viewMode === "seal3d" && depthLoading)) &&
                 !(depthByMode.seal3d?.length) &&
                 allFrames.length === 0
               }
               onOpenSealMoments={openSealFromFrame}
-              openSealMomentsLabel="Open moments for this Seal"
+              openSealMomentsLabel="Moments"
             />
           </div>
         ) : null}
@@ -708,21 +674,9 @@ export function VaultChroniclePanel({
             className="esi-vault-desk__btn esi-vault-desk__btn--primary"
             onClick={() => openSealFromFrame(depthFrames[index])}
           >
-            Open moments for this Seal
+            Moments
           </button>
-          {viewMode === "seal3d" ? (
-            <p className="esi-vault-chronicle__hint">
-              Seal CAD is the Exact host file for this tip. Scrub is preview only. Land / Open Exact
-              rebuilds geometry in Dood.
-            </p>
-          ) : null}
         </div>
-      ) : null}
-
-      {(viewMode === "seals" || viewMode === "seal3d") &&
-      depthFrames.length > 0 &&
-      !depthFrames[index]?.isSealTip ? (
-        <p className="esi-vault-chronicle__hint">Select a Seal tip to open its moments.</p>
       ) : null}
 
       <div className="esi-vault-chronicle__memory">
@@ -731,7 +685,7 @@ export function VaultChroniclePanel({
           className="esi-vault-desk__chip"
           onClick={() => setShowMemory((v) => !v)}
         >
-          {showMemory ? "Hide record panel" : "Record / commit states"}
+          {showMemory ? "Hide" : "Records"}
         </button>
         {showMemory ? (
           <ProjectMemoryPanel projectId={projectId} onProjectChanged={onProjectChanged} />
