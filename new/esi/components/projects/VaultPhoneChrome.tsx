@@ -1,11 +1,9 @@
 "use client";
 
-import { type ReactNode, useLayoutEffect, useState } from "react";
+import { type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
-export const VAULT_PHONE_CHROME_ID = "esi-vault-phone-chrome";
-
-/** Renders vault header/dock beside the scrollport, not inside it. */
+/** Renders the floating dock against the browser viewport, outside app overflow. */
 export function VaultPhoneChrome({
   enabled,
   children,
@@ -13,17 +11,7 @@ export function VaultPhoneChrome({
   enabled: boolean;
   children: ReactNode;
 }) {
-  const [host, setHost] = useState<HTMLElement | null>(null);
-
-  useLayoutEffect(() => {
-    if (!enabled) {
-      setHost(null);
-      return;
-    }
-    setHost(document.getElementById(VAULT_PHONE_CHROME_ID));
-  }, [enabled]);
-
   if (!enabled) return <>{children}</>;
-  if (!host) return null;
-  return createPortal(children, host);
+  if (typeof document === "undefined") return null;
+  return createPortal(children, document.body);
 }
