@@ -80,32 +80,33 @@
   .esi-vaurs-pulse__grid, .esi-vaurs-pulse__week { gap: 2px; }
 }
 /*
- * Vault phone: one nested scroller, pinned to the visual viewport.
- * Document scroll was locked by html/body overflow:hidden, so the feed
- * could not move. Restore overflow-y:auto on main content.
- * inset:0 covers the home-indicator strip that 100svh leaves empty.
+ * Vault phone: nested scroller must fill the visual viewport, including the
+ * home-indicator strip. 100svh leaves that strip as empty --esi-bg (zone 2).
  */
 html:has(.esi-workspace--vault-app),
 html:has(.esi-workspace--vault-app) body {
   height: 100%;
+  min-height: 100dvh;
+  min-height: -webkit-fill-available;
   overflow: hidden;
   background: var(--esi-bg);
 }
 
 .esi-workspace.esi-workspace--vault-app {
-  position: fixed;
-  inset: 0;
-  height: auto;
-  max-height: none;
-  min-height: 0;
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-height: none !important;
+  min-height: 0 !important;
   overflow: hidden;
   background: var(--esi-bg);
 }
 
 .esi-workspace--vault-app > .esi-workspace__main {
-  height: 100%;
-  max-height: none;
-  min-height: 0;
+  height: 100% !important;
+  max-height: none !important;
+  min-height: 0 !important;
   overflow: hidden;
 }
 
@@ -286,15 +287,16 @@ html:has(.esi-workspace--vault-app) body {
 }
 
 /*
- * Body-portaled floating pill on the physical bottom edge.
- * Safe-area is inner padding so there is no white strip under the dock.
+ * Compact floating pill (zone 1). Do not paint safe-area as extra dock fill
+ * (that was the fat white capsule). Sit just above the home indicator so
+ * the feed can occupy the bottom edge (zone 2 gone).
  */
 .esi-vaults-dock.esi-vaults-dock--phone.is-edge-bottom {
   position: fixed !important;
   left: max(0.55rem, env(safe-area-inset-left, 0px)) !important;
   right: max(0.55rem, env(safe-area-inset-right, 0px)) !important;
   top: auto !important;
-  bottom: 0 !important;
+  bottom: max(0.35rem, env(safe-area-inset-bottom, 0px)) !important;
   transform: none !important;
   box-sizing: border-box;
   width: auto !important;
@@ -303,7 +305,7 @@ html:has(.esi-workspace--vault-app) body {
   z-index: 80;
   border-radius: 1.15rem;
   touch-action: manipulation;
-  padding: 0.3rem 0.35rem max(0.3rem, env(safe-area-inset-bottom, 0px));
+  padding: 0.3rem 0.35rem;
   background: color-mix(in srgb, var(--esi-surface) 72%, transparent);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   backdrop-filter: blur(24px) saturate(180%);
