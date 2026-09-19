@@ -3,11 +3,6 @@ import { listOooChronicleBranches } from "@/lib/db/ooo-chronicle";
 import { listUnifiedChronicleTimeline } from "@/lib/db/ooo-chronicle-bridge";
 import { canReadProject, getProjectRole } from "@/lib/db/project-access";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
-import {
-  applyTipPreviewFallback,
-  cascadeChronicleFramePreviews,
-} from "@/lib/chronicle/chronicle-frame-previews";
-import { resolveProjectChronicleTipPreview } from "@/lib/chronicle/resolve-project-chronicle-tip-preview";
 
 export type PublicChronicleFrame = {
   stateId: string;
@@ -98,36 +93,12 @@ export async function listProjectChronicle(
   if (!allowed) return null;
 
   const [rawFrames, branches] = await Promise.all([
-    listUnifiedChronicleTimeline(projectId, options?.limit ?? 64, options?.branchName ?? null),
+    listUnifiedChronicleTimeline(projectId, options?.limit ?? Number.POSITIVE_INFINITY, options?.branchName ?? null),
     listOooChronicleBranches(projectId),
   ]);
   const withCad = await enrichFramesWithCadDownload(projectId, rawFrames);
 
-  let forkParentProjectId: string | null = null;
-  const admin = createSupabaseServiceRoleClient();
-  if (admin) {
-    const { data: projectRow } = await admin
-      .from("projects")
-      .select("fork_parent_id")
-      .eq("id", projectId)
-      .maybeSingle();
-    const parentId = (projectRow as { fork_parent_id?: string | null } | null)?.fork_parent_id;
-    forkParentProjectId = parentId != null ? String(parentId).trim() || null : null;
-  }
-
-  let frames = cascadeChronicleFramePreviews(withCad);
-  const needsTipFallback = frames.some(
-    (f) => !f.previewUrl || f.previewKind === "none",
-  );
-  if (needsTipFallback) {
-    const tipPreview = await resolveProjectChronicleTipPreview(projectId, forkParentProjectId);
-    if (tipPreview) {
-      frames = applyTipPreviewFallback(frames, tipPreview);
-      frames = cascadeChronicleFramePreviews(frames);
-    }
-  }
-
-  return { frames, branches };
+  return { frames: withCad, branches };
 }
 
 /** Public vault chronicle — OOO History timeline (ooo_events), fallback to commits. */

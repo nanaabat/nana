@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { deleteProject, getProjectForMember } from "@/lib/db/projects";
 import { canChangeVaultSettings, getProjectRole } from "@/lib/db/project-access";
-import { createSupabaseServerClient } from "@/lib/db/server";
+import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 
 export async function GET(
   _request: Request,
@@ -98,7 +98,9 @@ export async function PATCH(
     return NextResponse.json({ error: "Only owners can update vault settings." }, { status: 403 });
   }
 
-  const supabase = await createSupabaseServerClient();
+  // Session and owner role were checked above; retain the owner predicate on the write.
+  const supabase = createSupabaseServiceRoleClient();
+  if (!supabase) return NextResponse.json({ error: "Vault settings are temporarily unavailable." }, { status: 503 });
   const update: Record<string, unknown> = { updated_at: new Date().toISOString() };
   if (title != null) update.title = title;
   if (visibility != null) update.visibility = visibility;

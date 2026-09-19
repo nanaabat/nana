@@ -18,7 +18,7 @@ type VaultAccessControlsProps = {
 };
 
 const OPTIONS: { value: Visibility; label: string; hint: string }[] = [
-  { value: "private", label: "Private", hint: "Only you" },
+  { value: "private", label: "Private", hint: "You and invited members" },
   { value: "unlisted", label: "Unlisted", hint: "Anyone with the link" },
   { value: "public", label: "Public", hint: "Discoverable on portfolios" },
 ];
@@ -78,6 +78,7 @@ export function VaultAccessControls({ project, onUpdated }: VaultAccessControlsP
   }, [project.id]);
 
   async function saveVisibility(next: Visibility) {
+    if (saving || next === visibility) return;
     setSaving(true);
     setError(null);
     setMessage(null);
@@ -96,7 +97,8 @@ export function VaultAccessControls({ project, onUpdated }: VaultAccessControlsP
         project?: Pick<ProjectWithMeta, "id" | "title" | "visibility" | "updated_at">;
         visibility?: Visibility;
       };
-      const nextVis = (data.project?.visibility ?? data.visibility ?? next) as Visibility;
+      const nextVis = data.project?.visibility ?? data.visibility;
+      if (nextVis !== next) throw new Error("Visibility was not saved");
       setVisibility(nextVis);
       onUpdated({ ...project, visibility: nextVis });
       setMessage("Visibility updated");
@@ -182,8 +184,8 @@ export function VaultAccessControls({ project, onUpdated }: VaultAccessControlsP
           <span>{II1_FORK_LABEL}</span>
         </button>
       </div>
-      {message ? <p className="esi-vault-access__msg">{message}</p> : null}
-      {error ? <p className="esi-vault-access__err">{error}</p> : null}
+      {message ? <p role="status" className="esi-vault-access__msg">{message}</p> : null}
+      {error ? <p role="alert" className="esi-vault-access__err">{error}</p> : null}
       <ForkVaultModal
         open={forkOpen}
         onClose={() => setForkOpen(false)}
