@@ -3,7 +3,10 @@ import { BillingPlanGrid } from "@/components/billing/BillingPlanGrid";
 import { getCurrentUser } from "@/lib/auth/session";
 import { resolvePlanForUser } from "@/lib/billing/resolve-plan";
 import { subscriptionSummaryFromRow } from "@/lib/billing/require-subscription";
-import { fetchUserSubscription } from "@/lib/db/subscriptions";
+import {
+  fetchUserSubscription,
+  fetchUserSubscriptionAdmin,
+} from "@/lib/db/subscriptions";
 import { redirect } from "next/navigation";
 
 type AccountPlanPageProps = {
@@ -17,7 +20,9 @@ export default async function AccountPlanPage({ searchParams }: AccountPlanPageP
 
   // Heal waived / Stripe seats before rendering so Billing does not stick on Free.
   await resolvePlanForUser(user.id, user.email);
-  const row = await fetchUserSubscription(user.id);
+  const row =
+    (await fetchUserSubscriptionAdmin(user.id)) ??
+    (await fetchUserSubscription(user.id));
   const subscription = subscriptionSummaryFromRow(row);
 
   return (
