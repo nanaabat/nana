@@ -5278,10 +5278,12 @@ html.esi-vault-standalone .esi-workspace__vault-rail-tools {
 
 .esi-vaults-dock--phone,
 .esi-vaults-dock--locked.is-edge-bottom {
-  left: 50%;
-  bottom: calc(0px + env(safe-area-inset-bottom, 0px));
-  transform: translateX(-50%);
-  width: min(22.5rem, calc(100vw - 0.7rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+  left: 0.45rem;
+  right: 0.45rem;
+  bottom: 0;
+  transform: none;
+  width: auto;
+  max-width: none;
 }
 
 .esi-vaults-dock.is-edge-bottom {
