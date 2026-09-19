@@ -80,16 +80,16 @@
   .esi-vaurs-pulse__grid, .esi-vaurs-pulse__week { gap: 2px; }
 }
 /*
- * Vault phone: nested scroller must fill the visual viewport, including the
- * home-indicator strip. 100svh / height:100% leave that strip as empty
- * --esi-bg (zone 2). Stretch with top+bottom, never an explicit height.
+ * Nested scroller stays (that is what actually scrolls). Size it to the
+ * LARGE viewport (100lvh), not position:fixed; bottom:0. On iPhone, bottom:0
+ * is the visual viewport and stops above the home-indicator strip (zone 2).
  */
 html:has(.esi-workspace--vault-app),
 html:has(.esi-workspace--vault-app) body {
-  height: 100%;
-  min-height: 100dvh;
-  min-height: -webkit-fill-available;
-  overflow: hidden;
+  height: var(--esi-vault-shell-h, 100lvh) !important;
+  max-height: none !important;
+  min-height: var(--esi-vault-shell-h, 100lvh) !important;
+  overflow: hidden !important;
   background: var(--esi-bg);
 }
 
@@ -97,10 +97,15 @@ html:has(.esi-workspace--vault-app) body {
   position: fixed !important;
   top: 0 !important;
   right: 0 !important;
-  bottom: 0 !important;
   left: 0 !important;
-  width: auto !important;
-  height: auto !important;
+  bottom: auto !important;
+  display: flex !important;
+  align-items: stretch !important;
+  width: 100% !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  height: 100lvh !important;
+  height: var(--esi-vault-shell-h, 100lvh) !important;
   max-height: none !important;
   min-height: 0 !important;
   overflow: hidden;
@@ -108,18 +113,23 @@ html:has(.esi-workspace--vault-app) body {
 }
 
 .esi-workspace--vault-app > .esi-workspace__main {
-  height: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-self: stretch !important;
+  flex: 1 1 auto !important;
+  width: 100%;
+  height: 100% !important;
   max-height: none !important;
   min-height: 0 !important;
-  flex: 1 1 auto;
   overflow: hidden;
 }
 
 .esi-workspace--vault-app .esi-workspace__content,
 .esi-workspace.esi-workspace--vault.esi-workspace--vault-app .esi-workspace__content {
-  flex: 1 1 auto;
+  flex: 1 1 auto !important;
   width: 100%;
-  min-height: 0;
+  height: auto;
+  min-height: 0 !important;
   padding: 0 !important;
   scroll-padding-top: 0;
   scroll-padding-bottom: 0;
@@ -536,15 +546,15 @@ body:has(.esi-workspace--vault-app.is-mobile-nav-open) .esi-vaults-dock--phone {
     position: fixed;
     top: 0;
     right: 0;
-    bottom: 0;
     left: 0;
-    width: auto;
-    height: auto;
+    bottom: auto;
+    width: 100%;
+    height: 100lvh;
     box-sizing: border-box;
     padding-top: 0;
   }
   .esi-workspace--vault-app > .esi-workspace__main {
-    height: auto;
+    height: 100%;
     max-height: none;
     flex: 1 1 auto;
   }
