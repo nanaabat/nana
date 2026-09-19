@@ -8,6 +8,7 @@ import { ProjectCard } from "./ProjectCard";
 import { PaidPlanMark } from "./PaidPlanMark";
 import { VaultFaceMedia } from "./VaultFaceMedia";
 import { VaultsFloatingDock, type VaultsDockSurface } from "./VaultsFloatingDock";
+import { VaultPhoneChrome } from "./VaultPhoneChrome";
 import {
   VerseVaultPost,
   type VerseFeedCard,
@@ -242,7 +243,10 @@ export function ProjectList({
   const [pulseHover, setPulseHover] = useState<string | null>(null);
   const [traceOpen, setTraceOpen] = useState(false);
   const [traceTarget, setTraceTarget] = useState<VerseTraceTarget | null>(null);
-  const [vaultAppHost, setVaultAppHost] = useState(false);
+  const [vaultAppHost, setVaultAppHost] = useState(
+    () => typeof window !== "undefined" && isVaultProductHost(window.location.hostname),
+  );
+  const [headerHidden, setHeaderHidden] = useState(false);
 
   useEffect(() => {
     setVaultAppHost(isVaultProductHost(window.location.hostname));
@@ -251,6 +255,20 @@ export function ProjectList({
     window.addEventListener("popstate", syncTab);
     return () => window.removeEventListener("popstate", syncTab);
   }, []);
+
+  useEffect(() => {
+    if (!vaultAppHost) return;
+    const scroller = document.querySelector<HTMLElement>(
+      ".esi-workspace--vault-app .esi-workspace__content",
+    );
+    if (!scroller) return;
+    const onScroll = () => {
+      setHeaderHidden(scroller.scrollTop > 16);
+    };
+    onScroll();
+    scroller.addEventListener("scroll", onScroll, { passive: true });
+    return () => scroller.removeEventListener("scroll", onScroll);
+  }, [vaultAppHost, tab]);
 
   const { owned, shared } = partitionVaultMembership(projects);
   const hasRoles = projects.some((p) => p.membership_role);
@@ -315,6 +333,7 @@ export function ProjectList({
     if (typeof window === "undefined") return;
     document.querySelector(".esi-workspace__content")?.scrollTo({ top: 0 });
     window.scrollTo({ top: 0 });
+    setHeaderHidden(false);
     const url = new URL(window.location.href);
     url.searchParams.set("tab", next);
     window.history.replaceState({}, "", `${url.pathname}${url.search}`);
@@ -492,40 +511,50 @@ export function ProjectList({
       }`}
       aria-label="Vault experience"
     >
-      {vaultAppHost ? (
-        <header className="esi-vault-app-bar">
-          <button
-            type="button"
-            className="esi-vault-app-bar__menu"
-            aria-label="Open menu"
-            onClick={() => {
-              window.dispatchEvent(new Event("esi-vault-open-rail"));
-            }}
-          >
-            <span aria-hidden>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M5 7.5h14M5 12h14M5 16.5h14"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </span>
-          </button>
-          <p className="esi-vault-app-bar__brand">esi</p>
-          <button
-            type="button"
-            className="esi-vault-app-bar__new"
-            aria-label="New vault"
-            title={canCreateProject ? "New vault" : "Vault limit reached"}
-            disabled={!canCreateProject}
-            onClick={goNewVault}
-          >
-            +
-          </button>
-        </header>
-      ) : null}
+      <VaultPhoneChrome enabled={vaultAppHost}>
+        {vaultAppHost ? (
+          <header className={`esi-vault-app-bar${headerHidden ? " is-scroll-hidden" : ""}`}>
+            <button
+              type="button"
+              className="esi-vault-app-bar__menu"
+              aria-label="Open menu"
+              onClick={() => {
+                window.dispatchEvent(new Event("esi-vault-open-rail"));
+              }}
+            >
+              <span aria-hidden>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M5 7.5h14M5 12h14M5 16.5h14"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </span>
+            </button>
+            <p className="esi-vault-app-bar__brand">esi</p>
+            <button
+              type="button"
+              className="esi-vault-app-bar__new"
+              aria-label="New vault"
+              title={canCreateProject ? "New vault" : "Vault limit reached"}
+              disabled={!canCreateProject}
+              onClick={goNewVault}
+            >
+              +
+            </button>
+          </header>
+        ) : null}
+
+        <VaultsFloatingDock
+          surface={tab}
+          onSurface={selectTab}
+          onNewTrace={() => openTracePaper(null)}
+          avatarUrl={profileAvatar}
+          avatarInitial={initial}
+        />
+      </VaultPhoneChrome>
 
       {refreshing ? (
         <p className="esi-vaults-tabs__quiet esi-vaults-tabs__quiet--float">Updating…</p>
@@ -867,14 +896,6 @@ export function ProjectList({
             onClick={() => void loadVaultverse("", "verse", "all", nextOffset)}>{vvLoading ? "Loading…" : "More public vaults"}</button> : null}
         </div>
       ) : null}
-
-      <VaultsFloatingDock
-        surface={tab}
-        onSurface={selectTab}
-        onNewTrace={() => openTracePaper(null)}
-        avatarUrl={profileAvatar}
-        avatarInitial={initial}
-      />
 
       <TracePaperModal
         open={traceOpen}
