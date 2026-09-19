@@ -27,7 +27,7 @@ export const OOO_MIST_SETUP = {
   env_flag: "OOO_MIST",
   installer_prefix: "MistSetup",
   config_relative_path: `.esi/${OOO_MIST_SETUP_CONFIG_BASENAME}`,
-  rhino_commands: ["OooConnect", "OooSelectHostModel", "OooMistSelfTest"] as const,
+    rhino_commands: ["DoodConnect", "DoodSeal", "OooSelectHostModel", "OooMistSelfTest"] as const,
   scope: "Mist beta - canvas, link part, live collab on shared vault",
 } as const;
 
