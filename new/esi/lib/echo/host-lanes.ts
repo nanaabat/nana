@@ -38,7 +38,7 @@ export const ECHO_HOST_LANES: EchoHostLane[] = [
     downloadApi: "/api/rhino/download",
     releaseTag: "rhino-beta",
     platformHint: "Rhino 7 & 8 · Windows",
-    connectHint: "OooConnect on a saved .3dm",
+    connectHint: "DoodConnect (dc) on a saved .3dm",
     docPath: "ooo/docs/adapters/rhino.md",
     adapterProfile: "echo-adapter-rhino-1f",
   },

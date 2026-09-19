@@ -26,7 +26,7 @@ export const TIME_MACHINE_STUDIO = {
   },
   ignition: {
     noVault: {
-      subtitle: "Create a vault, then OooConnect in Rhino to bind a sheet. History fills the dial on web and CAD.",
+      subtitle: "Create a vault, then Connect in Dood (dc) to bind a sheet. History fills the dial on web and CAD.",
       primaryCta: "Link first vault",
       secondaryCta: "See full demo",
       secondaryHref: "/demo",

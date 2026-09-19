@@ -11,6 +11,11 @@ internal static class DoodUserCommands
 {
     internal static readonly HashSet<string> Names = new(StringComparer.OrdinalIgnoreCase)
     {
+        "Dood",
+        "DoodConnect",
+        "DoodSeal",
+        "DoodDisconnect",
+        "DoodLand",
         "Seal",
         "Land",
         "Connect",
@@ -24,6 +29,10 @@ internal static class DoodUserCommands
         "Recover",
         "HistoryGo",
         "ShowHistory",
+        "OooShowHistory",
+        "OooConnect",
+        "OooSeal",
+        "OooDisconnect",
         "StayOnMain",
         "StayOnParent",
         "BranchMerge",
@@ -33,6 +42,8 @@ internal static class DoodUserCommands
         "OS",
         "OC",
         "OSH",
+        "dc",
+        "ds",
         "SessionTest",
     };
 
