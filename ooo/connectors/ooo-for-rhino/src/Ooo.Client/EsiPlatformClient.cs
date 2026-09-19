@@ -998,6 +998,28 @@ public static class EsiPlatformClient
         }
     }
 
+    /// <summary>
+    /// CAD may auth with GoTrue JWT and/or AWS device lease. Lease alone is enough
+    /// for viewport stills, tip CAD, and chronicle mirrors after Dood Setup.
+    /// </summary>
+    public static bool HasCadAuth =>
+        !string.IsNullOrWhiteSpace(AccessToken) || HasDeviceLease;
+
+    /// <summary>
+    /// Bearer for CreateAuthedHttp. Empty string = lease header only (expired/missing JWT).
+    /// Null = neither JWT nor lease (caller must refuse).
+    /// Matches EnsureConnectAllowedCoreAsync sessionToken rules.
+    /// </summary>
+    private static string? CadRequestToken()
+    {
+        var token = AccessToken;
+        if (HasDeviceLease
+            && (string.IsNullOrWhiteSpace(token) || TokenExpiresWithin(token!, TimeSpan.Zero)))
+            return "";
+        if (!string.IsNullOrWhiteSpace(token)) return token;
+        return null;
+    }
+
     public static string EnsureDeviceId()
     {
         var cfg = TryLoadConfig();
@@ -1156,12 +1178,15 @@ public static class EsiPlatformClient
         string parentEsiProjectId,
         CancellationToken ct = default)
     {
-        if (!IsConfigured || string.IsNullOrWhiteSpace(AccessToken))
+        if (!IsConfigured || !HasCadAuth)
             return new ForkGateResponse { CanFork = false, Error = "Esi sign-in required - open Dood from /dood." };
         if (string.IsNullOrWhiteSpace(parentEsiProjectId))
             return new ForkGateResponse { CanFork = false, Error = "No Esi project linked." };
 
-        using var http = CreateAuthedHttp(AppUrl!, AccessToken!);
+        var token = CadRequestToken();
+        if (token is null)
+            return new ForkGateResponse { CanFork = false, Error = "Esi sign-in required - open Dood from /dood." };
+        using var http = CreateAuthedHttp(AppUrl!, token);
         var resp = await http
             .GetAsync($"api/projects/{Uri.EscapeDataString(parentEsiProjectId)}/fork/gate", ct)
             .ConfigureAwait(false);
@@ -1260,12 +1285,15 @@ public static class EsiPlatformClient
         string? childVaultId = null,
         CancellationToken ct = default)
     {
-        if (!IsConfigured || string.IsNullOrWhiteSpace(AccessToken))
+        if (!IsConfigured || !HasCadAuth)
             return new ForkProjectResponse { Error = "Esi sign-in required - open Dood from /dood." };
         if (string.IsNullOrWhiteSpace(parentEsiProjectId))
             return new ForkProjectResponse { Error = "No Esi project linked - run OooConnect / OooEsiStatus." };
 
-        using var http = CreateAuthedHttp(AppUrl!, AccessToken!);
+        var token = CadRequestToken();
+        if (token is null)
+            return new ForkProjectResponse { Error = "Esi sign-in required - open Dood from /dood." };
+        using var http = CreateAuthedHttp(AppUrl!, token);
         var body = new Dictionary<string, object?>
         {
             ["title"] = title,
@@ -1416,13 +1444,15 @@ public static class EsiPlatformClient
         string? threadTitle = null,
         CancellationToken ct = default)
     {
-        if (!IsConfigured || string.IsNullOrWhiteSpace(AccessToken) || string.IsNullOrWhiteSpace(esiProjectId))
+        if (!IsConfigured || !HasCadAuth || string.IsNullOrWhiteSpace(esiProjectId))
             return false;
         var key = (sheetKey ?? "").Trim();
         if (key.Length == 0 || key.StartsWith("unsaved:", StringComparison.OrdinalIgnoreCase))
             return false;
 
-        using var http = CreateAuthedHttp(AppUrl!, AccessToken!);
+        var token = CadRequestToken();
+        if (token is null) return false;
+        using var http = CreateAuthedHttp(AppUrl!, token);
         var body = new Dictionary<string, string?> { ["sheet_key"] = key };
         var thread = (threadTitle ?? "").Trim();
         if (thread.Length > 0)
@@ -1471,7 +1501,7 @@ public static class EsiPlatformClient
             return (false, "Title needs at least 2 characters.");
         if (title.Length > 120)
             return (false, "Title is too long (max 120).");
-        if (!IsConfigured || string.IsNullOrWhiteSpace(AccessToken))
+        if (!IsConfigured || !HasCadAuth)
             return (false, "Echo not signed in.");
 
         var esiProjectId = ResolveEsiProjectId(vaultId, null);
@@ -1483,7 +1513,10 @@ public static class EsiPlatformClient
             esiProjectId = link.EsiProjectId;
         }
 
-        using var http = CreateAuthedHttp(AppUrl!, AccessToken!);
+        var token = CadRequestToken();
+        if (token is null)
+            return (false, "Echo not signed in.");
+        using var http = CreateAuthedHttp(AppUrl!, token);
         using var req = new HttpRequestMessage(new HttpMethod("PATCH"), $"api/projects/{esiProjectId}")
         {
             Content = JsonContent.Create(
@@ -1530,9 +1563,10 @@ public static class EsiPlatformClient
         string? branchLabel,
         CancellationToken ct = default)
     {
-        var token = AccessToken;
         var appUrl = AppUrl;
-        if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(token)) return;
+        if (string.IsNullOrWhiteSpace(appUrl) || !HasCadAuth) return;
+        var token = CadRequestToken();
+        if (token is null) return;
 
         using var http = CreateAuthedHttp(appUrl, token);
         var events = new List<Dictionary<string, object?>>(entries.Count);
@@ -1647,26 +1681,25 @@ public static class EsiPlatformClient
         CancellationToken ct = default,
         string? role = null)
     {
-        var token = AccessToken;
         var appUrl = AppUrl;
         // Throw (do not silent-return): ViewportCaptureService must surface the failure.
         if (string.IsNullOrWhiteSpace(appUrl))
             throw new InvalidOperationException("Esi AppUrl not configured. Sign in / Connect first.");
-        if (string.IsNullOrWhiteSpace(token))
+        if (!HasCadAuth)
             throw new InvalidOperationException(
-                "Esi session missing. Sign in (OooConnect / EchoSetup), then Seal or pause modeling.");
+                "Esi session missing. Sign in (OooConnect / Dood from /dood), then Seal or pause modeling.");
         if (string.IsNullOrWhiteSpace(esiProjectId))
             throw new InvalidOperationException("Esi project id missing for viewport upload.");
         if (pngBytes is null || pngBytes.Length == 0)
             throw new InvalidOperationException("viewport PNG empty");
 
         await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false);
-        token = AccessToken;
-        if (string.IsNullOrWhiteSpace(token))
+        var token = CadRequestToken();
+        if (token is null)
             throw new InvalidOperationException(
-                "Esi session missing. Sign in (OooConnect / EchoSetup), then Seal or pause modeling.");
+                "Esi session missing. Sign in (OooConnect / Dood from /dood), then Seal or pause modeling.");
 
-        using var http = CreateAuthedHttp(appUrl!, token!);
+        using var http = CreateAuthedHttp(appUrl!, token);
 
         // JSON + base64 — reliable on Vercel (multipart from .NET often fails formData()).
         var body = new Dictionary<string, string?>
@@ -1746,7 +1779,6 @@ public static class EsiPlatformClient
         string? commitMessage = null,
         CancellationToken ct = default)
     {
-        var token = AccessToken;
         var appUrl = AppUrl;
         // Throw (do not silent-return): TipCadUploadService must not mark success on a no-op.
         if (string.IsNullOrWhiteSpace(appUrl))
@@ -1767,10 +1799,10 @@ public static class EsiPlatformClient
             }
         }
 
-        token = AccessToken;
-        if (string.IsNullOrWhiteSpace(token))
+        var token = CadRequestToken();
+        if (token is null)
             throw new InvalidOperationException(
-                "Esi session missing. Sign in (OooConnect / EchoSetup), then Save or Seal again.");
+                "Esi session missing. Sign in (OooConnect / Dood from /dood), then Save or Seal again.");
 
         var safeName = string.IsNullOrWhiteSpace(filename) ? "tip.3dm" : filename.Trim();
         var msg = string.IsNullOrWhiteSpace(commitMessage)
@@ -1782,7 +1814,7 @@ public static class EsiPlatformClient
             blobHash = BitConverter.ToString(sha.ComputeHash(tipBytes)).Replace("-", "").ToLowerInvariant();
         }
 
-        using var http = CreateAuthedHttp(appUrl!, token!);
+        using var http = CreateAuthedHttp(appUrl!, token);
 
         // 1) Presign (or already pooled)
         var presignBody = new Dictionary<string, object>
@@ -1803,10 +1835,10 @@ public static class EsiPlatformClient
             && await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false))
         {
             presignResp.Dispose();
-            token = AccessToken;
-            if (!string.IsNullOrWhiteSpace(token))
+            token = CadRequestToken();
+            if (token is not null)
             {
-                using var retryHttp = CreateAuthedHttp(appUrl!, token!);
+                using var retryHttp = CreateAuthedHttp(appUrl!, token);
                 presignResp = await PostPresignAsync(retryHttp).ConfigureAwait(false);
             }
         }
@@ -1938,17 +1970,16 @@ public static class EsiPlatformClient
         string esiProjectId,
         CancellationToken ct = default)
     {
-        var token = AccessToken;
         var appUrl = AppUrl;
-        if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(token))
+        if (string.IsNullOrWhiteSpace(appUrl) || !HasCadAuth)
             return null;
         if (string.IsNullOrWhiteSpace(esiProjectId)) return null;
 
         await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false);
-        token = AccessToken;
-        if (string.IsNullOrWhiteSpace(token)) return null;
+        var token = CadRequestToken();
+        if (token is null) return null;
 
-        using var http = CreateAuthedHttp(appUrl!, token!);
+        using var http = CreateAuthedHttp(appUrl!, token);
         using var resp = await http
             .GetAsync($"api/projects/{Uri.EscapeDataString(esiProjectId)}/ooo/tip-cad", ct)
             .ConfigureAwait(false);
@@ -2023,9 +2054,10 @@ public static class EsiPlatformClient
         string? branchLabel,
         CancellationToken ct = default)
     {
-        var token = AccessToken;
         var appUrl = AppUrl;
-        if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(token)) return;
+        if (string.IsNullOrWhiteSpace(appUrl) || !HasCadAuth) return;
+        var token = CadRequestToken();
+        if (token is null) return;
 
         using var http = CreateAuthedHttp(appUrl, token);
         var body = new Dictionary<string, string?>
@@ -2097,9 +2129,10 @@ public static class EsiPlatformClient
         string? coreMarkerId,
         CancellationToken ct = default)
     {
-        var token = AccessToken;
         var appUrl = AppUrl;
-        if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(token)) return;
+        if (string.IsNullOrWhiteSpace(appUrl) || !HasCadAuth) return;
+        var token = CadRequestToken();
+        if (token is null) return;
 
         using var http = CreateAuthedHttp(appUrl, token);
         var body = new Dictionary<string, string?>
@@ -2127,17 +2160,16 @@ public static class EsiPlatformClient
         string? timelineId = null,
         CancellationToken ct = default)
     {
-        var token = AccessToken;
         var appUrl = AppUrl;
-        if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(token)
+        if (string.IsNullOrWhiteSpace(appUrl) || !HasCadAuth
             || string.IsNullOrWhiteSpace(vaultId))
             return Array.Empty<EsiMomentDto>();
 
         await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false);
-        token = AccessToken;
-        if (string.IsNullOrWhiteSpace(token)) return Array.Empty<EsiMomentDto>();
+        var token = CadRequestToken();
+        if (token is null) return Array.Empty<EsiMomentDto>();
 
-        using var http = CreateAuthedHttp(appUrl!, token!);
+        using var http = CreateAuthedHttp(appUrl!, token);
         var url = $"api/ooo/chronicle/moments?vault_id={Uri.EscapeDataString(vaultId)}";
         if (!string.IsNullOrWhiteSpace(timelineId))
             url += $"&timeline_id={Uri.EscapeDataString(timelineId)}";

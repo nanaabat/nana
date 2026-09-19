@@ -122,7 +122,7 @@ internal static class SoftSealService
             coreMarkerId);
 
         // Seal = Chronicle package: tip CAD file + viewport still → one "Chronicle ready" line.
-        SealChroniclePackage.Arm(recordId, entry.Name);
+        SealChroniclePackage.Arm(recordId, entry.Name, session.ProjectId);
 
         // HARD LOCK: Seal never Lands / rebuilds canvas (stage already Cleared above).
         // Capture ground truth on Idle only. LandWarm / SealWarm prefetch for snappy Land/scrub.

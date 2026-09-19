@@ -17,6 +17,7 @@ internal static class SealChroniclePackage
     {
         public string Label = "";
         public string RecordId = "";
+        public string VaultId = "";
         public int TipDone; // 0 pending, 1 ok, -1 fail
         public int StillDone;
         public string? TipError;
@@ -32,13 +33,14 @@ internal static class SealChroniclePackage
         }
     }
 
-    public static void Arm(string recordId, string? label)
+    public static void Arm(string recordId, string? label, string? vaultId = null)
     {
         lock (Gate)
         {
             _active = new Package
             {
                 RecordId = (recordId ?? "").Trim(),
+                VaultId = (vaultId ?? "").Trim(),
                 Label = string.IsNullOrWhiteSpace(label) ? "Seal" : label.Trim(),
                 TipDone = 0,
                 StillDone = 0,
@@ -46,6 +48,22 @@ internal static class SealChroniclePackage
                 StillError = null,
                 Reported = 0,
             };
+        }
+    }
+
+    /// <summary>
+    /// Journal flush remapped a local tip id to a Core server id. Keep the armed
+    /// Chronicle package matched so tip/still reports still complete the UX line.
+    /// </summary>
+    public static void RemapArmedRecord(string localId, string serverId)
+    {
+        if (string.IsNullOrWhiteSpace(localId) || string.IsNullOrWhiteSpace(serverId)) return;
+        if (string.Equals(localId, serverId, StringComparison.Ordinal)) return;
+        lock (Gate)
+        {
+            if (_active is null) return;
+            if (!string.Equals(_active.RecordId, localId.Trim(), StringComparison.Ordinal)) return;
+            _active.RecordId = serverId.Trim();
         }
     }
 
@@ -93,7 +111,20 @@ internal static class SealChroniclePackage
     {
         if (string.IsNullOrWhiteSpace(recordId)) return true;
         if (string.IsNullOrWhiteSpace(pkg.RecordId)) return true;
-        return string.Equals(pkg.RecordId, recordId.Trim(), StringComparison.Ordinal);
+        var rid = recordId.Trim();
+        if (string.Equals(pkg.RecordId, rid, StringComparison.Ordinal)) return true;
+        // Tip/still may finish after Core remapped the tip id (or Arm still holds local).
+        if (string.IsNullOrWhiteSpace(pkg.VaultId)) return false;
+        try
+        {
+            var armed = Ooo.Client.IdRemapStore.ResolveRecord(pkg.VaultId, pkg.RecordId);
+            var reported = Ooo.Client.IdRemapStore.ResolveRecord(pkg.VaultId, rid);
+            return string.Equals(armed, reported, StringComparison.Ordinal);
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private static void MaybeFinish(Package pkg)

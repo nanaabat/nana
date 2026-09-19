@@ -286,6 +286,7 @@ internal static class CaptureJournalFlushService
                             SheetMomentStore.RemapRecord(vaultId, item.RecordId, serverId);
                             SelfLearnService.RemapRecord(vaultId, item.RecordId, serverId);
                             SealStore.RemapRecord(vaultId, item.RecordId, serverId);
+                            SealChroniclePackage.RemapArmedRecord(item.RecordId, serverId);
                         }
 
                         CaptureJournal.Remove(vaultId, item.RecordId);

@@ -211,9 +211,26 @@ public static class ViewportCaptureService
         string? role = null)
     {
         if (!EsiPlatformClient.IsConfigured || OooRhinoPlugin.Instance.LocalDevOverrideActive)
+        {
+            var reason = OooRhinoPlugin.Instance.LocalDevOverrideActive
+                ? "local Core override active"
+                : "Esi not configured";
+            foreach (var rec in records)
+                SealChroniclePackage.ReportStillFailed(reason, rec.RecordId);
             return;
-        if (png == null || png.Length == 0) return;
-        if (session.SuppressCapture) return;
+        }
+        if (png == null || png.Length == 0)
+        {
+            foreach (var rec in records)
+                SealChroniclePackage.ReportStillFailed("empty viewport png", rec.RecordId);
+            return;
+        }
+        if (session.SuppressCapture)
+        {
+            foreach (var rec in records)
+                SealChroniclePackage.ReportStillFailed("capture suppressed", rec.RecordId);
+            return;
+        }
 
         var esiProjectId = EsiPlatformClient.ResolveEsiProjectId(session.ProjectId, session.EsiProjectId);
         if (string.IsNullOrWhiteSpace(esiProjectId))
@@ -224,9 +241,15 @@ public static class ViewportCaptureService
             return;
         }
 
+        var vaultId = session.ProjectId ?? "";
         var recs = records
             .Where(r => !string.IsNullOrWhiteSpace(r.RecordId))
-            .GroupBy(r => r.RecordId.Trim(), StringComparer.Ordinal)
+            .Select(r => (
+                RecordId: string.IsNullOrWhiteSpace(vaultId)
+                    ? r.RecordId.Trim()
+                    : IdRemapStore.ResolveRecord(vaultId, r.RecordId.Trim()),
+                r.Label))
+            .GroupBy(r => r.RecordId, StringComparer.Ordinal)
             .Select(g => g.Last())
             .ToList();
         if (recs.Count == 0) return;
@@ -271,9 +294,19 @@ public static class ViewportCaptureService
         string? label)
     {
         if (!EsiPlatformClient.IsConfigured || OooRhinoPlugin.Instance.LocalDevOverrideActive)
+        {
+            var reason = OooRhinoPlugin.Instance.LocalDevOverrideActive
+                ? "local Core override active"
+                : "Esi not configured";
+            SealChroniclePackage.ReportStillFailed(reason, recordId);
             return;
+        }
         if (string.IsNullOrWhiteSpace(recordId)) return;
-        if (session.SuppressCapture) return;
+        if (session.SuppressCapture)
+        {
+            SealChroniclePackage.ReportStillFailed("capture suppressed", recordId);
+            return;
+        }
 
         var png = CaptureActiveViewportPng(doc);
         if (png == null || png.Length == 0)

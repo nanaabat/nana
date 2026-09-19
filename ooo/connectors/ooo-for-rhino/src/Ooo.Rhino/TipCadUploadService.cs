@@ -523,6 +523,10 @@ internal static class TipCadUploadService
 
         try
         {
+            // Prefer Core-remapped server id so tip attaches to the Chronicle Seal row.
+            if (!string.IsNullOrWhiteSpace(record) && !string.IsNullOrWhiteSpace(vaultId))
+                record = IdRemapStore.ResolveRecord(vaultId, record);
+
             var result = await EsiPlatformClient.UploadTipCadAsync(
                     esiProjectId!,
                     tipBytes,
