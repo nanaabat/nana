@@ -59,6 +59,16 @@ function kindFromMime(mime: string): VaultFaceKind {
   return mime.startsWith("video/") ? "video" : "image";
 }
 
+/** Prefer a video face.* key when both still and clip exist. */
+export function pickManualVaultViewcardFaceKey(prefix: string, keys: string[]): string | null {
+  const faceKeys = keys.filter((k) => k.slice(prefix.length).startsWith("face."));
+  const ordered = [
+    ...faceKeys.filter((k) => /\.(mp4|webm|mov|m4v)$/i.test(k)),
+    ...faceKeys.filter((k) => !/\.(mp4|webm|mov|m4v)$/i.test(k)),
+  ];
+  return ordered[0] || null;
+}
+
 async function clearSiblingFaces(projectId: string, keepKey?: string): Promise<void> {
   const prefix = vaultViewcardPrefix(projectId);
   const keys = await listIi1S3MediaKeys(prefix);
@@ -199,12 +209,11 @@ export async function completeManualVaultViewcard(input: {
   });
 }
 
-/** Load the manual face bytes from AWS (any face.* extension). */
-export async function loadManualVaultViewcardPng(
+/** Locate the stored face without pulling bytes (videos must not buffer through Vercel). */
+export async function resolveManualVaultViewcardFace(
   projectId: string,
-): Promise<{ bytes: Uint8Array; contentType: string; kind: VaultFaceKind } | null> {
+): Promise<{ objectKey: string; contentType: string; kind: VaultFaceKind } | null> {
   if (!ii1MediaS3Configured()) return null;
-
   const prefix = vaultViewcardPrefix(projectId);
   let keys: string[] = [];
   try {
@@ -213,41 +222,44 @@ export async function loadManualVaultViewcardPng(
     console.warn("[vault-viewcard] list failed:", softVaultFaceStorageError(e));
     return null;
   }
-
-  const faceKeys = keys.filter((k) => k.slice(prefix.length).startsWith("face."));
-  const ordered = [
-    ...faceKeys.filter((k) => /\.(mp4|webm|mov|m4v)$/i.test(k)),
-    ...faceKeys.filter((k) => !/\.(mp4|webm|mov|m4v)$/i.test(k)),
-  ];
-
-  for (const key of ordered) {
-    try {
-      const obj = await getIi1S3MediaObject({ objectKey: key });
-      if (!obj) continue;
-      const contentType =
-        obj.contentType?.startsWith("image/") || obj.contentType?.startsWith("video/")
-          ? obj.contentType
-          : mimeFromFaceKey(key);
-      return { bytes: obj.bytes, contentType, kind: kindFromMime(contentType) };
-    } catch (e) {
-      console.warn("[vault-viewcard] get failed:", softVaultFaceStorageError(e));
-    }
+  const picked = pickManualVaultViewcardFaceKey(prefix, keys);
+  if (picked) {
+    const contentType = mimeFromFaceKey(picked);
+    return { objectKey: picked, contentType, kind: kindFromMime(contentType) };
   }
-
-  for (const ext of ["jpg", "jpeg", "png", "webp", "gif", "mp4", "webm", "mov"]) {
-    const key = vaultViewcardStoragePath(projectId, ext === "jpeg" ? "jpg" : ext);
+  for (const ext of ["mp4", "webm", "mov", "m4v", "jpg", "jpeg", "png", "webp", "gif"]) {
+    const objectKey = vaultViewcardStoragePath(projectId, ext === "jpeg" ? "jpg" : ext);
     try {
-      const obj = await getIi1S3MediaObject({ objectKey: key });
+      const obj = await getIi1S3MediaObject({ objectKey });
       if (!obj) continue;
       const contentType =
         obj.contentType?.startsWith("image/") || obj.contentType?.startsWith("video/")
           ? obj.contentType
-          : mimeFromFaceKey(key);
-      return { bytes: obj.bytes, contentType, kind: kindFromMime(contentType) };
+          : mimeFromFaceKey(objectKey);
+      return { objectKey, contentType, kind: kindFromMime(contentType) };
     } catch {
       /* try next */
     }
   }
-
   return null;
+}
+
+/** Load the manual face bytes from AWS (stills only; clips use a signed GET). */
+export async function loadManualVaultViewcardPng(
+  projectId: string,
+): Promise<{ bytes: Uint8Array; contentType: string; kind: VaultFaceKind } | null> {
+  const face = await resolveManualVaultViewcardFace(projectId);
+  if (!face) return null;
+  try {
+    const obj = await getIi1S3MediaObject({ objectKey: face.objectKey });
+    if (!obj) return null;
+    const contentType =
+      obj.contentType?.startsWith("image/") || obj.contentType?.startsWith("video/")
+        ? obj.contentType
+        : face.contentType;
+    return { bytes: obj.bytes, contentType, kind: kindFromMime(contentType) };
+  } catch (e) {
+    console.warn("[vault-viewcard] get failed:", softVaultFaceStorageError(e));
+    return null;
+  }
 }
