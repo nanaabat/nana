@@ -80,31 +80,46 @@
   .esi-vaurs-pulse__grid, .esi-vaurs-pulse__week { gap: 2px; }
 }
 /*
- * Vault phone product host: pin the shell to the visual viewport.
- * The header scrolls in normal flow. The dock portals to body.
+ * Vault phone product host: the document is the scroll surface.
+ * A nested overflow scroller stops at iOS safe-area edges and produces the
+ * blurred top / uncovered bottom strips. Let content leave at screen edges.
  */
+html:has(.esi-workspace--vault-app),
+html:has(.esi-workspace--vault-app) body {
+  height: auto;
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: none;
+}
+
 .esi-workspace.esi-workspace--vault-app {
-  position: fixed;
-  inset: 0;
+  position: relative;
+  inset: auto;
   height: auto;
   max-height: none;
-  min-height: 0;
-  overflow: hidden;
+  min-height: 100dvh;
+  overflow: visible;
 }
 
 .esi-workspace--vault-app > .esi-workspace__main {
-  height: 100%;
+  height: auto;
   max-height: none;
-  min-height: 0;
-  overflow: hidden;
+  min-height: 100dvh;
+  overflow: visible;
 }
 
 .esi-workspace--vault-app .esi-workspace__content,
 .esi-workspace.esi-workspace--vault.esi-workspace--vault-app .esi-workspace__content {
+  flex: none;
+  width: 100%;
   padding: 0 !important;
   scroll-padding-top: 0;
   scroll-padding-bottom: 0;
-  min-height: 0;
+  min-height: 100dvh;
+  overflow: visible;
+  overscroll-behavior: auto;
+  -webkit-overflow-scrolling: auto;
 }
 
 .esi-workspace--vault-app .esi-workspace__canvas,
