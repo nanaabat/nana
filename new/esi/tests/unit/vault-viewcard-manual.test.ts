@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   extensionForMime,
+  pickManualVaultViewcardFaceKey,
   softVaultFaceStorageError,
   validateVaultFaceFile,
   vaultViewcardPreviewApiUrl,
@@ -21,6 +22,15 @@ describe("vault-viewcard-manual", () => {
     expect(vaultViewcardStoragePath("abc", "png")).toBe("vault-viewcard/abc/face.png");
     expect(vaultViewcardStoragePath("abc", "mp4")).toBe("vault-viewcard/abc/face.mp4");
     expect(vaultViewcardPreviewApiUrl("abc")).toBe("/api/projects/abc/viewcard/preview");
+  });
+
+  it("prefers a video face key over a still", () => {
+    expect(
+      pickManualVaultViewcardFaceKey("vault-viewcard/abc/", [
+        "vault-viewcard/abc/face.jpg",
+        "vault-viewcard/abc/face.mp4",
+      ]),
+    ).toBe("vault-viewcard/abc/face.mp4");
   });
 
   it("validates still and video faces", () => {
