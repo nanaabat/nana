@@ -36,6 +36,21 @@ export async function fetchUserSubscription(
   return data ? mapRow(data as Record<string, unknown>) : null;
 }
 
+/** Service-role read (after heal / webhook writes). */
+export async function fetchUserSubscriptionAdmin(
+  userId: string
+): Promise<UserSubscriptionRow | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+  const { data, error } = await admin
+    .from("user_subscriptions")
+    .select("*")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error || !data) return null;
+  return mapRow(data as Record<string, unknown>);
+}
+
 export async function upsertUserSubscription(
   input: {
     user_id: string;
