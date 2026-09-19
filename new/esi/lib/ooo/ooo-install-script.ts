@@ -213,9 +213,9 @@ $doodConfig | ConvertTo-Json | Set-Content -Path (Join-Path $esiDir "dood-setup.
 
 Write-Host ""
 if ($EnableProducts.Count -eq 1 -and $EnableProducts[0] -eq 'echo') {
-  Write-Host "  Dood ready. Open Rhino and run OooConnect." -ForegroundColor Green
+  Write-Host "  Dood ready. Open Rhino and Connect (dc)." -ForegroundColor Green
 } else {
-  Write-Host "  Dood ready. Open your CAD app and run OooConnect." -ForegroundColor Green
+  Write-Host "  Dood ready. Open your CAD app and Connect." -ForegroundColor Green
 }
 Write-Host ""
 `;

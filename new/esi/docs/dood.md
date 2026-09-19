@@ -25,11 +25,12 @@ Same binary and session stack as old Echo Setup:
 | Capability | How |
 |---|---|
 | Sign-in / parking permit | `~/.esi` + `POST /api/echo/device-lease` |
-| OooConnect | Binds `.3dm` sheet to vault (create or join) |
-| Seals / Land / scrub | Dood panel (Time Machine) |
+| DoodConnect (`dc`) | Bind this sheet to a vault (create or join) |
+| DoodSeal (`ds`) | Name the Working tip |
+| Dood panel | Seals page with nested moments; click a Seal to open its moments layer |
 | Chronicle | Sync on Connect / Seal / Save |
 | Vault link | Esi <-> Core project id (same as before) |
 
-Commands stay `OooConnect`, `Seal`, `OooVersion`, etc. Install hub is `/dood`.
+Commands: `Dood` (panel), `DoodConnect` (`dc`), `DoodSeal` (`ds`). Install hub is `/dood`.
 
 Parking permit: `POST /api/echo/device-lease` after first link. See Law 8.

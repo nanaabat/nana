@@ -81,7 +81,7 @@ describe("ooo setup filenames and urls", () => {
     expect(all).not.toContain("Esi\\\\Echo");
     expect(all).not.toContain("OOO_MVP1B=1");
     expect(all).not.toContain("Parking permit");
-    expect(all).toContain("Open Rhino and run OooConnect");
+    expect(all).toContain("Open Rhino and Connect (dc)");
 
     const revit = buildOooInstallScript("https://tryesi.com", "tok", ["mist"], "revit");
     expect(revit).toContain("$HostsScope = 'revit'");

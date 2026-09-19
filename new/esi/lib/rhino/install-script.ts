@@ -82,7 +82,7 @@ if (-not $installed) {
   exit 1
 }
 
-Write-Host "  Dood ready. Open Rhino and run OooConnect." -ForegroundColor Green
+Write-Host "  Dood ready. Open Rhino and Connect (dc)." -ForegroundColor Green
 Write-Host ""
 `;
 }
@@ -122,7 +122,7 @@ if errorlevel 1 (
   exit /b 1
 )
 echo.
-echo   Success! Open Rhino and run OooConnect.
+echo   Success! Open Rhino and Connect (dc).
 echo.
 pause
 exit /b 0
