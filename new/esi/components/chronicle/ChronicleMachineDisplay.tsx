@@ -21,6 +21,7 @@ import { formatRelativeTime } from "@/lib/utils/format";
 import { lookingDiffIndices } from "@/lib/projects/looking-diff";
 import { LOOKING_DIFF_COPY, SEAL_NOTE_COPY } from "@/lib/projects/studio-field-practices";
 import { buildShipLineAboutHref } from "@/lib/ii1/line-work-ref";
+import { warmAround } from "@/lib/media/warm-cache";
 import {
   CHRONICLE_MOMENT_DRAG_TYPE,
   chronicleMomentDragPayload,
@@ -63,8 +64,15 @@ type ChronicleMachineDisplayProps = {
   /** Manual refresh (new Seal sync). Shown next to Download. */
   onRefresh?: () => void;
   refreshing?: boolean;
-  /** Banner when a new Seal tip arrived automatically. */
+  /** Banner when a new moment (or Seal tip) arrived automatically. */
   newSealNotice?: string | null;
+  /** History mode chrome: Moments = all; Seals = tip list then span. */
+  historyMode?: "moments" | "seals";
+  onHistoryModeChange?: (mode: "moments" | "seals") => void;
+  /** Seal tip count for Moments-only vaults (hide Seals chrome when 0). */
+  sealTipCount?: number;
+  /** When in Seals list (not yet drilled), optional empty hint. */
+  sealsEmptyCopy?: string | null;
   /** Hide empty-state Open vault CTA (vault details already is the vault). */
   hideEmptyOpenVault?: boolean;
   /** Compact icon toolbar instead of text CTAs (vault Chronicle tab). */
@@ -182,6 +190,10 @@ export function ChronicleMachineDisplay({
   onRefresh,
   refreshing = false,
   newSealNotice = null,
+  historyMode = "moments",
+  onHistoryModeChange,
+  sealTipCount = 0,
+  sealsEmptyCopy = null,
   hideEmptyOpenVault = false,
   iconActions = false,
   onOpenSealMoments,
@@ -239,6 +251,17 @@ export function ChronicleMachineDisplay({
     setDownloadNote(null);
   }, [safeIndex, frame?.stateId]);
 
+  useEffect(() => {
+    warmAround(
+      visibleFrames.map((f) => ({
+        id: f.oooEventId ?? f.stateId,
+        previewUrl: f.previewUrl,
+      })),
+      safeIndex,
+      { radius: 4 },
+    );
+  }, [visibleFrames, safeIndex]);
+
   if (loading) {
     return (
       <div className={machineClass} aria-busy="true">
@@ -250,10 +273,34 @@ export function ChronicleMachineDisplay({
   if (!frame || count === 0) {
     return (
       <div className={`${machineClass} esi-tm-machine--empty`}>
+        {onHistoryModeChange ? (
+          <div className="esi-tm-machine__branch-tabs" role="tablist" aria-label="Moments or Seals">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={historyMode === "moments"}
+              className={`esi-tm-machine__branch-tab${historyMode === "moments" ? " is-active" : ""}`}
+              onClick={() => onHistoryModeChange("moments")}
+            >
+              Moments
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={historyMode === "seals"}
+              className={`esi-tm-machine__branch-tab${historyMode === "seals" ? " is-active" : ""}`}
+              onClick={() => onHistoryModeChange("seals")}
+            >
+              Seals{sealTipCount > 0 ? ` · ${sealTipCount}` : ""}
+            </button>
+          </div>
+        ) : null}
         <p className="esi-tm-machine__empty-title">{emptyTitle ?? title}</p>
         <p className="esi-tm-machine__empty-copy">
-          {emptyCopy
-            ?? "Waiting for first History sync. In Rhino, OooConnect binds a sheet to this vault."}
+          {historyMode === "seals" && sealsEmptyCopy
+            ? sealsEmptyCopy
+            : emptyCopy
+              ?? "Waiting for first History sync. In Rhino, OooConnect binds a sheet to this vault."}
         </p>
         {!demoMode && !hideEmptyOpenVault ? (
           <Link href={`/projects/${projectId}?tab=chronicle`} className="esi-workspace__cta esi-workspace__cta--primary">
@@ -329,6 +376,34 @@ export function ChronicleMachineDisplay({
           {frame.isLatest ? <span className="esi-tm-machine__bezel-now">NOW</span> : null}
         </div>
       </div>
+
+      {onHistoryModeChange ? (
+        <div className="esi-tm-machine__branch-tabs" role="tablist" aria-label="Moments or Seals">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={historyMode === "moments"}
+            className={`esi-tm-machine__branch-tab${historyMode === "moments" ? " is-active" : ""}`}
+            onClick={() => onHistoryModeChange("moments")}
+          >
+            Moments
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={historyMode === "seals"}
+            className={`esi-tm-machine__branch-tab${historyMode === "seals" ? " is-active" : ""}`}
+            onClick={() => onHistoryModeChange("seals")}
+            title={
+              sealTipCount === 0
+                ? "No Seals yet. Every capture is still a Moment."
+                : "Named tips. Open a Seal to see the moments that led to it."
+            }
+          >
+            Seals{sealTipCount > 0 ? ` · ${sealTipCount}` : ""}
+          </button>
+        </div>
+      ) : null}
 
       {showBranches ? (
         <div className="esi-tm-machine__branch-tabs" role="tablist" aria-label="History branches">
@@ -483,8 +558,10 @@ export function ChronicleMachineDisplay({
               e.dataTransfer.setData("text/plain", payload);
             }}
           >
-            <p className="esi-tm-machine__moment-title">{frame.label}</p>
-            {frame.sealNote ? (
+            <p className="esi-tm-machine__moment-title">
+              {frame.isSealTip ? `◆ ${frame.label}` : frame.label}
+            </p>
+            {frame.sealNote && frame.isSealTip ? (
               <p className="esi-tm-machine__moment-time">Seal note · {frame.sealNote}</p>
             ) : null}
             <p className="esi-tm-machine__moment-time">
@@ -529,7 +606,9 @@ export function ChronicleMachineDisplay({
                 e.dataTransfer.setData("text/plain", payload);
               }}
             >
-              <span className="esi-tm-machine__frame-ver">{ver}</span>
+              <span className="esi-tm-machine__frame-ver">
+                {f.isSealTip ? "◆" : ver}
+              </span>
               <FrameThumb frame={f} />
             </button>
           );
