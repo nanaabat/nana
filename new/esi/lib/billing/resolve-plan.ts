@@ -1,5 +1,8 @@
 import { isEmailAdmin } from "@/lib/auth/require-admin";
-import { fetchUserSubscription } from "@/lib/db/subscriptions";
+import {
+  fetchUserSubscription,
+  fetchUserSubscriptionAdmin,
+} from "@/lib/db/subscriptions";
 import { isSubscriptionRowActive } from "@/lib/billing/require-subscription";
 import { maybeReconcileUserSubscriptionFromStripe } from "@/lib/billing/reconcile-stripe-subscriptions";
 import {
@@ -63,9 +66,12 @@ export async function resolvePlanForUser(
   await maybeHealComplimentarySeatFromProgram({
     userId,
     email,
+    force: true,
   });
 
-  const subRow = await fetchUserSubscription(userId);
+  const subRow =
+    (await fetchUserSubscriptionAdmin(userId)) ??
+    (await fetchUserSubscription(userId));
   if (subRow && isSubscriptionRowActive(subRow)) {
     return planSlugFromProduct(subRow.product);
   }
