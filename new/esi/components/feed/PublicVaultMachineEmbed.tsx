@@ -4,6 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import { ChronicleMachineDisplay } from "@/components/chronicle/ChronicleMachineDisplay";
 import { indexChronicleFrameByState } from "@/lib/chronicle/chronicle-share-landing";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
+import {
+  getWarmManifest,
+  momentSpanLeadingToTip,
+  setWarmManifest,
+  warmAround,
+  warmManifestScope,
+} from "@/lib/media/warm-cache";
 import { trackShareEvent } from "@/lib/social/share-analytics";
 
 type Props = {
@@ -13,43 +20,77 @@ type Props = {
   focusStateId?: string | null;
 };
 
-/** Public vault time machine same OOO History spindle as studio cockpit. */
+type CachedChronicle = {
+  frames: PublicChronicleFrame[];
+  branches: string[];
+};
+
+type HistoryMode = "moments" | "seals";
+
+/** Public vault time machine: Moments (all) vs Seals (tips → span), with WarmCache. */
 export function PublicVaultMachineEmbed({
   projectId,
   projectTitle,
   focusStateId = null,
 }: Props) {
-  const [frames, setFrames] = useState<PublicChronicleFrame[]>([]);
+  const [allFrames, setAllFrames] = useState<PublicChronicleFrame[]>([]);
   const [branches, setBranches] = useState<string[]>(["main"]);
   const [activeBranch, setActiveBranch] = useState("main");
   const [index, setIndex] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [mode, setMode] = useState<"moments" | "seals">("moments");
+  const [historyMode, setHistoryMode] = useState<HistoryMode>("moments");
+  /** Tip index into allFrames when drilled into a Seal span. */
+  const [sealTipIndex, setSealTipIndex] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const visibleFrames = useMemo(() => mode === "seals" ? frames.filter(f => f.isSealTip === true) : frames, [frames, mode]);
+
+  const scope = warmManifestScope({
+    kind: "public-chronicle",
+    projectId,
+    branch: activeBranch,
+  });
 
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      setLoading(true);
       setError(null);
+      const cached = getWarmManifest<CachedChronicle>(scope);
+      if (cached?.frames?.length) {
+        setAllFrames(cached.frames);
+        if (cached.branches?.length) setBranches(cached.branches);
+        setIndex(indexChronicleFrameByState(cached.frames, focusStateId));
+        setLoading(false);
+        warmAround(
+          cached.frames.map((f) => ({ id: f.oooEventId ?? f.stateId, previewUrl: f.previewUrl })),
+          cached.frames.length - 1,
+        );
+      } else {
+        setLoading(true);
+      }
       try {
         const qs = activeBranch !== "main" ? `?branch=${encodeURIComponent(activeBranch)}` : "";
-        const res = await fetch(`/api/public/projects/${encodeURIComponent(projectId)}/chronicle${qs}`);
-        if (!res.ok) throw new Error("Could not load this vault’s moments.");
-        const json = (await res.json()) as { frames?: PublicChronicleFrame[]; branches?: string[] };
+        const res = await fetch(
+          `/api/public/projects/${encodeURIComponent(projectId)}/chronicle${qs}`,
+        );
+        if (!res.ok) throw new Error("Could not load this vault's moments.");
+        const json = (await res.json()) as {
+          frames?: PublicChronicleFrame[];
+          branches?: string[];
+        };
         if (cancelled) return;
-        if (json.branches?.length) setBranches(json.branches);
-        if (json.frames?.length) {
-          setFrames(json.frames);
-          setIndex(indexChronicleFrameByState(json.frames, focusStateId));
-        } else {
-          setFrames([]);
-          setIndex(0);
-        }
+        const frames = json.frames ?? [];
+        const nextBranches = json.branches?.length ? json.branches : ["main"];
+        setBranches(nextBranches);
+        setAllFrames(frames);
+        setWarmManifest(scope, { frames, branches: nextBranches });
+        setIndex(indexChronicleFrameByState(frames, focusStateId));
+        setSealTipIndex(null);
+        warmAround(
+          frames.map((f) => ({ id: f.oooEventId ?? f.stateId, previewUrl: f.previewUrl })),
+          frames.length > 0 ? frames.length - 1 : 0,
+        );
       } catch (e) {
         if (!cancelled) {
-          setFrames([]);
+          if (!cached?.frames?.length) setAllFrames([]);
           setError(e instanceof Error ? e.message : "Could not load moments.");
         }
       } finally {
@@ -59,7 +100,7 @@ export function PublicVaultMachineEmbed({
     return () => {
       cancelled = true;
     };
-  }, [projectId, activeBranch, focusStateId]);
+  }, [projectId, activeBranch, focusStateId, scope]);
 
   useEffect(() => {
     trackShareEvent("share.landed", {
@@ -70,38 +111,169 @@ export function PublicVaultMachineEmbed({
     });
   }, [projectId, focusStateId]);
 
+  const sealTipIndices = useMemo(() => {
+    const out: number[] = [];
+    allFrames.forEach((f, i) => {
+      if (f.isSealTip) out.push(i);
+    });
+    return out;
+  }, [allFrames]);
+
+  const displayFrames = useMemo(() => {
+    if (historyMode === "moments") return allFrames;
+    if (sealTipIndex != null) {
+      return momentSpanLeadingToTip(allFrames, sealTipIndex);
+    }
+    return sealTipIndices.map((i) => allFrames[i]!).filter(Boolean);
+  }, [allFrames, historyMode, sealTipIndex, sealTipIndices]);
+
+  function onHistoryModeChange(mode: HistoryMode) {
+    setHistoryMode(mode);
+    setSealTipIndex(null);
+    if (mode === "moments") {
+      setIndex(Math.max(0, allFrames.length - 1));
+    } else {
+      setIndex(0);
+    }
+  }
+
+  function onIndexChange(next: number) {
+    if (historyMode === "seals" && sealTipIndex == null && sealTipIndices.length > 0) {
+      const tipIdx = sealTipIndices[next];
+      if (tipIdx != null) {
+        setSealTipIndex(tipIdx);
+        const span = momentSpanLeadingToTip(allFrames, tipIdx);
+        setIndex(Math.max(0, span.length - 1));
+        return;
+      }
+    }
+    setIndex(next);
+  }
+
+  const sealsEmptyCopy =
+    "No Seals yet. Every capture is still a Moment. Switch to Moments to scrub the full History.";
+
   return (
     <section aria-label="Vault moments">
-      <div role="group" aria-label="Timeline filter" style={{ display: "flex", gap: 8, marginBottom: 16 }}>
-        {(["moments", "seals"] as const).map(value => <button type="button" key={value} aria-pressed={mode === value} className="esi-public-vault__btn" onClick={() => { setMode(value); setIndex(0); }}>{value === "moments" ? "Moments · " + frames.length : "Seals · " + frames.filter(f => f.isSealTip).length}</button>)}
-      </div>
       {error ? <p role="alert">{error}</p> : null}
-    <ChronicleMachineDisplay
-      projectId={projectId}
-      projectTitle={projectTitle ?? "Vault"}
-      frames={visibleFrames}
-      index={index}
-      onIndexChange={setIndex}
-      variant="feed"
-      loading={loading}
-      branches={branches}
-      activeBranch={activeBranch}
-      onBranchChange={setActiveBranch}
-      emptyCopy={mode === "seals" ? "No Seals yet. Captured moments are available in Moments." : "No captured moments yet."}
-      hideEmptyOpenVault
-    />
-      {!loading && visibleFrames.length > 0 ? (
-        <div aria-label={mode === "moments" ? "All moments, including Seals" : "Sealed moments"} tabIndex={0} style={{ maxHeight: "80svh", overflowY: "auto", scrollSnapType: "y proximity", marginTop: 24, borderRadius: 20 }}>
-          {visibleFrames.map((frame, i) => (
-            <article key={frame.oooEventId || frame.stateId} style={{ scrollSnapAlign: "start", padding: "12px 0 28px" }}>
-              {frame.previewUrl ? frame.previewKind === "video" ? (
-                <video src={frame.previewUrl} controls playsInline preload="metadata" style={{ width: "100%", maxHeight: "64svh", objectFit: "contain", borderRadius: 16 }} />
+      {historyMode === "seals" && sealTipIndex != null ? (
+        <p style={{ marginBottom: "0.75rem" }}>
+          <button
+            type="button"
+            className="esi-public-vault__btn"
+            onClick={() => {
+              setSealTipIndex(null);
+              setIndex(0);
+            }}
+          >
+            ← Seals
+          </button>
+          {" "}
+          Moments that led to this Seal tip.
+        </p>
+      ) : null}
+      <ChronicleMachineDisplay
+        projectId={projectId}
+        projectTitle={projectTitle ?? "Vault"}
+        frames={displayFrames}
+        index={index}
+        onIndexChange={onIndexChange}
+        variant="feed"
+        loading={loading}
+        branches={branches}
+        activeBranch={activeBranch}
+        onBranchChange={(b) => {
+          setActiveBranch(b);
+          setSealTipIndex(null);
+        }}
+        emptyCopy={
+          historyMode === "seals"
+            ? sealsEmptyCopy
+            : "No captured moments yet."
+        }
+        hideEmptyOpenVault
+        historyMode={historyMode}
+        onHistoryModeChange={onHistoryModeChange}
+        sealTipCount={sealTipIndices.length}
+        sealsEmptyCopy={sealsEmptyCopy}
+      />
+      {!loading && displayFrames.length > 0 && historyMode === "moments" ? (
+        <div
+          aria-label="All moments, including Seals"
+          tabIndex={0}
+          style={{
+            maxHeight: "80svh",
+            overflowY: "auto",
+            scrollSnapType: "y proximity",
+            marginTop: 24,
+            borderRadius: 20,
+          }}
+        >
+          {displayFrames.map((frame, i) => (
+            <article
+              key={frame.oooEventId || frame.stateId}
+              style={{ scrollSnapAlign: "start", padding: "12px 0 28px" }}
+            >
+              {frame.previewUrl ? (
+                frame.previewKind === "video" ? (
+                  <video
+                    src={frame.previewUrl}
+                    controls
+                    playsInline
+                    preload="metadata"
+                    style={{
+                      width: "100%",
+                      maxHeight: "64svh",
+                      objectFit: "contain",
+                      borderRadius: 16,
+                    }}
+                  />
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={frame.previewUrl}
+                    alt={frame.label}
+                    loading="lazy"
+                    style={{
+                      width: "100%",
+                      maxHeight: "64svh",
+                      objectFit: "contain",
+                      borderRadius: 16,
+                    }}
+                  />
+                )
               ) : (
-                <img src={frame.previewUrl} alt={frame.label} loading="lazy" style={{ width: "100%", maxHeight: "64svh", objectFit: "contain", borderRadius: 16 }} />
-              ) : <p style={{ padding: "48px 16px" }}>No capture available for this moment.</p>}
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: 12 }}>
-                <div><strong>{frame.label}</strong><p>{frame.isSealTip ? "Seal" : "Moment"} · <time dateTime={frame.createdAt}>{new Date(frame.createdAt).toLocaleString()}</time></p></div>
-                <button type="button" className="esi-public-vault__btn" onClick={() => setIndex(i)} aria-pressed={index === i}>Select moment</button>
+                <p style={{ padding: "48px 16px" }}>No capture available for this moment.</p>
+              )}
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: 12,
+                  padding: 12,
+                }}
+              >
+                <div>
+                  <strong>
+                    {frame.isSealTip ? "◆ " : ""}
+                    {frame.label}
+                  </strong>
+                  <p>
+                    {frame.isSealTip ? "Seal" : "Moment"} ·{" "}
+                    <time dateTime={frame.createdAt}>
+                      {new Date(frame.createdAt).toLocaleString()}
+                    </time>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="esi-public-vault__btn"
+                  onClick={() => setIndex(i)}
+                  aria-pressed={index === i}
+                >
+                  Select moment
+                </button>
               </div>
             </article>
           ))}

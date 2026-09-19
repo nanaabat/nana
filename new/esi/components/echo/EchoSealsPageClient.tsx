@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { isSealMoment } from "@/lib/ooo/echo-seals";
 
 type VaultRow = {
   vault_id: string;
@@ -42,6 +43,8 @@ type MomentRow = {
   branch_label: string | null;
 };
 
+type HistoryMode = "moments" | "seals";
+
 type Actions = {
   seal_url: string;
   project_url: string;
@@ -77,9 +80,13 @@ export function EchoSealsPageClient() {
   const [vaults, setVaults] = useState<VaultRow[]>([]);
   const [vaultId, setVaultId] = useState(vaultFromUrl);
   const [sheetFilter, setSheetFilter] = useState("");
+  const [historyMode, setHistoryMode] = useState<HistoryMode>(
+    sealFromUrl || tipFromUrl ? "seals" : "moments",
+  );
   const [seals, setSeals] = useState<SealRow[]>([]);
   const [selectedSealId, setSelectedSealId] = useState(sealFromUrl);
   const [moments, setMoments] = useState<MomentRow[]>([]);
+  const [allMoments, setAllMoments] = useState<MomentRow[]>([]);
   const [selectedSeal, setSelectedSeal] = useState<SealRow | null>(null);
   const [actions, setActions] = useState<Actions | null>(null);
   const [loading, setLoading] = useState(true);
@@ -118,30 +125,40 @@ export function EchoSealsPageClient() {
   useEffect(() => {
     if (!vaultId) {
       setSeals([]);
+      setAllMoments([]);
       return;
     }
     let cancelled = false;
     void (async () => {
       try {
         const qs = new URLSearchParams({ vault_id: vaultId });
-        const res = await fetch(`/api/ooo/seals?${qs}`, {
-          credentials: "include",
-          cache: "no-store",
-        });
-        if (!res.ok || cancelled) return;
-        const json = (await res.json()) as { seals?: SealRow[] };
-        if (!cancelled) {
+        const [sealsRes, momentsRes] = await Promise.all([
+          fetch(`/api/ooo/seals?${qs}`, { credentials: "include", cache: "no-store" }),
+          fetch(`/api/ooo/chronicle/moments?${qs}`, {
+            credentials: "include",
+            cache: "no-store",
+          }),
+        ]);
+        if (!cancelled && sealsRes.ok) {
+          const json = (await sealsRes.json()) as { seals?: SealRow[] };
           const list = json.seals ?? [];
           setSeals(list);
           if (!selectedSealId && tipFromUrl) {
             const match = list.find(
-              (s) => s.tip_record_id === tipFromUrl || s.record_id === tipFromUrl
+              (s) => s.tip_record_id === tipFromUrl || s.record_id === tipFromUrl,
             );
             if (match) setSelectedSealId(match.id);
           }
         }
+        if (!cancelled && momentsRes.ok) {
+          const json = (await momentsRes.json()) as { moments?: MomentRow[] };
+          setAllMoments(json.moments ?? []);
+        }
       } catch {
-        if (!cancelled) setSeals([]);
+        if (!cancelled) {
+          setSeals([]);
+          setAllMoments([]);
+        }
       }
     })();
     return () => {
@@ -157,7 +174,7 @@ export function EchoSealsPageClient() {
   }, [seals, sheetFilter]);
 
   useEffect(() => {
-    if (!vaultId || !selectedSealId) {
+    if (historyMode !== "seals" || !vaultId || !selectedSealId) {
       setMoments([]);
       setSelectedSeal(null);
       setActions(null);
@@ -197,7 +214,7 @@ export function EchoSealsPageClient() {
     return () => {
       cancelled = true;
     };
-  }, [vaultId, selectedSealId]);
+  }, [vaultId, selectedSealId, historyMode]);
 
   const activeVault = vaults.find((v) => v.vault_id === vaultId);
   const sheetOptions = useMemo(() => {
@@ -240,14 +257,12 @@ export function EchoSealsPageClient() {
     <div className="esi-echo-page mx-auto max-w-3xl py-6">
       <section className="esi-echo-card" aria-label="Echo Seals">
         <div className="esi-echo-card__head">
-          <p className="esi-echo-card__eyebrow">Echo · Seals</p>
-          <h2 className="esi-echo-card__title">Named tips you can return to</h2>
+          <p className="esi-echo-card__eyebrow">Echo · History</p>
+          <h2 className="esi-echo-card__title">Moments and Seals</h2>
         </div>
         <p className="esi-echo-card__body">
-          A vault holds many sheets. A Seal is a durable tip on one sheet. Open a Seal to see the
-          moments that led to it. In Rhino, pick that Seal: History filters to those moments and
-          each row Lands exact geometry. Crash soft-seals are last synced tips. Mist Checkpoint
-          stays separate.
+          Moments are every capture. A Seal tip is also a moment; opening a Seal shows only the
+          moments that led to it. Vaults without Seals stay Moments-only.
         </p>
         <div className="esi-echo-card__actions">
           <Link href="/echo" className="esi-echo-card__link">
@@ -261,7 +276,7 @@ export function EchoSealsPageClient() {
         </div>
 
         {loading ? (
-          <p className="esi-echo-card__body">Loading seals…</p>
+          <p className="esi-echo-card__body">Loading history…</p>
         ) : error ? (
           <p className="esi-echo-card__body">{error}</p>
         ) : vaults.length === 0 ? (
@@ -270,7 +285,7 @@ export function EchoSealsPageClient() {
             <Link href="/echo" className="esi-echo-card__link">
               Echo Connect
             </Link>
-            , then Seal a tip.
+            , then capture moments (Seal when you want a named tip).
           </p>
         ) : (
           <>
@@ -290,11 +305,14 @@ export function EchoSealsPageClient() {
                         setVaultId(v.vault_id);
                         setSelectedSealId("");
                         setSheetFilter("");
+                        setHistoryMode(v.seal_count > 0 ? historyMode : "moments");
                       }}
                     >
                       <span className="esi-echo-card__vault-title">{v.title}</span>
                       <span className="esi-echo-card__hint">
-                        {v.seal_count} seal{v.seal_count === 1 ? "" : "s"}
+                        {v.seal_count > 0
+                          ? `${v.seal_count} seal${v.seal_count === 1 ? "" : "s"}`
+                          : "Moments only"}
                         {v.last_seal_name ? ` · ${v.last_seal_name}` : ""}
                       </span>
                     </button>
@@ -303,7 +321,44 @@ export function EchoSealsPageClient() {
               </ul>
             </div>
 
-            {sheetOptions.length > 0 ? (
+            <div className="esi-echo-card__actions" role="tablist" aria-label="Moments or Seals">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={historyMode === "moments"}
+                className={
+                  historyMode === "moments"
+                    ? "esi-echo-seal__chip esi-echo-seal__chip--active"
+                    : "esi-echo-seal__chip"
+                }
+                onClick={() => {
+                  setHistoryMode("moments");
+                  setSelectedSealId("");
+                }}
+              >
+                Moments
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={historyMode === "seals"}
+                className={
+                  historyMode === "seals"
+                    ? "esi-echo-seal__chip esi-echo-seal__chip--active"
+                    : "esi-echo-seal__chip"
+                }
+                onClick={() => setHistoryMode("seals")}
+                title={
+                  seals.length === 0
+                    ? "No Seals yet. Every capture is still a Moment."
+                    : "Named tips. Click a Seal to see moments that led to it."
+                }
+              >
+                Seals{seals.length > 0 ? ` · ${seals.length}` : ""}
+              </button>
+            </div>
+
+            {sheetOptions.length > 0 && historyMode === "seals" ? (
               <div className="esi-echo-seal__sheets">
                 <p className="esi-echo-card__vaults-label">Sheet</p>
                 <div className="esi-echo-card__actions">
@@ -336,12 +391,44 @@ export function EchoSealsPageClient() {
               </div>
             ) : null}
 
+            {historyMode === "moments" ? (
+              <div className="esi-echo-seal__col">
+                <p className="esi-echo-card__vaults-label">
+                  All moments{allMoments.length ? ` · ${allMoments.length}` : ""}
+                </p>
+                {allMoments.length === 0 ? (
+                  <p className="esi-echo-card__body">
+                    No moments synced yet. Model in Rhino with Echo connected.
+                  </p>
+                ) : (
+                  <ul className="esi-echo-seal__moments">
+                    {allMoments.map((m) => {
+                      const sealed = isSealMoment(m);
+                      return (
+                        <li key={m.record_id} className="esi-echo-seal__moment">
+                          <span className="esi-echo-seal__moment-label">
+                            {sealed ? "◆ " : ""}
+                            {m.label?.trim() || m.command || shortId(m.record_id)}
+                          </span>
+                          <span className="esi-echo-seal__moment-meta">
+                            {timeAgo(m.recorded_at)}
+                            {m.branch_label ? ` · ${m.branch_label}` : ""}
+                            {sealed ? " · Seal tip" : ""}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            ) : (
             <div className="esi-echo-seal__grid">
               <div className="esi-echo-seal__col">
                 <p className="esi-echo-card__vaults-label">Seals</p>
                 {visibleSeals.length === 0 ? (
                   <p className="esi-echo-card__body">
-                    No seals on this vault yet. In Rhino History, name a tip and Seal it.
+                    No Seals on this vault yet. Every capture is still a Moment. In Rhino History,
+                    name a tip and Seal it.
                   </p>
                 ) : (
                   <ul className="esi-echo-seal__list">
@@ -375,7 +462,7 @@ export function EchoSealsPageClient() {
                 <p className="esi-echo-card__vaults-label">
                   {selectedSeal
                     ? `Moments under “${selectedSeal.name}”`
-                    : "Moments"}
+                    : "Moments that led to a Seal"}
                 </p>
                 {!selectedSealId ? (
                   <p className="esi-echo-card__body">
@@ -504,6 +591,7 @@ export function EchoSealsPageClient() {
                 )}
               </div>
             </div>
+            )}
           </>
         )}
       </section>

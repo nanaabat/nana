@@ -21,6 +21,12 @@ import {
   type VaultSheetChronicleCard,
 } from "@/lib/chronicle/vault-chronicle-depths";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
+import {
+  getWarmManifest,
+  setWarmManifest,
+  warmAround,
+  warmManifestScope,
+} from "@/lib/media/warm-cache";
 import type { EchoSeal } from "@/types/ooo-echo-seal";
 import type { OooMoment } from "@/types/ooo-moment";
 
@@ -31,10 +37,15 @@ type Props = {
   onProjectChanged?: () => void;
 };
 
+type CachedChronicle = {
+  frames: PublicChronicleFrame[];
+  branches: string[];
+};
+
 /**
  * Vault Chronicle desk:
  * Sheets → Seals → Moments (Open Seal drill), plus Stills and Seal CAD modes.
- * Data from /api/projects/.../chronicle, /sheets, and /api/ooo/seals (Dood sync).
+ * WarmCache preloads preview bytes for scrub. Data from chronicle, sheets, and ooo/seals.
  */
 export function VaultChroniclePanel({
   projectId,
@@ -76,6 +87,12 @@ export function VaultChroniclePanel({
   const prevCountRef = useRef(0);
   const depthRequestRef = useRef(0);
   const atTipRef = useRef(true);
+
+  const scope = warmManifestScope({
+    kind: "vault-chronicle",
+    projectId,
+    branch: activeBranch,
+  });
 
   const writeUrl = useCallback(
     (next: {
@@ -133,8 +150,10 @@ export function VaultChroniclePanel({
             branches?: string[];
           };
           const nextFrames = Array.isArray(json.frames) ? json.frames : [];
+          const nextBranches = json.branches?.length ? json.branches : ["main"];
           if (json.branches?.length) setBranches(json.branches);
           setAllFrames(nextFrames);
+          setWarmManifest(scope, { frames: nextFrames, branches: nextBranches });
 
           const prev = prevCountRef.current;
           const grew = nextFrames.length > prev && prev > 0;
@@ -145,6 +164,11 @@ export function VaultChroniclePanel({
             setNewSealNotice(`${tip?.isSealTip ? "New Seal" : "New moment"} · ${label}`);
             atTipRef.current = true;
           }
+
+          warmAround(
+            nextFrames.map((f) => ({ id: f.oooEventId ?? f.stateId, previewUrl: f.previewUrl })),
+            nextFrames.length > 0 ? nextFrames.length - 1 : 0,
+          );
         }
 
         if (sheetsRes.ok) {
@@ -163,14 +187,27 @@ export function VaultChroniclePanel({
         setRefreshing(false);
       }
     },
-    [projectId, activeBranch],
+    [projectId, activeBranch, scope],
   );
 
   useEffect(() => {
-    prevCountRef.current = 0;
-    setLoading(true);
-    void loadBase({ quiet: false });
-  }, [loadBase]);
+    const cached = getWarmManifest<CachedChronicle>(scope);
+    if (cached?.frames?.length) {
+      setAllFrames(cached.frames);
+      if (cached.branches?.length) setBranches(cached.branches);
+      setIndex(Math.max(0, cached.frames.length - 1));
+      prevCountRef.current = cached.frames.length;
+      setLoading(false);
+      warmAround(
+        cached.frames.map((f) => ({ id: f.oooEventId ?? f.stateId, previewUrl: f.previewUrl })),
+        cached.frames.length - 1,
+      );
+    } else {
+      prevCountRef.current = 0;
+      setLoading(true);
+    }
+    void loadBase({ quiet: Boolean(cached?.frames?.length) });
+  }, [loadBase, scope]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -400,7 +437,7 @@ export function VaultChroniclePanel({
 
   const emptyCopy =
     viewMode === "seals"
-      ? "No Seals yet. Seal in Dood while connected, then Refresh."
+      ? "No Seals yet. Every capture is still a Moment. Switch to Moments, or Seal in Dood while connected, then Refresh."
       : viewMode === "seal3d"
         ? "No Seal tip CAD on web yet. Seal (or Save) in Dood while connected, then Refresh. Geometry rebuild stays Land / Open Exact."
         : viewMode === "stills"
