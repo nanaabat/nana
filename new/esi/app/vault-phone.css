@@ -79,35 +79,85 @@
   .esi-trace-paper__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .esi-vaurs-pulse__grid, .esi-vaurs-pulse__week { gap: 2px; }
 }
-/* Vault phone shell: full-viewport scroll under overlay chrome; Verse cards stay inset. */
+/*
+ * Vault phone product host: full visual viewport scrollport.
+ * Header/dock live in #esi-vault-phone-chrome (sibling of main), not inside overflow.
+ */
+.esi-workspace.esi-workspace--vault-app {
+  height: 100dvh;
+  max-height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.esi-workspace--vault-app > .esi-workspace__main {
+  height: 100dvh;
+  max-height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.esi-workspace--vault-app .esi-workspace__content,
+.esi-workspace.esi-workspace--vault.esi-workspace--vault-app .esi-workspace__content {
+  padding: 0 !important;
+  scroll-padding-top: 0;
+  scroll-padding-bottom: 0;
+  min-height: 0;
+}
+
+.esi-workspace--vault-app .esi-workspace__canvas,
+.esi-workspace--vault-app .esi-projects-page--docked,
+.esi-workspace--vault-app .esi-project-list--docked,
+.esi-vault-phone.esi-project-list--docked {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  min-height: 0;
+}
+
+.esi-vault-phone-chrome {
+  position: absolute;
+  inset: 0;
+  z-index: 80;
+  pointer-events: none;
+}
+
+.esi-vault-phone-chrome > * {
+  pointer-events: auto;
+}
+
+/* Overlay header: hides once the feed leaves the top (all tabs). */
+.esi-workspace--vault-app .esi-vault-app-bar {
+  grid-template-columns: 2.75rem 1fr 2.75rem;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 70;
+  margin: 0 !important;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: 0.35rem;
+  padding-inline: var(--esi-vault-phone-chrome-inline, 0.75rem) var(--esi-vault-phone-chrome-inline-end, 0.75rem);
+  background: color-mix(in srgb, var(--esi-bg) 72%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.esi-workspace--vault-app .esi-vault-app-bar.is-scroll-hidden {
+  opacity: 0;
+  transform: translateY(-100%);
+  pointer-events: none;
+}
+
+.esi-workspace--vault-app .esi-vault-app-bar__menu,
+.esi-workspace--vault-app .esi-vault-app-bar__new {
+  width: 2.75rem;
+  height: 2.75rem;
+  touch-action: manipulation;
+}
+
+/* Vault phone shell: Verse cards stay inset. */
 @media (max-width: 720px) {
-  .esi-workspace.esi-workspace--vault-app,
-  .esi-workspace--vault-app > .esi-workspace__main {
-    height: 100dvh;
-    max-height: 100dvh;
-    min-height: 0;
-  }
-
-  /*
-   * Kill every top/bottom pad band on the scrollport and list.
-   * Those bands were the white cutoffs when scrolling.
-   * End clearance lives on the feed only (scrolls with content).
-   */
-  .esi-workspace--vault-app .esi-workspace__content,
-  .esi-workspace.esi-workspace--vault.esi-workspace--vault-app .esi-workspace__content {
-    padding: 0 !important;
-    scroll-padding-top: 0;
-    scroll-padding-bottom: 0;
-  }
-
-  .esi-workspace--vault-app .esi-workspace__canvas,
-  .esi-workspace--vault-app .esi-projects-page--docked,
-  .esi-workspace--vault-app .esi-project-list--docked,
-  .esi-vault-phone.esi-project-list--docked {
-    padding-top: 0 !important;
-    padding-bottom: 0 !important;
-    min-height: 0;
-  }
 
   .esi-vault-phone {
     width: 100%;
@@ -216,35 +266,6 @@
     margin-inline: var(--esi-vault-phone-chrome-inline) var(--esi-vault-phone-chrome-inline-end);
   }
 
-  /*
-   * Overlay header: fixed out of flow. Posts scroll underneath (no reserved band).
-   * Verse cards stay inset; only chrome overlays the viewport.
-   */
-  .esi-workspace--vault-app .esi-vault-app-bar {
-    grid-template-columns: 2.75rem 1fr 2.75rem;
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    z-index: 70;
-    margin: 0 !important;
-    padding-top: env(safe-area-inset-top, 0px);
-    padding-bottom: 0.35rem;
-    padding-inline: var(--esi-vault-phone-chrome-inline) var(--esi-vault-phone-chrome-inline-end);
-    background: color-mix(in srgb, var(--esi-bg) 72%, transparent);
-    -webkit-backdrop-filter: blur(16px) saturate(160%);
-    backdrop-filter: blur(16px) saturate(160%);
-    pointer-events: none;
-  }
-
-  .esi-workspace--vault-app .esi-vault-app-bar__menu,
-  .esi-workspace--vault-app .esi-vault-app-bar__new {
-    width: 2.75rem;
-    height: 2.75rem;
-    touch-action: manipulation;
-    pointer-events: auto;
-  }
-
   .esi-workspace--vault-app .esi-vaults-tabs__quiet--float {
     top: calc(3.5rem + env(safe-area-inset-top, 0px));
     pointer-events: none;
@@ -263,13 +284,17 @@
   }
 }
 
+.esi-workspace--vault-app .esi-vault-phone__panel {
+  padding-bottom: var(--esi-vault-phone-dock-clearance, calc(3.85rem + env(safe-area-inset-bottom, 0px)));
+}
+
 /*
- * Verse phone dock: floating pill on the physical bottom.
- * Safe-area is INNER padding (home indicator), never lifts the pill into a white band.
- * Must beat .esi-vaults-dock.is-edge-bottom in workspace.css.
+ * Verse phone dock: floating pill on the physical bottom of the overlay layer.
+ * Absolute (not fixed) so iOS overflow on the workspace cannot lift it.
+ * Safe-area is INNER padding, never a white band under the pill.
  */
-.esi-vaults-dock.esi-vaults-dock--phone.is-edge-bottom {
-  position: fixed !important;
+.esi-workspace--vault-app .esi-vaults-dock.esi-vaults-dock--phone.is-edge-bottom {
+  position: absolute !important;
   left: max(0.55rem, env(safe-area-inset-left, 0px)) !important;
   right: max(0.55rem, env(safe-area-inset-right, 0px)) !important;
   top: auto !important;
@@ -281,8 +306,8 @@
   margin: 0;
   z-index: 80;
   border-radius: 1.15rem;
-  touch-action: pan-y;
-  padding: 0.3rem 0.35rem max(0.35rem, env(safe-area-inset-bottom, 0px));
+  touch-action: manipulation;
+  padding: 0.3rem 0.35rem max(0.45rem, env(safe-area-inset-bottom, 0px));
   background: color-mix(in srgb, var(--esi-surface) 72%, transparent);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   backdrop-filter: blur(24px) saturate(180%);
