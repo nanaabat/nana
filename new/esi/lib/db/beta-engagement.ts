@@ -1,8 +1,10 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { listAcceptedTestersWithReportCounts } from "@/lib/db/beta-tester-profiles";
 import { normalizeCommandName } from "@/lib/analytics/allowed-events";
+import { isSubscriptionRowActive } from "@/lib/billing/require-subscription";
 import { etWeekStart } from "@/lib/issues/et-time";
 import type { TestWindow } from "@/lib/beta/join-beta-program";
+import type { SubscriptionStatus } from "@/types/billing";
 
 const PRODUCT_SURFACES = new Set(["echo", "inum", "orwrd", "mist"]);
 const WEB_SURFACES = new Set([
@@ -321,13 +323,14 @@ async function computeTesterEngagementLive(limit = 300): Promise<TesterEngagemen
     userIds.length
       ? admin
           .from("user_subscriptions")
-          .select("user_id, status, stripe_subscription_id")
+          .select("user_id, status, stripe_subscription_id, current_period_end")
           .in("user_id", userIds)
       : emptyUser(
           [] as {
             user_id: string;
             status: string;
             stripe_subscription_id: string | null;
+            current_period_end: string | null;
           }[],
         ),
     userIds.length
@@ -504,6 +507,16 @@ async function computeTesterEngagementLive(limit = 300): Promise<TesterEngagemen
       {
         status: String(s.status),
         stripe: Boolean(s.stripe_subscription_id),
+        currentPeriodEnd:
+          s.current_period_end != null ? String(s.current_period_end) : null,
+        active: isSubscriptionRowActive({
+          status: s.status as SubscriptionStatus,
+          stripe_subscription_id: s.stripe_subscription_id
+            ? String(s.stripe_subscription_id)
+            : null,
+          current_period_end:
+            s.current_period_end != null ? String(s.current_period_end) : null,
+        }),
       },
     ]),
   );
@@ -575,9 +588,9 @@ async function computeTesterEngagementLive(limit = 300): Promise<TesterEngagemen
       .map(([command, count]) => ({ command, count }));
     const subMeta = uid ? subByUser.get(uid) : undefined;
     let accessKind: TesterEngagement["accessKind"] = "none";
-    if (subMeta?.status === "trialing") accessKind = "trial";
-    else if (subMeta?.stripe) accessKind = "stripe";
-    else if (subMeta?.status === "active") accessKind = "complimentary";
+    if (subMeta?.active && subMeta.status === "trialing") accessKind = "trial";
+    else if (subMeta?.active && subMeta.stripe) accessKind = "stripe";
+    else if (subMeta?.active) accessKind = "complimentary";
 
     // Rank what they "love" / use most: product views + echo events + report products + top surfaces
     const loveScores = new Map<string, number>();

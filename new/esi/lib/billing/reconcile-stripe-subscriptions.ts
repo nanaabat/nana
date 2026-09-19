@@ -248,6 +248,25 @@ export async function applyStripeSubscriptionMirror(
     product: resolveStripeProductKey(subscription),
   });
 
+  // Paid renewals / first charge: keep Admin → Testers program window in sync
+  // with Stripe so "ends" does not lag behind an active subscription.
+  if (
+    (status === "active" || status === "trialing") &&
+    current_period_end
+  ) {
+    try {
+      const { extendBetaProgramFromStripePeriod } = await import(
+        "@/lib/billing/sync-tester-complimentary-seat"
+      );
+      await extendBetaProgramFromStripePeriod({
+        userId,
+        currentPeriodEnd: current_period_end,
+      });
+    } catch (err) {
+      console.warn("[billing] extend beta program from Stripe failed", err);
+    }
+  }
+
   return userId;
 }
 
