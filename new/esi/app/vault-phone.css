@@ -80,46 +80,47 @@
   .esi-vaurs-pulse__grid, .esi-vaurs-pulse__week { gap: 2px; }
 }
 /*
- * Vault phone product host: the document is the scroll surface.
- * A nested overflow scroller stops at iOS safe-area edges and produces the
- * blurred top / uncovered bottom strips. Let content leave at screen edges.
+ * Vault phone: one nested scroller, pinned to the visual viewport.
+ * Document scroll was locked by html/body overflow:hidden, so the feed
+ * could not move. Restore overflow-y:auto on main content.
+ * inset:0 covers the home-indicator strip that 100svh leaves empty.
  */
 html:has(.esi-workspace--vault-app),
 html:has(.esi-workspace--vault-app) body {
-  height: auto;
-  min-height: 100%;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior-y: none;
+  height: 100%;
+  overflow: hidden;
+  background: var(--esi-bg);
 }
 
 .esi-workspace.esi-workspace--vault-app {
-  position: relative;
-  inset: auto;
+  position: fixed;
+  inset: 0;
   height: auto;
   max-height: none;
-  min-height: 100dvh;
-  overflow: visible;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--esi-bg);
 }
 
 .esi-workspace--vault-app > .esi-workspace__main {
-  height: auto;
+  height: 100%;
   max-height: none;
-  min-height: 100dvh;
-  overflow: visible;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .esi-workspace--vault-app .esi-workspace__content,
 .esi-workspace.esi-workspace--vault.esi-workspace--vault-app .esi-workspace__content {
-  flex: none;
+  flex: 1 1 auto;
   width: 100%;
+  min-height: 0;
   padding: 0 !important;
   scroll-padding-top: 0;
   scroll-padding-bottom: 0;
-  min-height: 100dvh;
-  overflow: visible;
-  overscroll-behavior: auto;
-  -webkit-overflow-scrolling: auto;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .esi-workspace--vault-app .esi-workspace__canvas,
@@ -285,15 +286,15 @@ html:has(.esi-workspace--vault-app) body {
 }
 
 /*
- * Body-portaled floating pill. It is fixed to the browser viewport, not the
- * inset app frame. Content remains visible in the safe area beneath it.
+ * Body-portaled floating pill on the physical bottom edge.
+ * Safe-area is inner padding so there is no white strip under the dock.
  */
 .esi-vaults-dock.esi-vaults-dock--phone.is-edge-bottom {
   position: fixed !important;
   left: max(0.55rem, env(safe-area-inset-left, 0px)) !important;
   right: max(0.55rem, env(safe-area-inset-right, 0px)) !important;
   top: auto !important;
-  bottom: max(0.35rem, env(safe-area-inset-bottom, 0px)) !important;
+  bottom: 0 !important;
   transform: none !important;
   box-sizing: border-box;
   width: auto !important;
@@ -302,7 +303,7 @@ html:has(.esi-workspace--vault-app) body {
   z-index: 80;
   border-radius: 1.15rem;
   touch-action: manipulation;
-  padding: 0.3rem 0.35rem;
+  padding: 0.3rem 0.35rem max(0.3rem, env(safe-area-inset-bottom, 0px));
   background: color-mix(in srgb, var(--esi-surface) 72%, transparent);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   backdrop-filter: blur(24px) saturate(180%);
