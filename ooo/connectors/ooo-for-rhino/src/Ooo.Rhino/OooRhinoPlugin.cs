@@ -58,8 +58,7 @@ public class OooRhinoPlugin : PlugIn
             // RegisterPanel / starting watchers inside OnLoad can trigger nested LoadPlugIn and
             // fail with: "LoadPlugIn cannot be called while a plug-in is being loaded."
             RhinoApp.Idle += OnFirstIdleAfterLoad;
-            RhinoApp.WriteLine($"OOO for Rhino v{OooPluginInfo.EchoSetupVersion} loaded. API: {baseUrl} (anchor: .tv/<name>.json · legacy .ooo ok)");
-            RhinoApp.WriteLine("OOO session tests: type SessionTest  (or OooManualSessionTest)");
+            RhinoApp.WriteLine($"Dood v{OooPluginInfo.EchoSetupVersion} loaded.");
         }
         catch (Exception ex)
         {
@@ -80,6 +79,14 @@ public class OooRhinoPlugin : PlugIn
                 "Dood",
                 System.Drawing.SystemIcons.Information,
                 PanelType.PerDoc);
+            try
+            {
+                Panels.OpenPanel(HistoryPanel.PanelId);
+            }
+            catch (Exception ex)
+            {
+                OooLog.Debug($"Dood panel open skipped: {ex.Message}");
+            }
             if (EsiPlatformClient.IsConfigured && !LocalDevOverrideActive)
             {
                 var signedIn = !string.IsNullOrWhiteSpace(EsiPlatformClient.AccessToken)
@@ -129,11 +136,7 @@ public class OooRhinoPlugin : PlugIn
                 });
             }
             OooLog.Debug(
-                "Commands: Ooo (new vault / Ctrl+Alt+O), OooConnect (Connect / OC / Ctrl+Alt+C), "
-                + "OooShowHistory (History / OSH / Ctrl+Alt+H), "
-                + "OooHistoryGo (HistoryGo / Ctrl+Alt+G · S/M · ↑↓ · Enter), "
-                + "OooSeal (Ctrl+Alt+S / Seal / OS), StayOnMain / BranchMerge|Join / BranchExplore|MakeBranch, "
-                + "OooKnife, Zip, OooLand, OooRecover, SessionTest / OooManualSessionTest.");
+                "Commands: Dood (panel), DoodConnect (dc / Ctrl+Alt+C), DoodSeal (ds / Ctrl+Alt+S).");
             if (OooRhinoFeature.ForwardEnabled)
                 OooLog.Debug("ORWD: ON");
             if (OooRhinoFeature.TraceEnabled)
