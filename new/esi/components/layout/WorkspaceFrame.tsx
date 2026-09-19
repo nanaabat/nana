@@ -134,9 +134,6 @@ export function WorkspaceFrame({
           </div>
         )}
         {children}
-        {vaultHost ? (
-          <div id="esi-vault-phone-chrome" className="esi-vault-phone-chrome" />
-        ) : null}
       </div>
     </div>
   );
